@@ -26,6 +26,8 @@ class WeaponHolderComponent(
     val magazines: MutableMap<String, Int> = linkedMapOf(),
     /** The weapon in hand is left on the ground as a pickup when its character dies. */
     var dropOnDeath: Boolean = true,
+    /** Held, it brings the weapon in hand up to aim. */
+    @InputActionRef var aimAction: String = Weapons.AIM,
 ) : Component() {
     @Transient
     @JvmTransient

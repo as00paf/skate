@@ -72,7 +72,9 @@ data class WeaponDefinition(
     val projectile: ProjectileDefinition = ProjectileDefinition(),
     /** Metres AIs hear a shot from; negative = the ranged default. */
     val loudness: Float = -1f,
+    /** Degrees a shot pushes the first-person view up; the camera brings it back. */
     val recoil: Float = 0f,
+    val aim: AimDefinition = AimDefinition(),
     /** Metres in front of the eye where projectiles appear. */
     val muzzleOffset: Float = 0.5f,
     /** Prefab left on the ground when its holder dies; empty: the pickup is invisible. */
@@ -81,6 +83,9 @@ data class WeaponDefinition(
     val effects: Map<String, String> = emptyMap(),
 ) {
     val shotInterval: Float get() = 60f / roundsPerMinute.coerceAtLeast(MIN_RPM)
+
+    /** Half-angle of the cone with the weapon [raised] 0 (hip) to 1 (aimed). */
+    fun spreadAt(raised: Float): Float = spreadDeg * (1f + (aim.spreadScale - 1f) * raised)
 
     fun damageAt(distance: Float): Float {
         if (falloffEnd <= falloffStart || distance <= falloffStart) return damage
@@ -106,9 +111,7 @@ data class WeaponSet(val weapons: List<WeaponDefinition> = emptyList()) {
                 continue
             }
             if (!seen.add(w.id)) problems += "Weapon '${w.id}' is defined twice"
-            if (w.roundsPerMinute <= 0f) problems += "Weapon '${w.id}' needs a positive roundsPerMinute"
-            if (w.magazineSize <= 0) problems += "Weapon '${w.id}' needs a positive magazineSize"
-            if (w.damage <= 0f) problems += "Weapon '${w.id}' needs a positive damage"
+            problems += notPositive(w).map { "Weapon '${w.id}' needs a positive $it" }
             if (w.pellets <= 0) problems += "Weapon '${w.id}' needs at least one pellet"
             if (w.fireMode == FireMode.BURST && w.burstCount <= 0) {
                 problems += "Weapon '${w.id}' needs a positive burstCount"
@@ -119,6 +122,13 @@ data class WeaponSet(val weapons: List<WeaponDefinition> = emptyList()) {
         }
         return problems
     }
+
+    private fun notPositive(w: WeaponDefinition): Set<String> = mapOf(
+        "roundsPerMinute" to w.roundsPerMinute,
+        "magazineSize" to w.magazineSize.toFloat(),
+        "damage" to w.damage,
+        "aim zoom" to w.aim.zoom,
+    ).filterValues { it <= 0f }.keys
 
     fun encode(): String = engineJson.encodeToString(serializer(), this)
 

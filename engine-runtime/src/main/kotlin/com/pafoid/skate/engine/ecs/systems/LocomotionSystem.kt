@@ -21,8 +21,10 @@ import com.pafoid.skate.engine.gameplay.LocomotionState
 import com.pafoid.skate.engine.gameplay.LocomotionStep
 import com.pafoid.skate.engine.gameplay.STANDARD_GRAVITY
 import com.pafoid.skate.engine.gameplay.combat.isCorpse
+import com.pafoid.skate.engine.gameplay.weapons.AimDownSights
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
+import org.joml.Vector2f
 
 /** A player whose `MotionIntent` a game system already wrote this frame is skipped. */
 class LocomotionSystem(
@@ -50,7 +52,7 @@ class LocomotionSystem(
 
             val character = CharacterInputs.build(
                 input, ground, body, cameraManager.camera, inputSample, faceYaw = controller.aimYaw, gravity = gravityOn(body),
-            ).let { surroundings(go, it) }
+            ).let { surroundings(go, it) }.let { aimed(it, controller.sights, locomotion) }
             val before = locomotion.state
             val motion = step.update(locomotion, character, dt)
             (body as? CharacterBody3D)?.crouching = motion.crouch
@@ -61,6 +63,15 @@ class LocomotionSystem(
             animation.request(motion)
             controller.aimPitch.takeUnless { it.isNaN() }?.let { animation.setFloat(CombatAnimation.AIM_PITCH, it) }
         }
+    }
+
+    /** With the weapon up nobody runs, not even a stick pushed all the way. */
+    private fun aimed(input: CharacterInput, sights: AimDownSights, locomotion: LocomotionComponent): CharacterInput {
+        if (sights.raised == 0f) return input
+        val length = input.move.length()
+        val walk = locomotion.runInputThreshold * WALK_TILT
+        val move = if (input.digitalMove || length <= walk) input.move else Vector2f(input.move).mul(walk / length)
+        return input.copy(move = move, sprint = false, moveScale = sights.moveScale)
     }
 
     /** What the traversal probes found over the head and under the feet, for the posture and balance. */
@@ -98,3 +109,6 @@ class LocomotionSystem(
 }
 
 private const val STRIDE_SECONDS = 0.4f
+
+/** Just under the run threshold, whatever the rounding. */
+private const val WALK_TILT = 0.999f

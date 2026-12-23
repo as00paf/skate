@@ -662,7 +662,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
         ) + listOfNotNull(
             LoopbackPredictionSystem { cameraManager.transform.worldMatrix.getTranslation(cameraEye) },
             CameraControlSystem(ReaderFlyInputSource(inputSystem.reader)),
-            CameraCycleSystem(inputSystem.reader, { cameraManager.camera }) { camera, transform ->
+            CameraCycleSystem(inputSystem.reader, { cameraManager.camera }, eventSystem) { camera, transform ->
                 eventSystem.publish(CameraAction.SetCamera(camera, transform))
             },
             CutsceneSystem(inputSystem.reader, eventSystem, { cameraManager.camera }) { camera, transform ->

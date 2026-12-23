@@ -75,9 +75,10 @@ object FirstPersonCameraRig {
             // A look turn is taken at once: easing it would make the mouse feel heavy.
             s.yaw += if (looking && steering) delta else delta * t
         }
+        FirstPersonEffects.recoil(camera, looking, dt)
         out.translation.set(s.position)
-        val pitch = if (looking) s.lookPitch else camera.pitch
-        val roll = camera.deathRoll * dropped(camera)
+        val pitch = if (looking) s.aimPitch else camera.pitch
+        val roll = camera.deathRoll * dropped(camera) + FirstPersonEffects.shake(camera, out.translation, dt)
         if (roll == 0f) {
             out.rotation.set(pitch, s.yaw, 0f)
         } else {

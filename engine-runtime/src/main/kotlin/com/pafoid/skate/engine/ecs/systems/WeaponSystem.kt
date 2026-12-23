@@ -24,6 +24,7 @@ import com.pafoid.skate.engine.gameplay.combat.AttackKind
 import com.pafoid.skate.engine.gameplay.combat.Combat
 import com.pafoid.skate.engine.gameplay.combat.isCorpse
 import com.pafoid.skate.engine.gameplay.items.ItemStack
+import com.pafoid.skate.engine.gameplay.weapons.AimDownSights
 import com.pafoid.skate.engine.gameplay.weapons.Ammo
 import com.pafoid.skate.engine.gameplay.weapons.AmmoChanged
 import com.pafoid.skate.engine.gameplay.weapons.ImpactSurface
@@ -36,6 +37,7 @@ import com.pafoid.skate.engine.gameplay.weapons.WeaponHit
 import com.pafoid.skate.engine.gameplay.weapons.WeaponImpact
 import com.pafoid.skate.engine.gameplay.weapons.WeaponKind
 import com.pafoid.skate.engine.gameplay.weapons.WeaponLibrary
+import com.pafoid.skate.engine.gameplay.weapons.WeaponPhase
 import com.pafoid.skate.engine.gameplay.weapons.WeaponReloadFinished
 import com.pafoid.skate.engine.gameplay.weapons.WeaponReloadStarted
 import com.pafoid.skate.engine.gameplay.weapons.WeaponState
@@ -59,8 +61,9 @@ import kotlin.reflect.KClass
  * [WeaponImpact] at the first thing it meets and damages that, when it can be damaged, with the weapon's falloff. A
  * projectile pellet spawns a [ProjectileComponent] that [ProjectileSystem] flies. Every shot spends one loaded round;
  * reloads move rounds from the holder's inventory into the magazine. The holder's input fires it (local input only, as
- * attacks do), or code through [WeaponHolderComponent.requestFire]. A paused Play keeps everything as it is. A dead
- * character fires nothing, and the weapon in its hand falls to the ground as a pickup.
+ * attacks do), or code through [WeaponHolderComponent.requestFire]. Its aim action brings the weapon up
+ * ([AimDownSights] on the character's `PlayerController`), except during a reload or a switch. A paused Play keeps
+ * everything as it is. A dead character fires nothing, and the weapon in its hand falls to the ground as a pickup.
  *
  * It saves each holder's weapons, the one in hand and the loaded rounds by object GUID; the reserve is saved with the
  * inventory.
@@ -98,14 +101,19 @@ class WeaponSystem(
             applySave(it)
         }
         holders.forEach { go ->
-            go.getComponent<WeaponHolderComponent>()?.takeIf { it.enabled }?.let { step(go, it, dt) }
+            val holder = go.getComponent<WeaponHolderComponent>() ?: return@forEach
+            if (holder.enabled) step(go, holder, dt) else sightsOf(combat.characterOf(go))?.clear()
         }
     }
 
     @Suppress("CyclomaticComplexMethod", "ReturnCount")
     private fun step(go: GameObject, holder: WeaponHolderComponent, dt: Float) {
         val character = combat.characterOf(go)
-        if (isCorpse(character)) return holder.consumeRequests()
+        val sights = sightsOf(character)
+        if (isCorpse(character)) {
+            sights?.clear()
+            return holder.consumeRequests()
+        }
         val input = character.getComponent<InputStateComponent>()
             ?.takeIf { it.source == InputSource.LOCAL }
         val fire = input?.action(holder.fireAction)
@@ -122,11 +130,17 @@ class WeaponSystem(
             switchWeapon(go, holder, switchTo)
             reload = false
         }
-        val state = stateOf(holder) ?: return
+        val state = stateOf(holder)
+        if (state == null) {
+            sights?.clear()
+            return
+        }
         val inventory = go.getComponent<InventoryComponent>()?.inventory
         val def = state.definition
         val reserve = Ammo.reserve(inventory, def.ammoType)
         val tick = state.tick(dt, trigger, reload, reserve)
+        val aiming = input?.action(holder.aimAction)?.down == true && state.phase == WeaponPhase.READY
+        sights?.update(def.aim, aiming, dt)
         if (tick.idle) return
         if (tick.reloadStarted) events.publish(WeaponReloadStarted(go, def.id, def.reloadSeconds))
         if (tick.loaded > 0 && def.ammoType.isNotBlank() && inventory != null) {
@@ -135,13 +149,18 @@ class WeaponSystem(
         }
         if (tick.reloadFinished) events.publish(WeaponReloadFinished(go, def.id, state.magazine))
         if (tick.dryFire) events.publish(WeaponDryFire(go, def.id))
-        if (tick.shots > 0) shoot(go, holder, def)
+        if (tick.shots > 0) {
+            shoot(go, holder, def, def.spreadAt(sights?.raised ?: 0f))
+            sights?.shot(def.recoil)
+        }
         holder.magazines[def.id] = state.magazine
         if (tick.shots > 0 || tick.loaded > 0) {
             val reserve = Ammo.reserve(inventory, def.ammoType).coerceAtMost(RESERVE_CAP)
             events.publish(AmmoChanged(go, def.id, state.magazine, reserve))
         }
     }
+
+    private fun sightsOf(character: GameObject): AimDownSights? = character.getComponent<PlayerController>()?.sights
 
     private fun dropWeapons(character: GameObject) {
         val dropped = holders.entities.filter { combat.characterOf(it) === character }.mapNotNull { go ->
@@ -174,13 +193,13 @@ class WeaponSystem(
         return WeaponState(def, holder.magazines[id] ?: def.magazineSize).also { holder.states[id] = it }
     }
 
-    private fun shoot(go: GameObject, holder: WeaponHolderComponent, def: WeaponDefinition) {
+    private fun shoot(go: GameObject, holder: WeaponHolderComponent, def: WeaponDefinition, spreadDeg: Float) {
         val character = combat.characterOf(go)
         val world = go.getComponent<Transform>()?.worldMatrix ?: return
         val origin = world.getTranslation(Vector3f()).add(0f, holder.eyeHeight, 0f)
         val aim = aimOf(character, go)
         repeat(def.pellets.coerceAtLeast(1)) {
-            val direction = spread(aim, def.spreadDeg)
+            val direction = spread(aim, spreadDeg)
             if (def.kind == WeaponKind.HITSCAN) {
                 hitscan(character, def, origin, direction)
             } else {

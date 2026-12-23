@@ -442,6 +442,13 @@ default shown.
 | `deathEyeHeight` | Float | `0.25` | Height in metres the camera falls to when its target dies. |
 | `deathRoll` | Float | `50` | How far the view leans over, in degrees, once the target is down. 0 keeps it level. |
 | `deathFallSeconds` | Float | `0.7` | Seconds the camera takes to fall. 0 drops it at once. |
+| `recoilRecovery` | Float | `8` | How fast the view comes back down after a shot pushed it up. 0 leaves it up. |
+| `explosionShake` | Float | `0.9` | Shake an explosion gives inside its blast radius, 0 to 1. 0 turns it off. |
+| `explosionShakeRange` | Float | `15` | Metres past the blast radius where an explosion no longer shakes the view. |
+| `shakeDecay` | Float | `1.2` | Shake lost per second. Higher values stop the shake sooner. |
+| `shakeMaxOffset` | Float | `0.08` | How far the strongest shake moves the view, in metres. |
+| `shakeMaxRoll` | Float | `3` | How far the strongest shake tilts the view, in degrees. |
+| `shakeFrequency` | Float | `15` | How fast the view shakes. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"FirstPersonCameraComponent"` |  |
 
@@ -891,6 +898,7 @@ default shown.
 | `previousAction` | String | `"weapon.prev"` | Input action that switches to the previous weapon. |
 | `magazines` | Map<String, Int> | `{}` | Rounds left in each carried weapon's magazine. |
 | `dropOnDeath` | Boolean | `true` | When its character dies, the weapon in hand is left on the ground as a pickup. |
+| `aimAction` | String | `"weapon.aim"` | Input action that aims down sights while held. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"WeaponHolderComponent"` |  |
 

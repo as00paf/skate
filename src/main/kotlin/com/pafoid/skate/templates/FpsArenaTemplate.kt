@@ -80,6 +80,7 @@ object FpsArenaTemplate : ProjectTemplate {
     const val SCRIPT_RESOURCE = "/templates/fps/arena.kts"
 
     const val FIRE_ACTION = "fps.fire"
+    const val AIM_ACTION = "fps.aim"
     const val RESTART_ACTION = "fps.restart"
     const val RELOAD_ACTION = "fps.reload"
     const val NEXT_ACTION = "fps.next"
@@ -241,8 +242,11 @@ object FpsArenaTemplate : ProjectTemplate {
         "Survivez à trois vagues d'ennemis dans l'arène",
         listOf(
             InstructionLine("move", listOf(CharacterActions.MOVE_Y, CharacterActions.MOVE_X), "move", "se déplacer"),
-            InstructionLine("look", listOf(CharacterActions.LOOK_X, CharacterActions.LOOK_Y), "look, aim (mouse)", "regarder, viser (souris)"),
+            InstructionLine(
+                "look", listOf(CharacterActions.LOOK_X, CharacterActions.LOOK_Y), "look (mouse)", "regarder (souris)",
+            ),
             InstructionLine("fire", listOf(FIRE_ACTION), "fire", "tirer"),
+            InstructionLine("aim", listOf(AIM_ACTION), "aim down sights (hold)", "viser avec l'arme (maintenir)"),
             InstructionLine("reload", listOf(RELOAD_ACTION), "reload", "recharger"),
             InstructionLine(
                 "weapon", listOf(NEXT_ACTION),
@@ -265,6 +269,12 @@ object FpsArenaTemplate : ProjectTemplate {
                 defaults = listOf(
                     ActionBinding.MouseButton(0),
                     ActionBinding.GamepadAxis(GamepadConstants.AXIS_RIGHT_TRIGGER), ActionBinding.GamepadButton(GamepadConstants.BUTTON_RB),
+                ),
+            ),
+            ProjectAction(
+                id = AIM_ACTION, name = "Aim", category = "FPS",
+                defaults = listOf(
+                    ActionBinding.MouseButton(1), ActionBinding.GamepadAxis(GamepadConstants.AXIS_LEFT_TRIGGER),
                 ),
             ),
             ProjectAction(
@@ -320,6 +330,7 @@ object FpsArenaTemplate : ProjectTemplate {
         .also {
             it.getComponent<WeaponHolderComponent>()?.apply {
                 fireAction = FIRE_ACTION
+                aimAction = AIM_ACTION
                 reloadAction = RELOAD_ACTION
                 nextAction = NEXT_ACTION
                 eyeHeight = EYE_HEIGHT

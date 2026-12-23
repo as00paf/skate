@@ -19,6 +19,7 @@ import com.pafoid.skate.engine.ecs.prefab.PrefabService
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemDef
 import com.pafoid.skate.engine.gameplay.items.ItemStack
+import com.pafoid.skate.engine.gameplay.weapons.AimDefinition
 import com.pafoid.skate.engine.gameplay.weapons.FireMode
 import com.pafoid.skate.engine.gameplay.weapons.ProjectileDefinition
 import com.pafoid.skate.engine.gameplay.weapons.ReloadMode
@@ -75,25 +76,28 @@ object WeaponSamples {
                 damage = 20f, fireMode = FireMode.SEMI,
                 roundsPerMinute = 300f, spreadDeg = 0.5f, range = 60f, magazineSize = 12, ammoType = AMMO_PISTOL,
                 reloadSeconds = 1.2f, drawSeconds = 0.2f, recoil = 1f,
+                aim = AimDefinition(zoom = 1.25f, seconds = 0.15f),
             ),
             WeaponDefinition(
                 id = RIFLE, nameKey = "weapon.$RIFLE", dropPrefab = DROP_PREFAB,
                 damage = 25f, fireMode = FireMode.AUTO,
                 roundsPerMinute = 600f, spreadDeg = 1.5f, range = 100f, falloffStart = 30f, falloffEnd = 80f,
                 magazineSize = 30, ammoType = AMMO_RIFLE, reloadSeconds = 2f, recoil = 0.6f,
+                aim = AimDefinition(zoom = 1.8f, seconds = 0.25f, spreadScale = 0.2f, moveScale = 0.5f),
             ),
             WeaponDefinition(
                 id = SHOTGUN, nameKey = "weapon.$SHOTGUN", dropPrefab = DROP_PREFAB,
                 damage = 9f, fireMode = FireMode.SEMI,
                 roundsPerMinute = 70f, pellets = 8, spreadDeg = 5f, range = 30f, falloffStart = 5f, falloffEnd = 25f,
                 magazineSize = 6, ammoType = AMMO_SHELLS, reloadSeconds = 0.5f, reloadMode = ReloadMode.PER_ROUND,
-                recoil = 2f,
+                recoil = 2f, aim = AimDefinition(zoom = 1.15f, spreadScale = 0.75f),
             ),
             WeaponDefinition(
                 id = LAUNCHER, nameKey = "weapon.$LAUNCHER", dropPrefab = DROP_PREFAB,
                 kind = WeaponKind.PROJECTILE, damage = 60f,
                 fireMode = FireMode.SEMI, roundsPerMinute = 60f, magazineSize = 4, ammoType = AMMO_GRENADES,
                 reloadSeconds = 2.5f, drawSeconds = 0.5f, recoil = 3f, loudness = 60f,
+                aim = AimDefinition(zoom = 1.2f, seconds = 0.3f),
                 projectile = ProjectileDefinition(
                     prefab = GRENADE_PREFAB, speed = 28f, gravityScale = 1f, lifetime = 4f, splashRadius = 4f,
                     splashDamage = 80f, splashImpulse = 150f,

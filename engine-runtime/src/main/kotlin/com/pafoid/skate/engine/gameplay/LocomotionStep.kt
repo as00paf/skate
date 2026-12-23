@@ -120,7 +120,7 @@ class LocomotionStep {
         context.input = input
         context.c = c
         context.magnitude = LocomotionMath.moveMagnitude(input)
-        context.moveFactor = BuiltInStats.factor(c.gameObject, BuiltInStats.MOVE_SPEED)
+        context.moveFactor = BuiltInStats.factor(c.gameObject, BuiltInStats.MOVE_SPEED) * input.moveScale
         c.airborneTime = LocomotionMath.airborneTime(c.airborneTime, input.grounded, dt)
         c.jumpBuffer = LocomotionMath.jumpBuffer(c.jumpBuffer, input.jumpPressed, dt, c)
         context.jumpRequested = input.jumpPressed || c.jumpBuffer > 0f

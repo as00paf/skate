@@ -158,9 +158,10 @@ class InputSampleSystem(
             reader.actionValue(CharacterActions.LOOK_X) * look.stickSensitivity,
             reader.actionValue(CharacterActions.LOOK_Y) * look.stickSensitivity,
         )
+        state.mouseLook.set(0f, 0f)
         if (reader.isCursorCaptured() || reader.isMouseButtonDown(LOOK_DRAG_BUTTON)) {
-            state.cameraLook.x += reader.mouseDeltaX() * look.mouseSensitivity
-            state.cameraLook.y += reader.mouseDeltaY() * look.mouseSensitivity
+            state.mouseLook.set(reader.mouseDeltaX(), reader.mouseDeltaY()).mul(look.mouseSensitivity)
+            state.cameraLook.add(state.mouseLook)
         }
         state.jumpHeld = reader.isActionDown(CharacterActions.JUMP)
         state.jumpPressed = reader.wasActionPressed(CharacterActions.JUMP)

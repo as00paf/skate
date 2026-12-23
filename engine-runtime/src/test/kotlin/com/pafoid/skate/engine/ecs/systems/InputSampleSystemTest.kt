@@ -109,6 +109,11 @@ class InputSampleSystemTest {
         frame()
         assertEquals(2f, s.cameraLook.x, 1e-4f)
         assertEquals(0f, s.cameraLook.y, 1e-4f)
+        assertEquals(0f, s.mouseLook.length(), 1e-4f)
+        raw.captured = true
+        frame()
+        assertEquals(2.4f, s.cameraLook.x, 1e-4f)
+        assertEquals(0.4f, s.mouseLook.x, 1e-4f, "the mouse's part alone")
         raw.axes[2] = 0f
         raw.captured = true
         frame()
