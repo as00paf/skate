@@ -10,7 +10,7 @@ Run one with `skate op <id> <project> --<option> <value>`, or call the MCP tool 
 
 ### `project.export` (file)
 
-Saves, validates, packs and exports the game
+Saves the session's edits, then validates, packs and exports the game
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
@@ -38,7 +38,7 @@ Installs the Android export on the connected device or emulator (adb install)
 
 ### `project.pack` (file)
 
-Packs the project's assets into Builds/game.bin, as an export does
+Saves the session's edits, then packs the project's assets into Builds/game.bin, as an export does
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
