@@ -147,7 +147,9 @@ tools/herdr/build.sh scenario <project> [Scenarios/x.scenario.json]...          
   change, never a merge commit). `--allow-wide` applies to `gpu` only. `build.sh test` with `architecture.*` next to
   other patterns prints a note (`build.sh check` runs both before the commit) and still runs. `build.sh full` is not checked.
 - Check (TLG-164): `build.sh check [--tests P]... [--rerun]` is the one check before the commit and DONE. In the
-  caller's shell it first runs `lint --fix` (skipped when no lint is due), then queues one job on the unit lane with
+  caller's shell it first runs `lint --fix` (skipped when no lint is due). While that leaves a finding, the check stops
+  there: it lists the findings, exits 1 and queues nothing (TLG-172). When the lint is clean, or could not run (no JDK or
+  jars, detekt itself failed), it queues one job on the unit lane with
   `--continue`: the given tests, `detekt` for each module whose Kotlin (or `detekt-baseline.xml`) changed since the
   merge base with master, every module but `:android` when `config/detekt` changed, and the guards when `guards
   --changed` would run them (same decision, always rerun). A pattern also goes to `tools:cli`, `tools:mcp` and

@@ -1072,7 +1072,8 @@ def format_check(res: dict) -> str:
 
 
 def run_check(root: Path, req: dict, wait_max: float, out=print) -> int:
-    """`build.sh check`: returns at once when every part passed on this tree, else lint --fix here, then the job."""
+    """`build.sh check`: returns at once when every part passed on this tree, else lint --fix here, then the job,
+    which is not queued while that lint has findings left (TLG-172)."""
     worktree = Path(req["worktree"])
     try:
         snap = check_snapshot(worktree)
@@ -1093,12 +1094,19 @@ def run_check(root: Path, req: dict, wait_max: float, out=print) -> int:
         out(check_done_line({"parts": parts}, req["tests"], last))
         return EXIT_OK
 
-    def fix() -> None:
-        if any(name.startswith("lint ") for name in todo):
-            code = local_lint("lint", "", [], True, False, snap["base"], False, root, out,
-                              gate="the check's job lints the whole module(s)")
-            if code not in (EXIT_OK, EXIT_FAILED):
-                out("check: lint --fix did not run; the job still lints")
+    def fix() -> int:
+        if not any(name.startswith("lint ") for name in todo):
+            return EXIT_OK
+        left: list[str] = []
+        code = local_lint("lint", "", [], True, False, snap["base"], False, root, out,
+                          gate="the check's job lints the whole module(s)", left=left)
+        if left:
+            out(f"check failed: {len(left)} lint finding(s) left (above); no job queued. Fix them, then run the same "
+                "check again")
+            return EXIT_FAILED
+        if code != EXIT_OK:
+            out("check: lint --fix did not run; the job still lints")
+        return EXIT_OK
     return queue_request(root, req, wait_max, out, before=fix)
 
 
@@ -4236,7 +4244,7 @@ USAGE = """usage: tools/herdr/build.sh <verb> [options]
       base with master (commits, working tree, untracked) and skips the run, exit 0, when all of them are Markdown
       under docs/ or .issues/ files; any other change runs every guard
   check   [--tests PATTERN]... [--rerun]                                 (TLG-164) the one check before the commit and
-      DONE: lint --fix here first, then one job with the given tests (each pattern sent to the modules whose test
+      DONE: lint --fix here first; findings left end the check there (exit 1, nothing queued). Then one job with the given tests (each pattern sent to the modules whose test
       sources match it, tools:cli, tools:mcp and services:online too), detekt for every module whose Kotlin changed
       since the merge base with master, and the guards when guards --changed would run them. One failure hides
       nothing: failed tests, guard failures and lint findings are listed apart. Run it again after the fix: a part that
@@ -4494,7 +4502,7 @@ def client(argv: list[str], out=print) -> int:
 
 def queue_request(root: Path, req: dict, wait_max: float, out=print, before=None) -> int:
     """Submits [req] to the running builder and waits for its result. [before] runs once the builder is known to take
-    the request, right before it is queued."""
+    the request, right before it is queued; when it returns another code than EXIT_OK, nothing is queued."""
     if not server_alive(root):
         out("skate-builder is not running: report BLOCKED <task>: builder down (skate-lead restarts it with herd.sh)")
         return EXIT_DOWN
@@ -4506,17 +4514,18 @@ def queue_request(root: Path, req: dict, wait_max: float, out=print, before=None
     drift = server_drift(state, master_code_sha(Path(req["worktree"])))
     if drift:
         out(drift)
-    if before:
-        before()
+    code = before() if before else EXIT_OK
+    if code != EXIT_OK:
+        return code
     job_id = submit(root, req)
     out(f"job {job_id} submitted")
     return wait_for(root, job_id, wait_max, out)
 
 
 def local_lint(verb: str, module: str, files: list[str], fix: bool, all_files: bool, base: str, baseline: bool,
-               root: Path, out=print, gate: str = "") -> int:
+               root: Path, out=print, gate: str = "", left: list[str] | None = None) -> int:
     """`build.sh lint --local|--fix` (TLG-129, TLG-108): detekt CLI on the changed files, in this shell. [gate]: what
-    its last line calls the real gate, when that is not the queued lint."""
+    its last line calls the real gate, when that is not the queued lint. [left] collects the findings left."""
     import lint_local
     if verb != "lint":
         out("refused: --local and --fix apply to lint only")
@@ -4559,7 +4568,7 @@ def local_lint(verb: str, module: str, files: list[str], fix: bool, all_files: b
         for r in refusals:
             out(f"refused: {r}")
         return EXIT_USAGE
-    return lint_local.run(worktree, root, groups, fix, scope, LINT_FINDING, out, mb, gate)
+    return lint_local.run(worktree, root, groups, fix, scope, LINT_FINDING, out, mb, gate, left)
 
 
 def take_restart_record() -> dict | None:

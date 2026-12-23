@@ -120,6 +120,7 @@ class LintLocalTest(unittest.TestCase):
             # not linted by any detekt task: build scripts, resources, Android's shared test folder, build outputs
             "build.gradle.kts": None, "engine-runtime/build.gradle.kts": None, "src/main/resources/a/R.kt": None,
             "android/src/sharedTest/kotlin/p/S.kt": None, "engine-runtime/build/generated/x/G.kt": None,
+            "build/src/main/kotlin/G.kt": None, "src/test/kotlin/p/build/B.kt": "root",
             "src/main/kotlin/a/Notes.md": None, "tools/herdr/builder.py": None,
         }
         for path, module in cases.items():
