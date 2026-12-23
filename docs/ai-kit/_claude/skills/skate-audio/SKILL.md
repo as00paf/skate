@@ -7,7 +7,7 @@ description: "Audio: sound sources, the listener, mixer buses, reverb zones, spa
 
 Sound comes from **Audio Source** entities (`AudioComponent`) and is heard at the active game camera, or at the
 first top-level entity with an enabled **Audio Listener** (`AudioListener`) when the scene has one (a third-person
-game puts it on the player, so sounds pan around the character, not the camera). Every source is routed to one mixer **bus**: `MASTER`, `MUSIC`, `SFX`
+game puts it on the player, so sounds pan around the character, not the camera). A listener on a camera entity counts only while that camera is active. Every source is routed to one mixer **bus**: `MASTER`, `MUSIC`, `SFX`
 or `UI`. Bus volumes are project settings; the pause menu's Volume row changes them for the player.
 
 ## Sound files
@@ -21,7 +21,7 @@ or `UI`. Bus volumes are project settings; the pause menu's Volume row changes t
   - `"sound.defaultBus"`: the bus a source gets when this sound is assigned to it.
   - `"sound.loopStart"`, `"sound.loopEnd"`: seconds; a looping sound plays the intro once, then repeats the region.
     `loopEnd` 0 is the end of the file. Music with an intro uses this.
-- Engine sounds (`engine:Sounds/...`: surfaces, water, destruction, skate) can be used directly as references.
+- Engine sounds (`engine:Sounds/...`: surfaces, water, destruction, weapons, skate) can be used directly as references.
 
 ## Sources
 
