@@ -29,6 +29,8 @@ data class CharacterInput(
     val horizontalVelocity: Vector2f = Vector2f(),
     /** m/s², positive. */
     val gravity: Float = STANDARD_GRAVITY,
+    /** The ground does not slow the body (a character's capsule has no friction): standing still takes braking. */
+    val frictionless: Boolean = false,
     val groundTag: String? = null,
     /** NaN when (almost) standing still. */
     val velocityYaw: Float = Float.NaN,

@@ -435,17 +435,18 @@ A first-person arena with enemies (TLG-59, TLG-13a) built by `FpsArenaTemplate` 
 
 Controls: the engine's character actions (move, look, run, jump) and the project actions `fps.fire` (left mouse button, right trigger or RB), `fps.reload` (E, gamepad X), `fps.next` (Q, gamepad LB; `[` goes back) and `fps.restart` (R, gamepad Y), rebindable in Key Bindings. The cursor is captured in Play; Esc gives it back.
 
-Weapons (SMP-38, GPL-90g): `Assets/Data/game.weapons` declares the pistol (semi hitscan), rifle (auto hitscan), shotgun (8 pellets, per-round reload) and grenade launcher (projectile `Assets/Prefabs/Grenade.prefab`, splash); `Assets/Items/ammo.*.item.json` declare their ammo. The player starts with pistol and rifle. `Pickup_*` objects (`WeaponPickupComponent`, respawn 20 s) offer the shotgun (west wall), the launcher (on the platform) and ammo around the arena: walk over one. Everything is written into the project, so no setup is needed.
+Weapons (SMP-38, GPL-90g): `Assets/Data/game.weapons` declares the pistol (semi hitscan), rifle (auto hitscan), shotgun (8 pellets, per-round reload) and grenade launcher (projectile `Assets/Prefabs/Grenade.prefab`, splash); `Assets/Items/ammo.*.item.json` declare their ammo. The player starts with pistol and rifle. `Pickup_*` objects (`WeaponPickupComponent`, respawn 20 s) offer the shotgun (west wall), the launcher (on the platform) and ammo around the arena: walk over one. A character that dies drops the weapon in its hand as a pickup (`Assets/Prefabs/DroppedWeapon.prefab`, the weapons' `dropPrefab`), with the rounds left in it. Everything is written into the project, so no setup is needed.
 
 Rules (the script):
 - Waves of 3, 5 and 8 enemies. Wave 1 stands in the arena and is sent at the player after 2 s. When a wave is down, the next is announced, and 4 s later its enemies are put on the spawn points and sent at the player.
 - 100 points per enemy, 250 per wave cleared; the clock runs until the end.
 - The health HUD follows the player's `HealthComponent` (script facade `ScriptHealth`, SCR-24).
-- Clearing the three waves wins: *Arena cleared in ...! Score ...*. The player's death loses: *You fell on wave ...*. Either end stops the clock and the game for good.
+- Clearing the three waves wins: *Arena cleared in ...! Score ...*. The player's death loses: *You fell on wave ...*; it can no longer move or fire, its gun falls beside it and the camera drops to the floor. Dead bodies block nobody. Either end stops the clock and the game for good.
 - `fps.restart` (R) restarts the arena at any time through `ctx.scene.restart()`, exactly as the pause menu's **Restart**: the scene reloads, so the removed enemies, the player's health and the script's state come back.
 
 Checked by:
 - `FpsArenaTemplateTest` (root `:test`): the arena is static and solid and the navigation covers it; the player, gun and camera; every enemy's AI, agent, health, weapon and start (wave 1 on the spawns, the others in the pen); the script's waves and spawns match the template. On Bullet with the engine's systems: the baked navigation climbs a ramp to the platform and goes round cover; wave 1 chases and hurts the player, and the player's gun kills an enemy; with `arena.kts`, clearing a wave brings the next in from the pen onto its spawns, the HUD and score follow, and clearing every wave wins; the health HUD follows the player's health, its death shows the loss for good, and `fps.restart` asks the engine for one restart.
+- `FpsArenaDeathTest` (the generated project, Bullet and Jolt): a dead player with the inputs held stays put, fires nothing and drops its rifle; a corpse does not slow a walker; a pushed player stops.
 - `TemplateHudStringsTest`: every HUD key has text. `CreateTemplatesTest` and `ProjectManagerCreateTest` create, validate and run it headless; `SampleExportTest` exports it.
 
 ## Big Island (`BigIsland`)

@@ -40,7 +40,8 @@ the UI actions, so the input domain's `DefaultActions` are unchanged.
 
 Add **FIRST_PERSON_CAMERA** to a camera object for an eye view of `targetName`: `eyeHeight` above its origin,
 `forwardOffset` ahead of it (so the head mesh does not block the view), tilted down by `pitch` degrees and eased at
-`followSharpness`. A fixed camera needs no extra component: place a plain camera and aim it.
+`followSharpness`. When the target dies the camera drops to `deathEyeHeight` and leans by `deathRoll` degrees in
+`deathFallSeconds`, and stops looking. A fixed camera needs no extra component: place a plain camera and aim it.
 
 The maths is in `CameraCycle` and `FirstPersonCameraRig` (`engine/gameplay/camera`); see `CameraCycleTest` and
 `CameraCycleSystemTest`.

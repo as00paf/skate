@@ -63,6 +63,16 @@ object LocomotionMath {
     fun groundRate(speed: Float, target: Float, c: LocomotionComponent): Float =
         if (target < speed) c.deceleration else c.acceleration
 
+    /** What is left of a push that ended; null when there is nothing to stop, or friction does it. */
+    fun brake(input: CharacterInput, maxDelta: Float): Vector3f? {
+        val speed = input.horizontalVelocity.length()
+        if (!input.frictionless || speed < MIN_COAST_SPEED) return null
+        val left = MotionMath.approach(speed, 0f, maxDelta) / speed
+        return Vector3f(input.horizontalVelocity.x * left, 0f, input.horizontalVelocity.y * left)
+    }
+
+    private const val MIN_COAST_SPEED = 1e-4f
+
     fun airborneTime(previous: Float, grounded: Boolean, dt: Float): Float = if (grounded) 0f else previous + dt
 
     fun jumpSpeed(height: Float, gravity: Float): Float = sqrt(2f * gravity.coerceAtLeast(0f) * height.coerceAtLeast(0f))
@@ -158,7 +168,12 @@ class LocomotionStep {
             }
         } else if (input.grounded) {
             c.speed = MotionMath.approach(c.speed, 0f, c.deceleration * dt)
-            if (c.speed > 0f && c.heading.lengthSquared() > 0f) velocity = Vector3f(c.heading).mul(c.speed)
+            val walksOn = c.speed > 0f && c.heading.lengthSquared() > 0f
+            velocity = if (walksOn) {
+                Vector3f(c.heading).mul(c.speed)
+            } else {
+                LocomotionMath.brake(input, c.deceleration * dt)
+            }
         }
 
         // A first-person aim turns the body to the look at once, moving or not: it strafes.

@@ -24,6 +24,7 @@ import com.pafoid.skate.engine.events.PhysicsBackendFellBack
 import com.pafoid.skate.engine.events.PoweredRagdollFellBack
 import com.pafoid.skate.engine.events.TriggerEntered
 import com.pafoid.skate.engine.events.TriggerExited
+import com.pafoid.skate.engine.gameplay.combat.isCorpse
 import com.pafoid.skate.engine.gameplay.ground.GroundQueries
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.ALL_LAYERS
@@ -573,6 +574,9 @@ class PhysicsSystem(
         stepWater(fixedDt)
         characterSync.sync(characterObjects(), followEdits = false)
         characterSync.beforeStep(fixedDt)
+        characters.forEach { go ->
+            go.getComponent<CharacterBody3D>()?.rawCharacter?.body?.let { world.setPassable(it, isCorpse(go)) }
+        }
         world.step(fixedDt)
         characterSync.afterStep()
         readNativeVehicles()
@@ -626,6 +630,7 @@ class PhysicsSystem(
             if (!ragdoll.bonesBuilt && !buildRagdoll(go, ragdoll)) return@forEach
             live++
             attachBones(go, ragdoll)
+            letCharactersThrough(ragdoll)
             if (activeRagdolls.add(ragdoll)) {
                 ragdoll.joints.forEach { world.addConstraint(it) }
                 ragdoll.playTime = 0f
@@ -649,6 +654,13 @@ class PhysicsSystem(
         if (owner === ragdoll.boneOwner) return
         ragdoll.boneBodies.values.forEach { world.attachPart(it, owner) }
         ragdoll.boneOwner = owner
+    }
+
+    private fun letCharactersThrough(ragdoll: RagdollComponent) {
+        val passable = isCorpse(ragdoll.boneOwner)
+        if (passable == ragdoll.bonesPassable) return
+        ragdoll.boneBodies.values.forEach { world.setPassable(it, passable) }
+        ragdoll.bonesPassable = passable
     }
 
     /** A backend without joint motors leaves POWERED ragdolls limp, with one warning. */

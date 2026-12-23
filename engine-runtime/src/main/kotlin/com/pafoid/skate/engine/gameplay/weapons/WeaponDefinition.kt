@@ -75,6 +75,8 @@ data class WeaponDefinition(
     val recoil: Float = 0f,
     /** Metres in front of the eye where projectiles appear. */
     val muzzleOffset: Float = 0.5f,
+    /** Prefab left on the ground when its holder dies; empty: the pickup is invisible. */
+    val dropPrefab: String = "",
     val sounds: Map<String, String> = emptyMap(),
     val effects: Map<String, String> = emptyMap(),
 ) {

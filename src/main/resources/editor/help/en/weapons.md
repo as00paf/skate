@@ -8,7 +8,7 @@ The Weapons window edits the game's weapons, saved in `Assets/Data/game.weapons`
 
 ## Give weapons to objects
 
-Add a **Weapon Holder** component to the player or an enemy and pick its weapons from the ones defined here in the Properties window. A **Weapon Pickup** component gives a weapon and ammo to whoever touches it, and a **Projectile** component is on the shot a projectile weapon spawns.
+Add a **Weapon Holder** component to the player or an enemy and pick its weapons from the ones defined here in the Properties window. When its character dies, the weapon in hand falls to the ground as a pickup with the rounds left in it, shown by the weapon's **Dropped prefab**; turn **Drop on Death** off to keep it. A **Weapon Pickup** component gives a weapon and ammo to whoever touches it, and a **Projectile** component is on the shot a projectile weapon spawns.
 
 ## From the command line
 

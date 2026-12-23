@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.ecs.components.WeaponHolderComponent
 import com.pafoid.skate.engine.ecs.components.isControlledCharacter
 import com.pafoid.skate.engine.ecs.systems.System
 import com.pafoid.skate.engine.ecs.systems.SystemPhase
+import com.pafoid.skate.engine.gameplay.combat.isCorpse
 import com.pafoid.skate.engine.gameplay.weapons.Ammo
 import com.pafoid.skate.engine.gameplay.weapons.WeaponFired
 import com.pafoid.skate.engine.gameplay.weapons.WeaponPhase
@@ -166,7 +167,7 @@ class WeaponUiSystem(private val events: EventSystem) : System() {
     override fun update(dt: Float) {
         val scene = uiScene?.takeIf { it.isRunning } ?: return
         kick = (kick - dt / CrosshairLayout.KICK_SECONDS).coerceAtLeast(0f)
-        val holder = holders.entities.firstOrNull(::isControlledCharacter)
+        val holder = holders.entities.firstOrNull { isControlledCharacter(it) && !isCorpse(it) }
         val weapons = holder?.getComponent<WeaponHolderComponent>()
         val state = weapons?.activeId?.let { weapons.states[it] }
         val view = if (holder != null && state != null) ammoView(holder, state) else null

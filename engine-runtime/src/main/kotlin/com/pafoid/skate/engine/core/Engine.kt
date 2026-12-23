@@ -29,6 +29,7 @@ import com.pafoid.skate.engine.ecs.systems.CharacterMotionSystem
 import com.pafoid.skate.engine.ecs.systems.ClothSystem
 import com.pafoid.skate.engine.ecs.systems.CutsceneSystem
 import com.pafoid.skate.engine.ecs.systems.DayNightCycleSystem
+import com.pafoid.skate.engine.ecs.systems.DeathSystem
 import com.pafoid.skate.engine.ecs.systems.DestructionDustSystem
 import com.pafoid.skate.engine.ecs.systems.DirectionalLightSystem
 import com.pafoid.skate.engine.ecs.systems.EnvironmentClockSystem
@@ -625,6 +626,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
             LocomotionSystem(cameraManager, inputSampleSystem, eventSystem),
             CharacterAnimationSystem(),
             CharacterMotionSystem(),
+            DeathSystem(eventSystem),
             MountSystem(eventSystem) { point -> destructionDust.burst(point, "dirt") },
             MountFollowSystem(),
             FlickRestoreSystem(),

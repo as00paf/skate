@@ -20,6 +20,7 @@ import com.pafoid.skate.engine.gameplay.CharacterInput
 import com.pafoid.skate.engine.gameplay.LocomotionState
 import com.pafoid.skate.engine.gameplay.LocomotionStep
 import com.pafoid.skate.engine.gameplay.STANDARD_GRAVITY
+import com.pafoid.skate.engine.gameplay.combat.isCorpse
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 
@@ -55,6 +56,7 @@ class LocomotionSystem(
             (body as? CharacterBody3D)?.crouching = motion.crouch
             noise(go, locomotion, before, dt)
             CharacterInputs.intentOf(go).set(motion)
+            if (isCorpse(go)) return@forEach
             val animation = characterAnimationOf(go)
             animation.request(motion)
             controller.aimPitch.takeUnless { it.isNaN() }?.let { animation.setFloat(CombatAnimation.AIM_PITCH, it) }

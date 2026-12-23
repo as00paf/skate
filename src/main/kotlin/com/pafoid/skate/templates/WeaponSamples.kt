@@ -43,6 +43,8 @@ object WeaponSamples {
     const val WEAPONS_FILE = "Assets/Data/game.${WeaponSet.EXTENSION}"
     const val GRENADE_PREFAB_ID = "weapons.grenade"
     const val GRENADE_PREFAB = "Assets/Prefabs/Grenade.prefab"
+    const val DROP_PREFAB_ID = "weapons.dropped"
+    const val DROP_PREFAB = "Assets/Prefabs/DroppedWeapon.prefab"
 
     val AMMO_ITEMS: List<ItemDef> = listOf(
         ammo(AMMO_PISTOL, 200),
@@ -54,7 +56,7 @@ object WeaponSamples {
     val ITEM_FILES: List<String> =
         AMMO_ITEMS.map { "Assets/${AssetFolder.ITEMS.dirName}/${it.id}${ItemDatabase.EXTENSION}" }
 
-    val OWNED_FILES: List<String> = listOf(WEAPONS_FILE, GRENADE_PREFAB) + ITEM_FILES
+    val OWNED_FILES: List<String> = listOf(WEAPONS_FILE, GRENADE_PREFAB, DROP_PREFAB) + ITEM_FILES
 
     private val PICKUP_COLORS = mapOf(
         PISTOL to Vector4f(0.75f, 0.75f, 0.8f, 1f),
@@ -69,23 +71,27 @@ object WeaponSamples {
     fun weaponSet() = WeaponSet(
         listOf(
             WeaponDefinition(
-                id = PISTOL, nameKey = "weapon.$PISTOL", damage = 20f, fireMode = FireMode.SEMI,
+                id = PISTOL, nameKey = "weapon.$PISTOL", dropPrefab = DROP_PREFAB,
+                damage = 20f, fireMode = FireMode.SEMI,
                 roundsPerMinute = 300f, spreadDeg = 0.5f, range = 60f, magazineSize = 12, ammoType = AMMO_PISTOL,
                 reloadSeconds = 1.2f, drawSeconds = 0.2f, recoil = 1f,
             ),
             WeaponDefinition(
-                id = RIFLE, nameKey = "weapon.$RIFLE", damage = 25f, fireMode = FireMode.AUTO,
+                id = RIFLE, nameKey = "weapon.$RIFLE", dropPrefab = DROP_PREFAB,
+                damage = 25f, fireMode = FireMode.AUTO,
                 roundsPerMinute = 600f, spreadDeg = 1.5f, range = 100f, falloffStart = 30f, falloffEnd = 80f,
                 magazineSize = 30, ammoType = AMMO_RIFLE, reloadSeconds = 2f, recoil = 0.6f,
             ),
             WeaponDefinition(
-                id = SHOTGUN, nameKey = "weapon.$SHOTGUN", damage = 9f, fireMode = FireMode.SEMI,
+                id = SHOTGUN, nameKey = "weapon.$SHOTGUN", dropPrefab = DROP_PREFAB,
+                damage = 9f, fireMode = FireMode.SEMI,
                 roundsPerMinute = 70f, pellets = 8, spreadDeg = 5f, range = 30f, falloffStart = 5f, falloffEnd = 25f,
                 magazineSize = 6, ammoType = AMMO_SHELLS, reloadSeconds = 0.5f, reloadMode = ReloadMode.PER_ROUND,
                 recoil = 2f,
             ),
             WeaponDefinition(
-                id = LAUNCHER, nameKey = "weapon.$LAUNCHER", kind = WeaponKind.PROJECTILE, damage = 60f,
+                id = LAUNCHER, nameKey = "weapon.$LAUNCHER", dropPrefab = DROP_PREFAB,
+                kind = WeaponKind.PROJECTILE, damage = 60f,
                 fireMode = FireMode.SEMI, roundsPerMinute = 60f, magazineSize = 4, ammoType = AMMO_GRENADES,
                 reloadSeconds = 2.5f, drawSeconds = 0.5f, recoil = 3f, loudness = 60f,
                 projectile = ProjectileDefinition(
@@ -105,13 +111,27 @@ object WeaponSamples {
             ),
         )
 
+    private fun dropped(): GameObject = GameObject("DroppedWeapon")
+        .addComponent(Transform(Vector3f(), WEAPON_BOX))
+        .addComponent(
+            RenderComponent(
+                `3dModel`(EngineDefaults.Models.CUBE),
+                Material(baseColor = Vector4f(0.12f, 0.12f, 0.14f, 1f), roughnessFactor = 0.5f),
+            ),
+        )
+
     fun writeFiles(projectDir: File) {
         File(projectDir, WEAPONS_FILE).also { it.parentFile.mkdirs() }.writeText(weaponSet().encode())
         val serializer = Serializer(AssetPaths().apply { projectRoot = projectDir })
-        PrefabStore(serializer).save(
-            PrefabService(serializer).createAsset(GRENADE_PREFAB_ID, grenade()),
-            File(projectDir, GRENADE_PREFAB).also { it.parentFile.mkdirs() },
-        )
+        listOf(
+            Triple(GRENADE_PREFAB_ID, grenade(), GRENADE_PREFAB),
+            Triple(DROP_PREFAB_ID, dropped(), DROP_PREFAB),
+        ).forEach { (id, root, path) ->
+            PrefabStore(serializer).save(
+                PrefabService(serializer).createAsset(id, root),
+                File(projectDir, path).also { it.parentFile.mkdirs() },
+            )
+        }
         AMMO_ITEMS.zip(ITEM_FILES).forEach { (item, path) ->
             File(projectDir, path).also { it.parentFile.mkdirs() }
                 .writeText(engineJson.encodeToString(ItemDef.serializer(), item))

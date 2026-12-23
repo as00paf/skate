@@ -439,6 +439,9 @@ default shown.
 | `invertY` | Boolean | `false` | Moving the mouse or stick up looks down. |
 | `minPitch` | Float | `-80` | Highest the camera looks up, as a pitch in degrees. Negative values look up. |
 | `maxPitch` | Float | `80` | Lowest the camera looks down, as a pitch in degrees. Positive values look down. |
+| `deathEyeHeight` | Float | `0.25` | Height in metres the camera falls to when its target dies. |
+| `deathRoll` | Float | `50` | How far the view leans over, in degrees, once the target is down. 0 keeps it level. |
+| `deathFallSeconds` | Float | `0.7` | Seconds the camera takes to fall. 0 drops it at once. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"FirstPersonCameraComponent"` |  |
 
@@ -887,6 +890,7 @@ default shown.
 | `nextAction` | String | `"weapon.next"` | Input action that switches to the next weapon. |
 | `previousAction` | String | `"weapon.prev"` | Input action that switches to the previous weapon. |
 | `magazines` | Map<String, Int> | `{}` | Rounds left in each carried weapon's magazine. |
+| `dropOnDeath` | Boolean | `true` | When its character dies, the weapon in hand is left on the ground as a pickup. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"WeaponHolderComponent"` |  |
 

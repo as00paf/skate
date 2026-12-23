@@ -15,18 +15,21 @@ import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.ProjectileComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.WeaponHolderComponent
+import com.pafoid.skate.engine.events.DiedEvent
 import com.pafoid.skate.engine.events.HitEvent
 import com.pafoid.skate.engine.events.ItemRemoved
 import com.pafoid.skate.engine.events.NoiseEvent
 import com.pafoid.skate.engine.gameplay.ai.Factions
 import com.pafoid.skate.engine.gameplay.combat.AttackKind
 import com.pafoid.skate.engine.gameplay.combat.Combat
+import com.pafoid.skate.engine.gameplay.combat.isCorpse
 import com.pafoid.skate.engine.gameplay.items.ItemStack
 import com.pafoid.skate.engine.gameplay.weapons.Ammo
 import com.pafoid.skate.engine.gameplay.weapons.AmmoChanged
 import com.pafoid.skate.engine.gameplay.weapons.ImpactSurface
 import com.pafoid.skate.engine.gameplay.weapons.Trigger
 import com.pafoid.skate.engine.gameplay.weapons.WeaponDefinition
+import com.pafoid.skate.engine.gameplay.weapons.WeaponDrops
 import com.pafoid.skate.engine.gameplay.weapons.WeaponDryFire
 import com.pafoid.skate.engine.gameplay.weapons.WeaponFired
 import com.pafoid.skate.engine.gameplay.weapons.WeaponHit
@@ -56,7 +59,8 @@ import kotlin.reflect.KClass
  * [WeaponImpact] at the first thing it meets and damages that, when it can be damaged, with the weapon's falloff. A
  * projectile pellet spawns a [ProjectileComponent] that [ProjectileSystem] flies. Every shot spends one loaded round;
  * reloads move rounds from the holder's inventory into the magazine. The holder's input fires it (local input only, as
- * attacks do), or code through [WeaponHolderComponent.requestFire]. A paused Play keeps everything as it is.
+ * attacks do), or code through [WeaponHolderComponent.requestFire]. A paused Play keeps everything as it is. A dead
+ * character fires nothing, and the weapon in its hand falls to the ground as a pickup.
  *
  * It saves each holder's weapons, the one in hand and the loaded rounds by object GUID; the reserve is saved with the
  * inventory.
@@ -76,6 +80,11 @@ class WeaponSystem(
     private val holders = query(WeaponHolderComponent::class, Transform::class)
     private var pendingSave: SaveGame? = null
     private var attached = false
+    private val drops = WeaponDrops(queries, spawn)
+
+    init {
+        events.subscribe<DiedEvent> { if (attached) dropWeapons(it.target) }
+    }
 
     override fun init(scene: Scene) {
         super.init(scene)
@@ -95,7 +104,9 @@ class WeaponSystem(
 
     @Suppress("CyclomaticComplexMethod", "ReturnCount")
     private fun step(go: GameObject, holder: WeaponHolderComponent, dt: Float) {
-        val input = combat.characterOf(go).getComponent<InputStateComponent>()
+        val character = combat.characterOf(go)
+        if (isCorpse(character)) return holder.consumeRequests()
+        val input = character.getComponent<InputStateComponent>()
             ?.takeIf { it.source == InputSource.LOCAL }
         val fire = input?.action(holder.fireAction)
         val trigger = Trigger(
@@ -130,6 +141,14 @@ class WeaponSystem(
             val reserve = Ammo.reserve(inventory, def.ammoType).coerceAtMost(RESERVE_CAP)
             events.publish(AmmoChanged(go, def.id, state.magazine, reserve))
         }
+    }
+
+    private fun dropWeapons(character: GameObject) {
+        val dropped = holders.entities.filter { combat.characterOf(it) === character }.mapNotNull { go ->
+            val holder = go.getComponent<WeaponHolderComponent>()?.takeIf { it.enabled && it.dropOnDeath }
+            holder?.let(::stateOf)?.let { drops.drop(character, holder, it) }
+        }
+        dropped.forEach(scene::addChild)
     }
 
     private fun cycle(holder: WeaponHolderComponent, step: Int): Int {

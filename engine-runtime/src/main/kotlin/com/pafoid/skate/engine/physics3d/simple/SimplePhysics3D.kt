@@ -23,6 +23,7 @@ import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
 import com.pafoid.skate.engine.physics3d.WorldPose
 import com.pafoid.skate.engine.physics3d.constraints.IPhysicsConstraint
 import com.pafoid.skate.engine.physics3d.isPartOf
+import com.pafoid.skate.engine.physics3d.isWalker
 import com.pafoid.skate.engine.physics3d.queryBody
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -198,6 +199,10 @@ class SimplePhysics3D : IPhysics3D {
         (handle as? SimpleBody)?.partOf = owner
     }
 
+    override fun setPassable(handle: IRigidBodyHandle, passable: Boolean) {
+        (handle as? SimpleBody)?.passable = passable
+    }
+
     override fun addConstraint(constraint: IPhysicsConstraint) =
         throw UnsupportedOperationException("SimplePhysics3D does not support joints")
 
@@ -285,7 +290,8 @@ class SimplePhysics3D : IPhysics3D {
     private fun mayTouch(a: SimpleBody, b: SimpleBody): Boolean =
         !(a.isStatic && b.isStatic) &&
             a.collisionMask and b.collisionLayer != 0 && b.collisionMask and a.collisionLayer != 0 &&
-            !isPartOf(a.owner, b.partOf) && !isPartOf(b.owner, a.partOf)
+            !isPartOf(a.owner, b.partOf) && !isPartOf(b.owner, a.partOf) &&
+            !(a.passable && isWalker(b.owner)) && !(b.passable && isWalker(a.owner))
 
     /** Contact between [a] and [b] with the normal pointing from a to b, or null when they do not touch. */
     private fun contact(a: SimpleBody, b: SimpleBody): BoxContact? {
@@ -392,7 +398,7 @@ class SimplePhysics3D : IPhysics3D {
     }
 
     private fun SimpleBody.isSkipped(excluded: IRigidBodyHandle?, layerMask: Int): Boolean =
-        this === excluded || isTrigger || collisionLayer and layerMask == 0 ||
+        this === excluded || isTrigger || passable || collisionLayer and layerMask == 0 ||
             isPartOf((excluded as? SimpleBody)?.owner, partOf)
 
     private fun sweep(radius: Float, from: Vector3f, to: Vector3f, layerMask: Int, excludeBody: IPhysicsBody3D?): List<PhysicsHit> {
@@ -456,6 +462,7 @@ class SimplePhysics3D : IPhysics3D {
 internal class SimpleBody(override val mass: Float, val radius: Float, private val surface: StaticSurface? = null) : IRigidBodyHandle {
     var owner: GameObject? = null
     var partOf: GameObject? = null
+    var passable = false
     override var gravityScale = 1f
     var id = 0
     var queryStamp = 0

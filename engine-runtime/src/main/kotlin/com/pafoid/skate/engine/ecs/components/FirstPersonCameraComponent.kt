@@ -9,8 +9,10 @@ import kotlin.jvm.Transient as JvmTransient
  * Eases toward its pose at [followSharpness] (0 or less: no easing); in edit mode and in a paused Play it sits on that
  * pose. While it is the active camera of a running scene and [look] is on, the target's look input pitches the camera
  * and, while the target walks, turns its body: the target's `PlayerController` then holds the aim the walk faces and
- * ranged attacks fire along. Riding, swimming or climbing, the look only pitches.
+ * ranged attacks fire along. Riding, swimming or climbing, the look only pitches. When the target dies the camera falls
+ * to [deathEyeHeight] and tips over by [deathRoll].
  */
+@Suppress("LongParameterList")
 @Serializable
 class FirstPersonCameraComponent(
     @GameObjectRef var targetName: String = "Skater",
@@ -26,6 +28,11 @@ class FirstPersonCameraComponent(
     @Range(min = -89.0, max = 89.0) var minPitch: Float = -80f,
     /** Lowest look down, as a pitch in degrees (positive looks down). */
     @Range(min = -89.0, max = 89.0) var maxPitch: Float = 80f,
+    @Range(min = 0.0, max = 5.0, step = 0.05) var deathEyeHeight: Float = 0.25f,
+    /** Degrees the view leans once down. */
+    @Range(min = -180.0, max = 180.0) var deathRoll: Float = 50f,
+    /** Seconds the fall takes; 0 is at once. */
+    @Range(min = 0.0, max = 10.0, step = 0.05) var deathFallSeconds: Float = 0.7f,
 ) : Component() {
 
     @Transient @JvmTransient val state = FirstPersonCameraState()
@@ -43,6 +50,10 @@ class FirstPersonCameraState {
     var lookYaw = 0f
     /** Pitch the look tilted to (degrees, + down). */
     var lookPitch = 0f
+
+    /** 0 upright, 1 lying dead. */
+    var fall = 0f
+
     /** This camera wrote an aim on its target's `PlayerController` (cleared when it stops looking). */
     var aiming = false
 }

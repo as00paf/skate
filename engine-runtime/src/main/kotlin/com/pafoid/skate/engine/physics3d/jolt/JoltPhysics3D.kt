@@ -315,8 +315,24 @@ class JoltPhysics3D internal constructor(
         characters.filter { it.owner === owner || it.owner === previous }.forEach(::ignoreParts)
     }
 
-    private fun ignoreParts(character: JoltCharacter) =
-        character.ignoreOnly(parts.filter { it.partOf === character.owner }.map { it.id })
+    private val passable = LinkedHashSet<JoltRigidBodyHandle>()
+
+    override fun setPassable(handle: IRigidBodyHandle, passable: Boolean) {
+        val body = (handle as? JoltRigidBodyHandle)?.takeIf { handles[it.id] === it } ?: return
+        if (body.passable == passable) return
+        body.passable = passable
+        if (passable) this.passable += body else this.passable -= body
+        bodies.invalidateContactCache(body.id)
+        characters.forEach(::ignoreParts)
+    }
+
+    /** A corpse's own capsule passes through the other characters too, so they do not shove it. */
+    private fun ignoreParts(character: JoltCharacter) {
+        val inner = character.inner
+        val others = if (inner?.passable == true) characters.mapNotNull { it.inner } else passable
+        val ignored = parts.filter { it.partOf === character.owner } + others.filter { it !== inner }
+        character.ignoreOnly(ignored.map { it.id }.distinct())
+    }
 
     /** The inner body is registered as a handle owned by [owner], so queries and contacts report the character. */
     override fun createCharacter(desc: CharacterDescription, owner: GameObject): ICharacterHandle? {
@@ -334,7 +350,7 @@ class JoltPhysics3D internal constructor(
         handles[inner.id] = inner
         character.inner = inner
         characters += character
-        ignoreParts(character)
+        if (passable.isEmpty()) ignoreParts(character) else characters.forEach(::ignoreParts)
         return character
     }
 
@@ -347,6 +363,7 @@ class JoltPhysics3D internal constructor(
         character.inner?.let { inner ->
             contacts.forget(inner, null)
             handles.remove(inner.id)
+            if (passable.remove(inner)) characters.forEach(::ignoreParts)
         }
         character.close()
     }
@@ -389,7 +406,12 @@ class JoltPhysics3D internal constructor(
         }
         contacts.forget(handle, if (report) contactListener else null)
         handles.remove(handle.id)
-        if (parts.remove(handle)) characters.filter { it.owner === handle.partOf }.forEach(::ignoreParts)
+        val wasPart = parts.remove(handle)
+        if (passable.remove(handle)) {
+            characters.forEach(::ignoreParts)
+        } else if (wasPart) {
+            characters.filter { it.owner === handle.partOf }.forEach(::ignoreParts)
+        }
         bodies.removeBody(handle.id)
         bodies.destroyBody(handle.id)
     }
@@ -676,7 +698,7 @@ class JoltPhysics3D internal constructor(
 
     /** Same rule as the Bullet backend: not excluded, not a trigger, and on a layer in [layerMask]. */
     private fun isQueryable(handle: JoltRigidBodyHandle, layerMask: Int, excluded: JoltRigidBodyHandle?): Boolean =
-        handle !== excluded && !handle.isTrigger && (handle.collisionLayer and layerMask) != 0 &&
+        handle !== excluded && !handle.isTrigger && !handle.passable && (handle.collisionLayer and layerMask) != 0 &&
             !isPartOf(excluded?.gameObject, handle.partOf)
 
     override fun destroy() {

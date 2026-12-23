@@ -332,4 +332,52 @@ class WeaponSystemTest {
         assertEquals("shotgun", go.holder().activeId)
         assertEquals(3, go.holder().magazines["shotgun"])
     }
+
+    private fun kill(go: GameObject) {
+        go.addComponent(HealthComponent(max = 10f))
+        events.publish(HitEvent(null, go, 50f))
+    }
+
+    private fun droppedPickup() =
+        scene.children.mapNotNull { it.getComponent<WeaponPickupComponent>() }
+            .singleOrNull { !it.gameObject.orFail().isDead }
+
+    @Test
+    fun DeadHolder_FiresNothing_AndItsWeaponIsAPickupWithTheRoundsLeft() {
+        val go = shooter("pistol", "flare")
+        go.holder().requestFire()
+        step()
+        kill(go)
+        val pickup = droppedPickup().orFail()
+        assertEquals("pistol" to 2, pickup.weaponId to pickup.loadedRounds)
+        assertEquals(listOf("flare"), go.holder().weapons)
+        go.holder().requestFire()
+        repeat(5) { step() }
+        assertEquals(listOf("flare"), go.holder().weapons, "a corpse picks nothing up")
+        assertEquals(2, system.stateOf(go.holder())?.magazine, "the flare was not fired")
+
+        val finder = shooter("shotgun", reserve = 0)
+        step()
+        assertEquals(listOf("shotgun", "pistol"), finder.holder().weapons)
+        assertEquals(2, finder.holder().magazines["pistol"])
+        assertEquals(null, droppedPickup())
+    }
+
+    @Test
+    fun DroppedWeapon_GivesItsRoundsToSomeoneWhoOwnsOne() {
+        kill(shooter("pistol", reserve = 0))
+        val owner = shooter("pistol", reserve = 0)
+        step()
+        assertEquals(3, owner.reserve("ammo.9mm"))
+        assertEquals(null, droppedPickup())
+    }
+
+    @Test
+    fun DropOnDeathOff_KeepsTheWeapon() {
+        val go = shooter("pistol")
+        go.holder().dropOnDeath = false
+        kill(go)
+        assertEquals(listOf("pistol"), go.holder().weapons)
+        assertEquals(null, droppedPickup())
+    }
 }
