@@ -66,14 +66,14 @@ processes yourself, and never wrap a build in `timeout`: the builder owns those 
 
 ```bash
 tools/herdr/build.sh test --tests "com.pafoid.skate.<package>.<TestClass>"     # the module(s) holding it, filtered
-tools/herdr/build.sh test --tests "com.pafoid.skate.<package>.*"                # your packages, once before DONE
+tools/herdr/build.sh check --tests "com.pafoid.skate.<package>.*"               # the one check before the commit: tests, lint, guards
 tools/herdr/build.sh test --module tools:cli                                    # :tools:cli:test (also tools:mcp)
 tools/herdr/build.sh gpu  --tests "com.pafoid.skate.<package>.<GpuTestClass>"   # :testGpu by class (serial GPU lane)
 tools/herdr/build.sh compile [--module M]                                       # compileKotlin compileTestKotlin
 tools/herdr/build.sh clean [--module M]                                         # after stale classes
 tools/herdr/build.sh full                                                       # test testGpu, runs alone
 tools/herdr/build.sh run editor|game [--bin <game.bin>] [--seconds N] [--shot T]... [--video]   # real window (TLG-89)
-tools/herdr/build.sh guards [--changed]                                         # every architecture guard (TLG-133)
+tools/herdr/build.sh guards                                                     # the architecture guards alone, while you fix one (TLG-133)
 tools/herdr/build.sh wait <id> | status [<id>] | log <id> [--failed] | cancel <id> | ping
 ```
 
@@ -88,13 +88,13 @@ Testing tiers (human, 2026-12-16): CI is the unit check, the integrator is the G
 changed.
 - **Fewer builds (human, 2026-12-22):** builds are the herd's bottleneck. Finish a whole step (code, call sites and its
   tests) before you build; one edit per build only while you chase a bug. Never build a tree you have not changed since
-  the last green run. Run `build.sh lint --fix` (no queue) before the queued lint. Lint, guards and your packages' tests
-  run once, just before the commit, not after every fix: re-run only what failed.
+  the last green run. Your packages' tests, lint and the guards run once, as one
+  `build.sh check` just before the commit (below), not after every fix.
 - **Fewer window and GPU jobs:** these run one at a time for everyone. Plan what you need to see, then take every
   screenshot in one `build.sh run` (several `--shot`) and every GPU class in one `build.sh gpu`, near the end of the task.
 - **While working:** only the test classes you changed or added, by class (`--tests "<pkg>.<Class>"`). No whole
   packages, no guards, no GPU.
-- **Before `DONE`:** your packages once (`--tests "<pkg>.*"`) and lint (below). Always add `build.sh guards --changed` (human, 2026-12-21): every architecture guard, including the `!!` and comment ratchets, must pass on your branch before `DONE`, so the integrator never has to send guard failures back to you.
+- **Before `DONE`:** one green `build.sh check` with your packages (`--tests "<pkg>.*"`) on the tree you commit (human, 2026-12-21: every guard passes on your branch, so the integrator never has to send guard failures back to you).
 - **After merging master:** nothing, unless the merge had conflicts in your files; then only the classes in those
   files. Never a package or GPU run to re-check a merge.
 - **Real behaviour** (anything the human will test): one scenario run or one `build.sh run ... --shot` whose screenshot
@@ -104,26 +104,29 @@ changed.
   2026-12-15). Run `build.sh full` only when the lead asks, or when your change touches shared build files
   (`build.gradle.kts`, `settings.gradle`, `gradle/`).
 
-Lint (TLG-104): before you report `DONE`, also run `tools/herdr/build.sh lint --module <M>` for each module whose
-Kotlin your branch changed (`git diff --name-only master...HEAD`: `src/` is `root`, then `engine-runtime`,
-`engine-desktop`, `tools:cli`, `tools:mcp`). CI fails the PR on any finding the module's `detekt-baseline.xml` does not
-hold. Fix the findings in your code; never run `lint --baseline` to make them pass (rewriting baselines is a QA
-decision). For a quick check outside the queue, run `tools/herdr/build.sh lint --local` (your changed files only) after
-the first compile, and again right after you change a signature or move a file: the baseline matches code text, so
-that brings old findings back as new. They are yours to fix (human, 2026-12-22); do not shape an API or keep a bad
-line to stay under the baseline. Report it in the DONE line: `lint: <modules linted>`, or `lint: n/a` when none of those modules changed.
+Check (TLG-164): before the commit, and so before you report `DONE`, run one
+`tools/herdr/build.sh check --tests "<pkg>.*"`. It corrects the formatting of your changed lines first (`lint --fix`, no
+queue slot; commit what it changed), then runs your tests, detekt for every module whose Kotlin your branch changed
+since master, and every architecture guard, `!!` and comment ratchets included, as one job. Do not queue `lint`,
+`guards` or your packages' tests beside it. Leave `--tests` out when no Kotlin test covers your change.
+- The result lists failed tests, guard failures and lint findings apart: fix them all, then run the same command again.
+  It repeats only what failed and what your fix can reach. On a tree that has not changed since its last green check it
+  answers at once, committed or not.
+- CI fails the PR on any finding the module's `detekt-baseline.xml` does not hold. The baseline matches code text, so a
+  changed signature or a moved file brings old findings back as new: they are yours to fix (human, 2026-12-22), and
+  `tools/herdr/build.sh lint --local` shows them early, outside the queue. Do not shape an API or keep a bad line to
+  stay under the baseline, and never run `lint --baseline` to make them pass (rewriting baselines is a QA decision).
+- It skips the guards when every path your branch changed is Markdown under `docs/` or a file under `.issues/`.
+- A green check prints what goes in your DONE line: `tests: ...; lint: ...; guards: ...; check: <job id>`.
 
-Guards (TLG-133): run them before every `DONE` as their own job,
-`tools/herdr/build.sh guards --changed`, not as `--tests "com.pafoid.skate.architecture.*"` beside a package run.
-`--changed` skips the run (exit 0, nothing queued) when every path your branch changed since master is Markdown
-under `docs/` or a file under `.issues/`; any other change runs every guard, always rerun.
+Other rules of the queue:
 
 - `build.sh test` runs the tests of the root project and of each engine module that holds tests (`:engine-runtime`,
   `:engine-desktop`: TLG-106 moves the engine's tests there). Each `--tests` pattern goes to the modules whose test
   sources hold a matching class, and `build.sh gpu` does the same with `testGpu`; packages and class names do not
   change, so the same patterns keep working. `--module root|engine-runtime|engine-desktop` runs one module's tests.
-  A `--tests` filter never runs in `tools:cli` or `tools:mcp`: their tests run with `build.sh test --module tools:cli`
-  / `--module tools:mcp`.
+  `build.sh test --tests` never runs in `tools:cli` or `tools:mcp`: their tests run with `build.sh test --module
+  tools:cli` / `--module tools:mcp`. `build.sh check --tests` does send them the patterns their classes match.
 - **One build at a time per worktree.** A second request from your worktree waits behind the first. An identical
   request already queued is shared, not run twice.
 - **Long runs:** the client waits at most 540 s (`--wait-max`), under the tool-call limit. Exit 75 means the job is
@@ -172,7 +175,7 @@ You run as the herdr agent `skate-input` (pane env `HERDR_ENV=1`). The lead (`sk
 2. **Never ask the human directly** (GameEngine.md rule 11): no question tool, no interactive prompt, no question left waiting mid-task; a blocked prompt stalls the herd. Only `skate-lead` asks the human. Make a reasonable assumption, write it down, and continue. A question that needs the human's decision goes in your design note (`docs/design/<TASK-ID>.md`, section *Questions for the human*: one decision per question, your recommended option first) or in your `BLOCKED` line.
 3. If you are in a git worktree (branch `agents/input`), commit your work there with a message prefixed by the task ID. Never push or rebase; merge only master and the branches the lead names in your prompt.
 4. End **every** turn with status line(s) at the very end of your reply (at most one `NEEDS` line, then one `DONE` or `BLOCKED` line):
-   - `DONE <TASK-ID>: <one-line summary> (tests: <command run>; lint: <modules linted>; guards: green)`
+   - `DONE <TASK-ID>: <one-line summary> (tests: <patterns>; lint: <modules or n/a>; guards: <green or skipped>; check: <job id>)`
    - `BLOCKED <TASK-ID>: <reason / question for the lead>`
    - `NEEDS <PREFIX>: <cross-domain request>` (optional, placed before DONE/BLOCKED)
 5. Optional: `herdr notification show "skate-input" --body "DONE <TASK-ID>" --sound done` when you finish.

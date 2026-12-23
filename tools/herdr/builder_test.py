@@ -16,6 +16,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import builder  # noqa: E402
+import lint_local  # noqa: E402
 
 
 def png_bytes(rows: list[bytes], width: int, color: int = 6, filters: tuple = (0,)) -> bytes:
@@ -103,6 +104,73 @@ FAKE_GRADLE = textwrap.dedent(r'''
         (d / "TEST-a.GlTest.xml").write_text('<testsuite name="a.GlTest" tests="1" failures="0" errors="0" skipped="0">'
                                              '<testcase classname="a.GlTest" name="reportsGles"/></testsuite>')
     kind, _, arg = action.partition(" ")
+    if kind == "pass" and os.environ.get("FAKE_MODEL"):
+        # TLG-164: reads the outcome from the tree instead of the plan, as Gradle would. In a module's sources a method
+        # named breaks* fails, UNCOMPILABLE fails its compile, BAD_STYLE is a detekt finding, DIES kills the test fork.
+        import re, shutil
+        if os.environ.get("FAKE_MODEL_EDIT"):
+            (wt / os.environ["FAKE_MODEL_EDIT"]).write_text("package late\n")
+        todo = []
+        for a in sys.argv[1:]:
+            if re.fullmatch(r"(:[\w:-]+)?:?(test|detekt)", a):
+                todo.append((a, []))
+            elif todo and sys.argv[sys.argv.index(a) - 1] == "--tests" or (todo and not a.startswith("-")):
+                todo[-1][1].append(a)
+        failures = []
+        for task, patterns in todo:
+            if failures and "--continue" not in sys.argv:
+                break
+            project, name = task.rsplit(":", 1)
+            root = wt / project.strip(":").replace(":", "/")
+            files = sorted((root / "src").rglob("*.kt"))
+            texts = {f: f.read_text() for f in files}
+            if name == "detekt":
+                bad = [f"{f}:1:1: planted [UnusedPrivateProperty]" for f in files if "BAD_STYLE" in texts[f]]
+                print(f"> Task {task}" + (" FAILED" if bad else ""), *bad, sep="\n")
+                if bad:
+                    failures.append((task, f"Analysis failed with {len(bad)} weighted issues."))
+                continue
+            broken = [f for f in files if "UNCOMPILABLE" in texts[f]]
+            if broken:
+                print(f"> Task {project}:compileTestKotlin FAILED\ne: file:///{broken[0]}:1:1 Unresolved reference: x")
+                failures.append((f"{project}:compileTestKotlin", "Compilation error. See log for more details"))
+                continue
+            print(f"> Task {task}")
+            out = root / "build/test-results/test"
+            shutil.rmtree(out, ignore_errors=True)
+            out.mkdir(parents=True)
+            ran, bad, died = 0, 0, False
+            for f in files:
+                if "src/test/kotlin/" not in f.as_posix() or "@GpuTest" in texts[f]:
+                    continue
+                cls = ".".join(f.relative_to(root / "src/test/kotlin").with_suffix("").parts)
+                cases = [m for m in re.findall(r"fun (\w+)", texts[f]) if not patterns or any(
+                    re.fullmatch(p.replace(".", r"\.").replace("*", ".*"), t) for p in patterns for t in (cls, f"{cls}.{m}"))]
+                if not cases:
+                    continue
+                ran += len(cases)
+                if "DIES" in texts[f]:
+                    died = True
+                    continue
+                bad += sum(m.startswith("breaks") for m in cases)
+                (out / f"TEST-{cls}.xml").write_text(
+                    f'<testsuite tests="{len(cases)}" failures="{sum(m.startswith("breaks") for m in cases)}">' + "".join(
+                        f'<testcase classname="{cls}" name="{m}()">' +
+                        ('<failure message="planted"/>' if m.startswith("breaks") else "") + "</testcase>"
+                        for m in cases) + "</testsuite>")
+            why = ("Process 'Gradle Test Executor 1' finished with non-zero exit value 1" if died else
+                   "There were failing tests. See the report at: file:///C:/x/index.html" if bad else
+                   "" if ran else f"No tests found for given includes: {patterns}(--tests filter)")
+            if why:
+                print(f"> Task {task} FAILED{ran} tests completed, {bad} failed")  # the console glues lines like this
+                failures.append((task, why))
+        if failures:
+            print("\nFAILURE: Build " + ("failed with an exception." if len(failures) == 1 else
+                                         f"completed with {len(failures)} failures."))
+            for t, why in failures:
+                print(f"* What went wrong:\nExecution failed for task '{t}'.\n> {why}\n")
+        print("BUILD " + ("FAILED" if failures else "SUCCESSFUL") + " in 1s")
+        record(); sys.exit(1 if failures else 0)
     if kind == "window":
         # TLG-89: the app opens a window, then runs until the run helper closes it (or FAKE_DIR/runhost/closed).
         host = Path(os.environ["FAKE_DIR"]) / "runhost"
@@ -372,7 +440,7 @@ class BuilderTest(unittest.TestCase):
                   "FAKE_LOGCAT", "FAKE_TESTRUNNER", "SKATE_BUILDER_TIMEOUT_DEVICE_FULL", "SKATE_BUILDER_TIMEOUT_DEVICE",
                   "FAKE_RUN_GONE", "FAKE_RUN_BLACK", "FAKE_BLACK_PNG", "FAKE_RUN_NO_SHOTS", "FAKE_RUN_HOST_BROKEN", "SKATE_BUILDER_RUN_STARTUP_S",
                   "SKATE_BUILDER_EDITOR_USER_DATA", "FAKE_SKATE", "FAKE_SCRIPT", "FAKE_COMPILE", "SKATE_BUILDER_GATE",
-                  "SKATE_BUILDER_GPU_AHEAD", "SKATE_BUILDER_TIMEOUT_GPU"):
+                  "SKATE_BUILDER_GPU_AHEAD", "SKATE_BUILDER_TIMEOUT_GPU", "FAKE_MODEL", "FAKE_MODEL_EDIT"):
             if k in os.environ:
                 self.saved.setdefault(k, os.environ.pop(k))
         self.server = builder.Server(self.spool, log=lambda m: None)
@@ -946,6 +1014,62 @@ class BuilderTest(unittest.TestCase):
         self.assertIn("hubs changed", text)
         self.assertIn("Hub.kt", text)
 
+    CAPTURE = "com.pafoid.skate.editor.capture.CaptureThenHeadlessGpuTest"
+    CLOTHES = "com.pafoid.skate.engine.render.renderer.SkinnedClothesGpuTest"
+    ENGINE = "engine-runtime/src/main/kotlin/com/pafoid/skate/engine/"
+    SKATER_CAP_CHANGE = (  # the skater's cap and sunglasses, merged in 26aecf91c: a shot baseline no longer matched
+        "assets/Animations/Parkour/ParkourIdle.skanim", "assets/Data/skater.character.json",
+        "assets/Items/skate/glasses.item.json", "assets/Items/skate/hat.item.json", "assets/Models/james.glb",
+        "assets/Models/skate_cap.glb", "assets/Models/skate_glasses.glb",
+        ENGINE + "assets/data/models/MeshPart.kt", ENGINE + "assets/defaults/EngineDefaults.kt",
+        ENGINE + "ecs/components/SkateStateComponent.kt", ENGINE + "gameplay/skate/customize/LookPreviewShot.kt",
+        ENGINE + "gameplay/skate/customize/SkateCustomizationSystem.kt", ENGINE + "gameplay/skate/items/SkateItems.kt",
+        ENGINE + "gameplay/skate/player/SkateFeature.kt", ENGINE + "render/renderer/SkinSource.kt",
+        "src/main/resources/editor/strings/ecs.properties", "tools/scripts/skate_accessories.py")
+
+    def picture_selection(self, *changed, text="val changed = 1\n"):
+        """The classes picked, with an empty code graph, when the files [changed] of a checkout get [text]."""
+        wt = self.worktree(f"pictures-{len(list(self.trees.glob('pictures-*')))}")
+        self.write_test_sources(wt, {
+            **{"src/test/kotlin/" + c.replace(".", "/") + ".kt": "@GpuTest\nclass T\n"
+               for c in (self.CAPTURE, self.CLOTHES)},
+            **{f: "val before = 1\n" for f in changed}})
+        git = ["git", "-C", str(wt), "-c", "user.name=t", "-c", "user.email=t@t"]
+        subprocess.run(git + ["add", "-A"], check=True)
+        subprocess.run(git + ["commit", "-qm", "base"], check=True)
+        self.write_test_sources(wt, {f: "val before = 1\n" + text for f in changed})
+        known = {f: 1 for f in changed}
+        return builder.affected_gpu(wt, "HEAD", graph=lambda _: ({}, known))["classes"]
+
+    def test_affected_picks_the_picture_tests_for_the_skater_cap_change(self):
+        picked = self.picture_selection(*self.SKATER_CAP_CHANGE)
+        self.assertEqual({self.CAPTURE, self.CLOTHES}, set(picked))
+        self.assertIn("skate_cap.glb", picked[self.CAPTURE][0])
+        self.assertIn("SkinSource.kt", picked[self.CLOTHES][0])
+
+    def test_affected_picks_the_showcase_shots_for_each_kind_of_content_alone(self):
+        for f in ("assets/Models/skate_cap.glb", "assets/Items/skate/hat.item.json",
+                  self.ENGINE + "gameplay/skate/items/SkateItems.kt",
+                  "src/main/resources/templates/showcase/scenarios/shots/surfaces.baselines/frame-0040.png"):
+            self.assertEqual({self.CAPTURE}, set(self.picture_selection(f)), f)
+        self.assertEqual({self.CAPTURE, self.CLOTHES},
+                         set(self.picture_selection(self.ENGINE + "render/renderer/SkinningUbo.kt")))
+
+    def test_affected_leaves_the_picture_tests_out_for_other_changes(self):
+        self.assertEqual({}, self.picture_selection(self.ENGINE + "audio/Mixer.kt", "docs/skating.md",
+                                                    "src/main/resources/editor/strings/ecs.properties"))
+        self.assertEqual({}, self.picture_selection(self.ENGINE + "render/renderer/SkinSource.kt", text="// why\n"))
+
+    def test_the_picture_table_names_classes_and_paths_of_this_checkout(self):
+        repo = HERE.parent.parent
+        files = subprocess.run(["git", "-C", str(repo), "ls-files"], capture_output=True, text=True,
+                               check=True).stdout.splitlines()
+        gpu = builder.gpu_classes(repo)
+        for name, patterns in builder.GPU_PICTURES.items():
+            self.assertIn(name, gpu)
+            for p in patterns:
+                self.assertTrue(builder.fnmatch.filter(files, p), f"{name}: nothing matches {p}")
+
     def test_affected_without_a_code_graph_picks_by_package(self):
         wt, base = self.affected_repo(graph=False)
         sel = builder.affected_gpu(wt, base)
@@ -1068,6 +1192,340 @@ class BuilderTest(unittest.TestCase):
         run, why = builder.guards_selection(wt)
         self.assertTrue(run, why)
         self.assertIn("src/a.md", why)
+
+    # ---- one check before the commit (TLG-164)
+    CHECK_TREE = {
+        "src/main/kotlin/a/Main.kt": "package a\n",
+        "src/test/kotlin/a/FooTest.kt": "class FooTest { fun works() }\n",
+        "src/test/kotlin/com/pafoid/skate/architecture/RootGuardTest.kt": "class RootGuardTest { fun holds() }\n",
+        "guards/src/test/kotlin/com/pafoid/skate/architecture/LayerGuardTest.kt": "class LayerGuardTest { fun holds() }\n",
+        "engine-runtime/src/main/kotlin/a/Body.kt": "package a\n",
+        "engine-runtime/src/test/kotlin/a/BodyTest.kt": "class BodyTest { fun works() }\n",
+        "tools/cli/src/test/kotlin/a/cli/CliTest.kt": "class CliTest { fun works() }\n",
+        "docs/testing/A-1.md": "steps\n",
+    }
+
+    def check_repo(self, name="tooling", changes=None):
+        """A branch from master with FAKE_MODEL on; [changes] are its uncommitted edits."""
+        os.environ["FAKE_MODEL"] = "1"
+        self.saved.setdefault("FAKE_MODEL", None)
+        wt = self.worktree(name)
+        self.write_test_sources(wt, self.CHECK_TREE)
+        self.commit_all(wt)
+        subprocess.run(["git", "-C", str(wt), "checkout", "-q", "-B", "work"], check=True)
+        subprocess.run(["git", "-C", str(wt), "branch", "-f", "master", "HEAD"], check=True)
+        self.write_test_sources(wt, changes or {})
+        return wt
+
+    def check(self, wt, *tests, rerun=False):
+        job = builder.submit(self.spool, builder.build_request("check", wt, tests=list(tests), rerun=rerun))
+        return self.run_all(job)[0]
+
+    @staticmethod
+    def statuses(res):
+        return {p["name"]: p["status"] for p in res["check"]["parts"]}
+
+    def ran(self, name="tooling"):
+        """The Gradle tasks of the last call."""
+        return [a for a in self.calls(name)[-1]["args"] if a.startswith(":")]
+
+    def test_check_is_one_job_with_the_tests_the_changed_modules_lint_and_the_guards(self):
+        wt = self.check_repo(changes={"src/main/kotlin/a/Main.kt": "package a // v2\n"})
+        res = self.check(wt, "a.FooTest", "a.BodyTest", "a.cli.*")
+        self.assertEqual("passed", res["status"], res)
+        self.assertEqual({"tests": "passed", "guards": "passed", "lint root": "passed"}, self.statuses(res))
+        calls = self.calls("tooling")
+        self.assertEqual(1, len(calls))
+        # Each task has its own filters; only the test tasks holding guards are rerun; the untouched modules are not linted
+        guards = ["--tests", "com.pafoid.skate.architecture.*", "--rerun"]
+        self.assertEqual(["--continue", ":test", "--tests", "a.FooTest", *guards,
+                          ":engine-runtime:test", "--tests", "a.BodyTest", ":tools:cli:test", "--tests", "a.cli.*",
+                          ":guards:test", *guards, ":detekt"], calls[0]["args"][2:])
+        text = builder.format_result(res)
+        self.assertIn(f"DONE line: (tests: a.FooTest a.BodyTest a.cli.*; lint: root; guards: green; check: {res['id']})", text)
+
+    def test_check_fails_and_lists_all_the_three_jobs_would(self):
+        ok = "class T { fun works() }\n"
+        faults = {
+            "test": {"src/test/kotlin/a/FooTest.kt": "class FooTest { fun works() fun breaksFoo() }\n"},
+            "test elsewhere": {"engine-runtime/src/test/kotlin/a/BodyTest.kt": "class BodyTest { fun breaksBody() }\n"},
+            "guard": {"guards/src/test/kotlin/com/pafoid/skate/architecture/LayerGuardTest.kt": "fun breaksLayer()\n"},
+            "guard in the tests' task": {"src/test/kotlin/com/pafoid/skate/architecture/RootGuardTest.kt": "fun breaksRoot()\n"},
+            "lint": {"src/main/kotlin/a/Main.kt": "val x = BAD_STYLE\n"},
+            "lint elsewhere": {"engine-runtime/src/main/kotlin/a/Body.kt": "val x = BAD_STYLE\n"},
+            "compile": {"src/main/kotlin/a/New.kt": "UNCOMPILABLE\n"},
+            "dead fork": {"src/test/kotlin/a/FooTest.kt": "class FooTest { fun works() } // DIES\n"},
+            "nothing": {"src/test/kotlin/a/FooTest.kt": ok},
+        }
+        combined = {"all at once": {k: v for name in ("test", "test elsewhere", "guard", "guard in the tests' task", "lint",
+                                                       "lint elsewhere") for k, v in faults[name].items()},
+                    "compile and lint": {**faults["compile"], **faults["lint"], **faults["lint elsewhere"]}}
+        patterns = ["a.FooTest", "a.BodyTest"]
+        for n, (name, changes) in enumerate({**faults, **combined}.items()):
+            with self.subTest(name):
+                wt = self.check_repo(f"tree{n}", changes)
+                tests = self.run_all(self.submit(f"tree{n}", tests=patterns))[0]
+                guards = self.run_all(self.submit(f"tree{n}", "guards"))[0]
+                modules = {lint_local.module_of(p) for p in changes}
+                lints = [self.run_all(self.submit(f"tree{n}", "lint", module=m))[0] for m in sorted(modules)]
+                three = [tests, guards, *lints]
+                res = self.check(wt, *patterns)
+                self.assertEqual("passed" if all(r["status"] == "passed" for r in three) else "failed", res["status"])
+                self.assertEqual(res["status"] != "passed", bool(res["exit"]))
+                status = self.statuses(res)
+                self.assertEqual(tests["status"], status["tests"])
+                # A fork that dies in :test leaves the guards of that task without a result: they do not pass
+                self.assertEqual("failed" if name == "dead fork" else guards["status"], status["guards"])
+                self.assertEqual({f"lint {m}": r["status"] for m, r in zip(sorted(modules), lints)},
+                                 {k: v for k, v in status.items() if k.startswith("lint ")})
+                self.assertEqual(sorted(f["test"] for f in tests["failed"]), sorted(f["test"] for f in res["failed"]))
+                self.assertEqual(sorted(f["test"] for f in guards["failed"]),
+                                 sorted(f["test"] for f in res["guard_failures"]))
+                self.assertEqual(sorted(f for r in lints for f in r["lint_findings"]), sorted(res["lint_findings"]))
+                self.assertEqual(sorted(set(tests["compile_errors"] + guards["compile_errors"])),
+                                 sorted(set(res["compile_errors"])))
+
+    def test_a_check_pattern_that_runs_no_test_fails_though_the_guards_share_its_task(self):
+        wt = self.check_repo(changes={"src/test/kotlin/a/NewGpuTest.kt": "@GpuTest class NewGpuTest { fun draws() }\n"})
+        for pattern in ("a.Typo", "a.FooTest.typo", "a.NewGpuTest"):
+            with self.subTest(pattern):
+                self.assertEqual("failed", self.run_all(self.submit("tooling", tests=[pattern]))[0]["status"])
+                res = self.check(wt, pattern)
+                self.assertEqual(("failed", 1), (res["status"], res["exit"]))
+                self.assertEqual({"tests": "failed", "guards": "passed"},
+                                 {k: v.replace("reused", "passed") for k, v in self.statuses(res).items() if k != "lint root"})
+                self.assertIn(pattern if "tests: FAILED (no test ran" in builder.format_result(res) else ":test failed",
+                              builder.format_result(res))
+        self.assertEqual("passed", self.check(wt, "a.FooTest.works")["status"])
+
+    def test_check_result_lists_tests_guards_and_lint_apart(self):
+        wt = self.check_repo(changes={
+            "src/test/kotlin/a/FooTest.kt": "class FooTest { fun breaksFoo() }\n",
+            "guards/src/test/kotlin/com/pafoid/skate/architecture/LayerGuardTest.kt": "fun breaksLayer()\n",
+            "engine-runtime/src/main/kotlin/a/Body.kt": "val x = BAD_STYLE\n"})
+        text = builder.format_result(self.check(wt, "a.FooTest"))
+        for line in ("  tests: FAILED (:test failed)", "  guards: FAILED (:guards:test failed)", "  lint root: passed",
+                     "  lint engine-runtime: FAILED (:engine-runtime:detekt failed)",
+                     "failed tests (1):\n  FAILED a.FooTest > breaksFoo(): planted",
+                     "guard failures (1):\n  FAILED com.pafoid.skate.architecture.LayerGuardTest > breaksLayer(): planted",
+                     "lint findings (1;"):
+            self.assertIn(line, text)
+        self.assertNotIn("DONE line", text)
+
+    def test_a_check_after_a_failure_runs_what_failed_and_what_the_fix_can_reach(self):
+        bad = "val x = BAD_STYLE\n"
+        wt = self.check_repo(changes={"src/main/kotlin/a/Main.kt": bad, "engine-runtime/src/main/kotlin/a/Body.kt": "package a //\n"})
+        first = self.check(wt, "a.FooTest")
+        self.assertEqual({"tests": "passed", "guards": "passed", "lint root": "failed", "lint engine-runtime": "passed"},
+                         self.statuses(first))
+        # Nothing changed: only the failed part
+        again = self.check(wt, "a.FooTest")
+        self.assertEqual([":detekt"], self.ran())
+        self.assertEqual(("failed", {"tests": "reused", "guards": "reused", "lint root": "failed",
+                                     "lint engine-runtime": "reused"}), (again["status"], self.statuses(again)))
+        # The fix is source code: the tests and guards read it, the other module's lint does not
+        self.write_test_sources(wt, {"src/main/kotlin/a/Main.kt": "val y = 1\n"})
+        fixed = self.check(wt, "a.FooTest")
+        self.assertEqual("passed", fixed["status"])
+        self.assertEqual([":test", ":guards:test", ":detekt"], self.ran())
+        self.assertEqual("reused", self.statuses(fixed)["lint engine-runtime"])
+        self.assertIn(f"lint engine-runtime: passed in job {first['id']}", builder.format_result(fixed))
+        # Other patterns are other tests
+        self.check(wt, "a.BodyTest")
+        self.assertEqual([":engine-runtime:test"], self.ran())
+        # --rerun takes nothing for granted
+        self.check(wt, "a.FooTest", rerun=True)
+        self.assertEqual([":test", ":guards:test", ":detekt", ":engine-runtime:detekt"], self.ran())
+
+    def test_a_part_that_fails_on_a_tree_it_passed_on_is_not_reused(self):
+        wt = self.check_repo(changes={"src/main/kotlin/a/Main.kt": "package a //\n"})
+        self.check(wt, "a.FooTest")
+        self.worktree("tooling", ["fail"])  # a flaky test
+        self.assertEqual("failed", self.check(wt, "a.FooTest", rerun=True)["status"])
+        self.check(wt, "a.FooTest")
+        self.assertEqual([":test", ":guards:test", ":detekt"], self.ran())
+
+    def test_a_failure_the_log_does_not_explain_passes_no_part(self):
+        wt = self.check_repo(changes={"src/main/kotlin/a/Main.kt": "package a //\n"})
+        self.worktree("tooling", ["compile-error"])  # no task named, no BUILD FAILED line
+        self.assertEqual({"tests": "failed", "guards": "failed", "lint root": "failed"},
+                         self.statuses(self.check(wt, "a.FooTest")))
+        two = ("> Task :test\n> Task :detekt FAILED\nFAILURE: Build completed with 2 failures.\n"
+               "Execution failed for task ':detekt'.\n> Analysis failed\nBUILD FAILED in 1s\n")
+        self.assertIsNone(builder.check_task_failures(two))
+        self.assertEqual(({":test", ":detekt"}, {":detekt": "Analysis failed"}),
+                         builder.check_task_failures(two.replace("completed with 2 failures", "failed with an exception")))
+
+    def test_a_check_on_a_tree_that_passed_returns_without_a_job_or_a_builder(self):
+        wt = self.check_repo(changes={"src/main/kotlin/a/Main.kt": "package a //\n"})
+        job = self.check(wt, "a.FooTest")["id"]
+        (self.spool / "state.json").unlink()  # no builder runs from here on
+
+        def again():
+            r = self.cli("check", "--tests", "a.FooTest", cwd=wt)
+            return r.returncode, r.stdout
+        code, text = again()
+        self.assertEqual(0, code, text)
+        self.assertIn("has not changed since its last green check; no job queued", text)
+        self.assertIn(f"DONE line: (tests: a.FooTest; lint: root; guards: green; check: {job})", text)
+        self.commit_all(wt)  # the same files, committed
+        self.assertEqual(0, again()[0])
+        self.write_test_sources(wt, {"docs/testing/A-1.md": "more steps\n", ".issues/A.md": "x\n"})
+        self.assertEqual(0, again()[0])
+        for path in ("docs/api.md", "assets/a.png", "src/main/kotlin/a/New.kt"):
+            self.write_test_sources(wt, {path: "new\n"})
+            self.assertEqual(69, again()[0], path)  # it wants a job
+            (wt / path).unlink()
+        self.assertEqual(0, again()[0])
+        self.assertEqual(1, len(self.calls("tooling")))
+
+    def test_a_check_runs_on_the_unit_lane_beside_the_gate_and_joins_no_gpu_job(self):
+        # TLG-165: a GPU job of another worktree holds the GPU meanwhile; one of the same worktree waits for the check
+        wt = self.check_repo(changes={"src/main/kotlin/a/Main.kt": "package a //\n"})
+        self.worktree("tooling", ["sleep 3"])
+        gpu = self.submit("render", "gpu", plan=["sleep 3"], tests=["a.B"])
+        self.run_until(lambda: gpu in self.server.running and self.server.running[gpu].proc)
+        check = builder.submit(self.spool, builder.build_request("check", wt, tests=["a.FooTest"]))
+        self.run_until(lambda: check in self.server.running and self.server.running[check].proc)
+        r = self.server.running[check]
+        self.assertFalse(builder.gated(r.job) or builder.gpu_bound(r.job) or r.gate)
+        own = self.submit("tooling", "gpu", tests=["a.C"])
+        self.server.tick()
+        self.assertNotIn(own, self.server.running)
+        self.assertEqual([], r.joined)
+        results = self.run_all(gpu, check, own, timeout=40)
+        self.assertEqual(["", "", ""], [x.get("joined_to", "") for x in results])
+        self.assertEqual((0, 0), (results[1]["gate_wait_s"], results[1]["gpu_s"]))
+        args = self.calls("tooling")[0]["args"]
+        self.assertFalse([a for a in args if a == "-I" or "skate.gate" in a], args)
+
+    def test_status_and_summary_know_checks_and_their_parts(self):
+        wt = self.check_repo(changes={"src/main/kotlin/a/Main.kt": "val x = BAD_STYLE\n"})
+        self.worktree("tooling", ["sleep 1"])
+        ask = builder.build_request("check", wt, tests=["a.FooTest"])
+        first = builder.submit(self.spool, ask)
+        self.server.write_state(time.time())
+
+        def shown(printer, *args):
+            lines = []
+            printer(self.spool, *args, out=lines.append)
+            return "\n".join(lines)
+        self.assertIn(f"{first} skate-tooling unit (check)", shown(builder.print_status, None))
+        self.run_until(lambda: first in self.server.running and self.server.running[first].proc)
+        self.server.write_state(time.time())
+        self.assertIn("(check: tests, guards, lint root)", shown(builder.print_status, None))
+        self.run_all(first)
+        failing = self.check(wt, "a.FooTest", rerun=True)
+        self.check(wt, "a.FooTest")                     # the first question on the same tree: a repeat, lint only
+        self.check(wt, "a.FooTest")                     # again
+        self.write_test_sources(wt, {"src/main/kotlin/a/Main.kt": "val y = 1\n"})
+        self.check(wt, "a.FooTest")                     # another tree
+        self.check(wt, "a.FooTest")                     # nothing to run: no repeat
+        day = time.strftime("%Y-%m-%d")
+        history = builder.read_history(self.spool, day)
+        self.assertEqual(6, len(history))
+        self.assertEqual({"tests": "passed", "guards": "passed", "lint root": "failed"},
+                         next(e for e in history if e["id"] == failing["id"])["parts"])
+        self.assertEqual(2, len(builder.repeats(history)))
+        text = shown(builder.print_summary, day)
+        self.assertIn("repeats on an unchanged tree: 2 jobs", text)
+        # The first job only slept: no test ran in it, so its tests and guards did not pass
+        self.assertIn("checks: 6 jobs; tests 3 run, 1 failed, 3 not run again; guards 3 run, 1 failed, 3 not run again; "
+                      "lint 5 run, 3 failed, 1 not run again", text)
+
+    def test_a_check_put_back_in_the_queue_is_still_the_same_request(self):
+        wt = self.check_repo()
+        ask = builder.build_request("check", wt, tests=["a.FooTest"])
+        planned = {**ask, "tasks": [":test"], "check_plan": {"parts": []}, "attempts": 1}  # as recover() re-queues it
+        self.assertEqual(builder.request_key(ask), builder.request_key(planned))
+        self.assertEqual([], builder.unknown_fields(planned, builder.REQUEST_FIELDS))
+        self.assertNotEqual(builder.request_key(ask), builder.request_key({**ask, "check": False}))
+
+    def test_check_with_nothing_to_check_exits_0(self):
+        wt = self.check_repo(changes={"docs/testing/A-1.md": "more steps\n"})
+        r = self.cli("check", cwd=wt)
+        self.assertEqual(0, r.returncode, r.stdout)
+        self.assertIn("guards skipped (--changed)", r.stdout)
+        self.assertIn("no test given, no module to lint and no guard to run", r.stdout)
+
+    def test_check_plans_when_it_starts_and_stores_nothing_for_a_tree_edited_under_it(self):
+        wt = self.check_repo(changes={"src/main/kotlin/a/Main.kt": "package a //\n"})
+        job = builder.submit(self.spool, builder.build_request("check", wt))
+        self.write_test_sources(wt, {"engine-runtime/src/main/kotlin/a/Body.kt": "val x = BAD_STYLE\n"})  # while it waits
+        res = self.run_all(job)[0]
+        self.assertEqual("failed", self.statuses(res)["lint engine-runtime"])
+        with unittest.mock.patch.dict(os.environ, {"FAKE_MODEL_EDIT": "engine-runtime/src/main/kotlin/a/Body.kt"}):
+            res = self.check(wt, rerun=True)
+        self.assertTrue(res["tree_changed"])
+        self.assertIn("WARNING: the working tree changed", builder.format_result(res))
+        self.check(wt)
+        self.assertEqual([":test", ":guards:test", ":engine-runtime:detekt"], self.ran())  # root's files stayed the same
+
+    def test_check_lints_a_module_for_its_kotlin_its_baseline_and_detekts_configuration(self):
+        wt = self.check_repo()
+        for m in ("android/src/main/kotlin", "services/online/src/main/kotlin"):
+            (wt / m).mkdir(parents=True)
+        for changed, modules in ((["src/main/kotlin/a/A.kt"], ["root"]), (["src/main/resources/a.json", "README.md"], []),
+                                 (["tools/cli/src/test/kotlin/A.kt", "android/src/main/kotlin/B.kt"], ["tools:cli", "android"]),
+                                 (["detekt-baseline.xml"], ["root"]),
+                                 (["engine-runtime/detekt-baseline.xml"], ["engine-runtime"]),
+                                 (["config/detekt/detekt.yml"], ["root", "engine-runtime", "tools:cli", "guards", "services:online"])):
+            self.assertEqual(modules, builder.check_lint_modules(wt, changed), changed)
+
+    def test_check_that_lints_android_includes_it_in_the_build(self):
+        wt = self.check_repo(changes={"android/src/main/kotlin/a/Player.kt": "package a\n"})
+        self.assertEqual("passed", self.check(wt)["status"])
+        call = self.calls("tooling")[0]
+        self.assertIn("-Pskate.android=true", call["args"])
+        self.assertIn(":android:detekt", call["args"])
+        self.assertEqual("C:\\Sdk\\", call["env"].get("ANDROID_HOME", "") + "\\")
+
+    def test_check_retries_a_host_failure_and_reruns_everything_after_a_clean(self):
+        wt = self.check_repo(changes={"src/main/kotlin/a/Main.kt": "package a //\n"})
+        self.worktree("tooling", ["stale", "pass"])
+        res = self.check(wt, "a.FooTest")
+        self.assertEqual(("passed", ["stale_classes"]), (res["status"], res["infra"]))
+        self.assertEqual([":clean", ":guards:clean", ":test", ":guards:test", ":detekt"], self.ran())
+
+    def test_check_fixes_the_format_first_then_queues(self):
+        wt = self.check_repo(changes={"src/main/kotlin/a/Main.kt": "package a //\n"})
+        self.start_server()
+        jars = Path(self.tmp.name) / "jars"
+        jars.mkdir()
+        for name, _, _ in lint_local.JARS.values():
+            (jars / name).write_bytes(b"jar")
+        java = Path(self.tmp.name) / "java-fake.py"
+        java.write_text("import sys\na = sys.argv\nif '--auto-correct' in a:\n"
+                        "    open(a[a.index('--input') + 1], 'w').write('package a // tidy\\n')\n")
+        with unittest.mock.patch.dict(os.environ, {"SKATE_BUILDER_LINT_JAVA": f"{sys.executable} {java}",
+                                                   "SKATE_BUILDER_DETEKT_DIR": str(jars)}):
+            r = self.cli("check", "--tests", "a.FooTest", cwd=wt)
+            self.assertEqual(0, r.returncode, r.stdout)
+            self.assertLess(r.stdout.index("fixed: src/main/kotlin/a/Main.kt"), r.stdout.index("submitted"))
+            self.assertEqual("package a // tidy\n", (wt / "src/main/kotlin/a/Main.kt").read_text())
+            again = self.cli("check", "--tests", "a.FooTest", cwd=wt)  # the job passed the fixed tree
+        self.assertIn("no job queued", again.stdout)
+        self.assertEqual(1, len(self.calls("tooling")))
+
+    def test_check_takes_only_tests_and_rerun_and_an_older_builder_refuses_it(self):
+        wt = self.check_repo()
+        for kw in ({"module": "root"}, {"rhi": "gl"}, {"ci": True}, {"profile": True}, {"tests": ["a; rm"]}):
+            with self.assertRaises(ValueError, msg=kw):
+                builder.build_request("check", wt, **kw)
+        for option in (("--changed",), ("--module", "root"), ("--fix",)):
+            self.assertEqual(2, self.cli("check", *option, cwd=wt).returncode, option)
+        req = builder.build_request("check", wt)
+        self.assertEqual(["check"], builder.unknown_fields(req, builder.REQUEST_FIELDS - {"check"}))
+
+    def test_check_case_matches_as_gradles_filter_does(self):
+        cases = ((True, "a.*", "a.b.FooTest", "works()"), (True, "a.FooTest", "a.FooTest$Inner", "works()"),
+                 (True, "a.FooTest.works", "a.FooTest", "works(int)[1]"), (True, "FooTest", "a.FooTest", "x()"),
+                 (True, "FooTest$Inner.works", "a.FooTest$Inner", "works()"), (True, "a.FooTest.many", "a.FooTest", "[1] x"),
+                 (True, "a.FooTest.reads a file", "a.FooTest", "reads a file()"), (False, "a.FooTest.typo", "a.FooTest", "works()"),
+                 (False, "FooTest", "a.BarFooTest", "x()"), (False, "a.Foo", "a.FooTest", "x()"),
+                 (False, "b.*", "a.b.FooTest", "x()"))
+        for expected, pattern, cls, name in cases:
+            self.assertEqual(expected, builder.check_case_matches(pattern, cls, name), (pattern, cls, name))
 
     def test_guards_changed_with_only_docs_changed_exits_0_without_a_builder(self):
         wt = self.guards_repo()
@@ -1784,7 +2242,7 @@ class BuilderTest(unittest.TestCase):
         (self.fake_dir / "adb" / "up").write_text("1")
         ids = [self.run_job("a", plan=["sleep 0.4"]), self.run_job("b", plan=["sleep 0.4"]),
                self.submit("render", "gpu", plan=["sleep 0.4"]), self.android("android", "device", plan=["sleep 0.4"], tests=["a.B"]),
-               self.submit("c", plan=["sleep 4"])]  # a.B: a full device run would run alone (TLG-144)  # outlasts both window sessions: overlaps one even if it starts late
+               self.submit("c", plan=["sleep 5"])]  # a.B: a full device run would run alone (TLG-144)  # outlasts both window sessions: overlaps one even if it starts late
         self.run_all(*ids)
         self.assertEqual(1, self.max_overlap(self.calls("a") + self.calls("b") + self.calls("render")
                                              + self.calls("android")))
@@ -2198,15 +2656,15 @@ class BuilderTest(unittest.TestCase):
     def test_device_run_at_its_limit_names_the_test_the_device_was_running(self):
         (self.fake_dir / "adb").mkdir(parents=True)
         (self.fake_dir / "adb" / "up").write_text("1")
-        os.environ["SKATE_BUILDER_TIMEOUT_DEVICE_FULL"] = "3"
+        os.environ["SKATE_BUILDER_TIMEOUT_DEVICE_FULL"] = "8"
         os.environ["FAKE_TESTRUNNER"] = (
             "12-17 10:00:00.000  1  2 I TestRunner: run started: 3 tests\n"
             "12-17 10:00:01.000  1  2 I TestRunner: started: fast(com.pafoid.skate.android.ATest)\n"
             "12-17 10:00:02.000  1  2 I TestRunner: finished: fast(com.pafoid.skate.android.ATest)\n"
             "12-17 10:00:03.000  1  2 I TestRunner: started: waitsForFrames(com.pafoid.skate.android.BTest)\n")
-        res, = self.run_all(self.android("android", "device", plan=["sleep 30"]), timeout=20)
+        res, = self.run_all(self.android("android", "device", plan=["sleep 60"]), timeout=40)
         self.assertEqual(("timed_out", 1), (res["status"], res["exit"]))
-        self.assertIn("no result after 3 s", res["note"])
+        self.assertIn("no result after 8 s", res["note"])
         self.assertIn("test running at the limit: com.pafoid.skate.android.BTest#waitsForFrames (1 tests finished "
                       "before it)", res["note"])
 
@@ -3072,9 +3530,9 @@ class BuilderTest(unittest.TestCase):
         self.assertIn("no skate CLI installed at", builder.format_result(res))
 
     def test_scenario_jobs_run_beside_the_gradle_slots_and_render_one_at_a_time_with_the_gpu(self):
-        os.environ["FAKE_SCENARIO_SLEEP"] = "0.6"
+        os.environ["FAKE_SCENARIO_SLEEP"] = "2"
         self.addCleanup(os.environ.pop, "FAKE_SCENARIO_SLEEP", None)
-        units = [self.submit(n, plan=["sleep 4"]) for n in ("u1", "u2", "u3")]  # every Gradle slot (3)
+        units = [self.submit(n, plan=["sleep 5"]) for n in ("u1", "u2", "u3")]  # every Gradle slot (3)
         headless = [self.scenario_job(n, "Scenarios/a.scenario.json") for n in ("s1", "s2", "s3")]
         self.run_all(*units, *headless)
         heads = [c for n in ("s1", "s2", "s3") for c in self.skate_calls(n)]
