@@ -14,16 +14,19 @@ class SkillsComponent(
     var profile: String = DEFAULT_SKILL_PROFILE,
     /** Skills it starts with: the first rank, for free. */
     val granted: MutableList<String> = mutableListOf(),
-    /** `action=skill` lines, such as `skill.slot1=dash`: what each slot holds until the player puts a skill in it. */
+    /** `action=skill` lines, such as `skill.slot1=dash`: what each slot holds until the player changes it. */
     val slots: MutableList<String> = mutableListOf(),
 ) : Component() {
 
     /** The name of its progress in [SkillService]. */
     val profileName: String get() = profile.trim().ifEmpty { "$PRIVATE_SKILL_PROFILE$uId" }
 
-    /** The skill in each slot by input action: the [slots] lines, then the choices kept in [progress]. */
+    /**
+     * The skill in each slot by input action: the [slots] lines, then the choices kept in [progress]. Empty slots are
+     * left out.
+     */
     fun slotSkills(progress: SkillProgress): Map<String, String> =
-        slots.mapNotNull(::parseSlot).toMap() + progress.slots
+        (slots.mapNotNull(::parseSlot).toMap() + progress.slots).filterValues { it.isNotEmpty() }
 
     private fun parseSlot(line: String): Pair<String, String>? {
         val action = line.substringBefore('=').trim()

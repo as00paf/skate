@@ -308,6 +308,29 @@ class SkillServiceTest {
     }
 
     @Test
+    fun Slots_ARefundOrRespecEmptiesTheSlotOfASkillWithoutARankLeft() {
+        val component = SkillsComponent(slots = mutableListOf("a=focus", "b=focus"))
+        val service = service(points = 9)
+        val slots = { component.slotSkills(service.progress(P1)) }
+        repeat(3) { service.unlock(P1, "feet") }
+        service.unlock(P1, "dash")
+        service.setSlot(P1, "a", "dash")
+        service.setSlot(P1, "c", "feet")
+        service.refund(P1, "feet")
+        assertEquals(mapOf("a" to "dash", "b" to "focus", "c" to "feet"), slots(), "feet has ranks left")
+        service.refund(P1, "dash")
+        assertEquals(mapOf("b" to "focus", "c" to "feet"), slots(), "the default does not come back")
+        service.respec(P1)
+        assertEquals(mapOf("b" to "focus"), slots())
+
+        val save = SaveGame().also(service::write)
+        val loaded = service().apply { read(save) }
+        assertEquals(mapOf("b" to "focus"), component.slotSkills(loaded.progress(P1)))
+        loaded.reset(P1)
+        assertEquals(mapOf("a" to "focus", "b" to "focus"), component.slotSkills(loaded.progress(P1)))
+    }
+
+    @Test
     fun Skills_SaveRoundTripKeepsEveryProfile() {
         val service = service(points = 5)
         service.addXp(P1, 150)

@@ -4,12 +4,14 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.gameplay.skills.DEFAULT_SKILL_PROFILE
 import com.pafoid.skate.engine.gameplay.skills.SkillDefinition
 import com.pafoid.skate.engine.gameplay.skills.SkillRequirement
 import com.pafoid.skate.engine.gameplay.skills.SkillService
 import com.pafoid.skate.engine.gameplay.skills.SkillSet
 import com.pafoid.skate.engine.gameplay.skills.SkillTree
+import com.pafoid.skate.engine.gameplay.skills.SkillsComponent
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.ui.UIButtonComponent
 import com.pafoid.skate.engine.ui.UICanvasComponent
@@ -89,6 +91,15 @@ class SkillTreeSystemTest {
         val nodes = listOf("feet", "dash", "focus").map { screen.part("Skill:$it").element().rect }
         nodes.forEach { a -> nodes.filter { it !== a }.forEach { b -> assertFalse(a.overlaps(b), "$a over $b") } }
         assertEquals(panel.element().rect.centerX, nodes[0].centerX, 0.1f)
+
+        listOf("feet", "dash").forEach { skills.grant(P1, it) }
+        click("Skill:dash")
+        val buttons = screen.part(SkillTreeWidget.BUTTONS).element().rect
+        click(SkillTreeWidget.ASSIGN)
+        assertEquals(buttons, screen.part(SkillTreeWidget.SLOTS).element().rect, "the slots replace the buttons")
+        screen.part(SkillTreeWidget.SLOTS).children.forEach {
+            assertTrue(it.element().rect.isInside(buttons), "${it.name} ${it.element().rect}")
+        }
     }
 
     @Test
@@ -107,6 +118,52 @@ class SkillTreeSystemTest {
         assertEquals(2, skills.progress(P1).rank("feet"))
         click(SkillTreeWidget.RESET)
         assertEquals(0, skills.progress(P1).rank("feet"))
+    }
+
+    @Test
+    fun Assign_MovesTheSkillOutOfItsDefaultSlotAndOnlyTakesActiveSkillsThePlayerHas() {
+        scene.addChild(
+            GameObject("Hero").addComponent(PlayerController())
+                .addComponent(SkillsComponent(slots = mutableListOf("skill.slot1=dash", "attack=focus"))),
+        )
+        open()
+        assertFalse(screen.part(SkillTreeWidget.ASSIGN).element().interactable, "a passive skill")
+        skills.grant(P1, "feet")
+        click("Skill:dash")
+        assertFalse(screen.part(SkillTreeWidget.ASSIGN).element().interactable, "a locked skill")
+        skills.grant(P1, "dash")
+        frame()
+        assertTrue(screen.part(SkillTreeWidget.BUTTONS).element().shown)
+
+        click(SkillTreeWidget.ASSIGN)
+        frame()
+        assertEquals("dash", system.assigning)
+        assertEquals("skills.status.slot" to listOf("@dash.name"), status())
+        assertFalse(screen.part(SkillTreeWidget.BUTTONS).element().shown)
+        val label = { slot: String -> screen.part("Slot:$slot").getComponent<UIButtonComponent>().orFail() }
+        assertEquals(listOf("{action:skill.slot1}", "@dash.name"), label("skill.slot1").labelArgs)
+        assertEquals("skills.slot.empty", label("skill.slot2").labelKey)
+        assertEquals(listOf("{action:attack}", "@focus.name"), label("attack").labelArgs, "a slot of the game's own")
+
+        click("Slot:skill.slot2")
+        assertNull(system.assigning)
+        assertEquals(mapOf("skill.slot1" to "", "skill.slot2" to "dash"), skills.progress(P1).slots)
+        assertTrue(screen.part(SkillTreeWidget.BUTTONS).element().shown)
+    }
+
+    @Test
+    fun Assign_EndsWhenAnotherSkillOrTreeIsSelected() {
+        listOf("feet", "dash").forEach { skills.grant(P1, it) }
+        open()
+        for (other in listOf("Skill:feet", "Tab:mind")) {
+            click("Tab:body")
+            click("Skill:dash")
+            click(SkillTreeWidget.ASSIGN)
+            assertEquals("dash", system.assigning)
+            click(other)
+            assertNull(system.assigning)
+        }
+        assertEquals(emptyMap<String, String>(), skills.progress(P1).slots)
     }
 
     @Test
