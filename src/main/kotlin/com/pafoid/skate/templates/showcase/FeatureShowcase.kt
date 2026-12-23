@@ -2380,6 +2380,8 @@ object FeatureShowcase {
                 Material(baseColor = Vector4f(0.45f, 0.3f, 0.18f, 1f), roughnessFactor = 0.9f), rotation = Vector3f(0f, 0f, 90f))
                 .addComponent(RigidBody3D(LOG_DENSITY * PI.toFloat() * logRadius * logRadius * logLength))
                 .addComponent(CylinderCollider3D(1f, CYLINDER_MODEL_HEIGHT, axis = 1)))
+            add(ShowcaseCloth.flagPole(assets, at("nature", ShowcaseCloth.FLAG_X, 0f, ShowcaseCloth.FLAG_Z)))
+            add(ShowcaseCloth.capedFigure(prefabs, at("nature", ShowcaseCloth.FIGURE_X, 0f, ShowcaseCloth.FIGURE_Z)))
         }
 
         private fun cityArea() {

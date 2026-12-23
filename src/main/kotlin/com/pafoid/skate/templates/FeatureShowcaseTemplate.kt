@@ -23,6 +23,7 @@ import com.pafoid.skate.engine.net.online.OnlineBoard
 import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.scripting.modules.CODE_DIR
 import com.pafoid.skate.templates.showcase.FeatureShowcase
+import com.pafoid.skate.templates.showcase.ShowcaseCloth
 import java.io.File
 
 object FeatureShowcaseTemplate : ProjectTemplate {
@@ -87,11 +88,12 @@ object FeatureShowcaseTemplate : ProjectTemplate {
         "Assets/${FeatureShowcase.TERRAIN_CRATE_PREFAB_FILE}",
         "Assets/${FeatureShowcase.PREFAB_FILE}",
         ProjectActionSet.DEFAULT_PATH,
-    ) + WeaponSamples.OWNED_FILES + FeatureShowcase.CODE_FILES.map { "$CODE_DIR/$it" }
+    ) + WeaponSamples.OWNED_FILES + ShowcaseCloth.OWNED_FILES + FeatureShowcase.CODE_FILES.map { "$CODE_DIR/$it" }
 
     override fun writeFiles(ctx: TemplateContext) {
         FeatureShowcase.writeScripts(ctx.assetsDir)
         WeaponSamples.writeFiles(ctx.projectDir)
+        ShowcaseCloth.writeFiles(ctx.projectDir)
         FeatureShowcase.writeInputActions(ctx.projectDir)
         FeatureShowcase.writeCode(ctx.projectDir)
         TemplateScenarios.write(SCENARIOS, ctx.projectDir)
