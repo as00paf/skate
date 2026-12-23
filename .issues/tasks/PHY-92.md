@@ -1,8 +1,8 @@
 id: PHY-92
 title: Racing 102a: centre of mass offset, air drag and downforce
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-physics
 deps: 
 note: 
 created: 2026-12-23

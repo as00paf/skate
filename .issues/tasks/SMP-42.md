@@ -1,6 +1,6 @@
 id: SMP-42
 title: Big Island: define its purpose or remove it
-status: doing
+status: done
 priority: P2
 assignee: skate-samples
 deps: 
