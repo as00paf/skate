@@ -1548,6 +1548,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/PHY-83.md §6.4 (from ANI-75, agents/animation 4ccecedc7: SkinnedClothDriver has no body capsules yet): capsules from the wearer's RagdollComponent profile, else RagdollProfile.MIXAMO or autoProfile, filtered by ClothProfile.colliderBones, following the animated bones every sub-step. RagdollBuilder's bone and radius resolution is private today: share it, do not copy it.
   - Done when: headless tests show the jacket's cloth pushed out of the hips and upper legs, on a wearer with and without a RagdollComponent, with no per-frame allocation.
   - Deps: ANI-75
+- [x] **PHY-89** `P2` A disabled entity's rigid body keeps moving and colliding
+  - Do: Reported by CB-6. Setting active = false on an entity with a rigid body on a slope leaves the body in the simulation. Remove it (and its children's bodies) from the simulation while inactive and restore it at its transform on activation. Check characters, joints and triggers too.
+  - Done when: tests show that an inactive body neither moves, collides nor answers queries, and works again after activation, also when a parent is disabled.
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -1988,6 +1991,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AUD-39** `P2` Replay voices play WAV clips
   - Do: from CLI-58 (agents/cli edfa0fc90): PcmDecoders.open refuses WAV, so replays and exported videos are almost silent, since most of the engine's and templates' sounds are WAV. Add the WAV decoder there (8/16/24-bit and float PCM, mono and stereo), reusing the engine's existing WAV reading instead of a second one, on desktop and Android.
   - Done when: a replay of a scene with WAV sounds is heard and an exported video's sound track holds them, by test; formats that stay unsupported are named in the log once.
+- [x] **AUD-40** `P2` engine:Sounds/Surfaces snow and concrete skid_01.wav missing from the install
+  - Do: Reported by CB-6: engine:Sounds/Surfaces/snow/skid_01.wav and concrete/skid_01.wav are named by the engine but missing from the install, a warning in most races. Add or correct them, and check every engine: sound that code or data names.
+  - Done when: a test fails when an engine: sound named by the engine does not exist in the install's assets.
+  - Lead 2026-12-22: still not packed: footsteps triggered only by animation markers without a Ground State component, and engine: sounds named only inside a script.
 
 ## Input — `INP` (`skate-input`)
 
@@ -2559,6 +2566,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (from GUI-57, agents/gameui f97df0aeb, docs/testing/GUI-57.md Known limits) (1) skate.hat is a placeholder cylinder hidden inside James's head, whose model has its own cap and headphones: give it a real cap model that replaces or covers the built-in one (BodyPartVisibility, asset with a licence we can ship). (2) while the Customize page is open, a front or orbit preview camera on the skater and board, so glasses and the deck art under the board can be seen; the player's CameraSettings are not changed and the follow camera returns on Back or resume.
   - Done when: every row of the Customize screen has a visible effect from that screen in MainScene, with a test for entering and leaving the preview camera.
   - Deps: GUI-57
+- [x] **GPL-113** `P2` Cloth S4: equipment cloth, skater jacket in MainScene
+  - Do: docs/design/PHY-83.md (agents/physics cd2ec0830; approved 2026-12-21: own XPBD solver, cloth bones, body-only collision, on for Android with LOD) slice S4: EquipDef.cloth; AppearanceSystem builds the rig for skinned items with one; skate.jacket gets a profile; the MainScene skater wears it; docs/testing steps.
+  - Done when: the jacket moves with speed and wind in MainScene, unit tests green.
+  - Deps: ANI-75, PHY-85, PHY-88
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -2772,6 +2783,11 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/GPL-106.md (agents/animation 05550238f): in-game screens for the camera settings and for character and board customization, gamepad navigable, EN/FR strings, reachable from the pause menu in MainScene.
   - Done when: a player changes camera, outfit and board from the screens in MainScene.
   - Deps: GPL-111, GPL-112
+- [x] **GUI-59** `P2` Replay J: pause menu Replay entry and Replay screen
+  - Do: docs/design/REN-130.md (agents/render fce74b6a8; approved 2026-12-21: state ring buffer, own minimal LGPL FFmpeg as a separate program using OS encoders, opt-in Build Settings option on in Skate, Videos/<Game>/, no .skreplay in the first cut, 1080p30 HUD hidden with audio) slice REN-130j: PauseMenu.REPLAY, Replay screen (timeline, speed, camera, HUD toggle), export preset picker, progress and done screens, strings in every language, gamepad navigation.
+  - Done when: reachable from the Skate pause menu; export runs from it; UI tests green
+  - Lead 2026-12-22: write exports through AST-107's VideoStore (agents/assets b9c7eddf7): begin, encode into file, publish; show NotEnoughSpaceException as a translated message; call deleteLeftovers at game start.
+  - Deps: ECS-79, REN-133, GPL-115, AST-107
 
 ## Scripting — `SCR` (`skate-scripting`)
 
@@ -3179,6 +3195,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/ECS-69.md (agents/ecs, approved 2026-12-21: keep rotation as live Euler view + orientation quaternion) slice for NET: smallest-three quaternion replication, slerp, protocol bump, NetBodies, exact snapshots.
   - Done when: those sites use orientation, no Euler round trip, owner tests green.
   - Deps: ECS-77
+- [x] **NET-39** `P1` Exported game: networked scene objects do not replicate after net.loadScene
+  - Do: Reported by CB-6 (CrashBang 7ee5f52). In an exported game, objects with NetworkIdentity never replicate after ctx.net.loadScene (setOwner refused: 'Cube_1' is not replicated), though --clients runs do replicate them. Repro: export two scenes with OWNER cubes, host in the first, load the second. Find why the export differs and fix it.
+  - Done when: a test that failed before loads a second scene the way an exported game does and sees its objects replicate and change owner.
 
 ## Editor — `EDT` (`skate-editor`)
 
@@ -4807,6 +4826,15 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **TLG-165** `P1` GPU, run and device jobs hold the one-at-a-time slot only while they use the GPU or the screen
   - Do: Measured 2026-12-22 (655 builder jobs): 28 h running and 22 h queued; median 1 edit per build; human: priority. Jobs on these serial lanes waited 12.5 h. They hold the slot during Gradle start-up, compilation and asset copying too. Compile on a normal slot first, then take the serial slot only for the test JVM or the window. Measure first how the time splits; then find out if GPU tests can share the GPU with a run-lane window without changing pictures or timings, and allow it only if a repeated test shows the same results. Join GPU jobs of the same worktree that wait in the queue. Show the wait per lane in build.sh status and keep a daily summary (jobs, run and wait time per lane, repeats on an unchanged tree).
   - Done when: before and after figures for the same set of jobs are in the DONE line, no two GPU users overlap unless proven safe, builder tests green.
+- [x] **TLG-164** `P1` build.sh check: tests, lint and guards as one job before DONE
+  - Do: Measured 2026-12-22 (655 builder jobs): 28 h running and 22 h queued; median 1 edit per build; human: priority. Lint and guards were 245 separate jobs, 11 h with waiting. One verb, build.sh check [--tests P]...: it first runs lint --fix locally without a queue slot, then one Gradle job with the given tests, detekt for the modules the branch changed and guards --changed, with --continue, and one result listing failed tests, lint findings and guard failures apart. A re-run after a failure runs only the parts that failed. A check on a tree that has not changed since its last green check returns that result at once. Then replace the three separate steps in the agents' build rules and the DONE line.
+  - Done when: check replaces the three jobs in every agent file, builder tests green, and the wall time of one check against the three jobs on the same tree is in the DONE line.
+  - Lead 2026-12-22: done by skate-qa, because skate-tooling is busy and this is the human's priority. TLG-165 (skate-tooling) changes the lanes in the same builder.py: keep check in its own functions.
+  - Lead 2026-12-22: accepted (agents/qa 20df0b910). It conflicts with agents/tooling (0f34849e0) in builder.py and builder_test.py: keep both sides; let skate-qa merge the tooling branch before the round. After it is on master: builder.sh restart, before agents get the new rules.
+  - Lead 2026-12-22: the human wants it merged before the move to the Linux disk; skate-qa merges 0f34849e0 now.
+- [x] **TLG-166** `P2` build.sh gpu --affected misses the picture tests for models, items and skinning
+  - Do: From the 66e integration: a change of models, items or skinning code did not select the picture tests, so a broken picture was found only in the round. Make --affected pick them, or add CaptureThenHeadlessGpuTest to the smoke set.
+  - Done when: a selection test covers such a change; the added time is in the DONE line.
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -5189,6 +5217,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/REN-130.md (agents/render fce74b6a8; approved 2026-12-21: state ring buffer, own minimal LGPL FFmpeg as a separate program using OS encoders, opt-in Build Settings option on in Skate, Videos/<Game>/, no .skreplay in the first cut, 1080p30 HUD hidden with audio) slice REN-130n: readPixelsAsync on Vulkan.
   - Done when: Vulkan async readback test equals readPixels
   - Deps: REN-133
+- [x] **VK-26** `P2` Full Vulkan RHI GPU run dies with a heap OOM in UiDrawList.ensureCapacity
+  - Do: from VK-22: running all RHI GPU tests with --rhi vulkan ends in an OutOfMemoryError in UiDrawList.ensureCapacity. Find out what grows: a draw list that is never cleared, tests that keep whole engines alive, or too small a heap for one JVM. Look at the code and a heap summary of a small set of classes first; do not use the whole run to search. If it is a leak a game can hit, fix it; if it is only the test JVM, fix how the tests release their devices.
+  - Done when: the cause is named and fixed, a test covers it, and the full RHI run on Vulkan ends without an OOM.
 
 ## Android — `AND` (`skate-android`)
 
@@ -5583,6 +5614,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/REN-130.md (agents/render fce74b6a8; approved 2026-12-21: state ring buffer, own minimal LGPL FFmpeg as a separate program using OS encoders, opt-in Build Settings option on in Skate, Videos/<Game>/, no .skreplay in the first cut, 1080p30 HUD hidden with audio) slice REN-130l: replay.export headless on GlRenderHost (rule 15).
   - Done when: CLI and MCP op tests green; a headless export of a take produces a file
   - Deps: REN-133, AUD-38
+- [x] **CLI-61** `P2` Operation gaps found by CrashBang: material fields, test scenes, scene paths, engine: materials, save slots
+  - Do: Reported by CB-7 (CrashBang 754decf). (1) component.set with a material field on a RenderComponent fails with IllegalAccessException on Material Companion; (2) project.setSceneTest writes absolute paths into testScenes (TestScenes.kt line 12), store them relative to the project; (3) project.setDefaultScene and project.setSceneTest refuse Scenes/Title.scene although the help asks for the path; (4) material.assign --kind load refuses engine: paths that link accepts; (5) save slots carry over between scenarios in one skate test, against docs/scenarios.md.
+  - Done when: each of the five has a test that failed before, through the operation both CLI and MCP use.
 
 ## Samples & templates — `SMP` (`skate-samples`)
 
