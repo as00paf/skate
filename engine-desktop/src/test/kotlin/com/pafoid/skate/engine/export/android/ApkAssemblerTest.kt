@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.assets.project.FileType
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.utils.AssetInfo
 import com.pafoid.skate.engine.utils.Atlas
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.io.TempDir
 import java.awt.image.BufferedImage
 import java.io.ByteArrayInputStream
@@ -71,7 +72,7 @@ class ApkAssemblerTest {
             }
             assertEquals(ZipEntry.DEFLATED, zip.getEntry("kotlin/kotlin.kotlin_builtins").method)
         }
-        assertEquals(listOf("showcase.apk"), out.parentFile.list()!!.toList(), "the work files are gone")
+        assertEquals(listOf("showcase.apk"), out.parentFile.list().orFail().toList(), "the work files are gone")
     }
 
     @Test
@@ -144,8 +145,11 @@ class ApkAssemblerTest {
 
         val error = assertFailsWith<IOException> { assembler.assemble(template(), pack, app, ApkSigning.debug(File(dir, "k")), out) }
 
-        assertTrue(error.message!!.startsWith("Android games cannot run TypeScript or JavaScript scripts"), error.message)
-        assertTrue(error.message!!.endsWith("Assets/Scripts/a.js, Assets/Scripts/b.ts"), error.message)
+        assertTrue(
+            error.message.orFail().startsWith("Android games cannot run TypeScript or JavaScript scripts"),
+            error.message,
+        )
+        assertTrue(error.message.orFail().endsWith("Assets/Scripts/a.js, Assets/Scripts/b.ts"), error.message)
         assertTrue(calls.isEmpty())
         assertFalse(out.exists())
     }
@@ -157,7 +161,7 @@ class ApkAssemblerTest {
 
         val error = assertFailsWith<IOException> { assembler.assemble(template(), pack, app, ApkSigning.debug(File(dir, "k")), out) }
 
-        assertTrue(error.message!!.endsWith(": Code/Hud.ts"), error.message)
+        assertTrue(error.message.orFail().endsWith(": Code/Hud.ts"), error.message)
         assertTrue(calls.isEmpty())
         assertFalse(out.exists())
     }
@@ -167,7 +171,7 @@ class ApkAssemblerTest {
         val error = assertFailsWith<IOException> {
             assembler.assemble(template(), pack(emptyMap()), AndroidApp("showcase", "S", 1, "1"), ApkSigning.debug(File(dir, "k")), File(dir, "a.apk"))
         }
-        assertTrue(error.message!!.contains("package id 'showcase'"), error.message)
+        assertTrue(error.message.orFail().contains("package id 'showcase'"), error.message)
     }
 
     @Test
@@ -176,7 +180,7 @@ class ApkAssemblerTest {
         val error = assertFailsWith<IOException> {
             assembler.assemble(template, pack(emptyMap()), AndroidApp(app.packageId, "S", 1, "1", png(8, 8)), ApkSigning.debug(File(dir, "k")), File(dir, "a.apk"))
         }
-        assertTrue(error.message!!.contains("no launcher icon"), error.message)
+        assertTrue(error.message.orFail().contains("no launcher icon"), error.message)
     }
 
     @Test

@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.render.rhi.gles
 
 import com.pafoid.skate.engine.render.shader.ShaderPreprocessor
 import com.pafoid.skate.testing.GpuTest
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -32,8 +33,8 @@ class SwiftShaderLinkGpuTest {
     private var surface = 0L
     private var context = 0L
 
-    private fun e(name: String) = egl!!.getFunctionAddress(name).also { check(it != 0L) { name } }
-    private fun g(name: String) = gl!!.getFunctionAddress(name).also { check(it != 0L) { name } }
+    private fun e(name: String) = egl.orFail().getFunctionAddress(name).also { check(it != 0L) { name } }
+    private fun g(name: String) = gl.orFail().getFunctionAddress(name).also { check(it != 0L) { name } }
 
     @BeforeAll
     fun createContext() {
@@ -96,7 +97,7 @@ class SwiftShaderLinkGpuTest {
         }
         val log = link(undo(stage("shader_3d_default.glsl", "vertex", emptySet())), undo(stage("shader_3d_default.glsl", "fragment", emptySet())))
         assertFalse(log == null, "the desktop sizes linked: this driver no longer guards the GL ES 3.0 limits")
-        assertTrue(log!!.contains("active uniforms exceed"), log)
+        assertTrue(log.orFail().contains("active uniforms exceed"), log)
     }
 
     private fun integer(name: Int): Int = MemoryStack.stackPush().use { s ->
@@ -105,9 +106,10 @@ class SwiftShaderLinkGpuTest {
         v.get(0)
     }
 
-    private fun src(name: String) = javaClass.getResourceAsStream("/shaders/$name")!!.readBytes().toString(Charsets.UTF_8).replace("\r", "")
+    private fun src(name: String) =
+        javaClass.getResourceAsStream("/shaders/$name").orFail().readBytes().toString(Charsets.UTF_8).replace("\r", "")
 
-    private fun shaders(): List<String> = File("assets/Shaders").listFiles { f -> f.name.endsWith(".glsl") }!!
+    private fun shaders(): List<String> = File("assets/Shaders").listFiles { f -> f.name.endsWith(".glsl") }.orFail()
         .filter { it.readText().contains("#type vertex") }.map { it.name }.sorted()
 
     /** Every combination of the shader's own `#ifdef` names but IMPOSTOR without INSTANCED (nested, never built). */

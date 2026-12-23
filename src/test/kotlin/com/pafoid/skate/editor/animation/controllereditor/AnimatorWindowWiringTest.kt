@@ -17,6 +17,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Matrix4f
@@ -36,9 +37,13 @@ class AnimatorWindowWiringTest {
     @Test
     fun Resolve_ProjectFilesAreEditable_BundledOnesReadOnly() {
         val file = File(project, "Assets/Animations/a.controller.json").apply { parentFile.mkdirs(); writeText("{}") }
-        assertEquals(file, AnimatorWindowWiring.resolve(file.absolutePath, project)!!.file)
-        assertEquals(file, AnimatorWindowWiring.resolve("Assets/Animations/a.controller.json", project)!!.file, "project-relative")
-        val bundled = AnimatorWindowWiring.resolve(Assets.Configs.SKATER_CONTROLLER, project)!!
+        assertEquals(file, AnimatorWindowWiring.resolve(file.absolutePath, project).orFail().file)
+        assertEquals(
+            file,
+            AnimatorWindowWiring.resolve("Assets/Animations/a.controller.json", project).orFail().file,
+            "project-relative",
+        )
+        val bundled = AnimatorWindowWiring.resolve(Assets.Configs.SKATER_CONTROLLER, project).orFail()
         assertNull(bundled.file)
         assertTrue(bundled.text.contains("\"skater\""))
         assertNull(AnimatorWindowWiring.resolve("nope.controller.json", project))
@@ -47,13 +52,17 @@ class AnimatorWindowWiringTest {
     @Test
     fun Resolve_EngineDefault_OpensTheProjectOverrideEditable_ElseTheEngineFileReadOnly() {
         val ref = Assets.Configs.SKATER_CONTROLLER // engine:Animations/skater.controller.json
-        val engine = AnimatorWindowWiring.resolve(ref, project)!!
+        val engine = AnimatorWindowWiring.resolve(ref, project).orFail()
         assertNull(engine.file, "no project copy: the engine's file is read-only")
         assertTrue(engine.text.contains("\"skater\""))
 
         EngineAssetCopier().copyEngineDefaults(project, copyAll = false).getOrThrow()
         val copy = File(project, "Assets/Animations/skater.controller.json")
-        assertEquals(copy.absoluteFile, AnimatorWindowWiring.resolve(ref, project)!!.file?.absoluteFile, "the project copy is edited")
+        assertEquals(
+            copy.absoluteFile,
+            AnimatorWindowWiring.resolve(ref, project).orFail().file?.absoluteFile,
+            "the project copy is edited",
+        )
         assertEquals(copy.absoluteFile, AnimatorWindowWiring.fileFor(ref, project)?.absoluteFile, "saving it reloads skaters using the reference")
     }
 

@@ -37,7 +37,6 @@ class MeshNormalsTest {
 
     @Test
     fun Smooth_TwoFacesMeetingAtAnEdge_AverageByArea() {
-        // A floor triangle (normal +Y, area 2) and a wall triangle (normal +Z, area 1) share the edge (0,0,0)-(2,0,0).
         val positions = floatArrayOf(0f, 0f, 0f, 2f, 0f, 0f, 0f, 0f, -2f, 0f, 1f, 0f)
         val indices = intArrayOf(0, 1, 2, 0, 1, 3)
         val n = MeshNormals.smooth(positions, indices)
@@ -49,7 +48,6 @@ class MeshNormalsTest {
 
     @Test
     fun Smooth_VerticesSplitByASeam_ShareOneNormal() {
-        // Vertex 4 duplicates vertex 2 (another UV, as a seam would) and belongs to a tilted triangle.
         val positions = quad + floatArrayOf(1f, 1f, 0f, 2f, 1f, 1f)
         val indices = quadIndices + intArrayOf(1, 5, 4)
         val n = MeshNormals.smooth(positions, indices)
@@ -71,7 +69,6 @@ class MeshNormalsTest {
 
     @Test
     fun AssimpObj_WithoutNormals_GetsThemFromTheImportFlags() {
-        // An OBJ with no `vn` lines: imported without GenSmoothNormals it got no normals.
         val obj = "v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nf 1 2 3\nf 1 3 4\n"
         val withoutFlag = importObj(obj, AssimpLoader.IMPORT_FLAGS and aiProcess_GenSmoothNormals.inv())
         assertTrue(MeshNormals.needsRegeneration(withoutFlag.normals), "without the flag: ${withoutFlag.normals.toList()}")

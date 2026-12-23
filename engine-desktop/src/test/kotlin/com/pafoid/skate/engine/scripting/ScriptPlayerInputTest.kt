@@ -31,6 +31,7 @@ import com.pafoid.skate.engine.scripting.runtime.ReaderScriptInput
 import com.pafoid.skate.engine.scripting.runtime.ScriptInputScope
 import com.pafoid.skate.engine.scripting.runtime.ScriptRuntime
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -66,7 +67,7 @@ class ScriptPlayerInputTest {
     }
 
     private fun space(down: Boolean) =
-        backend.keys!!.keyCallback(0L, Keys.SPACE, 0, if (down) KeyAction.PRESS else KeyAction.RELEASE, 0)
+        backend.keys.orFail().keyCallback(0L, Keys.SPACE, 0, if (down) KeyAction.PRESS else KeyAction.RELEASE, 0)
 
     @Test
     fun ScriptPlayer_ReadsOnlyThatPlayersGamepad_KeyboardStaysWithCtxInput() {

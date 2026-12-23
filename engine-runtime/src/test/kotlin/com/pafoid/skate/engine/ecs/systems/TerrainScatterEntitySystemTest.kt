@@ -7,10 +7,11 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.terrain.Biome
 import com.pafoid.skate.engine.terrain.ScatterRule
 import com.pafoid.skate.engine.terrain.TerrainPreset
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -84,7 +85,7 @@ class TerrainScatterEntitySystemTest {
 
         val wanted = rig.system.wanted(rig.terrain).values.toList()
         rig.spawned.zip(wanted).forEach { (go, item) ->
-            val t = go.getComponent<Transform>()!!
+            val t = go.requireComponent<Transform>()
             assertEquals(Vector3f(item.x, item.y, item.z), t.translation)
             assertEquals(2f * item.scale, t.scale.x, 1e-5f)
             // Upright (alignToNormal 0): the Euler angles, applied as TransformSystem does, are a pure yaw.
@@ -102,14 +103,14 @@ class TerrainScatterEntitySystemTest {
         val a = Rig(maxEntities = 7).also { it.system.update(0f) }
         val b = Rig(maxEntities = 7).also { it.system.update(0f) }
 
-        fun positions(r: Rig) = r.spawned.map { Vector3f(it.getComponent<Transform>()!!.translation) }.toSet()
+        fun positions(r: Rig) = r.spawned.map { Vector3f(it.requireComponent<Transform>().translation) }.toSet()
         assertEquals(positions(a), positions(b))
     }
 
     @Test
     fun LoadingAFarChunkAtTheCap_NeverDespawnsAnItemNearTheCamera() {
         val probe = Rig(maxEntities = 1)
-        val corner = probe.terrain.runtime.chunk(0, 0)!!
+        val corner = probe.terrain.runtime.chunk(0, 0).orFail()
         val camera = Vector3f(corner.scatter.first().x, 1.7f, corner.scatter.first().z)
         val near = 12f
         fun distance(x: Float, z: Float) = Vector3f(x - camera.x, 0f, z - camera.z).length()
@@ -119,7 +120,9 @@ class TerrainScatterEntitySystemTest {
 
         val rig = Rig(maxEntities = cap, camera = camera)
         rig.system.update(0f)
-        fun nearItems() = rig.spawned.filter { go -> go.getComponent<Transform>()!!.translation.let { distance(it.x, it.z) <= near } }.toSet()
+        fun nearItems() = rig.spawned.filter { go ->
+            go.requireComponent<Transform>().translation.let { distance(it.x, it.z) <= near }
+        }.toSet()
         val kept = nearItems()
         assertEquals(all.count { it <= near }, kept.size)
 

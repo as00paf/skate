@@ -80,7 +80,7 @@ class ScatterCollider3D(
         val gone = chunks.keys.filter { it !in live }
         for (chunk in gone) {
             if (budget <= 0) break
-            chunks.remove(chunk)!!.handles.forEach(physics::removeRigidBody)
+            chunks.remove(chunk)?.handles?.forEach(physics::removeRigidBody)
             budget--
         }
     }

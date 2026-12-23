@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.physics3d.jolt
 
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -30,9 +31,9 @@ class JoltConversionsTest {
     @Test
     fun JoltAxisRotation_MapsYOntoTheRequestedAxis() {
         assertNull(JoltConversions.axisRotation(1))
-        val x = JoltConversions.axisRotation(0)!!.transform(Vector3f(0f, 1f, 0f))
+        val x = JoltConversions.axisRotation(0).orFail().transform(Vector3f(0f, 1f, 0f))
         assertEquals(1f, x.x, 1e-5f)
-        val z = JoltConversions.axisRotation(2)!!.transform(Vector3f(0f, 1f, 0f))
+        val z = JoltConversions.axisRotation(2).orFail().transform(Vector3f(0f, 1f, 0f))
         assertEquals(1f, z.z, 1e-5f)
     }
 

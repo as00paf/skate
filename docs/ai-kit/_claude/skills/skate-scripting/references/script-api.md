@@ -9,10 +9,11 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | Member | Signature | Description |
 |--------|-----------|-------------|
 | `achievements` | `val achievements: ScriptAchievements` | The game's achievements: report, unlock, progress, isUnlocked, onUnlocked. |
+| `controls` | `val controls: ScriptControls` | The actions and their bindings, for players to rebind: actions, listen, conflicts, rebind, reset. |
 | `currency` | `val currency: ScriptCurrency` | The player's wallet: balance, add, spend, canAfford, onChanged. |
 | `entity` | `val entity: ScriptEntity` | The entity this script is attached to. |
 | `events` | `val events: ScriptEvents` | String-keyed event bus shared by all scripts. |
-| `game` | `val game: ScriptGame` | The game's player settings, pause and quitting: masterVolume, language, setLanguage, paused, quit. |
+| `game` | `val game: ScriptGame` | The game's saved player settings, pause and quitting: masterVolume, frameRate, fullscreen, language, paused, quit. |
 | `input` | `val input: ScriptInput` | Keyboard, mouse and named-action input. |
 | `leaderboards` | `val leaderboards: ScriptLeaderboards` | Online leaderboards (local board when offline): submit, top, aroundMe, setName; isOnline, name. |
 | `log` | `val log: ScriptLog` | Writes to the editor console (Engine tab). |
@@ -125,6 +126,15 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `stop` | `fun stop(): Unit` | Stops playback and rewinds to the start. |
 | `volume` | `var volume: Float` | Playback volume, clamped to [0, 1]. |
 
+## `ScriptBinding`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `code` | `val code: String` | What rebind takes: key.space, mouse.left, pad.a, axis.rt, axis.left_y.neg. |
+| `device` | `val device: String` | keyboard (the mouse too) or gamepad. |
+| `name` | `val name: String` | Its name for the player, in the current language. |
+| `scale` | `val scale: Float` | What it gives the action: 1, or -1 for the opposite direction. |
+
 ## `ScriptCollision`
 
 | Member | Signature | Description |
@@ -141,6 +151,32 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 |--------|-----------|-------------|
 | `other` | `val other: ScriptEntity` | The other entity. |
 | `self` | `val self: ScriptEntity` | The entity this report is for; for trigger events, the trigger. |
+
+## `ScriptControl`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `bindings` | `val bindings: List<ScriptBinding>` | Its bindings; the position in the list is rebind's slot. |
+| `category` | `val category: String` | The action's group, for a menu. |
+| `changed` | `val changed: Boolean` | True when the player changed its bindings. |
+| `context` | `val context: String` | The input context the action belongs to. |
+| `id` | `val id: String` | The action id. |
+| `name` | `val name: String` | The action's name for the player, in the current language when it is translated. |
+| `project` | `val project: Boolean` | True for an action of the project, false for one the engine defines. |
+
+## `ScriptControls`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `action` | `fun action(id: String): ScriptControl?` | The action with that id; null when there is none. |
+| `actions` | `val actions: List<ScriptControl>` | Every action, the engine's and the project's, with its current bindings. |
+| `cancel` | `fun cancel(): Unit` | Stops waiting for a press. |
+| `conflicts` | `fun conflicts(action: String, binding: String): List<String>` | The other actions of the same context that use the binding. |
+| `listen` | `fun listen(device: String, timeout: Float, onDone: (ScriptBinding?) -> Unit): Boolean` | Gives the next press on the device (any, keyboard or gamepad) to onDone; it triggers nothing else. Escape, gamepad Start, cancel and the timeout (seconds, 0: none) give null. |
+| `listening` | `val listening: Boolean` | True while a script waits for a press. |
+| `rebind` | `fun rebind(action: String, binding: String, onConflict: String, slot: Int): Boolean` | Binds the action to a binding code, in place of its binding on the same device or of the slot (0-based). onConflict: reject, swap, unbind or share. Kept for the next run; false when refused. |
+| `reset` | `fun reset(action: String): Boolean` | Gives the action the project's bindings back; false for an unknown action. |
+| `resetAll` | `fun resetAll(): Unit` | Gives every action the project's bindings back. |
 
 ## `ScriptCurrency`
 
@@ -190,8 +226,11 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
+| `frameRate` | `var frameRate: String` | The player's frame rate limit, one of frameRates (the pause menu's row); applied now and saved. |
+| `frameRates` | `val frameRates: List<String>` | The values frameRate takes: project, 30, 60, 120, 144, uncapped. |
+| `fullscreen` | `var fullscreen: Boolean` | Fullscreen (true) or window (false), saved; an exported game switches now, editor Play only keeps it. |
 | `language` | `val language: String` | Language of the game's UI text, e.g. en or fr. |
-| `masterVolume` | `var masterVolume: Float` | Volume of everything the game plays, 0 to 1 (the pause menu's slider); clamped, NaN ignored. |
+| `masterVolume` | `var masterVolume: Float` | Volume of everything the game plays, 0 to 1 (the pause menu's slider); clamped, NaN ignored, saved. |
 | `paused` | `var paused: Boolean` | Freezes (true) or resumes (false) the game like the pause menu; paused scripts get events, not onUpdate. |
 | `quit` | `fun quit(): Boolean` | Quits after this frame like the pause menu's Quit (game closes, Play stops); false when unavailable. |
 | `setLanguage` | `fun setLanguage(language: String): Boolean` | Switches the UI text to a language (en, fr, pt-BR) now and for the next runs; false for a bad code. |

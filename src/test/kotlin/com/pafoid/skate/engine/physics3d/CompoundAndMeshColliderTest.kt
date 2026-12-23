@@ -17,11 +17,12 @@ import com.pafoid.skate.engine.ecs.components.MeshCollider3D
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.meshColliderFromTriangles
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.bullet.BulletPhysics3D
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.physics3d.simple.SimplePhysics3D
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import io.mockk.verify
 import org.joml.Vector3f
@@ -90,10 +91,10 @@ class CompoundAndMeshColliderTest {
 
         val back = serializer.decode<Scene>(serializer.encode(scene))
 
-        val hullBack = back.children.first { it.name == "Hull" }.getComponent<CompoundHullCollider3D>()!!
+        val hullBack = back.children.first { it.name == "Hull" }.requireComponent<CompoundHullCollider3D>()
         assertEquals(hull.hulls, hullBack.hulls)
         assertEquals(hull.offset, hullBack.offset)
-        val meshBack = back.children.first { it.name == "Mesh" }.getComponent<MeshCollider3D>()!!
+        val meshBack = back.children.first { it.name == "Mesh" }.requireComponent<MeshCollider3D>()
         assertEquals(mesh.vertices, meshBack.vertices)
         assertEquals(mesh.indices, meshBack.indices)
         assertEquals(mesh.offset, meshBack.offset)
@@ -121,7 +122,7 @@ class CompoundAndMeshColliderTest {
 
     @Test
     fun bullet_MeshCollider_BuildsATriangleMesh() {
-        val mesh = meshColliderFromTriangles(PrefabCatalog.shape(PrefabType.BANK)!!.mesh.triangles())
+        val mesh = meshColliderFromTriangles(PrefabCatalog.shape(PrefabType.BANK).orFail().mesh.triangles())
 
         val shape = shapeOf(body(mesh))
 
@@ -137,7 +138,7 @@ class CompoundAndMeshColliderTest {
         world.add(dynamic) // re-add: the mass check must not rebuild it forever
 
         listOf(dynamic, kinematic).forEach { go ->
-            val handle = go.getComponent<RigidBody3D>()!!.rawBody!!
+            val handle = go.requireComponent<RigidBody3D>().rawBody.orFail()
             assertEquals(0f, handle.mass)
             assertTrue(!handle.isKinematic)
         }
@@ -146,12 +147,12 @@ class CompoundAndMeshColliderTest {
         val simple = SimplePhysics3D()
         val go = body(MeshCollider3D(), mass = 5f, type = BodyType.Dynamic)
         simple.add(go)
-        assertEquals(0f, go.getComponent<RigidBody3D>()!!.rawBody!!.mass)
+        assertEquals(0f, go.requireComponent<RigidBody3D>().rawBody.orFail().mass)
     }
 
     @Test
     fun bullet_BoxComesToRestOnMeshAndHullDecks() {
-        val bank = PrefabCatalog.shape(PrefabType.BANK)!!
+        val bank = PrefabCatalog.shape(PrefabType.BANK).orFail()
         val points = bank.hulls.flatten()
         val deckTop = points.maxOf { it.y }
         val deck = points.filter { it.y == deckTop }.fold(Vector3f()) { acc, p -> acc.add(p) }.div(points.count { it.y == deckTop }.toFloat())
@@ -167,19 +168,24 @@ class CompoundAndMeshColliderTest {
         repeat(120) { world.step(1f / 60f) }
 
         boxes.forEach { box ->
-            val y = box.getComponent<RigidBody3D>()!!.rawBody!!.getLocation(Vector3f()).y
-            assertEquals(deckTop + 0.2f, y, 0.06f, "box at x=${box.getComponent<Transform>()!!.translation.x} fell through the deck")
+            val y = box.requireComponent<RigidBody3D>().rawBody.orFail().getLocation(Vector3f()).y
+            assertEquals(
+                deckTop + 0.2f,
+                y,
+                0.06f,
+                "box at x=${box.requireComponent<Transform>().translation.x} fell through the deck",
+            )
         }
     }
 
     @Test
     fun scaledCompoundHull_ScalesEveryHull() {
         val go = body(CompoundHullCollider3D(listOf(cube(0.5f), cube(0.5f, Vector3f(2f, 0f, 0f)))))
-        go.getComponent<Transform>()!!.scale.set(2f)
+        go.requireComponent<Transform>().scale.set(2f)
         world.add(go)
 
         val hit = world.raycast(Vector3f(4.8f, 5f, 0f), Vector3f(4.8f, -5f, 0f))
-        assertEquals(1f, hit!!.point.y, 0.05f)
+        assertEquals(1f, hit.orFail().point.y, 0.05f)
     }
 
     @Test
@@ -188,7 +194,7 @@ class CompoundAndMeshColliderTest {
         world.add(go)
         assertEquals(go, world.raycast(Vector3f(30f, 5f, 0f), Vector3f(30f, -5f, 0f))?.gameObject)
 
-        go.getComponent<Transform>()!!.translation.set(-20f, 0f, 0f)
+        go.requireComponent<Transform>().translation.set(-20f, 0f, 0f)
         world.teleport(go)
         assertEquals(go, world.raycast(Vector3f(-20f, 5f, 0f), Vector3f(-20f, -5f, 0f))?.gameObject)
         assertEquals(null, world.raycast(Vector3f(30f, 5f, 0f), Vector3f(30f, -5f, 0f)))
@@ -197,7 +203,7 @@ class CompoundAndMeshColliderTest {
     @Test
     fun bowlAndHalfPipe_CompoundHull_CollidesLikeOneCustomColliderPerHull() {
         listOf(PrefabType.BOWL, PrefabType.HALF_PIPE).forEach { type ->
-            val hulls = PrefabCatalog.shape(type)!!.hulls
+            val hulls = PrefabCatalog.shape(type).orFail().hulls
             val reference = BulletPhysics3D(debug)
             reference.add(body(*hulls.map { CustomCollider3D(it) }.toTypedArray()))
             world.add(body(CompoundHullCollider3D(hulls)))

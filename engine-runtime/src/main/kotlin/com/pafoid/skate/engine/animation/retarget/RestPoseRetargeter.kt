@@ -28,7 +28,6 @@ object RestPoseRetargeter {
         val dstToSrc = HashMap<Int, Int>()
         for ((s, t) in srcToDst) dstToSrc.putIfAbsent(dst.indexOf(t), src.indexOf(s))
 
-        // Clip channels may use another naming than the source skeleton ("Hips" vs "mixamorig:Hips").
         val channelToSource = Retargeter.buildMap(animation.channels.map { it.targetNodeName }.toSet(), source)
         val clip = SkAnimFormat.fromAnimation(animation).let { c ->
             c.copy(tracks = c.tracks.mapNotNull { tr -> channelToSource[tr.bone]?.let { tr.copy(bone = it) } })
@@ -70,7 +69,6 @@ object RestPoseRetargeter {
                 } else parentG.transformPosition(dst.bindLocals[t].getTranslation(Vector3f()))
                 dstGlobal[t].translationRotateScale(worldPos, worldRot, restScale[t])
 
-                // Channel value = bind⁻¹ * local, local = parent⁻¹ * global.
                 val channel = Matrix4f(dst.bindLocals[t]).invert().mul(Matrix4f(parentG).invert()).mul(dstGlobal[t])
                 val c = channel.getTranslation(Vector3f())
                 val q = channel.getUnnormalizedRotation(Quaternionf()).normalize()
@@ -84,7 +82,6 @@ object RestPoseRetargeter {
             listOf(
                 AnimationChannel(AnimationSampler(times, pos.getValue(t), InterpolationType.LINEAR, 3), name, AnimationPath.TRANSLATION),
                 AnimationChannel(AnimationSampler(times, continuous(rot.getValue(t)), InterpolationType.LINEAR, 4), name, AnimationPath.ROTATION),
-                // Explicit unit scale: the runtime keeps the previous frame's value for missing channels.
                 AnimationChannel(AnimationSampler(floatArrayOf(0f), floatArrayOf(1f, 1f, 1f), InterpolationType.LINEAR, 3), name, AnimationPath.SCALE),
             )
         }
@@ -103,7 +100,6 @@ object RestPoseRetargeter {
             val pair = t?.let { segmentPair(src, dst, s, it, srcToDst) }
             if (pair != null && HumanoidBone.fromName(dst.names[t]) != HumanoidBone.HIPS) {
                 val (cs, ct) = pair
-                // Rest offset to the child in the bone's own frame, re-expressed in the partially aligned pose.
                 val restRot = rotation(srcRest[s])
                 val local = Vector3f(srcRest[cs].getTranslation(Vector3f())).sub(srcRest[s].getTranslation(Vector3f()))
                 restRot.conjugate().transform(local)

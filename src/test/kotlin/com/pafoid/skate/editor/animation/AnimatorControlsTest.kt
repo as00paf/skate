@@ -21,6 +21,7 @@ import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.AnimationSystem
 import com.pafoid.skate.engine.ecs.systems.SystemManager
+import com.pafoid.skate.testing.orFail
 import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -78,7 +79,7 @@ class AnimatorControlsTest {
         useController()
         AnimatorControls.togglePlay(animator, running = false)
         systems.update(0.25f)
-        assertEquals(0.25f, animator.stateMachine!!.normalizedTime, 1e-4f)
+        assertEquals(0.25f, animator.stateMachine.orFail().normalizedTime, 1e-4f)
         assertEquals(0.5f, paletteX(), 1e-4f)
     }
 
@@ -98,7 +99,7 @@ class AnimatorControlsTest {
     fun PlayMode_PauseFreezesTheController_ResetRestartsIt() {
         useController()
         scene.isRunning = true
-        val machine = animator.stateMachine!!
+        val machine = animator.stateMachine.orFail()
         machine.parameters.setBool("go", true)
         systems.update(0.25f)
         assertEquals("other", machine.currentState)

@@ -6,7 +6,7 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.gameplay.camera.SpotCameraTuning
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -32,8 +32,8 @@ class SpotCameraSystemTest {
         return SpotCameraSystem(PlayerController::class, tuningOf).also { it.init(scene) }
     }
 
-    private val cameraPosition get() = camera.getComponent<Transform>()!!.translation
-    private val riderPosition get() = rider.getComponent<Transform>()!!.translation
+    private val cameraPosition get() = camera.requireComponent<Transform>().translation
+    private val riderPosition get() = rider.requireComponent<Transform>().translation
 
     @Test
     fun editMode_LeavesTheCameraAlone() {

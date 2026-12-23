@@ -5,6 +5,8 @@ import com.pafoid.skate.engine.ecs.components.DayNightCycleComponent
 import com.pafoid.skate.engine.ecs.components.DirectionalLightComponent
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
@@ -18,9 +20,9 @@ class SceneSunTest {
         val scene = SceneSun.addDefaults(Scene("S"))
         assertNotNull(scene.getComponent<EnvironmentComponent>())
         assertNotNull(scene.getComponent<DayNightCycleComponent>())
-        val sun = SceneSun.of(scene)!!
-        assertEquals(SceneSun.NAME, sun.gameObject!!.name)
-        assertSame(scene, sun.gameObject!!.parent)
+        val sun = SceneSun.of(scene).orFail()
+        assertEquals(SceneSun.NAME, sun.gameObject.orFail().name)
+        assertSame(scene, sun.gameObject.orFail().parent)
     }
 
     @Test
@@ -50,7 +52,7 @@ class SceneSunTest {
         assertNull(SceneSun.of(scene))
         val sunObject = SceneSun.create()
         scene.addChild(sunObject)
-        val light = sunObject.getComponent<DirectionalLightComponent>()!!
+        val light = sunObject.requireComponent<DirectionalLightComponent>()
         assertSame(light, SceneSun.of(scene))
 
         light.enabled = false

@@ -36,7 +36,6 @@ class Etc2Test {
 
     @Test
     fun Decode_ReadsAnIndividualModeBlock() {
-        // R1 15 R2 0 | G1 0 G2 15 | B 0 0 | tables 0 0, individual, flip 0 (left/right halves); texel (0,1) index 3.
         val block = bytes(0xF0, 0x0F, 0x00, 0x00, 0x00, 0x02, 0x00, 0x02)
         val rgba = Etc2.decode(block, 4, 4, alpha = false)
         assertEquals(listOf(255, 2, 2, 255), at(rgba, 0, 0), "left half, +2")
@@ -46,7 +45,6 @@ class Etc2Test {
 
     @Test
     fun Decode_ReadsADifferentialModeBlock() {
-        // R1 31 dR -4 | G1 0 dG +3 | B1 16 dB 0 | tables 7 1, differential, flip 1 (top/bottom halves).
         val block = bytes(0xFC, 0x03, 0x80, 0xE7, 0, 0, 0, 0)
         val rgba = Etc2.decode(block, 4, 4, alpha = false)
         assertEquals(listOf(255, 47, 179, 255), at(rgba, 3, 1), "top half: (255, 0, 132) + 47")
@@ -55,7 +53,6 @@ class Etc2Test {
 
     @Test
     fun Decode_ReadsAPlanarModeBlock() {
-        // Colours O (63, 0, 0), H (0, 127, 0), V (0, 0, 63); blue's differential overflows (B1 0, dB -4): planar.
         val block = bytes(0x7E, 0x00, 0x04, 0x02, 0xFE, 0x00, 0x00, 0x3F)
         val rgba = Etc2.decode(block, 4, 4, alpha = false)
         assertEquals(listOf(255, 0, 0, 255), at(rgba, 0, 0))
@@ -66,7 +63,6 @@ class Etc2Test {
 
     @Test
     fun Decode_ReadsAnEacAlphaBlock() {
-        // Base 128, multiplier 2, table 0; texel a index 7 (+14), texel b index 3 (-15), the rest index 0 (-3).
         val alpha = bytes(0x80, 0x20, 0xEC, 0, 0, 0, 0, 0)
         val color = bytes(0, 0, 0, 0, 0, 0, 0, 0)
         val rgba = Etc2.decode(alpha + color, 4, 4, alpha = true)
@@ -77,9 +73,7 @@ class Etc2Test {
 
     @Test
     fun Decode_RefusesTAndHModeBlocks() {
-        // Differential with R1 0 and dR -4: red overflows, which is T mode.
         assertThrows<IOException> { Etc2.decode(bytes(0x04, 0, 0, 0x02, 0, 0, 0, 0), 4, 4, alpha = false) }
-        // Green overflows: H mode.
         assertThrows<IOException> { Etc2.decode(bytes(0x00, 0x04, 0, 0x02, 0, 0, 0, 0), 4, 4, alpha = false) }
         assertThrows<IOException> { Etc2.decode(ByteArray(4), 4, 4, alpha = false) }
     }
@@ -105,7 +99,6 @@ class Etc2Test {
 
     @Test
     fun Edges_UseTheSubblockModes() {
-        // A hard vertical edge: planar mode blurs it, the left/right subblocks keep it.
         val src = image(4, 4) { x, _ -> if (x < 2) intArrayOf(200, 40, 40, 255) else intArrayOf(40, 40, 200, 255) }
         val back = Etc2.decode(Etc2.encode(src, 4, 4, alpha = false), 4, 4, alpha = false)
         assertTrue(psnr(src, back) > 30.0, "PSNR ${psnr(src, back)}")

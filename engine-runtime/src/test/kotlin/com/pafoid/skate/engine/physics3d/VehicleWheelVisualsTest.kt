@@ -12,7 +12,7 @@ import com.pafoid.skate.engine.ecs.components.WheelConfig
 import com.pafoid.skate.engine.ecs.components.WheelState
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.SystemManager
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.utils.toRadiansF
 import io.mockk.mockk
 import org.joml.Quaternionf
@@ -116,7 +116,7 @@ class VehicleWheelVisualsTest {
             system.onFrame(DT, 1f)
         }
 
-        fun wheel(i: Int) = wheels[i].getComponent<Transform>()!!
+        fun wheel(i: Int) = wheels[i].requireComponent<Transform>()
     }
 
     @ParameterizedTest

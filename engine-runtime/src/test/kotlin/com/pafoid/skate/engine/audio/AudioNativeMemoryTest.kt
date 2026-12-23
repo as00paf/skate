@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.audio
 
 import com.pafoid.skate.architecture.MainSources
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -25,13 +26,13 @@ class AudioNativeMemoryTest {
     @Test
     fun stbVorbisDecoder_MissingFile_ReportsStbError() {
         val e = assertThrows<IOException> { StbVorbisDecoder(File("does-not-exist.ogg").absolutePath) }
-        assertTrue(e.message!!.contains("error "), e.message)
+        assertTrue(e.message.orFail().contains("error "), e.message)
     }
 
     @Test
     fun stbVorbisDecoder_NotOgg_ReportsStbError(@TempDir dir: File) {
         val file = File(dir, "noise.ogg").apply { writeBytes(ByteArray(4096) { (it * 31).toByte() }) }
         val e = assertThrows<IOException> { StbVorbisDecoder(file.absolutePath) }
-        assertTrue(e.message!!.contains("stb_vorbis failed"), e.message)
+        assertTrue(e.message.orFail().contains("stb_vorbis failed"), e.message)
     }
 }

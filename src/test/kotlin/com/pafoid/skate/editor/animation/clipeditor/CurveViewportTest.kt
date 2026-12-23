@@ -32,7 +32,6 @@ class CurveViewportTest {
     fun CurveViewport_GridStepsAreNiceNumbers() {
         val v = CurveViewport(center = 0f, pxPerUnit = 2f)
         val grid = v.gridValues(height = 200f, minPx = 30f)
-        // 30 px at 2 px per unit is 15 units: the step rounds up to 20.
         assertEquals(listOf(-40f, -20f, 0f, 20f, 40f), grid)
     }
 }

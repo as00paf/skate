@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.net.online
 
 import com.pafoid.skate.engine.net.JoinCodeRequest
 import com.pafoid.skate.engine.net.JoinCodeResult
+import com.pafoid.skate.testing.orFail
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -43,7 +44,7 @@ class HostedJoinCodeTest {
         val (service, hosted) = setup()
         hosted.publish()
         advanceTimeBy(90_001)
-        assertFalse(service.isLive(hosted.code!!))
+        assertFalse(service.isLive(hosted.code.orFail()))
     }
 
     @Test
@@ -51,13 +52,13 @@ class HostedJoinCodeTest {
         val changed = mutableListOf<String>()
         val (service, hosted) = setup { changed += it }
         hosted.publish()
-        val code = hosted.code!!
+        val code = hosted.code.orFail()
         service.restart()
         assertTrue(hosted.beat())
         assertEquals(code, hosted.code)
         assertTrue(service.isLive(code))
         assertTrue(changed.isEmpty())
-        assertEquals("\"code\":\"$code\"" in service.requests.last().body!!, true)
+        assertEquals("\"code\":\"$code\"" in service.requests.last().body.orFail(), true)
     }
 
     @Test
@@ -65,12 +66,12 @@ class HostedJoinCodeTest {
         val changed = mutableListOf<String>()
         val (service, hosted) = setup { changed += it }
         hosted.publish()
-        val code = hosted.code!!
+        val code = hosted.code.orFail()
         service.restart()
         ServiceJoinCodeResolver(service.client("198.51.100.7"), "crashbang") { "other" }
             .publish(request.copy(preferredCode = code))
         assertTrue(hosted.beat())
-        assertEquals(listOf(hosted.code!!), changed)
+        assertEquals(listOf(hosted.code.orFail()), changed)
         assertTrue(hosted.code != code)
     }
 
@@ -78,7 +79,7 @@ class HostedJoinCodeTest {
     fun `a sleeping service keeps the code and the next beat recovers`() = runTest {
         val (service, hosted) = setup()
         hosted.publish()
-        val code = hosted.code!!
+        val code = hosted.code.orFail()
         service.down = true
         assertTrue(hosted.beat())
         assertNotNull(hosted.lastFailure)
@@ -92,7 +93,7 @@ class HostedJoinCodeTest {
     fun `unpublish deletes the code and stops the heartbeats`() = runTest {
         val (service, hosted) = setup()
         hosted.publish()
-        val code = hosted.code!!
+        val code = hosted.code.orFail()
         val beats = backgroundScope.launch { hosted.runHeartbeats() }
         advanceTimeBy(31_000)
         hosted.unpublish()

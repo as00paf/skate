@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.input.ContextBlocking
 import com.pafoid.skate.engine.input.InputContext
 import com.pafoid.skate.engine.input.InputContextStack
 import com.pafoid.skate.engine.input.ProjectContext
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -34,7 +35,7 @@ class InputContextSystemTest {
     fun InputContext_HeldWhileObjectEnabled() {
         val (go, _) = spawn("menu")
         start()
-        val e = held("menu")!!
+        val e = held("menu").orFail()
         assertEquals(250, e.priority)
         go.isEnabled = false
         system.update(0.016f)

@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.System
 import com.pafoid.skate.engine.ecs.systems.SystemPhase
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import org.joml.Vector3f
@@ -195,7 +196,7 @@ class LoopbackPredictionSystem(
     }
 
     private fun show(anchor: GameObject, demo: LoopbackPredictionComponent, session: LoopbackPredictionSession) {
-        val origin = anchor.getComponent<Transform>()!!.translation
+        val origin = anchor.requireComponent<Transform>().translation
         val server = session.serverPlayer?.getComponent<Transform>() ?: return
         val predicted = session.predictedPlayer?.getComponent<Transform>()
         val interpolated = session.interpolatedPlayer?.getComponent<Transform>()

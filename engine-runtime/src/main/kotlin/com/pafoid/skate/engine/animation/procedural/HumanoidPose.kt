@@ -131,7 +131,6 @@ class HumanoidPoseBuilder(private val skeleton: Skeleton) {
 
     fun build(def: HumanoidPoseDef, leftFootForward: Boolean, out: Pose) {
         val locals = Array(boneCount) { Matrix4f(bind[it]) }
-        // The chest turns to the side away from the leading foot.
         val chestSide = if (leftFootForward) Vector3f(restRight) else Vector3f(restRight).negate()
         val facing = blend(forward, chestSide, def.facingDeg.coerceIn(-170f, 170f))
 
@@ -155,7 +154,6 @@ class HumanoidPoseBuilder(private val skeleton: Skeleton) {
             rotate(locals, slot(HumanoidBone.HEAD), headTurn)
         }
 
-        // Out along the shoulder line, which the hip turn swung toward travel.
         for (left in listOf(true, false)) {
             val upper = slots[if (left) HumanoidBone.LEFT_UPPER_ARM else HumanoidBone.RIGHT_UPPER_ARM] ?: continue
             val lower = slots[if (left) HumanoidBone.LEFT_LOWER_ARM else HumanoidBone.RIGHT_LOWER_ARM] ?: continue
@@ -184,7 +182,6 @@ class HumanoidPoseBuilder(private val skeleton: Skeleton) {
 
             val toes = slots[if (left) HumanoidBone.LEFT_TOES else HumanoidBone.RIGHT_TOES] ?: continue
             val turnDeg = if (front) def.frontFootTurnDeg else def.backFootTurnDeg
-            // Keep the rest pitch so the sole stays flat on the deck whatever the knee bend.
             val rest = position(bind, toes).sub(position(bind, foot))
             val rise = rest.dot(up)
             val flat = Vector3f(rest).sub(Vector3f(up).mul(rise)).length()

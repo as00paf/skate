@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.assets.project.FileType
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.utils.AssetInfo
 import com.pafoid.skate.engine.utils.Atlas
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.io.TempDir
 import java.awt.image.BufferedImage
 import java.io.ByteArrayInputStream
@@ -118,16 +119,16 @@ class AabAssemblerTest {
         assertEquals("com.example.game.androidx-startup;other", attrs.single { it.element == "provider" }.value)
         assertEquals("Game", attrs.single { it.name == "label" }.value)
         val label = ProtoMessage.parse(ProtoManifest.patch(doc, ManifestPatch("com.example.game", 7, "7.0", "Game")))
-            .message(1)!!.messages(5)[2].message(1)!!.messages(4)[0]
+            .message(1).orFail().messages(5)[2].message(1).orFail().messages(4)[0]
         assertEquals("Game", label.message(6)?.message(2)?.string(1), "the compiled reference became the string")
-        assertFalse(label.message(6)!!.has(1))
+        assertFalse(label.message(6).orFail().has(1))
     }
 
     @Test
     fun ProtoManifest_Patch_WithoutVersionName_Fails() {
         val doc = element("manifest", attr("package", "a.b"), attr("versionCode", "1", BinaryManifest.ATTR_VERSION_CODE))
         val error = assertFailsWith<IOException> { ProtoManifest.patch(doc, ManifestPatch("c.d", 1, "1", "x")) }
-        assertTrue(error.message!!.contains("versionName"), error.message)
+        assertTrue(error.message.orFail().contains("versionName"), error.message)
     }
 
     @Test
@@ -175,7 +176,7 @@ class AabAssemblerTest {
             assertContentEquals(config, zip.bytes("BundleConfig.pb"))
             assertContentEquals(ICON_BYTES, zip.bytes("base/res/mipmap-hdpi-v4/ic_launcher.png"), "no app icon: the template's stays")
         }
-        assertEquals(listOf("showcase.aab"), out.parentFile.list()!!.toList(), "the work files are gone")
+        assertEquals(listOf("showcase.aab"), out.parentFile.list().orFail().toList(), "the work files are gone")
     }
 
     @Test
@@ -207,7 +208,7 @@ class AabAssemblerTest {
         val error = assertFailsWith<IOException> {
             assembler.assemble(template(manifestBytes = debuggable), pack(emptyMap()), app, upload, File(dir, "a.aab"))
         }
-        assertTrue(error.message!!.contains("debuggable"), error.message)
+        assertTrue(error.message.orFail().contains("debuggable"), error.message)
         assertFalse(File(dir, "a.aab").exists())
     }
 
@@ -215,14 +216,17 @@ class AabAssemblerTest {
     fun Assemble_AnApkAsTemplate_Fails() {
         val apk = File(dir, "t.apk").apply { ZipOutputStream(outputStream()).use { it.putNextEntry(ZipEntry("AndroidManifest.xml")); it.closeEntry() } }
         val error = assertFailsWith<IOException> { assembler.assemble(apk, pack(emptyMap()), app, upload, File(dir, "a.aab")) }
-        assertTrue(error.message!!.contains("not an App Bundle"), error.message)
+        assertTrue(error.message.orFail().contains("not an App Bundle"), error.message)
     }
 
     @Test
     fun Assemble_TypeScriptInThePack_FailsBeforeWriting() {
         val pack = pack(mapOf("Assets/Scripts/b.ts" to ByteArray(1)))
         val error = assertFailsWith<IOException> { assembler.assemble(template(), pack, app, upload, File(dir, "a.aab")) }
-        assertTrue(error.message!!.startsWith("Android games cannot run TypeScript or JavaScript scripts"), error.message)
+        assertTrue(
+            error.message.orFail().startsWith("Android games cannot run TypeScript or JavaScript scripts"),
+            error.message,
+        )
         assertTrue(calls.isEmpty())
     }
 

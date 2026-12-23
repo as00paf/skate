@@ -40,6 +40,7 @@ import com.pafoid.skate.engine.net.session.NetSession
 import com.pafoid.skate.engine.physics3d.BodyDescription
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.scripting.api.NoScriptAchievements
+import com.pafoid.skate.engine.scripting.api.NoScriptControls
 import com.pafoid.skate.engine.scripting.api.NoScriptCurrency
 import com.pafoid.skate.engine.scripting.api.NoScriptGame
 import com.pafoid.skate.engine.scripting.api.NoScriptLeaderboards
@@ -55,6 +56,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptAi
 import com.pafoid.skate.engine.scripting.api.ScriptAnimator
 import com.pafoid.skate.engine.scripting.api.ScriptAudioSource
 import com.pafoid.skate.engine.scripting.api.ScriptContext
+import com.pafoid.skate.engine.scripting.api.ScriptControls
 import com.pafoid.skate.engine.scripting.api.ScriptCurrency
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
 import com.pafoid.skate.engine.scripting.api.ScriptEvents
@@ -140,6 +142,8 @@ class ScriptServices(
     val items: ItemDatabase? = null,
     /** `ctx.weapons`; the game's weapon library, null without one (tools, tests). */
     val weapons: WeaponLibrary? = null,
+    /** `ctx.controls`; the game's actions and the player's bindings, null without an input system (tools, tests). */
+    val controls: ScriptControlServices? = null,
     /** Publishes a gameplay event on the engine's bus (a weapon given by a script); a no-op without one. */
     val publish: (GameplayEvent) -> Unit = {},
 ) {
@@ -639,6 +643,7 @@ class ScriptContextImpl(
     override val currency: ScriptCurrency = NoScriptCurrency,
     override val shop: ScriptShop = NoScriptShop,
     override val weapons: ScriptWeapons = NoScriptWeapons,
+    override val controls: ScriptControls = NoScriptControls,
 ) : ScriptContext
 
 private open class RandomStreamFacade(private val stream: RandomStream) : ScriptRandomStream {

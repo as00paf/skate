@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.scripting.modules
 
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -24,7 +25,9 @@ class ScanProbeLiteral {
 class ModuleClassScanTest {
 
     private fun info(type: Class<*>): ModuleClassInfo =
-        ModuleClassScan.read(type.getResourceAsStream("/" + type.name.replace('.', '/') + ".class")!!.readBytes())
+        ModuleClassScan.read(
+            type.getResourceAsStream("/" + type.name.replace('.', '/') + ".class").orFail().readBytes(),
+        )
 
     private val anonymous: Class<*> get() = ScanProbeGame().helper.javaClass
 

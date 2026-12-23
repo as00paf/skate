@@ -14,6 +14,7 @@ import com.pafoid.skate.engine.assets.data.models.animations.InterpolationType
 import com.pafoid.skate.engine.assets.data.models.animations.InterpolationType.LINEAR
 import com.pafoid.skate.engine.assets.data.models.animations.InterpolationType.STEP
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
+import com.pafoid.skate.testing.orFail
 import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -87,15 +88,14 @@ class ClipEvaluationCostTest {
         }
     }
 
-    private fun locals(skeleton: Skeleton) = skeleton.bones.map { Matrix4f(it!!.localTransform) }
+    private fun locals(skeleton: Skeleton) = skeleton.bones.map { Matrix4f(it.orFail().localTransform) }
 
     @Test
     fun update_givesTheSamePoseAsTheReferenceEvaluation_frameAfterFrame() {
         val animation = clip()
         val actual = skeleton()
         val expected = skeleton()
-        // Components without a channel are read back from the bone: start away from the bind pose.
-        for (s in listOf(actual, expected)) s.bones[2]!!.localTransform.translate(0f, 0.3f, 0f)
+        for (s in listOf(actual, expected)) s.bones[2].orFail().localTransform.translate(0f, 0.3f, 0f)
 
         for (frame in 0 until 40) {
             val t = frame * 0.037f
@@ -110,12 +110,11 @@ class ClipEvaluationCostTest {
     @Test
     fun update_keepsTheComponentsAClipDoesNotAnimate() {
         val skeleton = skeleton()
-        val spine = skeleton.bones[1]!!
+        val spine = skeleton.bones[1].orFail()
         spine.localTransform.setTranslation(4f, 5f, 6f)
 
         clip().update(0.5f, skeleton)
 
-        // spine has a rotation channel only: its translation (with the bind pose on top) comes from the bone itself
         val expected = Matrix4f(spine.bindLocalTransform).transformPosition(Vector3f(4f, 5f, 6f))
         val actual = spine.localTransform.getTranslation(Vector3f())
         assertEquals(expected.x, actual.x, 1e-5f)
@@ -159,7 +158,6 @@ class ClipEvaluationCostTest {
                 val local = if (bind) bone.bindLocalTransform else bone.localTransform
                 if (bone.index < 3) expected.setBone(bone.index, local)
             }
-            // Fewer pose bones than skeleton bones: the extra bone is skipped.
             val actual = Pose(3).apply { setBones(skeleton, bind) }
             assertArrayEquals(expected.translations, actual.translations)
             assertArrayEquals(expected.rotations, actual.rotations)
@@ -185,7 +183,6 @@ class ClipEvaluationCostTest {
             assertEquals(first, again, "$tree")
             assertTrue(first > 0f && first < 8f, "$tree blends ($first)")
         }
-        // Another bone count gets a pose of its size.
         val small = BlendTree1D("speed", listOf(0f to constant(2, 0f), 1f to constant(2, 8f)))
         small.evaluate(params, 0f, Pose(4))
         assertEquals(2f, Pose(2).also { small.evaluate(params, 0f, it) }.translations[0], 1e-6f)

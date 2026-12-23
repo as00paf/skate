@@ -18,7 +18,7 @@ import com.pafoid.skate.engine.gameplay.weapons.WeaponFired
 import com.pafoid.skate.engine.gameplay.weapons.WeaponHit
 import com.pafoid.skate.engine.gameplay.weapons.WeaponLibrary
 import com.pafoid.skate.engine.gameplay.weapons.WeaponSet
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.scripting.api.Script
 import com.pafoid.skate.engine.scripting.api.ScriptContext
 import com.pafoid.skate.engine.scripting.host.ScriptFactory
@@ -117,7 +117,7 @@ class ScriptWeaponsTest {
             ),
             seen,
         )
-        val holder = player.getComponent<WeaponHolderComponent>()!!
+        val holder = player.requireComponent<WeaponHolderComponent>()
         assertEquals(listOf("pistol", "knife"), holder.weapons)
         assertTrue(holder.firePressed && holder.fireHeld && holder.reloadRequested)
         assertEquals(1, holder.switchTo)

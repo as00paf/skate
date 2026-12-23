@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.input.ActionConflict
 import com.pafoid.skate.engine.input.ActionDefinition
 import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.ActionOrigin
+import com.pafoid.skate.engine.input.BindingLayer
 import com.pafoid.skate.engine.input.InputContext
 import com.pafoid.skate.engine.input.Keys
 import com.pafoid.skate.engine.input.ProjectActionIssue
@@ -107,7 +108,9 @@ object ActionBindingsModel {
         val context = map.definition(actionId)?.context ?: return emptyList()
         val source = binding.physicalSourceId()
         return map.definitions().filter { it.context != context }.flatMap { other ->
-            map.bindings(other.id).filter { it.physicalSourceId() == source }.map { ActionConflict(other.id, it) }
+            map.bindings(other.id, BindingLayer.PROJECT)
+                .filter { it.physicalSourceId() == source }
+                .map { ActionConflict(other.id, it) }
         }
     }
 
@@ -125,7 +128,7 @@ object ActionBindingsModel {
     ): List<ActionGroup> {
         val q = query.trim().lowercase()
         val rows = map.definitions().filter(include).map { d ->
-            ActionRow(d, nameOf(d), map.bindings(d.id), map.isCustomized(d.id))
+            ActionRow(d, nameOf(d), map.bindings(d.id, BindingLayer.PROJECT), map.isCustomized(d.id))
         }.filter { row ->
             q.isEmpty() || row.name.lowercase().contains(q) || row.definition.id.lowercase().contains(q) ||
                 categoryOf(row.definition).lowercase().contains(q) ||

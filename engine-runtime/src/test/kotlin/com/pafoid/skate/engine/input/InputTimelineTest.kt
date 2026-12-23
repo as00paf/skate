@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.input
 
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -7,7 +8,8 @@ import org.junit.jupiter.api.assertThrows
 
 class InputTimelineTest {
 
-    private fun error(text: String): String = assertThrows<InputTimelineException> { InputTimeline.parse(text) }.message!!
+    private fun error(text: String): String =
+        assertThrows<InputTimelineException> { InputTimeline.parse(text) }.message.orFail()
 
     @Test
     fun InputTimeline_ParsesTheDesignNoteJsonl() {

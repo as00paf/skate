@@ -4,7 +4,7 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -39,7 +39,7 @@ class EnvironmentAmbientTest {
         val serializer = Serializer()
         val scene = Scene("S").addComponent(EnvironmentComponent(ambientColor = Vector3f(0.2f, 0.4f, 0.8f), ambientIntensity = 0.6f)) as Scene
         val back = serializer.decodeFile<Scene>(FileKind.SCENE, serializer.encodeFile(FileKind.SCENE, scene))
-        val env = back.getComponent<EnvironmentComponent>()!!
+        val env = back.requireComponent<EnvironmentComponent>()
         assertEquals(Vector3f(0.2f, 0.4f, 0.8f), env.ambientColor)
         assertEquals(0.6f, env.ambientIntensity, eps)
     }

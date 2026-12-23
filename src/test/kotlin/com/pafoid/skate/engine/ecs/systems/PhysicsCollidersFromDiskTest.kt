@@ -19,8 +19,10 @@ import com.pafoid.skate.engine.physics3d.CompoundAndMeshColliderTest
 import com.pafoid.skate.engine.physics3d.bullet.BulletPhysics3D
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.templates.DiskSceneRig
 import com.pafoid.skate.templates.showcase.FeatureShowcase
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
@@ -73,21 +75,23 @@ class PhysicsCollidersFromDiskTest {
         rig.writeDefaultScenes()
         val scene = open(rig.read(FeatureShowcase.SCENE_NAME))
 
-        val meshBank = scene.findFirstByName("[Physics] Triangle mesh bank")!!
-        val hullBank = scene.findFirstByName("[Physics] Compound hull bank")!!
+        val meshBank = scene.findFirstByName("[Physics] Triangle mesh bank").orFail()
+        val hullBank = scene.findFirstByName("[Physics] Compound hull bank").orFail()
         assertNotNull(meshBank.getComponent<MeshCollider3D>())
         assertEquals(1, hullBank.components.count { it is CompoundHullCollider3D })
         assertEveryBodyRegistered(scene)
-        listOf(meshBank, hullBank).forEach { assertEquals(0f, it.getComponent<RigidBody3D>()!!.rawBody!!.mass, it.name) }
+        listOf(meshBank, hullBank).forEach {
+            assertEquals(0f, it.requireComponent<RigidBody3D>().rawBody.orFail().mass, it.name)
+        }
 
         play(scene, 1f)
 
-        val deckTop = PrefabCatalog.shape(PrefabType.BANK)!!.hulls.flatten().maxOf { it.y }
+        val deckTop = PrefabCatalog.shape(PrefabType.BANK).orFail().hulls.flatten().maxOf { it.y }
         listOf(meshBank, hullBank).forEach { bank ->
-            val p = bank.getComponent<Transform>()!!.translation
+            val p = bank.requireComponent<Transform>().translation
             val hit = world.raycast(Vector3f(p.x, 5f, p.z - 0.75f), Vector3f(p.x, -1f, p.z - 0.75f))
             assertEquals(bank, hit?.gameObject, bank.name)
-            assertEquals(deckTop, hit!!.point.y, 0.05f, bank.name)
+            assertEquals(deckTop, hit.orFail().point.y, 0.05f, bank.name)
         }
     }
 
@@ -99,12 +103,12 @@ class PhysicsCollidersFromDiskTest {
             addChild(generator.spawn(PrefabType.HALF_PIPE, Vector3f(30f, 0f, 0f)))
         }
         val file = File(dir, "Park.scene").apply { writeText(serializer.encodeFile(FileKind.SCENE, park)) }
-        val scene = open(serializer.decodeFile<Scene?>(FileKind.SCENE, file.readText())!!)
+        val scene = open(serializer.decodeFile<Scene?>(FileKind.SCENE, file.readText()).orFail())
         play(scene, 0.5f)
 
         assertEquals(2, physics.worldBodyCount)
         listOf(PrefabType.BOWL to 0f, PrefabType.HALF_PIPE to 30f).forEach { (type, x) ->
-            val hulls = PrefabCatalog.shape(type)!!.hulls
+            val hulls = PrefabCatalog.shape(type).orFail().hulls
             val reference = BulletPhysics3D(debug)
             reference.add(GameObject("Reference").apply {
                 addComponent(Transform(Vector3f(x, 0f, 0f)))

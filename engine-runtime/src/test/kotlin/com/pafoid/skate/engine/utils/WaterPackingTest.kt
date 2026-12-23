@@ -44,7 +44,6 @@ class WaterPackingTest {
         val scene = Scene("Main")
         if (water && !inPrefab) scene.addChild(pool)
         if (water && inPrefab) {
-            // A prefab the scene names: the water lives only in the prefab file.
             val prefab = File(projectDir, "Assets/Prefabs/pool.prefab")
             PrefabStore(ser).save(PrefabService(ser).createAsset("pool", pool), prefab)
             scene.addChild(GameObject("Ref").addComponent(Transform()).also { it.tag = prefab.absolutePath })
@@ -74,7 +73,6 @@ class WaterPackingTest {
         val paths = packedPaths(out)
         assertTrue(paths.containsAll(EngineDefaults.Sounds.WATER), "water sounds: $paths")
         assertFalse(paths.any { it in EngineDefaults.BUILT_IN }, "built-in materials have no file to pack")
-        // What the lifecycle check asserts: every engine: reference the scene names is packed or built in.
         val refs = Regex("\"(engine:[^\"]+)\"").findAll(sceneText).map { it.groupValues[1] }.toSet()
         assertEquals(emptyList<String>(), (refs - paths).filterNot(EngineDefaults::isBuiltIn))
     }

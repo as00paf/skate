@@ -17,6 +17,7 @@ import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionConflict
 import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.ActionOrigin
+import com.pafoid.skate.engine.input.BindingLayer
 import com.pafoid.skate.engine.input.BindingProfile
 import com.pafoid.skate.engine.input.ConflictResolution
 import com.pafoid.skate.engine.input.InputContext
@@ -413,7 +414,7 @@ class ActionBindingsPanel(
     }
 
     private fun submit(map: ActionMap, id: String, index: Int?, captured: ActionBinding) {
-        val old = index?.let { map.bindings(id).getOrNull(it) }
+        val old = index?.let { map.bindings(id, BindingLayer.PROJECT).getOrNull(it) }
         val binding = if (old != null && captured !is ActionBinding.GamepadAxis && captured::class == old::class) {
             captured.withScale(old.scale)
         } else captured

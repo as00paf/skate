@@ -26,6 +26,8 @@ import com.pafoid.skate.engine.gameplay.items.ItemDef
 import com.pafoid.skate.engine.gameplay.items.ItemStack
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.removeComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Matrix4f
 import org.joml.Vector4f
@@ -91,25 +93,25 @@ class AppearanceClothesTest {
     }
 
     private fun wear(item: String, slot: String) {
-        hero.getComponent<EquipmentComponent>()!!.equipped[slot] = ItemStack(item, 1)
+        hero.requireComponent<EquipmentComponent>().equipped[slot] = ItemStack(item, 1)
         events.publish(ItemEquipped(hero, slot, ItemStack(item, 1)))
     }
 
     private fun takeOff(slot: String) {
-        val stack = hero.getComponent<EquipmentComponent>()!!.equipped.remove(slot)!!
+        val stack = hero.requireComponent<EquipmentComponent>().equipped.remove(slot).orFail()
         events.publish(ItemUnequipped(hero, slot, stack))
     }
 
     private fun child(slot: String) = hero.children.firstOrNull { it.name == APPEARANCE_PREFIX + slot }
-    private val hidden get() = hero.getComponent<RenderComponent>()!!.hiddenParts
+    private val hidden get() = hero.requireComponent<RenderComponent>().hiddenParts
 
     @Test
     fun SkinnedClothes_AreRemappedByBoneNameAndSkinnedByTheWearer() {
         wear("jacket", "TORSO")
-        val jacket = child("TORSO")!!
+        val jacket = child("TORSO").orFail()
         assertNull(jacket.getComponent<BoneAttachment>(), "skinned: no socket")
         assertNull(jacket.getComponent<SkeletonComponent>(), "skinned by the wearer's skeleton (SkinSource)")
-        val worn = jacket.getComponent<RenderComponent>()!!.model!!
+        val worn = jacket.requireComponent<RenderComponent>().model.orFail()
         assertArrayEquals(intArrayOf(1, 0, 0, 0), worn.mesh.single().joints, "Spine 0 -> 1, Hips 1 -> 0")
         assertEquals("Jacket", worn.mesh.single().name)
         assertEquals(listOf(100), uploads.map { it.vaoId }, "uploaded again with the new joints")
@@ -123,7 +125,7 @@ class AppearanceClothesTest {
     @Test
     fun SkinnedClothes_InTheBodysBoneOrderAreWornAsTheyAre_AndUnknownBonesRefuseTheItem() {
         wear("vest", "NECK")
-        assertSame(models.getValue("vest.glb"), child("NECK")!!.getComponent<RenderComponent>()!!.model)
+        assertSame(models.getValue("vest.glb"), child("NECK").orFail().requireComponent<RenderComponent>().model)
         assertTrue(uploads.isEmpty())
         wear("tail", "LEGS")
         assertNull(child("LEGS"), "Tail is not a bone of the body")
@@ -144,7 +146,7 @@ class AppearanceClothesTest {
 
     @Test
     fun HiddenParts_AreRebuiltWithTheClothesAfterSceneInit() {
-        hero.getComponent<EquipmentComponent>()!!.equipped["TORSO"] = ItemStack("jacket", 1)
+        hero.requireComponent<EquipmentComponent>().equipped["TORSO"] = ItemStack("jacket", 1)
         appearance.update(0f)
         assertTrue(child("TORSO") != null)
         assertEquals(setOf("torso", "arms"), hidden)
@@ -153,14 +155,15 @@ class AppearanceClothesTest {
     @Test
     fun MaterialOverrides_ChangeTheItemsMaterialsByName_OnACopy() {
         wear("jacket", "TORSO")
-        val rc = child("TORSO")!!.getComponent<RenderComponent>()!!
+        val rc = child("TORSO").orFail().requireComponent<RenderComponent>()
         val cloth = rc.materialOverrides.getValue("cloth")
         assertEquals(Vector4f(1f, 0f, 0f, 1f), cloth.baseColor)
         assertEquals(0.9f, cloth.roughnessFactor)
         assertEquals(Vector4f(0f, 0f, 1f, 1f), models.getValue("jacket.glb").mesh.single().material.baseColor, "the model keeps its own")
 
         wear("hat", "HEAD")
-        assertEquals(1f, child("HEAD")!!.getComponent<RenderComponent>()!!.materialOverrides.getValue("felt").metallicFactor, "rigid items too")
+        val hat = child("HEAD").orFail().requireComponent<RenderComponent>()
+        assertEquals(1f, hat.materialOverrides.getValue("felt").metallicFactor, "rigid items too")
     }
 
     @Test
@@ -180,7 +183,7 @@ class AppearanceClothesTest {
 
     @Test
     fun Appearance_TintsTheSkinMaterial_FollowsEdits_AndIsRemovedWithTheComponent() {
-        val rc = hero.getComponent<RenderComponent>()!!
+        val rc = hero.requireComponent<RenderComponent>()
         val look = AppearanceComponent("skin", Vector4f(0.5f, 0.5f, 0.5f, 1f))
         hero.addComponent(look)
         appearance.init(scene)

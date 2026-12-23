@@ -23,7 +23,6 @@ class CurveViewport(var center: Float = 0f, var pxPerUnit: Float = 50f) {
         center = anchor - (top + height / 2f - anchorY) / pxPerUnit
     }
 
-    /** Moves the view by [dy] pixels (positive drags the curves down). */
     fun pan(dy: Float) { center += dy / pxPerUnit }
 
     fun gridValues(height: Float, minPx: Float = 30f): List<Float> {

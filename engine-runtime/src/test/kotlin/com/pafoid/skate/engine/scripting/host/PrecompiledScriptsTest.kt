@@ -5,7 +5,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.scripting.runtime.ScriptRuntime
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
@@ -70,7 +70,7 @@ class PrecompiledScriptsTest {
         assertEquals(emptyList(), fallback.asked)
         assertEquals(1, host.precompiledLoads)
         assertEquals("created", go.name)
-        assertEquals(90f, go.getComponent<Transform>()!!.rotation.y, 1e-4f)
+        assertEquals(90f, go.requireComponent<Transform>().rotation.y, 1e-4f)
         assertTrue(logs.any { it.endsWith("turns 2") }, logs.toString())
     }
 

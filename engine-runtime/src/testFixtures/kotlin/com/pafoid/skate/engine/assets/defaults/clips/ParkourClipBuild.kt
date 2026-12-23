@@ -20,7 +20,6 @@ object ParkourClipBuild {
 
     fun author(spec: ParkourClips.Spec, clip: Animation, source: Skeleton, target: Skeleton): SkClip {
         val retargeted = RestPoseRetargeter.retarget(clip, source, target)
-        // Reduced: the retargeter keys every bone on every frame, most of them constant (translations, scales).
         val base = Reduction.reduce(RootMotionBake.bake(SkAnimFormat.fromAnimation(retargeted), clip, target))
         val d = base.duration
         return base.copy(

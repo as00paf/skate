@@ -14,6 +14,7 @@ import com.pafoid.skate.engine.physics3d.Physics3DFactory
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.physics3d.PhysicsBackends
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -62,7 +63,7 @@ class HeadlessPhysicsSystemTest {
 
         val down = system.queries.raycast(Vector3f(0f, 5f, 0f), Vector3f(0f, -5f, 0f))
         assertNotNull(down)
-        assertEquals(floor, down!!.gameObject)
+        assertEquals(floor, down.orFail().gameObject)
         assertEquals(0f, down.point.y, 1e-3f)
 
         val ontoCrate = system.queries.raycast(Vector3f(4f, 5f, 0f), Vector3f(4f, -5f, 0f))

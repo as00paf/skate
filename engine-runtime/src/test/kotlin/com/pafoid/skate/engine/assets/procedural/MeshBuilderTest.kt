@@ -28,7 +28,6 @@ class MeshBuilderTest {
 
     @Test
     fun MeshBuilder_ExtrudedConcaveProfileIsClosedSolid() {
-        // Flat-bottomed U: area = 4 * 1 - 2 * 0.5 = 3, width 2 => volume 6.
         val profile = listOf(Vector2f(-2f, 1f), Vector2f(-1f, 1f), Vector2f(-1f, 0.5f), Vector2f(1f, 0.5f), Vector2f(1f, 1f), Vector2f(2f, 1f))
 
         val mesh = MeshBuilder().extrudeProfile(profile, -1f, 1f)
@@ -53,7 +52,6 @@ class MeshBuilderTest {
     fun MeshBuilder_TubeIsClosedAroundItsAxis() {
         val mesh = MeshBuilder().tube(Vector3f(0f, 1f, -1f), Vector3f(0f, 1f, 1f), 0.1f, sides = 16)
 
-        // Regular 16-gon area * length.
         val polygonArea = 0.5f * 16 * 0.01f * kotlin.math.sin(2 * Math.PI / 16).toFloat()
         assertEquals(polygonArea * 2f, mesh.signedVolume(), 1e-4f)
     }
@@ -116,7 +114,6 @@ class MeshBuilderTest {
 
     @Test
     fun MeshBuilder_GridShadesSmoothlyAndCollapsesToATip() {
-        // Dome-like sheet: rows of 3 points, the last row collapsed to one point.
         val rows = listOf(
             listOf(Vector3f(-1f, 0f, 0f), Vector3f(0f, 0.2f, 0f), Vector3f(1f, 0f, 0f)),
             listOf(Vector3f(-0.5f, 0f, 1f), Vector3f(0f, 0.2f, 1f), Vector3f(0.5f, 0f, 1f)),

@@ -67,10 +67,6 @@ class MediaPipeBackend(
         )
     }
 
-    /**
-     * Writes small preview images of [video] into [dir] for playback in the window: at most [maxFrames] images, every
-     * k-th frame of long videos.
-     */
     fun previewFrames(video: File, dir: File, cancel: AtomicBoolean, maxFrames: Int = 900, onProgress: (Float) -> Unit = {}): PreviewFrames {
         val done = File(dir, DONE_MARKER)
         if (!done.isFile) {
@@ -124,7 +120,6 @@ class MediaPipeBackend(
         null to e.message
     }
 
-    /** The download problem first: it is the root cause when the script then finds no usable API. */
     private fun withModelError(problem: String, modelError: String?) =
         if (modelError == null || problem.contains(modelError)) problem else "$modelError $problem"
 
@@ -135,12 +130,10 @@ class MediaPipeBackend(
         private val MODEL_PROBLEMS = listOf("download the pose model", "model file not found", "no pose_landmarker model")
 
         fun hintFor(problem: String): SetupHint = when {
-            // Windows' "python" can be a Microsoft Store shortcut that only prints this message.
             problem.contains("Microsoft Store", ignoreCase = true) || problem.contains("Python was not found", ignoreCase = true) ||
                 problem.contains("Could not start") -> SetupHint.INSTALL_PYTHON
             problem.contains("not installed", ignoreCase = true) -> SetupHint.INSTALL_MEDIAPIPE
             MODEL_PROBLEMS.any { problem.contains(it, ignoreCase = true) } -> SetupHint.MODEL_FILE
-            // The model was there but neither pose API could open it: the MediaPipe install itself is the problem.
             problem.contains(NO_API) -> SetupHint.UPDATE_MEDIAPIPE
             else -> SetupHint.OTHER
         }

@@ -29,19 +29,20 @@ class GameScriptStats(
                 null
             }
 
-    private fun known(stat: String): Boolean {
-        val set = set
-        val declared = set != null && stat in set.names
-        if (set != null && !declared && warned.add(stat)) warn("Unknown stat '$stat' on '${target.name}'")
+    private fun setWith(stat: String): StatSet? {
+        val stats = set
+        val declared = stats?.takeIf { stat in it.names }
+        if (stats != null && declared == null && warned.add(stat)) warn("Unknown stat '$stat' on '${target.name}'")
         return declared
     }
 
-    override fun get(stat: String): Float = if (known(stat)) set!!.value(stat) else 0f
+    override fun get(stat: String): Float = setWith(stat)?.value(stat) ?: 0f
 
-    override fun base(stat: String): Float = if (known(stat)) set!!.base(stat) else 0f
+    override fun base(stat: String): Float = setWith(stat)?.base(stat) ?: 0f
 
     override fun setBase(stat: String, value: Float) {
-        if (known(stat) && value.isFinite()) set!!.setBase(stat, value)
+        val stats = setWith(stat) ?: return
+        if (value.isFinite()) stats.setBase(stat, value)
     }
 
     override fun addModifier(stat: String, op: String, amount: Float, source: String, duration: Float) =
@@ -50,14 +51,14 @@ class GameScriptStats(
     override fun addModifier(modifier: ScriptStatModifier) = addModifier(modifier, modifier.stackKey)
 
     private fun addModifier(modifier: ScriptStatModifier, source: String) {
-        if (!known(modifier.stat) || !modifier.amount.isFinite()) return
+        val stats = setWith(modifier.stat)?.takeIf { modifier.amount.isFinite() } ?: return
         val operation = when (modifier.op) {
             ScriptStatOps.ADD -> StatOp.ADD
             ScriptStatOps.PERCENT_ADD -> StatOp.PERCENT_ADD
             ScriptStatOps.MULTIPLY -> StatOp.MULTIPLY
             else -> return warn("Unknown stat operation '${modifier.op}' (add, percentAdd, multiply)")
         }
-        set!!.addModifier(
+        stats.addModifier(
             StatModifier(
                 modifier.stat, operation, modifier.amount, source,
                 modifier.duration.takeIf { it > 0f && it.isFinite() }, modifier.stackKey.ifEmpty { null },

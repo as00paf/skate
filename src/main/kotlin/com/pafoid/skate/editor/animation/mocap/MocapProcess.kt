@@ -17,7 +17,6 @@ interface MocapProcess {
     fun destroy()
 }
 
-/** Starts processes from an argv list. Never through a shell, so paths with spaces or quotes are safe. */
 fun interface ProcessLauncher {
     fun launch(argv: List<String>, workDir: File?): MocapProcess
 }
@@ -30,10 +29,6 @@ class RunResult(val exitCode: Int?, val messages: List<JsonObject>, val stderrTa
         ?: when { cancelled -> "cancelled"; timedOut -> "timed out"; else -> "exit code $exitCode" }
 }
 
-/**
- * Runs a mocap tool and follows its protocol: one JSON object per stdout line, `{"progress": 0..1}` for progress,
- * anything else kept as a message (`{"error": "..."}` for failures).
- */
 class MocapProcessRunner(private val launcher: ProcessLauncher = SYSTEM, private val timeoutMs: Long = 60 * 60 * 1000L) {
     private val json = Json { ignoreUnknownKeys = true }
 

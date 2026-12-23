@@ -25,7 +25,7 @@ class ControllerTransitionEdits(private val controller: AnimatorWindowController
         if (to == ANY_STATE_NODE || to == from) return null
         val source = if (from == ANY_STATE_NODE) null else from
         val ok = controller.edit(ControllerAction.ADD_TRANSITION) { it.addTransition(TransitionDef(source, to, hasExitTime = source != null)) }
-        return if (ok) controller.asset!!.transitions.lastIndex.also { controller.selectTransition(it) } else null
+        return if (ok) controller.asset?.transitions?.lastIndex?.also { controller.selectTransition(it) } else null
     }
 
     fun addRequest(from: String, to: String): Int? {

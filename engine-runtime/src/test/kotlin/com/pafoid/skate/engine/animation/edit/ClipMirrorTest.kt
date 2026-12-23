@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.assets.data.models.animations.AnimationPath
 import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.InterpolationType
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
+import com.pafoid.skate.testing.orFail
 import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -61,9 +62,13 @@ class ClipMirrorTest {
         val mirrored = ClipMirror.apply(clip, skeleton)
         assertNull(mirrored.track("mixamorig:LeftUpLeg", AnimationPath.ROTATION), "the left leg is now still")
         assertNotNull(mirrored.track("mixamorig:RightUpLeg", AnimationPath.ROTATION))
-        val hips = mirrored.track("mixamorig:Hips", AnimationPath.ROTATION)!!
+        val hips = mirrored.track("mixamorig:Hips", AnimationPath.ROTATION).orFail()
         assertSameRotation(QuatMath.toRow(yaw(-25f)), hips.keys.last().value.toFloatArray())
-        assertEquals(-0.3f, mirrored.track("mixamorig:Hips", AnimationPath.TRANSLATION)!!.keys.last().value[0], 1e-5f)
+        assertEquals(
+            -0.3f,
+            mirrored.track("mixamorig:Hips", AnimationPath.TRANSLATION).orFail().keys.last().value[0],
+            1e-5f,
+        )
         assertEquals(clip.track("Prop", AnimationPath.ROTATION), mirrored.track("Prop", AnimationPath.ROTATION), "bones outside the rig are kept")
         assertEquals(times.size, hips.keys.size, "key times follow the source track")
     }
@@ -78,7 +83,6 @@ class ClipMirrorTest {
 
     @Test
     fun `Mirror_HandlesSidesWhoseBindAxesAreNotMirrored`() {
-        // Like many exported rigs, the right thigh's bind frame is rolled 180° instead of reflected.
         val hips = Bone(0, "Hips", Matrix4f().translation(0f, 1f, 0f))
         val left = Bone(1, "LeftUpLeg", Matrix4f().translation(0.1f, 0f, 0f)).also { hips.addChild(it) }
         val right = Bone(2, "RightUpLeg", Matrix4f().translation(-0.1f, 0f, 0f).rotateY(Math.PI.toFloat())).also { hips.addChild(it) }
@@ -97,7 +101,6 @@ class ClipMirrorTest {
 
     @Test
     fun `Mirror_KeepsTheLocalMotionOfASideBoneWithoutATwin`() {
-        // Only the left hand has a fingertip end bone (as Mixamo exports do).
         val hips = Bone(0, "Hips", Matrix4f().translation(0f, 1f, 0f))
         val left = Bone(1, "LeftHand", Matrix4f().translation(0.5f, 0f, 0f)).also { hips.addChild(it) }
         hips.addChild(Bone(2, "RightHand", Matrix4f().translation(-0.5f, 0f, 0f)))

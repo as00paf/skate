@@ -32,6 +32,7 @@ import com.pafoid.skate.engine.ecs.components.IkChainDef
 import com.pafoid.skate.engine.ecs.components.IkChainKind
 import com.pafoid.skate.engine.ecs.components.IkSetup
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Matrix4f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -67,7 +68,7 @@ class AnimatorWindowControllerTest {
             when {
                 file.isFile -> ResolvedController(path, file, file.readText())
                 path == Assets.Configs.SKATER_CONTROLLER -> ResolvedController(
-                    path, null, CharacterConfigs.readText(path)!!,
+                    path, null, CharacterConfigs.readText(path).orFail(),
                 )
                 else -> null
             }
@@ -94,35 +95,43 @@ class AnimatorWindowControllerTest {
         val w = controller(listOf(jumpFile))
         w.preview = Animator(animations = mutableListOf(clip("idle"), clip("walk")))
         assertTrue(w.newController("Hero"))
-        val doc = w.document!!
-        assertEquals("Hero.controller.json", doc.file!!.name)
+        val doc = w.document.orFail()
+        assertEquals("Hero.controller.json", doc.file.orFail().name)
         assertTrue(doc.file.isFile, "New writes the file")
 
         assertTrue(w.renameState("Idle", "idle"))
-        val walk = w.addState(NodePos(220f, 0f))!!
+        val walk = w.addState(NodePos(220f, 0f)).orFail()
         assertTrue(w.renameState(walk, "walk"))
-        val jump = w.addStateFromClip(w.clipOptions().first { it.name == "jump" }, NodePos(440f, 0f))!!
+        val jump = w.addStateFromClip(w.clipOptions().first { it.name == "jump" }, NodePos(440f, 0f)).orFail()
         assertEquals("jump", jump)
         assertTrue(w.setClip("idle", w.clipOptions().first { it.name == "idle" }))
         assertTrue(w.setClip("walk", w.clipOptions().first { it.name == "walk" }))
-        assertEquals(listOf("Assets/Animations/jump.skanim"), w.asset!!.clips, "a project clip is listed in the controller")
+        assertEquals(
+            listOf("Assets/Animations/jump.skanim"),
+            w.asset.orFail().clips,
+            "a project clip is listed in the controller",
+        )
 
-        val speed = w.parameterEdits.add(ParameterType.FLOAT)!!
+        val speed = w.parameterEdits.add(ParameterType.FLOAT).orFail()
         assertTrue(w.parameterEdits.rename(speed, "speed"))
-        val trig = w.parameterEdits.add(ParameterType.TRIGGER)!!
+        val trig = w.parameterEdits.add(ParameterType.TRIGGER).orFail()
         assertTrue(w.parameterEdits.rename(trig, "kick"))
 
         w.transitions.startConnect("idle")
-        val t0 = w.transitions.connectTo("walk")!!
+        val t0 = w.transitions.connectTo("walk").orFail()
         assertTrue(w.transitions.update(t0) { it.copy(hasExitTime = false) })
         assertTrue(w.transitions.addCondition(t0))
         assertTrue(w.transitions.setCondition(t0, 0, TransitionCondition("speed", ConditionOp.GREATER, 1f)))
         w.transitions.startConnect("walk")
-        val t1 = w.transitions.connectTo("jump")!!
+        val t1 = w.transitions.connectTo("jump").orFail()
         assertTrue(w.transitions.update(t1) { it.copy(hasExitTime = false, duration = 0f) })
         assertTrue(w.transitions.addCondition(t1))
         assertTrue(w.transitions.setCondition(t1, 0, TransitionCondition("kick", ConditionOp.GREATER)))
-        assertEquals(ConditionOp.TRIGGER, w.asset!!.transitions[t1].conditions.single().op, "a trigger only offers 'is set'")
+        assertEquals(
+            ConditionOp.TRIGGER,
+            w.asset.orFail().transitions[t1].conditions.single().op,
+            "a trigger only offers 'is set'",
+        )
 
         assertTrue(w.errors().isEmpty(), w.errors().joinToString())
         assertTrue(doc.dirty)
@@ -133,7 +142,7 @@ class AnimatorWindowControllerTest {
         val character = Animator(animations = mutableListOf(clip("idle"), clip("walk")))
         character.controllerPath = doc.file.absolutePath
         assertTrue(character.resolveController(logger, skeleton, loadClip = { if (it == jumpFile.path) clip("jump") else null }))
-        val machine = character.stateMachine!!
+        val machine = character.stateMachine.orFail()
         assertEquals("idle", machine.currentState)
         machine.update(0.1f)
         assertEquals("idle", machine.currentState)
@@ -177,16 +186,16 @@ class AnimatorWindowControllerTest {
         val w = controller()
         val skater = Animator(animations = mutableListOf()).apply { controllerPath = Assets.Configs.SKATER_CONTROLLER }
         assertTrue(w.openFor(skater))
-        assertTrue(w.document!!.readOnly)
+        assertTrue(w.document.orFail().readOnly)
         assertNull(w.addState(NodePos(0f, 0f)))
         assertEquals(READ_ONLY_MESSAGE, w.message)
         assertEquals(0, undo.getUndoCount())
         assertFalse(w.canUseOnPreview)
 
         assertTrue(w.makeProjectCopy())
-        val copy = w.document!!
+        val copy = w.document.orFail()
         assertFalse(copy.readOnly)
-        assertEquals("skater.controller.json", copy.file!!.name)
+        assertEquals("skater.controller.json", copy.file.orFail().name)
         assertEquals(File(animationsDir, "skater.controller.json").absoluteFile, copy.file.absoluteFile)
         assertTrue(w.canUseOnPreview)
         w.usePreviewOnDocument()
@@ -204,13 +213,13 @@ class AnimatorWindowControllerTest {
         assertEquals(0, undo.getUndoCount())
 
         assertTrue(w.renameState("a", "start"))
-        assertEquals("start", w.asset!!.defaultState)
-        assertEquals(NodePos(0f, 0f), w.asset!!.layout["start"], "the layout follows a rename")
-        assertEquals("start", w.asset!!.transitions[0].from)
+        assertEquals("start", w.asset.orFail().defaultState)
+        assertEquals(NodePos(0f, 0f), w.asset.orFail().layout["start"], "the layout follows a rename")
+        assertEquals("start", w.asset.orFail().transitions[0].from)
         undo.undo()
-        assertEquals("a", w.asset!!.defaultState)
+        assertEquals("a", w.asset.orFail().defaultState)
         undo.redo()
-        assertEquals("start", w.asset!!.defaultState)
+        assertEquals("start", w.asset.orFail().defaultState)
         val command = undo.getUndoHistory().last() as ControllerEditCommand
         assertEquals("command.ControllerEditCommand.rename_state", command.displayNameKey)
     }
@@ -220,12 +229,12 @@ class AnimatorWindowControllerTest {
         val w = opened(twoStates.copy(transitions = twoStates.transitions + TransitionDef(null, "a", listOf(TransitionCondition("go", ConditionOp.TRUE)))))
         w.select("b")
         assertTrue(w.deleteSelection())
-        assertEquals(listOf("a"), w.asset!!.states.map { it.name })
-        assertEquals(1, w.asset!!.transitions.size, "a -> b went with b")
-        assertTrue("b" !in w.asset!!.layout)
+        assertEquals(listOf("a"), w.asset.orFail().states.map { it.name })
+        assertEquals(1, w.asset.orFail().transitions.size, "a -> b went with b")
+        assertTrue("b" !in w.asset.orFail().layout)
         w.select(ANY_STATE_NODE)
         assertTrue(w.deleteSelection())
-        assertTrue(w.asset!!.transitions.isEmpty())
+        assertTrue(w.asset.orFail().transitions.isEmpty())
         w.select("a")
         assertFalse(w.deleteSelection())
         assertEquals(ControllerProblem.NO_STATES.messageKey, w.message)
@@ -236,12 +245,12 @@ class AnimatorWindowControllerTest {
         val w = opened(twoStates)
         w.select("b")
         assertEquals(listOf("b 2"), w.duplicateSelection())
-        assertEquals(1, w.asset!!.transitions.size, "plain Duplicate copies no transition (Q3)")
-        assertEquals(NodePos(230f, 30f), w.asset!!.layout["b 2"])
+        assertEquals(1, w.asset.orFail().transitions.size, "plain Duplicate copies no transition (Q3)")
+        assertEquals(NodePos(230f, 30f), w.asset.orFail().layout["b 2"])
         assertEquals(setOf("b 2"), w.selectedNodes)
         w.select("b")
         assertEquals(listOf("b 3"), w.duplicateSelection(withTransitions = true))
-        assertTrue(w.asset!!.transitions.any { it.from == "a" && it.to == "b 3" })
+        assertTrue(w.asset.orFail().transitions.any { it.from == "a" && it.to == "b 3" })
     }
 
     @Test
@@ -252,12 +261,12 @@ class AnimatorWindowControllerTest {
         w.beginDrag("a")
         w.dragTo(10f, 0f)
         w.dragTo(40f, 20f)
-        assertEquals(NodePos(240f, 20f), w.asset!!.layout["b"], "previewed live")
+        assertEquals(NodePos(240f, 20f), w.asset.orFail().layout["b"], "previewed live")
         w.endDrag()
         assertEquals(1, undo.getUndoCount())
         assertEquals(ControllerAction.MOVE_STATES, (undo.getUndoHistory().single() as ControllerEditCommand).action)
         undo.undo()
-        assertEquals(NodePos(0f, 0f), w.asset!!.layout["a"])
+        assertEquals(NodePos(0f, 0f), w.asset.orFail().layout["a"])
     }
 
     @Test
@@ -268,7 +277,7 @@ class AnimatorWindowControllerTest {
         assertTrue(w.parameterEdits.set("go", ParameterType.BOOL, 1f))
         assertTrue(w.isDeclared("go"), "editing an inferred parameter declares it")
         assertTrue(w.parameterEdits.rename("go", "ready"))
-        assertEquals("ready", w.asset!!.transitions[0].conditions[0].parameter)
+        assertEquals("ready", w.asset.orFail().transitions[0].conditions[0].parameter)
         assertFalse(w.parameterEdits.remove("ready"))
         assertEquals(ControllerProblem.PARAMETER_USED.messageKey, w.message)
         assertEquals(listOf("ready", listOf(ParameterUsage.Transition(null, "a", "b"))), w.messageArgs)
@@ -279,8 +288,11 @@ class AnimatorWindowControllerTest {
     @Test
     fun RequestTransition_DeclaresTheBool_AndTagsIt() {
         val w = opened(twoStates)
-        val index = w.transitions.addRequest("a", "b")!!
-        assertEquals(TransitionCondition("b", ConditionOp.TRUE), w.asset!!.transitions[index].conditions.single())
+        val index = w.transitions.addRequest("a", "b").orFail()
+        assertEquals(
+            TransitionCondition("b", ConditionOp.TRUE),
+            w.asset.orFail().transitions[index].conditions.single(),
+        )
         val p = w.parameters().single { it.name == "b" }
         assertTrue(w.isRequest(p))
         assertEquals(index, w.selectedTransition)
@@ -296,7 +308,7 @@ class AnimatorWindowControllerTest {
         assertEquals(listOf(0, 2), w.transitions.from("a"))
         w.selectTransition(2)
         assertTrue(w.transitions.move(2, -1))
-        assertEquals("go", w.asset!!.transitions[0].conditions.single().parameter)
+        assertEquals("go", w.asset.orFail().transitions[0].conditions.single().parameter)
         assertEquals(0, w.selectedTransition)
         assertFalse(w.transitions.move(0, -1), "already first")
     }
@@ -307,9 +319,9 @@ class AnimatorWindowControllerTest {
         w.selectNodes(setOf("a", "b"))
         assertTrue(w.copySelection())
         assertTrue(w.paste())
-        assertEquals(listOf("a", "b", "a 2", "b 2"), w.asset!!.states.map { it.name })
-        assertTrue(w.asset!!.transitions.any { it.from == "a 2" && it.to == "b 2" })
-        assertEquals(NodePos(40f, 40f), w.asset!!.layout["a 2"])
+        assertEquals(listOf("a", "b", "a 2", "b 2"), w.asset.orFail().states.map { it.name })
+        assertTrue(w.asset.orFail().transitions.any { it.from == "a 2" && it.to == "b 2" })
+        assertEquals(NodePos(40f, 40f), w.asset.orFail().layout["a 2"])
         assertEquals(1, undo.getUndoCount())
     }
 
@@ -321,7 +333,7 @@ class AnimatorWindowControllerTest {
         character.addComponent(animator)
         character.addComponent(IkSetup(mutableListOf(IkChainDef("Left foot"), IkChainDef("Look", IkChainKind.LOOK))))
         w.preview = animator
-        val a = { w.asset!!.states.first { it.name == "a" } }
+        val a = { w.asset.orFail().states.first { it.name == "a" } }
         assertEquals(listOf("Left foot", "Look"), w.ikWeights.options(a()))
         assertEquals("Look", w.ikWeights.add("a", "Look"))
         assertEquals(mapOf("Look" to 0f), a().ik, "a new entry turns the chain off in this state")
@@ -344,22 +356,22 @@ class AnimatorWindowControllerTest {
         val w = opened(twoStates)
         assertTrue(w.addEvent("a", 0.5f, "step"))
         assertTrue(w.updateEvent("a", 0, AnimEventDef(1.4f, "land")))
-        assertEquals(AnimEventDef(1f, "land"), w.asset!!.states[0].events.single(), "times stay normalized")
+        assertEquals(AnimEventDef(1f, "land"), w.asset.orFail().states[0].events.single(), "times stay normalized")
         assertTrue(w.save())
-        assertFalse(w.document!!.dirty)
-        val back = animationControllerFromJson(w.document!!.file!!.readText())
+        assertFalse(w.document.orFail().dirty)
+        val back = animationControllerFromJson(w.document.orFail().file.orFail().readText())
         assertEquals(w.asset, back)
         undo.undo()
-        assertTrue(w.document!!.dirty)
-        assertFalse(File(w.document!!.file!!.path + ".tmp").exists())
+        assertTrue(w.document.orFail().dirty)
+        assertFalse(File(w.document.orFail().file.orFail().path + ".tmp").exists())
     }
 
     @Test
     fun ReopeningKeepsTheDocument_AndPreviewLinkFindsTheMachine() {
         val w = opened(twoStates)
-        val doc = w.document!!
+        val doc = w.document.orFail()
         w.addState(NodePos(0f, 100f))
-        assertTrue(w.open(doc.file!!.absolutePath))
+        assertTrue(w.open(doc.file.orFail().absolutePath))
         assertTrue(w.document === doc)
         val character = Animator(animations = mutableListOf(clip("x"), clip("y")))
         character.controllerPath = doc.file.absolutePath

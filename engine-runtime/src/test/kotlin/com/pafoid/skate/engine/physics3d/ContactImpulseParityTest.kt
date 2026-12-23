@@ -5,7 +5,8 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -70,7 +71,9 @@ class ContactImpulseParityTest {
         val hit = impulses.firstOrNull { (a, b, _) -> a === crate && b === floor || a === floor && b === crate }
         assertTrue(hit != null, "$backend: the crate hit the floor")
         val expected = 10f * sqrt(2f * 9.81f * fall)
-        assertEquals(expected, hit!!.third, expected * 0.1f, "$backend: impulse of a ${"%.2f".format(fall)} m fall")
+        assertEquals(
+            expected, hit.orFail().third, expected * 0.1f, "$backend: impulse of a ${"%.2f".format(fall)} m fall",
+        )
     }
 
     @ParameterizedTest
@@ -79,13 +82,13 @@ class ContactImpulseParityTest {
         use(backend, gravity = Vector3f())
         val left = box("Left", Vector3f(-2f, 0f, 0f), Vector3f(0.5f), 10f)
         val right = box("Right", Vector3f(2f, 0f, 0f), Vector3f(0.5f), 10f)
-        left.getComponent<RigidBody3D>()!!.linearVelocity = Vector3f(3f, 0f, 0f)
-        right.getComponent<RigidBody3D>()!!.linearVelocity = Vector3f(-3f, 0f, 0f)
+        left.requireComponent<RigidBody3D>().linearVelocity = Vector3f(3f, 0f, 0f)
+        right.requireComponent<RigidBody3D>().linearVelocity = Vector3f(-3f, 0f, 0f)
 
         repeat(60) { physics.step(dt) }
 
         val hit = impulses.firstOrNull { (a, b, _) -> setOf(a, b) == setOf(left, right) }
         assertTrue(hit != null, "$backend: the boxes met")
-        assertEquals(30f, hit!!.third, 3f, "$backend: (10 × 10 / 20) kg × 6 m/s")
+        assertEquals(30f, hit.orFail().third, 3f, "$backend: (10 × 10 / 20) kg × 6 m/s")
     }
 }

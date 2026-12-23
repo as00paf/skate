@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.animation.retarget.HumanoidBone
 import com.pafoid.skate.engine.assets.data.models.animations.SkeletonPose
 import com.pafoid.skate.engine.ecs.components.IkChainDef
 import com.pafoid.skate.engine.ecs.components.IkChainKind
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -29,13 +30,13 @@ class IkPresetsTest {
     @Test
     fun Placement_LimbTargetSitsOnTheEndBone_LookTargetOneMetreAlongItsAxis() {
         val pose = SkeletonPose(skeleton)
-        val foot = placeIkTarget(IkPreset.HUMANOID_WALKER.chains[0], pose)!!
+        val foot = placeIkTarget(IkPreset.HUMANOID_WALKER.chains[0], pose).orFail()
         assertEquals(0.1f, foot.translation.x, 1e-5f)
         assertEquals(0.05f, foot.translation.y, 1e-5f)
         assertEquals(0f, foot.translation.z, 1e-5f)
         assertEquals(0f, foot.rotationDegrees.length(), 1e-4f, "bind pose: no rotation")
 
-        val look = placeIkTarget(IkPreset.HUMANOID_WALKER.chains[2], pose)!!
+        val look = placeIkTarget(IkPreset.HUMANOID_WALKER.chains[2], pose).orFail()
         assertEquals(1.59f, look.translation.y, 1e-4f)
         assertEquals(LOOK_TARGET_DISTANCE, look.translation.z, 1e-5f)
     }
@@ -43,10 +44,10 @@ class IkPresetsTest {
     @Test
     fun Placement_KeepsTheBoneRotation_AndRefusesChainsOffTheRig() {
         val pose = SkeletonPose(skeleton)
-        val hand = skeleton.getBoneByName("mixamorig:LeftHand")!!.index
+        val hand = skeleton.getBoneByName("mixamorig:LeftHand").orFail().index
         pose.localTransforms[hand].rotateY(Math.toRadians(30.0).toFloat())
         val arm = IkChainDef("Hand", IkChainKind.LIMB, listOf(HumanoidBone.LEFT_UPPER_ARM, HumanoidBone.LEFT_LOWER_ARM, HumanoidBone.LEFT_HAND))
-        assertEquals(30f, placeIkTarget(arm, pose)!!.rotationDegrees.y, 1e-3f)
+        assertEquals(30f, placeIkTarget(arm, pose).orFail().rotationDegrees.y, 1e-3f)
         assertNull(placeIkTarget(IkChainDef("None", boneNames = listOf("a", "b", "c")), pose))
     }
 }

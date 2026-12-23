@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.ecs.components.CustomCollider3D
 import com.pafoid.skate.engine.ecs.components.MeshCollider3D
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 
@@ -35,7 +36,7 @@ class ModelCollidersTest {
         val box = ModelColliders.applyTo(obj, model(ModelCollision.BOX)) as BoxCollider3D
         assertEquals(1f, box.halfExtents.x); assertEquals(2f, box.halfExtents.y); assertEquals(3f, box.halfExtents.z)
         assertEquals(3f, box.offset.z)
-        assertEquals(BodyType.Static, obj.getComponent<RigidBody3D>()!!.bodyType)
+        assertEquals(BodyType.Static, obj.requireComponent<RigidBody3D>().bodyType)
     }
 
     @Test
@@ -44,7 +45,7 @@ class ModelCollidersTest {
         val c = ModelColliders.applyTo(obj, model(ModelCollision.CONVEX)) as CustomCollider3D
         assertEquals(4, c.hullPoints.size)
         assertSame(c, obj.getComponent<CustomCollider3D>())
-        assertEquals(BodyType.Static, obj.getComponent<RigidBody3D>()!!.bodyType)
+        assertEquals(BodyType.Static, obj.requireComponent<RigidBody3D>().bodyType)
     }
 
     @Test
@@ -54,7 +55,7 @@ class ModelCollidersTest {
         assertEquals(4, c.vertices.size)
         assertEquals(listOf(0, 1, 2, 0, 2, 3), c.indices)
         assertSame(c, obj.getComponent<MeshCollider3D>())
-        assertEquals(BodyType.Static, obj.getComponent<RigidBody3D>()!!.bodyType)
+        assertEquals(BodyType.Static, obj.requireComponent<RigidBody3D>().bodyType)
     }
 
     @Test

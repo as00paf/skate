@@ -20,6 +20,7 @@ import com.pafoid.skate.engine.scripting.runtime.SceneScriptPhysics
 import com.pafoid.skate.engine.scripting.runtime.ScriptEntityImpl
 import com.pafoid.skate.engine.scripting.runtime.ScriptRuntime
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
+import com.pafoid.skate.testing.orFail
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import kotlin.test.Test
@@ -163,7 +164,7 @@ class ScriptVehiclePhysicsTest {
     @Test
     fun VehicleFacade_ForwardFollowsTheTransformWithoutABody() {
         val (go, _) = car(yawDegrees = 90f)
-        val forward = ScriptEntityImpl(go).getComponent<ScriptVehicle>()!!.forward
+        val forward = ScriptEntityImpl(go).getComponent<ScriptVehicle>().orFail().forward
 
         assertEquals(1f, forward.x, 1e-5f)
         assertEquals(0f, forward.z, 1e-5f)

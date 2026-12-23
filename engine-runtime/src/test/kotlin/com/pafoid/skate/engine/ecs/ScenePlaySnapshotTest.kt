@@ -5,7 +5,7 @@ import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.components.DayNightCycleComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -29,24 +29,24 @@ class ScenePlaySnapshotTest {
 
     private fun mutate(s: Scene) {
         val parent = s.children[0]
-        parent.getComponent<Transform>()!!.translation.set(9f, 9f, 9f)
-        parent.children[0].getComponent<Transform>()!!.translation.set(8f, 8f, 8f)
-        s.getComponent<DayNightCycleComponent>()!!.timeScale = 0f
+        parent.requireComponent<Transform>().translation.set(9f, 9f, 9f)
+        parent.children[0].requireComponent<Transform>().translation.set(8f, 8f, 8f)
+        s.requireComponent<DayNightCycleComponent>().timeScale = 0f
         s.addChild(GameObject("Spawned"))
     }
 
     @Test
     fun ScenePlaySnapshot_Decode_RestoresNestedTransformsAndSceneComponents() {
         val original = scene()
-        original.getComponent<DayNightCycleComponent>()!!.dayDuration = 77f
+        original.requireComponent<DayNightCycleComponent>().dayDuration = 77f
         val snap = ScenePlaySnapshot.capture(original, serializer)
         mutate(original)
         val restored = snap.decode(serializer)
         assertEquals(1, restored.children.size)
-        assertEquals(Vector3f(1f, 2f, 3f), restored.children[0].getComponent<Transform>()!!.translation)
-        assertEquals(Vector3f(4f, 5f, 6f), restored.children[0].children[0].getComponent<Transform>()!!.translation)
-        assertEquals(77f, restored.getComponent<DayNightCycleComponent>()!!.dayDuration)
-        assertEquals(1f, restored.getComponent<DayNightCycleComponent>()!!.timeScale)
+        assertEquals(Vector3f(1f, 2f, 3f), restored.children[0].requireComponent<Transform>().translation)
+        assertEquals(Vector3f(4f, 5f, 6f), restored.children[0].children[0].requireComponent<Transform>().translation)
+        assertEquals(77f, restored.requireComponent<DayNightCycleComponent>().dayDuration)
+        assertEquals(1f, restored.requireComponent<DayNightCycleComponent>().timeScale)
     }
 
     @Test
@@ -78,7 +78,7 @@ class ScenePlaySnapshotTest {
         assertEquals(listOf("Other", "Main", "Third"), manager.openScenes.map { it.name })
         assertSame(fresh, manager.currentScene)
         assertEquals(1, fresh.children.size)
-        assertEquals(Vector3f(1f, 2f, 3f), fresh.children[0].getComponent<Transform>()!!.translation)
+        assertEquals(Vector3f(1f, 2f, 3f), fresh.children[0].requireComponent<Transform>().translation)
         assertEquals(listOf("Parent"), fresh.selectedGameObjects.map { it.name })
     }
 

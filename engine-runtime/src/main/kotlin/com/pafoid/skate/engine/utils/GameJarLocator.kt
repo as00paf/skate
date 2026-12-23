@@ -50,13 +50,9 @@ class GameJarLocator(
         fun besideEditor(codeSource: File): File {
             if (codeSource.isFile) {
                 val folder = codeSource.absoluteFile.parentFile
-                // A dev run on module jars (`gradlew :tools:cli:run` puts <module>/build/libs/<module>.jar on the
-                // class path): the root project's build/libs. An installed distribution's folder is `lib`, never this.
                 if (folder.name == "libs" && folder.parentFile?.name == "build") gradleRoot(folder)?.let { return File(it, "build/libs") }
                 return folder
             }
-            // Dev run: the gameJar task writes to the root project's build/libs, whichever module's class folder
-            // (<repo>/build/classes/kotlin/main, <repo>/engine-runtime/build/classes/kotlin/main) this is.
             gradleRoot(codeSource)?.let { return File(it, "build/libs") }
             val build = generateSequence(codeSource.absoluteFile) { it.parentFile }.firstOrNull { it.name == "build" }
             return File(build ?: codeSource.absoluteFile, "libs")
@@ -95,7 +91,6 @@ class GameJarLocator(
 
         fun buildTimeOf(source: File): Long? {
             if (source.isFile) return source.lastModified()
-            // An incremental build only rewrites the classes that changed, in whichever module changed.
             val dirs = (listOf(source) + gradleRoot(source)?.let { mainClassDirs(it) }.orEmpty()).map { it.absoluteFile.normalize() }.distinct()
             return dirs.flatMap { dir -> dir.walkTopDown().filter { it.isFile && it.extension == "class" }.toList() }
                 .maxOfOrNull { it.lastModified() }

@@ -28,7 +28,6 @@ class JointRemapTest {
 
     @Test
     fun Remap_RewritesWeightedJointsToBodyIndices() {
-        // Two vertices, 4 slots each: shirt indices 0 (Spine), 1 (RightArm), 2 (Hips), 3 (LeftArm).
         val joints = intArrayOf(0, 1, 0, 0, /**/ 3, 2, 0, 0)
         val weights = floatArrayOf(0.6f, 0.4f, 0f, 0f, /**/ 0.5f, 0.5f, 0f, 0f)
         val out = remapped(JointRemap.remap(joints, weights, shirt, body)).single()
@@ -48,7 +47,6 @@ class JointRemapTest {
 
     @Test
     fun Remap_IgnoresUnweightedExtraBones() {
-        // The clothing skeleton has a bone the body lacks, but no vertex is weighted to it.
         val names = listOf("Hips", "Spine", "Unused_End")
         val out = remapped(JointRemap.remap(intArrayOf(1, 2, 0, 0), floatArrayOf(1f, 0f, 0f, 0f), names, body)).single()
         assertArrayEquals(intArrayOf(1, 2, 0, 0), out)
@@ -61,7 +59,6 @@ class JointRemapTest {
         assertArrayEquals(intArrayOf(2, 0, 0, 0), out)
         val one = intArrayOf(0, 0, 0, 0)
         val w = floatArrayOf(1f, 0f, 0f, 0f)
-        // Two body bones normalize to the same name: no guess, the item is refused.
         assertEquals(JointRemapResult.Refused(listOf("Hips")), JointRemap.remap(one, w, listOf("Hips"), listOf("mixamorig:Hips", "HIPS")))
         assertArrayEquals(intArrayOf(1, 0, 0, 0), remapped(JointRemap.remap(one, w, listOf("Hips"), listOf("mixamorig:Hips", "Hips"))).single())
     }

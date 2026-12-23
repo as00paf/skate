@@ -16,6 +16,7 @@ import com.pafoid.skate.engine.assets.loaders.AnimationLoader
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.StringManager
+import com.pafoid.skate.testing.orFail
 import imgui.ImGui
 import io.mockk.every
 import io.mockk.mockk
@@ -48,7 +49,8 @@ class AnimationEditorWindowRenderTest {
             every { stringManager } returns keyStrings(mutableSetOf(), known = false)
         }
         val projects = projectIn(dir)
-        val skeleton = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel("assets/Models/james.glb").skeleton!!
+        val skeleton = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true))
+            .loadModel("assets/Models/james.glb").skeleton.orFail()
         val walk = SkAnimFormat.fromAnimation(AnimationLoader().loadAnimations("assets/Animations/walking.fbx")[0])
         val file = File(dir, "walking.skanim").apply { writeText(SkAnimFormat.encode(walk)) }
         val undo = UndoRedoManager(mockk(relaxed = true), mockk(relaxed = true))
@@ -65,7 +67,7 @@ class AnimationEditorWindowRenderTest {
         controller.curveTrack = hips to AnimationPath.ROTATION
         frames(window) // Euler curves
         controller.curveTrack = hips to AnimationPath.TRANSLATION
-        val key = controller.shownCurveTrack()!!.keys[5]
+        val key = controller.shownCurveTrack().orFail().keys[5]
         controller.selectKey(KeyRef(hips, AnimationPath.TRANSLATION, key.time))
         controller.setTangent(CurveTangent.BROKEN)
         controller.setRange(0.2f, 0.6f)
@@ -118,7 +120,8 @@ class AnimationEditorWindowRenderTest {
         every { strings.getString(any(), *anyVararg()) } answers { firstArg<String>().also { asked += it } }
         val engine = mockk<Engine>(relaxed = true) { every { stringManager } returns strings }
         val projects = mockk<ProjectManager>(relaxed = true) { every { getProjectDirectory() } returns dir }
-        val skeleton = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel("assets/Models/james.glb").skeleton!!
+        val skeleton = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true))
+            .loadModel("assets/Models/james.glb").skeleton.orFail()
         val walk = AnimationLoader().loadAnimations("assets/Animations/walking.fbx")[0]
         val clip = com.pafoid.skate.templates.showcase.ShowcaseClips.warpClip(walk, skeleton)
         val file = File(dir, "warp.skanim").apply { writeText(SkAnimFormat.encode(clip)) }
@@ -130,7 +133,7 @@ class AnimationEditorWindowRenderTest {
         controller.selectWarp(com.pafoid.skate.templates.showcase.FeatureShowcase.WARP_WINDOW)
         controller.warpPreviewTurn = 20f
         frames(window, 3) // inspector and path
-        assertTrue(controller.warpPath()!!.moves, "the baked walk moves its hips")
+        assertTrue(controller.warpPath().orFail().moves, "the baked walk moves its hips")
         assertEquals(0, undo.getUndoCount(), "drawing alone never edits")
 
         val stillFile = File(dir, "still.skanim").apply { writeText(SkAnimFormat.encode(SkClip(name = "still", duration = 1f,

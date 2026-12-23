@@ -7,10 +7,11 @@ import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.CapsuleCollider3D
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.physics3d.ColliderShape
 import com.pafoid.skate.engine.physics3d.PhysicsContactListener
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -32,7 +33,7 @@ class SimpleStaticBoxesTest {
         val contact = box.sphereContact(Vector3f(15f, 0.5f, 1f), 0.5f)
 
         assertNotNull(contact)
-        assertEquals(1f, contact!!.normal.y, 1e-5f)
+        assertEquals(1f, contact.orFail().normal.y, 1e-5f)
         assertEquals(0.05f, contact.depth, 1e-5f)
         assertNull(box.sphereContact(Vector3f(15f, 0.6f, 1f), 0.5f), "just above: no contact")
         assertNull(box.sphereContact(Vector3f(0f, 5f, 0f), 0.5f))
@@ -50,7 +51,7 @@ class SimpleStaticBoxesTest {
     fun Box_SphereCentreInside_IsPushedOutThroughTheNearestFace() {
         val box = OrientedBox(Vector3f(1f, 1f, 1f)).apply { place(Vector3f(), Quaternionf()) }
 
-        val contact = box.sphereContact(Vector3f(0.9f, 0.2f, 0f), 0.25f)!!
+        val contact = box.sphereContact(Vector3f(0.9f, 0.2f, 0f), 0.25f).orFail()
 
         assertEquals(1f, contact.normal.x, 1e-5f)
         assertEquals(0.1f + 0.25f, contact.depth, 1e-5f)
@@ -60,17 +61,21 @@ class SimpleStaticBoxesTest {
     fun Box_Raycast_HitsTheEntryFaceAndIgnoresStartsInside() {
         val box = OrientedBox(Vector3f(1f, 2f, 1f), localCenter = Vector3f(0f, 2f, 0f)).apply { place(Vector3f(3f, 0f, 0f), Quaternionf()) }
 
-        val down = box.raycast(Vector3f(3f, 10f, 0f), Vector3f(0f, -1f, 0f), 20f)!!
+        val down = box.raycast(Vector3f(3f, 10f, 0f), Vector3f(0f, -1f, 0f), 20f).orFail()
         assertEquals(6f, down.distance, 1e-4f) // top at y = 4
         assertEquals(1f, down.normal.y, 1e-5f)
 
-        val side = box.raycast(Vector3f(0f, 1f, 0f), Vector3f(1f, 0f, 0f), 10f)!!
+        val side = box.raycast(Vector3f(0f, 1f, 0f), Vector3f(1f, 0f, 0f), 10f).orFail()
         assertEquals(2f, side.distance, 1e-4f)
         assertEquals(-1f, side.normal.x, 1e-5f)
 
         assertNull(box.raycast(Vector3f(3f, 1f, 0f), Vector3f(1f, 0f, 0f), 10f), "starting inside")
         assertNull(box.raycast(Vector3f(3f, 10f, 0f), Vector3f(0f, -1f, 0f), 5f), "too short")
-        assertEquals(5.5f, box.raycast(Vector3f(3f, 10f, 0f), Vector3f(0f, -1f, 0f), 20f, inflate = 0.5f)!!.distance, 1e-4f)
+        assertEquals(
+            5.5f,
+            box.raycast(Vector3f(3f, 10f, 0f), Vector3f(0f, -1f, 0f), 20f, inflate = 0.5f).orFail().distance,
+            1e-4f,
+        )
     }
 
     private fun staticBox(world: SimplePhysics3D, at: Vector3f, half: Vector3f, yawDeg: Float = 0f, name: String = "Box") =
@@ -88,7 +93,7 @@ class SimpleStaticBoxesTest {
         world.add(this)
     }
 
-    private fun GameObject.position() = getComponent<RigidBody3D>()!!.getWorldPosition()
+    private fun GameObject.position() = requireComponent<RigidBody3D>().getWorldPosition()
 
     @Test
     fun World_BallRestsOnAThinWideRoadBox() {
@@ -124,7 +129,7 @@ class SimpleStaticBoxesTest {
             world.add(this)
         }
 
-        val hit = world.raycast(Vector3f(1.8f, 10f, 0f), Vector3f(1.8f, -10f, 0f))!! // inside x ±2 thanks to the scale
+        val hit = world.raycast(Vector3f(1.8f, 10f, 0f), Vector3f(1.8f, -10f, 0f)).orFail()
 
         assertEquals(1.5f, hit.point.y, 1e-3f) // offset 1 + half height 0.5
     }
@@ -134,7 +139,7 @@ class SimpleStaticBoxesTest {
         val world = SimplePhysics3D()
         val floor = staticBox(world, Vector3f(), Vector3f(2f, 0.5f, 2f))
         world.step(dt)
-        floor.getComponent<Transform>()!!.translation.set(100f, 0f, 0f)
+        floor.requireComponent<Transform>().translation.set(100f, 0f, 0f)
         world.teleport(floor)
         val ball = ball(world, Vector3f(100f, 3f, 0f))
 
@@ -152,7 +157,8 @@ class SimpleStaticBoxesTest {
             override fun onTriggerEnter(trigger: GameObject, other: GameObject) { events += "enter ${trigger.name}" }
             override fun onTriggerExit(trigger: GameObject, other: GameObject) { events += "exit ${trigger.name}" }
         }
-        staticBox(world, Vector3f(0f, 0f, 0f), Vector3f(5f, 0.2f, 5f), name = "Pad").getComponent<RigidBody3D>()!!.rawBody!!.isTrigger = true
+        val pad = staticBox(world, Vector3f(0f, 0f, 0f), Vector3f(5f, 0.2f, 5f), name = "Pad")
+        pad.requireComponent<RigidBody3D>().rawBody.orFail().isTrigger = true
         ball(world, Vector3f(0f, 2f, 0f))
 
         repeat(120) { world.step(dt) }
@@ -165,13 +171,14 @@ class SimpleStaticBoxesTest {
         val world = SimplePhysics3D()
         val road = staticBox(world, Vector3f(0f, 1f, 0f), Vector3f(20f, 0.1f, 2f))
 
-        val ray = world.raycast(Vector3f(15f, 10f, 0f), Vector3f(15f, -10f, 0f))!!
+        val ray = world.raycast(Vector3f(15f, 10f, 0f), Vector3f(15f, -10f, 0f)).orFail()
         assertSame(road, ray.gameObject)
         assertEquals(1.1f, ray.point.y, 1e-4f)
         assertEquals(1f, ray.normal.y, 1e-5f)
         assertNull(world.raycast(Vector3f(0f, 10f, 5f), Vector3f(0f, -10f, 5f)), "beside the road")
 
-        val cast = world.shapeCast(ColliderShape.Capsule(0.25f, 0f, 1), Vector3f(15f, 10f, 0f), Vector3f(15f, -10f, 0f))!!
+        val capsule = ColliderShape.Capsule(0.25f, 0f, 1)
+        val cast = world.shapeCast(capsule, Vector3f(15f, 10f, 0f), Vector3f(15f, -10f, 0f)).orFail()
         assertEquals(1.35f, cast.point.y, 1e-3f) // centre at impact: top + radius
     }
 
@@ -214,7 +221,7 @@ class SimpleStaticBoxesTest {
             attachComponent(CapsuleCollider3D(0.3f, 1.2f))
             world.add(this)
         }
-        val body = walker.getComponent<RigidBody3D>()!!
+        val body = walker.requireComponent<RigidBody3D>()
         fun walk(velocity: Vector3f, seconds: Float) = repeat((seconds / dt).toInt()) {
             body.linearVelocity = Vector3f(velocity.x, body.linearVelocity.y, velocity.z)
             world.step(dt)
@@ -233,7 +240,7 @@ class SimpleStaticBoxesTest {
         assertEquals(0.9f, pos.y, 0.05f, "standing on the ground (top 0 + 0.9)")
         assertTrue(pos.z < 14.5f, "stopped by building 1's face, got z = ${pos.z}")
 
-        val probe = world.raycast(pos, Vector3f(pos).sub(0f, 2f, 0f), excludeBody = body)!!
+        val probe = world.raycast(pos, Vector3f(pos).sub(0f, 2f, 0f), excludeBody = body).orFail()
         assertEquals(1f, probe.normal.y, 1e-4f)
     }
 }

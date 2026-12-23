@@ -310,7 +310,9 @@ if ((gamedev)); then
       echo "  warning: no engine install at $dist; run tools/herdr/build.sh dist in $main_repo (or set SKATE_GAMEDEV_DIST)" >&2
     elif master_head="$(git -C "$main_repo" rev-parse -q --verify master 2>/dev/null)"; then
       dist_head="$(jq -r '.head // empty' "$dist/dist.json" 2>/dev/null || true)"
-      if [[ "$dist_head" != "$master_head" ]]; then
+      # dist.json holds a short head (TLG-163), so compare the commit it names.
+      dist_commit="$(git -C "$main_repo" rev-parse -q --verify "${dist_head:-none}^{commit}" 2>/dev/null || true)"
+      if [[ "$dist_commit" != "$master_head" ]]; then
         echo "  warning: the engine install at $dist is at ${dist_head:-an unknown head}, not master (${master_head:0:9}); run tools/herdr/build.sh dist in $main_repo on master" >&2
       fi
     fi

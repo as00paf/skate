@@ -69,7 +69,6 @@ object PoseSolver {
                 val stanceLeft = leftFoot.y <= rightFoot.y
                 val stance = if (stanceLeft) leftFoot else rightFoot
                 val prev = previousStance
-                // While the same foot stays down, the body moves by the opposite of that foot's motion.
                 if (prev != null && prev.first == stanceLeft) root.add(prev.second.x - stance.x, 0f, prev.second.z - stance.z)
                 previousStance = stanceLeft to Vector3f(stance)
             }
@@ -181,7 +180,7 @@ object PoseSolver {
             val before = detected.lastOrNull { it < i }
             val after = detected.firstOrNull { it > i }
             when {
-                before == null -> points(seq.frames[after!!])
+                before == null -> points(seq.frames[checkNotNull(after) { "no frame has a detection" }])
                 after == null -> points(seq.frames[before])
                 else -> {
                     val t = (i - before).toFloat() / (after - before)

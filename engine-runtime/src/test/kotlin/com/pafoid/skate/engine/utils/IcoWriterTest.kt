@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.utils
 
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -73,7 +74,7 @@ class IcoWriterTest {
     @Test
     fun FromFile_ReadsAPngAndReturnsNullForAnythingElse() {
         val png = File(dir, "icon.png").also { ImageIO.write(image(20, 20), "png", it) }
-        assertEquals(IcoWriter.SIZES.size, parse(IcoWriter.fromFile(png)!!).size)
+        assertEquals(IcoWriter.SIZES.size, parse(IcoWriter.fromFile(png).orFail()).size)
         assertNull(IcoWriter.fromFile(File(dir, "bad.png").apply { writeText("not an image") }))
         assertNull(IcoWriter.fromFile(File(dir, "missing.png")))
     }

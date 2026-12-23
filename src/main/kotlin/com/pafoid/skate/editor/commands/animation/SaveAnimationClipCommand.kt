@@ -5,7 +5,6 @@ import com.pafoid.skate.editor.commands.ExecuteOnlyCommand
 import com.pafoid.skate.editor.commands.ReportsFailure
 import com.pafoid.skate.engine.animation.edit.SkAnimFormat
 
-/** Writes the edited clip back to its `.skanim` file. Execute-only: undo never rewrites files. */
 class SaveAnimationClipCommand(private val document: ClipDocument) : ExecuteOnlyCommand, ReportsFailure {
     private var failure: String? = null
 

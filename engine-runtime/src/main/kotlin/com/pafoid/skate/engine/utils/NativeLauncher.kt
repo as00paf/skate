@@ -150,7 +150,6 @@ class JPackageLauncher(
             add(jpackage.path)
             addAll(listOf("--type", "app-image", "--name", name, "--app-version", version))
             addAll(listOf("--input", input.path, "--main-jar", ProjectExporter.GAME_JAR, "--dest", dest.path))
-            // The launcher expands $APPDIR to app/; the pack (or the player's settings) sits one level up, next to the exe.
             if (embeddedPack) addAll(listOf("--java-options", "-D$HOME_PROPERTY=\$APPDIR\\.."))
             else addAll(listOf("--java-options", "-D$PACK_PATH_PROPERTY=\$APPDIR\\..\\${AssetsPacker.BIN_FILE}"))
             if (mode == BuildMode.DEBUG) {

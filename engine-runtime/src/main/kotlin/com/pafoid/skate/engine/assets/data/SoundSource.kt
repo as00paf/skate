@@ -100,7 +100,6 @@ class SoundSource(
 
             override fun unqueueProcessed(): IntArray {
                 if (isClosed) return IntArray(0)
-                // After close/stop every queued buffer counts as processed.
                 val n = api.getSourceInt(sourceId, Al.BUFFERS_PROCESSED)
                 return IntArray(n) { api.unqueueBuffer(sourceId) }
             }

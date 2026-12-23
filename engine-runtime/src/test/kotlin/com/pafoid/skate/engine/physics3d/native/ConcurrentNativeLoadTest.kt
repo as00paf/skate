@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.physics3d.native
 
 import com.github.stephengold.joltjni.Jolt
 import com.jme3.bullet.util.NativeLibrary
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -66,10 +67,11 @@ class ConcurrentNativeLoadTest {
             assertEquals(0, child.exitValue(), "child $i failed:\n$log")
             assertTrue(log.contains("LOADED bullet=") && log.contains("jolt="), "child $i:\n$log")
         }
-        val dirs = natives.listFiles()!!.filter { it.isDirectory }.map { it.name }.sorted()
+        val dirs = natives.listFiles().orFail().filter { it.isDirectory }.map { it.name }.sorted()
         assertEquals(2, dirs.size, "$dirs")
         assertTrue(dirs[0].startsWith("bulletjme-") && dirs[1].startsWith("joltjni-"), "$dirs")
-        natives.listFiles()!!.filter { it.isDirectory }.forEach { assertEquals(1, it.list()!!.size, it.name) }
+        natives.listFiles().orFail().filter { it.isDirectory }
+            .forEach { assertEquals(1, it.list().orFail().size, it.name) }
     }
 
     object ChildMain {

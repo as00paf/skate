@@ -38,13 +38,11 @@ object BoneTilts {
             val bone = resolve(skeleton, tilt.bone) ?: continue
             if (bone.index !in locals.indices) continue
             parentGlobal(skeleton, bone, locals, parentGlobal)
-            // global' = T(p) R T(-p) global, so local' = parent^-1 T(p) R T(-p) parent local.
             val global = Matrix4f(parentGlobal).mul(locals[bone.index])
             global.getTranslation(pivot)
             val radians = Math.toRadians(degrees.toDouble()).toFloat()
             turn.translation(pivot)
             when (tilt.axis) {
-                // Around X, + lifts +Z (the front) toward +Y.
                 TiltAxis.X -> turn.rotateX(-radians)
                 TiltAxis.Y -> turn.rotateY(radians)
                 TiltAxis.Z -> turn.rotateZ(radians)

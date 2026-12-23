@@ -39,6 +39,7 @@ import com.pafoid.skate.engine.gameplay.combat.AttackKind
 import com.pafoid.skate.engine.gameplay.navigation.NavAgentStatus
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
+import com.pafoid.skate.engine.requireComponent
 import org.joml.Vector3f
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -92,7 +93,7 @@ class AiSystem(
             return
         }
         val all = ais.entities.filter { it.getComponent<AiComponent>()?.enabled == true }
-        all.forEachIndexed { index, go -> tick(go, go.getComponent<AiComponent>()!!, index, all.size, dt) }
+        all.forEachIndexed { index, go -> tick(go, go.requireComponent<AiComponent>(), index, all.size, dt) }
         noises.clear()
         removals.forEach { go ->
             (go.parent ?: scene).removeChild(go)
@@ -406,7 +407,9 @@ class AiSystem(
         var best: Pair<GameObject, AttackComponent>? = null
         fun visit(owner: GameObject) {
             owner.getComponent<AttackComponent>()?.takeIf { it.enabled && it.kind != AttackKind.AREA && distance <= it.range }?.let { a ->
-                if (best == null || (a.kind == AttackKind.MELEE && best!!.second.kind != AttackKind.MELEE)) best = owner to a
+                val chosen = best
+                val melee = a.kind == AttackKind.MELEE
+                if (chosen == null || (melee && chosen.second.kind != AttackKind.MELEE)) best = owner to a
             }
             owner.children.forEach(::visit)
         }

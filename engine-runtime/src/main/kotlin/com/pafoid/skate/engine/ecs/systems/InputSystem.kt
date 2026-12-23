@@ -18,6 +18,7 @@ import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ActionInputReader
 import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.ActionRecording
+import com.pafoid.skate.engine.input.BindingListener
 import com.pafoid.skate.engine.input.CursorCapture
 import com.pafoid.skate.engine.input.InputContext
 import com.pafoid.skate.engine.input.InputContextStack
@@ -31,6 +32,8 @@ import com.pafoid.skate.engine.input.InputTimelinePlayer
 import com.pafoid.skate.engine.input.Keys
 import com.pafoid.skate.engine.input.LocalPlayers
 import com.pafoid.skate.engine.input.MouseButtons
+import com.pafoid.skate.engine.input.PlayerBindingStore
+import com.pafoid.skate.engine.input.PlayerBindings
 import com.pafoid.skate.engine.input.ProjectActions
 import com.pafoid.skate.engine.input.ProviderRawInput
 import com.pafoid.skate.engine.input.RumbleManager
@@ -67,8 +70,18 @@ class InputSystem(
     /** Action values pressed from outside the devices: [playTimeline] fills them, [reader] reads them. */
     val scripted = ScriptedActions()
 
+    /** Captures the next press for a rebind; every reader of this system sees the devices through its gate. */
+    val bindingListener = BindingListener(ProviderRawInput(inputProvider))
+
+    /** Where the player's own bindings are kept, read at each use; null keeps them in memory. */
+    var playerBindingStore: () -> PlayerBindingStore? = { null }
+
+    /** The bindings the player changed in the game; in effect while the scene plays. */
+    val playerBindings = PlayerBindings(actionMap) { playerBindingStore() }
+
     private val actionReader = ActionInputReader(
-        ProviderRawInput(inputProvider), actionMap, deadZones = { mappings.deadZones }, schemes = schemes, scripted = scripted,
+        bindingListener.gate(ProviderRawInput(inputProvider)), actionMap,
+        deadZones = { mappings.deadZones }, schemes = schemes, scripted = scripted,
     )
 
     /** The timeline [playTimeline] started, or null. */
@@ -111,7 +124,8 @@ class InputSystem(
     val reader: InputReader get() = actionReader
 
     /** Local multiplayer: each player's gamepad input (`players.reader(1)` is the second gamepad's). */
-    val players = LocalPlayers(inputProvider, actionMap, actionReader.contexts) { mappings.deadZones }
+    val players =
+        LocalPlayers(inputProvider, actionMap, actionReader.contexts, bindingListener::gate) { mappings.deadZones }
 
     /** The base stack is `gameplay` with `ui` above it. */
     val contexts: InputContextStack get() = actionReader.contexts
@@ -185,8 +199,9 @@ class InputSystem(
     }
 
     override fun update(dt: Float) {
-        syncStartContexts()
+        syncPlay()
         inputProvider.refreshGamepadState()
+        bindingListener.update(dt)
         timeline?.step(simulatedStep(dt, maxTimelineStep))
         actionReader.update()
         players.update()
@@ -218,9 +233,17 @@ class InputSystem(
         return state.enabled && state.source == InputSource.LOCAL
     }
 
-    /** Holds the project's "active at start" contexts exactly while the scene plays (editor Play or export). */
-    private fun syncStartContexts() {
+    /**
+     * Holds the project's "active at start" contexts, and the player's bindings, exactly while the scene plays (editor
+     * Play or export).
+     */
+    private fun syncPlay() {
         val playing = scene.isRunning
+        if (playing && !wasPlaying) playerBindings.start()
+        if (!playing && wasPlaying) {
+            bindingListener.cancel()
+            playerBindings.stop()
+        }
         if (playing && !wasPlaying && projectActions.loadPending) reloadProjectActions()
         wasPlaying = playing
         if (playing && !projectActions.holdsStartContexts) projectActions.pushStartContexts(contexts)

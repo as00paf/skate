@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.physics3d.native
 
+import com.pafoid.skate.testing.orFail
 import electrostatic4j.snaploader.platform.util.PlatformPredicate
 import io.mockk.*
 import org.junit.jupiter.api.*
@@ -135,7 +136,7 @@ class NativeLibraryLoaderTest {
         verify(exactly = 3) { service.load(any()) }
         Assertions.assertEquals(listOf(10L, 20L), sleeps)
         val reason = NativeLibraryLoader.failureOf("joltjni")
-        Assertions.assertTrue(reason!!.contains("Application Control policy has blocked this file"), reason)
+        Assertions.assertTrue(reason.orFail().contains("Application Control policy has blocked this file"), reason)
     }
 
     @Test
@@ -145,7 +146,7 @@ class NativeLibraryLoaderTest {
         Assertions.assertFalse(loader(retries = listOf(10L)).loadNativeLibrary())
 
         Assertions.assertTrue(sleeps.isEmpty(), "only a refused load is worth waiting for")
-        Assertions.assertTrue(NativeLibraryLoader.failureOf("bulletjme")!!.contains("not on the classpath"))
+        Assertions.assertTrue(NativeLibraryLoader.failureOf("bulletjme").orFail().contains("not on the classpath"))
     }
 
     @Test
@@ -203,7 +204,7 @@ class NativeLibraryLoaderTest {
 
         Assertions.assertFalse(loader.loadNativeLibrary())
         Assertions.assertTrue(sleeps.isEmpty(), "no Smart App Control retries on Android")
-        Assertions.assertTrue(NativeLibraryLoader.failureOf("joltjni")!!.contains("libjoltjni.so"))
+        Assertions.assertTrue(NativeLibraryLoader.failureOf("joltjni").orFail().contains("libjoltjni.so"))
     }
 
     @Test

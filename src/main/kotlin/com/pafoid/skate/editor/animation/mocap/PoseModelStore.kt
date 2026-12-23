@@ -23,10 +23,6 @@ class PoseModelStore(
 ) {
     val defaultFile: File get() = File(dir(), FILE_NAME)
 
-    /**
-     * The model to pass to the adapter: [override] when set (it must exist), else [defaultFile], downloaded first if
-     * missing.
-     */
     fun resolve(override: String?, cancel: AtomicBoolean = AtomicBoolean(false), onProgress: (Float) -> Unit = {}): File {
         if (!override.isNullOrBlank()) {
             val file = File(override)
@@ -59,7 +55,6 @@ class PoseModelStore(
     companion object {
         const val FILE_NAME = "pose_landmarker_heavy.task"
         const val DEFAULT_URL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_heavy/float16/latest/pose_landmarker_heavy.task"
-        /** The real model is about 30 MB; anything under 1 MB is an error page or a cut download. */
         const val MIN_BYTES = 1_000_000L
     }
 }

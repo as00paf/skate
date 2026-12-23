@@ -13,6 +13,7 @@ import com.pafoid.skate.engine.ui.UiLayoutSystem
 import com.pafoid.skate.engine.ui.UiPointer
 import com.pafoid.skate.engine.ui.UiScreenSize
 import com.pafoid.skate.engine.ui.playingLevel
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -41,7 +42,7 @@ class UiPauseTimelineTest {
         uiReads.forEach { assertEquals(InputContext.UI, map.definition(it)?.context, it) }
         assertEquals(
             listOf(ActionBinding.Key(Keys.ESCAPE), ActionBinding.GamepadButton(7)),
-            map.definition(UiNavigationActions.PAUSE)!!.defaults,
+            map.definition(UiNavigationActions.PAUSE).orFail().defaults,
         )
     }
 

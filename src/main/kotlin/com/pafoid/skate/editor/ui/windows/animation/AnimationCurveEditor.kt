@@ -23,9 +23,7 @@ import imgui.flag.ImGuiMouseButton
 import kotlin.math.abs
 
 private const val AXIS_W = 48f
-/** Shown length of a tangent handle, in pixels along time. */
 private const val HANDLE_PX = 40f
-/** Handles are drawn for at most this many selected keys (a whole mocap track selected would be noise). */
 private const val MAX_HANDLES = 32
 private val AXIS_COLORS = arrayOf(floatArrayOf(0.95f, 0.4f, 0.4f), floatArrayOf(0.45f, 0.9f, 0.45f), floatArrayOf(0.45f, 0.6f, 1f))
 private val AXIS_NAMES = arrayOf("X", "Y", "Z")
@@ -82,7 +80,6 @@ class AnimationCurveEditor(
         val trackId = Triple(controller.document, track.bone, track.path)
         if (curveFitFor != trackId) { frameCurves(view, visible, plotH); curveFitFor = trackId }
 
-        // Value grid, labelled in the left gutter.
         for (v in curveView.gridValues(plotH)) {
             val y = curveView.valueToY(v, top, plotH)
             draw.addLine(keysX, y, x0 + width, y, ImGui.getColorU32(1f, 1f, 1f, if (v == 0f) 0.18f else 0.06f))
@@ -94,7 +91,6 @@ class AnimationCurveEditor(
             draw.addRectFilled(clipTimeline.timeline.timeToX(r.start, keysX), top, clipTimeline.timeline.timeToX(r.endInclusive, keysX), top + plotH, ImGui.getColorU32(0.3f, 0.55f, 0.9f, 0.08f))
         }
 
-        // Curves, keys and (cubic translation/scale tracks) the handles of the selected keys.
         for (c in visible) {
             val color = AXIS_COLORS[c]
             val xs = view.sampleTimes; val ys = view.sampleValues[c]
@@ -161,7 +157,6 @@ class AnimationCurveEditor(
         }
         ImGui.sameLine()
         if (strings.tippedWith(ImGui.button("${Icons.EXPAND}##fit_curves"), "btn.animation_editor.fit_curves")) curveFitFor = null
-        // Tangent modes of the selected keys; the current one is highlighted.
         val current = track?.let { t -> controller.selectedIndices(t).takeIf { it.isNotEmpty() }?.let { CurveEditing.currentTangent(t, it) } }
         ImGui.beginDisabled(controller.selection.isEmpty())
         for ((tangent, key) in TANGENT_KEYS) {
@@ -208,7 +203,6 @@ class AnimationCurveEditor(
                 } else {
                     var dx = mouseX - start[0]
                     var dy = start[1] - mouseY
-                    // Shift keeps the move on one axis: time or value.
                     if (io.keyShift) { if (abs(dx) >= abs(dy)) dy = 0f else dx = 0f }
                     controller.dragCurveKeys(dx / clipTimeline.timeline.pxPerSecond, dy / curveView.pxPerUnit)
                 }
@@ -248,7 +242,6 @@ class AnimationCurveEditor(
         clipTimeline.timeline.clampScroll(clip.duration, keysW)
     }
 
-    /** Curves of [track] over the visible time, recomputed only when the clip, track or view changes. */
     private fun curveData(track: SkTrack, t0: Float, t1: Float, samples: Int): TrackCurveView {
         val key = listOf(controller.document?.revision ?: -1L, track.bone, track.path, t0, t1, samples)
         curveCache?.let { (k, v) -> if (k == key) return v }

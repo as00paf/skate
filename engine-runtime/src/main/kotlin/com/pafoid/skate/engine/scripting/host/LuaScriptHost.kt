@@ -234,6 +234,7 @@ internal object LuaContextWrapper {
         ctx.set("saves", savesTable(c.saves))
         ctx.set("game", gameTable(c.game))
         ctx.set("leaderboards", LuaLeaderboards.table(c.leaderboards))
+        ctx.set("controls", LuaControls.table(c.controls))
         ctx.set("net", luaNet.table(c.net))
         return ctx
     }
@@ -785,7 +786,7 @@ internal object LuaContextWrapper {
         }
     }
 
-    /** `ctx.game`: `masterVolume` and `paused` read and write the volume and the pause; `language` is read-only. */
+    /** `ctx.game`: the player settings and `paused` read and write; `language` and `frameRates` are read-only. */
     private fun gameTable(g: ScriptGame): LuaTable = object : LuaTable() {
         init {
             fn("setLanguage") { a -> bool(g.setLanguage(a.checkjstring(1))) }
@@ -794,6 +795,9 @@ internal object LuaContextWrapper {
 
         override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
             "masterVolume" -> num(g.masterVolume.toDouble())
+            "frameRate" -> LuaValue.valueOf(g.frameRate)
+            "frameRates" -> list(g.frameRates.map { LuaValue.valueOf(it) })
+            "fullscreen" -> bool(g.fullscreen)
             "language" -> LuaValue.valueOf(g.language)
             "paused" -> bool(g.paused)
             else -> super.get(key)
@@ -802,6 +806,8 @@ internal object LuaContextWrapper {
         override fun set(key: LuaValue, value: LuaValue) {
             when (key.tojstring()) {
                 "masterVolume" -> g.masterVolume = value.checkdouble().toFloat()
+                "frameRate" -> g.frameRate = value.checkjstring()
+                "fullscreen" -> g.fullscreen = value.checkboolean()
                 "paused" -> g.paused = value.checkboolean()
                 else -> super.set(key, value)
             }

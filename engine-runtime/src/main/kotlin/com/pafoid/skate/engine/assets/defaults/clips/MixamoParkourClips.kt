@@ -70,21 +70,16 @@ object MixamoParkourClips {
     private val HANGING = mapOf(LEFT_HAND to HOLDING, RIGHT_HAND to HOLDING, LEFT_FOOT to FREE, RIGHT_FOOT to FREE)
 
     val SPECS = listOf(
-        // Run, plant the hands on the box, clear it, land (2.1 s, 5.8 m): the hips rise 0.65 m from 20 to 40 % and are
-        // down again at 60 %. "plant" brings the hands onto the box top, "land" the feet onto the far side.
         Spec(
             "Vault.fbx", "parkour_vault.skanim", state = "VAULT",
             windows = listOf(SkWarpWindow(PLANT, 0f, 0.3f, vertical = true), SkWarpWindow(LAND, 0.3f, 0.6f, vertical = true)),
             curves = mapOf(LEFT_HAND to VAULT_HANDS, RIGHT_HAND to VAULT_HANDS),
         ),
-        // A faster speed vault (1.2 s, 4 m): over the top at 20 to 30 %.
         Spec(
             "Vault2.fbx", "parkour_vault_2.skanim",
             windows = listOf(SkWarpWindow(PLANT, 0f, 0.2f, vertical = true), SkWarpWindow(LAND, 0.2f, 0.8f, vertical = true)),
             curves = mapOf(LEFT_HAND to keys(0f to 0f, 0.12f to 1f, 0.3f to 1f, 0.4f to 0f), RIGHT_HAND to keys(0f to 0f, 0.12f to 1f, 0.3f to 1f, 0.4f to 0f)),
         ),
-        // A running jump up to a ledge 2 m ahead (2.5 s), caught at about 45 %, then a free hang: "ledge" puts the hands
-        // on the edge.
         Spec(
             "Jump To Freehang.fbx", "parkour_ledge_grab.skanim", state = "GRAB",
             windows = listOf(SkWarpWindow(LEDGE, 0.2f, 0.45f, vertical = true)),
@@ -92,30 +87,23 @@ object MixamoParkourClips {
                 LEFT_FOOT to FREE, RIGHT_FOOT to FREE),
         ),
         Spec("Hanging Idle.fbx", "parkour_hang.skanim", state = "HANG", loop = true, curves = HANGING),
-        // One hop sideways (2.1 s, 0.8 m; right is toward -X); "side" lands it on the next grip along the ledge.
         Spec("Free Hang Hop Right.fbx", "parkour_shimmy_right.skanim", state = "SHIMMY", loop = true,
             windows = listOf(SkWarpWindow(SIDE, 0f, 1f, yaw = false)), curves = HANGING),
         Spec("Free Hang Hop Left.fbx", "parkour_shimmy_left.skanim", state = "SHIMMY_LEFT", loop = true,
             windows = listOf(SkWarpWindow(SIDE, 0f, 1f, yaw = false)), curves = HANGING),
-        // From a free hang onto the top (3.9 s): the hips rise 2 m and end 0.6 m in; "top" lands them on it. The hands
-        // hold the edge until the push (60 %), the feet plant on the top at the end.
         Spec(
             "Freehang Climb.fbx", "parkour_climb_up.skanim", state = "CLIMB_UP",
             windows = listOf(SkWarpWindow(TOP, 0f, 1f, vertical = true)),
             curves = mapOf(LEFT_HAND to keys(0f to 1f, 0.6f to 1f, 0.75f to 0f), RIGHT_HAND to keys(0f to 1f, 0.6f to 1f, 0.75f to 0f),
                 LEFT_FOOT to keys(0f to 0f, 0.85f to 0f, 0.95f to 1f), RIGHT_FOOT to keys(0f to 0f, 0.85f to 0f, 0.95f to 1f)),
         ),
-        // Braced (feet on the wall): a step sideways and letting go.
         Spec("Braced Hang Hop Right.fbx", "parkour_braced_hop_right.skanim", loop = true,
             windows = listOf(SkWarpWindow(SIDE, 0f, 1f, yaw = false)), curves = mapOf(LEFT_HAND to HOLDING, RIGHT_HAND to HOLDING)),
-        // Letting go (1.7 s): the hands leave at 30 %, the feet land 0.7 m lower at 60 %.
         Spec("Braced Hang Drop.fbx", "parkour_ledge_drop.skanim", state = "DROP",
             windows = listOf(SkWarpWindow(LAND, 0.3f, 0.6f, vertical = true)),
             curves = mapOf(LEFT_HAND to keys(0f to 1f, 0.25f to 1f, 0.35f to 0f), RIGHT_HAND to keys(0f to 1f, 0.25f to 1f, 0.35f to 0f))),
-        // Jumping down 1 m (2.6 s, landing at 60 %) and a landing roll that ends running (1.4 s, 5.3 m, down at 60 %).
         Spec("JumpDown.fbx", "parkour_jump_down.skanim", windows = listOf(SkWarpWindow(LAND, 0.3f, 0.6f, vertical = true))),
         Spec("Quick Roll To Run.fbx", "parkour_roll_to_run.skanim", windows = listOf(SkWarpWindow(LAND, 0f, 0.6f))),
-        // Swinging on a rope or bar: no traversal state yet.
         Spec("Rope Swinging.fbx", "parkour_rope_swing.skanim", loop = true, curves = mapOf(LEFT_HAND to HOLDING, RIGHT_HAND to HOLDING)),
         Spec("Run And Swing.fbx", "parkour_run_and_swing.skanim"),
         Spec(
@@ -123,15 +111,10 @@ object MixamoParkourClips {
             keep = 0.42f..0.56f, pingPong = true, duration = 1.7f,
             curves = mapOf(LEFT_HAND to HOLDING, RIGHT_HAND to HOLDING),
         ),
-        // A step onto a 0.56 m ledge (1.4 s): up from 40 to 80 %, 1.06 m forward; "top" lands the feet on it.
         Spec("StepUp.fbx", "parkour_step_up.skanim", state = "STEP_UP", windows = listOf(SkWarpWindow(TOP, 0.3f, 0.85f, vertical = true))),
-        // Free climbing a wall up or down, 1.15 m per 2 s cycle; hands and feet on the wall all along.
         Spec("Climbing Up Wall.fbx", "parkour_wall_up.skanim", state = "WALL_CLIMB", loop = true, curves = ON_WALL),
         Spec("Climbing Down Wall.fbx", "parkour_wall_down.skanim", state = "WALL_CLIMB_DOWN", loop = true, curves = ON_WALL),
-        // Up a ladder, 0.46 m per 0.77 s cycle.
         Spec("Climbing Ladder.fbx", "parkour_ladder.skanim", state = "LADDER", loop = true, curves = ON_WALL),
-        // Running up a 2 m wall onto its top (1.8 s): the foot hits the wall at about 25 %, the hands reach the edge
-        // at about 45 %, the hips are on top at 90 %. "ledge" brings the hands to the edge, "top" the body onto it.
         Spec(
             "Sprint To Wall Climb.fbx", "parkour_wall_run_climb.skanim", state = "WALL_RUN",
             windows = listOf(SkWarpWindow(LEDGE, 0.1f, 0.45f, vertical = true), SkWarpWindow(TOP, 0.45f, 0.9f, vertical = true)),
@@ -158,8 +141,6 @@ object MixamoParkourClips {
      * pose of the same name.
      */
     val SKATE_SPECS = listOf(
-        // The pop to touchdown only (30 to 65 % of the 2.2 s source): gameplay pops on the button, so the source's
-        // crouch lead-in would lag it, and the controller's "land" takes over at touchdown.
         Spec(
             "GoodOllieBase.fbx", "skate_ollie.skanim", name = "ollie", rootMotion = false, groundFeet = true,
             dir = SKATE_DIR, keep = 0.3f..0.65f,

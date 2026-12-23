@@ -5,7 +5,8 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -37,7 +38,7 @@ class SolverIterationsStackTest {
             }.also(world::add)
         }
         repeat(600) { world.step(1f / 60f) }
-        val top = boxes.last().getComponent<RigidBody3D>()!!.rawBody!!.getLocation(Vector3f())
+        val top = boxes.last().requireComponent<RigidBody3D>().rawBody.orFail().getLocation(Vector3f())
         return kotlin.math.hypot(top.x, top.z)
     }
 

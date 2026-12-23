@@ -26,6 +26,7 @@ import com.pafoid.skate.engine.scripting.runtime.ScriptErrorEvent
 import com.pafoid.skate.engine.scripting.runtime.ScriptGameControls
 import com.pafoid.skate.engine.scripting.runtime.ScriptSaveData
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
+import com.pafoid.skate.engine.ui.PlayerSettings
 import org.joml.Vector3f
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
@@ -45,7 +46,8 @@ class ScriptGameTest {
         var volume = 1f
         var language = "en"
         var quits = 0
-        val engine = ScriptGameControls({ volume }, { volume = it }, { language }, { language = it }, { quits++ })
+        val player = PlayerSettings(volume = { volume }, setVolume = { volume = it })
+        val engine = ScriptGameControls(player, { language }, { language = it }, { quits++ })
     }
 
     private class KotlinHost(val script: Script) : ScriptHost {
@@ -175,6 +177,24 @@ class ScriptGameTest {
         assertEquals(0.5f, game.game.volume)
         assertEquals("fr", game.game.language)
         assertEquals(1, game.game.quits)
+    }
+
+    @Test
+    fun LuaScript_ReadsAndSetsThePlayerSettings() {
+        val source = """
+            function onUpdate(ctx, dt)
+              local game = ctx.game
+              ctx.log.info(game.frameRate .. " " .. tostring(game.fullscreen) .. " " .. table.concat(game.frameRates, ","))
+              game.frameRate = "60"
+              game.fullscreen = not game.fullscreen
+              ctx.log.info(game.frameRate .. " " .. tostring(game.fullscreen))
+            end
+        """.trimIndent()
+        val game = Game("Player.lua", source, KotlinHost(object : Script {}))
+
+        game.frame()
+
+        assertEquals(listOf("project false project,30,60,120,144,uncapped", "60 true"), game.said())
     }
 
     @Test

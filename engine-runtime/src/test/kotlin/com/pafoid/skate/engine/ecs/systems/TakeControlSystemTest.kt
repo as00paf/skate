@@ -13,7 +13,9 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.gameplay.camera.TakeControl
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.InputReader
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.ui.UIButtonComponent
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector3f
@@ -69,9 +71,9 @@ class TakeControlSystemTest {
         pressed = false
     }
 
-    private fun source(go: GameObject) = go.getComponent<InputStateComponent>()!!.source
-    private fun control(go: GameObject) = go.getComponent<TakeControlComponent>()!!
-    private val fly get() = free.getComponent<FreeFlyCameraComponent>()!!
+    private fun source(go: GameObject) = go.requireComponent<InputStateComponent>().source
+    private fun control(go: GameObject) = go.requireComponent<TakeControlComponent>()
+    private val fly get() = free.requireComponent<FreeFlyCameraComponent>()
 
     @Test
     fun `the action takes the character nearest the view, then gives the free camera back`() {
@@ -80,7 +82,7 @@ class TakeControlSystemTest {
         assertEquals(InputSource.NONE, source(skater), "the far skater does not")
         assertTrue(control(walker).controlled)
         assertEquals(listOf("WalkerCamera"), switches, "found by its Follow Camera's target")
-        assertFalse(walkerCamera.getComponent<FollowCameraComponent>()!!.state.initialized, "snaps behind the walker")
+        assertFalse(walkerCamera.requireComponent<FollowCameraComponent>().state.initialized, "snaps behind the walker")
         assertFalse(fly.enabled, "the free camera holds still, so WASD only walks")
 
         system.update(dt)
@@ -116,9 +118,9 @@ class TakeControlSystemTest {
     @Test
     fun `the button toggles control, and Stop gives it back`() {
         system.update(dt)
-        val onClick = button.getComponent<UIButtonComponent>()!!.onClick
+        val onClick = button.requireComponent<UIButtonComponent>().onClick
         assertNotNull(onClick, "bound by name")
-        onClick!!()
+        onClick.orFail()()
         system.update(dt)
         assertEquals(InputSource.LOCAL, source(walker))
 
@@ -136,7 +138,7 @@ class TakeControlSystemTest {
         assertEquals(InputSource.NONE, source(walker), "nothing switches while paused")
         scene.isPaused = false
 
-        walker.getComponent<InputStateComponent>()!!.source = InputSource.LOCAL
+        walker.requireComponent<InputStateComponent>().source = InputSource.LOCAL
         control(walker).toggle()
         system.update(dt)
         control(walker).toggle()

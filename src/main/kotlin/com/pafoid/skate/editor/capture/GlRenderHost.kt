@@ -6,6 +6,9 @@ import com.pafoid.skate.editor.operations.CaptureViewSpec
 import com.pafoid.skate.editor.operations.EnginePlayWorld
 import com.pafoid.skate.editor.operations.OpFailure
 import com.pafoid.skate.editor.operations.RenderHost
+import com.pafoid.skate.editor.operations.ReplayProgress
+import com.pafoid.skate.editor.operations.ReplayVideoOutcome
+import com.pafoid.skate.editor.operations.ReplayVideoRequest
 import com.pafoid.skate.editor.operations.RunSaves
 import com.pafoid.skate.editor.operations.ScenePlayer
 import com.pafoid.skate.editor.operations.loadGameStrings
@@ -26,6 +29,7 @@ import com.pafoid.skate.engine.render.capture.StreamingSettler
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.RhiDevice
 import com.pafoid.skate.engine.scripting.runtime.ScriptErrorEvent
+import com.pafoid.skate.engine.ui.UiInsets
 import org.joml.Vector3f
 import org.lwjgl.glfw.GLFW.glfwDestroyWindow
 import java.io.File
@@ -67,6 +71,30 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
         }
     }
 
+    override fun exportReplay(request: ReplayVideoRequest, progress: ReplayProgress): ReplayVideoOutcome =
+        onRenderThread {
+            val host = open(request.projectFile)
+            val engine = host.engine
+            val log = RunLog(host)
+            var done = false
+            try {
+                request.language?.let(engine.gameLocale.strings::setLocale)
+                engine.uiDisplay.safeArea = UiInsets.NONE
+                val job = ReplayVideoJob(engine, request, progress)
+                var streaming: StreamingWait? = null
+                val video = job.run { scene ->
+                    val wait = StreamingWait(engine, scene).also { streaming = it }
+                    wait::settle
+                }
+                done = true
+                video.copy(errors = log.errors(streaming?.timeout), warnings = video.warnings + log.warnings())
+            } finally {
+                log.close()
+                engine.renderer.capture = null
+                if (!done) destroy(host)
+            }
+        }
+
     override fun close() {
         try {
             onRenderThread { gl?.let(::destroy) }
@@ -95,7 +123,7 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
         var engine: Engine? = null
         var savesDir: File? = null
         try {
-            engine = Engine()
+            engine = Engine(audioDevice = OfflineSound.device())
             console?.let { engine.logger.consoleSink = it }
             engine.start(window.glfwWindow, window.device)
             // The game UI's text, as the editor's viewport loads it, from the engine root (not the working directory)
@@ -130,9 +158,7 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
 
     private fun capture(host: Gl, request: CaptureRequest): CaptureOutcome {
         val engine = host.engine
-        val logs = engine.logger.logs
-        val before = logs.lastOrNull()
-        val scriptErrors = ArrayList<String>().also { host.scriptErrors = it }
+        val log = RunLog(host)
         try {
             // Before the scene loads, so its UI text resolves in the requested language.
             request.language?.let(engine.gameLocale.strings::setLocale)
@@ -156,7 +182,8 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
             val frames = ArrayList<Pair<Int, CapturedFrame>>()
             val shotIndex = request.shots.withIndex().associate { (i, f) -> f to i }
             aim()
-            val run = ScenePlayer(request.dt, request.timeline).play(world, request.lastFrame) { frame ->
+            val player = ScenePlayer(request.dt, request.timeline)
+            val run = player.play(SoundingWorld(world, engine), request.lastFrame) { frame ->
                 if (frame == 0) world.settle()
                 val terrainChanged = streaming.settle(frame)
                 shotIndex[frame]?.let { index ->
@@ -175,14 +202,28 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
             } else {
                 null
             }
-            val logged = since(logs.toList(), before)
-            val loggedErrors = logged.filter { it.level == LogLevel.ERROR }.map { it.message }
-            val errors = (scriptErrors + listOfNotNull(streaming.timeout) + loggedErrors).distinct()
-            val warnings = logged.filter { it.level == LogLevel.WARN }.map { it.message }.distinct()
-            return CaptureOutcome(shots, sheet, run, errors, warnings)
+            return CaptureOutcome(shots, sheet, run, log.errors(streaming.timeout), log.warnings())
         } finally {
-            host.scriptErrors = null
+            log.close()
             engine.renderer.capture = null
+        }
+    }
+
+    private class RunLog(private val host: Gl) : AutoCloseable {
+        private val logs = host.engine.logger.logs
+        private val before = logs.lastOrNull()
+        private val scriptErrors = ArrayList<String>().also { host.scriptErrors = it }
+
+        private fun messages(level: LogLevel) =
+            since(logs.toList(), before).filter { it.level == level }.map { it.message }
+
+        fun errors(timeout: String?): List<String> =
+            (scriptErrors + listOfNotNull(timeout) + messages(LogLevel.ERROR)).distinct()
+
+        fun warnings(): List<String> = messages(LogLevel.WARN).distinct()
+
+        override fun close() {
+            host.scriptErrors = null
         }
     }
 

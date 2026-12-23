@@ -16,8 +16,9 @@ import com.pafoid.skate.engine.ecs.components.meshColliderFromModel
 import com.pafoid.skate.engine.ecs.components.meshColliderFromTriangles
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.events.CollisionMeshUnavailable
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
@@ -52,7 +53,7 @@ class MeshColliderMeshRefTest {
             writeText(quadGltf(size = 10f, height = 2f))
         }
         registry = AssetRegistry(project).also { it.scan() }
-        guidValue = registry.idOf("Assets/Models/city/chunk_0_0.collision.gltf")!!.value
+        guidValue = registry.idOf("Assets/Models/city/chunk_0_0.collision.gltf").orFail().value
         CollisionMeshes.source = registrySource()
     }
 
@@ -90,7 +91,7 @@ class MeshColliderMeshRefTest {
 
             val hit = world.raycast(Vector3f(3f, 10f, -4f), Vector3f(3f, -10f, -4f))
             assertNotNull(hit, "ray onto the model's triangles")
-            assertEquals(2f, hit!!.point.y, 1e-3f)
+            assertEquals(2f, hit.orFail().point.y, 1e-3f)
             assertNull(world.raycast(Vector3f(15f, 10f, 0f), Vector3f(15f, -10f, 0f)), "outside the model")
 
             val box = GameObject("Box").apply {
@@ -100,7 +101,7 @@ class MeshColliderMeshRefTest {
             }
             world.add(box)
             repeat(180) { world.step(1f / 60f) }
-            assertEquals(2.5f, box.getComponent<RigidBody3D>()!!.getWorldPosition().y, 0.05f)
+            assertEquals(2.5f, box.requireComponent<RigidBody3D>().getWorldPosition().y, 0.05f)
         } finally {
             world.destroy()
         }
@@ -130,7 +131,7 @@ class MeshColliderMeshRefTest {
             attachComponent(com.pafoid.skate.engine.ecs.components.BoxCollider3D(Vector3f(1f)))
         }
 
-        val description = BodyDescription.of(go)!!
+        val description = BodyDescription.of(go).orFail()
 
         assertEquals(1, description.parts.size)
         assertTrue(description.parts.single().shape is ColliderShape.Box)
@@ -175,8 +176,8 @@ class MeshColliderMeshRefTest {
         val scene = Scene("City").apply { addChild(meshObject(meshColliderFromModel(guidValue))) }
 
         val text = serializer.encodeFile(FileKind.SCENE, scene)
-        val loaded = serializer.decodeFile<Scene?>(FileKind.SCENE, text)!!
-        val collider = loaded.children.single().getComponent<MeshCollider3D>()!!
+        val loaded = serializer.decodeFile<Scene?>(FileKind.SCENE, text).orFail()
+        val collider = loaded.children.single().requireComponent<MeshCollider3D>()
 
         assertEquals(guidValue, collider.meshRef)
         assertTrue(collider.vertices.isEmpty() && collider.indices.isEmpty())

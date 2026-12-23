@@ -23,6 +23,7 @@ import com.pafoid.skate.engine.scripting.host.ScriptSource
 import com.pafoid.skate.engine.scripting.host.TypeScriptHost
 import com.pafoid.skate.engine.scripting.runtime.ScriptRuntime
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
+import com.pafoid.skate.testing.orFail
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -89,7 +90,7 @@ class ScriptLeaderboardsTest {
         val runtime = ScriptRuntime(
             ScriptHostRegistry().apply { register(host) },
             services = ScriptServices(leaderboards = { leaderboards }),
-            sceneRoot = { component.gameObject!!.parent!! },
+            sceneRoot = { component.gameObject.orFail().parent.orFail() },
             onError = { errors += it },
             logSink = { level, m -> logs += level to m },
             readSource = { source },

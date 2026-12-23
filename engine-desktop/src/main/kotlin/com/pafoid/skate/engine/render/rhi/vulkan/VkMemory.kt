@@ -8,6 +8,7 @@ import org.lwjgl.util.vma.VmaAllocationInfo
 import org.lwjgl.util.vma.VmaAllocatorCreateInfo
 import org.lwjgl.util.vma.VmaVulkanFunctions
 import org.lwjgl.vulkan.VK10.VK_SHARING_MODE_EXCLUSIVE
+import org.lwjgl.vulkan.VK10.VK_WHOLE_SIZE
 import org.lwjgl.vulkan.VK11.VK_API_VERSION_1_1
 import org.lwjgl.vulkan.VkBufferCreateInfo
 import org.lwjgl.vulkan.VkImageCreateInfo
@@ -38,7 +39,7 @@ internal class VkAllocator(private val core: VkCore) : AutoCloseable {
         val result = VmaAllocationInfo.calloc(s)
         vk(vmaCreateBuffer(handle, info, alloc, pBuffer, pAllocation, result), "vmaCreateBuffer")
         liveAllocations++
-        VkAllocBuffer(this, pBuffer[0], pAllocation[0], result.pMappedData(), maxOf(size, MIN_SIZE))
+        VkAllocBuffer(this, pBuffer[0], pAllocation[0], result.pMappedData(), size)
     }
 
     fun image(info: VkImageCreateInfo): VkAllocImage = stackPush().use { s ->
@@ -55,8 +56,13 @@ internal class VkAllocator(private val core: VkCore) : AutoCloseable {
             MemoryKind.DEVICE -> usage(VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE)
             MemoryKind.HOST -> usage(VMA_MEMORY_USAGE_AUTO)
                 .flags(VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT or VMA_ALLOCATION_CREATE_MAPPED_BIT)
+            MemoryKind.READBACK -> usage(VMA_MEMORY_USAGE_AUTO)
+                .flags(VMA_ALLOCATION_CREATE_HOST_ACCESS_RANDOM_BIT or VMA_ALLOCATION_CREATE_MAPPED_BIT)
         }
     }
+
+    internal fun invalidate(allocation: Long) =
+        vmaInvalidateAllocation(handle, allocation, 0, VK_WHOLE_SIZE)
 
     internal fun free(buffer: Long, allocation: Long) {
         vmaDestroyBuffer(handle, buffer, allocation)
@@ -71,17 +77,23 @@ internal class VkAllocator(private val core: VkCore) : AutoCloseable {
     override fun close() = vmaDestroyAllocator(handle)
 }
 
-enum class MemoryKind { DEVICE, HOST }
+/** [HOST] is for writing: the CPU may read it very slowly. [READBACK] is cached for reading. */
+enum class MemoryKind { DEVICE, HOST, READBACK }
 
-/** [address] is the persistent mapping of a [MemoryKind.HOST] buffer, 0 otherwise. */
+/** [address] is the persistent mapping of a host buffer, 0 for [MemoryKind.DEVICE]. */
 internal class VkAllocBuffer(
     private val allocator: VkAllocator,
     val buffer: Long,
     private val allocation: Long,
     val address: Long,
-    val size: Long,
+    val requested: Long,
 ) : AutoCloseable {
     private var closed = false
+
+    val size: Long get() = maxOf(requested, MIN_SIZE)
+
+    /** Makes finished GPU writes visible at [address]. */
+    fun invalidate() = allocator.invalidate(allocation)
 
     override fun close() {
         if (closed) return

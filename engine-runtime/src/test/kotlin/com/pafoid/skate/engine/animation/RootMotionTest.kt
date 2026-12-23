@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.assets.data.models.animations.AnimationSampler
 import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.InterpolationType
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
+import com.pafoid.skate.testing.orFail
 import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -41,17 +42,21 @@ class RootMotionTest {
     }
 
     private val sk = skeleton()
-    private val hips = RootBone.resolve(sk)!!
+    private val hips = RootBone.resolve(sk).orFail()
     private val on = RootMotionSettings(enabled = true)
 
-    private fun track(clip: Animation) = RootTrack.of(clip, "Hips")!!
+    private fun track(clip: Animation) = RootTrack.of(clip, "Hips").orFail()
     private fun extract(clip: Animation, from: Float, to: Float, settings: RootMotionSettings = on, loop: Boolean = true) =
         RootMotion.extract(track(clip), hips, settings, from, to, loop, RootDelta())
 
     @Test
     fun RootBone_IsTheHipsByDefault_ANameOverridesIt() {
         assertEquals(1, hips.index)
-        assertEquals(0, RootBone.resolve(sk, "armature")!!.index, "case is ignored when no bone has the exact name")
+        assertEquals(
+            0,
+            RootBone.resolve(sk, "armature").orFail().index,
+            "case is ignored when no bone has the exact name",
+        )
         assertNull(RootBone.resolve(sk, "Tail"))
     }
 
@@ -76,7 +81,6 @@ class RootMotionTest {
     fun Extract_TurnIsYaw_AndMovementIsInTheFacingFrame() {
         assertEquals((PI / 2).toFloat(), extract(turn(), 0f, 1f).yaw, 1e-3f)
         assertEquals(0f, extract(turn(), 0f, 1f, on.copy(yaw = false)).yaw)
-        // Facing +X and moving +X: straight ahead in the character's frame.
         val q = Quaternionf().rotateY((PI / 2).toFloat())
         val sideways = Animation("side", listOf(
             AnimationChannel(quat(q, q), "Hips", AnimationPath.ROTATION),
@@ -104,7 +108,6 @@ class RootMotionTest {
         val p = local.getTranslation(Vector3f())
         assertEquals(0f, p.z, 1e-5f)
         assertEquals(1.1f, p.y, 1e-4f, "rest height plus the bob")
-        // The turn goes, the lean stays.
         val lean = Quaternionf().rotateX((PI / 6).toFloat())
         val m = Matrix4f().translation(0f, 1f, 0f).rotate(Quaternionf().rotateY((PI / 2).toFloat()).mul(lean))
         RootMotion.pin(m, hips, on)

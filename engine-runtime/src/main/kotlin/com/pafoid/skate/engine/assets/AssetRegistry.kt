@@ -37,9 +37,7 @@ class AssetRegistry(val root: File) {
     fun scan() {
         pathById.clear()
         idByPath.clear()
-        // The root is always entered: a project opened as `.` (`skate batch .`) has a root named ".".
         val walk = root.walkTopDown()
-            // A `.skterrain` folder is one asset: registered itself, its inner files are not.
             .onEnter { it == root || (!isFolderAsset(it) && isWalkedDir(it)) }
         val folders = root.walkTopDown().onEnter { it == root || isWalkedDir(it) }
             .filter { it != root && isFolderAsset(it) }

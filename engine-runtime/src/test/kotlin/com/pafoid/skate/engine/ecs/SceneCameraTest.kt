@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.getAllComponents
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -29,7 +30,7 @@ class SceneCameraTest {
 
         val camera = scene.getAllComponents<CameraComponent>().single()
         assertTrue(camera.isDefault)
-        assertEquals(SceneCamera.NAME, camera.gameObject!!.name)
+        assertEquals(SceneCamera.NAME, camera.gameObject.orFail().name)
         assertTrue(SceneCameraFixture.seesOrigin(scene))
     }
 

@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -51,7 +52,7 @@ class VehiclePitchRollLimitTest {
         val up = Vector3f()
         repeat(60) {
             system.fixedUpdate(1f / 60f)
-            body.rawBody!!.getRotation(rotation)
+            body.rawBody.orFail().getRotation(rotation)
             rotation.transform(up.set(0f, 1f, 0f))
             maxTilt = maxOf(maxTilt, acos(up.y.coerceIn(-1f, 1f)))
         }

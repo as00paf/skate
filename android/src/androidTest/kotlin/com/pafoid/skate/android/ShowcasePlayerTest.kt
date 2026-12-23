@@ -144,7 +144,11 @@ class ShowcasePlayerTest {
         }
 
         private fun unguarded(system: Any): Any =
-            if (system.javaClass.simpleName == "GuardedSystem") system.javaClass.getMethod("getInner").invoke(system)!! else system
+            if (system.javaClass.simpleName == "GuardedSystem") {
+                checkNotNull(system.javaClass.getMethod("getInner").invoke(system)) { "a guard without its system" }
+            } else {
+                system
+            }
 
         private fun read(frame: EngineGame.Frame): Capture {
             val pixels = ByteBuffer.allocateDirect(frame.width * frame.height * 4)

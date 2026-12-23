@@ -339,8 +339,8 @@ Vorbis port, no new dependency).
   interleaved PCM. `decode` reads the whole file; `openStream` returns a `PcmStreamDecoder` that decodes one codec
   buffer at a time, `rewind` seeks to 0 and flushes the codec, `mono` averages the channels as `MonoDownmix` does on
   the desktop. The extractor passes the last page's granule position to the codec, so the length matches stb_vorbis.
-- **WAV**: `WavReader`, integer PCM (also `WAVE_FORMAT_EXTENSIBLE`) of 1 or 2 channels; 24 and 32 bits keep their top
-  16 bits, as `DesktopAudioDecoder` does. Float WAV is refused. WAV is not streamable, as on the desktop.
+- **WAV**: the engine's `WavDecoder`, shared with the desktop: 8, 16, 24 and 32-bit integer PCM and 32-bit float (also
+  `WAVE_FORMAT_EXTENSIBLE`) of 1 or 2 channels, played as 16 bits. Live WAV sounds are loaded whole; replays stream them.
 - Cost, measured on the loaded x86_64 emulator (2026-12-13): creating the codec takes 0.2 to 1.8 s, and each packet
   costs a few codec calls into the media process (the fixture's 174 short-block packets: about 3.5 s). Real Vorbis
   files use long blocks, about 43 packets per second at 44.1 kHz. Sounds decode at load time, never per frame.
@@ -354,7 +354,7 @@ The test fixture `android/src/androidTest/assets/audio/noise-22050-stereo.ogg` c
 22050 Hz, 22050 frames, the last page trimming 94 frames). stb_vorbis on the desktop (LWJGL 3.3.6) decodes it to
 2 channels, 22050 Hz, 22050 frames, peak 3048 (checked 2026-12-13). `AndroidAudioDecoderTest` checks the rate, channels
 and exact length against those, and the peak within 10% (the platform decoder is fixed-point); the stream against `decode`, after `rewind` and in mono. The JVM tests
-cover `WavReader`, the PCM queue and the downmix. The cooked KTX2 ASTC 4x4 upload is checked against `Astc.decode`
+cover the PCM queue and the downmix. The cooked KTX2 ASTC 4x4 upload is checked against `Astc.decode`
 by `CookedTextureUploadTest` (AND-12).
 
 ## The APK export (AND-7)

@@ -13,8 +13,8 @@ import com.pafoid.skate.engine.ecs.components.IkSetup
 import com.pafoid.skate.engine.ecs.components.IkTarget
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.removeComponent
+import com.pafoid.skate.engine.requireComponent
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -30,7 +30,7 @@ class IkSetupSystemTest {
         .addComponent(setup)
 
     private fun target(name: String, at: Vector3f) = GameObject(name).addComponent(Transform()).addComponent(IkTarget()).also {
-        it.getComponent<Transform>()!!.worldMatrix.translation(at)
+        it.requireComponent<Transform>().worldMatrix.translation(at)
     }
 
     @Test
@@ -45,18 +45,18 @@ class IkSetupSystemTest {
         val system = IkSetupSystem().also { it.init(scene) }
 
         system.update(1f / 60f)
-        assertTrue(a.getComponent<Animator>()!!.ik.twoBone.isEmpty(), "nothing while the scene is not playing")
+        assertTrue(a.requireComponent<Animator>().ik.twoBone.isEmpty(), "nothing while the scene is not playing")
         scene.isRunning = true
         system.update(1f / 60f)
-        val ikA = a.getComponent<Animator>()!!.ik.twoBone.single()
-        val ikB = b.getComponent<Animator>()!!.ik.twoBone.single()
+        val ikA = a.requireComponent<Animator>().ik.twoBone.single()
+        val ikB = b.requireComponent<Animator>().ik.twoBone.single()
         assertEquals(Vector3f(1f, 1f, 0f), ikA.target, "A reaches its own Grip")
         assertEquals(Vector3f(5f, 0f, 0f), ikB.target, "B has none: the scene's Grip")
         assertEquals(1f, ikA.weight)
 
         a.removeComponent(setupA)
         system.update(1f / 60f)
-        assertTrue(a.getComponent<Animator>()!!.ik.twoBone.isEmpty(), "a removed setup takes its constraints with it")
+        assertTrue(a.requireComponent<Animator>().ik.twoBone.isEmpty(), "a removed setup takes its constraints with it")
     }
 
     private fun playing(vararg objects: GameObject): Pair<Scene, IkSetupSystem> {
@@ -65,7 +65,7 @@ class IkSetupSystemTest {
         return scene to IkSetupSystem().also { it.init(scene) }
     }
 
-    private fun GameObject.ikTarget() = getComponent<Animator>()!!.ik.twoBone.single().target
+    private fun GameObject.ikTarget() = requireComponent<Animator>().ik.twoBone.single().target
 
     @Test
     fun ACachedTarget_IsNotSearchedForAgain() {
@@ -87,7 +87,7 @@ class IkSetupSystemTest {
         val (_, system) = playing(a, grip)
         system.update(1f / 60f)
 
-        grip.getComponent<Transform>()!!.worldMatrix.translation(2f, 3f, 0f)
+        grip.requireComponent<Transform>().worldMatrix.translation(2f, 3f, 0f)
         system.update(1f / 60f)
         assertEquals(Vector3f(2f, 3f, 0f), a.ikTarget())
     }
@@ -129,7 +129,7 @@ class IkSetupSystemTest {
         b.addChild(grip)
         system.update(1f / 60f)
         assertEquals(Vector3f(5f, 0f, 0f), b.ikTarget(), "B reaches its own Grip")
-        assertEquals(0f, a.getComponent<Animator>()!!.ik.twoBone.single().weight, "A no longer reaches into B")
+        assertEquals(0f, a.requireComponent<Animator>().ik.twoBone.single().weight, "A no longer reaches into B")
     }
 
     @Test

@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.assets.data.models.animations.SkeletonPose
 import com.pafoid.skate.engine.ecs.components.IkChainDef
 import com.pafoid.skate.engine.ecs.components.IkChainKind
 import com.pafoid.skate.engine.ecs.components.IkSetup
+import com.pafoid.skate.testing.orFail
 import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -45,7 +46,7 @@ class IkPresetsOnAnyHumanoidTest {
         val skeleton = UnrealStyleHumanoid.skeleton()
         val head = globalOf(skeleton, bindLocals(skeleton), "head").getTranslation(Vector3f())
         val left = IkChainDef("Look", IkChainKind.LOOK, listOf(HumanoidBone.HEAD), axis = Vector3f(1f, 0f, 0f))
-        val target = placeIkTarget(left, SkeletonPose(skeleton))!!.translation
+        val target = placeIkTarget(left, SkeletonPose(skeleton)).orFail().translation
         val wanted = Vector3f(head).add(LOOK_TARGET_DISTANCE, 0f, 0f)
         assertTrue(target.distance(wanted) < 1e-4f, "toward the character's left: $target")
     }
@@ -64,7 +65,7 @@ class IkPresetsOnAnyHumanoidTest {
         for (def in preset.chains) {
             val bones = (IkChains.resolve(def, skeleton) as? ResolvedChain.Bones)?.names
             assertTrue(bones != null, "$label: ${def.name} does not resolve")
-            val (position, rotation) = place(preset, def, skeleton, bones!!.last(), expected)
+            val (position, rotation) = place(preset, def, skeleton, bones.orFail().last(), expected)
             if (def.goal.isNotBlank()) {
                 setup.setGoal(def.goal, position, rotation)
             } else {
@@ -93,10 +94,8 @@ class IkPresetsOnAnyHumanoidTest {
         return when (def.kind) {
             IkChainKind.LIMB -> {
                 val foot = def.slots.last() == HumanoidBone.LEFT_FOOT || def.slots.last() == HumanoidBone.RIGHT_FOOT
-                // Feet onto a 10 cm step; hands in and forward onto an object at chest height.
                 val goal = if (foot) Vector3f(0f, 0.1f, 0.05f) else Vector3f(-0.15f * sign(position.x), -0.1f, 0.15f)
                 goal.add(position)
-                // The chest comes along with the hips and the lean.
                 if (preset == IkPreset.PARKOUR && !foot) goal.add(hipShift)
                 val turned = Quaternionf().rotationY(0.3f).mul(at.rotation())
                 expected.positions[end] = goal
@@ -104,9 +103,8 @@ class IkPresetsOnAnyHumanoidTest {
                 goal to turned
             }
             IkChainKind.LOOK -> {
-                val start = placeIkTarget(def, SkeletonPose(skeleton))!!.translation
+                val start = placeIkTarget(def, SkeletonPose(skeleton)).orFail().translation
                 assertTrue(start.z > position.z + 0.9f, "$preset: the look target starts in front of the face, $start")
-                // Within the 70 degree cap even after the parkour lean tips the head down.
                 val goal = Vector3f(position).add(0.5f, 0f, 1f)
                 expected.lookAt[end] = goal
                 goal to Quaternionf()
@@ -127,7 +125,6 @@ class IkPresetsOnAnyHumanoidTest {
         }
         val bindLocals = bindLocals(skeleton)
         for ((bone, goal) in expected.lookAt) {
-            // The way the face points: the character's forward, carried by the head's turn from the bind pose.
             val after = globalOf(skeleton, locals, bone)
             val turn = after.rotation().mul(globalOf(skeleton, bindLocals, bone).rotation().invert())
             val facing = turn.transform(Vector3f(0f, 0f, 1f))
@@ -153,7 +150,7 @@ class IkPresetsOnAnyHumanoidTest {
     }
 
     private fun globalOf(skeleton: Skeleton, locals: Array<Matrix4f>, bone: String) =
-        IkSolvers.globalOf(IkPass.parentsOf(skeleton), locals, skeleton.getBoneByName(bone)!!.index)
+        IkSolvers.globalOf(IkPass.parentsOf(skeleton), locals, skeleton.getBoneByName(bone).orFail().index)
 }
 
 /**
@@ -188,7 +185,6 @@ object UnrealStyleHumanoid {
             val clavicle = bone(spine3, "clavicle_$suffix", v(0.03f * s, 1.28f, 0f), v(0.15f * s, 1.3f, 0f), 45f * s)
             val upperArm = bone(clavicle, "upperarm_$suffix", v(0.15f * s, 1.3f, 0f), v(0.42f * s, 1.3f, 0f), 30f * s)
             bone(upperArm, "upperarm_twist_01_$suffix", v(0.2f * s, 1.3f, 0f), v(0.42f * s, 1.3f, 0f), 30f * s)
-            // Slightly bent elbows and knees, as rigs ship.
             val elbow = v(0.42f * s, 1.3f, 0f)
             val lowerArm = bone(upperArm, "lowerarm_$suffix", elbow, v(0.66f * s, 1.3f, 0.02f), -60f * s)
             bone(lowerArm, "lowerarm_twist_01_$suffix", v(0.6f * s, 1.3f, 0.02f), v(0.66f * s, 1.3f, 0.02f), -60f * s)

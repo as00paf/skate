@@ -23,10 +23,11 @@ import com.pafoid.skate.engine.ecs.systems.StatsSystem
 import com.pafoid.skate.engine.events.WaterEntered
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemStack
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.ui.FrameLimiter
 import com.pafoid.skate.engine.ui.FrameRateOption
 import com.pafoid.skate.engine.ui.GameOptions
+import com.pafoid.skate.testing.orFail
 import io.mockk.spyk
 import io.mockk.verify
 import org.joml.Matrix4f
@@ -123,12 +124,20 @@ class EngineWiringTest {
         systems.forEach { it.init(scene) }
         systems.forEach { it.update(0.016f) }
 
-        assertEquals("hat.obj", items["t.hat"]!!.equip!!.model, "the item database reloads from the project on scene init")
+        assertEquals(
+            "hat.obj",
+            items["t.hat"].orFail().equip.orFail().model,
+            "the item database reloads from the project on scene init",
+        )
         val shown = hero.children.single { it.name == APPEARANCE_PREFIX + "HEAD" }
         assertTrue(shown.isRuntimeOnly)
         val serializer = Serializer()
         val saved = serializer.decode<GameObject>(serializer.encode(hero))
         assertTrue(saved.children.none { it.name.startsWith(APPEARANCE_PREFIX) }, "equipped items are never saved")
-        assertEquals("t.hat", saved.getComponent<EquipmentComponent>()!!.equipped["HEAD"]!!.itemId, "what is worn is saved")
+        assertEquals(
+            "t.hat",
+            saved.requireComponent<EquipmentComponent>().equipped["HEAD"].orFail().itemId,
+            "what is worn is saved",
+        )
     }
 }

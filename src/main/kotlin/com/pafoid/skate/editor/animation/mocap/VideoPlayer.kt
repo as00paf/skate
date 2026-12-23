@@ -2,7 +2,6 @@ package com.pafoid.skate.editor.animation.mocap
 
 class VideoPlayer(val fps: Float, frameCount: Int) {
     var frameCount: Int = frameCount.coerceAtLeast(1); private set
-    /** Current frame (fractional while playing, so slow frame rates still advance smoothly). */
     private var position = 0f
     val frame: Int get() = position.toInt().coerceIn(0, frameCount - 1)
     var playing = false; private set
@@ -14,7 +13,6 @@ class VideoPlayer(val fps: Float, frameCount: Int) {
     val rangeSeconds: Float get() = (outFrame - inFrame) / fps
     val time: Float get() = frame / fps
 
-    /** The probe's frame count is an estimate; the preview frames give the real one. Markers stay inside it. */
     fun updateFrameCount(count: Int) {
         val full = outFrame == frameCount - 1
         frameCount = count.coerceAtLeast(1)
@@ -55,10 +53,6 @@ class VideoPlayer(val fps: Float, frameCount: Int) {
 
     fun clearRange() { inFrame = 0; outFrame = frameCount - 1 }
 
-    /**
-     * The preview image to show for [frame]: the last extracted preview frame at or before it ([available] sorted),
-     * or null when none is extracted yet.
-     */
     fun previewFrameFor(available: IntArray, frame: Int = this.frame): Int? {
         if (available.isEmpty()) return null
         var lo = 0

@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.assets.loaders.AssimpLoader
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.gameplay.skate.prefabs.Skater
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Matrix4f
 import org.joml.Vector3f
@@ -17,14 +18,15 @@ import org.junit.jupiter.api.Test
 import kotlin.math.abs
 
 class SkateRidingClipTest {
-    private val skeleton: Skeleton = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel(JAMES).skeleton!!
+    private val skeleton: Skeleton = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true))
+        .loadModel(JAMES).skeleton.orFail()
     private val clip: Animation = AnimationLoader().loadAnimations(RIDING)[0]
 
     private fun machine(): AnimationStateMachine {
         val stubs = listOf("idle_0", "walking", "running", "jump", "falling idle").map { Animation(it, emptyList(), 1f, "$it.fbx") }
         val animator = Animator(animations = (stubs + clip).toMutableList()).apply { controllerPath = Skater.CONTROLLER_PATH }
         assertTrue(animator.resolveController(LoggerService(), skeleton))
-        return animator.stateMachine!!
+        return animator.stateMachine.orFail()
     }
 
     private fun positions(pose: Pose?): Map<String, Vector3f> {

@@ -11,10 +11,10 @@ import com.pafoid.skate.engine.ecs.components.RagdollComponent
 import com.pafoid.skate.engine.ecs.components.RagdollState
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.IPhysics3D
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.physics3d.PhysicsBackends
+import com.pafoid.skate.engine.requireComponent
 import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
@@ -62,7 +62,7 @@ class PhysicsSystemSceneRagdollTest {
 
     private fun PhysicsSystem.step(n: Int) = repeat(n) { fixedUpdate(1f / 60f) }
 
-    private fun Scene.ragdoll() = children.first().getComponent<RagdollComponent>()!!
+    private fun Scene.ragdoll() = children.first().requireComponent<RagdollComponent>()
 
     @ParameterizedTest
     @MethodSource("com.pafoid.skate.engine.physics3d.PhysicsBackends#joints")

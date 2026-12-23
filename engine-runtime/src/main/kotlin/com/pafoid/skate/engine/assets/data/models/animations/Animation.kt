@@ -40,7 +40,6 @@ class Animation(
         val writesRotation = writes(AnimationPath.ROTATION)
         val writesScale = writes(AnimationPath.SCALE)
 
-        // A sampler without keys leaves its component as it was.
         private fun writes(path: AnimationPath) = channels.any { it.path == path && it.sampler.times.isNotEmpty() }
     }
 
@@ -57,7 +56,6 @@ class Animation(
 
     private fun bone(skeleton: Skeleton, bound: Array<Bone?>, group: Int, name: String): Bone? {
         val cached = bound[group]
-        // Still that skeleton's bone (bones can be replaced in the editor); a bone's name never changes.
         if (cached != null && skeleton.bones.getOrNull(cached.index) === cached) return cached
         return skeleton.getBoneByName(name).also { bound[group] = it }
     }

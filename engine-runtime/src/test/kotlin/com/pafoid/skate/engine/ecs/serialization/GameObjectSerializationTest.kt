@@ -6,6 +6,8 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.NonPickable
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -52,8 +54,8 @@ class GameObjectSerializationTest {
 
         assertEquals("TestObject", deserialized.name)
         assertNotNull(deserialized.getComponent<Transform>())
-        assertEquals(5f, deserialized.getComponent<Transform>()!!.translation.x, 0.001f)
-        assertEquals(10f, deserialized.getComponent<Transform>()!!.translation.y, 0.001f)
+        assertEquals(5f, deserialized.requireComponent<Transform>().translation.x, 0.001f)
+        assertEquals(10f, deserialized.requireComponent<Transform>().translation.y, 0.001f)
     }
 
     @Test
@@ -69,7 +71,7 @@ class GameObjectSerializationTest {
         assertNotEquals(originalUid, copy.uId)
         assertEquals("Original", copy.name)
         assertNotNull(copy.getComponent<Transform>())
-        assertEquals(1f, copy.getComponent<Transform>()!!.translation.x, 0.001f)
+        assertEquals(1f, copy.requireComponent<Transform>().translation.x, 0.001f)
     }
 
     @Test
@@ -87,7 +89,7 @@ class GameObjectSerializationTest {
         val deserialized = serializer.decode<GameObject>(json)
 
         assertEquals(1, deserialized.components.size)
-        assertEquals(2f, deserialized.getComponent<Transform>()!!.translation.x, 0.001f)
+        assertEquals(2f, deserialized.requireComponent<Transform>().translation.x, 0.001f)
     }
 
     @Test
@@ -117,9 +119,9 @@ class GameObjectSerializationTest {
             val deserialized = serializer.decode<GameObject>(loadedJson)
 
             assertEquals("FileTestObject", deserialized.name)
-            assertEquals(100f, deserialized.getComponent<Transform>()!!.translation.x, 0.001f)
-            assertEquals(200f, deserialized.getComponent<Transform>()!!.translation.y, 0.001f)
-            assertEquals(300f, deserialized.getComponent<Transform>()!!.translation.z, 0.001f)
+            assertEquals(100f, deserialized.requireComponent<Transform>().translation.x, 0.001f)
+            assertEquals(200f, deserialized.requireComponent<Transform>().translation.y, 0.001f)
+            assertEquals(300f, deserialized.requireComponent<Transform>().translation.z, 0.001f)
         } finally {
             if (testFile.exists()) {
                 testFile.delete()
@@ -139,7 +141,7 @@ class GameObjectSerializationTest {
         val copyTransform = copy.getComponent<Transform>()
 
         assertNotNull(copyTransform)
-        assertEquals(10f, copyTransform!!.translation.x, 0.001f)
+        assertEquals(10f, copyTransform.orFail().translation.x, 0.001f)
         assertEquals(20f, copyTransform.translation.y, 0.001f)
         assertEquals(30f, copyTransform.translation.z, 0.001f)
         assertEquals(5f, copyTransform.scale.x, 0.001f)

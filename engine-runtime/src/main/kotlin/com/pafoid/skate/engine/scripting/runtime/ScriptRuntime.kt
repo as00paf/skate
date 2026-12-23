@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.events.GameplayEvent
 import com.pafoid.skate.engine.events.NoiseEvent
 import com.pafoid.skate.engine.events.PhysicsEvent
 import com.pafoid.skate.engine.scripting.api.NoScriptAchievements
+import com.pafoid.skate.engine.scripting.api.NoScriptControls
 import com.pafoid.skate.engine.scripting.api.NoScriptCurrency
 import com.pafoid.skate.engine.scripting.api.NoScriptQuests
 import com.pafoid.skate.engine.scripting.api.NoScriptShop
@@ -16,6 +17,7 @@ import com.pafoid.skate.engine.scripting.api.NoScriptWeapons
 import com.pafoid.skate.engine.scripting.api.Script
 import com.pafoid.skate.engine.scripting.api.ScriptAnimationEvents
 import com.pafoid.skate.engine.scripting.api.ScriptContext
+import com.pafoid.skate.engine.scripting.api.ScriptControls
 import com.pafoid.skate.engine.scripting.api.ScriptEvents
 import com.pafoid.skate.engine.scripting.api.ScriptLog
 import com.pafoid.skate.engine.scripting.api.ScriptParameter
@@ -73,12 +75,15 @@ class ScriptRuntime(
         /** Bumped per compile request; a result from an older request is dropped. */
         var generation = 0
         var input: ScriptInputScope? = null
+        var controls: GameScriptControls? = null
         val state = mutableMapOf<String, Any?>()
         val live get() = script != null && !failed
 
         fun releaseInput() {
             input?.releaseContexts()
             input = null
+            controls?.release()
+            controls = null
         }
     }
 
@@ -95,6 +100,8 @@ class ScriptRuntime(
 
     /** Engine events for the scripts' handlers ([post]), sent at the next [update]. */
     private val engineEvents = ConcurrentLinkedQueue<Pair<String, Any?>>()
+
+    private val controlAnswers = ConcurrentLinkedQueue<() -> Unit>()
 
     /** Contact callbacks ([PhysicsEventBindings]) for the scripts of an entity, sent after [engineEvents]. */
     private val entityCalls = ConcurrentLinkedQueue<EntityCall>()
@@ -211,6 +218,7 @@ class ScriptRuntime(
 
     /** A handler that throws disables its own script. */
     private fun sendEngineEvents() {
+        while (true) (controlAnswers.poll() ?: break)()
         while (true) {
             val (name, payload) = engineEvents.poll() ?: break
             eventBus.emit(name, payload) { owner, t ->
@@ -238,6 +246,7 @@ class ScriptRuntime(
         compiled.clear()
         pendingDestroy.clear()
         engineEvents.clear()
+        controlAnswers.clear()
         entityCalls.clear()
         createEvents.clear()
         eventBus.clear()
@@ -453,9 +462,10 @@ class ScriptRuntime(
     }
 
     private fun buildContext(component: ScriptComponent): ScriptContext {
-        val entity = ScriptEntityImpl(component.gameObject!!, services.facadeEnv)
         val path = component.path
-        val owner = instances[component]!!
+        val gameObject = checkNotNull(component.gameObject) { "script '$path' is not on an object" }
+        val entity = ScriptEntityImpl(gameObject, services.facadeEnv)
+        val owner = checkNotNull(instances[component]) { "script '$path' has no instance" }
         val log = object : ScriptLog {
             override fun info(message: String) = logSink(LogLevel.INFO, "[$path] $message")
             override fun warn(message: String) = logSink(LogLevel.WARN, "[$path] $message")
@@ -502,17 +512,26 @@ class ScriptRuntime(
             quests = services.quests?.let { GameScriptQuests(it, events::on) } ?: NoScriptQuests,
             currency = services.currency?.let { GameScriptCurrency(it, events::on) } ?: NoScriptCurrency,
             shop = services.shops?.let { shops ->
-                services.items?.let { GameScriptShop(shops, it, component.gameObject!!, events::on, log::warn) }
+                services.items?.let { GameScriptShop(shops, it, gameObject, events::on, log::warn) }
             } ?: NoScriptShop,
             weapons = services.weapons?.let {
-                GameScriptWeapons(component.gameObject!!, it, services.items, services.publish, events::on, log::warn)
+                GameScriptWeapons(gameObject, it, services.items, services.publish, events::on, log::warn)
             } ?: NoScriptWeapons,
-            stats = GameScriptStats(component.gameObject!!, events::on, log::warn),
+            controls = controlsOf(owner, { built }, log::warn),
+            stats = GameScriptStats(gameObject, events::on, log::warn),
             net = GameScriptNet(
                 services.net, input, services.facadeEnv, { block -> callback(owner, built, block) }, log::warn,
             ),
         )
         return built
+    }
+
+    private fun controlsOf(owner: Instance, context: () -> ScriptContext, warn: (String) -> Unit): ScriptControls {
+        val controls = services.controls?.let {
+            GameScriptControls(it, { block -> controlAnswers.add { callback(owner, context(), block) } }, warn)
+        }
+        owner.controls = controls
+        return controls ?: NoScriptControls
     }
 
     /**

@@ -52,7 +52,6 @@ class AssetsManagerProjectShadersTest {
     fun setUp() {
         RhiContext.device = device
         File(engineShaders, "post_bloom.glsl").writeText(bloom(1, "ENGINE_V1"))
-        // The basic shader copy a new project gets: unchanged, so it follows the engine
         copy.parentFile.mkdirs()
         copy.writeText(bloom(1, "ENGINE_V1"))
         AssetMeta.write(copy, AssetMeta(guid = AssetId.generate(), settings = mapOf(
@@ -104,12 +103,10 @@ class AssetsManagerProjectShadersTest {
         assertTrue(variant.fragment().contains("MY_EDIT") && variant.fragment().contains("#define FOG"))
         assertTrue(errors.isEmpty(), errors.toString())
 
-        // The engine moves to contract 2: the edited override is incompatible and falls back, with an error
         edit(File(engineShaders, "post_bloom.glsl"), bloom(2, "ENGINE_V2"))
         assertTrue(pollUntil { shader.fragment().contains("ENGINE_V2") }, "fell back to the engine shader")
         assertTrue(errors.any { it.contains("@skate-contract 1") && it.contains("needs 2") }, errors.toString())
 
-        // The user merges and bumps the header: the override is used again
         edit(copy, bloom(2, "MERGED"))
         assertTrue(pollUntil { shader.fragment().contains("MERGED") })
     }
@@ -123,7 +120,6 @@ class AssetsManagerProjectShadersTest {
         assertTrue(shader.fragment().contains("ENGINE_V1"), "kept or fell back to the engine program, never another shader")
         assertTrue(assets.shaderUsesEngineFallback(EngineDefaults.Shaders.POST_BLOOM) || errors.any { it.contains("keeping the previous version") }, errors.toString())
 
-        // A fresh load of the broken override gets the engine version of post_bloom, not shader_3d_default
         assets.unloadShader(EngineDefaults.Shaders.POST_BLOOM)
         val reloaded = assets.getShader(EngineDefaults.Shaders.POST_BLOOM)
         assertTrue(reloaded.fragment().contains("ENGINE_V1"))

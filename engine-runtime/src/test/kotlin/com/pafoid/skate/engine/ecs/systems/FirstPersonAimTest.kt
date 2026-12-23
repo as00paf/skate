@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -28,8 +29,8 @@ class FirstPersonAimTest {
     private var active: CameraComponent? = eyes.getComponent<CameraComponent>()
     private val system = CameraCycleSystem(null, { active }) { _, _ -> }
 
-    private val controller get() = player.getComponent<PlayerController>()!!
-    private val look get() = player.getComponent<InputStateComponent>()!!.cameraLook
+    private val controller get() = player.requireComponent<PlayerController>()
+    private val look get() = player.requireComponent<InputStateComponent>().cameraLook
 
     init {
         scene.addChild(player)
@@ -47,12 +48,12 @@ class FirstPersonAimTest {
     @Test
     fun LookInput_PitchesTheActiveCamera_WithinItsLimits_AndAimsThePlayer() {
         frames(10, y = 3f)
-        assertEquals(30f, eyes.getComponent<Transform>()!!.rotation.x, 1e-4f)
+        assertEquals(30f, eyes.requireComponent<Transform>().rotation.x, 1e-4f)
         assertEquals(30f, controller.aimPitch, 1e-4f)
         frames(100, y = 3f)
         assertEquals(70f, controller.aimPitch, 1e-4f, "held at Max Pitch")
         frames(100, y = -4f)
-        assertEquals(-70f, eyes.getComponent<Transform>()!!.rotation.x, 1e-4f, "and at Min Pitch")
+        assertEquals(-70f, eyes.requireComponent<Transform>().rotation.x, 1e-4f, "and at Min Pitch")
     }
 
     @Test
@@ -76,10 +77,10 @@ class FirstPersonAimTest {
         frames(1, y = 2f)
         assertTrue(controller.aimPitch.isNaN() && controller.aimYaw.isNaN(), "cleared once it is not the active camera")
         active = eyes.getComponent<CameraComponent>()
-        eyes.getComponent<FirstPersonCameraComponent>()!!.look = false
+        eyes.requireComponent<FirstPersonCameraComponent>().look = false
         frames(2) // the edit snaps
         frames(3, y = 2f)
         assertTrue(controller.aimPitch.isNaN())
-        assertEquals(0f, eyes.getComponent<Transform>()!!.rotation.x, 1e-4f, "keeps Pitch")
+        assertEquals(0f, eyes.requireComponent<Transform>().rotation.x, 1e-4f, "keeps Pitch")
     }
 }

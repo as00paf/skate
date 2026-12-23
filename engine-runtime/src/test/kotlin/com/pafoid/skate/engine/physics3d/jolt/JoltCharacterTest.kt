@@ -16,6 +16,8 @@ import com.pafoid.skate.engine.physics3d.CharacterScenes.walk
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.physics3d.PhysicsBackends
 import com.pafoid.skate.engine.physics3d.PhysicsContactListener
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
@@ -107,7 +109,7 @@ class JoltCharacterTest {
 
         val hit = world.raycast(Vector3f(5f, 1f, 0f), Vector3f(-5f, 1f, 0f), ALL_LAYERS, null)
         assertNotNull(hit)
-        assertSame(go, hit!!.gameObject)
+        assertSame(go, hit.orFail().gameObject)
         assertEquals(0.3f, hit.point.x, 0.05f)
         val past = world.raycast(Vector3f(5f, 1f, 0f), Vector3f(-5f, 1f, 0f), ALL_LAYERS, go.getComponent<CharacterBody3D>())
         assertTrue(past == null || past.gameObject !== go)
@@ -137,7 +139,7 @@ class JoltCharacterTest {
         val ch = world.character(characterObject(Vector3f(0f, 0f, 0f)))
         world.walk(ch, 2f, 0f, 90)
 
-        val x = crate.getComponent<RigidBody3D>()!!.rawBody!!.getLocation(Vector3f()).x
+        val x = crate.requireComponent<RigidBody3D>().rawBody.orFail().getLocation(Vector3f()).x
         assertTrue(x > 1.8f, "the crate moved: x=$x")
     }
 

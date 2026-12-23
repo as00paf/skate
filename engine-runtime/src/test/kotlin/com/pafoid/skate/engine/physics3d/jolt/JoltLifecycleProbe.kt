@@ -17,6 +17,7 @@ import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.physics3d.PhysicsBackends
 import com.pafoid.skate.engine.physics3d.PhysicsContactListener
 import com.pafoid.skate.engine.physics3d.constraints.HingeConstraint3D
+import com.pafoid.skate.testing.orFail
 import com.sun.management.OperatingSystemMXBean
 import org.joml.Vector3f
 import java.lang.management.ManagementFactory
@@ -51,7 +52,8 @@ object JoltLifecycleProbe {
         val b = w.createRigidBody(ColliderShape.Box(Vector3f(0.2f)), 1f).also { it.setLocation(Vector3f(-5f, 2.5f, 0f)) }
         w.addConstraint(HingeConstraint3D(a, b, Vector3f(0f, -0.25f, 0f), Vector3f(0f, 0.25f, 0f), Vector3f(1f, 0f, 0f), Vector3f(1f, 0f, 0f)))
         val walker = CharacterScenes.characterObject(Vector3f(-8f, 0f, -8f))
-        w.createCharacter(CharacterDescription.of(walker)!!, walker)!!.linearVelocity = Vector3f(1f, 0f, 0.5f)
+        val body = w.createCharacter(CharacterDescription.of(walker).orFail(), walker).orFail()
+        body.linearVelocity = Vector3f(1f, 0f, 0.5f)
         return bodies
     }
 

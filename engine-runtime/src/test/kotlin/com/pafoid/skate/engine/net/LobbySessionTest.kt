@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.platform.LobbyVisibility
 import com.pafoid.skate.engine.platform.NoOpPlatformServices
+import com.pafoid.skate.testing.orFail
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -55,8 +56,8 @@ class LobbySessionTest {
         hostPlatform.update()
         val host = ready(hostSession)
         val lobbyId = assertNotNull(host.lobby).id
-        assertEquals("100", hub.lobbyData[lobbyId]!![LOBBY_KEY_HOST])
-        assertEquals(NetConfig().protocolVersion.toString(), hub.lobbyData[lobbyId]!![LOBBY_KEY_PROTOCOL])
+        assertEquals("100", hub.lobbyData[lobbyId].orFail()[LOBBY_KEY_HOST])
+        assertEquals(NetConfig().protocolVersion.toString(), hub.lobbyData[lobbyId].orFail()[LOBBY_KEY_PROTOCOL])
         assertIs<PeerTransport>(host.transport)
 
         clientSession.join(lobbyId)
@@ -64,7 +65,7 @@ class LobbySessionTest {
         clientPlatform.update()
         val joined = ready(clientSession)
         assertEquals("100", joined.address)
-        assertEquals(2, hub.lobbyMembers[lobbyId]!!.size)
+        assertEquals(2, hub.lobbyMembers[lobbyId].orFail().size)
 
         val server = ReplicationServer(host.transport).also { it.start(host.port) }
         val skater = GameObject("skater").also { it.addComponent(Transform()); it.addComponent(NetState()) }
@@ -85,7 +86,7 @@ class LobbySessionTest {
         val hostPlatform = FakePlatform(hub, hub.peer(1)); val clientPlatform = FakePlatform(hub, hub.peer(2))
         val hostSession = LobbySession(hostPlatform, protocolVersion = 7)
         hostSession.host(2); hostPlatform.update()
-        val lobbyId = ready(hostSession).lobby!!.id
+        val lobbyId = ready(hostSession).lobby.orFail().id
 
         val clientSession = LobbySession(clientPlatform, protocolVersion = 8)
         clientSession.join(lobbyId); clientPlatform.update()

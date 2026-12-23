@@ -69,7 +69,6 @@ class ModelCpuMeshesTest {
         val square = floatArrayOf(0f, 0f, 0f, 1f, 0f, 0f, 1f, 1f, 0f)
         assertFalse(CpuMesh.isWatertight(square, intArrayOf(0, 1, 2)))
         assertFalse(CpuMesh.isWatertight(square, intArrayOf()))
-        // A tetrahedron is closed; a fin glued to one edge makes it shared by three triangles.
         val tetra = floatArrayOf(0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f, 1f, 1f, 1f)
         val closed = intArrayOf(0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3)
         assertTrue(CpuMesh.isWatertight(tetra, closed))

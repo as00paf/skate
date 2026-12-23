@@ -15,8 +15,9 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.gameplay.appearance.TattooDef
 import com.pafoid.skate.engine.gameplay.appearance.Tattoos
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.removeComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector2f
 import org.joml.Vector4f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -74,7 +75,7 @@ class AppearanceTattoosTest {
     fun TheBundledStarLoads() {
         val star = Tattoos.load(EngineDefaults.Tattoos.STAR)
         assertNotNull(star)
-        assertEquals(EngineDefaults.Tattoos.STAR_TEXTURE, star!!.texture)
+        assertEquals(EngineDefaults.Tattoos.STAR_TEXTURE, star.orFail().texture)
         assertEquals("", star.targetMaterial, "on the wearer's skin material")
         assertTrue(star.uvScale.x in 0.01f..0.2f)
         assertNull(Tattoos.load("nowhere.tattoo.json") { null })
@@ -85,7 +86,7 @@ class AppearanceTattoosTest {
     fun Tattoos_AreCompositedOverTheSkinTexture_AndUsedThroughAMaterialOverride() {
         look.tattoos += listOf("star.tattoo.json", "heart.tattoo.json")
         appearance.update(0f)
-        val composited = skin().baseColorTexture!!
+        val composited = skin().baseColorTexture.orFail()
         assertTrue(composited !== skinTexture, "the per-character texture, not the shared one")
         val composite = compositeOf(composited)
         assertSame(skinTexture, composite.base)
@@ -97,7 +98,7 @@ class AppearanceTattoosTest {
     fun Tattoos_AreBakedAgainOnlyWhenTheListChanges() {
         look.tattoos += listOf("star.tattoo.json", "heart.tattoo.json")
         appearance.update(0f)
-        val composite = compositeOf(skin().baseColorTexture!!)
+        val composite = compositeOf(skin().baseColorTexture.orFail())
         val version = composite.version
         repeat(3) { appearance.update(0f) }
         assertEquals(version, composite.version, "unchanged: no new bake")
@@ -119,13 +120,15 @@ class AppearanceTattoosTest {
     fun ATattooOnAnotherMaterial_GetsItsOwnComposite_AndAMaterialWithoutTextureIsSkipped() {
         look.tattoos += listOf("star.tattoo.json", "sleeve.tattoo.json")
         appearance.update(0f)
-        val arm = compositeOf(rc.materialOverrides.getValue("arm").baseColorTexture!!)
+        val arm = compositeOf(rc.materialOverrides.getValue("arm").baseColorTexture.orFail())
         assertEquals(listOf("sleeve.png"), arm.layers.map { it.texture.filePath })
-        assertEquals(listOf("star.png"), compositeOf(skin().baseColorTexture!!).layers.map { it.texture.filePath })
+        assertEquals(
+            listOf("star.png"), compositeOf(skin().baseColorTexture.orFail()).layers.map { it.texture.filePath },
+        )
 
         look.skinMaterial = "plain"
         appearance.update(0f)
-        assertNull(rc.materialOverrides["plain"]!!.baseColorTexture, "nothing to draw over")
+        assertNull(rc.materialOverrides["plain"].orFail().baseColorTexture, "nothing to draw over")
         assertFalse("skin" in rc.materialOverrides, "the old skin material is the model's again")
     }
 
@@ -135,7 +138,7 @@ class AppearanceTattoosTest {
         look.skinTint.set(0.5f, 0.5f, 0.5f, 1f)
         appearance.update(0f)
         assertEquals(Vector4f(0.5f, 0.5f, 0.5f, 1f), skin().baseColor, "tint and tattoos on one override")
-        val composite = compositeOf(skin().baseColorTexture!!)
+        val composite = compositeOf(skin().baseColorTexture.orFail())
         hero.removeComponent(look)
         appearance.update(0f)
         assertTrue(rc.materialOverrides.isEmpty())
@@ -149,7 +152,8 @@ class AppearanceTattoosTest {
         appearance.init(scene)
         appearance.update(0f)
         assertEquals(listOf("star.tattoo.json", "star.tattoo.json"), reads)
-        assertTrue(hero.getComponent<RenderComponent>()!!.materialOverrides.getValue("skin").baseColorTexture !== skinTexture)
+        val look = hero.requireComponent<RenderComponent>()
+        assertTrue(look.materialOverrides.getValue("skin").baseColorTexture !== skinTexture)
     }
 
     private fun compositeOf(texture: Texture) =

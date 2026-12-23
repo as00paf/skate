@@ -3,7 +3,7 @@
 Nothing to test by hand yet: the player app still runs `PlaceholderGame` and does not load sounds (the engine runtime on
 Android waits on TLG-61). The checks are automated:
 
-1. `tools/herdr/build.sh android test`: `WavReaderTest`, `PcmQueueTest` and `PcmStreamsTest` pass on the JVM.
+1. `tools/herdr/build.sh android test`: `PcmQueueTest` and `PcmStreamsTest` pass on the JVM.
 2. `tools/herdr/build.sh android device`: on the emulator, `AndroidAudioDecoderTest` (5 tests) and
    `CookedTextureUploadTest.astc_everyLevel_matchesAstcDecode` pass, none skipped. The ASTC test is skipped only on a
    GPU without ASTC 4x4. The emulator has it.

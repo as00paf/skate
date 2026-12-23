@@ -20,7 +20,6 @@ import org.lwjgl.vulkan.KHRSwapchain.VK_KHR_SWAPCHAIN_EXTENSION_NAME
 import org.lwjgl.vulkan.VK10.*
 import org.lwjgl.vulkan.VK11.VK_API_VERSION_1_1
 import org.lwjgl.vulkan.VkApplicationInfo
-import org.lwjgl.vulkan.VkBufferCreateInfo
 import org.lwjgl.vulkan.VkCommandBuffer
 import org.lwjgl.vulkan.VkCommandBufferAllocateInfo
 import org.lwjgl.vulkan.VkCommandBufferBeginInfo
@@ -34,11 +33,8 @@ import org.lwjgl.vulkan.VkDeviceQueueCreateInfo
 import org.lwjgl.vulkan.VkInstance
 import org.lwjgl.vulkan.VkInstanceCreateInfo
 import org.lwjgl.vulkan.VkLayerProperties
-import org.lwjgl.vulkan.VkMemoryAllocateInfo
-import org.lwjgl.vulkan.VkMemoryRequirements
 import org.lwjgl.vulkan.VkPhysicalDevice
 import org.lwjgl.vulkan.VkPhysicalDeviceFeatures
-import org.lwjgl.vulkan.VkPhysicalDeviceMemoryProperties
 import org.lwjgl.vulkan.VkPhysicalDeviceProperties
 import org.lwjgl.vulkan.VkQueue
 import org.lwjgl.vulkan.VkQueueFamilyProperties
@@ -51,8 +47,8 @@ internal fun vk(result: Int, what: String) {
 }
 
 /**
- * Vulkan 1.1 for the negative viewport height. Every queue submission goes through [submissions], which also runs
- * [destroyLater] blocks once the GPU is done.
+ * Vulkan 1.1 for the negative viewport height. [submissions] counts the frame loop's submissions and runs [destroyLater]
+ * blocks once the GPU is done; one-shots wait for the queue, so they need no serial.
  */
 internal class VkCore private constructor(
     val instance: VkInstance,
@@ -78,9 +74,15 @@ internal class VkCore private constructor(
     /** COMPRESSED textures are stored as BC3. */
     val textureCompressionBC: Boolean = false,
 ) : AutoCloseable {
-    private val memoryProperties = VkPhysicalDeviceMemoryProperties.calloc().also { vkGetPhysicalDeviceMemoryProperties(physical, it) }
-
     val submissions = SubmissionTracker()
+
+    /** Set by the first call that reports it; a lost device finishes nothing more, but can still be closed. */
+    var deviceLost = false
+
+    fun checked(result: Int, what: String) {
+        if (result == VK_ERROR_DEVICE_LOST) deviceLost = true
+        vk(result, what)
+    }
 
     /** Runs [block] once no submitted or still-recorded command can use what it destroys. */
     fun destroyLater(block: () -> Unit) = submissions.release(block)
@@ -97,45 +99,9 @@ internal class VkCore private constructor(
     }
 
     fun waitIdle() {
-        vk(vkDeviceWaitIdle(device), "vkDeviceWaitIdle")
+        val result = vkDeviceWaitIdle(device)
+        if (result == VK_ERROR_DEVICE_LOST) deviceLost = true else vk(result, "vkDeviceWaitIdle")
         submissions.completeAll()
-    }
-
-    fun memoryType(typeBits: Int, flags: Int): Int {
-        for (i in 0 until memoryProperties.memoryTypeCount()) {
-            if (typeBits and (1 shl i) != 0 && memoryProperties.memoryTypes(i).propertyFlags() and flags == flags) return i
-        }
-        error("No Vulkan memory type for bits $typeBits with flags $flags")
-    }
-
-    /** [flags]: VK_MEMORY_PROPERTY_*. */
-    fun bufferMemory(buffer: Long, flags: Int): Long = stackPush().use { s ->
-        val req = VkMemoryRequirements.malloc(s)
-        vkGetBufferMemoryRequirements(device, buffer, req)
-        val memory = allocate(s, req, flags)
-        vk(vkBindBufferMemory(device, buffer, memory, 0), "vkBindBufferMemory")
-        memory
-    }
-
-    private fun allocate(s: MemoryStack, req: VkMemoryRequirements, flags: Int): Long {
-        val info = VkMemoryAllocateInfo.calloc(s).`sType$Default`()
-            .allocationSize(req.size())
-            .memoryTypeIndex(memoryType(req.memoryTypeBits(), flags))
-        val p = s.mallocLong(1)
-        vk(vkAllocateMemory(device, info, null, p), "vkAllocateMemory")
-        return p[0]
-    }
-
-    fun hostBuffer(size: Long, usage: Int): HostBuffer = stackPush().use { s ->
-        val info = VkBufferCreateInfo.calloc(s).`sType$Default`()
-            .size(maxOf(size, 16L)).usage(usage).sharingMode(VK_SHARING_MODE_EXCLUSIVE)
-        val p = s.mallocLong(1)
-        vk(vkCreateBuffer(device, info, null, p), "vkCreateBuffer")
-        val buffer = p[0]
-        val memory = bufferMemory(buffer, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT or VK_MEMORY_PROPERTY_HOST_COHERENT_BIT)
-        val ptr = s.mallocPointer(1)
-        vk(vkMapMemory(device, memory, 0, VK_WHOLE_SIZE, 0, ptr), "vkMapMemory")
-        HostBuffer(this, buffer, memory, ptr[0], maxOf(size, 16L))
     }
 
     fun oneShot(block: (VkCommandBuffer) -> Unit) = stackPush().use { s ->
@@ -159,11 +125,8 @@ internal class VkCore private constructor(
     fun submitAndWait(cmd: VkCommandBuffer) = stackPush().use { s ->
         vk(vkEndCommandBuffer(cmd), "vkEndCommandBuffer")
         val submit = VkSubmitInfo.calloc(s).`sType$Default`().pCommandBuffers(s.pointers(cmd))
-        val recording = submissions.recording
-        vk(vkQueueSubmit(queue, submit, VK_NULL_HANDLE), "vkQueueSubmit")
-        submissions.submit()
-        submissions.recording = recording
-        vk(vkQueueWaitIdle(queue), "vkQueueWaitIdle")
+        checked(vkQueueSubmit(queue, submit, VK_NULL_HANDLE), "vkQueueSubmit")
+        checked(vkQueueWaitIdle(queue), "vkQueueWaitIdle")
         submissions.completeAll()
     }
 
@@ -177,7 +140,6 @@ internal class VkCore private constructor(
         if (surface != VK_NULL_HANDLE) vkDestroySurfaceKHR(instance, surface, null)
         if (messenger != NULL) vkDestroyDebugUtilsMessengerEXT(instance, messenger, null)
         vkDestroyInstance(instance, null)
-        memoryProperties.free()
     }
 
     companion object {
@@ -325,26 +287,6 @@ internal class VkCore private constructor(
             val p = s.mallocLong(1)
             vk(vkCreateDebugUtilsMessengerEXT(instance, messengerInfo(s), null, p), "vkCreateDebugUtilsMessengerEXT")
             return p[0]
-        }
-    }
-}
-
-internal class HostBuffer(
-    private val core: VkCore,
-    val buffer: Long,
-    private val memory: Long,
-    val address: Long,
-    val size: Long,
-) : AutoCloseable {
-    private var closed = false
-
-    override fun close() {
-        if (closed) return
-        closed = true
-        core.destroyLater {
-            vkDestroyBuffer(core.device, buffer, null)
-            vkUnmapMemory(core.device, memory)
-            vkFreeMemory(core.device, memory, null)
         }
     }
 }

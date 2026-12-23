@@ -24,6 +24,7 @@ import com.pafoid.skate.engine.physics3d.PhysicsBackendFallback
 import com.pafoid.skate.engine.physics3d.PhysicsBackends
 import com.pafoid.skate.engine.physics3d.bullet.BulletPhysics3D
 import com.pafoid.skate.engine.physics3d.constraints.FixedConstraint3D
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import io.mockk.verify
 import org.joml.Quaternionf
@@ -120,8 +121,8 @@ class JoltPhysics3DTest {
         w.ground()
         val spinning = w.body(Vector3f(-2f, 0.21f, 0f), CapsuleCollider3D(radius = 0.21f, height = 0.003f))
         val rolling = w.body(Vector3f(2f, 0.23f, 0f), CapsuleCollider3D(radius = 0.7f, height = 0.01f), scale = 0.3f)
-        spinning.rb().rawBody!!.angularVelocity = Vector3f(8f, 0f, 0f)
-        rolling.rb().rawBody!!.linearVelocity = Vector3f(0f, 0f, 2f)
+        spinning.rb().rawBody.orFail().angularVelocity = Vector3f(8f, 0f, 0f)
+        rolling.rb().rawBody.orFail().linearVelocity = Vector3f(0f, 0f, 2f)
         var lowest = Float.MAX_VALUE
         repeat(300) {
             w.step(dt)
@@ -159,8 +160,8 @@ class JoltPhysics3DTest {
             BoxCollider3D(Vector3f(0.5f), offset = Vector3f(1f, 0f, 0f)),
             mass = 0f,
         )
-        assertEquals(1f, w.raycast(Vector3f(1f, 5f, 0f), Vector3f(1f, -5f, 0f))!!.point.y, 1e-3f)
-        assertEquals(0f, w.raycast(Vector3f(0f, 5f, 0f), Vector3f(0f, -5f, 0f))!!.point.y, 1e-3f)
+        assertEquals(1f, w.raycast(Vector3f(1f, 5f, 0f), Vector3f(1f, -5f, 0f)).orFail().point.y, 1e-3f)
+        assertEquals(0f, w.raycast(Vector3f(0f, 5f, 0f), Vector3f(0f, -5f, 0f)).orFail().point.y, 1e-3f)
     }
 
     @Test
@@ -182,7 +183,7 @@ class JoltPhysics3DTest {
             val box = w.body(Vector3f(0f, 2f, 0f), BoxCollider3D(Vector3f(0.5f)))
             w.steps(180)
             assertEquals(0.5f, box.y(), 0.05f, "flipped winding = $flip")
-            assertEquals(0f, w.raycast(Vector3f(3f, 5f, 3f), Vector3f(3f, -5f, 3f))!!.point.y, 1e-3f)
+            assertEquals(0f, w.raycast(Vector3f(3f, 5f, 3f), Vector3f(3f, -5f, 3f)).orFail().point.y, 1e-3f)
         }
     }
 
@@ -199,7 +200,7 @@ class JoltPhysics3DTest {
     fun JoltBodies_LocationIsTheOriginNotTheCentreOfMass() {
         val w = world()
         val go = w.body(Vector3f(1f, 2f, 3f), CustomCollider3D(cube(0.5f, Vector3f(2f, 0f, 0f))), mass = 0f)
-        assertEquals(Vector3f(1f, 2f, 3f), go.rb().rawBody!!.getLocation(Vector3f()))
+        assertEquals(Vector3f(1f, 2f, 3f), go.rb().rawBody.orFail().getLocation(Vector3f()))
     }
 
     @Test
@@ -244,7 +245,7 @@ class JoltPhysics3DTest {
         val w = world()
         w.setGravity(Vector3f())
         val go = w.body(Vector3f(), BoxCollider3D(Vector3f(0.5f)))
-        val handle = go.rb().rawBody!!
+        val handle = go.rb().rawBody.orFail()
         handle.setAngularFactor(Vector3f(0f, 1f, 0f))
         handle.angularVelocity = Vector3f(5f, 5f, 0f)
         w.steps(30)
@@ -289,7 +290,7 @@ class JoltPhysics3DTest {
         w.add(go)
 
         assertTrue(go.rb().rawBody !== first)
-        assertEquals(4f, go.rb().rawBody!!.mass)
+        assertEquals(4f, go.rb().rawBody.orFail().mass)
         assertEquals(1, w.rigidBodyCount)
     }
 
@@ -382,7 +383,7 @@ class JoltPhysics3DTest {
         val w = world()
         w.body(Vector3f(10f, 0f, 0f), BoxCollider3D(Vector3f(0.5f, 5f, 5f)), mass = 0f)
 
-        val hit = w.shapeCast(ColliderShape.Capsule(0.25f, 0.5f, 1), Vector3f(), Vector3f(20f, 0f, 0f))!!
+        val hit = w.shapeCast(ColliderShape.Capsule(0.25f, 0.5f, 1), Vector3f(), Vector3f(20f, 0f, 0f)).orFail()
 
         assertTrue(hit.normal.x < -0.9f, "normal ${hit.normal}")
         assertEquals(9.25f, hit.point.x, 0.05f)
@@ -404,8 +405,8 @@ class JoltPhysics3DTest {
         val from = Vector3f(0f, 10f, 0f)
         val to = Vector3f(0f, -10f, 0f)
 
-        assertEquals(0.425f, w.raycastClosest(from, to)!!, 1e-3f)
-        assertEquals(0.5f, w.raycastClosest(from, to, box.rb())!!, 1e-3f)
+        assertEquals(0.425f, w.raycastClosest(from, to).orFail(), 1e-3f)
+        assertEquals(0.5f, w.raycastClosest(from, to, box.rb()).orFail(), 1e-3f)
     }
 
     @Test

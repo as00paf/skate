@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.animation.edit.EditTestDataAccess
 import com.pafoid.skate.engine.animation.edit.KeyEditing
 import com.pafoid.skate.engine.animation.ik.IkSolvers
 import com.pafoid.skate.engine.assets.data.models.animations.AnimationPath
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -26,23 +27,22 @@ class BvhTest {
         assertEquals(motion.skeleton.boneCount, back.skeleton.boneCount)
         assertEquals(30f, back.clip.fps, 1e-3f)
         for (bone in motion.skeleton.getAllBones()) {
-            val other = back.skeleton.getBoneByName(bone.name)!!
+            val other = back.skeleton.getBoneByName(bone.name).orFail()
             assertTrue(bone.bindLocalTransform.getTranslation(Vector3f()).distance(other.bindLocalTransform.getTranslation(Vector3f())) < 1e-5f, bone.name)
-            val a = motion.clip.track(bone.name, AnimationPath.ROTATION)!!
-            val b = back.clip.track(bone.name, AnimationPath.ROTATION)!!
+            val a = motion.clip.track(bone.name, AnimationPath.ROTATION).orFail()
+            val b = back.clip.track(bone.name, AnimationPath.ROTATION).orFail()
             for (t in listOf(0f, 1f / 30f, 2f / 30f)) {
                 val angle = EditTestDataAccess.angle(KeyEditing.sample(a, t).toList(), KeyEditing.sample(b, t).toList())
                 assertTrue(angle < 0.01f, "${bone.name} differs by $angle deg at t=$t")
             }
         }
-        val hipsA = KeyEditing.sample(motion.clip.track("Hips", AnimationPath.TRANSLATION)!!, 1f / 30f)
-        val hipsB = KeyEditing.sample(back.clip.track("Hips", AnimationPath.TRANSLATION)!!, 1f / 30f)
+        val hipsA = KeyEditing.sample(motion.clip.track("Hips", AnimationPath.TRANSLATION).orFail(), 1f / 30f)
+        val hipsB = KeyEditing.sample(back.clip.track("Hips", AnimationPath.TRANSLATION).orFail(), 1f / 30f)
         for (i in 0 until 3) assertEquals(hipsA[i], hipsB[i], 1e-5f)
     }
 
     @Test
     fun `Bvh_ReadsCentimetresAndChannelOrder`() {
-        // A two-joint arm in centimetres; the root turns 90 degrees about Z, which swings the child from +Y to -X.
         val text = """
             HIERARCHY
             ROOT Hips

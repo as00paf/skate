@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
 import com.pafoid.skate.engine.scripting.host.ScriptLanguage
 import com.pafoid.skate.engine.scripting.host.ScriptLoadResult
 import com.pafoid.skate.engine.scripting.host.ScriptSource
+import com.pafoid.skate.testing.orFail
 import java.util.concurrent.CancellationException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -179,7 +180,10 @@ class ScriptCompletionTest {
         assertEquals(0, assertNotNull(kotlin.signatureHelp(request("onCreate { ctx -> ctx.scene.find(|"))).activeParameter)
         assertEquals(null, kotlin.signatureHelp(request("onCreate { ctx -> ctx.scene.find(\"a|\") }")))
         assertEquals(null, kotlin.signatureHelp(request("onCreate { ctx -> ctx.scene.find(\"a\")| }")))
-        assertEquals(listOf("name"), lua.signatureHelp(request("function onCreate(ctx) ctx.input.action(|)"))!!.parameters)
+        assertEquals(
+            listOf("name"),
+            lua.signatureHelp(request("function onCreate(ctx) ctx.input.action(|)")).orFail().parameters,
+        )
     }
 
     @Test

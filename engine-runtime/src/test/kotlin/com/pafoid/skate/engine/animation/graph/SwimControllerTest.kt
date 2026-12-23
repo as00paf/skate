@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.assets.loaders.AssimpLoader
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.utils.SkeletonMath
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Matrix4f
 import org.joml.Quaternionf
@@ -22,11 +23,12 @@ import kotlin.math.abs
 
 /** Built from the shipped Mixamo swim clips on James; state names are the swim requests. */
 class SwimControllerTest {
-    private val james: Skeleton = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel("assets/Models/james.glb").skeleton!!
+    private val james: Skeleton = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true))
+        .loadModel("assets/Models/james.glb").skeleton.orFail()
     private val clips = HashMap<String, Animation>()
 
     private fun load(path: String): Animation = clips.getOrPut(path) {
-        val file = File(EngineDefaults.REPO_ASSETS_DIR, EngineDefaults.logicalPath(path)!!)
+        val file = File(EngineDefaults.REPO_ASSETS_DIR, EngineDefaults.logicalPath(path).orFail())
         SkAnimFormat.toAnimation(SkAnimFormat.decode(file.readText()), file.path)
     }
 
@@ -36,7 +38,7 @@ class SwimControllerTest {
         val onFoot = listOf("idle_0", "walking", "running", "jump", "falling idle", "skate riding")
         val animator = Animator(animations = onFoot.map { Animation(it, emptyList(), 1f, "$it.fbx") }.toMutableList()).apply { controllerPath = controller }
         assertTrue(animator.resolveController(LoggerService(), james, loadClip = ::load), controller)
-        return animator to animator.stateMachine!!
+        return animator to animator.stateMachine.orFail()
     }
 
     private fun settle(animator: Animator, machine: AnimationStateMachine, request: String) {
@@ -52,7 +54,7 @@ class SwimControllerTest {
 
     private fun assertSamePose(expected: Pose, actual: Pose, what: String) {
         for (bone in listOf("Hips", "Spine", "LeftArm", "RightUpLeg", "Head")) {
-            val i = james.getBoneByName(bone)!!.index
+            val i = james.getBoneByName(bone).orFail().index
             fun q(p: Pose) = Quaternionf(p.rotations[i * 4], p.rotations[i * 4 + 1], p.rotations[i * 4 + 2], p.rotations[i * 4 + 3])
             assertEquals(0f, abs(q(expected).dot(q(actual))) - 1f, 1e-4f, "$what: $bone")
         }
@@ -61,7 +63,6 @@ class SwimControllerTest {
     @ParameterizedTest
     @ValueSource(strings = [EngineDefaults.Animations.SKATER_CONTROLLER, HUMANOID_CONTROLLER])
     fun EachSwimState_PlaysItsClip(controller: String) {
-        // Request, swimSpeed, the clip on screen.
         val cases = listOf(
             Triple("swim_tread", 0f, "swim_tread"), Triple("swim_surface", 1f, "swim_surface"),
             Triple("swim_under_idle", 0f, "swim_under_idle"), Triple("swim_under", 1f, "swim_under"),
@@ -98,7 +99,7 @@ class SwimControllerTest {
         val (animator, machine) = machine(HUMANOID_CONTROLLER)
         machine.parameters.setFloat("swimSpeed", 0.5f)
         settle(animator, machine, "swim_surface")
-        val i = james.getBoneByName("LeftArm")!!.index
+        val i = james.getBoneByName("LeftArm").orFail().index
         fun q(p: Pose) = Quaternionf(p.rotations[i * 4], p.rotations[i * 4 + 1], p.rotations[i * 4 + 2], p.rotations[i * 4 + 3])
         val t = machine.normalizedTime
         val tread = q(clipPose("swim_tread", t))
@@ -134,7 +135,6 @@ class SwimControllerTest {
         }
         assertEquals(6, strokes, "3 loops, 2 strokes each")
 
-        // At each marker the hands move back toward the hips (the pull).
         val events = machine.controller.states.single { it.name == "swim_surface" }.events
         for (e in events) {
             val before = handReach(e.time - 0.03f)
@@ -154,7 +154,7 @@ class SwimControllerTest {
         val globals = Array(james.boneCount) { Matrix4f() }
         for (i in 0 until james.boneCount) pose.toMatrix(i, locals[i])
         SkeletonMath.computeGlobalTransforms(james.rootBone, locals, globals)
-        fun z(bone: String) = globals[james.getBoneByName(bone)!!.index].getTranslation(Vector3f()).z
+        fun z(bone: String) = globals[james.getBoneByName(bone).orFail().index].getTranslation(Vector3f()).z
         return (z("LeftHand") + z("RightHand")) / 2f - z("Hips")
     }
 
@@ -164,7 +164,7 @@ class SwimControllerTest {
         val animator = Animator(animations = listOf("idle_0", "walking", "running", "jump", "falling idle", "skate riding")
             .map { Animation(it, emptyList(), 1f, "$it.fbx") }.toMutableList()).apply { controllerPath = HUMANOID_CONTROLLER }
         assertTrue(animator.resolveController(LoggerService(), james, loadClip = null))
-        val machine = animator.stateMachine!!
+        val machine = animator.stateMachine.orFail()
         settle(animator, machine, "swim_surface")
         val rest = Pose(james.boneCount).also { RestMotion.of(james).evaluate(AnimParameters(), 0f, it) }
         assertSamePose(rest, machine.pose, "rest pose")

@@ -39,7 +39,6 @@ class ReferenceCollector(
             }
             if (file.extension.lowercase() !in scanExtensions) continue
             val text = file.readText()
-            // Engine defaults some components imply without naming them in the scene.
             EngineDefaults.IMPLIED_BY_COMPONENT.forEach { (type, refs) -> if ("\"$type\"" in text) refs.forEach(::addEngine) }
             for (token in stringLiteral.findAll(text).map { unescape(it.groupValues[1]) }) {
                 if (EngineDefaults.isReference(token)) addEngine(token)
@@ -61,7 +60,6 @@ class ReferenceCollector(
             val companion = normalizeLogical(if (dir.isEmpty()) name else "$dir/$name") ?: return@forEach
             addEngine(EngineDefaults.reference(companion))
         }
-        // An engine JSON asset (an engine `.skmat`) brings the engine defaults it names.
         if (file.extension.lowercase() in scanExtensions) {
             stringLiteral.findAll(file.readText()).map { unescape(it.groupValues[1]) }.filter(EngineDefaults::isReference).forEach(::addEngine)
         }
@@ -74,7 +72,6 @@ class ReferenceCollector(
             listOf(mtl) + resolveRelative(file, mtl)?.takeIf { it.isFile }?.let { materialMaps(it, mtl) }.orEmpty()
         }.toList()
         "mtl" -> materialMaps(file, file.name)
-        // A foliage type's baked impostor, and a scene's foliage sidecar folder.
         "skfoliage" -> listOf(file.name + FoliageImpostors.SUFFIX)
         "scene" -> File(file.parentFile, file.name + FoliageMasks.FOLDER_SUFFIX).takeIf { it.isDirectory }?.let { dir ->
             dir.walkTopDown().filter { it.isFile && !it.name.endsWith(".part") }.map { it.relativeTo(file.parentFile).invariantSeparatorsPath }.toList()
@@ -100,7 +97,6 @@ class ReferenceCollector(
         registry?.resolve(token)?.takeUnless(EngineDefaults::isReference)?.let { rel ->
             File(root, rel).takeIf { it.isFile }?.let { return it.canonicalFile }
         }
-        // A colon only appears in absolute Windows paths; anything else would make File probe an NTFS stream.
         if (token.indexOf(':') > 1) return null
         val direct = File(token)
         val candidates = if (direct.isAbsolute) listOf(direct) else listOf(File(root, token))

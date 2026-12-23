@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.config.EnvironmentPreset
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -133,7 +134,7 @@ class EnvironmentSystemTest {
         system.init(scene)
 
         system.update(0f)
-        button.onClick!!.invoke()
+        button.onClick.orFail().invoke()
 
         assertEquals(true, component.renderFog)
         assertEquals(com.pafoid.skate.engine.ecs.config.FogMode.LINEAR, component.fogMode)
@@ -151,7 +152,7 @@ class EnvironmentSystemTest {
 
         val replacement = EnvironmentComponent(renderFog = false, fogCycleButton = "FogToggle")
         scene.addComponent(replacement)
-        button.onClick!!.invoke()
+        button.onClick.orFail().invoke()
 
         assertTrue(replacement.renderFog)
     }

@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.scripting
 
 import com.pafoid.skate.engine.assets.save.SaveGame
 import com.pafoid.skate.engine.scripting.runtime.ScriptSaveData
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -32,9 +33,9 @@ class ScriptSaveDataTest {
 
         assertEquals(values.keys.toList(), loaded.keys.toList(), "keys keep their order")
         assertEquals(values, loaded)
-        assertEquals<Class<*>>(Int::class.javaObjectType, loaded.getValue("coins")!!.javaClass)
-        assertEquals<Class<*>>(Float::class.javaObjectType, loaded.getValue("speed")!!.javaClass)
-        assertEquals<Class<*>>(Long::class.javaObjectType, loaded.getValue("score")!!.javaClass)
+        assertEquals<Class<*>>(Int::class.javaObjectType, loaded.getValue("coins").orFail().javaClass)
+        assertEquals<Class<*>>(Float::class.javaObjectType, loaded.getValue("speed").orFail().javaClass)
+        assertEquals<Class<*>>(Long::class.javaObjectType, loaded.getValue("score").orFail().javaClass)
         assertEquals(emptyList(), warnings)
     }
 

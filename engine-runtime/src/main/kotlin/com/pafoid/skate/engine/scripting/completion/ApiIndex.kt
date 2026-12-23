@@ -8,9 +8,12 @@ import com.pafoid.skate.engine.scripting.api.ScriptAiTargetSpotted
 import com.pafoid.skate.engine.scripting.api.ScriptAnimationEvent
 import com.pafoid.skate.engine.scripting.api.ScriptAnimator
 import com.pafoid.skate.engine.scripting.api.ScriptAudioSource
+import com.pafoid.skate.engine.scripting.api.ScriptBinding
 import com.pafoid.skate.engine.scripting.api.ScriptCollision
 import com.pafoid.skate.engine.scripting.api.ScriptContact
 import com.pafoid.skate.engine.scripting.api.ScriptContext
+import com.pafoid.skate.engine.scripting.api.ScriptControl
+import com.pafoid.skate.engine.scripting.api.ScriptControls
 import com.pafoid.skate.engine.scripting.api.ScriptCurrency
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
 import com.pafoid.skate.engine.scripting.api.ScriptEvents
@@ -108,6 +111,7 @@ private val API: List<KClass<*>> = listOf(
     ScriptLeaderboardSubmit::class, ScriptNet::class, ScriptNetPlayer::class, ScriptNetGame::class,
     ScriptAchievements::class, ScriptQuests::class, ScriptCurrency::class, ScriptShop::class,
     ScriptStats::class, ScriptStatModifier::class, ScriptWeapons::class, ScriptWeaponAmmo::class,
+    ScriptControls::class, ScriptControl::class, ScriptBinding::class,
 )
 
 private val PACKAGE_PREFIX = Regex("\\b(?:[a-z_][a-z0-9_]*\\.)+(?=[A-Z])")
@@ -122,7 +126,7 @@ fun apiIndexFromReflection(): ApiIndex =
     ApiIndex(API.map { build(it) } + vector() + mapType("Map", mutable = false) + mapType("MutableMap", mutable = true))
 
 private fun build(kc: KClass<*>): ApiType {
-    val owner = kc.simpleName!!
+    val owner = checkNotNull(kc.simpleName) { "$kc has no name" }
     val members = mutableListOf<ApiMember>()
     kc.members.filterIsInstance<KProperty1<*, *>>().forEach { p ->
         val kw = if (p is KMutableProperty<*>) "var" else "val"
@@ -352,9 +356,15 @@ internal object Docs {
             "The game's own values (numbers, text, booleans, Vector3f, lists, maps), kept in every save and put " +
             "back by load; event saves.loaded follows a load. Shared by all scripts, emptied when Play starts.",
         "ScriptContext.game" to
-            "The game's player settings, pause and quitting: masterVolume, language, setLanguage, paused, quit.",
+            "The game's saved player settings, pause and quitting: masterVolume, frameRate, " +
+            "fullscreen, language, paused, quit.",
         "ScriptGame.masterVolume" to
-            "Volume of everything the game plays, 0 to 1 (the pause menu's slider); clamped, NaN ignored.",
+            "Volume of everything the game plays, 0 to 1 (the pause menu's slider); clamped, NaN ignored, saved.",
+        "ScriptGame.frameRate" to
+            "The player's frame rate limit, one of frameRates (the pause menu's row); applied now and saved.",
+        "ScriptGame.frameRates" to "The values frameRate takes: project, 30, 60, 120, 144, uncapped.",
+        "ScriptGame.fullscreen" to
+            "Fullscreen (true) or window (false), saved; an exported game switches now, editor Play only keeps it.",
         "ScriptGame.language" to "Language of the game's UI text, e.g. en or fr.",
         "ScriptGame.setLanguage" to
             "Switches the UI text to a language (en, fr, pt-BR) now and for the next runs; false for a bad code.",
@@ -421,6 +431,32 @@ internal object Docs {
         "ScriptStats.onChanged" to
             "Calls the handler with the stat and its old and new values whenever one changes, before a script " +
             "update; removed with the script.",
+        "ScriptContext.controls" to
+            "The actions and their bindings, for players to rebind: actions, listen, conflicts, rebind, reset.",
+        "ScriptControls.actions" to "Every action, the engine's and the project's, with its current bindings.",
+        "ScriptControls.action" to "The action with that id; null when there is none.",
+        "ScriptControls.listening" to "True while a script waits for a press.",
+        "ScriptControls.listen" to
+            "Gives the next press on the device (any, keyboard or gamepad) to onDone; it triggers nothing else. " +
+            "Escape, gamepad Start, cancel and the timeout (seconds, 0: none) give null.",
+        "ScriptControls.cancel" to "Stops waiting for a press.",
+        "ScriptControls.conflicts" to "The other actions of the same context that use the binding.",
+        "ScriptControls.rebind" to
+            "Binds the action to a binding code, in place of its binding on the same device or of the " +
+            "slot (0-based). onConflict: reject, swap, unbind or share. Kept for the next run; false when refused.",
+        "ScriptControls.reset" to "Gives the action the project's bindings back; false for an unknown action.",
+        "ScriptControls.resetAll" to "Gives every action the project's bindings back.",
+        "ScriptControl.id" to "The action id.",
+        "ScriptControl.name" to "The action's name for the player, in the current language when it is translated.",
+        "ScriptControl.context" to "The input context the action belongs to.",
+        "ScriptControl.category" to "The action's group, for a menu.",
+        "ScriptControl.project" to "True for an action of the project, false for one the engine defines.",
+        "ScriptControl.changed" to "True when the player changed its bindings.",
+        "ScriptControl.bindings" to "Its bindings; the position in the list is rebind's slot.",
+        "ScriptBinding.code" to "What rebind takes: key.space, mouse.left, pad.a, axis.rt, axis.left_y.neg.",
+        "ScriptBinding.device" to "keyboard (the mouse too) or gamepad.",
+        "ScriptBinding.name" to "Its name for the player, in the current language.",
+        "ScriptBinding.scale" to "What it gives the action: 1, or -1 for the opposite direction.",
         "ScriptContext.weapons" to
             "The weapons this entity carries: give, fire, reload, switchTo, ammo, onFired, onHit.",
         "ScriptWeapons.active" to "The id of the weapon in hand; empty when none.",

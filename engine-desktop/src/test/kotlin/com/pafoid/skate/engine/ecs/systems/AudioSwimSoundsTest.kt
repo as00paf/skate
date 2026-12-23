@@ -18,6 +18,7 @@ import com.pafoid.skate.engine.events.AnimationEvent
 import com.pafoid.skate.engine.events.BreathChanged
 import com.pafoid.skate.engine.events.SwimSurfaced
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector3f
@@ -150,7 +151,7 @@ class AudioSwimSoundsTest {
         assertTrue(beat.looping)
         assertEquals(Vector3f(2f, -1f, 0f), beat.position)
 
-        swimmer.getComponent<Transform>()!!.translation.set(4f, -1f, 0f)
+        swimmer.requireComponent<Transform>().translation.set(4f, -1f, 0f)
         frame()
         assertEquals(Vector3f(4f, -1f, 0f), beat.position, "follows the swimmer")
 

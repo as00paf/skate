@@ -13,7 +13,8 @@ import com.pafoid.skate.engine.ecs.components.IkSetup
 import com.pafoid.skate.engine.ecs.components.IkTarget
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -33,26 +34,28 @@ class IkEditPreviewTest {
     }
 
     private fun footY(): Float {
-        val index = skeleton.pose.skeleton.getBoneByName("mixamorig:LeftFoot")!!.index
+        val index = skeleton.pose.skeleton.getBoneByName("mixamorig:LeftFoot").orFail().index
         return skeleton.pose.globalTransforms[index].getTranslation(Vector3f()).y
     }
 
     @Test
     fun Preview_SolvesInEditMode_FollowsTheTarget_AndOffRestoresThePose() {
         systems.update(1f / 60f)
-        assertTrue(setup.gameObject!!.getComponent<Animator>()!!.ik.twoBone.isEmpty(), "no IK in edit mode without preview")
+        assertTrue(
+            setup.gameObject.orFail().requireComponent<Animator>().ik.twoBone.isEmpty(),
+            "no IK in edit mode without preview",
+        )
 
         setup.preview = true
         systems.update(1f / 60f)
         assertEquals(0.4f, footY(), 0.02f, "the foot reaches the target without Play")
-        target.getComponent<Transform>()!!.translation.y = 0.6f
-        // Transforms update in LATE_UPDATE, after the solve: the target's new world position is used the next frame.
+        target.requireComponent<Transform>().translation.y = 0.6f
         repeat(2) { systems.update(1f / 60f) }
         assertEquals(0.6f, footY(), 0.02f, "and follows it when it moves")
 
         setup.preview = false
         systems.update(1f / 60f)
-        assertTrue(setup.gameObject!!.getComponent<Animator>()!!.ik.twoBone.isEmpty())
+        assertTrue(setup.gameObject.orFail().requireComponent<Animator>().ik.twoBone.isEmpty())
         assertEquals(0.05f, footY(), 1e-4f, "bind pose again")
     }
 }

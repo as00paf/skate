@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.core
 
 import com.pafoid.skate.testing.GpuTest
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -39,7 +40,7 @@ class WindowFullscreenGpuTest {
         assumeTrue(glfwInit(), "no GLFW")
         val primary = glfwGetPrimaryMonitor()
         assumeTrue(primary != NULL, "no monitor")
-        val mode = glfwGetVideoMode(primary)!!
+        val mode = glfwGetVideoMode(primary).orFail()
         val wx = IntArray(1)
         val wy = IntArray(1)
         val ww = IntArray(1)

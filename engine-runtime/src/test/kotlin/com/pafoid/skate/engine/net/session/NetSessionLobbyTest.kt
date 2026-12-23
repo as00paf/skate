@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.net.LOBBY_KEY_PROTOCOL
 import com.pafoid.skate.engine.net.NetConfig
 import com.pafoid.skate.engine.net.NetTransportMode
 import com.pafoid.skate.engine.platform.LobbyVisibility
+import com.pafoid.skate.testing.orFail
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -49,7 +50,7 @@ class NetSessionLobbyTest {
         val host = peer("host")
         host.hostAndWait(mapOf("visibility" to VISIBILITY_CODE))
         val alice = peer("alice")
-        val typed = host.session.code!!.lowercase().chunked(3).joinToString("-")
+        val typed = host.session.code.orFail().lowercase().chunked(3).joinToString("-")
         assertTrue(alice.session.join(typed, mapOf("name" to "alice")))
         assertEquals(NetStatus.JOINING, alice.session.status)
         world.stepUntil { alice.session.status != NetStatus.JOINING }
@@ -70,7 +71,7 @@ class NetSessionLobbyTest {
         host.hostAndWait(mapOf("visibility" to VISIBILITY_CODE))
         lobbyData()[LOBBY_KEY_PROTOCOL] = "1"
         val bob = peer("bob")
-        assertTrue(bob.session.join(host.session.code!!))
+        assertTrue(bob.session.join(host.session.code.orFail()))
         world.step(3)
         assertEquals(JoinMessages.protocolMismatch(1, world.config.protocolVersion), bob.session.failure)
     }
@@ -79,7 +80,7 @@ class NetSessionLobbyTest {
     fun NetSessionLobby_AfterTheHostLeavesItsCodeIsGone() {
         val host = peer("host")
         host.hostAndWait(mapOf("visibility" to VISIBILITY_CODE))
-        val code = host.session.code!!
+        val code = host.session.code.orFail()
         host.session.leave()
         assertEquals(null, host.session.code)
         val alice = peer("alice")

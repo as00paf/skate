@@ -44,6 +44,30 @@ Plays the real game in a window, in real time, as a child process (a crash or a 
 
 Checks the project file, its scenes and assets folders; missing asset references are warnings
 
+## replay
+
+### `replay.export` (file, needs display)
+
+Plays a scene copy offscreen at a fixed step, records it as a replay and exports a range of it to a video file with sound, through the game's own replay exporter. The video is Motion JPEG in an .avi file. Logged errors fail the call. The scene is not changed
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | no | Scene name (default: the project's default scene) |
+| `--seconds` | float | no | Simulated seconds to play (default: 'to', else 10); the play stops just after 'to' |
+| `--dt` | float | no | Seconds per simulated frame (default 1/60) |
+| `--input` | string | no | Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} per line) or the events inline as a JSON array; actions are project input action ids |
+| `--scenario` | string | no | A scenario file that drives the play instead of scene, seconds, dt and input (docs/scenarios.md); its expectations are not checked |
+| `--from` | float | no | In mark: the video starts at this second of the play (default 0) |
+| `--to` | float | no | Out mark: the video ends at this second of the play (default: the end); at most 180 s after 'from' |
+| `--preset` | string | no | share (1920 x 1080 at 30 fps), smooth (1920 x 1080 at 60 fps) or small (1280 x 720 at 30 fps); width, height and fps override it (default share) |
+| `--width` | int | no | Video width in pixels, even |
+| `--height` | int | no | Video height in pixels, even; with a FIXED project aspect or viewport.setAspectPreview the video is the largest rect of that ratio inside width x height |
+| `--fps` | int | no | Video frames per second |
+| `--camera` | string | no | recorded: what the player saw; game: the camera the scene's Replay component picks for watching replays (game, follow, orbit or free) (default recorded) |
+| `--ui` | bool | no | Draw the game UI, the HUD (default false) |
+| `--sound` | bool | no | Include the game's sound (default true) |
+| `--out` | path | yes | Video file to write, relative to the project; .avi is added when it has no extension; an existing file is replaced |
+
 ## scenario
 
 ### `scenario.run` (file)

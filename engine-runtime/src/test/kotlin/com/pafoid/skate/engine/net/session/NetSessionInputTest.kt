@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.net.session
 import com.pafoid.skate.engine.input.InputContext
 import com.pafoid.skate.engine.input.InputReader
 import com.pafoid.skate.engine.net.NetConfig
+import com.pafoid.skate.testing.orFail
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -108,7 +109,7 @@ class NetSessionInputTest {
         a.session.joinAddress("10.0.0.2")
         quiet.stepUntil { a.session.status == NetStatus.CONNECTED }
         quiet.step(5)
-        assertFalse(h.session.inputs.reader(1)!!.isActionDown(THROW))
+        assertFalse(h.session.inputs.reader(1).orFail().isActionDown(THROW))
     }
 
     /** A local input driven by the test: [values], held actions, and [tapped] presses for this frame. */

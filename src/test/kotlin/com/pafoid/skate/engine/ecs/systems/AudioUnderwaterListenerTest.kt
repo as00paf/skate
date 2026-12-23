@@ -17,6 +17,7 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.templates.blankAssets
 import com.pafoid.skate.templates.prefabsOver
 import com.pafoid.skate.templates.showcase.FeatureShowcase
@@ -106,9 +107,10 @@ class AudioUnderwaterShowcaseTest {
         val transforms = TransformSystem()
         scene.getAllChildren().forEach { go -> go.getComponent<Transform>()?.let { transforms.updateTransform(it) } }
         val pool = scene.getAllChildren().first { it.name == FeatureShowcase.POOL }
-        val surface = pool.getComponent<Transform>()!!.worldMatrix.getTranslation(Vector3f())
+        val surface = pool.requireComponent<Transform>().worldMatrix.getTranslation(Vector3f())
 
-        val camera = scene.getAllChildren().first { it.getComponent<AudioListener>() != null }.getComponent<Transform>()!!
+        val camera =
+            scene.getAllChildren().first { it.getComponent<AudioListener>() != null }.requireComponent<Transform>()
         val system = AudioSystem(AudioEngine(logger, FakeAudioBackend().backend), logger, assets, mockk(relaxed = true)).also { it.init(scene) }
         fun frames(y: Float) = repeat(13) {
             camera.translation.set(surface.x, y, surface.z)

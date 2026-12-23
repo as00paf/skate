@@ -14,11 +14,13 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemDef
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.terrain.Biome
 import com.pafoid.skate.engine.terrain.ScatterRule
 import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.engine.terrain.scatter.ScatterItemKey
 import com.pafoid.skate.engine.terrain.scatter.ScatterRecordKind
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -58,11 +60,11 @@ class ScatterPickupTest {
 
     private fun settle() = repeat(40) { streaming.update(0f) }
     private val store get() = terrain.runtime.scatterState
-    private fun keyOf(go: GameObject): ScatterItemKey = go.getComponent<ScatterItem>()!!.key!!
+    private fun keyOf(go: GameObject): ScatterItemKey = go.requireComponent<ScatterItem>().key.orFail()
     private fun inChunk(cx: Int, cz: Int) = streaming.spawned(terrain).filter { keyOf(it).let { k -> k.cx == cx && k.cz == cz } }
 
     private fun reload(cx: Int, cz: Int) {
-        val chunk = terrain.runtime.removeChunk(cx, cz)!!
+        val chunk = terrain.runtime.removeChunk(cx, cz).orFail()
         settle()
         terrain.runtime.putChunk(chunk)
         settle()
@@ -70,7 +72,8 @@ class ScatterPickupTest {
 
     private fun walkOnto(coin: GameObject) {
         transforms.update(0f)
-        player.getComponent<Transform>()!!.translation.set(coin.getComponent<Transform>()!!.worldMatrix.getTranslation(Vector3f()))
+        val coinPosition = coin.requireComponent<Transform>().worldMatrix.getTranslation(Vector3f())
+        player.requireComponent<Transform>().translation.set(coinPosition)
         transforms.update(0f)
         interaction.update(0f)
     }
@@ -82,7 +85,7 @@ class ScatterPickupTest {
         val count = inChunk(1, 1).size
 
         walkOnto(coin)
-        assertEquals(1, player.getComponent<InventoryComponent>()!!.inventory.count("coin"), "in the inventory")
+        assertEquals(1, player.requireComponent<InventoryComponent>().inventory.count("coin"), "in the inventory")
         assertEquals(ScatterRecordKind.TAKEN, store.record(key)?.kind, "taken, not destroyed")
         assertTrue(coin.isDead || coin.parent == null, "gone from the world")
         assertNull(coin.getComponent<ScatterItem>(), "detached from the terrain first")

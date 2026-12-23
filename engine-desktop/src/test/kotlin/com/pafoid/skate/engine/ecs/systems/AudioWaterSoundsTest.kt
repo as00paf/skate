@@ -19,6 +19,7 @@ import com.pafoid.skate.engine.events.WaterEntered
 import com.pafoid.skate.engine.events.WaterExited
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
+import com.pafoid.skate.engine.requireComponent
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector3f
@@ -200,7 +201,7 @@ class AudioWaterSoundsTest {
     fun Ambience_UsesTheWatersOwnClipAndVolume_AndFollowsEditsLive() {
         pool(at = Vector3f(0f, 0f, 0f))
         val custom = pool(at = Vector3f(0f, 0f, 0f))
-        val water = custom.getComponent<WaterComponent>()!!
+        val water = custom.requireComponent<WaterComponent>()
         water.ambienceClip = otherAmbienceClip
         water.ambienceVolume = 0.1f
         frame()
@@ -223,7 +224,7 @@ class AudioWaterSoundsTest {
 
     @Test
     fun Ambience_UsesTheWatersOwnReach() {
-        val water = pool(at = Vector3f(0f, 1f, 0f), sizeX = 10f, sizeZ = 6f).getComponent<WaterComponent>()!!
+        val water = pool(at = Vector3f(0f, 1f, 0f), sizeX = 10f, sizeZ = 6f).requireComponent<WaterComponent>()
         camera.translation.set(50f, 1f, 0f) // 45 m from the edge: beyond the default 30 m
         frame()
         assertTrue(ambiences.isEmpty())
@@ -237,7 +238,7 @@ class AudioWaterSoundsTest {
         val far = Vector3f(0f, 0f, 100f) // ambience out of reach
         val plain = pool(at = far)
         val custom = pool(at = far).also {
-            it.getComponent<WaterComponent>()!!.apply {
+            it.requireComponent<WaterComponent>().apply {
                 splashClips = listOf(otherAmbienceClip)
                 splashVolume = 0.5f
             }

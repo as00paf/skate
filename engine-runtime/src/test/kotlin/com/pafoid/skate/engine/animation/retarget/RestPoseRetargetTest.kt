@@ -16,6 +16,7 @@ import com.pafoid.skate.engine.assets.data.models.animations.AnimationPath
 import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Matrix4f
 import org.joml.Quaternionf
@@ -61,7 +62,11 @@ class RestPoseRetargetTest {
             val (parent, p) = joints.getValue(name)
             val child = names.firstOrNull { joints.getValue(it).first == name }
             val dir = child?.let { Vector3f(joints.getValue(it).second).sub(p) }
-            val rot = if (dir != null) Quaternionf().rotationTo(Vector3f(0f, 1f, 0f), dir.normalize()) else Quaternionf(globals[parent]!!.getUnnormalizedRotation(Quaternionf()))
+            val rot = if (dir != null) {
+                Quaternionf().rotationTo(Vector3f(0f, 1f, 0f), dir.normalize())
+            } else {
+                globals[parent].orFail().getUnnormalizedRotation(Quaternionf())
+            }
             val g = Matrix4f().translationRotate(p, rot)
             globals[name] = g
             val local = if (parent == null) Matrix4f(g) else Matrix4f(globals.getValue(parent)).invert().mul(g)
@@ -113,7 +118,6 @@ class RestPoseRetargetTest {
             val err = worstSegmentError(target, result, t)
             assertTrue(err < 1f, "segment directions differ by $err deg at t=$t")
         }
-        // At t=0 the source is in its T-pose: the A-pose target's arms come up to horizontal.
         val (rig, g) = globals(target, result, 0f)
         assertEquals(0f, direction(rig, g, HumanoidBone.LEFT_UPPER_ARM, HumanoidBone.LEFT_LOWER_ARM).y, 0.01f)
     }
@@ -155,7 +159,7 @@ class RestPoseRetargetTest {
 
     @Test
     fun `RestPose_TPoseClipRetargetsCleanlyOntoTheSkater`() {
-        val james = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel(JAMES).skeleton!!
+        val james = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel(JAMES).skeleton.orFail()
         val result = Retargeter.retarget(sourceClip, tPose, james)
         assertTrue(result.channels.all { james.getBoneByName(it.targetNodeName) != null })
         for (t in listOf(0f, 0.5f, 1f)) {
@@ -163,7 +167,7 @@ class RestPoseRetargetTest {
             assertTrue(err < 2f, "skater segment directions differ by $err deg at t=$t")
         }
 
-        val runtime = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel(JAMES).skeleton!!
+        val runtime = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel(JAMES).skeleton.orFail()
         val pose = Pose(runtime.boneCount).also { ClipMotion.of(result, runtime).evaluate(AnimParameters(), 0.5f, it) }
         val (rig, expected) = globals(james, result, 0.5f)
         val played = Array(rig.boneCount) { Matrix4f() }

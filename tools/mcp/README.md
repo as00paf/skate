@@ -187,7 +187,7 @@ completes later.
 
 | Tool | Kind | Description | Arguments |
 |------|------|-------------|-----------|
-| `input_editBindings` | edit | Rebinds, removes, clears or resets an action's bindings in the project's binding profile | `kind`* (string): rebind\|remove\|clear\|reset<br>`action`* (string): Action id, e.g. jump or ui.pause<br>`index` (integer): Binding slot (rebind: omit to add; remove: required)<br>`binding` (object): rebind: the binding, e.g. {"type":"key","key":32}<br>`resolution` (string): rebind conflicts: REJECT\|UNBIND_OTHERS\|SWAP (default REJECT) |
+| `input_editBindings` | edit | Rebinds, removes, clears or resets an action's bindings in the project's binding profile | `kind`* (string): rebind\|remove\|clear\|reset<br>`action`* (string): Action id, e.g. jump or ui.pause<br>`index` (integer): Binding slot (rebind: omit to add; remove: required)<br>`binding` (object): rebind: the binding, e.g. {"type":"key","key":32}<br>`resolution` (string): rebind conflicts: REJECT\|UNBIND_OTHERS\|SWAP\|SHARE (default REJECT) |
 | `input_editProjectActions` | edit | The project's own input actions and contexts (the whole set) | `actions`* (object): The whole action set, as in the project's actions asset |
 | `input_setDeadZones` | edit | Gamepad stick and trigger dead zones, response curve, sensitivity and press threshold | `deadZones`* (object): The whole deadZones block, as in the .skateproject file<br>`label` (string): The control edited, for the history label |
 | `input_setRumbleProfiles` | edit | The project's rumble profiles (the whole list) | `profiles`* (object): {"profiles": [...]}: the rumble profiles, as in the .skateproject file |
@@ -311,6 +311,12 @@ completes later.
 | Tool | Kind | Description | Arguments |
 |------|------|-------------|-----------|
 | `render_raiseFarPlane` | edit | Raises the scene camera's far plane to 4000 m (ocean, streamed terrain) | `scene`* (string): Scene name |
+
+### replay
+
+| Tool | Kind | Description | Arguments |
+|------|------|-------------|-----------|
+| `replay_export` | file, needs display | Plays a scene copy offscreen at a fixed step, records it as a replay and exports a range of it to a video file with sound, through the game's own replay exporter. The video is Motion JPEG in an .avi file. Logged errors fail the call. The scene is not changed | `scene` (string): Scene name (default: the project's default scene)<br>`seconds` (number): Simulated seconds to play (default: 'to', else 10); the play stops just after 'to'<br>`dt` (number): Seconds per simulated frame (default 1/60)<br>`input` (string): Input timeline: a JSONL file (one {"frame", "action", "value"\|"press"\|"tap"} per line) or the events inline as a JSON array; actions are project input action ids<br>`scenario` (string): A scenario file that drives the play instead of scene, seconds, dt and input (docs/scenarios.md); its expectations are not checked<br>`from` (number): In mark: the video starts at this second of the play (default 0)<br>`to` (number): Out mark: the video ends at this second of the play (default: the end); at most 180 s after 'from'<br>`preset` (string): share (1920 x 1080 at 30 fps), smooth (1920 x 1080 at 60 fps) or small (1280 x 720 at 30 fps); width, height and fps override it (default share)<br>`width` (integer): Video width in pixels, even<br>`height` (integer): Video height in pixels, even; with a FIXED project aspect or viewport.setAspectPreview the video is the largest rect of that ratio inside width x height<br>`fps` (integer): Video frames per second<br>`camera` (string): recorded: what the player saw; game: the camera the scene's Replay component picks for watching replays (game, follow, orbit or free) (default recorded)<br>`ui` (boolean): Draw the game UI, the HUD (default false)<br>`sound` (boolean): Include the game's sound (default true)<br>`out`* (string): Video file to write, relative to the project; .avi is added when it has no extension; an existing file is replaced |
 
 ### scenario
 

@@ -32,7 +32,8 @@ internal class MediaCodecPcmStream(private val path: String, mono: Boolean) : Pc
             sourceChannels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
             sampleRate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
             format.setInteger(MediaFormat.KEY_PCM_ENCODING, AudioFormat.ENCODING_PCM_16BIT)
-            created = MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME)!!)
+            val mime = checkNotNull(format.getString(MediaFormat.KEY_MIME)) { "the audio track has no MIME type" }
+            created = MediaCodec.createDecoderByType(mime)
             created.configure(format, null, null, 0)
             created.start()
             codec = created
@@ -86,7 +87,8 @@ internal class MediaCodecPcmStream(private val path: String, mono: Boolean) : Pc
         while (!inputDone) {
             val index = codec.dequeueInputBuffer(0)
             if (index < 0) break
-            val size = extractor.readSampleData(codec.getInputBuffer(index)!!, 0)
+            val input = checkNotNull(codec.getInputBuffer(index)) { "the codec has no input buffer $index" }
+            val size = extractor.readSampleData(input, 0)
             if (size < 0) {
                 codec.queueInputBuffer(index, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
                 inputDone = true
@@ -98,7 +100,7 @@ internal class MediaCodecPcmStream(private val path: String, mono: Boolean) : Pc
         }
         val index = codec.dequeueOutputBuffer(info, TIMEOUT_US)
         if (index >= 0) {
-            val buffer = codec.getOutputBuffer(index)!!
+            val buffer = checkNotNull(codec.getOutputBuffer(index)) { "the codec has no output buffer $index" }
             buffer.limit(info.offset + info.size).position(info.offset)
             queue.refill(buffer.order(ByteOrder.nativeOrder()).asShortBuffer())
             codec.releaseOutputBuffer(index, false)

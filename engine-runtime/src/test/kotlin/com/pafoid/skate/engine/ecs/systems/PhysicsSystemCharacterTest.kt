@@ -8,12 +8,12 @@ import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.physics3d.CharacterGround
 import com.pafoid.skate.engine.physics3d.IPhysics3D
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.physics3d.PhysicsBackends
+import com.pafoid.skate.engine.requireComponent
 import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
@@ -52,7 +52,7 @@ class PhysicsSystemCharacterTest {
             addChild(walker)
         }
         manager.loadScene(scene)
-        val body = walker.getComponent<CharacterBody3D>()!!
+        val body = walker.requireComponent<CharacterBody3D>()
         assertNotNull(body.rawCharacter, "added on load")
         val bodiesWithCharacter = world.rigidBodyCount
 
@@ -63,7 +63,7 @@ class PhysicsSystemCharacterTest {
             manager.update(1f / 60f)
         }
 
-        val t = walker.getComponent<Transform>()!!.translation
+        val t = walker.requireComponent<Transform>().translation
         assertEquals(CharacterGround.ON_GROUND, body.groundState)
         assertEquals(0f, t.y, 0.05f, "landed on its feet: $t")
         assertTrue(t.x > 0.5f, "walked: $t")

@@ -14,7 +14,7 @@ import com.pafoid.skate.engine.events.HitEvent
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemDef
 import com.pafoid.skate.engine.gameplay.items.ItemStack
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -37,7 +37,7 @@ class HealthSystemTest {
     fun Health_AHitLowersHealthAndPublishesDamagedSynchronously() {
         val target = dummy()
         events.publish(HitEvent(null, target, 30f))
-        assertEquals(70f, target.getComponent<HealthComponent>()!!.current)
+        assertEquals(70f, target.requireComponent<HealthComponent>().current)
         assertEquals(listOf(DamagedEvent(target, 30f, 70f)), damaged, "applied before publish returns")
         assertTrue(died.isEmpty())
     }
@@ -49,7 +49,7 @@ class HealthSystemTest {
         events.publish(HitEvent(attacker, target, 30f))
         events.publish(HitEvent(attacker, target, 30f))
         events.publish(HitEvent(attacker, target, 30f))
-        val health = target.getComponent<HealthComponent>()!!
+        val health = target.requireComponent<HealthComponent>()
         assertEquals(0f, health.current)
         assertTrue(health.dead)
         assertEquals(listOf(DiedEvent(target, attacker)), died)
@@ -59,7 +59,7 @@ class HealthSystemTest {
     @Test
     fun Health_EquipmentResistanceReducesItsDamageType() {
         val target = dummy().addComponent(EquipmentComponent(linkedMapOf("TORSO" to ItemStack("fire.vest", 1))))
-        target.getComponent<HealthComponent>()!!.resistances["fire"] = 0.2f
+        target.requireComponent<HealthComponent>().resistances["fire"] = 0.2f
         events.publish(HitEvent(null, target, 40f, "fire"))
         events.publish(HitEvent(null, target, 40f, "physical"))
         assertEquals(listOf(12f, 40f), damaged.map { it.applied })

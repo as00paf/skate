@@ -20,12 +20,10 @@ class AnimationStateMachine(
     val parameters: AnimParameters = AnimParameters(),
     /** Null or missing: the layer's whole body. */
     layerMasks: List<BoneMask?> = emptyList(),
-    // ADDITIVE layer: its states give their movement from their clip's first frame.
-    private val additive: Boolean = false,
-    // The layer weight fades its "off" states, so a fade to or from one shows the other side only.
-    private val offStates: Set<String> = emptySet(),
+    layer: LayerDef? = null,
 ) {
-    // States without a clip play the rest pose unless the caller supplied one for "".
+    private val additive = layer?.blend == LayerBlend.ADDITIVE
+    private val offStates: Set<String> = layer?.offStates.orEmpty()
     private val motions: Map<String, Motion> =
         if (asset.states.any { it.motion.isEmpty() } && "" !in motions) motions + ("" to RestMotion()) else motions
     private val states = asset.states.associateBy { it.name }
@@ -34,15 +32,13 @@ class AnimationStateMachine(
     private val toPose = Pose(boneCount)
     private val frozen = Pose(boneCount)
     private val reference = Pose(boneCount)
-    // The pose before the layers, the source of an interrupted fade.
     private val basePose = Pose(boneCount)
 
     val layers: List<AnimationStateMachine> = asset.layers.map {
-        AnimationStateMachine(it.asController(), motions, boneCount, parameters, additive = it.blend == LayerBlend.ADDITIVE, offStates = it.offStates)
+        AnimationStateMachine(it.asController(), motions, boneCount, parameters, layer = it)
     }
     private val layerMasks: List<BoneMask?> = asset.layers.indices.map { layerMasks.getOrNull(it) }
 
-    // An OVERRIDE layer without a mask covers the whole body.
     private val wholeBody: BoneMask by lazy { BoneMask.all(boneCount) }
     private val layerOff: List<Set<String>> = asset.layers.map { it.offStates }
 
@@ -63,7 +59,6 @@ class AnimationStateMachine(
     private val ikChains: Set<String> = asset.states.flatMapTo(HashSet()) { it.ik.keys } +
         asset.states.flatMap { this.motions[it.motion]?.ikCurveChains.orEmpty() }
 
-    // Unwrapped progress of the transition source this update, so exit times still fire when a loop wraps.
     private var sourceProgress = 0f
 
     val isTransitioning get() = nextState != null
@@ -120,7 +115,6 @@ class AnimationStateMachine(
         private set
     private val rootPart = RootDelta()
 
-    // Unrolled: loops not wrapped, one-shots clamped.
     private var advancedTo = 0f
 
     val firedEvents = mutableListOf<FiredEvent>()
@@ -199,7 +193,6 @@ class AnimationStateMachine(
         return motions.getValue(def.motion).rootMotion(parameters, from, to, def.loop, root.first, root.second, rootPart)
     }
 
-    // The unrolled range [from, to) may span several cycles.
     private fun fire(state: StateDef, from: Float, to: Float) {
         for (e in state.events) {
             var k = ceil(from - e.time).toInt()
@@ -231,7 +224,6 @@ class AnimationStateMachine(
     private fun startTransition(tr: TransitionDef) {
         tr.conditions.filter { it.op == ConditionOp.TRIGGER }.forEach { parameters.consumeTrigger(it.parameter) }
         if (nextState != null) {
-            // Interrupted mid-fade: what is on screen becomes the fade source, so there is no pop.
             frozen.set(basePose)
             fadeFromFrozen = true
             frozenIk = ikChains.associateWith(::ikWeight)

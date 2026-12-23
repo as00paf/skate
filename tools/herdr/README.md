@@ -15,6 +15,7 @@
 | `tools/herdr/herd.sh` | Creates the herdr layout and starts the agents |
 | `tools/herdr/build.sh`, `builder.sh`, `builder.py` | `skate-builder`, the herd's build queue (TLG-33): every agent builds and tests through `build.sh`; `builder.sh serve` runs the queue in the `builder` tab, `builder.sh restart` (lead) drains it and re-execs on the new code |
 | `tools/herdr/dispatch.sh` | Sends a task to an agent with a fresh context (`/clear` first; `--keep` for the same session). `--await` (TLG-80) blocks until the agent is done or blocked and prints the status lines it wrote after the prompt (exit 0 done, 3 blocked, 4 no status line). An agent still working when `AWAIT_TIMEOUT_MS` (default 3 h) runs out exits 5 with a 'still working' line, not as a failure (TLG-107). Status lines name a task ID or, for `skate-integrator`, a round (`DONE 60b-40-qa:`). Before sending, a master check (TLG-155) reads the task in the prompt (the first `**XXX-N**`) and warns, never refuses, when a dep is not done, when a dep's task commit (`DEP:` or a slice `DEPa:`) is on a local branch but not on master (naming the branch), or when the task's Do or the prompt names a repo path master lacks (naming the branch that has it, else "a new file?"). It runs during `/clear` (Windows `git.exe` under WSL: about 1 s) and waits at most `CHECK_TIMEOUT` (10 s); `--no-check` skips it. Test: `tools/herdr/dispatch.test.sh` |
+| `tools/herdr/gate.init.gradle.kts` | Gradle init script the builder passes to `gpu` and `run` jobs (TLG-165): compile first, then wait for the GPU slot |
 | `tools/herdr/builder.test.sh` | Offline test of the build queue against a fake Gradle (python3, git) |
 | `tools/herdr/sync-agents.sh` | Regenerates the OpenCode and Claude Code agents from the Copilot ones; refuses agents without the question rule or the task-observer section |
 | `tools/herdr/session-start.sh`, `.claude/settings.json` | Claude Code `SessionStart` hook: in herdr panes (`HERDR_ENV=1`) tells the session to load `task-observer` first, with the number of open observations and of `~/.claude/skill-updates/PENDING.md` entries not installed; silent otherwise |
@@ -121,6 +122,7 @@ tools/herdr/build.sh guards [--changed]                                # every a
 tools/herdr/build.sh lint [--module M] [--baseline]                    # detekt in every project but :android, and :online (TLG-95, TLG-111, TLG-140)
 tools/herdr/build.sh lint --local | --fix [--module M] [--base B]     # detekt CLI on your changed files, no queue (TLG-129, TLG-108)
 tools/herdr/build.sh wait <id> | status [<id>] | log <id> [--failed] | cancel <id> | ping
+tools/herdr/build.sh summary [YYYY-MM-DD]                             # a day's jobs, run and wait time per lane (TLG-165)
 tools/herdr/build.sh gpu --rhi vulkan --ci --tests "com.pafoid.skate.engine.render.rhi.*"   # SKATE_RHI=vulkan, CI=true
 tools/herdr/build.sh test --profile --tests "com.pafoid.skate.<pkg>.SlowTest"               # JFR of every test JVM
 tools/herdr/build.sh android compile | test | clean | assemble | template | device        # the :android module (AND-1)
@@ -348,6 +350,25 @@ tools/herdr/build.sh scenario <project> [Scenarios/x.scenario.json]...          
   (TLG-105: a one-line engine-runtime edit took 386 s, now 62 s). The local Gradle build cache
   (`org.gradle.caching`) is shared by every worktree on the host; test results are never taken from it. Timings and
   the settings measured and left off (configuration cache, `org.gradle.parallel`): `docs/testing/TLG-105.md`.
+- GPU gate (TLG-165): `gpu`, `run` and `android device` jobs use the GPU or the screen one at a time, but only for the
+  test JVM, the window or the device. They compile on a normal slot first: Gradle runs with `gate.init.gradle.kts`,
+  which stops `testGpu`, `run` and `runGame` right before their JVM starts until the builder grants the GPU, in queue
+  order. A device job builds its two APKs first and touches adb only after the grant; a device run without `--tests`
+  still runs alone. At most two jobs (`SKATE_BUILDER_GPU_AHEAD`) compile, or wait compiled, behind the one on the GPU.
+  A waiting job takes no slot, so a grant can make one job more than `SKATE_BUILDER_SLOTS`. The wait does not count
+  against the lane's limit; the result prints it (`compiled, then waited 40 s for the GPU and held it 35 s`) and
+  `status` shows each job's stage. The tree is checked from the start of the job to its end, wait included.
+  `SKATE_BUILDER_GATE=0` in the builder's environment brings the old behaviour back (the GPU slot for the whole job).
+  A GPU test never runs beside a window: nobody has shown that pictures and timings stay the same.
+- Joined GPU jobs (TLG-165): when a `gpu` job starts, the other `gpu` jobs its worktree has in the queue (same `--rhi`
+  and `--ci`, no `--profile`) run in the same Gradle job. Each keeps its id and gets its own result: another job's
+  failing test does not fail it, a pattern that matched no test does, and a compile error or a dead test JVM fails all
+  of them. Times, totals and the log are the whole run's (the note says so).
+- Waits and the daily summary (TLG-165): `status` ends with a line per lane (running, in line for the GPU, queued and the
+  longest wait, today's average and longest wait). `build.sh summary [YYYY-MM-DD]` prints a day's jobs, run and wait
+  time and GPU time per lane, and the repeats: runs of a request on a tree that an earlier run of it already gave a
+  verdict for. The builder keeps a line per finished job in `history/<day>.jsonl` in the spool and never removes them;
+  for jobs that ended before this landed, the summary reads the results still on disk.
 - Host failures (`stop command received`, compile OOM, broken compiler daemon, locked test results, stale classes,
   unreachable daemon, a Smart App Control native-load block) are retried once with the matching fix (a compile OOM
   or a broken compiler: in-process Kotlin, away from the shared Kotlin daemon; stale classes: `clean` and
@@ -363,7 +384,7 @@ tools/herdr/build.sh scenario <project> [Scenarios/x.scenario.json]...          
   the slot is free while the end snapshot and the result are written, so one job's snapshots never stall another's
   start or result. The job's next run in the same worktree waits for that result.
 - Spool: `~/.skate-builder` (`SKATE_BUILDER_HOME`): `queue/`, `running/`, `jobs/<id>/log.txt` and `result.json`
-  (kept 24 h), `state.json`.
+  (kept 24 h), `history/<day>.jsonl` (kept), `state.json`.
 - No verb launches the editor or the game: agents never run them on the human's machine.
 - Test: `tools/herdr/builder.test.sh`.
 

@@ -44,7 +44,6 @@ class ExportEditorChoicesTest {
         GameSettingsStore(gameSettingsFileIn(dir), logger).update {
             it.copy(locale = "fr", localeChosen = true, options = mapOf("skate.controls" to "thps", "engine.frameRate" to "60"))
         }
-        // A player already picked a frame rate in an earlier export of the same folder.
         val out = File(dir, "Builds").apply { mkdirs() }
         GameSettingsStore(gameSettingsFileIn(out), logger).update { it.copy(options = mapOf("engine.frameRate" to "144")) }
 

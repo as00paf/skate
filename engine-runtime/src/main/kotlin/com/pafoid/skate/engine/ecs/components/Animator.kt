@@ -195,7 +195,6 @@ data class Animator(
                 val sy = sin(yaw)
                 val local = Vector3f(d.x * cy - d.z * sy, d.y, d.x * sy + d.z * cy).div(objectScale)
                 val end = authored(cursor, e, RootDelta())
-                // A window bends only what root motion takes out of the pose.
                 val axes = w.copy(horizontal = w.horizontal && rootMotion.horizontal, vertical = w.vertical && rootMotion.vertical, yaw = w.yaw && rootMotion.yaw)
                 val error = MotionWarp.error(axes, WarpPoint(cursor, Vector3f()), WarpPoint(e, Vector3f(end.translation), end.yaw),
                     WarpPoint(e, local, MotionWarp.wrap(target.yaw - yaw)), warpLimits)
@@ -335,7 +334,6 @@ data class Animator(
         skeleton: Skeleton,
         extraMotions: Map<String, Motion> = emptyMap(),
     ): AnimationStateMachine {
-        // Clips the controller brings come first so a clip of the same name on the Animator wins.
         val clips = (controllerClips + animations).associate { clip ->
             val motion: Motion = ClipMotion.of(clip, skeleton)
             clip.name to (asset.clipFits[clip.name]?.let { FittedMotion.of(motion, it, skeleton) } ?: motion)
@@ -374,7 +372,6 @@ data class Animator(
             val asset = animationControllerFromJson(text)
             controllerClips = loadControllerClips(asset, path, logger, loadClip)
             val have = (animations + controllerClips).map { it.name }.toSet()
-            // Before the scene's resolve loads them, the listed clips play the rest pose. A clip the loader cannot find still fails.
             val unloaded = if (loadClip != null) emptyList() else asset.clips.map { File(it).nameWithoutExtension }.filter { it !in have && it !in asset.poses }
             val problems = asset.issues(have + unloaded)
             if (problems.isNotEmpty()) {
@@ -455,7 +452,6 @@ data class Animator(
         currentAnimation = null
 
         for (path in animationPaths) {
-            // A clip found nowhere is dropped with a warning.
             if (!File(path).isFile && !File(assetsManager.paths.localPath(path)).isFile) {
                 logger.log("Animation clip not found, dropped: $path", LogLevel.WARN)
                 continue

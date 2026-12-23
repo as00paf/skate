@@ -124,8 +124,6 @@ class ExportSettingsTest {
         val splash = File(dir, "Art/splash.png").also { it.writeText("splash") }
         val result = exporter().export(project { splashPath = splash.absolutePath; splashSeconds = 0f })
         assertTrue(result.settingsWarnings.isEmpty())
-        // The saved project still names its custom splash (kept for when it is turned back on), so that small file may
-        // ship; the engine splash does not, and the packed project tells the game to show none.
         assertFalse(EngineDefaults.Textures.SPLASH_SCREEN in packedPaths())
         assertEquals("", packedProject().splashPath)
         assertEquals(0f, packedProject().splashSeconds)
@@ -142,7 +140,6 @@ class ExportSettingsTest {
     @Test
     fun Art_WithoutTheEngineSplashTheGameStartsWithoutOneAndSaysSo() {
         val p = project()
-        // An engine root without assets/: only the classpath copy of the icon exists.
         val art = AssetsPacker(LoggerService(), File(dir, "no-strings"), engineRoot = File(dir, "no-engine")).art(p)
         assertEquals(EngineDefaults.Textures.APP_ICON, art.iconPath)
         assertEquals("", art.splashPath)
