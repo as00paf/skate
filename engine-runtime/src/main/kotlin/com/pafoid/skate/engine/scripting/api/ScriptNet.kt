@@ -7,8 +7,8 @@ import org.joml.Vector3f
  * send messages, read each player's input on the host and spawn objects for everyone. Offline (no session started) the
  * local game is its own host with one local player, so the same script runs in single player.
  *
- * Results arrive as events on `ctx.events`: `net.hosted`, `net.connected`, `net.failed {reason}`,
- * `net.disconnected {reason}`, `net.code {code}`, `net.playerJoined {id}`, `net.playerLeft {id, reason}`,
+ * Results arrive as events on `ctx.events`: `net.hosted`, `net.connected`, `net.failed {cause, reason}`,
+ * `net.disconnected {cause, reason}`, `net.code {code}`, `net.playerJoined {id}`, `net.playerLeft {id, reason}`,
  * `net.playerChanged {id}`, `net.shared {key}`, `net.sceneReady` and `net.inviteAccepted {id, joined}`. Values sent
  * over the network are null, booleans, numbers, text, vectors (sent as `{x, y, z}` maps) and lists or string-keyed maps
  * of those, at most 1000 bytes each. Nothing here throws: a refused call returns false (or null) and the console says
@@ -21,6 +21,12 @@ interface ScriptNet {
 
     /** Why the last join failed or the game ended; null after a clean [leave]. */
     val failure: String?
+
+    /**
+     * [failure] as a stable code to compare, the `cause` of `net.failed` and `net.disconnected`: `hostUnreachable`,
+     * `codeNotFound`, `versionMismatch`, `serverFull`, `hostLeft`, ... Null when [failure] is.
+     */
+    val failureCause: String?
 
     /** True while hosting or connected; false offline and while joining. */
     val isOnline: Boolean
@@ -46,20 +52,29 @@ interface ScriptNet {
      */
     fun host(options: Map<String, Any?> = emptyMap()): Boolean
 
-    /** Joins by a join code (a Steam lobby's code, or the online service's). The result arrives as `net.connected`. */
-    fun join(code: String): Boolean
+    /**
+     * Joins by a join code (a Steam lobby's code, or the online service's). [options]: `name`, the player's name
+     * (without one, the leaderboard name or the Steam name). The result arrives as `net.connected` or `net.failed`.
+     */
+    fun join(code: String, options: Map<String, Any?> = emptyMap()): Boolean
 
-    /** Joins a host directly: `203.0.113.5` (the project's port), `203.0.113.5:27016` or `[2001:db8::5]:27015`. */
-    fun joinAddress(address: String): Boolean
+    /**
+     * Joins a host directly: `203.0.113.5` (the project's port), `203.0.113.5:27016` or `[2001:db8::5]:27015`.
+     * [options] as for [join].
+     */
+    fun joinAddress(address: String, options: Map<String, Any?> = emptyMap()): Boolean
 
     /** Lists public Steam games whose tags include every entry of [tags]; empty without Steam. */
     fun findGames(tags: Map<String, String> = emptyMap(), onResult: (List<ScriptNetGame>) -> Unit)
 
-    /** Joins a game from [findGames]. */
-    fun joinGame(game: ScriptNetGame): Boolean
+    /** Joins a game from [findGames]. [options] as for [join]. */
+    fun joinGame(game: ScriptNetGame, options: Map<String, Any?> = emptyMap()): Boolean
 
-    /** Joins the Steam lobby [lobbyId], the `id` of `net.inviteAccepted` (after [leave] when already in a game). */
-    fun joinLobby(lobbyId: String): Boolean
+    /**
+     * Joins the Steam lobby [lobbyId], the `id` of `net.inviteAccepted` (after [leave] when already in a game).
+     * [options] as for [join].
+     */
+    fun joinLobby(lobbyId: String, options: Map<String, Any?> = emptyMap()): Boolean
 
     /** Opens Steam's invite-friends dialog for the game in progress; false offline or without Steam. */
     fun invite(): Boolean
@@ -157,6 +172,7 @@ object NoScriptNet : ScriptNet {
 
     override val status: String get() = "offline"
     override val failure: String? get() = null
+    override val failureCause: String? get() = null
     override val isOnline: Boolean get() = false
     override val isHost: Boolean get() = true
     override val code: String? get() = null
@@ -167,11 +183,11 @@ object NoScriptNet : ScriptNet {
         set(value) = Unit
 
     override fun host(options: Map<String, Any?>): Boolean = false
-    override fun join(code: String): Boolean = false
-    override fun joinAddress(address: String): Boolean = false
+    override fun join(code: String, options: Map<String, Any?>): Boolean = false
+    override fun joinAddress(address: String, options: Map<String, Any?>): Boolean = false
     override fun findGames(tags: Map<String, String>, onResult: (List<ScriptNetGame>) -> Unit) = onResult(emptyList())
-    override fun joinGame(game: ScriptNetGame): Boolean = false
-    override fun joinLobby(lobbyId: String): Boolean = false
+    override fun joinGame(game: ScriptNetGame, options: Map<String, Any?>): Boolean = false
+    override fun joinLobby(lobbyId: String, options: Map<String, Any?>): Boolean = false
     override fun invite(): Boolean = false
     override fun leave() = Unit
     override fun loadScene(name: String): Boolean = false
