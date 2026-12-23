@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.ui.menus
 
+import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.ui.actions.EditorActions
@@ -10,7 +11,9 @@ import imgui.ImGui
 
 object UiCreateMenu {
     fun render(stringManager: StringManager, parent: GameObject?) {
-        if (!ImGui.beginMenu(stringManager.label("context.create_ui", "${Icons.WINDOW_MAXIMIZE} "))) return
+        val open = ImGui.beginMenu(stringManager.label("context.create_ui", "${Icons.WINDOW_MAXIMIZE} "))
+        UiProbe.item("context.create_ui", stringManager.getString("context.create_ui"))
+        if (!open) return
         val target = MenuTarget(null, parent)
         EditorActions.group(EditorActions.GROUP_UI).forEach { MenuItems.render(stringManager, it, target) }
         ImGui.endMenu()

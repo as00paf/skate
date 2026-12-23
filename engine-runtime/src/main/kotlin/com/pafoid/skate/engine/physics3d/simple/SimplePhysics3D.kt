@@ -22,6 +22,7 @@ import com.pafoid.skate.engine.physics3d.RollingDrag
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
 import com.pafoid.skate.engine.physics3d.WorldPose
 import com.pafoid.skate.engine.physics3d.constraints.IPhysicsConstraint
+import com.pafoid.skate.engine.physics3d.isPartOf
 import com.pafoid.skate.engine.physics3d.queryBody
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -193,6 +194,10 @@ class SimplePhysics3D : IPhysics3D {
         (handle as? SimpleBody)?.let(::unregister)
     }
 
+    override fun attachPart(handle: IRigidBodyHandle, owner: GameObject?) {
+        (handle as? SimpleBody)?.partOf = owner
+    }
+
     override fun addConstraint(constraint: IPhysicsConstraint) =
         throw UnsupportedOperationException("SimplePhysics3D does not support joints")
 
@@ -258,8 +263,7 @@ class SimplePhysics3D : IPhysics3D {
     private fun collide(x: SimpleBody, y: SimpleBody, current: MutableSet<Pair<SimpleBody, SimpleBody>>) {
         val a = if (x.id < y.id) x else y
         val b = if (a === x) y else x
-        if (a.isStatic && b.isStatic) return
-        if (a.collisionMask and b.collisionLayer == 0 || b.collisionMask and a.collisionLayer == 0) return
+        if (!mayTouch(a, b)) return
         val contact = contact(a, b) ?: return
         val pair = a to b
         current.add(pair)
@@ -277,6 +281,11 @@ class SimplePhysics3D : IPhysics3D {
         val gb = b.owner
         if (isNew && ga != null && gb != null) contactListener?.onCollisionStarted(ga, gb, contact.point, contact.normal, impulse)
     }
+
+    private fun mayTouch(a: SimpleBody, b: SimpleBody): Boolean =
+        !(a.isStatic && b.isStatic) &&
+            a.collisionMask and b.collisionLayer != 0 && b.collisionMask and a.collisionLayer != 0 &&
+            !isPartOf(a.owner, b.partOf) && !isPartOf(b.owner, a.partOf)
 
     /** Contact between [a] and [b] with the normal pointing from a to b, or null when they do not touch. */
     private fun contact(a: SimpleBody, b: SimpleBody): BoxContact? {
@@ -370,7 +379,7 @@ class SimplePhysics3D : IPhysics3D {
         val box = (shape as? ColliderShape.Box)?.let { OrientedBox(it.halfExtents).apply { place(position, rotation) } }
         val found = LinkedHashMap<GameObject, Vector3f>()
         fun test(b: SimpleBody) {
-            if (b === excluded || b.isTrigger || b.collisionLayer and layerMask == 0) return
+            if (b.isSkipped(excluded, layerMask)) return
             val go = b.owner ?: return
             val touches = b.staticSurface?.let { it.sphereContact(position, radius) != null }
                 ?: box?.let { it.sphereContact(b.position, b.radius) != null }
@@ -382,6 +391,10 @@ class SimplePhysics3D : IPhysics3D {
         return ScenePhysicsQueries.nearestFirst(position, found)
     }
 
+    private fun SimpleBody.isSkipped(excluded: IRigidBodyHandle?, layerMask: Int): Boolean =
+        this === excluded || isTrigger || collisionLayer and layerMask == 0 ||
+            isPartOf((excluded as? SimpleBody)?.owner, partOf)
+
     private fun sweep(radius: Float, from: Vector3f, to: Vector3f, layerMask: Int, excludeBody: IPhysicsBody3D?): List<PhysicsHit> {
         refreshLayout()
         val excluded = excludeBody.queryBody()
@@ -391,7 +404,7 @@ class SimplePhysics3D : IPhysics3D {
         dir.div(length)
         val hits = ArrayList<PhysicsHit>()
         fun test(b: SimpleBody) {
-            if (b === excluded || b.isTrigger || b.collisionLayer and layerMask == 0) return
+            if (b.isSkipped(excluded, layerMask)) return
             sweepBody(b, radius, from, dir, length)?.let(hits::add)
         }
         movers.forEach(::test)
@@ -442,6 +455,7 @@ class SimplePhysics3D : IPhysics3D {
 /** A sphere of [radius], or, when static with a [surface], that oriented box or heightfield. */
 internal class SimpleBody(override val mass: Float, val radius: Float, private val surface: StaticSurface? = null) : IRigidBodyHandle {
     var owner: GameObject? = null
+    var partOf: GameObject? = null
     override var gravityScale = 1f
     var id = 0
     var queryStamp = 0

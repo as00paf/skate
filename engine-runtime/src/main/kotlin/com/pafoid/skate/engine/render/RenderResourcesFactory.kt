@@ -36,6 +36,7 @@ import com.pafoid.skate.engine.render.renderer.passes.PresentedViewport
 import com.pafoid.skate.engine.render.renderer.passes.SceneFrame
 import com.pafoid.skate.engine.render.renderer.passes.SelectionOutlinePass
 import com.pafoid.skate.engine.render.renderer.passes.ShadowPass
+import com.pafoid.skate.engine.render.renderer.passes.SurfaceMarksPass
 import com.pafoid.skate.engine.render.renderer.passes.TerrainPass
 import com.pafoid.skate.engine.render.renderer.passes.TransparentPass
 import com.pafoid.skate.engine.render.renderer.passes.UiPass
@@ -400,6 +401,13 @@ class RenderResourcesFactory(
                 graphics = { postProcessConfig.quality }
                 weatherTexture = { path -> assetsManager.getTexture(path).rhi }
             },
+            surfaceMarks = SurfaceMarksPass(
+                shader = { assetsManager.getShader(EngineDefaults.Shaders.SURFACE_MARKS) },
+                frameBuffer = frameBuffer,
+                sceneFrame = sceneFrame,
+                cameraManager = cameraManager,
+                useFbo = useFbo,
+            ),
             worldText = worldTextPass,
             water = waterPass,
             transparent = TransparentPass(renderers.model, frameBuffer, sceneFrame, useFbo),

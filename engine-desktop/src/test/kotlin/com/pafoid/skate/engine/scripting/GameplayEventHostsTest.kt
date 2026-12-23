@@ -101,7 +101,7 @@ class GameplayEventHostsTest {
         HitEvent(null, rival, 5.5f, "fire", a, b),
         attack,
         AttackResolved(attack, listOf(rival, hero)),
-        DamagedEvent(rival, applied = 5.5f, remaining = 94.5f),
+        DamagedEvent(rival, applied = 5.5f, remaining = 94.5f, origin = a),
         DiedEvent(rival, killer = hero),
         WeaponFired(hero, "pistol", a, b),
         WeaponDryFire(hero, "pistol"),
