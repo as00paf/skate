@@ -821,7 +821,10 @@ class BulletPhysics3D(
         pendingCount = 0
     }
 
-    /** Drops contact state for a removed object, reporting trigger exits so listeners do not keep stale overlaps. */
+    /**
+     * Drops contact state for a removed object, reporting trigger exits so listeners do not keep stale overlaps. Bodies
+     * that rested against it wake up.
+     */
     private fun forgetContacts(go: GameObject) {
         val gone = overlapObjects.filterValues { it.first === go || it.second === go }
         gone.forEach { (key, pair) ->
@@ -830,7 +833,11 @@ class BulletPhysics3D(
             if (pair.second === go) contactListener?.onTriggerExit(pair.first, go)
         }
         collisionsNow.retainWhere { (it shr 32).toInt() != go.uId && (it and 0xFFFFFFFFL).toInt() != go.uId }
-        collisionObjects.values.removeAll { it.first === go || it.second === go }
+        collisionObjects.values.removeAll { (first, second) ->
+            if (first !== go && second !== go) return@removeAll false
+            ownedBodies[if (first === go) second else first]?.takeIf { !it.isStatic }?.activate(true)
+            true
+        }
     }
 
     override fun debugDraw(dt: Float) {

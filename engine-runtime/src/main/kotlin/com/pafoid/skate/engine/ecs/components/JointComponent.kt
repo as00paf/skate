@@ -38,6 +38,10 @@ data class JointComponent(
     @Transient
     var constraint: IPhysicsConstraint? = null
 
+    /** Where a joint without a connected body holds on to the world, kept while its body is out of the simulation. */
+    @Transient
+    internal var worldAnchor: Vector3f? = null
+
     fun createConstraint(bodyA: IRigidBodyHandle, bodyB: IRigidBodyHandle): IPhysicsConstraint = when (jointType) {
         JointType.FIXED -> FixedConstraint3D(bodyA, bodyB, Vector3f(anchor), Vector3f(connectedAnchor))
         JointType.HINGE -> HingeConstraint3D(

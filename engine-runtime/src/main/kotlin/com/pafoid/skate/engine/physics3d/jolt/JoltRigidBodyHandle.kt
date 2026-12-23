@@ -225,7 +225,7 @@ internal class JoltRigidBodyHandle(
         wake()
     }
 
-    private fun wake() {
+    internal fun wake() {
         if (!body.isStatic) bodies.activateBody(id)
     }
 }

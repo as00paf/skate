@@ -90,6 +90,20 @@ data class RagdollComponent(
     /** Simulated seconds since the bones joined the world, for [ragdollAfterSeconds]. */
     @Transient
     internal var playTime = 0f
+
+    /** Bone body poses relative to the object, kept while it is inactive so the ragdoll resumes as it lay. */
+    @Transient
+    internal var parkedPose: Map<String, Matrix4f> = emptyMap()
+
+    /** Forgets bones and joints that left the world; the physics system builds new ones. */
+    internal fun forgetBones() {
+        boneBodies.clear()
+        joints.clear()
+        bonesBuilt = false
+        boundBodyCount = -1
+        boundJointCount = -1
+        motorsActive = false
+    }
 }
 
 const val DEFAULT_RAGDOLL_MASS = 70f
