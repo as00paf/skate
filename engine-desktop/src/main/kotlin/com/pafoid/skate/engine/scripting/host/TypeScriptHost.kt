@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptAiStateChange
 import com.pafoid.skate.engine.scripting.api.ScriptAiTargetSpotted
 import com.pafoid.skate.engine.scripting.api.ScriptAnimationEvent
 import com.pafoid.skate.engine.scripting.api.ScriptAnimator
+import com.pafoid.skate.engine.scripting.api.ScriptAudioSource
 import com.pafoid.skate.engine.scripting.api.ScriptBinding
 import com.pafoid.skate.engine.scripting.api.ScriptCollision
 import com.pafoid.skate.engine.scripting.api.ScriptContact
@@ -28,6 +29,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptLeaderboardResult
 import com.pafoid.skate.engine.scripting.api.ScriptLeaderboardSubmit
 import com.pafoid.skate.engine.scripting.api.ScriptLeaderboards
 import com.pafoid.skate.engine.scripting.api.ScriptLog
+import com.pafoid.skate.engine.scripting.api.ScriptMaterial
 import com.pafoid.skate.engine.scripting.api.ScriptMountRider
 import com.pafoid.skate.engine.scripting.api.ScriptNavAgent
 import com.pafoid.skate.engine.scripting.api.ScriptNavPath
@@ -279,7 +281,7 @@ private fun buildHostAccess(): HostAccess {
         ScriptLeaderboardEntry::class, ScriptLeaderboardSubmit::class, ScriptNet::class, ScriptNetPlayer::class,
         ScriptNetGame::class, ScriptAchievements::class, ScriptQuests::class, ScriptCurrency::class,
         ScriptShop::class, ScriptStats::class, ScriptStatModifier::class, ScriptStatChange::class,
-        ScriptWeapons::class, ScriptWeaponAmmo::class,
+        ScriptWeapons::class, ScriptWeaponAmmo::class, ScriptAudioSource::class, ScriptMaterial::class,
         ScriptControls::class, ScriptControl::class, ScriptBinding::class,
         ScriptReplay::class, ScriptReplayVideo::class,
     ).forEach { type ->

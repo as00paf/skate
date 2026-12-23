@@ -55,6 +55,10 @@ internal class JoltRigidBodyHandle(
      */
     var isCharacterInner = false
 
+    /** Set by [JoltPhysics3D.attachPart]; read by the contact listener on Jolt's worker threads. */
+    @Volatile
+    var partOf: GameObject? = null
+
     val id: Int = body.id
 
     private val tempR = RVec3()

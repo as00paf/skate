@@ -90,8 +90,9 @@ class UIMapComponent(
 }
 
 /**
- * A marker on the parent [UIMapComponent]: a point of interest at ([worldX], [worldZ]), or, with
- * [tracksTarget], the target's live position. With a [worldWidth] and [worldDepth], the marker covers that world area
+ * A marker on the parent [UIMapComponent]: a point of interest at ([worldX], [worldZ]), the live position of the object
+ * named [follows], or, with [tracksTarget], that of the map's target. A marker whose object is not in the scene, or is
+ * disabled, is hidden. With a [worldWidth] and [worldDepth], the marker covers that world area
  * (an area pad); otherwise it keeps its own UI size. Markers outside the shown area are hidden; areas are cut to it.
  *
  * The map sets the element's [UIElementComponent.placement], which wins over its anchors, offsets and `visible`; the
@@ -104,6 +105,7 @@ class UIMapMarkerComponent(
     @Range(min = 0.0, step = 0.1) var worldWidth: Float = 0f,
     @Range(min = 0.0, step = 0.1) var worldDepth: Float = 0f,
     var tracksTarget: Boolean = false,
+    @GameObjectRef var follows: String = "",
 ) : Component()
 
 /** Places map markers before layout and wires full-screen map open/close buttons. */
@@ -116,6 +118,7 @@ class UiMapSystem : System() {
 
     private val maps = query(UIMapComponent::class)
     private val position = Vector3f()
+    private val place = Vector3f()
     private var placed = ArrayList<UIElementComponent>()
     private var previous = ArrayList<UIElementComponent>()
 
@@ -136,21 +139,28 @@ class UiMapSystem : System() {
         go.children.forEach { child ->
             val marker = child.getComponent<UIMapMarkerComponent>() ?: return@forEach
             val e = child.getComponent<UIElementComponent>() ?: return@forEach
-            e.placement = placement(e, marker, transform, target)
+            e.placement = placement(e, marker, transform, placeOf(marker, child, target))
             placed.add(e)
         }
+    }
+
+    private fun placeOf(marker: UIMapMarkerComponent, markerObject: GameObject, target: Vector3f?): Vector3f? = when {
+        marker.follows.isNotEmpty() -> scene.findByName(marker.follows, exclude = markerObject)
+            ?.takeIf { it.isEnabled && !it.isDead }
+            ?.let { positionOf(it, place) }
+        marker.tracksTarget -> target
+        else -> place.set(marker.worldX, 0f, marker.worldZ)
     }
 
     private fun placement(
         e: UIElementComponent,
         marker: UIMapMarkerComponent,
         t: MapTransform,
-        target: Vector3f?,
+        at: Vector3f?,
     ): UiPlacement {
-        val tracked = if (marker.tracksTarget) target else null
-        val worldX = tracked?.x ?: marker.worldX
-        val worldZ = tracked?.z ?: marker.worldZ
-        val known = !marker.tracksTarget || target != null
+        val worldX = at?.x ?: marker.worldX
+        val worldZ = at?.z ?: marker.worldZ
+        val known = at != null
         if (marker.worldWidth > 0f && marker.worldDepth > 0f) {
             val area = t.toMapRect(worldX, worldZ, marker.worldWidth, marker.worldDepth)
             val clipped = t.clip(area)
@@ -165,8 +175,12 @@ class UiMapSystem : System() {
         val go = (if (map.target.isNotEmpty()) find(scene) { it.name == map.target } else null)
             ?: find(scene) { it.getComponent<PlayerController>() != null }
             ?: return null
-        val t = go.getComponent<Transform>() ?: return null
-        return if (go.parent == null || go.parent === scene) position.set(t.translation) else t.worldMatrix.getTranslation(position)
+        return positionOf(go, position)
+    }
+
+    private fun positionOf(go: GameObject, out: Vector3f): Vector3f? = go.getComponent<Transform>()?.let { t ->
+        val topLevel = go.parent == null || go.parent === scene
+        if (topLevel) out.set(t.translation) else t.worldMatrix.getTranslation(out)
     }
 
     private fun find(root: GameObject, match: (GameObject) -> Boolean): GameObject? {
