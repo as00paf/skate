@@ -15,7 +15,10 @@ data class ObjectiveDefinition(
     val hidden: Boolean = false,
 )
 
-/** Something a finished quest gives; game code applies it from the [QuestCompleted] event. */
+/**
+ * Something a finished quest gives. The engine pays the kinds of
+ * [com.pafoid.skate.engine.gameplay.skills.SkillRewards]; game code applies the others from [QuestCompleted].
+ */
 @Serializable
 data class QuestReward(val kind: String, val id: String = "", val amount: Int = 1)
 
