@@ -100,6 +100,9 @@ bodies: `VehicleComponent.wheels` holds each one's mount `offset` (chassis space
 ±0.8, -0.3, ±1.2, front pair steering, rear pair driven), `radius` (0.35) and suspension (0.3 to 0.5 m long).
 A visible wheel is a child entity with a `VehicleWheelComponent` naming its index; Play moves it, so it needs no
 position and **no collider**. Keep the chassis root unscaled: its children would stretch with it.
+A `VehicleDriveComponent` on the same entity adds driver assists (steering that follows the speed, traction control,
+anti-lock brakes, drift help, air control): scripts keep setting the same `ScriptVehicle` inputs.
+Traction control and anti-lock brakes need tyres whose `longitudinalFriction` starts near its peak (first point y 1.1).
 
 `car.jsonl` (repeat the last five lines for `Wheel_1` to `Wheel_3`; the car drives with or without them):
 

@@ -176,6 +176,13 @@ data class VehicleComponent(
     @Transient
     var shiftDown = false
 
+    /** The inputs after the driver assists (`VehicleAssists`); null without them. */
+    @Transient
+    internal var assisted: VehicleControls? = null
+
+    /** What the solvers read: [assisted], or the inputs as they are. */
+    internal val controls: VehicleControls get() = assisted ?: VehicleControls().set(this)
+
     @Transient
     var wheelStates: List<WheelState> = emptyList()
         internal set

@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.ecs.components.LinearCurves
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.TransmissionMode
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
+import com.pafoid.skate.engine.ecs.components.VehicleControls
 import com.pafoid.skate.engine.ecs.components.WheelConfig
 import com.pafoid.skate.engine.getComponent
 import org.joml.Matrix3f
@@ -65,6 +66,7 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
     private var pitchRollLambda = 0f
     private val surface = ContactSurface()
     private val rollingDrag = VehicleRollingDrag()
+    private var controls = VehicleControls()
 
     /** Advances [vehicle] on its chassis [body] by [dt], then fills its read-back (wheel states, RPM, gear). */
     fun step(vehicle: VehicleComponent, body: RigidBody3D, dt: Float) {
@@ -84,9 +86,10 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
         rot.transform(center.set(handle.centerOfMass)).add(pos)
 
         applyManualShifts(vehicle, state)
+        controls = vehicle.controls
         for (i in vehicle.wheels.indices) {
             val wheel = vehicle.wheels[i]
-            state.wheels[i].steerAngle = if (wheel.steerable) -vehicle.steering.coerceIn(-1f, 1f) * vehicle.maxSteerAngle else 0f
+            state.wheels[i].steerAngle = if (wheel.steerable) -controls.steering * vehicle.maxSteerAngle else 0f
             findContact(vehicle.wheels[i], state.wheels[i], body, handle)
             if (vehicle.surfaceGrip) followSurface(vehicle.wheels[i], state.wheels[i])
         }
@@ -213,7 +216,7 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
 
         val engine = vehicle.engine
         val transmission = vehicle.transmission
-        val throttle = vehicle.throttle.coerceIn(-1f, 1f)
+        val throttle = controls.throttle
         var forwardInput = abs(throttle)
         if (transmission.mode == TransmissionMode.AUTO) forwardInput *= state.transmission.clutchFriction
         state.engineRpm = VehicleDrivetrainModel.dampedRpm(engine, state.engineRpm, dt)
@@ -290,8 +293,8 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
                 w.brakeImpulse = 0f
                 continue
             }
-            val brakeTorque = vehicle.brake.coerceIn(0f, 1f) * config.maxBrakeTorque +
-                vehicle.handBrake.coerceIn(0f, 1f) * config.maxHandBrakeTorque
+            val brakeTorque = controls.brake * config.maxBrakeTorque +
+                controls.handBrake * config.maxHandBrakeTorque
             if (brakeTorque > 0f) {
                 val toLock = abs(w.angularVelocity) * config.inertia / dt
                 if (brakeTorque > toLock) {
@@ -374,8 +377,8 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
             a[i][i] += 1f
             a[i][engineRow] = -dtSRFDivIw
             var dtTw = 0f
-            val brakeTorque = vehicle.brake.coerceIn(0f, 1f) * config.maxBrakeTorque +
-                vehicle.handBrake.coerceIn(0f, 1f) * config.maxHandBrakeTorque
+            val brakeTorque = controls.brake * config.maxBrakeTorque +
+                controls.handBrake * config.maxHandBrakeTorque
             if (brakeTorque > 0f) {
                 val sign = if (w.angularVelocity != 0f) Math.signum(w.angularVelocity) else if (ratio < 0f) -1f else 1f
                 dtTw = sign * dt * brakeTorque

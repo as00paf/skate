@@ -120,6 +120,7 @@ object ComponentRegistry {
         component<ClothComponent>(PHYSICS) { ClothComponent() },
         component<DestructibleComponent>(PHYSICS) { DestructibleComponent() },
         component<VehicleComponent>(PHYSICS) { VehicleComponent() },
+        component<VehicleDriveComponent>(PHYSICS) { VehicleDriveComponent() },
         component<VehicleWheelComponent>(PHYSICS) { VehicleWheelComponent() },
 
         component<Animator>(ANIMATION) { Animator() },

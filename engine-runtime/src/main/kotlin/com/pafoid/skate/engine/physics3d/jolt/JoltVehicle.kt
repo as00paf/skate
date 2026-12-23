@@ -70,10 +70,11 @@ internal class JoltVehicle private constructor(
         }
         vehicle.shiftUp = false
         vehicle.shiftDown = false
-        controller.setForwardInput(vehicle.throttle.coerceIn(-1f, 1f))
-        controller.setRightInput(vehicle.steering.coerceIn(-1f, 1f))
-        controller.setBrakeInput(vehicle.brake.coerceIn(0f, 1f))
-        controller.setHandBrakeInput(vehicle.handBrake.coerceIn(0f, 1f))
+        val controls = vehicle.controls
+        controller.setForwardInput(controls.throttle)
+        controller.setRightInput(controls.steering)
+        controller.setBrakeInput(controls.brake)
+        controller.setHandBrakeInput(controls.handBrake)
     }
 
     /** [surfaces] and [handleOf] (a body id's handle) give each grounded wheel its `contactSurface`. */
