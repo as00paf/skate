@@ -7,7 +7,9 @@ import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.RenderComponent
+import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.text.WorldTextComponent
 import com.pafoid.skate.engine.render.text.WorldTextFacing
 import org.joml.Vector3f
@@ -22,6 +24,9 @@ object ShowcaseSigns {
     const val GLASS_SIGN = "[World text] Sign behind glass"
     const val GLASS = "[World text] Glass"
     const val OUTLINED_SIGN = "[World text] Outlined sign"
+    const val SCRIPT_BOARD = "[World text] Script board"
+    const val SCRIPT_SIGN = "[World text] Script sign"
+    const val SCRIPT = "ShowcaseSign.lua"
 
     const val LABEL_SIZE = 0.8f
     private const val LABEL_GAP = 0.1f
@@ -34,6 +39,7 @@ object ShowcaseSigns {
     private const val BACK_ROW_Z = -3f
     private const val BACK_ROW_Y = 1.3f
     private const val BACK_ROW_X = 3.5f
+    private const val SCRIPT_ROW_Y = 2.2f
     private const val BOARD_HALF_DEPTH = 0.05f
     private const val TEXT_GAP = 0.02f
     private const val STRIPE_HALF_WIDTH = 0.45f
@@ -45,7 +51,7 @@ object ShowcaseSigns {
 
     fun key(area: String) = "showcase.sign.$area"
 
-    val STRING_KEYS = listOf("floor", "fixed", "camera", "glass", "outlined").map { "showcase.worldtext.$it" }
+    val STRING_KEYS = listOf("floor", "fixed", "camera", "glass", "outlined", "script").map { "showcase.worldtext.$it" }
 
     fun labelName(area: FeatureShowcase.Area) = "[${area.label}] Floor label"
 
@@ -58,7 +64,7 @@ object ShowcaseSigns {
         )
     }
 
-    fun demo(center: Vector3f): List<GameObject> {
+    fun demo(center: Vector3f, scriptPath: String?): List<GameObject> {
         fun at(x: Float, y: Float, z: Float) = Vector3f(center).add(x, y, z)
         val textZ = BACK_ROW_Z + BOARD_HALF_DEPTH + TEXT_GAP
         val stripes = STRIPES.mapIndexed { i, color ->
@@ -71,13 +77,16 @@ object ShowcaseSigns {
         val glass = Material(
             baseColor = Vector4f(0.4f, 0.75f, 0.9f, 0.35f), roughnessFactor = 0.05f, alphaMode = AlphaMode.BLEND,
         )
+        val dark = Material(baseColor = Vector4f(0.12f, 0.2f, 0.3f, 1f))
         return listOf(
             text(FLOOR_TEXT, "showcase.worldtext.floor", at(-3f, PAD_TOP, 2f), 0.7f, WorldTextFacing.FLOOR, yaw = 20f),
             box(
-                "[World text] Board", at(-BACK_ROW_X, BACK_ROW_Y, BACK_ROW_Z), Vector3f(1.8f, 0.55f, BOARD_HALF_DEPTH),
-                Material(baseColor = Vector4f(0.12f, 0.2f, 0.3f, 1f)),
+                "[World text] Board", at(-BACK_ROW_X, BACK_ROW_Y, BACK_ROW_Z),
+                Vector3f(1.8f, 0.55f, BOARD_HALF_DEPTH), dark,
             ),
             text(FIXED_SIGN, "showcase.worldtext.fixed", at(-BACK_ROW_X, BACK_ROW_Y, textZ), 0.5f),
+            box(SCRIPT_BOARD, at(-BACK_ROW_X, SCRIPT_ROW_Y, BACK_ROW_Z), Vector3f(1.8f, 0.3f, BOARD_HALF_DEPTH), dark),
+            scriptSign(at(-BACK_ROW_X, SCRIPT_ROW_Y, textZ), scriptPath),
             box(
                 "[World text] Post", at(0f, 0.8f, -1f), Vector3f(0.05f, 0.8f, 0.05f),
                 Material(baseColor = Vector4f(0.35f, 0.3f, 0.25f, 1f)),
@@ -88,6 +97,12 @@ object ShowcaseSigns {
         ) + stripes + text(
             OUTLINED_SIGN, "showcase.worldtext.outlined", at(BACK_ROW_X, BACK_ROW_Y, textZ), 0.6f, outline = 1f,
         )
+    }
+
+    private fun scriptSign(pos: Vector3f, scriptPath: String?): GameObject {
+        val sign = text(SCRIPT_SIGN, "showcase.worldtext.script", pos, 0.4f)
+        sign.getComponent<WorldTextComponent>()?.args = listOf("0")
+        return if (scriptPath == null) sign else sign.addComponent(ScriptComponent(scriptPath))
     }
 
     @Suppress("LongParameterList")

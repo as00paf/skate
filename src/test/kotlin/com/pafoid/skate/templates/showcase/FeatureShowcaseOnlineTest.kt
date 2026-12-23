@@ -38,6 +38,7 @@ import com.pafoid.skate.engine.scripting.runtime.ScriptServices
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UITextComponent
+import com.pafoid.skate.engine.ui.UITextInputComponent
 import com.pafoid.skate.engine.ui.UiInsets
 import com.pafoid.skate.engine.ui.UiLayoutSystem
 import com.pafoid.skate.engine.ui.UiScreenSize
@@ -161,12 +162,56 @@ class FeatureShowcaseOnlineTest {
 
         fun text(name: String) = obj(name).getComponent<UITextComponent>()!!
 
+        fun type(name: String, value: String) {
+            requireNotNull(obj(name).getComponent<UITextInputComponent>()) { "$name is no text input" }.text = value
+        }
+
         fun click(name: String) = runtime.postUiClick(obj(name))
 
         fun step(dt: Float) {
             runtime.update(listOf(script), dt)
             fields.step()
             leaderboards.pump()
+        }
+    }
+
+    private inner class Match(private val device: Device = Device()) {
+        private val config = NetConfig(maxPlayers = 2, netActions = listOf(run))
+        val harness: NetTestHarness = NetTestHarness(1, config, world = ::world)
+        val games: List<Game> = listOf(
+            Game(Keys(), FakeService("Host")) { harness.host.session },
+            Game(Keys(), FakeService("Client")) { harness.clients[0].session },
+        )
+
+        init {
+            val declared = listOf("lane", "progress", "finishMs")
+            ReplicatedFields.register(FeatureShowcase.ONLINE_RACER_TYPE, declared, listOf("progress", "finishMs"))
+        }
+
+        private fun world(index: Int) = NetWorld(
+            loadScene = { _, opened -> opened(true); true },
+            entities = object : NetEntities {
+                override fun spawn(prefabId: String): GameObject? = null
+                override fun despawn(go: GameObject) = Unit
+                override fun sceneObjects() =
+                    games[index].scene.getAllChildren().filter { it.getComponent<NetworkIdentity>() != null }
+            },
+            input = { if (index == 0) null else device },
+        )
+
+        fun steps(n: Int) = repeat(n) {
+            val dt = 1f / 60f
+            harness.advance(dt)
+            harness.peers.forEachIndexed { i, peer ->
+                peer.session.fixedStep(harness.nowMs)
+                peer.session.frame(dt)
+                games[i].step(dt)
+            }
+        }
+
+        fun stop() {
+            games.forEach { it.runtime.stop() }
+            harness.leave()
         }
     }
 
@@ -214,38 +259,11 @@ class FeatureShowcaseOnlineTest {
 
     @Test
     fun Online_HostAndClient_ShareTheCountdown_ClientRunsItsLane_EachSubmitsItsOwnTime() {
-        val declared = listOf("lane", "progress", "finishMs")
-        ReplicatedFields.register(FeatureShowcase.ONLINE_RACER_TYPE, declared, listOf("progress", "finishMs"))
         val device = Device()
-        lateinit var games: List<Game>
-        val config = NetConfig(maxPlayers = 2, netActions = listOf(run))
-        val harness = NetTestHarness(1, config) { index ->
-            NetWorld(
-                loadScene = { _, opened -> opened(true); true },
-                entities = object : NetEntities {
-                    override fun spawn(prefabId: String): GameObject? = null
-                    override fun despawn(go: GameObject) = Unit
-                    override fun sceneObjects() =
-                        games[index].scene.getAllChildren().filter { it.getComponent<NetworkIdentity>() != null }
-                },
-                input = { if (index == 0) null else device },
-            )
-        }
-        val hostKeys = Keys()
-        games = listOf(
-            Game(hostKeys, FakeService("Host")) { harness.host.session },
-            Game(Keys(), FakeService("Client")) { harness.clients[0].session },
-        )
-        val (host, client) = games
-        val dt = 1f / 60f
-        fun steps(n: Int) = repeat(n) {
-            harness.advance(dt)
-            harness.peers.forEachIndexed { i, peer ->
-                peer.session.fixedStep(harness.nowMs)
-                peer.session.frame(dt)
-                games[i].step(dt)
-            }
-        }
+        val match = Match(device)
+        val harness = match.harness
+        val (host, client) = match.games
+        fun steps(n: Int) = match.steps(n)
         try {
             steps(2)
             host.click(FeatureShowcase.ONLINE_HOST)
@@ -279,8 +297,66 @@ class FeatureShowcaseOnlineTest {
             assertEquals("showcase.online.row", client.text(FeatureShowcase.ONLINE_ROWS[0]).key)
             assertEquals(listOf<ScriptError>(), host.errors + client.errors)
         } finally {
-            games.forEach { it.runtime.stop() }
-            harness.leave()
+            match.stop()
+        }
+    }
+
+    @Test
+    fun OnlinePanel_TypedNamesReachTheOtherGame() {
+        val match = Match()
+        val (host, client) = match.games
+        try {
+            match.steps(1)
+            assertEquals(listOf("1", "Host"), host.text(FeatureShowcase.ONLINE_PLAYERS[0]).args, "offline")
+            assertEquals("showcase.online.player.pacer", host.text(FeatureShowcase.ONLINE_PLAYERS[1]).key)
+            host.type(FeatureShowcase.ONLINE_NAME, " Grace ")
+            client.type(FeatureShowcase.ONLINE_NAME, "@da")
+            host.click(FeatureShowcase.ONLINE_HOST)
+            match.steps(2)
+            client.type(FeatureShowcase.ONLINE_ADDRESS, "127.0.0.1")
+            client.click(FeatureShowcase.ONLINE_JOIN)
+            match.steps(60)
+            assertEquals(listOf("Grace", "@da"), match.harness.host.session.players.all.map { it.name })
+            listOf(host, client).forEach { game ->
+                val rows = FeatureShowcase.ONLINE_PLAYERS.map(game::text)
+                assertEquals(listOf("showcase.online.player", "showcase.online.player"), rows.map { it.key })
+                assertEquals(listOf(listOf("1", "Grace"), listOf("2", "@@da")), rows.map { it.args })
+            }
+            assertEquals(listOf<ScriptError>(), host.errors + client.errors)
+        } finally {
+            match.stop()
+        }
+    }
+
+    @Test
+    fun OnlinePanel_ShowsTheCauseOfAFailedJoinAndOfAGameTheHostEnded() {
+        val match = Match()
+        val (host, client) = match.games
+        fun status() = client.text(FeatureShowcase.ONLINE_STATUS).let { it.key to it.args }
+        try {
+            match.steps(1)
+            client.click(FeatureShowcase.ONLINE_JOIN)
+            match.steps(900)
+            val unreachable = listOf("@showcase.online.cause.hostUnreachable", "hostUnreachable")
+            assertEquals("showcase.online.status.failed" to unreachable, status())
+
+            host.click(FeatureShowcase.ONLINE_HOST)
+            match.steps(2)
+            client.click(FeatureShowcase.ONLINE_JOIN)
+            match.steps(60)
+            assertEquals("showcase.online.status.connected" to listOf("2"), status())
+
+            host.click(FeatureShowcase.ONLINE_LEAVE)
+            match.steps(30)
+            val left = listOf("@showcase.online.cause.hostLeft", "hostLeft")
+            assertEquals("showcase.online.status.ended" to left, status())
+
+            client.click(FeatureShowcase.ONLINE_LEAVE)
+            match.steps(2)
+            assertEquals("showcase.online.status.offline" to listOf("1"), status())
+            assertEquals(listOf<ScriptError>(), host.errors + client.errors)
+        } finally {
+            match.stop()
         }
     }
 

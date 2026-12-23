@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.RenderComponent
+import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.text.WorldTextBlock
@@ -14,10 +15,14 @@ import com.pafoid.skate.engine.render.text.WorldTextComponent
 import com.pafoid.skate.engine.render.text.WorldTextFacing
 import com.pafoid.skate.engine.render.text.WorldTextLayout
 import com.pafoid.skate.engine.render.ui.SdfFont
+import com.pafoid.skate.engine.scripting.host.LuaScriptHost
+import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
+import com.pafoid.skate.engine.scripting.runtime.ScriptRuntime
 import com.pafoid.skate.templates.blankAssets
 import com.pafoid.skate.templates.showcase.ShowcaseLayout.Footprint
 import io.mockk.every
 import io.mockk.mockk
+import org.joml.Vector4f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -136,6 +141,7 @@ class ShowcaseSignsTest {
             named(name).transform().let { it.translation.x - it.scale.x to it.translation.x + it.scale.x }
         val backings = mapOf(
             ShowcaseSigns.FIXED_SIGN to edges("[World text] Board"),
+            ShowcaseSigns.SCRIPT_SIGN to edges(ShowcaseSigns.SCRIPT_BOARD),
             ShowcaseSigns.OUTLINED_SIGN to wall,
             ShowcaseSigns.GLASS_SIGN to edges(ShowcaseSigns.GLASS),
         )
@@ -148,6 +154,39 @@ class ShowcaseSignsTest {
                 assertTrue(fits, "$name $language is ${(block.maxX - block.minX) * size} m wide on $backing")
             }
         }
+    }
+
+    @Test
+    fun `the script sign switches between a counting string key and plain text, each in its colour`() {
+        val go = named(ShowcaseSigns.SCRIPT_SIGN)
+        val sign = go.text()
+        assertEquals("showcase.worldtext.script" to listOf("0"), sign.key to sign.args)
+        val script = requireNotNull(go.getComponent<ScriptComponent>()).also { it.init(go) }
+        assertEquals("P/Assets/Scripts/${ShowcaseSigns.SCRIPT}", script.path.replace('\\', '/'))
+        val source = requireNotNull(javaClass.getResource("/templates/showcase/${ShowcaseSigns.SCRIPT}")).readText()
+        val errors = mutableListOf<String>()
+        val runtime = ScriptRuntime(
+            ScriptHostRegistry().apply { register(LuaScriptHost()) },
+            sceneRoot = { scene },
+            onError = { errors += it.toString() },
+            readSource = { source },
+        )
+        val seen = (0..3).map {
+            repeat(if (it == 0) 1 else 4) { runtime.update(listOf(script), 0.5f) }
+            Triple(sign.key.ifEmpty { sign.text }, sign.args, Vector4f(sign.color))
+        }
+        runtime.stop()
+
+        assertEquals(emptyList<String>(), errors)
+        val green = Vector4f(0.4f, 1f, 0.5f, 1f)
+        val yellow = Vector4f(1f, 0.85f, 0.3f, 1f)
+        val expected = listOf(
+            Triple("showcase.worldtext.script", listOf("1"), green),
+            Triple("2 s", listOf("1"), yellow),
+            Triple("showcase.worldtext.script", listOf("2"), green),
+            Triple("6 s", listOf("2"), yellow),
+        )
+        assertEquals(expected, seen)
     }
 
     private companion object {
