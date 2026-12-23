@@ -24,6 +24,7 @@ import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.scripting.modules.CODE_DIR
 import com.pafoid.skate.templates.showcase.FeatureShowcase
 import com.pafoid.skate.templates.showcase.ShowcaseCloth
+import com.pafoid.skate.templates.showcase.ShowcaseSigns
 import java.io.File
 
 object FeatureShowcaseTemplate : ProjectTemplate {
@@ -85,6 +86,7 @@ object FeatureShowcaseTemplate : ProjectTemplate {
         "Assets/Data/${FeatureShowcase.CURRENCIES_FILE}",
         "Assets/Data/${FeatureShowcase.SHOPS_FILE}",
         "Assets/Scripts/${FeatureShowcase.CURRENCY_SCRIPT}",
+        "Assets/Scripts/${ShowcaseSigns.SCRIPT}",
         "Assets/${FeatureShowcase.TERRAIN_CRATE_PREFAB_FILE}",
         "Assets/${FeatureShowcase.PREFAB_FILE}",
         ProjectActionSet.DEFAULT_PATH,

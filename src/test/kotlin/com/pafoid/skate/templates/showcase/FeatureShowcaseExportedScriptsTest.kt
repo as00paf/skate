@@ -73,7 +73,7 @@ class FeatureShowcaseExportedScriptsTest {
                     FeatureShowcase.PICKER_SCRIPT, FeatureShowcase.HUD_SCRIPT, FeatureShowcase.CONTACTS_SCRIPT,
                     FeatureShowcase.COOP_SCRIPT, FeatureShowcase.RATIOS_SCRIPT, FeatureShowcase.ONLINE_SCRIPT,
                     FeatureShowcase.ACHIEVEMENTS_SCRIPT, FeatureShowcase.STATS_SCRIPT, FeatureShowcase.QUESTS_SCRIPT,
-                    FeatureShowcase.CURRENCY_SCRIPT, Instructions.SCRIPT_FILE,
+                    FeatureShowcase.CURRENCY_SCRIPT, ShowcaseSigns.SCRIPT, Instructions.SCRIPT_FILE,
                 ),
                 components.map { File(it.path).name }.toSet(),
             )

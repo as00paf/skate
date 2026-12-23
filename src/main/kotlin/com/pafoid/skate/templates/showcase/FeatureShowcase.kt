@@ -1391,7 +1391,7 @@ object FeatureShowcase {
         listOf(
             SEED_SCRIPT, INPUT_SCRIPT, VEHICLE_SCRIPT, PICKER_SCRIPT, HUD_SCRIPT, CONTACTS_SCRIPT, COOP_SCRIPT,
             RATIOS_SCRIPT, ONLINE_SCRIPT, ACHIEVEMENTS_SCRIPT, STATS_SCRIPT,
-            QUESTS_SCRIPT, CURRENCY_SCRIPT,
+            QUESTS_SCRIPT, CURRENCY_SCRIPT, ShowcaseSigns.SCRIPT,
         ).forEach { name ->
             val resource = "/templates/showcase/$name"
             val source = FeatureShowcase::class.java.getResourceAsStream(resource) ?: error("Missing resource $resource")
@@ -1634,7 +1634,8 @@ object FeatureShowcase {
             questsArea(); questsUi()
             currencyArea(); currencyUi()
             weaponsArea()
-            ShowcaseSigns.demo(at(ShowcaseSigns.AREA, 0f, 0f, 0f)).forEach(::add)
+            val signScript = if (assets.isBlank()) null else assets + "Scripts/" + ShowcaseSigns.SCRIPT
+            ShowcaseSigns.demo(at(ShowcaseSigns.AREA, 0f, 0f, 0f), signScript).forEach(::add)
             add(GameObject(FIRST_PERSON_CAMERA)
                 .addComponent(CameraComponent(fov = 70f, nearPlane = 0.05f))
                 .addComponent(Transform(at("animation", 0f, 1.75f, 0.25f)))
