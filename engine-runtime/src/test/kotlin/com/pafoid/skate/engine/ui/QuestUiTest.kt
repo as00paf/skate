@@ -49,9 +49,9 @@ class QuestUiTest {
         system.init(scene)
         service.start("a")
         service.report("a", "x")
-        assertEquals(QuestRows.ACTIVE_KEY, list.getComponent<UIListComponent>()!!.items.first().key)
+        assertEquals(QuestRows.ACTIVE_KEY, list.getComponent<UIListComponent>()!!.shownItems.first().key)
         val trackerList = tracker.children.first().getComponent<UIListComponent>()!!
-        assertEquals("1", trackerList.items[1].args[1])
+        assertEquals("1", trackerList.shownItems[1].args[1])
 
         system.update(0.1f)
         val canvas = system.overlay.getComponent<UICanvasComponent>()!!

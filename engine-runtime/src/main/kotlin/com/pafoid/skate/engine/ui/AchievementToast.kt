@@ -257,7 +257,7 @@ object AchievementListWidget {
     }
 
     fun refresh(widget: GameObject, service: AchievementService) {
-        widget.getComponent<UIListComponent>()?.let { it.items = rows(service) }
+        widget.getComponent<UIListComponent>()?.let { it.computedItems = rows(service) }
     }
 
     fun refreshAll(scene: Scene, service: AchievementService) {
