@@ -28,6 +28,20 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"PauseMenuComponent"` |  |
 
+### `SkillBarComponent` (Skill Bar)
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `enabled` | Boolean | `true` |  |
+| `name` | String | `"SkillBarComponent"` |  |
+
+### `SkillTreeComponent` (Skill Tree)
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `enabled` | Boolean | `true` |  |
+| `name` | String | `"SkillTreeComponent"` |  |
+
 ### `UIButtonComponent` (UI Button)
 
 | Field | Type | Default | Description |

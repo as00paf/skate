@@ -102,6 +102,13 @@ class UIElementComponent(
     /** Whether the element shows: its [placement] decides when it has one, then [computedVisible], then [visible]. */
     val shown: Boolean get() = placement?.visible ?: computedVisible ?: visible
 
+    /**
+     * Keyboard and gamepad directions look for the next widget among this element's children first, and leave it only
+     * when there is none that way.
+     */
+    @Transient @JvmTransient
+    var focusGroup: Boolean = false
+
     /** Set by the input system. */
     @Transient @JvmTransient var focused: Boolean = false
 
