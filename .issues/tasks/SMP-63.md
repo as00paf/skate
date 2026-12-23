@@ -12,3 +12,4 @@ updated: 2026-12-23
 - Done when: the generated Racing sample meets the slice 102b figures on both backends.
 - Also (PHY-93): set VehicleComponent.surfaceGrip = true on the Racing car (off by default); gravel stops it in about 19% of the asphalt distance, grass corners at about 57%.
 - From GPL-121: copy the car setup from the table in docs/design/GPL-102.md (the figures depend on it, not only on the assists). The tuned car leans only about 1 degree in corners; the human wants arcade with weight, so make the lean visible (3 to 5 degrees) while the figures still pass, or say why not.
+- From GUI-67: on agents/physics AiKitSyncTest fails: templates/ai/skills/skate-physics/SKILL.md has 203 lines (max 200) and docs/ai-kit lacks the VehicleDriveComponent lines. Shorten the source and regenerate the copy.
