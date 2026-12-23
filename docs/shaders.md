@@ -13,7 +13,8 @@ How the engine finds, compiles and reloads shaders (AST-26 §5, REN-31), and wha
   - `shadow`, `skybox`, `skydome`, `particles`;
   - the includes `fog` and `lighting`;
   - post-processing: `post_bloom`, `post_tonemap`, `post_gamma`, `post_fxaa`, `post_ssao`.
-- **Internal** shaders (`editor_grid`, `picking`, `shader_3d_picking`, `debugLine2D`, `splash`, `ibl_capture`) stay in
+- **Internal** shaders (`editor_grid`, `picking`, `shader_3d_picking`, `debugLine2D`, `splash`, `ibl_capture`,
+  `clouds`, `world_text`) stay in
   the jar and cannot be overridden.
 - **Editing a copy makes it an override.** The renderer uses your file and recompiles live when you save it.
 - **An unedited copy follows the engine.** Its contents still match `engine.sha256`, so the engine's file is used and

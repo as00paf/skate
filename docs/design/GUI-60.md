@@ -1,6 +1,6 @@
 # GUI-60: Text in the 3D world
 
-Status: approved by the lead (2026-12-22), all four questions as recommended (*Decisions*). Slice 1 is built (*As built*). First user: the Showcase floor labels (`SMP-showcase-layout.md`, *Signage*, slice 7).
+Status: approved by the lead (2026-12-22), all four questions as recommended (*Decisions*). Slices 1 and 2 are built (*As built*). First user: the Showcase floor labels (`SMP-showcase-layout.md`, *Signage*, slice 7).
 
 The engine already bakes a signed-distance-field (SDF) atlas per font (`SdfFont`), and 2D glyphs go through
 `UiDrawList` to `UiPass`. This note adds one component, one small render pass and one shader on the same font data.
@@ -135,7 +135,23 @@ What slice 2 reads, each frame, after the render-phase systems ran:
   `spread` is the padding in texels. The same font is always the same instance, so key the textures and draws by identity.
 - **`WorldTextVertices`**: `write(label, model, fade, out, offset)` fills world-space vertices; `LAYOUT` is position (vec3, 0),
   uv (vec2, 1), color (vec4, 2), outline (float, 3) and encoded entity id (float, 4), 44 bytes. The quads use
-  `UiBatchRenderer.quadIndices` and wind counter-clockwise on the reading side.
+  `QuadStream.quadIndices` and wind counter-clockwise on the reading side.
 
 An unchanged frame allocates nothing per label. `UiFonts` replaces the UI's private font cache; an atlas is uploaded as
 a UI texture only when the UI draws with that font.
+
+## As built: slice 2
+
+- **`WorldTextPass`** draws `renderer2D.worldText` between clouds and water. `WorldTextView` culls, fades, turns and sorts;
+  `WorldTextAtlases` holds one R8 texture per font (four mip levels, anisotropy 4 or the device's limit). `QuadStream`
+  is the growing quad buffer, now shared with the UI renderer.
+- **Order**: far to near over all fonts, in scene order at equal distance. Only consecutive texts of one font share a draw, so
+  scenes that mix fonts in depth take more than one: batching never changes the picture.
+- **Colour**: `srgb.glsl`, then `tone.glsl`, then `fog.glsl`, as an unlit mesh. White is therefore 231 of 255 with the ACES
+  curve at exposure 1.
+- **Edges**: pixels under a tenth covered are discarded, so padding writes no depth. The outline reaches 0.2 of the distance range past
+  the glyph (3.2 texels at the default spread of 8), and the polygon offset is -1 slope, -16 units.
+- **Picking**: `drawPicking` uses the same view, so a text too small to read cannot be clicked. Locked and `NonPickable`
+  objects are skipped as elsewhere (`PickingPass.isPickable`), and only the reading side is a target.
+- **Measured** on the desktop (30 labels of 15 characters, 1280 x 720): one draw, about 0.06 ms CPU and 0.05 ms GPU, on
+  OpenGL and GL ES. The phone is not measured yet.

@@ -17,11 +17,13 @@ object ImportCacheOps {
         override fun parse(args: OpArgs) = Unit
 
         override fun run(session: EditorSession, args: Unit): OpResult {
-            val cache = ImportCache(projectDir(session))
-            val usage = CacheUsage.of(cache.root)
+            val projectDir = projectDir(session)
+            val root = File(projectDir, ImportCache.DIR)
+            val cache = ImportCache.shared(projectDir)
+            val usage = CacheUsage.of(root)
             return OpResult.Ok(buildJsonObject {
-                put("path", cache.root.absolutePath)
-                put("exists", cache.root.isDirectory)
+                put("path", root.absolutePath)
+                put("exists", root.isDirectory)
                 put("entries", usage.entries)
                 put("bytes", usage.bytes)
                 put("maxBytes", cache.maxBytes)
@@ -47,12 +49,13 @@ object ImportCacheOps {
         override fun parse(args: OpArgs) = Unit
 
         override fun run(session: EditorSession, args: Unit): OpResult {
-            val cache = ImportCache(projectDir(session))
-            val usage = CacheUsage.of(cache.root)
-            cache.clear()
-            if (cache.root.exists()) throw OpFailure("Could not delete ${cache.root.absolutePath}: a file is in use")
+            val projectDir = projectDir(session)
+            val root = File(projectDir, ImportCache.DIR)
+            val usage = CacheUsage.of(root)
+            ImportCache.shared(projectDir).clear()
+            if (root.exists()) throw OpFailure("Could not delete ${root.absolutePath}: a file is in use")
             return OpResult.Ok(buildJsonObject {
-                put("path", cache.root.absolutePath)
+                put("path", root.absolutePath)
                 put("deletedEntries", usage.entries)
                 put("deletedBytes", usage.bytes)
             })

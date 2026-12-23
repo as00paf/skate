@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.net.JoinCode
 import com.pafoid.skate.engine.net.JoinCodeResolver
 import com.pafoid.skate.engine.net.JoinMessages
 import com.pafoid.skate.engine.net.LanAddresses
+import com.pafoid.skate.engine.net.NetCause
 import com.pafoid.skate.engine.net.NetConfig
 import com.pafoid.skate.engine.net.NetSettings
 import com.pafoid.skate.engine.net.PeerNetwork
@@ -68,10 +69,21 @@ class NetSession(
     val status: NetStatus get() = core.status
 
     /** Why the last join failed or the session ended; null after a clean [leave]. */
-    val failure: String? get() = core.failure
+    val failure: String? get() = core.failure?.reason
+
+    /** [failure] as a stable code to compare ([NetCause.wireName]), as `cause` in the failure events. */
+    val failureCause: String? get() = core.failure?.cause?.wireName
 
     /** The hosted game's join code, null when there is none. */
     val code: String? get() = core.code
+
+    /**
+     * The local player's name when hosting or joining without a `name` option, read at each of them: the platform's
+     * name by default, the player's leaderboard name in a run without Steam. It never identifies the computer.
+     */
+    var defaultName: () -> String
+        get() = core.defaultName
+        set(value) { core.defaultName = value }
 
     /** Host: false refuses new players. */
     var acceptingPlayers: Boolean
@@ -79,6 +91,9 @@ class NetSession(
         set(value) { core.acceptingPlayers = value }
 
     val isOnline: Boolean get() = status == NetStatus.HOSTING || status == NetStatus.CONNECTED
+
+    /** True from [host] or a join until the game ends: a pause must not stop it, other players depend on it. */
+    val isActive: Boolean get() = isOnline || status == NetStatus.JOINING
 
     val isHost: Boolean get() = !core.link.isClient
 
@@ -102,9 +117,10 @@ class NetSession(
     }
 
     /**
-     * Starts hosting. [options]: `maxPlayers`, `visibility` (`public`, `friends` or `code`), `name`, `tags` (a map of
-     * strings, shown and filtered by [findGames]). With `code`, the code comes from the platform's lobbies (Steam) or,
-     * without them, from the join code service. False (and a log line) on misuse.
+     * Starts hosting. [options]: `maxPlayers`, `visibility` (`public`, `friends` or `code`), `name` (the player's,
+     * [defaultName] without one), `tags` (a map of strings, shown and filtered by [findGames]). With `code`, the code
+     * comes from the platform's lobbies (Steam) or, without them, from the join code service. False (and a log line)
+     * on misuse.
      */
     fun host(options: Map<String, Any?> = emptyMap()): Boolean {
         val limit = core.config().maxPlayers
@@ -125,7 +141,8 @@ class NetSession(
 
     /**
      * Joins by a join code: a Steam lobby's code with platform lobbies, the service's otherwise. False (and a log line)
-     * when the text is not a code or neither is there.
+     * when the text is not a code or neither is there. [options]: `name`, the player's name ([defaultName] without
+     * one).
      */
     fun join(code: String, options: Map<String, Any?> = emptyMap()): Boolean {
         val normalized = JoinCode.normalize(code)
@@ -140,7 +157,10 @@ class NetSession(
         return true
     }
 
-    /** Joins a direct host: `203.0.113.5` (the project's port), `203.0.113.5:27016` or `[2001:db8::5]:27015`. */
+    /**
+     * Joins a direct host: `203.0.113.5` (the project's port), `203.0.113.5:27016` or `[2001:db8::5]:27015`.
+     * [options] as [join].
+     */
     fun joinAddress(address: String, options: Map<String, Any?> = emptyMap()): Boolean {
         val endpoint = HostEndpoint.parse(address, core.config().port)
         val refusal = busy() ?: if (endpoint == null) "'$address' is not an address" else null
@@ -153,7 +173,10 @@ class NetSession(
     /** Ends the session (a host's leaving ends it for everyone) and goes back offline. */
     fun leave() = core.end(NetStatus.OFFLINE, null)
 
-    /** Host: everyone loads [name]; [SCENE_READY] follows once all loaded. Offline: a plain load. */
+    /**
+     * Host: everyone loads [name]; [SCENE_READY] follows once all loaded. Offline: a plain load. The scene that is
+     * already loaded is loaded again: its objects replicate anew and what was spawned in it is gone.
+     */
     fun loadScene(name: String): Boolean = core.parts.scenes.load(name, core.nowMs)
 
     fun fixedStep(nowMs: Long) = core.step(nowMs)

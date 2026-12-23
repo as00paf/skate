@@ -1480,7 +1480,7 @@ object FeatureShowcase {
 
     /** They live in the bundled game and editor string tables. */
     val STRING_KEYS = listOf("showcase.title", "showcase.hint", "showcase.areas", "showcase.text", "showcase.button", "showcase.overview", "showcase.fog_toggle", "showcase.wind_toggle", "showcase.reroll", "showcase.seed", "showcase.input", "showcase.coop", "showcase.font", "showcase.city.attribution") +
-        listOf("toggle", "panel", "hint1", "hint2", "hint3", "tl", "tr", "bl", "br").map { "showcase.ratios.$it" } +
+        listOf("toggle", "panel", "hint", "tl", "tr", "bl", "br").map { "showcase.ratios.$it" } +
         ONLINE_STRING_SUFFIXES.map { "showcase.online.$it" } +
         listOf(
             "title", "close", "stars.title", "stars.description", "trophy.title", "trophy.description",
@@ -2380,6 +2380,8 @@ object FeatureShowcase {
                 Material(baseColor = Vector4f(0.45f, 0.3f, 0.18f, 1f), roughnessFactor = 0.9f), rotation = Vector3f(0f, 0f, 90f))
                 .addComponent(RigidBody3D(LOG_DENSITY * PI.toFloat() * logRadius * logRadius * logLength))
                 .addComponent(CylinderCollider3D(1f, CYLINDER_MODEL_HEIGHT, axis = 1)))
+            add(ShowcaseCloth.flagPole(assets, at("nature", ShowcaseCloth.FLAG_X, 0f, ShowcaseCloth.FLAG_Z)))
+            add(ShowcaseCloth.capedFigure(prefabs, at("nature", ShowcaseCloth.FIGURE_X, 0f, ShowcaseCloth.FIGURE_Z)))
         }
 
         private fun cityArea() {
@@ -2508,12 +2510,9 @@ object FeatureShowcase {
                 .addComponent(UIImageComponent(tint = Vector4f(0.08f, 0.12f, 0.2f, 0.9f))).apply {
                     addChild(uiNode("RatiosPanelTitle", 0.5f, 0f, 0f, 20f, RATIOS_PANEL_WIDTH - 40f, 60f)
                         .addComponent(UITextComponent("showcase.ratios.panel", fontSize = 40f, alignX = 0.5f)))
-                    // Text does not wrap: one string per line.
-                    (1..3).forEach { line ->
-                        addChild(uiNode("RatiosPanelHint$line", 0.5f, 0f, 0f, 50f + line * 45f, RATIOS_PANEL_WIDTH - 40f, 40f)
-                            .addComponent(UITextComponent("showcase.ratios.hint$line", color = Vector4f(0.85f, 0.9f, 1f, 1f),
-                                fontSize = 26f, alignX = 0.5f)))
-                    }
+                    addChild(uiNode("RatiosPanelHint", 0.5f, 0f, 0f, 95f, RATIOS_PANEL_WIDTH - 40f, 130f)
+                        .addComponent(UITextComponent("showcase.ratios.hint", color = Vector4f(0.85f, 0.9f, 1f, 1f),
+                            fontSize = 26f, alignX = 0.5f)))
                 })
             add(panelCanvas)
         }

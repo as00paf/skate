@@ -167,7 +167,6 @@ object MaterialOps {
         val path: String? = null,
         val link: Boolean = path != null,
         val component: RenderComponent? = null,
-        val projectRoot: File? = null,
     )
 
     val save = object : Operation<Save>(
@@ -184,7 +183,7 @@ object MaterialOps {
             val material = component.material ?: throw OpFailure("No material override to save")
             val file = args.path?.let { session.projectFileOf(it).absoluteFile }
                 ?: session.linkedMaterialFile(component)
-            session.execute(SaveMaterialAssetCommand(material, file, args.projectRoot ?: session.projects.getProjectDirectory()))
+            session.execute(SaveMaterialAssetCommand(material, file, session.engine.assetsManager.paths))
             if (args.link) assign.run(session, Assign(AssignMaterialCommand.Kind.LINK, path = file.path, component = component))
             return OpResult.Ok(buildJsonObject { put("file", file.path) })
         }
@@ -272,9 +271,7 @@ object MaterialOps {
 
     private fun withTextureReferences(text: String, paths: AssetPaths): String {
         val asset = MaterialAsset.fromJson(text)
-        val textures = asset.textures.mapValues { (_, path) ->
-            AssetPaths.reference(paths.relativize(path), paths.projectRoot)
-        }
+        val textures = asset.textures.mapValues { (_, path) -> paths.reference(path) }
         return if (textures == asset.textures) text else asset.copy(textures = textures).toJson()
     }
 

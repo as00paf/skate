@@ -67,7 +67,10 @@ interface ScriptNet {
     /** Ends the session (the host's leaving ends it for everyone) and goes back offline. */
     fun leave()
 
-    /** Host: every player loads the scene [name]; `net.sceneReady` follows once all loaded. Offline: a plain load. */
+    /**
+     * Host: every player loads the scene [name], again when it is the running one; `net.sceneReady` follows once all
+     * loaded. Offline: a plain load.
+     */
     fun loadScene(name: String): Boolean
 
     /** The players in join order (the host first); offline only the local player. */

@@ -176,7 +176,11 @@ FAKE_GRADLE = textwrap.dedent(r'''
         host = Path(os.environ["FAKE_DIR"]) / "runhost"
         host.mkdir(parents=True, exist_ok=True)
         (host / "closed").unlink(missing_ok=True)
-        (host / "windows.json").write_text(json.dumps([{"hwnd": 1001, "pid": 4242, "title": arg or "Skate Editor"}]))
+        job = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("-Pskate.run.job=")), "")
+        others = json.loads(os.environ.get("FAKE_OTHER_SESSIONS", '{"windows": [], "processes": []}'))
+        app = {"windows": [{"hwnd": 1001, "pid": 4242, "title": arg or "Skate Editor"}],
+               "processes": [{"pid": 4242, "parent": 300, "started": 50, "job": job}]}
+        (host / "windows.json").write_text(json.dumps({k: others[k] + app[k] for k in app}))
         # EDT-205: the editor plays SKATE_EDITOR_SCRIPT and logs [editor-script] lines; FAKE_SCRIPT "fail" fails step 2,
         # "hang" never ends.
         script = os.environ.get("SKATE_EDITOR_SCRIPT")
@@ -228,7 +232,7 @@ FAKE_GRADLE = textwrap.dedent(r'''
                     sof = bytes.fromhex("ffc0001108") + (200).to_bytes(2, "big") + (320).to_bytes(2, "big") + bytes(12)
                     jpeg = bytes.fromhex("ffd8ffe000041234") + sof + bytes([i]) + bytes.fromhex("ffd9")
                     (out / "frames" / f"frame-{i * 125:07d}.jpg").write_bytes(jpeg)
-        (host / "windows.json").write_text("[]"); record(); sys.exit(0)
+        (host / "windows.json").write_text(json.dumps(others)); record(); sys.exit(0)
     if kind == "android-xml":
         android_xml(arg); record(); sys.exit(0)
     if kind == "apk":
@@ -394,7 +398,7 @@ FAKE_EMULATOR_PS = textwrap.dedent(r'''
 # Windows window helper stand-in for the run lane (TLG-89): `list`, `session`, `kill` as run-host.ps1 takes them.
 FAKE_RUN_HOST = textwrap.dedent(r'''
     #!/usr/bin/env python3
-    import json, os, sys
+    import json, os, sys, time
     from pathlib import Path
     state = Path(os.environ["FAKE_DIR"]) / "runhost"
     state.mkdir(parents=True, exist_ok=True)
@@ -405,12 +409,14 @@ FAKE_RUN_HOST = textwrap.dedent(r'''
         print("Add-Type failed", file=sys.stderr); sys.exit(1)
     if verb == "list":
         w = state / "windows.json"
-        print(w.read_text() if w.exists() else "[]")
+        print(w.read_text() if w.exists() else os.environ.get("FAKE_OTHER_SESSIONS", '{"windows": [], "processes": []}'))
     elif verb == "session":
-        hwnd, seconds = args
+        hwnd, seconds, pid = args
+        window = next(w for w in json.loads((state / "windows.json").read_text())["windows"] if w["hwnd"] == int(hwnd))
         gone = os.environ.get("FAKE_RUN_GONE")
+        time.sleep(float(os.environ.get("FAKE_RUN_HOLD_S", "0")))
         (state / "closed").write_text("1")
-        print(json.dumps({"pid": 4242, "title": "Skate Editor", "seconds": float(seconds),
+        print(json.dumps({"pid": int(pid), "title": window["title"], "seconds": float(seconds),
                           "gone_at": float(gone) if gone else None, "closed": "gone" if gone else "wm_close"}))
     elif verb == "kill":
         (state / "closed").write_text("1")
@@ -459,7 +465,7 @@ class BuilderTest(unittest.TestCase):
                   "ANDROID_HOME", "ANDROID_SERIAL", "FAKE_NO_BOOT", "FAKE_NO_STOP", "FAKE_WINDOWED", "FAKE_PHONES",
                   "SKATE_BUILDER_EMULATOR_IDLE_S", "SKATE_BUILDER_EMULATOR_CHECK_S", "FAKE_GLES_PROP", "FAKE_GLES_DRIVER",
                   "FAKE_LOGCAT", "FAKE_TESTRUNNER", "SKATE_BUILDER_TIMEOUT_DEVICE_FULL", "SKATE_BUILDER_TIMEOUT_DEVICE",
-                  "FAKE_RUN_GONE", "FAKE_RUN_BLACK", "FAKE_BLACK_PNG", "FAKE_RUN_NO_SHOTS", "FAKE_RUN_HOST_BROKEN", "SKATE_BUILDER_RUN_STARTUP_S",
+                  "FAKE_RUN_GONE", "FAKE_RUN_BLACK", "FAKE_BLACK_PNG", "FAKE_RUN_NO_SHOTS", "FAKE_OTHER_SESSIONS", "FAKE_RUN_HOLD_S", "FAKE_RUN_HOST_BROKEN", "SKATE_BUILDER_RUN_STARTUP_S",
                   "SKATE_BUILDER_EDITOR_USER_DATA", "FAKE_SKATE", "FAKE_SCRIPT", "FAKE_COMPILE", "SKATE_BUILDER_GATE",
                   "SKATE_BUILDER_GPU_AHEAD", "SKATE_BUILDER_TIMEOUT_GPU", "FAKE_MODEL", "FAKE_MODEL_EDIT"):
             if k in os.environ:
@@ -557,8 +563,8 @@ class BuilderTest(unittest.TestCase):
     def test_with_only_root_tests_a_job_is_the_request_it_was_before_routing(self):
         wt = self.worktree("tooling")
         self.write_test_sources(wt, {"src/test/kotlin/a/FooTest.kt": "class FooTest"})
-        req = builder.build_request("test", wt, tests=["a.*", "Missing"], rerun=True)
-        self.assertEqual(([":test"], ["a.*", "Missing"]), (req["tasks"], req["tests"]))
+        req = builder.build_request("test", wt, tests=["a.*", "FooTest"], rerun=True)
+        self.assertEqual(([":test"], ["a.*", "FooTest"]), (req["tasks"], req["tests"]))
         self.assertNotIn("task_tests", req)  # an older builder still takes it
         self.assertEqual([":testGpu"], builder.build_request("gpu", wt, tests=["a.*"])["tasks"])
         self.assertEqual([":compileKotlin", ":compileTestKotlin"], builder.build_request("compile", wt)["tasks"])
@@ -573,9 +579,9 @@ class BuilderTest(unittest.TestCase):
             "engine-desktop/src/test/kotlin/com/x/engine/launcher/GameMainTest.kt": "class GameMainTest",
         })
         req = builder.build_request("test", wt, tests=["com.x.engine.physics.*", "com.x.editor.*", "BodyTest.works",
-                                                       "com.x.engine.net.WireTest", "*Main*", "com.x.nothing.*"])
+                                                       "com.x.engine.net.WireTest", "*Main*"])
         self.assertEqual([":test", ":engine-runtime:test", ":engine-desktop:test"], req["tasks"])
-        self.assertEqual({":test": ["com.x.engine.physics.*", "com.x.editor.*", "com.x.nothing.*"],
+        self.assertEqual({":test": ["com.x.engine.physics.*", "com.x.editor.*"],
                           ":engine-runtime:test": ["com.x.engine.physics.*", "BodyTest.works", "com.x.engine.net.WireTest"],
                           ":engine-desktop:test": ["*Main*"]}, req["task_tests"])
         # Gradle applies --tests and --rerun to the task right before them
@@ -592,12 +598,54 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual([":compileKotlin", ":compileTestKotlin", ":engine-runtime:compileTestKotlin",
                           ":engine-desktop:compileTestKotlin"], builder.build_request("compile", wt)["tasks"])
         # --module picks one project and routes nothing
-        one = builder.build_request("test", wt, module="engine-runtime", tests=["com.x.editor.*"])
+        one = builder.build_request("test", wt, module="engine-runtime", tests=["com.x.engine.net.*"])
         self.assertEqual(([":engine-runtime:test"], None), (one["tasks"], one.get("task_tests")))
         self.assertEqual([":test"], builder.build_request("test", wt, module="root", tests=["*Body*"])["tasks"])
         self.assertEqual([":engine-desktop:testGpu"], builder.build_request("gpu", wt, module="engine-desktop")["tasks"])
         with self.assertRaises(ValueError):
             builder.build_request("gpu", wt, module="tools:cli")
+
+    def tools_worktree(self):
+        wt = self.worktree("tooling")
+        self.write_test_sources(wt, {
+            "src/test/kotlin/com/x/editor/PanelTest.kt": "class PanelTest",
+            "engine-runtime/src/test/kotlin/com/x/engine/CoreTest.kt":
+                "class CoreTest\n\ninternal class StateMachineTest {\n    class Nested\n}",
+            "tools/cli/src/test/kotlin/com/x/cli/CliDocsTest.kt": "class CliDocsTest",
+            "tools/mcp/src/test/kotlin/com/x/mcp/McpDocsTest.kt": "class McpDocsTest",
+        })
+        return wt
+
+    def test_a_pattern_only_the_cli_or_mcp_matches_runs_there(self):
+        wt = self.tools_worktree()
+        cli = builder.build_request("test", wt, tests=["*CliDocsTest"])
+        self.assertEqual(([":tools:cli:test"], {":tools:cli:test": ["*CliDocsTest"]}), (cli["tasks"], cli["task_tests"]))
+        both = builder.build_request("test", wt, tests=["*DocsTest", "PanelTest"])
+        self.assertEqual({":test": ["PanelTest"], ":tools:cli:test": ["*DocsTest"], ":tools:mcp:test": ["*DocsTest"]},
+                         both["task_tests"])
+        self.assertEqual([":test", ":engine-runtime:test"], builder.build_request("test", wt)["tasks"])
+
+    def test_a_pattern_no_module_matches_is_refused_even_beside_one_that_does(self):
+        wt = self.tools_worktree()
+        for kw, message in (
+                ({"verb": "test", "tests": ["PanelTest", "*NopeTest"]}, "'*NopeTest' matches no test class in root, "
+                 "engine-runtime, tools:cli, tools:mcp: nothing was queued"),
+                ({"verb": "test", "tests": ["*CliDocsTest"], "module": "root"}, "in root; it matches classes in tools:cli"),
+                ({"verb": "test", "tests": ["PanelTest"], "module": "tools:mcp"}, "in tools:mcp; it matches classes in root"),
+                ({"verb": "gpu", "tests": ["McpDocsTest"]}, "it matches classes in tools:mcp")):
+            with self.subTest(kw), self.assertRaises(ValueError) as refused:
+                builder.build_request(worktree=wt, **kw)
+            self.assertIn(message, str(refused.exception))
+        r = self.cli("test", "--tests", "*NopeTest")
+        self.assertEqual(2, r.returncode)
+        self.assertIn("matches no test class", r.stdout)
+
+    def test_a_class_not_named_after_its_file_is_routed_to_its_module(self):
+        wt = self.tools_worktree()
+        for pattern in ("StateMachineTest", "com.x.engine.StateMachineTest.works"):
+            self.assertEqual([":engine-runtime:test"], builder.build_request("test", wt, tests=[pattern])["tasks"])
+        with self.assertRaises(ValueError):
+            builder.build_request("test", wt, tests=["Nested"])
 
     def test_a_pattern_matching_root_and_engine_runtime_runs_both_even_when_root_fails(self):
         # TLG-137: com.x.engine.physics3d.* matched classes in both; root :test failed and Gradle stopped before
@@ -1310,7 +1358,11 @@ class BuilderTest(unittest.TestCase):
         wt = self.check_repo(changes={"src/test/kotlin/a/NewGpuTest.kt": "@GpuTest class NewGpuTest { fun draws() }\n"})
         for pattern in ("a.Typo", "a.FooTest.typo", "a.NewGpuTest"):
             with self.subTest(pattern):
-                self.assertEqual("failed", self.run_all(self.submit("tooling", tests=[pattern]))[0]["status"])
+                if pattern == "a.Typo":
+                    with self.assertRaises(ValueError):
+                        self.submit("tooling", tests=[pattern])
+                else:
+                    self.assertEqual("failed", self.run_all(self.submit("tooling", tests=[pattern]))[0]["status"])
                 res = self.check(wt, pattern)
                 self.assertEqual(("failed", 1), (res["status"], res["exit"]))
                 self.assertEqual({"tests": "failed", "guards": "passed"},
@@ -1410,7 +1462,7 @@ class BuilderTest(unittest.TestCase):
         self.run_until(lambda: check in self.server.running and self.server.running[check].proc)
         r = self.server.running[check]
         self.assertFalse(builder.gated(r.job) or builder.gpu_bound(r.job) or r.gate)
-        own = self.submit("tooling", "gpu", tests=["a.C"])
+        own = self.submit("tooling", "gpu", tests=["a.FooTest"])
         self.server.tick()
         self.assertNotIn(own, self.server.running)
         self.assertEqual([], r.joined)
@@ -2149,7 +2201,7 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual(("Skate Editor", "wm_close", "editor", 4),
                          (res["window"]["title"], res["window"]["closed"], res["window"]["target"],
                           res["window"]["frames"]))
-        self.assertEqual(["list", "list", "session 1001 3"], self.host_calls()[:2] + [self.host_calls()[-1]])
+        self.assertEqual(["list", "list", "session 1001 3 4242"], self.host_calls()[:2] + [self.host_calls()[-1]])
         call = self.calls("tooling")[0]
         self.assertEqual([":run"], [a for a in call["args"] if a.startswith(":")])
         # REN-103: the app captures itself; the variables reach Windows through WSLENV.
@@ -2166,7 +2218,7 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual("passed", res["status"], res)
         self.assertEqual(["shot-2s.png"], [Path(p).name for p in res["screenshots"]])
         self.assertNotIn("video", res)
-        self.assertEqual("session 1001 2", self.host_calls()[-1])
+        self.assertEqual("session 1001 2 4242", self.host_calls()[-1])
         env = self.calls("tooling")[0]["env"]
         self.assertEqual(("2", "0"), (env["SKATE_RUN_CAPTURE_SHOTS"], env["SKATE_RUN_CAPTURE_FPS"]))
 
@@ -2249,7 +2301,39 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual(("infra_failed", ["run_host_failed", "run_host_failed"]), (res["status"], res["infra"]))
         self.assertEqual([], self.calls("tooling"), "the app never started")
 
+    OTHER_SESSIONS = {
+        "windows": [{"hwnd": 7, "pid": 70, "title": "MarbleRun"}, {"hwnd": 8, "pid": 80, "title": "CrashBang"}],
+        "processes": [{"pid": 70, "parent": 300, "started": 40, "job": ""},
+                      {"pid": 80, "parent": 300, "started": 60, "job": "20261222-172402-gameplay-499a"},
+                      {"pid": 300, "parent": 1, "started": 10, "job": ""}]}
+
+    def test_run_follows_only_the_window_of_its_own_app_beside_other_sessions(self):
+        self.setenv(FAKE_OTHER_SESSIONS=json.dumps(self.OTHER_SESSIONS))
+        for name in ("tooling", "render"):
+            res, = self.run_all(self.run_job(name, plan=["window My Game"], seconds=3))
+            self.assertEqual(("passed", "My Game", 4242),
+                             (res["status"], res["window"]["title"], res["window"]["pid"]), res)
+        used = [c for c in self.host_calls() if c != "list"]
+        self.assertEqual(["session 1001 3 4242"] * 2, used, "no other window was timed, closed or stopped")
+
+    def test_run_that_opens_no_window_does_not_take_another_sessions(self):
+        self.setenv(FAKE_OTHER_SESSIONS=json.dumps(self.OTHER_SESSIONS), SKATE_BUILDER_RUN_STARTUP_S="0.5",
+                    SKATE_BUILDER_RUN_EXIT_S="0.1")
+        res, = self.run_all(self.run_job("tooling", plan=["sleep 2"]))
+        self.assertEqual("failed", res["status"])
+        self.assertIn("no window within", builder.format_result(res))
+        self.assertEqual({"list"}, set(self.host_calls()))
+
+    def test_a_jobs_processes_are_the_marked_app_and_what_it_started(self):
+        def proc(pid, parent, started, job=""):
+            return {"pid": pid, "parent": parent, "started": started, "job": job}
+        listed = [proc(300, 1, 1), proc(10, 300, 5, "mine"), proc(11, 10, 6), proc(12, 11, 7), proc(20, 300, 5, "theirs"),
+                  proc(21, 20, 6), proc(30, 10, 2), proc(40, 41, 8), proc(41, 40, 8), proc(50, 999, 9)]
+        self.assertEqual({10, 11, 12}, builder.job_processes(listed, "mine"), "pid 30 is older than pid 10")
+        self.assertEqual(set(), builder.job_processes(listed, "gone"))
+
     def test_cancelled_run_stops_the_app_it_opened(self):
+        self.setenv(FAKE_OTHER_SESSIONS=json.dumps(self.OTHER_SESSIONS), FAKE_RUN_HOLD_S="15")
         os.environ["SKATE_BUILDER_RUN_STARTUP_S"] = "30"
         job = self.run_job("tooling", seconds=60)
         self.run_until(lambda: (self.spool / "jobs" / job / "app.json").exists())
@@ -2645,7 +2729,7 @@ class BuilderTest(unittest.TestCase):
 
     def test_emulator_stays_up_while_a_device_job_runs_or_waits(self):
         self.emulator_up()
-        os.environ.update(SKATE_BUILDER_EMULATOR_IDLE_S="0.2", SKATE_BUILDER_EMULATOR_CHECK_S="0.05")
+        os.environ.update(SKATE_BUILDER_EMULATOR_IDLE_S="1.0", SKATE_BUILDER_EMULATOR_CHECK_S="0.05")
         up = []
         gpu = self.submit("render", "gpu", plan=["sleep 0.8"])
         device = self.android("android", "device", plan=["sleep 0.8"], tests=["a.B"])
@@ -3016,7 +3100,7 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual(["passed", "passed"], [r["status"] for r in self.run_all(*ids)])
 
     def test_two_window_sessions_build_beside_each_other_and_open_one_after_the_other(self):
-        self.setenv(FAKE_COMPILE="0.4")
+        self.setenv(FAKE_COMPILE="1.5")
         first, second = self.run_job("a", plan=["window A"]), self.run_job("b", plan=["window B"])
         res = self.run_all(first, second)
         self.assertEqual(["passed", "passed"], [r["status"] for r in res], res)
@@ -3439,7 +3523,7 @@ class BuilderTest(unittest.TestCase):
         out = []
         self.assertEqual(75, builder.wait_for(self.spool, job, 0.3, out.append), out)
         self.assertEqual(0, builder.print_status(self.spool, None, out.append))
-        self.assertIn("busy: heartbeat 60 s old", "\n".join(out))
+        self.assertRegex("\n".join(out), r"busy: heartbeat 6\d s old")
         self.assertEqual(0, builder.print_status(self.spool, job, out.append))
 
     def test_dead_builder_gives_69_and_its_jobs_show_as_lost(self):

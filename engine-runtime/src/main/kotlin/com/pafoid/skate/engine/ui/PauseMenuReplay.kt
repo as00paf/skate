@@ -9,7 +9,7 @@ interface PauseMenuReplay {
 
     fun open()
 
-    /** One step back; from the screen's first page, back to the pause menu. */
+    /** One step back; from the screen's first page, out of the screen. */
     fun back()
 }
 

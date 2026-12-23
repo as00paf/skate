@@ -79,6 +79,9 @@ interface ScriptContext {
     /** The actions and their bindings, for players to rebind: actions, listen, conflicts, rebind, reset. */
     val controls: ScriptControls get() = NoScriptControls
 
+    /** The scene's replay: open its screen, export a clip to a video, cancel, progress and result. */
+    val replay: ScriptReplay get() = NoScriptReplay
+
     /** The game's online session: host, join, players, shared state, messages, per-player input, spawning. */
     val net: ScriptNet get() = NoScriptNet
 }
@@ -130,7 +133,8 @@ interface ScriptGame {
      * True while the game is frozen, as the pause menu freezes it: physics, animation and script updates stop, while
      * UI, input and audio keep running. Set it to true to show the script's own pause screen (for instance on
      * `game.pause_requested`), false to resume. While paused, scripts still get their events (`game.pause_requested`,
-     * `ui.clicked`, …) but not `onUpdate`. Outside Play, or where pausing is unavailable, it stays false.
+     * `ui.clicked`, …) but not `onUpdate`. Outside Play, in an online game (it must not stop for the other players), or
+     * where pausing is unavailable, it stays false.
      */
     var paused: Boolean
 }

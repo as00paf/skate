@@ -17,9 +17,12 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.CountDownLatch
+import kotlin.concurrent.thread
 
 class ImportCacheTest {
     @TempDir
@@ -346,6 +349,28 @@ class ImportCacheTest {
         assertFalse(File(project, ImportCache.DIR).exists())
         cache.load(file)
         assertEquals(2, cooks)
+    }
+
+    @Test
+    @Timeout(30)
+    fun Clear_WaitsForARunningSweep() {
+        cache().load(source())
+        val sweeping = CountDownLatch(1)
+        val finishSweep = CountDownLatch(1)
+        val cache = ImportCache(project) { sweeping.countDown(); finishSweep.await(); now }
+        val sweep = thread { cache.sweep() }
+        sweeping.await()
+        val clear = thread { cache.clear() }
+        try {
+            while (clear.state != Thread.State.BLOCKED && clear.isAlive) Thread.sleep(1)
+            assertTrue(clear.isAlive, "clear ran while the sweep was running")
+            assertTrue(cache.root.isDirectory)
+        } finally {
+            finishSweep.countDown()
+            sweep.join()
+            clear.join()
+        }
+        assertFalse(cache.root.exists())
     }
 
     private val pair = ImportCache.Kind("pair", listOf(".a", ".b"), "v1")

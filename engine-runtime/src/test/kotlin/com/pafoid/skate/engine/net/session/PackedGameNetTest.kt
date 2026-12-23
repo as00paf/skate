@@ -20,6 +20,7 @@ import com.pafoid.skate.engine.net.NetConfig
 import com.pafoid.skate.engine.net.NetworkIdentity
 import com.pafoid.skate.engine.platform.NoOpPlatformServices
 import com.pafoid.skate.engine.project.PackedScenes
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.scripting.host.LuaScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
 import com.pafoid.skate.engine.scripting.runtime.ScriptErrorEvent
@@ -32,6 +33,7 @@ import java.util.concurrent.Executor
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNotSame
 import kotlin.test.assertTrue
 
 /**
@@ -171,6 +173,31 @@ class PackedGameNetTest {
         val (host, client) = startRace()
         assertTrue("race owner 0" in host.said(), host.said().toString())
         assertTrue("race owner 0" in client.said(), client.said().toString())
+    }
+
+    @Test
+    fun LoadScene_OfTheCurrentScene_ReloadsItFreshOnEveryPeer() {
+        val (host, client) = startRace()
+        val old = listOf(host, client).map { it.cube() }
+        old.first().requireComponent<Transform>().translation.x = 2f
+        step(20)
+        host.happened.clear()
+
+        assertTrue(host.session.loadScene("Race"))
+        stepUntil("everyone loaded again") { SCENE_READY in host.happened }
+        step(5)
+
+        val cubes = listOf(host, client).map { g -> g.scenes.currentScene?.children?.singleOrNull { it.name == CUBE } }
+        cubes.zip(old).forEach { (cube, before) ->
+            assertNotNull(cube, "the cube is there after the reload")
+            assertNotSame(before, cube)
+            assertEquals(0f, cube.requireComponent<Transform>().translation.x)
+        }
+        assertEquals(host.identity().netId, client.identity().netId)
+        assertTrue(host.identity().netId > 0)
+        host.cube().requireComponent<Transform>().translation.x = 3f
+        step(20)
+        assertEquals(3f, client.cube().requireComponent<Transform>().translation.x, 1e-3f)
     }
 
     private companion object {

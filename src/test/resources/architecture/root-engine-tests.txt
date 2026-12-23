@@ -79,6 +79,7 @@ engine/render/terrain/TerrainGpuTest.kt
 engine/render/terrain/TerrainStreamingGpuTest.kt
 engine/render/terrain/TrailFieldGpuTest.kt
 engine/render/terrain/TrailPatchGpuTest.kt
+engine/render/text/WorldTextGpuTest.kt
 engine/render/texture/SrgbShowcaseGpuTest.kt
 engine/render/vegetation/ImpostorGpuTest.kt
 engine/render/vegetation/VegetationGpuTest.kt

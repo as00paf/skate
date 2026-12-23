@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.render.data
 
 import com.pafoid.skate.engine.render.rhi.AttributeType
 import com.pafoid.skate.engine.render.rhi.VertexLayoutDesc
+import com.pafoid.skate.engine.render.text.WorldTextVertices
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DynamicTest
@@ -46,6 +47,9 @@ class VertexLayoutShaderTest {
 
     @TestFactory
     fun particles_FeedTheParticleShader() = exact(VertexLayouts.PARTICLES, "particles.glsl")
+
+    @TestFactory
+    fun worldText_FeedsTheWorldTextShader() = exact(WorldTextVertices.LAYOUT, "world_text.glsl")
 
     /** Location 9 of picking is a per-draw constant. */
     @TestFactory

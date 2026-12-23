@@ -2,7 +2,9 @@ package com.pafoid.skate.engine.net.session
 
 import com.pafoid.skate.engine.net.HostEndpoint
 import com.pafoid.skate.engine.net.JoinMessages
+import com.pafoid.skate.engine.net.NetCause
 import com.pafoid.skate.engine.net.NetConfig
+import com.pafoid.skate.engine.net.NetFailure
 import com.pafoid.skate.engine.net.NetReader
 import com.pafoid.skate.engine.net.NetValueCodec
 import com.pafoid.skate.engine.net.ReplicationClient
@@ -18,15 +20,15 @@ internal class SessionClient(
     private val config: NetConfig,
     private val name: String,
     private val candidates: List<HostEndpoint>,
-    /** The failure when no candidate answers. */
+    /** The reason when no candidate answers. */
     private val unreachable: String,
     private val transport: (HostEndpoint) -> Transport,
 ) {
     sealed interface Outcome {
         object Pending : Outcome
         object Joined : Outcome
-        data class Failed(val reason: String) : Outcome
-        data class Disconnected(val reason: String) : Outcome
+        data class Failed(val failure: NetFailure) : Outcome
+        data class Disconnected(val failure: NetFailure) : Outcome
     }
 
     private var index = -1
@@ -37,16 +39,17 @@ internal class SessionClient(
     fun start() = next()
 
     fun step(nowMs: Long): Outcome {
-        val c = client ?: return Outcome.Failed(unreachable)
+        val c = client ?: return notReached()
         val wasSynced = parts.link.synced
         c.poll(nowMs)
         parts.step(nowMs)
         parts.inputs.sample()
         return when {
-            c.state == State.REJECTED && !wasSynced && c.failureReason == TIMEOUT -> next()
-            c.state == State.REJECTED && !wasSynced -> Outcome.Failed(c.failureReason ?: "refused")
+            c.state == State.REJECTED && !wasSynced && c.failure?.cause == NetCause.HOST_UNREACHABLE -> next()
+            c.state == State.REJECTED && !wasSynced ->
+                Outcome.Failed(c.failure ?: NetFailure(NetCause.REFUSED, "refused"))
             c.state == State.DISCONNECTED || c.state == State.REJECTED ->
-                Outcome.Disconnected(hostReason(c.failureReason))
+                Outcome.Disconnected(ended(c.failure))
             !wasSynced && parts.link.synced -> Outcome.Joined
             else -> Outcome.Pending
         }
@@ -65,7 +68,7 @@ internal class SessionClient(
     private fun next(): Outcome {
         stop()
         val e = candidates.getOrNull(++index)
-            ?: return Outcome.Failed(unreachable)
+            ?: return notReached()
         val c = parts.sync.newClient(transport(e), config)
         wire(c)
         client = c
@@ -115,9 +118,11 @@ internal class SessionClient(
         }
     }
 
-    private fun hostReason(reason: String?): String =
-        if (reason == REMOTE_CLOSED) JoinMessages.HOST_LEFT else reason ?: LEFT
-}
+    private fun notReached() = Outcome.Failed(NetFailure(NetCause.HOST_UNREACHABLE, unreachable))
 
-private const val TIMEOUT = "timeout"
-private const val REMOTE_CLOSED = "remote closed"
+    private fun ended(failure: NetFailure?): NetFailure = when (failure?.cause) {
+        null, NetCause.CONNECTION_LOST -> NetFailure(NetCause.CONNECTION_LOST, JoinMessages.CONNECTION_LOST)
+        NetCause.HOST_LEFT -> NetFailure(NetCause.HOST_LEFT, JoinMessages.HOST_LEFT)
+        else -> failure
+    }
+}

@@ -348,6 +348,7 @@ class GlesBackendGpuTest {
             "shadow.glsl" to arrayOf(ShaderFeature.INSTANCED),
             "shader_3d_picking.glsl" to arrayOf(ShaderFeature.INSTANCED),
             "terrain.glsl" to arrayOf(ShaderFeature.PICKING),
+            "world_text.glsl" to arrayOf(ShaderFeature.PICKING),
             "terrain.glsl" to arrayOf(ShaderFeature.DEPTH_ONLY),
         )
 

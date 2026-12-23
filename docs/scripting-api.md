@@ -21,7 +21,7 @@ popup (EDT-26) and the AI kit's `script-api.md`.
 | `ctx.random` (`nextInt(until)`, `nextInt(from, until)`, `nextFloat`, `range(min, max)`, `chance(p)`, `seed`, `stream(name)`, `reseed(seed)`) | Seeded random (ECS-14). `ctx.random` itself is this script's own stream (named `script.<FileName>`); `stream(name)` is a named stream shared by every script and independent of all others. The same seed (Project Settings > Random, `-Dskate.seed`, or `randomSeed` in `game.settings.json`) replays the same values on every Play run |
 | `ctx.saves` (`save(slot)`, `load(slot)`, `exists(slot)`, `slots()`, `delete(slot)`) | Save slots of the running game (AST-60 `GameSaves`: terrain state, game clock, registered save sections). Slot names are 1 to 64 letters, digits, `-` or `_`. Slots live in the open project's save folder (`%APPDATA%\<project name>\Saves` on Windows, else `~/.<project name>/saves`), shared with the pause menu (SCR-17). `load` applies the slot at once. Failures (empty slot, another engine version's save, bad name) return false and log a warning; they never stop the script (SCR-15) |
 | `ctx.saves.data` (Lua and TypeScript: `ctx.saves.get(key)`, `set(key, value)`, `remove(key)`) | The game's own values (coins, unlocked levels, the player's position), shared by every script across scenes, kept in every slot `save` writes and put back by `load` and the pause menu's Load; event `saves.loaded` follows each load. Values: null, booleans, numbers, text, `Vector3f` (Lua: a table with `x`, `y`, `z`), lists and string-keyed maps of these; another type is left out of the save with a warning. Emptied when Play starts (SCR-40) |
-| `ctx.game` (`masterVolume`, `frameRate`, `frameRates`, `fullscreen`, `language`, `setLanguage(code)`, `paused`, `quit()`) | What the pause menu changes, for a game's own menus: `masterVolume` 0 to 1 (clamped, NaN ignored), `frameRate` (one of `frameRates`) and `fullscreen` are the pause menu's own saved settings, see [Player settings](#player-settings-volume-frame-rate-display-scr-69); `setLanguage("fr")` switches the UI text at once and is kept for the next run (`game.settings.json`); `quit()` quits once the frame is done (the exported game closes, editor Play stops) and returns false where quitting is unavailable (SCR-40); `paused = true` freezes the game as the pause menu does (physics, animation and script updates stop) and `false` resumes it; while paused, scripts still get their events (`game.pause_requested` with `source` `key`, `back` or `background`, `ui.clicked`) but not `onUpdate`, so a script's own pause screen can resume; outside Play it stays false (SCR-49) |
+| `ctx.game` (`masterVolume`, `frameRate`, `frameRates`, `fullscreen`, `language`, `setLanguage(code)`, `paused`, `quit()`) | What the pause menu changes, for a game's own menus: `masterVolume` 0 to 1 (clamped, NaN ignored), `frameRate` (one of `frameRates`) and `fullscreen` are the pause menu's own saved settings, see [Player settings](#player-settings-volume-frame-rate-display-scr-69); `setLanguage("fr")` switches the UI text at once and is kept for the next run (`game.settings.json`); `quit()` quits once the frame is done (the exported game closes, editor Play stops) and returns false where quitting is unavailable (SCR-40); `paused = true` freezes the game as the pause menu does (physics, animation and script updates stop) and `false` resumes it; while paused, scripts still get their events (`game.pause_requested` with `source` `key`, `back` or `background`, `ui.clicked`) but not `onUpdate`, so a script's own pause screen can resume; outside Play and in an online game (it must not stop for the others) it stays false (SCR-49, NET-40) |
 | `ctx.controls` (`actions`, `action(id)`, `listen(device, timeout, onDone)`, `listening`, `cancel()`, `conflicts(action, binding)`, `rebind(action, binding, onConflict, slot)`, `reset(action)`, `resetAll()`) | Lets players rebind the game's actions at run time, on the keyboard, the mouse and the gamepad. See [Rebinding controls](#rebinding-controls-inp-40) (INP-40) |
 | `ctx.leaderboards` (`submit(board, score, details, onDone)`, `top(board, count, onResult)`, `aroundMe(board, range, onResult)`, `setName(name, onDone)`, `isOnline`, `name`) | The game's online leaderboards on the Skate online service, declared in the project's Online settings; a local board on the player's computer answers (`online = false`) when the service is unreachable or not configured, and offline scores are sent when it answers again. Calls return at once; the callback runs later on the game's thread, and is dropped if the script was destroyed or reloaded meanwhile. Undeclared boards and out-of-bounds scores answer `ok = false` with a console line (SCR-46) |
 | `ctx.net` (`host(options)`, `join(code)`, `joinAddress(address)`, `leave()`, `players`, `localPlayer`, `shared`, `send(name, payload, to)`, `on(name, handler)`, `input(playerId)`, `spawn(prefab, owner, position, rotation)`, `isMine(entity)`, `loadScene(name)`) | The game's online session, started with each Play run and each exported game. Offline the game is its own host with one local player, so the same script runs in single player. Results and changes arrive on `ctx.events` as `net.*` events. Message handlers run like leaderboard callbacks: dropped once the script is gone. Names and shared keys starting with `skate.` belong to the engine and are refused (SCR-47) |
@@ -82,8 +82,10 @@ across, 2 m tall) or `plane` (10 m × 10 m) with a fitting collider and a `"stat
 warn in the console for an unknown prefab or shape, a NaN position or a parent outside the scene.
 
 `entity.active = false` disables an entity: systems skip it, its own scripts get `onDestroy` (and `onCreate` again
-when it is active), and it and its children are not drawn; children keep their own flag. `entity.visible = false`
-only hides it. `entity.parent` is the entity it hangs under (null at the top); `entity.setParent(other)` moves it
+when it is active), and it and its children are not drawn; children keep their own flag. An inactive entity and its
+children also leave the physics simulation: their bodies do not move, collide or answer raycasts. Active again, they
+return at their Transform, at rest; a velocity set while inactive applies on return. `entity.visible = false` only
+hides it. `entity.parent` is the entity it hangs under (null at the top); `entity.setParent(other)` moves it
 under `other` (null: the top of the scene) and keeps its world position unless the second argument is false. It
 returns false, and nothing moves, for a cycle or an entity outside the running scene. `entity.children` lists the
 entities directly under it, in hierarchy order (a 1-based table in Lua, an array in TypeScript): find a part of a
@@ -468,6 +470,88 @@ export function onCreate(ctx: any) {
 }
 ```
 
+## Replays and videos (SCR-67)
+
+`ctx.replay` gives a game its own replay button: it opens the Replay screen of the pause menu, or exports a clip to a
+video without any screen. The scene records when its root has a **Replay** component, which keeps the last `seconds`
+of play (60 by default); its `camera` films what a script exports.
+
+- `isAvailable`: there is something to replay. `canExport`: this platform makes videos. Hide or grey out your button
+  with them. Headless runs open the screen but have `canExport` false.
+- `open()` opens the Replay screen after the frame. Closing it resumes the game, or shows the pause menu again when
+  that was open. False when there is nothing to replay or a video is being exported.
+- `export` takes a `preset` (`share`: 1080p at 30 fps, `smooth`: 1080p at 60 fps, `small`: 720p at 30 fps), and `start`
+  and `end` in seconds of the recording: `seconds` is the present, so the last ten seconds start at
+  `ctx.replay.seconds - 10`. Both are limited to what is recorded; at least half a second must lie between them.
+  `hud = true` draws the game's UI into the video as it looks during the export, a progress text included.
+- `cancel()` stops the export a script started and deletes its file. False when none runs.
+
+**The game stands still while a replay shows or is exported**, then resumes where it was. Scripts get no `onUpdate`,
+but their events (`ui.clicked`, `game.pause_requested`) and the callbacks of `export` still run, so a progress text and
+a Cancel button work. An object a script moves or hides meanwhile goes back when the game resumes: act on the result in
+`onDone`, which runs after that.
+
+`onProgress` gets 0 to 1 and the stage (`preparing`, `sound`, `picture`, `saving`) each frame. `onDone` always runs,
+once, with `ok`, `code`, and for a saved video its `name` (to show the player) and `uri`:
+
+| `code` | Meaning |
+|---|---|
+| `saved` | The video is in the player's videos folder (the only one with `ok` true) |
+| `no_replay` | The scene has no Replay component, or nothing is recorded yet |
+| `unsupported` | This platform, or this run, makes no videos |
+| `busy` | Another export runs, or the Replay screen is open |
+| `invalid_preset` | Not one of `presets` |
+| `invalid_clip` | Less than half a second between `start` and `end` |
+| `not_enough_space` | The disk cannot hold it: `neededMegabytes`, `freeMegabytes` |
+| `disk_full` | The disk filled up while writing |
+| `cancelled` | Cancelled, or the player left the scene |
+| `failed` | Anything else; the console says what |
+
+Kotlin, with the buttons `SaveHighlight` and `CancelVideo` and a UI text `Status`. The keys are the game's own strings,
+such as `video.progress=Saving: %s %%` and `video.saved=Saved as %s`:
+
+```kotlin
+onCreate { ctx ->
+    fun status(key: String, arg: String = "") {
+        val text = ctx.scene.find("Status")?.getComponent<ScriptUiText>() ?: return
+        text.key = key
+        text.args = listOf(arg)
+    }
+    ctx.events.on("ui.clicked") { click ->
+        when ((click as ScriptUiClick).entity.name) {
+            "CancelVideo" -> ctx.replay.cancel()
+            "SaveHighlight" -> ctx.replay.export(
+                start = ctx.replay.seconds - 10f,
+                onProgress = { progress, _ -> status("video.progress", "${(progress * 100).toInt()}") },
+            ) { video -> if (video.ok) status("video.saved", video.name) else status("video.${video.code}") }
+        }
+    }
+}
+```
+
+Lua and TypeScript pass the options as one table or object, which may be left out:
+
+```lua
+function onUpdate(ctx, dt)
+  if ctx.input.wasActionPressed("highlight") then
+    ctx.replay.export({start = ctx.replay.seconds - 10, preset = "small"}, function(video)
+      ctx.log.info(video.ok and video.name or video.code)
+    end)
+  end
+  if ctx.input.wasActionPressed("replay") then ctx.replay.open() end
+end
+```
+
+```typescript
+export function onUpdate(ctx: any, dt: number) {
+  if (!ctx.input.wasActionPressed("highlight")) return;
+  ctx.replay.export({ start: ctx.replay.seconds - 10, hud: true }, (video: any) =>
+    ctx.log.info(video.ok ? video.name : video.code));
+}
+```
+
+`end` is a keyword in Lua: write `["end"] = 12`.
+
 ## Leaderboards (SCR-46)
 
 Declare each board in Project Settings > Online (id, sort order, score bounds) and run `skate online sync-boards`.
@@ -537,12 +621,19 @@ line, or checks the UI text the callback wrote (`Leaderboard: loading...` replac
 
 `ctx.net` is the game's online session (docs/design/NET-22.md §3). The host hosts, players join by code or by address
 (`joinAddress("203.0.113.5")`, UDP 27015 by default), and every game gets the same events on `ctx.events`:
-`net.hosted`, `net.connected`, `net.failed {reason}`, `net.disconnected {reason}`, `net.code {code}`,
+`net.hosted`, `net.connected`, `net.failed {cause, reason}`, `net.disconnected {cause, reason}`, `net.code {code}`,
 `net.playerJoined {id}`, `net.playerLeft {id, reason}`, `net.playerChanged {id}`, `net.shared {key}`,
 `net.sceneReady` and `net.inviteAccepted {id, joined}`. An accepted Steam invite joins at once when the game is offline
 (`joined` true). In a game it only reports, and the script may `leave()` then `joinLobby(id)`. A game started from a
 Steam invite joins its lobby by itself.
 
+- **Causes**: `cause` is a stable code to compare, `reason` its text for the player: `hostUnreachable`, `codeNotFound`,
+  `versionMismatch`, `serverFull`, `notAccepting`, `serviceUnavailable`, `serviceRefused`, `rateLimited`,
+  `lobbyFailed`, `hostLeft`, `connectionLost`, `sceneTimeout` and `refused` (`NetCause`). `net.code` carries both when
+  a hosted game got no code (`code` null).
+- **Player name**: `host`'s `name` option, else the player's leaderboard name (`ctx.leaderboards.setName(name)`, applied
+  at the next host or join), which starts as a neutral `Player-7KQ2`. Steam runs use the Steam name. The engine never
+  sends the computer's user name.
 - **Shared match state** `ctx.net.shared`: the host writes and every player reads (phase, countdown, standings). A
   client's writes are refused. Assign a new list or map to change one.
 - **Messages** `send(name, payload, to)` and `on(name) { from, payload -> }`: reliable and ordered. A client sends to
@@ -588,7 +679,7 @@ end
 ```typescript
 export function onCreate(ctx: any) {
   ctx.net.on("hit", (from: number, p: any) => ctx.log.info(`hit by ${p.by}`));
-  ctx.events.on("net.failed", (e: any) => ctx.log.warn(`could not join: ${e.reason}`));
+  ctx.events.on("net.failed", (e: any) => ctx.log.warn(`could not join (${e.cause}): ${e.reason}`));
   ctx.net.join("K7Q2XD");
 }
 ```
@@ -625,6 +716,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `quests` | `val quests: ScriptQuests` | The game's quests: start, report, complete, fail, state, progress, onCompleted. |
 | `random` | `val random: ScriptRandom` | Seeded random numbers: this script's own stream; same seed, same values every Play. |
 | `reloadCount` | `val reloadCount: Int` | How many times this script was hot reloaded; 0 on first creation. |
+| `replay` | `val replay: ScriptReplay` | The scene's replay: isAvailable, canExport, seconds, open its screen, export a clip to a video, cancel. |
 | `saves` | `val saves: ScriptSaves` | Save slots of the running game: save, load, exists, slots, delete; data, the values kept in a save. |
 | `scene` | `val scene: ScriptScene` | Find other entities in the running scene. |
 | `shop` | `val shop: ScriptShop` | The game's shops, trading with this entity's inventory: buy, sell, stock, onPurchased. |
@@ -793,7 +885,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
-| `active` | `var active: Boolean` | False disables the entity: systems skip it (its scripts stop, and start again when active) and it and its children are not drawn. |
+| `active` | `var active: Boolean` | False disables the entity: systems skip it (its scripts stop, and start again when active) and it and its children are not drawn and leave physics. Active again, bodies return at their Transform, at rest or with a velocity set meanwhile. |
 | `children` | `val children: List<ScriptEntity>` | The entities directly under this one, in hierarchy order; empty without children. |
 | `component` | `fun component(name: String): Any?` | Looks a component facade up by name (e.g. "RigidBody", "Ragdoll", "ParticleEmitter", "FollowCamera", "MountRider"); null when absent. |
 | `data` | `fun data(type: String): MutableMap<String, Any?>?` | Fields of a script component (e.g. data("Coin")["value"]), live and typed; null when the entity lacks it. |
@@ -832,7 +924,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `fullscreen` | `var fullscreen: Boolean` | Fullscreen (true) or window (false), saved; an exported game switches now, editor Play only keeps it. |
 | `language` | `val language: String` | Language of the game's UI text, e.g. en or fr. |
 | `masterVolume` | `var masterVolume: Float` | Volume of everything the game plays, 0 to 1 (the pause menu's slider); clamped, NaN ignored, saved. |
-| `paused` | `var paused: Boolean` | Freezes (true) or resumes (false) the game like the pause menu; paused scripts get events, not onUpdate. |
+| `paused` | `var paused: Boolean` | Freezes (true) or resumes (false) the game; scripts then get events, not onUpdate. Never freezes online. |
 | `quit` | `fun quit(): Boolean` | Quits after this frame like the pause menu's Quit (game closes, Play stops); false when unavailable. |
 | `setLanguage` | `fun setLanguage(language: String): Boolean` | Switches the UI text to a language (en, fr, pt-BR) now and for the next runs; false for a bad code. |
 
@@ -1101,6 +1193,31 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `entity` | `val entity: ScriptEntity?` | The entity that was hit; null for colliders without one (terrain). |
 | `normal` | `val normal: Vector3f` | World-space surface normal at the hit. |
 | `point` | `val point: Vector3f` | World-space hit position. |
+
+## `ScriptReplay`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `canExport` | `val canExport: Boolean` | True when this platform makes videos; false in headless runs. |
+| `cancel` | `fun cancel(): Boolean` | Cancels the export: onDone gets the code cancelled and no file is left; false when none runs. |
+| `export` | `fun export(preset: String, start: Float, end: Float, hud: Boolean, onProgress: (progress: Float, stage: String) -> Unit, onDone: (ScriptReplayVideo) -> Unit): Unit` | Exports from start to end seconds of the recording to a video, the game standing still meanwhile. onProgress gets 0 to 1 and the stage (preparing, sound, picture, saving), onDone the result, once. In Lua and TypeScript: export({preset, start, end, hud, onProgress}, onDone). |
+| `isAvailable` | `val isAvailable: Boolean` | True when the scene records a replay and has played a moment. |
+| `isExporting` | `val isExporting: Boolean` | True while an export started by a script runs. |
+| `isOpen` | `val isOpen: Boolean` | True while the Replay screen is open. |
+| `open` | `fun open(): Boolean` | Opens the Replay screen after this frame; false when there is nothing to replay or a video is exported. |
+| `presets` | `val presets: List<String>` | The export presets: share (1080p, 30 fps), smooth (1080p, 60 fps), small (720p). |
+| `seconds` | `val seconds: Float` | Seconds recorded, up to what the Replay component keeps. |
+
+## `ScriptReplayVideo`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `code` | `val code: String` | saved, no_replay, unsupported, busy, invalid_preset, invalid_clip, not_enough_space, disk_full, cancelled or failed. |
+| `freeMegabytes` | `val freeMegabytes: Int` | Space left, for not_enough_space. |
+| `name` | `val name: String` | The file's name, to show the player. |
+| `neededMegabytes` | `val neededMegabytes: Int` | Space the video needs, for not_enough_space. |
+| `ok` | `val ok: Boolean` | True when the video is saved. |
+| `uri` | `val uri: String` | Where the video is. |
 
 ## `ScriptRigidBody`
 

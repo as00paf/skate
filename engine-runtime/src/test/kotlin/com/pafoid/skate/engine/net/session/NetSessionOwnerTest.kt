@@ -59,10 +59,27 @@ class NetSessionOwnerTest {
             world.step()
         }
         assertEquals(12f, aCar.x(), 1e-3f, "snapshots never overwrite what the owner simulates")
-        assertEquals(aCar.x(), hostCar.x(), 0.35f) // at most one upload (3 steps at 6 m/s) behind
+        assertEquals(aCar.x(), hostCar.x(), 0.55f, "at most one upload and its blend (5 steps at 6 m/s) behind")
         assertTrue(bCar.x() in 9f..12f, "bob interpolates it: ${bCar.x()}")
         assertTrue((host.world.placed[hostCar] ?: 0) > 100, "the host's proxy body follows the uploads")
         assertEquals(0, refusals(host))
+    }
+
+    @Test
+    fun Owner_TheHostsSnapshotsOfAMovingCarStaySmall() {
+        val (a, b) = hostAndJoin("alice", "bob")
+        val (_, copies) = spawnCar(owner = 1, a, b)
+        var sent = 0
+        val hostPort = world.config.port
+        world.net.dropFilter = { _, to, data ->
+            if (to != hostPort) sent += data.size
+            false
+        }
+        repeat(120) {
+            a.world.drive(copies.first(), 0.1f)
+            world.step()
+        }
+        assertTrue(sent in 1..MAX_HOST_BYTES_IN_120_STEPS, "$sent bytes to two clients")
     }
 
     @Test
@@ -212,6 +229,30 @@ class NetSessionOwnerTest {
     }
 
     @Test
+    fun LoadScene_OfASceneThatStaysOpen_KeepsItsObjectsAndRemovesTheSpawnedOnes() {
+        val (a) = hostAndJoin("alice")
+        assertTrue(host.session.loadScene(FakeWorld.LEVEL))
+        world.stepUntil { host.named(SCENE_READY).size == 1 }
+        spawnCar(owner = 1, a)
+        listOf(host, a).forEach { it.world.rebuildsOpenScene = false }
+
+        assertTrue(host.session.loadScene(FakeWorld.LEVEL))
+        world.stepUntil { host.named(SCENE_READY).size == 2 }
+        world.step(5)
+
+        for (guid in listOf(FakeWorld.GATE_GUID, FakeWorld.PARKED_GUID)) {
+            val copies = listOf(host, a).map { p -> p.world.scene.singleOrNull { it.guid == guid } }
+            val ids = copies.map { it?.requireComponent<NetworkIdentity>()?.netId }
+            assertNotNull(ids.first())
+            assertEquals(ids.first(), ids.last(), guid)
+        }
+        assertTrue(host.world.spawned.isEmpty() && a.world.spawned.isEmpty(), "the spawned car left with the old load")
+        host.world.inScene(FakeWorld.GATE_GUID).requireComponent<Transform>().translation.x = 2f
+        world.step(20)
+        assertEquals(2f, a.world.inScene(FakeWorld.GATE_GUID).x(), 1e-3f, "the client's gate follows the host's")
+    }
+
+    @Test
     fun Spawn_ClientsCannotSpawnOrChangeOwners() {
         val (a) = hostAndJoin("alice")
         val (hostCar, copies) = spawnCar(owner = 1, a)
@@ -236,5 +277,9 @@ class NetSessionOwnerTest {
         assertFalse(host.session.objects.setOwner(car, HOST_ID))
         assertTrue(host.session.objects.despawn(car))
         assertTrue(host.world.spawned.isEmpty())
+    }
+
+    private companion object {
+        const val MAX_HOST_BYTES_IN_120_STEPS = 3246
     }
 }

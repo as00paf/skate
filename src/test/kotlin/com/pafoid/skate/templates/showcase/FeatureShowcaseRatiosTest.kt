@@ -138,7 +138,7 @@ class FeatureShowcaseRatiosTest {
             assertTrue(inside(panel, root), "$label: panel $panel leaves the root rect $root")
             val lines = panelGo.getAllChildren()
                 .filter { it.name.startsWith("RatiosPanel") && it.name != FeatureShowcase.RATIOS_PANEL }
-            assertEquals(4, lines.size)
+            assertEquals(2, lines.size)
             lines.forEach {
                 val line = it.getComponent<UIElementComponent>()!!.rect
                 assertTrue(inside(line, panel), "$label: ${it.name} $line leaves the panel $panel")

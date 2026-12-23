@@ -35,7 +35,7 @@ class SceneAutosave(
     private val saved = LinkedHashSet<String>()
     private val failed = LinkedHashSet<String>()
     val isSaving = { scene: Scene -> scene in writing }
-    private var preparing: Pair<Scene, SceneSnapshot>? = null
+    private var preparing: Prepared? = null
 
     override fun start() {
         listeners.listen<SceneAction.Saved> { settle(it.scene, saved) }
@@ -72,8 +72,10 @@ class SceneAutosave(
     }
 
     private fun prepare(scene: Scene) {
-        val snapshot = preparing?.takeIf { it.first === scene }?.second ?: sceneManager.snapshotForSave(scene)
-        preparing = scene to snapshot
+        val position = undoRedo.sceneEdits?.bookmark(scene)
+        val snapshot = preparing?.takeIf { it.scene === scene && it.position == position }?.snapshot
+            ?: sceneManager.snapshotForSave(scene)
+        preparing = Prepared(scene, snapshot, position)
         runCatching { if (snapshot.advance(FRAME_BUDGET_MS)) save(scene, snapshot) }
             .onFailure { fail(scene, it.toString()) }
     }
@@ -84,6 +86,7 @@ class SceneAutosave(
         writing += scene
         val terrainError = runCatching { terrainSave.saveChanged(scene) }.exceptionOrNull()
         val read = sceneManager.saveScene(scene, scenesDir.path, snapshot)
+        undoRedo.sceneEdits?.sync()
         if (terrainError != null || !read) fail(scene, terrainError?.toString() ?: "the scene could not be read")
     }
 
@@ -114,6 +117,8 @@ class SceneAutosave(
         failed.clear()
     }
 }
+
+private class Prepared(val scene: Scene, val snapshot: SceneSnapshot, val position: SceneBookmark?)
 
 private class UnsavedTimer(private val clockMs: () -> Long) {
     private val since = HashMap<String, Long>()

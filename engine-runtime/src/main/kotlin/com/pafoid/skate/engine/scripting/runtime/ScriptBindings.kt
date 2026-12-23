@@ -47,6 +47,7 @@ import com.pafoid.skate.engine.scripting.api.NoScriptLeaderboards
 import com.pafoid.skate.engine.scripting.api.NoScriptNavigation
 import com.pafoid.skate.engine.scripting.api.NoScriptNet
 import com.pafoid.skate.engine.scripting.api.NoScriptQuests
+import com.pafoid.skate.engine.scripting.api.NoScriptReplay
 import com.pafoid.skate.engine.scripting.api.NoScriptSaves
 import com.pafoid.skate.engine.scripting.api.NoScriptShop
 import com.pafoid.skate.engine.scripting.api.NoScriptStats
@@ -77,6 +78,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptQuests
 import com.pafoid.skate.engine.scripting.api.ScriptRagdoll
 import com.pafoid.skate.engine.scripting.api.ScriptRandom
 import com.pafoid.skate.engine.scripting.api.ScriptRandomStream
+import com.pafoid.skate.engine.scripting.api.ScriptReplay
 import com.pafoid.skate.engine.scripting.api.ScriptRigidBody
 import com.pafoid.skate.engine.scripting.api.ScriptSaves
 import com.pafoid.skate.engine.scripting.api.ScriptScatterItem
@@ -97,6 +99,7 @@ import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UITextComponent
 import com.pafoid.skate.engine.ui.UITextInputComponent
 import com.pafoid.skate.engine.ui.UiTextEditing
+import com.pafoid.skate.engine.ui.replay.ReplayRequestSystem
 import org.joml.Quaternionf
 import org.joml.Quaternionfc
 import org.joml.Vector3f
@@ -144,6 +147,8 @@ class ScriptServices(
     val weapons: WeaponLibrary? = null,
     /** `ctx.controls`; the game's actions and the player's bindings, null without an input system (tools, tests). */
     val controls: ScriptControlServices? = null,
+    /** `ctx.replay`, read at each call; null without a replay system (tools, tests). */
+    val replay: () -> ReplayRequestSystem? = { null },
     /** Publishes a gameplay event on the engine's bus (a weapon given by a script); a no-op without one. */
     val publish: (GameplayEvent) -> Unit = {},
 ) {
@@ -644,6 +649,7 @@ class ScriptContextImpl(
     override val shop: ScriptShop = NoScriptShop,
     override val weapons: ScriptWeapons = NoScriptWeapons,
     override val controls: ScriptControls = NoScriptControls,
+    override val replay: ScriptReplay = NoScriptReplay,
 ) : ScriptContext
 
 private open class RandomStreamFacade(private val stream: RandomStream) : ScriptRandomStream {

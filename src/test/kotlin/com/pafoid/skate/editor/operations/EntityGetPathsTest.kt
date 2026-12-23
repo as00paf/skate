@@ -2,6 +2,9 @@ package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.ai.AiProfile
+import com.pafoid.skate.engine.assets.data.models.`3dModel`
+import com.pafoid.skate.engine.assets.data.models.animations.Bone
+import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.ecs.GameObject
@@ -19,6 +22,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
@@ -79,6 +83,20 @@ class EntityGetPathsTest {
     fun EntityGet_ShowsEngineDefaultsAsEngineReferences_AndProjectFilesRelative() {
         assertEquals(EngineDefaults.Models.CUBE, materialPath("Engine"))
         assertEquals("Assets/Materials/Red.mat", materialPath("Project"))
+    }
+
+    @Test
+    fun EntityGet_ListsTheRigsBoneNames_NotTheirMatrices() {
+        val rig = Skeleton(Bone(0, "Hips").apply { addChild(Bone(1, "Spine")) }, 2)
+        val scene = session.scenes.single()
+        scene.addChild(GameObject("Rigged").addComponent(RenderComponent(`3dModel`("rig.glb", skeleton = rig))))
+
+        val args = buildJsonObject { put("scene", scene.name); put("path", "Rigged") }
+        val result = QueryOps.entityGet.invoke(session, args)
+
+        val data = (result as OpResult.Ok).data as JsonObject
+        assertEquals(listOf("Hips", "Spine"), (data["bones"] as JsonArray).map { (it as JsonPrimitive).content })
+        assertFalse(data.toString().contains("inverseBindMatrix"))
     }
 
     @Test

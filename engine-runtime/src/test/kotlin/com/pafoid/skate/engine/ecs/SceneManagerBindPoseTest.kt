@@ -9,12 +9,15 @@ import com.pafoid.skate.engine.assets.data.models.animations.SkeletonPose
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.components.Animator
+import com.pafoid.skate.engine.ecs.components.RagdollComponent
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
@@ -64,6 +67,31 @@ class SceneManagerBindPoseTest {
 
         assertSame(existing, skater.getComponent<SkeletonComponent>())
         assertEquals(1, skater.components.count { it is SkeletonComponent })
+    }
+
+    @Test
+    fun OpenScene_RagdollWithoutAnimator_GetsBindPoseSkeleton() {
+        val body = skinned("Body", animated = false).apply { addComponent(RagdollComponent()) }
+
+        open(body)
+
+        assertSame(skeleton, body.requireComponent<SkeletonComponent>().pose.skeleton)
+    }
+
+    @Test
+    fun SavedObject_HoldsNoSkeleton_AndGetsItBackWhenOpened() {
+        val serializer = Serializer()
+        val skater = skinned("Skater")
+        open(skater)
+        skater.requireComponent<SkeletonComponent>()
+
+        val text = serializer.encode(skater)
+
+        assertFalse(text.contains("SkeletonComponent") || text.contains("inverseBindMatrix"), text)
+        val loaded = serializer.decode<GameObject>(text)
+        assertNull(loaded.getComponent<SkeletonComponent>())
+        open(loaded)
+        assertSame(skeleton, loaded.requireComponent<SkeletonComponent>().pose.skeleton)
     }
 
     @Test

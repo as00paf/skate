@@ -19,6 +19,7 @@ internal data class ReplayWatchView(
     val hud: Boolean,
     val canExport: Boolean,
     val scheme: InputScheme,
+    val askedSeconds: Double?,
 ) {
     val hintKey: String
         get() {
@@ -45,7 +46,15 @@ internal class ReplayScreenView(val root: GameObject) {
     fun button(name: String): UIButtonComponent = component(name)
 
     fun watch(transport: ReplayTransport, view: ReplayWatchView) {
-        text(ReplayScreen.TIME, "replay.time", time(transport.position), time(transport.duration))
+        val asked = view.askedSeconds
+        if (asked == null) {
+            text(ReplayScreen.TIME, "replay.time", time(transport.position), time(transport.duration))
+        } else {
+            text(
+                ReplayScreen.TIME, "replay.time.limited",
+                time(transport.position), time(transport.duration), seconds(asked),
+            )
+        }
         text(
             ReplayScreen.CLIP, "replay.clip",
             time(transport.clipStart), time(transport.clipEnd), seconds(transport.clipSeconds),

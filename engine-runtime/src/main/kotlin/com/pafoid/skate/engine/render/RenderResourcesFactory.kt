@@ -41,6 +41,7 @@ import com.pafoid.skate.engine.render.renderer.passes.TransparentPass
 import com.pafoid.skate.engine.render.renderer.passes.UiPass
 import com.pafoid.skate.engine.render.renderer.passes.VegetationPass
 import com.pafoid.skate.engine.render.renderer.passes.WaterPass
+import com.pafoid.skate.engine.render.renderer.passes.WorldTextPass
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.shader.ShaderFeature
 import com.pafoid.skate.engine.render.shadow.ShadowFrame
@@ -291,13 +292,30 @@ class RenderResourcesFactory(
             loadModel = { path -> assetsManager.loadModel(path) },
         )
 
+        val worldTextPass = WorldTextPass(
+            shader = { assetsManager.getShader(EngineDefaults.Shaders.WORLD_TEXT) },
+            pickingShader = {
+                assetsManager.getShaderVariant(EngineDefaults.Shaders.WORLD_TEXT, setOf(ShaderFeature.PICKING))
+            },
+            texts = renderer2D.worldText,
+            frameBuffer = frameBuffer,
+            sceneFrame = sceneFrame,
+            cameraManager = cameraManager,
+            useFbo = useFbo,
+        )
+
         val pickingPass = PickingPass(
             pickingTexture = pickingTexture,
             shaders = PickingShaders(model = shaders.picking3D, sprite = shaders.picking),
             renderer2D = renderer2D,
             modelRenderer = renderers.model,
             cameraManager = cameraManager,
-            extraPicking = { scene -> terrainPass.drawPicking(scene); vegetationPass.drawPicking(scene); waterPass.drawPicking(scene) },
+            extraPicking = { scene ->
+                terrainPass.drawPicking(scene)
+                vegetationPass.drawPicking(scene)
+                worldTextPass.drawPicking(scene)
+                waterPass.drawPicking(scene)
+            },
         )
 
         val geometryPass = GeometryPass(
@@ -382,6 +400,7 @@ class RenderResourcesFactory(
                 graphics = { postProcessConfig.quality }
                 weatherTexture = { path -> assetsManager.getTexture(path).rhi }
             },
+            worldText = worldTextPass,
             water = waterPass,
             transparent = TransparentPass(renderers.model, frameBuffer, sceneFrame, useFbo),
             sceneFrame = sceneFrame,

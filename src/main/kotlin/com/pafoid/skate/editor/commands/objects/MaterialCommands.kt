@@ -6,6 +6,7 @@ import com.pafoid.skate.editor.commands.KeyedCommand
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.AlphaMode
 import com.pafoid.skate.engine.assets.data.models.Material
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.ecs.ComponentRef
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.render.material.DEFAULT_MATERIAL_SURFACE
@@ -136,12 +137,11 @@ class AssignMaterialCommand(
 class SaveMaterialAssetCommand(
     private val material: Material,
     private val file: File,
-    /** Texture paths inside this folder are saved relative to it. */
-    private val projectRoot: File? = null,
+    private val paths: AssetPaths = AssetPaths(),
 ) : ExecuteOnlyCommand {
     override fun execute() {
         file.parentFile?.mkdirs()
-        MaterialAsset.from(material, file.nameWithoutExtension, projectRoot).save(file)
+        MaterialAsset.from(material, file.nameWithoutExtension, paths).save(file)
     }
 
     override fun undo() {}

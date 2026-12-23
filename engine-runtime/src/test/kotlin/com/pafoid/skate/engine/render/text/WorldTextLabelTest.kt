@@ -1,7 +1,7 @@
 package com.pafoid.skate.engine.render.text
 
 import com.pafoid.skate.engine.ecs.GameObject
-import com.pafoid.skate.engine.render.ui.UiBatchRenderer
+import com.pafoid.skate.engine.render.ui.QuadStream
 import com.pafoid.skate.engine.utils.EntityIdEncoder
 import org.joml.Matrix4f
 import org.joml.Vector3f
@@ -88,10 +88,22 @@ class WorldTextLabelTest {
             return Vector3f(out[at], out[at + 1], out[at + 2])
         }
 
-        UiBatchRenderer.quadIndices(2).toList().chunked(3).forEach { (a, b, c) ->
+        QuadStream.quadIndices(2).toList().chunked(3).forEach { (a, b, c) ->
             val normal = corner(b).sub(corner(a)).cross(corner(c).sub(corner(a)))
             assertTrue(normal.z > 0f, "triangle $a $b $c faces away")
         }
+    }
+
+    @Test
+    fun WorldTextVertices_BoundsQuadCoversTheLinesAndCarriesTheId() {
+        val label = label(WorldTextFacing.TRANSFORM, Matrix4f().translation(10f, 0f, 5f), size = 2f)
+        val out = FloatArray(1 + WorldTextVertices.FLOATS_PER_GLYPH) { 7f }
+
+        assertEquals(out.size, WorldTextVertices.writeBounds(label, label.matrix, out, 1))
+        val corners = List(4) { 1 + it * WorldTextVertices.FLOATS_PER_VERTEX }
+        assertEquals(listOf(10f to 0f, 13f to 0f, 13f to -2f, 10f to -2f), corners.map { out[it] to out[it + 1] })
+        val id = EntityIdEncoder.encode(label.entity.uId)
+        assertTrue(corners.all { out[it + 2] == 5f && out[it + WorldTextVertices.FLOATS_PER_VERTEX - 1] == id })
     }
 
     @Test

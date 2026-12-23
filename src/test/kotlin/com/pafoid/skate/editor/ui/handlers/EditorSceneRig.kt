@@ -6,6 +6,7 @@ import com.pafoid.skate.editor.loading.StepExecutor
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.project.SceneTabs
 import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.editor.systems.SceneEdits
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
@@ -46,7 +47,7 @@ class EditorSceneRig(private val isPlaying: () -> Boolean = { false }) {
         every { it.runtimePlaying } answers { isPlaying() }
         every { it.logger } returns LoggerService()
     }
-    val undo = UndoRedoManager(events, LoggerService())
+    val undo = UndoRedoManager(events, LoggerService(), SceneEdits(sceneManager, events))
 
     /**
      * The editor's [SceneTabs] on [projects], started (EditorViews.scenes), with loading steps run inline. [pick]

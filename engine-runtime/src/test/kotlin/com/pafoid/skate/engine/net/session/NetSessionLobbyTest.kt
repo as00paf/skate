@@ -66,6 +66,7 @@ class NetSessionLobbyTest {
         world.step(3)
         assertEquals(NetStatus.FAILED, alice.session.status)
         assertEquals(JoinMessages.codeNotFound("ZZZZZZ"), alice.session.failure)
+        assertEquals("codeNotFound", alice.session.failureCause)
 
         val host = peer("host")
         host.hostAndWait(mapOf("visibility" to VISIBILITY_CODE))
@@ -74,6 +75,7 @@ class NetSessionLobbyTest {
         assertTrue(bob.session.join(host.session.code.orFail()))
         world.step(3)
         assertEquals(JoinMessages.protocolMismatch(1, world.config.protocolVersion), bob.session.failure)
+        assertEquals("versionMismatch", bob.session.failureCause)
     }
 
     @Test

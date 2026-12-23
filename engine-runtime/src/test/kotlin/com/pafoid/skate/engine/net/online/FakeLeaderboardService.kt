@@ -38,6 +38,12 @@ class FakeLeaderboardService(
     /** No network: every request throws. */
     var down = false
 
+    /** Every install token is refused, new ones too. */
+    var refusesEveryToken = false
+
+    /** Something between the game and the service answers instead of it. */
+    var intercepted: OnlineResponse? = null
+
     /** Each request takes this long (a sleeping service waking up). */
     var latencyMs = 0L
     var blockedNames = setOf("badword")
@@ -67,6 +73,7 @@ class FakeLeaderboardService(
         if (latencyMs > 0) delay(latencyMs)
         if (down) throw IOException("connect timed out")
         requests += r
+        intercepted?.let { return it }
         val path = r.path.substringBefore('?')
         val query = r.path.substringAfter('?', "").split('&').filter { it.isNotEmpty() }
             .associate { it.substringBefore('=') to it.substringAfter('=') }
@@ -124,16 +131,19 @@ class FakeLeaderboardService(
 
     private fun boardRoute(r: OnlineRequest, game: String, id: String, route: String, query: Map<String, String>) =
         boards[id]?.takeIf { game == gameId }?.let { board ->
-            val signedIn = r.bearer?.let { it in installs } == true
+            val signedIn = isKnown(r.bearer)
             when {
                 r.method != if (route == "scores") "POST" else "GET" -> error(405, "Method not allowed.")
-                route == "top" -> entries(board, 0, query["count"]?.toInt() ?: 10, r.bearer)
+                route == "top" && (signedIn || r.bearer == null) ->
+                    entries(board, 0, query["count"]?.toInt() ?: 10, r.bearer)
                 !signedIn -> error(401, "Install token required.")
                 route == "scores" ->
                     submit(board, r.bearer.orFail(), Json.parseToJsonElement(r.body.orFail()).jsonObject)
                 else -> around(board, r.bearer.orFail(), query["range"]?.toInt() ?: 4)
             }
         } ?: error(404, "Unknown board $id.")
+
+    private fun isKnown(token: String?) = !refusesEveryToken && token in installs
 
     private fun around(board: OnlineBoard, token: String, range: Int): OnlineResponse {
         val rank = sorted(board.id).indexOfFirst { it.install == token }

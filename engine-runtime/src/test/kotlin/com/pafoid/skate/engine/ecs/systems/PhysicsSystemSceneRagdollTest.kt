@@ -71,6 +71,7 @@ class PhysicsSystemSceneRagdollTest {
         val serializer = Serializer()
         val loaded = serializer.decode<Scene>(serializer.encode(saved))
         assertEquals(0.25f, loaded.ragdoll().ragdollAfterSeconds)
+        loaded.children.first().addComponent(SkeletonComponent(SkeletonPose(mixamoSkeleton())))
         val system = play(type, loaded)
 
         system.step(1)

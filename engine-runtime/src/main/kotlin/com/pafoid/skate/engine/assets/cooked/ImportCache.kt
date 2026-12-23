@@ -172,34 +172,36 @@ class ImportCache(
     /**
      * Run after a project opens, on a worker (`sweepAsync`). Deletes orphans (an entry no index row points to, unused
      * for [ORPHAN_AGE_MS]), then, when the cache holds more than [maxBytes], least recently used entries until it holds
-     * at most [TRIM_RATIO] of it. Returns the bytes deleted.
+     * at most [TRIM_RATIO] of it. Returns the bytes deleted. Never overlaps [clear] on the same instance.
      */
+    @Synchronized
     fun sweep(maxBytes: Long = this.maxBytes): Long {
         val now = clock()
         val groups = entryFiles(root).groupBy { entryIdOf(it) }.filterNotNullKeys()
         var freed = 0L
-        synchronized(this) {
-            val live = index.liveEntryIds()
-            val lastUse = groups.mapValues { (id, files) -> index.lastUse(id) ?: files.maxOf { it.lastModified() } }
-            val (orphans, kept) = groups.keys.partition { it !in live && now - lastUse.getValue(it) > ORPHAN_AGE_MS }
-            orphans.forEach { freed += deleteEntry(index, it, groups.getValue(it)) }
-            var total = kept.sumOf { id -> groups.getValue(id).sumOf { it.length() } }
-            val target = (maxBytes * TRIM_RATIO).toLong()
-            val oldestFirst = kept.sortedBy { lastUse.getValue(it) }.iterator()
-            if (total > maxBytes) {
-                while (total > target && oldestFirst.hasNext()) {
-                    val id = oldestFirst.next()
-                    val bytes = deleteEntry(index, id, groups.getValue(id))
-                    total -= bytes
-                    freed += bytes
-                }
+        val live = index.liveEntryIds()
+        val lastUse = groups.mapValues { (id, files) -> index.lastUse(id) ?: files.maxOf { it.lastModified() } }
+        val (orphans, kept) = groups.keys.partition { it !in live && now - lastUse.getValue(it) > ORPHAN_AGE_MS }
+        orphans.forEach { freed += deleteEntry(index, it, groups.getValue(it)) }
+        var total = kept.sumOf { id -> groups.getValue(id).sumOf { it.length() } }
+        val target = (maxBytes * TRIM_RATIO).toLong()
+        val oldestFirst = kept.sortedBy { lastUse.getValue(it) }.iterator()
+        if (total > maxBytes) {
+            while (total > target && oldestFirst.hasNext()) {
+                val id = oldestFirst.next()
+                val bytes = deleteEntry(index, id, groups.getValue(id))
+                total -= bytes
+                freed += bytes
             }
-            index.flush()
         }
+        index.flush()
         return freed
     }
 
-    /** Deletes every entry and the index; always safe, the next lookups cook again. */
+    /**
+     * Deletes every entry and the index; always safe, the next lookups cook again. Call it on the [shared] instance:
+     * another instance does not wait for a running [sweep], whose open index file cannot be deleted on Windows.
+     */
     @Synchronized
     fun clear() {
         root.deleteRecursively()

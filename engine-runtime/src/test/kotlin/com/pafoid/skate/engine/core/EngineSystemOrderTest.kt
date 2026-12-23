@@ -106,6 +106,7 @@ class EngineSystemOrderTest {
             "LATE_UPDATE ecs.systems.ClothSystem",
             "LATE_UPDATE ecs.systems.ParticleSystem",
             "LATE_UPDATE gameplay.replay.SceneReplaySystem",
+            "LATE_UPDATE ui.replay.ReplayRequestSystem",
         )
     }
 }

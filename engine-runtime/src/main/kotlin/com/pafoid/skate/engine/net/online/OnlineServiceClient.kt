@@ -53,10 +53,10 @@ internal data class BoardUpsertBody(val order: String, val minScore: Long, val m
 internal data class ErrorBody(val error: String = "")
 
 enum class OnlineFailure {
-    /** No answer: offline, a timeout, or the service failed (5xx). */
+    /** No answer from the service: offline, a timeout, a failure (5xx), or a 401 something else on the way sent. */
     UNREACHABLE,
 
-    /** 401: the install token is unknown to the service (its database was reset). */
+    /** 401 from the service itself: it does not know the install token (its database was reset). */
     UNAUTHORIZED,
 
     /** 403: banned, or locked after too many invalid scores. */
@@ -148,13 +148,26 @@ private const val UNREACHABLE = "The online service is unreachable"
 private const val DEFAULT_RETRY_S = 60
 internal val serviceJson = Json { ignoreUnknownKeys = true; explicitNulls = false; encodeDefaults = true }
 
-private fun failure(response: OnlineResponse): OnlineResult.Failed {
-    val message = runCatching { serviceJson.decodeFromString(ErrorBody.serializer(), response.body).error }.getOrNull()
+/** The service's own message, null when the body is not one of its errors (a proxy or a sign-in page answered). */
+private val OnlineResponse.serviceError: String?
+    get() = runCatching { serviceJson.decodeFromString(ErrorBody.serializer(), body).error }.getOrNull()
         ?.takeIf { it.isNotBlank() }
+
+/** True when the service itself says that the install token is not valid: only then is a token replaced. */
+internal val OnlineResponse.refusesToken: Boolean get() = status == HTTP_UNAUTHORIZED && serviceError != null
+
+private const val HTTP_UNAUTHORIZED = 401
+
+private fun failure(response: OnlineResponse): OnlineResult.Failed {
+    val message = response.serviceError
     fun failed(kind: OnlineFailure, fallback: String, retryAfterS: Int? = null) =
         OnlineResult.Failed(kind, message ?: fallback, retryAfterS)
     return when (response.status) {
-        401 -> failed(OnlineFailure.UNAUTHORIZED, "The online service does not know this install.")
+        401 -> if (response.refusesToken) {
+            failed(OnlineFailure.UNAUTHORIZED, "The online service does not know this install.")
+        } else {
+            failed(OnlineFailure.UNREACHABLE, "$UNREACHABLE (HTTP 401 from something else).")
+        }
         403 -> failed(OnlineFailure.FORBIDDEN, "The online service refused this install.", response.retryAfterS)
         404 -> failed(OnlineFailure.NOT_FOUND, "Unknown game or board on the online service.")
         400, 413, 422 -> failed(OnlineFailure.INVALID, "The online service refused the values.")

@@ -39,13 +39,13 @@ enum class JoinCodeFailure {
     /** No game has that code, or it expired. */
     NOT_FOUND,
 
-    /** The service refused the caller (missing or wrong install token, ban). */
+    /** The service refused the caller (an unknown install token, another install's code, a ban). */
     REFUSED,
 
     /** Too many requests from this address: wait [JoinCodeResult.Failed.retryAfterS]. */
     RATE_LIMITED,
 
-    /** The service did not answer, answered 5xx, or sent something unreadable. */
+    /** The service did not answer, answered 5xx, sent something unreadable, or gave no install token yet. */
     UNAVAILABLE,
 }
 
@@ -136,6 +136,8 @@ object JoinMessages {
     fun codeNotFound(code: String): String = "No game has the code $code. It may have ended."
 
     const val HOST_LEFT = "The host left the game."
+
+    const val CONNECTION_LOST = "The connection to the host was lost."
 
     /** A Steam lobby was joined but its host did not answer over Steam's network. */
     const val PLATFORM_HOST_UNREACHABLE = "Could not reach the host over Steam."

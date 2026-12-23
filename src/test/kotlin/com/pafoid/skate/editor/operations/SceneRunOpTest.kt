@@ -363,6 +363,47 @@ class SceneRunOpTest {
     }
 
     @Test
+    fun SceneRun_Clients_LoadSceneOfTheRunningScene_ReloadsItOnEveryPeer() = withScript(
+        "Rematch",
+        """
+        local again = false
+        local told = false
+        function onCreate(ctx)
+          again = ctx.net.shared.rematch == true
+        end
+        function onUpdate(ctx, dt)
+          local net = ctx.net
+          if not net.isOnline then return end
+          local gate = ctx.scene.find('Gate')
+          if again and not told and gate and net.owner(gate) == 0 then
+            told = true
+            ctx.log.info('NET gate x=' .. string.format('%.1f', gate.transform.position.x))
+          end
+          if net.isHost and #net.players == 2 and not net.shared.rematch then
+            gate.transform.position.x = 9
+            net.shared.rematch = true
+            net.loadScene('MainScene')
+          end
+        end
+        """.trimIndent(),
+    ) {
+        val scene = session.scenes.single()
+        val gate = GameObject("Gate").addComponent(Transform()).addComponent(NetworkIdentity())
+        scene.addChild(gate)
+        val before = session.engine.logger.logs.size
+        try {
+            val result = run(buildJsonObject { put("frames", 120); put("clients", 1) })
+            assertTrue(result is OpResult.Ok, "$result")
+        } finally {
+            scene.removeChild(gate)
+        }
+        val logs = session.engine.logger.logs.drop(before).map { it.message }
+        listOf("[Host] ", "[Client 1] ").forEach { peer ->
+            assertTrue(logs.any { it.startsWith(peer) && it.endsWith("NET gate x=0.0") }, "$peer: $logs")
+        }
+    }
+
+    @Test
     fun SceneRun_ATimelineTypesTextIntoTheFocusedField_AndConfirmSubmitsIt() = withScript(
         "Typist",
         "function onCreate(ctx)\n  ctx.events.on('ui.text_submitted', function(e) " +

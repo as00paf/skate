@@ -27,7 +27,7 @@ class LobbySession(
         /** [lobby] is null in direct (no platform) mode. */
         data class Ready(val role: Role, val transport: Transport, val address: String, val port: Int, val lobby: LobbyInfo?) : State
 
-        data class Failed(val reason: String) : State
+        data class Failed(val reason: String, val cause: NetCause = NetCause.LOBBY_FAILED) : State
     }
 
     var state: State = State.Idle
@@ -87,14 +87,16 @@ class LobbySession(
         val protocol = platform.lobbies.getData(LOBBY_KEY_PROTOCOL)?.toIntOrNull()
         val host = platform.lobbies.getData(LOBBY_KEY_HOST)?.toLongOrNull()
         val failure = when {
-            protocol != protocolVersion -> "protocol mismatch (lobby $protocol, client $protocolVersion)"
-            host == null -> "lobby has no host"
-            host == peers.localPeerId -> "already the host of this lobby"
+            protocol != protocolVersion -> State.Failed(
+                "protocol mismatch (lobby $protocol, client $protocolVersion)", NetCause.VERSION_MISMATCH,
+            )
+            host == null -> State.Failed("lobby has no host")
+            host == peers.localPeerId -> State.Failed("already the host of this lobby")
             else -> null
         }
         if (failure != null) {
             platform.lobbies.leave()
-            return State.Failed(failure)
+            return failure
         }
         return State.Ready(Role.CLIENT, peerTransport(peers), host.toString(), 0, lobby)
     }

@@ -80,6 +80,7 @@ class SceneObjects(
         val scene = currentScene ?: return
         val pasted = clipboard.pasteAll()
         if (pasted.isEmpty()) return
+        pasted.forEach(engine.sceneManager::resolveReferences)
         val offset = pasted.first().getComponent<Transform>()?.translation?.let { Vector3f(it).negate() } ?: Vector3f()
         pasted.forEach { it.getComponent<Transform>()?.translation?.add(offset) }
         add(scene, pasted, parent)

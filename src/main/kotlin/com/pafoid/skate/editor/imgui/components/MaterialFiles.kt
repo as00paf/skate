@@ -125,8 +125,7 @@ class MaterialFiles(
     private fun write(component: RenderComponent, file: File, link: Boolean): Boolean {
         component.material ?: return false
         return try {
-            val args = MaterialOps.Save(path = file.absolutePath, link = link,
-                component = component, projectRoot = projectDir())
+            val args = MaterialOps.Save(path = file.absolutePath, link = link, component = component)
             val result = session.run(MaterialOps.save, args)
             if (result is OpResult.Ok) logger.logEditor("Material saved to ${file.path}")
             result is OpResult.Ok

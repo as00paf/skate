@@ -49,7 +49,7 @@ class MaterialRenameTest {
     private fun saveMaterial() {
         material.parentFile.mkdirs()
         val bricks = Material(baseColorTexture = Texture(filePath = brick.absolutePath))
-        MaterialAsset.from(bricks, "Brick", project).save(material)
+        MaterialAsset.from(bricks, "Brick", paths).save(material)
     }
 
     private fun yard() = Scene("Yard").apply {
@@ -120,7 +120,7 @@ class MaterialRenameTest {
         val before = material.readText()
         val loaded = MaterialAsset.load(material).toMaterial { Texture(filePath = paths.localPath(it)) }
 
-        MaterialAsset.from(loaded, "Brick", project).save(material)
+        MaterialAsset.from(loaded, "Brick", paths).save(material)
 
         assertEquals(before, material.readText())
     }

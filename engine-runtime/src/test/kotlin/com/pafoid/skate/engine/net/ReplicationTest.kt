@@ -120,6 +120,7 @@ class ReplicationTest {
         repeat(30) { net.nowMs += 16; server.poll(net.nowMs); old.poll(net.nowMs) }
         assertEquals(ReplicationClient.State.REJECTED, old.state)
         assertTrue(old.failureReason.orFail().contains("protocol"))
+        assertEquals(NetCause.VERSION_MISMATCH, old.failure?.cause)
     }
 
     @Test

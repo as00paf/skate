@@ -35,6 +35,7 @@ import com.pafoid.skate.editor.systems.OpenProjectWiring
 import com.pafoid.skate.editor.systems.PlayMode
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.SceneAutosave
+import com.pafoid.skate.editor.systems.SceneEdits
 import com.pafoid.skate.editor.systems.SceneObjects
 import com.pafoid.skate.editor.systems.SettingsViewportAspectStore
 import com.pafoid.skate.editor.systems.UndoRedoManager
@@ -91,7 +92,11 @@ class Editor(
         }
     }
 
-    val undoRedoManager = UndoRedoManager(engine.eventSystem, engine.logger)
+    val undoRedoManager = UndoRedoManager(
+        engine.eventSystem,
+        engine.logger,
+        SceneEdits(engine.sceneManager, engine.eventSystem),
+    )
 
     /** The editor's one operation session: handlers run the same operations as the CLI and MCP on it. */
     val editorSession =

@@ -235,6 +235,7 @@ internal object LuaContextWrapper {
         ctx.set("game", gameTable(c.game))
         ctx.set("leaderboards", LuaLeaderboards.table(c.leaderboards))
         ctx.set("controls", LuaControls.table(c.controls))
+        ctx.set("replay", LuaReplay.table(c.replay))
         ctx.set("net", luaNet.table(c.net))
         return ctx
     }

@@ -59,6 +59,7 @@ import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.ScriptDataComponent
 import com.pafoid.skate.engine.ecs.components.ScriptDataTypes
+import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.StatsComponent
 import com.pafoid.skate.engine.ecs.components.TakeControlComponent
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
@@ -1093,6 +1094,28 @@ open class FeatureShowcaseSmokeTest {
         assertEquals(65f, wearer.getComponent<HealthComponent>()!!.current)
         val chest = obj(FeatureShowcase.ITEMS_CHEST).getComponent<InventoryComponent>()!!.slots.filterNotNull()
         assertEquals(listOf(SkateItems.HAT, SkateItems.GLASSES), chest.map { it.itemId })
+    }
+
+    @Test
+    @Order(14)
+    fun Showcase_Nature_FlagAndCapeAreClothItemsOfTheProject() {
+        val worn = mapOf(
+            ShowcaseCloth.FLAG_POLE to (ShowcaseCloth.FLAG_SLOT to ShowcaseCloth.FLAG_ITEM),
+            ShowcaseCloth.CAPED_FIGURE to (ShowcaseCloth.CAPE_SLOT to ShowcaseCloth.CAPE_ITEM),
+        )
+        val project = File(dir, "Smoke")
+        val items = ItemDatabase().also { ItemSets.load(it, project) }
+        worn.forEach { (name, item) ->
+            val go = obj(name)
+            assertNotNull(go.getComponent<SkeletonComponent>(), "$name has no skeleton to wear cloth on")
+            val equipped = checkNotNull(go.getComponent<EquipmentComponent>()) { "$name wears nothing" }.equipped
+            assertEquals(item.second, equipped[item.first]?.itemId, name)
+            val equip = checkNotNull(items[item.second]?.equip) { "no item ${item.second} in the project" }
+            assertNotNull(equip.cloth, "${item.second} is not cloth")
+            assertTrue(File(project, equip.model).isFile, "${equip.model} missing from the project")
+        }
+        val pole = obj(ShowcaseCloth.FLAG_POLE).getComponent<RenderComponent>()?.model?.path.orEmpty()
+        assertTrue(File(pole).isFile, "the pole's model is not on disk: $pole")
     }
 
     @Test

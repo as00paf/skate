@@ -12,7 +12,7 @@ class AnimatorWindowProject(
 
     fun clips(): List<ProjectClip> = scan()
 
-    fun reference(path: String): String = AssetPaths.reference(path, root)
+    fun reference(path: String): String = AssetPaths.projectReference(path, root)
 
     fun paths(references: List<String>): List<String> {
         val folder = root ?: return references

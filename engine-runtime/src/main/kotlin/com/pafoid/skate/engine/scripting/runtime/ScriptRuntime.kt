@@ -103,6 +103,8 @@ class ScriptRuntime(
 
     private val controlAnswers = ConcurrentLinkedQueue<() -> Unit>()
 
+    private val replayAnswers = ConcurrentLinkedQueue<() -> Unit>()
+
     /** Contact callbacks ([PhysicsEventBindings]) for the scripts of an entity, sent after [engineEvents]. */
     private val entityCalls = ConcurrentLinkedQueue<EntityCall>()
 
@@ -219,6 +221,7 @@ class ScriptRuntime(
     /** A handler that throws disables its own script. */
     private fun sendEngineEvents() {
         while (true) (controlAnswers.poll() ?: break)()
+        repeat(replayAnswers.size) { replayAnswers.poll()?.invoke() }
         while (true) {
             val (name, payload) = engineEvents.poll() ?: break
             eventBus.emit(name, payload) { owner, t ->
@@ -247,6 +250,7 @@ class ScriptRuntime(
         pendingDestroy.clear()
         engineEvents.clear()
         controlAnswers.clear()
+        replayAnswers.clear()
         entityCalls.clear()
         createEvents.clear()
         eventBus.clear()
@@ -518,6 +522,9 @@ class ScriptRuntime(
                 GameScriptWeapons(gameObject, it, services.items, services.publish, events::on, log::warn)
             } ?: NoScriptWeapons,
             controls = controlsOf(owner, { built }, log::warn),
+            replay = GameScriptReplay(
+                services.replay, { block -> replayAnswers.add { callback(owner, built, block) } }, log::warn,
+            ),
             stats = GameScriptStats(gameObject, events::on, log::warn),
             net = GameScriptNet(
                 services.net, input, services.facadeEnv, { block -> callback(owner, built, block) }, log::warn,

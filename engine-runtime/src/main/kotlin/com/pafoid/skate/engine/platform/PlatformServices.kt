@@ -13,6 +13,10 @@ interface PlatformServices {
     /** True when backed by a real platform (false for the local no-op fallback). */
     val isPlatformAvailable: Boolean
 
+    /**
+     * The name other players may see: the platform account's display name, or [NEUTRAL_PLAYER_NAME] without a platform.
+     * Never the operating system's user name.
+     */
     val localUserName: String
 
     val achievements: Achievements
@@ -29,6 +33,9 @@ interface PlatformServices {
 
     fun shutdown()
 }
+
+/** The player name when nobody chose one. */
+const val NEUTRAL_PLAYER_NAME = "Player"
 
 interface Achievements {
     fun unlock(id: String): Boolean

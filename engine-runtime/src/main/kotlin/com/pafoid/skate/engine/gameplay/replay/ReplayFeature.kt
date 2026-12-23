@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.gameplay.replay
 
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.replay.ReplayPlayer
 import com.pafoid.skate.engine.ecs.systems.AudioSystem
 import com.pafoid.skate.engine.ecs.systems.InputSystem
@@ -22,6 +23,7 @@ class ReplayFeature : BuiltInFeature {
             ?: SceneReplaySystem(
                 activeCamera = { engine.cameraManager.camera.gameObject },
                 extraTracks = { listOfNotNull(systems.getSystem<AudioSystem>()?.replayTrack) },
+                warn = { engine.logger.log(it, LogLevel.WARN) },
             ).also(systems::addSystem)
         if (systems.getSystem<ReplayPlayer>() == null) systems.addSystem(ReplayPlayer())
         if (systems.getSystem<ReplayCameraSystem>() == null) {

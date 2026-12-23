@@ -282,6 +282,9 @@ object EngineDefaults {
         /** The cloud layer composited over the sky. */
         const val CLOUDS = "engine:Shaders/clouds.glsl"
 
+        /** Text placed in the scene, from a font's distance atlas. */
+        const val WORLD_TEXT = "engine:Shaders/world_text.glsl"
+
         val BASIC = listOf(
             DEFAULT_3D, TEXTURE_3D, BATCH_2D, SHADOW, SKY_DOME, PARTICLES, FOG, LIGHTING, TONE, SRGB, WIND, WATER_WAVES, WATER, TERRAIN,
             POST_BLOOM, POST_TONEMAP, POST_GAMMA, POST_FXAA, POST_SSAO,
@@ -289,7 +292,7 @@ object EngineDefaults {
 
         val INTERNAL = listOf(
             EDITOR_GRID, PICKING, PICKING_3D, PICKING_ID, DEBUG_LINES_2D, SPLASH, IBL_CAPTURE, TEXTURE_COMPOSITE,
-            SELECTION_MASK, SELECTION_OUTLINE, IMPOSTOR_BAKE, CLOUDS,
+            SELECTION_MASK, SELECTION_OUTLINE, IMPOSTOR_BAKE, CLOUDS, WORLD_TEXT,
         )
     }
 

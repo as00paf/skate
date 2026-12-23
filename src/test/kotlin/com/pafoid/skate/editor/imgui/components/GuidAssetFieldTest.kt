@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.imgui.components
 import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.imgui.keyStrings
 import com.pafoid.skate.editor.ui.windows.assetBrowser.AssetBrowserListing
+import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
@@ -10,13 +11,18 @@ import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.project.ProjectLayout
+import com.pafoid.skate.engine.assets.serialization.FileKind
+import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.StringManager
+import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.AiComponent
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.MeshCollider3D
 import com.pafoid.skate.engine.ecs.components.NavigationComponent
+import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.render.clouds.CloudLayerComponent
 import imgui.ImGui
 import io.mockk.every
 import io.mockk.mockk
@@ -154,6 +160,27 @@ class GuidAssetFieldTest {
 
         assertNull(AssetRefPicker.problem(strings, paths, guid, AssetFolder.DATA))
         assertEquals("inspector.asset_ref.wrong_kind", AssetRefPicker.problem(strings, paths, guid, AssetFolder.MODELS))
+    }
+
+    @Test
+    fun WeatherMap_PickedTexture_IsSavedAsItsGuid_AndSurvivesARename() {
+        val field = CloudLayerComponent::class.java.getDeclaredField("weatherMap")
+        val file = create("Assets/Textures/storm.png")
+        val kind = requireNotNull(AssetRefs.kindOf(field))
+        val offered = AssetRefs.candidates(AssetBrowserListing(), root, kind, AssetRefs.nameFilterOf(field))
+        val picked = offered.single { File(it).absoluteFile == file.absoluteFile }
+        val layer = CloudLayerComponent(weatherMap = GuidAssetValues.stored(paths, field, picked))
+        val scene = Scene("Sky").apply { addComponent(layer) }
+
+        val saved = Serializer(paths).encodeFile(FileKind.SCENE, scene)
+
+        assertTrue("\"${AssetMeta.read(file)?.guid?.value}\"" in saved, saved)
+        assertFalse(file.name in saved, saved)
+        val renamed = File(root, "Assets/Textures/Skies/dusk.png").apply { parentFile.mkdirs() }
+        assertTrue(AssetRegistry(root).also { it.scan() }.move(file, renamed))
+        val newPaths = AssetPaths().apply { projectRoot = root }
+        val reopened = Serializer(newPaths).decodeFile<Scene>(FileKind.SCENE, saved).getComponent<CloudLayerComponent>()
+        assertEquals(renamed, reopened?.weatherMap?.let(::File))
     }
 
     @Test

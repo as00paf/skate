@@ -49,7 +49,7 @@ class UITextInputComponent(
 
     val keyboardOpen: Boolean get() = keyboard != null
 
-    /** Sets [text] clipped to [maxLength] and calls [onChanged] when it changed. */
+    /** Sets [text] to [value] on one line, clipped to [maxLength], and calls [onChanged] when it changed. */
     fun setTextFromUser(value: String) {
         val clipped = UiTextEditing.clip(value, maxLength)
         if (clipped != text) {
@@ -69,22 +69,23 @@ class UITextInputComponent(
 /** Pure text edits of a [UITextInputComponent]; lengths count code points, so an emoji is one character. */
 object UiTextEditing {
     /** [text] then [typed], dropping control characters and whatever goes past [maxLength]. */
-    fun type(text: String, typed: String, maxLength: Int): String {
-        if (typed.isEmpty()) return text
-        val clean = buildString {
-            typed.codePoints().filter { !Character.isISOControl(it) }.forEach { appendCodePoint(it) }
-        }
-        return clip(text + clean, maxLength)
-    }
+    fun type(text: String, typed: String, maxLength: Int): String =
+        if (typed.isEmpty()) text else clip(text + typed, maxLength)
+
+    /** [text] without its line breaks and other control characters. */
+    fun oneLine(text: String): String =
+        if (text.none(Char::isISOControl)) text else text.filterNot(Char::isISOControl)
 
     /** [text] without its last character (a surrogate pair goes as one). */
     fun erase(text: String): String =
         if (text.isEmpty()) text else text.substring(0, text.offsetByCodePoints(text.length, -1))
 
+    /** The first [maxLength] characters of [text], on [oneLine]. */
     fun clip(text: String, maxLength: Int): String {
+        val line = oneLine(text)
         val max = maxLength.coerceAtLeast(0)
-        if (text.codePointCount(0, text.length) <= max) return text
-        return text.substring(0, text.offsetByCodePoints(0, max))
+        if (line.codePointCount(0, line.length) <= max) return line
+        return line.substring(0, line.offsetByCodePoints(0, max))
     }
 }
 

@@ -1,10 +1,11 @@
 package com.pafoid.skate.engine.net.session
 
 /**
- * Scene loads for everyone. The host loads, stops replicating the old scene's objects and tells every player
- * (`SceneLoad(name, epoch)`); each player loads and reports back. [SCENE_READY] is raised once every player loaded,
- * or after [timeoutMs], when the ones that did not are dropped. Offline it is a plain load. The [loader] may open the
- * scene after its call returns: each side goes on only once the scene is open ([NetWorld.loadScene]).
+ * Scene loads for everyone. The host loads, tells every player (`SceneLoad(name, epoch)`), then stops replicating the
+ * old scene's objects; each player lets go of them at that message, loads and reports back. [SCENE_READY] is raised
+ * once every player loaded, or after [timeoutMs], when the ones that did not are dropped. Offline it is a plain load.
+ * The [loader] may open the scene after its call returns: each side goes on only once the scene is open
+ * ([NetWorld.loadScene]).
  */
 internal class SceneSync(
     private val link: SessionLink,
@@ -46,7 +47,6 @@ internal class SceneSync(
     }
 
     private fun onHostOpened(name: String, nowMs: Long) {
-        link.server?.let { s -> s.netIds.forEach(s::despawn) }
         scene = name
         epoch++
         pending = Pending(epoch, nowMs + timeoutMs)
@@ -66,6 +66,7 @@ internal class SceneSync(
     }
 
     fun receive(name: String, epoch: Int) {
+        link.client?.leaveScene()
         queued += name to epoch
     }
 

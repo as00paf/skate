@@ -12,6 +12,7 @@ class PlayEditHistory(private val undo: UndoRedoManager, private val onDropped: 
         val history: UndoRedoManager.History,
         val objects: PrePlayObjects,
         val restoredScenes: () -> List<Scene?>,
+        val positions: List<SceneBookmark>,
     ) {
         var restored = false
     }
@@ -25,7 +26,8 @@ class PlayEditHistory(private val undo: UndoRedoManager, private val onDropped: 
     fun setAside(scenes: List<Scene>, restoredScenes: () -> List<Scene?>) {
         // A Play that ended without Stop left its edit history aside: it goes back under that Play's steps first.
         putBack()
-        aside = Aside(undo.takeHistory(), PrePlayObjects(scenes), restoredScenes)
+        val positions = undo.sceneEdits?.let { edits -> scenes.map(edits::bookmark) }.orEmpty()
+        aside = Aside(undo.takeHistory(), PrePlayObjects(scenes), restoredScenes, positions)
     }
 
     /** Stop or Reset replaced the scenes: Play's own steps reference the replaced objects and go. */
@@ -44,8 +46,12 @@ class PlayEditHistory(private val undo: UndoRedoManager, private val onDropped: 
             undo.restoreHistory(UndoRedoManager.History(set.history.undo + play.undo, play.redo))
             return
         }
-        val (kept, dropped) = PlayHistoryRebinder(set.objects.mapping(set.restoredScenes())).rebind(set.history)
+        val restored = set.restoredScenes()
+        val (kept, dropped) = PlayHistoryRebinder(set.objects.mapping(restored)).rebind(set.history)
         undo.restoreHistory(kept)
+        set.positions.zip(restored).forEach { (position, scene) ->
+            if (scene != null) undo.sceneEdits?.restore(position, scene)
+        }
         if (dropped > 0) onDropped(dropped)
     }
 

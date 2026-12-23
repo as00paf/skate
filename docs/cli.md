@@ -617,7 +617,7 @@ Duplicates an object next to the original
 
 #### `entity.get` (query)
 
-One entity with all its components, as saved in the scene file
+One entity with all its components, as saved in the scene file, and the bone names of its model's rig ('bones')
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|

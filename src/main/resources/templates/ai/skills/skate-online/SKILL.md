@@ -34,11 +34,37 @@ ctx.net.leave()                                                  // the host lea
 ```
 
 - Calls return false on misuse (already in a game, bad address) and log why; the result comes later as events on
-  `ctx.events`: `net.hosted`, `net.connected`, `net.failed` and `net.disconnected` (with `reason`), `net.code`.
+  `ctx.events`: `net.hosted`, `net.connected`, `net.failed` and `net.disconnected` (with `cause` and `reason`),
+  `net.code`.
+- When a join, a hosted game or a connection fails, compare `cause`, a stable code, and show `reason`, its text for the
+  player (it may change): `ctx.events.on("net.failed") { e -> val cause = (e as Map<*, *>)["cause"] }`
+
+  | `cause` | Event | What happened |
+  |---|---|---|
+  | `hostUnreachable` | net.failed | Nobody answered: a wrong address, or a UDP port the host did not forward |
+  | `codeNotFound` | net.failed | No game has the code, or it ended |
+  | `versionMismatch` | net.failed | The host runs another version of the game |
+  | `serverFull`, `notAccepting` | net.failed | The game is full, or `acceptingPlayers` is false |
+  | `serviceUnavailable`, `serviceRefused` | net.failed, net.code | The online service did not answer (try later), or refused this game |
+  | `rateLimited` | net.failed, net.code | Too many requests: try again in a minute |
+  | `lobbyFailed` | net.failed | Steam could not create or join the lobby |
+  | `hostLeft` | net.disconnected | The host ended the game |
+  | `connectionLost` | net.disconnected | The host stopped answering |
+  | `sceneTimeout` | both | The player's scene did not load in time, so the host dropped them |
+  | `refused` | both | The host refused the player for another reason |
+
+  net.code with `code` null is a hosted game that got no join code: it still runs, players join by address.
 - `ctx.net.status` is `offline`, `hosting`, `joining`, `connected` or `failed` (`ctx.net.failure` says why). Show it.
 - The host shows `ctx.net.code` (a 6-character code when the service or Steam made one) or `ctx.net.addresses`.
-- Codes without Steam come from the online service: they need `serviceUrl` and `gameId`. Without them `host` still
-  works and players join by address.
+- Codes without Steam need the online service (`serviceUrl`, `gameId`); without it players join by address.
+
+### The player's name
+
+- Ask the player for a name. Without one it is neutral (`Player-7KQ2`, kept between runs), on Steam the Steam name;
+  the engine never sends the computer's user name. When hosting: `ctx.net.host(mapOf("name" to "Ada"))`.
+- When joining, `ctx.leaderboards.setName` sets it for the boards and for every later host or join (not on Steam).
+  Join in its callback, once it was checked (3 to 16 letters, digits, spaces and `_ - .`):
+  `ctx.leaderboards.setName("Ada") { ok -> if (ok) ctx.net.join(code) }`
 
 ## The host's network: port forwarding
 
@@ -66,7 +92,11 @@ player of its own, so spawn players on the net.playerJoined event, never at star
   (`ctx.events.on("net.playerJoined") { e -> }`).
 - `ctx.net.acceptingPlayers = false` closes the game to new players (after the match starts).
 - `ctx.net.loadScene("Race")` on the host loads a scene for everyone; the event net.sceneReady follows once all
-  loaded.
+  loaded. The running scene is loaded again (a rematch), as new, without what `ctx.net.spawn` made. In an online game
+  use this, never `ctx.scene.restart()` or the pause menu's Restart, which reload one game only.
+- **An online game never pauses**: the pause menu opens over the running match, and `ctx.game.paused = true` does nothing
+  (it reads false), so keep "my menu is open" in your own variable and hold the player's input with
+  `ctx.input.pushContext("ui", 100, "all")`. Offline, pausing freezes the game.
 
 ## Match state, messages and input
 
@@ -108,6 +138,10 @@ ctx.leaderboards.top("race.time", 10) { result -> showBoard(result.entries, if (
   `name`, `score`, `isMe`, `details`.
 - Without the service (offline, down, or no `serviceUrl`) the same calls answer from a local board, `online` false:
   label it "Local". Offline scores are queued and sent the next time the service answers. Never block on a call.
+- The install's identity on the service (for scores and hosting by code) is made and renewed by the engine: one per
+  service address and game, kept in `online-identity.json` in the player's folder. When the service says that it does
+  not know it (its database was reset), the engine registers again and repeats the call; the old online scores are gone.
+  A timeout, a server error or a ban never replaces it. Scripts do nothing for this and never see the token.
 - In an online match the host computes the times and shares them; each game submits **its own** player's score.
 
 ## Steam
@@ -147,15 +181,13 @@ online.jsonl`). The two actions must exist in the project's input actions (skate
   start a fake service (the `/v1` routes of `docs/online-service.md`) and set `SKATE_ONLINE_URL` to it for the run.
   A callback runs the frame after its call, so run enough frames (`--frames 5` or more) before you check it. With
   `clients`, the host owns the client and the clients share it.
-- Test the offline path too: a plain `scene.run` is a one-player game (the host). A script that only works online
-  is a bug.
+- Test offline too: a plain `scene.run` is a one-player game (the host). A script that only works online is a bug.
 - The real check is two builds: export (skate-ship), host on one computer, join from another by LAN address, then by
   code, then pull the network cable and check the board says "Local".
 
 ## Common mistakes
 
-- `netActions` that differ between builds, or an action read with `ctx.net.input` that is not in `netActions`
-  (it reads 0).
+- `netActions` that differ between builds, or `ctx.net.input` read for an action not in `netActions` (it reads 0).
 - A client writing `ctx.net.shared` (refused) or moving a server-authority entity (the host's Transform wins).
 - Submitting other players' scores from the host: each game submits its own.
 - A board that is not declared in the Online settings: every submit is refused.

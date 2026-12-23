@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.assets.serialization.array
 import com.pafoid.skate.engine.attachComponent
 import com.pafoid.skate.engine.ecs.EcsChanges
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.components.ComponentRegistry
 import com.pafoid.skate.engine.removeComponent
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -20,6 +21,9 @@ class PrefabAsset(val id: String, val template: JsonObject) {
         MessageDigest.getInstance("SHA-256").digest(template.toString().toByteArray())
             .take(HASH_BYTES).joinToString("") { "%02x".format(it) }
     }
+
+    @Volatile
+    internal var savedNow: Pair<Int, JsonObject>? = null
 }
 
 class PrefabRefreshResult(val changed: Boolean, val droppedOverrides: List<String>)
@@ -71,11 +75,20 @@ class PrefabService(private val serializer: Serializer) {
         return go
     }
 
-    /** Reads only: the stored [PrefabInstance.overrides] are left as they are. */
+    /**
+     * Reads only: the stored [PrefabInstance.overrides] are left as they are. The template is compared as it would be
+     * saved now, so a prefab file written by an older version adds no overrides.
+     */
     fun liveOverrides(instance: GameObject, asset: PrefabAsset): Map<String, JsonElement> {
         val out = LinkedHashMap<String, JsonElement>()
-        diff(referenced(asset.template), referenced(stripMarkers(encode(instance))), "", out)
+        diff(savedNow(asset), referenced(stripMarkers(encode(instance))), "", out)
         return out
+    }
+
+    private fun savedNow(asset: PrefabAsset): JsonObject {
+        val version = ComponentRegistry.version
+        asset.savedNow?.takeIf { it.first == version }?.let { return it.second }
+        return referenced(encode(decode(asset.template))).also { asset.savedNow = version to it }
     }
 
     fun captureOverrides(instance: GameObject, asset: PrefabAsset): Map<String, JsonElement> {

@@ -32,7 +32,8 @@ class ReplayScreenSources(
 /**
  * The Replay screen the pause menu opens: it plays the scene's recording back with a timeline, speeds, cameras and
  * clip marks, and exports the clip to a video through [video]. Closing it returns to the pause menu, with the game
- * where it was paused. The screen's object exists only while it is open and is never saved.
+ * where it was paused; a screen the game opened without the menu ([ReplayRequestSystem]) returns to the game. The
+ * screen's object exists only while it is open and is never saved.
  *
  * The recording holds no UI, so the HUD shows the moment the game was paused; it is hidden unless the player shows it.
  */
@@ -48,8 +49,9 @@ class ReplayScreenSystem(
 
     private var session: ReplayScreenSession? = null
     private var modalInput: ContextHandle? = null
+    private var openedFromMenu = false
 
-    override val isAvailable: Boolean get() = sources.recording()?.recorder != null
+    override val isAvailable: Boolean get() = sources.recording()?.recorder != null && !video.isRunning
 
     override val isOpen: Boolean get() = session != null
 
@@ -57,8 +59,9 @@ class ReplayScreenSystem(
     val page: ReplayPage? get() = session?.page
 
     override fun open() {
-        if (isOpen || !scene.isRunning) return
+        if (isOpen || video.isRunning || !scene.isRunning) return
         val playback = scene.replay ?: sources.recording()?.playback() ?: return
+        openedFromMenu = pauseMenu.freezesGame
         pauseMenu.close()
         scene.replay = playback
         modalInput = sources.inputContexts()
@@ -74,11 +77,12 @@ class ReplayScreenSystem(
         session?.back()
     }
 
-    /** Leaves the replay, back to the pause menu. */
+    /** Leaves the replay, back to the pause menu when it was opened from there. */
     fun close() {
         val watched = session?.transport?.playback ?: return
         dismiss()
         if (scene.replay === watched) scene.replay = null
+        if (!openedFromMenu) return
         pauseMenu.open()
         pauseMenu.menu?.let { PauseMenu.find(it, PauseMenu.REPLAY) }?.getComponent<UIElementComponent>()?.requestFocus()
     }
@@ -139,6 +143,11 @@ internal class ReplayScreenSession(
 
     var hud = false
         private set
+
+    /** The seconds the scene asked for, when the recording had no memory for them all. */
+    private val askedSeconds: Double? = sources.recording()?.recorder
+        ?.takeIf { it.buffer === transport.playback.buffer && it.limitedBy != null }
+        ?.settings?.seconds?.toDouble()
 
     init {
         wireControls()
@@ -208,7 +217,7 @@ internal class ReplayScreenSession(
     fun update() {
         when (page) {
             ReplayPage.WATCH -> view.watch(
-                transport, ReplayWatchView(camera, hud, video.isAvailable, sources.scheme()),
+                transport, ReplayWatchView(camera, hud, video.isAvailable, sources.scheme(), askedSeconds),
             )
             ReplayPage.PRESETS -> view.presets(transport.clipSeconds, camera, hud)
             ReplayPage.PROGRESS -> followExport()

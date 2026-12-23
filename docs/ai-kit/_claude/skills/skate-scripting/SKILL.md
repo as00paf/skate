@@ -40,6 +40,7 @@ ctx.reloadCount says how many times it happened. In the `.kts` file, the script 
 | Saves | `ctx.saves.save("slot1")`, `ctx.saves.load("slot1")`, `ctx.saves.exists("slot1")` |
 | Change scene | `ctx.scene.load("Level2")` (the scene must be in the project) |
 | Online play, leaderboards | `ctx.net` (host, join, shared state, messages), `ctx.leaderboards` (submit, top): see `skate-online` |
+| Replays, highlight videos | `ctx.replay` (open, export, cancel; below) |
 | Inspector values | `ctx.properties["speed"]` (a string; declare it, below) |
 | Logging | `ctx.log.info`, `ctx.log.warn`, `ctx.log.error` |
 
@@ -123,6 +124,24 @@ ctx.controls.listen(timeout = 5f) { pressed ->
 
 `rebind` replaces the action's binding on the same device (or its `slot`), `conflicts` names the actions using a
 binding, `reset`/`resetAll` give the project's bindings back.
+
+## Replays and highlight videos
+
+A scene whose root has a Replay component records its last seconds. `ctx.replay.open()` shows the Replay screen;
+`export` saves a clip as a video in the player's videos folder, without a screen:
+
+```kotlin
+if (ctx.replay.isAvailable && ctx.replay.canExport) {
+    ctx.replay.export(start = ctx.replay.seconds - 10f) { video ->
+        ctx.log.info(if (video.ok) video.name else video.code)
+    }
+}
+```
+
+The game stands still during a replay or an export: no `onUpdate`, only events and these callbacks. `code` says why
+there is no video: `no_replay`, `unsupported` (headless runs too), `busy`, `invalid_preset`, `invalid_clip`,
+`not_enough_space`, `disk_full`, `cancelled` or `failed`. In Lua and TypeScript the options are one table or object:
+`ctx.replay.export({start = 5, preset = "small"}, onDone)`.
 
 ## Lua and TypeScript
 

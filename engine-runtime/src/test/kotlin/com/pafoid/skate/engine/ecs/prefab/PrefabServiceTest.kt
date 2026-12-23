@@ -6,7 +6,11 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.testing.orFail
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -22,6 +26,19 @@ class PrefabServiceTest {
         child.addComponent(Transform(translation = org.joml.Vector3f(0f, 1f, 0f)))
         root.addChild(child)
         return root
+    }
+
+    @Test
+    fun Prefab_TemplateSavedWithOtherFields_AddsNoOverrides() {
+        val saved = service.createAsset("rail", source())
+        val component = saved.template.getValue("components").jsonArray.single().jsonObject
+        val older = JsonObject(component - "enabled" + ("retired" to JsonPrimitive(1)))
+        val asset = PrefabAsset("rail", JsonObject(saved.template + ("components" to JsonArray(listOf(older)))))
+        val instance = service.instantiate(asset)
+
+        assertEquals(emptyMap(), service.liveOverrides(instance, asset))
+        instance.requireComponent<Transform>().scale.set(9f, 1f, 1f)
+        assertEquals(setOf(scaleKey), service.liveOverrides(instance, asset).keys)
     }
 
     private val scaleKey = PrefabOverrideKey.of("", "Transform#0", "scale")
