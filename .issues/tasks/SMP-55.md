@@ -1,6 +1,6 @@
 id: SMP-55
 title: Cloth S6: Showcase flag and caped figure in wind
-status: doing
+status: done
 priority: P2
 assignee: skate-samples
 deps: PHY-85, GPL-113
