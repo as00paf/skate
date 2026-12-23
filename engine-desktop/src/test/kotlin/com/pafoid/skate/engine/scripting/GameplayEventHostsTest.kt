@@ -16,6 +16,7 @@ import com.pafoid.skate.engine.events.BreathChanged
 import com.pafoid.skate.engine.events.ContainerOpened
 import com.pafoid.skate.engine.events.DamagedEvent
 import com.pafoid.skate.engine.events.DiedEvent
+import com.pafoid.skate.engine.events.Exploded
 import com.pafoid.skate.engine.events.GameplayEvent
 import com.pafoid.skate.engine.events.HitEvent
 import com.pafoid.skate.engine.events.InteractEvent
@@ -53,6 +54,7 @@ import com.pafoid.skate.engine.gameplay.weapons.AmmoChanged
 import com.pafoid.skate.engine.gameplay.weapons.WeaponDryFire
 import com.pafoid.skate.engine.gameplay.weapons.WeaponFired
 import com.pafoid.skate.engine.gameplay.weapons.WeaponHit
+import com.pafoid.skate.engine.gameplay.weapons.WeaponImpact
 import com.pafoid.skate.engine.gameplay.weapons.WeaponPickedUp
 import com.pafoid.skate.engine.gameplay.weapons.WeaponReloadFinished
 import com.pafoid.skate.engine.gameplay.weapons.WeaponReloadStarted
@@ -98,6 +100,7 @@ class GameplayEventHostsTest {
         ItemUnequipped(hero, "hand", stack),
         InventoryFull(hero, "gem", overflow = 7),
         InventoryRefused(InventoryRequest.Transfer(hero, slot = 1, to = rival, count = 5), "no_slot"),
+        Exploded(rival, hero, a, b, surface = "metal", radius = 4.5f),
         HitEvent(null, rival, 5.5f, "fire", a, b),
         attack,
         AttackResolved(attack, listOf(rival, hero)),
@@ -110,6 +113,7 @@ class GameplayEventHostsTest {
         WeaponSwitched(hero, "knife", slot = 1),
         AmmoChanged(hero, "pistol", magazine = 7, reserve = 30),
         WeaponHit(hero, "pistol", rival, a, damage = 12.5f),
+        WeaponImpact(hero, "pistol", rival, a, b, surface = "wood"),
         WeaponPickedUp(hero, "pistol", "9mm", ammo = 12),
         PauseRequested(PauseSource.BACK),
         ContainerOpened(hero, rival),
