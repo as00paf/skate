@@ -1,6 +1,6 @@
 id: SCR-72
 title: Skills 97h: ctx.stats and ctx.quests in Lua and TypeScript
-status: doing
+status: done
 priority: P2
 assignee: skate-scripting
 deps: 
