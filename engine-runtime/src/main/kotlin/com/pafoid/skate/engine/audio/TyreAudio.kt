@@ -8,8 +8,6 @@ import org.joml.Vector3fc
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.max
-import kotlin.math.sin
-import kotlin.math.sqrt
 
 /** The surfaces with tyre and skid placeholder files; every other surface is silent for those kinds (a content gap). */
 object TyreSounds {
@@ -24,7 +22,7 @@ object TyreSounds {
 /**
  * One vehicle's tyres, summed for its two loops (one tyre loop and one skid loop per vehicle, not per wheel, to spare
  * the voice pool): the two surfaces carrying the most load of the grounded wheels with their share of it, the mean
- * wheel speed and the largest slip speed.
+ * wheel speed and the largest slips.
  */
 class TyreContact {
     /** At least one wheel touches the ground. */
@@ -40,8 +38,17 @@ class TyreContact {
     /** Mean surface speed of the grounded wheels (|spin| × radius), in m/s. */
     var speed = 0f
 
-    /** Largest speed of a grounded tyre over the ground (spin, lock or sideways slide), in m/s. */
-    var slip = 0f
+    /** The vehicle's speed over the ground, in m/s. */
+    var groundSpeed = 0f
+
+    /** Largest slip angle of a grounded wheel, in degrees. */
+    var slipAngle = 0f
+
+    /** Largest share of its rolling speed a grounded wheel lacks under braking: 0 rolling, 1 locked. */
+    var lockSlip = 0f
+
+    /** Largest surplus of a grounded wheel's surface speed over the ground (wheelspin), in m/s. */
+    var spinSlip = 0f
 
     /** Scratch: surfaces heard this frame and the load on each. */
     internal val surfaces = ArrayList<SurfaceType>(4)
@@ -52,6 +59,12 @@ class TyreContact {
 object TyreAudio {
     /** A grounded wheel carrying no load (resting, or a backend that reports none) still counts this much. */
     private const val MIN_LOAD = 1f
+
+    private const val MIN_SKID_LEVEL = 0.2f
+
+    /** Ground speeds (m/s) from which a slide is heard, and heard in full. */
+    private const val SKID_FROM_SPEED = 1f
+    private const val SKID_FULL_SPEED = 4f
 
     /**
      * Sums [wheels] (radius of wheel `i` from [radius]) into [out]. [chassisSpeed] is the vehicle's speed in m/s;
@@ -69,7 +82,10 @@ object TyreAudio {
         var count = 0
         var totalLoad = 0f
         var speedSum = 0f
-        var slip = 0f
+        out.groundSpeed = chassisSpeed
+        out.slipAngle = 0f
+        out.lockSlip = 0f
+        out.spinSlip = 0f
         val surfaces = out.surfaces.apply { clear() }
         val loads = out.loads.apply { clear() }
         for ((i, w) in wheels.withIndex()) {
@@ -88,14 +104,16 @@ object TyreAudio {
             }
             val wheelSpeed = abs(w.angularVelocity) * radius(i)
             speedSum += wheelSpeed
-            slip = max(slip, slipSpeed(wheelSpeed, chassisSpeed, w.lateralSlip))
+            val rolling = chassisSpeed * abs(cos(w.lateralSlip))
+            out.slipAngle = max(out.slipAngle, Math.toDegrees(w.lateralSlip.toDouble()).toFloat())
+            out.spinSlip = max(out.spinSlip, wheelSpeed - rolling)
+            if (rolling > 0f) out.lockSlip = max(out.lockSlip, 1f - wheelSpeed / rolling)
         }
         out.grounded = count > 0
         if (count == 0) {
             out.first = SurfaceTypes.DEFAULT; out.firstWeight = 0f
             out.second = SurfaceTypes.DEFAULT; out.secondWeight = 0f
             out.speed = 0f
-            out.slip = 0f
             return out
         }
         out.position.div(totalLoad)
@@ -109,29 +127,30 @@ object TyreAudio {
             out.second = surfaces[b]; out.secondWeight = loads[b] / totalLoad
         }
         out.speed = speedSum / count
-        out.slip = slip
         return out
-    }
-
-    /**
-     * A tyre's speed over the ground: the sideways part of the ground speed ([lateralSlip] is the angle between the
-     * wheel's heading and its ground velocity) and the difference between the tyre's surface speed and the forward
-     * part (wheelspin, locked brakes). The slip values of `WheelState` alone blow up at a standstill; this does not.
-     */
-    fun slipSpeed(wheelSpeed: Float, groundSpeed: Float, lateralSlip: Float): Float {
-        val sideways = groundSpeed * sin(lateralSlip)
-        val along = wheelSpeed - groundSpeed * abs(cos(lateralSlip))
-        return sqrt(sideways * sideways + along * along)
     }
 
     fun pitch(speed: Float, config: SurfaceAudioConfig): Float = config.minTyrePitch +
         (config.maxTyrePitch - config.minTyrePitch) * SurfaceSounds.speedLevel(speed, config.fullTyreSpeed)
 
-    /** Skid loudness (0..1): 0 up to [SurfaceAudioConfig.minSkidSlip], 1 from [SurfaceAudioConfig.fullSkidSlip]. */
-    fun skidLevel(slip: Float, config: SurfaceAudioConfig): Float {
-        val span = config.fullSkidSlip - config.minSkidSlip
-        if (span <= 0f) return if (slip >= config.fullSkidSlip) 1f else 0f
-        return ((slip - config.minSkidSlip) / span).coerceIn(0f, 1f)
+    /**
+     * Skid loudness (0..1): the loudest of a slide (slip angle), a locked wheel and wheelspin. Each is silent up to its
+     * threshold in [config], so grip in a turn and the mild wheelspin of a launch stay silent. Slides and locked
+     * wheels fade away as the vehicle comes to rest, where slip angles mean nothing.
+     */
+    fun skidLevel(contact: TyreContact, config: SurfaceAudioConfig): Float {
+        val moving = ((contact.groundSpeed - SKID_FROM_SPEED) / (SKID_FULL_SPEED - SKID_FROM_SPEED)).coerceIn(0f, 1f)
+        val slide = slipLevel(contact.slipAngle, config.minSkidAngle, config.fullSkidAngle)
+        val lock = slipLevel(contact.lockSlip, config.minLockSlip, config.fullLockSlip)
+        val spin = slipLevel(contact.spinSlip, config.minSpinSlip, config.fullSpinSlip)
+        return max(moving * max(slide, lock), spin)
+    }
+
+    /** 0 up to [from], then audible at once: [MIN_SKID_LEVEL] rising to 1 at [full]. */
+    private fun slipLevel(slip: Float, from: Float, full: Float): Float = when {
+        slip <= from -> 0f
+        slip >= full -> 1f
+        else -> MIN_SKID_LEVEL + (1f - MIN_SKID_LEVEL) * (slip - from) / (full - from)
     }
 
     private fun strongest(loads: List<Float>, skip: Int): Int {

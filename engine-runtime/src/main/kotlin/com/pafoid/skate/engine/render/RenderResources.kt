@@ -18,6 +18,7 @@ import com.pafoid.skate.engine.render.renderer.passes.PostProcessPass
 import com.pafoid.skate.engine.render.renderer.passes.RenderPass
 import com.pafoid.skate.engine.render.renderer.passes.SceneFrame
 import com.pafoid.skate.engine.render.renderer.passes.SelectionOutlinePass
+import com.pafoid.skate.engine.render.renderer.passes.SurfaceMarksPass
 import com.pafoid.skate.engine.render.renderer.passes.TerrainPass
 import com.pafoid.skate.engine.render.renderer.passes.TransparentPass
 import com.pafoid.skate.engine.render.renderer.passes.UiPass
@@ -53,6 +54,7 @@ data class RenderPasses(
     val terrain: TerrainPass,
     val vegetation: VegetationPass,
     val clouds: CloudCompositePass,
+    val surfaceMarks: SurfaceMarksPass,
     val worldText: WorldTextPass,
     val water: WaterPass,
     val transparent: TransparentPass,
@@ -66,14 +68,15 @@ data class RenderPasses(
 ) {
     /**
      * Clouds go after the last opaque depth writers, so mountains and trees cut them, and before water, whose scene
-     * copy then shows them in refraction and reflections. Text in the scene writes depth and is part of that copy.
+     * copy then shows them in refraction and reflections. Marks go on the finished surfaces, under
+     * the text in the scene, which writes depth; both are part of that copy.
      * Particles go before post-processing so they get bloom and tonemapping; the selection outline after it so it keeps
      * its colour, under the debug visuals; the runtime UI is last so post effects and debug lines never touch it.
      */
     fun inExecutionOrder(): List<RenderPass> =
         listOf(
-            shadow, picking, geometry, terrain, vegetation, clouds, worldText, water, transparent, particles,
-            postProcess, selectionOutline, debug, ui,
+            shadow, picking, geometry, terrain, vegetation, clouds, surfaceMarks, worldText, water, transparent,
+            particles, postProcess, selectionOutline, debug, ui,
         )
 }
 

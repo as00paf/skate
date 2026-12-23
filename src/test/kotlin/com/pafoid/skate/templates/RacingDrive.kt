@@ -84,13 +84,15 @@ internal class RacingDrive(
         audio.update(DT)
     }
 
-    fun surfacesHeard(kind: String): Set<String> = al.playing
+    fun surfacesHeard(kind: String): Set<String> = heard(kind).map { it.parentFile.name }.toSet()
+
+    fun engineHeard(): List<String> = heard("engine").map { it.nameWithoutExtension }
+
+    private fun heard(kind: String): List<File> = al.playing
         .filter { it.gain > AUDIBLE_GAIN }
         .mapNotNull { clips.getOrNull(it.buffer - FIRST_BUFFER) }
         .map { File(it) }
         .filter { it.name.startsWith("${kind}_") }
-        .map { it.parentFile.name }
-        .toSet()
 
     override fun close() = world.destroy()
 
