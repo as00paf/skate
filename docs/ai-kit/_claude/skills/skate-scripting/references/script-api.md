@@ -377,6 +377,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `code` | `val code: String?` | The hosted game's join code, null when there is none. |
 | `despawn` | `fun despawn(entity: ScriptEntity): Boolean` | Host or offline: removes the entity for everyone. |
 | `failure` | `val failure: String?` | Why the last join failed or the game ended; null after a clean leave. |
+| `failureCause` | `val failureCause: String?` | The failure as a stable code to compare (hostUnreachable, codeNotFound, serverFull, hostLeft...), the cause of net.failed and net.disconnected; null when failure is. |
 | `findGames` | `fun findGames(tags: Map<String, String>, onResult: (List<ScriptNetGame>) -> Unit): Unit` | Lists public Steam games whose tags include the given ones, to the callback; empty without Steam. |
 | `host` | `fun host(options: Map<String, Any?>): Boolean` | Starts hosting; options maxPlayers, visibility (public, friends, code), name, tags. Then net.hosted or net.failed. |
 | `input` | `fun input(playerId: Int): ScriptInput?` | A player's actions on the host (any player); elsewhere only the local player's. Null otherwise. |
@@ -384,10 +385,10 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `isHost` | `val isHost: Boolean` | True on the host, and offline (the local game is its own host). |
 | `isMine` | `fun isMine(entity: ScriptEntity): Boolean` | True when the local player owns the entity; offline always true. |
 | `isOnline` | `val isOnline: Boolean` | True while hosting or connected; false offline and while joining. |
-| `join` | `fun join(code: String): Boolean` | Joins by join code (Steam or the online service). Then net.connected or net.failed. |
-| `joinAddress` | `fun joinAddress(address: String): Boolean` | Joins a host by address: 203.0.113.5 (the project's port) or 203.0.113.5:27016. |
-| `joinGame` | `fun joinGame(game: ScriptNetGame): Boolean` | Joins a game from findGames. |
-| `joinLobby` | `fun joinLobby(lobbyId: String): Boolean` | Joins a Steam lobby by id, the id of net.inviteAccepted (leave a game first). |
+| `join` | `fun join(code: String, options: Map<String, Any?>): Boolean` | Joins by join code (Steam or the online service); option name, the player's name. Then net.connected or net.failed. |
+| `joinAddress` | `fun joinAddress(address: String, options: Map<String, Any?>): Boolean` | Joins a host by address: 203.0.113.5 (the project's port) or 203.0.113.5:27016; option name, as join. |
+| `joinGame` | `fun joinGame(game: ScriptNetGame, options: Map<String, Any?>): Boolean` | Joins a game from findGames; option name, as join. |
+| `joinLobby` | `fun joinLobby(lobbyId: String, options: Map<String, Any?>): Boolean` | Joins a Steam lobby by id, the id of net.inviteAccepted (leave a game first); option name, as join. |
 | `leave` | `fun leave(): Unit` | Ends the session (the host's leaving ends it for everyone) and goes back offline. |
 | `loadScene` | `fun loadScene(name: String): Boolean` | Host: every player loads the scene; net.sceneReady once all did. Offline: a plain load. |
 | `localPlayer` | `val localPlayer: ScriptNetPlayer` | This game's player. |
@@ -594,8 +595,8 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
-| `addModifier` | `fun addModifier(stat: String, op: String, amount: Float, source: String, duration: Float): Unit` | Applies a modifier (op: add, percentAdd or multiply) to a stat; a duration above 0 expires it. The source names who applied it. Pass a ScriptStatModifier for a buff that stacks. |
-| `addModifier` | `fun addModifier(modifier: ScriptStatModifier): Unit` | Applies a modifier (op: add, percentAdd or multiply) to a stat; a duration above 0 expires it. The source names who applied it. Pass a ScriptStatModifier for a buff that stacks. |
+| `addModifier` | `fun addModifier(stat: String, op: String, amount: Float, source: String, duration: Float): Unit` | Applies a modifier (op: add, percentAdd or multiply) to a stat; a duration above 0 expires it. The source names who applied it. Pass a ScriptStatModifier (a table or object with its fields in Lua and TypeScript) for a buff that stacks. |
+| `addModifier` | `fun addModifier(modifier: ScriptStatModifier): Unit` | Applies a modifier (op: add, percentAdd or multiply) to a stat; a duration above 0 expires it. The source names who applied it. Pass a ScriptStatModifier (a table or object with its fields in Lua and TypeScript) for a buff that stacks. |
 | `base` | `fun base(stat: String): Float` | The base value of a stat, before modifiers. |
 | `get` | `fun get(stat: String): Float` | The final value of a stat: base, modifiers and limits applied; 0 for an unknown stat. |
 | `of` | `fun of(entity: ScriptEntity): ScriptStats` | The stats of another entity. |

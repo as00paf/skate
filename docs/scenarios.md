@@ -181,5 +181,8 @@ lists each as `Scenarios/fall.scenario.json:9: positions.Ball: Ball at [0.000, 5
 and the exit code is 1.
 
 Headless scenarios run in one editor session, one after the other; each plays a fresh copy of its scene and starts
-with no save slot, so none sees another's end state. Scenarios with `images` need a GPU and a desktop session (the capture opens a hidden
-window); without one their shots fail with the capture's error. A windowed scenario writes the game's logs under `Captures/scenarios/<name>-<time>/`.
+as a new player: no save slot, no achievement or quest progress, currencies at their initial balance, full shop stock
+and an empty local leaderboard. None sees another's end state, and the player's own data is never read or changed. With
+`SKATE_ONLINE_URL` set, the test service keeps its scores and the player's name between scenarios.
+
+Scenarios with `images` need a GPU and a desktop session (the capture opens a hidden window); without one their shots fail with the capture's error. A windowed scenario writes the game's logs under `Captures/scenarios/<name>-<time>/`.

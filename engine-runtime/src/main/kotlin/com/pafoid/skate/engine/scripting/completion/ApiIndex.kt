@@ -422,7 +422,8 @@ internal object Docs {
         "ScriptStats.setBase" to "Sets the base value of a declared stat.",
         "ScriptStats.addModifier" to
             "Applies a modifier (op: add, percentAdd or multiply) to a stat; a duration above 0 expires it. " +
-            "The source names who applied it. Pass a ScriptStatModifier for a buff that stacks.",
+            "The source names who applied it. Pass a ScriptStatModifier (a table or object with its fields in " +
+            "Lua and TypeScript) for a buff that stacks.",
         "ScriptStatModifier.stat" to "The stat the modifier applies to.",
         "ScriptStatModifier.op" to "The operation: add, percentAdd or multiply.",
         "ScriptStatModifier.amount" to "The amount added, added as a fraction, or multiplied by.",
@@ -535,6 +536,9 @@ internal object Docs {
             "offline one local host.",
         "ScriptNet.status" to "offline, hosting, joining, connected or failed.",
         "ScriptNet.failure" to "Why the last join failed or the game ended; null after a clean leave.",
+        "ScriptNet.failureCause" to
+            "The failure as a stable code to compare (hostUnreachable, codeNotFound, serverFull, hostLeft...), " +
+            "the cause of net.failed and net.disconnected; null when failure is.",
         "ScriptNet.isOnline" to "True while hosting or connected; false offline and while joining.",
         "ScriptNet.isHost" to "True on the host, and offline (the local game is its own host).",
         "ScriptNet.code" to "The hosted game's join code, null when there is none.",
@@ -544,12 +548,16 @@ internal object Docs {
         "ScriptNet.host" to
             "Starts hosting; options maxPlayers, visibility (public, friends, code), name, tags. " +
             "Then net.hosted or net.failed.",
-        "ScriptNet.join" to "Joins by join code (Steam or the online service). Then net.connected or net.failed.",
-        "ScriptNet.joinAddress" to "Joins a host by address: 203.0.113.5 (the project's port) or 203.0.113.5:27016.",
+        "ScriptNet.join" to
+            "Joins by join code (Steam or the online service); option name, the player's name. " +
+            "Then net.connected or net.failed.",
+        "ScriptNet.joinAddress" to
+            "Joins a host by address: 203.0.113.5 (the project's port) or 203.0.113.5:27016; option name, as join.",
         "ScriptNet.findGames" to
             "Lists public Steam games whose tags include the given ones, to the callback; empty without Steam.",
-        "ScriptNet.joinGame" to "Joins a game from findGames.",
-        "ScriptNet.joinLobby" to "Joins a Steam lobby by id, the id of net.inviteAccepted (leave a game first).",
+        "ScriptNet.joinGame" to "Joins a game from findGames; option name, as join.",
+        "ScriptNet.joinLobby" to
+            "Joins a Steam lobby by id, the id of net.inviteAccepted (leave a game first); option name, as join.",
         "ScriptNet.invite" to
             "Opens Steam's invite-friends dialog for the game in progress; false offline or without Steam.",
         "ScriptNet.leave" to "Ends the session (the host's leaving ends it for everyone) and goes back offline.",

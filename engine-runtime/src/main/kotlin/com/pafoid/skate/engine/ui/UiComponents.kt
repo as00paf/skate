@@ -54,6 +54,12 @@ class UICanvasComponent(
     @Transient @JvmTransient var onCancel: (() -> Unit)? = null
 }
 
+/**
+ * Where a system puts an element for now, in place of its own rect transform and `visible`: [rect] is relative to the
+ * parent's top-left corner, in canvas units.
+ */
+data class UiPlacement(val rect: UiRectF, val visible: Boolean)
+
 /** Rect transform and interaction flags shared by every UI element. See [UiNodeSpec] for the anchor semantics. */
 @Suppress("LongParameterList")
 @Serializable
@@ -77,6 +83,13 @@ class UIElementComponent(
 
     /** Resolved rect in canvas units; written by the layout system. */
     @Transient @JvmTransient var rect: UiRectF = UiRectF(0f, 0f, 0f, 0f)
+
+    /** Set each frame on a map's markers by [UiMapSystem]; null: the element's own fields place it. Never saved. */
+    @Transient @JvmTransient
+    var placement: UiPlacement? = null
+
+    /** Whether the element shows: its [placement] decides when it has one, else [visible]. */
+    val shown: Boolean get() = placement?.visible ?: visible
 
     /** Set by the input system. */
     @Transient @JvmTransient var focused: Boolean = false
@@ -207,7 +220,7 @@ class UIProgressBarComponent(
 @Serializable
 class UiListItem(val key: String, val args: List<String> = emptyList())
 
-/** Vertical scrolling list of text rows with a selection highlight. */
+/** Vertical scrolling list of text rows with a selection highlight. It shows [shownItems]. */
 @Serializable
 class UIListComponent(
     var items: List<UiListItem> = emptyList(),
@@ -217,12 +230,19 @@ class UIListComponent(
     @Contextual var selectionColor: Vector4f = Vector4f(0.9f, 0.6f, 0.1f, 0.6f),
     @Contextual var textColor: Vector4f = Vector4f(1f, 1f, 1f, 1f),
 ) : Component() {
+    /** Rows a system computes from game data (a quest journal, a shop's stock), in place of [items]. Never saved. */
+    @Transient @JvmTransient
+    var computedItems: List<UiListItem>? = null
+
+    /** The rows the list shows: [computedItems] when a system set them, else [items]. */
+    val shownItems: List<UiListItem> get() = computedItems ?: items
+
     @Transient @JvmTransient var onSelected: ((Int) -> Unit)? = null
     @Transient @JvmTransient var onActivated: ((Int) -> Unit)? = null
 
     fun select(index: Int) {
-        if (items.isEmpty()) return
-        val clamped = index.coerceIn(0, items.size - 1)
+        if (shownItems.isEmpty()) return
+        val clamped = index.coerceIn(0, shownItems.size - 1)
         if (clamped != selectedIndex) {
             selectedIndex = clamped
             onSelected?.invoke(clamped)
