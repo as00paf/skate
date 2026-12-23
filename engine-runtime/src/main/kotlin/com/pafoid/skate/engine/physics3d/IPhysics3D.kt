@@ -56,7 +56,8 @@ interface IPhysics3D : ScenePhysicsQueries {
 
     /**
      * Makes a standalone body a part of [owner] (a ragdoll bone of its character): it never touches [owner]'s own body,
-     * and a query that excludes that body skips the part too. Null detaches it.
+     * and a query that excludes that body skips the part too. Other queries that meet the part report [owner]; contacts
+     * do not. Null detaches it.
      */
     fun attachPart(handle: IRigidBodyHandle, owner: GameObject?) {}
 

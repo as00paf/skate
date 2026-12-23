@@ -128,9 +128,14 @@ class BulletRigidBodyHandle(
     }
 
     override fun setLocation(location: Vector3f) {
+        beforeMove()
         val at = if (centered) location else leverArm(getRotation(Quaternionf())).add(location)
         body.setPhysicsLocation(at.toJme())
         refreshBounds()
+    }
+
+    private fun beforeMove() {
+        if (body.userObject is BulletBodyPart && body.isKinematic) world?.partBounds?.beforeMove(this)
     }
 
     private fun leverArm(rotation: Quaternionf): Vector3f = rotation.transform(Vector3f(centerOfMass))
@@ -141,6 +146,7 @@ class BulletRigidBodyHandle(
     }
 
     override fun setRotation(rotation: Quaternionf) {
+        beforeMove()
         val origin = if (centered) null else getLocation(Vector3f())
         body.setPhysicsRotation(rotation.toQuaternion())
         origin?.let { body.setPhysicsLocation(it.add(leverArm(rotation)).toJme()) }
