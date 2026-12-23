@@ -40,8 +40,8 @@ water, interactions). Scripts do not receive collision or trigger callbacks: the
 
 - `ctx.physics.overlapBox(center, halfExtents)`: the entities whose colliders touch a box, nearest first (triggers
   and terrain are left out). Use it for "is the player on the goal pad" or "is anything under me" (grounded).
-- `ctx.physics.raycastHit(from, to)`: the first hit along a segment, with `entity`, `point`, `normal`, `distance`;
-  `ctx.physics.raycast` returns only the distance. Use it for line of sight, aiming, ground distance.
+- `ctx.physics.raycastHit(from, to)`: the first hit along a segment: `entity` (a ragdoll bone gives its character),
+  `point`, `normal`, `distance`. `ctx.physics.raycast` returns only the distance. For line of sight, aiming, ground.
 - `ctx.physics.gravity`: the world gravity vector.
 
 ## Moving bodies from scripts

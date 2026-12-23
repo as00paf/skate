@@ -2,6 +2,9 @@ package com.pafoid.skate.engine.ui
 
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.getComponent
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
 
 /** One drawable/interactive element with state inherited from its ancestors. */
 class UiNodeRef(
@@ -12,7 +15,20 @@ class UiNodeRef(
     val opacity: Float,
     /** Whether the element and every UI ancestor are interactable. */
     val interactable: Boolean,
-)
+    /** What the element is cut to, in canvas units: its own [UiPlacement.clip], or that of a UI ancestor. */
+    val clip: UiRectF? = null,
+) {
+    /** Whether the element is drawn at ([x], [y]) (canvas units): turned and cut as its [UiPlacement] says. */
+    fun covers(x: Float, y: Float): Boolean {
+        val r = element.rect
+        val angle = element.placement?.angle ?: 0f
+        val dx = x - r.centerX
+        val dy = y - r.centerY
+        val alongWidth = dx * cos(angle) + dy * sin(angle)
+        val alongHeight = dy * cos(angle) - dx * sin(angle)
+        return clip?.contains(x, y) != false && abs(alongWidth) <= r.w / 2f && abs(alongHeight) <= r.h / 2f
+    }
+}
 
 object UiTree {
     /** Visible elements of [canvasGo] in draw order (parents first; siblings by zOrder, then hierarchy order). */
@@ -22,10 +38,11 @@ object UiTree {
         val out = ArrayList<UiNodeRef>()
         val root = canvasGo.getComponent<UIElementComponent>()
         if (root == null) {
-            collect(canvasGo, canvas, 1f, true, out)
+            collect(canvasGo, canvas, null, out)
         } else if (root.shown) {
-            out.add(UiNodeRef(canvasGo, root, canvas, root.opacity, root.interactable))
-            collect(canvasGo, canvas, root.opacity, root.interactable, out)
+            val node = UiNodeRef(canvasGo, root, canvas, root.opacity, root.interactable)
+            out.add(node)
+            collect(canvasGo, canvas, node, out)
         }
         return out
     }
@@ -33,16 +50,23 @@ object UiTree {
     /** A child with its own canvas is a separate tree, laid out and drawn by itself. */
     private fun GameObject.isNestedCanvas() = getComponent<UICanvasComponent>() != null
 
-    private fun collect(parent: GameObject, canvas: UICanvasComponent, opacity: Float, interactable: Boolean, out: MutableList<UiNodeRef>) {
+    private fun collect(parent: GameObject, canvas: UICanvasComponent, from: UiNodeRef?, out: MutableList<UiNodeRef>) {
         for (child in parent.children.sortedBy { it.getComponent<UIElementComponent>()?.zOrder ?: 0 }) {
             if (!child.isEnabled || child.isDead || child.isNestedCanvas()) continue
             val e = child.getComponent<UIElementComponent>() ?: continue
             if (!e.shown) continue
-            val o = opacity * e.opacity
-            val i = interactable && e.interactable
-            out.add(UiNodeRef(child, e, canvas, o, i))
-            collect(child, canvas, o, i, out)
+            val opacity = (from?.opacity ?: 1f) * e.opacity
+            val interactable = from?.interactable != false && e.interactable
+            val node = UiNodeRef(child, e, canvas, opacity, interactable, clipOf(e, canvas, from))
+            out.add(node)
+            collect(child, canvas, node, out)
         }
+    }
+
+    private fun clipOf(e: UIElementComponent, canvas: UICanvasComponent, from: UiNodeRef?): UiRectF? {
+        val own = e.placement?.clip ?: return from?.clip
+        val parent = from?.element?.rect ?: canvas.rootRect
+        return UiRectF(parent.x + own.x, parent.y + own.y, own.w, own.h)
     }
 
     /** Layout spec for the canvas subtree; hidden elements are still laid out so toggling visibility never shifts siblings. */

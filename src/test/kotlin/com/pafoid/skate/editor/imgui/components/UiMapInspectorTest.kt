@@ -13,8 +13,10 @@ import java.util.Properties
 class UiMapInspectorTest {
     private fun field(c: Class<*>, name: String) = c.getDeclaredField(name)
 
-    private val mapFields = listOf("minX", "minZ", "maxX", "maxZ", "follow", "viewSize", "target", "openButton", "closeButton")
-    private val markerFields = listOf("worldX", "worldZ", "worldWidth", "worldDepth", "tracksTarget", "follows")
+    private val mapFields =
+        listOf("minX", "minZ", "maxX", "maxZ", "follow", "viewSize", "headingUp", "target", "openButton", "closeButton")
+    private val markerFields =
+        listOf("worldX", "worldZ", "worldWidth", "worldDepth", "tracksTarget", "follows", "showsFacing")
 
     private fun table(name: String): Properties = Properties().apply {
         Files.newBufferedReader(Paths.get("src/main/resources/editor/strings/$name")).use { load(it) }

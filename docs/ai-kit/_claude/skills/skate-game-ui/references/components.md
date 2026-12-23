@@ -138,6 +138,7 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 | `target` | String | `""` | Object the map follows and that tracking markers show. Empty: the first object with a Player Controller. |
 | `openButton` | String | `""` | Button anywhere in the scene that shows this map's canvas (for a full-screen map). Empty: none. |
 | `closeButton` | String | `""` | Button that hides this map's canvas. Cancel (Esc or gamepad B) hides it too. Empty: none. |
+| `headingUp` | Boolean | `false` | When on, the minimap turns with the target, so the way it faces is always up. Off: north (-Z) is up. Used when Follow is on. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"UIMapComponent"` |  |
 
@@ -151,6 +152,7 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 | `worldDepth` | Float | `0` | Depth (Z) of the world area this marker covers, in metres. 0 keeps the marker's own UI size. |
 | `tracksTarget` | Boolean | `false` | When on, the marker follows the map's target (the player) instead of staying at World X and Z. |
 | `follows` | String | `""` | Object this marker moves with, such as an enemy or a pickup. The marker is hidden while the object is disabled or no longer in the scene. Empty: World X and Z, or the map's target. |
+| `showsFacing` | Boolean | `false` | When on, the marker turns to where its object faces: the target (Tracks target) or the object in Follows. Without a texture it is drawn as an arrow; draw a texture of your own pointing up. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"UIMapMarkerComponent"` |  |
 
