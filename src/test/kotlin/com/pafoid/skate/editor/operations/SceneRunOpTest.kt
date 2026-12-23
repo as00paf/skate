@@ -6,6 +6,9 @@ import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.net.NetworkIdentity
+import com.pafoid.skate.engine.ui.UICanvasComponent
+import com.pafoid.skate.engine.ui.UIElementComponent
+import com.pafoid.skate.engine.ui.UITextInputComponent
 import com.pafoid.skate.templates.EmptyTemplate
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -327,6 +330,31 @@ class SceneRunOpTest {
             listOf("NET puck x=3.0", "NET puck gone").forEach { line ->
                 assertTrue(logs.any { it.startsWith(peer) && it.endsWith(line) }, "$peer$line: $logs")
             }
+        }
+    }
+
+    @Test
+    fun SceneRun_ATimelineTypesTextIntoTheFocusedField_AndConfirmSubmitsIt() = withScript(
+        "Typist",
+        "function onCreate(ctx)\n  ctx.events.on('ui.text_submitted', function(e) " +
+            "ctx.log.info('SUBMITTED ' .. e.text) end)\nend",
+    ) {
+        val scene = session.scenes.single()
+        val canvas = GameObject("TypeCanvas").addComponent(UICanvasComponent())
+        val element = UIElementComponent(width = 400f, height = 60f).apply { initialFocus = true }
+        canvas.addChild(GameObject("Address").addComponent(element).addComponent(UITextInputComponent()))
+        scene.addChild(canvas)
+        try {
+            val input = """[{"frame": 5, "text": "127.0.0.1"}, {"frame": 10, "text": ":27015é"},
+                {"frame": 15, "action": "ui.confirm", "tap": true}]"""
+            val before = session.engine.logger.logs.size
+            val result = run(buildJsonObject { put("frames", 20); put("input", input) })
+            assertTrue(result is OpResult.Ok, "$result")
+            assertEquals(0, (result as OpResult.Ok).data.jsonObject["unknownActions"]!!.jsonArray.size)
+            val logs = session.engine.logger.logs.drop(before).map { it.message }
+            assertTrue(logs.any { it.endsWith("SUBMITTED 127.0.0.1:27015é") }, "$logs")
+        } finally {
+            scene.removeChild(canvas)
         }
     }
 

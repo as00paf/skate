@@ -81,6 +81,18 @@ class InputTimelineTest {
     }
 
     @Test
+    fun InputTimeline_TextEventsHaveNoAction_AndReadBackEqual() {
+        val timeline = InputTimeline.parse("""{"t":1.5,"text":"say \"hi\" é"}""")
+        assertEquals(timeline, InputTimeline.parse(timeline.toJsonl()))
+        assertEquals(emptyList<String>(), timeline.unknownActions(ActionMap()))
+        assertTrue(error("""{"frame":0,"text":""}""").contains("'text' must be"))
+        assertTrue(error("""{"frame":0,"text":5}""").contains("'text' must be"))
+        assertTrue(error("""{"frame":0,"text":"a","action":"A"}""").contains("takes no 'action'"))
+        assertTrue(error("""{"frame":0,"text":"a","player":1}""").contains("takes no 'player'"))
+        assertTrue(error("""{"frame":0,"text":"a","tap":true}""").contains("exactly one of"))
+    }
+
+    @Test
     fun InputTimeline_UnknownActionsAreTheIdsTheMapDoesNotDefine() {
         val map = ActionMap().define(ActionDefinition("Jump", InputContext.GAMEPLAY, "Test"))
         val timeline = InputTimeline.parse(

@@ -83,7 +83,9 @@ class InputSystem(
     fun playTimeline(timeline: InputTimeline): List<String> {
         scripted.clear()
         players.clearScripted()
-        this.timeline = InputTimelinePlayer(timeline, scripted) { player -> players.readerOrNull(player)?.scripted }
+        this.timeline = InputTimelinePlayer(timeline, scripted, inputProvider::typeText) { player ->
+            players.readerOrNull(player)?.scripted
+        }
         return timeline.unknownActions(actionMap)
     }
 
