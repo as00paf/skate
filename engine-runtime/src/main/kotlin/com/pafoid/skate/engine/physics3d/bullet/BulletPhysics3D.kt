@@ -61,6 +61,7 @@ import com.pafoid.skate.engine.physics3d.constraints.JointMotor
 import com.pafoid.skate.engine.physics3d.constraints.JointMotors
 import com.pafoid.skate.engine.physics3d.constraints.SixDofConstraint3D
 import com.pafoid.skate.engine.physics3d.constraints.SliderConstraint3D
+import com.pafoid.skate.engine.physics3d.isPartOf
 import com.pafoid.skate.engine.physics3d.queryBody
 import com.pafoid.skate.engine.render.EngineStats
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
@@ -75,7 +76,8 @@ class BulletPhysics3D(
     private inner class LayeredPhysicsSpace : PhysicsSpace(BroadphaseType.DBVT) {
         override fun needsCollision(a: PhysicsCollisionObject, b: PhysicsCollisionObject): Boolean =
             super.needsCollision(a, b) &&
-                (a.collisionGroup and b.collideWithGroups) != 0 && (b.collisionGroup and a.collideWithGroups) != 0
+                (a.collisionGroup and b.collideWithGroups) != 0 && (b.collisionGroup and a.collideWithGroups) != 0 &&
+                !isPartOf(ownerOf(a), partOwner(b)) && !isPartOf(ownerOf(b), partOwner(a))
 
         override fun onContactProcessed(a: PhysicsCollisionObject, b: PhysicsCollisionObject, manifoldPointId: Long) {
             super.onContactProcessed(a, b, manifoldPointId)
@@ -321,7 +323,21 @@ class BulletPhysics3D(
         (body.queryBody() as? BulletRigidBodyHandle)?.body
 
     private fun isQueryable(obj: PhysicsCollisionObject, layerMask: Int, excluded: PhysicsCollisionObject?): Boolean =
-        obj !== excluded && obj.isContactResponse && (obj.collisionGroup and layerMask) != 0
+        obj !== excluded && obj.isContactResponse && (obj.collisionGroup and layerMask) != 0 &&
+            (excluded == null || !isPartOf(ownerOf(excluded), partOwner(obj)))
+
+    private fun ownerOf(obj: PhysicsCollisionObject): GameObject? = obj.userObject as? GameObject
+
+    private fun partOwner(obj: PhysicsCollisionObject): GameObject? = (obj.userObject as? BulletBodyPart)?.owner
+
+    /** Re-added to the space: Bullet filters a pair once, when the bodies' bounds start to overlap. */
+    override fun attachPart(handle: IRigidBodyHandle, owner: GameObject?) {
+        val body = (handle as? BulletRigidBodyHandle)?.body ?: return
+        body.userObject = owner?.let(::BulletBodyPart)
+        if (!body.isInWorld) return
+        physicsSpace.remove(body)
+        physicsSpace.add(body)
+    }
 
     /** A body whose handle was cleared elsewhere stays in the space; the next add or remove of its object drops it. */
     private val ownedBodies = IdentityHashMap<GameObject, PhysicsRigidBody>()
