@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.gameplay.replay
 
 import com.pafoid.skate.engine.ecs.components.Range
 import com.pafoid.skate.engine.ecs.components.SceneComponent
+import com.pafoid.skate.engine.ecs.replay.DEFAULT_REPLAY_POSE_MEMORY_MB
 import com.pafoid.skate.engine.ecs.replay.ReplaySettings
 import kotlinx.serialization.Serializable
 
@@ -31,6 +32,8 @@ enum class ReplayCameraMode {
 data class ReplayComponent(
     @Range(min = 1.0) var seconds: Float = DEFAULT_REPLAY_SECONDS,
     @Range(min = 1.0, max = 120.0) var recordRate: Float = DEFAULT_REPLAY_RECORD_RATE,
+    /** Most megabytes of character poses kept; a scene that needs more keeps fewer [seconds]. */
+    @Range(min = 1.0) var poseMemoryMb: Int = DEFAULT_REPLAY_POSE_MEMORY_MB,
     var camera: ReplayCameraMode = ReplayCameraMode.GAME,
     /** Followed and orbited object; blank: the follow camera's target, else the first player. */
     var targetName: String = "",
@@ -57,6 +60,7 @@ data class ReplayComponent(
     fun settings(): ReplaySettings = ReplaySettings(
         seconds = seconds.takeIf { it > 0f } ?: DEFAULT_REPLAY_SECONDS,
         recordRate = recordRate.takeIf { it > 0f } ?: DEFAULT_REPLAY_RECORD_RATE,
+        poseMemoryMb = poseMemoryMb.takeIf { it > 0 } ?: DEFAULT_REPLAY_POSE_MEMORY_MB,
     )
 }
 

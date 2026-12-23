@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.gameplay.replay
 
+import com.pafoid.skate.engine.animation.replay.PoseTrack
 import com.pafoid.skate.engine.animation.replay.replayTracksWithPose
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
@@ -12,17 +13,20 @@ import com.pafoid.skate.engine.ecs.systems.TransformSystem
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.replay.EnvironmentTrack
 import com.pafoid.skate.engine.render.replay.ParticleTrack
+import java.util.Locale
 import kotlin.reflect.KClass
 
 /**
  * Records a scene that has an enabled [ReplayComponent]: transforms, spawns and character poses
  * ([replayTracksWithPose]), particles and the environment, the [extraTracks] (the audio system's, so sounds replay)
  * and a [CameraTrack] of the [activeCamera]. The buffer is sized from the component when a scene loads, and kept across
- * loads while the size does not change. A scene without the component records nothing and holds no buffer.
+ * loads while the size does not change. A scene without the component records nothing and holds no buffer. When a busy
+ * scene fills a track's memory and the buffer keeps less than asked, [warn] says so once per recording.
  */
 class SceneReplaySystem(
     private val activeCamera: () -> GameObject?,
     private val extraTracks: () -> List<ReplayTrack> = { emptyList() },
+    private val warn: (String) -> Unit = {},
 ) : System() {
     override val phase: SystemPhase get() = SystemPhase.LATE_UPDATE
     override val runsAfter: List<KClass<out System>> get() = listOf(TransformSystem::class)
@@ -32,8 +36,11 @@ class SceneReplaySystem(
     var recorder: ReplayRecorder? = null
         private set
 
+    private var warned = false
+
     override fun init(scene: Scene) {
         super.init(scene)
+        warned = false
         val config = scene.getComponent<ReplayComponent>()?.takeIf { it.enabled }
         if (config == null) {
             recorder?.destroy()
@@ -54,7 +61,21 @@ class SceneReplaySystem(
     }
 
     override fun update(dt: Float) {
-        recorder?.update(dt)
+        val recorder = recorder ?: return
+        recorder.update(dt)
+        if (!warned) recorder.limitedBy?.let { reportLimit(recorder, it) }
+    }
+
+    private fun reportLimit(recorder: ReplayRecorder, full: ReplayTrack) {
+        warned = true
+        val raisable = full is PoseTrack && full.limitBytes == recorder.settings.poseMemoryBytes
+        val advice = if (raisable) {
+            ": raise Character Memory (MB) on the scene's Replay component, now ${recorder.settings.poseMemoryMb}"
+        } else {
+            ""
+        }
+        val kept = "%.1f of %.1f s".format(Locale.ROOT, recorder.keptSeconds, recorder.settings.seconds)
+        warn("The replay of '${scene.name}' keeps only the last $kept, its ${full.name} memory is full$advice")
     }
 
     /** A playback of what is recorded, or null when nothing is; assign it to [Scene.replay] to watch it. */

@@ -1,0 +1,7 @@
+{"t": 0.3, "action": "toggle_mount", "tap": true}
+{"t": 1.0, "action": "skate.push", "press": true}
+{"t": 3.0, "action": "skate.ollie", "tap": true}
+{"t": 5.0, "action": "skate.push", "press": false}
+{"t": 22, "action": "ui.pause", "tap": true}
+{"t": 24, "action": "ui.down", "tap": true}
+{"t": 25, "action": "ui.confirm", "tap": true}
