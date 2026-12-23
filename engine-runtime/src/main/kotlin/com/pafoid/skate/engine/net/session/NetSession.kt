@@ -92,6 +92,9 @@ class NetSession(
 
     val isOnline: Boolean get() = status == NetStatus.HOSTING || status == NetStatus.CONNECTED
 
+    /** True from [host] or a join until the game ends: a pause must not stop it, other players depend on it. */
+    val isActive: Boolean get() = isOnline || status == NetStatus.JOINING
+
     val isHost: Boolean get() = !core.link.isClient
 
     /** Match clock in seconds: the host's tick; clients estimate it. */
@@ -170,7 +173,10 @@ class NetSession(
     /** Ends the session (a host's leaving ends it for everyone) and goes back offline. */
     fun leave() = core.end(NetStatus.OFFLINE, null)
 
-    /** Host: everyone loads [name]; [SCENE_READY] follows once all loaded. Offline: a plain load. */
+    /**
+     * Host: everyone loads [name]; [SCENE_READY] follows once all loaded. Offline: a plain load. The scene that is
+     * already loaded is loaded again: its objects replicate anew and what was spawned in it is gone.
+     */
     fun loadScene(name: String): Boolean = core.parts.scenes.load(name, core.nowMs)
 
     fun fixedStep(nowMs: Long) = core.step(nowMs)

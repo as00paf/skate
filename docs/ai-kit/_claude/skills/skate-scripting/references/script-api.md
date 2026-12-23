@@ -231,7 +231,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `fullscreen` | `var fullscreen: Boolean` | Fullscreen (true) or window (false), saved; an exported game switches now, editor Play only keeps it. |
 | `language` | `val language: String` | Language of the game's UI text, e.g. en or fr. |
 | `masterVolume` | `var masterVolume: Float` | Volume of everything the game plays, 0 to 1 (the pause menu's slider); clamped, NaN ignored, saved. |
-| `paused` | `var paused: Boolean` | Freezes (true) or resumes (false) the game like the pause menu; paused scripts get events, not onUpdate. |
+| `paused` | `var paused: Boolean` | Freezes (true) or resumes (false) the game; scripts then get events, not onUpdate. Never freezes online. |
 | `quit` | `fun quit(): Boolean` | Quits after this frame like the pause menu's Quit (game closes, Play stops); false when unavailable. |
 | `setLanguage` | `fun setLanguage(language: String): Boolean` | Switches the UI text to a language (en, fr, pt-BR) now and for the next runs; false for a bad code. |
 

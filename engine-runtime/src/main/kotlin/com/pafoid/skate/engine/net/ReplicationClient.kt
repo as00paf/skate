@@ -36,6 +36,7 @@ class ReplicationClient(
     private var connection: Connection? = null
     private var playerName = "player"
     private val objects = HashMap<Int, GameObject>()
+    private val adopted = HashSet<Int>()
     private val tombstones = HashSet<Int>()
     private val pending = HashMap<Int, PendingSnapshot>()
     private val history = ArrayDeque<Pair<Int, Map<Int, IntArray>>>()
@@ -128,6 +129,18 @@ class ReplicationClient(
     }
 
     /**
+     * Stops replicating every object, before another scene loads: spawned ones go to the despawner, the scene's own
+     * ones ([adopter]) stay, no longer replicated until the host adopts them again. Their despawn messages are ignored.
+     */
+    fun leaveScene() {
+        for (netId in netIds) {
+            val isSceneObject = netId in adopted
+            val go = release(netId) ?: continue
+            if (isSceneObject) go.getComponent<NetworkIdentity>()?.netId = 0 else despawner(go)
+        }
+    }
+
+    /**
      * The object the game's spawner gives for an object this client never got a spawn message for (a prop broken
      * before it joined); not replicated. Null when the spawner ignores it.
      */
@@ -206,6 +219,7 @@ class ReplicationClient(
     }
 
     private fun placePending(netId: Int, go: GameObject, p: PendingSpawn) {
+        if (p.adopted) adopted += netId
         place(netId, go, p.owner, p.authority, p.initial)
         if (p.correction != 0 && netId in owned) corrections[netId] = p.correction
     }
@@ -288,16 +302,17 @@ class ReplicationClient(
         val initial = IntArray(schema.fieldCount) { r.readZigZag() }
         if (netId in tombstones || netId in objects || netId in pendingSpawns) return
         val authority = if (flags and SpawnFlags.OWNER_AUTHORITY != 0) NetAuthority.OWNER else NetAuthority.SERVER
-        val adopted = flags and SpawnFlags.ADOPTED != 0
+        val fromScene = flags and SpawnFlags.ADOPTED != 0
         if (!spawnGate()) {
-            pendingSpawns[netId] = PendingSpawn(owner, authority, adopted, key, initial)
+            pendingSpawns[netId] = PendingSpawn(owner, authority, fromScene, key, initial)
             return
         }
-        val go = if (adopted) adopter(key) else spawner(netId, owner, key)
+        val go = if (fromScene) adopter(key) else spawner(netId, owner, key)
         if (go == null) {
-            if (adopted) pendingSpawns[netId] = PendingSpawn(owner, authority, true, key, initial)
+            if (fromScene) pendingSpawns[netId] = PendingSpawn(owner, authority, true, key, initial)
             return
         }
+        if (fromScene) adopted += netId
         place(netId, go, owner, authority, initial)
     }
 
@@ -379,12 +394,14 @@ class ReplicationClient(
         owned.remove(netId)
         corrections.remove(netId)
         pendingSpawns.remove(netId)
+        adopted.remove(netId)
     }
 
     private fun clearOwnership() {
         owned.clear()
         corrections.clear()
         pendingSpawns.clear()
+        adopted.clear()
     }
 
     private fun onSnapshotPart(r: NetReader, connection: Connection) {

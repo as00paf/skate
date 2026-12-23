@@ -56,8 +56,7 @@ ctx.net.leave()                                                  // the host lea
   net.code with `code` null is a hosted game that got no join code: it still runs, players join by address.
 - `ctx.net.status` is `offline`, `hosting`, `joining`, `connected` or `failed` (`ctx.net.failure` says why). Show it.
 - The host shows `ctx.net.code` (a 6-character code when the service or Steam made one) or `ctx.net.addresses`.
-- Codes without Steam come from the online service: they need `serviceUrl` and `gameId`. Without them `host` still
-  works and players join by address.
+- Codes without Steam need the online service (`serviceUrl`, `gameId`); without it players join by address.
 
 ### The player's name
 
@@ -93,7 +92,11 @@ player of its own, so spawn players on the net.playerJoined event, never at star
   (`ctx.events.on("net.playerJoined") { e -> }`).
 - `ctx.net.acceptingPlayers = false` closes the game to new players (after the match starts).
 - `ctx.net.loadScene("Race")` on the host loads a scene for everyone; the event net.sceneReady follows once all
-  loaded.
+  loaded. The running scene is loaded again (a rematch), as new, without what `ctx.net.spawn` made. In an online game
+  use this, never `ctx.scene.restart()` or the pause menu's Restart, which reload one game only.
+- **An online game never pauses**: the pause menu opens over the running match, and `ctx.game.paused = true` does nothing
+  (it reads false), so keep "my menu is open" in your own variable and hold the player's input with
+  `ctx.input.pushContext("ui", 100, "all")`. Offline, pausing freezes the game.
 
 ## Match state, messages and input
 
@@ -178,15 +181,13 @@ online.jsonl`). The two actions must exist in the project's input actions (skate
   start a fake service (the `/v1` routes of `docs/online-service.md`) and set `SKATE_ONLINE_URL` to it for the run.
   A callback runs the frame after its call, so run enough frames (`--frames 5` or more) before you check it. With
   `clients`, the host owns the client and the clients share it.
-- Test the offline path too: a plain `scene.run` is a one-player game (the host). A script that only works online
-  is a bug.
+- Test offline too: a plain `scene.run` is a one-player game (the host). A script that only works online is a bug.
 - The real check is two builds: export (skate-ship), host on one computer, join from another by LAN address, then by
   code, then pull the network cable and check the board says "Local".
 
 ## Common mistakes
 
-- `netActions` that differ between builds, or an action read with `ctx.net.input` that is not in `netActions`
-  (it reads 0).
+- `netActions` that differ between builds, or `ctx.net.input` read for an action not in `netActions` (it reads 0).
 - A client writing `ctx.net.shared` (refused) or moving a server-authority entity (the host's Transform wins).
 - Submitting other players' scores from the host: each game submits its own.
 - A board that is not declared in the Online settings: every submit is refused.

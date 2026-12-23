@@ -193,17 +193,7 @@ internal object NetSceneRun {
     }
 
     private fun netWorld(session: EditorSession, engine: Engine) = NetWorld(
-        loadScene = { name, opened ->
-            val loaded = when {
-                engine.sceneManager.currentScene?.name == name -> true
-                else -> session.scenes.firstOrNull { it.name == name }?.let { scene ->
-                    EnginePlayWorld.load(engine, name, ScenePlaySnapshot.capture(scene, session.engine.serializer))
-                    true
-                } ?: false
-            }
-            if (loaded) opened(true)
-            loaded
-        },
+        loadScene = SceneLoads(session, engine)::load,
         entities = ScriptNetEntities(
             engine.scriptSpawner,
             { engine.sceneManager.currentScene },
@@ -266,5 +256,21 @@ internal class NetPlayWorlds(
         detach.asReversed().forEach { it() }
         detach.clear()
         harness.leave()
+    }
+}
+
+private class SceneLoads(private val session: EditorSession, private val engine: Engine) {
+    private var holdsUntouchedCopy = true
+
+    fun load(name: String, opened: (Boolean) -> Unit): Boolean {
+        val isPrepared = holdsUntouchedCopy && engine.sceneManager.currentScene?.name == name
+        holdsUntouchedCopy = false
+        val source = session.scenes.firstOrNull { it.name == name }
+        if (!isPrepared && source != null) {
+            EnginePlayWorld.load(engine, name, ScenePlaySnapshot.capture(source, session.engine.serializer))
+        }
+        val isLoaded = isPrepared || source != null
+        if (isLoaded) opened(true)
+        return isLoaded
     }
 }

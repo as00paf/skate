@@ -4,6 +4,10 @@ The runtime pause is the pause menu's freeze while the scene stays in Play. It i
 
 ## State
 - `SystemManager.paused` is the source of truth. `Engine.setPaused` only accepts `true` while `runtimePlaying`.
+- An online game never pauses (NET-40): while the engine's `NetSession.isActive` (hosting, joining or connected),
+  `Engine.setPaused(true)` is ignored, and a paused game that goes online resumes at its next frame. A peer that freezes
+  runs no fixed steps, so a host's menu would stop the match clock and every snapshot. Menus still open and hold the
+  input. The spawn area's loading screen is the exception: it still holds the game.
 - `Scene.isPaused` mirrors it **immediately** (the setter writes the loaded scene), so systems later in the same
   frame see it. It is `@Transient` and never saved.
 - Cleared by: Stop (`EngineAction.SetRuntimePlaying(false)`), and any `SystemManager.loadScene` (scene switch,

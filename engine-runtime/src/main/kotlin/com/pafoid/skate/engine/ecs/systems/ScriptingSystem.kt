@@ -102,20 +102,20 @@ class ScriptingSystem(
         override val currentName: String
             get() = if (sceneManager != null) sceneManager.currentScene?.name.orEmpty() else services.scenes.currentName
 
-        override fun request(name: String): Boolean {
+        override fun request(name: String): Boolean = request(name, reload = false)
+
+        /** [reload] loads the scene again from [sceneSource] when it is there, even when it is open. */
+        fun request(name: String, reload: Boolean): Boolean {
             if (sceneManager == null) return services.scenes.request(name)
-            val target = sceneManager.openScenes.firstOrNull { it.name == name }
-            if (target != null) {
+            val isInSource = sceneSource?.has(name) == true
+            val target = sceneManager.openScenes.firstOrNull { it.name == name }.takeUnless { reload && isInSource }
+            val exists = target != null || isInSource
+            if (exists) {
                 pendingScene = target
-                pendingLoad = null
+                pendingLoad = name.takeIf { target == null }
                 sceneAnswer.give(opened = false)
-                return true
             }
-            if (sceneSource?.has(name) != true) return false
-            pendingLoad = name
-            pendingScene = null
-            sceneAnswer.give(opened = false)
-            return true
+            return exists
         }
 
         override fun restart(): Boolean {
@@ -196,12 +196,12 @@ class ScriptingSystem(
 
     /**
      * Loads a scene by name as `ctx.scene.load` does (after this frame): an open scene, or one of the exported game's
-     * pack. False when there is no such scene; otherwise [opened] gets true once the scene is the current one, or false
-     * when it could not be opened or another request replaced this one. The online session loads the host's scenes
-     * through it.
+     * pack, which gives a fresh copy even of the current scene. False when there is no such scene; otherwise [opened]
+     * gets true once the scene is the current one, or false when it could not be opened or another request replaced
+     * this one. The online session loads the host's scenes through it.
      */
     val requestScene: (name: String, opened: (Boolean) -> Unit) -> Boolean = { name, opened ->
-        switcher.request(name).also { accepted ->
+        switcher.request(name, reload = true).also { accepted ->
             if (accepted) sceneAnswer.expect(opened)
             if (accepted && sceneManager == null) sceneAnswer.give(opened = true)
         }
