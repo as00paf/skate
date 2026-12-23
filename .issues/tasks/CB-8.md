@@ -1,6 +1,6 @@
 id: CB-8
 title: Steals: riders really move between GTs
-status: doing
+status: done
 priority: P2
 assignee: skate-gamedev
 deps: 
