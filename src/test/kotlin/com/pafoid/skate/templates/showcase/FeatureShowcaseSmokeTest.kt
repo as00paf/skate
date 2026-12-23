@@ -221,7 +221,8 @@ open class FeatureShowcaseSmokeTest {
     private fun obj(name: String): GameObject = scene.demoObjects().singleOrNull { it.name == name }
         ?: error("'$name' missing from the showcase: ${scene.demoObjects().map { it.name }}")
 
-    private fun area(label: String) = scene.demoObjects().filter { it.name.startsWith("[$label] ") && it.name != "[$label] Pad" }
+    private fun area(label: String) = scene.demoObjects()
+        .filter { it.name.startsWith("[$label] ") && it.name !in setOf("[$label] Pad", "[$label] Floor label") }
 
     // Demo objects are top-level, so local is world.
     private fun Transform.pos() = Vector3f(translation)

@@ -65,6 +65,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptVehicle
 import com.pafoid.skate.engine.scripting.api.ScriptWeaponAmmo
 import com.pafoid.skate.engine.scripting.api.ScriptWeapons
 import com.pafoid.skate.engine.scripting.api.ScriptWheel
+import com.pafoid.skate.engine.scripting.api.ScriptWorldText
 import kotlin.reflect.KClass
 import kotlin.reflect.KFunction
 import kotlin.reflect.KMutableProperty
@@ -106,7 +107,7 @@ private val API: List<KClass<*>> = listOf(
     ScriptAiTargetSpotted::class, ScriptHealth::class, ScriptAnimator::class, ScriptAnimationEvent::class, ScriptUiClick::class,
     ScriptUiFocusChange::class, ScriptHooks::class, ScriptSystemContext::class, ScriptAction::class,
     ScriptMaterial::class, ScriptUiText::class, ScriptUiElement::class, ScriptUiButton::class,
-    ScriptUiTextInput::class, ScriptUiTextSubmit::class, ScriptAudioSource::class,
+    ScriptUiTextInput::class, ScriptUiTextSubmit::class, ScriptAudioSource::class, ScriptWorldText::class,
     ScriptCollision::class, ScriptContact::class,
     ScriptRagdoll::class, ScriptParticleEmitter::class, ScriptFollowCamera::class, ScriptMountRider::class,
     ScriptLeaderboards::class, ScriptLeaderboardResult::class, ScriptLeaderboardEntry::class,
@@ -265,6 +266,10 @@ internal object Docs {
         "ScriptUiText.args" to "Values filling the key's format placeholders, in order.",
         "ScriptUiText.color" to "Text color, RGBA in [0, 1]; reads a copy, assign to change it.",
         "ScriptUiText.visible" to "Whether the UI element is shown.",
+        "ScriptWorldText.key" to "String-table key of the text, translated in the current language; empty shows text.",
+        "ScriptWorldText.args" to "Values filling the key's placeholders; an @some.key arg is that key's text.",
+        "ScriptWorldText.text" to "Text shown as is, only while key is empty; \\n starts a new line.",
+        "ScriptWorldText.color" to "Text color, RGBA in [0, 1] (alpha 0 hides it); reads a copy, assign to change it.",
         "ScriptUiButton.labelKey" to "String-table key of the button's label, translated in the current language.",
         "ScriptUiButton.labelArgs" to "Values filling the label's placeholders; an @some.key arg is that key's text.",
         "ScriptUiElement.visible" to "Whether the element and its children are shown; on a canvas, the whole canvas.",

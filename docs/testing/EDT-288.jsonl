@@ -1,0 +1,26 @@
+// EDT-288: tag a canvas as the ammo display, undo, redo and save. Run it on a new FPS arena project: --scene Arena --seconds 50 --shot 14 --shot 22 --shot 30
+{"op":"wait","seconds":2}
+{"op":"click","path":"window.game_viewport/viewport.image","button":"right"}
+{"op":"wait","frames":10}
+{"op":"click","path":"window.game_viewport/context.create_ui"}
+{"op":"wait","frames":20}
+{"op":"click","path":"window.game_viewport/context.create_ui.canvas"}
+{"op":"expect","path":"window.hierarchy/Canvas","text":"selected"}
+{"op":"type","path":"window.properties/lbl.name","text":"MyAmmo"}
+{"op":"expect","path":"window.hierarchy/MyAmmo","text":"selected"}
+{"op":"type","path":"window.properties/lbl.tag","text":"AmmoWidget"}
+{"op":"expect","path":"window.properties/lbl.tag","text":"AmmoWidget"}
+{"op":"log","text":"tagged"}
+{"op":"wait","seconds":3}
+{"op":"click","path":"menu/menu.edit/undo"}
+{"op":"wait","frames":10}
+{"op":"expect","path":"window.properties/lbl.tag","text":""}
+{"op":"expect","path":"window.hierarchy/MyAmmo","text":"selected"}
+{"op":"click","path":"menu/menu.edit/redo"}
+{"op":"wait","frames":10}
+{"op":"expect","path":"window.properties/lbl.tag","text":"AmmoWidget"}
+{"op":"key","keys":"ctrl+s"}
+{"op":"wait","seconds":3}
+{"op":"hover","path":"window.properties/lbl.tag"}
+{"op":"log","text":"saved"}
+{"op":"wait","seconds":4}

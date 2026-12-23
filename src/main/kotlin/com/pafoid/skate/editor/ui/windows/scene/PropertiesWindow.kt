@@ -48,6 +48,8 @@ class PropertiesWindow(
 
     private val searchString = ImString(128)
 
+    private val tagField = TagField(stringManager)
+
     private val removal = ComponentRemovalConfirmation()
     private val removalModal = RemoveComponentModal()
 
@@ -92,6 +94,7 @@ class PropertiesWindow(
     override fun imgui() {
         val go = sceneManager.currentScene?.selectedGameObject ?: sceneManager.currentScene
 
+        tagField.leaveUnless(go, sceneManager.currentScene)
         beginWindow(stringManager)
         header(stringManager)
         PlayModeIndicator.banner(stringManager, PlayModeIndicator.mode(engine), this)
@@ -115,13 +118,7 @@ class PropertiesWindow(
             else -> EmptyState.noProject(stringManager)
         }
         go?.let { go ->
-            if (go !is Scene) {
-                enabledCheckbox(go)
-                ImGui.spacing()
-            }
-            objectName(go)
-            // No selection: the inspector shows the scene itself; say so.
-            if (go is Scene) wrappedHint("${Icons.INFO} ${stringManager.getString("empty.no_selection")}")
+            if (go is Scene) sceneHeader(go) else objectHeader(go)
             ImGui.spacing()
             ImGui.separator()
             ImGui.spacing()
@@ -147,6 +144,18 @@ class PropertiesWindow(
 
         ImGui.spacing()
         ImGui.end()
+    }
+
+    private fun sceneHeader(scene: Scene) {
+        objectName(scene)
+        wrappedHint("${Icons.INFO} ${stringManager.getString("empty.no_selection")}")
+    }
+
+    private fun objectHeader(go: GameObject) {
+        enabledCheckbox(go)
+        ImGui.spacing()
+        objectName(go)
+        tagField.render(go)
     }
 
     private fun multiSelection(selection: List<GameObject>) {

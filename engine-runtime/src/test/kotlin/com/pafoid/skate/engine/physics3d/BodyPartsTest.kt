@@ -11,8 +11,6 @@ import com.pafoid.skate.engine.requireComponent
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -101,8 +99,81 @@ class BodyPartsTest {
         assertEquals(9.5f / 20f, world.raycastClosest(from, to, body) ?: 0f, 0.03f)
 
         val fromOther = world.raycast(Vector3f(8f, 0f, 0f), from, ALL_LAYERS, other.requireComponent<RigidBody3D>())
-        assertNotNull(fromOther)
-        assertNull(fromOther?.gameObject, "another object's query still meets the part")
+        assertSame(owner, fromOther?.gameObject, "another object's query still meets the part")
+    }
+
+    @ParameterizedTest
+    @EnumSource(PhysicsBackend::class)
+    fun Query_ThatHitsAPart_ReportsItsOwner_AndThePart(backend: PhysicsBackend) {
+        val world = create(backend)
+        val owner = world.box("Owner", 0f)
+        val part = world.bone(3f).also { world.attachPart(it, owner) }
+        val loose = world.bone(6f)
+        world.steps(1)
+        val shape = ColliderShape.Capsule(0.1f, 1e-3f, 1)
+
+        fun assertHits(x: Float, body: GameObject?, bone: IRigidBodyHandle?) {
+            val from = Vector3f(x, 0f, 5f)
+            val to = Vector3f(x, 0f, -5f)
+            val hits = listOf(
+                world.raycast(from, to), world.shapeCast(shape, from, to), world.raycastAll(from, to).single(),
+            )
+            hits.forEach {
+                assertSame(body, it?.gameObject, "at $x")
+                assertSame(bone, it?.part, "at $x")
+            }
+        }
+        assertHits(3f, owner, part)
+        assertHits(0f, owner, null)
+        assertHits(6f, null, null)
+
+        world.attachPart(part, null)
+        assertHits(3f, null, null)
+        world.attachPart(loose, owner)
+        assertHits(6f, owner, loose)
+    }
+
+    /** As an animated ragdoll's bones do between two steps. */
+    @ParameterizedTest
+    @EnumSource(PhysicsBackend::class)
+    fun Query_MeetsAPartWhereItMovedSinceTheLastStep(backend: PhysicsBackend) {
+        val world = create(backend)
+        val owner = world.box("Owner", 0f)
+        val part = world.bone(3f).also { world.attachPart(it, owner) }
+        world.steps(2)
+        val ball = ColliderShape.Capsule(0.1f, 1e-3f, 1)
+        fun assertAt(x: Float, expected: GameObject?) {
+            val from = Vector3f(x, 0f, 5f)
+            val to = Vector3f(x, 0f, -5f)
+            assertSame(expected, world.raycast(from, to)?.gameObject, "ray at $x")
+            assertSame(expected, world.shapeCast(ball, from, to)?.gameObject, "sweep at $x")
+            assertSame(expected, world.overlap(ball, Vector3f(x, 0f, 0f)).singleOrNull(), "overlap at $x")
+        }
+        for (x in listOf(5f, 7f, 7.3f)) {
+            part.setLocation(Vector3f(x, 0f, 0f))
+            assertAt(x, owner)
+            assertAt(3f, null)
+        }
+        world.steps(1)
+        assertAt(7.3f, owner)
+    }
+
+    @ParameterizedTest
+    @EnumSource(PhysicsBackend::class)
+    fun Overlap_ListsAnOwnerOnce_AtItsNearestPart(backend: PhysicsBackend) {
+        val world = create(backend)
+        val owner = world.box("Owner", 0f)
+        val other = world.box("Other", 5f)
+        listOf(1.5f, 7f, 8f).forEach { world.attachPart(world.bone(it), owner) }
+        fun around(x: Float, radius: Float) =
+            world.overlap(ColliderShape.Capsule(radius, 1e-3f, 1), Vector3f(x, 0f, 0f))
+
+        assertEquals(listOf(owner), around(7.5f, 1f), "parts only")
+        assertEquals(listOf(owner, other), around(6.5f, 7f), "its part at 7 is nearer than the other box at 5")
+        assertEquals(listOf(other, owner), around(4f, 4.5f), "the other box is nearer than any of its parts")
+        val body = owner.requireComponent<RigidBody3D>()
+        val withoutOwner = world.overlap(ColliderShape.Box(Vector3f(1f)), Vector3f(7.5f, 0f, 0f), excludeBody = body)
+        assertEquals(emptyList<GameObject>(), withoutOwner)
     }
 
     @Test
