@@ -21,6 +21,7 @@ import com.pafoid.skate.editor.gizmos.TerrainBrushTool
 import com.pafoid.skate.editor.gizmos.TranslateGizmo
 import com.pafoid.skate.editor.gizmos.UiRectGizmo
 import com.pafoid.skate.editor.gizmos.WheelGizmo
+import com.pafoid.skate.editor.gizmos.WorldTextGizmo
 import com.pafoid.skate.editor.navigation.NavigationOverlay
 import com.pafoid.skate.editor.terrain.TerrainEditing
 import com.pafoid.skate.editor.terrain.TerrainTool
@@ -81,6 +82,11 @@ class GizmoSystem(
 
     val ikTargetGizmo by lazy { IkTargetGizmo(debugRenderer) }
 
+    private val worldTextGizmo by lazy {
+        val texts = engine.renderer.renderResources.renderPasses.geometry.renderer2D.worldText
+        WorldTextGizmo(debugRenderer) { texts.labels }
+    }
+
     val colliderGizmo by lazy { ColliderGizmo(engine.inputProvider, debugRenderer) }
 
     val wheelGizmo by lazy { WheelGizmo(engine.inputProvider, debugRenderer) }
@@ -121,6 +127,7 @@ class GizmoSystem(
         viewBasis = EditorVisuals.viewBasis(editorCamera.transform.rotation)
         sceneVisuals.draw(scene0, editorCamera.camera, ::iconSizeAt, viewBasis)
         ikTargetGizmo.draw(scene0, ::iconSizeAt)
+        worldTextGizmo.draw(scene0, editorCamera.transform.translation)
         selectionGizmo.fallbackPick = {
             val ray = engine.inputProvider.screenToRay(editorCamera.camera)
             sceneVisuals.pick(scene0, ray, ::iconSizeAt) ?: ikTargetGizmo.pick(scene0, ray, ::iconSizeAt)

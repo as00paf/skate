@@ -52,7 +52,7 @@ Then read only the lines it points to. The graph shows master, not your branch: 
 - `REWRITE` tasks start with a design note in `docs/design/<TASK-ID>.md`. Stop and report `BLOCKED <TASK-ID>: awaiting design approval` before you write code.
 - Respect the architecture guards in `guards/src/test/kotlin/com/pafoid/skate/architecture/` (source-only) and `src/test/kotlin/com/pafoid/skate/architecture/` (class-loading).
 - Add focused unit tests for every behavior you add or fix. No integration tests.
-- Before you report `DONE` on anything a human will test (a feature, a fix, an editor addition, a demo), check your `docs/testing/<TASK-ID>.md` steps against the code and a headless test that loads the real scene and asset. You may open windows on this machine to test for real (human, 2026-12-14): run the editor or the game, take screenshots or videos, and close every window you opened; never with `gradlew` directly, only through the build queue's run lane (TLG-89) or an installed build. The steps must be clear and complete enough for the human to follow without asking. Steps that need hardware you don't have (a gamepad, a phone): cover what a headless or windowed run can reach, and list the rest in your DONE line as not run by the agent.
+- Before you report `DONE` on anything a human will test (a feature, a fix, an editor addition, a demo), check your `docs/testing/<TASK-ID>.md` steps against the code and a headless test that loads the real scene and asset. You may open windows on this machine when the change can only be judged by eye (human, 2026-12-14 and 2026-12-23; see Testing tiers): run the editor or the game, take screenshots or videos, and close every window you opened; never with `gradlew` directly, only through the build queue's run lane (TLG-89) or an installed build. The steps must be clear and complete enough for the human to follow without asking. Steps that need hardware you don't have (a gamepad, a phone): cover what a headless or windowed run can reach, and list the rest in your DONE line as not run by the agent.
 - A hook that refuses your commit is never bypassed: no `--no-verify`, and do not offer it in a `BLOCKED` line. Change the content (in a merge, the resolution may carry the fix), or report the hook's false positive to the lead as `NEEDS QA`.
 - Bulk edits by script (regex rewrites across many Kotlin files): skip string literals and templates, match backtick names, and for every declaration you move to top level check that no class member in the same file has its name (the member wins and can end up calling itself). A green compile does not prove such an edit: run the package's tests and diff the string literals before and after.
 - Do **not** change tasks in the `issues` tracker (`issues new/start/done/block/reopen/set/append/edit/archive`, or files under `.issues/`) and never read `.issues/` or `docs/backlog-archive.md` whole; only `skate-lead` changes tasks. Use the read commands (`issues show/ready/list/search`). A slice ID such as `GPL-40c` is not a task: `issues show GPL-40` and read the slice plan in its design note.
@@ -69,7 +69,7 @@ processes yourself, and never wrap a build in `timeout`: the builder owns those 
 
 ```bash
 tools/herdr/build.sh test --tests "com.pafoid.skate.<package>.<TestClass>"     # the module(s) holding it, filtered
-tools/herdr/build.sh check --tests "com.pafoid.skate.<package>.*"               # the one check before the commit: tests, lint, guards
+tools/herdr/build.sh check --tests "com.pafoid.skate.<package>.<TestClass>"    # the one check before the commit: tests, lint, guards
 tools/herdr/build.sh test --module tools:cli                                    # :tools:cli:test (also tools:mcp)
 tools/herdr/build.sh gpu  --tests "com.pafoid.skate.<package>.<GpuTestClass>"   # :testGpu by class (serial GPU lane)
 tools/herdr/build.sh compile [--module M]                                       # compileKotlin compileTestKotlin
@@ -91,27 +91,31 @@ Testing tiers (human, 2026-12-16): CI is the unit check, the integrator is the G
 changed.
 - **Fewer builds (human, 2026-12-22):** builds are the herd's bottleneck. Finish a whole step (code, call sites and its
   tests) before you build; one edit per build only while you chase a bug. Never build a tree you have not changed since
-  the last green run. Your packages' tests, lint and the guards run once, as one
-  `build.sh check` just before the commit (below), not after every fix.
+  the last green run. The tests of what you changed, lint and the guards run once, as
+  one `build.sh check` just before the commit (below), not after every fix.
 - **Fewer window and GPU jobs:** these run one at a time for everyone. Plan what you need to see, then take every
   screenshot in one `build.sh run` (several `--shot`) and every GPU class in one `build.sh gpu`, near the end of the task.
 - **While working:** only the test classes you changed or added, by class (`--tests "<pkg>.<Class>"`). No whole
   packages, no guards, no GPU.
-- **Before `DONE`:** one green `build.sh check` with your packages (`--tests "<pkg>.*"`) on the tree you commit (human, 2026-12-21: every guard passes on your branch, so the integrator never has to send guard failures back to you).
+- **Before `DONE`:** one green `build.sh check` on the tree you commit, with only the test classes that cover your change, by class
+  (`--tests "<pkg>.<Class>"`): the ones you added or changed and the ones of the classes you edited. Not your whole packages
+  (human, 2026-12-23): the PR's CI runs every unit test, and a failure there comes back to you. The guards always run (human, 2026-12-21: every guard passes on your branch, so the integrator never has to send guard failures back to you).
 - **After merging master:** nothing, unless the merge had conflicts in your files; then only the classes in those
   files. Never a package or GPU run to re-check a merge.
-- **Real behaviour** (anything the human will test): one scenario run or one `build.sh run ... --shot` whose screenshot
-  you look at, not long unit runs that simulate a user.
-- **Your domain:** Prove behaviour with scenario runs (`skate run <project> --scene --frames --input <timeline>`, `project.play`; headless in CI) instead of large package runs; a UI task adds one run-lane screenshot (`build.sh run ... --shot`). No GPU: the integrator covers GPU, CI and the integrator the guards.
+- **Real behaviour:** a headless test or one scenario run, not long unit runs that simulate a user. Open a window
+  (`build.sh run ... --shot`) only when the change is one you can only judge by eye (a new or moved panel, widget, effect, scene
+  or model), once, at the end (human, 2026-12-23: no routine window runs, they queue for the GPU). Otherwise write "not seen in
+  a window" in your DONE line.
+- **Your domain:** Prove behaviour with scenario runs (`skate run <project> --scene --frames --input <timeline>`, `project.play`; headless in CI) instead of large package runs; a task that changes how something looks adds one run-lane screenshot (`build.sh run ... --shot`). No GPU: the integrator covers GPU, CI and the integrator the guards.
 - Do not run the full suite: CI runs the unit suite on every PR and the integrator runs the GPU tests (human,
   2026-12-15). Run `build.sh full` only when the lead asks, or when your change touches shared build files
   (`build.gradle.kts`, `settings.gradle`, `gradle/`).
 
 Check (TLG-164): before the commit, and so before you report `DONE`, run one
-`tools/herdr/build.sh check --tests "<pkg>.*"`. It corrects the formatting of your changed lines first (`lint --fix`, no
+`tools/herdr/build.sh check --tests "<pkg>.<Class>" [--tests ...]`. It corrects the formatting of your changed lines first (`lint --fix`, no
 queue slot; commit what it changed), then runs your tests, detekt for every module whose Kotlin your branch changed
 since master, and every architecture guard, `!!` and comment ratchets included, as one job. Do not queue `lint`,
-`guards` or your packages' tests beside it. Leave `--tests` out when no Kotlin test covers your change.
+`guards` or those tests beside it. Leave `--tests` out when no Kotlin test covers your change.
 - The result lists failed tests, guard failures and lint findings apart: fix them all, then run the same command again.
   It repeats only what failed and what your fix can reach. On a tree that has not changed since its last green check it
   answers at once, committed or not.
@@ -175,10 +179,12 @@ Triage before you blame your change or another domain:
 
 You run as the herdr agent `skate-editor` (pane env `HERDR_ENV=1`). The lead (`skate-lead`) sends tasks with `herdr agent prompt` and reads your last output with `herdr agent read`. So:
 
-1. Work on **one task ID at a time**, only the one you were given. If you were started without a task, run `issues ready <your prefix>`, propose the next ready task, and wait.
+1. Work only on the task IDs you were given: usually one, sometimes two or three small related ones in one prompt (human,
+   2026-12-23). For several: do them in the order given, commit each under its own ID, run one `build.sh check` for all of them at
+   the end, and write one status line per ID. If one is blocked, finish the others. If you were started without a task, run `issues ready <your prefix>`, propose the next ready task, and wait.
 2. **Never ask the human directly** (GameEngine.md rule 11): no question tool, no interactive prompt, no question left waiting mid-task; a blocked prompt stalls the herd. Only `skate-lead` asks the human. Make a reasonable assumption, write it down, and continue. A question that needs the human's decision goes in your design note (`docs/design/<TASK-ID>.md`, section *Questions for the human*: one decision per question, your recommended option first) or in your `BLOCKED` line.
 3. If you are in a git worktree (branch `agents/editor`), commit your work there with a message prefixed by the task ID. Never push or rebase; merge only master and the branches the lead names in your prompt.
-4. End **every** turn with status line(s) at the very end of your reply (at most one `NEEDS` line, then one `DONE` or `BLOCKED` line):
+4. End **every** turn with status line(s) at the very end of your reply (at most one `NEEDS` line, then one `DONE` or `BLOCKED` line per task ID):
    - `DONE <TASK-ID>: <one-line summary> (tests: <patterns>; lint: <modules or n/a>; guards: <green or skipped>; check: <job id>)`
    - `BLOCKED <TASK-ID>: <reason / question for the lead>`
    - `NEEDS <PREFIX>: <cross-domain request>` (optional, placed before DONE/BLOCKED)

@@ -1,6 +1,6 @@
 id: GUI-66
 title: FPS 105h: damage flash, low-health vignette, white-out, moving map markers
-status: doing
+status: done
 priority: P2
 assignee: skate-gameui
 deps: 
