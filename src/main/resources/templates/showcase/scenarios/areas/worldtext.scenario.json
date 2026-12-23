@@ -1,0 +1,34 @@
+{
+  "name": "Showcase World text: the signs and the area's floor label load",
+  "scene": "FeatureShowcase",
+  "frames": 60,
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "[World text] Area/[World text] Floor label": {
+        "at": [
+          -28,
+          0.005,
+          75.5
+        ],
+        "within": 0.02
+      },
+      "[World text] Area/[World text] Camera-facing sign": {
+        "at": [
+          -28,
+          2,
+          69
+        ],
+        "within": 0.02
+      },
+      "[World text] Area/[World text] Sign behind glass": {
+        "at": [
+          -25,
+          0.9,
+          71.2
+        ],
+        "within": 0.02
+      }
+    }
+  }
+}

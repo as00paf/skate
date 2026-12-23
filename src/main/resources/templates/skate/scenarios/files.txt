@@ -7,3 +7,4 @@ push.scenario.json
 steer.scenario.json
 swim.scenario.json
 walk.scenario.json
+yard.scenario.json
