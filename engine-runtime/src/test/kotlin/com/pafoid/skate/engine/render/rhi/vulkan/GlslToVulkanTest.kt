@@ -129,6 +129,17 @@ class GlslToVulkanTest {
     }
 
     @Test
+    fun VertexStage_KeepsGlClipDepth_WhenTheDeviceMapsIt() {
+        val kept = GlslToVulkan.convert(vertex, fragment, remapDepth = false)
+        assertFalse(kept.vertex.contains("skate_main"), kept.vertex)
+        assertTrue(kept.vertex.contains("void main()"), kept.vertex)
+        assertFalse(Regex("""gl_Position\.z\s*=""").containsMatchIn(kept.vertex), kept.vertex)
+        assertEquals(result.fragment, kept.fragment)
+        assertEquals(result.samplers, kept.samplers)
+        assertThrows<IllegalArgumentException> { GlslToVulkan.convert("#version 330 core\n", "", remapDepth = false) }
+    }
+
+    @Test
     fun Unsupported_InitializersAndUnmatchedInputsAreRejected() {
         assertThrows<IllegalArgumentException> { GlslToVulkan.convert("#version 330 core\nuniform float a = 1.0;\nvoid main() {}", "void main() {}") }
         assertThrows<IllegalArgumentException> { GlslToVulkan.convert("#version 330 core\nvoid main() {}", "in vec2 nope;\nvoid main() {}") }

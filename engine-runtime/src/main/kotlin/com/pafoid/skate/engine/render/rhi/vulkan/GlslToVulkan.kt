@@ -29,19 +29,38 @@ object GlslToVulkan {
     private val ELSE = Regex("""^\s*#\s*(else|elif)\b""")
     private val ENDIF = Regex("""^\s*#\s*endif\b""")
 
-    fun convert(vertexSource: String, fragmentSource: String): Result {
+    /**
+     * [remapDepth] ends the vertex stage by mapping GL's [-1, 1] clip depth to Vulkan's [0, 1]. The sum rounds away the
+     * last bit of a distant vertex's depth, so a device that takes GL's clip depth itself converts without it.
+     */
+    fun convert(vertexSource: String, fragmentSource: String, remapDepth: Boolean = true): Result {
         val vertex = vertexSource.lines()
         val fragment = fragmentSource.lines()
 
-        val params = LinkedHashMap<String, String>()
-        val blocks = LinkedHashMap<String, Int>()
+        val lines = vertex + fragment
+        val blocks = blockBindings(lines)
         val samplers = LinkedHashMap<String, Int>()
-        var next = PARAMS_BINDING + 1
-        for (stage in listOf(vertex, fragment)) for (raw in stage) {
-            val line = stripComment(raw)
-            BLOCK.find(line)?.let { m -> if (m.groupValues[1] !in blocks) blocks[m.groupValues[1]] = next++ }
-        }
-        for (stage in listOf(vertex, fragment)) for (raw in stage) {
+        val params = LinkedHashMap<String, String>()
+        collectUniforms(lines, PARAMS_BINDING + 1 + blocks.size, samplers, params)
+        val defines = defines(lines)
+        val outputs = LinkedHashMap<String, Int>()
+        val convertedVertex = convertStage(vertex, defines.values.toList(), params.values.toList(), blocks, samplers, outputs, isVertex = true)
+        val convertedFragment = convertStage(fragment, defines.values.toList(), params.values.toList(), blocks, samplers, outputs, isVertex = false)
+        val vertexStage = if (remapDepth) remapDepth(convertedVertex) else convertedVertex
+        return Result(vertexStage, convertedFragment, params.values.toList(), blocks, samplers)
+    }
+
+    private fun remapDepth(vertexStage: String): String = MAIN.replace(vertexStage, "void skate_main()") + DEPTH_FIXUP
+
+    private fun blockBindings(lines: List<String>): Map<String, Int> {
+        val names = lines.mapNotNull { BLOCK.find(stripComment(it))?.groupValues?.get(1) }.distinct()
+        return names.withIndex().associate { (i, name) -> name to PARAMS_BINDING + 1 + i }
+    }
+
+    private fun collectUniforms(
+        lines: List<String>, firstBinding: Int, samplers: MutableMap<String, Int>, params: MutableMap<String, String>,
+    ) {
+        for (raw in lines) {
             val line = stripComment(raw)
             val m = LOOSE_UNIFORM.find(line) ?: continue
             val type = m.groupValues[1]
@@ -50,20 +69,19 @@ object GlslToVulkan {
             require(',' !in declarator) { "One uniform per declaration: '$line'" }
             val name = declarator.substringBefore('[').trim()
             if (isOpaque(type)) {
-                if (name !in samplers) samplers[name] = next++
-            } else if (name !in params) {
-                params[name] = "$type $declarator"
+                samplers.putIfAbsent(name, firstBinding + samplers.size)
+            } else {
+                params.putIfAbsent(name, "$type $declarator")
             }
         }
+    }
 
+    private fun defines(lines: List<String>): Map<String, String> {
         val defines = LinkedHashMap<String, String>()
-        for (stage in listOf(vertex, fragment)) for (raw in stage) {
+        for (raw in lines) {
             if (DEFINE.matches(stripComment(raw))) defines.putIfAbsent(raw.trim().split(Regex("""\s+"""))[1], raw.trim())
         }
-        val outputs = LinkedHashMap<String, Int>()
-        val convertedVertex = convertStage(vertex, defines.values.toList(), params.values.toList(), blocks, samplers, outputs, isVertex = true)
-        val convertedFragment = convertStage(fragment, defines.values.toList(), params.values.toList(), blocks, samplers, outputs, isVertex = false)
-        return Result(convertedVertex, convertedFragment, params.values.toList(), blocks, samplers)
+        return defines
     }
 
     private fun convertStage(
@@ -138,12 +156,11 @@ object GlslToVulkan {
             params.forEach { out.append("    ").append(it).append(";\n") }
             out.append("};\n")
         }
-        var text = body.joinToString("\n")
+        val text = body.joinToString("\n")
             .replace("gl_VertexID", "gl_VertexIndex")
             .replace("gl_InstanceID", "gl_InstanceIndex")
         if (isVertex) {
             require(MAIN.containsMatchIn(text)) { "Vertex stage has no main()" }
-            text = MAIN.replace(text, "void skate_main()") + "\n" + DEPTH_FIXUP
         }
         out.append(text).append('\n')
         return out.toString()
