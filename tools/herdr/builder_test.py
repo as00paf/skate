@@ -2084,7 +2084,7 @@ class BuilderTest(unittest.TestCase):
         (self.fake_dir / "adb" / "up").write_text("1")
         ids = [self.run_job("a", plan=["sleep 0.4"]), self.run_job("b", plan=["sleep 0.4"]),
                self.submit("render", "gpu", plan=["sleep 0.4"]), self.android("android", "device", plan=["sleep 0.4"], tests=["a.B"]),
-               self.submit("c", plan=["sleep 1.2"])]  # a.B: a full device run would run alone (TLG-144)  # outlasts both window sessions: overlaps one even if it starts late
+               self.submit("c", plan=["sleep 5"])]  # a.B: a full device run would run alone (TLG-144)  # outlasts both window sessions: overlaps one even if it starts late
         self.run_all(*ids)
         self.assertEqual(1, self.max_overlap(self.calls("a") + self.calls("b") + self.calls("render")
                                              + self.calls("android")))
@@ -2498,15 +2498,15 @@ class BuilderTest(unittest.TestCase):
     def test_device_run_at_its_limit_names_the_test_the_device_was_running(self):
         (self.fake_dir / "adb").mkdir(parents=True)
         (self.fake_dir / "adb" / "up").write_text("1")
-        os.environ["SKATE_BUILDER_TIMEOUT_DEVICE_FULL"] = "3"
+        os.environ["SKATE_BUILDER_TIMEOUT_DEVICE_FULL"] = "8"
         os.environ["FAKE_TESTRUNNER"] = (
             "12-17 10:00:00.000  1  2 I TestRunner: run started: 3 tests\n"
             "12-17 10:00:01.000  1  2 I TestRunner: started: fast(com.pafoid.skate.android.ATest)\n"
             "12-17 10:00:02.000  1  2 I TestRunner: finished: fast(com.pafoid.skate.android.ATest)\n"
             "12-17 10:00:03.000  1  2 I TestRunner: started: waitsForFrames(com.pafoid.skate.android.BTest)\n")
-        res, = self.run_all(self.android("android", "device", plan=["sleep 30"]), timeout=20)
+        res, = self.run_all(self.android("android", "device", plan=["sleep 60"]), timeout=40)
         self.assertEqual(("timed_out", 1), (res["status"], res["exit"]))
-        self.assertIn("no result after 3 s", res["note"])
+        self.assertIn("no result after 8 s", res["note"])
         self.assertIn("test running at the limit: com.pafoid.skate.android.BTest#waitsForFrames (1 tests finished "
                       "before it)", res["note"])
 
@@ -3078,9 +3078,9 @@ class BuilderTest(unittest.TestCase):
         self.assertIn("no skate CLI installed at", builder.format_result(res))
 
     def test_scenario_jobs_run_beside_the_gradle_slots_and_render_one_at_a_time_with_the_gpu(self):
-        os.environ["FAKE_SCENARIO_SLEEP"] = "0.6"
+        os.environ["FAKE_SCENARIO_SLEEP"] = "2"
         self.addCleanup(os.environ.pop, "FAKE_SCENARIO_SLEEP", None)
-        units = [self.submit(n, plan=["sleep 1.5"]) for n in ("u1", "u2", "u3")]  # every Gradle slot (3)
+        units = [self.submit(n, plan=["sleep 5"]) for n in ("u1", "u2", "u3")]  # every Gradle slot (3)
         headless = [self.scenario_job(n, "Scenarios/a.scenario.json") for n in ("s1", "s2", "s3")]
         self.run_all(*units, *headless)
         heads = [c for n in ("s1", "s2", "s3") for c in self.skate_calls(n)]
