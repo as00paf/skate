@@ -557,8 +557,14 @@ def run_detekt(java: list[str], worktree: Path, module: str, files: list[str], j
     """(detekt's exit code, its finding lines worktree-relative, its error output's first lines). [finding] matches a
     finding line: builder.LINT_FINDING, the pattern the queued result uses."""
     flags = jvm_flags(java, jars["cli"].parent, len(files))
-    proc = subprocess.run(java + flags + detekt_args(worktree, module, files, jars, overlay, sources), cwd=worktree,
-                          capture_output=True, text=True, errors="replace")
+    jar, *options = detekt_args(worktree, module, files, jars, overlay, sources)[1:]
+    # TLG-170: --input is one argument, and Linux takes at most 128 KiB in one, about 1,000 files. detekt reads its
+    # arguments from an @file, one per line.
+    with tempfile.NamedTemporaryFile("w", prefix="skate-lint-args-", encoding="utf-8", errors="surrogateescape") as f:
+        f.write("".join(o + "\n" for o in options))
+        f.flush()
+        proc = subprocess.run([*java, *flags, "-jar", jar, f"@{f.name}"], cwd=worktree, capture_output=True, text=True,
+                              errors="replace")
     keep_archive(flags)
     findings = [_relative(ln.rstrip(), worktree) for ln in proc.stdout.splitlines() if finding.match(ln.rstrip())]
     errors = [ln for ln in (proc.stderr or "").splitlines() if ln.strip()][:6]
