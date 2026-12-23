@@ -35,6 +35,7 @@ data class Scenario(
     val expect: List<Expectation>,
     /** The line of the run settings (`scene`, else `frames` or `seconds`, else 1): a run failure points there. */
     val runLine: Int,
+    val net: NetRunOptions? = null,
 ) {
     /** Played by `project.play` in a window, in real time; else by `scene.run` headless. */
     val windowed: Boolean get() = seconds != null
@@ -63,6 +64,11 @@ sealed interface Expectation {
     /** A script logged a line holding the word `PASS` and [text] (`TEST BallFalls: PASS`, `PASS ball landed`). */
     data class PassLine(val text: String, val index: Int, override val line: Int) : Expectation {
         override val label get() = "pass[$index]"
+    }
+
+    data class PassEveryPeer(val text: String, val peers: List<String>, val index: Int, override val line: Int) :
+        Expectation {
+        override val label get() = "passEveryPeer[$index]"
     }
 
     /** The 1% low frame rate of a windowed run is at least [min]. */
@@ -101,9 +107,12 @@ object ScenarioFiles {
     const val EXTENSION = ".scenario.json"
 
     internal val AXES = listOf("x", "y", "z")
-    private val topKeys = setOf("name", "scene", "frames", "seconds", "dt", "input", "track", "expect")
-    private val expectKeys = setOf("positions", "noErrors", "pass", "fpsLow1", "images")
+    private val topKeys = setOf(
+        "name", "scene", "frames", "seconds", "dt", "input", "track", "clients", "latencyMs", "loss", "expect",
+    )
+    private val expectKeys = setOf("positions", "noErrors", "pass", "passEveryPeer", "fpsLow1", "images")
     private const val NO_POSITIONS = "needs a headless scenario ('frames'): the real game reports no positions"
+    private const val NO_NET_IMAGES = "needs a scenario without 'clients': scene.capture plays one game"
     private const val NO_IMAGES = "needs a headless scenario ('frames'): only scene.capture's fixed-step shots repeat"
 
     /** The default baseline folder: next to the scenario, `<file name>.baselines`. */
@@ -136,6 +145,7 @@ object ScenarioFiles {
         val seconds = seconds(fields, frames)
         val windowed = seconds != null
         val dt = dt(fields, windowed)
+        val net = net(fields, windowed)
         val track = fields.strings("track", "'track' must be an array of entity paths (Parent/Child)")
         if (track.isNotEmpty() && windowed) invalid(fields.line("track"), "'track' $NO_POSITIONS")
 
@@ -149,14 +159,26 @@ object ScenarioFiles {
             input = input(fields.obj["input"], fields.line("input"), baseDir),
             inputLine = fields.line("input"),
             track = track,
-            expect = expectations(fields.obj["expect"], windowed, lines) { element ->
+            expect = expectations(fields.obj["expect"], windowed, net, lines) { element ->
+                if (net != null) invalid(lines[listOf("expect", "images")] ?: 1, "'images' $NO_NET_IMAGES")
                 if (windowed) invalid(lines[listOf("expect", "images")] ?: 1, "'images' $NO_IMAGES")
                 val defaultBaselines = displayPath.substringAfterLast('/').removeSuffix(EXTENSION) + BASELINES_SUFFIX
                 val context = ScenarioImageSpecs.Context(frames ?: QueryOps.DEFAULT_FRAMES, baseDir, defaultBaselines)
                 ScenarioImageSpecs.parse(element, lines, context)
             },
             runLine = listOf("scene", "frames", "seconds").firstNotNullOfOrNull { lines[listOf(it)] } ?: 1,
+            net = net,
         )
+    }
+
+    private fun net(fields: Fields, windowed: Boolean): NetRunOptions? {
+        val clients = fields.positiveInt("clients")
+        if (clients != null && windowed) {
+            invalid(fields.line("clients"), "'clients' needs a headless scenario ('frames')")
+        }
+        return NetRunOptions.of(clients, fields.number("latencyMs"), fields.number("loss")) { key, message ->
+            invalid(fields.line(key), message)
+        }
     }
 
     /** `seconds`, a windowed scenario's play time; never with `frames`. */
@@ -193,6 +215,7 @@ object ScenarioFiles {
     private fun expectations(
         element: JsonElement?,
         windowed: Boolean,
+        net: NetRunOptions?,
         lines: Map<List<String>, Int>,
         images: (JsonElement) -> Expectation.Images,
     ): List<Expectation> {
@@ -211,9 +234,20 @@ object ScenarioFiles {
         }
         val pass = expect.strings("pass", "'pass' must be an array of texts a script logs with PASS")
         pass.forEachIndexed { i, text -> out += Expectation.PassLine(text, i, expect.line("pass", "$i")) }
+        out += passEveryPeer(expect, net)
         expect.number("fpsLow1")?.let { out += fpsLow1(it, expect.line("fpsLow1"), windowed) }
         obj["images"]?.let { out += images(it) }
         return out
+    }
+
+    private fun passEveryPeer(expect: Fields, net: NetRunOptions?): List<Expectation> {
+        val texts = expect.strings("passEveryPeer", "'passEveryPeer' must be an array of texts a script logs with PASS")
+        if (texts.isEmpty()) return emptyList()
+        val peers = net?.peers
+            ?: invalid(expect.line("passEveryPeer"), "'passEveryPeer' checks need 'clients' (offline, use 'pass')")
+        return texts.mapIndexed { i, text ->
+            Expectation.PassEveryPeer(text, peers, i, expect.line("passEveryPeer", "$i"))
+        }
     }
 
     private fun fpsLow1(min: Double, line: Int, windowed: Boolean): Expectation.FpsLow1 {
@@ -457,8 +491,9 @@ object ScenarioChecks {
     private fun check(e: Expectation, outcome: ScenarioOutcome): ScenarioCheck = when (e) {
         is Expectation.Position -> position(e, outcome)
         is Expectation.NoErrors -> noErrors(e, outcome.logs)
+        is Expectation.PassEveryPeer -> passEveryPeer(e, outcome.logs)
         is Expectation.PassLine -> {
-            val line = outcome.logs.map { it.message }.firstOrNull { passWord.containsMatchIn(it) && e.text in it }
+            val line = passLines(outcome.logs, e.text).firstOrNull()
             if (line != null) pass(e, line) else fail(e, "no log line holds PASS and '${e.text}'")
         }
         is Expectation.FpsLow1 -> when {
@@ -467,6 +502,16 @@ object ScenarioChecks {
             else -> fail(e, "fps.low1 ${outcome.fpsLow1} < ${e.min}")
         }
         is Expectation.Images -> error("images are checked per shot")
+    }
+
+    private fun passLines(logs: List<ScenarioLog>, text: String): List<String> =
+        logs.map { it.message }.filter { passWord.containsMatchIn(it) && text in it }
+
+    private fun passEveryPeer(e: Expectation.PassEveryPeer, logs: List<ScenarioLog>): ScenarioCheck {
+        val lines = passLines(logs, e.text)
+        val missing = e.peers.filter { peer -> lines.none { it.startsWith(NetSceneRun.prefix(peer)) } }
+        if (missing.isEmpty()) return pass(e, "logged by ${e.peers.joinToString()}")
+        return fail(e, "no log line holds PASS and '${e.text}' on ${missing.joinToString()}")
     }
 
     private fun noErrors(e: Expectation, logs: List<ScenarioLog>): ScenarioCheck {

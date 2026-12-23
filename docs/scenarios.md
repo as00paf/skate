@@ -38,8 +38,10 @@ timelines a scenario names are found next to it.
 | `frames` | **Headless**: play a copy of the scene this many fixed frames with `scene.run` (default 60). Runs anywhere, CI included |
 | `seconds` | **Windowed**: play the real game in a window this long with `project.play` (exported, real time). Skipped unless `skate test --windowed` |
 | `dt` | Seconds per frame, headless only (default 1/60) |
-| `input` | Input timeline: a JSONL file next to the scenario, or the events inline as an array. Headless timelines use `frame`, windowed ones `t` (seconds); actions are project input action ids (skate-testing skill, "Input timelines"). An action the project does not define fails the scenario |
+| `input` | Input timeline: a JSONL file next to the scenario, or the events inline as an array. Headless timelines use `frame`, windowed ones `t` (seconds); actions are project input action ids (skate-testing skill, "Input timelines"); `{"frame": 95, "text": "127.0.0.1"}` types into the focused UI text input. An action the project does not define fails the scenario |
 | `track` | More entity paths to report end positions for (every entity under `expect.positions` is tracked anyway). A path may name an entity the start scene does not hold yet: one a script spawns, or one in a scene a script loads (`ctx.scene.load`). The run fails only when no scene current during the run held it |
+| `clients` | **Online**, headless only: this many clients (1-8, within the project's max players) join a host of the scene (below) |
+| `latencyMs`, `loss` | With `clients`: one-way delay of every datagram in milliseconds, and share of datagrams dropped, 0-1 (default 0; seeded, so a run repeats) |
 | `expect` | What must hold at the end (below). Without it, only `noErrors` is checked |
 
 `frames` and `seconds` exclude each other: one scenario is either headless or windowed.
@@ -51,12 +53,48 @@ timelines a scenario names are found next to it.
 | `positions` | Each entity path's world position after the last frame is in its box: `{"min": [x, y, z], "max": [x, y, z]}` (a `null` bound is open, so `"min": [null, 1.6, null]` means "y at least 1.6"; either key may be left out) or `{"at": [x, y, z], "within": r}` (`r` a distance or `[rx, ry, rz]`). A destroyed entity fails. Headless only |
 | `noErrors` | Default `true`: no `ERROR` log line and no log line holding the word `FAIL` during the run. `false` turns it off |
 | `pass` | For each text: a log line holds the word `PASS` and the text, such as a test script's `TEST BallFalls: PASS` for `"TEST BallFalls"` |
+| `passEveryPeer` | As `pass`, but the host and every client must each log the line; a failure names those that did not. Needs `clients` |
 | `fpsLow1` | The 1% low frame rate (`project.play`'s `fps.low1`) is at least this. Windowed only |
 | `images` | Shots of the scene match their baseline images (below). Headless only; needs a display |
 
 A script or module error, a missing scene or entity, a crash or a timeout fails the scenario at its `scene` line
 (else `frames` or `seconds`); its expectations are then reported as skipped. A file that is not a valid scenario
 fails at the line of the bad key.
+
+## Online scenarios
+
+`clients` plays the scene as `scene.run` does with it: a host and its clients, each on its own engine, in one process
+over an in-process network (no sockets). Every game's scripts have their own `ctx.net`, already hosting or joined.
+
+```json
+{
+  "scene": "Test_Lobby",
+  "clients": 2,
+  "latencyMs": 40,
+  "loss": 0.02,
+  "frames": 240,
+  "expect": { "passEveryPeer": ["TEST Lobby"] }
+}
+```
+
+```lua
+-- Assets/Scripts/Tests/LobbyTest.lua, on an entity of Test_Lobby
+local logged = false
+function onUpdate(ctx, dt)
+  local net = ctx.net
+  if not net.isOnline then return end
+  if net.isHost and #net.players == 3 then net.shared.phase = 'race' end
+  if not logged and net.shared.phase == 'race' then
+    logged = true
+    ctx.log.info('TEST Lobby: PASS')
+  end
+end
+```
+
+The run fails when a client did not connect, does not see every player or did not load the host's scene. `input` plays
+on the host, and `track` and `expect.positions` read the host's game. `noErrors` covers every game; its log lines
+start with `[Host] ` or `[Client 1] `. The session keeps the last 2000 log lines of all games together, so log a
+result once, not every frame. `images` and `replay.export` play one game and refuse `clients`.
 
 ## Image expectations
 

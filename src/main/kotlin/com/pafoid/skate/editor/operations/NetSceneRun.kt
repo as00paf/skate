@@ -20,25 +20,38 @@ import kotlinx.serialization.json.putJsonObject
 
 /** `scene.run`'s net options: [clients] clients beside the host, over a network with [latencyMs] and [loss]. */
 data class NetRunOptions(val clients: Int, val latencyMs: Long = 0L, val loss: Float = 0f) {
+    val peers: List<String> get() = (0..clients).map(NetTestHarness::peerName)
+
     companion object {
+        private const val NEEDS_CLIENTS = "'latencyMs' and 'loss' need 'clients'"
+
         /** `clients`, `latencyMs` and `loss` of `scene.run`; null without `clients` (an offline run). */
         fun parse(args: OpArgs): NetRunOptions? {
-            val clients = args.int("clients", 0)
-            val latency = args.int("latencyMs", 0)
-            val loss = args.float("loss", 0f)
-            val online = clients != 0
-            refuse(!online && (args.optString("latencyMs") != null || args.optString("loss") != null)) {
-                "'latencyMs' and 'loss' need 'clients'"
+            val latency = args.optString("latencyMs")?.let { args.int("latencyMs", 0).toDouble() }
+            val loss = args.optString("loss")?.let { args.float("loss", 0f).toDouble() }
+            return of(args.int("clients", 0).takeIf { it != 0 }, latency, loss) { _, message ->
+                throw OpFailure(message)
             }
-            val most = NetTestHarness.MAX_CLIENTS
-            refuse(online && clients !in 1..most) { "'clients' must be 1..$most" }
-            refuse(latency < 0) { "'latencyMs' must be 0 or more" }
-            refuse(loss !in 0f..1f) { "'loss' must be 0..1" }
-            return if (online) NetRunOptions(clients, latency.toLong(), loss) else null
         }
 
-        private fun refuse(refused: Boolean, message: () -> String) {
-            if (refused) throw OpFailure(message())
+        fun of(
+            clients: Int?,
+            latencyMs: Double?,
+            loss: Double?,
+            refuse: (option: String, message: String) -> Nothing,
+        ): NetRunOptions? {
+            if (clients == null) {
+                if (latencyMs != null) refuse("latencyMs", NEEDS_CLIENTS)
+                if (loss != null) refuse("loss", NEEDS_CLIENTS)
+                return null
+            }
+            val most = NetTestHarness.MAX_CLIENTS
+            if (clients !in 1..most) refuse("clients", "'clients' must be 1..$most")
+            val delay = latencyMs ?: 0.0
+            if (delay < 0) refuse("latencyMs", "'latencyMs' must be 0 or more")
+            val share = loss ?: 0.0
+            if (share !in 0.0..1.0) refuse("loss", "'loss' must be 0..1")
+            return NetRunOptions(clients, delay.toLong(), share.toFloat())
         }
     }
 }
@@ -144,8 +157,8 @@ internal object NetSceneRun {
                 val engine = HeadlessPlayEngine(
                     session.projectFile, session.engine.logger, host.online, ownsOnline = false,
                 ).also { engines += it }
-                val name = "${NetTestHarness.CLIENT_NAME} ${i + 1}"
-                prepared += engine.prepare(source.name, snapshot, module, prefix(name), joinPlay = true)
+                val log = prefix(NetTestHarness.peerName(i + 1))
+                prepared += engine.prepare(source.name, snapshot, module, log, joinPlay = true)
             }
             val harness = NetTestHarness(options.clients, config, options.latencyMs, options.loss) { index ->
                 netWorld(session, prepared[index].world.engine)
@@ -157,7 +170,7 @@ internal object NetSceneRun {
         }
     }
 
-    private fun prefix(peer: String) = "[$peer] "
+    fun prefix(peer: String) = "[$peer] "
 
     private fun playAll(
         harness: NetTestHarness,
