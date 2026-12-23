@@ -138,8 +138,8 @@ Other rules of the queue:
   `:engine-desktop`: TLG-106 moves the engine's tests there). Each `--tests` pattern goes to the modules whose test
   sources hold a matching class, and `build.sh gpu` does the same with `testGpu`; packages and class names do not
   change, so the same patterns keep working. `--module root|engine-runtime|engine-desktop` runs one module's tests.
-  `build.sh test --tests` never runs in `tools:cli` or `tools:mcp`: their tests run with `build.sh test --module
-  tools:cli` / `--module tools:mcp`. `build.sh check --tests` does send them the patterns their classes match.
+  `build.sh test --tests` and `check --tests` send each pattern to every module whose classes it matches, `tools:cli`
+  and `tools:mcp` included, and refuse a pattern that matches nothing.
 - **One build at a time per worktree.** A second request from your worktree waits behind the first. An identical
   request already queued is shared, not run twice.
 - **Long runs:** the client waits at most 540 s (`--wait-max`), under the tool-call limit. Exit 75 means the job is

@@ -530,6 +530,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **REN-144** `P1` MeshBatchingParityGpuTest fails on master in four showcase views
   - Do: Found by the 66e integration and REN-141: ui-overview, lights, materials and animation differ by 7 to 55 pixels between batched and unbatched drawing, on master before SMP-50 too; the test allows none. In the overview the pixels sit where a pad or basin wall meets the floor, which points at draw order between surfaces at one depth. Find the commit or cause and fix it; do not loosen the test.
   - Done when: the test passes on the branch, with the cause named.
+- [x] **REN-142** `P2` MaterialAsset.from saves engine textures by absolute path instead of engine: references
+  - Do: found by reading in EDT-279, not reproduced. MaterialAsset.from calls the static AssetPaths.reference, which knows project files only; the instance AssetPaths.relativize also turns an engine default file into its engine: reference. material.save and Save As (SaveMaterialAssetCommand) therefore seem to write an engine texture's absolute path from this machine into the .skmat. Reproduce it in a test first; if Texture.filePath already holds the engine: reference, say so and close. Otherwise give the static path one rule for both, so MaterialOps.withTextureReferences (material.saveFile) and MaterialAsset.from share it.
+  - Done when: a test saves a material with an engine texture and the file holds the engine: reference, and it loads again.
+  - Lead 2026-12-22, from EDT-276 (agents/editor bc257e201): CloudLayerComponent.weatherMap is an asset path field missing from AssetPaths.PATH_KEYS, so a picked texture is saved as an absolute path and breaks on a rename or project move (read from the code, not tested). Fix it here too, saved as a GUID like the other texture fields, with a test.
+- [x] **REN-143** `P2` World text 2: WorldTextPass, shader, R8 atlas with mipmaps, picking draw (GL, GL ES)
+  - Do: docs/design/GUI-60.md (agents/gameui 6b1d69468; approved by the lead 2026-12-22 with all four recommendations: plain text allowed beside the key, unlit, CAMERA turns about world Y, outline included) slice 2.
+  - Done when: the design's GPU tests are green on GL and GL ES; the phone cost is measured or a follow-up for AND is named.
+  - Deps: GUI-60
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -943,6 +951,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AST-110** `P3` Exported game logs 'Could not resolve data for path:' with an empty path at start
   - Do: Reported by CB-7 (CrashBang 754decf). An exported build sometimes logs this ERROR before the first scene loads (AssetsResolver.resolveBytes, line 75); repro in ../crashbang: skate op project.play . --build Builds --seconds 10 --width 1920 --height 1080. Find the caller that asks for an empty path and fix it there; do not silence the log.
   - Done when: the cause is named and fixed with a test, and an exported game starts without the error.
+- [x] **AST-111** `P2` ImportCacheToolsTest fails now and then: a file is in use
+  - Do: From round 66g: it failed in 2 of 3 local runs on the round and once on plain master. Likely cause (from reading): cache.clear makes its own ImportCache, so it shares no lock with the background sweep on ImportCache.shared (AST-108).
+  - Done when: ten runs in a row pass; clear and sweep share one lock, tested.
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -1239,6 +1250,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **ECS-83** `P2` Publish SceneAction.Saved when a scene save succeeds
   - Do: from EDT-270 (agents/editor 6732805b8): SceneAction.Saved has three subscribers (ScriptingSystem precompile, TerrainService, the editor's VCS refresh) and no publisher, so none of them runs. Publish it from SceneManager.onSceneWritten on success only, on the main thread; check that each subscriber behaves now that it really fires (terrain files, precompile cost, git refresh), and that autosave and Play-mode copies do not trigger them wrongly.
   - Done when: a test saves a scene and each subscriber runs once; a failed save publishes nothing.
+- [x] **ECS-84** `P3` Replay buffer may keep less than ReplayComponent.seconds in a busy scene
+  - Do: From AND-39: with a 4 s buffer the showcase never reached 3 s of recording, with 20 s it did. Probably ReplayBuffer drops its oldest frames when a scene moves more than its size allows (not confirmed). Confirm, then size the buffer for the asked seconds within a stated memory limit, or say in the log and the inspector how much is kept.
+  - Done when: a test with a busy scene keeps the asked seconds or reports the shorter time.
+  - Closed with ANI-81 (a3f8d84c0): same cause, the pose track had room for 4 characters.
+- [x] **ECS-85** `P1` Saving a scene writes loaded model and skeleton data into the .scene file
+  - Do: From EDT-284 (agents/editor d0a0d570b): saving the Feature Showcase grows its scene from 3.3 MB to 23.7 MB, because loaded model and skeleton data is written into the file. CrashBang's scenes grew the same way in CB-6 (each by 30,000 lines or more). Autosave now does this by itself. Find which components hold the data (compare the file before and after), write only the reference and the values a user changed, and keep loading correct. Also review the stepped save in SceneManager and SceneSnapshot.
+  - Done when: saving an unchanged showcase scene leaves a file of about its old size, twice in a row the same bytes, tested; it loads and renders the same.
 
 ## Physics — `PHY` (`skate-physics`)
 
@@ -1873,6 +1891,11 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **ANI-72** `P3` Translatable failure reasons from animator controller editing
   - Do: engine controller edits return reason codes or string keys ("already exists", "at least one state", ...) instead of English text, so the editor's Animator window can show them in EN and FR (EDT-263 follow-up).
   - Done when: the Animator window shows translated reasons, with a test.
+- [x] **ANI-81** `P2` Size the replay pose track from the scene's characters
+  - Do: from CLI-58: PoseTrack's ring is sized for 4 characters, so a scene with more (the Feature Showcase) drops its oldest frames and an export was 0.7 s of 4 s. Size it from the characters in the scene, within a stated memory limit, growing when one spawns; then remove the CLI's play-again workaround (ReplayBufferSize) if it is no longer needed. GPL-113 changes PoseTrack.kt too: start after it.
+  - Done when: a scene with 12 characters keeps the full requested time, no per-frame allocation, tests green.
+  - Lead 2026-12-22: ECS-84 (the replay buffer kept less than 3 s in the showcase with a 4 s setting, seen in AND-39) is probably the same cause: confirm and close it with this task.
+  - Deps: GPL-113
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -2819,6 +2842,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **GUI-61** `P2` Open the pause menu's options page from a script; large text drawn blocky
   - Do: Reported by CB-7 (CrashBang 754decf). A title screen cannot use the pause menu as an options page: showing it with visible leaves the Language and Volume rows stale, turning the entity off and on adds the Frame rate and Display rows again, and the kit does not describe this use nor {action:<id>} in texts. Give it one supported call. Also: large UI text (the CrashBang title, about 100 px high) has jagged edges in scene.capture; find out why and fix it.
   - Done when: opening options twice shows each row once with current values, tested; the kit documents it; large text has smooth edges in a before/after picture.
+- [x] **GUI-60** `P2` Text in the 3D world: a component that draws a string key at an object's Transform
+  - Do: from SMP-50 (agents/samples e4cded823): the engine draws text on screen canvases only, so the Feature Showcase cannot label its areas on the floor. A component that draws a string-table key (or plain text) at the object's Transform: follows the language switch, can lie flat on the floor or stand up, optionally faces the camera, size in metres, colour, alignment, depth-tested, on GL, GL ES and Vulkan. Short design note first (docs/design/<ID>.md): reuse of the UI font atlas and batcher, where it sits in the render graph, what render and vulkan must do. Editor inspector, CLI/MCP parity (rule 15) and a Showcase demo are part of the plan.
+  - Done when: the design is approved and its slices are done; the component is in the Feature Showcase.
+  - Approved 2026-12-22, all four recommendations taken. This task is slice 1 (component, registry, UiFonts, WorldTextLayout, WorldTextSystem, WorldTextList); the others are their own tasks.
+  - Done when (slice 1): the unit tests of the design's slice 1 are green and the UI's look is unchanged.
+- [x] **GUI-62** `P2` UI text draws a line break as a question mark
+  - Do: Reported by CB-6 (CrashBang 7ee5f52): a line break in a UI text is drawn as ?. Draw it as a new line, with measure, alignment and wrapping to match. (Names above 3D objects: GUI-60 world text and REN-143, no work here.)
+  - Done when: a layout test and a picture show a text of several lines, aligned left, centre and right.
 
 ## Scripting — `SCR` (`skate-scripting`)
 
@@ -3075,6 +3106,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **SCR-69** `P2` Player settings from scripts: saved volume, frame rate and display mode
   - Do: Reported by CB-7 (CrashBang 754decf). ctx.game.masterVolume set by a script is lost at the next start while the pause menu's slider is kept, and does nothing in headless runs; scripts cannot read or set the frame rate limit and the display mode. Both go through the same saved player settings as the pause menu.
   - Done when: a script can read and set volume, frame rate and display, the values survive a restart, headless runs keep the value; tests and docs/scripting-api.md updated.
+- [x] **SCR-67** `P3` Replay M: replay script API
+  - Do: docs/design/REN-130.md (agents/render fce74b6a8; approved 2026-12-21: state ring buffer, own minimal LGPL FFmpeg as a separate program using OS encoders, opt-in Build Settings option on in Skate, Videos/<Game>/, no .skreplay in the first cut, 1080p30 HUD hidden with audio) slice REN-130m: replay.open(), replay.export(...) in the script API.
+  - Done when: script API tests green
+  - Lead 2026-12-22: do SCR-70 (one paragraph) in the same branch.
+  - Deps: GUI-59
+- [x] **SCR-70** `P3` scripting-api.md: what an inactive entity does in physics
+  - Do: From PHY-89 (agents/physics 4b9cd9a4e): the entity.active paragraph should say that an inactive entity and its children leave the physics simulation and return at their Transform at rest, and that a velocity set while inactive applies on return.
+  - Done when: docs and the AI kit page say so. Do it together with the next SCR task.
 
 ## Networking & platform — `NET` (`skate-online`)
 
@@ -3229,6 +3268,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **NET-39** `P1` Exported game: networked scene objects do not replicate after net.loadScene
   - Do: Reported by CB-6 (CrashBang 7ee5f52). In an exported game, objects with NetworkIdentity never replicate after ctx.net.loadScene (setOwner refused: 'Cube_1' is not replicated), though --clients runs do replicate them. Repro: export two scenes with OWNER cubes, host in the first, load the second. Find why the export differs and fix it.
   - Done when: a test that failed before loads a second scene the way an exported game does and sees its objects replicate and change owner.
+- [x] **NET-40** `P2` Host view of OWNER objects flickers; loadScene of the current scene deletes objects; pause stops the match clock
+  - Do: Reported by CB-6. (1) On the host, another player's OWNER object shows its new position one frame in three, then snaps back; (2) net.loadScene of the scene that is already loaded deletes the networked objects on clients; (3) pausing the host freezes the match clock for everyone.
+  - Done when: each of the three has a test that failed before.
+  - From NET-39 (agents/online 4ed06fe69; reading only, not tested): reloading the current scene removes the host's objects, clients destroy their copies, then the game switches to the same scene without rebuilding it; a paused host runs no fixed steps, so the whole session stops; the flicker of one frame in three matches the default upload every third step; a scene restart while hosting likely loses replication, as it bypasses the session.
+- [x] **NET-41** `P1` Online: error codes, chosen player name instead of the computer's user name, renew a refused identity
+  - Do: Reported by CB-6. (1) Privacy: the computer's user name is sent to other players as the player name and a joining game cannot set it: never send it by default, and let the script set the name when hosting and joining; (2) net.failed and net.disconnected give English sentences only: add a stable code per cause; (3) a saved online identity that the service refuses (401) is never renewed and is not tied to the service address, so codes and leaderboards stay off: tie it to the address and get a new one on refusal, without losing a valid identity on a temporary error.
+  - Done when: a test per point; no code path sends the operating system's user name; the kit documents the name, the codes and the renewal.
+  - From NET-39: the player name defaults to platform.localUserName; the session's join calls accept a name but the script join and joinAddress do not pass one; net.failed and net.disconnected carry only a text.
 
 ## Editor — `EDT` (`skate-editor`)
 
@@ -4239,6 +4286,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **EDT-284** `P2` Autosave does nothing: save open scenes on the timer the settings promise
   - Do: from ECS-83 (agents/ecs a52e43cfc): Editor Settings has Autosave (enabled by default, interval in minutes) but no timer saves anything. Save dirty open scenes through SceneManager.saveScene on that interval; not in Play mode, not while a modal or a drag is active, never a scene without a file; say in the status bar when it saved or failed. Also, once EDT-270 and ECS-83 are both on master: a VcsController test that SceneAction.Saved requests one refresh.
   - Done when: a dirty scene is saved after the interval and a clean one is not, off means off, Play is never saved; tests green.
+- [x] **EDT-285** `P2` Undo after a save or autosave does not mark the scene as unsaved
+  - Do: From EDT-284: closing after an autosave and an undo loses the undo without a warning. Track the saved position in the undo history. Also: the first scripted Edit > Undo click does nothing until another menu was opened (also without autosave).
+  - Done when: undo and redo past the saved point set the unsaved mark and back at it clear it, tested; the close dialog asks.
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -4883,6 +4933,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: before/after figures for git status, a merge and CPU with the same number of agents; the emulator does not run when no device job needs it. Nothing is deleted from the disk.
   - Lead 2026-12-22: the human wants a Discord DM (tools/herdr/discord-dm.sh) when everything is merged and the move to the Linux disk can start; the move plan goes in the chat.
   - Lead 2026-12-22: accepted (agents/tooling d91f06462, for round 66h). Checked: git status in the main checkout 16 to 23 s with Linux git, 0.2 to 0.5 s with Windows git. The move of the worktrees to the Linux disk is no longer recommended; the human decides. After the merge: builder.sh restart, restart the agents (PATH shim). Lead's earlier 75 s for Windows git came from the index settings it now sets.
+- [x] **TLG-168** `P2` build.sh run can track another session's window
+  - Do: From GPL-113: jobs 20261222-172402-gameplay-499a and 20261222-173825-gameplay-4e1a tracked the window of another session, so a good run was reported as a failure. Tie the tracked window to the job's own process (tree), also when the human has an editor or game open.
+  - Done when: a test with two windows shows that the job follows only its own; the run after it passes.
+  - Also (round 66h): build.sh test --tests '*CliDocsTest' passes without running the CLI and MCP docs tests; send patterns to tools:cli and tools:mcp as check does, or refuse a pattern no module it runs matches.
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -5682,6 +5736,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **CLI-62** `P2` Online tests through skate test; text input; batch export misses edits
   - Do: Reported by CB-6. (1) scenarios have no clients key, so skate test cannot run online tests; (2) ctx.net.spawn is refused in --clients runs; (3) project.play input cannot type text; (4) the kit contradicts itself on ctx.net in --clients runs; (5) an export in the same batch as an edit misses the edit.
   - Done when: each point has a test that failed before; a sample scenario with two clients passes in skate test.
+- [x] **CLI-65** `P1` Two-client scenario test fails now and then on CI
+  - Do: ScenarioCliTest.Test_TwoClients_PassesTheSample_AndNamesThePeersThatMissALine failed on CI at line 191 (skate test exit code not 0) in run 51232486718 on 7cbe29b31, a commit that changed only tracker files; the same code passed in run 51232298184. Find why the lobby scenario (2 clients, 40 ms latency, 2% loss, 240 frames) can miss its line on a slow machine: wall-clock time against frame count, an unseeded loss, or a peer joining late. Fix the cause in the scenario runner so a user's scenario gives the same result each run; do not only raise the frame count or retry.
+  - Done when: the cause is named with evidence, a test reproduces it (for example with a slowed or loaded host) and fails before the fix, and the class passes 20 runs in a row.
 
 ## Samples & templates — `SMP` (`skate-samples`)
 
@@ -5887,6 +5944,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/audit/duplication.md (agents/qa d9ad20a26) §3 slice SMP-1/2: templates/AiKit.kt, AiKitUpdate.kt, WeaponSamples.kt: prettyJson, accessors, engineJson instead of CharacterConfigs.json.
   - Done when: duplicates gone, owner tests green.
   - Deps: AST-97
+- [x] **SMP-55** `P2` Cloth S6: Showcase flag and caped figure in wind
+  - Do: docs/design/PHY-83.md (agents/physics cd2ec0830; approved 2026-12-21: own XPBD solver, cloth bones, body-only collision, on for Android with LOD) slice S6: Feature Showcase flag and caped figure in wind, labelled, with a wind preset switch; docs/samples.md checklist.
+  - Done when: FeatureShowcaseSmokeTest green, demo visible.
+  - Deps: PHY-85, GPL-113
 
 ## CrashBang! game (separate repo, built as an engine user) — `CB` (`skate-gamedev`)
 
