@@ -317,6 +317,7 @@ class GlesBackendDeviceTest {
             "shadow.glsl" to setOf("INSTANCED"),
             "shader_3d_picking.glsl" to setOf("INSTANCED"),
             "terrain.glsl" to setOf("PICKING"),
+            "world_text.glsl" to setOf("PICKING"),
             "terrain.glsl" to setOf("DEPTH_ONLY"),
         )
 

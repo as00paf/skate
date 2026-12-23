@@ -10,7 +10,12 @@ import org.junit.jupiter.api.Test
 class PickingPassTraversalTest {
 
     private fun visited(scene: Scene): List<String> =
-        mutableListOf<String>().also { out -> PickingPass.forEachPickable(scene) { out += it.name } }
+        mutableListOf<String>().also { out ->
+            PickingPass.forEachPickable(scene) { out += it.name }
+            assertEquals(out, descendants(scene).filter { PickingPass.isPickable(scene, it) }.map { it.name })
+        }
+
+    private fun descendants(go: GameObject): List<GameObject> = go.children.flatMap { listOf(it) + descendants(it) }
 
     @Test
     fun visitsNestedChildModels() {

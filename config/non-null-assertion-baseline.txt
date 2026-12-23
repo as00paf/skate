@@ -50,7 +50,6 @@ engine-runtime/src/main/kotlin/com/pafoid/skate/engine/render/rhi/vulkan/GlslToV
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/render/shader/ShaderLibrary.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/render/terrain/TerrainRenderer.kt 7
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/render/terrain/deform/TrailFieldTexture.kt 5
-engine-runtime/src/main/kotlin/com/pafoid/skate/engine/render/ui/UiBatchRenderer.kt 3
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/render/vegetation/VegetationRenderer.kt 5
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/terrain/TerrainChunkBuilder.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/terrain/scatter/TerrainStateSnapshot.kt 1
