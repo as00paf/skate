@@ -2,7 +2,8 @@
 """Draws the placeholder weapon sounds: assets/Sounds/Weapons/*.wav.
 
 Synthetic one-shots (mono, 22050 Hz, 16-bit): shots (a general one, shotgun, launcher), dry fire, reload start and end,
-bullet impacts per material (wood, metal, stone, glass, soft ground, body) and explosions. WeaponAudio.kt names the
+bullet impacts per material (wood, metal, stone, glass, soft ground, body), explosions, and the attacks of characters
+without a weapon (swing, its punch, area slam). WeaponAudio.kt names the
 files and how many there are of each; change both together.
 Deterministic: a fixed seed per file gives the same bytes on every run.
 Usage: python3 -I tools/scripts/weapon_sounds.py assets/Sounds/Weapons   (stdlib only)
@@ -169,6 +170,28 @@ def explosion(r):
     )
 
 
+def swing(r):
+    pitch = r.uniform(0.9, 1.1)
+    return mix(
+        0.32, (noise(r, 0.3, 0.05, low=2600.0 * pitch, high=500.0, attack=0.09), 0.9, 0.0),
+        (noise(r, 0.3, 0.04, low=900.0 * pitch, attack=0.11), 0.5, 0.0),
+    )
+
+
+def punch(r):
+    return mix(
+        0.25, (tone(0.2, 210.0 * r.uniform(0.92, 1.08), 62.0, 0.045, 0.02), 1.1, 0.0),
+        (noise(r, 0.05, 0.006, low=5000.0, high=700.0), 0.8, 0.0), (noise(r, 0.2, 0.03, low=700.0, attack=0.002), 0.7, 0.0),
+    )
+
+
+def slam(r):
+    return mix(
+        0.6, (tone(0.5, 130.0, 42.0, 0.12, 0.05), 1.2, 0.0), (noise(r, 0.5, 0.09, low=900.0, attack=0.003), 0.8, 0.0),
+        *ticks(r, 6, 0.08, 0.4, high=1200.0),
+    )
+
+
 SOUNDS = {
     "shot": (3, shot),
     "shotgun": (2, shotgun),
@@ -183,6 +206,9 @@ SOUNDS = {
     "impact_soft": (3, impact_soft),
     "impact_body": (3, impact_body),
     "explosion": (3, explosion),
+    "swing": (3, swing),
+    "punch": (3, punch),
+    "slam": (2, slam),
 }
 
 

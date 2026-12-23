@@ -49,7 +49,7 @@ data class InventoryFull(val owner: GameObject, val itemId: String, val overflow
 /** A request was refused; [reason] is a stable code (`unknown_item`, `not_equippable`, `no_slot`, …). */
 data class InventoryRefused(val request: InventoryRequest, val reason: String) : GameplayEvent("inventory.refused")
 
-/** [attacker] is null for the world (falls, hazards). */
+/** [attacker] is null for the world (falls, hazards), and [attack] for a hit no [AttackRequest] dealt. */
 data class HitEvent(
     val attacker: GameObject?,
     val target: GameObject,
@@ -57,6 +57,7 @@ data class HitEvent(
     val type: String = "physical",
     val point: Vector3f = Vector3f(),
     val normal: Vector3f = Vector3f(),
+    val attack: AttackRequest? = null,
 ) : GameplayEvent("gameplay.hit")
 
 /**
@@ -90,6 +91,9 @@ data class AttackRequest(
     val range: Float = 1.5f,
     val radius: Float = 0.4f,
     val layerMask: Int = ALL_LAYERS,
+    /** As `AttackComponent.attackClip` and `hitClip`. */
+    val attackClip: String = "",
+    val hitClip: String = "",
 ) : GameplayEvent("combat.attack")
 
 /** [request] was resolved: [targets] took a hit (empty: a miss, or a shot blocked by something that takes no damage). */

@@ -108,7 +108,7 @@ class WeaponsWindow(
 
     private fun sounds(w: WeaponDefinition, commit: (Map<String, String>) -> Unit) {
         ImGui.separatorText(strings.getString("weapons.sounds"))
-        for (kind in WeaponSoundKind.entries) {
+        for (kind in WeaponSoundKind.entries.filter { it.key.isNotEmpty() }) {
             fields.text("sounds.${kind.key}", w.sounds[kind.key].orEmpty()) { commit(withSound(w.sounds, kind, it)) }
         }
     }
