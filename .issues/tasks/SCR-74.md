@@ -1,6 +1,6 @@
 id: SCR-74
 title: ctx.currency, ctx.shop, ctx.achievements and ctx.weapons in Lua and TypeScript
-status: doing
+status: done
 priority: P2
 assignee: skate-scripting
 deps: SCR-72

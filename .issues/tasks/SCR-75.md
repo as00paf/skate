@@ -1,8 +1,8 @@
 id: SCR-75
 title: Racing 102f: ScriptVehicle rpm and gear
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-scripting
 deps: 
 note: 
 created: 2026-12-23
