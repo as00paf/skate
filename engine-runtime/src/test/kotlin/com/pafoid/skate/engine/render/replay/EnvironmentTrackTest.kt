@@ -7,6 +7,8 @@ import com.pafoid.skate.engine.ecs.components.DayNightCycleComponent
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.config.FogMode
 import com.pafoid.skate.engine.ecs.replay.ReplayEntities
+import com.pafoid.skate.engine.render.clouds.CloudLayerComponent
+import org.joml.Vector2f
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -83,6 +85,38 @@ class EnvironmentTrackTest {
         assertEquals(live, environment)
         assertTrue(cycle.isDaytime)
         assertEquals(clock, environment.runtime.renderTime())
+    }
+
+    @Test
+    fun Playback_ShowsTheCloudsThatWereThere_AfterTheWindAndTheWeatherChanged() {
+        val clouds = CloudLayerComponent(coverage = 0.2f, evolutionSpeed = 0.5f)
+        scene.addComponent(clouds)
+        val drift = Vector2f()
+        val shape = Vector2f()
+        fun play(steps: Int) = repeat(steps) {
+            tick(1)
+            clouds.step(environment, 0.1f, running = true)
+        }
+        play(10)
+        track.capture(scene, 0)
+        clouds.motion.at(clouds, environment, drift, shape)
+        val then = Vector2f(drift)
+        environment.windSpeed = 30f
+        clouds.coverage = 0.9f
+        play(50)
+        clouds.motion.at(clouds, environment, drift, shape)
+        val live = Vector2f(drift)
+
+        track.enterReplay(scene)
+        track.apply(scene, 0, 0, 0f)
+        clouds.motion.at(clouds, environment, drift, shape)
+        assertEquals(then, drift)
+        assertEquals(Vector2f(then).mul(0.5f), shape)
+        assertEquals(0.2f, clouds.coverage)
+        track.exitReplay(scene)
+        clouds.motion.at(clouds, environment, drift, shape)
+        assertEquals(live, drift)
+        assertEquals(0.9f, clouds.coverage)
     }
 
     @Test
