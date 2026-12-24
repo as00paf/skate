@@ -11,6 +11,7 @@ import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
+import com.pafoid.skate.editor.scripting.ScriptLocation
 import com.pafoid.skate.editor.scripting.code.CodeErrorRow
 import com.pafoid.skate.editor.ui.actions.ConsoleControls
 import com.pafoid.skate.editor.ui.actions.EditorActions
@@ -279,8 +280,6 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
                     LogLevel.ACTION -> floatArrayOf(0.4f, 0.7f, 1f, 1f)
                 }
 
-                ImGui.pushStyleColor(ImGuiCol.Text, color[0], color[1], color[2], color[3])
-
                 val isSelected = entry in selection
                 val rowId = "##${entry.timestamp}_$index"
                 val logText = consoleRowText(entry)
@@ -291,10 +290,14 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
 
                 ImGui.selectable(rowId, isSelected, 0, 0f, rowHeight)
                 val hovered = ImGui.isItemHovered(ImGuiHoveredFlags.AllowWhenBlockedByActiveItem)
+                val script = if (hovered) ScriptLocation.of(entry.message) else null
+                if (script != null) Tooltips.showIfPresent(stringManager, "tooltip.console.open_script")
                 val afterRowY = rowY + rowHeight + ImGui.getStyle().itemSpacingY
                 ImGui.setCursorScreenPos(rowX, rowY)
                 ImGui.pushTextWrapPos(ImGui.getCursorPosX() + wrapWidth)
+                ImGui.pushStyleColor(ImGuiCol.Text, color[0], color[1], color[2], color[3])
                 ImGui.textUnformatted(logText)
+                ImGui.popStyleColor()
                 ImGui.popTextWrapPos()
                 ImGui.setCursorScreenPos(rowX, afterRowY)
                 if (hovered) {
@@ -305,12 +308,11 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
                         selection.dragging && ImGui.isMouseDown(0) -> selection.dragTo(filteredLogs, index)
                     }
                 }
+                if (script != null && ImGui.isMouseDoubleClicked(0)) EditorViews.scripts.open(script.file, script.line)
                 if (UiProbe.active) {
                     val state = if (entry in selection) "selected" else null
                     UiProbe.item("row.$index", entry.message, value = state)
                 }
-
-                ImGui.popStyleColor()
             }
         }
 

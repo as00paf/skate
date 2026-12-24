@@ -96,4 +96,56 @@ class ScriptHotReloadTest {
         assertEquals(1, f.errors.size)
         assertEquals(listOf("v2.create#1/count=1", "v2.update"), f.calls)
     }
+
+    @Test
+    fun ScriptHotReload_ErrorsOfTheOldSourceNoLongerHold() {
+        val sources = mutableMapOf("a.fake" to "BAD", "b.fake" to "BAD")
+        val standing = mutableMapOf<String, List<ScriptError>>()
+        val runtime = ScriptRuntime(
+            ScriptHostRegistry().apply { register(TextHost(mutableListOf())) },
+            sceneRoot = { Scene() },
+            onError = { standing.merge(it.path, listOf(it)) { old, new -> old + new } },
+            onReload = { path, remaining -> standing[path] = remaining },
+            readSource = sources::get,
+            reloadCheckInterval = 0f,
+        )
+        val components = listOf("a.fake", "a.fake", "b.fake").map { path ->
+            ScriptComponent(path).also { GameObject("e").apply { addComponent(Transform()); addComponent(it) } }
+        }
+        runtime.update(components, 0.001f)
+        assertEquals(2, standing["a.fake"]?.size)
+
+        sources["a.fake"] = "v2"
+        runtime.update(components.take(1) + components.last(), 0.001f)
+        assertEquals(0, standing["a.fake"]?.size)
+        assertEquals(1, standing["b.fake"]?.size)
+    }
+
+    @Test
+    fun ScriptHotReload_ReloadKeepsErrorsOfOtherObjectsWithTheScript() {
+        var text = "BAD"
+        val standing = mutableListOf<ScriptError>()
+        val runtime = ScriptRuntime(
+            ScriptHostRegistry().apply { register(TextHost(mutableListOf())) },
+            sceneRoot = { Scene() },
+            onError = { standing += it },
+            onReload = { _, remaining ->
+                standing.clear()
+                standing += remaining
+            },
+            readSource = { text },
+            reloadCheckInterval = 0f,
+        )
+        val (first, second) = List(2) {
+            ScriptComponent("s.fake").also { GameObject("e").apply { addComponent(Transform()); addComponent(it) } }
+        }
+        runtime.update(listOf(first, second), 0.001f)
+        second.enabled = false
+        text = "v2"
+        runtime.update(listOf(first, second), 0.001f)
+        assertEquals(1, standing.size)
+        second.enabled = true
+        runtime.update(listOf(first, second), 0.001f)
+        assertTrue(standing.isEmpty())
+    }
 }

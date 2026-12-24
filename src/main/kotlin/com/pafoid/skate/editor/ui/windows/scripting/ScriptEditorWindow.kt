@@ -27,6 +27,7 @@ import com.pafoid.skate.editor.scripting.ScriptChecker
 import com.pafoid.skate.editor.scripting.ScriptConflicts
 import com.pafoid.skate.editor.scripting.ScriptDiagnostic
 import com.pafoid.skate.editor.scripting.ScriptDocument
+import com.pafoid.skate.editor.scripting.ScriptErrorLog
 import com.pafoid.skate.editor.scripting.ScriptLanguage
 import com.pafoid.skate.editor.scripting.ScriptSyntax
 import com.pafoid.skate.editor.scripting.ScriptTabs
@@ -34,7 +35,6 @@ import com.pafoid.skate.editor.scripting.ScriptTemplates
 import com.pafoid.skate.editor.scripting.SignatureHints
 import com.pafoid.skate.editor.scripting.TextEdit
 import com.pafoid.skate.editor.scripting.TextSearch
-import com.pafoid.skate.editor.scripting.TokenKind
 import com.pafoid.skate.editor.scripting.gutterMarkers
 import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.systems.ProjectManager
@@ -44,6 +44,7 @@ import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.actions.ScriptEditorControls
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
+import com.pafoid.skate.engine.events.EngineAction
 import com.pafoid.skate.engine.scripting.completion.CompletionHandle
 import com.pafoid.skate.engine.scripting.completion.CompletionKind
 import com.pafoid.skate.engine.scripting.completion.CompletionRequest
@@ -51,6 +52,7 @@ import com.pafoid.skate.engine.scripting.completion.CompletionService
 import com.pafoid.skate.engine.scripting.host.ScriptError
 import com.pafoid.skate.engine.scripting.host.ScriptSource
 import com.pafoid.skate.engine.scripting.runtime.ScriptErrorEvent
+import com.pafoid.skate.engine.scripting.runtime.ScriptReloadEvent
 import imgui.ImGui
 import imgui.ImGuiInputTextCallbackData
 import imgui.callback.ImGuiInputTextCallback
@@ -79,7 +81,11 @@ class ScriptEditorWindow(
     private val events = engine.eventSystem
 
     private val active: ScriptDocument? get() = tabs.active
-    private val diskSync = ScriptDiskSync(events, conflicts, { if (write(it.file, it.text)) check(it) }, ::showReloaded)
+    private val diskSync = ScriptDiskSync(
+        events, conflicts,
+        write = { if (write(it.file, it.text)) sourceChanged(it) },
+        onReloaded = ::showReloaded,
+    )
 
     private var findOpen = false
     private var replaceOpen = false
@@ -109,13 +115,15 @@ class ScriptEditorWindow(
 
     @Volatile
     private var codeErrorsChanged = false
-    private val pendingRuntime = ConcurrentLinkedQueue<ScriptEditorUpdate>()
+    private val runtimeErrors = ScriptErrorLog()
+    private var runtimeErrorsChanged = false
+    private val pendingChecks = ConcurrentLinkedQueue<CheckResult>()
     private val compiler = Executors.newSingleThreadExecutor { r -> Thread(r, "skate-script-diagnostics").apply { isDaemon = true } }
     private val checker = ScriptChecker {
         engine.logger.log("Script language not available: ${it.message}", LogLevel.ERROR)
     }
 
-    private class ScriptEditorUpdate(val path: String, val source: DiagnosticSource, val errors: List<ScriptDiagnostic>)
+    private class CheckResult(val path: String, val errors: List<ScriptDiagnostic>)
 
     private val completionService by lazy { CompletionService(checker.hosts) }
     private val signatureExecutor by lazy {
@@ -218,11 +226,14 @@ class ScriptEditorWindow(
             codeErrors = it.state.errors
             codeErrorsChanged = true
         }
-        events.subscribe<ScriptErrorEvent> {
-            pendingRuntime.add(
-                ScriptEditorUpdate(it.error.path, DiagnosticSource.RUNTIME, listOf(ScriptDiagnostic.from(it.error, DiagnosticSource.RUNTIME)))
-            )
-        }
+        events.subscribe<ScriptErrorEvent> { event -> changeRuntimeErrors { add(event.error) } }
+        events.subscribe<ScriptReloadEvent> { event -> changeRuntimeErrors { reloaded(event.path, event.remaining) } }
+        events.subscribe<EngineAction.SetRuntimePlaying> { if (it.playing) changeRuntimeErrors { clear() } }
+    }
+
+    private fun changeRuntimeErrors(change: ScriptErrorLog.() -> Unit) {
+        runtimeErrors.change()
+        runtimeErrorsChanged = true
     }
 
     override fun imgui() {
@@ -244,7 +255,7 @@ class ScriptEditorWindow(
                 if (doc.isConflicting) MImGui.warningText(strings.getString("lbl.script_editor.changed_on_disk"))
                 findBar(doc)
                 editor(doc)
-                diagnosticsList(doc)
+                ScriptDiagnosticsList.render(strings, doc) { jumpToLine = it }
                 goToLinePopup(doc)
             }
             closeConfirmPopup()
@@ -267,10 +278,15 @@ class ScriptEditorWindow(
             tabs.documents.filter { it.isModuleSource }.forEach(::showCodeErrors)
         }
         while (true) {
-            val update = pendingRuntime.poll() ?: break
+            val update = pendingChecks.poll() ?: break
             tabs.documents.filter { it.matchesPath(update.path) }.forEach {
-                it.setDiagnostics(update.source, update.errors)
+                it.setDiagnostics(DiagnosticSource.COMPILE, update.errors)
             }
+            runtimeErrorsChanged = true
+        }
+        if (runtimeErrorsChanged) {
+            runtimeErrorsChanged = false
+            tabs.documents.forEach(runtimeErrors::showIn)
         }
     }
 
@@ -284,7 +300,7 @@ class ScriptEditorWindow(
                 refocus = true
             }
         }
-        check(doc)
+        sourceChanged(doc)
         EditorToast.show(strings.getString("toast.script_editor.reloaded", doc.name))
     }
 
@@ -298,7 +314,10 @@ class ScriptEditorWindow(
         if (!file.isFile) return
         val existing = tabs.find(file)
         val doc = tabs.open(existing ?: ScriptDocument.load(file))
-        if (existing == null) check(doc)
+        if (existing == null) {
+            check(doc)
+            runtimeErrors.showIn(doc)
+        }
     }
 
     private fun toolbar() {
@@ -536,6 +555,11 @@ class ScriptEditorWindow(
         if (bufferOwner === doc && buffer.get() != doc.text) doc.edit(buffer.get())
     }
 
+    private fun sourceChanged(doc: ScriptDocument) {
+        if (!engine.runtimePlaying) changeRuntimeErrors { dropFor(doc) }
+        check(doc)
+    }
+
     private fun check(doc: ScriptDocument?) {
         doc ?: return
         if (doc.isModuleSource) return showCodeErrors(doc)
@@ -545,7 +569,7 @@ class ScriptEditorWindow(
         }
         val source = ScriptSource(doc.file.path, doc.text)
         compiler.execute {
-            pendingRuntime.add(ScriptEditorUpdate(doc.file.path, DiagnosticSource.COMPILE, checker.check(source)))
+            pendingChecks.add(CheckResult(doc.file.path, checker.check(source)))
         }
     }
 
@@ -756,49 +780,6 @@ class ScriptEditorWindow(
         if (text.isEmpty()) return x
         dl.addText(x, y, color, text)
         return x + ImGui.calcTextSize(text).x
-    }
-
-    private fun diagnosticsList(doc: ScriptDocument) {
-        ImGui.separator()
-        if (doc.diagnostics.isEmpty()) {
-            ImGui.textDisabled(strings.getString("lbl.script_editor.no_errors"))
-            return
-        }
-        ImGui.text(strings.getString("lbl.script_editor.errors", doc.diagnostics.size))
-        ImGui.beginChild("##script_errors", 0f, 0f, true)
-        doc.diagnostics.forEachIndexed { index, d ->
-            val where = d.line?.let { ":$it" + (d.column?.let { c -> ":$c" } ?: "") }.orEmpty()
-            val tag = strings.getString(if (d.source == DiagnosticSource.COMPILE) "lbl.script_editor.compile" else "lbl.script_editor.runtime")
-            if (ImGui.selectable("[$tag] ${doc.name}$where  ${d.message.lineSequence().first()}##err$index", false) && d.line != null) {
-                jumpToLine = d.line
-            }
-        }
-        ImGui.endChild()
-    }
-
-    private object SyntaxColors {
-        val plain = ImGui.colorConvertFloat4ToU32(0.86f, 0.86f, 0.86f, 1f)
-        val keyword = ImGui.colorConvertFloat4ToU32(0.80f, 0.47f, 0.76f, 1f)
-        val string = ImGui.colorConvertFloat4ToU32(0.60f, 0.78f, 0.45f, 1f)
-        val comment = ImGui.colorConvertFloat4ToU32(0.45f, 0.52f, 0.45f, 1f)
-        val number = ImGui.colorConvertFloat4ToU32(0.82f, 0.68f, 0.40f, 1f)
-        val annotation = ImGui.colorConvertFloat4ToU32(0.90f, 0.80f, 0.40f, 1f)
-        val lineNumber = ImGui.colorConvertFloat4ToU32(0.5f, 0.5f, 0.5f, 1f)
-        val errorText = ImGui.colorConvertFloat4ToU32(1f, 0.35f, 0.35f, 1f)
-        val errorLine = ImGui.colorConvertFloat4ToU32(0.8f, 0.1f, 0.1f, 0.18f)
-        val caret = ImGui.colorConvertFloat4ToU32(1f, 1f, 1f, 1f)
-        val runtimeMarker = ImGui.colorConvertFloat4ToU32(1f, 0.6f, 0.2f, 1f)
-        val match = ImGui.colorConvertFloat4ToU32(0.9f, 0.8f, 0.2f, 0.25f)
-        val currentMatch = ImGui.colorConvertFloat4ToU32(0.9f, 0.6f, 0.1f, 0.55f)
-
-        fun of(kind: TokenKind) = when (kind) {
-            TokenKind.KEYWORD -> keyword
-            TokenKind.STRING -> string
-            TokenKind.COMMENT -> comment
-            TokenKind.NUMBER -> number
-            TokenKind.ANNOTATION -> annotation
-            TokenKind.PLAIN -> plain
-        }
     }
 
     enum class EmptyKind { NO_PROJECT, NO_SCRIPT }
