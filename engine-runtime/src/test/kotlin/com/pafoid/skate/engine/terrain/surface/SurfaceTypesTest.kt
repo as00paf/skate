@@ -7,8 +7,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.io.File
-import java.util.Properties
 
 class SurfaceTypesTest {
     @Test
@@ -73,16 +71,5 @@ class SurfaceTypesTest {
         assertTrue(SurfaceTypes.ICE.friction < SurfaceTypes.SNOW.friction && SurfaceTypes.SNOW.friction < SurfaceTypes.SAND.friction)
         assertTrue(SurfaceTypes.SAND.rollingResistance > SurfaceTypes.CONCRETE.rollingResistance * 10)
         assertTrue(SurfaceTypes.PARK_CONCRETE.rollingResistance < SurfaceTypes.CONCRETE.rollingResistance)
-    }
-
-    @Test
-    fun EverySurface_HasAnEditorNameInEnglishAndFrench() {
-        val dir = File("src/main/resources/editor/strings")
-        fun table(name: String) = Properties().also { p -> File(dir, name).reader(Charsets.UTF_8).use(p::load) }
-        val missing = listOf("components.properties", "components_fr.properties").flatMap { f ->
-            val t = table(f)
-            SurfaceTypes.ALL.map { "component.TerrainComponent.surface.${it.id}" }.filter { t.getProperty(it).isNullOrBlank() }.map { "$f $it" }
-        }
-        assertEquals(emptyList<String>(), missing)
     }
 }

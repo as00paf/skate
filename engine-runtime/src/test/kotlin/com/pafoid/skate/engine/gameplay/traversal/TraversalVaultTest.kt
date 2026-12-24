@@ -1,6 +1,5 @@
 package com.pafoid.skate.engine.gameplay.traversal
 
-import com.pafoid.skate.engine.ecs.components.ComponentRegistry
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.physics3d.IkProbes
 import org.joml.Vector3f
@@ -9,8 +8,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.io.File
-import java.util.Properties
 
 class TraversalVaultTest {
 
@@ -167,23 +164,5 @@ class TraversalVaultTest {
         assertTrue(fixed.reach > 0f)
         assertEquals(0, fixed.holdFrames)
         assertEquals(TraversalBands(), TraversalBands().sanitized(), "valid bands are kept")
-    }
-
-    @Test
-    fun `the component is in Add Component, with EN and FR labels for every setting`() {
-        assertTrue(ComponentRegistry.entry(TraversalComponent::class)?.create?.invoke() is TraversalComponent)
-        assertTrue(ComponentRegistry.isRegistered(TraversalComponent::class))
-        fun table(name: String) = Properties().also { p -> File("src/main/resources/editor/strings/$name").reader(Charsets.UTF_8).use(p::load) }
-        val en = table("ecs.properties").apply { putAll(table("components.properties")) }
-        val fr = table("ecs_fr.properties").apply { putAll(table("components_fr.properties")) }
-        fun fields(type: Class<*>, prefix: String) = type.declaredFields.filter { !java.lang.reflect.Modifier.isStatic(it.modifiers) }
-            .map { "$prefix.${it.name}" }
-        val keys = listOf("component.TraversalComponent") +
-            listOf("vault", "autoVault", "autoVaultSpeed", "bands", "vaultTuning", "animations", "runtime", "state", "ahead", "lastRefusal")
-                .map { "component.TraversalComponent.$it" } +
-            fields(TraversalBands::class.java, "component.TraversalBands") + fields(VaultTuning::class.java, "component.VaultTuning")
-        val all = keys + keys.drop(1).map { "$it.tooltip" }
-        assertEquals(emptyList<String>(), all.filterNot { en.containsKey(it) })
-        assertEquals(emptyList<String>(), all.filterNot { fr.containsKey(it) })
     }
 }

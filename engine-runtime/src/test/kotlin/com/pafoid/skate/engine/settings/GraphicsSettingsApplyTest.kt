@@ -35,47 +35,6 @@ class GraphicsSettingsApplyTest {
     }
 
     @Test
-    fun `default GraphicsSettings maps to engine defaults`() {
-        val settings = GraphicsSettings()
-        assertEquals(ShadowQuality.MEDIUM, settings.shadowQuality)
-        assertEquals(4, settings.msaa)
-        assertEquals(TextureQuality.HIGH, settings.textureQuality)
-        assertEquals(GraphicsQuality.HIGH, settings.quality)
-    }
-
-    @Test
-    fun `shadowQualityLevel maps correctly`() {
-        assertEquals(
-            ShadowQualityLevel.HIGH,
-            GraphicsSettings(shadowQuality = ShadowQuality.HIGH).shadowQualityLevel
-        )
-        assertEquals(
-            ShadowQualityLevel.MEDIUM,
-            GraphicsSettings(shadowQuality = ShadowQuality.MEDIUM).shadowQualityLevel
-        )
-        assertEquals(
-            ShadowQualityLevel.LOW,
-            GraphicsSettings(shadowQuality = ShadowQuality.LOW).shadowQualityLevel
-        )
-    }
-
-    @Test
-    fun `textureQualityLevel maps correctly`() {
-        assertEquals(
-            TextureQualityLevel.HIGH,
-            GraphicsSettings(textureQuality = TextureQuality.HIGH).textureQualityLevel
-        )
-        assertEquals(
-            TextureQualityLevel.MEDIUM,
-            GraphicsSettings(textureQuality = TextureQuality.MEDIUM).textureQualityLevel
-        )
-        assertEquals(
-            TextureQualityLevel.LOW,
-            GraphicsSettings(textureQuality = TextureQuality.LOW).textureQualityLevel
-        )
-    }
-
-    @Test
     fun `applyToEngine sets all engine static settings`() {
         GraphicsSettings(
             quality = GraphicsQuality.HIGH,
@@ -110,35 +69,5 @@ class GraphicsSettingsApplyTest {
         assertEquals(2, MsaaSettings.samples)
         assertEquals(ShadowQualityLevel.LOW, ShadowSettings.quality)
         assertEquals(TextureQualityLevel.LOW, TextureQualitySettings.level)
-    }
-
-    @Test
-    fun `postProcessQuality maps from GraphicsQuality correctly`() {
-        assertEquals(
-            PostProcessQuality.HIGH,
-            GraphicsSettings(quality = GraphicsQuality.HIGH).postProcessQuality
-        )
-        assertEquals(
-            PostProcessQuality.LOW,
-            GraphicsSettings(quality = GraphicsQuality.LOW).postProcessQuality
-        )
-        assertEquals(
-            PostProcessQuality.ULTRA,
-            GraphicsSettings(quality = GraphicsQuality.ULTRA).postProcessQuality
-        )
-    }
-
-    @Test
-    fun `TextureQuality toLevel maps by name`() {
-        assertEquals(TextureQualityLevel.LOW, TextureQuality.LOW.toLevel())
-        assertEquals(TextureQualityLevel.MEDIUM, TextureQuality.MEDIUM.toLevel())
-        assertEquals(TextureQualityLevel.HIGH, TextureQuality.HIGH.toLevel())
-    }
-
-    @Test
-    fun `TextureQualityLevel toSetting maps by name`() {
-        assertEquals(TextureQuality.LOW, TextureQualityLevel.LOW.toSetting())
-        assertEquals(TextureQuality.MEDIUM, TextureQualityLevel.MEDIUM.toSetting())
-        assertEquals(TextureQuality.HIGH, TextureQualityLevel.HIGH.toSetting())
     }
 }

@@ -25,15 +25,6 @@ class FollowCameraSettingsRigTest {
     ) = FollowTarget(Vector3f(), 0f, 0f, look, preset, settings = settings)
 
     @Test
-    fun defaults_KeepTheAuthoredCamera() {
-        FollowCameraRig.update(camera(), FollowTarget(Vector3f(), 0f), dt, null, out)
-        val expected = Vector3f(out.translation)
-        FollowCameraRig.update(camera(), target(CameraSettings.DEFAULT), dt, null, out)
-
-        assertEquals(expected, out.translation)
-    }
-
-    @Test
     fun distanceScale_LengthensTheArm_AndScalesAPresetToo() {
         val farther = CameraSettings(distanceScale = 1.5f)
         val cam = camera()

@@ -547,6 +547,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **REN-146** `P2` Racing 102g: skid-mark strips on any mesh
   - Do: docs/design/GPL-102.md (approved; human 2026-12-23: arcade with weight, Quaternius Cars with Modular Streets, generated engine loops now, one 900 to 1200 m circuit replaces the small one) slice 102g, marks only, with an API the gameplay trigger calls.
   - Done when: at most 2000 segments, oldest go first; under 0.5 ms GPU at the cap; GPU test green.
+- [x] **REN-152** `P1` Far terrain: chunk uploads are queued again on every change, so some never arrive
+  - Do: from VK-27: StreamingUploadQueue.contains compares by identity and TerrainRenderer.sync passes a new Upload object each time, so waiting chunks are queued again on every version change; in the far-terrain view 6 of 57 chunks were still not uploaded after 30 stable frames. Compare by chunk (and version), replace an outdated upload.
+  - Done when: every chunk in view is uploaded within a bounded number of stable frames; one test for the queue.
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -2685,6 +2688,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Lead: SCR-76 (agents/scripting dcc3dcd96) adds GameplayEventHostsTest, which needs a sample for every bound event; add samples for the new events when both are merged.
   - Lead: GUI-66 (agents/gameui 5f3546c3e) added an optional origin to DamagedEvent and its script binding; keep it when both merge.
   - Lead: shots and blasts on another character's ragdoll bone do damage that character; PHY-95 makes the queries report the bone's owner, so no bone handling is needed here.
+  - Deps: GPL-120
+- [x] **GPL-125** `P1` NavAgentSystem plans avoidance with the unboosted speed
+  - Do: from GPL-120: an AI character with a moveSpeed stat moves at the boosted speed, but NavAgentSystem still plans avoidance with LocomotionComponent's own speed. Use the same factor (BuiltInStats.factor).
+  - Done when: a test with two agents, one at moveSpeed 1.5, shows them avoiding each other; results without the stat are unchanged.
   - Deps: GPL-120
 
 ## In-game UI — `GUI` (`skate-gameui`)
@@ -5096,6 +5103,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **TLG-174** `P2` build.sh clean without --module cleans every JVM module
   - Do: from GPL-129: a plain build.sh clean cleans only the root module, so it does not cure the stale Kotlin cache of engine-runtime. Clean every JVM module by default; --module still cleans one.
   - Done when: a test shows the plain clean covers all JVM modules; tools/herdr/README.md says so.
+- [x] **TLG-175** `P1` GPU checks: quick set per round, full comparison on drawing changes or daily, 10 minute limit
+  - Do: human 2026-12-23, approved. (1) build.sh gpu --affected picks a quick set of 2 to 3 minutes (GL device, one MainScene and a few showcase areas on OpenGL); it adds the full showcase comparisons (GL ES, Vulkan) only when the round changes shaders, render passes, the RHI or a backend, and otherwise says that they are due once a day (it knows from the history when they last passed). (2) A GPU job of an agent stops after 10 minutes with the classes that finished and their results, instead of 1800 s without any result; skate-integrator keeps 30. (3) A run without class names from a domain agent is refused. Update the integrator's agent file, integrate-round, herdr-dispatch, tools/herdr/README.md.
+  - Done when: tests for the choice (drawing change, no drawing change, daily due) and for the limit that keeps the finished classes' results; no other tests.
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -5393,6 +5403,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **QA-85** `P2` JGitRemoteTest leaves pack files open, so CI fails to delete its temp folder on Windows
   - Do: PR #282, shard 3: Pull_WithAConflictingScene_KeepsOurVersionOnDiskAndListsTheConflict failed only because remote.git's pack files could not be deleted. Find what keeps them open (a Git or Repository not closed, or JGit's memory-mapped window cache) in the test or in the product code, and close it; no retry or ignored cleanup error if the product leaks.
   - Done when: the cause is named; the class passes 20 runs in a row on Windows.
+- [x] **QA-86** `P1` Delete the excess tests
+  - Do: human 2026-12-23, approved in these five groups; delete, do not rewrite. (1) Labels, tooltips, defaults, menus, icons (32 classes): delete what tests a default value, a label or an on/off option; keep one test that every string key exists in EN and FR. (2) Guards (about 50 classes): keep those that protect module boundaries (no editor code in games, engine without editor), data loss (undo coverage), thread and backend isolation, and the comment, lint and code rules the human set; delete those about one window, one label or one feature's absence. (3) CLI and MCP copies of operation tests (48 classes, 6.2 min): keep argument parsing, the MCP protocol, the parity guard, docs sync, templates' creation once, one complete run each. (4) Templates and samples (86 classes, 5.7 min): one 'it generates and plays' test per template plus tests of bugs that happened (docs/bugs.md, git log). (5) Script host tests per language (about 10 classes, 2 min): shared behaviour once; per language only what differs. Also: slow tests (286 over 2 s take 30 of 43 min): delete the ones another test already covers. When unsure whether a test protects against a real bug, keep it and list it.
+  - Not: tests of logic, saving, undo, physics, rendering parity or a fixed bug. Leave files that an unmerged agents/* branch changes (git diff --name-only master...agents/<d>) and list them for a second pass.
+  - Done when: before and after counts of classes, tests, lines and test minutes per group; the list of deleted classes with a one-word reason in the commit message; build.sh check and CI green.
 
 ## Vulkan — `VK` (`skate-vulkan`)
 
@@ -5495,6 +5509,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: the parity view (floor, sign, glass, fog) passes.
   - Lead 2026-12-23: SMP-60 (agents/samples a5001aa45) puts text in 30 showcase areas, so the existing Vulkan showcase parity views now draw it: they must pass too.
   - Deps: REN-143
+- [x] **VK-27** `P1` Delete the Vulkan and GL ES picture tests the showcase comparison already covers
+  - Do: human 2026-12-23, approved. (1) FeatureShowcaseVulkanParityGpuTest stays. For each Vulkan*ParityGpuTest class (Overlay, Geometry, SurfaceTrail, WorldPhaseB, TerrainSplatScatter, InstancingTerrain, PostProcess, Shadow, SkinnedClothes, Ocean, Vegetation, StreamedFarField), WorldTextGpuTest's Vulkan part and the like: name what it checks that no showcase area shows; delete the class when there is nothing, else keep only those views in one small class. (2) GlesShowcaseParityGpuTest: every area once on the main path; the ES 3.0 path without extensions only on a handful of areas that use what differs (shadow depth, 3D textures, block textures) plus MainScene. Helpers nobody uses go too.
+  - Done when: a table of each class with keep or delete and why, GPU minutes before and after; one GPU run of what stays is green; no new tests.
 
 ## Android — `AND` (`skate-android`)
 
@@ -5920,6 +5937,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **CLI-63** `P3` SampleExportTest exports all samples in parallel in a 1 GB heap
   - Do: From the 66e integration: check the memory use of SampleExportTest.CliExportedSamples_LoadFromAnotherFolder and bound it (fewer exports at once, or release each before the next).
   - Done when: the peak heap before and after is in the DONE line, clearly below 1 GB.
+- [x] **CLI-67** `P2` ReplayToolTest expects .mp4 to be refused on Windows
+  - Do: from round 67f: ReplayToolTest (tools:mcp) fails on Windows since REN-134 made .mp4 a valid replay format; it passes in Linux CI. Correct the stale expectation, or delete the check if it is trivial (GameEngine.md rule 5).
+  - Done when: tools:mcp tests pass on Windows.
+  - Resolved by QA-86 (d35992e51), which deletes the class.
 
 ## Samples & templates — `SMP` (`skate-samples`)
 
@@ -6144,6 +6165,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: make inside and outside look clearly different: the interior is lit by daylight through the openings plus lamps, the yard by the sun and sky, both readable at every hour of the day/night cycle. Check the exposure change when crossing the doorway, sunlight and sky reflections leaking indoors, and shadows at the door. Use bundled or generated assets; name the licence of any new one.
   - Done when: a new Skate project shows the warehouse and the yard with no visible edge or void from the follow, first-person and fixed cameras; the skater walks and rides from the park to the basin and back; a test pushes the skater and the board against each warehouse wall and the yard fence and they stay in; all Skate scenarios and MainScene tests pass; before and after pictures (inside, outside, through the door in both directions, day and night) and the frame time are in docs/testing; docs/samples.md updated; a list of changed GPU baselines is reported.
   - Deps: SMP-60
+- [x] **SMP-68** `P2` FPS 105l: first working arena (enemy controllers, traversal, breakables, minimap, gun models)
+  - Do: docs/design/GPL-105.md (approved, read its Decisions first) slice 105l, plus the Poly Haven pistol and rifle models (CC0, small resolution, credited).
+  - Done when: real project: the player can lose with no input; vault and climb timelines pass; a shot crate shatters.
+  - Deps: PHY-94, GPL-126
+- [x] **SMP-71** `P1` Showcase overview picture differs from its baseline
+  - Do: from TLG-175: CaptureThenHeadlessGpuTest fails on merged code: the showcase overview shot (Scenarios/shots/overview) differs from its baseline by 0.48 % (limit 0.2 %). It last passed on 2026-12-23 at 13:43; SMP-60 moved the area floor labels at 13:55 (main suspect, not confirmed). Compare both pictures, find the cause, and re-take the baseline only if the change is intended.
+  - Done when: CaptureThenHeadlessGpuTest passes and the commit message names the cause.
 
 ## CrashBang! game (separate repo, built as an engine user) — `CB` (`skate-gamedev`)
 

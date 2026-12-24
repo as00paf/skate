@@ -32,39 +32,6 @@ class ExportedGameSettingsTest {
     }
 
     @Test
-    fun Fullscreen_DefaultsToTrue() {
-        val project = Project(
-            name = "Test Project",
-            projectPath = "test",
-            defaultScene = "scene",
-            scenesPath = emptyList(),
-        )
-        assertTrue(project.fullscreen)
-    }
-
-    @Test
-    fun VSync_DefaultsToTrue() {
-        val project = Project(
-            name = "Test Project",
-            projectPath = "test",
-            defaultScene = "scene",
-            scenesPath = emptyList(),
-        )
-        assertTrue(project.vsync)
-    }
-
-    @Test
-    fun PhysicsFPS_DefaultsTo60() {
-        val project = Project(
-            name = "Test Project",
-            projectPath = "test",
-            defaultScene = "scene",
-            scenesPath = emptyList(),
-        )
-        assertEquals(60, project.physicsFPS)
-    }
-
-    @Test
     fun PhysicsFPS_0_YieldsInfiniteStep() {
         val project = Project(
             name = "Test Project",
@@ -74,28 +41,6 @@ class ExportedGameSettingsTest {
             physicsFPS = 0,
         )
         assertTrue(project.physicsFPS <= 0)
-    }
-
-    @Test
-    fun SupportedLanguages_DefaultsToOneEntry() {
-        val project = Project(
-            name = "Test Project",
-            projectPath = "test",
-            defaultScene = "scene",
-            scenesPath = emptyList(),
-        )
-        assertEquals(listOf("en"), project.supportedLanguages)
-    }
-
-    @Test
-    fun StartupLanguage_DefaultsToEnglish() {
-        val project = Project(
-            name = "Test Project",
-            projectPath = "test",
-            defaultScene = "scene",
-            scenesPath = emptyList(),
-        )
-        assertEquals("en", project.startupLanguage)
     }
 
     @Test
@@ -128,30 +73,6 @@ class ExportedGameSettingsTest {
             DEFAULT_GAME_LOCALE
         }
         assertEquals("en", effective)
-    }
-
-    @Test
-    fun SupportedLanguages_StoredInGameSettings() {
-        val file = gameSettingsFileIn(dir)
-        val store = GameSettingsStore(file, logger)
-        val project = Project(
-            name = "Test Project",
-            projectPath = "test",
-            defaultScene = "scene",
-            scenesPath = emptyList(),
-            supportedLanguages = listOf("en", "fr"),
-            startupLanguage = "fr",
-        )
-        store.update {
-            it.copy(
-                supportedLanguages = project.supportedLanguages,
-                startupLanguage = project.startupLanguage,
-                locale = project.startupLanguage,
-            )
-        }
-        assertEquals(listOf("en", "fr"), store.settings.supportedLanguages)
-        assertEquals("fr", store.settings.startupLanguage)
-        assertEquals("fr", store.settings.locale)
     }
 
     @Test
@@ -234,17 +155,6 @@ class ExportedGameSettingsTest {
         assertEquals(listOf("en", "fr"), readSupported)
         assertEquals("fr", readStartup)
         assertEquals(mapOf("scheme" to "gamepad"), readOptions)
-    }
-
-    @Test
-    fun WindowTitle_FromProjectName() {
-        val project = Project(
-            name = "My Skate Park",
-            projectPath = "test",
-            defaultScene = "scene",
-            scenesPath = emptyList(),
-        )
-        assertEquals("My Skate Park", project.name)
     }
 
     @Test

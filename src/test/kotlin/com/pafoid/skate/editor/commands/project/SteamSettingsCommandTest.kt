@@ -1,14 +1,11 @@
 package com.pafoid.skate.editor.commands.project
 
 import com.pafoid.skate.editor.project.ProjectFileReader
-import com.pafoid.skate.editor.ui.windows.project.steamIssueKey
-import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.platform.PlatformSettings
 import com.pafoid.skate.engine.platform.SteamAchievement
 import com.pafoid.skate.engine.platform.SteamSettings
-import com.pafoid.skate.engine.platform.SteamSettingsIssue
 import com.pafoid.skate.engine.project.Project
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -16,7 +13,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
-import java.util.Properties
 
 class SteamSettingsCommandTest {
     @TempDir
@@ -53,15 +49,5 @@ class SteamSettingsCommandTest {
         file.writeText(serializer.encodeFile(FileKind.PROJECT, project(file.absolutePath).apply { steam = settings }))
 
         assertEquals(settings, ProjectFileReader.read(serializer, file).steam)
-    }
-
-    @Test
-    fun EveryIssue_HasAnEnglishAndFrenchString() {
-        listOf("network.properties", "network_fr.properties").forEach { name ->
-            val strings = Properties().apply {
-                File(Assets.Strings.EDITOR_STRINGS, name).reader(Charsets.UTF_8).use { load(it) }
-            }
-            SteamSettingsIssue.entries.forEach { assertTrue(strings.containsKey(steamIssueKey(it)), "$name: ${steamIssueKey(it)}") }
-        }
     }
 }

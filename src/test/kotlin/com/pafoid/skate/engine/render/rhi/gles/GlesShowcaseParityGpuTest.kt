@@ -71,8 +71,9 @@ class GlesShowcaseParityGpuTest {
     }
 
     @Test
-    fun FullFrame_Es30PathWithoutExtensions_EveryShowcaseAreaAndMainScene_MatchesOpenGl() {
-        val views = showcase.views
+    fun FullFrame_Es30PathWithoutExtensions_ViewsThatUseWhatDiffers_MatchOpenGl() {
+        val views = showcase.views.filter { it.name in ES30_VIEWS }
+        assertEquals(ES30_VIEWS, views.map { it.name }.toSet(), "missing views")
         val harness = BackendParityHarness(File("build/and10"), candidate = "OpenGL ES 3.0")
         val gl = harness.renderAll({ uncompressedOpenGl(GlslToGles.ES30_LIMITS) }, gl = true, views)
         val uncapped = harness.renderAll({ uncompressedOpenGl() }, gl = true, views.filter { it.name == LIGHTS_VIEW })
@@ -157,6 +158,9 @@ class GlesShowcaseParityGpuTest {
         const val MARKS_LAID = "marks-laid"
         const val MARKS_HOLES = "marks-holes"
         val MARKS_PASSES = setOf("GeometryPass", "TransparentPass", "SurfaceMarksPass")
+        val ES30_VIEWS = setOf(
+            MAIN_SCENE, LIGHTS_VIEW, "showcase-shadows", "showcase-materials", "showcase-ui-overview",
+        )
         val LOSS_VIEWS = setOf(MAIN_SCENE, "main-post-all", "showcase-ui-overview")
 
         val EXACT = FrameDiff.Tolerance(0.0, 0, 1.0)

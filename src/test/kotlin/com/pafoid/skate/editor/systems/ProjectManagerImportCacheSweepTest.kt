@@ -40,11 +40,6 @@ class ProjectManagerImportCacheSweepTest {
     }
 
     @Test
-    fun DefaultBudget_Is2GiB() {
-        assertEquals(2L * 1024 * 1024 * 1024, projects.importCacheMaxBytes)
-    }
-
-    @Test
     fun OpenProjectFile_OverTheBudget_TrimsTheImportCacheTo80Percent() {
         assertTrue(projects.createProject("Big", dir).isSuccess)
         projects.closeProject()

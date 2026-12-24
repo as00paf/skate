@@ -9,4 +9,4 @@ The standalone game takes every file location from the engine (`game.bin` next t
 5. In the same console run `java -Dskate.bin=data.bin -jar skate-game.jar`. The game starts as in step 3.
 6. Move the folder somewhere else (another drive or user folder) and repeat step 3. It still runs, because no machine-specific path is left.
 
-Automated: `.\gradlew.bat :test --tests "*GameLoggingAndPathsGuardTest" --tests "*PlatformApiGuardTest" --tests "*GameBinTest" --tests "*ProjectExporterTest"`.
+Automated: `.\gradlew.bat :test --tests "*PlatformApiGuardTest" --tests "*GameBinTest" --tests "*ProjectExporterTest"`.

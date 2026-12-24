@@ -7,7 +7,6 @@ import com.pafoid.skate.editor.operations.runInEditor
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
-import com.pafoid.skate.engine.net.online.BoardDisplay
 import com.pafoid.skate.engine.net.online.BoardOrder
 import com.pafoid.skate.engine.net.online.LeaderboardBackend
 import com.pafoid.skate.engine.net.online.OnlineBoard
@@ -24,7 +23,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import java.io.File
-import java.util.Properties
 import kotlin.io.path.createTempDirectory
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -106,19 +104,5 @@ class OnlineSettingsPanelTest {
         assertEquals(600_000L, scoreEdit(" 600000 "))
         assertEquals(-5L, scoreEdit("-5"))
         for (typo in listOf("", "1.5", "+3", "4*2", "99999999999999999999")) assertNull(scoreEdit(typo), typo)
-    }
-
-    @Test
-    fun everyIssueAndChoice_HasAnEnglishAndFrenchString() {
-        val keys = OnlineSettingsIssue.entries.map(::onlineIssueKey) +
-            LeaderboardBackend.entries.flatMap { listOf(backendKey(it), backendKey(it) + ".tooltip") } +
-            BoardOrder.entries.flatMap { listOf(orderKey(it), orderKey(it) + ".tooltip") } +
-            BoardDisplay.entries.flatMap { listOf(displayKey(it), displayKey(it) + ".tooltip") }
-        for (file in listOf("core.properties", "core_fr.properties")) {
-            val table = Properties().apply {
-                File("src/main/resources/editor/strings/$file").reader(Charsets.UTF_8).use(::load)
-            }
-            keys.forEach { assertTrue(table.containsKey(it), "$file: $it") }
-        }
     }
 }

@@ -13,14 +13,6 @@ class UiCanvasScalerTest {
     private fun scale(w: Float, h: Float, match: UiScreenMatch) = UiCanvasScaler.scale(canvas(match = match), w, h)
 
     @Test
-    fun Blend_IsTheDefault_AndKeepsTheLogBlend() {
-        val legacy = UiCanvasScaler.scale(UiScaleMode.SCALE_WITH_SCREEN, 1920f, 1080f, 3840f, 540f, 0.5f)
-        assertEquals(1f, legacy, 1e-5f)
-        assertEquals(legacy, scale(3840f, 540f, UiScreenMatch.BLEND), 1e-6f)
-        assertEquals(UiScreenMatch.BLEND, UICanvasComponent().screenMatch)
-    }
-
-    @Test
     fun Expand_TakesTheSmallerRatio_SoTheReferenceAlwaysFits() {
         val screens = listOf(
             1080f to 1920f, 1170f to 2532f, 5120f to 1440f, 2560f to 1080f, 1024f to 768f, 1920f to 1080f,

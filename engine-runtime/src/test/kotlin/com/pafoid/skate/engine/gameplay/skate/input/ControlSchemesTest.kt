@@ -1,7 +1,5 @@
 package com.pafoid.skate.engine.gameplay.skate.input
 import com.pafoid.skate.engine.addComponent
-import com.pafoid.skate.engine.assets.Assets
-import com.pafoid.skate.engine.assets.strings.StringTables
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.SkateStateComponent
@@ -21,24 +19,12 @@ import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.io.File
 import com.pafoid.skate.engine.input.listeners.GamepadConstants as Pad
 
 class ControlSchemesTest {
 
     @AfterEach
     fun resetScheme() = SkateControls.select(ControlSchemes.DEFAULT.id)
-
-    @Test
-    fun threeSchemes_FlickItByDefault_WithTranslatedNames() {
-        assertEquals(listOf("flick_it", "feet", "buttons"), ControlSchemes.all.map { it.id })
-        assertEquals(ControlSchemes.FLICK_IT, ControlSchemes.DEFAULT)
-        assertEquals(ControlSchemes.DEFAULT, SkateControls.scheme)
-        for (locale in listOf("en", "fr")) {
-            val strings = StringTables.merged(File(Assets.Strings.GAME_STRINGS), locale)
-            ControlSchemes.all.forEach { assertTrue(strings.containsKey(it.labelKey), "${it.labelKey} ($locale)") }
-        }
-    }
 
     @Test
     fun theOldSchemeIds_StillResolve() {

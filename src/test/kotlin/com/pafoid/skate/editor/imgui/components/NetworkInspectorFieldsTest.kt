@@ -1,7 +1,5 @@
 package com.pafoid.skate.editor.imgui.components
 
-import com.pafoid.skate.engine.assets.Assets
-import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.GameObjectRef
 import com.pafoid.skate.engine.ecs.components.Readout
@@ -13,7 +11,6 @@ import com.pafoid.skate.engine.net.PredictionModel
 import com.pafoid.skate.engine.net.PredictionModels
 import com.pafoid.skate.engine.net.PredictionStep
 import com.pafoid.skate.engine.net.SERVER_OWNER
-import io.mockk.mockk
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -23,11 +20,6 @@ import org.junit.jupiter.api.Test
 class NetworkInspectorFieldsTest {
 
     private fun field(c: Class<*>, f: String) = c.getDeclaredField(f)
-
-    private fun strings(locale: String) = StringManager(mockk(relaxed = true), "en").apply {
-        loadStrings(Assets.Strings.EDITOR_STRINGS)
-        if (locale != "en") setLocale(locale)
-    }
 
     @Test
     fun RuntimeState_IsReadOnlyReadout() {
@@ -102,26 +94,5 @@ class NetworkInspectorFieldsTest {
         val loss = FieldRange.of(field(c, "lossPercent"))
         assertEquals(0, loss.clamp(-1))
         assertEquals(90, loss.clamp(100))
-    }
-
-    @Test
-    fun Fields_HaveFrenchLabelsAndTooltips() {
-        val en = strings("en")
-        val fr = strings("fr")
-        val fields = listOf(
-            "NetworkIdentity" to listOf("netId", "ownerClientId", "prefabId"),
-            "NetState" to listOf("values"),
-            "LoopbackPredictionComponent" to listOf("modelId", "latencyMs", "lossPercent", "serverView", "predictedView", "interpolatedView", "predictionError", "interpolationLag"),
-        )
-        val keys = fields.flatMap { (type, names) -> names.flatMap { n -> listOf("component.$type.$n", "component.$type.$n.tooltip") } } +
-            listOf("inspector.readout.readonly", "inspector.prediction_model_ref.pick", "inspector.prediction_model_ref.none",
-                "inspector.prediction_model_ref.empty", "inspector.prediction_model_ref.unknown")
-        for (key in keys) {
-            val e = en.getString(key)
-            val f = fr.getString(key)
-            assertFalse(e.startsWith("!!"), key)
-            assertFalse(f.startsWith("!!"), key)
-            if (key.endsWith(".tooltip") || key.startsWith("inspector.")) assertTrue(e != f, "$key is not translated")
-        }
     }
 }

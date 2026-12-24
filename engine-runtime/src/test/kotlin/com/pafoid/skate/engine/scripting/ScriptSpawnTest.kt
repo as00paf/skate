@@ -243,24 +243,6 @@ class ScriptSpawnTest {
     }
 
     @Test
-    fun LuaScript_SpawnsDisablesEnablesAndReparents() {
-        play(
-            LuaScriptHost(), "thrower.lua",
-            """
-            function onCreate(ctx)
-              local ball = ctx.scene.spawn("$SNOWBALL", {x = 1, y = 2, z = 3})
-              ctx.log.info("spawned " .. ball.name .. " " .. tostring(ball.active))
-              ball.active = false
-              ctx.log.info("disabled " .. tostring(ball.active))
-              ball.active = true
-              local moved = ball.setParent(ctx.scene.find("Hand"))
-              ctx.log.info("under " .. ball.parent.name .. " " .. tostring(moved))
-            end
-            """.trimIndent(),
-        )
-    }
-
-    @Test
     fun ScriptingSystem_GivesItsScriptsTheServicesSpawner() {
         val w = World()
         val path = "spawner.lua"

@@ -183,11 +183,6 @@ class VehiclePresetsTest {
         assertFalse(kart.wheels[1].lateralFriction[1].y == 7f, "wheels share no curve")
     }
 
-    @Test
-    fun displayNames_AreTheEditorLabels() {
-        assertEquals(listOf("Car", "Kart", "Sled on runners"), VehiclePreset.entries.map { it.displayName })
-    }
-
     private fun assertOffset(expected: Vector3f, wheel: WheelConfig) {
         assertEquals(expected.x, wheel.offset.x, 1e-4f, "x of $wheel")
         assertEquals(expected.y, wheel.offset.y, 1e-4f, "y")

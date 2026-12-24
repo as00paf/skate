@@ -4,13 +4,6 @@ import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 
 class GraphicsBackendTest {
-    @Test
-    fun GraphicsBackend_DefaultsToOpenGlAndOnlyVulkanIsExperimental() {
-        assertEquals(GraphicsBackend.OPENGL, GraphicsBackend.DEFAULT)
-        assertFalse(GraphicsBackend.OPENGL.experimental)
-        assertTrue(GraphicsBackend.VULKAN.experimental)
-        assertEquals("lbl.graphics_backend.vulkan", GraphicsBackend.VULKAN.labelKey)
-    }
 
     @Test
     fun GraphicsBackend_ParsesCaseInsensitivelyAndRejectsUnknown() {

@@ -1,9 +1,6 @@
 package com.pafoid.skate.editor.project
 
-import com.pafoid.skate.engine.assets.Assets
-import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.templates.TemplateRegistry
-import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -76,14 +73,5 @@ class ProjectWizardNameTest {
         w.reset()
         w.setProjectLocation(dir.path)
         assertEquals("SkateGame", w.nameSuggestion())
-    }
-
-    @Test
-    fun TheTooltip_ExistsInEnglishAndFrench() {
-        val strings = StringManager(mockk(relaxed = true), "en").apply { loadStrings(Assets.Strings.EDITOR_STRINGS) }
-        for (locale in listOf("en", "fr")) {
-            strings.setLocale(locale)
-            assertFalse(strings.getString("wizard.project.name.tooltip").startsWith("!!"), locale)
-        }
     }
 }

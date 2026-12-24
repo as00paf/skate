@@ -319,7 +319,6 @@
     <ID>EmptyFunctionBlock:JoltCharacterTest.kt$JoltCharacterTest.&lt;no name provided&gt;${}</ID>
     <ID>EmptyFunctionBlock:JoltLifecycleProbe.kt$JoltLifecycleProbe.&lt;no name provided&gt;${}</ID>
     <ID>EmptyFunctionBlock:JoltPhysics3DTest.kt$JoltPhysics3DTest.&lt;no name provided&gt;${}</ID>
-    <ID>EmptyFunctionBlock:MockGamepad.kt$MockGamepad${ }</ID>
     <ID>EmptyFunctionBlock:NoOpPlatformServices.kt$NoOpPlatformServices.&lt;no name provided&gt;${}</ID>
     <ID>EmptyFunctionBlock:Shader.kt$Shader${}</ID>
     <ID>EmptyFunctionBlock:SimplePhysics3D.kt$SimpleBody${}</ID>
@@ -1777,8 +1776,6 @@
     <ID>MaxLineLength:EngineDefaultsResolutionTest.kt$EngineDefaultsResolutionTest$val mine = File(ProjectLayout.assetsDir(project), "Textures/rock.png").apply { parentFile.mkdirs(); writeText("x") }</ID>
     <ID>MaxLineLength:EngineDefaultsResolutionTest.kt$EngineDefaultsResolutionTest$val scene = Scene("S").apply { addChild(GameObject("Box").addComponent(RenderComponent(`3dModel`(EngineDefaults.Models.CUBE)))) }</ID>
     <ID>MaxLineLength:EngineDefaultsResolutionTest.kt$EngineDefaultsResolutionTest$val settings = mapOf(EngineDefaults.META_SOURCE to logical) + (copiedSha?.let { mapOf(EngineDefaults.META_SHA256 to it) } ?: emptyMap())</ID>
-    <ID>MaxLineLength:EngineDefaultsSoundsTest.kt$EngineDefaultsSoundsTest$assertTrue(EngineDefaults.CATALOG.containsAll(EngineDefaults.Sounds.SURFACES), "catalog defaults: copied and packed")</ID>
-    <ID>MaxLineLength:EngineDefaultsSoundsTest.kt$EngineDefaultsSoundsTest$val missing = EngineDefaults.Sounds.SURFACES.filterNot { File(engineRoot, "assets/" + EngineDefaults.logicalPath(it)).isFile }</ID>
     <ID>MaxLineLength:EngineExtensionsTraversalTest.kt$EngineExtensionsTraversalTest$private fun go(name: String, vararg children: GameObject)</ID>
     <ID>MaxLineLength:EngineJsonTest.kt$EngineJsonTest$assertEquals(Sample("b"), engineJson.decodeFromString(Sample.serializer(), """{ "name": "b", "extra": true }"""))</ID>
     <ID>MaxLineLength:EngineRoot.kt$EngineRoot$*</ID>
@@ -2943,13 +2940,6 @@
     <ID>MaxLineLength:LuaScriptHost.kt$LuaContextWrapper$private fun list(items: List&lt;LuaValue&gt;): LuaTable</ID>
     <ID>MaxLineLength:LuaScriptHost.kt$LuaContextWrapper$v.istable() -&gt; mapOf("x" to v.get("x").optdouble(Double.NaN), "y" to v.get("y").optdouble(Double.NaN), "z" to v.get("z").optdouble(Double.NaN))</ID>
     <ID>MaxLineLength:LuaScriptHost.kt$LuaContextWrapper$val (phase, fn) = if (a.arg(3).isfunction()) "update" to a.checkfunction(3) else a.checkjstring(3) to a.checkfunction(4)</ID>
-    <ID>MaxLineLength:MainSceneTrailsTest.kt$MainSceneTrailsTest$assertEquals(-PrefabsGenerator.PARK_SIZE / 2f, centre(it).x + half, 1e-4f, "${it.name} starts at the floor's west edge")</ID>
-    <ID>MaxLineLength:MainSceneTrailsTest.kt$MainSceneTrailsTest$assertEquals(PrefabsGenerator.SAND_PATCH, spawned.filter { it.getComponent&lt;TerrainComponent&gt;() != null }.first().name)</ID>
-    <ID>MaxLineLength:MainSceneTrailsTest.kt$MainSceneTrailsTest$assertFalse((0 until 160).any { i -&gt; depth(snow, -20.05f - i * 0.05f, 4f) &gt; 0f }, "between the feet stays clean")</ID>
-    <ID>MaxLineLength:MainSceneTrailsTest.kt$MainSceneTrailsTest$assertFalse(SkateBailCrater.entered(null, SkateState.BAIL), "not the first frame seen (a scene loaded mid-bail)")</ID>
-    <ID>MaxLineLength:MainSceneTrailsTest.kt$MainSceneTrailsTest$private val sink = TrailStampSink { ax, az, bx, bz, radius, strength, kind -&gt; surfaces.stamp(ax, az, bx, bz, radius, strength, kind) }</ID>
-    <ID>MaxLineLength:MainSceneTrailsTest.kt$MainSceneTrailsTest$private</ID>
-    <ID>MaxLineLength:MainSceneTrailsTest.kt$MainSceneTrailsTest$val printed = (0 until 160).count { i -&gt; listOf(3.89f, 4.11f).any { z -&gt; depth(snow, -20.05f - i * 0.05f, z) &gt; 0f } }</ID>
     <ID>MaxLineLength:LuaScriptHostTest.kt$LuaScriptHostTest$"function onCreate(ctx)\n ctx.log.info(tostring(io) .. tostring(os) .. tostring(luajava) .. tostring(require) .. tostring(debug))\nend"</ID>
     <ID>MaxLineLength:Material.kt$Material$Param.BASE_COLOR -&gt; { out[offset] = baseColor.x; out[offset + 1] = baseColor.y; out[offset + 2] = baseColor.z; out[offset + 3] = baseColor.w }</ID>
     <ID>MaxLineLength:Material.kt$Material$Param.EMISSIVE_FACTOR -&gt; { out[offset] = emissiveFactor.x; out[offset + 1] = emissiveFactor.y; out[offset + 2] = emissiveFactor.z }</ID>
@@ -3836,8 +3826,6 @@
     <ID>MaxLineLength:RenderGraphInfoTest.kt$RenderGraphInfoTest$private</ID>
     <ID>MaxLineLength:RenderGraphInfoTest.kt$RenderGraphInfoTest$val props = Properties().apply { File("src/main/resources/editor/strings/$file").reader(Charsets.UTF_8).use { load(it) } }</ID>
     <ID>MaxLineLength:RenderGraphInfoTest.kt$RenderGraphInfoTest$val</ID>
-    <ID>MaxLineLength:RenderPassNamingTest.kt$RenderPassNamingTest$assertFalse(label.equals("Effect", ignoreCase = true) || label.equals("Effet", ignoreCase = true), "$file: $label")</ID>
-    <ID>MaxLineLength:RenderPassNamingTest.kt$RenderPassNamingTest$private fun strings(file: String)</ID>
     <ID>MaxLineLength:RenderResources.kt$RenderPasses$listOf(shadow, picking, geometry, terrain, vegetation, water, transparent, particles, postProcess, selectionOutline, debug, ui)</ID>
     <ID>MaxLineLength:RenderResourcesFactory.kt$RenderResourcesFactory$.</ID>
     <ID>MaxLineLength:RenderResourcesFactory.kt$RenderResourcesFactory$assetsManager.readText(path)?.takeIf { it.isNotBlank() }?.let { MaterialAsset.fromJson(it).toMaterial(assetsManager::getTexture) }</ID>
@@ -4472,13 +4460,6 @@
     <ID>MaxLineLength:SkateboardSocketsTest.kt$SkateboardSocketsTest$assertTrue(socket(Skateboard.NOSE_GRAB).getComponent&lt;Transform&gt;()!!.translation.z &gt; front.z, "nose grab ahead of the front foot")</ID>
     <ID>MaxLineLength:SkateboardSocketsTest.kt$SkateboardSocketsTest$assertTrue(socket(Skateboard.TAIL_GRAB).getComponent&lt;Transform&gt;()!!.translation.z &lt; back.z, "tail grab behind the back foot")</ID>
     <ID>MaxLineLength:SkateboardSocketsTest.kt$SkateboardSocketsTest$val limbTargets = IkPreset.SKATER.chains.filter { it.kind == IkChainKind.LIMB &amp;&amp; it.target.isNotEmpty() }.map { it.target }</ID>
-    <ID>MaxLineLength:SkateparkLayoutTest.kt$SkateparkLayoutTest$.</ID>
-    <ID>MaxLineLength:SkateparkLayoutTest.kt$SkateparkLayoutTest$assertTrue(f.minX &gt;= -half &amp;&amp; f.maxX &lt;= half &amp;&amp; f.minZ &gt;= -half &amp;&amp; f.maxZ &lt;= half, "$name $f is off the floor")</ID>
-    <ID>MaxLineLength:SkateparkLayoutTest.kt$SkateparkLayoutTest$listOf("Street_EuroGap", "Flat_Bank", "Flat_Kicker", "Transition_Bank").forEach { assertTrue(highEndIsNorth(it), "$it rises toward +Z") }</ID>
-    <ID>MaxLineLength:SkateparkLayoutTest.kt$SkateparkLayoutTest$return Footprint(world.minOf { it.x }, world.maxOf { it.x }, world.minOf { it.z }, world.maxOf { it.z }, world.maxOf { it.y })</ID>
-    <ID>MaxLineLength:SkateparkLayoutTest.kt$SkateparkLayoutTest$val vs = obj.readLines().filter { it.startsWith("v ") }.map { l -&gt; l.trim().split(Regex("\\s+")).let { Vector3f(it[1].toFloat(), it[2].toFloat(), it[3].toFloat()) } }</ID>
-    <ID>MaxLineLength:SkateparkLayoutTest.kt$SkateparkLayoutTest$val world = vs.map { v -&gt; Vector3f(if (turned) -v.x else v.x, v.y, if (turned) -v.z else v.z).mul(t.scale).add(t.translation) }</ID>
-    <ID>MaxLineLength:SkateparkLayoutTest.kt$SkateparkLayoutTest$val</ID>
     <ID>MaxLineLength:SkateparkShapes.kt$SkateparkShapes$/** Its +Z end is a vertical drop, so set flush against a [steps]-stair's landing ([euroGapOffset]) it leads onto the stairs. */</ID>
     <ID>MaxLineLength:SkateparkShapes.kt$SkateparkShapes$fun</ID>
     <ID>MaxLineLength:SkateparkShapes.kt$SkateparkShapes$listOf(Vector3f(0f, 0.9f, -1.6f), Vector3f(0f, 0.9f, -0.5f), Vector3f(0f, 0.5f, 0.5f), Vector3f(0f, 0.5f, 1.6f))</ID>

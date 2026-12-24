@@ -85,12 +85,6 @@ class ScriptStatsQuestsHostsTest {
     fun Kotlin_StatsAndQuests_GiveTheSharedResults() = checkSameResults(KotlinScriptHost(), "p.kts", KOTLIN)
 
     @Test
-    fun Lua_StatsAndQuests_GiveTheSharedResults() = checkSameResults(LuaScriptHost(), "p.lua", LUA)
-
-    @Test
-    fun TypeScript_StatsAndQuests_GiveTheSharedResults() = typeScript { checkSameResults(it, "p.ts", TYPESCRIPT) }
-
-    @Test
     fun Lua_StatsOfNoEntity_ReportsTheLine() {
         play(LuaScriptHost(), "p.lua", "function onCreate(ctx)\n  ctx.stats.of(ctx.scene.find('Nobody'))\nend")
         assertTrue(said().any { "entity expected" in it && "p.lua:2" in it }, said().toString())

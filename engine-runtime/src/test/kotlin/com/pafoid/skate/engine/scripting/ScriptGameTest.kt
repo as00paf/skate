@@ -143,43 +143,6 @@ class ScriptGameTest {
     }
 
     @Test
-    fun LuaScript_SetsVolumeAndLanguage_RestoresSavedState_AndQuits() {
-        val source = """
-            local frame = 0
-            function onCreate(ctx)
-              ctx.events.on("saves.loaded", function()
-                local at = ctx.saves.get("at")
-                ctx.log.info("loaded " .. ctx.saves.get("coins") .. " " .. at.x .. " " .. at.z)
-                ctx.log.info("quit " .. tostring(ctx.game.quit()))
-              end)
-            end
-            function onUpdate(ctx, dt)
-              frame = frame + 1
-              if frame == 1 then
-                ctx.game.masterVolume = 0.5
-                local switched = tostring(ctx.game.setLanguage("fr"))
-                ctx.log.info("language " .. switched .. " " .. ctx.game.language .. " " .. ctx.game.masterVolume)
-                ctx.saves.set("coins", 7)
-                ctx.saves.set("at", { x = 1, y = 2, z = 3 })
-                ctx.log.info("save " .. tostring(ctx.saves.save("lua")))
-              elseif frame == 2 then
-                ctx.saves.set("coins", 0)
-                ctx.log.info("load " .. tostring(ctx.saves.load("lua")) .. " " .. ctx.saves.get("coins"))
-              end
-            end
-        """.trimIndent()
-        val game = Game("Player.lua", source, KotlinHost(object : Script {}))
-
-        repeat(3) { game.frame() }
-
-        val expected = listOf("language true fr 0.5", "save true", "load true 7", "loaded 7 1 3", "quit true")
-        assertEquals(expected, game.said())
-        assertEquals(0.5f, game.game.volume)
-        assertEquals("fr", game.game.language)
-        assertEquals(1, game.game.quits)
-    }
-
-    @Test
     fun LuaScript_ReadsAndSetsThePlayerSettings() {
         val source = """
             function onUpdate(ctx, dt)
