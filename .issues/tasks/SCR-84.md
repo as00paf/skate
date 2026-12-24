@@ -1,6 +1,6 @@
 id: SCR-84
 title: TypeScript scripts cannot switch scenes: ctx.scene.load and name are missing
-status: doing
+status: done
 priority: P1
 assignee: skate-scripting
 deps: 
