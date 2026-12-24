@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.data
 
 import com.pafoid.skate.engine.input.InputBinding
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -40,7 +41,7 @@ class EditorShortcutsTest {
     @Test
     fun Rebinding_ChangesTheDisplayedCombo() {
         val m = EditorInputMappings()
-        EditorShortcuts.FOCUS.binding!!.set(m, InputBinding(keyboardKey = GLFW.GLFW_KEY_F3))
+        EditorShortcuts.FOCUS.binding.orFail().set(m, InputBinding(keyboardKey = GLFW.GLFW_KEY_F3))
         assertEquals("F3", EditorShortcuts.FOCUS.display(m))
     }
 
@@ -51,7 +52,7 @@ class EditorShortcutsTest {
         assertEquals(bindings, catalogued, "every key in EditorInputMappings needs a catalog entry (label, scope) and vice versa")
 
         val m = EditorInputMappings()
-        EditorShortcuts.rebindable.forEach { it.binding!!.set(m, InputBinding(keyboardKey = GLFW.GLFW_KEY_F9)) }
+        EditorShortcuts.rebindable.forEach { it.binding.orFail().set(m, InputBinding(keyboardKey = GLFW.GLFW_KEY_F9)) }
         m.resetToDefault()
         assertEquals(EditorInputMappings(), m)
     }

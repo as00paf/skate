@@ -137,7 +137,7 @@ class CityGeneratorTest {
         val roof = File(projectDir, "Assets/Models/${first.slug}/chunk_0_0_roof.glb")
         val roofGuid = AssetMeta.read(roof).orFail().guid
         val wall = File(projectDir, "Assets/Materials/${first.slug}_wall.skmat")
-        wall.writeText(wall.readText().replace("concrete_simple", "metal")) // a user's restyle
+        wall.writeText(wall.readText().replace("concrete_simple", "metal"))
 
         assertEquals(emptyList<File>(), generator().outdatedCities(PhysicsBackend.JOLT), "Jolt uses mesh colliders too")
         assertEquals(listOf(first.snapshotFile), generator().outdatedCities(PhysicsBackend.SIMPLE))

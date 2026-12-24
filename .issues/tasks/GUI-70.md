@@ -1,6 +1,6 @@
 id: GUI-70
 title: Menus: the selection follows the mouse pointer, and scripts can read hover
-status: doing
+status: done
 priority: P2
 assignee: skate-gameui
 deps: 

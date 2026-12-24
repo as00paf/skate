@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.StringManager
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Vector2f
 import org.junit.jupiter.api.AfterEach
@@ -30,7 +31,7 @@ class AppearanceSettingsTest {
     @Test
     fun Apply_OverridesSpacingAndRounding_KeepsTheRestOfTheTheme() {
         val styled = AppearanceSettings.apply(theme, AppearanceSettings(density = Density.SPACIOUS, rounding = 2f))
-        val s = Density.SPACIOUS.spacing!!
+        val s = Density.SPACIOUS.spacing.orFail()
         assertEquals(Vector2f(s.framePaddingX, s.framePaddingY), styled.framePadding)
         assertEquals(Vector2f(s.itemSpacingX, s.itemSpacingY), styled.itemSpacing)
         assertEquals(Vector2f(s.windowPaddingX, s.windowPaddingY), styled.windowPadding)

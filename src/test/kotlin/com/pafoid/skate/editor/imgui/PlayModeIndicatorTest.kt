@@ -40,7 +40,6 @@ class PlayModeIndicatorTest {
 
     @Test
     fun band_StopsBeforeTheCornerButtons_WhenTheTextFits() {
-        // Buttons from x 250: 250 - 8 - 10 = 232 wide, enough for 200 + 2 * 4.
         assertEquals(PlayModeIndicator.Band(40f, 232f), PlayModeIndicator.band(10f, 40f, 300f, 200f, 4f, 250f, 60f, 8f))
     }
 

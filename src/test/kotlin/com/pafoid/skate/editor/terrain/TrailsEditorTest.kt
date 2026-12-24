@@ -110,7 +110,6 @@ class TrailsEditorTest {
             assertTrue(height > 0f && height <= sinkDepth * TrailOverlay.EXAGGERATION + 1e-4f)
             assertEquals(2f, t.from.z + 50f, TrailOverlay.BLOCK * TrailStore.TEXEL, "along the rut")
         }
-        // The rut's centre line is about as deep as sand sinks (the nearest texel centre is a little off the line)
         assertEquals(sinkDepth * TrailOverlay.EXAGGERATION, ticks.maxOf { it.to.y - it.from.y }, sinkDepth * TrailOverlay.EXAGGERATION * 0.15f)
     }
 

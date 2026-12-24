@@ -1,8 +1,8 @@
 id: CLI-75
 title: Input timelines can press raw keys and buttons, not only actions
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-input
 deps: 
 note: 
 created: 2026-12-24

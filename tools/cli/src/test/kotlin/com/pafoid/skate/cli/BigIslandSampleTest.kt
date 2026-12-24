@@ -16,6 +16,7 @@ import com.pafoid.skate.engine.ecs.systems.TerrainStreamingSystem
 import com.pafoid.skate.engine.ecs.systems.TerrainSystem
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.listeners.GamepadConstants
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.scripting.api.ScriptPhysics
 import com.pafoid.skate.engine.scripting.host.KotlinScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptError
@@ -59,8 +60,9 @@ class BigIslandSampleTest {
 
     private inner class Session {
         val scene: Scene = loadScene()
-        val terrain = scene.children.single { it.name == BigIslandTemplate.TERRAIN }.getComponent<TerrainComponent>()!!
-        val camera = scene.children.single { it.name == BigIslandTemplate.CAMERA }.getComponent<Transform>()!!
+        val terrain = scene.children.single { it.name == BigIslandTemplate.TERRAIN }
+            .requireComponent<TerrainComponent>()
+        val camera = scene.children.single { it.name == BigIslandTemplate.CAMERA }.requireComponent<Transform>()
         val input = TemplateInput(BigIslandTemplate.inputActions)
         val errors = mutableListOf<ScriptError>()
         private val build = TerrainSystem(debounceSeconds = 0f)
@@ -69,7 +71,8 @@ class BigIslandSampleTest {
             rings = StreamingRings(physics = 128f, detail = 256f),
         )
         val scatter = TerrainScatterEntitySystem(PrefabFileResolver(serializer, paths::localPath))
-        private val controller = scene.children.single { it.name == BigIslandTemplate.CONTROLLER }.getComponent<ScriptComponent>()!!
+        private val controller = scene.children.single { it.name == BigIslandTemplate.CONTROLLER }
+            .requireComponent<ScriptComponent>()
         private val runtime = ScriptRuntime(
             ScriptHostRegistry().apply { register(KotlinScriptHost()) },
             ScriptServices(input = input.script, physics = GroundPhysics { terrain }, saves = { saves }),
@@ -108,18 +111,20 @@ class BigIslandSampleTest {
         val crates get() = scatter.spawned(terrain)
 
         fun onPlateau(go: GameObject): Boolean {
-            val p = go.getComponent<Transform>()!!.translation
+            val p = go.requireComponent<Transform>().translation
             return p.distance(BigIslandTemplate.PLATEAU_X, p.y, BigIslandTemplate.PLATEAU_Z) < 100f
         }
 
         fun plateauCrates() = crates.filter(::onPlateau)
 
-        fun keyOf(go: GameObject): ScatterItemKey = go.getComponent<ScatterItem>()!!.key!!
+        fun keyOf(go: GameObject): ScatterItemKey =
+            checkNotNull(go.requireComponent<ScatterItem>().key) { "${go.name} has no key" }
 
         fun spawnedKeys() = crates.mapNotNull { it.getComponent<ScatterItem>()?.key }.toSet()
 
         fun lookAt(crate: GameObject) {
-            val target = Vector3f(crate.getComponent<Transform>()!!.translation).add(0f, BigIslandTemplate.CRATE_SIZE / 2f, 0f)
+            val target = Vector3f(crate.requireComponent<Transform>().translation)
+                .add(0f, BigIslandTemplate.CRATE_SIZE / 2f, 0f)
             camera.translation.set(target).add(0f, 6f, 8f)
             val dir = Vector3f(target).sub(camera.translation).normalize()
             camera.rotation.set(Math.toDegrees(asin(-dir.y).toDouble()).toFloat(), Math.toDegrees(atan2(dir.x, -dir.z).toDouble()).toFloat(), 0f)
@@ -158,7 +163,7 @@ class BigIslandSampleTest {
     fun BrokenThrownAndTakenCrates_StayThatWay_AcrossUnloadSaveAndLoad() {
         val play = Session()
         play.until("crates spawn on the plateau") { play.plateauCrates().size >= 3 }
-        val (broken, thrown, taken) = play.plateauCrates().sortedBy { it.getComponent<Transform>()!!.translation.x }.let {
+        val (broken, thrown, taken) = play.plateauCrates().sortedBy { it.requireComponent<Transform>().translation.x }.let {
             Triple(it.first(), it.last(), it[it.size / 2])
         }
         val brokenKey = play.keyOf(broken)
@@ -168,24 +173,25 @@ class BigIslandSampleTest {
 
         play.lookAt(broken)
         play.frame()
-        val status = play.text(BigIslandTemplate.STATUS_TEXT).getComponent<UITextComponent>()!!
+        val status = play.text(BigIslandTemplate.STATUS_TEXT).requireComponent<UITextComponent>()
         assertEquals("bigisland.aim.crate", status.key, "the crosshair is on a crate")
         play.frame(B)
         assertTrue(broken.isDead, "B broke the crate under the crosshair")
         assertEquals(ScatterRecordKind.DESTROYED, store.record(brokenKey)?.kind)
-        assertEquals("bigisland.broken", play.text(BigIslandTemplate.MESSAGE_TEXT).getComponent<UITextComponent>()!!.key)
-        assertTrue(play.text(BigIslandTemplate.MESSAGE_TEXT).getComponent<UIElementComponent>()!!.visible)
+        val message = play.text(BigIslandTemplate.MESSAGE_TEXT)
+        assertEquals("bigisland.broken", message.requireComponent<UITextComponent>().key)
+        assertTrue(message.requireComponent<UIElementComponent>().visible)
 
-        val start = Vector3f(thrown.getComponent<Transform>()!!.translation)
+        val start = Vector3f(thrown.requireComponent<Transform>().translation)
         play.lookAt(thrown)
         play.frame(button = GamepadConstants.BUTTON_Y)
         repeat(240) { play.frame() }
-        val landed = Vector3f(thrown.getComponent<Transform>()!!.translation)
+        val landed = Vector3f(thrown.requireComponent<Transform>().translation)
         assertTrue(landed.distance(start) > 5f, "the gamepad's Y threw the crate: from $start to $landed")
-        val ground = play.terrain.runtime.heightField!!.heightAt(landed.x, landed.z)
+        val ground = checkNotNull(play.terrain.runtime.heightField).heightAt(landed.x, landed.z)
         assertEquals(ground, landed.y, 0.3f, "the thrown crate rests on the ground")
 
-        assertTrue(taken.getComponent<ScatterItem>()!!.detach())
+        assertTrue(taken.requireComponent<ScatterItem>().detach())
         assertEquals(ScatterRecordKind.TAKEN, store.record(takenKey)?.kind)
 
         val plateauView = Vector3f(play.camera.translation)
@@ -205,7 +211,8 @@ class BigIslandSampleTest {
         val next = Session()
         next.until("crates spawn on the plateau") { next.plateauCrates().size >= 3 && brokenKey in next.spawnedKeys() && takenKey in next.spawnedKeys() }
         next.frame(F9)
-        assertEquals("bigisland.loaded", next.text(BigIslandTemplate.MESSAGE_TEXT).getComponent<UITextComponent>()!!.key)
+        val loadedMessage = next.text(BigIslandTemplate.MESSAGE_TEXT).requireComponent<UITextComponent>()
+        assertEquals("bigisland.loaded", loadedMessage.key)
         next.until("the loaded state respawns the plateau") { next.plateauCrates().size >= 3 && next.crates.any { it.near(landed) } }
         assertTrue(brokenKey !in next.spawnedKeys(), "the broken crate stays gone after load")
         assertTrue(takenKey !in next.spawnedKeys(), "the taken crate stays gone after load")
@@ -213,5 +220,5 @@ class BigIslandSampleTest {
         next.stop()
     }
 
-    private fun GameObject.near(p: Vector3f) = getComponent<Transform>()!!.translation.distance(p) < 0.5f
+    private fun GameObject.near(p: Vector3f) = requireComponent<Transform>().translation.distance(p) < 0.5f
 }

@@ -17,7 +17,6 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.util.concurrent.Executor
 
-/** Typing an API call's `(` in the script editor shows the engine's SignatureHelp above the caret. */
 class SignatureHintWidgetTest {
     private val provider = ApiCompletionProvider(LanguageProfiles.KOTLIN)
     private val direct = Executor { it.run() }
@@ -38,7 +37,6 @@ class SignatureHintWidgetTest {
 
     private fun strings(locale: String) = StringManager(mockk(relaxed = true), locale).apply { loadStrings(Assets.Strings.EDITOR_STRINGS) }
 
-    /** One editor frame: the hint controller follows the document, then the widget draws above the caret. */
     private fun frame(hints: SignatureHints, widget: SignatureHintWidget, text: String, caret: Int) {
         ImGui.newFrame()
         ImGui.begin("Script Editor")
@@ -48,7 +46,6 @@ class SignatureHintWidgetTest {
         ImGui.render()
     }
 
-    /** Types [typed] at the end of [before] (followed by [after]) the way the editor does: char callback, then a frame. */
     private fun type(hints: SignatureHints, widget: SignatureHintWidget, before: String, typed: String, after: String = ""): String {
         var text = before
         for (c in typed) {
@@ -68,7 +65,6 @@ class SignatureHintWidgetTest {
         frame(hints, widget, "$prefix }", prefix.length)
         assertTrue(widget.lastShown.isEmpty(), "no hint before '('")
 
-        // Bracket auto-close puts ')' after the caret.
         val afterParen = type(hints, widget, prefix, "(", ") }")
         assertEquals(
             listOf("fun on(name: String, handler: (Any?) -> Unit): Unit", "Parameter 1 of 2"),
@@ -95,7 +91,7 @@ class SignatureHintWidgetTest {
         val text = type(hints, widget, "onCreate { ctx -> ctx.scene.find", "(", ") }")
         assertTrue(widget.lastShown.isNotEmpty())
 
-        frame(hints, widget, "$text) }", text.length + 1) // caret after ')'
+        frame(hints, widget, "$text) }", text.length + 1)
         assertNull(hints.current)
         assertFalse(hints.isTracking)
         assertTrue(widget.lastShown.isEmpty())

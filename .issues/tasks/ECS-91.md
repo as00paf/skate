@@ -1,6 +1,6 @@
 id: ECS-91
 title: Saving a scene outside Scenes/ writes the wrong file and can overwrite another scene
-status: doing
+status: done
 priority: P0
 assignee: skate-assets
 deps: 

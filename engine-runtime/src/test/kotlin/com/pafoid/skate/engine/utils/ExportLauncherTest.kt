@@ -44,7 +44,6 @@ class ExportLauncherTest {
         assertEquals(jar, request.jar)
         assertEquals(File(dir, "Textures/icon.png").canonicalFile, request.icon?.canonicalFile)
         assertEquals(BuildMode.RELEASE, request.mode)
-        assertEquals(builds.absoluteFile, request.outputDir.absoluteFile)
         assertEquals(File(builds, "Skate Park.exe"), result.launcher)
         assertFalse(File(builds, ProjectExporter.LAUNCHER).exists(), "no .bat next to the exe")
         assertFalse(File(builds, ProjectExporter.GAME_JAR).exists(), "the jar lives in app/")

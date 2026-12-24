@@ -83,7 +83,6 @@ object FpsArenaTemplate : ProjectTemplate {
     const val WALL_HEIGHT = 7f
     const val WALL_THICKNESS = 0.5f
     const val PLATFORM_HEIGHT = 2.5f
-    /** The holding pen's floor top, far enough below the arena that waiting enemies neither see nor hear it. */
     const val PEN_Y = -60f
 
     const val PLAYER_HEALTH = 100f
@@ -99,20 +98,17 @@ object FpsArenaTemplate : ProjectTemplate {
         SHOOTER("Shooter", 75f, Vector4f(0.25f, 0.45f, 0.9f, 1f)),
     }
 
-    /** Enemy kinds per wave, in order. The script names each enemy [enemyName] and counts the waves from it. */
     val WAVES: List<List<EnemyKind>> = listOf(
         listOf(EnemyKind.RUSHER, EnemyKind.RUSHER, EnemyKind.SHOOTER),
         listOf(EnemyKind.RUSHER, EnemyKind.RUSHER, EnemyKind.RUSHER, EnemyKind.SHOOTER, EnemyKind.SHOOTER),
         List(4) { EnemyKind.RUSHER } + List(4) { EnemyKind.SHOOTER },
     )
 
-    /** Where a wave's enemies enter, in order (feet height), all at least 14 m from [START]. */
     val SPAWNS: List<Vector3f> = listOf(
         Vector3f(-12f, 0f, 12f), Vector3f(12f, 0f, 12f), Vector3f(0f, PLATFORM_HEIGHT, 12f), Vector3f(-6f, 0f, 7f),
         Vector3f(6f, 0f, 7f), Vector3f(-13f, 0f, 1f), Vector3f(13f, 0f, 1f), Vector3f(0f, 0f, 7f),
     )
 
-    /** 1-based [wave], 0-based [index]: `Enemy_2_0` is wave 2's first enemy. */
     fun enemyName(wave: Int, index: Int) = "Enemy_${wave}_$index"
 
     val RUSHER_PROFILE: AiProfile get() = AiProfile(
@@ -128,7 +124,6 @@ object FpsArenaTemplate : ProjectTemplate {
     val START_WEAPONS = listOf(WeaponSamples.PISTOL, WeaponSamples.RIFLE)
     val START_AMMO = mapOf(WeaponSamples.AMMO_PISTOL to 36, WeaponSamples.AMMO_RIFLE to 90)
 
-    /** Pickups around the arena, clear of the cover boxes and crates. */
     val PICKUPS: List<PickupSpec> = listOf(
         PickupSpec(
             "Pickup_Shotgun", Vector3f(-11f, 0.3f, -2f),
@@ -193,8 +188,13 @@ object FpsArenaTemplate : ProjectTemplate {
     fun rusherFists() = AttackComponent(AttackKind.MELEE, cooldown = 1f, damage = 10f, range = 1.6f, radius = 0.5f, height = 1.2f)
     fun shooterGun() = AttackComponent(AttackKind.RANGED, cooldown = 0.3f, damage = 5f, range = 22f, height = 1.45f)
 
-    /** A static axis-aligned box, or a ramp tilted by [roll] degrees about Z. */
-    data class ArenaBox(val name: String, val center: Vector3f, val half: Vector3f, val color: Vector4f, val roll: Float = 0f)
+    data class ArenaBox(
+        val name: String,
+        val center: Vector3f,
+        val half: Vector3f,
+        val color: Vector4f,
+        val roll: Float = 0f,
+    )
 
     private val FLOOR = Vector4f(0.42f, 0.44f, 0.48f, 1f)
     private val WALL = Vector4f(0.7f, 0.72f, 0.76f, 1f)
@@ -204,7 +204,6 @@ object FpsArenaTemplate : ProjectTemplate {
     private val YELLOW = Vector4f(1f, 0.85f, 0.1f, 1f)
     private val RED = Vector4f(1f, 0.35f, 0.3f, 1f)
 
-    /** The ramps rise along X from the floor at |x| = 10 to the platform's edge at |x| = 4. */
     private const val RAMP_RUN = 6f
     private const val RAMP_HALF_THICKNESS = 0.15f
     private const val COVER_HALF_HEIGHT = 0.55f
@@ -222,7 +221,6 @@ object FpsArenaTemplate : ProjectTemplate {
         add(ArenaBox("Platform", Vector3f(0f, PLATFORM_HEIGHT / 2f, 12f), Vector3f(4f, PLATFORM_HEIGHT / 2f, 3f), PLATFORM))
         val angle = Math.toDegrees(atan2(PLATFORM_HEIGHT, RAMP_RUN).toDouble()).toFloat()
         val halfLength = sqrt(RAMP_RUN * RAMP_RUN + PLATFORM_HEIGHT * PLATFORM_HEIGHT) / 2f
-        // Lowered so the ramp's top face, not its centre, runs from the floor to the platform's top.
         val y = PLATFORM_HEIGHT / 2f - RAMP_HALF_THICKNESS / cos(Math.toRadians(angle.toDouble())).toFloat()
         add(ArenaBox("Ramp_West", Vector3f(-4f - RAMP_RUN / 2f, y, 12f), Vector3f(halfLength, RAMP_HALF_THICKNESS, 1.5f), PLATFORM, roll = angle))
         add(ArenaBox("Ramp_East", Vector3f(4f + RAMP_RUN / 2f, y, 12f), Vector3f(halfLength, RAMP_HALF_THICKNESS, 1.5f), PLATFORM, roll = -angle))
@@ -301,7 +299,6 @@ object FpsArenaTemplate : ProjectTemplate {
     override val ownFiles = scripts.keys.map { "Assets/Scripts/$it" } + ProjectActionSet.DEFAULT_PATH +
         WeaponSamples.OWNED_FILES + FpsArenaModels.PATHS
 
-    /** Walking, looking and jumping are the engine's character actions. */
     override val inputActions = ProjectActionSet(
         actions = listOf(
             ProjectAction(
@@ -354,7 +351,6 @@ object FpsArenaTemplate : ProjectTemplate {
 
     private fun material(color: Vector4f) = Material(baseColor = Vector4f(color), roughnessFactor = 0.8f)
 
-    // The cube model spans -1..1, scaled by the half extents; Bullet scales the unit box collider with the transform.
     private fun solid(b: ArenaBox) = GameObject(b.name)
         .addComponent(Transform(Vector3f(b.center), Vector3f(b.half)).also { it.rotation.z = b.roll })
         .addComponent(RenderComponent(`3dModel`(EngineDefaults.Models.CUBE), material(b.color)))
@@ -381,7 +377,6 @@ object FpsArenaTemplate : ProjectTemplate {
             }
         }
 
-    /** Facing the player's start. */
     private fun enemy(prefabs: PrefabsGenerator, name: String, kind: EnemyKind, at: Vector3f): GameObject {
         val clips = listOf(EngineDefaults.Animations.IDLE_0, EngineDefaults.Animations.RUNNING, EngineDefaults.Animations.JUMP, EngineDefaults.Animations.FALLING_IDLE)
         val feet = Vector3f(at).add(0f, 0.05f, 0f)
@@ -410,7 +405,6 @@ object FpsArenaTemplate : ProjectTemplate {
         followSharpness = CAMERA_SHARPNESS,
     )
 
-    /** Wave 1 on the spawns; the later waves in a row in the pen, a wave per line. */
     fun enemyStart(wave: Int, index: Int): Vector3f =
         if (wave == 1) Vector3f(SPAWNS[index % SPAWNS.size])
         else Vector3f(-20f + 2.5f * index, PEN_Y, -6f + 4f * (wave - 2))

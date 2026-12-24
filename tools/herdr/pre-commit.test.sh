@@ -236,6 +236,50 @@ sed -i '$d' "$work/wt/$main/U.kt"
 git -C "$work/wt" add -A
 merge_commit "merge keeping each parent's comments" pass
 
+# amend <name> <expect: pass|reject> <content> [git commit option...]: amends the worktree's commit with this U.kt.
+amend() {
+  local name=$1 expect=$2 out rc=0
+  printf '%s\n' "$3" >"$work/wt/$main/U.kt"
+  shift 3
+  git -C "$work/wt" add -A
+  out=$(git -C "$work/wt" commit -q --no-edit "${@:---amend}" 2>&1) || rc=$?
+  if [[ $expect == pass ]]; then
+    ((rc == 0)) && pass "$name" || fail "$name: rejected: $out"
+  else
+    ((rc != 0)) && [[ $out == *"rule 13"* ]] && pass "$name" || fail "$name: accepted, or another error: $out"
+    git -C "$work/wt" reset -q --hard HEAD
+  fi
+}
+amend "amending a merge without a new comment" pass '// branch
+package a
+// base
+fun u() = 2
+
+fun v() = 1
+// master'
+try "deleting comments before an amend" pass "$work/wt" $main/U.kt 'package a
+fun u() = 2'
+amend "an amend that puts back a comment its commit deleted" pass '// branch
+package a
+// base
+fun u() = 3'
+amend "an abbreviated --amend" pass '// branch
+package a
+// base
+fun u() = 4
+// master' --am
+amend "an amend adding a comment" reject '// branch
+package a
+// base
+// new
+fun u() = 4
+// master'
+try "a commit after the amend" pass "$work/wt" $main/U.kt 'package a
+fun u() = 5'
+amend "a commit, not an amend, that puts a comment back" reject '// branch
+package a
+fun u() = 5' -m --
+
 git init -q -b master "$work/new"
 cp -r "$repo/tools" "$repo/settings.gradle" "$work/new/"
 git -C "$work/new" config user.email t@t
@@ -243,6 +287,11 @@ git -C "$work/new" config user.name t
 git -C "$work/new" config core.hooksPath tools/herdr/hooks
 try "first commit of a repository" pass "$work/new" $engine/A.kt '/** KDoc. */
 class A'
+printf 'class A\n// x\n' >"$work/new/$engine/A.kt"
+git -C "$work/new" add -A
+rc=0; out=$(git -C "$work/new" commit -q --amend --no-edit 2>&1) || rc=$?
+((rc != 0)) && [[ $out == *"$engine/A.kt:2: comment"* ]] && pass "amending the first commit of a repository" ||
+  fail "amending the first commit: $out"
 
 echo
 if ((fails)); then echo "$fails failure(s)" >&2; exit 1; fi
