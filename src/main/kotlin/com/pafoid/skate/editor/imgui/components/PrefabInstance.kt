@@ -20,11 +20,6 @@ import com.pafoid.skate.engine.ecs.prefab.PrefabService
 import imgui.ImGui
 import java.io.File
 
-/**
- * The prefab instance inspector: the prefab id, then the properties this object changes from its prefab (`overrides`),
- * each with Apply (write it into the prefab) and Revert (back to the prefab's value), and Apply all / Revert all above
- * the list.
- */
 private const val APPLY = "inspector.prefab.apply"
 private const val REVERT = "inspector.prefab.revert"
 private const val APPLY_ALL = "inspector.prefab.apply_all"
@@ -44,7 +39,6 @@ fun PrefabInstance.imgui(engine: Engine) {
         return
     }
     val asset = state.asset
-    // Stable ids and the shared tooltip helper; the pair wraps in a narrow dock instead of widening it.
     ImGui.beginDisabled(asset == null)
     val applyAll = strings.tipped(MImGui.fitButton(strings.label(APPLY_ALL)), APPLY_ALL)
     MImGui.sameLineIfFits(MImGui.buttonWidth(strings.label(REVERT_ALL)))

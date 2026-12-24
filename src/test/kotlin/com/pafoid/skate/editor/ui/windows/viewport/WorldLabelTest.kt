@@ -7,9 +7,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** Placing the wheel gizmo's "Front" label over the viewport image. */
 class WorldLabelTest {
-    /** At the origin looking down -Z, 90 degree vertical field of view, square image. */
     private val camera = CameraComponent().apply {
         view.identity()
         projection.setPerspective(Math.toRadians(90.0).toFloat(), 1f, 0.1f, 100f)

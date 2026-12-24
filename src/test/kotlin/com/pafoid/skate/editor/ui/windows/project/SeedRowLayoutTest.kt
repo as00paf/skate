@@ -50,7 +50,6 @@ class SeedRowLayoutTest {
 
     @Test
     fun SeedRow_ZeroOrNegativeColumn_KeepsAPositiveFieldWidth() {
-        // ImGui reads 0 as the default width and negatives as right-aligned, both wider than the column.
         assertEquals(1f, SeedRowLayout.compute(0f, button, spacing).fieldWidth)
         assertEquals(1f, SeedRowLayout.compute(-20f, button, spacing).fieldWidth)
     }

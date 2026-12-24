@@ -81,7 +81,6 @@ class PrefabThumbnailMaterialTest {
         assertNull(PrefabThumbnailMaterial.texturePath(MaterialType.METAL, resolver))
         val copy = projectCopy(MaterialType.METAL)
 
-        // Per-frame calls read the cached index, they do not walk the project again
         assertNull(PrefabThumbnailMaterial.texturePath(MaterialType.METAL, resolver))
         resolver.invalidate()
         assertEquals(copy.absolutePath, PrefabThumbnailMaterial.texturePath(MaterialType.METAL, resolver))

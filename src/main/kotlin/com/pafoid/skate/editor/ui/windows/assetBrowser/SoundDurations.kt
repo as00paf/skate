@@ -5,10 +5,8 @@ import com.pafoid.skate.engine.audio.PcmStreamDecoder
 import com.pafoid.skate.engine.audio.WavDecoder
 import java.io.File
 
-/** Sound lengths for the Sounds tab, computed on an IO worker without creating OpenAL buffers. */
 object SoundDurations {
 
-    /** Seconds of audio in [file]: WAV from its header, OGG/MP3 by streaming through the decoder (no full PCM copy). */
     fun of(file: File): Float = when (file.extension.lowercase()) {
         "wav" -> WavDecoder(file).use { it.seconds.toFloat() }
         else -> PcmDecoders.open(file.absolutePath).use(::count)

@@ -95,7 +95,6 @@ object ImGuiStyleManager {
 
     fun fontScale(themeScale: Float, uiScale: Float): Float = themeScale * uiScale
 
-    /** Forgets what is applied (a new ImGui context starts with ImGui's default style), so [sync] reapplies. */
     fun invalidate() {
         appliedId = null
         appliedAppearance = null
@@ -122,8 +121,6 @@ object ImGuiStyleManager {
             scrollbarRounding = s.rounding
             tabRounding = s.rounding
 
-            // The setters, not `windowPadding.set(...)`: imgui-java's ImVec2 getters return copies, so writing to them
-            // never reached ImGui and every theme ran with ImGui's default spacing.
             setWindowPadding(s.windowPadding.x, s.windowPadding.y)
             setFramePadding(s.framePadding.x, s.framePadding.y)
             setItemSpacing(s.itemSpacing.x, s.itemSpacing.y)
@@ -200,7 +197,6 @@ object ImGuiStyleManager {
             setColor(NavWindowingDimBg, t.navWindowingDimBg)
             setColor(ModalWindowDimBg, t.modalDimBg)
 
-            // Tables and docking: without these, ImGui's dark defaults showed in light themes.
             setColor(TableHeaderBg, t.header)
             setColor(TableBorderStrong, t.border)
             setColor(TableBorderLight, t.border.withAlpha(0.5f))

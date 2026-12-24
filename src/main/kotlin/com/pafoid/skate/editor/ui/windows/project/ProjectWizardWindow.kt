@@ -62,23 +62,18 @@ class ProjectWizardWindow(
 
     override fun imgui() = modal.render()
 
-    /** What the dialog's close (X) does: Cancel, which hides the wizard and creates nothing. */
     internal fun pressClose(): Boolean = modal.pressClose()
 
     override fun onClosed() {
         wizard.recheckSuggestion()
     }
 
-    /**
-     * A real modal, the template cards, the form, then the standard footer [Open Project] [Cancel] [Create Project].
-     */
     private val modal = object : EditorModal(stringManager, Icons.PLUS, minWidth = TEMPLATES_WIDTH + SETTINGS_WIDTH + 24f) {
         override val titleKey = "wizard.project.title"
         override val wantsOpen: Boolean get() = isOpen.get()
         override val helpWindow: EditorWindow get() = this@ProjectWizardWindow
 
         override fun content() {
-            // Hidden from outside this frame (the project was created or opened): close the popup with it.
             if (!isOpen.get()) {
                 ImGui.closeCurrentPopup()
                 return
@@ -97,7 +92,6 @@ class ProjectWizardWindow(
                 projectPathInput.set("")
                 customFps.set(60)
             },
-            // Stays open until the project exists: a successful create hides the wizard.
             FooterButton("wizard.project.create", FooterButton.Role.PRIMARY, enabled = wizard.canCreate(), closes = false) {
                 createProject()
             },
@@ -136,15 +130,12 @@ class ProjectWizardWindow(
     }
 
     private fun renderNameAndLocation() {
-        // Default once, then the field is the user's (typing and Browse used to be overwritten every frame).
         if (projectPathInput.get().isBlank()) projectPathInput.set(defaultLocation())
         wizard.setProjectLocation(projectPathInput.get())
-        // The template's name, unique in the location, until the user types their own (not while typing)
         if (!nameFieldActive) wizard.nameSuggestion()?.let { projectNameInput.set(it) }
 
         ImGui.text(stringManager.getString("wizard.project.name"))
         ImGui.pushItemWidth(350f)
-        // The name used to be reset to "test" every frame, so typing had no effect.
         ImGui.inputText("##ProjectName", projectNameInput, ImGuiInputTextFlags.AutoSelectAll)
         nameFieldActive = ImGui.isItemActive()
         Tooltips.text(stringManager.getString("wizard.project.name.tooltip"))
@@ -190,11 +181,9 @@ class ProjectWizardWindow(
     private fun renderSettings() {
         renderTargetFps()
         renderPhysicsBackend()
-        // Graphics backend of exported games; the editor itself stays on OpenGL.
         GraphicsBackendField.render(stringManager, wizard.graphicsBackend)?.let { wizard.graphicsBackend = it }
         renderSplash()
 
-        // Copy the engine defaults or reference them; applied once, not stored.
         toggleSetting("wizard.project.copy_engine_defaults", wizard.copyEngineDefaults) { wizard.copyEngineDefaults = it }
         toggleSetting("wizard.project.ai_files", wizard.includeAiFiles) { wizard.includeAiFiles = it }
         toggleSetting("wizard.project.version_control", wizard.versionControl) { wizard.versionControl = it }
@@ -268,7 +257,6 @@ class ProjectWizardWindow(
     }
 
     private fun renderProjectStructurePreview() {
-        // Draw boxed panel for project structure
         val structureItems = wizard.getProjectStructureItems()
         val panelPadding = 8f
         val itemHeight = 18f
@@ -276,7 +264,6 @@ class ProjectWizardWindow(
         val panelHeight = headerHeight + (structureItems.size * itemHeight) + (panelPadding * 3)
         val panelWidth = STRUCTURE_PANEL_WIDTH
 
-        // Draw panel background with border
         ImGui.pushStyleColor(ImGuiCol.Border, 0.35f, 0.35f, 0.35f, 1f)
         ImGui.pushStyleColor(ImGuiCol.ChildBg, 0.1f, 0.1f, 0.1f, 0.6f)
         ImGui.beginChild("StructurePanel", panelWidth, panelHeight, true, ImGuiWindowFlags.None)
@@ -287,7 +274,6 @@ class ProjectWizardWindow(
         ImGui.separator()
         ImGui.spacing()
 
-        // Structure items with icons and colored text
         val projectName = wizard.projectName.ifBlank { stringManager.getString("wizard.project.default_project_name") }
 
         ImGui.pushStyleColor(ImGuiCol.Text, 0.9f, 0.8f, 0.4f, 1f)

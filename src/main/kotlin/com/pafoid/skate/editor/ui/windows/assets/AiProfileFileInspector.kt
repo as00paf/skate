@@ -48,13 +48,8 @@ class AiProfileFileDraft {
     fun text(): String = profile.encode()
 }
 
-/**
- * The Properties window section for an `.aiprofile`: an enemy's tuning, the rows the Enemy AI inspector shows, with
- * Revert and Apply (an undoable [AssetOps.saveConfigFile]).
- */
 class AiProfileFileInspector(
     private val strings: StringManager,
-    /** Writes the file (the editor runs the save config file operation); true when it was written. */
     private val save: (File, String) -> Boolean = AssetOps::writeConfigFile,
 ) : FileInspector {
     internal val draft = AiProfileFileDraft()

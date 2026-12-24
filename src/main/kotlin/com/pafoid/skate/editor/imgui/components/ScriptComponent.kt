@@ -19,19 +19,15 @@ import java.util.IdentityHashMap
 
 private val pathBuffers = HashMap<ScriptComponent, ImString>()
 
-/** Text buffers of String parameters, per component and name, so typing survives frames until the commit. */
 private val textBuffers = IdentityHashMap<ScriptComponent, HashMap<String, ImString>>()
 
-/** Values held between frames while a parameter widget is active (typed or dragged); committed on release. */
 private val drafts = IdentityHashMap<ScriptComponent, HashMap<String, String>>()
 
-/** Call right after the widget: keeps [raw] as the draft while it is active; returns it once the edit is released. */
 private fun track(drafts: HashMap<String, String>, name: String, raw: String): String? {
     if (ImGui.isItemActive()) drafts[name] = raw else drafts.remove(name)
     return raw.takeIf { ImGui.isItemDeactivatedAfterEdit() }
 }
 
-/** Declared parameters of a script file, re-read only when the file changes on disk. */
 internal object ScriptParameterCache {
     private class Entry(val modified: Long, val length: Long, val parameters: List<ScriptParameter>)
 
@@ -54,7 +50,6 @@ fun ScriptComponent.imgui(engine: Engine) {
     ImGui.pushID(System.identityHashCode(this))
     val buffer = pathBuffers.getOrPut(this) { ImString(path, 512) }
     if (!ImGui.isAnyItemActive() && buffer.get() != path) buffer.set(path)
-    // One undoable change when the edit ends (Enter or focus leaves), not a direct write per keystroke
     val committed = MImGui.field(strings.getString("lbl.script_editor.path"), "path") {
         ImGui.inputText("##value", buffer)
         ImGui.isItemDeactivatedAfterEdit()
@@ -94,7 +89,6 @@ private fun ScriptComponent.parametersImgui(engine: Engine) {
             }
             ScriptParameterType.STRING -> {
                 val held = drafts.getOrPut(this) { HashMap() }
-                // Resizable: a long value is not cut at the buffer's first size
                 val text = textBuffers.getOrPut(this) { HashMap() }.getOrPut(p.name) { ImString(value, 256).apply { inputData.isResizable = true } }
                 if (p.name !in held && text.get() != value) text.set(value)
                 val edited = MImGui.field(p.name, p.name) {
@@ -130,7 +124,6 @@ private fun ScriptComponent.parametersImgui(engine: Engine) {
         Tooltips.text(strings.getString("lbl.script_params.unused.tooltip"))
         unused.forEach { key ->
             ImGui.pushID("unused:$key")
-            // The button first, so a long value cannot push it out of a narrow dock; the value wraps
             if (strings.tipped(ImGui.smallButton(strings.getString("btn.script_params.remove")), "btn.script_params.remove")) {
                 commit(LinkedHashMap(properties).apply { remove(key) })
             }

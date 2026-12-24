@@ -16,7 +16,6 @@ class ThumbnailScalerTest {
 
     @Test
     fun Downscale_AveragesEachBox() {
-        // 2x2 RGBA: black, white / white, black -> one grey pixel
         val src = ByteBuffer.allocate(16)
         listOf(0, 255, 255, 0).forEachIndexed { i, v -> repeat(3) { c -> src.put(i * 4 + c, v.toByte()) }; src.put(i * 4 + 3, 255.toByte()) }
         val dst = ByteBuffer.allocate(4)

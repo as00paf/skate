@@ -7,7 +7,6 @@ import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 import imgui.flag.ImGuiCol
 
-/** The Game View toolbar's Record input button: red while a take runs, greyed where Play cannot start. */
 object RecordInputButton {
     fun render(
         stringManager: StringManager,

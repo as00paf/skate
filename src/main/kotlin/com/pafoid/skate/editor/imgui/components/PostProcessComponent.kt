@@ -18,16 +18,11 @@ import com.pafoid.skate.engine.render.renderer.passes.PostEffect
 import com.pafoid.skate.engine.render.renderer.passes.PostProcessQuality
 import imgui.ImGui
 
-/**
- * One edit gesture of the post-processing editors: values are written live for the preview while a slider moves, and
- * the state from before the first change is kept so the finished gesture is one undo step.
- */
 internal class PostProcessGesture<T : Any> {
     private var before: T? = null
 
     val isOpen: Boolean get() = before != null
 
-    /** A widget changed the edited state; [current] is the state before this change (kept only for the first). */
     fun changed(current: T) {
         if (before == null) before = current
     }
@@ -49,9 +44,6 @@ internal interface PostProcessRowSink {
 
 internal const val POST_PROCESS_KEY = "lbl.post_process"
 
-/**
- * The effect sections and parameter rows shared by the Post-Processing window and the [PostProcessComponent] inspector.
- */
 internal fun postProcessRows(
     strings: StringManager,
     scope: String,
@@ -109,10 +101,6 @@ private fun row(
 
 private const val DRAG_STEPS = 400f
 
-/**
- * Scene-scope editing of [scene]'s overrides, shared by the window's This scene tab and the inspector: Add / Remove
- * scene override, per-field override boxes and values.
- */
 internal fun postProcessSceneEditor(
     engine: Engine,
     scene: Scene,
@@ -131,7 +119,6 @@ internal fun postProcessSceneEditor(
     }
 
     val defaults = config.projectDefaults
-    // Overridden rows show the scene's value even when the component is disabled (it is still what is saved)
     val shown = component.overrides.fold(defaults) { p, param -> p.withValueOf(param, component.values) }
     postProcessRows(strings, "scene", shown, component.overrides, config.quality, object : PostProcessRowSink {
         override fun value(param: PostProcessParam, edited: PostProcessProfile) {
@@ -150,7 +137,6 @@ internal fun postProcessSceneEditor(
             setScenePostProcess(scene, before, component.state())
         }
     })
-    // A drag that ended without a deactivation (window closed, scene switched) still becomes one edit
     if (gesture.isOpen && !ImGui.isAnyItemActive()) {
         gesture.finish()?.let { setScenePostProcess(scene, it, component.state()) }
     }

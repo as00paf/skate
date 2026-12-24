@@ -31,11 +31,6 @@ import imgui.ImGui
 import imgui.flag.ImGuiDir
 import imgui.type.ImInt
 
-/**
- * Terrain inspector: presets and reroll, the sculpt / paint / stamp tools, the recipe, material layers, biomes and
- * climate ([TerrainSettingsInspector]), the terrain asset and the stamp list, then an Advanced section with the raw
- * settings (reflected, undone by the inspector tracker) and the reroll controls.
- */
 fun TerrainComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
     val state = TerrainToolState.shared
@@ -45,13 +40,11 @@ fun TerrainComponent.imgui(engine: Engine) {
         TerrainStampDraft.clear()
     }
 
-    // A streamed terrain wants a 4 km draw distance, as the ocean does
     if (isStreamed()) drawDistanceNote(engine, engine.sceneManager.currentScene)
     memoryNote(engine)
     presetRow(engine)
     MImGui.sameLineIfFits(MImGui.buttonWidth(strings.label("component.TerrainComponent.reroll")))
     if (strings.tipped(MImGui.fitButton(strings.label("component.TerrainComponent.reroll")), "component.TerrainComponent.reroll")) {
-        // Edited chunks keep their heights on the new ground, so warn and offer to discard them
         if (runtime.hasEdits) TerrainRerollModal.of(engine).ask(this) else reroll()
     }
     TerrainRerollModal.of(engine).render()
@@ -81,10 +74,6 @@ private fun TerrainComponent.advancedSection(engine: Engine) {
     reflectedImgui(engine, skip = SKIPPED_FIELDS + SETTING_FIELDS)
 }
 
-/**
- * On a streamed terrain, says when the detail radius was reduced to fit the memory budget and how many edited chunks
- * are kept loaded until the terrain is saved, with a Save button.
- */
 private fun TerrainComponent.memoryNote(engine: Engine) {
     val strings = engine.stringManager
     val system = engine.systemManager.getSystem<TerrainStreamingSystem>()
@@ -168,7 +157,6 @@ private fun TerrainComponent.presetRow(engine: Engine) {
         ImGui.combo("##preset", presetIndex, names, names.size)
     }
     Tooltips.show(strings, "component.TerrainComponent.preset.tooltip")
-    // Apply goes under the dropdown: side by side they overflowed a narrow dock
     if (strings.tipped(MImGui.fitButton(strings.label("component.TerrainComponent.applyPreset")), "component.TerrainComponent.applyPreset")) {
         TerrainEdits.applyPreset(this, TerrainPreset.entries[presetIndex.get()])
     }
@@ -176,7 +164,6 @@ private fun TerrainComponent.presetRow(engine: Engine) {
 
 private fun TerrainComponent.assetSection(engine: Engine) {
     val strings = engine.stringManager
-    // The GUID is set by Create (or the first brush stroke) and kept by the scene; it is not typed by hand.
     if (asset.isBlank()) {
         MImGui.wrappedText(strings.getString("component.TerrainComponent.asset.none"))
         if (strings.tipped(MImGui.fitButton(strings.label("component.TerrainComponent.asset.create")), "component.TerrainComponent.asset.create")) {
@@ -189,13 +176,11 @@ private fun TerrainComponent.assetSection(engine: Engine) {
     }
 }
 
-/** The tools in the order of the radio row; NONE gives the viewport back to the usual gizmos. */
 private val TOOLS = listOf(TerrainTool.NONE, TerrainTool.RAISE, TerrainTool.LOWER, TerrainTool.SMOOTH, TerrainTool.FLATTEN, TerrainTool.NOISE, TerrainTool.RAMP, TerrainTool.PAINT_BIOME, TerrainTool.STAMP)
 
 fun toolKey(tool: TerrainTool): String = "component.TerrainComponent.tool.${tool.name.lowercase()}"
 
 private fun TerrainComponent.toolsSection(strings: StringManager, state: TerrainToolState) {
-    // Radio buttons flow onto as many lines as the dock needs (four per line overflowed)
     TOOLS.forEachIndexed { index, tool ->
         val label = strings.label(toolKey(tool))
         if (index > 0) MImGui.sameLineIfFits(radioWidth(label))
@@ -247,10 +232,6 @@ private fun TerrainComponent.toolsSection(strings: StringManager, state: Terrain
     Tooltips.show(strings, "component.TerrainComponent.showSurfaces.tooltip")
 }
 
-/**
- * Trails: the deformation overlay toggle, how many trail tiles the terrain holds, and Clear Trails (undoable, through
- * [TerrainEdits.clearTrails]).
- */
 private fun TerrainComponent.trailsRows(engine: Engine) {
     val strings = engine.stringManager
     if (MImGui.checkbox(strings.getString("component.TerrainComponent.showTrails"), TrailOverlay.enabled, "component.TerrainComponent.showTrails")) {
@@ -267,10 +248,6 @@ private fun TerrainComponent.trailsRows(engine: Engine) {
     ImGui.endDisabled()
 }
 
-/**
- * A tool radio button; when even a line of its own is too narrow for its label (French at 150 %), the circle is drawn
- * alone and the label follows as wrapped text that also selects the tool.
- */
 private fun toolRadio(strings: StringManager, label: String, key: String, active: Boolean): Boolean {
     if (radioWidth(label) <= ImGui.getContentRegionAvailX()) return strings.tipped(ImGui.radioButton(label, active), key)
     var clicked = strings.tipped(ImGui.radioButton("##$key", active), key)
@@ -305,7 +282,6 @@ private fun TerrainComponent.stampsSection(engine: Engine, state: TerrainToolSta
     if (state.selectedStamp !in stamps.indices) state.selectedStamp = -1
     stamps.forEachIndexed { i, s ->
         val text = strings.getString("component.TerrainComponent.stamp.row", i + 1, EnumLabels.of(strings, s.mode), EnumLabels.of(strings, s.footprint))
-        // Full width, not the label's: a long row must not widen a narrow dock
         if (ImGui.selectable("$text##terrain_stamp_$i", state.selectedStamp == i, 0, ImGui.getContentRegionAvailX(), 0f)) {
             state.selectedStamp = i
             TerrainStampDraft.clear()
@@ -383,7 +359,6 @@ private fun TerrainComponent.stampsSection(engine: Engine, state: TerrainToolSta
     }
 }
 
-/** Moves the selected stamp up or down the list (list order breaks priority ties: a later stamp wins). */
 private fun TerrainComponent.stampMoveButtons(engine: Engine, state: TerrainToolState) {
     val strings = engine.stringManager
     val i = state.selectedStamp

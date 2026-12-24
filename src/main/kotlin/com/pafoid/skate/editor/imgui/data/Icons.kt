@@ -74,7 +74,6 @@ object Icons {
     const val SIGN_OUT = "\uf2f5"
     const val KEYBOARD = "\uf11c"
 
-    // Window header icons and the help button; Font Awesome 7 solid.
     const val SITEMAP = "\uf0e8"
     const val SLIDERS = "\uf1de"
     const val HISTORY = "\uf1da"

@@ -21,7 +21,6 @@ class CollisionLayersPanel(
 ) {
     private val nameBuffers = Array(CollisionLayers.COUNT) { ImString("", NAME_CAPACITY) }
 
-    /** Layer whose name field is focused; its buffer is not overwritten from the table while typing. */
     private var editingLayer = NOT_EDITING
 
     fun render() {
@@ -51,7 +50,6 @@ class CollisionLayersPanel(
                 if (ImGui.isItemActive()) editingLayer = layer else if (editingLayer == layer) editingLayer = NOT_EDITING
                 if (ImGui.isItemDeactivatedAfterEdit()) {
                     val name = buffer.get().trim()
-                    // Layer 0 keeps its row; any other layer leaves the list once its name is cleared
                     if (name != shown) publish(current.withName(layer, name))
                 }
                 if (layer != 0) {
@@ -80,7 +78,6 @@ class CollisionLayersPanel(
             ImGui.text(layer.toString())
             Tooltips.always(LayerMaskField.layerName(strings, layer, current))
         }
-        // Lower triangle with the diagonal: the matrix is symmetric, so each pair has one checkbox
         layers.forEachIndexed { row, a ->
             ImGui.tableNextRow()
             ImGui.tableSetColumnIndex(0)
@@ -102,7 +99,6 @@ private const val NAME_CAPACITY = 64
 private const val NOT_EDITING = -1
 
 object CollisionLayerEdits {
-    /** Clears [layer]'s name and makes it collide with everything again, so a re-added layer starts clean. */
     fun remove(table: CollisionLayerTable, layer: Int): CollisionLayerTable =
         (0 until CollisionLayers.COUNT).fold(table.withName(layer, "")) { t, other -> t.withPair(layer, other, true) }
 }

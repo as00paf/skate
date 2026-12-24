@@ -7,10 +7,6 @@ import com.pafoid.skate.engine.input.ActionMap
 import imgui.ImGui
 import imgui.type.ImString
 
-/**
- * The picker half of an input action reference: a combo listing the [ActionMap]'s actions grouped by context, with a
- * filter box, and an "unknown action" flag.
- */
 object InputActionRefPicker {
     private val filters = HashMap<String, ImString>()
 

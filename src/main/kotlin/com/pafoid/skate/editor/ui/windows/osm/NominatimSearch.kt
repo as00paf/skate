@@ -25,7 +25,6 @@ class NominatimSearch(
 
     fun canSearch(): Boolean = clock() - last >= MIN_INTERVAL_MS
 
-    /** Up to [LIMIT] places matching [query]; throws [StoreHttpException] on HTTP errors or when asked too soon. */
     fun search(query: String, language: String = "en", cancel: CancelToken = CancelToken()): List<PlaceHit> {
         val q = query.trim()
         if (q.isEmpty()) return emptyList()

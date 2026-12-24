@@ -15,7 +15,6 @@ import java.io.File
 
 class SoundImportPanel(
     strings: StringManager,
-    /** Writes the settings (the editor runs the import settings operation); true when they were saved. */
     save: (File, SoundImportSettings) -> Boolean,
 ) : ImportSettingsPanel<SoundImportSettings>(
     strings, Icons.MUSIC, "btn.sound_import", SoundImportSettings(), ::readSoundImportSettings, save, SoundImportSettings::sanitized,

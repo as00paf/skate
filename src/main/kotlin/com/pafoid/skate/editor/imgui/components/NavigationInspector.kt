@@ -19,9 +19,6 @@ private const val NAV = "component.NavigationComponent"
 
 internal val NAVIGATION_SKIP = setOf("bakedCells", "bakeMillis")
 
-/**
- * Navigation inspector: the generic rows (bake box, agent, walkable layers, the saved `.nav`), then the Bake section:
- */
 fun NavigationComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
     reflectedImgui(engine, skip = NAVIGATION_SKIP)
@@ -81,7 +78,6 @@ private fun NavigationComponent.bakeButtons(engine: Engine, bakes: NavBakes?, sc
     val clearable = navData.isNotBlank() || grid != null
     ImGui.beginDisabled(!clearable || scene?.isRunning == true)
     if (strings.tippedWith(MImGui.fitButton(clearLabel), "$NAV.bake.clear.tooltip")) {
-        // Written in place: the inspector tracker makes it one undoable edit (navData; the grid is runtime state).
         navData = ""
         grid = null
         bakedCells = 0

@@ -140,7 +140,6 @@ class OpenAssetPrefetchTest {
         EditorViews.project.open(projectFile.absolutePath)
         executor.runAll()
 
-        // sky_hdri, night, james.png (shared) and james.glb (shared)
         assertDecodedOffMainAndUploadedOnMain(textures = 3, models = 1)
         assertEquals(listOf("Level", "Night"), sceneManager.openScenes.map { it.name })
         assertFalse(loading.isRunning)
@@ -156,8 +155,7 @@ class OpenAssetPrefetchTest {
         executor.runAll()
 
         assertTrue(sceneManager.openScenes.isEmpty())
-        // The failed decode was dropped with the rest: asking again decodes again instead of replaying the failure.
-        RhiContext.device = FakeRhiDevice() // the failed load falls back to the bundled default texture
+        RhiContext.device = FakeRhiDevice()
         try {
             assets.getTexture("Assets/Textures/broken.png")
         } finally {

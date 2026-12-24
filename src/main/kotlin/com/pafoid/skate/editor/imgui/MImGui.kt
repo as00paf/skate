@@ -23,22 +23,15 @@ object MImGui {
 
     private fun tr(key: String, fallback: String): String = strings?.getString(key) ?: fallback
 
-    /** Kept for callers outside the inspectors; rows now size their label column with [InspectorLayout]. */
     const val SENSIBILITY_SCALE = 0.005f
     const val SENSIBILITY_ROTATION = 0.1f
     private const val SENSIBILITY = 0.01f
 
-    /**
-     * A labelled value row: label and [control] side by side, the label column sized by [InspectorLayout] from the
-     * width the row has, or stacked (label above, [control] full width) when the window is too narrow.
-     */
     fun row(label: String, id: String = label, labelExtra: () -> Unit = {}, key: String? = null, control: () -> Unit) =
         drawRow(RowHead(label, id, key, labelExtra), null, control)
 
-    /** A row's label side: its text, ImGui [id], UI-script [key] and what follows the label ([labelExtra]). */
     private class RowHead(val label: String, val id: String, val key: String?, val labelExtra: () -> Unit = {})
 
-    /** [row]; a [controlWidth] (the pixels the control needs on one line) narrows the label column before it stacks. */
     private fun drawRow(head: RowHead, controlWidth: Float?, control: () -> Unit) {
         val label = head.label
         val id = head.id
@@ -82,29 +75,17 @@ object MImGui {
         Tooltips.always(label + "\n" + tr("play_changes.marker.tooltip", ""))
     }
 
-    /**
-     * `sameLine` when an item [width] pixels wide still fits on the current line, else nothing (the item goes on the
-     * next line).
-     */
     fun sameLineIfFits(width: Float) {
         val spacing = ImGui.getStyle().itemSpacingX
         val right = ImGui.getWindowPosX() + ImGui.getWindowContentRegionMaxX()
         if (ImGui.getItemRectMaxX() + spacing + width <= right) ImGui.sameLine()
     }
 
-    /**
-     * A button no wider than the space left on its line: a label too long for a narrow window is cut inside the button
-     * instead of pushing it past the edge.
-     */
     fun fitButton(label: String): Boolean {
         val avail = ImGui.getContentRegionAvailX()
         return if (buttonWidth(label) > avail) ImGui.button(label, avail.coerceAtLeast(ImGui.getFrameHeight()), 0f) else ImGui.button(label)
     }
 
-    /**
-     * A framed tree node whose [label] never widens the window: ImGui sizes a tree node by its label, so a long one
-     * made a narrow inspector wider than itself.
-     */
     fun treeHeader(label: String, id: String, flags: Int = 0): Boolean {
         val open = ImGui.treeNodeEx("##$id", flags or imgui.flag.ImGuiTreeNodeFlags.Framed)
         UiProbe.item(id, label, value = if (open) "open" else "closed")
@@ -134,7 +115,6 @@ object MImGui {
 
     private fun axisButtonWidth(): Float = ImGui.getFontSize() * InspectorLayout.AXIS_BUTTON_EMS
 
-    /** The narrowest number field that still shows a value such as `-22.000` whole. */
     private fun axisMinField(): Float = max(
         ImGui.getFontSize() * InspectorLayout.MIN_FIELD_EMS,
         ImGui.calcTextSize(AXIS_SAMPLE).x + ImGui.getStyle().itemInnerSpacingX * 2f,
@@ -142,14 +122,9 @@ object MImGui {
 
     private const val AXIS_SAMPLE = "-00.000"
 
-    /** The width [count] axes need on one line ([InspectorLayout.axesWidth]), for [row]'s `controlWidth`. */
     private fun axesWidth(count: Int): Float =
         InspectorLayout.axesWidth(count, axisButtonWidth(), ImGui.getStyle().itemInnerSpacingX, axisMinField())
 
-    /**
-     * [count] axis fields (X, Y, Z, W): a coloured reset button and a number field each, on one line when they fit,
-     * else one per line ([InspectorLayout.axes]).
-     */
     private fun axisFields(count: Int, get: (Int) -> Float, set: (Int, Float) -> Unit, reset: (Int) -> Unit, sens: Float): Boolean {
         val height = ImGui.getFrameHeight()
         val button = axisButtonWidth()
@@ -206,10 +181,6 @@ object MImGui {
 
     private var uniformScaling: Boolean = true
 
-    /**
-     * A Transform vector row; [key] (`translation`) names it for UI scripts and picks its label
-     * `component.Transform.<key>`.
-     */
     fun drawVec3TransformControl(
         key: String,
         values: Vector3f,
@@ -221,7 +192,6 @@ object MImGui {
         val uniform = { uniformScaling && scale }
         val head = RowHead(label, label, key) {
             if (scale) {
-                // A small link toggle that fits the label column; its name is the tooltip.
                 ImGui.sameLine()
                 val icon = if (uniformScaling) Icons.LINK else Icons.UNLOCK
                 if (ImGui.smallButton("$icon###uniform_scaling")) uniformScaling = !uniformScaling
@@ -261,7 +231,6 @@ object MImGui {
         return clicked
     }
 
-    /** A checkbox whose label takes the row's full width, for long labels that a label column would cut. */
     fun checkboxWide(label: String, value: Boolean, id: String = label, key: String? = null): Boolean {
         ImGui.pushID(id)
         UiProbe.row(key, label)
@@ -334,7 +303,6 @@ object MImGui {
         var removed = false
         var result = false
         row(label) {
-            // The combo leaves room for Delete at the current style (it was cut off at the right end).
             val remove = "${Icons.TRASH}##remove"
             val trailing = TrailingButtons.begin(remove)
             result = ImGui.combo("##$label", index, labels.toTypedArray(), labels.size)
@@ -493,7 +461,6 @@ object MImGui {
         widget: () -> Unit,
     ) = labelledRow(label, { helpTooltip?.let(Tooltips::always) }, onReset, key, widget)
 
-    /** [propertyRow] with a visible (?) marker after the label when [helpTooltip] is set. */
     fun helpedRow(
         label: String,
         helpTooltip: String? = null,
@@ -505,11 +472,10 @@ object MImGui {
     private fun labelledRow(label: String, labelExtra: () -> Unit, onReset: (() -> Unit)?, key: String?, widget: () -> Unit) {
         val resetLabel = "${Icons.ARROW_ROTATE}##reset_$label"
         row(label, labelExtra = labelExtra, key = key) {
-            // A reset button gets its room first; the widget takes the rest instead of pushing it out.
             val trailing = onReset?.let { TrailingButtons.begin(resetLabel) }
             trailing?.let { ImGui.pushItemWidth(it.layout.fieldWidth) }
             widget()
-            UiProbe.rowControl() // The widget, not the reset button after it.
+            UiProbe.rowControl()
             trailing?.let { ImGui.popItemWidth() }
             if (onReset != null) {
                 trailing?.next()
@@ -524,17 +490,12 @@ object MImGui {
         Tooltips.always(text)
     }
 
-    /** A collapsing header that scripts find by [key], with its `open`/`closed` state. */
     fun collapsingHeader(key: String, label: String, flags: Int = 0): Boolean {
         val open = ImGui.collapsingHeader(label, flags)
         UiProbe.item(key, label, value = if (open) "open" else "closed")
         return open
     }
 
-    /**
-     * A combo whose closed box is reported under [key] with its [preview] as value (while open, ImGui's last item is
-     * the list); build its entries with [comboItem] in [entries].
-     */
     fun combo(key: String, label: String, preview: String, entries: () -> Unit) {
         if (ImGui.beginCombo(label, preview)) {
             entries()
@@ -544,7 +505,6 @@ object MImGui {
         }
     }
 
-    /** A combo entry ([ImGui.selectable] between `beginCombo` and `endCombo`); scripts find it as `popup/<text>`. */
     fun comboItem(text: String, selected: Boolean): Boolean {
         val clicked = ImGui.selectable(text, selected)
         UiProbe.popupItem(text)

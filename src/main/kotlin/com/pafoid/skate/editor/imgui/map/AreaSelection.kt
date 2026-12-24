@@ -5,10 +5,6 @@ import com.pafoid.skate.editor.assetimport.osm.GeoPoint
 import kotlin.math.abs
 import kotlin.math.pow
 
-/**
- * The area picked on the map: drawn by dragging (in "Select area" mode), resized by its corner and edge handles, moved
- * by dragging inside.
- */
 class AreaSelection(private val maxKm2: Double = GeoBox.MAX_AREA_KM2) {
     enum class Handle(val west: Boolean = false, val east: Boolean = false, val south: Boolean = false, val north: Boolean = false) {
         NW(west = true, north = true), N(north = true), NE(east = true, north = true), E(east = true),
@@ -33,7 +29,6 @@ class AreaSelection(private val maxKm2: Double = GeoBox.MAX_AREA_KM2) {
         mode = Mode.NONE
     }
 
-    /** The handle under pixel ([sx], [sy]), or null. Handles win over the inside. */
     fun hit(view: MapView, w: Double, h: Double, sx: Double, sy: Double): Handle? {
         val b = box ?: return null
         val (x0, y0) = view.screenOf(GeoPoint(b.north, b.west), w, h)
@@ -48,9 +43,6 @@ class AreaSelection(private val maxKm2: Double = GeoBox.MAX_AREA_KM2) {
         return if (sx in x0..x1 && sy in y0..y1) Handle.INSIDE else null
     }
 
-    /**
-     * A press at ([sx], [sy]): grabs a handle or the inside of the area, else starts drawing a new one when [drawing].
-     */
     fun begin(view: MapView, w: Double, h: Double, sx: Double, sy: Double, drawing: Boolean): Boolean {
         val g = view.geoAt(sx, sy, w, h)
         val grabbed = hit(view, w, h, sx, sy)
@@ -79,7 +71,6 @@ class AreaSelection(private val maxKm2: Double = GeoBox.MAX_AREA_KM2) {
             }
             Mode.RESIZE -> original?.let { o ->
                 val hd = handle!!
-                // The fixed sides are the anchor; the grabbed ones follow the cursor
                 val anchorLon = if (hd.west) o.east else o.west
                 val anchorLat = if (hd.north) o.south else o.north
                 val lon = when { hd.west -> g.lon; hd.east -> g.lon; else -> if (anchorLon == o.west) o.east else o.west }
@@ -94,14 +85,9 @@ class AreaSelection(private val maxKm2: Double = GeoBox.MAX_AREA_KM2) {
         handle = null
         start = null
         original = null
-        // A click without a drag draws nothing
         box?.let { if (it.north - it.south <= 0.0 || it.east - it.west <= 0.0) box = null }
     }
 
-    /**
-     * The box from the anchor ([aLon], [aLat]) to ([lon], [lat]); when larger than [maxKm2], the moving sides are pulled
-     * back towards the anchor (both by the same factor when both move), so the anchor never moves.
-     */
     private fun clampFrom(aLon: Double, aLat: Double, lon: Double, lat: Double, movesLon: Boolean, movesLat: Boolean): GeoBox {
         var mLon = lon
         var mLat = lat
@@ -120,10 +106,8 @@ class AreaSelection(private val maxKm2: Double = GeoBox.MAX_AREA_KM2) {
         GeoBox(minOf(lat0, lat1), minOf(lon0, lon1), maxOf(lat0, lat1), maxOf(lon0, lon1))
 
     companion object {
-        /** Half the side of a handle's hit square, in pixels. */
         const val HANDLE_PX = 6.0
 
-        /** The area is measured at its centre: stay a hair under the cap so a pulled-back box never reads above it. */
         private const val SAFETY = 0.999
     }
 }

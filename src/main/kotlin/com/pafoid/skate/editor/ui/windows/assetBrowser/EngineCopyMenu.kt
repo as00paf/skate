@@ -38,7 +38,6 @@ object EngineCopyMenu {
             }
             Offer.REPLACE -> {
                 ImGui.separator()
-                // A modified copy says what is lost (until undo): the user's edits
                 val tooltip = if (EngineBadge.MODIFIED in entry.badges) "context.asset_browser.replace_with_engine.modified_tooltip" else "context.asset_browser.replace_with_engine.tooltip"
                 if (strings.tippedWith(ImGui.menuItem("${Icons.UNDO} ${strings.getString("context.asset_browser.replace_with_engine")}"), tooltip)) {
                     EngineAssets.active?.replace(listOf(entry.file))

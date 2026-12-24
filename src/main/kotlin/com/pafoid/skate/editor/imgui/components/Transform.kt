@@ -4,7 +4,6 @@ import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.engine.ecs.components.Transform
 import imgui.ImGui
 
-/** Groups inspector edits into undo entries; the inspector shows one Transform at a time. */
 private val editTracker = TransformEditTracker()
 
 fun Transform.imgui() {

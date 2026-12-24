@@ -25,7 +25,6 @@ import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-/** Ctrl+D repeat through the viewport handler, and the Placement window's tools on the editor's session. */
 class PlacementHandlersTest {
     private val scene = Scene("Course")
     private val events = EventSystem()
@@ -89,10 +88,9 @@ class PlacementHandlersTest {
         tools.array(listOf(gate), ArrayStep(3, Vector3f(4f, 0f, 0f)))
         val gates = scene.selectedGameObjects
         assertEquals(4, gates.size)
-        gates.drop(1).forEach { copy -> verify { scenes.resolveReferences(copy) } } // the copies' meshes are loaded
+        gates.drop(1).forEach { copy -> verify { scenes.resolveReferences(copy) } }
 
         tools.dropToSurface(gates)
-        // The slope is y = x / 2; each gate's bottom (its pivot) rests on it.
         assertEquals(listOf(0f, 2f, 4f, 6f), gates.map { it.t().translation.y })
         assertEquals(2, undo.getUndoCount())
 

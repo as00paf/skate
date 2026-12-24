@@ -18,7 +18,6 @@ import imgui.ImGui
 import imgui.flag.ImGuiCond
 import org.joml.Vector3f
 
-/** What the Placement window remembers between frames: the Array step and the captured path. */
 class PlacementToolState {
     var count = 5
     val offset = Vector3f(2f, 0f, 0f)
@@ -27,14 +26,12 @@ class PlacementToolState {
     var faceAlong = true
     var result: PlacementResult? = null
 
-    /** World positions, in the order the objects were selected. */
     var path: List<Vector3f> = emptyList()
         private set
 
     fun arrayStep(): ArrayStep =
         ArrayStep(count.coerceIn(1, ArrayStep.MAX_COUNT), Vector3f(offset), Vector3f(rotation), Vector3f(scale))
 
-    /** The path through [objects]' current world positions, in their order. */
     fun capturePath(objects: List<GameObject>) {
         path = objects.map(PlacementSpace::worldPosition)
     }
@@ -44,10 +41,6 @@ class PlacementToolState {
     }
 }
 
-/**
- * The Placement window: Array, Drop to surface and Align along path for the selected objects. Each button
- * is one undo step, run by [PlacementTools].
- */
 class PlacementWindow(
     private val engine: Engine,
     private val hasProject: () -> Boolean = { true },
@@ -65,7 +58,6 @@ class PlacementWindow(
     override val relatedWindows: List<String> = listOf("window.hierarchy", "window.game_viewport")
 
     override fun imgui() {
-        // Floating on first open in a layout saved before this window existed: a usable size, not a sliver.
         ImGui.setNextWindowSize(FIRST_WIDTH, FIRST_HEIGHT, ImGuiCond.FirstUseEver)
         if (beginWindow(strings)) {
             val scene = engine.sceneManager.currentScene
@@ -97,7 +89,6 @@ class PlacementWindow(
     private fun tools(selection: List<GameObject>) {
         val none = selection.isEmpty()
         ImGui.separatorText(strings.getString("placement.array"))
-        // Inspector-style rows, so UI scripts reach each axis (`window.placement/placement.array.offset/Z`).
         var previewing = false
         val countKey = "placement.array.count"
         state.count = MImGui.dragInt(strings.getString(countKey), state.count, COUNT_RANGE, key = countKey)
@@ -140,7 +131,6 @@ class PlacementWindow(
         }
     }
 
-    /** True while the row is being edited or hovered, so the preview follows the step as it changes. */
     private fun vector(key: String, values: Vector3f, reset: Float, speed: Float): Boolean {
         MImGui.drawVec3Control(strings.getString(key), values, reset, speed, key = key)
         val hot = ImGui.isAnyItemActive() || ImGui.isItemHovered()

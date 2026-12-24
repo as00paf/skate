@@ -20,9 +20,6 @@ import com.pafoid.skate.engine.render.post.PostProcessParam
 import com.pafoid.skate.engine.render.post.PostProcessProfile
 import imgui.ImGui
 
-/**
- * The Post-Processing window: the project defaults and the current scene's per-field overrides of every post effect.
- */
 class PostProcessWindow(
     private val engine: Engine,
     private val config: PostProcessConfig = PostProcessConfig.shared,

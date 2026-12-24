@@ -83,7 +83,6 @@ class SceneSwitchDuringPlayTest {
         val c = scene("C", 0f)
         val d = scene("D", 0f)
         listOf(a, b, c, d).forEach(sceneManager::openScene)
-        // Reordered tabs: an index-based handler would close the wrong scene
         sceneManager.openScenes.apply { clear(); addAll(listOf(d, c, a, b)) }
         sceneManager.switchScene(a)
 
@@ -99,7 +98,6 @@ class SceneSwitchDuringPlayTest {
         val (_, showcase) = playOnMain()
 
         EditorViews.scenes.select(showcase)
-        // Nothing happens while ImGui is drawing: the stop and the switch run at the start of the next frame
         assertEquals(PlayMode.PLAYING, playMode.controller.mode)
         assertEquals("Main", sceneManager.currentScene?.name)
 
@@ -141,7 +139,6 @@ class SceneSwitchDuringPlayTest {
     fun SceneSwitch_ScriptSwitchDuringPlay_KeepsPlaying() {
         val (_, showcase) = playOnMain()
 
-        // ScriptingSystem applies a script's Scene.load by switching the SceneManager directly
         sceneManager.switchScene(showcase)
         playMode.update()
 

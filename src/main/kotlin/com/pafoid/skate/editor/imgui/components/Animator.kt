@@ -46,7 +46,6 @@ fun Animator.imgui(engine: Engine) {
     MImGui.row(engine.stringManager.getString("lbl.animator.animations"), "lbl.animator.animations") {
         if (ImGui.beginCombo("##value", comboPreview)) {
             for (anim in animations) {
-                // On a character with a controller the clip plays over it (and over gameplay) until Stop/Reset.
                 if (ImGui.selectable("${anim.name} (${String.format("%.2f", anim.duration)}s)###clip:${anim.name}", shown == anim)) {
                     AnimatorControls.selectClip(this, anim, skeletonComponent, running)
                 }
@@ -59,7 +58,6 @@ fun Animator.imgui(engine: Engine) {
 
     if (ImGui.beginDragDropTarget()) {
         val newAnimation = ImGui.acceptDragDropPayload<Animation>("ANIMATION", ImGuiDragDropFlags.None)
-        // Through the same undoable command as a drop in the viewport.
         val target = gameObject
         if (newAnimation != null && target != null) EditorViews.objects.applyAnimation(newAnimation, target)
         ImGui.endDragDropTarget()
@@ -73,19 +71,13 @@ fun Animator.imgui(engine: Engine) {
     }
 }
 
-/**
- * The guided entry of the Animator: with no controller and no clip, a card offers the bundled controllers
- * and "Make my own" (the Animator window); dropping clips on the Animations row below works as before.
- */
 internal object AnimatorSetup {
     private const val CARD = "animator.setup.card"
     const val HELP_TOPIC = "animator"
 
-    /** True for an Animator with nothing to play: no controller, no clip, no running state machine. */
     fun needsSetup(animator: Animator): Boolean =
         animator.controllerPath == null && animator.animations.isEmpty() && animator.stateMachine == null
 
-    /** The bundled controllers the card offers, with their button keys: humanoid first (fits any humanoid rig). */
     val controllers: List<Pair<String, String>> = listOf(
         "$CARD.humanoid" to AnimatorControllerCatalog.HUMANOID,
         "$CARD.skater" to AnimatorControllerCatalog.SKATER,
@@ -116,7 +108,6 @@ private fun Animator.playbackSection(engine: Engine, skeletonComponent: Skeleton
             Tooltips.showIfPresent(strings, "lbl.animator.timeline.tooltip")
         }
     }
-    // Saved "plays on load" flag, set by the prefab that made this object: shown, not edited here.
     MImGui.row(strings.getString("lbl.animator.isPlaying"), "lbl.animator.isPlaying") {
         ImGui.beginDisabled()
         ImGui.checkbox("##value", isPlaying)
@@ -155,7 +146,6 @@ private fun Animator.controllerSection(engine: Engine) {
     val preview = controllerPath?.let { AnimatorControllerCatalog.displayName(it) } ?: none
     val comboLabel = strings.label("lbl.animator.controller")
     val refreshLabel = "${strings.getString("lbl.animator.controller_refresh")}##controller_refresh"
-    // The combo shrinks (or the buttons wrap) so the buttons after it always show.
     val editLabel = "${strings.getString("btn.animator.edit_controller")}##controller_edit"
     val row = TrailingButtons.begin(editLabel, refreshLabel, fieldLabel = comboLabel)
     if (ImGui.beginCombo(comboLabel, preview)) {
@@ -179,7 +169,6 @@ private fun Animator.controllerSection(engine: Engine) {
     }
     row.next()
     if (strings.tipped(ImGui.button(editLabel), "btn.animator.edit_controller")) {
-        // Opens the Animator window on this controller, previewing this object.
         EditorViews.animatorWindow.open(controllerPath, this)
     }
     row.next()
@@ -265,7 +254,6 @@ private fun Animator.rootMotionSection(engine: Engine, skeletonComponent: Skelet
     ImGui.endDisabled()
 }
 
-/** Distance and visibility update rates; a drag is one undoable edit, committed on release. */
 private fun Animator.lodSection(engine: Engine) {
     val strings = engine.stringManager
     val open = ImGui.collapsingHeader("${strings.getString("lbl.animator.lod")}###animator_lod")

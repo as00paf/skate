@@ -57,8 +57,8 @@ class DeleteObjectsConfirmationTest {
         val s = scene()
         val c = DeleteObjectsConfirmation()
         c.request(s.find("Nut"), s)
-        c.request(s.find("Rail"), s) // replaces Nut: deleting Rail removes it anyway
-        c.request(s.find("Bolt"), s) // already inside Rail
+        c.request(s.find("Rail"), s)
+        c.request(s.find("Bolt"), s)
         c.request(s.find("Rail"), s)
         assertEquals(listOf("Rail"), c.pending.map { it.gameObject.name })
     }
@@ -97,7 +97,7 @@ class DeleteObjectsConfirmationTest {
     fun DeletePath_AsksFirstAndDeletesOnlyOnConfirm() {
         val s = scene()
         val box = s.find("Box")
-        sceneObjects.delete(box, s) // Hierarchy, Viewport menu, Delete key, Search Anywhere
+        sceneObjects.delete(box, s)
         verify(exactly = 0) { objects.removeGameObject(any()) }
         assertEquals(listOf("Box"), dialog.confirmation.pending.map { it.gameObject.name })
 

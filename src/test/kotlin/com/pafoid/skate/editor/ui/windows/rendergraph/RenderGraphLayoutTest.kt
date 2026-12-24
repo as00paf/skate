@@ -199,7 +199,7 @@ class RenderGraphLayoutTest {
         var info = realGraph(version = 1)
         val cache = RenderGraphLayoutCache { o -> RenderGraphLayout.compute(info, measure, label, emptySet(), o) }
         val first = cache.get(1, emptySet(), 16f, 2000f, 300f)
-        repeat(10) { cache.get(1, emptySet(), 16f, 2000f + it, 300f) } // resizing the dock
+        repeat(10) { cache.get(1, emptySet(), 16f, 2000f + it, 300f) }
         assertEquals(1, cache.computeCount)
 
         info = realGraph(version = 2, debugEnabled = false)

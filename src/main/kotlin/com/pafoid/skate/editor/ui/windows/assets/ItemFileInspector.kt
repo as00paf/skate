@@ -29,7 +29,6 @@ import java.io.File
 
 private const val ITEM = "item.file"
 
-/** An [EquipDef] with its own vectors, so editing one copy never changes another. */
 internal fun EquipDef.deepCopy(): EquipDef = copy(
     offset = Vector3f(offset),
     rotationDeg = Vector3f(rotationDeg),
@@ -45,7 +44,6 @@ object ItemEdits {
         return item.copy(stats = item.stats + (name to 0f))
     }
 
-    /** Renames stat [from] to [to], keeping its place; ignored when [to] is taken by another stat. */
     fun renameStat(item: ItemDef, from: String, to: String): ItemDef {
         if (from == to || to in item.stats || from !in item.stats) return item
         return item.copy(stats = item.stats.entries.associate { (k, v) -> (if (k == from) to else k) to v })
@@ -96,7 +94,6 @@ class ItemFileDraft {
         private set
     private var saved: ItemDef? = null
 
-    /** The item as edited. Equip vectors may be edited in place; they belong to this draft. */
     var item: ItemDef = ItemDef("")
         private set
 
@@ -134,10 +131,6 @@ class ItemFileDraft {
         if (item.equip?.slot?.isBlank() == true) add("$ITEM.problem.slot")
     }
 
-    /**
-     * The edited item as the file's text; the icon, model and override texture paths go through [relativize]
-     * (project-relative, `engine:`).
-     */
     fun text(relativize: (String) -> String): String {
         val equip = item.equip?.let { e ->
             e.copy(
@@ -154,13 +147,8 @@ class ItemFileDraft {
     }
 }
 
-/**
- * The Properties window section for a `*.item.json` selected in the Project window: id, display name key, icon,
- * stacking, durability, tags, stats and how the item is worn, then Revert and Apply.
- */
 class ItemFileInspector(
     private val engine: Engine,
-    /** Writes the file (the editor runs the save config file operation); true when it was written. */
     private val save: (File, String) -> Boolean = AssetOps::writeConfigFile,
 ) : FileInspector {
     internal val draft = ItemFileDraft()
@@ -235,7 +223,6 @@ class ItemFileInspector(
             ImGui.popID()
         }
         if (strings.tipped(ImGui.button(strings.label("$ITEM.stats.add", "+ ")), "$ITEM.stats.add")) edit = ItemEdits::addStat
-        // A resistance to one of the project's damage types (read when the list opens)
         ImGui.sameLine()
         ImGui.setNextItemWidth(ImGui.getContentRegionAvailX())
         if (ImGui.beginCombo("##resist", strings.getString("$ITEM.stats.resist"))) {
@@ -274,7 +261,6 @@ class ItemFileInspector(
         }
         StringListEditor.draw(engine, "item.hidesParts", strings.getString("$ITEM.hidesParts"), "$ITEM.hidesParts${Tooltips.SUFFIX}", equip.hidesParts)
             ?.let { set(equip.copy(hidesParts = it)) }
-        // In place: the vectors belong to the draft (dirty compares them by value).
         MImGui.drawVec3Control(strings.getString("$ITEM.offset"), equip.offset)
         Tooltips.showIfPresent(strings, "$ITEM.offset${Tooltips.SUFFIX}")
         MImGui.drawVec3Control(strings.getString("$ITEM.rotationDeg"), equip.rotationDeg)

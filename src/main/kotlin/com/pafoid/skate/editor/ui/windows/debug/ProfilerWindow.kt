@@ -80,12 +80,10 @@ class ProfilerWindow(private val stringManager: StringManager) : EditorWindow("w
         val usedMemory = (runtime.totalMemory() - runtime.freeMemory()) / 1024 / 1024
         val totalMemory = runtime.totalMemory() / 1024 / 1024
 
-        // Only update history when not frozen
         if (!isFrozen.get()) {
             history.addFrame(frameTime, fps, physicsTime, usedMemory.toFloat())
         }
 
-        // Freeze / Unfreeze + Reset Stats toolbar
         header(stringManager) { renderDiagnosticsToolbar() }
 
         if (isFrozen.get()) {
@@ -133,7 +131,6 @@ class ProfilerWindow(private val stringManager: StringManager) : EditorWindow("w
                 0f, 240f, 0f, 80f
             ) }
 
-            // Physics Step Time Graph
             MImGui.row("${Icons.MICROCHIP} ${stringManager.getString("lbl.profiler.physics_graph")}", "lbl.profiler.physics_graph") { ImGui.plotLines(
                 "##graph",
                 history.physicsStepTimes,
@@ -155,7 +152,6 @@ class ProfilerWindow(private val stringManager: StringManager) : EditorWindow("w
 
         ImGui.separator()
 
-        // System timing breakdown note
         ImGui.pushTextWrapPos(0f)
         ImGui.textColored(0.5f, 0.5f, 0.5f, 1f, stringManager.getString("lbl.profiler.no_system_timings"))
         ImGui.popTextWrapPos()
@@ -171,7 +167,7 @@ class ProfilerWindow(private val stringManager: StringManager) : EditorWindow("w
         val currentTime = System.nanoTime()
         val deltaTime = (currentTime - lastSampleTime).toFloat() / 1_000_000_000f
 
-        if (deltaTime > 0.5f) { // Sample every 500ms
+        if (deltaTime > 0.5f) {
             updateStats(currentTime)
             lastSampleTime = currentTime
         }
@@ -212,7 +208,6 @@ class ProfilerWindow(private val stringManager: StringManager) : EditorWindow("w
     }
 
     private fun renderDiagnosticsToolbar() {
-        // Freeze / Unfreeze toggle
         if (isFrozen.get()) {
             ImGui.pushStyleColor(ImGuiCol.Button, 0.6f, 0.4f, 0.1f, 1f)
             ImGui.pushStyleColor(ImGuiCol.ButtonHovered, 0.7f, 0.5f, 0.2f, 1f)
@@ -229,7 +224,7 @@ class ProfilerWindow(private val stringManager: StringManager) : EditorWindow("w
         }
 
         val reset = "${Icons.ARROW_ROTATE} ${stringManager.getString("btn.profiler.reset_stats")}"
-        MImGui.sameLineIfFits(MImGui.buttonWidth(reset)) // Wraps in a narrow window
+        MImGui.sameLineIfFits(MImGui.buttonWidth(reset))
 
         if (MImGui.fitButton(reset)) {
             history.reset()
@@ -246,7 +241,6 @@ class ProfilerWindow(private val stringManager: StringManager) : EditorWindow("w
             val name = info.threadName
             val id = info.threadId
 
-            // Filter for interesting threads
             if (name.contains("Main", true) ||
                 name.contains("Physics", true) ||
                 name.contains("DefaultDispatcher", true) ||

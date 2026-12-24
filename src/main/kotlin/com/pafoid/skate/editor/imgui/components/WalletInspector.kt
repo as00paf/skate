@@ -9,10 +9,6 @@ import imgui.ImGui
 
 private const val WALLET = "component.WalletComponent"
 
-/**
- * WalletComponent inspector: one row per currency the game defines (plus any id the wallet holds that the game no
- * longer defines), each an undoable change of the `balances` field.
- */
 fun WalletComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
     val defined = engine.currency.all

@@ -66,7 +66,6 @@ class DestructibleInspectorModelTest {
 
         val preview = DestructibleInspectorModel.preview(go, c, data)
 
-        // No push: piece c only falls, ½·2·1² = 1 m in 1 s, from the prop's position
         assertEquals(Vector3f(5f, -1f, 0f), preview.center(2, 1f))
     }
 }

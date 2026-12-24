@@ -6,11 +6,6 @@ import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.core.Engine
 import imgui.ImGui
 
-/**
- * A texture field as an asset reference: label with its tooltip, the current file, the Textures picker
- * ([AssetRefPicker]: project files and engine defaults, with a filter) and a drop target for textures dragged from the
- * Asset Browser.
- */
 internal fun textureRefRow(
     engine: Engine,
     id: String,

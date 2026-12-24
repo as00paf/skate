@@ -30,11 +30,6 @@ import java.awt.Desktop
 import java.io.File
 import java.net.URI
 
-/**
- * File › Import › City from OpenStreetMap…: pick an area (link or coordinates, place search, the embedded map, size
- * presets, or the bundled sample), Fetch it, choose what to generate, then Generate: the city is written into the
- * project and an instance is added to the open scene (one undo step).
- */
 class CityImportWindow(
     engine: Engine,
     private val projectManager: ProjectManager,
@@ -78,7 +73,6 @@ class CityImportWindow(
     private var mapW = 600.0
     private var mapH = 360.0
 
-    /** Cities to regenerate are listed once per opening (a backend change happens while the dialog is closed). */
     private var outdatedChecked = false
 
     override fun onClosed() {
@@ -96,7 +90,6 @@ class CityImportWindow(
     )
 
     override fun content() {
-        // A new tile source (Editor Settings) draws different tiles: drop the old textures
         val attribution = runCatching { services.attribution() }.getOrDefault(TileSource.OPENFREEMAP_ATTRIBUTION)
         if (attribution != sourceSeen) { tiles.clear(); sourceSeen = attribution }
 

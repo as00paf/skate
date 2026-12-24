@@ -27,7 +27,6 @@ import org.junit.jupiter.api.Assertions.assertNotSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** The edit-mode undo history survives Play, Reset and Stop. */
 class PlayUndoHistoryTest {
     private val events = EventSystem()
     private val serializer = Serializer()
@@ -149,7 +148,7 @@ class PlayUndoHistoryTest {
     fun PlayUndoHistory_PlayAgainAfterPlayEndedWithoutStop_KeepsEveryStep() {
         moveTo(3f)
         act(PlayRequest.Play)
-        playing = false // Play ended on its own (a script quit): nothing was restored
+        playing = false
         moveTo(4f)
         act(PlayRequest.Play)
         act(PlayRequest.Stop)

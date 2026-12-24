@@ -37,7 +37,6 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import java.util.Properties
 
-/** The guided setup cards of IkSetup, Ragdoll and Animator : when each shows, what its buttons add. */
 class GuidedSetupCardsTest {
     private val asserts = mutableListOf<String>()
     private val requested = mutableSetOf<String>()
@@ -54,7 +53,6 @@ class GuidedSetupCardsTest {
         MImGui.strings = null
     }
 
-    /** A humanoid with a skeleton; [more] adds its other components (by their own type, so none replaces another). */
     private fun character(more: GameObject.() -> Unit) =
         GameObject("Hero").addComponent(Transform())
             .addComponent(SkeletonComponent(SkeletonPose(TestHumanoid.skeleton())))

@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.ui.windows.rendergraph
 
-/** Pan and zoom of the Render Graph canvas, pure: screen = canvas origin + pan + world * zoom. */
 class RenderGraphView {
     var zoom: Float = 1f
         private set
@@ -33,7 +32,6 @@ class RenderGraphView {
         panY = 0f
     }
 
-    /** Frames a [width] x [height] graph in a [viewW] x [viewH] canvas, centred, never zoomed in past 1:1. */
     fun fit(width: Float, height: Float, viewW: Float, viewH: Float) {
         if (width <= 0f || height <= 0f || viewW <= 0f || viewH <= 0f) return
         zoom = minOf(viewW / width, viewH / height, 1f).coerceIn(MIN_ZOOM, MAX_ZOOM)
@@ -47,7 +45,6 @@ class RenderGraphView {
     }
 }
 
-/** What is under the mouse on the graph, in priority order (a toggle beats its node). */
 sealed class GraphHit {
     data class Toggle(val node: Int) : GraphHit()
     data class Expander(val node: Int) : GraphHit()
@@ -57,7 +54,6 @@ sealed class GraphHit {
 }
 
 object GraphHitTest {
-    /** Hit test in world coordinates against the same rectangles the window draws. [pinRadius] in world units. */
     fun at(layout: GraphLayout, x: Float, y: Float, pinRadius: Float = 6f): GraphHit? {
         for (node in layout.nodes) {
             node.toggle?.let { if (it.contains(x, y)) return GraphHit.Toggle(node.index) }

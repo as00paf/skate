@@ -121,7 +121,6 @@ class ShopsWindow(
 
         fun formatPrice(price: Map<String, Long>): String = price.entries.joinToString(", ") { "${it.key}=${it.value}" }
 
-        /** Null when a part is not `currency=amount`. */
         fun parsePrice(text: String): Map<String, Long>? {
             val parts = text.split(',').map { it.trim() }.filter { it.isNotEmpty() }
             val pairs = parts.map { part ->

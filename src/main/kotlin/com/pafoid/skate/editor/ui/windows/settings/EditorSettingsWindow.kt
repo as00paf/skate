@@ -42,7 +42,6 @@ class EditorSettingsWindow(
     private val settingsManager: EditorSettingsManager,
     private val stringManager: StringManager,
     private val importCache: ImportCacheActions,
-    /** Looks for Blender with the typed path (`BlenderSync.test`); the result arrives on the main thread. */
     private val testBlender: (String?, (BlenderTestResult) -> Unit) -> Unit = { _, _ -> },
     private val clearMapCache: () -> Unit = {},
     private val openKeyBindings: () -> Unit = {},
@@ -54,8 +53,6 @@ class EditorSettingsWindow(
 
     private val panes = SettingsCategoryPanes(stringManager) { categories }
     private var hasPendingChanges = false
-
-    // Keybinding state
 
     private var tempLanguage = "en"
     private var tempTheme = EditorTheme.DEFAULT_ID
@@ -228,8 +225,6 @@ class EditorSettingsWindow(
         }
     }
 
-    // ─── Key Bindings ───
-
     private fun renderKeyBindings() {
         MImGui.textDisabled(stringManager.getString("settings.editor.keybindings.moved"))
         ImGui.spacing()
@@ -265,8 +260,6 @@ class EditorSettingsWindow(
     }
 
     private fun renderInterface() {
-        // The themes shipped in src/main/resources/editor/themes; picking one previews it live until OK/Apply or
-        // Cancel.
         val themes = ImGuiStyleManager.library.themes
         val themeOptions = themes.map { stringManager.getString(it.nameKey) }.toTypedArray()
         val themeValues = themes.map { it.id }.toTypedArray()
@@ -289,7 +282,6 @@ class EditorSettingsWindow(
             EditorSettings.MIN_UI_SCALE, EditorSettings.MAX_UI_SCALE, "%.2fx",
         ) { tempUiScale = it; ImGuiStyleManager.previewUiScale = it }
 
-        // Where Maximize puts a tool window.
         val modes = MaximizeMode.entries
         val modeSel = ImInt(modes.indexOf(tempMaximizeMode))
         val modeLabels = modes.map { stringManager.getString(it.labelKey) }.toTypedArray()
@@ -535,10 +527,6 @@ class EditorSettingsWindow(
         boolRow("settings.editor.blender.import_on_open", tempBlenderImportOnOpen, default = true) { tempBlenderImportOnOpen = it }
     }
 
-    /**
-     * City from OpenStreetMap's map: an optional raster tile template replacing OpenFreeMap, with its mandatory
-     * attribution, the Overpass endpoint, and Clear map cache.
-     */
     private fun renderMap() {
         fun textRow(key: String, buffer: ImString, onReset: () -> Unit) {
             MImGui.propertyRow(
@@ -660,7 +648,6 @@ class EditorSettingsWindow(
                 vcs = editedVcs(),
                 importCacheMaxGb = importCachePage.budgetGb,
             ).let { s ->
-                // An invalid tile template keeps the saved one (the page says why)
                 if (mapProblemKey(tempOsmTileUrl.get(), tempOsmAttribution.get()) != null) s
                 else s.copy(osmTileUrl = tempOsmTileUrl.get().trim().ifBlank { null }, osmTileAttribution = tempOsmAttribution.get().trim().ifBlank { null })
             }

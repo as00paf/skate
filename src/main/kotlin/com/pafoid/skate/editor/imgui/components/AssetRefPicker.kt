@@ -11,11 +11,6 @@ import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 import imgui.type.ImString
 
-/**
- * The picker half of an asset reference: a combo listing the project's and the engine defaults' files of one
- * [AssetFolder] with a filter box, a drop target for files dragged from the Asset Browser or Project window, and the
- * "file not found" flag.
- */
 object AssetRefPicker {
     private const val CACHE_MS = 2000L
 
@@ -31,7 +26,6 @@ object AssetRefPicker {
         return list
     }
 
-    /** Draws the combo on the current line; [id] must be unique in the window. */
     fun combo(engine: Engine, id: String, current: String?, kind: AssetFolder, onPick: (String?) -> Unit) =
         combo(engine, id, current, kind, { true }, onPick)
 

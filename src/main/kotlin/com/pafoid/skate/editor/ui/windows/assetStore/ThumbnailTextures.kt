@@ -1,8 +1,5 @@
 package com.pafoid.skate.editor.ui.windows.assetStore
 
-/**
- * Small LRU of thumbnail textures for the Asset Store window: infinite scroll must not keep every thumbnail on the GPU.
- */
 class ThumbnailTextures(
     private val capacity: Int,
     private val load: (String) -> Long,

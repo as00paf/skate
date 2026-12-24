@@ -60,7 +60,7 @@ class MultiSelectionActionsTest {
     fun Delete_ConfirmsTheWholeSelectionAndUndoesInOneStep() {
         scene.setSelection(listOf(a, b, bChild))
         sceneObjects.delete(a, scene)
-        assertEquals(listOf("A", "B"), dialog.confirmation.pending.map { it.gameObject.name }) // BChild goes with B
+        assertEquals(listOf("A", "B"), dialog.confirmation.pending.map { it.gameObject.name })
         dialog.confirmation.confirm().let { sceneObjects.deleteNow(it.map { r -> r.gameObject }, scene) }
         assertEquals(listOf("C", "Target"), names(scene.children))
         assertEquals(1, undo.getUndoCount())

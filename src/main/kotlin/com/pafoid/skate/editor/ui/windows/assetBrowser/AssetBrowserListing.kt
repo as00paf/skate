@@ -11,9 +11,7 @@ import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
 enum class EngineBadge(val labelKey: String) {
-    /** Not copied into the project: the game uses the engine's file. */
     ENGINE("lbl.asset_browser.badge.engine"),
-    /** A copy of an engine default (it overrides the engine's file). */
     ENGINE_COPY("lbl.asset_browser.badge.engine_copy"),
     MODIFIED("lbl.asset_browser.badge.modified"),
     UPDATE_AVAILABLE("lbl.asset_browser.badge.update_available");
@@ -25,7 +23,6 @@ data class BrowserEntry(
     val file: File,
     val folder: AssetFolder,
     val badges: List<EngineBadge> = emptyList(),
-    /** The `engine:` reference of an engine default, copied or not; null for the project's own files. */
     val reference: String? = null,
     val modelTexture: Boolean = false,
 ) {
@@ -53,10 +50,6 @@ object AssetBrowserTabs {
     val ORDER: List<AssetFolder> = AssetFolder.entries
 }
 
-/**
- * Builds every tab's entries in one scan: the files of the assets root by type, then, with a project open, the engine
- * defaults it did not copy as [EngineBadge.ENGINE] entries.
- */
 class AssetBrowserListing(
     private val engineRoot: File = File(System.getProperty("user.dir")),
     private val catalog: List<String> = EngineDefaults.CATALOG,
@@ -86,10 +79,6 @@ class AssetBrowserListing(
         return entries
     }
 
-    /**
-     * A generated city's chunk files (`Models/<slug>/`) fold into one tile for its snapshot (`Data/<slug>.osm.json`);
-     * the physics meshes (`.collision.glb`) are not listed in Models.
-     */
     private fun foldCities(root: File, found: Map<AssetFolder, List<File>>): Map<AssetFolder, List<File>> {
         val models = found[AssetFolder.MODELS] ?: return found
         val snapshots = found[AssetFolder.DATA].orEmpty()

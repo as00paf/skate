@@ -33,7 +33,6 @@ import imgui.ImVec2
 import imgui.flag.ImGuiCol
 import imgui.flag.ImGuiWindowFlags
 
-// One method per toolbar concern (slots, labels, buttons); splitting them would only move them.
 @Suppress("TooManyFunctions")
 class ViewportToolbar(
     private val engine: Engine,
@@ -47,10 +46,8 @@ class ViewportToolbar(
     private val logger = engine.logger
     private var mode = PlayMode.EDIT
 
-    /** Whether the toolbar is wide enough to put a label beside each icon; icons only below that. */
     private var labeled = false
 
-    /** Whether each on/off button (a tool, a debug view) is on, for UI scripts. */
     private val toggles: Map<ToolbarButton, (Scene?) -> Boolean> = mapOf(
         ToolbarButton.SELECT to { _ -> gizmoSystem.usingGizmo == GizmoTool.SELECTION_GIZMO },
         ToolbarButton.TRANSLATE to { _ -> gizmoSystem.usingGizmo == GizmoTool.TRANSLATE_GIZMO },
@@ -117,8 +114,6 @@ class ViewportToolbar(
     private fun renderSlot(button: ToolbarButton, enabled: Boolean, mode: PlayMode, scene: Scene?) {
         ImGui.beginDisabled(!enabled)
         renderButton(button, mode, scene)
-        // Scripts press it as `window.game_viewport/toolbar.play_pause`; the value says what it shows (`play`,
-        // `pause`, `on`), for `expect`.
         if (UiProbe.active && button != ToolbarButton.ASPECT) {
             val on = toggles[button]?.invoke(scene)
             val value = when (button) {
@@ -188,7 +183,6 @@ class ViewportToolbar(
                 }
                 if (active) ImGui.popStyleColor(2)
             }
-            // A prefab stage cannot play, so it cannot record either.
             ToolbarButton.RECORD_INPUT -> RecordInputButton.render(
                 stringManager, state.isRecordingInput(),
                 canStart = scene?.prefabSource == null, size = TOOLBAR_BUTTON_HEIGHT,
@@ -219,7 +213,6 @@ class ViewportToolbar(
                 if (on) ImGui.popStyleColor()
             }
             ToolbarButton.NAVIGATION_DEBUG -> {
-                // An editor view toggle, like the terrain's deformation overlay; nothing in the project changes.
                 val on = NavigationOverlay.enabled
                 if (on) ImGui.pushStyleColor(ImGuiCol.Button, 0.2f, 0.6f, 0.2f, 1f)
                 if (stringManager.tippedWith(iconButton(ToolbarButton.NAVIGATION_DEBUG), "tooltip.viewport_toolbar.navigation_debug")) {
@@ -237,7 +230,6 @@ class ViewportToolbar(
                 if (on) ImGui.popStyleColor()
             }
             ToolbarButton.ASPECT -> aspectCombo.render(state.aspect, state.projectAspect())
-            // A square like the other toolbar buttons, so it fills its slot of the toolbar width.
             ToolbarButton.HELP -> helpButton(TOOLBAR_BUTTON_HEIGHT)
             ToolbarButton.SCREENSHOT -> {
                 if (stringManager.tippedWith(iconButton(ToolbarButton.SCREENSHOT), "tooltip.viewport_toolbar.screenshot")) {
@@ -281,7 +273,6 @@ class ViewportToolbar(
             ImGui.popStyleColor()
             return
         }
-        // A prefab stage cannot play: the button is greyed and says why.
         if (engine.sceneManager.currentScene?.prefabSource != null) {
             ImGui.beginDisabled()
             iconButton(ToolbarButton.PLAY_PAUSE)
@@ -299,8 +290,6 @@ class ViewportToolbar(
     private fun renderButtonGroups(toolbarPosY: Float, totalButtonWidth: Float, groups: List<List<() -> Unit>>) {
         val toolbarPosX = TOOLBAR_BUTTON_SPACING / 2f + ImGui.getStyle().framePaddingX
 
-        // The child starts a little above the buttons: they were drawn exactly on its clip top, which cut their top
-        // edge, the `?` included.
         val margin = HelpButtonLayout.MIN_CLIP_CLEARANCE
         ImGui.setCursorPos(toolbarPosX, toolbarPosY - margin)
         ImGui.beginChild(
@@ -329,20 +318,17 @@ class ViewportToolbar(
     }
 }
 
-/** What the toolbar shows from outside the viewport: full screen and a running Play input take. */
 class ViewportToolbarState(
     val isFullScreen: () -> Boolean = { false },
     val isRecordingInput: () -> Boolean = { false },
     val gameUiView: () -> GameUiView = { GameUiView.ALL },
     val setGameUiView: (GameUiView) -> Unit = {},
     val aspect: ViewportAspectStore = MemoryViewportAspectStore(),
-    /** The project's FIXED aspect, or 0. */
     val projectAspect: () -> Float = { 0f },
 )
 
 private const val LIT_COLORS = 3
 
-// Room kept free of the toolbar at the viewport's right edge (the overlays and the corner).
 private const val LABELS_MARGIN = 160f
 
 private fun pushLit() {

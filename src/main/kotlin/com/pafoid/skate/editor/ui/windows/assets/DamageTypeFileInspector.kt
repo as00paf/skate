@@ -55,14 +55,8 @@ class DamageTypeFileDraft {
     fun text(): String = set.toJson()
 }
 
-/**
- * The Properties window section for a `*.damage.json`: the engine's built-in types (read-only), then the file's types,
- * each with its id, display name key and note, added and removed here; Revert and Apply (an undoable
- * [AssetOps.saveConfigFile]).
- */
 class DamageTypeFileInspector(
     private val strings: StringManager,
-    /** Writes the file (the editor runs the save config file operation); true when it was written. */
     private val save: (File, String) -> Boolean = AssetOps::writeConfigFile,
 ) : FileInspector {
     internal val draft = DamageTypeFileDraft()

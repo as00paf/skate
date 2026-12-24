@@ -33,7 +33,7 @@ class FieldRangeTest {
         assertEquals(FieldKind.ArrayOf(Int::class.javaPrimitiveType!!), FieldKind.of(IntArray::class.java))
     }
 
-    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class) // descriptor element access
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @Test
     fun RuntimeState_IsNotSerializedToScenes() {
         val names = listOf(InputStateComponent::class.java, DirectionalLightComponent::class.java).flatMap { c ->

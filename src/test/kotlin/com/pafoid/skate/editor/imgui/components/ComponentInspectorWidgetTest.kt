@@ -21,15 +21,8 @@ import java.lang.reflect.Field
 import java.lang.reflect.Modifier
 import kotlin.reflect.KClass
 
-/**
- * Widget pass: for every saved field the reflection-driven inspectors draw (generic `reflectedImgui`, runtime-UI
- * `uiImgui`, and the nested types `StructuredFields` opens), the widget it gets, the [Range] it honours and the picker
- * its reference annotation asks for. Dedicated inspectors draw by hand and are out of scope (the coverage guard checks
- * them textually).
- */
 class ComponentInspectorWidgetTest {
 
-    /** Which inspector draws the field: each honours a different set of annotations. */
     private enum class Context { GENERIC, UI, NESTED }
 
     private class Row(val owner: Class<*>, val field: Field, val context: Context) {
@@ -40,7 +33,7 @@ class ComponentInspectorWidgetTest {
         override fun toString() = "$key ($context)"
     }
 
-    @OptIn(ExperimentalSerializationApi::class) // SerializersModule.dumpTo is the only way to list the registered components
+    @OptIn(ExperimentalSerializationApi::class)
     private fun registeredComponents(): List<Class<*>> {
         val classes = ArrayList<Class<*>>()
         Serializer().engineModule.dumpTo(object : SerializersModuleCollector {
@@ -91,7 +84,6 @@ class ComponentInspectorWidgetTest {
     private fun isNumeric(kind: FieldKind) =
         kind == FieldKind.IntField || kind == FieldKind.LongField || kind == FieldKind.FloatField || kind == FieldKind.DoubleField
 
-    /** Whether the inspector that draws [row] clamps it to its [Range] (the generic inspector passes no range to `Long`). */
     private fun honoursRange(row: Row): Boolean = when (row.context) {
         Context.GENERIC -> row.kind == FieldKind.IntField && !row.field.isAnnotationPresent(LayerMask::class.java) ||
             row.kind == FieldKind.FloatField || row.kind == FieldKind.DoubleField
@@ -103,31 +95,22 @@ class ComponentInspectorWidgetTest {
 
     private fun pickers(row: Row) = pickerAnnotations.filter { row.field.isAnnotationPresent(it) }
 
-    /** The reference annotations the inspector that draws [row] turns into a picker. */
     private fun honouredPickers(row: Row): List<Class<out Annotation>> = when (row.context) {
         Context.GENERIC -> pickerAnnotations
         Context.UI -> listOf(GameObjectRef::class.java, AssetRef::class.java)
         Context.NESTED -> listOf(GameObjectRef::class.java)
     }
 
-    /** The last camelCase word of a field name, lower case (`maxDistance` → `distance`). */
     private fun lastWord(name: String) = name.split(Regex("(?=[A-Z])")).last().lowercase()
 
-    /** Quantities that are usually never negative: the field needs an explicit lower bound (a signed offset states its own). */
     private val nonNegativeWords = setOf(
         "radius", "height", "width", "depth", "size", "mass", "distance", "duration", "length", "margin", "volume",
         "count", "threshold", "sensitivity", "friction", "restitution", "damping", "interval", "cooldown", "delay",
         "lifetime", "capacity", "speed",
     )
 
-    /** Names of String fields that hold an asset path or another reference, so they need a picker. */
     private val referenceWords = setOf("path", "clip", "texture", "model", "mesh", "prefab", "sound", "sprite", "asset", "ref")
 
-    /**
-     * Known gaps, each routed to the owning domain (the value); the owner deletes its
-     * lines with the fix. A stale line fails [InspectorWidgets_PendingGapsAreStillOpen]. Never add a line without an
-     * owner's task: fix the field instead.
-     */
     private val pendingGaps = emptyMap<String, String>()
 
     private fun open(found: List<Pair<Row, String>>): List<String> =

@@ -44,7 +44,6 @@ class MaterialEditSessionTest {
 
     @Test
     fun Materials_AreTrackedByIdentityWhileTheirValuesChange() {
-        // Two equal data-class materials must not share a gesture
         val a = Material()
         val b = Material()
         session.preview(a, MaterialState.of(a).copy(metallic = 1f))

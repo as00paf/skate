@@ -3,7 +3,6 @@ package com.pafoid.skate.editor.imgui
 object MaximizeSession {
     const val HOST_ID_SUFFIX = ".maximized"
 
-    /** The Game Viewport: the target of "over the viewport", never maximized itself (it has F12). */
     const val VIEWPORT_WINDOW = "window.game_viewport"
 
     data class Request(val window: String?, val mode: MaximizeMode?) {
@@ -12,7 +11,6 @@ object MaximizeSession {
 
     data class Area(val x: Float, val y: Float, val width: Float, val height: Float)
 
-    /** The live model; set by `ImGuiLayer`. Null (nothing maximized) in tests and before start-up. */
     @Volatile
     var model: WindowMaximize? = null
 
@@ -32,10 +30,6 @@ object MaximizeSession {
 
     fun isMaximized(window: String): Boolean = model?.isMaximized(window) == true
 
-    /**
-     * While [full] fills the editor only it and the floating dialogs draw; the docked windows keep their place in the
-     * (undrawn) dock space.
-     */
     fun drawsWhileMaximized(window: EditorWindow, full: String?): Boolean =
         full == null || window.name == full || window.isDialog
 

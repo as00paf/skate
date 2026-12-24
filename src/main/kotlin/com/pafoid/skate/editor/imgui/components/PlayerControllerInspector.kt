@@ -32,22 +32,14 @@ internal fun isLocomotionPreset(path: String): Boolean = path.lowercase().endsWi
 
 private const val LOCOMOTION_PRESET_SUFFIX = ".character.json"
 
-/**
- * Gives this component its own copy of [LocomotionComponent.animations] before the inspector edits the map in place.
- */
 internal fun LocomotionComponent.ownAnimations() {
     if (ownedAnimations[this] === animations) return
     animations = LinkedHashMap(animations)
     ownedAnimations[this] = animations
 }
 
-/** The respawn delay only matters when water makes the player bail; the inspector greys it out otherwise. */
 internal fun PlayerController.respawnDelayApplies(): Boolean = waterResponse != WaterResponse.NONE
 
-/**
- * PlayerController inspector: a Water section with the water response (a dropdown of [WaterResponse]'s translated
- * values), the respawn delay (greyed out when water does nothing) and the time left before a pending respawn.
- */
 fun PlayerController.imgui(engine: Engine) {
     val strings = engine.stringManager
     sectionHeader(strings.getString("$PLAYER.water"))
@@ -61,10 +53,6 @@ fun PlayerController.imgui(engine: Engine) {
     }
 }
 
-/**
- * LocomotionComponent inspector: a preset row (load the on-foot values of a `*.character.json`, save them back to a
- * project preset), the generic tuning rows (with the animations map, state to clip), and the live state read-only.
- */
 fun LocomotionComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
     presetRow(engine)
@@ -103,7 +91,6 @@ private fun LocomotionComponent.presetRow(engine: Engine) {
     }
 }
 
-/** Copies the on-foot values of the preset at [path]; its ground section stays with the GroundStateComponent. */
 private fun LocomotionComponent.loadPreset(engine: Engine, path: String) {
     val preset = path.takeIf(::isLocomotionPreset)?.let(engine.assetsManager::readText)?.let(LocomotionPresets::read)
     if (preset == null) {

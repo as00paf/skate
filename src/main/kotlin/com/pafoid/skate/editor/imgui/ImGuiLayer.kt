@@ -61,7 +61,7 @@ import imgui.type.ImInt
 import org.lwjgl.glfw.GLFW
 import java.io.File
 
-@Suppress("TooManyFunctions") // the frame loop plus the window manager verbs (WindowControls) the actions call
+@Suppress("TooManyFunctions")
 class ImGuiLayer(
     private val engine: Engine,
     editor: Editor,
@@ -77,7 +77,6 @@ class ImGuiLayer(
     private val renderer = engine.renderer
     private val inputProvider = engine.inputProvider
 
-    // The real mouse and keys are ignored while a UI script drives the editor.
     private val imGuiGlfw = ScriptableImGuiGlfw { script != null }
     private var script: UiScriptRunner? = null
     private var glfwWindow = 0L
@@ -105,7 +104,6 @@ class ImGuiLayer(
     private val windowManager =
         WindowManager(stringManager, windowRegistry, engine.eventSystem, editor.deleteConfirmation)
 
-    // Maximize; its layout changes run at safe points of the frame.
     private val maximize = MaximizeDriver(
         windowOf = { windowRegistry.getWindow(it) },
         titleOf = { window, id -> window.title(stringManager, id = id) },
@@ -113,7 +111,6 @@ class ImGuiLayer(
         setAutosave = { on -> getIO().iniFilename = if (on) layoutStore.iniFile.path else null },
     )
 
-    // The tool window bars on the left and right.
     private val toolBars = ToolWindowBarsController(
         windowOf = { windowRegistry.getWindow(it) },
         load = { layoutStore.loadToolBars() },
@@ -125,7 +122,6 @@ class ImGuiLayer(
 
     fun init(windowController: WindowController) {
         createContext()
-        // Only the editor has an ImGui context; engine input asks through these hooks.
         ImGuiCaptureHooks.install(inputProvider, { getIO().wantCaptureKeyboard }, { getIO().wantCaptureMouse })
 
         with(getIO()) {
@@ -166,7 +162,6 @@ class ImGuiLayer(
         }
     }
 
-    /** Reopens the saved windows after a project opens; false when the editor should show the default windows. */
     fun restoreWindowState(): Boolean {
         val restorable = windowRegistry.dockableWindows.map { it.name }
         val open = EditorLayoutStore.windowsToRestore(layoutStore.loadOpenWindows(), restorable) ?: return false
@@ -197,17 +192,15 @@ class ImGuiLayer(
 
     override fun toggleFullScreen() = fullScreen.toggle()
 
-    /** F1: the focused window's article, or the Help window's start page when none had focus. */
     override fun helpForFocused() {
         EditorWindow.lastFocused?.let { windowRegistry.getWindow(it) }?.openHelp()
             ?: windowRegistry.helpWindow.isOpen.set(true)
     }
 
     override fun resetLayout() {
-        // The maximize state is dropped, not restored: the layout is replaced anyway.
         maximize.onResetLayout()
         layoutStore.clear()
-        toolBars.reset() // Buttons back to their default sections
+        toolBars.reset()
         windowRegistry.showDefaultWindows()
         forceLayoutRebuild = true
         layoutInitialized = false
@@ -232,7 +225,6 @@ class ImGuiLayer(
             dockBuilderSplitNode(rightId, ImGuiDir.Down, DefaultDockLayout.RIGHT_LOWER_RATIO, null, rightTopId)
         val bottomId = dockBuilderSplitNode(mainBodyId.get(), ImGuiDir.Down, DefaultDockLayout.BOTTOM_RATIO, null, mainBodyId)
 
-        // The viewport's node shows a tab bar only when another window is docked over it.
         DockLayoutFlags.applyCentral(ImGui.dockBuilderGetNode(mainBodyId.get()))
 
         windowManager.dockWindows(mainBodyId, leftId, rightTopId.get(), rightLowerId, bottomId)
@@ -282,7 +274,6 @@ class ImGuiLayer(
         } else {
             setupDockSpace()
         }
-        // At the frame's root, so the unsaved-assets prompt also shows over F12 viewport full screen.
         unsavedAssetsModal.render()
 
         endFrame()
@@ -296,17 +287,12 @@ class ImGuiLayer(
     }
 
     fun startFrame() {
-        // A theme switch (settings window or saved setting) applies between frames.
         ImGuiStyleManager.sync(settingsManager.editorSettings.theme)
         imGuiGlfw.newFrame()
         imGuiGl3.newFrame()
         newFrame()
     }
 
-    /**
-     * Starts the UI script at [path] (`--script`): from the next frame it drives the editor through ImGui's
-     * input queue, and the real mouse and keys are ignored until it ends.
-     */
     fun runScript(path: String) {
         val input = ImGuiUiInput(imGuiGlfw, inputProvider.keyListener, inputProvider.mouseListener, glfwWindow)
         script = EditorScript.load(path, input) { message, error ->
@@ -315,10 +301,6 @@ class ImGuiLayer(
         }
     }
 
-    /**
-     * One frame of the running script, with the items of the frame just drawn. Runs before the editor's shortcuts read
-     * the keys (the engine clears a key's press at the frame's end) and before ImGui's new frame.
-     */
     fun stepScript() {
         val runner = script ?: return
         UiProbe.endFrame()
@@ -360,13 +342,10 @@ class ImGuiLayer(
         pushStyleVar(ImGuiStyleVar.WindowRounding, 0.0f)
         pushStyleVar(ImGuiStyleVar.WindowBorderSize, 0.0f)
 
-        // Stable ID: the dock space below is keyed on this window, so a translated title would drop the whole layout.
         begin(stringManager.label("lbl.editor_title"), ImBoolean(true), windowFlags)
 
         popStyleVar(4)
 
-        // The tool window bars on the left and right, the dock space between them. The full-editor host
-        // covers the dock space's area.
         val frame = ToolWindowBarView.frame(
             ImGui.getCursorScreenPosX(), ImGui.getCursorScreenPosY(), ImGui.getContentRegionAvailX(), ImGui.getContentRegionAvailY(),
             barWidth = if (settingsManager.editorSettings.showToolWindowBars) ToolWindowBarView.width() else 0f,
@@ -377,7 +356,6 @@ class ImGuiLayer(
         ImGui.setCursorScreenPos(frame.dock.x, frame.dock.y)
         val dockspaceId = getID("DockSpace")
         setupLayout(dockspaceId)
-        // While a window fills the editor the dock nodes stay alive but are not drawn, and their windows are skipped.
         dockSpace(dockspaceId, frame.dock.width, frame.dock.height, maximize.dockSpaceFlags())
         maximize.afterDockSpace(ImGui.dockBuilderGetCentralNode(dockspaceId))
 
@@ -395,13 +373,11 @@ class ImGuiLayer(
     }
 
     fun destroy() {
-        // Save the layout from before maximizing, never the temporary one.
         val held = maximize.onExit()
         if (held == null) saveLayout() else saveLayout(held)
         MaximizeSession.reset()
         imGuiGl3.shutdown()
         imGuiGlfw.shutdown()
-        // Input read after this point must not touch the destroyed context.
         ImGuiCaptureHooks.reset(inputProvider)
         destroyContext()
     }

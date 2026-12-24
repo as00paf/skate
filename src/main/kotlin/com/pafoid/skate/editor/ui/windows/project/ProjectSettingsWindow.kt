@@ -121,7 +121,6 @@ class ProjectSettingsWindow(
 
     override fun content() {
         if (!projectManager.hasProject()) {
-            // The shared empty state, sized to end above the footer.
             ImGui.beginChild("##no_project", 0f, ImGui.getContentRegionAvailY() - DialogFooter.height())
             EmptyState.noProject(stringManager)
             ImGui.endChild()
@@ -246,7 +245,6 @@ class ProjectSettingsWindow(
         renderSolverIterations(project)
     }
 
-    /** Edited value of the solver iterations slider; follows the project while the slider is not held. */
     private val solverIterations = IntArray(1)
     private var editingSolverIterations = false
 
@@ -373,7 +371,6 @@ class ProjectSettingsWindow(
         }
     }
 
-    /** The LOD values being dragged, published once on release (one undo step per drag). */
     private val lodScaleDrag = floatArrayOf(1f)
     private val lodBiasDrag = intArrayOf(0)
 
@@ -415,7 +412,6 @@ class ProjectSettingsWindow(
 
     private fun renderRandom() {
         val project = projectManager.currentProject ?: return
-        // Wrap at the content edge: plain text lines would otherwise run past a narrow dialog.
         ImGui.pushTextWrapPos(0f)
         ImGui.pushTextWrapPos(0f)
         MImGui.textDisabled(stringManager.getString("settings.project.random.description"))
@@ -424,7 +420,6 @@ class ProjectSettingsWindow(
         ImGui.spacing()
         val shown = project.randomSeed.toString()
         if (!ImGui.isAnyItemActive() && seedBuffer.get() != shown) seedBuffer.set(shown)
-        // Same label/control row as the other settings; the field fills what Randomize leaves.
         MImGui.helpedRow(
             label = stringManager.getString("settings.project.random.seed"),
             helpTooltip = stringManager.getString("settings.project.random.seed.tooltip"),

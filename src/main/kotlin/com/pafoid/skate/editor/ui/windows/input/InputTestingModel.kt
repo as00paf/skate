@@ -69,7 +69,6 @@ object InputTestingModel {
         return matches.map { d -> InputLogAction(d.id, hidden == null || hidden[d.context]?.let { id !in it } == true) }
     }
 
-    /** Raw Y is passed as reported by GLFW (up is negative); processed output is flipped so up is positive. */
     fun readStick(axes: FloatArray?, xIndex: Int, yIndex: Int, zone: StickDeadZone): StickReadout {
         val x = axes?.getOrNull(xIndex) ?: 0f
         val y = axes?.getOrNull(yIndex) ?: 0f
@@ -104,7 +103,6 @@ data class InputContextRow(
     val priority: Int,
     val blocking: ContextBlocking,
     val owner: String,
-    /** Below a [ContextBlocking.ALL] entry, so it reads nothing right now. */
     val silenced: Boolean,
 )
 

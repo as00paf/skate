@@ -42,7 +42,6 @@ class TrailingButtonsTest {
 
     @Test
     fun ButtonWidth_GrowsWithFramePadding() {
-        // Compact vs Spacious frame padding: the reserved room follows the style, it is not a constant.
         assertEquals(22f, TrailingButtons.buttonWidth(14f, 4f))
         assertEquals(38f, TrailingButtons.buttonWidth(14f, 12f))
     }

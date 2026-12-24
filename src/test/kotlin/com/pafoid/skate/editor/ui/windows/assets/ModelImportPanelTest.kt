@@ -74,7 +74,6 @@ class ModelImportPanelTest {
         val guid = AssetMeta.read(obj)!!.guid
         assertSame(model, assets.getModel(obj.absolutePath), "the same object: every user sees the change")
         assertEquals(zUpCentimetres, model.importSettings)
-        // Z up -> Y up: the 200 along Z becomes 2 along Y, the 100 along X becomes 1.
         assertEquals(2f, maxCoord(assets, obj, 1), 1e-3f)
         assertEquals(1f, maxCoord(assets, obj, 0), 1e-3f)
         assertFalse(panel.editing.dirty)

@@ -40,7 +40,6 @@ class PrefabsTab(
     private val modelTickets = HashMap<String, AssetTicket<`3dModel`>>()
     private val textureTickets = HashMap<String, AssetTicket<Texture>>()
 
-    /** The prefab catalog is built in, not a folder on disk: no Show folder, and no empty-space menu. */
     override val folder: File? get() = null
 
     override fun imgui(label: String, searchText: ImString) {
@@ -54,7 +53,6 @@ class PrefabsTab(
         ImGui.setNextItemWidth(180f)
         ImGui.combo(stringManager.label("lbl.material"), surfaceIndex, names, names.size)
 
-        // The `.prefab` files of the project's Prefabs type are listed after the built-in catalog.
         val files = this.entries.filter { it.name.contains(searchText.get(), ignoreCase = true) }
         val matching = PrefabCategory.entries.sumOf { c -> PrefabCatalog.inCategory(c).count { displayName(it).contains(searchText.get(), ignoreCase = true) } }
         val total = PrefabCategory.entries.sumOf { PrefabCatalog.inCategory(it).size } + this.entries.size
@@ -121,7 +119,7 @@ class PrefabsTab(
         val clicked = if (texId != null) {
             ImGui.imageButton("PrefabItem", texId.toLong(), size, size, 0f, 1f, 1f, 0f)
         } else {
-            ImGui.button(iconOf(entry.category), size, size) // placeholder while the model loads
+            ImGui.button(iconOf(entry.category), size, size)
         }
         UiProbe.item(null, name, alsoKey = entry.type.name)
         if (clicked) {

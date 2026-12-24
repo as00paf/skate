@@ -15,17 +15,11 @@ abstract class AssetBrowserTab(
     protected val assetsManager: AssetsManager,
     protected val stringManager: StringManager
 ) {
-    /**
-     * Listed entries: set whole by the window after its one scan of the assets on an IO worker ([AssetBrowserListing]),
-     * so the UI never iterates a list being filled.
-     */
     @Volatile
     var entries: List<BrowserEntry> = emptyList()
 
-    /** Set by the window: asks for one rescan of every tab (several requests in a frame make one scan). */
     var requestRefresh: () -> Unit = {}
 
-    /** Set by the window: which of the Project / Engine views is showing. */
     var sourceState = AssetSourceState()
 
     protected open fun visible(entries: List<BrowserEntry>): List<BrowserEntry> = entries
@@ -65,10 +59,6 @@ abstract class AssetBrowserTab(
 
     protected open val folder: File? get() = AssetDiscovery.root(assetsManager.paths.projectRoot)
 
-    /**
-     * Draws [body] in a child that fills the tab, with the right-click menu on its empty space: Refresh, then Show
-     * folder and Copy folder path when the tab lists a folder.
-     */
     protected fun content(label: String, body: () -> Unit) {
         if (ImGui.beginChild("##${label}_content", 0f, 0f)) {
             body()
@@ -101,7 +91,6 @@ abstract class AssetBrowserTab(
         refreshAssets()
     }
 
-    /** Uploads previews decoded since the last frame, a few per frame. Main thread, once per frame. */
     protected open fun pumpPreviews() {}
 
     protected open fun onProjectChanged() {}
@@ -110,16 +99,11 @@ abstract class AssetBrowserTab(
 
     private fun groupedAsEngine() = sourceState.source == AssetSource.ENGINE && assetsManager.paths.projectRoot != null
 
-    /** The Engine view says once that its files are the engine's, instead of badging every tile. */
     private fun renderSourceNote() {
         if (!groupedAsEngine()) return
         ImGui.textDisabled(stringManager.getString("lbl.asset_browser.source.engine_note"))
     }
 
-    /**
-     * Empty state when the tab has no assets, or none matching the search; true when it was shown and the tab has
-     * nothing else to draw.
-     */
     protected fun renderEmptyState(total: Int, shown: Int, searchText: ImString): Boolean = when (BrowserEmptyState.of(total, shown)) {
         BrowserEmptyState.NONE -> false
         BrowserEmptyState.NOTHING_YET -> { EmptyState.nothingYet(stringManager, Icons.FOLDER, "empty.assets", "empty.assets.hint"); true }

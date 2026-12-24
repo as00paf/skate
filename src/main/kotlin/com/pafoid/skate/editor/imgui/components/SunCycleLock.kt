@@ -6,10 +6,6 @@ import com.pafoid.skate.engine.ecs.components.DayNightCycleComponent
 import com.pafoid.skate.engine.ecs.components.DirectionalLightComponent
 import com.pafoid.skate.engine.getComponent
 
-/**
- * The enabled [DayNightCycleComponent] that rewrites this light's colour, intensity and direction every frame
- * (`DayNightCycleSystem`), or null when nothing drives it.
- */
 internal fun DirectionalLightComponent.drivingDayNightCycle(): DayNightCycleComponent? {
     var root = gameObject ?: return null
     while (true) root = root.parent ?: break

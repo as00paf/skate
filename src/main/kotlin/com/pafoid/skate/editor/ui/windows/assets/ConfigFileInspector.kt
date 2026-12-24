@@ -22,7 +22,6 @@ import java.io.File
 import kotlin.math.abs
 
 data class ConfigField(val path: String, val section: String, val label: String, val value: JsonPrimitive) {
-    /** Every number is a [NUMBER]: a file cannot tell an integer setting from a float written as `5`. */
     enum class Kind { BOOL, NUMBER, TEXT }
 
     val kind: Kind
@@ -33,19 +32,11 @@ data class ConfigField(val path: String, val section: String, val label: String,
         }
 
     companion object {
-        /**
-         * [value] as JSON: a whole number is written without a fraction (`5`), so it still loads into an integer
-         * setting, and any other value keeps its fraction (`2.5`), so a float written as `5` can become `2.5`.
-         */
         fun number(value: Double): JsonPrimitive =
             if (value % 1.0 == 0.0 && abs(value) < 1e15) JsonPrimitive(value.toLong()) else JsonPrimitive(value)
     }
 }
 
-/**
- * Edits of one config file ([ConfigFileKind]: character configs, animator controllers, skeleton configs, action sets)
- * until Apply or Revert.
- */
 class ConfigFileDraft {
     var file: File? = null
         private set
@@ -119,7 +110,6 @@ enum class ConfigFileKind(val suffix: String, val hintKey: String) {
     CHARACTER(".character.json", "lbl.config.applies_on_play"),
     CONTROLLER(".controller.json", "lbl.config.applies_on_play"),
 
-    /** Sockets and equip slots of a rig family (`SkeletonConfig`), reloaded at Play. */
     SKELETON(".skeleton.json", "lbl.config.applies_on_play"),
     ACTIONS(".actions.json", "lbl.config.actions_reload");
 
@@ -128,15 +118,9 @@ enum class ConfigFileKind(val suffix: String, val hintKey: String) {
     }
 }
 
-/**
- * The Properties window section for a selected config file ([ConfigFileKind]): every value of the file as a field,
- * grouped by top-level section, with Revert and Apply (Apply saves the file).
- */
 class ConfigFileInspector(
     private val strings: StringManager,
-    /** Writes the file (the editor runs the save config file operation); true when it was written. */
     private val save: (File, String) -> Boolean = AssetOps::writeConfigFile,
-    /** After a successful Apply: the editor reloads what the file feeds at once (an action set's actions). */
     private val applied: (File, ConfigFileKind?) -> Unit = { _, _ -> },
 ) : FileInspector {
     private val draft = ConfigFileDraft()

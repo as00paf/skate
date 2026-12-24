@@ -59,11 +59,6 @@ import java.io.File
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.Executors
 
-/**
- * Text editor for `.kts` scripts: line numbers, syntax highlighting, Ctrl+S (which hot-reloads a running script),
- * compile diagnostics (off the UI thread) and runtime errors, shown inline, as gutter markers and in a list that jumps
- * to the line.
- */
 class ScriptEditorWindow(
     private val engine: Engine,
     private val projectManager: ProjectManager,
@@ -100,7 +95,6 @@ class ScriptEditorWindow(
         override fun open(file: File, line: Int?) = this@ScriptEditorWindow.open(file, line)
     }
 
-    /** The project module's errors (`Code/**/*.kt`): its compiler checks those files, not the script host. */
     @Volatile
     private var codeErrors: List<ScriptError> = emptyList()
 
@@ -271,7 +265,6 @@ class ScriptEditorWindow(
         if (!file.isFile) return
         val existing = tabs.find(file)
         val doc = tabs.open(existing ?: ScriptDocument.load(file))
-        // Fill the error gutter right away, not only after the first save.
         if (existing == null) check(doc)
         isOpen.set(true)
     }
@@ -301,7 +294,6 @@ class ScriptEditorWindow(
         if (tabs.documents.isEmpty()) return
         active?.let { syncBuffer(it) }
         if (ImGui.beginTabBar("##script_tabs", imgui.flag.ImGuiTabBarFlags.Reorderable)) {
-            // A requested tab may take a frame to become selected; until then the old one must not win.
             val request = tabs.selectRequest?.takeIf { it in tabs.documents }
             if (request == null) tabs.selectRequest = null
             for (doc in tabs.documents.toList()) {
@@ -366,7 +358,6 @@ class ScriptEditorWindow(
         selectedText(doc)?.takeIf { '\n' !in it }?.let { findText.set(it) }
     }
 
-    /** Text the caret is on: the selection is not exposed by ImGui, so the word under the caret. */
     private fun selectedText(doc: ScriptDocument): String? {
         val caret = cursorPos.coerceIn(0, doc.text.length)
         val start = CompletionSession.wordStart(doc.text, caret)
@@ -497,7 +488,6 @@ class ScriptEditorWindow(
         if (bufferOwner === doc && buffer.get() != doc.text) doc.edit(buffer.get())
     }
 
-    /** Compiles off the UI thread; results arrive through [pendingRuntime]. */
     private fun check(doc: ScriptDocument?) {
         doc ?: return
         if (doc.isModuleSource) return showCodeErrors(doc)
@@ -630,7 +620,6 @@ class ScriptEditorWindow(
         ImGui.endChild()
 
         if (ImGui.isWindowFocused(imgui.flag.ImGuiFocusedFlags.RootAndChildWindows)) {
-            // Ctrl+S saves the script here, not the scene.
             EditorFocus.claim(EditorShortcuts.SAVE_SCENE.combo(), EditorShortcuts.SAVE_SCENE_AS.combo())
             if (ImGui.getIO().keyCtrl && ImGui.isKeyPressed(ImGuiKey.S, false)) save()
         }
@@ -638,7 +627,6 @@ class ScriptEditorWindow(
 
     private var focusedLast = false
 
-    /** Parameter hints: Ctrl+Shift+Space asks explicitly; `(` and `,` start tracking (see [SignatureHints]). */
     private fun signatureFrame(doc: ScriptDocument, focused: Boolean) {
         if (!settingsManager.editorSettings.signatureHelp || !doc.isCompiled) { signatureHints.dismiss(); return }
         val io = ImGui.getIO()
@@ -647,7 +635,6 @@ class ScriptEditorWindow(
         signatureHints.update(doc.file.path, doc.text, cursorPos.coerceIn(0, doc.text.length), signatures)
     }
 
-    /** Starts/polls completion requests (off the UI thread) and shows the popup. Never blocks the frame. */
     private fun completionFrame(doc: ScriptDocument, focused: Boolean) {
         if (!doc.isCompiled) { autoRequestAt = -1.0; return }
         if (!focused) { autoRequestAt = -1.0; if (pendingRequest == null) return }
@@ -700,7 +687,6 @@ class ScriptEditorWindow(
         ImGui.end()
     }
 
-    /** Mouse selection: edits the buffer directly and puts the caret back through the next input callback. */
     private fun applyByClick(doc: ScriptDocument, active: CompletionSession, index: Int) {
         while (active.selected != index) active.move(1)
         val edit = active.accept(cursorPos) ?: return

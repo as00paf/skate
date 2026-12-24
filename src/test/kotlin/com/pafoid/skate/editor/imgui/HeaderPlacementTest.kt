@@ -142,8 +142,6 @@ class HeaderPlacementTest {
 
     @Test
     fun DockedWithoutTools_ABodyChildWindowDoesNotCoverTheCornerButtons() {
-        // Video to Animation scrolls its body in a child window that fills the content: a child window is a window of
-        // its own, drawn over its parent and taking the mouse there, so the corner buttons must not live under it.
         bare.isOpen.set(false)
         withTools.isOpen.set(false)
         childBody.isOpen.set(true)

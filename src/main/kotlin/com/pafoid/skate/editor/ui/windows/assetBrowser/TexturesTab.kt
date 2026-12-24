@@ -37,7 +37,6 @@ class TexturesTab(
         val padding = 5f
 
         ImGui.beginGroup()
-        // Never loads on the UI thread: a placeholder until the worker has decoded and shrunk the image
         val thumb = thumbnails.get(file)
         ImGui.pushID(file.absolutePath)
         if (thumb != null) {
@@ -48,7 +47,6 @@ class TexturesTab(
         Tooltips.always(file.name)
         UiProbe.item(null, file.name)
 
-        // Context menu on right-click
         if (ImGui.beginPopupContextItem(contextPopupId("texture"))) {
             if (stringManager.tipped(ImGui.menuItem("${Icons.CHECK} ${stringManager.getString("context.asset_browser.apply_to_selected")}"), "context.asset_browser.apply_to_selected")) {
                 applyTextureToSelected(entry.path)
@@ -120,7 +118,6 @@ class TexturesTab(
     override fun onProjectChanged() = thumbnails.clear()
 
     private companion object {
-        /** Small (≤128 px, no mips) uploads: a handful per frame keeps the frame time flat. */
         const val UPLOADS_PER_FRAME = 4
     }
 }

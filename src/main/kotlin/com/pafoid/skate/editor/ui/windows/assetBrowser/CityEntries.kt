@@ -10,7 +10,6 @@ class CityEntries(private val backend: () -> PhysicsBackend?) {
 
     private val seen = HashMap<String, Seen>()
 
-    /** By name only: no file access per drawn tile. */
     fun isCity(file: File): Boolean = file.name.endsWith(CityGenerator.SNAPSHOT_SUFFIX)
 
     fun cityName(file: File): String = file.name.removeSuffix(CityGenerator.SNAPSHOT_SUFFIX)

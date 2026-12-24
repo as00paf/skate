@@ -51,12 +51,11 @@ class MapTileTexturesTest {
     fun aTileThatLeftTheView_IsCancelled_AndItsPixelsDropped() {
         val t = textures()
         t.frame(row(2))
-        t.frame(listOf(TileKey(5, 1, 3))) // tile 0 scrolled away
+        t.frame(listOf(TileKey(5, 1, 3)))
         assertTrue(TileKey(5, 0, 3) !in t.loading)
         runIo()
         assertEquals(listOf(TileKey(5, 1, 3)), loaded, "the cancelled one is not even fetched")
         assertEquals(1, t.size)
-        // The view moves while the tile is downloading: its pixels are dropped instead of uploaded
         t.frame(listOf(TileKey(5, 2, 3)))
         duringLoad = { t.frame(emptyList()) }
         runIo()
@@ -71,7 +70,7 @@ class MapTileTexturesTest {
         val t = textures(capacity = 3)
         val tiles = row(4)
         t.frame(tiles.take(3)); runIo()
-        t.frame(listOf(tiles[0])) // touch tile 0
+        t.frame(listOf(tiles[0]))
         t.frame(listOf(tiles[3])); runIo()
         assertEquals(3, t.size)
         assertEquals(listOf("tex:px${tiles[1]}"), released)

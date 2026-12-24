@@ -111,17 +111,12 @@ class FileListTab(
     }
 
     companion object {
-        /** Drag payload of a file tile: its path, or its `engine:` reference when not copied. */
         const val PAYLOAD = "ASSET_PATH"
 
         private fun isFracture(file: File) = file.extension.lowercase() in FileType.FRACTURE.extensions
 
         fun tileIcon(type: AssetFolder, file: File): String = if (isFracture(file)) Icons.CUBES else AssetBrowserTabs.icon(type)
 
-        /**
-         * Create Fracture Data is offered on the project's model files in the Models tab (by extension: no FBX inspection
-         * per frame); not on an engine default that is not copied, whose folder is the engine's.
-         */
         fun offersFracture(type: AssetFolder, entry: BrowserEntry): Boolean =
             type == AssetFolder.MODELS && !entry.isEngineOnly && entry.file.extension.lowercase() in FileType.MODEL_3D.extensions
     }

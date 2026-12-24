@@ -21,12 +21,6 @@ import java.io.File
 
 data class CityMessage(val key: String, val args: List<Any> = emptyList(), val error: Boolean = false)
 
-/**
- * The City from OpenStreetMap dialog without ImGui: where the map looks ([view]), the picked area ([selection]), the
- * place search, Fetch (Overpass, on a worker, cancellable) with its counts and map overlay, the generation options, and
- * Generate, which writes the city ([CityGenerator]) on a worker and hands the result to [onGenerated] on the main
- * thread (the handler adds it to the scene as one undoable command).
- */
 class CityImportModel(
     private val fetchSnapshot: (GeoBox, CancelToken) -> String,
     private val searchPlaces: (String, CancelToken) -> List<PlaceHit>,
@@ -79,7 +73,6 @@ class CityImportModel(
 
     val isBusy: Boolean get() = state == State.SEARCHING || state == State.FETCHING || state == State.GENERATING
 
-    /** The project uses the Simple backend: the dialog shows that colliders are boxes. */
     val usesSimpleBackend: Boolean get() = backend() == PhysicsBackend.SIMPLE
 
     val fetchMatchesSelection: Boolean get() = fetchedBox != null && fetchedBox == selection.box
@@ -183,10 +176,6 @@ class CityImportModel(
         opened = null
     }
 
-    /**
-     * Opens a generated city's saved snapshot (Asset Browser): its area, name and last options, with the data as if
-     * fetched, offline.
-     */
     fun openSnapshot(file: File, width: Double, height: Double): Boolean {
         if (isBusy) return false
         val area = CityGenerator.savedArea(file)
@@ -297,7 +286,6 @@ class CityImportModel(
 
         val PRESETS = listOf(250.0, 500.0, 1000.0, 2000.0)
 
-        /** A picked place smaller than this (a building, a statue) gets a 500 m area around it instead. */
         const val MIN_PICK_KM2 = 0.01
     }
 }
