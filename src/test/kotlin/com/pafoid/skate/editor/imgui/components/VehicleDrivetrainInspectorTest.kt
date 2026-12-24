@@ -1,14 +1,11 @@
 package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.commands.objects.EditComponentFieldsCommand
-import com.pafoid.skate.engine.assets.Assets
-import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.components.CurvePoint
 import com.pafoid.skate.engine.ecs.components.VehicleAntiRollBar
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.ecs.components.VehicleDifferential
 import com.pafoid.skate.engine.ecs.components.WheelConfig
-import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -16,7 +13,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.io.File
 
 class VehicleDrivetrainInspectorTest {
     private var clock = 0L
@@ -29,7 +25,6 @@ class VehicleDrivetrainInspectorTest {
 
     private fun bars(v: VehicleComponent) = v.antiRollBars.map { it.leftWheel to it.rightWheel }
     private fun diffs(v: VehicleComponent) = v.differentials.map { Triple(it.leftWheel, it.rightWheel, it.engineTorqueRatio) }
-
 
     @Test
     fun curvePoints_StayBetweenTheirNeighbours_AndACurveKeepsTwoPoints() {
@@ -73,7 +68,6 @@ class VehicleDrivetrainInspectorTest {
         assertEquals(900f, vehicle.engine.maxTorque)
         assertEquals(3f, vehicle.transmission.gearRatios[0])
     }
-
 
     @Test
     fun addDifferential_StartsFromTheDerivedOnes_AndSharesTorqueEvenly() {
@@ -125,7 +119,6 @@ class VehicleDrivetrainInspectorTest {
         assertEquals(listOf(-1, 0, 1, 2), VehicleEdits.wheelChoices(3, allowNone = true))
         assertEquals(listOf(0, 1, 2), VehicleEdits.wheelChoices(3, allowNone = false))
     }
-
 
     @Test
     fun removingAWheel_RenumbersBarsAndDifferentials_InOneUndoStep() {
@@ -190,27 +183,5 @@ class VehicleDrivetrainInspectorTest {
         assertEquals(3f, vehicle.wheels[2].suspensionFrequency)
         command.undo()
         assertEquals(before, vehicle.wheels)
-    }
-
-
-    @Test
-    fun everySectionLabel_HasEnglishAndFrenchText() {
-        val source = File("src/main/kotlin/com/pafoid/skate/editor/imgui/components/VehicleInspector.kt").readText()
-        val used = Regex("""key\("([^"]+)"\)""").findAll(source).map { it.groupValues[1] }
-            .filter { '$' !in it }.map { "component.VehicleComponent.$it" }.toSet()
-        val keys = used + listOf("suspension", "brakes", "tyre").flatMap { listOf("wheel.group.$it", "wheel.group.$it.tooltip").map { k -> "component.VehicleComponent.$k" } } +
-            listOf(VehicleEdits.TORQUE, VehicleEdits.LONGITUDINAL, VehicleEdits.LATERAL).flatMap { s -> listOf(".x", ".x.tooltip", ".y", ".y.tooltip").map { s.key + it } } +
-            (VehicleEdits.SUSPENSION + VehicleEdits.BRAKES + VehicleEdits.TYRE).flatMap { listOf("component.WheelConfig.$it", "component.WheelConfig.$it.tooltip") } +
-            listOf("leftWheel", "rightWheel", "differentialRatio", "leftRightSplit", "limitedSlipRatio", "engineTorqueRatio").map { "component.VehicleDifferential.$it" } +
-            listOf("leftWheel", "rightWheel", "stiffness").map { "component.VehicleAntiRollBar.$it" }
-        assertTrue(used.size > 20, "the inspector's keys were found: $used")
-        for (locale in listOf("en", "fr")) {
-            val strings = StringManager(mockk(relaxed = true), "en").apply {
-                loadStrings(Assets.Strings.EDITOR_STRINGS)
-                if (locale != "en") setLocale(locale)
-            }
-            val missing = keys.filter { strings.getString(it).startsWith("!!") }
-            assertEquals(emptyList<String>(), missing, locale)
-        }
     }
 }

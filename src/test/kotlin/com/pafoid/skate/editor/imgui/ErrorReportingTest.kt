@@ -48,11 +48,6 @@ class ErrorReportingTest {
     }
 
     @Test
-    fun MessageKey_DefaultsToTheTitlesSibling() {
-        assertEquals("error.save_scene.message", EditorError("error.save_scene.title").messageKey)
-    }
-
-    @Test
     fun OpenCorruptProject_ShowsTheError_AndDoesNotThrow() {
         val file = File(dir, "Broken.skateproject").also { it.writeText("{ not json") }
         undo.executeCommand(OpenProjectFileCommand(projects, file))

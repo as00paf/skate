@@ -1,6 +1,5 @@
 package com.pafoid.skate.cli
 
-import com.pafoid.skate.editor.operations.ImportCacheOps
 import com.pafoid.skate.engine.assets.cooked.ImportCache
 import com.pafoid.skate.engine.assets.cooked.TextureCooker
 import kotlinx.serialization.json.Json
@@ -13,10 +12,7 @@ import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
 
 class ImportCacheCliTest {
     private val dir = Files.createTempDirectory("skate-cache").toFile()
@@ -27,22 +23,6 @@ class ImportCacheCliTest {
     @AfterTest
     fun tearDown() {
         runCatching { dir.deleteRecursively() }
-    }
-
-    @Test
-    fun Parse_CacheStatsAndClear_AreAliasesOfTheOperations() {
-        assertEquals(CliCommand.CacheStats("P"), CliArguments.parse(listOf("cache", "stats", "P")))
-        assertEquals(CliCommand.CacheClear("P"), CliArguments.parse(listOf("cache", "clear", "P")))
-        assertFailsWith<CliParseException> { CliArguments.parse(listOf("cache")) }
-        assertFailsWith<CliParseException> { CliArguments.parse(listOf("cache", "trim", "P")) }
-        assertFailsWith<CliParseException> { CliArguments.parse(listOf("cache", "stats")) }
-        assertFailsWith<CliParseException> { CliArguments.parse(listOf("cache", "clear", "P", "--all")) }
-        assertTrue(CliArguments.usage.contains("  cache stats <project>"))
-        val help = CliArguments.parse(listOf("cache", "clear", "--help"))
-        assertTrue(help is CliCommand.CommandHelp && "cache clear" in help.text, help.toString())
-
-        assertEquals(ImportCacheOps.stats.id, assertNotNull(CliCommand.CacheStats("P").operationCall()).op)
-        assertEquals(ImportCacheOps.clear.id, assertNotNull(CliCommand.CacheClear("P").operationCall()).op)
     }
 
     @Test

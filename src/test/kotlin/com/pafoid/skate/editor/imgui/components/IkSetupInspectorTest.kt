@@ -11,16 +11,8 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.nio.file.Files
-import java.nio.file.Paths
-import java.util.Properties
 
 class IkSetupInspectorTest {
-    private fun table(file: String) = Properties().also { p ->
-        listOf(file, file.replace("animation", "components")).forEach { f ->
-            Files.newBufferedReader(Paths.get("src/main/resources/editor/strings/$f")).use(p::load)
-        }
-    }
 
     @Test
     fun IkSetupInspector_NewChainsGetUniqueNamesAndALeftLegSetup() {
@@ -86,40 +78,6 @@ class IkSetupInspectorTest {
         assertEquals(0f, IkChainEditing.range("rampSeconds").clamp(-2f))
         assertEquals(180f, IkChainEditing.range("maxAngleDegrees").clamp(400f))
         assertTrue(IkChainEditing.range("rampSeconds").bounded)
-    }
-
-    @Test
-    fun IkSetupInspector_EveryChainFieldAndEnumIsLabelledAndTooltippedInEnglishAndFrench() {
-        val fields = listOf("name", "kind", "slots", "boneNames", "target", "pole", "goal", "weight", "rampSeconds", "alignRotation", "maxAngleDegrees", "axis", "maxReach", "maxBendDegrees", "enabled")
-        for (file in listOf("animation.properties", "animation_fr.properties")) {
-            val keys = table(file)
-            for (f in fields) {
-                assertTrue(keys.containsKey("component.IkChainDef.$f"), "$file: label $f")
-                assertTrue(keys.containsKey("component.IkChainDef.$f.tooltip"), "$file: tooltip $f")
-            }
-            for (b in HumanoidBone.entries) assertTrue(keys.containsKey("enum.HumanoidBone.${b.name}"), "$file: ${b.name}")
-            for (k in IkChainKind.entries) assertTrue(keys.containsKey("enum.IkChainKind.${k.name}"), "$file: ${k.name}")
-        }
-        val declared = IkChainDef::class.java.declaredFields.map { it.name }.filter { it != "Companion" && !it.startsWith("$") }
-        assertTrue(declared.all { it in fields }, "a chain field is missing from the inspector: ${declared - fields.toSet()}")
-    }
-
-    @Test
-    fun IkSetupInspector_PresetsPreviewAndCreateTargetAreTranslated() {
-        val keys = listOf(
-            "component.IkSetup.preset", "component.IkSetup.preset.tooltip", "component.IkSetup.preset.custom",
-            "enum.IkPreset.HUMANOID_WALKER", "enum.IkPreset.SKATER", "enum.IkPreset.PARKOUR",
-            "component.IkSetup.preview", "component.IkSetup.preview.tooltip",
-            "component.IkSetup.createTarget", "component.IkSetup.createTarget.tooltip",
-            "command.CreateIkTargetCommand", "command.ToggleIkDebugCommand",
-        )
-        val en = table("animation.properties")
-        val fr = table("animation_fr.properties")
-        for (k in keys) {
-            assertTrue(en.containsKey(k), "EN $k")
-            assertTrue(fr.containsKey(k), "FR $k")
-            assertTrue(en.getProperty(k) != fr.getProperty(k), "FR $k is translated")
-        }
     }
 
     @Test

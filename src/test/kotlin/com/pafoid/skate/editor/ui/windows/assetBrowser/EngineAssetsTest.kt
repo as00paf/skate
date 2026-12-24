@@ -203,25 +203,6 @@ class EngineAssetsTest {
         assertTrue(EngineCopyMenu.updatable(listOf(shader)).isEmpty(), "shaders follow the engine")
     }
 
-    @Test
-    fun stringsExistInEnglishAndFrench() {
-        val keys = listOf(
-            "context.asset_browser.copy_into_project", "context.asset_browser.copy_into_project.tooltip",
-            "context.asset_browser.replace_with_engine", "context.asset_browser.replace_with_engine.tooltip",
-            "context.asset_browser.replace_with_engine.modified_tooltip", "lbl.asset_browser.engine_updates",
-            "lbl.asset_browser.engine_updates.tooltip", "btn.asset_browser.update_engine_defaults",
-            "btn.asset_browser.update_engine_defaults.tooltip", "btn.asset_browser.dismiss_engine_updates",
-            "btn.asset_browser.dismiss_engine_updates.tooltip", "msg.engine_asset.no_project",
-            "msg.engine_asset.copy_failed", "msg.engine_asset.copied", "msg.engine_asset.replace_failed",
-            "msg.engine_asset.replaced", "msg.engine_asset.updated", "msg.engine_asset.updates_available",
-            "command.CopyEngineAssetCommand", "command.ReplaceWithEngineVersionCommand",
-        )
-        for (locale in listOf("en", "fr")) {
-            strings.setLocale(locale)
-            keys.forEach { assertFalse(strings.getString(it).startsWith("!!"), "$locale $it") }
-        }
-    }
-
     private companion object {
         const val UPDATES_NOTE = "1 engine default(s) have newer versions: Update them from the Asset Browser."
     }

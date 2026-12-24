@@ -116,8 +116,8 @@ tools/herdr/build.sh test --tests "com.pafoid.skate.engine.gameplay.skate.*"   #
 tools/herdr/build.sh test --module tools:cli                           # :tools:cli:test (engine-runtime, engine-desktop, root too)
 tools/herdr/build.sh test|lint --module services:online               # the online service's included build, :online:* (TLG-140)
 tools/herdr/build.sh gpu --tests "com.pafoid.skate.engine.render.RuntimeMeshGpuTest"   # testGpu likewise, one GPU job at a time
-tools/herdr/build.sh gpu [--allow-wide]                                # whole testGpu: integrator, or render with --allow-wide (TLG-127)
-tools/herdr/build.sh gpu --affected master [--list]                    # the GPU classes the changes since master reach, plus a smoke set (TLG-128)
+tools/herdr/build.sh gpu                                               # whole testGpu: skate-integrator only (TLG-127)
+tools/herdr/build.sh gpu --affected master [--list]                    # the integrator's per-round check: a quick set, plus the full comparison on drawing changes (TLG-175)
 tools/herdr/build.sh compile [--module M] | full                       # full = test testGpu, runs alone
 tools/herdr/build.sh clean [--module M]                               # every JVM module (:online too, not :android); --module cleans one, root included (TLG-174)
 tools/herdr/build.sh gamejar                                          # packs the three game jars, then the tests tagged gamejar on them (:testGameJar; :test and check leave them out) (TLG-173)
@@ -142,10 +142,9 @@ tools/herdr/build.sh scenario <project> [Scenarios/x.scenario.json]...          
 
 - Test policy (TLG-127, human-approved in `docs/audit/2026-12-16-testing-load.md` §2): CI is the unit check, the
   integrator is the GPU check, and an agent checks only what it changed. The client enforces the part that matters
-  before it queues anything: `build.sh gpu` with no `--tests`, or only patterns that name no package below
-  `com.pafoid.skate` (`*`, `com.pafoid.skate.*`), runs the whole `testGpu` and is refused (exit 2, with the policy
-  line) for every requester but `skate-integrator`, and `skate-render` with `--allow-wide` (a shared pass or RHI
-  change, never a merge commit). `--allow-wide` applies to `gpu` only. `build.sh test` with `architecture.*` next to
+  before it queues anything: every `--tests` pattern of a `build.sh gpu` names a test class (TLG-175). A run without
+  one (no `--tests`, a package such as `com.pafoid.skate.engine.render.*`, or `*GpuTest`) is refused (exit 2, with the
+  policy line) for every requester but `skate-integrator`. `build.sh test` with `architecture.*` next to
   other patterns prints a note (`build.sh check` runs both before the commit) and still runs. `build.sh full` is not checked.
 - Check (TLG-164): `build.sh check [--tests P]... [--rerun]` is the one check before the commit and DONE. In the
   caller's shell it first runs `lint --fix` (skipped when no lint is due). While that leaves a finding, the check stops
@@ -185,21 +184,25 @@ tools/herdr/build.sh scenario <project> [Scenarios/x.scenario.json]...          
   `SourceIndex` and `KotlinSourceScan`, which root's tests use too), and the 8 that load engine or editor classes
   stay in root: the pattern routes to both `:guards:test` and `:test`. A pattern that names only `:guards` classes
   (`--tests "com.pafoid.skate.architecture.CommentRulesGuardTest"`, or `test --module guards`) compiles nothing else.
-- Affected GPU selection (TLG-128): `build.sh gpu --affected <base>` is the integrator's per-round GPU check
-  (`--affected master` in the integration worktree; the whole `testGpu` once a day). It adds to `--tests` the
-  `@GpuTest` classes the changes since the merge base with `<base>` (working tree and untracked files included) can
-  reach, plus a fixed smoke set (`GPU_SMOKE`: RuntimeMeshGpuTest, FeatureShowcaseShelfGpuTest, ShaderValidationTest),
-  and prints each class with why it was picked; `--list` prints that and queues nothing. A class is picked when its
-  file changed, or a file it uses directly in the code graph (`graphify-out/graph.json`, extracted links only:
-  graphify's inferred links guess by name) changed. Hubs (100+ users, or more than 10 GPU classes) pick nothing and
-  are listed: the smoke set and the daily whole run cover them. Changes to imports, comments or blank lines only pick
-  nothing; a changed shader, model or texture counts as a change to the main sources (or GPU classes) that name its
-  file; a modified main source the graph lacks, or every changed main source without a graph, picks the GPU classes
-  of its package. A picture test loads its content through a scene, which the graph cannot follow, so `GPU_PICTURES`
-  (TLG-166) names what two of them draw: the showcase shots (CaptureThenHeadlessGpuTest, about 143 s) run when a model,
-  an item, the skater's look, model loading or skinning code, or a shot or its baseline changed, and
-  SkinnedClothesGpuTest (about 27 s) when skinning code or James changed. Round 60b-37 (523 changed files): 21 of 60 classes (35%), about 160 s of the 566 s GL `testGpu`,
-  all 7 GPU classes the round changed included.
+- Per-round GPU check (TLG-128, TLG-175; human, 2026-12-23): the integrator runs `build.sh gpu --affected master` in the
+  integration worktree. It prints each class with why it was picked (`--list` prints that and queues nothing):
+  - always a quick set of about 2 to 3 minutes (`GPU_QUICK`): every shader compiles, a mesh on the GL device, a capture
+    of `MainScene`, the showcase island, and the showcase shots against their baselines;
+  - the `@GpuTest` classes whose own file changed since the merge base with master (working tree and untracked files
+    included), and SkinnedClothesGpuTest when skinning code or James changed (`GPU_PICTURES`);
+  - the full showcase comparisons on GL ES and Vulkan (`GPU_COMPARISONS`: GlesShowcaseParityGpuTest,
+    FeatureShowcaseVulkanParityGpuTest) when shaders, render passes, the RHI or a backend changed (`DRAWING_CODE`).
+    Changes to imports, comments or blank lines only do not count.
+
+  Without a drawing change it prints `DUE TODAY` and the command for the comparisons that have not passed yet that day.
+  It knows from the history: a job of `skate-integrator` in which the whole class passed with nothing skipped (a domain
+  agent's branch is not the merged tree). The rest of `testGpu` runs only through the agents, class by class.
+- GPU time limit (TLG-175): the tests of an agent's `gpu` job hold the GPU for 10 minutes at most
+  (`SKATE_BUILDER_TIMEOUT_GPU_TESTS`, default 600; jobs that run together add up their limits). The compile and the wait
+  in line do not count; the lane's 1800 s still bound the whole job, and are the only limit of `skate-integrator`. A
+  stopped or cancelled run lists the classes that finished with their results, the class it was in, and what is left:
+  run those again, not the whole list. `gate.init.gradle.kts` writes one line per class to `<job>/gate-<attempt>.classes`
+  while the tests run, since Gradle writes its own result files only when the whole task ends.
 - Test routing (TLG-112, TLG-106 phase A): the engine's tests move from the root project into `:engine-runtime` and
   `:engine-desktop`, with the same packages and class names. `build.sh test --tests P` sends each pattern to the
   projects whose test sources (`src/test`, `engine-runtime/src/test`, `engine-desktop/src/test`, `guards/src/test`)

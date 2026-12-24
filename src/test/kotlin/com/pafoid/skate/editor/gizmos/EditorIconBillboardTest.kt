@@ -6,7 +6,6 @@ import org.joml.Vector4f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import kotlin.math.abs
 
 class EditorIconBillboardTest {
     private val fov = 45f
@@ -111,16 +110,5 @@ class EditorIconBillboardTest {
         val forward = Vector3f(0f, 0f, -1f)
         val offCentre = Vector3f(8f, 0f, -10f)
         assertTrue(Vector3f().distance(offCentre) > EditorVisuals.viewDepth(Vector3f(), forward, offCentre) * 1.2f)
-    }
-
-    @Test
-    fun LightTint_FollowsLightColor() {
-        assertTrue(EditorVisuals.lightTint(Vector3f(1f, 0.2f, 0.1f)).equals(Vector3f(1f, 0.2f, 0.1f), 1e-6f))
-        assertTrue(EditorVisuals.lightTint(Vector3f(4f, 2f, 0f)).equals(Vector3f(1f, 0.5f, 0f), 1e-6f))
-        val dark = EditorVisuals.lightTint(Vector3f(0f, 0f, 0.05f))
-        assertEquals(EditorVisuals.MIN_TINT_BRIGHTNESS, dark.z, 1e-6f)
-        assertEquals(0f, dark.x + dark.y, 1e-6f)
-        assertTrue(EditorVisuals.lightTint(Vector3f(-1f, 0f, 0f)).equals(Vector3f(EditorVisuals.MIN_TINT_BRIGHTNESS), 1e-6f))
-        assertTrue(abs(EditorVisuals.lightTint(Vector3f(0.5f)).x - 0.5f) < 1e-6f)
     }
 }

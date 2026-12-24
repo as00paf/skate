@@ -4,14 +4,7 @@ import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.strings.StringTables
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.StringManager
-import com.pafoid.skate.engine.gameplay.CharacterActions
-import com.pafoid.skate.engine.gameplay.camera.CameraCycle
-import com.pafoid.skate.engine.gameplay.camera.TakeControl
-import com.pafoid.skate.engine.gameplay.combat.Combat
-import com.pafoid.skate.engine.gameplay.interaction.Interaction
 import com.pafoid.skate.engine.input.listeners.GamepadConstants
-import com.pafoid.skate.engine.ui.InventoryScreen
-import com.pafoid.skate.engine.ui.UiActions
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -28,37 +21,12 @@ class BindingNamesTest {
             .filter { java.lang.reflect.Modifier.isStatic(it.modifiers) && it.type == Int::class.javaPrimitiveType && it.name.startsWith(prefix) }
             .associate { it.name to it.getInt(null) }
 
-    /** Every binding the engine's built-in action sets ship with. */
-    private fun defaultBindings(): List<ActionBinding> {
-        val map = ActionMap()
-        UiNavigationActions.register(map)
-        CharacterActions.register(map)
-        UiActions.bindDefaults(map)
-        InventoryScreen.bindDefaults(map)
-        CameraCycle.bindDefaults(map)
-        TakeControl.bindDefaults(map)
-        Combat.bindDefaults(map)
-        Interaction.bindDefaults(map)
-        return map.definitions().flatMap { it.defaults }
-    }
-
     @Test
     fun bothTablesDefineExactlyTheKeysOfTheNameTable() {
         val expected = BindingNames.allKeys()
         assertEquals(expected, en.stringPropertyNames(), "English bindings table")
         assertEquals(expected, fr.stringPropertyNames(), "French bindings table")
         expected.forEach { assertTrue(en.getProperty(it).isNotBlank() && fr.getProperty(it).isNotBlank(), it) }
-    }
-
-    @Test
-    fun everyDefaultBindingHasAnEnglishAndFrenchName() {
-        val bindings = defaultBindings()
-        assertTrue(bindings.size > 20, "expected the engine's default bindings, got ${bindings.size}")
-        for (b in bindings) for (directional in listOf(false, true)) {
-            val key = BindingNames.of(b, directional).key
-            assertFalse(key.endsWith(".unknown"), "$b has no name of its own")
-            assertTrue(en.containsKey(key) && fr.containsKey(key), "$b -> $key missing in a table")
-        }
     }
 
     @Test

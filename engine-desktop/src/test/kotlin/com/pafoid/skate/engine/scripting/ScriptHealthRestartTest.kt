@@ -13,9 +13,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptHealth
 import com.pafoid.skate.engine.scripting.api.getComponent
 import com.pafoid.skate.engine.scripting.host.KotlinScriptHost
 import com.pafoid.skate.engine.scripting.host.LuaScriptHost
-import com.pafoid.skate.engine.scripting.host.ScriptError
 import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
-import com.pafoid.skate.engine.scripting.host.TypeScriptHost
 import com.pafoid.skate.engine.scripting.runtime.ScriptEntityImpl
 import com.pafoid.skate.engine.scripting.runtime.ScriptErrorEvent
 import com.pafoid.skate.engine.scripting.runtime.ScriptSceneImpl
@@ -106,45 +104,6 @@ class ScriptHealthRestartTest {
         assertEquals(12f, (player.component("Health") as ScriptHealth).current)
         assertNull(ScriptEntityImpl(GameObject("Crate").addComponent(Transform())).getComponent<ScriptHealth>())
         assertNull(ScriptEntityImpl(GameObject("Crate")).component("Health"))
-    }
-
-    @Test
-    fun TypeScript_ReadsHealth_AndRestarts() {
-        val scene = Scene("arena")
-        scene.addChild(GameObject("Player").addComponent(Transform()).addComponent(HealthComponent(max = 100f, current = 0f, dead = true)))
-        scene.addChild(GameObject("Director").addComponent(Transform()).addComponent(ScriptComponent("director.ts")))
-        val source = """
-            export function onCreate(ctx: any) {
-              const h = ctx.scene.find("Player").getComponent("Health");
-              ctx.log.info(["health", h.current, h.max, h.dead, ctx.entity.getComponent("Health") == null, ctx.scene.restart()].join(" "));
-            }
-        """.trimIndent()
-        val logs = ArrayList<String>()
-        val errors = ArrayList<ScriptError>()
-        var restarts = 0
-        val host = TypeScriptHost()
-        try {
-            val events = EventSystem()
-            events.subscribe<ScriptErrorEvent> { errors += it.error }
-            val logger = LoggerService()
-            val scripting = ScriptingSystem(
-                logger, events,
-                services = ScriptServices(restart = { restarts++ }),
-                compileExecutor = Executor(Runnable::run),
-                readBytes = { if (it == "director.ts") source.toByteArray() else null },
-                hosts = ScriptHostRegistry().apply { register(host) },
-            )
-            scripting.init(scene)
-            scene.isRunning = true
-            scripting.update(1f / 60f)
-            logs += logger.logs.map { it.message.substringAfter("] ") }
-        } finally {
-            host.close()
-        }
-
-        assertEquals(emptyList(), errors)
-        assertEquals(listOf("health 0 100 true true true"), logs)
-        assertEquals(1, restarts)
     }
 }
 

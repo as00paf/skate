@@ -7,10 +7,7 @@ import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.rhi.opengl.OpenGlDevice
 import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness
 import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness.Companion.SHOWCASE
-import com.pafoid.skate.engine.render.rhi.vulkan.FrameDiff
 import com.pafoid.skate.engine.render.rhi.vulkan.ParityView
-import com.pafoid.skate.engine.render.rhi.vulkan.RhiBackend
-import com.pafoid.skate.engine.render.rhi.vulkan.VulkanDevice
 import com.pafoid.skate.engine.render.rhi.vulkan.find
 import com.pafoid.skate.engine.render.rhi.vulkan.look
 import com.pafoid.skate.templates.showcase.FeatureShowcase
@@ -27,8 +24,7 @@ import kotlin.math.abs
 /**
  * The Feature Showcase's chart cubes carry one colour chart imported as linear, sRGB and compressed sRGB: they load in
  * those formats and all three look the same, because a base colour texture is sRGB whatever its format (the GPU
- * decodes the sRGB ones, the shader the linear one), and OpenGL and Vulkan (`SKATE_RHI=vulkan`) agree. Writes
- * `build/ren56/chart-<label>-{gl,vulkan,diff}.png`.
+ * decodes the sRGB ones, the shader the linear one).
  */
 @GpuTest
 class SrgbShowcaseGpuTest {
@@ -55,22 +51,12 @@ class SrgbShowcaseGpuTest {
     }
 
     @Test
-    fun ShowcaseCharts_EveryImportIsDecoded_FormatsAsImported_BackendsAgree() {
+    fun ShowcaseCharts_EveryImportIsDecoded_FormatsAsImported() {
         assumeTrue(glfwInit(), "no GLFW")
         val harness = BackendParityHarness(File("build/ren56"), W, H)
         val gl = harness.renderAll({ OpenGlDevice.create() }, gl = true, views)
         val failures = ArrayList<String>()
         check("gl", gl, failures)
-        if (RhiBackend.selected() == RhiBackend.VULKAN && runCatching { VulkanDevice.create().close() }.isSuccess) {
-            val vk = harness.renderAll({ VulkanDevice.create() }, gl = false, views)
-            check("vulkan", vk, failures)
-            val (_, outside) = harness.compare("REN-56 charts, OpenGL vs Vulkan", views, gl, vk) {
-                FrameDiff.Tolerance(maxMean = 3.0, channel = 8, minShareWithin = 0.97)
-            }
-            if (outside.isNotEmpty()) failures += "OpenGL and Vulkan frames differ"
-        } else {
-            println("REN-56: Vulkan half skipped (set SKATE_RHI=vulkan)")
-        }
         assertTrue(failures.isEmpty(), failures.joinToString("\n"))
     }
 

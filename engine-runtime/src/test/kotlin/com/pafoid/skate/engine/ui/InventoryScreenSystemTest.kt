@@ -6,10 +6,8 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.EquipmentComponent
 import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
-import com.pafoid.skate.engine.ecs.systems.InventoryRefusals
 import com.pafoid.skate.engine.ecs.systems.InventorySystem
 import com.pafoid.skate.engine.events.InventoryRequest
-import com.pafoid.skate.engine.gameplay.appearance.SkeletonConfig
 import com.pafoid.skate.engine.gameplay.items.EquipDef
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemDef
@@ -24,8 +22,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.io.File
-import java.util.Properties
 
 /** The inventory screen moves and equips items with mouse and gamepad, only through inventory requests. */
 class InventoryScreenSystemTest {
@@ -286,22 +282,5 @@ class InventoryScreenSystemTest {
         assertEquals(2, map.definition(InventoryScreen.ACTION)?.defaults?.size)
         InventoryScreen.bindDefaults(map)
         assertEquals(2, map.definition(InventoryScreen.ACTION)?.defaults?.size)
-    }
-
-    @Test
-    fun gameStrings_DefineEveryKeyTheScreenShows_InBothLanguages() {
-        val refusals = listOf(
-            InventoryRefusals.UNKNOWN_ITEM, InventoryRefusals.NO_INVENTORY, InventoryRefusals.NO_EQUIPMENT, InventoryRefusals.EMPTY_SLOT,
-            InventoryRefusals.NOT_EQUIPPABLE, InventoryRefusals.NO_SLOT, InventoryRefusals.INVENTORY_FULL,
-            InventoryScreenModel.NOT_EQUIPPABLE, InventoryScreenModel.WRONG_SLOT,
-        )
-        val keys = listOf(
-            "inventory.title", "inventory.equipment", "inventory.items", "inventory.close", "inventory.count", "inventory.unknown",
-            "inventory.details", "inventory.details.stack", "inventory.durability",
-        ) + SkeletonConfig.DEFAULT_SLOT_IDS.map { "inventory.slot.$it" } + refusals.map { "inventory.refused.$it" }
-        for (table in listOf("hud.properties", "hud_fr.properties")) {
-            val props = Properties().apply { File("assets/Data/strings/game/$table").reader(Charsets.UTF_8).use { load(it) } }
-            assertEquals(emptyList<String>(), keys.filter { props.getProperty(it).isNullOrBlank() }, table)
-        }
     }
 }

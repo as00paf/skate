@@ -56,14 +56,16 @@ class CustomMaterialShaderGpuTest {
         val glTinted = harness.renderAll({ OpenGlDevice.create() }, gl = true, listOf(tintedView))
         val same = FrameDiff(gl.getValue("default"), glCustom.getValue("custom"))
         println("REN-31 template vs default shader: ${same.summary()}")
-        assertTrue(same.meets(VulkanGeometryParityGpuTest.TOLERANCE), "template vs default shader: ${same.summary()}")
+        assertTrue(same.meets(BackendParityHarness.TOLERANCE), "template vs default shader: ${same.summary()}")
         val tinted = FrameDiff(gl.getValue("default"), glTinted.getValue("tinted"))
         println("REN-31 tinted template vs default shader: ${tinted.summary()}")
         assertTrue(tinted.meanPerChannel > 5.0, "tinted custom shader had no effect: ${tinted.summary()}")
 
         if (RhiBackend.selected() != RhiBackend.VULKAN || runCatching { VulkanDevice.create().close() }.isFailure) return
         val vk = harness.renderAll({ VulkanDevice.create() }, gl = false, listOf(tintedView))
-        val (report, failures) = harness.compare("REN-31 custom material shader", listOf(tintedView), glTinted, vk) { VulkanGeometryParityGpuTest.TOLERANCE }
+        val (report, failures) = harness.compare("REN-31 custom material shader", listOf(tintedView), glTinted, vk) {
+            BackendParityHarness.TOLERANCE
+        }
         assertTrue(failures.isEmpty(), report)
     }
 }

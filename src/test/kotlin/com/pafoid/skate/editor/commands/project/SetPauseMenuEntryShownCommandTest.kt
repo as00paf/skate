@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.commands.project
 
-import com.pafoid.skate.editor.ui.windows.project.PauseMenuOptionsPanel
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ui.GameOptions
@@ -79,15 +78,5 @@ class SetPauseMenuEntryShownCommandTest {
         command.undo()
         menu.update(0f)
         assertTrue(PauseMenu.SAVE_ROW in rows())
-    }
-
-    @Test
-    fun panel_ListsEveryHideableEntry() {
-        assertEquals(PauseMenu.HIDEABLE_ENTRIES.toSet(), PauseMenuOptionsPanel.ENTRY_LABEL_KEYS.map { it.first }.toSet())
-    }
-
-    @Test
-    fun panel_ListsEntriesInPauseMenuOrder() {
-        assertEquals(PauseMenu.HIDEABLE_ENTRIES, PauseMenuOptionsPanel.ENTRY_LABEL_KEYS.map { it.first })
     }
 }

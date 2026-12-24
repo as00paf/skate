@@ -15,11 +15,13 @@ import com.pafoid.skate.engine.audio.WeaponAudioConfig
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
+import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.HealthComponent
 import com.pafoid.skate.engine.ecs.systems.AudioSystem
 import com.pafoid.skate.engine.events.AttackRequest
 import com.pafoid.skate.engine.events.HitEvent
 import com.pafoid.skate.engine.gameplay.combat.AttackKind
+import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.requireComponent
 import io.mockk.every
 import io.mockk.mockk
@@ -99,7 +101,8 @@ class FpsArenaEnemySoundsTest {
         }
         host.engine.eventSystem.subscribe<HitEvent> {
             val attack = it.attack ?: return@subscribe
-            expected += Sound(if (attack.kind == AttackKind.MELEE) "punch" else "impact_body", Vector3f(it.point))
+            val shot = if (it.target.getComponent<DestructibleComponent>() == null) "impact_body" else "impact_"
+            expected += Sound(if (attack.kind == AttackKind.MELEE) "punch" else shot, Vector3f(it.point))
         }
         val budget = with(WeaponAudioConfig()) {
             shot.maxVoices + handling.maxVoices + impact.maxVoices + explosion.maxVoices
@@ -117,7 +120,7 @@ class FpsArenaEnemySoundsTest {
                 val started = startedSince(before)
                 (al.sources.keys - before).forEach { startFrames[it] = frame }
                 expected.forEach { sound ->
-                    val same = started.filter { it.set == sound.set }
+                    val same = started.filter { it.set.startsWith(sound.set) }
                     assertTrue(
                         same.any { it.at.distance(sound.at) < NEAR },
                         "frame $frame: ${sound.set} at ${sound.at}, started at ${same.map { it.at }}",

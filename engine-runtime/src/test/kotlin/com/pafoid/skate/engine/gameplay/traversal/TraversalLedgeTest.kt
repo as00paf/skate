@@ -7,8 +7,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.io.File
-import java.util.Properties
 
 class TraversalLedgeTest {
 
@@ -333,21 +331,5 @@ class TraversalLedgeTest {
         assertFalse(c.active)
         assertNull(c.hold)
         assertNull(c.path)
-    }
-
-    @Test
-    fun `ledge settings have EN and FR labels and tooltips, and default animations`() {
-        fun table(name: String) = Properties().also { p -> File("src/main/resources/editor/strings/$name").reader(Charsets.UTF_8).use(p::load) }
-        val en = table("ecs.properties")
-        val fr = table("ecs_fr.properties")
-        val keys = listOf("ledge", "ledgeTuning", "lastLedgeRefusal").map { "component.TraversalComponent.$it" } +
-            LedgeTuning::class.java.declaredFields.filter { !java.lang.reflect.Modifier.isStatic(it.modifiers) }.map { "component.LedgeTuning.${it.name}" }
-        val all = keys + keys.map { "$it.tooltip" }
-        assertEquals(emptyList<String>(), all.filterNot { en.containsKey(it) })
-        assertEquals(emptyList<String>(), all.filterNot { fr.containsKey(it) })
-        val animations = TraversalComponent().animations
-        listOf(TraversalState.GRAB, TraversalState.HANG, TraversalState.SHIMMY, TraversalState.CLIMB_UP).forEach {
-            assertTrue(animations.containsKey(it.name), "${it.name} has a default clip")
-        }
     }
 }

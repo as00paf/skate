@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.gameplay.navigation.NavAgentStatus
 import com.pafoid.skate.engine.gameplay.navigation.NavDebugDraw
 import com.pafoid.skate.engine.gameplay.navigation.NavGrid
 import com.pafoid.skate.engine.gameplay.navigation.NavPath
+import com.pafoid.skate.engine.gameplay.stats.BuiltInStats
 import com.pafoid.skate.engine.getComponent
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -157,7 +158,9 @@ class NavAgentSystem(
 
     private fun maxSpeed(me: Live): Float = when (me.agent.mode) {
         NavAgentMode.KINEMATIC -> me.agent.speed
-        NavAgentMode.CHARACTER -> me.go.getComponent<LocomotionComponent>()?.let { if (me.agent.run) it.runSpeed else it.walkSpeed } ?: me.agent.speed
+        NavAgentMode.CHARACTER -> me.go.getComponent<LocomotionComponent>()?.let {
+            (if (me.agent.run) it.runSpeed else it.walkSpeed) * BuiltInStats.factor(me.go, BuiltInStats.MOVE_SPEED)
+        } ?: me.agent.speed
     }
 
     private fun positionOf(go: GameObject): Vector3f = CharacterBodies.positionOf(go)

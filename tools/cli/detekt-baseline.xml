@@ -15,14 +15,6 @@
     <ID>MaxLineLength:Aliases.kt$OperationCall(ProjectLifecycleOps.create.id, null, createArgs(projectName, File(dir), NewProjectSettings(template = name, copyEngineDefaults = false)))</ID>
     <ID>MaxLineLength:Aliases.kt$is CliCommand.AiUpdate -&gt; OperationCall(ProjectAiFilesOps.update.id, project, buildJsonObject { if (force) put("force", true) })</ID>
     <ID>MaxLineLength:Aliases.kt$is CliCommand.Create -&gt; OperationCall(ProjectLifecycleOps.create.id, null, createArgs(name, File(directory), settings))</ID>
-    <ID>MaxLineLength:AndroidExportCliTest.kt$AndroidExportCliTest$/** `--bundle` never signs with the debug keystore: a project without an upload key fails before the SDK is looked for. */</ID>
-    <ID>MaxLineLength:AndroidExportCliTest.kt$AndroidExportCliTest$TestProjects.call(CliCommand.Export(project.path, File(dir, "out").path, ExportTarget.ANDROID, File(dir, "no-sdk").path, bundle = true))</ID>
-    <ID>MaxLineLength:AndroidExportCliTest.kt$AndroidExportCliTest$assertEquals(ZipEntry.STORED, zip.getEntry("base/assets/game.bin")?.method, "the game's pack, read in place")</ID>
-    <ID>MaxLineLength:AndroidExportCliTest.kt$AndroidExportCliTest$assertTrue("META-INF/UPLOAD.SF" in names &amp;&amp; "META-INF/UPLOAD.RSA" in names, "signed with the upload key: $names")</ID>
-    <ID>MaxLineLength:AndroidExportCliTest.kt$AndroidExportCliTest$assumeTrue(sdk != null &amp;&amp; template != null &amp;&amp; ApkSigning.debugKeystore().isFile, "needs the Android SDK, the player template and the debug keystore")</ID>
-    <ID>MaxLineLength:AndroidExportCliTest.kt$AndroidExportCliTest$listOf</ID>
-    <ID>MaxLineLength:AndroidExportCliTest.kt$AndroidExportCliTest$listOf("export", project.path, "--out", out.path, "--target", "android", "--bundle", "--android-sdk", File(dir, "sdk").apply { mkdirs() }.path)</ID>
-    <ID>MaxLineLength:AndroidExportCliTest.kt$AndroidExportCliTest$val scripts = zip.entries().asSequence().map { it.name }.filter { it.startsWith("assets/skate/scripts/") &amp;&amp; it.endsWith(".dex") }.toList()</ID>
     <ID>MaxLineLength:BigIslandSampleTest.kt$BigIslandSampleTest$assertEquals("bigisland.broken", play.text(BigIslandTemplate.MESSAGE_TEXT).getComponent&lt;UITextComponent&gt;()!!.key)</ID>
     <ID>MaxLineLength:BigIslandSampleTest.kt$BigIslandSampleTest$assertEquals("bigisland.loaded", next.text(BigIslandTemplate.MESSAGE_TEXT).getComponent&lt;UITextComponent&gt;()!!.key)</ID>
     <ID>MaxLineLength:BigIslandSampleTest.kt$BigIslandSampleTest$assertEquals(BigIslandTemplate::class.java.getResource(BigIslandTemplate.SCRIPT_RESOURCE)!!.readText(), script.readText())</ID>
@@ -75,8 +67,6 @@
     <ID>MaxLineLength:CliDocs.kt$CliDocs$appendLine("printed as one JSON value, engine logs go to stderr. `skate batch` runs one `{\"op\": &lt;id&gt;, \"args\": {...}}`")</ID>
     <ID>MaxLineLength:CliDocs.kt$CliDocs$appendLine("renders in a hidden window, so it needs a GPU and a desktop session, and fails fast with that message")</ID>
     <ID>MaxLineLength:CliDocs.kt$CliDocs$appendLine("the changed scenes and project file when it succeeds (`--dry-run` skips the save). Each option below is")</ID>
-    <ID>MaxLineLength:CodeBuildCliTest.kt$CodeBuildCliTest$assertEquals("clicodegame.CliGame", status["module"]!!.jsonObject["entry"]!!.jsonPrimitive.content, "loaded at open")</ID>
-    <ID>MaxLineLength:CodeBuildCliTest.kt$CodeBuildCliTest$assertTrue("cli nope" in script["errors"]!!.jsonArray.single().jsonObject["message"]!!.jsonPrimitive.content, "$script")</ID>
     <ID>MaxLineLength:CommandAliasesTest.kt$CommandAliasesTest$assertEquals(0, runner.call(CliCommand.Run(projectFile.path, null, 5, 0.1f).operationCall()!!), err.joinToString())</ID>
     <ID>MaxLineLength:CommandAliasesTest.kt$CommandAliasesTest$assertEquals(1, runner.call(CliCommand.Create("Demo", dir.path).operationCall()!!), "an existing project folder is refused")</ID>
     <ID>MaxLineLength:CommandAliasesTest.kt$CommandAliasesTest$assertEquals(ExportTarget.PACK_ONLY.name, export.args["target"]!!.jsonPrimitive.content, "pack only by default, as before")</ID>
@@ -94,21 +84,6 @@
     <ID>MaxLineLength:GameComponentsCliTest.kt$GameComponentsCliTest$val bin = File(TestProjects.call(CliCommand.Pack(findProjectFile(projectFile).path)).getValue("pack").jsonPrimitive.content)</ID>
     <ID>MaxLineLength:HostNativesTest.kt$HostNativesTest$assertNotNull(javaClass.classLoader.getResource(resource), "$resource is not on the CLI's runtime classpath")</ID>
     <ID>MaxLineLength:HostNativesTest.kt$HostNativesTest$val arch = System.getProperty("os.arch").lowercase().let { if (it == "aarch64" || it == "arm64") "arm64" else "x64" }</ID>
-    <ID>MaxLineLength:InputOperationsTest.kt$InputOperationsTest$assertEquals(0, runner.run("input.editBindings", project, args("kind" to "reset", "action" to CharacterActions.JUMP), dryRun = false), err.joinToString())</ID>
-    <ID>MaxLineLength:InputOperationsTest.kt$InputOperationsTest$assertEquals(1, runner.run("input.editBindings", project, args("kind" to "remove", "action" to CharacterActions.JUMP), dryRun = false))</ID>
-    <ID>MaxLineLength:InputOperationsTest.kt$InputOperationsTest$assertEquals(ActionBinding.Key(Keys.SPACE), reopened(project) { it.actionMap.bindings(CharacterActions.JUMP).first() })</ID>
-    <ID>MaxLineLength:InputOperationsTest.kt$InputOperationsTest$val code = runner.run("input.editBindings", project, args("kind" to "rebind", "action" to CharacterActions.JUMP, "index" to 0, "binding" to f9), dryRun = false)</ID>
-    <ID>MaxLineLength:InputOperationsTest.kt$InputOperationsTest$val code = runner.run("input.editProjectActions", project, args("actions" to Json.parseToJsonElement(set.toJson()) as JsonObject), dryRun = false)</ID>
-    <ID>MaxLineLength:KitGapsCliTest.kt$KitGapsCliTest$"""{"op": "component.add", "args": {"scene": "$scene", "entity": "Bomb", "type": "ScriptComponent"}}"""</ID>
-    <ID>MaxLineLength:KitGapsCliTest.kt$KitGapsCliTest$"""{"op": "component.add", "args": {"scene": "$scene", "entity": "Crate", "type": "DestructibleComponent"}}"""</ID>
-    <ID>MaxLineLength:KitGapsCliTest.kt$KitGapsCliTest$"""{"op": "component.set", "args": {"scene": "$scene", "entity": "Bomb", "component": "ScriptComponent", "fields": {"path": "Assets/Scripts/Boom.lua"}}}"""</ID>
-    <ID>MaxLineLength:KitGapsCliTest.kt$KitGapsCliTest$"""{"op": "entity.createPrimitive", "args": {"scene": "$scene", "type": "CUBE", "name": "Crate"}}"""</ID>
-    <ID>MaxLineLength:KitGapsCliTest.kt$KitGapsCliTest$"""{"op": "entity.createPrimitive", "args": {"scene": "$scene", "type": "CUBE", "name": "Ground", "halfExtents": "10,0.5,10"}}"""</ID>
-    <ID>MaxLineLength:KitGapsCliTest.kt$KitGapsCliTest$"""{"op": "entity.createPrimitive", "args": {"scene": "$scene", "type": "SPHERE", "name": "Ball", "halfExtents": "0.5,0.5,0.5", "body": "DYNAMIC"}}"""</ID>
-    <ID>MaxLineLength:KitGapsCliTest.kt$KitGapsCliTest$"""{"op": "entity.transform", "args": {"scene": "$scene", "entity": "Ball", "position": "0,6,0"}}"""</ID>
-    <ID>MaxLineLength:KitGapsCliTest.kt$KitGapsCliTest$File(project.parentFile, "Assets/Scripts/Boom.lua").apply { parentFile.mkdirs() }.writeText("function onUpdate(ctx, dt)\n error('kaboom')\nend")</ID>
-    <ID>MaxLineLength:KitGapsCliTest.kt$KitGapsCliTest$assertTrue(saved.children.any { it.name.contains("Rail", ignoreCase = true) }, saved.children.joinToString { it.name })</ID>
-    <ID>MaxLineLength:NavigationOperationsTest.kt$NavigationOperationsTest$val code = runner.run("navigation.bake", project, JsonObject(mapOf("scene" to JsonPrimitive(sceneName), "entity" to JsonPrimitive("Navigation"))), dryRun = false)</ID>
     <ID>MaxLineLength:OperationCommandsTest.kt$OperationCommandsTest$assertEquals(0, runner.run("scene.entities", project, JsonObject(mapOf("scene" to JsonPrimitive("FeatureShowcase"))), dryRun = false))</ID>
     <ID>MaxLineLength:OperationCommandsTest.kt$OperationCommandsTest$assertEquals(1, runner.run("scene.entities", project, JsonObject(mapOf("scene" to JsonPrimitive("Nope"))), dryRun = false))</ID>
     <ID>MaxLineLength:OperationCommandsTest.kt$OperationCommandsTest$assertEquals(JsonPrimitive(true), (CliArguments.parse(listOf("op", "project.pack", "--stats", "P")) as CliCommand.Op).args["stats"])</ID>
@@ -122,22 +97,6 @@
     <ID>MaxLineLength:OperationRunner.kt$OperationRunner$val</ID>
     <ID>MaxLineLength:OperationRunner.kt$OperationRunner$val ops = if (grep != null) OperationSearch.search(grep, area) else EditorOperations.all.filter { area == null || it.area == area }</ID>
     <ID>MaxLineLength:OutsideRepoCliTest.kt$OutsideRepoCliTest$val command = listOf(java, "-Xmx1g", "-cp", System.getProperty("java.class.path"), "com.pafoid.skate.cli.SkateCliKt") + args</ID>
-    <ID>MaxLineLength:ParkourSampleTest.kt$ParkourSampleTest$assertEquals(ParkourTemplate::class.java.getResource(ParkourTemplate.SCRIPT_RESOURCE)!!.readText(), script.readText())</ID>
-    <ID>MaxLineLength:ParkourSampleTest.kt$ParkourSampleTest$private fun hud(name: String)</ID>
-    <ID>MaxLineLength:ParkourSampleTest.kt$ParkourSampleTest$private val runner get() = scene.children.single { it.name == ParkourTemplate.RUNNER }.getComponent&lt;Transform&gt;()!!.translation</ID>
-    <ID>MaxLineLength:ProjectPlayCliTest.kt$ProjectPlayCliTest$assertEquals("Jump", automation["input"]!!.jsonArray.single().jsonObject["action"]!!.jsonPrimitive.content, "the input file is read relative to the project")</ID>
-    <ID>MaxLineLength:ProjectPlayCliTest.kt$ProjectPlayCliTest$listOf("op", "project.play", project.path, "--build", build.path, "--seconds", "4", "--shotAt", "1,2", "--input", "moves.jsonl", "--window", "hidden")</ID>
-    <ID>MaxLineLength:ProjectPlayCliTest.kt$ProjectPlayCliTest$openSession = { headlessEditorSession(it, { error("no render host") }) { _, _ -&gt; }.also { s -&gt; s.gamePlayer = player } }</ID>
-    <ID>MaxLineLength:ProjectPlayCliTest.kt$ProjectPlayCliTest$val automation = Json.parseToJsonElement(File(requests.single().environment.getValue(PlayAutomation.ENV)).readText()).jsonObject</ID>
-    <ID>MaxLineLength:ProjectPlayCliTest.kt$ProjectPlayCliTest.&lt;no name provided&gt;$override fun writeSheet(cells: List&lt;SheetCell&gt;, out: File): Boolean</ID>
-    <ID>MaxLineLength:ProjectPlayCliTest.kt$ProjectPlayCliTest.&lt;no name provided&gt;$request.environment[RunCapture.ENV_SHOTS]?.split(',')?.forEach { File(request.environment[RunCapture.ENV_DIR], "shot-${it}s.png").writeBytes(byteArrayOf(1)) }</ID>
-    <ID>MaxLineLength:ProjectPlayCliTest.kt$ProjectPlayCliTest.&lt;no name provided&gt;$val automation = Json.parseToJsonElement(File(request.environment.getValue(PlayAutomation.ENV)).readText()).jsonObject</ID>
-    <ID>MaxLineLength:ProjectPlayCliTest.kt$ProjectPlayCliTest.&lt;no name provided&gt;$val log = if (crash) """{"level": "ERROR", "source": "crash", "message": "boom", "stack": "at Game"}""" else """{"level": "INFO", "source": "game", "message": "hi"}"""</ID>
-    <ID>MaxLineLength:RacingSampleTest.kt$RacingSampleTest$assertEquals(RacingTemplate::class.java.getResource(RacingTemplate.SCRIPT_RESOURCE)!!.readText(), script.readText())</ID>
-    <ID>MaxLineLength:RacingSampleTest.kt$RacingSampleTest$assertTrue(position.distance(start) &lt; 1e-3f, "a fall before the start puts the car back at the start: $position")</ID>
-    <ID>MaxLineLength:RacingSampleTest.kt$RacingSampleTest$listOf(RacingTemplate.DRIVE_ACTION, RacingTemplate.STEER_ACTION, RacingTemplate.HANDBRAKE_ACTION, RacingTemplate.RESET_ACTION, Instructions.TOGGLE_ACTION)</ID>
-    <ID>MaxLineLength:RacingSampleTest.kt$RacingSampleTest$private fun hud(name: String)</ID>
-    <ID>MaxLineLength:RacingSampleTest.kt$RacingSampleTest$val actions = ProjectActionSet.fromJson(File(root, ProjectActionSet.DEFAULT_PATH).readText()).actions.map { it.id }</ID>
     <ID>MaxLineLength:SampleExportTest.kt$SampleExportTest$// The export saves the project first, so each sample exports from its own copy and the shared one stays as built.</ID>
     <ID>MaxLineLength:SampleExportTest.kt$SampleExportTest$assertTrue(names.none { it != ProjectLayout.BUILDS_DIR &amp;&amp; it.equals(ProjectLayout.BUILDS_DIR, ignoreCase = true) }, names.toString())</ID>
     <ID>MaxLineLength:SampleExportTest.kt$SampleExportTest$is JsonObject -&gt; element.flatMap { (key, value) -&gt; if (key in AssetPaths.PATH_KEYS) strings(value) else references(value) }</ID>
@@ -156,13 +115,6 @@
     <ID>MaxLineLength:SampleTemplatesTest.kt$SampleTemplatesTest$val ocean = scene.children.single { it.name == BigIslandTemplate.OCEAN }.components.filterIsInstance&lt;OceanComponent&gt;().single()</ID>
     <ID>MaxLineLength:SampleTemplatesTest.kt$SampleTemplatesTest$val script = scene.children.single { it.name == MarbleRunTemplate.CONTROLLER }.getComponent&lt;ScriptComponent&gt;()!!</ID>
     <ID>MaxLineLength:SampleTemplatesTest.kt$SampleTemplatesTest$val terrain = scene.children.single { it.name == BigIslandTemplate.TERRAIN }.components.filterIsInstance&lt;TerrainComponent&gt;().single()</ID>
-    <ID>MaxLineLength:SceneCaptureCliTest.kt$SceneCaptureCliTest$assertEquals(0, runner.run(args.id, args.project, args.args, args.dryRun), "no ffmpeg is not a failure: ${err.joinToString()}")</ID>
-    <ID>MaxLineLength:SceneCaptureCliTest.kt$SceneCaptureCliTest$assertEquals(listOf("0", "3"), result["shots"]!!.jsonArray.map { it.jsonObject["frame"]!!.jsonPrimitive.content })</ID>
-    <ID>MaxLineLength:SceneCaptureCliTest.kt$SceneCaptureCliTest$assertTrue(result["shots"]!!.jsonArray.all { it.jsonObject["path"]!!.jsonPrimitive.content.startsWith("Captures/capture/") }, "$result")</ID>
-    <ID>MaxLineLength:SceneCaptureCliTest.kt$SceneCaptureCliTest$val args = CliArguments.parse(listOf("op", "scene.capture", project, "--at", "0,3", "--width", "64", "--height", "32")) as CliCommand.Op</ID>
-    <ID>MaxLineLength:SceneCaptureCliTest.kt$SceneCaptureCliTest$val args = CliArguments.parse(listOf("op", "scene.record", project, "--frames", "6", "--fps", "30", "--sheet", "0")) as CliCommand.Op</ID>
-    <ID>MaxLineLength:SceneCaptureCliTest.kt$SceneCaptureCliTest.&lt;no name provided&gt;$return CaptureOutcome(shots, null, ScenePlayer.Run(request.lastFrame, 1.0, emptyList()), errors, emptyList())</ID>
-    <ID>MaxLineLength:SceneCaptureCliTest.kt$SceneCaptureCliTest.&lt;no name provided&gt;$val shots = request.shots.mapIndexed { i, f -&gt; CaptureOutcome.Shot(f, request.shotFile(i, f).apply { parentFile.mkdirs(); writeBytes(byteArrayOf(1)) }) }</ID>
     <ID>MaxLineLength:TestProjects.kt$TestProjects$/** Test projects made, run and read the way the CLI aliases do: operations on a headless session, the editor's loader. */</ID>
     <ID>MaxLineLength:TestProjects.kt$TestProjects$/** The project's scenes, read and prepared (parents linked, components bound) by the editor's loader, not opened. */</ID>
     <ID>MaxLineLength:TestProjects.kt$TestProjects$val prepared = projects.prepareProject(findProjectFile(project)) ?: error(projects.lastError ?: "Could not read $project")</ID>

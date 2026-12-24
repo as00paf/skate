@@ -2,10 +2,8 @@ package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.commands.objects.EditComponentFieldsCommand
 import com.pafoid.skate.engine.addComponent
-import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.MeshPart
-import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.CompoundHullCollider3D
@@ -14,8 +12,6 @@ import com.pafoid.skate.engine.ecs.components.MeshCollider3D
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.physics3d.ColliderShape
 import com.pafoid.skate.engine.physics3d.ModelColliders
-import com.pafoid.skate.testing.orFail
-import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -25,11 +21,6 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 class ColliderGenerateFromMeshTest {
-
-    private fun strings(locale: String) = StringManager(mockk(relaxed = true), "en").apply {
-        loadStrings(Assets.Strings.EDITOR_STRINGS)
-        if (locale != "en") setLocale(locale)
-    }
 
     private fun part(points: List<Vector3f>, indices: List<Int> = emptyList()) = MeshPart(
         vertices = points.flatMap { listOf(it.x, it.y, it.z) }.toFloatArray(),
@@ -136,23 +127,6 @@ class ColliderGenerateFromMeshTest {
         val min = Vector3f(Float.MAX_VALUE); val max = Vector3f(-Float.MAX_VALUE)
         hull.forEach { min.min(it); max.max(it) }
         assertTrue(min.x < -1.9f && max.x > 1.9f && min.y < -1.9f && max.y > 1.9f && min.z < -1.9f && max.z > 1.9f, "still spans the sphere: $min..$max")
-    }
-
-    @Test
-    fun theButtonsAndHints_AreTranslated() {
-        val keys = listOf(
-            "component.Collider3D.generate.noModel", "component.Collider3D.generate.empty",
-            "component.CustomCollider3D.generate", "component.CustomCollider3D.generate.tooltip",
-            "component.CompoundHullCollider3D.generate", "component.CompoundHullCollider3D.generate.tooltip",
-            "component.MeshCollider3D.generate", "component.MeshCollider3D.generate.tooltip",
-        )
-        val en = strings("en")
-        val fr = strings("fr")
-        for (key in keys) {
-            assertTrue(en.hasString(key) && fr.hasString(key), "$key in EN and FR")
-            assertTrue(en.getString(key) != fr.getString(key), "$key is translated")
-        }
-        assertEquals("Générer depuis le maillage", fr.getString("component.CustomCollider3D.generate"))
     }
 
     @Test

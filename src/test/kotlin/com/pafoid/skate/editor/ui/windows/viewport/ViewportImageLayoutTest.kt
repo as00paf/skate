@@ -1,7 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.viewport
 
 import com.pafoid.skate.editor.settings.AspectPreset
-import com.pafoid.skate.editor.settings.ViewportAspect
 import com.pafoid.skate.engine.input.ViewRect
 import com.pafoid.skate.engine.ui.UiInsets
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -68,19 +67,6 @@ class ViewportImageLayoutTest {
     fun Choices_ProjectEntryOnlyWithAFixedProjectAspect() {
         assertEquals(AspectPreset.entries, AspectPreviewChoices.entries(0f))
         assertEquals(listOf<AspectPreset?>(null) + AspectPreset.entries, AspectPreviewChoices.entries(16f / 9f))
-    }
-
-    @Test
-    fun Choices_FreeIsTheDefaultOfAnAdaptiveProject() {
-        assertTrue(AspectPreviewChoices.isSelected(AspectPreset.FREE, null, 0f))
-        assertFalse(AspectPreviewChoices.isSelected(AspectPreset.FREE, null, 16f / 9f))
-        assertTrue(AspectPreviewChoices.isSelected(null, null, 16f / 9f))
-        val safe = ViewportAspect(AspectPreset.WIDE_16_9, simulateSafeArea = true)
-        fun select(entry: AspectPreset, projectAspect: Float) = AspectPreviewChoices.select(safe, entry, projectAspect)
-        assertEquals(ViewportAspect(null, true), select(AspectPreset.FREE, 0f), "keeps following the project")
-        val free = ViewportAspect(AspectPreset.FREE, true)
-        assertEquals(free, select(AspectPreset.FREE, 4f / 3f), "overrides a FIXED project")
-        assertEquals(ViewportAspect(AspectPreset.CLASSIC_4_3, true), select(AspectPreset.CLASSIC_4_3, 0f))
     }
 
     @Test

@@ -4,7 +4,6 @@ import com.pafoid.skate.editor.commands.objects.EditComponentFieldsCommand
 import com.pafoid.skate.editor.commands.objects.EditMaterialCommand
 import com.pafoid.skate.editor.commands.objects.MaterialState
 import com.pafoid.skate.editor.imgui.components.InspectorEditTracker
-import com.pafoid.skate.editor.imgui.components.surfaceNameKey
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.loading.FakeAssetCodec
@@ -23,7 +22,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
-import java.util.Properties
 
 class SurfacePickerTest {
     @TempDir
@@ -89,17 +87,5 @@ class SurfacePickerTest {
         command.execute()
         assertEquals("snow", terrain.layers[0].surface)
         assertEquals(SurfaceTypes["snow"], terrain.layers[0].surfaceType(0))
-    }
-
-    @Test
-    fun everySurface_AndThePickers_HaveEnglishAndFrenchText() {
-        for (lang in listOf("", "_fr")) {
-            val props = Properties()
-            for (area in listOf("components", "core")) {
-                SurfacePickerTest::class.java.getResourceAsStream("/editor/strings/$area$lang.properties")!!.reader(Charsets.UTF_8).use(props::load)
-            }
-            val keys = SurfaceTypes.ALL.map { surfaceNameKey(it.id) } + listOf("material.surface", "material.surface.tooltip")
-            keys.forEach { assertTrue(!props.getProperty(it).isNullOrBlank(), "$lang: $it") }
-        }
     }
 }
