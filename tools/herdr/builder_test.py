@@ -305,7 +305,8 @@ FAKE_GRADLE = textwrap.dedent(r'''
                     time.sleep(float(words[-1]))
                 if name.endswith("!"):
                     f.write(f"failed\t{cls} > draws()\tblack\n")
-                f.write(f"class\t{cls}\t1\t{int(name.endswith('!'))}\t0\t12000\n")
+                skipped = int("Vulkan" in cls and os.environ.get("SKATE_RHI") != "vulkan")
+                f.write(f"class\t{cls}\t1\t{int(name.endswith('!'))}\t{skipped}\t12000\n")
         record(); sys.exit(0)
     if kind == "gpu-xml":
         # TLG-165: one testGpu result file per class; "<class>!" fails, and "crash" is a test JVM that died
@@ -1060,7 +1061,8 @@ class BuilderTest(unittest.TestCase):
         wt = self.worktree(name)
         classes = (*builder.GPU_QUICK, *builder.GPU_COMPARISONS, self.SKINNED, "com.x.OtherGpuTest")
         self.write_test_sources(wt, {
-            **{f"src/test/kotlin/{c.replace('.', '/')}.kt": f"@GpuTest\nclass {c.split('.')[-1]}\n" for c in classes},
+            **{f"src/test/kotlin/{c.replace('.', '/')}.kt": f"@GpuTest\nclass {c.split('.')[-1]}\n"
+               + ("val before = assumeVulkan()\n" if "Vulkan" in c else "") for c in classes},
             **{f: "val before = 1\n" for f in changed if "Test.kt" not in f}})
         git = ["git", "-C", str(wt), "-c", "user.name=t", "-c", "user.email=t@t"]
         subprocess.run(git + ["add", "-A"], check=True)
@@ -1089,16 +1091,16 @@ class BuilderTest(unittest.TestCase):
 
     def test_the_full_comparison_is_due_until_the_integrator_passed_it_today(self):
         wt = self.round_repo(self.ENGINE + "audio/Mixer.kt")
-        line = f"build.sh gpu --rerun --tests {self.GLES} --tests {self.VULKAN}"
         r = self.cli("gpu", "--affected", "HEAD", "--list", cwd=wt)
         self.assertEqual(0, r.returncode, r.stdout)
         self.assertIn("DUE TODAY", r.stdout)
-        self.assertIn(line, r.stdout)
+        self.assertIn(f"build.sh gpu --rerun --tests {self.GLES}\n", r.stdout)
+        self.assertIn(f"build.sh gpu --rhi vulkan --rerun --tests {self.VULKAN}\n", r.stdout)
         self.assertEqual([], list((self.spool / "queue").glob("*.json")))
 
         def run(tree, tests, *classes):
             plan = " ".join(classes)
-            self.run_all(self.submit(tree, "gpu", plan=[f"gpu-classes {plan}"], tests=tests))
+            self.run_all(self.submit(tree, "gpu", plan=[f"gpu-classes {plan}"], tests=tests, rhi="vulkan"))
             return builder.compared_today(self.spool)
         self.assertEqual(set(), run("vulkan", [self.VULKAN], self.VULKAN), "a branch is not the merged tree")
         self.assertEqual(set(), run("integration", [self.VULKAN], self.VULKAN + "!"))
@@ -1115,14 +1117,27 @@ class BuilderTest(unittest.TestCase):
         for p in (*builder.DRAWING_CODE, *(p for patterns in builder.GPU_PICTURES.values() for p in patterns)):
             self.assertTrue(builder.fnmatch.filter(files, p), f"nothing matches {p}")
 
-    def test_affected_runs_the_selection_as_test_filters(self):
+    def test_affected_runs_the_vulkan_classes_in_a_job_of_their_own_on_vulkan(self):
         self.start_server()
         wt = self.round_repo("assets/Shaders/water.glsl")
+        self.worktree("integration", ["gpu-classes a.OneGpuTest", f"gpu-classes {self.VULKAN}"])
         r = self.cli("gpu", "--affected", "HEAD", "--tests", "com.x.OtherGpuTest", cwd=wt)
         self.assertEqual(0, r.returncode, r.stdout)
-        args = self.calls("integration")[0]["args"]
-        self.assertEqual({"com.x.OtherGpuTest", *builder.GPU_QUICK, self.GLES, self.VULKAN},
-                         {args[i + 1] for i, a in enumerate(args) if a == "--tests"})
+
+        def tests(call):
+            return {call["args"][i + 1] for i, a in enumerate(call["args"]) if a == "--tests"}
+        main, vulkan = self.calls("integration")
+        self.assertEqual({"com.x.OtherGpuTest", *builder.GPU_QUICK, self.GLES}, tests(main))
+        self.assertEqual(({self.VULKAN}, "vulkan"), (tests(vulkan), vulkan["env"]["SKATE_RHI"]))
+        self.assertNotIn("SKATE_RHI", main["env"])
+        self.assertIn(self.VULKAN, builder.compared_today(self.spool))
+
+    def test_a_named_class_that_skips_every_test_fails_the_run(self):
+        one, two = [self.submit("integration", "gpu", plan=[f"gpu-classes a.OneGpuTest {self.VULKAN}"][:n], tests=[t])
+                    for n, t in ((1, self.VULKAN), (0, "a.OneGpuTest"))]
+        r1, r2 = self.run_all(one, two)
+        self.assertEqual((("failed", 1), "passed"), ((r1["status"], r1["exit"]), r2["status"]))
+        self.assertIn(f"nothing ran in {self.VULKAN}", r1["note"])
 
     def test_affected_is_refused_outside_gpu_and_for_an_unknown_base(self):
         wt = self.worktree("integration")
