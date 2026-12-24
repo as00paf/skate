@@ -96,6 +96,7 @@ import com.pafoid.skate.engine.gameplay.quests.QuestState
 import com.pafoid.skate.engine.gameplay.replay.ReplayCameraSystem
 import com.pafoid.skate.engine.gameplay.replay.SceneReplaySystem
 import com.pafoid.skate.engine.gameplay.skills.SkillService
+import com.pafoid.skate.engine.gameplay.skills.SkillsSystem
 import com.pafoid.skate.engine.gameplay.stats.StatsSaves
 import com.pafoid.skate.engine.gameplay.weapons.WeaponLibrary
 import com.pafoid.skate.engine.gameplay.weapons.Weapons
@@ -136,6 +137,7 @@ import com.pafoid.skate.engine.scripting.runtime.ScriptNetEntities
 import com.pafoid.skate.engine.scripting.runtime.ScriptPauseControl
 import com.pafoid.skate.engine.scripting.runtime.ScriptSaveData
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
+import com.pafoid.skate.engine.scripting.runtime.ScriptSkillServices
 import com.pafoid.skate.engine.ui.AchievementToastSystem
 import com.pafoid.skate.engine.ui.ActionPlaceholders
 import com.pafoid.skate.engine.ui.ContainerScreenSystem
@@ -371,7 +373,10 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
 
     internal fun createAudioSystem(physicsSystem: PhysicsSystem): AudioSystem =
         AudioSystem(audioEngine, logger, assetsManager, cameraManager, assetsManager.paths::localPath, eventSystem)
-            .also { it.surfaceQueries = physicsSystem.surfaceQueries }
+            .also {
+                it.surfaceQueries = physicsSystem.surfaceQueries
+                it.weapons = weapons
+            }
 
     /**
      * This engine's online session for the scripts (`ctx.net`), read at each call: the run's global session
@@ -425,14 +430,20 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
     val quests = QuestService(
         publish = { eventSystem.publish(it) },
         warn = { logger.log(it, LogLevel.WARN) },
-    ).also { addSaveParticipant(it) }
+    )
 
-    /** The game's skills; a game host gives it a `SkillSet`. Every profile's progress is kept in every save slot. */
+    /**
+     * The game's skills; a game host gives it a `SkillSet`. Every profile's progress is kept in every save slot. It
+     * loads before [quests]: a quest that completes while loading pays into the progress already loaded.
+     */
     val skills = SkillService(
         publish = { eventSystem.publish(it) },
         warn = { logger.log(it, LogLevel.WARN) },
         questCompleted = { quests.state(it) == QuestState.COMPLETED },
-    ).also { addSaveParticipant(it) }
+    ).also {
+        addSaveParticipant(it)
+        addSaveParticipant(quests)
+    }
 
     /** The game's currencies; a game host gives it a `CurrencySet`. Balances are kept in every save slot. */
     val currency = CurrencyService(
@@ -496,6 +507,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
         shops = shops,
         items = items,
         weapons = weapons,
+        skills = ScriptSkillServices(skills) { systemManager.getSystem<SkillsSystem>() },
         publish = eventSystem::publish,
         spawner = scriptSpawner,
         net = { netSession() },

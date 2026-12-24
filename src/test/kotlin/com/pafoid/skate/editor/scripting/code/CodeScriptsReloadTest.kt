@@ -28,10 +28,7 @@ class CodeScriptsReloadTest {
     private val logger = LoggerService().apply { consoleSink = { _, _ -> } }
     private val ledger = HookLedger()
     private val service = CodeModuleService(
-        scenes = { emptyList() },
-        onState = {},
-        onReplaced = {},
-        log = { _, _ -> },
+        CodeModuleEditor(scenes = { emptyList() }),
         hostFactory = { dir, onError -> projectModuleHost(dir, Serializer(), logger, onError, ledger) },
         compileExecutor = Executor { it.run() },
         watch = false,

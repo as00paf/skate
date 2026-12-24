@@ -25,6 +25,8 @@ La fenêtre dessine les passes sous forme de boîtes reliées par les **ressourc
 5. Faites glisser avec le bouton du milieu ou le clic droit pour vous déplacer, utilisez la molette pour zoomer, et cliquez sur **Ajuster** pour voir tout le graphe. **1:1** l'affiche à sa taille réelle.
 6. Cliquez sur une ressource pour mettre en évidence les passes qui y sont liées.
 
+Une passe marquée **Ignorée** est cochée mais ne s'exécute pas, car rien dans l'image n'a besoin de ce qu'elle écrit. Quand des passes déclarent mal leurs ressources, une liste rouge **Problèmes dans le graphe de rendu** au-dessus des boîtes nomme chaque passe à corriger.
+
 Si cliquer sur les objets dans la vue ne marche plus, vérifiez que **Sélection** est activée.
 
 ## Fenêtres liées

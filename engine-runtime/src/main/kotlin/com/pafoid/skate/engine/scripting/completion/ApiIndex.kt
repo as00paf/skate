@@ -49,6 +49,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptSaves
 import com.pafoid.skate.engine.scripting.api.ScriptScatterItem
 import com.pafoid.skate.engine.scripting.api.ScriptScene
 import com.pafoid.skate.engine.scripting.api.ScriptShop
+import com.pafoid.skate.engine.scripting.api.ScriptSkills
 import com.pafoid.skate.engine.scripting.api.ScriptStatModifier
 import com.pafoid.skate.engine.scripting.api.ScriptStats
 import com.pafoid.skate.engine.scripting.api.ScriptSystemContext
@@ -113,6 +114,7 @@ private val API: List<KClass<*>> = listOf(
     ScriptLeaderboards::class, ScriptLeaderboardResult::class, ScriptLeaderboardEntry::class,
     ScriptLeaderboardSubmit::class, ScriptNet::class, ScriptNetPlayer::class, ScriptNetGame::class,
     ScriptAchievements::class, ScriptQuests::class, ScriptCurrency::class, ScriptShop::class,
+    ScriptSkills::class,
     ScriptStats::class, ScriptStatModifier::class, ScriptWeapons::class, ScriptWeaponAmmo::class,
     ScriptControls::class, ScriptControl::class, ScriptBinding::class,
     ScriptReplay::class, ScriptReplayVideo::class,
@@ -421,6 +423,42 @@ internal object Docs {
         "ScriptShop.stock" to "What is left of an item in a shop: -1 when unlimited.",
         "ScriptShop.onPurchased" to
             "Calls the handler with the shop, item and quantity of each purchase, before a script update; " +
+            "removed with the script.",
+        "ScriptContext.skills" to
+            "The skills of this entity: level, points, rank, unlock, refund, activate, addXp, onUnlocked, onActivated.",
+        "ScriptSkills.level" to "The character's level, from 1.",
+        "ScriptSkills.xp" to "XP gained since the current level was reached.",
+        "ScriptSkills.xpToNext" to "XP still missing to the next level; 0 at the last one.",
+        "ScriptSkills.points" to "Points left to spend.",
+        "ScriptSkills.rank" to "The rank of a skill; 0 while it is locked.",
+        "ScriptSkills.canUnlock" to
+            "Empty when the next rank can be bought, else why not: no_skills, unknown, max_rank, excluded, " +
+            "locked_by_skill, level, quest or points.",
+        "ScriptSkills.unlock" to "Buys the next rank of a skill; false, with no change, when it is refused.",
+        "ScriptSkills.refund" to
+            "Takes back the last bought rank for its points; false when it cannot be, or another skill needs it.",
+        "ScriptSkills.respec" to
+            "Takes back every bought rank of a tree, or of every tree when empty; false when nothing changed.",
+        "ScriptSkills.grant" to "Gives one rank for free, whatever the skill requires; a refund never takes it back.",
+        "ScriptSkills.addXp" to "Gives XP; it can pass several levels at once.",
+        "ScriptSkills.addPoints" to "Gives points to spend.",
+        "ScriptSkills.activate" to
+            "Uses an active skill: its cost, cooldown and timed bonuses; false, with no change, when it is refused.",
+        "ScriptSkills.canActivate" to
+            "Empty when the skill can be used now, else why not: no_skills, unknown, passive, locked, " +
+            "cooldown or cost.",
+        "ScriptSkills.cooldown" to "Seconds until a skill can be used again.",
+        "ScriptSkills.setSlot" to
+            "Puts a skill on an input action (skill.slot1); an empty skill gives the slot back to the component's.",
+        "ScriptSkills.of" to "The skills of another entity.",
+        "ScriptSkills.onUnlocked" to
+            "Calls the handler with each skill that gains a rank and its new rank, before a script update; " +
+            "removed with the script.",
+        "ScriptSkills.onLevelUp" to
+            "Calls the handler with each level reached and the points it gave, before a script update; " +
+            "removed with the script.",
+        "ScriptSkills.onActivated" to
+            "Calls the handler with each skill this entity uses and its rank, before a script update; " +
             "removed with the script.",
         "ScriptContext.stats" to
             "The attributes of this entity: get, base, setBase, addModifier, removeBySource, onChanged.",

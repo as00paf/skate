@@ -34,7 +34,7 @@ internal fun EquipDef.deepCopy(): EquipDef = copy(
     offset = Vector3f(offset),
     rotationDeg = Vector3f(rotationDeg),
     scale = Vector3f(scale),
-    cloth = cloth?.copy(),
+    cloth = cloth?.let { it.copy(pinBones = it.pinBones.toList(), colliderBones = it.colliderBones.toList()) },
 )
 
 internal fun ItemDef.deepCopy(): ItemDef = copy(equip = equip?.deepCopy())
@@ -165,6 +165,7 @@ class ItemFileInspector(
 ) : FileInspector {
     internal val draft = ItemFileDraft()
     private val loaded = LoadedFile()
+    private val cloth = ItemClothSection(engine)
 
     override fun handles(file: File): Boolean = ItemFileDraft.handles(file)
 
@@ -176,6 +177,7 @@ class ItemFileInspector(
         if (!saved) return false
         draft.applied()
         loaded.saved(file)
+        cloth.applied(draft.item)
         return true
     }
 
@@ -280,6 +282,7 @@ class ItemFileInspector(
         MImGui.drawVec3Control(strings.getString("$ITEM.scale"), equip.scale, resetValue = 1f)
         Tooltips.showIfPresent(strings, "$ITEM.scale${Tooltips.SUFFIX}")
         materialOverrides(strings, equip, ::set)
+        cloth.draw(item.id, equip, ::set)
     }
 
     private fun materialOverrides(strings: StringManager, equip: EquipDef, set: (EquipDef) -> Unit) {

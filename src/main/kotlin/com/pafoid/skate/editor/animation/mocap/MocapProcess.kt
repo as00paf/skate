@@ -1,10 +1,11 @@
 package com.pafoid.skate.editor.animation.mocap
 
-import kotlinx.serialization.json.Json
+import com.pafoid.skate.engine.assets.serialization.float
+import com.pafoid.skate.engine.assets.serialization.lenientJson
+import com.pafoid.skate.engine.assets.serialization.string
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.floatOrNull
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import java.io.BufferedReader
 import java.io.File
 import java.util.concurrent.TimeUnit
@@ -24,19 +25,18 @@ fun interface ProcessLauncher {
 class RunResult(val exitCode: Int?, val messages: List<JsonObject>, val stderrTail: List<String>, val cancelled: Boolean, val timedOut: Boolean) {
     val ok: Boolean get() = exitCode == 0 && !cancelled && !timedOut
 
-    fun errorSummary(): String = messages.lastOrNull { "error" in it }?.get("error")?.jsonPrimitive?.content
+    fun errorSummary(): String = messages.lastOrNull { "error" in it }?.string("error")
         ?: stderrTail.lastOrNull { it.isNotBlank() }
         ?: when { cancelled -> "cancelled"; timedOut -> "timed out"; else -> "exit code $exitCode" }
 }
 
 class MocapProcessRunner(private val launcher: ProcessLauncher = SYSTEM, private val timeoutMs: Long = 60 * 60 * 1000L) {
-    private val json = Json { ignoreUnknownKeys = true }
-
     fun run(argv: List<String>, workDir: File? = null, cancel: AtomicBoolean = AtomicBoolean(false), onProgress: (Float) -> Unit = {}): RunResult {
         val process = try {
             launcher.launch(argv, workDir)
         } catch (e: Exception) {
-            return RunResult(null, listOf(JsonObject(mapOf("error" to kotlinx.serialization.json.JsonPrimitive("Could not start ${argv.firstOrNull()}: ${e.message}")))), emptyList(), false, false)
+            val error = JsonPrimitive("Could not start ${argv.firstOrNull()}: ${e.message}")
+            return RunResult(null, listOf(JsonObject(mapOf("error" to error))), emptyList(), false, false)
         }
         val stderr = ArrayDeque<String>()
         val errReader = Thread {
@@ -53,8 +53,9 @@ class MocapProcessRunner(private val launcher: ProcessLauncher = SYSTEM, private
         try {
             runCatching {
                 process.stdout.forEachLine { line ->
-                    val obj = runCatching { json.parseToJsonElement(line.trim()).jsonObject }.getOrNull() ?: return@forEachLine
-                    val progress = obj["progress"]?.jsonPrimitive?.floatOrNull
+                    val obj = runCatching { lenientJson.parseToJsonElement(line.trim()).jsonObject }.getOrNull()
+                        ?: return@forEachLine
+                    val progress = obj.float("progress")
                     if (progress != null && obj.size == 1) onProgress(progress.coerceIn(0f, 1f)) else messages += obj
                 }
             }

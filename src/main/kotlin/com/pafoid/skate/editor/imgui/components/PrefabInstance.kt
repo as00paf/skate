@@ -38,9 +38,9 @@ fun PrefabInstance.imgui(engine: Engine) {
 
     MImGui.labeledSeparator(strings.getString("component.PrefabInstance.overrides"))
     Tooltips.showIfPresent(strings, "component.PrefabInstance.overrides.tooltip")
-    if (state.asset == null) MImGui.warningText(strings.getString("inspector.prefab.missing", prefabId))
+    if (state.asset == null) wrapped { MImGui.warningText(strings.getString("inspector.prefab.missing", prefabId)) }
     if (state.rows.isEmpty()) {
-        MImGui.textDisabled(strings.getString("inspector.prefab.overrides.none"))
+        wrapped { MImGui.textDisabled(strings.getString("inspector.prefab.overrides.none")) }
         return
     }
     val asset = state.asset
@@ -55,6 +55,7 @@ fun PrefabInstance.imgui(engine: Engine) {
 
     state.rows.forEach { row ->
         MImGui.row(row.label, row.key) {
+            ImGui.beginGroup()
             ImGui.beginDisabled(asset == null)
             val applied = strings.tipped(MImGui.fitButton(strings.label(APPLY)), APPLY)
             MImGui.sameLineIfFits(MImGui.buttonWidth(strings.label(REVERT)))
@@ -66,10 +67,17 @@ fun PrefabInstance.imgui(engine: Engine) {
             if (clicked && asset != null) {
                 PrefabOverrideEdits.revert(owner, listOf(row.key), asset)
             }
-            ImGui.sameLine()
-            ImGui.textDisabled(row.value)
+            MImGui.sameLineIfFits(ImGui.calcTextSize(row.value).x)
+            wrapped { ImGui.textDisabled(row.value) }
+            ImGui.endGroup()
         }
     }
+}
+
+private fun wrapped(text: () -> Unit) {
+    ImGui.pushTextWrapPos(0f)
+    text()
+    ImGui.popTextWrapPos()
 }
 
 class PrefabOverridesView(
