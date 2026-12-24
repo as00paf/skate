@@ -30,6 +30,7 @@ import com.pafoid.skate.engine.getComponent
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import java.io.File
+import java.util.concurrent.atomic.AtomicInteger
 
 class SceneManager(
     private val assetsManager: AssetsManager,
@@ -42,6 +43,10 @@ class SceneManager(
     val openScenes = mutableListOf<Scene>()
 
     internal var sceneWriter = SceneWriter()
+    private val scenesBeingWritten = AtomicInteger()
+
+    /** True from a [saveScene] until its [SceneAction.Saved] or [SceneAction.SaveFailed]: the write may still fail. */
+    val isWritingScenes: Boolean get() = scenesBeingWritten.get() > 0
 
     /**
      * Runs a save's completion (log, dirty flag, [SceneAction.Saved] or [SceneAction.SaveFailed]) on the main thread. The engine sets it to its
@@ -488,6 +493,7 @@ class SceneManager(
     private fun write(scene: Scene, file: File, snapshot: JsonObject): Boolean {
         scene.sourceFile = file
         scene.isDirty = false
+        scenesBeingWritten.incrementAndGet()
         sceneWriter.submit(file) { serializer.fileText(FileKind.SCENE, snapshot) }.whenComplete { _, error ->
             mainThreadPoster { onSceneWritten(scene, file, error?.let { it.cause ?: it }) }
         }
@@ -530,6 +536,7 @@ class SceneManager(
     )
 
     private fun onSceneWritten(scene: Scene, file: File, error: Throwable?) {
+        scenesBeingWritten.decrementAndGet()
         if (error == null) {
             logger.logEditor("Scene saved to ${file.absolutePath}")
             eventSystem.publish(SceneAction.Saved(scene))

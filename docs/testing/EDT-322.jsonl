@@ -1,0 +1,36 @@
+// EDT-322: a falling ball moved sideways and a crate turned and scaled in Play are offered after Stop. Run: --project <a project with a falling Ball and a Crate at the origin> --seconds 90
+{"op": "wait", "path": "window.hierarchy/Ball", "timeout": 2400}
+{"op": "wait", "seconds": 2}
+{"op": "click", "path": "window.hierarchy/Ball"}
+{"op": "click", "path": "window.properties/Transform"}
+{"op": "click", "path": "window.game_viewport/toolbar.play_pause"}
+{"op": "wait", "seconds": 2}
+{"op": "click", "path": "window.hierarchy/Ball"}
+{"op": "type", "path": "window.properties/Transform/translation/X", "text": "3"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "ball-moved"}
+{"op": "click", "path": "window.hierarchy/Crate"}
+{"op": "type", "path": "window.properties/Transform/rotation/Y", "text": "30"}
+{"op": "type", "path": "window.properties/Transform/scale/Y", "text": "2"}
+{"op": "wait", "seconds": 1}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "crate-edited"}
+{"op": "click", "path": "window.game_viewport/toolbar.stop"}
+{"op": "wait", "seconds": 1}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "dialog"}
+{"op": "click", "path": "window.play_changes/Ball/Transform/translation/play_changes.keep"}
+{"op": "click", "path": "window.play_changes/Crate/Transform/scale/play_changes.discard"}
+{"op": "click", "path": "window.play_changes/Crate/Transform/rotation/play_changes.keep"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "window.hierarchy/Crate"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "crate-kept"}
+{"op": "click", "path": "window.hierarchy/Ball"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "ball-kept"}
+{"op": "click", "path": "menu/menu.edit/undo"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "window.hierarchy/Crate"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "undone"}

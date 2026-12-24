@@ -46,6 +46,7 @@ enum class CloseTarget { PROJECT, EDITOR, EXPORT, SCENES }
 
 class CloseGuard(
     private val registry: UnsavedAssetRegistry,
+    private val isWriting: () -> Boolean = { false },
     private val afterWrites: (() -> Unit) -> Unit = { it() },
 ) {
     var pending: CloseTarget? = null; private set
@@ -55,13 +56,28 @@ class CloseGuard(
 
     val saving: Boolean get() = beingSaved != null
 
+    var waitsForWrites = false
+        private set
+
+    val mayLoseChanges: Boolean get() = isWriting() || unsaved().isNotEmpty()
+
     fun unsaved(): List<UnsavedAsset> = beingSaved ?: registry.unsaved().askedFor(pending)
 
     fun request(target: CloseTarget, close: () -> Unit): Boolean {
         if (target == CloseTarget.EXPORT) return ask(target, close)
         var closed = false
-        EditorViews.play.afterStop { closed = ask(target, close) }
+        if (!waitsForWrites) EditorViews.play.afterStop { closed = askOnceWritten(target, close) }
         return closed
+    }
+
+    private fun askOnceWritten(target: CloseTarget, close: () -> Unit): Boolean {
+        if (saving || !isWriting()) return ask(target, close)
+        waitsForWrites = true
+        afterWrites {
+            waitsForWrites = false
+            request(target, close)
+        }
+        return false
     }
 
     private fun ask(target: CloseTarget, close: () -> Unit): Boolean {

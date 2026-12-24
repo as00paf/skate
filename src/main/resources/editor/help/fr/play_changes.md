@@ -4,11 +4,13 @@ Les valeurs modifiées dans la fenêtre Propriétés pendant que le jeu tourne s
 
 ## Pendant le jeu
 
-Modifiez un champ dans la fenêtre Propriétés : l'intensité d'une lumière, un paramètre de script comme `turnRate`, l'adhérence d'un véhicule. Le libellé du champ prend la couleur d'accent, et son infobulle indique qu'il a été modifié pendant le jeu. Seules vos modifications comptent : ce que les scripts et la physique du jeu changent en tournant n'est jamais listé.
+Modifiez un champ dans la fenêtre Propriétés : l'intensité d'une lumière, un paramètre de script comme `turnRate`, l'adhérence d'un véhicule. Le libellé du champ prend la couleur d'accent, et son infobulle indique qu'il a été modifié pendant le jeu. Y déplacer, tourner ou redimensionner un objet compte aussi. Seules vos modifications comptent : ce que les scripts et la physique du jeu changent en tournant n'est jamais listé.
 
 ## À l'arrêt
 
 Si un champ modifié finit avec une valeur différente de celle de la scène, la fenêtre **Changements en jeu** s'ouvre avec une ligne par champ : l'objet, le composant, le champ, la valeur d'avant le jeu et la valeur en jeu.
+
+Pour une position, une rotation ou une échelle, seuls les axes modifiés sont repris, avec la valeur que vous leur avez donnée. Une balle déplacée de côté pendant sa chute garde la hauteur qu'elle avait avant le jeu.
 
 - **Conserver** écrit la valeur en jeu de cette ligne dans la scène.
 - **Abandonner** la laisse tomber ; la scène garde sa valeur.

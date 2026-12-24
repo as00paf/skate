@@ -118,7 +118,7 @@ class Editor(
         )
     }
 
-    val closeGuard = CloseGuard(unsavedAssets, engine::afterSceneWrites)
+    val closeGuard = CloseGuard(unsavedAssets, { engine.sceneManager.isWritingScenes }, engine::afterSceneWrites)
 
     val scriptConflicts = ScriptConflicts {
         if (closeGuard.pending != null && closeGuard.unsaved().isEmpty()) closeGuard.saveAll()

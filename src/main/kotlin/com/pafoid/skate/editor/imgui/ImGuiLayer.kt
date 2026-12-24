@@ -158,7 +158,7 @@ class ImGuiLayer(
         }
         EditorViews.app = app
         GLFW.glfwSetWindowCloseCallback(windowController.glfwWindow) { handle ->
-            if (EditorViews.play.mode != PlayMode.EDIT || closeGuard.unsaved().isNotEmpty()) {
+            if (EditorViews.play.mode != PlayMode.EDIT || closeGuard.mayLoseChanges) {
                 GLFW.glfwSetWindowShouldClose(handle, false)
                 app.quit()
             }
