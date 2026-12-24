@@ -32,7 +32,7 @@ skate run <folder>/FeatureShowcase --frames 120
 
 One builder serves both: `FeatureShowcase` in the editor's `src/main/kotlin/com/pafoid/skate/templates/showcase/` (its scripts in `src/main/resources/templates/showcase/`; TLG-85 S4 moved both out of the engine), called by `FeatureShowcaseTemplate` through the shared `ProjectCreator` (the editor with assets loaded, the CLI headless with a path-only `PrefabsGenerator`). The clip catalogs it plays (`MixamoParkourClips`, `MixamoSwimClips`, `ParkourClips`) are engine defaults in `engine/assets/defaults/clips` (the skater uses them too). The template also writes the showcase's scripts, its project input actions (`Assets/Data/input.actions.json`) and its game code (`Code/`, below). **When a feature lands, add an area there, a row below and a line in the [feature checklist](#feature-checklist-rule-9)** (GameEngine.md rules 8 and 9).
 
-`FeatureShowcaseSmokeTest` (QA-13, `src/test/kotlin/com/pafoid/skate/templates/showcase/`) creates a new project, loads this scene from disk and plays 5 s with the real systems, then checks each area's visible effect (particles alive, bodies settled, joints moving, car on its wheels, animation time advancing, audio sources started, every legend button flying the camera). **A new area also adds a `Showcase_<Area>_<Effect>` test there**, so a demo that ships inert fails `gradlew test`.
+`FeatureShowcaseSmokeTest` (QA-13, `src/test/kotlin/com/pafoid/skate/templates/showcase/`) creates a new project, loads this scene from disk and plays 5 s with the real systems, then checks each area's visible effect (particles alive, bodies settled, joints moving, car on its wheels, animation time advancing, audio sources started, every legend button flying the camera). **A new area whose effect runs by itself in Play also adds a `Showcase_<Area>_<Effect>` test there**, so a demo that ships inert fails `gradlew test`; what the area only contains needs no test, and what the player does is checked by its scenario (`Scenarios/areas/<key>`).
 
 **Scenarios (SMP-12, docs/scenarios.md).** The project ships `Scenarios/`: `areas/<key>.scenario.json`, one per area of `FeatureShowcase.AREAS` (including `coop`, two players driven by one timeline (SMP-19), `ratios`, which taps `camera.cycle` three times to reach the FIT camera (SMP-25), and `online` (SMP-20), which taps `showcase.online.start` and holds `showcase.online.run`: lane 1 finishes while the pacer is still running; plus `vehicle-drive`, which drives the car with `showcase.drive` until the assist stops it before the barrier; `vehicle-brake` (SMP-16), 1 s of `showcase.drive` then 1 s of `showcase.brake`, ending short of where coasting would; `vehicle-steer` (SMP-16), reverse 1.5 s then 1 s of `showcase.drive` with `showcase.steer` right, ending off the straight line towards -X; and `walker`), each playing the scene headless with its input and checking the area's tracked positions and that no ERROR is logged; and `shots/overview` and `shots/surfaces`, two baseline images (start camera, `[Surfaces] Camera`; UI off) from frame 40. Run them with `skate test <project>` (about a minute). `netcode` taps `camera.cycle` three times, to the Ratios camera at the next station (SMP-46), so the camera is near the demo, which only runs within its radius of the camera. `terrain` streams, so it checks positions only. The template copies them from `src/main/resources/templates/showcase/scenarios/` (listed in its `files.txt`, `TemplateScenarios`), and gives every showcase project the same `randomSeed` (`FeatureShowcaseTemplate.RANDOM_SEED`) so the island and scatter, and so the shots, match in any new showcase. Shots sort after the areas and stop before frame 50: a headless run that breaks a destructible after a capture in the same `skate test` aborts the JVM (reported to skate-cli). **A new area also adds `areas/<key>.scenario.json`** (`TemplateScenariosTest` fails without it); a docs/testing step names the scenario that covers it.
 
@@ -122,27 +122,27 @@ Every game template (Skate, Feature Showcase, Marble Run, Tetris, Big Island, Pa
 
 GameEngine.md rule 9 points here. Every done task with a user-visible feature has a line: **where** it is demoed (Showcase area, `MainScene` per rule 12, another sample), **editor** (an editor feature with no scene demo: how to check it), or **missing** (no demo yet: the follow-up task). Fixes and internal work (refactors, flaky tests, natives packaging, design notes) are not listed. A task that adds a feature adds its line in the same task or names a `TLG` follow-up (rule 9).
 
-Automated coverage: `FeatureShowcaseSmokeTest` (5 s of Play with the real systems, one `Showcase_<Area>_<Effect>` test per area).
+Automated coverage: `FeatureShowcaseSmokeTest` (5 s of Play with the real systems, one `Showcase_<Area>_<Effect>` test per effect that runs by itself) and one scenario per area (`Scenarios/areas/`).
 
 ### SMP-33 (GPL-86: achievements)
 
 | Task | Feature | Coverage |
 |------|---------|----------|
-| GPL-86a, SCR-56 | Definitions asset, `AchievementService`, save section, `ctx.achievements` | **Showcase** `Achievements` (area above; `FeatureShowcaseSmokeTest`, `Scenarios/areas/achievements`) |
+| GPL-86a, SCR-56 | Definitions asset, `AchievementService`, save section, `ctx.achievements` | **Showcase** `Achievements` (area above; `Scenarios/areas/achievements`) |
 | GPL-86c-e | Toast, list widget, editor window, CLI/MCP ops | **missing** in the showcase until they land |
 
 ### SMP-34 (GPL-87: stats)
 
 | Task | Feature | Coverage |
 |------|---------|----------|
-| GPL-87a-b, SCR-57 | `StatSet`, modifiers (timed, stacking), derived stats, `StatsComponent`, `ctx.stats` | **Showcase** `Stats` (area above; `FeatureShowcaseSmokeTest`, `Scenarios/areas/stats`) |
+| GPL-87a-b, SCR-57 | `StatSet`, modifiers (timed, stacking), derived stats, `StatsComponent`, `ctx.stats` | **Showcase** `Stats` (area above; `Scenarios/areas/stats`) |
 | GPL-87d | Inspector, commands, CLI/MCP ops | **missing** in the showcase until it lands |
 
 ### SMP-35 (GPL-88: quests)
 
 | Task | Feature | Coverage |
 |------|---------|----------|
-| GPL-88a, SCR-58 | `QuestSet`, `QuestService` (ordered objectives, requirements, auto start), save section, `ctx.quests` | **Showcase** `Quests` (area above; `FeatureShowcaseSmokeTest`, `Scenarios/areas/quests`) |
+| GPL-88a, SCR-58 | `QuestSet`, `QuestService` (ordered objectives, requirements, auto start), save section, `ctx.quests` | **Showcase** `Quests` (area above; `Scenarios/areas/quests`) |
 | GUI-52 | Journal and tracker widgets, quest toasts | **Showcase** `Quests` |
 | GPL-88d-e | Quests window, CLI/MCP ops | **missing** in the showcase until they land |
 
@@ -150,7 +150,7 @@ Automated coverage: `FeatureShowcaseSmokeTest` (5 s of Play with the real system
 
 | Task | Feature | Coverage |
 |------|---------|----------|
-| GPL-89a-b, SCR-59 | `CurrencySet`, `CurrencyService`, `ShopService`, save sections, `ctx.currency`, `ctx.shop` | **Showcase** `Currency` (area above; `FeatureShowcaseSmokeTest`, `Scenarios/areas/currency`) |
+| GPL-89a-b, SCR-59 | `CurrencySet`, `CurrencyService`, `ShopService`, save sections, `ctx.currency`, `ctx.shop` | **Showcase** `Currency` (area above; `Scenarios/areas/currency`) |
 | GUI-53 | Currency HUD and shop widgets | **Showcase** `Currency` |
 | GPL-89e, EDT-256 | Currencies and Shops windows, CLI/MCP ops | **missing** in the showcase (editor only) |
 
@@ -236,15 +236,15 @@ Automated coverage: `FeatureShowcaseSmokeTest` (5 s of Play with the real system
 | `UIListComponent` | **Showcase** UI: the `List` at the top of the widget panel |
 | Pickups, interactables, spawn point, props | **Skate Game** template (TLG-27) |
 | `MotionIntent`, `NativeScriptComponent` | no demo, by design: runtime-only state and code-set lambdas |
-| `WorldTextComponent` | **Showcase** `World text` and the floor label of every area (`ShowcaseSignsTest`) |
+| `WorldTextComponent` | **Showcase** `World text` and the floor label of every area |
 | `SpriteRenderer` | **missing**: the 2D sprite pipeline has no sample; the showcase is a 3D scene |
 
 ### Round 44 (TLG-24: gaps from the TLG-21 audit)
 
 | Task | Feature | Coverage |
 |------|---------|----------|
-| GUI-60, REN-143, SMP-60 | Text in the 3D world: string keys, three facings, outline | **Showcase** `World text`, and every area's floor label (`ShowcaseSignsTest`, `docs/testing/SMP-60.md`) |
-| SCR-68, SMP-70 | A script reads and sets a world text (`ScriptWorldText`: key, args, text, colour) | **Showcase** `World text` (`Script sign`; `ShowcaseSignsTest`, `docs/testing/SCR-68.md`) |
+| GUI-60, REN-143, SMP-60 | Text in the 3D world: string keys, three facings, outline | **Showcase** `World text`, and every area's floor label (`docs/testing/SMP-60.md`) |
+| SCR-68, SMP-70 | A script reads and sets a world text (`ScriptWorldText`: key, args, text, colour) | **Showcase** `World text` (`Script sign`; `docs/testing/SCR-68.md`) |
 | REN-24, REN-45 | Post-processing stack, per-scene overrides | **Showcase** `PostFX` (`Showcase_PostFx_SceneOverridesTurnSsaoOnAndRaiseBloom`) |
 | ANI-23, ANI-26 | Blend trees, Animator parameters | **Showcase** `Animation`: `[Animation] Blend tree` (`Showcase_Animation_BlendTreeControllerIsInTheProject`) |
 | ANI-31 | IK presets, Create target here, target gizmos, IK debug toggle, edit-mode IK preview | **Showcase** `Animation`: `[Animation] IK presets (select me: pick a preset)` and `[Animation] IK Setup (select me: IkSetup chains)` |
@@ -400,7 +400,7 @@ A car-racing time trial (TLG-57, TLG-13b) built by `RacingTemplate`: **Racing** 
 | `Gate_0` .. `Gate_3` | Checkpoints in driving order (every corner is a right turn): `Gate_0` is the start/finish line on the +X straight (white banner, wide white line), then the far end, the -X straight and the near end. Each gate is an empty object on the centre line whose local +Z is the driving direction; its posts, banner and line are children. Moving or turning a gate moves the checkpoint. |
 | `Car` | A 1500 kg dynamic box (1.8 x 0.6 x 4 m) with a tuned `VehicleComponent` (`racingVehicle()`: rear-wheel drive, front steering, automatic gearbox, `surfaceGrip` on), a low centre of mass and a `VehicleDriveComponent` (driver assists): 0-100 km/h in about 5 s, 200 km/h, 1 g in corners with 3 to 4° of lean; children `Body`, `Cabin`, `Wheel_0..3`. Each wheel has a `VehicleWheelComponent` (PHY-61, TLG-58) for its wheel index, with rest rotation (0, 0, 90) to lay the cylinder on its side. In Play it follows its wheel's suspension, steer angle and spin. The car's root is unscaled, so the spinning wheels are not skewed. Its engine is heard from its rpm, throttle and gear (AUD-41). |
 | Run-off (`RacingTemplate.RUNOFF`) | Flat static boxes 2 cm above the ground that fill the band between the track and the walls, 6 m wide beside the straights and 10 m deep at both ends. `Verge_East` is dirt, `Verge_North/South` and `Verge_West_0..4` are grass, `GravelTrap_North/South` lie behind the corner after each long straight. The grass verge of the -X straight holds four 12 m patches: `Surface_Concrete`, `Surface_Sand`, `Surface_Snow`, `Surface_Water`. Each box's material names its surface, so tyre and skid sounds change. The car's tyres follow it too: gravel, grass and dirt slide and slow the car, so leaving the track costs time. |
-| `Camera` | `FollowCameraComponent` on `Car`, 8 m behind, swinging back behind the car at once. |
+| `Camera` | `FollowCameraComponent` on `Car`, 8 m behind, swinging back behind the car at once. It stays 8 m behind at any speed (**Max Trail** 0.5), widens the view by up to 13° with speed (**Speed FOV**) and looks into corners (**Look Ahead** 0.6 s). The pause menu's **Camera** page sets its distance, height and field of view. |
 | `RaceController` | `Assets/Scripts/race.kts`. |
 
 Controls (project actions in `Assets/Data/input.actions.json`, rebindable in Key Bindings):
@@ -419,8 +419,7 @@ Rules (the script):
 HUD: `LapText`, `TimeText`, `LastLapText`, `BestText`, `SpeedText` (km/h) and `HintText`; the controls are in the how-to-play panel (TLG-64). The string keys are `racing.*` in `Assets/strings.properties`.
 
 Checked by:
-- `RacingTemplateTest` (root `:test`): the gates lie on the centre line and point round the loop; the car, its wheel objects and the camera are set up; every circuit box is static and solid; the input actions. With an autopilot instead of the player, the car drives a whole lap through the gates in order on Bullet and on Jolt, on the asphalt only. On the way its wheel objects spin, the front pair steers into the corners, the rear pair stays straight, and every wheel hangs on its suspension. A second autopilot (`RacingAutopilot`) races three laps at up to 85 km/h, each in under 24 s, without leaving the asphalt.
-- `RacingCarFiguresTest` (root `:test`): the template's car on flat asphalt, on Bullet and on Jolt: 0-100 km/h, top speed, braking distance without a locked wheel, cornering g, front slip and lean, and how soon gravel stops it.
+- `RacingTemplateTest` (root `:test`): `race.kts` reads the template's laps, car, gates and actions. An autopilot (`RacingAutopilot`) races three laps through the gates in order at up to 85 km/h, on Bullet and on Jolt, each in under 24 s, without leaving the asphalt.
 - `SampleExportTest` exports it.
 
 ## FPS arena (`FpsArena`)
@@ -451,11 +450,10 @@ Rules (the script):
 - `fps.restart` (R) restarts the arena at any time through `ctx.scene.restart()`, exactly as the pause menu's **Restart**: the scene reloads, so the removed enemies, the player's health and the script's state come back.
 
 Checked by:
-- `FpsArenaTemplateTest` (root `:test`): the arena is static and solid and the navigation covers it; the player, gun and camera; every enemy's AI, agent, health, weapon and start (wave 1 on the spawns, the others in the pen); the script's waves and spawns match the template. On Bullet with the engine's systems: the baked navigation climbs a ramp to the platform and goes round cover; wave 1 chases and hurts the player, and the player's gun kills an enemy; with `arena.kts`, clearing a wave brings the next in from the pen onto its spawns, the HUD and score follow, and clearing every wave wins; the health HUD follows the player's health, its death shows the loss for good, and `fps.restart` asks the engine for one restart.
+- `FpsArenaTemplateTest` (root `:test`): the script's waves and spawns match the template. On Bullet with the engine's systems and `arena.kts`: clearing a wave brings the next in from the pen onto its spawns, the HUD and score follow, and clearing every wave wins; the health HUD follows the player's health, its death shows the loss for good, and `fps.restart` asks the engine for one restart.
 - `FpsArenaAimTest` (the generated project): the aimed rifle zooms in its time and back, shoots straighter and slows the walk; a blast shakes the view and stops.
-- `FpsArenaThrowablesTest` (the generated project): each throwable and the rocket fired in turn with a timeline (fuse, white-out, smoke, fire, C4 trigger, rocket trail).
 - `FpsArenaDeathTest` (the generated project, Bullet and Jolt): a dead player with the inputs held stays put, fires nothing and drops its rifle; a corpse does not slow a walker; a pushed player stops.
-- `FpsArenaGameTest` (root `:test`): on a freshly created project, played headless: a player who does nothing loses wave 1; a slow, inaccurate shooter who never moves clears it; input timelines vault `Cover_6` at a run and climb the platform; a shot crate shatters and a shot barrel explodes; the held gun follows the camera. `FpsArenaHoldsTest`: in play, both hands stay within 2 cm of the gun's grips through aim, fire and reload, a switch changes the pose, every weapon shows its own model in hand, and no weapon puts the fists up.
+- `FpsArenaGameTest` (root `:test`): on a freshly created project, played headless: a player who does nothing loses wave 1; a slow, inaccurate shooter who never moves clears it. `FpsArenaHoldsTest`: in play, both hands stay within 2 cm of the gun's grips through aim, fire and reload, a switch changes the pose, every weapon shows its own model in hand, and no weapon puts the fists up.
 - `FpsArenaPlayTest` (root `:test`): the Rusher's blows land on Bullet and on Jolt.
 - `CreateTemplatesTest` and `ProjectManagerCreateTest` create, validate and run it headless; `SampleExportTest` exports it.
 

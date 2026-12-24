@@ -125,6 +125,7 @@ private fun runGame(automation: GameAutomation?) {
     GameStartup.useScenePath(engine.foliageSystem, project)
     // The game module registers before the first scene, so the scenes' module components load.
     val gameModule = GameModuleStartup.register(project.name, GameModuleStartup.reader(binFile, header, headerSize), engine.serializer, engine.logger)
+    engine.gameLocale.attach(settings)
     if (projectRuntime.openPacked(project, binFile, header, headerSize)) {
         // install after the engine starts: the module's systems, options and event handlers.
         gameModule?.startPlay(engine)
@@ -135,13 +136,7 @@ private fun runGame(automation: GameAutomation?) {
         val savesDir = automation?.config?.savesDir
         if (savesDir != null) engine.openGameSaves(project.name, savesDir) else engine.openGameSaves(project.name)
         openReplayVideos(project, savesDir?.absoluteFile?.parentFile)
-        GameStartup.startPlatform(project, PlatformRuntime(
-            addSystem = { engine.systemManager.addSystem(it) },
-            removeSystem = { engine.systemManager.removeSystem(it) },
-            onFallback = { engine.logger.logGame("Running without Steam: $it") },
-            onWarning = { engine.logger.logGame(it, LoggerService.LogLevel.WARN) },
-            net = engine::newNetSession,
-        ), launchArgs)
+        GameStartup.startPlatform(project, platformRuntime(), launchArgs)
         // -Dskate.seed, then game.settings.json "randomSeed", then the project's seed.
         engine.random.reseed(resolveSeed(project.randomSeed, settings.settings.randomSeed))
         val host = DesktopPlatformHost(window)
@@ -151,6 +146,14 @@ private fun runGame(automation: GameAutomation?) {
         GameStartup.runWithSplash(project, engine.renderer::showSplash) { host.run(loop) }
     }
 }
+
+private fun platformRuntime() = PlatformRuntime(
+    addSystem = { engine.systemManager.addSystem(it) },
+    removeSystem = { engine.systemManager.removeSystem(it) },
+    onFallback = { engine.logger.logGame("Running without Steam: $it") },
+    onWarning = { engine.logger.logGame(it, LoggerService.LogLevel.WARN) },
+    net = engine::newNetSession,
+)
 
 private fun openReplayVideos(project: Project, runFolder: File?) {
     engine.replayVideo.store = if (runFolder == null) {
@@ -222,7 +225,11 @@ private fun gameLoopTarget(
     override fun shutdown() = engine.destroy()
 }
 
-/** Only Restart and Quit are the game's: Restart reloads the current scene as it was when it became current. */
+/**
+ * Only Restart and Quit are the game's: Restart reloads the current scene as it was when it became current.
+ * [settings] are attached before the first scene loads, so it starts with the player's options, and again here: the
+ * project's audio levels and the game module's own options came after that.
+ */
 private fun installGameUi(host: PlatformHost, settings: GameSettingsStore) {
     if (engine.sceneManager.currentScene == null) return
     loadGameStrings()

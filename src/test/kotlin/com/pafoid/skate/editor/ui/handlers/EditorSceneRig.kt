@@ -21,21 +21,15 @@ import io.mockk.every
 import io.mockk.mockk
 import java.io.File
 
-/** Runs loading steps on the calling thread, at once. */
 object InlineSteps : StepExecutor {
     override fun background(block: () -> Unit) = block()
     override fun main(block: () -> Unit) = block()
 }
 
-/** A relaxed [ProjectManager] whose project directory is [dir]. */
 fun projectIn(dir: File?): ProjectManager = mockk<ProjectManager>(relaxed = true).also {
     every { it.getProjectDirectory() } returns dir
 }
 
-/**
- * What the editor's scene handlers run on in a test: a real [SceneManager], [EventSystem], [Serializer] and
- * [UndoRedoManager] behind a relaxed [engine]. [isPlaying] answers `Engine.runtimePlaying`.
- */
 class EditorSceneRig(private val isPlaying: () -> Boolean = { false }) {
     val events = EventSystem()
     val serializer = Serializer()
@@ -50,10 +44,6 @@ class EditorSceneRig(private val isPlaying: () -> Boolean = { false }) {
     }
     val undo = UndoRedoManager(events, LoggerService(), SceneEdits(sceneManager, events))
 
-    /**
-     * The editor's [SceneTabs] on [projects], started (EditorViews.scenes), with loading steps run inline. [pick]
-     * answers Save As; null keeps the editor's own file dialog. The caller resets EditorViews.
-     */
     fun sceneActions(projects: ProjectManager, pick: ((Scene) -> String?)? = null): SceneTabs {
         val editorCamera = mockk<EditorCamera>(relaxed = true).also {
             every { it.camera } returns CameraComponent()

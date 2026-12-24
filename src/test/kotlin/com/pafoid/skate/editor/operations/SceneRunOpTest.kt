@@ -35,10 +35,8 @@ import org.junit.jupiter.api.TestInstance
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
-/** `scene.run` and the session with no project that `project.create` starts from. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class SceneRunOpTest {
-    // Not @TempDir: copied engine assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir = createTempDirectory("skate-scene-run").toFile()
     private val session = emptyHeadlessEditorSession { _, _ -> }
 
@@ -83,7 +81,6 @@ class SceneRunOpTest {
         assertEquals(undoCount, session.undoRedo.getUndoCount())
     }
 
-    /** Adds a scripted entity to the default scene for the test, removed afterwards. */
     private fun withScript(name: String, source: String, block: () -> Unit) {
         if (!session.projects.hasProject()) create()
         val path = "Assets/Scripts/$name.lua"
@@ -120,7 +117,6 @@ class SceneRunOpTest {
         val scene = session.scenes.single()
         val undoCount = session.undoRedo.getUndoCount()
         fun edit(op: Operation<*>, args: String) = assertTrue(op.invoke(session, Json.parseToJsonElement(args).jsonObject) is OpResult.Ok, args)
-        // Ground: top at y = 1 + 0.5. Ball: radius 0.7 x 0.5 = 0.35, dropped from y = 6.
         edit(EntityOps.createPrimitive, """{"scene":"${scene.name}","type":"cube","name":"Ground","halfExtents":"10,0.5,10"}""")
         edit(EntityOps.createPrimitive, """{"scene":"${scene.name}","type":"sphere","name":"Ball","halfExtents":"0.5,0.5,0.5","body":"dynamic"}""")
         edit(EntityOps.transform, """{"scene":"${scene.name}","entity":"Ball","position":"0,6,0"}""")
@@ -177,7 +173,6 @@ class SceneRunOpTest {
         assertEquals(before, file.takeIf { it.isFile }?.readText())
     }
 
-    /** `ctx.scene.restart()` restores the scene headless, as the exported game does. */
     @Test
     fun SceneRun_ScriptRestart_RestoresTheSceneAsItWasWhenTheRunStarted() = withScript(
         "Restarter",
@@ -189,8 +184,6 @@ class SceneRunOpTest {
         end
         """.trimIndent(),
     ) {
-        // Frames 1 and 2 reach x = 1 and ask for the restart, applied once frame 2 is done; frame 3 plays the
-        // restored scene. Without a restart x would end at 1.5.
         val result = run(buildJsonObject { put("frames", 3); put("dt", 0.5); put("track", "Restarter") })
         assertTrue(result is OpResult.Ok, "$result")
         val tracked = (result as OpResult.Ok).data.jsonObject.getValue("tracked").jsonObject
@@ -201,7 +194,6 @@ class SceneRunOpTest {
         assertEquals(0f, sessionX, "the session's scene did not move")
     }
 
-    /** A run's saves go to the play engine's own folder, never the player's save folder. */
     @Test
     fun SceneRun_ScriptSaves_GoToTheRunsOwnFolder() = withScript("Saver", "function onCreate(ctx) ctx.saves.save('cli27') end") {
         val result = run(buildJsonObject { put("frames", 1) })
@@ -249,7 +241,6 @@ class SceneRunOpTest {
         assertTrue(run(buildJsonObject { put("latencyMs", 50) }) is OpResult.Failed, "latency needs clients")
     }
 
-    /** Online: a host and two clients of the scene, each on its own headless engine, in lockstep. */
     @Test
     fun SceneRun_Clients_RunsAHostAndTwoClients_WithPassLines_AndEveryPeersScriptLog() = withScript(
         "Online", "function onCreate(ctx) ctx.log.info('PASS online script started') end",
@@ -284,7 +275,6 @@ class SceneRunOpTest {
         }
     }
 
-    /** CLI-46: each peer's scripts see their own session as `ctx.net`; the host's shared state reaches the clients. */
     @Test
     fun SceneRun_Clients_GivesEachPeersScriptsItsOwnNetSession_AndTheHostsSharedFieldReachesTheClients() = withScript(
         "NetRole",

@@ -7,6 +7,8 @@ import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 class GameJarLocatorTest {
     @TempDir
@@ -90,6 +92,38 @@ class GameJarLocatorTest {
         assertTrue(locator(editorJar, built = System.currentTimeMillis()).locate().stale)
         assertFalse(locator(editorJar, built = System.currentTimeMillis() - 7_200_000).locate().stale)
         assertFalse(locator(editorJar, built = null).locate().stale, "unknown build time never warns")
+    }
+
+    private fun zip(path: String, entries: Map<String, String>, ageMs: Long = 0) = File(dir, path).also { file ->
+        file.parentFile.mkdirs()
+        ZipOutputStream(file.outputStream()).use { out ->
+            for ((name, text) in entries) {
+                out.putNextEntry(ZipEntry(name))
+                out.write(text.toByteArray())
+                out.closeEntry()
+            }
+        }
+        file.setLastModified(System.currentTimeMillis() - ageMs)
+    }
+
+    @Test
+    fun Locate_InstalledJarWithAnOldDateIsStaleOnlyWhenItsEngineDiffers() {
+        val now = System.currentTimeMillis()
+        val manifest = "META-INF/MANIFEST.MF"
+        val service = "META-INF/services/com.Host"
+        val editorJar = jar("install/lib/skate.jar")
+        zip("install/lib/engine-runtime.jar", mapOf(manifest to "runtime", service to "A", "com/Engine.class" to "new"))
+        zip("install/lib/engine-desktop.jar", mapOf(manifest to "desktop", "com/Desktop.class" to "same"))
+        fun packed(engine: String) = zip(
+            "install/lib/skate-game.jar",
+            mapOf(manifest to "game", service to "A\nB", "com/Engine.class" to engine, "com/Desktop.class" to "same"),
+            ageMs = 3_600_000,
+        )
+
+        packed(engine = "new")
+        assertFalse(locator(editorJar, built = now).locate().stale, "same engine, only the editor was rebuilt")
+        packed(engine = "old")
+        assertTrue(locator(editorJar, built = now).locate().stale, "another engine build")
     }
 
     private fun splitRepo(): File = File(dir, "repo").also {

@@ -1,9 +1,5 @@
 package com.pafoid.skate.editor.operations
 
-/**
- * Every operation, the single list the CLI (`skate ops`) and the MCP server (`tools/list`) are generated from. Each
- * area adds its own list here.
- */
 object EditorOperations {
     val all: List<Operation<*>> = QueryOps.all + SaveOps.all + ProjectSettingsOps.all + InputSettingsOps.all +
         FractureOps.all + ProjectLifecycleOps.all + ProjectFileOps.all + ExportOps.all + SceneOps.all + EntityOps.all +

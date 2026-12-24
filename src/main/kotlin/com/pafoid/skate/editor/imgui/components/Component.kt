@@ -143,7 +143,6 @@ private fun Component.genericInspector(engine: Engine) = when {
     else -> reflectedImgui(engine)
 }
 
-/** Components with their own inspector in [dispatchInspector]; every other non-UI component is drawn by [reflectedImgui] alone. */
 private val CUSTOM_INSPECTORS: List<Class<*>> = listOf(
     DirectionalLightComponent::class.java, PointLightComponent::class.java, SpotLightComponent::class.java,
     Transform::class.java, RenderComponent::class.java, SpriteRenderer::class.java, CameraComponent::class.java,
@@ -159,7 +158,6 @@ private val CUSTOM_INSPECTORS: List<Class<*>> = listOf(
     WorldTextComponent::class.java, MissingComponent::class.java, ClothComponent::class.java,
 )
 
-/** True when [type]'s whole inspector is [reflectedImgui] (guarded by a test: it must draw every saved field). */
 fun usesReflectedInspector(type: Class<*>): Boolean =
     CUSTOM_INSPECTORS.none { it.isAssignableFrom(type) } && !type.name.startsWith(UI_COMPONENT_PACKAGE)
 
@@ -183,9 +181,7 @@ fun Component.reflectedImgui(engine: Engine, skip: Set<String> = emptySet()) {
             val saved = field in FieldKind.savedFields(this.javaClass)
 
             if (Readouts.isReadout(field)) {
-                // Runtime state (server-assigned ids, live measurements) is shown, never written.
                 MImGui.row(localizedName, name, key = name) {
-                    // Arrays (NetState) can be longer than a narrow dock: wrap instead of widening the window.
                     ImGui.pushTextWrapPos(0f)
                     ImGui.textDisabled(Readouts.format(value))
                     ImGui.popTextWrapPos()
@@ -220,8 +216,6 @@ fun Component.reflectedImgui(engine: Engine, skip: Set<String> = emptySet()) {
                 Boolean::class.java -> {
                     if (isFinal) { if (saved) readOnlyRow(engine, localizedName, name, value) } else {
                         val typedValue = value as Boolean
-                        // A checkbox carries its label on its right; it wraps nothing, so a long label is clipped in a
-                        // narrow window: keep it in the shared row like every other value.
                         var toggled = false
                         MImGui.row(localizedName, name, key = name) {
                             toggled = ImGui.checkbox("##value", typedValue)
@@ -280,7 +274,6 @@ fun Component.reflectedImgui(engine: Engine, skip: Set<String> = emptySet()) {
                     } else if (type.isEnum && isFinal && saved) {
                         readOnlyRow(engine, localizedName, name, (value as Enum<*>).name)
                     } else if (type.isEnum && !isFinal) {
-                        // The shared row, and translated value names (`enum.<Enum>.<VALUE>`).
                         val labels = EnumLabels.all(engine.stringManager, type.enumConstants.map { it as Enum<*> })
                         val index = ImInt((value as Enum<*>).ordinal)
                         var changed = false
@@ -302,7 +295,6 @@ fun Component.reflectedImgui(engine: Engine, skip: Set<String> = emptySet()) {
     }
 }
 
-/** A saved field that cannot change (a Kotlin `val`), shown disabled so it is never invisible. */
 private fun readOnlyRow(engine: Engine, label: String, id: String, value: Any?) {
     MImGui.row(label, id, key = id) {
         ImGui.textDisabled(value.toString())

@@ -1,6 +1,6 @@
 id: INP-42
 title: Rebinding: a shared input drops another binding of the same action, sticks are misnamed, no add or remove
-status: doing
+status: done
 priority: P1
 assignee: skate-input
 deps: 

@@ -26,7 +26,6 @@ class GraphicsBackendSettingTest {
     @AfterEach
     fun resetViews() = EditorViews.reset()
 
-    // Not @TempDir: copied bundled assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir: File = kotlin.io.path.createTempDirectory("skate-backend").toFile()
 
     private val serializer = Serializer()
@@ -36,14 +35,13 @@ class GraphicsBackendSettingTest {
         every { engine.eventSystem } returns events
         every { engine.sceneManager } returns sceneManager
         every { engine.serializer } returns serializer
-        every { engine.jobSystem.isMainThread() } returns true // handlers run their main-thread work inline
+        every { engine.jobSystem.isMainThread() } returns true
     }
     private val projects = ProjectManager(engine)
     private val settings = EditorSettingsManager(serializer, events, mockk(relaxed = true), mockk(relaxed = true), File(dir, "editor.settings"))
     private val undo = UndoRedoManager(events, mockk(relaxed = true))
 
     init {
-        // Loading steps run inline, so a create request has finished when publish returns.
         val session = EditorSession(engine, projects, undo)
         ProjectLifecycle(
             engine, projects, settings, mockk(relaxed = true),
@@ -82,7 +80,7 @@ class GraphicsBackendSettingTest {
         undo.redo()
         assertEquals(GraphicsBackend.VULKAN, projects.currentProject?.graphicsBackend)
 
-        EditorViews.project.save() // OK / Apply in Project Settings
+        EditorViews.project.save()
         projects.closeProject()
         assertTrue(projects.openProjectFile(file))
         assertEquals(GraphicsBackend.VULKAN, projects.currentProject?.graphicsBackend)
