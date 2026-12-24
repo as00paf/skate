@@ -47,8 +47,8 @@ class ThumbnailRenderer(
 
     /**
      * RGBA8 rows bottom-up, [SIZE]×[SIZE]: the framebuffer as read back. Starts from a clean slate like a frame does:
-     * the editor UI may call it after ImGui drew. Switches off the sky lighting of the program shared with the
-     * geometry pass: its textures are not bound here.
+     * the editor UI may call it after ImGui drew. The program is shared with the geometry pass, so [StudioLighting]
+     * replaces what the last scene frame left in it.
      */
     fun renderPixels(model: `3dModel`): ByteBuffer {
         val device = RhiContext.require()
@@ -72,11 +72,7 @@ class ThumbnailRenderer(
         shader.uploadMat4f(ShaderConst.Uniforms.VIEW_MATRIX, viewMatrix)
         shader.uploadMat4f(ShaderConst.Uniforms.TRANSFORMATION_MATRIX, transform.worldMatrix)
 
-        shader.uploadVec3f(ShaderConst.Uniforms.LIGHT_POSITION, Vector3f(5f, 5f, 5f))
-        shader.uploadVec3f(ShaderConst.Uniforms.LIGHT_COLOR, Vector3f(2.0f, 2.0f, 2.0f))
-        shader.uploadVec3f(ShaderConst.Uniforms.AMBIENT_LIGHT, Vector3f(0.8f, 0.8f, 0.8f))
-        LightingUniformsLoader.disableShadows(shader)
-        shader.uploadInt(ShaderConst.Uniforms.ENV_ENABLED, 0)
+        StudioLighting.upload(shader)
 
         modelRenderer.render(
             transform = transform,

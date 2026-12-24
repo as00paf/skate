@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.render.material
 
 import com.pafoid.skate.engine.assets.data.Shader
+import com.pafoid.skate.engine.render.rhi.RhiShader
 import org.joml.Vector3f
 import org.joml.Vector4f
 
@@ -15,6 +16,9 @@ interface UniformSink {
 }
 
 class ShaderUniformSink(private val shader: Shader) : UniformSink {
+    /** The program at creation; the shader has another one after a hot reload. */
+    val program: RhiShader? = shader.rhi
+
     private val v3 = Vector3f()
     private val v4 = Vector4f()
     private val v2 = org.joml.Vector2f()
