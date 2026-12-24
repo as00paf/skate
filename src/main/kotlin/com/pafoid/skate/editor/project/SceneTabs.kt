@@ -162,7 +162,7 @@ class SceneTabs(
     private fun canWrite(what: String): Boolean {
         if (PlayModeGuards.canSaveScene(engine.runtimePlaying)) return true
         logger.logEditor("Scene $what skipped: stop Play first", LogLevel.WARN)
-        session.toast(engine.stringManager.getString("toast.scene.stop_play_first"))
+        session.toast(engine.stringManager.getString("toast.scene.stop_play_first"), true)
         return false
     }
 
