@@ -1277,6 +1277,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **ECS-88** `P2` StatsComponent can be added from Add Component and component.add
   - Do: from SCR-72: ComponentRegistry registers StatsComponent with addable = false although it has an inspector (StatsInspector) and commands (StatsCommands), so users can only get stats from the Showcase or a hand-edited scene. Make it addable; check the generated AI kit and docs, and that stats can then be added and edited in the inspector and through the CLI and MCP.
   - Done when: a test adds the component, adds a stat, saves and reloads it; the registry, AI kit and docs tests are green.
+- [x] **ECS-89** `P2` A prefab's layer change does not reach its instances
+  - Do: from EDT-288 (d039a902a fixed the tag the same way): PrefabService.update does not copy layer to a rebuilt instance, so a prefab's layer change, or a reverted layer override, does not reach it. Check every other GameObject field for the same gap.
+  - Done when: tests change and revert the layer of a prefab and see it on its instances.
 
 ## Physics — `PHY` (`skate-physics`)
 
@@ -1626,6 +1629,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **PHY-94** `P2` FPS 105a: ragdoll bones no longer block or push their own character
   - Do: docs/design/GPL-105.md (approved, read its Decisions first) slice 105a, on Bullet and Jolt.
   - Done when: in the real FPS project a Rusher lands at least 80% of its blows on a still player and an enemy with its AI off moves under 5 cm in 3 s; skater bail and showcase ragdoll tests stay green.
+- [x] **PHY-95** `P1` FPS: a query that hits a ragdoll bone reports the character it belongs to
+  - Do: from PHY-94: rays, sweeps and overlaps that hit another character's ragdoll bone report no object, so a shot at an arm outside the capsule does no damage. Report the bone's owner (IPhysics3D.attachPart) as the hit object, and the bone where a caller can use it. An overlap reports a character once, not once per bone. Bullet, Jolt and Simple. Check the callers that treat a hit without an object as world geometry (AI sight, camera, ground checks).
+  - Done when: on all three backends a ray at a bone outside the capsule reports its character; a pistol shot at an outstretched arm damages the enemy once; a blast overlap lists each character once; PHY-94's tests stay green.
+  - Deps: PHY-94
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -2660,6 +2667,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **GPL-120** `P2` Skills 97e: moveSpeed and jumpHeight stats drive locomotion
   - Do: docs/design/GPL-97.md (approved by the lead 2026-12-23 with all seven recommendations) slice 97e.
   - Done when: moveSpeed 1.2 gives 1.2 times the measured speed; results without the stat are unchanged.
+- [x] **GPL-119** `P2` Skills 97d: SkillsComponent, SkillsSystem, SkillsFeature, quest rewards
+  - Do: docs/design/GPL-97.md (approved by the lead 2026-12-23 with all seven recommendations) slice 97d.
+  - Done when: headless, a passive raises its stat and survives save, load and restart; an active skill spends, cools down and expires; default keys do not clash with other presets.
+  - Deps: ECS-86, ECS-88
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -3184,6 +3195,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **SCR-77** `P2` getComponent wrappers for AudioSource and Material in Lua and TypeScript
   - Do: getComponent("AudioSource") and getComponent("Material") return no wrapper in Lua and TypeScript (found in SCR-75). Add them like the other component wrappers, and check which other script-facing components in the Kotlin API lack one.
   - Done when: tests in Kotlin, Lua and TypeScript read and set a field of each; a guard or test fails when a component of the script API has no wrapper in one language; docs/scripting and the AI kit updated.
+- [x] **SCR-68** `P3` World text: script facade (ScriptWorldText)
+  - Do: docs/design/GUI-60.md (agents/gameui 6b1d69468; approved by the lead 2026-12-22 with all four recommendations: plain text allowed beside the key, unlit, CAMERA turns about world Y, outline included), Slices, last line: scripts read and set a label's key, args, text and colour in every language host.
+  - Done when: script API tests green, docs/scripting-api.md updated.
+  - Deps: GUI-60
+- [x] **SCR-73** `P2` Skills 97g: ctx.skills in every script language
+  - Do: docs/design/GPL-97.md (approved by the lead 2026-12-23 with all seven recommendations) slice 97g.
+  - Done when: the same test script passes in Kotlin, Lua and TypeScript.
+  - Deps: GPL-119
 
 ## Networking & platform — `NET` (`skate-online`)
 
@@ -4367,6 +4386,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: in AssetStoreWindow (agents/assets b65fa137f, merge it first if not on master): (1) add FontsourceProvider(http) (editor.assetstore.providers.fontsource) to the AssetStoreRegistry list; (2) a Type combo before Source listing service.kinds, calling service.selectKind(kind); (3) the Source combo lists only service.providersFor(service.query.kind). Strings assetstore.kind.font and assetstore.provider.fontsource* exist in EN and FR. Optional: preview font results in their own font.
   - Done when: the user filters the store by type and imports a font into a project (docs/testing/AST-96.md steps pass in a run-lane window).
   - Deps: AST-96
+- [x] **EDT-288** `P2` Tag field for an object in Properties
+  - Do: from GUI-65: the engine finds objects by tag (AmmoWidget, CrosshairWidget, shop widgets, scripts' findByTag), but the editor cannot show or set an object's tag, so users have to edit the scene file. Add an undoable Tag field to the object header in Properties, through one operation that the CLI and MCP also get (rule 15), EN and FR.
+  - Done when: a tag is set, undone, saved and reloaded in the editor and through the CLI and MCP; step 1 of docs/testing/GUI-65.md no longer needs a text editor.
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -5018,6 +5040,22 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **TLG-169** `P2` Local lint is the largest CPU user in WSL after git
   - Do: From docs/audit/2026-12-22-host-load.md: detekt in Linux Java used 1,330 CPU seconds in an hour over 73 runs. Measure Windows Java or fewer runs (once per commit, only changed files) and take the cheaper one.
   - Done when: before/after CPU for the same set of runs, same findings reported.
+- [x] **TLG-170** `P3` lint --local --all fails with 'Argument list too long' on engine-runtime
+  - Do: found by TLG-169: lint --local --all on engine-runtime (2,226 files) should fail because detekt's file list exceeds the command-line limit (seen in the benchmark with the same detekt command). Reproduce, then pass the list another way or in batches; the results of batches are equal (docs/design/TLG-129.md).
+  - Done when: lint --local --all finishes on every module, with a test of a list above the limit.
+- [x] **TLG-171** `P1` Builder retries once after a clean when the incremental Kotlin compiler crashes
+  - Do: from REN-146 (observation 0263): the incremental Kotlin compiler crashed twice on Scene.kt ('Exception during IR lowering') until the agent ran build.sh clean --module engine-runtime. Recognise that crash in the job log and retry once after cleaning the module that failed.
+  - Done when: a test with a recorded log triggers one clean and retry, a normal compile error does not.
+  - Seen a third time today: skate-render, REN-147 (GPU job after a merge), Scene.kt against stale GameObject output.
+- [x] **TLG-172** `P1` build.sh check stops before the queue when the local lint still has findings
+  - Do: run_check (tools/herdr/builder.py) runs lint --fix in the caller's shell, but queues the job even when findings are left (EXIT_FAILED). On 2026-12-23 12 checks failed on lint alone (88 min of run and queue), 24 of the checks on MaxLineLength. Stop with the findings and queue nothing; keep going only when the local lint could not run.
+  - Done when: a test shows no job is queued with findings left, and one is queued when the local lint is clean or could not run; README and agent rules say so.
+- [x] **TLG-173** `P1` TypeScript scripts fail in exported games: skate-game.jar lost a GraalJS service entry
+  - Do: from SCR-77: a .ts script in an exported game fails with 'No language for id regex found'. skate-game.jar keeps only JavaScriptLanguageProvider in META-INF/services/com.oracle.truffle.api.provider.TruffleLanguageProvider. Merge service files from all jars (check every other META-INF/services file for the same loss) in the Windows, Linux and macOS game jars.
+  - Done when: a test on each game jar finds both providers and fails if a service file lost an entry; an exported game runs a .ts script.
+- [x] **TLG-174** `P2` build.sh clean without --module cleans every JVM module
+  - Do: from GPL-129: a plain build.sh clean cleans only the root module, so it does not cure the stale Kotlin cache of engine-runtime. Clean every JVM module by default; --module still cleans one.
+  - Done when: a test shows the plain clean covers all JVM modules; tools/herdr/README.md says so.
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -5409,6 +5447,11 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Lead 2026-12-22, from VK-22 (agents/vulkan f021d60ed): four parity views fail without that change too; suspected cause is overlapping surfaces at one depth in the Showcase (city windows, striped banner), unconfirmed. skate-render looks at the same pixels in REN-141: read its result first.
   - Lead 2026-12-22, from REN-141: also covers FeatureShowcase-, VulkanGeometry- and VulkanPostProcess parity (views showcase-ui-overview, showcase-city, showcase-overview, showcase-overview-all). Same seven views fail without ECS-81/82 and SMP-50. Most differing pixels are in the distant city's windows: suspected depth precision, unconfirmed. The floors match.
   - From REN-144 (agents/render 86a63a0a9): draw order and an invariant position change no pixel in showcase-city on OpenGL, so batching is not the cause there; depth precision still open.
+- [x] **VK-24** `P3` World text 5: Vulkan parity view
+  - Do: docs/design/GUI-60.md (agents/gameui 6b1d69468; approved by the lead 2026-12-22 with all four recommendations: plain text allowed beside the key, unlit, CAMERA turns about world Y, outline included) slice 5.
+  - Done when: the parity view (floor, sign, glass, fog) passes.
+  - Lead 2026-12-23: SMP-60 (agents/samples a5001aa45) puts text in 30 showcase areas, so the existing Vulkan showcase parity views now draw it: they must pass too.
+  - Deps: REN-143
 
 ## Android — `AND` (`skate-android`)
 
@@ -5831,6 +5874,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/GUI-60.md (agents/gameui 6b1d69468; approved by the lead 2026-12-22 with all four recommendations: plain text allowed beside the key, unlit, CAMERA turns about world Y, outline included) slice 4.
   - Done when: add, edit, save and reload a label through both front ends.
   - Deps: GUI-60
+- [x] **CLI-63** `P3` SampleExportTest exports all samples in parallel in a 1 GB heap
+  - Do: From the 66e integration: check the memory use of SampleExportTest.CliExportedSamples_LoadFromAnotherFolder and bound it (fewer exports at once, or release each before the next).
+  - Done when: the peak heap before and after is in the DONE line, clearly below 1 GB.
 
 ## Samples & templates — `SMP` (`skate-samples`)
 
@@ -6044,6 +6090,17 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: no one knows what to test here. Either give it a clear testable goal in docs/samples.md or delete the template.
   - Done when: decision recorded; template removed or documented with a test list.
   - Human 2026-12-23: keep it as the large-world test (terrain streaming, scatter, ocean); state its goal and a short test list in docs/samples.md.
+- [x] **SMP-60** `P3` Feature Showcase: floor label at each area's near edge
+  - Do: docs/design/SMP-showcase-layout.md, Signage: one floor label per area (same string key showcase.area.<key>) with the world text component of GUI-60.
+  - Done when: 29 areas are labelled in EN and FR, tests green.
+  - Slice 6 of docs/design/GUI-60.md (agents/gameui 6b1d69468; approved by the lead 2026-12-22 with all four recommendations: plain text allowed beside the key, unlit, CAMERA turns about world Y, outline included): also a World text demo in the Rendering zone, and new short keys showcase.sign.<key> instead of showcase.area.<key> (those are whole sentences).
+  - Deps: REN-143
+- [x] **SMP-67** `P2` Skate template: indoor skatepark inside a warehouse
+  - Do: human 2026-12-23: the Skate template's MainScene looks odd because the park floor just ends, with no boundaries. Put the skatepark inside a warehouse and leave the swim basin outdoors beside it (human, same day: "so we could see the difference between inside and outside"): walls, roof with trusses and skylights or high windows, a large open loading door on the basin's side, wide enough to ride through, concrete floor to the walls, and warehouse dressing (lamps, pallets, signs, graffiti) kept clear of the riding lines.
+  - Do: build the shell in SkateGameTemplate (templates/**) and leave the park pieces, trail patches and swim basin of PrefabsGenerator where they are (scenarios and MainScene tests depend on their positions); the basin is in a small outdoor yard, reached from the park through the open door on foot and on the board. The yard has its own ground, and a fence or walls that close it, so no floor edge or void shows outside either. Warehouse walls, roof and yard fence have colliders, so the skater, the board and the follow camera cannot leave or see through them; the follow camera passes the doorway without jumping. Report NEEDS GPL if PrefabsGenerator must change.
+  - Do: make inside and outside look clearly different: the interior is lit by daylight through the openings plus lamps, the yard by the sun and sky, both readable at every hour of the day/night cycle. Check the exposure change when crossing the doorway, sunlight and sky reflections leaking indoors, and shadows at the door. Use bundled or generated assets; name the licence of any new one.
+  - Done when: a new Skate project shows the warehouse and the yard with no visible edge or void from the follow, first-person and fixed cameras; the skater walks and rides from the park to the basin and back; a test pushes the skater and the board against each warehouse wall and the yard fence and they stay in; all Skate scenarios and MainScene tests pass; before and after pictures (inside, outside, through the door in both directions, day and night) and the frame time are in docs/testing; docs/samples.md updated; a list of changed GPU baselines is reported.
+  - Deps: SMP-60
 
 ## CrashBang! game (separate repo, built as an engine user) — `CB` (`skate-gamedev`)
 

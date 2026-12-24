@@ -1,6 +1,6 @@
 id: SMP-66
 title: Showcase online scene: player-name field and failure cause
-status: doing
+status: done
 priority: P3
 assignee: skate-samples
 deps: SCR-71

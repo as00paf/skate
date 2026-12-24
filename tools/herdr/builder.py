@@ -220,7 +220,7 @@ TEST_TASKS = ("test", "testGpu")  # the Gradle test tasks a job can run in each 
 MODULES = {"": "", "engine-runtime": ":engine-runtime", "engine-desktop": ":engine-desktop", "tools:cli": ":tools:cli",
            "tools:mcp": ":tools:mcp", "guards": ":guards", "services:online": ":online"}
 # TLG-140: the online service (NET-22 §5) is an included build (settings.gradle includeBuild), not a project: its
-# tasks are :online:<task>. An unqualified lint adds its detekt.
+# tasks are :online:<task>. An unqualified lint adds its detekt, a plain clean its clean.
 ONLINE_BUILD = "services/online/build.gradle.kts"
 # TLG-112 (TLG-106 phase A): the projects whose tests `build.sh test` and `gpu` run, with their test sources. The root
 # project always runs; another runs when its test sources exist, and a --tests pattern goes to the projects whose test
@@ -260,6 +260,9 @@ LINT_FINDING = re.compile(r"^(?![ew]: )\S.*\.kts?:\d+:\d+: .* \[\w+\]$|^\s*\w+ -
 LINT_FINDINGS_MAX = 40
 
 SMART_APP_CONTROL = re.compile(r"An Application Control policy has blocked this file")
+COMPILER_CRASH = "compiler_crash"
+# A task that failed on a compiler crash, as Gradle's summary gives it (code that does not compile: "Compilation error").
+INTERNAL_COMPILER_ERROR = re.compile(r"Execution failed for task '(:[^']+)'\.\s*\n> [^\n]*\n\s+> Internal compiler error")
 # Order matters: the first match names the failure. Smart App Control comes first because a blocked native library
 # makes every later class that needs it throw NoClassDefFoundError, which would otherwise read as stale classes.
 INFRA_SIGNATURES = [
@@ -271,6 +274,9 @@ INFRA_SIGNATURES = [
     ("compile_oom", re.compile(r"OutOfMemoryError: GC overhead limit exceeded|Not enough memory to run compilation|OutOfMemoryError: Java heap space")),
     ("locked_results", re.compile(r"Unable to delete (directory|file) .*test-results|test-results.*(being used by another process|locked)")),
     ("daemon_unreachable", re.compile(r"Could not connect to the Gradle daemon|Timeout waiting to lock|Could not receive a message from the daemon")),
+    # TLG-171: the incremental Kotlin compiler trips over its own stale output of another file; [crashed_modules] names
+    # what to clean. Before stale_classes: the crash's stack may name a missing method.
+    (COMPILER_CRASH, re.compile(r"Exception during IR lowering")),
     ("stale_classes", re.compile(r"java\.lang\.NoSuchMethodError|java\.lang\.NoClassDefFoundError")),
     ("emulator_down", re.compile(re.escape(DEVICE_TAG) + r" (emulator did not boot|adb failed)")),
     ("run_host_failed", re.compile(re.escape(RUN_TAG) + r" window helper failed")),
@@ -431,7 +437,15 @@ def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] 
             # TLG-112: the other projects' test sources too, once they hold tests (their main code compiles with root's)
             tasks += [f"{p}:compileTestKotlin" for p, _ in TEST_PROJECTS if p and test_classes(worktree, p)]
     elif verb == "clean":
-        lane, tasks = "unit", [f"{prefix}:clean"]
+        # Unqualified, like lint: a stale Kotlin cache is as often in engine-runtime as in root (TLG-174)
+        lane, tasks = "unit", [f"{prefix}:clean" if module or root_only else "clean"]
+        if not module and not root_only and (worktree / ONLINE_BUILD).is_file():
+            tasks.append(f"{MODULES['services:online']}:clean")
+    elif verb == "gamejar":
+        # TLG-173: packs the three game jars and runs the tests tagged gamejar on them (:test leaves them out)
+        if module or root_only:
+            raise ValueError("gamejar tests the packed game jars (:testGameJar); it takes only --rerun")
+        lane, tasks = "unit", [":testGameJar"]
     elif verb == "lint":
         # Unqualified, Gradle runs the task in every project that has it; --module narrows it to one.
         task = "detektBaseline" if baseline else "detekt"
@@ -1067,7 +1081,8 @@ def format_check(res: dict) -> str:
 
 
 def run_check(root: Path, req: dict, wait_max: float, out=print) -> int:
-    """`build.sh check`: returns at once when every part passed on this tree, else lint --fix here, then the job."""
+    """`build.sh check`: returns at once when every part passed on this tree, else lint --fix here, then the job,
+    which is not queued while that lint has findings left (TLG-172)."""
     worktree = Path(req["worktree"])
     try:
         snap = check_snapshot(worktree)
@@ -1088,12 +1103,19 @@ def run_check(root: Path, req: dict, wait_max: float, out=print) -> int:
         out(check_done_line({"parts": parts}, req["tests"], last))
         return EXIT_OK
 
-    def fix() -> None:
-        if any(name.startswith("lint ") for name in todo):
-            code = local_lint("lint", "", [], True, False, snap["base"], False, root, out,
-                              gate="the check's job lints the whole module(s)")
-            if code not in (EXIT_OK, EXIT_FAILED):
-                out("check: lint --fix did not run; the job still lints")
+    def fix() -> int:
+        if not any(name.startswith("lint ") for name in todo):
+            return EXIT_OK
+        left: list[str] = []
+        code = local_lint("lint", "", [], True, False, snap["base"], False, root, out,
+                          gate="the check's job lints the whole module(s)", left=left)
+        if left:
+            out(f"check failed: {len(left)} lint finding(s) left (above); no job queued. Fix them, then run the same "
+                "check again")
+            return EXIT_FAILED
+        if code != EXIT_OK:
+            out("check: lint --fix did not run; the job still lints")
+        return EXIT_OK
     return queue_request(root, req, wait_max, out, before=fix)
 
 
@@ -1531,6 +1553,7 @@ def gradle_args(req: dict, attempt_flags: dict) -> list[str]:
     if attempt_flags.get("no_daemon") or req.get("profile"):
         args.append("--no-daemon")  # a profiled daemon would keep recording for every later build that reuses it
     tasks = list(req["tasks"])
+    tasks = attempt_flags.get("clean_tasks", []) + tasks
     if attempt_flags.get("clean_first"):
         # An unqualified task (lint's detekt, full's test) runs in every project, so its clean does too.
         prefixes = sorted({t.rsplit(":", 1)[0] + ":" if ":" in t else "" for t in tasks})
@@ -1662,9 +1685,21 @@ def android_env(req: dict, sdk=android_sdk) -> dict:
 
 def classify(log: str) -> str | None:
     for name, pattern in INFRA_SIGNATURES:
-        if pattern.search(log):
+        if pattern.search(log) and (name != COMPILER_CRASH or crashed_modules(log)):
             return name
     return None
+
+
+def crashed_modules(log: str) -> list[str]:
+    """The Gradle projects ("" is the root) with a task that failed on an internal compiler error."""
+    return sorted({task.rsplit(":", 1)[0] for task in INTERNAL_COMPILER_ERROR.findall(log)})
+
+
+def crash_note(flags: dict) -> str:
+    """What the result says about a clean after a compiler crash (TLG-171); empty without one."""
+    cleaned = flags.get("clean_tasks")
+    return (f"the incremental Kotlin compiler crashed (Exception during IR lowering): the builder ran "
+            f"{' '.join(cleaned)} and retried once") if cleaned else ""
 
 
 # Paths that cannot change a build: editing them during a run does not make the result stale.
@@ -2273,7 +2308,7 @@ class Server:
         gate = gated(job)
         flags = r.flags
         if gate and job["lane"] == "device":
-            flags = {k: v for k, v in flags.items() if k not in ("clean_first", "rerun_tasks")}  # its first build does
+            flags = {k: v for k, v in flags.items() if k not in ("clean_first", "clean_tasks", "rerun_tasks")}  # its first build does
         cmd = gradle_cmd() + gradle_args(joined_request([job, *r.joined]), flags) if job["lane"] != "scenario" else []
         gate_opt: list[str] = []
         if gate:
@@ -2342,6 +2377,10 @@ class Server:
         last = r.job["attempts"] >= MAX_ATTEMPTS
         if infra == "stale_classes" and (last or "stale_classes" in r.job["infra"]):
             infra = None  # a clean rebuild failed the same way: the code's own failure
+        if infra == COMPILER_CRASH and infra in r.job["infra"]:
+            self.complete(r, "failed", note="it crashed again after the clean: look at the file the log names under "
+                                            "'File being compiled'")
+            return
         if infra is None:
             self.complete(r, "failed")
             return
@@ -2364,13 +2403,15 @@ class Server:
         elif infra == "stale_classes":
             r.flags["clean_first"] = True
             r.flags["rerun_tasks"] = True
+        elif infra == COMPILER_CRASH:
+            r.flags["clean_tasks"] = [f"{module}:clean" for module in crashed_modules(log_text)]
         elif infra == "locked_results":
             kill_windows_gradle(r.job["worktree"])
         if infra in ("daemon_unreachable", "smart_app_control"):  # give the reputation check time to answer
             r.not_before = now + env_float("SKATE_BUILDER_RETRY_DELAY", 30)
         if infra == "stop_command_received":
             self.log(f"ALERT  {r.id}: a foreign 'gradlew --stop' killed the run; retrying (agents must never --stop)")
-        self.log(f"retry  {r.id}: {infra}")
+        self.log(f"retry  {r.id}: {infra} {' '.join(r.flags.get('clean_tasks', []))}".rstrip())
         if r.not_before <= now:
             self.launch(r, now)
 
@@ -2449,6 +2490,7 @@ class Server:
         after the result exists, so clients see the job running until then, and recover() re-queues it on a crash."""
         self.leave_gate(r, time.time())
         self.running.pop(r.id, None)
+        note = "; ".join(n for n in (crash_note(r.flags), note) if n)
         # a guards job's snapshot may still run (TLG-133); a check's future is its plan, not a snapshot
         pending = r.tree_future if not r.tree_start and not r.job.get("check") else None
 
@@ -2493,7 +2535,8 @@ class Server:
             "run_s": round(max(0.0, time.time() - started - job.get("gate_wait_s", 0)), 1),
             "head": head_of(wt) if exists else "", "tree_changed": bool(tree_start and tree_end != tree_start),
             "totals": totals, "failed": failed[:50],
-            "compile_errors": [ln for ln in log_text.splitlines() if ln.startswith("e: ")][:30],
+            "compile_errors": [ln for ln in self.read_log(job["id"], since_attempt=True).splitlines()
+                               if ln.startswith("e: ")][:30],
             "lint_findings": findings[:LINT_FINDINGS_MAX], "lint_count": len(findings),
             "note": note, "log": str(self.job_dir(job["id"]) / "log.txt"),
         }
@@ -4208,7 +4251,10 @@ USAGE = """usage: tools/herdr/build.sh <verb> [options]
       class with why it was picked; --list prints the selection and runs nothing. The integrator's per-round GPU
       check: build.sh gpu --affected master
   compile [--module M]                                                   compileKotlin compileTestKotlin
-  clean   [--module M]                                                   clean (after stale classes)
+  clean   [--module M]                                                   clean every JVM module, or only M (after stale classes)
+  gamejar [--rerun]                                                      (TLG-173) packs the Windows, Linux and macOS
+      game jars and runs the tests tagged gamejar on them (:testGameJar): every service provider is in, each runs a
+      .ts script. For a change to the game jar's packing or the engine's runtime dependencies; CI's assemble job runs it
   lint    [--module M] [--baseline]                                      detekt (ktlint rules included) in every
       project but :android (services/online's included build too), or in one with --module (root: the root project
       alone; android: :android on the android lane); fails on a finding its detekt-baseline.xml does not hold.
@@ -4228,7 +4274,7 @@ USAGE = """usage: tools/herdr/build.sh <verb> [options]
       base with master (commits, working tree, untracked) and skips the run, exit 0, when all of them are Markdown
       under docs/ or .issues/ files; any other change runs every guard
   check   [--tests PATTERN]... [--rerun]                                 (TLG-164) the one check before the commit and
-      DONE: lint --fix here first, then one job with the given tests (each pattern sent to the modules whose test
+      DONE: lint --fix here first; findings left end the check there (exit 1, nothing queued). Then one job with the given tests (each pattern sent to the modules whose test
       sources match it, tools:cli, tools:mcp and services:online too), detekt for every module whose Kotlin changed
       since the merge base with master, and the guards when guards --changed would run them. One failure hides
       nothing: failed tests, guard failures and lint findings are listed apart. Run it again after the fix: a part that
@@ -4486,7 +4532,7 @@ def client(argv: list[str], out=print) -> int:
 
 def queue_request(root: Path, req: dict, wait_max: float, out=print, before=None) -> int:
     """Submits [req] to the running builder and waits for its result. [before] runs once the builder is known to take
-    the request, right before it is queued."""
+    the request, right before it is queued; when it returns another code than EXIT_OK, nothing is queued."""
     if not server_alive(root):
         out("skate-builder is not running: report BLOCKED <task>: builder down (skate-lead restarts it with herd.sh)")
         return EXIT_DOWN
@@ -4498,17 +4544,18 @@ def queue_request(root: Path, req: dict, wait_max: float, out=print, before=None
     drift = server_drift(state, master_code_sha(Path(req["worktree"])))
     if drift:
         out(drift)
-    if before:
-        before()
+    code = before() if before else EXIT_OK
+    if code != EXIT_OK:
+        return code
     job_id = submit(root, req)
     out(f"job {job_id} submitted")
     return wait_for(root, job_id, wait_max, out)
 
 
 def local_lint(verb: str, module: str, files: list[str], fix: bool, all_files: bool, base: str, baseline: bool,
-               root: Path, out=print, gate: str = "") -> int:
+               root: Path, out=print, gate: str = "", left: list[str] | None = None) -> int:
     """`build.sh lint --local|--fix` (TLG-129, TLG-108): detekt CLI on the changed files, in this shell. [gate]: what
-    its last line calls the real gate, when that is not the queued lint."""
+    its last line calls the real gate, when that is not the queued lint. [left] collects the findings left."""
     import lint_local
     if verb != "lint":
         out("refused: --local and --fix apply to lint only")
@@ -4551,7 +4598,7 @@ def local_lint(verb: str, module: str, files: list[str], fix: bool, all_files: b
         for r in refusals:
             out(f"refused: {r}")
         return EXIT_USAGE
-    return lint_local.run(worktree, root, groups, fix, scope, LINT_FINDING, out, mb, gate)
+    return lint_local.run(worktree, root, groups, fix, scope, LINT_FINDING, out, mb, gate, left)
 
 
 def take_restart_record() -> dict | None:
