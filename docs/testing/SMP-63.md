@@ -23,3 +23,17 @@ To watch the launch and the first corner without driving: `tools/herdr/build.sh 
 
 Automated, on Bullet and on Jolt: `RacingCarFiguresTest`, `RacingTemplateTest` (three laps at racing pace) and
 `RigidBody3DInitTest` (a body still tips after its component is initialised or reset).
+
+## The physics fix in the other scenes, checked by the agent (2026-12-23)
+
+Played in the editor's window with scripted input, on Bullet, on new projects. Nothing relied on the old lock, so no
+scene needed a change.
+
+- **Skate, MainScene** (`--input docs/testing/SMP-63-skate.jsonl`): the skater mounts, turns both ways and lands a
+  kickflip; skater and board stay upright. In a second run he walks into the crate, which pushes the barrel: both slide
+  and stay upright. The character's own body is locked upright by `RigidBodyCharacter`, not by the removed code.
+- **Feature Showcase**, 50 s of play, tilt and spin of 14 bodies logged every 8 s: the crate stack and the 10-box tower
+  stand still, the ball, hull, crate and barrel come to rest, the pendulum swings in its plane, the lamp hangs at its
+  limit, the slider stays level, and the car drives and stops on its wheels. The ragdoll falls and lies still. In the
+  destruction area only the crates meant to break do; in the water the floating crates tilt with the waves.
+- Not played: a bail, a gamepad, and Jolt in a window.
