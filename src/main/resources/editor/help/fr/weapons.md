@@ -27,6 +27,10 @@ Ajoutez un composant **Porteur d'armes** au joueur ou à un ennemi et choisissez
 
 Une balle laisse un trou et soulève des particules là où elle touche. La **Surface** du matériau de l'objet touché les choisit : le bois, le métal et le béton ont chacun les leurs. L'eau et les sols meubles comme le sable n'ont que des particules, comme les objets qui peuvent bouger, et les personnages n'ont ni l'un ni l'autre.
 
+## Explosions
+
+Chaque explosion montre un éclair, une boule de feu, des étincelles et de la fumée, à la taille de son rayon, et de la poussière de la couleur de la surface touchée. Les armes à lancer, les roquettes et les objets avec un **Rayon d'explosion** (composant Destructible) l'utilisent tous. Pour donner à une arme sa propre apparence, réglez son **Préfab d'explosion** sur un préfab avec des émetteurs de particules : ils jouent une fois, le +Y du préfab pointant hors de la surface.
+
 ## En ligne de commande
 
 Les mêmes actions existent comme opérations pour la CLI et le MCP : `weapon.list` et `weapon.define`.

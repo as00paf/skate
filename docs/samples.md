@@ -429,6 +429,7 @@ A first-person arena with enemies (TLG-59, TLG-13a) built by `FpsArenaTemplate` 
 | Part | Contents |
 |---|---|
 | Arena | `Floor`; 4.5 m walls `Wall_North/South/East/West` round a 30 x 30 m floor; cover boxes `Cover_1..5` (1.2 m) and `Crate_1/2` (2 m); a 2.5 m `Platform` against the north wall, reached by `Ramp_West` and `Ramp_East` (22.6°). |
+| `Barrel_1`, `Barrel_2` | Red explosive barrels behind `Cover_1` and `Cover_2`: two pistol shots set one off (4 m blast). Like the frag, rockets, grenades and C4, it shows a flash, a fireball, smoke and dust (GPL-131). |
 | `Navigation` | A `NavigationComponent` over the 30 x 30 m floor, baked when Play starts (the editor's **Bake** saves it as a `.nav` asset instead). |
 | `Player` | No model: a character capsule (1.8 m) with `InputStateComponent` (Local), `PlayerController`, `LocomotionComponent` and `HealthComponent` (100). It carries a `WeaponHolderComponent` (pistol and rifle, fire `fps.fire`, reload `fps.reload`, next `fps.next`, shots from eye height along the look) and an `InventoryComponent` with pistol and rifle rounds as reserve ammo. The engine's `AmmoWidget` and crosshair appear by themselves. |
 | `Camera` | `FirstPersonCameraComponent` on `Player` at 1.6 m, with mouse and right-stick look (GPL-73): looking turns the body and aims the gun. |

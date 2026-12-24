@@ -16,6 +16,8 @@ class LightData(
     val constant: Float, val linear: Float, val quadratic: Float,
     val cosInner: Float = 0f, val cosOuter: Float = 0f,
 ) {
+    var castsShadows: Boolean = true
+
     /** Less than 1/256 of its colour beyond it. */
     val range: Float = LightRange.of(max(color.x, max(color.y, color.z)), constant, linear, quadratic)
 }

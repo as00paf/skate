@@ -103,6 +103,7 @@ class WeaponsWindow(
         fields.decimal("projectile.splashRadius", p.splashRadius) { commit(p.copy(splashRadius = it)) }
         fields.decimal("projectile.splashDamage", p.splashDamage) { commit(p.copy(splashDamage = it)) }
         fields.decimal("projectile.splashImpulse", p.splashImpulse) { commit(p.copy(splashImpulse = it)) }
+        fields.text("projectile.blastPrefab", p.blastPrefab) { commit(p.copy(blastPrefab = it.trim())) }
     }
 
     private fun actions(all: List<WeaponDefinition>, index: Int) {

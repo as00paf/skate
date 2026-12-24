@@ -88,6 +88,7 @@ import com.pafoid.skate.engine.gameplay.achievements.AchievementService
 import com.pafoid.skate.engine.gameplay.camera.CameraCycle
 import com.pafoid.skate.engine.gameplay.camera.StaticCeilings
 import com.pafoid.skate.engine.gameplay.camera.TakeControl
+import com.pafoid.skate.engine.gameplay.combat.ExplosionEffectsSystem
 import com.pafoid.skate.engine.gameplay.currency.CurrencyService
 import com.pafoid.skate.engine.gameplay.currency.ShopService
 import com.pafoid.skate.engine.gameplay.interaction.Interaction
@@ -657,6 +658,9 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
             RagdollSystem(),
             destructionDust,
             ImpactEffectsSystem(eventSystem),
+            ExplosionEffectsSystem(eventSystem, impactSurface, weapons::all, projectilePrefabs::instantiate) {
+                physicsSystem.queries
+            },
             ParticleSystem(),
         ) + EngineWiring.itemSystems(
             eventSystem, items,

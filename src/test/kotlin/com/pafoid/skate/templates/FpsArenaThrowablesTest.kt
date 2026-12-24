@@ -16,6 +16,7 @@ import com.pafoid.skate.engine.ecs.components.ProjectileComponent
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.WeaponHolderComponent
 import com.pafoid.skate.engine.events.Exploded
+import com.pafoid.skate.engine.events.HitEvent
 import com.pafoid.skate.engine.gameplay.items.ItemStack
 import com.pafoid.skate.engine.gameplay.weapons.WeaponFired
 import com.pafoid.skate.engine.getComponent
@@ -38,6 +39,7 @@ class FpsArenaThrowablesTest {
     private var frameNow = 0
     private var whitest = 0f
     private var whiteAtTheEnd = 1f
+    private val fireballs = LinkedHashMap<Int, Int>()
     private var smoked = false
     private var burned = false
     private var trailed = false
@@ -65,6 +67,8 @@ class FpsArenaThrowablesTest {
             if (shot.getComponent<RenderComponent>() != null) seen += id
             trailed = trailed || (shot.getComponent<ParticleEmitter>()?.runtime?.pool?.count ?: 0) > 5
         }
+        now.children.filter { it.name == "Explosion:fireball" }
+            .forEach { fireballs.putIfAbsent(it.requireComponent<ParticleEmitter>().seed, frameNow) }
         val white = now.findByTag(WhiteOutOverlay.NAME).firstOrNull()?.children?.first()
         whiteAtTheEnd = white?.getComponent<UIElementComponent>()?.opacity ?: 0f
         whitest = maxOf(whitest, whiteAtTheEnd)
@@ -90,6 +94,10 @@ class FpsArenaThrowablesTest {
                     events.subscribe<WeaponFired> { fired[it.weaponId] = frameNow }
                     events.subscribe<Exploded> { blasts += frameNow }
                 }
+                if (frame == BARREL_FRAME) {
+                    val barrel = requireNotNull(host.engine.sceneManager.currentScene).named("Barrel_1")
+                    events.publish(HitEvent(null, barrel, 100f))
+                }
                 watch(requireNotNull(host.engine.sceneManager.currentScene))
             }
         }
@@ -109,7 +117,8 @@ class FpsArenaThrowablesTest {
         assertEquals(WEAPONS, fired.keys.toList())
         assertEquals(WEAPONS.toSet(), seen, "every shot shows its prefab")
         val (frag, c4, rocket) = blasts
-        assertEquals(3, blasts.size)
+        assertEquals(4, blasts.size, "frag, C4, rocket and barrel")
+        assertEquals(blasts.map { it + 1 }, fireballs.values.toList(), "each shows one fireball at once")
         assertTrue(frag - fired.getValue(WeaponSamples.FRAG) in 179..181, "frag after ${frag - fired.getValue("frag")}")
         assertTrue(c4 in TRIGGER_FRAME..TRIGGER_FRAME + 1, "C4 at $c4")
         val flight = rocket - fired.getValue(WeaponSamples.ROCKET)
@@ -131,6 +140,7 @@ class FpsArenaThrowablesTest {
         )
         const val STEP = 60
         const val TRIGGER_FRAME = 420
+        const val BARREL_FRAME = 580
         const val LAST_FRAME = 620
         private fun tap(frame: Int, action: String) = """{"frame": $frame, "action": "$action", "tap": true}"""
 

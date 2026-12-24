@@ -27,6 +27,10 @@ Add a **Weapon Holder** component to the player or an enemy and pick its weapons
 
 A bullet leaves a hole and throws up particles where it hits. The **Surface** of the hit object's material picks them: wood, metal and concrete each have their own. Water and loose ground such as sand get particles only, so do objects that can move, and characters get neither.
 
+## Explosions
+
+Every blast shows a flash, a fireball, sparks and smoke, sized by its radius, and dust in the colour of the surface it went off against. Thrown weapons, rockets and props with an **Explosion Radius** (Destructible component) all use it. To give a weapon its own look, set its **Blast prefab** to a prefab with particle emitters: they play once, with the prefab's +Y pointing off the surface.
+
 ## From the command line
 
 The same actions exist as operations for the CLI and MCP: `weapon.list` and `weapon.define`.

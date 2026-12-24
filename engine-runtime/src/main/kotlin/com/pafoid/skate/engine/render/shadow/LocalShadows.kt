@@ -36,13 +36,13 @@ object LocalShadows {
      * Lights closest to [camera] win: first by the distance from the camera to the light's range sphere, then by the
      * distance to the light itself. The second key matters: physical ranges (1/256 cutoff) often reach 100 m and more,
      * so many lights contain the camera and tie on the first. A point light that no longer fits is skipped so cheaper
-     * spot lights can still use the remaining layers. Zero-range lights are ignored.
+     * spot lights can still use the remaining layers. Zero-range lights and those that cast no shadows are ignored.
      */
     fun allocate(lights: List<LightData>, camera: Vector3f, maxLayers: Int, out: MutableList<LocalShadowSlot>): MutableList<LocalShadowSlot> {
         out.clear()
         val budget = min(maxLayers, MAX_LAYERS)
         if (budget <= 0 || lights.isEmpty()) return out
-        val order = lights.indices.filter { lights[it].range > 0f }
+        val order = lights.indices.filter { lights[it].range > 0f && lights[it].castsShadows }
             .sortedWith(
                 compareBy<Int> { max(0f, lights[it].position.distance(camera) - lights[it].range) }
                     .thenBy { lights[it].position.distanceSquared(camera) }

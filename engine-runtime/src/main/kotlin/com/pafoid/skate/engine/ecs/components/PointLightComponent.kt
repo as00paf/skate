@@ -2,7 +2,9 @@ package com.pafoid.skate.engine.ecs.components
 
 import kotlinx.serialization.Contextual
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import org.joml.Vector3f
+import kotlin.jvm.Transient as JvmTransient
 
 @Serializable
 data class PointLightComponent(
@@ -13,6 +15,11 @@ data class PointLightComponent(
     var linear: Float = 0.1f,
     var quadratic: Float = 0.032f,
 ) : Component() {
+
+    /** Off for short effects: a shadow means drawing the scene six more times. Not saved. */
+    @Transient
+    @JvmTransient
+    var castsShadows = true
 
     override fun reset() {
         constant = 1f

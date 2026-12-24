@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import com.pafoid.skate.engine.assets.prefab.PrefabType
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.ecs.GameObject
@@ -18,6 +19,8 @@ import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
+import com.pafoid.skate.engine.ecs.components.DestructibleComponent
+import com.pafoid.skate.engine.ecs.components.DestructionMode
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.FirstPersonCameraComponent
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
@@ -203,6 +206,15 @@ object FpsArenaTemplate : ProjectTemplate {
     /** A static axis-aligned box, or a ramp tilted by [roll] degrees about Z. */
     data class ArenaBox(val name: String, val center: Vector3f, val half: Vector3f, val color: Vector4f, val roll: Float = 0f)
 
+    val BARRELS: Map<String, Vector3f> = mapOf(
+        "Barrel_1" to Vector3f(-8f, BARREL_HALF_HEIGHT, 0f), "Barrel_2" to Vector3f(8f, BARREL_HALF_HEIGHT, 0f),
+    )
+    private const val BARREL_HALF_HEIGHT = 0.4276f
+    private const val BARREL_STRENGTH = 40f
+    private const val BARREL_BLAST_RADIUS = 4f
+    private const val BARREL_BLAST_DAMAGE = 100f
+    private const val BARREL_BLAST_IMPULSE = 300f
+
     private val FLOOR = Vector4f(0.42f, 0.44f, 0.48f, 1f)
     private val WALL = Vector4f(0.7f, 0.72f, 0.76f, 1f)
     private val COVER = Vector4f(0.75f, 0.55f, 0.3f, 1f)
@@ -376,6 +388,19 @@ object FpsArenaTemplate : ProjectTemplate {
             }
         }
 
+    private fun barrel(prefabs: PrefabsGenerator, name: String, at: Vector3f) =
+        prefabs.spawn(PrefabType.BARREL, Vector3f(at)).apply {
+            this.name = name
+            getComponent<RenderComponent>()?.material?.baseColor?.set(RED)
+            addComponent(
+                DestructibleComponent(
+                    mode = DestructionMode.REMOVE, integrity = BARREL_STRENGTH, surface = "metal",
+                    explosionRadius = BARREL_BLAST_RADIUS, explosionDamage = BARREL_BLAST_DAMAGE,
+                    explosionImpulse = BARREL_BLAST_IMPULSE,
+                ),
+            )
+        }
+
     /** Facing the player's start. */
     private fun enemy(prefabs: PrefabsGenerator, name: String, kind: EnemyKind, at: Vector3f): GameObject {
         val clips = listOf(EngineDefaults.Animations.IDLE_0, EngineDefaults.Animations.RUNNING, EngineDefaults.Animations.JUMP, EngineDefaults.Animations.FALLING_IDLE)
@@ -431,6 +456,7 @@ object FpsArenaTemplate : ProjectTemplate {
         PICKUPS.forEach {
             scene.addChild(WeaponSamples.pickup(it.name, it.at, it.offer))
         }
+        BARRELS.forEach { (name, at) -> scene.addChild(barrel(prefabs, name, at)) }
         scene.addChild(
             GameObject(CAMERA)
                 .addComponent(CameraComponent(isDefault = true, fov = 75f, nearPlane = 0.05f))
