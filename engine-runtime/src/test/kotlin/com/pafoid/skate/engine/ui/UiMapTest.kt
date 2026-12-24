@@ -14,6 +14,7 @@ import com.pafoid.skate.engine.render.ui.UiDrawList
 import com.pafoid.skate.engine.render.ui.UiRect
 import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.utils.RenderConsts2D.VERTEX_SIZE
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import kotlinx.serialization.encodeToString
 import org.joml.Vector3f
@@ -126,7 +127,7 @@ class UiMapTest {
         assertEquals(150f, you.rect().centerX, 0.01f)
         assertEquals(50f, you.rect().centerY, 0.01f)
 
-        player.getComponent<Transform>()!!.translation.set(-10f, 0f, 10f)
+        player.requireComponent<Transform>().translation.set(-10f, 0f, 10f)
         manager.update(1f / 60f)
         assertEquals(0f, you.rect().centerX, 0.01f)
         assertEquals(200f, you.rect().centerY, 0.01f)
@@ -139,16 +140,16 @@ class UiMapTest {
         val canvas = mapCanvas(UIMapComponent(target = "Hero", openButton = "Open", closeButton = "Close"))
         val close = GameObject("Close").apply { addComponent(UIElementComponent()); addComponent(UIButtonComponent("y")) }
         canvas.addChild(close)
-        val c = canvas.getComponent<UICanvasComponent>()!!
+        val c = canvas.requireComponent<UICanvasComponent>()
         c.visible = false
         run(canvas)
 
-        open.getComponent<UIButtonComponent>()!!.onClick!!()
+        open.requireComponent<UIButtonComponent>().onClick.orFail().invoke()
         assertTrue(c.visible)
-        close.getComponent<UIButtonComponent>()!!.onClick!!()
+        close.requireComponent<UIButtonComponent>().onClick.orFail().invoke()
         assertFalse(c.visible)
-        open.getComponent<UIButtonComponent>()!!.onClick!!()
-        c.onCancel!!()
+        open.requireComponent<UIButtonComponent>().onClick.orFail().invoke()
+        c.onCancel.orFail().invoke()
         assertFalse(c.visible)
     }
 

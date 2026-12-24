@@ -6,20 +6,14 @@ import java.util.Locale
 
 data class HelpTopic(val id: String, val title: String)
 
-/**
- * The Help window's topic list: the general topics first (Getting started, Keyboard shortcuts), then every other topic
- * by title in the current language.
- */
 object HelpTopics {
     const val GETTING_STARTED = "getting_started"
     const val SHORTCUTS = "shortcuts"
 
     val GENERAL = listOf(GETTING_STARTED, SHORTCUTS)
 
-    /** Engine feature guides (no window opens them): listed by title among the window topics, not pinned first. */
     const val SKATING = "skating"
 
-    /** Opened by the IkSetup and Ragdoll setup cards' docs links. */
     const val IK_SETUP = "ik_setup"
     const val RAGDOLL = "ragdoll"
     const val CLOTH = "cloth"
@@ -89,13 +83,8 @@ class HelpNavigation {
     }
 }
 
-/**
- * Routes "show help" from anywhere in the editor to the Help window: a window's `?`, its tab menu's Help, the Help
- * menu.
- */
 object HelpRouter {
     var open: (topic: String?) -> Unit = {}
 
-    /** Draws a topic's article inline in the current ImGui window (modals, which hide every other window). */
     var renderInline: (topic: String) -> Unit = {}
 }
