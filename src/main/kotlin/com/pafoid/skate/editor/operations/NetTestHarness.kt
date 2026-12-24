@@ -9,15 +9,6 @@ import com.pafoid.skate.engine.net.session.NetWorld
 import com.pafoid.skate.engine.platform.NoOpPlatformServices
 import kotlin.random.Random
 
-/**
- * One host and [clientCount] clients of the same game in one process: each peer has its own [NetSession]
- * on one [InMemoryNetwork] (no sockets) with [latencyMs] of delay and [loss] (0..1) of the datagrams dropped, seeded
- * so a run repeats. Every peer shares one clock: [advance] moves it, then the caller steps every peer's world, whose
- * session systems read [nowMs] (lockstep). [connect] hosts, loads the scene for everyone and joins the clients;
- * [checks] tells what worked as `PASS`/`FAIL` lines.
- *
- * @param world the game world of each peer, by its index (0 is the host, then the clients from 1)
- */
 class NetTestHarness(
     val clientCount: Int,
     private val config: NetConfig,
@@ -35,7 +26,6 @@ class NetTestHarness(
         require(loss in 0f..1f) { "loss must be 0..1, was $loss" }
     }
 
-    /** One peer: [index] 0 is the host. [logs] holds what its session logged, [loaded] the scenes its world loaded. */
     class Peer(val index: Int, val name: String, val session: NetSession) {
         val logs = ArrayList<String>()
         val loaded = ArrayList<String>()
@@ -81,16 +71,11 @@ class NetTestHarness(
     val host: Peer get() = peers.first()
     val clients: List<Peer> get() = peers.drop(1)
 
-    /** The shared clock in milliseconds, as the network stamps deliveries. */
     val nowMs: Long get() = net.nowMs
 
     private var clockMs = 0.0
     private var scene: String? = null
 
-    /**
-     * The host hosts and loads [sceneName] for everyone (its own world already holds it), then every client joins the
-     * host's address. False when the host could not start; the clients' joins finish over the next steps.
-     */
     fun connect(sceneName: String): Boolean {
         scene = sceneName
         val hosting = host.session.host(mapOf("maxPlayers" to clientCount + 1)) && host.session.loadScene(sceneName)
@@ -98,13 +83,11 @@ class NetTestHarness(
         return hosting
     }
 
-    /** Moves the shared clock by [dt] seconds; step every peer's world after it. */
     fun advance(dt: Float) {
         clockMs += dt * MS_PER_SECOND
         net.nowMs = clockMs.toLong()
     }
 
-    /** One lockstep step without engines: [advance], then each session's fixed step and frame. */
     fun stepSessions(dt: Float) {
         advance(dt)
         peers.forEach {
@@ -113,10 +96,6 @@ class NetTestHarness(
         }
     }
 
-    /**
-     * What the run reached, one line per check: the host hosts every player, each client is connected and sees every
-     * player, and every peer's world loaded the host's scene. Each line starts with `PASS` or `FAIL`.
-     */
     fun checks(): List<String> {
         val expected = clientCount + 1
         val lines = ArrayList<String>()
@@ -141,7 +120,6 @@ class NetTestHarness(
         return lines
     }
 
-    /** Every peer leaves (the host last, so the clients do not see it end the game). */
     fun leave() {
         clients.forEach { runCatching { it.session.leave() } }
         runCatching { host.session.leave() }
@@ -160,7 +138,6 @@ class NetTestHarness(
         const val PASS = "PASS"
         const val FAIL = "FAIL"
 
-        /** A cap for one run: each client is a whole headless engine. */
         const val MAX_CLIENTS = 8
         const val DEFAULT_SEED = 1L
         private const val LOOPBACK = "127.0.0.1"

@@ -19,7 +19,10 @@ object McpDocs {
     }
 
     fun markdown(server: SkateMcpServer = SkateMcpServer()): String = buildString {
-        val listed = Json.parseToJsonElement(server.handle("""{"jsonrpc":"2.0","id":1,"method":"tools/list"}""")!!)
+        val response = checkNotNull(server.handle("""{"jsonrpc":"2.0","id":1,"method":"tools/list"}""")) {
+            "No response to tools/list"
+        }
+        val listed = Json.parseToJsonElement(response)
             .jsonObject.getValue("result").jsonObject.getValue("tools").jsonArray
             .associate { it.jsonObject.getValue("name").jsonPrimitive.content to it.jsonObject }
         appendLine("# Skate MCP server")
@@ -59,7 +62,7 @@ object McpDocs {
         appendLine("|------|-------------|-----------|")
         SESSION_TOOLS.forEach { name ->
             val tool = listed.getValue(name)
-            val props = tool["inputSchema"]!!.jsonObject["properties"]!!.jsonObject.keys
+            val props = tool.getValue("inputSchema").jsonObject.getValue("properties").jsonObject.keys
             val description = tool.string("description").orEmpty()
             appendLine("| `$name` | ${cell(description)} | ${props.joinToString { "`$it`" }} |")
         }

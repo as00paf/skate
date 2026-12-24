@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.editor.capture.ImageCompare
 import com.pafoid.skate.engine.assets.AssetRegistry
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import java.io.File
 import java.nio.file.Files
@@ -11,7 +12,6 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** CLI-18: scenario files read with the line of every expectation, and checked against a run's outcome. */
 class ScenarioFilesTest {
     private val sample = """
         {
@@ -46,7 +46,7 @@ class ScenarioFilesTest {
         assertEquals(180, s.frames)
         assertEquals(3, s.runLine, "the scene key")
         assertEquals(5, s.inputLine)
-        assertTrue(s.input!!.startsWith("["), "inline events stay JSON")
+        assertTrue(s.input.orFail().startsWith("["), "inline events stay JSON")
         val lines = s.expect.associate { it.label to it.line }
         val expected = mapOf(
             "positions.Ball" to 9, "positions.Player" to 10, "noErrors" to 7, "pass[0]" to 12, "pass[1]" to 12,

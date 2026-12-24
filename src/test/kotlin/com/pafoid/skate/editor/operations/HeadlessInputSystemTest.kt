@@ -21,10 +21,8 @@ import org.junit.jupiter.api.TestInstance
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
-/** A headless session runs the engine's input system, so binding and project-action edits work from tools. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class HeadlessInputSystemTest {
-    // Not @TempDir: copied engine assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir = createTempDirectory("skate-headless-input").toFile()
     private val projectFile: File = run {
         val engine = Engine()

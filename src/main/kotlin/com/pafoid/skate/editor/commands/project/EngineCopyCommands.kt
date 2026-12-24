@@ -24,10 +24,6 @@ internal class FileBackup(val file: File) {
     }
 }
 
-/**
- * Asset Browser › Copy into Project: copies the engine default [reference] into the project, where it becomes the
- * override of its `engine:` reference (scenes keep the reference and now use the copy).
- */
 class CopyEngineAssetCommand(
     private val reference: String,
     private val copy: () -> File?,
@@ -75,10 +71,6 @@ class CopyEngineAssetCommand(
     override fun getTargetName(): String = reference.substringAfterLast('/')
 }
 
-/**
- * Asset Browser › Replace with Engine Version, and the "Update" of the newer-engine-defaults banner: overwrites each
- * project copy in [files] with the engine's file ([replace], `EngineAssetCopier.replaceWithEngine`).
- */
 class ReplaceWithEngineVersionCommand(
     private val files: List<File>,
     private val replace: (File) -> Boolean,

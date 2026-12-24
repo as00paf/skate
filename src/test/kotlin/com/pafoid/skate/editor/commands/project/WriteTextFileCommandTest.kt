@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.commands.project
 
 import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.meta.TextureImportSettings
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -44,7 +45,7 @@ class WriteTextFileCommandTest {
         command.undo()
 
         assertFalse(command.wasSuccessful())
-        assertTrue(command.getFailureReason()!!.contains("m.skmat"))
+        assertTrue(command.getFailureReason().orFail().contains("m.skmat"))
         assertEquals("x", blocker.readText())
         assertEquals(0, reloads)
     }

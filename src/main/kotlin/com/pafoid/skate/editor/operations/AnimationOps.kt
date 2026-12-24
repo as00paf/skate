@@ -174,12 +174,15 @@ object AnimationOps {
             val path = args.string("path")
             val json = args.json("clip")
             val source = args.optString("source")
-            if ((json == null) == (source == null)) throw OpFailure("animation.createClip needs either 'clip' or 'source'")
-            val clip: Ref<SkClip> = if (json != null) Ref.live(clipFrom(json.toString(), "clip")) else Ref { session ->
-                val file = projectFile(session, source!!)
-                if (!file.isFile) throw OpFailure("Animation file not found: ${file.path}")
-                val animation = AnimationLoader().loadAnimations(file.path).firstOrNull() ?: throw OpFailure("No animation in ${file.name}")
-                SkAnimFormat.fromAnimation(animation).copy(name = File(path).nameWithoutExtension)
+            val clip: Ref<SkClip> = when {
+                json != null && source == null -> Ref.live(clipFrom(json.toString(), "clip"))
+                json == null && source != null -> Ref { session ->
+                    val file = projectFile(session, source)
+                    if (!file.isFile) throw OpFailure("Animation file not found: ${file.path}")
+                    val animation = AnimationLoader().loadAnimations(file.path).firstOrNull() ?: throw OpFailure("No animation in ${file.name}")
+                    SkAnimFormat.fromAnimation(animation).copy(name = File(path).nameWithoutExtension)
+                }
+                else -> throw OpFailure("animation.createClip needs either 'clip' or 'source'")
             }
             return NewClip(clip, Ref { projectFile(it, path) })
         }

@@ -33,7 +33,6 @@ class CompositeCommand(
         scene?.setSelection(selectionBefore)
     }
 
-    /** False when every step was skipped: nothing changed, so nothing goes into the history. */
     override fun wasSuccessful(): Boolean = commands.isNotEmpty()
 
     override fun getDisplayName(): String = "$fallbackName (${commands.size})"
@@ -41,10 +40,6 @@ class CompositeCommand(
     override fun getTargetName(): String? = commands.singleOrNull()?.getTargetName() ?: commands.firstOrNull()?.getTargetName()
 }
 
-/**
- * One undo step for [objects]: [step]'s command alone for one object, a [CompositeCommand] built from [step] for
- * several. Null when there is nothing to do.
- */
 fun commandForEach(
     key: String,
     name: String,

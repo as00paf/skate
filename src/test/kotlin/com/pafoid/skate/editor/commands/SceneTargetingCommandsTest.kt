@@ -60,7 +60,6 @@ class SceneTargetingCommandsTest {
 
         DeleteSceneCommand(scene, projectManager, sceneManager, logger).execute()
 
-        // The scene file is in the project's scenes folder, not beside the project file.
         val scenesDir = java.io.File("P/P.skateproj").absoluteFile.parentFile.resolve("Scenes").path
         verify(exactly = 1) { sceneManager.deleteScene(scenesDir, scene) }
     }

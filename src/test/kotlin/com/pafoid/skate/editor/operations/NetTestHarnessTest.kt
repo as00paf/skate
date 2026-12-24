@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** The host and clients of `scene.run --clients` over the in-process network, without engines. */
 class NetTestHarnessTest {
     private val loaded = HashMap<Int, MutableList<String>>()
 

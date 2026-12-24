@@ -41,6 +41,8 @@ import com.pafoid.skate.engine.ui.UIProgressBarComponent
 import com.pafoid.skate.engine.ui.UISliderComponent
 import com.pafoid.skate.engine.ui.UITextComponent
 import com.pafoid.skate.engine.ui.UITextInputComponent
+import com.pafoid.skate.engine.ui.skills.SkillBarComponent
+import com.pafoid.skate.engine.ui.skills.SkillTreeComponent
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.modules.PolymorphicModuleBuilder
 import kotlinx.serialization.serializer
@@ -187,6 +189,8 @@ object ComponentRegistry {
         component<PauseMenuComponent>(UI) { PauseMenuComponent() },
         component<InventoryScreenComponent>(UI) { InventoryScreenComponent() },
         component<ContainerScreenComponent>(UI) { ContainerScreenComponent() },
+        component<SkillTreeComponent>(UI) { SkillTreeComponent() },
+        component<SkillBarComponent>(UI) { SkillBarComponent() },
 
         component<ScriptComponent>(SCRIPTING) { ScriptComponent() },
         component<NativeScriptComponent>(SCRIPTING, addable = false) { NativeScriptComponent() },

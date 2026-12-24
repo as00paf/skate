@@ -23,11 +23,5 @@ class SkillsComponent(
 
     /** The skill in each slot by input action: the [slots] lines, then the choices kept in [progress]. */
     fun slotSkills(progress: SkillProgress): Map<String, String> =
-        slots.mapNotNull(::parseSlot).toMap() + progress.slots
-
-    private fun parseSlot(line: String): Pair<String, String>? {
-        val action = line.substringBefore('=').trim()
-        val skill = line.substringAfter('=', "").trim()
-        return if (action.isEmpty() || skill.isEmpty()) null else action to skill
-    }
+        slots.mapNotNull(SkillSlots::parse).toMap() + progress.slots
 }

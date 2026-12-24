@@ -30,7 +30,6 @@ internal object AssetFileOps {
         }
     }
 
-    /** Moves a file and its sidecar to [trash]; returns false (leaving both in place) if the file cannot move. */
     fun trash(file: File, trash: File): Boolean {
         if (!moveRaw(file, trash)) return false
         val sidecar = AssetMeta.sidecarOf(file)

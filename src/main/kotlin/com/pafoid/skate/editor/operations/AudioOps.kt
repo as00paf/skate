@@ -22,14 +22,9 @@ import com.pafoid.skate.engine.ecs.components.ReverbZone
 import com.pafoid.skate.engine.settings.AudioSettings
 import java.io.File
 
-/** Sound drops, the Audio Source and Reverb Zone inspectors, and Project Settings › Audio (the mixer's buses). */
 object AudioOps {
     private val FIELDS_DOC = "Field values to change, as entity.get shows them; other fields keep their value"
 
-    /**
-     * Gives [gameObject] an audio source playing [soundPath] (or retargets its source). The bus is [bus], else the
-     * sound's import settings default. The viewport's sound drop calls it with its own history.
-     */
     fun addComponent(gameObject: GameObject, soundPath: String, bus: BusId?, paths: AssetPaths, execute: (Command) -> Unit) =
         execute(AddAudioComponentCommand(gameObject, soundPath, bus ?: readSoundImportSettings(File(paths.absolute(soundPath))).defaultBus))
 

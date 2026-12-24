@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
@@ -24,7 +25,7 @@ class AddTerrainComponentCommandTest {
 
         val terrain = go.getComponent<TerrainComponent>()
         assertNotNull(terrain)
-        assertSame(go, terrain!!.gameObject)
+        assertSame(go, terrain.orFail().gameObject)
         cmd.undo()
         assertNull(go.getComponent<TerrainComponent>())
         assertEquals(1, go.components.size)

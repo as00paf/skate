@@ -4,11 +4,6 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 
-/**
- * Finds operations by words, so an agent asks instead of reading the whole list: `skate ops --grep` and the MCP tool
- * `operations_search` (docs/design/CLI-5.md). Every word must appear, case-insensitive, in the id, the description or
- * an option's name or doc; matches in the id rank first.
- */
 object OperationSearch {
     fun words(query: String): List<String> = query.split(Regex("\\s+")).map { it.trim().lowercase() }.filter { it.isNotEmpty() }
 

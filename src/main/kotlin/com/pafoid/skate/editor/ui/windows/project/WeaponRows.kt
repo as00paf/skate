@@ -13,7 +13,7 @@ import com.pafoid.skate.engine.gameplay.weapons.WeaponDefinition
 import com.pafoid.skate.engine.gameplay.weapons.WeaponKind
 
 internal fun interface WeaponInput<T> {
-    fun draw(fields: WeaponFields, path: String, value: T, commit: (T) -> Unit)
+    fun draw(fields: DefinitionFields, path: String, value: T, commit: (T) -> Unit)
 }
 
 internal class WeaponRow<T>(
@@ -23,7 +23,7 @@ internal class WeaponRow<T>(
     val set: WeaponDefinition.(T) -> WeaponDefinition,
     val shown: (WeaponDefinition) -> Boolean = { true },
 ) {
-    fun draw(fields: WeaponFields, w: WeaponDefinition, commit: (WeaponDefinition) -> Unit) =
+    fun draw(fields: DefinitionFields, w: WeaponDefinition, commit: (WeaponDefinition) -> Unit) =
         input.draw(fields, path, get(w)) { commit(w.set(it)) }
 }
 
@@ -41,7 +41,7 @@ internal object WeaponRows {
     private val text = WeaponInput<String> { fields, path, value, commit -> fields.text(path, value, commit) }
     private val decimal = WeaponInput<Float> { fields, path, value, commit -> fields.decimal(path, value, commit) }
     private val whole = WeaponInput<Int> { fields, path, value, commit -> fields.whole(path, value, commit) }
-    private val toggle = WeaponInput<Boolean> { fields, path, value, commit -> fields.toggle(path, value, commit) }
+    private val toggle = WeaponInput<Boolean> { fields, path, value, commit -> fields.flag(path, value, commit) }
 
     private fun <T : Enum<T>> choice(options: List<T>) =
         WeaponInput<T> { fields, path, value, commit -> fields.choice(path, value, options, commit) }

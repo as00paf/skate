@@ -4,14 +4,12 @@ import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.engine.project.Project
 import java.io.File
 
-/** Copies the saved scene file [source] next to itself, adds the copy to [project] and flags it as a test scene. */
 class DuplicateSceneAsTestCommand(
     private val project: Project,
     private val source: File,
 ) : Command {
     private var before: ProjectSceneList.State? = null
 
-    /** The copy the last execute made; null before it and after undo. */
     var copy: File? = null
         private set
 

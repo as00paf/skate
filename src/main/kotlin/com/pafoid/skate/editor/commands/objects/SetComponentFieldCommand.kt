@@ -9,10 +9,6 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Component
 import java.lang.reflect.Field
 
-/**
- * Sets one field of a component by reflection and marks its scene unsaved (on undo too). The component is found again
- * by guid after a prefab instance rebuild.
- */
 class SetComponentFieldCommand private constructor(
     private val ref: ComponentRef<Component>,
     private val field: Field,

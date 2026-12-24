@@ -12,7 +12,6 @@ class EditComponentFieldsCommand(
     private val changes: Map<Field, Change>,
 ) : Command, EditsComponentFields {
     private val componentRef = ComponentRef(component)
-    /** Found again by guid after a prefab instance rebuild. */
     private val component: Component get() = componentRef.get()
     data class Change(val before: Any?, val after: Any?)
 
@@ -36,7 +35,6 @@ class EditComponentFieldsCommand(
 
 class ResetComponentCommand(component: Component) : Command, EditsComponentFields {
     private val componentRef = ComponentRef(component)
-    /** Found again by guid after a prefab instance rebuild. */
     private val component: Component get() = componentRef.get()
     private val before = ComponentValues.snapshot(component, structured = true)
     private var after: Map<Field, Any?> = emptyMap()

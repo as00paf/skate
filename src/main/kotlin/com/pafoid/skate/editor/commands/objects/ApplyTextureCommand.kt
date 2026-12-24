@@ -35,7 +35,6 @@ class ApplyTextureCommand(
             )
             val newModel = `3dModel`(mesh = listOf(newMeshPart))
 
-            // Create new RenderComponent with updated model
             val newRenderComponent = RenderComponent(
                 model = newModel,
                 textureScale = component.textureScale,
@@ -44,7 +43,6 @@ class ApplyTextureCommand(
                 receiveShadow = component.receiveShadow
             )
 
-            // Replace component on game object
             gameObject.removeComponent<RenderComponent>()
             gameObject.addComponent(newRenderComponent)
             previous = component

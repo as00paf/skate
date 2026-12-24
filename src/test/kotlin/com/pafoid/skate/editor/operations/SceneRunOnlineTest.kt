@@ -22,21 +22,13 @@ import java.net.InetSocketAddress
 import java.util.Collections
 import kotlin.io.path.createTempDirectory
 
-/**
- * `ctx.leaderboards` in `scene.run`: the run starts the online client from the project's Online
- * settings, but its service is only ever the test service the session names ([HeadlessOnline], `SKATE_ONLINE_URL`),
- * never the project's own URL. Both services here are local fakes.
- */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class SceneRunOnlineTest {
-    // Not @TempDir: copied engine assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir = createTempDirectory("skate-scene-run-online").toFile()
     private val session = emptyHeadlessEditorSession { _, _ -> }
 
-    /** The test service: three rivals on `laps`. */
     private val fake = FakeService("Ada" to 41_250, "Bjorn" to 47_800, "Chloe" to 58_020)
 
-    /** Stands for the live service the project names: a run must never call it. */
     private val live = FakeService()
 
     private val topScript = """
@@ -76,10 +68,9 @@ class SceneRunOnlineTest {
             |"order":"ascending","minScore":1000,"maxScore":600000,"display":"timeMs"}]}}""".trimMargin()
         val set = ProjectSettingsOps.setOnlineSettings.invoke(session, Json.parseToJsonElement(online).jsonObject)
         assertTrue(set is OpResult.Ok, "$set")
-        session.save() // the run opens the project file
+        session.save()
     }
 
-    /** Runs the default scene with a `Board` entity running [source]; returns what its scripts logged. */
     private fun runWithScript(source: String, frames: Int = 4): List<String> {
         ensureProject()
         val path = "Assets/Scripts/Board.lua"
@@ -134,7 +125,6 @@ class SceneRunOnlineTest {
         assertEquals(emptyList<String>(), live.requests.toList(), "the project's own service is never called")
     }
 
-    /** A local stand-in for the install, board list and top routes of the online service. */
     private class FakeService(vararg rivals: Pair<String, Int>) : AutoCloseable {
         private val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         val requests: MutableList<String> = Collections.synchronizedList(ArrayList())
@@ -142,7 +132,7 @@ class SceneRunOnlineTest {
 
         init {
             server.createContext("/") { exchange ->
-                val path = exchange.requestURI.toString().removePrefix("/v1") // the client's API version
+                val path = exchange.requestURI.toString().removePrefix("/v1")
                 requests += "${exchange.requestMethod} $path"
                 val (status, body) = when {
                     exchange.requestMethod == "POST" && path == "/installs" ->

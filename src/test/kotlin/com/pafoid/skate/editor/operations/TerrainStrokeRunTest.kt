@@ -10,12 +10,13 @@ import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.terrain.TerrainRecipe
 import com.pafoid.skate.engine.terrain.TerrainStep
 import com.pafoid.skate.templates.EmptyTemplate
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.ProjectCreator
+import com.pafoid.skate.testing.orFail
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -29,13 +30,8 @@ import org.junit.jupiter.api.TestInstance
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
-/**
- * A `terrain.stroke` from the tools must reach what `scene.run` plays (its raycasts) in the same session and
- * in a later one that loads the saved scene and `.skterrain`. The terrain is CB-2's: 1024 m at 4 m, a flat recipe.
- */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class TerrainStrokeRunTest {
-    // Not @TempDir: copied engine assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir = createTempDirectory("skate-terrain-stroke").toFile()
     private val projectFile: File = run {
         val settings = NewProjectSettings(template = EmptyTemplate.ID, copyEngineDefaults = false)
@@ -51,7 +47,6 @@ class TerrainStrokeRunTest {
         runCatching { dir.deleteRecursively() }
     }
 
-    /** As `skate batch .` does from the project folder: the project root is spelled `<folder>/.`. */
     private fun open(): EditorSession = headlessEditorSession(File(projectFile.parentFile, ".")).also { sessions += it }
 
     private fun mountainWithoutScatteredRocks() = TerrainComponent(
@@ -69,24 +64,23 @@ class TerrainStrokeRunTest {
         )))
     }
 
-    /** Plays [scene] as `scene.run` does and casts a ray down onto the copy's terrain at ([x], 0). */
     private fun groundInRun(session: EditorSession, scene: Scene, x: Float): Float {
         val snapshot = ScenePlaySnapshot.capture(scene, session.engine.serializer)
         val play = session.playEngine()
         val played = play.play(scene.name, snapshot, ScenePlayer(1f / 60f, null), 5)
-        val copyTerrain = played.copy.children.first { it.name == "Mountain" }.getComponent<TerrainComponent>()!!
-        val field = copyTerrain.runtime.heightField!!
-        val physics = play.engine.systemManager.getSystem<PhysicsSystem>()!!
+        val copyTerrain = played.copy.children.first { it.name == "Mountain" }.requireComponent<TerrainComponent>()
+        val field = copyTerrain.runtime.heightField.orFail()
+        val physics = play.engine.systemManager.getSystem<PhysicsSystem>().orFail()
         val hit = physics.queries.raycast(Vector3f(x, 500f, 0f), Vector3f(x, -500f, 0f))
         assertNotNull(hit, "the ray hits the terrain")
-        val hitY = hit!!.point.y
+        val hitY = hit.orFail().point.y
         assertEquals(field.heightAt(x, 0f), hitY, 0.5f, "the collider follows the played heights")
         return hitY
     }
 
     private fun ground(scene: Scene, x: Float) =
-        scene.children.first { it.name == "Mountain" }.getComponent<TerrainComponent>()!!
-            .runtime.heightField!!.heightAt(x, 0f)
+        scene.children.first { it.name == "Mountain" }.requireComponent<TerrainComponent>()
+            .runtime.heightField.orFail().heightAt(x, 0f)
 
     @Test
     fun Raise_IsSeenByTheRun_InTheSameSession_AndInLaterSessions() {
@@ -101,7 +95,6 @@ class TerrainStrokeRunTest {
         first.save()
         first.close()
 
-        // A later session finds the asset by its GUID: it loads the saved chunks and saves its own stroke
         val second = open()
         val reopened = QueryOps.defaultScene(second)
         assertEquals(raised, groundInRun(second, reopened, 0f), 0.5f, "scene.run after reopening")

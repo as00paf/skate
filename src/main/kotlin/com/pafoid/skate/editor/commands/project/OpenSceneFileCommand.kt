@@ -56,10 +56,8 @@ class OpenSceneFileCommand(
     override fun getTargetName(): String? = sceneFile.name
 
     companion object {
-        /** Reads and decodes [sceneFile]; touches no scene state, so it can run off the main thread. */
         fun decode(sceneFile: File, serializer: Serializer): Result<Scene?> =
             runCatching {
-                // A scene with Git conflict markers is refused with a clear message, not a JSON error
                 serializer.decodeFile<Scene?>(FileKind.SCENE, ConflictMarkers.requireClean(sceneFile.name, sceneFile.readText()))
             }
     }

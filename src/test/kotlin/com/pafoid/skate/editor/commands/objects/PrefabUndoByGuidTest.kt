@@ -8,7 +8,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.prefab.PrefabService
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -27,12 +27,12 @@ class PrefabUndoByGuidTest {
     private val instance = service.instantiate(asset).also { Scene("Level").addChild(it) }
 
     private fun lid() = instance.children.single { it.name == "Lid" }
-    private fun lidScale() = lid().getComponent<Transform>()!!.scale
-    private fun rootTransform() = instance.getComponent<Transform>()!!
+    private fun lidScale() = lid().requireComponent<Transform>().scale
+    private fun rootTransform() = instance.requireComponent<Transform>()
 
     @Test
     fun EditRevertThenUndo_TheEarlierEditsApplyToTheRebuiltInstance() {
-        val lidBefore = TransformCommand.snapshot(lid().getComponent<Transform>()!!)
+        val lidBefore = TransformCommand.snapshot(lid().requireComponent<Transform>())
         undoRedo.executeCommand(TransformCommand(lid(), lidBefore, Transform(scale = Vector3f(2f))))
         undoRedo.executeCommand(SetComponentEnabledCommand(rootTransform(), false))
         undoRedo.executeCommand(RenameComponentCommand(rootTransform(), "Pose", rootTransform().name))

@@ -17,6 +17,7 @@ import com.pafoid.skate.engine.ecs.systems.InputSystem
 import com.pafoid.skate.engine.fileExtension
 import com.pafoid.skate.engine.input.ViewRect
 import com.pafoid.skate.engine.platform.FileBrowser
+import com.pafoid.skate.engine.platform.LwjglNatives
 import com.pafoid.skate.engine.platform.PlatformRuntime
 import com.pafoid.skate.engine.platform.host.PlatformHost
 import com.pafoid.skate.engine.project.DisplaySettings
@@ -47,7 +48,10 @@ import java.io.File
 import java.nio.ByteBuffer
 import kotlin.system.exitProcess
 
-private val engine = Engine()
+private val engine = run {
+    LwjglNatives.prepare()
+    Engine()
+}
 
 private val frameLimiter = FrameLimiter()
 

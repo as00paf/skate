@@ -13,6 +13,7 @@ import com.pafoid.skate.engine.render.post.PostProcessConfig
 import com.pafoid.skate.engine.render.post.PostProcessOverrides
 import com.pafoid.skate.engine.render.post.PostProcessParam
 import com.pafoid.skate.engine.render.post.PostProcessProfile
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -68,7 +69,7 @@ class PostProcessCommandsTest {
         val scene = Scene("s")
         val add = SetScenePostProcessCommand(scene, null, PostProcessOverrides())
         add.execute()
-        val component = scene.overrides()!!
+        val component = scene.overrides().orFail()
         assertSame(scene, component.gameObject)
 
         val edited = PostProcessOverrides(setOf(PostProcessParam.BLOOM_ENABLED), PostProcessProfile(bloomEnabled = false))

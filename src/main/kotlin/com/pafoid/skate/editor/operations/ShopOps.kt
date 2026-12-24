@@ -10,7 +10,6 @@ import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 import java.io.File
 
-/** The game's shops (`Assets/Data/game.shops`, one per game). The Shops window runs these too. */
 object ShopOps {
     const val FILE_NAME = "game.shops"
 
@@ -66,7 +65,6 @@ object ShopOps {
         ShopOps::replace,
     )
 
-    /** One edit of the shops; the window calls it through [define]. */
     fun replace(session: EditorSession, set: ShopSet): OpResult {
         val problems = set.validate()
         if (problems.isNotEmpty()) throw OpFailure("Invalid shops: ${problems.joinToString("; ")}")
