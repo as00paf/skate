@@ -11,7 +11,7 @@ import org.joml.Vector3f
 
 /**
  * Runs after physics has written the rider's interpolated pose for this frame, so the drawn board never trails the
- * rider by a physics step.
+ * rider by a physics step. The board leans with the ground it rolls on.
  */
 class MountFollowSystem : System() {
     override val phase: SystemPhase get() = SystemPhase.LATE_UPDATE
@@ -31,7 +31,12 @@ class MountFollowSystem : System() {
             if (!mountRider.mounted) {
                 MountCarry.handPose(go, mountRider, position, rotation)
             } else {
-                heading(go.worldPosition, go.worldRotation, mountRider.mountOffset)
+                val yaw = MotionMath.yawOfRotation(go.worldRotation)
+                val pose = mountRider.tilt.pose(
+                    go.worldPosition, yaw, mountRider.mountOffset, mountRider.hoverHeight, fixedStepAlpha,
+                )
+                position.set(pose.position)
+                rotation.set(pose.rotation)
                 flick(mountRider.mountSpin, mountRider.mountFlickOffset, mountRider.mountFlickRotation)
             }
             mount.setWorldPose(position, rotation)

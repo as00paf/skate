@@ -15,6 +15,10 @@ class SurfaceRide {
     var climb = 0f
         private set
 
+    /** False in the air and on ground too steep to ride. */
+    var following = false
+        private set
+
     /** The part of the last vertical speed that only corrected the hover height. */
     private var lift = 0f
 
@@ -46,6 +50,7 @@ class SurfaceRide {
         velocity.x *= share
         velocity.z *= share
         velocity.y = rise * share + hover
+        following = true
         return true
     }
 
@@ -58,6 +63,7 @@ class SurfaceRide {
     }
 
     fun release() {
+        following = false
         climb = 0f
         lift = 0f
     }
