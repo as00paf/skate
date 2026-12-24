@@ -17,6 +17,25 @@ object SkillSlots {
 
     val ids: List<String> = listOf(SLOT_1, SLOT_2, SLOT_3, SLOT_4)
 
+    /** The input action and the skill of an `action=skill` line; null when one is missing. */
+    fun parse(line: String): Pair<String, String>? {
+        val action = line.substringBefore('=').trim()
+        val skill = line.substringAfter('=', "").trim()
+        return if (action.isEmpty() || skill.isEmpty()) null else action to skill
+    }
+
+    /** [lines] with [skill] in the slot of [action], or without that slot when null. */
+    fun assign(lines: List<String>, action: String, skill: String?): List<String> {
+        val line = skill?.let { "$action=$it" }
+        val index = lines.indexOfFirst { parse(it)?.first == action }
+        val others = lines.filterIndexed { i, other -> i == index || parse(other)?.first != action }
+        return when {
+            index < 0 -> if (line == null) lines else lines + line
+            line == null -> others.filterIndexed { i, _ -> i != index }
+            else -> others.toMutableList().also { it[index] = line }
+        }
+    }
+
     private val defaults: Map<String, List<ActionBinding>> = mapOf(
         SLOT_1 to binding('5', GamepadConstants.BUTTON_DPAD_LEFT),
         SLOT_2 to binding('6', GamepadConstants.BUTTON_DPAD_RIGHT),

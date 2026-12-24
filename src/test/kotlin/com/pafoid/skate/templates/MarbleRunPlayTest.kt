@@ -144,8 +144,8 @@ class MarbleRunPlayTest {
     )
 
     private fun lane(n: Int, z: Float): Float = when {
-        n == 2 && z < -12.5f && z > -18.5f -> 0.65f
-        n == 2 && z < -18.5f && z > -27.5f -> -0.65f
+        n == 2 && z < -12.5f && z > -17.2f -> 0.65f
+        n == 2 && z < -17.2f && z > -27.5f -> -0.65f
         n == 3 && z < -32.5f && z > -48f -> -1.8f
         else -> 0f
     }

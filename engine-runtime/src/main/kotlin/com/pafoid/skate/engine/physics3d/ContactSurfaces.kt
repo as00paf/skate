@@ -1,6 +1,8 @@
 package com.pafoid.skate.engine.physics3d
 
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.terrain.surface.SurfaceType
+import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 import org.joml.Vector3f
 import kotlin.math.max
 
@@ -42,8 +44,46 @@ internal fun ContactSurfaces?.wheelSurface(ground: GameObject?, point: Vector3f,
     }
 }
 
+/** The surface a wheel of a vehicle with `surfaceGrip` follows; null: unknown, the ground's own friction only. */
+internal fun wheelSurfaceType(id: String?): SurfaceType? = id?.let { SurfaceTypes.find(it) }
+
 /** Rolling resistance as a speed drag, the same on every backend (Jolt has no rolling friction). */
 object RollingDrag {
     /** What a body's linear and angular velocity are multiplied by after a step of [dt] on a surface of [resistance]. */
     fun factor(resistance: Float, dt: Float): Float = max(0f, 1f - resistance * dt)
+}
+
+/** The ground under a vehicle's wheels in one step, for the rolling resistance they give the chassis. */
+internal class VehicleRollingDrag {
+    private val normal = Vector3f()
+    private val groundVelocity = Vector3f()
+    private var resistance = 0f
+    private var grounded = 0
+
+    fun reset() {
+        normal.zero()
+        groundVelocity.zero()
+        resistance = 0f
+        grounded = 0
+    }
+
+    fun addWheel(contactNormal: Vector3f, contactVelocity: Vector3f, rollingResistance: Float) {
+        grounded++
+        normal.add(contactNormal)
+        groundVelocity.add(contactVelocity)
+        resistance += rollingResistance
+    }
+
+    /**
+     * Velocity a chassis moving at [velocity] on [wheelCount] wheels gains in [dt]: its speed along the ground loses
+     * each grounded wheel's share of the resistance ([RollingDrag]). Zero without any.
+     */
+    fun velocityChange(velocity: Vector3f, wheelCount: Int, dt: Float, out: Vector3f): Vector3f {
+        out.zero()
+        if (grounded == 0 || resistance <= 0f) return out
+        val k = RollingDrag.factor(resistance / wheelCount, dt)
+        normal.normalize()
+        out.set(groundVelocity).mul(-1f / grounded).add(velocity)
+        return out.fma(-out.dot(normal), normal).mul(k - 1f)
+    }
 }

@@ -1,0 +1,12 @@
+{"t": 1.5, "action": "toggle_mount", "tap": true}
+{"t": 2.5, "action": "instructions.toggle", "tap": true}
+{"t": 3.5, "action": "skate.push", "press": true}
+{"t": 5.2, "action": "skate.push", "press": false}
+{"t": 5.3, "action": "skate.steer", "value": 1}
+{"t": 6.3, "action": "skate.steer", "value": -1}
+{"t": 7.6, "action": "skate.steer", "value": 0}
+{"t": 7.8, "action": "skate.push", "press": true}
+{"t": 9.0, "action": "skate.push", "press": false}
+{"t": 9.1, "action": "skate.ollie", "press": true}
+{"t": 9.4, "action": "skate.ollie", "press": false}
+{"t": 9.46, "action": "skate.flip", "tap": true}
