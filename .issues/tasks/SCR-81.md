@@ -1,6 +1,6 @@
 id: SCR-81
 title: Scripts can read and set a UI slider
-status: doing
+status: done
 priority: P2
 assignee: skate-scripting
 deps: 
