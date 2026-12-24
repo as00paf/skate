@@ -35,6 +35,7 @@ import com.pafoid.skate.engine.scripting.runtime.ScriptGameControls
 import com.pafoid.skate.engine.scripting.runtime.ScriptRuntime
 import com.pafoid.skate.engine.scripting.runtime.ScriptSceneSwitcher
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
+import com.pafoid.skate.engine.scripting.runtime.SkillEventBindings
 import com.pafoid.skate.engine.ui.UiButtonClicked
 import com.pafoid.skate.engine.ui.UiFocusChanged
 import com.pafoid.skate.engine.ui.UiTextSubmitted
@@ -157,6 +158,7 @@ class ScriptingSystem(
             shops = services.shops,
             items = services.items,
             weapons = services.weapons,
+            skills = services.skills,
             controls = services.controls,
             replay = services.replay,
             publish = services.publish,
@@ -221,7 +223,7 @@ class ScriptingSystem(
     init {
         eventSystem?.subscribe(SceneAction.Opened::class, onSceneOpened)
         eventSystem?.subscribe(SceneAction.Saved::class, onSceneSaved)
-        (GameplayEventBindings.types + PhysicsEventBindings.types).forEach { type ->
+        (GameplayEventBindings.types + PhysicsEventBindings.types + SkillEventBindings.types).forEach { type ->
             eventSystem?.subscribe(type) { if (scene.isRunning) runtime.post(it) }
         }
         eventSystem?.subscribe<AnimationEvent> { if (scene.isRunning) runtime.post(it) }

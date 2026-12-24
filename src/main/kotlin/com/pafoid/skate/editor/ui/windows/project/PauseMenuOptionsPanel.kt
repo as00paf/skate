@@ -15,11 +15,6 @@ import com.pafoid.skate.engine.ui.GameSettingsStore
 import com.pafoid.skate.engine.ui.PauseMenu
 import imgui.ImGui
 
-/**
- * Project Settings › Game › Pause menu options: one checkbox per built-in row ([PauseMenu.HIDEABLE_ENTRIES]) and per
- * registered [GameOption], each through an undoable command (`project.setPauseMenuEntryShown` / `...OptionShown`); unticked ones are left out of the pause menu, in editor Play and in
- * the exported game.
- */
 class PauseMenuOptionsPanel(
     private val strings: StringManager,
     private val gameStrings: StringManager,
@@ -60,7 +55,6 @@ class PauseMenuOptionsPanel(
     private fun label(option: GameOption): String = gameStrings.getString(option.labelKey(option.default))
 
     companion object {
-        /** Label key of each hideable built-in row, in pause menu order. */
         val ENTRY_LABEL_KEYS: List<Pair<String, String>> = listOf(
             PauseMenu.REPLAY to "settings.project.game.pause_entries.replay",
             PauseMenu.RESTART to "settings.project.game.pause_entries.restart",

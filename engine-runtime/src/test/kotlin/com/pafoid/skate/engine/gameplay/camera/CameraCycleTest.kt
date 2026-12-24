@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.InputContext
 import com.pafoid.skate.engine.input.UiNavigationActions
 import com.pafoid.skate.engine.input.listeners.GamepadConstants
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -30,7 +31,7 @@ class CameraCycleTest {
         val map = CharacterActions.register(UiNavigationActions.register(ActionMap()))
         CameraCycle.bindDefaults(map)
 
-        val def = map.definition(CameraCycle.ACTION)!!
+        val def = map.definition(CameraCycle.ACTION).orFail()
         assertEquals(InputContext.GAMEPLAY, def.context)
         assertEquals("Camera", def.category)
         assertEquals(listOf(ActionBinding.Key('C'.code), ActionBinding.GamepadButton(GamepadConstants.BUTTON_BACK)), def.defaults)

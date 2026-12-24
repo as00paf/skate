@@ -34,6 +34,7 @@ internal data class GlAttribPointer(
     }
 }
 
+/** Binds behind the binding cache, so it invalidates the cache afterwards. */
 internal class GlVertexInput(
     device: OpenGlDevice,
     override val layout: GlVertexLayout,
@@ -66,7 +67,6 @@ internal class GlVertexInput(
         }
         indexBuffer?.let { api.bindBuffer(Gl.ELEMENT_ARRAY_BUFFER, (it as GlBuffer).id) }
         api.bindVertexArray(0)
-        // VAO binds above bypassed the binding cache
         bindings.invalidate()
     }
 

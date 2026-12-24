@@ -1,9 +1,6 @@
-# ECS-10 test steps (Tag and Layer on GameObject)
+# ECS-10 test steps (Tag on GameObject)
 
-Engine-level feature; there is no editor inspector field yet (EDT follow-up), so verification is via tests and scripts. Start from a clean checkout of `agents/ecs` (editor: `.\gradlew.bat run`, File > New Project, to confirm nothing broke).
+The object layer that came with this task was unused and is gone (ECS-90). Physics collision layers and terrain layers are separate features and still work.
 
-1. `.\gradlew.bat :test --tests "*TagLayerTest"` -> 5 tests PASSED.
-2. `.\gradlew.bat :test --tests "*ComponentQueryTest"` -> all PASSED (query caching unchanged).
-3. `.\gradlew.bat test` -> BUILD SUCCESSFUL.
-4. `.\gradlew.bat run`, File > New Project: the editor opens an empty scene and a saved/reloaded scene still loads (old scenes have no tag/layer fields and default to tag "" / layer 0).
-5. API check: `scene.findByTag("x")`, `scene.findByLayer(GameObject.layerBit(2))`, `GameObject.layer = 32` throws `IllegalArgumentException`.
+1. `tools/herdr/build.sh test --tests "com.pafoid.skate.engine.ecs.GameObjectTagTest"` -> 3 tests PASSED.
+2. Editor, File > New Project: the scene opens; set a tag on an object, save and reopen the scene: the tag is still there.

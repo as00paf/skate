@@ -7,7 +7,9 @@ import com.pafoid.skate.engine.audio.SurfaceSounds
 import com.pafoid.skate.engine.audio.SwimSounds
 import com.pafoid.skate.engine.audio.VehicleEngineSounds
 import com.pafoid.skate.engine.audio.WaterAudio
+import com.pafoid.skate.engine.audio.WeaponSounds
 import com.pafoid.skate.engine.ecs.components.AppearanceComponent
+import com.pafoid.skate.engine.ecs.components.AttackComponent
 import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.EquipmentComponent
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
@@ -18,6 +20,7 @@ import com.pafoid.skate.engine.ecs.components.SwimComponent
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.ecs.components.WaterMaterials
+import com.pafoid.skate.engine.ecs.components.WeaponHolderComponent
 import com.pafoid.skate.engine.render.vegetation.FoliageType
 import java.nio.charset.StandardCharsets
 import java.util.UUID
@@ -224,7 +227,14 @@ object EngineDefaults {
         /** Placeholders. */
         val VEHICLE_ENGINE: List<String> = VehicleEngineSounds.ALL
 
-        val ALL = listOf(MUSIC) + WATER + SURFACES + SWIM + DESTRUCTION + VEHICLE_ENGINE
+        /** Placeholders. */
+        val WEAPONS: List<String> = WeaponSounds.WEAPONS
+
+        /** Placeholders. */
+        val ATTACKS: List<String> = WeaponSounds.ATTACKS
+
+        val ALL =
+            listOf(MUSIC) + WATER + SURFACES + SWIM + DESTRUCTION + VEHICLE_ENGINE + (WEAPONS + ATTACKS).distinct()
     }
 
     /** Resolved in code, with no file: nothing is packed for them and the exported game resolves them the same way. */
@@ -234,15 +244,17 @@ object EngineDefaults {
 
     /** Defaults a component uses without naming them in the scene, keyed by serialized type: they are packed with it. */
     val IMPLIED_BY_COMPONENT: Map<String, List<String>> = mapOf(
-        WaterComponent::class.qualifiedName!! to Sounds.WATER,
-        SwimComponent::class.qualifiedName!! to Sounds.SWIM,
-        EquipmentComponent::class.qualifiedName!! to Items.ALL,
-        InventoryComponent::class.qualifiedName!! to Items.ALL,
-        AppearanceComponent::class.qualifiedName!! to Tattoos.ALL,
+        WaterComponent::class.java.name to Sounds.WATER,
+        SwimComponent::class.java.name to Sounds.SWIM,
+        EquipmentComponent::class.java.name to Items.ALL,
+        InventoryComponent::class.java.name to Items.ALL,
+        AppearanceComponent::class.java.name to Tattoos.ALL,
         GroundStateComponent::class.java.name to SurfaceSoundSets.CHARACTER,
         SkateStateComponent::class.java.name to SurfaceSoundSets.BOARD,
         VehicleComponent::class.java.name to SurfaceSoundSets.VEHICLE + Sounds.VEHICLE_ENGINE,
-        DestructibleComponent::class.java.name to Sounds.DESTRUCTION,
+        DestructibleComponent::class.java.name to Sounds.DESTRUCTION + WeaponSounds.EXPLOSIONS,
+        WeaponHolderComponent::class.java.name to Sounds.WEAPONS,
+        AttackComponent::class.java.name to Sounds.ATTACKS,
         HealthComponent::class.java.name to Overlays.ALL,
     )
 
@@ -302,6 +314,9 @@ object EngineDefaults {
         /** Tyre marks on the scene's surfaces. */
         const val SURFACE_MARKS = "engine:Shaders/surface_marks.glsl"
 
+        /** Bullet holes on the scene's surfaces. */
+        const val SURFACE_HOLES = "engine:Shaders/surface_holes.glsl"
+
         val BASIC = listOf(
             DEFAULT_3D, TEXTURE_3D, BATCH_2D, SHADOW, SKY_DOME, PARTICLES, FOG, LIGHTING, TONE, SRGB, WIND, WATER_WAVES, WATER, TERRAIN,
             POST_BLOOM, POST_TONEMAP, POST_GAMMA, POST_FXAA, POST_SSAO,
@@ -310,6 +325,7 @@ object EngineDefaults {
         val INTERNAL = listOf(
             EDITOR_GRID, PICKING, PICKING_3D, PICKING_ID, DEBUG_LINES_2D, SPLASH, IBL_CAPTURE, TEXTURE_COMPOSITE,
             SELECTION_MASK, SELECTION_OUTLINE, IMPOSTOR_BAKE, CLOUDS, WORLD_TEXT, SURFACE_MARKS,
+            SURFACE_HOLES,
         )
     }
 

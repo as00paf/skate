@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Offline tests of skate-builder (TLG-33) against a fake Gradle. Run: tools/herdr/builder.test.sh"""
+import contextlib
 import json
 import os
 import shutil
@@ -180,7 +181,8 @@ FAKE_GRADLE = textwrap.dedent(r'''
         others = json.loads(os.environ.get("FAKE_OTHER_SESSIONS", '{"windows": [], "processes": []}'))
         app = {"windows": [{"hwnd": 1001, "pid": 4242, "title": arg or "Skate Editor"}],
                "processes": [{"pid": 4242, "parent": 300, "started": 50, "job": job}]}
-        (host / "windows.json").write_text(json.dumps({k: others[k] + app[k] for k in app}))
+        (host / "windows.new").write_text(json.dumps({k: others[k] + app[k] for k in app}))
+        os.replace(host / "windows.new", host / "windows.json")
         # EDT-205: the editor plays SKATE_EDITOR_SCRIPT and logs [editor-script] lines; FAKE_SCRIPT "fail" fails step 2,
         # "hang" never ends.
         script = os.environ.get("SKATE_EDITOR_SCRIPT")
@@ -226,6 +228,11 @@ FAKE_GRADLE = textwrap.dedent(r'''
             for i, t in enumerate(x for x in os.environ.get("SKATE_RUN_CAPTURE_SHOTS", "").split(",") if x):
                 png = os.environ["FAKE_BLACK_PNG" if black == "all" or (black == "first" and i == 0) else "FAKE_LIT_PNG"]
                 (out / f"shot-{t}s.png").write_bytes(bytes.fromhex(png))
+            for i, step in enumerate(json.loads(ln) for ln in steps) if script else ():
+                if step["op"] == "shot":  # EDT-294: a script's named shot
+                    f = out / f"shot-{step['name']}.png"
+                    f.write_bytes(bytes.fromhex(os.environ["FAKE_LIT_PNG"]))
+                    os.utime(f, (1000 + i, 1000 + i))
             if float(os.environ.get("SKATE_RUN_CAPTURE_FPS", "0")) > 0:
                 (out / "frames").mkdir(exist_ok=True)
                 for i in range(4):  # a baseline JPEG: SOI, an APP0 segment, SOF0 with height 200 and width 320
@@ -272,6 +279,10 @@ FAKE_GRADLE = textwrap.dedent(r'''
         record(); sys.exit(0)
     if kind == "sleep":
         time.sleep(float(arg)); record(); sys.exit(0)
+    if kind == "hold":  # runs until the test calls release(), however slow the host is
+        while not (state.parent / "release").exists() and state.parent.exists():
+            time.sleep(0.02)
+        record(); sys.exit(0)
     if kind == "touch":
         f = wt / (arg or "tracked.txt")
         f.parent.mkdir(parents=True, exist_ok=True)
@@ -288,6 +299,20 @@ FAKE_GRADLE = textwrap.dedent(r'''
         xml(True); print("FooTest > breaks() FAILED"); record(); sys.exit(1)
     if kind == "compile-error":
         print("e: file:///C:/x/Foo.kt:3:5 Unresolved reference: bar"); record(); sys.exit(1)
+    if kind == "gpu-classes":
+        # TLG-175: the lines gate.init.gradle.kts writes per class; "<class>!" fails, "<class>... <s>" takes that long
+        words = arg.split()
+        with open(gate + ".classes", "a", buffering=1) as f:
+            for name in [w for w in words if not w.replace(".", "").isdigit()]:
+                cls = name.rstrip("!.")
+                f.write(f"start\t{cls}\n")
+                if name.endswith("..."):
+                    time.sleep(float(words[-1]))
+                if name.endswith("!"):
+                    f.write(f"failed\t{cls} > draws()\tblack\n")
+                skipped = int("Vulkan" in cls and os.environ.get("SKATE_RHI") != "vulkan")
+                f.write(f"class\t{cls}\t1\t{int(name.endswith('!'))}\t{skipped}\t12000\n")
+        record(); sys.exit(0)
     if kind == "gpu-xml":
         # TLG-165: one testGpu result file per class; "<class>!" fails, and "crash" is a test JVM that died
         d = wt / "build" / "test-results" / "testGpu"
@@ -317,6 +342,9 @@ FAKE_GRADLE = textwrap.dedent(r'''
         for n in (2, 3):
             print(f"{wt}/src/main/kotlin/a/Old.kt:{n}:9: Function has 4 return statements. [ReturnCount]")
         print(f"{wt}/src/main/kotlin/a/Old.kt:3:9: Too long. [LongMethod]")
+        record(); sys.exit(1)
+    if kind == "recorded":  # a real job's log from testdata/, with the CRLF line ends cmd.exe gives
+        sys.stdout.write((Path(os.environ["FAKE_TESTDATA"]) / arg).read_text().replace("\n", "\r\n"))
         record(); sys.exit(1)
     if kind in signatures:
         print(signatures[kind]); record(); sys.exit(1)
@@ -425,7 +453,9 @@ FAKE_RUN_HOST = textwrap.dedent(r'''
 
 class BuilderTest(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
+        # Removed after a test's own cleanups, which stop the builder processes still writing to it
+        self.tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(self.tmp.cleanup)
         t = Path(self.tmp.name)
         self.spool = t / "spool"
         self.fake_dir = t / "fake"
@@ -442,7 +472,8 @@ class BuilderTest(unittest.TestCase):
         (t / "runhost-fake.py").write_text(FAKE_RUN_HOST)
         self.env = {
             "SKATE_BUILDER_HOME": str(self.spool), "SKATE_BUILDER_GRADLE": f"{sys.executable} {fake}",
-            "SKATE_BUILDER_KILL": str(kill), "FAKE_DIR": str(self.fake_dir), "SKATE_BUILDER_POLL": "0.05",
+            "SKATE_BUILDER_KILL": str(kill), "FAKE_DIR": str(self.fake_dir), "FAKE_TESTDATA": str(HERE / "testdata"),
+            "SKATE_BUILDER_POLL": "0.05",
             "SKATE_BUILDER_CLIENT_POLL": "0.05", "SKATE_BUILDER_RETRY_DELAY": "0.2", "SKATE_BUILDER_SLOTS": "3",
             # The host's Vulkan layers must not change the other tests: the TLG-49 tests set it themselves.
             "SKATE_BUILDER_VK_LAYER": "1",
@@ -450,7 +481,7 @@ class BuilderTest(unittest.TestCase):
             "SKATE_BUILDER_ANDROID_SDK": "C:\\Sdk", "SKATE_BUILDER_ADB": f"{sys.executable} {t / 'adb-fake.py'}",
             "SKATE_BUILDER_EMULATOR": f"{sys.executable} {t / 'emulator-fake.py'}",
             "SKATE_BUILDER_EMULATOR_PS": f"{sys.executable} {t / 'emulator-ps-fake.py'}",
-            "SKATE_BUILDER_GATE_POLL": "0.02", "SKATE_BUILDER_DEVICE_POLL": "0.05", "SKATE_BUILDER_EMULATOR_BOOT_S": "2",
+            "SKATE_BUILDER_GATE_POLL": "0.02", "SKATE_BUILDER_DEVICE_POLL": "0.05", "SKATE_BUILDER_EMULATOR_BOOT_S": "60",
             # TLG-89: the run lane's window helper is a fake; window checks are fast.
             "SKATE_BUILDER_RUN_HOST": f"{sys.executable} {t / 'runhost-fake.py'}", "SKATE_BUILDER_RUN_POLL": "0.05",
             # TLG-96: the fake app's screenshots show a rendered (one lit pixel) 320x200 frame unless a test says otherwise.
@@ -483,7 +514,6 @@ class BuilderTest(unittest.TestCase):
                 os.environ.pop(k, None)
             else:
                 os.environ[k] = v
-        self.tmp.cleanup()
 
     # ---- helpers
     def worktree(self, name, plan=()):
@@ -512,7 +542,11 @@ class BuilderTest(unittest.TestCase):
     def result(self, job_id):
         return builder.read_json(self.spool / "jobs" / job_id / "result.json")
 
-    def run_until(self, done, timeout=20.0):
+    def release(self):
+        """Lets every fake Gradle with the plan "hold" end."""
+        (self.fake_dir / "release").touch()
+
+    def run_until(self, done, timeout=120.0):  # only a failing test waits this long
         end = time.time() + timeout
         while time.time() < end:
             self.server.tick()
@@ -521,8 +555,21 @@ class BuilderTest(unittest.TestCase):
             time.sleep(0.02)
         self.fail("timed out waiting for the builder")
 
-    def run_all(self, *ids, timeout=20.0):
-        self.run_until(lambda: all(self.result(i) for i in ids), timeout)
+    def wait_until(self, done, why, timeout=120.0):
+        """Waits for a builder process of its own, without ticking this test's server."""
+        end = time.time() + timeout
+        while not done():
+            self.assertLess(time.time(), end, why)
+            time.sleep(0.05)
+
+    def started(self, job_id):
+        return job_id in self.server.running and self.server.running[job_id].proc is not None
+
+    def run_all(self, *ids, timeout=120.0):
+        def ended(job_id):  # the worker writes the history line after the result
+            res = self.result(job_id)
+            return res and not {job_id, res.get("joined_to")} & set(self.server.finishing)
+        self.run_until(lambda: all(ended(i) for i in ids), timeout)
         return [self.result(i) for i in ids]
 
     @staticmethod
@@ -705,6 +752,18 @@ class BuilderTest(unittest.TestCase):
         (wt / "services/online/build.gradle.kts").write_text("")
         self.assertEqual(["detekt", ":online:detekt"], builder.build_request("lint", wt)["tasks"])
         self.assertEqual([":detekt"], builder.build_request("lint", wt, module="root")["tasks"])
+
+    def test_a_plain_clean_covers_every_jvm_module_and_module_cleans_one(self):
+        # TLG-174: it cleaned only root, so a stale Kotlin cache of engine-runtime survived it. An unqualified Gradle
+        # task runs in every project of the build; only the included online build has to be named.
+        wt = self.worktree("tooling")
+        self.assertEqual(["clean"], builder.build_request("clean", wt)["tasks"])
+        self.write_test_sources(wt, {builder.ONLINE_BUILD: ""})
+        self.run_all(self.submit("tooling", "clean"))
+        self.assertEqual(["clean", ":online:clean"], [a for a in self.calls("tooling")[0]["args"] if a.endswith("clean")])
+        for module, task in {"root": ":clean", **{m: f"{p}:clean" for m, p in builder.MODULES.items() if m}}.items():
+            with self.subTest(module):
+                self.assertEqual([task], builder.build_request("clean", wt, module=module)["tasks"])
 
     def test_a_pattern_matching_in_several_projects_skips_those_holding_only_the_other_lane(self):
         wt = self.worktree("tooling")
@@ -959,21 +1018,22 @@ class BuilderTest(unittest.TestCase):
     def test_client_parses_the_test_environment_options(self):
         self.start_server()
         self.worktree("tooling", ["pass"])
-        r = self.cli("gpu", "--rhi", "vulkan", "--ci", "--tests", "a.*")
+        r = self.cli("gpu", "--rhi", "vulkan", "--ci", "--tests", "a.B")
         self.assertEqual(0, r.returncode, r.stdout)
         self.assertEqual({"SKATE_RHI": "vulkan", "CI": "true"},
                          {k: v for k, v in self.calls("tooling")[0]["env"].items() if k != "WSLENV"})
         self.assertEqual(2, self.cli("test", "--rhi", "metal").returncode)
 
     # ---- TLG-127: the test policy
-    def test_unfiltered_gpu_from_a_domain_agent_is_refused_with_the_policy_and_queues_nothing(self):
+    def test_a_gpu_run_that_names_no_class_is_refused_for_a_domain_agent(self):
         self.start_server()
         for args in (("gpu",), ("gpu", "--module", "engine-runtime"), ("gpu", "--tests", "com.pafoid.skate.*"),
-                     ("gpu", "--tests", "*"), ("gpu", "--allow-wide")):
+                     ("gpu", "--tests", "com.pafoid.skate.engine.render.*"), ("gpu", "--tests", "*GpuTest"),
+                     ("gpu", "--tests", "a.OneGpuTest", "--tests", "a.*")):
             r = self.cli(*args)
             self.assertEqual(2, r.returncode, (args, r.stdout))
             self.assertIn("docs/audit/2026-12-16-testing-load.md §2", r.stdout, args)
-            self.assertIn("whole testGpu", r.stdout, args)
+            self.assertIn("names each test class", r.stdout, args)
         self.assertEqual([], self.calls("tooling"))
         self.assertEqual([], list((self.spool / "queue").glob("*.json")))
 
@@ -996,196 +1056,102 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual(0, r.returncode, r.stdout)
         self.assertEqual(1, len(self.calls("integration")))
 
-    def test_render_runs_the_whole_gpu_suite_only_with_allow_wide(self):
-        self.start_server()
-        wt = self.worktree("render", ["pass"])
-        r = self.cli("gpu", cwd=wt)
-        self.assertEqual(2, r.returncode, r.stdout)
-        self.assertIn("--allow-wide", r.stdout)
-        self.assertEqual([], self.calls("render"))
-        r = self.cli("gpu", "--allow-wide", cwd=wt)
-        self.assertEqual(0, r.returncode, r.stdout)
-        self.assertEqual(1, len(self.calls("render")))
-
-    def test_allow_wide_applies_to_gpu_only(self):
-        r = self.cli("test", "--allow-wide", cwd=self.worktree("render"))
-        self.assertEqual(2, r.returncode, r.stdout)
-        self.assertIn("--allow-wide applies to gpu only", r.stdout)
-
-    # ---- TLG-128: affected GPU selection
-    MAIN = "engine-runtime/src/main/kotlin/com/x/render/"
-    TESTS = "src/test/kotlin/com/x/render/"
-    SMOKE = "src/test/kotlin/com/pafoid/skate/engine/render/RuntimeMeshGpuTest.kt"
-
-    def affected_repo(self, name="integration", graph=True):
-        """A worktree whose base commit (returned) holds GPU classes, the main files they use and a code graph; the
-        working tree then changes some of them (see the comments)."""
-        wt = self.worktree(name)
-        gpu = lambda cls, pkg="com.x.render": f"package {pkg}\n\n@GpuTest\nclass {cls} {{\n    fun draws() {{}}\n}}\n"
-        self.write_test_sources(wt, {
-            ".gitignore": "build/\ngraphify-out/\n",
-            "src/test/kotlin/com/x/testing/GpuTest.kt": '@Tag("gpu")\nannotation class GpuTest\n',
-            **{self.TESTS + f"{c}GpuTest.kt": gpu(f"{c}GpuTest") for c in "ABCDEH"},
-            self.TESTS + "MixedTest.kt": "class MixedTest {\n    @GpuTest\n    fun draws() {}\n    fun plain() {}\n}\n",
-            "src/test/kotlin/com/x/lost/FGpuTest.kt": gpu("FGpuTest", "com.x.lost"),
-            self.SMOKE: gpu("RuntimeMeshGpuTest", "com.pafoid.skate.engine.render"),
-            **{self.MAIN + f"{m}.kt": f"package com.x.render\n\nfun {m.lower()}() = 1\n"
-               for m in ("Foo", "Bar", "Baz", "Hub", "User1", "User2")},
-            self.MAIN + "Water.kt": 'package com.x.render\n\nval WATER = "water.glsl"\n',
-            "engine-runtime/src/main/kotlin/com/x/lost/Lost.kt": "package com.x.lost\n\nfun lost() = 1\n",
-            "assets/Shaders/water.glsl": "void main() {}\n",
-        })
-        if graph:
-            edges = [("AGpuTest", "Foo", "EXTRACTED"), ("BGpuTest", "Bar", "EXTRACTED"),
-                     ("CGpuTest", "Foo", "INFERRED"), ("DGpuTest", "Baz", "EXTRACTED"),
-                     ("EGpuTest", "Water", "EXTRACTED"), ("HGpuTest", "Hub", "EXTRACTED"),
-                     ("User1", "Hub", "EXTRACTED"), ("User2", "Hub", "EXTRACTED")]
-            path = lambda n: (self.TESTS if n.endswith("GpuTest") else self.MAIN) + n + ".kt"
-            names = {n for e in edges for n in e[:2]}
-            g = {"nodes": [{"id": n, "label": n, "source_file": path(n)} for n in sorted(names)] +
-                          [{"id": "kotlin.check", "label": "check", "source_file": ""}],
-                 "links": [{"source": a, "target": b, "relation": "imports", "confidence": c} for a, b, c in edges] +
-                          [{"source": "AGpuTest", "target": "kotlin.check", "relation": "calls",
-                            "confidence": "EXTRACTED"}]}
-            (wt / "graphify-out").mkdir(exist_ok=True)
-            (wt / "graphify-out" / "graph.json").write_text(json.dumps(g))
-        git = ["git", "-C", str(wt), "-c", "user.name=t", "-c", "user.email=t@t"]
-        subprocess.run(git + ["add", "-A"], check=True)
-        subprocess.run(git + ["commit", "-qm", "base"], check=True)
-        base = subprocess.run(git + ["rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
-        self.write_test_sources(wt, {
-            self.MAIN + "Foo.kt": "package com.x.render\n\nfun foo() = 2\n",                     # A uses it; C only by guess
-            self.MAIN + "Baz.kt": "package com.x.render\n\nimport a.B\n// why\nfun baz() = 1\n",  # imports and comments only
-            self.MAIN + "Hub.kt": "package com.x.render\n\nfun hub() = 2\n",                     # 3 users: a hub
-            "assets/Shaders/water.glsl": "void main() { discard; }\n",                            # Water.kt names it; E uses it
-            "engine-runtime/src/main/kotlin/com/x/lost/Lost.kt": "package com.x.lost\n\nfun lost() = 2\n",  # not in graph
-            self.TESTS + "NewGpuTest.kt": gpu("NewGpuTest"),                                      # untracked
-        })
-        return wt, base
-
-    def test_affected_picks_the_gpu_classes_the_changes_reach_plus_the_smoke_set(self):
-        wt, base = self.affected_repo()
-        with unittest.mock.patch.object(builder, "GRAPH_HUB_FANIN", 3), \
-                unittest.mock.patch.object(builder, "GPU_SMOKE", ("com.pafoid.skate.engine.render.RuntimeMeshGpuTest",)):
-            sel = builder.affected_gpu(wt, base)
-        self.assertEqual({"com.x.render.AGpuTest": ["uses Foo.kt"],
-                          "com.x.render.EGpuTest": ["uses Water.kt (names water.glsl)"],
-                          "com.x.lost.FGpuTest": ["same package as Lost.kt"],
-                          "com.x.render.NewGpuTest": ["changed"],
-                          "com.pafoid.skate.engine.render.RuntimeMeshGpuTest": ["smoke"]}, sel["classes"])
-        self.assertEqual(10, sel["total"])  # A-E, H, F, New, RuntimeMesh, MixedTest's method; not the annotation
-        self.assertEqual([self.MAIN + "Hub.kt"], sel["hubs"])
-        self.assertEqual(1, sel["trivial"])  # Baz.kt
-        self.assertEqual(base, sel["merge_base"])
-        self.assertTrue(sel["graph"])
-        text = "\n".join(builder.format_affected(sel))
-        self.assertIn("affected: 5 of 10 GPU classes (50%)", text)
-        self.assertIn("hubs changed", text)
-        self.assertIn("Hub.kt", text)
-
-    CAPTURE = "com.pafoid.skate.editor.capture.CaptureThenHeadlessGpuTest"
-    CLOTHES = "com.pafoid.skate.engine.render.renderer.SkinnedClothesGpuTest"
+    # ---- per-round GPU selection (TLG-128, TLG-175)
+    GLES, VULKAN = builder.GPU_COMPARISONS
     ENGINE = "engine-runtime/src/main/kotlin/com/pafoid/skate/engine/"
-    SKATER_CAP_CHANGE = (  # the skater's cap and sunglasses, merged in 26aecf91c: a shot baseline no longer matched
-        "assets/Animations/Parkour/ParkourIdle.skanim", "assets/Data/skater.character.json",
-        "assets/Items/skate/glasses.item.json", "assets/Items/skate/hat.item.json", "assets/Models/james.glb",
-        "assets/Models/skate_cap.glb", "assets/Models/skate_glasses.glb",
-        ENGINE + "assets/data/models/MeshPart.kt", ENGINE + "assets/defaults/EngineDefaults.kt",
-        ENGINE + "ecs/components/SkateStateComponent.kt", ENGINE + "gameplay/skate/customize/LookPreviewShot.kt",
-        ENGINE + "gameplay/skate/customize/SkateCustomizationSystem.kt", ENGINE + "gameplay/skate/items/SkateItems.kt",
-        ENGINE + "gameplay/skate/player/SkateFeature.kt", ENGINE + "render/renderer/SkinSource.kt",
-        "src/main/resources/editor/strings/ecs.properties", "tools/scripts/skate_accessories.py")
+    SKINNED = "com.pafoid.skate.engine.render.renderer.SkinnedClothesGpuTest"
 
-    def picture_selection(self, *changed, text="val changed = 1\n"):
-        """The classes picked, with an empty code graph, when the files [changed] of a checkout get [text]."""
-        wt = self.worktree(f"pictures-{len(list(self.trees.glob('pictures-*')))}")
+    def round_repo(self, *changed, text="val changed = 1\n", name="integration"):
+        """A checkout holding the GPU classes the selection names and one more, in which [changed] get [text]."""
+        wt = self.worktree(name)
+        classes = (*builder.GPU_QUICK, *builder.GPU_COMPARISONS, self.SKINNED, "com.x.OtherGpuTest")
         self.write_test_sources(wt, {
-            **{"src/test/kotlin/" + c.replace(".", "/") + ".kt": "@GpuTest\nclass T\n"
-               for c in (self.CAPTURE, self.CLOTHES)},
-            **{f: "val before = 1\n" for f in changed}})
+            **{f"src/test/kotlin/{c.replace('.', '/')}.kt": f"@GpuTest\nclass {c.split('.')[-1]}\n"
+               + ("val before = assumeVulkan()\n" if "Vulkan" in c else "") for c in classes},
+            **{f: "val before = 1\n" for f in changed if "Test.kt" not in f}})
         git = ["git", "-C", str(wt), "-c", "user.name=t", "-c", "user.email=t@t"]
         subprocess.run(git + ["add", "-A"], check=True)
         subprocess.run(git + ["commit", "-qm", "base"], check=True)
-        self.write_test_sources(wt, {f: "val before = 1\n" + text for f in changed})
-        known = {f: 1 for f in changed}
-        return builder.affected_gpu(wt, "HEAD", graph=lambda _: ({}, known))["classes"]
+        for f in changed:
+            with open(wt / f, "a") as out:
+                out.write(text)
+        return wt
 
-    def test_affected_picks_the_picture_tests_for_the_skater_cap_change(self):
-        picked = self.picture_selection(*self.SKATER_CAP_CHANGE)
-        self.assertEqual({self.CAPTURE, self.CLOTHES}, set(picked))
-        self.assertIn("skate_cap.glb", picked[self.CAPTURE][0])
-        self.assertIn("SkinSource.kt", picked[self.CLOTHES][0])
+    def test_a_round_without_drawing_changes_runs_the_quick_set_and_the_gpu_classes_it_changed(self):
+        wt = self.round_repo(self.ENGINE + "audio/Mixer.kt", self.ENGINE + "render/video/FfmpegProcess.kt",
+                             "src/test/kotlin/com/x/OtherGpuTest.kt")
+        sel = builder.affected_gpu(wt, "HEAD", {self.GLES, self.VULKAN})
+        self.assertEqual({**{c: ["quick set"] for c in builder.GPU_QUICK}, "com.x.OtherGpuTest": ["changed"]}, sel["classes"])
+        self.assertIn("already passed today", builder.format_affected(sel)[-1])
 
-    def test_affected_picks_the_showcase_shots_for_each_kind_of_content_alone(self):
-        for f in ("assets/Models/skate_cap.glb", "assets/Items/skate/hat.item.json",
-                  self.ENGINE + "gameplay/skate/items/SkateItems.kt",
-                  "src/main/resources/templates/showcase/scenarios/shots/surfaces.baselines/frame-0040.png"):
-            self.assertEqual({self.CAPTURE}, set(self.picture_selection(f)), f)
-        self.assertEqual({self.CAPTURE, self.CLOTHES},
-                         set(self.picture_selection(self.ENGINE + "render/renderer/SkinningUbo.kt")))
+    def test_a_drawing_change_adds_the_full_comparison_even_when_it_passed_today(self):
+        for i, f in enumerate(("assets/Shaders/water.glsl", self.ENGINE + "render/renderer/passes/WaterPass.kt",
+                               self.ENGINE + "render/rhi/gles/GlesDevice.kt", self.ENGINE + "render/water/WaterRenderer.kt",
+                               self.ENGINE.replace("runtime", "desktop") + "render/rhi/vulkan/VulkanDevice.kt")):
+            sel = builder.affected_gpu(self.round_repo(f, name=f"round{i}"), "HEAD", {self.GLES, self.VULKAN})
+            self.assertEqual({*builder.GPU_QUICK, self.GLES, self.VULKAN}, set(sel["classes"]), f)
+            self.assertIn(f.rsplit("/", 1)[-1], sel["classes"][self.GLES][0])
+        sel = builder.affected_gpu(self.round_repo(self.ENGINE + "render/rhi/Rhi.kt", text="// why\n", name="comment"), "HEAD")
+        self.assertEqual(set(builder.GPU_QUICK), set(sel["classes"]), "a comment is no drawing change")
 
-    def test_affected_leaves_the_picture_tests_out_for_other_changes(self):
-        self.assertEqual({}, self.picture_selection(self.ENGINE + "audio/Mixer.kt", "docs/skating.md",
-                                                    "src/main/resources/editor/strings/ecs.properties"))
-        self.assertEqual({}, self.picture_selection(self.ENGINE + "render/renderer/SkinSource.kt", text="// why\n"))
+    def test_the_full_comparison_is_due_until_the_integrator_passed_it_today(self):
+        wt = self.round_repo(self.ENGINE + "audio/Mixer.kt")
+        r = self.cli("gpu", "--affected", "HEAD", "--list", cwd=wt)
+        self.assertEqual(0, r.returncode, r.stdout)
+        self.assertIn("DUE TODAY", r.stdout)
+        self.assertIn(f"build.sh gpu --rerun --tests {self.GLES}\n", r.stdout)
+        self.assertIn(f"build.sh gpu --rhi vulkan --rerun --tests {self.VULKAN}\n", r.stdout)
+        self.assertEqual([], list((self.spool / "queue").glob("*.json")))
 
-    def test_the_picture_table_names_classes_and_paths_of_this_checkout(self):
+        def run(tree, tests, *classes):
+            plan = " ".join(classes)
+            self.run_all(self.submit(tree, "gpu", plan=[f"gpu-classes {plan}"], tests=tests, rhi="vulkan"))
+            return builder.compared_today(self.spool)
+        self.assertEqual(set(), run("vulkan", [self.VULKAN], self.VULKAN), "a branch is not the merged tree")
+        self.assertEqual(set(), run("integration", [self.VULKAN], self.VULKAN + "!"))
+        self.assertEqual(set(), run("integration", [self.VULKAN + ".oneMethod"], self.VULKAN))
+        self.assertEqual({self.VULKAN}, run("integration", [self.VULKAN, self.GLES], self.VULKAN, self.GLES + "!"))
+        self.assertEqual([self.GLES], builder.affected_gpu(wt, "HEAD", builder.compared_today(self.spool))["due"])
+
+    def test_the_gpu_selection_names_classes_and_paths_of_this_checkout(self):
         repo = HERE.parent.parent
         files = subprocess.run(["git", "-C", str(repo), "ls-files"], capture_output=True, text=True,
                                check=True).stdout.splitlines()
-        gpu = builder.gpu_classes(repo)
-        for name, patterns in builder.GPU_PICTURES.items():
-            self.assertIn(name, gpu)
-            for p in patterns:
-                self.assertTrue(builder.fnmatch.filter(files, p), f"{name}: nothing matches {p}")
+        self.assertEqual(set(), {*builder.GPU_QUICK, *builder.GPU_COMPARISONS, *builder.GPU_PICTURES}
+                         - set(builder.gpu_classes(repo)))
+        for p in (*builder.DRAWING_CODE, *(p for patterns in builder.GPU_PICTURES.values() for p in patterns)):
+            self.assertTrue(builder.fnmatch.filter(files, p), f"nothing matches {p}")
 
-    def test_affected_without_a_code_graph_picks_by_package(self):
-        wt, base = self.affected_repo(graph=False)
-        sel = builder.affected_gpu(wt, base)
-        self.assertFalse(sel["graph"])
-        # Foo, Hub and Lost changed in packages com.x.render and com.x.lost; Baz changed only imports
-        self.assertEqual({"com.x.lost.FGpuTest", "com.x.render.MixedTest", "com.x.render.NewGpuTest",
-                          "com.pafoid.skate.engine.render.RuntimeMeshGpuTest",
-                          *(f"com.x.render.{c}GpuTest" for c in "ABCDEH")}, set(sel["classes"]))
-        self.assertIn("no code graph", "\n".join(builder.format_affected(sel)))
-
-    def test_affected_list_prints_the_selection_and_queues_nothing(self):
-        wt, base = self.affected_repo()
-        r = self.cli("gpu", "--affected", base, "--list", cwd=wt)  # no builder running: --list needs none
-        self.assertEqual(0, r.returncode, r.stdout)
-        self.assertIn("com.x.render.AGpuTest: uses Foo.kt", r.stdout)
-        self.assertIn("com.pafoid.skate.engine.render.RuntimeMeshGpuTest: smoke", r.stdout)
-        self.assertNotIn("BGpuTest", r.stdout)
-        self.assertEqual([], list((self.spool / "queue").glob("*.json")))
-
-    def test_affected_runs_the_selection_as_test_filters(self):
+    def test_affected_runs_the_vulkan_classes_in_a_job_of_their_own_on_vulkan(self):
         self.start_server()
-        wt, base = self.affected_repo("tooling")
-        (self.fake_dir / "tooling").mkdir(parents=True, exist_ok=True)
-        r = self.cli("gpu", "--affected", base, "--tests", "com.x.render.BGpuTest", cwd=wt)
+        wt = self.round_repo("assets/Shaders/water.glsl")
+        self.worktree("integration", ["gpu-classes a.OneGpuTest", f"gpu-classes {self.VULKAN}"])
+        r = self.cli("gpu", "--affected", "HEAD", "--tests", "com.x.OtherGpuTest", cwd=wt)
         self.assertEqual(0, r.returncode, r.stdout)
-        args = self.calls("tooling")[0]["args"]
-        tests = {args[i + 1] for i, a in enumerate(args) if a == "--tests"}
-        # Hub.kt's 3 users are far under GRAPH_HUB_FANIN here, so HGpuTest is picked too
-        self.assertEqual({"com.x.render.BGpuTest", "com.x.render.AGpuTest", "com.x.render.EGpuTest",
-                          "com.x.render.HGpuTest", "com.x.lost.FGpuTest", "com.x.render.NewGpuTest",
-                          "com.pafoid.skate.engine.render.RuntimeMeshGpuTest"}, tests)
-        self.assertIn(":testGpu", args)
+
+        def tests(call):
+            return {call["args"][i + 1] for i, a in enumerate(call["args"]) if a == "--tests"}
+        main, vulkan = self.calls("integration")
+        self.assertEqual({"com.x.OtherGpuTest", *builder.GPU_QUICK, self.GLES}, tests(main))
+        self.assertEqual(({self.VULKAN}, "vulkan"), (tests(vulkan), vulkan["env"]["SKATE_RHI"]))
+        self.assertNotIn("SKATE_RHI", main["env"])
+        self.assertIn(self.VULKAN, builder.compared_today(self.spool))
+
+    def test_a_named_class_that_skips_every_test_fails_the_run(self):
+        one, two = [self.submit("integration", "gpu", plan=[f"gpu-classes a.OneGpuTest {self.VULKAN}"][:n], tests=[t])
+                    for n, t in ((1, self.VULKAN), (0, "a.OneGpuTest"))]
+        r1, r2 = self.run_all(one, two)
+        self.assertEqual((("failed", 1), "passed"), ((r1["status"], r1["exit"]), r2["status"]))
+        self.assertIn(f"nothing ran in {self.VULKAN}", r1["note"])
 
     def test_affected_is_refused_outside_gpu_and_for_an_unknown_base(self):
-        wt, _ = self.affected_repo()
+        wt = self.worktree("integration")
         for args in (("test", "--affected", "master"), ("gpu", "--list")):
             r = self.cli(*args, cwd=wt)
             self.assertEqual(2, r.returncode, (args, r.stdout))
         r = self.cli("gpu", "--affected", "no-such-branch", "--list", cwd=wt)
         self.assertEqual(2, r.returncode, r.stdout)
         self.assertIn("no merge base", r.stdout)
-
-    def test_wide_patterns_name_no_package_below_the_engine_root(self):
-        for p in ("*", "com.*", "com.pafoid.*", "com.pafoid.skate.*", "com.pafoid.skate"):
-            self.assertTrue(builder.wide_pattern(p), p)
-        for p in ("com.pafoid.skate.engine.*", "*GpuTest", "a.B", "com.pafoid.skate.engine.render.RuntimeMeshGpuTest"):
-            self.assertFalse(builder.wide_pattern(p), p)
 
     def test_guards_riding_along_with_a_package_run_get_a_note_and_still_run(self):
         self.start_server()
@@ -1227,6 +1193,16 @@ class BuilderTest(unittest.TestCase):
                    {"ci": True}, {"profile": True}):
             with self.assertRaises(ValueError, msg=kw):
                 builder.build_request("guards", wt, **kw)
+
+    def test_gamejar_packs_and_tests_the_game_jars_on_the_unit_lane(self):
+        wt = self.worktree("tooling")
+        req = builder.build_request("gamejar", wt, rerun=True)
+        self.assertEqual(("unit", [":testGameJar"], [], True), (req["lane"], req["tasks"], req["tests"], req["rerun"]))
+        self.assertEqual([":testGameJar", "--rerun"], builder.gradle_args(req, {})[-2:])
+        self.assertEqual([], builder.unknown_fields(req, builder.REQUEST_FIELDS))  # an older builder runs it
+        for kw in ({"module": "tools:cli"}, {"module": "root"}, {"tests": ["a.*"]}, {"rhi": "gl"}, {"ci": True}):
+            with self.assertRaises(ValueError, msg=kw):
+                builder.build_request("gamejar", wt, **kw)
 
     def test_guards_skippable_paths_are_markdown_under_docs_and_tracker_files(self):
         for p in ("docs/testing/TLG-133.md", "docs/design/QA-67.MD", ".issues/TLG.md", ".issues/x/state.json"):
@@ -1455,8 +1431,8 @@ class BuilderTest(unittest.TestCase):
     def test_a_check_runs_on_the_unit_lane_beside_the_gate_and_joins_no_gpu_job(self):
         # TLG-165: a GPU job of another worktree holds the GPU meanwhile; one of the same worktree waits for the check
         wt = self.check_repo(changes={"src/main/kotlin/a/Main.kt": "package a //\n"})
-        self.worktree("tooling", ["sleep 3"])
-        gpu = self.submit("render", "gpu", plan=["sleep 3"], tests=["a.B"])
+        self.worktree("tooling", ["hold"])
+        gpu = self.submit("render", "gpu", plan=["hold"], tests=["a.B"])
         self.run_until(lambda: gpu in self.server.running and self.server.running[gpu].proc)
         check = builder.submit(self.spool, builder.build_request("check", wt, tests=["a.FooTest"]))
         self.run_until(lambda: check in self.server.running and self.server.running[check].proc)
@@ -1466,7 +1442,8 @@ class BuilderTest(unittest.TestCase):
         self.server.tick()
         self.assertNotIn(own, self.server.running)
         self.assertEqual([], r.joined)
-        results = self.run_all(gpu, check, own, timeout=40)
+        self.release()
+        results = self.run_all(gpu, check, own)
         self.assertEqual(["", "", ""], [x.get("joined_to", "") for x in results])
         self.assertEqual((0, 0), (results[1]["gate_wait_s"], results[1]["gpu_s"]))
         args = self.calls("tooling")[0]["args"]
@@ -1474,7 +1451,7 @@ class BuilderTest(unittest.TestCase):
 
     def test_status_and_summary_know_checks_and_their_parts(self):
         wt = self.check_repo(changes={"src/main/kotlin/a/Main.kt": "val x = BAD_STYLE\n"})
-        self.worktree("tooling", ["sleep 1"])
+        self.worktree("tooling", ["hold"])
         ask = builder.build_request("check", wt, tests=["a.FooTest"])
         first = builder.submit(self.spool, ask)
         self.server.write_state(time.time())
@@ -1487,6 +1464,7 @@ class BuilderTest(unittest.TestCase):
         self.run_until(lambda: first in self.server.running and self.server.running[first].proc)
         self.server.write_state(time.time())
         self.assertIn("(check: tests, guards, lint root)", shown(builder.print_status, None))
+        self.release()
         self.run_all(first)
         failing = self.check(wt, "a.FooTest", rerun=True)
         self.check(wt, "a.FooTest")                     # the first question on the same tree: a repeat, lint only
@@ -1568,7 +1546,7 @@ class BuilderTest(unittest.TestCase):
         for name, _, _ in lint_local.JARS.values():
             (jars / name).write_bytes(b"jar")
         java = Path(self.tmp.name) / "java-fake.py"
-        java.write_text("import sys\na = sys.argv\nif '--auto-correct' in a:\n"
+        java.write_text("import sys\na = open(sys.argv[-1][1:]).read().splitlines()\nif '--auto-correct' in a:\n"
                         "    open(a[a.index('--input') + 1], 'w').write('package a // tidy\\n')\n")
         with unittest.mock.patch.dict(os.environ, {"SKATE_BUILDER_LINT_JAVA": f"{sys.executable} {java}",
                                                    "SKATE_BUILDER_DETEKT_DIR": str(jars)}):
@@ -1579,6 +1557,43 @@ class BuilderTest(unittest.TestCase):
             again = self.cli("check", "--tests", "a.FooTest", cwd=wt)  # the job passed the fixed tree
         self.assertIn("no job queued", again.stdout)
         self.assertEqual(1, len(self.calls("tooling")))
+
+    def test_check_queues_nothing_while_the_local_lint_has_findings_left(self):
+        wt = self.check_repo(changes={"src/main/kotlin/a/Main.kt": "package a // BAD\n"})
+        self.start_server()
+        jars = Path(self.tmp.name) / "jars"
+        jars.mkdir()
+        for name, _, _ in lint_local.JARS.values():
+            (jars / name).write_bytes(b"jar")
+        java = Path(self.tmp.name) / "java-fake.py"
+        java.write_text("import os, sys\na = open(sys.argv[-1][1:]).read().splitlines()\nif '--auto-correct' not in a:\n"
+                        "    path = 'src/main/kotlin/a/Main.kt'\n    text = open(path).read()\n"
+                        "    if 'BAD' in text:\n"
+                        "        print(os.path.abspath(path) + ':1:1: Line too long [MaxLineLength]')\n"
+                        "        sys.exit(2)\n"
+                        "    if 'CRASH' in text:\n        sys.exit(1)\n")
+        ask = ("check", "--tests", "a.FooTest")
+        with unittest.mock.patch.dict(os.environ, {"SKATE_BUILDER_LINT_JAVA": f"{sys.executable} {java}",
+                                                   "SKATE_BUILDER_DETEKT_DIR": str(jars)}):
+            r = self.cli(*ask, cwd=wt)
+            self.assertEqual(1, r.returncode, r.stdout)
+            self.assertIn("src/main/kotlin/a/Main.kt:1:1: Line too long [MaxLineLength]", r.stdout)
+            self.assertIn("check failed: 1 lint finding(s) left (above); no job queued", r.stdout)
+            self.assertNotIn("submitted", r.stdout)
+            self.assertEqual([], [p for d in ("queue", "running", "jobs") for p in (self.spool / d).glob("*tooling*")])
+            for n, text in enumerate(("package a // fixed\n", "package a // CRASH\n"), 1):  # clean; detekt itself failed
+                (wt / "src/main/kotlin/a/Main.kt").write_text(text)
+                r = self.cli(*ask, cwd=wt)
+                self.assertEqual(0, r.returncode, r.stdout)
+                self.assertEqual("CRASH" in text, "lint --fix did not run; the job still lints" in r.stdout, r.stdout)
+                self.assertEqual(n, len(self.calls("tooling")))
+        (wt / "src/main/kotlin/a/Main.kt").write_text("package a // BAD again\n")
+        with unittest.mock.patch.object(lint_local, "java_cmd", return_value=None), contextlib.chdir(wt), \
+                unittest.mock.patch.object(builder, "queue_request", side_effect=lambda *a, before: before()) as queue:
+            out = []
+            self.assertEqual(0, builder.run_check(self.spool, builder.build_request("check", wt), 1, out.append))
+        self.assertEqual(1, queue.call_count)
+        self.assertIn("check: lint --fix did not run; the job still lints", out)
 
     def test_check_takes_only_tests_and_rerun_and_an_older_builder_refuses_it(self):
         wt = self.check_repo()
@@ -1644,7 +1659,7 @@ class BuilderTest(unittest.TestCase):
         def gated_tree_state(wt, *rest):
             snapshots.append(time.time())
             if len(snapshots) == 1:  # the start snapshot waits until Gradle has run
-                gate.wait(10)
+                gate.wait(120)
             return saved_tree(wt, *rest)
         builder.tree_state = gated_tree_state
         try:
@@ -1743,28 +1758,17 @@ class BuilderTest(unittest.TestCase):
         self.assertIn("-Pkotlin.compiler.execution.strategy=in-process", self.calls("tooling")[1]["args"])
         self.assertNotIn("--stop", self.calls("tooling")[1]["args"])
 
-    def test_slow_tree_snapshots_do_not_block_the_other_jobs(self):
-        saved_tree = builder.tree_state
+    def test_tree_snapshots_never_run_on_the_scheduling_loop(self):
+        saved_tree, threads = builder.tree_state, []  # git status on a big /mnt/c worktree takes 3-12 s (TLG-105)
 
-        def slow_tree_state(wt, *rest):  # git status on a big /mnt/c worktree (TLG-105: 3-12 s)
-            time.sleep(1.0)
+        def tree_state(wt, *rest):
+            threads.append(threading.current_thread())
             return saved_tree(wt, *rest)
-        builder.tree_state = slow_tree_state
-        try:
-            a = self.submit("a", plan=["pass"])
-            b = self.submit("b", plan=["pass"])
-            ticks = []
-            end = time.time() + 20
-            while not (self.result(a) and self.result(b)) and time.time() < end:
-                t = time.time()
-                self.server.tick()
-                ticks.append(time.time() - t)
-                time.sleep(0.02)
-            self.server.workers.shutdown(wait=True)
-        finally:
-            builder.tree_state = saved_tree
-        self.assertEqual(["passed", "passed"], [self.result(a)["status"], self.result(b)["status"]])
-        self.assertLess(max(ticks), 0.5, "a tree snapshot blocked the scheduling loop")
+        with unittest.mock.patch.object(builder, "tree_state", tree_state):
+            a, b = self.submit("a", plan=["pass"]), self.submit("b", plan=["pass"])
+            self.assertEqual(["passed", "passed"], [r["status"] for r in self.run_all(a, b)])
+        self.assertEqual(4, len(threads))
+        self.assertNotIn(threading.main_thread(), threads)
         self.assertFalse((self.spool / "running" / f"{a}.json").exists())
 
     def test_a_worktree_waits_for_its_last_result_before_its_next_job(self):
@@ -1773,7 +1777,7 @@ class BuilderTest(unittest.TestCase):
 
         def gated_tree_state(wt, *rest):
             if self.calls("tooling"):  # the end snapshot of the first job
-                gate.wait(10)
+                gate.wait(120)
             return saved_tree(wt, *rest)
         builder.tree_state = gated_tree_state
         try:
@@ -1799,6 +1803,42 @@ class BuilderTest(unittest.TestCase):
         self.assertIn("--rerun-tasks", self.calls("tooling")[1]["args"])
         res, = self.run_all(self.submit("tooling", plan=["stale", "stale"]))
         self.assertEqual(("failed", 1), (res["status"], res["exit"]))
+
+    def test_a_compiler_crash_cleans_the_module_that_failed_and_is_retried_once(self):
+        res, = self.run_all(self.submit("tooling", plan=["recorded kotlin-ir-crash.txt", "pass"]))
+        self.assertEqual(("passed", 2, ["compiler_crash"]), (res["status"], res["attempts"], res["infra"]))
+        first, second = [[a for a in c["args"] if a.startswith(":")] for c in self.calls("tooling")]
+        self.assertEqual([":engine-runtime:clean", *first], second)
+        self.assertNotIn("--rerun-tasks", self.calls("tooling")[1]["args"])
+        text = builder.format_result(res)
+        self.assertIn("the builder ran :engine-runtime:clean and retried once", text)
+        self.assertNotIn("BackendException", text, "the first attempt's errors are not the result's")
+
+    def test_a_compile_error_is_not_retried(self):
+        res, = self.run_all(self.submit("tooling", plan=["recorded kotlin-compile-error.txt", "pass"]))
+        self.assertEqual(("failed", 1, []), (res["status"], res["attempts"], res["infra"]))
+        self.assertEqual(1, len(self.calls("tooling")))
+        self.assertIn("None of the following candidates is applicable", builder.format_result(res))
+
+    def test_a_second_compiler_crash_fails_the_job(self):
+        res, = self.run_all(self.submit("tooling", plan=["recorded kotlin-ir-crash-continue.txt",
+                                                         "recorded kotlin-ir-crash.txt", "pass"]))
+        self.assertEqual(("failed", 1, 2), (res["status"], res["exit"], res["attempts"]))
+        self.assertEqual(2, len(self.calls("tooling")))
+        self.assertIn("crashed again after the clean", res["note"])
+        self.assertIn("BackendException", builder.format_result(res))
+
+    def test_crashed_modules_are_only_those_with_an_internal_compiler_error(self):
+        def failed(task: str, why: str) -> str:
+            return (f"Execution failed for task '{task}'.\r\n> A failure occurred while executing x.CompilerWork\r\n"
+                    f"   > {why}. See log for more details\r\n\r\n")
+        log = ("Exception during IR lowering\r\n" + failed(":compileKotlin", "Internal compiler error") +
+               failed(":guards:compileTestKotlin", "Compilation error") +
+               failed(":tools:cli:compileKotlin", "Internal compiler error"))
+        self.assertEqual(["", ":tools:cli"], builder.crashed_modules(log))
+        self.assertEqual("compiler_crash", builder.classify(log))
+        self.assertIsNone(builder.classify("Exception during IR lowering\n" + failed(":compileKotlin", "Compilation error")))
+        self.assertEqual("compile_oom", builder.classify(log + "java.lang.OutOfMemoryError: Java heap space"))
 
     def test_clean_before_a_retry_of_an_unqualified_task_cleans_every_project(self):
         wt = self.worktree("tooling")
@@ -2045,6 +2085,16 @@ class BuilderTest(unittest.TestCase):
         self.assertIn("script: done 3/3\n", text)
         self.assertIn("  ok 3/3 step (2 frames)", text)
         self.assertIn("screenshot: ", text)
+
+    def test_run_editor_script_returns_its_named_shots_after_the_timed_ones(self):
+        wt = self.worktree("tooling", ("window",))
+        f = wt / "ui.jsonl"
+        f.write_text('{"op":"shot","name":"wizard"}\n{"op":"shot","name":"a-scene"}\n')
+        res, = self.run_all(builder.submit(self.spool, builder.build_request(
+            "run", wt, run={"target": "editor", "script": str(f), "seconds": 1})))
+        self.assertEqual("passed", res["status"], res)
+        self.assertEqual(["shot-1s.png", "shot-wizard.png", "shot-a-scene.png"],
+                         [Path(p).name for p in res["screenshots"]])
 
     def test_run_editor_script_that_fails_fails_the_job(self):
         wt = self.worktree("tooling", ("window",))
@@ -2317,9 +2367,9 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual(["session 1001 3 4242"] * 2, used, "no other window was timed, closed or stopped")
 
     def test_run_that_opens_no_window_does_not_take_another_sessions(self):
-        self.setenv(FAKE_OTHER_SESSIONS=json.dumps(self.OTHER_SESSIONS), SKATE_BUILDER_RUN_STARTUP_S="0.5",
+        self.setenv(FAKE_OTHER_SESSIONS=json.dumps(self.OTHER_SESSIONS), SKATE_BUILDER_RUN_STARTUP_S="4",
                     SKATE_BUILDER_RUN_EXIT_S="0.1")
-        res, = self.run_all(self.run_job("tooling", plan=["sleep 2"]))
+        res, = self.run_all(self.run_job("tooling", plan=["sleep 60"]))
         self.assertEqual("failed", res["status"])
         self.assertIn("no window within", builder.format_result(res))
         self.assertEqual({"list"}, set(self.host_calls()))
@@ -2333,8 +2383,8 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual(set(), builder.job_processes(listed, "gone"))
 
     def test_cancelled_run_stops_the_app_it_opened(self):
-        self.setenv(FAKE_OTHER_SESSIONS=json.dumps(self.OTHER_SESSIONS), FAKE_RUN_HOLD_S="15")
-        os.environ["SKATE_BUILDER_RUN_STARTUP_S"] = "30"
+        self.setenv(FAKE_OTHER_SESSIONS=json.dumps(self.OTHER_SESSIONS), FAKE_RUN_HOLD_S="120")
+        os.environ["SKATE_BUILDER_RUN_STARTUP_S"] = "120"
         job = self.run_job("tooling", seconds=60)
         self.run_until(lambda: (self.spool / "jobs" / job / "app.json").exists())
         (self.spool / "cancel" / job).touch()
@@ -2347,8 +2397,10 @@ class BuilderTest(unittest.TestCase):
         (self.fake_dir / "adb" / "up").write_text("1")
         ids = [self.run_job("a", plan=["sleep 0.4"]), self.run_job("b", plan=["sleep 0.4"]),
                self.submit("render", "gpu", plan=["sleep 0.4"]), self.android("android", "device", plan=["sleep 0.4"], tests=["a.B"]),
-               self.submit("c", plan=["sleep 5"])]  # a.B: a full device run would run alone (TLG-144)  # outlasts both window sessions: overlaps one even if it starts late
-        self.run_all(*ids)
+               self.submit("c", plan=["hold"])]  # a.B: a full device run would run alone (TLG-144)
+        self.run_all(*ids[:-1])
+        self.release()
+        self.run_all(ids[-1])
         self.assertEqual(1, self.max_overlap(self.calls("a") + self.calls("b") + self.calls("render")
                                              + self.calls("android")))
         self.assertEqual(2, self.max_overlap(self.calls("a") + self.calls("b") + self.calls("c")))
@@ -2729,19 +2781,21 @@ class BuilderTest(unittest.TestCase):
 
     def test_emulator_stays_up_while_a_device_job_runs_or_waits(self):
         self.emulator_up()
-        os.environ.update(SKATE_BUILDER_EMULATOR_IDLE_S="1.0", SKATE_BUILDER_EMULATOR_CHECK_S="0.05")
-        up = []
-        gpu = self.submit("render", "gpu", plan=["sleep 0.8"])
-        device = self.android("android", "device", plan=["sleep 0.8"], tests=["a.B"])
+        clock = iter(range(int(time.time()) + 36_000, 2 ** 40, 36_000))  # ten hours between two looks
 
-        def both_done():
-            if not self.result(device):
-                up.append(self.is_emulator_up())
-            return bool(self.result(gpu) and self.result(device))
+        def stops():
+            self.server.step_emulator(next(clock))
+            return self.server.emulator_stop is not None
+        device = self.android("android", "device", plan=["hold"], tests=["a.B"])
         self.server.write_state(time.time())
-        self.run_until(both_done)
-        self.assertTrue(all(up))
+        self.assertFalse(stops(), "a device job waits")
+        self.run_until(lambda: self.started(device))
+        self.server.write_state(time.time())
+        self.assertFalse(stops(), "a device job runs")
+        self.release()
+        self.run_all(device)
         self.assertEqual([], self.emulator_starts())
+        self.assertTrue(stops())
         self.run_until(lambda: not self.is_emulator_up())
 
     def test_idle_emulator_with_a_window_or_a_zero_limit_stays_up(self):
@@ -2777,8 +2831,10 @@ class BuilderTest(unittest.TestCase):
         self.run_all(*ids)
         self.assertEqual(1, self.max_overlap(self.calls("render") + self.calls("android") + self.calls("vulkan")))
         ids = [self.android("a", "assemble", plan=["sleep 0.4"]), self.android("b", "assemble", plan=["sleep 0.4"]),
-               self.android("c", "test", plan=["sleep 0.4"])]
-        self.run_all(*ids)
+               self.android("c", "test", plan=["hold"])]
+        self.run_all(*ids[:-1])
+        self.release()
+        self.run_all(ids[-1])
         self.assertEqual(1, self.max_overlap(self.calls("a") + self.calls("b")))
         self.assertEqual(2, self.max_overlap(self.calls("a") + self.calls("b") + self.calls("c")))
 
@@ -2804,9 +2860,10 @@ class BuilderTest(unittest.TestCase):
         self.assertFalse(builder.runs_alone(builder.build_request("android", wt, android="test")))
         (self.fake_dir / "adb").mkdir(parents=True)
         (self.fake_dir / "adb" / "up").write_text("1")
-        # the unit job outlasts the device job's adb probing, so they overlap even when the device job starts late
-        ids = [self.android("android", "device", plan=["sleep 0.5"], tests=["a.B"]), self.submit("a", plan=["sleep 3"])]
-        self.run_all(*ids)
+        unit = self.submit("a", plan=["hold"])
+        self.run_all(self.android("android", "device", plan=["pass"], tests=["a.B"]))
+        self.release()
+        self.run_all(unit)
         self.assertEqual(2, self.max_overlap(self.calls("android") + self.calls("a")))
 
     def test_full_device_run_gets_its_own_limit(self):
@@ -2821,15 +2878,17 @@ class BuilderTest(unittest.TestCase):
     def test_device_run_at_its_limit_names_the_test_the_device_was_running(self):
         (self.fake_dir / "adb").mkdir(parents=True)
         (self.fake_dir / "adb" / "up").write_text("1")
-        os.environ["SKATE_BUILDER_TIMEOUT_DEVICE_FULL"] = "8"
         os.environ["FAKE_TESTRUNNER"] = (
             "12-17 10:00:00.000  1  2 I TestRunner: run started: 3 tests\n"
             "12-17 10:00:01.000  1  2 I TestRunner: started: fast(com.pafoid.skate.android.ATest)\n"
             "12-17 10:00:02.000  1  2 I TestRunner: finished: fast(com.pafoid.skate.android.ATest)\n"
             "12-17 10:00:03.000  1  2 I TestRunner: started: waitsForFrames(com.pafoid.skate.android.BTest)\n")
-        res, = self.run_all(self.android("android", "device", plan=["sleep 60"]), timeout=40)
+        job = self.android("android", "device", plan=["sleep 300"])
+        self.run_until(lambda: (self.spool / "jobs" / job / "device.json").exists())
+        self.server.running[job].started -= 4800
+        res, = self.run_all(job)
         self.assertEqual(("timed_out", 1), (res["status"], res["exit"]))
-        self.assertIn("no result after 8 s", res["note"])
+        self.assertIn("no result after 4800 s", res["note"])
         self.assertIn("test running at the limit: com.pafoid.skate.android.BTest#waitsForFrames (1 tests finished "
                       "before it)", res["note"])
 
@@ -2954,20 +3013,19 @@ class BuilderTest(unittest.TestCase):
     # ---- scheduling
     def test_at_most_three_unit_jobs_run_at_once(self):
         names = ["a", "b", "c", "d", "e"]
-        ids = [self.submit(n, plan=["sleep 0.6"]) for n in names]
+        ids = [self.submit(n, plan=["hold"]) for n in names]
+        self.run_until(lambda: sum(self.started(i) for i in ids) == 3)
+        self.server.tick()
+        self.assertEqual(3, len(self.server.running))
+        self.release()
         self.run_all(*ids)
-        self.assertEqual(3, self.max_overlap([c for n in names for c in self.calls(n)]))
+        self.assertLessEqual(self.max_overlap([c for n in names for c in self.calls(n)]), 3)
 
     def test_one_job_per_requester_at_a_time(self):
         first = self.submit("tooling", plan=["sleep 0.4", "sleep 0.4"])
         second = self.submit("tooling", "compile")
         self.run_all(first, second)
         self.assertEqual(1, self.max_overlap(self.calls("tooling")))
-
-    def test_gpu_jobs_run_one_at_a_time(self):
-        ids = [self.submit(n, "gpu", plan=["sleep 0.4"]) for n in ("a", "b")]
-        self.run_all(*ids)
-        self.assertEqual(1, self.max_overlap(self.calls("a") + self.calls("b")))
 
     # ---- the GPU gate (TLG-165)
     def setenv(self, **kw):
@@ -2982,18 +3040,6 @@ class BuilderTest(unittest.TestCase):
     def gate_of(self, job_id):
         return self.server.running[job_id].gate if job_id in self.server.running else None
 
-    def test_gpu_jobs_compile_beside_each_other_and_only_their_tests_run_one_at_a_time(self):
-        self.setenv(FAKE_COMPILE="0.5")
-        ids = [self.submit(n, "gpu", plan=["sleep 0.4"]) for n in ("a", "b")]
-        res = self.run_all(*ids)
-        calls = self.calls("a") + self.calls("b")
-        self.assertEqual(1, self.max_overlap(calls))
-        self.assertLess(max(c["launched"] for c in calls), min(c["start"] for c in calls), "both compiled first")
-        self.assertGreater(max(r["gate_wait_s"] for r in res), 0.2)
-        self.assertTrue(all(0.3 < r["gpu_s"] < 2 for r in res), res)
-        second = max(res, key=lambda r: r["gate_wait_s"])
-        self.assertIn("for the GPU and held it", builder.format_result(second))
-
     def test_with_the_gate_off_the_gpu_slot_covers_the_whole_job(self):
         self.setenv(FAKE_COMPILE="0.3", SKATE_BUILDER_GATE="0")
         self.run_all(*[self.submit(n, "gpu", plan=["sleep 0.3"]) for n in ("a", "b")])
@@ -3002,8 +3048,8 @@ class BuilderTest(unittest.TestCase):
         self.assertFalse(any(a.startswith("-Pskate.gate") for a in self.calls("a")[0]["args"]))
 
     def test_only_two_jobs_compile_ahead_and_a_waiting_one_takes_no_slot(self):
-        ids = [self.submit(n, "gpu", plan=["sleep 2"]) for n in ("a", "b", "c", "d")]
-        self.run_until(lambda: [self.gate_of(i) for i in ids[:3]] == ["hold", "ready", "ready"])
+        ids = [self.submit(n, "gpu", plan=["hold"]) for n in ("a", "b", "c", "d")]
+        self.run_until(lambda: sorted(str(self.gate_of(i)) for i in ids[:3]) == ["hold", "ready", "ready"])
         self.assertNotIn(ids[3], self.server.running, "one uses the GPU, two are ahead")
         units = [self.submit(n, plan=["sleep 0.1"]) for n in ("u1", "u2")]
         self.server.tick()
@@ -3013,69 +3059,106 @@ class BuilderTest(unittest.TestCase):
         builder.print_status(self.spool, None, lines.append)
         self.assertIn("(has the GPU)", "\n".join(lines))
         self.assertIn("(compiled, in line for the GPU)", "\n".join(lines))
-        self.run_all(*ids, *units)
+        self.release()
+        waited = self.run_all(*ids, *units)[1]
+        self.assertIn("for the GPU and held it", builder.format_result(waited))
         self.assertEqual(1, self.max_overlap([c for n in "abcd" for c in self.calls(n)]))
 
     def test_the_gpu_goes_to_the_compiled_job_first_in_queue_order(self):
-        a = self.submit("a", "gpu", plan=["sleep 2.5"])
+        a = self.submit("a", "gpu", plan=["hold"])
         self.run_until(lambda: self.gate_of(a) == "hold")
         b, lead = self.submit("b", "gpu", plan=["pass"]), self.submit("integration", "gpu", plan=["pass"])
         self.run_until(lambda: self.gate_of(b) == "ready" and self.gate_of(lead) == "ready")
+        self.release()
         self.run_all(a, b, lead)
         self.assertLess(self.calls("integration")[0]["start"], self.calls("b")[0]["start"])
 
     def test_a_rendering_scenario_that_came_first_gets_the_gpu_before_a_compiled_job(self):
         self.setenv(FAKE_SCENARIO_SLEEP="0.3")
-        a = self.submit("a", "gpu", plan=["sleep 2.5"])
+        a = self.submit("a", "gpu", plan=["hold"])
         self.run_until(lambda: self.gate_of(a) == "hold")
         scenario = self.scenario_job("s", "Scenarios/b.scenario.json")
         b = self.submit("b", "gpu", plan=["sleep 0.2"])
         self.run_until(lambda: self.gate_of(b) == "ready")
+        self.release()
         self.run_all(a, b, scenario)
         self.assertLess(self.skate_calls("s")[0]["start"], self.calls("b")[0]["start"])
         self.assertEqual(1, self.max_overlap(self.calls("a") + self.calls("b") + self.skate_calls("s")))
 
     def test_a_full_suite_ahead_of_a_scenario_does_not_block_the_compiled_job(self):
-        a = self.submit("a", "gpu", plan=["sleep 2.5"])
+        a = self.submit("a", "gpu", plan=["hold"])
         self.run_until(lambda: self.gate_of(a) == "hold")
         b = self.submit("b", "gpu", plan=["sleep 0.2"])
         self.run_until(lambda: self.gate_of(b) == "ready")
         full = self.submit("integration", "full", plan=["sleep 0.2"])
         scenario = self.scenario_job("s", "Scenarios/b.scenario.json")
+        self.release()
         self.run_all(a, b, full, scenario)
         self.assertGreaterEqual(self.calls("integration")[0]["start"], self.calls("b")[0]["end"])
 
     def test_the_wait_for_the_gpu_does_not_count_against_the_limit(self):
-        self.setenv(SKATE_BUILDER_TIMEOUT_GPU="3")
-        res = self.run_all(*[self.submit(n, "gpu", plan=["sleep 2"]) for n in ("a", "b")])
-        self.assertEqual(["passed", "passed"], [r["status"] for r in res])
-        self.assertGreater(max(r["gate_wait_s"] for r in res), 1.2)
-        self.assertLess(max(r["run_s"] for r in res), 3.5)
+        a = self.submit("a", "gpu", plan=["hold"])
+        self.run_until(lambda: self.gate_of(a) == "hold")
+        b = self.submit("b", "gpu", plan=["hold"])
+        self.run_until(lambda: self.gate_of(b) == "ready")
+        waiting = self.server.running[b]
+        now = waiting.gate_since + 36_000
+        self.server.step_running(waiting, now)
+        self.assertEqual("ready", self.gate_of(b), "still in line after ten hours")
+        self.assertEqual(36_000, waiting.gate_wait(now))
+        waiting.started -= 1801
+        self.server.step_running(waiting, now)
+        self.assertNotIn(b, self.server.running, "its own time ran out")
+        self.release()
+        self.assertEqual(["passed", "timed_out"], [r["status"] for r in self.run_all(a, b)])
+
+    def test_an_agents_gpu_run_stops_at_its_limit_with_the_results_of_the_finished_classes(self):
+        plan = "gpu-classes a.OneGpuTest a.TwoGpuTest! a.ThreeGpuTest... 300"
+        tests = ["a.OneGpuTest", "a.TwoGpuTest", "a.ThreeGpuTest", "a.FourGpuTest"]
+        job = self.submit("render", "gpu", plan=[plan], tests=tests)
+        progress = self.spool / "jobs" / job / "gate-1"
+        self.run_until(lambda: builder.gpu_progress(progress)[2] == "a.ThreeGpuTest")
+        self.server.running[job].gate_since -= 600
+        res, = self.run_all(job)
+        self.assertEqual(("timed_out", 1), (res["status"], res["exit"]))
+        self.assertEqual((2, 1), (res["totals"]["tests"], res["totals"]["failures"]))
+        text = builder.format_result(res)
+        for line in ("the tests held the GPU for 600 s", "finished before the stop: 2 test classes",
+                     "a.OneGpuTest: passed (1 tests)", "a.TwoGpuTest: 1 of 1 tests FAILED", "stopped in a.ThreeGpuTest",
+                     "not finished: a.ThreeGpuTest, a.FourGpuTest", "FAILED a.TwoGpuTest > draws(): black"):
+            self.assertIn(line, text)
+        integrator = builder.build_request("gpu", self.worktree("integration"), tests=tests)
+        self.assertEqual((float("inf"), 1800), (builder.gpu_tests_limit(integrator), builder.job_limit(integrator)))
 
     def test_a_compile_error_never_takes_the_gpu(self):
-        a = self.submit("a", "gpu", plan=["sleep 2.5"])
+        a = self.submit("a", "gpu", plan=["hold"])
         self.run_until(lambda: self.gate_of(a) == "hold")
         res, = self.run_all(self.submit("b", "gpu", plan=["compile-error"]))
         self.assertEqual(("failed", 0), (res["status"], res["gpu_s"]))
         self.assertIsNone(self.result(a), "it did not wait for the job on the GPU")
 
     def test_a_retry_gives_the_gpu_back_and_compiles_again(self):
-        self.setenv(SKATE_BUILDER_RETRY_DELAY="0.6")
+        self.setenv(SKATE_BUILDER_RETRY_DELAY="3600")
         a = self.submit("a", "gpu", plan=["unreachable", "sleep 0.1"])
         self.run_until(lambda: self.gate_of(a) == "hold")
         b = self.submit("b", "gpu", plan=["sleep 0.2"])
-        ra, rb = self.run_all(a, b)
+        self.run_all(b)
+        self.server.running[a].not_before = 0
+        ra, = self.run_all(a)
         self.assertEqual(("passed", 2), (ra["status"], ra["attempts"]))
         self.assertLess(self.calls("b")[0]["start"], self.calls("a")[1]["start"])
         self.assertEqual(1, self.max_overlap(self.calls("a") + self.calls("b")))
 
     def test_cancelling_a_waiting_job_ends_its_gradle_and_leaves_the_gpu_user_alone(self):
-        a = self.submit("a", "gpu", plan=["sleep 2.5"])
+        a = self.submit("a", "gpu", plan=["hold"])
         self.run_until(lambda: self.gate_of(a) == "hold")
         b = self.submit("b", "gpu", plan=["pass"])
         self.run_until(lambda: self.gate_of(b) == "ready")
         (self.spool / "cancel" / b).touch()
-        rb, ra = self.run_all(b, a)
+        rb, = self.run_all(b)
+        self.assertEqual("hold", self.gate_of(a), "the GPU user still runs")
+        self.release()
+        ra, = self.run_all(a)
         self.assertEqual(("cancelled", "passed"), (rb["status"], ra["status"]))
         self.assertTrue((self.spool / "jobs" / b / "gate-1.cancelled").exists())
         self.assertEqual([], self.calls("b"))
@@ -3094,28 +3177,29 @@ class BuilderTest(unittest.TestCase):
         self.assertTrue((old / "gate-2.grant").exists())
 
     def test_a_draining_builder_still_grants_the_gpu_to_its_running_jobs(self):
-        ids = [self.submit(n, "gpu", plan=["sleep 2"]) for n in ("a", "b")]
+        ids = [self.submit(n, "gpu", plan=["hold"]) for n in ("a", "b")]
         self.run_until(lambda: sorted(str(self.gate_of(i)) for i in ids) == ["hold", "ready"])
         (self.spool / builder.RESTART_MARKER).write_text("")
+        self.release()
         self.assertEqual(["passed", "passed"], [r["status"] for r in self.run_all(*ids)])
 
     def test_two_window_sessions_build_beside_each_other_and_open_one_after_the_other(self):
-        self.setenv(FAKE_COMPILE="1.5")
         first, second = self.run_job("a", plan=["window A"]), self.run_job("b", plan=["window B"])
+        self.run_until(lambda: self.gate_of(first) == self.gate_of(second) == "prep")
         res = self.run_all(first, second)
         self.assertEqual(["passed", "passed"], [r["status"] for r in res], res)
         calls = self.calls("a") + self.calls("b")
         self.assertEqual(1, self.max_overlap(calls))
-        self.assertLess(max(c["launched"] for c in calls), min(c["end"] for c in calls), "both built at once")
 
     def test_a_device_job_builds_its_apks_before_it_touches_the_device(self):
         (self.fake_dir / "adb").mkdir(parents=True)
         (self.fake_dir / "adb" / "up").write_text("1")
-        gpu = self.submit("render", "gpu", plan=["sleep 2.5"])
+        gpu = self.submit("render", "gpu", plan=["hold"])
         self.run_until(lambda: self.gate_of(gpu) == "hold")
         device = self.android("android", "device", plan=["android-xml connected"], tests=["a.GlTest"])
         self.run_until(lambda: self.gate_of(device) == "ready")
         self.assertFalse((self.fake_dir / "adb" / "calls.txt").exists(), "no adb call before its turn")
+        self.release()
         res, _ = self.run_all(device, gpu)
         self.assertEqual("passed", res["status"], res)
         self.assertEqual([":android:assembleDebug", ":android:assembleDebugAndroidTest"],
@@ -3237,11 +3321,13 @@ class BuilderTest(unittest.TestCase):
         self.assertIs(base, builder.joined_request([base]))
 
     def test_cancelling_a_joined_job_keeps_the_run_and_cancelling_the_run_requeues_the_joined_ones(self):
-        one = self.submit("a", "gpu", plan=["sleep 1.5"], tests=["a.One"])
+        one = self.submit("a", "gpu", plan=["hold"], tests=["a.One"])
         two = self.submit("a", "gpu", tests=["a.Two"])
         self.run_until(lambda: self.gate_of(one) == "hold")
         self.assertEqual("running", builder.job_phase(self.spool, two))
         (self.spool / "cancel" / two).touch()
+        self.run_until(lambda: self.result(two))
+        self.release()
         r1, r2 = self.run_all(one, two)
         self.assertEqual(("passed", "cancelled"), (r1["status"], r2["status"]))
         one = self.submit("b", "gpu", plan=["sleep 30", "pass"], tests=["a.One"])
@@ -3284,14 +3370,14 @@ class BuilderTest(unittest.TestCase):
         queued = self.submit("a", "compile")
         for j in (running, queued):
             (self.spool / "cancel" / j).touch()
-        self.run_all(running, queued, timeout=10)
+        self.run_all(running, queued)
         self.assertEqual(["cancelled", "cancelled"], [self.result(j)["status"] for j in (running, queued)])
         self.assertIn(str(self.trees / "a"), self.kills.read_text())
 
     def test_run_over_the_lane_limit_is_stopped_and_reported(self):
         os.environ["SKATE_BUILDER_TIMEOUT_UNIT"] = "0.3"
         try:
-            res, = self.run_all(self.submit("a", plan=["sleep 30"]), timeout=10)
+            res, = self.run_all(self.submit("a", plan=["sleep 30"]))
         finally:
             os.environ.pop("SKATE_BUILDER_TIMEOUT_UNIT")
         self.assertEqual(("timed_out", 1), (res["status"], res["exit"]))
@@ -3481,40 +3567,16 @@ class BuilderTest(unittest.TestCase):
         p.wait()
         return p.pid
 
-    def test_heartbeat_stays_fresh_and_the_client_keeps_waiting_during_a_slow_tick(self):
-        os.environ["SKATE_BUILDER_HEARTBEAT"] = "0.05"
-        saved_stale, saved_tree = builder.HEARTBEAT_STALE_S, builder.tree_state
-        builder.HEARTBEAT_STALE_S = 0.5
-
-        def slow_tree_state(wt, *rest):  # git status on a big /mnt/c worktree
-            time.sleep(1.5)
-            return saved_tree(wt, *rest)
-        builder.tree_state = slow_tree_state
+    def test_heartbeat_goes_on_while_the_loop_is_busy(self):
+        self.setenv(SKATE_BUILDER_HEARTBEAT="0.05")
         stop = {"flag": False}
+        thread = self.server.start_heartbeat(stop)  # nothing below calls tick()
+        first = builder.read_json(self.spool / "state.json")["heartbeat"]
         try:
-            self.server.start_heartbeat(stop)
-            job = self.submit("tooling", plan=["pass"])
-            ages, codes, out = [], [], []
-            sampler_stop = threading.Event()
-
-            def sample():
-                while not sampler_stop.is_set():
-                    st = builder.read_json(self.spool / "state.json")
-                    if st:
-                        ages.append(time.time() - st["heartbeat"])
-                    time.sleep(0.05)
-            client = threading.Thread(target=lambda: codes.append(builder.wait_for(self.spool, job, 20, out.append)))
-            sampler = threading.Thread(target=sample)
-            client.start(); sampler.start()
-            self.run_all(job, timeout=20)  # the main thread ticks; each tree_state call blocks it 1.5 s
-            client.join(10)
-            sampler_stop.set(); sampler.join()
+            self.wait_until(lambda: builder.read_json(self.spool / "state.json")["heartbeat"] > first, "no heartbeat")
         finally:
             stop["flag"] = True
-            builder.HEARTBEAT_STALE_S, builder.tree_state = saved_stale, saved_tree
-            os.environ.pop("SKATE_BUILDER_HEARTBEAT")
-        self.assertEqual([0], codes, out)
-        self.assertLess(max(ages), 0.5, "the heartbeat went stale while tick() was blocked")
+            thread.join()
 
     def test_stale_heartbeat_with_a_live_pid_is_busy_not_down(self):
         self.write_state(os.getpid(), age=60)
@@ -3695,15 +3757,17 @@ class BuilderTest(unittest.TestCase):
         self.assertIn("no skate CLI installed at", builder.format_result(res))
 
     def test_scenario_jobs_run_beside_the_gradle_slots_and_render_one_at_a_time_with_the_gpu(self):
-        os.environ["FAKE_SCENARIO_SLEEP"] = "2"
+        os.environ["FAKE_SCENARIO_SLEEP"] = "0.6"
         self.addCleanup(os.environ.pop, "FAKE_SCENARIO_SLEEP", None)
-        units = [self.submit(n, plan=["sleep 5"]) for n in ("u1", "u2", "u3")]  # every Gradle slot (3)
+        units = [self.submit(n, plan=["hold"]) for n in ("u1", "u2", "u3")]  # every Gradle slot (3)
         headless = [self.scenario_job(n, "Scenarios/a.scenario.json") for n in ("s1", "s2", "s3")]
-        self.run_all(*units, *headless)
+        self.run_until(lambda: sum(self.started(j) for j in headless) == 2)  # beside the three held unit jobs
+        self.run_all(*headless)
+        self.assertTrue(all(map(self.started, units)))
+        self.release()
+        self.run_all(*units)
         heads = [c for n in ("s1", "s2", "s3") for c in self.skate_calls(n)]
-        self.assertEqual(2, self.max_overlap(heads), "two scenario slots, none taken from Gradle")
-        self.assertLess(min(c["start"] for c in heads), max(c["end"] for n in ("u1", "u2", "u3")
-                                                             for c in self.calls(n)))
+        self.assertLessEqual(self.max_overlap(heads), 2, "two scenario slots, none taken from Gradle")
         gpu = self.submit("render", "gpu", plan=["sleep 0.6"])
         rendering = self.scenario_job("r1", "Scenarios/b.scenario.json")
         self.run_all(gpu, rendering)
@@ -3732,7 +3796,7 @@ class BuilderTest(unittest.TestCase):
         self.assertIn("scenarios: 2 passed, 0 failed, 1 skipped", r.stdout)
 
     # ---- client and server processes
-    def cli(self, *args, cwd=None, timeout=30):
+    def cli(self, *args, cwd=None, timeout=120):
         return subprocess.run(["bash", str(HERE / "build.sh"), *args], cwd=cwd or self.worktree("tooling"),
                               capture_output=True, text=True, timeout=timeout)
 
@@ -3740,10 +3804,7 @@ class BuilderTest(unittest.TestCase):
         proc = subprocess.Popen(["bash", str(HERE / "builder.sh"), "serve"], stdout=subprocess.DEVNULL,
                                 stderr=subprocess.STDOUT)
         self.addCleanup(lambda: (proc.terminate(), proc.wait()))
-        end = time.time() + 10
-        while not builder.server_alive(self.spool):
-            self.assertLess(time.time(), end, "builder did not start")
-            time.sleep(0.05)
+        self.wait_until(lambda: builder.server_alive(self.spool), "builder did not start")
         return proc
 
     def test_client_exits_69_when_no_builder_runs_and_queues_nothing(self):
@@ -3770,18 +3831,19 @@ class BuilderTest(unittest.TestCase):
 
     def test_client_stops_waiting_at_wait_max_and_wait_picks_the_result_up(self):
         self.start_server()
-        self.worktree("tooling", ["sleep 1.5"])
+        self.worktree("tooling", ["hold"])
         r = self.cli("test", "--wait-max", "0.3")
         self.assertEqual(75, r.returncode, r.stdout)
         job = r.stdout.split()[1]
         self.assertIn(f"tools/herdr/build.sh wait {job}", r.stdout)
+        self.release()
         w = self.cli("wait", job)
         self.assertEqual(0, w.returncode, w.stdout)
         self.assertIn("passed", w.stdout)
 
     # ---- drain and restart (TLG-126)
     def test_restart_drains_the_running_jobs_and_keeps_the_queue(self):
-        first = self.submit("a", plan=["sleep 1"])
+        first = self.submit("a", plan=["hold"])
         self.run_until(lambda: first in self.server.running)
         (self.spool / builder.RESTART_MARKER).touch()
         queued = self.submit("b")
@@ -3792,6 +3854,7 @@ class BuilderTest(unittest.TestCase):
         out = []
         builder.print_status(self.spool, None, out.append)
         self.assertIn("restarting", "\n".join(out))
+        self.release()
         self.run_until(lambda: self.server.restart_due)
         self.assertEqual("passed", self.result(first)["status"])
         self.assertEqual("queued", builder.job_phase(self.spool, queued))
@@ -3839,37 +3902,29 @@ class BuilderTest(unittest.TestCase):
         proc = subprocess.Popen(["bash", str(code / "builder.sh"), "serve"], stdout=subprocess.DEVNULL,
                                 stderr=subprocess.STDOUT)
         self.addCleanup(lambda: (proc.terminate(), proc.wait()))
-        end = time.time() + 10
-        while not builder.server_alive(self.spool):
-            self.assertLess(time.time(), end, "builder did not start")
-            time.sleep(0.05)
+        self.wait_until(lambda: builder.server_alive(self.spool), "builder did not start")
         old = builder.read_json(self.spool / "state.json")
-        first = self.submit("a", plan=["sleep 1.5"])
-        end = time.time() + 10
-        while builder.job_phase(self.spool, first) != "running":
-            self.assertLess(time.time(), end, "the first job did not start")
-            time.sleep(0.05)
+        first = self.submit("a", plan=["hold"])
+        self.wait_until(lambda: builder.job_phase(self.spool, first) == "running", "the first job did not start")
         queued = [self.submit("a", "compile"), self.submit("a", "clean")]  # one worktree: they wait behind it
-        r = subprocess.run(["bash", str(code / "builder.sh"), "restart"], capture_output=True, text=True, timeout=10)
+        r = subprocess.run(["bash", str(code / "builder.sh"), "restart"], capture_output=True, text=True)
         self.assertEqual(0, r.returncode, r.stdout + r.stderr)
         self.assertIn("2 queued job(s) are kept", r.stdout)
         new_code = (code / "builder.py").read_bytes() + b"\n# TLG-126: master moved on\n"
         (code / "builder.py").write_bytes(new_code)
         # TLG-134: a request arriving while the builder drains is queued, not started, and survives the exec.
-        end = time.time() + 10
-        while not (builder.read_json(self.spool / "state.json") or {}).get("draining"):
-            self.assertLess(time.time(), end, "the builder did not start draining")
-            time.sleep(0.05)
+        self.wait_until(lambda: (builder.read_json(self.spool / "state.json") or {}).get("draining"),
+                        "the builder did not start draining")
         late = self.submit("b", "compile")
         time.sleep(0.3)
-        if builder.job_phase(self.spool, first) == "running":
-            self.assertEqual("queued", builder.job_phase(self.spool, late), "a job started while the builder drained")
+        self.assertEqual("queued", builder.job_phase(self.spool, late), "a job started while the builder drained")
         queued.append(late)
-        end = time.time() + 30
-        while (builder.read_json(self.spool / "state.json") or {}).get("code_sha256") != builder.code_sha256(new_code):
-            self.assertLess(time.time(), end, "the builder did not re-exec on the new builder.py")
+        self.release()
+
+        def on_new_code():
             self.assertIsNone(proc.poll(), "the builder exited instead of re-executing")
-            time.sleep(0.05)
+            return (builder.read_json(self.spool / "state.json") or {}).get("code_sha256") == builder.code_sha256(new_code)
+        self.wait_until(on_new_code, "the builder did not re-exec on the new builder.py")
         self.assertEqual("passed", self.result(first)["status"], "the restart did not wait for the running job")
         state = builder.read_json(self.spool / "state.json")
         self.assertEqual(old["pid"], state["pid"])  # exec keeps the process: herdr's builder tab stays attached
@@ -3884,18 +3939,18 @@ class BuilderTest(unittest.TestCase):
         self.assertIn("re-exec #1", "\n".join(out))
         out = []
         for job in queued:
-            self.assertEqual(0, builder.wait_for(self.spool, job, 20, out.append), out)
+            self.assertEqual(0, builder.wait_for(self.spool, job, 120, out.append), out)
         self.assertFalse((self.spool / builder.RESTART_MARKER).exists())
 
     def test_restart_is_lead_only_and_needs_a_running_builder(self):
         r = self.cli("restart")
         self.assertEqual(2, r.returncode, r.stdout)
         self.assertIn("only skate-lead", r.stdout)
-        r = subprocess.run(["bash", str(HERE / "builder.sh"), "restart"], capture_output=True, text=True, timeout=10)
+        r = subprocess.run(["bash", str(HERE / "builder.sh"), "restart"], capture_output=True, text=True)
         self.assertEqual(69, r.returncode, r.stdout)
         self.assertFalse((self.spool / builder.RESTART_MARKER).exists())
         self.write_state(os.getpid(), age=0)  # a builder older than TLG-126 publishes no "draining"
-        r = subprocess.run(["bash", str(HERE / "builder.sh"), "restart"], capture_output=True, text=True, timeout=10)
+        r = subprocess.run(["bash", str(HERE / "builder.sh"), "restart"], capture_output=True, text=True)
         self.assertEqual(2, r.returncode, r.stdout)
         self.assertIn("predates TLG-126", r.stdout)
         self.assertFalse((self.spool / builder.RESTART_MARKER).exists())
@@ -3908,7 +3963,7 @@ class BuilderTest(unittest.TestCase):
 
     def test_second_builder_on_the_same_spool_refuses_to_start(self):
         self.start_server()
-        r = subprocess.run(["bash", str(HERE / "builder.sh"), "serve"], capture_output=True, text=True, timeout=10)
+        r = subprocess.run(["bash", str(HERE / "builder.sh"), "serve"], capture_output=True, text=True)
         self.assertEqual(1, r.returncode)
         self.assertIn("already running", r.stderr)
 

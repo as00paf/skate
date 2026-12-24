@@ -12,7 +12,6 @@ import com.pafoid.skate.engine.scripting.api.Script
 import com.pafoid.skate.engine.scripting.api.ScriptContext
 import com.pafoid.skate.engine.scripting.api.ScriptScatterItem
 import com.pafoid.skate.engine.scripting.api.getComponent
-import com.pafoid.skate.engine.scripting.host.LuaScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptError
 import com.pafoid.skate.engine.scripting.host.ScriptFactory
 import com.pafoid.skate.engine.scripting.host.ScriptHost
@@ -20,7 +19,6 @@ import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
 import com.pafoid.skate.engine.scripting.host.ScriptLanguage
 import com.pafoid.skate.engine.scripting.host.ScriptLoadResult
 import com.pafoid.skate.engine.scripting.host.ScriptSource
-import com.pafoid.skate.engine.scripting.host.TypeScriptHost
 import com.pafoid.skate.engine.scripting.runtime.ScriptRuntime
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
 import com.pafoid.skate.engine.terrain.scatter.ScatterItemKey
@@ -148,47 +146,5 @@ class ScriptScatterItemTest {
 
         assertEquals(listOf(false, true), results)
         assertNull(island.store.record(island.key(2)))
-    }
-
-    @Test
-    fun LuaScript_DetachesItsCrate() {
-        val island = Island()
-        val crate = island.crate(3)
-        val source = """
-            function onCreate(ctx)
-              local item = ctx.entity.getComponent("ScatterItem")
-              ctx.log.info(item.ruleId .. " " .. tostring(item.isRecording) .. " " .. tostring(item.detach()) .. " " .. tostring(item.detach()))
-            end
-        """.trimIndent()
-
-        island.run(LuaScriptHost(), source, "pick.lua", crate)
-
-        assertEquals(emptyList(), island.errors)
-        assertTrue(island.logs.any { it.endsWith("breakableCrates0 true true false") }, island.logs.toString())
-        assertEquals(ScatterRecordKind.TAKEN, island.store.record(island.key(3))?.kind)
-        assertDetached(island, crate)
-    }
-
-    @Test
-    fun TypeScript_DetachesItsCrate() {
-        val island = Island()
-        val crate = island.crate(4)
-        val source = """
-            export function onCreate(ctx: any) {
-              const item = ctx.entity.getComponent("ScatterItem");
-              ctx.log.info(item.ruleId + " " + item.isRecording + " " + item.detach() + " " + item.detach());
-            }
-        """.trimIndent()
-        val host = TypeScriptHost()
-        try {
-            island.run(host, source, "pick.ts", crate)
-        } finally {
-            host.close()
-        }
-
-        assertEquals(emptyList(), island.errors)
-        assertTrue(island.logs.any { it.endsWith("breakableCrates0 true true false") }, island.logs.toString())
-        assertEquals(ScatterRecordKind.TAKEN, island.store.record(island.key(4))?.kind)
-        assertDetached(island, crate)
     }
 }

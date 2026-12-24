@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.scripting
 
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -35,7 +36,7 @@ class ScriptEditorStateTest {
 
     @Test
     fun TextSearch_ReplaceAt_OnlyReplacesAMatch() {
-        val edit = TextSearch.replaceAt("val speed = 1", "speed", "velocity", 4)!!
+        val edit = TextSearch.replaceAt("val speed = 1", "speed", "velocity", 4).orFail()
         assertEquals("val velocity = 1", edit.apply("val speed = 1"))
         assertEquals(12, edit.caretAfter)
         assertNull(TextSearch.replaceAt("val speed = 1", "speed", "v", 3))
@@ -81,8 +82,8 @@ class ScriptEditorStateTest {
         )
         val markers = d.gutterMarkers()
         assertEquals(setOf(2), markers.keys)
-        assertEquals(DiagnosticSource.COMPILE, markers[2]!!.source)
-        assertEquals("unresolved x\nboom", markers[2]!!.tooltip)
+        assertEquals(DiagnosticSource.COMPILE, markers[2].orFail().source)
+        assertEquals("unresolved x\nboom", markers[2].orFail().tooltip)
     }
 
     @Test

@@ -93,12 +93,8 @@ class GameViewWindow(
     }
 
     override fun imgui() {
-        // No title bar: the `?` is the toolbar's last button. Docked, its node shows the tab only when another window
-        // is tabbed over it.
         val visible = beginWindow(stringManager, ImGuiWindowFlags.NoScrollbar or ImGuiWindowFlags.NoScrollWithMouse or ImGuiWindowFlags.NoTitleBar, closable = false)
         if (!visible) {
-            // Hidden behind another tab: no focus report (the camera stops), no pointer view rect from a hidden image,
-            // and no framebuffer resize to a hidden size.
             ImGui.end()
             return
         }
@@ -144,7 +140,6 @@ class GameViewWindow(
             )
         }
 
-        // The image rect in ImGui desktop coordinates, the space of the editor's pointer source.
         engine.inputProvider.mouseListener.setViewRect(
             ViewRect(
                 viewportRenderer.imageScreenPosX, viewportRenderer.imageScreenPosY,

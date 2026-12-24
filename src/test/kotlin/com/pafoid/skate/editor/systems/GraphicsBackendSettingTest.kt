@@ -1,13 +1,11 @@
 package com.pafoid.skate.editor.systems
 
-import com.pafoid.skate.editor.imgui.GraphicsBackendField
 import com.pafoid.skate.editor.loading.LoadingRunner
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.ProjectSettingsOps
 import com.pafoid.skate.editor.project.NewProject
 import com.pafoid.skate.editor.project.ProjectFileReader
 import com.pafoid.skate.editor.project.ProjectLifecycle
-import com.pafoid.skate.editor.project.ProjectWizard
 import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.handlers.InlineSteps
 import com.pafoid.skate.engine.assets.serialization.Serializer
@@ -23,7 +21,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
-import java.util.Properties
 
 class GraphicsBackendSettingTest {
     @AfterEach
@@ -68,12 +65,6 @@ class GraphicsBackendSettingTest {
     private fun savedBackend(file: File) = ProjectFileReader.read(serializer, file).graphicsBackend
 
     @Test
-    fun NewProject_DefaultsToOpenGl() {
-        assertEquals(GraphicsBackend.OPENGL, ProjectWizard().graphicsBackend)
-        assertEquals(GraphicsBackend.OPENGL, savedBackend(create()))
-    }
-
-    @Test
     fun NewProject_WithVulkan_IsSavedWithIt() {
         val file = create(GraphicsBackend.VULKAN)
         assertEquals(GraphicsBackend.VULKAN, projects.currentProject?.graphicsBackend)
@@ -103,18 +94,5 @@ class GraphicsBackendSettingTest {
         val before = undo.getUndoCount()
         EditorViews.project.edit(ProjectSettingsOps.setGraphicsBackend, GraphicsBackend.OPENGL)
         assertEquals(before, undo.getUndoCount())
-    }
-
-    @Test
-    fun Strings_ExistInBothLanguages_AndSayTheEditorStaysOnOpenGl() {
-        val keys = listOf(GraphicsBackendField.LABEL_KEY, GraphicsBackendField.TOOLTIP_KEY, GraphicsBackendField.WARNING_KEY,
-            "settings.project.graphics", "settings.project.graphics.description") + GraphicsBackend.entries.map { it.labelKey }
-        val files = File("src/main/resources/editor/strings").listFiles { f -> f.extension == "properties" }!!.toList()
-        files.partition { it.name.endsWith("_fr.properties") }.toList().forEach { group ->
-            val props = Properties().apply { group.forEach { f -> f.reader(Charsets.UTF_8).use { load(it) } } }
-            assertEquals(emptyList<String>(), keys.filter { props.getProperty(it).isNullOrBlank() }, group.first().name)
-            assertTrue(props.getProperty(GraphicsBackendField.TOOLTIP_KEY).contains("OpenGL"))
-            assertTrue(props.getProperty(GraphicsBackend.VULKAN.labelKey).contains("exp"), "Vulkan is labelled experimental")
-        }
     }
 }

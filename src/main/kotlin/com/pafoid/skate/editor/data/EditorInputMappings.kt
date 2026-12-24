@@ -9,7 +9,6 @@ data class EditorInputMappings(
     var playToggle: InputBinding = InputBinding(keyboardKey = GLFW.GLFW_KEY_F5),
     var cameraReset: InputBinding = InputBinding(keyboardKey = GLFW.GLFW_KEY_HOME),
     var focusSelected: InputBinding = InputBinding(keyboardKey = GLFW.GLFW_KEY_F),
-    /** With Shift. */
     var frameAll: InputBinding = InputBinding(keyboardKey = GLFW.GLFW_KEY_F),
 
     var moveForward: InputBinding = InputBinding(keyboardKey = GLFW.GLFW_KEY_W),
@@ -39,7 +38,6 @@ data class EditorInputMappings(
 
     var openSearchWindow: InputBinding = InputBinding(keyboardKey = GLFW.GLFW_KEY_P),
     var toggleFullScreen: InputBinding = InputBinding(keyboardKey = GLFW.GLFW_KEY_F12),
-    /** With Shift. */
     var maximizeWindow: InputBinding = InputBinding(keyboardKey = GLFW.GLFW_KEY_SPACE),
     var openHelp: InputBinding = InputBinding(keyboardKey = GLFW.GLFW_KEY_F1),
     var toolWindows: Map<String, InputBinding> = ToolWindowShortcuts.defaults(),

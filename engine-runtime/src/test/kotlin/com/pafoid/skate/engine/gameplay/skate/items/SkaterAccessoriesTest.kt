@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.BoneAttachment
 import com.pafoid.skate.engine.ecs.components.EquipmentComponent
+import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
@@ -22,6 +23,8 @@ import com.pafoid.skate.engine.gameplay.skate.prefabs.Skater
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.VAOLoader
 import com.pafoid.skate.engine.render.renderer.SkinSource
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector3f
@@ -60,8 +63,8 @@ class SkaterAccessoriesTest {
 
         fun worn(slot: String) = skater.children.firstOrNull { it.name == APPEARANCE_PREFIX + slot }
         fun headY(): Float {
-            val pose = skater.getComponent<SkeletonComponent>()!!.pose
-            val head = pose.skeleton.getBoneByName("Head")!!.index
+            val pose = skater.requireComponent<SkeletonComponent>().pose
+            val head = pose.skeleton.getBoneByName("Head").orFail().index
             return pose.globalTransforms[head].getTranslation(Vector3f()).y
         }
     }
@@ -70,8 +73,8 @@ class SkaterAccessoriesTest {
     fun SkateItems_BundledHatAndGlassesLoad() {
         val db = ItemDatabase()
         ItemSets.load(db, null)
-        assertEquals("HEAD", db[SkateItems.HAT]!!.equip!!.slot)
-        assertEquals("EYES", db[SkateItems.GLASSES]!!.equip!!.slot)
+        assertEquals("HEAD", db[SkateItems.HAT].orFail().equip.orFail().slot)
+        assertEquals("EYES", db[SkateItems.GLASSES].orFail().equip.orFail().slot)
         assertTrue(db.warnings.isEmpty(), db.warnings.toString())
     }
 
@@ -81,22 +84,22 @@ class SkaterAccessoriesTest {
         File(project, "Assets/Items/hat.item.json").writeText("""{ "id": "skate.hat", "equip": { "slot": "HEAD", "model": "Assets/Models/beanie.obj" } }""")
         val db = ItemDatabase()
         ItemSets.load(db, project)
-        assertEquals("Assets/Models/beanie.obj", db[SkateItems.HAT]!!.equip!!.model)
+        assertEquals("Assets/Models/beanie.obj", db[SkateItems.HAT].orFail().equip.orFail().model)
     }
 
     @Test
     fun Skater_WearsTheHatOnTopOfTheHeadAndTheGlassesInFrontOfTheEyes() {
         val w = World()
         w.frame()
-        val hat = w.worn("HEAD")!!
-        val glasses = w.worn("EYES")!!
-        assertEquals("head", hat.getComponent<BoneAttachment>()!!.socket)
-        assertEquals("eyes", glasses.getComponent<BoneAttachment>()!!.socket)
+        val hat = w.worn("HEAD").orFail()
+        val glasses = w.worn("EYES").orFail()
+        assertEquals("head", hat.requireComponent<BoneAttachment>().socket)
+        assertEquals("eyes", glasses.requireComponent<BoneAttachment>().socket)
 
-        // In the skater's own space (the prefab stands 0.15 m up), where the bone matrices are.
-        val toSkater = w.skater.getComponent<Transform>()!!.worldMatrix.invert(org.joml.Matrix4f())
-        val hatAt = toSkater.transformPosition(hat.getComponent<Transform>()!!.worldMatrix.getTranslation(Vector3f()))
-        val glassesAt = toSkater.transformPosition(glasses.getComponent<Transform>()!!.worldMatrix.getTranslation(Vector3f()))
+        val toSkater = w.skater.requireComponent<Transform>().worldMatrix.invert(org.joml.Matrix4f())
+        val hatAt = toSkater.transformPosition(hat.requireComponent<Transform>().worldMatrix.getTranslation(Vector3f()))
+        val glassesWorld = glasses.requireComponent<Transform>().worldMatrix
+        val glassesAt = toSkater.transformPosition(glassesWorld.getTranslation(Vector3f()))
         val head = w.headY()
         assertTrue(hatAt.y > head + 0.15f && hatAt.y < head + 0.3f, "hat at $hatAt, head bone at y=$head")
         assertTrue(glassesAt.y > head && glassesAt.y < hatAt.y, "glasses at $glassesAt")
@@ -149,11 +152,13 @@ class SkaterAccessoriesTest {
         w.frame()
         w.events.publish(InventoryRequest.Unequip(w.skater, "EYES"))
         assertNull(w.worn("EYES"))
-        assertEquals(SkateItems.GLASSES, w.skater.getComponent<com.pafoid.skate.engine.ecs.components.InventoryComponent>()!!.inventory.slots[0]!!.itemId)
+        val inventory = w.skater.requireComponent<InventoryComponent>().inventory
+        assertEquals(SkateItems.GLASSES, inventory.slots[0].orFail().itemId)
 
         w.events.publish(InventoryRequest.Equip(w.skater, 0))
-        assertEquals(SkateItems.GLASSES, w.skater.getComponent<EquipmentComponent>()!!.equipped["EYES"]!!.itemId)
-        assertEquals("eyes", w.worn("EYES")!!.getComponent<BoneAttachment>()!!.socket)
+        val equipped = w.skater.requireComponent<EquipmentComponent>().equipped
+        assertEquals(SkateItems.GLASSES, equipped["EYES"].orFail().itemId)
+        assertEquals("eyes", w.worn("EYES").orFail().requireComponent<BoneAttachment>().socket)
         assertTrue(w.worn("HEAD") != null, "the hat stays on")
     }
 

@@ -5,20 +5,31 @@
 - `getComponent<ScriptWorldText>()` in Kotlin and `getComponent("WorldText")` in Lua and TypeScript give the World Text of
   an entity. `key`, `args`, `text` and `color` read and write.
 - `text` shows only while `key` is empty, as in the Inspector. `color.w = 0` hides the text.
-- No demo object in the Feature Showcase yet: its world text signs come with SMP-60, so the steps below create a label.
+- Demo (SMP-70): `[World text] Script sign` in the Feature Showcase, changed by `Assets/Scripts/ShowcaseSign.lua`.
 
 ## Covered by tests (run by the agent)
 
 - `ScriptWorldTextHostsTest`: a script in each language reads and sets the four fields, and gets null (nil) from an entity
   without a World Text.
 - `ScriptComponentParityTest`: Lua and TypeScript have every member of the Kotlin interface.
-- The scripts below were played headless on a new Feature Showcase project and
-  logged the lines of step 4.
-- Not run by the agent: these steps in an editor window, so the label itself was not seen.
+- `ShowcaseSignsTest`: the sign's own script (Lua) changes key, args, text and colour.
+- The scripts of the second part were played headless on a new Feature Showcase project and logged the lines of step 3.
 
-## Manual check
+## Manual check: the sign
 
-1. Create a new project from the **Feature Showcase** template and add a file `Assets/Scripts/Sign.lua`:
+1. Create a new project from the **Feature Showcase** template (an older project has no script sign) and open the
+   `FeatureShowcase` scene. In the Hierarchy, open `[World text] Area` and select `[World text] Script sign`: its World
+   Text has the key `showcase.worldtext.script` and shows a white `Count 0` on the upper dark board.
+2. Press Play. In the area list open **Rendering** and click **World text (floor, sign, glass, outline)**. On the left,
+   above `Fixed sign`, the sign changes every 2 seconds: a green `Count 1`, a yellow `2 s`, a green `Count 2`, a yellow
+   `6 s`, and so on.
+3. **Esc**, switch the language to French and resume: the green text reads `Compte 5` (or a later number). The yellow
+   one is plain text and stays the same.
+4. Stop: the sign is a white `Count 0` again.
+
+## Optional: the same sign from each language
+
+1. Add a file `Assets/Scripts/Sign.lua`:
    ```lua
    local presses = 0
    function onUpdate(ctx, dt)
@@ -35,21 +46,18 @@
      ctx.log.info("lua key '" .. sign.key .. "', arg " .. sign.args[1] .. ", text " .. sign.text .. ", red " .. sign.color.x)
    end
    ```
-2. Open the `FeatureShowcase` scene. Right-click the Scene viewport > **Create 3D Object** > **3D Text** (or type `3D text`
-   in the search palette, Ctrl+P). Move the new "3D Text" object to where the game camera sees it when you press Play.
-3. With it selected, set **Plain Text** to `Hello` in its World Text component and leave **Text Key** empty. Add a **Script** component and set its path to
-   `Assets/Scripts/Sign.lua`.
-4. Press Play, click the game view and press **X** four times. The label starts as a white `Hello`. It turns to a green
-   `List row 1`, a yellow `Alex`, a green `List row 3` and a yellow `Alex`. The Console shows (among lines of other
-   stations):
+2. Select `[World text] Script sign` and set the path of its Script component to `Assets/Scripts/Sign.lua`.
+3. Press Play, open the **World text** area, click the game view and press **X** four times. The sign starts as a white
+   `Count 0`. It turns to a green `List row 1`, a yellow `Alex`, a green `List row 3` and a yellow `Alex`. The Console
+   shows (among lines of other stations):
    ```text
-   lua key 'showcase.list.row', arg 1, text Hello, red 0
+   lua key 'showcase.list.row', arg 1, text , red 0
    lua key '', arg 1, text Alex, red 1
    lua key 'showcase.list.row', arg 3, text Alex, red 0
    lua key '', arg 3, text Alex, red 1
    ```
-5. Stop: the label is a white `Hello` again.
-6. Add `Assets/Scripts/Sign.ts`, set the Script component's path to it and repeat step 4: the same labels, and the same
+4. Stop: the sign is a white `Count 0` again.
+5. Add `Assets/Scripts/Sign.ts`, set the Script component's path to it and repeat step 3: the same labels, and the same
    lines starting with `ts`.
    ```typescript
    let presses = 0;
@@ -69,7 +77,7 @@
      ctx.log.info(`ts key '${sign.key}', arg ${sign.args[0]}, text ${sign.text}, red ${sign.color.x}`);
    }
    ```
-7. Do the same with `Assets/Scripts/Sign.kts`: the lines start with `kts`.
+6. Do the same with `Assets/Scripts/Sign.kts`: the lines start with `kts`.
    ```kotlin
    var presses = 0
    onUpdate { ctx, dt ->

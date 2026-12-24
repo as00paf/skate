@@ -23,6 +23,7 @@ import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
 import com.pafoid.skate.engine.render.rhi.Filter
 import com.pafoid.skate.engine.render.rhi.Wrap
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -77,10 +78,11 @@ class PackedImportSettingsTest {
     @Test
     fun PackedSidecar_KeepsOnlyTheSoundSettings() {
         val file = sound("music.mp3", looped, extra = mapOf("engine.source" to "Sounds/Music/x.mp3", "engine.sha256" to "abc"))
-        val guid = AssetMeta.read(file)!!.guid
+        val guid = AssetMeta.read(file).orFail().guid
 
         val game = export()
-        val packed = AssetMeta.decode(game.readText(PackedImportSettings.sidecarPath("Assets/Sounds/music.mp3"))!!)
+        val sidecar = PackedImportSettings.sidecarPath("Assets/Sounds/music.mp3")
+        val packed = AssetMeta.decode(game.readText(sidecar).orFail())
 
         assertEquals(guid, packed.guid)
         assertEquals(looped.toSettings(), packed.settings)
@@ -106,7 +108,7 @@ class PackedImportSettingsTest {
 
         val input = PackedImportSettings.input(sound("s.ogg", looped), "Assets/Sounds/s.ogg")
         assertNotNull(input)
-        assertEquals("Assets/Sounds/s.ogg.meta", input!!.relativePath)
+        assertEquals("Assets/Sounds/s.ogg.meta", input.orFail().relativePath)
     }
 
     @Test

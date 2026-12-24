@@ -26,13 +26,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** Restart in a packed two-scene game restores the scene that is current, as it was when it became current. */
 class GameSceneRestartTest {
 
-    /**
-     * The exported game, without a window: the pack holds Menu and Level as scene files, only Menu is open, and
-     * Menu's script loads Level. [levelRestarts] gives Level a script that calls `ctx.scene.restart()` once.
-     */
     private class Game(levelRestarts: Boolean) {
         val serializer = Serializer(AssetPaths())
         val events = EventSystem()
@@ -49,7 +44,6 @@ class GameSceneRestartTest {
         lateinit var restart: GameSceneRestart
         private val scripting = ScriptingSystem(
             LoggerService(), events,
-            // As Engine: the restart runs once the frame is done.
             services = ScriptServices(restart = { afterFrame.addLast { restart.restart() } }),
             sceneManager = scenes,
             compileExecutor = Executor(Runnable::run),
@@ -59,7 +53,6 @@ class GameSceneRestartTest {
 
         init {
             events.subscribe<ScriptErrorEvent> { errors += it }
-            // As SystemManager.loadScene in the game: the current scene's systems start over, and the game is playing.
             events.subscribe<SceneAction.Changed> { start(it.scene) }
             val start = checkNotNull(pack.load("Menu")) { "the pack has no Menu scene" }
             scenes.openScene(start)
@@ -82,7 +75,6 @@ class GameSceneRestartTest {
 
         fun box(): Vector3f = current().children.first { it.name == "Box" }.transform().translation
 
-        /** Gameplay in Level: the box moves and an object spawns. */
         fun play() {
             current().children.first { it.name == "Box" }.transform().translation.set(9f, 9f, 9f)
             current().addChild(GameObject("Spawned"))
@@ -94,11 +86,11 @@ class GameSceneRestartTest {
     @Test
     fun ScriptRestart_AfterSwitchingScenes_RestoresTheSecondScene() {
         val game = Game(levelRestarts = true)
-        game.frame() // Menu loads Level from the pack
+        game.frame()
         assertEquals("Level", game.current().name)
         game.play()
 
-        game.frame() // Level's script restarts
+        game.frame()
 
         assertEquals(listOf("Level"), game.scenes.openScenes.map { it.name }, "Level restored, not Menu's launch state")
         assertEquals(Vector3f(1f, 2f, 3f), game.box())

@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.assets.loaders
 
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Test
 import org.lwjgl.assimp.AIMesh
 import org.lwjgl.assimp.Assimp.aiGetErrorString
@@ -94,7 +95,7 @@ class MeshNormalsTest {
         try {
             val scene = assertNotNull(aiImportFileFromMemory(buffer, flags, "obj"), aiGetErrorString())
             try {
-                val mesh = AIMesh.create(scene.mMeshes()!!.get(0))
+                val mesh = AIMesh.create(scene.mMeshes().orFail().get(0))
                 val count = mesh.mNumVertices()
                 val positions = FloatArray(count * 3)
                 val normals = FloatArray(count * 3)

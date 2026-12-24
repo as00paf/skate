@@ -15,53 +15,39 @@ import kotlinx.serialization.json.intOrNull
 import java.io.File
 import java.util.Locale
 
-/**
- * One scenario file (docs/scenarios.md, CLI-18): a scene played headless for some frames ([frames], `scene.run`) or the
- * real game in a window for some seconds ([seconds], `project.play`), with an input timeline, and what must hold at the
- * end ([expect]). Every expectation keeps the line it was written on, so a failure names it.
- */
 data class Scenario(
-    /** As reported: project-relative when the file is in the project. */
     val path: String,
     val name: String,
     val scene: String?,
     val frames: Int?,
     val seconds: Double?,
     val dt: Float,
-    /** For [InputTimelines.load]: an absolute file path or the inline events as JSON. */
     val input: String?,
     val inputLine: Int,
     val track: List<String>,
     val expect: List<Expectation>,
-    /** The line of the run settings (`scene`, else `frames` or `seconds`, else 1): a run failure points there. */
     val runLine: Int,
     val net: NetRunOptions? = null,
 ) {
-    /** Played by `project.play` in a window, in real time; else by `scene.run` headless. */
     val windowed: Boolean get() = seconds != null
 
-    /** Every entity a position expectation or [track] names, once each. */
     val trackedEntities: List<String>
         get() = (track + expect.filterIsInstance<Expectation.Position>().map { it.entity }).distinct()
 }
 
-/** What must hold after a scenario's run. [label] names it in reports (`positions.Ball`, `pass[0]`). */
 sealed interface Expectation {
     val line: Int
     val label: String
 
-    /** [entity]'s world position is inside the box; a null bound is open on that axis. */
     data class Position(val entity: String, val min: List<Float?>, val max: List<Float?>, override val line: Int) :
         Expectation {
         override val label get() = "positions.$entity"
     }
 
-    /** No ERROR log and no log line holding the word `FAIL` during the run. */
     data class NoErrors(override val line: Int) : Expectation {
         override val label get() = "noErrors"
     }
 
-    /** A script logged a line holding the word `PASS` and [text] (`TEST BallFalls: PASS`, `PASS ball landed`). */
     data class PassLine(val text: String, val index: Int, override val line: Int) : Expectation {
         override val label get() = "pass[$index]"
     }
@@ -71,16 +57,10 @@ sealed interface Expectation {
         override val label get() = "passEveryPeer[$index]"
     }
 
-    /** The 1% low frame rate of a windowed run is at least [min]. */
     data class FpsLow1(val min: Double, override val line: Int) : Expectation {
         override val label get() = "fpsLow1"
     }
 
-    /**
-     * The scene captured for each of [shots] (`scene.capture`, [width] x [height], each shot from its own view)
-     * matches its baseline in [baselines] ([ImageShot.baselineName]) under [options] (docs/scenarios.md, CLI-19,
-     * CLI-30).
-     */
     data class Images(
         val shots: List<ImageShot>,
         val width: Int,
@@ -96,13 +76,11 @@ sealed interface Expectation {
     }
 }
 
-/** A scenario file that cannot be read: [line] is where (1 when the file as a whole is wrong). */
 class ScenarioException(val line: Int, message: String) : Exception(message)
 
 private fun invalid(line: Int, message: String): Nothing = throw ScenarioException(line, message)
 
 object ScenarioFiles {
-    /** The project folder of scenarios, which the asset registry and packer skip. */
     const val DIR = AssetRegistry.SCENARIOS_DIR
     const val EXTENSION = ".scenario.json"
 
@@ -115,10 +93,8 @@ object ScenarioFiles {
     private const val NO_NET_IMAGES = "needs a scenario without 'clients': scene.capture plays one game"
     private const val NO_IMAGES = "needs a headless scenario ('frames'): only scene.capture's fixed-step shots repeat"
 
-    /** The default baseline folder: next to the scenario, `<file name>.baselines`. */
     const val BASELINES_SUFFIX = ".baselines"
 
-    /** Every `*.scenario.json` under [projectDir]'s `Scenarios` folder, by path. */
     fun discover(projectDir: File): List<File> =
         File(projectDir, DIR).walkTopDown()
             .filter { it.isFile && it.name.endsWith(EXTENSION) }
@@ -130,7 +106,6 @@ object ScenarioFiles {
         return parse(file.readText(), displayPath, file.absoluteFile.parentFile)
     }
 
-    /** [text] read as a scenario; an `input` file is resolved against [baseDir] (the scenario's folder). */
     fun parse(text: String, displayPath: String, baseDir: File?): Scenario {
         val root = try {
             Json.parseToJsonElement(text)
@@ -181,7 +156,6 @@ object ScenarioFiles {
         }
     }
 
-    /** `seconds`, a windowed scenario's play time; never with `frames`. */
     private fun seconds(fields: Fields, frames: Int?): Double? {
         val seconds = fields.number("seconds") ?: return null
         if (seconds <= 0 || seconds > PlayOps.MAX_SECONDS) {
@@ -256,7 +230,6 @@ object ScenarioFiles {
         return Expectation.FpsLow1(min, line)
     }
 
-    /** Typed reads of [obj]'s members, failing at their line; [path] is [obj]'s own path in the file. */
     internal class Fields(val obj: JsonObject, val path: List<String>, val lines: Map<List<String>, Int>) {
         fun line(vararg key: String?): Int = lines[path + key.filterNotNull()] ?: lines[path] ?: 1
 
@@ -284,7 +257,6 @@ object ScenarioFiles {
                 ?: invalid(line(key), "'$key' must be a positive integer")
         }
 
-        /** An array of non-blank strings; empty when [key] is missing. */
         fun strings(key: String, message: String): List<String> {
             val items = obj[key]?.let { it as? JsonArray ?: invalid(line(key), message) } ?: return emptyList()
             return items.mapIndexed { i, e ->
@@ -295,23 +267,21 @@ object ScenarioFiles {
     }
 }
 
-/** Position boxes of `expect.positions`: `{"min", "max"}` with open `null` bounds, or `{"at", "within"}`. */
 internal object ScenarioBoxes {
     private const val BOX = "a box is {\"min\", \"max\"} or {\"at\", \"within\"}"
 
-    /** `expect.positions`: each entity's box, at [line] (the entity's line in the file). */
     fun positions(element: JsonElement, line: (String?) -> Int): List<Expectation.Position> {
         val boxes = element as? JsonObject ?: invalid(line(null), "'positions' maps entities to boxes")
         return boxes.map { (entity, box) -> positionBox(entity, box, line(entity)) }
     }
 
-    /** `{"min": [x, y, z], "max": [x, y, z]}` (null is open) or `{"at": [x, y, z], "within": r | [rx, ry, rz]}`. */
     private fun positionBox(entity: String, box: JsonElement, line: Int): Expectation.Position {
         val obj = box as? JsonObject ?: invalid(line, "positions.$entity: $BOX")
         val what = "positions.$entity:"
         return when {
             obj.keys == setOf("at", "within") -> {
-                val at = vector(obj["at"], allowNull = false, line, "$what 'at'")!!.map { it!! }
+                val center = vector(obj["at"], allowNull = false, line, "$what 'at'")
+                val at = checkNotNull(center) { "$what 'at' is missing" }.requireNoNulls()
                 val within = within(obj.getValue("within"), line, what)
                 Expectation.Position(entity, at.zip(within) { a, r -> a - r }, at.zip(within) { a, r -> a + r }, line)
             }
@@ -330,7 +300,6 @@ internal object ScenarioBoxes {
 
     fun high(bound: Float?) = bound ?: Float.POSITIVE_INFINITY
 
-    /** `[x, y, z]`; null when [element] is missing. */
     private fun vector(element: JsonElement?, allowNull: Boolean, line: Int, what: String): List<Float?>? {
         if (element == null) return null
         val items = (element as? JsonArray)?.takeIf { it.size == 3 } ?: invalid(line, "$what must be [x, y, z]")
@@ -346,16 +315,14 @@ internal object ScenarioBoxes {
     private fun within(element: JsonElement, line: Int, what: String): List<Float> {
         val radius = (element as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull?.toFloat()
         val radii = radius?.let { listOf(it, it, it) }
-            ?: vector(element as? JsonArray, allowNull = false, line, "$what 'within'")?.map { it!! }
+            ?: vector(element as? JsonArray, allowNull = false, line, "$what 'within'")?.requireNoNulls()
             ?: invalid(line, "$what 'within' must be a distance or [x, y, z]")
         if (radii.any { it < 0f }) invalid(line, "$what 'within' must not be negative")
         return radii
     }
 }
 
-/** `expect.images` (CLI-19): which frames to shoot, how, and how close to the baselines they must be. */
 internal object ScenarioImageSpecs {
-    /** The scenario's [frames] (shots are 0 to [frames]) and where a relative `baselines` folder is resolved. */
     class Context(val frames: Int, val baseDir: File?, val defaultBaselines: String)
 
     const val DEFAULT_WIDTH = 640
@@ -397,7 +364,6 @@ internal object ScenarioImageSpecs {
         return t.toInt()
     }
 
-    /** `baselines` relative to the scenario's folder, else `<file name>.baselines` next to it. */
     private fun baselines(f: ScenarioFiles.Fields, context: Context): File {
         val named = f.string("baselines") ?: context.defaultBaselines
         val file = File(named)
@@ -435,19 +401,13 @@ internal object ScenarioImageSpecs {
     }
 }
 
-/** What a scenario's run left behind, for [ScenarioChecks]. */
 data class ScenarioOutcome(
-    /** Tracked entities' world positions; null when the entity is gone. */
     val positions: Map<String, List<Float>?> = emptyMap(),
     val logs: List<ScenarioLog> = emptyList(),
     val fpsLow1: Double? = null,
-    /** The run itself failed (a script error, a crash, a missing scene): no expectation can be checked. */
     val runError: String? = null,
-    /** Input actions the timeline names that the project does not have. */
     val unknownActions: List<String> = emptyList(),
-    /** One check per `expect.images` shot, compared already ([ScenarioImages]). */
     val images: List<ScenarioCheck> = emptyList(),
-    /** The baseline, shot and diff sheet of the failed shots. */
     val imageSheet: File? = null,
 )
 
@@ -457,9 +417,7 @@ data class ScenarioCheck(val line: Int, val label: String, val status: Status, v
     enum class Status { PASS, FAIL, SKIP }
 }
 
-/** A scenario's expectations held against its [ScenarioOutcome]. */
 object ScenarioChecks {
-    /** A test script's verdict: the upper-case word anywhere in the message (`TEST BallFalls: PASS`, `PASS landed`). */
     private val passWord = Regex("""\bPASS\b""")
     private val failWord = Regex("""\bFAIL\b""")
     private const val MAX_LISTED = 5
@@ -480,7 +438,6 @@ object ScenarioChecks {
         }
     }
 
-    /** One check per shot; a shot the run did not compare fails. */
     private fun images(e: Expectation.Images, outcome: ScenarioOutcome): List<ScenarioCheck> = e.shots.map { shot ->
         outcome.images.firstOrNull { it.label == shot.label }
             ?: ScenarioCheck(
@@ -540,10 +497,6 @@ object ScenarioChecks {
     private fun fail(e: Expectation, detail: String) = ScenarioCheck(e.line, e.label, ScenarioCheck.Status.FAIL, detail)
 }
 
-/**
- * The line each value of a JSON text starts on, by its path of object keys and array indexes (an object member's
- * line is its key's). The text must be valid JSON (parse it first).
- */
 internal class JsonLineLocator(private val text: String) {
     private var i = 0
     private var line = 1
@@ -577,7 +530,7 @@ internal class JsonLineLocator(private val text: String) {
         val keyLine = line
         val key = string()
         skipSpace()
-        i++ // ':'
+        i++
         lines[path + key] = keyLine
         value(path + key)
     }
@@ -602,15 +555,14 @@ internal class JsonLineLocator(private val text: String) {
 
     private fun string(): String {
         val out = StringBuilder()
-        i++ // opening quote
+        i++
         while (i < text.length && text[i] != '"') {
             if (text[i] == '\\' && i + 1 < text.length) escape(out) else out.append(text[i++])
         }
-        i++ // closing quote
+        i++
         return out.toString()
     }
 
-    /** The escape at [i] (a backslash) appended to [out]. */
     private fun escape(out: StringBuilder) {
         val c = text[i + 1]
         if (c == 'u') {

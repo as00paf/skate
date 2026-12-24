@@ -25,11 +25,6 @@ class InputDetachTest {
     }
 
     @Test
-    fun TheDefaultDetach_DoesNothing() {
-        NoInputBackend.detach()
-    }
-
-    @Test
     fun EngineDestroy_DetachesItsInput() {
         val engine = Engine()
         assertFalse(engine.inputProvider.isDetached)

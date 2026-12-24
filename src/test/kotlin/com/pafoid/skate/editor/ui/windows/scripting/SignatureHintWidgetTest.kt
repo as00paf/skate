@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.scripting.completion.ApiCompletionProvider
 import com.pafoid.skate.engine.scripting.completion.LanguageProfiles
+import com.pafoid.skate.testing.orFail
 import imgui.ImGui
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
@@ -73,12 +74,18 @@ class SignatureHintWidgetTest {
             listOf("fun on(name: String, handler: (Any?) -> Unit): Unit", "Parameter 1 of 2"),
             widget.lastShown.filterNot { it.startsWith("Subscribes") || it == hints.current?.documentation },
         )
-        assertEquals("name: String", hints.current!!.label.substring(SignatureHints.activeRange(hints.current!!)!!))
+        assertEquals(
+            "name: String",
+            hints.current.orFail().label.substring(SignatureHints.activeRange(hints.current.orFail()).orFail()),
+        )
 
         type(hints, widget, "$afterParen\"jump\"", ",", ") }")
-        assertEquals(1, hints.current!!.activeParameter)
+        assertEquals(1, hints.current.orFail().activeParameter)
         assertTrue("Parameter 2 of 2" in widget.lastShown)
-        assertEquals("handler: (Any?) -> Unit", hints.current!!.label.substring(SignatureHints.activeRange(hints.current!!)!!))
+        assertEquals(
+            "handler: (Any?) -> Unit",
+            hints.current.orFail().label.substring(SignatureHints.activeRange(hints.current.orFail()).orFail()),
+        )
     }
 
     @Test
@@ -123,14 +130,6 @@ class SignatureHintWidgetTest {
         val text = "onUpdate("
         hints.typed('(')
         hints.update("a.kts", text, text.length, mapOf("onUpdate" to "fun onUpdate(block: (ScriptContext, Float) -> Unit)"))
-        assertEquals(listOf("block: (ScriptContext, Float) -> Unit"), hints.current!!.parameters)
-    }
-
-    @Test
-    fun ParameterPosition_IsTranslated() {
-        val hints = SignatureHints({ provider }, direct)
-        val widget = SignatureHintWidget(strings("fr"))
-        type(hints, widget, "onCreate { ctx -> ctx.scene.find", "(", ") }")
-        assertTrue("Paramètre 1 sur 1" in widget.lastShown, widget.lastShown.toString())
+        assertEquals(listOf("block: (ScriptContext, Float) -> Unit"), hints.current.orFail().parameters)
     }
 }

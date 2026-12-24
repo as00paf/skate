@@ -11,6 +11,7 @@ Comparez avec les [Paramètres de l'éditeur](editor_settings.md) : ceux-ci conc
 - **Graphismes** : le rendu du jeu exporté : moteur graphique (OpenGL ou Vulkan), qualité globale, ombres, textures, MSAA, plein écran et synchro verticale. L'éditeur, lui, dessine toujours avec OpenGL.
 - **Physique** : combien de pas de physique sont calculés par seconde.
 - **Aléatoire** : la **Graine** des nombres aléatoires. La même graine donne les mêmes résultats « aléatoires » à chaque partie, ce qui aide à traquer un bug. **Tirer au hasard** en choisit une nouvelle.
+- **Replay** : combien de secondes de jeu garde une scène qui a un composant **Replay**, combien d'images elle enregistre par seconde, et la qualité, le HUD, le dossier et la durée des vidéos qu'on en tire.
 - **Entrées** : les réglages des commandes du jeu.
 
 ## Comment l'utiliser

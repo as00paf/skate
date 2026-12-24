@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.imgui
 
+import com.pafoid.skate.editor.imgui.components.wrappedWarning
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.render.rhi.GraphicsBackend
 import imgui.ImGui
@@ -9,18 +10,20 @@ object GraphicsBackendField {
     const val TOOLTIP_KEY = "lbl.graphics_backend.tooltip"
     const val WARNING_KEY = "lbl.graphics_backend.experimental_warning"
 
-    fun render(strings: StringManager, current: GraphicsBackend, width: Float = 260f): GraphicsBackend? {
+    fun render(strings: StringManager, current: GraphicsBackend, comboWidth: (() -> Float)? = null): GraphicsBackend? {
         var picked: GraphicsBackend? = null
-        ImGui.setNextItemWidth(width)
-        if (ImGui.beginCombo(strings.label(LABEL_KEY), strings.getString(current.labelKey))) {
-            for (backend in GraphicsBackend.entries) {
-                if (ImGui.selectable(strings.getString(backend.labelKey), backend == current) && backend != current) picked = backend
-                Tooltips.show(strings, TOOLTIP_KEY)
+        MImGui.propertyRow(strings.getString(LABEL_KEY), strings.getString(TOOLTIP_KEY)) {
+            comboWidth?.let { ImGui.setNextItemWidth(it()) }
+            if (ImGui.beginCombo("##graphics_backend", strings.getString(current.labelKey))) {
+                for (backend in GraphicsBackend.entries) {
+                    if (ImGui.selectable(strings.getString(backend.labelKey), backend == current) && backend != current) picked = backend
+                    Tooltips.show(strings, TOOLTIP_KEY)
+                }
+                ImGui.endCombo()
             }
-            ImGui.endCombo()
+            Tooltips.show(strings, TOOLTIP_KEY)
         }
-        Tooltips.show(strings, TOOLTIP_KEY)
-        if ((picked ?: current).experimental) MImGui.warningText(strings.getString(WARNING_KEY))
+        if ((picked ?: current).experimental) wrappedWarning(strings.getString(WARNING_KEY))
         return picked
     }
 
@@ -34,6 +37,6 @@ object GraphicsBackendField {
                 ImGui.endCombo()
             }
         }
-        if (current.experimental) MImGui.warningText(strings.getString(WARNING_KEY))
+        if (current.experimental) wrappedWarning(strings.getString(WARNING_KEY))
     }
 }

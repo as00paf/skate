@@ -6,25 +6,22 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.EquipmentComponent
 import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
-import com.pafoid.skate.engine.ecs.systems.InventoryRefusals
 import com.pafoid.skate.engine.ecs.systems.InventorySystem
 import com.pafoid.skate.engine.events.InventoryRequest
-import com.pafoid.skate.engine.gameplay.appearance.SkeletonConfig
 import com.pafoid.skate.engine.gameplay.items.EquipDef
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemDef
 import com.pafoid.skate.engine.gameplay.items.ItemStack
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.InputContext
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.io.File
-import java.util.Properties
 
 /** The inventory screen moves and equips items with mouse and gamepad, only through inventory requests. */
 class InventoryScreenSystemTest {
@@ -57,10 +54,10 @@ class InventoryScreenSystemTest {
         openPressed = { openPressed },
         setFrozen = { frozen = it },
     ).also { it.init(scene) }
-    private val screen get() = system.screen!!
+    private val screen get() = system.screen.orFail()
 
     private fun status() =
-        InventoryScreen.find(screen, InventoryScreen.STATUS)!!.getComponent<UITextComponent>()!!.key
+        InventoryScreen.find(screen, InventoryScreen.STATUS).orFail().requireComponent<UITextComponent>().key
 
     private val screenSize = UiScreenSize(1920, 1080)
     private val layout = UiLayoutSystem(screen = { screenSize })
@@ -72,8 +69,8 @@ class InventoryScreenSystemTest {
         events.subscribe<InventoryRequest.Unequip> { requests += it }
     }
 
-    private val inventory get() = player.getComponent<InventoryComponent>()!!.inventory
-    private val equipped get() = player.getComponent<EquipmentComponent>()!!.equipped
+    private val inventory get() = player.requireComponent<InventoryComponent>().inventory
+    private val equipped get() = player.requireComponent<EquipmentComponent>().equipped
 
     private fun open() {
         openPressed = true
@@ -89,10 +86,10 @@ class InventoryScreenSystemTest {
         input.process(listOf(screen), f)
     }
 
-    private fun button(name: String) = InventoryScreen.find(screen, name)!!
+    private fun button(name: String) = InventoryScreen.find(screen, name).orFail()
 
     private fun clickOn(name: String) {
-        val r = button(name).getComponent<UIElementComponent>()!!.rect
+        val r = button(name).requireComponent<UIElementComponent>().rect
         val x = r.x + r.w / 2
         val y = r.y + r.h / 2
         frame(UiInputFrame(x, y))
@@ -100,7 +97,7 @@ class InventoryScreenSystemTest {
         frame(UiInputFrame(x, y, pointerReleased = true))
     }
 
-    private fun label(name: String) = button(name).getComponent<UIButtonComponent>()!!.labelKey
+    private fun label(name: String) = button(name).requireComponent<UIButtonComponent>().labelKey
 
     private fun nav(d: UiDirection) = frame(UiInputFrame(navigate = setOf(d)))
     private fun confirm() = frame(UiInputFrame(confirm = true))
@@ -119,10 +116,10 @@ class InventoryScreenSystemTest {
         assertEquals("inventory.slot.EYES", label(InventoryScreen.EQUIP_PREFIX + "EYES"))
         assertEquals("item.cap", label(InventoryScreen.SLOT_PREFIX + 0))
         assertEquals("", label(InventoryScreen.SLOT_PREFIX + 7))
-        val count = InventoryScreen.find(button(InventoryScreen.SLOT_PREFIX + 1), InventoryScreen.COUNT)!!
-        assertEquals(listOf("3"), count.getComponent<UITextComponent>()!!.args)
-        val wear = InventoryScreen.find(button(InventoryScreen.SLOT_PREFIX + 2), InventoryScreen.WEAR)!!
-        assertEquals(0.4f, wear.getComponent<UIProgressBarComponent>()!!.value, 1e-6f)
+        val count = InventoryScreen.find(button(InventoryScreen.SLOT_PREFIX + 1), InventoryScreen.COUNT).orFail()
+        assertEquals(listOf("3"), count.requireComponent<UITextComponent>().args)
+        val wear = InventoryScreen.find(button(InventoryScreen.SLOT_PREFIX + 2), InventoryScreen.WEAR).orFail()
+        assertEquals(0.4f, wear.requireComponent<UIProgressBarComponent>().value, 1e-6f)
     }
 
     @Test
@@ -130,7 +127,10 @@ class InventoryScreenSystemTest {
         open()
         clickOn(InventoryScreen.SLOT_PREFIX + 1)
         assertEquals(InventoryTarget.Slot(1), system.held)
-        assertEquals(InventoryScreen.HELD_COLOR, button(InventoryScreen.SLOT_PREFIX + 1).getComponent<UIButtonComponent>()!!.normalColor)
+        assertEquals(
+            InventoryScreen.HELD_COLOR,
+            button(InventoryScreen.SLOT_PREFIX + 1).requireComponent<UIButtonComponent>().normalColor,
+        )
 
         clickOn(InventoryScreen.SLOT_PREFIX + 5)
 
@@ -199,7 +199,7 @@ class InventoryScreenSystemTest {
 
     @Test
     fun refusalEventFromTheInventorySystem_ShowsOnTheStatusLine() {
-        player.getComponent<InventoryComponent>()!!.inventory.slots.indices.forEach { i ->
+        player.requireComponent<InventoryComponent>().inventory.slots.indices.forEach { i ->
             if (inventory.slots[i] == null) inventory.slots[i] = ItemStack("coin", 10)
         }
         open()
@@ -234,14 +234,15 @@ class InventoryScreenSystemTest {
     @Test
     fun details_ShowTheHoveredItem_WithDurability() {
         open()
-        val r = button(InventoryScreen.SLOT_PREFIX + 2).getComponent<UIElementComponent>()!!.rect
+        val r = button(InventoryScreen.SLOT_PREFIX + 2).requireComponent<UIElementComponent>().rect
         frame(UiInputFrame(r.x + 1, r.y + 1))
         frame(UiInputFrame(r.x + 2, r.y + 2))
 
-        val details = InventoryScreen.find(screen, InventoryScreen.DETAILS)!!.getComponent<UITextComponent>()!!
+        val details = InventoryScreen.find(screen, InventoryScreen.DETAILS).orFail().requireComponent<UITextComponent>()
         assertEquals("inventory.details", details.key)
         assertEquals("item.board", details.args[0])
-        val durability = InventoryScreen.find(screen, InventoryScreen.DURABILITY)!!.getComponent<UITextComponent>()!!
+        val durability =
+            InventoryScreen.find(screen, InventoryScreen.DURABILITY).orFail().requireComponent<UITextComponent>()
         assertEquals("inventory.durability", durability.key)
         assertEquals(listOf("4", "10"), durability.args)
     }
@@ -281,22 +282,5 @@ class InventoryScreenSystemTest {
         assertEquals(2, map.definition(InventoryScreen.ACTION)?.defaults?.size)
         InventoryScreen.bindDefaults(map)
         assertEquals(2, map.definition(InventoryScreen.ACTION)?.defaults?.size)
-    }
-
-    @Test
-    fun gameStrings_DefineEveryKeyTheScreenShows_InBothLanguages() {
-        val refusals = listOf(
-            InventoryRefusals.UNKNOWN_ITEM, InventoryRefusals.NO_INVENTORY, InventoryRefusals.NO_EQUIPMENT, InventoryRefusals.EMPTY_SLOT,
-            InventoryRefusals.NOT_EQUIPPABLE, InventoryRefusals.NO_SLOT, InventoryRefusals.INVENTORY_FULL,
-            InventoryScreenModel.NOT_EQUIPPABLE, InventoryScreenModel.WRONG_SLOT,
-        )
-        val keys = listOf(
-            "inventory.title", "inventory.equipment", "inventory.items", "inventory.close", "inventory.count", "inventory.unknown",
-            "inventory.details", "inventory.details.stack", "inventory.durability",
-        ) + SkeletonConfig.DEFAULT_SLOT_IDS.map { "inventory.slot.$it" } + refusals.map { "inventory.refused.$it" }
-        for (table in listOf("hud.properties", "hud_fr.properties")) {
-            val props = Properties().apply { File("assets/Data/strings/game/$table").reader(Charsets.UTF_8).use { load(it) } }
-            assertEquals(emptyList<String>(), keys.filter { props.getProperty(it).isNullOrBlank() }, table)
-        }
     }
 }

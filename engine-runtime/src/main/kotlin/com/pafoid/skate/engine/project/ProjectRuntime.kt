@@ -25,6 +25,7 @@ import com.pafoid.skate.engine.gameplay.achievements.AchievementSet
 import com.pafoid.skate.engine.gameplay.currency.CurrencySet
 import com.pafoid.skate.engine.gameplay.currency.ShopSet
 import com.pafoid.skate.engine.gameplay.quests.QuestSet
+import com.pafoid.skate.engine.gameplay.replay.ReplayOptions
 import com.pafoid.skate.engine.gameplay.skills.SkillSet
 import com.pafoid.skate.engine.gameplay.weapons.WeaponSet
 import com.pafoid.skate.engine.getComponent
@@ -85,13 +86,15 @@ class ProjectRuntime(
         PlatformSettings.steam = project.steam
         OnlineConfig.settings = project.online
         OnlineConfig.dataDirectory = defaultSaveDirectory(project.name).parentFile
+        engine.replayOptions = project.replay.normalized()
         engine.openGameSaves(project.name)
         engine.random.reseed(resolveSeed(project.randomSeed))
         assetPaths.projectRoot = if (packed) null else project.getProjectDirectory().absoluteFile
         if (!packed) ProjectStrings.load(engine.gameStrings, project.getProjectDirectory())
         loadAchievements()
-        loadQuests()
         loadSkills()
+        loadQuests()
+        warnAboutUnknownQuests(engine)
         loadCurrencies()
         loadWeapons()
         engine.systemManager.getSystem<InputSystem>()?.mappings = project.gameplaySettings.inputMappings
@@ -143,7 +146,7 @@ class ProjectRuntime(
         }
     }
 
-    /** After [loadQuests], so that a requirement on an unknown quest is reported. */
+    /** Before [loadQuests]: a quest that completes as it is defined can give XP. */
     private fun loadSkills() {
         val text = assetPaths.readText(ProjectLayout.assetPath("Data/${SkillSet.FILE_NAME}"))
         val set = try {
@@ -153,9 +156,6 @@ class ProjectRuntime(
             SkillSet()
         }
         engine.skills.define(set)
-        val used = engine.skills.set
-        val questWarnings = used.warnings(quests = engine.quests.all.map { it.id }.toSet()) - used.warnings().toSet()
-        questWarnings.forEach { engine.logger.log(it, LogLevel.WARN) }
     }
 
     fun openPackedScene(project: Project, pack: PackSource, assetAtlas: Atlas, headerSize: Int): Boolean {
@@ -201,6 +201,7 @@ class ProjectRuntime(
         PlatformSettings.steam = SteamSettings()
         OnlineConfig.settings = OnlineSettings()
         OnlineConfig.dataDirectory = null
+        engine.replayOptions = ReplayOptions()
         engine.closeGameSaves()
         engine.skills.reset()
         engine.systemManager.getSystem<ScriptingSystem>()?.sceneSource = null
@@ -211,4 +212,10 @@ class ProjectRuntime(
         ModelCpuMeshes.source = CpuMeshSource.NONE
         ProjectSurfaces.reset()
     }
+}
+
+private fun warnAboutUnknownQuests(engine: Engine) {
+    val used = engine.skills.set
+    val questWarnings = used.warnings(quests = engine.quests.all.map { it.id }.toSet()) - used.warnings().toSet()
+    questWarnings.forEach { engine.logger.log(it, LogLevel.WARN) }
 }

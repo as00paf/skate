@@ -87,7 +87,7 @@ _BRACKETS = {"(": ("()", 1), ")": ("()", -1), "[": ("[]", 1), "]": ("[]", -1), "
 
 def module_of(path: str) -> str | None:
     """The module whose detekt sources hold [path] (worktree-relative, '/'), or None when no detekt run lints it."""
-    if not path.endswith(KOTLIN_EXTS) or "/build/" in "/" + path:
+    if not path.endswith(KOTLIN_EXTS):
         return None
     for name, (folder, sources) in MODULES.items():
         prefix = folder + "/" if folder else ""
@@ -557,8 +557,14 @@ def run_detekt(java: list[str], worktree: Path, module: str, files: list[str], j
     """(detekt's exit code, its finding lines worktree-relative, its error output's first lines). [finding] matches a
     finding line: builder.LINT_FINDING, the pattern the queued result uses."""
     flags = jvm_flags(java, jars["cli"].parent, len(files))
-    proc = subprocess.run(java + flags + detekt_args(worktree, module, files, jars, overlay, sources), cwd=worktree,
-                          capture_output=True, text=True, errors="replace")
+    jar, *options = detekt_args(worktree, module, files, jars, overlay, sources)[1:]
+    # TLG-170: --input is one argument, and Linux takes at most 128 KiB in one, about 1,000 files. detekt reads its
+    # arguments from an @file, one per line.
+    with tempfile.NamedTemporaryFile("w", prefix="skate-lint-args-", encoding="utf-8", errors="surrogateescape") as f:
+        f.write("".join(o + "\n" for o in options))
+        f.flush()
+        proc = subprocess.run([*java, *flags, "-jar", jar, f"@{f.name}"], cwd=worktree, capture_output=True, text=True,
+                              errors="replace")
     keep_archive(flags)
     findings = [_relative(ln.rstrip(), worktree) for ln in proc.stdout.splitlines() if finding.match(ln.rstrip())]
     errors = [ln for ln in (proc.stderr or "").splitlines() if ln.strip()][:6]
@@ -664,10 +670,10 @@ def select_files(worktree: Path, changed: list[str], named: list[str], module: s
 
 
 def run(worktree: Path, spool: Path, groups: dict[str, list[str]], fix: bool, scope: str, finding: re.Pattern,
-        out=print, sha: str = "", gate: str = "") -> int:
+        out=print, sha: str = "", gate: str = "", left: list[str] | None = None) -> int:
     """Lints [groups] ({module: files}), one detekt per module in parallel; with [fix], autocorrects first. [sha]: the
     merge base; without it (never with [fix]) no finding is marked revived. [gate]: what the last line calls the real
-    gate (default: the queued lint)."""
+    gate (default: the queued lint). [left] collects the findings: empty beside EXIT_FAILED, detekt itself failed."""
     gate = gate or ("the queued build.sh lint" + (f" --module {next(iter(groups))}" if len(groups) == 1 else "")
             + " stays the DONE gate")
     total = sum(len(v) for v in groups.values())
@@ -711,6 +717,8 @@ def run(worktree: Path, spool: Path, groups: dict[str, list[str]], fix: bool, sc
         at = ", ".join(str(first) if first == last else f"{first}-{last}" for first, last in spans[:DROPPED_MAX])
         more = f" and {len(spans) - DROPPED_MAX} more" if len(spans) > DROPPED_MAX else ""
         out(f"dropped: {f}: {len(spans)} correction(s) outside the lines changed since {sha[:9]}, at line {at}{more}")
+    if left is not None:
+        left += findings
     marks = revived(worktree, sha, [finding_parts(ln) for ln in findings]) if sha else [False] * len(findings)
     for ln, old in zip(findings, marks):
         out(ln + (REVIVED_MARK if old else ""))

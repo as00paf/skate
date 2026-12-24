@@ -86,6 +86,8 @@ object WeaponOps {
                         add(buildJsonObject {
                             put("id", it.id)
                             put("name", it.nameKey)
+                            put("weaponClass", it.weaponClass.name)
+                            put("slot", it.weaponClass.slot.name)
                             put("kind", it.kind.name)
                             put("fireMode", it.fireMode.name)
                             put("damage", it.damage)

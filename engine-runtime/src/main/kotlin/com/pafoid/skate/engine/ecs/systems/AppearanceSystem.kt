@@ -132,6 +132,12 @@ class AppearanceSystem(
         }
     }
 
+    /** Puts on again what [owner] wears in [slotId], as the item is defined now. */
+    fun rebuild(owner: GameObject, slotId: String) {
+        val stack = owner.getComponent<EquipmentComponent>()?.equipped?.get(slotId)
+        if (stack == null) hide(owner, slotId) else show(owner, slotId, stack)
+    }
+
     private fun show(owner: GameObject, slotId: String, stack: ItemStack) {
         hide(owner, slotId)
         val equip = items[stack.itemId]?.equip ?: return

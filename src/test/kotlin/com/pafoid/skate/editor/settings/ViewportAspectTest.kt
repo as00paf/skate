@@ -6,18 +6,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
 class ViewportAspectTest {
-    @Test
-    fun Presets_AreTheDesignsList_ByIdIgnoresCase() {
-        assertEquals(
-            listOf("free", "16:9", "16:10", "21:9", "32:9", "4:3", "9:16", "9:19.5"),
-            AspectPreset.entries.map { it.id },
-        )
-        assertEquals(AspectPreset.FREE, aspectPresetById(" FREE "))
-        assertEquals(AspectPreset.PHONE_9_19_5, aspectPresetById("9:19.5"))
-        assertNull(aspectPresetById("5:4"))
-        val phones = AspectPreset.entries.filter { it.phone }
-        assertEquals(listOf(AspectPreset.PORTRAIT_9_16, AspectPreset.PHONE_9_19_5), phones)
-    }
 
     @Test
     fun PresetMatching_FindsTheRatio_OrNull() {

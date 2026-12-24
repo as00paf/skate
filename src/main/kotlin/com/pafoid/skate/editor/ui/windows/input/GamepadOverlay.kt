@@ -109,8 +109,6 @@ class GamepadOverlay(
                 val horizontalSpacing = bSize * 2.05f
                 val verticalSpacing = bSize * 2f
                 
-                // Highlight pressed buttons with 50% transparency
-                // A (Bottom)
                 if (buttons.size > GamepadConstants.BUTTON_A && buttons[GamepadConstants.BUTTON_A]) {
                     drawList.addCircleFilled(
                         buttonBaseX,
@@ -119,7 +117,6 @@ class GamepadOverlay(
                         ImGui.getColorU32(0f, 1f, 0f, 0.5f)
                     )
                 }
-                // B (Right)
                 if (buttons.size > GamepadConstants.BUTTON_B && buttons[GamepadConstants.BUTTON_B]) {
                     drawList.addCircleFilled(
                         buttonBaseX + horizontalSpacing,
@@ -128,7 +125,6 @@ class GamepadOverlay(
                         ImGui.getColorU32(1f, 0f, 0f, 0.5f)
                     )
                 }
-                // X (Left)
                 if (buttons.size > GamepadConstants.BUTTON_X && buttons[GamepadConstants.BUTTON_X]) {
                     drawList.addCircleFilled(
                         buttonBaseX - horizontalSpacing,
@@ -137,7 +133,6 @@ class GamepadOverlay(
                         ImGui.getColorU32(0.1f, 0.4f, 1f, 0.5f)
                     )
                 }
-                // Y (Top)
                 if (buttons.size > GamepadConstants.BUTTON_Y && buttons[GamepadConstants.BUTTON_Y]) {
                     drawList.addCircleFilled(
                         buttonBaseX,

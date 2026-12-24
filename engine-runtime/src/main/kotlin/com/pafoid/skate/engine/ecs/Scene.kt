@@ -134,7 +134,7 @@ class Scene(@SerialName("sceneName") override var name: String = "MainScene") : 
     @Transient
     var replay: ReplayPlayback? = null
 
-    /** Tyre marks and the like laid while the scene runs. Runtime state, never saved. */
+    /** Tyre marks and bullet holes laid while the scene runs. Runtime state, never saved. */
     @Transient
     val surfaceMarks = SurfaceMarks()
 

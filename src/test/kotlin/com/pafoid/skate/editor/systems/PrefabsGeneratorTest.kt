@@ -45,7 +45,9 @@ import com.pafoid.skate.engine.gameplay.skate.prefabs.Skater
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.InputReader
 import com.pafoid.skate.engine.physics3d.BodyType
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.templates.createDefaultScenes
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -57,6 +59,7 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
+import kotlin.math.abs
 
 class PrefabsGeneratorTest {
 
@@ -93,7 +96,7 @@ class PrefabsGeneratorTest {
             spawned.map { it.name },
         )
         assertNotNull(spawned[0].getComponent<CameraComponent>())
-        val follow = spawned[0].getComponent<FollowCameraComponent>()!!
+        val follow = spawned[0].requireComponent<FollowCameraComponent>()
         assertEquals("Skater", follow.targetName)
         assertTrue(follow.collision)
         assertTrue(spawned.all { it.parent == null })
@@ -103,7 +106,7 @@ class PrefabsGeneratorTest {
     fun `default skater uses the skater animation controller`() {
         val skater = PrefabsGenerator(engine).spawnDefaultsSync().single { it.name == "Skater" }
 
-        assertEquals(Skater.CONTROLLER_PATH, skater.getComponent<Animator>()!!.controllerPath)
+        assertEquals(Skater.CONTROLLER_PATH, skater.requireComponent<Animator>().controllerPath)
     }
 
     @Test
@@ -127,13 +130,16 @@ class PrefabsGeneratorTest {
         val generated = Scene("MainScene").apply { PrefabsGenerator(engine).spawnDefaultsSync().forEach { addChild(it) } }
         val serializer = Serializer()
         val text = serializer.encodeFile(FileKind.SCENE, generated)
-        val loaded = serializer.decodeFile<Scene?>(FileKind.SCENE, text)!!
+        val loaded = serializer.decodeFile<Scene?>(FileKind.SCENE, text).orFail()
 
         listOf(generated, loaded).forEach { scene ->
             val cameras = scene.children.filter { it.getComponent<CameraComponent>() != null }
-            assertEquals(listOf(PrefabsGenerator.CAMERA_THIRD_PERSON), cameras.filter { it.getComponent<CameraComponent>()!!.isDefault }.map { it.name })
+            assertEquals(
+                listOf(PrefabsGenerator.CAMERA_THIRD_PERSON),
+                cameras.filter { it.requireComponent<CameraComponent>().isDefault }.map { it.name },
+            )
             val cycle = scene.children.single { it.name == PrefabsGenerator.CAMERA_THIRD_PERSON }
-                .getComponent<CameraCycleComponent>()!!
+                .requireComponent<CameraCycleComponent>()
             assertEquals("", cycle.buttonName)
             assertEquals(CameraCycle.ACTION, cycle.actionId)
             assertNotNull(scene.children.single { it.name == PrefabsGenerator.CAMERA_FIRST_PERSON }
@@ -167,7 +173,7 @@ class PrefabsGeneratorTest {
     @Test
     fun `MainScene spot camera starts at the plaza spot looking at the spawn, with one tagged spot per zone`() {
         val spawned = PrefabsGenerator(engine).spawnDefaultsSync()
-        val t = spawned.single { it.name == PrefabsGenerator.CAMERA_SPOT }.getComponent<Transform>()!!
+        val t = spawned.single { it.name == PrefabsGenerator.CAMERA_SPOT }.requireComponent<Transform>()
         val expected = Transform(Vector3f(t.translation)).apply { lookAt(Vector3f(0f, 0.8f, 0f)) }
 
         assertTrue(t.translation.y > 2f)
@@ -175,7 +181,8 @@ class PrefabsGeneratorTest {
         val spots = spawned.filter { it.tag == PrefabsGenerator.CAMERA_SPOT_TAG }
         assertEquals(5, spots.size)
         val half = PrefabsGenerator.PARK_SIZE / 2f
-        assertTrue(spots.all { s -> s.getComponent<Transform>()!!.translation.let { kotlin.math.abs(it.x) <= half && kotlin.math.abs(it.z) <= half } })
+        val positions = spots.map { it.requireComponent<Transform>().translation }
+        assertTrue(positions.all { abs(it.x) <= half && abs(it.z) <= half })
         assertEquals(SkateControllerConfig().spotCamera.spotTag, PrefabsGenerator.CAMERA_SPOT_TAG)
         assertEquals(SkateControllerConfig().spotCamera.cameraName, PrefabsGenerator.CAMERA_SPOT)
     }
@@ -197,7 +204,7 @@ class PrefabsGeneratorTest {
             val go = generator.spawn(type, Vector3f(2f, 0f, -1f))
             val transform = go.getComponent<Transform>()
             assertNotNull(transform, "$type has no transform")
-            assertEquals(2f, transform!!.translation.x, 1e-6f, "$type ignored the spawn point")
+            assertEquals(2f, transform.orFail().translation.x, 1e-6f, "$type ignored the spawn point")
             assertEquals(-1f, transform.translation.z, 1e-6f, "$type ignored the spawn point")
             assertTrue(go.parent == null)
         }
@@ -227,8 +234,8 @@ class PrefabsGeneratorTest {
 
         val pipe = reloaded.children.single()
         val collider = pipe.components.filterIsInstance<Collider3D>().single() as CompoundHullCollider3D
-        assertEquals(PrefabCatalog.shape(PrefabType.HALF_PIPE)!!.hulls, collider.hulls)
-        assertEquals(BodyType.Static, pipe.getComponent<RigidBody3D>()!!.bodyType)
+        assertEquals(PrefabCatalog.shape(PrefabType.HALF_PIPE).orFail().hulls, collider.hulls)
+        assertEquals(BodyType.Static, pipe.requireComponent<RigidBody3D>().bodyType)
     }
 
     @Test
@@ -249,13 +256,13 @@ class PrefabsGeneratorTest {
 
         val light = generator.spawn(PrefabType.POINT_LIGHT, Vector3f(1f, 0f, 1f))
         assertNotNull(light.getComponent<PointLightComponent>())
-        assertEquals(3f, light.getComponent<Transform>()!!.translation.y, 1e-6f)
+        assertEquals(3f, light.requireComponent<Transform>().translation.y, 1e-6f)
         assertNotNull(generator.spawn(PrefabType.SPOT_LIGHT).getComponent<SpotLightComponent>())
         val trigger = generator.spawn(PrefabType.TRIGGER_VOLUME)
-        assertTrue(trigger.getComponent<RigidBody3D>()!!.isTrigger)
+        assertTrue(trigger.requireComponent<RigidBody3D>().isTrigger)
         assertNull(trigger.getComponent<RenderComponent>())
         assertEquals(PrefabsGenerator.SPAWN_POINT_TAG, generator.spawn(PrefabType.SPAWN_POINT).tag)
-        assertEquals(BodyType.Dynamic, generator.spawn(PrefabType.CRATE).getComponent<RigidBody3D>()!!.bodyType)
+        assertEquals(BodyType.Dynamic, generator.spawn(PrefabType.CRATE).requireComponent<RigidBody3D>().bodyType)
     }
 
     @Test
@@ -263,8 +270,8 @@ class PrefabsGeneratorTest {
         val ledge = PrefabsGenerator(engine).spawnDefaultsSync().single { it.name == "Concrete_Ledge" }
 
         // ledge.obj spans y 0..0.5 from its origin, so the box is lifted by its half height and the ledge sits on y = 0.
-        assertEquals(0f, ledge.getComponent<Transform>()!!.translation.y, 1e-6f)
-        assertEquals(0.25f, ledge.getComponent<BoxCollider3D>()!!.offset.y, 1e-6f)
+        assertEquals(0f, ledge.requireComponent<Transform>().translation.y, 1e-6f)
+        assertEquals(0.25f, ledge.requireComponent<BoxCollider3D>().offset.y, 1e-6f)
     }
 
     @Test
@@ -281,7 +288,7 @@ class PrefabsGeneratorTest {
         assertNotNull(scene.getComponent<ScenePhysicsComponent>())
         assertNotNull(scene.getComponent<EnvironmentComponent>())
         assertNotNull(SceneSun.of(scene), "a Sun entity")
-        assertEquals(SceneSun.NAME, SceneSun.of(scene)!!.gameObject!!.name)
+        assertEquals(SceneSun.NAME, SceneSun.of(scene).orFail().gameObject.orFail().name)
         assertNotNull(scene.getComponent<DayNightCycleComponent>(), "the sun follows the day/night cycle")
         assertTrue(scene.children.flatMap { it.descendants() }.none { it.getComponent<SpriteRenderer>() != null })
         // ProjectManager reopens the saved files; opening here too loaded every scene twice.
@@ -319,10 +326,10 @@ class PrefabsGeneratorTest {
         verify(exactly = 0) { assetsManager.loadModel(any()) }
         verify(exactly = 0) { assetsManager.getTexture(any()) }
         verify(exactly = 0) { assetsManager.loadAnimationSync(any()) }
-        val render = bank.getComponent<RenderComponent>()!!
-        assertEquals(PrefabCatalog.entry(PrefabType.BANK).modelPath, render.model!!.path)
-        assertEquals(MaterialType.CONCRETE.texturePath, render.material!!.baseColorTexture!!.filePath)
-        val animator = character.getComponent<Animator>()!!
+        val render = bank.requireComponent<RenderComponent>()
+        assertEquals(PrefabCatalog.entry(PrefabType.BANK).modelPath, render.model.orFail().path)
+        assertEquals(MaterialType.CONCRETE.texturePath, render.material.orFail().baseColorTexture.orFail().filePath)
+        val animator = character.requireComponent<Animator>()
         assertEquals(listOf(EngineDefaults.Animations.WALKING), animator.animations.map { it.path })
     }
 }

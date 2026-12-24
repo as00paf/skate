@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.core.JobSystem
 import com.pafoid.skate.engine.render.ui.SdfGenerator
 import kotlinx.coroutines.Job
 import java.io.File
+import java.nio.file.Files
 import java.security.MessageDigest
 import java.util.Optional
 import java.util.concurrent.ConcurrentHashMap
@@ -25,6 +26,8 @@ import java.util.concurrent.ConcurrentHashMap
  * upgraded (GameEngine.md rule 8).
  *
  * Thread-safe. Index changes stay in memory until [flush] (also run by [sweep] and after each cook in [getOrCook]).
+ * Several processes may use one project's cache: each file is replaced whole, the last index written wins, and a cook
+ * that cannot be stored is still returned.
  */
 class ImportCache(
     val projectRoot: File,
@@ -80,15 +83,16 @@ class ImportCache(
 
     /**
      * The key for [source]. Trusted from the index when its row has the same size, mtime and settings; otherwise the
-     * file is hashed and the row updated. Null when the file cannot be read.
+     * file is hashed and the row updated. Null when the file cannot be read. [trustIndex] false always hashes.
      */
-    fun key(kind: Kind, source: Source): String? {
+    fun key(kind: Kind, source: Source, trustIndex: Boolean = true): String? {
         val file = source.file
         val path = relativePath(projectRoot, file)
         val rowId = source.guid?.value ?: "path:$path"
         val settings = settingsHash(kind, source.settings)
         val stamp = Row(kind.name, path, file.length(), file.lastModified(), settings, key = "")
-        return synchronized(this) { index.trustedKey(rowId, stamp) }
+        val trusted = if (trustIndex) synchronized(this) { index.trustedKey(rowId, stamp) } else null
+        return trusted
             ?: contentKey(kind, file, source.settings)?.also { key ->
                 synchronized(this) { index.put(rowId, stamp.copy(key = key)) }
             }
@@ -96,7 +100,7 @@ class ImportCache(
 
     /** The entry's bytes, or null when absent. Marks it used. */
     fun read(kind: Kind, key: String, suffix: String = kind.suffix): ByteArray? =
-        runCatching { entryFile(kind, key, suffix).readBytes() }.getOrNull()?.also {
+        runCatching { Files.readAllBytes(entryFile(kind, key, suffix).toPath()) }.getOrNull()?.also {
             synchronized(this) { index.touch(entryId(kind, key), clock()) }
         }
 
@@ -131,8 +135,7 @@ class ImportCache(
         synchronized(this) { if (cached != null) hits++ else misses++ }
         return cached ?: cook()?.let { bytes ->
             decode(bytes).also {
-                write(kind, key, bytes, suffix)
-                flush()
+                store(kind, key, mapOf(suffix to bytes))
             }
         }
     }
@@ -157,12 +160,11 @@ class ImportCache(
         synchronized(this) { if (complete) hits++ else misses++ }
         return cached.takeIf { complete } ?: cook()?.also { cooked ->
             require(cooked.keys == kind.suffixes.toSet()) { "${kind.name} cooked ${cooked.keys}" }
-            cooked.forEach { (suffix, bytes) -> write(kind, key, bytes, suffix) }
-            flush()
+            store(kind, key, cooked)
         }
     }
 
-    /** Writes the index if it changed since the last flush. */
+    /** Writes the index if it changed since the last flush. Never throws: a failed write is tried again next time. */
     @Synchronized
     fun flush() = index.flush()
 
@@ -172,13 +174,14 @@ class ImportCache(
     /**
      * Run after a project opens, on a worker (`sweepAsync`). Deletes orphans (an entry no index row points to, unused
      * for [ORPHAN_AGE_MS]), then, when the cache holds more than [maxBytes], least recently used entries until it holds
-     * at most [TRIM_RATIO] of it. Returns the bytes deleted. Never overlaps [clear] on the same instance.
+     * at most [TRIM_RATIO] of it. Temp files that old, left by a killed process, go too. Returns the bytes deleted.
+     * Never overlaps [clear] on the same instance.
      */
     @Synchronized
     fun sweep(maxBytes: Long = this.maxBytes): Long {
         val now = clock()
         val groups = entryFiles(root).groupBy { entryIdOf(it) }.filterNotNullKeys()
-        var freed = 0L
+        var freed = deleteTempFiles(root, olderThan = now - ORPHAN_AGE_MS)
         val live = index.liveEntryIds()
         val lastUse = groups.mapValues { (id, files) -> index.lastUse(id) ?: files.maxOf { it.lastModified() } }
         val (orphans, kept) = groups.keys.partition { it !in live && now - lastUse.getValue(it) > ORPHAN_AGE_MS }
@@ -269,7 +272,28 @@ class ImportCache(
  */
 fun ImportCache.sweepAsync(jobs: JobSystem, maxBytes: Long = this.maxBytes): Job = jobs.runIO { sweep(maxBytes) }
 
+/**
+ * Deletes [source]'s entry, found from its content now, so its next lookup cooks it again even when its size and mtime
+ * look unchanged. Identical files share the entry. Returns whether there was one.
+ */
+fun ImportCache.forget(kind: ImportCache.Kind, source: ImportCache.Source): Boolean {
+    val key = key(kind, source, trustIndex = false) ?: return false
+    val cached = kind.suffixes.any { entryFile(kind, key, it).isFile }
+    remove(kind, key)
+    flush()
+    return cached
+}
+
+private fun ImportCache.store(kind: ImportCache.Kind, key: String, files: Map<String, ByteArray>) {
+    runCatching { files.forEach { (suffix, bytes) -> write(kind, key, bytes, suffix) } }
+    flush()
+}
+
 private val ENTRY_KEY = Regex("[0-9a-f]{64}")
+
+private fun deleteTempFiles(root: File, olderThan: Long): Long =
+    root.walkTopDown().filter { it.isFile && it.name.endsWith(".tmp") && it.lastModified() < olderThan }.toList()
+        .sumOf { file -> file.length().takeIf { file.delete() } ?: 0L }
 
 /** Deletes the entry's files and its last-use record; returns the bytes freed. */
 private fun deleteEntry(index: ImportCacheIndex, id: String, files: List<File>): Long {

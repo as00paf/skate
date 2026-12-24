@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.terrain.surface
 
 import com.pafoid.skate.engine.assets.surface.ProjectSurfaces
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -30,18 +31,16 @@ class ProjectSurfaceTypesTest {
         val sand = SurfaceTypes["sand"]
         assertEquals(0.4f, sand.friction, "the project's sand")
         assertEquals(SurfaceTypes.SAND.sinkDepth, sand.sinkDepth, "the rest from the built-in")
-        val clay = SurfaceTypes.find("clay")!!
+        val clay = SurfaceTypes.find("clay").orFail()
         assertEquals(0.06f, clay.sinkDepth)
         assertEquals(SurfaceTypes.MUD.friction, clay.friction)
         assertSame(SurfaceTypes.ICE, SurfaceTypes["ice"], "not overridden")
 
-        // ALL: the override in sand's place, the new id after the built-ins
         val all = SurfaceTypes.ALL
         assertEquals(builtIns + 1, all.size)
         assertSame(sand, all[SurfaceTypes.BUILT_IN.indexOf(SurfaceTypes.SAND)])
         assertSame(clay, all.last())
 
-        // Unloading the project brings the built-ins back
         ProjectSurfaces.load(emptyList())
         assertSame(SurfaceTypes.SAND, SurfaceTypes["sand"])
         assertNull(SurfaceTypes.find("clay"))
@@ -61,7 +60,7 @@ class ProjectSurfaceTypesTest {
     fun Trails_KeepTheirSurface_ByCode_AcrossOverridesAndNewIds() {
         loadProject()
         val store = TrailStore()
-        val clay = SurfaceTypes.find("clay")!!
+        val clay = SurfaceTypes.find("clay").orFail()
         store.stamp(0f, 0f, 1f, 0f, 0.2f, 1f, TrailStampKind.WHEEL, 0f) { _, _ -> clay }
         store.stamp(5f, 0f, 6f, 0f, 0.2f, 1f, TrailStampKind.WHEEL, 0f) { _, _ -> SurfaceTypes["sand"] }
         val seen = HashSet<String>()
@@ -70,7 +69,6 @@ class ProjectSurfaceTypesTest {
         }
         assertEquals(setOf("clay", "sand"), seen)
 
-        // The project drops clay: its texels read as no surface instead of failing
         ProjectSurfaces.load(emptyList())
         assertNull(SurfaceTypes.byCode(SurfaceTypes.BUILT_IN.size + 1))
         assertEquals(SurfaceTypes.BUILT_IN.indexOf(SurfaceTypes.SAND) + 1, SurfaceTypes.code(SurfaceTypes.SAND))

@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.gameplay.CharacterInput
 import com.pafoid.skate.engine.gameplay.Flick
 import com.pafoid.skate.engine.gameplay.ik.DeckFeet
 import com.pafoid.skate.engine.gameplay.skate.input.FakeActions
+import com.pafoid.skate.testing.orFail
 import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -64,7 +65,6 @@ class BoardFlickTest {
         assertEquals(0f, noLift, 1e-6f, "strength 0 turns the flick off")
         assertEquals(0f, noPitch, 1e-6f)
 
-        // A slower flick peaks later: after 3 frames it is still rising where the default one is already high.
         val slow = SkateControllerConfig(tricks = TrickTuning(popFlick = DEFAULT_POP_FLICK.copy(durationSec = 1f)))
         val (slowLift, _) = rider(slow).popAndFly(frames = 3)
         val (fastLift, _) = rider().popAndFly(frames = 3)
@@ -83,9 +83,8 @@ class BoardFlickTest {
         r.boardFlick(offset, Quaternionf())
         assertEquals(tricks.trickFlick.lift, offset.y, 1e-4f, "at its peak the board is lifted by the trick flick")
 
-        // The flip turns faster than evenly at first: past a quarter turn a quarter of the way in.
         r.skate.trickTime = tricks.flipSec * 0.25f
-        val side = r.mountSpin!!.transform(Vector3f(1f, 0f, 0f))
+        val side = r.mountSpin.orFail().transform(Vector3f(1f, 0f, 0f))
         val rolled = Math.toDegrees(Math.atan2(abs(side.y).toDouble(), side.x.toDouble())).toFloat()
         assertEquals(360f * Flick.timing(tricks.trickFlick.snap, 0.25f), rolled, 0.5f)
         assertTrue(rolled > 90f)
@@ -95,7 +94,7 @@ class BoardFlickTest {
         assertEquals(0f, offset.length(), 1e-6f)
         r.skate.trick = TrickType.KICKFLIP
         r.skate.trickTime = tricks.flipSec
-        assertEquals(1f, abs(r.mountSpin!!.w), 1e-4f)
+        assertEquals(1f, abs(r.mountSpin.orFail().w), 1e-4f)
     }
 
     @Test
@@ -136,7 +135,6 @@ class BoardFlickTest {
         val spin = Quaternionf().rotationZ(1f)
         MountFollowSystem().follow(rider, board, Vector3f(), spin, lift, tilt)
 
-        // The lift is in the heading frame: forward (+Z) of a rider facing +X is +X.
         assertEquals(0.1f, board.translation.x, 1e-4f)
         assertEquals(1.2f, board.translation.y, 1e-4f)
 

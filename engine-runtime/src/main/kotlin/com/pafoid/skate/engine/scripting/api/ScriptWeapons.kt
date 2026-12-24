@@ -35,6 +35,9 @@ interface ScriptWeapons {
 
     fun reload()
 
+    /** Sets off, on the next update, every remote charge (C4) this entity has out, whatever weapon is in hand. */
+    fun detonate()
+
     /** Takes [weapon] in hand; false, with no change, when it is not carried. */
     fun switchTo(weapon: String): Boolean
 
@@ -57,6 +60,7 @@ object NoScriptWeapons : ScriptWeapons {
     override fun fire(hold: Boolean) = Unit
     override fun releaseFire() = Unit
     override fun reload() = Unit
+    override fun detonate() = Unit
     override fun switchTo(weapon: String) = false
     override fun ammo(weapon: String) = ScriptWeaponAmmo(0, 0)
     override fun onFired(handler: (weapon: String) -> Unit) = Unit

@@ -28,7 +28,6 @@ object DestructibleInspectorModel {
     sealed interface FractureStatus {
         data object NotShatter : FractureStatus
 
-        /** Cut at runtime (`RUNTIME`, or `AUTO` with no asset). */
         data object Runtime : FractureStatus
 
         data class Missing(val reason: String) : FractureStatus
@@ -47,10 +46,6 @@ object DestructibleInspectorModel {
             ?: FractureStatus.Missing(failure(c.fracture) ?: c.fracture)
     }
 
-    /**
-     * The "Break now" button's preview clock: runs while the button of one component is held, starts over on the next
-     * press, and stops on release (so the preview, which changed nothing, simply goes away).
-     */
     class PreviewClock {
         private var holder: DestructibleComponent? = null
         private var since = 0.0
@@ -85,10 +80,6 @@ object DestructibleInspectorModel {
 
 private val previewClock = DestructibleInspectorModel.PreviewClock()
 
-/**
- * DestructibleComponent inspector: the saved fields (the fracture picker offers `.skfracture` files only),
- * then the shatter section: what the pieces come from, "Break now", and the live debris count.
- */
 fun DestructibleComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
     val model = DestructibleInspectorModel
@@ -111,7 +102,6 @@ fun DestructibleComponent.imgui(engine: Engine) {
 
     val debris = engine.systemManager.getSystem<DebrisSystem>()
     inspectorRow(strings, "destructible.debris", model.key("debris")) {
-        // Wraps, so "no debris system running" fits a narrow dock
         ImGui.pushTextWrapPos(0f)
         ImGui.textDisabled(debris?.let { "${it.activeCount} / ${it.maxActiveDebris}" } ?: strings.getString(model.key("debris.none")))
         ImGui.popTextWrapPos()

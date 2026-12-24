@@ -22,7 +22,6 @@ class FooterButton(
         SECONDARY,
         CANCEL,
         APPLY,
-        /** The main action, highlighted, rightmost; Enter runs it. */
         PRIMARY,
         DANGER,
     }
@@ -30,30 +29,19 @@ class FooterButton(
     val isMain: Boolean get() = role == Role.PRIMARY || role == Role.DANGER
 }
 
-/**
- * The standard footer of dialogs and modals: a separator, then right-aligned buttons in the order [Secondary…] [Cancel]
- * [Apply] [Main].
- */
 object DialogFooter {
     private const val MIN_BUTTON_WIDTH = 96f
 
     fun order(buttons: List<FooterButton>): List<FooterButton> = buttons.sortedBy { it.role.ordinal }
 
-    /**
-     * The height [render] takes below the content: spacing, separator, spacing and one row of buttons, plus one item
-     * spacing of slack so content sized to end above it never scrolls.
-     */
-    fun height(frameHeightWithSpacing: Float, itemSpacingY: Float): Float = frameHeightWithSpacing + itemSpacingY * 4f + 1f
+    fun height(frameHeightWithSpacing: Float, itemSpacingY: Float): Float =
+        frameHeightWithSpacing + itemSpacingY * 4f + 1f
 
     fun height(): Float = height(ImGui.getFrameHeightWithSpacing(), ImGui.getStyle().itemSpacingY)
 
     fun escapeTarget(buttons: List<FooterButton>): FooterButton? =
         buttons.firstOrNull { it.role == FooterButton.Role.CANCEL } ?: buttons.singleOrNull { it.closes }
 
-    /**
-     * The button the title bar's close (X) stands for: the one Escape runs, when it is enabled. Null means the dialog has
-     * no X (it must be answered, or it has no buttons, like the loading screen).
-     */
     fun closeTarget(buttons: List<FooterButton>): FooterButton? = escapeTarget(buttons)?.takeIf { it.enabled }
 
     fun enterTarget(buttons: List<FooterButton>): FooterButton? = buttons.lastOrNull { it.isMain && it.enabled }
@@ -113,22 +101,16 @@ abstract class EditorModal(
 ) {
     private var requested = false
 
-    /** The title's string key; also the modal's stable ImGui ID. */
     protected abstract val titleKey: String
 
     protected abstract fun content()
 
     protected abstract fun buttons(): List<FooterButton>
 
-    /**
-     * The registered window this modal stands for (a modal host such as New Project), whose article the modal's `?`
-     * shows.
-     */
     protected open val helpWindow: EditorWindow? = null
 
     private var showHelp = false
 
-    /** True while the modal must stay up whether or not [open] was called. */
     protected open val wantsOpen: Boolean get() = false
 
     fun open() {
@@ -136,7 +118,6 @@ abstract class EditorModal(
     }
 
     fun render() {
-        // ImGui keeps one modal per level, so a second root modal opened each frame would close this one.
         val over = ModalPriority.holder
         if (over != null && over !== this) return
         val key = titleKey
@@ -153,7 +134,6 @@ abstract class EditorModal(
         val flags = ImGuiWindowFlags.AlwaysAutoResize or ImGuiWindowFlags.NoSavedSettings
         if (!ModalPopup.begin(title, flags, closeTarget?.let { { pressClose() } })) return
         helpWindow?.let {
-            // The `?` sits in the modal's title bar, left of the close (X) button when there is one.
             if (WindowHeader.titleBar(strings, null, closeButton = closeTarget != null, onHelp = {})) showHelp = !showHelp
             if (showHelp) {
                 ImGui.beginChild("##modal_help", 0f, INLINE_HELP_HEIGHT, true)
@@ -169,10 +149,8 @@ abstract class EditorModal(
         ImGui.endPopup()
     }
 
-    /** The button the title bar's X runs, or null when the modal shows no X. */
     internal fun closeTarget(): FooterButton? = DialogFooter.closeTarget(buttons())
 
-    /** What the X does: the same as the [closeTarget] button (Cancel), so closing never applies anything. */
     internal fun pressClose(): Boolean {
         val target = closeTarget() ?: return false
         target.onClick()
@@ -184,22 +162,19 @@ abstract class EditorModal(
     }
 }
 
-/** Opens a modal popup with a close (X) button in its title bar when [onClose] is given. */
 object ModalPopup {
-    /**
-     * [ImGui.beginPopupModal] with an X: pressing it closes the popup and runs [onClose] (which should do what the
-     * dialog's Cancel does). Returns whether the popup is showing; call `endPopup` only when true.
-     */
     fun begin(title: String, flags: Int, onClose: (() -> Unit)?): Boolean {
         val open = ImBoolean(true)
         val shown = ImGui.beginPopupModal(title, if (onClose == null) null else open, flags)
         if (onClose != null && !open.get()) onClose()
-        if (shown) UiProbe.modal(title.substringAfter(ImGuiIds.STABLE))
+        if (shown) {
+            UiProbe.modal(title.substringAfter(ImGuiIds.STABLE))
+            UiProbe.window(title.substringAfter(ImGuiIds.STABLE))
+        }
         return shown
     }
 }
 
-/** The modal that stands over every other while it shows: the loading screen. */
 object ModalPriority {
     var holder: EditorModal? = null
 }

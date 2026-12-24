@@ -7,11 +7,6 @@ import java.nio.file.Paths
 import kotlin.io.path.invariantSeparatorsPathString
 import kotlin.io.path.readText
 
-/**
- * Every editor modal opens through [ModalPopup.begin] (or [EditorModal], which uses it), so each one that can
- * be cancelled shows a close (X) button in its title bar. A direct `ImGui.beginPopupModal` would bring back a dialog
- * without one.
- */
 class ModalCloseButtonGuardTest {
 
     private val root = Paths.get(System.getProperty("user.dir")).toAbsolutePath()

@@ -69,30 +69,22 @@ class SceneHierarchyWindow(
     private val editNameStr = ImString(128)
     private var focusEditInput = false
 
-    /** Open or close requests from Left/Right, applied to the node on its next draw. */
     private val forcedOpen = mutableMapOf<Int, Boolean>()
 
     private var scrollToUid: Int? = null
     private val expandedNodes = mutableSetOf<Int>()
-    private var flatObjectList: List<GameObject> = emptyList()
+    private val openedBySearch = mutableSetOf<Int>()
 
-    /** Rows in the order they were drawn (open nodes only); last frame's order is the Shift-click range. */
     private var drawnRows = mutableListOf<GameObject>()
     private var lastDrawnRows: List<GameObject> = emptyList()
 
-    /** Rows drawn last frame (tests). Runtime-only objects (terrain scatter) are never rows. */
     internal val drawnRowsLastFrame: List<GameObject> get() = lastDrawnRows
 
     internal var tableScrollLastFrame = 0f to 0f
         private set
 
-    /** Where the last plain or Ctrl click landed: one end of a Shift range. */
     private var selectionAnchor: GameObject? = null
 
-    /**
-     * A plain click on an object already in a multi-selection selects only it when the mouse is released without a
-     * drag, so the whole selection can still be dragged onto a new parent.
-     */
     private var pendingSingleClick: GameObject? = null
 
     private val createMenu = ViewportContextMenu(stringManager)
@@ -101,7 +93,6 @@ class SceneHierarchyWindow(
     override val relatedWindows = listOf("window.properties", "window.game_viewport")
 
     init {
-        // F2: rename the selected object inline, wherever the shortcut was pressed.
         EditorViews.hierarchy = object : HierarchyControls {
             override fun startRename(gameObject: GameObject) {
                 isOpen.set(true)
@@ -132,14 +123,12 @@ class SceneHierarchyWindow(
         val sceneName = scene.name
         val headerLabel = "${Icons.FOLDER_OPEN} ${stringManager.getString("lbl.hierarchy.scene")}: $sceneName"
         ImGui.text(headerLabel)
-        // Dropping an object on the scene header makes it top-level.
         if (ImGui.beginDragDropTarget()) {
             ImGui.acceptDragDropPayload<Int>("GAMEOBJECT_UID")?.let { uid ->
                 engine.gameObjectManager.getGameObject(uid)?.let { EditorViews.objects.reparent(it, scene) }
             }
             ImGui.endDragDropTarget()
         }
-        // A prefab stage saves to its.prefab: no scene rename, and a line saying what Save does.
         val prefab = scene.prefabSource
         if (prefab == null) {
             ImGui.sameLine(ImGui.getContentRegionAvailX() - 30f)
@@ -174,7 +163,7 @@ class SceneHierarchyWindow(
         val wide = ImGui.getContentRegionAvailX() > NAME_COLUMN_MAX_WIDTH + 2 * 24f + 80f
         val tableId = if (wide) "HierarchyTableWide" else "HierarchyTable"
 
-        rebuildFlatList(scene)
+        if (filter.isEmpty()) closeNodesOpenedBySearch()
 
         if (scene.persistentChildren.none { it.isTopLevel }) {
             EmptyState.render(stringManager, Icons.CUBE, "empty.hierarchy", "empty.hierarchy.hint",
@@ -184,10 +173,9 @@ class SceneHierarchyWindow(
                     },
                 ),
             )
-        } else if (filter.isNotEmpty() && flatObjectList.none { it.name.contains(filter, ignoreCase = true) }) {
+        } else if (!hasMatchingChild(scene, filter)) {
             EmptyState.noResults(stringManager) { searchQuery.set("") }
         } else if (ImGui.beginTable(tableId, 3, TABLE_FLAGS)) {
-            // A wide window keeps the eye and padlock next to the names instead of at the far edge.
             val nameFlags = if (wide) ImGuiTableColumnFlags.WidthFixed else ImGuiTableColumnFlags.WidthStretch
             val nameWidth = if (wide) NAME_COLUMN_MAX_WIDTH else 0f
             ImGui.tableSetupColumn(stringManager.getString("tbl.hierarchy.name"), nameFlags, nameWidth)
@@ -214,7 +202,6 @@ class SceneHierarchyWindow(
     private fun toolbar(scene: Scene) {
         ImGui.pushItemWidth(ImGui.getContentRegionAvailX() - WindowHeader.trailingWidth(Icons.PLUS, Icons.CROSSHAIRS, Icons.LINK))
         ImGui.inputTextWithHint("##Search", "${Icons.SEARCH} ${stringManager.getString("lbl.hierarchy.search")}", searchQuery)
-        // UI scripts filter a long tree to reach a row below the fold: `window.hierarchy/lbl.hierarchy.search`.
         UiProbe.item("lbl.hierarchy.search", stringManager.getString("lbl.hierarchy.search"), value = searchQuery.get())
         ImGui.popItemWidth()
 
@@ -263,7 +250,6 @@ class SceneHierarchyWindow(
             collapseAll(scene)
         }
         ImGui.separator()
-        // A prefab stage cannot be renamed: the item stays, greyed, so the menu does not jump.
         val renamable = scene.prefabSource == null
         if (stringManager.tipped(ImGui.menuItem("${Icons.EDIT} ${stringManager.getString("context.hierarchy.rename_scene")}", null, false, renamable), "context.hierarchy.rename_scene")) {
             startSceneRename(scene)
@@ -271,16 +257,9 @@ class SceneHierarchyWindow(
         ImGui.endPopup()
     }
 
-    /**
-     * Navigation-only keyboard shortcuts, live only while the hierarchy is focused and no text field is being edited:
-     * the selection follows Up/Down/PageUp/PageDown/Home/End over the visible rows, Left/Right collapse and expand (or
-     * step to the parent / first child).
-     */
     private fun handleWindowNavigation() {
         if (!ImGui.isWindowFocused(ImGuiFocusedFlags.RootAndChildWindows)) return
 
-        // Up, Down, Home and End come from the Key Bindings window; while focused, the hierarchy owns them (Home does
-        // not also reset the camera).
         val keys = linkedMapOf(
             EditorShortcuts.NAVIGATE_UP.combo() to HierarchyKeyNavigation.Key.UP,
             EditorShortcuts.NAVIGATE_DOWN.combo() to HierarchyKeyNavigation.Key.DOWN,
@@ -310,27 +289,9 @@ class SceneHierarchyWindow(
         }
     }
 
-    private fun rebuildFlatList(scene: Scene) {
-        flatObjectList = buildFlatList(scene)
-    }
-
-    private fun buildFlatList(scene: Scene): List<GameObject> {
-        val result = mutableListOf<GameObject>()
-        scene.persistentChildren.toList().forEach { obj ->
-            if (obj.isTopLevel) {
-                flattenTreeNode(obj, result)
-            }
-        }
-        return result
-    }
-
-    private fun flattenTreeNode(obj: GameObject, result: MutableList<GameObject>) {
-        result.add(obj)
-        if (expandedNodes.contains(obj.uId) || obj.persistentChildren.isEmpty()) {
-            obj.persistentChildren.toList().forEach { child ->
-                flattenTreeNode(child, result)
-            }
-        }
+    private fun closeNodesOpenedBySearch() {
+        openedBySearch.forEach { forcedOpen.putIfAbsent(it, false) }
+        openedBySearch.clear()
     }
 
     private fun onRowClicked(obj: GameObject) {
@@ -380,10 +341,14 @@ class SceneHierarchyWindow(
         }
 
         if (filter.isNotEmpty() && hasMatchingChild) {
+            if (obj.uId !in expandedNodes) openedBySearch += obj.uId
             ImGui.setNextItemOpen(true, ImGuiCond.Always)
         }
 
-        forcedOpen.remove(obj.uId)?.let { ImGui.setNextItemOpen(it, ImGuiCond.Always) }
+        forcedOpen.remove(obj.uId)?.let {
+            openedBySearch -= obj.uId
+            ImGui.setNextItemOpen(it, ImGuiCond.Always)
+        }
 
         val isEditing = editingObjUid == obj.uId
         val nodeOpen = if (isEditing) {
@@ -431,8 +396,6 @@ class SceneHierarchyWindow(
             if (dimmed) ImGui.popStyleColor()
             isOpen
         }
-        // Scripts find the row by its entity path: `window.hierarchy/Player/Board`; its buttons and children are in
-        // its scope, until the pop at the end.
         if (UiProbe.active) UiProbe.item(null, obj.name, value = if (isSelected(obj)) "selected" else null)
         UiProbe.push(null, obj.name)
 
@@ -456,7 +419,6 @@ class SceneHierarchyWindow(
             }
 
             if (ImGui.beginDragDropSource()) {
-                // Dragging a selected row moves the whole selection (the Reparent handler expands it).
                 pendingSingleClick = null
                 ImGui.setDragDropPayload("GAMEOBJECT_UID", obj.uId as Any)
                 val dragged = SelectionLogic.targets(sceneManager.currentScene, obj)
@@ -475,7 +437,6 @@ class SceneHierarchyWindow(
                 val payload = ImGui.acceptDragDropPayload<Int>("GAMEOBJECT_UID")
                 if (payload != null) {
                     val draggedObject = engine.gameObjectManager.getGameObject(payload)
-                    // Cycles and no-op moves are rejected by the Reparent handler (ReparentGameObjectCommand.isValid).
                     if (draggedObject != null && draggedObject !== obj) {
                         EditorViews.objects.reparent(draggedObject, obj)
                     }
@@ -484,7 +445,6 @@ class SceneHierarchyWindow(
             }
         }
 
-        // Item menu: create, main actions, clipboard, tree, then the destructive Delete last.
         if (ImGui.beginPopupContextItem(contextPopupId("hierarchy", obj.uId))) {
             if (ImGui.beginMenu(stringManager.label("context.hierarchy.create_empty_child", "${Icons.PLUS} "))) {
                 val emptyChild = EditorActions.get(EditorActions.CREATE_EMPTY_CHILD)
@@ -501,7 +461,6 @@ class SceneHierarchyWindow(
             if (stringManager.tipped(ImGui.menuItem("${Icons.CLONE} ${stringManager.getString("context.hierarchy.duplicate")}", EditorShortcuts.DUPLICATE.display()), "context.hierarchy.duplicate", EditorShortcuts.DUPLICATE)) {
                 EditorViews.objects.duplicate(obj)
             }
-            // A FLATTEN stamp under the object, on the terrain beneath it
             val scene = sceneManager.currentScene
             if (scene != null && canFlattenUnder(scene, obj) &&
                 stringManager.tipped(ImGui.menuItem("${Icons.MAGIC} ${stringManager.getString("context.hierarchy.flatten_terrain_under")}"), "context.hierarchy.flatten_terrain_under")
@@ -541,7 +500,7 @@ class SceneHierarchyWindow(
                 sceneManager.currentScene?.let { expandAll(it) }
             }
             if (stringManager.tipped(ImGui.menuItem("${Icons.ARROW_UP} ${stringManager.getString("context.hierarchy.collapse_all")}"), "context.hierarchy.collapse_all")) {
-                collapseAll(sceneManager.currentScene)
+                sceneManager.currentScene?.let { collapseAll(it) }
             }
 
             ImGui.separator()
@@ -628,31 +587,26 @@ class SceneHierarchyWindow(
 
     internal fun revealSelected(scene: Scene): Boolean {
         val target = scene.selectedGameObject
-        val ancestors = HierarchyReveal.ancestorsToOpen(scene, target) ?: return false
-        target!!
+        val ancestors = HierarchyReveal.ancestorsToOpen(scene, target)
+        if (target == null || ancestors == null) return false
         if (HierarchyReveal.hiddenByFilter(target, searchQuery.get())) searchQuery.set("")
         ancestors.forEach {
             forcedOpen[it.uId] = true
             expandedNodes.add(it.uId)
         }
-        rebuildFlatList(scene)
         scrollToUid = target.uId
         return true
     }
 
-    private fun expandAll(scene: Scene) {
-        scene.persistentChildren.toList().forEach { obj ->
-            if (obj.persistentChildren.isNotEmpty()) {
-                expandedNodes.add(obj.uId)
-            }
-        }
-        rebuildFlatList(scene)
-    }
+    internal fun expandAll(scene: Scene) = forceAll(scene, open = true)
 
-    private fun collapseAll(scene: Scene?) {
-        scene ?: return
-        expandedNodes.clear()
-        rebuildFlatList(scene)
+    internal fun collapseAll(scene: Scene) = forceAll(scene, open = false)
+
+    private fun forceAll(parent: GameObject, open: Boolean) {
+        parent.persistentChildren.filter { it.persistentChildren.isNotEmpty() }.forEach {
+            forcedOpen[it.uId] = open
+            forceAll(it, open)
+        }
     }
 
     private fun startSceneRename(scene: Scene) {

@@ -10,10 +10,6 @@ import imgui.type.ImString
 
 private const val INPUT_FLAGS = ImGuiInputTextFlags.AutoSelectAll or ImGuiInputTextFlags.EnterReturnsTrue
 
-/**
- * The new name for [scene] from what the user [entered], or null when there is nothing to rename: a blank or unchanged
- * name, or a prefab stage (named after its `.prefab`).
- */
 fun sceneRename(scene: Scene, entered: String): String? {
     val name = entered.trim()
     if (name.isEmpty() || name == scene.name || scene.prefabSource != null) return null
@@ -40,7 +36,6 @@ class RenameSceneModal(strings: StringManager) : EditorModal(strings, Icons.EDIT
             focusName = false
         }
         ImGui.setNextItemWidth(-1f)
-        // The name starts selected, and Enter in the field renames (the footer's Enter waits for the field to let go).
         val entered = ImGui.inputTextWithHint("##scene_rename_name", strings.getString("dialog.scene.rename_hint"), name, INPUT_FLAGS)
         if (entered && submit(name.get())) ImGui.closeCurrentPopup()
     }

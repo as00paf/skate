@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.assets
 
 import com.pafoid.skate.engine.assets.meta.AssetId
 import com.pafoid.skate.engine.assets.meta.AssetMeta
+import com.pafoid.skate.testing.orFail
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.*
@@ -37,9 +38,9 @@ class AssetRegistryTest {
         val f = file("textures/a.png")
         val reg = AssetRegistry(dir)
         reg.scan()
-        val id = reg.idOf("textures/a.png")!!
+        val id = reg.idOf("textures/a.png").orFail()
         assertTrue(AssetMeta.sidecarOf(f).exists())
-        assertEquals("texture", AssetMeta.read(f)!!.importer)
+        assertEquals("texture", AssetMeta.read(f).orFail().importer)
         val reg2 = AssetRegistry(dir).also { it.scan() }
         assertEquals(id, reg2.idOf("textures/a.png"))
         assertEquals(1, reg2.size)
@@ -66,7 +67,7 @@ class AssetRegistryTest {
     fun AssetRegistry_MovePreservesGuid() {
         val f = file("a.png")
         val reg = AssetRegistry(dir).also { it.scan() }
-        val id = reg.idOf("a.png")!!
+        val id = reg.idOf("a.png").orFail()
         assertTrue(reg.move(f, File(dir, "sub/b.png")))
         assertEquals("sub/b.png", reg.pathOf(id))
         assertNull(reg.idOf("a.png"))
@@ -78,7 +79,7 @@ class AssetRegistryTest {
     fun AssetRegistry_ExternalRenameWithSidecarKeepsGuid() {
         val f = file("a.png")
         val reg = AssetRegistry(dir).also { it.scan() }
-        val id = reg.idOf("a.png")!!
+        val id = reg.idOf("a.png").orFail()
         f.renameTo(File(dir, "c.png"))
         AssetMeta.sidecarOf(f).renameTo(File(dir, "c.png.meta"))
         reg.scan()
@@ -89,7 +90,7 @@ class AssetRegistryTest {
     fun AssetRegistry_DirectoryMoveKeepsGuids() {
         file("d/a.png")
         val reg = AssetRegistry(dir).also { it.scan() }
-        val id = reg.idOf("d/a.png")!!
+        val id = reg.idOf("d/a.png").orFail()
         assertTrue(reg.move(File(dir, "d"), File(dir, "e")))
         assertEquals("e/a.png", reg.pathOf(id))
     }
@@ -109,7 +110,7 @@ class AssetRegistryTest {
     fun AssetRegistry_ResolveAcceptsGuidOrPath() {
         file("a.png")
         val reg = AssetRegistry(dir).also { it.scan() }
-        val id = reg.idOf("a.png")!!
+        val id = reg.idOf("a.png").orFail()
         assertEquals("a.png", reg.resolve(id.value))
         assertEquals("a.png", reg.resolve("a.png"))
         assertEquals(id.value, reg.idOf("a.png")?.value)
@@ -152,7 +153,7 @@ class AssetRegistryTest {
         val real = File(dir, "longprojectname").apply { mkdirs() }
         val root = nonCanonicalSpellingOf(real)
         assumeTrue(root != null && root.canonicalFile != root.absoluteFile, "no 8.3 names or symlinks on this machine")
-        val reg = AssetRegistry(root!!)
+        val reg = AssetRegistry(root.orFail())
         val canonical = File(real.canonicalFile, "Assets/Store/a.png").also { it.parentFile.mkdirs(); it.writeText("x") }
 
         val id = reg.register(canonical)
@@ -179,8 +180,8 @@ class AssetRegistryTest {
         val terrain = File(dir, "Assets/Data/Valley.skterrain").apply { mkdirs() }
         File(terrain, "terrain.json").writeText("{}")
         val plain = AssetRegistry(dir).also { it.scan() }
-        val texture = plain.idOf("textures/a.png")!!
-        val valley = plain.idOf("Assets/Data/Valley.skterrain")!!
+        val texture = plain.idOf("textures/a.png").orFail()
+        val valley = plain.idOf("Assets/Data/Valley.skterrain").orFail()
 
         val dotted = AssetRegistry(File(dir, ".")).also { it.scan() }
 

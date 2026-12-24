@@ -85,6 +85,9 @@ class ReplayVideoExport(
     /** Shows a finished video in the system's file browser; null where there is none. */
     var showInFolder: ((URI) -> Unit)? = null
 
+    /** Milliseconds an export works for in each engine update, at least one video frame. Less is smoother. */
+    var sliceMillis = DEFAULT_SLICE_MILLIS
+
     val isAvailable: Boolean get() = store != null && passes.isAvailable
 
     var state: ReplayVideoState = ReplayVideoState.Idle
@@ -129,7 +132,7 @@ class ReplayVideoExport(
     private fun advance(current: ReplayVideoJob) {
         isRendering = true
         val saved = try {
-            current.step()
+            current.step(sliceMillis)
         } finally {
             isRendering = false
         }
@@ -189,6 +192,7 @@ class ReplayVideoExport(
 }
 
 private const val CLOSE_SECONDS = 10L
+private const val DEFAULT_SLICE_MILLIS = 50L
 
 private fun diskThread(): ExecutorService =
     Executors.newSingleThreadExecutor { r -> Thread(r, "replay-video-files").apply { isDaemon = true } }
@@ -245,22 +249,22 @@ internal class ReplayVideoJob(
             ReplayVideoStage.SAVING -> 1f
         }
 
-    fun step(): PublishedVideo? {
+    fun step(budgetMillis: Long): PublishedVideo? {
         when (stage) {
             ReplayVideoStage.PREPARING -> if (reserved.isDone) startSound(reserved.get().output)
-            ReplayVideoStage.SOUND -> if (!render()) startPicture(withSound = true)
-            ReplayVideoStage.PICTURE -> if (!render()) save()
+            ReplayVideoStage.SOUND -> if (!render(budgetMillis)) startPicture(withSound = true)
+            ReplayVideoStage.PICTURE -> if (!render(budgetMillis)) save()
             ReplayVideoStage.SAVING -> return published?.takeIf { it.isDone }?.get()?.also { restorePlayback() }
         }
         return null
     }
 
-    private fun render(): Boolean {
+    private fun render(budgetMillis: Long): Boolean {
         val files = checkNotNull(output)
         diskIsFull = listOf(files.file, files.audio).any { file ->
             file.absoluteFile.parentFile?.let { freeSpace(it) < ALMOST_FULL_BYTES } == true
         }
-        return checkNotNull(pass).step(SLICE_MILLIS)
+        return checkNotNull(pass).step(budgetMillis)
     }
 
     private fun startSound(files: VideoOutput) {
@@ -303,7 +307,6 @@ internal class ReplayVideoJob(
 
     private companion object {
         const val SOUND_SHARE = 0.1f
-        const val SLICE_MILLIS = 50L
         const val ALMOST_FULL_BYTES = 64_000_000L
     }
 }

@@ -5,26 +5,21 @@ import com.pafoid.skate.engine.assets.ai.AiProfile
 import com.pafoid.skate.engine.assets.ai.AiProfiles
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.core.EventSystem
+import com.pafoid.skate.engine.ecs.ComponentQuery
 import com.pafoid.skate.engine.ecs.GameObject
-import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.AiComponent
-import com.pafoid.skate.engine.ecs.components.Animator
+import com.pafoid.skate.engine.ecs.components.AreaEffectComponent
 import com.pafoid.skate.engine.ecs.components.AttackComponent
-import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.HealthComponent
 import com.pafoid.skate.engine.ecs.components.NavAgentComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
-import com.pafoid.skate.engine.ecs.components.RagdollComponent
-import com.pafoid.skate.engine.ecs.components.RagdollState
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.ecs.components.characterAnimationOf
 import com.pafoid.skate.engine.events.AiStateChanged
 import com.pafoid.skate.engine.events.AiTargetSpotted
 import com.pafoid.skate.engine.events.HitEvent
 import com.pafoid.skate.engine.events.NoiseEvent
 import com.pafoid.skate.engine.gameplay.CharacterBodies
-import com.pafoid.skate.engine.gameplay.CharacterMotion
 import com.pafoid.skate.engine.gameplay.DebugLines
 import com.pafoid.skate.engine.gameplay.ai.AiDebugDraw
 import com.pafoid.skate.engine.gameplay.ai.AiFlee
@@ -36,9 +31,12 @@ import com.pafoid.skate.engine.gameplay.ai.AiStep
 import com.pafoid.skate.engine.gameplay.ai.AiTuning
 import com.pafoid.skate.engine.gameplay.ai.Factions
 import com.pafoid.skate.engine.gameplay.combat.AttackKind
+import com.pafoid.skate.engine.gameplay.combat.collapse
+import com.pafoid.skate.engine.gameplay.combat.combatAnimationOf
 import com.pafoid.skate.engine.gameplay.navigation.NavAgentStatus
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
+import com.pafoid.skate.engine.physics3d.WorldPose
 import com.pafoid.skate.engine.requireComponent
 import org.joml.Vector3f
 import kotlin.math.atan2
@@ -49,7 +47,8 @@ import kotlin.reflect.KClass
 
 /**
  * Sight checks are spread over the frames so the AIs do not all cast rays on one frame. A hit from an attacker it does
- * not see makes that attacker its target at once.
+ * not see makes that attacker its target at once. Smoke hides what is behind or in it, and a blinded AI
+ * ([AiComponent.blind]) sees nothing and stands still.
  *
  * It also drives the humanoid controller's combat parameters ([CombatAnimation]) on a character that animates: the aim
  * while a ranged attack aims, a fire or melee trigger per attack, a hit trigger per hit, and the death state when there
@@ -71,6 +70,7 @@ class AiSystem(
 
     private val ais = query(AiComponent::class, Transform::class)
     private val living = query(HealthComponent::class, Transform::class)
+    private val areas = query(AreaEffectComponent::class, Transform::class)
     private val step = AiStep()
     private val senses = AiSenses()
     private val noises = ArrayList<NoiseEvent>()
@@ -80,7 +80,9 @@ class AiSystem(
         events.subscribe<NoiseEvent> { noises += it }
         events.subscribe<HitEvent> { hit ->
             val ai = hit.target.getComponent<AiComponent>() ?: return@subscribe
-            if (ai.enabled && ai.state != AiState.DEAD && hit.amount > 0f) animationOf(hit.target)?.trigger(CombatAnimation.HIT)
+            if (ai.enabled && ai.state != AiState.DEAD && hit.amount > 0f) {
+                combatAnimationOf(hit.target)?.trigger(CombatAnimation.HIT)
+            }
             val attacker = hit.attacker ?: return@subscribe
             if (Factions.hostile(hit.target, attacker) && !(ai.seesTarget && ai.target === attacker)) ai.alert(attacker)
         }
@@ -134,7 +136,8 @@ class AiSystem(
             }
         }
 
-        if (looking) look(go, ai, tuning, position)
+        brain.blindFor = (brain.blindFor - dt).coerceAtLeast(0f)
+        if (brain.blindFor > 0f) ai.seesTarget = false else if (looking) look(go, ai, tuning, position)
         val target = ai.target
         if (ai.seesTarget && target != null) brain.lostFor = 0f else brain.lostFor += dt
 
@@ -193,7 +196,9 @@ class AiSystem(
         val own = CharacterBodies.of(go)
         fun sees(other: GameObject): Boolean {
             val feet = CharacterBodies.positionOf(other)
-            return AiPerception.sees(q, eye, yaw, tuning, other, chestOf(other, feet), headOf(other, feet), own)
+            val chest = chestOf(other, feet)
+            val head = headOf(other, feet)
+            return !smokeHides(eye, chest, head) && AiPerception.sees(q, eye, yaw, tuning, other, chest, head, own)
         }
         val current = ai.target
         if (current != null && sees(current)) {
@@ -204,7 +209,7 @@ class AiSystem(
         var best: GameObject? = null
         var bestDistance = Float.MAX_VALUE
         living.forEach { other ->
-            if (other === go || other === current || !alive(other) || !Factions.hostile(go, other)) return@forEach
+            if (other === current || !isEnemy(go, other)) return@forEach
             val d = CharacterBodies.positionOf(other).distanceSquared(position)
             if (d < bestDistance && d <= tuning.sightRange * tuning.sightRange && sees(other)) {
                 best = other
@@ -219,6 +224,12 @@ class AiSystem(
             events.publish(AiTargetSpotted(go, seen))
         }
     }
+
+    private fun isEnemy(go: GameObject, other: GameObject) =
+        other !== go && alive(other) && Factions.hostile(go, other)
+
+    private fun smokeHides(eye: Vector3f, chest: Vector3f, head: Vector3f) =
+        areas.hide(eye, chest) && areas.hide(eye, head)
 
     private fun hear(go: GameObject, tuning: AiProfile, position: Vector3f): Vector3f? = noises
         .filter { it.source !== go && !Factions.allied(go, it.source) && AiPerception.hears(position, it.position, it.loudness, tuning) }
@@ -275,8 +286,15 @@ class AiSystem(
         val brain = ai.brain
         val agent = go.getComponent<NavAgentComponent>()?.takeIf { it.enabled }
         val controller = go.getComponent<PlayerController>()
+        if (brain.blindFor > 0f && ai.state != AiState.DEAD) {
+            agent?.stop()
+            aim(controller, Float.NaN, Float.NaN)
+            combatAnimationOf(go)?.setBool(CombatAnimation.AIM, false)
+            return
+        }
         if (ai.state != AiState.ATTACK) aim(controller, Float.NaN, Float.NaN)
-        animationOf(go)?.setBool(CombatAnimation.AIM, ai.state == AiState.ATTACK && attack?.second?.kind == AttackKind.RANGED)
+        val aiming = ai.state == AiState.ATTACK && attack?.second?.kind == AttackKind.RANGED
+        combatAnimationOf(go)?.setBool(CombatAnimation.AIM, aiming)
         when (ai.state) {
             AiState.IDLE -> agent?.stop()
             AiState.PATROL -> patrol(ai, tuning, position, agent, dt)
@@ -326,7 +344,7 @@ class AiSystem(
         aim(controller, yaw, pitch)
         brain.aimingTime += dt
         if (a.kind != AttackKind.RANGED) {
-            if (combat.fire(owner, a)) animationOf(go)?.trigger(CombatAnimation.MELEE)
+            if (combat.fire(owner, a)) combatAnimationOf(go)?.trigger(CombatAnimation.MELEE)
             return
         }
         if (brain.burstPauseLeft > 0f) {
@@ -339,7 +357,7 @@ class AiSystem(
         val fired = combat.fire(owner, a)
         aim(controller, yaw, pitch)
         if (!fired) return
-        animationOf(go)?.trigger(CombatAnimation.FIRE)
+        combatAnimationOf(go)?.trigger(CombatAnimation.FIRE)
         brain.shotsLeft--
         if (brain.shotsLeft <= 0) {
             brain.shotsLeft = tuning.burstShots.coerceAtLeast(1)
@@ -428,15 +446,7 @@ class AiSystem(
                 aim(it, Float.NaN, Float.NaN)
                 it.enabled = false
             }
-            val ragdoll = go.getComponent<RagdollComponent>()?.takeIf { it.enabled }
-            if (ragdoll != null) {
-                ragdoll.state = RagdollState.RAGDOLL
-            } else {
-                animationOf(go)?.let {
-                    it.setBool(CombatAnimation.AIM, false)
-                    it.request(CharacterMotion(DEATH_STATE, animation = CombatAnimation.DEATH))
-                }
-            }
+            collapse(go)
             events.publish(AiStateChanged(go, before, AiState.DEAD))
         } else {
             ai.stateTime += dt
@@ -445,21 +455,13 @@ class AiSystem(
         if (ai.removeAfterDeath >= 0f && ai.brain.deadFor >= ai.removeAfterDeath && go !in removals) removals += go
     }
 
-    /** Null for a character that does not animate; added beside an [Animator] (as `LocomotionSystem` does). */
-    private fun animationOf(go: GameObject): CharacterAnimationComponent? =
-        go.getComponent<CharacterAnimationComponent>()?.takeIf { it.enabled } ?: go.getComponent<Animator>()?.let { characterAnimationOf(go) }
-
     private fun alive(go: GameObject): Boolean =
         !go.isDead && go.parent != null && go.getComponent<HealthComponent>()?.dead != true
 
-    private fun yawOf(go: GameObject): Float {
-        val transform = go.getComponent<Transform>() ?: return 0f
-        val forward = if (go.parent == null || go.parent is Scene) {
-            transform.orientation.transform(Vector3f(0f, 0f, 1f))
-        } else {
-            transform.worldMatrix.transformDirection(Vector3f(0f, 0f, 1f))
-        }
-        return atan2(forward.x, forward.z)
+    private fun yawOf(go: GameObject): Float = CharacterBodies.facingOf(go).let { atan2(it.x, it.z) }
+
+    private fun ComponentQuery.hide(from: Vector3f, to: Vector3f): Boolean = entities.any {
+        it.getComponent<AreaEffectComponent>()?.hides(WorldPose.of(it).position, from, to) == true
     }
 
     private fun draw() {
@@ -490,9 +492,6 @@ class AiSystem(
 
     private fun headOf(go: GameObject, feet: Vector3f) = Vector3f(feet).add(0f, heightOf(go) * HEAD, 0f)
 }
-
-/** The base state requested when the AI dies without a ragdoll; it plays [CombatAnimation.DEATH]. */
-private const val DEATH_STATE = "DEATH"
 
 /** How far a fleeing AI looks for a place away from the threat (m). */
 private const val FLEE_RADIUS = 15f

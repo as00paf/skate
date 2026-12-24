@@ -33,10 +33,6 @@ import org.lwjgl.system.MemoryUtil
 import org.lwjgl.util.tinyfd.TinyFileDialogs
 import java.io.File
 
-/**
- * Video to Animation: choose a local video, see a preview, click Create: the pose estimator runs, the motion is solved,
- * retargeted onto the rig and saved as a `.skanim` that is then revealed in the Project window.
- */
 class VideoToAnimationWindow(
     private val engine: Engine,
     editor: Editor,
@@ -54,15 +50,11 @@ class VideoToAnimationWindow(
     private var thumbnailFile: File? = null
     private var settingsLoaded = false
 
-    /** Uploads a preview frame; replaced by tests (no GPU). */
     internal var uploadPreview: (File) -> TextureThumbnail = { ThumbnailScaler.upload(decode(it)) }
 
     override fun imgui() {
         if (beginWindow(strings)) {
             header(strings)
-            // The body scrolls in its own child. Scrolling the window itself does not work below the header: the header
-            // keeps its row inside the clip rectangle (HelpButtonLayout.row), so it moved back down with everything
-            // after it and the scroll snapped back.
             if (ImGui.beginChild(BODY_ID, 0f, 0f, false, ImGuiWindowFlags.HorizontalScrollbar)) body()
             ImGui.endChild()
         }
@@ -137,7 +129,6 @@ class VideoToAnimationWindow(
         ImGui.text(strings.getString("lbl.mocap.frame", player.frame, player.frameCount - 1, player.time))
         controller.previewProgress?.let { ImGui.sameLine(); MImGui.textDisabled(strings.getString("lbl.mocap.preview_loading", (it * 100).toInt())) }
 
-        // Scrub bar: the whole video, the kept range highlighted, the playhead in red. Click or drag to scrub.
         val w = ImGui.getContentRegionAvailX().coerceAtMost(PREVIEW_WIDTH)
         val x0 = ImGui.getCursorScreenPosX()
         val y0 = ImGui.getCursorScreenPosY()

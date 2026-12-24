@@ -136,20 +136,20 @@ class AssetPaths {
         if (relative.isBlank() || EngineDefaults.isReference(relative) || isAbsolute(relative)) return null
         val file = File(root, relative)
         val inMemory = if (isAbsolute(original)) original else file.path
-        return if (file.isFile) guidOf(file).value else loadedGuids[key(inMemory)]?.value
+        return if (file.isFile) guidOf(file).value else loadedGuids[loadedKey(inMemory, root)]?.value
     }
 
     private fun modelGuidOf(original: String, relative: String, root: File): String? {
         if (!isGuidReferenced(relative) || EngineDefaults.isReference(relative)) return null
         val file = File(root, relative).takeIf { !isAbsolute(relative) && it.isFile }
-        return file?.let { guidOf(it).value } ?: loadedGuids[key(absolute(original))]?.value
+        return file?.let { guidOf(it).value } ?: loadedGuids[loadedKey(original, root)]?.value
     }
 
     /** The GUID of a file saved by GUID becomes its path; anything else, and an unknown GUID, is unchanged. */
     fun resolveReference(value: String): String {
         val id = AssetId.parseOrNull(value) ?: return value
         val path = referenceResolver().resolve(id.value)?.takeIf(::isGuidReferenced)
-        path?.let { loadedGuids[key(absolute(it))] = id }
+        projectRoot?.let { root -> if (path != null) loadedGuids[loadedKey(path, root)] = id }
         return path ?: value
     }
 
@@ -161,8 +161,6 @@ class AssetPaths {
         val id = AssetId.parseOrNull(value) ?: return value
         return referenceResolver().resolve(id.value)?.takeIf { AssetId.parseOrNull(it) == null }?.let(::pathOf)
     }
-
-    private fun key(path: String): String = File(path).absoluteFile.normalize().path
 
     @Synchronized
     private fun referenceResolver(): ReferenceResolver {
@@ -200,28 +198,28 @@ class AssetPaths {
         return resolver.assetsAtlas.values.flatten().map { it.path }.filter { it.replace('\\', '/').startsWith(prefix) }.sorted()
     }
 
-    /** Packed assets are extracted once to a temporary folder. The result may not exist. */
+    /**
+     * Packed assets are extracted once to a temporary folder. The result may not exist. A packed entry (it may be the
+     * project's override) wins over the engine's own copy. The files a loader looks for next to it are extracted too:
+     * import settings, cooked versions, model companions (`.mtl`, `.bin`, textures) and what a `.gltf` references in
+     * subfolders.
+     */
     fun localPath(path: String): String {
         if (path.isBlank()) return path
         val resolved = pathOf(path) ?: path
-        // The packed entry (it may be the project's override) before the engine's own copy.
         val engineDefault = EngineDefaults.isReference(resolved)
         if (engineDefault && !packed(resolved)) return engineDefaults.resolve(resolved)?.path ?: resolved
         val local = if (engineDefault) "" else absolute(resolved)
         if (local.isNotEmpty() && File(local).isFile) return local
         if (!packed(resolved)) return cookedTextureOnly(resolved) ?: local
         val target = extract(resolved)
-        // Import settings are read from the sidecar next to the file.
         PackedImportSettings.sidecarPath(resolved).takeIf(::packed)?.let(::extract)
-        // Read instead of the source: no Assimp in the game.
         if (CookedModelFormat.isCookable(resolved)) {
             CookedModelFormat.cookedPath(resolved).takeIf(::packed)?.let(::extract)
         }
         CookedFontFormat.cookedPath(resolved).takeIf(::packed)?.let(::extract)
-        // Model files load their companions (.mtl, .bin, textures) from the same folder.
         val extension = resolved.substringAfterLast('.').lowercase()
         if (extension in MODEL_EXTENSIONS) siblingsInPack(resolved).forEach(::extract)
-        // A .gltf may reference files in subfolders (textures/...): extract exactly those.
         if (extension == "gltf") gltfReferencesInPack(resolved, target).forEach(::extract)
         return target.path
     }
@@ -262,7 +260,7 @@ class AssetPaths {
             "path", "filePath", "soundFilePath", "clips", "texturePath", "controllerPath", "materialPath",
             "defaultScene", "scenesPath", "iconPath", "splashPath", "projectPath", "ambienceClip", "splashClips", "fontPath",
             "controlsPath",
-            "brokenPrefab", "weatherMap",
+            "brokenPrefab", "weatherMap", "attackClip", "hitClip",
         )
 
         /**
@@ -310,7 +308,7 @@ class AssetPaths {
             val id = AssetId.parseOrNull(value) ?: return value
             val path = projectResolver(root).resolve(id.value)?.takeIf { AssetId.parseOrNull(it) == null }
             if (path != null && !EngineDefaults.isReference(path)) {
-                loadedGuids[File(root, path).absoluteFile.normalize().path] = id
+                loadedGuids[loadedKey(path, root)] = id
             }
             return path ?: value
         }
@@ -371,6 +369,9 @@ private fun projectFileSavedByGuid(relative: String, root: File?): File? = root
     }
     ?.let { File(it, relative) }
     ?.takeIf { it.isFile }
+
+private fun loadedKey(path: String, root: File): String =
+    (if (AssetPaths.isAbsolute(path)) File(path) else File(root, path)).absoluteFile.normalize().path
 
 private fun guidOf(file: File): AssetId = AssetMeta.readOrCreate(file).guid
 

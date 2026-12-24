@@ -3,7 +3,7 @@ package com.pafoid.skate.engine.ui
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
@@ -136,7 +136,7 @@ class UiEventsTest {
         val b = c.button("b", 100f)
         layout.layoutCanvas(c, screen)
         input.process(listOf(c), UiInputFrame(next = true))
-        b.getComponent<UIElementComponent>()!!.interactable = false
+        b.requireComponent<UIElementComponent>().interactable = false
         input.process(listOf(c), UiInputFrame())
 
         assertEquals(2, focus.size)

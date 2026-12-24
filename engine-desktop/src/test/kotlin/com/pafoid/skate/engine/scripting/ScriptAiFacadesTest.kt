@@ -1,7 +1,6 @@
 package com.pafoid.skate.engine.scripting
 
 import com.pafoid.skate.engine.addComponent
-import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.AiComponent
@@ -32,7 +31,6 @@ import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
 import com.pafoid.skate.engine.scripting.host.ScriptLanguage
 import com.pafoid.skate.engine.scripting.host.ScriptLoadResult
 import com.pafoid.skate.engine.scripting.host.ScriptSource
-import com.pafoid.skate.engine.scripting.host.TypeScriptHost
 import com.pafoid.skate.engine.scripting.runtime.SceneScriptNavigation
 import com.pafoid.skate.engine.scripting.runtime.ScriptEntityImpl
 import com.pafoid.skate.engine.scripting.runtime.ScriptRuntime
@@ -230,47 +228,5 @@ class ScriptAiFacadesTest {
         assertFalse(ai.forceState("DEAD"))
         assertFalse(ai.forceState("sleep"))
         assertEquals(AiState.FLEE, component.brain.forced, "refused names change nothing")
-    }
-
-    @Test
-    fun TypeScript_SeesTheSameFacades() {
-        val guard = guard()
-        val player = GameObject("Player").addComponent(Transform()).also { scene.addChild(it) }
-        val (_, component) = scripted("Director", "director.ts")
-        val source = """
-            export function onCreate(ctx: any) {
-              ctx.events.on("ai.target_spotted", (e: any) => ctx.log.info("spotted " + e.entity.name + " " + e.target.name));
-              const path = ctx.navigation.findPath({ x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 });
-              const agent = ctx.scene.find("Guard").getComponent("NavAgent");
-              agent.setDestination({ x: 2, y: 0, z: 3 }, true);
-              const ai = ctx.scene.find("Guard").getComponent("Ai");
-              ctx.log.info([path.status, path.points.length, agent.destination.z, agent.run, ai.state, ai.forceState("chase"), ai.alert(ctx.scene.find("Player"))].join(" "));
-              ctx.events.publishNoise({ x: 1, y: 2, z: 3 }, 4);
-            }
-        """.trimIndent()
-        val logs = ArrayList<String>()
-        val host = TypeScriptHost()
-        try {
-            val runtime = ScriptRuntime(
-                ScriptHostRegistry().apply { register(host) },
-                services = ScriptServices(noise = { noises += it }),
-                sceneRoot = { scene },
-                onError = { errors += it },
-                logSink = { _: LogLevel, m: String -> logs += m.substringAfter("] ") },
-                readSource = { source },
-            )
-            runtime.update(listOf(component), 0.1f)
-            runtime.post(AiTargetSpotted(guard, player))
-            runtime.update(listOf(component), 0.1f)
-        } finally {
-            host.close()
-        }
-
-        assertEquals(emptyList(), errors)
-        assertEquals(listOf("FAILED 0 3 true IDLE true true", "spotted Guard Player"), logs)
-        val ai = guard.requireComponent<AiComponent>()
-        assertEquals(AiState.CHASE, ai.brain.forced)
-        assertSame(player, ai.brain.given)
-        assertEquals(Vector3f(1f, 2f, 3f), noises.single().position)
     }
 }

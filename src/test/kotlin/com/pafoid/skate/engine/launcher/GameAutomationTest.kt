@@ -9,7 +9,6 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.InputSystem
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionKind
 import com.pafoid.skate.engine.input.InputMappings
@@ -21,6 +20,8 @@ import com.pafoid.skate.engine.input.ProjectAction
 import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.input.ProjectContext
 import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonArray
@@ -37,7 +38,6 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.util.concurrent.TimeUnit
 
-/** The game reads `project.play`'s automation file and reports back through its log and frame-time files. */
 class GameAutomationTest {
 
     private fun config(dir: File, seconds: Double = 1.0, input: InputTimeline? = null) =
@@ -95,7 +95,7 @@ class GameAutomationTest {
     fun Parse_RejectsWhatTheGameCannotRun() {
         fun fails(json: String, fragment: String) {
             val e = assertThrows(IllegalArgumentException::class.java) { GameAutomationConfig.parse(json) }
-            assertTrue(e.message!!.contains(fragment), "'${e.message}' should name $fragment")
+            assertTrue(e.message.orFail().contains(fragment), "'${e.message}' should name $fragment")
         }
         val ok = """"logFile": "l", "frameTimesFile": "f""""
         fails("""{"version": 2, "seconds": 1, $ok}""", "version")
@@ -136,14 +136,13 @@ class GameAutomationTest {
         val config = GameAutomationConfig.parse(written)
 
         assertEquals(listOf("Player", "Level/Ball"), config.track)
-        assertEquals(File(dir, "tracked.json").absolutePath, config.trackFile!!.path)
+        assertEquals(File(dir, "tracked.json").absolutePath, config.trackFile.orFail().path)
         val plain = GameAutomationConfig(5.0, null, false, null, null, null, File(dir, "a"), File(dir, "b")).toJson()
         val untracked = GameAutomationConfig.parse(plain)
         assertEquals(emptyList<String>(), untracked.track)
         assertNull(untracked.trackFile)
     }
 
-    /** `project.play` names its own save folder; without it the game keeps the player's. */
     @Test
     fun Parse_ReadsTheSaveFolder(@TempDir dir: File) {
         val saves = File(dir, "out/Saves")
@@ -151,7 +150,7 @@ class GameAutomationTest {
             5.0, null, false, null, null, null, File(dir, "a"), File(dir, "b"), savesDir = savesDir,
         ).toJson()
 
-        assertEquals(saves.absolutePath, GameAutomationConfig.parse(automation(saves)).savesDir!!.path)
+        assertEquals(saves.absolutePath, GameAutomationConfig.parse(automation(saves)).savesDir.orFail().path)
         assertNull(GameAutomationConfig.parse(automation(null)).savesDir)
     }
 
@@ -178,7 +177,7 @@ class GameAutomationTest {
 
         val tracked = PlayTracks.read(trackFile, listOf("Mover", "Gone", "Never"))
         assertEquals(3f, closedAt, "the close frame is the first at or past 0.05 s")
-        assertEquals(3.0 / 60, tracked.seconds!!, 1e-9)
+        assertEquals(3.0 / 60, tracked.seconds.orFail(), 1e-9)
         val mover = tracked.positions.getValue("Mover").jsonArray.map { it.jsonPrimitive.double }
         assertEquals(listOf(3.0, 1.0, -2.0), mover)
         assertEquals(JsonNull, tracked.positions.getValue("Gone"))
@@ -211,7 +210,7 @@ class GameAutomationTest {
         val ball = GameObject("Ball").addComponent(Transform())
         parent.addChild(ball)
         scene.addChild(parent)
-        ball.getComponent<Transform>()!!.worldMatrix.translation(1f, 2f, 3f)
+        ball.requireComponent<Transform>().worldMatrix.translation(1f, 2f, 3f)
         val dead = GameObject("Dead").addComponent(Transform()).also { scene.addChild(it) }
         dead.isDead = true
 
@@ -288,7 +287,7 @@ class GameAutomationTest {
         val crash = entries.single { it.isCrash }
         assertEquals("ERROR", crash.level)
         assertTrue(crash.message.contains("boom"))
-        assertTrue(crash.stack!!.contains("GameAutomationTest"))
+        assertTrue(crash.stack.orFail().contains("GameAutomationTest"))
         assertTrue(PlayLogs.crashReport(exitCode, entries, "", null).contains("boom"))
     }
 
@@ -300,7 +299,6 @@ class GameAutomationTest {
         assertThrows(IllegalStateException::class.java) { GameAutomation.guard(null) { throw IllegalStateException("as before") } }
     }
 
-    /** The real exit path: a child JVM that crashes under the guard ends with a non-zero code and a crash entry. */
     @Test
     fun ChildProcess_CrashExitsNonZero_WithTheCrashInTheLog(@TempDir dir: File) {
         val auto = File(dir, "automation.json").apply {
@@ -327,7 +325,6 @@ class GameAutomationTest {
     @Test
     fun `action names are checked after the first engine update loads the project's actions`(@TempDir dir: File) {
         val logger = LoggerService().apply { consoleSink = { _, _ -> } }
-        // The exported game sets the mappings before it opens the pack: the actions file is not readable yet.
         var packOpen = false
         val input = inputSystem(logger) { packOpen }
         packOpen = true
@@ -359,7 +356,6 @@ class GameAutomationTest {
         var now = 0.0
         val automation = GameAutomation(config(dir, seconds = 0.1, input = timeline), logger, clock = { now })
         automation.start()
-        // the exported game defined the project's actions only once its scene played, frames after the start.
         var frame = 0
         var asked = 0
         repeat(10) {
@@ -406,12 +402,11 @@ class GameAutomationTest {
     }
 }
 
-/** Run by [GameAutomationTest] in a child JVM: the game's guard around a game that crashes on its first frame. */
 object GameAutomationCrashProbe {
     @JvmStatic
     fun main(args: Array<String>) {
         val logger = LoggerService().apply { consoleSink = { _, _ -> } }
-        val automation = GameAutomation(GameAutomationConfig.fromEnvironment()!!, logger).also { it.start() }
+        val automation = GameAutomation(GameAutomationConfig.fromEnvironment().orFail(), logger).also { it.start() }
         GameAutomation.guard(automation) {
             logger.logGame("probe started")
             automation.frame(0f, {}, { emptyList() }) {}

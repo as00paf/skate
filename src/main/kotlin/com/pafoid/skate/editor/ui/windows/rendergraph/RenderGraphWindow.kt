@@ -30,17 +30,12 @@ import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.sqrt
 
-/**
- * The Render Graph window: passes as boxes in execution order with their resources as labelled edges, per-pass GPU/CPU
- * timings, enable/disable toggles and a details panel.
- */
 class RenderGraphWindow(
     private val engine: Engine,
 ) : EditorWindow(NAME, true) {
     private val strings = engine.stringManager
     private val graph: RenderGraph get() = engine.renderer.renderGraph
 
-    /** Current font size in pixels (ImGui returns it as an Int). */
     private val fontPx: Float get() = ImGui.getFontSize().toFloat()
 
     override val icon: String = Icons.PROJECT_DIAGRAM
@@ -71,13 +66,12 @@ class RenderGraphWindow(
             if (info.passes.isEmpty()) {
                 EmptyState.nothingYet(strings, Icons.PROJECT_DIAGRAM, "lbl.render_graph.no_passes", "lbl.render_graph.no_passes.hint")
             } else {
+                renderGraphProblems(strings, info.problems)
                 body(info)
             }
         }
         ImGui.end()
     }
-
-    // ── Header strip ──────────────────────────────────────────────────────────────────────────────────────────────
 
     private fun toolbar(info: RenderGraphInfo) {
         if (strings.tipped(ImGui.smallButton("${Icons.EXPAND} ${strings.getString("lbl.render_graph.fit")}##rg_fit"), "lbl.render_graph.fit")) needsFit = true
@@ -96,15 +90,14 @@ class RenderGraphWindow(
         ImGui.sameLine()
         ImGui.textDisabled("|")
         ImGui.sameLine()
-        ImGui.text(strings.getString("lbl.render_graph.passes_enabled", info.passes.count { it.enabled }, info.passes.size))
+        val running = info.passes.count { it.runs }
+        ImGui.text(strings.getString("lbl.render_graph.passes_enabled", running, info.passes.size))
         if (!timings.gpuTimersAvailable && timings.version >= 0) {
             ImGui.sameLine()
             MImGui.warningText("${Icons.INFO} ${strings.getString("lbl.render_graph.no_timers")}")
             Tooltips.text(strings.getString("tooltip.render_graph.no_timers"))
         }
     }
-
-    // ── Body: canvas, details, status ─────────────────────────────────────────────────────────────────────────────
 
     private fun body(info: RenderGraphInfo) {
         val availW = ImGui.getContentRegionAvailX()
@@ -124,7 +117,6 @@ class RenderGraphWindow(
         statusLine(info)
     }
 
-    /** The layout for this canvas size, from [layoutCache]; a change of orientation or pass count re-fits the view. */
     private fun layoutFor(info: RenderGraphInfo, viewW: Float, viewH: Float): GraphLayout {
         currentInfo = info
         val chosen = layoutCache.get(info.version, expanded, fontPx, viewW, viewH)
@@ -201,8 +193,6 @@ class RenderGraphWindow(
     }
 
     private fun hoverTooltip(info: RenderGraphInfo, hit: GraphHit?) {
-        // Toggle and expander say what a click does (help, hidden when tooltips are off); the rest explains the
-        // graph (data, always shown).
         val kind = if (hit is GraphHit.Toggle || hit is GraphHit.Expander) Tooltips.Kind.HELP else Tooltips.Kind.ALWAYS
         val text = when (hit) {
             is GraphHit.Toggle -> {
@@ -222,6 +212,7 @@ class RenderGraphWindow(
             is GraphHit.Node -> {
                 val pass = info.passes[hit.node]
                 when {
+                    pass.skipped -> strings.getString("tooltip.render_graph.skipped")
                     pass.onDemand -> strings.getString("tooltip.render_graph.on_demand")
                     pass.required -> strings.getString("tooltip.render_graph.required")
                     else -> null
@@ -232,10 +223,8 @@ class RenderGraphWindow(
         text?.let { Tooltips.set(kind, it) }
     }
 
-    // ── Drawing ───────────────────────────────────────────────────────────────────────────────────────────────────
-
     private fun drawEdge(dl: ImDrawList, ox: Float, oy: Float, info: RenderGraphInfo, edge: GraphEdge) {
-        val sourceOn = info.passes[edge.fromNode].enabled
+        val sourceOn = info.passes[edge.fromNode].runs
         val isHighlighted = highlighted == edge.resource
         val alpha = if (highlighted != null && !isHighlighted) 0.35f else 0.9f
         val color = resourceColor(edge.resource, alpha)
@@ -276,7 +265,7 @@ class RenderGraphWindow(
         val z = view.zoom
         fun sx(x: Float) = ox + view.toScreenX(x)
         fun sy(y: Float) = oy + view.toScreenY(y)
-        val dim = if (pass.enabled) 1f else 0.45f
+        val dim = if (pass.runs) 1f else 0.45f
         val r = node.rect
         val rounding = 4f * z
         val isSelected = pass.id == selected
@@ -294,7 +283,6 @@ class RenderGraphWindow(
         val text = color(0.92f, 0.92f, 0.95f, dim)
         val muted = color(0.65f, 0.67f, 0.72f, dim)
 
-        // Header: expander, icon + name, toggle or lock.
         var x = node.header.x
         node.expander?.let {
             text(dl, sx(it.x), sy(node.header.y), if (pass.id in expanded) Icons.ARROW_DOWN else Icons.ARROW_RIGHT, muted)
@@ -309,10 +297,10 @@ class RenderGraphWindow(
             checkbox(dl, sx(toggle.x), sy(toggle.y), toggle.w * z, pass.enabled, (hovered as? GraphHit.Toggle)?.node == node.index)
         }
 
-        // Timing row and share bar.
         val i = node.index
         val timing = when {
             !pass.enabled -> strings.getString("lbl.render_graph.off")
+            pass.skipped -> strings.getString("lbl.render_graph.skipped")
             pass.onDemand -> {
                 val last = timings.lastMeasuredNs.getOrNull(i)?.takeIf { it >= 0 && timings.version == info.version }
                 strings.getString("lbl.render_graph.on_demand") +
@@ -320,7 +308,7 @@ class RenderGraphWindow(
             }
             else -> strings.getString("lbl.render_graph.timing", PassTimingStats.format(stats.gpuMs(i)), PassTimingStats.format(stats.cpuMs(i)))
         }
-        text(dl, sx(node.timingRow.x), sy(node.timingRow.y), timing, if (pass.enabled) text else muted)
+        text(dl, sx(node.timingRow.x), sy(node.timingRow.y), timing, if (pass.runs) text else muted)
 
         val share = stats.share(info, i)
         val bar = node.barRow
@@ -350,13 +338,13 @@ class RenderGraphWindow(
             text(dl, sx(pin.labelX) - ImGui.calcTextSize(name).x * z, sy(pin.labelY), name, text)
         }
 
-        // Stages (post effects) when expanded.
         node.stageRows.forEachIndexed { s, row ->
             val stage = pass.stages[s]
             val on = stage.enabled && stage.active
             val box = row.h * 0.8f
             checkbox(dl, sx(row.x), sy(row.y + (row.h - box) / 2), box * z, stage.enabled, (hovered as? GraphHit.Stage)?.let { it.node == node.index && it.stage == s } == true)
-            text(dl, sx(row.x + box + 6f), sy(row.y), strings.getString(stage.labelKey), if (on && pass.enabled) text else muted)
+            val labelColor = if (on && pass.runs) text else muted
+            text(dl, sx(row.x + box + 6f), sy(row.y), strings.getString(stage.labelKey), labelColor)
         }
     }
 
@@ -371,12 +359,10 @@ class RenderGraphWindow(
 
     private fun text(dl: ImDrawList, x: Float, y: Float, value: String, col: Int) {
         val size = (fontPx * view.zoom).toInt()
-        if (size < 5) return // unreadable: skip, the boxes still show the structure
+        if (size < 5) return
         val offset = (ImGui.getTextLineHeightWithSpacing() - fontPx) * 0.5f * view.zoom
         dl.addText(ImGui.getFont(), size, x, y + offset, col, value)
     }
-
-    // ── Details panel and status line ─────────────────────────────────────────────────────────────────────────────
 
     private fun details(info: RenderGraphInfo, i: Int) {
         val pass = info.passes[i]
@@ -391,8 +377,9 @@ class RenderGraphWindow(
         resourceList("lbl.render_graph.outputs", pass.writes)
 
         ImGui.spacing()
+        if (pass.skipped) MImGui.wrappedText(strings.getString("tooltip.render_graph.skipped"))
         if (pass.onDemand) MImGui.textDisabled(strings.getString("tooltip.render_graph.on_demand"))
-        if (i < stats.size && stats.historyCount > 0 && pass.enabled) {
+        if (i < stats.size && stats.historyCount > 0 && pass.runs) {
             val useGpu = stats.frameGpuMs > 0f
             val history = if (useGpu) stats.gpuHistory(i) else stats.cpuHistory(i)
             ImGui.textDisabled(strings.getString(if (useGpu) "lbl.render_graph.history_gpu" else "lbl.render_graph.history_cpu", stats.historyCount))
@@ -472,7 +459,6 @@ private val RESOURCE_COLORS = listOf(
     floatArrayOf(0.45f, 0.85f, 0.55f), floatArrayOf(0.95f, 0.50f, 0.50f),
 )
 
-/** Stable colour per resource id (edges and pins of one resource share it). */
 private fun resourceColorIndex(resource: String): Int = Math.floorMod(resource.hashCode(), RESOURCE_COLORS.size)
 
 private fun resourceColor(resource: String, alpha: Float): Int =

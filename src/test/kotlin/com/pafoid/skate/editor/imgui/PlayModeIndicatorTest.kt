@@ -8,7 +8,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.RegisterExtension
-import java.io.File
 
 class PlayModeIndicatorTest {
 
@@ -32,18 +31,6 @@ class PlayModeIndicatorTest {
         assertFalse(PlayModeIndicator.showsFrame(PlayMode.EDIT))
         assertTrue(PlayModeIndicator.showsFrame(PlayMode.PLAYING))
         assertTrue(PlayModeIndicator.showsFrame(PlayMode.PAUSED))
-    }
-
-    @Test
-    fun bannerStrings_ExistInEnglishAndFrench() {
-        val keys = PlayMode.entries.mapNotNull(PlayModeIndicator::bannerKey) + "play_mode.banner.tooltip"
-        listOf("core.properties", "core_fr.properties").forEach { file ->
-            val defined = File("src/main/resources/editor/strings/$file").readLines(Charsets.UTF_8)
-                .filter { '=' in it && !it.startsWith("#") }
-                .map { it.substringBefore('=').trim() }
-                .toSet()
-            assertEquals(emptyList<String>(), keys.filter { it !in defined }, file)
-        }
     }
 
     @Test

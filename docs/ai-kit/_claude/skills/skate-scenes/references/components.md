@@ -122,6 +122,7 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 | `atlasRows` | Int | `1` | Number of frame rows in the texture atlas. |
 | `animateFrames` | Boolean | `true` | Plays the atlas frames in order over each particle's life instead of showing the first frame. |
 | `additive` | Boolean | `false` | Adds particle colors for glowing effects like fire or sparks. Off uses alpha blending for smoke. |
+| `softness` | Float | `1` | Fades a particle where it nears a floor or wall, within this many of its own sizes, so no straight cut shows. 0 = hard edges, right for sparks. |
 | `seed` | Int | `0` | Random seed for repeatable effects. 0 picks a new random seed each start. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"ParticleEmitter"` |  |
@@ -439,6 +440,16 @@ default shown.
 | `invertY` | Boolean | `false` | Moving the mouse or stick up looks down. |
 | `minPitch` | Float | `-80` | Highest the camera looks up, as a pitch in degrees. Negative values look up. |
 | `maxPitch` | Float | `80` | Lowest the camera looks down, as a pitch in degrees. Positive values look down. |
+| `deathEyeHeight` | Float | `0.25` | Height in metres the camera falls to when its target dies. |
+| `deathRoll` | Float | `50` | How far the view leans over, in degrees, once the target is down. 0 keeps it level. |
+| `deathFallSeconds` | Float | `0.7` | Seconds the camera takes to fall. 0 drops it at once. |
+| `recoilRecovery` | Float | `8` | How fast the view comes back down after a shot pushed it up. 0 leaves it up. |
+| `explosionShake` | Float | `0.9` | Shake an explosion gives inside its blast radius, 0 to 1. 0 turns it off. |
+| `explosionShakeRange` | Float | `15` | Metres past the blast radius where an explosion no longer shakes the view. |
+| `shakeDecay` | Float | `1.2` | Shake lost per second. Higher values stop the shake sooner. |
+| `shakeMaxOffset` | Float | `0.08` | How far the strongest shake moves the view, in metres. |
+| `shakeMaxRoll` | Float | `3` | How far the strongest shake tilts the view, in degrees. |
+| `shakeFrequency` | Float | `15` | How fast the view shakes. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"FirstPersonCameraComponent"` |  |
 
@@ -478,6 +489,11 @@ default shown.
 | `duckUnderCeilings` | Boolean | `true` | Lowers and levels the camera under a low bar or in a tunnel so the target stays in view. Needs Spring Arm Collision. |
 | `duckHeadroom` | Float | `0.4` | The camera starts to duck when the ceiling is closer than this above the point it looks at, in metres. |
 | `duckSharpness` | Float | `12` | How fast the camera ducks under a low ceiling and rises again after it. Higher values move faster; 0 moves at once. |
+| `maxTrail` | Float | `0` | Farthest the camera falls behind its place as the target speeds up, in metres. 0 means no limit. |
+| `speedFov` | Float | `0` | Degrees the field of view widens by at Full Speed. A field of view set by the player widens in proportion. 0 turns this off. |
+| `speedFovAt` | Float | `55` | Target speed in m/s at which Speed FOV is reached. 55 m/s is 200 km/h. |
+| `lookAhead` | Float | `0` | Turns the view into a corner, to where the target will be heading in this many seconds. 0 turns this off. |
+| `lookAheadMax` | Float | `10` | Most the view turns away from the target to look into a corner, in degrees. Lower values keep the target closer to the middle. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"FollowCameraComponent"` |  |
 
@@ -516,6 +532,19 @@ default shown.
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"AppearanceComponent"` |  |
 
+### `AreaEffectComponent` (Area Effect)
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `radius` | Float | `3` | How far it reaches, in metres. |
+| `seconds` | Float | `0` | How long it lasts before its object is removed; 0 for good. |
+| `growSeconds` | Float | `0` | Seconds it takes to reach its full radius. |
+| `damagePerSecond` | Float | `0` | Damage to everything inside that no wall shelters; 0 for none. |
+| `damageType` | String | `"fire"` | Damage type of its hits. |
+| `blocksSight` | Boolean | `false` | AI characters do not see through it. |
+| `enabled` | Boolean | `true` |  |
+| `name` | String | `"AreaEffectComponent"` |  |
+
 ### `AttackComponent` (Attack)
 
 | Field | Type | Default | Description |
@@ -530,6 +559,8 @@ default shown.
 | `radius` | Float | `0.4` | Radius of a melee swing, or of an area attack around its start, in metres. |
 | `height` | Float | `1.2` | Height of the attack's start above the object's origin, in metres (chest height for a character). |
 | `loudness` | Float | `-1` | How far AIs hear this attack, in metres. Negative: by kind (shot 30, swing 5, area 15). |
+| `attackClip` | String | `""` | Sound file played where the attack starts, each time. Empty: the built-in one of its kind (swing, shot or slam). none: silent. |
+| `hitClip` | String | `""` | Sound file played where the attack hits something it damages. Empty: a built-in one that fits what it hits. none: silent. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"AttackComponent"` |  |
 
@@ -581,7 +612,7 @@ default shown.
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `max` | Float | `100` | Health when full. |
+| `max` | Float | `100` | Health when full. In Play, the maxHealth stat multiplies it. |
 | `current` | Float | `100` | Health left. Hits lower it; at 0 the object dies. |
 | `dead` | Boolean | `false` | Set when health reached 0. Hits on a dead object are ignored. |
 | `resistances` | Map<String, Float> | `{}` | Share of each damage type blocked (0 to 0.9), before equipment bonuses. |
@@ -758,6 +789,16 @@ default shown.
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"SkateTrickInputComponent"` |  |
 
+### `SkillsComponent` (Skills)
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `profile` | String | `"player"` | Whose skill progress this object uses. The player is "player"; give a second local player another name. Empty: progress of its own that is not saved, for non-player characters. |
+| `granted` | List<String> | `[]` | Skill ids this object starts with, one per line. Each gives the first rank for free. |
+| `slots` | List<String> | `[]` | One slot per line: input action=skill id (skill.slot1=dash). Pressing the action uses the active skill. A skill the player puts in a slot during the game replaces its line. |
+| `enabled` | Boolean | `true` |  |
+| `name` | String | `"SkillsComponent"` |  |
+
 ### `StatsComponent` (Stats)
 
 | Field | Type | Default | Description |
@@ -887,6 +928,8 @@ default shown.
 | `nextAction` | String | `"weapon.next"` | Input action that switches to the next weapon. |
 | `previousAction` | String | `"weapon.prev"` | Input action that switches to the previous weapon. |
 | `magazines` | Map<String, Int> | `{}` | Rounds left in each carried weapon's magazine. |
+| `dropOnDeath` | Boolean | `true` | When its character dies, the weapon in hand is left on the ground as a pickup. |
+| `aimAction` | String | `"weapon.aim"` | Input action that aims down sights while held; with a remote charge in hand, it sets the charges off. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"WeaponHolderComponent"` |  |
 
@@ -974,8 +1017,8 @@ default shown.
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `seconds` | Float | `60` | Seconds of play the replay keeps in memory: the last ones, the oldest dropped first. |
-| `recordRate` | Float | `30` | Frames recorded per second. Playback blends between them, so 30 plays smoothly at any frame rate. |
+| `seconds` | Float | `0` | Seconds of play the replay keeps in memory: the last ones, the oldest dropped first. 0 uses Project Settings > Replay. |
+| `recordRate` | Float | `0` | Frames recorded per second. Playback blends between them, so 30 plays smoothly at any frame rate. 0 uses Project Settings > Replay. |
 | `poseMemoryMb` | Int | `128` | Most memory for character animation, in megabytes (a quarter of the game's memory at most). 128 MB keeps 60 s of about 26 characters at Record Rate 30. When it is full, the replay keeps fewer seconds: the log and the Replay screen say how many. |
 | `camera` | ReplayCameraMode | `GAME` | The camera a replay starts with. The player switches camera while it plays. |
 | `targetName` | String | `""` | Object the Follow and Orbit cameras film. Blank: the follow camera's target, else the player. |

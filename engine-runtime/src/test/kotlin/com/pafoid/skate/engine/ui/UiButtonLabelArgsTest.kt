@@ -5,9 +5,9 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.core.StringSource
 import com.pafoid.skate.engine.ecs.GameObject
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.ui.UiDrawList
 import com.pafoid.skate.engine.render.ui.UiFont
+import com.pafoid.skate.engine.requireComponent
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
@@ -53,7 +53,7 @@ class UiButtonLabelArgsTest {
     private val button = GameObject("EquipButton").apply {
         addComponent(UIElementComponent().placed(0f, 0f, 100f, 100f, 400f, 64f))
         addComponent(UIButtonComponent(labelKey = "hud.plain"))
-    }.also { canvas.addChild(it) }.getComponent<UIButtonComponent>()!!
+    }.also { canvas.addChild(it) }.requireComponent<UIButtonComponent>()
 
     private fun draw(): List<String> {
         drawn.clear()

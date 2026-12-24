@@ -3,10 +3,6 @@ package com.pafoid.skate.editor.imgui.map
 import com.pafoid.skate.editor.assetimport.osm.map.TileKey
 import com.pafoid.skate.editor.assetstore.CancelToken
 
-/**
- * The map's tile textures: each frame the widget asks for the tiles in view ([frame]); missing ones are loaded on a
- * worker ([load]: fetch, decode, rasterise, pixels) and uploaded on the main thread ([upload]).
- */
 class MapTileTextures<P : Any, T : Any>(
     private val load: (TileKey, CancelToken) -> P?,
     private val upload: (P) -> T?,
@@ -27,17 +23,13 @@ class MapTileTextures<P : Any, T : Any>(
 
     val size: Int get() = textures.size
 
-    /**
-     * The textures of [wanted] that are ready, in a map; starts loading the missing ones in [wanted] order and cancels
-     * requests for tiles no longer wanted.
-     */
     fun frame(wanted: List<TileKey>): Map<TileKey, T> {
         val want = wanted.toHashSet()
         inFlight.entries.removeAll { (key, token) -> (key !in want).also { if (it) token.cancel() } }
         val now = clock()
         val ready = HashMap<TileKey, T>()
         for (key in wanted) {
-            val texture = textures[key] // touches the LRU
+            val texture = textures[key]
             if (texture != null) { ready[key] = texture; continue }
             if (key in inFlight || inFlight.size >= maxInFlight) continue
             val failed = failedAt[key]
@@ -83,7 +75,6 @@ class MapTileTextures<P : Any, T : Any>(
     }
 
     companion object {
-        /** OpenFreeMap allows 4 parallel requests; applied to every source. */
         const val MAX_IN_FLIGHT = 4
         const val DEFAULT_CAPACITY = 256
         const val RETRY_MS = 30_000L

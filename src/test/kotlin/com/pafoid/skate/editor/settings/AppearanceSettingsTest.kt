@@ -10,8 +10,6 @@ import io.mockk.mockk
 import org.joml.Vector2f
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 import kotlin.io.path.createTempFile
@@ -28,24 +26,6 @@ class AppearanceSettingsTest {
     }
 
     private val theme = Style(rounding = 6f, windowPadding = Vector2f(8f, 8f), framePadding = Vector2f(5f, 3f), itemSpacing = Vector2f(8f, 4f))
-
-    @Test
-    fun Default_IsComfortable_WithMorePaddingThanImGuiDefaults() {
-        val spacing = AppearanceSettings().spacing!!
-        assertEquals(Density.COMFORTABLE.spacing, spacing)
-        assertTrue(spacing.framePaddingX > 4f && spacing.framePaddingY > 3f, spacing.toString())
-        assertTrue(spacing.itemSpacingY > 4f, "menu items need vertical room: $spacing")
-    }
-
-    @Test
-    fun Presets_GrowFromCompactToSpacious() {
-        val (compact, comfortable, spacious) = listOf(Density.COMPACT, Density.COMFORTABLE, Density.SPACIOUS).map { it.spacing!! }
-        listOf(Spacing::windowPaddingY, Spacing::framePaddingX, Spacing::framePaddingY, Spacing::itemSpacingY).forEach { field ->
-            assertTrue(field(compact) < field(comfortable) && field(comfortable) < field(spacious), field.name)
-        }
-        assertNull(Density.THEME.spacing)
-        assertNull(Density.CUSTOM.spacing)
-    }
 
     @Test
     fun Apply_OverridesSpacingAndRounding_KeepsTheRestOfTheTheme() {

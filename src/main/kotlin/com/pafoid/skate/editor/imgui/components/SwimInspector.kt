@@ -10,10 +10,6 @@ private const val SWIM = "component.SwimComponent"
 internal val SWIM_RUNTIME = setOf("state", "time", "velocity", "pitch", "savedGravityScale", "active", "breath", "publishedBreath", "breathFraction",
     "hopLeft", "diveYaw", "diveClip", "climbOutMinHeight", "climbOutMaxHeight")
 
-/**
- * SwimComponent inspector: the generic rows (depths, speeds, the dive, the flow, the breath and the animations map),
- * then the live state read-only: what the swimmer does, its body pitch and its breath left.
- */
 fun SwimComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
     reflectedImgui(engine, skip = SWIM_RUNTIME)

@@ -14,4 +14,4 @@ the FPS arena shows it.
 6. In a **Feature Showcase** project, press Play and look at `[Physics] Ragdoll`: after 2 s it falls into a natural
    heap on the floor, as before.
 
-Known and not part of this task: a dead enemy's body still blocks the way until it disappears (GPL-105, slice 105c).
+Dead bodies block nobody since GPL-127.

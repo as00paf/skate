@@ -547,6 +547,30 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **REN-146** `P2` Racing 102g: skid-mark strips on any mesh
   - Do: docs/design/GPL-102.md (approved; human 2026-12-23: arcade with weight, Quaternius Cars with Modular Streets, generated engine loops now, one 900 to 1200 m circuit replaces the small one) slice 102g, marks only, with an API the gameplay trigger calls.
   - Done when: at most 2000 segments, oldest go first; under 0.5 ms GPU at the cap; GPU test green.
+- [x] **REN-152** `P1` Far terrain: chunk uploads are queued again on every change, so some never arrive
+  - Do: from VK-27: StreamingUploadQueue.contains compares by identity and TerrainRenderer.sync passes a new Upload object each time, so waiting chunks are queued again on every version change; in the far-terrain view 6 of 57 chunks were still not uploaded after 30 stable frames. Compare by chunk (and version), replace an outdated upload.
+  - Done when: every chunk in view is uploaded within a bounded number of stable frames; one test for the queue.
+- [x] **REN-145** `P1` Built-in grass almost disappears in strong wind
+  - Do: from SMP-55: at wind speed 16 (Cycle wind, storm) the built-in grass in the Showcase's Nature area bends so far that it is almost invisible. Limit the bend so blades keep their length and stay visible.
+  - Done when: before and after pictures at wind 4 and 16, grass GPU tests green.
+- [x] **REN-147** `P2` FPS 105d: bullet-hole marks on the skid-mark renderer
+  - Do: docs/design/GPL-105.md (approved, read its Decisions first) slice 105d.
+  - Done when: 300 holes keep the newest 256 and all skids; GPU test green; under 0.2 ms at the cap.
+  - Lead: REN-146 (agents/render 0cf504e48) already has quads with an opacity per end, a budget per kind and an owner that takes its marks along. Left for this task: normal, texture cell and tint with a lit, textured shader.
+  - Deps: REN-146
+- [x] **REN-148** `P2` Spot-light shadows skip casters outside the light's cone
+  - Do: from SMP-67: every spot light redraws all shadow casters in its range whenever something moves, whatever its cone, so the Skate warehouse is limited to 5 lamps (mean frame 8.5 to 9-10 ms with vsync). Cull casters by the cone, and redraw a lamp's shadow only when something in its cone moved. GL, GL ES, Vulkan.
+  - Done when: a test counts the casters drawn per lamp; the frame time of the Skate MainScene with 5 and 8 lamps is measured before and after without vsync; shadow pictures unchanged.
+- [x] **REN-149** `P2` Lamps: skip lighting and shadow lookups where a lamp's cone gives no light
+  - Do: from REN-148: 5 warehouse lamps add 3.5 ms to a 7.7 ms frame at 1080p and only about 0.7 ms of it is shadow redraws; the rest is lighting floor and walls per pixel. Measure what the cost is first, then skip lighting and the shadow lookup outside a lamp's cone and range (early exit in the shader, or lamp lists per tile or per object). GL, GL ES, Vulkan.
+  - Done when: MainScene median with 5 and 8 lamps before and after without vsync; pictures unchanged on the three backends.
+  - Deps: REN-148
+- [x] **REN-150** `P1` GPU tests that use MainScene fail since it is a warehouse
+  - Do: from PHY-90: since SMP-67 (PR #282) MainScene is an indoor hall. CloudCompositeGpuTest (3 tests; the roof hides the sky), EditorGridGpuTest (the camera faces a wall), CustomMaterialShaderGpuTest and VulkanPresentGpuTest (cause not looked at) failed in job 20261223-193119-render-9957; none was run on plain master. Find the cause of each. Test-setup causes: use a small scene without the hall, or delete the test where the Showcase comparison covers it (VK-27 owns the Vulkan parity deletions). A real rendering defect gets fixed, not hidden.
+  - Done when: each of the four classes passes or is deleted with its reason in the commit message; the main-scene view of GlesShowcaseParityGpuTest passes with master's tolerance (3131cd336).
+- [x] **REN-151** `P2` Soft particles: smoke and fire fade near surfaces
+  - Do: from GPL-131: large explosion and smoke sprites are cut in a straight line where they cross a floor or wall. Fade a particle by its distance to the scene depth behind it, on GL, GL ES and Vulkan, on by default for soft presets and off where depth cannot be read.
+  - Done when: a before and after picture of an explosion on the floor shows no straight cut; the cost at 1080p is given.
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -967,6 +991,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/GPL-97.md (approved by the lead 2026-12-23 with all seven recommendations) slice 97c.
   - Done when: a pack test finds game.skills.
   - Deps: GPL-118
+- [x] **AST-113** `P2` Two skate runs at once on one project log an ERROR for the import index
+  - Do: from CB-9: 'JobSystem error ... .skate/cache/import/index.json ... being used by another process', now and then with three dry runs at once (python3 Tools/ride_test.py in crashbang). Write the index atomically and retry or skip when another process holds it.
+  - Done when: ten rounds of three parallel runs log no ERROR and the index stays valid.
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -1277,6 +1304,17 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **ECS-88** `P2` StatsComponent can be added from Add Component and component.add
   - Do: from SCR-72: ComponentRegistry registers StatsComponent with addable = false although it has an inspector (StatsInspector) and commands (StatsCommands), so users can only get stats from the Showcase or a hand-edited scene. Make it addable; check the generated AI kit and docs, and that stats can then be added and edited in the inspector and through the CLI and MCP.
   - Done when: a test adds the component, adds a stat, saves and reloads it; the registry, AI kit and docs tests are green.
+- [x] **ECS-89** `P2` A prefab's layer change does not reach its instances
+  - Do: from EDT-288 (d039a902a fixed the tag the same way): PrefabService.update does not copy layer to a rebuilt instance, so a prefab's layer change, or a reverted layer override, does not reach it. Check every other GameObject field for the same gap.
+  - Done when: tests change and revert the layer of a prefab and see it on its instances.
+- [x] **ECS-87** `P2` Skills 97f: attackDamage and maxHealth stats drive combat
+  - Do: docs/design/GPL-97.md (approved by the lead 2026-12-23 with all seven recommendations) slice 97f.
+  - Done when: attackDamage scales melee, hitscan and projectile hits; maxHealth keeps the health fraction; results without the stats are unchanged.
+  - Deps: GPL-120, GPL-126
+- [x] **ECS-90** `P2` Remove the unused object layer (GameObject.layer, component query layerMask)
+  - Do: EDT-292's finding, approved by the lead: nothing but one engine test uses it. Remove GameObject.layer, layerBit, LAYER_COUNT, ALL_LAYERS_MASK, the layerMask of component queries and the layer copy of ECS-89. Old scene files that hold a layer still load (unknown key ignored). Physics collision layers and terrain layers stay.
+  - Done when: no reference is left; an old scene with a layer loads; guards green.
+  - Deps: ECS-87
 
 ## Physics — `PHY` (`skate-physics`)
 
@@ -1626,6 +1664,24 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **PHY-94** `P2` FPS 105a: ragdoll bones no longer block or push their own character
   - Do: docs/design/GPL-105.md (approved, read its Decisions first) slice 105a, on Bullet and Jolt.
   - Done when: in the real FPS project a Rusher lands at least 80% of its blows on a still player and an enemy with its AI off moves under 5 cm in 3 s; skater bail and showcase ragdoll tests stay green.
+- [x] **PHY-95** `P1` FPS: a query that hits a ragdoll bone reports the character it belongs to
+  - Do: from PHY-94: rays, sweeps and overlaps that hit another character's ragdoll bone report no object, so a shot at an arm outside the capsule does no damage. Report the bone's owner (IPhysics3D.attachPart) as the hit object, and the bone where a caller can use it. An overlap reports a character once, not once per bone. Bullet, Jolt and Simple. Check the callers that treat a hit without an object as world geometry (AI sight, camera, ground checks).
+  - Done when: on all three backends a ray at a bone outside the capsule reports its character; a pistol shot at an outstretched arm damages the enemy once; a blast overlap lists each character once; PHY-94's tests stay green.
+  - Deps: PHY-94
+- [x] **PHY-90** `P1` A cloth component without a garment draws nothing
+  - Do: from SMP-55: a ClothComponent on its own simulates but no mesh is drawn, so the showcase flag had to be an item worn by its pole. Draw a mesh for a plain flag or banner made of a ClothComponent only (skate-render for the draw side if needed).
+  - Done when: adding a Cloth component to an empty object in the editor shows a cloth that moves in Play, with a test.
+  - From EDT-275: no renderer uses a plain ClothComponent; the editor overlay shows its particles, the inspector and help say it draws nothing: remove those notes when it does. Drawing is render work: give the task to skate-render.
+- [x] **PHY-93** `P2` Racing 102d: per-surface grip on meshes
+  - Do: docs/design/GPL-102.md (approved; human 2026-12-23: arcade with weight, Quaternius Cars with Modular Streets, generated engine loops now, one 900 to 1200 m circuit replaces the small one) slice 102d; opt-in per vehicle.
+  - Done when: from 80 km/h off throttle gravel stops the car in under half the asphalt distance; grass corners at 50 to 70% of asphalt g; other scenes unchanged.
+  - Lead: also check WheelState.longitudinalSlip on Bullet (AUD-41): it often read 0 while a wheel span 8 m/s faster than the ground, where Jolt read about 0.4.
+  - Deps: PHY-92
+- [x] **PHY-98** `P1` Skater, board and Marble Run misbehave after the fix for bodies locked to yaw
+  - Do: PR #287 (round 68r) fails in CI: WarehouseWallsTest (skater on foot and on the board pass the hall's north wall by a few cm, z 24.05 to 24.07; the skater tilts or rises 0.148 at the door's threshold) and MarbleRunPlayTest (the bot gets 8 of 9 gems). Suspect: d75fd1519 removed the lock that bodies had once they were in the world; whatever needs it sets it explicitly.
+  - Done when: both classes pass without loosened limits unless the test's expectation is shown to be wrong.
+  - 81d7989ac, e5f14b798 on integration/68r (#287), together with GPL-122.
+  - Deps: SMP-63
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -1925,6 +1981,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: a scene with 12 characters keeps the full requested time, no per-frame allocation, tests green.
   - Lead 2026-12-22: ECS-84 (the replay buffer kept less than 3 s in the showcase with a 4 s setting, seen in AND-39) is probably the same cause: confirm and close it with this task.
   - Deps: GPL-113
+- [x] **ANI-82** `P2` FPS 105k: first-person arms by IK, rifle aim, reload, throw, unarmed set
+  - Do: docs/design/GPL-105.md (approved, read its Decisions first) slice 105k and decision 1: first-person arms hold the gun with arm IK on grip points; gun in hand on the third-person body.
+  - Done when: both hands stay within 2 cm of the grip points through aim, recoil and reload; switching weapon class changes the pose; no weapon plays the unarmed set.
+  - Deps: GPL-130, GPL-129
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -2079,6 +2139,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/GPL-102.md (approved; human 2026-12-23: arcade with weight, Quaternius Cars with Modular Streets, generated engine loops now, one 900 to 1200 m circuit replaces the small one) slice 102f, sound part.
   - Done when: pitch rises steadily with rpm and drops on each upshift; skid silent on a clean launch and audible over 8 degrees of slip; at most 3 engine voices.
   - Deps: PHY-92
+- [x] **AUD-42** `P2` FPS 105f: weapon, impact and explosion sounds (generated)
+  - Do: docs/design/GPL-105.md (approved, read its Decisions first) slice 105f; generated placeholders.
+  - Done when: each event starts its set at its point; 10 shots per second stay within the voice budget.
+  - Deps: GPL-126
+- [x] **AUD-43** `P2` FPS arena enemies make sound when they attack
+  - Do: from AUD-42: enemies use AttackComponent, not weapons, so their attacks are silent. Play a generated attack sound (melee swing and hit, ranged shot) at the attacker's point through the same path and voice limits as WeaponAudio, with an own set per attack and none to mute. Keep it small: no new system if WeaponAudio can listen to the attack events.
+  - Done when: a melee and a ranged enemy attack each start their set at their point in the FPS arena project; voices stay within the weapon budget.
+  - Deps: AUD-42
 
 ## Input — `INP` (`skate-input`)
 
@@ -2217,6 +2285,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **INP-40** `P2` Players rebind controls at run time
   - Do: Reported by CB-7 (CrashBang 754decf). ActionMap.rebind and its overrides exist, but a game cannot reach them: give scripts a way to list actions and bindings, listen for the next key or button, rebind, reset, detect a conflict, and keep the player's overrides between runs in the player's settings, not in the project.
   - Done when: a script rebinds an action for keyboard and gamepad, the binding survives a restart, tests green, docs/scripting-api.md updated.
+- [x] **INP-41** `P2` Typing in a game text field does not trigger the game's key actions
+  - Do: from SMP-66 (read in the code, not reproduced): while a UI text input has focus, typed keys still fire action maps (in the Showcase O starts the race, W A S D move the camera). First reproduce it with a test, then hold back key-bound actions while a text field has focus; gamepad actions, Escape and UI navigation keep working; keys held when the focus leaves do not fire.
+  - Done when: a test types O and WASD in the Showcase name field and nothing else happens; after the focus leaves, the keys work again.
 
 ## Gameplay — `GPL` (`skate-gameplay`)
 
@@ -2660,6 +2731,61 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **GPL-120** `P2` Skills 97e: moveSpeed and jumpHeight stats drive locomotion
   - Do: docs/design/GPL-97.md (approved by the lead 2026-12-23 with all seven recommendations) slice 97e.
   - Done when: moveSpeed 1.2 gives 1.2 times the measured speed; results without the stat are unchanged.
+- [x] **GPL-119** `P2` Skills 97d: SkillsComponent, SkillsSystem, SkillsFeature, quest rewards
+  - Do: docs/design/GPL-97.md (approved by the lead 2026-12-23 with all seven recommendations) slice 97d.
+  - Done when: headless, a passive raises its stat and survives save, load and restart; an active skill spends, cools down and expires; default keys do not clash with other presets.
+  - Deps: ECS-86, ECS-88
+- [x] **GPL-126** `P2` FPS 105b: shared damage and blasts, impact and explosion events
+  - Do: docs/design/GPL-105.md (approved, read its Decisions first) slice 105b.
+  - Done when: a 40-integrity crate without health breaks in 2 pistol shots; a blast hurts characters, breaks props, pushes bodies and does nothing behind a wall; own blast at half damage; a shot at a wall gives one impact with its surface.
+  - Lead: SCR-76 (agents/scripting dcc3dcd96) adds GameplayEventHostsTest, which needs a sample for every bound event; add samples for the new events when both are merged.
+  - Lead: GUI-66 (agents/gameui 5f3546c3e) added an optional origin to DamagedEvent and its script binding; keep it when both merge.
+  - Lead: shots and blasts on another character's ragdoll bone do damage that character; PHY-95 makes the queries report the bone's owner, so no bone handling is needed here.
+  - Deps: GPL-120
+- [x] **GPL-125** `P1` NavAgentSystem plans avoidance with the unboosted speed
+  - Do: from GPL-120: an AI character with a moveSpeed stat moves at the boosted speed, but NavAgentSystem still plans avoidance with LocomotionComponent's own speed. Use the same factor (BuiltInStats.factor).
+  - Done when: a test with two agents, one at moveSpeed 1.5, shows them avoiding each other; results without the stat are unchanged.
+  - Deps: GPL-120
+- [x] **GPL-128** `P2` FPS 105e: impact marks and particles per surface
+  - Do: docs/design/GPL-105.md (approved, read its Decisions first) slice 105e.
+  - Done when: wood, metal and concrete each give their own preset and texture cell; none on characters.
+  - From REN-147: the hole call returns false for dynamic or kinematic owners, but a character without such a body is not recognised, so skip characters here. The first hole of a session loads its shader and texture in that frame: check for a hitch and preload if there is one.
+  - Deps: GPL-126, REN-147
+- [x] **GPL-127** `P2` FPS 105c: player death and corpses
+  - Do: docs/design/GPL-105.md (approved, read its Decisions first) slice 105c.
+  - Done when: a dead player moves under 10 cm and fires 0 shots with inputs held; a corpse does not slow a walker; no slide once contact ends.
+  - Deps: PHY-94
+- [x] **GPL-129** `P2` FPS 105g: aim down sights, recoil, first-person shake, look options
+  - Do: docs/design/GPL-105.md (approved, read its Decisions first) slice 105g.
+  - Done when: FOV reaches the weapon's zoom in its aim time and returns; ADS spread is lower; shake fades to 0; a changed option scales the look and survives a restart.
+- [x] **GPL-130** `P2` FPS 105i: weapon classes and throwables
+  - Do: docs/design/GPL-105.md (approved, read its Decisions first) slice 105i.
+  - Done when: fuse within one step; a flash behind the player does not blind; smoke cuts AI sight; fire damages per second and ends; C4 waits for its trigger.
+  - Lead: the flash bang calls ScreenOverlaySystem.whiteOut(strength, seconds) (GUI-66, agents/gameui 5f3546c3e).
+  - Deps: GPL-126
+- [x] **GPL-131** `P2` Explosions show a fireball, flash and smoke
+  - Do: from GPL-130: grenades, rockets, C4 and barrels explode without a fireball. Listen to the Exploded event and spawn a particle burst scaled by the blast radius (flash of light, fireball, smoke, dust at the ground), with a preset a weapon can replace; preload it like the bullet holes (GPL-128).
+  - Done when: a frag, a rocket, C4 and a barrel each show it in the FPS arena; the first explosion of a session causes no hitch; a test counts the bursts per event.
+  - From EDT-289: WeaponDefinition.effects is saved but nothing reads it: use it as the weapon's own explosion preset, or delete it; then remove it from WITHOUT_READER in WeaponRowsTest (agents/editor).
+  - Deps: GPL-130
+- [x] **GPL-132** `P1` FPS arena: rushers stop doing damage in contact; three more arena tests fail after merging SMP-68
+  - Do: from ANI-82, on the merge of SMP-68 with GPL-126 to GPL-130 (7c23fe5ec): FpsArenaGameTest.Idle_ThePlayerLoses: two rushers stand 0.7 m from the player in ATTACK, land about one hit each, then no damage for 25 s (looks like a real bug). FpsArenaDeathTest (Bullet and Jolt): maybe the player runs into the cover block SMP-68 put before the start. FpsArenaThrowablesTest: the flash grenade never whites out the screen. Find each cause; fix the game or the test, and say which.
+  - Done when: the three classes pass on the merged tree and an idle player loses.
+  - Deps: GPL-131
+- [x] **GPL-121** `P2` Racing 102b: VehicleDriveConfig and VehicleDriveModel (assists and tuning)
+  - Do: docs/design/GPL-102.md (approved; human 2026-12-23: arcade with weight, Quaternius Cars with Modular Streets, generated engine loops now, one 900 to 1200 m circuit replaces the small one) slice 102b, engine part only (engine/gameplay/vehicle); the template wiring is its own SMP task.
+  - Done when: the slice's figures (0-100, top speed, braking, cornering g, front slip, launch slip) pass headless on Bullet and Jolt with a car tuned like the Racing one.
+  - From PHY-93: at launch on high grip, wheel speed swings between two values from step to step (about 8 and 15 m/s at 3 m/s): traction control must smooth the slip over a few steps.
+  - Deps: PHY-92
+- [x] **GPL-122** `P2` Racing 102c: hand-brake and throttle drift
+  - Do: docs/design/GPL-102.md (approved; human 2026-12-23: arcade with weight, Quaternius Cars with Modular Streets, generated engine loops now, one 900 to 1200 m circuit replaces the small one) slice 102c.
+  - Done when: hand brake 0.5 s at 80 km/h gives 20 to 40 degrees held 1.5 s under countersteer, straight within 1 s of release, no spin.
+  - Also check that RacingTemplate's follow camera carries GPL-123's values (maxTrail 0.5, speedFov 13, lookAhead 0.6).
+  - Deps: GPL-121
+- [x] **GPL-123** `P2` Racing 102e: chase camera speed FOV, look-ahead and distance limit
+  - Do: docs/design/GPL-102.md (approved; human 2026-12-23: arcade with weight, Quaternius Cars with Modular Streets, generated engine loops now, one 900 to 1200 m circuit replaces the small one) slice 102e; off by default.
+  - Done when: FOV 45 degrees at rest to 58 at 200 km/h, scaled from the player's setting; distance 7 to 9 m at any speed; car in the middle third in a 1 g corner.
+  - Deps: GPL-121
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -2899,6 +3025,17 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **GUI-66** `P2` FPS 105h: damage flash, low-health vignette, white-out, moving map markers
   - Do: docs/design/GPL-105.md (approved, read its Decisions first) slice 105h; overlays are UI images, no new post pass.
   - Done when: each overlay shows on its event and is gone after its time; a marker follows a moving enemy and hides when it is removed.
+- [x] **GUI-64** `P2` Skills 97i: SkillTreeWidget and SkillBarWidget
+  - Do: docs/design/GPL-97.md (approved by the lead 2026-12-23 with all seven recommendations) slice 97i.
+  - Done when: a skill is unlocked with a gamepad only; layout tests pass at 16:9 and 4:3.
+  - Deps: GPL-119
+- [x] **GUI-67** `P2` Map widget: turns with the player and shows which way the player faces
+  - Do: from SMP-68: UIMapComponent draws -Z at the top, so in the FPS arena the player starts facing down the map. Add a heading-up option (the map turns with the followed object) and an arrow for the player that shows the facing direction in both modes.
+  - Done when: a layout test shows the marker and the map turned for a given heading; the FPS arena minimap uses it; existing maps are unchanged.
+- [x] **GUI-68** `P3` Skill tree: put an unlocked skill into a slot
+  - Do: from GUI-64: a player cannot choose which active skill sits in which slot; slots come from the component or from code. Add an Assign action in the skill tree (gamepad and mouse) and save the choice with the skill progress.
+  - Done when: a gamepad-only test assigns a skill to a slot and it survives save and load.
+  - Deps: GUI-64
 
 ## Scripting — `SCR` (`skate-scripting`)
 
@@ -3184,6 +3321,21 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **SCR-77** `P2` getComponent wrappers for AudioSource and Material in Lua and TypeScript
   - Do: getComponent("AudioSource") and getComponent("Material") return no wrapper in Lua and TypeScript (found in SCR-75). Add them like the other component wrappers, and check which other script-facing components in the Kotlin API lack one.
   - Done when: tests in Kotlin, Lua and TypeScript read and set a field of each; a guard or test fails when a component of the script API has no wrapper in one language; docs/scripting and the AI kit updated.
+- [x] **SCR-68** `P3` World text: script facade (ScriptWorldText)
+  - Do: docs/design/GUI-60.md (agents/gameui 6b1d69468; approved by the lead 2026-12-22 with all four recommendations: plain text allowed beside the key, unlit, CAMERA turns about world Y, outline included), Slices, last line: scripts read and set a label's key, args, text and colour in every language host.
+  - Done when: script API tests green, docs/scripting-api.md updated.
+  - Deps: GUI-60
+- [x] **SCR-73** `P2` Skills 97g: ctx.skills in every script language
+  - Do: docs/design/GPL-97.md (approved by the lead 2026-12-23 with all seven recommendations) slice 97g.
+  - Done when: the same test script passes in Kotlin, Lua and TypeScript.
+  - Deps: GPL-119
+- [x] **SCR-78** `P2` ctx.weapons.detonate() for remote charges
+  - Do: from GPL-130: expose WeaponHolderComponent.requestDetonate() to Kotlin, Lua and TypeScript scripts.
+  - Done when: the same test script detonates a planted C4 in the three languages; docs/scripting-api.md updated.
+  - Deps: GPL-130
+- [x] **SCR-79** `P2` Scripts change the camera's field of view and turn the chase camera round
+  - Do: from CB-9: ScriptFollowCamera has only distance, target, shake and trauma. Add the field of view, a yaw offset for looking back, and GPL-123's speed view, corner look and distance limit (agents/ecs).
+  - Done when: a script looks back while a key is held and widens the view with speed; script-api.md and the kit say how.
 
 ## Networking & platform — `NET` (`skate-online`)
 
@@ -4367,6 +4519,63 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: in AssetStoreWindow (agents/assets b65fa137f, merge it first if not on master): (1) add FontsourceProvider(http) (editor.assetstore.providers.fontsource) to the AssetStoreRegistry list; (2) a Type combo before Source listing service.kinds, calling service.selectKind(kind); (3) the Source combo lists only service.providersFor(service.query.kind). Strings assetstore.kind.font and assetstore.provider.fontsource* exist in EN and FR. Optional: preview font results in their own font.
   - Done when: the user filters the store by type and imports a font into a project (docs/testing/AST-96.md steps pass in a run-lane window).
   - Deps: AST-96
+- [x] **EDT-288** `P2` Tag field for an object in Properties
+  - Do: from GUI-65: the engine finds objects by tag (AmmoWidget, CrosshairWidget, shop widgets, scripts' findByTag), but the editor cannot show or set an object's tag, so users have to edit the scene file. Add an undoable Tag field to the object header in Properties, through one operation that the CLI and MCP also get (rule 15), EN and FR.
+  - Done when: a tag is set, undone, saved and reloaded in the editor and through the CLI and MCP; step 1 of docs/testing/GUI-65.md no longer needs a text editor.
+- [x] **EDT-290** `P2` Hierarchy search misses objects under a collapsed parent
+  - Do: from EDT-271: the Scene Hierarchy search says 'no results' for an object under a collapsed parent when no visible row matches. Reproduce, then show matches at any depth with their parents, and restore the collapsed state when the search is cleared.
+  - Done when: a test finds an object under a collapsed parent, and clearing the search leaves the tree as it was.
+- [x] **EDT-282** `P2` PrefabInstance inspector too wide for the narrowest right dock
+  - Do: found by ECS-74 (agents/ecs 6455dc1e1): the PrefabInstance inspector is 460 px wider than the narrowest right dock at 100% scale. Fix its layout, then remove the PrefabInstance filter in NarrowDockGuardTest.components().
+  - Done when: NarrowDockGuardTest passes with no PrefabInstance exclusion.
+- [x] **EDT-291** `P3` Help: a bare http:// or https:// in an article makes the parser throw
+  - Do: from TLG-152 (read in the code): HelpMarkdown throws on a bare https:// with no address after it and no later link in the text. Treat it as plain text.
+  - Done when: a test parses such an article.
+- [x] **EDT-278** `P2` Render Graph window shows skipped passes and validation problems
+  - Do: from REN-128 (agents/render): show PassInfo.skipped (greyed as skipped) and RenderGraphInfo.problems (validation messages) in the Render Graph window, EN/FR strings.
+  - Done when: both visible, with editor tests.
+  - Deps: REN-128
+- [x] **EDT-286** `P3` Undo history is cleared when a project's game code finishes compiling
+  - Do: from EDT-285: opening a project whose Code/ has to be compiled lets the user edit first; loading the game module then clears the undo history, so the first Undo does nothing. Keep the steps that do not hold objects of the old module, or hold back editing with a visible reason until the module is loaded.
+  - Done when: a test edits, loads the module and undoes the edit (or the editor says why it cannot be edited yet).
+  - Likely seen again 2026-12-23 (ECS-88, builder job 20261223-132002-ecs-d31a): Ctrl+Z right after opening a project did not remove an added component; waiting 8 s first worked. Check that this fix covers it.
+- [x] **EDT-272** `P2` Dedup: editor JSON instances use the shared helpers
+  - Do: docs/audit/duplication.md (agents/qa d9ad20a26) §3 slice EDT-1: MocapProcess, MediaPipeBackend, BlenderImporter, OsmData, TileSources, UsdConverter, ProviderJson (keeps only getOk), NominatimSearch, ConfigFileInspector, EditorTheme, ScenarioTests, AiFilesActionHandler, SimReadyProvider use lenientJson/prettyJson/Json and JsonAccess.
+  - Done when: private Json copies gone, tests green.
+  - Deps: AST-97
+- [x] **EDT-275** `P2` Cloth S5: cloth inspector, overlay, simulate in editor, operations
+  - Do: docs/design/PHY-83.md (agents/physics cd2ec0830; approved 2026-12-21: own XPBD solver, cloth bones, body-only collision, on for Android with LOD) slice S5: cloth inspector, ItemFileInspector section, viewport overlay, Simulate in editor; Rebuild proxy and cloth.inspect operations with CLI/MCP parity (rule 15).
+  - Done when: editor and tools:cli/mcp op tests green.
+  - Deps: PHY-85, GPL-113
+- [x] **EDT-277** `P3` Import cache 4: Editor Settings budget, Clear, Reimport
+  - Do: docs/design/AST-100.md (agents/assets 91f8c1c74; approved 2026-12-21: editor decodes textures from source, export first, per-project .skate/cache/import, 2 GiB LRU) slice 4: Editor Settings cache budget and Clear button, Project window Reimport.
+  - Done when: editor tests green, strings EN/FR.
+  - Deps: AST-102
+- [x] **EDT-280** `P2` Replay K: Project Settings › Replay, Game view replay buttons, Build Settings option
+  - Do: docs/design/REN-130.md (agents/render fce74b6a8; approved 2026-12-21: state ring buffer, own minimal LGPL FFmpeg as a separate program using OS encoders, opt-in Build Settings option on in Skate, Videos/<Game>/, no .skreplay in the first cut, 1080p30 HUD hidden with audio) slice REN-130k: Project Settings › Replay, Game view Replay and Export last N s, the Build Settings opt-in option.
+  - Done when: settings persist and drive the recorder; option toggles the FFmpeg copy
+  - Also (ECS-79 NEEDS EDT): show EngineStats.replayBytes in the Profiler window.
+  - Deps: REN-133, TLG-156
+- [x] **EDT-287** `P2` Skills 97j: Skills window and skills.* operations
+  - Do: docs/design/GPL-97.md (approved by the lead 2026-12-23 with all seven recommendations) slice 97j.
+  - Done when: each edit undoes; run-lane screenshot of the window; EN and FR.
+  - From SCR-73: refusal reasons are lowercase in scripts (locked_by_skill), like quest states; use the same spelling.
+  - Deps: GPL-119
+- [x] **EDT-289** `P2` FPS 105j: new weapon fields in the Weapons window, CLI and help
+  - Do: docs/design/GPL-105.md (approved, read its Decisions first) slice 105j.
+  - Done when: every new field survives edit, save, load and undo, and can be set from the CLI.
+  - From GPL-129: the weapon's aim block (zoom, seconds, spreadScale, moveScale) has no fields in the Weapons window yet.
+  - Deps: GPL-129, GPL-130
+- [x] **EDT-293** `P2` Gamepad picture in the Game view is off by default
+  - Do: human 2026-12-23: the gamepad picture is a debug aid and shows only when its option is on. GameViewWindow already draws it only in the editor and behind EditorSettings.showGamepadOverlay, but the default is on, so it covers the ammo counter of the FPS arena in every fresh editor. Default it to false; the Settings menu entry stays.
+  - Done when: a new editor profile shows no gamepad picture, the option turns it on and is kept after a restart; an architecture or unit test shows exported games cannot draw it.
+- [x] **EDT-294** `P1` UI scripts: click at a point, type into the focused field, take a named shot
+  - Do: docs/plans/QA-51.md section 5 (agents/ux-reviewer 12e109c27), needed by the QA pass: (1) a 'click' step at a point of a window and a 'type' step without a path that goes to the field in focus, so raw ImGui fields (about 50 window files, first New Project's name and folder) can be used; (2) a step {op: shot, name} whose picture build.sh run returns with the others.
+  - Done when: a script creates a project with a typed name and folder in the job's own directory and returns a named shot of the opened scene; the script format's docs say how.
+  - From EDT-295: the driver refuses clicks on the open New Project dialog's own buttons ('covered by the open modal', job 20261223-232301-editor-439a, step 6); fix here.
+- [x] **EDT-295** `P1` Three small flaws from the QA plan: cut Post-Process text, equal side bar icons, label side in New Project
+  - Do: Post-Process: the line 'Graphics quality: High. It can switch costly e...' is cut at the default width. Side bar: Achievements, Currencies, Quests, Shops and Weapons all have the star icon; give each its own. New Project: Physics and Graphics backend have their label on the right, all other rows on the left.
+  - Done when: before and after shots of the three places.
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -5018,6 +5227,32 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **TLG-169** `P2` Local lint is the largest CPU user in WSL after git
   - Do: From docs/audit/2026-12-22-host-load.md: detekt in Linux Java used 1,330 CPU seconds in an hour over 73 runs. Measure Windows Java or fewer runs (once per commit, only changed files) and take the cheaper one.
   - Done when: before/after CPU for the same set of runs, same findings reported.
+- [x] **TLG-170** `P3` lint --local --all fails with 'Argument list too long' on engine-runtime
+  - Do: found by TLG-169: lint --local --all on engine-runtime (2,226 files) should fail because detekt's file list exceeds the command-line limit (seen in the benchmark with the same detekt command). Reproduce, then pass the list another way or in batches; the results of batches are equal (docs/design/TLG-129.md).
+  - Done when: lint --local --all finishes on every module, with a test of a list above the limit.
+- [x] **TLG-171** `P1` Builder retries once after a clean when the incremental Kotlin compiler crashes
+  - Do: from REN-146 (observation 0263): the incremental Kotlin compiler crashed twice on Scene.kt ('Exception during IR lowering') until the agent ran build.sh clean --module engine-runtime. Recognise that crash in the job log and retry once after cleaning the module that failed.
+  - Done when: a test with a recorded log triggers one clean and retry, a normal compile error does not.
+  - Seen a third time today: skate-render, REN-147 (GPU job after a merge), Scene.kt against stale GameObject output.
+- [x] **TLG-172** `P1` build.sh check stops before the queue when the local lint still has findings
+  - Do: run_check (tools/herdr/builder.py) runs lint --fix in the caller's shell, but queues the job even when findings are left (EXIT_FAILED). On 2026-12-23 12 checks failed on lint alone (88 min of run and queue), 24 of the checks on MaxLineLength. Stop with the findings and queue nothing; keep going only when the local lint could not run.
+  - Done when: a test shows no job is queued with findings left, and one is queued when the local lint is clean or could not run; README and agent rules say so.
+- [x] **TLG-173** `P1` TypeScript scripts fail in exported games: skate-game.jar lost a GraalJS service entry
+  - Do: from SCR-77: a .ts script in an exported game fails with 'No language for id regex found'. skate-game.jar keeps only JavaScriptLanguageProvider in META-INF/services/com.oracle.truffle.api.provider.TruffleLanguageProvider. Merge service files from all jars (check every other META-INF/services file for the same loss) in the Windows, Linux and macOS game jars.
+  - Done when: a test on each game jar finds both providers and fails if a service file lost an entry; an exported game runs a .ts script.
+- [x] **TLG-174** `P2` build.sh clean without --module cleans every JVM module
+  - Do: from GPL-129: a plain build.sh clean cleans only the root module, so it does not cure the stale Kotlin cache of engine-runtime. Clean every JVM module by default; --module still cleans one.
+  - Done when: a test shows the plain clean covers all JVM modules; tools/herdr/README.md says so.
+- [x] **TLG-175** `P1` GPU checks: quick set per round, full comparison on drawing changes or daily, 10 minute limit
+  - Do: human 2026-12-23, approved. (1) build.sh gpu --affected picks a quick set of 2 to 3 minutes (GL device, one MainScene and a few showcase areas on OpenGL); it adds the full showcase comparisons (GL ES, Vulkan) only when the round changes shaders, render passes, the RHI or a backend, and otherwise says that they are due once a day (it knows from the history when they last passed). (2) A GPU job of an agent stops after 10 minutes with the classes that finished and their results, instead of 1800 s without any result; skate-integrator keeps 30. (3) A run without class names from a domain agent is refused. Update the integrator's agent file, integrate-round, herdr-dispatch, tools/herdr/README.md.
+  - Done when: tests for the choice (drawing change, no drawing change, daily due) and for the limit that keeps the finished classes' results; no other tests.
+- [x] **TLG-176** `P2` Two builder tests fail at random because of timing
+  - Do: from round 67f: test_the_wait_for_the_gpu_does_not_count_against_the_limit and the second test the integrator names in PR #283 fail about 1 run in 25, on master too. Make them independent of timing like TLG-174, or delete them if they add nothing.
+  - Done when: 50 runs in a row pass.
+- [x] **TLG-177** `P1` build.sh gpu --affected skips the Vulkan classes it picks
+  - Do: from round 68q: gpu --affected and its DUE TODAY command pick the Vulkan classes but run them without --rhi vulkan, so they are skipped, never count as passed, and the Vulkan comparison stays due. Run them with the backend they need; a picked class that is skipped is a failure of the run.
+  - Done when: a real run on a round that changes a shader passes both comparisons and clears DUE TODAY.
+  - Deps: TLG-176
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -5312,6 +5547,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **QA-84** `P2` Allocation tests must not depend on mocks in the shared test JVM
   - Do: ANI-79 (agents/animation 908eaa9e5) found that mockk's inline instrumentation rewrites java.util.HashMap, Map, AbstractMap and Object for the whole test JVM, so an instrumented HashMap.get allocates 48 bytes and an allocation test fails or passes depending on which classes share its fork. Check every other test that reads getThreadAllocatedBytes: StreamingCoreTest (Planner_AllocatesNothingInSteadyState), NoiseFieldTest, RenderGraphInfoTest, UiDrawListAllocationTest, StringManagerConcurrencyTest. Move those that can be affected to a fresh JVM with one shared helper (generalise ecs/replay/RecordingAllocation.kt instead of writing another), keep their limits, add no retries.
   - Done when: each listed test is either measured in a fresh JVM or shown to be unaffected (it passes after a mocking class in the same JVM), named in the DONE line; tests green.
+- [x] **QA-85** `P2` JGitRemoteTest leaves pack files open, so CI fails to delete its temp folder on Windows
+  - Do: PR #282, shard 3: Pull_WithAConflictingScene_KeepsOurVersionOnDiskAndListsTheConflict failed only because remote.git's pack files could not be deleted. Find what keeps them open (a Git or Repository not closed, or JGit's memory-mapped window cache) in the test or in the product code, and close it; no retry or ignored cleanup error if the product leaks.
+  - Done when: the cause is named; the class passes 20 runs in a row on Windows.
+- [x] **QA-86** `P1` Delete the excess tests
+  - Do: human 2026-12-23, approved in these five groups; delete, do not rewrite. (1) Labels, tooltips, defaults, menus, icons (32 classes): delete what tests a default value, a label or an on/off option; keep one test that every string key exists in EN and FR. (2) Guards (about 50 classes): keep those that protect module boundaries (no editor code in games, engine without editor), data loss (undo coverage), thread and backend isolation, and the comment, lint and code rules the human set; delete those about one window, one label or one feature's absence. (3) CLI and MCP copies of operation tests (48 classes, 6.2 min): keep argument parsing, the MCP protocol, the parity guard, docs sync, templates' creation once, one complete run each. (4) Templates and samples (86 classes, 5.7 min): one 'it generates and plays' test per template plus tests of bugs that happened (docs/bugs.md, git log). (5) Script host tests per language (about 10 classes, 2 min): shared behaviour once; per language only what differs. Also: slow tests (286 over 2 s take 30 of 43 min): delete the ones another test already covers. When unsure whether a test protects against a real bug, keep it and list it.
+  - Not: tests of logic, saving, undo, physics, rendering parity or a fixed bug. Leave files that an unmerged agents/* branch changes (git diff --name-only master...agents/<d>) and list them for a second pass.
+  - Done when: before and after counts of classes, tests, lines and test minutes per group; the list of deleted classes with a one-word reason in the commit message; build.sh check and CI green.
 
 ## Vulkan — `VK` (`skate-vulkan`)
 
@@ -5409,6 +5651,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Lead 2026-12-22, from VK-22 (agents/vulkan f021d60ed): four parity views fail without that change too; suspected cause is overlapping surfaces at one depth in the Showcase (city windows, striped banner), unconfirmed. skate-render looks at the same pixels in REN-141: read its result first.
   - Lead 2026-12-22, from REN-141: also covers FeatureShowcase-, VulkanGeometry- and VulkanPostProcess parity (views showcase-ui-overview, showcase-city, showcase-overview, showcase-overview-all). Same seven views fail without ECS-81/82 and SMP-50. Most differing pixels are in the distant city's windows: suspected depth precision, unconfirmed. The floors match.
   - From REN-144 (agents/render 86a63a0a9): draw order and an invariant position change no pixel in showcase-city on OpenGL, so batching is not the cause there; depth precision still open.
+- [x] **VK-24** `P3` World text 5: Vulkan parity view
+  - Do: docs/design/GUI-60.md (agents/gameui 6b1d69468; approved by the lead 2026-12-22 with all four recommendations: plain text allowed beside the key, unlit, CAMERA turns about world Y, outline included) slice 5.
+  - Done when: the parity view (floor, sign, glass, fog) passes.
+  - Lead 2026-12-23: SMP-60 (agents/samples a5001aa45) puts text in 30 showcase areas, so the existing Vulkan showcase parity views now draw it: they must pass too.
+  - Deps: REN-143
+- [x] **VK-27** `P1` Delete the Vulkan and GL ES picture tests the showcase comparison already covers
+  - Do: human 2026-12-23, approved. (1) FeatureShowcaseVulkanParityGpuTest stays. For each Vulkan*ParityGpuTest class (Overlay, Geometry, SurfaceTrail, WorldPhaseB, TerrainSplatScatter, InstancingTerrain, PostProcess, Shadow, SkinnedClothes, Ocean, Vegetation, StreamedFarField), WorldTextGpuTest's Vulkan part and the like: name what it checks that no showcase area shows; delete the class when there is nothing, else keep only those views in one small class. (2) GlesShowcaseParityGpuTest: every area once on the main path; the ES 3.0 path without extensions only on a handful of areas that use what differs (shadow depth, 3D textures, block textures) plus MainScene. Helpers nobody uses go too.
+  - Done when: a table of each class with keep or delete and why, GPU minutes before and after; one GPU run of what stays is green; no new tests.
 
 ## Android — `AND` (`skate-android`)
 
@@ -5831,6 +6081,22 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/GUI-60.md (agents/gameui 6b1d69468; approved by the lead 2026-12-22 with all four recommendations: plain text allowed beside the key, unlit, CAMERA turns about world Y, outline included) slice 4.
   - Done when: add, edit, save and reload a label through both front ends.
   - Deps: GUI-60
+- [x] **CLI-63** `P3` SampleExportTest exports all samples in parallel in a 1 GB heap
+  - Do: From the 66e integration: check the memory use of SampleExportTest.CliExportedSamples_LoadFromAnotherFolder and bound it (fewer exports at once, or release each before the next).
+  - Done when: the peak heap before and after is in the DONE line, clearly below 1 GB.
+- [x] **CLI-67** `P2` ReplayToolTest expects .mp4 to be refused on Windows
+  - Do: from round 67f: ReplayToolTest (tools:mcp) fails on Windows since REN-134 made .mp4 a valid replay format; it passes in Linux CI. Correct the stale expectation, or delete the check if it is trivial (GameEngine.md rule 5).
+  - Done when: tools:mcp tests pass on Windows.
+  - Resolved by QA-86 (d35992e51), which deletes the class.
+- [x] **CLI-66** `P2` Skills 97k: CLI and MCP tests, empty skill progress in headless runs
+  - Do: docs/design/GPL-97.md (approved by the lead 2026-12-23 with all seven recommendations) slice 97k.
+  - Done when: a tree is defined, unlocked and listed through the CLI and MCP; the parity guard passes.
+  - From SCR-73: refusal reasons are lowercase in scripts (locked_by_skill), like quest states; use the same spelling.
+  - Lead 2026-12-23 (GameEngine.md rule 5): no test per operation in the CLI and MCP; one CLI test that defines, unlocks and lists a tree is enough, plus the empty progress of headless runs.
+  - Deps: EDT-287, CLI-64
+- [x] **CLI-68** `P2` Running a project leaves .lwjgl/ in its folder
+  - Do: from CB-9: skate run unpacks native libraries into .lwjgl/ in the project folder and New Project's .gitignore does not list it. Unpack into the .skate folder or the user cache instead; if that is not possible, add it to .gitignore.
+  - Done when: git status is clean after skate run on a new project.
 
 ## Samples & templates — `SMP` (`skate-samples`)
 
@@ -6044,6 +6310,40 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: no one knows what to test here. Either give it a clear testable goal in docs/samples.md or delete the template.
   - Done when: decision recorded; template removed or documented with a test list.
   - Human 2026-12-23: keep it as the large-world test (terrain streaming, scatter, ocean); state its goal and a short test list in docs/samples.md.
+- [x] **SMP-60** `P3` Feature Showcase: floor label at each area's near edge
+  - Do: docs/design/SMP-showcase-layout.md, Signage: one floor label per area (same string key showcase.area.<key>) with the world text component of GUI-60.
+  - Done when: 29 areas are labelled in EN and FR, tests green.
+  - Slice 6 of docs/design/GUI-60.md (agents/gameui 6b1d69468; approved by the lead 2026-12-22 with all four recommendations: plain text allowed beside the key, unlit, CAMERA turns about world Y, outline included): also a World text demo in the Rendering zone, and new short keys showcase.sign.<key> instead of showcase.area.<key> (those are whole sentences).
+  - Deps: REN-143
+- [x] **SMP-67** `P2` Skate template: indoor skatepark inside a warehouse
+  - Do: human 2026-12-23: the Skate template's MainScene looks odd because the park floor just ends, with no boundaries. Put the skatepark inside a warehouse and leave the swim basin outdoors beside it (human, same day: "so we could see the difference between inside and outside"): walls, roof with trusses and skylights or high windows, a large open loading door on the basin's side, wide enough to ride through, concrete floor to the walls, and warehouse dressing (lamps, pallets, signs, graffiti) kept clear of the riding lines.
+  - Do: build the shell in SkateGameTemplate (templates/**) and leave the park pieces, trail patches and swim basin of PrefabsGenerator where they are (scenarios and MainScene tests depend on their positions); the basin is in a small outdoor yard, reached from the park through the open door on foot and on the board. The yard has its own ground, and a fence or walls that close it, so no floor edge or void shows outside either. Warehouse walls, roof and yard fence have colliders, so the skater, the board and the follow camera cannot leave or see through them; the follow camera passes the doorway without jumping. Report NEEDS GPL if PrefabsGenerator must change.
+  - Do: make inside and outside look clearly different: the interior is lit by daylight through the openings plus lamps, the yard by the sun and sky, both readable at every hour of the day/night cycle. Check the exposure change when crossing the doorway, sunlight and sky reflections leaking indoors, and shadows at the door. Use bundled or generated assets; name the licence of any new one.
+  - Done when: a new Skate project shows the warehouse and the yard with no visible edge or void from the follow, first-person and fixed cameras; the skater walks and rides from the park to the basin and back; a test pushes the skater and the board against each warehouse wall and the yard fence and they stay in; all Skate scenarios and MainScene tests pass; before and after pictures (inside, outside, through the door in both directions, day and night) and the frame time are in docs/testing; docs/samples.md updated; a list of changed GPU baselines is reported.
+  - Deps: SMP-60
+- [x] **SMP-68** `P2` FPS 105l: first working arena (enemy controllers, traversal, breakables, minimap, gun models)
+  - Do: docs/design/GPL-105.md (approved, read its Decisions first) slice 105l, plus the Poly Haven pistol and rifle models (CC0, small resolution, credited).
+  - Done when: real project: the player can lose with no input; vault and climb timelines pass; a shot crate shatters.
+  - Deps: PHY-94, GPL-126
+- [x] **SMP-71** `P1` Showcase overview picture differs from its baseline
+  - Do: from TLG-175: CaptureThenHeadlessGpuTest fails on merged code: the showcase overview shot (Scenarios/shots/overview) differs from its baseline by 0.48 % (limit 0.2 %). It last passed on 2026-12-23 at 13:43; SMP-60 moved the area floor labels at 13:55 (main suspect, not confirmed). Compare both pictures, find the cause, and re-take the baseline only if the change is intended.
+  - Done when: CaptureThenHeadlessGpuTest passes and the commit message names the cause.
+- [x] **SMP-66** `P3` Showcase online scene: player-name field and failure cause
+  - Do: rule 9 demo for SCR-71 (agents/scripting aaaaceba3): add a player-name field to the Feature Showcase online scene (ShowcaseOnline.kts), pass it as the name option to host, join and joinAddress, and show ctx.net.failureCause on failure.
+  - Done when: the name reaches the host and a failed join shows its cause; tests green; docs/samples.md updated; EN and FR.
+  - Deps: SCR-71
+- [x] **SMP-70** `P3` Showcase: a script changes a world text label
+  - Do: from SCR-68 (rule 12): next to the World text demo of SMP-60, a label that a script updates (text or args, and colour).
+  - Done when: the label changes in Play in a new Feature Showcase project; docs/testing/SCR-68.md uses it instead of a label the human creates.
+  - Deps: SMP-60, SCR-68
+- [x] **SMP-63** `P3` Racing 102b wiring: race.kts and the RacingTemplate car use the drive model
+  - Do: docs/design/GPL-102.md (approved; human 2026-12-23: arcade with weight, Quaternius Cars with Modular Streets, generated engine loops now, one 900 to 1200 m circuit replaces the small one) slice 102b, template part, with racing-pace autopilot runs in RacingTemplateTest.
+  - Done when: the generated Racing sample meets the slice 102b figures on both backends.
+  - Also (PHY-93): set VehicleComponent.surfaceGrip = true on the Racing car (off by default); gravel stops it in about 19% of the asphalt distance, grass corners at about 57%.
+  - From GPL-121: copy the car setup from the table in docs/design/GPL-102.md (the figures depend on it, not only on the assists). The tuned car leans only about 1 degree in corners; the human wants arcade with weight, so make the lean visible (3 to 5 degrees) while the figures still pass, or say why not.
+  - From GUI-67: on agents/physics AiKitSyncTest fails: templates/ai/skills/skate-physics/SKILL.md has 203 lines (max 200) and docs/ai-kit lacks the VehicleDriveComponent lines. Shorten the source and regenerate the copy.
+  - From GPL-123 (agents/ecs): on RacingTemplate's FollowCameraComponent set maxTrail 0.5, speedFov 13, lookAhead 0.6; keep distance 8, pivot height 1.2, pitch 12, autoAlignDelay 0, autoAlignSharpness 4. Wire it here if this task is still open when that branch is merged, else in GPL-122.
+  - Deps: GPL-121
 
 ## CrashBang! game (separate repo, built as an engine user) — `CB` (`skate-gamedev`)
 

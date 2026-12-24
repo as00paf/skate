@@ -22,6 +22,8 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.events.EngineAction
 import com.pafoid.skate.engine.input.InputTimeline
+import com.pafoid.skate.templates.pathEchoAssets
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
@@ -32,14 +34,13 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** The launch path on the editor's real project handler: open, scene switch, Play; recent and last project untouched. */
 class EditorLaunchStartupTest {
-    // Not @TempDir: copied bundled assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir: File = kotlin.io.path.createTempDirectory("skate-editor-launch").toFile()
 
     private val serializer = Serializer()
     private val events = EventSystem()
-    private val sceneManager = SceneManager(mockk(relaxed = true), events, serializer, mockk(relaxed = true), mockk(relaxed = true))
+    private val sceneManager =
+        SceneManager(pathEchoAssets(), events, serializer, mockk(relaxed = true), mockk(relaxed = true))
     private val logger = LoggerService().apply { consoleSink = { _, _ -> } }
     private var playing = false
     private val engine = mockk<Engine>(relaxed = true).also { engine ->
@@ -91,10 +92,9 @@ class EditorLaunchStartupTest {
         runCatching { dir.deleteRecursively() }
     }
 
-    /** "Launched" (scenes: its template scene, then "Second"), then "Previous", both closed: Previous is the last project. */
     private fun createProjects(): File {
         assertTrue(projects.createProject("Launched", dir).isSuccess)
-        val project = projects.currentProject!!
+        val project = projects.currentProject.orFail()
         val scenesDir = ProjectLayout.scenesDir(project.getProjectDirectory())
         sceneManager.createNewScene("Second", scenesDir.path)
         val withSecond = project.copy(scenesPath = project.scenesPath + File(scenesDir, "Second.scene").path)
@@ -117,7 +117,7 @@ class EditorLaunchStartupTest {
 
         assertTrue(startup.start(EditorLaunch(project = file.path, scene = "Second", play = true)) { finished = it })
         executor.runAll()
-        playMode.update() // the next frame runs the queued Play
+        playMode.update()
 
         assertEquals(true, finished)
         assertEquals("Launched", projects.currentProject?.name)
@@ -181,7 +181,6 @@ class EditorLaunchStartupTest {
         executor.runAll()
         assertEquals("Launched", projects.currentProject?.name)
 
-        // File > Open of another project closes the launch project, then reopening it is a normal open.
         EditorViews.project.open(File(dir, "Previous/Previous.skateproject").path)
         executor.runAll()
         assertNull(settings.transientProjectFile)

@@ -7,6 +7,7 @@ import com.pafoid.skate.editor.tools.external.FakeRunner
 import com.pafoid.skate.editor.tools.external.ProcessResult
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.meta.AssetMeta
+import com.pafoid.skate.testing.orFail
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -32,8 +33,8 @@ class BlenderImporterTest {
     private val runner = FakeRunner { cmd ->
         val exported = actions ?: return@FakeRunner ProcessResult(1, listOf("Traceback ...", "RuntimeError: boom"))
         val args = Json.parseToJsonElement(File(cmd.last()).readText()).jsonObject
-        val out = File(args["out_dir"]!!.jsonPrimitive.content).apply { mkdirs() }
-        val name = args["name"]!!.jsonPrimitive.content
+        val out = File(args.getValue("out_dir").jsonPrimitive.content).apply { mkdirs() }
+        val name = args.getValue("name").jsonPrimitive.content
         val outputs = listOf("$name.glb") + exported.map { "$name@$it.glb" }
         outputs.forEach { File(out, it).writeText(glbContent + it) }
         val actionsJson = exported.joinToString(",") { """{"action":"$it","file":"$name@$it.glb"}""" }
@@ -53,7 +54,7 @@ class BlenderImporterTest {
         return c
     }
 
-    private fun guid(file: File) = AssetMeta.read(file)!!.guid
+    private fun guid(file: File) = AssetMeta.read(file).orFail().guid
 
     @BeforeEach
     fun setUp() {
@@ -69,7 +70,7 @@ class BlenderImporterTest {
         assertTrue(glb.isFile)
         assertTrue(AssetMeta.sidecarOf(glb).isFile, "the GLB gets a GUID")
         assertEquals(guid(glb), registry.idOf("Assets/Props/baseball-cap.blend.import/baseball-cap.glb"))
-        val meta = AssetMeta.read(blend)!!
+        val meta = AssetMeta.read(blend).orFail()
         assertEquals("blender", meta.importer)
         assertEquals("baseball-cap.glb", meta.settings[BlenderImporter.OUTPUTS])
         assertEquals("5.2.3", meta.settings[BlenderImporter.BLENDER_VERSION])
@@ -148,12 +149,16 @@ class BlenderImporterTest {
     @Test
     fun ImportSettings_ComeFromTheSidecar() {
         registry.register(blend)
-        AssetMeta.write(blend, AssetMeta.read(blend)!!.copy(settings = mapOf(BlenderImportSettings.ACTION_MODE to "embedded", BlenderImportSettings.APPLY_MODIFIERS to "false")))
+        val settings = mapOf(
+            BlenderImportSettings.ACTION_MODE to "embedded",
+            BlenderImportSettings.APPLY_MODIFIERS to "false",
+        )
+        AssetMeta.write(blend, AssetMeta.read(blend).orFail().copy(settings = settings))
 
         importer().convert(blend)
 
         val args = Json.parseToJsonElement(File(runner.commands.single().last()).readText()).jsonObject
-        assertEquals("EMBEDDED", args["action_mode"]!!.jsonPrimitive.content)
-        assertEquals("false", args["apply_modifiers"]!!.jsonPrimitive.content)
+        assertEquals("EMBEDDED", args.getValue("action_mode").jsonPrimitive.content)
+        assertEquals("false", args.getValue("apply_modifiers").jsonPrimitive.content)
     }
 }

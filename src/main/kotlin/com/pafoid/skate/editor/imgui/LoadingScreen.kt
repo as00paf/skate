@@ -7,10 +7,6 @@ import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 
-/**
- * The loading screen: a modal with the operation, a progress bar and the current step, fed by [LoadingEvent]s while a
- * project is created or opened, a scene opens, or the project exports.
- */
 class LoadingScreen(
     eventSystem: EventSystem,
     strings: StringManager,
@@ -18,11 +14,9 @@ class LoadingScreen(
 ) : EditorModal(strings, Icons.HOURGLASS_HALF, minWidth = 420f) {
     val state = LoadingScreenState()
 
-    /** The title of the popup that is open; kept after the operation ends so that popup can still close itself. */
     private var shownTitleKey = FALLBACK_TITLE
 
     init {
-        // The event system dispatches on the exact class.
         eventSystem.subscribe<LoadingEvent.Started>(::onEvent)
         eventSystem.subscribe<LoadingEvent.Progressed>(::onEvent)
         eventSystem.subscribe<LoadingEvent.Finished>(::onEvent)
@@ -37,7 +31,6 @@ class LoadingScreen(
 
     override val wantsOpen: Boolean get() = state.isVisible(clock())
 
-    /** Draws the screen, holding [ModalPriority] while it shows so no other modal closes it. */
     fun draw() {
         val visible = wantsOpen
         if (visible) ModalPriority.holder = this else if (ModalPriority.holder === this) ModalPriority.holder = null

@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.vcs.auth
 
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
@@ -15,7 +16,7 @@ class WindowsCredentialStoreTest {
     fun PutGetDelete_RoundTrips() {
         val store = WindowsCredentialStore.createOrNull()
         assertNotNull(store)
-        store!!
+        store.orFail()
         assertTrue(store.persistent)
         val key = "skate:git:test-${UUID.randomUUID()}"
         try {

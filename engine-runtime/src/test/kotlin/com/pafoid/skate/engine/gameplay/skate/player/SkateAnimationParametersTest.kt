@@ -36,7 +36,6 @@ class SkateAnimationParametersTest {
 
     @Test
     fun AnimationParameters_PlainLocomotionPublishesNone() {
-        // On-foot locomotion is no behavior: a player without one gets no "written by the character" list.
         val animator = com.pafoid.skate.engine.ecs.components.Animator()
         com.pafoid.skate.engine.ecs.GameObject("Walker").addComponent(animator).addComponent(PlayerController())
         assertTrue(CharacterAnimationDriver.writtenParameters(animator).isEmpty())

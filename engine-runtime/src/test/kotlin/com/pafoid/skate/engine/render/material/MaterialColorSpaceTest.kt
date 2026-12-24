@@ -41,7 +41,6 @@ class MaterialColorSpaceTest {
         assertEquals(1f, Srgb.toLinear(1f), 1e-6f)
         assertEquals(0.2140f, Srgb.toLinear(0.5f), 1e-4f)
         assertEquals(0.0331f, Srgb.toLinear(0.2f), 1e-4f)
-        // Linear segment near black
         assertEquals(0.02f / 12.92f, Srgb.toLinear(0.02f), 1e-7f)
         for (c in floatArrayOf(0f, 0.001f, 0.04f, 0.2f, 0.5f, 0.9f, 1f)) assertEquals(c, Srgb.toSrgb(Srgb.toLinear(c)),
             1e-5f)

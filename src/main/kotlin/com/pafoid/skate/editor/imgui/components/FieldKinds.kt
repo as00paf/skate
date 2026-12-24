@@ -29,7 +29,6 @@ sealed interface FieldKind {
     object Vec3Field : FieldKind
     object Vec4Field : FieldKind
 
-    /** A Vector3f / Vector4f saved field named as a color: drawn with a color picker, never as raw numbers. */
     object ColorRgb : FieldKind
     object ColorRgba : FieldKind
     data class EnumValue(val type: Class<*>) : FieldKind
@@ -38,16 +37,13 @@ sealed interface FieldKind {
 
     data class Nested(val type: Class<*>) : FieldKind
 
-    /** A raw JSON value (prefab overrides): shown as text, removable with its map entry. */
     object JsonValue : FieldKind
 
-    /** A primitive or object array: shown read-only as its length (arrays are baked or replicated data). */
     data class ArrayOf(val element: Class<*>) : FieldKind
 
     data class Unsupported(val reason: String) : FieldKind
 
     companion object {
-        /** Saved fields hidden on purpose (`Class.field` to the reason); the guard test allows exactly these. */
         val NOT_EDITABLE: Map<String, String> = emptyMap()
 
         fun isColorName(name: String): Boolean = name.endsWith("color", ignoreCase = true) || name.endsWith("tint", ignoreCase = true)
@@ -64,7 +60,6 @@ sealed interface FieldKind {
 
         fun isHidden(owner: Class<*>, field: Field): Boolean = "${owner.simpleName}.${field.name}" in NOT_EDITABLE
 
-        /** Fields of a component class that carry saved values, as the scene file saves them (base [Component] state excluded). */
         fun savedFields(type: Class<*>): List<Field> = ComponentValues.fields(type)
             .filter { it.declaringClass != Component::class.java }
 
@@ -100,7 +95,6 @@ sealed interface FieldKind {
             else -> null
         }
 
-        /** Type argument [index] of a generic [type] (`List<T>` → T), unwrapping Kotlin's `? extends` wildcards. */
         fun typeArgument(type: Type, index: Int): Type {
             val argument = (type as? ParameterizedType)?.actualTypeArguments?.getOrNull(index) ?: return Any::class.java
             return if (argument is WildcardType) argument.upperBounds.firstOrNull() ?: Any::class.java else argument

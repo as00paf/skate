@@ -11,7 +11,6 @@ class TransformCommand(entries: List<Entry>) : Command {
     class Entry(gameObject: GameObject, oldTransform: Transform, newTransform: Transform) {
         private val ref = GameObjectRef(gameObject)
 
-        /** Found again by guid after a prefab instance rebuild. */
         val gameObject: GameObject get() = ref.get()
         val old: Transform = snapshot(oldTransform)
         val new: Transform = snapshot(newTransform)

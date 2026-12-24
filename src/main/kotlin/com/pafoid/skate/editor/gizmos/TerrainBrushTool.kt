@@ -27,18 +27,6 @@ import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.sin
 
-/**
- * The terrain tools in the viewport: the sculpt and paint brushes and the stamp handles, for the tool chosen in the
- * terrain inspector ([TerrainToolState]). Runs instead of the other gizmos while it [claims] the selection.
- *
- * - A brush stroke (mouse down to up) edits the chunks under the brush every frame and becomes one
- *   `terrain.stroke` operation step; the terrain asset is created on the first stroke if needed and saved after each
- *   stroke.
- * - Painting first switches the terrain to painted biomes (`terrain.usePaintedBiomes`) and waits for the rebuild.
- * - Stamps: click the ground to add one, click a footprint to select it, drag a handle to move, resize or rotate;
- *   each drag is one `terrain.setStamps`, applied on release (a rebuild per drag, not per frame).
- * Every edit runs the terrain operations through [TerrainEditing] on the editor's session.
- */
 class TerrainBrushTool(
     engine: Engine,
     undoRedoManager: UndoRedoManager,
@@ -52,7 +40,6 @@ class TerrainBrushTool(
     private var strokeGenerator: TerrainGenerator? = null
     private var strokeTool = TerrainTool.NONE
     private var flattenTo = 0f
-    /** Where the stroke started (terrain-local, with its ground height): the top or foot of a Ramp. */
     private val strokeStart = Vector3f()
     private var waitingForPaintedBiomes = false
 
@@ -95,11 +82,9 @@ class TerrainBrushTool(
         }
     }
 
-
     private fun updateBrush(terrain: TerrainComponent, ground: Vector3f?, dt: Float) {
         val runtime = terrain.runtime
         ground?.let { drawCircle(terrain, it, state.radius, brushColor(state.tool)) }
-        // A Ramp stroke also shows where it started
         if (recorder != null && strokeTool == TerrainTool.RAMP) drawCircle(terrain, strokeStart, state.radius, brushColor(TerrainTool.RAMP))
         val held = inputProvider.isLeftMouseButtonDown(true)
         if (recorder == null) {
@@ -111,7 +96,6 @@ class TerrainBrushTool(
             return
         }
         if (runtime.generator !== strokeGenerator) {
-            // The terrain rebuilt under the stroke (settings, source switch): the snapshots no longer match its chunks
             if (waitingForPaintedBiomes && runtime.key?.biomeSource == BiomeSource.PAINTED) {
                 waitingForPaintedBiomes = false
                 strokeGenerator = runtime.generator
@@ -132,7 +116,6 @@ class TerrainBrushTool(
             )
         }
         if (changed > 0) {
-            // The touched chunks stay loaded until the asset is saved (end of stroke)
             TerrainPins.pin(runtime, r.before.keys)
             runtime.markEdited()
         }
@@ -165,7 +148,6 @@ class TerrainBrushTool(
         sceneManager.currentScene?.isDirty = true
     }
 
-
     private fun updateStamps(terrain: TerrainComponent, direction: Vector3f, ground: Vector3f?, cameraPosition: Vector3f) {
         val stamps = terrain.stamps
         if (state.selectedStamp !in stamps.indices) state.selectedStamp = -1
@@ -178,7 +160,6 @@ class TerrainBrushTool(
         val selected = stamps.getOrNull(state.selectedStamp)
         if (dragIndex < 0) {
             if (!inputProvider.isInsideViewport() || !inputProvider.leftMouseButtonBeginPress()) return
-            // A handle of the selected stamp, on the plane at its height
             if (selected != null) {
                 val p = planePoint(direction, selected.y)
                 val tolerance = max(0.4f, cameraPosition.distance(Vector3f(p).add(origin)) * 0.02f)
@@ -186,14 +167,12 @@ class TerrainBrushTool(
                 if (handle != null) { startDrag(state.selectedStamp, handle, selected); return }
             }
             val g = ground ?: return
-            // A footprint under the cursor selects that stamp and starts moving it
             val inside = stamps.indexOfFirst { it.distanceOutside(g.x, g.z) == 0f }
             if (inside >= 0) {
                 state.selectedStamp = inside
                 startDrag(inside, Handle.CENTER, stamps[inside])
                 return
             }
-            // Empty ground: a new stamp (RECT 10 × 10 m, FLATTEN) at the clicked height
             val added = TerrainStamp(x = g.x, y = g.y, z = g.z)
             editing()?.setStamps(terrain, stamps + added)
             state.selectedStamp = terrain.stamps.size - 1
@@ -227,13 +206,11 @@ class TerrainBrushTool(
         dragPreview = null
     }
 
-    /** Where the mouse ray meets the horizontal plane at terrain-local height [y] (terrain-local XZ). */
     private fun planePoint(direction: Vector3f, y: Float): Vector3f {
         val dy = direction.y
         val t = if (abs(dy) < 1e-5f) 0f else (y - localOrigin.y) / dy
         return Vector3f(direction).mul(max(t, 0f)).add(localOrigin).also { it.y = y }
     }
-
 
     private fun drawCircle(terrain: TerrainComponent, center: Vector3f, radius: Float, color: Vector3f) {
         val field = terrain.runtime.heightField ?: return

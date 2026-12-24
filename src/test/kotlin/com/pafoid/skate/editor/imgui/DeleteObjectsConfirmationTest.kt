@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.systems.GameObjectManager
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -29,7 +30,7 @@ class DeleteObjectsConfirmationTest {
 
     private fun Scene.find(name: String): GameObject {
         fun walk(o: GameObject): GameObject? = if (o.name == name) o else o.children.firstNotNullOfOrNull { walk(it) }
-        return walk(this)!!
+        return walk(this).orFail()
     }
 
     @Test
@@ -57,8 +58,8 @@ class DeleteObjectsConfirmationTest {
         val s = scene()
         val c = DeleteObjectsConfirmation()
         c.request(s.find("Nut"), s)
-        c.request(s.find("Rail"), s) // replaces Nut: deleting Rail removes it anyway
-        c.request(s.find("Bolt"), s) // already inside Rail
+        c.request(s.find("Rail"), s)
+        c.request(s.find("Bolt"), s)
         c.request(s.find("Rail"), s)
         assertEquals(listOf("Rail"), c.pending.map { it.gameObject.name })
     }
@@ -97,7 +98,7 @@ class DeleteObjectsConfirmationTest {
     fun DeletePath_AsksFirstAndDeletesOnlyOnConfirm() {
         val s = scene()
         val box = s.find("Box")
-        sceneObjects.delete(box, s) // Hierarchy, Viewport menu, Delete key, Search Anywhere
+        sceneObjects.delete(box, s)
         verify(exactly = 0) { objects.removeGameObject(any()) }
         assertEquals(listOf("Box"), dialog.confirmation.pending.map { it.gameObject.name })
 

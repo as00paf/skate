@@ -19,14 +19,16 @@ import kotlin.reflect.KClass
 /**
  * Records a scene that has an enabled [ReplayComponent]: transforms, spawns and character poses
  * ([replayTracksWithPose]), particles and the environment, the [extraTracks] (the audio system's, so sounds replay)
- * and a [CameraTrack] of the [activeCamera]. The buffer is sized from the component when a scene loads, and kept across
- * loads while the size does not change. A scene without the component records nothing and holds no buffer. When a busy
- * scene fills a track's memory and the buffer keeps less than asked, [warn] says so once per recording.
+ * and a [CameraTrack] of the [activeCamera]. The buffer is sized from the component and the project's [options] when a
+ * scene loads or the options change, and kept across loads while the size does not change. A scene without the
+ * component records nothing and holds no buffer. When a busy scene fills a track's memory and the buffer keeps less
+ * than asked, [warn] says so once per recording.
  */
 class SceneReplaySystem(
     private val activeCamera: () -> GameObject?,
     private val extraTracks: () -> List<ReplayTrack> = { emptyList() },
     private val warn: (String) -> Unit = {},
+    private val options: () -> ReplayOptions = { DEFAULT_OPTIONS },
 ) : System() {
     override val phase: SystemPhase get() = SystemPhase.LATE_UPDATE
     override val runsAfter: List<KClass<out System>> get() = listOf(TransformSystem::class)
@@ -37,17 +39,19 @@ class SceneReplaySystem(
         private set
 
     private var warned = false
+    private var sizedFrom: ReplayOptions? = null
 
     override fun init(scene: Scene) {
         super.init(scene)
         warned = false
-        val config = scene.getComponent<ReplayComponent>()?.takeIf { it.enabled }
+        sizedFrom = options()
+        val config = config()
         if (config == null) {
             recorder?.destroy()
             recorder = null
             return
         }
-        val settings = config.settings()
+        val settings = config.settings(options())
         val tracks = {
             replayTracksWithPose(settings) + ParticleTrack() + EnvironmentTrack() + extraTracks() +
                 CameraTrack(activeCamera)
@@ -60,7 +64,18 @@ class SceneReplaySystem(
         current.init(scene)
     }
 
+    private fun config() = scene.getComponent<ReplayComponent>()?.takeIf { it.enabled }
+
+    /** New project settings restart the recording only when they change its size. */
+    private fun followOptions() {
+        val current = options()
+        if (current === sizedFrom) return
+        sizedFrom = current
+        if (config()?.settings(current) != recorder?.settings) init(scene)
+    }
+
     override fun update(dt: Float) {
+        followOptions()
         val recorder = recorder ?: return
         recorder.update(dt)
         if (!warned) recorder.limitedBy?.let { reportLimit(recorder, it) }
@@ -85,5 +100,9 @@ class SceneReplaySystem(
         super.destroy()
         recorder?.destroy()
         recorder = null
+    }
+
+    private companion object {
+        val DEFAULT_OPTIONS = ReplayOptions()
     }
 }

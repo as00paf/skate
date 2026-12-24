@@ -14,6 +14,7 @@ import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.CameraCycleComponent
 import com.pafoid.skate.engine.ecs.components.CameraFocusComponent
 import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
+import com.pafoid.skate.engine.ecs.components.ClothComponent
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.CompoundHullCollider3D
 import com.pafoid.skate.engine.ecs.components.CustomCollider3D
@@ -57,6 +58,7 @@ import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.ecs.components.WeaponHolderComponent
 import com.pafoid.skate.engine.ecs.components.getCachedFields
 import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
+import com.pafoid.skate.engine.gameplay.skills.SkillsComponent
 import com.pafoid.skate.engine.physics3d.LayerMask
 import com.pafoid.skate.engine.render.post.PostProcessComponent
 import com.pafoid.skate.engine.render.text.WorldTextComponent
@@ -109,6 +111,7 @@ private fun Component.dispatchInspector(engine: Engine) {
         is CameraCycleComponent -> this.imgui(engine)
         is CutsceneComponent -> this.imgui(engine)
         is StatsComponent -> this.imgui(engine)
+        is SkillsComponent -> this.imgui(engine)
         is WalletComponent -> this.imgui(engine)
         is WeaponHolderComponent -> this.imgui(engine)
         is FollowCameraComponent -> this.imgui(engine)
@@ -126,6 +129,7 @@ private fun Component.dispatchInspector(engine: Engine) {
         is InventoryComponent -> this.imgui(engine)
         is EquipmentComponent -> this.imgui(engine)
         is WorldTextComponent -> this.imgui(engine)
+        is ClothComponent -> this.imgui(engine)
 
         is MissingComponent -> this.imgui(engine)
 
@@ -148,11 +152,11 @@ private val CUSTOM_INSPECTORS: List<Class<*>> = listOf(
     EnvironmentComponent::class.java, PostProcessComponent::class.java,
     PlayerController::class.java, LocomotionComponent::class.java, CharacterAnimationComponent::class.java, FootIkComponent::class.java,
     MountRiderComponent::class.java, SkateStateComponent::class.java, PrefabInstance::class.java,
-    InputStateComponent::class.java, IkSetup::class.java, CameraFocusComponent::class.java, CameraCycleComponent::class.java, CutsceneComponent::class.java, StatsComponent::class.java, WalletComponent::class.java, WeaponHolderComponent::class.java, FollowCameraComponent::class.java, TraversalComponent::class.java, SwimComponent::class.java, MeshCollider3D::class.java, CustomCollider3D::class.java, CompoundHullCollider3D::class.java,
+    InputStateComponent::class.java, IkSetup::class.java, CameraFocusComponent::class.java, CameraCycleComponent::class.java, CutsceneComponent::class.java, StatsComponent::class.java, SkillsComponent::class.java, WalletComponent::class.java, WeaponHolderComponent::class.java, FollowCameraComponent::class.java, TraversalComponent::class.java, SwimComponent::class.java, MeshCollider3D::class.java, CustomCollider3D::class.java, CompoundHullCollider3D::class.java,
     RagdollComponent::class.java, DestructibleComponent::class.java, FoliageComponent::class.java,
     HealthComponent::class.java, InventoryComponent::class.java, EquipmentComponent::class.java,
     NavigationComponent::class.java, AiComponent::class.java,
-    WorldTextComponent::class.java, MissingComponent::class.java,
+    WorldTextComponent::class.java, MissingComponent::class.java, ClothComponent::class.java,
 )
 
 /** True when [type]'s whole inspector is [reflectedImgui] (guarded by a test: it must draw every saved field). */

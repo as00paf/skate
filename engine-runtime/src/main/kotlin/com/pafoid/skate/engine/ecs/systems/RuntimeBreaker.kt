@@ -220,6 +220,7 @@ internal class RuntimeBreaker(
         val materials = w.piece?.slotMaterials ?: slotMaterials(w.modelRef, render)
         val body = target.getComponent<RigidBody3D>()
         val simulated = body != null && body.bodyType == BodyType.Dynamic
+        val moving = simulated && !w.rebuild && !isFrozen(body)
         if (!w.rebuild) {
             familyPieces.merge(family, data.pieces.size, Int::plus)
             host.publish(Fractured(target, Vector3f(w.point), w.impulse, d.surface, DestructionMode.SHATTER, data.pieces.size, w.seed))
@@ -235,8 +236,8 @@ internal class RuntimeBreaker(
             position = frame.position,
             rotation = frame.rotation,
             scale = frame.scale,
-            linearVelocity = Vector3f(if (simulated && !w.rebuild) body.linearVelocity else Vector3f()),
-            angularVelocity = Vector3f(if (simulated && !w.rebuild) body.angularVelocity else Vector3f()),
+            linearVelocity = Vector3f(if (moving) body.linearVelocity else Vector3f()),
+            angularVelocity = Vector3f(if (moving) body.angularVelocity else Vector3f()),
             mass = if (simulated) body.mass else 0f,
             point = Vector3f(w.point),
             breakImpulse = d.breakImpulse,
@@ -319,7 +320,8 @@ internal class RuntimeBreaker(
             val toParent = Vector3f(WorldPose.of(parent).position).sub(frame.position)
             return if (toParent.lengthSquared() > 1e-8f) toParent.normalize() else down
         }
-        val held = body == null || body.bodyType != BodyType.Dynamic || body.linearVelocity.length() < RuntimeBreakMath.REST_SPEED
+        val held = body == null || body.bodyType != BodyType.Dynamic || isFrozen(body) ||
+            body.linearVelocity.length() < RuntimeBreakMath.REST_SPEED
         if (!held) return null
         if (rebuild) return down
         val queries = host.queries() ?: return down
@@ -328,6 +330,8 @@ internal class RuntimeBreaker(
         val to = Vector3f(down).mul(reach).add(frame.position)
         return if (queries.raycast(Vector3f(frame.position), to, ALL_LAYERS, body) != null) down else null
     }
+
+    private fun isFrozen(body: RigidBody3D): Boolean = body.rawBody?.isKinematic == true
 
     private fun extentOf(positions: FloatArray, dir: Vector3f, frame: Frame): Pair<Float, Float>? {
         if (positions.isEmpty()) return null

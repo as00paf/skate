@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.engine.ecs.systems.InputSystem
 import com.pafoid.skate.engine.input.InputTimeline
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -65,7 +66,7 @@ class ScenePlayerTest {
     fun Play_ATimelineWithNoInputSystem_Fails() {
         val world = FakeWorld(input = null)
         val e = assertThrows(OpFailure::class.java) { ScenePlayer(0.1f, InputTimeline(emptyList())).play(world, 1) }
-        assertTrue(e.message!!.contains("input system"), e.message)
+        assertTrue(e.message.orFail().contains("input system"), e.message)
         assertEquals("stop", world.calls.last())
     }
 
@@ -81,8 +82,8 @@ class ScenePlayerTest {
     @Test
     fun InputTimelines_ReportBadTimelines_AsOperationFailures(@TempDir dir: File) {
         val missing = assertThrows(OpFailure::class.java) { InputTimelines.load("nowhere.jsonl", dir) }
-        assertTrue(missing.message!!.contains("not found"), missing.message)
+        assertTrue(missing.message.orFail().contains("not found"), missing.message)
         val bad = assertThrows(OpFailure::class.java) { InputTimelines.load("""[{"frame": 0, "action": "Jump", "jump": true}]""", dir) }
-        assertTrue(bad.message!!.startsWith("Input timeline: event 1: unknown key 'jump'"), bad.message)
+        assertTrue(bad.message.orFail().startsWith("Input timeline: event 1: unknown key 'jump'"), bad.message)
     }
 }

@@ -28,7 +28,7 @@ class SkillProgress internal constructor(private val curve: () -> LevelCurve) {
     /** The rank of each unlocked skill. */
     val ranks: Map<String, Int> get() = (bought.keys + granted.keys).associateWith(::rank)
 
-    /** The skill in each slot. */
+    /** The skill chosen for each slot; blank: the slot is empty, even if the character has a default for it. */
     val slots: Map<String, String> get() = slotSkills.toMap()
 
     private var earned = 0L
@@ -78,16 +78,21 @@ class SkillProgress internal constructor(private val curve: () -> LevelCurve) {
         granted[skill] = grantedRanks(skill) + 1
     }
 
-    /** Takes back the last bought rank and returns the points it cost. */
+    /** Takes back the last bought rank and returns its cost. A skill without a rank left leaves its slots. */
     internal fun removeBoughtRank(skill: String): Int {
         val costs = bought[skill] ?: return 0
         val cost = costs.removeAt(costs.lastIndex)
         if (costs.isEmpty()) bought.remove(skill)
+        if (rank(skill) == 0) slotSkills.replaceAll { _, held -> if (held == skill) "" else held }
         return cost
     }
 
     internal fun setSlot(slot: String, skill: String?) {
-        if (skill == null) slotSkills.remove(slot) else slotSkills[slot] = skill
+        slotSkills[slot] = skill.orEmpty()
+    }
+
+    internal fun resetSlot(slot: String) {
+        slotSkills.remove(slot)
     }
 
     internal fun startCooldown(skill: String, seconds: Float) {
@@ -110,7 +115,7 @@ class SkillProgress internal constructor(private val curve: () -> LevelCurve) {
         for (id in bought.keys.toList()) {
             while (boughtRanks(id) > 0 && rank(id) > skills.getValue(id).maxRank) removeBoughtRank(id)
         }
-        slotSkills.values.retainAll(skills.keys)
+        slotSkills.values.retainAll(skills.keys + "")
         cooldowns.keys.retainAll(skills.keys)
     }
 

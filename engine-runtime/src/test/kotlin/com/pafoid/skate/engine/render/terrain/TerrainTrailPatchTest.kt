@@ -64,13 +64,11 @@ class TerrainTrailPatchTest {
 
         rig.press(SurfaceTypes.SNOW)
         rig.frame()
-        // A 32 m square around the origin over 32 m chunks: 4 pieces
         assertEquals(4, rig.renderer.patchPiecesDrawn)
         verify { shader.uploadInt(Uniforms.TERRAIN_TRAIL_PATCH_MODE, 1) }
         assertTrue(uploads.vec4(Uniforms.TERRAIN_TRAIL_PATCH).any { it.x == -16f && it.z == 16f })
         verify { shader.uploadInt(Uniforms.TERRAIN_TRAIL_DISPLACE, 1) }
 
-        // Rebuilt only when the camera crosses a 2 m step
         val vertexUpdates = device.events.count { it.startsWith("update") }
         rig.frame(Vector3f(1f, 2f, 1f))
         assertEquals(vertexUpdates, device.events.count { it.startsWith("update") }, "same square: no rebuild")

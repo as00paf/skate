@@ -10,7 +10,6 @@ data class StoreQuery(
     val text: String = "",
     val kind: StoreAssetKind = StoreAssetKind.MODEL,
     val licenseFilter: LicenseFilter = LicenseFilter.COMMERCIAL_OK,
-    /** Opaque, from [StorePage.nextCursor]; null for the first page. */
     val cursor: String? = null,
     val pageSize: Int = 40,
 )
@@ -41,10 +40,8 @@ data class StoreAssetDetails(
 
 data class StoreVariant(val id: String, val format: SourceFormat, val resolution: String?, val sizeBytes: Long?)
 
-/** One file to fetch into staging; [relativePath] is sanitised by [StorePaths.safeRelative] before use. */
 data class DownloadItem(val url: String, val relativePath: String, val sizeBytes: Long? = null, val md5: String? = null)
 
-/** Fresh download URLs for one variant; resolved right before downloading, never cached. */
 data class DownloadPlan(val items: List<DownloadItem>, val headers: Map<String, String> = emptyMap())
 
 data class ImportEntry(val stagedPath: String, val targetPath: String)
@@ -53,10 +50,6 @@ data class MaterialSpec(val name: String, val textures: Map<String, String>)
 
 data class ImportPlan(val entries: List<ImportEntry>, val material: MaterialSpec? = null)
 
-/**
- * Formats the store may import: glTF/GLB (+ `.bin`), OBJ (+ `.mtl`, a model for `AssetMeta` and `FileType`), images
- * and TrueType/OpenType fonts (they land in `Fonts/`).
- */
 object StoreFormats {
     val MODELS_GLTF = setOf("gltf", "glb")
     val MODELS_OBJ = setOf("obj")

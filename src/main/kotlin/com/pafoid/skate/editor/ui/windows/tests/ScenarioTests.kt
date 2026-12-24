@@ -4,11 +4,10 @@ import com.pafoid.skate.editor.operations.CaptureOps
 import com.pafoid.skate.editor.operations.OpResult
 import com.pafoid.skate.editor.operations.ScenarioFiles
 import com.pafoid.skate.editor.operations.ScenarioOps
-import kotlinx.serialization.json.JsonArray
+import com.pafoid.skate.engine.assets.serialization.array
+import com.pafoid.skate.engine.assets.serialization.int
+import com.pafoid.skate.engine.assets.serialization.string
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.intOrNull
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executor
@@ -18,7 +17,6 @@ enum class ScenarioStatus { NOT_RUN, RUNNING, PASS, FAIL, SKIPPED }
 
 data class ScenarioCheckRow(val line: Int, val expect: String, val status: String, val detail: String)
 
-/** One scenario of the project: [path] is relative to the project folder; the rest is empty until it has run. */
 data class ScenarioEntry(
     val path: String,
     val name: String,
@@ -26,7 +24,6 @@ data class ScenarioEntry(
     val mode: String = "",
     val note: String? = null,
     val checks: List<ScenarioCheckRow> = emptyList(),
-    /** The run could not even report checks (an unreadable file, a failed operation). */
     val error: String? = null,
 ) {
     val failedChecks: List<ScenarioCheckRow> get() = checks.filter { it.status == "fail" }
@@ -37,29 +34,28 @@ object ScenarioResults {
         ScenarioEntry(relative(file, projectDir), file.name.removeSuffix(ScenarioFiles.EXTENSION))
     }
 
-    /** The first scenario of a `scenario.run` result [data], as an entry for [path]. */
     fun parse(path: String, fallbackName: String, data: JsonObject): ScenarioEntry {
-        val report = (data["scenarios"] as? JsonArray)?.firstOrNull() as? JsonObject
+        val report = data.array("scenarios")?.firstOrNull() as? JsonObject
             ?: return ScenarioEntry(path, fallbackName, ScenarioStatus.FAIL, error = "The run reported no scenario")
-        val status = when (report.text("status")) {
+        val status = when (report.string("status")) {
             ScenarioOps.PASSED -> ScenarioStatus.PASS
             ScenarioOps.SKIPPED -> ScenarioStatus.SKIPPED
             else -> ScenarioStatus.FAIL
         }
-        val checks = (report["checks"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }.map { c ->
+        val checks = report.array("checks").orEmpty().mapNotNull { it as? JsonObject }.map { c ->
             ScenarioCheckRow(
-                (c["line"] as? JsonPrimitive)?.intOrNull ?: 1,
-                c.text("expect").orEmpty(),
-                c.text("status").orEmpty(),
-                c.text("detail").orEmpty(),
+                c.int("line") ?: 1,
+                c.string("expect").orEmpty(),
+                c.string("status").orEmpty(),
+                c.string("detail").orEmpty(),
             )
         }
         return ScenarioEntry(
             path,
-            report.text("name") ?: fallbackName,
+            report.string("name") ?: fallbackName,
             status,
-            report.text("mode").orEmpty(),
-            report.text("note"),
+            report.string("mode").orEmpty(),
+            report.string("note"),
             checks,
         )
     }
@@ -67,10 +63,6 @@ object ScenarioResults {
     fun failed(path: String, name: String, message: String) =
         ScenarioEntry(path, name, ScenarioStatus.FAIL, error = message)
 
-    /**
-     * The newest `compare.png` (baseline, shot and diff of the failed shots) that a run of [name] left under the
-     * project's captures, or null.
-     */
     fun latestSheet(projectDir: File, name: String): File? {
         val runs = File(projectDir, "${CaptureOps.CAPTURES_DIR}/scenarios").listFiles { f -> f.isDirectory }
             ?: return null
@@ -83,14 +75,8 @@ object ScenarioResults {
 
     private fun relative(file: File, projectDir: File): String =
         file.absoluteFile.relativeTo(projectDir.absoluteFile).invariantSeparatorsPath
-
-    private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
 }
 
-/**
- * The Tests window's state. Runs happen on [executor], one scenario at a time through [run] (`scenario.run` of one
- * file, project-relative); the UI thread only reads [entries].
- */
 class ScenarioTests(
     private val projectDir: () -> File?,
     private val run: (String) -> OpResult,
@@ -110,7 +96,6 @@ class ScenarioTests(
         results.keys.retainAll(listed.map { it.path }.toSet())
     }
 
-    /** The scenarios of the project with their latest result in this session. */
     val entries: List<ScenarioEntry> get() = listed.map { results[it.path] ?: it }
 
     fun sheet(entry: ScenarioEntry): File? =
@@ -134,7 +119,6 @@ class ScenarioTests(
 
     private fun entryOf(path: String) = listed.first { it.path == path }
 
-    // Whatever a run throws becomes that scenario's failure: the background task must always record a result.
     @Suppress("TooGenericExceptionCaught")
     private fun runScenario(path: String): ScenarioEntry {
         val name = entryOf(path).name

@@ -15,10 +15,10 @@ import com.pafoid.skate.engine.ecs.components.SkateStateComponent
 import com.pafoid.skate.engine.gameplay.BuiltInFeatures
 import com.pafoid.skate.engine.gameplay.skate.input.ControlSchemes
 import com.pafoid.skate.engine.gameplay.skate.input.SkateControls
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.launcher.GameStartup
 import com.pafoid.skate.engine.launcher.GameView
 import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.ui.FrameLimiter
 import com.pafoid.skate.engine.ui.FrameRateOption
 import com.pafoid.skate.engine.ui.GameSettings
@@ -37,6 +37,7 @@ import com.pafoid.skate.engine.ui.UiScreenSize
 import com.pafoid.skate.engine.ui.definition
 import com.pafoid.skate.engine.ui.gameSettingsFileIn
 import com.pafoid.skate.engine.ui.snapshot
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -45,16 +46,11 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/**
- * Esc in the exported game shows the same menu as editor Play. Each host is set up as its entry point does it; every
- * row, value, text and style must match, only the host action differs.
- */
 class PauseMenuParityTest {
 
     private val root: File = kotlin.io.path.createTempDirectory("parity").toFile()
     private var projects = 0
 
-    /** [editorSettings] is what the editor saved in its game.settings.json. */
     private fun project(editorSettings: GameSettings? = null, configure: Project.() -> Unit = {}): Project {
         val folder = File(root, "P${projects++}").apply { mkdirs() }
         val project = Project(name = "P", projectPath = File(folder, "P.skateproject").path, defaultScene = "", scenesPath = emptyList())
@@ -63,7 +59,6 @@ class PauseMenuParityTest {
         return project
     }
 
-    /** [skater]: the scene has a skater, so the skate options are in the menu. */
     private class Host(screen: UiScreenSize, skater: Boolean = true, configure: Host.() -> Unit) {
         val engine = Engine().also { it.runtimePlaying = true }
         val hostActions = mutableListOf<String>()
@@ -72,7 +67,6 @@ class PauseMenuParityTest {
         val scene = Scene("Level").apply { addChild(UiFactory.create(UiKind.PAUSE_MENU)) }
 
         init {
-            // As Engine.uiSystems: saved options apply when the settings store attaches.
             engine.gameLocale.onStoreChanged { pause.settingsChanged() }
             BuiltInFeatures.install(engine)
             configure()
@@ -93,8 +87,8 @@ class PauseMenuParityTest {
         fun esc() = step(UiInputFrame(cancel = true, pause = true))
 
         fun click(name: String) {
-            val r = PauseMenu.find(pause.menu!!, name)!!.getComponent<UIElementComponent>()!!.rect
-            val s = pause.menu!!.getComponent<UICanvasComponent>()!!.scale
+            val r = PauseMenu.find(pause.menu.orFail(), name).orFail().requireComponent<UIElementComponent>().rect
+            val s = pause.menu.orFail().requireComponent<UICanvasComponent>().scale
             val x = (r.x + r.w / 2f) * s
             val y = (r.y + r.h / 2f) * s
             step(UiInputFrame(x, y))
@@ -102,16 +96,14 @@ class PauseMenuParityTest {
             step(UiInputFrame(x, y, pointerReleased = true))
         }
 
-        /** Canvas units, so hosts with different pixel sizes compare equal. */
-        fun layout() = PauseMenu.definition(pause.menu!!).map { e ->
-            val r = PauseMenu.find(pause.menu!!, e.name)!!.getComponent<UIElementComponent>()!!.rect
+        fun layout() = PauseMenu.definition(pause.menu.orFail()).map { e ->
+            val r = PauseMenu.find(pause.menu.orFail(), e.name).orFail().requireComponent<UIElementComponent>().rect
             e.name to listOf(r.x, r.y, r.w, r.h)
         }
 
-        fun snapshot() = PauseMenu.snapshot(pause.menu!!, engine.gameStrings)
+        fun snapshot() = PauseMenu.snapshot(pause.menu.orFail(), engine.gameStrings)
 
-        /** A host-only HUD would differ here. */
-        fun sceneObjects() = scene.children.filter { it !== pause.menu!! }.map { it.name }
+        fun sceneObjects() = scene.children.filter { it !== pause.menu.orFail() }.map { it.name }
 
         fun state() = "open=${pause.isOpen} paused=${engine.paused} locale=${engine.gameStrings.locale}"
 
@@ -122,7 +114,6 @@ class PauseMenuParityTest {
         engine.gameStrings.addStrings(Assets.Strings.GAME_STRINGS)
         GameSettingsBinding.install(engine.eventSystem, engine.gameLocale, engine.logger)
         engine.eventSystem.publish(ProjectEvent.Opened(project))
-        // The editor restarts with Reset then Play, and quits with Stop.
         EditorPauseActions.install(engine.pauseActions) {
             object : PlayControls by PlayControls.None {
                 override fun request(request: PlayRequest) {
@@ -133,7 +124,6 @@ class PauseMenuParityTest {
         }
     }
 
-    /** As an export of [project] then GameMain. */
     private fun exportedGame(project: Project = project(), screen: UiScreenSize = UiScreenSize(1920, 1080), skater: Boolean = true) = Host(screen, skater) {
         val editor = GameSettingsStore(gameSettingsFileIn(project.getProjectDirectory()), engine.logger).settings
         val out = File(project.getProjectDirectory(), "builds").apply { mkdirs() }
@@ -175,7 +165,6 @@ class PauseMenuParityTest {
             PauseMenuEntry(PauseMenu.RESTART, Kind.BUTTON, "pause.restart", 80f),
             PauseMenuEntry(PauseMenu.SAVE_ROW, Kind.OTHER, "", 80f),
             PauseMenuEntry(PauseMenu.LANGUAGE, Kind.BUTTON, "pause.language", 80f),
-            // Every engine registers the Frame rate row, so editor Play shows it too.
             PauseMenuEntry(PauseMenu.OPTION_PREFIX + FrameRateOption.OPTION_ID, Kind.BUTTON, FrameRateOption.labelKey(FrameRateOption.PROJECT), 80f),
             PauseMenuEntry(PauseMenu.OPTION_PREFIX + SkateControls.OPTION_ID, Kind.BUTTON, "controls.flick_it", 80f),
             PauseMenuEntry(PauseMenu.OPTION_PREFIX + SkateControls.DEVICE_OPTION_ID, Kind.BUTTON, "input.auto.keyboard", 80f),
@@ -183,8 +172,8 @@ class PauseMenuParityTest {
             PauseMenuEntry("VolumeLabel", Kind.TEXT, "pause.volume", 48f),
             PauseMenuEntry(PauseMenu.VOLUME, Kind.SLIDER, "", 40f),
         )
-        assertEquals(expected, PauseMenu.definition(editor.pause.menu!!))
-        assertEquals(PauseMenu.definition(editor.pause.menu!!), PauseMenu.definition(game.pause.menu!!))
+        assertEquals(expected, PauseMenu.definition(editor.pause.menu.orFail()))
+        assertEquals(PauseMenu.definition(editor.pause.menu.orFail()), PauseMenu.definition(game.pause.menu.orFail()))
     }
 
     @Test
@@ -192,7 +181,7 @@ class PauseMenuParityTest {
         val p = project(GameSettings(options = mapOf(SkateControls.OPTION_ID to "buttons")))
         for (host in listOf(editorPlay(p, skater = false).tracked(), exportedGame(p, skater = false).tracked())) {
             host.esc()
-            val names = PauseMenu.definition(host.pause.menu!!).map { it.name }
+            val names = PauseMenu.definition(host.pause.menu.orFail()).map { it.name }
             assertTrue(PauseMenu.OPTION_PREFIX + FrameRateOption.OPTION_ID in names, "engine options stay: $names")
             val skateRows = listOf(SkateControls.OPTION_ID, SkateControls.DEVICE_OPTION_ID)
                 .map { PauseMenu.OPTION_PREFIX + it }
@@ -245,10 +234,8 @@ class PauseMenuParityTest {
 
     @Test
     fun BothHosts_LayOutTheMenuTheSame_AtTheSizeTheyRender() {
-        // A 2560x1440 fullscreen game renders at that size ...
-        val gameSize = GameView.resize(2560 to 1440, 1920 to 1080)!!
+        val gameSize = GameView.resize(2560 to 1440, 1920 to 1080).orFail()
         assertEquals(2560 to 1440, gameSize)
-        // ... like an editor viewport of the same shape: the menu lands at the same place in canvas units.
         val p = project()
         val editor = editorPlay(p, UiScreenSize(1280, 720)).tracked()
         val game = exportedGame(p, UiScreenSize(gameSize.first, gameSize.second)).tracked()
@@ -274,14 +261,14 @@ class PauseMenuParityTest {
 
         fun script(h: Host): List<String> = buildList {
             add(h.state())
-            h.esc(); add(h.state())                               // open + freeze
-            h.esc(); add(h.state())                               // Esc closes
-            h.esc(); h.click(PauseMenu.RESUME); add(h.state())    // Resume closes
-            h.esc(); h.click(PauseMenu.LANGUAGE); add(h.state())  // Language switches, menu stays open
+            h.esc(); add(h.state())
+            h.esc(); add(h.state())
+            h.esc(); h.click(PauseMenu.RESUME); add(h.state())
+            h.esc(); h.click(PauseMenu.LANGUAGE); add(h.state())
             h.click(PauseMenu.LANGUAGE); add(h.state())
-            h.click(frameRate); h.click(controls); add(h.state()) // option rows cycle, menu stays open
+            h.click(frameRate); h.click(controls); add(h.state())
             addAll(h.snapshot())
-            h.click(PauseMenu.RESTART); add(h.state())            // Restart closes and unfreezes
+            h.click(PauseMenu.RESTART); add(h.state())
             h.esc(); h.click(PauseMenu.QUIT); add(h.state())
             add("host=${h.hostActions}")
         }

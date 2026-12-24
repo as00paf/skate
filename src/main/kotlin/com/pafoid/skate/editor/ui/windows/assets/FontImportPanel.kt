@@ -24,7 +24,6 @@ import java.awt.image.BufferedImage
 import java.io.File
 
 data class FontAtlasInfo(val width: Int, val height: Int, val glyphs: Int) {
-    /** One byte per texel of the distance field (the GPU copy is RGBA, four times this). */
     val kilobytes: Int get() = (width.toLong() * height / 1024).toInt()
 
     companion object {
@@ -35,13 +34,8 @@ data class FontAtlasInfo(val width: Int, val height: Int, val glyphs: Int) {
     }
 }
 
-/**
- * The Properties window section for a selected font file: a sample of the text in the font, and its size,
- * distance-field spread, atlas width and charset.
- */
 class FontImportPanel(
     strings: StringManager,
-    /** Writes the settings (the editor runs the import settings operation); true when they were saved. */
     save: (File, FontImportSettings) -> Boolean,
 ) : ImportSettingsPanel<FontImportSettings>(
     strings, Icons.FILE_FONT, "btn.font_import", FontImportSettings(), ::readFontImportSettings, save, FontImportSettings::sanitized,
@@ -51,7 +45,6 @@ class FontImportPanel(
     private var info: FontAtlasInfo? = null
     private var infoFor: Pair<File, FontImportSettings>? = null
 
-    /** Uploads the preview pixels; replaced in tests, which have no GL context. */
     internal var upload: (ThumbnailPixels) -> TextureThumbnail = ThumbnailScaler::upload
 
     override fun handles(file: File): Boolean = isFontFile(file)

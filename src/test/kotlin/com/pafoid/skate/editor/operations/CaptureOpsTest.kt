@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.project.DisplaySettings
 import com.pafoid.skate.engine.render.capture.CapturedFrame
 import com.pafoid.skate.engine.ui.UiInsets
 import com.pafoid.skate.templates.EmptyTemplate
+import com.pafoid.skate.testing.orFail
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -119,7 +120,7 @@ class CaptureOpsTest {
         try {
             project.supportedLanguages = listOf("en", "fr")
             fun shownLanguage() =
-                ok(buildJsonObject { put("frames", 0) }).data.jsonObject["language"]!!.jsonPrimitive.content
+                ok(buildJsonObject { put("frames", 0) }).data.jsonObject.getValue("language").jsonPrimitive.content
             assertEquals("en", shownLanguage())
             assertEquals("en", host.requests.last().language, "a new project's game language")
 
@@ -193,12 +194,15 @@ class CaptureOpsTest {
         assertTrue(request.outDir.path.replace('\\', '/').contains("/Captures/capture/${scene.name}-"), request.outDir.path)
 
         val data = result.data.jsonObject
-        val shot = data["shots"]!!.jsonArray.single().jsonObject
-        assertEquals(5, shot["frame"]!!.jsonPrimitive.int)
-        assertTrue(shot["path"]!!.jsonPrimitive.content.startsWith("Captures/capture/"), "project-relative: $shot")
+        val shot = data.getValue("shots").jsonArray.single().jsonObject
+        assertEquals(5, shot.getValue("frame").jsonPrimitive.int)
+        assertTrue(
+            shot.getValue("path").jsonPrimitive.content.startsWith("Captures/capture/"),
+            "project-relative: $shot",
+        )
         assertEquals(JsonNull, data["sheet"])
-        assertEquals(5, data["stats"]!!.jsonObject["frames"]!!.jsonPrimitive.int)
-        assertEquals(listOf("a warning"), data["warnings"]!!.jsonArray.map { it.jsonPrimitive.content })
+        assertEquals(5, data.getValue("stats").jsonObject.getValue("frames").jsonPrimitive.int)
+        assertEquals(listOf("a warning"), data.getValue("warnings").jsonArray.map { it.jsonPrimitive.content })
         assertEquals(1, result.attachments.size)
         assertEquals(OpAttachment.PNG, result.attachments.single().mimeType)
         assertTrue(result.attachments.single().file.isFile)
@@ -214,7 +218,7 @@ class CaptureOpsTest {
         assertEquals(listOf(0, 60, 120), request.shots)
         assertTrue(request.sheet)
         assertEquals(out.absoluteFile, request.outDir.absoluteFile)
-        assertEquals(3, result.data.jsonObject["shots"]!!.jsonArray.size)
+        assertEquals(3, result.data.jsonObject.getValue("shots").jsonArray.size)
         assertEquals(listOf("sheet.png"), result.attachments.map { it.file.name })
     }
 
@@ -235,7 +239,10 @@ class CaptureOpsTest {
         try {
             val result = ok(JsonObject(emptyMap()))
             assertTrue(result.hasErrors)
-            assertEquals(listOf("Script error"), result.data.jsonObject["errors"]!!.jsonArray.map { it.jsonPrimitive.content })
+            assertEquals(
+                listOf("Script error"),
+                result.data.jsonObject.getValue("errors").jsonArray.map { it.jsonPrimitive.content },
+            )
         } finally {
             host.errors = emptyList()
         }
@@ -261,7 +268,8 @@ class CaptureOpsTest {
     private fun record(args: JsonObject): OpResult.Ok =
         CaptureOps.record.invoke(session, args).let { assertTrue(it is OpResult.Ok, "$it"); it as OpResult.Ok }
 
-    private fun projectFile(data: JsonObject, key: String) = File(session.projectFile.parentFile, data[key]!!.jsonPrimitive.content)
+    private fun projectFile(data: JsonObject, key: String) =
+        File(session.projectFile.parentFile, data[key].orFail().jsonPrimitive.content)
 
     @Test
     fun Record_IsAFileOperationThatNeedsADisplay() {
@@ -278,8 +286,12 @@ class CaptureOpsTest {
         assertEquals((0..600 step 2).toList(), request.shots, "10 s at dt 1/60, every 2nd frame rendered")
         assertTrue(request.sequence)
         assertEquals(File(request.outDir, "frames"), request.framesDir)
-        assertEquals(12, request.sheetShots!!.size)
-        assertEquals(listOf(0, 600), listOf(request.sheetShots!!.first(), request.sheetShots!!.last()), "spread over the whole clip")
+        assertEquals(12, request.sheetShots.orFail().size)
+        assertEquals(
+            listOf(0, 600),
+            listOf(request.sheetShots.orFail().first(), request.sheetShots.orFail().last()),
+            "spread over the whole clip",
+        )
         assertEquals(1280 to 720, request.width to request.height)
         assertTrue(request.outDir.path.replace('\\', '/').contains("/Captures/record/"), request.outDir.path)
 
@@ -287,13 +299,13 @@ class CaptureOpsTest {
         assertEquals(listOf(request.framesDir, CaptureRequest.SEQUENCE_PATTERN, 30), call.take(3))
         val data = result.data.jsonObject
         assertTrue(projectFile(data, "video").isFile)
-        assertTrue(data["video"]!!.jsonPrimitive.content.endsWith("video.mp4"))
+        assertTrue(data.getValue("video").jsonPrimitive.content.endsWith("video.mp4"))
         assertEquals(JsonNull, data["frames"], "the sequence is dropped once the mp4 is there")
         assertFalse(request.framesDir.exists())
         assertFalse("videoNote" in data)
         assertTrue(projectFile(data, "sheet").isFile)
         assertEquals(listOf("sheet.png"), result.attachments.map { it.file.name }, "the MCP tool returns the sheet")
-        assertEquals(600, data["stats"]!!.jsonObject["frames"]!!.jsonPrimitive.int)
+        assertEquals(600, data.getValue("stats").jsonObject.getValue("frames").jsonPrimitive.int)
         assertFalse(result.hasErrors)
     }
 
@@ -308,12 +320,12 @@ class CaptureOpsTest {
             assertEquals((0..60 step 6).toList(), request.shots)
             val data = result.data.jsonObject
             assertEquals(JsonNull, data["video"])
-            val note = data["videoNote"]!!.jsonPrimitive.content
+            val note = data.getValue("videoNote").jsonPrimitive.content
             assertTrue("mp4 needs ffmpeg" in note && "frames were kept" in note, note)
-            val frames = data["frames"]!!.jsonObject
-            assertEquals(11, frames["count"]!!.jsonPrimitive.int)
-            val folder = File(session.projectFile.parentFile, frames["folder"]!!.jsonPrimitive.content)
-            assertEquals((0..10).map { "frame-%05d.png".format(it) }, folder.list()!!.sorted())
+            val frames = data.getValue("frames").jsonObject
+            assertEquals(11, frames.getValue("count").jsonPrimitive.int)
+            val folder = File(session.projectFile.parentFile, frames.getValue("folder").jsonPrimitive.content)
+            assertEquals((0..10).map { "frame-%05d.png".format(it) }, folder.list().orFail().sorted())
             assertTrue(projectFile(data, "sheet").isFile)
             assertEquals(1, result.attachments.size)
             assertFalse(result.hasErrors, "a missing ffmpeg is not a failure")
@@ -329,8 +341,8 @@ class CaptureOpsTest {
             val data = record(buildJsonObject { put("frames", 4); put("fps", 60) }).data.jsonObject
             assertEquals(listOf(0, 1, 2, 3, 4), host.requests.last().shots)
             assertEquals(JsonNull, data["video"])
-            assertTrue("libx264" in data["videoNote"]!!.jsonPrimitive.content)
-            assertEquals(5, data["frames"]!!.jsonObject["count"]!!.jsonPrimitive.int)
+            assertTrue("libx264" in data.getValue("videoNote").jsonPrimitive.content)
+            assertEquals(5, data.getValue("frames").jsonObject.getValue("count").jsonPrimitive.int)
         } finally {
             encoder.failure = null
         }
@@ -351,7 +363,11 @@ class CaptureOpsTest {
         assertEquals(CaptureViewSpec.Camera("Cam"), host.requests.last().view)
         val data = kept.data.jsonObject
         assertTrue(projectFile(data, "video").isFile)
-        assertEquals(6, data["frames"]!!.jsonObject["count"]!!.jsonPrimitive.int, "frames 0..10 at 30 fps: every 2nd")
+        assertEquals(
+            6,
+            data.getValue("frames").jsonObject.getValue("count").jsonPrimitive.int,
+            "frames 0..10 at 30 fps: every 2nd",
+        )
         assertTrue(host.requests.last().framesDir.isDirectory, "keepFrames keeps the sequence next to the mp4")
     }
 
@@ -402,6 +418,6 @@ class CaptureOpsTest {
     fun ASessionWithNoRenderHost_RefusesPixelOperations() {
         val bare = EditorSession(session.engine, session.projects, session.undoRedo)
         val e = assertThrows(OpFailure::class.java) { bare.renderHost() }
-        assertTrue(e.message!!.contains("CLI"), e.message)
+        assertTrue(e.message.orFail().contains("CLI"), e.message)
     }
 }

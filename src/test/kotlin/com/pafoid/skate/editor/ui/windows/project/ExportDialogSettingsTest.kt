@@ -45,6 +45,7 @@ import com.pafoid.skate.engine.utils.ExportOptions
 import com.pafoid.skate.engine.utils.ExportResult
 import com.pafoid.skate.engine.utils.ExportWarning
 import com.pafoid.skate.engine.utils.PackEstimate
+import com.pafoid.skate.testing.orFail
 import imgui.ImGui
 import io.mockk.every
 import io.mockk.mockk
@@ -88,7 +89,7 @@ class ExportDialogSettingsTest {
             engine, projects, settings, mockk(relaxed = true),
             LoadingRunner(events, InlineSteps), session = session).also { it.start() }
         EditorViews.project.create(NewProject("P", dir.absolutePath))
-        val project = projects.currentProject!!
+        val project = projects.currentProject.orFail()
         val icon = File(project.getProjectDirectory(), "Assets/Textures/icon.png").apply { parentFile.mkdirs(); writeText("png") }
 
         val outside = File(dir, "Downloads/logo.png").apply { parentFile.mkdirs(); writeText("logo") }
@@ -170,13 +171,13 @@ class ExportDialogSettingsTest {
         summary.refresh(project, ExportOptions(), staleJar = null)
         summary.refresh(project, ExportOptions(), staleJar = null)
         assertEquals(1, computed, "unchanged inputs: no recomputation")
-        val snap = summary.snapshot!!
+        val snap = summary.snapshot.orFail()
         assertEquals(12, snap.estimate.assetCount)
         assertEquals(listOf(ExportWarning.ICON_NOT_SET, ExportWarning.PHYSICS_JOLT_FALLBACK), snap.warnings.map { it.warning })
 
         summary.refresh(project, ExportOptions(onlyReferenced = false), staleJar = File("old.jar"))
         assertEquals(2, computed)
-        assertTrue(summary.snapshot!!.warnings.any { it.warning == ExportWarning.GAME_JAR_STALE })
+        assertTrue(summary.snapshot.orFail().warnings.any { it.warning == ExportWarning.GAME_JAR_STALE })
         project.splashSeconds = 0f
         summary.refresh(project, ExportOptions(onlyReferenced = false), staleJar = File("old.jar"))
         assertEquals(3, computed, "a Game-section change recomputes")
@@ -224,7 +225,8 @@ class ExportDialogSettingsTest {
         val deadline = System.currentTimeMillis() + 10_000
         while (window.summary.snapshot == null && System.currentTimeMillis() < deadline) { jobs.update(); Thread.sleep(10) }
         assertNotNull(window.summary.snapshot, "the summary is computed off the main thread")
-        assertTrue(window.summary.snapshot!!.warnings.isEmpty() || window.summary.snapshot!!.warnings.all { it.warning.key.startsWith("lbl.export.warning.") })
+        val warnings = window.summary.snapshot.orFail().warnings
+        assertTrue(warnings.all { it.warning.key.startsWith("lbl.export.warning.") })
         frames() // with the summary and its warnings
 
         project.splashSeconds = 0f

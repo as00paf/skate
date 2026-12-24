@@ -37,7 +37,6 @@ object SkateGameTemplate : ProjectTemplate {
     private const val PICKUP_PROMPT = "prompt.pickup"
     const val SKATER_NAME = "Skater"
     const val JACKET_SLOT = "TORSO"
-    const val REPLAY_SECONDS = 60f
 
     override val id = ID
     override val category = TemplateCategory.GAME
@@ -81,7 +80,7 @@ object SkateGameTemplate : ProjectTemplate {
             .addComponent(GridLines())
             .addComponent(EnvironmentComponent(skyTexture = Texture(filePath = EngineDefaults.Textures.SKY_HDRI)))
             .addComponent(DayNightCycleComponent())
-            .addComponent(ReplayComponent(seconds = REPLAY_SECONDS))
+            .addComponent(ReplayComponent())
         val warehouse = Warehouse(ctx.assetsDir.absolutePath + File.separator)
         scene.addChild(warehouse.sun())
         SceneSun.addDefaults(scene)
@@ -93,7 +92,8 @@ object SkateGameTemplate : ProjectTemplate {
         warehouse.shelter(park + props)
         (park + props).forEach { scene.addChild(it) }
         scene.addChild(warehouse.hall())
-        scene.addChild(warehouse.yard().also { yard -> warehouse.benches(references).forEach(yard::addChild) })
+        val benches = if (park.isEmpty()) emptyList() else warehouse.benches(references)
+        scene.addChild(warehouse.yard().also { yard -> benches.forEach(yard::addChild) })
         warehouse.cameraSpots().forEach { scene.addChild(it) }
         return listOf(scene)
     }

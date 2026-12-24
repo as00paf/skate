@@ -7,13 +7,16 @@ import com.pafoid.skate.engine.assets.fracture.FractureAssets
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.systems.AppearanceSystem
 import com.pafoid.skate.engine.ecs.systems.BoneAttachmentSystem
+import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.ecs.systems.ClothingMeshes
 import com.pafoid.skate.engine.ecs.systems.CombatSystem
 import com.pafoid.skate.engine.ecs.systems.DebrisSystem
 import com.pafoid.skate.engine.ecs.systems.DestructionSystem
+import com.pafoid.skate.engine.ecs.systems.FlashSystem
 import com.pafoid.skate.engine.ecs.systems.HealthSystem
 import com.pafoid.skate.engine.ecs.systems.InteractionSystem
 import com.pafoid.skate.engine.ecs.systems.InventorySystem
+import com.pafoid.skate.engine.ecs.systems.LookFrom
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.RespawnSystem
 import com.pafoid.skate.engine.ecs.systems.StatsSystem
@@ -24,11 +27,13 @@ import com.pafoid.skate.engine.gameplay.combat.Combat
 import com.pafoid.skate.engine.gameplay.interaction.Interaction
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemSets
+import com.pafoid.skate.engine.gameplay.weapons.ImpactSurface
 import com.pafoid.skate.engine.physics3d.destruction.FractureData
 import com.pafoid.skate.engine.render.VAOLoader
 import com.pafoid.skate.engine.ui.FrameLimiter
 import com.pafoid.skate.engine.ui.FrameRateOption
 import com.pafoid.skate.engine.ui.GameOptions
+import com.pafoid.skate.engine.ui.ScreenOverlaySystem
 import org.joml.Vector3f
 import java.io.File
 
@@ -67,6 +72,25 @@ object EngineWiring {
         Combat.register()
         return CombatSystem(eventSystem) { physicsSystem.queries }
     }
+
+    fun impactSurface(physicsSystem: PhysicsSystem): ImpactSurface = ImpactSurface { hit ->
+        synchronized(physicsSystem.surfaceQueries) { physicsSystem.surfaceQueries.surfaceOf(hit).id }
+    }
+
+    fun flashes(
+        eventSystem: EventSystem,
+        physicsSystem: PhysicsSystem,
+        cameraManager: CameraManager,
+        overlay: () -> ScreenOverlaySystem?,
+    ): FlashSystem = FlashSystem(
+        eventSystem,
+        queries = { physicsSystem.queries },
+        view = {
+            val world = cameraManager.camera.inverseView
+            LookFrom(world.getTranslation(Vector3f()), world.transformDirection(Vector3f(0f, 0f, -1f)).normalize())
+        },
+        whiteOut = { strength, seconds -> overlay()?.whiteOut(strength, seconds) },
+    )
 
     fun clothingMeshes(vao: VAOLoader): ClothingMeshes = object : ClothingMeshes {
         override fun upload(part: MeshPart): MeshPart = vao.loadToVAO(

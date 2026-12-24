@@ -18,11 +18,6 @@ import org.junit.jupiter.api.Test
 import org.lwjgl.glfw.GLFW.glfwInit
 import java.io.File
 
-/**
- * On the Feature Showcase, the Hills' layers are set to `water` (blue) and the textured cube's material to `carpet`
- * (crimson), so the tint is told apart from the scene's colours by counting pixels of that hue with the view off and
- * on.
- */
 @GpuTest
 class SurfaceDebugViewGpuTest {
     private val all = { _: String -> true }
@@ -67,7 +62,6 @@ class SurfaceDebugViewGpuTest {
             return n
         }
 
-        /** Mean (r, g, b) over a box around upright pixel ([cx], [cy]); frames are in GL row order (bottom first). */
         fun mean(view: String, cx: Int, cy: Int, half: Int = 15): List<Int> {
             val f = frames.getValue(view)
             val sum = IntArray(3)
@@ -80,11 +74,9 @@ class SurfaceDebugViewGpuTest {
 
         val blue = { r: Int, g: Int, b: Int -> b > r + 40 && b > g + 10 }
         val water = count("terrain-off", blue) to count("terrain-on", blue)
-        // The textured cube sits at about (640, 315) of the upright 1280 x 720 Materials view
         val cube = mean("materials-off", CUBE_X, CUBE_Y) to mean("materials-on", CUBE_X, CUBE_Y)
         println("REN-60 blue pixels on the Terrain area (off, on): $water of $pixels; textured cube rgb (off, on): $cube")
         assertTrue(water.second - water.first > pixels / 40, "the Hills turn blue (water): $water")
-        // Lit and fogged, carpet's crimson reads as a muted pink: red rises above green and blue, the cube was grey
         val (r0, g0, _) = cube.first
         val (r, g, b) = cube.second
         assertTrue(r0 < g0 + 10, "the cube was not red before: $cube")

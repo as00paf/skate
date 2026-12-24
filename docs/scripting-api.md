@@ -30,7 +30,8 @@ popup (EDT-26) and the AI kit's `script-api.md`.
 | `ctx.currency` (`balance(id)`, `add(id, amount)`, `spend(id, amount)`, `canAfford(cost)`, `onChanged(handler)`) | The player's wallet, for the currencies the game declares, kept in every save slot. `add` returns the amount added after the maximum; `spend` returns false, with no change, when the balance is short. An undeclared currency reads 0 and ignores changes. See [Currency, shops, achievements and weapons](#currency-shops-achievements-and-weapons) |
 | `ctx.shop` (`buy(shop, item, quantity)`, `sell(shop, item, quantity)`, `stock(shop, item)`, `onPurchased(handler)`) | The game's shops, trading between the wallet and the Inventory of the script's own entity. `buy` and `sell` return false, with no change, when stock, money, room or items are short; `stock` is -1 when unlimited. See [Currency, shops, achievements and weapons](#currency-shops-achievements-and-weapons) |
 | `ctx.achievements` (`report(id, amount)`, `unlock(id)`, `progress(id)`, `isUnlocked(id)`, `onUnlocked(handler)`) | The game's achievements, declared in its achievements asset, with progress kept in every save slot. An undeclared one is ignored and logged once; unlocking twice does nothing. See [Currency, shops, achievements and weapons](#currency-shops-achievements-and-weapons) |
-| `ctx.weapons` (`active`, `owned`, `has(weapon)`, `give(weapon, ammo)`, `fire(hold)`, `releaseFire()`, `reload()`, `switchTo(weapon)`, `ammo(weapon)`, `onFired(handler)`, `onHit(handler)`) | The weapons the script's own entity carries in its WeaponHolder component. An unknown weapon, or an entity without the component, returns false and is logged. See [Currency, shops, achievements and weapons](#currency-shops-achievements-and-weapons) |
+| `ctx.weapons` (`active`, `owned`, `has(weapon)`, `give(weapon, ammo)`, `fire(hold)`, `releaseFire()`, `reload()`, `detonate()`, `switchTo(weapon)`, `ammo(weapon)`, `onFired(handler)`, `onHit(handler)`) | The weapons the script's own entity carries in its WeaponHolder component. An unknown weapon, or an entity without the component, returns false and is logged. See [Currency, shops, achievements and weapons](#currency-shops-achievements-and-weapons) |
+| `ctx.skills` (`level`, `xp`, `xpToNext`, `points`, `rank(skill)`, `canUnlock(skill)`, `unlock(skill)`, `refund(skill)`, `respec(tree)`, `grant(skill)`, `addXp(amount)`, `addPoints(amount)`, `activate(skill)`, `canActivate(skill)`, `cooldown(skill)`, `setSlot(slot, skill)`, `of(entity)`, `onUnlocked(handler)`, `onLevelUp(handler)`, `onActivated(handler)`) | The skills of the script's own entity, from its Skills component and the game's skills asset; `of(entity)` is another entity's. Without the component, or for an undeclared skill, numbers read 0, nothing changes and it logs once. See [Skills](#skills) |
 | `ctx.properties` / `ctx.state` / `ctx.reloadCount` | Inspector values / values kept across hot reloads / reload counter |
 
 ## Snippets (also offered by completion: type `onUpdate`, `if`, `for`)
@@ -369,7 +370,16 @@ These work the same in Kotlin Script, Lua and TypeScript (Lua calls functions wi
 - **Follow camera:** `getComponent<ScriptFollowCamera>()` / `getComponent("FollowCamera")` on the camera.
   - `shake(amount)` adds 0 to 1 of shake trauma (0.2 a bump, 0.5 a crash, 1 an explosion); `trauma` is what is left.
   - `target` is the entity it follows, looked up by name (give targets unique names). Setting it eases the camera over
-    to the new target. `distance` is the orbit distance.
+    to the new target. `distance` is the orbit distance, eased over the same way.
+  - `yawOffset` turns the camera round its target, in degrees, + to the right: 180 looks back at it from the front, 0 is
+    its usual place. It turns at once; change it a little per frame to swing round. A character steered relative to the
+    camera is steered by the turned view.
+  - `fov` is the vertical field of view in degrees (1 to 170), the scene's until a script sets it. A field of view the
+    player picked in the options still counts: it widens or narrows by as much as `fov` does the scene's.
+  - `speedFov` widens the view by that many degrees when the target moves at `speedFovAt` m/s, on top of `fov`. The
+    engine eases it, so set it once. `lookAhead` (seconds) turns the view into corners by at most `lookAheadMax` degrees,
+    and `maxTrail` is how far the camera may fall behind a fast target (m). 0 turns each of them off.
+  - `fov` and `yawOffset` last until Play stops. The others are the camera's own settings in Properties.
 - **Mount rider:** `getComponent<ScriptMountRider>()` / `getComponent("MountRider")` on the rider.
   - `mount()` gets on at the next gameplay update, snapped onto the mount whatever the distance (a carried mount is
     dropped under the feet first); `dismount()` gets off and leaves the mount where it is. Both return false when there
@@ -407,6 +417,45 @@ function onUpdate(ctx, dt)
     ctx.scene.find("Camera").getComponent("FollowCamera").shake(0.5)
   end
 end
+```
+
+A chase camera that looks back while `look.back` is held (an action of the project's input actions) and widens the view
+up to 60 m/s, on the camera object:
+
+```kotlin
+onCreate { ctx ->
+    val cam = ctx.entity.getComponent<ScriptFollowCamera>() ?: return@onCreate
+    cam.speedFov = 13f
+    cam.speedFovAt = 60f
+}
+onUpdate { ctx, _ ->
+    val cam = ctx.entity.getComponent<ScriptFollowCamera>() ?: return@onUpdate
+    cam.yawOffset = if (ctx.input.isActionDown("look.back")) 180f else 0f
+}
+```
+
+```lua
+function onCreate(ctx)
+  local cam = ctx.entity.getComponent("FollowCamera")
+  cam.speedFov = 13
+  cam.speedFovAt = 60
+end
+function onUpdate(ctx, dt)
+  local cam = ctx.entity.getComponent("FollowCamera")
+  cam.yawOffset = ctx.input.isActionDown("look.back") and 180 or 0
+end
+```
+
+```ts
+export function onCreate(ctx: any) {
+  const cam = ctx.entity.getComponent("FollowCamera");
+  cam.speedFov = 13;
+  cam.speedFovAt = 60;
+}
+export function onUpdate(ctx: any, dt: number) {
+  const cam = ctx.entity.getComponent("FollowCamera");
+  cam.yawOffset = ctx.input.isActionDown("look.back") ? 180 : 0;
+}
 ```
 
 ## Menus, settings and saved state (SCR-40)
@@ -823,6 +872,90 @@ export function onTriggerEnter(ctx: any, other: any) {
 }
 ```
 
+## Skills
+
+`ctx.skills` has the same names, defaults and results in Kotlin, Lua and TypeScript. The game's skills are declared in
+`Assets/Data/game.skills`, and an entity has them through its **Skills** component. Progress belongs to the profile that
+component names, so two entities with the same profile share it. A blank profile is the entity's own progress, which is
+not saved.
+
+- **Refusals:** `canUnlock` and `canActivate` return an empty string when allowed, else the reason (`ScriptSkillRefusals`
+  in Kotlin). `unlock`, `refund`, `respec` and `activate` return false, with no change, when refused.
+
+  | Reason | From | Means |
+  |---|---|---|
+  | `no_skills` | both | The entity has no Skills component |
+  | `unknown` | both | The skills asset has no such skill |
+  | `max_rank`, `excluded`, `locked_by_skill`, `level`, `quest`, `points` | `canUnlock` | At its last rank, excluded by an unlocked skill, or missing a required skill, level, quest or enough points |
+  | `passive`, `locked`, `cooldown`, `cost` | `canActivate` | Not an active skill, no rank yet, still cooling down, or not enough of the stat it costs |
+
+- `respec()` clears every tree. `grant` gives a rank for free and without checks; `refund` and `respec` never take it back.
+- `activate` does what a slot's action does: it takes the cost, starts the cooldown and adds the timed bonuses. The
+  effect itself (the dash, the fireball) is yours, in `onActivated`, which also hears the skills used with a slot.
+- `setSlot("skill.slot1", "dash")` puts a skill on an input action. An empty skill removes that choice, and the slot
+  goes back to the one the component gives it.
+- The component's starting skills are given on its first update, so `onCreate` may still read rank 0.
+- Handlers run before a script update and are removed with the script. `onUnlocked` and `onLevelUp` receive what happens
+  to the entity's profile, `onActivated` only the skills this entity uses.
+
+`ctx.events.on` also receives every skill event, from any entity. `skill` is the skill's id:
+
+| Event | Payload |
+|---|---|
+| `skill.unlocked` | `profile`, `skill`, `rank` |
+| `skill.refunded` | `profile`, `skill`, `rank` (what is left), `points` (what came back) |
+| `skill.xp.gained` | `profile`, `amount` |
+| `skill.level.up` | `profile`, `level`, `points` |
+| `skill.activated` | `owner` (the entity), `skill`, `rank` |
+| `skill.ready` | `profile`, `skill`: its cooldown ended |
+
+These examples unlock a dash as soon as it can be, and push the player when it is used:
+
+```kotlin
+onCreate { ctx ->
+    ctx.skills.onLevelUp { level, points -> ctx.log.info("level $level, $points more points") }
+    ctx.skills.onActivated { skill, rank ->
+        val body = ctx.entity.getComponent<ScriptRigidBody>()
+        if (skill == "dash") body?.linearVelocity = Vector3f(0f, 0f, -5f * rank)
+    }
+}
+
+onTriggerEnter { ctx, _ ->
+    ctx.skills.addXp(50)
+    if (!ctx.skills.unlock("dash")) ctx.log.info("no dash yet: ${ctx.skills.canUnlock("dash")}")
+}
+```
+
+```lua
+function onCreate(ctx)
+  ctx.skills.onLevelUp(function(level, points) ctx.log.info("level " .. level .. ", " .. points .. " more points") end)
+  ctx.skills.onActivated(function(skill, rank)
+    local body = ctx.entity.getComponent("RigidBody")
+    if skill == "dash" and body then body.linearVelocity = { x = 0, y = 0, z = -5 * rank } end
+  end)
+end
+
+function onTriggerEnter(ctx, other)
+  ctx.skills.addXp(50)
+  if not ctx.skills.unlock("dash") then ctx.log.info("no dash yet: " .. ctx.skills.canUnlock("dash")) end
+end
+```
+
+```typescript
+export function onCreate(ctx: any) {
+  ctx.skills.onLevelUp((level: number, points: number) => ctx.log.info(`level ${level}, ${points} more points`));
+  ctx.skills.onActivated((skill: string, rank: number) => {
+    const body = ctx.entity.getComponent("RigidBody");
+    if (skill === "dash" && body) body.linearVelocity = { x: 0, y: 0, z: -5 * rank };
+  });
+}
+
+export function onTriggerEnter(ctx: any, other: any) {
+  ctx.skills.addXp(50);
+  if (!ctx.skills.unlock("dash")) ctx.log.info(`no dash yet: ${ctx.skills.canUnlock("dash")}`);
+}
+```
+
 ## Gameplay events
 
 `ctx.events.on` also receives the engine's own gameplay events, by name: `inventory.added`, `gameplay.hit`,
@@ -848,7 +981,9 @@ Lua and TypeScript. These may be left out: the `quantity` of `buy` and `sell` (1
 - A cost is a map in Kotlin, a table in Lua and an object in TypeScript: currency id to amount.
 - Amounts are whole numbers; Lua and TypeScript drop a fraction. In Kotlin, balances are `Long`.
 - `weapons.active` is empty without a weapon in hand. `weapons.ammo()` gives `magazine` and `reserve`; `reserve` is -1
-  for a weapon with no ammo item. `fire`, `reload` and `switchTo` act on the next update.
+  for a weapon with no ammo item. `fire`, `reload`, `detonate` and `switchTo` act on the next update.
+- `weapons.detonate()` sets off every remote charge (C4) the script's own entity has out, whatever weapon is in hand. It
+  does nothing without one.
 - Handlers run before a script update and are removed with the script. `onFired` and `onHit` receive only the shots of
   the script's own entity.
 
@@ -916,9 +1051,11 @@ speed. An object that does not declare the stat behaves as if it were 1.
 |---|---|
 | `moveSpeed` | On-foot speed: walking, running and crouching. The walk and run clips play faster or slower to match. Riding a skateboard is not affected |
 | `jumpHeight` | Height of an on-foot jump (`Locomotion`'s Jump Height times the stat) |
+| `attackDamage` | Damage of the character's attacks and weapons: melee, area and ranged attacks, bullets, projectiles, their blasts and the fires they leave. It is read when the shot is fired. An `AttackRequest` that game code publishes itself keeps the damage it gives |
+| `maxHealth` | Max Health of the object's `Health` component. Its share of health stays the same: 50 of 100 becomes 75 of 150 |
 
 Use them in offline play only: stats are not replicated, so in an online game the host and the players would disagree
-on the speed.
+on the speed, the damage or the health.
 
 ## Exported games (SCR-19)
 
@@ -956,10 +1093,11 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `saves` | `val saves: ScriptSaves` | Save slots of the running game: save, load, exists, slots, delete; data, the values kept in a save. |
 | `scene` | `val scene: ScriptScene` | Find other entities in the running scene. |
 | `shop` | `val shop: ScriptShop` | The game's shops, trading with this entity's inventory: buy, sell, stock, onPurchased. |
+| `skills` | `val skills: ScriptSkills` | The skills of this entity: level, points, rank, unlock, refund, activate, addXp, onUnlocked, onActivated. |
 | `state` | `val state: MutableMap<String, Any?>` | Values that survive hot reloads of this script instance. |
 | `stats` | `val stats: ScriptStats` | The attributes of this entity: get, base, setBase, addModifier, removeBySource, onChanged. |
 | `time` | `val time: ScriptTime` | Frame timing. |
-| `weapons` | `val weapons: ScriptWeapons` | The weapons this entity carries: give, fire, reload, switchTo, ammo, onFired, onHit. |
+| `weapons` | `val weapons: ScriptWeapons` | The weapons this entity carries: give, fire, reload, detonate, switchTo, ammo, onFired, onHit. |
 
 ## `Map`
 
@@ -1147,9 +1285,16 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | Member | Signature | Description |
 |--------|-----------|-------------|
 | `distance` | `var distance: Float` | Orbit distance from the target (m); negative, NaN or infinite values are ignored. |
+| `fov` | `var fov: Float` | Vertical field of view (degrees, 1 to 170) before speedFov; one the player picked in the options widens or narrows by as much. |
+| `lookAhead` | `var lookAhead: Float` | The view turns into a corner, to where the target heads in this many seconds; 0 = off. |
+| `lookAheadMax` | `var lookAheadMax: Float` | Most degrees the view turns for lookAhead, 0 to 45. |
+| `maxTrail` | `var maxTrail: Float` | Farthest the camera falls behind a fast target, beyond distance (m); 0 = no limit. |
 | `shake` | `fun shake(amount: Float): Boolean` | Adds 0..1 shake trauma (0.2 a bump, 0.5 a crash, 1 an explosion), capped at 1; false for a non-positive amount. |
+| `speedFov` | `var speedFov: Float` | Degrees the view widens by when the target moves at speedFovAt; 0 = off. |
+| `speedFovAt` | `var speedFovAt: Float` | Target speed (m/s) at which the whole speedFov is reached. |
 | `target` | `var target: ScriptEntity?` | Entity it follows (by name; give it a unique one), or null; setting it eases over to the new target. |
 | `trauma` | `val trauma: Float` | Shake left to play, 0 to 1; decays over time. |
+| `yawOffset` | `var yawOffset: Float` | Degrees the camera is turned round its target, + to the right: 180 looks back, 0 is its usual place. |
 
 ## `ScriptGame`
 
@@ -1508,6 +1653,31 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `sell` | `fun sell(shop: String, item: String, quantity: Int): Boolean` | Sells items from this entity's inventory back to a shop. |
 | `stock` | `fun stock(shop: String, item: String): Int` | What is left of an item in a shop: -1 when unlimited. |
 
+## `ScriptSkills`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `activate` | `fun activate(skill: String): Boolean` | Uses an active skill: its cost, cooldown and timed bonuses; false, with no change, when it is refused. |
+| `addPoints` | `fun addPoints(amount: Int): Unit` | Gives points to spend. |
+| `addXp` | `fun addXp(amount: Long): Unit` | Gives XP; it can pass several levels at once. |
+| `canActivate` | `fun canActivate(skill: String): String` | Empty when the skill can be used now, else why not: no_skills, unknown, passive, locked, cooldown or cost. |
+| `canUnlock` | `fun canUnlock(skill: String): String` | Empty when the next rank can be bought, else why not: no_skills, unknown, max_rank, excluded, locked_by_skill, level, quest or points. |
+| `cooldown` | `fun cooldown(skill: String): Float` | Seconds until a skill can be used again. |
+| `grant` | `fun grant(skill: String): Unit` | Gives one rank for free, whatever the skill requires; a refund never takes it back. |
+| `level` | `val level: Int` | The character's level, from 1. |
+| `of` | `fun of(entity: ScriptEntity): ScriptSkills` | The skills of another entity. |
+| `onActivated` | `fun onActivated(handler: (skill: String, rank: Int) -> Unit): Unit` | Calls the handler with each skill this entity uses and its rank, before a script update; removed with the script. |
+| `onLevelUp` | `fun onLevelUp(handler: (level: Int, points: Int) -> Unit): Unit` | Calls the handler with each level reached and the points it gave, before a script update; removed with the script. |
+| `onUnlocked` | `fun onUnlocked(handler: (skill: String, rank: Int) -> Unit): Unit` | Calls the handler with each skill that gains a rank and its new rank, before a script update; removed with the script. |
+| `points` | `val points: Int` | Points left to spend. |
+| `rank` | `fun rank(skill: String): Int` | The rank of a skill; 0 while it is locked. |
+| `refund` | `fun refund(skill: String): Boolean` | Takes back the last bought rank for its points; false when it cannot be, or another skill needs it. |
+| `respec` | `fun respec(tree: String): Boolean` | Takes back every bought rank of a tree, or of every tree when empty; false when nothing changed. |
+| `setSlot` | `fun setSlot(slot: String, skill: String): Unit` | Puts a skill on an input action (skill.slot1); an empty skill gives the slot back to the component's. |
+| `unlock` | `fun unlock(skill: String): Boolean` | Buys the next rank of a skill; false, with no change, when it is refused. |
+| `xp` | `val xp: Long` | XP gained since the current level was reached. |
+| `xpToNext` | `val xpToNext: Long` | XP still missing to the next level; 0 at the last one. |
+
 ## `ScriptStatModifier`
 
 | Member | Signature | Description |
@@ -1642,6 +1812,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 |--------|-----------|-------------|
 | `active` | `val active: String` | The id of the weapon in hand; empty when none. |
 | `ammo` | `fun ammo(weapon: String): ScriptWeaponAmmo` | The ammo of a weapon, or of the one in hand when empty. |
+| `detonate` | `fun detonate(): Unit` | Sets off, on the next update, every remote charge (C4) this entity has out, whatever weapon is in hand. |
 | `fire` | `fun fire(hold: Boolean): Unit` | Shoots on the next update as a trigger press; hold keeps it held for an automatic weapon. |
 | `give` | `fun give(weapon: String, ammo: Int): Boolean` | Adds a weapon and rounds of its ammo item to the inventory; false when nothing was given. |
 | `has` | `fun has(weapon: String): Boolean` | Whether the weapon is carried. |

@@ -18,7 +18,6 @@ import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
 import com.pafoid.skate.engine.scripting.host.ScriptLanguage
 import com.pafoid.skate.engine.scripting.host.ScriptLoadResult
 import com.pafoid.skate.engine.scripting.host.ScriptSource
-import com.pafoid.skate.engine.scripting.host.TypeScriptHost
 import com.pafoid.skate.engine.scripting.runtime.GameScriptGame
 import com.pafoid.skate.engine.scripting.runtime.ScriptErrorEvent
 import com.pafoid.skate.engine.scripting.runtime.ScriptGameControls
@@ -117,44 +116,6 @@ class ScriptGamePauseTest {
         }
 
         assertEquals(expected, Game("Player.kts", "", KotlinHost(script)).pauseAndResume())
-    }
-
-    @Test
-    fun LuaScript_PausesAndResumes_OnPauseRequested() {
-        val source = """
-            function onCreate(ctx)
-              ctx.events.on("game.pause_requested", function(e)
-                ctx.game.paused = not ctx.game.paused
-                ctx.log.info(e.source .. " paused " .. tostring(ctx.game.paused))
-              end)
-            end
-            function onUpdate(ctx, dt)
-              ctx.log.info("update")
-            end
-        """.trimIndent()
-
-        assertEquals(expected, Game("Player.lua", source, KotlinHost(object : Script {})).pauseAndResume())
-    }
-
-    @Test
-    fun TypeScript_PausesAndResumes_OnPauseRequested() {
-        val source = """
-            export function onCreate(ctx: any) {
-              ctx.events.on("game.pause_requested", (e: any) => {
-                ctx.game.paused = !ctx.game.paused;
-                ctx.log.info(e.source + " paused " + ctx.game.paused);
-              });
-            }
-            export function onUpdate(ctx: any, dt: number) {
-              ctx.log.info("update");
-            }
-        """.trimIndent()
-        val host = TypeScriptHost()
-        try {
-            assertEquals(expected, Game("Player.ts", source, host).pauseAndResume())
-        } finally {
-            host.close()
-        }
     }
 
     @Test

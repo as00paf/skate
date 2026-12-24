@@ -9,7 +9,6 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** CLI-19: a shot held against its baseline: tolerance, perceptual distance, masks, the share allowed, the diff. */
 class ImageCompareTest {
     private fun image(w: Int = 8, h: Int = 4, rgb: (Int, Int) -> Int): BufferedImage =
         BufferedImage(w, h, BufferedImage.TYPE_INT_RGB).also { img ->
@@ -52,7 +51,6 @@ class ImageCompareTest {
 
     @Test
     fun Perceptual_IgnoresChangesTheEyeBarelySees() {
-        // 10 levels of blue: over the channel tolerance, but a small perceived distance.
         val bluer = image { _, _ -> 0x80808A }
         assertFalse(ImageCompare.compare(grey, bluer).matches)
         assertTrue(ImageCompare.compare(grey, bluer, ImageCompare.Options(perceptual = 0.05)).matches)

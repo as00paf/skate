@@ -1,6 +1,8 @@
 package com.pafoid.skate.editor.operations
 
+import com.pafoid.skate.editor.operations.AssetOps.projectFile
 import com.pafoid.skate.engine.assets.cooked.ImportCache
+import com.pafoid.skate.engine.utils.AssetsPacker
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
@@ -19,14 +21,13 @@ object ImportCacheOps {
         override fun run(session: EditorSession, args: Unit): OpResult {
             val projectDir = projectDir(session)
             val root = File(projectDir, ImportCache.DIR)
-            val cache = ImportCache.shared(projectDir)
             val usage = CacheUsage.of(root)
             return OpResult.Ok(buildJsonObject {
                 put("path", root.absolutePath)
                 put("exists", root.isDirectory)
                 put("entries", usage.entries)
                 put("bytes", usage.bytes)
-                put("maxBytes", cache.maxBytes)
+                put("maxBytes", session.projects.importCacheBudget())
                 putJsonObject("kinds") {
                     usage.kinds.toSortedMap().forEach { (kind, k) ->
                         putJsonObject(kind) {
@@ -53,6 +54,7 @@ object ImportCacheOps {
             val root = File(projectDir, ImportCache.DIR)
             val usage = CacheUsage.of(root)
             ImportCache.shared(projectDir).clear()
+            AssetsPacker.forgetCookedTextures()
             if (root.exists()) throw OpFailure("Could not delete ${root.absolutePath}: a file is in use")
             return OpResult.Ok(buildJsonObject {
                 put("path", root.absolutePath)
@@ -62,10 +64,38 @@ object ImportCacheOps {
         }
     }
 
+    data class Reimport(val path: String)
+
+    val reimport = object : Operation<Reimport>(
+        "asset.reimport",
+        "Imports a model, texture or font again from its source file: deletes its import cache entry, so the next " +
+            "use or export cooks it again, and reloads it where it is loaded. Changes no project file; " +
+            "cannot be undone",
+        OpKind.FILE,
+        listOf(
+            OpParam("path", OpParamType.PATH, required = true, doc = "The asset's file, relative to the project"),
+        ),
+    ) {
+        override fun parse(args: OpArgs) = Reimport(args.string("path"))
+
+        override fun run(session: EditorSession, args: Reimport): OpResult {
+            val file = session.projectFile(args.path)
+            if (!file.isFile) throw OpFailure("File not found: ${args.path}")
+            val import = CookedImport.of(file)
+                ?: throw OpFailure("${file.name} is not a model, texture or font: there is nothing to import again")
+            val deleted = import.forget(projectDir(session), file)
+            import.reload(session.engine.assetsManager, file)
+            return OpResult.Ok(buildJsonObject {
+                put("kind", import.name.lowercase())
+                put("cacheEntryDeleted", deleted)
+            })
+        }
+    }
+
     private fun projectDir(session: EditorSession): File =
         session.projects.getProjectDirectory() ?: throw OpFailure("No project is open")
 
-    val all: List<Operation<*>> = listOf(stats, clear)
+    val all: List<Operation<*>> = listOf(stats, clear, reimport)
 }
 
 internal class CacheUsage(val kinds: Map<String, Kind>) {

@@ -13,7 +13,8 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -22,10 +23,11 @@ import org.junit.jupiter.api.Test
 import java.io.File
 
 class PinRootSystemTest {
-    private val james = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel("assets/Models/james.glb").skeleton!!
+    private val james = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true))
+        .loadModel("assets/Models/james.glb").skeleton.orFail()
 
     private fun load(path: String): Animation {
-        val file = File(EngineDefaults.REPO_ASSETS_DIR, EngineDefaults.logicalPath(path)!!)
+        val file = File(EngineDefaults.REPO_ASSETS_DIR, EngineDefaults.logicalPath(path).orFail())
         return SkAnimFormat.toAnimation(SkAnimFormat.decode(file.readText()), file.path)
     }
 
@@ -39,13 +41,13 @@ class PinRootSystemTest {
         assertFalse(animator.rootMotion.enabled, "the skater's Animator has no root motion")
         assert(animator.resolveController(LoggerService(), james, loadClip = ::load))
         animator.play("climb_up")
-        val root = RootBone.resolve(james)!!
+        val root = RootBone.resolve(james).orFail()
         val rest = root.restModel.getTranslation(Vector3f())
-        val pose = go.getComponent<SkeletonComponent>()!!.pose
+        val pose = go.requireComponent<SkeletonComponent>().pose
         repeat(200) {
             system.update(1f / 60f)
             if (it > 20) assertEquals(0f, pose.globalTransforms[root.index].getTranslation(Vector3f()).distance(rest), 0.01f, "frame $it")
         }
-        assertEquals("climb_up", animator.stateMachine!!.currentState)
+        assertEquals("climb_up", animator.stateMachine.orFail().currentState)
     }
 }

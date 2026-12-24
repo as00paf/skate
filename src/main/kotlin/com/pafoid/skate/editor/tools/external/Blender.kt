@@ -35,7 +35,6 @@ class BlenderLocator(
     @Volatile
     private var cached: List<BlenderInstall>? = null
 
-    /** Every usable install, best first: the setting wins, then the newest version. Blocking (runs processes). */
     fun find(): List<BlenderInstall> = cached ?: probeAll().also { cached = it }
 
     fun best(): BlenderInstall? = find().firstOrNull()
@@ -85,7 +84,6 @@ class BlenderLocator(
         const val EXE = "blender.exe"
         private val REG_DEFAULT = Regex("""\(Default\)\s+REG_(?:EXPAND_)?SZ\s+(.+)$""")
 
-        /** `"C:\...\blender-launcher.exe" "%1"` → `C:\...\blender.exe` (the launcher opens a console-less UI). */
         fun executableFromCommand(command: String): File? {
             val path = Regex("^\"([^\"]+)\"").find(command.trim())?.groupValues?.get(1)
                 ?: command.trim().substringBefore(' ').takeIf { it.isNotBlank() }
@@ -104,16 +102,13 @@ sealed interface BlenderAvailability {
 }
 
 sealed interface BlenderTestResult {
-    /** [install] is the typed path, or the best automatic find when no path was typed. */
     data class Found(val install: BlenderInstall) : BlenderTestResult
 
-    /** [path] is not Blender [BlenderVersion.MINIMUM]+; imports would use [install] instead. */
     data class PathUnusable(val path: String, val install: BlenderInstall) : BlenderTestResult
 
     data class NotFound(val path: String?) : BlenderTestResult
 
     companion object {
-        /** [best] is what a [BlenderLocator] whose setting is [path] returns. */
         fun of(path: String?, best: BlenderInstall?): BlenderTestResult {
             val typed = path?.takeIf { it.isNotBlank() }
             return when {
@@ -125,10 +120,6 @@ sealed interface BlenderTestResult {
     }
 }
 
-/**
- * The Blender command line: background, factory settings (no user add-ons or preferences), Python errors become a
- * non-zero exit.
- */
 object BlenderCommand {
     val FORBIDDEN = setOf("-y", "--enable-autoexec")
 

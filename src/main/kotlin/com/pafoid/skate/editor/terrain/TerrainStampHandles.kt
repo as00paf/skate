@@ -15,7 +15,6 @@ object TerrainStampHandles {
 
     enum class Handle { CENTER, WIDTH, DEPTH, RADIUS, YAW }
 
-    /** Distance of the yaw knob beyond the footprint's +Z edge (m). */
     const val YAW_KNOB_GAP = 2f
     const val MIN_SIZE = 0.5f
 
@@ -49,7 +48,6 @@ object TerrainStampHandles {
     fun pick(s: TerrainStamp, point: Vector3f, tolerance: Float): Handle? =
         handles(s).map { (h, p) -> h to xzDistance(p, point) }.filter { it.second <= tolerance }.minByOrNull { it.second }?.first
 
-    /** [s] after dragging [handle] to [point] (terrain-local ground point). The centre keeps its height. */
     fun drag(s: TerrainStamp, handle: Handle, point: Vector3f): TerrainStamp {
         val dx = point.x - s.x; val dz = point.z - s.z
         return when (handle) {
@@ -57,7 +55,6 @@ object TerrainStampHandles {
             Handle.WIDTH -> s.copy(width = max(MIN_SIZE, 2f * abs(dx * axisX(s.yaw).x + dz * axisX(s.yaw).z)))
             Handle.DEPTH -> s.copy(depth = max(MIN_SIZE, 2f * abs(dx * axisZ(s.yaw).x + dz * axisZ(s.yaw).z)))
             Handle.RADIUS -> s.copy(radius = max(MIN_SIZE * 0.5f, sqrt(dx * dx + dz * dz)))
-            // The knob sits on +Z: yaw is the angle of (dx, dz) from +Z about +Y
             Handle.YAW -> s.copy(yaw = Math.toDegrees(atan2(dx.toDouble(), dz.toDouble())).toFloat())
         }
     }
@@ -77,10 +74,6 @@ object TerrainStampHandles {
         }
     }
 
-    /**
-     * "Flatten terrain under": a RECT FLATTEN stamp covering the world-space bounding spheres [bounds] (centre, radius)
-     * plus [margin], flattened to their lowest point, in the frame of a terrain at [terrainPosition].
-     */
     fun flattenUnder(bounds: List<Pair<Vector3f, Float>>, terrainPosition: Vector3f, margin: Float = 1f, falloff: Float = 4f): TerrainStamp? {
         if (bounds.isEmpty()) return null
         var minX = Float.MAX_VALUE; var minY = Float.MAX_VALUE; var minZ = Float.MAX_VALUE

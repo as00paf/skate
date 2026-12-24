@@ -6,6 +6,7 @@ import com.pafoid.skate.editor.systems.CommandClock
 import com.pafoid.skate.engine.ecs.components.AiComponent
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.CameraFocusComponent
+import com.pafoid.skate.engine.ecs.components.ClothComponent
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.EquipmentComponent
 import com.pafoid.skate.engine.ecs.components.FoliageComponent
@@ -21,14 +22,6 @@ import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import java.lang.reflect.Field
 import java.util.IdentityHashMap
 
-/**
- * Undo for every inspector, free of ImGui so it can be tested.
- *
- * Many inspectors write widget values straight into the component so the viewport updates while a slider moves.
- * [track] snapshots the component's saved value fields around its inspector call and remembers, per field, the
- * value from before the gesture. [settle] turns each finished gesture (no widget active any more) into one edit,
- * which is published and run as an undoable command.
- */
 class InspectorEditTracker(private val clock: () -> Long = { CommandClock.value }) {
 
     data class Edit(val component: Component, val changes: Map<Field, Change>)
@@ -48,7 +41,6 @@ class InspectorEditTracker(private val clock: () -> Long = { CommandClock.value 
             val new = after[field]
             if (old == new) continue
             val changes = pending.getOrPut(component) { LinkedHashMap() }
-            // `in`, not `?.before ?: old`: a gesture that started from null must keep null as its before value.
             val first = if (field in changes) changes.getValue(field).before else old
             changes[field] = Change(first, new)
         }
@@ -66,37 +58,24 @@ class InspectorEditTracker(private val clock: () -> Long = { CommandClock.value 
     }
 
     companion object {
-        /** Fields that are saved but are preview state, not edits. */
         val IGNORED: Map<Class<*>, Set<String>> = mapOf(
             Animator::class.java to setOf("currentTime", "previousTime", "isPlaying", "blendTime"),
         )
 
-        /**
-         * Components with a dedicated inspector that writes lists or nested objects straight into the component, so
-         * their structured fields are snapshotted too (as the reflected inspector's are): the terrain's recipe, layers,
-         * biomes and climate; locomotion's animations map and preset loads; the vehicle's wheel list, which viewport
-         * wheel handles write while dragged (its inspector's own edits are commands, so they are not recorded twice);
-         * an IkSetup's chains (add, remove, reorder, presets); a camera focus's viewpoints.
-         */
         val STRUCTURED: Set<Class<*>> = setOf(
             TerrainComponent::class.java,
             LocomotionComponent::class.java,
             VehicleComponent::class.java,
             IkSetup::class.java,
             CameraFocusComponent::class.java,
-            // Its inspector draws the tuning sections (spotCamera, push, ride...) through the generic rows, which write
-            // nested objects in place
             SkateStateComponent::class.java,
-            // The Foliage inspector adds, removes, moves and edits layers in place
             FoliageComponent::class.java,
-            // The Ocean inspector adds, removes and drags waves and picks the material in place
             OceanComponent::class.java,
-            // Resistances, inventory slots and worn items are edited in place by their pickers
             HealthComponent::class.java,
             InventoryComponent::class.java,
             EquipmentComponent::class.java,
-            // The Enemy AI inspector replaces its nested tuning (a profile) in place
             AiComponent::class.java,
+            ClothComponent::class.java,
         )
 
         val shared = InspectorEditTracker()

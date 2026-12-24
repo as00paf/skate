@@ -63,7 +63,13 @@ class ClothSystem(
         val offsets = FloatArray(driver.topology.particleCount * 3)
     }
 
-    internal fun solverOf(cloth: ClothComponent): ClothSolver? = states[cloth]?.solver
+    /** The solver of a cloth the last update saw: its topology, targets and body capsules. */
+    fun solverOf(cloth: ClothComponent): ClothSolver? = states[cloth]?.solver
+
+    /** Builds [cloth] again on the next update, with rest lengths from its object's scale then. */
+    fun rebuild(cloth: ClothComponent) {
+        states.remove(cloth)
+    }
 
     override fun update(dt: Float) {
         frame.dt = elapsed(dt)

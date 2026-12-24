@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.assetBrowser
 
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -28,7 +29,7 @@ class ModelThumbnailDiskCacheTest {
         assertTrue(cache.store(car, pixels, 2, 2))
         MemoryUtil.memFree(pixels)
         assertEquals(cache.fileFor(car), cache.cached(car))
-        assertEquals(0, File(dir, "cache").listFiles { f -> f.name.endsWith(".tmp") }!!.size)
+        assertEquals(0, File(dir, "cache").listFiles { f -> f.name.endsWith(".tmp") }.orFail().size)
     }
 
     @Test

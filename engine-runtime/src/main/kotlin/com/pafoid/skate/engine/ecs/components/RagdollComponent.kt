@@ -63,6 +63,10 @@ data class RagdollComponent(
     @Transient
     internal var boneOwner: GameObject? = null
 
+    /** The bones let characters through ([IPhysics3D.setPassable]). */
+    @Transient
+    internal var bonesPassable = false
+
     /** True once the bones exist (built by the physics system, or supplied by code). */
     @Transient
     var bonesBuilt = false
@@ -106,6 +110,7 @@ data class RagdollComponent(
         boneBodies.clear()
         joints.clear()
         boneOwner = null
+        bonesPassable = false
         bonesBuilt = false
         boundBodyCount = -1
         boundJointCount = -1

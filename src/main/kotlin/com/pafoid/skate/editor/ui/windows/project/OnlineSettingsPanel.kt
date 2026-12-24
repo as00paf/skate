@@ -22,12 +22,6 @@ import imgui.flag.ImGuiTableColumnFlags
 import imgui.flag.ImGuiTableFlags
 import imgui.type.ImString
 
-/**
- * Project Settings > Online: the Skate online service's URL, the game's id on it, the leaderboard backend and the
- * declared leaderboards. Every change runs `project.setOnlineSettings` (through
- * `EditorViews.project.edit`), which refuses settings with problems, so edits that leave a problem stay
- * in an unsaved draft until it is fixed.
- */
 class OnlineSettingsPanel(
     private val strings: StringManager,
     private val project: () -> Project?,
@@ -40,7 +34,6 @@ class OnlineSettingsPanel(
     private val minBuffers = ArrayList<ImString>()
     private val maxBuffers = ArrayList<ImString>()
 
-    /** Field being typed in ("url", "id3", "min3"...); its buffer is not overwritten from the settings meanwhile. */
     private var editingField: String? = null
 
     fun render() {
@@ -194,10 +187,6 @@ class OnlineSettingsPanel(
 
 private data class FieldLook(val hint: String = "", val tooltipKey: String? = null, val numeric: Boolean = false)
 
-/**
- * The panel's unsaved edits. An edit with no problem is published (and clears the draft); one with a problem is kept
- * here, shown instead of the saved settings, because `project.setOnlineSettings` would refuse it.
- */
 internal class OnlineSettingsDraft(private val publish: (OnlineSettings) -> Unit) {
     var pending: OnlineSettings? = null
         private set
@@ -218,7 +207,6 @@ internal class OnlineSettingsDraft(private val publish: (OnlineSettings) -> Unit
     }
 }
 
-/** Adds a board with the first free id `board1`, `board2`..., so the settings stay usable. */
 internal fun OnlineSettings.withBoardAdded(): OnlineSettings {
     val taken = leaderboards.map { it.id }.toSet()
     val id = generateSequence(1) { it + 1 }.map { "board$it" }.first { it !in taken }
@@ -231,7 +219,6 @@ internal fun OnlineSettings.withBoard(index: Int, board: OnlineBoard): OnlineSet
 internal fun OnlineSettings.withoutBoard(index: Int): OnlineSettings =
     copy(leaderboards = leaderboards.filterIndexed { i, _ -> i != index })
 
-/** A score bound typed in a field: a whole number (negative allowed), or null to keep the saved one. */
 internal fun scoreEdit(text: String): Long? = text.trim().takeIf { Regex("-?\\d+").matches(it) }?.toLongOrNull()
 
 fun onlineIssueKey(issue: OnlineSettingsIssue): String = when (issue) {

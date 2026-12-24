@@ -5,7 +5,6 @@ import com.pafoid.skate.editor.vcs.auth.RemoteUrls
 object BranchPopupModel {
     enum class Action { UPDATE, PUSH, COMMIT, CHANGES, RESOLVE, ABORT_MERGE, HISTORY, NEW_BRANCH, REMOTE, SIGN_IN, INITIALIZE, CLONE }
 
-    /** One action row. [reasonKey] says why a disabled row is disabled (shown as its tooltip). */
     data class Entry(val action: Action, val enabled: Boolean, val reasonKey: String? = null, val count: Int = 0)
 
     data class BranchRow(val name: String, val current: Boolean)
@@ -26,7 +25,6 @@ object BranchPopupModel {
         }
         val playRefusal = VcsStatusModel.actionRefusal(false, playing, false)
         return buildList {
-            // Update (pull) shows how many commits are behind, Push how many are ahead.
             val tracking = state.branches?.tracking
             if (state.origin == null) {
                 add(Entry(Action.UPDATE, false, "vcs.popup.needs_remote"))
@@ -40,12 +38,10 @@ object BranchPopupModel {
             add(gate(Action.COMMIT, state.entries.count { it.change.kind != ChangeKind.CONFLICTING }, playRefusal))
             add(Entry(Action.CHANGES, true))
             if (state.hasConflicts) add(Entry(Action.RESOLVE, true, count = state.conflicts.size))
-            // A merge in progress, from the menu or a conflicting Update Project, can be abandoned
             if (state.merging != null) add(gate(Action.ABORT_MERGE, refusal = playRefusal))
             add(Entry(Action.HISTORY, true))
             add(gate(Action.NEW_BRANCH, refusal = playRefusal ?: "vcs.error.no_commits".takeIf { state.history.isEmpty() }))
             add(gate(Action.REMOTE, refusal = playRefusal))
-            // Sign in only makes sense for an HTTPS remote; SSH keys come in phase 3.
             signInHost(state)?.let { add(Entry(Action.SIGN_IN, true)) }
         }
     }
@@ -61,10 +57,8 @@ object BranchPopupModel {
             .map { BranchRow(it, it == b.current) }
     }
 
-    /** Enter in the search box checks out the branch when exactly one other branch matches. */
     fun enterTarget(rows: List<BranchRow>): String? = rows.singleOrNull()?.takeIf { !it.current }?.name
 
-    /** Why checking out another branch is refused right now, or null (the handler checks again). */
     fun checkoutRefusal(state: VcsSession.State, playing: Boolean, unsavedScenes: Boolean): String? = when {
         state.busy -> "vcs.busy"
         else -> VcsStatusModel.actionRefusal(true, playing, unsavedScenes)
@@ -80,7 +74,6 @@ object BranchPopupModel {
             ?: "vcs.error.uncommitted_changes_merge".takeIf { state.changes.any { it.kind != ChangeKind.UNTRACKED } }
     }
 
-    /** Why deleting [branch] is refused, or null. JGit still refuses unmerged branches when it runs. */
     fun deleteRefusal(state: VcsSession.State, branch: String, playing: Boolean): String? = when {
         state.busy -> "vcs.busy"
         branch == state.branches?.current -> "vcs.popup.delete_current"

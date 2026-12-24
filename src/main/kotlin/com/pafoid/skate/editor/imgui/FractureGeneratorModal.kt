@@ -12,10 +12,6 @@ import imgui.type.ImInt
 import java.io.File
 import kotlin.random.Random
 
-/**
- * The fracture generator's choices: piece count, seed, interior material (by index into the model's [materials], -1 for
- * the surface's own) and whether a base stays.
- */
 class FractureGeneratorDraft(val materials: List<String>) {
     var pieces = FractureGenerator.DEFAULT_PIECES
         set(value) { field = value.coerceIn(FractureGenerator.MIN_PIECES, FractureGenerator.MAX_PIECES) }
@@ -47,11 +43,6 @@ class FractureGeneratorDraft(val materials: List<String>) {
     }
 }
 
-/**
- * Asset Browser › Generate Fracture…: the generator's settings for one model, a Preview that cuts it without saving and
- * reports the pieces, and Generate, which runs [FractureBakes.generate] (it saves
- * `<model>_fractured.obj` and its `.skfracture`, one undo step).
- */
 class FractureGeneratorModal(
     strings: StringManager,
     private val generateFile: (File, FractureGenerator.Settings) -> Unit = { file, settings ->
@@ -156,7 +147,6 @@ class FractureGeneratorModal(
 
     override fun buttons() = listOf(
         FooterButton("btn.cancel", FooterButton.Role.CANCEL) { model = null },
-        // Not a closing button: the popup closes only once the cut succeeded (a refused model keeps it open with the reason)
         FooterButton(KEY_GENERATE, FooterButton.Role.PRIMARY, enabled = source?.mesh != null, closes = false) {
             if (generate()) ImGui.closeCurrentPopup()
         },

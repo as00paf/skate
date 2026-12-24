@@ -489,6 +489,9 @@ class AssetsPacker(
             return prettyJson.encodeToString(JsonObject.serializer(), patched).toByteArray(Charsets.UTF_8)
         }
 
+        /** Drops the in-memory textures of earlier exports, which would otherwise answer before the [ImportCache]. */
+        fun forgetCookedTextures() = COOKED_TEXTURES.clear()
+
         fun defaultOutputDir(project: Project): File = File(File(project.projectPath).parentFile, BUILDS_DIR)
 
         /** [ImportCache.shared]: the editor and export use one instance per project. */

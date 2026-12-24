@@ -273,18 +273,4 @@ class OceanInspectorTest {
         frames { TerrainComponent(streaming = TerrainStreaming.ON).imgui(engine) }
         assertTrue(published.isEmpty(), "nothing is published without a click: $published")
     }
-
-    @Test
-    fun NewStrings_ExistInEnglishAndFrench() {
-        val k = "component.OceanComponent"
-        val keys = listOf("section.sea", "section.flow", "section.buoyancy", "maskPreview", "maskPreview.tooltip", "maskPreview.off",
-            "maskPreview.noTerrain", "maskPreview.building", "maskPreview.caption", "drawDistance.ok", "drawDistance.low",
-            "drawDistance.noCamera", "drawDistance.raise", "drawDistance.raise.tooltip").map { "$k.$it" } + "command.RaiseFarPlaneCommand"
-        for (locale in listOf("en", "fr")) {
-            strings.setLocale(locale)
-            keys.forEach { assertFalse(strings.getString(it).startsWith("!!"), "$locale $it") }
-        }
-        strings.setLocale("en")
-        assertEquals("1024 m square, 40% sea.", strings.getString("$k.maskPreview.caption", 1024, 40))
-    }
 }

@@ -48,7 +48,6 @@ class SearchEngine(
                 try {
                     provider.search(query)
                 } catch (e: Exception) {
-                    // Log and continue with the other providers
                     logger.logEditor("Search provider ${provider.javaClass.simpleName} failed: ${e.message}", LogLevel.ERROR)
                     emptyList<SearchResult>()
                 }

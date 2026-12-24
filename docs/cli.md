@@ -281,6 +281,14 @@ Imports a downloaded asset store variant from the project's staging folder into 
 |--------|------|----------|-------------|
 | `--request` | json | yes | {providerId, sourceId, revision?, title, kind?, sourceUrl?, license? (SPDX or alias), authors?, variant, format, stagingDir (under .skate/cache/store/), entries: [{stagedPath, targetPath}], material?: {name, textures}, modifications?} |
 
+#### `asset.reimport` (file)
+
+Imports a model, texture or font again from its source file: deletes its import cache entry, so the next use or export cooks it again, and reloads it where it is loaded. Changes no project file; cannot be undone
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--path` | path | yes | The asset's file, relative to the project |
+
 #### `asset.replaceWithEngine` (edit)
 
 Overwrites project copies of engine defaults with the engine's version
@@ -384,6 +392,40 @@ Deletes the project's import cache (.skate/cache/import): every cooked entry and
 #### `cache.stats` (query)
 
 Reports the project's import cache (.skate/cache/import): its path, entries and bytes, per kind, and its size budget
+
+### cloth
+
+#### `cloth.applyPreset` (edit)
+
+Sets every cloth setting of a ClothComponent, or of an equipment item's file, to a preset, as one undo step. Jacket, shirt, cape and skirt are for items skinned to a humanoid; flag also suits a plain ClothComponent
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--preset` | string | yes | JACKET\|SHIRT\|CAPE\|SKIRT\|FLAG |
+| `--scene` | string | no | Scene name, with 'entity' |
+| `--entity` | entity | no | Entity path, Parent/Child, of an entity with a ClothComponent |
+| `--item` | path | no | An .item.json file relative to the project folder, instead of 'scene' and 'entity' |
+
+#### `cloth.inspect` (query)
+
+Builds the cloth of an entity's ClothComponent, of the items a character wears, or of an item file (on the garment's own skeleton, so its collider bones are not checked), and reports particles, pinned bones, constraints, palette bones against the phones' limit, and problems such as no vertices below the cut
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | no | Scene name, with 'entity' |
+| `--entity` | entity | no | Entity path, Parent/Child: one with a ClothComponent, or a character wearing cloth items |
+| `--slot` | string | no | Only this equipment slot (default: every worn cloth item) |
+| `--item` | path | no | An .item.json file relative to the project folder, instead of 'scene' and 'entity' |
+
+#### `cloth.rebuild` (query)
+
+Rebuilds the cloth of an entity's ClothComponent (rest lengths from its scale now) or puts the cloth items a character wears on again from their files, then reports as cloth.inspect does. Only the running editor shows clothes in its scene; elsewhere 'rebuilt' is false and the report is the check
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | yes | Scene name |
+| `--entity` | entity | yes | Entity path, Parent/Child |
+| `--slot` | string | no | Only this equipment slot (default: every worn cloth item) |
 
 ### code
 
@@ -620,7 +662,7 @@ Creates a UI element (and a canvas when the scene has none)
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--scene` | string | yes | Scene name |
-| `--kind` | string | yes | CANVAS, PANEL, TEXT, IMAGE, BUTTON, SLIDER, PROGRESS_BAR, LIST, TEXT_INPUT, MAP, MAP_MARKER, PAUSE_MENU, INVENTORY_SCREEN, CONTAINER_SCREEN |
+| `--kind` | string | yes | CANVAS, PANEL, TEXT, IMAGE, BUTTON, SLIDER, PROGRESS_BAR, LIST, TEXT_INPUT, MAP, MAP_MARKER, PAUSE_MENU, INVENTORY_SCREEN, CONTAINER_SCREEN, SKILL_TREE, SKILL_BAR |
 | `--parent` | entity | no | Parent UI object path |
 
 #### `entity.delete` (edit)
@@ -1239,6 +1281,14 @@ Window and executable icon; an image outside the project is copied into Assets/T
 |--------|------|----------|-------------|
 | `--path` | path | yes | Image file, or an engine default reference |
 
+#### `project.setIncludeVideoExport` (edit)
+
+Whether Windows, Linux and macOS exports ship the FFmpeg program and its notices, which H.264 replay videos need; without it a game saves large Motion JPEG videos
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--include` | bool | yes | true ships FFmpeg |
+
 #### `project.setLanguages` (edit)
 
 Languages the exported game offers (supportedLanguages) and the one it starts in
@@ -1332,6 +1382,14 @@ Seed of the project's random streams (procedural content, gameplay)
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--seed` | string | yes | 64-bit integer (a string, so large seeds survive) |
+
+#### `project.setReplaySettings` (edit)
+
+What scenes with a Replay component record and how videos of replays are exported
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--settings` | json | yes | The whole replay block, as in the .skateproject file: seconds (5 to 300) and recordRate (10 to 120) that a scene records unless its Replay component sets its own, preset (SHARE\|SMOOTH\|SMALL), hud, outputFolder (blank: the player's Videos folder; relative: inside it), exportSeconds (1 to 300); numbers are clamped and a missing field gets its default |
 
 #### `project.setSceneTest` (edit)
 
@@ -1642,7 +1700,7 @@ Renames an open scene, its file and its entry in the project's scene list
 
 #### `scene.run` (query)
 
-Plays a copy of a scene headless for some frames as the game does (physics, gameplay systems and scripts) and reports engine stats and the end position of tracked entities; fails when the game's code (Code/) or a script does not compile or throws. The scene is not changed. ctx.scene.restart() restores the current scene as the game does; saves go to a temporary folder, never the player's, and each run starts with no save slot, achievement, quest, currency or shop progress. ctx.leaderboards answer from an empty local board in that folder, or from the test service SKATE_ONLINE_URL names; never the project's own service. With 'clients' it runs a host and that many clients of the scene over an in-process network (no sockets) and reports PASS/FAIL lines under 'net'; it fails when a client did not connect or a peer did not load the host's scene
+Plays a copy of a scene headless for some frames as the game does (physics, gameplay systems and scripts) and reports engine stats and the end position of tracked entities; fails when the game's code (Code/) or a script does not compile or throws. The scene is not changed. ctx.scene.restart() restores the current scene as the game does; saves go to a temporary folder, never the player's, and each run starts with no save slot, achievement, quest, skill, currency or shop progress. ctx.leaderboards answer from an empty local board in that folder, or from the test service SKATE_ONLINE_URL names; never the project's own service. With 'clients' it runs a host and that many clients of the scene over an in-process network (no sockets) and reports PASS/FAIL lines under 'net'; it fails when a client did not connect or a peer did not load the host's scene
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
@@ -1717,6 +1775,61 @@ Replaces the game's shops with a whole set ({"shops": [...]}, as the .shops file
 #### `shop.list` (query)
 
 The game's shops with their entries: item, price, stock left and sell-back share
+
+### skills
+
+#### `skills.define` (edit)
+
+Replaces the game's skill trees with a whole skill set ({"trees": [...], "skills": [...], "levels": {...}}, as the .skills file holds it) and writes the file; refused with the reasons when invalid; ranks of a removed skill are dropped and their points returned; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--set` | json | yes | The whole skill set |
+
+#### `skills.grant` (edit)
+
+Gives a profile XP, points, or one rank of a skill for free and without its requirements; at least one of them; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--xp` | int | no | XP to add; it can pass several levels |
+| `--points` | int | no | Skill points to add |
+| `--skill` | string | no | Skill id that gets one free rank |
+| `--profile` | string | no | Whose progress, as a Skills component names it (default: player) |
+
+#### `skills.list` (query)
+
+The game's skill trees and skills, with a profile's level, XP, points and ranks; 'refusal' says why the next rank cannot be unlocked (unknown|max_rank|excluded|locked_by_skill|level|quest|points) and is left out when it can
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--profile` | string | no | Whose progress, as a Skills component names it (default: player) |
+
+#### `skills.refund` (edit)
+
+Takes back the last bought rank of a skill for the points it cost; refused for a granted rank and while another unlocked skill needs it; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--skill` | string | yes | Skill id, as skills.list shows it |
+| `--profile` | string | no | Whose progress, as a Skills component names it (default: player) |
+
+#### `skills.reset` (edit)
+
+Clears a profile: its level, XP, points, ranks, slots and cooldowns; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--profile` | string | no | Whose progress, as a Skills component names it (default: player) |
+
+#### `skills.unlock` (edit)
+
+Buys the next rank of a skill with a profile's points, under the rules of the game; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--skill` | string | yes | Skill id, as skills.list shows it |
+| `--profile` | string | no | Whose progress, as a Skills component names it (default: player) |
 
 ### stats
 

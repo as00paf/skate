@@ -24,10 +24,6 @@ object StringListEdit {
     fun set(list: List<String>, index: Int, value: String): List<String> =
         if (index !in list.indices || list[index] == value) list else list.toMutableList().apply { this[index] = value }
 
-    /**
-     * Writes [new] back: a mutable [current] is refilled in place (code holding the list sees the change, and a `val`
-     * field keeps working); a read-only one is replaced through [set].
-     */
     @Suppress("UNCHECKED_CAST")
     fun apply(current: Any?, new: List<String>, set: (List<String>) -> Unit) {
         if (current is ArrayList<*>) (current as ArrayList<String>).apply { clear(); addAll(new) }
@@ -35,10 +31,6 @@ object StringListEdit {
     }
 }
 
-/**
- * The inspector widget for a `List<String>` field: a collapsible header with the count, then one row per item with move
- * up, move down, remove and a text box, and an add button.
- */
 object StringListEditor {
     internal val lastRects = LinkedHashMap<String, FloatArray>()
 

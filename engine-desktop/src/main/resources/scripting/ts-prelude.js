@@ -219,13 +219,27 @@ globalThis.__skateHandler = function (name) {
         };
     }
 
-    // Follow camera: target (an entity or null), distance, trauma; shake(amount 0..1).
+    // Follow camera: target (an entity or null), distance, fov, yawOffset, the speed and corner view, trauma; shake(amount 0..1).
     function followCamera(c) {
         return {
             get target() { const t = c.getTarget(); return t ? entity(t) : null; },
             set target(v) { c.setTarget(v && v[host] ? v[host] : null); },
             get distance() { return c.getDistance(); },
             set distance(v) { c.setDistance(Number(v)); },
+            get fov() { return c.getFov(); },
+            set fov(v) { c.setFov(Number(v)); },
+            get yawOffset() { return c.getYawOffset(); },
+            set yawOffset(v) { c.setYawOffset(Number(v)); },
+            get speedFov() { return c.getSpeedFov(); },
+            set speedFov(v) { c.setSpeedFov(Number(v)); },
+            get speedFovAt() { return c.getSpeedFovAt(); },
+            set speedFovAt(v) { c.setSpeedFovAt(Number(v)); },
+            get lookAhead() { return c.getLookAhead(); },
+            set lookAhead(v) { c.setLookAhead(Number(v)); },
+            get lookAheadMax() { return c.getLookAheadMax(); },
+            set lookAheadMax(v) { c.setLookAheadMax(Number(v)); },
+            get maxTrail() { return c.getMaxTrail(); },
+            set maxTrail(v) { c.setMaxTrail(Number(v)); },
             get trauma() { return c.getTrauma(); },
             shake: (amount) => c.shake(Number(amount)),
         };
@@ -533,6 +547,7 @@ globalThis.__skateHandler = function (name) {
             shop: shopOf(c.getShop()),
             achievements: achievementsOf(c.getAchievements()),
             weapons: weaponsOf(c.getWeapons()),
+            skills: skillsOf(c.getSkills()),
         };
     };
 
@@ -722,6 +737,34 @@ globalThis.__skateHandler = function (name) {
         };
     }
 
+    function skillsOf(s) {
+        return {
+            get level() { return s.getLevel(); },
+            get xp() { return Number(s.getXp()); },
+            get xpToNext() { return Number(s.getXpToNext()); },
+            get points() { return s.getPoints(); },
+            rank: (skill) => s.rank(String(skill)),
+            canUnlock: (skill) => s.canUnlock(String(skill)),
+            unlock: (skill) => s.unlock(String(skill)),
+            refund: (skill) => s.refund(String(skill)),
+            respec: (tree = '') => s.respec(String(tree)),
+            grant: (skill) => { s.grant(String(skill)); },
+            addXp: (amount) => { s.addXp(whole(amount)); },
+            addPoints: (amount) => { s.addPoints(whole(amount)); },
+            activate: (skill) => s.activate(String(skill)),
+            canActivate: (skill) => s.canActivate(String(skill)),
+            cooldown: (skill) => s.cooldown(String(skill)),
+            setSlot: (slot, skill = '') => { s.setSlot(String(slot), String(skill)); },
+            of: (target) => {
+                if (!target || !target[host]) throw new TypeError('ctx.skills.of: entity expected');
+                return skillsOf(s.of(target[host]));
+            },
+            onUnlocked: (handler) => { s.onUnlocked((skill, rank) => { handler(skill, rank); }); },
+            onLevelUp: (handler) => { s.onLevelUp((level, points) => { handler(level, points); }); },
+            onActivated: (handler) => { s.onActivated((skill, rank) => { handler(skill, rank); }); },
+        };
+    }
+
     // JS has no integer type: amounts drop their fraction, as in Lua (+ 0 turns -0 into 0).
     const whole = (n) => Math.trunc(n) + 0;
 
@@ -763,6 +806,7 @@ globalThis.__skateHandler = function (name) {
             fire: (hold = false) => { w.fire(!!hold); },
             releaseFire: () => { w.releaseFire(); },
             reload: () => { w.reload(); },
+            detonate: () => { w.detonate(); },
             switchTo: (weapon) => w.switchTo(String(weapon)),
             ammo: (weapon = '') => {
                 const a = w.ammo(String(weapon));

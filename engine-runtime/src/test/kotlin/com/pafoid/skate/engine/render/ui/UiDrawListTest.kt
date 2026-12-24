@@ -66,11 +66,9 @@ class UiDrawListTest {
         l.drawNineSlice(10f, 20f, 100f, 60f, tex(), NineSliceInsets(10, 10, 10, 10))
         assertEquals(9, l.quadCount)
         val v = l.vertexData
-        // first quad is the top-left corner: 10x10 at (10,20); uv 0..1/3
         assertEquals(10f, v[0]); assertEquals(20f, v[1])
         assertEquals(20f, v[10]) // right edge x
         assertEquals(1f / 3f, v[16], 1e-6f)
-        // last quad's bottom-right vertex reaches the panel corner (110, 80)
         val last = 8 * 4 * 10
         assertEquals(110f, v[last + 20]); assertEquals(80f, v[last + 21])
     }
@@ -97,7 +95,6 @@ class UiDrawListTest {
         val l = UiDrawList()
         val font = GridFont(tex(), 16, 16, 0)
         val insets = NineSliceInsets(4, 4, 4, 4)
-        // Text clipped to the panel interior
         l.drawNineSlice(0f, 0f, 40f, 20f, tex(), insets)
         l.pushScissor(4, 4, 32, 12)
         l.drawText(font, "HELLO WORLD", 4f, 4f, 8f, 8f)

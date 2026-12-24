@@ -2,7 +2,6 @@ package com.pafoid.skate.editor.gizmos
 
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.utils.AssetsPacker
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -14,7 +13,6 @@ data class EditorCameraState(
     val orthographic: Boolean,
     val zoom: Float,
     val fov: Float,
-    /** Null in files written before Frame All could push it out. */
     val farPlane: Float? = null,
 ) {
     fun applyTo(camera: CameraComponent, transform: Transform) {
@@ -47,7 +45,6 @@ class EditorCameraMemory(
         return states[scene]
     }
 
-    /** Stores the current scene's camera, then restores [scene]'s, or runs [otherwise] when it has none saved. */
     fun switchTo(scene: String, otherwise: () -> Unit = {}) {
         ensureLoaded()
         if (scene == currentScene) return
@@ -57,7 +54,6 @@ class EditorCameraMemory(
         save()
     }
 
-    /** Restores [scene]'s camera, or runs [otherwise] when the scene has none saved. */
     fun restore(scene: String, otherwise: () -> Unit = {}) {
         val state = stateOf(scene)
         if (state != null) state.applyTo(camera(), transform()) else otherwise()
@@ -113,7 +109,6 @@ class EditorCameraMemory(
     }
 
     companion object {
-        /** Hidden, so [AssetsPacker] never ships it. */
         const val DIR = ".editor"
         const val FILE_NAME = "scene-cameras.json"
         private val json = Json { prettyPrint = true; ignoreUnknownKeys = true }

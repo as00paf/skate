@@ -24,10 +24,12 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.getCachedFields
 import com.pafoid.skate.engine.ecs.config.FogMode
 import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
+import com.pafoid.skate.engine.ecs.prefab.PrefabOverrideKey
 import imgui.ImGui
 import imgui.flag.ImGuiWindowFlags
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -73,7 +75,6 @@ class NarrowDockGuardTest {
     private fun check(component: Component, width: Float): List<Problem> {
         val problems = ArrayList<Problem>()
         var scrollMaxX = 0f
-        // Several frames: ImGui sizes the scroll range from the previous frame, before the scrollbar took its width.
         repeat(4) {
             fields.clear()
             ImGuiTestHarness.frame {
@@ -95,7 +96,7 @@ class NarrowDockGuardTest {
         return problems
     }
 
-    private fun components(): List<Component> = ComponentRegistry.builtIn.filter { it.type != PrefabInstance::class }
+    private fun components(): List<Component> = ComponentRegistry.builtIn
         .mapNotNull { entry -> runCatching { entry.create?.invoke() }.getOrNull() }
         .onEach { c -> GameObject("probe").addComponent(c) }
 
@@ -111,6 +112,24 @@ class NarrowDockGuardTest {
     fun EveryInspector_FitsTheNarrowestRightDock() {
         val failures = sweep(1f) + sweep(1.5f)
         assertTrue(failures.isEmpty(), failures.joinToString("\n"))
+    }
+
+    @Test
+    fun PrefabInstance_WithOverrides_FitsTheNarrowestRightDock() {
+        ImGuiStyleManager.sync("dark")
+        val longValue = JsonPrimitive("Assets/Materials/" + "crate".repeat(12))
+        val marker = PrefabInstance(
+            "crate",
+            mutableMapOf(
+                PrefabOverrideKey.of("", "RenderComponent#0", "material") to longValue,
+                PrefabOverrideKey.of("", PrefabOverrideKey.OBJECT, "name") to JsonPrimitive("Crate"),
+            ),
+        )
+        GameObject("probe").addComponent(marker)
+        val problems = check(marker, narrowestRightDock())
+        val rowIds = fields.map { it.id }
+        assertTrue(rowIds.containsAll(marker.overrides.keys), "a row per override: $rowIds")
+        assertTrue(problems.isEmpty(), problems.joinToString("\n") { it.text })
     }
 
     @Test

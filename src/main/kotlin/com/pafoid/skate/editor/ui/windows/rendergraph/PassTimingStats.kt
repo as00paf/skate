@@ -4,10 +4,6 @@ import com.pafoid.skate.engine.render.graph.PassTimings
 import com.pafoid.skate.engine.render.graph.RenderGraphInfo
 import kotlin.math.exp
 
-/**
- * Readable timings for the Render Graph window, pure: values smoothed over about [SMOOTHING_SECONDS] so they can be
- * read, a [HISTORY] frame ring buffer per pass for the sparkline, shares of the frame and budget levels.
- */
 class PassTimingStats {
     var size = 0
         private set
@@ -16,7 +12,6 @@ class PassTimingStats {
     private var gpuHistory = Array(0) { FloatArray(HISTORY) }
     private var cpuHistory = Array(0) { FloatArray(HISTORY) }
 
-    /** Next write position in every history ring; the oldest sample is here too once the ring is full. */
     var historyOffset = 0
         private set
     var historyCount = 0
@@ -55,11 +50,9 @@ class PassTimingStats {
         frameCpuMs = 0f
     }
 
-    /** Smoothed GPU ms of pass [i]; -1 when unknown or disabled ("—"). */
     fun gpuMs(i: Int): Float = gpuMs.getOrElse(i) { -1f }
     fun cpuMs(i: Int): Float = cpuMs.getOrElse(i) { -1f }
 
-    /** Ring buffers for `ImGui.plotLines(values, count, offset)`, oldest at [historyOffset]. */
     fun gpuHistory(i: Int): FloatArray = gpuHistory[i]
     fun cpuHistory(i: Int): FloatArray = cpuHistory[i]
 
@@ -90,12 +83,11 @@ class PassTimingStats {
 
     companion object {
         const val HISTORY = 120
-        const val SMOOTHING_SECONDS = 0.5f / 3f // ~95 % of a change shows within 0.5 s
+        const val SMOOTHING_SECONDS = 0.5f / 3f
         const val FRAME_BUDGET_MS = 1000f / 60f
 
         fun toMs(ns: Long): Float = ns / 1_000_000f
 
-        /** Colour level of a pass time against the frame budget: over 25 % is MEDIUM, over 50 % HIGH. */
         fun budgetLevel(ms: Float, budgetMs: Float = FRAME_BUDGET_MS): BudgetLevel = when {
             ms > budgetMs * 0.5f -> BudgetLevel.HIGH
             ms > budgetMs * 0.25f -> BudgetLevel.MEDIUM

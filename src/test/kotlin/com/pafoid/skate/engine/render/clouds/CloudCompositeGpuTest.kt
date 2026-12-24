@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness.Companion.
 import com.pafoid.skate.engine.render.rhi.vulkan.ParityView
 import com.pafoid.skate.engine.render.rhi.vulkan.VulkanDevice
 import com.pafoid.skate.engine.render.rhi.vulkan.look
+import com.pafoid.skate.engine.render.rhi.vulkan.outdoors
 import com.pafoid.skate.testing.GpuTest
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -33,12 +34,12 @@ class CloudCompositeGpuTest {
 
     private val views = listOf(
         ParityView(OFF, MAIN, passes) { e ->
+            e.outdoors().removeComponent<CloudLayerComponent>()
             e.look(eye, target)
-            e.sceneManager.currentScene?.removeComponent<CloudLayerComponent>()
         },
         ParityView(ON, MAIN, passes) { e ->
+            e.outdoors().addComponent(CloudLayerComponent(coverage = 1f, density = 2f, seed = SEED))
             e.look(eye, target)
-            e.sceneManager.currentScene?.addComponent(CloudLayerComponent(coverage = 1f, density = 2f, seed = SEED))
             settle(e)
         },
     )

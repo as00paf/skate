@@ -11,14 +11,9 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 
-/**
- * The Skate online service's admin side. The admin token comes only from the
- * environment of the process that runs the operation, never from an argument, so agents never hold it.
- */
 object OnlineOps {
     const val ADMIN_TOKEN_ENV = "SKATE_ONLINE_ADMIN_TOKEN"
 
-    /** `online.syncBoards` reading the token from [env] and reaching the service through [http] (base URL in). */
     fun syncBoardsOperation(
         env: (String) -> String? = System::getenv,
         http: (String) -> OnlineHttp = { HttpOnlineHttp(it) },

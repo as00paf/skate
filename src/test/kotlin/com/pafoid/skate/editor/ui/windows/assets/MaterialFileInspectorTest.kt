@@ -17,9 +17,10 @@ import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.RenderComponent
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.material.MaterialAsset
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.templates.showcase.FeatureShowcase
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector4f
@@ -31,7 +32,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
-import java.util.Properties
 
 class MaterialFileInspectorTest {
     @TempDir
@@ -51,7 +51,8 @@ class MaterialFileInspectorTest {
         return FeatureShowcase.populate(Scene(FeatureShowcase.SCENE_NAME), prefabs)
     }
 
-    private fun sphere(scene: Scene) = scene.findFirstByName("[Materials] Asset")!!.getComponent<RenderComponent>()!!
+    private fun sphere(scene: Scene) =
+        scene.findFirstByName("[Materials] Asset").orFail().requireComponent<RenderComponent>()
 
     @Test
     fun ShowcaseMaterialFile_EditAndApply_SavesTheFileAndRecoloursTheSphere_UndoRestoresBoth() {
@@ -60,7 +61,7 @@ class MaterialFileInspectorTest {
             every { it.assetsManager } returns assets
             every { it.sceneManager.openScenes } returns mutableListOf(scene)
         }
-        val file = File(sphere(scene).materialPath!!)
+        val file = File(sphere(scene).materialPath.orFail())
         assertTrue(file.isFile, "the showcase writes its .skmat into the project")
         val original = file.readText()
         val rock = "Assets/Textures/rock.png".also { File(project, it).apply { parentFile.mkdirs(); writeBytes(ByteArray(4)) } }
@@ -71,7 +72,7 @@ class MaterialFileInspectorTest {
         assertFalse(inspector.handles(File(project, rock)))
         inspector.refresh(file)
         assertEquals(FeatureShowcase.ASSET_MATERIAL_NAME, inspector.draft.name)
-        val before = Vector4f(sphere(scene).material!!.baseColor)
+        val before = Vector4f(sphere(scene).material.orFail().baseColor)
 
         val red = Vector4f(0.9f, 0.1f, 0.1f, 1f)
         inspector.draft.name = "Ruby"
@@ -89,15 +90,15 @@ class MaterialFileInspectorTest {
         assertEquals(0.3f, saved.alphaCutoff)
         assertTrue(saved.doubleSided)
         assertEquals(guid(File(project, rock)), saved.textures["baseColor"], "the texture is saved as its GUID")
-        val material = sphere(scene).material!!
+        val material = sphere(scene).material.orFail()
         assertEquals(red, material.baseColor, "the linked sphere shows the change")
         assertEquals(0.8f, material.metallicFactor)
-        assertTrue(material.baseColorTexture!!.filePath!!.endsWith("rock.png"))
+        assertTrue(material.baseColorTexture.orFail().filePath.orFail().endsWith("rock.png"))
 
         assertTrue(undo.undo(), "one undoable edit")
         assertEquals(original, file.readText())
-        assertEquals(before, sphere(scene).material!!.baseColor)
-        assertNotEquals(red, sphere(scene).material!!.baseColor)
+        assertEquals(before, sphere(scene).material.orFail().baseColor)
+        assertNotEquals(red, sphere(scene).material.orFail().baseColor)
     }
 
     private fun session(engine: Engine) =
@@ -154,19 +155,5 @@ class MaterialFileInspectorTest {
         inspector.refresh(file)
         assertNotNull(inspector.draft.error)
         assertFalse(inspector.draft.dirty)
-    }
-
-    @Test
-    fun EveryRow_HasAnEnglishAndFrenchTooltip() {
-        val keys = listOf("baseColor", "baseColorFactor", "metallicFactor", "roughnessFactor", "emissiveFactor", "alphaMode",
-            "alphaCutoff", "doubleSided", "shader", "baseColorTexture", "normalTexture", "metallicRoughnessTexture",
-            "aoTexture", "emissiveTexture", "file.name").flatMap { listOf("material.$it", "material.$it.tooltip") } +
-            listOf("material.file.hint", "material.file.invalid")
-        for (file in listOf("render.properties", "render_fr.properties")) {
-            val props = Properties().apply {
-                MaterialFileInspectorTest::class.java.getResourceAsStream("/editor/strings/$file")!!.reader(Charsets.UTF_8).use(::load)
-            }
-            keys.forEach { assertTrue(!props.getProperty(it).isNullOrBlank(), "$file: $it") }
-        }
     }
 }

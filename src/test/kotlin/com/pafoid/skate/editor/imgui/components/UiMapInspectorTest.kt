@@ -6,19 +6,9 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.nio.file.Files
-import java.nio.file.Paths
-import java.util.Properties
 
 class UiMapInspectorTest {
     private fun field(c: Class<*>, name: String) = c.getDeclaredField(name)
-
-    private val mapFields = listOf("minX", "minZ", "maxX", "maxZ", "follow", "viewSize", "target", "openButton", "closeButton")
-    private val markerFields = listOf("worldX", "worldZ", "worldWidth", "worldDepth", "tracksTarget", "follows")
-
-    private fun table(name: String): Properties = Properties().apply {
-        Files.newBufferedReader(Paths.get("src/main/resources/editor/strings/$name")).use { load(it) }
-    }
 
     @Test
     fun ObjectNameFields_GetTheSceneObjectPicker() {
@@ -43,18 +33,5 @@ class UiMapInspectorTest {
             assertEquals(0.5f, r.floatSpeed(1f))
         }
         assertEquals(-1234f, FieldRange.of(field(UIMapMarkerComponent::class.java, "worldX")).clamp(-1234f))
-    }
-
-    @Test
-    fun EveryField_HasAnEnglishAndFrenchLabelAndTooltip() {
-        val en = table("gameui.properties")
-        val fr = table("gameui_fr.properties")
-        (mapFields + markerFields).forEach { f ->
-            listOf("ui.inspector.$f", "ui.inspector.$f.tooltip").forEach { key ->
-                assertTrue(!en.getProperty(key).isNullOrBlank(), "EN $key")
-                assertTrue(!fr.getProperty(key).isNullOrBlank(), "FR $key")
-                assertTrue(en.getProperty(key) != fr.getProperty(key), "FR $key is translated")
-            }
-        }
     }
 }

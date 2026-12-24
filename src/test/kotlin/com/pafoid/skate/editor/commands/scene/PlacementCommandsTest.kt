@@ -12,7 +12,8 @@ import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.GameObjectManager
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -25,7 +26,6 @@ class PlacementCommandsTest {
     private val manager = GameObjectManager().also { it.init(scene) }
     private val serializer = Serializer()
 
-    /** A slope: y = x / 2 over x, z in [-10, 10]. */
     private val slopeModel = `3dModel`(
         mesh = listOf(
             MeshPart(
@@ -35,7 +35,6 @@ class PlacementCommandsTest {
         ),
     )
 
-    /** A unit cube around its pivot: its bottom is 0.5 below it. */
     private val cubeModel = `3dModel`(
         mesh = listOf(MeshPart(vertices = floatArrayOf(-0.5f, -0.5f, -0.5f, 0.5f, 0.5f, 0.5f))),
     )
@@ -47,9 +46,7 @@ class PlacementCommandsTest {
             parent.addChild(it)
         }
 
-    private fun GameObject.t() = getComponent<Transform>()!!
-
-    // Array
+    private fun GameObject.t() = requireComponent<Transform>()
 
     @Test
     fun Array_MakesCopiesOneStepApart_AndUndoRemovesThem() {
@@ -90,8 +87,6 @@ class PlacementCommandsTest {
         assertEquals(listOf("A", "A (1)", "A (2)", "B", "B (1)", "B (2)"), scene.children.map { it.name })
     }
 
-    // Drop to surface
-
     @Test
     fun Drop_PutsTheBottomOnASlope_KeepingRotation() {
         obj("Slope", Vector3f(), slopeModel)
@@ -100,7 +95,6 @@ class PlacementCommandsTest {
         val command = DropToSurfaceCommand.plan(scene, listOf(gate))
         command.execute()
 
-        // The slope is at y = 2 under x = 4; the cube's lowest corner (turned 45°) is 0.5 below its pivot.
         assertEquals(1, command.moved)
         assertEquals(2.5f, gate.t().translation.y, 1e-3f)
         assertEquals(4f, gate.t().translation.x, 1e-4f)
@@ -144,7 +138,6 @@ class PlacementCommandsTest {
 
         DropToSurfaceCommand.plan(scene, listOf(child)).execute()
 
-        // The slope is at y = 1 under x = 2: the pivot goes to 1.5 in world space, -3.5 under the parent.
         assertEquals(-3.5f, child.t().translation.y, 1e-3f)
         assertEquals(2f, child.t().translation.x, 1e-4f)
         assertEquals(1.5f, PlacementSpace.worldPosition(child).y, 1e-3f)
@@ -175,14 +168,12 @@ class PlacementCommandsTest {
         assertEquals(emptyList<GameObject>(), command.missed)
     }
 
-    // Align along path
-
     @Test
     fun Align_SpreadsEvenly_AndFacesAlongThePath() {
         val posts = (0 until 5).map { obj("Post $it", Vector3f(50f, 0f, 0f)) }
         val path = listOf(Vector3f(0f, 0f, 0f), Vector3f(10f, 0f, 0f), Vector3f(10f, 0f, 10f))
 
-        val command = AlignAlongPathCommand.plan(posts, path, faceAlong = true)!!
+        val command = AlignAlongPathCommand.plan(posts, path, faceAlong = true).orFail()
         command.execute()
 
         val xs = posts.map { it.t().translation }
@@ -204,7 +195,7 @@ class PlacementCommandsTest {
         val post = obj("Post", Vector3f(), parent = parent)
 
         val path = listOf(Vector3f(1f, 2f, 3f), Vector3f(9f, 2f, 3f))
-        AlignAlongPathCommand.plan(listOf(post), path, faceAlong = false)!!.execute()
+        AlignAlongPathCommand.plan(listOf(post), path, faceAlong = false).orFail().execute()
 
         assertEquals(Vector3f(1f, 2f, -97f), post.t().translation)
     }
@@ -217,8 +208,6 @@ class PlacementCommandsTest {
         assertNotNull(AlignAlongPathCommand.plan(listOf(post), path, faceAlong = true))
     }
 
-    // Duplicate with offset
-
     @Test
     fun Duplicate_UsesTheGivenStep() {
         val gate = obj("Gate", Vector3f(1f, 0f, 0f)).also { it.t().rotation.y = 10f }
@@ -226,7 +215,7 @@ class PlacementCommandsTest {
 
         command.execute()
 
-        val copy = command.gameObject!!
+        val copy = command.gameObject.orFail()
         assertEquals(Vector3f(1f, 0f, 4f), copy.t().translation)
         assertEquals(25f, copy.t().rotation.y, 1e-4f)
         command.undo()

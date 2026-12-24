@@ -25,7 +25,6 @@ class UndoRedoFailedUndoTest {
             undoFailure = null
             applied = false
         }
-        // Like ImportStoreAssetCommand: "applied", false after an undo that worked, which must not read as a failure.
         override fun wasSuccessful() = applied
         override fun undoFailure() = undoFailure
         override fun getDisplayName() = "Write"

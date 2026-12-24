@@ -39,6 +39,9 @@ sealed class Block {
     data class Rule(override val line: Int) : Block()
 }
 
+private fun Regex.groupsIn(line: String): List<String> =
+    checkNotNull(find(line)) { "no match in '$line'" }.groupValues
+
 /**
  * The Markdown subset of help articles: `#`–`###` headings, paragraphs and hard line breaks, ordered and unordered
  * (nested) lists, **bold**, *italic*, `inline code`, fenced code blocks, links to topics (`[Console](console.md)`) and
@@ -52,6 +55,7 @@ object HelpMarkdown {
     private val QUOTE = Regex("""^\s{0,3}>\s?(.*)$""")
     private val FENCE = Regex("""^\s*```""")
     private val WEB = Regex("""https?://[^\s<>()\[\]]+""")
+    private val SCHEME_ONLY = Regex("""https?://(?![^\s<>()\[\]]*[^\s<>()\[\].,;:!?'"])""")
 
     fun parse(markdown: String): List<Block> {
         val lines = markdown.removePrefix("\uFEFF").replace("\r\n", "\n").replace('\r', '\n').split('\n')
@@ -85,27 +89,27 @@ object HelpMarkdown {
                 }
                 HEADING.matches(raw) -> {
                     flush(); listIndents.clear()
-                    val m = HEADING.find(raw)!!
-                    blocks += Block.Heading(m.groupValues[1].length, inlines(m.groupValues[2]), n)
+                    val groups = HEADING.groupsIn(raw)
+                    blocks += Block.Heading(groups[1].length, inlines(groups[2]), n)
                 }
                 RULE.matches(raw) -> { flush(); listIndents.clear(); blocks += Block.Rule(n) }
                 QUOTE.matches(raw) -> {
-                    val text = QUOTE.find(raw)!!.groupValues[1]
+                    val text = QUOTE.groupsIn(raw)[1]
                     val p = pending
                     if (p is Pending.Quote) p.add(text) else { flush(); listIndents.clear(); pending = Pending.Quote(n, text) }
                 }
                 BULLET.matches(raw) || ORDERED.matches(raw) -> {
                     flush()
-                    val ordered = ORDERED.find(raw)
-                    val bullet = BULLET.find(raw)
-                    val indent = (ordered ?: bullet)!!.groupValues[1].replace("\t", "    ").length
+                    val ordered = ORDERED.find(raw)?.groupValues
+                    val item = ordered ?: BULLET.groupsIn(raw)
+                    val indent = item[1].replace("\t", "    ").length
                     while (listIndents.isNotEmpty() && listIndents.last() > indent) listIndents.removeAt(listIndents.lastIndex)
                     if (listIndents.isEmpty() || listIndents.last() < indent) listIndents += indent
                     val depth = listIndents.size - 1
                     pending = if (ordered != null) {
-                        Pending.Item(n, depth, ordered.groupValues[2].toInt(), ordered.groupValues[3])
+                        Pending.Item(n, depth, ordered[2].toInt(), ordered[3])
                     } else {
-                        Pending.Item(n, depth, null, bullet!!.groupValues[2])
+                        Pending.Item(n, depth, null, item[2])
                     }
                 }
                 else -> {
@@ -174,6 +178,11 @@ object HelpMarkdown {
                 if (end > i) { emit(); out += Inline.Code(text.substring(i + 1, end)); i = end + 1; continue }
             }
             if (text.startsWith("![", i)) { buf.append("!["); i += 2; continue } // images stay text
+            if (SCHEME_ONLY.matchesAt(text, i)) {
+                buf.append("http")
+                i += "http".length
+                continue
+            }
             if (c == '[') {
                 val link = link(text, i)
                 if (link != null) { emit(); out += Inline.Link(link.first, LinkTarget.of(link.second)); i = link.third; continue }
@@ -182,7 +191,8 @@ object HelpMarkdown {
             if (c == '*' && opens(text, i, italic)) { emit(); italic = !italic; i++; continue }
             if (c == '_' && opens(text, i, italic) && wordEdge(text, i, italic)) { emit(); italic = !italic; i++; continue }
             if ((text.startsWith("http://", i) || text.startsWith("https://", i)) && (i == 0 || !text[i - 1].isLetterOrDigit())) {
-                val url = WEB.find(text, i)!!.value.trimEnd('.', ',', ';', ':', '!', '?', '\'', '"')
+                val web = checkNotNull(WEB.find(text, i)) { "no web address in '$text'" }
+                val url = web.value.trimEnd('.', ',', ';', ':', '!', '?', '\'', '"')
                 emit(); out += Inline.Link(url, LinkTarget.Web(url)); i += url.length; continue
             }
             buf.append(c); i++

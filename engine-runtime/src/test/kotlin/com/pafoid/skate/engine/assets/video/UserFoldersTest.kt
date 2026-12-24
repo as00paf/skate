@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.assets.video
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 class UserFoldersTest {
@@ -14,6 +15,19 @@ class UserFoldersTest {
         assertEquals(File("H/Movies"), userVideosDirectory(env("XDG_VIDEOS_DIR" to "X"), "Mac OS X", "H"))
         assertEquals(File("X"), userVideosDirectory(env("XDG_VIDEOS_DIR" to "X"), "Linux", "H"))
         assertEquals(File("H/Videos"), userVideosDirectory(env("XDG_VIDEOS_DIR" to " "), "Linux", "H"))
+    }
+
+    @Test
+    fun ReplayFolder_FallsBackToVideos_WhenThePathCannotExistHere(@TempDir dir: File) {
+        val videos = File(dir, "Videos")
+        fun folder(chosen: String) = replayVideosDirectory(chosen, videos)
+        assertEquals(videos, folder(" "))
+        assertEquals(File(videos, "Clips"), folder("Clips"))
+        assertEquals(File(dir, "New/Clips"), folder(File(dir, "New/Clips").path))
+        assertEquals(videos, folder("../Elsewhere"))
+        assertEquals(videos, folder("\\\\no-such-server\\share"))
+        val missingDrive = ('A'..'Z').firstOrNull { !File("$it:/").exists() }
+        missingDrive?.let { assertEquals(videos, folder("$it:/Clips")) }
     }
 
     @Test

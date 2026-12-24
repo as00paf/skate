@@ -32,8 +32,7 @@ class SurfaceBlend {
  * water above wins. Refresh once per fixed step after `WaterQueries`.
  */
 class SurfaceQueries {
-    private class TerrainSource {
-        var runtime: TerrainRuntime? = null
+    private class TerrainSource(var runtime: TerrainRuntime) {
         var x = 0f
         var y = 0f
         var z = 0f
@@ -94,7 +93,7 @@ class SurfaceQueries {
     /** What [refresh] does per entity. */
     fun addTerrain(runtime: TerrainRuntime, layers: List<TerrainLayer>, x: Float, y: Float, z: Float) {
         if (runtime.layout == null) return
-        if (count == sources.size) sources += TerrainSource()
+        if (count == sources.size) sources += TerrainSource(runtime)
         sources[count++].set(runtime, layers, x, y, z)
     }
 
@@ -112,8 +111,8 @@ class SurfaceQueries {
 
     private fun snowAt(src: TerrainSource, lx: Float, lz: Float, ground: Float): Float {
         if (!(snowCover > 0f)) return 0f
-        val runtime = src.runtime!!
-        val e = chunkAt(runtime, lx, lz)?.spacing ?: runtime.overview?.spacing ?: runtime.layout!!.spacing
+        val runtime = src.runtime
+        val e = chunkAt(runtime, lx, lz)?.spacing ?: farSpacing(runtime)
         val dx = groundY(src, lx + e, lz) - groundY(src, lx - e, lz)
         val dz = groundY(src, lx, lz + e) - groundY(src, lx, lz - e)
         val ny = 2f * e / sqrt(dx * dx + 4f * e * e + dz * dz)
@@ -128,7 +127,7 @@ class SurfaceQueries {
         return surfaceOfMesh(go)
     }
 
-    /** Bilinear between samples. */
+    /** Bilinear between samples. Snow cover lies over the layers, which keep (1 - snow) of their weight. */
     fun blendAt(x: Float, z: Float, out: SurfaceBlend): SurfaceBlend {
         val src = terrainAt(x, z)
         val ground = if (src == null) -Float.MAX_VALUE else groundY(src, x - src.x, z - src.z)
@@ -143,7 +142,6 @@ class SurfaceQueries {
             return out
         }
         weightsAt(src, x - src.x, z - src.z, layerWeights)
-        // Snow cover lies over the layers: they keep (1 - snow) of their weight
         val snow = snowAt(src, x - src.x, z - src.z, ground)
         var n = 0
         if (snow > 0f) { blendSurfaces[0] = src.snow; blendWeights[0] = snow; n = 1 }
@@ -176,7 +174,7 @@ class SurfaceQueries {
     /** For [stampLookup]. */
     private var stamping: TerrainSource? = null
     private val stampLookup = TrailSurfaceLookup { lx, lz ->
-        val s = stamping!!
+        val s = checkNotNull(stamping) { "Trail surfaces are looked up outside a stamp" }
         surfaceAt(lx + s.x, lz + s.z)
     }
 
@@ -186,7 +184,7 @@ class SurfaceQueries {
      */
     fun stamp(ax: Float, az: Float, bx: Float, bz: Float, radius: Float, strength: Float, kind: TrailStampKind): Boolean {
         val src = terrainAt((ax + bx) * 0.5f, (az + bz) * 0.5f) ?: return false
-        val runtime = src.runtime!!
+        val runtime = src.runtime
         stamping = src
         try {
             return runtime.trails.stamp(ax - src.x, az - src.z, bx - src.x, bz - src.z, radius, strength, kind, runtime.stateTime, stampLookup)
@@ -200,7 +198,7 @@ class SurfaceQueries {
     private fun terrainAt(x: Float, z: Float): TerrainSource? {
         for (k in 0 until count) {
             val s = sources[k]
-            val layout = s.runtime?.layout ?: continue
+            val layout = s.runtime.layout ?: continue
             if (layout.contains(x - s.x, z - s.z)) return s
         }
         return null
@@ -213,7 +211,7 @@ class SurfaceQueries {
 
     /** Resident chunks, else the overview, else the generator. */
     private fun groundY(src: TerrainSource, lx: Float, lz: Float): Float {
-        val runtime = src.runtime!!
+        val runtime = src.runtime
         val chunk = chunkAt(runtime, lx, lz)
         val local = if (chunk != null) chunk.height(sampleIndex(lx - chunk.cornerX, chunk), sampleIndex(lz - chunk.cornerZ, chunk)) else farHeight(runtime, lx, lz)
         return src.y + local
@@ -228,7 +226,7 @@ class SurfaceQueries {
 
     /** Ties keep the lower layer, as the shader does. */
     private fun dominantLayer(src: TerrainSource, lx: Float, lz: Float): Int {
-        val runtime = src.runtime!!
+        val runtime = src.runtime
         val chunk = chunkAt(runtime, lx, lz)
         val splat = chunk?.splat
         if (chunk != null && splat != null) {
@@ -245,7 +243,7 @@ class SurfaceQueries {
 
     /** Bilinear over the chunk's splat, or the far fallback. */
     private fun weightsAt(src: TerrainSource, lx: Float, lz: Float, out: FloatArray) {
-        val runtime = src.runtime!!
+        val runtime = src.runtime
         val chunk = chunkAt(runtime, lx, lz)
         val splat = chunk?.splat
         if (chunk == null) { farWeights(src, lx, lz, out); return }
@@ -269,11 +267,11 @@ class SurfaceQueries {
 
     /** No chunk needed. */
     private fun farWeights(src: TerrainSource, lx: Float, lz: Float, out: FloatArray) {
-        val runtime = src.runtime!!
+        val runtime = src.runtime
         val generator = runtime.generator
         val map = generator?.biomeMap
         if (generator == null || map == null) { out.fill(0f); out[0] = 1f; return }
-        val e = runtime.overview?.spacing ?: runtime.layout!!.spacing
+        val e = farSpacing(runtime)
         val h = farHeight(runtime, lx, lz)
         val dx = farHeight(runtime, lx + e, lz) - farHeight(runtime, lx - e, lz)
         val dz = farHeight(runtime, lx, lz + e) - farHeight(runtime, lx, lz - e)
@@ -283,6 +281,9 @@ class SurfaceQueries {
         map.weightsForClimate(climate[0], climate[1], src.biomeWeights)
         TerrainWeights.layerWeights(generator.biomes, src.biomeWeights, h, slope, out)
     }
+
+    private fun farSpacing(runtime: TerrainRuntime): Float =
+        runtime.overview?.spacing ?: checkNotNull(runtime.layout) { "The terrain is not built" }.spacing
 
     private fun farHeight(runtime: TerrainRuntime, lx: Float, lz: Float): Float =
         runtime.overview?.heightAt(lx, lz) ?: runtime.generator?.heightAt(lx, lz) ?: 0f

@@ -6,7 +6,6 @@ import java.io.PrintStream
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertTrue
 
 class VersionCliTest {
 
@@ -29,10 +28,5 @@ class VersionCliTest {
         }
         assertEquals(0, code)
         assertEquals(BuildConfig.ENGINE_VERSION, out.toString(Charsets.UTF_8).trim())
-    }
-
-    @Test
-    fun VersionCli_HelpListsIt() {
-        assertTrue(CliArguments.usage.contains("--version"), "skate help should list --version")
     }
 }

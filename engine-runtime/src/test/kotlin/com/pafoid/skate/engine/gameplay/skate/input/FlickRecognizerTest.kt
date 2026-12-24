@@ -47,7 +47,6 @@ class FlickRecognizerTest {
 
     @Test
     fun slowMoveOrNotReachingTheEdge_IsNoFlick() {
-        // 0.25 s window: the last 15 frames of a 1 s push cover too little travel.
         assertNull(recognize(line(Vector2f(), Vector2f(0f, 1f), 60)))
         assertNull(recognize(line(Vector2f(), Vector2f(0f, 0.5f), 6)))
         assertNull(recognize(listOf(Vector2f(0f, 1f))))
@@ -75,7 +74,6 @@ class FlickRecognizerTest {
 
     @Test
     fun samplesNearTheCentreDoNotAddToTheTurn() {
-        // Through the centre from down to up: a line, though the raw angle flips by 180 degrees.
         val flick = requireNotNull(recognize(line(Vector2f(0f, -1f), Vector2f(0f, 1f), 9)))
 
         assertEquals(FlickShape.LINE, flick.shape)
@@ -83,7 +81,6 @@ class FlickRecognizerTest {
 
     @Test
     fun aJumpStraightAcross_IsALineNotACircle() {
-        // Keys go from K (down) straight to I+J (up-left): a 135 degree step with no sample in between.
         val flick = requireNotNull(recognize(listOf(Vector2f(0f, -1f), Vector2f(0f, -1f), Vector2f(-1f, 1f))))
 
         assertEquals(FlickShape.LINE, flick.shape)

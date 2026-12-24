@@ -11,17 +11,14 @@ import org.joml.Vector3f
 import java.util.WeakHashMap
 
 enum class NavBakeState {
-    /** No grid and no saved `.nav`: Play bakes one when it starts. */
     NOT_BAKED,
 
     BAKED,
 
-    /** Static colliders or the bake settings changed since: Play bakes again unless you do. */
     STALE,
 }
 
 object NavBakeStatus {
-    /** The state of [grid] for a level whose hash is [currentHash] (null: not known yet, taken as matching). */
     fun of(grid: NavGrid?, currentHash: Long?): NavBakeState = when {
         grid == null -> NavBakeState.NOT_BAKED
         currentHash != null && grid.sourceHash != currentHash -> NavBakeState.STALE
@@ -29,10 +26,6 @@ object NavBakeStatus {
     }
 }
 
-/**
- * The level hash each Navigation's grid is compared with ([NavSources.hash]: every static collider and the bake
- * settings), computed at most every [intervalMs] per component, since it walks the whole scene.
- */
 class LevelHashes(private val intervalMs: Long = 500L, private val clock: () -> Long = System::currentTimeMillis) {
     private class Entry(val at: Long, val hash: Long)
 

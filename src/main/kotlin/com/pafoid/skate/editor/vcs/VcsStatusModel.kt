@@ -10,7 +10,6 @@ enum class ChangeGroup(val labelKey: String) {
     OTHER("vcs.group.other"),
 }
 
-/** One row of the Changes list: a file, plus its `.meta` sidecar when that changed too (they are staged together). */
 data class ChangeEntry(val change: FileChange, val meta: FileChange? = null) {
     val path: String get() = change.path
     val paths: List<String> get() = listOfNotNull(change.path, meta?.path)
@@ -29,7 +28,6 @@ object VcsStatusModel {
     fun entries(changes: List<FileChange>): List<ChangeEntry> {
         val visible = changes.filter { !isIgnored(it.path) }
         val byPath = visible.associateBy { it.path }
-        // A conflicted file or.meta stays its own row, so each can be resolved on its own.
         val paired = visible.filter { meta ->
             meta.path.endsWith(META) && meta.kind != ChangeKind.CONFLICTING &&
                 byPath[meta.path.removeSuffix(META)]?.let { it.kind != ChangeKind.CONFLICTING } == true
@@ -75,14 +73,9 @@ object VcsStatusModel {
         else -> null
     }
 
-    /**
-     * The Commit dialog's message for a merge, from Git's prepared one ([VcsMerge.message]): Git's `#` comment lines
-     * (the conflict list) are left out.
-     */
     fun mergeCommitMessage(prepared: String): String =
         prepared.lines().filterNot { it.trimStart().startsWith("#") }.joinToString("\n").trim()
 
-    /** True when rewriting [paths] on disk needs the project reloaded (scenes, prefabs and project files). */
     fun needsReload(paths: List<String>): Boolean = paths.any { p ->
         val ext = p.substringAfterLast('.', "").lowercase()
         ext == "scene" || ext == "prefab" || ext == "skateproject" || p == "game.settings.json"

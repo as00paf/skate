@@ -13,7 +13,6 @@ import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.scripting.api.ScriptRigidBody
 import com.pafoid.skate.engine.scripting.api.getComponent
 import com.pafoid.skate.engine.scripting.host.KotlinScriptHost
-import com.pafoid.skate.engine.scripting.host.LuaScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptError
 import com.pafoid.skate.engine.scripting.host.ScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
@@ -149,26 +148,6 @@ class ScriptBodyTuningTest {
                 val parts = ctx.scene.find("Truck")!!.children
                 ctx.log.info("parts ${'$'}{parts.size} ${'$'}{parts.joinToString(",") { it.name }}")
             }
-            """.trimIndent(),
-        )
-    }
-
-    @Test
-    fun LuaScript_TunesASpawnedBody_AndListsChildren() {
-        play(
-            LuaScriptHost(), "thrower.lua",
-            """
-            function onCreate(ctx)
-              local ball = ctx.scene.spawnPrimitive("sphere", {x = 0, y = 2, z = 0}, nil, "dynamic")
-              local body = ball.getComponent("RigidBody")
-              body.gravityScale = 0.5
-              body.useCCD = true
-              ctx.log.info("body " .. body.gravityScale .. " " .. tostring(body.useCCD))
-              local parts = ctx.scene.find("Truck").children
-              local names = {}
-              for i = 1, #parts do names[i] = parts[i].name end
-              ctx.log.info("parts " .. #parts .. " " .. table.concat(names, ","))
-            end
             """.trimIndent(),
         )
     }

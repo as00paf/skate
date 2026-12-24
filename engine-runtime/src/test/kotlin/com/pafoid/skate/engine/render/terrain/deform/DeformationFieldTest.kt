@@ -39,7 +39,6 @@ class DeformationFieldTest {
         assertEquals(n.toLong() * n, field.texelsWritten, "the first frame fills the whole window")
         assertEquals(full, read(0.03f, 0.03f))
 
-        // A stamp beyond the 1.6 m window, then the camera walks over to it
         store.disc(2.525f, 0.025f)
         field.update(0f, 0f, sources)
         field.update(2f, 0f, sources)
@@ -48,7 +47,6 @@ class DeformationFieldTest {
         assertEquals(0, read(0.03f, 0.03f), "the old one scrolled out; its texels were reused and cleared")
         assertEquals(40L * n, field.texelsWritten, "only the 40 columns that came into view upload")
 
-        // Back again: the strip that comes into view is filled from the store, so the first stamp is back
         field.update(0f, 0f, sources)
         assertEquals(full, read(0.03f, 0.03f))
         assertEquals(0, read(2.53f, 0.03f))

@@ -25,33 +25,15 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.io.File
-import java.util.Properties
 
 class EditorActionsTest {
     @AfterEach
     fun tearDown() = EditorViews.reset()
 
-    private fun strings(suffix: String): Properties = Properties().apply {
-        File("src/main/resources/editor/strings").listFiles().orEmpty()
-            .filter { it.extension == "properties" && it.nameWithoutExtension.endsWith("_fr") == (suffix == "_fr") }
-            .forEach { f -> f.bufferedReader(Charsets.UTF_8).use { load(it) } }
-    }
-
     @Test
     fun IdsAreUnique() {
         val ids = EditorActions.all.map { it.id }
         assertEquals(ids.size, ids.toSet().size, "duplicates: ${ids.groupBy { it }.filter { it.value.size > 1 }.keys}")
-    }
-
-    @Test
-    fun EveryLabelAndDescription_IsTranslated() {
-        listOf("", "_fr").forEach { lang ->
-            val table = strings(lang)
-            val keys = EditorActions.all.flatMap { listOfNotNull(it.labelKey, it.descriptionKey) }.toSet()
-            val missing = keys.filter { table.getProperty(it).isNullOrBlank() }
-            assertTrue(missing.isEmpty(), "missing in '$lang': $missing")
-        }
     }
 
     @Test

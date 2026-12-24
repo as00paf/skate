@@ -8,7 +8,6 @@ import com.pafoid.skate.engine.settings.ShadowQuality
 import com.pafoid.skate.engine.settings.TextureQuality
 import com.pafoid.skate.engine.settings.graphicsSettings
 
-/** Sets one of [project]'s graphics settings, then applies the project's settings to the engine (on undo too). */
 open class ProjectGraphicsCommand<T>(project: Project, before: T, after: T, write: Project.(T) -> Unit) :
     ProjectSettingCommand<T>(project, before, after, { write(it); graphicsSettings().applyToEngine() })
 
@@ -24,10 +23,6 @@ class SetProjectShadowQualityCommand(project: Project, quality: ShadowQuality) :
 class SetProjectTextureQualityCommand(project: Project, quality: TextureQuality) :
     ProjectGraphicsCommand<TextureQuality>(project, project.textureQuality, quality, { textureQuality = it })
 
-/**
- * Sets [project]'s terrain and water LOD overrides: the error scale and the level bias, each null to follow the
- * graphics quality.
- */
 class SetProjectLodCommand(project: Project, errorScale: Float?, bias: Int?) : ProjectGraphicsCommand<Pair<Float?, Int?>>(
     project,
     project.lodErrorScale to project.lodBias,

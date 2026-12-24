@@ -6,10 +6,6 @@ import com.pafoid.skate.editor.systems.CloseTarget
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 
-/**
- * The editor-wide "unsaved assets" prompt: shown when the project or the editor closes while scenes, animation clips or
- * animator controllers have unsaved changes.
- */
 class UnsavedAssetsModal(strings: StringManager, private val guard: CloseGuard) : EditorModal(strings, Icons.SAVE, minWidth = 420f) {
     override val titleKey = "dialog.unsaved_assets.title"
 
@@ -41,9 +37,7 @@ class UnsavedAssetsModal(strings: StringManager, private val guard: CloseGuard) 
 
     override fun buttons() = listOf(
         FooterButton("btn.cancel", FooterButton.Role.CANCEL) { guard.cancel() },
-        // Leftmost and never the Enter action: Enter saves, it never throws work away.
         FooterButton("btn.unsaved_assets.discard", FooterButton.Role.SECONDARY) { guard.discard() },
-        // Stays up when a save fails, showing what is still unsaved.
         FooterButton("btn.unsaved_assets.save_all", FooterButton.Role.PRIMARY, closes = false) {
             if (guard.saveAll()) ImGui.closeCurrentPopup()
         },

@@ -19,10 +19,11 @@ import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.SpriteRenderer
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.material.MaterialAsset
 import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
 import com.pafoid.skate.engine.render.rhi.RhiContext
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
@@ -89,9 +90,9 @@ class SceneAssetPrefetchTest {
         assertEquals(4, codec.ops("uploadTexture").size) // sky, james.png, metal.png (from the .skmat), ui.png
         assertEquals(2, codec.ops("buildModel").size)
         assertTrue(codec.calls.filter { !it.first.startsWith("decode") }.all { it.second == main })
-        val render = scene.children.first().getComponent<RenderComponent>()!!
-        assertEquals(File(project, "Assets/Models/james.glb").absolutePath, render.model!!.path)
-        assertEquals(1, scene.children.first().getComponent<Animator>()!!.animations.size)
+        val render = scene.children.first().requireComponent<RenderComponent>()
+        assertEquals(File(project, "Assets/Models/james.glb").absolutePath, render.model.orFail().path)
+        assertEquals(1, scene.children.first().requireComponent<Animator>().animations.size)
         assertEquals(0, assets.prefetchedCount)
     }
 

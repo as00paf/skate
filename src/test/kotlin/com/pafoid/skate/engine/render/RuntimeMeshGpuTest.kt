@@ -21,17 +21,12 @@ import org.junit.jupiter.api.Test
 import org.lwjgl.glfw.GLFW.glfwInit
 import java.io.File
 
-/**
- * A cube built in memory and drawn by a RenderComponent, then a smaller piece reusing the released buffers. Writes
- * `build/ren72/<view>.png`.
- */
 @GpuTest
 class RuntimeMeshGpuTest {
     private val geometry = { pass: String -> pass == "GeometryPass" }
     private val added = ArrayList<GameObject>()
     private var reused = false
 
-    /** 24 vertices (flat faces), 12 triangles. */
     private fun cube(s: Float): Triple<FloatArray, FloatArray, IntArray> {
         val faces = listOf(
             Vector3f(1f, 0f, 0f), Vector3f(-1f, 0f, 0f), Vector3f(0f, 1f, 0f),
@@ -46,7 +41,6 @@ class RuntimeMeshGpuTest {
                 val c = Vector3f(f).add(Vector3f(u).mul(a)).add(Vector3f(v).mul(b)).mul(0.5f * s)
                 p += listOf(c.x, c.y, c.z); n += listOf(f.x, f.y, f.z)
             }
-            // Counter-clockwise seen from outside: u × v = face normal
             idx += listOf(base, base + 1, base + 2, base, base + 2, base + 3)
         }
         return Triple(p.toFloatArray(), n.toFloatArray(), idx.toIntArray())

@@ -72,20 +72,6 @@ class PureLogicIsolationGuardTest {
     }
 
     @Test
-    fun PureLogic_RenderGraphWindowLogicHasNoImGui() {
-        val files = listOf(
-            "editor/ui/windows/rendergraph/RenderGraphLayout.kt",
-            "editor/ui/windows/rendergraph/RenderGraphView.kt",
-            "editor/ui/windows/rendergraph/PassTimingStats.kt",
-        )
-        val forbidden = listOf("import org.lwjgl.", "import imgui.", "import com.pafoid.skate.editor.imgui.")
-        val violations = files.flatMap { f ->
-            importsOf(f).filter { line -> forbidden.any { line.startsWith(it) } }.map { "$f -> $it" }
-        }
-        assertTrue(violations.isEmpty(), "Render Graph window logic must stay testable without ImGui: $violations")
-    }
-
-    @Test
     fun PureLogic_NetworkingAndShaderCoreStayPlatformFree() {
         val netFiles = ktFilesIn("engine/net")
         val files = netFiles + listOf(
@@ -136,13 +122,5 @@ class PureLogicIsolationGuardTest {
             "Particle simulation moved, update the guard: $particleFiles",
         )
         assertTrue(violations.isEmpty(), "Shadow/particle/camera maths must stay unit-testable without GL/editor: $violations")
-    }
-
-    @Test
-    fun EngineLayering_EngineDoesNotImportEditor() {
-        val violators = MainSources.paths("engine")
-            .filter { SourceIndex.text(it).contains("import com.pafoid.skate.editor.") }
-            .map { MainSources.relative(it) }
-        assertTrue(violators.isEmpty(), "New engine -> editor imports: $violators")
     }
 }

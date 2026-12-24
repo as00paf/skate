@@ -8,6 +8,8 @@ import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.post.PostProcessComponent
 import com.pafoid.skate.engine.render.post.PostProcessParam
 import com.pafoid.skate.engine.render.post.PostProcessProfile
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -31,7 +33,7 @@ class PostProcessComponentSerializationTest {
         val loaded = roundTrip(scene).getComponent<PostProcessComponent>()
 
         assertNotNull(loaded)
-        assertEquals(setOf(PostProcessParam.SSAO_ENABLED, PostProcessParam.BLOOM_INTENSITY), loaded!!.overrides)
+        assertEquals(setOf(PostProcessParam.SSAO_ENABLED, PostProcessParam.BLOOM_INTENSITY), loaded.orFail().overrides)
         assertEquals(values, loaded.values)
         assertTrue(loaded.overrides(PostProcessParam.BLOOM_INTENSITY))
         assertFalse(loaded.overrides(PostProcessParam.FXAA_STRENGTH))
@@ -43,7 +45,7 @@ class PostProcessComponentSerializationTest {
             addComponent(PostProcessComponent(setOf(PostProcessParam.GAMMA_VALUE)).apply { enabled = false })
         }
 
-        val loaded = roundTrip(scene).getComponent<PostProcessComponent>()!!
+        val loaded = roundTrip(scene).requireComponent<PostProcessComponent>()
 
         assertFalse(loaded.enabled)
         assertEquals(setOf(PostProcessParam.GAMMA_VALUE), loaded.overrides)

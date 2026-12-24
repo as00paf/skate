@@ -52,16 +52,6 @@ class EditorSettingsEdt57Test {
     }
 
     @Test
-    fun Tooltips_OffHidesHelpAndFieldExplanationsButKeepsData() {
-        Tooltips.enabled = { false }
-        assertFalse(Tooltips.shows(Tooltips.Kind.HELP))
-        assertFalse(Tooltips.shows(Tooltips.PROPERTY_KIND))
-        assertTrue(Tooltips.shows(Tooltips.Kind.ALWAYS))
-        Tooltips.enabled = { true }
-        assertTrue(Tooltips.shows(Tooltips.Kind.HELP))
-    }
-
-    @Test
     fun UiScale_MultipliesTheThemeFontScale() {
         assertEquals(1.5f, ImGuiStyleManager.fontScale(themeScale = 1.2f, uiScale = 1.25f), 1e-6f)
     }

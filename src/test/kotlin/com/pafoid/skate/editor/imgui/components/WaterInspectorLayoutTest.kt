@@ -18,7 +18,7 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.ecs.components.WaterPreset
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import imgui.ImGui
 import io.mockk.every
 import io.mockk.mockk
@@ -70,7 +70,7 @@ class WaterInspectorLayoutTest {
             val scene = Scene("layout").apply { addComponent(EnvironmentComponent()) }
             val water = WaterComponent().apply { applyPreset(WaterPreset.OCEAN_SWELL) }
             GameObject("Pool").addComponent(water)
-            val environment = scene.getComponent<EnvironmentComponent>()!!
+            val environment = scene.requireComponent<EnvironmentComponent>()
             val engine = mockk<Engine>(relaxed = true) {
                 every { stringManager } returns strings
                 every { eventSystem } returns EventSystem()

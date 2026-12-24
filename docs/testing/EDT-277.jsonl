@@ -1,0 +1,12 @@
+// EDT-277: the Import Cache page: the size, then Clear. Run it on any project: --seconds 45 --shot 10 --shot 19 --shot 30
+{"op":"wait","seconds":3}
+{"op":"click","path":"menu/menu.settings/editor_settings"}
+{"op":"wait","frames":10}
+{"op":"click","path":"window.editor_settings/settings.editor.import_cache"}
+{"op":"wait","seconds":6}
+{"op":"log","text":"measured"}
+{"op":"click","path":"window.editor_settings/btn.settings.import_cache.clear"}
+{"op":"wait","seconds":8}
+{"op":"log","text":"cleared"}
+{"op":"click","path":"window.editor_settings/btn.ok"}
+{"op":"wait","seconds":4}

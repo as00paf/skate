@@ -154,7 +154,6 @@ class ShellWindow(
                 else -> null
             }
             if (recalled != null) {
-                // An active InputText keeps its own copy of the text: drop focus, set it, refocus next frame.
                 imgui.internal.ImGui.clearActiveID()
                 input.set(recalled)
                 focusInput = true

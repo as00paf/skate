@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.gameplay.navigation
 
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -116,7 +117,7 @@ class NavPathQueryTest {
         world.floor(3f)
         val grid = bake()
         assertEquals(Vector3f(1f, 0f, 1f), grid.nearestWalkable(Vector3f(1f, 0.3f, 1f), 1f))
-        val off = grid.nearestWalkable(Vector3f(4f, 0f, 0f), 2f)!!
+        val off = grid.nearestWalkable(Vector3f(4f, 0f, 0f), 2f).orFail()
         assertTrue(off.x in 2.5f..3f && off.y == 0f, "$off")
         assertEquals(null, grid.nearestWalkable(Vector3f(5.9f, 0f, 5.9f), 1f))
     }

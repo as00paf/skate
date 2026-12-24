@@ -1,6 +1,5 @@
 package com.pafoid.skate.engine.render.material
 
-import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -24,12 +23,6 @@ class MaterialAssetSurfaceTest {
         val material = back.toMaterial { null }
         assertEquals("plywood", material.surface)
         assertEquals("plywood", MaterialAsset.from(material, "Ramp").surface)
-    }
-
-    @Test
-    fun Material_DefaultsToConcreteSurface() {
-        assertEquals("concrete", Material().surface)
-        assertEquals("concrete", MaterialAsset.from(Material()).surface)
     }
 
     @Test

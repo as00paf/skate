@@ -1,0 +1,11 @@
+{"t": 20.0, "action": "racing.drive", "value": 1}
+{"t": 23.1, "action": "racing.drive", "value": -1}
+{"t": 23.85, "action": "racing.drive", "value": 0}
+{"t": 23.85, "action": "racing.steer", "value": 1}
+{"t": 23.85, "action": "racing.handbrake", "press": true}
+{"t": 24.35, "action": "racing.handbrake", "press": false}
+{"t": 24.35, "action": "racing.drive", "value": 1}
+{"t": 27.0, "action": "racing.steer", "value": -1}
+{"t": 27.1, "action": "racing.steer", "value": 0}
+{"t": 27.4, "action": "racing.drive", "value": -1}
+{"t": 28.2, "action": "racing.drive", "value": 0}

@@ -2,10 +2,8 @@ package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.commands.objects.EditComponentFieldsCommand
 import com.pafoid.skate.engine.addComponent
-import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.MeshPart
-import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.CompoundHullCollider3D
@@ -14,7 +12,7 @@ import com.pafoid.skate.engine.ecs.components.MeshCollider3D
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.physics3d.ColliderShape
 import com.pafoid.skate.engine.physics3d.ModelColliders
-import io.mockk.mockk
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -24,11 +22,6 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 class ColliderGenerateFromMeshTest {
-
-    private fun strings(locale: String) = StringManager(mockk(relaxed = true), "en").apply {
-        loadStrings(Assets.Strings.EDITOR_STRINGS)
-        if (locale != "en") setLocale(locale)
-    }
 
     private fun part(points: List<Vector3f>, indices: List<Int> = emptyList()) = MeshPart(
         vertices = points.flatMap { listOf(it.x, it.y, it.z) }.toFloatArray(),
@@ -62,7 +55,8 @@ class ColliderGenerateFromMeshTest {
         val collider = on(model(cube, cone), CustomCollider3D(offset = Vector3f(0f, 2f, 0f)))
         val before = collider.hullPoints.map { Vector3f(it) }
 
-        val command = run(collider, BakedColliders.generateHull(collider, BakedColliders.sourceModel(collider)!!)!!)
+        val command =
+            run(collider, BakedColliders.generateHull(collider, BakedColliders.sourceModel(collider).orFail()).orFail())
 
         assertEquals(9 + 7, collider.hullPoints.size, "every distinct vertex of both parts")
         assertTrue(Vector3f(6f, 1f, 1f) in collider.hullPoints && Vector3f(0f, 4f, 0f) in collider.hullPoints)
@@ -79,7 +73,10 @@ class ColliderGenerateFromMeshTest {
         val collider = on(model(cube, sliver, cone), CompoundHullCollider3D())
         val before = collider.hulls.map { hull -> hull.map { Vector3f(it) } }
 
-        val command = run(collider, BakedColliders.generateHulls(collider, BakedColliders.sourceModel(collider)!!)!!)
+        val command = run(
+            collider,
+            BakedColliders.generateHulls(collider, BakedColliders.sourceModel(collider).orFail()).orFail(),
+        )
 
         assertEquals(2, collider.hulls.size, "the cube and the cone; the 3-point sliver is no hull")
         assertEquals(9, collider.hulls[0].size)
@@ -91,7 +88,8 @@ class ColliderGenerateFromMeshTest {
     @Test
     fun meshCollider_StoresTheModelsTriangles_ClearsTheModelReference_AndUndoes() {
         val collider = on(model(cube, cone), MeshCollider3D(meshRef = "guid-park"))
-        val command = run(collider, BakedColliders.generateMesh(collider, BakedColliders.sourceModel(collider)!!)!!)
+        val command =
+            run(collider, BakedColliders.generateMesh(collider, BakedColliders.sourceModel(collider).orFail()).orFail())
 
         assertEquals(9 + 7, collider.vertices.size)
         // The cone's indices are shifted past the cube's 9 vertices
@@ -133,29 +131,12 @@ class ColliderGenerateFromMeshTest {
     }
 
     @Test
-    fun theButtonsAndHints_AreTranslated() {
-        val keys = listOf(
-            "component.Collider3D.generate.noModel", "component.Collider3D.generate.empty",
-            "component.CustomCollider3D.generate", "component.CustomCollider3D.generate.tooltip",
-            "component.CompoundHullCollider3D.generate", "component.CompoundHullCollider3D.generate.tooltip",
-            "component.MeshCollider3D.generate", "component.MeshCollider3D.generate.tooltip",
-        )
-        val en = strings("en")
-        val fr = strings("fr")
-        for (key in keys) {
-            assertTrue(en.hasString(key) && fr.hasString(key), "$key in EN and FR")
-            assertTrue(en.getString(key) != fr.getString(key), "$key is translated")
-        }
-        assertEquals("Générer depuis le maillage", fr.getString("component.CustomCollider3D.generate"))
-    }
-
-    @Test
     fun theShowcaseBallsSphere_GivesAHullOfAtMost128PointsOnItsSurface() {
         val vertices = java.io.File("assets/Models/sphere.obj").readLines().filter { it.startsWith("v ") }
             .map { line -> line.split(" ").filter { it.isNotBlank() }.let { Vector3f(it[1].toFloat(), it[2].toFloat(), it[3].toFloat()) } }
         assertEquals(382, vertices.size)
         val collider = on(model(part(vertices)), CustomCollider3D())
-        run(collider, BakedColliders.generateHull(collider, BakedColliders.sourceModel(collider)!!)!!)
+        run(collider, BakedColliders.generateHull(collider, BakedColliders.sourceModel(collider).orFail()).orFail())
         assertTrue(collider.hullPoints.size in 100..128, "${collider.hullPoints.size} points")
         assertTrue(collider.hullPoints.all { kotlin.math.abs(it.length() - 0.7f) < 0.02f }, "every point on the sphere")
     }

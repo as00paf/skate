@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.render
 import com.pafoid.skate.engine.render.rhi.AttributeType
 import com.pafoid.skate.engine.render.rhi.BufferUsage
 import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -33,7 +34,7 @@ class VAOLoaderTest {
             6 to AttributeType.IVEC4, 7 to AttributeType.VEC4), layout)
         assertEquals(5, input.buffers.size)
         assertTrue(input.buffers.all { it.usage == BufferUsage.VERTEX })
-        assertEquals(BufferUsage.INDEX, input.indices!!.usage)
+        assertEquals(BufferUsage.INDEX, input.indices.orFail().usage)
         assertTrue((input.buffers[3] as FakeRhiDevice.Buffer).ints != null, "joints upload as integers")
     }
 
@@ -59,7 +60,7 @@ class VAOLoaderTest {
         val input = device.inputs.single()
         loader.deleteVAO(part.vaoId)
         assertTrue(input.closed)
-        assertTrue((input.buffers + input.indices!!).all { (it as FakeRhiDevice.Buffer).closed })
+        assertTrue((input.buffers + input.indices.orFail()).all { (it as FakeRhiDevice.Buffer).closed })
         assertEquals("close vao${input.nativeHandle}", device.events.first { it.startsWith("close") })
         val closes = device.events.count { it.startsWith("close") }
         loader.deleteVAO(part.vaoId)

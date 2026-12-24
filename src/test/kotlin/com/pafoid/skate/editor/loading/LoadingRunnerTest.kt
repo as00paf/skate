@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.loading
 
 import com.pafoid.skate.editor.events.LoadingEvent
 import com.pafoid.skate.engine.core.EventSystem
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -65,7 +66,6 @@ class LoadingRunnerTest {
             .build()
 
         assertTrue(runner.run(operation, onDone = { done = true }))
-        // Nothing runs on the caller's frame: the screen gets to draw first.
         assertTrue(log.isEmpty())
         executor.runAll()
 
@@ -140,7 +140,7 @@ class LoadingRunnerTest {
     fun Track_ReportsProgressUntilFinished() {
         val tracker = runner.track("export", "P")
         assertNotNull(tracker)
-        tracker!!.progress(0.4f, "packing", "a.png")
+        tracker.orFail().progress(0.4f, "packing", "a.png")
         tracker.finish()
         tracker.finish()
         tracker.progress(0.9f, "late")
@@ -166,7 +166,7 @@ class LoadingRunnerTest {
         while (runner.isRunning && frames < 20) { executor.drainBackground(); executor.frame(); frames++ }
 
         assertTrue(done)
-        assertEquals(listOf(false, false, false), ticks) // always on the main thread
+        assertEquals(listOf(false, false, false), ticks)
         assertTrue(frames >= 3, "one tick per frame, took $frames frames")
         val progress = received.filterIsInstance<LoadingEvent.Progressed>().map { it.fraction }
         assertEquals(3, progress.size)

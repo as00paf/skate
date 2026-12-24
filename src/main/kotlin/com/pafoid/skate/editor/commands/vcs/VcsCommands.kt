@@ -11,10 +11,8 @@ import com.pafoid.skate.editor.vcs.VcsSession
 abstract class VcsCommand(
     private val session: VcsSession,
     private val onSuccess: () -> Unit = {},
-    /** A background action (auto-fetch): failures and a busy session are dropped, not shown. */
     private val quiet: Boolean = false,
 ) : ExecuteOnlyCommand {
-    /** False when another Git action was still running, so this one did not start. */
     var started = false
         private set
 
@@ -115,7 +113,6 @@ class FetchCommand(private val session: VcsSession, quiet: Boolean = false, onSu
     override fun getTargetName(): String? = null
 }
 
-/** Fetch and merge (no rebase); [onSuccess] gets what the pull did, on the main side. */
 class PullCommand(
     private val session: VcsSession,
     private val onPulled: (MergeOutcome) -> Unit = {},

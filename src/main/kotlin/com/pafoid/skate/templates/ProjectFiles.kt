@@ -6,7 +6,6 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.project.Project
 import java.io.File
 
-/** Every asset reference is written relative to the project folder, so the project can be moved or exported. */
 class ProjectFiles(private val serializer: Serializer, projectDir: File) {
     val projectDir: File = projectDir.absoluteFile.normalize()
 

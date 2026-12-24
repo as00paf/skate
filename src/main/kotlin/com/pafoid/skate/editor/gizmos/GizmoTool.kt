@@ -10,7 +10,6 @@ object GizmoTool {
     const val SELECTION_GIZMO = 3
     const val MEASURE_GIZMO = 4
 
-    /** The tool whose key is down, first match in toolbar order; none while Ctrl is held, so Ctrl+<key> shortcuts do not switch tools. */
     fun pressed(mappings: EditorInputMappings, controlDown: Boolean, isKeyDown: (Int) -> Boolean): Int {
         if (controlDown) return NONE
         return listOf(

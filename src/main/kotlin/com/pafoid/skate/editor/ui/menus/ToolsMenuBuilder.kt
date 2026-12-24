@@ -19,7 +19,6 @@ class ToolsMenuBuilder(
         else -> null
     }
 
-    /** Call every frame: the Test Input shortcut works while the menu is closed. */
     fun handleShortcut() {
         val io = ImGui.getIO()
         val combo = EditorShortcuts.INPUT_TESTING.combo()

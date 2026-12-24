@@ -43,7 +43,6 @@ class MapView(center: GeoPoint = GeoPoint(48.8566, 2.3522), zoom: Double = 15.0)
         val next = (zoom + steps).coerceIn(MIN_ZOOM, MAX_ZOOM)
         if (next == zoom) return
         zoom = next
-        // Put the anchor back under the cursor
         val ax = WebMercator.x(anchor.lon, zoom)
         val ay = WebMercator.y(anchor.lat, zoom)
         center = WebMercator.toGeo(ax - (sx - width / 2), ay - (sy - height / 2), zoom)
@@ -64,7 +63,6 @@ class MapView(center: GeoPoint = GeoPoint(48.8566, 2.3522), zoom: Double = 15.0)
 
     val tileZoom: Int get() = floor(zoom).toInt().coerceIn(0, MAX_ZOOM.toInt())
 
-    /** The tiles covering a [width] × [height] view, nearest the centre first (they load first). */
     fun visibleTiles(width: Double, height: Double): List<VisibleTile> {
         val z = tileZoom
         val n = 1 shl z

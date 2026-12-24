@@ -49,7 +49,7 @@ data class InventoryFull(val owner: GameObject, val itemId: String, val overflow
 /** A request was refused; [reason] is a stable code (`unknown_item`, `not_equippable`, `no_slot`, …). */
 data class InventoryRefused(val request: InventoryRequest, val reason: String) : GameplayEvent("inventory.refused")
 
-/** [attacker] is null for the world (falls, hazards). */
+/** [attacker] is null for the world (falls, hazards), and [attack] for a hit no [AttackRequest] dealt. */
 data class HitEvent(
     val attacker: GameObject?,
     val target: GameObject,
@@ -57,7 +57,26 @@ data class HitEvent(
     val type: String = "physical",
     val point: Vector3f = Vector3f(),
     val normal: Vector3f = Vector3f(),
+    val attack: AttackRequest? = null,
 ) : GameplayEvent("gameplay.hit")
+
+/**
+ * An explosion, published before the hits it deals. [source] is what went off (a shell's shooter, the prop that broke)
+ * and [attacker] who set it off; both are null for one a script or the world caused. [normal] and [surface] are those
+ * of what it went off against: straight up and blank in the air. [prefab] is what a weapon shows in place of the
+ * built-in explosion; blank for that one.
+ */
+data class Exploded(
+    val source: GameObject?,
+    val attacker: GameObject?,
+    val point: Vector3f,
+    val normal: Vector3f,
+    val surface: String,
+    val radius: Float,
+    val prefab: String = "",
+    /** The weapon whose shell went off; blank for any other blast. */
+    val weaponId: String = "",
+) : GameplayEvent("gameplay.exploded")
 
 /**
  * `CombatSystem` resolves it with scene queries on its next update and publishes a [HitEvent] per target, then
@@ -74,6 +93,9 @@ data class AttackRequest(
     val range: Float = 1.5f,
     val radius: Float = 0.4f,
     val layerMask: Int = ALL_LAYERS,
+    /** As `AttackComponent.attackClip` and `hitClip`. */
+    val attackClip: String = "",
+    val hitClip: String = "",
 ) : GameplayEvent("combat.attack")
 
 /** [request] was resolved: [targets] took a hit (empty: a miss, or a shot blocked by something that takes no damage). */

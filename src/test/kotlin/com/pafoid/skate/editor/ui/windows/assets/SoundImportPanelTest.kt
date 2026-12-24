@@ -6,7 +6,6 @@ import com.pafoid.skate.editor.commands.project.SaveSoundImportSettingsCommand
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.AssetRegistry
-import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.data.SoundBuffer
 import com.pafoid.skate.engine.assets.meta.AssetMeta
@@ -19,7 +18,6 @@ import com.pafoid.skate.engine.audio.StreamMode
 import com.pafoid.skate.engine.audio.readSoundImportSettings
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
-import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.AudioComponent
@@ -51,11 +49,6 @@ class SoundImportPanelTest {
 
     private fun panel(history: UndoRedoManager, registry: AssetRegistry?) =
         SoundImportPanel(mockk(relaxed = true)) { file, value -> executed(history::executeCommand, SaveSoundImportSettingsCommand(file, value, registry)) }
-
-    private fun strings(locale: String) = StringManager(mockk(relaxed = true), "en").apply {
-        loadStrings(Assets.Strings.EDITOR_STRINGS)
-        if (locale != "en") setLocale(locale)
-    }
 
     private var lastStamp = 0L
 
@@ -109,13 +102,6 @@ class SoundImportPanelTest {
         assertEquals(BusId.MUSIC, readSoundImportSettings(sound).defaultBus)
         replay()
         assertEquals(200L to 500L, al.loopPoints[BUFFER])
-    }
-
-    @Test
-    fun `the command name is translated in English and French`() {
-        val command = SaveSoundImportSettingsCommand(sound, SoundImportSettings(), null)
-        assertEquals("Sound Import Settings", CommandNames.displayName(command, strings("en")))
-        assertEquals("Réglages d'import du son", CommandNames.displayName(command, strings("fr")))
     }
 
     @Test

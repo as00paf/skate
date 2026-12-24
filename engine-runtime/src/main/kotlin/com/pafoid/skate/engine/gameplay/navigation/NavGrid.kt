@@ -128,7 +128,10 @@ class NavGrid(
         return best
     }
 
-    /** A corner crossed exactly needs both cardinal steps. -1 when the line leaves walkable ground. */
+    /**
+     * A corner crossed exactly needs both cardinal steps. -1 when the line leaves walkable ground. When only one axis
+     * is left the walk steps that one: stepping the other would overshoot an end on a cell boundary.
+     */
     fun walkLine(span: Int, ax: Float, az: Float, bx: Float, bz: Float): Int {
         var s = span
         var x = spanX(s)
@@ -146,7 +149,6 @@ class NavGrid(
         var tMaxZ = if (stepZ != 0) ((originZ + (z + if (stepZ > 0) 1 else 0) * cellSize) - az) / dz else Float.MAX_VALUE
         var guard = abs(endX - x) + abs(endZ - z) + 2
         while ((x != endX || z != endZ) && guard-- > 0) {
-            // An end on a cell boundary is reached when only one axis is left: stepping the other would overshoot it.
             val diff = when {
                 z == endZ -> -1f
                 x == endX -> 1f

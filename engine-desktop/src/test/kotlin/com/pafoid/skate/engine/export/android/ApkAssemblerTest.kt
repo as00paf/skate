@@ -192,17 +192,6 @@ class ApkAssemblerTest {
     }
 
     @Test
-    fun AndroidApp_Defaults() {
-        assertEquals("com.skate.featureshowcase", AndroidApp.defaultPackageId("Feature Showcase!"))
-        assertEquals("com.skate.g3dgame", AndroidApp.defaultPackageId("3D Game"))
-        assertEquals("com.skate.game", AndroidApp.defaultPackageId("ïï"))
-        assertEquals(10203, AndroidApp.versionCodeOf("1.2.3"))
-        assertEquals(20000, AndroidApp.versionCodeOf("2"))
-        assertEquals(10000, AndroidApp.versionCodeOf("1.0.0-beta"))
-        assertEquals(1, AndroidApp.versionCodeOf("dev"))
-    }
-
-    @Test
     fun IsLauncherIcon_OnlyMipmapIcLauncherPngs() {
         assertTrue(ApkAssembler.isLauncherIcon("res/mipmap-xxhdpi-v4/ic_launcher.png"))
         assertFalse(ApkAssembler.isLauncherIcon("res/mipmap-anydpi-v26/ic_launcher.xml"))

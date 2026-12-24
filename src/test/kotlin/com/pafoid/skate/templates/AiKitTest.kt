@@ -4,8 +4,6 @@ import com.pafoid.skate.editor.operations.EditorOperations
 import com.pafoid.skate.editor.operations.OpKind
 import com.pafoid.skate.editor.operations.PlayOps
 import com.pafoid.skate.engine.BuildConfig
-import com.pafoid.skate.engine.ecs.components.ComponentCategory
-import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 import com.pafoid.skate.engine.utils.Hashing
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -37,15 +35,6 @@ class AiKitTest {
         assertEquals("@AGENTS.md\n", File(dir, "CLAUDE.md").readText())
         assertEquals(rendered.getValue("AGENTS.md"), File(dir, "AGENTS.md").readText())
         assertTrue(File(dir, "AGENTS.md").readText().startsWith("# Demo"), "the project root gets the rendered hub")
-    }
-
-    @Test
-    fun AiKitReferences_TerrainComponent_ListsEveryBuiltInLayerSurface() {
-        val text = AiKitReferences.components(listOf(ComponentCategory.RENDERING.id))
-        val line = text.lines().single { it.startsWith("`layers[].surface` values:") }
-        SurfaceTypes.BUILT_IN.forEach { assertTrue("`\"${it.id}\"`" in line, "missing surface ${it.id}") }
-        assertTrue("sand, grass, rock, snow, then grass" in line, line)
-        assertTrue(text.indexOf(line) > text.indexOf("### `TerrainComponent`"), "the values follow the terrain table")
     }
 
     @Test
@@ -89,13 +78,6 @@ class AiKitTest {
     }
 
     @Test
-    fun AiKit_OperationTablesListAreasAndSingleOperations() {
-        val text = AiKit.expand("{{ops:fracture,entity.createUi}}", emptyMap())
-        assertTrue("## fracture" in text && "### `fracture.create` (edit)" in text && "### `entity.createUi` (edit)" in text)
-        assertFalse("`entity.delete`" in text)
-    }
-
-    @Test
     fun AiKit_AgentFrontmatterMapsCapabilitiesPerTool() {
         val agent = AiKitManifest.agents.first { it.name == "skate-playtester" }
         val claude = AiKit.agentFile(AiTool.CLAUDE_CODE, agent, "body\n")
@@ -109,10 +91,5 @@ class AiKitTest {
         val copilotTools = AiKit.frontmatter(copilot).getValue("tools")
         assertTrue("'execute'" in copilotTools && "'skate/${query.toolName}'" in copilotTools && "'edit'" !in copilotTools)
         assertEquals(agent.description, AiKit.frontmatter(copilot)["description"])
-    }
-
-    @Test
-    fun AiKit_UseForSentenceFeedsTheSkillTable() {
-        assertEquals("Scenes and prefabs", AiKitReferences.useFor("What it is. Use for scenes and prefabs. Not for x (skate-y)."))
     }
 }

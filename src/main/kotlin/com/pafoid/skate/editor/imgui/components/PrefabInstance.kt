@@ -20,11 +20,6 @@ import com.pafoid.skate.engine.ecs.prefab.PrefabService
 import imgui.ImGui
 import java.io.File
 
-/**
- * The prefab instance inspector: the prefab id, then the properties this object changes from its prefab (`overrides`),
- * each with Apply (write it into the prefab) and Revert (back to the prefab's value), and Apply all / Revert all above
- * the list.
- */
 private const val APPLY = "inspector.prefab.apply"
 private const val REVERT = "inspector.prefab.revert"
 private const val APPLY_ALL = "inspector.prefab.apply_all"
@@ -38,13 +33,12 @@ fun PrefabInstance.imgui(engine: Engine) {
 
     MImGui.labeledSeparator(strings.getString("component.PrefabInstance.overrides"))
     Tooltips.showIfPresent(strings, "component.PrefabInstance.overrides.tooltip")
-    if (state.asset == null) MImGui.warningText(strings.getString("inspector.prefab.missing", prefabId))
+    if (state.asset == null) wrapped { MImGui.warningText(strings.getString("inspector.prefab.missing", prefabId)) }
     if (state.rows.isEmpty()) {
-        MImGui.textDisabled(strings.getString("inspector.prefab.overrides.none"))
+        wrapped { MImGui.textDisabled(strings.getString("inspector.prefab.overrides.none")) }
         return
     }
     val asset = state.asset
-    // Stable ids and the shared tooltip helper; the pair wraps in a narrow dock instead of widening it.
     ImGui.beginDisabled(asset == null)
     val applyAll = strings.tipped(MImGui.fitButton(strings.label(APPLY_ALL)), APPLY_ALL)
     MImGui.sameLineIfFits(MImGui.buttonWidth(strings.label(REVERT_ALL)))
@@ -55,6 +49,7 @@ fun PrefabInstance.imgui(engine: Engine) {
 
     state.rows.forEach { row ->
         MImGui.row(row.label, row.key) {
+            ImGui.beginGroup()
             ImGui.beginDisabled(asset == null)
             val applied = strings.tipped(MImGui.fitButton(strings.label(APPLY)), APPLY)
             MImGui.sameLineIfFits(MImGui.buttonWidth(strings.label(REVERT)))
@@ -66,10 +61,17 @@ fun PrefabInstance.imgui(engine: Engine) {
             if (clicked && asset != null) {
                 PrefabOverrideEdits.revert(owner, listOf(row.key), asset)
             }
-            ImGui.sameLine()
-            ImGui.textDisabled(row.value)
+            MImGui.sameLineIfFits(ImGui.calcTextSize(row.value).x)
+            wrapped { ImGui.textDisabled(row.value) }
+            ImGui.endGroup()
         }
     }
+}
+
+private fun wrapped(text: () -> Unit) {
+    ImGui.pushTextWrapPos(0f)
+    text()
+    ImGui.popTextWrapPos()
 }
 
 class PrefabOverridesView(
@@ -79,9 +81,12 @@ class PrefabOverridesView(
     class Row(val key: String, val label: String, val value: String)
     class State(val asset: PrefabAsset?, val rows: List<Row>)
 
-    private var library: PrefabLibrary? = null
-    private var service: PrefabService? = null
-    private var librarySerializer: Serializer? = null
+    private class Readers(val serializer: Serializer) {
+        val library = PrefabLibrary(serializer)
+        val service = PrefabService(serializer)
+    }
+
+    private var lastReaders: Readers? = null
     private var cachedOwner: GameObject? = null
     private var cachedMarker: PrefabInstance? = null
     private var cachedFor: List<Any?>? = null
@@ -90,14 +95,12 @@ class PrefabOverridesView(
     fun state(serializer: Serializer, owner: GameObject, marker: PrefabInstance): State {
         val root = projectRoot(serializer)
         val key = listOf(marker.prefabId, root, clock(), EcsChanges.version)
-        if (owner === cachedOwner && marker === cachedMarker && key == cachedFor && serializer === librarySerializer) return cached
-        if (serializer !== librarySerializer) {
-            library = PrefabLibrary(serializer)
-            service = PrefabService(serializer)
-            librarySerializer = serializer
-        }
-        val asset = library!!.find(root, marker.prefabId)
-        val overrides = if (asset != null) service!!.liveOverrides(owner, asset) else marker.overrides
+        val known = lastReaders?.takeIf { it.serializer === serializer }
+        val sameObject = owner === cachedOwner && marker === cachedMarker
+        if (known != null && sameObject && key == cachedFor) return cached
+        val readers = known ?: Readers(serializer).also { lastReaders = it }
+        val asset = readers.library.find(root, marker.prefabId)
+        val overrides = if (asset != null) readers.service.liveOverrides(owner, asset) else marker.overrides
         cached = State(asset, overrides.map { (k, v) -> Row(k, PrefabOverrideKey.label(k), shorten(v.toString())) })
         cachedOwner = owner
         cachedMarker = marker

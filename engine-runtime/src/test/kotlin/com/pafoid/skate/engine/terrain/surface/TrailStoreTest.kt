@@ -88,7 +88,7 @@ class TrailStoreTest {
     @Test
     fun Decay_IsRoundRobin_AFewTilesPerCall() {
         val store = TrailStore()
-        for (i in 0 until 4) store.disc(i * 10f + 1.525f, 2.025f) // one tile each
+        for (i in 0 until 4) store.disc(i * 10f + 1.525f, 2.025f)
         assertEquals(2, store.decay(100f, TrailDecay.SURFACE, 2))
         assertEquals(2, store.decay(100f, TrailDecay.SURFACE, 2), "the next call takes the next tiles")
         val depths = (0 until 4).map { store.depthAt(it * 10f + 1.53f, 2.03f) }
@@ -99,7 +99,6 @@ class TrailStoreTest {
     fun MemoryCap_DropsTheLeastRecentlyStampedFarTilesFirst_AndLogsOnce() {
         val reports = ArrayList<String>()
         val store = TrailStore(budgetBytes = 3 * TrailStore.TILE_BYTES, report = { reports += it })
-        // A near the focus at the origin but the oldest; B, C, D far; E the last stamp
         store.disc(0.5f, 0.5f, time = 1f)
         store.disc(200.5f, 0.5f, time = 2f)
         store.disc(400.5f, 0.5f, time = 3f)

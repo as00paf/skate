@@ -3,9 +3,10 @@ package com.pafoid.skate.editor.operations
 import com.pafoid.skate.editor.capture.CaptureImages
 import com.pafoid.skate.editor.ui.actions.EditorActions
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.capture.CapturedFrame
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.templates.EmptyTemplate
+import com.pafoid.skate.testing.orFail
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
@@ -79,10 +80,10 @@ class EditorPlayShotOpsTest {
             if (id == "editor.shot") shot = result as OpResult.Ok
         }
         val crate = session.entity(scene, "Crate")
-        assertEquals(2f, crate.getComponent<Transform>()!!.translation.y, "the inspector edit survives Play")
+        assertEquals(2f, crate.requireComponent<Transform>().translation.y, "the inspector edit survives Play")
         assertEquals(listOf(crate), scene.selectedGameObjects.toList())
         assertEquals(undoAfterEdits, session.undoRedo.getUndoCount())
-        val data = played!!.data.jsonObject
+        val data = played.orFail().data.jsonObject
         assertTrue(data.getValue("restored").jsonPrimitive.boolean)
         assertEquals(30, data.getValue("frames").jsonPrimitive.int)
         val shots = requireNotNull(shot).data.jsonObject.getValue("shots").jsonArray

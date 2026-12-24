@@ -29,12 +29,11 @@ import java.io.File
 
 private const val ITEM = "item.file"
 
-/** An [EquipDef] with its own vectors, so editing one copy never changes another. */
 internal fun EquipDef.deepCopy(): EquipDef = copy(
     offset = Vector3f(offset),
     rotationDeg = Vector3f(rotationDeg),
     scale = Vector3f(scale),
-    cloth = cloth?.copy(),
+    cloth = cloth?.let { it.copy(pinBones = it.pinBones.toList(), colliderBones = it.colliderBones.toList()) },
 )
 
 internal fun ItemDef.deepCopy(): ItemDef = copy(equip = equip?.deepCopy())
@@ -45,7 +44,6 @@ object ItemEdits {
         return item.copy(stats = item.stats + (name to 0f))
     }
 
-    /** Renames stat [from] to [to], keeping its place; ignored when [to] is taken by another stat. */
     fun renameStat(item: ItemDef, from: String, to: String): ItemDef {
         if (from == to || to in item.stats || from !in item.stats) return item
         return item.copy(stats = item.stats.entries.associate { (k, v) -> (if (k == from) to else k) to v })
@@ -96,7 +94,6 @@ class ItemFileDraft {
         private set
     private var saved: ItemDef? = null
 
-    /** The item as edited. Equip vectors may be edited in place; they belong to this draft. */
     var item: ItemDef = ItemDef("")
         private set
 
@@ -134,10 +131,6 @@ class ItemFileDraft {
         if (item.equip?.slot?.isBlank() == true) add("$ITEM.problem.slot")
     }
 
-    /**
-     * The edited item as the file's text; the icon, model and override texture paths go through [relativize]
-     * (project-relative, `engine:`).
-     */
     fun text(relativize: (String) -> String): String {
         val equip = item.equip?.let { e ->
             e.copy(
@@ -154,17 +147,13 @@ class ItemFileDraft {
     }
 }
 
-/**
- * The Properties window section for a `*.item.json` selected in the Project window: id, display name key, icon,
- * stacking, durability, tags, stats and how the item is worn, then Revert and Apply.
- */
 class ItemFileInspector(
     private val engine: Engine,
-    /** Writes the file (the editor runs the save config file operation); true when it was written. */
     private val save: (File, String) -> Boolean = AssetOps::writeConfigFile,
 ) : FileInspector {
     internal val draft = ItemFileDraft()
     private val loaded = LoadedFile()
+    private val cloth = ItemClothSection(engine)
 
     override fun handles(file: File): Boolean = ItemFileDraft.handles(file)
 
@@ -176,6 +165,7 @@ class ItemFileInspector(
         if (!saved) return false
         draft.applied()
         loaded.saved(file)
+        cloth.applied(draft.item)
         return true
     }
 
@@ -233,7 +223,6 @@ class ItemFileInspector(
             ImGui.popID()
         }
         if (strings.tipped(ImGui.button(strings.label("$ITEM.stats.add", "+ ")), "$ITEM.stats.add")) edit = ItemEdits::addStat
-        // A resistance to one of the project's damage types (read when the list opens)
         ImGui.sameLine()
         ImGui.setNextItemWidth(ImGui.getContentRegionAvailX())
         if (ImGui.beginCombo("##resist", strings.getString("$ITEM.stats.resist"))) {
@@ -272,7 +261,6 @@ class ItemFileInspector(
         }
         StringListEditor.draw(engine, "item.hidesParts", strings.getString("$ITEM.hidesParts"), "$ITEM.hidesParts${Tooltips.SUFFIX}", equip.hidesParts)
             ?.let { set(equip.copy(hidesParts = it)) }
-        // In place: the vectors belong to the draft (dirty compares them by value).
         MImGui.drawVec3Control(strings.getString("$ITEM.offset"), equip.offset)
         Tooltips.showIfPresent(strings, "$ITEM.offset${Tooltips.SUFFIX}")
         MImGui.drawVec3Control(strings.getString("$ITEM.rotationDeg"), equip.rotationDeg)
@@ -280,6 +268,7 @@ class ItemFileInspector(
         MImGui.drawVec3Control(strings.getString("$ITEM.scale"), equip.scale, resetValue = 1f)
         Tooltips.showIfPresent(strings, "$ITEM.scale${Tooltips.SUFFIX}")
         materialOverrides(strings, equip, ::set)
+        cloth.draw(item.id, equip, ::set)
     }
 
     private fun materialOverrides(strings: StringManager, equip: EquipDef, set: (EquipDef) -> Unit) {
@@ -298,15 +287,16 @@ class ItemFileInspector(
             if (strings.tipped(ImGui.button("-##remove"), "inspector.list.remove")) next = ItemEdits.removeMaterialOverride(equip, name)
             fun put(changed: MaterialOverride) { next = ItemEdits.setMaterialOverride(equip, name, changed) }
             optional(strings, "baseColor", o.baseColor != null, { put(o.copy(baseColor = if (it) Vector4f(1f) else null)) }) {
-                val c = o.baseColor!!.let { floatArrayOf(it.x, it.y, it.z, it.w) }
+                val color = checkNotNull(o.baseColor) { "baseColor override of '$name' is not set" }
+                val c = floatArrayOf(color.x, color.y, color.z, color.w)
                 if (ImGui.colorEdit4("##baseColor", c)) put(o.copy(baseColor = Vector4f(c[0], c[1], c[2], c[3])))
             }
             optional(strings, "roughness", o.roughness != null, { put(o.copy(roughness = if (it) 0.5f else null)) }) {
-                val v = floatArrayOf(o.roughness!!)
+                val v = floatArrayOf(checkNotNull(o.roughness) { "roughness override of '$name' is not set" })
                 if (ImGui.sliderFloat("##roughness", v, 0f, 1f)) put(o.copy(roughness = v[0]))
             }
             optional(strings, "metallic", o.metallic != null, { put(o.copy(metallic = if (it) 0f else null)) }) {
-                val v = floatArrayOf(o.metallic!!)
+                val v = floatArrayOf(checkNotNull(o.metallic) { "metallic override of '$name' is not set" })
                 if (ImGui.sliderFloat("##metallic", v, 0f, 1f)) put(o.copy(metallic = v[0]))
             }
             row(strings, "materialOverrides.baseColorTexture") {

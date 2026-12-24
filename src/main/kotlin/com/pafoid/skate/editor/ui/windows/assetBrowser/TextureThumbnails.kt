@@ -19,16 +19,13 @@ class TextureThumbnail(val texture: RhiTexture, val width: Int, val height: Int,
     val texId: Long get() = texture.nativeHandle
 }
 
-/** RGBA8 pixels decoded and shrunk on a worker; [pixels] is `MemoryUtil` memory freed by the upload or [free]. */
 class ThumbnailPixels(val width: Int, val height: Int, val sourceWidth: Int, val sourceHeight: Int, val pixels: ByteBuffer) {
     fun free() = MemoryUtil.memFree(pixels)
 }
 
-/** Fits images into [ThumbnailScaler.MAX] pixels with a box filter; pure, so it runs on IO workers. */
 object ThumbnailScaler {
     const val MAX = 128
 
-    /** Size of a [width]×[height] image scaled to fit [max]×[max], never upscaled, at least 1×1. */
     fun fit(width: Int, height: Int, max: Int = MAX): Pair<Int, Int> {
         val longest = max(width, height)
         if (longest <= max) return width.coerceAtLeast(1) to height.coerceAtLeast(1)
@@ -36,7 +33,6 @@ object ThumbnailScaler {
         return (width * scale).roundToInt().coerceAtLeast(1) to (height * scale).roundToInt().coerceAtLeast(1)
     }
 
-    /** Box-filters RGBA8 [src] (sw×sh) into [dst] (dw×dh, dw ≤ sw, dh ≤ sh); positions of both buffers are ignored. */
     fun downscale(src: ByteBuffer, sw: Int, sh: Int, dst: ByteBuffer, dw: Int, dh: Int) {
         val sum = IntArray(4)
         for (y in 0 until dh) {
@@ -57,7 +53,6 @@ object ThumbnailScaler {
         }
     }
 
-    /** Worker: decodes [file] with stb and shrinks it; the stb buffer is freed here. */
     fun decode(file: File, loader: TextureLoader = TextureLoader()): ThumbnailPixels {
         val data = loader.decodeFromFile(file.absolutePath)
         try {
@@ -70,7 +65,6 @@ object ThumbnailScaler {
         }
     }
 
-    /** Main thread: one small texture, no mips. Frees the pixels. */
     fun upload(pixels: ThumbnailPixels): TextureThumbnail = try {
         val texture = RhiContext.require().createTexture(
             TextureDesc(TextureType.TEXTURE_2D, PixelFormat.RGBA8, pixels.width, pixels.height, sampler = SAMPLER),

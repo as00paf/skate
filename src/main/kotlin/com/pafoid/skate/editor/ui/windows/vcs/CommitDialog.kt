@@ -91,10 +91,6 @@ class CommitDialog(
         }
     }
 
-    /**
-     * While a merge is in progress this commit completes it: say so, offer Abort, and put Git's prepared message in an
-     * empty message box (once per merge, so clearing it sticks).
-     */
     private fun mergeBanner(state: VcsSession.State) {
         val merge = state.merging
         if (merge == null) {
@@ -156,7 +152,6 @@ class CommitDialog(
         messageBox(entries)
     }
 
-    /** A working-tree diff goes stale with every read: reload the focused file's diff then. */
     private fun refreshDiff() {
         val path = focusedPath ?: return
         val state = session.state
@@ -193,7 +188,6 @@ class CommitDialog(
         val paths = selection.paths(entries)
         val blocked = blockedReason(paths)
         ImGui.textDisabled(strings.getString("vcs.selected_count", paths.size))
-        // Why Commit is grayed out is data, not help: shown even with tooltips off.
         if (blocked != null) {
             ImGui.sameLine()
             ImGui.textDisabled("· " + strings.getString(blocked))
@@ -215,7 +209,6 @@ class CommitDialog(
         if (!state.isRepository) return super.footerButtons()
         val paths = selection.paths(state.entries)
         return listOf(
-            // No file-by-file discard of merged work; Abort Merge undoes the whole merge
             FooterButton("vcs.discard", FooterButton.Role.SECONDARY, enabled = paths.isNotEmpty() && !state.busy && state.merging == null, closes = false) {
                 modals.confirmDiscard(paths)
             },

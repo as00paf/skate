@@ -121,48 +121,5 @@ class GameplayFacadeScenario(private val host: ScriptHost, private val path: Str
                 }
             }
         """
-
-        const val LUA = """
-            function onUpdate(ctx, dt)
-              local hero = ctx.scene.find("Hero")
-              local ragdoll = hero.getComponent("Ragdoll")
-              local rider = hero.getComponent("MountRider")
-              if not crashed then
-                crashed = true
-                ctx.log.info("limp=" .. tostring(ragdoll.goLimp()) .. " " .. ragdoll.state .. " again=" .. tostring(ragdoll.goLimp()))
-                local puff = ctx.scene.find("Puff").getComponent("ParticleEmitter")
-                ctx.log.info("burst=" .. tostring(puff.burst(12)) .. " none=" .. tostring(puff.burst(0)))
-                local cam = ctx.scene.find("Camera").getComponent("FollowCamera")
-                cam.target = ctx.scene.find("Sled")
-                ctx.log.info("target=" .. cam.target.name .. " shake=" .. tostring(cam.shake(0.5)) .. " trauma=" .. cam.trauma)
-                ctx.log.info("mount=" .. tostring(rider.mount()) .. " mounted=" .. tostring(rider.mounted))
-              else
-                ctx.log.info("recover=" .. tostring(ragdoll.recover()) .. " " .. ragdoll.state)
-                ctx.log.info("dismount=" .. tostring(rider.dismount()) .. " twice=" .. tostring(rider.dismount()) .. " mounted=" .. tostring(rider.mounted))
-              end
-            end
-        """
-
-        const val TYPESCRIPT = """
-            let crashed = false;
-            export function onUpdate(ctx: any, dt: number) {
-              const hero = ctx.scene.find("Hero");
-              const ragdoll = hero.getComponent("Ragdoll");
-              const rider = hero.getComponent("MountRider");
-              if (!crashed) {
-                crashed = true;
-                ctx.log.info("limp=" + ragdoll.goLimp() + " " + ragdoll.state + " again=" + ragdoll.goLimp());
-                const puff = ctx.scene.find("Puff").getComponent("ParticleEmitter");
-                ctx.log.info("burst=" + puff.burst(12) + " none=" + puff.burst(0));
-                const cam = ctx.scene.find("Camera").getComponent("FollowCamera");
-                cam.target = ctx.scene.find("Sled");
-                ctx.log.info("target=" + cam.target.name + " shake=" + cam.shake(0.5) + " trauma=" + cam.trauma);
-                ctx.log.info("mount=" + rider.mount() + " mounted=" + rider.mounted);
-              } else {
-                ctx.log.info("recover=" + ragdoll.recover() + " " + ragdoll.state);
-                ctx.log.info("dismount=" + rider.dismount() + " twice=" + rider.dismount() + " mounted=" + rider.mounted);
-              }
-            }
-        """
     }
 }

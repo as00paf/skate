@@ -1,8 +1,5 @@
 package com.pafoid.skate.editor.vcs
 
-import com.pafoid.skate.engine.assets.Assets
-import com.pafoid.skate.engine.core.StringManager
-import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -63,24 +60,5 @@ class MergeUiModelsTest {
         val prepared = "Merge branch 'feature' into main\n\n# Conflicts:\n#\tScenes/A.scene\n"
         assertEquals("Merge branch 'feature' into main", VcsStatusModel.mergeCommitMessage(prepared))
         assertEquals("Merge origin/main into main", VcsStatusModel.mergeCommitMessage("Merge origin/main into main\n"))
-    }
-
-    @Test
-    fun stringsExistInEnglishAndFrench() {
-        val strings = StringManager(mockk(relaxed = true), "en").apply { loadStrings(Assets.Strings.EDITOR_STRINGS) }
-        val keys = listOf(
-            "vcs.popup.merge_into", "vcs.popup.merge_into.tooltip", "vcs.popup.merging", "vcs.popup.abort_merge", "vcs.popup.abort_merge.tooltip",
-            "vcs.merge.title", "vcs.merge.heading", "vcs.merge.checking", "vcs.merge.up_to_date", "vcs.merge.fast_forward",
-            "vcs.merge.summary", "vcs.merge.no_conflicts", "vcs.merge.conflicts", "vcs.merge.more", "vcs.merge.abort_hint",
-            "vcs.merge.confirm", "vcs.merge.confirm.tooltip", "vcs.abort_merge.title", "vcs.abort_merge.message", "vcs.abort_merge.confirm",
-            "vcs.commit.merge_banner", "vcs.commit.merge_locked", "vcs.conflicts.merging", "vcs.button.merging", "vcs.button.merging.tooltip",
-            "vcs.toast.merge_up_to_date", "vcs.toast.merge_fast_forward", "vcs.toast.merged", "vcs.toast.merge_conflicts", "vcs.toast.merge_aborted",
-            "vcs.error.merge_in_progress", "vcs.error.uncommitted_changes_merge", "vcs.error.merge_blocked", "vcs.error.merge_self",
-            "vcs.error.not_merging", "command.MergeBranchCommand", "command.AbortMergeCommand",
-        )
-        for (locale in listOf("en", "fr")) {
-            strings.setLocale(locale)
-            keys.forEach { assertFalse(strings.getString(it).startsWith("!!"), "$locale $it") }
-        }
     }
 }

@@ -19,6 +19,7 @@ import com.pafoid.skate.engine.gameplay.LocomotionState
 import com.pafoid.skate.engine.gameplay.ground.GroundInfo
 import com.pafoid.skate.engine.gameplay.skate.player.skater
 import com.pafoid.skate.engine.gameplay.skate.player.withSkateComponents
+import com.pafoid.skate.engine.gameplay.weapons.AimDefinition
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.FakeBodyHandle
 import com.pafoid.skate.engine.requireComponent
@@ -70,6 +71,24 @@ class LocomotionSystemTest {
         assertEquals(locomotion.walkSpeed, locomotion.speed, 1e-3f)
         assertTrue(body.linearVelocity.z < -2f, "walks toward the camera's forward (-Z): ${body.linearVelocity}")
         assertFalse(go.requireComponent<MotionIntent>().pending, "the applier consumed the intent")
+    }
+
+    @Test
+    fun Walker_WithItsWeaponUp_NeverRuns_AndWalksSlower() {
+        val controller = PlayerController()
+        val (go, body) = character(controller)
+        chain.init(scene)
+        val input = go.requireComponent<InputStateComponent>()
+        input.moveDirection.set(0f, 1f)
+        input.sprintPressed = true
+        repeat(60) { chain.update(dt) }
+        val locomotion = go.requireComponent<LocomotionComponent>()
+        assertEquals(LocomotionState.RUN, locomotion.state)
+
+        controller.sights.update(AimDefinition(seconds = 0f, moveScale = 0.5f), held = true, dt = dt)
+        repeat(60) { chain.update(dt) }
+        assertEquals(LocomotionState.WALK, locomotion.state)
+        assertEquals(locomotion.walkSpeed * 0.5f, body.linearVelocity.length(), 0.02f)
     }
 
     @Test

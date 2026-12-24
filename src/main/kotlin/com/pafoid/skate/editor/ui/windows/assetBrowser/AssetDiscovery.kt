@@ -9,7 +9,6 @@ object AssetDiscovery {
     const val PROJECT_ASSETS_DIR = ProjectLayout.ASSETS_DIR
     const val ENGINE_ASSETS_DIR = "assets"
 
-    /** Model companions (`.mtl`, `.bin`): they belong to their model and are not listed on their own. */
     private val COMPANIONS = setOf("mtl", "bin")
 
     fun root(projectRoot: File?, engineRoot: File = File(System.getProperty("user.dir"))): File =
@@ -34,10 +33,6 @@ object AssetDiscovery {
 
     fun discover(root: File, folder: AssetFolder): List<File> = discover(root)[folder].orEmpty()
 
-    /**
-     * An image inside a multi-file model folder (`Models/<asset>/textures/wood.png`): hidden from
-     * the Textures tab unless "Show model textures" is on.
-     */
     fun isModelTexture(root: File, file: File): Boolean {
         val parts = runCatching { file.relativeTo(root).invariantSeparatorsPath }.getOrNull()?.split('/') ?: return false
         return parts.size >= 3 && parts.first() == AssetFolder.MODELS.dirName

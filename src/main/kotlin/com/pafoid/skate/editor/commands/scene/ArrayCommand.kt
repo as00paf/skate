@@ -6,20 +6,16 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.GameObjectManager
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import org.joml.Vector3f
 import kotlin.math.pow
 
-/**
- * The step between two copies of an Array, in the original's parent space: copy `i` (from 1) is moved by `i` times
- * [offset], turned by `i` times [rotation] (Euler degrees, added) and scaled by [scale] to the power `i`.
- */
 data class ArrayStep(
     val count: Int,
     val offset: Vector3f,
     val rotation: Vector3f = Vector3f(),
     val scale: Vector3f = Vector3f(1f),
 ) {
-    /** The transform of copy [i] of an object whose transform is [original]. */
     fun transformOf(original: Transform, i: Int): Transform = Transform().apply {
         copyFrom(original)
         translation.add(Vector3f(offset).mul(i.toFloat()))
@@ -28,15 +24,10 @@ data class ArrayStep(
     }
 
     companion object {
-        /** The most copies one Array makes, so a typo cannot freeze the editor. */
         const val MAX_COUNT = 1000
     }
 }
 
-/**
- * Array: [ArrayStep.count] copies of each object (children and components included, made by [copy]), placed one
- * step apart under the original's parent, right after it. One undo step; the originals and their copies end selected.
- */
 class ArrayCommand(
     originals: List<GameObject>,
     private val step: ArrayStep,
@@ -50,14 +41,12 @@ class ArrayCommand(
     private var built: List<Placed>? = null
     private var selectionBefore: List<GameObject> = emptyList()
 
-    /** The copies, in order (empty before the first execute). */
     val copies: List<GameObject> get() = built.orEmpty().map { it.gameObject }
 
     override fun execute() {
         selectionBefore = scene.selectedGameObjects
         val placed = built ?: build().also { built = it }
         placed.forEach {
-            // Found again at each execute: copies of an earlier original in the same parent shift it.
             val parent = it.original.parent ?: scene
             val at = parent.children.indexOf(it.original)
             gameObjectManager.addGameObject(it.gameObject, parent, if (at >= 0) at + it.step else -1)
@@ -75,7 +64,7 @@ class ArrayCommand(
     private fun build(): List<Placed> {
         val count = step.count.coerceIn(0, ArrayStep.MAX_COUNT)
         return originals.flatMap { original ->
-            val transform = original.getComponent<Transform>()!!
+            val transform = original.requireComponent<Transform>()
             (1..count).map { i ->
                 val made = copy(original)
                 made.name = "${original.name} ($i)"

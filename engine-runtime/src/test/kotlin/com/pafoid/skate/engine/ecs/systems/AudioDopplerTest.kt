@@ -115,6 +115,20 @@ class AudioDopplerTest {
     }
 
     @Test
+    fun ListenerOnACamera_HearsOnlyWhileThatCameraIsActive() {
+        fun eyes(x: Float) = GameObject("Camera $x").addComponent(Transform(Vector3f(x, 0f, 0f)))
+            .addComponent(CameraComponent()).also(scene::addChild)
+        val overview = eyes(5f).addComponent(AudioListener())
+        val player = eyes(9f)
+        listOf(overview, player, overview).forEach { active ->
+            every { cameraManager.camera } returns active.requireComponent<CameraComponent>()
+            every { cameraManager.transform } returns active.requireComponent<Transform>()
+            frame()
+            assertEquals(active.worldPosition, al.listenerPosition)
+        }
+    }
+
+    @Test
     fun SourceAndListenerNestedOneGroupDeepUseWorldPositions() {
         val group = GameObject("Group").addComponent(Transform(Vector3f(100f, 0f, 0f)))
         val bell = GameObject("bell").addComponent(Transform(Vector3f(0f, 0f, -10f)))

@@ -9,16 +9,12 @@ object TrailOverlay {
     @Volatile
     var enabled = false
 
-    /** Tiles farther than this from the camera (horizontally) are not drawn. */
     const val RANGE = 60f
 
-    /** The nearest tiles drawn at most, to bound the lines per frame. */
     const val MAX_TILES = 48
 
-    /** Texels per tick side: 8 × 5 cm = 40 cm. */
     const val BLOCK = 8
 
-    /** Ticks are this many times taller than the trail is deep, so 3 cm of sand reads as 24 cm. */
     const val EXAGGERATION = 8f
 
     const val DEEP = 0.1f
@@ -34,10 +30,6 @@ object TrailOverlay {
         fun line(from: Vector3f, to: Vector3f, color: Vector3f)
     }
 
-    /**
-     * Draws [store]'s tiles near [camera] (world) for a terrain whose local origin is at [origin] (world); [height]
-     * gives the ground height at terrain-local (x, z).
-     */
     fun draw(store: TrailStore, origin: Vector3f, height: (Float, Float) -> Float, camera: Vector3f, lines: Lines): Int {
         if (store.tileCount == 0) return 0
         val camX = camera.x - origin.x
@@ -61,7 +53,6 @@ object TrailOverlay {
         val z0 = tile.tz * TrailStore.TILE_METRES
         fun ground(lx: Float, lz: Float) = Vector3f(lx, height(lx, lz) + LIFT, lz).add(origin)
 
-        // Outline, a few segments per edge so it follows the ground
         val side = TrailStore.TILE_METRES
         val corners = arrayOf(0f to 0f, side to 0f, side to side, 0f to side, 0f to 0f)
         for (c in 0 until 4) {
@@ -78,7 +69,6 @@ object TrailOverlay {
             }
         }
 
-        // A tick per block holding any trail, as deep as its deepest texel
         for (bj in 0 until n step BLOCK) for (bi in 0 until n step BLOCK) {
             var depth = 0f
             for (j in bj until minOf(bj + BLOCK, n)) for (i in bi until minOf(bi + BLOCK, n)) {

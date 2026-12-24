@@ -60,16 +60,17 @@ class TerrainScatterRenderer(
     fun setFrustum(viewProjection: Matrix4f) { frustum.set(viewProjection) }
     fun setFrustum(projection: Matrix4f, view: Matrix4f) { frustum.set(vp.set(projection).mul(view)) }
 
-    /** Rebuilt when its scatter list changed. */
+    /**
+     * Rebuilt when its scatter list changed. Over the frame's build budget what exists keeps drawing, or nothing yet.
+     * Items with a record (destroyed, taken, moved, changed) never come from placement.
+     */
     fun batches(chunk: TerrainChunkData, rules: List<ScatterPlacer.Entry>, terrainPosition: Vector3f, runtime: TerrainRuntime? = null): List<RuleBatches> {
         val existing = chunks[chunk]
         val stateVersion = runtime?.scatterState?.chunkVersion(chunk.cx, chunk.cz) ?: 0
         if (existing != null && existing.source === chunk.scatter && existing.stateVersion == stateVersion) return existing.rules
-        // Over this frame's build budget: keep drawing what exists (or nothing yet)
         if (buildsLeft <= 0) return existing?.rules ?: emptyList()
         buildsLeft--
         existing?.rules?.forEach { r -> r.batches.forEach { it.close() } }
-        // Items with a record (destroyed, taken, moved, changed) never come from placement
         val visible = if (runtime == null) chunk.scatter else chunk.scatter.filterNot { TerrainScatter.hidden(runtime, chunk, it) }
         val byRule = visible.groupBy { it.rule }
         val built = byRule.mapNotNull { (ruleIndex, items) ->

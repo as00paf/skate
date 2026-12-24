@@ -7,7 +7,6 @@ import kotlin.math.sqrt
 class MeshTangentsTest {
     @Test
     fun Tangents_FollowU_AndFallBackWhenUvsAreDegenerate() {
-        // A quad in the XZ plane facing +Y, u along +X
         val positions = floatArrayOf(0f, 0f, 0f, 1f, 0f, 0f, 1f, 0f, -1f, 0f, 0f, -1f)
         val normals = floatArrayOf(0f, 1f, 0f, 0f, 1f, 0f, 0f, 1f, 0f, 0f, 1f, 0f)
         val uvs = floatArrayOf(0f, 0f, 1f, 0f, 1f, 1f, 0f, 1f)
@@ -17,7 +16,6 @@ class MeshTangentsTest {
             assertEquals(1f, t[v * 3], 1e-5f); assertEquals(0f, t[v * 3 + 1], 1e-5f); assertEquals(0f, t[v * 3 + 2], 1e-5f)
         }
 
-        // No UVs at all (all zero): any unit vector perpendicular to the normal
         val flat = MeshTangents.compute(positions, normals, FloatArray(8), indices)
         for (v in 0 until 4) {
             val x = flat[v * 3]; val y = flat[v * 3 + 1]; val z = flat[v * 3 + 2]

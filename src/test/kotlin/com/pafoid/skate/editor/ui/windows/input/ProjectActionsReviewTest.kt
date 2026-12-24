@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.input.ProjectAction
 import com.pafoid.skate.engine.input.ProjectActionIssue
 import com.pafoid.skate.engine.input.ProjectActionProblem
 import com.pafoid.skate.engine.input.ProjectActionSet
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -89,7 +90,8 @@ class ProjectActionsReviewTest {
 
     private fun strings(lang: String): Properties = Properties().also { props ->
         for (area in listOf("core", "input")) {
-            ProjectActionsReviewTest::class.java.getResourceAsStream("/editor/strings/$area$lang.properties")!!.reader(Charsets.UTF_8).use(props::load)
+            ProjectActionsReviewTest::class.java.getResourceAsStream("/editor/strings/$area$lang.properties").orFail()
+                .reader(Charsets.UTF_8).use(props::load)
         }
     }
 

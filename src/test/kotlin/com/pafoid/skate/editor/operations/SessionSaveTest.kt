@@ -27,9 +27,7 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
-/** A session's save writes only the scenes (and project file) it changed. */
 class SessionSaveTest {
-    // Not @TempDir: copied engine assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir = createTempDirectory("skate-session-save").toFile()
     private val projectFile: File = run {
         val settings = NewProjectSettings(template = EmptyTemplate.ID, copyEngineDefaults = false)
@@ -58,7 +56,6 @@ class SessionSaveTest {
         engine.sceneManager.flushSaves()
     }
 
-    /** A project with two scenes on disk: the template's and `Second`. Returns the template scene's name. */
     private fun twoScenes(): String {
         val setup = open()
         val main = setup.scenes.first().name
@@ -91,7 +88,6 @@ class SessionSaveTest {
         val session = open()
         val second = File(scenesDir, "Second.scene")
         val projectText = projectFile.readText()
-        // Another writer changes the files after the session read them: the session's save must not undo that.
         val secondText = second.readText() + "\n"
         second.writeText(secondText)
         projectFile.writeText(projectText + "\n")
@@ -156,7 +152,6 @@ class SessionSaveTest {
         assertEquals(emptyList<Int>(), lost, "saves whose scene names a GUID no file has")
     }
 
-    /** Recorded before a command, not after the open: an opened session that changes nothing writes nothing. */
     @Test
     fun AnOpenedSessionThatChangesNothing_WritesNoFile() {
         val main = twoScenes()
@@ -171,7 +166,6 @@ class SessionSaveTest {
         assertEquals(before, files.map { it.readText() })
     }
 
-    /** The editor's own session tracks nothing: running a command reads no scene. */
     @Test
     fun TheEditorsSession_RunsACommandWithoutReadingScenes() {
         val engine = mockk<Engine>()

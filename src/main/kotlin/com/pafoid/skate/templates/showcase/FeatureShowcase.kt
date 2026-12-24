@@ -54,6 +54,7 @@ import com.pafoid.skate.engine.audio.SurfaceZone
 import com.pafoid.skate.engine.audio.SurfaceZoneMode
 import com.pafoid.skate.engine.audio.WaterAudio
 import com.pafoid.skate.engine.audio.WaterAudioConfig
+import com.pafoid.skate.engine.audio.WeaponSounds
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneSun
@@ -176,6 +177,7 @@ import com.pafoid.skate.engine.input.ActionKind
 import com.pafoid.skate.engine.input.ProjectAction
 import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.net.LoopbackPredictionComponent
+import com.pafoid.skate.engine.net.NetCause
 import com.pafoid.skate.engine.net.NetState
 import com.pafoid.skate.engine.net.NetworkIdentity
 import com.pafoid.skate.engine.physics3d.BodyType
@@ -257,6 +259,10 @@ object FeatureShowcase {
     )
 
     private const val WEAPONS_HALF_LENGTH = ShowcaseLayout.WEAPONS_HALF_LENGTH
+    private const val WEAPONS_PANELS_X = -4.4f
+    private const val WEAPONS_PANEL_STEP = 1.4f
+    private const val WEAPONS_PANEL_Z = -1.4f
+    private val WEAPONS_PANEL_HALF = Vector3f(0.65f, 1f, 0.06f)
 
     val AREAS = listOf(
         Area("lights", "Lights", Vector4f(0.35f, 0.3f, 0.45f, 1f)),
@@ -1239,10 +1245,13 @@ object FeatureShowcase {
     const val ONLINE_LEAVE = "OnlineLeave"
     const val ONLINE_START = "OnlineStart"
     const val ONLINE_CLOSE = "OnlineClose"
+    const val ONLINE_NAME = "OnlineName"
+    const val ONLINE_NAME_LENGTH = 24
     const val ONLINE_ADDRESS = "OnlineAddress"
     const val ONLINE_STATUS = "OnlineStatus"
     const val ONLINE_PHASE = "OnlinePhase"
     const val ONLINE_BOARD_TITLE = "OnlineBoardTitle"
+    val ONLINE_PLAYERS = (1..2).map { "OnlinePlayer$it" }
     val ONLINE_ROWS = (1..5).map { "OnlineRow$it" }
 
     /** Top centre, between the area list (right edge 580) and the toolbar's Screen ratios button (left edge 1370). */
@@ -1251,11 +1260,12 @@ object FeatureShowcase {
 
     /** The panel's game strings, `showcase.online.<suffix>`. */
     val ONLINE_STRING_SUFFIXES = listOf(
-        "title", "address", "host", "join", "leave", "start", "close",
-        "status.offline", "status.hosting", "status.joining", "status.connected", "status.failed",
+        "title", "name", "address", "host", "join", "leave", "start", "close",
+        "status.offline", "status.hosting", "status.joining", "status.connected", "status.failed", "status.ended",
         "phase.lobby", "phase.countdown", "phase.race", "phase.done",
+        "players", "player", "player.pacer",
         "board.local", "board.online", "row", "row.empty",
-    )
+    ) + NetCause.entries.map { "cause.${it.wireName}" }
 
     /** Game UI that [HUD_SCRIPT] drives from the `swim.breath` and `interaction.focus` gameplay events. */
     const val HUD_SCRIPT = "ShowcaseHud.kts"
@@ -1391,7 +1401,7 @@ object FeatureShowcase {
         listOf(
             SEED_SCRIPT, INPUT_SCRIPT, VEHICLE_SCRIPT, PICKER_SCRIPT, HUD_SCRIPT, CONTACTS_SCRIPT, COOP_SCRIPT,
             RATIOS_SCRIPT, ONLINE_SCRIPT, ACHIEVEMENTS_SCRIPT, STATS_SCRIPT,
-            QUESTS_SCRIPT, CURRENCY_SCRIPT,
+            QUESTS_SCRIPT, CURRENCY_SCRIPT, ShowcaseSigns.SCRIPT,
         ).forEach { name ->
             val resource = "/templates/showcase/$name"
             val source = FeatureShowcase::class.java.getResourceAsStream(resource) ?: error("Missing resource $resource")
@@ -1509,14 +1519,36 @@ object FeatureShowcase {
 
     const val WEAPONS_PLAYER = "[Weapons] Player"
     const val WEAPONS_CAMERA = "[Weapons] Camera"
+    val WEAPONS_GUARDS = linkedMapOf(
+        "[Weapons] Pistol guard" to WeaponSamples.PISTOL, "[Weapons] Rifle guard" to WeaponSamples.RIFLE,
+    )
+    private const val WEAPONS_GUARD_OFFSET = 1.25f
+    private const val WEAPONS_ASSETS = "Assets/"
     const val WEAPONS_BACKSTOP = "[Weapons] Backstop"
     val WEAPONS_PICKUP_NAMES = listOf(
         "[Weapons] Rifle", "[Weapons] Shotgun", "[Weapons] Launcher",
         "[Weapons] Pistol ammo", "[Weapons] Rifle ammo", "[Weapons] Shells", "[Weapons] Grenades",
     )
+
+    val WEAPONS_MORE_PICKUPS = linkedMapOf(
+        WeaponSamples.SMG to "[Weapons] SMG", WeaponSamples.SNIPER to "[Weapons] Sniper",
+        WeaponSamples.ROCKET to "[Weapons] Rocket launcher", WeaponSamples.FRAG to "[Weapons] Frag",
+        WeaponSamples.FLASH to "[Weapons] Flash", WeaponSamples.SMOKE to "[Weapons] Smoke",
+        WeaponSamples.MOLOTOV to "[Weapons] Molotov", WeaponSamples.C4 to "[Weapons] C4",
+    )
     val WEAPONS_CRATE_NAMES = listOf("[Weapons] Crate 1", "[Weapons] Crate 2", "[Weapons] Crate 3")
     val WEAPONS_DUMMY_NAMES = listOf("[Weapons] Dummy 1", "[Weapons] Dummy 2", "[Weapons] Dummy 3", "[Weapons] Dummy 4")
+    private const val WEAPONS_PER_SIDE = 6
     const val WEAPONS_DUMMY_HEALTH = 500f
+    const val WEAPONS_CRATE_STRENGTH = 60f
+    const val WEAPONS_BARE_CRATE_STRENGTH = 40f
+    const val WEAPONS_BARREL = "[Weapons] Barrel"
+    const val WEAPONS_COVER = "[Weapons] Cover"
+    val WEAPONS_PANEL_SURFACES = listOf(SurfaceTypes.WOOD.id, SurfaceTypes.METAL.id, SurfaceTypes.CONCRETE.id)
+    fun weaponsPanel(surface: String) = "[Weapons] Panel: $surface"
+    const val WEAPONS_BLAST_RADIUS = 4f
+    const val WEAPONS_BLAST_DAMAGE = 120f
+    const val WEAPONS_BLAST_IMPULSE = 100f
 
     const val OVERVIEW_PITCH = 29f
 
@@ -1627,7 +1659,8 @@ object FeatureShowcase {
             questsArea(); questsUi()
             currencyArea(); currencyUi()
             weaponsArea()
-            ShowcaseSigns.demo(at(ShowcaseSigns.AREA, 0f, 0f, 0f)).forEach(::add)
+            val signScript = if (assets.isBlank()) null else assets + "Scripts/" + ShowcaseSigns.SCRIPT
+            ShowcaseSigns.demo(at(ShowcaseSigns.AREA, 0f, 0f, 0f), signScript).forEach(::add)
             add(GameObject(FIRST_PERSON_CAMERA)
                 .addComponent(CameraComponent(fov = 70f, nearPlane = 0.05f))
                 .addComponent(Transform(at("animation", 0f, 1.75f, 0.25f)))
@@ -1686,7 +1719,10 @@ object FeatureShowcase {
                 ?.addComponent(CapsuleCollider3D(0.3f, 1.1f, offset = Vector3f(0f, 0.85f, 0f)))
             val dark = Material(baseColor = Vector4f(0.25f, 0.25f, 0.3f, 1f))
             add(mesh(COMBAT_TURRET, EngineDefaults.Models.CYLINDER, at("items", -1f, 0.6f, 3f), Vector3f(0.12f, 0.6f, 0.12f), dark, rotation = Vector3f(0f, 180f, 0f))
-                .addComponent(AttackComponent(AttackKind.RANGED, interval = TURRET_INTERVAL, cooldown = 0f, damage = 5f, damageType = "fire", range = 6f, height = 0.6f)))
+                .addComponent(AttackComponent(
+                    AttackKind.RANGED, interval = TURRET_INTERVAL, cooldown = 0f, damage = 5f, damageType = "fire",
+                    range = 6f, height = 0.6f, attackClip = WeaponSounds.MUTED, hitClip = WeaponSounds.MUTED,
+                )))
             add(targetCrate(MELEE_CRATE, at("items", 0.8f, 0.3f, -2.5f), TARGET_CRATE_HEALTH))
             add(targetCrate(AREA_CRATE, at("items", 2.4f, 0.3f, -2.5f), TARGET_CRATE_HEALTH))
             add(mesh(COMBAT_HAMMER, EngineDefaults.Models.CUBE, at("items", 0.8f, 0.3f, -1.2f), Vector3f(0.08f, 0.3f, 0.08f), dark, rotation = Vector3f(0f, 180f, 0f))
@@ -1718,7 +1754,16 @@ object FeatureShowcase {
                 addComponent(HealthComponent(max = WALKER_HEALTH))
                 WeaponSamples.arm(this, listOf(WeaponSamples.PISTOL), mapOf(WeaponSamples.AMMO_PISTOL to 36))
                 addComponent(TakeControlComponent(cameraName = WEAPONS_CAMERA))
+                addChild(WeaponSamples.firstPersonArms(prefabs, WEAPONS_ASSETS))
             })
+            WEAPONS_GUARDS.entries.forEachIndexed { i, (name, weapon) ->
+                val side = if (i == 0) 1f else -1f
+                val spot = at("weapons", -WEAPONS_HALF_LENGTH + 3f, 0f, side * WEAPONS_GUARD_OFFSET)
+                add(prefabs.spawnAnimatedCharacter(name, spot, EngineDefaults.Animations.IDLE_0).apply {
+                    getComponent<Transform>()?.rotation?.set(0f, -90f - side * 45f, 0f)
+                    WeaponSamples.giveWeapon(this, WEAPONS_ASSETS, weapon)
+                })
+            }
             add(GameObject(WEAPONS_CAMERA)
                 .addComponent(CameraComponent(fov = 70f, nearPlane = 0.05f))
                 .addComponent(Transform(at("weapons", -WEAPONS_HALF_LENGTH + 1.5f, 1.65f, 0f)))
@@ -1741,8 +1786,26 @@ object FeatureShowcase {
                 val offer = WeaponSamples.Offer(ammoItem = ammo, ammoCount = count)
                 add(WeaponSamples.pickup(WEAPONS_PICKUP_NAMES[offers.size + i], spot, offer))
             }
+            WeaponSamples.weaponSet().weapons.filter { it.id in WEAPONS_MORE_PICKUPS }.forEachIndexed { i, weapon ->
+                val side = i / WEAPONS_PER_SIDE
+                val along = -7.6f + (i % WEAPONS_PER_SIDE + side * 4) * 0.8f
+                val spot = at("weapons", along, 0.1f, if (side == 0) 1f else -1f)
+                val offer = WeaponSamples.Offer(weapon.id, weapon.ammoType, if (weapon.magazineSize > 1) 30 else 5)
+                add(WeaponSamples.pickup(WEAPONS_MORE_PICKUPS.getValue(weapon.id), spot, offer))
+            }
+            weaponsTargets()
+        }
+
+        private fun weaponsTargets() {
             listOf(-2f to 0.6f, 3f to -0.6f, 8f to 0.6f).forEachIndexed { i, (dx, dz) ->
-                add(targetCrate(WEAPONS_CRATE_NAMES[i], at("weapons", dx, 0.5f, dz), 60f, Vector3f(0.5f)))
+                val spot = at("weapons", dx, 0.5f, dz)
+                add(
+                    if (i == 0) {
+                        bareCrate(WEAPONS_CRATE_NAMES[i], spot, WEAPONS_BARE_CRATE_STRENGTH, Vector3f(0.5f))
+                    } else {
+                        targetCrate(WEAPONS_CRATE_NAMES[i], spot, WEAPONS_CRATE_STRENGTH, Vector3f(0.5f))
+                    },
+                )
             }
             listOf(-6f to -0.8f, 0f to 0.8f, 6f to -0.8f, 11f to 0.8f).forEachIndexed { i, (dx, dz) ->
                 add(mesh(WEAPONS_DUMMY_NAMES[i], EngineDefaults.Models.CYLINDER, at("weapons", dx, 0.9f, dz), Vector3f(0.35f, 0.9f, 0.35f),
@@ -1751,15 +1814,49 @@ object FeatureShowcase {
                     .addComponent(BoxCollider3D(Vector3f(1f)))
                     .addComponent(HealthComponent(max = WEAPONS_DUMMY_HEALTH)))
             }
+            add(prefabs.spawn(PrefabType.BARREL, at("weapons", 9.6f, CYLINDER_MODEL_HEIGHT * 0.3f / 2f, -0.9f)).apply {
+                name = WEAPONS_BARREL
+                getComponent<RenderComponent>()?.material?.baseColor?.set(0.8f, 0.15f, 0.1f, 1f)
+                addComponent(
+                    DestructibleComponent(
+                        mode = DestructionMode.REMOVE, integrity = WEAPONS_BARE_CRATE_STRENGTH, surface = "metal",
+                        explosionRadius = WEAPONS_BLAST_RADIUS, explosionDamage = WEAPONS_BLAST_DAMAGE,
+                        explosionImpulse = WEAPONS_BLAST_IMPULSE,
+                    ),
+                )
+            })
+            val cover = Vector3f(1.4f, 1f, 0.08f)
+            add(staticBox(WEAPONS_COVER, at("weapons", 11f, 1f, 0f), cover, Vector4f(0.3f, 0.3f, 0.32f, 1f)))
             val wall = at("weapons", WEAPONS_HALF_LENGTH + 0.3f, 1.5f, 0f)
+            weaponsPanels()
             add(staticBox(WEAPONS_BACKSTOP, wall, Vector3f(0.3f, 1.5f, 1.5f), Vector4f(0.3f, 0.3f, 0.32f, 1f)))
         }
 
+        private fun weaponsPanels() {
+            val textures = listOf(
+                EngineDefaults.Textures.WOOD_TAN, EngineDefaults.Textures.METAL,
+                EngineDefaults.Textures.CONCRETE_SIMPLE,
+            )
+            WEAPONS_PANEL_SURFACES.forEachIndexed { i, surface ->
+                val x = WEAPONS_PANELS_X + i * WEAPONS_PANEL_STEP
+                val spot = at("weapons", x, WEAPONS_PANEL_HALF.y, WEAPONS_PANEL_Z)
+                val material = Material(baseColorTexture = Texture(filePath = textures[i]), surface = surface)
+                add(
+                    mesh(weaponsPanel(surface), EngineDefaults.Models.CUBE, spot, WEAPONS_PANEL_HALF, material)
+                        .addComponent(RigidBody3D(0f, BodyType.Static))
+                        .addComponent(BoxCollider3D(Vector3f(1f))),
+                )
+            }
+        }
+
         private fun targetCrate(name: String, pos: Vector3f, health: Float, half: Vector3f = Vector3f(0.3f)) =
-            mesh(name, EngineDefaults.Models.CUBE, pos, half, Material(baseColor = Vector4f(0.75f, 0.55f, 0.3f, 1f)))
+            bareCrate(name, pos, health, half).addComponent(HealthComponent(max = health))
+
+        private fun bareCrate(name: String, pos: Vector3f, integrity: Float, half: Vector3f) =
+            mesh(name, EngineDefaults.Models.CUBE, pos, half,
+                Material(baseColor = Vector4f(0.75f, 0.55f, 0.3f, 1f), surface = SurfaceTypes.WOOD.id))
                 .addComponent(RigidBody3D(10f)).addComponent(BoxCollider3D(Vector3f(1f)))
-                .addComponent(HealthComponent(max = health))
-                .addComponent(DestructibleComponent(mode = DestructionMode.SHATTER, integrity = health, impactThreshold = 100f,
+                .addComponent(DestructibleComponent(mode = DestructionMode.SHATTER, integrity = integrity, impactThreshold = 100f,
                     maxRuntimePieces = 8, breakImpulse = 1.5f, surface = "wood"))
 
         private fun takeControl() {
@@ -1858,13 +1955,14 @@ object FeatureShowcase {
             add(node("[Particles] Sparks", at("particles", 1.5f, 1.5f, 0f)).addComponent(ParticleEmitter(
                 shape = EmissionShape.SPHERE, shapeRadius = 0.1f, emissionRate = 0f, burstCount = 60, duration = 1.5f,
                 lifetimeMin = 0.5f, lifetimeMax = 1f, speedMin = 3f, speedMax = 5f, gravity = Vector3f(0f, -9.81f, 0f),
-                startSize = 0.12f, endSize = 0.02f, additive = true,
+                startSize = 0.12f, endSize = 0.02f, additive = true, softness = 0f,
                 startColor = Vector4f(1f, 0.95f, 0.5f, 1f), endColor = Vector4f(1f, 0.5f, 0.1f, 0f),
             )))
             add(node("[Particles] Fountain", at("particles", 4f, 0.1f, 0f)).addComponent(ParticleEmitter(
                 shape = EmissionShape.CONE, coneAngle = 8f, emissionRate = 80f, maxParticles = 512, lifetimeMin = 1.2f,
                 lifetimeMax = 1.6f, speedMin = 6f, speedMax = 7f, gravity = Vector3f(0f, -9.81f, 0f),
-                startSize = 0.15f, endSize = 0.08f, startColor = Vector4f(0.4f, 0.7f, 1f, 0.9f), endColor = Vector4f(0.6f, 0.8f, 1f, 0f),
+                startSize = 0.15f, endSize = 0.08f, softness = 0f,
+                startColor = Vector4f(0.4f, 0.7f, 1f, 0.9f), endColor = Vector4f(0.6f, 0.8f, 1f, 0f),
             )))
         }
 
@@ -2400,6 +2498,7 @@ object FeatureShowcase {
                 .addComponent(CylinderCollider3D(1f, CYLINDER_MODEL_HEIGHT, axis = 1)))
             add(ShowcaseCloth.flagPole(assets, at("nature", ShowcaseCloth.FLAG_X, 0f, ShowcaseCloth.FLAG_Z)))
             add(ShowcaseCloth.capedFigure(prefabs, at("nature", ShowcaseCloth.FIGURE_X, 0f, ShowcaseCloth.FIGURE_Z)))
+            add(ShowcaseCloth.banner(at("nature", ShowcaseCloth.BANNER_X, 0f, ShowcaseCloth.BANNER_Z)))
         }
 
         private fun cityArea() {
@@ -2749,8 +2848,7 @@ object FeatureShowcase {
         }
 
         /**
-         * Hidden until the legend's Online button: status, address field, Host / Join / Leave, Start race, the race
-         * phase and the best times. An Expand canvas, so the panel stays whole on every screen ratio.
+         * Hidden until the legend's Online button. An Expand canvas, so the panel stays whole on every screen ratio.
          */
         private fun onlineUi() {
             val canvas = GameObject(ONLINE_CANVAS)
@@ -2766,6 +2864,9 @@ object FeatureShowcase {
                     .addComponent(UITextComponent(key, color = color, fontSize = size))
             fun button(name: String, key: String, x: Float, y: Float, width: Float) =
                 uiNode(name, 0f, 0f, x, y, width, 56f).addComponent(UIButtonComponent(key, fontSize = 24f))
+            fun field(name: String, placeholder: String, x: Float, y: Float, length: Int) =
+                uiNode(name, 0f, 0f, x, y, 330f, 54f)
+                    .addComponent(UITextInputComponent(placeholderKey = placeholder, maxLength = length, fontSize = 22f))
             // Top centre, under the header: the area's camera shows the lanes below it. It covers the how-to-play
             // panel, which hides after 12 s.
             canvas.addChild(uiNode(ONLINE_PANEL, 0.5f, 0f, 0f, 140f, w, ONLINE_PANEL_HEIGHT)
@@ -2774,19 +2875,24 @@ object FeatureShowcase {
                     addChild(button(ONLINE_CLOSE, "showcase.online.close", w - 140f, 12f, 120f))
                     addChild(text(ONLINE_STATUS, "showcase.online.status.offline", 20f, 62f, w - 40f, 22f)
                         .apply { getComponent<UITextComponent>()!!.args = listOf("1") })
-                    addChild(uiNode(ONLINE_ADDRESS, 0f, 0f, 20f, 104f, 290f, 56f)
-                        .addComponent(UITextInputComponent(placeholderKey = "showcase.online.address", maxLength = 46,
-                            fontSize = 22f)))
-                    addChild(button(ONLINE_HOST, "showcase.online.host", 330f, 104f, 120f))
-                    addChild(button(ONLINE_JOIN, "showcase.online.join", 460f, 104f, 120f))
-                    addChild(button(ONLINE_LEAVE, "showcase.online.leave", 590f, 104f, 110f))
-                    addChild(button(ONLINE_START, "showcase.online.start", 20f, 176f, 220f))
-                    addChild(text(ONLINE_PHASE, "showcase.online.phase.lobby", 260f, 186f, w - 280f, 26f,
+                    addChild(field(ONLINE_NAME, "showcase.online.name", 20f, 96f, ONLINE_NAME_LENGTH))
+                    addChild(field(ONLINE_ADDRESS, "showcase.online.address", 370f, 96f, 46))
+                    addChild(button(ONLINE_HOST, "showcase.online.host", 20f, 156f, 130f))
+                    addChild(button(ONLINE_JOIN, "showcase.online.join", 160f, 156f, 130f))
+                    addChild(button(ONLINE_LEAVE, "showcase.online.leave", 300f, 156f, 130f))
+                    addChild(button(ONLINE_START, "showcase.online.start", 440f, 156f, 260f))
+                    addChild(text(ONLINE_PHASE, "showcase.online.phase.lobby", 20f, 216f, w - 40f, 24f,
                         Vector4f(1f, 0.85f, 0.35f, 1f)))
-                    addChild(text(ONLINE_BOARD_TITLE, "showcase.online.board.local", 20f, 240f, w - 40f, 26f,
+                    addChild(text(ONLINE_BOARD_TITLE, "showcase.online.board.local", 20f, 250f, 330f, 24f,
                         Vector4f(1f)))
                     ONLINE_ROWS.forEachIndexed { i, row ->
-                        addChild(text(row, "showcase.online.row.empty", 40f, 276f + i * 24f, w - 60f, 18f))
+                        addChild(text(row, "showcase.online.row.empty", 40f, 282f + i * 22f, 310f, 18f))
+                    }
+                    addChild(text("OnlinePlayersTitle", "showcase.online.players", 370f, 250f, 330f, 24f,
+                        Vector4f(1f)))
+                    ONLINE_PLAYERS.forEachIndexed { i, player ->
+                        addChild(text(player, "showcase.online.player.pacer", 390f, 282f + i * 22f, 310f, 18f)
+                            .apply { getComponent<UITextComponent>()?.args = listOf("${i + 1}") })
                     }
                 })
             add(canvas)

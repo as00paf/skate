@@ -44,9 +44,9 @@ class ViewportOpsTest {
     fun SetAspectPreview_WritesTheStore_TheEditorsSettingsInTheEditor() {
         val data = ok(buildJsonObject { put("aspect", "9:19.5"); put("safeArea", true) })
         assertEquals(ViewportAspect(AspectPreset.PHONE_9_19_5, simulateSafeArea = true), store.viewportAspect)
-        assertEquals("9:19.5", data["aspect"]!!.jsonPrimitive.content)
-        assertEquals(9f / 19.5f, data["ratio"]!!.jsonPrimitive.float, 1e-6f)
-        assertTrue(data["safeArea"]!!.jsonPrimitive.boolean)
+        assertEquals("9:19.5", data.getValue("aspect").jsonPrimitive.content)
+        assertEquals(9f / 19.5f, data.getValue("ratio").jsonPrimitive.float, 1e-6f)
+        assertTrue(data.getValue("safeArea").jsonPrimitive.boolean)
     }
 
     @Test
@@ -63,7 +63,7 @@ class ViewportOpsTest {
         ok(buildJsonObject { put("aspect", "4:3") })
         val data = ok(buildJsonObject { put("aspect", "Project") })
         assertEquals(null, store.viewportAspect.preset)
-        assertEquals("project", data["aspect"]!!.jsonPrimitive.content)
+        assertEquals("project", data.getValue("aspect").jsonPrimitive.content)
     }
 
     @Test

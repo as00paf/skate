@@ -15,10 +15,8 @@ import kotlin.math.sin
 object ColliderGizmoShapes {
     private const val CIRCLE_SEGMENTS = 24
 
-    /** Smallest box half extent, radius or cylinder height a handle drag can reach. */
     const val MIN_SIZE = 0.01f
 
-    /** A handle: where it sits, and the object-space direction a drag moves it along (unit; zero for [Kind.OFFSET]). */
     data class Handle(val kind: Kind, val position: Vector3f, val direction: Vector3f)
 
     enum class Kind {
@@ -78,7 +76,6 @@ object ColliderGizmoShapes {
         }
         for (i in 0 until 4) seg(point(i * PI.toFloat() / 2f, radius, -half), point(i * PI.toFloat() / 2f, radius, half))
         if (!capped) return
-        // Half circles over each end, in the two planes containing the axis
         for (sign in floatArrayOf(-1f, 1f)) for (side in intArrayOf(u, v)) {
             val s = axisVector(side)
             fun arc(a: Float) = Vector3f(s).mul(cos(a) * radius).add(Vector3f(along).mul(sign * (half + sin(a) * radius)))
@@ -113,7 +110,6 @@ object ColliderGizmoShapes {
         for (side in intArrayOf(u, v)) for (sign in floatArrayOf(1f, -1f)) add(Kind.RADIUS, axisVector(side, sign), radius)
     }
 
-    /** The collider values a drag starts from (copies), so every frame applies the total drag to the same start. */
     data class Start(val offset: Vector3f, val halfExtents: Vector3f, val radius: Float, val height: Float) {
         companion object {
             fun of(collider: Collider3D) = Start(
@@ -125,10 +121,6 @@ object ColliderGizmoShapes {
         }
     }
 
-    /**
-     * Applies a size drag of [handle] by [distance] object-space units along its direction (outward = positive) to
-     * [collider], from [start].
-     */
     fun resize(collider: Collider3D, handle: Handle, start: Start, distance: Float) {
         val dir = handle.direction
         when (handle.kind) {

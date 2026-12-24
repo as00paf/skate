@@ -57,17 +57,12 @@ class ActionBindingsPanel(
 
     private fun s(key: String) = strings.getString(key)
 
-    /** Null when the key is missing, so unknown actions and categories fall back to their ids. */
     private fun translated(key: String): String? = s(key).takeUnless { it.startsWith("!!") }
 
     private fun tip(key: String) {
         Tooltips.text(s(key))
     }
 
-    /**
-     * Entries of the project's actions file that did not load (bad or duplicate id, an id code already uses, an unknown
-     * context).
-     */
     private fun renderIssues(issues: List<ProjectActionIssue>) {
         MImGui.warningText(strings.getString("lbl.keybindings.skipped", issues.size))
         tip("lbl.keybindings.skipped.tooltip")
@@ -484,7 +479,6 @@ class ActionBindingsPanel(
 
     private companion object {
         const val MOUSE_POPUP = "##kb_mouse_popup"
-        /** Menu labels of mouse buttons 0..4 (GLFW order). */
         val MOUSE_BUTTON_KEYS = ActionBindingsModel.MOUSE_BUTTON_KEYS
         const val CONFLICT_POPUP = "kb_conflict_dialog"
         const val DELETE_POPUP = "kb_delete_action_dialog"

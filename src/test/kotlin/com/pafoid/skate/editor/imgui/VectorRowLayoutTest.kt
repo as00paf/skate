@@ -23,7 +23,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.RegisterExtension
 import kotlin.math.abs
 
-/** A vector's X, Y and Z sit on one row in the Properties dock of the default layout (1920 px wide). */
 class VectorRowLayoutTest {
 
     private val fields = ArrayList<InspectorLayout.Field>()
@@ -52,11 +51,9 @@ class VectorRowLayoutTest {
         if (locale != "en") setLocale(locale)
     }
 
-    /** The Properties dock of the default layout in a 1920 px wide editor (~330 px). */
     private fun defaultDock(): Float =
         (1920f - 2f * ToolWindowBarView.width()) * (1f - DefaultDockLayout.LEFT_RATIO) * DefaultDockLayout.RIGHT_RATIO
 
-    /** The widest Transform label plus its spacing, measured in the last frame. */
     private var labelNeed = 0f
 
     private fun draw(component: Component, strings: StringManager, width: Float) {
@@ -81,7 +78,6 @@ class VectorRowLayoutTest {
         }
     }
 
-    /** The axis fields grouped by vector, in drawing order (X starts a vector). */
     private fun vectors(): List<List<InspectorLayout.Field>> {
         val out = ArrayList<MutableList<InspectorLayout.Field>>()
         for (f in fields.filter { it.id.startsWith("axis_") }) {
@@ -93,7 +89,6 @@ class VectorRowLayoutTest {
     @Test
     fun Transform_EachVectorOnOneRow_AtTheDefaultWidth_EnAndFr() {
         assertTrue(defaultDock() in 300f..360f, "the default Properties dock is about 330 px: ${defaultDock()}")
-        // A few pixels either side: the docked window is not exactly the layout's ratio (borders, splitter).
         val widths = listOf(defaultDock() - 6f, defaultDock(), defaultDock() + 6f)
         for (width in widths) for (locale in listOf("en", "fr")) {
             draw(Transform(), strings(locale), width)
