@@ -140,16 +140,34 @@ class ScriptRuntime(
         }
     }
 
-    fun update(components: List<ScriptComponent>, dt: Float) {
-        dropRemoved(components)
-        time.deltaTime = dt
-        time.elapsed += dt
+    /**
+     * Compiles the scripts of [components] without running any; true once each has compiled or failed to. The next
+     * [update] then starts them all, in order.
+     */
+    fun load(components: List<ScriptComponent>): Boolean {
+        createMissing(components)
+        announceSlowCompiles()
+        return instances.values.none { it.compiling && it.script == null && !hasResult(it) }
+    }
 
+    private fun hasResult(instance: Instance): Boolean =
+        compiled.any { it.instance === instance && it.generation == instance.generation }
+
+    private fun createMissing(components: List<ScriptComponent>): List<ScriptComponent> {
         val active = components.filter { it.enabled && it.path.isNotBlank() && it.gameObject != null }
         active.forEach { component ->
             val instance = instances.getOrPut(component) { Instance(component) }
             if (instance.script == null && !instance.failed && !instance.compiling) create(instance)
         }
+        return active
+    }
+
+    fun update(components: List<ScriptComponent>, dt: Float) {
+        dropRemoved(components)
+        time.deltaTime = dt
+        time.elapsed += dt
+
+        val active = createMissing(components)
 
         sinceReloadCheck += dt
         if (sinceReloadCheck >= reloadCheckInterval) {

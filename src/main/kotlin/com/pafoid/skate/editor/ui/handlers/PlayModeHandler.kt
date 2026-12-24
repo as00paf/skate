@@ -96,13 +96,21 @@ class PlayModeHandler(
         val started = controller.mode != PlayMode.EDIT
         if (started) {
             try {
-                repeat(frames) { engine.stepSimulation(dt) }
+                repeat(frames) { stepLoaded(dt) }
             } finally {
                 finishInputTake()
                 stop()
             }
         }
         return started
+    }
+
+    private fun stepLoaded(dt: Float) {
+        engine.stepSimulation(dt)
+        while (engine.isHeldForLoading) {
+            Thread.sleep(LOADING_POLL_MILLIS)
+            engine.stepSimulation(dt)
+        }
     }
 
     fun update() {
@@ -226,7 +234,7 @@ class PlayModeHandler(
 
     private inner class EngineHost : PlayModeController.Host {
         override val isPlaying get() = engine.runtimePlaying
-        override val isPaused get() = engine.paused
+        override val isPaused get() = engine.paused && !engine.isHeldForLoading
 
         override fun setRuntimePlaying(playing: Boolean) {
             eventSystem.publish(EngineAction.SetRuntimePlaying(playing))
@@ -268,5 +276,6 @@ class PlayModeHandler(
 
     companion object {
         const val PLAY_CHANGES_WINDOW = PlayChangesDialog.NAME
+        private const val LOADING_POLL_MILLIS = 5L
     }
 }
