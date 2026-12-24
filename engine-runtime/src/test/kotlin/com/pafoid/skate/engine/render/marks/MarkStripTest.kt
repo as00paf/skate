@@ -13,7 +13,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 class MarkStripTest {
-    private val marks = MarkRing(BUDGET)
+    private val marks = MarkRing(BUDGET, FLOATS_PER_SEGMENT)
     private val strip = marks.strip(0.2f)
 
     private fun add(x: Float, z: Float, darkness: Float = 0.6f, y: Float = 0f, normal: Vector3f = UP) =

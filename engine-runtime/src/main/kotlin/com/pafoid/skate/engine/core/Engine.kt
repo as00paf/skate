@@ -99,6 +99,7 @@ import com.pafoid.skate.engine.gameplay.replay.ReplayCameraSystem
 import com.pafoid.skate.engine.gameplay.replay.SceneReplaySystem
 import com.pafoid.skate.engine.gameplay.skills.SkillService
 import com.pafoid.skate.engine.gameplay.stats.StatsSaves
+import com.pafoid.skate.engine.gameplay.weapons.ImpactEffectsSystem
 import com.pafoid.skate.engine.gameplay.weapons.WeaponLibrary
 import com.pafoid.skate.engine.gameplay.weapons.Weapons
 import com.pafoid.skate.engine.input.ActionInputReader
@@ -655,6 +656,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
             ClothSystem(animationVisibility, gravity = { physicsSystem.gravity(clothGravity) }),
             RagdollSystem(),
             destructionDust,
+            ImpactEffectsSystem(eventSystem),
             ParticleSystem(),
         ) + EngineWiring.itemSystems(
             eventSystem, items,

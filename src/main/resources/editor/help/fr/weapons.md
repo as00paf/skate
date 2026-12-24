@@ -23,6 +23,10 @@ Un composant **Zone d'effet** fait le même feu ou la même fumée n'importe où
 
 Ajoutez un composant **Porteur d'armes** au joueur ou à un ennemi et choisissez ses armes parmi celles définies ici dans la fenêtre Propriétés. À la mort du personnage, l'arme en main tombe au sol avec les munitions qui y restent et peut être ramassée; son **Préfabriqué au sol** la montre. Désactivez **Lâcher à la mort** pour la garder. Le joueur vise tant que son **Action de visée** est maintenue (bouton droit de la souris par défaut) : la vue grossit, les tirs se dispersent moins et il marche plus lentement. Il règle la sensibilité de la souris, du stick et de la visée sur la page **Caméra** du menu pause. Un composant **Ramassage d'arme** donne une arme et des munitions à qui le touche, et un composant **Projectile** se trouve sur le tir lancé par une arme à projectile.
 
+## Impacts de balles
+
+Une balle laisse un trou et soulève des particules là où elle touche. La **Surface** du matériau de l'objet touché les choisit : le bois, le métal et le béton ont chacun les leurs. L'eau et les sols meubles comme le sable n'ont que des particules, comme les objets qui peuvent bouger, et les personnages n'ont ni l'un ni l'autre.
+
 ## En ligne de commande
 
 Les mêmes actions existent comme opérations pour la CLI et le MCP : `weapon.list` et `weapon.define`.

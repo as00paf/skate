@@ -402,7 +402,9 @@ class RenderResourcesFactory(
                 weatherTexture = { path -> assetsManager.getTexture(path).rhi }
             },
             surfaceMarks = SurfaceMarksPass(
-                shader = { assetsManager.getShader(EngineDefaults.Shaders.SURFACE_MARKS) },
+                skidShader = { assetsManager.getShader(EngineDefaults.Shaders.SURFACE_MARKS) },
+                holeShader = { assetsManager.getShader(EngineDefaults.Shaders.SURFACE_HOLES) },
+                holeTexture = { assetsManager.getBundledTexture(Assets.Classpath.BULLET_HOLES).rhi },
                 frameBuffer = frameBuffer,
                 sceneFrame = sceneFrame,
                 cameraManager = cameraManager,
