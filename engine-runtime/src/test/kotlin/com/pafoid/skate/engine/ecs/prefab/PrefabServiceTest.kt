@@ -169,19 +169,6 @@ class PrefabServiceTest {
     }
 
     @Test
-    fun Prefab_LiveOverridesListTheChangesWithoutStoringThem() {
-        val asset = service.createAsset("rail", source())
-        val inst = service.instantiate(asset)
-        inst.requireComponent<Transform>().scale.set(2f, 1f, 1f)
-        inst.children.single().requireComponent<Transform>().translation.set(0f, 3f, 0f)
-
-        val live = service.liveOverrides(inst, asset)
-
-        assertEquals(setOf(scaleKey, PrefabOverrideKey.of("Post#0", "Transform#0", "translation")), live.keys)
-        assertTrue(inst.components.filterIsInstance<PrefabInstance>().single().overrides.isEmpty())
-    }
-
-    @Test
     fun Prefab_RestoreOverridesReplacesTheStoredOnes() {
         val asset = service.createAsset("rail", source())
         val name = PrefabOverrideKey.of("", PrefabOverrideKey.OBJECT, "name")

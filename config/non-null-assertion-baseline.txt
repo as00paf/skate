@@ -7,8 +7,5 @@ src/test/kotlin/com/pafoid/skate/editor/commands/project/SetPauseMenuEntryShownC
 src/test/kotlin/com/pafoid/skate/editor/imgui/components/VehicleJointInspectorTest.kt 3
 src/test/kotlin/com/pafoid/skate/editor/operations/SceneEntityOpsTest.kt 8
 src/test/kotlin/com/pafoid/skate/editor/operations/VehiclePresetOpsTest.kt 8
-src/test/kotlin/com/pafoid/skate/templates/FpsArenaTemplateTest.kt 27
-src/test/kotlin/com/pafoid/skate/templates/RacingTemplateTest.kt 14
-src/test/kotlin/com/pafoid/skate/templates/showcase/FeatureShowcaseSmokeTest.kt 146
 tools/cli/src/test/kotlin/com/pafoid/skate/cli/SampleExportTest.kt 1
 tools/cli/src/test/kotlin/com/pafoid/skate/cli/TestProjects.kt 1
