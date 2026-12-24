@@ -249,7 +249,8 @@ context, live on that thread; the activity only reports to the host from the UI 
   `GameMain` does:
   - `PackedGame` reads the pack's index and project; `Engine.start(0, device)` (no GLFW window);
     `ProjectRuntime.openPacked` opens the default scene; saves go to `PlayerFiles.saves`, the player's
-    `game.settings.json` to `filesDir`;
+    `game.settings.json` to `filesDir`. `FirstScene` attaches those settings before the scene opens, so its
+    scripts read the player's choices, and `installGameUi` attaches them again after the project's audio levels;
   - the platform runtime finds no provider and runs without Steam (`NoOpPlatformServices`);
   - each frame runs `GameLoop` (shared with the desktop) and blits the engine's frame buffer to the window. Back
     toggles the pause menu, going to the background opens it, Quit closes the activity;
