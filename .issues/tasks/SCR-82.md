@@ -1,6 +1,6 @@
 id: SCR-82
 title: Correct Lua and TypeScript scripts show Kotlin compile errors in the Script Editor
-status: doing
+status: done
 priority: P1
 assignee: skate-scripting
 deps: 

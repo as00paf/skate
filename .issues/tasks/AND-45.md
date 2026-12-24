@@ -1,6 +1,6 @@
 id: AND-45
 title: The nightly Android smoke test has been red for a week
-status: doing
+status: done
 priority: P1
 assignee: skate-android
 deps: 
