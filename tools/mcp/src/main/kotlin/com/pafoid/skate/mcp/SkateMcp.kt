@@ -15,6 +15,7 @@ import com.pafoid.skate.editor.operations.headlessEditorSession
 import com.pafoid.skate.engine.assets.serialization.bool
 import com.pafoid.skate.engine.assets.serialization.lenientJson
 import com.pafoid.skate.engine.assets.serialization.string
+import com.pafoid.skate.engine.platform.LwjglNatives
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -226,6 +227,7 @@ class SkateMcpServer(
 }
 
 fun main() {
+    LwjglNatives.prepare()
     val server = SkateMcpServer()
     val protocolOut = System.out
     System.setOut(System.err)
