@@ -40,7 +40,8 @@ class KeystorePasswords(val store: CharArray, val key: CharArray = store) {
 enum class AndroidFormat {
     APK, AAB;
 
-    val templateName: String get() = if (this == AAB) AndroidExport.BUNDLE_TEMPLATE_NAME else GameJarLocator.ANDROID_TEMPLATE_NAME
+    val templateName: String
+        get() = if (this == AAB) AndroidExport.BUNDLE_TEMPLATE_NAME else GameJarLocator.ANDROID_TEMPLATE_NAME
 }
 
 object AndroidExport {

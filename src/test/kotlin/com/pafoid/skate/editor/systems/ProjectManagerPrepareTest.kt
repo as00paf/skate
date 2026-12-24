@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneManager
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
@@ -49,7 +50,7 @@ class ProjectManagerPrepareTest {
         val prepared = projects.prepareProject(projectFile("B"))
 
         assertNotNull(prepared)
-        assertEquals("B", prepared!!.project.name)
+        assertEquals("B", prepared.orFail().project.name)
         assertEquals(listOf("MainScene"), prepared.scenes.scenes.map { it.name })
         assertEquals(listOf("Sun", "Player"), prepared.scenes.scenes.single().children.map { it.name }.take(2))
         assertTrue(prepared.scenes.failed.isEmpty())
@@ -60,7 +61,7 @@ class ProjectManagerPrepareTest {
     @Test
     fun OpenProjectFile_UsesThePreparedScenes() {
         assertTrue(projects.createProject("B", dir).isSuccess)
-        val prepared = projects.prepareProject(projectFile("B"))!!
+        val prepared = projects.prepareProject(projectFile("B")).orFail()
         projects.closeProject()
         File(dir, "B/Scenes/MainScene.scene").writeText(serializer.encodeFile(FileKind.SCENE, Scene("MainScene")))
 
@@ -77,7 +78,7 @@ class ProjectManagerPrepareTest {
         var prepared: PreparedProject? = null
         val loader = Thread({ prepared = projects.prepareProject(projectFile("B")) }, "loader").apply { start(); join() }
         assertFalse(loader.isAlive)
-        val scene = prepared!!.scenes.scenes.single()
+        val scene = prepared.orFail().scenes.scenes.single()
         assertTrue(scene.isPrepared)
         val player = scene.children.first { it.name == "Player" }
         assertTrue(player.components.all { it.gameObject === player })
@@ -91,7 +92,7 @@ class ProjectManagerPrepareTest {
     @Test
     fun PrepareProject_MissingFile_FailsWithAReason() {
         assertNull(projects.prepareProject(File(dir, "nope.skateproject")))
-        assertTrue(projects.lastError!!.startsWith("File not found"))
+        assertTrue(projects.lastError.orFail().startsWith("File not found"))
         assertFalse(projects.openProjectFile(File(dir, "nope.skateproject")))
     }
 

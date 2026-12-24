@@ -13,6 +13,7 @@ import com.pafoid.skate.engine.ui.UIImageComponent
 import com.pafoid.skate.engine.ui.UiScaleMode
 import com.pafoid.skate.templates.EmptyTemplate
 import com.pafoid.skate.testing.GpuTest
+import com.pafoid.skate.testing.orFail
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -58,9 +59,10 @@ class SceneCaptureOpGpuTest {
             })
             assertTrue(square is OpResult.Ok, "$square")
             val data = (square as OpResult.Ok).data.jsonObject
-            assertEquals(2, data["shots"]!!.jsonArray.size)
+            assertEquals(2, data["shots"].orFail().jsonArray.size)
             val projectDir = session.projectFile.parentFile
-            val shot = File(projectDir, data["shots"]!!.jsonArray.last().jsonObject["path"]!!.jsonPrimitive.content)
+            val lastShot = data["shots"].orFail().jsonArray.last().jsonObject
+            val shot = File(projectDir, lastShot["path"].orFail().jsonPrimitive.content)
             val squareImage = ImageIO.read(shot).also { shot.copyTo(File(keep, "square-no-ui.png"), overwrite = true) }
             assertEquals(300 to 300, squareImage.width to squareImage.height)
             assertTrue(magentaShare(squareImage) < 0.05, "ui false hides the panel")
@@ -129,8 +131,9 @@ class SceneCaptureOpGpuTest {
             })
             assertTrue(result is OpResult.Ok, "$result")
             val data = (result as OpResult.Ok).data.jsonObject
-            val folder = File(session.projectFile.parentFile, data["frames"]!!.jsonObject["folder"]!!.jsonPrimitive.content)
-            val files = folder.listFiles()!!.sortedBy { it.name }
+            val frames = data["frames"].orFail().jsonObject
+            val folder = File(session.projectFile.parentFile, frames["folder"].orFail().jsonPrimitive.content)
+            val files = folder.listFiles().orFail().sortedBy { it.name }
             assertEquals((0..10).map { "frame-%05d.png".format(it) }, files.map { it.name })
             val last = ImageIO.read(files.last())
             assertEquals(320 to 180, last.width to last.height)
@@ -160,16 +163,19 @@ class SceneCaptureOpGpuTest {
             val result = CaptureOps.capture.invoke(session, buildJsonObject { put("at", "0,30"); put("width", 640); put("height", 360) })
             assertTrue(result is OpResult.Ok, "$result")
             val data = (result as OpResult.Ok).data.jsonObject
-            println("showcase capture: errors ${data["errors"]}, warnings ${data["warnings"]!!.jsonArray.size}, stats ${data["stats"]}")
+            val warnings = data["warnings"].orFail().jsonArray.size
+            println("showcase capture: errors ${data["errors"]}, warnings $warnings, stats ${data["stats"]}")
             val projectDir = session.projectFile.parentFile
-            val shots = data["shots"]!!.jsonArray.map { File(projectDir, it.jsonObject["path"]!!.jsonPrimitive.content) }
+            val shots = data["shots"].orFail().jsonArray
+                .map { File(projectDir, it.jsonObject["path"].orFail().jsonPrimitive.content) }
             shots.forEachIndexed { i, f -> f.copyTo(File(keep, "showcase-$i.png"), overwrite = true) }
             result.attachments.single().file.copyTo(File(keep, "showcase-sheet.png"), overwrite = true)
             val colors = ImageIO.read(shots.last()).let { image ->
                 (0 until image.height step 4).flatMap { y -> (0 until image.width step 4).map { x -> image.getRGB(x, y) and 0xF0F0F0 } }.toSet().size
             }
             assertTrue(colors > 50, "the showcase frame has geometry, not one flat colour: $colors colours")
-            assertEquals(emptyList<String>(), data["errors"]!!.jsonArray.map { it.jsonPrimitive.content }, "no errors logged")
+            val errors = data["errors"].orFail().jsonArray.map { it.jsonPrimitive.content }
+            assertEquals(emptyList<String>(), errors, "no errors logged")
             assertTrue(!result.hasErrors)
         } finally {
             session.close()

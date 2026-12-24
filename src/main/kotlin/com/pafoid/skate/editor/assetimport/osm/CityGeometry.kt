@@ -119,7 +119,8 @@ object CityGeometry {
         return org.locationtech.jts.operation.buffer.BufferOp.bufferOp(line, halfWidth, params)
     }
 
-    val FLAT_ORDER = listOf(CityMaterial.ROAD, CityMaterial.PATH, CityMaterial.WATER, CityMaterial.PLAZA, CityMaterial.GRASS)
+    val FLAT_ORDER =
+        listOf(CityMaterial.ROAD, CityMaterial.PATH, CityMaterial.WATER, CityMaterial.PLAZA, CityMaterial.GRASS)
 
     class Stack(val layers: Map<CityMaterial, Geometry>, val covered: Geometry)
 

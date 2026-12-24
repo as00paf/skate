@@ -2,7 +2,6 @@ package com.pafoid.skate.editor.gizmos
 
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.utils.AssetsPacker
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File

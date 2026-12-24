@@ -29,13 +29,17 @@ class ColliderGizmo(
         val handle: ColliderGizmoShapes.Handle,
         val start: ColliderGizmoShapes.Start,
         val before: Map<Field, Any?>,
+        val grab: Grab,
+        val inverseWorld: Matrix4f,
+    )
+
+    private class Grab(
         val worldPoint: Vector3f,
         val worldDir: Vector3f,
         val worldPerUnit: Float,
         val startParam: Float,
         val planeNormal: Vector3f,
         val planeHit: Vector3f,
-        val inverseWorld: Matrix4f,
     )
 
     private var drag: Drag? = null
@@ -116,20 +120,20 @@ class ColliderGizmo(
         val hit = if (handle.kind == ColliderGizmoShapes.Kind.OFFSET) planeHit(ray, point, normal) ?: return null else Vector3f()
         return Drag(
             collider, handle, ColliderGizmoShapes.Start.of(collider), ComponentValues.snapshot(collider as Component),
-            point, dir, perUnit, param, normal, hit, Matrix4f(world).invert(),
+            Grab(point, dir, perUnit, param, normal, hit), Matrix4f(world).invert(),
         )
     }
 
     private fun apply(d: Drag, ray: Ray) {
         if (d.handle.kind == ColliderGizmoShapes.Kind.OFFSET) {
-            val hit = planeHit(ray, d.worldPoint, d.planeNormal) ?: return
-            val local = d.inverseWorld.transformDirection(Vector3f(hit).sub(d.planeHit))
+            val hit = planeHit(ray, d.grab.worldPoint, d.grab.planeNormal) ?: return
+            val local = d.inverseWorld.transformDirection(Vector3f(hit).sub(d.grab.planeHit))
             d.collider.offset.set(d.start.offset).add(local)
             return
         }
-        if (d.worldPerUnit <= 1e-6f) return
-        val t = GizmoMath.closestAxisParam(ray.origin, ray.direction, d.worldPoint, d.worldDir) ?: return
-        ColliderGizmoShapes.resize(d.collider, d.handle, d.start, (t - d.startParam) / d.worldPerUnit)
+        if (d.grab.worldPerUnit <= 1e-6f) return
+        val t = GizmoMath.closestAxisParam(ray.origin, ray.direction, d.grab.worldPoint, d.grab.worldDir) ?: return
+        ColliderGizmoShapes.resize(d.collider, d.handle, d.start, (t - d.grab.startParam) / d.grab.worldPerUnit)
     }
 
     private fun finish(scene: Scene, d: Drag) {

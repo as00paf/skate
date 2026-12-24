@@ -4,7 +4,8 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -24,10 +25,10 @@ class DuplicateRepeatTest {
         val repeat = DuplicateRepeat()
         repeat.record(listOf(gate), listOf(copy))
 
-        copy.getComponent<Transform>()!!.translation.set(0f, 0f, 6f)
-        copy.getComponent<Transform>()!!.rotation.y = 20f
+        copy.requireComponent<Transform>().translation.set(0f, 0f, 6f)
+        copy.requireComponent<Transform>().rotation.y = 20f
 
-        val step = repeat.stepsFor(listOf(copy))!!.single()
+        val step = repeat.stepsFor(listOf(copy)).orFail().single()
         assertEquals(Vector3f(0f, 0f, 6f), step.offset)
         assertEquals(Vector3f(0f, 20f, 0f), step.rotation)
     }
@@ -59,7 +60,7 @@ class DuplicateRepeatTest {
         repeat.record(listOf(b), listOf(bCopy))
 
         assertNull(repeat.stepsFor(listOf(aCopy)))
-        assertEquals(Vector3f(1f, 0f, 0f), repeat.stepsFor(listOf(bCopy))!!.single().offset)
+        assertEquals(Vector3f(1f, 0f, 0f), repeat.stepsFor(listOf(bCopy)).orFail().single().offset)
 
         repeat.record(listOf(a), listOf(a))
         assertNull(repeat.stepsFor(listOf(bCopy)), "a failed duplicate records nothing")

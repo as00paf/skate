@@ -30,6 +30,7 @@ import com.pafoid.skate.engine.utils.ExportTarget
 import com.pafoid.skate.engine.utils.ProjectExporter
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.showcase.FeatureShowcase
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.spyk
@@ -76,7 +77,7 @@ class ExportedGameModelsTest {
         val projects = ProjectManager(engine)
         val created = projects.createProject("Repro", File(dir, "Workspace").also { it.mkdirs() }, NewProjectSettings(template = "feature-showcase", copyEngineDefaults = false))
         assertTrue(created.isSuccess, created.exceptionOrNull()?.toString())
-        val project = projects.currentProject!!
+        val project = projects.currentProject.orFail()
         val scripts = File(File(project.projectPath).parentFile, SCRIPTS_DIR)
         assertTrue(scripts.isDirectory && scripts.deleteRecursively(), "template scripts removed from $scripts")
         val out = File(dir, "Export")
@@ -86,13 +87,13 @@ class ExportedGameModelsTest {
 
         val bin = File(out, "game.bin").readBytes()
         val (atlas, headerSize) = readFileHeader(ByteArrayPackSource(bin))
-        val (packed, _) = loadProjectAndIcon(ByteArrayPackSource(bin), atlas!!, headerSize)
+        val (packed, _) = loadProjectAndIcon(ByteArrayPackSource(bin), atlas.orFail(), headerSize)
         val resolver = AssetsResolver(serializer, logger).apply { initialize(atlas, bin, headerSize) }
         serializer.assetPaths.apply { projectRoot = null; pack = resolver }
-        val scene = resolver.resolve<Scene>(packed!!.defaultScene)
+        val scene = resolver.resolve<Scene>(packed.orFail().defaultScene)
         assertNotNull(scene, "default scene in the pack")
 
-        val objects = generateSequence(scene!!.children.toList()) { level ->
+        val objects = generateSequence(scene.orFail().children.toList()) { level ->
             level.flatMap { it.children }.ifEmpty { null }
         }.flatten().toList()
         val models = objects.mapNotNull { it.getComponent<RenderComponent>()?.model?.path }.distinct()

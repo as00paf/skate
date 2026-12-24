@@ -23,6 +23,7 @@ import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.events.EngineAction
 import com.pafoid.skate.engine.input.InputTimeline
 import com.pafoid.skate.templates.pathEchoAssets
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
@@ -93,7 +94,7 @@ class EditorLaunchStartupTest {
 
     private fun createProjects(): File {
         assertTrue(projects.createProject("Launched", dir).isSuccess)
-        val project = projects.currentProject!!
+        val project = projects.currentProject.orFail()
         val scenesDir = ProjectLayout.scenesDir(project.getProjectDirectory())
         sceneManager.createNewScene("Second", scenesDir.path)
         val withSecond = project.copy(scenesPath = project.scenesPath + File(scenesDir, "Second.scene").path)

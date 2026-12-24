@@ -8,11 +8,13 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.ui.UiDrawList
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UIImageComponent
 import com.pafoid.skate.engine.ui.UiRectF
 import com.pafoid.skate.engine.ui.UiRenderSystem
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -54,7 +56,7 @@ class GameUiViewSystemTest {
         parent.addChild(it)
     }
 
-    private fun opacity(go: GameObject) = go.getComponent<UIElementComponent>()!!.opacity
+    private fun opacity(go: GameObject) = go.requireComponent<UIElementComponent>().opacity
 
     private fun frame(): Int {
         list.clear()
@@ -164,8 +166,9 @@ class GameUiViewSystemTest {
 
     @Test
     fun GameUiView_DrawThrows_StillRestoresOpacity() {
-        sibling.getComponent<UIElementComponent>()!!.opacity = 0.7f
-        val plan = GameUiViewPlanner.plan(GameUiView.ALL, playing = false, selected = title, canvases = listOf(hud))!!
+        sibling.requireComponent<UIElementComponent>().opacity = 0.7f
+        val plan = GameUiViewPlanner
+            .plan(GameUiView.ALL, playing = false, selected = title, canvases = listOf(hud)).orFail()
 
         runCatching { GameUiViewPlanner.draw(plan, list) { _, _ -> error("draw failed") } }
 

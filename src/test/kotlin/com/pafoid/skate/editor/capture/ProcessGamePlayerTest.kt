@@ -6,6 +6,7 @@ import com.pafoid.skate.editor.operations.OpFailure
 import com.pafoid.skate.editor.operations.PlayRequest
 import com.pafoid.skate.editor.operations.SheetCell
 import com.pafoid.skate.engine.render.capture.CapturedFrame
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -95,7 +96,7 @@ class ProcessGamePlayerTest {
     @Test
     fun MissingExecutable_IsAClearFailure() {
         val error = assertThrows(OpFailure::class.java) { player.play(request(GameLaunch(listOf(File(dir, "no-game.exe").path), dir, dir), 1.0)) }
-        assertTrue(error.message!!.startsWith("Could not start the game"), error.message)
+        assertTrue(error.message.orFail().startsWith("Could not start the game"), error.message)
     }
 
     @Test
@@ -108,6 +109,6 @@ class ProcessGamePlayerTest {
         val image = ImageIO.read(sheet)
         assertEquals(CaptureImages.layout(2, 8, 4).width, image.width, "two readable cells")
         assertFalse(player.writeSheet(listOf(SheetCell(bad, "x")), File(dir, "none.png")))
-        assertEquals(0x30, ProcessGamePlayer.read(png)!!.rgba[0].toInt())
+        assertEquals(0x30, ProcessGamePlayer.read(png).orFail().rgba[0].toInt())
     }
 }

@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.loading
 
 import com.pafoid.skate.editor.events.LoadingEvent
 import com.pafoid.skate.engine.core.EventSystem
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -139,7 +140,7 @@ class LoadingRunnerTest {
     fun Track_ReportsProgressUntilFinished() {
         val tracker = runner.track("export", "P")
         assertNotNull(tracker)
-        tracker!!.progress(0.4f, "packing", "a.png")
+        tracker.orFail().progress(0.4f, "packing", "a.png")
         tracker.finish()
         tracker.finish()
         tracker.progress(0.9f, "late")

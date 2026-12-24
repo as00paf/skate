@@ -72,10 +72,11 @@ class NavBakes(
     private fun finish(job: NavBakeJob) {
         val navigation = job.navigation
         val grid = job.grid
+        val failure = job.failure
         outcomes[navigation] = when {
-            job.failure != null -> {
-                report("Navigation bake of '${job.owner.name}' failed", job.failure)
-                Outcome.Failed(job.failure?.message ?: job.failure!!.javaClass.simpleName)
+            failure != null -> {
+                report("Navigation bake of '${job.owner.name}' failed", failure)
+                Outcome.Failed(failure.message ?: failure.javaClass.simpleName)
             }
             grid == null || job.cancelled -> Outcome.Cancelled
             else -> save(job, grid)

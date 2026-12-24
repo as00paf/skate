@@ -25,7 +25,8 @@ object GitIgnoreTemplate {
         END,
     ).joinToString("\n", postfix = "\n")
 
-    val binaryTypes = listOf("png", "jpg", "jpeg", "tga", "hdr", "wav", "ogg", "mp3", "fbx", "glb", "gltf", "obj", "blend")
+    val binaryTypes =
+        listOf("png", "jpg", "jpeg", "tga", "hdr", "wav", "ogg", "mp3", "fbx", "glb", "gltf", "obj", "blend")
 
     val gitattributes: String get() = gitattributes(GitLineEndings.AUTO)
 

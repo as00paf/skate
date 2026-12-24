@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.ecs.components.SpotLightComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.utils.Ray
 import io.mockk.every
 import io.mockk.mockk
@@ -46,7 +47,7 @@ class SceneVisualsGizmoTest {
         val transform = Transform().apply { translation.set(position) }
         go.addComponent(transform)
         go.addComponent(CameraComponent().apply { this.isDefault = isDefault })
-        go.getComponent<Transform>()!!.worldMatrix.identity().translate(position)
+        go.requireComponent<Transform>().worldMatrix.identity().translate(position)
         scene.addChild(go)
         return go
     }
@@ -59,7 +60,7 @@ class SceneVisualsGizmoTest {
             is PointLightComponent -> go.addComponent(light)
             is SpotLightComponent -> go.addComponent(light)
         }
-        go.getComponent<Transform>()!!.worldMatrix.identity().translate(position)
+        go.requireComponent<Transform>().worldMatrix.identity().translate(position)
         scene.addChild(go)
         return go
     }

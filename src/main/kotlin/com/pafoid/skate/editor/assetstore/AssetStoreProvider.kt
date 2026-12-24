@@ -18,7 +18,8 @@ interface AssetStoreProvider {
 
     fun resolveDownload(details: StoreAssetDetails, variant: StoreVariant): DownloadPlan
 
-    fun postProcess(details: StoreAssetDetails, variant: StoreVariant, stagingDir: File, staged: List<String>): List<String> = staged
+    fun postProcess(details: StoreAssetDetails, variant: StoreVariant, stagingDir: File, staged: List<String>): List<String> =
+        staged
 
     fun prepare(details: StoreAssetDetails, variant: StoreVariant, stagingDir: File, staged: List<String>, cancel: CancelToken): PreparedFiles =
         PreparedFiles(postProcess(details, variant, stagingDir, staged))

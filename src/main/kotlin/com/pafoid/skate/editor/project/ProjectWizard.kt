@@ -1,7 +1,6 @@
 package com.pafoid.skate.editor.project
 
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
-import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.render.rhi.GraphicsBackend
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.ProjectTemplate

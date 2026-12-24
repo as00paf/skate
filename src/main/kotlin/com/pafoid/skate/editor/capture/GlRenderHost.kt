@@ -239,13 +239,13 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
     private fun cameraFor(view: CaptureViewSpec, camera: GameObject?, target: GameObject?): CaptureCamera = when (view) {
         CaptureViewSpec.Game -> CaptureCamera.Game
         is CaptureViewSpec.Camera -> try {
-            CaptureCamera.Entity(camera!!)
+            CaptureCamera.Entity(camera ?: throw OpFailure("Entity '${view.path}' not found"))
         } catch (e: IllegalArgumentException) {
             throw OpFailure("'${view.path}' has no camera component")
         }
         is CaptureViewSpec.Free -> CaptureCamera.Free(Vector3f(view.position), view.yaw, view.pitch, view.fov)
         is CaptureViewSpec.LookAt -> {
-            val at = target!!.getComponent<Transform>()?.worldMatrix?.getTranslation(Vector3f())
+            val at = target?.getComponent<Transform>()?.worldMatrix?.getTranslation(Vector3f())
                 ?: throw OpFailure("'${view.target}' has no transform to look at")
             try {
                 CaptureCamera.Free.lookingAt(Vector3f(view.position), at, view.fov)

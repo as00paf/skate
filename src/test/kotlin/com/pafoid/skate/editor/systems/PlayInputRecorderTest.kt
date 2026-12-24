@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.input.NoInputBackend
 import com.pafoid.skate.engine.input.TimelineAt
 import com.pafoid.skate.engine.input.TimelineEvent
 import com.pafoid.skate.engine.input.TimelineInput
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -54,7 +55,7 @@ class PlayInputRecorderTest {
 
         world.press(true)
         world.step(0.1f, frames = 3)
-        assertEquals(0, recorder.recorder!!.frame, "nothing recorded in edit mode")
+        assertEquals(0, recorder.recorder.orFail().frame, "nothing recorded in edit mode")
 
         world.playing = true
         world.step(0.1f, frames = 5)
@@ -63,13 +64,13 @@ class PlayInputRecorderTest {
         world.systems.paused = false
         world.press(false)
         world.step(0.1f, frames = 2)
-        assertEquals(7, recorder.recorder!!.frame, "5 frames before the pause and 2 after")
+        assertEquals(7, recorder.recorder.orFail().frame, "5 frames before the pause and 2 after")
 
         val file = recorder.stop(dir)
         assertNotNull(file)
         assertFalse(recorder.isRecording)
         assertEquals(File(dir, "Captures/input/Main_Level-20261216-213005.jsonl"), file)
-        val take = InputTimeline.parse(file!!.readText())
+        val take = InputTimeline.parse(file.orFail().readText())
         assertEquals(
             listOf(
                 TimelineEvent(TimelineAt.Seconds(0f), world.action, TimelineInput.Press(true)),

@@ -13,7 +13,7 @@ import com.pafoid.skate.engine.gameplay.navigation.FakeNavWorld
 import com.pafoid.skate.engine.gameplay.navigation.NavBaker
 import com.pafoid.skate.engine.gameplay.navigation.NavPath
 import com.pafoid.skate.engine.gameplay.navigation.NavPathStatus
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -86,7 +86,7 @@ class NavigationOverlayTest {
         assertEquals(3, NavigationOverlay.route(scene, "Route").size)
         assertEquals(emptyList<Vector3f>(), NavigationOverlay.route(scene, ""))
         assertEquals(emptyList<Vector3f>(), NavigationOverlay.route(scene, "Missing"))
-        guard.getComponent<Transform>()!!.worldMatrix.rotationY((PI / 2).toFloat())
+        guard.requireComponent<Transform>().worldMatrix.rotationY((PI / 2).toFloat())
         assertEquals((PI / 2).toFloat(), NavigationOverlay.yawOf(guard), 1e-4f)
         assertEquals(ai.tuning, NavigationOverlay.tuningOf(ai, null), "no profile: its own values")
     }

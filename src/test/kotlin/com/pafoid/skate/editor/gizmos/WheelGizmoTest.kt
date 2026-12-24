@@ -19,6 +19,7 @@ import com.pafoid.skate.engine.ecs.components.WheelConfig
 import com.pafoid.skate.engine.input.InputProvider
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
 import com.pafoid.skate.engine.utils.Ray
+import com.pafoid.skate.testing.orFail
 import io.mockk.clearMocks
 import io.mockk.every
 import io.mockk.mockk
@@ -218,7 +219,7 @@ class WheelGizmoTest {
         val label = gizmos.wheelGizmo.frontLabel
         val expected = world(WheelGizmo.frontArrow(vehicle.wheels).label)
         assertTrue(label != null && label.distance(expected) < 1e-4f, "label $label, expected $expected")
-        assertTrue(label!!.x > 2f, "label $label")
+        assertTrue(label.orFail().x > 2f, "label $label")
 
         scene.isRunning = true
         frame(Vector3f(), mouseDown = false)

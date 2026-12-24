@@ -75,7 +75,8 @@ class AssetStoreService(
     private val thumbnailSlots = Semaphore(4)
     private val downloader = StagingDownloader(http)
 
-    val provider: AssetStoreProvider get() = registry.get(providerId)!!
+    val provider: AssetStoreProvider
+        get() = checkNotNull(registry.get(providerId)) { "No asset store provider '$providerId'" }
 
     fun selectProvider(id: String) {
         if (id == providerId || registry.get(id) == null) return

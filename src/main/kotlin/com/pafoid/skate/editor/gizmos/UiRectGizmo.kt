@@ -48,11 +48,11 @@ class UiRectGizmo(
         var handle: UiHandle? = null
         var mx = 0f
         var my = 0f
-        if (editing) {
-            val k = canvas!!.scale / dpi
+        if (selected != null && canvas != null && editing) {
+            val k = canvas.scale / dpi
             mx = imageX / k
             my = imageY / k
-            val editAnchors = !UiEditing.isLayoutManaged(selected!!)
+            val editAnchors = !UiEditing.isLayoutManaged(selected)
             val parent = UiEditing.parentRect(selected)
 
             if (element != null) draw(element, if (editAnchors) parent else null, k)
@@ -88,8 +88,8 @@ class UiRectGizmo(
         if (picked != null) scene.hoveredGameObject = picked
 
         if (ImGui.isMouseClicked(0)) {
-            if (handle != null) {
-                dragStart = UiEditing.beginDrag(selected!!, element!!, mx, my)
+            if (handle != null && selected != null && element != null) {
+                dragStart = UiEditing.beginDrag(selected, element, mx, my)
                 dragHandle = handle.takeIf { dragStart != null }
                 dragBefore = UiRectCommand.Rect.of(element)
             } else if (picked != null) {

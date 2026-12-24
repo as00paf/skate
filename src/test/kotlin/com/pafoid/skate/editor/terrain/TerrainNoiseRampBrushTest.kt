@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.TerrainStreaming
 import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.engine.terrain.TerrainRuntime
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -20,13 +21,13 @@ class TerrainNoiseRampBrushTest {
             assertTrue(it.runtime.ensureBuilt(it.key(1L), parallel = false))
         }
 
-    private fun h(t: TerrainComponent, x: Float, z: Float) = t.runtime.heightField!!.heightAt(x, z)
+    private fun h(t: TerrainComponent, x: Float, z: Float) = t.runtime.heightField.orFail().heightAt(x, z)
 
     private fun assertSeamsClosed(runtime: TerrainRuntime) {
-        val layout = runtime.layout!!
+        val layout = runtime.layout.orFail()
         val n = layout.chunksPerSide * layout.chunkQuads
         for (gz in 0..n) for (gx in 0..n) {
-            val owner = TerrainBrush.heightAt(runtime, gx, gz)!!
+            val owner = TerrainBrush.heightAt(runtime, gx, gz).orFail()
             TerrainBrush.forEachCopy(runtime, gx, gz, ownOnly = false) { chunk, i, j ->
                 assertEquals(owner, chunk.height(i, j), 0f, "sample ($gx, $gz) in chunk (${chunk.cx}, ${chunk.cz})")
             }
@@ -42,7 +43,9 @@ class TerrainNoiseRampBrushTest {
         assertTrue(values.any { it > 0.1f } && values.any { it < -0.1f }, "both signs: $values")
         assertEquals(TerrainBrush.noise(3.3f, -7.1f, 4f), TerrainBrush.noise(3.3f, -7.1f, 4f), "a pure function of the position")
         assertTrue(abs(TerrainBrush.noise(5f, 5f, 8f) - TerrainBrush.noise(5.01f, 5f, 8f)) < 0.02f)
-        fun roughness(scale: Float) = (0 until 200).sumOf { i -> abs(TerrainBrush.noise(i.toFloat(), 0.5f, scale) - TerrainBrush.noise(i + 1f, 0.5f, scale)).toDouble() }
+        fun roughness(scale: Float) = (0 until 200).sumOf { i ->
+            abs(TerrainBrush.noise(i.toFloat(), 0.5f, scale) - TerrainBrush.noise(i + 1f, 0.5f, scale)).toDouble()
+        }
         assertTrue(roughness(40f) < roughness(2f))
     }
 
@@ -94,7 +97,7 @@ class TerrainNoiseRampBrushTest {
 
     @Test
     fun SegmentSamples_HaveAFlatCore_FallOffToTheRadius_AndPositionAlongTheSegment() {
-        val layout = built().runtime.layout!!
+        val layout = built().runtime.layout.orFail()
         val samples = TerrainBrush.segmentSamples(layout, -8f, 0f, 8f, 0f, 4f)
         fun at(x: Int, z: Int) = samples.single { it.gx == x + 16 && it.gz == z + 16 }
         assertEquals(1f, at(0, 0).weight); assertEquals(1f, at(0, 2).weight)

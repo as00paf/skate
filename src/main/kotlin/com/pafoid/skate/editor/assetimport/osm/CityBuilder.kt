@@ -82,7 +82,7 @@ class CityBuilder(private val data: OsmData, private val box: GeoBox, private va
         if (!options.surfaces) return emptyMap()
         val clip = CityGeometry.square(extent)
         return data.surfaces.flatMap { area ->
-            val material = OsmTags.surface(area.tags)!!
+            val material = checkNotNull(OsmTags.surface(area.tags)) { "The area has no surface material: ${area.tags}" }
             CityGeometry.polygons(area, projection).map { material to CityGeometry.simplify(it, level) }
         }.groupBy({ it.first }, { it.second }).mapValues { (_, g) -> CityGeometry.union(g).intersection(clip) }
     }

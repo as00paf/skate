@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.assetstore
 
 import com.pafoid.skate.editor.assetstore.providers.polyhaven.PolyHavenProvider
 import com.pafoid.skate.editor.ui.windows.assetStore.ThumbnailTextures
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -37,7 +38,7 @@ class ThumbnailTexturesTest {
             http, InlineJobs, {}, { null }, tmp,
         )
         service.thumbnail("https://x/t")
-        val file = service.thumbnail("https://x/t")!!
+        val file = service.thumbnail("https://x/t").orFail()
         assertTrue(file.name.endsWith(".jpg"))
         assertEquals("jpg", StoreHttp.imageExtension("image/jpg"))
         assertEquals(null, StoreHttp.imageExtension("text/html"))

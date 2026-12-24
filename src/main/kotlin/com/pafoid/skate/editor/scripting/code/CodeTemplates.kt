@@ -30,7 +30,8 @@ object CodeTemplates {
         CodeFileKind.SYSTEM -> system(name)
     }
 
-    fun hasModule(codeDir: File): Boolean = kotlinFiles(codeDir).any { moduleDeclaration.containsMatchIn(it.readText()) }
+    fun hasModule(codeDir: File): Boolean =
+        kotlinFiles(codeDir).any { moduleDeclaration.containsMatchIn(it.readText()) }
 
     fun isCodeFile(file: File, projectDir: File?): Boolean {
         projectDir ?: return false

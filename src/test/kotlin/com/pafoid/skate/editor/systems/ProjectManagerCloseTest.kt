@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -47,7 +48,7 @@ class ProjectManagerCloseTest {
     fun ProjectClose_SavesTheSceneRestoredByStopNotThePlayState() {
         val projects = ProjectManager(engine)
         projects.createProject("P", dir).getOrThrow()
-        val scene = sceneManager.currentScene!!
+        val scene = sceneManager.currentScene.orFail()
         val snapshot = ScenePlaySnapshot.capture(scene, serializer)
         scene.addChild(GameObject("SpawnedInPlay"))
         scene.isDirty = true
@@ -64,7 +65,7 @@ class ProjectManagerCloseTest {
     fun ProjectClose_SavesADirtySceneToItsFileInTheScenesFolder() {
         val projects = ProjectManager(engine)
         projects.createProject("P", dir).getOrThrow()
-        val scene = sceneManager.currentScene!!
+        val scene = sceneManager.currentScene.orFail()
         scene.addChild(GameObject("EditedBeforeClose"))
         scene.isDirty = true
 

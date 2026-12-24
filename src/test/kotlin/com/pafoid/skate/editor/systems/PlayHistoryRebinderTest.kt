@@ -7,7 +7,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.PointLightComponent
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
@@ -44,7 +44,7 @@ class PlayHistoryRebinderTest {
     private val main = scene()
     private val lamp = main.children.single()
     private val bulb = lamp.children.single()
-    private val light = lamp.getComponent<PointLightComponent>()!!
+    private val light = lamp.requireComponent<PointLightComponent>()
     private val objects = PrePlayObjects(listOf(main))
     private val restored = copyOf(main)
     private val newLamp = restored.children.single()
@@ -65,7 +65,7 @@ class PlayHistoryRebinderTest {
         assertSame(newLamp, plain.target)
         assertSame(restored, plain.scene)
         assertEquals(listOf(newLamp, newLamp.children.single()), many.targets)
-        val newLight = newLamp.getComponent<PointLightComponent>()!!
+        val newLight = newLamp.requireComponent<PointLightComponent>()
         assertSame(newLamp.children.single(), many.byComponent[newLight])
         assertSame(newLight, ref.ref.get())
     }

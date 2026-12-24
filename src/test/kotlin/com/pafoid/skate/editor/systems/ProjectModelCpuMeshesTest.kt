@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.physics3d.Physics3DFactory
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.templates.NewProjectSettings
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
@@ -52,12 +53,12 @@ class ProjectModelCpuMeshesTest {
         assertTrue(projects.createProject("Quarry", dir, NewProjectSettings(template = "empty")).isSuccess)
         assertNotSame(CpuMeshSource.NONE, ModelCpuMeshes.source)
 
-        val root = projects.currentProject!!.getProjectDirectory()
+        val root = projects.currentProject.orFail().getProjectDirectory()
         val file = cube(File(root, "Assets/Models/Crate.obj"))
-        val guid = projects.assetRegistry()!!.register(file).value
+        val guid = projects.assetRegistry().orFail().register(file).value
         val mesh = ModelCpuMeshes.get(guid)
         assertNotNull(mesh, ModelCpuMeshes.failure(guid))
-        assertEquals(12, mesh!!.triangleCount)
+        assertEquals(12, mesh.orFail().triangleCount)
         assertTrue(mesh.watertight)
         assertNotNull(ModelCpuMeshes.get("Assets/Models/Crate.obj"), "a project-relative path works too")
 

@@ -72,8 +72,8 @@ data class GutterMarker(val line: Int, val diagnostics: List<ScriptDiagnostic>) 
 }
 
 fun ScriptDocument.gutterMarkers(): Map<Int, GutterMarker> =
-    diagnostics.filter { it.line != null }
-        .groupBy { it.line!! }
+    diagnostics.mapNotNull { diagnostic -> diagnostic.line?.let { it to diagnostic } }
+        .groupBy({ it.first }, { it.second })
         .mapValues { (line, list) -> GutterMarker(line, list.sortedBy { it.source.ordinal }) }
 
 class ScriptTabs {

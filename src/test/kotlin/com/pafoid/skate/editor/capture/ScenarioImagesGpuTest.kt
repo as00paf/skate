@@ -14,6 +14,7 @@ import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.templates.EmptyTemplate
 import com.pafoid.skate.testing.GpuTest
+import com.pafoid.skate.testing.orFail
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonArray
@@ -84,9 +85,9 @@ class ScenarioImagesGpuTest {
             assertEquals("fail", status(changed, "images[aimed]"), "the look-at shot sees the cube")
             assertEquals("fail", shot.getValue("status").jsonPrimitive.content)
             val detail = shot.getValue("detail").jsonPrimitive.content
-            val differ = Regex("""(\d+) of (\d+) pixels differ""").find(detail)!!.groupValues
+            val differ = Regex("""(\d+) of (\d+) pixels differ""").find(detail).orFail().groupValues
             assertTrue(differ[1].toInt() > differ[2].toInt() / 100, "the cube covers more than 1% of the shot: $detail")
-            val diff = File(projectDir, Regex("""diff (\S+\.png)""").find(detail)!!.groupValues[1])
+            val diff = File(projectDir, Regex("""diff (\S+\.png)""").find(detail).orFail().groupValues[1])
             assertTrue(diff.isFile, detail)
             diff.copyTo(File(keep, "diff.png"), overwrite = true)
             val sheet = changed.attachments.single().file

@@ -540,7 +540,7 @@ for ((launcher, module) in launchers) {
         val source = configurations.runtimeClasspath.get().attributes
         source.keySet().forEach { key ->
             @Suppress("UNCHECKED_CAST")
-            attributes.attribute(key as Attribute<Any>, source.getAttribute(key)!!)
+            attributes.attribute(key as Attribute<Any>, checkNotNull(source.getAttribute(key)) { "The runtime classpath has no value for ${key.name}" })
         }
     }
     dependencies.add(runtime.name, project(path))
@@ -564,7 +564,7 @@ tasks.withType<CreateStartScripts>().configureEach {
     inputs.file(wslDelegate)
     val preamble = wslDelegate.asFile
     doLast {
-        val script = File(outputDir, applicationName!!)
+        val script = File(outputDir, checkNotNull(applicationName) { "The start scripts of $name have no application name" })
         val text = script.readText()
         val firstLine = text.indexOf('\n') + 1
         script.writeText(text.substring(0, firstLine) + preamble.readText().replace("\r\n", "\n") + text.substring(firstLine))

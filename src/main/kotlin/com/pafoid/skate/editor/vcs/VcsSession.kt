@@ -103,11 +103,11 @@ class VcsSession(
     private var serviceRoot: File? = null
 
     private fun serviceFor(root: File): VcsService {
-        if (serviceRoot != root) {
-            service = factory(root)
+        service?.takeIf { serviceRoot == root }?.let { return it }
+        return factory(root).also {
+            service = it
             serviceRoot = root
         }
-        return service!!
     }
 
     fun followProject() {

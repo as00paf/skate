@@ -16,6 +16,7 @@ import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.utils.ExportOptions
 import com.pafoid.skate.engine.utils.ExportTarget
 import com.pafoid.skate.engine.utils.ProjectExporter
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -34,7 +35,7 @@ class OsmSampleTest {
 
     @Test
     fun BundledSample_IsARealSnapshotOfItsArea() {
-        val file = EngineDefaultResolver().resolve(OsmSamples.BARCELONA_MACBA.reference)!!
+        val file = EngineDefaultResolver().resolve(OsmSamples.BARCELONA_MACBA.reference).orFail()
         assertTrue(file.length() < 400_000, "a small tile: ${file.length()} bytes")
         val data = OsmParser.parse(file.readText())
         assertTrue(data.buildings.size > 50, "buildings: ${data.buildings.size}")
@@ -49,7 +50,7 @@ class OsmSampleTest {
         val licence = File(EngineDefaultResolver().engineAssetsDir, "Data/Osm/LICENSE.txt").readText()
         assertTrue(CityGenerator.ATTRIBUTION in licence, licence)
         assertTrue(CityGenerator.ODBL_URL in licence && CityGenerator.OSM_COPYRIGHT_URL in licence)
-        assertTrue(EngineDefaultResolver().resolve(OsmSamples.BARCELONA_MACBA.reference)!!.name in licence)
+        assertTrue(EngineDefaultResolver().resolve(OsmSamples.BARCELONA_MACBA.reference).orFail().name in licence)
     }
 
     @Test
@@ -59,9 +60,11 @@ class OsmSampleTest {
         assertTrue(tree.count { it.getComponent<RenderComponent>() != null } > 5, "render parts")
         assertTrue(tree.any { it.getComponent<MeshCollider3D>() != null }, "colliders")
         assertTrue(result.prefabFile.isFile)
-        assertEquals("2026-12-07T20:45:54Z", AssetMeta.read(result.snapshotFile)!!.settings[CityGenerator.META_RETRIEVED])
+        val snapshotMeta = AssetMeta.read(result.snapshotFile).orFail()
+        assertEquals("2026-12-07T20:45:54Z", snapshotMeta.settings[CityGenerator.META_RETRIEVED])
 
-        val entry = AttributionLedger.load(projectDir).find(CityGenerator.PROVIDER, result.ledgerEntry.sourceId)!!
+        val entry = AttributionLedger.load(projectDir)
+            .find(CityGenerator.PROVIDER, result.ledgerEntry.sourceId).orFail()
         assertEquals(CityGenerator.ODBL_SPDX, entry.license.spdx)
         assertEquals("MACBA, Barcelona", entry.title)
 

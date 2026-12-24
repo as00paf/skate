@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.automation
 
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -7,7 +8,7 @@ import org.junit.jupiter.api.assertThrows
 import org.lwjgl.glfw.GLFW
 
 class UiScriptTest {
-    private fun error(text: String): String = assertThrows<UiScriptException> { UiScript.parse(text) }.message!!
+    private fun error(text: String): String = assertThrows<UiScriptException> { UiScript.parse(text) }.message.orFail()
 
     @Test
     fun UiScript_LogStepParsesTextAndErrorFlag() {

@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.utils.ExportFailure
 import com.pafoid.skate.engine.utils.ExportOptions
 import com.pafoid.skate.engine.utils.ExportTarget
 import com.pafoid.skate.engine.utils.ProjectExporter
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import kotlinx.serialization.PolymorphicSerializer
 import org.junit.jupiter.api.AfterEach
@@ -93,8 +94,9 @@ class GameModuleExportTest {
         assertNull(read("Code/Spinner.kt"), "module sources ship compiled only")
         assertNull(read("Code/Game.kt"))
         assertNotNull(read("Code/Setup.lua"), "project scripts are packed like entity scripts")
-        val index = PrecompiledScripts.decodeIndex(read(PrecompiledScripts.INDEX_PATH)!!)
-        assertTrue(PrecompiledScripts.keyOf(read("Code/Setup.kts")!!.toString(Charsets.UTF_8)) in index, "project .kts is precompiled")
+        val index = PrecompiledScripts.decodeIndex(read(PrecompiledScripts.INDEX_PATH).orFail())
+        val setup = read("Code/Setup.kts").orFail().toString(Charsets.UTF_8)
+        assertTrue(PrecompiledScripts.keyOf(setup) in index, "project .kts is precompiled")
 
         val serializer = Serializer()
         val logger = mockk<LoggerService>(relaxed = true)

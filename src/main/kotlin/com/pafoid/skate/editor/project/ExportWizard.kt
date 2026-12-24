@@ -109,9 +109,11 @@ class ExportWizard(private val memory: ExportMemory = ExportMemory.None) {
 
     val isBusy: Boolean get() = phase == Phase.SAVING || phase == Phase.RUNNING || installPhase == InstallPhase.RUNNING
 
-    val exportedBundle: File? get() = result?.takeIf { phase == Phase.SUCCEEDED }?.launcher?.takeIf { it.extension == "aab" }
+    val exportedBundle: File?
+        get() = result?.takeIf { phase == Phase.SUCCEEDED }?.launcher?.takeIf { it.extension == "aab" }
 
-    val exportedApk: File? get() = result?.takeIf { phase == Phase.SUCCEEDED }?.launcher?.takeIf { it.extension == "apk" }
+    val exportedApk: File?
+        get() = result?.takeIf { phase == Phase.SUCCEEDED }?.launcher?.takeIf { it.extension == "apk" }
 
     fun load(project: Project, sceneFiles: List<File>) {
         if (project.projectPath != projectPath) {

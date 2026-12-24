@@ -171,8 +171,9 @@ class UiScriptRunner(
             step.path != null -> await(step.path, step.timeout)
             step.frames != null -> repeat(step.frames) { yield(Unit) }
             else -> {
+                val seconds = checkNotNull(step.seconds) { "Line ${step.line}: a wait without frames, seconds or path" }
                 var waited = 0f
-                while (waited < step.seconds!!) {
+                while (waited < seconds) {
                     yield(Unit)
                     waited += dt
                 }

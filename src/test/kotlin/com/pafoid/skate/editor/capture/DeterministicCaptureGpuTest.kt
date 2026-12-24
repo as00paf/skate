@@ -7,6 +7,7 @@ import com.pafoid.skate.editor.operations.ProjectLifecycleOps
 import com.pafoid.skate.editor.operations.emptyHeadlessEditorSession
 import com.pafoid.skate.templates.FeatureShowcaseTemplate
 import com.pafoid.skate.testing.GpuTest
+import com.pafoid.skate.testing.orFail
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -83,8 +84,8 @@ class DeterministicCaptureGpuTest {
         assertTrue(result is OpResult.Ok, "$result")
         val data = (result as OpResult.Ok).data.jsonObject
         val projectDir = session.projectFile.parentFile
-        return data["shots"]!!.jsonArray.mapIndexed { i, s ->
-            val file = File(projectDir, s.jsonObject["path"]!!.jsonPrimitive.content)
+        return data["shots"].orFail().jsonArray.mapIndexed { i, s ->
+            val file = File(projectDir, s.jsonObject["path"].orFail().jsonPrimitive.content)
             file.copyTo(File(keep, "${view.name}-run$run-f${SHOTS[i]}.png"), overwrite = true)
             ImageIO.read(file)
         }

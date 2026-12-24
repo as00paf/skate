@@ -25,10 +25,12 @@ data class Spacing(
     }
 }
 
+private val COMFORTABLE_SPACING = Spacing(10f, 8f, 8f, 5f, 8f, 6f)
+
 enum class Density(val labelKey: String, val spacing: Spacing?) {
     THEME("settings.editor.interface.density.theme", null),
     COMPACT("settings.editor.interface.density.compact", Spacing(6f, 6f, 4f, 2f, 6f, 3f)),
-    COMFORTABLE("settings.editor.interface.density.comfortable", Spacing(10f, 8f, 8f, 5f, 8f, 6f)),
+    COMFORTABLE("settings.editor.interface.density.comfortable", COMFORTABLE_SPACING),
     SPACIOUS("settings.editor.interface.density.spacious", Spacing(14f, 12f, 12f, 7f, 12f, 9f)),
     CUSTOM("settings.editor.interface.density.custom", null),
 }
@@ -36,7 +38,7 @@ enum class Density(val labelKey: String, val spacing: Spacing?) {
 @Serializable
 data class AppearanceSettings(
     val density: Density = Density.COMFORTABLE,
-    val custom: Spacing = Density.COMFORTABLE.spacing!!,
+    val custom: Spacing = COMFORTABLE_SPACING,
     val rounding: Float? = null,
 ) {
     val spacing: Spacing? get() = if (density == Density.CUSTOM) custom else density.spacing
