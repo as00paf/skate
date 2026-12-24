@@ -3,10 +3,13 @@ package com.pafoid.skate.editor.capture
 import com.pafoid.skate.editor.operations.CaptureOps
 import com.pafoid.skate.editor.operations.OpResult
 import com.pafoid.skate.editor.operations.ProjectLifecycleOps
+import com.pafoid.skate.editor.operations.QueryOps
 import com.pafoid.skate.editor.operations.ViewportOps
 import com.pafoid.skate.editor.operations.emptyHeadlessEditorSession
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.components.ScriptComponent
+import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UIImageComponent
@@ -107,6 +110,43 @@ class SceneCaptureOpGpuTest {
             val superwide = shoot("32:9", safeArea = true, "aspect-32x9.png")
             assertEquals(1280 to 360, superwide.width to superwide.height)
             assertTrue(magentaShare(superwide) > 0.95, "no notch on a non-phone ratio")
+        } finally {
+            session.close()
+            runCatching { dir.deleteRecursively() }
+        }
+    }
+
+    @Test
+    fun SceneCapture_PutsWhatTheScriptsLog_IntoTheSessionsLog_OncePerCapture() {
+        val dir = createTempDirectory("skate-cli78").toFile()
+        val session = emptyHeadlessEditorSession { _, _ -> }
+        try {
+            val created = ProjectLifecycleOps.create.invoke(session, buildJsonObject {
+                put("name", "Cli78")
+                put("folder", dir.path)
+                put("template", EmptyTemplate.ID)
+                put("copyEngineDefaults", false)
+            })
+            assertTrue(created is OpResult.Ok, "$created")
+            val path = "Assets/Scripts/Talker.lua"
+            File(session.projectFile.parentFile, path).apply { parentFile.mkdirs() }.writeText(
+                "function onCreate(ctx) ctx.log.info('hello from the capture') end",
+            )
+            session.scenes.single().addChild(
+                GameObject("Talker").addComponent(Transform()).addComponent(ScriptComponent(path)),
+            )
+            fun hellos(): Int {
+                val logs = QueryOps.logs.invoke(session, buildJsonObject { put("limit", 2000) })
+                return (logs as OpResult.Ok).data.jsonObject["logs"].orFail().jsonArray
+                    .count { "hello from the capture" in it.jsonObject["message"].orFail().jsonPrimitive.content }
+            }
+            repeat(2) { earlier ->
+                val shot = CaptureOps.capture.invoke(
+                    session, buildJsonObject { put("frames", 2); put("width", 64); put("height", 64) },
+                )
+                assertTrue(shot is OpResult.Ok, "$shot")
+                assertEquals(earlier + 1, hellos())
+            }
         } finally {
             session.close()
             runCatching { dir.deleteRecursively() }

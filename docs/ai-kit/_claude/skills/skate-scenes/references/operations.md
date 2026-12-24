@@ -256,12 +256,12 @@ Duplicates an object next to the original
 
 ### `entity.get` (query)
 
-One entity with all its components, as saved in the scene file, and the bone names of its model's rig ('bones')
+One entity, or the scene itself, with all its components, as saved in the scene file, and the bone names of its model's rig ('bones')
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--scene` | string | yes | Scene name |
-| `--path` | entity | yes | Entity path, Parent/Child |
+| `--path` | entity | no | Entity path, Parent/Child; omit for the scene's own components, without its entities |
 
 ### `entity.rename` (edit)
 

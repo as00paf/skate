@@ -72,18 +72,26 @@ object QueryOps {
 
     data class EntityRef(val scene: String, val path: String)
 
-    val entityGet = object : Operation<EntityRef>(
+    val entityGet = object : Operation<ComponentOps.OwnerAt>(
         "entity.get",
-        "One entity with all its components, as saved in the scene file, " +
+        "One entity, or the scene itself, with all its components, as saved in the scene file, " +
             "and the bone names of its model's rig ('bones')",
         OpKind.QUERY,
-        listOf(SCENE, OpParam("path", OpParamType.ENTITY, required = true, doc = "Entity path, Parent/Child")),
+        listOf(
+            SCENE,
+            OpParam(
+                "path", OpParamType.ENTITY, required = false,
+                doc = "Entity path, Parent/Child; omit for the scene's own components, without its entities",
+            ),
+        ),
     ) {
-        override fun parse(args: OpArgs) = EntityRef(args.string("scene"), args.string("path"))
-        override fun run(session: EditorSession, args: EntityRef): OpResult {
-            val entity = session.entity(session.scene(args.scene), args.path)
+        override fun parse(args: OpArgs) = ComponentOps.OwnerAt(args.string("scene"), args.optString("path"))
+        override fun run(session: EditorSession, args: ComponentOps.OwnerAt): OpResult {
+            val entity = args.resolve(session)
             val serializer = session.engine.serializer
-            val saved = serializer.assetPaths.shownJson(serializer.snapshot(entity)).jsonObject
+            val snapshot = serializer.snapshot(entity)
+            val shown = if (entity is Scene) JsonObject(snapshot - "children") else snapshot
+            val saved = serializer.assetPaths.shownJson(shown).jsonObject
             val bones = entity.getComponent<RenderComponent>()?.model?.skeleton?.getAllBones().orEmpty()
             if (bones.isEmpty()) return OpResult.Ok(saved)
             return OpResult.Ok(JsonObject(saved + ("bones" to JsonArray(bones.map { JsonPrimitive(it.name) }))))

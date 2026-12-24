@@ -14,6 +14,7 @@ import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.DeadZoneSettings
 import com.pafoid.skate.engine.input.UiNavigationActions
+import com.pafoid.skate.engine.input.listeners.GamepadConstants
 import com.pafoid.skate.engine.net.NetConfig
 import com.pafoid.skate.engine.net.NetSettings
 import com.pafoid.skate.engine.physics3d.CollisionLayerTable
@@ -336,6 +337,31 @@ class SettingsOpsTest {
         assertTrue(ActionBinding.Key(70) in map.bindings(UiNavigationActions.CONFIRM))
         session.undo()
         assertFalse(ActionBinding.Key(70) in map.bindings(UiNavigationActions.CONFIRM))
+    }
+
+    @Test
+    fun InputBindings_AreGivenByName() {
+        fun actions(defaults: String) =
+            """{"actions":{"version":1,"actions":[{"id":"cli.dash","name":"Dash","defaults":[$defaults]}]}}"""
+        val named = """{"type":"pad","button":"dpad_up"},{"type":"pad","button":"rs"},{"type":"pad","button":9},""" +
+            """{"type":"key","key":"5"},{"type":"mouse","button":"right"},{"type":"axis","axis":"left_y","scale":-1}"""
+        assertTrue(ok(InputSettingsOps.editProjectActions, actions(named)))
+        val input = session.engine.systemManager.getSystem<InputSystem>().orFail()
+        val expected = listOf(
+            ActionBinding.GamepadButton(GamepadConstants.BUTTON_DPAD_UP),
+            ActionBinding.GamepadButton(GamepadConstants.BUTTON_RS),
+            ActionBinding.GamepadButton(9),
+            ActionBinding.Key('5'.code),
+            ActionBinding.MouseButton(1),
+            ActionBinding.GamepadAxis(GamepadConstants.AXIS_LEFT_Y, -1f),
+        )
+        assertEquals(expected, input.projectActions.current.actions.single { it.id == "cli.dash" }.defaults)
+        session.undo()
+
+        val unknown = failed(InputSettingsOps.editProjectActions, actions("""{"type":"pad","button":"up"}"""))
+        assertTrue("'up'" in unknown && "dpad_up 10" in unknown, unknown)
+        val directed = failed(InputSettingsOps.editProjectActions, actions("""{"type":"axis","axis":"left_y.neg"}"""))
+        assertTrue("left_y 1" in directed, directed)
     }
 
     @Test
