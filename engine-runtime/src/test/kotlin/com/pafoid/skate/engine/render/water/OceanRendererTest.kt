@@ -29,6 +29,7 @@ class OceanRendererTest {
     private val uploads = ShaderUploads.record(shader)
     private val vec4s get() = uploads.vec4
     private fun uploaded(name: String, v: Vector4f) = assertTrue(name to v in vec4s, "$name $v not in ${vec4s.filter { it.first == name }}")
+    private fun params() = vec4s.last { it.first == Uniforms.OCEAN_PARAMS }.second
     private val position = Vector3f(10f, 2f, -5f)
     private val camera = CameraComponent().apply {
         viewportWidth = 640; viewportHeight = 360
@@ -56,7 +57,7 @@ class OceanRendererTest {
         uploaded(Uniforms.OCEAN_RING, Vector4f(10f, -5f, 0.5f, 0f)) // ring 0 snapped to 1 m
         verify { shader.uploadFloat(Uniforms.OCEAN_SEA_LEVEL, 0f) }
         uploaded(Uniforms.OCEAN_MASK_AREA, Vector4f(0f, 0f, 0f, 0f)) // no mask: sea everywhere
-        verify { shader.uploadInt(Uniforms.OCEAN_CUT_COUNT, 0) }
+        assertEquals(0f, params().z, "no cut-outs")
     }
 
     @Test
@@ -95,7 +96,7 @@ class OceanRendererTest {
         assertTrue(cuts.none { it.centerX == 9f }, "no cut-out without cutsOcean")
 
         renderer.draw(shader, OceanComponent(), camera, position, 0f, cuts)
-        verify { shader.uploadInt(Uniforms.OCEAN_CUT_COUNT, 8) }
+        assertEquals(8f, params().z)
         uploaded(Uniforms.OCEAN_CUT_A[0], Vector4f(5f, 3f, 5f, 2f))
     }
 
@@ -106,8 +107,8 @@ class OceanRendererTest {
         assertEquals(0f, OceanRenderer.breakingDepth(-1f))
         val ocean = OceanComponent().apply { shoalingDepth = 6f }
         renderer.draw(shader, ocean, camera, position, 0f, emptyList())
-        verify { shader.uploadFloat(Uniforms.OCEAN_SHOALING, 6f) }
-        verify { shader.uploadFloat(Uniforms.OCEAN_BREAK_DEPTH, OceanRenderer.breakingDepth(ocean.runtime.waves.totalAmplitude)) }
+        val breaking = OceanRenderer.breakingDepth(ocean.runtime.waves.totalAmplitude)
+        uploaded(Uniforms.OCEAN_PARAMS, Vector4f(6f, breaking, 0f, 0f))
     }
 
     @Test

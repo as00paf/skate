@@ -194,9 +194,7 @@ object ShaderConst {
         const val OCEAN_SKIRT = "uOceanSkirt"
         const val OCEAN_MASK = "uOceanMask"
         const val OCEAN_MASK_AREA = "uOceanMaskArea"
-        const val OCEAN_SHOALING = "uOceanShoaling"
-        const val OCEAN_BREAK_DEPTH = "uOceanBreakDepth"
-        const val OCEAN_CUT_COUNT = "uOceanCutCount"
+        const val OCEAN_PARAMS = "uOceanParams"
         val OCEAN_CUT_A = Array(8) { "uOceanCutA[$it]" }
         val OCEAN_CUT_B = Array(8) { "uOceanCutB[$it]" }
 
