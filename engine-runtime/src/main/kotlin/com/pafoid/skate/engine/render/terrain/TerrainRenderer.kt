@@ -16,10 +16,8 @@ import com.pafoid.skate.engine.render.material.MaterialAsset
 import com.pafoid.skate.engine.render.renderer.RenderTraversal
 import com.pafoid.skate.engine.render.rhi.BufferUpdate
 import com.pafoid.skate.engine.render.rhi.BufferUsage
-import com.pafoid.skate.engine.render.rhi.RhiBuffer
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.RhiDevice
-import com.pafoid.skate.engine.render.rhi.RhiVertexInput
 import com.pafoid.skate.engine.render.rhi.RhiVertexLayout
 import com.pafoid.skate.engine.render.state.PipelineCache
 import com.pafoid.skate.engine.render.state.PipelineStates
@@ -86,20 +84,27 @@ class TerrainRenderer(
         var patch: TrailPatch? = null
     }
 
-    /**
-     * One grid, stream and index buffer for all pieces, grown when a build needs more. [active] while deep trails lie
-     * under it this frame.
-     */
+    /** One grid, stream and index buffer for all pieces, replaced by larger ones when a build needs more. */
+    private class PatchBuffers(d: RhiDevice, vertexLayout: RhiVertexLayout, val vertices: Int, val indexCount: Int) {
+        val grid = d.createBuffer(BufferUsage.VERTEX, BufferUpdate.DYNAMIC, FloatArray(vertices * 3))
+        val stream = d.createBuffer(
+            BufferUsage.VERTEX, BufferUpdate.DYNAMIC, FloatArray(vertices * TrailPatchMesh.STREAM_FLOATS),
+        )
+        val indices = d.createBuffer(BufferUsage.INDEX, BufferUpdate.DYNAMIC, IntArray(indexCount))
+        val input = d.createVertexInput(vertexLayout, listOf(grid, stream), indices)
+        val indexStaging: ByteBuffer = NativeMemory.alloc(indexCount * Int.SIZE_BYTES)
+
+        fun close() {
+            input.close(); grid.close(); stream.close(); indices.close()
+            NativeMemory.free(indexStaging)
+        }
+    }
+
+    /** [active] while deep trails lie under it this frame. */
     private class TrailPatch {
         val mesh = TrailPatchMesh()
         val deepCache = HashMap<Long, Pair<Long, Boolean>>()
-        var grid: RhiBuffer? = null
-        var stream: RhiBuffer? = null
-        var indices: RhiBuffer? = null
-        var input: RhiVertexInput? = null
-        var indexStaging: ByteBuffer? = null
-        var capacityVertices = 0
-        var capacityIndices = 0
+        var buffers: PatchBuffers? = null
         var builtX = Float.NaN
         var builtZ = Float.NaN
         var builtVersion = Long.MIN_VALUE
@@ -109,10 +114,7 @@ class TerrainRenderer(
         val rect = Vector4f()
 
         fun close() {
-            input?.close(); grid?.close(); stream?.close(); indices?.close()
-            input = null; grid = null; stream = null; indices = null
-            indexStaging?.let(NativeMemory::free); indexStaging = null
-            capacityVertices = 0; capacityIndices = 0
+            buffers?.close(); buffers = null
         }
     }
 
@@ -389,8 +391,8 @@ class TerrainRenderer(
             if (colour) {
                 shader.uploadInt(Uniforms.TERRAIN_SPLAT_LAYER, c.splatLayer)
                 shader.uploadInt(Uniforms.TERRAIN_TRAIL_DISPLACE, if (geometry && lod == 0) 1 else 0)
-                val covered = patch != null && patch.mesh.pieces.any { it.cx == c.data.cx && it.cz == c.data.cz }
-                shader.uploadVec4f(Uniforms.TERRAIN_TRAIL_PATCH, if (covered) patch!!.rect else NO_PATCH)
+                val covering = patch?.takeIf { it.mesh.pieces.any { p -> p.cx == c.data.cx && p.cz == c.data.cz } }
+                shader.uploadVec4f(Uniforms.TERRAIN_TRAIL_PATCH, covering?.rect ?: NO_PATCH)
             }
             shader.uploadFloat(Uniforms.TERRAIN_SKIRT_DROP, TerrainLod.skirtDrop(c.errors, lod))
             cmd.setVertexInput(c.slot.inputs[lod])
@@ -436,29 +438,22 @@ class TerrainRenderer(
     private fun uploadPatch(p: TrailPatch) {
         val m = p.mesh
         if (m.vertexCount == 0) return
-        val d = device()
         val vertexLayout = layout ?: return
-        if (m.vertexCount > p.capacityVertices || m.indexCount > p.capacityIndices) {
+        val buffers = p.buffers?.takeIf { m.vertexCount <= it.vertices && m.indexCount <= it.indexCount } ?: run {
             p.close()
-            p.capacityVertices = m.grid.size / 3
-            p.capacityIndices = m.indices.size
-            p.grid = d.createBuffer(BufferUsage.VERTEX, BufferUpdate.DYNAMIC, FloatArray(p.capacityVertices * 3))
-            p.stream = d.createBuffer(BufferUsage.VERTEX, BufferUpdate.DYNAMIC, FloatArray(p.capacityVertices * TrailPatchMesh.STREAM_FLOATS))
-            p.indices = d.createBuffer(BufferUsage.INDEX, BufferUpdate.DYNAMIC, IntArray(p.capacityIndices))
-            p.input = d.createVertexInput(vertexLayout, listOf(p.grid!!, p.stream!!), p.indices)
-            p.indexStaging = NativeMemory.alloc(p.capacityIndices * Int.SIZE_BYTES)
+            PatchBuffers(device(), vertexLayout, m.grid.size / 3, m.indices.size).also { p.buffers = it }
         }
-        p.grid!!.update(0L, m.grid)
-        p.stream!!.update(0L, m.stream)
-        val staging = p.indexStaging!!
+        buffers.grid.update(0L, m.grid)
+        buffers.stream.update(0L, m.stream)
+        val staging = buffers.indexStaging
         staging.clear()
         staging.asIntBuffer().put(m.indices, 0, m.indexCount)
         staging.limit(m.indexCount * Int.SIZE_BYTES)
-        p.indices!!.update(0L, staging)
+        buffers.indices.update(0L, staging)
     }
 
     private fun drawPatch(shader: Shader, resident: Resident, draw: Draw, p: TrailPatch) {
-        val input = p.input ?: return
+        val input = p.buffers?.input ?: return
         val chunkLayout = draw.terrain.runtime.layout ?: return
         val cmd = device().commandList()
         shader.uploadInt(Uniforms.TERRAIN_TRAIL_PATCH_MODE, 1)

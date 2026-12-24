@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.gameplay.traversal
 
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -53,7 +54,7 @@ class TraversalLedgeTest {
         assertEquals(3f - tuning.wallGap, feet.z, 1e-4f, "just off the wall face")
         assertEquals(2f - (2f - tuning.minFootClearance), feet.y, 1e-4f, "as low as the ground allows under a 2 m edge")
         assertEquals(0f, b.yaw, 1e-4f, "facing the wall")
-        val hold = c.hold!!
+        val hold = c.hold.orFail()
         assertEquals(wall, hold.obstacle)
         listOf(hold.leftHand(tuning), hold.rightHand(tuning)).forEach { assertEquals(2f, it.y, 1e-4f, "hands on the edge") }
 
@@ -157,7 +158,7 @@ class TraversalLedgeTest {
         assertEquals(-tuning.shimmySpeed * 30 * dt, b.position.x, 1e-3f, "at the shimmy speed, to the right (-X)")
 
         play(c, b, 600, move = right)
-        val hold = c.hold!!
+        val hold = c.hold.orFail()
         assertEquals(-1.5f + tuning.handSpread, hold.point().x, 1e-3f, "stops with the right hand at the edge's end")
         assertEquals(-1.5f, hold.rightHand(tuning).x, 0.051f)
         assertEquals(-1.5f + tuning.handSpread, b.position.x, 1e-3f, "the body stops too")
@@ -240,7 +241,7 @@ class TraversalLedgeTest {
     @Test
     fun `drop plays the drop clip until the hands leave, then falls dynamic, pushed off the wall`() {
         val clip = MoveClips.DROP
-        val release = clip.window(MoveClips.LAND)!!.start
+        val release = clip.window(MoveClips.LAND).orFail().start
         listOf(
             { c: TraversalComponent, b: SlidingBody -> step.update(c, b, input(b, drop = true), dt) },
             { c: TraversalComponent, b: SlidingBody -> step.update(c, b, input(b, move = Vector3f(north).negate()), dt) },
@@ -284,7 +285,7 @@ class TraversalLedgeTest {
     fun `hanging puts the hands on the edge, the feet on the wall and the hips against it`() {
         val c = TraversalComponent()
         hang(c)
-        val goals = LedgePlanner.goals(c.hold!!, c.state, 0f, tuning, world, -1, null).associateBy { it.name }
+        val goals = LedgePlanner.goals(c.hold.orFail(), c.state, 0f, tuning, world, -1, null).associateBy { it.name }
         assertEquals(TraversalGoals.ALL.toSet(), goals.keys)
         goals.values.forEach { assertEquals(1f, it.weight, "${it.name} at full weight") }
         val left = goals.getValue(TraversalGoals.LEFT_HAND).position

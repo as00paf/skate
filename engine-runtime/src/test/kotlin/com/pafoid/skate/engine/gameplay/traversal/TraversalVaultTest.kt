@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.gameplay.traversal
 
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.physics3d.IkProbes
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -121,7 +122,8 @@ class TraversalVaultTest {
     fun `the hands plant on the top at the plant and let go around it`() {
         val reading = TraversalSensor(IkProbes(world)).classify(Vector3f(0f, 0f, 2.2f), north)
         assertEquals(TraversalMove.VAULT, reading.move)
-        val plan = VaultPlanner.plan(Vector3f(0f, 0f, 2.2f), 3f, reading, VaultTuning(), TraversalBands(), world, -1).plan!!
+        val feet = Vector3f(0f, 0f, 2.2f)
+        val plan = VaultPlanner.plan(feet, 3f, reading, VaultTuning(), TraversalBands(), world, -1).plan.orFail()
         listOf(plan.leftHand, plan.rightHand).forEach { hand ->
             assertEquals(1f, hand.y, 1e-3f, "on the top")
             assertTrue(hand.z in 3f..3.4f)

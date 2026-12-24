@@ -18,7 +18,12 @@ import java.util.concurrent.atomic.AtomicBoolean
 import com.pafoid.skate.editor.tools.external.CancelToken as ProcessCancelToken
 
 sealed interface ConversionResult {
-    data class Converted(val main: String, val outputs: List<String>, val warnings: List<String>, val tool: String) : ConversionResult
+    data class Converted(
+        val main: String,
+        val outputs: List<String>,
+        val warnings: List<String>,
+        val tool: String,
+    ) : ConversionResult
 
     data class Failed(val message: String, val log: String = "") : ConversionResult
 }
@@ -144,10 +149,11 @@ class StoreBlender(private val runner: ProcessRunner, private val path: () -> St
     @Synchronized
     fun best(): BlenderInstall? {
         val current = path()
-        if (locator == null || current != locatorPath) {
-            locator = BlenderLocator(runner, setting = { current })
+        val known = locator?.takeIf { current == locatorPath }
+        val active = known ?: BlenderLocator(runner, setting = { current }).also {
+            locator = it
             locatorPath = current
         }
-        return locator!!.best()
+        return active.best()
     }
 }

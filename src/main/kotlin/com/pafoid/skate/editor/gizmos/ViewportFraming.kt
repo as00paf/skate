@@ -49,8 +49,11 @@ object ViewportFraming {
 
     fun withoutBackdrops(spheres: List<FrameBounds>): List<FrameBounds> {
         val kept = spheres.sortedByDescending { it.radius }.toMutableList()
-        while (kept.size > 1 && isBackdrop(kept[0], union(kept.subList(1, kept.size))!!)) kept.removeAt(0)
-        return kept
+        while (true) {
+            val rest = union(kept.drop(1)) ?: return kept
+            if (!isBackdrop(kept[0], rest)) return kept
+            kept.removeAt(0)
+        }
     }
 
     fun union(spheres: List<FrameBounds>): FrameBounds? {

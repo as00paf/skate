@@ -19,6 +19,7 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.systems.GameObjectManager
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -47,7 +48,7 @@ class CityEntriesTest {
         assertTrue(CityGenerator.isSnapshot(snapshot))
         assertFalse(CityGenerator.isSnapshot(File(snapshot.parentFile, "other.json").apply { writeText("{}") }))
         assertEquals(PhysicsBackend.BULLET, CityGenerator.builtFor(snapshot))
-        val (box, name) = CityGenerator.savedArea(snapshot)!!
+        val (box, name) = CityGenerator.savedArea(snapshot).orFail()
         assertEquals(CityGenerator.boxText(OsmDataTest.BOX), CityGenerator.boxText(box))
         assertEquals("Test Square", name)
 
@@ -75,7 +76,7 @@ class CityEntriesTest {
         backend = PhysicsBackend.SIMPLE
         val sidecar = AssetMeta.sidecarOf(snapshot)
         val stamp = sidecar.lastModified()
-        val meta = AssetMeta.read(snapshot)!!
+        val meta = AssetMeta.read(snapshot).orFail()
         AssetMeta.write(snapshot, meta.copy(settings = meta.settings + (CityGenerator.META_BACKEND to PhysicsBackend.SIMPLE.name)))
         sidecar.setLastModified(stamp)
         assertTrue(entries.isOutdated(snapshot), "read once per sidecar change, not every frame")
@@ -121,7 +122,7 @@ class CityEntriesTest {
         assertEquals(listOf("city.msg.regenerated" to false), reports)
         assertEquals(PhysicsBackend.SIMPLE, CityGenerator.builtFor(snapshot))
         assertFalse(CityEntries { PhysicsBackend.SIMPLE }.isOutdated(snapshot))
-        assertFalse(generator().lastOptions(snapshot)!!.roads, "kept the options it was built with")
+        assertFalse(generator().lastOptions(snapshot).orFail().roads, "kept the options it was built with")
         assertTrue(registered.isNotEmpty(), "the rebuilt files are registered")
         assertTrue(scene.children.isEmpty(), "nothing added to the scene: scenes using it follow the prefab")
 

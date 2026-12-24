@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness.Companion.
 import com.pafoid.skate.engine.render.rhi.vulkan.ParityView
 import com.pafoid.skate.engine.render.rhi.vulkan.find
 import com.pafoid.skate.engine.render.rhi.vulkan.look
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.templates.showcase.FeatureShowcase
 import com.pafoid.skate.testing.GpuTest
 import org.joml.Vector3f
@@ -27,11 +28,13 @@ class SrgbShowcaseGpuTest {
     private val formats = HashMap<String, String>()
     private val faces = HashMap<String, Pair<Int, Int>>()
 
-    private val views = labels.map { label -> ParityView("chart-$label", SHOWCASE, { it == "GeometryPass" }) { e -> setup(e, label) } }
+    private val views = labels.map { label ->
+        ParityView("chart-$label", SHOWCASE, { it == "GeometryPass" }) { e -> setup(e, label) }
+    }
 
     private fun setup(e: Engine, label: String) {
         val go = e.find("[Materials] $label Texture")
-        val centre = go.getComponent<Transform>()!!.translation
+        val centre = go.requireComponent<Transform>().translation
         e.look(Vector3f(centre).add(0f, 0.3f, 2.2f), Vector3f(centre))
         e.update(1f / 60f)
         val rhi = checkNotNull(go.getComponent<RenderComponent>()?.material?.baseColorTexture?.rhi) { "$label has no texture" }

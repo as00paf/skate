@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.engine.terrain.TerrainRuntime
 import com.pafoid.skate.engine.utils.allocatedBytes
 import com.pafoid.skate.engine.utils.assertAllocatesLessThanInFreshJvm
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -44,14 +45,14 @@ class StreamingCoreTest {
         rt.ensureBuilt(streamedKey())
         assertTrue(rt.streamed)
         assertTrue(rt.chunks.isEmpty())
-        val overview = rt.awaitOverview()!!
-        assertFalse(rt.heightField!!.isDetailed(0f, 0f))
-        assertEquals(overview.heightAt(10f, 20f), rt.heightField!!.heightAt(10f, 20f), 1e-5f)
-        val c = TerrainChunkBuilder.build(rt.generator!!, 16, 16)
+        val overview = rt.awaitOverview().orFail()
+        assertFalse(rt.heightField.orFail().isDetailed(0f, 0f))
+        assertEquals(overview.heightAt(10f, 20f), rt.heightField.orFail().heightAt(10f, 20f), 1e-5f)
+        val c = TerrainChunkBuilder.build(rt.generator.orFail(), 16, 16)
         val v = rt.version
         rt.putChunk(c)
         assertTrue(rt.version > v)
-        assertTrue(rt.heightField!!.isDetailed(c.cornerX + 1f, c.cornerZ + 1f))
+        assertTrue(rt.heightField.orFail().isDetailed(c.cornerX + 1f, c.cornerZ + 1f))
         assertTrue(rt.removeChunk(16, 16) === c)
     }
 
@@ -143,7 +144,7 @@ class StreamingCoreTest {
         val n = layout.chunksPerSide
         assertTrue(rt.chunks.isNotEmpty())
         assertTrue(rt.chunks.all { ChunkStreamingPlanner(layout).distance(it.cx, it.cz, 0f, 0f) <= rings.detail * rings.unloadFactor })
-        val near = rt.chunk(16, 16)!!
+        val near = rt.chunk(16, 16).orFail()
         val away = listOf(Focus().set(400f, 0f))
         repeat(3) { s.update(away, 1, rings); exec.runAll() }
         assertEquals(null, rt.chunk(16, 16))
@@ -179,7 +180,7 @@ class StreamingCoreTest {
         assertFalse(ready.isDone)
         exec.runAll(); s.update(emptyList(), 0, rings)
         assertTrue(ready.isDone)
-        assertTrue(rt.heightField!!.isDetailed(200f, 200f))
+        assertTrue(rt.heightField.orFail().isDetailed(200f, 200f))
     }
 
     @Test
@@ -193,8 +194,9 @@ class StreamingCoreTest {
         s.update(listOf(Focus().set(0f, 0f)), 1, rings)
         exec.runAll()
         s.update(listOf(Focus().set(0f, 0f)), 1, rings)
-        val c = rt.chunk(16, 16)!!
-        assertEquals(TerrainChunkBuilder.build(rt.generator!!, 16, 16).heights.toList(), c.heights.toList(), "chunks of the new seed")
+        val c = rt.chunk(16, 16).orFail()
+        val rebuilt = TerrainChunkBuilder.build(rt.generator.orFail(), 16, 16)
+        assertEquals(rebuilt.heights.toList(), c.heights.toList(), "chunks of the new seed")
     }
 
     @Test

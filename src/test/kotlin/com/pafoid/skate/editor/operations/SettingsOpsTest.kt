@@ -26,6 +26,7 @@ import com.pafoid.skate.engine.ui.gameSettingsFileIn
 import com.pafoid.skate.templates.FeatureShowcaseTemplate
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.ProjectCreator
+import com.pafoid.skate.testing.orFail
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -281,7 +282,7 @@ class SettingsOpsTest {
 
     @Test
     fun KeyBindings_EditTheSessionsInputSystem_OrTheMapTheEditorPasses() {
-        val engineMap = session.engine.systemManager.getSystem<InputSystem>()!!.actionMap
+        val engineMap = session.engine.systemManager.getSystem<InputSystem>().orFail().actionMap
         assertTrue(call(InputSettingsOps.editBindings, """{"kind":"clear","action":"ui.confirm"}""").changed)
         assertTrue(engineMap.bindings(UiNavigationActions.CONFIRM).isEmpty())
         session.undo()

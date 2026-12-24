@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.imgui
 
 import com.pafoid.skate.editor.imgui.DefaultDockLayout.Zone
 import com.pafoid.skate.engine.core.StringManager
+import com.pafoid.skate.testing.orFail
 import imgui.ImGui
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
@@ -99,8 +100,8 @@ class ToolWindowBarViewTest {
     @Test
     fun ButtonsSitInTheirBars_AndTheDockSpaceIsBetweenThem() {
         repeat(3) { frame() }
-        val left = layout.left!!
-        val right = layout.right!!
+        val left = layout.left.orFail()
+        val right = layout.right.orFail()
         fun inside(a: MaximizeSession.Area, b: MaximizeSession.Area) =
             a.x >= b.x && a.x + a.width <= b.x + b.width && a.y >= b.y && a.y + a.height <= b.y + b.height
         assertTrue(inside(view.drawn.getValue("window.hierarchy"), left), "Hierarchy: left top")

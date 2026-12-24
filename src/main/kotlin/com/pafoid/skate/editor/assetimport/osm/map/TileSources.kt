@@ -65,7 +65,11 @@ object MapSettings {
     }
 
     fun rasterSource(template: String?, attribution: String?): TileSource.Raster? =
-        if (!template.isNullOrBlank() && validate(template, attribution) == null) TileSource.Raster(template.trim(), attribution!!.trim()) else null
+        if (template.isNullOrBlank() || attribution == null || validate(template, attribution) != null) {
+            null
+        } else {
+            TileSource.Raster(template.trim(), attribution.trim())
+        }
 }
 
 class TileJsonResolver(
