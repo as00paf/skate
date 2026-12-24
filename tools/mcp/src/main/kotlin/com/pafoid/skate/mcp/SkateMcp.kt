@@ -9,6 +9,7 @@ import com.pafoid.skate.editor.operations.OpResult
 import com.pafoid.skate.editor.operations.Operation
 import com.pafoid.skate.editor.operations.OperationDocs
 import com.pafoid.skate.editor.operations.QueryOps
+import com.pafoid.skate.editor.operations.StandardStreams
 import com.pafoid.skate.editor.operations.emptyHeadlessEditorSession
 import com.pafoid.skate.editor.operations.findProjectFile
 import com.pafoid.skate.editor.operations.headlessEditorSession
@@ -28,6 +29,9 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 import java.io.File
+import java.io.InputStream
+import java.io.OutputStream
+import java.io.PrintStream
 import java.util.Base64
 
 private const val PROJECT = "Path to a .skateproject file or its folder"
@@ -227,11 +231,16 @@ class SkateMcpServer(
 }
 
 fun main() {
-    LwjglNatives.prepare()
-    val server = SkateMcpServer()
     val protocolOut = System.out
+    System.setErr(PrintStream(System.err, true, StandardStreams.charsetOf("stderr")))
     System.setOut(System.err)
-    generateSequence(::readlnOrNull).filter { it.isNotBlank() }.forEach { line ->
-        server.handle(line)?.let { protocolOut.println(it); protocolOut.flush() }
+    LwjglNatives.prepare()
+    SkateMcpServer().serve(System.`in`, protocolOut)
+}
+
+internal fun SkateMcpServer.serve(input: InputStream, output: OutputStream) {
+    val replies = PrintStream(output, true, Charsets.UTF_8)
+    input.bufferedReader(Charsets.UTF_8).lineSequence().filter { it.isNotBlank() }.forEach { line ->
+        handle(line)?.let { replies.println(it) }
     }
 }
