@@ -3,7 +3,9 @@ package com.pafoid.skate.editor.ui.menus
 import com.pafoid.skate.editor.data.EditorShortcut
 import com.pafoid.skate.editor.data.EditorShortcuts
 import com.pafoid.skate.editor.imgui.data.Icons
+import com.pafoid.skate.editor.systems.PlayMode
 import com.pafoid.skate.editor.ui.actions.EditorActions
+import com.pafoid.skate.editor.ui.actions.EditorViews
 
 object HamburgerMenuModel {
     enum class Kind { ACTION, CHECK, RADIO }
@@ -18,8 +20,10 @@ object HamburgerMenuModel {
         val kind: Kind = Kind.ACTION,
         val tooltipKey: String = "$labelKey.tooltip",
         val action: String? = null,
+        val shortcutWorks: () -> Boolean = { true },
     ) : Entry {
-        val keys: EditorShortcut? get() = shortcut ?: action?.let { EditorActions.find(it)?.shortcut }
+        val keys: EditorShortcut?
+            get() = (shortcut ?: action?.let { EditorActions.find(it)?.shortcut })?.takeIf { shortcutWorks() }
     }
 
     data class Submenu(val id: String, val labelKey: String, val entries: List<Entry> = emptyList()) : Entry
@@ -89,9 +93,12 @@ object HamburgerMenuModel {
         listOf(
             Item(
                 "play_pause", "menu.play.play_pause", Icons.PLAY, EditorShortcuts.PLAY_TOGGLE,
-                action = "play.play_pause",
+                action = "play.play_pause", shortcutWorks = { EditorViews.play.mode == PlayMode.EDIT },
             ),
-            Item("stop", "menu.play.stop", Icons.STOP, action = "play.stop"),
+            Item(
+                "stop", "menu.play.stop", Icons.STOP, EditorShortcuts.PLAY_TOGGLE,
+                action = "play.stop", shortcutWorks = { EditorViews.play.mode != PlayMode.EDIT },
+            ),
             Item("reset", "menu.play.reset", Icons.ARROW_ROTATE, action = "play.reset"),
         ),
     )
