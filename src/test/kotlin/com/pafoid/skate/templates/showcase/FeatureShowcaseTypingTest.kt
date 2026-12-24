@@ -12,8 +12,14 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.KeyAction
+import com.pafoid.skate.engine.input.Keys
 import com.pafoid.skate.engine.input.listeners.KeyListener
+import com.pafoid.skate.engine.input.listeners.MouseListener
 import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.engine.ui.FrameRateOption
+import com.pafoid.skate.engine.ui.PauseMenu
+import com.pafoid.skate.engine.ui.PauseMenuComponent
+import com.pafoid.skate.engine.ui.UIButtonComponent
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UITextComponent
@@ -34,6 +40,7 @@ import kotlin.io.path.createTempDirectory
 private const val LOBBY = "showcase.online.phase.lobby"
 private const val COUNTDOWN = "showcase.online.phase.countdown"
 private const val KEY_FRAMES = 4
+private const val MAX_FRAMES = 600
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class FeatureShowcaseTypingTest {
@@ -57,7 +64,7 @@ class FeatureShowcaseTypingTest {
         runCatching { dir.deleteRecursively() }
     }
 
-    private class Game(val scene: Scene, val keys: KeyListener) {
+    private class Game(val scene: Scene, val keys: KeyListener, val mouse: MouseListener) {
         val camera: Transform = scene.getAllChildren()
             .first { it.getComponent<FreeFlyCameraComponent>() != null }.requireComponent()
         val phase: String get() = named(FeatureShowcase.ONLINE_PHASE).requireComponent<UITextComponent>().key
@@ -77,6 +84,34 @@ class FeatureShowcaseTypingTest {
         }
 
         fun release(key: Char) = keys.keyCallback(0L, key.code, 0, KeyAction.RELEASE, 0)
+
+        val settingsShown: Boolean
+            get() = named(ShowcaseSettings.CANVAS).requireComponent<UICanvasComponent>().shown
+        val pauseMenuShown: Boolean
+            get() = scene.getAllChildren().first { it.getComponent<PauseMenuComponent>() != null }
+                .requireComponent<UICanvasComponent>().shown
+
+        val lit: List<String>
+            get() = scene.getAllChildren().filter {
+                it.getComponent<UIButtonComponent>()?.hovered == true ||
+                    it.getComponent<UIElementComponent>()?.focused == true
+            }.map { it.name }
+
+        fun hold(down: Boolean) =
+            mouse.mouseButtonCallback(0L, 0, if (down) KeyAction.PRESS else KeyAction.RELEASE, 0)
+
+        fun point(button: String, across: Float = 0.5f) {
+            val canvas = generateSequence(named(button)) { it.parent }
+                .firstNotNullOf { it.getComponent<UICanvasComponent>() }
+            val rect = named(button).requireComponent<UIElementComponent>().rect
+            val view = mouse.viewRect
+            val x = (rect.x + rect.w * across) * canvas.scale / mouse.targetWidth
+            val y = (rect.y + rect.h / 2f) * canvas.scale / mouse.targetHeight
+            mouse.mousePosCallback(0L, (view.x + x * view.width).toDouble(), (view.y + y * view.height).toDouble())
+        }
+
+        fun text(name: String): String =
+            named(name).requireComponent<UITextComponent>().let { (listOf(it.key) + it.args).joinToString("|") }
     }
 
     private fun play(script: suspend SequenceScope<Unit>.(Game) -> Unit) {
@@ -86,11 +121,11 @@ class FeatureShowcaseTypingTest {
         var finished = false
         host.play(FeatureShowcaseTemplate.SCENE_NAME, snapshot) { world ->
             var steps: Iterator<Unit>? = null
-            ScenePlayer(1f / 60f).play(world, frames = 200) { frame ->
+            ScenePlayer(1f / 60f).play(world, frames = MAX_FRAMES) { frame ->
                 if (frame == 0) return@play
                 val running = steps ?: sequence {
                     val scene = requireNotNull(host.engine.sceneManager.currentScene)
-                    script(Game(scene, host.engine.inputProvider.keyListener))
+                    script(Game(scene, host.engine.inputProvider.keyListener, host.engine.inputProvider.mouseListener))
                 }.iterator().also { steps = it }
                 if (running.hasNext()) running.next() else finished = true
             }
@@ -100,11 +135,174 @@ class FeatureShowcaseTypingTest {
 
     private suspend fun SequenceScope<Unit>.frames(count: Int) = repeat(count) { yield(Unit) }
 
+    private suspend fun SequenceScope<Unit>.click(game: Game, button: String) {
+        game.point(button)
+        frames(2)
+        game.hold(true)
+        frames(3)
+        game.hold(false)
+        frames(3)
+    }
+
     private suspend fun SequenceScope<Unit>.type(game: Game, text: String) = text.forEach { key ->
         game.press(key)
         frames(KEY_FRAMES)
         game.release(key)
         frames(1)
+    }
+
+    private suspend fun SequenceScope<Unit>.tap(game: Game, vararg pressed: Int) = pressed.forEach { key ->
+        game.keys.keyCallback(0L, key, 0, KeyAction.PRESS, 0)
+        frames(KEY_FRAMES)
+        game.keys.keyCallback(0L, key, 0, KeyAction.RELEASE, 0)
+        frames(2)
+    }
+
+    @Test
+    fun SettingsScreen_ChangesVolumeFrameRateAndDisplay_RebindsAKey_AndEscapeOnlyClosesIt() = play { game ->
+        frames(2)
+        tap(game, 'M'.code)
+        assertTrue(game.settingsShown, "M opens the screen")
+        assertEquals("showcase.settings.volume|100", game.text(ShowcaseSettings.VOLUME))
+
+        tap(game, Keys.LEFT, Keys.LEFT)
+        assertEquals("showcase.settings.volume|90", game.text(ShowcaseSettings.VOLUME))
+        tap(game, Keys.DOWN, Keys.RIGHT, Keys.ENTER)
+        assertEquals("frameRate.30", game.text(ShowcaseSettings.FRAME_RATE))
+        tap(game, Keys.DOWN, Keys.ENTER)
+        assertEquals("display.fullscreen", game.text(ShowcaseSettings.DISPLAY))
+
+        tap(game, Keys.DOWN, Keys.LEFT, Keys.LEFT, Keys.ENTER)
+        assertEquals("showcase.settings.listening", game.text(ShowcaseSettings.STATUS))
+        tap(game, Keys.ESCAPE)
+        assertEquals("showcase.settings.cancelled", game.text(ShowcaseSettings.STATUS))
+        assertTrue(game.settingsShown, "Escape only cancels the wait")
+
+        tap(game, Keys.ENTER, 'O'.code)
+        assertEquals("showcase.settings.swapped|O|Online: start race", game.text(ShowcaseSettings.STATUS))
+        assertEquals("showcase.settings.ping|O / Y", game.text(ShowcaseSettings.PING))
+        assertEquals("showcase.settings.presses|0", game.text(ShowcaseSettings.PRESSES))
+        tap(game, 'O'.code)
+        assertEquals("showcase.settings.presses|1", game.text(ShowcaseSettings.PRESSES))
+        assertEquals(LOBBY, game.phase, "O no longer starts the race")
+
+        tap(game, Keys.RIGHT, Keys.RIGHT, Keys.ENTER)
+        assertEquals("showcase.settings.ping|P / Y", game.text(ShowcaseSettings.PING))
+        tap(game, Keys.ESCAPE)
+        assertTrue(!game.settingsShown, "Escape closes the screen")
+        assertTrue(!game.pauseMenuShown, "that Escape does not open the pause menu")
+
+        tap(game, Keys.ESCAPE)
+        assertTrue(game.pauseMenuShown, "the next one does")
+        tap(game, Keys.ESCAPE)
+    }
+
+    @Test
+    fun SettingsScreen_VolumeSlider_FollowsAMouseDrag_AndKeepsTheSelectionWhileHeld() = play { game ->
+        frames(2)
+        tap(game, 'M'.code)
+        game.point(ShowcaseSettings.VOLUME_SLIDER, across = 0.75f)
+        frames(2)
+        game.hold(true)
+        frames(3)
+        assertEquals("showcase.settings.volume|75", game.text(ShowcaseSettings.VOLUME))
+        game.point(ShowcaseSettings.FRAME_RATE_DOWN)
+        frames(3)
+        assertEquals("showcase.settings.volume|25", game.text(ShowcaseSettings.VOLUME))
+        assertEquals(emptyList<String>(), game.lit, "the button under a drag stays out of it")
+        game.hold(false)
+        frames(3)
+        assertEquals("showcase.settings.volume|25", game.text(ShowcaseSettings.VOLUME))
+        assertEquals("frameRate.project", game.text(ShowcaseSettings.FRAME_RATE), "letting go presses nothing")
+        game.point(ShowcaseSettings.VOLUME_SLIDER, across = 0.99f)
+        game.hold(true)
+        frames(3)
+        game.hold(false)
+        frames(3)
+        assertEquals("showcase.settings.volume|100", game.text(ShowcaseSettings.VOLUME))
+        tap(game, Keys.ESCAPE)
+    }
+
+    @Test
+    fun SettingsScreen_AddsAndRemovesAKeyOfPing_KeptForTheNextPlay_UntilReset() {
+        val remove = ShowcaseSettings.PING_REMOVE
+        play { game ->
+            frames(2)
+            tap(game, 'M'.code)
+            click(game, ShowcaseSettings.PING_ADD)
+            tap(game, 'O'.code)
+            assertEquals("showcase.settings.shared|O|Online: start race", game.text(ShowcaseSettings.STATUS))
+            tap(game, Keys.ENTER, 'P'.code)
+            assertEquals("showcase.settings.already|P", game.text(ShowcaseSettings.STATUS))
+            tap(game, Keys.ENTER, '0'.code)
+            assertEquals("showcase.settings.added|0", game.text(ShowcaseSettings.STATUS))
+            assertEquals("showcase.settings.ping|P / Y / O / 0", game.text(ShowcaseSettings.PING))
+            tap(game, '0'.code)
+            assertEquals("showcase.settings.presses|1", game.text(ShowcaseSettings.PRESSES))
+            tap(game, Keys.ENTER)
+            assertEquals("showcase.settings.full", game.text(ShowcaseSettings.STATUS))
+
+            game.point("${remove}1")
+            frames(2)
+            assertEquals(listOf("${remove}1"), game.lit)
+            click(game, "${remove}1")
+            assertEquals("showcase.settings.removed|P", game.text(ShowcaseSettings.STATUS))
+            assertEquals("showcase.settings.ping|Y / O / 0", game.text(ShowcaseSettings.PING))
+            assertEquals(listOf("${remove}2"), game.lit, "the selection leaves the button that went")
+            click(game, "${remove}3")
+            assertEquals("showcase.settings.ping|Y / 0", game.text(ShowcaseSettings.PING))
+            tap(game, 'P'.code)
+            assertEquals("showcase.settings.presses|1", game.text(ShowcaseSettings.PRESSES), "P no longer pings")
+        }
+        play { game ->
+            frames(2)
+            tap(game, 'M'.code)
+            assertEquals("showcase.settings.ping|Y / 0", game.text(ShowcaseSettings.PING))
+            game.focus("${remove}3")
+            frames(2)
+            tap(game, Keys.ENTER, Keys.ENTER)
+            assertEquals("showcase.settings.ping|@showcase.settings.none", game.text(ShowcaseSettings.PING))
+            assertEquals(listOf(ShowcaseSettings.PING_ADD), game.lit)
+            tap(game, Keys.RIGHT, Keys.ENTER)
+            assertEquals("showcase.settings.ping|P / Y", game.text(ShowcaseSettings.PING))
+            tap(game, Keys.DOWN)
+            assertEquals(listOf("${remove}4"), game.lit, "Down from Reset reaches the keys")
+            tap(game, Keys.ESCAPE)
+        }
+    }
+
+    @Test
+    fun MouseAndKeyboardMixed_LightOneButton_InTheScriptedScreenAndThePauseMenu() = play { game ->
+        frames(2)
+        game.point(ShowcaseSettings.OPEN_BUTTON)
+        frames(2)
+        assertEquals(listOf(ShowcaseSettings.OPEN_BUTTON), game.lit)
+        tap(game, 'M'.code)
+        assertEquals(listOf(ShowcaseSettings.VOLUME_SLIDER), game.lit, "the button behind the screen went out")
+
+        game.point(ShowcaseSettings.PING_RESET)
+        frames(3)
+        assertEquals(listOf(ShowcaseSettings.PING_RESET), game.lit)
+        assertEquals("showcase.settings.reset.help", game.text(ShowcaseSettings.STATUS))
+        tap(game, Keys.LEFT)
+        assertEquals(listOf(ShowcaseSettings.PING_ADD), game.lit, "the mouse at rest lights nothing")
+        game.point(ShowcaseSettings.CLOSE)
+        frames(3)
+        assertEquals(listOf(ShowcaseSettings.CLOSE), game.lit)
+        assertEquals("showcase.settings.hint", game.text(ShowcaseSettings.STATUS))
+        tap(game, Keys.ENTER)
+        assertTrue(!game.settingsShown, "Enter presses the button the mouse chose")
+
+        tap(game, Keys.ESCAPE)
+        assertTrue(game.pauseMenuShown)
+        val row = PauseMenu.OPTION_PREFIX + FrameRateOption.OPTION_ID
+        game.point(row)
+        frames(2)
+        assertEquals(listOf(row), game.lit)
+        tap(game, Keys.UP)
+        assertEquals(1, game.lit.size, "${game.lit}")
+        assertNotEquals(listOf(row), game.lit)
+        tap(game, Keys.ESCAPE)
     }
 
     @Test

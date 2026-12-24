@@ -8,6 +8,7 @@ import com.pafoid.skate.templates.ProjectTemplate
 import com.pafoid.skate.templates.SkateGameTemplate
 import com.pafoid.skate.templates.TemplateRegistry
 import java.io.File
+import java.nio.file.Files
 
 class ProjectWizard {
 
@@ -91,11 +92,19 @@ class ProjectWizard {
 
     fun isProjectNameValid(): Boolean = nameProblem(projectName) == null
 
-    fun isProjectPathValid(): Boolean {
-        if (projectPath.isBlank()) return false
+    fun isProjectPathValid(): Boolean = projectPath.isNotBlank() && locationProblem() == null
 
+    fun locationProblem(): String? {
         val folder = File(projectPath)
-        return folder.exists() && folder.isDirectory && folder.canWrite()
+        val project = getProjectDirectory()
+        return when {
+            !folder.exists() -> "wizard.project.folder_not_exist"
+            !folder.isDirectory -> "wizard.project.not_directory"
+            !Files.isWritable(folder.toPath()) -> "wizard.project.not_writable"
+            isProjectNameValid() && project.isDirectory && !Files.isWritable(project.toPath()) ->
+                "wizard.project.not_writable"
+            else -> null
+        }
     }
 
     fun getProjectDirectory(): File {

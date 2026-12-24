@@ -1,68 +1,52 @@
 package com.pafoid.skate.editor.commands.project
 
 import com.pafoid.skate.editor.commands.ExecutionTrackedCommand
+import com.pafoid.skate.editor.commands.KeepsChangedFiles
 import com.pafoid.skate.engine.assets.meta.AssetMeta
 import java.io.File
-
-internal class FileBackup(val file: File) {
-    private val sidecar = AssetMeta.sidecarOf(file)
-    private val bytes: ByteArray? = file.takeIf { it.isFile }?.readBytes()
-    private val meta: ByteArray? = sidecar.takeIf { it.isFile }?.readBytes()
-
-    fun restore() {
-        put(file, bytes)
-        put(sidecar, meta)
-    }
-
-    private fun put(target: File, content: ByteArray?) {
-        if (content == null) {
-            target.delete()
-        } else {
-            target.parentFile?.mkdirs()
-            target.writeBytes(content)
-        }
-    }
-}
 
 class CopyEngineAssetCommand(
     private val reference: String,
     private val copy: () -> File?,
     private val register: (File) -> Unit = {},
-    private val delete: (File) -> Unit = { AssetMeta.sidecarOf(it).delete(); it.delete() },
+    private val delete: (File) -> Unit = { it.delete() },
     private val changed: () -> Unit = {},
-) : ExecutionTrackedCommand {
+) : ExecutionTrackedCommand, KeepsChangedFiles {
     var file: File? = null
         private set
-    private var made: FileBackup? = null
+    private var made: FileEdits? = null
     private var failure: String? = null
 
+    override val keptFiles: List<File> get() = made?.keptFiles.orEmpty()
+
     override fun execute() {
-        failure = null
-        val again = made
-        try {
-            if (again != null) {
-                again.restore()
-                register(again.file)
-            } else {
-                val target = copy() ?: run {
-                    failure = "$reference is already in the project, or the engine has no such file"
-                    return
-                }
-                file = target
-                made = FileBackup(target)
-                register(target)
-            }
+        if (made?.isStillKept == true) return
+        failure = try {
+            if (made == null) firstCopy() else copyAgain()
         } catch (e: Exception) {
-            failure = e.message ?: e::class.java.simpleName
-            return
+            e.message ?: e::class.java.simpleName
         }
-        changed()
+        if (failure == null) changed()
+    }
+
+    private fun firstCopy(): String? {
+        val target = copy() ?: return "$reference is already in the project, or the engine has no such file"
+        file = target
+        register(target)
+        made = FileEdits.created(target, AssetMeta.sidecarOf(target), delete = delete)
+        return null
+    }
+
+    private fun copyAgain(): String? {
+        if (file?.exists() == true) return "$reference is already in the project"
+        made?.redo()
+        file?.let(register)
+        return null
     }
 
     override fun undo() {
         if (failure != null) return
-        file?.let { runCatching { delete(it) } }
-        changed()
+        if (runCatching { made?.undo() }.getOrNull() == true) changed()
     }
 
     override fun wasSuccessful(): Boolean = failure == null
@@ -75,26 +59,28 @@ class ReplaceWithEngineVersionCommand(
     private val files: List<File>,
     private val replace: (File) -> Boolean,
     private val changed: () -> Unit = {},
-) : ExecutionTrackedCommand {
-    private var backups: List<FileBackup> = emptyList()
+) : ExecutionTrackedCommand, KeepsChangedFiles {
+    private var edits: Map<File, FileEdits> = emptyMap()
     private var failure: String? = null
+
+    override val keptFiles: List<File> get() = edits.values.flatMap { it.keptFiles }
 
     var replaced: List<File> = emptyList()
         private set
 
     override fun execute() {
         failure = null
-        val before = files.map { FileBackup(it) }
-        val done = ArrayList<File>()
-        val kept = ArrayList<FileBackup>()
-        files.zip(before).forEach { (file, backup) ->
+        val kept = edits.filterValues { it.isStillKept }
+        val done = LinkedHashMap(kept)
+        for (file in files - kept.keys) {
+            val edit = FileEdits.before(file, AssetMeta.sidecarOf(file))
             if (runCatching { replace(file) }.getOrDefault(false)) {
-                done += file
-                kept += backup
+                edit.written()
+                done[file] = edit
             }
         }
-        backups = kept
-        replaced = done
+        edits = done
+        replaced = done.keys.toList()
         if (done.isEmpty()) {
             failure = "No engine copy could be replaced: ${files.joinToString { it.name }}"
             return
@@ -104,7 +90,7 @@ class ReplaceWithEngineVersionCommand(
 
     override fun undo() {
         if (failure != null) return
-        backups.forEach { runCatching { it.restore() } }
+        edits.values.forEach { runCatching { it.undo() } }
         changed()
     }
 

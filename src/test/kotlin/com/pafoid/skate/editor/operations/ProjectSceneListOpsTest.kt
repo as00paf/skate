@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.editor.commands.project.TestScenes
+import com.pafoid.skate.editor.project.ProjectFileReader
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.Serializer
@@ -81,14 +82,6 @@ class ProjectSceneListOpsTest {
     }
 
     @Test
-    fun SceneCreate_Undo_TakesTheSceneOutOfTheList() {
-        ok(SceneOps.create, """{"name":"Undone"}""")
-        assertTrue(session.undo())
-        assertEquals(listOf("$main.scene"), listed())
-        assertFalse(File(scenesDir, "Undone.scene").exists())
-    }
-
-    @Test
     fun SceneRename_MovesTheFile_TheListEntry_AndTheDefaultScene() {
         ok(SceneOps.rename, """{"scene":"$main","newName":"Level1"}""")
         session.engine.sceneManager.flushSaves()
@@ -118,10 +111,12 @@ class ProjectSceneListOpsTest {
         assertFalse(File(scenesDir, "$main.scene").exists())
         assertEquals(listOf("Second.scene"), listed())
         assertEquals("Second.scene", File(session.project.defaultScene).name)
-        assertTrue(session.hasChanges, "the project file must be saved")
-        save()
+        assertEquals(listOf("Second.scene"), listedInFile())
         assertTrue(validateProject(projectFile).isValid, validateProject(projectFile).toString())
     }
+
+    private fun listedInFile() =
+        ProjectFileReader.read(session.engine.serializer, projectFile).scenesPath.map { File(it).name }
 
     @Test
     fun SceneSaveAs_ListsAFileInTheScenesFolder_NotACopyElsewhere() {
@@ -131,7 +126,7 @@ class ProjectSceneListOpsTest {
         val level2 = File(scenesDir, "Level2.scene").invariantSeparatorsPath
         ok(SceneOps.saveAs, """{"scene":"Backup","path":"$level2"}""")
         assertEquals(listOf("$main.scene", "Level2.scene"), listed())
-        assertTrue(session.hasChanges)
+        assertEquals(listed(), listedInFile(), "the project file is written with the scene")
     }
 
     @Test
@@ -142,7 +137,7 @@ class ProjectSceneListOpsTest {
 
         assertTrue(File(scenesDir, "Copy.scene").isFile, "a relative path is in the project folder")
         assertEquals(listOf("$source.scene", "Copy.scene"), listed(dotted))
-        assertTrue(dotted.hasChanges, "the project file must be saved")
+        assertEquals(listed(dotted), listedInFile())
     }
 
     @Test

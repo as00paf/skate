@@ -12,19 +12,25 @@ import com.pafoid.skate.engine.export.android.PlayListing
 import com.pafoid.skate.engine.export.android.androidSdkDir
 import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.utils.AssetsPacker
+import com.pafoid.skate.engine.utils.ExportCancellation
+import com.pafoid.skate.engine.utils.ExportCancelledException
 import com.pafoid.skate.engine.utils.ExportDetail
 import com.pafoid.skate.engine.utils.ExportFailure
 import com.pafoid.skate.engine.utils.ExportNotice
+import com.pafoid.skate.engine.utils.ExportOptions
 import com.pafoid.skate.engine.utils.ExportProgress
 import com.pafoid.skate.engine.utils.ExportResult
 import com.pafoid.skate.engine.utils.ExportStep
+import com.pafoid.skate.engine.utils.ExportTarget
 import com.pafoid.skate.engine.utils.ExportWarning
 import com.pafoid.skate.engine.utils.GameJarLocator
 import com.pafoid.skate.engine.utils.GameJarSearch
 import com.pafoid.skate.engine.utils.JPackageLauncher
+import com.pafoid.skate.engine.utils.steps
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.util.concurrent.TimeUnit
 
 class KeystorePasswords(val store: CharArray, val key: CharArray = store) {
@@ -122,6 +128,16 @@ fun interface BundleBuilder {
     }
 }
 
+class AndroidBuild(
+    val project: Project,
+    val packed: ExportResult,
+    val sdkPath: String?,
+    val passwords: KeystorePasswords?,
+    val format: AndroidFormat = AndroidFormat.APK,
+) {
+    val isBundle: Boolean get() = format == AndroidFormat.AAB
+}
+
 class AndroidPackaging(
     private val builder: ApkBuilder = ApkBuilder.Sdk,
     private val templateSearch: () -> GameJarSearch = { AndroidExport.templateSearch(AndroidFormat.APK) },
@@ -130,57 +146,113 @@ class AndroidPackaging(
     private val debugKeystore: () -> File = { ApkSigning.debugKeystore() },
     private val env: (String) -> String? = System::getenv,
 ) {
+    @Suppress("TooGenericExceptionCaught")
     fun assemble(
-        project: Project,
-        packed: ExportResult,
-        sdkPath: String?,
-        passwords: KeystorePasswords?,
+        build: AndroidBuild,
         logger: LoggerService,
-        format: AndroidFormat = AndroidFormat.APK,
+        cancellation: ExportCancellation = ExportCancellation(),
         onProgress: (ExportProgress) -> Unit = {},
     ): ExportResult {
-        val failWith = { detail: ExportDetail, args: List<String> ->
-            logger.logEditor("Android export failed ($detail): ${args.joinToString()}", LoggerService.LogLevel.ERROR)
-            packed.copy(failure = ExportFailure.ANDROID_FAILED, detail = detail, detailArgs = args, launcher = null)
-        }
-        val fail = { detail: ExportDetail, arg: String -> failWith(detail, listOf(arg)) }
-        val bundle = format == AndroidFormat.AAB
-        if (bundle && AndroidExport.usesDebugKeystore(project, debugKeystore())) return failWith(ExportDetail.ANDROID_BUNDLE_DEBUG_KEYSTORE, emptyList())
-        val sdk = AndroidExport.sdkDir(sdkPath, env) ?: return fail(ExportDetail.ANDROID_SDK_MISSING, AndroidExport.sdkSearched(sdkPath))
-        val search = if (bundle) bundleTemplateSearch() else templateSearch()
-        val searched = search.searched.joinToString("; ") { it.path }.ifEmpty { "-" }
-        val template = search.jar?.takeIf { it.isFile }
-            ?: return fail(if (bundle) ExportDetail.ANDROID_BUNDLE_TEMPLATE_MISSING else ExportDetail.ANDROID_TEMPLATE_MISSING, searched)
-        onProgress(ExportProgress(ExportStep.ASSEMBLING_APK, 0f, template.path))
+        val work = File(build.packed.outputDir, WORK_DIR)
         return try {
-            val notices = mutableListOf<ExportNotice>()
-            val projectIcon = icon(project, logger)
-            val icon = projectIcon?.takeIf {
-                (if (bundle) AabAssembler.hasLauncherIcons(template) else ApkAssembler.hasLauncherIcons(template)).also { found ->
-                    if (!found) {
-                        logger.logEditor("The template APK ${template.path} has no ic_launcher PNG (by path or in resources.arsc): the APK keeps its icon", LoggerService.LogLevel.WARN)
-                        notices += ExportNotice(ExportWarning.ANDROID_ICON_NOT_APPLIED, listOf(template.path))
-                    }
-                }
-            }
-            val app = AndroidExport.app(project, icon)
-            val pack = File(packed.outputDir, AssetsPacker.BIN_FILE)
-            val built = if (bundle) {
-                val output = File(packed.outputDir, AndroidExport.bundleName(project))
-                bundleBuilder.build(template, pack, app, AndroidExport.bundleSigning(project, passwords, debugKeystore()), output, sdk)
-                    .also { writePlayIcon(project, projectIcon, packed.outputDir, logger) }
-            } else {
-                val output = File(packed.outputDir, AndroidExport.apkName(project))
-                builder.build(template, pack, app, AndroidExport.signing(project, passwords), output, sdk)
-            }
-            logger.logEditor("Android export: ${built.path} (${app.packageId} ${app.versionName})", LoggerService.LogLevel.INFO)
-            onProgress(ExportProgress(ExportStep.DONE, 1f))
-            packed.copy(launcher = built, warnings = packed.warnings + notices)
+            requireUploadKeystore(build)
+            val sdk = AndroidExport.sdkDir(build.sdkPath, env)
+                ?: throw AndroidExportException(ExportDetail.ANDROID_SDK_MISSING, listOf(AndroidExport.sdkSearched(build.sdkPath)))
+            val template = findTemplate(build)
+            val steps = ExportOptions(target = ExportTarget.ANDROID).steps
+            onProgress(ExportProgress(ExportStep.ASSEMBLING_APK, 0f, template.path, steps = steps))
+            cancellation.check()
+            work.mkdirs()
+            val result = packaged(build, template, sdk, cancellation, logger)
+            onProgress(ExportProgress(ExportStep.DONE, 1f, steps = steps))
+            result
+        } catch (_: ExportCancelledException) {
+            build.packed.copy(failure = ExportFailure.CANCELLED, launcher = null)
         } catch (e: AndroidExportException) {
-            failWith(e.detail, e.args)
+            failed(build, logger, e.detail, e.args)
         } catch (e: Exception) {
-            fail(ExportDetail.ANDROID_FAILED, e.message ?: e.javaClass.simpleName)
+            failed(build, logger, ExportDetail.ANDROID_FAILED, listOf(e.message ?: e.javaClass.simpleName))
+        } finally {
+            work.deleteRecursively()
         }
+    }
+
+    private fun failed(
+        build: AndroidBuild,
+        logger: LoggerService,
+        detail: ExportDetail,
+        args: List<String>,
+    ): ExportResult {
+        logger.logEditor("Android export failed ($detail): ${args.joinToString()}", LoggerService.LogLevel.ERROR)
+        return build.packed.copy(
+            failure = ExportFailure.ANDROID_FAILED,
+            detail = detail,
+            detailArgs = args,
+            launcher = null,
+        )
+    }
+
+    private fun requireUploadKeystore(build: AndroidBuild) {
+        if (build.isBundle && AndroidExport.usesDebugKeystore(build.project, debugKeystore())) {
+            throw AndroidExportException(ExportDetail.ANDROID_BUNDLE_DEBUG_KEYSTORE)
+        }
+    }
+
+    private fun findTemplate(build: AndroidBuild): File {
+        val search = if (build.isBundle) bundleTemplateSearch() else templateSearch()
+        return search.jar?.takeIf { it.isFile } ?: throw AndroidExportException(
+            if (build.isBundle) ExportDetail.ANDROID_BUNDLE_TEMPLATE_MISSING else ExportDetail.ANDROID_TEMPLATE_MISSING,
+            listOf(search.searched.joinToString("; ") { it.path }.ifEmpty { "-" }),
+        )
+    }
+
+    private fun packaged(
+        build: AndroidBuild,
+        template: File,
+        sdk: File,
+        cancellation: ExportCancellation,
+        logger: LoggerService,
+    ): ExportResult {
+        val project = build.project
+        val outputDir = build.packed.outputDir
+        val work = File(outputDir, WORK_DIR)
+        val projectIcon = icon(project, logger)
+        val hasIcons = projectIcon == null || hasLauncherIcons(build, template, logger)
+        val app = AndroidExport.app(project, projectIcon?.takeIf { hasIcons })
+        val pack = File(outputDir, AssetsPacker.BIN_FILE)
+        val output = if (build.isBundle) {
+            val signing = AndroidExport.bundleSigning(project, build.passwords, debugKeystore())
+            bundleBuilder.build(template, pack, app, signing, File(work, AndroidExport.bundleName(project)), sdk)
+        } else {
+            val signing = AndroidExport.signing(project, build.passwords)
+            builder.build(template, pack, app, signing, File(work, AndroidExport.apkName(project)), sdk)
+        }
+        val built = replacePrevious(output, outputDir, cancellation)
+        if (build.isBundle) writePlayIcon(project, projectIcon, outputDir, logger)
+        logger.logEditor("Android export: ${built.path} (${app.packageId} ${app.versionName})", LoggerService.LogLevel.INFO)
+        val iconNotice = ExportNotice(ExportWarning.ANDROID_ICON_NOT_APPLIED, listOf(template.path))
+        val notices = listOfNotNull(iconNotice.takeUnless { hasIcons })
+        return build.packed.copy(launcher = built, warnings = build.packed.warnings + notices)
+    }
+
+    private fun hasLauncherIcons(build: AndroidBuild, template: File, logger: LoggerService): Boolean {
+        val found = if (build.isBundle) {
+            AabAssembler.hasLauncherIcons(template)
+        } else {
+            ApkAssembler.hasLauncherIcons(template)
+        }
+        if (!found) {
+            val why = "has no ic_launcher PNG (by path or in resources.arsc): the APK keeps its icon"
+            logger.logEditor("The template APK ${template.path} $why", LoggerService.LogLevel.WARN)
+        }
+        return found
+    }
+
+    private fun replacePrevious(built: File, outputDir: File, cancellation: ExportCancellation): File {
+        cancellation.check()
+        val target = File(outputDir, built.name)
+        Files.move(built.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        return target
     }
 
     private fun writePlayIcon(project: Project, icon: ByteArray?, outputDir: File, logger: LoggerService) {
@@ -197,6 +269,7 @@ class AndroidPackaging(
     }.getOrNull()
 
     private companion object {
+        const val WORK_DIR = ".skate-android"
         val ICON_EXTENSIONS = setOf("png", "jpg", "jpeg")
     }
 }

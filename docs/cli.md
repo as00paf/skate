@@ -1622,7 +1622,7 @@ Renders still frames of a scene copy as the game draws them (game camera, game U
 | `--sheet` | bool | no | Also write a contact sheet of the shots (default: when there are several) |
 | `--out` | path | no | Output folder (default Captures/capture/<scene>-<time> in the project) |
 
-#### `scene.create` (edit)
+#### `scene.create` (file)
 
 Creates a scene file in the project's scenes folder, adds it to the project's scene list and opens it
 
@@ -1749,7 +1749,7 @@ A Script component's parameters (the whole set; values are strings)
 | `--entity` | entity | yes | Entity path, Parent/Child |
 | `--properties` | json | yes | {"name": "value", ...} |
 
-#### `script.save` (edit)
+#### `script.save` (file)
 
 Writes a script file (creates it and its folders when missing)
 

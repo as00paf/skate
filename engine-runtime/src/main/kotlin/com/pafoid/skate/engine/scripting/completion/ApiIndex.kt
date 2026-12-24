@@ -59,6 +59,8 @@ import com.pafoid.skate.engine.scripting.api.ScriptUiButton
 import com.pafoid.skate.engine.scripting.api.ScriptUiClick
 import com.pafoid.skate.engine.scripting.api.ScriptUiElement
 import com.pafoid.skate.engine.scripting.api.ScriptUiFocusChange
+import com.pafoid.skate.engine.scripting.api.ScriptUiSlider
+import com.pafoid.skate.engine.scripting.api.ScriptUiSliderChange
 import com.pafoid.skate.engine.scripting.api.ScriptUiText
 import com.pafoid.skate.engine.scripting.api.ScriptUiTextInput
 import com.pafoid.skate.engine.scripting.api.ScriptUiTextSubmit
@@ -108,6 +110,7 @@ private val API: List<KClass<*>> = listOf(
     ScriptAiTargetSpotted::class, ScriptHealth::class, ScriptAnimator::class, ScriptAnimationEvent::class, ScriptUiClick::class,
     ScriptUiFocusChange::class, ScriptHooks::class, ScriptSystemContext::class, ScriptAction::class,
     ScriptMaterial::class, ScriptUiText::class, ScriptUiElement::class, ScriptUiButton::class,
+    ScriptUiSlider::class, ScriptUiSliderChange::class,
     ScriptUiTextInput::class, ScriptUiTextSubmit::class, ScriptAudioSource::class, ScriptWorldText::class,
     ScriptCollision::class, ScriptContact::class,
     ScriptRagdoll::class, ScriptParticleEmitter::class, ScriptFollowCamera::class, ScriptMountRider::class,
@@ -278,6 +281,14 @@ internal object Docs {
         "ScriptUiElement.interactable" to "When false, the element and its children ignore clicks and focus.",
         "ScriptUiElement.focused" to "True while this button, slider or list has the keyboard/gamepad focus.",
         "ScriptUiElement.focus" to "Gives this button, slider or list the focus at the next UI update that shows it.",
+        "ScriptUiSlider.value" to "Where the slider stands; a write is clamped, rounded to step and sends no event.",
+        "ScriptUiSlider.min" to "Value at the left end of the track; see setRange.",
+        "ScriptUiSlider.max" to "Value at the right end of the track; see setRange.",
+        "ScriptUiSlider.step" to "Distance between two values, and what one key press adds; 0 slides freely.",
+        "ScriptUiSlider.enabled" to "When false, the slider is dimmed and ignores mouse, keyboard and gamepad.",
+        "ScriptUiSlider.setRange" to "Sets both ends of the track and clamps value; false for bad ends.",
+        "ScriptUiSliderChange.entity" to "The entity of the slider the player moved (event ui.value_changed).",
+        "ScriptUiSliderChange.value" to "The slider's new value.",
         "ScriptUiTextInput.text" to "What the player typed; setting it is clipped to maxLength characters.",
         "ScriptUiTextInput.maxLength" to "Most characters the text input takes.",
         "ScriptUiTextInput.keyboardOpen" to "True while the text input's on-screen keyboard is open.",
@@ -482,7 +493,8 @@ internal object Docs {
             "Calls the handler with the stat and its old and new values whenever one changes, before a script " +
             "update; removed with the script.",
         "ScriptContext.controls" to
-            "The actions and their bindings, for players to rebind: actions, listen, conflicts, rebind, reset.",
+            "The actions and their bindings, for players to rebind: actions, listen, conflicts, rebind, add, " +
+            "remove, reset.",
         "ScriptControls.actions" to "Every action, the engine's and the project's, with its current bindings.",
         "ScriptControls.action" to "The action with that id; null when there is none.",
         "ScriptControls.listening" to "True while a script waits for a press.",
@@ -493,7 +505,13 @@ internal object Docs {
         "ScriptControls.conflicts" to "The other actions of the same context that use the binding.",
         "ScriptControls.rebind" to
             "Binds the action to a binding code, in place of its binding on the same device or of the " +
-            "slot (0-based). onConflict: reject, swap, unbind or share. Kept for the next run; false when refused.",
+            "slot (0-based). onConflict: reject, swap, unbind or share. Kept for the next run; false when refused. " +
+            "An input the action has in another slot is refused, except with swap: the two slots trade.",
+        "ScriptControls.add" to
+            "Gives the action one more binding, kept for the next run. scale -1 is the opposite direction. False " +
+            "when refused, as an input the action already has always is.",
+        "ScriptControls.remove" to
+            "Takes the binding of the slot (0-based) from the action, kept for the next run; false when there is none.",
         "ScriptControls.reset" to "Gives the action the project's bindings back; false for an unknown action.",
         "ScriptControls.resetAll" to "Gives every action the project's bindings back.",
         "ScriptControl.id" to "The action id.",
@@ -685,8 +703,8 @@ internal object Docs {
         "ScriptAnimationEvent.name" to "Name of the event marker crossed (e.g. footstep).",
         "ScriptAnimationEvent.state" to "Controller state whose clip holds the marker.",
         "ScriptUiClick.entity" to "The clicked button's entity (event ui.clicked).",
-        "ScriptUiFocusChange.from" to "Widget that lost focus, or null (event ui.focus_changed).",
-        "ScriptUiFocusChange.to" to "Widget that has focus now, or null.",
+        "ScriptUiFocusChange.from" to "Widget the focus or the pointer left, or null.",
+        "ScriptUiFocusChange.to" to "Widget that has the focus or the pointer now, or null.",
         "ScriptRagdoll.state" to
             "ANIMATED (animation drives the bones), RAGDOLL (limp) or POWERED (limp, motors pull toward the " +
             "animation pose).",

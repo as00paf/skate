@@ -224,6 +224,11 @@ class ScriptRuntime(
         engineEvents.add(uiFocusChangeOf(from, to, services.facadeEnv))
     }
 
+    /** Queues [ScriptUiEvents.HOVER_CHANGED] (the pointer went [from] one widget [to] another), sent like [post]. */
+    fun postUiHover(from: GameObject?, to: GameObject?) {
+        engineEvents.add(uiHoverChangeOf(from, to, services.facadeEnv))
+    }
+
     /**
      * Calls the handlers of the queued engine events and nothing else: the game is paused, so scripts neither update
      * nor start, and their time stands still.
@@ -236,6 +241,11 @@ class ScriptRuntime(
     /** Queues [ScriptUiEvents.TEXT_SUBMITTED] for the text input [input] holding [text], sent like [post]. */
     fun postUiTextSubmit(input: GameObject, text: String) {
         engineEvents.add(uiTextSubmitOf(input, text, services.facadeEnv))
+    }
+
+    /** Queues [ScriptUiEvents.VALUE_CHANGED]: the player moved [slider] to [value]. Sent like [post]. */
+    fun postUiSliderChange(slider: GameObject, value: Float) {
+        engineEvents.add(uiSliderChangeOf(slider, value, services.facadeEnv))
     }
 
     /** A handler that throws disables its own script. */

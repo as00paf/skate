@@ -116,6 +116,7 @@ class UiHoverPressTest {
         val (go, b) = handBuilt(UiScaleMode.SCALE_WITH_SCREEN)
         assertEquals(2f, go.requireComponent<UICanvasComponent>().scale)
         val r = go.requireComponent<UIElementComponent>().rect
+        input.process(listOf(go), move(0f, 0f))
         input.process(listOf(go), move((r.x + 5f) * 2f, (r.y + 5f) * 2f))
         assertTrue(b.hovered)
         input.process(listOf(go), move((r.x - 5f) * 2f, (r.y + 5f) * 2f))

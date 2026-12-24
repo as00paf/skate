@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.render.material.MaterialAsset
+import com.pafoid.skate.engine.utils.Hashing
 import java.io.File
 import java.io.IOException
 import java.time.Instant
@@ -36,7 +37,9 @@ class StagedImport internal constructor(
     val toRemove: List<File>,
     val previousEntry: LedgerEntry?,
     val backupDir: File,
-)
+) {
+    internal var hashes: Map<File, String> = emptyMap()
+}
 
 class ImportOutcome internal constructor(staged: StagedImport, val removed: List<File>) {
     val targetDir: File = staged.targetDir
@@ -45,6 +48,7 @@ class ImportOutcome internal constructor(staged: StagedImport, val removed: List
     val created: List<File> = staged.created
     val backups: Map<File, File> = staged.backups
     val previousEntry: LedgerEntry? = staged.previousEntry
+    internal val hashes: Map<File, String> = staged.hashes
 }
 
 internal class ImportLayout(val primary: File, val roots: List<File>, val destinations: List<File>, val material: File?)
@@ -110,6 +114,7 @@ class StoreImporter(
             throw e
         }
         return StagedImport(request, targetDir, layout.roots, files, created, backups, toRemove, previous, backupDir)
+            .also { staged -> staged.hashes = files.associateWith { Hashing.sha256(it) } }
     }
 
     fun commit(staged: StagedImport): ImportOutcome {
@@ -152,17 +157,21 @@ class StoreImporter(
         staged.roots.forEach(::deleteEmptyDirs)
     }
 
-    fun revert(outcome: ImportOutcome, ref: StoreAssetRef) {
-        outcome.created.forEach { registry.delete(it) }
+    fun revert(outcome: ImportOutcome, ref: StoreAssetRef): List<File> {
+        val kept = (outcome.created + outcome.backups.keys)
+            .filter { it.isFile && Hashing.sha256(it) != outcome.hashes[it] }
+            .toSet()
+        outcome.created.filter { it !in kept }.forEach { registry.delete(it) }
         for ((file, backup) in outcome.backups) {
-            if (!backup.isFile) continue
+            if (file in kept || !backup.isFile) continue
             restore(file, backup)
             registry.register(file)
         }
         outcome.roots.forEach(::deleteEmptyDirs)
         val ledger = AttributionLedger.load(projectDir)
         val reverted = outcome.previousEntry?.let { ledger.upsert(it) } ?: ledger.remove(ref.providerId, ref.sourceId)
-        AttributionLedger.save(projectDir, reverted)
+        if (kept.isEmpty()) AttributionLedger.save(projectDir, reverted)
+        return kept.toList()
     }
 
     internal fun ledgerFolder(folder: String): File? {

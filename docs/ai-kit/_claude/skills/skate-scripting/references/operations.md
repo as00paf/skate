@@ -28,7 +28,7 @@ A Script component's parameters (the whole set; values are strings)
 | `--entity` | entity | yes | Entity path, Parent/Child |
 | `--properties` | json | yes | {"name": "value", ...} |
 
-### `script.save` (edit)
+### `script.save` (file)
 
 Writes a script file (creates it and its folders when missing)
 

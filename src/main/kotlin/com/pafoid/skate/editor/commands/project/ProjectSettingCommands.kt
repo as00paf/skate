@@ -23,11 +23,6 @@ open class ProjectSettingCommand<T>(project: Project, before: T, after: T, write
 class SetDefaultSceneCommand(project: Project, scenePath: String) :
     ProjectSettingCommand<String>(project, project.defaultScene, scenePath, { defaultScene = it })
 
-class SetProjectScenesCommand(project: Project, after: ProjectSceneList.State) :
-    ProjectSettingCommand<ProjectSceneList.State>(
-        project, ProjectSceneList.State.of(project), after, { it.restore(this) },
-    )
-
 class SetPhysicsRateCommand(project: Project, stepsPerSecond: Int, apply: (Int) -> Unit) :
     ProjectSettingCommand<Int>(project, project.physicsFPS, stepsPerSecond, { physicsFPS = it; apply(it) })
 

@@ -62,6 +62,17 @@ class ProjectWizardTest {
     }
 
     @Test
+    fun ProjectWizard_RefusesAFolderTheUserMayNotWriteTo() {
+        val wizard = wizard()
+        WriteDenied(dir).use { assertFalse(wizard.canCreate()) }
+        assertTrue(wizard.canCreate())
+
+        val game = File(dir, "Game").apply { mkdirs() }
+        WriteDenied(game).use { assertFalse(wizard.canCreate()) }
+        assertTrue(wizard.canCreate())
+    }
+
+    @Test
     fun ProjectWizard_NonEmptyFolderOnlyWarns() {
         val wizard = wizard()
         assertFalse(wizard.isTargetFolderNonEmpty())

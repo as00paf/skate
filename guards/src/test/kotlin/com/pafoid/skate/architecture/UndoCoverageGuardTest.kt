@@ -29,6 +29,8 @@ class UndoCoverageGuardTest {
         "project/CreateProjectCommand.kt" to "project lifecycle (creates files)",
         "project/OpenProjectFileCommand.kt" to "project lifecycle",
         "project/LoadLastProjectCommand.kt" to "project lifecycle",
+        "project/CreateSceneCommand.kt" to "writes a new .scene file; undo never deletes files",
+        "project/DuplicateSceneAsTestCommand.kt" to "writes a new .scene file; undo never deletes files",
         "project/DeleteSceneCommand.kt" to "deletes a file, after a confirmation",
         "project/SaveSceneCommand.kt" to "file write",
         "project/SaveSceneAsCommand.kt" to "file write",

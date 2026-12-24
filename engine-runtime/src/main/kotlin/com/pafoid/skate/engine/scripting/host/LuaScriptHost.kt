@@ -32,6 +32,8 @@ import com.pafoid.skate.engine.scripting.api.ScriptUiButton
 import com.pafoid.skate.engine.scripting.api.ScriptUiClick
 import com.pafoid.skate.engine.scripting.api.ScriptUiElement
 import com.pafoid.skate.engine.scripting.api.ScriptUiFocusChange
+import com.pafoid.skate.engine.scripting.api.ScriptUiSlider
+import com.pafoid.skate.engine.scripting.api.ScriptUiSliderChange
 import com.pafoid.skate.engine.scripting.api.ScriptUiText
 import com.pafoid.skate.engine.scripting.api.ScriptUiTextInput
 import com.pafoid.skate.engine.scripting.api.ScriptUiTextSubmit
@@ -533,6 +535,7 @@ internal object LuaContextWrapper {
         is ScriptUiElement -> uiElement(comp)
         is ScriptUiTextInput -> uiTextInput(comp)
         is ScriptUiButton -> uiButton(comp)
+        is ScriptUiSlider -> uiSlider(comp)
         else -> null
     }
 
@@ -548,6 +551,31 @@ internal object LuaContextWrapper {
             when (key.tojstring()) {
                 "labelKey" -> b.labelKey = value.checkjstring()
                 "labelArgs" -> b.labelArgs = toArgs(value)
+                else -> super.set(key, value)
+            }
+        }
+    }
+
+    /** `value`, `step` and `enabled` read and write; `min` and `max` read, and `setRange(min, max)` changes them. */
+    private fun uiSlider(s: ScriptUiSlider): LuaTable = object : LuaTable() {
+        init {
+            fn("setRange") { a -> bool(s.setRange(a.float(1), a.float(2))) }
+        }
+
+        override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
+            "value" -> num(s.value.toDouble())
+            "min" -> num(s.min.toDouble())
+            "max" -> num(s.max.toDouble())
+            "step" -> num(s.step.toDouble())
+            "enabled" -> bool(s.enabled)
+            else -> super.get(key)
+        }
+
+        override fun set(key: LuaValue, value: LuaValue) {
+            when (key.tojstring()) {
+                "value" -> s.value = value.checkdouble().toFloat()
+                "step" -> s.step = value.checkdouble().toFloat()
+                "enabled" -> s.enabled = value.checkboolean()
                 else -> super.set(key, value)
             }
         }
@@ -947,6 +975,10 @@ internal object LuaContextWrapper {
         is ScriptUiTextSubmit -> LuaTable().apply {
             set("entity", entity(v.entity))
             set("text", LuaValue.valueOf(v.text))
+        }
+        is ScriptUiSliderChange -> LuaTable().apply {
+            set("entity", entity(v.entity))
+            set("value", num(v.value.toDouble()))
         }
         is ScriptUiFocusChange -> LuaTable().apply {
             set("from", v.from?.let { entity(it) } ?: LuaValue.NIL)

@@ -42,12 +42,9 @@ object SceneFileMoves {
         sceneManager.openScenes.forEach { scene ->
             scene.sourceFile?.let { file -> relocated(file, source, target)?.let { scene.sourceFile = it } }
         }
-        val project = projects.currentProject ?: return
-        val before = ProjectSceneList.State.of(project)
-        val after = relocated(before, project, source, target)
-        if (after == before) return
-        after.restore(project)
-        projects.isProjectDirty = true
+        projects.changeSceneList {
+            relocated(ProjectSceneList.State.of(it), it, source, target).restore(it)
+        }
     }
 
     private fun relocated(

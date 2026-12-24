@@ -53,6 +53,7 @@ object ImGuiTestHarness {
         ImGuiStyleManager.uiScale = { 1f }
         ImGuiStyleManager.appearance = { AppearanceSettings.THEME_ONLY }
         ImGuiStyleManager.library = ThemeLibrary(emptyList())
+        ModalPriority.reset()
         ImGui.destroyContext()
     }
 

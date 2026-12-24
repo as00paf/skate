@@ -54,7 +54,7 @@ class GameScriptControls(
             else -> return refuse("listen: '$device' is not a device, use any, keyboard or gamepad")
         }
         cancelOwn = services.listener.listen(scheme, timeout) { pressed ->
-            deliver { onDone(pressed?.let(::binding)) }
+            deliver { onDone(pressed?.let { binding(it, wholeStick = false) }) }
         }
         return true
     }
@@ -70,18 +70,34 @@ class GameScriptControls(
 
     override fun rebind(action: String, binding: String, onConflict: String, slot: Int): Boolean {
         val source = sourceOf("rebind", action, binding)
-        val resolution = RESOLUTIONS[onConflict]
+        val resolution = resolutionOf("rebind", onConflict)
+        if (source == null || resolution == null) return false
+        return accepted("rebind", services.player.rebind(action, source, slot.takeIf { it >= 0 }, resolution))
+    }
+
+    override fun add(action: String, binding: String, onConflict: String, scale: Float): Boolean {
+        val source = sourceOf("add", action, binding)
+        val resolution = resolutionOf("add", onConflict)
         return when {
-            source == null -> false
-            resolution == null -> refuse("rebind: '$onConflict' is not reject, swap, unbind or share")
-            else -> accepted(services.player.rebind(action, source, slot.takeIf { it >= 0 }, resolution))
+            source == null || resolution == null -> false
+            !scale.isFinite() || scale == 0f -> refuse("add: a scale of $scale gives the action nothing")
+            else -> accepted("add", services.player.add(action, source.withScale(source.scale * scale), resolution))
         }
     }
 
-    private fun accepted(result: RebindResult): Boolean = when (result) {
+    override fun remove(action: String, slot: Int): Boolean =
+        services.player.remove(action, slot) || refuse("remove: '$action' has no binding number $slot")
+
+    private fun resolutionOf(call: String, onConflict: String): ConflictResolution? {
+        val resolution = RESOLUTIONS[onConflict]
+        if (resolution == null) warn("$call: '$onConflict' is not reject, swap, unbind or share")
+        return resolution
+    }
+
+    private fun accepted(call: String, result: RebindResult): Boolean = when (result) {
         RebindResult.Success -> true
         is RebindResult.Conflict -> false
-        is RebindResult.Invalid -> refuse("rebind: ${result.reason}")
+        is RebindResult.Invalid -> refuse("$call: ${result.reason}")
     }
 
     override fun reset(action: String): Boolean =
@@ -111,16 +127,16 @@ class GameScriptControls(
         category = definition.category,
         project = definition.origin == ActionOrigin.PROJECT,
         changed = definition.id in services.map.playerBindings(),
-        bindings = services.map.bindings(definition.id).map(::binding),
+        bindings = services.map.bindings(definition.id).map { binding(it, services.map.isAnalog(definition.id)) },
     )
 
-    private fun binding(source: ActionBinding) = ScriptBinding(
+    private fun binding(source: ActionBinding, wholeStick: Boolean) = ScriptBinding(
         code = BindingCodes.of(source),
         device = when (source.scheme()) {
             InputScheme.KEYBOARD_MOUSE -> ScriptControlDevices.KEYBOARD
             InputScheme.GAMEPAD -> ScriptControlDevices.GAMEPAD
         },
-        name = BindingNames.of(source, directional = true).resolve(services.text),
+        name = BindingNames.of(source, directional = !wholeStick).resolve(services.text),
         scale = source.scale,
     )
 

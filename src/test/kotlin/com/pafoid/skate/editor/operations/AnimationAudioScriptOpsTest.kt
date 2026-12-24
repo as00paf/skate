@@ -328,7 +328,5 @@ class AnimationAudioScriptOpsTest {
         val file = File(projectDir, "Assets/Scripts/spin.kts")
         assertTrue(changed(ScriptOps.save, """{"path":"Assets/Scripts/spin.kts","text":"println(1)"}"""))
         assertEquals("println(1)", file.readText())
-        assertTrue(session.undo())
-        assertFalse(file.exists(), "undo removes a script the save created")
     }
 }

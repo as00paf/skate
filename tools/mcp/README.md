@@ -361,7 +361,7 @@ completes later.
 | Tool | Kind | Description | Arguments |
 |------|------|-------------|-----------|
 | `script_editProperties` | edit | A Script component's parameters (the whole set; values are strings) | `scene`* (string): Scene name<br>`entity`* (string): Entity path, Parent/Child<br>`properties`* (object): {"name": "value", ...} |
-| `script_save` | edit | Writes a script file (creates it and its folders when missing) | `path`* (string): Script file, absolute or relative to the project folder<br>`text`* (string): The whole script source |
+| `script_save` | file | Writes a script file (creates it and its folders when missing) | `path`* (string): Script file, absolute or relative to the project folder<br>`text`* (string): The whole script source |
 | `script_setPath` | edit | The script file a Script component runs | `scene`* (string): Scene name<br>`entity`* (string): Entity path, Parent/Child<br>`path`* (string): Script asset path; empty clears it |
 
 ### shop

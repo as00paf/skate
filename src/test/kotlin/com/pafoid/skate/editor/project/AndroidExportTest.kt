@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.export.android.ApkTools
 import com.pafoid.skate.engine.export.android.PlayListing
 import com.pafoid.skate.engine.project.AndroidSettings
 import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.engine.utils.ExportCancellation
 import com.pafoid.skate.engine.utils.ExportDetail
 import com.pafoid.skate.engine.utils.ExportFailure
 import com.pafoid.skate.engine.utils.ExportNotice
@@ -107,23 +108,43 @@ class AndroidExportTest {
     fun Packaging_BuildsTheApkFromTheTemplateAndPack_IntoTheOutputFolder() {
         val calls = mutableListOf<List<Any>>()
         val builder = ApkBuilder { template, pack, app, signing, output, sdk ->
-            calls += listOf(template, pack, app.packageId, signing.alias, output, sdk)
+            calls += listOf(template, pack, app.packageId, signing.alias, output.name, sdk)
             output.apply { writeText("signed") }
         }
         val progress = mutableListOf<ExportStep>()
         val packed = packed()
         val result = AndroidPackaging(builder, { GameJarSearch(template(), emptyList()) }) { null }
-            .assemble(project(), packed, sdk().path, null, logger) { p: ExportProgress -> progress += p.step }
+            .assemble(
+                AndroidBuild(project(), packed, sdk().path, null),
+                logger,
+            ) { p: ExportProgress -> progress += p.step }
 
         assertTrue(result.success, "$result")
         assertEquals(File(packed.outputDir, "My Game.apk"), result.launcher)
         val bin = File(packed.outputDir, "game.bin")
         assertEquals(
-            listOf(template(), bin, "com.skate.mygame", ApkSigning.DEBUG_ALIAS, result.launcher.orFail(), sdk()),
+            listOf(template(), bin, "com.skate.mygame", ApkSigning.DEBUG_ALIAS, "My Game.apk", sdk()),
             calls.single(),
         )
         assertEquals(3, result.assetCount)
         assertEquals(listOf(ExportStep.ASSEMBLING_APK, ExportStep.DONE), progress)
+    }
+
+    @Test
+    fun Packaging_CancelledWhileBuilding_KeepsThePreviousApk() {
+        val packed = packed()
+        val previous = File(packed.outputDir, "My Game.apk").apply { writeText("previous") }
+        val cancellation = ExportCancellation()
+        val builder = ApkBuilder { _, _, _, _, output, _ ->
+            cancellation.cancel()
+            output.apply { writeText("new") }
+        }
+        val result = AndroidPackaging(builder, { GameJarSearch(template(), emptyList()) }) { null }
+            .assemble(AndroidBuild(project(), packed, sdk().path, null), logger, cancellation)
+
+        assertTrue(result.cancelled, "$result")
+        assertEquals("previous", previous.readText())
+        assertEquals(setOf("game.bin", "My Game.apk"), packed.outputDir.list().orEmpty().toSet())
     }
 
     @Test
@@ -136,7 +157,8 @@ class AndroidExportTest {
         val p = project()
         File(p.getProjectDirectory(), "icon.png").writeBytes(byteArrayOf(1, 2, 3))
         p.iconPath = "icon.png"
-        val result = AndroidPackaging(builder, { GameJarSearch(shortened, emptyList()) }) { null }.assemble(p, packed(), sdk().path, null, logger)
+        val result = AndroidPackaging(builder, { GameJarSearch(shortened, emptyList()) }) { null }
+            .assemble(AndroidBuild(p, packed(), sdk().path, null), logger)
 
         assertTrue(result.success, "$result")
         assertNull(icons.single())
@@ -145,7 +167,8 @@ class AndroidExportTest {
         val named = File(dir, "named.apk").also { apk ->
             java.util.zip.ZipOutputStream(apk.outputStream()).use { it.putNextEntry(java.util.zip.ZipEntry("res/mipmap-mdpi/ic_launcher.png")); it.closeEntry() }
         }
-        AndroidPackaging(builder, { GameJarSearch(named, emptyList()) }) { null }.assemble(p, packed(), sdk().path, null, logger)
+        AndroidPackaging(builder, { GameJarSearch(named, emptyList()) }) { null }
+            .assemble(AndroidBuild(p, packed(), sdk().path, null), logger)
         assertArrayEquals(byteArrayOf(1, 2, 3), icons.last())
     }
 
@@ -164,7 +187,8 @@ class AndroidExportTest {
         val p = project()
         File(p.getProjectDirectory(), "icon.png").writeBytes(byteArrayOf(1, 2, 3))
         p.iconPath = "icon.png"
-        val result = AndroidPackaging(builder, { GameJarSearch(release, emptyList()) }) { null }.assemble(p, packed(), sdk().path, null, logger)
+        val result = AndroidPackaging(builder, { GameJarSearch(release, emptyList()) }) { null }
+            .assemble(AndroidBuild(p, packed(), sdk().path, null), logger)
 
         assertTrue(result.success, "$result")
         assertArrayEquals(byteArrayOf(1, 2, 3), icons.single())
@@ -175,19 +199,19 @@ class AndroidExportTest {
     fun Packaging_FailsWithADetail_WithoutSdkTemplateOrWhenTheToolsFail() {
         val never = ApkBuilder { _, _, _, _, _, _ -> error("not called") }
         val noSdk = AndroidPackaging(never, { GameJarSearch(template(), emptyList()) }) { null }
-            .assemble(project(), packed(), File(dir, "nowhere").path, null, logger)
+            .assemble(AndroidBuild(project(), packed(), File(dir, "nowhere").path, null), logger)
         assertEquals(ExportFailure.ANDROID_FAILED, noSdk.failure)
         assertEquals(ExportDetail.ANDROID_SDK_MISSING, noSdk.detail)
 
         val searched = File(dir, "libs")
         val noTemplate = AndroidPackaging(never, { GameJarSearch(null, listOf(searched)) }) { null }
-            .assemble(project(), packed(), sdk().path, null, logger)
+            .assemble(AndroidBuild(project(), packed(), sdk().path, null), logger)
         assertEquals(ExportDetail.ANDROID_TEMPLATE_MISSING, noTemplate.detail)
         assertEquals(listOf(searched.path), noTemplate.detailArgs)
 
         val broken = ApkBuilder { _, _, _, _, _, _ -> throw IOException("apksigner failed (exit 1)") }
         val failed = AndroidPackaging(broken, { GameJarSearch(template(), emptyList()) }) { null }
-            .assemble(project(), packed(), sdk().path, null, logger)
+            .assemble(AndroidBuild(project(), packed(), sdk().path, null), logger)
         assertEquals(ExportDetail.ANDROID_FAILED, failed.detail)
         assertEquals(listOf("apksigner failed (exit 1)"), failed.detailArgs)
         assertNull(failed.launcher)
@@ -236,7 +260,11 @@ class AndroidExportTest {
         File(p.getProjectDirectory(), "icon.png").writeBytes(png(64))
         p.iconPath = "icon.png"
         val packed = packed()
-        val result = packaging.assemble(p, packed, sdk().path, KeystorePasswords("s".toCharArray()), logger, AndroidFormat.AAB)
+        val result = packaging
+            .assemble(
+                AndroidBuild(p, packed, sdk().path, KeystorePasswords("s".toCharArray()), AndroidFormat.AAB),
+                logger,
+            )
 
         assertTrue(result.success, "$result")
         assertEquals(File(packed.outputDir, "My Game.aab"), result.launcher)
@@ -253,12 +281,14 @@ class AndroidExportTest {
         val searched = File(dir, "libs")
         val packaging = AndroidPackaging(apk, { GameJarSearch(template(), emptyList()) }, never, { GameJarSearch(null, listOf(searched)) }, { File(dir, "debug.keystore") }) { null }
 
-        val debug = packaging.assemble(project(), packed(), sdk().path, null, logger, AndroidFormat.AAB)
+        val debug = packaging.assemble(AndroidBuild(project(), packed(), sdk().path, null, AndroidFormat.AAB), logger)
         assertEquals(ExportFailure.ANDROID_FAILED, debug.failure)
         assertEquals(ExportDetail.ANDROID_BUNDLE_DEBUG_KEYSTORE, debug.detail)
         assertEquals(emptyList<String>(), debug.detailArgs)
 
-        val noTemplate = packaging.assemble(uploadProject(), packed(), sdk().path, KeystorePasswords("s".toCharArray()), logger, AndroidFormat.AAB)
+        val passwords = KeystorePasswords("s".toCharArray())
+        val noTemplate = packaging
+            .assemble(AndroidBuild(uploadProject(), packed(), sdk().path, passwords, AndroidFormat.AAB), logger)
         assertEquals(ExportFailure.ANDROID_FAILED, noTemplate.failure)
         assertEquals(ExportDetail.ANDROID_BUNDLE_TEMPLATE_MISSING, noTemplate.detail)
         assertEquals(listOf(searched.path), noTemplate.detailArgs)
