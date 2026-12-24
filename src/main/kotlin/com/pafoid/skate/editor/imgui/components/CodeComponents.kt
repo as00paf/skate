@@ -18,8 +18,8 @@ import kotlinx.serialization.json.JsonPrimitive
 object ModuleComponents {
     private val engineLoader: ClassLoader? = Component::class.java.classLoader
 
-    /** True when project code defined [type]: its class loader is not the engine's. */
-    fun isModule(type: Class<*>): Boolean = type.classLoader !== engineLoader
+    fun isModule(type: Class<*>): Boolean =
+        generateSequence(type.classLoader?.parent) { it.parent }.any { it === engineLoader }
 
     /** The translated label when the key exists (an engine component), else the field name in words. */
     fun fieldLabel(strings: StringManager, type: Class<*>, field: String): String {

@@ -2086,6 +2086,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/GPL-102.md (approved; human 2026-12-23: arcade with weight, Quaternius Cars with Modular Streets, generated engine loops now, one 900 to 1200 m circuit replaces the small one) slice 102f, sound part.
   - Done when: pitch rises steadily with rpm and drops on each upshift; skid silent on a clean launch and audible over 8 degrees of slip; at most 3 engine voices.
   - Deps: PHY-92
+- [x] **AUD-42** `P2` FPS 105f: weapon, impact and explosion sounds (generated)
+  - Do: docs/design/GPL-105.md (approved, read its Decisions first) slice 105f; generated placeholders.
+  - Done when: each event starts its set at its point; 10 shots per second stay within the voice budget.
+  - Deps: GPL-126
+- [x] **AUD-43** `P2` FPS arena enemies make sound when they attack
+  - Do: from AUD-42: enemies use AttackComponent, not weapons, so their attacks are silent. Play a generated attack sound (melee swing and hit, ranged shot) at the attacker's point through the same path and voice limits as WeaponAudio, with an own set per attack and none to mute. Keep it small: no new system if WeaponAudio can listen to the attack events.
+  - Done when: a melee and a ranged enemy attack each start their set at their point in the FPS arena project; voices stay within the weapon budget.
+  - Deps: AUD-42
 
 ## Input — `INP` (`skate-input`)
 
@@ -2671,6 +2679,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/GPL-97.md (approved by the lead 2026-12-23 with all seven recommendations) slice 97d.
   - Done when: headless, a passive raises its stat and survives save, load and restart; an active skill spends, cools down and expires; default keys do not clash with other presets.
   - Deps: ECS-86, ECS-88
+- [x] **GPL-126** `P2` FPS 105b: shared damage and blasts, impact and explosion events
+  - Do: docs/design/GPL-105.md (approved, read its Decisions first) slice 105b.
+  - Done when: a 40-integrity crate without health breaks in 2 pistol shots; a blast hurts characters, breaks props, pushes bodies and does nothing behind a wall; own blast at half damage; a shot at a wall gives one impact with its surface.
+  - Lead: SCR-76 (agents/scripting dcc3dcd96) adds GameplayEventHostsTest, which needs a sample for every bound event; add samples for the new events when both are merged.
+  - Lead: GUI-66 (agents/gameui 5f3546c3e) added an optional origin to DamagedEvent and its script binding; keep it when both merge.
+  - Lead: shots and blasts on another character's ragdoll bone do damage that character; PHY-95 makes the queries report the bone's owner, so no bone handling is needed here.
+  - Deps: GPL-120
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -4389,6 +4404,31 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **EDT-288** `P2` Tag field for an object in Properties
   - Do: from GUI-65: the engine finds objects by tag (AmmoWidget, CrosshairWidget, shop widgets, scripts' findByTag), but the editor cannot show or set an object's tag, so users have to edit the scene file. Add an undoable Tag field to the object header in Properties, through one operation that the CLI and MCP also get (rule 15), EN and FR.
   - Done when: a tag is set, undone, saved and reloaded in the editor and through the CLI and MCP; step 1 of docs/testing/GUI-65.md no longer needs a text editor.
+- [x] **EDT-290** `P2` Hierarchy search misses objects under a collapsed parent
+  - Do: from EDT-271: the Scene Hierarchy search says 'no results' for an object under a collapsed parent when no visible row matches. Reproduce, then show matches at any depth with their parents, and restore the collapsed state when the search is cleared.
+  - Done when: a test finds an object under a collapsed parent, and clearing the search leaves the tree as it was.
+- [x] **EDT-282** `P2` PrefabInstance inspector too wide for the narrowest right dock
+  - Do: found by ECS-74 (agents/ecs 6455dc1e1): the PrefabInstance inspector is 460 px wider than the narrowest right dock at 100% scale. Fix its layout, then remove the PrefabInstance filter in NarrowDockGuardTest.components().
+  - Done when: NarrowDockGuardTest passes with no PrefabInstance exclusion.
+- [x] **EDT-291** `P3` Help: a bare http:// or https:// in an article makes the parser throw
+  - Do: from TLG-152 (read in the code): HelpMarkdown throws on a bare https:// with no address after it and no later link in the text. Treat it as plain text.
+  - Done when: a test parses such an article.
+- [x] **EDT-278** `P2` Render Graph window shows skipped passes and validation problems
+  - Do: from REN-128 (agents/render): show PassInfo.skipped (greyed as skipped) and RenderGraphInfo.problems (validation messages) in the Render Graph window, EN/FR strings.
+  - Done when: both visible, with editor tests.
+  - Deps: REN-128
+- [x] **EDT-286** `P3` Undo history is cleared when a project's game code finishes compiling
+  - Do: from EDT-285: opening a project whose Code/ has to be compiled lets the user edit first; loading the game module then clears the undo history, so the first Undo does nothing. Keep the steps that do not hold objects of the old module, or hold back editing with a visible reason until the module is loaded.
+  - Done when: a test edits, loads the module and undoes the edit (or the editor says why it cannot be edited yet).
+  - Likely seen again 2026-12-23 (ECS-88, builder job 20261223-132002-ecs-d31a): Ctrl+Z right after opening a project did not remove an added component; waiting 8 s first worked. Check that this fix covers it.
+- [x] **EDT-272** `P2` Dedup: editor JSON instances use the shared helpers
+  - Do: docs/audit/duplication.md (agents/qa d9ad20a26) §3 slice EDT-1: MocapProcess, MediaPipeBackend, BlenderImporter, OsmData, TileSources, UsdConverter, ProviderJson (keeps only getOk), NominatimSearch, ConfigFileInspector, EditorTheme, ScenarioTests, AiFilesActionHandler, SimReadyProvider use lenientJson/prettyJson/Json and JsonAccess.
+  - Done when: private Json copies gone, tests green.
+  - Deps: AST-97
+- [x] **EDT-275** `P2` Cloth S5: cloth inspector, overlay, simulate in editor, operations
+  - Do: docs/design/PHY-83.md (agents/physics cd2ec0830; approved 2026-12-21: own XPBD solver, cloth bones, body-only collision, on for Android with LOD) slice S5: cloth inspector, ItemFileInspector section, viewport overlay, Simulate in editor; Rebuild proxy and cloth.inspect operations with CLI/MCP parity (rule 15).
+  - Done when: editor and tools:cli/mcp op tests green.
+  - Deps: PHY-85, GPL-113
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -5350,6 +5390,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **QA-84** `P2` Allocation tests must not depend on mocks in the shared test JVM
   - Do: ANI-79 (agents/animation 908eaa9e5) found that mockk's inline instrumentation rewrites java.util.HashMap, Map, AbstractMap and Object for the whole test JVM, so an instrumented HashMap.get allocates 48 bytes and an allocation test fails or passes depending on which classes share its fork. Check every other test that reads getThreadAllocatedBytes: StreamingCoreTest (Planner_AllocatesNothingInSteadyState), NoiseFieldTest, RenderGraphInfoTest, UiDrawListAllocationTest, StringManagerConcurrencyTest. Move those that can be affected to a fresh JVM with one shared helper (generalise ecs/replay/RecordingAllocation.kt instead of writing another), keep their limits, add no retries.
   - Done when: each listed test is either measured in a fresh JVM or shown to be unaffected (it passes after a mocking class in the same JVM), named in the DONE line; tests green.
+- [x] **QA-85** `P2` JGitRemoteTest leaves pack files open, so CI fails to delete its temp folder on Windows
+  - Do: PR #282, shard 3: Pull_WithAConflictingScene_KeepsOurVersionOnDiskAndListsTheConflict failed only because remote.git's pack files could not be deleted. Find what keeps them open (a Git or Repository not closed, or JGit's memory-mapped window cache) in the test or in the product code, and close it; no retry or ignored cleanup error if the product leaks.
+  - Done when: the cause is named; the class passes 20 runs in a row on Windows.
 
 ## Vulkan — `VK` (`skate-vulkan`)
 

@@ -167,7 +167,7 @@ object EditorVisuals {
         return best
     }
 
-    private fun circle(center: Vector3f, u: Vector3f, v: Vector3f, radius: Float, segments: Int): List<Segment> {
+    internal fun circle(center: Vector3f, u: Vector3f, v: Vector3f, radius: Float, segments: Int): List<Segment> {
         fun point(k: Int): Vector3f {
             val ang = 2.0 * PI * k / segments
             return Vector3f(center).add(Vector3f(u).mul((cos(ang) * radius).toFloat())).add(Vector3f(v).mul((sin(ang) * radius).toFloat()))
@@ -175,7 +175,7 @@ object EditorVisuals {
         return (0 until segments).map { Segment(point(it), point((it + 1) % segments)) }
     }
 
-    private fun basis(normal: Vector3fc): Pair<Vector3f, Vector3f> {
+    internal fun basis(normal: Vector3fc): Pair<Vector3f, Vector3f> {
         val n = Vector3f(normal).normalize()
         val helper = if (abs(n.y) > 0.9f) UNIT_X else WORLD_UP
         val u = Vector3f(n).cross(helper).normalize()

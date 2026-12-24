@@ -9,7 +9,12 @@ import com.pafoid.skate.engine.audio.SurfaceSoundKind
 import com.pafoid.skate.engine.audio.SwimAudioConfig
 import com.pafoid.skate.engine.audio.VehicleEngineAudioConfig
 import com.pafoid.skate.engine.audio.WaterAudioConfig
+import com.pafoid.skate.engine.audio.WeaponSoundKind
+import com.pafoid.skate.engine.audio.WeaponSounds
+import com.pafoid.skate.engine.events.AttackRequest
+import com.pafoid.skate.engine.gameplay.combat.AttackKind
 import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
+import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -39,7 +44,14 @@ class EngineSoundReferencesTest {
             .flatMap { s -> SurfaceSoundKind.entries.flatMap { surfaces.clips(s, it) } }
         val destructionClips = DestructionSounds.BUILT_IN
             .flatMap { s -> DestructionSoundKind.entries.flatMap { destruction.clips(s, it) } }
-        val played = surfaceClips + destructionClips +
+        val weaponClips = (SurfaceTypes.ALL.map { it.id } + "").flatMap { surface ->
+            WeaponSoundKind.entries.flatMap { WeaponSounds.clips(null, it, surface) }
+        }
+        val attackClips = AttackKind.entries.flatMap { kind ->
+            val attack = AttackRequest(null, kind, Vector3f(), Vector3f(), 1f)
+            WeaponSoundKind.entries.flatMap { WeaponSounds.clips(attack, it) }
+        }
+        val played = attackClips + weaponClips + surfaceClips + destructionClips +
             swim.strokeClips + swim.gaspClips + swim.underwaterAmbienceClip + swim.heartbeatClip +
             water.ambienceClip + water.splashClips + engine.loadLow.clip + engine.loadHigh.clip + engine.coast.clip +
             engine.limiter.clip + engine.shiftClip
