@@ -20,7 +20,9 @@ import org.lwjgl.glfw.GLFW
 
 class ViewportFullScreenTest {
     private val undo = UndoRedoManager(EventSystem(), LoggerService().apply { consoleSink = { _, _ -> } })
-    private val fullScreen = ViewportFullScreen()
+    private var inFront = listOf("window.hierarchy", "window.console")
+    private val broughtBack = mutableListOf<String>()
+    private val fullScreen = ViewportFullScreen({ inFront }, { broughtBack += it })
 
     init {
         EditorViews.windows = object : WindowControls by WindowControls.None {
@@ -67,5 +69,20 @@ class ViewportFullScreenTest {
         assertEquals(1, undo.getRedoCount(), "toggling full screen keeps Redo")
         undo.redo()
         assertEquals(1, edit.applied)
+    }
+
+    @Test
+    fun LeavingFullScreen_BringsTheWindowsInFrontBackOnce_ThenTheOneShownMeanwhile() {
+        fullScreen.onWindowShown("window.profiler")
+        fullScreen.beforeFrame()
+        fullScreen.toggle()
+        fullScreen.beforeFrame()
+        inFront = emptyList()
+        fullScreen.onWindowShown("window.script_editor")
+        fullScreen.beforeFrame()
+        assertTrue(broughtBack.isEmpty())
+        fullScreen.toggle()
+        repeat(3) { fullScreen.beforeFrame() }
+        assertEquals(listOf("window.hierarchy", "window.console", "window.script_editor"), broughtBack)
     }
 }

@@ -1,0 +1,31 @@
+// EDT-324: the Console tab stays in front after full screen, and a paused game says so in it. Run: --project <an Empty project> --seconds 40
+{"op": "wait", "path": "window.hierarchy/Sun", "timeout": 2400}
+{"op": "shot", "name": "opened"}
+{"op": "wait", "seconds": 2}
+{"op": "click", "x": 725, "y": 827}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "console-front"}
+{"op": "key", "keys": "f12"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "full"}
+{"op": "key", "keys": "f12"}
+{"op": "wait", "seconds": 1}
+{"op": "expect", "path": "window.console/lbl.console.auto_scroll", "text": "on"}
+{"op": "shot", "name": "back"}
+{"op": "click", "path": "window.game_viewport/toolbar.play_pause"}
+{"op": "wait", "seconds": 1}
+{"op": "key", "keys": "f12"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "full-playing"}
+{"op": "key", "keys": "f12"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "window.game_viewport/toolbar.play_pause"}
+{"op": "wait", "seconds": 1}
+{"op": "key", "keys": "f12"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "full-paused"}
+{"op": "key", "keys": "f12"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "back-paused"}
+{"op": "click", "path": "window.game_viewport/toolbar.stop"}
+{"op": "wait", "seconds": 1}
