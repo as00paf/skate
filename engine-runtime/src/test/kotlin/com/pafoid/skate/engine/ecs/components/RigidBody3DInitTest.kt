@@ -34,7 +34,7 @@ class RigidBody3DInitTest {
 
     @ParameterizedTest
     @MethodSource("com.pafoid.skate.engine.physics3d.PhysicsBackends#joints")
-    fun RigidBody_OfAWalkingCharacter_OnlyTurnsAboutTheVertical_AlsoWhenRebuilt(backend: PhysicsBackend) {
+    fun RigidBody_OfAWalkingCharacter_IsNotTurnedByTorque_AlsoWhenRebuilt(backend: PhysicsBackend) {
         val world = PhysicsBackends.create(backend)
         try {
             val body = RigidBody3D(1f)
@@ -43,9 +43,7 @@ class RigidBody3DInitTest {
             repeat(2) {
                 world.add(walker)
                 val spin = push(world, body)
-                assertTrue(spin.y > 0.5f, "$backend: $spin")
-                assertEquals(0f, spin.x, 1e-4f, "$backend: $spin")
-                assertEquals(0f, spin.z, 1e-4f, "$backend: $spin")
+                assertEquals(0f, spin.length(), 1e-4f, "$backend: $spin")
                 world.remove(walker)
             }
         } finally {
