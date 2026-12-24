@@ -104,6 +104,7 @@ class MountSystem(
         val state = MountMath.mountBodyState(rider.mounted || rider.carried)
         if (mount.collisionMask != state.collisionMask) mount.collisionMask = state.collisionMask
         mount.rawBody?.let { if (it.isKinematic != state.kinematic) it.isKinematic = state.kinematic }
+        if (!rider.mounted) rider.tilt.level()
         if (rider.carried) {
             val position = Vector3f()
             val rotation = Quaternionf()
@@ -114,10 +115,8 @@ class MountSystem(
         if (!rider.mounted) return
 
         val yaw = MotionMath.yawOfRotation(character.getRotation())
-        mount.rawBody?.setLocation(MountMath.mountPosition(character.getWorldPosition(), yaw, rider.mountOffset))
-        mount.setRotation(Quaternionf().rotateY(yaw))
-        mount.linearVelocity = Vector3f()
-        mount.angularVelocity = Vector3f()
+        val pose = rider.tilt.pose(character.getWorldPosition(), yaw, rider.mountOffset, rider.hoverHeight)
+        MountCarry.place(mount, pose.position, pose.rotation)
     }
 }
 
