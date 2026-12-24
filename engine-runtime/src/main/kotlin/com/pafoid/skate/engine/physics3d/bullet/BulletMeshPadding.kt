@@ -4,26 +4,48 @@ import com.jme3.bullet.collision.ManifoldPoints
 import com.jme3.bullet.collision.PhysicsCollisionObject
 import com.jme3.bullet.collision.PhysicsSweepTestResult
 import com.jme3.bullet.collision.shapes.BoxCollisionShape
+import com.jme3.bullet.collision.shapes.CapsuleCollisionShape
 import com.jme3.bullet.collision.shapes.CollisionShape
 import com.jme3.bullet.collision.shapes.CompoundCollisionShape
 import com.jme3.bullet.collision.shapes.CylinderCollisionShape
+import com.jme3.bullet.collision.shapes.HeightfieldCollisionShape
 import com.jme3.bullet.collision.shapes.MeshCollisionShape
 import com.jme3.bullet.collision.shapes.infos.IndexedMesh
 import com.jme3.bullet.objects.PhysicsRigidBody
 import kotlin.math.abs
 import com.jme3.math.Vector3f as JmeVector3f
 
-/** A shape of triangle meshes only, whose contacts [BulletMeshPadding] moves from the padding onto the triangles. */
-internal interface PaddedMesh
+/**
+ * A shape of triangle meshes or a heightfield only, whose contacts [BulletMeshPadding] moves from the padding onto the
+ * triangles.
+ */
+internal interface PaddedMesh {
+    /** Bodies thinner than twice this keep the padding: without it more of them fall through. */
+    val thinHalfExtent: Float
+}
 
-internal class PaddedMeshShape(mesh: IndexedMesh) : MeshCollisionShape(true, mesh), PaddedMesh
+internal class PaddedMeshShape(mesh: IndexedMesh) : MeshCollisionShape(true, mesh), PaddedMesh {
+    override val thinHalfExtent get() = MESH_THIN_HALF_EXTENT
+}
 
-internal class PaddedMeshCompound : CompoundCollisionShape(), PaddedMesh
+internal class PaddedMeshCompound : CompoundCollisionShape(1), PaddedMesh {
+    override val thinHalfExtent get() = MESH_THIN_HALF_EXTENT
+}
+
+internal class PaddedHeightfield(field: HeightfieldCollisionShape, offset: JmeVector3f) :
+    CompoundCollisionShape(1),
+    PaddedMesh {
+    override val thinHalfExtent get() = TERRAIN_THIN_HALF_EXTENT
+
+    init {
+        addChildShape(field, offset)
+    }
+}
 
 /**
- * Bullet pads a mesh by its margin, so bodies float above it. A mesh has no inside to push a body out of, so a smaller
- * margin lets more of them through. The margin stays, for finding contacts early, and the solver is given the distance
- * to the triangles instead.
+ * Bullet pads a mesh or heightfield by its margin, so bodies float above it. Neither has an inside to push a body out
+ * of, so a smaller margin lets more of them through. The margin stays, for finding contacts early, and the solver is
+ * given the distance to the triangles instead.
  */
 internal class BulletMeshPadding {
     private val velocity = JmeVector3f()
@@ -33,32 +55,52 @@ internal class BulletMeshPadding {
 
     /** Bullet measures the distance afresh before each call, so the correction never adds up. */
     fun correct(a: PhysicsCollisionObject, b: PhysicsCollisionObject, pointId: Long) {
-        val other = when {
-            a.collisionShape is PaddedMesh -> b
-            b.collisionShape is PaddedMesh -> a
-            else -> return
-        }
-        if (isThin(other.collisionShape) || isBouncing(other, pointId)) return
-        ManifoldPoints.setDistance1(pointId, ManifoldPoints.getDistance1(pointId) + CORRECTION)
+        val aIsMesh = a.collisionShape is PaddedMesh
+        val mesh = (if (aIsMesh) a else b).collisionShape as? PaddedMesh ?: return
+        val other = if (aIsMesh) b else a
+        val speed = approachSpeed(other, pointId)
+        val bouncing = speed > BOUNCE_SPEED && ManifoldPoints.getCombinedRestitution(pointId) > 0f
+        if (bouncing || isThin(other.collisionShape, mesh.thinHalfExtent)) return
+        val arriving = speed > SETTLE_SPEED && speed > HEAD_ON * velocity.length()
+        ManifoldPoints.setDistance1(pointId, solverDistance(ManifoldPoints.getDistance1(pointId), arriving))
     }
 
-    /** On the triangles, the middle of a thin plate is so close to them that the next push can take it through. */
-    private fun isThin(shape: CollisionShape): Boolean {
-        when (shape) {
-            is BoxCollisionShape -> shape.getHalfExtents(halfExtents)
-            is CylinderCollisionShape -> shape.getHalfExtents(halfExtents)
-            else -> return false
+    /**
+     * A body arriving fast stops inside the padding and settles from there, and one below the triangles is pushed out
+     * as hard as the padding would: with the plain distance more bodies fall through. A body that rolls or slides is
+     * not [arriving]: it meets the edges ahead of it at a slant, and stopping it there would throw it up.
+     */
+    private fun solverDistance(padded: Float, arriving: Boolean): Float {
+        val real = padded + CORRECTION
+        return when {
+            real <= 0f -> maxOf(padded, PUSH_OUT * real)
+            arriving -> maxOf(padded, 0f)
+            else -> real
         }
+    }
+
+    /** On the triangles, the middle of a thin body is so close to them that the next push can take it through. */
+    private fun isThin(shape: CollisionShape, limit: Float): Boolean = when (shape) {
+        is BoxCollisionShape -> smallest(shape.getHalfExtents(halfExtents), shape) < limit
+        is CylinderCollisionShape -> smallest(shape.getHalfExtents(halfExtents), shape) < limit
+        is CapsuleCollisionShape -> shape.height > shape.radius && shape.radius * shape.getScale(scale).x < limit
+        is CompoundCollisionShape -> shape.listChildren().all { isThin(it.shape, limit) }
+        else -> false
+    }
+
+    private fun smallest(extents: JmeVector3f, shape: CollisionShape): Float {
         shape.getScale(scale)
-        return minOf(halfExtents.x * scale.x, halfExtents.y * scale.y, halfExtents.z * scale.z) < THIN_HALF_EXTENT
+        return minOf(extents.x * scale.x, extents.y * scale.y, extents.z * scale.z)
     }
 
-    /** Bullet takes the distance left to the surface off the bounce speed, which would kill bounces. */
-    private fun isBouncing(other: PhysicsCollisionObject, pointId: Long): Boolean {
-        val body = (other as? PhysicsRigidBody)?.takeIf { it.isDynamic }
-        if (body == null || ManifoldPoints.getCombinedRestitution(pointId) <= 0f) return false
+    /**
+     * Along the contact normal, either way: Bullet does not say which body the normal points to. Leaves the velocity of
+     * a dynamic body in [velocity].
+     */
+    private fun approachSpeed(other: PhysicsCollisionObject, pointId: Long): Float {
+        val body = (other as? PhysicsRigidBody)?.takeIf { it.isDynamic } ?: return 0f
         ManifoldPoints.getNormalWorldOnB(pointId, normal)
-        return abs(body.getLinearVelocity(velocity).dot(normal)) > BOUNCE_SPEED
+        return abs(body.getLinearVelocity(velocity).dot(normal))
     }
 
     /**
@@ -98,9 +140,23 @@ internal class BulletMeshPadding {
         const val MESH_MARGIN = 0.04f
 
         private const val CORRECTION = MESH_MARGIN - FIXED_MARGIN
-        private const val THIN_HALF_EXTENT = 0.02f
 
-        /** Metres per second; slower impacts settle onto the mesh without a bounce. */
+        /**
+         * Metres per second; slower impacts settle onto the surface without a bounce. Bullet takes the distance left
+         * to the surface off the bounce speed, which would kill faster ones.
+         */
         private const val BOUNCE_SPEED = 1f
+
+        /** Metres per second; slower bodies move from the padding onto the triangles. */
+        private const val SETTLE_SPEED = 0.5f
+
+        /** Share of its speed a body arriving on the surface has along the normal. */
+        private const val HEAD_ON = 0.8f
+
+        /** How much deeper than it is a body below the triangles counts, up to the depth in the padding. */
+        private const val PUSH_OUT = 3f
     }
 }
+
+private const val MESH_THIN_HALF_EXTENT = 0.02f
+private const val TERRAIN_THIN_HALF_EXTENT = 0.08f
