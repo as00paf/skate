@@ -792,6 +792,7 @@ globalThis.__skateHandler = function (name) {
             fire: (hold = false) => { w.fire(!!hold); },
             releaseFire: () => { w.releaseFire(); },
             reload: () => { w.reload(); },
+            detonate: () => { w.detonate(); },
             switchTo: (weapon) => w.switchTo(String(weapon)),
             ammo: (weapon = '') => {
                 const a = w.ammo(String(weapon));

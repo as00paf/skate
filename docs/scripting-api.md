@@ -30,7 +30,7 @@ popup (EDT-26) and the AI kit's `script-api.md`.
 | `ctx.currency` (`balance(id)`, `add(id, amount)`, `spend(id, amount)`, `canAfford(cost)`, `onChanged(handler)`) | The player's wallet, for the currencies the game declares, kept in every save slot. `add` returns the amount added after the maximum; `spend` returns false, with no change, when the balance is short. An undeclared currency reads 0 and ignores changes. See [Currency, shops, achievements and weapons](#currency-shops-achievements-and-weapons) |
 | `ctx.shop` (`buy(shop, item, quantity)`, `sell(shop, item, quantity)`, `stock(shop, item)`, `onPurchased(handler)`) | The game's shops, trading between the wallet and the Inventory of the script's own entity. `buy` and `sell` return false, with no change, when stock, money, room or items are short; `stock` is -1 when unlimited. See [Currency, shops, achievements and weapons](#currency-shops-achievements-and-weapons) |
 | `ctx.achievements` (`report(id, amount)`, `unlock(id)`, `progress(id)`, `isUnlocked(id)`, `onUnlocked(handler)`) | The game's achievements, declared in its achievements asset, with progress kept in every save slot. An undeclared one is ignored and logged once; unlocking twice does nothing. See [Currency, shops, achievements and weapons](#currency-shops-achievements-and-weapons) |
-| `ctx.weapons` (`active`, `owned`, `has(weapon)`, `give(weapon, ammo)`, `fire(hold)`, `releaseFire()`, `reload()`, `switchTo(weapon)`, `ammo(weapon)`, `onFired(handler)`, `onHit(handler)`) | The weapons the script's own entity carries in its WeaponHolder component. An unknown weapon, or an entity without the component, returns false and is logged. See [Currency, shops, achievements and weapons](#currency-shops-achievements-and-weapons) |
+| `ctx.weapons` (`active`, `owned`, `has(weapon)`, `give(weapon, ammo)`, `fire(hold)`, `releaseFire()`, `reload()`, `detonate()`, `switchTo(weapon)`, `ammo(weapon)`, `onFired(handler)`, `onHit(handler)`) | The weapons the script's own entity carries in its WeaponHolder component. An unknown weapon, or an entity without the component, returns false and is logged. See [Currency, shops, achievements and weapons](#currency-shops-achievements-and-weapons) |
 | `ctx.skills` (`level`, `xp`, `xpToNext`, `points`, `rank(skill)`, `canUnlock(skill)`, `unlock(skill)`, `refund(skill)`, `respec(tree)`, `grant(skill)`, `addXp(amount)`, `addPoints(amount)`, `activate(skill)`, `canActivate(skill)`, `cooldown(skill)`, `setSlot(slot, skill)`, `of(entity)`, `onUnlocked(handler)`, `onLevelUp(handler)`, `onActivated(handler)`) | The skills of the script's own entity, from its Skills component and the game's skills asset; `of(entity)` is another entity's. Without the component, or for an undeclared skill, numbers read 0, nothing changes and it logs once. See [Skills](#skills) |
 | `ctx.properties` / `ctx.state` / `ctx.reloadCount` | Inspector values / values kept across hot reloads / reload counter |
 
@@ -933,7 +933,9 @@ Lua and TypeScript. These may be left out: the `quantity` of `buy` and `sell` (1
 - A cost is a map in Kotlin, a table in Lua and an object in TypeScript: currency id to amount.
 - Amounts are whole numbers; Lua and TypeScript drop a fraction. In Kotlin, balances are `Long`.
 - `weapons.active` is empty without a weapon in hand. `weapons.ammo()` gives `magazine` and `reserve`; `reserve` is -1
-  for a weapon with no ammo item. `fire`, `reload` and `switchTo` act on the next update.
+  for a weapon with no ammo item. `fire`, `reload`, `detonate` and `switchTo` act on the next update.
+- `weapons.detonate()` sets off every remote charge (C4) the script's own entity has out, whatever weapon is in hand. It
+  does nothing without one.
 - Handlers run before a script update and are removed with the script. `onFired` and `onHit` receive only the shots of
   the script's own entity.
 
@@ -1047,7 +1049,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `state` | `val state: MutableMap<String, Any?>` | Values that survive hot reloads of this script instance. |
 | `stats` | `val stats: ScriptStats` | The attributes of this entity: get, base, setBase, addModifier, removeBySource, onChanged. |
 | `time` | `val time: ScriptTime` | Frame timing. |
-| `weapons` | `val weapons: ScriptWeapons` | The weapons this entity carries: give, fire, reload, switchTo, ammo, onFired, onHit. |
+| `weapons` | `val weapons: ScriptWeapons` | The weapons this entity carries: give, fire, reload, detonate, switchTo, ammo, onFired, onHit. |
 
 ## `Map`
 
@@ -1755,6 +1757,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 |--------|-----------|-------------|
 | `active` | `val active: String` | The id of the weapon in hand; empty when none. |
 | `ammo` | `fun ammo(weapon: String): ScriptWeaponAmmo` | The ammo of a weapon, or of the one in hand when empty. |
+| `detonate` | `fun detonate(): Unit` | Sets off, on the next update, every remote charge (C4) this entity has out, whatever weapon is in hand. |
 | `fire` | `fun fire(hold: Boolean): Unit` | Shoots on the next update as a trigger press; hold keeps it held for an automatic weapon. |
 | `give` | `fun give(weapon: String, ammo: Int): Boolean` | Adds a weapon and rounds of its ammo item to the inventory; false when nothing was given. |
 | `has` | `fun has(weapon: String): Boolean` | Whether the weapon is carried. |

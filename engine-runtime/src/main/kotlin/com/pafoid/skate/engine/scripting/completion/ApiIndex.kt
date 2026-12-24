@@ -532,7 +532,7 @@ internal object Docs {
         "ScriptReplayVideo.neededMegabytes" to "Space the video needs, for not_enough_space.",
         "ScriptReplayVideo.freeMegabytes" to "Space left, for not_enough_space.",
         "ScriptContext.weapons" to
-            "The weapons this entity carries: give, fire, reload, switchTo, ammo, onFired, onHit.",
+            "The weapons this entity carries: give, fire, reload, detonate, switchTo, ammo, onFired, onHit.",
         "ScriptWeapons.active" to "The id of the weapon in hand; empty when none.",
         "ScriptWeapons.owned" to "The ids of the carried weapons, in slot order.",
         "ScriptWeapons.has" to "Whether the weapon is carried.",
@@ -542,6 +542,8 @@ internal object Docs {
             "Shoots on the next update as a trigger press; hold keeps it held for an automatic weapon.",
         "ScriptWeapons.releaseFire" to "Lets go of the trigger held by fire(hold).",
         "ScriptWeapons.reload" to "Reloads the weapon in hand on the next update.",
+        "ScriptWeapons.detonate" to
+            "Sets off, on the next update, every remote charge (C4) this entity has out, whatever weapon is in hand.",
         "ScriptWeapons.switchTo" to "Takes a weapon in hand; false, with no change, when it is not carried.",
         "ScriptWeapons.ammo" to "The ammo of a weapon, or of the one in hand when empty.",
         "ScriptWeapons.onFired" to
