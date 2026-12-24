@@ -12,6 +12,8 @@
 #   0 done, status lines printed     3 blocked (a dialog or a question): read its screen
 #   4 done without a status line (the screen tail is printed)     2 refused     1 /clear or wait failed
 #   5 still working when AWAIT_TIMEOUT_MS ran out (TLG-107): not a failure, wait on it again
+# An agent that ends its turn without a status line while its own background shell or monitor runs is not finished
+# (TLG-181): the wait goes on until it reports, and exits 4 only when nothing is left running.
 # AWAIT_TIMEOUT_MS (default 10800000, 3 h) bounds the wait; HERDR overrides the herdr binary (tests).
 # A status line names a task ID (DONE TLG-107:, NEEDS AST:) or, for skate-integrator, a round (DONE 60b-40-qa:).
 #
@@ -175,28 +177,59 @@ status_lines() {
 # cannot return on the state left by the previous task. A turn that ends within the minute is caught below.
 "$herdr" agent wait "$agent" --until working --timeout "${START_TIMEOUT_MS:-60000}" >/dev/null 2>&1 || true
 timeout_ms="${AWAIT_TIMEOUT_MS:-10800000}"
-if ! "$herdr" agent wait "$agent" --until done --until blocked --until idle --timeout "$timeout_ms" >/dev/null; then
-  st="$(status)"
-  # A long task outlasting the wait is not a failure (TLG-107): say so, with a distinct code.
-  if [[ "$st" == working ]]; then
-    echo "dispatch: $agent still working after $((timeout_ms / 60000)) min (not a failure); wait again:" \
-      "herdr agent wait $agent --until done --until blocked, then read its status lines"
+poll_ms="${BACKGROUND_POLL_MS:-60000}"
+# True while the agent's own background shells or monitors run ("auto mode on · 2 shells, 1 monitor · ↓ to manage").
+# The footer is live; the "1 shell still running" line above it stays on screen after the shell ends, so it counts
+# only when no footer is drawn.
+background_running() {
+  local tail footer
+  tail="$("$herdr" agent read "$agent" --source visible 2>/dev/null | grep -v '^[[:space:]]*$' | tail -n 8 || true)"
+  footer="$(tail -n 3 <<<"$tail" | grep -E '⏵⏵|⏸|↓ to manage|shift\+tab' || true)"
+  if [[ -n "$footer" ]]; then grep -qE '(^|[^0-9])[1-9][0-9]* (shell|monitor)s?([^a-z]|$)' <<<"$footer"
+  else grep -qE '[1-9][0-9]* (shell|monitor)s? still running' <<<"$tail"; fi
+}
+
+started=$SECONDS announced=0 settle=0
+while :; do
+  left=$((timeout_ms - (SECONDS - started) * 1000))
+  if (( left <= 0 )); then
+    echo "dispatch: $agent still waits for its own background run after $((timeout_ms / 60000)) min (not a failure); wait again:" \
+      "herdr agent wait $agent --until working, then --until done --until blocked, then read its status lines"
     exit 5
   fi
-  [[ "$st" == done || "$st" == idle || "$st" == blocked ]] \
-    || { echo "dispatch: waiting for $agent failed (status: ${st:-not running})" >&2; exit 1; }
-fi
-st="$(status)"
-if [[ "$st" == blocked ]]; then
-  echo "dispatch: $agent is blocked (a dialog or question); read its screen:"
-  "$herdr" agent read "$agent" --source visible 2>/dev/null | tail -n 15
-  exit 3
-fi
-screen="$("$herdr" agent read "$agent" --source recent-unwrapped --lines "${AWAIT_LINES:-400}" 2>/dev/null | after_prompt || true)"
-found="$(status_lines <<<"$screen")"
-if [[ -z "$found" ]]; then
-  echo "dispatch: $agent is $st but wrote no status line; screen tail:"
-  tail -n 15 <<<"$screen"
-  exit 4
-fi
-printf '%s\n' "$found"
+  if ! "$herdr" agent wait "$agent" --until done --until blocked --until idle --timeout "$left" >/dev/null; then
+    st="$(status)"
+    # A long task outlasting the wait is not a failure (TLG-107): say so, with a distinct code.
+    if [[ "$st" == working ]]; then
+      echo "dispatch: $agent still working after $((timeout_ms / 60000)) min (not a failure); wait again:" \
+        "herdr agent wait $agent --until done --until blocked, then read its status lines"
+      exit 5
+    fi
+    [[ "$st" == done || "$st" == idle || "$st" == blocked ]] \
+      || { echo "dispatch: waiting for $agent failed (status: ${st:-not running})" >&2; exit 1; }
+  fi
+  st="$(status)"
+  if [[ "$st" == blocked ]]; then
+    echo "dispatch: $agent is blocked (a dialog or question); read its screen:"
+    "$herdr" agent read "$agent" --source visible 2>/dev/null | tail -n 15
+    exit 3
+  fi
+  screen="$("$herdr" agent read "$agent" --source recent-unwrapped --lines "${AWAIT_LINES:-400}" 2>/dev/null | after_prompt || true)"
+  found="$(status_lines <<<"$screen")"
+  if [[ -n "$found" ]]; then
+    printf '%s\n' "$found"
+    exit 0
+  fi
+  if background_running; then
+    (( announced )) || echo "dispatch: $agent ended its turn with its own background run going; still waiting" >&2
+    announced=1 settle=1 wait_ms=$(( left < poll_ms ? left : poll_ms ))
+  elif (( settle )); then
+    # The run has just ended: the agent needs a moment to wake up and report.
+    settle=0 wait_ms="${SETTLE_MS:-15000}"
+  else
+    echo "dispatch: $agent is $st but wrote no status line; screen tail:"
+    tail -n 15 <<<"$screen"
+    exit 4
+  fi
+  "$herdr" agent wait "$agent" --until working --until blocked --timeout "$wait_ms" >/dev/null 2>&1 || sleep "$pause"
+done
