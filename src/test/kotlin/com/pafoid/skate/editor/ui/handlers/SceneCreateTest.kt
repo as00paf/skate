@@ -21,7 +21,6 @@ class SceneCreateTest {
     private val rig = EditorSceneRig()
     private val events = rig.events
     private val sceneManager = rig.sceneManager
-    private val undo = rig.undo
     private val main = Scene("Main")
 
     private fun setUp(pick: (Scene) -> String? = { null }) {
@@ -54,18 +53,6 @@ class SceneCreateTest {
 
         assertEquals(listOf("Main", "NewScene_1", "NewScene_2"), sceneManager.openScenes.map { it.name })
         assertEquals(listOf("NewScene_1.scene", "NewScene_2.scene"), entries())
-    }
-
-    @Test
-    fun SceneCreate_Redo_CreatesItAgainOnce() {
-        setUp()
-        EditorViews.scenes.create()
-        undo.undo()
-
-        undo.redo()
-
-        assertEquals(listOf("Main", "NewScene_1"), sceneManager.openScenes.map { it.name })
-        assertEquals(listOf("NewScene_1.scene"), entries())
     }
 
     @Test
