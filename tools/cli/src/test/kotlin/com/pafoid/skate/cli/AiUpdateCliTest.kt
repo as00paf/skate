@@ -40,10 +40,10 @@ class AiUpdateCliTest {
         assertFailsWith<CliParseException> { CliArguments.parse(listOf("ops", "--grep", " ")) }
         assertTrue(CliArguments.usage.contains("  ai update <project>") && CliArguments.usage.contains("--grep <words>"))
 
-        val call = CliCommand.AiUpdate("P", force = true).operationCall()!!
+        val call = CliCommand.AiUpdate("P", force = true).requiredOperation()
         assertEquals("project.updateAiFiles", call.op)
-        assertEquals("true", call.args["force"]!!.jsonPrimitive.content)
-        assertTrue(CliCommand.AiUpdate("P").operationCall()!!.args.isEmpty())
+        assertEquals("true", call.args.getValue("force").jsonPrimitive.content)
+        assertTrue(CliCommand.AiUpdate("P").requiredOperation().args.isEmpty())
     }
 
     @Test
@@ -66,7 +66,7 @@ class AiUpdateCliTest {
         assertTrue(File(project, "AGENTS.md").readText().endsWith("My notes\n"))
         assertTrue(File(project, "AGENTS.md.new").isFile)
         assertTrue(TestProjects.validate(project).warnings.none { "AI files" in it }, "updated: no warning")
-        assertEquals("Demo", AiKitUpdater.readManifest(project)!!.projectName)
+        assertEquals("Demo", AiKitUpdater.readManifest(project)?.projectName)
 
         out.clear()
         assertEquals(0, runCli(listOf("ai", "update", project.path, "--force"), runner), err.joinToString())

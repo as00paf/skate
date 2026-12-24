@@ -1,8 +1,8 @@
 id: GUI-70
 title: Menus: the selection follows the mouse pointer, and scripts can read hover
-status: todo
+status: done
 priority: P2
-assignee: 
+assignee: skate-gameui
 deps: 
 note: 
 created: 2026-12-24

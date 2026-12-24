@@ -3,10 +3,6 @@ package com.pafoid.skate.editor.data
 import com.pafoid.skate.engine.input.InputBinding
 import org.lwjgl.glfw.GLFW
 
-/**
- * The tool windows that have a side-bar button and a shortcut, and their default keys, pressed with Alt as in IntelliJ
- * (Alt+1 Project … Alt+9 Git, Alt+F12 Terminal).
- */
 object ToolWindowShortcuts {
     val WINDOWS: List<String> = listOf(
         "window.project", "window.hierarchy", "window.properties", "window.audio_inspector", "window.post_process",

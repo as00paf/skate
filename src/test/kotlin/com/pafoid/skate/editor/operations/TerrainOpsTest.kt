@@ -30,10 +30,8 @@ import org.junit.jupiter.api.TestInstance
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
-/** The terrain operations on a headless session, as the CLI and MCP run them. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class TerrainOpsTest {
-    // Not @TempDir: copied engine assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir = createTempDirectory("skate-terrain-ops").toFile()
     private val projectFile: File = run {
         val settings = NewProjectSettings(template = FeatureShowcaseTemplate.ID, copyEngineDefaults = false)
@@ -50,7 +48,6 @@ class TerrainOpsTest {
         runCatching { dir.deleteRecursively() }
     }
 
-    /** A small resident terrain under a new entity; returns its entity name. */
     private fun addTerrain(streaming: TerrainStreaming = TerrainStreaming.OFF): Pair<String, TerrainComponent> {
         val terrain = TerrainComponent(sizeMetres = 32f, chunkQuads = 16, recipe = TerrainPreset.FLAT.recipe(), streaming = streaming)
         val name = "Ground${count++}"

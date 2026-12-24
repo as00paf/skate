@@ -72,7 +72,6 @@ object FirstPersonCameraRig {
             val t = CameraMotion.smoothing(camera.followSharpness, dt)
             s.position.lerp(eye, t)
             val delta = Math.toDegrees(MotionMath.wrapAngle(Math.toRadians((yaw - s.yaw).toDouble()).toFloat()).toDouble()).toFloat()
-            // A look turn is taken at once: easing it would make the mouse feel heavy.
             s.yaw += if (looking && steering) delta else delta * t
         }
         FirstPersonEffects.recoil(camera, looking, dt)

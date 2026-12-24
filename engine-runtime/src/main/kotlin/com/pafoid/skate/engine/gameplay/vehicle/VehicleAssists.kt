@@ -49,8 +49,7 @@ class VehicleAssists {
         motion.slideAngle = atan2(-velocity.x, abs(velocity.z))
         motion.maxSteerAngle = vehicle.maxSteerAngle
         motion.spinSlip = 0f
-        motion.lockSlip = 0f
-        motion.lockFreeBrake = 1f
+        motion.resetWheels(vehicle.wheels.size)
         val states = vehicle.wheelStates
         motion.airborne = states.isNotEmpty() && states.none { it.grounded }
         val driven = vehicle.effectiveDifferentials()
@@ -58,7 +57,11 @@ class VehicleAssists {
             val state = states.getOrNull(i)?.takeIf { it.grounded && holdsAtRest(wheel) } ?: continue
             val ground = groundSpeed(wheel, state, handle)
             val rolling = abs(state.angularVelocity) * wheel.radius
-            readBraking(wheel, rolling, ground, dt)
+            motion.wheels[i].apply {
+                spin = abs(state.angularVelocity)
+                rollingSpin = ground / wheel.radius
+                brakePerSpin = if (wheel.maxBrakeTorque > 0f) wheel.inertia / dt / wheel.maxBrakeTorque else 0f
+            }
             driven.firstOrNull { it.leftWheel == i || it.rightWheel == i }?.let {
                 readTraction(rolling, max(ground, idleSpeed(vehicle, it) * wheel.radius))
             }
@@ -81,14 +84,6 @@ class VehicleAssists {
         point.set(wheel.offset).sub(handle.centerOfMass)
         val along = spin.cross(point, point).add(velocity)
         return abs(along.z * cos(state.steerAngle) - along.x * sin(state.steerAngle))
-    }
-
-    private fun readBraking(wheel: WheelConfig, rolling: Float, ground: Float, dt: Float) {
-        motion.lockSlip = max(motion.lockSlip, (ground - rolling) / max(ground, MIN_SLIP_SPEED))
-        if (wheel.maxBrakeTorque > 0f) {
-            val stopTorque = rolling / wheel.radius * wheel.inertia / dt
-            motion.lockFreeBrake = minOf(motion.lockFreeBrake, STOP_MARGIN * stopTorque / wheel.maxBrakeTorque)
-        }
     }
 
     /** Spin in rad/s the idling engine gives a wheel in the current gear: no throttle turns it slower. */
@@ -124,9 +119,6 @@ class VehicleAssists {
 
         /** Slip is measured against at least this ground speed, in m/s: a ratio means nothing at a standstill. */
         const val MIN_SLIP_SPEED = 3f
-
-        /** Part of the torque that stops a wheel in one step the anti-lock brakes may use. */
-        const val STOP_MARGIN = 0.95f
 
         /** Turning speed towards level for a vehicle on its side, in rad/s. */
         const val LEVEL_RATE = 2f

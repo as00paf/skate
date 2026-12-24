@@ -32,12 +32,10 @@ import java.io.File
 import java.time.LocalDateTime
 import kotlin.io.path.createTempDirectory
 
-/** `scene.capture` on a headless session whose render host is a fake: options, request, result and attachments. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class CaptureOpsTest {
     private val dir = createTempDirectory("skate-capture-op").toFile()
 
-    /** Writes a 4 x 2 frame per shot; reports [errors] as logged. */
     private class FakeHost : RenderHost {
         val requests = ArrayList<CaptureRequest>()
         var errors = emptyList<String>()
@@ -60,7 +58,6 @@ class CaptureOpsTest {
         }
     }
 
-    /** Writes a one-byte video; [missing] plays an ffmpeg that is not on the PATH, [failure] one that fails. */
     private class FakeEncoder : VideoEncoder {
         var missing = false
         var failure: String? = null

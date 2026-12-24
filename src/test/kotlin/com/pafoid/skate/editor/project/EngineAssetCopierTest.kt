@@ -57,7 +57,6 @@ class EngineAssetCopierTest {
         assertFalse(File(assets, "EngineDefaults").exists())
     }
 
-    /** A copier whose override lookup counts its calls; each call is one scan of the project's sidecars. */
     private class CountingCopier {
         var scans = 0
         private val scan = EngineAssetCopier.overridesScan(File(System.getProperty("user.dir")))

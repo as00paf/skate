@@ -46,14 +46,11 @@ import kotlin.io.path.createTempDirectory
 private const val SCENE = "FeatureShowcase"
 private const val BOX = "[Physics] Area/[Physics] Box_0"
 
-/** Failures name the entity, not its path. */
 private const val BOX_NAME = "[Physics] Box_0"
 private const val OTHER_BOX = "[Physics] Area/[Physics] Box_4"
 
-/** The component and prefab operations on a headless session; each test undoes its edits. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ComponentPrefabOpsTest {
-    // Not @TempDir: copied engine assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir = createTempDirectory("skate-component-ops").toFile()
     private val projectFile: File = run {
         val settings = NewProjectSettings(template = FeatureShowcaseTemplate.ID, copyEngineDefaults = false)
@@ -178,7 +175,6 @@ class ComponentPrefabOpsTest {
         assertNull(otherBox().getComponent<RigidBody3D>())
 
         repeat(4) { session.undo() }
-        // Only the body is checked: undoing a removal also drops the object's other components.
         assertTrue(otherBox().components.contains(body))
         assertTrue(body.enabled)
         assertEquals(name, body.name)
@@ -188,7 +184,6 @@ class ComponentPrefabOpsTest {
     fun Spawn_AddsACatalogPrefabAtThePosition_Headless_AndUndoRemovesIt() {
         val scene = session.scene(SCENE)
         val before = scene.children.toList()
-        // No scene is loaded in the headless session's object manager: the prefab still lands in the named scene.
         assertTrue(changed(PrefabOps.spawn, "scene" to SCENE, "prefab" to "rail", "position" to Json.parseToJsonElement("""{"x": 4, "y": 0, "z": -2}""")))
         val spawned = scene.children.single { it !in before }
         assertEquals(Vector3f(4f, 0f, -2f), spawned.requireComponent<Transform>().translation)
