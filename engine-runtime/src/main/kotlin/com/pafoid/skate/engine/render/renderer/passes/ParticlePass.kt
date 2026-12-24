@@ -14,21 +14,33 @@ import com.pafoid.skate.engine.render.fog.FogUniforms
 import com.pafoid.skate.engine.render.graph.RenderResourceIds
 import com.pafoid.skate.engine.render.particles.ParticleSimulator
 import com.pafoid.skate.engine.render.replay.ParticleTrack
+import com.pafoid.skate.engine.render.rhi.BlitMask
 import com.pafoid.skate.engine.render.rhi.BufferUpdate
 import com.pafoid.skate.engine.render.rhi.BufferUsage
+import com.pafoid.skate.engine.render.rhi.Filter
+import com.pafoid.skate.engine.render.rhi.PixelFormat
+import com.pafoid.skate.engine.render.rhi.RenderTargetDesc
 import com.pafoid.skate.engine.render.rhi.RhiBuffer
 import com.pafoid.skate.engine.render.rhi.RhiCommandList
 import com.pafoid.skate.engine.render.rhi.RhiContext
+import com.pafoid.skate.engine.render.rhi.RhiDevice
+import com.pafoid.skate.engine.render.rhi.RhiRenderTarget
 import com.pafoid.skate.engine.render.rhi.RhiTexture
 import com.pafoid.skate.engine.render.rhi.RhiVertexInput
+import com.pafoid.skate.engine.render.rhi.SamplerDesc
+import com.pafoid.skate.engine.render.rhi.Wrap
 import com.pafoid.skate.engine.render.state.PipelineCache
 import com.pafoid.skate.engine.render.state.PipelineStates
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
+import org.joml.Matrix4f
+import org.joml.Vector3f
 import org.joml.Vector4f
 import java.nio.FloatBuffer
 
 /**
- * One instanced draw per emitter, depth-tested against the geometry without writing depth, before post-processing.
+ * One instanced draw per emitter, depth-tested against the geometry without writing depth, before post-processing. A
+ * frame with a soft emitter copies the scene depth first, for it to fade against. Without [useFbo] the back buffer's
+ * depth cannot be read, so nothing fades.
  *
  * @param texture Results are cached per path.
  */
@@ -37,6 +49,7 @@ class ParticlePass(
     private val frameBuffer: FrameBuffer,
     private val useFbo: Boolean,
     private val cameraManager: CameraManager,
+    private val device: () -> RhiDevice = RhiContext::require,
     private val texture: (String) -> RhiTexture?,
 ) : BaseRenderPass() {
 
@@ -51,19 +64,24 @@ class ParticlePass(
     private var instanceCapacity = 0
     private var instanceData: FloatBuffer? = null
     private val textures = HashMap<String, RhiTexture>()
-    private val alphaPipelines = PipelineCache(PipelineStates.PARTICLES)
-    private val additivePipelines = PipelineCache(PipelineStates.PARTICLES_ADDITIVE)
+    private val alphaPipelines = PipelineCache(PipelineStates.PARTICLES, device)
+    private val additivePipelines = PipelineCache(PipelineStates.PARTICLES_ADDITIVE, device)
     private val color = Vector4f()
     private val uv = FloatArray(4)
 
-    private val cameraPosition = org.joml.Vector3f()
+    private val cameraPosition = Vector3f()
+    private val inverseProjection = Matrix4f()
+
+    /** Null until a soft emitter is drawn. */
+    private var depthCopy: RhiRenderTarget? = null
 
     override fun execute(scene: Scene) {
         val emitters = ParticleTrack.replayed(scene) ?: scene.getAllComponents<ParticleEmitter>()
             .filter { it.enabled && it.runtime.pool.count > 0 && it.gameObject?.isVisible == true }
         if (emitters.isEmpty()) return
 
-        val cmd = RhiContext.require().commandList()
+        val cmd = device().commandList()
+        val sceneDepth = if (useFbo && emitters.any { it.softness > 0f }) copyDepth(cmd) else null
         cmd.beginPass(if (useFbo) frameBuffer.target else null, viewport = presentedViewport.of(frameBuffer, useFbo))
         if (input == null) createBuffers()
         val vertexInput = input ?: return
@@ -73,18 +91,30 @@ class ParticlePass(
         shader.uploadMat4f("uProjection", camera.projection)
         shader.uploadMat4f("uView", camera.view)
         shader.uploadInt("uTexture", 0)
+        shader.uploadInt(Uniforms.SCENE_DEPTH, DEPTH_SLOT)
+        shader.uploadMat4f(Uniforms.INVERSE_PROJECTION, camera.projection.invert(inverseProjection))
+        cmd.setTexture(DEPTH_SLOT, sceneDepth)
         FogUniforms.upload(shader, scene.getComponent<EnvironmentComponent>()?.takeIf { it.enabled })
         shader.uploadVec3f(Uniforms.CAMERA_POSITION, cameraManager.transform.worldMatrix.getTranslation(cameraPosition))
 
         cmd.setVertexInput(vertexInput)
-        for (emitter in emitters) draw(cmd, vertexInput, emitter)
+        for (emitter in emitters) draw(cmd, vertexInput, emitter, readsDepth = sceneDepth != null)
         shader.stop()
         cmd.endPass()
     }
 
     private val presentedViewport = PresentedViewport()
 
-    private fun draw(cmd: RhiCommandList, vertexInput: RhiVertexInput, emitter: ParticleEmitter) {
+    private fun copyDepth(cmd: RhiCommandList): RhiTexture? {
+        val source = frameBuffer.target
+        val copy = depthCopy
+            ?: device().createRenderTarget(depthCopyDesc(source.width, source.height)).also { depthCopy = it }
+        copy.resize(source.width, source.height)
+        cmd.blit(source, copy, filter = Filter.NEAREST, mask = BlitMask.DEPTH)
+        return copy.depthTexture()
+    }
+
+    private fun draw(cmd: RhiCommandList, vertexInput: RhiVertexInput, emitter: ParticleEmitter, readsDepth: Boolean) {
         val pool = emitter.runtime.pool
         val count = pool.count
         val buffer = instanceBuffer(count)
@@ -105,6 +135,7 @@ class ParticlePass(
         }
         shader.uploadInt("uHasTexture", if (tex != null) 1 else 0)
         shader.uploadInt("uAdditive", if (emitter.additive) 1 else 0)
+        shader.uploadFloat(SOFTNESS, if (readsDepth) emitter.softness.coerceAtLeast(0f) else 0f)
         cmd.setTexture(0, tex)
 
         // Alpha uses (ONE, ONE_MINUS_SRC_ALPHA) so the opaque scene target keeps alpha 1 (the editor composites it).
@@ -126,7 +157,7 @@ class ParticlePass(
     }
 
     private fun createBuffers() {
-        val device = RhiContext.require()
+        val device = device()
         val quad = device.createBuffer(
             BufferUsage.VERTEX, BufferUpdate.STATIC, floatArrayOf(-0.5f, -0.5f, 0.5f, -0.5f, -0.5f, 0.5f, 0.5f, 0.5f),
         )
@@ -144,10 +175,20 @@ class ParticlePass(
         input = null; quadVbo = null; instanceVbo = null; instanceCapacity = 0
         instanceData?.let { NativeMemory.free(it) }
         instanceData = null
+        depthCopy?.close()
+        depthCopy = null
         textures.clear()
         alphaPipelines.close()
         additivePipelines.close()
     }
 }
+
+internal const val SOFTNESS = "uSoftness"
+private const val DEPTH_SLOT = 1
+
+private fun depthCopyDesc(width: Int, height: Int) = RenderTargetDesc(
+    width, height, colors = emptyList(), depth = PixelFormat.DEPTH32F,
+    depthSampler = SamplerDesc(Filter.NEAREST, Filter.NEAREST, Wrap.CLAMP_TO_EDGE),
+)
 
 private const val FLOATS_PER_INSTANCE = VertexLayouts.PARTICLE_FLOATS_PER_INSTANCE

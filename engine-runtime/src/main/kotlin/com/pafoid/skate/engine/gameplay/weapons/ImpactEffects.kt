@@ -17,7 +17,7 @@ object ImpactEffects {
     val WOOD = ImpactEffect(
         DustPreset(
             count = 14, speedMin = 1.2f, speedMax = 3.5f, lifetimeMin = 0.35f, lifetimeMax = 0.8f,
-            startSize = 0.035f, endSize = 0.02f, gravity = 9f, endSpeedScale = 0.7f,
+            startSize = 0.035f, endSize = 0.02f, gravity = 9f, endSpeedScale = 0.7f, softness = 0f,
             startColor = Vector4f(0.66f, 0.47f, 0.27f, 1f), endColor = Vector4f(0.55f, 0.4f, 0.25f, 0f),
         ),
         HoleTexture.WOOD, spread = 40f,
@@ -25,7 +25,7 @@ object ImpactEffects {
     val METAL = ImpactEffect(
         DustPreset(
             count = 16, speedMin = 3f, speedMax = 8f, lifetimeMin = 0.12f, lifetimeMax = 0.35f,
-            startSize = 0.025f, endSize = 0.008f, gravity = 9.8f, endSpeedScale = 1f, additive = true,
+            startSize = 0.025f, endSize = 0.008f, gravity = 9.8f, endSpeedScale = 1f, additive = true, softness = 0f,
             startColor = Vector4f(1f, 0.8f, 0.4f, 1f), endColor = Vector4f(1f, 0.35f, 0.05f, 0f),
         ),
         HoleTexture.METAL, spread = 60f,
@@ -68,7 +68,7 @@ object ImpactEffects {
     val WATER = ImpactEffect(
         DustPreset(
             count = 18, speedMin = 1.5f, speedMax = 4f, lifetimeMin = 0.3f, lifetimeMax = 0.7f,
-            startSize = 0.04f, endSize = 0.02f, gravity = 9.8f, endSpeedScale = 1f,
+            startSize = 0.04f, endSize = 0.02f, gravity = 9.8f, endSpeedScale = 1f, softness = 0f,
             startColor = Vector4f(0.78f, 0.88f, 0.96f, 0.75f), endColor = Vector4f(0.85f, 0.92f, 1f, 0f),
         ),
         hole = null, spread = 20f,

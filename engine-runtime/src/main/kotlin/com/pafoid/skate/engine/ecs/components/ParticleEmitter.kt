@@ -19,10 +19,14 @@ enum class EmissionShape {
     CONE,
 }
 
+/** Of a particle's size: the distance over which smoke and fire fade out at a surface behind them. */
+const val DEFAULT_SOFTNESS = 1f
+
 /**
  * Particles live in world space, so they stay behind when the emitter moves. Simulated only while the scene runs. Size
  * and colour lerp from start to end over each life.
  */
+@Suppress("LongParameterList")
 @Serializable
 class ParticleEmitter(
     var playOnStart: Boolean = true,
@@ -54,6 +58,11 @@ class ParticleEmitter(
     var animateFrames: Boolean = true,
     /** Otherwise alpha blending. */
     var additive: Boolean = false,
+    /**
+     * Fades a particle within this many of its own sizes in front of the scene, so no straight cut shows where it
+     * crosses a floor or wall. 0 keeps hard edges.
+     */
+    var softness: Float = DEFAULT_SOFTNESS,
     /** 0 picks a random one each start. */
     var seed: Int = 0,
 ) : Component() {
