@@ -4,7 +4,7 @@ The Script Editor is a text editor for your game's scripts. A script is a small 
 
 ## What it is
 
-Skate scripts are Kotlin script files (`.kts`) stored in the project, usually in `Assets/Scripts`. The editor opens each script in a tab, colours the code, suggests names as you type and checks the script for errors.
+Skate scripts are Kotlin (`.kts`), Lua (`.lua`) or TypeScript (`.ts`) files stored in the project, usually in `Assets/Scripts`. The editor opens each script in a tab, colours the code, suggests names as you type and checks the script for errors in its own language.
 
 Below the text is the error list. **Compile** errors are mistakes found before the script runs, such as a typo. **Runtime** errors happen while the game plays. Each error shows its line; click it to jump there.
 

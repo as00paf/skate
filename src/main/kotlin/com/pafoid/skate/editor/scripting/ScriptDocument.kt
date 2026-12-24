@@ -28,7 +28,7 @@ class ScriptDocument(val file: File, text: String) {
     val name: String get() = file.name
     val language: ScriptLanguage get() = ScriptLanguage.of(file)
 
-    val isCompiled: Boolean get() = language == ScriptLanguage.KOTLIN
+    val isCompiled: Boolean get() = language.host != null
 
     val isModuleSource: Boolean get() = file.extension.equals("kt", ignoreCase = true)
     val isDirty: Boolean get() = text != savedText

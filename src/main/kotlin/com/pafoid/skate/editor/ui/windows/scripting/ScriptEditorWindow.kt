@@ -22,9 +22,11 @@ import com.pafoid.skate.editor.scripting.BracketAutoClose
 import com.pafoid.skate.editor.scripting.CompletionSession
 import com.pafoid.skate.editor.scripting.DiagnosticSource
 import com.pafoid.skate.editor.scripting.GoToLine
+import com.pafoid.skate.editor.scripting.ScriptChecker
 import com.pafoid.skate.editor.scripting.ScriptConflicts
 import com.pafoid.skate.editor.scripting.ScriptDiagnostic
 import com.pafoid.skate.editor.scripting.ScriptDocument
+import com.pafoid.skate.editor.scripting.ScriptLanguage
 import com.pafoid.skate.editor.scripting.ScriptSyntax
 import com.pafoid.skate.editor.scripting.ScriptTabs
 import com.pafoid.skate.editor.scripting.ScriptTemplates
@@ -40,14 +42,12 @@ import com.pafoid.skate.editor.systems.UnsavedKind
 import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.actions.ScriptEditorControls
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.scripting.completion.CompletionHandle
 import com.pafoid.skate.engine.scripting.completion.CompletionKind
 import com.pafoid.skate.engine.scripting.completion.CompletionRequest
 import com.pafoid.skate.engine.scripting.completion.CompletionService
-import com.pafoid.skate.engine.scripting.host.KotlinScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptError
-import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
-import com.pafoid.skate.engine.scripting.host.ScriptLoadResult
 import com.pafoid.skate.engine.scripting.host.ScriptSource
 import com.pafoid.skate.engine.scripting.runtime.ScriptErrorEvent
 import imgui.ImGui
@@ -110,16 +110,19 @@ class ScriptEditorWindow(
     private var codeErrorsChanged = false
     private val pendingRuntime = ConcurrentLinkedQueue<ScriptEditorUpdate>()
     private val compiler = Executors.newSingleThreadExecutor { r -> Thread(r, "skate-script-diagnostics").apply { isDaemon = true } }
-    private val host by lazy { KotlinScriptHost() }
+    private val checker = ScriptChecker {
+        engine.logger.log("Script language not available: ${it.message}", LogLevel.ERROR)
+    }
 
     private class ScriptEditorUpdate(val path: String, val source: DiagnosticSource, val errors: List<ScriptDiagnostic>)
 
-    private val hostRegistry by lazy { ScriptHostRegistry().also { it.register(host) } }
-    private val completionService by lazy { CompletionService(hostRegistry) }
+    private val completionService by lazy { CompletionService(checker.hosts) }
     private val signatureExecutor by lazy {
         Executors.newSingleThreadExecutor { r -> Thread(r, "skate-signature-help").apply { isDaemon = true } }
     }
-    private val signatureHints by lazy { SignatureHints({ hostRegistry.completionProviderFor(it) }, signatureExecutor) }
+    private val signatureHints by lazy {
+        SignatureHints({ checker.hosts.completionProviderFor(it) }, signatureExecutor)
+    }
     private val signatureWidget by lazy { SignatureHintWidget(strings) }
     private var session: CompletionSession? = null
     private var pendingRequest: CompletionHandle? = null
@@ -191,8 +194,9 @@ class ScriptEditorWindow(
                 if (settingsManager.editorSettings.signatureHelp) signatureHints.typed(typed)
                 val now = data.buf
                 val nowCaret = charOffset(now, data.cursorPos)
+                val language = tabs.active?.language ?: ScriptLanguage.PLAIN
                 if (settingsManager.editorSettings.completionAutoPopup && session == null &&
-                    CompletionSession.shouldAutoPopup(now, nowCaret, typed)
+                    CompletionSession.shouldAutoPopup(now, nowCaret, typed, language)
                 ) {
                     autoRequestAt = ImGui.getTime() + settingsManager.editorSettings.completionDelayMs / 1000.0
                 }
@@ -538,11 +542,7 @@ class ScriptEditorWindow(
         }
         val source = ScriptSource(doc.file.path, doc.text)
         compiler.execute {
-            val errors = when (val result = host.reload(source)) {
-                is ScriptLoadResult.Success -> emptyList()
-                is ScriptLoadResult.Failure -> result.errors.map { ScriptDiagnostic.from(it, DiagnosticSource.COMPILE) }
-            }
-            pendingRuntime.add(ScriptEditorUpdate(doc.file.path, DiagnosticSource.COMPILE, errors))
+            pendingRuntime.add(ScriptEditorUpdate(doc.file.path, DiagnosticSource.COMPILE, checker.check(source)))
         }
     }
 

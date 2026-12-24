@@ -70,19 +70,19 @@ class CompletionSession(private val all: List<Completion>, private val anchor: I
             return i
         }
 
-        fun shouldAutoPopup(text: String, caret: Int, typed: Char): Boolean {
-            if (typed == '.') return true
-            if (!(typed.isLetter() || typed == '_')) return false
-            return !isInsideCommentOrString(text, caret)
-        }
+        fun shouldAutoPopup(
+            text: String,
+            caret: Int,
+            typed: Char,
+            language: ScriptLanguage = ScriptLanguage.KOTLIN,
+        ): Boolean =
+            typed == '.' || ((typed.isLetter() || typed == '_') && !isInsideCommentOrString(text, caret, language))
 
-        fun isInsideCommentOrString(text: String, caret: Int): Boolean {
+        fun isInsideCommentOrString(text: String, caret: Int, language: ScriptLanguage): Boolean {
             val lineStart = text.lastIndexOf('\n', caret - 1) + 1
             val line = text.substring(lineStart, caret.coerceAtMost(text.length))
-            if (line.contains("//")) {
-                val tokens = ScriptSyntax.tokenize(line)[0]
-                if (tokens.lastOrNull()?.let { it.kind == TokenKind.COMMENT && it.end == line.length } == true) return true
-            }
+            val tokens = ScriptSyntax.tokenize(line, language)[0]
+            if (tokens.lastOrNull()?.let { it.kind == TokenKind.COMMENT && it.end == line.length } == true) return true
             return line.count { it == '"' } % 2 == 1
         }
     }

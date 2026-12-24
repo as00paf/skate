@@ -4,7 +4,7 @@ L'Éditeur de scripts est un éditeur de texte pour les scripts de votre jeu. Un
 
 ## Ce que c'est
 
-Les scripts Skate sont des fichiers Kotlin script (`.kts`) rangés dans le projet, en général dans `Assets/Scripts`. L'éditeur ouvre chaque script dans un onglet, colore le code, propose des noms pendant que vous tapez et vérifie les erreurs du script.
+Les scripts Skate sont des fichiers Kotlin (`.kts`), Lua (`.lua`) ou TypeScript (`.ts`) rangés dans le projet, en général dans `Assets/Scripts`. L'éditeur ouvre chaque script dans un onglet, colore le code, propose des noms pendant que vous tapez et vérifie les erreurs du script dans son propre langage.
 
 Sous le texte se trouve la liste des erreurs. Les erreurs de **Compilation** sont des fautes trouvées avant que le script tourne, comme une faute de frappe. Les erreurs d'**Exécution** arrivent pendant le jeu. Chaque erreur indique sa ligne ; cliquez dessus pour y aller.
 
