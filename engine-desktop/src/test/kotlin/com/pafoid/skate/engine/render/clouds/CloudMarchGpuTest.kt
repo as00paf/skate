@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneCamera
 import com.pafoid.skate.engine.ecs.SceneSun
+import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.DayNightCycleComponent
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.RenderComponent
@@ -17,6 +18,7 @@ import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.marks.HEIGHT
 import com.pafoid.skate.engine.render.marks.MarksGpuStage
 import com.pafoid.skate.engine.render.marks.WIDTH
+import com.pafoid.skate.engine.render.marks.scene
 import com.pafoid.skate.engine.render.post.PostProcessConfig
 import com.pafoid.skate.engine.render.renderer.passes.PostProcessQuality
 import com.pafoid.skate.engine.render.rhi.RhiContext
@@ -38,7 +40,7 @@ import kotlin.math.abs
 @GpuTest
 class CloudMarchGpuTest {
     private val quality = PostProcessConfig.shared.quality
-    private val gpu = MarksGpuStage(File("build/ren137"))
+    private val gpu = MarksGpuStage(File("build/ren138"))
     private val viewProjection = Matrix4f()
     private val eye = Vector3f(0f, 1.7f, 0f)
 
@@ -77,6 +79,7 @@ class CloudMarchGpuTest {
             if (pass.drew) {
                 assertEquals(expected, pass.tier)
                 Thread.sleep(FADE_MS)
+                repeat(STILL_FRAMES) { update(0f) }
                 return
             }
             Thread.sleep(SETTLE_SLEEP_MS)
@@ -151,6 +154,89 @@ class CloudMarchGpuTest {
         assertTrue(change(0f, 330f, -799f) > 20, "the tower's top is in the clouds: ${change(0f, 330f, -799f)}")
     }
 
+    /** The frame at the end of [act], with no still frame after it, and the same view drawn from scratch. */
+    private fun Engine.compare(act: Engine.() -> Unit): Pair<ByteArray, ByteArray> {
+        look(NORTH)
+        repeat(STILL_FRAMES) { update(0f) }
+        act()
+        val march = renderer.renderResources.renderPasses.cloudMarch
+        val live = renderer.readFrame().rgba
+        march.settled = true
+        update(0f)
+        march.settled = false
+        return live to renderer.readFrame().rgba
+    }
+
+    private fun Engine.turn() {
+        for (i in 0..30) {
+            look(Vector3f(NORTH).rotateY(0.6f * (1f - i / 30f)))
+            update(0f)
+        }
+    }
+
+    private fun Engine.drift() {
+        val clock = checkNotNull(scene().getComponent<EnvironmentComponent>()).runtime
+        for (i in 0..60) {
+            clock.replayTime = i / 60f
+            update(0f)
+        }
+    }
+
+    private fun Engine.moveWall() {
+        val wall = checkNotNull(scene().children.first { it.name == "Wall" }.getComponent<Transform>())
+        for (i in 0..30) {
+            wall.translation.x = -30f + i
+            update(0f)
+        }
+    }
+
+    private fun Engine.alternateCameras() {
+        val mine = cameraManager.camera
+        val other = CameraComponent()
+        repeat(12) {
+            for ((camera, target) in listOf(other to LOW_SUN, mine to NORTH)) {
+                cameraManager.camera = camera
+                look(target)
+                update(0f)
+            }
+        }
+    }
+
+    private fun Engine.cut() {
+        look(LOW_SUN)
+        repeat(5) { update(0f) }
+        look(NORTH)
+        update(0f)
+    }
+
+    @Test
+    fun History_FollowsTheView_WithoutGhosts() {
+        assumeTrue(glfwInit(), "no GLFW")
+        val acts = listOf<Triple<String, Double, Engine.() -> Unit>>(
+            Triple("a turning camera", 2.5) { turn() },
+            Triple("drifting clouds", 1.0) { drift() },
+            Triple("a passing wall", 0.4) { moveWall() },
+            Triple("two cameras", 0.4) { alternateCameras() },
+            Triple("a cut", 1.2) { cut() },
+        )
+        val gaps = HashMap<String, Double>()
+        val clouds = CloudLayerComponent(seed = SEED, windSpeedMultiplier = FAST_WIND)
+        val wall = Vector3f(-30f, 10f, -40f) to Vector3f(4f, 12f, 1f)
+        val stage = view("moving", Gaze(NORTH), clouds, PostProcessQuality.MEDIUM, wall)
+        val moving = MarksGpuStage.View("moving", stage.passes) {
+            stage.setup(this)
+            for ((name, _, act) in acts) {
+                val (live, exact) = compare(act)
+                gaps[name] = (0 until HEIGHT / 2 * WIDTH).map { it * 4 }
+                    .map { abs(brightness(live, it) - brightness(exact, it)) }.average()
+            }
+        }
+        gpu.render(listOf(moving), vulkan = false)
+        for ((name, limit) in acts) {
+            assertTrue(gaps.getValue(name) < limit, "$name: ${gaps.getValue(name)} from the view drawn from scratch")
+        }
+    }
+
     @Test
     fun Vulkan_WithoutTheMarch_KeepsTheFlatLayer() {
         assumeTrue(RhiBackend.selected() == RhiBackend.VULKAN, "Vulkan is opt-in: set SKATE_RHI=vulkan")
@@ -191,6 +277,8 @@ class CloudMarchGpuTest {
         const val SEED = 4242
         const val SETTLE_FRAMES = 1200
         const val SETTLE_SLEEP_MS = 25L
+        const val STILL_FRAMES = 40
+        const val FAST_WIND = 30f
         const val FADE_MS = 1_100L
     }
 }

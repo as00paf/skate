@@ -390,6 +390,7 @@ class RenderResourcesFactory(
         val cloudView = CloudView(frameBuffer, cameraManager, useFbo)
         val cloudMarchPass = CloudMarchPass(
             shader = { assetsManager.getShader(EngineDefaults.Shaders.CLOUD_MARCH) },
+            resolveShader = { assetsManager.getShader(EngineDefaults.Shaders.CLOUD_RESOLVE) },
             view = cloudView,
             textures = cloudTextures,
         ).apply {

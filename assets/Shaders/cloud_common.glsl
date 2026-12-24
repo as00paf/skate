@@ -1,5 +1,5 @@
-// The cloud layer's parameters, geometry and light, shared by the flat layer (clouds.glsl), the march (cloud_march.glsl)
-// and its composite (cloud_composite.glsl). Mirrors com.pafoid.skate.engine.render.clouds.CloudMath and CloudLighting
+// The cloud layer's parameters, geometry and light, shared by the flat layer (clouds.glsl), the march (cloud_march.glsl),
+// its resolve (cloud_resolve.glsl) and composite (cloud_composite.glsl). Mirrors com.pafoid.skate.engine.render.clouds.CloudMath and CloudLighting
 // (CloudMathTest covers the math).
 
 uniform vec3 uCameraPos;
@@ -30,6 +30,8 @@ uniform float uFogSkyDistance;
 #include "fog.glsl"
 
 const float PI = 3.14159265;
+// Kilometres: the scene distance of a pixel that shows the sky
+const float NO_SCENE = 1000.0;
 
 float remap(float v, float lo, float hi) {
     return (v - lo) / max(hi - lo, 1e-6);
@@ -78,4 +80,18 @@ vec2 shellSegment(float cameraHeight, float dirY) {
 
 float distanceFade(float t) {
     return (1.0 - smoothstep(uFadeDistance * 0.3, uFadeDistance, t)) * uFade;
+}
+
+// The farthest of four scene samples around uv, so a pixel that shows any sky counts as sky
+float farthestDepth(sampler2D depths, vec2 uv, vec2 texel) {
+    return max(
+        max(texture(depths, uv + texel * vec2(-1.0, -1.0)).r, texture(depths, uv + texel * vec2(1.0, -1.0)).r),
+        max(texture(depths, uv + texel * vec2(-1.0, 1.0)).r, texture(depths, uv + texel * vec2(1.0, 1.0)).r));
+}
+
+// Kilometres from the camera to what a depth sample shows
+float sceneKilometres(mat4 invViewProj, vec2 uv, float depth) {
+    if (depth >= 1.0) return NO_SCENE;
+    vec4 p = invViewProj * vec4(vec3(uv, depth) * 2.0 - 1.0, 1.0);
+    return min(distance(p.xyz / p.w, uCameraPos) / 1000.0, NO_SCENE);
 }

@@ -57,7 +57,7 @@ class RenderGraphInfoTest {
         ),
         GeometryPass(mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), true, mockk(relaxed = true)),
         TerrainPass({ null }, { null }, { null }, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true)),
-        CloudMarchPass({ null }, mockk(relaxed = true), mockk(relaxed = true)),
+        CloudMarchPass({ null }, { null }, mockk(relaxed = true), mockk(relaxed = true)),
         CloudCompositePass({ null }, mockk(relaxed = true), textures = mockk(relaxed = true)),
         SurfaceMarksPass(
             { null }, { null }, { null }, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true),

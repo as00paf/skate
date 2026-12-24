@@ -7,6 +7,8 @@ out vec3 fFar;
 out vec2 fUv;
 
 uniform mat4 uInvViewProj;
+// From this target to the resolved one: xy scale, zw the texel each ray goes through this frame
+uniform vec4 uRay;
 
 vec3 unproject(vec2 ndc, float z) {
     vec4 p = uInvViewProj * vec4(ndc, z, 1.0);
@@ -14,9 +16,9 @@ vec3 unproject(vec2 ndc, float z) {
 }
 
 void main() {
-    fNear = unproject(aPos, -1.0);
-    fFar = unproject(aPos, 1.0);
-    fUv = aPos * 0.5 + 0.5;
+    fUv = (aPos * 0.5 + 0.5) * uRay.xy + uRay.zw;
+    fNear = unproject(fUv * 2.0 - 1.0, -1.0);
+    fFar = unproject(fUv * 2.0 - 1.0, 1.0);
     gl_Position = vec4(aPos, 0.0, 1.0);
 }
 
@@ -28,7 +30,7 @@ in vec2 fUv;
 
 // rgb light scattered towards the eye, a what the clouds hide of the scene behind them
 layout (location = 0) out vec4 cloud;
-// Kilometres along the ray: r the clouds, g the scene the march stopped at (NO_SCENE: the sky)
+// Kilometres along the ray: r the clouds (or where they would begin), g the scene the march stopped at (NO_SCENE: sky)
 layout (location = 1) out vec4 info;
 
 uniform mat4 uInvViewProj;
@@ -36,15 +38,17 @@ uniform sampler2D uWeather;
 uniform sampler3D uShape;
 uniform sampler3D uDetail;
 uniform sampler2D uSceneDepth;
+// Half a texel of the resolved layer
 uniform vec2 uSceneTexel;
 // Width of one march pixel at a distance of one metre
 uniform float uPixelAngle;
+// Moves the first step of every ray each frame, 0 to 1
+uniform float uJitter;
 uniform int uSteps;
 uniform int uSunSteps;
 
 #include "cloud_common.glsl"
 
-const float NO_SCENE = 1000.0;
 // Per metre, in the middle of a dense cloud
 const float EXTINCTION = 0.03;
 // How far towards the sun a sample looks for cloud, in layer thicknesses
@@ -122,34 +126,24 @@ float octavePhase(float cosTheta, float spread) {
         + 0.3 * henyeyGreenstein(cosTheta, -uBackG * spread)) * 4.0 * PI;
 }
 
-// The farthest of four scene samples in this pixel, so a pixel that shows any sky marches all the way
-float sceneDistance() {
-    vec2 texel = uSceneTexel;
-    float depth = max(
-        max(texture(uSceneDepth, fUv + texel * vec2(-1.0, -1.0)).r, texture(uSceneDepth, fUv + texel * vec2(1.0, -1.0)).r),
-        max(texture(uSceneDepth, fUv + texel * vec2(-1.0, 1.0)).r, texture(uSceneDepth, fUv + texel * vec2(1.0, 1.0)).r));
-    if (depth >= 1.0) return NO_SCENE * 1000.0;
-    vec4 p = uInvViewProj * vec4(vec3(fUv, depth) * 2.0 - 1.0, 1.0);
-    return distance(p.xyz / p.w, uCameraPos);
-}
-
 float interleavedNoise(vec2 pixel) {
     return fract(52.9829189 * fract(dot(pixel, vec2(0.06711056, 0.00583715))));
 }
 
 void main() {
     cloud = vec4(0.0);
-    float scene = sceneDistance();
-    info = vec4(NO_SCENE, scene / 1000.0, 0.0, 0.0);
+    float scene = sceneKilometres(uInvViewProj, fUv, farthestDepth(uSceneDepth, fUv, uSceneTexel));
+    info = vec4(NO_SCENE, scene, 0.0, 0.0);
     if (uFogMode == 4) return;
 
     vec3 dir = normalize(fFar - fNear);
     float cameraHeight = uCameraPos.y - uGroundHeight;
     vec2 segment = shellSegment(cameraHeight, dir.y);
-    float end = min(min(segment.y, scene), uFadeDistance);
+    float end = min(min(segment.y, scene * 1000.0), uFadeDistance);
     if (segment.x < 0.0 || end <= segment.x) return;
     float fade = distanceFade(segment.x);
     if (fade <= 0.0) return;
+    info.r = segment.x / 1000.0;
 
     vec3 sun = normalize(uSunDir);
     float cosTheta = dot(dir, sun);
@@ -159,7 +153,7 @@ void main() {
     float powder = uPowder * smoothstep(0.7, -0.3, cosTheta);
 
     float stride = (end - segment.x) / float(uSteps);
-    float t = segment.x + stride * interleavedNoise(gl_FragCoord.xy);
+    float t = segment.x + stride * fract(interleavedNoise(gl_FragCoord.xy) + uJitter);
     float transmittance = 1.0;
     vec3 light = vec3(0.0);
     float weighted = 0.0;

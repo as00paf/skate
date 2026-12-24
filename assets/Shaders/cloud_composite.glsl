@@ -37,14 +37,9 @@ uniform int uDepthClip;
 
 #include "cloud_common.glsl"
 
-const float NO_SCENE = 1000.0;
-
 float sceneDistance() {
     if (uDepthClip == 0) return NO_SCENE;
-    float depth = texture(uSceneDepth, fUv).r;
-    if (depth >= 1.0) return NO_SCENE;
-    vec4 p = uInvViewProj * vec4(vec3(fUv, depth) * 2.0 - 1.0, 1.0);
-    return distance(p.xyz / p.w, uCameraPos) / 1000.0;
+    return sceneKilometres(uInvViewProj, fUv, texture(uSceneDepth, fUv).r);
 }
 
 void main() {
@@ -59,7 +54,7 @@ void main() {
     vec2 part = fract(at) - 0.5;
     vec4 sum = vec4(0.0);
     float total = 0.0;
-    // A quadratic B-spline over 3x3 texels, which is what the march's interleaved noise averages out over
+    // A quadratic B-spline over 3x3 texels
     for (int i = 0; i < 9; i++) {
         ivec2 offset = ivec2(i % 3, i / 3) - 1;
         ivec2 texel = clamp(centre + offset, ivec2(0), size - 1);

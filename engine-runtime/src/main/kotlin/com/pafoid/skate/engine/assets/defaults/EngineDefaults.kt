@@ -308,8 +308,9 @@ object EngineDefaults {
         /** The cloud layer composited over the sky. */
         const val CLOUDS = "engine:Shaders/clouds.glsl"
 
-        /** The volumetric clouds: the march, its composite and the include every cloud shader shares. */
+        /** The volumetric clouds: the march, its resolve over time, its composite and the include they share. */
         const val CLOUD_MARCH = "engine:Shaders/cloud_march.glsl"
+        const val CLOUD_RESOLVE = "engine:Shaders/cloud_resolve.glsl"
         const val CLOUD_COMPOSITE = "engine:Shaders/cloud_composite.glsl"
         const val CLOUD_COMMON = "engine:Shaders/cloud_common.glsl"
 
@@ -329,8 +330,8 @@ object EngineDefaults {
 
         val INTERNAL = listOf(
             EDITOR_GRID, PICKING, PICKING_3D, PICKING_ID, DEBUG_LINES_2D, SPLASH, IBL_CAPTURE, TEXTURE_COMPOSITE,
-            SELECTION_MASK, SELECTION_OUTLINE, IMPOSTOR_BAKE, CLOUDS, CLOUD_MARCH, CLOUD_COMPOSITE,
-            CLOUD_COMMON, WORLD_TEXT, SURFACE_MARKS, SURFACE_HOLES,
+            SELECTION_MASK, SELECTION_OUTLINE, IMPOSTOR_BAKE, CLOUDS, CLOUD_MARCH, CLOUD_RESOLVE,
+            CLOUD_COMPOSITE, CLOUD_COMMON, WORLD_TEXT, SURFACE_MARKS, SURFACE_HOLES,
         )
     }
 

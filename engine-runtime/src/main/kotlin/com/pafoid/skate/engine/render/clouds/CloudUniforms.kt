@@ -14,13 +14,15 @@ import org.joml.Vector3f
 
 /** Uploads what every cloud shader shares (`cloud_common.glsl`): camera, layer, wind, light and fog. */
 internal class CloudUniforms(private val cameraManager: CameraManager) {
-    private val viewProjection = Matrix4f()
+    /** The camera and the wind of the last [upload]. */
+    val viewProjection = Matrix4f()
+    val cameraPosition = Vector3f()
+    val wind = Vector2f()
+
     private val inverseViewProjection = Matrix4f()
-    private val cameraPosition = Vector3f()
     private val sunDirection = Vector3f()
     private val sunColor = Vector3f()
     private val ambient = Vector3f()
-    private val wind = Vector2f()
     private val evolution = Vector2f()
 
     /** [fade] eases the clouds in after their textures were made (0 to 1). */
