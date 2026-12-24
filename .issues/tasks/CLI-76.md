@@ -1,6 +1,6 @@
 id: CLI-76
 title: A failed skate batch undoes files other programs saved meanwhile
-status: doing
+status: done
 priority: P1
 assignee: skate-cli
 deps: CLI-74
