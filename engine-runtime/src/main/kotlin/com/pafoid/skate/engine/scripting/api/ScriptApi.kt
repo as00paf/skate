@@ -330,6 +330,9 @@ interface ScriptScene {
 
     val name: String
 
+    /** The scene's clouds; null when its root has no Cloud Layer. */
+    val clouds: ScriptClouds? get() = null
+
     /** Asks the engine to switch to the open scene called [sceneName]; applied after the current update. False when unknown. */
     fun load(sceneName: String): Boolean
 

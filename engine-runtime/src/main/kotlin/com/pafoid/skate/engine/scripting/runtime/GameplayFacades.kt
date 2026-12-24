@@ -7,14 +7,17 @@ import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.ParticleEmitter
 import com.pafoid.skate.engine.ecs.components.RagdollComponent
 import com.pafoid.skate.engine.ecs.components.RagdollState
+import com.pafoid.skate.engine.ecs.config.EnvironmentPreset
 import com.pafoid.skate.engine.ecs.systems.changeSmoothly
 import com.pafoid.skate.engine.ecs.systems.findMountObject
 import com.pafoid.skate.engine.gameplay.MountRequest
 import com.pafoid.skate.engine.gameplay.camera.ChaseView
 import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.render.clouds.CloudLayerComponent
 import com.pafoid.skate.engine.render.particles.ParticleSimulator
 import com.pafoid.skate.engine.render.text.WorldTextComponent
+import com.pafoid.skate.engine.scripting.api.ScriptClouds
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
 import com.pafoid.skate.engine.scripting.api.ScriptFollowCamera
 import com.pafoid.skate.engine.scripting.api.ScriptMountRider
@@ -60,6 +63,43 @@ internal class ParticleEmitterFacade(private val emitter: ParticleEmitter) : Scr
         val runtime = emitter.runtime
         runtime.pendingBurst = (runtime.pendingBurst.toLong() + count).coerceAtMost(cap.toLong()).toInt()
         return true
+    }
+}
+
+internal class CloudsFacade(
+    private val clouds: CloudLayerComponent,
+    private val warn: (String) -> Unit,
+) : ScriptClouds {
+    override val coverage: Float get() = clouds.coverage
+    override val density: Float get() = clouds.density
+    override val transitioning: Boolean get() = clouds.transitioning
+
+    override fun applyPreset(preset: String): Boolean = transitionTo(preset, seconds = 0f)
+
+    override fun transitionTo(preset: String, seconds: Float): Boolean {
+        val weather = EnvironmentPreset.entries.firstOrNull { it.name.equals(preset, ignoreCase = true) }
+        return when {
+            weather == null ->
+                refuse("no preset '$preset'; presets are ${EnvironmentPreset.entries.joinToString()}")
+            !seconds.isFinite() -> refuse("$seconds seconds is not finite")
+            else -> {
+                clouds.transitionTo(weather, seconds)
+                true
+            }
+        }
+    }
+
+    override fun transitionTo(coverage: Float, density: Float, seconds: Float): Boolean {
+        if (!coverage.isFinite() || !density.isFinite() || !seconds.isFinite()) {
+            return refuse("coverage $coverage, density $density and $seconds seconds must be finite")
+        }
+        clouds.transitionTo(coverage, density, seconds)
+        return true
+    }
+
+    private fun refuse(why: String): Boolean {
+        warn("Cannot change the clouds: $why")
+        return false
     }
 }
 

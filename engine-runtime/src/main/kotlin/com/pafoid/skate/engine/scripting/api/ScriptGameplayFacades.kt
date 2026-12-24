@@ -62,6 +62,34 @@ interface ScriptParticleEmitter {
     fun burst(count: Int): Boolean
 }
 
+/**
+ * The scene's Cloud Layer (`ctx.scene.clouds`). A preset is `CLEAR_DAY`, `CLOUDY`, `FOGGY`, `SUNSET` or `NO_FOG`, in
+ * any case; `NO_FOG` leaves the clouds as they are. The sky and the fog do not change with it. An unknown preset or a
+ * NaN or infinite number changes nothing: false, with a warning in the console.
+ */
+interface ScriptClouds {
+    /** How much of the sky is covered, 0 to 1; the value on the way during a transition. */
+    val coverage: Float
+
+    /** How thick the clouds are, 0 to 2; the value on the way during a transition. */
+    val density: Float
+
+    /** True while a [transitionTo] is under way. */
+    val transitioning: Boolean
+
+    /** The clouds of [preset], at once. */
+    fun applyPreset(preset: String): Boolean
+
+    /**
+     * Eases the clouds to those of [preset] over [seconds] of game time, from what they are now; 0 or less is at once.
+     * The last call wins.
+     */
+    fun transitionTo(preset: String, seconds: Float): Boolean
+
+    /** Eases only [coverage] and [density], kept within 0 to 1 and 0 to 2, over [seconds] of game time. */
+    fun transitionTo(coverage: Float, density: Float, seconds: Float): Boolean
+}
+
 /** Facade of a follow camera (name "FollowCamera"): the third-person camera orbiting a target. */
 interface ScriptFollowCamera {
     /**
