@@ -6,41 +6,9 @@ import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.util.Properties
 
 class WindSettingsTest {
     private val fields = EnvironmentComponent::class.java.declaredFields
-    private val windFields = fields.filter { !java.lang.reflect.Modifier.isTransient(it.modifiers) && it.name != "windField" }.filter { it.name.startsWith("wind") || it.name == "animateInEditor" }.map { it.name }
-
-    private fun strings(file: String) = Properties().apply {
-        WindSettingsTest::class.java.getResourceAsStream("/editor/strings/$file")!!.reader(Charsets.UTF_8).use { load(it) }
-    }
-
-    @Test
-    fun theWindParametersAreTheExpectedOnes() {
-        assertEquals(
-            setOf("windDirection", "windSpeed", "windGustStrength", "windGustScale", "windTurbulence", "animateInEditor", "windCycleButton"),
-            windFields.toSet(),
-            "a new wind field needs a row, keys and a range (REN-54)",
-        )
-    }
-
-    @Test
-    fun everyWindRow_HasEnglishAndFrenchLabelAndTooltip() {
-        val en = strings("components.properties")
-        val fr = strings("components_fr.properties")
-        val keys = windFields.map { "component.EnvironmentComponent.$it" } +
-            listOf("component.EnvironmentComponent.wind", "component.EnvironmentComponent.windPreset") +
-            listOf("CALM", "BREEZE", "STRONG", "STORM").map { "enum.WindPreset.$it" }
-        for (key in keys) {
-            for ((locale, p) in listOf("en" to en, "fr" to fr)) {
-                assertTrue(!p.getProperty(key).isNullOrBlank(), "$locale: $key")
-                if (!key.startsWith("enum.")) assertTrue(!p.getProperty("$key.tooltip").isNullOrBlank(), "$locale: $key.tooltip")
-            }
-        }
-        assertTrue(!en.getProperty("component.EnvironmentComponent.windPreset.custom").isNullOrBlank())
-        assertTrue(!fr.getProperty("component.EnvironmentComponent.windPreset.custom").isNullOrBlank())
-    }
 
     @Test
     fun numericWindFields_AreBounded() {

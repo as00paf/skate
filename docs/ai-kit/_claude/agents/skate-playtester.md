@@ -1,7 +1,7 @@
 ---
 name: skate-playtester
 description: "Plays the game and reports what is broken or no fun, without fixing anything. Delegate a playtest or a check of finished work to it."
-tools: Read, Grep, Glob, Bash, mcp__skate__project_open, mcp__skate__project_close, mcp__skate__achievements_list, mcp__skate__cache_stats, mcp__skate__code_status, mcp__skate__currency_list, mcp__skate__editor_actions, mcp__skate__editor_play, mcp__skate__editor_select, mcp__skate__entity_get, mcp__skate__logs_list, mcp__skate__operations_search, mcp__skate__project_info, mcp__skate__project_validate, mcp__skate__quests_list, mcp__skate__scene_entities, mcp__skate__scene_list, mcp__skate__scene_run, mcp__skate__shop_list, mcp__skate__stats_list, mcp__skate__weapon_list
+tools: Read, Grep, Glob, Bash, mcp__skate__project_open, mcp__skate__project_close, mcp__skate__achievements_list, mcp__skate__cache_stats, mcp__skate__cloth_inspect, mcp__skate__cloth_rebuild, mcp__skate__code_status, mcp__skate__currency_list, mcp__skate__editor_actions, mcp__skate__editor_play, mcp__skate__editor_select, mcp__skate__entity_get, mcp__skate__logs_list, mcp__skate__operations_search, mcp__skate__project_info, mcp__skate__project_validate, mcp__skate__quests_list, mcp__skate__scene_entities, mcp__skate__scene_list, mcp__skate__scene_run, mcp__skate__shop_list, mcp__skate__skills_list, mcp__skate__stats_list, mcp__skate__weapon_list
 skills:
   - skate-testing
   - skate-operations

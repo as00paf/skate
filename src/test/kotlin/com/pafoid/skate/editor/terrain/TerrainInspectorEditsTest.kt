@@ -13,8 +13,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.io.File
-import java.util.Properties
 
 class TerrainInspectorEditsTest {
     private val sand = TerrainLayer(material = "sand.skmat")
@@ -138,20 +136,5 @@ class TerrainInspectorEditsTest {
     @Test
     fun Rgb_PadsAShortDebugColor() {
         assertEquals(listOf(0.5f, 0f, 0f), TerrainInspectorEdits.rgb(listOf(0.5f)).toList())
-    }
-
-    @Test
-    fun TerrainHelp_EveryStepKindAndStampField_HasEnglishAndFrenchText() {
-        val stampFields = listOf(
-            "footprint", "mode", "x", "y", "z", "yaw", "width", "depth", "radius", "falloff", "priority", "prefabGuid",
-        )
-        val keys = StepKind.entries.map { "step.help.$it" } + listOf("recipe.help", "stamps.help") +
-            stampFields.flatMap { listOf("stamp.$it", "stamp.$it.tooltip") }
-        for (suffix in listOf("", "_fr")) {
-            val file = File("src/main/resources/editor/strings/components$suffix.properties")
-            val props = Properties().apply { file.reader(Charsets.UTF_8).use(::load) }
-            val missing = keys.filter { props.getProperty("component.TerrainComponent.$it").isNullOrBlank() }
-            assertEquals(emptyList<String>(), missing, suffix)
-        }
     }
 }

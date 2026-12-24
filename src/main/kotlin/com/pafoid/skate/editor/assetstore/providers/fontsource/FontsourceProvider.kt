@@ -18,10 +18,10 @@ import com.pafoid.skate.editor.assetstore.StorePaths
 import com.pafoid.skate.editor.assetstore.StoreQuery
 import com.pafoid.skate.editor.assetstore.StoreVariant
 import com.pafoid.skate.editor.assetstore.providers.getOk
-import com.pafoid.skate.editor.assetstore.providers.obj
-import com.pafoid.skate.editor.assetstore.providers.storeJson
-import com.pafoid.skate.editor.assetstore.providers.string
-import com.pafoid.skate.editor.assetstore.providers.strings
+import com.pafoid.skate.engine.assets.serialization.lenientJson
+import com.pafoid.skate.engine.assets.serialization.obj
+import com.pafoid.skate.engine.assets.serialization.string
+import com.pafoid.skate.engine.assets.serialization.strings
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -31,7 +31,7 @@ import java.io.IOException
 class FontsourceProvider(
     private val http: StoreHttp,
     private val apiBase: String = API_BASE,
-    private val json: Json = storeJson,
+    private val json: Json = lenientJson,
 ) : AssetStoreProvider {
     override val id = ID
     override val displayNameKey = "assetstore.provider.fontsource"

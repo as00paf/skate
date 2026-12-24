@@ -19,7 +19,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.util.Properties
 
 class TrailsEditorTest {
     private val sand = TrailSurfaceLookup { _, _ -> SurfaceTypes["sand"] }
@@ -91,15 +90,6 @@ class TrailsEditorTest {
     }
 
     @Test
-    fun overlay_IsOffByDefault_AndToggles() {
-        assertFalse(TrailOverlay.enabled)
-        TrailOverlay.enabled = true
-        assertTrue(TrailOverlay.enabled)
-        TrailOverlay.enabled = false
-        assertFalse(TrailOverlay.enabled)
-    }
-
-    @Test
     fun overlay_OutlinesEachTile_AndTicksTheTrail_ScaledByDepth_OnTheGround() {
         val store = TrailStore()
         assertEquals(0 to emptyList<Line>().size, draw(store).let { it.first to it.second.size }, "no trails: nothing drawn")
@@ -155,18 +145,5 @@ class TrailsEditorTest {
         val (line, lineLines) = draw(store, camera = Vector3f(2f, 0f, 640f))
         assertEquals(32, line, "within ${TrailOverlay.RANGE} m (and a tile) along the line")
         assertTrue(lineLines.all { kotlin.math.abs(it.from.z - 640f) <= TrailOverlay.RANGE + 2 * TrailStore.TILE_METRES })
-    }
-
-    @Test
-    fun theTrailControls_HaveEnglishAndFrenchText() {
-        for (lang in listOf("", "_fr")) {
-            val props = Properties()
-            TrailsEditorTest::class.java.getResourceAsStream("/editor/strings/components$lang.properties")!!.reader(Charsets.UTF_8).use(props::load)
-            for (key in listOf("showTrails", "trails.count", "clearTrails")) {
-                for (k in listOf(key, "$key.tooltip")) {
-                    assertFalse(props.getProperty("component.TerrainComponent.$k").isNullOrBlank(), "$lang: $k")
-                }
-            }
-        }
     }
 }

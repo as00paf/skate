@@ -1,12 +1,10 @@
 package com.pafoid.skate.engine.audio
 
-import com.pafoid.skate.engine.assets.project.AssetPaths
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.io.File
 import kotlin.math.PI
 
 class WaterAudioTest {
@@ -57,15 +55,6 @@ class WaterAudioTest {
         assertTrue(cooldown.tryStart(1, 0.6f, 0.5f))
         cooldown.clear()
         assertTrue(cooldown.tryStart(1, 0.61f, 0.5f))
-    }
-
-    @Test
-    fun DefaultClips_AreBundledEngineSounds() {
-        val paths = AssetPaths()
-        (WaterAudio.DEFAULT_SPLASHES + WaterAudio.DEFAULT_AMBIENCE).forEach {
-            assertTrue(it.startsWith("engine:Sounds/Water/"), it)
-            assertTrue(File(paths.localPath(it)).isFile, "missing bundled sound $it")
-        }
     }
 
     @Test

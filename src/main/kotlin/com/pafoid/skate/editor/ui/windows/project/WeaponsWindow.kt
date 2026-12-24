@@ -2,15 +2,13 @@ package com.pafoid.skate.editor.ui.windows.project
 
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
-import com.pafoid.skate.editor.imgui.MImGui
-import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.operations.WeaponOps
 import com.pafoid.skate.editor.ui.actions.EditorViews
+import com.pafoid.skate.engine.audio.WeaponSoundKind
 import com.pafoid.skate.engine.core.Engine
-import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.gameplay.weapons.FireMode
 import com.pafoid.skate.engine.gameplay.weapons.ProjectileDefinition
 import com.pafoid.skate.engine.gameplay.weapons.ReloadMode
@@ -20,7 +18,6 @@ import com.pafoid.skate.engine.gameplay.weapons.WeaponLibrary
 import com.pafoid.skate.engine.gameplay.weapons.WeaponSet
 import imgui.ImGui
 import imgui.flag.ImGuiCond
-import imgui.type.ImString
 import kotlinx.serialization.json.Json
 
 class WeaponsWindow(
@@ -29,7 +26,7 @@ class WeaponsWindow(
     private val library: () -> WeaponLibrary,
 ) : EditorWindow(NAME) {
     private val strings = engine.stringManager
-    private val fields = WeaponFields(strings)
+    private val fields = DefinitionFields(strings, "weapons")
 
     override val icon: String = Icons.STAR
     override val relatedWindows: List<String> = listOf("window.currencies", "window.console")
@@ -89,6 +86,7 @@ class WeaponsWindow(
         fields.decimal("recoil", w.recoil) { update(w.copy(recoil = it)) }
         fields.decimal("muzzleOffset", w.muzzleOffset) { update(w.copy(muzzleOffset = it)) }
         if (w.kind == WeaponKind.PROJECTILE) projectile(w) { update(w.copy(projectile = it)) }
+        sounds(w) { update(w.copy(sounds = it)) }
         actions(all, index)
     }
 
@@ -101,6 +99,14 @@ class WeaponsWindow(
         fields.decimal("projectile.lifetime", p.lifetime) { commit(p.copy(lifetime = it)) }
         fields.decimal("projectile.splashRadius", p.splashRadius) { commit(p.copy(splashRadius = it)) }
         fields.decimal("projectile.splashDamage", p.splashDamage) { commit(p.copy(splashDamage = it)) }
+        fields.decimal("projectile.splashImpulse", p.splashImpulse) { commit(p.copy(splashImpulse = it)) }
+    }
+
+    private fun sounds(w: WeaponDefinition, commit: (Map<String, String>) -> Unit) {
+        ImGui.separatorText(strings.getString("weapons.sounds"))
+        for (kind in WeaponSoundKind.entries.filter { it.key.isNotEmpty() }) {
+            fields.text("sounds.${kind.key}", w.sounds[kind.key].orEmpty()) { commit(withSound(w.sounds, kind, it)) }
+        }
     }
 
     private fun actions(all: List<WeaponDefinition>, index: Int) {
@@ -120,58 +126,13 @@ class WeaponsWindow(
         EditorViews.run(WeaponOps.define, Json.encodeToJsonElement(WeaponSet.serializer(), WeaponSet(weapons)))
     }
 
+    internal fun withSound(sounds: Map<String, String>, kind: WeaponSoundKind, clip: String): Map<String, String> =
+        if (clip.isBlank()) sounds - kind.key else sounds + (kind.key to clip.trim())
+
     companion object {
         const val NAME = "window.weapons"
         private const val FIRST_WIDTH = 520f
         private const val FIRST_HEIGHT = 480f
-    }
-}
-
-/** The labelled, tooltipped inputs of one weapon; a field is committed when its input loses focus. */
-class WeaponFields(private val strings: StringManager) {
-    private val texts = HashMap<String, ImString>()
-
-    fun tip(field: String) = Tooltips.showIfPresent(strings, "weapons.field.$field.tooltip")
-
-    fun text(field: String, value: String, commit: (String) -> Unit) {
-        val buffer = texts.getOrPut(bufferKey(field)) { ImString(value, TEXT_LIMIT) }
-        ImGui.inputText(strings.label("weapons.field.$field"), buffer)
-        tip(field)
-        if (ImGui.isItemDeactivatedAfterEdit()) commit(buffer.get()) else if (!ImGui.isItemActive()) buffer.set(value)
-    }
-
-    fun decimal(field: String, value: Float, commit: (Float) -> Unit) =
-        number(field, value.toString()) { raw -> raw.toFloatOrNull()?.takeIf { it.isFinite() }?.let(commit) }
-
-    fun whole(field: String, value: Int, commit: (Int) -> Unit) =
-        number(field, value.toString()) { raw -> raw.toIntOrNull()?.let(commit) }
-
-    private fun number(field: String, shown: String, commit: (String) -> Unit) {
-        val buffer = texts.getOrPut(bufferKey(field)) { ImString(shown, TEXT_LIMIT) }
-        ImGui.inputText(strings.label("weapons.field.$field"), buffer)
-        tip(field)
-        if (ImGui.isItemDeactivatedAfterEdit()) {
-            commit(buffer.get().trim())
-        } else if (!ImGui.isItemActive()) {
-            buffer.set(shown)
-        }
-    }
-
-    fun <T : Enum<T>> choice(field: String, value: T, options: List<T>, commit: (T) -> Unit) {
-        val key = "weapons.field.$field"
-        MImGui.combo(key, strings.label(key), strings.getString("weapons.$field.${value.name}")) {
-            for (option in options) {
-                val entry = "${strings.getString("weapons.$field.${option.name}")}###weapons.$field.${option.name}"
-                if (MImGui.comboItem(entry, option == value)) commit(option)
-            }
-        }
-        tip(field)
-    }
-
-    private fun bufferKey(field: String) = ImGui.getID(field).toString()
-
-    private companion object {
-        const val TEXT_LIMIT = 256
     }
 }
 

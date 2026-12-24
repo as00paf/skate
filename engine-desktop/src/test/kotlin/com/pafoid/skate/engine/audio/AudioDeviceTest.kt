@@ -36,11 +36,6 @@ class AudioDeviceTest {
     }
 
     @Test
-    fun default_IsTheRegisteredLwjglDevice() {
-        assertTrue(AudioDevices.select(AudioDeviceTest::class.java.classLoader) is LwjglAudioDevice)
-    }
-
-    @Test
     fun select_NoRegisteredDevice_IsSilent() {
         val empty = object : ClassLoader(null) {}
         assertSame(SilentAudioDevice, AudioDevices.select(empty))

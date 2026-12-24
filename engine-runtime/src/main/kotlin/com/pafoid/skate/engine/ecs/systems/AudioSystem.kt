@@ -42,6 +42,9 @@ import com.pafoid.skate.engine.audio.VehicleEngineAudioConfig
 import com.pafoid.skate.engine.audio.VoiceManager
 import com.pafoid.skate.engine.audio.WaterAudio
 import com.pafoid.skate.engine.audio.WaterAudioConfig
+import com.pafoid.skate.engine.audio.WeaponAudio
+import com.pafoid.skate.engine.audio.WeaponAudioConfig
+import com.pafoid.skate.engine.audio.WeaponCue
 import com.pafoid.skate.engine.audio.ZoneShape
 import com.pafoid.skate.engine.audio.replay.AudioReplayFrame
 import com.pafoid.skate.engine.audio.replay.AudioReplaySource
@@ -54,6 +57,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.AudioComponent
 import com.pafoid.skate.engine.ecs.components.AudioListener
+import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
@@ -75,6 +79,7 @@ import com.pafoid.skate.engine.events.SwimSurfaced
 import com.pafoid.skate.engine.events.WaterEntered
 import com.pafoid.skate.engine.gameplay.CharacterBodies
 import com.pafoid.skate.engine.gameplay.swim.SwimState
+import com.pafoid.skate.engine.gameplay.weapons.WeaponLibrary
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.terrain.surface.SurfaceBlend
 import com.pafoid.skate.engine.terrain.surface.SurfaceQueries
@@ -89,6 +94,7 @@ import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.sqrt
+import kotlin.random.Random
 
 /**
  * Sources with `playOnAwake` start when the scene starts running and every voice is released when it stops, which
@@ -232,6 +238,13 @@ class AudioSystem(
     private val pendingDestruction = ConcurrentLinkedQueue<DestructionHit>()
     private val crackCooldown = SplashCooldown()
 
+    var weaponAudio = WeaponAudioConfig()
+
+    /** Names each weapon's own clips; without it every weapon plays the built-in sets. */
+    var weapons: WeaponLibrary? = null
+
+    private val weaponSounds = WeaponAudio { weapons?.get(it) }
+
     var swimAudio = SwimAudioConfig()
 
     private sealed class SwimEvent {
@@ -275,6 +288,7 @@ class AudioSystem(
             val surface = e.target.getComponent<DestructibleComponent>()?.surface ?: DestructionSounds.DEFAULT
             pendingDestruction.add(DestructionHit(Vector3f(e.point), surface, DestructionSoundKind.CRACK, e.amount, e.target.uId))
         }
+        eventSystem?.let(weaponSounds::listen)
     }
 
     /** Holds the playing voices across the pause and continues them on resume. */
@@ -391,7 +405,8 @@ class AudioSystem(
         if (!audioEngine.isInitialized) return
         audioEngine.ensureContextCurrent()
 
-        val listenerObject = listeners.entities.firstOrNull { it.getComponent<AudioListener>()?.enabled == true }
+        val listenerObject = listeners.entities
+            .firstOrNull { it.getComponent<AudioListener>()?.enabled == true && !isInactiveCamera(it) }
         val pos: Vector3f
         val forward: Vector3f
         val up: Vector3f
@@ -419,6 +434,11 @@ class AudioSystem(
             floatArrayOf(up.x, up.y, up.z)
         )
         audioEngine.setListenerVelocity(velocity.x, velocity.y, velocity.z)
+    }
+
+    private fun isInactiveCamera(go: GameObject): Boolean {
+        val active = cameraManager.camera.gameObject ?: return false
+        return go !== active && go.getComponent<CameraComponent>() != null
     }
 
     private fun motionVelocity(key: Int, pos: Vector3f, body: RigidBody3D?): Vector3f {
@@ -667,7 +687,7 @@ class AudioSystem(
     private enum class EngineSoundKind(val oneShot: Boolean, val water: Boolean, val surface: Boolean = false) {
         SPLASH(true, true), AMBIENCE(false, true), SURFACE_ONE_SHOT(true, false, true), SURFACE_LOOP(false, false, true),
         DESTRUCTION(true, false), SWIM(true, false), SWIM_LOOP(false, false),
-        VEHICLE_ENGINE(false, false);
+        VEHICLE_ENGINE(false, false), WEAPON(true, false);
 
         val swim: Boolean get() = this == SWIM || this == SWIM_LOOP
     }
@@ -690,6 +710,7 @@ class AudioSystem(
         updateSurfaces(running)
         updateVehicleEngines(running)
         updateDestruction(running)
+        updateWeapons(running)
         updateSwim(running)
         engineSounds.entries.filter { it.value.kind.oneShot }.forEach { (key, ws) ->
             if (!ws.playback.source.isPlaying()) {
@@ -1358,6 +1379,43 @@ class AudioSystem(
         }
     }
 
+    private fun updateWeapons(running: Boolean) {
+        val config = weaponAudio
+        if (!running || !config.enabled) {
+            if (!weaponSounds.isIdle) releaseWeapons()
+            return
+        }
+        weaponSounds.followHolders()
+        weaponSounds.drain(config, listenerPos).forEach { startWeaponSound(it, config) }
+    }
+
+    private fun startWeaponSound(cue: WeaponCue, config: WeaponAudioConfig) {
+        val level = config.level(cue.kind)
+        val gain = splashGain(cue.position, level.volume, level.minDistance, level.maxDistance)
+        val room = weaponSounds.room(cue, config, gain) { key ->
+            engineSounds[key]?.let { splashGain(it.position, it.volume, it.minDistance, it.maxDistance) } ?: 0f
+        }
+        val clip = weaponSounds.clip(cue)
+        if (clip.isBlank() || !room.granted) return
+        room.victim?.let(::releaseEngineSound)
+        val key = takeSurfaceKey()
+        val sound = startEngineSound(key, clip, looping = false, level.priority, gain) ?: return
+        weaponSounds.started(key, cue)
+        EngineSound(
+            sound, cue.position, level.volume, EngineSoundKind.WEAPON, clip, level.minDistance, level.maxDistance,
+        ).also {
+            engineSounds[key] = it
+            applyEngineSound(key, it, gain)
+        }
+        sound.source.setPitch(1f + config.pitchVariation * (2f * Random.nextFloat() - 1f))
+        sound.source.play()
+    }
+
+    private fun releaseWeapons() {
+        weaponSounds.voices.toList().forEach(::releaseEngineSound)
+        weaponSounds.clear()
+    }
+
     private fun updateSwim(running: Boolean) {
         val config = swimAudio
         if (!running || !config.enabled) {
@@ -1477,6 +1535,7 @@ class AudioSystem(
             it.playback.close()
         }
         heldEngine.remove(key)
+        weaponSounds.ended(key)
         audioEngine.voices.release(key)
     }
 
@@ -1495,6 +1554,7 @@ class AudioSystem(
         releaseSurfaces()
         releaseVehicleEngines()
         releaseDestruction()
+        releaseWeapons()
         releaseSwim()
     }
 

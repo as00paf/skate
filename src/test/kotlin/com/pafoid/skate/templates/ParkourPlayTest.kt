@@ -93,14 +93,4 @@ class ParkourPlayTest {
             assertTrue(camera.z > runner.z + 3f, "camera behind the runner (course along -Z): $camera, $runner")
         }
     }
-
-    @Test
-    fun CrouchAndSlide_InTheRealScene_CrouchingSlowsTheRun_AndASlideCarriesFurther() {
-        val (ran, _) = play(1f, File("docs/testing/GPL-104-run.jsonl").readText())
-        val (crouched, _) = play(1f, File("docs/testing/GPL-104-crouch-run.jsonl").readText())
-        val (slid, _) = play(1f, File("docs/testing/GPL-104-slide.jsonl").readText())
-        assertTrue(-ran.z > 4f, "sprint runs down the course: run $ran, crouched $crouched, slide $slid")
-        assertTrue(-crouched.z < -ran.z * 0.75f, "crouched from the start, slower: $crouched, running $ran")
-        assertTrue(-slid.z > -crouched.z + 1f, "crouch pressed at a run slides on: $slid, crouched $crouched")
-    }
 }

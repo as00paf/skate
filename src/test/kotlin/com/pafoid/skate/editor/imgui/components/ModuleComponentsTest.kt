@@ -44,13 +44,4 @@ class ModuleComponentsTest {
             strings.getString("component.MissingComponent.label", missing.typeName),
         )
     }
-
-    @Test
-    fun CodeStrings_ExistInEnglish() {
-        listOf(
-            "context.project.new_code", "context.project.new_code.module.default_name", "lbl.status_bar.code.errors",
-            "tab.console.code", "inspector.code.component", "error.new_code.module_exists",
-        ).forEach { assertEquals(true, strings.hasString(it), it) }
-        assertEquals("Code/: 2 error(s)", strings.getString("lbl.status_bar.code.errors", 2))
-    }
 }

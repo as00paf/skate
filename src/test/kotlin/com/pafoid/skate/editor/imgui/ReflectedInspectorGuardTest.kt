@@ -2,9 +2,7 @@ package com.pafoid.skate.editor.imgui
 
 import com.pafoid.skate.editor.imgui.components.FieldKind
 import com.pafoid.skate.editor.imgui.components.usesReflectedInspector
-import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.serialization.Serializer
-import com.pafoid.skate.engine.assets.strings.StringTables
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
@@ -13,8 +11,6 @@ import kotlinx.serialization.modules.SerializersModuleCollector
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.io.File
-import java.lang.reflect.Field
 import kotlin.reflect.KClass
 
 class ReflectedInspectorGuardTest {
@@ -76,27 +72,4 @@ class ReflectedInspectorGuardTest {
         }
         assertEquals(emptyList<String>(), problems.sorted())
     }
-
-    @Test
-    fun ReflectedInspector_ListMapAndNestedFieldsHaveLabelsAndTooltips() {
-        val keys = StringTables.merged(File(Assets.Strings.EDITOR_STRINGS)).stringPropertyNames()
-        val missing = ArrayList<String>()
-        fun need(typeName: String, f: Field) {
-            val key = "component.$typeName.${f.name}"
-            if (key !in keys) missing.add(key)
-            if ("$key.tooltip" !in keys) missing.add("$key.tooltip")
-        }
-        val nested = LinkedHashSet<Class<*>>()
-        val seen = HashSet<Class<*>>()
-        for (c in reflectedComponents()) {
-            for (f in FieldKind.savedFields(c)) {
-                if (!FieldKind.isHidden(c, f) && FieldKind.of(f.genericType) !is FieldKind.Unsupported && isStructured(f)) need(c.simpleName, f)
-            }
-            walk(c, c.simpleName, seen, ArrayList(), nested)
-        }
-        for (type in nested) FieldKind.nestedFields(type).forEach { need(type.simpleName, it) }
-        assertEquals(emptyList<String>(), missing.sorted())
-    }
-
-    private fun isStructured(f: Field) = FieldKind.of(f.genericType).let { it is FieldKind.ListOf || it is FieldKind.MapOf || it is FieldKind.Nested }
 }

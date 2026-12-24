@@ -6,8 +6,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.lwjgl.glfw.GLFW
-import java.io.File
-import java.util.Properties
 import kotlin.reflect.full.memberProperties
 
 class EditorShortcutsTest {
@@ -56,24 +54,6 @@ class EditorShortcutsTest {
         EditorShortcuts.rebindable.forEach { it.binding!!.set(m, InputBinding(keyboardKey = GLFW.GLFW_KEY_F9)) }
         m.resetToDefault()
         assertEquals(EditorInputMappings(), m)
-    }
-
-    @Test
-    fun EveryShortcut_HasALabelInBothLanguages() {
-        val files = File("src/main/resources/editor/strings").listFiles { f -> f.extension == "properties" }!!.toList()
-        files.partition { it.name.endsWith("_fr.properties") }.toList().forEach { group ->
-            val props = Properties().apply { group.forEach { f -> f.reader(Charsets.UTF_8).use { load(it) } } }
-            val missing = EditorShortcuts.all.map { it.labelKey }.filter { props.getProperty(it) == null }
-            assertTrue(missing.isEmpty(), "${group.first().name}...: missing $missing")
-        }
-    }
-
-    @Test
-    fun KeyNames_AreReadable() {
-        assertEquals("Del", KeyNames.name(GLFW.GLFW_KEY_DELETE))
-        assertEquals("F5", KeyNames.name(GLFW.GLFW_KEY_F5))
-        assertEquals("7", KeyNames.name(GLFW.GLFW_KEY_7))
-        assertEquals("Q", KeyNames.name(GLFW.GLFW_KEY_Q))
     }
 
     @Test

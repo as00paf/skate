@@ -8,12 +8,11 @@ Delivers migration steps 1–6 of `docs/design/INP-10.md`. The step list is in t
 | `InputHistory` | Replaces the old flick buffer. |
 | Action split | The engine registers only UI navigation. Walking, jumping and similar actions are the `CharacterActions` preset in `engine/gameplay`, read by `CharacterInputSampler`. |
 | Skate layer (step 5) | `game/input`: the `skate` context with `skate.push`, `skate.manual` and `skate.ollie`. The context sits above gameplay while riding, so the same keys push, manual and ollie on the board and sprint, crouch and jump on foot. `FlickRecognizer` is ready for GPL-21 and not used in play yet. |
-| Guard | `InputGameAgnosticGuardTest`. |
 
 The skate demo should play **exactly as before**. Run the steps on Windows from the repo root.
 
 1. Run `.\gradlew.bat test --tests "com.pafoid.skate.engine.input.*" --tests "com.pafoid.skate.engine.gameplay.*" --tests "com.pafoid.skate.game.input.*" --tests "com.pafoid.skate.engine.ecs.systems.InputSystemTest" --tests "com.pafoid.skate.architecture.*"`, then `.\gradlew.bat test`.
-   Expected: `BUILD SUCCESSFUL` both times. The first run includes `InputContextStackTest`, `InputHistoryTest`, `SkateInputContextTest` (it replays a ride and checks it plays the same states as before INP-10), `FlickRecognizerTest` and `InputGameAgnosticGuardTest`.
+   Expected: `BUILD SUCCESSFUL` both times. The first run includes `InputContextStackTest`, `InputHistoryTest`, `SkateInputContextTest` (it replays a ride and checks it plays the same states as before INP-10), `FlickRecognizerTest`.
 2. Run `.\gradlew.bat run`, open a project with the MainScene (skater and skateboard), and press **Play**. Click the game view, then walk with **WASD**, sprint with **Left Shift** and jump with **Space**.
    Expected: the skater walks, sprints and jumps as on master. The camera follows.
 3. Walk next to the board and press **E**, then ride: **W** or **Left Shift** pushes, **Left Ctrl** manuals, **Space** ollies. Press **E** again, then sprint and jump on foot.

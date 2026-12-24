@@ -5,8 +5,10 @@ import com.pafoid.skate.editor.EditorScreen
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.Window
+import com.pafoid.skate.engine.platform.LwjglNatives
 
 fun main(args:Array<String>){
+    LwjglNatives.prepare()
     val engine = Engine()
     val icon = Engine::class.java.getResourceAsStream(Assets.Classpath.APP_ICON)?.readAllBytes()
     val window = Window(title = "Skate Editor", icon = icon)

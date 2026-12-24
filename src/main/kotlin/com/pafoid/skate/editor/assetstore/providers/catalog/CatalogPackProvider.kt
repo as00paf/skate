@@ -16,14 +16,14 @@ import com.pafoid.skate.editor.assetstore.StorePage
 import com.pafoid.skate.editor.assetstore.StorePaths
 import com.pafoid.skate.editor.assetstore.StoreQuery
 import com.pafoid.skate.editor.assetstore.StoreVariant
-import com.pafoid.skate.editor.assetstore.providers.storeJson
+import com.pafoid.skate.engine.assets.serialization.lenientJson
 import kotlinx.serialization.json.Json
 
 class CatalogPackProvider(
     catalogJson: String,
     override val displayNameKey: String,
     override val poweredByKey: String?,
-    json: Json = storeJson,
+    json: Json = lenientJson,
 ) : AssetStoreProvider {
     val catalog: PackCatalog = json.decodeFromString(PackCatalog.serializer(), catalogJson)
 
@@ -117,7 +117,7 @@ class CatalogPackProvider(
                 .replace(Regex("""[\s_-]*(v?\d+(\.\d+)+|\(\d+\))$"""), "")
                 .replace(Regex("[^a-z0-9]"), "")
 
-        fun load(resource: String, displayNameKey: String, poweredByKey: String?, json: Json = storeJson): CatalogPackProvider {
+        fun load(resource: String, displayNameKey: String, poweredByKey: String?, json: Json = lenientJson): CatalogPackProvider {
             val text = CatalogPackProvider::class.java.getResource(resource)?.readText()
                 ?: throw IllegalStateException("Missing catalog resource $resource")
             return CatalogPackProvider(text, displayNameKey, poweredByKey, json)

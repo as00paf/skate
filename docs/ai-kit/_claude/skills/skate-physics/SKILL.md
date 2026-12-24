@@ -1,6 +1,6 @@
 ---
 name: skate-physics
-description: "Physics: rigid bodies, colliders, collision layers, joints, vehicles and wheels, fracture, raycasts from scripts and tuning. Use for rigid bodies, colliders, joints, vehicles, fracture and physics settings. Not for scene layout (skate-scenes) or script logic beyond physics calls (skate-scripting)."
+description: "Physics: rigid bodies, colliders, collision layers, joints, vehicles and wheels, fracture, cloth, raycasts from scripts and tuning. Use for rigid bodies, colliders, joints, vehicles, fracture and physics settings. Not for scene layout (skate-scenes) or script logic beyond physics calls (skate-scripting)."
 ---
 
 # Skate Physics
@@ -138,8 +138,12 @@ other ground (a ramp or track built from colliders) they take the Rigid Body's `
 A sled or skis: set `"runner": true` on each wheel, with `radius` 0.1, `suspensionMinLength` 0.05 and
 `suspensionMaxLength` 0.2. Runners never spin and ignore `throttle`, `brake` and `handBrake`: they slide with the
 ground's friction along their length (snow 0.12, ice 0.03; on a collider track, set its body's `friction` to those)
-and grip sideways with `lateralFriction` times it (raise that curve for edged skis). A runner slides downhill only when
-the slope's tangent is above that friction (0.15 needs about 9°). Push and steer it from a script with forces.
+and grip sideways with `lateralFriction` times it (raise that curve for edged skis). A runner slides downhill only when the slope's tangent is above that friction (0.15 needs about 9°). Push and steer it from a script with forces.
+
+## Cloth
+
+A jacket, cape, skirt or flag is an equipment item: `equip.cloth` in its `.item.json`, on a model skinned to the wearer's (or the pole's) bones. A `ClothComponent` alone is simulated but draws nothing in the game.
+`skate op cloth.applyPreset . --item Assets/Items/coat.item.json --preset JACKET` (`SHIRT`, `CAPE`, `SKIRT`, `FLAG`; or `--scene`, `--entity`) is the start, then `cloth.inspect` with the same target lists its `problems` (no vertices below the cut, missing bones, too many bones for phones). Tune `drag`, `windScale` and `mass` for the wind, `maxDistanceBottom` for how far the hem may move, `damping` to calm it.
 
 ## Player character
 
@@ -173,24 +177,20 @@ onFixedUpdate { ctx, dt ->
 
 `fracture.generate` cuts a closed model into pieces (`<model>_fractured.obj` and its `.skfracture`);
 `fracture.create` does the same for a model already split into parts. The `.skfracture` file is what a
-`DestructibleComponent` uses to shatter. Add one to a solid prop (here the crate of `skate-operations`) and set
-its fields like any component, in a batch file:
+`DestructibleComponent` uses to shatter. Add one to a solid prop (here the crate of `skate-operations`):
 
 ```
 {"op": "component.add", "args": {"scene": "MainScene", "entity": "Crate", "type": "DestructibleComponent"}}
 {"op": "component.set", "args": {"scene": "MainScene", "entity": "Crate", "component": "DestructibleComponent", "fields": {"mode": "SHATTER", "integrity": 40, "surface": "wood"}}}
 ```
 
-`mode` is `REMOVE`, `SWAP` (with `brokenPrefab`) or `SHATTER`; with no `fracture` asset, Shatter cuts pieces at
-runtime. Every field is in `references/components.md`.
+`mode` is `REMOVE`, `SWAP` (with `brokenPrefab`) or `SHATTER`; with no `fracture` asset, Shatter cuts pieces at runtime.
 
 ## Common mistakes
 
 - Objects tunnel through thin walls: turn on `useCCD`, thicken the wall, or raise `project.setPhysicsRate`.
 - Stacks jitter: raise `project.setSolverIterations`, lower `restitution`.
 - A body falls through the floor: the floor has a mesh but no collider, or no Rigid Body (`Static`).
-- Collider and mesh do not match: remember the collider scales with the Transform.
-- Expecting a collision callback in a script: there is none; use `overlapBox` or `raycastHit`.
 - Wrong scale: 1 unit is 1 metre. A giant crate looks right from far away but seems to fall in slow motion.
 
 ## References

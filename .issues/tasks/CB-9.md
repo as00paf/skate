@@ -1,6 +1,6 @@
 id: CB-9
 title: CrashBang! check every mode against the design, then riding feel
-status: doing
+status: done
 priority: P2
 assignee: skate-gamedev
 deps: CB-8

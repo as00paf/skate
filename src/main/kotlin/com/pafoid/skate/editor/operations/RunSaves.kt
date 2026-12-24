@@ -34,7 +34,8 @@ object RunSaves {
         engine.systemManager.getSystem<AchievementToastSystem>()?.queue?.clear()
         engine.systemManager.getSystem<QuestUiSystem>()?.queue?.clear()
         val empty = SaveGame()
-        listOf(engine.achievements, engine.quests, engine.currency, engine.shops).forEach { it.read(empty) }
+        listOf(engine.achievements, engine.quests, engine.skills, engine.currency, engine.shops)
+            .forEach { it.read(empty) }
     }
 
     /** Deletes a folder [redirect] made, after its engine is destroyed (which may write a last save). */

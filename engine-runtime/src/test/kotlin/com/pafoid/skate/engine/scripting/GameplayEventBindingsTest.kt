@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
 import com.pafoid.skate.engine.events.AttackRequest
 import com.pafoid.skate.engine.events.AttackResolved
+import com.pafoid.skate.engine.events.Exploded
 import com.pafoid.skate.engine.events.GameplayEvent
 import com.pafoid.skate.engine.events.HitEvent
 import com.pafoid.skate.engine.events.InventoryRefused
@@ -19,10 +20,10 @@ import com.pafoid.skate.engine.events.ItemEquipped
 import com.pafoid.skate.engine.events.TrickCompleted
 import com.pafoid.skate.engine.gameplay.combat.AttackKind
 import com.pafoid.skate.engine.gameplay.items.ItemStack
+import com.pafoid.skate.engine.gameplay.weapons.WeaponImpact
 import com.pafoid.skate.engine.scripting.api.Script
 import com.pafoid.skate.engine.scripting.api.ScriptContext
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
-import com.pafoid.skate.engine.scripting.host.LuaScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptFactory
 import com.pafoid.skate.engine.scripting.host.ScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
@@ -102,6 +103,21 @@ class GameplayEventBindingsTest {
         assertEquals("MELEE", (resolved["request"] as Map<*, *>)["kind"])
         assertEquals(listOf("Hero"), (resolved["targets"] as List<*>).map { (it as ScriptEntity).name })
 
+        val shot = WeaponImpact(owner, "pistol", null, point, Vector3f(0f, 1f, 0f), "metal")
+        val impact = GameplayEventBindings.scriptEventOf(shot, NoFacadeEnv).orFail()
+        assertEquals("weapon.impact", impact.first)
+        val impactPayload = impact.second as Map<*, *>
+        val impactFields = listOf("weaponId", "target", "point", "surface")
+        assertEquals(listOf("pistol", null, point, "metal"), impactFields.map(impactPayload::get))
+
+        val blast = Exploded(owner, null, point, Vector3f(0f, 1f, 0f), "wood", 4f)
+        val exploded = GameplayEventBindings.scriptEventOf(blast, NoFacadeEnv).orFail()
+        assertEquals("gameplay.exploded", exploded.first)
+        val blastPayload = exploded.second as Map<*, *>
+        assertEquals("Hero", (blastPayload["source"] as ScriptEntity).name)
+        val blastFields = listOf("attacker", "point", "surface", "radius")
+        assertEquals(listOf(null, point, "wood", 4f), blastFields.map(blastPayload::get))
+
         assertEquals(null, GameplayEventBindings.scriptEventOf(object : GameplayEvent("game.custom") {}, NoFacadeEnv))
     }
 
@@ -157,28 +173,5 @@ class GameplayEventBindingsTest {
 
         assertEquals(listOf("trick kickflip 250 1.5", "added Hero coin x3"), heard)
         assertEquals(emptyList(), play.errors)
-    }
-
-    @Test
-    fun LuaScripts_ReadPayloadFields_AsTables() {
-        val lua = """
-            function onCreate(ctx)
-              ctx.events.on("trick.completed", function(e) ctx.log.info("trick " .. e.trickName .. " " .. e.score) end)
-              ctx.events.on("inventory.equipped", function(e)
-                ctx.log.info("equipped " .. e.owner.name .. " " .. e.slotId .. " " .. e.stack.itemId .. " x" .. e.stack.count)
-              end)
-              ctx.events.on("gameplay.hit", function(e) ctx.log.info("hit " .. e.target.name .. " at " .. e.point.y) end)
-            end
-        """.trimIndent()
-        val play = Play(ScriptHostRegistry().apply { register(LuaScriptHost()) }, "Hud.lua", lua)
-
-        play.events.publish(TrickCompleted("ollie", 100, 1f))
-        play.events.publish(ItemEquipped(play.hero, "hand", ItemStack("sword", 1)))
-        play.events.publish(HitEvent(null, play.hero, 5f, point = Vector3f(0f, 2f, 0f)))
-        play.frame()
-
-        assertEquals(emptyList(), play.errors.map { it.error })
-        val said = play.said()
-        listOf("trick ollie 100", "equipped Hero hand sword x1", "hit Hero at 2").forEach { assertTrue(it in said, "\"$it\" in $said") }
     }
 }

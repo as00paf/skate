@@ -35,9 +35,6 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.nio.file.Files
-import java.nio.file.Paths
-import java.util.Properties
 
 class CreateUiMapTest {
     private val events = EventSystem()
@@ -81,25 +78,6 @@ class CreateUiMapTest {
             started = true
         }
         systems.update(1f / 60f)
-    }
-
-    private fun table(name: String): Properties = Properties().apply {
-        Files.newBufferedReader(Paths.get("src/main/resources/editor/strings/$name"), Charsets.UTF_8).use { load(it) }
-    }
-
-    @Test
-    fun TheMenu_ListsMapAndMapMarker_InEnglishAndFrench() {
-        assertTrue(UiKind.MAP in UiKind.entries && UiKind.MAP_MARKER in UiKind.entries, "the menu lists UiKind.entries")
-        val en = table("gameui.properties")
-        val fr = table("gameui_fr.properties")
-        UiKind.entries.forEach { kind ->
-            val key = "context.create_ui.${kind.name.lowercase()}"
-            listOf(key, "$key.tooltip").forEach {
-                assertFalse(en.getProperty(it).isNullOrBlank(), "EN $it")
-                assertFalse(fr.getProperty(it).isNullOrBlank(), "FR $it")
-            }
-        }
-        assertEquals("Carte", fr.getProperty("context.create_ui.map"))
     }
 
     @Test

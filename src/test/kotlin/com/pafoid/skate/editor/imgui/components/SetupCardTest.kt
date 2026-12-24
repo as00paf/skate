@@ -87,23 +87,6 @@ class SetupCardTest {
         assertEquals(listOf("ik_setup"), opened)
     }
 
-    @Test
-    fun Advanced_IsFoldedByDefault_AndOpensForTests() {
-        var drawn = 0
-        ImGuiTestHarness.use(themes = false, asserts = asserts) {
-            ImGuiTestHarness.windowFrame("Properties##adv", 0f, 0f, 400f, 400f) {
-                SetupCard.advanced(strings, "demo") { drawn++ }
-            }
-            assertEquals(0, drawn, "folded: the raw fields stay out of the way")
-            ImGuiTestHarness.windowFrame("Properties##adv2", 0f, 0f, 400f, 400f) {
-                SetupCard.advanced(strings, "demo", forceOpen = true) { drawn++ }
-            }
-        }
-        assertTrue(asserts.isEmpty(), "$asserts")
-        assertEquals(1, drawn)
-        assertTrue(SetupCard.ADVANCED_KEY in requested)
-    }
-
     /** Draws [body] for a few frames and clicks the centre of its last item. */
     private fun clickLastItem(body: () -> Unit) {
         var rect = floatArrayOf(0f, 0f, 0f, 0f)

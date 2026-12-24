@@ -33,6 +33,9 @@
 | `audio.editReverbZone` | edit | skate-audio | A Reverb Zone's preset, radius, priority and levels |
 | `cache.clear` | file | skate-project | Deletes the project's import cache (.skate/cache/import): every cooked entry and its index; always safe, the next imports cook again |
 | `cache.stats` | query | skate-project | Reports the project's import cache (.skate/cache/import): its path, entries and bytes, per kind, and its size budget |
+| `cloth.applyPreset` | edit | skate-physics | Sets every cloth setting of a ClothComponent, or of an equipment item's file, to a preset, as one undo step |
+| `cloth.inspect` | query | skate-physics | Builds the cloth of an entity's ClothComponent, of the items a character wears, or of an item file (on the garment's own skeleton, so its collider bones are not checked), and reports particles, pinned bones, constraints, palette bones against the phones' limit, and problems such as no vertices below the cut |
+| `cloth.rebuild` | query | skate-physics | Rebuilds the cloth of an entity's ClothComponent (rest lengths from its scale now) or puts the cloth items a character wears on again from their files, then reports as cloth.inspect does |
 | `code.build` | file | skate-scripting | Compiles the game module (Code/**/*.kt) now and loads it; returns ok, key, entry, errors (path, line, column, message) and millis |
 | `code.status` | query | skate-scripting | The state of Code/: ok, the loaded game module (key, entry, last build errors, errors and failed systems of the last run), what it registered (components, presets, item sets, prediction models; systems, options and event handlers while it plays) and the project scripts (.kts, .lua, .ts) with their state (loaded or failed), errors and registrations |
 | `component.add` | edit | skate-scenes | Adds a component (and the components it requires) to an entity or a scene |
@@ -167,6 +170,12 @@
 | `script.setPath` | edit | skate-scripting | The script file a Script component runs |
 | `shop.define` | edit | skate-scenes | Replaces the game's shops with a whole set ({"shops": [...]}, as the .shops file holds it) and writes the file; refused when invalid; one undo step |
 | `shop.list` | query | skate-scenes | The game's shops with their entries: item, price, stock left and sell-back share |
+| `skills.define` | edit | skate-scenes | Replaces the game's skill trees with a whole skill set ({"trees": [...], "skills": [...], "levels": {...}}, as the .skills file holds it) and writes the file; refused with the reasons when invalid; ranks of a removed skill are dropped and their points returned; one undo step |
+| `skills.grant` | edit | skate-scenes | Gives a profile XP, points, or one rank of a skill for free and without its requirements; at least one of them; one undo step |
+| `skills.list` | query | skate-scenes | The game's skill trees and skills, with a profile's level, XP, points and ranks; 'refusal' says why the next rank cannot be unlocked (unknown\|max_rank\|excluded\|locked_by_skill\|level\|quest\|points) and is left out when it can |
+| `skills.refund` | edit | skate-scenes | Takes back the last bought rank of a skill for the points it cost; refused for a granted rank and while another unlocked skill needs it; one undo step |
+| `skills.reset` | edit | skate-scenes | Clears a profile: its level, XP, points, ranks, slots and cooldowns; one undo step |
+| `skills.unlock` | edit | skate-scenes | Buys the next rank of a skill with a profile's points, under the rules of the game; one undo step |
 | `stats.list` | query | skate-scenes | An entity's stats (base, final value, bounds) and the live modifiers with their remaining time |
 | `stats.modify` | edit | skate-scenes | Adds a live modifier to a stat (op ADD\|PERCENT_ADD\|MULTIPLY, optional duration in seconds), or with no op removes every modifier of the source; one undo step |
 | `stats.set` | edit | skate-scenes | Defines a stat or changes its base, bounds or derivation (derivedFrom, factor); one undo step |

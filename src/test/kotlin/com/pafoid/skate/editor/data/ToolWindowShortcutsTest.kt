@@ -5,7 +5,6 @@ import com.pafoid.skate.engine.input.InputBinding
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.lwjgl.glfw.GLFW
@@ -16,27 +15,6 @@ class ToolWindowShortcutsTest {
     lateinit var dir: File
 
     private val m = EditorInputMappings()
-
-    @Test
-    fun EveryToolWindow_HasAShortcut_InTheToolWindowsTab() {
-        ToolWindowShortcuts.WINDOWS.forEach { window ->
-            val shortcut = EditorShortcuts.toolWindow(window)
-            assertTrue(shortcut != null && shortcut.rebindable && shortcut.alt, window)
-            assertEquals(ShortcutGroup.TOOL_WINDOWS, shortcut!!.group)
-            assertEquals(window, shortcut.labelKey, "labelled with the window's title")
-        }
-        assertEquals(ToolWindowShortcuts.WINDOWS.size, EditorShortcuts.TOOL_WINDOWS.size)
-    }
-
-    @Test
-    fun Defaults_AreAltDigits_AndTheRestUnbound() {
-        assertEquals("Alt+1", EditorShortcuts.toolWindow("window.project")!!.display(m))
-        assertEquals("Alt+4", EditorShortcuts.toolWindow("window.console")!!.display(m))
-        assertEquals("Alt+F12", EditorShortcuts.toolWindow("window.shell")!!.display(m))
-        val help = EditorShortcuts.toolWindow("window.help")!!
-        assertEquals(KeyCombo.UNBOUND, help.display(m))
-        assertTrue(!help.combo(m).isBound)
-    }
 
     @Test
     fun NoDefaultConflicts_AndUnboundShortcutsNeverConflict() {

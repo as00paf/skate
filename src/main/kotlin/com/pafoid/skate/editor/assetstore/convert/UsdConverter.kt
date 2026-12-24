@@ -6,8 +6,8 @@ import com.pafoid.skate.editor.tools.external.BlenderInstall
 import com.pafoid.skate.editor.tools.external.BlenderLocator
 import com.pafoid.skate.editor.tools.external.ProcessResult
 import com.pafoid.skate.editor.tools.external.ProcessRunner
+import com.pafoid.skate.engine.assets.serialization.lenientJson
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.io.File
@@ -57,9 +57,7 @@ data class UsdConversionReport(
             missingImages.map { "Missing texture: $it" }
 
     companion object {
-        private val json = Json { ignoreUnknownKeys = true }
-
-        fun decode(text: String): UsdConversionReport = json.decodeFromString(serializer(), text)
+        fun decode(text: String): UsdConversionReport = lenientJson.decodeFromString(serializer(), text)
     }
 }
 

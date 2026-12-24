@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.gameplay.navigation.NavAgentStatus
 import com.pafoid.skate.engine.gameplay.navigation.NavDebugDraw
 import com.pafoid.skate.engine.gameplay.navigation.NavGrid
 import com.pafoid.skate.engine.gameplay.navigation.NavPath
+import com.pafoid.skate.engine.gameplay.stats.BuiltInStats
 import com.pafoid.skate.engine.getComponent
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -77,7 +78,8 @@ class NavAgentSystem(
             state.pending = null
         }
         val path = state.path
-        val blocked = path != null && state.sinceRepath >= MIN_REPATH_INTERVAL && grid.spanAt(position) >= 0 &&
+        val blocked = !path?.points.isNullOrEmpty() && state.sinceRepath >= MIN_REPATH_INTERVAL &&
+            grid.spanAt(position) >= 0 &&
             !grid.raycast(position, path.points[state.corner.coerceAtMost(path.points.lastIndex)])
         val repath = state.pending == null && (
             path == null || blocked || state.sinceRepath >= agent.repathInterval ||
@@ -104,11 +106,11 @@ class NavAgentSystem(
         val preferred = Vector3f(points[state.corner]).sub(position).setComponent(1, 0f)
         if (preferred.lengthSquared() > 1e-8f) preferred.normalize(maxSpeed)
         val neighbors = all.filter { it !== me && flat(it.position, position) <= agent.neighborDistance }.map { it.avoidance }
-        val onFloor = grid.spanAt(position) >= 0
+        val span = grid.spanAt(position)
         val velocity = Avoidance.choose(
             me.avoidance, preferred, maxSpeed, neighbors, agent.avoidanceTime,
             speeds = if (agent.mode == NavAgentMode.KINEMATIC) KINEMATIC_SPEEDS else CHARACTER_SPEEDS,
-            allowed = { v -> !onFloor || grid.raycast(position, scratch.set(position).fma(LOOKAHEAD, v)) },
+            allowed = { v -> span < 0 || reaches(grid, span, position, scratch.set(position).fma(LOOKAHEAD, v)) },
         )
         state.velocity.set(velocity)
         when (agent.mode) {
@@ -116,6 +118,9 @@ class NavAgentSystem(
             NavAgentMode.KINEMATIC -> move(me, grid, velocity, dt)
         }
     }
+
+    private fun reaches(grid: NavGrid, span: Int, from: Vector3f, to: Vector3f): Boolean =
+        grid.walkLine(span, from.x, from.z, to.x, to.z) >= 0
 
     private fun halt(me: Live, status: NavAgentStatus) {
         me.agent.status = status
@@ -153,7 +158,9 @@ class NavAgentSystem(
 
     private fun maxSpeed(me: Live): Float = when (me.agent.mode) {
         NavAgentMode.KINEMATIC -> me.agent.speed
-        NavAgentMode.CHARACTER -> me.go.getComponent<LocomotionComponent>()?.let { if (me.agent.run) it.runSpeed else it.walkSpeed } ?: me.agent.speed
+        NavAgentMode.CHARACTER -> me.go.getComponent<LocomotionComponent>()?.let {
+            (if (me.agent.run) it.runSpeed else it.walkSpeed) * BuiltInStats.factor(me.go, BuiltInStats.MOVE_SPEED)
+        } ?: me.agent.speed
     }
 
     private fun positionOf(go: GameObject): Vector3f = CharacterBodies.positionOf(go)

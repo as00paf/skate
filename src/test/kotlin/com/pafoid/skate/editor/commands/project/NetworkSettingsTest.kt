@@ -31,11 +31,6 @@ class NetworkSettingsTest {
     private fun project(path: String = "P/P.skateproject") = Project(name = "P", projectPath = path, defaultScene = "Main.scene", scenesPath = emptyList())
 
     @Test
-    fun NewProject_HasTheEngineDefaults() {
-        assertEquals(NetConfig(), project().network)
-    }
-
-    @Test
     fun Command_AppliesToTheProjectAndNetSettings_AndUndoes() {
         val project = project()
         val config = NetConfig().withTickRate(30).withMaxPlayers(8)

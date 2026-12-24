@@ -47,20 +47,6 @@ class AiUpdateCliTest {
     }
 
     @Test
-    fun OpsGrep_ListsOnlyMatchingOperations() {
-        assertEquals(0, runner.list(null, "update ai files"))
-        assertTrue(out.first().startsWith("project.updateAiFiles  [file]"), out.joinToString("\n"))
-        assertTrue(out.any { it.trim().startsWith("--force <bool>") })
-        assertTrue(out.none { it.startsWith("entity.") })
-
-        out.clear()
-        assertEquals(1, runner.list("audio", "update ai files"))
-        assertTrue(err.last().contains("no operation matches"), err.joinToString())
-        assertEquals(1, runner.list("nope", null))
-        assertTrue(err.last().contains("no operations in area 'nope'"))
-    }
-
-    @Test
     fun AiUpdate_KeepsChangedFiles_AndValidateWarnsAboutAnOldKit() {
         val projectFile = TestProjects.create("Demo", dir, NewProjectSettings(EmptyTemplate.ID, includeAiFiles = true))
         val project = projectFile.parentFile

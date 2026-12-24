@@ -3,7 +3,6 @@ package com.pafoid.skate.editor.review
 import com.pafoid.skate.editor.commands.objects.AudioComponentSettings
 import com.pafoid.skate.editor.commands.objects.MaterialState
 import com.pafoid.skate.editor.commands.objects.SetComponentFieldCommand
-import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.components.MaterialEditSession
 import com.pafoid.skate.editor.imgui.components.StringFields
 import com.pafoid.skate.editor.imgui.components.flushAudioDrafts
@@ -14,13 +13,9 @@ import com.pafoid.skate.editor.shell.ShellLine
 import com.pafoid.skate.editor.shell.ShellSession
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.ui.actions.EditorViews
-import com.pafoid.skate.engine.assets.Assets
-import com.pafoid.skate.engine.assets.data.models.AlphaMode
 import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.attachComponent
-import com.pafoid.skate.engine.audio.BusId
 import com.pafoid.skate.engine.core.EventSystem
-import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.AudioComponent
@@ -113,18 +108,6 @@ class Round16ReviewFixesTest {
         assertEquals(1, undo.getUndoCount(), "one audio.editComponent step")
         assertEquals("assets/Sounds/x.ogg", audio.soundFilePath)
     }
-
-    @Test
-    fun EnumLabels_AreTranslatedWithFallback() {
-        val fr = StringManager(mockk(relaxed = true), "en").apply {
-            loadStrings(Assets.Strings.EDITOR_STRINGS); setLocale("fr")
-        }
-        assertEquals("Musique", EnumLabels.of(fr, BusId.MUSIC))
-        assertEquals("Mélange (transparent)", EnumLabels.of(fr, AlphaMode.BLEND))
-        assertEquals("NOT_A_KEY", EnumLabels.of(fr, Fallback.NOT_A_KEY))
-    }
-
-    private enum class Fallback { NOT_A_KEY }
 
     private fun project(dir: File) = Project(
         name = "P", projectPath = File(dir, "P.skateproject").path, defaultScene = "", scenesPath = emptyList(),

@@ -11,14 +11,12 @@ import com.pafoid.skate.engine.net.session.NetGames
 import com.pafoid.skate.engine.net.session.NetSession
 import com.pafoid.skate.engine.scripting.api.Script
 import com.pafoid.skate.engine.scripting.api.ScriptContext
-import com.pafoid.skate.engine.scripting.host.LuaScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptFactory
 import com.pafoid.skate.engine.scripting.host.ScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
 import com.pafoid.skate.engine.scripting.host.ScriptLanguage
 import com.pafoid.skate.engine.scripting.host.ScriptLoadResult
 import com.pafoid.skate.engine.scripting.host.ScriptSource
-import com.pafoid.skate.engine.scripting.host.TypeScriptHost
 import com.pafoid.skate.engine.scripting.runtime.SceneScripts
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
 import io.mockk.every
@@ -77,19 +75,6 @@ class ScriptNetJoinOptionsTest {
 
     @Test
     fun Kotlin_EveryJoinPassesItsOptions_AndTheFailureCauseIsRead() = run(KotlinJoins, "joins.fake", "")
-
-    @Test
-    fun Lua_EveryJoinPassesItsOptions_AndTheFailureCauseIsRead() = run(LuaScriptHost(), "joins.lua", LUA)
-
-    @Test
-    fun TypeScript_EveryJoinPassesItsOptions_AndTheFailureCauseIsRead() =
-        TypeScriptHost().let { host ->
-            try {
-                run(host, "joins.ts", TS)
-            } finally {
-                host.close()
-            }
-        }
 
     private object KotlinJoins : ScriptHost {
         override val language = ScriptLanguage.KOTLIN

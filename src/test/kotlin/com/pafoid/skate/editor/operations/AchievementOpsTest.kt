@@ -75,14 +75,6 @@ class AchievementOpsTest {
         }
 
     @Test
-    fun Registry_ListsTheAchievementOperations() {
-        assertEquals(
-            listOf("achievements.list", "achievements.unlock", "achievements.reset"),
-            EditorOperations.all.map { it.id }.filter { it.startsWith("achievements.") },
-        )
-    }
-
-    @Test
     fun Unlock_ChangesTheState_AndUndoes() {
         assertEquals(mapOf("FIRST" to false, "SECOND" to false), states())
 

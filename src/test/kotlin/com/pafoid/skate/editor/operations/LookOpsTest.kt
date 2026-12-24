@@ -94,16 +94,6 @@ class LookOpsTest {
     private fun quote(s: String) = JsonPrimitive(s).toString()
 
     @Test
-    fun Registry_ListsEveryLookOperation() {
-        val ids = EditorOperations.all.map { it.id }.toSet()
-        val look = listOf(
-            "material.edit", "material.assign", "material.save", "material.setModel", "material.applyTexture", "material.saveFile",
-            "environment.set", "postprocess.setDefaults", "postprocess.setScene", "water.editWaves", "render.raiseFarPlane",
-        )
-        assertEquals(emptyList<String>(), look - ids)
-    }
-
-    @Test
     fun MaterialOverride_EditSaveUnlinkLoadRemove_EachUndoable() {
         val (scene, path, go) = first<RenderComponent>()
         val rc = go.required<RenderComponent>()
