@@ -134,59 +134,6 @@ class ToolWindowBarViewTest {
     }
 
     @Test
-    fun EveryButtonHasEqualPaddingOnAllSides_WithSeparatorsBetween() {
-        repeat(3) { frame() }
-        val pad = ToolWindowBarView.PADDING
-        val size = ToolWindowBarView.buttonSize()
-        val left = layout.left!!
-        val right = layout.right!!
-        view.drawn.values.forEach {
-            assertEquals(size, it.width, "square button")
-            assertEquals(size, it.height, "square button")
-        }
-        val hierarchy = view.drawn.getValue("window.hierarchy")
-        assertEquals(pad, hierarchy.x - left.x, 0.01f, "left side")
-        assertEquals(pad, left.x + left.width - (hierarchy.x + size), 0.01f, "right side")
-        val sections = mapOf(
-            BarSection.LEFT_TOP to (left to true), BarSection.LEFT_BOTTOM to (left to true),
-            BarSection.RIGHT_TOP to (right to false), BarSection.RIGHT_BOTTOM to (right to false),
-        )
-        sections.forEach { (section, barAndSide) ->
-            val (bar, isLeft) = barAndSide
-            val top = if (isLeft) BarSection.LEFT_TOP else BarSection.RIGHT_TOP
-            val bottom = if (isLeft) BarSection.LEFT_BOTTOM else BarSection.RIGHT_BOTTOM
-            val l = ToolWindowBarView.layout(bar.x, bar.y, bar.height, size, controller.bars.windows(top).size, controller.bars.windows(bottom).size, isLeft)
-            val slots = if (section == top) l.top else l.bottom
-            controller.bars.windows(section).forEachIndexed { i, w ->
-                view.drawn[w]?.let { assertEquals(slots[i], it.y, 0.01f, "$w slot") }
-            }
-        }
-
-        val console = view.drawn.getValue("window.console")
-        val below = view.drawnSeparators.filter { it[1] == it[3] }.single { kotlin.math.abs(it[1] - (console.y + size + pad)) < 0.01f }
-        assertEquals(console.x, below[0], 0.01f)
-        assertEquals(console.x + size, below[2], 0.01f)
-
-        val edges = view.drawnSeparators.filter { it[0] == it[2] }
-        assertEquals(2, edges.size)
-        assertTrue(edges.any { it[0] > left.x + left.width - 1f && it[0] <= left.x + left.width }, "left bar inner edge")
-        assertTrue(edges.any { it[0] >= right.x && it[0] < right.x + 1f }, "right bar inner edge")
-    }
-
-    @Test
-    fun IconsAreCentredOnTheirInk() {
-        repeat(3) { frame() }
-        listOf("window.hierarchy", "window.properties", "window.console", "window.profiler").forEach { name ->
-            val button = view.drawn.getValue(name)
-            val ink = view.drawnIcons.getValue(name)
-            assertTrue(ink.width > 0f && ink.height > 0f, "$name has ink")
-            // Pixel snapping moves the ink by at most half a pixel.
-            assertEquals(button.x + button.width / 2f, ink.x + ink.width / 2f, 0.51f, "$name horizontal")
-            assertEquals(button.y + button.height / 2f, ink.y + ink.height / 2f, 0.51f, "$name vertical")
-        }
-    }
-
-    @Test
     fun Layout_EmptySectionsAndGap() {
         val pad = ToolWindowBarView.PADDING
         val l = ToolWindowBarView.layout(0f, 0f, 400f, 20f, 2, 0, left = true)

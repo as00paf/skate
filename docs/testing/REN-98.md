@@ -16,7 +16,7 @@ Automated:
   GL ES 3.0 (worst-case packing: a vec4 per matrix column and per array element).
 - `ShadowMatrixUboTest`: packing order, one upload for many programs, re-upload on change, block backed with shadows
   off.
-- `ShadowMatrixBlockGpuTest`: the showcase shadow area on GL, GL ES 3.2 and bare GL ES 3.0; the shadow pass darkens
+- `ShadowMatrixBlockGpuTest` (deleted, [VK-27](VK-27.md)): the showcase shadow area on GL, GL ES 3.2 and bare GL ES 3.0; the shadow pass darkens
   1.4% of the frame on each, identical to master.
 - `GlesShowcaseParityGpuTest`: every showcase area, GL ES against GL.
 

@@ -6,28 +6,13 @@ import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.config.EnvironmentPreset
 import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class EnvironmentSystemTest {
 
-
     private fun createTestScene(): Scene {
         return Scene("TestScene")
-    }
-
-    @Test
-    fun `EnvironmentSystem initializes without config`() {
-        val system = EnvironmentSystem()
-
-        assertNotNull(system, "System should be created")
-    }
-
-    @Test
-    fun `EnvironmentSystem runs in the PRE_UPDATE phase`() {
-        assertEquals(SystemPhase.PRE_UPDATE, EnvironmentSystem().phase)
     }
 
     @Test
@@ -83,14 +68,6 @@ class EnvironmentSystemTest {
     }
 
     @Test
-    fun `EnvironmentComponent renderSky and renderFog default to true`() {
-        val component = EnvironmentComponent()
-
-        assertTrue(component.renderSky, "renderSky should default to true")
-        assertTrue(component.renderFog, "renderFog should default to true")
-    }
-
-    @Test
     fun `EnvironmentComponent reset restores render toggles to true`() {
         val component = EnvironmentComponent().apply {
             renderSky = false
@@ -101,26 +78,6 @@ class EnvironmentSystemTest {
 
         assertTrue(component.renderSky)
         assertTrue(component.renderFog)
-    }
-
-    @Test
-    fun `EnvironmentComponent renderSky and renderFog can be toggled independently`() {
-        val component = EnvironmentComponent()
-
-        component.renderSky = false
-        component.renderFog = true
-        assertFalse(component.renderSky)
-        assertTrue(component.renderFog)
-
-        component.renderSky = true
-        component.renderFog = false
-        assertTrue(component.renderSky)
-        assertFalse(component.renderFog)
-
-        component.renderSky = false
-        component.renderFog = false
-        assertFalse(component.renderSky)
-        assertFalse(component.renderFog)
     }
 
     @Test

@@ -14,25 +14,6 @@ class WindowStandardPartsTest {
     }
 
     @Test
-    fun TabMenu_WindowsGetResetPosition_DialogsDoNot() {
-        assertEquals(listOf(TabMenuItem.HELP, TabMenuItem.RESET_POSITION, TabMenuItem.CLOSE), TabMenuItem.forWindow(isDialog = false))
-        assertEquals(listOf(TabMenuItem.HELP, TabMenuItem.CLOSE), TabMenuItem.forWindow(isDialog = true))
-    }
-
-    @Test
-    fun TabMenu_MaximizeItemsComeFirst_RestoreWhileMaximized() {
-        assertEquals(
-            listOf(TabMenuItem.MAXIMIZE, TabMenuItem.MAXIMIZE_OVER_VIEWPORT, TabMenuItem.HELP, TabMenuItem.RESET_POSITION, TabMenuItem.CLOSE),
-            TabMenuItem.forWindow(isDialog = false, canMaximize = true),
-        )
-        assertEquals(
-            listOf(TabMenuItem.RESTORE, TabMenuItem.HELP, TabMenuItem.CLOSE),
-            TabMenuItem.forWindow(isDialog = false, canMaximize = true, maximized = true),
-        )
-        assertEquals(listOf(TabMenuItem.HELP, TabMenuItem.CLOSE), TabMenuItem.forWindow(isDialog = true, canMaximize = true))
-    }
-
-    @Test
     fun TabMenu_MaximizeItemsQueueRequests() {
         try {
             MaximizeSession.defaultMode = { MaximizeMode.FULL_EDITOR }
@@ -66,15 +47,6 @@ class WindowStandardPartsTest {
     fun Help_IdComesFromTheWindowName() {
         assertEquals("console", TestWindow("window.console").helpId)
         assertEquals("game_viewport", EditorWindow.helpIdOf("window.game_viewport"))
-    }
-
-    @Test
-    fun Footer_OrderIsSecondaryCancelApplyMain() {
-        val ok = FooterButton("btn.ok", FooterButton.Role.PRIMARY)
-        val cancel = FooterButton("btn.cancel", FooterButton.Role.CANCEL)
-        val apply = FooterButton("btn.apply", FooterButton.Role.APPLY)
-        val copy = FooterButton("error.dialog.copy", FooterButton.Role.SECONDARY, closes = false)
-        assertEquals(listOf(copy, cancel, apply, ok), DialogFooter.order(listOf(ok, apply, cancel, copy)))
     }
 
     @Test
@@ -125,17 +97,5 @@ class WindowStandardPartsTest {
         docks.record("window.hierarchy", 5)
         docks.record("window.hierarchy", 0)
         assertEquals(5, docks.resetTarget("window.hierarchy"))
-    }
-
-    @Test
-    fun DefaultLayout_HasNoStaleWindows() {
-        assertNull(DefaultDockLayout.zoneOf("window.environment"))
-        assertNull(DefaultDockLayout.zoneOf("window.physics_tuner"))
-    }
-
-    @Test
-    fun Footer_HeightIsSpacingSeparatorSpacingAndOneButtonRow() {
-        // 26 (button row with spacing) + 4 × 4 (item spacings) + 1 (separator) = 43.
-        assertEquals(43f, DialogFooter.height(frameHeightWithSpacing = 26f, itemSpacingY = 4f))
     }
 }

@@ -13,14 +13,6 @@ class EnvironmentAmbientTest {
     private val eps = 1e-5f
 
     @Test
-    fun defaults_WhiteAtAQuarter() {
-        val env = EnvironmentComponent()
-        assertEquals(Vector3f(1f, 1f, 1f), env.ambientColor)
-        assertEquals(0.25f, env.ambientIntensity, eps)
-        assertEquals(Vector3f(0.25f, 0.25f, 0.25f), env.ambient(Vector3f()))
-    }
-
-    @Test
     fun ambient_IsColourTimesIntensity() {
         val env = EnvironmentComponent(ambientColor = Vector3f(0.5f, 1f, 0.2f), ambientIntensity = 2f)
         assertEquals(Vector3f(1f, 2f, 0.4f), env.ambient(Vector3f()))

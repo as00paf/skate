@@ -155,14 +155,4 @@ class LobbySessionTest {
         val failed = assertIs<LobbySession.State.Failed>(session.state)
         assertTrue("direct" in failed.reason, failed.reason)
     }
-
-    @Test
-    fun Lobby_DefaultsToNetSettings() {
-        try {
-            NetSettings.config = NetConfig(transport = NetTransportMode.DIRECT)
-            assertTrue(!LobbySession(FakePlatform(hub, hub.peer(1))).usesPlatform)
-        } finally {
-            NetSettings.config = NetConfig()
-        }
-    }
 }

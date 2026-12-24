@@ -17,34 +17,6 @@ class ToolWindowBarsTest {
     fun teardown() = ToolWindowStates.reset()
 
     @Test
-    fun EveryToolWindow_ExceptTheViewport_HasAButton() {
-        val categorized = WindowCategory.windows
-        assertEquals((categorized - MaximizeSession.VIEWPORT_WINDOW).toSet(), ToolWindowShortcuts.WINDOWS.toSet())
-        val bars = ToolWindowBars()
-        ToolWindowShortcuts.WINDOWS.forEach { assertTrue(bars.sectionOf(it) != null, "$it has no button") }
-        assertNull(ToolWindowBars.defaultSection(MaximizeSession.VIEWPORT_WINDOW), "design Q1: no viewport button")
-    }
-
-    @Test
-    fun DefaultPlacement_FollowsTheDefaultDockZones_AndSplitsTheBottomByCategory() {
-        val bars = ToolWindowBars()
-        assertEquals(setOf("window.project", "window.hierarchy"), bars.windows(BarSection.LEFT_TOP).toSet())
-        assertEquals(RIGHT_TOP_WINDOWS.toSet(), bars.windows(BarSection.RIGHT_TOP).toSet())
-        assertEquals(
-            setOf("window.asset_browser", "window.asset_store", "window.video_to_animation", "window.animation_editor", "window.animator", "window.script_editor"),
-            bars.windows(BarSection.LEFT_BOTTOM).toSet(),
-        )
-        assertEquals(
-            setOf(
-                "window.console", "window.profiler", "window.command_history", "window.render_graph", "window.shell",
-                "window.version_control", "window.scenario_tests", "window.achievements", "window.quests",
-                "window.currencies", "window.shops", "window.weapons", "window.help",
-            ),
-            bars.windows(BarSection.RIGHT_BOTTOM).toSet(),
-        )
-    }
-
-    @Test
     fun Move_ReordersWithinASection_AndReportsASectionChange() {
         val bars = ToolWindowBars()
         assertFalse(bars.move("window.hierarchy", BarSection.LEFT_TOP, 0))

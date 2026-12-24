@@ -177,17 +177,15 @@ class TerrainRenderer(
                     resident.orderStale = true
                 }
             }
-            uploads.removeIf { item -> item.resident === resident && item.data !in keep }
             for (data in current) {
                 val existing = resident.chunks[data]
                 if (existing != null && !data.dirty) continue
                 // Streamed chunks upload within the frame budget; the far field covers them meanwhile
                 if (runtime.streamed) {
-                    if (!uploads.contains(Upload(resident, data, chunkLayout.chunksPerSide))) {
-                        uploads.add(Upload(resident, data, chunkLayout.chunksPerSide), uploadBytes(resident))
-                    }
+                    uploads.add(Upload(resident, data, chunkLayout.chunksPerSide), uploadBytes(resident))
                 } else upload(resident, data, chunkLayout.chunksPerSide)
             }
+            uploads.removeIf { item -> item.resident === resident && item.data !in keep }
             resident.version = runtime.version
             refreshLayers(resident, draw.terrain)
             if (!runtime.streamed) {
@@ -210,10 +208,11 @@ class TerrainRenderer(
         return resident.ordered
     }
 
-    /** Equal when it is the same chunk object of the same terrain. */
+    /** Equal when it is for the same cell of the same terrain, whichever chunk object fills it. */
     private class Upload(val resident: Resident, val data: TerrainChunkData, val chunksPerSide: Int) {
-        override fun equals(other: Any?) = other is Upload && other.resident === resident && other.data === data
-        override fun hashCode() = System.identityHashCode(data)
+        private val cell = data.cz * chunksPerSide + data.cx
+        override fun equals(other: Any?) = other is Upload && other.resident === resident && other.cell == cell
+        override fun hashCode() = 31 * System.identityHashCode(resident) + cell
     }
 
     private val uploads = StreamingUploadQueue<Upload>()

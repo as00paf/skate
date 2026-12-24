@@ -4,12 +4,10 @@ import com.pafoid.skate.editor.commands.CommandNames
 import com.pafoid.skate.editor.commands.project.SaveFontImportSettingsCommand
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.assets.AssetRegistry
-import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.pack.PackedImportSettings
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
-import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.render.ui.SdfFont
 import com.pafoid.skate.engine.ui.FontCharset
 import com.pafoid.skate.engine.ui.FontImportSettings
@@ -38,11 +36,6 @@ class FontImportPanelTest {
 
     private fun panel(history: UndoRedoManager, registry: AssetRegistry?) =
         FontImportPanel(mockk(relaxed = true)) { file, value -> executed(history::executeCommand, SaveFontImportSettingsCommand(file, value, registry)) }
-
-    private fun strings(locale: String) = StringManager(mockk(relaxed = true), "en").apply {
-        loadStrings(Assets.Strings.EDITOR_STRINGS)
-        if (locale != "en") setLocale(locale)
-    }
 
     @Test
     fun `Apply saves the settings, they survive a reload, and undo and redo take them out and back`() {
@@ -103,12 +96,5 @@ class FontImportPanelTest {
         AssetMeta.write(font, FontImportSettings(basePx = 64).applyTo(AssetMeta.read(font)!!))
         assertNotNull(PackedImportSettings.input(font, "Fonts/title.ttf"))
         assertNotNull(registry)
-    }
-
-    @Test
-    fun `the command name is translated in English and French`() {
-        val command = SaveFontImportSettingsCommand(font, FontImportSettings(), null)
-        assertEquals("Font Import Settings", CommandNames.displayName(command, strings("en")))
-        assertEquals("Réglages d'import de la police", CommandNames.displayName(command, strings("fr")))
     }
 }

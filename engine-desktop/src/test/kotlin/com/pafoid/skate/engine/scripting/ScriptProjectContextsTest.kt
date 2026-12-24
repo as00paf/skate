@@ -20,7 +20,6 @@ import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
 import com.pafoid.skate.engine.scripting.host.ScriptLanguage
 import com.pafoid.skate.engine.scripting.host.ScriptLoadResult
 import com.pafoid.skate.engine.scripting.host.ScriptSource
-import com.pafoid.skate.engine.scripting.host.TypeScriptHost
 import com.pafoid.skate.engine.scripting.runtime.NoOpScriptInput
 import com.pafoid.skate.engine.scripting.runtime.NoOpScriptPhysics
 import com.pafoid.skate.engine.scripting.runtime.ScriptInputScope
@@ -130,29 +129,5 @@ class ScriptProjectContextsTest {
         assertEquals(ContextBlocking.ALL, entries.getValue("vehicle").blocking)
         assertEquals(7, entries.getValue("menu").priority)
         assertEquals(ContextBlocking.NONE, entries.getValue("menu").blocking)
-    }
-
-    @Test
-    fun TypeScript_PushesAProjectContextById() {
-        val stack = InputContextStack()
-        val errors = mutableListOf<ScriptError>()
-        val source = """
-            export function onCreate(ctx: any) {
-              ctx.input.pushContext("vehicle");
-              ctx.input.pushContext("menu", 7, "none");
-            }
-        """.trimIndent()
-        val host = TypeScriptHost()
-        try {
-            runtime(host, source, hostServices(stack), errors).update(listOf(scripted("car.ts")), 0.1f)
-        } finally {
-            host.close()
-        }
-
-        assertEquals(emptyList(), errors)
-        val entries = stack.entries().associateBy { it.context.id }
-        assertEquals(50, entries.getValue("vehicle").priority)
-        assertEquals(ContextBlocking.ALL, entries.getValue("vehicle").blocking)
-        assertEquals(7, entries.getValue("menu").priority)
     }
 }

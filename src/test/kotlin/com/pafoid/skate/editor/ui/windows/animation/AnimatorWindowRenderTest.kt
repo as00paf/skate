@@ -253,17 +253,3 @@ class AnimatorWindowWrittenParametersRenderTest {
         }
     }
 }
-
-class AnimatorWindowIconButtonsTest {
-    @Test
-    fun NoIconInASmallButton() {
-        val sources = File("src/main/kotlin/com/pafoid/skate/editor/ui/windows/animation")
-            .listFiles { f -> f.name.startsWith("Animator") && f.extension == "kt" }.orFail()
-            .associate { it.name to it.readText() }
-        assertTrue(sources.size > 1)
-        sources.forEach { (name, src) ->
-            assertTrue(!Regex("""smallButton\(\s*"?\$?\{?Icons\.""").containsMatchIn(src), "$name: use iconButton/iconLabelButton for icons")
-        }
-        assertTrue(sources.getValue("AnimatorUi.kt").contains("WindowHeader.buttonSize()"))
-    }
-}

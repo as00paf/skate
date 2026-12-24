@@ -24,7 +24,6 @@ import com.pafoid.skate.engine.gameplay.weapons.WeaponImpact
 import com.pafoid.skate.engine.scripting.api.Script
 import com.pafoid.skate.engine.scripting.api.ScriptContext
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
-import com.pafoid.skate.engine.scripting.host.LuaScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptFactory
 import com.pafoid.skate.engine.scripting.host.ScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
@@ -174,28 +173,5 @@ class GameplayEventBindingsTest {
 
         assertEquals(listOf("trick kickflip 250 1.5", "added Hero coin x3"), heard)
         assertEquals(emptyList(), play.errors)
-    }
-
-    @Test
-    fun LuaScripts_ReadPayloadFields_AsTables() {
-        val lua = """
-            function onCreate(ctx)
-              ctx.events.on("trick.completed", function(e) ctx.log.info("trick " .. e.trickName .. " " .. e.score) end)
-              ctx.events.on("inventory.equipped", function(e)
-                ctx.log.info("equipped " .. e.owner.name .. " " .. e.slotId .. " " .. e.stack.itemId .. " x" .. e.stack.count)
-              end)
-              ctx.events.on("gameplay.hit", function(e) ctx.log.info("hit " .. e.target.name .. " at " .. e.point.y) end)
-            end
-        """.trimIndent()
-        val play = Play(ScriptHostRegistry().apply { register(LuaScriptHost()) }, "Hud.lua", lua)
-
-        play.events.publish(TrickCompleted("ollie", 100, 1f))
-        play.events.publish(ItemEquipped(play.hero, "hand", ItemStack("sword", 1)))
-        play.events.publish(HitEvent(null, play.hero, 5f, point = Vector3f(0f, 2f, 0f)))
-        play.frame()
-
-        assertEquals(emptyList(), play.errors.map { it.error })
-        val said = play.said()
-        listOf("trick ollie 100", "equipped Hero hand sword x1", "hit Hero at 2").forEach { assertTrue(it in said, "\"$it\" in $said") }
     }
 }

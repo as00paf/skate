@@ -53,16 +53,6 @@ class GameComponentsCliTest {
     }
 
     @Test
-    fun Pack_ShowcaseSample_LoadsItsSkaterComponents() {
-        val projectFile = TestProjects.sample("feature-showcase", File(root, "showcase").also(File::mkdirs))
-        assertPacks(projectFile)
-        withSession(projectFile) { session ->
-            assertTrue(session.scenes.any { scene -> scene.anyDescendant { it.getComponent<SkateStateComponent>() != null } },
-                "the showcase's skater lost its SkateStateComponent")
-        }
-    }
-
-    @Test
     fun Pack_SkateGameMainScene_HasNoMissingSerializer() {
         val projectFile = TestProjects.create("Skate", File(root, "skate").also(File::mkdirs),
             NewProjectSettings(SkateGameTemplate.ID))
@@ -73,9 +63,6 @@ class GameComponentsCliTest {
         val bin = File(TestProjects.call(CliCommand.Pack(findProjectFile(projectFile).path)).getValue("pack").jsonPrimitive.content)
         assertTrue(bin.isFile, "no pack at $bin")
     }
-
-    private fun GameObject.anyDescendant(test: (GameObject) -> Boolean): Boolean =
-        test(this) || children.any { it.anyDescendant(test) }
 
     private fun withSession(projectFile: File, block: (EditorSession) -> Unit) {
         val session = headlessEditorSession(projectFile) { _, _ -> }

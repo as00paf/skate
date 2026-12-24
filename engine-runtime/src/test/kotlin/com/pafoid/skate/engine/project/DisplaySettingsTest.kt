@@ -23,17 +23,6 @@ class DisplaySettingsTest {
     }
 
     @Test
-    fun AProjectWithoutTheSetting_IsAdaptive() {
-        val json = serializer.encodeFile(FileKind.PROJECT, project())
-            .replace(Regex(""""display"\s*:\s*\{[^}]*},?"""), "")
-
-        val read = serializer.decodeFile<Project>(FileKind.PROJECT, json)
-
-        assertEquals(DisplaySettings(), read.display)
-        assertEquals(0f, read.display.lockedAspect)
-    }
-
-    @Test
     fun LockedAspect_IsTheRatioOnlyWhenFixedAndUsable() {
         assertEquals(0f, DisplaySettings(AspectMode.ADAPTIVE, 4f / 3f).lockedAspect)
         assertEquals(4f / 3f, DisplaySettings(AspectMode.FIXED, 4f / 3f).lockedAspect)

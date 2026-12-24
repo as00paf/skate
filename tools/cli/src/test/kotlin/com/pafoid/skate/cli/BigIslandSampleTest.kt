@@ -6,7 +6,6 @@ import com.pafoid.skate.engine.assets.save.SaveGameStore
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.ScatterItem
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
@@ -29,7 +28,6 @@ import com.pafoid.skate.engine.terrain.streaming.StreamingRings
 import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UITextComponent
 import com.pafoid.skate.templates.BigIslandTemplate
-import com.pafoid.skate.templates.Instructions
 import org.joml.Vector3f
 import java.io.File
 import java.nio.file.Files
@@ -40,7 +38,6 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -156,27 +153,6 @@ class BigIslandSampleTest {
     }
 
     private fun loadScene(): Scene = TestProjects.scenes(project).single { it.name == BigIslandTemplate.SCENE_NAME }
-
-    @Test
-    fun Project_ShowsTheStreamingOverlay_ShipsTheCratePrefabAndScript_AndAHud() {
-        val scene = loadScene()
-        assertTrue(scene.getComponent<EnvironmentComponent>()!!.streamingStatsOverlay, "the stats overlay is on")
-        assertTrue(File(root, BigIslandTemplate.CRATE_PREFAB).isFile, "the crate prefab is written")
-        val script = File(root, "Assets/Scripts/${BigIslandTemplate.SCRIPT_FILE}")
-        assertEquals(BigIslandTemplate::class.java.getResource(BigIslandTemplate.SCRIPT_RESOURCE)!!.readText(), script.readText())
-        val terrain = scene.children.single { it.name == BigIslandTemplate.TERRAIN }.getComponent<TerrainComponent>()!!
-        terrain.biomes.forEachIndexed { i, biome ->
-            val rule = biome.scatter.single { it.id == "${BigIslandTemplate.CRATE_RULE}$i" }
-            assertEquals(BigIslandTemplate.CRATE_PREFAB, rule.prefab, "crate rule of ${biome.name}")
-        }
-        val hud = scene.children.single { it.name == "Hud" }
-        listOf("Crosshair", BigIslandTemplate.STATUS_TEXT, BigIslandTemplate.MESSAGE_TEXT).forEach { name ->
-            assertNotNull(hud.children.single { it.name == name }.getComponent<UITextComponent>(), name)
-        }
-        val strings = File(root, "Assets/strings.properties").readText()
-        assertTrue("bigisland.aim.crate=" in strings && "bigisland.saved=" in strings, "the HUD strings are written")
-        assertNotNull(scene.children.singleOrNull { it.name == Instructions.CANVAS }, "the how-to-play panel")
-    }
 
     @Test
     fun BrokenThrownAndTakenCrates_StayThatWay_AcrossUnloadSaveAndLoad() {

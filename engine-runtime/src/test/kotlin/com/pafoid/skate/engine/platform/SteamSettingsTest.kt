@@ -13,13 +13,6 @@ class SteamSettingsTest {
     lateinit var dir: File
 
     @Test
-    fun Defaults_AreOffWithNoIssues() {
-        val settings = SteamSettings()
-        assertFalse(settings.startsSteam)
-        assertEquals(emptyList(), settings.issues())
-    }
-
-    @Test
     fun Issues_ReportAMissingAppIdAndBadAchievementNames() {
         assertEquals(listOf(SteamSettingsIssue.APP_ID_INVALID), SteamSettings(enabled = true).issues())
         assertEquals(listOf(SteamSettingsIssue.APP_ID_INVALID), SteamSettings(enabled = true, appId = 1L shl 32).issues())

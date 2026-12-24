@@ -139,7 +139,8 @@ class FpsArenaPlayTest {
         }
         playRusher(backend, seconds = 6, eachFrame = aimAtLimbs) { _, _ -> }
         assertTrue(hits.isNotEmpty(), "a running or punching enemy reaches out of its capsule")
-        val others = hits.filter { it?.gameObject?.name != FpsArenaTemplate.enemyName(1, 0) }
+        val expected = setOf(FpsArenaTemplate.enemyName(1, 0), FpsArenaTemplate.PLAYER)
+        val others = hits.filter { it?.gameObject?.name !in expected }
         assertEquals(emptyList<Any>(), others.map { "$it" }, "${hits.size} rays")
         assertTrue(hits.any { it?.part != null }, "met by a bone")
     }

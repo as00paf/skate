@@ -198,7 +198,7 @@ Known GPU-tier setup (not a bug): `VulkanPresentGpuTest` needs the Khronos valid
 | BUG-008 | P2 | ANI | `engine/assets/AssetsManager.kt:72` | Only the first animation of a file is loaded. Repro: import FBX/glTF with several clips. |
 | BUG-009 | P2 | PHY | `engine/ecs/components/RagdollComponent.kt:9`, `physics3d/RagdollBuilder.kt` | Ragdoll builder flagged "check". Repro: enable ragdoll on a skeleton. |
 | BUG-010 | P2 | EDT | `engine/core/WindowController.kt:126` | "check if still works" (window behavior path). |
-| BUG-011 | P2 | GPL | `game/GameMain.kt:57` | Hard-coded `C:\workspace\skate_workspace\test\Builds` path; standalone game fails on other machines. Fixed: `GameBin` looks for `game.bin` via `-Dskate.bin`, next to the running jar, then in the working directory, and logs every path searched (AST-07, GPL-18); `GameLoggingAndPathsGuardTest` keeps paths and console output out of `game/` (GPL-08). |
+| BUG-011 | P2 | GPL | `game/GameMain.kt:57` | Hard-coded `C:\workspace\skate_workspace\test\Builds` path; standalone game fails on other machines. Fixed: `GameBin` looks for `game.bin` via `-Dskate.bin`, next to the running jar, then in the working directory, and logs every path searched (AST-07, GPL-18). |
 | BUG-012 | P2 | EDT | `editor/search/history/SearchHistory.kt:10` | `search_history.json` written to the CWD. |
 | BUG-013 | P2 | EDT | `editor/ui/handlers/EditorInputHandler.kt:124` | Rename shortcut does not focus the name field in the property window. |
 

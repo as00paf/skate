@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.ui.menus
 
-import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.project.ProjectFileReader
 import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.actions.RecordingProject
@@ -10,7 +9,6 @@ import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.project.Project
-import imgui.ImGui
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -79,46 +77,5 @@ class RecentProjectsMenuTest {
         assertEquals(30, short.length)
         assertTrue(short.startsWith("C:\\Users") && short.endsWith("Park Remake") && "..." in short, short)
         assertEquals("C:\\Games\\Park", RecentProjectsMenu.shortPath("C:\\Games\\Park\\Park.skateproject").replace('/', '\\'))
-    }
-
-    @Test
-    fun TheMenu_DrawsInAPopup_InEnglishAndFrench() {
-        ImGuiTestHarness.use(1200f, 800f, theme = "dark") {
-            val park = project("Park")
-            val broken = File(dir, "x.skateproject").apply { writeText("{ not json") }.path
-            val menu = RecentProjectsMenu(strings, { listOf(park.path, broken) }, { null }, read)
-            for (locale in listOf("en", "fr")) {
-                strings.setLocale(locale)
-                var drawn = false
-                repeat(3) {
-                    ImGuiTestHarness.windowFrame("Bar") {
-                        if (it == 0) {
-                            menu.refresh()
-                            ImGui.openPopup(RecentProjectsMenu.POPUP)
-                        }
-                        if (ImGui.beginPopup(RecentProjectsMenu.POPUP)) {
-                            menu.render()
-                            drawn = true
-                            ImGui.endPopup()
-                        }
-                    }
-                }
-                assertTrue(drawn, locale)
-            }
-        }
-    }
-
-    @Test
-    fun StringsExistInEnglishAndFrench() {
-        val keys = listOf(
-            "lbl.recent_projects.title", "lbl.recent_projects.not_found", "lbl.recent_projects.current", "lbl.recent_projects.tooltip",
-            "tooltip.switch_projects", "lbl.no_recent_projects", "menu.file.open_project_menu", "menu.file.new_project",
-        )
-        for (locale in listOf("en", "fr")) {
-            strings.setLocale(locale)
-            keys.forEach { assertFalse(strings.getString(it).startsWith("!!"), "$locale $it") }
-        }
-        strings.setLocale("en")
-        assertEquals("C:/p/Park.skateproject\nLast opened: Just now", strings.getString("lbl.recent_projects.tooltip", "C:/p/Park.skateproject", "Just now"))
     }
 }

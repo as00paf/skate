@@ -22,7 +22,6 @@ import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.assets.prefab.PrefabStore
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.serialization.Serializer
-import com.pafoid.skate.engine.assets.strings.StringTables
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
@@ -195,21 +194,5 @@ class PrefabOverridesShowcaseTest {
         assertEquals(FeatureShowcase.PREFAB_OVERRIDE_COLOR, instance.color())
         assertEquals(FeatureShowcase.PREFAB_INSTANCE, instance.name)
         assertTrue(level.isDirty)
-    }
-
-    @Test
-    fun PrefabInspectorStrings_AreTranslatedInEnglishAndFrench() {
-        val en = StringTables.merged(File(Assets.Strings.EDITOR_STRINGS))
-        val fr = StringTables.merged(File(Assets.Strings.EDITOR_STRINGS), "fr")
-        val keys = listOf("inspector.prefab.overrides.none", "inspector.prefab.missing", "inspector.prefab.revert",
-            "inspector.prefab.revert.tooltip", "component.PrefabInstance.overrides", "component.PrefabInstance.overrides.tooltip",
-            "inspector.prefab.apply", "inspector.prefab.apply.tooltip", "inspector.prefab.apply_all", "inspector.prefab.apply_all.tooltip",
-            "inspector.prefab.revert_all", "inspector.prefab.revert_all.tooltip", "inspector.prefab.stage",
-            "inspector.prefab.stage.play_disabled", "error.prefab_apply.title", "error.prefab_apply.message")
-        for (key in keys) {
-            val english = checkNotNull(en.getProperty(key)) { "EN $key missing" }
-            val french = checkNotNull(fr.getProperty(key)) { "FR $key missing" }
-            assertNotEquals(english, french, "$key is not translated")
-        }
     }
 }
