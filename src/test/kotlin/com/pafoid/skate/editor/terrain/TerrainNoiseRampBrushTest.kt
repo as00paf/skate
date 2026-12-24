@@ -42,7 +42,6 @@ class TerrainNoiseRampBrushTest {
         assertTrue(values.any { it > 0.1f } && values.any { it < -0.1f }, "both signs: $values")
         assertEquals(TerrainBrush.noise(3.3f, -7.1f, 4f), TerrainBrush.noise(3.3f, -7.1f, 4f), "a pure function of the position")
         assertTrue(abs(TerrainBrush.noise(5f, 5f, 8f) - TerrainBrush.noise(5.01f, 5f, 8f)) < 0.02f)
-        // A bigger scale gives smoother ground: neighbouring metres differ less on average
         fun roughness(scale: Float) = (0 until 200).sumOf { i -> abs(TerrainBrush.noise(i.toFloat(), 0.5f, scale) - TerrainBrush.noise(i + 1f, 0.5f, scale)).toDouble() }
         assertTrue(roughness(40f) < roughness(2f))
     }
@@ -83,13 +82,11 @@ class TerrainNoiseRampBrushTest {
     fun RampBrush_BlendsAtTheStrengthRate_AndWithoutAStartActsLikeFlatten() {
         val t = built()
         val r = TerrainEditRecorder()
-        // strength × dt = 0.5: half way to the target in the core
         TerrainBrush.sculpt(t.runtime, TerrainTool.RAMP, 8f, 0f, 4f, 1f, 0.5f, 0f, r, rampFrom = Vector3f(-8f, 0f, 0f), rampTo = 4f)
         assertEquals(1f, h(t, 0f, 0f), 1e-4f, "half of 2 m at the middle")
 
         val flat = built()
         TerrainBrush.sculpt(flat.runtime, TerrainTool.RAISE, 0f, 0f, 4f, 2f, 1f, 0f, TerrainEditRecorder())
-        // No start given: the slope collapses to the point, so the ground goes to the flatten height
         repeat(20) { TerrainBrush.sculpt(flat.runtime, TerrainTool.RAMP, 0f, 0f, 4f, 50f, 1f, 0.5f, TerrainEditRecorder()) }
         assertEquals(0.5f, h(flat, 0f, 0f), 1e-3f)
         assertEquals(0.5f, h(flat, 1f, 1f), 1e-3f)

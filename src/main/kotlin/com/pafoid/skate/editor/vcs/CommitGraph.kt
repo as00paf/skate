@@ -3,18 +3,6 @@ package com.pafoid.skate.editor.vcs
 import com.pafoid.skate.editor.imgui.data.Theme
 import org.joml.Vector4f
 
-/**
- * The graph column of the Git log. Commits come newest first (as `git log --all`). For each row the layout gives the
- * lane of the commit's dot and three sets of lanes, so the window only draws a circle and straight lines:
- * - [Row.up]: lanes coming from the row's top edge into the dot (the children's lines);
- * - [Row.down]: lanes going from the dot to the row's bottom edge (one per parent);
- * - [Row.through]: lanes crossing the row from top to bottom without touching the dot.
- * A lane index means the same horizontal position at the bottom of one row and the top of the next.
- *
- * It is the usual "active lanes" walk: every lane waits for one commit id. A commit takes the leftmost lane waiting
- * for it (the other waiting lanes end in its dot). Its first parent continues in that lane; every other parent joins
- * the lane already waiting for it or takes a free one. Freed lanes are reused.
- */
 object CommitGraph {
     data class Row(val lane: Int, val up: List<Int>, val down: List<Int>, val through: List<Int>) {
         val width: Int get() = (listOf(lane) + up + down + through).max() + 1
@@ -22,7 +10,7 @@ object CommitGraph {
 
     fun layout(commits: List<VcsCommit>): List<Row> {
         val known = commits.map { it.id }.toSet()
-        val lanes = mutableListOf<String?>() // lane -> commit id it waits for
+        val lanes = mutableListOf<String?>()
         return commits.map { commit ->
             val up = lanes.indices.filter { lanes[it] == commit.id }
             val through = lanes.indices.filter { lanes[it] != null && it !in up }
@@ -30,9 +18,6 @@ object CommitGraph {
             up.forEach { lanes[it] = null }
             val down = mutableListOf<Int>()
             commit.parents.filter { it in known }.forEachIndexed { i, parent ->
-                // The first parent keeps the commit's lane (the line goes on straight, even when another lane also
-                // waits for that parent: both then join in its dot). Other parents join a lane already waiting for
-                // them, else take a free one.
                 val existing = lanes.indexOf(parent)
                 val target = when {
                     i == 0 -> lane
@@ -76,10 +61,6 @@ object GitLogFilter {
         return seen.filterTo(mutableSetOf()) { it in byId }
     }
 
-    /**
-     * The commits to list: those reachable from [branch]'s tip (null: every branch), whose message, author or id
-     * contains [text] (case-insensitive).
-     */
     fun apply(commits: List<VcsCommit>, branches: VcsBranches?, branch: String?, text: String): List<VcsCommit> {
         val tip = branch?.let { branches?.tips?.get(it) }
         val onBranch = if (branch == null) commits else if (tip == null) emptyList() else reachable(commits, tip).let { ids -> commits.filter { it.id in ids } }
@@ -92,10 +73,6 @@ object GitLogFilter {
         branches?.tips.orEmpty().entries.groupBy({ it.value }, { it.key }).mapValues { (_, names) -> names.sorted() }
 }
 
-/**
- * The Conflicts dialog opens by itself when a refresh first sees conflicts, and not again for files the user was
- * already shown (resolving one of them leaves the rest; that is no reason to reopen).
- */
 class ConflictPrompt {
     private var offered: Set<String> = emptySet()
 

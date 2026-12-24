@@ -48,7 +48,6 @@ object MyGame : GameModule {
 }
 """
 
-/** The export packs `Code/` as `skate/code/module.jar`, and the launcher registers it from the pack. */
 class GameModuleExportTest {
     @TempDir
     lateinit var dir: File
@@ -71,7 +70,6 @@ class GameModuleExportTest {
     private fun export(): com.pafoid.skate.engine.utils.ExportResult =
         ProjectExporter(mockk<LoggerService>(relaxed = true)).export(project(), ExportOptions(target = ExportTarget.PACK_ONLY))
 
-    /** The pack the way GameMain reads it: header atlas, then entries by path. */
     private fun packReader(builds: File): (String) -> ByteArray? {
         val bin = File(builds, "game.bin").readBytes()
         val header = ByteBuffer.wrap(bin, 0, 4).int + 4

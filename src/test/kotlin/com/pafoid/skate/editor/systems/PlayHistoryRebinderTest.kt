@@ -29,7 +29,6 @@ class PlayHistoryRebinderTest {
         addChild(GameObject("Lamp").addComponent(PointLightComponent()).apply { addChild(GameObject("Bulb")) })
     }
 
-    /** A restored copy: new objects with the same guids. */
     private fun copyOf(scene: Scene): Scene = Scene(scene.name).also { copy ->
         copy.guid = scene.guid
         fun copyChildren(from: GameObject, to: GameObject): Unit = from.children.forEach { child ->
@@ -92,7 +91,6 @@ class PlayHistoryRebinderTest {
         val redoNext = Holds(lamp, main)
         val redoAfterLambda = HoldsLambda { target.name }
         val redoLater = Holds(bulb, main)
-        // Next redo is last: redoNext, then redoAfterLambda (lost), then redoLater.
         val history =
             UndoRedoManager.History(listOf(older, lambda, newer), listOf(redoLater, redoAfterLambda, redoNext))
 
@@ -103,7 +101,6 @@ class PlayHistoryRebinderTest {
             assertEquals(listOf<Command>(redoNext), kept.redo)
             assertEquals(4, dropped)
         } else {
-            // A lambda compiled to a plain class has a settable field: it follows the object like any other step.
             assertEquals(0, dropped)
             assertEquals("Lamp", lambda.read())
         }

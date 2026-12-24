@@ -9,13 +9,11 @@ import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Semaphore
 
-/** Where the service runs work: blocking calls on an IO worker, state changes on the main thread. */
 interface StoreJobs {
     fun io(block: () -> Unit)
     fun main(block: () -> Unit)
 }
 
-/** One download in progress; [done]/[total] are written by the worker and read by the window. */
 class StoreDownload(val title: String, val cancel: CancelToken) {
     @Volatile var done: Long = 0
     @Volatile var total: Long? = null
@@ -185,10 +183,6 @@ class AssetStoreService(
         }
     }
 
-    /**
-     * "Import downloaded pack…" for a manual-download provider: extracts the models of [zip] (a file the user
-     * downloaded) into staging, then asks for the import command.
-     */
     fun importPack(target: StoreAssetDetails?, zip: File) {
         if (download != null) return
         val project = projectDir() ?: run { downloadError = tr("assetstore.error.no_project", emptyList()); return }
@@ -232,7 +226,6 @@ class AssetStoreService(
         download?.cancel?.cancel()
     }
 
-    /** Called with the handler's result (main thread). */
     fun onImportFinished(event: AssetStoreEvent.ImportFinished) {
         lastImport = event
         refreshLedger()
@@ -243,7 +236,6 @@ class AssetStoreService(
         ledger = dir?.let { runCatching { AttributionLedger.load(it) }.getOrNull() } ?: AttributionLedger()
     }
 
-    /** Cached thumbnail file for [url], or null while it downloads (started on first call) or after it failed. */
     fun thumbnail(url: String?): File? {
         if (url == null) return null
         thumbnails[url]?.let { return it }

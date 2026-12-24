@@ -4,7 +4,6 @@ import com.pafoid.skate.engine.platform.PlatformRuntime
 
 enum class PlayMode { EDIT, PLAYING, PAUSED }
 
-/** The editor's Play/Pause/Stop/Reset state machine. */
 class PlayModeController(private val host: Host, private val platform: PlatformRuntime? = null) {
 
     fun interface Snapshot {
@@ -67,12 +66,10 @@ class PlayModeController(private val host: Host, private val platform: PlatformR
 
     fun togglePlay() = if (mode == PlayMode.EDIT) play() else stop()
 
-    /** Restores the pre-play state without leaving Play; a paused scene stays paused. */
     fun reset() {
         if (!canReset) return
         val wasPaused = mode == PlayMode.PAUSED
         snapshot?.restore()
-        // Re-enter Play on the restored scene: its own camera, and loading a scene clears the pause.
         host.setRuntimePlaying(true)
         host.setRuntimePaused(wasPaused)
     }

@@ -38,25 +38,12 @@ import java.util.concurrent.Callable
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
 
-/**
- * The CLI's and MCP server's [RenderHost]: a hidden [Window] with its OpenGL device and a full [Engine] that opens the
- * session's project with the editor's own [ProjectManager], so assets load for real (the session's engine keeps them
- * as path references). Every GL call runs on one render thread owned by the host, and the host's device is
- * [RhiContext.device] only while that thread works ([lendingDevice]): a headless run on the caller's thread after a
- * capture sees no device, so it never makes GL calls without a context (CLI-29). The window is never shown: frames
- * render into the engine's offscreen target at the requested size and are read back ([com.pafoid.skate.engine.render.renderer.Renderer.readFrame]).
- *
- * The host never saves: its project is never closed through [ProjectManager.closeProject] (which writes dirty
- * scenes), only destroyed with its engine.
- */
 class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : RenderHost {
     private val thread = Executors.newSingleThreadExecutor { r -> Thread(r, "skate-render-host").apply { isDaemon = true } }
 
-    /** Render thread only. */
     private var gl: Gl? = null
 
     private class Gl(val window: Window, val engine: Engine, val projectFile: File, val savesDir: File?) {
-        /** Script errors of the capture running now; null between captures. */
         var scriptErrors: MutableList<String>? = null
     }
 
@@ -65,7 +52,6 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
         try {
             capture(host, request)
         } catch (e: Exception) {
-            // A failed capture can leave the engine mid-play: start over next time.
             destroy(host)
             throw e
         }
@@ -115,7 +101,6 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
             if (current.projectFile == projectFile) return current
             destroy(current)
         }
-        // The window is the composition root that creates the GL device; it stays hidden (only Window.show shows it).
         val window = try {
             Window(initialWidth = WINDOW_SIZE, initialHeight = WINDOW_SIZE, title = "skate capture", vsync = false)
         } catch (e: Exception) {
@@ -127,11 +112,9 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
             engine = Engine(audioDevice = OfflineSound.device())
             console?.let { engine.logger.consoleSink = it }
             engine.start(window.glfwWindow, window.device)
-            // The game UI's text, as the editor's viewport loads it, from the engine root (not the working directory)
             loadGameStrings(engine)
             val projects = ProjectManager(engine)
             if (!projects.openProjectFile(projectFile)) throw OpFailure(projects.lastError ?: "Could not open ${projectFile.path} to render it")
-            // A capture's scripts save in a folder of their own, not in the player's.
             savesDir = RunSaves.redirect(engine, projects.currentProject?.name)
             val host = Gl(window, engine, projectFile, savesDir)
             engine.eventSystem.subscribe<ScriptErrorEvent> { event -> host.scriptErrors?.add(event.error.toString()) }
@@ -144,7 +127,6 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
         }
     }
 
-    /** The engine first, then the device, then its window. */
     private fun release(window: Window) {
         runCatching { window.device.close() }
         glfwDestroyWindow(window.glfwWindow)
@@ -161,7 +143,6 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
         val engine = host.engine
         val log = RunLog(host)
         try {
-            // Before the scene loads, so its UI text resolves in the requested language.
             request.language?.let(engine.gameLocale.strings::setLocale)
             RunSaves.startEmpty(engine)
             val copy = EnginePlayWorld.load(engine, request.sceneName, request.snapshot)
@@ -174,13 +155,11 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
                 engine.renderer.capture = CaptureView(cameraFor(request.view, camera, target), request.ui)
             }
             val streaming = StreamingWait(engine, copy)
-            // World matrices and GPU resources settle in one edit-mode frame before anything is aimed or shot.
             world.settle()
             world.waitForScripts()
             request.outDir.mkdirs()
             request.framesDir.mkdirs()
             val shots = ArrayList<CaptureOutcome.Shot>()
-            // Only the sheet's frames stay in memory: a long recording streams the rest to disk.
             val frames = ArrayList<Pair<Int, CapturedFrame>>()
             val shotIndex = request.shots.withIndex().associate { (i, f) -> f to i }
             aim()
@@ -189,7 +168,6 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
                 if (frame == 0) world.settle()
                 val terrainChanged = streaming.settle(frame)
                 shotIndex[frame]?.let { index ->
-                    // The shot shows the settled terrain, not the frame drawn before its chunks arrived
                     if (terrainChanged) streaming.render()
                     val image = engine.renderer.readFrame()
                     val file = request.shotFile(index, frame)
@@ -229,10 +207,6 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
         }
     }
 
-    /**
-     * Terrain streaming settled after every frame ([StreamingSettler]). After the first timeout it stops waiting
-     * for the rest of the capture, and [timeout] says so in the capture's errors.
-     */
     private class StreamingWait(private val engine: Engine, private val scene: Scene) {
         private val settler = engine.systemManager.getSystem<TerrainStreamingSystem>()?.let { system ->
             StreamingSettler.forScene(scene, system, ::render)
@@ -241,7 +215,6 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
         var timeout: String? = null
             private set
 
-        /** Whether the terrain changed since [frame] rendered. */
         fun settle(frame: Int): Boolean {
             val settler = settler?.takeIf { timeout == null } ?: return false
             return when (val outcome = settler.settle()) {
@@ -253,7 +226,6 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
             }
         }
 
-        /** The frame again, as [Engine.update] draws it, without simulating. */
         fun render() {
             engine.systemManager.render()
             engine.renderer.render(scene)
@@ -290,14 +262,8 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
             "Terrain streaming did not settle within ${timeoutNanos / 1_000_000_000} s after frame $frame ($detail): " +
                 "this and later shots may differ from run to run"
 
-        /** `frame 60  1.00 s`. */
         fun label(frame: Int, dt: Float): String = "frame $frame  %.2f s".format(Locale.ROOT, frame * dt)
 
-        /**
-         * Runs [body] with [device] as [RhiContext.device] (a device [body] creates replaces it), then puts back the
-         * device that was there before: [RhiContext] is one global, and the render host's device must not outlive
-         * the render thread's work in it.
-         */
         fun <T> lendingDevice(device: RhiDevice?, body: () -> T): T {
             val outside = RhiContext.device
             if (device != null) RhiContext.device = device
@@ -308,7 +274,6 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
             }
         }
 
-        /** The entries logged after [before] (all of them when [before] is gone from the capped log, or null). */
         fun since(entries: List<LogEntry>, before: LogEntry?): List<LogEntry> {
             if (before == null) return entries
             val index = entries.indexOfFirst { it === before }

@@ -39,7 +39,6 @@ class PlayInputRecorderTest {
 
         fun step(dt: Float, frames: Int = 1) = repeat(frames) { systems.update(dt) }
 
-        /** Holds [action] down (or lets it go) from the next frame on. */
         fun press(down: Boolean) {
             val event = TimelineEvent(TimelineAt.Frame(0), action, TimelineInput.Press(down))
             input.playTimeline(InputTimeline(listOf(event)))
@@ -53,14 +52,12 @@ class PlayInputRecorderTest {
         assertTrue(recorder.start("Main Level"))
         assertTrue(recorder.isRecording)
 
-        // Held from the start: edit-mode frames before Play are not part of the take.
         world.press(true)
         world.step(0.1f, frames = 3)
         assertEquals(0, recorder.recorder!!.frame, "nothing recorded in edit mode")
 
         world.playing = true
         world.step(0.1f, frames = 5)
-        // Paused: the input system still runs, the take's clock does not.
         world.systems.paused = true
         world.step(0.1f, frames = 4)
         world.systems.paused = false

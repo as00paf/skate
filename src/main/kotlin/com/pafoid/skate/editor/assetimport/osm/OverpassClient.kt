@@ -5,7 +5,6 @@ import com.pafoid.skate.editor.assetstore.StoreHttpException
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 
-/** Fetches the OSM features of a box from the Overpass API: one query, `out geom` so node positions come inline. */
 class OverpassClient(
     private val http: OsmHttp,
     private val endpoint: String = DEFAULT_ENDPOINT,
@@ -22,7 +21,6 @@ class OverpassClient(
             throw StoreHttpException(result.status, "Overpass: $reason")
         }
         val text = result.text
-        // Overpass reports query errors with status 200 and a "remark" instead of elements.
         if (!text.contains("\"elements\"")) throw StoreHttpException(result.status, "Overpass returned no data: ${text.take(200)}")
         return text
     }

@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Test
 import org.lwjgl.glfw.GLFW
 
 class UiScriptRunnerTest {
-    /** Records input, one list per frame. */
     private class FakeInput : UiInput {
         val frames = mutableListOf(mutableListOf<String>())
         override fun mouseMove(x: Float, y: Float) { frames.last() += "move ${x.toInt()},${y.toInt()}" }

@@ -5,11 +5,7 @@ import java.io.File
 import java.io.IOException
 import javax.imageio.ImageIO
 
-/**
- * Packs separate grayscale maps into one glTF-style ORM texture: R = ambient occlusion, G = roughness, B = metalness.
- */
 object OrmPacker {
-    /** Writes [output] as PNG. All given maps must have the same size; throws [IOException] otherwise. */
     fun pack(roughness: File, metalness: File?, ao: File?, output: File) {
         val rough = read(roughness)
         val metal = metalness?.let(::read)

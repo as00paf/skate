@@ -10,7 +10,6 @@ interface VcsRunner {
     fun background(block: () -> Unit)
     fun main(block: () -> Unit)
 
-    /** Git on [JobSystem.runIO], results back on the frame with [JobSystem.runOnMain]. */
     class Jobs(private val jobs: JobSystem) : VcsRunner {
         override fun background(block: () -> Unit) {
             jobs.runIO { block() }
@@ -21,24 +20,18 @@ interface VcsRunner {
         }
     }
 
-    /** Runs everything at once, on the caller's thread (tests). */
     object Immediate : VcsRunner {
         override fun background(block: () -> Unit) = block()
         override fun main(block: () -> Unit) = block()
     }
 }
 
-/**
- * One view's diff: the Commit dialog, the Conflicts dialog and the Git log each own one, so they never overwrite each
- * other's.
- */
 class DiffSlot {
     var key: String? = null
         internal set
     var diff: FileDiff? = null
         internal set
 
-    /** The [VcsSession.State.version] the diff was read at; a working-tree diff is re-read when it is older. */
     var version: Int = -1
         internal set
 
@@ -66,10 +59,6 @@ class MergePreviewSlot {
     }
 }
 
-/**
- * The editor's view of the current project's repository, shared by the status-bar branch button, the Commit and
- * Conflicts dialogs and the Git log window.
- */
 class VcsSession(
     private val projectRoot: () -> File?,
     private val runner: VcsRunner,
@@ -90,7 +79,6 @@ class VcsSession(
         val busy: Boolean = false,
         val loaded: Boolean = false,
         val merging: VcsMerge? = null,
-        /** Goes up with every completed read, so views can tell their data is stale. */
         val version: Int = 0,
     ) {
         val entries: List<ChangeEntry> get() = VcsStatusModel.entries(changes)
@@ -99,10 +87,8 @@ class VcsSession(
         val origin: VcsRemote? get() = remotes.firstOrNull { it.name == VcsService.ORIGIN }
     }
 
-    /** Called on the main side with every refused or failed action. */
     var onActionFailed: (VcsException) -> Unit = {}
 
-    /** Called on the main side when an automatic fetch is due (see [autoFetchDue]); the handler runs a quiet Fetch. */
     var onAutoFetch: () -> Unit = {}
 
     private var refreshRequested = false
@@ -124,10 +110,6 @@ class VcsSession(
         return service!!
     }
 
-    /**
-     * Call every frame: re-reads the repository when the project changed, and runs a [requestRefresh] once
-     * [REFRESH_INTERVAL_MS] has passed since the last read.
-     */
     fun followProject() {
         val root = projectRoot()?.absoluteFile
         if (root != state.root && !state.busy) {
@@ -147,10 +129,6 @@ class VcsSession(
         }
     }
 
-    /**
-     * True when Version Control's auto-fetch interval has passed since the project opened or the last automatic fetch,
-     * and a fetch can run now: a repository with `origin`, idle, no merge in progress.
-     */
     fun autoFetchDue(): Boolean {
         val minutes = settings().autoFetchMinutes
         if (minutes <= 0) return false
@@ -163,17 +141,12 @@ class VcsSession(
         run(action = null)
     }
 
-    /**
-     * Asks for a re-read soon (a popup or dialog opened, the editor window got focus, files changed, a scene was
-     * saved).
-     */
     fun requestRefresh() {
         refreshRequested = true
     }
 
     fun run(action: ((VcsService) -> Unit)?, onSuccess: () -> Unit = {}): Boolean = start(action, null, onSuccess)
 
-    /** [run] for a background action (auto-fetch): a failure is dropped instead of reaching [onActionFailed]. */
     fun runQuietly(action: (VcsService) -> Unit, onSuccess: () -> Unit = {}): Boolean = start(action, {}, onSuccess)
 
     private fun start(action: ((VcsService) -> Unit)?, onFailure: ((VcsException) -> Unit)?, onSuccess: () -> Unit): Boolean {
@@ -224,7 +197,6 @@ class VcsSession(
         slot.key = key
         val version = state.version
         runner.background {
-            // A read failure (the file vanished, the conflict was resolved meanwhile) just shows no diff.
             val result = runCatching { read(serviceFor(root)) }.getOrNull()
             runner.main {
                 if (slot.key == key) {
@@ -235,10 +207,6 @@ class VcsSession(
         }
     }
 
-    /**
-     * Reads what merging [branch] into the current branch would do into [slot] (the merge confirmation), in the
-     * background and without touching the repository.
-     */
     fun previewMerge(slot: MergePreviewSlot, branch: String) {
         val root = state.root ?: return
         slot.branch = branch
@@ -262,7 +230,6 @@ class VcsSession(
     fun credentialFor(vcs: VcsService): GitCredential? =
         vcs.remotes().firstOrNull { it.name == VcsService.ORIGIN }?.let { credentials.forUrl(it.url) }
 
-    /** The author for a new commit: Version Control's identity, else Git's own configuration, else the OS user. */
     fun author(): VcsAuthor {
         val root = state.root
         val configured = root?.let { runCatching { serviceFor(it).configuredAuthor() }.getOrNull() }

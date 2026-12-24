@@ -7,20 +7,10 @@ import com.pafoid.skate.engine.scripting.completion.SignatureHelp
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executor
 
-/**
- * Parameter hints for the script editor. Typing `(` or `,` (or Ctrl+Shift+Space) starts tracking the call
- * the caret is in; every text or caret change then asks the script host's [CompletionProvider.signatureHelp] again on
- * [executor], so the frame never waits. The hint stays until the caret leaves the call (the provider answers null),
- * [dismiss] is called, or tracking is off.
- *
- * When the provider has no answer (an unqualified call such as `onUpdate(`), [fallbackSignatures] (labels to
- * signatures seen in completion lists) are tried through [ParameterHints].
- */
 class SignatureHints(
     private val providerFor: (String) -> CompletionProvider?,
     private val executor: Executor,
 ) {
-    /** The hint to show, or null. */
     var current: SignatureHelp? = null
         private set
 
@@ -32,12 +22,10 @@ class SignatureHints(
     private var lastText: String? = null
     private var lastCaret = -1
 
-    /** Called for each typed character: `(` and `,` open or refresh the hint. */
     fun typed(c: Char) {
         if (c == '(' || c == ',') tracking = true
     }
 
-    /** Explicit request (Ctrl+Shift+Space). */
     fun invoke() {
         tracking = true
         lastText = null
@@ -50,7 +38,6 @@ class SignatureHints(
         lastText = null
     }
 
-    /** Once per frame with the document state; polls a finished request. */
     fun update(path: String, text: String, caret: Int, fallbackSignatures: Map<String, String> = emptyMap()) {
         if (!tracking) return
         if (text != lastText || caret != lastCaret) {
@@ -90,7 +77,6 @@ class SignatureHints(
     }
 
     companion object {
-        /** `[start, end)` of [SignatureHelp.activeParameter] inside [SignatureHelp.label], or null when it is not found. */
         fun activeRange(help: SignatureHelp): IntRange? {
             val param = help.parameters.getOrNull(help.activeParameter) ?: return null
             var from = help.label.indexOf('(').coerceAtLeast(0)

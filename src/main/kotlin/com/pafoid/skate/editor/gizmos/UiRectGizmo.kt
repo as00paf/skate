@@ -14,14 +14,8 @@ import com.pafoid.skate.engine.ui.UiHandle
 import com.pafoid.skate.engine.ui.UiRectF
 import imgui.ImGui
 
-/**
- * Viewport editing of the selected UI element: outline with resize handles, a pivot marker and anchor markers, drag to
- * move/resize/re-pivot/re-anchor with snapping (one undo step per drag), and click-to-select of UI elements over the 3D
- * scene ([UiViewportPick]).
- */
 class UiRectGizmo(
     private val viewport: ViewportRenderer,
-    /** Rect snap step in canvas units; 0 while the toolbar's Snap is off. */
     private val snap: () -> Float = { 0f },
     private val selectTool: () -> Boolean = { true },
 ) {
@@ -32,7 +26,6 @@ class UiRectGizmo(
     private var dragStart: UiDragStart? = null
     private var dragBefore: UiRectCommand.Rect? = null
 
-    /** Call inside the viewport window after the viewport image is drawn. */
     fun render(scene: Scene?) {
         claimsMouse = false
         if (scene == null || scene.isRunning) {
@@ -43,14 +36,12 @@ class UiRectGizmo(
         val element = selected?.getComponent<UIElementComponent>()
         val canvasGo = selected?.let { UiEditing.canvasOf(it) }
         val canvas = canvasGo?.getComponent<UICanvasComponent>()
-        // The selected UI object, when its canvas is laid out: only then are there handles to draw and drag.
         val editing = selected != null && canvas != null && canvas.scale > 0f
 
         val dpi = viewport.dpiScale
         val overImage = ImGui.isWindowHovered() && !ImGui.isPopupOpen("", imgui.flag.ImGuiPopupFlags.AnyPopupId) &&
             ImGui.getMousePosX() in viewport.imageScreenPosX..(viewport.imageScreenPosX + viewport.imageSizeX) &&
             ImGui.getMousePosY() in viewport.imageScreenPosY..(viewport.imageScreenPosY + viewport.imageSizeY)
-        // Pointer in logical pixels from the image's top-left corner.
         val imageX = ImGui.getMousePosX() - viewport.imageScreenPosX
         val imageY = ImGui.getMousePosY() - viewport.imageScreenPosY
 
@@ -90,7 +81,6 @@ class UiRectGizmo(
         }
 
         if (!overImage) return
-        // UI is drawn over the 3D scene, so it is hit-tested first, whatever is selected.
         val picked = if (handle == null && UiViewportPick.picksOnClick(selectTool(), editing)) {
             UiViewportPick.pick(UiViewportPick.canvases(scene), imageX, imageY, dpi)
         } else null

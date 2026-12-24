@@ -20,7 +20,6 @@ import org.junit.jupiter.api.Test
 import java.io.File
 
 class ProjectManagerPrepareTest {
-    // Not @TempDir: copied bundled assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir: File = kotlin.io.path.createTempDirectory("skate-prepare").toFile()
     private val serializer = Serializer()
     private val sceneManager = SceneManager(mockk(relaxed = true), EventSystem(), serializer, mockk(relaxed = true), mockk(relaxed = true))
@@ -63,7 +62,6 @@ class ProjectManagerPrepareTest {
         assertTrue(projects.createProject("B", dir).isSuccess)
         val prepared = projects.prepareProject(projectFile("B"))!!
         projects.closeProject()
-        // Proof the scene is not read again: the file on disk now holds a different scene.
         File(dir, "B/Scenes/MainScene.scene").writeText(serializer.encodeFile(FileKind.SCENE, Scene("MainScene")))
 
         assertTrue(projects.openProjectFile(projectFile("B"), prepared))

@@ -27,7 +27,6 @@ class GameGraphicsTest {
         return GameSettingsStore(file, logger)
     }
 
-    /** Vulkan throws [vulkanError] when set. */
     private fun opener(vulkanError: Throwable? = null): (GraphicsBackend) -> String = { backend ->
         opened += backend
         if (backend == GraphicsBackend.VULKAN && vulkanError != null) throw vulkanError
@@ -81,7 +80,6 @@ class GameGraphicsTest {
         assertEquals(LoggerService.LogLevel.ERROR, line.level)
         assertTrue(line.message.contains("glfwVulkanSupported") && line.message.contains("falling back to OPENGL"), line.message)
 
-        // The note is saved; the player's choice and locale are kept (Vulkan is tried again next launch).
         val saved = GameSettingsStore(gameSettingsFileIn(dir), logger).settings
         assertTrue(saved.graphicsNote!!.contains("ran on OPENGL"), saved.graphicsNote)
         assertEquals(GraphicsBackend.VULKAN, saved.graphicsBackend)

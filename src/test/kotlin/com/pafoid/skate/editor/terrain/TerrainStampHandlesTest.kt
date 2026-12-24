@@ -63,7 +63,6 @@ class TerrainStampHandlesTest {
         val terrainAt = Vector3f(100f, 5f, -50f)
         val s = TerrainStampHandles.flattenUnder(listOf(Vector3f(102f, 7f, -48f) to 1f, Vector3f(106f, 8f, -48f) to 2f), terrainAt)!!
         assertEquals(StampMode.FLATTEN, s.mode); assertEquals(StampFootprint.RECT, s.footprint)
-        // X 101..108, Z -50..-46, lowest point 6, 1 m margin, terrain-local
         assertEquals(4.5f, s.x, 1e-4f); assertEquals(2f, s.z, 1e-4f); assertEquals(1f, s.y, 1e-4f)
         assertEquals(9f, s.width, 1e-4f); assertEquals(6f, s.depth, 1e-4f)
         assertEquals(4f, s.falloff)

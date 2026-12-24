@@ -2,7 +2,6 @@ package com.pafoid.skate.editor.scripting
 
 import java.io.File
 
-/** UI-free text search for the script editor's find/replace bar. Offsets are 0-based characters. */
 object TextSearch {
     fun findAll(text: String, query: String, matchCase: Boolean = false): List<Int> {
         if (query.isEmpty()) return emptyList()
@@ -77,10 +76,6 @@ fun ScriptDocument.gutterMarkers(): Map<Int, GutterMarker> =
         .groupBy { it.line!! }
         .mapValues { (line, list) -> GutterMarker(line, list.sortedBy { it.source.ordinal }) }
 
-/**
- * Open tabs of the script editor: open, select, close, and a confirmation step before a tab with unsaved changes is
- * closed.
- */
 class ScriptTabs {
     private val open = ArrayList<ScriptDocument>()
     val documents: List<ScriptDocument> get() = open

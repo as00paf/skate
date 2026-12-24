@@ -4,7 +4,6 @@ object GitIgnoreTemplate {
     const val BEGIN = "# --- Skate (managed by the editor; edit outside this block) ---"
     const val END = "# --- end Skate ---"
 
-    /** Folders that never go into Git, relative to the project root (export output, per-user state, caches). */
     val ignoredFolders = listOf("Builds", "builds", ".skate", "Library")
 
     val gitignoreBlock: String = listOf(
@@ -26,12 +25,10 @@ object GitIgnoreTemplate {
         END,
     ).joinToString("\n", postfix = "\n")
 
-    /** Binary asset types: never diffed or merged as text (and the later LFS candidates). */
     val binaryTypes = listOf("png", "jpg", "jpeg", "tga", "hdr", "wav", "ogg", "mp3", "fbx", "glb", "gltf", "obj", "blend")
 
     val gitattributes: String get() = gitattributes(GitLineEndings.AUTO)
 
-    /** [lineEndings] picks the rule for every text file; Skate's own text formats are always LF. */
     fun gitattributes(lineEndings: GitLineEndings): String = buildString {
         append(BEGIN).append('\n')
         append(if (lineEndings == GitLineEndings.LF) "* text=auto eol=lf\n" else "* text=auto\n")
@@ -40,7 +37,6 @@ object GitIgnoreTemplate {
         append(END).append('\n')
     }
 
-    /** [existing] with the Skate [block] appended once; a file that already holds the block is returned unchanged. */
     fun mergeInto(existing: String?, block: String = gitignoreBlock): String {
         if (existing.isNullOrEmpty()) return block
         if (existing.lines().any { it.trim() == BEGIN }) return existing

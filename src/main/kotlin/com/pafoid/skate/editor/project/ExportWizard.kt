@@ -16,10 +16,6 @@ import com.pafoid.skate.engine.utils.ProjectExporter
 import kotlinx.serialization.Serializable
 import java.io.File
 
-/**
- * The export choices remembered for one project: build choices, so they live in the editor's settings keyed by project
- * path, not in the `.skateproject`.
- */
 @Serializable
 data class ExportPreferences(
     val target: ExportTarget = ExportTarget.WINDOWS,
@@ -44,7 +40,6 @@ interface ExportMemory {
     }
 
     companion object {
-        /** Keeps the preferences in [EditorSettings.exportPreferences]; [update] must save the settings. */
         fun inSettings(settings: () -> EditorSettings, update: ((EditorSettings) -> EditorSettings) -> Unit): ExportMemory =
             object : ExportMemory {
                 override fun recall(projectPath: String) = settings().exportPreferences[projectPath]
@@ -67,10 +62,6 @@ class ExportWizard(private val memory: ExportMemory = ExportMemory.None) {
 
     enum class InstallPhase { IDLE, RUNNING, SUCCEEDED, FAILED }
 
-    /**
-     * What an Android export finds on this machine: [template] is the one for [androidFormat]; [hasPasswords] is false
-     * until a project keystore's password is typed; [debugKeystore] is the one Google Play refuses.
-     */
     data class AndroidReadiness(
         val sdk: File?,
         val template: File?,
@@ -84,19 +75,14 @@ class ExportWizard(private val memory: ExportMemory = ExportMemory.None) {
     var onlyReferenced: Boolean = true
     var launcher: GameLauncher = GameLauncher.EXE
 
-    /** For [ExportTarget.ANDROID]: an APK, or an App Bundle for Google Play. */
     var androidFormat: AndroidFormat = AndroidFormat.APK
 
-    /** Pack the data inside the game jar; with [GameLauncher.JAR] the build is a single file. */
     var embedPack: Boolean = false
 
-    /** Also write the dedicated server (`server/`) beside the game. */
     var server: Boolean = false
 
-    /** Output folder; blank means `<project>/builds`. */
     var outputDir: String = ""
 
-    /** Absolute paths of the project's scene files, in display order. */
     var scenes: List<String> = emptyList()
         private set
     var defaultScene: String = ""
@@ -104,7 +90,6 @@ class ExportWizard(private val memory: ExportMemory = ExportMemory.None) {
     private val excluded = mutableSetOf<String>()
     private val seenTestScenes = mutableSetOf<String>()
 
-    /** Absolute paths of the scenes flagged as test scenes in the project. */
     var testScenes: Set<String> = emptySet()
         private set
     private var projectPath: String? = null
@@ -119,16 +104,13 @@ class ExportWizard(private val memory: ExportMemory = ExportMemory.None) {
     var installPhase: InstallPhase = InstallPhase.IDLE
         private set
 
-    /** The package id once installed, else why the install failed. */
     var installMessage: String = ""
         private set
 
     val isBusy: Boolean get() = phase == Phase.SAVING || phase == Phase.RUNNING || installPhase == InstallPhase.RUNNING
 
-    /** The App Bundle of a finished Android export, for Google Play. */
     val exportedBundle: File? get() = result?.takeIf { phase == Phase.SUCCEEDED }?.launcher?.takeIf { it.extension == "aab" }
 
-    /** The APK of a finished Android export, which "Install on device" installs. */
     val exportedApk: File? get() = result?.takeIf { phase == Phase.SUCCEEDED }?.launcher?.takeIf { it.extension == "apk" }
 
     fun load(project: Project, sceneFiles: List<File>) {
@@ -141,7 +123,6 @@ class ExportWizard(private val memory: ExportMemory = ExportMemory.None) {
             if (!isBusy) reset()
         }
         testScenes = testScenePaths(project)
-        // A test scene is unticked the first time the wizard sees it; later ticks are the user's choice.
         (testScenes - seenTestScenes).forEach { excluded.add(it) }
         seenTestScenes += testScenes
         defaultScene = File(project.defaultScene).absolutePath
@@ -198,7 +179,6 @@ class ExportWizard(private val memory: ExportMemory = ExportMemory.None) {
     }
 
     fun issues(project: Project, gameJar: File?, art: ExportArt? = null, android: AndroidReadiness? = null): List<Issue> = buildList {
-        // Runs every frame on whatever the user typed: a path the OS rejects (quotes, '<', '|') must not throw.
         val invalid = runCatching { ProjectExporter.validateOutput(project, ProjectExporter.outputDir(project, options(project))) != null }
             .getOrDefault(true)
         if (invalid) add(Issue.INVALID_OUTPUT)
@@ -234,10 +214,6 @@ class ExportWizard(private val memory: ExportMemory = ExportMemory.None) {
         installMessage = message
     }
 
-    /**
-     * Remembers the current choices for the loaded project: the dialog calls it every frame, and [ExportMemory] only
-     * saves when something changed, so a choice survives Cancel and an editor restart.
-     */
     fun remember() {
         projectPath?.let { memory.remember(it, preferences()) }
     }
@@ -271,10 +247,6 @@ class ExportWizard(private val memory: ExportMemory = ExportMemory.None) {
     }
 
     companion object {
-        /**
-         * The game jar search for this editor: next to the editor's own jar or build, then the
-         * [EditorSettings.gameJarPath] override, then `-Dskate.gameJar`.
-         */
         fun gameJarLocator(configuredPath: () -> String?): GameJarLocator = GameJarLocator(
             editorCodeSource = GameJarLocator.codeSourceOf(ExportWizard::class.java),
             configuredPath = configuredPath,

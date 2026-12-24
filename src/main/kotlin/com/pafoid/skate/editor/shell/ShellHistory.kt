@@ -6,7 +6,6 @@ class ShellHistory(private val file: File? = null, private val capacity: Int = 2
 
     private val entries = ArrayList<String>()
 
-    /** Recall cursor: entries.size means "editing a new line". */
     private var cursor = 0
 
     val items: List<String> get() = entries
@@ -45,7 +44,6 @@ class ShellHistory(private val file: File? = null, private val capacity: Int = 2
         return entries[cursor]
     }
 
-    /** Newer entry (Down); "" when moving past the newest back to a new line, null when already there. */
     fun next(): String? {
         if (cursor >= entries.size) return null
         cursor++

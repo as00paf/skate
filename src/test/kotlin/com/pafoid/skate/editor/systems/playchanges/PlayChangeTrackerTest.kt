@@ -36,7 +36,6 @@ class PlayChangeTrackerTest {
     private fun Scene.racer() = children.single { it.name == "Racer" }.getComponent<ScriptComponent>()!!
     private fun field(name: String) = ComponentValues.fields(PointLightComponent::class.java).single { it.name == name }
 
-    /** Plays [play] on the scene, then restores the edit scene as Stop does; returns the rows Stop would list. */
     private fun stop(edit: Scene, play: (Scene) -> Unit): Pair<Scene, List<PlayChange>> {
         val snapshot = ScenePlaySnapshot.capture(edit, serializer)
         tracker.begin()

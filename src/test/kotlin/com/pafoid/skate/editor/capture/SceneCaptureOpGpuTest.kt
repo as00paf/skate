@@ -27,11 +27,6 @@ import java.io.File
 import javax.imageio.ImageIO
 import kotlin.io.path.createTempDirectory
 
-/**
- * `scene.capture` end to end on the real [GlRenderHost]: a new project's scene with an unsaved magenta game-UI panel,
- * captured at two sizes. The PNGs have the requested size, the panel is at its place (so the session's unsaved edit
- * reached the host), and `ui false` drops it. Images stay in `build/cli9`.
- */
 @GpuTest
 class SceneCaptureOpGpuTest {
     private val keep = File("build/cli9").apply { mkdirs() }
@@ -78,10 +73,6 @@ class SceneCaptureOpGpuTest {
         }
     }
 
-    /**
-     * viewport.setAspectPreview on the real host: 9:19.5 with the simulated notch and 32:9 render at the largest rect
-     * of the ratio in 1280 x 720, and the notch pushes the corner-anchored panel down by its 44 px.
-     */
     @Test
     fun SceneCapture_AspectPreview_RendersPhoneAndSuperwideRatios() {
         val dir = createTempDirectory("skate-edt208").toFile()
@@ -120,7 +111,6 @@ class SceneCaptureOpGpuTest {
         }
     }
 
-    /** `scene.record` to frames on the real host: a 10-frame numbered sequence at the video size, and its sheet. */
     @Test
     fun SceneRecord_WritesTheFrameSequenceAndTheSheet() {
         val dir = createTempDirectory("skate-cli10").toFile()
@@ -155,7 +145,6 @@ class SceneCaptureOpGpuTest {
         }
     }
 
-    /** A real sample: its scene, assets, scripts and game camera draw a varied frame, with no errors logged. */
     @Test
     fun SceneCapture_DrawsTheFeatureShowcase() {
         val dir = createTempDirectory("skate-cli9-showcase").toFile()
@@ -197,7 +186,6 @@ class SceneCaptureOpGpuTest {
         return canvas
     }
 
-    /** Share of the panel's pixels (inset by 2) that are magenta. */
     private fun magentaShare(image: BufferedImage, offsetY: Int = 0): Double {
         var magenta = 0
         var total = 0

@@ -76,7 +76,6 @@ class NavigationOverlayTest {
     @Test
     fun SelectedAi_DrawsItsSightConeAndPatrolRoute_InEditMode() {
         val count = draw(listOf(guard))
-        // Cone: 2 edges and an 8-segment arc; route: 2 legs, a closing one, and a 3-line cross per point; no hearing.
         assertEquals(2 + 8 + 3 + 3 * 3, count)
         ai.debugDraw = true
         assertEquals(0, draw(listOf(guard)), "it draws itself")

@@ -27,10 +27,8 @@ import java.io.IOException
 import java.nio.file.Files
 import java.util.concurrent.TimeUnit
 
-/** A project keystore's passwords, typed in the Export window or read from the environment; never saved. */
 class KeystorePasswords(val store: CharArray, val key: CharArray = store) {
     companion object {
-        /** [ApkTools.STORE_PASSWORD_ENV], and [ApkTools.KEY_PASSWORD_ENV] when the key has its own; null without the first. */
         fun fromEnvironment(env: (String) -> String? = System::getenv): KeystorePasswords? {
             val store = env(ApkTools.STORE_PASSWORD_ENV)?.takeIf { it.isNotEmpty() } ?: return null
             val key = env(ApkTools.KEY_PASSWORD_ENV)?.takeIf { it.isNotEmpty() } ?: store
@@ -39,23 +37,17 @@ class KeystorePasswords(val store: CharArray, val key: CharArray = store) {
     }
 }
 
-/** What an Android export builds: an APK to install on a device, or an App Bundle to upload to Google Play. */
 enum class AndroidFormat {
     APK, AAB;
 
-    /** The player template this format is built from, found beside the game jars. */
     val templateName: String get() = if (this == AAB) AndroidExport.BUNDLE_TEMPLATE_NAME else GameJarLocator.ANDROID_TEMPLATE_NAME
 }
 
-/** The machine side of an Android export: where the SDK and the player's templates are, and the app's identity. */
 object AndroidExport {
-    /** Where an unset SDK preference looks, in order. */
     const val SDK_SEARCH = "%ANDROID_HOME%; %ANDROID_SDK_ROOT%; %LOCALAPPDATA%\\Android\\Sdk"
 
-    /** The player's release App Bundle (`:android:playerBundleTemplate`), beside the template APK. */
     const val BUNDLE_TEMPLATE_NAME = "skate-player.aab"
 
-    /** The preference when set (null if it is no folder), else the SDK Android Studio installs. */
     fun sdkDir(configured: String?, env: (String) -> String? = System::getenv): File? {
         val path = configured?.trim().orEmpty()
         return if (path.isNotEmpty()) File(path).takeIf { it.isDirectory } else androidSdkDir(env)
@@ -70,7 +62,6 @@ object AndroidExport {
 
     fun bundleName(project: Project): String = JPackageLauncher.exeName(project.name) + ".aab"
 
-    /** The 512x512 store listing icon written next to the `.aab` ([PlayListing.icon]). */
     fun playIconName(project: Project): String = JPackageLauncher.exeName(project.name) + "-play-icon.png"
 
     fun packageId(project: Project): String =
@@ -78,13 +69,11 @@ object AndroidExport {
 
     fun app(project: Project, icon: ByteArray? = null): AndroidApp = AndroidApp.of(project, packageId(project), icon)
 
-    /** A relative keystore path is the project folder's. */
     fun keystoreFile(project: Project): File? {
         val path = project.android.keystorePath.trim().ifEmpty { return null }
         return File(path).takeIf { it.isAbsolute } ?: File(project.getProjectDirectory(), path)
     }
 
-    /** The debug keystore unless the project has its own, which needs [passwords]. */
     fun signing(project: Project, passwords: KeystorePasswords?): ApkSigning {
         val keystore = keystoreFile(project) ?: return ApkSigning.debug()
         val alias = project.android.keyAlias.trim().ifEmpty { throw IOException("the project keystore has no key alias (Project Settings > Android)") }
@@ -92,13 +81,11 @@ object AndroidExport {
         return ApkSigning(keystore, alias, passwords.store, passwords.key)
     }
 
-    /** True when the project has no keystore of its own, or its keystore is the debug one: Google Play refuses both. */
     fun usesDebugKeystore(project: Project, debugKeystore: File = ApkSigning.debugKeystore()): Boolean {
         val keystore = keystoreFile(project) ?: return true
         return sameFile(keystore, debugKeystore) || project.android.keyAlias.trim() == ApkSigning.DEBUG_ALIAS
     }
 
-    /** [signing] for an App Bundle: the project's upload key, never the debug keystore. */
     fun bundleSigning(project: Project, passwords: KeystorePasswords?, debugKeystore: File = ApkSigning.debugKeystore()): ApkSigning {
         if (usesDebugKeystore(project, debugKeystore)) throw AndroidExportException(ExportDetail.ANDROID_BUNDLE_DEBUG_KEYSTORE)
         return signing(project, passwords)
@@ -108,10 +95,8 @@ object AndroidExport {
         runCatching { a.canonicalFile == b.canonicalFile }.getOrDefault(a.absoluteFile == b.absoluteFile)
 }
 
-/** An Android export refusal the wizard shows translated: [detail]'s key, filled with [args]. */
 class AndroidExportException(val detail: ExportDetail, val args: List<String> = emptyList()) : IOException(detail.key)
 
-/** Builds and signs the APK with the SDK's d8, zipalign and apksigner. */
 fun interface ApkBuilder {
     fun build(template: File, pack: File, app: AndroidApp, signing: ApkSigning, output: File, sdk: File): File
 
@@ -124,7 +109,6 @@ fun interface ApkBuilder {
     }
 }
 
-/** Builds and signs the App Bundle with the SDK's d8 and the JDK's jarsigner. */
 fun interface BundleBuilder {
     fun build(template: File, pack: File, app: AndroidApp, signing: ApkSigning, output: File, sdk: File): File
 
@@ -137,10 +121,6 @@ fun interface BundleBuilder {
     }
 }
 
-/**
- * Turns a packed Android export ([ExportResult] of the pack) into `<output>/<name>.apk`, or for [AndroidFormat.AAB]
- * `<output>/<name>.aab` and its store listing icon; the file is the result's [ExportResult.launcher].
- */
 class AndroidPackaging(
     private val builder: ApkBuilder = ApkBuilder.Sdk,
     private val templateSearch: () -> GameJarSearch = { AndroidExport.templateSearch(AndroidFormat.APK) },
@@ -202,7 +182,6 @@ class AndroidPackaging(
         }
     }
 
-    /** Google Play's 512x512 listing icon from the project's icon; none when the project keeps the engine's. */
     private fun writePlayIcon(project: Project, icon: ByteArray?, outputDir: File, logger: LoggerService) {
         val file = File(outputDir, AndroidExport.playIconName(project))
         file.delete()
@@ -211,7 +190,6 @@ class AndroidPackaging(
             .onFailure { logger.logEditor("Could not write the Play listing icon ${file.path}: ${it.message}", LoggerService.LogLevel.WARN) }
     }
 
-    /** The project's PNG or JPEG icon; null keeps the template's (an engine default or another format). */
     private fun icon(project: Project, logger: LoggerService): ByteArray? = runCatching {
         val packer = AssetsPacker(logger)
         packer.artFile(project, packer.art(project).iconPath)?.takeIf { it.extension.lowercase() in ICON_EXTENSIONS }?.readBytes()
@@ -222,7 +200,6 @@ class AndroidPackaging(
     }
 }
 
-/** `adb install -r`, on the one device or emulator connected, or on [device] (a serial from `adb devices`). */
 class AdbInstaller(private val run: (List<String>) -> Pair<Int, String> = ::runTool) {
 
     fun adb(sdk: File): File {
@@ -238,7 +215,6 @@ class AdbInstaller(private val run: (List<String>) -> Pair<Int, String> = ::runT
         add(apk.path)
     }
 
-    /** adb's output; throws with it when the install fails. */
     fun install(sdk: File, apk: File, device: String? = null): String {
         if (!apk.isFile) throw IOException("no APK at ${apk.path}: export the project for Android first")
         val adb = adb(sdk)

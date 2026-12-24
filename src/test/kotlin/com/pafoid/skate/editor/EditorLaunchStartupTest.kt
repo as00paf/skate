@@ -33,9 +33,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** The launch path on the editor's real project handler: open, scene switch, Play; recent and last project untouched. */
 class EditorLaunchStartupTest {
-    // Not @TempDir: copied bundled assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir: File = kotlin.io.path.createTempDirectory("skate-editor-launch").toFile()
 
     private val serializer = Serializer()
@@ -93,7 +91,6 @@ class EditorLaunchStartupTest {
         runCatching { dir.deleteRecursively() }
     }
 
-    /** "Launched" (scenes: its template scene, then "Second"), then "Previous", both closed: Previous is the last project. */
     private fun createProjects(): File {
         assertTrue(projects.createProject("Launched", dir).isSuccess)
         val project = projects.currentProject!!
@@ -119,7 +116,7 @@ class EditorLaunchStartupTest {
 
         assertTrue(startup.start(EditorLaunch(project = file.path, scene = "Second", play = true)) { finished = it })
         executor.runAll()
-        playMode.update() // the next frame runs the queued Play
+        playMode.update()
 
         assertEquals(true, finished)
         assertEquals("Launched", projects.currentProject?.name)
@@ -183,7 +180,6 @@ class EditorLaunchStartupTest {
         executor.runAll()
         assertEquals("Launched", projects.currentProject?.name)
 
-        // File > Open of another project closes the launch project, then reopening it is a normal open.
         EditorViews.project.open(File(dir, "Previous/Previous.skateproject").path)
         executor.runAll()
         assertNull(settings.transientProjectFile)

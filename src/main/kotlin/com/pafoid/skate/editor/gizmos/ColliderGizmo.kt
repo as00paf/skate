@@ -18,11 +18,6 @@ import org.joml.Vector3f
 import java.lang.reflect.Field
 import kotlin.math.abs
 
-/**
- * Collider gizmo: in edit mode, draws the colliders of every selected object as wireframes, and gives the colliders of
- * the primary selection handles: a centre handle that moves the collider (its offset) in the view plane, box face
- * handles, and capsule/cylinder radius and end handles.
- */
 class ColliderGizmo(
     private val inputProvider: InputProvider,
     private val debugRenderer: DebugRenderer,
@@ -34,13 +29,10 @@ class ColliderGizmo(
         val handle: ColliderGizmoShapes.Handle,
         val start: ColliderGizmoShapes.Start,
         val before: Map<Field, Any?>,
-        /** World point and unit direction of the handle's axis at drag start (size handles). */
         val worldPoint: Vector3f,
         val worldDir: Vector3f,
-        /** World units per object unit along the handle's axis. */
         val worldPerUnit: Float,
         val startParam: Float,
-        /** View plane through the handle and where the ray met it at drag start (offset handle). */
         val planeNormal: Vector3f,
         val planeHit: Vector3f,
         val inverseWorld: Matrix4f,
@@ -102,7 +94,6 @@ class ColliderGizmo(
             if (Vector3f(p).sub(ray.origin).dot(ray.direction) < 0f) continue
             if (ray.distanceToPoint(p) > handleSize(p, camera, cameraPosition) * PICK_SCALE) continue
             val distance = ray.origin.distance(p)
-            // Size handles win over a centre handle at the same spot (a flat box seen edge-on)
             val rank = if (handle.kind == ColliderGizmoShapes.Kind.OFFSET) distance + OFFSET_PICK_PENALTY else distance
             if (rank < bestDistance) {
                 bestDistance = rank
@@ -189,10 +180,8 @@ class ColliderGizmo(
     }
 
     companion object {
-        /** Handle cube size as a fraction of the viewport height. */
         const val HANDLE_SCREEN_FRACTION = 0.015f
 
-        /** A handle is picked within this many handle sizes of the ray. */
         const val PICK_SCALE = 1f
 
         private const val OFFSET_PICK_PENALTY = 1e3f

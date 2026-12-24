@@ -3,10 +3,6 @@ package com.pafoid.skate.editor.automation
 import java.io.File
 import java.io.IOException
 
-/**
- * Reads the UI script of `--script` / `SKATE_EDITOR_SCRIPT` and makes its runner. Every line goes to [log] (the caller
- * adds [UiScriptRunner.LOG_TAG]); a script that can't be read logs why and gives no runner.
- */
 object EditorScript {
     fun load(path: String, input: UiInput, log: (message: String, error: Boolean) -> Unit): UiScriptRunner? {
         val file = File(path)

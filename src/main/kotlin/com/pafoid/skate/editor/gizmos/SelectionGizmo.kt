@@ -15,11 +15,9 @@ class SelectionGizmo(
 ) : Gizmo(engine, undoRedoManager) {
     private val renderer: Renderer = engine.renderer
 
-    /** The object a click at normalized ([x], [y]) would select; see [PickResolver] for the child/prefab convention. */
     fun getHoveredObject(scene: Scene, x: Float, y: Float): GameObject? =
         PickResolver.resolve(scene, renderer.readPixel(x, y), scene.selectedGameObject)
 
-    /** Fallback for objects without geometry (cameras, lights), consulted when the pixel pick finds nothing. */
     var fallbackPick: (() -> GameObject?)? = null
 
     var hoveredGameObjectUid: Int = -1
@@ -40,7 +38,6 @@ class SelectionGizmo(
             hoveredGameObjectUid = hovered?.uId ?: -1
 
             if (inputProvider.leftMouseButtonBeginPress()) {
-                // Ctrl toggles the clicked object, Shift adds it; a plain click replaces the selection.
                 val io = ImGui.getIO()
                 val ctrl = io.keyCtrl
                 val shift = io.keyShift

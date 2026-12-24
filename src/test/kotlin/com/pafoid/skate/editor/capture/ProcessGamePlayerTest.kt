@@ -19,7 +19,6 @@ import java.io.File
 import javax.imageio.ImageIO
 import kotlin.io.path.createTempDirectory
 
-/** Stands in for the game: `exit <code>`, `crash`, `sleep` (never quits), `ack-sleep` (creates `$ACK` first, then never quits). */
 object PlayChildMain {
     @JvmStatic
     fun main(args: Array<String>) {
@@ -36,7 +35,6 @@ object PlayChildMain {
     }
 }
 
-/** The game in a real child JVM: exit codes, output files, environment, the timeout kill and the automation acknowledgement. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ProcessGamePlayerTest {
     private val dir = createTempDirectory("skate-play-process").toFile()
@@ -44,7 +42,6 @@ class ProcessGamePlayerTest {
 
     private fun location(c: Class<*>) = File(c.protectionDomain.codeSource.location.toURI()).path
 
-    /** The test classes and the Kotlin library only: the whole test classpath can pass Windows' command-line limit. */
     private fun launch(vararg args: String) = GameLaunch(
         listOf(GameBuilds.currentJava().path, "-cp", listOf(location(PlayChildMain::class.java), location(KotlinVersion::class.java)).joinToString(File.pathSeparator), PlayChildMain::class.java.name) + args,
         dir,

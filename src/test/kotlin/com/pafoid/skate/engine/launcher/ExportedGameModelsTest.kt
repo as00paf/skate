@@ -45,15 +45,6 @@ import java.nio.ByteBuffer
 
 private const val SCRIPTS_DIR = "Assets/Scripts"
 
-/**
- * A new default-template project exported with the default options must start: every top-level model and clip of the
- * default scene is imported from game.bin with Assimp from memory. With an empty format hint `rail.obj` (comments
- * first) failed with "No suitable reader found". The other lifecycle tests stub `AssetsManager.resolveModel`.
- *
- * Kept fast: the project references the engine defaults instead of copying them, and the template's scripts
- * are removed before the export. A copy packs under its `engine:` reference with the engine's bytes, so the packed
- * models and clips are the same; the scripts only cost a Kotlin compile and are not models or clips.
- */
 class ExportedGameModelsTest {
     @TempDir
     lateinit var dir: File
@@ -64,7 +55,6 @@ class ExportedGameModelsTest {
         val serializer = Serializer()
         val events = EventSystem(logger)
         val systems = SystemManager()
-        // No GL: the editor side never builds meshes or textures here.
         val assets = spyk(AssetsManager(serializer, logger)).also { a ->
             every { a.loadModel(any<String>()) } answers { `3dModel`(firstArg(), skeleton = TestHumanoid.skeleton()) }
             every { a.getTexture(any()) } answers { Texture(filePath = firstArg()) }
@@ -102,7 +92,6 @@ class ExportedGameModelsTest {
         val scene = resolver.resolve<Scene>(packed!!.defaultScene)
         assertNotNull(scene, "default scene in the pack")
 
-        // Nested too: the showcase groups its objects under their area (SMP-31).
         val objects = generateSequence(scene!!.children.toList()) { level ->
             level.flatMap { it.children }.ifEmpty { null }
         }.flatten().toList()
@@ -127,7 +116,6 @@ class ExportedGameModelsTest {
                 if (imported == null) "$path: ${Assimp.aiGetErrorString()}" else null.also { Assimp.aiReleaseImport(imported) }
             }
         }
-        // Clips load as the game loads them: Assimp files and .skanim JSON.
         val clipFailures = clips.mapNotNull { path ->
             packed(path) { buffer -> null.also { AnimationLoader().loadAnimations(buffer, path).single() } }
         }

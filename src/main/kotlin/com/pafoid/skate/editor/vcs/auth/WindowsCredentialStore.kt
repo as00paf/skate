@@ -15,10 +15,6 @@ import org.lwjgl.system.Pointer
 import org.lwjgl.system.SharedLibrary
 import org.lwjgl.system.windows.WindowsLibrary
 
-/**
- * Windows Credential Manager (`advapi32` `CredReadW` / `CredWriteW` / `CredDeleteW`), called through LWJGL's dynamic
- * function calls so the editor needs no JNA.
- */
 class WindowsCredentialStore private constructor(lib: SharedLibrary) : CredentialStore {
     private val credRead = lib.getFunctionAddress("CredReadW")
     private val credWrite = lib.getFunctionAddress("CredWriteW")
@@ -79,7 +75,6 @@ class WindowsCredentialStore private constructor(lib: SharedLibrary) : Credentia
         private const val CRED_TYPE_GENERIC = 1
         private const val CRED_PERSIST_LOCAL_MACHINE = 2
 
-        // CREDENTIALW on 64-bit Windows.
         private const val CREDENTIAL_SIZE = 80
         private const val OFF_TYPE = 4L
         private const val OFF_TARGET = 8L

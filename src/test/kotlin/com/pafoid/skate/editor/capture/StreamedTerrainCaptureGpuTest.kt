@@ -20,18 +20,6 @@ import javax.imageio.ImageIO
 import kotlin.io.path.createTempDirectory
 import kotlin.math.abs
 
-/**
- * `scene.capture` over Big Island's streamed terrain, three times, gives bit-identical pixels.
- * A script flies the game camera east at [SPEED] m/s, so every frame wants new chunks while the shots are taken:
- * without the render host waiting for streaming to settle, frame 0 shows whatever chunks the workers had finished
- * and later shots whatever the moving rings had reached. The shots must also differ from each other (the camera
- * really moved). Images stay in `build/cli21`.
- *
- * It also needs `TerrainRenderer.sync` to return chunks in grid order: in identity-hash order, chunk seams
- * and the scatter build order changed between runs and a few far pixels differed by 1-2 LSB. Without the streaming
- * settle, 80 000+ pixels differ. And the flyby script must start before frame 1 (`EnginePlayWorld.start`, CLI-23):
- * when frame 1 or 2 applied it, depending on the compiler thread, the camera was one frame off between runs.
- */
 @GpuTest
 class StreamedTerrainCaptureGpuTest {
     private val keep = File("build/cli21").apply { mkdirs() }
@@ -48,7 +36,6 @@ class StreamedTerrainCaptureGpuTest {
                 put("copyEngineDefaults", false)
             })
             assertTrue(created is OpResult.Ok, "$created")
-            // The controller entity runs this script instead of the crate one
             File(session.projectFile.parentFile, "Assets/Scripts/${BigIslandTemplate.SCRIPT_FILE}").writeText(FLYBY)
 
             val runs = (1..RUNS).map { run -> capture(session, run) }
@@ -90,7 +77,6 @@ class StreamedTerrainCaptureGpuTest {
         }
     }
 
-    /** Largest channel difference and how many pixels differ at all. */
     private fun compare(a: BufferedImage, b: BufferedImage): Pair<Int, Int> {
         check(a.width == b.width && a.height == b.height)
         var max = 0

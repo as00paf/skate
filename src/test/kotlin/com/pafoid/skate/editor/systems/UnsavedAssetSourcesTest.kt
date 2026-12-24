@@ -44,7 +44,7 @@ class UnsavedAssetSourcesTest {
         editor.setLoop(false)
         val doc = editor.unsavedDocuments().single()
 
-        editor.close() // still listed when the window shows another clip or none
+        editor.close()
         assertEquals(listOf(doc), editor.unsavedDocuments())
         editor.save(doc)
         assertTrue(editor.unsavedDocuments().isEmpty())
@@ -114,6 +114,6 @@ class UnsavedAssetSourcesTest {
         executed.clear()
         EditorViews.project.closeProject()
         assertEquals(1, executed.size, "nothing unsaved: closes at once")
-        verify(exactly = 0) { projects.closeProject() } // the command (mocked here) does the closing
+        verify(exactly = 0) { projects.closeProject() }
     }
 }

@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.systems.playchanges
 
-/** The Play changes waiting for Keep or Discard after a Stop. */
 class PlayChangesReview {
     var rows: List<PlayChange> = emptyList()
         private set
@@ -11,7 +10,6 @@ class PlayChangesReview {
         rows = changes
     }
 
-    /** Removes [row] and returns it, or null when it was already taken. */
     fun take(row: PlayChange): PlayChange? {
         if (rows.none { it === row }) return null
         rows = rows.filterNot { it === row }

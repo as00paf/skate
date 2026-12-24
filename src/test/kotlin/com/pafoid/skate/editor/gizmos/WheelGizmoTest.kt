@@ -116,7 +116,6 @@ class WheelGizmoTest {
         val handle = world(front)
         lookDownOn(handle)
 
-        // 1 m towards world -Z is 1 m towards the car's right (+X)
         dragFrom(handle, Vector3f(handle).add(0f, 0f, -1f))
 
         assertTrue(vehicle.wheels[0].offset.distance(Vector3f(front).add(1f, 0f, 0f)) < 1e-3f, "offset ${vehicle.wheels[0].offset}")
@@ -140,7 +139,6 @@ class WheelGizmoTest {
         undo.undo()
         assertEquals(back, vehicle.wheels[1].offset)
 
-        // The list now holds the wheels the undo put back; a new drag must not change them in place
         dragFrom(handle, Vector3f(handle).add(0f, 0f, 2f))
         undo.undo()
         assertEquals(back, vehicle.wheels[1].offset)
@@ -186,7 +184,6 @@ class WheelGizmoTest {
     fun TheFrontArrow_RunsFromTheMiddleOfTheWheels_OutPastTheFrontAxle_AlongPlusZ() {
         val arrow = WheelGizmo.frontArrow(vehicle.wheels)
 
-        // Wheels at z = 1.2 and -1.2: the middle is 0, the reach half the 2.4 m wheelbase
         assertEquals(Vector3f(0f, 0f, 0f), arrow.tail)
         assertEquals(Vector3f(0f, 0f, 2.4f), arrow.tip)
         assertTrue(arrow.headLeft.z < arrow.tip.z && arrow.headRight.z < arrow.tip.z, "the head points forward")
@@ -196,7 +193,6 @@ class WheelGizmoTest {
 
     @Test
     fun WithAChassisCollider_TheArrowLiesOnItsRoof_AndReachesPastItsFront() {
-        // A 2 x 1 x 4 m box: the roof at y 0.5, the nose at z 2, longer than the wheelbase
         val chassis = PhysicsOps.ChassisBounds(Vector3f(-1f, -0.5f, -2f), Vector3f(1f, 0.5f, 2f), fromColliders = true)
         val arrow = WheelGizmo.frontArrow(vehicle.wheels, chassis)
 
@@ -222,7 +218,6 @@ class WheelGizmoTest {
         val label = gizmos.wheelGizmo.frontLabel
         val expected = world(WheelGizmo.frontArrow(vehicle.wheels).label)
         assertTrue(label != null && label.distance(expected) < 1e-4f, "label $label, expected $expected")
-        // The car is turned 90 degrees about Y: its front (+Z) is world +X
         assertTrue(label!!.x > 2f, "label $label")
 
         scene.isRunning = true

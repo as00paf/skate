@@ -30,7 +30,6 @@ class GameViewTest {
 
     @Test
     fun letterbox_16x9InA21x9Window_PillarboxesInTheMiddle() {
-        // 2560x1080 is 21:9: a 1080-high 16:9 rect is 1920 wide, 320 px of bar on each side
         assertEquals(IntRect(320, 0, 1920, 1080), GameView.letterbox(2560, 1080, wide))
     }
 
@@ -56,7 +55,6 @@ class GameViewTest {
         val box = GameView.Letterbox(wide)
 
         box.update(1024, 769)
-        // 769 - 576 = 193 px of bars: 96 below (bottom-left rect), so 97 above in pointer space
         assertEquals(IntRect(0, 96, 1024, 576), box.rect)
         assertEquals(ViewRect(0f, 97f, 1024f, 576f), box.pointerRect)
         assertFalse(box.fillsArea)

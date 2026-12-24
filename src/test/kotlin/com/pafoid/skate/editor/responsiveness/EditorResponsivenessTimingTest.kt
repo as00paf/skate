@@ -44,7 +44,6 @@ import java.util.Collections
 @TestMethodOrder(MethodOrderer.OrderAnnotation::class)
 class EditorResponsivenessTimingTest {
 
-    // Not @TempDir: copied bundled assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir: File = kotlin.io.path.createTempDirectory("qa19-timing").toFile()
     private val serializer = Serializer()
     private val events = EventSystem()

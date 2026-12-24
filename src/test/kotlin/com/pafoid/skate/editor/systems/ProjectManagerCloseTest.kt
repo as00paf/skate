@@ -62,7 +62,6 @@ class ProjectManagerCloseTest {
 
     @Test
     fun ProjectClose_SavesADirtySceneToItsFileInTheScenesFolder() {
-        // The scene went to "Scenes/<default scene path>/MainScene.scene", a folder Windows cannot create.
         val projects = ProjectManager(engine)
         projects.createProject("P", dir).getOrThrow()
         val scene = sceneManager.currentScene!!

@@ -37,7 +37,6 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.util.concurrent.TimeUnit
 
-/** The game reads `project.play`'s automation file and reports back through its log and frame-time files. */
 class GameAutomationTest {
 
     private fun config(dir: File, seconds: Double = 1.0, input: InputTimeline? = null) =
@@ -143,7 +142,6 @@ class GameAutomationTest {
         assertNull(untracked.trackFile)
     }
 
-    /** `project.play` names its own save folder; without it the game keeps the player's. */
     @Test
     fun Parse_ReadsTheSaveFolder(@TempDir dir: File) {
         val saves = File(dir, "out/Saves")
@@ -300,7 +298,6 @@ class GameAutomationTest {
         assertThrows(IllegalStateException::class.java) { GameAutomation.guard(null) { throw IllegalStateException("as before") } }
     }
 
-    /** The real exit path: a child JVM that crashes under the guard ends with a non-zero code and a crash entry. */
     @Test
     fun ChildProcess_CrashExitsNonZero_WithTheCrashInTheLog(@TempDir dir: File) {
         val auto = File(dir, "automation.json").apply {
@@ -327,7 +324,6 @@ class GameAutomationTest {
     @Test
     fun `action names are checked after the first engine update loads the project's actions`(@TempDir dir: File) {
         val logger = LoggerService().apply { consoleSink = { _, _ -> } }
-        // The exported game sets the mappings before it opens the pack: the actions file is not readable yet.
         var packOpen = false
         val input = inputSystem(logger) { packOpen }
         packOpen = true
@@ -359,7 +355,6 @@ class GameAutomationTest {
         var now = 0.0
         val automation = GameAutomation(config(dir, seconds = 0.1, input = timeline), logger, clock = { now })
         automation.start()
-        // the exported game defined the project's actions only once its scene played, frames after the start.
         var frame = 0
         var asked = 0
         repeat(10) {
@@ -406,7 +401,6 @@ class GameAutomationTest {
     }
 }
 
-/** Run by [GameAutomationTest] in a child JVM: the game's guard around a game that crashes on its first frame. */
 object GameAutomationCrashProbe {
     @JvmStatic
     fun main(args: Array<String>) {

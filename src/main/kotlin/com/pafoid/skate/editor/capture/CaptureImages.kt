@@ -14,21 +14,13 @@ import kotlin.math.ceil
 import kotlin.math.min
 import kotlin.math.sqrt
 
-/**
- * PNG files of the pixel operations: shots, the contact sheet (a grid of frames, each labelled, one image an agent
- * can read instead of a video) and the downscaled previews the MCP server sends for large images. Java2D on
- * in-memory images only: no window.
- */
 object CaptureImages {
-    /** One frame of a contact sheet with the text drawn under it. */
     class Cell(val frame: CapturedFrame, val label: String)
 
-    /** Where each cell goes on a sheet: [columns] x [rows] cells of [cellWidth] x [cellHeight] image pixels, a label strip under each. */
     data class SheetLayout(val columns: Int, val rows: Int, val cellWidth: Int, val cellHeight: Int) {
         val width: Int get() = columns * cellWidth + (columns + 1) * GAP
         val height: Int get() = rows * (cellHeight + LABEL_HEIGHT) + (rows + 1) * GAP
 
-        /** Top-left of cell [index]'s image. */
         fun origin(index: Int): Pair<Int, Int> {
             val column = index % columns
             val row = index / columns
@@ -41,10 +33,6 @@ object CaptureImages {
     const val MAX_COLUMNS = 4
     const val MAX_CELL_WIDTH = 480
 
-    /**
-     * Near-square grids up to [MAX_COLUMNS] wide, or [columns] wide when given; cells keep the frames' aspect, at most
-     * [MAX_CELL_WIDTH] wide (never enlarged).
-     */
     fun layout(count: Int, frameWidth: Int, frameHeight: Int, columns: Int? = null): SheetLayout {
         require(count > 0 && frameWidth > 0 && frameHeight > 0) { "empty sheet: $count frames of $frameWidth x $frameHeight" }
         require(columns == null || columns > 0) { "columns must be positive: $columns" }
@@ -87,10 +75,6 @@ object CaptureImages {
         return out
     }
 
-    /**
-     * [png] itself when it is at most [maxBytes], else a smaller copy (halved until it fits): the file on disk stays
-     * full size, the MCP client gets a preview it accepts.
-     */
     fun preview(png: ByteArray, maxBytes: Int): ByteArray {
         if (png.size <= maxBytes) return png
         var image = ImageIO.read(ByteArrayInputStream(png)) ?: throw IOException("not a readable image")
@@ -111,7 +95,6 @@ object CaptureImages {
         }
     }
 
-    /** Opaque RGB: a capture's alpha is the render target's, not transparency. */
     fun image(frame: CapturedFrame): BufferedImage {
         val out = BufferedImage(frame.width, frame.height, BufferedImage.TYPE_INT_RGB)
         val row = IntArray(frame.width)
@@ -127,7 +110,6 @@ object CaptureImages {
         return out
     }
 
-    /** [image] as an opaque RGBA frame (alpha 255). */
     fun frame(image: BufferedImage): CapturedFrame {
         val w = image.width
         val rgba = ByteArray(w * image.height * CapturedFrame.BYTES_PER_PIXEL)

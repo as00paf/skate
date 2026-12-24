@@ -2,12 +2,9 @@ package com.pafoid.skate.editor.automation
 
 import org.lwjgl.glfw.GLFW
 
-/** Key chords of UI scripts (`"ctrl+s"`, `"enter"`, `"shift+tab"`), as GLFW key codes and modifier bits. */
 object UiKeys {
-    /** [key] pressed with the [modifiers] (GLFW key codes, held first and let go last); [mods] is GLFW's bit mask. */
     data class Chord(val text: String, val key: Int, val modifiers: List<Int>, val mods: Int)
 
-    /** Modifier keys held during a click (`"ctrl"`, `"ctrl+shift"`): GLFW key codes and the bit mask. */
     data class Modifiers(val text: String, val keys: List<Int>, val mods: Int) {
         companion object {
             val NONE = Modifiers("", emptyList(), 0)

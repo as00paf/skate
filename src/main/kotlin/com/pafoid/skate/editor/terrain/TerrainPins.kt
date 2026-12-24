@@ -4,24 +4,14 @@ import com.pafoid.skate.engine.terrain.TerrainRuntime
 import com.pafoid.skate.engine.terrain.streaming.StreamingBudget
 import com.pafoid.skate.engine.terrain.streaming.StreamingRings
 
-/**
- * Chunks with unsaved edits are pinned in [TerrainRuntime.pinned], so streaming never evicts them (which would drop the
- * edits) until the terrain asset is saved.
- */
 object TerrainPins {
-    /** Pins chunks ([cx], [cz]) of [runtime]: their edits are not saved yet. */
     fun pin(runtime: TerrainRuntime, chunks: Collection<Pair<Int, Int>>) {
         val layout = runtime.layout ?: return
         for ((cx, cz) in chunks) if (layout.isValidChunk(cx, cz)) runtime.pinned += cz * layout.chunksPerSide + cx
     }
 
-    /** The terrain was saved: its edits are in the asset, so streaming may unload and reload those chunks. */
     fun unpin(runtime: TerrainRuntime) = runtime.pinned.clear()
 
-    /**
-     * What the inspector says about a streamed terrain's memory: the detail radius the streamer uses after fitting
-     * [rings] to [budgetBytes], and the chunks kept loaded for unsaved edits.
-     */
     data class Note(
         val requestedDetail: Float,
         val fittedDetail: Float,
@@ -31,7 +21,6 @@ object TerrainPins {
     ) {
         val detailReduced: Boolean get() = fittedDetail < requestedDetail
 
-        /** Pinned chunks hold memory on top of the detail ring: saving frees them. */
         val suggestSave: Boolean get() = pinnedChunks > 0
     }
 

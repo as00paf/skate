@@ -30,13 +30,6 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
-/**
- * CLI-19 acceptance on the real [GlRenderHost]: a lit cube with a material override, seen from a camera entity. Its
- * scenario's `expect.images` baselines are written once, then the unchanged scene passes three runs in a row at the
- * strict defaults (tolerance 2, maxDiff 0); a change of the cube's base colour fails with a diff image and a compare
- * sheet. A named shot from a free camera looking at the cube (CLI-30) holds against its own baseline the same way.
- * Images stay in `build/cli19`.
- */
 @GpuTest
 class ScenarioImagesGpuTest {
     private val keep = File("build/cli19").apply { mkdirs() }

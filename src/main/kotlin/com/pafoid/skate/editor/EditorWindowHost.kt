@@ -11,7 +11,6 @@ import com.pafoid.skate.editor.ui.handlers.PlayModeHandler
 import com.pafoid.skate.engine.core.StringManager
 import kotlinx.serialization.json.JsonObject
 
-/** The editor operations' view of the running window: its Play and its [EditorActions]. */
 class EditorWindowHost(
     private val strings: StringManager,
     private val playMode: PlayModeHandler,

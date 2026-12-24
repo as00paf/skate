@@ -8,7 +8,6 @@ import com.pafoid.skate.editor.ui.actions.EditorAction
 import com.pafoid.skate.editor.ui.actions.EditorActions
 import com.pafoid.skate.engine.core.Engine
 
-/** The search palette's actions: the [EditorActions] entries that have a description. */
 class ActionSearchProvider(
     val engine: Engine,
     private val actions: () -> List<EditorAction> = { EditorActions.searchable },
@@ -52,10 +51,9 @@ class ActionSearchProvider(
 
         for (keyword in action.keywords) {
             val keywordScore = calculateRelevance(keyword, query)
-            bestScore = maxOf(bestScore, keywordScore * 0.9f) // Keywords score slightly lower
+            bestScore = maxOf(bestScore, keywordScore * 0.9f)
         }
 
-        // Try fuzzy match on display name if no exact match found
         if (bestScore == 0.0f) {
             bestScore = fuzzyMatch(displayName, query)
         }
