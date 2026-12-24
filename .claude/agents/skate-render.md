@@ -111,7 +111,7 @@ changed.
   (`build.sh run ... --shot`) only when the change is one you can only judge by eye (a new or moved panel, widget, effect, scene
   or model), once, at the end (human, 2026-12-23: no routine window runs, they queue for the GPU). Otherwise write "not seen in
   a window" in your DONE line.
-- **Your domain:** GPU: only the `@GpuTest` classes that cover your change, by class (`build.sh gpu --tests "<pkg>.<Class>"`), and name them in your DONE line. Run `build.sh gpu --tests "com.pafoid.skate.engine.render.*"` only for a shared pass or RHI change, never on a merge commit. CI covers the rest of the unit suite and the guards.
+- **Your domain:** GPU: only the `@GpuTest` classes that cover your change, by class (`build.sh gpu --tests "<pkg>.<Class>"`), and name them in your DONE line. Never the whole `engine.render.*` package: it takes over 30 minutes, blocks every agent and hits the time limit (human, 2026-12-23). For a shared pass or RHI change, name at most five classes the change reaches; the integrator does the broad run. CI covers the rest of the unit suite and the guards.
 - Do not run the full suite: CI runs the unit suite on every PR and the integrator runs the GPU tests (human,
   2026-12-15). Run `build.sh full` only when the lead asks, or when your change touches shared build files
   (`build.gradle.kts`, `settings.gradle`, `gradle/`).
