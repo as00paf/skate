@@ -1001,9 +1001,11 @@ speed. An object that does not declare the stat behaves as if it were 1.
 |---|---|
 | `moveSpeed` | On-foot speed: walking, running and crouching. The walk and run clips play faster or slower to match. Riding a skateboard is not affected |
 | `jumpHeight` | Height of an on-foot jump (`Locomotion`'s Jump Height times the stat) |
+| `attackDamage` | Damage of the character's attacks and weapons: melee, area and ranged attacks, bullets, projectiles, their blasts and the fires they leave. It is read when the shot is fired. An `AttackRequest` that game code publishes itself keeps the damage it gives |
+| `maxHealth` | Max Health of the object's `Health` component. Its share of health stays the same: 50 of 100 becomes 75 of 150 |
 
 Use them in offline play only: stats are not replicated, so in an online game the host and the players would disagree
-on the speed.
+on the speed, the damage or the health.
 
 ## Exported games (SCR-19)
 

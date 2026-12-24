@@ -1,0 +1,5 @@
+{"t": 0.5, "action": "fps.next", "tap": true}
+{"t": 4, "action": "fps.aim", "press": true}
+{"t": 6, "action": "fps.fire", "press": true}
+{"t": 7, "action": "fps.fire", "press": false}
+{"t": 8.5, "action": "fps.aim", "press": false}

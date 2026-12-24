@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.events.BreathChanged
 import com.pafoid.skate.engine.events.ContainerOpened
 import com.pafoid.skate.engine.events.DamagedEvent
 import com.pafoid.skate.engine.events.DiedEvent
+import com.pafoid.skate.engine.events.Exploded
 import com.pafoid.skate.engine.events.GameplayEvent
 import com.pafoid.skate.engine.events.HitEvent
 import com.pafoid.skate.engine.events.InteractEvent
@@ -39,9 +40,11 @@ import com.pafoid.skate.engine.gameplay.quests.QuestObjectiveProgressed
 import com.pafoid.skate.engine.gameplay.quests.QuestStarted
 import com.pafoid.skate.engine.gameplay.stats.StatChanged
 import com.pafoid.skate.engine.gameplay.weapons.AmmoChanged
+import com.pafoid.skate.engine.gameplay.weapons.FlashWentOff
 import com.pafoid.skate.engine.gameplay.weapons.WeaponDryFire
 import com.pafoid.skate.engine.gameplay.weapons.WeaponFired
 import com.pafoid.skate.engine.gameplay.weapons.WeaponHit
+import com.pafoid.skate.engine.gameplay.weapons.WeaponImpact
 import com.pafoid.skate.engine.gameplay.weapons.WeaponPickedUp
 import com.pafoid.skate.engine.gameplay.weapons.WeaponReloadFinished
 import com.pafoid.skate.engine.gameplay.weapons.WeaponReloadStarted
@@ -155,6 +158,25 @@ object GameplayEventBindings {
             mapOf(
                 "holder" to env.entity(e.holder), "weaponId" to e.weaponId, "target" to env.entity(e.target),
                 "point" to copy(e.point), "damage" to e.damage,
+            )
+        },
+        bind(WeaponImpact::class) { e, env ->
+            mapOf(
+                "source" to env.entityOrNull(e.source), "weaponId" to e.weaponId,
+                "target" to env.entityOrNull(e.target), "point" to copy(e.point), "normal" to copy(e.normal),
+                "surface" to e.surface,
+            )
+        },
+        bind(FlashWentOff::class) { e, env ->
+            mapOf(
+                "source" to env.entityOrNull(e.source), "point" to copy(e.point), "radius" to e.radius,
+                "seconds" to e.seconds,
+            )
+        },
+        bind(Exploded::class) { e, env ->
+            mapOf(
+                "source" to env.entityOrNull(e.source), "attacker" to env.entityOrNull(e.attacker),
+                "point" to copy(e.point), "normal" to copy(e.normal), "surface" to e.surface, "radius" to e.radius,
             )
         },
         bind(WeaponPickedUp::class) { e, env ->

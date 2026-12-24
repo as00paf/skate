@@ -52,7 +52,7 @@ internal class JoltCharacter private constructor(
     /** Trigger bodies the character overlapped after the last step (for enter / exit events). */
     val triggers = LinkedHashSet<Int>()
 
-    /** The bodies its capsule passes through: its owner's parts (ragdoll bones). */
+    /** The bodies its capsule passes through: its owner's parts (ragdoll bones) and corpses. */
     fun ignoreOnly(bodyIds: List<Int>) {
         bodyFilter.clear()
         bodyIds.forEach(bodyFilter::ignoreBody)

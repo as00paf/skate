@@ -200,15 +200,15 @@ class FpsArenaTemplateTest {
     }
 
     @Test
-    fun `the arena offers the shotgun and the launcher and ammo as pickups the weapon set knows`() {
+    fun `the arena offers every weapon the player does not start with and ammo as pickups the weapon set knows`() {
         val scene = FpsArenaTemplate.arena(prefabs())
         val pickups = scene.children.mapNotNull { go ->
             go.getComponent<WeaponPickupComponent>()?.let { go.name to it }
         }.toMap()
         assertEquals(FpsArenaTemplate.PICKUPS.map { it.name }.toSet(), pickups.keys)
         val weapons = pickups.values.map { it.weaponId }.filter { it.isNotEmpty() }
-        assertEquals(setOf(WeaponSamples.SHOTGUN, WeaponSamples.LAUNCHER), weapons.toSet())
         val set = WeaponSamples.weaponSet()
+        assertEquals(set.weapons.map { it.id }.toSet() - FpsArenaTemplate.START_WEAPONS.toSet(), weapons.toSet())
         val ammo = WeaponSamples.AMMO_ITEMS.map { it.id }.toSet()
         assertEquals(emptyList<String>(), set.validate { it in ammo })
         assertTrue(pickups.values.all { it.respawnSeconds > 0f }, "the arena can be restocked")
