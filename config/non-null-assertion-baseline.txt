@@ -283,7 +283,6 @@ src/test/kotlin/com/pafoid/skate/editor/assetimport/blender/BlenderImporterTest.
 src/test/kotlin/com/pafoid/skate/editor/assetimport/osm/CityGeneratorTest.kt 12
 src/test/kotlin/com/pafoid/skate/editor/assetimport/osm/CityGeometryTest.kt 5
 src/test/kotlin/com/pafoid/skate/editor/assetimport/osm/OsmDataTest.kt 2
-src/test/kotlin/com/pafoid/skate/editor/assetimport/osm/OsmSampleTest.kt 4
 src/test/kotlin/com/pafoid/skate/editor/assetimport/osm/map/MapTilesTest.kt 7
 src/test/kotlin/com/pafoid/skate/editor/assetstore/AmbientCgProviderTest.kt 7
 src/test/kotlin/com/pafoid/skate/editor/assetstore/AssetStoreServiceTest.kt 5
@@ -477,8 +476,6 @@ src/test/kotlin/com/pafoid/skate/engine/assets/SkAnimAssetTypeTest.kt 1
 src/test/kotlin/com/pafoid/skate/engine/environment/WindSettingsTest.kt 1
 src/test/kotlin/com/pafoid/skate/engine/gameplay/skate/PauseMenuParityTest.kt 16
 src/test/kotlin/com/pafoid/skate/engine/gameplay/skate/input/ControlTuningTest.kt 2
-src/test/kotlin/com/pafoid/skate/engine/gameplay/skate/input/MainSceneControlSchemesTest.kt 2
-src/test/kotlin/com/pafoid/skate/engine/gameplay/skate/input/MainSceneInputRig.kt 1
 src/test/kotlin/com/pafoid/skate/engine/gameplay/skate/player/MainSceneFootIkPoseTest.kt 9
 src/test/kotlin/com/pafoid/skate/engine/gameplay/skate/player/MainScenePlayTest.kt 13
 src/test/kotlin/com/pafoid/skate/engine/gameplay/skate/player/SkateAnimationFromDiskTest.kt 20
@@ -504,7 +501,6 @@ src/test/kotlin/com/pafoid/skate/engine/render/rhi/vulkan/VulkanTerrainSplatScat
 src/test/kotlin/com/pafoid/skate/engine/render/rhi/vulkan/VulkanWorldPhaseBParityGpuTest.kt 1
 src/test/kotlin/com/pafoid/skate/engine/render/shadow/LocalShadowGpuTest.kt 3
 src/test/kotlin/com/pafoid/skate/engine/render/terrain/ShowcaseTerrainGpuTest.kt 2
-src/test/kotlin/com/pafoid/skate/engine/render/terrain/TerrainGpuTest.kt 1
 src/test/kotlin/com/pafoid/skate/engine/render/terrain/TerrainStreamingGpuTest.kt 2
 src/test/kotlin/com/pafoid/skate/engine/render/terrain/TrailFieldGpuTest.kt 4
 src/test/kotlin/com/pafoid/skate/engine/render/terrain/TrailPatchGpuTest.kt 5
@@ -526,7 +522,6 @@ src/test/kotlin/com/pafoid/skate/templates/showcase/FeatureShowcaseCityLayersTes
 src/test/kotlin/com/pafoid/skate/templates/showcase/FeatureShowcaseCreateAndPlayTest.kt 4
 src/test/kotlin/com/pafoid/skate/templates/showcase/FeatureShowcaseShelfGpuTest.kt 8
 src/test/kotlin/com/pafoid/skate/templates/showcase/FeatureShowcaseSmokeTest.kt 146
-src/test/kotlin/com/pafoid/skate/templates/showcase/FeatureShowcaseTest.kt 70
 src/test/kotlin/com/pafoid/skate/templates/showcase/ShowcaseClipsGoldenTest.kt 4
 src/test/kotlin/com/pafoid/skate/testing/GlobalStateGuardTest.kt 2
 tools/cli/src/test/kotlin/com/pafoid/skate/cli/AiUpdateCliTest.kt 4

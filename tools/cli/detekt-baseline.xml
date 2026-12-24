@@ -80,8 +80,6 @@
     <ID>MaxLineLength:CreateTemplatesTest.kt$CreateTemplatesTest$assertFalse((CliArguments.parse(listOf("create", "G", "--no-ai-files")) as CliCommand.Create).settings.includeAiFiles)</ID>
     <ID>MaxLineLength:CreateTemplatesTest.kt$CreateTemplatesTest$assertTrue((CliArguments.parse(listOf("create", "G")) as CliCommand.Create).settings.includeAiFiles, "AI files by default")</ID>
     <ID>MaxLineLength:CreateTemplatesTest.kt$CreateTemplatesTest$template = "tetris"</ID>
-    <ID>MaxLineLength:GameComponentsCliTest.kt$GameComponentsCliTest$assertTrue</ID>
-    <ID>MaxLineLength:GameComponentsCliTest.kt$GameComponentsCliTest$val bin = File(TestProjects.call(CliCommand.Pack(findProjectFile(projectFile).path)).getValue("pack").jsonPrimitive.content)</ID>
     <ID>MaxLineLength:HostNativesTest.kt$HostNativesTest$assertNotNull(javaClass.classLoader.getResource(resource), "$resource is not on the CLI's runtime classpath")</ID>
     <ID>MaxLineLength:HostNativesTest.kt$HostNativesTest$val arch = System.getProperty("os.arch").lowercase().let { if (it == "aarch64" || it == "arm64") "arm64" else "x64" }</ID>
     <ID>MaxLineLength:OperationCommandsTest.kt$OperationCommandsTest$assertEquals(0, runner.run("scene.entities", project, JsonObject(mapOf("scene" to JsonPrimitive("FeatureShowcase"))), dryRun = false))</ID>
