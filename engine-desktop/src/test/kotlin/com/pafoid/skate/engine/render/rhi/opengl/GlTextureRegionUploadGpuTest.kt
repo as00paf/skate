@@ -41,7 +41,6 @@ class GlTextureRegionUploadGpuTest {
     fun UploadRegion_IntoAFreshTexture_AllocatesLevel0_AndReadsBack() {
         assumeTrue(glfwInit(), "no GLFW")
         withGl { device ->
-            // Odd width: R8 rows are not 4-byte aligned
             val r8 = device.createTexture(TextureDesc(TextureType.TEXTURE_2D, PixelFormat.R8, 5, 3))
             r8.uploadRegion(1, 1, 3, 2, direct(byteArrayOf(10, 20, 30, 40, 50, 60)))
             assertEquals(GL_NO_ERROR, glGetError(), "the region upload raised a GL error")
@@ -56,7 +55,6 @@ class GlTextureRegionUploadGpuTest {
             assertEquals(GL_NO_ERROR, glGetError(), "the region upload raised a GL error")
             assertArrayEquals(pixels, readBack(device, rgba, GL_RGBA, 4))
 
-            // A later region keeps what the first one wrote
             rgba.uploadRegion(1, 1, 1, 1, direct(byteArrayOf(1, 2, 3, 4)))
             val patched = pixels.copyOf().also { byteArrayOf(1, 2, 3, 4).copyInto(it, 12) }
             assertArrayEquals(patched, readBack(device, rgba, GL_RGBA, 4))

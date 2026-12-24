@@ -27,13 +27,6 @@ import java.io.File
 import java.nio.ByteBuffer
 import kotlin.math.abs
 
-/**
- * The project splash is drawn over the game's first frames, the way an exported game asks for it
- * (`Renderer.showSplash(project.splashPath, project.splashSeconds)` before its loop). The showcase project plays
- * behind it. A 2:1 image with one colour per quadrant checks the orientation; on the 16:10 frame it is letterboxed, so
- * the black bands at the top and bottom are decided by the splash alone (the scene there is sky). After its time the
- * scene shows again. The engine default splash also loads and covers the frame. Writes PNGs to `build/ren106`.
- */
 @GpuTest
 class SplashScreenGpuTest {
     private val out = File("build/ren106").apply { mkdirs() }
@@ -65,20 +58,17 @@ class SplashScreenGpuTest {
 
             assertTrue(engine.renderer.showSplash(image.absolutePath, 5f))
             val splash = frame(engine, "splash")
-            // Image area: y 40..360 of 400 (80 % of the height, centred)
             failures.expect(splash, "top-left", 0.25f, 0.3f, RED)
             failures.expect(splash, "top-right", 0.75f, 0.3f, GREEN)
             failures.expect(splash, "bottom-left", 0.25f, 0.7f, BLUE)
             failures.expect(splash, "bottom-right", 0.75f, 0.7f, WHITE)
             failures.expect(splash, "top band", 0.5f, 0.05f, BLACK)
             failures.expect(splash, "bottom band", 0.5f, 0.93f, BLACK)
-            // The bar along the bottom has barely started: grey on the right
             failures.expect(splash, "progress bar", 0.9f, (H - 2f) / H, GREY)
             if (rgb(game, 0.5f, 0.05f).sum() < 60) {
                 failures += "the scene's top band is black too: the band test proves nothing"
             }
 
-            // Its time over, the game shows again
             engine.renderer.showSplash(image.absolutePath, 0.2f)
             frame(engine, "short")
             Thread.sleep(300)
@@ -88,7 +78,6 @@ class SplashScreenGpuTest {
             }
             if (rgb(after, 0.5f, 0.05f).sum() < 60) failures += "after the splash the top band is still black"
 
-            // The engine default splash (blank splashPath in the editor) loads and covers the frame
             assertTrue(engine.renderer.showSplash(EngineDefaults.Textures.SPLASH_SCREEN, 2f))
             val default = frame(engine, "engine-default")
             val differing = (0 until W * H).count { p ->
@@ -117,7 +106,6 @@ class SplashScreenGpuTest {
         }
     }
 
-    /** Top-down coordinates, 0..1. */
     private fun rgb(f: CapturedFrame, x: Float, y: Float): IntArray {
         val p = (y * f.height).toInt().coerceIn(0, f.height - 1) * f.width +
             (x * f.width).toInt().coerceIn(0, f.width - 1)
@@ -126,7 +114,6 @@ class SplashScreenGpuTest {
 
     private fun byte(f: CapturedFrame, p: Int, c: Int) = f.rgba[p * 4 + c].toInt() and 0xFF
 
-    /** 64x32, rows top first: red | green over blue | white. */
     private fun writeQuadrants(file: File) {
         val w = 64
         val h = 32
@@ -159,7 +146,6 @@ class SplashScreenGpuTest {
         val WHITE = intArrayOf(255, 255, 255)
         val BLACK = intArrayOf(0, 0, 0)
 
-        /** `vec4(0.2)` in an RGBA8 target. */
         val GREY = intArrayOf(51, 51, 51)
     }
 }

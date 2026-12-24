@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.render.rhi
 
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -11,7 +12,6 @@ class RhiTypesTest {
 
     @Test
     fun BlendState_KeepTargetOpaque_MatchesTheRen19Factors() {
-        // Same factors as setAlphaBlendKeepingTargetOpaque: straight alpha for colour, accumulate-only alpha
         val b = BlendState.ALPHA_KEEP_TARGET_OPAQUE
         assertTrue(b.enabled)
         assertEquals(listOf(BlendFactor.SRC_ALPHA, BlendFactor.ONE_MINUS_SRC_ALPHA, BlendFactor.ONE, BlendFactor.ONE_MINUS_SRC_ALPHA),
@@ -61,7 +61,6 @@ class RhiTypesTest {
 
     @Test
     fun RenderTargetDesc_ChecksAttachmentFormats() {
-        // Scene target, picking target (RGB32F, own depth) and the shadow cascade array (depth only)
         RenderTargetDesc(1920, 1080)
         RenderTargetDesc(1920, 1080, colors = listOf(PixelFormat.RGB32F))
         RenderTargetDesc(2048, 2048, colors = emptyList(), depth = PixelFormat.DEPTH32F, layers = 4)
@@ -73,8 +72,8 @@ class RhiTypesTest {
     @Test
     fun RenderTargetDesc_LayeredTargetsUseArrayAttachments() {
         val shadow = RenderTargetDesc(512, 512, colors = emptyList(), layers = 1, layered = true)
-        assertEquals(TextureType.TEXTURE_2D_ARRAY, shadow.depthTexture()!!.type)
-        assertEquals(1, shadow.depthTexture()!!.layers)
+        assertEquals(TextureType.TEXTURE_2D_ARRAY, shadow.depthTexture().orFail().type)
+        assertEquals(1, shadow.depthTexture().orFail().layers)
         val scene = RenderTargetDesc(64, 32, colorSampler = SamplerDesc(wrap = Wrap.CLAMP_TO_EDGE))
         assertEquals(TextureType.TEXTURE_2D, scene.colorTexture(0).type)
         assertEquals(Wrap.CLAMP_TO_EDGE, scene.colorTexture(0).sampler.wrap)

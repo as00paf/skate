@@ -161,7 +161,6 @@ class PostProcessPassTest {
 
         pass.execute(mockk<Scene>(relaxed = true))
 
-        // No effects enabled -> nothing to render, and no GL state was touched.
         assertTrue(pass.resolvedEffects().isEmpty())
     }
 

@@ -8,11 +8,9 @@ import kotlin.math.sin
 class ImpostorFrameTest {
     @Test
     fun frame_FitsTheModelWithAMargin_CentredOnItsAxis() {
-        // 2 m wide (radius 1 on XZ), 4 m tall from y = 0: the tile is the height plus the margin, centred on y = 2
         val frame = ImpostorFrame.of(listOf(floatArrayOf(-1f, 0f, 0f, 1f, 4f, 0f, 0f, 2f, 1f)))
         assertEquals(4f * (1f + 2f * ImpostorFrame.MARGIN), frame.side, 1e-5f)
         assertEquals(2f - frame.side / 2f, frame.bottom, 1e-5f)
-        // Wider than tall: the width rules
         assertEquals(6f * (1f + 2f * ImpostorFrame.MARGIN), ImpostorFrame.of(listOf(floatArrayOf(3f, 0f, 0f, 0f, 1f, 0f))).side, 1e-5f)
     }
 
@@ -24,7 +22,6 @@ class ImpostorFrameTest {
             assertEquals(i, if (v.blend > 0.999f) v.second else v.first, "view $i")
             assertEquals(0f, minOf(v.blend, 1f - v.blend), 1e-4f)
         }
-        // Halfway between views 7 and 0 (wraps around)
         val a = 2.0 * Math.PI * 7.5 / ImpostorFrame.VIEWS
         val v = ImpostorFrame.views(sin(a).toFloat(), cos(a).toFloat())
         assertEquals(7, v.first); assertEquals(0, v.second); assertEquals(0.5f, v.blend, 1e-4f)

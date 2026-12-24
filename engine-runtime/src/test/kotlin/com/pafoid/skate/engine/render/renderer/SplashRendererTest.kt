@@ -103,9 +103,7 @@ class SplashRendererTest {
     @Test
     fun Fit_KeepsTheImageAspect_WithBlackBarsAroundIt() {
         val out = Vector2f()
-        // 2:1 on 16:10: full width, 80 % of the height
         assertEquals(Vector2f(1f, 0.8f), SplashTimeline.fit(64, 32, 640, 400, out))
-        // 1:1 on 16:10: full height, 62.5 % of the width
         assertEquals(Vector2f(0.625f, 1f), SplashTimeline.fit(100, 100, 640, 400, out))
         assertEquals(Vector2f(1f, 1f), SplashTimeline.fit(1920, 1080, 1280, 720, out))
         assertEquals(Vector2f(1f, 1f), SplashTimeline.fit(0, 0, 640, 400, out), "unknown size fills the target")

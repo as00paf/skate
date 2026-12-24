@@ -23,6 +23,12 @@ data class MeshPart(
     /** For hiding or overriding parts by name; empty when unnamed. */
     var name: String = "",
 ) {
+    /** Counts the changes made to the vertices in place, so cached shadow layers draw the part again. */
+    var revision: Int = 0
+
+    /** The mesh models its back faces too: they are culled even when the material is double-sided. */
+    var backFaces: Boolean = false
+
     /** Whether a bone moves any vertex: imported meshes without bones have [joints] too, with [weights] all 0. */
     val isSkinned: Boolean by lazy(LazyThreadSafetyMode.PUBLICATION) { joints.isNotEmpty() && weights.any { it > 0f } }
 

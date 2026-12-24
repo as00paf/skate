@@ -26,4 +26,4 @@ has neither the objects nor their models) and open the `FeatureShowcase` scene.
 
 - The cloths simulate within 60 m of the camera. From the start view and **View zone** they hold the rest pose.
 - The cape collides with the body only, not with the arms, the ground or the pool.
-- The flag is an item worn by the pole, because a `ClothComponent` on its own simulates but draws nothing yet.
+- The flag is an item worn by the pole. A `ClothComponent` on its own also draws (PHY-90): the blue banner beside the figure.

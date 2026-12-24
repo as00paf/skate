@@ -143,7 +143,7 @@ the slope's tangent is above that friction (0.15 needs about 9°). Push and stee
 
 ## Cloth
 
-A jacket, cape, skirt or flag is an equipment item: `equip.cloth` in its `.item.json`, on a model skinned to the wearer's (or the pole's) bones. A `ClothComponent` alone is simulated but draws nothing in the game. `skate op cloth.applyPreset . --item Assets/Items/coat.item.json --preset JACKET` (`SHIRT`, `CAPE`, `SKIRT`, `FLAG`; or `--scene`, `--entity`) is the start, then `cloth.inspect` with the same target lists its `problems` (no vertices below the cut, missing bones, too many bones for phones). Tune `drag`, `windScale` and `mass` for the wind, `maxDistanceBottom` for how far the hem may move, `damping` to calm it.
+A jacket, cape or skirt is an equipment item: `equip.cloth` in its `.item.json`, on a model skinned to the wearer's bones. A flag, banner or curtain without a model is a `ClothComponent` on an entity (`component.add`): a sheet pinned along the entity's top edge, drawn in plain white. A `RenderComponent` without a model on the same entity gives it a `material`; rotate the entity 90° on Z to pin it to an upright pole. `skate op cloth.applyPreset . --item Assets/Items/coat.item.json --preset JACKET` (`SHIRT`, `CAPE`, `SKIRT`, `FLAG`; or `--scene`, `--entity`) is the start, then `cloth.inspect` with the same target lists its `problems` (no vertices below the cut, missing bones, too many bones for phones). Tune `drag`, `windScale` and `mass` for the wind, `maxDistanceBottom` for how far the hem may move, `damping` to calm it.
 
 ## Player character
 

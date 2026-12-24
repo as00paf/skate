@@ -87,11 +87,9 @@ class VegetationRendererTest {
     fun SettledFades_LodChangesLandAtOnce_AndAFadeInProgressCompletes() {
         patch()
         frame(Vector3f(0f, 2f, 15f), 0f)
-        // A capture frame: the trees switch to LOD 1 at once, whatever the clock says
         val far = Vector3f(0f, 2f, 100f)
         frame(far, 0.1f, settleFades = true)
         assertEquals(listOf("drawIndexed 12 from 0 x4"), colourDraws(far), "no cross-fade while settling")
-        // A fade started by a normal frame finishes on the next settled one
         val near = Vector3f(0f, 2f, 15f)
         frame(near, 0.2f)
         assertEquals(2, colourDraws(near).filter { "x4" in it }.size, "the normal frame cross-fades both tree LODs")
@@ -118,7 +116,6 @@ class VegetationRendererTest {
         verify { shader.uploadInt(Uniforms.WIND_PROFILE, FoliageWindProfile.TREE.shaderValue) }
         verify { shader.uploadFloat(Uniforms.FOLIAGE_TINT, tree.tintVariation) }
 
-        // 100 m away: no grass; the trees cross-fade to LOD 1, drawn in both LODs meanwhile
         val far = Vector3f(0f, 2f, 100f)
         frame(far, 0.1f)
         assertEquals(listOf("drawIndexed 36 from 0 x4", "drawIndexed 12 from 0 x4"), colourDraws(far).sorted().reversed())
@@ -127,7 +124,6 @@ class VegetationRendererTest {
         frame(far, 0.5f)
         assertEquals(listOf("drawIndexed 12 from 0 x4"), colourDraws(far), "fade complete")
 
-        // Beyond the cull size nothing is drawn
         val gone = Vector3f(0f, 2f, 1500f)
         frame(gone, 1f)
         assertEquals(listOf("drawIndexed 12 from 0 x4"), colourDraws(gone), "fading out")
@@ -166,7 +162,6 @@ class VegetationRendererTest {
         assertTrue("drawIndexed 36 from 0 x4" in draws(near, far = false))
         assertEquals(emptyList<String>(), draws(near, far = true), "no impostor up close")
 
-        // 300 m: below LOD 1's own minimum (0.05 of the screen), so the impostor quad (6 indices) fades in
         val far = Vector3f(0f, 2f, 300f)
         settle(far, 1f)
         assertEquals(emptyList<String>(), draws(far, far = false), "no mesh LOD left")
@@ -176,12 +171,10 @@ class VegetationRendererTest {
         impostors.drawShadow(shader, wind = true)
         assertTrue(device.events.none { it.startsWith("draw") }, "impostors never cast")
 
-        // Beyond the cull size nothing is drawn
         val gone = Vector3f(0f, 2f, 1500f)
         settle(gone, 2f)
         assertEquals(emptyList<String>(), draws(gone, far = true))
 
-        // The .skfoliage changed (hot reload): the type is prepared again; without an atlas the last mesh LOD stays
         current = tree
         version++
         settle(far, 3f)

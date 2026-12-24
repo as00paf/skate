@@ -80,6 +80,7 @@ class CascadeFitter {
     }
 
     /**
+     * The radius is rounded up so float noise in the corners never changes the projection size frame to frame.
      * @param casterExtension How far towards the light the depth range extends, so casters outside the slice (tall
      * objects behind the camera) still land in the map.
      */
@@ -89,21 +90,22 @@ class CascadeFitter {
         center.div(corners.size.toFloat())
         var r2 = 0f
         for (c in corners) r2 = maxOf(r2, c.distanceSquared(center))
-        // Round up so float noise in the corners never changes the projection size frame to frame.
         val radius = ceil(sqrt(r2) * RADIUS_QUANTUM) / RADIUS_QUANTUM
         return fitSphere(center, radius, lightDirection, resolution, casterExtension, out)
     }
 
+    /**
+     * One texel of padding per side keeps the snapped centre from pushing the sphere off the map. The light looks
+     * down -Z; the near side reaches further for casters.
+     */
     fun fitSphere(sphereCenter: Vector3f, radius: Float, lightDirection: Vector3f, resolution: Int, casterExtension: Float, out: CascadeFit): CascadeFit {
         require(resolution > 2 && radius > 0f)
         lightBasis(lightDirection)
-        // Pad by one texel per side so snapping the centre never pushes the sphere off the map.
         val texel = 2f * radius / (resolution - 2)
         val half = radius + texel
         val lc = lightRotation.transformPosition(sphereCenter, lightCenter)
         val cx = floor(lc.x / texel) * texel
         val cy = floor(lc.y / texel) * texel
-        // Light looks down -Z: the sphere spans view depth [-lc.z - r, -lc.z + r]; extend the near side for casters.
         val zNear = -lc.z - radius - casterExtension
         val zFar = -lc.z + radius
         out.matrix.setOrtho(cx - half, cx + half, cy - half, cy + half, zNear, zFar).mul(lightRotation)

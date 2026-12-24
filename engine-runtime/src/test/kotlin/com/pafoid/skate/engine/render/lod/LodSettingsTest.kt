@@ -42,12 +42,10 @@ class LodSettingsTest {
 
     @Test
     fun terrain_ALargerErrorScaleCoarsensSooner_AndHysteresisScalesWithIt() {
-        // 200 m: level 1 (0.1 m ≈ 0.47 px) and level 2 (≈ 1.4 px) pass 2 px; level 3 (≈ 3.7 px) does not
         assertEquals(2, TerrainLod.select(terrainErrors, 200f, scale, pixelErrorScale = 1f))
         assertEquals(3, TerrainLod.select(terrainErrors, 200f, scale, pixelErrorScale = 2f), "4 px allows level 3")
         assertEquals(1, TerrainLod.select(terrainErrors, 200f, scale, pixelErrorScale = 0.5f), "1 px keeps level 1")
 
-        // Level 3 at ≈ 3.7 px: under 4 px, but the scaled hysteresis (1 px) wants it under 3 px before going coarser
         assertEquals(2, TerrainLod.select(terrainErrors, 200f, scale, previous = 2, pixelErrorScale = 2f))
 
         LodSettings.pixelErrorScale = 2f

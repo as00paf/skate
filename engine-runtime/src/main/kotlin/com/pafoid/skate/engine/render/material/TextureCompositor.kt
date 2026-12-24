@@ -51,7 +51,6 @@ data class CompositeLayer(
         val a = Math.toRadians(rotationDeg.toDouble())
         val c = cos(a).toFloat()
         val s = sin(a).toFloat()
-        // R(−θ) = [[c, s], [−s, c]]
         out[0] = c / sx; out[1] = s / sx; out[2] = -(c * cx + s * cy) / sx + 0.5f
         out[3] = -s / sy; out[4] = c / sy; out[5] = -(-s * cx + c * cy) / sy + 0.5f
         return out

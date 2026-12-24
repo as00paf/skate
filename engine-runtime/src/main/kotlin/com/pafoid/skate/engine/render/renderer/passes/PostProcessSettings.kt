@@ -12,8 +12,10 @@ class PostProcessSettings {
     var bloomIntensity: Float = 0.05f
     var bloomThreshold: Float = 1.0f
 
-    // Off by default: the scene shader already tonemaps (Reinhard) and gamma-corrects into the LDR scene target, so
-    // these would apply a second time and wash the image out.
+    /**
+     * Off by default: the scene shader already tonemaps (Reinhard) and gamma-corrects into the LDR scene target, so
+     * these would apply a second time and wash the image out.
+     */
     var tonemappingEnabled: Boolean = false
     var acesExposure: Float = 1.0f
 

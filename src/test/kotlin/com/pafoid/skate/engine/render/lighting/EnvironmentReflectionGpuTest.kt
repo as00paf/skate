@@ -4,7 +4,6 @@ import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.components.DEFAULT_SKY_LIGHT_INTENSITY
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.rhi.opengl.OpenGlDevice
 import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness
 import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness.Companion.SHOWCASE
@@ -13,6 +12,7 @@ import com.pafoid.skate.engine.render.rhi.vulkan.ParityView
 import com.pafoid.skate.engine.render.rhi.vulkan.environment
 import com.pafoid.skate.engine.render.rhi.vulkan.find
 import com.pafoid.skate.engine.render.rhi.vulkan.focus
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.templates.showcase.FeatureShowcase
 import com.pafoid.skate.testing.GpuTest
 import org.joml.Vector4f
@@ -22,10 +22,6 @@ import org.junit.jupiter.api.Test
 import org.lwjgl.glfw.GLFW.glfwInit
 import java.io.File
 
-/**
- * The showcase's chrome sphere is dark and flat without IBL, bright, sky-coloured and detailed with it. Writes
- * `build/ren27/<view>-{gl,vulkan,diff}.png`, "gl" without IBL and "vulkan" with it.
- */
 @GpuTest
 class EnvironmentReflectionGpuTest {
     private val passes = { pass: String -> pass == "GeometryPass" || pass == "ShadowPass" }
@@ -38,8 +34,6 @@ class EnvironmentReflectionGpuTest {
             env.reflectionIntensity = if (ibl) 1f else 0f
             env.skyLightIntensity = if (ibl) DEFAULT_SKY_LIGHT_INTENSITY else 0f
         }
-        // Screen position of the mirror's centre, for the checks below
-        // (same view and projection as CameraManager builds from the focus target)
         val camera = cameraManager.camera
         val view = org.joml.Matrix4f()
             .rotate(Math.toRadians(target.rotation.x.toDouble()).toFloat(), 1f, 0f, 0f)
@@ -48,7 +42,7 @@ class EnvironmentReflectionGpuTest {
             .translate(-target.position.x, -target.position.y, -target.position.z)
         val projection = org.joml.Matrix4f().perspective(Math.toRadians(camera.fov.toDouble()).toFloat() * camera.zoom,
             WIDTH.toFloat() / HEIGHT, camera.nearPlane, camera.farPlane)
-        val centre = find("[Materials] Mirror").getComponent<Transform>()!!.translation
+        val centre = find("[Materials] Mirror").requireComponent<Transform>().translation
         val clip = Vector4f(centre, 1f).mul(view).mul(projection)
         mirrorPixel = intArrayOf(((clip.x / clip.w * 0.5f + 0.5f) * WIDTH).toInt(), ((clip.y / clip.w * 0.5f + 0.5f) * HEIGHT).toInt())
     }

@@ -32,7 +32,7 @@ object SkinningUbo {
         var lastUsedFrame = 0L
     }
 
-    // Identity: SkeletonComponent is a data class whose equality follows its pose.
+    /** Identity: SkeletonComponent is a data class whose equality follows its pose. */
     private val entries = IdentityHashMap<SkeletonComponent, Entry>()
     private var frame = 0L
 

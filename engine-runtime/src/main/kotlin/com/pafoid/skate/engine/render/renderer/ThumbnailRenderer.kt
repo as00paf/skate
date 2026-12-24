@@ -45,9 +45,12 @@ class ThumbnailRenderer(
 
     fun renderThumbnail(model: `3dModel`): RhiTexture = textureFromPixels(renderPixels(model))
 
-    /** RGBA8 rows bottom-up, [SIZE]×[SIZE]: the framebuffer as read back. */
+    /**
+     * RGBA8 rows bottom-up, [SIZE]×[SIZE]: the framebuffer as read back. Starts from a clean slate like a frame does:
+     * the editor UI may call it after ImGui drew. Switches off the sky lighting of the program shared with the
+     * geometry pass: its textures are not bound here.
+     */
     fun renderPixels(model: `3dModel`): ByteBuffer {
-        // Called from the editor UI, possibly after ImGui drew: start from a clean slate like a frame does.
         val device = RhiContext.require()
         device.beginFrame()
         val cmd = device.commandList()
@@ -73,7 +76,6 @@ class ThumbnailRenderer(
         shader.uploadVec3f(ShaderConst.Uniforms.LIGHT_COLOR, Vector3f(2.0f, 2.0f, 2.0f))
         shader.uploadVec3f(ShaderConst.Uniforms.AMBIENT_LIGHT, Vector3f(0.8f, 0.8f, 0.8f))
         LightingUniformsLoader.disableShadows(shader)
-        // Shared program with the geometry pass: switch off its sky lighting, whose textures are not bound here
         shader.uploadInt(ShaderConst.Uniforms.ENV_ENABLED, 0)
 
         modelRenderer.render(
@@ -146,7 +148,6 @@ class ThumbnailRenderer(
         val size = Vector3f(maxX - minX, maxY - minY, maxZ - minZ)
         val maxDimension = max(size.x, max(size.y, size.z))
 
-        // 2.5x the max dimension frames the model with a 45° FOV
         val distance = max(maxDimension * 2.5f, 2.0f)
 
         val cameraPos = Vector3f(center).add(Vector3f(distance * 0.5f, distance * 0.5f, distance * 0.5f))

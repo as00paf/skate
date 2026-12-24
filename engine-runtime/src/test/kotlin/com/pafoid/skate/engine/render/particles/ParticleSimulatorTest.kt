@@ -98,7 +98,6 @@ class ParticleSimulatorTest {
         ParticleSimulator.step(e, rt, 0.1f, identity) // spawn, not integrated yet
         rt.playing = false
         ParticleSimulator.step(e, rt, 0.1f, identity)
-        // velocity 2 up, gravity adds -1 m/s this step: (2 - 1) * 0.1
         assertEquals(0.1f, rt.pool.posY[0], 1e-5f)
         assertEquals(-1f, rt.pool.accY[0], 1e-5f)
     }
@@ -122,7 +121,6 @@ class ParticleSimulatorTest {
         val p = rt.pool
         assertEquals(5f, p.posX[0], 1e-5f)
         assertEquals(1f, p.posY[0], 1e-5f)
-        // local +Y rotated -90 degrees around Z points along +X
         assertEquals(2f, p.velX[0], 1e-4f)
         assertEquals(0f, p.velY[0], 1e-4f)
     }

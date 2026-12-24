@@ -69,7 +69,10 @@ internal class GlPassOps(private val api: GlApi, private val state: GlStateCache
         if (clear != null) clear(clear)
     }
 
-    /** Like a Vulkan load op: whole attachment, whatever the scissor and depth-write state. */
+    /**
+     * Like a Vulkan load op: whole attachment, whatever the scissor and depth-write state. Depth writes stay on
+     * afterwards: every draw sets its own with its pipeline.
+     */
     private fun clear(clear: ClearValues) {
         val color = clear.color
         val depth = clear.depth
@@ -83,7 +86,6 @@ internal class GlPassOps(private val api: GlApi, private val state: GlStateCache
                 api.clearDepthf(depth)
                 clearDepth = depth
             }
-            // Depth writes stay on afterwards: every draw sets its own with its pipeline
             state.setDepthWrite(true)
             mask = mask or Gl.DEPTH_BUFFER_BIT
         }

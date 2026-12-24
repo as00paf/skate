@@ -1,0 +1,18 @@
+// PHY-90: a Cloth on an empty object, in edit mode and in Play. Run: --project <a copy of the Feature Showcase with a root object "Empty sheet"> --seconds 60 --shot 20 --shot 40 --shot 46
+{"op":"wait","seconds":6}
+{"op":"type","path":"window.hierarchy/lbl.hierarchy.search","text":"Empty sheet"}
+{"op":"click","path":"window.hierarchy/Empty sheet"}
+{"op":"hover","path":"window.game_viewport/viewport.image"}
+{"op":"key","keys":"f"}
+{"op":"click","path":"window.properties/tooltip.properties.add_component"}
+{"op":"hover","path":"popup/physics"}
+{"op":"wait","path":"popup/ClothComponent"}
+{"op":"click","path":"popup/ClothComponent"}
+{"op":"click","path":"window.properties/ClothComponent"}
+{"op":"expect","path":"window.properties/ClothComponent","text":"open"}
+{"op":"log","text":"sheet at rest"}
+{"op":"wait","seconds":10}
+{"op":"click","path":"window.game_viewport/toolbar.play_pause"}
+{"op":"log","text":"playing"}
+{"op":"wait","seconds":20}
+{"op":"log","text":"end"}

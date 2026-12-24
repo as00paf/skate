@@ -44,7 +44,6 @@ class OceanMaskTest {
 
     @Test
     fun diagonalTouches_DoNotConnect() {
-        // Sea border everywhere, one interior wet cell touching the sea only by a corner
         val m = OceanMask.build(0f, 0f, 1f, 5, 0f) { i, j -> if (i == 0 || j == 0 || (i == 1 && j == 1)) -1f else 1f }
         assertTrue(m.isSeaCell(0, 0))
         assertTrue(m.isSeaCell(1, 1), "edge-connected to (0, 1)")
