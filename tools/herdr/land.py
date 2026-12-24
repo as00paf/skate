@@ -199,7 +199,9 @@ def use_landing_tools(repo: Repo, argv: list[str]) -> None:
         tmp = Path(tempfile.mkdtemp(dir=tools.parent, prefix=".new-"))
         data = subprocess.run(["git", "archive", tree], cwd=repo.main, capture_output=True, check=True).stdout
         with tarfile.open(fileobj=io.BytesIO(data)) as tar:
-            tar.extractall(tmp)
+            for entry in tar:
+                entry.mode |= 0o755  # git holds build.sh without its x bit, which /mnt/c does not show
+                tar.extract(entry, tmp)
         with contextlib.suppress(OSError):  # another call was faster
             tmp.rename(tools)
         shutil.rmtree(tmp, ignore_errors=True)

@@ -54,7 +54,8 @@ class LandTest(unittest.TestCase):
         for name in ("land.sh", "land.py", "builder.py"):
             shutil.copy2(HERE / name, tools / name)
         (tools / "build.sh").write_text(FAKE_BUILD)
-        (tools / "build.sh").chmod(0o755)
+        for script in ("build.sh", "shims/git"):
+            (tools / script).chmod(0o644)  # as the repository holds them
         self.commit(self.main, "base", {
             "src/main/kotlin/a/Foo.kt": "package a\n\nclass Foo\n", "src/main/kotlin/a/Bar.kt": "package a\n\nclass Bar\n",
             "src/test/kotlin/a/FooTest.kt": "package a\n\nclass FooTest {\n    @Test\n    fun works() = Foo()\n}\n",
