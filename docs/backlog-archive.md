@@ -587,6 +587,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **REN-153** `P1` CLI and MCP captures can show missing or faint clouds in their first frames
   - Do: Found in REN-138, older than it: captures (skate screenshot, the MCP capture tools, Renderer.capture) do not wait for the cloud noise textures to generate, and the clouds' one-second fade-in runs on real time. Wait for the noise, and draw captures without the fade, so a capture shows the scene as it settles. REN owns Renderer.capture and the clouds; if a CLI call site has to change, report NEEDS CLI.
   - Done when: the first captured frame of a freshly opened scene with volumetric clouds matches a later one, covered by a test
+- [x] **REN-154** `P1` The day and night cycle ignores its timeScale: 0 does not stop the clock
+  - Do: From CB-12: DayNightCycleComponent.timeScale 0 (also 0.001) does not stop the clock, though the inspector and the kit say 0 pauses it; no engine code seems to read the field, only playTimeScale. Honour it in the system that advances the day. Check the samples and saved scenes that carry a value other than 1: they change speed.
+  - Done when: 0 stops the clock and 2 doubles it, in Play, headless and exported games, covered by a test
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -1732,6 +1735,12 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **PHY-100** `P2` Bodies float 4 cm above triangle mesh colliders on Bullet
   - Do: Found in PHY-99 (agents/physics 12336bd17): static triangle meshes have the same 4 cm gap the hulls had, for bodies only; raycasts on them are exact. Measure on both backends first, then reduce the margin of static and kinematic meshes as fitHulls does. Check fast and thin bodies for tunnelling (meshes have no inside), the character controller on mesh floors and walls, vehicles on mesh roads, and any sample that tuned a height around the gap.
   - Done when: a sphere and a box rest within 1 cm of a mesh ramp on each backend, covered by a test; the Skate, Showcase, Racing and character tests still pass
+- [x] **PHY-101** `P2` A static body stays at its old place when its object is switched off, moved and switched on within one frame
+  - Do: From CB-12: entity.active = false, move, active = true in one frame leaves the static body where it was, and nothing says so (a hole in the slope). Repro on a COPY of ../crashbang: drop '&& it.first().since < frame - 1' in Assets/Scripts/Slope.kts, then python3 Tools/slope_test.py --metres 3500 --no-avalanche --seed 1 reports no snow at z -2354. Object pools do exactly this.
+  - Done when: the body is where the object is after such a frame, on both backends, covered by a test
+- [x] **PHY-102** `P2` Bodies float 4 cm above terrain on Bullet
+  - Do: Found in PHY-100 (agents/physics 781bb0f3f): terrain heightfields have the same 40 mm gap for a sphere and a box (0 on Jolt). Extend BulletMeshPadding to them.
+  - Done when: a sphere and a box rest within 1 cm of sloped terrain on each backend, tunnelling is no worse than before, covered by a test; the terrain, Big Island and Showcase tests pass
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -3442,6 +3451,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **SCR-82** `P1` Correct Lua and TypeScript scripts show Kotlin compile errors in the Script Editor
   - Do: QA-51 A8-4, docs/audit/ux/qa-51/A8.md (agents/qa 1e46c5c4a). ScriptLanguage.of (ScriptSyntax.kt) returns KOTLIN for every file that is not a shader: check and colour each script in its own language, and list its real errors.
   - Done when: a correct .lua and .ts script show no errors, a wrong one shows its own message at its line, and colours fit the language
+- [x] **SCR-83** `P2` Scripts cannot change the clouds
+  - Do: From REN-139 (agents/render afa6738b0): CloudLayerComponent.applyPreset and transitionTo have no script wrapper, so a game cannot change the weather from a script. Add them to the script API of every language, with the kit docs.
+  - Done when: a .kts, .lua and .ts script each ease the clouds to a preset, covered by a test
+  - Deps: REN-139
+- [x] **SCR-84** `P1` TypeScript scripts cannot switch scenes: ctx.scene.load and name are missing
+  - Do: found in SCR-83 by reading the code: TypeScript has no ctx.scene.load and ctx.scene.name, Lua no ctx.scene.name, although docs/scripting-api.md says load works in every language. Confirm it by running, add them, and add a test that every member of ScriptScene is reachable from every language, so that the next one is not missed.
+  - Done when: a .ts script switches scenes and reads the scene's name, a .lua script reads the name, and the parity test covers ScriptScene
 
 ## Networking & platform — `NET` (`skate-online`)
 
@@ -4750,6 +4766,19 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **EDT-320** `P0` Close Project in Play: Discard saves the changes over the file
   - Do: QA-51 A2-2, docs/audit/ux/qa-51/A2.md (agents/ux-reviewer ea341734e). Discard clears isDirty on the playing scene; ProjectManager.closeProject then stops Play, which restores the scene with its old unsaved mark, and saves it. Opening or creating another project takes the same path. Stopping Play before the question also solves remark U1 (Save all answers stop Play first).
   - Done when: Discard leaves the file as it was and Save all writes the edited scene, during Play, for Close Project, Open and New Project and Quit, covered by tests and seen in a window
+- [x] **EDT-309** `P1` Project window: the first key typed in a name field creates or renames the file
+  - Do: QA-51 A8-3, docs/audit/ux/qa-51/A8.md (agents/qa 1e46c5c4a). ProjectWindow.handleInlineInput takes the result of inputText (changed) for Enter: New File makes a file called M, Rename renamed game.settings.json to Z. New Code File uses the same field. Also open the field focused and in view. EDT-303 fixes a neighbouring fault in the same input helper: do this after it.
+  - Done when: New File, New Code File and Rename act only on Enter, Escape cancels, and the field has the focus when it opens
+- [x] **EDT-311** `P1` Edit Script stays disabled for a project path, and a script cannot be picked from a list
+  - Do: QA-51 A8-6, docs/audit/ux/qa-51/A8.md (agents/qa 1e46c5c4a). File(path) looks in the folder the editor was started from, not in the project; the script's parameters are read the same way. Resolve against the project, and give the Script field an asset picker.
+  - Done when: Assets/Scripts/Mover.kts enables Edit Script and shows its parameters whatever folder the editor started in, and a script can be picked
+- [x] **EDT-304** `P2` A refused operation looks like a success: small green status text, after the dialog has closed
+  - Do: Found in QA-51 A1-6, docs/audit/ux/qa-51/A1.md (agents/ux-reviewer a8fe9f51b): renaming a scene to Bad?Name closes the dialog and shows the refusal in the colour of Autosaved. EditorSession.report shows every failed operation as a normal message. Show failures as errors, and check the scene name in the dialog as New Project does, naming the characters that are not allowed (its message also leaves out the double quote).
+  - Done when: an invalid scene name is refused in the open dialog with its reason; a failed operation is shown as an error
+- [x] **EDT-321** `P1` Saving a scene empties the redo list
+  - Do: QA-51 A2-5, docs/audit/ux/qa-51/A2.md (agents/ux-reviewer ea341734e). UndoRedoManager clears the redo list for every ExecuteOnlyCommand, and SaveSceneCommand is one; autosave may do the same. Only a command that changes what redo would build on may clear it.
+  - Done when: undo, save, redo brings the edit back, also after an autosave, covered by a test
+  - Also: dialog.unsaved_assets.save_failed (EN and FR) still says 'For a scene, stop Play first', which no longer applies since EDT-320.
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
