@@ -82,8 +82,8 @@ class UiInputSystem(private val source: UiInputSource) : System() {
     var onPause: (() -> Unit)? = null
 
     /**
-     * Where every button activation publishes [UiButtonClicked] and every frame whose focus moved publishes one
-     * [UiFocusChanged]; null publishes nothing.
+     * Where every button activation publishes [UiButtonClicked], every frame whose focus moved one [UiFocusChanged] and
+     * every frame whose pointer went to another widget one [UiHoverChanged]; null publishes nothing.
      */
     var events: EventSystem? = null
 
@@ -95,6 +95,13 @@ class UiInputSystem(private val source: UiInputSource) : System() {
 
     /** The object [focusedId] named at the end of the last frame, so [UiFocusChanged] can carry a removed widget. */
     private var focusedObject: GameObject? = null
+
+    /** The widget under the pointer at the end of the last frame, for [UiHoverChanged]. */
+    private var hoveredObject: GameObject? = null
+
+    /** What the last frame lit; cleared first each frame, as its canvas may be hidden or behind a dialog by then. */
+    private var litButton: UIButtonComponent? = null
+    private var litElement: UIElementComponent? = null
 
     /** True while the pointer is over a widget or a modal canvas is open, so gameplay can ignore that input. */
     var consumedInput = false
@@ -122,8 +129,8 @@ class UiInputSystem(private val source: UiInputSource) : System() {
     var screen: () -> UiScreenSize? = { null }
 
     /**
-     * True while the mouse drives the UI. Then the highlight follows the pointer only; the focus outline (and its
-     * hover colour) shows again once keyboard/gamepad navigation is used.
+     * True while the mouse or a finger drives the UI. Then the highlight follows the pointer only; the focus outline
+     * (and its hover colour) shows again once keyboard/gamepad navigation is used.
      */
     private var pointerActive = false
 
@@ -149,6 +156,8 @@ class UiInputSystem(private val source: UiInputSource) : System() {
         typing = false
         shownIds = emptySet()
         source.idle()
+        clearHighlight()
+        hoveredObject = null
         if (listOf(pressedId, sliderId, lastPointer, focusedId, keyboardField).all { it == null }) return
         for (n in canvasObjects.flatMap { UiTree.elements(it) }) {
             n.element.focused = false
@@ -173,19 +182,21 @@ class UiInputSystem(private val source: UiInputSource) : System() {
         val widgets = nodes.filter { it.interactable && it.go.isWidget() }
         val byId = widgets.associateBy { it.go.uId }
 
-        nodes.forEach { it.element.focused = false }
-        widgets.forEach { n -> n.go.getComponent<UIButtonComponent>()?.hovered = false }
+        clearHighlight()
         if (focusedId !in byId) focusedId = null
 
-        val hit = widgets.lastOrNull { pxRect(it).contains(f.pointerX, f.pointerY) }
-        hit?.go?.getComponent<UIButtonComponent>()?.hovered = true
+        val lifted = f.touch && !f.pointerDown
+        val hit = if (lifted && !f.pointerReleased) null else widgetAt(widgets, f)
+        val hovered = hit.takeUnless { lifted }
         val moved = pointerMoved(f)
         consumedInput = hit != null || modal
 
         if (moved || f.pointerPressed) pointerActive = true
         if (f.navigate.isNotEmpty() || f.next || f.previous || f.confirm) pointerActive = false
-        if (hit != null && moved && keyboardField == null) focusedId = hit.go.uId
-        applyFocusRequests(widgets)
+        if (pointerActive && keyboardField == null) {
+            hovered?.takeIf { it.canvas.pointerSelects }?.let { focusedId = it.go.uId }
+        }
+        applyFocusRequests(widgets, f)
         val keyboardNode = keyboardField?.let { open ->
             focusedId?.let { byId[it] }?.takeIf { it.go.getComponent<UITextInputComponent>() === open }
         }
@@ -212,8 +223,36 @@ class UiInputSystem(private val source: UiInputSource) : System() {
         typing = textInput(byId) != null
         if (typing) consumedInput = true
 
-        if (!pointerActive) focusedId?.let { id -> byId[id]?.element?.focused = true }
+        highlight(hovered, byId)
+        publishHover(hovered?.go)
         publishFocus(byId)
+    }
+
+    private fun widgetAt(widgets: List<UiNodeRef>, f: UiInputFrame): UiNodeRef? =
+        widgets.lastOrNull { pxRect(it).contains(f.pointerX, f.pointerY) }
+
+    private fun clearHighlight() {
+        litButton?.hovered = false
+        litElement?.focused = false
+        litButton = null
+        litElement = null
+    }
+
+    /** Lights the focused widget: as hovered while the pointer drives and is over it, else with the focus outline. */
+    private fun highlight(hovered: UiNodeRef?, byId: Map<Int, UiNodeRef>) {
+        if (hovered != null) {
+            val selected = pointerActive && hovered.go.uId == focusedId
+            if (selected || !hovered.canvas.pointerSelects) {
+                litButton = hovered.go.getComponent<UIButtonComponent>()?.also { it.hovered = true }
+            }
+        }
+        if (!pointerActive) litElement = focusedId?.let { byId[it] }?.element?.also { it.focused = true }
+    }
+
+    private fun publishHover(current: GameObject?) {
+        val previous = hoveredObject
+        hoveredObject = current
+        if (previous !== current) events?.publish(UiHoverChanged(previous, current))
     }
 
     private fun textInput(byId: Map<Int, UiNodeRef>): UITextInputComponent? =
@@ -232,9 +271,10 @@ class UiInputSystem(private val source: UiInputSource) : System() {
 
     /**
      * An [UIElementComponent.initialFocus] widget that was not shown last frame, then a [UIElementComponent.requestFocus]
-     * call, takes the focus (the last one in draw order wins) and shows the focus outline even after mouse use.
+     * call, takes the focus (the last one in draw order wins) and shows the focus outline even after mouse use, but not
+     * after a touch.
      */
-    private fun applyFocusRequests(widgets: List<UiNodeRef>) {
+    private fun applyFocusRequests(widgets: List<UiNodeRef>, f: UiInputFrame) {
         val shown = widgets.mapTo(HashSet()) { it.go.uId }
         val target = widgets.lastOrNull { it.element.focusRequested }
             ?: widgets.lastOrNull { it.element.initialFocus && it.go.uId !in shownIds }
@@ -242,7 +282,7 @@ class UiInputSystem(private val source: UiInputSource) : System() {
         shownIds = shown
         if (target != null) {
             focusedId = target.go.uId
-            pointerActive = false
+            pointerActive = pointerActive && f.touch
         }
     }
 

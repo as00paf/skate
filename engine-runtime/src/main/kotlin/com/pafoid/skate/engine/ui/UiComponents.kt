@@ -28,6 +28,13 @@ class UICanvasComponent(
     /** A modal canvas takes all navigation input and traps focus. */
     var modal: Boolean = false,
 ) : Component() {
+    /**
+     * The focus moves to the widget the mouse moves onto, so one button at most is lit: a pointer at rest lights none
+     * while the keyboard or gamepad drives. Off: the mouse moves the focus only by a click, and lights the button it is
+     * over beside the focused one.
+     */
+    var pointerSelects: Boolean = true
+
     /** How a screen of another ratio than the reference is fitted. Canvases the editor creates use EXPAND. */
     var screenMatch: UiScreenMatch = UiScreenMatch.BLEND
 

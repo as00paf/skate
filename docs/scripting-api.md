@@ -317,6 +317,11 @@ These work the same in Kotlin Script, Lua and TypeScript.
     confirms. The payload is `{ entity }` (`ScriptUiClick`): the button's entity, so check its `name`.
   - `ctx.events.on("ui.focus_changed")` (`ScriptUiEvents.FOCUS_CHANGED`) receives focus moves. The payload is
     `{ from, to }` (`ScriptUiFocusChange`); either one is null when no widget had or has focus.
+    The focus follows the mouse too (the canvas's `pointerSelects`), so a menu that draws its own selection needs only
+    this event.
+  - `ctx.events.on("ui.hover_changed")` (`ScriptUiEvents.HOVER_CHANGED`) tells which widget the pointer is over, with
+    the same payload. A mouse at rest still hovers its button while the keyboard or gamepad moves the focus away. A
+    finger hovers only while it touches, so `to` is null once it is lifted.
 
 Like the AI events, these are sent before the scripts' next update, and a handler that throws disables only its own
 script.
@@ -1757,8 +1762,8 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
-| `from` | `val from: ScriptEntity?` | Widget that lost focus, or null (event ui.focus_changed). |
-| `to` | `val to: ScriptEntity?` | Widget that has focus now, or null. |
+| `from` | `val from: ScriptEntity?` | Widget the focus or the pointer left, or null. |
+| `to` | `val to: ScriptEntity?` | Widget that has the focus or the pointer now, or null. |
 
 ## `ScriptUiText`
 

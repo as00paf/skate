@@ -692,8 +692,8 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
-| `from` | `val from: ScriptEntity?` | Widget that lost focus, or null (event ui.focus_changed). |
-| `to` | `val to: ScriptEntity?` | Widget that has focus now, or null. |
+| `from` | `val from: ScriptEntity?` | Widget the focus or the pointer left, or null. |
+| `to` | `val to: ScriptEntity?` | Widget that has the focus or the pointer now, or null. |
 
 ## `ScriptUiText`
 

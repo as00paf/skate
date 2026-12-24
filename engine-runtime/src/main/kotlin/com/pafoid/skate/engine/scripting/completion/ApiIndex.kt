@@ -685,8 +685,8 @@ internal object Docs {
         "ScriptAnimationEvent.name" to "Name of the event marker crossed (e.g. footstep).",
         "ScriptAnimationEvent.state" to "Controller state whose clip holds the marker.",
         "ScriptUiClick.entity" to "The clicked button's entity (event ui.clicked).",
-        "ScriptUiFocusChange.from" to "Widget that lost focus, or null (event ui.focus_changed).",
-        "ScriptUiFocusChange.to" to "Widget that has focus now, or null.",
+        "ScriptUiFocusChange.from" to "Widget the focus or the pointer left, or null.",
+        "ScriptUiFocusChange.to" to "Widget that has the focus or the pointer now, or null.",
         "ScriptRagdoll.state" to
             "ANIMATED (animation drives the bones), RAGDOLL (limp) or POWERED (limp, motors pull toward the " +
             "animation pose).",

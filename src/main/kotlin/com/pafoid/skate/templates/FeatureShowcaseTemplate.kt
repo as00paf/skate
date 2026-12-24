@@ -24,6 +24,7 @@ import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.scripting.modules.CODE_DIR
 import com.pafoid.skate.templates.showcase.FeatureShowcase
 import com.pafoid.skate.templates.showcase.ShowcaseCloth
+import com.pafoid.skate.templates.showcase.ShowcaseSettings
 import com.pafoid.skate.templates.showcase.ShowcaseSigns
 import java.io.File
 
@@ -54,6 +55,7 @@ object FeatureShowcaseTemplate : ProjectTemplate {
             InstructionLine("brake", listOf(FeatureShowcase.BRAKE_ACTION), "brake the car", "freiner la voiture"),
             InstructionLine("coop", listOf(FeatureShowcase.COOP_X_ACTION, FeatureShowcase.COOP_Y_ACTION),
                 "co-op: your cube", "coop : votre cube"),
+            InstructionLine("settings", listOf(ShowcaseSettings.OPEN_ACTION), "settings screen", "écran de réglages"),
         ),
         anchorX = 0.5f, anchorY = 0f, offsetX = 20f, offsetY = 140f, scale = 0.62f,
     )
@@ -76,6 +78,7 @@ object FeatureShowcaseTemplate : ProjectTemplate {
         "Assets/Data/${FeatureShowcase.SHOPS_FILE}",
         "Assets/Scripts/${FeatureShowcase.CURRENCY_SCRIPT}",
         "Assets/Scripts/${ShowcaseSigns.SCRIPT}",
+        "Assets/Scripts/${ShowcaseSettings.SCRIPT}",
         "Assets/${FeatureShowcase.TERRAIN_CRATE_PREFAB_FILE}",
         "Assets/${FeatureShowcase.PREFAB_FILE}",
         ProjectActionSet.DEFAULT_PATH,

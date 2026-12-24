@@ -22,6 +22,7 @@ class ProviderRawInput(private val provider: InputProvider, val player: Int = -1
     override fun isMouseButtonDown(button: Int) = keyboard && provider.mouseListener.isViewButtonDown(button)
     override fun mouseX() = if (keyboard) provider.mouseListener.viewTarget().first else 0f
     override fun mouseY() = if (keyboard) provider.mouseListener.viewTarget().second else 0f
+    override fun isPointerTouch() = keyboard && provider.mouseListener.touch
     override fun mouseDeltaX() = if (keyboard) provider.getMouseDx() else 0f
     override fun mouseDeltaY() = if (keyboard) provider.getMouseDy() else 0f
     override fun scrollY() = if (keyboard) provider.getMouseScrollY() else 0f

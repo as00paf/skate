@@ -98,6 +98,7 @@ class AndroidInputState(val slots: Int = MAX_PADS) {
     }
 
     private fun touch(event: Touch, mouse: MouseListener) {
+        mouse.touch = true
         if (event.kind == TouchKind.DOWN) mouse.discardNextDelta()
         mouse.mousePosCallback(WINDOW, event.x.toDouble(), event.y.toDouble())
         when (event.kind) {

@@ -224,6 +224,11 @@ class ScriptRuntime(
         engineEvents.add(uiFocusChangeOf(from, to, services.facadeEnv))
     }
 
+    /** Queues [ScriptUiEvents.HOVER_CHANGED] (the pointer went [from] one widget [to] another), sent like [post]. */
+    fun postUiHover(from: GameObject?, to: GameObject?) {
+        engineEvents.add(uiHoverChangeOf(from, to, services.facadeEnv))
+    }
+
     /**
      * Calls the handlers of the queued engine events and nothing else: the game is paused, so scripts neither update
      * nor start, and their time stands still.
