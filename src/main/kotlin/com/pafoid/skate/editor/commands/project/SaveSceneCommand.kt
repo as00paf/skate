@@ -29,11 +29,15 @@ class SaveSceneCommand(
             failure = "${target.path} already exists and is not the file of ${scene.name}: use Save As"
             return
         }
+        val isNewFile = scene.sourceFile == null && scene.prefabSource == null
         val terrainError = runCatching { terrainSave.saveChanged(scene) }.exceptionOrNull()
         failure = when {
             !sceneManager.saveScene(scene, dir.absolutePath) -> target.absolutePath
             terrainError != null -> "Terrain asset: ${terrainError.message ?: terrainError.javaClass.simpleName}"
             else -> null
+        }
+        if (isNewFile && scene.sourceFile != null) {
+            projectManager.changeSceneList { ProjectSceneList.add(it, target) }
         }
     }
 

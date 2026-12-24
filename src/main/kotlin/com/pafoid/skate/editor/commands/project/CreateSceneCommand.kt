@@ -1,12 +1,12 @@
 package com.pafoid.skate.editor.commands.project
 
-import com.pafoid.skate.editor.commands.KeepsSceneData
+import com.pafoid.skate.editor.commands.ExecuteOnlyCommand
 import com.pafoid.skate.editor.commands.ReportsFailure
+import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.events.SceneAction
-import com.pafoid.skate.engine.project.Project
 import java.io.File
 
 class CreateSceneCommand(
@@ -14,21 +14,18 @@ class CreateSceneCommand(
     private val sceneDir: String,
     private val eventSystem: EventSystem,
     private val sceneManager: SceneManager,
-    private val project: Project? = null,
-) : KeepsSceneData, ReportsFailure {
+    private val projects: ProjectManager,
+) : ExecuteOnlyCommand, ReportsFailure {
     override val errorTitleKey = "error.create_scene.title"
     private var failure: String? = null
 
     private var createdScene: Scene? = null
-    private var previousScene: Scene? = null
-    private var listBefore: ProjectSceneList.State? = null
 
     val sceneFile: File get() = File(sceneDir, "$name.scene")
 
     val scene: Scene? get() = createdScene
 
     override fun execute() {
-        previousScene = sceneManager.currentScene
         failure = null
         val scene = sceneManager.createNewScene(name, sceneDir)
         if (scene == null) {
@@ -36,21 +33,11 @@ class CreateSceneCommand(
             return
         }
         createdScene = scene
-        project?.let {
-            listBefore = ProjectSceneList.State.of(it)
-            ProjectSceneList.add(it, sceneFile)
-        }
+        projects.changeSceneList { ProjectSceneList.add(it, sceneFile) }
         eventSystem.publish(SceneAction.Created(scene))
     }
 
-    override fun undo() {
-        val scene = createdScene ?: return
-        sceneManager.closeScene(scene)
-        sceneFile.delete()
-        project?.let { listBefore?.restore(it) }
-        createdScene = null
-        previousScene?.takeIf { it in sceneManager.openScenes }?.let { sceneManager.switchScene(it) }
-    }
+    override fun undo() = Unit
 
     override fun wasSuccessful(): Boolean = failure == null
     override fun getFailureReason(): String? = failure

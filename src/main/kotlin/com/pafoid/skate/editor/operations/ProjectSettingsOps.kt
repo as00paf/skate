@@ -283,7 +283,7 @@ object ProjectSettingsOps {
             val project = session.project
             val file = ProjectSceneList.resolve(listedScene(project, args.scene), project.getProjectDirectory())
             if (TestScenes.isTest(project, file) == args.test) return edited(false)
-            return session.edit(SetSceneTestFlagCommand(project, file, args.test))
+            return session.edit(SetSceneTestFlagCommand(session.projects, file, args.test))
         }
     }
 
