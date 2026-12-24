@@ -22,7 +22,7 @@ Saves the session's edits, then validates, packs and exports the game
 | `--onlyReferenced` | bool | no | Pack only referenced assets (default true) |
 | `--embedPack` | bool | no | Put the pack inside the game jar |
 | `--server` | bool | no | Also write server/ (dedicated server jar, start scripts, server.properties); desktop targets |
-| `--excludedScenes` | string | no | Comma-separated scene paths left out (default: the test scenes; empty leaves none out) |
+| `--excludedScenes` | string | no | Comma-separated names or paths of the scenes left out (default: the test scenes; empty leaves none out); an unknown scene, a name two scenes share or the default scene fails the export |
 | `--androidSdk` | path | no | Android SDK folder (default: ANDROID_HOME, ANDROID_SDK_ROOT, then %LOCALAPPDATA%\Android\Sdk) |
 | `--androidFormat` | string | no | Android target only: APK\|AAB (default APK; AAB is the App Bundle for Google Play, needs the project's upload keystore) |
 

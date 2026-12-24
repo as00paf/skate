@@ -198,7 +198,8 @@ object ExportOps {
         val keystorePasswords: KeystorePasswords? = null,
         val android: AndroidPackaging = AndroidPackaging(),
         val androidFormat: AndroidFormat = AndroidFormat.APK,
-        val excludedScenesGiven: Boolean = true,
+        val excludedScenes: ProjectExporter.(Project, ExportOptions) -> Set<String> =
+            { _, options -> options.excludedScenes },
     )
 
     val export = object : Operation<Export>(
@@ -219,7 +220,9 @@ object ExportOps {
                 doc = "Also write server/ (dedicated server jar, start scripts, server.properties); desktop targets",
             ),
             OpParam("excludedScenes", OpParamType.STRING, required = false,
-                doc = "Comma-separated scene paths left out (default: the test scenes; empty leaves none out)",
+                doc = "Comma-separated names or paths of the scenes left out " +
+                    "(default: the test scenes; empty leaves none out); " +
+                    "an unknown scene, a name two scenes share or the default scene fails the export",
             ),
             OpParam("androidSdk", OpParamType.PATH, required = false, doc = ANDROID_SDK_DOC),
             OpParam(
@@ -233,9 +236,9 @@ object ExportOps {
             val sdk = args.optString("androidSdk")
             val format = args.optString("androidFormat")?.let { args.enum<AndroidFormat>("androidFormat") }
                 ?: AndroidFormat.APK
+            val leftOut = args.optString("excludedScenes")?.split(',')?.map(String::trim)?.filter(String::isNotEmpty)
             return Export(ExportOptions(
                 target = args.optString("target")?.let { args.enum<ExportTarget>("target") } ?: d.target,
-                excludedScenes = args.optString("excludedScenes")?.split(',')?.map(String::trim)?.filter(String::isNotEmpty)?.toSet() ?: d.excludedScenes,
                 compress = args.bool("compress", d.compress),
                 onlyReferenced = args.bool("onlyReferenced", d.onlyReferenced),
                 outputDir = args.optString("outputDir") ?: d.outputDir,
@@ -243,7 +246,7 @@ object ExportOps {
                 launcher = args.optString("launcher")?.let { args.enum<GameLauncher>("launcher") } ?: d.launcher,
                 embedPack = args.bool("embedPack", d.embedPack),
                 server = args.bool("server", d.server),
-            ), androidSdkPath = { sdk }, androidFormat = format, excludedScenesGiven = args.optString("excludedScenes") != null)
+            ), androidSdkPath = { sdk }, androidFormat = format, excludedScenes = { project, options -> scenesLeftOut(this, project, options, leftOut) })
         }
 
         override fun run(session: EditorSession, args: Export): OpResult {
@@ -256,15 +259,11 @@ object ExportOps {
             val resolved = args.options.outputDir?.takeIf { it.isNotBlank() && !File(it).isAbsolute }
                 ?.let { args.options.copy(outputDir = File(session.projectFile.parentFile, it).normalize().path) }
                 ?: args.options
-            val options = if (args.excludedScenesGiven) {
-                resolved
-            } else {
-                resolved.copy(excludedScenes = TestScenes.files(project).map { it.path }.toSet())
-            }
+            val exporter = ProjectExporter(session.engine.logger, gameJarSearch = locator::locate)
+            val options = resolved.copy(excludedScenes = args.excludedScenes(exporter, project, resolved))
             val android = options.target == ExportTarget.ANDROID
             val packProgress: (ExportProgress) -> Unit = { if (!android || it.step != ExportStep.DONE) args.onProgress(it) }
-            val packed = ProjectExporter(session.engine.logger, gameJarSearch = locator::locate)
-                .export(project, options, packProgress)
+            val packed = exporter.export(project, options, packProgress)
             val result = if (android && packed.success) {
                 val passwords = args.keystorePasswords ?: KeystorePasswords.fromEnvironment()
                 args.android.assemble(project, packed, args.androidSdkPath(), passwords, session.engine.logger, args.androidFormat, args.onProgress)
@@ -288,6 +287,17 @@ object ExportOps {
                 }
             })
         }
+    }
+
+    private fun scenesLeftOut(
+        exporter: ProjectExporter,
+        project: Project,
+        options: ExportOptions,
+        scenes: List<String>?,
+    ): Set<String> = when {
+        scenes == null -> TestScenes.files(project).map { it.path }.toSet()
+        scenes.isEmpty() -> emptySet()
+        else -> SceneFileArguments.excluded(project, exporter.sceneFiles(project, options), scenes)
     }
 
     data class InstallAndroid(

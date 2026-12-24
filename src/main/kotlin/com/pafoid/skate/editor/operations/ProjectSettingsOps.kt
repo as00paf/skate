@@ -221,9 +221,8 @@ object ProjectSettingsOps {
     private fun listedScene(project: Project, arg: String): String {
         val dir = project.getProjectDirectory()
         val files = project.scenesPath.associateWith { ProjectSceneList.resolve(it, dir).absoluteFile.normalize() }
-        val target = sceneFileArgument(dir, arg)
+        val target = SceneFileArguments.find(files.values, dir, arg)
         return files.entries.firstOrNull { it.value == target }?.key
-            ?: files.entries.firstOrNull { it.value.name == arg || it.value.nameWithoutExtension == arg }?.key
             ?: throw OpFailure("Scene '$arg' is not in the project (${project.scenesPath.joinToString()})")
     }
 

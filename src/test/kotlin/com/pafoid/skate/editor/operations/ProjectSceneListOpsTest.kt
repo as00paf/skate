@@ -262,4 +262,51 @@ class ProjectSceneListOpsTest {
         assertEquals(listOf("Scenes/$main.scene"), packedScenes(""))
         assertEquals(listOf("Scenes/$main.scene", "Scenes/Race.scene"), packedScenes("\"excludedScenes\":\"\""))
     }
+
+    @Test
+    fun Export_ExcludedScenes_TakeNamesAndPaths() {
+        session.engine.sceneManager.flushSaves()
+        val source = File(scenesDir, "$main.scene")
+        source.copyTo(File(scenesDir, "Race.scene"))
+        source.copyTo(File(dir, "ListProj/Extra/Snow.scene"))
+        val absolute = File(scenesDir, "Race.scene").invariantSeparatorsPath
+        for (race in listOf("Race", "Race.scene", "Scenes/Race.scene", absolute)) {
+            assertEquals(listOf("Scenes/$main.scene"), packedScenes("\"excludedScenes\":\"$race, Snow\""), race)
+        }
+    }
+
+    @Test
+    fun Export_ExcludedScenes_FailOnAnUnknownAnAmbiguousAndTheDefaultScene() {
+        session.engine.sceneManager.flushSaves()
+        val source = File(scenesDir, "$main.scene")
+        source.copyTo(File(scenesDir, "Race.scene"))
+        source.copyTo(File(dir, "ListProj/Extra/Race.scene"))
+        val out = File(dir, "refused")
+        fun refused(scenes: String) = failure(
+            ExportOps.export,
+            """{"target":"PACK_ONLY","outputDir":"${out.invariantSeparatorsPath}","excludedScenes":"$scenes"}""",
+        )
+
+        val unknown = refused("Scenes/Race.scene,Nope,Other/Race.scene")
+        assertTrue("no scene 'Nope', 'Other/Race.scene'" in unknown, unknown)
+        val ambiguous = refused("Race")
+        assertTrue("Extra/Race.scene" in ambiguous && "Scenes/Race.scene" in ambiguous, ambiguous)
+        assertTrue("default scene" in refused(main))
+        assertFalse(out.exists())
+        val packed = packedScenes("\"excludedScenes\":\"Scenes/Race.scene\"")
+        assertEquals(listOf("Extra/Race.scene", "Scenes/$main.scene"), packed)
+    }
+
+    @Test
+    fun SceneNamedTwice_IsNotGuessed() {
+        val source = File(scenesDir, "$main.scene").also { session.engine.sceneManager.flushSaves() }
+        listOf("Scenes/Race.scene", "Extra/Race.scene").forEach {
+            source.copyTo(File(dir, "ListProj/$it"))
+            ok(ProjectSettingsOps.addScene, """{"scene":"$it"}""")
+        }
+        val ambiguous = failure(ProjectSettingsOps.setSceneTest, """{"scene":"Race","test":true}""")
+        assertTrue("give the path" in ambiguous, ambiguous)
+        ok(ProjectSettingsOps.setSceneTest, """{"scene":"Extra/Race.scene","test":true}""")
+        assertEquals(listOf("Extra/Race.scene"), session.project.testScenes)
+    }
 }
