@@ -103,6 +103,12 @@ enum class ExportDetail(val key: String) {
 
     IO_FAILURE("lbl.export.detail.io_failure"),
 
+    /** Another program, most often the exported game, holds the previous export. Args: the file or folder it holds. */
+    OUTPUT_IN_USE("lbl.export.detail.output_in_use"),
+
+    /** Another program, such as a virus scanner, holds a new file. Args: the file or folder, the system's reason. */
+    FILE_HELD("lbl.export.detail.file_held"),
+
     NO_PROJECT("lbl.export.no_project"),
 
     /** Args: the end of jpackage's output. */
@@ -189,6 +195,7 @@ class ProjectExporter(
     gameStringsDir: File = File(EngineRoot.dir, Assets.Strings.GAME_STRINGS),
     private val launcherBuilder: LauncherBuilder = JPackageLauncher(logger),
     private val ffmpegSearch: (platform: String) -> FfmpegSearch = { FfmpegBundle.locate(it) },
+    private val pause: (Long) -> Unit = Thread::sleep,
     private val gameJarSearch: (jarName: String) -> GameJarSearch = { GameJarLocator().locate(it) },
 ) {
     private val assetsPacker = AssetsPacker(logger, gameStringsDir)
@@ -212,9 +219,11 @@ class ProjectExporter(
         }
 
         val embed = options.embedPack && jar != null
-        val packDir = if (embed) File(outputDir, EMBED_WORK_DIR) else outputDir
+        val folder = ExportFolder(outputDir, pause) { previousExportFiles(outputDir, project.name, options) }
+        val staged = folder.staged
+        val packDir = if (embed) folder.packDir else staged
         return try {
-            if (embed) JPackageLauncher.forceDelete(packDir)
+            folder.open()
             val art = assetsPacker.art(project)
             notices.addAll(0, warnings(project, art, staleJar = null))
             notices.forEach { logger.logEngine("Export warning ${it.warning}: ${it.args.joinToString()}", LogLevel.WARN) }
@@ -225,6 +234,7 @@ class ProjectExporter(
             onProgress(ExportProgress(ExportStep.VERIFYING))
             val problems = verifyPack(packDir)
             if (problems.isNotEmpty()) return fail(ExportFailure.VERIFY_FAILED, ExportDetail.PACK_MISMATCH, listOf(problems.joinToString("; ")))
+            if (!embed) folder.carryOver(GAME_SETTINGS_FILE_NAME)
             writeGameSettings(project, packDir)
             writeCredits(project, packDir)
 
@@ -238,7 +248,7 @@ class ProjectExporter(
 
             val launcherFile = gameJar?.let {
                 val iconFile = assetsPacker.artFile(project, art.iconPath)
-                val launch = LaunchPlan(project, it, iconFile, options.mode, outputDir, embed)
+                val launch = LaunchPlan(project, it, iconFile, options.mode, folder, embed)
                 if (options.target == ExportTarget.LINUX || options.target == ExportTarget.MACOS) unixLauncher(launch, options.target == ExportTarget.MACOS, onProgress)
                 else if (options.launcher == GameLauncher.JAR) jarLauncher(launch, onProgress)
                 else when (val built = writeLauncher(launch, onProgress)) {
@@ -251,15 +261,17 @@ class ProjectExporter(
                     is LauncherResult.Failed -> return fail(ExportFailure.LAUNCHER_FAILED, ExportDetail.LAUNCHER_FAILED, listOf(built.log))
                 }
             }
-            if (gameJar != null) shipFfmpeg(project, options.target, outputDir)?.let { notices += it }
+            if (gameJar != null) shipFfmpeg(project, options.target, staged)?.let { notices += it }
             val serverFiles = when {
-                options.server && gameJar != null ->
-                    ServerExport.write(outputDir, gameJar, project.network, project.defaultScene)
+                options.server && gameJar != null -> {
+                    folder.carryOver("${ServerExport.DIR}/${ServerExport.PROPERTIES}")
+                    ServerExport.write(staged, gameJar, project.network, project.defaultScene)
+                }
                 else -> emptyList()
             }
             if (launcherFile?.extension == "exe") notices += notice(ExportWarning.EXE_UNSIGNED)
-            if (embed) removeLoosePack(outputDir, packDir, debug)
-            if (launcherFile?.name != UNIX_LAUNCHER) removeStaleSingleJar(project, outputDir, launcherFile)
+            if (embed && debug) File(packDir, AssetsPacker.REPORT_FILE).copyTo(File(staged, AssetsPacker.REPORT_FILE))
+            folder.replace()
             val manifest = assetsPacker.lastManifest
             onProgress(ExportProgress(ExportStep.DONE, 1f))
             ExportResult(
@@ -267,35 +279,55 @@ class ProjectExporter(
                 assetCount = manifest?.entries?.size ?: 0,
                 packedBytes = manifest?.binSize?.toLong() ?: 0,
                 warnings = notices,
-                launcher = launcherFile,
-                serverFiles = serverFiles,
+                launcher = launcherFile?.let { File(outputDir, it.name) },
+                serverFiles = serverFiles.map { File(outputDir, it.relativeTo(staged).path) },
             )
         } catch (e: ModuleCompileException) {
             fail(ExportFailure.MODULE_FAILED, ExportDetail.MODULE_ERRORS, listOf(e.errors.joinToString("; ") { ModuleCompileException.describe(it) }))
+        } catch (e: ExportInUseException) {
+            fail(ExportFailure.IO_ERROR, ExportDetail.OUTPUT_IN_USE, listOf(e.file.path))
+        } catch (e: ExportFileHeldException) {
+            fail(ExportFailure.IO_ERROR, ExportDetail.FILE_HELD, listOf(e.file.path, e.reason))
         } catch (e: Exception) {
             fail(ExportFailure.IO_ERROR, ExportDetail.IO_FAILURE, listOf(e.message ?: e.javaClass.simpleName))
         } finally {
-            if (embed) runCatching { JPackageLauncher.forceDelete(packDir) }
+            folder.close()
         }
     }
 
-    private class LaunchPlan(val project: Project, val jar: File, val icon: File?, val mode: BuildMode, val outputDir: File, val embedded: Boolean)
+    private class LaunchPlan(
+        val project: Project,
+        val jar: File,
+        val icon: File?,
+        val mode: BuildMode,
+        folder: ExportFolder,
+        val embedded: Boolean,
+    ) {
+        val outputDir: File = folder.staged
+        val workDir: File = folder.launcherDir
+    }
 
     /** The caller handles [LauncherResult.Unavailable]. */
     private fun writeLauncher(plan: LaunchPlan, onProgress: (ExportProgress) -> Unit): LauncherResult {
         onProgress(ExportProgress(ExportStep.COPYING_JAR))
-        val request = LauncherRequest(plan.project.name, plan.project.version, plan.jar, plan.icon, plan.mode, plan.outputDir, plan.embedded)
+        val request = LauncherRequest(
+            plan.project.name,
+            plan.project.version,
+            plan.jar,
+            plan.icon,
+            plan.mode,
+            plan.outputDir,
+            plan.workDir,
+            plan.embedded,
+        )
         onProgress(ExportProgress(ExportStep.WRITING_LAUNCHER))
         val result = launcherBuilder.build(request) { onProgress(ExportProgress(ExportStep.WRITING_LAUNCHER, it)) }
         if (result is LauncherResult.Built && plan.mode == BuildMode.DEBUG) File(plan.outputDir, DEBUG_LAUNCHER).writeText(debugLauncher(result.exe.name))
         return result
     }
 
-    /** An exe from an earlier export is removed either way, so the folder never starts an old jar with the new pack. */
     private fun jarLauncher(plan: LaunchPlan, onProgress: (ExportProgress) -> Unit): File {
         onProgress(ExportProgress(ExportStep.WRITING_LAUNCHER))
-        JPackageLauncher.removeLauncher(plan.outputDir)
-        File(plan.outputDir, UNIX_LAUNCHER).delete()
         if (!plan.embedded) {
             plan.jar.copyTo(File(plan.outputDir, GAME_JAR), overwrite = true)
             return File(plan.outputDir, LAUNCHER).apply { writeText(launcher(plan.mode)) }
@@ -306,15 +338,10 @@ class ProjectExporter(
         return single
     }
 
-    /** Windows launchers of an earlier export are removed. */
     private fun unixLauncher(plan: LaunchPlan, macos: Boolean, onProgress: (ExportProgress) -> Unit): File {
         onProgress(ExportProgress(ExportStep.WRITING_LAUNCHER))
-        JPackageLauncher.removeLauncher(plan.outputDir)
-        File(plan.outputDir, LAUNCHER).delete()
-        File(plan.outputDir, DEBUG_LAUNCHER).delete()
         val jarName = if (plan.embedded) singleJarName(plan.project) else GAME_JAR
         plan.jar.copyTo(File(plan.outputDir, jarName), overwrite = true)
-        if (plan.embedded) File(plan.outputDir, GAME_JAR).delete()
         return File(plan.outputDir, UNIX_LAUNCHER).apply {
             writeText(unixLauncher(jarName, plan.mode, macos, plan.embedded))
             setExecutable(true, false)
@@ -348,22 +375,7 @@ class ProjectExporter(
         }
     }
 
-    /** Unless this export wrote it, or it is the plain game jar. */
-    private fun removeStaleSingleJar(project: Project, outputDir: File, launcherFile: File?) {
-        val single = File(outputDir, singleJarName(project))
-        if (launcherFile == null || launcherFile == single || single.name == GAME_JAR) return
-        JPackageLauncher.forceDelete(single)
-    }
-
-    /** Removes loose pack files of an earlier export so the game cannot read a stale `game.settings.json` or `game.bin`. */
-    private fun removeLoosePack(outputDir: File, packDir: File, debug: Boolean) {
-        listOf(AssetsPacker.BIN_FILE, AssetsPacker.MANIFEST_FILE, GAME_SETTINGS_FILE_NAME, CREDITS_FILE, AssetsPacker.REPORT_FILE)
-            .forEach { JPackageLauncher.forceDelete(File(outputDir, it)) }
-        if (debug) File(packDir, AssetsPacker.REPORT_FILE).takeIf { it.isFile }?.copyTo(File(outputDir, AssetsPacker.REPORT_FILE), overwrite = true)
-    }
-
     private fun shipFfmpeg(project: Project, target: ExportTarget, outputDir: File): ExportNotice? {
-        FfmpegBundle.removeShipped(outputDir)
         val platform = FfmpegBundle.platform(target)?.takeIf { project.includeVideoExport } ?: return null
         val search = ffmpegSearch(platform)
         val folder = search.folder
@@ -433,8 +445,6 @@ class ProjectExporter(
         const val DEBUG_LAUNCHER = "run-debug.bat"
         const val DEBUG_PROPERTY = "skate.debug"
         const val CREDITS_FILE = "CREDITS.txt"
-        /** Removed after the export. */
-        const val EMBED_WORK_DIR = ".skate-jar"
 
         fun singleJarName(project: Project): String = JPackageLauncher.exeName(project.name) + ".jar"
 
