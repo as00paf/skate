@@ -49,6 +49,16 @@ Read the visible screen first. Approve (`herdr agent send-keys skate-<domain> en
 
 Claude Code agents usually run in auto mode: most actions need no dialog, and the classifier denies risky ones itself, so a denial shows up in the agent's report rather than as a `blocked` state. Its dialogs offer `1. Yes`, `2. Yes, and don't ask again ...`, `3. No`; the same rule applies (option 1 only). `esc` cancels a dialog.
 
+## Landing finished work (TLG-182)
+
+Once the lead has run `tools/herdr/land.sh start`, a task you accepted (its `DONE` reviewed) goes to the local branch `landing`, and the agent that wrote it lands it. Tell it in a `--keep` follow-up: "Accepted. Land `<sha>`: `tools/herdr/land.sh <sha>` (Bash timeout 600000; on exit 75 `land.sh wait <id>`)". Nothing is pushed and no CI runs. The agent may have started other work: only the commit it names lands, with the commits below it on its branch.
+
+- `LANDED` (exit 0): done. `tools/herdr/land.sh status` lists what is on landing and not on master.
+- Exit 1, a conflict or a red check: the agent's to fix. It merges `landing` into its branch, fixes, runs `build.sh check`, commits and lands the new commit. landing did not change.
+- Exit 3: the stop is set. `land.sh stop "<reason>"` blocks landings while a batch is red, `land.sh resume` opens them again; the red batch's own fix lands with `--fix`, which only you allow.
+- Exit 70 with "master conflicts with landing": have one agent merge `landing` and `master` on its branch, resolve, and land that.
+- Never check `landing` out and never work in `../skate-worktrees/landing`: landings then refuse to run. Details: *Landing* in `tools/herdr/README.md`.
+
 ## Result handling
 
 - `DONE`: when the line reports a green test run, skim the diff and `issues done <ID>`; rerun the tests (`tools/herdr/build.sh test --tests ...` from the agent's worktree) only when it names none or a failed one (human, 2026-12-13).

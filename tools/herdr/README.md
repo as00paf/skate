@@ -16,6 +16,7 @@
 | `tools/herdr/build.sh`, `builder.sh`, `builder.py` | `skate-builder`, the herd's build queue (TLG-33): every agent builds and tests through `build.sh`; `builder.sh serve` runs the queue in the `builder` tab, `builder.sh restart` (lead) drains it and re-execs on the new code |
 | `tools/herdr/dispatch.sh` | Sends a task to an agent with a fresh context (`/clear` first; `--keep` for the same session). `--await` (TLG-80) blocks until the agent is done or blocked and prints the status lines it wrote after the prompt (exit 0 done, 3 blocked, 4 no status line and no background shell or monitor of its own left running: while one runs, the wait goes on, TLG-181). An agent still working when `AWAIT_TIMEOUT_MS` (default 3 h) runs out exits 5 with a 'still working' line, not as a failure (TLG-107). Status lines name a task ID or, for `skate-integrator`, a round (`DONE 60b-40-qa:`). Before sending, a master check (TLG-155) reads the task in the prompt (the first `**XXX-N**`) and warns, never refuses, when a dep is not done, when a dep's task commit (`DEP:` or a slice `DEPa:`) is on a local branch but not on master (naming the branch), or when the task's Do or the prompt names a repo path master lacks (naming the branch that has it, else "a new file?"). It runs during `/clear` (Windows `git.exe` under WSL: about 1 s) and waits at most `CHECK_TIMEOUT` (10 s); `--no-check` skips it. Test: `tools/herdr/dispatch.test.sh` |
 | `tools/herdr/gate.init.gradle.kts` | Gradle init script the builder passes to `gpu` and `run` jobs (TLG-165): compile first, then wait for the GPU slot |
+| `tools/herdr/land.sh`, `land.py` | Agents land their finished, lead-accepted work on the local branch `landing` (TLG-182): see *Landing* below. Offline test in scratch repositories: `tools/herdr/land.test.sh` |
 | `tools/herdr/builder.test.sh` | Offline test of the build queue against a fake Gradle (python3, git) |
 | `tools/herdr/sync-agents.sh` | Regenerates the OpenCode and Claude Code agents from the Copilot ones; refuses agents without the question rule or the task-observer section |
 | `tools/herdr/session-start.sh`, `.claude/settings.json` | Claude Code `SessionStart` hook: in herdr panes (`HERDR_ENV=1`) tells the session to load `task-observer` first, with the number of open observations and of `~/.claude/skill-updates/PENDING.md` entries not installed; silent otherwise |
@@ -445,6 +446,30 @@ tools/herdr/build.sh scenario <project> [Scenarios/x.scenario.json]...          
   (kept 24 h), `history/<day>.jsonl` (kept), `state.json`.
 - No verb launches the editor or the game: agents never run them on the human's machine.
 - Test: `tools/herdr/builder.test.sh`.
+
+## Landing (land.sh)
+
+`landing` is a local branch that collects finished work between two batches to master (TLG-182, human 2026-12-24). An agent whose task the lead accepted lands its own commit; nothing is pushed and no CI runs. The lead creates the branch once with `land.sh start`.
+
+```bash
+tools/herdr/land.sh <commit>             # from the agent's worktree; Bash tool timeout 600000
+tools/herdr/land.sh wait <id>            # after exit 75: the landing goes on in the background
+tools/herdr/land.sh status [--json]      # the stop, running landings, what is on landing and not on master
+tools/herdr/land.sh stop "<reason>"      # block landings while a batch is red (lead, integrator); resume allows them
+tools/herdr/land.sh <commit> --fix       # lands in spite of the stop: only the red batch's fix, when the lead says so
+tools/herdr/land.sh start                # create landing from master, and its worktree (lead, once)
+```
+
+- **What lands**: the commit you name and every commit below it on your `agents/<domain>` branch that landing lacks (the output lists them), as one merge commit. Uncommitted or later work in your worktree stays there, unread and unchanged.
+- **Where**: in the worktree `../skate-worktrees/landing`, always on a detached HEAD. The branch `landing` is checked out nowhere and moves by one `git update-ref` when everything is green, so no agent's worktree and no human checkout changes. Never work in that worktree and never check `landing` out: landings then refuse to run. Read it with `git log landing`, or take it into your branch with `git merge landing`.
+- **Checks**, in the build queue at high priority: `build.sh compile` when code changed (every main and test class; `:android` when `android/`, engine-runtime or a Gradle file changed; the online service when it changed), then `build.sh check --no-fix`: the guards, lint of the changed modules and the test classes the change affects. Those are the changed test classes, the ones named after a changed class, and the ones that mention a name a changed file declares (a name more than 8 of them mention is skipped), 40 test files at most; the output says how many more were left to CI. No GPU test and never the full suite.
+- **Generated docs** (`docs/cli.md`, `tools/mcp/README.md`, `docs/ai-kit/`, and the generated part of `docs/scripting-api.md`): when both sides changed one, its test rewrites it on the merged tree and the result goes into the merge commit. A conflict in the first three is no conflict; one in `docs/scripting-api.md`, which also has a hand-written part, is.
+- **master**: each landing first takes over what the local `master` has and landing lacks (the lead's tracker commits, or a merged batch).
+- **One at a time**: a landing waits for the one before it (`land.sh status` lists both). A conflict, a red check, the stop or a crash leaves landing where it was. After a crash the next landing takes the freed lock, cancels the build that was left and cleans the worktree; land the same commit again.
+- **Exit codes**: 0 landed; 1 a conflict or a red check: run `git merge landing` in your worktree, fix it, `build.sh check`, commit, land the new commit; 2 refused (bad arguments, a commit on no `agents/` branch); 3 stopped: wait for the lead; 69 builder down, 70 build host or tool failure: not your code; 75 still running: `land.sh wait <id>`.
+- **Tools**: whatever version your worktree holds, the copy of `tools/herdr` on landing's tip runs, so a change to `land.py` takes effect once it has landed.
+- **`status --json`**, for scripts: `landing` and `master` (commits, `landing` null before `start`), `worktree`, `stop` (null or `reason` and `at`), `running` (`id`, `sha`, `branch`, `at`, `state` landing or waiting) and `landed`, oldest first: `commit` (the merge), `at`, `branch`, `sha`, `tasks`, `subjects`, `testing` (its `docs/testing` files).
+- **State**: `~/.skate-landing/<repo>-<hash>/` (`SKATE_LANDING_HOME` replaces `~/.skate-landing`): `lock`, `current.json`, `stop.json` (the stop: any file of that name stops), and `runs/<id>/log`, kept a week.
 
 ## Integration and PRs
 
