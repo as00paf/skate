@@ -310,14 +310,16 @@ class ScriptEditorWindow(
         ImGui.setNextItemWidth(160f)
         ImGui.inputTextWithHint("##new_script", strings.getString("hint.script_editor.new_name"), newName)
         ImGui.sameLine()
-        val valid = ScriptTemplates.fileName(newName.get()) != null && scriptsDirectory() != null
-        if (!valid) ImGui.beginDisabled()
+        val problem = newScriptProblem(newName.get(), projectManager.getProjectDirectory() != null)
+        if (problem != null) ImGui.beginDisabled()
         if (strings.tipped(ImGui.button(strings.getString("btn.script_editor.new")), "btn.script_editor.new")) {
             scriptsDirectory()?.let { create(it, newName.get()) }
             newName.set("")
         }
-        if (!valid) ImGui.endDisabled()
-        Tooltips.text(strings.getString("tooltip.script_editor.new"))
+        if (problem != null) {
+            ImGui.endDisabled()
+            Tooltips.always(strings.getString(problem))
+        }
     }
 
     private fun scriptsDirectory(): File? =
@@ -526,7 +528,7 @@ class ScriptEditorWindow(
             events.publish(EditorError("error.create_script.title", file.absolutePath, "error.create_script.exists"))
             return
         }
-        if (write(file, ScriptTemplates.template())) open(file)
+        if (write(file, ScriptTemplates.template(name))) open(file)
     }
 
     private fun syncBuffer(doc: ScriptDocument) {
@@ -801,6 +803,13 @@ class ScriptEditorWindow(
     enum class EmptyKind { NO_PROJECT, NO_SCRIPT }
 
     companion object {
+        fun newScriptProblem(name: String, hasProject: Boolean): String? = when {
+            !hasProject -> "tooltip.script_editor.new.no_project"
+            name.isBlank() -> "tooltip.script_editor.new.no_name"
+            ScriptTemplates.fileName(name) == null -> "error.create_script.invalid_name"
+            else -> null
+        }
+
         const val NAME = "window.script_editor"
 
         fun emptyState(hasProject: Boolean): EmptyKind = if (hasProject) EmptyKind.NO_SCRIPT else EmptyKind.NO_PROJECT

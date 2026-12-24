@@ -56,6 +56,11 @@ class ScriptLanguagesTest {
     }
 
     @Test
+    fun Templates_OfLuaAndTypeScript_HaveNoErrors() {
+        assertEquals(emptyList<Any>(), listOf("a.lua", "a.ts").flatMap { check(it, ScriptTemplates.template(it)) })
+    }
+
+    @Test
     fun Check_ReportsTheErrorsOfTheScriptsOwnLanguage() {
         val lua = "function onUpdate(ctx, dt)\n  local x = 1\nend\n"
         val ts = "export function onUpdate(ctx: any, dt: number) {\n  const x: number = 1;\n}\n"

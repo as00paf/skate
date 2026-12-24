@@ -156,11 +156,12 @@ class ScriptEditorFilesTest {
 
     @Test
     fun Create_WritesTheTemplate_AndOpensIt() {
-        window().create(dir, "Spin")
+        val editor = window()
+        val names = listOf("Spin.kts", "Spin.lua", "Spin.ts")
+        listOf("Spin", "Spin.lua", "Spin.ts").forEach { editor.create(dir, it) }
 
-        val file = File(dir, requireNotNull(ScriptTemplates.fileName("Spin")))
-        assertEquals(ScriptTemplates.template(), file.readText())
-        assertEquals(listOf(ScriptEditorWindow.NAME), shown)
+        assertEquals(names.map(ScriptTemplates::template), names.map { File(dir, it).readText() })
+        assertEquals(names.map { ScriptEditorWindow.NAME }, shown)
         assertTrue(errors.isEmpty())
     }
 

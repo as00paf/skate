@@ -31,6 +31,10 @@ class ScriptEditorLogicTest {
     fun ScriptTemplates_ValidatesNames() {
         assertEquals("Player.kts", ScriptTemplates.fileName(" Player "))
         assertEquals("a_b.kts", ScriptTemplates.fileName("a_b.kts"))
+        assertEquals("Mover.lua", ScriptTemplates.fileName("Mover.LUA"))
+        assertEquals("Mover.ts", ScriptTemplates.fileName("Mover.ts"))
+        assertNull(ScriptTemplates.fileName("Mover.txt"))
+        assertNull(ScriptTemplates.fileName(".lua"))
         assertNull(ScriptTemplates.fileName("../evil"))
         assertNull(ScriptTemplates.fileName("1abc"))
         assertNull(ScriptTemplates.fileName(""))

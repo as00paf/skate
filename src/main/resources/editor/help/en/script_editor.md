@@ -10,8 +10,8 @@ Below the text is the error list. **Compile** errors are mistakes found before t
 
 ## How to use it
 
-1. Double-click a `.kts` file in the [Project](project.md) window to open it here.
-2. To create a script, type a name in the box at the top and click **New**. The script starts from a template that already compiles.
+1. Double-click a script (`.kts`, `.lua` or `.ts`) in the [Project](project.md) window to open it here.
+2. To create a script, type a name in the box at the top and click **New**. A name that ends in `.lua` or `.ts` makes a Lua or TypeScript script; any other name makes a Kotlin one. The script starts from a template that already compiles.
 3. Write your code. Press **Ctrl+Space** for suggestions.
 4. Click **Check** to look for errors without saving.
 5. Press **Ctrl+S** or click **Save** to save. If the game is playing, the script reloads right away, so you can see the change without stopping.

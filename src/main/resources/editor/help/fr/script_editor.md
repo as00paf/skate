@@ -10,8 +10,8 @@ Sous le texte se trouve la liste des erreurs. Les erreurs de **Compilation** son
 
 ## Comment l'utiliser
 
-1. Double-cliquez sur un fichier `.kts` dans la fenêtre [Projet](project.md) pour l'ouvrir ici.
-2. Pour créer un script, tapez un nom dans le champ en haut et cliquez sur **Nouveau**. Le script part d'un modèle qui compile déjà.
+1. Double-cliquez sur un script (`.kts`, `.lua` ou `.ts`) dans la fenêtre [Projet](project.md) pour l'ouvrir ici.
+2. Pour créer un script, tapez un nom dans le champ en haut et cliquez sur **Nouveau**. Un nom qui se termine par `.lua` ou `.ts` crée un script Lua ou TypeScript ; tout autre nom crée un script Kotlin. Le script part d'un modèle qui compile déjà.
 3. Écrivez votre code. Appuyez sur **Ctrl+Espace** pour avoir des suggestions.
 4. Cliquez sur **Vérifier** pour chercher les erreurs sans enregistrer.
 5. Appuyez sur **Ctrl+S** ou cliquez sur **Enregistrer** pour enregistrer. Si le jeu tourne, le script est rechargé tout de suite : vous voyez le changement sans arrêter.
