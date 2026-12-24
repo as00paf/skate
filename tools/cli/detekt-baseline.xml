@@ -97,14 +97,6 @@
     <ID>MaxLineLength:OperationRunner.kt$OperationRunner$val</ID>
     <ID>MaxLineLength:OperationRunner.kt$OperationRunner$val ops = if (grep != null) OperationSearch.search(grep, area) else EditorOperations.all.filter { area == null || it.area == area }</ID>
     <ID>MaxLineLength:OutsideRepoCliTest.kt$OutsideRepoCliTest$val command = listOf(java, "-Xmx1g", "-cp", System.getProperty("java.class.path"), "com.pafoid.skate.cli.SkateCliKt") + args</ID>
-    <ID>MaxLineLength:ParkourSampleTest.kt$ParkourSampleTest$assertEquals(ParkourTemplate::class.java.getResource(ParkourTemplate.SCRIPT_RESOURCE)!!.readText(), script.readText())</ID>
-    <ID>MaxLineLength:ParkourSampleTest.kt$ParkourSampleTest$private fun hud(name: String)</ID>
-    <ID>MaxLineLength:ParkourSampleTest.kt$ParkourSampleTest$private val runner get() = scene.children.single { it.name == ParkourTemplate.RUNNER }.getComponent&lt;Transform&gt;()!!.translation</ID>
-    <ID>MaxLineLength:RacingSampleTest.kt$RacingSampleTest$assertEquals(RacingTemplate::class.java.getResource(RacingTemplate.SCRIPT_RESOURCE)!!.readText(), script.readText())</ID>
-    <ID>MaxLineLength:RacingSampleTest.kt$RacingSampleTest$assertTrue(position.distance(start) &lt; 1e-3f, "a fall before the start puts the car back at the start: $position")</ID>
-    <ID>MaxLineLength:RacingSampleTest.kt$RacingSampleTest$listOf(RacingTemplate.DRIVE_ACTION, RacingTemplate.STEER_ACTION, RacingTemplate.HANDBRAKE_ACTION, RacingTemplate.RESET_ACTION, Instructions.TOGGLE_ACTION)</ID>
-    <ID>MaxLineLength:RacingSampleTest.kt$RacingSampleTest$private fun hud(name: String)</ID>
-    <ID>MaxLineLength:RacingSampleTest.kt$RacingSampleTest$val actions = ProjectActionSet.fromJson(File(root, ProjectActionSet.DEFAULT_PATH).readText()).actions.map { it.id }</ID>
     <ID>MaxLineLength:SampleExportTest.kt$SampleExportTest$// The export saves the project first, so each sample exports from its own copy and the shared one stays as built.</ID>
     <ID>MaxLineLength:SampleExportTest.kt$SampleExportTest$assertTrue(names.none { it != ProjectLayout.BUILDS_DIR &amp;&amp; it.equals(ProjectLayout.BUILDS_DIR, ignoreCase = true) }, names.toString())</ID>
     <ID>MaxLineLength:SampleExportTest.kt$SampleExportTest$is JsonObject -&gt; element.flatMap { (key, value) -&gt; if (key in AssetPaths.PATH_KEYS) strings(value) else references(value) }</ID>

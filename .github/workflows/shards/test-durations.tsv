@@ -307,7 +307,6 @@ com.pafoid.skate.engine.ecs.systems.PhysicsSystemRagdollTest	0.3
 com.pafoid.skate.editor.ui.windows.input.RumbleProfilePanelRenderTest	0.3
 com.pafoid.skate.engine.ecs.systems.AudioSystemTest	0.3
 com.pafoid.skate.editor.animation.controllereditor.AnimatorBlendTreeTest	0.3
-com.pafoid.skate.templates.BigIslandOceanTest	0.3
 com.pafoid.skate.engine.ecs.systems.AudioSurfaceSoundsTest	0.3
 com.pafoid.skate.editor.ui.windows.assets.SoundImportPanelTest	0.3
 com.pafoid.skate.engine.render.lighting.EnvironmentBakeTest	0.3
@@ -546,7 +545,6 @@ com.pafoid.skate.engine.assets.loaders.AssimpLoaderGltfTexturesTest	0.1
 com.pafoid.skate.engine.audio.SurfaceAudioTest	0.1
 com.pafoid.skate.engine.platform.memory.NativeMemoryTest	0.1
 com.pafoid.skate.engine.assets.cooked.TextureCookerTest	0.1
-com.pafoid.skate.engine.gameplay.skate.player.MainSceneTrailsTest	0.1
 com.pafoid.skate.engine.ecs.systems.SwimSystemTest	0.1
 com.pafoid.skate.editor.imgui.theme.ThemeApplyTest	0.1
 com.pafoid.skate.engine.render.water.OceanRendererTest	0.1
@@ -586,7 +584,6 @@ com.pafoid.skate.engine.assets.decode.desktop.WebpDecoderTest	0.1
 com.pafoid.skate.editor.imgui.EditorDialogTest	0.1
 com.pafoid.skate.engine.ecs.systems.PhysicsSystemShowcaseLayersTest	0.1
 com.pafoid.skate.editor.animation.clipeditor.SkinnedPosePreviewTest	0.1
-com.pafoid.skate.engine.gameplay.skate.prefabs.SkateparkLayoutTest	0.1
 com.pafoid.skate.editor.imgui.components.NetworkInspectorFieldsTest	0.1
 com.pafoid.skate.editor.commands.EditBindingsCommandTest	0.1
 com.pafoid.skate.editor.ui.windows.assetBrowser.AssetDiscoveryTest	0.1
@@ -742,7 +739,6 @@ com.pafoid.skate.editor.terrain.TerrainPinsTest	0.0
 com.pafoid.skate.editor.ui.windows.debug.ConsoleAutoScrollTest	0.0
 com.pafoid.skate.engine.animation.procedural.SkaterControllerTest	0.0
 com.pafoid.skate.engine.render.particles.SurfaceParticlesTest	0.0
-com.pafoid.skate.templates.NewSceneDefaultsTest	0.0
 com.pafoid.skate.engine.render.post.PostProcessProfileTest	0.0
 com.pafoid.skate.engine.environment.WaterWavesTest	0.0
 com.pafoid.skate.editor.commands.project.CollisionLayersSettingTest	0.0
@@ -756,7 +752,6 @@ com.pafoid.skate.engine.assets.SkAnimAssetTypeTest	0.0
 com.pafoid.skate.engine.gameplay.traversal.MoveClipTest	0.0
 com.pafoid.skate.engine.net.PeerTransportTest	0.0
 com.pafoid.skate.game.GameStartupTest	0.0
-com.pafoid.skate.templates.ParkourTemplateTest	0.0
 com.pafoid.skate.editor.imgui.components.BakedCollidersTest	0.0
 com.pafoid.skate.editor.systems.AssetFoldersTest	0.0
 com.pafoid.skate.engine.assets.meta.TextureImportSettingsTest	0.0
@@ -992,7 +987,6 @@ com.pafoid.skate.editor.scripting.GlslEditingTest	0.0
 com.pafoid.skate.engine.assets.cooked.Ktx2Test	0.0
 com.pafoid.skate.engine.audio.WaterAudioTest	0.0
 com.pafoid.skate.engine.input.InputHistoryTest	0.0
-com.pafoid.skate.templates.TemplateRegistryTest	0.0
 Post Process Settings Tests	0.0
 com.pafoid.skate.editor.ui.windows.assetBrowser.AsyncAssetCacheTest	0.0
 com.pafoid.skate.engine.animation.MotionWarpTest	0.0
@@ -1168,6 +1162,5 @@ com.pafoid.skate.engine.ecs.components.ReverbZoneSerializationTest	0.0
 com.pafoid.skate.engine.render.renderer.passes.PickingScheduleTest	0.0
 com.pafoid.skate.engine.scripting.ScriptRandomTest	0.0
 com.pafoid.skate.engine.utils.RayTest	0.0
-com.pafoid.skate.templates.SkateGameTemplateTest	0.0
 com.pafoid.skate.engine.animation.AnimationUpdateTest	0.0
 com.pafoid.skate.engine.utils.WorldAxesTest	0.0
