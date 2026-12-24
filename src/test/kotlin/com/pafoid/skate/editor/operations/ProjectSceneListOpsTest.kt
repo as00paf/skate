@@ -186,9 +186,12 @@ class ProjectSceneListOpsTest {
         val extra = if (args.isEmpty()) "" else ",$args"
         val outDir = out.invariantSeparatorsPath
         ok(ExportOps.export, """{"target":"PACK_ONLY","outputDir":"$outDir","onlyReferenced":false$extra}""")
-        return Json.parseToJsonElement(File(out, "manifest.json").readText()).jsonObject.getValue("entries").jsonArray
-            .map { it.jsonObject.getValue("path").jsonPrimitive.content }.filter { it.endsWith(".scene") }
+        return scenesIn(out)
     }
+
+    private fun scenesIn(out: File): List<String> =
+        Json.parseToJsonElement(File(out, "manifest.json").readText()).jsonObject.getValue("entries").jsonArray
+            .map { it.jsonObject.getValue("path").jsonPrimitive.content }.filter { it.endsWith(".scene") }
 
     @Test
     fun TestScenes_AddSceneAndSaveAsFlagTheScene_AndUndoClearsIt() {
@@ -261,6 +264,26 @@ class ProjectSceneListOpsTest {
 
         assertEquals(listOf("Scenes/$main.scene"), packedScenes(""))
         assertEquals(listOf("Scenes/$main.scene", "Scenes/Race.scene"), packedScenes("\"excludedScenes\":\"\""))
+    }
+
+    @Test
+    fun Pack_HoldsTheScenesAnExportHolds() {
+        session.engine.sceneManager.flushSaves()
+        listOf("Race", "Snow").forEach { File(scenesDir, "$main.scene").copyTo(File(scenesDir, "$it.scene")) }
+        ok(ProjectSettingsOps.addScene, """{"scene":"Race","test":true}""")
+        ok(ProjectSettingsOps.addScene, """{"scene":"Snow"}""")
+
+        fun packed(op: Operation<*>, args: String): List<String> {
+            ok(op, args)
+            return scenesIn(File(dir, "ListProj/Builds"))
+        }
+        val exported = packed(ExportOps.export, """{"target":"PACK_ONLY"}""")
+        assertEquals(listOf("Scenes/$main.scene", "Scenes/Snow.scene"), exported)
+        assertEquals(exported, packed(QueryOps.pack, "{}"))
+        val withoutSnow = packed(QueryOps.pack, """{"excludedScenes":"Snow"}""")
+        assertEquals(listOf("Scenes/$main.scene", "Scenes/Race.scene"), withoutSnow)
+        val unknown = failure(QueryOps.pack, """{"excludedScenes":"Nope"}""")
+        assertTrue("no scene 'Nope'" in unknown, unknown)
     }
 
     @Test

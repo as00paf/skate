@@ -7,7 +7,6 @@ import com.pafoid.skate.editor.commands.project.DeleteFileCommand
 import com.pafoid.skate.editor.commands.project.MoveFileCommand
 import com.pafoid.skate.editor.commands.project.OpenProjectFileCommand
 import com.pafoid.skate.editor.commands.project.RenameFileCommand
-import com.pafoid.skate.editor.commands.project.TestScenes
 import com.pafoid.skate.editor.project.AdbInstaller
 import com.pafoid.skate.editor.project.AndroidExport
 import com.pafoid.skate.editor.project.AndroidFormat
@@ -219,11 +218,7 @@ object ExportOps {
                 "server", OpParamType.BOOL, required = false,
                 doc = "Also write server/ (dedicated server jar, start scripts, server.properties); desktop targets",
             ),
-            OpParam("excludedScenes", OpParamType.STRING, required = false,
-                doc = "Comma-separated names or paths of the scenes left out " +
-                    "(default: the test scenes; empty leaves none out); " +
-                    "an unknown scene, a name two scenes share or the default scene fails the export",
-            ),
+            SceneFileArguments.EXCLUDED,
             OpParam("androidSdk", OpParamType.PATH, required = false, doc = ANDROID_SDK_DOC),
             OpParam(
                 "androidFormat", OpParamType.STRING, required = false,
@@ -236,7 +231,7 @@ object ExportOps {
             val sdk = args.optString("androidSdk")
             val format = args.optString("androidFormat")?.let { args.enum<AndroidFormat>("androidFormat") }
                 ?: AndroidFormat.APK
-            val leftOut = args.optString("excludedScenes")?.split(',')?.map(String::trim)?.filter(String::isNotEmpty)
+            val leftOut = SceneFileArguments.parseExcluded(args)
             return Export(ExportOptions(
                 target = args.optString("target")?.let { args.enum<ExportTarget>("target") } ?: d.target,
                 compress = args.bool("compress", d.compress),
@@ -246,7 +241,9 @@ object ExportOps {
                 launcher = args.optString("launcher")?.let { args.enum<GameLauncher>("launcher") } ?: d.launcher,
                 embedPack = args.bool("embedPack", d.embedPack),
                 server = args.bool("server", d.server),
-            ), androidSdkPath = { sdk }, androidFormat = format, excludedScenes = { project, options -> scenesLeftOut(this, project, options, leftOut) })
+            ), androidSdkPath = { sdk }, androidFormat = format, excludedScenes = { project, options ->
+                SceneFileArguments.leftOut(project, leftOut) { sceneFiles(project, options) }
+            })
         }
 
         override fun run(session: EditorSession, args: Export): OpResult {
@@ -287,17 +284,6 @@ object ExportOps {
                 }
             })
         }
-    }
-
-    private fun scenesLeftOut(
-        exporter: ProjectExporter,
-        project: Project,
-        options: ExportOptions,
-        scenes: List<String>?,
-    ): Set<String> = when {
-        scenes == null -> TestScenes.files(project).map { it.path }.toSet()
-        scenes.isEmpty() -> emptySet()
-        else -> SceneFileArguments.excluded(project, exporter.sceneFiles(project, options), scenes)
     }
 
     data class InstallAndroid(

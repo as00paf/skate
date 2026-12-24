@@ -156,6 +156,21 @@ class SettingsOpsTest {
     }
 
     @Test
+    fun Languages_InvalidCodes_AreRefusedByName_AndUntranslatedLanguagesAreNot() {
+        val before = project.supportedLanguages
+        val invalid = listOf("xx", "english", "fra", "fr-QQ", "f", "und")
+        val message = failed(ProjectSettingsOps.setLanguages, """{"languages":"en,${invalid.joinToString(",")}"}""")
+        assertTrue(invalid.joinToString { "'$it'" } in message, message)
+        assertFalse("'en'" in message, message)
+        assertEquals(before, project.supportedLanguages)
+
+        val valid = listOf("ja", "fil", "pt-BR", "pt_BR", "zh-Hant", "es-419")
+        assertTrue(ok(ProjectSettingsOps.setLanguages, """{"languages":"${valid.joinToString(",")}"}"""))
+        assertEquals(valid, project.supportedLanguages)
+        session.undo()
+    }
+
+    @Test
     fun BadArguments_AreReportedNotThrown() {
         assertTrue(failed(ProjectSettingsOps.setShadowQuality, """{"quality":"extreme"}""").contains("must be one of"))
         assertTrue(failed(ProjectSettingsOps.setMsaaSamples, """{"samples":3}""").contains("samples"))

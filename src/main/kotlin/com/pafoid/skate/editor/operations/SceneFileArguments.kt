@@ -1,11 +1,28 @@
 package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.editor.commands.project.ProjectSceneList
+import com.pafoid.skate.editor.commands.project.TestScenes
 import com.pafoid.skate.engine.project.Project
 import java.io.File
 
 internal object SceneFileArguments {
     private const val EXTENSION = ".scene"
+
+    val EXCLUDED = OpParam(
+        "excludedScenes", OpParamType.STRING, required = false,
+        doc = "Comma-separated names or paths of the scenes left out " +
+            "(default: the test scenes; empty leaves none out); " +
+            "an unknown scene, a name two scenes share or the default scene is an error",
+    )
+
+    fun parseExcluded(args: OpArgs): List<String>? =
+        args.optString(EXCLUDED.name)?.split(',')?.map(String::trim)?.filter(String::isNotEmpty)
+
+    fun leftOut(project: Project, scenes: List<String>?, sceneFiles: () -> List<File>): Set<String> = when {
+        scenes == null -> TestScenes.files(project).map { it.path }.toSet()
+        scenes.isEmpty() -> emptySet()
+        else -> excluded(project, sceneFiles(), scenes)
+    }
 
     fun find(files: Collection<File>, projectDir: File, arg: String): File? {
         val scenes = files.distinctBy { it.canonicalFile }
@@ -24,7 +41,7 @@ internal object SceneFileArguments {
         return named.singleOrNull()
     }
 
-    fun excluded(project: Project, files: List<File>, args: List<String>): Set<String> {
+    private fun excluded(project: Project, files: List<File>, args: List<String>): Set<String> {
         val dir = project.getProjectDirectory()
         val found = args.associateWith { find(files, dir, it) }
         val unknown = found.filterValues { it == null }.keys
@@ -35,7 +52,7 @@ internal object SceneFileArguments {
         val defaultScene = ProjectSceneList.resolve(project.defaultScene, dir).canonicalFile
         found.entries.firstOrNull { it.value?.canonicalFile == defaultScene }?.let {
             throw OpFailure(
-                "excludedScenes: '${it.key}' is the default scene, which every export holds: " +
+                "excludedScenes: '${it.key}' is the default scene, which every pack holds: " +
                     "choose another one with project.setDefaultScene first",
             )
         }
