@@ -15,8 +15,11 @@ class KotlinScriptCooker(private val cacheDir: File) {
     /** The pack entries to add, and the scripts that did not compile (the export carries on without them). */
     class Result(val inputs: List<PackInput>, val errors: List<ScriptError>)
 
-    /** [scripts]: pack path → source bytes. Non-Kotlin paths are ignored; no Kotlin script cooks to no entries. */
-    fun cook(scripts: Map<String, ByteArray>): Result {
+    /**
+     * [scripts]: pack path → source bytes. Non-Kotlin paths are ignored; no Kotlin script cooks to no entries.
+     * [onScript] gets each path before its compile.
+     */
+    fun cook(scripts: Map<String, ByteArray>, onScript: (String) -> Unit = {}): Result {
         val kotlin = scripts.filterKeys { it.substringAfterLast('.').lowercase() in ScriptLanguage.KOTLIN.extensions }
         if (kotlin.isEmpty()) return Result(emptyList(), emptyList())
         val host = KotlinScriptHost(cacheDir = { cacheDir })
@@ -24,24 +27,15 @@ class KotlinScriptCooker(private val cacheDir: File) {
         val inputs = mutableListOf<PackInput>()
         val errors = mutableListOf<ScriptError>()
         try {
-            kotlin.forEach { (path, bytes) ->
-                val text = bytes.toString(Charsets.UTF_8)
-                val key = PrecompiledScripts.keyOf(text)
-                if (key in index) return@forEach
-                when (val result = host.load(ScriptSource(path, text))) {
-                    is ScriptLoadResult.Failure -> errors += result.errors
-                    is ScriptLoadResult.Success -> {
-                        val jar = File(cacheDir, compiledJarName(text)).takeIf { it.isFile }?.readBytes()
-                        val className = jar?.let(::mainClass)
-                        if (jar == null || className == null) {
-                            errors += ScriptError(path, null, null, "Compiled script jar missing from ${cacheDir.path}")
-                        } else {
-                            index[key] = className
-                            val artifact = PrecompiledScripts.artifactPath(key, JvmScriptLoader.extension)
-                            inputs += PackInput(artifact, artifact, ARTIFACT_TYPE, jar)
-                        }
-                    }
-                }
+            for ((path, bytes) in kotlin) {
+                onScript(path)
+                val script = ScriptSource(path, bytes.toString(Charsets.UTF_8))
+                val key = PrecompiledScripts.keyOf(script.text)
+                val compiled = if (key in index) null else compile(host, script, errors)
+                val (className, jar) = compiled ?: continue
+                index[key] = className
+                val artifact = PrecompiledScripts.artifactPath(key, JvmScriptLoader.extension)
+                inputs += PackInput(artifact, artifact, ARTIFACT_TYPE, jar)
             }
         } finally {
             host.close()
@@ -51,6 +45,24 @@ class KotlinScriptCooker(private val cacheDir: File) {
         }
         return Result(inputs, errors)
     }
+
+    /** The script's class and jar; null adds to [errors]. */
+    private fun compile(
+        host: KotlinScriptHost,
+        script: ScriptSource,
+        errors: MutableList<ScriptError>,
+    ): Pair<String, ByteArray>? =
+        when (val result = host.load(script)) {
+            is ScriptLoadResult.Failure -> null.also { errors += result.errors }
+            is ScriptLoadResult.Success -> {
+                val jar = File(cacheDir, compiledJarName(script.text)).takeIf { it.isFile }?.readBytes()
+                val compiled = jar?.let(::mainClass)?.let { it to jar }
+                if (compiled == null) {
+                    errors += ScriptError(script.path, null, null, "Compiled script jar missing from ${cacheDir.path}")
+                }
+                compiled
+            }
+        }
 
     private fun mainClass(jar: ByteArray): String? =
         JarInputStream(ByteArrayInputStream(jar)).use { it.manifest?.mainAttributes?.getValue("Main-Class") }

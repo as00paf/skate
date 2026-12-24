@@ -24,28 +24,35 @@ class ReferenceCollector(
 
     val engineReferences = LinkedHashSet<String>()
 
-    fun collect(roots: Collection<File>): Set<File> {
+    /** [onFile] gets the files followed so far, the files found so far, and the next file. */
+    fun collect(roots: Collection<File>, onFile: (Int, Int, File) -> Unit = { _, _, _ -> }): Set<File> {
         engineReferences.clear()
         val found = LinkedHashSet<File>()
         val queue = ArrayDeque<File>()
-        fun add(file: File) {
+        val add = { file: File ->
             if (found.add(file)) queue.add(file)
         }
         roots.filter { it.isFile }.forEach { add(it.canonicalFile) }
         while (queue.isNotEmpty()) {
             val file = queue.removeFirst()
-            companions(file).forEach { name ->
-                resolveRelative(file, name)?.takeIf { it.isFile && it.canonicalFile.path.startsWith(root.path) }?.let { add(it.canonicalFile) }
-            }
-            if (file.extension.lowercase() !in scanExtensions) continue
-            val text = file.readText()
-            EngineDefaults.IMPLIED_BY_COMPONENT.forEach { (type, refs) -> if ("\"$type\"" in text) refs.forEach(::addEngine) }
-            for (token in stringLiteral.findAll(text).map { unescape(it.groupValues[1]) }) {
-                if (EngineDefaults.isReference(token)) addEngine(token)
-                else resolve(token)?.let { add(it) } ?: resolveFolderAsset(token)?.forEach { add(it) }
-            }
+            onFile(found.size - queue.size - 1, found.size, file)
+            companions(file).mapNotNull { resolveRelative(file, it) }
+                .filter { it.isFile && it.canonicalFile.path.startsWith(root.path) }
+                .forEach { add(it.canonicalFile) }
+            if (file.extension.lowercase() in scanExtensions) scan(file.readText(), add)
         }
         return found
+    }
+
+    private fun scan(text: String, add: (File) -> Unit) {
+        EngineDefaults.IMPLIED_BY_COMPONENT.filterKeys { "\"$it\"" in text }.values.flatten().forEach(::addEngine)
+        for (token in stringLiteral.findAll(text).map { unescape(it.groupValues[1]) }) {
+            if (EngineDefaults.isReference(token)) {
+                addEngine(token)
+            } else {
+                (resolve(token)?.let(::listOf) ?: resolveFolderAsset(token)).orEmpty().forEach(add)
+            }
+        }
     }
 
     private fun addEngine(reference: String) {

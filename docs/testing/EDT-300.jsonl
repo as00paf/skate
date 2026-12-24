@@ -1,0 +1,37 @@
+// EDT-300: three new scenes, saved by autosave, Ctrl+S and Save all; close the project; then run EDT-300-reopen.jsonl on it. --project <a project with only MainScene> --seconds 100
+{"op":"wait","path":"window.hierarchy/Camera","timeout":2400}
+{"op":"wait","seconds":1}
+{"op":"click","path":"menu/menu.settings/editor_settings"}
+{"op":"click","path":"window.editor_settings/settings.editor.autosave"}
+{"op":"type","text":"1","path":"window.editor_settings/settings.editor.autosave/Save Interval (minutes)"}
+{"op":"wait","frames":20}
+{"op":"click","path":"menu/menu.file/new_scene"}
+{"op":"wait","seconds":1}
+{"op":"click","path":"window.game_viewport/viewport.image","button":"right"}
+{"op":"wait","frames":10}
+{"op":"click","path":"window.game_viewport/context.viewport.create_3d_object"}
+{"op":"wait","frames":20}
+{"op":"click","path":"window.game_viewport/context.viewport.create_3d_object.plane"}
+{"op":"wait","frames":20}
+{"op":"click","path":"menu/menu.file/new_scene"}
+{"op":"wait","seconds":1}
+{"op":"click","path":"window.game_viewport/viewport.image","button":"right"}
+{"op":"wait","frames":10}
+{"op":"click","path":"window.game_viewport/context.viewport.create_3d_object"}
+{"op":"wait","frames":20}
+{"op":"click","path":"window.game_viewport/context.viewport.create_3d_object.cylinder"}
+{"op":"wait","frames":20}
+{"op":"key","keys":"ctrl+s"}
+{"op":"wait","seconds":63}
+{"op":"shot","name":"autosaved"}
+{"op":"click","path":"menu/menu.file/new_scene"}
+{"op":"wait","seconds":1}
+{"op":"click","path":"window.game_viewport/viewport.image","button":"right"}
+{"op":"wait","frames":10}
+{"op":"click","path":"window.game_viewport/context.viewport.create_3d_object"}
+{"op":"wait","frames":20}
+{"op":"click","path":"window.game_viewport/context.viewport.create_3d_object.sphere"}
+{"op":"wait","frames":20}
+{"op":"click","path":"menu/menu.file/close_project"}
+{"op":"click","path":"dialog.unsaved_assets.title/btn.unsaved_assets.save_all"}
+{"op":"wait","path":"window.project_wizard/wizard.project.create"}

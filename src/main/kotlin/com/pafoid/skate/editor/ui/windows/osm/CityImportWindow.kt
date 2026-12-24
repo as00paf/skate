@@ -7,6 +7,7 @@ import com.pafoid.skate.editor.assetimport.osm.SimplifyLevel
 import com.pafoid.skate.editor.assetimport.osm.map.OsmMapServices
 import com.pafoid.skate.editor.assetimport.osm.map.TileSource
 import com.pafoid.skate.editor.imgui.EditorDialog
+import com.pafoid.skate.editor.imgui.EnterField
 import com.pafoid.skate.editor.imgui.FooterButton
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
@@ -24,7 +25,6 @@ import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.render.rhi.RhiTexture
 import imgui.ImGui
-import imgui.flag.ImGuiInputTextFlags
 import imgui.type.ImString
 import java.awt.Desktop
 import java.io.File
@@ -112,7 +112,7 @@ class CityImportWindow(
         ImGui.text(strings.getString("lbl.city.where"))
         ImGui.sameLine()
         ImGui.setNextItemWidth(ImGui.getContentRegionAvailX() - MImGui.buttonWidth(strings.label("btn.city.go")) - ImGui.getStyle().itemSpacingX)
-        val enter = ImGui.inputTextWithHint("##city_where", strings.getString("lbl.city.where.hint"), where, ImGuiInputTextFlags.EnterReturnsTrue)
+        val enter = EnterField.input("##city_where", where, strings.getString("lbl.city.where.hint"))
         Tooltips.show(strings, "lbl.city.where.tooltip")
         ImGui.sameLine()
         if (strings.tipped(ImGui.button(strings.label("btn.city.go")), "btn.city.go") || enter) model.go(where.get(), mapW, mapH)
@@ -121,7 +121,7 @@ class CityImportWindow(
     private fun searchRow() {
         val buttons = MImGui.buttonWidth(strings.label("btn.city.search")) + MImGui.buttonWidth(strings.label("btn.city.sample")) + 2 * ImGui.getStyle().itemSpacingX
         ImGui.setNextItemWidth(ImGui.getContentRegionAvailX() - buttons)
-        val enter = ImGui.inputTextWithHint("##city_search", strings.getString("lbl.city.search.hint"), query, ImGuiInputTextFlags.EnterReturnsTrue)
+        val enter = EnterField.input("##city_search", query, strings.getString("lbl.city.search.hint"))
         Tooltips.show(strings, "lbl.city.search.tooltip")
         ImGui.sameLine()
         ImGui.beginDisabled(model.isBusy)

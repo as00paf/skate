@@ -1,23 +1,25 @@
 package com.pafoid.skate.editor.commands.project
 
 import com.pafoid.skate.editor.commands.Command
-import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.editor.systems.ProjectManager
 import java.io.File
 
 class SetSceneTestFlagCommand(
-    private val project: Project,
+    private val projects: ProjectManager,
     private val file: File,
     private val test: Boolean,
 ) : Command {
-    private var before: List<String> = emptyList()
+    private var before = false
 
     override fun execute() {
-        before = project.testScenes
-        TestScenes.setTest(project, file, test)
+        projects.changeSceneList {
+            before = TestScenes.isTest(it, file)
+            TestScenes.setTest(it, file, test)
+        }
     }
 
     override fun undo() {
-        project.testScenes = before
+        projects.changeSceneList { TestScenes.setTest(it, file, before) }
     }
 
     override fun getDisplayName(): String = "Set Test Scene"

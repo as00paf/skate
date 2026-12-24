@@ -1,0 +1,23 @@
+// EDT-306: Save in the unsaved changes dialog when the scene cannot be written. --project <a project whose Scenes folder is write denied> --seconds 40
+{"op":"wait","path":"window.hierarchy/Camera","timeout":2400}
+{"op":"wait","seconds":2}
+{"op":"click","path":"window.game_viewport/viewport.image","button":"right"}
+{"op":"wait","frames":20}
+{"op":"click","path":"window.game_viewport/context.viewport.create_3d_object"}
+{"op":"wait","frames":20}
+{"op":"click","path":"window.game_viewport/context.viewport.create_3d_object.sphere"}
+{"op":"wait","frames":20}
+{"op":"click","x":420,"y":76,"button":"right"}
+{"op":"wait","seconds":1}
+{"op":"click","path":"window.game_viewport/context.scene_tab.close"}
+{"op":"wait","seconds":1}
+{"op":"click","path":"dialog.unsaved_assets.title/btn.unsaved_assets.save"}
+{"op":"wait","path":"error.save_scene.title/error.dialog.ok","timeout":600}
+{"op":"shot","name":"error"}
+{"op":"click","path":"error.save_scene.title/error.dialog.ok"}
+{"op":"wait","seconds":1}
+{"op":"shot","name":"kept"}
+{"op":"click","path":"dialog.unsaved_assets.title/btn.cancel"}
+{"op":"wait","seconds":1}
+{"op":"expect","path":"window.hierarchy/Sphere"}
+{"op":"shot","name":"open"}

@@ -2,15 +2,7 @@ package com.pafoid.skate.editor.commands.project
 
 import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.KeepsChangedFiles
-import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.ecs.SceneManager
-import com.pafoid.skate.engine.project.Project
-import io.mockk.every
-import io.mockk.mockk
-import io.mockk.verify
-import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
@@ -56,35 +48,6 @@ class UndoKeepsChangedFilesTest {
         val fracture = File(dir, "a.skfracture")
         assertKeepsChanges(GenerateFractureCommand(obj, "obj", fracture, { it }, { it.name }), fracture)
         assertEquals("obj", obj.readText())
-    }
-
-    @Test
-    fun CreatedScene_SavedSince_StaysOpenAndOnDisk() {
-        val file = File(dir, "Level.scene")
-        val scenes = mockk<SceneManager>(relaxed = true)
-        every { scenes.createNewScene("Level", dir.path) } answers {
-            file.writeText("empty")
-            Scene("Level")
-        }
-        val command = CreateSceneCommand("Level", dir.path, mockk(relaxed = true), scenes)
-        assertKeepsChanges(command, file)
-        verify(exactly = 0) { scenes.closeScene(any()) }
-
-        file.writeText("empty")
-        command.undo()
-        assertFalse(file.exists())
-    }
-
-    @Test
-    fun TestCopyOfAScene_ChangedSince_IsKept() {
-        val source = File(dir, "Main.scene").apply { writeText("{}") }
-        val project = Project(
-            name = "Game",
-            projectPath = File(dir, "Game.skateproject").path,
-            defaultScene = source.path,
-            scenesPath = emptyList(),
-        )
-        assertKeepsChanges(DuplicateSceneAsTestCommand(project, source, Json), File(dir, "Main_Test.scene"))
     }
 
     private companion object {

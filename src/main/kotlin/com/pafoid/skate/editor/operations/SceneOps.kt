@@ -9,6 +9,7 @@ import com.pafoid.skate.editor.commands.project.SaveSceneAsCommand
 import com.pafoid.skate.editor.commands.project.SaveSceneCommand
 import com.pafoid.skate.editor.commands.project.SetSceneTestFlagCommand
 import com.pafoid.skate.editor.commands.project.TestScenes
+import com.pafoid.skate.editor.commands.project.changeSceneList
 import com.pafoid.skate.editor.commands.project.sceneFileOf
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.ecs.Scene
@@ -25,7 +26,7 @@ object SceneOps {
     val create = object : Operation<Create>(
         "scene.create",
         "Creates a scene file in the project's scenes folder, adds it to the project's scene list and opens it",
-        OpKind.EDIT,
+        OpKind.FILE,
         listOf(OpParam("name", OpParamType.STRING, required = false, doc = "Scene name; default NewScene_<n>")),
     ) {
         override fun parse(args: OpArgs) = Create(args.optString("name"))
@@ -36,7 +37,7 @@ object SceneOps {
             if (File(scenesDir, "$name.scene").exists()) throw OpFailure("Scene file $name.scene already exists")
             val sceneManager = session.engine.sceneManager
             val command = CreateSceneCommand(
-                name, scenesDir.path, session.engine.eventSystem, sceneManager, session.project,
+                name, scenesDir.path, session.engine.eventSystem, sceneManager, session.projects,
             )
             session.execute(command)
             command.scene?.takeIf { it !in sceneManager.openScenes }?.let { sceneManager.openScene(it) }
@@ -134,13 +135,9 @@ object SceneOps {
                 throw OpFailure("${file.path} already exists: choose another path, or set overwrite to replace it")
             }
             session.execute(SaveSceneAsCommand(scene, file.path, engine.sceneManager, engine.logger))
-            if (inScenes && !ProjectSceneList.lists(project, file)) {
-                ProjectSceneList.add(project, file)
-                session.projects.isProjectDirty = true
-            }
+            if (inScenes) session.projects.changeSceneList { ProjectSceneList.add(it, file) }
             if (args.test != null && TestScenes.isTest(project, file) != args.test) {
-                session.execute(SetSceneTestFlagCommand(project, file, args.test))
-                session.projects.isProjectDirty = true
+                session.execute(SetSceneTestFlagCommand(session.projects, file, args.test))
             }
             return OpResult.Ok(JsonPrimitive(scene.name))
         }
@@ -166,9 +163,8 @@ object SceneOps {
             session.execute(SaveSceneCommand(scene, session.projects, session.engine.sceneManager))
             session.engine.sceneManager.flushSaves()
             if (!file.exists()) throw OpFailure("Scene '${scene.name}' has no file to copy")
-            val command = DuplicateSceneAsTestCommand(project, file, session.engine.serializer.json)
+            val command = DuplicateSceneAsTestCommand(session.projects, file, session.engine.serializer.json)
             session.execute(command)
-            session.projects.isProjectDirty = true
             return OpResult.Ok(JsonPrimitive(command.copy?.path))
         }
     }

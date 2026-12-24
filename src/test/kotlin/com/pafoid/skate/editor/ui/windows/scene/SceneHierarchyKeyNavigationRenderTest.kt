@@ -1,6 +1,8 @@
 package com.pafoid.skate.editor.ui.windows.scene
 
 import com.pafoid.skate.editor.imgui.ImGuiTestHarness
+import com.pafoid.skate.editor.ui.actions.EditorViews
+import com.pafoid.skate.editor.ui.actions.ObjectControls
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
@@ -50,6 +52,7 @@ class SceneHierarchyKeyNavigationRenderTest {
 
     @AfterEach
     fun teardown() {
+        EditorViews.reset()
         ImGuiTestHarness.close()
     }
 
@@ -151,6 +154,28 @@ class SceneHierarchyKeyNavigationRenderTest {
         scene.selectedGameObject = rows[1]
         down()
         assertEquals(rows[2], selected, "Board does not match the filter")
+    }
+
+    @Test
+    fun HierarchyRename_KeepsTheTypedName_WhenTheFieldIsLeftWithAClick() {
+        val renamed = ArrayList<String>()
+        EditorViews.objects = object : ObjectControls {
+            override fun rename(gameObject: GameObject, name: String) {
+                renamed += "${gameObject.name} -> $name"
+            }
+        }
+        EditorViews.hierarchy.startRename(rows[0])
+        frames()
+        val io = ImGui.getIO()
+        "Ramp".forEach { io.addInputCharacter(it.code) }
+        frames()
+        io.addMousePosEvent(1000f, 800f)
+        frames(1)
+        io.addMouseButtonEvent(0, true)
+        frames(1)
+        io.addMouseButtonEvent(0, false)
+        frames()
+        assertEquals(listOf("Row00 -> Ramp"), renamed)
     }
 
     @Test

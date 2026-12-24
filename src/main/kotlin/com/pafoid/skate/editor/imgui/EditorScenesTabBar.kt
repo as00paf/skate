@@ -15,7 +15,6 @@ import imgui.type.ImBoolean
 class EditorScenesTabBar(
     private val stringManager: StringManager
 ) {
-    private val closeModal = CloseSceneModal()
     private val tabSync = SceneTabSync()
 
     internal val renameModal = RenameSceneModal(stringManager)
@@ -51,7 +50,7 @@ class EditorScenesTabBar(
             ImGui.separator()
             val canClose = sceneManager.openScenes.isNotEmpty()
             if (stringManager.tipped(ImGui.menuItem("${Icons.WINDOW_CLOSE} ${stringManager.getString("context.scene_tab.close")}", null, false, canClose), "context.scene_tab.close")) {
-                if (scene.isDirty) closeModal.ask(scene) else EditorViews.scenes.close(scene)
+                EditorViews.scenes.close(scene)
             }
             if (stringManager.tipped(ImGui.menuItem("${Icons.WINDOW_CLOSE} ${stringManager.getString("context.scene_tab.close_others")}", null, false, canClose), "context.scene_tab.close_others")) {
                 EditorViews.scenes.closeOthers(scene)
@@ -99,11 +98,10 @@ class EditorScenesTabBar(
                 }
 
                 if (!open.get()) {
-                    if (scene.isDirty) closeModal.ask(scene) else EditorViews.scenes.close(scene)
+                    EditorViews.scenes.close(scene)
                 }
             }
 
-            closeModal.render()
             renameModal.render()
 
             if (stringManager.tippedWith(ImGui.tabItemButton(Icons.PLUS, NEW_SCENE_BUTTON_FLAGS), "tooltip.scene_tab.new_scene")) {
@@ -116,30 +114,5 @@ class EditorScenesTabBar(
 
     private companion object {
         const val NEW_SCENE_BUTTON_FLAGS = ImGuiTabItemFlags.Trailing or ImGuiTabItemFlags.NoTooltip
-    }
-
-    private inner class CloseSceneModal : EditorModal(stringManager, Icons.WINDOW_CLOSE) {
-        private var scene: Scene? = null
-
-        override val titleKey = "context.scene_tab.close_confirmation_title"
-
-        fun ask(target: Scene) {
-            scene = target
-            open()
-        }
-
-        override fun content() {
-            ImGui.pushTextWrapPos(ImGui.getFontSize() * 28f)
-            ImGui.textWrapped(stringManager.getString("context.scene_tab.close_confirmation_message"))
-            ImGui.popTextWrapPos()
-        }
-
-        override fun buttons() = listOf(
-            FooterButton("btn.cancel", FooterButton.Role.CANCEL) { scene = null },
-            FooterButton("context.scene_tab.close_discard", FooterButton.Role.DANGER) {
-                scene?.let { EditorViews.scenes.close(it) }
-                scene = null
-            },
-        )
     }
 }

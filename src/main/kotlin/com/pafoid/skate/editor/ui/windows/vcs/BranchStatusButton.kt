@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.ui.windows.vcs
 
 import com.pafoid.skate.editor.data.EditorShortcuts
+import com.pafoid.skate.editor.imgui.EnterField
 import com.pafoid.skate.editor.imgui.ImGuiIds
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.data.Icons
@@ -19,7 +20,6 @@ import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 import imgui.flag.ImGuiCol
 import imgui.flag.ImGuiCond
-import imgui.flag.ImGuiInputTextFlags
 import imgui.flag.ImGuiMouseButton
 import imgui.type.ImString
 
@@ -111,7 +111,8 @@ class BranchStatusButton(
                 focusSearch = false
             }
             ImGui.setNextItemWidth(-1f)
-            val enter = ImGui.inputTextWithHint("##vcs_branch_search", "${Icons.SEARCH} " + strings.getString("vcs.popup.search_hint"), search, ImGuiInputTextFlags.EnterReturnsTrue)
+            val hint = "${Icons.SEARCH} " + strings.getString("vcs.popup.search_hint")
+            val enter = EnterField.input("##vcs_branch_search", search, hint)
             if (enter) BranchPopupModel.enterTarget(rows)?.let { checkout(it) }
             state.merging?.let { textColored(ThemeColors.warning, "${Icons.CODE_MERGE} " + strings.getString("vcs.popup.merging", it.theirs, BranchButtonModel.branchName(state))) }
             ImGui.separator()
