@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.operations
 
+import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 import com.pafoid.skate.engine.input.InputTimeline
 import com.pafoid.skate.engine.ui.UiInsets
@@ -47,6 +48,7 @@ data class CaptureRequest(
     val sheetShots: List<Int>? = null,
     val language: String? = null,
     val safeArea: UiInsets = UiInsets.NONE,
+    val logTo: LoggerService? = null,
 ) {
     init {
         require(shots.isNotEmpty() && shots == shots.distinct().sorted() && shots.first() >= 0) { "shots must be sorted distinct frames >= 0: $shots" }

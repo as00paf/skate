@@ -17,6 +17,7 @@ import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.input.ProjectActions
 import com.pafoid.skate.engine.input.RebindResult
 import com.pafoid.skate.engine.input.RumbleProfile
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -79,6 +80,11 @@ object InputSettingsOps {
         }
     }
 
+    private fun <T> OpArgs.decodeBindings(name: String, serializer: KSerializer<T>): T {
+        val value = json(name) ?: throw OpFailure("Missing '$name'")
+        return OpTargets.decode(BindingNumbers.resolve(value), name, serializer)
+    }
+
     data class InputTarget(val map: ActionMap, val projectActions: ProjectActions?)
 
     private fun EditorSession.input(target: InputTarget?): InputTarget = target
@@ -121,7 +127,7 @@ object InputSettingsOps {
             OpParam("kind", OpParamType.STRING, required = true, doc = "rebind|remove|clear|reset"),
             OpParam("action", OpParamType.STRING, required = true, doc = "Action id, e.g. jump or ui.pause"),
             OpParam("index", OpParamType.INT, required = false, doc = "Binding slot (rebind: omit to add; remove: required)"),
-            OpParam("binding", OpParamType.JSON, required = false, doc = "rebind: the binding, e.g. {\"type\":\"key\",\"key\":32}"),
+            OpParam("binding", OpParamType.JSON, required = false, doc = "rebind: the binding. ${BindingNumbers.DOC}"),
             OpParam("resolution", OpParamType.STRING, required = false, doc = "rebind conflicts: ${ConflictResolution.entries.joinToString("|")} (default REJECT)"),
         ),
     ) {
@@ -129,7 +135,7 @@ object InputSettingsOps {
             val action = args.string("action")
             return BindingEdit(when (args.string("kind").lowercase()) {
                 "rebind" -> BindingOperation.Rebind(
-                    action, args.optInt("index"), args.decode("binding", ActionBinding.serializer()),
+                    action, args.optInt("index"), args.decodeBindings("binding", ActionBinding.serializer()),
                     args.optString("resolution")?.let { r -> ConflictResolution.entries.firstOrNull { it.name.equals(r, true) } ?: throw OpFailure("Unknown resolution '$r'") }
                         ?: ConflictResolution.REJECT,
                 )
@@ -178,9 +184,16 @@ object InputSettingsOps {
 
     val editProjectActions = object : Operation<ProjectActionsEdit>(
         "input.editProjectActions", "The project's own input actions and contexts (the whole set)", OpKind.EDIT,
-        listOf(OpParam("actions", OpParamType.JSON, required = true, doc = "The whole action set, as in the project's actions asset")),
+        listOf(
+            OpParam(
+                "actions", OpParamType.JSON, required = true,
+                doc = "The whole action set, as in the project's actions asset. ${BindingNumbers.DOC}",
+            ),
+        ),
     ) {
-        override fun parse(args: OpArgs) = ProjectActionsEdit(args.decode("actions", ProjectActionSet.serializer()), "command.project_actions.edit")
+        override fun parse(args: OpArgs) = ProjectActionsEdit(
+            args.decodeBindings("actions", ProjectActionSet.serializer()), "command.project_actions.edit",
+        )
         override fun run(session: EditorSession, args: ProjectActionsEdit): OpResult {
             val input = session.input(args.input)
             val actions = input.projectActions ?: throw OpFailure("This session has no project actions")

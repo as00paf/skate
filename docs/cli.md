@@ -882,7 +882,7 @@ Rebinds, removes, clears or resets an action's bindings in the project's binding
 | `--kind` | string | yes | rebind\|remove\|clear\|reset |
 | `--action` | string | yes | Action id, e.g. jump or ui.pause |
 | `--index` | int | no | Binding slot (rebind: omit to add; remove: required) |
-| `--binding` | json | no | rebind: the binding, e.g. {"type":"key","key":32} |
+| `--binding` | json | no | rebind: the binding. A binding takes a name or a number: {"type":"pad","button":"dpad_up"}. Gamepad buttons (pad): a 0, b 1, x 2, y 3, lb 4, rb 5, back 6, start 7, ls 8, rs 9, dpad_up 10, dpad_right 11, dpad_down 12, dpad_left 13, guide 14. Axes (axis): left_x 0, left_y 1, right_x 2, right_y 3, lt 4, rt 5. Mouse buttons (mouse): left, right, middle. Keys (key): space, a, 1, left_shift, up, f1, kp_0 or a GLFW key code |
 | `--resolution` | string | no | rebind conflicts: REJECT\|UNBIND_OTHERS\|SWAP\|SHARE (default REJECT) |
 
 #### `input.editProjectActions` (edit)
@@ -891,7 +891,7 @@ The project's own input actions and contexts (the whole set)
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
-| `--actions` | json | yes | The whole action set, as in the project's actions asset |
+| `--actions` | json | yes | The whole action set, as in the project's actions asset. A binding takes a name or a number: {"type":"pad","button":"dpad_up"}. Gamepad buttons (pad): a 0, b 1, x 2, y 3, lb 4, rb 5, back 6, start 7, ls 8, rs 9, dpad_up 10, dpad_right 11, dpad_down 12, dpad_left 13, guide 14. Axes (axis): left_x 0, left_y 1, right_x 2, right_y 3, lt 4, rt 5. Mouse buttons (mouse): left, right, middle. Keys (key): space, a, 1, left_shift, up, f1, kp_0 or a GLFW key code |
 
 #### `input.setDeadZones` (edit)
 

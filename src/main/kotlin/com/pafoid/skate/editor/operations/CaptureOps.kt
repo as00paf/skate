@@ -94,6 +94,7 @@ object CaptureOps {
                 outDir = outDir,
                 sheet = args.sheet,
                 language = language,
+                logTo = session.engine.logger,
             )
             val outcome = session.renderHost().capture(request)
             fun path(f: File) = QueryOps.projectPath(f.absolutePath, projectDir)
@@ -216,6 +217,7 @@ object CaptureOps {
                     sequence = true,
                     sheetShots = sheetShots.ifEmpty { null },
                     language = language,
+                    logTo = session.engine.logger,
                 ),
             )
             var video: File? = null
