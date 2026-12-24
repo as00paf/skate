@@ -171,6 +171,7 @@ import com.pafoid.skate.engine.gameplay.quests.QuestSet
 import com.pafoid.skate.engine.gameplay.skate.items.SkateItems
 import com.pafoid.skate.engine.gameplay.skate.net.SKATER_PREDICTION_MODEL_ID
 import com.pafoid.skate.engine.gameplay.skate.prefabs.Skater
+import com.pafoid.skate.engine.gameplay.skills.SkillSet
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionKind
@@ -294,6 +295,7 @@ object FeatureShowcase {
         Area("stats", "Stats", Vector4f(0.4f, 0.28f, 0.3f, 1f)),
         Area("quests", "Quests", Vector4f(0.3f, 0.4f, 0.28f, 1f)),
         Area("currency", "Currency", Vector4f(0.42f, 0.36f, 0.2f, 1f)),
+        Area(ShowcaseSkills.AREA, "Skills", Vector4f(0.34f, 0.28f, 0.46f, 1f)),
         Area("weapons", "Weapons", Vector4f(0.4f, 0.28f, 0.28f, 1f)),
     )
 
@@ -1171,6 +1173,7 @@ object FeatureShowcase {
                     ),
                     ObjectiveDefinition(QUESTS_DELIVER, "showcase.quests.orbs.deliver"),
                 ),
+                rewards = listOf(ShowcaseSkills.QUEST_REWARD),
             ),
             QuestDefinition(
                 id = QUESTS_FINALE, titleKey = "showcase.quests.finale.title",
@@ -1368,7 +1371,7 @@ object FeatureShowcase {
                 id = STATS_CLEAR_ACTION, name = "Stats: clear the buffs", category = "Showcase",
                 defaults = listOf(ActionBinding.Key(KEY_V)),
             ),
-        ) + questActions() + currencyActions() + ShowcaseSettings.inputActions(),
+        ) + questActions() + currencyActions() + ShowcaseSettings.inputActions() + ShowcaseSkills.inputActions(),
     )
 
     private fun currencyActions() = listOf(
@@ -1402,7 +1405,8 @@ object FeatureShowcase {
         listOf(
             SEED_SCRIPT, INPUT_SCRIPT, VEHICLE_SCRIPT, PICKER_SCRIPT, HUD_SCRIPT, CONTACTS_SCRIPT, COOP_SCRIPT,
             RATIOS_SCRIPT, ONLINE_SCRIPT, ACHIEVEMENTS_SCRIPT, STATS_SCRIPT,
-            QUESTS_SCRIPT, CURRENCY_SCRIPT, ShowcaseSigns.SCRIPT, ShowcaseSettings.SCRIPT,
+            QUESTS_SCRIPT, CURRENCY_SCRIPT, ShowcaseSkills.SCRIPT, ShowcaseSigns.SCRIPT,
+            ShowcaseSettings.SCRIPT,
         ).forEach { name ->
             val resource = "/templates/showcase/$name"
             val source = FeatureShowcase::class.java.getResourceAsStream(resource) ?: error("Missing resource $resource")
@@ -1411,6 +1415,7 @@ object FeatureShowcase {
         val data = File(assetsDir, "Data").also { it.mkdirs() }
         File(data, AchievementSet.FILE_NAME).writeText(achievementSet().encode())
         File(data, QuestSet.FILE_NAME).writeText(questSet().encode())
+        File(data, SkillSet.FILE_NAME).writeText(ShowcaseSkills.skillSet().encode())
         File(data, CURRENCIES_FILE).writeText(currencySet().encode())
         File(data, SHOPS_FILE).writeText(shopSet().encode())
     }
@@ -1509,6 +1514,7 @@ object FeatureShowcase {
         listOf("title", "close", "speed", "strength", "damage").map { "showcase.stats.$it" } +
         QUESTS_STRING_SUFFIXES.map { "showcase.quests.$it" } +
         CURRENCY_STRING_SUFFIXES.map { "showcase.currency.$it" } +
+        ShowcaseSkills.STRING_KEYS +
         AREAS.map { "showcase.area.${it.key}" } +
         ShowcaseLegend.STRING_KEYS +
         listOf("showcase.map.open", "showcase.map.title", "showcase.map.close", "showcase.map.hint") +
@@ -1660,6 +1666,9 @@ object FeatureShowcase {
             statsArea(); statsUi()
             questsArea(); questsUi()
             currencyArea(); currencyUi()
+            ShowcaseSkills.station(at(ShowcaseSkills.AREA, 0f, 0f, 0f), assets).forEach(::add)
+            add(ShowcaseSkills.panel())
+            add(ShowcaseSkills.treeScreen())
             weaponsArea()
             val signScript = if (assets.isBlank()) null else assets + "Scripts/" + ShowcaseSigns.SCRIPT
             ShowcaseSigns.demo(at(ShowcaseSigns.AREA, 0f, 0f, 0f), signScript).forEach(::add)
