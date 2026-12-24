@@ -10,6 +10,7 @@ class RenameFileCommand(
     private val newName: String,
     private val logger: LoggerService,
     private val registry: AssetRegistry? = null,
+    private val onMoved: (from: File, to: File) -> Unit = { _, _ -> },
 ) : ExecutionTrackedCommand {
 
     private val oldFile = File(oldPath)
@@ -53,6 +54,7 @@ class RenameFileCommand(
         }
 
         executeSucceeded = true
+        onMoved(oldFile, newFile)
         logger.logEditor("Renamed: ${oldFile.name} → $newName")
     }
 
@@ -63,6 +65,7 @@ class RenameFileCommand(
 
         val renamedBack = AssetFileOps.move(newFile, oldFile, registry)
         if (renamedBack) {
+            onMoved(newFile, oldFile)
             logger.logEditor("Renamed back: $newName → ${oldFile.name}")
         } else {
             logger.logEditor("Failed to rename back: $newName → ${oldFile.name}")

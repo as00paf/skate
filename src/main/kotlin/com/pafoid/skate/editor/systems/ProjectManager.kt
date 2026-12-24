@@ -307,6 +307,7 @@ class ProjectManager(
             val file = File(path)
             try {
                 serializer.decodeFile<Scene?>(FileKind.SCENE, ConflictMarkers.requireClean(file.name, file.readText()))
+                    ?.also { it.sourceFile = file }
             } catch (e: Exception) {
                 failed += "${file.absolutePath}: ${e.message ?: e.javaClass.simpleName}"
                 null
