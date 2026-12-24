@@ -1028,6 +1028,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AST-118** `P1` Saving a scene re-reads the .meta file of every asset it references
   - Do: Measured in CLI-76 on CrashBang!: saving or comparing scenes goes through AssetPaths.guidOf to AssetMeta.read for every reference; in samples of an edit batch on a busy PC this was 38 to 95 s of 117 to 184 s. Every editor save, autosave and batch pays it. Read each .meta once while it is unchanged (another program may change it: check size and time, or the file watcher), or once per save; choose the simplest that cannot hand out an old GUID.
   - Done when: saving a scene reads each .meta at most once, a changed .meta is seen, and the CrashBang! edit batch is measured before and after
+- [x] **AST-119** `P1` An export leaves out a prefab that only a script names
+  - Do: From CB-12 (../crashbang 247f5b3): an export, and the build skate test --windowed plays, leaves out a project prefab that only a script names, even by its full path, although the skate-ship skill says script references are packed; the game then logs that the prefab could not be loaded and the slope was missing. Repro on a COPY of ../crashbang: remove the prefab... properties of entity Slope in LastStanding and its test copies, run skate op project.pack ., Builds/manifest.json lists no .prefab.
+  - Done when: a prefab, scene or asset named by its path in a script or in Code/ is packed, covered by a test, and the skill text is true
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -1741,6 +1744,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **PHY-102** `P2` Bodies float 4 cm above terrain on Bullet
   - Do: Found in PHY-100 (agents/physics 781bb0f3f): terrain heightfields have the same 40 mm gap for a sphere and a box (0 on Jolt). Extend BulletMeshPadding to them.
   - Done when: a sphere and a box rest within 1 cm of sloped terrain on each backend, tunnelling is no worse than before, covered by a test; the terrain, Big Island and Showcase tests pass
+- [x] **PHY-103** `P1` An object with a rigid body cannot be moved in Play
+  - Do: QA-51 A2-3, docs/audit/ux/qa-51/A2.md (agents/ux-reviewer ea341734e). PhysicsSystem.onFrame writes the body's pose into the Transform each frame, static bodies too, so a value typed in Properties jumps back without a message; syncEditedTransforms runs only outside Play. Take an edited transform over to the body (a teleport), also while paused.
+  - Done when: moving a cube in Properties during Play and while paused moves it and its body, on both backends, covered by a test
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -4779,6 +4785,21 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: QA-51 A2-5, docs/audit/ux/qa-51/A2.md (agents/ux-reviewer ea341734e). UndoRedoManager clears the redo list for every ExecuteOnlyCommand, and SaveSceneCommand is one; autosave may do the same. Only a command that changes what redo would build on may clear it.
   - Done when: undo, save, redo brings the edit back, also after an autosave, covered by a test
   - Also: dialog.unsaved_assets.save_failed (EN and FR) still says 'For a scene, stop Play first', which no longer applies since EDT-320.
+- [x] **EDT-312** `P1` Script errors: the Console does not open the script, and the Script Editor lists the wrong runtime errors
+  - Do: QA-51 A8-7 and A8-8, docs/audit/ux/qa-51/A8.md (agents/qa 1e46c5c4a). A double-click on a script error in the Console's Game tab only selects the row (ConsoleWindow.renderLogList). The Script Editor says No errors for an error raised before the file was opened, and keeps an error after its fix is reloaded.
+  - Done when: the row opens the script at its line; the list shows errors raised before opening and is empty after the fix reloads
+- [x] **EDT-323** `P2` Pause and Resume say Shortcut: F5, but F5 stops Play
+  - Do: QA-51 A2-6, docs/audit/ux/qa-51/A2.md (agents/ux-reviewer ea341734e). ViewportToolbar.renderPlayPause shows PLAY_TOGGLE on all three buttons.
+  - Done when: each tooltip names a key that does what the button does, or none
+- [x] **EDT-325** `P2` Saving in Play does nothing and does not say so
+  - Do: QA-51 A2-8, docs/audit/ux/qa-51/A2.md (agents/ux-reviewer ea341734e). Ctrl+S is not taken, the menu item only writes to the log. After EDT-304.
+  - Done when: Save is grey in Play with its reason, or the key and the menu say to stop Play first
+- [x] **EDT-318** `P2` Closing a tab right after Ctrl+S can lose the scene when the write fails
+  - Do: Known gap of EDT-306 (agents/editor f461a1d86): Ctrl+S clears the unsaved mark before the background write ends (up to about 0.6 s of retries on a locked file). Closing the tab in that time asks nothing, and a failed write then loses the change. Keep the scene unsaved until its write succeeded, or make closing wait for writes under way.
+  - Done when: closing during a write that fails keeps the scene open and unsaved, covered by a test
+- [x] **EDT-322** `P1` Play Changes leaves out position, rotation and scale
+  - Do: QA-51 A2-4, docs/audit/ux/qa-51/A2.md (agents/ux-reviewer ea341734e). PlayChangeTracker records only EditsComponentFields commands; TransformCommand is not one, so the edit is lost on Stop without a word. Do not offer poses the physics or a script wrote.
+  - Done when: a moved, turned or scaled object is offered after Stop and can be kept or dropped, covered by a test
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -5917,6 +5938,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **VK-27** `P1` Delete the Vulkan and GL ES picture tests the showcase comparison already covers
   - Do: human 2026-12-23, approved. (1) FeatureShowcaseVulkanParityGpuTest stays. For each Vulkan*ParityGpuTest class (Overlay, Geometry, SurfaceTrail, WorldPhaseB, TerrainSplatScatter, InstancingTerrain, PostProcess, Shadow, SkinnedClothes, Ocean, Vegetation, StreamedFarField), WorldTextGpuTest's Vulkan part and the like: name what it checks that no showcase area shows; delete the class when there is nothing, else keep only those views in one small class. (2) GlesShowcaseParityGpuTest: every area once on the main path; the ES 3.0 path without extensions only on a handful of areas that use what differs (shadow depth, 3D textures, block textures) plus MainScene. Helpers nobody uses go too.
   - Done when: a table of each class with keep or delete and why, GPU minutes before and after; one GPU run of what stays is green; no new tests.
+- [x] **VK-23** `P2` Clouds K: TEXTURE_3D and cloud passes on Vulkan
+  - Do: docs/design/REN-125.md (agents/render 29637d745; approved by the lead 2026-12-21: flat 2D layer on Android, TEXTURE_3D in the RHI, v1 clouds in water SSR but not in the IBL probe) slice 125k.
+  - Done when: Vulkan parity GPU test green
+  - Deps: REN-138
 
 ## Android — `AND` (`skate-android`)
 
@@ -6387,6 +6412,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **CLI-75** `P2` Input timelines can press raw keys and buttons, not only actions
   - Do: found by CrashBang! (CB-18): a timeline only taps actions, so no scenario can answer ctx.controls.listen or press a rebound key (CrashBang! had to post Windows messages from Tools/keys.ps1). Add raw keys, mouse buttons and gamepad buttons to the input timelines of skate run and skate test and their MCP counterparts, with the codes ctx.controls uses.
   - Done when: a headless scenario rebinds an action through ctx.controls.listen with a raw key, then triggers it with that key; documented in the CLI docs and the AI kit.
+- [x] **CLI-77** `P0` skate batch --dry-run undoes files that other programs write in the project meanwhile
+  - Do: found in CB-20: skate batch . x.jsonl --dry-run > .work/out.txt leaves the file empty, because the dry run puts the whole project folder back as it was, whatever wrote to it. An editor, a script or a git command that saves at the same time loses its work. Put back only what the run itself wrote (or run on a copy), and check the MCP server's dry run and every other place that restores a project folder.
+  - Done when: a file another program creates, changes or deletes in the project during a dry run keeps that state, and the run's own changes are undone, covered by a test
 
 ## Samples & templates — `SMP` (`skate-samples`)
 
