@@ -83,24 +83,7 @@ object IkPass {
             if (IkSolvers.solveChain(parents, locals, bones.toIntArray(), toModel(c.target, c.space, worldToModel), c.weight, maxBend, c.falloff, c.iterations)) solved++
         }
 
-        for (c in rig.twoBone) {
-            if (c.weight <= 0f) continue
-            val root = skeleton.getBoneByName(c.rootBone)?.index ?: continue
-            val mid = skeleton.getBoneByName(c.midBone)?.index ?: continue
-            val end = skeleton.getBoneByName(c.endBone)?.index ?: continue
-            if (parents[mid] != root || parents[end] != mid) continue
-            val target = if (c.relative) Vector3f(c.sourceEnd).add(toModelDirection(c.target, c.space, worldToModel))
-            else toModel(c.target, c.space, worldToModel)
-            val pole = c.pole?.let { toModel(it, c.space, worldToModel) }
-            val rotation = c.endRotation?.let { toModel(it, c.space, worldToModel) }
-            if (IkSolvers.solveTwoBone(parents, locals, root, mid, end, target, pole, c.weight, rotation, c.endRotationWeight, c.softness)) solved++
-            c.endNormal?.let { n ->
-                val up = toModelDirection(WORLD_UP, c.space, worldToModel)
-                val normal = toModelDirection(n, c.space, worldToModel)
-                val maxRoll = Math.toRadians(c.maxRollDegrees.toDouble()).toFloat().coerceIn(0f, PI.toFloat())
-                IkSolvers.solveFootRoll(parents, locals, end, up, normal, c.weight * c.endNormalWeight, maxRoll)
-            }
-        }
+        for (c in rig.twoBone) if (solveTwoBone(c, skeleton, parents, locals, worldToModel)) solved++
 
         for (c in rig.lookAt) {
             if (c.weight <= 0f) continue
@@ -120,6 +103,57 @@ object IkPass {
         }
         return solved
     }
+
+    /**
+     * Solves the [limbs] of the last [run] again from its pre-IK pose, with every constraint [rig] has on them: their
+     * targets moved after it. Does nothing when that run solved no IK.
+     */
+    fun solveAgain(
+        rig: IkRig,
+        skeleton: Skeleton,
+        locals: Array<Matrix4f>,
+        worldToModel: Matrix4f?,
+        limbs: List<TwoBoneIkConstraint>,
+    ): Boolean {
+        val base = rig.basePose?.takeIf { it.size == locals.size } ?: return false
+        limbs.flatMap { listOf(it.rootBone, it.midBone, it.endBone) }.distinct().forEach { name ->
+            skeleton.getBoneByName(name)?.index?.let { locals[it].set(base[it]) }
+        }
+        val ends = limbs.map { it.endBone }
+        val parents = parentsOf(skeleton)
+        rig.twoBone.forEach { if (it.endBone in ends) solveTwoBone(it, skeleton, parents, locals, worldToModel) }
+        return true
+    }
+
+    private fun solveTwoBone(
+        c: TwoBoneIkConstraint, skeleton: Skeleton, parents: IntArray, locals: Array<Matrix4f>, worldToModel: Matrix4f?,
+    ): Boolean {
+        val joints = if (c.weight > 0f) jointsOf(c, skeleton, parents) else null
+        val (root, mid, end) = joints ?: return false
+        val target = if (c.relative) {
+            Vector3f(c.sourceEnd).add(toModelDirection(c.target, c.space, worldToModel))
+        } else {
+            toModel(c.target, c.space, worldToModel)
+        }
+        val pole = c.pole?.let { toModel(it, c.space, worldToModel) }
+        val rotation = c.endRotation?.let { toModel(it, c.space, worldToModel) }
+        val solved = IkSolvers.solveTwoBone(
+            parents, locals, root, mid, end, target, pole, c.weight, rotation, c.endRotationWeight, c.softness,
+        )
+        c.endNormal?.let { n ->
+            val up = c.endUp?.let { IkSolvers.globalOf(parents, locals, end).transformDirection(Vector3f(it)) }
+                ?: toModelDirection(WORLD_UP, c.space, worldToModel)
+            val normal = toModelDirection(n, c.space, worldToModel)
+            val maxRoll = Math.toRadians(c.maxRollDegrees.toDouble()).toFloat().coerceIn(0f, PI.toFloat())
+            IkSolvers.solveFootRoll(parents, locals, end, up, normal, c.weight * c.endNormalWeight, maxRoll)
+        }
+        return solved
+    }
+
+    /** Null when the rig lacks a bone or they are not a chain. */
+    private fun jointsOf(c: TwoBoneIkConstraint, skeleton: Skeleton, parents: IntArray): List<Int>? =
+        listOf(c.rootBone, c.midBone, c.endBone).mapNotNull { skeleton.getBoneByName(it)?.index }
+            .takeIf { it.size == 3 && it.zipWithNext().all { (parent, bone) -> parents[bone] == parent } }
 
     private fun toModel(p: Vector3f, space: IkSpace, worldToModel: Matrix4f?): Vector3f =
         if (space == IkSpace.WORLD && worldToModel != null) worldToModel.transformPosition(Vector3f(p)) else Vector3f(p)

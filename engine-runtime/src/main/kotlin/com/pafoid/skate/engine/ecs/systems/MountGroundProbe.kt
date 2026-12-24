@@ -25,7 +25,7 @@ internal class MountGroundProbe(
     private val reach = config.probeStartHeight + config.snapDistance
 
     /** Null over a gap, an edge or the side of a ledge. */
-    fun probe(feet: Vector3f): MountGround? = roll(feet)?.let { rolled(feet, it) } ?: wall(feet)
+    fun probe(feet: Vector3f): MountGround? = wheel(feet)?.let { rolled(feet, it) } ?: wall(feet)
 
     private fun rolled(feet: Vector3f, under: GroundInfo): MountGround {
         val travel = CharacterBodies.velocity(body).apply { y = 0f }
@@ -34,8 +34,8 @@ internal class MountGroundProbe(
         }
         travel.normalize()
         val side = Vector3f(travel.z, 0f, -travel.x)
-        val front = roll(Vector3f(travel).mul(AXLE).add(feet))
-        val rear = roll(Vector3f(travel).mul(-AXLE).add(feet))
+        val front = wheel(Vector3f(travel).mul(AXLE).add(feet))
+        val rear = wheel(Vector3f(travel).mul(-AXLE).add(feet))
         val left = roll(Vector3f(side).mul(config.sampleRadius).add(feet))
         val right = roll(Vector3f(side).mul(-config.sampleRadius).add(feet))
         val normal = Vector3f(under.normal)
@@ -56,12 +56,21 @@ internal class MountGroundProbe(
     private fun slope(ahead: GroundInfo?, behind: GroundInfo?, offset: Float): Float =
         if (ahead == null || behind == null) 0f else (behind.distance - ahead.distance) / (2f * offset)
 
+    /**
+     * Past an edge the sphere still hangs on it, steeper than any slope: the wheel is then over the ground below, or
+     * over nothing.
+     */
+    private fun wheel(feet: Vector3f): GroundInfo? =
+        below(feet)?.let { below -> roll(feet) ?: below.takeIf { it.walkable } }
+
     /** A face too steep to ride straight under the feet, where samples around them would start inside it. */
-    private fun wall(feet: Vector3f): MountGround? {
+    private fun wall(feet: Vector3f): MountGround? =
+        below(feet)?.takeIf { !it.walkable }?.let { MountGround(it, footRadius = 0f, sag = 0f) }
+
+    private fun below(feet: Vector3f): GroundInfo? {
         val top = Vector3f(feet).add(0f, config.probeStartHeight, 0f)
-        val hit = queries.raycast(top, Vector3f(feet).sub(0f, config.snapDistance, 0f), mask, body) ?: return null
-        val info = ground(hit.fraction, hit.normal)
-        return if (info.walkable) null else MountGround(info, footRadius = 0f, sag = 0f)
+        val bottom = Vector3f(feet).sub(0f, config.snapDistance, 0f)
+        return queries.raycast(top, bottom, mask, body)?.let { ground(it.fraction, it.normal) }
     }
 
     private fun roll(feet: Vector3f): GroundInfo? {
