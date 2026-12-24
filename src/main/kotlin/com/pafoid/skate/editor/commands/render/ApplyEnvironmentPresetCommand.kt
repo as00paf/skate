@@ -4,6 +4,8 @@ import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.config.EnvironmentPreset
 import com.pafoid.skate.engine.ecs.config.FogMode
+import com.pafoid.skate.engine.render.clouds.CloudLayerComponent
+import com.pafoid.skate.engine.render.clouds.CloudWeather
 import org.joml.Vector3f
 
 data class WeatherLook(
@@ -34,20 +36,37 @@ data class WeatherLook(
 
         fun of(preset: EnvironmentPreset): WeatherLook = presets.getValue(preset)
 
-        fun activePreset(environment: EnvironmentComponent): EnvironmentPreset? {
+        fun activePreset(environment: EnvironmentComponent, clouds: CloudLayerComponent?): EnvironmentPreset? {
             val look = of(environment)
-            return EnvironmentPreset.entries.firstOrNull { presets.getValue(it) == look }
+            return EnvironmentPreset.entries.firstOrNull { presets.getValue(it) == look && shows(it, clouds) }
+        }
+
+        private fun shows(preset: EnvironmentPreset, clouds: CloudLayerComponent?): Boolean {
+            val wanted = CloudWeather.of(preset)
+            return clouds == null || wanted == null || CloudWeather.of(clouds) == wanted
         }
     }
 }
 
-class ApplyEnvironmentPresetCommand(private val environment: EnvironmentComponent, private val preset: EnvironmentPreset) : Command {
+class ApplyEnvironmentPresetCommand(
+    private val environment: EnvironmentComponent,
+    private val clouds: CloudLayerComponent?,
+    private val preset: EnvironmentPreset,
+) : Command {
     private val before: WeatherLook = WeatherLook.of(environment)
+    private val cloudsBefore: CloudWeather? = clouds?.let(CloudWeather::of)
 
-    val isNoOp: Boolean get() = before == WeatherLook.of(preset)
+    val isNoOp: Boolean = WeatherLook.activePreset(environment, clouds) == preset
 
-    override fun execute() = environment.applyPreset(preset)
-    override fun undo() = before.applyTo(environment)
+    override fun execute() {
+        environment.applyPreset(preset)
+        clouds?.applyPreset(preset)
+    }
+
+    override fun undo() {
+        before.applyTo(environment)
+        clouds?.let { cloudsBefore?.applyTo(it) }
+    }
 
     override fun getDisplayName(): String = "Apply Weather Preset"
     override fun getTargetName(): String? = environment.gameObject?.name

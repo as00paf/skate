@@ -6,7 +6,7 @@ What reaches the clouds, with no operation of their own:
   root's own components, so the fields can be read back too (before, they could only be written).
 - `transitionTo`: it eases during play only, so a script calls it (`ctx.scene.clouds`, SCR-83), and `script.setPath`
   attaches the script. Outside play it changes the clouds at once, which is what `component.set` does.
-- The weather presets: `environment.applyPreset` changes the sky and the fog only. EDT-281 adds the clouds to its command.
+- The weather presets: `environment.applyPreset` changes the sky, the fog and the clouds (EDT-281).
 
 By hand: in the engine folder run `tools/herdr/build.sh dist`; `skate` below is the `skate.bat` it prints. Use `cmd.exe`.
 

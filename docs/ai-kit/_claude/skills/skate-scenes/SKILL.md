@@ -92,7 +92,7 @@ under `Assets/` (`--path Assets/Prefabs/Snowball.prefab`). The result's `path` i
 - Lights: `entity.createLight` with `DIRECTIONAL`, `POINT` or `SPOT`, then `entity.transform`, then
   `component.set` on the light component (`PointLightComponent`...) for `color`, `intensity` and fall-off.
 - Sun, ambient light and time of day are scene values: `environment.set --property timeOfDay --value 17.5` (hours, 0 to 24).
-- Weather (sky colour and fog) comes from a preset: `environment.applyPreset --preset FOGGY` (CLEAR_DAY, CLOUDY, FOGGY, SUNSET, NO_FOG). The clouds are the scene root's `CloudLayerComponent` (`component.add`, `component.set`, no `--entity`); a script eases them to the same presets with `ctx.scene.clouds` (`skate-scripting`).
+- Weather (sky colour, fog and, if the scene has a cloud layer, its clouds) comes from a preset: `environment.applyPreset --preset FOGGY` (CLEAR_DAY, CLOUDY, FOGGY, SUNSET, NO_FOG; the last keeps the clouds). The clouds are the scene root's `CloudLayerComponent` (`component.add`, `component.set`, no `--entity`); a script eases them to the same presets with `ctx.scene.clouds` (`skate-scripting`).
 - Post-processing: `postprocess.setDefaults` for the project, `postprocess.setScene` for one scene.
 
 ## Characters with skills

@@ -1,8 +1,10 @@
 package com.pafoid.skate.editor.operations
 
+import com.pafoid.skate.engine.ecs.config.EnvironmentPreset
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.clouds.CloudLayerComponent
 import com.pafoid.skate.engine.render.clouds.CloudQuality
+import com.pafoid.skate.engine.render.clouds.CloudWeather
 import com.pafoid.skate.templates.EmptyTemplate
 import com.pafoid.skate.testing.orFail
 import kotlinx.serialization.json.JsonElement
@@ -91,6 +93,18 @@ class CloudOpsTest {
                 assertEquals(value, shown[name], name)
             }
         }
+    }
+
+    @Test
+    fun EnvironmentPreset_ChangesTheClouds_UndoRestoresThem() {
+        val clouds = scene.getComponent<CloudLayerComponent>().orFail()
+        val before = CloudWeather.of(clouds)
+
+        ok(LookOps.applyEnvironmentPreset, buildJsonObject { put("scene", scene.name); put("preset", "FOGGY") })
+        assertEquals(CloudWeather.of(EnvironmentPreset.FOGGY), CloudWeather.of(clouds))
+
+        assertTrue(session.undo())
+        assertEquals(before, CloudWeather.of(clouds))
     }
 
     @Test

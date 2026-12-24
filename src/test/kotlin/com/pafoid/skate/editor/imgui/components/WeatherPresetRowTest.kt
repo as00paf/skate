@@ -25,7 +25,7 @@ class WeatherPresetRowTest {
         assertSame(env, args?.target)
         assertEquals(EnvironmentPreset.SUNSET, args?.preset)
 
-        ApplyEnvironmentPresetCommand(env, EnvironmentPreset.SUNSET).execute()
+        ApplyEnvironmentPresetCommand(env, null, EnvironmentPreset.SUNSET).execute()
         assertNull(env.weatherPresetArgs(EnvironmentPreset.SUNSET))
     }
 
@@ -40,6 +40,6 @@ class WeatherPresetRowTest {
         session.run(LookOps.applyEnvironmentPreset, requireNotNull(env.weatherPresetArgs(EnvironmentPreset.FOGGY)))
 
         verify(exactly = 1) { undo.executeCommand(ofType<ApplyEnvironmentPresetCommand>()) }
-        assertEquals(EnvironmentPreset.FOGGY, WeatherLook.activePreset(env))
+        assertEquals(EnvironmentPreset.FOGGY, WeatherLook.activePreset(env, null))
     }
 }
