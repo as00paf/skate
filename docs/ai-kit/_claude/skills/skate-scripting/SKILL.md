@@ -124,8 +124,9 @@ ctx.controls.listen(timeout = 5f) { pressed ->
 }
 ```
 
-`rebind` replaces the action's binding on the same device (or its `slot`), `conflicts` names the actions using a
-binding, `reset`/`resetAll` give the project's bindings back.
+`rebind` replaces the action's binding on the same device (or its `slot`), `conflicts` names the other actions using
+a binding, `add` and `remove(action, slot)` change how many it has, `reset`/`resetAll` give the project's bindings
+back. An input the action already has in another slot is refused (false); with "swap" the two slots trade.
 
 ## Replays and highlight videos
 

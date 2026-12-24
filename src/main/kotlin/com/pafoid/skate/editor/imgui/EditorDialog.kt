@@ -18,11 +18,11 @@ abstract class EditorDialog(
 
     final override val isDialog: Boolean get() = true
 
-    fun open() = isOpen.set(true)
+    fun open() = bringToFront()
 
     fun close() = isOpen.set(false)
 
-    fun toggle() = isOpen.set(!isOpen.get())
+    fun toggle() = if (isOpen.get()) close() else open()
 
     final override fun imgui() {
         ImGui.setNextWindowSize(defaultWidth, defaultHeight, ImGuiCond.FirstUseEver)

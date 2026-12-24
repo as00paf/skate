@@ -1,0 +1,31 @@
+// QA-51 A1: check 5: a recent project whose folder is deleted while the list is open, then the list again. --seconds 80. Delete build/qa/a1/work/QaFive when shot-list.png appears.
+{"op": "wait", "path": "window.project_wizard/wizard.project.create", "timeout": 1200}
+{"op": "wait", "seconds": 1}
+{"op": "click", "x": 85, "y": 85, "window": "window.project_wizard"}
+{"op": "click", "x": 378, "y": 61, "window": "window.project_wizard"}
+{"op": "type", "text": "QaFive", "enter": false}
+{"op": "click", "x": 250, "y": 128, "window": "window.project_wizard"}
+{"op": "type", "text": "C:\\workspace\\kotlin\\skate-worktrees\\ux-reviewer\\build\\qa\\a1\\work", "enter": false}
+{"op": "wait", "frames": 15}
+{"op": "click", "path": "window.project_wizard/wizard.project.create"}
+{"op": "wait", "seconds": 1}
+{"op": "expect", "path": "loading.create_project.title/@modal", "visible": false, "timeout": 12000}
+{"op": "wait", "path": "window.hierarchy/Camera", "timeout": 1200}
+{"op": "wait", "seconds": 2}
+{"op": "click", "path": "menu/menu.file/close_project"}
+{"op": "wait", "seconds": 2}
+{"op": "click", "path": "window.project_wizard/wizard.project.cancel"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "x": 164, "y": 26}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "list"}
+{"op": "wait", "seconds": 12}
+{"op": "click", "x": 153, "y": 71}
+{"op": "wait", "seconds": 4}
+{"op": "shot", "name": "deleted"}
+{"op": "wait", "seconds": 1}
+{"op": "key", "keys": "escape"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "x": 164, "y": 26}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "list2"}

@@ -1,0 +1,11 @@
+// EDT-300: after EDT-300.jsonl on the same project: the three new scenes are open with their object. --seconds 60
+{"op":"wait","path":"window.hierarchy/Camera","timeout":2400}
+{"op":"wait","seconds":2}
+{"op":"shot","name":"reopened"}
+{"op":"click","x":520,"y":76}
+{"op":"expect","path":"window.hierarchy/Plane"}
+{"op":"click","x":630,"y":76}
+{"op":"expect","path":"window.hierarchy/Cylinder"}
+{"op":"click","x":740,"y":76}
+{"op":"expect","path":"window.hierarchy/Sphere"}
+{"op":"shot","name":"third"}

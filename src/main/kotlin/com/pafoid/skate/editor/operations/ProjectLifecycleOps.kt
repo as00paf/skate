@@ -9,6 +9,7 @@ import com.pafoid.skate.editor.commands.project.OpenProjectFileCommand
 import com.pafoid.skate.editor.commands.project.RenameFileCommand
 import com.pafoid.skate.editor.commands.project.SceneFileMoves
 import com.pafoid.skate.editor.project.AdbInstaller
+import com.pafoid.skate.editor.project.AndroidBuild
 import com.pafoid.skate.editor.project.AndroidExport
 import com.pafoid.skate.editor.project.AndroidFormat
 import com.pafoid.skate.editor.project.AndroidPackaging
@@ -22,6 +23,7 @@ import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.render.rhi.GraphicsBackend
 import com.pafoid.skate.engine.utils.BuildMode
+import com.pafoid.skate.engine.utils.ExportCancellation
 import com.pafoid.skate.engine.utils.ExportOptions
 import com.pafoid.skate.engine.utils.ExportProgress
 import com.pafoid.skate.engine.utils.ExportResult
@@ -209,6 +211,7 @@ object ExportOps {
         val androidFormat: AndroidFormat = AndroidFormat.APK,
         val excludedScenes: ProjectExporter.(Project, ExportOptions) -> Set<String> =
             { _, options -> options.excludedScenes },
+        val cancellation: ExportCancellation = ExportCancellation(),
     )
 
     val export = object : Operation<Export>(
@@ -270,10 +273,11 @@ object ExportOps {
             val options = resolved.copy(excludedScenes = args.excludedScenes(exporter, project, resolved))
             val android = options.target == ExportTarget.ANDROID
             val packProgress: (ExportProgress) -> Unit = { if (!android || it.step != ExportStep.DONE) args.onProgress(it) }
-            val packed = exporter.export(project, options, packProgress)
+            val packed = exporter.export(project, options, args.cancellation, packProgress)
             val result = if (android && packed.success) {
                 val passwords = args.keystorePasswords ?: KeystorePasswords.fromEnvironment()
-                args.android.assemble(project, packed, args.androidSdkPath(), passwords, session.engine.logger, args.androidFormat, args.onProgress)
+                val build = AndroidBuild(project, packed, args.androidSdkPath(), passwords, args.androidFormat)
+                args.android.assemble(build, session.engine.logger, args.cancellation, args.onProgress)
             } else packed
             args.onResult(result)
             if (result.failure != null) {
@@ -318,7 +322,9 @@ object ExportOps {
 
         override fun run(session: EditorSession, args: InstallAndroid): OpResult {
             val project = session.project
-            val apk = args.apk ?: defaultApk(project)
+            val apk = args.apk?.let { given ->
+                File(session.projectFile.parentFile, given.path).takeIf { !given.isAbsolute && it.isFile } ?: given
+            } ?: defaultApk(project)
             val sdkPath = args.androidSdkPath()
             val sdk = AndroidExport.sdkDir(sdkPath) ?: throw OpFailure("No Android SDK found in ${AndroidExport.sdkSearched(sdkPath)}")
             val output = try {

@@ -41,38 +41,53 @@ class UnsavedAssetRegistry {
     fun discardAll() = unsaved().forEach { runCatching(it.discard) }
 }
 
-enum class CloseTarget { PROJECT, EDITOR, EXPORT }
+enum class CloseTarget { PROJECT, EDITOR, EXPORT, SCENES }
 
-class CloseGuard(private val registry: UnsavedAssetRegistry) {
+class CloseGuard(
+    private val registry: UnsavedAssetRegistry,
+    private val afterWrites: (() -> Unit) -> Unit = { it() },
+) {
     var pending: CloseTarget? = null; private set
     var failed: List<UnsavedAsset> = emptyList(); private set
     private var proceed: (() -> Unit)? = null
+    private var beingSaved: List<UnsavedAsset>? = null
 
-    fun unsaved(): List<UnsavedAsset> = registry.unsaved().askedFor(pending)
+    val saving: Boolean get() = beingSaved != null
+
+    fun unsaved(): List<UnsavedAsset> = beingSaved ?: registry.unsaved().askedFor(pending)
 
     fun request(target: CloseTarget, close: () -> Unit): Boolean {
-        if (registry.unsaved().askedFor(target).isEmpty()) { close(); return true }
-        pending = target
-        proceed = close
-        failed = emptyList()
-        return false
+        val nothingToAsk = !saving && registry.unsaved().askedFor(target).isEmpty()
+        if (nothingToAsk) {
+            close()
+        } else if (!saving) {
+            pending = target
+            proceed = close
+            failed = emptyList()
+        }
+        return nothingToAsk
     }
 
     fun saveAll(): Boolean {
-        if (pending == null) return false
-        failed = registry.saveAll().askedFor(pending)
-        if (failed.isNotEmpty()) return false
-        finish()
-        return true
+        if (pending == null || saving) return false
+        beingSaved = unsaved()
+        registry.saveAll()
+        afterWrites {
+            beingSaved = null
+            failed = unsaved()
+            if (failed.isEmpty()) finish()
+        }
+        return pending == null
     }
 
     fun discard() {
-        if (pending == null) return
+        if (pending == null || saving) return
         if (pending != CloseTarget.EXPORT) registry.discardAll()
         finish()
     }
 
     fun cancel() {
+        if (saving) return
         pending = null
         proceed = null
         failed = emptyList()

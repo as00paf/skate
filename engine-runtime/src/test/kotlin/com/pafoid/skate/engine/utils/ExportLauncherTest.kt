@@ -135,7 +135,7 @@ class ExportLauncherTest {
     fun Export_ReportsLauncherProgressInsideItsStep() {
         val seen = mutableListOf<ExportProgress>()
         assertTrue(exporter(TestLaunchers.fakeExe()).export(project()) { seen += it }.success)
-        val launcher = seen.filter { it.step == ExportStep.WRITING_LAUNCHER }.map { it.fraction }
+        val launcher = seen.filter { it.step == ExportStep.BUILDING_EXE }.map { it.fraction }
         assertEquals(listOf(0f, 0.5f, 1f), launcher)
     }
 

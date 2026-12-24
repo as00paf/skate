@@ -33,7 +33,7 @@ fun writeAtomically(target: File, bytes: ByteArray) {
  * editor, a second engine) has [target] open without sharing delete, so a failed replace is retried after each of
  * [REPLACE_RETRY_DELAYS_MS]; the last attempt's error is thrown. The caller deletes [temp] after a failure.
  */
-internal fun replaceWithRetry(
+fun replaceWithRetry(
     temp: File,
     target: File,
     move: (Path, Path) -> Unit = ::replace,

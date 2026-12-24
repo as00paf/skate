@@ -17,6 +17,7 @@ sealed class ProjectEvent(eventName: String) : Event(eventName) {
 
     data class ExportStarted(val project: Project) : ProjectEvent("project.action.export_started")
     data class ExportProgressed(val progress: ExportProgress) : ProjectEvent("project.action.export_progressed")
+    data object ExportCancelling : ProjectEvent("project.action.export_cancelling")
     data class ExportFinished(val result: ExportResult) : ProjectEvent("project.action.export_finished")
 
     data class InstallAndroidFinished(val success: Boolean, val message: String) :

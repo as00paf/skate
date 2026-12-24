@@ -32,6 +32,12 @@ internal object LuaControls {
                 val onConflict = a.optjstring(3, ScriptControlConflicts.REJECT)
                 bool(controls.rebind(a.checkjstring(1), a.checkjstring(2), onConflict, a.optint(4, -1)))
             }
+            fn("add") { a ->
+                val onConflict = a.optjstring(3, ScriptControlConflicts.REJECT)
+                val scale = a.optdouble(4, 1.0).toFloat()
+                bool(controls.add(a.checkjstring(1), a.checkjstring(2), onConflict, scale))
+            }
+            fn("remove") { a -> bool(controls.remove(a.checkjstring(1), a.checkint(2))) }
             fn("reset") { a -> bool(controls.reset(a.checkjstring(1))) }
             fn("resetAll") {
                 controls.resetAll()

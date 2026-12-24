@@ -40,7 +40,7 @@ class UnsavedAssetsModalRenderTest {
             }
         }
         val guard = CloseGuard(registry)
-        val modal = UnsavedAssetsModal(strings, guard)
+        val modal = UnsavedAssetsModal(strings, guard, CloseGuard(UnsavedAssetRegistry()))
 
         frames(modal) // nothing pending: nothing drawn
         var closed = false

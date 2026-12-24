@@ -1,0 +1,75 @@
+// A8 check 1: attach and play a Kotlin, a Lua and a TypeScript script
+{"op": "wait", "seconds": 1}
+{"op": "key", "keys": "alt+6"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "window": "window.script_editor", "x": 200, "y": 43}
+{"op": "type", "text": "Mover", "enter": false}
+{"op": "wait", "frames": 10}
+{"op": "click", "path": "window.script_editor/btn.script_editor.new"}
+{"op": "wait", "seconds": 2}
+{"op": "click", "window": "window.script_editor", "x": 500, "y": 125}
+{"op": "wait", "frames": 5}
+{"op": "type", "text": "onCreate { ctx -> ctx.log.info(\"KTS hello\") }; onUpdate { ctx, dt -> ctx.entity.transform.position.x += dt }", "enter": false}
+{"op": "wait", "seconds": 1}
+{"op": "key", "keys": "ctrl+s"}
+{"op": "wait", "seconds": 2}
+{"op": "click", "path": "window.hierarchy/KtsCube"}
+{"op": "wait", "seconds": 1}
+{"op": "type", "path": "window.properties/lbl.search", "text": "script", "enter": false}
+{"op": "wait", "frames": 5}
+{"op": "click", "path": "window.properties/tooltip.properties.add_component"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "popup/ScriptComponent"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "window.properties/ScriptComponent"}
+{"op": "wait", "seconds": 1}
+{"op": "type", "path": "window.properties/ScriptComponent/Script", "text": "Assets/Scripts/Mover.kts"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "window.hierarchy/LuaCube"}
+{"op": "wait", "seconds": 1}
+{"op": "type", "path": "window.properties/lbl.search", "text": "script", "enter": false}
+{"op": "wait", "frames": 5}
+{"op": "click", "path": "window.properties/tooltip.properties.add_component"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "popup/ScriptComponent"}
+{"op": "wait", "seconds": 1}
+{"op": "type", "path": "window.properties/ScriptComponent/Script", "text": "C:\\workspace\\kotlin\\skate-worktrees\\qa\\build\\qa\\a8\\C3\\Assets\\Scripts\\Mover.lua"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "window.properties/ScriptComponent/btn.script_editor.edit.tooltip"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "window": "window.script_editor", "x": 500, "y": 125}
+{"op": "wait", "frames": 5}
+{"op": "type", "text": "function onCreate(ctx) ctx.log.info(\"LUA hello\") end function onUpdate(ctx, dt) ctx.entity.transform.position.y = ctx.entity.transform.position.y + dt end", "enter": false}
+{"op": "wait", "seconds": 1}
+{"op": "key", "keys": "ctrl+s"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "edited-LuaCube"}
+{"op": "click", "path": "window.hierarchy/TsCube"}
+{"op": "wait", "seconds": 1}
+{"op": "type", "path": "window.properties/lbl.search", "text": "script", "enter": false}
+{"op": "wait", "frames": 5}
+{"op": "click", "path": "window.properties/tooltip.properties.add_component"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "popup/ScriptComponent"}
+{"op": "wait", "seconds": 1}
+{"op": "type", "path": "window.properties/ScriptComponent/Script", "text": "C:\\workspace\\kotlin\\skate-worktrees\\qa\\build\\qa\\a8\\C3\\Assets\\Scripts\\Mover.ts"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "window.properties/ScriptComponent/btn.script_editor.edit.tooltip"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "window": "window.script_editor", "x": 500, "y": 125}
+{"op": "wait", "frames": 5}
+{"op": "type", "text": "export function onCreate(ctx: any) { ctx.log.info(\"TS hello\"); } export function onUpdate(ctx: any, dt: number) { ctx.entity.transform.position.z += dt; }", "enter": false}
+{"op": "wait", "seconds": 1}
+{"op": "key", "keys": "ctrl+s"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "edited-TsCube"}
+{"op": "tab", "window": "window.console"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "window.game_viewport/toolbar.play_pause"}
+{"op": "wait", "seconds": 9}
+{"op": "shot", "name": "play"}
+{"op": "click", "path": "window.game_viewport/toolbar.stop"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "menu/menu.file/save_scene"}
+{"op": "wait", "seconds": 2}
+{"op": "shot", "name": "stopped"}

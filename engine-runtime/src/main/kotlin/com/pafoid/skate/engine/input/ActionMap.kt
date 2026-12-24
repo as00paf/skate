@@ -19,6 +19,7 @@ import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonEncoder
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlin.math.abs
 import kotlin.math.sign
 
 /**
@@ -81,6 +82,23 @@ sealed class ActionBinding {
         is MouseButton -> copy(scale = newScale)
         is GamepadButton -> copy(scale = newScale)
         is GamepadAxis -> copy(scale = newScale)
+    }
+
+    /**
+     * This source (the scale only tells the direction an axis was pushed) with the scale that gives an action the same
+     * value as [replaced] did. On an [analog] action a whole stick axis replaces a whole stick axis, whichever way it
+     * was pushed to choose it.
+     */
+    fun inPlaceOf(replaced: ActionBinding, analog: Boolean): ActionBinding {
+        val wasAxis = replaced is GamepadAxis
+        val isAxis = this is GamepadAxis
+        return when {
+            isAxis && wasAxis && analog -> withScale(replaced.scale)
+            isAxis && wasAxis -> withScale(abs(replaced.scale) * sign(scale))
+            isAxis -> withScale(replaced.scale * sign(scale))
+            wasAxis && !analog -> withScale(abs(replaced.scale))
+            else -> withScale(replaced.scale)
+        }
     }
 }
 
@@ -159,7 +177,10 @@ enum class ConflictResolution {
     REJECT,
     UNBIND_OTHERS,
 
-    /** Give the other action(s) the binding that is being replaced (or nothing when adding a new slot). */
+    /**
+     * Give the other action(s) the binding that is being replaced, in the slot of the one they lose (or nothing when
+     * adding a new slot). When the action itself has the input in another slot, the two slots trade their inputs.
+     */
     SWAP,
 
     /** Leave the other action(s) as they are: one input then drives several actions. */
@@ -177,6 +198,8 @@ enum class BindingLayer {
 
 sealed class RebindResult {
     data object Success : RebindResult()
+
+    /** Refused: other actions use the input, or the action itself does in another slot. */
     data class Conflict(val conflicts: List<ActionConflict>) : RebindResult()
     data class Invalid(val reason: String) : RebindResult()
 }
@@ -230,6 +253,23 @@ class ActionMap {
         return playerOverrides[id]?.takeIf { layer == BindingLayer.PLAYER } ?: overrides[id] ?: defaults
     }
 
+    /** True when [id] reads both directions: a stick axis bound to it is then a whole stick, not one direction. */
+    fun isAnalog(id: String): Boolean = definitions[id]?.kind == ActionKind.AXIS ||
+        bindings(id, BindingLayer.PROJECT).any { it !is ActionBinding.GamepadAxis && it.scale < 0f }
+
+    /** The slot other than [index] where [id] already has the input of [binding], or null. */
+    fun duplicateSlot(
+        id: String,
+        index: Int?,
+        binding: ActionBinding,
+        layer: BindingLayer = BindingLayer.PROJECT,
+    ): Int? {
+        val source: (ActionBinding) -> String =
+            if (isAnalog(id)) ActionBinding::physicalSourceId else ActionBinding::sourceId
+        val bindings = bindings(id, layer)
+        return bindings.indices.firstOrNull { it != index && source(bindings[it]) == source(binding) }
+    }
+
     fun isCustomized(id: String): Boolean = id in overrides
 
     /** The other actions of [id]'s context that use the same input as [binding]. */
@@ -247,7 +287,11 @@ class ActionMap {
             }
     }
 
-    /** Appends when [index] is null; with [ConflictResolution.REJECT] a conflict changes nothing. */
+    /**
+     * Appends when [index] is null; with [ConflictResolution.REJECT] a conflict changes nothing. An input the action
+     * already has in another slot is a conflict with itself, which only [ConflictResolution.SWAP] of two slots solves:
+     * the slots of the action never move.
+     */
     fun rebind(
         id: String,
         index: Int?,
@@ -256,34 +300,63 @@ class ActionMap {
         layer: BindingLayer = BindingLayer.PROJECT,
     ): RebindResult {
         val current = bindings(id, layer)
-        val conflicts = if (resolution == ConflictResolution.SHARE) emptyList() else findConflicts(id, binding, layer)
+        val duplicate = duplicateSlot(id, index, binding, layer)
         return when {
             id !in definitions -> RebindResult.Invalid("Unknown action '$id'")
             index != null && index !in current.indices -> RebindResult.Invalid("No binding slot $index for '$id'")
-            conflicts.isNotEmpty() && resolution == ConflictResolution.REJECT -> RebindResult.Conflict(conflicts)
+            duplicate == null -> bind(id, index, binding, resolution, layer)
+            index == null || resolution != ConflictResolution.SWAP ->
+                RebindResult.Conflict(listOf(ActionConflict(id, current[duplicate])))
             else -> {
-                val replaced = index?.let { current[it] }
-                val sourceId = binding.sourceId()
-                for (other in conflicts.map { it.actionId }.distinct()) {
-                    val remaining = bindings(other, layer).filter { it.sourceId() != sourceId }.toMutableList()
-                    if (resolution == ConflictResolution.SWAP && replaced != null) remaining.add(replaced)
-                    setBindings(other, remaining, layer)
+                val traded = current[index].inPlaceOf(current[duplicate], isAnalog(id))
+                val updated = current.toMutableList().also {
+                    it[index] = binding
+                    it[duplicate] = traded
                 }
-                val updated = current.toMutableList()
-                if (index == null) updated.add(binding) else updated[index] = binding
-                setBindings(id, updated.distinctBy { it.sourceId() }, layer)
+                setBindings(id, updated, layer)
                 RebindResult.Success
             }
         }
     }
 
+    private fun bind(
+        id: String,
+        index: Int?,
+        binding: ActionBinding,
+        resolution: ConflictResolution,
+        layer: BindingLayer,
+    ): RebindResult {
+        val current = bindings(id, layer)
+        val conflicts = if (resolution == ConflictResolution.SHARE) emptyList() else findConflicts(id, binding, layer)
+        if (conflicts.isNotEmpty() && resolution == ConflictResolution.REJECT) return RebindResult.Conflict(conflicts)
+        val given = index?.let { current[it] }?.takeIf { resolution == ConflictResolution.SWAP }
+        conflicts.map { it.actionId }.distinct().forEach { takeInput(it, binding, given, layer) }
+        val updated = if (index == null) current + binding else current.toMutableList().also { it[index] = binding }
+        setBindings(id, updated, layer)
+        return RebindResult.Success
+    }
+
+    /** [id] loses the input of [taken] and gets [given] in its slot, unless it already has that one. */
+    private fun takeInput(id: String, taken: ActionBinding, given: ActionBinding?, layer: BindingLayer) {
+        val source = taken.sourceId()
+        val current = bindings(id, layer)
+        val slot = current.indexOfFirst { it.sourceId() == source }
+        val replacement = given?.inPlaceOf(current[slot], isAnalog(id))?.takeIf { new ->
+            current.none { it.sourceId() != source && it.sourceId() == new.sourceId() }
+        }
+        val updated = current.mapIndexedNotNull { i, old ->
+            if (old.sourceId() != source) old else replacement.takeIf { i == slot }
+        }
+        setBindings(id, updated, layer)
+    }
+
     fun addBinding(id: String, binding: ActionBinding, resolution: ConflictResolution = ConflictResolution.REJECT) =
         rebind(id, null, binding, resolution)
 
-    fun removeBinding(id: String, index: Int): Boolean {
-        val current = bindings(id, BindingLayer.PROJECT)
+    fun removeBinding(id: String, index: Int, layer: BindingLayer = BindingLayer.PROJECT): Boolean {
+        val current = bindings(id, layer)
         if (id !in definitions || index !in current.indices) return false
-        setBindings(id, current.filterIndexed { i, _ -> i != index })
+        setBindings(id, current.filterIndexed { i, _ -> i != index }, layer)
         return true
     }
 

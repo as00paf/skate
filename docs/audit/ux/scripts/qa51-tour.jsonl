@@ -1,0 +1,14 @@
+// QA-51 method check: open windows no review has covered, one after another. Run: --seconds 70 --shot 14 20 26 32 38 44 50.
+{"op":"wait","seconds":4}
+{"op":"click","path":"menu/menu.view/menu.view.windows/window.quests"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"menu/menu.view/menu.view.windows/window.shops"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"menu/menu.view/menu.view.windows/window.audio_inspector"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"menu/menu.view/menu.view.windows/window.scenario_tests"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"menu/menu.view/menu.view.windows/window.version_control"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"menu/menu.view/menu.view.windows/window.post_process"}
+{"op":"wait","seconds":4}

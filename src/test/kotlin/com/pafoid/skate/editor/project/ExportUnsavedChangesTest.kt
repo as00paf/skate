@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.project
 
+import com.pafoid.skate.editor.events.LoadingEvent
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.SaveOps
@@ -139,6 +140,31 @@ class ExportUnsavedChangesTest {
         assertTrue(exported.success, "$exported")
         assertFalse("OnlyInMainTab" in packed() || "OnlyInSecondTab" in packed())
         assertTrue(main.isDirty && second.isDirty)
+    }
+
+    @Test
+    fun Export_Cancelled_FreesTheEditorAtOnceAndAnotherExportWorks() {
+        var loading = false
+        var cancelled = false
+        events.subscribe<LoadingEvent.Started> { loading = true }
+        events.subscribe<LoadingEvent.Finished> { loading = false }
+        events.subscribe<ProjectEvent.ExportProgressed> {
+            if (!cancelled) {
+                cancelled = true
+                EditorViews.project.cancelExport()
+                assertFalse(loading)
+            }
+        }
+        export()
+        guard.discard()
+        assertTrue(loading)
+        assertEquals(ExportFailure.CANCELLED, awaitResult().failure)
+        assertFalse(File(output, "game.bin").exists())
+
+        result = null
+        export()
+        guard.discard()
+        assertTrue(awaitResult().success)
     }
 
     @Test

@@ -9,8 +9,9 @@ import com.pafoid.skate.engine.input.scheme
  * Expands `{action:<id>}` in game UI text into the names of the action's current bindings for the active input scheme:
  * "Press {action:ui.pause}" reads "Press Esc" on keyboard and "Press Start" on a gamepad. Names come from the game
  * string tables ([BindingNames], `binding.*` keys) in the current locale; several bindings of the scheme are joined
- * with " / ". An action with no binding in the active scheme shows its bindings of the other scheme; an unknown action
- * is left as written so a typo stays visible.
+ * with " / ". A stick is named with its direction, except on an action that reads the whole stick. An action
+ * with no binding in the active scheme shows its bindings of the other scheme; an unknown action is left as written so
+ * a typo stays visible.
  *
  * Results are cached per action and dropped when the action map, its [ActionMap.revision], the active scheme or the
  * locale changes, so a rebind or a device switch shows on the next frame.
@@ -49,7 +50,8 @@ class ActionPlaceholders(
         val all = map.bindings(id)
         val active = scheme()
         val shown = all.filter { it.scheme() == active }.ifEmpty { all }
-        return shown.map { BindingNames.of(it, directional = true).resolve(lookup) }.distinct().joinToString(SEPARATOR)
+        val directional = !map.isAnalog(id)
+        return shown.map { BindingNames.of(it, directional).resolve(lookup) }.distinct().joinToString(SEPARATOR)
     }
 
     companion object {

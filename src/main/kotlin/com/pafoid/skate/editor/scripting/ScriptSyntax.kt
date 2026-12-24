@@ -1,19 +1,68 @@
 package com.pafoid.skate.editor.scripting
 
+import com.pafoid.skate.engine.scripting.completion.LanguageProfiles
 import java.io.File
+import com.pafoid.skate.engine.scripting.host.ScriptLanguage as HostLanguage
 
 enum class TokenKind { PLAIN, KEYWORD, STRING, COMMENT, NUMBER, ANNOTATION }
 
 data class Token(val start: Int, val end: Int, val kind: TokenKind)
 
-enum class ScriptLanguage {
-    KOTLIN, GLSL;
+class SyntaxBlock(val open: String, val close: String, val kind: TokenKind, val escapes: Boolean = false)
+
+class SyntaxRules(
+    val keywords: Set<String>,
+    val lineComment: String?,
+    val blocks: List<SyntaxBlock>,
+    val quotes: String = "\"'",
+    val annotations: Boolean = true,
+    val directives: Boolean = false,
+)
+
+enum class ScriptLanguage(val rules: SyntaxRules, val host: HostLanguage? = null) {
+    KOTLIN(
+        SyntaxRules(ScriptSyntax.KEYWORDS, "//", listOf(C_COMMENT, SyntaxBlock("\"\"\"", "\"\"\"", TokenKind.STRING))),
+        HostLanguage.KOTLIN,
+    ),
+    TYPESCRIPT(
+        SyntaxRules(
+            ScriptSyntax.TYPESCRIPT_KEYWORDS,
+            "//",
+            listOf(C_COMMENT, SyntaxBlock("`", "`", TokenKind.STRING, escapes = true)),
+        ),
+        HostLanguage.TYPESCRIPT,
+    ),
+    LUA(
+        SyntaxRules(LanguageProfiles.LUA.keywords.toSet(), "--", luaBlocks(), annotations = false),
+        HostLanguage.LUA,
+    ),
+    GLSL(SyntaxRules(ScriptSyntax.GLSL_KEYWORDS, "//", listOf(C_COMMENT), quotes = "", directives = true)),
+    PLAIN(SyntaxRules(emptySet(), null, emptyList(), quotes = "", annotations = false)),
+    ;
 
     companion object {
         private val glslExtensions = setOf("glsl", "vert", "frag", "vs", "fs", "geom", "comp")
 
-        fun of(file: File): ScriptLanguage = if (file.extension.lowercase() in glslExtensions) GLSL else KOTLIN
+        fun of(file: File): ScriptLanguage {
+            val extension = file.extension.lowercase()
+            return when (extension) {
+                "kt" -> KOTLIN
+                in glslExtensions -> GLSL
+                else -> entries.firstOrNull { it.host?.extensions?.contains(extension) == true } ?: PLAIN
+            }
+        }
     }
+}
+
+private val C_COMMENT = SyntaxBlock("/*", "*/", TokenKind.COMMENT)
+
+private const val LUA_BRACKET_LEVELS = 3
+
+private fun luaBlocks(): List<SyntaxBlock> = (0 until LUA_BRACKET_LEVELS).map { "=".repeat(it) }.flatMap { level ->
+    listOf(
+        SyntaxBlock("--[$level[", "]$level]", TokenKind.COMMENT),
+        SyntaxBlock("[$level[", "]$level]", TokenKind.STRING),
+    )
 }
 
 object ScriptSyntax {
@@ -24,6 +73,12 @@ object ScriptSyntax {
         "finally", "data", "enum", "sealed", "open", "abstract", "companion", "init", "it",
     )
 
+    val TYPESCRIPT_KEYWORDS: Set<String> = LanguageProfiles.TYPESCRIPT.keywords.toSet() + setOf(
+        "any", "as", "async", "await", "boolean", "case", "catch", "default", "delete", "do", "enum", "extends",
+        "finally", "from", "implements", "instanceof", "number", "private", "public", "readonly", "static", "string",
+        "super", "switch", "this", "throw", "try", "void", "yield",
+    )
+
     val GLSL_KEYWORDS: Set<String> = setOf(
         "attribute", "break", "const", "continue", "discard", "do", "else", "false", "flat", "for", "highp", "if", "in",
         "inout", "layout", "lowp", "mediump", "noperspective", "out", "precision", "return", "smooth", "struct",
@@ -32,74 +87,77 @@ object ScriptSyntax {
         "mat4", "sampler2D", "sampler3D", "samplerCube", "sampler2DArray", "sampler2DShadow",
     )
 
-    private enum class State { NONE, BLOCK_COMMENT, RAW_STRING }
-
     fun tokenize(text: String, language: ScriptLanguage = ScriptLanguage.KOTLIN): List<List<Token>> {
-        val glsl = language == ScriptLanguage.GLSL
-        val keywords = if (glsl) GLSL_KEYWORDS else KEYWORDS
-        var state = State.NONE
-        return text.split('\n').map { raw ->
-            val line = raw.removeSuffix("\r")
-            val tokens = ArrayList<Token>()
-            var i = 0
-            fun add(start: Int, end: Int, kind: TokenKind) {
-                if (end > start) tokens.add(Token(start, end, kind))
-            }
-            while (i < line.length) {
-                when (state) {
-                    State.BLOCK_COMMENT -> {
-                        val close = line.indexOf("*/", i)
-                        if (close < 0) { add(i, line.length, TokenKind.COMMENT); i = line.length }
-                        else { add(i, close + 2, TokenKind.COMMENT); i = close + 2; state = State.NONE }
-                    }
-                    State.RAW_STRING -> {
-                        val close = line.indexOf("\"\"\"", i)
-                        if (close < 0) { add(i, line.length, TokenKind.STRING); i = line.length }
-                        else { add(i, close + 3, TokenKind.STRING); i = close + 3; state = State.NONE }
-                    }
-                    State.NONE -> {
-                        val c = line[i]
-                        when {
-                            line.startsWith("//", i) -> { add(i, line.length, TokenKind.COMMENT); i = line.length }
-                            line.startsWith("/*", i) -> {
-                                val close = line.indexOf("*/", i + 2)
-                                if (close < 0) { add(i, line.length, TokenKind.COMMENT); i = line.length; state = State.BLOCK_COMMENT }
-                                else { add(i, close + 2, TokenKind.COMMENT); i = close + 2 }
-                            }
-                            line.startsWith("\"\"\"", i) -> {
-                                val close = line.indexOf("\"\"\"", i + 3)
-                                if (close < 0) { add(i, line.length, TokenKind.STRING); i = line.length; state = State.RAW_STRING }
-                                else { add(i, close + 3, TokenKind.STRING); i = close + 3 }
-                            }
-                            glsl && c == '#' -> { add(i, line.length, TokenKind.ANNOTATION); i = line.length }
-                            !glsl && (c == '"' || c == '\'') -> {
-                                var j = i + 1
-                                while (j < line.length && line[j] != c) j += if (line[j] == '\\') 2 else 1
-                                val end = minOf(j + 1, line.length)
-                                add(i, end, TokenKind.STRING); i = end
-                            }
-                            c.isDigit() -> {
-                                var j = i
-                                while (j < line.length && (line[j].isLetterOrDigit() || line[j] == '.' || line[j] == '_')) j++
-                                add(i, j, TokenKind.NUMBER); i = j
-                            }
-                            c == '@' -> {
-                                var j = i + 1
-                                while (j < line.length && line[j].isLetterOrDigit()) j++
-                                add(i, j, TokenKind.ANNOTATION); i = j
-                            }
-                            c.isLetter() || c == '_' -> {
-                                var j = i
-                                while (j < line.length && (line[j].isLetterOrDigit() || line[j] == '_')) j++
-                                if (line.substring(i, j) in keywords) add(i, j, TokenKind.KEYWORD)
-                                i = j
-                            }
-                            else -> i++
-                        }
-                    }
-                }
-            }
-            tokens
+        val scanner = LineScanner(language.rules)
+        return text.split('\n').map { scanner.scan(it.removeSuffix("\r")) }
+    }
+}
+
+private class LineScanner(private val rules: SyntaxRules) {
+    private var open: SyntaxBlock? = null
+
+    fun scan(line: String): List<Token> {
+        val tokens = ArrayList<Token>()
+        var i = 0
+        while (i < line.length) {
+            val token = open?.let { inside(it, line, i, i) } ?: next(line, i)
+            if (token.kind != TokenKind.PLAIN && token.end > token.start) tokens += token
+            i = token.end
         }
+        return tokens
+    }
+
+    private fun inside(block: SyntaxBlock, line: String, start: Int, from: Int): Token {
+        val close = closing(block, line, from)
+        open = block.takeIf { close < 0 }
+        return Token(start, if (close < 0) line.length else close + block.close.length, block.kind)
+    }
+
+    private fun closing(block: SyntaxBlock, line: String, from: Int): Int {
+        var i = from
+        while (i < line.length) {
+            if (line.startsWith(block.close, i)) return i
+            i += if (block.escapes && line[i] == '\\') 2 else 1
+        }
+        return -1
+    }
+
+    private fun next(line: String, i: Int): Token {
+        val c = line[i]
+        val block = rules.blocks.firstOrNull { line.startsWith(it.open, i) }
+        val rest = kindOfRest(line, i)
+        return when {
+            block != null -> inside(block, line, i, i + block.open.length)
+            rest != null -> Token(i, line.length, rest)
+            c in rules.quotes -> Token(i, endOfString(line, i), TokenKind.STRING)
+            c.isDigit() -> Token(i, endOf(line, i) { it.isLetterOrDigit() || it == '.' || it == '_' }, TokenKind.NUMBER)
+            rules.annotations && c == '@' -> Token(i, endOf(line, i + 1) { it.isLetterOrDigit() }, TokenKind.ANNOTATION)
+            c.isLetter() || c == '_' -> word(line, i)
+            else -> Token(i, i + 1, TokenKind.PLAIN)
+        }
+    }
+
+    private fun kindOfRest(line: String, i: Int): TokenKind? = when {
+        rules.lineComment != null && line.startsWith(rules.lineComment, i) -> TokenKind.COMMENT
+        rules.directives && line[i] == '#' -> TokenKind.ANNOTATION
+        else -> null
+    }
+
+    private fun word(line: String, start: Int): Token {
+        val end = endOf(line, start) { it.isLetterOrDigit() || it == '_' }
+        val isKeyword = line.substring(start, end) in rules.keywords
+        return Token(start, end, if (isKeyword) TokenKind.KEYWORD else TokenKind.PLAIN)
+    }
+
+    private fun endOfString(line: String, start: Int): Int {
+        var i = start + 1
+        while (i < line.length && line[i] != line[start]) i += if (line[i] == '\\') 2 else 1
+        return minOf(i + 1, line.length)
+    }
+
+    private inline fun endOf(line: String, from: Int, part: (Char) -> Boolean): Int {
+        var i = from
+        while (i < line.length && part(line[i])) i++
+        return i
     }
 }

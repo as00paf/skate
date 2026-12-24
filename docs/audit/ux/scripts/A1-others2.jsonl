@@ -1,0 +1,39 @@
+// QA-51 A1: checks 3 and 7: tab close prompt, Close Other Scenes with unsaved changes, quit prompt (Cancel, then Save all ends the editor). --project build/qa/a1/work/QaOthers2 --seconds 60
+{"op": "wait", "path": "window.hierarchy/Camera", "timeout": 2400}
+{"op": "wait", "seconds": 2}
+{"op": "click", "path": "window.game_viewport/viewport.image", "button": "right"}
+{"op": "wait", "frames": 10}
+{"op": "click", "path": "window.game_viewport/context.viewport.create_3d_object"}
+{"op": "wait", "frames": 20}
+{"op": "click", "path": "window.game_viewport/context.viewport.create_3d_object.cylinder"}
+{"op": "wait", "frames": 20}
+{"op": "click", "x": 420, "y": 76, "button": "right"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "window.game_viewport/context.scene_tab.close"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "tabclose"}
+{"op": "click", "x": 921, "y": 599}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "menu/menu.file/new_scene"}
+{"op": "wait", "seconds": 2}
+{"op": "click", "x": 520, "y": 76, "button": "right"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "window.game_viewport/context.scene_tab.close_others"}
+{"op": "wait", "seconds": 2}
+{"op": "shot", "name": "others"}
+{"op": "click", "path": "window.game_viewport/viewport.image", "button": "right"}
+{"op": "wait", "frames": 10}
+{"op": "click", "path": "window.game_viewport/context.viewport.create_3d_object"}
+{"op": "wait", "frames": 20}
+{"op": "click", "path": "window.game_viewport/context.viewport.create_3d_object.sphere"}
+{"op": "wait", "frames": 20}
+{"op": "click", "path": "tooltip.window_controls.close"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "quit"}
+{"op": "click", "path": "dialog.unsaved_assets.title/btn.cancel"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "stay"}
+{"op": "click", "path": "tooltip.window_controls.close"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "dialog.unsaved_assets.title/btn.unsaved_assets.save_all"}
+{"op": "wait", "seconds": 2}

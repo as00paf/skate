@@ -25,6 +25,7 @@ import com.pafoid.skate.editor.events.FileSystemEvent
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
+import com.pafoid.skate.editor.imgui.EnterField
 import com.pafoid.skate.editor.imgui.ImGuiIds
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
@@ -35,7 +36,6 @@ import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.tools.external.JdkProcessRunner
 import com.pafoid.skate.engine.core.Engine
 import imgui.ImGui
-import imgui.flag.ImGuiInputTextFlags
 import imgui.flag.ImGuiTableFlags
 import imgui.type.ImString
 import java.awt.Desktop
@@ -173,7 +173,7 @@ class AssetStoreWindow(
             service.search(service.query.copy(licenseFilter = it))
         }
         ImGui.setNextItemWidth(max(120f, ImGui.getContentRegionAvailX() - 110f))
-        val enter = ImGui.inputTextWithHint("##assetstore_search", strings.getString("assetstore.search.hint"), searchText, ImGuiInputTextFlags.EnterReturnsTrue)
+        val enter = EnterField.input("##assetstore_search", searchText, strings.getString("assetstore.search.hint"))
         UiProbe.item("assetstore.search.hint", strings.getString("assetstore.search.hint"), value = searchText.get())
         ImGui.sameLine()
         if (strings.tipped(ImGui.button(strings.label("assetstore.search", "${Icons.SEARCH} ")), "assetstore.search") || enter) {

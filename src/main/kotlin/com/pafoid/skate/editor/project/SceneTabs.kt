@@ -22,8 +22,13 @@ import com.pafoid.skate.editor.operations.OpResult
 import com.pafoid.skate.editor.operations.ProjectSettingsOps
 import com.pafoid.skate.editor.operations.SaveOps
 import com.pafoid.skate.editor.operations.SceneOps
+import com.pafoid.skate.editor.systems.CloseGuard
+import com.pafoid.skate.editor.systems.CloseTarget
 import com.pafoid.skate.editor.systems.PlayModeGuards
 import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.editor.systems.UnsavedAssetRegistry
+import com.pafoid.skate.editor.systems.UnsavedScenes
+import com.pafoid.skate.editor.systems.afterSceneWrites
 import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.actions.PlayRequest
 import com.pafoid.skate.editor.ui.actions.SceneControls
@@ -58,6 +63,12 @@ class SceneTabs(
         transform = { editorCamera.transform },
         projectDir = { projectManager.getProjectDirectory() },
         warn = { logger.logEditor(it, LogLevel.WARN) },
+    )
+
+    private var closing: List<Scene> = emptyList()
+    val closeGuard = CloseGuard(
+        UnsavedAssetRegistry().also { it.register(UnsavedScenes.source({ closing }, session::sceneRef, ::save)) },
+        engine::afterSceneWrites,
     )
 
     var reportedElsewhere: (Scene) -> Boolean = { false }
@@ -191,17 +202,25 @@ class SceneTabs(
         logger.logEditor("Scene delete requested: ${scene.name}")
     }
 
-    override fun close(scene: Scene) {
+    private fun closeTabs(scenes: List<Scene>, close: () -> Unit) {
+        closing = scenes
+        closeGuard.request(CloseTarget.SCENES) {
+            closing = emptyList()
+            close()
+        }
+    }
+
+    override fun close(scene: Scene) = closeTabs(listOf(scene)) {
         undoRedoManager.executeCommand(CloseSceneCommand(scene, sceneManager))
         logger.logEditor("Scene close requested: ${scene.name}")
     }
 
-    override fun closeOthers(keep: Scene) {
+    override fun closeOthers(keep: Scene) = closeTabs(sceneManager.openScenes.filter { it !== keep }) {
         undoRedoManager.executeCommand(CloseOtherScenesCommand(keep, sceneManager))
         logger.logEditor("Close other scenes requested, keeping ${keep.name}")
     }
 
-    override fun closeAll() {
+    override fun closeAll() = closeTabs(sceneManager.openScenes.toList()) {
         undoRedoManager.executeCommand(CloseAllScenesCommand(sceneManager))
         logger.logEditor("Close all scenes requested")
     }

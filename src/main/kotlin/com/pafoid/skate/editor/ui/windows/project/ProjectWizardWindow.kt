@@ -165,15 +165,10 @@ class ProjectWizardWindow(
         }
 
         wizard.setProjectLocation(projectPathInput.get())
-        val currentPath = projectPathInput.get()
-        if (currentPath.isNotBlank()) {
-            val folder = File(currentPath)
-            if (!folder.exists()) {
-                MImGui.errorText("${Icons.WINDOW_CLOSE} ${stringManager.getString("wizard.project.folder_not_exist")}")
-            } else if (!folder.isDirectory) {
-                MImGui.errorText("${Icons.WINDOW_CLOSE} ${stringManager.getString("wizard.project.not_directory")}")
-            } else if (!folder.canWrite()) {
-                MImGui.errorText("${Icons.WINDOW_CLOSE} ${stringManager.getString("wizard.project.not_writable")}")
+        if (wizard.projectPath.isNotBlank()) {
+            val problem = wizard.locationProblem()
+            if (problem != null) {
+                MImGui.errorText("${Icons.WINDOW_CLOSE} ${stringManager.getString(problem)}")
             } else if (wizard.projectFileExists()) {
                 MImGui.errorText("${Icons.WINDOW_CLOSE} ${stringManager.getString("wizard.project.exists", wizard.projectName)}")
             } else {

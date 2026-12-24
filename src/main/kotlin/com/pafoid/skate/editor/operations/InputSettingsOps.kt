@@ -1,5 +1,7 @@
 package com.pafoid.skate.editor.operations
 
+import com.pafoid.skate.editor.commands.input.ActionFiles
+import com.pafoid.skate.editor.commands.input.ActionTarget
 import com.pafoid.skate.editor.commands.input.BindingOperation
 import com.pafoid.skate.editor.commands.input.EditBindingsCommand
 import com.pafoid.skate.editor.commands.input.EditProjectActionsCommand
@@ -96,6 +98,13 @@ object InputSettingsOps {
         }
     }
 
+    private fun EditorSession.actionFiles() = object : ActionFiles {
+        override fun read(path: String): String? =
+            projects.getProjectDirectory()?.let { File(it, path) }?.takeIf { it.isFile }?.readText()
+
+        override fun write(path: String, text: String) = writeAsset(path, text)
+    }
+
     private fun EditorSession.projectEdit(command: EditProjectActionsCommand, mappings: InputMappings): OpResult {
         if (command.isNoOp()) return edited(false)
         val pathBefore = mappings.actionsPath
@@ -141,7 +150,13 @@ object InputSettingsOps {
             if (actions != null && baked != null) {
                 if (baked.result !is RebindResult.Success) throw OpFailure("Rebind refused: ${baked.result}")
                 return session.projectEdit(
-                    EditProjectActionsCommand(map, mappings, actions, { path, text -> session.writeAsset(path, text) }, baked.set, op.labelKey, op.labelArgs, baked.profile),
+                    EditProjectActionsCommand(
+                        ActionTarget(map, mappings, actions, session.actionFiles()),
+                        baked.set,
+                        op.labelKey,
+                        op.labelArgs,
+                        baked.profile,
+                    ),
                     mappings,
                 )
             }
@@ -171,7 +186,12 @@ object InputSettingsOps {
             val actions = input.projectActions ?: throw OpFailure("This session has no project actions")
             val mappings = session.mappings()
             return session.projectEdit(
-                EditProjectActionsCommand(input.map, mappings, actions, { path, text -> session.writeAsset(path, text) }, args.after, args.labelKey, args.labelArgs),
+                EditProjectActionsCommand(
+                    ActionTarget(input.map, mappings, actions, session.actionFiles()),
+                    args.after,
+                    args.labelKey,
+                    args.labelArgs,
+                ),
                 mappings,
             )
         }

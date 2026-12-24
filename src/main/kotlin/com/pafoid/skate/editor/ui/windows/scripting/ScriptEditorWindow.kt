@@ -6,8 +6,11 @@ import com.pafoid.skate.editor.data.KeyCombo
 import com.pafoid.skate.editor.events.CodeEvent
 import com.pafoid.skate.editor.events.EditorError
 import com.pafoid.skate.editor.events.ScriptSaved
+import com.pafoid.skate.editor.imgui.EditorToast
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
+import com.pafoid.skate.editor.imgui.EnterField
+import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.ModalPopup
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.data.Icons
@@ -20,8 +23,11 @@ import com.pafoid.skate.editor.scripting.BracketAutoClose
 import com.pafoid.skate.editor.scripting.CompletionSession
 import com.pafoid.skate.editor.scripting.DiagnosticSource
 import com.pafoid.skate.editor.scripting.GoToLine
+import com.pafoid.skate.editor.scripting.ScriptChecker
+import com.pafoid.skate.editor.scripting.ScriptConflicts
 import com.pafoid.skate.editor.scripting.ScriptDiagnostic
 import com.pafoid.skate.editor.scripting.ScriptDocument
+import com.pafoid.skate.editor.scripting.ScriptLanguage
 import com.pafoid.skate.editor.scripting.ScriptSyntax
 import com.pafoid.skate.editor.scripting.ScriptTabs
 import com.pafoid.skate.editor.scripting.ScriptTemplates
@@ -37,14 +43,12 @@ import com.pafoid.skate.editor.systems.UnsavedKind
 import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.actions.ScriptEditorControls
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.scripting.completion.CompletionHandle
 import com.pafoid.skate.engine.scripting.completion.CompletionKind
 import com.pafoid.skate.engine.scripting.completion.CompletionRequest
 import com.pafoid.skate.engine.scripting.completion.CompletionService
-import com.pafoid.skate.engine.scripting.host.KotlinScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptError
-import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
-import com.pafoid.skate.engine.scripting.host.ScriptLoadResult
 import com.pafoid.skate.engine.scripting.host.ScriptSource
 import com.pafoid.skate.engine.scripting.runtime.ScriptErrorEvent
 import imgui.ImGui
@@ -66,6 +70,7 @@ class ScriptEditorWindow(
     private val projectManager: ProjectManager,
     private val settingsManager: EditorSettingsManager,
     private val tabs: ScriptTabs = ScriptTabs(),
+    conflicts: ScriptConflicts = ScriptConflicts(),
 ) : EditorWindow(NAME, true) {
     override val icon = Icons.EDIT
     override val relatedWindows = listOf("window.project", "window.console")
@@ -74,6 +79,7 @@ class ScriptEditorWindow(
     private val events = engine.eventSystem
 
     private val active: ScriptDocument? get() = tabs.active
+    private val diskSync = ScriptDiskSync(events, conflicts, { if (write(it.file, it.text)) check(it) }, ::showReloaded)
 
     private var findOpen = false
     private var replaceOpen = false
@@ -87,6 +93,7 @@ class ScriptEditorWindow(
     private val goToText = ImString(32)
     private val buffer = ImString(BUFFER_SIZE)
     private var bufferOwner: ScriptDocument? = null
+    private var bufferVersion = 0
     private val newName = ImString(64)
     private var cursorPos = 0
     private var jumpToLine = -1
@@ -104,16 +111,19 @@ class ScriptEditorWindow(
     private var codeErrorsChanged = false
     private val pendingRuntime = ConcurrentLinkedQueue<ScriptEditorUpdate>()
     private val compiler = Executors.newSingleThreadExecutor { r -> Thread(r, "skate-script-diagnostics").apply { isDaemon = true } }
-    private val host by lazy { KotlinScriptHost() }
+    private val checker = ScriptChecker {
+        engine.logger.log("Script language not available: ${it.message}", LogLevel.ERROR)
+    }
 
     private class ScriptEditorUpdate(val path: String, val source: DiagnosticSource, val errors: List<ScriptDiagnostic>)
 
-    private val hostRegistry by lazy { ScriptHostRegistry().also { it.register(host) } }
-    private val completionService by lazy { CompletionService(hostRegistry) }
+    private val completionService by lazy { CompletionService(checker.hosts) }
     private val signatureExecutor by lazy {
         Executors.newSingleThreadExecutor { r -> Thread(r, "skate-signature-help").apply { isDaemon = true } }
     }
-    private val signatureHints by lazy { SignatureHints({ hostRegistry.completionProviderFor(it) }, signatureExecutor) }
+    private val signatureHints by lazy {
+        SignatureHints({ checker.hosts.completionProviderFor(it) }, signatureExecutor)
+    }
     private val signatureWidget by lazy { SignatureHintWidget(strings) }
     private var session: CompletionSession? = null
     private var pendingRequest: CompletionHandle? = null
@@ -185,8 +195,9 @@ class ScriptEditorWindow(
                 if (settingsManager.editorSettings.signatureHelp) signatureHints.typed(typed)
                 val now = data.buf
                 val nowCaret = charOffset(now, data.cursorPos)
+                val language = tabs.active?.language ?: ScriptLanguage.PLAIN
                 if (settingsManager.editorSettings.completionAutoPopup && session == null &&
-                    CompletionSession.shouldAutoPopup(now, nowCaret, typed)
+                    CompletionSession.shouldAutoPopup(now, nowCaret, typed, language)
                 ) {
                     autoRequestAt = ImGui.getTime() + settingsManager.editorSettings.completionDelayMs / 1000.0
                 }
@@ -216,6 +227,7 @@ class ScriptEditorWindow(
 
     override fun imgui() {
         drainPending()
+        diskSync.poll(tabs.documents, ImGui.getTime())
         if (!isOpen.get()) return
         ImGui.setNextWindowSize(760f, 520f, imgui.flag.ImGuiCond.FirstUseEver)
         if (beginWindow(strings)) {
@@ -229,6 +241,7 @@ class ScriptEditorWindow(
                 }
             } else {
                 shortcuts(doc)
+                if (doc.isConflicting) MImGui.warningText(strings.getString("lbl.script_editor.changed_on_disk"))
                 findBar(doc)
                 editor(doc)
                 diagnosticsList(doc)
@@ -237,6 +250,10 @@ class ScriptEditorWindow(
             closeConfirmPopup()
         }
         ImGui.end()
+    }
+
+    override fun onBroughtToFront() {
+        refocus = active != null
     }
 
     private fun drainPending() {
@@ -257,6 +274,20 @@ class ScriptEditorWindow(
         }
     }
 
+    private fun showReloaded(doc: ScriptDocument) {
+        if (bufferOwner === doc) {
+            bufferOwner = null
+            bufferVersion++
+            session = null
+            if (focusedLast) {
+                pendingCaret = cursorPos
+                refocus = true
+            }
+        }
+        check(doc)
+        EditorToast.show(strings.getString("toast.script_editor.reloaded", doc.name))
+    }
+
     fun open(file: File, line: Int? = null) {
         pendingOpen.add(file to line)
         EditorViews.windows.show(NAME)
@@ -268,7 +299,6 @@ class ScriptEditorWindow(
         val existing = tabs.find(file)
         val doc = tabs.open(existing ?: ScriptDocument.load(file))
         if (existing == null) check(doc)
-        isOpen.set(true)
     }
 
     private fun toolbar() {
@@ -281,14 +311,16 @@ class ScriptEditorWindow(
         ImGui.setNextItemWidth(160f)
         ImGui.inputTextWithHint("##new_script", strings.getString("hint.script_editor.new_name"), newName)
         ImGui.sameLine()
-        val valid = ScriptTemplates.fileName(newName.get()) != null && scriptsDirectory() != null
-        if (!valid) ImGui.beginDisabled()
+        val problem = newScriptProblem(newName.get(), projectManager.getProjectDirectory() != null)
+        if (problem != null) ImGui.beginDisabled()
         if (strings.tipped(ImGui.button(strings.getString("btn.script_editor.new")), "btn.script_editor.new")) {
             scriptsDirectory()?.let { create(it, newName.get()) }
             newName.set("")
         }
-        if (!valid) ImGui.endDisabled()
-        Tooltips.text(strings.getString("tooltip.script_editor.new"))
+        if (problem != null) {
+            ImGui.endDisabled()
+            Tooltips.always(strings.getString(problem))
+        }
     }
 
     private fun scriptsDirectory(): File? =
@@ -394,7 +426,7 @@ class ScriptEditorWindow(
 
         if (focusFind) { ImGui.setKeyboardFocusHere(); focusFind = false }
         ImGui.setNextItemWidth(200f)
-        if (ImGui.inputTextWithHint("##find", strings.getString("hint.script_editor.find"), findText, ImGuiInputTextFlags.EnterReturnsTrue)) {
+        if (EnterField.input("##find", findText, strings.getString("hint.script_editor.find"))) {
             findNext(doc, backwards = ImGui.getIO().keyShift)
             focusFind = true
         }
@@ -469,8 +501,7 @@ class ScriptEditorWindow(
 
     private fun save(doc: ScriptDocument) {
         syncBuffer(doc)
-        write(doc.file, doc.text)
-        check(doc)
+        diskSync.save(doc)
     }
 
     private fun discard(doc: ScriptDocument) {
@@ -498,7 +529,7 @@ class ScriptEditorWindow(
             events.publish(EditorError("error.create_script.title", file.absolutePath, "error.create_script.exists"))
             return
         }
-        if (write(file, ScriptTemplates.template())) open(file)
+        if (write(file, ScriptTemplates.template(name))) open(file)
     }
 
     private fun syncBuffer(doc: ScriptDocument) {
@@ -514,11 +545,7 @@ class ScriptEditorWindow(
         }
         val source = ScriptSource(doc.file.path, doc.text)
         compiler.execute {
-            val errors = when (val result = host.reload(source)) {
-                is ScriptLoadResult.Success -> emptyList()
-                is ScriptLoadResult.Failure -> result.errors.map { ScriptDiagnostic.from(it, DiagnosticSource.COMPILE) }
-            }
-            pendingRuntime.add(ScriptEditorUpdate(doc.file.path, DiagnosticSource.COMPILE, errors))
+            pendingRuntime.add(ScriptEditorUpdate(doc.file.path, DiagnosticSource.COMPILE, checker.check(source)))
         }
     }
 
@@ -548,7 +575,8 @@ class ScriptEditorWindow(
         val dl = ImGui.getWindowDrawList()
         ImGui.setCursorScreenPos(origin.x + gutter, origin.y)
 
-        if (refocus) { ImGui.setKeyboardFocusHere(); refocus = false }
+        if (refocus) ImGui.setKeyboardFocusHere()
+        val tabInput = if (refocus) ImGuiInputTextFlags.None else ImGuiInputTextFlags.AllowTabInput
         if (session != null && focusedLast) {
             if (ImGui.isKeyPressed(ImGuiKey.UpArrow)) {
                 moveRequested = -1
@@ -560,13 +588,14 @@ class ScriptEditorWindow(
         ImGui.pushStyleColor(ImGuiCol.Text, 0)
         ImGui.pushStyleColor(ImGuiCol.FrameBg, 0)
         ImGui.inputTextMultiline(
-            "##script_text", buffer, width, totalHeight,
-            ImGuiInputTextFlags.CallbackAlways or ImGuiInputTextFlags.CallbackCharFilter or ImGuiInputTextFlags.AllowTabInput,
+            "##script_text$bufferVersion", buffer, width, totalHeight,
+            ImGuiInputTextFlags.CallbackAlways or ImGuiInputTextFlags.CallbackCharFilter or tabInput,
             callback,
         )
         ImGui.popStyleColor(2)
         val focused = ImGui.isItemActive()
         focusedLast = focused
+        if (focused) refocus = false
         completionFrame(doc, focused)
         if (buffer.get() != doc.text) doc.edit(buffer.get())
         signatureFrame(doc, focused)
@@ -775,6 +804,13 @@ class ScriptEditorWindow(
     enum class EmptyKind { NO_PROJECT, NO_SCRIPT }
 
     companion object {
+        fun newScriptProblem(name: String, hasProject: Boolean): String? = when {
+            !hasProject -> "tooltip.script_editor.new.no_project"
+            name.isBlank() -> "tooltip.script_editor.new.no_name"
+            ScriptTemplates.fileName(name) == null -> "error.create_script.invalid_name"
+            else -> null
+        }
+
         const val NAME = "window.script_editor"
 
         fun emptyState(hasProject: Boolean): EmptyKind = if (hasProject) EmptyKind.NO_SCRIPT else EmptyKind.NO_PROJECT

@@ -21,6 +21,7 @@ import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.NavigationOps
 import com.pafoid.skate.editor.project.ProjectLifecycle
 import com.pafoid.skate.editor.project.SceneTabs
+import com.pafoid.skate.editor.scripting.ScriptConflicts
 import com.pafoid.skate.editor.scripting.code.CodeModuleController
 import com.pafoid.skate.editor.systems.ClipboardService
 import com.pafoid.skate.editor.systems.CloseGuard
@@ -43,6 +44,7 @@ import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.systems.UnsavedAssetRegistry
 import com.pafoid.skate.editor.systems.UnsavedProject
 import com.pafoid.skate.editor.systems.UnsavedScenes
+import com.pafoid.skate.editor.systems.afterSceneWrites
 import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.actions.RenderPassToggles
 import com.pafoid.skate.editor.ui.handlers.EditorInputHandler
@@ -116,7 +118,11 @@ class Editor(
         )
     }
 
-    val closeGuard = CloseGuard(unsavedAssets)
+    val closeGuard = CloseGuard(unsavedAssets, engine::afterSceneWrites)
+
+    val scriptConflicts = ScriptConflicts {
+        if (closeGuard.pending != null && closeGuard.unsaved().isEmpty()) closeGuard.saveAll()
+    }
 
     val playModeHandler = PlayModeHandler(
         engine,
@@ -138,7 +144,7 @@ class Editor(
     }
 
     init {
-        editorSession.uiHost = EditorWindowHost(engine.stringManager, playModeHandler)
+        editorSession.uiHost = EditorWindowHost(engine.stringManager, playModeHandler) { imGuiLayer.keepFocus(it) }
     }
 
     init {

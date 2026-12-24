@@ -1,0 +1,24 @@
+{"op":"entity.createPrimitive","args":{"scene":"MainScene","type":"PLANE","name":"Floor","halfExtents":"8,0.05,8"}}
+{"op":"entity.createPrimitive","args":{"scene":"MainScene","type":"SPHERE","name":"Ball","body":"DYNAMIC"}}
+{"op":"entity.transform","args":{"scene":"MainScene","entity":"Ball","position":"0,6,0"}}
+{"op":"entity.createPrimitive","args":{"scene":"MainScene","type":"CUBE","name":"Crate"}}
+{"op":"entity.transform","args":{"scene":"MainScene","entity":"Crate","position":"3,1,0"}}
+{"op":"entity.createPrimitive","args":{"scene":"MainScene","type":"CUBE","name":"Post"}}
+{"op":"entity.transform","args":{"scene":"MainScene","entity":"Post","position":"-3,1,0"}}
+{"op":"entity.createLight","args":{"scene":"MainScene","type":"POINT","name":"Lamp"}}
+{"op":"scene.create","args":{"name":"Second"}}
+{"op":"entity.createPrimitive","args":{"scene":"Second","type":"CYLINDER","name":"SecondPillar"}}
+{"op":"scene.create","args":{"name":"Switcher"}}
+{"op":"entity.createPrimitive","args":{"scene":"Switcher","type":"CUBE","name":"Changer"}}
+{"op":"component.add","args":{"scene":"Switcher","entity":"Changer","type":"ScriptComponent"}}
+{"op":"script.save","args":{"path":"Assets/Scripts/Change.kts","text":"var t = 0f\nonUpdate { ctx, dt ->\n    ctx.entity.transform.position.y += dt\n    t += dt\n    if (t > 3f) { t = -999f; ctx.log.info(\"load Second: ${ctx.scene.load(\"Second\")}\") }\n}\n"}}
+{"op":"script.setPath","args":{"scene":"Switcher","entity":"Changer","path":"Assets/Scripts/Change.kts"}}
+{"op":"scene.create","args":{"name":"Errors"}}
+{"op":"entity.createPrimitive","args":{"scene":"Errors","type":"CUBE","name":"BadSyntax"}}
+{"op":"entity.createPrimitive","args":{"scene":"Errors","type":"SPHERE","name":"Thrower"}}
+{"op":"script.save","args":{"path":"Assets/Scripts/Bad.kts","text":"onCreate { ctx ->\n    ctx.log.info(\"hello\")\n}\nonUpdate { ctx, dt ->\n    ctx.entity.transfrom.position.x += dt\n}\n"}}
+{"op":"script.save","args":{"path":"Assets/Scripts/Throw.kts","text":"var t = 0f\nonUpdate { ctx, dt ->\n    t += dt\n    if (t > 2f) {\n        val gone = ctx.scene.find(\"Nobody\")\n        gone!!.transform.position.x = 1f\n    }\n}\n"}}
+{"op":"component.add","args":{"scene":"Errors","entity":"BadSyntax","type":"ScriptComponent"}}
+{"op":"script.setPath","args":{"scene":"Errors","entity":"BadSyntax","path":"Assets/Scripts/Bad.kts"}}
+{"op":"component.add","args":{"scene":"Errors","entity":"Thrower","type":"ScriptComponent"}}
+{"op":"script.setPath","args":{"scene":"Errors","entity":"Thrower","path":"Assets/Scripts/Throw.kts"}}

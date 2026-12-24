@@ -152,7 +152,10 @@ Each pause request (Escape, Start, Android back, going to the background) also s
 ## Other widgets
 
 - `UIProgressBarComponent` (`value` 0..1, `direction`): health, boost. Damage flash and low-health vignette are built in.
-- `UISliderComponent` and `UIListComponent`: values and choices; gamepad and keyboard navigate them when focused.
+- `UISliderComponent` and `UIListComponent`: values and choices; gamepad and keyboard navigate them when focused. A script
+  reads and sets a slider with `getComponent(ScriptUiSlider::class)` (Lua, TypeScript: `"UiSlider"`): `value`, `min`,
+  `max`, `step`, `enabled`, `setRange(min, max)`. The player's moves arrive as `ui.value_changed`
+  (`ScriptUiSliderChange`: `entity`, `value`).
 - `UIImageComponent`: a texture or a tinted rectangle; 9-slice with the `slice*` insets (scalable panels).
 - `UIMapComponent` with `UIMapMarkerComponent` children: a minimap around `target` (`follow`; `headingUp` turns it) or
   a fixed `minX..maxZ`. A marker moves with the object in its `follows`; `showsFacing` makes it a facing arrow.
@@ -162,6 +165,9 @@ Each pause request (Escape, Start, Android back, going to the background) also s
   read `getComponent(ScriptUiTextInput::class)?.text` (Lua, TypeScript: `"UiTextInput"`) and hear `ui.text_submitted`
   (`ScriptUiTextSubmit`: `entity`, `text`).
 - A `modal` canvas takes all navigation input and traps the focus (a dialog over the game).
+- The focus follows the mouse, so one button at most is lit; the canvas's `pointerSelects` off keeps it until a click.
+  A menu that draws its own selection listens to `ui.focus_changed`. `ui.hover_changed` (same `from`, `to`) tells what
+  the pointer is over, for a help line; `to` is null once a finger is lifted.
 
 ## Worked example
 

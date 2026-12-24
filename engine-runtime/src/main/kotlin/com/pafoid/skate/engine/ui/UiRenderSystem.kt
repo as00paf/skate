@@ -18,6 +18,7 @@ import kotlin.math.sin
 private val FOCUS_DEFAULT_COLOR = Vector4f(1f, 0.8f, 0.2f, 1f)
 private const val PREVIOUS_ARROW = "<"
 private const val NEXT_ARROW = ">"
+private const val DISABLED_SLIDER_ALPHA = 0.4f
 
 /** Corners (x, y pairs) around the centre, as parts of the element's size; y goes down. */
 private val FULL_RECT = floatArrayOf(-0.5f, -0.5f, 0.5f, -0.5f, 0.5f, 0.5f, -0.5f, 0.5f)
@@ -79,7 +80,9 @@ class UiRenderSystem(
             if (!drawTurned(list, it, n)) drawImage(list, it, x, y, w, h, s, o)
         }
         go.getComponent<UIProgressBarComponent>()?.let { drawProgress(list, it, x, y, w, h, o) }
-        go.getComponent<UISliderComponent>()?.let { drawSlider(list, it, x, y, w, h, o) }
+        go.getComponent<UISliderComponent>()?.let {
+            drawSlider(list, it, x, y, w, h, if (n.interactable) o else o * DISABLED_SLIDER_ALPHA)
+        }
         go.getComponent<UIButtonComponent>()?.let { drawButton(list, it, n, x, y, w, h, s) }
         go.getComponent<UIListComponent>()?.let { drawRows(list, it, x, y, w, h, s, o) }
         go.getComponent<UITextInputComponent>()?.let { drawTextInput(list, it, n, UiRectF(x, y, w, h)) }

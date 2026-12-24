@@ -38,7 +38,7 @@ internal object AssetFileOps {
     }
 
     fun restore(trash: File, file: File, registry: AssetRegistry?): Boolean {
-        if (!trash.exists()) return false
+        if (!trash.exists() || file.exists()) return false
         if (!moveRaw(trash, file)) return false
         val sidecar = AssetMeta.sidecarOf(trash)
         if (sidecar.exists()) moveRaw(sidecar, AssetMeta.sidecarOf(file))
