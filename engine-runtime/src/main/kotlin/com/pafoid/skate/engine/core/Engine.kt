@@ -776,6 +776,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
                 it.screen = uiScreen
                 it.authoring = { uiAuthoring && !runtimePlaying }
                 it.onPause = { requestPause(PauseSource.KEY) }
+                inputSystem.typing = it::typing
             },
         ) + if (headless) emptyList() else uiRenderSystems(inputSystem, replayScreen::shows)
     }

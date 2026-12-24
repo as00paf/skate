@@ -99,6 +99,10 @@ class UiInputSystem(private val source: UiInputSource) : System() {
     var consumedInput = false
         private set
 
+    /** True while a text input has the focus, so typed keys go to it. */
+    var typing = false
+        private set
+
     private var pressedId: Int? = null
 
     /** Widgets shown last frame, so an [UIElementComponent.initialFocus] widget that just appeared takes the focus. */
@@ -141,6 +145,7 @@ class UiInputSystem(private val source: UiInputSource) : System() {
     /** Clears transient widget state so nothing stays hovered/pressed after Play stops. */
     fun reset(canvasObjects: List<GameObject>) {
         consumedInput = false
+        typing = false
         shownIds = emptySet()
         source.idle()
         if (listOf(pressedId, sliderId, lastPointer, focusedId, keyboardField).all { it == null }) return
@@ -190,6 +195,8 @@ class UiInputSystem(private val source: UiInputSource) : System() {
             consumedInput = true
             handleKeyboard(keyboardNode, f)
         } else {
+            val clickedNothing = f.pointerPressed && hit == null && !modal
+            if (clickedNothing && textInput(byId) != null) focusedId = null
             handlePointer(hit, byId, f)
             handleTyping(byId, f)
             handleNavigation(widgets, byId, f)
@@ -201,11 +208,15 @@ class UiInputSystem(private val source: UiInputSource) : System() {
             }
         }
         for (n in nodes) n.go.getComponent<UITextInputComponent>()?.typing = n.go.uId == focusedId && n.go.uId in byId
-        if (focusedId?.let { byId[it] }?.go?.getComponent<UITextInputComponent>() != null) consumedInput = true
+        typing = textInput(byId) != null
+        if (typing) consumedInput = true
 
         if (!pointerActive) focusedId?.let { id -> byId[id]?.element?.focused = true }
         publishFocus(byId)
     }
+
+    private fun textInput(byId: Map<Int, UiNodeRef>): UITextInputComponent? =
+        focusedId?.let { byId[it] }?.go?.getComponent<UITextInputComponent>()
 
     private fun pointerMoved(f: UiInputFrame): Boolean {
         val to = screen()
@@ -339,7 +350,7 @@ class UiInputSystem(private val source: UiInputSource) : System() {
 
     /** Typed text and Backspace go to the focused text input. */
     private fun handleTyping(byId: Map<Int, UiNodeRef>, f: UiInputFrame) {
-        val field = focusedId?.let { byId[it] }?.go?.getComponent<UITextInputComponent>() ?: return
+        val field = textInput(byId) ?: return
         type(field, f)
     }
 
