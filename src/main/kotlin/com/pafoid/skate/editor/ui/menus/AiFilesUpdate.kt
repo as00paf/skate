@@ -4,15 +4,14 @@ import com.pafoid.skate.editor.events.FileSystemEvent
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.OpResult
 import com.pafoid.skate.editor.operations.ProjectAiFilesOps
+import com.pafoid.skate.engine.assets.serialization.int
+import com.pafoid.skate.engine.assets.serialization.strings
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.core.StringManager
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.int
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 
 class AiFilesUpdate(
     private val session: EditorSession,
@@ -31,11 +30,10 @@ class AiFilesUpdate(
     }
 
     private fun report(data: JsonObject) {
-        fun list(key: String) = data[key]?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty()
-        val written = list("written")
-        val kept = list("kept")
-        val deleted = list("deleted")
-        val unchanged = data["unchanged"]?.jsonPrimitive?.int ?: 0
+        val written = data.strings("written")
+        val kept = data.strings("kept")
+        val deleted = data.strings("deleted")
+        val unchanged = data.int("unchanged") ?: 0
         logger.logEditor(strings.getString("msg.ai_files.updated", written.size, unchanged, deleted.size))
         if (kept.isNotEmpty()) {
             logger.logEditor(strings.getString("msg.ai_files.kept", kept.joinToString()), LogLevel.WARN)

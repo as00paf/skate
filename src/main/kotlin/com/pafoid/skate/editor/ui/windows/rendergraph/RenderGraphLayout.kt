@@ -4,6 +4,8 @@ import com.pafoid.skate.engine.render.graph.PassInfo
 import com.pafoid.skate.engine.render.graph.RenderGraphInfo
 import com.pafoid.skate.engine.render.graph.RenderResourceIds
 
+internal val PassInfo.runs: Boolean get() = enabled && !skipped
+
 data class GraphRect(val x: Float, val y: Float, val w: Float, val h: Float) {
     val right: Float get() = x + w
     val bottom: Float get() = y + h
@@ -83,7 +85,6 @@ object RenderGraphLayout {
         val laneCount = lanes.maxOrNull() ?: 0
         val horizontal = orientation == GraphOrientation.HORIZONTAL
 
-        // Nodes sit after the lane band on the cross axis, one per column on the main axis.
         val crossStart = style.margin + laneCount * style.laneGap + if (laneCount > 0) style.laneGap else 0f
         var main = style.margin
         val nodes = passes.mapIndexed { i, pass ->

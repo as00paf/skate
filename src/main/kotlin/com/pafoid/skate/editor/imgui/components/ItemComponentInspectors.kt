@@ -186,6 +186,7 @@ fun EquipmentComponent.imgui(engine: Engine) {
         ImGui.popID()
     }
     wrappedHint(strings.getString("$EQUIPMENT.equipped.hint"))
+    WornCloths.draw(engine, this)
 }
 
 private fun listHeader(strings: StringManager, key: String, count: Int) {

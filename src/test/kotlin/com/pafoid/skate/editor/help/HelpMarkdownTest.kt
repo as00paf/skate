@@ -61,6 +61,19 @@ class HelpMarkdownTest {
     }
 
     @Test
+    fun WebSchemes_WithoutAnAddressStayPlainText() {
+        assertEquals(
+            listOf(Block.Paragraph(listOf(t("Start the address with https:// or http://.")), 1)),
+            HelpMarkdown.parse("Start the address with https:// or http://."),
+        )
+        val link = Inline.Link("https://skate.dev", LinkTarget.Web("https://skate.dev"))
+        assertEquals(
+            listOf(t("(https://), then "), link, t(".")),
+            HelpMarkdown.inlines("(https://), then https://skate.dev."),
+        )
+    }
+
+    @Test
     fun Lists_OrderedUnorderedAndNested() {
         val blocks = HelpMarkdown.parse(
             """
