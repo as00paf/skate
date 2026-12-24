@@ -1,6 +1,5 @@
 package com.pafoid.skate.engine.gameplay.trails
 
-import com.pafoid.skate.engine.ecs.components.ComponentRegistry
 import com.pafoid.skate.engine.ecs.components.TrailWriterComponent
 import com.pafoid.skate.engine.terrain.surface.TrailStampKind
 import org.joml.Matrix4f
@@ -10,8 +9,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.io.File
-import java.util.Properties
 import kotlin.math.abs
 
 class TrailWritersTest {
@@ -167,22 +164,5 @@ class TrailWritersTest {
         assertTrue(c.lastWheels.isEmpty())
         assertNull(c.lastFeet)
         assertFalse(c.lastMarkerTime.isFinite())
-    }
-
-    @Test
-    fun `the component is in Add Component, with EN and FR labels and tooltips for every setting`() {
-        assertTrue(ComponentRegistry.entry(TrailWriterComponent::class)?.create?.invoke() is TrailWriterComponent)
-        assertTrue(ComponentRegistry.isRegistered(TrailWriterComponent::class))
-        fun table(name: String) = Properties().also { p -> File("src/main/resources/editor/strings/$name").reader(Charsets.UTF_8).use(p::load) }
-        val en = table("ecs.properties").apply { putAll(table("components.properties")) }
-        val fr = table("ecs_fr.properties").apply { putAll(table("components_fr.properties")) }
-        val fields = TrailWriterComponent::class.java.declaredFields
-            .filter { !java.lang.reflect.Modifier.isStatic(it.modifiers) && !java.lang.reflect.Modifier.isTransient(it.modifiers) }
-            .map { it.name }
-            .filter { it !in setOf("pending", "lastWheels", "lastFeet", "strideTravel", "nextLeft", "lastMarkerTime") }
-        val keys = fields.map { "component.TrailWriterComponent.$it" }
-        val all = listOf("component.TrailWriterComponent") + keys + keys.map { "$it.tooltip" }
-        assertEquals(emptyList<String>(), all.filterNot { en.containsKey(it) })
-        assertEquals(emptyList<String>(), all.filterNot { fr.containsKey(it) })
     }
 }

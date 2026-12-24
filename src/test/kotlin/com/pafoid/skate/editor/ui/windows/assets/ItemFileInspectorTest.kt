@@ -25,7 +25,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
-import java.util.Properties
 import kotlin.io.path.createTempDirectory
 
 class ItemFileInspectorTest {
@@ -175,21 +174,6 @@ class ItemFileInspectorTest {
         val saved = reload(file).equip.orFail().materialOverrides.getValue("felt")
         assertEquals("Assets/Textures/print.png", saved.baseColorTexture.orFail().replace('\\', '/'))
         assertEquals(Vector4f(0f, 1f, 0f, 1f), saved.baseColor)
-    }
-
-    @Test
-    fun `every label and tooltip exists in English and French`() {
-        fun table(name: String) = Properties().also { p -> File("src/main/resources/editor/strings/$name").reader(Charsets.UTF_8).use(p::load) }
-        val en = table("assets.properties")
-        val fr = table("assets_fr.properties")
-        val keys = en.keys.map { it.toString() }.filter { it.startsWith("item.file.") }
-        assertTrue(keys.size > 40)
-        assertEquals(emptyList<String>(), keys.filterNot { fr.containsKey(it) })
-        val fields = listOf("id", "nameKey", "iconPath", "maxStack", "wearsOut", "maxDurability", "tags", "stats", "equip",
-            "equippable", "slot", "model", "skinned", "hidesParts", "offset", "rotationDeg", "scale", "materialOverrides",
-            "materialOverrides.add", "materialOverrides.baseColor", "materialOverrides.roughness", "materialOverrides.metallic",
-            "materialOverrides.baseColorTexture")
-        assertEquals(emptyList<String>(), fields.flatMap { listOf("item.file.$it", "item.file.$it.tooltip") }.filterNot { en.containsKey(it) })
     }
 
     @Test

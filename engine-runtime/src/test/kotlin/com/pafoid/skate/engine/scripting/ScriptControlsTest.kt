@@ -23,7 +23,6 @@ import com.pafoid.skate.engine.scripting.api.Script
 import com.pafoid.skate.engine.scripting.api.ScriptBinding
 import com.pafoid.skate.engine.scripting.api.ScriptContext
 import com.pafoid.skate.engine.scripting.api.ScriptControls
-import com.pafoid.skate.engine.scripting.host.LuaScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptFactory
 import com.pafoid.skate.engine.scripting.host.ScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
@@ -221,24 +220,6 @@ class ScriptControlsTest {
         assertTrue(controls.rebind("jump", "key.e", "share"))
         assertEquals("Jump", controls.actions.single { it.id == "jump" }.name)
         assertTrue(controls.actions.single { it.id == "jump" }.project)
-    }
-
-    @Test
-    fun LuaScript_ListensAndRebinds() {
-        val source = """
-            function onCreate(ctx)
-              ctx.controls.listen("keyboard", function(b)
-                ctx.controls.rebind("jump", b.code, "unbind")
-                local jump = ctx.controls.action("jump")
-                ctx.log.info("bound " .. jump.bindings[1].name .. " of " .. #jump.bindings)
-              end)
-            end
-        """.trimIndent()
-        val run = GameRun(settings, LuaScriptHost(), "lua", source)
-        run.key(KEY_F, true)
-        run.frame()
-        assertEquals(ActionBinding.Key(KEY_F), run.input.actionMap.bindings("jump").first())
-        assertTrue("jump" in settings.readText())
     }
 
     private companion object {

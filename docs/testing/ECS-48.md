@@ -18,7 +18,7 @@ compile; remove them once those branches have merged. Saved files are unchanged:
 
 ## Automated checks
 
-- `RuntimeEditorIndependenceGuardTest`: no file under `engine/` or `game/` names `com.pafoid.skate.editor` in code.
+- `EngineGameBoundaryGuardTest`: no file under `engine/` or `game/` names `com.pafoid.skate.editor` in code.
 - `ProjectRuntimeTest`: opening applies the project's physics, post-processing, saves and asset root; closing resets them.
 - The existing ProjectManager, export (`tools:cli` `SampleExportTest`) and pack-loading (`GameFoliageMasksTest`) tests.
 

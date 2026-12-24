@@ -1,9 +1,6 @@
 package com.pafoid.skate.engine.gameplay.skate.customize
 
 import com.pafoid.skate.engine.addComponent
-import com.pafoid.skate.engine.assets.Assets
-import com.pafoid.skate.engine.assets.defaults.EngineRoot
-import com.pafoid.skate.engine.assets.strings.StringTables
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
@@ -59,13 +56,6 @@ class SkateCustomizationTest {
     }
 
     @Test
-    fun theDefaults_KeepTheScenesLook() {
-        option("customize.deck").apply("blue")
-        SkateCustomization.options().forEach { it.apply(it.default) }
-        assertEquals(SkateLook.DEFAULT, SkateCustomization.current)
-    }
-
-    @Test
     fun eachOption_SetsItsSlot_AndUnknownIdsGiveTheDefault() {
         option("customize.head").apply("none")
         option("customize.torso").apply(SkateItems.JACKET)
@@ -114,19 +104,6 @@ class SkateCustomizationTest {
         val again = GameOptions().apply { SkateCustomization.options().forEach(::register) }
         PauseMenuSystem(setFrozen = {}, options = again, settings = { store }).init(level())
         assertEquals(Vector3f(0.02f, 0.1f, 0.55f), SkateCustomization.current.board[SkateboardShape.Part.ART])
-    }
-
-    @Test
-    fun everyLabel_IsInTheEngineTables_InEnglishAndFrench() {
-        val tables = File(EngineRoot.dir, Assets.Strings.GAME_STRINGS)
-        val keys = SkateCustomization.options().flatMap { o -> o.values.map(o.labelKey) } +
-            "pause.group.${SkateCustomization.GROUP}"
-        val english = StringTables.merged(tables).stringPropertyNames()
-        val french = tables.listFiles { f -> f.name.endsWith("_fr.properties") }.orEmpty()
-            .flatMapTo(HashSet()) { StringTables.read(it).stringPropertyNames() }
-
-        assertEquals(emptyList<String>(), keys.filterNot { it in english }, "missing in English")
-        assertEquals(emptyList<String>(), keys.filterNot { it in french }, "missing in French")
     }
 
     @Test

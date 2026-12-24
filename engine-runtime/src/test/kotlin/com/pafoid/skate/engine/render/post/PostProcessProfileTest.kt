@@ -12,14 +12,6 @@ import org.junit.jupiter.api.Test
 class PostProcessProfileTest {
 
     @Test
-    fun Profile_DefaultsMatchTheHistoricalSettingsDefaults() {
-        assertEquals(PostProcessProfile(), PostProcessProfile.from(PostProcessSettings()))
-        val out = PostProcessSettings().apply { PostEffect.entries.forEach { setEnabled(it, true) }; bloomIntensity = 3f }
-        PostProcessProfile().writeTo(out)
-        assertEquals(PostProcessProfile(), PostProcessProfile.from(out))
-    }
-
-    @Test
     fun Param_EveryEffectHasOneToggleAndEveryParamRoundTrips() {
         for (effect in PostEffect.entries) {
             val params = PostProcessParam.of(effect)

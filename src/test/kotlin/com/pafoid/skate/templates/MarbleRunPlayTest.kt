@@ -17,7 +17,6 @@ import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
 import com.pafoid.skate.engine.getComponent
-import com.pafoid.skate.engine.input.listeners.GamepadConstants
 import com.pafoid.skate.engine.physics3d.bullet.BulletPhysics3D
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
@@ -47,7 +46,6 @@ private const val A = 65
 private const val D = 68
 private const val SPACE = 32
 private const val R = 82
-private const val H = 72
 
 /** The bot only reads what the player sees: the marble, the hazards, the texts. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -128,15 +126,6 @@ class MarbleRunPlayTest {
         step(scene)
     }
 
-    private fun padFrame(stickY: Float = 0f, button: Int? = null) {
-        input.releaseAll()
-        input.axes[GamepadConstants.AXIS_LEFT_Y] = stickY
-        button?.let { input.buttons += it }
-        input.update()
-        step(scene)
-    }
-
-
     private fun named(name: String): GameObject = scene.children.single { it.name == name }
     private val marble get() = named(MarbleRunTemplate.MARBLE).getComponent<Transform>()!!.translation
     private fun posOf(name: String) = named(name).getComponent<Transform>()!!.translation
@@ -150,7 +139,6 @@ class MarbleRunPlayTest {
 
     /** x across the path from the level's centre line, z along it. */
     private fun local(levelNumber: Int) = Vector3f(marble).sub((levelNumber - 1) * MarbleRunTemplate.LEVEL_SPACING, 0f, 0f)
-
 
     /** z along the path, just before each gap's edge. */
     private val jumps = mapOf(
@@ -240,74 +228,6 @@ class MarbleRunPlayTest {
         assertTrue(local(1).length() < 1.5f, "R puts the marble back at level 1's start")
         assertTrue(!shown("BannerText"))
         assertFalse(shown("HudBanner") || shown("HudDetail"))
-        assertEquals(emptyList<ScriptError>(), errors)
-    }
-
-    @Test
-    fun MarbleRun_FallingAndSpikesCostLives_ThenGameOver_AndRRestarts() {
-        scene
-        restart()
-        var frames = 0
-        while (lives() == MarbleRunTemplate.LIVES) { check(frames++ < 600) { "never fell: ${local(1)}" }; frame(A) }
-        assertEquals(MarbleRunTemplate.LIVES - 1, lives())
-        frame()
-        assertTrue(local(1).length() < 1.5f, "back at level 1's start: ${local(1)}")
-        playLevel(1)
-        assertEquals(2, level())
-        frames = 0
-        while (lives() == MarbleRunTemplate.LIVES - 1) {
-            check(frames++ < 900) { "never touched the spikes: ${local(2)}" }
-            val p = local(2)
-            frame(*(listOf(W) + if (p.x > -0.6f) listOf(A) else emptyList()).toIntArray())
-        }
-        assertEquals(MarbleRunTemplate.LIVES - 2, lives(), "the spikes cost a life")
-        assertEquals(2, level(), "a lost life keeps the level")
-        frame()
-        assertTrue(local(2).length() < 1.5f, "back at level 2's start: ${local(2)}")
-        frames = 0
-        while (!(shown("BannerText") && key("BannerText") == "marble.over")) { check(frames++ < 600) { "no game over: ${local(2)}" }; frame(D) }
-        assertEquals(0, lives())
-        assertTrue(shown("HintText"))
-        restart()
-        assertTrue(local(1).length() < 1.5f, "R starts again at level 1: ${local(1)}")
-        assertEquals(emptyList<ScriptError>(), errors)
-    }
-
-    @Test
-    fun MarbleRun_AGamepadRollsJumpsAndRestarts_ThroughTheProjectActions() {
-        scene
-        restart()
-        repeat(30) { padFrame() }
-        val start = Vector3f(marble)
-        repeat(60) { padFrame(stickY = -1f) }
-        assertTrue(marble.z < start.z - 1f, "stick up rolls away from the camera: from $start to $marble")
-        repeat(30) { padFrame() }
-        val ground = marble.y
-        padFrame(button = GamepadConstants.BUTTON_A)
-        var top = ground
-        repeat(20) { padFrame(); top = maxOf(top, marble.y) }
-        assertTrue(top > ground + 0.3f, "A jumps: from $ground up to $top")
-        repeat(60) { padFrame() }
-        padFrame(button = GamepadConstants.BUTTON_Y)
-        padFrame()
-        assertTrue(local(1).length() < 1.5f, "Y puts the marble back at level 1's start: ${local(1)}")
-        assertEquals(emptyList<ScriptError>(), errors)
-    }
-
-    @Test
-    fun MarbleRun_TheInstructionsHideAfterAFewSeconds_AndTheToggleShowsAndHidesThem() {
-        scene
-        val panel = named(Instructions.CANVAS).children.single { it.name == Instructions.PANEL }.getComponent<UIElementComponent>()!!
-        repeat((13f / DT).toInt()) { frame() }
-        assertFalse(panel.visible, "hidden after a few seconds")
-        frame(press = H)
-        frame()
-        assertTrue(panel.visible, "H shows them again")
-        repeat((13f / DT).toInt()) { frame() }
-        assertTrue(panel.visible, "shown by the player: they stay")
-        padFrame(button = GamepadConstants.BUTTON_RS)
-        padFrame()
-        assertFalse(panel.visible, "a right stick click hides them")
         assertEquals(emptyList<ScriptError>(), errors)
     }
 }

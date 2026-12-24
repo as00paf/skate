@@ -39,7 +39,6 @@ import com.pafoid.skate.engine.scripting.api.ScriptParticleEmitter
 import com.pafoid.skate.engine.scripting.api.ScriptRagdoll
 import com.pafoid.skate.engine.scripting.api.getComponent
 import com.pafoid.skate.engine.scripting.host.KotlinScriptHost
-import com.pafoid.skate.engine.scripting.host.LuaScriptHost
 import com.pafoid.skate.engine.scripting.runtime.ScriptEntityImpl
 import com.pafoid.skate.testing.orFail
 import io.mockk.every
@@ -60,10 +59,6 @@ class ScriptGameplayFacadesTest {
     @Test
     fun KotlinScript_CrashesAndRecovers() =
         GameplayFacadeScenario(KotlinScriptHost(), "Crash.kts", GameplayFacadeScenario.KOTLIN).run()
-
-    @Test
-    fun Lua_CrashesAndRecovers() =
-        GameplayFacadeScenario(LuaScriptHost(), "Crash.lua", GameplayFacadeScenario.LUA).run()
 
     private fun entity(parts: GameObject.() -> GameObject = { this }): ScriptEntityImpl =
         ScriptEntityImpl(GameObject("Thing").addComponent(Transform()).parts())

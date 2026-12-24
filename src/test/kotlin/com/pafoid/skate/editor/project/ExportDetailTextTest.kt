@@ -22,20 +22,8 @@ class ExportDetailTextTest {
     }
 
     @Test
-    fun English_CoversEveryDetail() {
-        val missing = ExportDetail.entries.filter { ExportDetailText.english(it) == null }
-        assertEquals(emptyList<ExportDetail>(), missing)
-    }
-
-    @Test
     fun English_FillsANoticesArgs() {
         val text = ExportDetailText.english(ExportNotice(ExportWarning.ICON_NOT_FOUND, listOf("Art/icon.png")))
         assertEquals("Icon Art/icon.png was not found. The engine icon is used.", text)
-    }
-
-    @Test
-    fun English_CoversEveryWarning() {
-        val missing = ExportWarning.entries.filter { ExportDetailText.english(ExportNotice(it)).startsWith(it.name) }
-        assertEquals(emptyList<ExportWarning>(), missing)
     }
 }

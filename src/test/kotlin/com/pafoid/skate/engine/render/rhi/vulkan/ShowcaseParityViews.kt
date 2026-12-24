@@ -15,7 +15,6 @@ import com.pafoid.skate.engine.render.renderer.passes.PostProcessSettings
 import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness.Companion.MAIN
 import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness.Companion.SHOWCASE
 import com.pafoid.skate.templates.showcase.FeatureShowcase
-import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 
 class ShowcaseParityViews {
@@ -33,24 +32,6 @@ class ShowcaseParityViews {
 
     private fun view(name: String, scene: String, passes: (String) -> Boolean = allButDebug, setup: (Engine) -> Unit) =
         ParityView(name, scene, passes) { e -> e.defaults(); setup(e); if (scene == SHOWCASE) settled[name] = e.settleTerrain() }
-
-    private fun Engine.settleTerrain(): Any? {
-        val terrains = sceneManager.currentScene.orFail().getAllComponents<TerrainComponent>()
-        var stable = 0
-        var last: Any? = null
-        var frames = 0
-        while (stable < SETTLE_FRAMES && frames < MAX_SETTLE_FRAMES) {
-            update(0f)
-            Thread.sleep(2)
-            frames++
-            val now = listOf(EngineStats.terrainGpuBytes.get(), EngineStats.terrainFarTiles.get()) +
-                terrains.map { t -> t.runtime.chunks.map { it.cz * 4096 + it.cx }.toSet() }
-            stable = if (now == last && EngineStats.terrainQueued.get() == 0) stable + 1 else 0
-            last = now
-        }
-        check(stable >= SETTLE_FRAMES) { "terrain streaming did not settle in $MAX_SETTLE_FRAMES frames" }
-        return last
-    }
 
     private val special = setOf("animation", "physics", "particles")
 
@@ -100,7 +81,26 @@ class ShowcaseParityViews {
 
     private companion object {
         const val DEBUG = "DebugPass"
-        const val SETTLE_FRAMES = 30
-        const val MAX_SETTLE_FRAMES = 1500
     }
+}
+
+private const val SETTLE_FRAMES = 30
+private const val MAX_SETTLE_FRAMES = 1500
+
+fun Engine.settleTerrain(ready: () -> Boolean = { true }): Any? {
+    val terrains = sceneManager.currentScene!!.getAllComponents<TerrainComponent>()
+    var stable = 0
+    var last: Any? = null
+    var frames = 0
+    while (stable < SETTLE_FRAMES && frames < MAX_SETTLE_FRAMES) {
+        update(0f)
+        Thread.sleep(2)
+        frames++
+        val now = listOf(EngineStats.terrainGpuBytes.get(), EngineStats.terrainFarTiles.get()) +
+            terrains.map { t -> t.runtime.chunks.map { it.cz * 4096 + it.cx }.toSet() }
+        stable = if (now == last && EngineStats.terrainQueued.get() == 0 && ready()) stable + 1 else 0
+        last = now
+    }
+    check(stable >= SETTLE_FRAMES) { "terrain streaming did not settle in $MAX_SETTLE_FRAMES frames" }
+    return last
 }

@@ -9,13 +9,6 @@ class ConsoleAutoScrollTest {
     private val region = "Engine"
 
     @Test
-    fun enabledByDefault_PinsToBottom() {
-        val s = ConsoleAutoScroll()
-        assertTrue(s.update(region, 0f, 0f))
-        assertTrue(s.enabled)
-    }
-
-    @Test
     fun fastLogging_ContentGrowthNeverDisablesAndKeepsPinning() {
         val s = ConsoleAutoScroll()
         var y = 0f

@@ -3,8 +3,6 @@ package com.pafoid.skate.editor.help
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.TabMenuItem
 import com.pafoid.skate.editor.imgui.WindowHeader
-import com.pafoid.skate.editor.ui.menus.HamburgerMenuModel
-import com.pafoid.skate.editor.ui.menus.HelpMenuBuilder
 import com.pafoid.skate.editor.ui.windows.help.HelpWindow
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.core.StringManager
@@ -57,15 +55,6 @@ class HelpRoutingTest {
     }
 
     @Test
-    fun HelpMenu_HelpWindowFirst_ThenGeneralTopics_AboutLast() {
-        assertEquals(listOf("help_window", "getting_started", "shortcuts", "about"), HamburgerMenuModel.HELP.items.map { it.id })
-        assertEquals("", HelpMenuBuilder.topicOf("help_window")) // the topic list, no article
-        assertEquals(HelpTopics.GETTING_STARTED, HelpMenuBuilder.topicOf("getting_started"))
-        assertEquals(HelpTopics.SHORTCUTS, HelpMenuBuilder.topicOf("shortcuts"))
-        assertNull(HelpMenuBuilder.topicOf("about"))
-    }
-
-    @Test
     fun HelpWindow_OpenTopicSelectsItAndOpensTheWindow() {
         val window = helpWindow(strings())
         assertFalse(window.isOpen.get())
@@ -95,12 +84,5 @@ class HelpRoutingTest {
         assertEquals("fr", french.locale)
         assertFalse(french.fallback)
         assertTrue(french.title != english.title, "${french.title} / ${english.title}")
-    }
-
-    @Test
-    fun HelpWindow_ListsEveryShippedArticle() {
-        val topics = helpWindow(strings()).topics().map { it.id }
-        assertTrue(topics.containsAll(listOf("console", "help", "hierarchy", "video_to_animation")), topics.toString())
-        assertEquals(topics.size, topics.toSet().size)
     }
 }

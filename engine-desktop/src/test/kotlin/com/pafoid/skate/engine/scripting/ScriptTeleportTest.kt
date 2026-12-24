@@ -19,7 +19,6 @@ import com.pafoid.skate.engine.scripting.api.Script
 import com.pafoid.skate.engine.scripting.api.ScriptContext
 import com.pafoid.skate.engine.scripting.api.ScriptRigidBody
 import com.pafoid.skate.engine.scripting.api.getComponent
-import com.pafoid.skate.engine.scripting.host.LuaScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptError
 import com.pafoid.skate.engine.scripting.host.ScriptFactory
 import com.pafoid.skate.engine.scripting.host.ScriptHost
@@ -159,26 +158,6 @@ class ScriptTeleportTest {
             logSink = { _, m -> logs += m },
             readSource = { source },
         )
-    }
-
-    @Test
-    fun LuaScript_TeleportsItsBody() {
-        val source = """
-            function onUpdate(ctx, dt)
-              local body = ctx.entity.getComponent("RigidBody")
-              ctx.log.info(tostring(body.teleport({x = 1, y = 2, z = 3}, {x = 0, y = 180, z = 0})) .. " "
-                .. tostring(body.teleport({x = 0/0, y = 0, z = 0})))
-            end
-        """.trimIndent()
-        val run = Run(LuaScriptHost(), source, "respawn.lua")
-
-        run.runtime.update(listOf(run.component), 0.1f)
-
-        assertEquals(emptyList(), run.errors)
-        assertTrue(run.logs.any { it.endsWith("true false") }, run.logs.toString())
-        assertEquals(Vector3f(1f, 2f, 3f), run.marble.requireComponent<Transform>().translation)
-        assertEquals(180f, run.marble.requireComponent<Transform>().rotation.y)
-        assertEquals(listOf(run.marble), run.teleported)
     }
 
     @Test

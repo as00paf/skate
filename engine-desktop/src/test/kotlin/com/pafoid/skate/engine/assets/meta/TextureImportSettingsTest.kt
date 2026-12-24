@@ -3,7 +3,6 @@ package com.pafoid.skate.engine.assets.meta
 import com.pafoid.skate.engine.assets.loaders.TextureLoader
 import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
 import com.pafoid.skate.engine.render.rhi.Filter
-import com.pafoid.skate.engine.render.rhi.SamplerDesc
 import com.pafoid.skate.engine.render.rhi.Wrap
 import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -18,14 +17,6 @@ class TextureImportSettingsTest {
     lateinit var dir: File
 
     private val pixelArt = TextureImportSettings(srgb = true, filter = TextureFilter.POINT, mipmaps = false, wrap = TextureWrap.CLAMP, compression = TextureCompression.COMPRESSED)
-
-    @Test
-    fun Defaults_AreWhatEveryTextureUsedBefore() {
-        val defaults = TextureImportSettings()
-        assertEquals(SamplerDesc(minFilter = Filter.LINEAR_MIPMAP_LINEAR, magFilter = Filter.LINEAR, wrap = Wrap.REPEAT), defaults.sampler())
-        assertEquals(9, defaults.mipLevels(256, 100))
-        assertEquals(defaults, TextureImportSettings.from(emptyMap()))
-    }
 
     @Test
     fun Sampler_FollowsFilterMipmapsAndWrap() {

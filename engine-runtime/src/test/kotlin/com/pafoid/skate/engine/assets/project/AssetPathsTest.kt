@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.meta.AssetId
 import com.pafoid.skate.engine.assets.meta.AssetMeta
+import com.pafoid.skate.engine.assets.pack.PackedGuids
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.LoggerService
@@ -30,6 +31,8 @@ import com.pafoid.skate.engine.utils.AssetsPacker
 import com.pafoid.skate.engine.utils.AssetsResolver
 import com.pafoid.skate.engine.utils.Atlas
 import com.pafoid.skate.testing.orFail
+import io.mockk.every
+import io.mockk.mockk
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
@@ -233,6 +236,29 @@ class AssetPathsTest {
         assertTrue(file.readText().contains("\"${guid.value}\""), "the stale path is saved as the GUID it came from")
         val reopened = Serializer(paths).decodeFile<Scene>(FileKind.SCENE, file.readText())
         assertEquals(renamed.absoluteFile.normalize().path, reopened.modelPath(), "found at its new path")
+    }
+
+    @Test
+    fun SavedScene_MissingModel_NeverGetsTheGuidOfAFileAnotherProjectOrGameLoaded() {
+        val relative = "Assets/Models/${dir.name}.glb"
+        val gameGuid = AssetId.generate()
+        val table = mapOf(gameGuid.value to relative)
+        val pack = mockk<AssetsResolver> {
+            every { initialized } returns true
+            every { find(any()) } returns null
+            every { find(PackedGuids.PACK_PATH) } returns mockk()
+            every { resolveBytes(PackedGuids.PACK_PATH) } returns PackedGuids.encode(table)
+        }
+        val game = AssetPaths().apply { this.pack = pack }
+        assertEquals(relative, game.resolveReference(gameGuid.value))
+
+        val paths = AssetPaths().apply { projectRoot = File(dir, "Game").also { it.mkdirs() } }
+        val saved = Serializer(paths).encodeFile(FileKind.SCENE, boardScene(File(paths.projectRoot, relative)))
+        val reopened = Serializer(paths).decodeFile<Scene>(FileKind.SCENE, saved)
+
+        assertEquals(relative, reopened.modelPath())
+        val again = Serializer(paths).encodeFile(FileKind.SCENE, reopened)
+        assertEquals(Json.parseToJsonElement(saved), Json.parseToJsonElement(again))
     }
 
     @Test

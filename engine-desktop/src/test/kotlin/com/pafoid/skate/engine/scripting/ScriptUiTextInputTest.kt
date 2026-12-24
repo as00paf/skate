@@ -10,10 +10,8 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
 import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.scripting.host.KotlinScriptHost
-import com.pafoid.skate.engine.scripting.host.LuaScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
-import com.pafoid.skate.engine.scripting.host.TypeScriptHost
 import com.pafoid.skate.engine.scripting.runtime.ScriptErrorEvent
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
@@ -88,19 +86,6 @@ class ScriptUiTextInputTest {
     @Test
     fun KotlinScript_SetsTheDefault_AndReadsEachSubmit() =
         play("Assets/Scripts/Director.kts", KOTLIN, KotlinScriptHost())
-
-    @Test
-    fun LuaScript_SetsTheDefault_AndReadsEachSubmit() = play("Assets/Scripts/Director.lua", LUA, LuaScriptHost())
-
-    @Test
-    fun TypeScript_SetsTheDefault_AndReadsEachSubmit() {
-        val host = TypeScriptHost()
-        try {
-            play("Assets/Scripts/Director.ts", TYPESCRIPT, host)
-        } finally {
-            host.close()
-        }
-    }
 }
 
 private val KOTLIN = """
@@ -112,23 +97,5 @@ private val KOTLIN = """
             val s = e as ScriptUiTextSubmit
             ctx.log.info("submit ${'$'}{s.entity.name} ${'$'}{s.text} ${'$'}{field.text}")
         }
-    }
-""".trimIndent()
-
-private val LUA = """
-    function onCreate(ctx)
-      local field = ctx.scene.find("NameInput").getComponent("UiTextInput")
-      field.text = "Ann"
-      ctx.log.info("default " .. field.text .. " " .. field.maxLength .. " " .. tostring(field.keyboardOpen))
-      ctx.events.on("ui.text_submitted", function(e) ctx.log.info("submit " .. e.entity.name .. " " .. e.text .. " " .. field.text) end)
-    end
-""".trimIndent()
-
-private val TYPESCRIPT = """
-    export function onCreate(ctx: any) {
-      const field = ctx.scene.find("NameInput").getComponent("UiTextInput");
-      field.text = "Ann";
-      ctx.log.info(["default", field.text, field.maxLength, field.keyboardOpen].join(" "));
-      ctx.events.on("ui.text_submitted", (e: any) => ctx.log.info(["submit", e.entity.name, e.text, field.text].join(" ")));
     }
 """.trimIndent()

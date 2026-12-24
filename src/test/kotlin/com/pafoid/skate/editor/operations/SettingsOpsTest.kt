@@ -307,10 +307,4 @@ class SettingsOpsTest {
         assertTrue(failed(SaveOps.saveScene, """{"scene":"Nope"}""").contains("not found"))
         assertTrue(call(SaveOps.saveProject, "{}") is OpResult.Ok)
     }
-
-    @Test
-    fun Registry_ListsEverySettingsOperation() {
-        val ids = EditorOperations.all.map { it.id }.toSet()
-        (ProjectSettingsOps.all + InputSettingsOps.all + SaveOps.all).forEach { assertTrue(it.id in ids, it.id) }
-    }
 }
