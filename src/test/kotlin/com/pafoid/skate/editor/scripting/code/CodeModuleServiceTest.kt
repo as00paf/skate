@@ -30,14 +30,16 @@ class CodeModuleServiceTest {
     private val ledger = HookLedger()
     private val states = mutableListOf<CodeState>()
     private val logs = mutableListOf<Pair<String, Boolean>>()
-    private var replaced = 0
+    private var swaps = 0
     private val scenes = mutableListOf<Scene>()
 
     private val service = CodeModuleService(
-        scenes = { scenes },
-        onState = { states += it },
-        onReplaced = { replaced += it },
-        log = { message, isError -> logs += message to isError },
+        CodeModuleEditor(
+            scenes = { scenes },
+            onState = { states += it },
+            dropOldSteps = { 0.also { swaps++ } },
+            log = { message, isError -> logs += message to isError },
+        ),
         hostFactory = { dir, onError -> ProjectModuleHost(dir, Serializer(), onError, ledger = ledger) },
         compileExecutor = Executor { it.run() },
         watch = false,
@@ -67,7 +69,7 @@ class CodeModuleServiceTest {
     private fun Component.speed(): Any? = javaClass.getMethod("getSpeed").invoke(this)
 
     @Test
-    fun Templates_CompileAndLoad_RestoringSavedComponentsAndDroppingUndo() {
+    fun Templates_CompileAndLoad_RestoringSavedComponents() {
         create(CodeFileKind.COMPONENT, "Spinner")
         create(CodeFileKind.SYSTEM, "SpinnerSystem")
         val go = sceneWithSavedSpinner(3f)
@@ -78,9 +80,9 @@ class CodeModuleServiceTest {
         assertEquals(CodeState(CodeState.Status.READY, emptyList(), "game.Game"), service.state, "$logs")
         val spinner = spinnerOf(go)
         assertEquals(3f, spinner.speed())
-        assertEquals(1, replaced)
+        assertEquals(1, swaps)
         assertTrue(ModuleComponents.isModule(spinner.javaClass))
-        assertTrue(logs.any { !it.second && it.first.contains("undo history was cleared") }, "$logs")
+        assertTrue(logs.any { !it.second && it.first.contains("1 component(s) now use the new code") }, "$logs")
         assertEquals(states.last(), service.state)
     }
 

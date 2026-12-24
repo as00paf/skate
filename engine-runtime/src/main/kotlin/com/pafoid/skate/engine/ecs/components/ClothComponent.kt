@@ -1,8 +1,8 @@
 package com.pafoid.skate.engine.ecs.components
 
 import com.pafoid.skate.engine.physics3d.cloth.ClothDriver
+import com.pafoid.skate.engine.physics3d.cloth.ClothPreset
 import com.pafoid.skate.engine.physics3d.cloth.ClothProfile
-import com.pafoid.skate.engine.physics3d.cloth.ClothShape
 import com.pafoid.skate.engine.physics3d.cloth.PlaneClothDriver
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -34,15 +34,6 @@ data class ClothComponent(
 
     companion object {
         /** Pinned along one edge, free to swing far from the flat plane, feeling all of the object's motion. */
-        fun flagProfile() = ClothProfile(
-            rows = 5,
-            columns = 8,
-            shape = ClothShape.PLANE,
-            colliderBones = emptyList(),
-            maxDistanceTop = 0f,
-            maxDistanceBottom = 10f,
-            inertiaScale = 1f,
-            mass = 0.4f,
-        )
+        fun flagProfile(): ClothProfile = ClothPreset.FLAG.profile()
     }
 }
