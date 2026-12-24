@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.InteractionSystem
+import com.pafoid.skate.engine.ecs.systems.InventorySystem
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
 import com.pafoid.skate.engine.events.ContainerOpened
 import com.pafoid.skate.engine.events.InventoryRequest
@@ -48,6 +49,7 @@ class ContainerScreenSystemTest {
         addChild(player)
         addChild(chest)
     }
+    private val inventorySystem = InventorySystem(events, items).also { it.init(scene) }
     private var pressF = false
     private val interaction = InteractionSystem(events, pressed = { pressF }, controlled = { true }).also { it.init(scene) }
     private val transforms = TransformSystem().also { it.init(scene) }

@@ -453,6 +453,7 @@
     <ID>LoopWithTooManyJumpStatements:ColliderGizmo.kt$ColliderGizmo$for</ID>
     <ID>LoopWithTooManyJumpStatements:ComponentClipboardTest.kt$ComponentClipboardTest$for</ID>
     <ID>LoopWithTooManyJumpStatements:ComponentInspectorWidgetTest.kt$ComponentInspectorWidgetTest$for</ID>
+    <ID>LoopWithTooManyJumpStatements:FeatureShowcaseShelfGpuTest.kt$FeatureShowcaseShelfGpuTest$for</ID>
     <ID>LoopWithTooManyJumpStatements:HelpMarkdown.kt$HelpMarkdown$while</ID>
     <ID>LoopWithTooManyJumpStatements:MainThreadQueries.kt$MainThreadQueries$while</ID>
     <ID>LoopWithTooManyJumpStatements:MapTileTextures.kt$MapTileTextures$for</ID>
@@ -2529,6 +2530,10 @@
     <ID>MaxLineLength:FeatureShowcaseIslandShelfTest.kt$FeatureShowcaseIslandShelfTest$recipe</ID>
     <ID>MaxLineLength:FeatureShowcaseMusicTest.kt$FeatureShowcaseMusicTest$.</ID>
     <ID>MaxLineLength:FeatureShowcaseMusicTest.kt$FeatureShowcaseMusicTest$val packed = requireNotNull(PackedImportSettings.input(music, EngineDefaults.Sounds.MUSIC)) { "an export packs no music settings" }</ID>
+    <ID>MaxLineLength:FeatureShowcaseShelfGpuTest.kt$FeatureShowcaseShelfGpuTest$assertTrue(after &lt; before * 0.5, "the sloped shelf hides the square edge: $after vs $before with the flat shelf")</ID>
+    <ID>MaxLineLength:FeatureShowcaseShelfGpuTest.kt$FeatureShowcaseShelfGpuTest$image.setRGB(x, y, ((f[o].toInt() and 255) shl 16) or ((f[o + 1].toInt() and 255) shl 8) or (f[o + 2].toInt() and 255))</ID>
+    <ID>MaxLineLength:FeatureShowcaseShelfGpuTest.kt$FeatureShowcaseShelfGpuTest$println("Showcase shelf: colour step across the terrain edge, flat shelf %.1f, sloped shelf %.1f".format(before, after))</ID>
+    <ID>MaxLineLength:FeatureShowcaseShelfGpuTest.kt$FeatureShowcaseShelfGpuTest$val</ID>
     <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$// Opening the project sets the factory's backend; the injected world is never replaced, and GlobalStateGuard</ID>
     <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$ProjectManager(engine).createWithShowcase(engine, serializer, "Smoke", dir, NewProjectSettings(physicsBackend = backend))</ID>
     <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$Triple(FeatureShowcase.SURFACE_LANES_X + (i + 0.5f) * FeatureShowcase.SURFACE_LANE_WIDTH, -4f, FeatureShowcase.SURFACE_LIFT) to id</ID>
@@ -6195,6 +6200,7 @@
     <ID>ReturnCount:ExportDetailText.kt$ExportDetailText$fun english(detail: ExportDetail, args: List&lt;String&gt; = emptyList()): String?</ID>
     <ID>ReturnCount:ExportWizard.kt$ExportWizard$private fun resolvedOutput(project: Project?): String?</ID>
     <ID>ReturnCount:FakeMocapTool.kt$FakeMocapTool$fun api(argv: List&lt;String&gt;): Pair&lt;String?, String?&gt;</ID>
+    <ID>ReturnCount:FeatureShowcaseShelfGpuTest.kt$FeatureShowcaseShelfGpuTest$private fun pixel(x: Float, y: Float, z: Float): Int?</ID>
     <ID>ReturnCount:FoliageTypePicker.kt$FoliageTypePicker$fun projectFiles(projectRoot: File?): List&lt;String&gt;</ID>
     <ID>ReturnCount:FractureGeneratorModal.kt$FractureGeneratorModal$internal fun generate(): Boolean</ID>
     <ID>ReturnCount:FractureGeneratorModal.kt$FractureGeneratorModal$private fun cut(file: File): FractureGenerator.Result?</ID>
