@@ -62,7 +62,10 @@ class FeatureShowcaseSaveTest {
     }
 
     private fun open(text: String): Scene =
-        serializer.decodeFile<Scene>(FileKind.SCENE, text).also { manager.openScene(it, forceSingle = true) }
+        serializer.decodeFile<Scene>(FileKind.SCENE, text).also {
+            it.sourceFile = file
+            manager.openScene(it, forceSingle = true)
+        }
 
     private fun save(scene: Scene, snapshot: SceneSnapshot? = null): String {
         assertTrue(manager.saveScene(scene, file.parent, snapshot))

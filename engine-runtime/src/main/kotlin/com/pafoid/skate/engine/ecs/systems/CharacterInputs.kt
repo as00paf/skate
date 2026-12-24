@@ -47,7 +47,7 @@ internal object CharacterInputs {
             crouch = input.crouchPressed,
             crouched = (body as? CharacterBody3D)?.isCrouched == true,
             grounded = MountMath.grounded(ground.ground, rider?.mounted == true, rider?.hoverHeight ?: 0f, ground.groundedDistance),
-            horizontalSpeed = speed,
+            horizontalSpeed = if (rider?.mounted == true) rider.surface.speed(speed) else speed,
             verticalSpeed = velocity.y,
             horizontalVelocity = Vector2f(velocity.x, velocity.z),
             gravity = gravity,

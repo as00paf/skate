@@ -95,4 +95,25 @@ class SaveGameTest {
         assertEquals(File("C:/Users/u/AppData/Roaming", "Skate${File.separator}Saves"), defaultSaveDirectory("Skate") { "C:/Users/u/AppData/Roaming" })
         assertEquals(File(System.getProperty("user.home"), ".Skate${File.separator}saves"), defaultSaveDirectory("Skate") { null })
     }
+
+    @Test
+    fun DefaultSaveDirectory_KeepsTheFolderOfAValidName() {
+        for (name in listOf("CrashBang!", "Orange & Co  Rider", "Monsters Inc.", "Été", "Console", "a".repeat(100))) {
+            assertEquals(File("R", "$name${File.separator}Saves"), defaultSaveDirectory(name) { "R" })
+        }
+    }
+
+    @Test
+    fun ANameWindowsForbids_SavesAndLoads_InAFolderOfItsOwn(@TempDir dir: File) {
+        val names = listOf(
+            "Orange & Co: Rider", "Orange & Co? Rider", "Orange & Co Rider",
+            "CON", "Rider ", "..", "a/b", "a".repeat(300),
+        )
+        val stores = names.map { SaveGameStore(defaultSaveDirectory(it) { dir.path }, version) }
+        stores.forEachIndexed { i, store -> store.save("slot", SaveGame(mapOf("s" to byteArrayOf(i.toByte())))) }
+        stores.forEachIndexed { i, store ->
+            assertArrayEquals(byteArrayOf(i.toByte()), store.load("slot").orFail()["s"], names[i])
+            assertEquals(dir, store.directory.parentFile.parentFile, names[i])
+        }
+    }
 }

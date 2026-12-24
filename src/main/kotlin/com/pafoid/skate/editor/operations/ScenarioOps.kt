@@ -205,8 +205,11 @@ object ScenarioOps {
         return ScenarioOutcome(logs = logs, fpsLow1 = low1, unknownActions = data.strings("unknownActions"))
     }
 
-    internal fun resolve(path: String, projectDir: File): File =
-        File(path).let { if (it.isAbsolute || it.isFile) it else File(projectDir, path) }.absoluteFile
+    internal fun resolve(path: String, projectDir: File): File {
+        val inProject = File(projectDir, path)
+        val given = File(path)
+        return (if (!inProject.isFile && (given.isAbsolute || given.isFile)) given else inProject).absoluteFile
+    }
 
     val all: List<Operation<*>> = listOf(run)
 }

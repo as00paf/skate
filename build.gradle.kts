@@ -1,6 +1,7 @@
 import org.apache.commons.compress.archivers.zip.ZipArchiveEntry
 import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream
 import org.apache.commons.compress.archivers.zip.ZipFile
+import org.gradle.api.artifacts.component.ProjectComponentIdentifier
 import java.util.zip.ZipFile as JdkZipFile
 
 buildscript {
@@ -271,8 +272,13 @@ allprojects {
     }
 }
 
+val testEnvironment = listOf("SKATE_RHI", "SKATE_VK_VALIDATION", "CI", "SKATE_BENCHMARK", "SKATE_REGEN_OBSTACLES", "ANDROID_HOME")
+
 allprojects {
-    tasks.withType<Test>().configureEach { outputs.cacheIf("test results are not shared between worktrees") { false } }
+    tasks.withType<Test>().configureEach {
+        outputs.cacheIf("test results are not shared between worktrees") { false }
+        for (name in testEnvironment) inputs.property("env.$name", providers.environmentVariable(name).orElse(""))
+    }
 }
 
 project(":tools").subprojects {
@@ -549,7 +555,7 @@ for ((launcher, module) in launchers) {
         description = "Writes the start scripts of $launcher ($path) for the editor's distribution."
         applicationName = launcher
         mainClass.set(main)
-        classpath = runtime
+        classpath = runtime.incoming.artifactView { componentFilter { it is ProjectComponentIdentifier && it.projectPath == path } }.files
         outputDir = layout.buildDirectory.dir("launchers/$launcher").get().asFile
     }
     distributions.named("main") {

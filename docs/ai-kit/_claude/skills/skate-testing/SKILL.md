@@ -111,6 +111,7 @@ an `at` `{"frame": 120, "name": "ramp", "view": [4, 3, 4], "lookAt": "Ramp"}` (o
 A check that cannot fail proves nothing. Once per new kind of check, and whenever one passes suspiciously easily:
 (1) break the thing it checks on purpose (wrong value, deleted entity, a script that throws); (2) run the check and see
 it fail, with the error you expect; (3) undo the break and see it pass again.
+`ctx.properties` already holds the `@param` default: to break or tune a value change that default, not the `?:` fallback.
 
 ## Game tests: scripts that log PASS or FAIL
 

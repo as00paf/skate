@@ -59,6 +59,7 @@ class OpenSceneFileCommand(
         fun decode(sceneFile: File, serializer: Serializer): Result<Scene?> =
             runCatching {
                 serializer.decodeFile<Scene?>(FileKind.SCENE, ConflictMarkers.requireClean(sceneFile.name, sceneFile.readText()))
+                    ?.also { it.sourceFile = sceneFile }
             }
     }
 }

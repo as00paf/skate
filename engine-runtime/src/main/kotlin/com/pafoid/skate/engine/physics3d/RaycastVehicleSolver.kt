@@ -212,7 +212,10 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
 
     private fun postCollide(vehicle: VehicleComponent, state: VehicleSimState, dt: Float) {
         val oldRpm = state.engineRpm
-        for (i in vehicle.wheels.indices) updateWheel(vehicle.wheels[i], state.wheels[i], dt)
+        for ((i, w) in state.wheels.withIndex()) {
+            updateWheel(vehicle.wheels[i], w, dt)
+            w.brakeTorque = controls.brakeTorque(i, vehicle.wheels[i])
+        }
 
         val engine = vehicle.engine
         val transmission = vehicle.transmission
@@ -293,8 +296,7 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
                 w.brakeImpulse = 0f
                 continue
             }
-            val brakeTorque = controls.brake * config.maxBrakeTorque +
-                controls.handBrake * config.maxHandBrakeTorque
+            val brakeTorque = w.brakeTorque
             if (brakeTorque > 0f) {
                 val toLock = abs(w.angularVelocity) * config.inertia / dt
                 if (brakeTorque > toLock) {
@@ -378,11 +380,9 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
             a[i][i] += 1f
             a[i][engineRow] = -dtSRFDivIw
             var dtTw = 0f
-            val brakeTorque = controls.brake * config.maxBrakeTorque +
-                controls.handBrake * config.maxHandBrakeTorque
-            if (brakeTorque > 0f) {
+            if (w.brakeTorque > 0f) {
                 val sign = if (w.angularVelocity != 0f) Math.signum(w.angularVelocity) else if (ratio < 0f) -1f else 1f
-                dtTw = sign * dt * brakeTorque
+                dtTw = sign * dt * w.brakeTorque
             }
             if (w.contact) dtTw += impulseScale * w.longitudinalLambda * config.radius
             estimated[i] = dtTw
@@ -677,6 +677,7 @@ private class WheelSim {
     var longitudinalFriction = 0f
     var lateralFriction = 0f
     var maxLateral = 0f
+    var brakeTorque = 0f
     var brakeImpulse = 0f
 
     var suspensionActive = false

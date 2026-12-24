@@ -1000,6 +1000,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AST-115** `P1` Windows exports fail now and then while moving the Java runtime
   - Do: docs/audit/ux/qa-51/A3.md (agents/qa d43d1ce5b) A3-3: 3 of 36 failed moving .skate-launcher/out/<name>/runtime into place. Retry for a few seconds; leave no half-made game; name the cause in the message.
   - Done when: a file held for a moment no longer fails the export, and a real failure leaves the previous export usable.
+- [x] **AST-116** `P1` A game whose name has a colon never saves and says nothing
+  - Do: docs/audit/ux/qa-51/A3.md (agents/qa d43d1ce5b) A3-5. defaultSaveDirectory uses the project name as it is. Make the folder name valid (existing names keep their folder), and refuse such names in project.setMetadata as New Project does (NEEDS EDT/CLI if the check lives there). A failed save must be logged.
+  - Done when: a game named 'Orange & Co: Rider' saves and loads.
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -1688,6 +1691,15 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: both classes pass without loosened limits unless the test's expectation is shown to be wrong.
   - 81d7989ac, e5f14b798 on integration/68r (#287), together with GPL-122.
   - Deps: SMP-63
+- [x] **PHY-96** `P2` Car preset tyres grip from zero slip, so traction control and ABS work on it
+  - Do: from GPL-121: the default tyre curve gives no grip at zero slip, so wheel speed swings and the assists leave such tyres alone. Lead's decision: keep VehicleComponent's default (saved vehicles drive as before) and give the Car preset a curve that starts near peak grip.
+  - Done when: a Car preset with Vehicle Assists meets under 10% launch slip on Bullet and Jolt; vehicles that did not reapply the preset are unchanged.
+  - Lead 2026-12-24: the wider preset change is accepted (mass 1500 kg, wheel inertia 1.4, brakes 1900/900 N·m beside the curve): the curve alone left 12 to 18% of launch frames slipping.
+  - Deps: GPL-121
+- [x] **PHY-97** `P2` Racing template uses the chase camera's speed view, corner look and distance limit
+  - Do: on RacingTemplate's FollowCameraComponent set maxTrail 0.5, speedFov 13, lookAhead 0.6; keep distance 8, pivot height 1.2, pitch 12, autoAlignDelay 0, autoAlignSharpness 4 (the values GPL-123 measured). Racing's pause menu has no Camera page, so its player cannot pick a field of view: register those options for Racing too.
+  - Done when: a generated Racing project carries the values and one window run at speed looks right.
+  - Deps: GPL-122, GPL-123
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -2792,6 +2804,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/GPL-102.md (approved; human 2026-12-23: arcade with weight, Quaternius Cars with Modular Streets, generated engine loops now, one 900 to 1200 m circuit replaces the small one) slice 102e; off by default.
   - Done when: FOV 45 degrees at rest to 58 at 200 km/h, scaled from the player's setting; distance 7 to 9 m at any speed; car in the middle third in a 1 g corner.
   - Deps: GPL-121
+- [x] **GPL-135** `P2` Anti-lock brakes ease each axle or wheel separately
+  - Do: from PHY-96 (agents/physics bed84afca): VehicleAssists/VehicleDriveModel ease all four brakes for the worst wheel, so the Car preset stops from 100 km/h in about 46 m with ABS and 39 m with locked wheels. Limit each axle or wheel on its own.
+  - Done when: on Bullet and Jolt the Car preset and the Racing car stop from 100 km/h no later with ABS than with locked wheels, no wheel locks, and the car stays steerable while braking.
+  - Merge note: agents/physics 8aece7749 edits RacingCarFiguresTest, which QA-87 deletes in round 70a: the deletion wins. The Racing car now stops from 100 km/h in about 35 m, under GPL-102's 38 to 45 m; reported to the human 2026-12-24.
+  - Human 2026-12-24: the stronger brakes (about 35 m) are kept; GPL-102 updated.
+- [x] **GPL-134** `P1` Skate: the board loses its speed at the foot of the kicker, and a walking skater stops halfway up
+  - Do: measured by skate-physics (PHY-98, aff8289e0). Riding: 4.6 to 0.3 m/s at the ramp's foot, the same in the old editor build. Walking: stops halfway up at walking pace. A frictionless skater body fixed the walking in a trial, not the riding. Look at how the board follows the slope at the foot of a ramp.
+  - Done when: at pushing speed the board rides up and off the kicker, keeping most of its speed, and the skater can walk over it; a Skate scenario checks both.
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -3345,6 +3365,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **SCR-79** `P2` Scripts change the camera's field of view and turn the chase camera round
   - Do: from CB-9: ScriptFollowCamera has only distance, target, shake and trauma. Add the field of view, a yaw offset for looking back, and GPL-123's speed view, corner look and distance limit (agents/ecs).
   - Done when: a script looks back while a key is held and widens the view with speed; script-api.md and the kit say how.
+- [x] **SCR-80** `P1` Unsaved text in the Script Editor is lost without a warning
+  - Do: from EDT-296 (agents/editor 25586b44d): the Script Editor's unsaved text is not in UnsavedAssetRegistry, so closing the project, quitting the editor or exporting neither lists nor saves it. Register it as animation clips are (kind, save, discard), one entry per open file.
+  - Done when: quitting, closing the project and exporting with changed script text all list the file, and save it or leave it out as chosen.
 
 ## Networking & platform — `NET` (`skate-online`)
 
@@ -4585,6 +4608,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **EDT-295** `P1` Three small flaws from the QA plan: cut Post-Process text, equal side bar icons, label side in New Project
   - Do: Post-Process: the line 'Graphics quality: High. It can switch costly e...' is cut at the default width. Side bar: Achievements, Currencies, Quests, Shops and Weapons all have the star icon; give each its own. New Project: Physics and Graphics backend have their label on the right, all other rows on the left.
   - Done when: before and after shots of the three places.
+- [x] **EDT-296** `P1` The export wizard leaves out unsaved scene changes and reports success
+  - Do: docs/audit/ux/qa-51/A3.md (agents/qa d43d1ce5b) A3-2. ProjectLifecycle.startExport saves the project file but no scene.
+  - Done when: an export holds what the editor shows, or asks before leaving changes out.
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -6115,6 +6141,21 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **CLI-68** `P2` Running a project leaves .lwjgl/ in its folder
   - Do: from CB-9: skate run unpacks native libraries into .lwjgl/ in the project folder and New Project's .gitignore does not list it. Unpack into the .skate folder or the user cache instead; if that is not possible, add it to .gitignore.
   - Done when: git status is clean after skate run on a new project.
+- [x] **CLI-69** `P3` Kit: say that ctx.properties already holds the @param defaults
+  - Do: from CB-11: the skate-scripting and skate-testing skills do not say that ctx.properties holds the @param default when the scene stores no value, so changing only the fallback in code changes nothing.
+  - Done when: both skills say it in one line.
+- [x] **CLI-70** `P1` skate.bat fails with long arguments: 83 jars on one command line
+  - Do: docs/audit/ux/qa-51/A4-1.md (agents/ux-reviewer ca90da79a) A4-3. The classpath takes 7,668 of Windows' 8,191 characters. Use a classpath file or a manifest jar; same for skate-mcp.bat.
+  - Done when: project.export with 15 excluded scenes runs from the installed skate.bat.
+- [x] **CLI-71** `P1` skate's output is not UTF-8 when a program reads it
+  - Do: docs/audit/ux/qa-51/A3.md (agents/qa d43d1ce5b) A3-6: accents come out as Windows-1252 bytes in a file or pipe, so the JSON cannot be read. Check skate-mcp too.
+  - Done when: project.info of a project named 'Café Rider 2' is valid UTF-8 JSON through a pipe on Windows.
+- [x] **CLI-72** `P1` project.export ignores unknown names in excludedScenes and exports those scenes
+  - Do: from CLI-70 (agents/cli d64717fa7): plain scene names and unknown paths in excludedScenes are ignored without a warning, so the scenes are exported; only full scene file paths work. Accept scene names as well as paths, and fail on a scene that does not exist, naming it. Check the other export lists and operations that take scenes.
+  - Done when: excluding a scene by name leaves it out, and an unknown scene fails the export with its name.
+- [x] **CLI-73** `P1` project.pack packs test scenes, and project.setLanguages takes any code
+  - Do: from CLI-72: project.pack says it packs as an export does but includes the test scenes an export leaves out; project.setLanguages accepts a language code that does not exist.
+  - Done when: project.pack and project.export hold the same scenes by default, and an invalid language code fails with its name.
 
 ## Samples & templates — `SMP` (`skate-samples`)
 

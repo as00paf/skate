@@ -6,6 +6,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import java.io.ByteArrayOutputStream
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -57,6 +58,15 @@ class SkateMcpServerTest {
             val required = schema.getValue("required").jsonArray.map { it.jsonPrimitive.content }
             assertEquals(op.params.filter { it.required }.map { it.name }, required)
         }
+    }
+
+    @Test
+    fun Mcp_RequestsAndRepliesAreUtf8() {
+        val request = """{"jsonrpc":"2.0","id":6,"method":"Café"}"""
+        val replies = ByteArrayOutputStream()
+        server.serve(request.toByteArray(Charsets.UTF_8).inputStream(), replies)
+        val message = Json.parseToJsonElement(replies.toString(Charsets.UTF_8)).jsonObject.obj("error").text("message")
+        assertEquals("Method not found: Café", message)
     }
 
     @Test

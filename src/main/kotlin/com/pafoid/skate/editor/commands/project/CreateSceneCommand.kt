@@ -1,7 +1,7 @@
 package com.pafoid.skate.editor.commands.project
 
-import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.KeepsSceneData
+import com.pafoid.skate.editor.commands.ReportsFailure
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneManager
@@ -15,7 +15,9 @@ class CreateSceneCommand(
     private val eventSystem: EventSystem,
     private val sceneManager: SceneManager,
     private val project: Project? = null,
-) : Command, KeepsSceneData {
+) : KeepsSceneData, ReportsFailure {
+    override val errorTitleKey = "error.create_scene.title"
+    private var failure: String? = null
 
     private var createdScene: Scene? = null
     private var previousScene: Scene? = null
@@ -27,7 +29,12 @@ class CreateSceneCommand(
 
     override fun execute() {
         previousScene = sceneManager.currentScene
+        failure = null
         val scene = sceneManager.createNewScene(name, sceneDir)
+        if (scene == null) {
+            failure = "Scene file ${sceneFile.path} already exists"
+            return
+        }
         createdScene = scene
         project?.let {
             listBefore = ProjectSceneList.State.of(it)
@@ -44,6 +51,9 @@ class CreateSceneCommand(
         createdScene = null
         previousScene?.takeIf { it in sceneManager.openScenes }?.let { sceneManager.switchScene(it) }
     }
+
+    override fun wasSuccessful(): Boolean = failure == null
+    override fun getFailureReason(): String? = failure
 
     override fun getDisplayName(): String = "Create Scene"
     override fun getTargetName(): String? = name
