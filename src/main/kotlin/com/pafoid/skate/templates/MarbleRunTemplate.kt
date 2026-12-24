@@ -60,9 +60,14 @@ object MarbleRunTemplate : ProjectTemplate {
     val HUD_TEXTS = listOf("LevelText", "LivesText", "GemsText", "TimeText")
     val OVERLAY_TEXTS = listOf("BannerText", "DetailText", "HintText")
 
-    data class Floor(val name: String, val x: Float, val top: Float, val zFrom: Float, val zTo: Float, val halfWidth: Float)
+    data class Floor(
+        val name: String, val x: Float, val top: Float, val zFrom: Float, val zTo: Float, val halfWidth: Float,
+    )
 
-    data class Ramp(val name: String, val x: Float, val bottom: Float, val top: Float, val zFrom: Float, val zTo: Float, val halfWidth: Float)
+    data class Ramp(
+        val name: String, val x: Float, val bottom: Float, val top: Float,
+        val zFrom: Float, val zTo: Float, val halfWidth: Float,
+    )
 
     data class Marker(val name: String, val center: Vector3f, val half: Vector3f)
 

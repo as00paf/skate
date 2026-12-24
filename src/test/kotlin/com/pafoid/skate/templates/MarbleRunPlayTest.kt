@@ -16,10 +16,10 @@ import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.bullet.BulletPhysics3D
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.scripting.host.ScriptError
 import com.pafoid.skate.engine.scripting.runtime.SceneScriptPhysics
 import com.pafoid.skate.engine.scripting.runtime.ScriptErrorEvent
@@ -124,17 +124,18 @@ class MarbleRunPlayTest {
     }
 
     private fun named(name: String): GameObject = scene.children.single { it.name == name }
-    private val marble get() = named(MarbleRunTemplate.MARBLE).getComponent<Transform>()!!.translation
-    private fun posOf(name: String) = named(name).getComponent<Transform>()!!.translation
+    private val marble get() = named(MarbleRunTemplate.MARBLE).requireComponent<Transform>().translation
+    private fun posOf(name: String) = named(name).requireComponent<Transform>().translation
     private fun hudText(name: String) = named("Hud").children.single { it.name == name }
-    private fun key(name: String) = hudText(name).getComponent<UITextComponent>()!!.key
-    private fun args(name: String) = hudText(name).getComponent<UITextComponent>()!!.args
-    private fun shown(name: String) = hudText(name).getComponent<UIElementComponent>()!!.visible
+    private fun key(name: String) = hudText(name).requireComponent<UITextComponent>().key
+    private fun args(name: String) = hudText(name).requireComponent<UITextComponent>().args
+    private fun shown(name: String) = hudText(name).requireComponent<UIElementComponent>().visible
     private fun level() = args("LevelText")[0].toInt()
     private fun lives() = args("LivesText")[0].toInt()
     private fun gems() = args("GemsText")[0].toInt()
 
-    private fun local(levelNumber: Int) = Vector3f(marble).sub((levelNumber - 1) * MarbleRunTemplate.LEVEL_SPACING, 0f, 0f)
+    private fun local(levelNumber: Int) =
+        Vector3f(marble).sub((levelNumber - 1) * MarbleRunTemplate.LEVEL_SPACING, 0f, 0f)
 
     private val jumps = mapOf(
         1 to listOf(-17.4f, -35.4f),
@@ -173,8 +174,11 @@ class MarbleRunPlayTest {
             check(!(shown("BannerText") && key("BannerText") == "marble.over")) { "game over on level $n at ${local(n)}" }
             val p = local(n)
             val keys = mutableListOf<Int>()
-            if (!waiting(n, p.z)) keys += W
-            else if (named(MarbleRunTemplate.MARBLE).getComponent<RigidBody3D>()!!.linearVelocity.z < -0.3f) keys += S
+            if (!waiting(n, p.z)) {
+                keys += W
+            } else if (named(MarbleRunTemplate.MARBLE).requireComponent<RigidBody3D>().linearVelocity.z < -0.3f) {
+                keys += S
+            }
             val want = lane(n, p.z)
             if (p.x < want - 0.12f) keys += D else if (p.x > want + 0.12f) keys += A
             var jump: Int? = null
@@ -215,7 +219,7 @@ class MarbleRunPlayTest {
         repeat(30) { frame() }
         val p = Vector3f(marble)
         repeat(60) { frame(W) }
-        val body = named(MarbleRunTemplate.MARBLE).getComponent<RigidBody3D>()!!
+        val body = named(MarbleRunTemplate.MARBLE).requireComponent<RigidBody3D>()
         assertTrue(Vector3f(marble).sub(p).let { it.x * it.x + it.z * it.z } < 0.01f,
             "the marble stays put on the win screen: from $p to $marble, velocity ${body.linearVelocity}, spin ${body.angularVelocity}, banner ${key("BannerText")}")
         restart()

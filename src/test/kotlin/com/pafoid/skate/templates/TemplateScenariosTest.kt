@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.templates.showcase.FeatureShowcase
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Test
@@ -36,7 +37,7 @@ class TemplateScenariosTest {
     @Test
     fun `the index lists every bundled file, and only those`() {
         listOf(FeatureShowcaseTemplate.SCENARIOS, SkateGameTemplate.SCENARIOS).forEach { folder ->
-            val index = javaClass.getResource("/templates/$folder/scenarios/${TemplateScenarios.INDEX}")!!
+            val index = javaClass.getResource("/templates/$folder/scenarios/${TemplateScenarios.INDEX}").orFail()
             val root = File(index.toURI()).parentFile
             val bundled = root.walkTopDown().filter { it.isFile && it.name != TemplateScenarios.INDEX }
                 .map { it.relativeTo(root).invariantSeparatorsPath }.sorted().toList()
@@ -79,7 +80,7 @@ class TemplateScenariosTest {
         val firstShot = all.indexOfFirst { it.first.startsWith("Scenarios/shots/") }
         val shots = all.drop(firstShot)
         assertTrue(firstShot > 0 && shots.all { it.first.startsWith("Scenarios/shots/") }, "shots sort last: $all")
-        shots.forEach { (path, scenario) -> assertTrue(scenario.frames!! < WEAK_CRATE_LANDS, path) }
+        shots.forEach { (path, scenario) -> assertTrue(scenario.frames.orFail() < WEAK_CRATE_LANDS, path) }
     }
 
     @Test

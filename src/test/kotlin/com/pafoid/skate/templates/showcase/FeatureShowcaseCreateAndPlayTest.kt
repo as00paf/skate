@@ -15,11 +15,11 @@ import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.InputProvider
 import com.pafoid.skate.engine.physics3d.bullet.BulletPhysics3D
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.scripting.host.ScriptError
 import com.pafoid.skate.engine.scripting.runtime.ReaderScriptInput
 import com.pafoid.skate.engine.scripting.runtime.SceneScriptPhysics
@@ -30,6 +30,7 @@ import com.pafoid.skate.templates.FeatureShowcaseTemplate
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.editorEngine
 import com.pafoid.skate.templates.pathEchoAssets
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterAll
@@ -106,15 +107,15 @@ class FeatureShowcaseCreateAndPlayTest {
         val settings = NewProjectSettings(template = FeatureShowcaseTemplate.ID, copyEngineDefaults = false)
         val created = ProjectManager(engine).createProject("Fresh", dir, settings)
         assertTrue(created.isSuccess, created.exceptionOrNull()?.stackTraceToString())
-        scene = sceneManager.currentScene!!
+        scene = sceneManager.currentScene.orFail()
         assertEquals(FeatureShowcase.SCENE_NAME, scene.name)
         val car = scene.demoObjects().single { it.name == FeatureShowcase.VEHICLE_CAR }
         val label = generateSequence(listOf<com.pafoid.skate.engine.ecs.GameObject>(scene)) { level -> level.flatMap { it.children }.ifEmpty { null } }
-            .flatten().single { it.name == FeatureShowcase.INPUT_LABEL }.getComponent<UITextComponent>()!!
+            .flatten().single { it.name == FeatureShowcase.INPUT_LABEL }.requireComponent<UITextComponent>()
 
         val started = System.nanoTime()
         frame()
-        val scripting = systems.getSystem<ScriptingSystem>()!!
+        val scripting = systems.getSystem<ScriptingSystem>().orFail()
         while (scripting.isCompiling) {
             assertTrue(System.nanoTime() - started < 180_000_000_000L, "scripts still compiling after 3 minutes")
             frame()
@@ -127,7 +128,7 @@ class FeatureShowcaseCreateAndPlayTest {
         key(GLFW_KEY_P, GLFW_RELEASE); frame()
         assertEquals(listOf("1"), label.args, "P did not reach ShowcaseInput.kts through showcase.ping")
 
-        val body = car.getComponent<RigidBody3D>()!!
+        val body = car.requireComponent<RigidBody3D>()
         val start = body.getWorldPosition()
         key(GLFW_KEY_I, GLFW_PRESS)
         repeat(60) { frame() }

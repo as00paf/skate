@@ -19,6 +19,7 @@ import com.pafoid.skate.engine.ecs.systems.System
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import java.io.File
@@ -80,7 +81,7 @@ class DiskSceneRig(
     }
 
     fun read(sceneName: String = SkateGameTemplate.SCENE_NAME): Scene =
-        serializer.decodeFile<Scene?>(FileKind.SCENE, File(scenesDir, "$sceneName.scene").readText())!!
+        serializer.decodeFile<Scene?>(FileKind.SCENE, File(scenesDir, "$sceneName.scene").readText()).orFail()
 
     fun open(sceneName: String = SkateGameTemplate.SCENE_NAME, running: List<System>): Scene {
         running.forEach { systems.addSystem(it) }
@@ -123,8 +124,11 @@ fun ProjectManager.createWithShowcase(
     val path = files.writeScene(ctx.scenesDir, showcase.name, showcase).path
     files.writeProject(project.copy(scenesPath = project.scenesPath + path))
     closeProject()
-    return if (openProjectFile(project.getProjectFile())) Result.success(currentProject!!)
-    else Result.failure(IllegalStateException("could not reopen $name"))
+    return if (openProjectFile(project.getProjectFile())) {
+        Result.success(currentProject.orFail())
+    } else {
+        Result.failure(IllegalStateException("could not reopen $name"))
+    }
 }
 
 fun addShowcaseFiles(ctx: TemplateContext) {

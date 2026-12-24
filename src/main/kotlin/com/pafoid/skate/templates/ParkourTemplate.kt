@@ -49,6 +49,7 @@ import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.input.listeners.GamepadConstants
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
@@ -384,8 +385,10 @@ object ParkourTemplate : ProjectTemplate {
             .addComponent(UITextComponent(key, emptyList(), Vector4f(color), size, alignX = anchorX))
 
     private fun hud() = GameObject("Hud").addComponent(UICanvasComponent()).also {
-        it.addChild(text("TimeText", "parkour.time", 30f, 44f, YELLOW, anchorX = 0f, x = 40f).also { t -> t.getComponent<UITextComponent>()!!.args = listOf("0:00.0") })
-        it.addChild(text("BestText", "parkour.best", 90f, 34f, anchorX = 0f, x = 40f).also { t -> t.getComponent<UITextComponent>()!!.args = listOf("-") })
+        it.addChild(text("TimeText", "parkour.time", 30f, 44f, YELLOW, anchorX = 0f, x = 40f)
+            .also { t -> t.requireComponent<UITextComponent>().args = listOf("0:00.0") })
+        it.addChild(text("BestText", "parkour.best", 90f, 34f, anchorX = 0f, x = 40f)
+            .also { t -> t.requireComponent<UITextComponent>().args = listOf("-") })
         it.addChild(text("HintText", "parkour.ready", 160f, 36f, Vector4f(0.85f, 0.95f, 1f, 1f)))
     }
 

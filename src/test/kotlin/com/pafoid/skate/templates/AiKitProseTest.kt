@@ -7,7 +7,8 @@ import com.pafoid.skate.editor.operations.emptyHeadlessEditorSession
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.ecs.components.VehicleWheelComponent
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -90,7 +91,7 @@ class AiKitProseTest {
             })
             assertTrue(created is OpResult.Ok, "$created")
             val lines = WRITTEN.flatMap { name ->
-                rendered.getValue("${skill(name)!!.folder}/SKILL.md").lines()
+                rendered.getValue("${skill(name).orFail().folder}/SKILL.md").lines()
                     .map { it.trim() }.filter { it.startsWith("{\"op\"") }.map { name to it }
             }
             assertTrue(lines.size >= 10, "the worked examples hold ${lines.size} batch lines")
@@ -115,12 +116,12 @@ class AiKitProseTest {
             val car = find("Car")
             val chassis = setOf("BoxCollider3D", "RigidBody3D", "VehicleComponent")
             assertEquals(chassis, components(car) intersect chassis)
-            assertEquals(0.6f, car.getComponent<VehicleComponent>()!!.maxPitchRollAngle)
+            assertEquals(0.6f, car.requireComponent<VehicleComponent>().maxPitchRollAngle)
             val wheel = find("Car/Wheel_0")
             val wheelParts = components(wheel)
             assertTrue("VehicleWheelComponent" in wheelParts, "wheel: $wheelParts")
             assertTrue(wheelParts.none { "Collider" in it }, "the wheel keeps no collider: $wheelParts")
-            assertEquals(90f, wheel.getComponent<VehicleWheelComponent>()!!.restRotation.z)
+            assertEquals(90f, wheel.requireComponent<VehicleWheelComponent>().restRotation.z)
             assertTrue("CharacterBody3D" in components(find("Player")) && "RigidBody3D" !in components(find("Player")))
         } finally {
             session.close()

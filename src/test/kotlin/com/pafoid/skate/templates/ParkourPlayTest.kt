@@ -4,6 +4,7 @@ import com.pafoid.skate.editor.operations.OpResult
 import com.pafoid.skate.editor.operations.ProjectLifecycleOps
 import com.pafoid.skate.editor.operations.QueryOps
 import com.pafoid.skate.editor.operations.emptyHeadlessEditorSession
+import com.pafoid.skate.testing.orFail
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.float
 import kotlinx.serialization.json.jsonArray
@@ -54,9 +55,9 @@ class ParkourPlayTest {
             input?.let { put("input", it) }
         })
         assertTrue(result is OpResult.Ok, "$result")
-        val tracked = (result as OpResult.Ok).data.jsonObject["tracked"]!!.jsonObject
+        val tracked = (result as OpResult.Ok).data.jsonObject["tracked"].orFail().jsonObject
         fun at(name: String): Vector3f {
-            val xyz = tracked[name]!!.jsonArray.map { it.jsonPrimitive.float }
+            val xyz = tracked[name].orFail().jsonArray.map { it.jsonPrimitive.float }
             return Vector3f(xyz[0], xyz[1], xyz[2])
         }
         return at(ParkourTemplate.RUNNER) to at(ParkourTemplate.CAMERA)

@@ -13,7 +13,6 @@ import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.random.newSeed
-import com.pafoid.skate.engine.input.InputMappings
 import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.ui.GameSettingsStore

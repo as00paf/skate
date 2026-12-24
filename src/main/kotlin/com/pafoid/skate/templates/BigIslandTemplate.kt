@@ -114,7 +114,9 @@ object BigIslandTemplate : ProjectTemplate {
     override val category = TemplateCategory.SAMPLE
     override val icon = Icons.SUN
     override val sceneNames = listOf(SCENE_NAME)
-    override val pauseMenu = TemplatePauseMenu(setOf(PauseMenu.RESTART, PauseMenu.LANGUAGE), setOf(FrameRateOption.OPTION_ID))
+    override val pauseMenu = TemplatePauseMenu(
+        setOf(PauseMenu.RESTART, PauseMenu.LANGUAGE), setOf(FrameRateOption.OPTION_ID),
+    )
 
     override val instructions = TemplateInstructions(
         "Test a large world: terrain streaming, scatter and ocean",

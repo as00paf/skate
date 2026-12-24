@@ -18,8 +18,9 @@ import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.templates.FeatureShowcaseTemplate
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -30,7 +31,7 @@ class FeatureShowcaseCityLayersTest {
 
     private val chunks: List<CityChunk> by lazy {
         val sample = OsmSamples.BARCELONA_MACBA
-        val data = OsmParser.parse(EngineDefaultResolver().resolve(sample.reference)!!.readText())
+        val data = OsmParser.parse(EngineDefaultResolver().resolve(sample.reference).orFail().readText())
         CityBuilder(data, sample.box, FeatureShowcaseTemplate.CITY_OPTIONS).build()
     }
 
@@ -84,7 +85,7 @@ class FeatureShowcaseCityLayersTest {
     @Test
     fun `the city stands behind the island, at full size, with its overhanging buildings on the outskirts`() {
         val scene = scene()
-        val city = scene.findFirstByName(FeatureShowcase.CITY)!!.getComponent<Transform>()!!
+        val city = scene.findFirstByName(FeatureShowcase.CITY).orFail().requireComponent<Transform>()
         assertEquals(FeatureShowcase.CITY_SCALE, city.scale.x)
         assertEquals(FeatureShowcase.island().sizeMetres / 2f, FeatureShowcase.ISLAND_HALF_SIZE)
         val islandFar = FeatureShowcase.ISLAND_CENTER.z - FeatureShowcase.ISLAND_HALF_SIZE
@@ -93,7 +94,7 @@ class FeatureShowcaseCityLayersTest {
         val points = worldXz(city)
         assertTrue(points.all { it.second < near }, "a city vertex reaches past the outskirts' near edge: ${points.maxOf { it.second }} >= $near")
 
-        val outskirts = scene.findFirstByName(FeatureShowcase.CITY_OUTSKIRTS)!!.getComponent<Transform>()!!
+        val outskirts = scene.findFirstByName(FeatureShowcase.CITY_OUTSKIRTS).orFail().requireComponent<Transform>()
         val minX = outskirts.translation.x - outskirts.scale.x; val maxX = outskirts.translation.x + outskirts.scale.x
         val minZ = outskirts.translation.z - outskirts.scale.z; val maxZ = outskirts.translation.z + outskirts.scale.z
         assertEquals(near, maxZ, 1e-4f, "the outskirts start past the island")
@@ -111,7 +112,7 @@ class FeatureShowcaseCityLayersTest {
         val scene = scene()
         val island = FeatureShowcase.ISLAND_CENTER
         val half = FeatureShowcase.ISLAND_HALF_SIZE
-        fun box(name: String) = scene.findFirstByName(name)!!.getComponent<Transform>()!!.let { t ->
+        fun box(name: String) = scene.findFirstByName(name).orFail().requireComponent<Transform>().let { t ->
             floatArrayOf(t.translation.x - t.scale.x, t.translation.x + t.scale.x, t.translation.z - t.scale.z, t.translation.z + t.scale.z, t.translation.y + t.scale.y)
         }
         val east = box(FeatureShowcase.CITY_CAUSEWAY_EAST)
@@ -133,9 +134,9 @@ class FeatureShowcaseCityLayersTest {
     @Test
     fun `the city's ground stands a layer gap above the outskirts' top, not on it`() {
         val scene = scene()
-        val outskirts = scene.findFirstByName(FeatureShowcase.CITY_OUTSKIRTS)!!.getComponent<Transform>()!!
+        val outskirts = scene.findFirstByName(FeatureShowcase.CITY_OUTSKIRTS).orFail().requireComponent<Transform>()
         val top = outskirts.translation.y + outskirts.scale.y
-        val city = scene.findFirstByName(FeatureShowcase.CITY)!!.getComponent<Transform>()!!
+        val city = scene.findFirstByName(FeatureShowcase.CITY).orFail().requireComponent<Transform>()
         val lowest = chunks.flatMap { c -> c.parts.values }.minOf { m -> (0 until m.vertexCount).minOf { m.positions[it * 3 + 1] } }
         assertEquals(FeatureShowcase.CITY_LAYER_GAP, city.translation.y + lowest * FeatureShowcase.CITY_SCALE - top, 1e-4f)
     }

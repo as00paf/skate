@@ -18,6 +18,7 @@ import com.pafoid.skate.engine.input.ActionOrigin
 import com.pafoid.skate.engine.input.ProjectAction
 import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -66,7 +67,7 @@ class ProjectInputActionsTest {
         for (template in listOf(MarbleRunTemplate, TetrisTemplate, RacingTemplate)) {
             val (projectDir, project) = create(template.id)
             assertEquals(ProjectActionSet.DEFAULT_PATH, project.gameplaySettings.inputMappings.actionsPath, template.id)
-            val expected = template.instructions!!.withToggle(template.inputActions!!)
+            val expected = template.instructions.orFail().withToggle(template.inputActions.orFail())
             assertEquals(expected, ProjectActionSet.fromJson(File(projectDir, ProjectActionSet.DEFAULT_PATH).readText()), template.id)
             dir.listFiles()?.forEach { it.deleteRecursively() }
         }

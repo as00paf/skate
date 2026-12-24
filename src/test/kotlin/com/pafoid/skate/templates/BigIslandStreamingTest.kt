@@ -10,9 +10,10 @@ import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.TerrainStreamingSystem
 import com.pafoid.skate.engine.ecs.systems.TerrainSystem
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.terrain.streaming.StreamingBudget
 import com.pafoid.skate.engine.terrain.streaming.StreamingRings
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector3f
@@ -41,8 +42,10 @@ class BigIslandStreamingTest {
     @Test
     fun FlyingAt60MetresPerSecond_StaysWithinTheBudgets_LoadsTheGroundUnderTheWholePath_AndTheSameIslandComesBack() {
         val scene = scene()
-        val terrain = scene.children.single { it.name == BigIslandTemplate.TERRAIN }.getComponent<TerrainComponent>()!!
-        val camera = Vector3f(scene.children.single { it.name == BigIslandTemplate.CAMERA }.getComponent<Transform>()!!.translation)
+        val terrain = scene.children.single { it.name == BigIslandTemplate.TERRAIN }
+            .requireComponent<TerrainComponent>()
+        val camera = scene.children.single { it.name == BigIslandTemplate.CAMERA }
+            .requireComponent<Transform>().translation.let(::Vector3f)
         val build = TerrainSystem(debounceSeconds = 0f).apply { init(scene) }
         val rings = StreamingRings()
         val stream = TerrainStreamingSystem(cameraPosition = { camera }, executor = Executor { it.run() }, rings = rings).apply { init(scene) }
@@ -54,9 +57,9 @@ class BigIslandStreamingTest {
         }
         frame()
         val streamer = checkNotNull(stream.streamer(terrain)) { "the island is not streamed" }
-        val chunkSize = terrain.runtime.layout!!.chunkSize
+        val chunkSize = terrain.runtime.layout.orFail().chunkSize
         val maxResident = StreamingBudget.chunksWithin(rings.detail * rings.unloadFactor, chunkSize)
-        val field = { terrain.runtime.heightField!! }
+        val field = { terrain.runtime.heightField.orFail() }
 
         fun drain(where: String): Int {
             var frames = 0

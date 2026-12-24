@@ -68,6 +68,7 @@ class InstructionLine(
     }
 }
 
+@Suppress("LongParameterList")
 class TemplateInstructions(
     private val goalEn: String,
     private val goalFr: String,
