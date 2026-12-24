@@ -22,6 +22,8 @@ import com.pafoid.skate.engine.physics3d.ColliderShape
 import com.pafoid.skate.engine.physics3d.CollisionMeshSource
 import com.pafoid.skate.engine.physics3d.CollisionMeshes
 import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -99,8 +101,8 @@ class PackedGuidsTest {
         val game = openPack(out)
         assertEquals("Assets/Models/city/chunk_0_0.collision.obj", PackedGuids.read(game)[guid.value])
         CollisionMeshes.source = PackedGuids.collisionMeshSource(game)
-        val loaded = Serializer().decodeFile<Scene>(FileKind.SCENE, game.readText("Scenes/Main.scene")!!)
-        val shape = loaded.children.single().getComponent<MeshCollider3D>()!!.toShapeOrNull()
+        val loaded = Serializer().decodeFile<Scene>(FileKind.SCENE, game.readText("Scenes/Main.scene").orFail())
+        val shape = loaded.children.single().requireComponent<MeshCollider3D>().toShapeOrNull()
 
         assertTrue(shape is ColliderShape.TriangleMesh, "$shape")
         assertEquals(6, (shape as ColliderShape.TriangleMesh).indices.size)

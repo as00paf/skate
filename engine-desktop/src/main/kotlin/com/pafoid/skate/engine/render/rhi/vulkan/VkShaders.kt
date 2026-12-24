@@ -30,7 +30,8 @@ internal object ShadercCompiler {
                         shaderc_result_get_error_message(result).orEmpty(),
                     )
                 }
-                val bytes = shaderc_result_get_bytes(result)!!.order(ByteOrder.LITTLE_ENDIAN)
+                val bytes = checkNotNull(shaderc_result_get_bytes(result)) { "shaderc returned no SPIR-V for $name" }
+                    .order(ByteOrder.LITTLE_ENDIAN)
                 return IntArray(bytes.remaining() / 4) { bytes.getInt(it * 4) }
             } finally {
                 shaderc_result_release(result)

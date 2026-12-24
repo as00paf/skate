@@ -16,6 +16,7 @@ import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness.Companion.
 import com.pafoid.skate.engine.render.shader.ShaderFeature
 import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.testing.GpuTest
+import com.pafoid.skate.testing.orFail
 import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.joml.Vector4f
@@ -57,7 +58,7 @@ class VulkanInstancingTerrainParityGpuTest {
 
     private fun Engine.addTerrain() {
         random.reseed(SEED)
-        val scene = sceneManager.currentScene!!
+        val scene = sceneManager.currentScene.orFail()
         scene.addChild(GameObject("[VK-09] Hills").addComponent(Transform().apply { translation.set(0f, -2f, -70f) })
             .addComponent(TerrainComponent(sizeMetres = 128f, chunkQuads = 32, heightScaleMetres = 30f, recipe = TerrainPreset.MOUNTAINS.recipe())))
         for (feature in listOf(ShaderFeature.PICKING, ShaderFeature.DEPTH_ONLY)) {

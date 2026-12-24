@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.assets.cooked.PartData
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
+import com.pafoid.skate.testing.orFail
 import org.joml.Matrix4f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -63,8 +64,8 @@ class AssetsManagerReferenceOnlyTest {
         val model = assets.loadModel(path)
         assertEquals(File(path).absolutePath, model.path)
         assertTrue(model.mesh.isEmpty())
-        val root = model.skeleton!!.rootBone
-        assertEquals(2, model.skeleton!!.boneCount)
+        val root = model.skeleton.orFail().rootBone
+        assertEquals(2, model.skeleton.orFail().boneCount)
         assertEquals(listOf("Hips", "Spine"), listOf(root.name) + root.children.map { it.name })
         assertSame(model, assets.loadModel(path))
         assertEquals(emptyList<String>(), assets.missingReferences, "the material's texture is not loaded")

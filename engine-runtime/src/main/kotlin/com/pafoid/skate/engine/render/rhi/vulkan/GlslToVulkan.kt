@@ -84,6 +84,9 @@ object GlslToVulkan {
         return defines
     }
 
+    private fun Regex.groupsIn(line: String): List<String> =
+        checkNotNull(find(line)) { "no match in '$line'" }.groupValues
+
     private fun convertStage(
         lines: List<String>,
         defines: List<String>,
@@ -117,22 +120,22 @@ object GlslToVulkan {
                 VERSION.matches(line) -> continue
                 DEFINE.matches(line) -> continue
                 BLOCK.containsMatchIn(line) -> {
-                    val name = BLOCK.find(line)!!.groupValues[1]
+                    val name = BLOCK.groupsIn(line)[1]
                     body += raw.replaceFirst(Regex("""layout\s*\(\s*std140\s*\)"""), "layout(std140, set = 0, binding = ${blocks.getValue(name)})")
                 }
                 LOOSE_UNIFORM.containsMatchIn(line) -> {
-                    val m = LOOSE_UNIFORM.find(line)!!
-                    val name = m.groupValues[2].substringBefore('[').trim()
-                    if (isOpaque(m.groupValues[1])) {
+                    val groups = LOOSE_UNIFORM.groupsIn(line)
+                    val name = groups[2].substringBefore('[').trim()
+                    if (isOpaque(groups[1])) {
                         body += raw.replaceFirst("uniform", "layout(set = 0, binding = ${samplers.getValue(name)}) uniform")
                     }
                 }
                 !line.trimStart().startsWith("layout") && VARYING.containsMatchIn(line) -> {
-                    val m = VARYING.find(line)!!
-                    val direction = m.groupValues[2]
-                    val type = m.groupValues[3]
-                    val name = m.groupValues[4]
-                    val count = m.groupValues[6].toIntOrNull() ?: 1
+                    val groups = VARYING.groupsIn(line)
+                    val direction = groups[2]
+                    val type = groups[3]
+                    val name = groups[4]
+                    val count = groups[6].toIntOrNull() ?: 1
                     val location = when {
                         isVertex && direction == "out" -> outputs[name] ?: nextLocation.also {
                             outputs[name] = it

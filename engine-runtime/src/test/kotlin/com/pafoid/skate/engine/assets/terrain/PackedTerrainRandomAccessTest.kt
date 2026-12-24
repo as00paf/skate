@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.utils.AssetInfo
 import com.pafoid.skate.engine.utils.AssetsResolver
 import com.pafoid.skate.engine.utils.Atlas
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -80,7 +81,7 @@ class PackedTerrainRandomAccessTest {
         val chunk = TerrainAssets.chunk(guid, 3, 2, quads, spacing)
         assertNotNull(chunk)
         val expected = TerrainRegionFile.decodeRecord(TerrainRegionFile.encodeRecord(heights(2 * 16 + 3)), count)
-        assertArrayEquals(expected, chunk!!.heights)
+        assertArrayEquals(expected, chunk.orFail().heights)
         assertTrue(source.bytesRead < 200_000, "read ${source.bytesRead} of ${packSize.toLong()} bytes")
         assertNull(TerrainAssets.chunk(guid, 40, 0, quads, spacing), "an unsculpted slot has no chunk")
         assertNull(TerrainAssets.chunk(guid, 3, 2, quads + 1, spacing), "other grid settings have no chunk")

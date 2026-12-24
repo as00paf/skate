@@ -27,7 +27,7 @@ class GlobalStateGuardTest {
 
         val error = assertThrows<AssertionError> { GlobalStateGuard().afterEach(context) }
 
-        assertTrue("leaky()" in error.message!! && "SIMPLE" in error.message!!, error.message)
+        assertTrue("leaky()" in error.message.orFail() && "SIMPLE" in error.message.orFail(), error.message)
         assertEquals(PhysicsBackend.BULLET, Physics3DFactory.defaultBackend)
     }
 

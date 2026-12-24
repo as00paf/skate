@@ -258,7 +258,7 @@ internal class VkFrameResources(
         buffers.flip(); offsets.flip()
         if (count > 0) vkCmdBindVertexBuffers(cmd, 0, buffers, offsets)
         if (indexed) {
-            val index = input.indexBuffer!!
+            val index = checkNotNull(input.indexBuffer) { "an indexed draw without an index buffer" }
             index.resolve(this)
             vkCmdBindIndexBuffer(cmd, index.boundBuffer, index.boundOffset, VK_INDEX_TYPE_UINT32)
         }

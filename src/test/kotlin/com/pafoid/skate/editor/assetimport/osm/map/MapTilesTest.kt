@@ -10,6 +10,7 @@ import com.pafoid.skate.editor.assetstore.CancelToken
 import com.pafoid.skate.editor.assetstore.HttpResult
 import com.pafoid.skate.editor.assetstore.StoreCancelledException
 import com.pafoid.skate.editor.settings.EditorSettings
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -117,12 +118,12 @@ class MapTilesTest {
     fun Client_SendsTheUserAgentAndServesFreshTilesFromTheCache() {
         val http = FakeHttp { _, _ -> ok(headers = mapOf("cache-control" to listOf("public, max-age=3600"))) }
         val c = client(http)
-        val first = c.fetch(source, key, CancelToken())!!
+        val first = c.fetch(source, key, CancelToken()).orFail()
         assertFalse(first.fromCache)
         assertEquals("https://tiles.example/planet/20261110/14/8297/5634.pbf", http.requests.single().first)
         assertEquals(OsmHttp.USER_AGENT, http.requests.single().second["User-Agent"])
         now = now.plusSeconds(3599)
-        assertTrue(c.fetch(source, key, CancelToken())!!.fromCache)
+        assertTrue(c.fetch(source, key, CancelToken()).orFail().fromCache)
         assertEquals(1, http.requests.size, "max-age honoured: no second request")
         now = now.plusSeconds(2)
         c.fetch(source, key, CancelToken())
@@ -154,7 +155,7 @@ class MapTilesTest {
         c.fetch(source, key, CancelToken())
         now = now.plusSeconds(61)
         http.respond = { _, _ -> HttpResult(304, ByteArray(0), mapOf("Cache-Control" to listOf("max-age=60"))) }
-        val again = c.fetch(source, key, CancelToken())!!
+        val again = c.fetch(source, key, CancelToken()).orFail()
         val headers = http.requests[1].second
         assertEquals("\"v1\"", headers["If-None-Match"])
         assertEquals("Mon, 10 Nov 2026 00:00:00 GMT", headers["If-Modified-Since"])
@@ -171,7 +172,7 @@ class MapTilesTest {
         c.fetch(source, key, CancelToken())
         now = now.plusSeconds(20)
         http.respond = { _, _ -> throw IOException("no network") }
-        val stale = c.fetch(source, key, CancelToken())!!
+        val stale = c.fetch(source, key, CancelToken()).orFail()
         assertTrue(stale.offline && c.isOffline)
         assertArrayEquals(byteArrayOf(4), stale.bytes)
         val other = TileKey(14, 1, 1)
@@ -179,7 +180,7 @@ class MapTilesTest {
         assertEquals(2, http.requests.size, "no request during the 30 s back-off")
         now = now.plusSeconds(31)
         http.respond = { _, _ -> ok() }
-        assertFalse(c.fetch(source, other, CancelToken())!!.offline)
+        assertFalse(c.fetch(source, other, CancelToken()).orFail().offline)
         assertFalse(c.isOffline)
     }
 
@@ -259,7 +260,7 @@ class MapTilesTest {
         assertNotNull(MapSettings.validate("https://tiles.example/{z}/{x}.png", "© Me"))
         assertNotNull(MapSettings.validate("https://tiles.example/{z}/{x}/{y}.png", "  "), "attribution is mandatory")
         assertNotNull(MapSettings.validate("ftp://tiles/{z}/{x}/{y}.png", "© Me"))
-        val raster = MapSettings.rasterSource("https://tiles.example/{z}/{x}/{y}.png", "© Example")!!
+        val raster = MapSettings.rasterSource("https://tiles.example/{z}/{x}/{y}.png", "© Example").orFail()
         assertEquals("© Example", raster.attribution)
         assertNull(MapSettings.rasterSource("https://tiles.example/{z}/{x}/{y}.png", null))
     }
@@ -270,7 +271,7 @@ class MapTilesTest {
         val http = FakeHttp { url, _ -> if (url.endsWith(".pbf")) ok(MvtFixtures.city()) else ok(tileJson.toByteArray()) }
         var settings = EditorSettings()
         val services = OsmMapServices({ settings }, http, File(dir, "svc"), clock)
-        val image = services.image(TileKey(16, 8297 * 4, 5634 * 4), CancelToken())!!
+        val image = services.image(TileKey(16, 8297 * 4, 5634 * 4), CancelToken()).orFail()
         assertEquals(512, image.width)
         assertEquals("https://tiles.example/p/14/8297/5634.pbf", http.requests.last().first, "z16 drawn from its z14 ancestor")
         assertEquals(TileSource.OPENFREEMAP_ATTRIBUTION, services.attribution())

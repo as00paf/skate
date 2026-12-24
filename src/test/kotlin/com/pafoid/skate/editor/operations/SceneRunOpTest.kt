@@ -4,13 +4,15 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.ecs.systems.InputSystem
 import com.pafoid.skate.engine.net.NetworkIdentity
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UITextInputComponent
 import com.pafoid.skate.engine.ui.gameSettingsFileIn
 import com.pafoid.skate.templates.EmptyTemplate
+import com.pafoid.skate.testing.orFail
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -70,10 +72,10 @@ class SceneRunOpTest {
         val result = run(buildJsonObject { put("frames", 3); put("dt", 0.5) })
         assertTrue(result is OpResult.Ok, "$result")
         val stats = (result as OpResult.Ok).data.jsonObject
-        assertEquals(scene.name, stats["scene"]!!.jsonPrimitive.content, "the default scene")
-        assertEquals(3, stats["frames"]!!.jsonPrimitive.int)
-        assertEquals("1.5", stats["simulatedSeconds"]!!.jsonPrimitive.content)
-        assertTrue(stats["gameObjects"]!!.jsonPrimitive.int >= 1, "$stats")
+        assertEquals(scene.name, stats.getValue("scene").jsonPrimitive.content, "the default scene")
+        assertEquals(3, stats.getValue("frames").jsonPrimitive.int)
+        assertEquals("1.5", stats.getValue("simulatedSeconds").jsonPrimitive.content)
+        assertTrue(stats.getValue("gameObjects").jsonPrimitive.int >= 1, "$stats")
 
         assertSame(scene, session.scenes.single(), "the open scene is not replaced")
         assertEquals(children, scene.children.toList(), "nor changed")
@@ -125,11 +127,15 @@ class SceneRunOpTest {
         try {
             val result = run(buildJsonObject { put("frames", 180); put("track", "Ball, Ground") })
             assertTrue(result is OpResult.Ok, "$result")
-            val tracked = (result as OpResult.Ok).data.jsonObject["tracked"]!!.jsonObject
-            val ballY = tracked["Ball"]!!.jsonArray[1].jsonPrimitive.float
+            val tracked = (result as OpResult.Ok).data.jsonObject.getValue("tracked").jsonObject
+            val ballY = tracked.getValue("Ball").jsonArray[1].jsonPrimitive.float
             assertTrue(ballY in 1.6f..2.2f, "the ball fell and rests on the ground, not through it: y = $ballY")
-            assertEquals(1f, tracked["Ground"]!!.jsonArray[1].jsonPrimitive.float, 1e-3f, "a static body stays")
-            assertEquals(6f, session.entity(scene, "Ball").getComponent<Transform>()!!.translation.y, "the session's scene did not move")
+            assertEquals(1f, tracked.getValue("Ground").jsonArray[1].jsonPrimitive.float, 1e-3f, "a static body stays")
+            assertEquals(
+                6f,
+                session.entity(scene, "Ball").requireComponent<Transform>().translation.y,
+                "the session's scene did not move",
+            )
             assertTrue(run(buildJsonObject { put("track", "Nobody") }) is OpResult.Failed, "an unknown tracked entity is refused")
         } finally {
             while (session.undoRedo.getUndoCount() > undoCount) session.undo()
@@ -187,11 +193,11 @@ class SceneRunOpTest {
         // restored scene. Without a restart x would end at 1.5.
         val result = run(buildJsonObject { put("frames", 3); put("dt", 0.5); put("track", "Restarter") })
         assertTrue(result is OpResult.Ok, "$result")
-        val tracked = (result as OpResult.Ok).data.jsonObject["tracked"]!!.jsonObject
-        val x = tracked["Restarter"]!!.jsonArray[0].jsonPrimitive.float
+        val tracked = (result as OpResult.Ok).data.jsonObject.getValue("tracked").jsonObject
+        val x = tracked.getValue("Restarter").jsonArray[0].jsonPrimitive.float
         assertTrue(x < 1f, "the scene went back to x = 0 and played on from there: x = $x")
         assertTrue(session.engine.logger.logs.any { "Restarted scene" in it.message }, "the run logs the restart")
-        val sessionX = session.entity(session.scenes.single(), "Restarter").getComponent<Transform>()!!.translation.x
+        val sessionX = session.entity(session.scenes.single(), "Restarter").requireComponent<Transform>().translation.x
         assertEquals(0f, sessionX, "the session's scene did not move")
     }
 
@@ -201,8 +207,8 @@ class SceneRunOpTest {
         val result = run(buildJsonObject { put("frames", 1) })
         assertTrue(result is OpResult.Ok, "$result")
         val play = session.playEngine()
-        val savesDir = play.savesDir!!
-        assertEquals(savesDir, play.engine.gameSaves!!.store.directory, "the engine saves in the run's folder")
+        val savesDir = play.savesDir.orFail()
+        assertEquals(savesDir, play.engine.gameSaves.orFail().store.directory, "the engine saves in the run's folder")
         assertTrue(File(savesDir, "cli27.sksave").isFile, "the script's save is there")
         val tmp = File(System.getProperty("java.io.tmpdir")).absolutePath
         assertTrue(savesDir.absolutePath.startsWith(tmp), savesDir.path)
@@ -254,16 +260,19 @@ class SceneRunOpTest {
         try {
             val result = run(buildJsonObject { put("frames", 60); put("clients", 2); put("latencyMs", 20) })
             assertTrue(result is OpResult.Ok, "$result")
-            val net = (result as OpResult.Ok).data.jsonObject["net"]!!.jsonObject
-            val checks = net["checks"]!!.jsonArray.map { it.jsonPrimitive.content }
-            assertTrue(net["passed"]!!.jsonPrimitive.boolean, "$checks")
+            val net = (result as OpResult.Ok).data.jsonObject.getValue("net").jsonObject
+            val checks = net.getValue("checks").jsonArray.map { it.jsonPrimitive.content }
+            assertTrue(net.getValue("passed").jsonPrimitive.boolean, "$checks")
             assertEquals(4, checks.size, "$checks")
             assertTrue(checks.all { it.startsWith("PASS") }, "$checks")
-            val peers = net["peers"]!!.jsonArray.map { it.jsonObject }
-            assertEquals(listOf("Host", "Client 1", "Client 2"), peers.map { it["name"]!!.jsonPrimitive.content })
-            val statuses = peers.map { it["status"]!!.jsonPrimitive.content }
+            val peers = net.getValue("peers").jsonArray.map { it.jsonObject }
+            assertEquals(
+                listOf("Host", "Client 1", "Client 2"),
+                peers.map { it.getValue("name").jsonPrimitive.content },
+            )
+            val statuses = peers.map { it.getValue("status").jsonPrimitive.content }
             assertEquals(listOf("hosting", "connected", "connected"), statuses)
-            assertTrue(peers.all { it["players"]!!.jsonPrimitive.int == 3 }, "$peers")
+            assertTrue(peers.all { it.getValue("players").jsonPrimitive.int == 3 }, "$peers")
             val logs = session.engine.logger.logs.map { it.message }
             listOf("[Host] ", "[Client 1] ", "[Client 2] ").forEach { prefix ->
                 val ran = logs.any { it.startsWith(prefix) && it.endsWith("PASS online script started") }
@@ -441,12 +450,14 @@ class SceneRunOpTest {
     @Test
     fun SceneRun_PlaysAnInputTimeline_StepsTheInputSystem_AndReportsUnknownActions() {
         if (!session.projects.hasProject()) create()
-        val input = session.playEngine().engine.systemManager.getSystem<com.pafoid.skate.engine.ecs.systems.InputSystem>()!!
+        val input = session.playEngine().engine.systemManager.getSystem<InputSystem>().orFail()
         val known = input.actionMap.names.first()
         val timeline = """[{"frame": 0, "action": "$known", "press": true}, {"frame": 1, "action": "NoSuchAction", "tap": true}]"""
         val result = run(buildJsonObject { put("frames", 2); put("input", timeline) })
         assertTrue(result is OpResult.Ok, "$result")
-        val unknown = (result as OpResult.Ok).data.jsonObject["unknownActions"]!!.jsonArray.map { it.jsonPrimitive.content }
+        val unknown =
+            (result as OpResult.Ok).data.jsonObject.getValue("unknownActions").jsonArray
+                .map { it.jsonPrimitive.content }
         assertEquals(listOf("NoSuchAction"), unknown)
         assertEquals(null, input.timeline, "the timeline stops with the run")
     }
@@ -454,7 +465,7 @@ class SceneRunOpTest {
     @Test
     fun SceneRun_GivesScriptsTheTimelinesActions() {
         if (!session.projects.hasProject()) create()
-        val action = session.engine.systemManager.getSystem<com.pafoid.skate.engine.ecs.systems.InputSystem>()!!.actionMap.names.first()
+        val action = session.engine.systemManager.getSystem<InputSystem>().orFail().actionMap.names.first()
         withScript("Reader", "function onUpdate(ctx, dt)\n  if ctx.input.isActionDown('$action') then error('saw $action') end\nend") {
             val quiet = run(buildJsonObject { put("frames", 3) })
             assertTrue(quiet is OpResult.Ok, "no timeline, no action: $quiet")

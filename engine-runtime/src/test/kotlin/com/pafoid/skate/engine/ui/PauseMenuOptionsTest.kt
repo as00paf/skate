@@ -1,7 +1,8 @@
 package com.pafoid.skate.engine.ui
 
 import com.pafoid.skate.engine.core.LoggerService
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -24,15 +25,17 @@ class PauseMenuOptionsTest {
         PauseMenuSystem(setFrozen = {}, options = options, settings = { store }).also { it.init(playingLevel()) }
 
     private fun row(system: PauseMenuSystem) =
-        PauseMenu.find(system.menu!!, PauseMenu.OPTION_PREFIX + mode.id)!!.getComponent<UIButtonComponent>()!!
+        PauseMenu.find(system.menu.orFail(), PauseMenu.OPTION_PREFIX + mode.id)
+            .orFail().requireComponent<UIButtonComponent>()
 
     @Test
     fun optionRow_SitsAfterLanguage_AndThePanelGrowsByOneRow() {
         val system = menu()
 
-        val names = PauseMenu.definition(system.menu!!).map { it.name }
+        val names = PauseMenu.definition(system.menu.orFail()).map { it.name }
         assertEquals(names.indexOf(PauseMenu.LANGUAGE) + 1, names.indexOf(PauseMenu.OPTION_PREFIX + mode.id))
-        val panel = PauseMenu.find(system.menu!!, PauseMenu.PANEL)!!.getComponent<UIElementComponent>()!!
+        val panel =
+            PauseMenu.find(system.menu.orFail(), PauseMenu.PANEL).orFail().requireComponent<UIElementComponent>()
         assertEquals(PauseMenu.PANEL_HEIGHT + PauseMenu.OPTION_ROW_HEIGHT, panel.height)
         assertEquals("mode.a", row(system).labelKey)
     }
@@ -41,7 +44,7 @@ class PauseMenuOptionsTest {
     fun click_CyclesSavesAndApplies() {
         val system = menu()
 
-        row(system).onClick!!()
+        row(system).onClick.orFail().invoke()
 
         assertEquals("b", applied.last())
         assertEquals("mode.b", row(system).labelKey)
@@ -62,8 +65,8 @@ class PauseMenuOptionsTest {
 
     @Test
     fun withoutOptions_TheMenuIsUnchanged_AndOptionsMatchAcrossHosts() {
-        assertEquals(PauseMenu.definition(PauseMenu.create()), PauseMenu.definition(menu(GameOptions()).menu!!))
-        assertEquals(PauseMenu.definition(menu().menu!!), PauseMenu.definition(menu().menu!!))
+        assertEquals(PauseMenu.definition(PauseMenu.create()), PauseMenu.definition(menu(GameOptions()).menu.orFail()))
+        assertEquals(PauseMenu.definition(menu().menu.orFail()), PauseMenu.definition(menu().menu.orFail()))
     }
 
     @Test

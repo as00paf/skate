@@ -5,7 +5,8 @@ import com.pafoid.skate.engine.assets.pack.PackedStrings
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.systems.SystemManager
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -54,9 +55,9 @@ class GameLocaleTest {
 
     private fun clickLanguage() {
         step(UiInputFrame(cancel = true, pause = true))
-        val go = PauseMenu.find(pause.menu!!, PauseMenu.LANGUAGE)!!
-        val r = go.getComponent<UIElementComponent>()!!.rect
-        val s = pause.menu!!.getComponent<UICanvasComponent>()!!.scale
+        val go = PauseMenu.find(pause.menu.orFail(), PauseMenu.LANGUAGE).orFail()
+        val r = go.requireComponent<UIElementComponent>().rect
+        val s = pause.menu.orFail().requireComponent<UICanvasComponent>().scale
         val x = (r.x + r.w / 2f) * s
         val y = (r.y + r.h / 2f) * s
         step(UiInputFrame(x, y))

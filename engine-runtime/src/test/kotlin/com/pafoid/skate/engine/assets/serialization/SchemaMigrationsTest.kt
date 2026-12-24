@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.assets.serialization
 
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.testing.orFail
 import kotlinx.serialization.json.*
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
@@ -15,8 +16,8 @@ class SchemaMigrationsTest {
             """{"schema": 3, "name": "BeforeAst99", "components": [], "children": []}""")) {
             val e = assertThrows(OutdatedSchemaException::class.java) { serializer.decodeFile<Scene>(FileKind.SCENE, old) }
             assertEquals(FileKind.SCENE, e.kind)
-            assertTrue(e.message!!.contains("older Skate version"), e.message)
-            assertTrue(e.message!!.contains("Recreate"), e.message)
+            assertTrue(e.message.orFail().contains("older Skate version"), e.message)
+            assertTrue(e.message.orFail().contains("Recreate"), e.message)
         }
     }
 
@@ -54,8 +55,8 @@ class SchemaMigrationsTest {
     fun Migration_V0ToV1_StampsSchemaWithoutChangingContent() {
         val root = buildJsonObject { put("a", 1) }
         val out = SchemaMigrations().upgrade(FileKind.GAME_MODULE, root, target = 1)
-        assertEquals(1, out["schema"]!!.jsonPrimitive.int)
-        assertEquals(1, out["a"]!!.jsonPrimitive.int)
+        assertEquals(1, out["schema"].orFail().jsonPrimitive.int)
+        assertEquals(1, out["a"].orFail().jsonPrimitive.int)
     }
 
     @Test
@@ -68,7 +69,7 @@ class SchemaMigrationsTest {
         )
         val out = m.upgrade(FileKind.PREFAB, JsonObject(emptyMap()), target = 2)
         assertEquals(2, m.schemaOf(out))
-        assertEquals(true, out["v2"]!!.jsonPrimitive.boolean)
+        assertEquals(true, out["v2"].orFail().jsonPrimitive.boolean)
     }
 
     @Test
@@ -80,7 +81,8 @@ class SchemaMigrationsTest {
     @Test
     fun Migration_EncodeFileStampsSchemaAndRoundTrips() {
         val text = serializer.encodeFile(FileKind.SCENE, Scene("S"))
-        assertEquals(FileKind.SCENE.currentSchema, serializer.json.parseToJsonElement(text).jsonObject["schema"]!!.jsonPrimitive.int)
+        val schema = serializer.json.parseToJsonElement(text).jsonObject["schema"].orFail()
+        assertEquals(FileKind.SCENE.currentSchema, schema.jsonPrimitive.int)
         assertEquals("S", serializer.decodeFile<Scene>(FileKind.SCENE, text).name)
     }
 }

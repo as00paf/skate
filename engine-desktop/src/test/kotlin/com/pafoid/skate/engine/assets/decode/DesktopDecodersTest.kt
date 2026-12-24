@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.assets.decode.desktop.AwtFontSource
 import com.pafoid.skate.engine.assets.decode.desktop.DesktopAudioDecoder
 import com.pafoid.skate.engine.assets.decode.desktop.StbImageDecoder
 import com.pafoid.skate.engine.render.ui.SdfGenerator
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -16,25 +17,25 @@ import kotlin.math.ceil
 
 class DesktopDecodersTest {
     private val png = File("src/main/resources/textures/lightbulb.png")
-    private val webp = File(javaClass.getResource("/webp/sample_lossless.webp")!!.toURI())
+    private val webp = File(javaClass.getResource("/webp/sample_lossless.webp").orFail().toURI())
 
     private fun direct(bytes: ByteArray) = ByteBuffer.allocateDirect(bytes.size).put(bytes).flip()
 
     @Test
     fun Stb_DecodesFilesAndMemory_FallsBackToWebP_AndLeavesTheInputAlone() {
         val stb = StbImageDecoder()
-        val file = stb.decodeFile(png.path)!!
+        val file = stb.decodeFile(png.path).orFail()
         val encoded = direct(png.readBytes())
-        val memory = stb.decode(encoded)!!
+        val memory = stb.decode(encoded).orFail()
         assertEquals(0, encoded.position())
         assertEquals(file.width * file.height * 4, memory.pixels.remaining())
         assertEquals(4, memory.channels)
         assertEquals(file.pixels, memory.pixels)
-        val own = stb.decodeFile(png.path, channels = 0)!!
+        val own = stb.decodeFile(png.path, channels = 0).orFail()
         assertTrue(own.channels in 1..4)
         listOf(file, memory, own).forEach { stb.free(it.pixels) }
 
-        val w = stb.decodeFile(webp.path)!!
+        val w = stb.decodeFile(webp.path).orFail()
         assertEquals(4, w.channels)
         stb.free(w.pixels)
         assertNull(stb.decodeFile(webp.path, channels = 3), "WebP decodes to RGBA only")
@@ -50,8 +51,8 @@ class DesktopDecodersTest {
         assertTrue(stroke.bitsPerSample in setOf(8, 16))
         assertTrue(stroke.durationInSeconds in 0.05f..3f, "${stroke.durationInSeconds}")
 
-        val mp3 = File(javaClass.getResource("/audio/tone-mono-22k-mpeg2.mp3")!!.toURI())
-        val music = File("assets/Sounds/Music").listFiles { f -> f.extension == "mp3" }!!.first()
+        val mp3 = File(javaClass.getResource("/audio/tone-mono-22k-mpeg2.mp3").orFail().toURI())
+        val music = File("assets/Sounds/Music").listFiles { f -> f.extension == "mp3" }.orFail().first()
         audio.openStream(music.path, mono = true).use { stream ->
             assertEquals(1, stream.channels)
             assertTrue(stream.read(ShortArray(4096)) > 0)

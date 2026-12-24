@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.render.rhi.vulkan
 import com.pafoid.skate.engine.assets.loaders.ShaderLoader
 import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
 import com.pafoid.skate.engine.render.shader.ShaderFeature
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -19,7 +20,9 @@ class EngineShadersVulkanTest {
         assumeTrue(shaderc(), "shaderc native library unavailable")
         val device = FakeRhiDevice()
         val loader = ShaderLoader(device = { device })
-        val files = File("assets/Shaders").listFiles { f -> f.extension == "glsl" && f.readText().contains("#type") }!!
+        val files = File("assets/Shaders")
+            .listFiles { f -> f.extension == "glsl" && f.readText().contains("#type") }
+            .orFail()
         assertTrue(files.size >= 15, "found ${files.size} shaders")
         for (f in files.sortedBy { it.name }) loader.loadShader("/shaders/${f.name}")
         loader.loadShader("/shaders/shadow.glsl", setOf(ShaderFeature.ALPHA_TEST.name))

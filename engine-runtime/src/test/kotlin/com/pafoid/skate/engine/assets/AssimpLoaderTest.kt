@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.assets
 
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -37,6 +38,6 @@ class AssimpLoaderTest {
         }
         assertTrue(hasWeights, "Mesh should have at least some non-zero weights")
         
-        assertTrue(model.skeleton!!.boneCount > 0, "Skeleton should have bones")
+        assertTrue(model.skeleton.orFail().boneCount > 0, "Skeleton should have bones")
     }
 }

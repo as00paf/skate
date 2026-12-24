@@ -17,6 +17,7 @@ import com.pafoid.skate.engine.terrain.StampMode
 import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.engine.terrain.TerrainStamp
 import com.pafoid.skate.testing.GpuTest
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -37,7 +38,7 @@ class VulkanOceanParityGpuTest {
     private fun Engine.draws() = renderer.renderResources.renderPasses.water.ocean.drawsIssued
 
     private fun Engine.addIsland() {
-        val scene = sceneManager.currentScene!!
+        val scene = sceneManager.currentScene.orFail()
         val terrain = TerrainComponent(
             sizeMetres = 128f, chunkQuads = 32, heightScaleMetres = 30f, recipe = TerrainPreset.ISLAND.recipe(),
             streaming = TerrainStreaming.OFF,
@@ -48,7 +49,7 @@ class VulkanOceanParityGpuTest {
     }
 
     private fun Engine.addOcean() {
-        val scene = sceneManager.currentScene!!
+        val scene = sceneManager.currentScene.orFail()
         val o = OceanComponent(seaLevel = 0f).also { ocean = it }
         scene.addChild(GameObject("Ocean").addComponent(o))
         for (features in listOf(setOf(ShaderFeature.OCEAN), setOf(ShaderFeature.OCEAN, ShaderFeature.PICKING))) {
@@ -69,7 +70,9 @@ class VulkanOceanParityGpuTest {
         ParityView("pool-cut", MAIN, passes) { e ->
             state += e.draws()
             val pool = WaterComponent(sizeX = 24f, sizeZ = 12f, depth = 3f, cutsOcean = true)
-            e.sceneManager.currentScene!!.addChild(GameObject("Pool").addComponent(Transform(Vector3f(1072f, -1f, 25f), rotation = Vector3f(0f, 30f, 0f))).addComponent(pool))
+            val placed = Transform(Vector3f(1072f, -1f, 25f), rotation = Vector3f(0f, 30f, 0f))
+            val poolObject = GameObject("Pool").addComponent(placed).addComponent(pool)
+            e.sceneManager.currentScene.orFail().addChild(poolObject)
             e.update(1f / 60f)
             e.look(eye, at)
         },
