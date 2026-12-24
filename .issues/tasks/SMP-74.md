@@ -1,6 +1,6 @@
 id: SMP-74
 title: FpsArenaGameTest.StandingBeginner_ClearsTheFirstWave fails now and then in CI
-status: doing
+status: done
 priority: P1
 assignee: skate-samples
 deps: 
