@@ -169,17 +169,24 @@ class ProjectLifecycle(
         reportFileResult(session.run(ProjectFileOps.create, args), path, "create")
     }
 
-    override fun renameFile(path: String, newName: String) {
+    private fun changeFile(path: String, change: () -> Unit) {
+        val changed = File(path).absoluteFile.normalize()
+        val holdsOpenScene = engine.sceneManager.openScenes
+            .any { (it.prefabSource?.file ?: it.sourceFile)?.absoluteFile?.normalize()?.startsWith(changed) == true }
+        if (holdsOpenScene) EditorViews.play.afterStop(change) else change()
+    }
+
+    override fun renameFile(path: String, newName: String) = changeFile(path) {
         val args = ProjectFileOps.Rename(ProjectFileOps.Target(path), newName)
         reportFileResult(session.run(ProjectFileOps.rename, args), path, "rename")
     }
 
-    override fun moveFile(path: String, targetDir: String) {
+    override fun moveFile(path: String, targetDir: String) = changeFile(path) {
         val args = ProjectFileOps.Move(ProjectFileOps.Target(path), ProjectFileOps.Target(targetDir))
         reportFileResult(session.run(ProjectFileOps.move, args), path, "move")
     }
 
-    override fun deleteFile(path: String) {
+    override fun deleteFile(path: String) = changeFile(path) {
         reportFileResult(session.run(ProjectFileOps.delete, ProjectFileOps.Target(path)), path, "delete")
     }
 

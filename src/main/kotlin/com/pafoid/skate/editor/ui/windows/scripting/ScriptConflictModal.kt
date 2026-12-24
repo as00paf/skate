@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.ui.windows.scripting
 
 import com.pafoid.skate.editor.imgui.EditorModal
 import com.pafoid.skate.editor.imgui.FooterButton
+import com.pafoid.skate.editor.imgui.ModalPriority
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.scripting.ScriptConflicts
@@ -13,6 +14,8 @@ class ScriptConflictModal(strings: StringManager, private val conflicts: ScriptC
     override val titleKey = "dialog.script_conflict.title"
 
     override val wantsOpen: Boolean get() = conflicts.current != null
+
+    override val priority = ModalPriority.CONFLICT
 
     override fun content() {
         val document = conflicts.current?.document ?: return

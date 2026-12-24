@@ -3,6 +3,11 @@ package com.pafoid.skate.editor.imgui
 import com.pafoid.skate.editor.automation.UiNode
 import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.events.EditorError
+import com.pafoid.skate.editor.systems.CloseGuard
+import com.pafoid.skate.editor.systems.CloseTarget
+import com.pafoid.skate.editor.systems.UnsavedAsset
+import com.pafoid.skate.editor.systems.UnsavedAssetRegistry
+import com.pafoid.skate.editor.systems.UnsavedKind
 import com.pafoid.skate.editor.ui.windows.project.ProjectWizardWindow
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
@@ -23,6 +28,11 @@ class ErrorOverFormTest {
     private val events = EventSystem()
     private val wizard = ProjectWizardWindow(Engine())
     private val errors = ErrorDialog(events, keyStrings(mutableListOf()))
+    private val unsaved = UnsavedAssetRegistry().also {
+        it.register { listOf(UnsavedAsset(UnsavedKind.SCENE, "Main.scene", "Main", save = {})) }
+    }
+    private val guard = CloseGuard(unsaved)
+    private val question = UnsavedAssetsModal(keyStrings(mutableListOf()), guard, CloseGuard(UnsavedAssetRegistry()))
 
     @BeforeEach
     fun watch() {
@@ -38,6 +48,7 @@ class ErrorOverFormTest {
         ImGuiTestHarness.frame {
             wizard.imgui()
             errors.render()
+            question.render()
         }
         UiProbe.endFrame()
         return UiProbe.lastFrame.filter { it.node.matchesKey(UiNode.MODAL) }.flatMap { it.scope.last().keys }
@@ -61,7 +72,22 @@ class ErrorOverFormTest {
         assertEquals(name, wizard.wizard.projectName)
     }
 
+    @Test
+    fun UnsavedChanges_AreAskedAboutOverTheForm_AndCancelLeadsBackToIt() {
+        wizard.isOpen.set(true)
+        repeat(3) { shown() }
+
+        guard.request(CloseTarget.PROJECT) {}
+        repeat(3) { shown() }
+        repeat(4) { assertEquals(listOf(QUESTION), shown()) }
+
+        guard.cancel()
+        repeat(3) { shown() }
+        repeat(4) { assertEquals(listOf(FORM), shown()) }
+    }
+
     private companion object {
+        const val QUESTION = "dialog.unsaved_assets.title"
         const val FORM = "wizard.project.title"
         const val ERROR = "error.create_project.title"
     }
