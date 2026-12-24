@@ -212,8 +212,9 @@ in `GlesFeatures`; `caps.backend` reads `OpenGL ES 3.0` on that path. The emulat
 - **The emulator** (measured 2026-12-13): GL ES 3.0 with `EXT_color_buffer_float` (RGBA16F targets), ASTC and ETC2,
   no depth clamp extension, no timer queries.
 - **Tests.** On the desktop, `GlesDevice.create(api, withoutExtensions, forceEs30 = true)` takes the 3.0 path on the
-  driver's 3.2 context. `GlesShowcaseParityGpuTest` renders every QA-16 view on the bare 3.0 path (no extension at
-  all) and matches GL 3.3 as closely as the 3.2 path does (report in `build/and10/`). On the emulator,
+  driver's 3.2 context. `GlesShowcaseParityGpuTest` renders `main-scene`, the overview and the lights, shadows and
+  materials areas on the bare 3.0 path (no extension at all) and matches GL 3.3 as closely as the 3.2 path does (report
+  in `build/and10/`); the other views use nothing that differs there (VK-27). On the emulator,
   `GlesBackendDeviceTest` runs the real `GlesDevice` on the device's driver through `AndroidGlesApi`: it compiles
   every engine shader, renders a scene with known texels, and renders it again after a real EGL context loss. The
   instrumented tests compile the RHI, GL ES backend and shader preprocessor from the engine's sources until the

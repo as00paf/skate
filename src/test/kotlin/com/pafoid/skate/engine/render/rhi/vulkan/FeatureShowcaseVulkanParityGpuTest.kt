@@ -14,9 +14,9 @@ class FeatureShowcaseVulkanParityGpuTest {
     private val views get() = showcase.views
 
     internal fun tolerance(view: ParityView): FrameDiff.Tolerance = when (view.name) {
-        "main-post-all" -> VulkanPostProcessParityGpuTest.SSAO_TOLERANCE
-        "showcase-physics" -> VulkanOverlayParityGpuTest.DEBUG_TOLERANCE
-        else -> VulkanGeometryParityGpuTest.TOLERANCE
+        "main-post-all" -> SSAO_TOLERANCE
+        "showcase-physics" -> DEBUG_TOLERANCE
+        else -> BackendParityHarness.TOLERANCE
     }
 
     @Test
@@ -40,5 +40,10 @@ class FeatureShowcaseVulkanParityGpuTest {
         val (report, failures) = harness.compare("QA-16 full-frame parity (every pass)", views, gl, vk, ::tolerance)
         assertTrue(failures.isEmpty(), "views outside tolerance: $failures\n$report")
         BackendParityHarness.assertNoValidationErrorsSince(errorsBefore)
+    }
+
+    private companion object {
+        val SSAO_TOLERANCE = FrameDiff.Tolerance(maxMean = 0.25, channel = 16, minShareWithin = 0.99)
+        val DEBUG_TOLERANCE = FrameDiff.Tolerance(maxMean = 0.25, channel = 2, minShareWithin = 0.998)
     }
 }
