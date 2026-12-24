@@ -4,7 +4,10 @@ import com.pafoid.skate.engine.assets.data.Shader
 import com.pafoid.skate.engine.render.rhi.RhiCommandList
 import com.pafoid.skate.engine.render.rhi.RhiTexture
 
-/** The textures `cloud_density.glsl` cuts the clouds from; the flat layer needs no [detail]. [fade]: see [SeededTextures]. */
+/**
+ * The textures `cloud_density.glsl` cuts the clouds from; the flat layer needs no [detail]. [fade]: see
+ * [SeededTextures].
+ */
 internal class CloudMarchMaps(
     private val weather: RhiTexture,
     private val shape: RhiTexture,

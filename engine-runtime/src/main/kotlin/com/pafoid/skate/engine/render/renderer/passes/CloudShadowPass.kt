@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.render.renderer.passes
 import com.pafoid.skate.engine.assets.data.Shader
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneSun
+import com.pafoid.skate.engine.ecs.components.DirectionalLightComponent
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.getComponent
@@ -64,15 +65,18 @@ class CloudShadowPass(
         val maps = if (tier == CloudTier.OFF) null else march.maps(clouds, tier)
         val program = maps?.let { shader(tier) }
         val pipeline = program?.let { pipelines.get(it, quad.get().layout) }
-        if (maps == null || pipeline == null) return
-
-        uniforms.drift(clouds, scene.getComponent<EnvironmentComponent>()?.takeIf { it.enabled })
-        cameraManager.transform.worldMatrix.getTranslation(eye)
-        grid.fit(eye, towards(sun, toSun), clouds.altitude, uniforms.wind)
-        if (grid.daylight <= 0f) return
+        if (maps == null || pipeline == null || !fit(scene, clouds, sun)) return
         val map = target ?: device().createRenderTarget(MAP).also { target = it }
         draw(map, program, pipeline, clouds, maps)
         shadow.publish(map.colorTexture(0), grid, clouds, uniforms.wind)
+    }
+
+    /** False at night: nothing to shade. */
+    private fun fit(scene: Scene, clouds: CloudLayerComponent, sun: DirectionalLightComponent): Boolean {
+        uniforms.drift(clouds, scene.getComponent<EnvironmentComponent>()?.takeIf { it.enabled })
+        cameraManager.transform.worldMatrix.getTranslation(eye)
+        grid.fit(eye, towards(sun, toSun), clouds.altitude, uniforms.wind)
+        return grid.daylight > 0f
     }
 
     private fun draw(

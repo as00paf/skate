@@ -100,7 +100,10 @@ class RenderGraphInfoTest {
         val io = info.passes.associate { it.id to (it.reads to it.writes) }
         assertEquals(emptyList<String>() to listOf(SHADOW_MAP, LOCAL_SHADOW_MAP), io["ShadowPass"])
         assertEquals(emptyList<String>() to listOf(PICKING_IDS), io["PickingPass"])
-        assertEquals(listOf(SHADOW_MAP, LOCAL_SHADOW_MAP, CLOUD_SHADOW_MAP) to listOf(SCENE_COLOR, SCENE_DEPTH), io["GeometryPass"])
+        assertEquals(
+            listOf(SHADOW_MAP, LOCAL_SHADOW_MAP, CLOUD_SHADOW_MAP) to listOf(SCENE_COLOR, SCENE_DEPTH),
+            io["GeometryPass"],
+        )
         assertEquals(
             listOf(SHADOW_MAP, LOCAL_SHADOW_MAP, CLOUD_SHADOW_MAP, SCENE_COLOR, SCENE_DEPTH) to
                 listOf(SCENE_COLOR, SCENE_DEPTH),
@@ -136,7 +139,8 @@ class RenderGraphInfoTest {
         assertEquals("ShadowPass", shadow.id)
         assertTrue(shadow.writes.isEmpty())
         // Geometry still declares its shadow inputs: the window shows them as "no writer".
-        assertEquals(listOf(SHADOW_MAP, LOCAL_SHADOW_MAP, CLOUD_SHADOW_MAP), info.passes.first { it.id == "GeometryPass" }.reads)
+        val geometry = info.passes.first { it.id == "GeometryPass" }
+        assertEquals(listOf(SHADOW_MAP, LOCAL_SHADOW_MAP, CLOUD_SHADOW_MAP), geometry.reads)
     }
 
     @Test
@@ -154,8 +158,9 @@ class RenderGraphInfoTest {
     fun ShadowPassDeclaredLast_StillRunsBeforeItsReaders() {
         val passes = realPasses()
         val moved = passes.drop(1) + passes.first()
+        val first = listOf("CloudShadowPass", "PickingPass", "ShadowPass")
         val info = graphOf(moved).info()
-        assertEquals(listOf("PickingPass", "ShadowPass") + passes.drop(2).map { it.name }, info.passes.map { it.id })
+        assertEquals(first + passes.drop(3).map { it.name }, info.passes.map { it.id })
         assertTrue(info.problems.isEmpty())
     }
 
@@ -234,7 +239,7 @@ class RenderGraphInfoTest {
 
         graph.addPass(Pass("Extra"))
         assertNewVersion("pass added")
-        assertEquals(16, last.passes.size)
+        assertEquals(passes.size + 1, last.passes.size)
 
         passes.first { it.name == "ShadowPass" }.isEnabled = true
         assertSame(last, graph.info())

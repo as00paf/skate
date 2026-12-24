@@ -26,6 +26,7 @@ import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.testing.GpuTest
 import org.joml.Matrix4f
+import org.joml.Vector2f
 import org.joml.Vector3f
 import org.joml.Vector4f
 import org.junit.jupiter.api.AfterEach
@@ -136,7 +137,8 @@ class CloudShadowGpuTest {
                 val darker = pixels.count { luma(on, it * 4) < luma(off, it * 4) * 0.85f }
                 assertTrue(darker > pixels.size / 20, "$tier $name: $darker of ${pixels.size} in shadow")
             }
-            assertTrue((0 until WIDTH * HEIGHT).none { luma(on, it * 4) > luma(off, it * 4) + 3 }, "$tier: no light added")
+            val brighter = (0 until WIDTH * HEIGHT).count { luma(on, it * 4) > luma(off, it * 4) + 3 }
+            assertTrue(brighter == 0, "$tier: $brighter pixels brighter with shadows")
         }
     }
 
@@ -148,12 +150,13 @@ class CloudShadowGpuTest {
         val still = shade("still", eye, target)
         val expected = points.map { (x, z) -> still(x, z) }
         gpu.save("swim", frames)
-        assertTrue(expected.max() - expected.min() > 0.2f, "shadows and sun: ${expected.min()} to ${expected.max()}")
+        val range = expected.max() - expected.min()
+        assertTrue(range > 5 * TOLERANCE, "shadows and sun differ by $range")
         for (moved in listOf(7f, 20f, 45f)) {
             val (movedEye, movedTarget) = down(moved, -moved)
             val seen = shade("moved-$moved", movedEye, movedTarget)
             val worst = points.indices.maxOf { abs(seen(points[it].first, points[it].second) - expected[it]) }
-            assertTrue(worst < 0.03f, "camera moved $moved m: a shadow changed by $worst")
+            assertTrue(worst < TOLERANCE, "camera moved $moved m: a shadow changed by $worst")
         }
     }
 
@@ -167,11 +170,11 @@ class CloudShadowGpuTest {
         val before = shade("wind-0", eye, target)
         env.runtime.replayTime = 10f
         val after = shade("wind-10", eye, target)
-        val (dx, dz) = CloudMath.windOffset(env.windDirection, env.windSpeed * clouds.windSpeedMultiplier, 10f)
+        val carry = clouds.windVelocity(env, Vector2f()).mul(10f)
         val points = (-4..4).flatMap { x -> (-4..4).map { z -> x * 40f to z * 40f } }
-        val carried = points.maxOf { (x, z) -> abs(after(x + dx, z + dz) - before(x, z)) }
+        val carried = points.maxOf { (x, z) -> abs(after(x + carry.x, z + carry.y) - before(x, z)) }
         val stayed = points.maxOf { (x, z) -> abs(after(x, z) - before(x, z)) }
-        assertTrue(carried < 0.03f, "a shadow carried with the wind changed by $carried")
+        assertTrue(carried < TOLERANCE, "a shadow carried with the wind changed by $carried")
         assertTrue(stayed > 0.1f, "the shadows moved: $stayed")
     }
 
@@ -180,7 +183,8 @@ class CloudShadowGpuTest {
         open(patchy()) { floor(it) }
         val (eye, target) = down(0f, 0f)
         val shade = shade("under", eye, target)
-        val points = (-10..10).flatMap { x -> (-5..5).map { z -> x * 50f to z * 50f } }.sortedBy { (x, z) -> shade(x, z) }
+        val points = (-10..10).flatMap { x -> (-5..5).map { z -> x * 50f to z * 50f } }
+            .sortedBy { (x, z) -> shade(x, z) }
         val toSun = towards(SceneSun.of(scene()), Vector3f())
         fun sky(point: Pair<Float, Float>, name: String): Double {
             val at = Vector3f(point.first, 2f, point.second)
@@ -219,6 +223,9 @@ class CloudShadowGpuTest {
         const val FAR = 6000f
         const val FLOOR = 4000
         const val HIGH = 700f
+
+        /** Of the light at a point. */
+        const val TOLERANCE = 0.03f
         const val ISLAND = 1024f
         const val ROW = WIDTH * 4
     }

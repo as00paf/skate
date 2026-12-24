@@ -46,12 +46,13 @@ internal class CloudUniforms(private val cameraManager: CameraManager) {
 
     /** How far the wind has carried the clouds: [wind]. */
     fun drift(clouds: CloudLayerComponent, env: EnvironmentComponent?) {
-        val time = env?.runtime?.renderTime() ?: 0f
-        val direction = (if (clouds.followWind && env != null) env.windDirection else 0f) + clouds.windDirectionOffset
-        val speed = (if (clouds.followWind) env?.windSpeed ?: 0f else 1f) * clouds.windSpeedMultiplier
-        val (dx, dz) = CloudMath.windOffset(direction, speed, time)
-        wind.set(-dx, -dz)
-        evolution.set(dx, dz).mul(clouds.evolutionSpeed)
+        if (env == null) {
+            wind.zero()
+            evolution.zero()
+        } else {
+            clouds.motion.at(clouds, env, wind, evolution)
+            wind.negate()
+        }
     }
 
     /** Where the clouds are (`cloud_density.glsl`), after [drift]. */

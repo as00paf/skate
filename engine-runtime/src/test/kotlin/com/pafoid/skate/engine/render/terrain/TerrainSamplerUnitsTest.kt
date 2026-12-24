@@ -35,7 +35,10 @@ class TerrainSamplerUnitsTest {
     /** The sampler uniforms of terrain.glsl (and lighting.glsl) by GLSL type. */
     private val arrays = listOf(Uniforms.TERRAIN_SPLAT_0, Uniforms.TERRAIN_SPLAT_1, Uniforms.TERRAIN_ALBEDO, Uniforms.TERRAIN_NORMAL, Uniforms.TERRAIN_ORM)
     private val shadows = listOf(Uniforms.CASCADE_SHADOW_MAP, Uniforms.LOCAL_SHADOW_MAP)
-    private val planar = listOf(Uniforms.TERRAIN_MACRO, Uniforms.TERRAIN_TRAIL_FIELD, Uniforms.ENV_PREFILTERED, Uniforms.ENV_SKY, Uniforms.ENV_BRDF_LUT, Uniforms.CLOUD_SHADOW_MAP)
+    private val planar = listOf(
+        Uniforms.TERRAIN_MACRO, Uniforms.TERRAIN_TRAIL_FIELD, Uniforms.ENV_PREFILTERED, Uniforms.ENV_SKY,
+        Uniforms.ENV_BRDF_LUT, Uniforms.CLOUD_SHADOW_MAP,
+    )
 
     private fun recordingShader(into: MutableMap<String, Int>): Shader = mockk<Shader>(relaxed = true).also { s ->
         every { s.uploadInt(any(), any()) } answers { into[firstArg()] = secondArg() }

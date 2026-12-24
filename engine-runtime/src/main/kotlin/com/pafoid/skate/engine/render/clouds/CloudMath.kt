@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.render.clouds
 
+import org.joml.Vector2f
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -93,11 +94,10 @@ object CloudMath {
     /** Fraction of the clouds left at distance [t] along the view ray, fading to nothing at [FADE_DISTANCE]. */
     fun distanceFade(t: Float): Float = 1f - smoothstep(FADE_DISTANCE * 0.3f, FADE_DISTANCE, t)
 
-    /** Drift of the cloud field after [time] seconds of wind blowing towards [directionDeg] at [speed] m/s (x, z). */
-    fun windOffset(directionDeg: Float, speed: Float, time: Float): Pair<Float, Float> {
+    /** Metres per second along x and z of a wind blowing towards [directionDeg] at [speed] m/s. */
+    fun windVelocity(directionDeg: Float, speed: Float, out: Vector2f): Vector2f {
         val r = Math.toRadians(directionDeg.toDouble())
-        val d = speed * time
-        return (sin(r) * d).toFloat() to (cos(r) * d).toFloat()
+        return out.set((sin(r) * speed).toFloat(), (cos(r) * speed).toFloat())
     }
 
     fun smoothstep(edge0: Float, edge1: Float, x: Float): Float {

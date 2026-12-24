@@ -40,7 +40,7 @@ class SurfaceMarksPass(
         RenderResourceIds.SHADOW_MAP, RenderResourceIds.LOCAL_SHADOW_MAP, RenderResourceIds.CLOUD_SHADOW_MAP,
         RenderResourceIds.SCENE_COLOR, RenderResourceIds.SCENE_DEPTH,
     )
-    override val optionalInputs: Set<String> = 
+    override val optionalInputs: Set<String> =
         setOf(RenderResourceIds.SHADOW_MAP, RenderResourceIds.LOCAL_SHADOW_MAP, RenderResourceIds.CLOUD_SHADOW_MAP)
     override val outputs: Set<String> = setOf(RenderResourceIds.SCENE_COLOR)
     override val description: String = "Renders tyre marks and bullet holes on the scene's surfaces"

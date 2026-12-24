@@ -166,10 +166,11 @@ class CloudMarchPass(
         val volumetric = tier == CloudTier.VOLUMETRIC
         val ready = textures.request(clouds.seed) and (!volumetric || volume.request(clouds.seed))
         val weather = if (ready) weatherOf(clouds, weatherTexture) ?: textures.weather else null
-        val shape = if (volumetric) volume.shape else textures.detail
+        val detail = volume.detail.takeIf { volumetric }
+        val shape = if (volumetric) volume.shape.takeIf { detail != null } else textures.detail
         if (weather == null || shape == null) return null
-        if (!volumetric) return CloudMarchMaps(weather, shape, null, textures.fade())
-        return volume.detail?.let { CloudMarchMaps(weather, shape, it, minOf(textures.fade(), volume.fade())) }
+        val fade = if (volumetric) minOf(textures.fade(), volume.fade()) else textures.fade()
+        return CloudMarchMaps(weather, shape, detail, fade)
     }
 
     private fun uploadMarch(program: Shader, work: Work) {

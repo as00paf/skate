@@ -55,14 +55,16 @@ internal class CloudFrame {
 
     /**
      * Whether this frame can reuse the clouds of [previous]: neither the camera nor the time jumped, and the clouds
-     * have the same shape. Light, coverage and density may change: the resolve keeps up with them.
+     * have the same shape. A layer that rises slowly (a weather transition), light, coverage and density may change:
+     * the resolve keeps up with them.
      */
     fun continues(previous: CloudFrame): Boolean =
         cameraPosition.distanceSquared(previous.cameraPosition) <= CUT_METRES * CUT_METRES &&
             forward.dot(previous.forward) >= CUT_COSINE &&
             abs(time - previous.time) <= CUT_SECONDS &&
             seed == previous.seed && weatherMap == previous.weatherMap &&
-            altitude == previous.altitude && thickness == previous.thickness && shapeScale == previous.shapeScale
+            abs(altitude - previous.altitude) <= CUT_LAYER_METRES &&
+            abs(thickness - previous.thickness) <= CUT_LAYER_METRES && shapeScale == previous.shapeScale
 }
 
 /** The clouds one camera has gathered over its last frames, in two targets that take turns. */
@@ -158,5 +160,6 @@ internal fun cloudTargetDesc(width: Int, height: Int) = RenderTargetDesc(
 )
 
 private const val CUT_METRES = 50f
+private const val CUT_LAYER_METRES = 5f
 private const val CUT_COSINE = 0.866f
 private const val CUT_SECONDS = 1f

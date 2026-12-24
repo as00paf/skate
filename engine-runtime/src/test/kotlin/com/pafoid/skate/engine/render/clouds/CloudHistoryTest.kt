@@ -22,7 +22,8 @@ class CloudHistoryTest {
         assertFalse(frame { cameraPosition.set(0f, 0f, 80f) }.continues(before))
         assertFalse(frame { forward.rotateY(1.2f) }.continues(before))
         assertFalse(frame { time = -30f }.continues(before), "a replay that jumped back")
-        assertFalse(frame { altitude = 1600f }.continues(before))
+        assertTrue(frame { altitude += 2f }.continues(before), "a layer that sinks during a weather transition")
+        assertFalse(frame { altitude += 100f }.continues(before))
         assertFalse(frame { seed = 3 }.continues(before))
     }
 

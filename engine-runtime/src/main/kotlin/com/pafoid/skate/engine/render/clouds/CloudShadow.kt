@@ -85,7 +85,7 @@ internal class CloudShadowGrid {
         const val SIDE = 8000f
         const val TEXEL = SIDE / TEXELS
 
-        /** A sun lower than this casts shadows as if it stood there: farther ones would come from clouds out of sight. */
+        /** A lower sun casts shadows as if it stood here: farther ones would come from clouds out of sight. */
         private const val LOWEST_CLIMB = 0.2f
     }
 }
