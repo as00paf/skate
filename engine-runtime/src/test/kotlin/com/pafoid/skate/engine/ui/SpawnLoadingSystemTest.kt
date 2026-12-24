@@ -14,6 +14,7 @@ import com.pafoid.skate.engine.ecs.systems.TerrainSystem
 import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.engine.terrain.streaming.StreamingRings
 import com.pafoid.skate.engine.terrain.streaming.TerrainStreamingSettings
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -76,7 +77,7 @@ class SpawnLoadingSystemTest {
         step(200)
         assertTrue(loading.isOverlayVisible)
         assertSame(scene, loading.overlay.parent)
-        future!!.complete(Unit)
+        future.orFail().complete(Unit)
         step()
         assertFalse(loading.isLoading || manager.paused || loading.isOverlayVisible)
         assertNull(loading.overlay.parent, "never left in the scene (snapshots, saves)")
@@ -115,7 +116,7 @@ class SpawnLoadingSystemTest {
         start()
         playing = true
         step()
-        manager.paused = false // the pause menu closed
+        manager.paused = false
         step()
         assertTrue(manager.paused)
         assertEquals(0, sim.frames)
@@ -126,15 +127,15 @@ class SpawnLoadingSystemTest {
         start()
         playing = true
         step()
-        future!!.complete(Unit)
+        future.orFail().complete(Unit)
         step()
         future = CompletableFuture()
-        manager.loadScene(scene) // Restart
+        manager.loadScene(scene)
         step()
         assertEquals(2, prefetches)
         assertTrue(loading.isLoading && manager.paused)
         step(200)
-        playing = false // Stop
+        playing = false
         manager.paused = false
         step()
         assertFalse(loading.isLoading || loading.isOverlayVisible)
@@ -150,9 +151,12 @@ class SpawnLoadingSystemTest {
         val stream = TerrainStreamingSystem(executor = { it.run() }).apply { rings = StreamingRings(32f, 96f) }
         var detailedAtStart = false
         val game = SystemManager()
-        val gameplay = Simulation { detailedAtStart = terrain.runtime.heightField!!.isDetailed(300f, -200f) && terrain.runtime.heightField!!.isDetailed(380f, -200f) }
+        val gameplay = Simulation {
+            val field = terrain.runtime.heightField.orFail()
+            detailedAtStart = field.isDetailed(300f, -200f) && field.isDetailed(380f, -200f)
+        }
         val gate = SpawnLoadingSystem(
-            playing = { true }, // the game sets runtimePlaying before its first frame
+            playing = { true },
             setFrozen = { game.paused = it },
             prefetch = { stream.prefetchFocuses() },
         )

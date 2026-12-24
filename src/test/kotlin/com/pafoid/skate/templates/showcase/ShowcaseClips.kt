@@ -10,11 +10,6 @@ import com.pafoid.skate.engine.animation.edit.SkWeightKey
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 
-/**
- * The generators of the Feature Showcase's engine clips ([FeatureShowcase.WARP_CLIP_SOURCE],
- * [FeatureShowcase.IK_CURVE_CLIP_SOURCE]). The scene loads the committed files; `ShowcaseClipsGoldenTest` keeps them
- * equal to what these build.
- */
 object ShowcaseClips {
     fun warpClip(walk: Animation, skeleton: Skeleton): SkClip {
         val base = Reduction.reduce(RootMotionBake.bake(SkAnimFormat.fromAnimation(walk), walk, skeleton))
@@ -25,7 +20,6 @@ object ShowcaseClips {
         )
     }
 
-    /** Weight 0, rising to 1 from 30 to 45 % of the cycle, back to 0 at 70 %. */
     fun ikCurveClip(walk: Animation): SkClip {
         val base = Reduction.reduce(SkAnimFormat.fromAnimation(walk))
         val d = base.duration

@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.render.rhi.GraphicsBackend
 import com.pafoid.skate.engine.ui.GameSettingsStore
 import com.pafoid.skate.engine.ui.gameSettingsFileIn
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -81,9 +82,8 @@ class GameGraphicsTest {
         assertEquals(LoggerService.LogLevel.ERROR, line.level)
         assertTrue(line.message.contains("glfwVulkanSupported") && line.message.contains("falling back to OPENGL"), line.message)
 
-        // The note is saved; the player's choice and locale are kept (Vulkan is tried again next launch).
         val saved = GameSettingsStore(gameSettingsFileIn(dir), logger).settings
-        assertTrue(saved.graphicsNote!!.contains("ran on OPENGL"), saved.graphicsNote)
+        assertTrue(saved.graphicsNote.orFail().contains("ran on OPENGL"), saved.graphicsNote)
         assertEquals(GraphicsBackend.VULKAN, saved.graphicsBackend)
         assertEquals("fr", saved.locale)
     }

@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.gameplay.items
 
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -26,8 +27,8 @@ class InventoryTest {
         val inv = Inventory(4)
         inv.add(cap, 1)
         assertEquals(0, inv.add(wax, 7))
-        assertEquals(5, inv.slots[1]!!.count)
-        assertEquals(2, inv.slots[2]!!.count)
+        assertEquals(5, inv.slots[1].orFail().count)
+        assertEquals(2, inv.slots[2].orFail().count)
         assertEquals(7, inv.count("wax"))
     }
 
@@ -45,7 +46,7 @@ class InventoryTest {
         val inv = Inventory(2)
         inv.add(wax, 4)
         assertEquals(ItemStack("wax", 3), inv.remove(0, 3))
-        assertEquals(1, inv.slots[0]!!.count)
+        assertEquals(1, inv.slots[0].orFail().count)
         assertEquals(ItemStack("wax", 1), inv.remove(0, 5))
         assertNull(inv.slots[0])
         assertNull(inv.remove(0, 1), "empty slot")
@@ -59,20 +60,20 @@ class InventoryTest {
         inv.slots[1] = ItemStack("wax", 3)
         inv.slots[2] = ItemStack("cap.red", 1)
         inv.move(0, 1, db)
-        assertEquals(2, inv.slots[0]!!.count, "the rest stays where it was")
-        assertEquals(5, inv.slots[1]!!.count)
+        assertEquals(2, inv.slots[0].orFail().count, "the rest stays where it was")
+        assertEquals(5, inv.slots[1].orFail().count)
         inv.move(2, 0, db)
-        assertEquals("cap.red", inv.slots[0]!!.itemId)
-        assertEquals("wax", inv.slots[2]!!.itemId)
+        assertEquals("cap.red", inv.slots[0].orFail().itemId)
+        assertEquals("wax", inv.slots[2].orFail().itemId)
     }
 
     @Test
     fun Inventory_WearLowersDurabilityAndRemovesTheItemAtZero() {
         val inv = Inventory(2)
         inv.add(board, 1)
-        assertEquals(10, inv.slots[0]!!.durability)
+        assertEquals(10, inv.slots[0].orFail().durability)
         assertFalse(inv.wear(0, 4, db))
-        assertEquals(6, inv.slots[0]!!.durability)
+        assertEquals(6, inv.slots[0].orFail().durability)
         assertTrue(inv.wear(0, 6, db))
         assertNull(inv.slots[0])
         inv.add(wax, 1)

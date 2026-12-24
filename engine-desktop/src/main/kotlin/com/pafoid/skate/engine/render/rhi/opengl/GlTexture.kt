@@ -51,6 +51,7 @@ internal class GlTexture(
         }
     }
 
+    /** Binds past the binding cache, which is invalidated afterwards. */
     private inline fun withBound(block: () -> Unit) {
         api.bindTexture(target, id)
         block()

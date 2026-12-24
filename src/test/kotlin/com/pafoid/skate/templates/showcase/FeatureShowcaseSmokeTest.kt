@@ -42,6 +42,7 @@ import com.pafoid.skate.engine.ecs.components.EquipmentComponent
 import com.pafoid.skate.engine.ecs.components.FirstPersonCameraComponent
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
 import com.pafoid.skate.engine.ecs.components.HealthComponent
+import com.pafoid.skate.engine.ecs.components.HeldWeaponComponent
 import com.pafoid.skate.engine.ecs.components.IkSetup
 import com.pafoid.skate.engine.ecs.components.IkTarget
 import com.pafoid.skate.engine.ecs.components.InputContextComponent
@@ -69,6 +70,7 @@ import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.ecs.components.WeaponHolderComponent
 import com.pafoid.skate.engine.ecs.components.WeaponPickupComponent
+import com.pafoid.skate.engine.ecs.components.WeaponPoseComponent
 import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
 import com.pafoid.skate.engine.ecs.systems.APPEARANCE_PREFIX
 import com.pafoid.skate.engine.ecs.systems.AnimationSystem
@@ -579,11 +581,22 @@ open class FeatureShowcaseSmokeTest {
         val player = obj(FeatureShowcase.WEAPONS_PLAYER)
         assertEquals(listOf(WeaponSamples.PISTOL), player.getComponent<WeaponHolderComponent>()!!.weapons)
         assertNotNull(player.getComponent<TakeControlComponent>())
+        val arms = player.children.single { it.name == WeaponSamples.ARMS }
+        assertEquals(true, arms.getComponent<WeaponPoseComponent>()?.firstPerson)
+        val held = arms.children.mapNotNull { it.getComponent<HeldWeaponComponent>()?.weaponId }.toSet()
+        assertEquals(WeaponSamples.weaponSet().weapons.map { it.id }.toSet(), held)
+        FeatureShowcase.WEAPONS_GUARDS.keys.forEach { name ->
+            assertNotNull(obj(name).getComponent<WeaponPoseComponent>(), name)
+            assertEquals(1, obj(name).children.count { it.getComponent<HeldWeaponComponent>() != null }, name)
+        }
         val eyes = obj(FeatureShowcase.WEAPONS_CAMERA).getComponent<FirstPersonCameraComponent>()!!
         assertEquals(FeatureShowcase.WEAPONS_PLAYER, eyes.targetName)
         val offered = FeatureShowcase.WEAPONS_PICKUP_NAMES.map { obj(it).getComponent<WeaponPickupComponent>()!! }
         val guns = setOf(WeaponSamples.RIFLE, WeaponSamples.SHOTGUN, WeaponSamples.LAUNCHER)
         assertEquals(guns, offered.map { it.weaponId }.filter { it.isNotEmpty() }.toSet())
+        FeatureShowcase.WEAPONS_MORE_PICKUPS.forEach { (id, name) ->
+            assertEquals(id, obj(name).getComponent<WeaponPickupComponent>()?.weaponId)
+        }
         val bare = obj(FeatureShowcase.WEAPONS_CRATE_NAMES.first())
         assertNull(bare.getComponent<HealthComponent>(), "the first crate is a prop without health")
         assertEquals(40f, bare.getComponent<DestructibleComponent>()?.integrity, "two pistol shots")

@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.gameplay.traversal
 
 import com.pafoid.skate.engine.ecs.components.SwimComponent
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -36,7 +37,7 @@ class TraversalClimbOutTest {
         val event = step.climbOut(c, b, input(), swim.climbOutMinHeight, swim.climbOutMaxHeight)
         assertEquals(TraversalEvent.STARTED, event, "refusal ${c.lastLedgeRefusal}")
         assertEquals(TraversalState.CLIMB_UP, c.state, "straight into the mantle, no hang")
-        assertEquals(deck, c.hold!!.obstacle)
+        assertEquals(deck, c.hold.orFail().obstacle)
         assertTrue(b.kinematic)
         var frames = 0
         while (c.active && frames++ < 600) {

@@ -39,7 +39,6 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-/** The three levels lie side by side in one scene, [LEVEL_SPACING] m apart along X, each running along -Z. */
 object MarbleRunTemplate : ProjectTemplate {
     const val ID = "marble-run"
     const val SCENE_NAME = "MarbleRun"
@@ -61,12 +60,15 @@ object MarbleRunTemplate : ProjectTemplate {
     val HUD_TEXTS = listOf("LevelText", "LivesText", "GemsText", "TimeText")
     val OVERLAY_TEXTS = listOf("BannerText", "DetailText", "HintText")
 
-    /** zFrom > zTo: the path runs along -Z. */
-    data class Floor(val name: String, val x: Float, val top: Float, val zFrom: Float, val zTo: Float, val halfWidth: Float)
+    data class Floor(
+        val name: String, val x: Float, val top: Float, val zFrom: Float, val zTo: Float, val halfWidth: Float,
+    )
 
-    data class Ramp(val name: String, val x: Float, val bottom: Float, val top: Float, val zFrom: Float, val zTo: Float, val halfWidth: Float)
+    data class Ramp(
+        val name: String, val x: Float, val bottom: Float, val top: Float,
+        val zFrom: Float, val zTo: Float, val halfWidth: Float,
+    )
 
-    /** Not solid: spikes, crushers and pushers are hazards, goals and gems markers. */
     data class Marker(val name: String, val center: Vector3f, val half: Vector3f)
 
     class Level(
@@ -83,7 +85,6 @@ object MarbleRunTemplate : ProjectTemplate {
 
     private fun ox(level: Int) = (level - 1) * LEVEL_SPACING
 
-    /** World metres. Floors' tops are at y = 0 unless they climb. */
     val LEVELS: List<Level> = listOf(
         ox(1).let { x ->
             Level(
@@ -180,7 +181,6 @@ object MarbleRunTemplate : ProjectTemplate {
         get() = listOf("Assets/Scripts/$SCRIPT_FILE", ProjectActionSet.DEFAULT_PATH) +
             SFX.keys.map { "Assets/Sounds/$it.wav" } + MarbleRunScenery.files
 
-    /** Y is away from the camera; the stick's Y axis points down, hence its negative scale. */
     override val inputActions = ProjectActionSet(
         actions = listOf(
             ProjectAction(
@@ -224,7 +224,6 @@ object MarbleRunTemplate : ProjectTemplate {
         project.description = "Marble platformer: three levels with gems, hazards, lives and a goal, driven by a Kotlin script"
     }
 
-    /** The script keeps the camera at this offset from the marble. */
     val CAMERA_OFFSET = Vector3f(0f, 4f, 9f)
 
     const val SLAB_THICKNESS = 0.5f
@@ -241,7 +240,6 @@ object MarbleRunTemplate : ProjectTemplate {
     private fun piece(name: String, transform: Transform, render: RenderComponent) =
         GameObject(name).addComponent(transform).addComponent(render)
 
-    // The slab models span -1..1, scaled by the half extents; Bullet scales the unit box collider with the transform.
     private fun solid(go: GameObject) = go.addComponent(RigidBody3D(0f, BodyType.Static).also { it.friction = 0.9f })
         .addComponent(BoxCollider3D(Vector3f(1f)))
 
@@ -250,7 +248,6 @@ object MarbleRunTemplate : ProjectTemplate {
         return solid(piece(f.name, Transform(center, halfExtents(f)), scenery.slab(f.name)))
     }
 
-    /** A positive X rotation raises the -Z end. */
     private fun ramp(r: Ramp, scenery: MarbleRunScenery): GameObject {
         val angle = atan2(r.top - r.bottom, r.zFrom - r.zTo)
         val normal = Vector3f(0f, cos(angle), sin(angle))
@@ -328,7 +325,6 @@ object MarbleRunTemplate : ProjectTemplate {
                 .addComponent(Transform(Vector3f(first), Vector3f(MARBLE_SCALE)))
                 .addComponent(RenderComponent(`3dModel`(EngineDefaults.Models.SPHERE), scenery.marble()))
                 .addComponent(RigidBody3D(1f, useCCD = true).also { it.friction = 0.9f; it.angularDamping = 0.1f; it.buoyancy = BuoyancyMode.OFF })
-                // Capsules take the uniform transform scale: sphere.obj has radius 0.7.
                 .addComponent(CapsuleCollider3D(0.7f, 0.01f))
         )
         SFX.forEach { (name, tone) ->

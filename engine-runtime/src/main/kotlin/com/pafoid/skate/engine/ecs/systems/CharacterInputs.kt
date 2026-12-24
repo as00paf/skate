@@ -51,6 +51,7 @@ internal object CharacterInputs {
             verticalSpeed = velocity.y,
             horizontalVelocity = Vector2f(velocity.x, velocity.z),
             gravity = gravity,
+            frictionless = body is CharacterBody3D && ground.ground.walkable,
             groundTag = ground.groundTag,
             velocityYaw = if (speed > MIN_HEADING_SPEED) atan2(velocity.x, velocity.z) else Float.NaN,
             yaw = MotionMath.yawOfRotation(body.getRotation()),

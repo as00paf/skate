@@ -440,6 +440,16 @@ default shown.
 | `invertY` | Boolean | `false` | Moving the mouse or stick up looks down. |
 | `minPitch` | Float | `-80` | Highest the camera looks up, as a pitch in degrees. Negative values look up. |
 | `maxPitch` | Float | `80` | Lowest the camera looks down, as a pitch in degrees. Positive values look down. |
+| `deathEyeHeight` | Float | `0.25` | Height in metres the camera falls to when its target dies. |
+| `deathRoll` | Float | `50` | How far the view leans over, in degrees, once the target is down. 0 keeps it level. |
+| `deathFallSeconds` | Float | `0.7` | Seconds the camera takes to fall. 0 drops it at once. |
+| `recoilRecovery` | Float | `8` | How fast the view comes back down after a shot pushed it up. 0 leaves it up. |
+| `explosionShake` | Float | `0.9` | Shake an explosion gives inside its blast radius, 0 to 1. 0 turns it off. |
+| `explosionShakeRange` | Float | `15` | Metres past the blast radius where an explosion no longer shakes the view. |
+| `shakeDecay` | Float | `1.2` | Shake lost per second. Higher values stop the shake sooner. |
+| `shakeMaxOffset` | Float | `0.08` | How far the strongest shake moves the view, in metres. |
+| `shakeMaxRoll` | Float | `3` | How far the strongest shake tilts the view, in degrees. |
+| `shakeFrequency` | Float | `15` | How fast the view shakes. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"FirstPersonCameraComponent"` |  |
 
@@ -517,6 +527,19 @@ default shown.
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"AppearanceComponent"` |  |
 
+### `AreaEffectComponent` (Area Effect)
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `radius` | Float | `3` | How far it reaches, in metres. |
+| `seconds` | Float | `0` | How long it lasts before its object is removed; 0 for good. |
+| `growSeconds` | Float | `0` | Seconds it takes to reach its full radius. |
+| `damagePerSecond` | Float | `0` | Damage to everything inside that no wall shelters; 0 for none. |
+| `damageType` | String | `"fire"` | Damage type of its hits. |
+| `blocksSight` | Boolean | `false` | AI characters do not see through it. |
+| `enabled` | Boolean | `true` |  |
+| `name` | String | `"AreaEffectComponent"` |  |
+
 ### `AttackComponent` (Attack)
 
 | Field | Type | Default | Description |
@@ -584,7 +607,7 @@ default shown.
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `max` | Float | `100` | Health when full. |
+| `max` | Float | `100` | Health when full. In Play, the maxHealth stat multiplies it. |
 | `current` | Float | `100` | Health left. Hits lower it; at 0 the object dies. |
 | `dead` | Boolean | `false` | Set when health reached 0. Hits on a dead object are ignored. |
 | `resistances` | Map<String, Float> | `{}` | Share of each damage type blocked (0 to 0.9), before equipment bonuses. |
@@ -900,6 +923,8 @@ default shown.
 | `nextAction` | String | `"weapon.next"` | Input action that switches to the next weapon. |
 | `previousAction` | String | `"weapon.prev"` | Input action that switches to the previous weapon. |
 | `magazines` | Map<String, Int> | `{}` | Rounds left in each carried weapon's magazine. |
+| `dropOnDeath` | Boolean | `true` | When its character dies, the weapon in hand is left on the ground as a pickup. |
+| `aimAction` | String | `"weapon.aim"` | Input action that aims down sights while held; with a remote charge in hand, it sets the charges off. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"WeaponHolderComponent"` |  |
 

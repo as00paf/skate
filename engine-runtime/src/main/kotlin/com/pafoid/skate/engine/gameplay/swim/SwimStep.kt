@@ -189,7 +189,10 @@ object SwimStep {
         return if (len < 1e-5f) 0f else Math.toDegrees(asin((f.y / len).coerceIn(-1f, 1f)).toDouble()).toFloat()
     }
 
-    /** The surface hold and the dive set Y themselves. */
+    /**
+     * The surface hold and the dive set Y themselves. Underwater it follows the view, pitch included; jump and crouch
+     * add straight up and down.
+     */
     fun targetVelocity(c: SwimComponent, input: SwimInput): Vector3f {
         val stick = Vector2f(input.move).let { if (it.length() > 1f) it.normalize() else it }
         val active = stick.length() > c.moveDeadZone
@@ -201,7 +204,6 @@ object SwimStep {
             val right = flat(input.cameraRight)
             return forward.mul(stick.y).add(right.mul(stick.x)).let { if (it.length() > 1f) it.normalize() else it }.mul(speed)
         }
-        // Underwater: along the view, pitch included; jump and crouch add straight up and down.
         val forward = Vector3f(input.cameraForward).let { if (it.length() > 1e-5f) it.normalize() else Vector3f(0f, 0f, -1f) }
         val right = flat(input.cameraRight)
         val v = Vector3f()

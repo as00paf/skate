@@ -17,8 +17,8 @@ import com.pafoid.skate.engine.ecs.components.FoliageLayer
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.FoliageSystem
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.utils.AssetsPacker
 import com.pafoid.skate.engine.utils.AssetsResolver
 import com.pafoid.skate.engine.utils.Atlas
@@ -51,7 +51,7 @@ class GameFoliageMasksTest {
         projectFile.writeText(Serializer(editor).encodeFile(FileKind.PROJECT, project))
         val out = File(dir, "out")
         assertTrue(AssetsPacker(LoggerService(), gameStringsDir = File(dir, "no-strings")).pack(project, outputDir = out))
-        projectDir.renameTo(File(dir, "Hidden")) // the game has only the pack
+        projectDir.renameTo(File(dir, "Hidden"))
         return out
     }
 
@@ -64,11 +64,10 @@ class GameFoliageMasksTest {
             pack = AssetsResolver(Serializer(), LoggerService()).apply { initialize(atlas, bin, headerSize) }
             engineDefaults = EngineDefaultResolver(File(dir, "no-engine"))
         }
-        // As GameMain: the project from the pack, then its default scene by the path the project names.
         val project = checkNotNull(loadProjectAndIcon(ByteArrayPackSource(bin), atlas, headerSize).first) { "no project in the pack" }
         val scene = Serializer(game).decodeFile<Scene>(FileKind.SCENE, checkNotNull(game.readText(project.defaultScene)) { "scene ${project.defaultScene} not packed" })
         scene.linkChildren()
-        val patch = scene.children.single { it.name == "Meadow" }.getComponent<FoliageComponent>()!!
+        val patch = scene.children.single { it.name == "Meadow" }.requireComponent<FoliageComponent>()
 
         val transforms = TransformSystem().also { it.init(scene) }
         val foliage = FoliageSystem(assetPaths = { game }).also { it.init(scene) }

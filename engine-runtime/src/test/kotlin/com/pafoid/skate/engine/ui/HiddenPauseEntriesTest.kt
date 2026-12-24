@@ -1,7 +1,8 @@
 package com.pafoid.skate.engine.ui
 
 import com.pafoid.skate.engine.core.LoggerService
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -24,10 +25,10 @@ class HiddenPauseEntriesTest {
 
     private fun menu() = PauseMenuSystem(setFrozen = {}, options = options, settings = { store }).also { it.init(scene) }
 
-    private fun rows(system: PauseMenuSystem) = PauseMenu.definition(system.menu!!).map { it.name }
+    private fun rows(system: PauseMenuSystem) = PauseMenu.definition(system.menu.orFail()).map { it.name }
 
     private fun panelHeight(system: PauseMenuSystem) =
-        PauseMenu.find(system.menu!!, PauseMenu.PANEL)!!.getComponent<UIElementComponent>()!!.height
+        PauseMenu.find(system.menu.orFail(), PauseMenu.PANEL).orFail().requireComponent<UIElementComponent>().height
 
     private val option = PauseMenu.OPTION_PREFIX + mode.id
 

@@ -164,8 +164,8 @@ object QueryOps {
             "and reports engine stats and the end position of tracked entities; fails when the game's code (Code/) " +
             "or a script does not compile or throws. The scene is not changed. ctx.scene.restart() restores the " +
             "current scene as the game does; saves go to a temporary folder, never the player's, and each " +
-            "run starts with no save slot, achievement, quest, currency or shop progress. ctx.leaderboards answer " +
-            "from an empty local board in that folder, or from the test service SKATE_ONLINE_URL names; never " +
+            "run starts with no save slot, achievement, quest, skill, currency or shop progress. ctx.leaderboards " +
+            "answer from an empty local board in that folder, or from the test service SKATE_ONLINE_URL names; never " +
             "the project's own service. " + NetSceneRun.DOC,
         OpKind.QUERY,
         listOf(

@@ -195,6 +195,15 @@ class ShadowMathTest {
     }
 
     @Test
+    fun LocalShadows_ALightThatCastsNone_TakesNoLayer() {
+        val flash = LightData(
+            LightType.POINT, Vector3f(), Vector3f(), Vector3f(9f), 1f, 0f, 0.2f,
+        ).also { it.castsShadows = false }
+        val slots = LocalShadows.allocate(listOf(flash, light(LightType.POINT, 5f)), Vector3f(), 6, ArrayList())
+        assertEquals(listOf(1), slots.map { it.lightIndex })
+    }
+
+    @Test
     fun LocalShadows_CapsShadowedLightCount() {
         val lights = List(20) { light(LightType.SPOT, it.toFloat()) }
         val slots = LocalShadows.allocate(lights, Vector3f(), LocalShadows.MAX_LAYERS, ArrayList())

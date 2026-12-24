@@ -29,6 +29,8 @@ data class CharacterInput(
     val horizontalVelocity: Vector2f = Vector2f(),
     /** m/s², positive. */
     val gravity: Float = STANDARD_GRAVITY,
+    /** The ground does not slow the body (a character's capsule has no friction): standing still takes braking. */
+    val frictionless: Boolean = false,
     val groundTag: String? = null,
     /** NaN when (almost) standing still. */
     val velocityYaw: Float = Float.NaN,
@@ -38,6 +40,8 @@ data class CharacterInput(
     val cameraRight: Vector3f = Vector3f(1f, 0f, 0f),
     /** A first-person aim; NaN faces the move. */
     val faceYaw: Float = Float.NaN,
+    /** Multiplies the walk and run speed (an aimed weapon). */
+    val moveScale: Float = 1f,
     val actions: ActionQuery = ActionQuery.NONE,
 )
 

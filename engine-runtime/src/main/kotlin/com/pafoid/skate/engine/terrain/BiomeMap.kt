@@ -31,11 +31,10 @@ class BiomeMap(
         return climate.grid.getOrNull(i)?.takeIf { it in biomes.indices } ?: 0
     }
 
-    /** Normalized; [out] size = biome count. */
+    /** Normalized; [out] size = biome count. Cell centres sit at integer grid coordinates. */
     fun weightsForClimate(t: Float, m: Float, out: FloatArray): FloatArray {
         out.fill(0f)
         if (biomes.isEmpty()) return out
-        // Cell centres sit at integer grid coordinates
         val u = (t + 1f) * 0.5f * n - 0.5f
         val v = (m + 1f) * 0.5f * n - 0.5f
         val u0 = floor(u).toInt(); val v0 = floor(v).toInt()

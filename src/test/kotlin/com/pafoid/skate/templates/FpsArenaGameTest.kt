@@ -226,15 +226,17 @@ class FpsArenaGameTest {
         play(3f, LOOK, ::withoutEnemies) { f ->
             val view = f.scene.named(FpsArenaTemplate.CAMERA).requireComponent<Transform>().orientation
             val looks = view.transformInverse(Vector3f(0f, 0f, -1f))
-            val gun = f.scene.named(FpsArenaProps.HELD_GUNS).requireComponent<Transform>().worldMatrix
+            val held = f.scene.named(WeaponModels.heldName(WeaponSamples.PISTOL))
+            val gun = held.requireComponent<Transform>().worldMatrix
             val points = gun.transformDirection(Vector3f(0f, 0f, 1f))
-            if (f.number > 5) worst = maxOf(worst, Math.toDegrees(looks.angle(points).toDouble()).toFloat())
+            if (f.number >= DRAWN) worst = maxOf(worst, Math.toDegrees(looks.angle(points).toDouble()).toFloat())
         }
         assertTrue(worst < 5f, "$worst degrees off")
     }
 
     private companion object {
         const val FPS = 60
+        const val DRAWN = 30
         const val REACTION = 0.7f
         const val SHOT_INTERVAL = 0.35f
         const val AIM_ERROR = 4f

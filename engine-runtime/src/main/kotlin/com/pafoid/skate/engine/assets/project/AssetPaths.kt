@@ -198,28 +198,28 @@ class AssetPaths {
         return resolver.assetsAtlas.values.flatten().map { it.path }.filter { it.replace('\\', '/').startsWith(prefix) }.sorted()
     }
 
-    /** Packed assets are extracted once to a temporary folder. The result may not exist. */
+    /**
+     * Packed assets are extracted once to a temporary folder. The result may not exist. A packed entry (it may be the
+     * project's override) wins over the engine's own copy. The files a loader looks for next to it are extracted too:
+     * import settings, cooked versions, model companions (`.mtl`, `.bin`, textures) and what a `.gltf` references in
+     * subfolders.
+     */
     fun localPath(path: String): String {
         if (path.isBlank()) return path
         val resolved = pathOf(path) ?: path
-        // The packed entry (it may be the project's override) before the engine's own copy.
         val engineDefault = EngineDefaults.isReference(resolved)
         if (engineDefault && !packed(resolved)) return engineDefaults.resolve(resolved)?.path ?: resolved
         val local = if (engineDefault) "" else absolute(resolved)
         if (local.isNotEmpty() && File(local).isFile) return local
         if (!packed(resolved)) return cookedTextureOnly(resolved) ?: local
         val target = extract(resolved)
-        // Import settings are read from the sidecar next to the file.
         PackedImportSettings.sidecarPath(resolved).takeIf(::packed)?.let(::extract)
-        // Read instead of the source: no Assimp in the game.
         if (CookedModelFormat.isCookable(resolved)) {
             CookedModelFormat.cookedPath(resolved).takeIf(::packed)?.let(::extract)
         }
         CookedFontFormat.cookedPath(resolved).takeIf(::packed)?.let(::extract)
-        // Model files load their companions (.mtl, .bin, textures) from the same folder.
         val extension = resolved.substringAfterLast('.').lowercase()
         if (extension in MODEL_EXTENSIONS) siblingsInPack(resolved).forEach(::extract)
-        // A .gltf may reference files in subfolders (textures/...): extract exactly those.
         if (extension == "gltf") gltfReferencesInPack(resolved, target).forEach(::extract)
         return target.path
     }

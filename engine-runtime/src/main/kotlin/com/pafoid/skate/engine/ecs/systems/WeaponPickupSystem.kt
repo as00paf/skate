@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.WeaponHolderComponent
 import com.pafoid.skate.engine.ecs.components.WeaponPickupComponent
 import com.pafoid.skate.engine.events.ItemAdded
+import com.pafoid.skate.engine.gameplay.combat.isCorpse
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.weapons.AmmoChanged
 import com.pafoid.skate.engine.gameplay.weapons.WeaponLibrary
@@ -57,7 +58,7 @@ class WeaponPickupSystem(
         val at = go.requireComponent<Transform>().worldMatrix.getTranslation(Vector3f())
         var found: GameObject? = null
         holders.forEach { holder ->
-            if (found != null || holder === go) return@forEach
+            if (found != null || holder === go || isCorpse(holder)) return@forEach
             val position = holder.requireComponent<Transform>().worldMatrix.getTranslation(Vector3f())
             if (position.distance(at) <= pickup.radius) found = holder
         }
@@ -70,10 +71,15 @@ class WeaponPickupSystem(
         val weapon = pickup.weaponId.takeIf { weapons[it] != null }
         val newWeapon = weapon != null && weapon !in holder.weapons
         val ammoItem = pickup.ammoItem.ifBlank { weapon?.let { weapons[it]?.ammoType }.orEmpty() }
-        val offered = if (pickup.ammoLeft >= 0) pickup.ammoLeft else pickup.ammoCount
+        val spare = if (newWeapon) 0 else pickup.loadedRounds.coerceAtLeast(0)
+        val offered = (if (pickup.ammoLeft >= 0) pickup.ammoLeft else pickup.ammoCount) + spare
         val given = give(holderObject, ammoItem, offered)
         if (!newWeapon && given == 0) return
-        if (newWeapon) holder.weapons += weapon
+        if (newWeapon) {
+            holder.weapons += weapon
+            if (pickup.loadedRounds >= 0) holder.magazines[weapon] = pickup.loadedRounds
+        }
+        if (pickup.loadedRounds >= 0) pickup.loadedRounds = 0
         events.publish(WeaponPickedUp(holderObject, weapon.orEmpty(), ammoItem, given))
         if (given > 0) publishAmmo(holderObject, holder, ammoItem)
         pickup.ammoLeft = offered - given

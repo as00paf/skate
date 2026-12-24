@@ -22,7 +22,6 @@ private const val TITLE_HEIGHT = 46f
 private const val ROW_HEIGHT = 36f
 private const val KEY_H = 72
 
-/** Names, keys and the toggle action shared by every template's [TemplateInstructions]. */
 object Instructions {
     const val CANVAS = "Instructions"
     const val PANEL = "InstructionsPanel"
@@ -39,13 +38,11 @@ object Instructions {
     val TOGGLE: ProjectAction =
         buttonAction(TOGGLE_ACTION, "Show or hide the instructions", "Instructions", listOf(KEY_H), listOf(GamepadConstants.BUTTON_RS))
 
-    /** Shown by every template after its own lines. */
     val COMMON = listOf(
         InstructionLine("menu", listOf(UiActions.PAUSE), "pause menu", "menu pause"),
         InstructionLine("toggle", listOf(TOGGLE_ACTION), "show or hide these instructions", "afficher ou masquer ces instructions"),
     )
 
-    /** The engine's free-fly camera reads these keys directly, not through actions. */
     val FREE_FLY = listOf(
         InstructionLine("fly", emptyList(), "fly, up / down, fast", "voler, monter / descendre, vite", "W A S D,  E / Q,  Shift", "W A S D,  E / Q,  Maj"),
         InstructionLine("look", emptyList(), "look around", "regarder autour", "Right mouse (hold)", "Clic droit (maintenu)"),
@@ -56,13 +53,11 @@ object Instructions {
     fun lineName(id: String) = "Instruction_$id"
 }
 
-/** One instruction line: the current bindings of [actions], then what they do. */
 class InstructionLine(
     val id: String,
     val actions: List<String>,
     private val en: String,
     private val fr: String,
-    /** Keys the engine reads without an action (the free-fly camera), written as is in place of [actions]. */
     private val fixedKeysEn: String? = null,
     private val fixedKeysFr: String? = null,
 ) {
@@ -73,12 +68,7 @@ class InstructionLine(
     }
 }
 
-/**
- * The brief "how to play" panel of a template: its goal and its controls, shown on Play in the first scene. Control
- * lines are `{action:<id>}` placeholders, so they name the bindings of the active scheme (keyboard or gamepad) and follow
- * a rebind. [ProjectCreator] writes the text (EN and FR), the [Instructions.TOGGLE] action and the script that hides the
- * panel after a few seconds and shows or hides it on the toggle.
- */
+@Suppress("LongParameterList")
 class TemplateInstructions(
     private val goalEn: String,
     private val goalFr: String,
@@ -87,7 +77,6 @@ class TemplateInstructions(
     private val anchorY: Float = 1f,
     private val offsetX: Float = -30f,
     private val offsetY: Float = -30f,
-    /** Scales the panel, its rows and its text, for a scene whose own UI leaves little room (offsets are not scaled). */
     private val scale: Float = 1f,
 ) {
     val allLines: List<InstructionLine> get() = lines + Instructions.COMMON
@@ -121,7 +110,6 @@ class TemplateInstructions(
         val panel = GameObject(Instructions.PANEL)
             .addComponent(UIElementComponent().placed(anchorX, anchorY, offsetX, offsetY, WIDTH * scale, height))
             .addComponent(UIImageComponent(tint = Vector4f(0.04f, 0.06f, 0.12f, 0.78f)))
-            // Empty key: draws nothing, but gives the script a handle to hide the whole panel
             .addComponent(UITextComponent(""))
         panel.addChild(row(Instructions.TITLE, Instructions.TITLE_KEY, pad, title, 34f, Vector4f(1f, 0.88f, 0.3f, 1f)))
         panel.addChild(row(Instructions.GOAL, Instructions.GOAL_KEY, pad + title, rowHeight, 26f, Vector4f(0.9f, 0.95f, 1f, 1f)))

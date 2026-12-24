@@ -107,7 +107,10 @@ object SkateparkShapes {
         radius,
     )
 
-    /** The bottom is open: the park floor shows through. */
+    /**
+     * The bottom is open: the park floor shows through. The collision wall is coarser, which keeps the hull count down
+     * (~2 cm chord error).
+     */
     fun bowl(
         floorRadius: Float = 1.5f,
         height: Float = 1.5f,
@@ -119,7 +122,6 @@ object SkateparkShapes {
         val wall = transition(height, radius).map { Vector2f(floorRadius + it.x, it.y) }
         val outer = wall.last().x + deck
         val profile = wall + Vector2f(outer, height) + Vector2f(outer, 0f)
-        // A coarser collision wall keeps the hull count down (~2 cm chord error).
         val collisionWall = transition(height, radius, steps = TRANSITION_STEPS / 2).map { Vector2f(floorRadius + it.x, it.y) }
         return ObstacleShape(
             MeshBuilder().revolve(profile, sectors),
@@ -142,10 +144,10 @@ object SkateparkShapes {
         ConvexPieces.profileColumns(profile, -width / 2f, width / 2f),
     )
 
+    /** The posts collide too, so nothing passes through them; the board only grinds the bar on top. */
     private fun rail(points: List<Vector3f>, radius: Float): ObstacleShape {
         val mesh = MeshBuilder()
         points.zipWithNext().forEach { (a, b) -> mesh.tube(a, b, radius) }
-        // The posts collide too, so nothing passes through them; the board only grinds the bar on top.
         val posts = points.map { p -> Vector3f(p.x, 0f, p.z) to Vector3f(p.x, p.y - radius, p.z) }
         posts.forEach { (foot, top) -> mesh.tube(foot, top, radius * 0.8f) }
         val hulls = points.zipWithNext().map { (a, b) -> ConvexPieces.segment(a, b, radius) } +

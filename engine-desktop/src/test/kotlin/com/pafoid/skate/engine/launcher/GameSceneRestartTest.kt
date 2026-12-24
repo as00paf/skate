@@ -49,7 +49,6 @@ class GameSceneRestartTest {
         lateinit var restart: GameSceneRestart
         private val scripting = ScriptingSystem(
             LoggerService(), events,
-            // As Engine: the restart runs once the frame is done.
             services = ScriptServices(restart = { afterFrame.addLast { restart.restart() } }),
             sceneManager = scenes,
             compileExecutor = Executor(Runnable::run),
@@ -59,7 +58,6 @@ class GameSceneRestartTest {
 
         init {
             events.subscribe<ScriptErrorEvent> { errors += it }
-            // As SystemManager.loadScene in the game: the current scene's systems start over, and the game is playing.
             events.subscribe<SceneAction.Changed> { start(it.scene) }
             val start = checkNotNull(pack.load("Menu")) { "the pack has no Menu scene" }
             scenes.openScene(start)
@@ -94,11 +92,11 @@ class GameSceneRestartTest {
     @Test
     fun ScriptRestart_AfterSwitchingScenes_RestoresTheSecondScene() {
         val game = Game(levelRestarts = true)
-        game.frame() // Menu loads Level from the pack
+        game.frame()
         assertEquals("Level", game.current().name)
         game.play()
 
-        game.frame() // Level's script restarts
+        game.frame()
 
         assertEquals(listOf("Level"), game.scenes.openScenes.map { it.name }, "Level restored, not Menu's launch state")
         assertEquals(Vector3f(1f, 2f, 3f), game.box())

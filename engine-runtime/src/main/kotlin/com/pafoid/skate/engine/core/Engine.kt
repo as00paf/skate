@@ -19,6 +19,7 @@ import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.ecs.SceneSun
 import com.pafoid.skate.engine.ecs.systems.AiSystem
 import com.pafoid.skate.engine.ecs.systems.AnimationSystem
+import com.pafoid.skate.engine.ecs.systems.AreaEffectSystem
 import com.pafoid.skate.engine.ecs.systems.AudioSystem
 import com.pafoid.skate.engine.ecs.systems.CameraControlSystem
 import com.pafoid.skate.engine.ecs.systems.CameraCycleSystem
@@ -29,6 +30,7 @@ import com.pafoid.skate.engine.ecs.systems.CharacterMotionSystem
 import com.pafoid.skate.engine.ecs.systems.ClothSystem
 import com.pafoid.skate.engine.ecs.systems.CutsceneSystem
 import com.pafoid.skate.engine.ecs.systems.DayNightCycleSystem
+import com.pafoid.skate.engine.ecs.systems.DeathSystem
 import com.pafoid.skate.engine.ecs.systems.DestructionDustSystem
 import com.pafoid.skate.engine.ecs.systems.DirectionalLightSystem
 import com.pafoid.skate.engine.ecs.systems.EnvironmentClockSystem
@@ -71,6 +73,8 @@ import com.pafoid.skate.engine.ecs.systems.TrailStampSystem
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
 import com.pafoid.skate.engine.ecs.systems.TraversalSystem
 import com.pafoid.skate.engine.ecs.systems.WeaponPickupSystem
+import com.pafoid.skate.engine.ecs.systems.WeaponPlacementSystem
+import com.pafoid.skate.engine.ecs.systems.WeaponPoseSystem
 import com.pafoid.skate.engine.ecs.systems.WeaponSystem
 import com.pafoid.skate.engine.ecs.systems.compileThread
 import com.pafoid.skate.engine.ecs.systems.storedChunks
@@ -86,6 +90,7 @@ import com.pafoid.skate.engine.gameplay.achievements.AchievementService
 import com.pafoid.skate.engine.gameplay.camera.CameraCycle
 import com.pafoid.skate.engine.gameplay.camera.StaticCeilings
 import com.pafoid.skate.engine.gameplay.camera.TakeControl
+import com.pafoid.skate.engine.gameplay.combat.ExplosionEffectsSystem
 import com.pafoid.skate.engine.gameplay.currency.CurrencyService
 import com.pafoid.skate.engine.gameplay.currency.ShopService
 import com.pafoid.skate.engine.gameplay.interaction.Interaction
@@ -108,9 +113,7 @@ import com.pafoid.skate.engine.input.InputProvider
 import com.pafoid.skate.engine.input.InputScheme
 import com.pafoid.skate.engine.input.InputSchemeTracker
 import com.pafoid.skate.engine.net.LoopbackPredictionSystem
-import com.pafoid.skate.engine.net.online.OnlineJoinCodes
 import com.pafoid.skate.engine.net.session.NetSession
-import com.pafoid.skate.engine.net.session.NetWorld
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.platform.Platform
 import com.pafoid.skate.engine.platform.PlatformServices
@@ -135,7 +138,6 @@ import com.pafoid.skate.engine.scripting.runtime.SceneScriptSpawner
 import com.pafoid.skate.engine.scripting.runtime.ScriptControlServices
 import com.pafoid.skate.engine.scripting.runtime.ScriptFacadeEnv
 import com.pafoid.skate.engine.scripting.runtime.ScriptGameControls
-import com.pafoid.skate.engine.scripting.runtime.ScriptNetEntities
 import com.pafoid.skate.engine.scripting.runtime.ScriptPauseControl
 import com.pafoid.skate.engine.scripting.runtime.ScriptSaveData
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
@@ -531,24 +533,10 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
      * A run's online session (`ctx.net`) over [platform]: the host's scene loads go through the scripts' scene loading,
      * replicated prefabs spawn like `ctx.scene.spawn` into the current scene, and the local player's input is the
      * input system's. Join codes go through the project's online service when its Online settings configure one
-     * ([OnlineJoinCodes]), so `visibility = "code"` works without Steam. Pass it to `PlatformRuntime(net = ...)`, which
+     * (`OnlineJoinCodes`), so `visibility = "code"` works without Steam. Pass it to `PlatformRuntime(net = ...)`, which
      * steps it while the run lasts.
      */
-    fun newNetSession(platform: PlatformServices): NetSession {
-        val warn: (String) -> Unit = { logger.log(it, LogLevel.WARN) }
-        return NetSession(
-            platform,
-            NetWorld(
-                loadScene = { name, opened ->
-                    systemManager.getSystem<ScriptingSystem>()?.requestScene?.invoke(name, opened) ?: false
-                },
-                entities = ScriptNetEntities(scriptSpawner, { sceneManager.currentScene }, warn),
-                input = { systemManager.getSystem<InputSystem>()?.reader },
-            ),
-            joinCodes = OnlineJoinCodes.create(),
-            log = { logger.logGame("Online: $it", LogLevel.WARN) },
-        )
-    }
+    fun newNetSession(platform: PlatformServices): NetSession = onlineSession(this, platform)
 
     private fun initializeSystems() {
         val debugRenderer = if (headless) null else renderer.renderResources.renderers.debug
@@ -621,7 +609,11 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
             debrisSystem,
             combatSystem,
             weaponSystem,
-            ProjectileSystem(eventSystem, impactSurface) { physicsSystem.queries },
+            ProjectileSystem(eventSystem, impactSurface, projectilePrefabs::instantiate) { physicsSystem.queries },
+            AreaEffectSystem(eventSystem) { physicsSystem.queries },
+            EngineWiring.flashes(eventSystem, physicsSystem, cameraManager) { strength, seconds ->
+                systemManager.getSystem<ScreenOverlaySystem>()?.whiteOut(strength, seconds)
+            },
             WeaponPickupSystem(eventSystem, weapons, items),
             navigationSystem,
             AiSystem(eventSystem, navigationSystem, combatSystem, { physicsSystem.queries }, { assetsManager.paths }, debugLines),
@@ -640,7 +632,10 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
             },
             LocomotionSystem(cameraManager, inputSampleSystem, eventSystem),
             CharacterAnimationSystem(),
+            WeaponPoseSystem(eventSystem, weaponSystem::stateOf),
+            WeaponPlacementSystem { cameraManager.camera },
             CharacterMotionSystem(),
+            DeathSystem(eventSystem),
             MountSystem(eventSystem) { point -> destructionDust.burst(point, "dirt") },
             MountFollowSystem(),
             FlickRestoreSystem(),
@@ -663,6 +658,9 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
             RagdollSystem(),
             destructionDust,
             ImpactEffectsSystem(eventSystem),
+            ExplosionEffectsSystem(eventSystem, impactSurface, weapons::all, projectilePrefabs::instantiate) {
+                physicsSystem.queries
+            },
             ParticleSystem(),
         ) + EngineWiring.itemSystems(
             eventSystem, items,
@@ -675,7 +673,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
         ) + listOfNotNull(
             LoopbackPredictionSystem { cameraManager.transform.worldMatrix.getTranslation(cameraEye) },
             CameraControlSystem(ReaderFlyInputSource(inputSystem.reader)),
-            CameraCycleSystem(inputSystem.reader, { cameraManager.camera }) { camera, transform ->
+            CameraCycleSystem(inputSystem.reader, { cameraManager.camera }, eventSystem) { camera, transform ->
                 eventSystem.publish(CameraAction.SetCamera(camera, transform))
             },
             CutsceneSystem(inputSystem.reader, eventSystem, { cameraManager.camera }) { camera, transform ->
@@ -791,6 +789,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
                 it.screen = uiScreen
                 it.authoring = { uiAuthoring && !runtimePlaying }
                 it.onPause = { requestPause(PauseSource.KEY) }
+                inputSystem.typing = it::typing
             },
         ) + if (headless) emptyList() else uiRenderSystems(inputSystem, replayScreen::shows)
     }

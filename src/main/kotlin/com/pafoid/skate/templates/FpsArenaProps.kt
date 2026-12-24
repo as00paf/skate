@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.Material
+import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
@@ -66,34 +67,23 @@ internal class FpsArenaProps(private val assetsPrefix: String) {
 
     private fun model(file: String) = `3dModel`(assetsPrefix + AssetFolder.MODELS.dirName + "/" + file)
 
-    fun heldGuns(): GameObject = GameObject(HELD_GUNS)
-        .addComponent(Transform(Vector3f(0f, FpsArenaTemplate.EYE_HEIGHT, 0f)))
-        .also { pivot ->
-            HELD.forEach { (weapon, held) ->
-                val gun = GameObject(heldGunName(weapon))
-                    .addComponent(Transform(Vector3f(held.at)))
-                    .addComponent(RenderComponent(model(held.model), castShadow = false))
-                gun.isVisible = weapon == FpsArenaTemplate.START_WEAPONS.first()
-                pivot.addChild(gun)
-            }
-        }
+    fun arms(prefabs: PrefabsGenerator): GameObject = WeaponSamples.firstPersonArms(prefabs, assetsPrefix)
 
     fun pickup(spec: FpsArenaTemplate.PickupSpec): GameObject {
         val pickup = WeaponSamples.pickup(spec.name, spec.at, spec.offer)
-        val held = HELD[spec.offer.weaponId] ?: return pickup
+        val held = WeaponModels.model(assetsPrefix, spec.offer.weaponId) ?: return pickup
         pickup.getComponent<Transform>()?.apply {
             translation.y += PICKUP_LIFT
             scale.set(PICKUP_SCALE)
         }
         pickup.getComponent<RenderComponent>()?.apply {
-            model = model(held.model)
+            model = held
             material = null
         }
         return pickup
     }
 
     companion object {
-        const val HELD_GUNS = "HeldGuns"
         const val MINIMAP = "Minimap"
         const val CRATE_HALF = 0.5f
         const val CRATE_INTEGRITY = 40f
@@ -109,15 +99,6 @@ internal class FpsArenaProps(private val assetsPrefix: String) {
         private const val MAP_SIZE = 280f
         private const val MAP_MARGIN = 0.5f
 
-        private class Held(val model: String, val at: Vector3f)
-
-        private val HELD: Map<String, Held> = mapOf(
-            WeaponSamples.PISTOL to Held(FpsArenaModels.PISTOL, Vector3f(-0.13f, -0.14f, 0.38f)),
-            WeaponSamples.RIFLE to Held(FpsArenaModels.RIFLE, Vector3f(-0.13f, -0.15f, 0.42f)),
-            WeaponSamples.SHOTGUN to Held(FpsArenaModels.SHOTGUN, Vector3f(-0.14f, -0.17f, 0.4f)),
-            WeaponSamples.LAUNCHER to Held(FpsArenaModels.LAUNCHER, Vector3f(-0.16f, -0.19f, 0.4f)),
-        )
-
         val CRATES: List<Vector3f> = listOf(
             Vector3f(-5.6f, 0f, -4f), Vector3f(-5.6f, 1f, -4f), Vector3f(-6.7f, 0f, -4.2f),
             Vector3f(6.4f, 0f, 3.2f), Vector3f(7.5f, 0f, 3f), Vector3f(6.9f, 1f, 3.1f),
@@ -127,14 +108,12 @@ internal class FpsArenaProps(private val assetsPrefix: String) {
 
         val BARRELS: List<Vector3f> = listOf(
             Vector3f(5.6f, 0f, -4f), Vector3f(-9f, 0f, 4f), Vector3f(9f, 0f, 4.2f), Vector3f(2.9f, 0f, 5.2f),
-            Vector3f(-3.2f, PLATFORM_HEIGHT, 13.8f),
+            Vector3f(-3.2f, PLATFORM_HEIGHT, 13.8f), Vector3f(-8f, 0f, 0f), Vector3f(8f, 0f, 0f),
         )
 
         fun crateName(index: Int) = "Crate_${index + 1}"
 
         fun barrelName(index: Int) = "Barrel_${index + 1}"
-
-        fun heldGunName(weapon: String) = "Gun_$weapon"
 
         private val MAP_FLOOR = Vector4f(0.05f, 0.07f, 0.1f, 0.75f)
         private val MAP_SOLID = Vector4f(0.6f, 0.65f, 0.72f, 0.9f)

@@ -143,9 +143,10 @@ object UiActions {
             RIGHT to ActionBinding.GamepadAxis(GamepadConstants.AXIS_LEFT_X, 1f),
         )
         for ((id, binding) in stick) {
-            val defaults = map.definition(id)?.defaults ?: continue
+            val definition = map.definition(id) ?: continue
+            val defaults = definition.defaults
             if (defaults.none { it.sourceId() == binding.sourceId() }) {
-                map.define(map.definition(id)!!.copy(defaults = defaults + binding))
+                map.define(definition.copy(defaults = defaults + binding))
             }
         }
     }

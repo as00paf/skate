@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.animation.WarpWindow
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.data.models.animations.AnimationChannel
 import com.pafoid.skate.engine.assets.data.models.animations.AnimationPath
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -21,7 +22,7 @@ class MoveClipTest {
         assertTrue(expected.distance(actual) < 1e-3f, "$message: expected $expected, was $actual")
 
     private val skeleton = RootMotionTest.skeleton()
-    private val hips = RootBone.resolve(skeleton)!!
+    private val hips = RootBone.resolve(skeleton).orFail()
 
     /** 1 s: the hips go 0.3 m sideways, 1 m up and 2 m forward; a "top" window over the second half. */
     private fun climb(name: String = "parkour_climb", channels: Boolean = true) = Animation(
@@ -32,13 +33,17 @@ class MoveClipTest {
 
     @Test
     fun `a clip's root movement is the move's path, forward and up only, with its windows`() {
-        val clip = MoveClips.fromAnimation(climb(), hips)!!
+        val clip = MoveClips.fromAnimation(climb(), hips).orFail()
         assertEquals(1f, clip.duration)
         near(Vector3f(0f, 0.5f, 1f), clip.at(0.5f), "halfway")
         near(Vector3f(0f, 1f, 2f), clip.travel, "the sideways sway is not the body's")
         assertEquals(listOf("top"), clip.windows.map { it.name })
-        assertEquals(0.3f, MoveClips.fromAnimation(climb(), hips, planar = false)!!.travel.x, 1e-4f)
-        near(Vector3f(0f, 0.5f, 1f), MoveClips.fromAnimation(climb(), hips, scale = 0.5f)!!.travel, "scaled to metres")
+        assertEquals(0.3f, MoveClips.fromAnimation(climb(), hips, planar = false).orFail().travel.x, 1e-4f)
+        near(
+            Vector3f(0f, 0.5f, 1f),
+            MoveClips.fromAnimation(climb(), hips, scale = 0.5f).orFail().travel,
+            "scaled to metres",
+        )
         assertNull(MoveClips.fromAnimation(climb(channels = false), hips), "a clip that does not move the hips has no path")
     }
 
@@ -61,7 +66,7 @@ class MoveClipTest {
         assertEquals(clip.travel.y, placed.last().position.y, 1e-4f)
         assertEquals(0f, placed.last().position.z, 1e-4f)
 
-        val top = clip.window(MoveClips.TOP)!!
+        val top = clip.window(MoveClips.TOP).orFail()
         val target = Vector3f(1.7f, 0.4f, 0f)
         val warped = clip.warped(feet, east, mapOf(MoveClips.TOP to target), ClimbTuning().limits)
         assertTrue(ClipMove(warped, clip.duration, Vector3f()).at(top.end).distance(target) < 0.02f, "ends the window on the target")
@@ -72,8 +77,8 @@ class MoveClipTest {
     fun `a clip without a move's windows takes the built-in ones, scaled to its length, and the height is held after them`() {
         val bare = MoveClips.keyed("bare", 2.8f, listOf(0f to Vector3f(), 1f to Vector3f(0f, 0.5f, 1f)))
         val filled = bare.withWindowsOf(MoveClips.STEP_UP)
-        val top = filled.window(MoveClips.TOP)!!
-        val builtIn = MoveClips.STEP_UP.window(MoveClips.TOP)!!
+        val top = filled.window(MoveClips.TOP).orFail()
+        val builtIn = MoveClips.STEP_UP.window(MoveClips.TOP).orFail()
         assertEquals(builtIn.start * 2f, top.start, 1e-4f)
         assertEquals(builtIn.end * 2f, top.end, 1e-4f)
         assertTrue(filled.withWindowsOf(MoveClips.STEP_UP) === filled, "nothing missing: the same clip")
@@ -93,7 +98,7 @@ class MoveClipTest {
         assertNull(source.clip("step_up", false), "not loaded yet")
         clips[1] = climb("parkour_step_up")
         assertNotNull(source.clip("STEP_UP", false), "as Animator.play matches: case ignored")
-        near(Vector3f(0f, 1f, 2f), source.clip("step_up", false)!!.travel)
+        near(Vector3f(0f, 1f, 2f), source.clip("step_up", false).orFail().travel)
         assertTrue(source.clip("ladder", true) == null, "no such clip")
         root = null
         assertNull(source.clip("step_up", false), "no root bone")

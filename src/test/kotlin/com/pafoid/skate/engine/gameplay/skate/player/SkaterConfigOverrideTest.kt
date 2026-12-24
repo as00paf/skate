@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import com.pafoid.skate.engine.gameplay.ConfigProperties
 import com.pafoid.skate.engine.gameplay.skate.prefabs.Skater
+import com.pafoid.skate.testing.orFail
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
@@ -20,7 +21,6 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
-/** A project copy of the engine's skater configs overrides them; without one the engine's file is used. */
 class SkaterConfigOverrideTest {
 
     private val project: File = createTempDirectory("gpl26").toFile()
@@ -38,9 +38,8 @@ class SkaterConfigOverrideTest {
 
     private fun skaterConfig(): SkateControllerConfig = skaterPreset()
 
-    /** As the editor's config inspector does: one leaf, saved as JSON. */
     private fun editCopy(reference: String, path: String, value: JsonPrimitive): File {
-        val copy = paths.engineDefaults.overrideFile(EngineDefaults.logicalPath(reference)!!)!!
+        val copy = paths.engineDefaults.overrideFile(EngineDefaults.logicalPath(reference).orFail()).orFail()
         val edited = ConfigProperties.set(Json.parseToJsonElement(copy.readText()).jsonObject, path, value)
         copy.writeText(edited.toString())
         return copy
@@ -81,16 +80,15 @@ class SkaterConfigOverrideTest {
 
         assertTrue(animator.resolveController(LoggerService(), TestHumanoid.skeleton(), read = { paths.readText(it) }))
 
-        assertEquals("walking", animator.stateMachine!!.currentState)
+        assertEquals("walking", animator.stateMachine.orFail().currentState)
     }
 
     @Test
     fun theJarHoldsAClasspathCopyForExportsAndNoProject() {
-        // build.gradle.kts copies the engine files to /configs/.
         listOf(Skater.CONFIG_PATH, Skater.CONTROLLER_PATH).forEach { ref ->
-            val resource = EngineDefaults.classpathResource(EngineDefaults.logicalPath(ref)!!)
+            val resource = EngineDefaults.classpathResource(EngineDefaults.logicalPath(ref).orFail())
             assertNotNull(resource, ref)
-            assertNotNull(javaClass.getResource(resource!!), "$resource missing from the jar")
+            assertNotNull(javaClass.getResource(resource.orFail()), "$resource missing from the jar")
         }
     }
 }

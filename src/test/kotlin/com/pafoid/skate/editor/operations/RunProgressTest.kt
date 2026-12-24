@@ -7,6 +7,10 @@ import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.gameplay.currency.CurrencyDefinition
 import com.pafoid.skate.engine.gameplay.currency.CurrencySet
+import com.pafoid.skate.engine.gameplay.skills.DEFAULT_SKILL_PROFILE
+import com.pafoid.skate.engine.gameplay.skills.SkillDefinition
+import com.pafoid.skate.engine.gameplay.skills.SkillSet
+import com.pafoid.skate.engine.gameplay.skills.SkillTree
 import com.pafoid.skate.engine.net.online.Online
 import com.pafoid.skate.templates.EmptyTemplate
 import kotlinx.serialization.json.Json
@@ -97,6 +101,25 @@ class RunProgressTest {
         RunSaves.startEmpty(engine)
 
         assertEquals(7L, engine.currency.balance("coins"))
+    }
+
+    @Test
+    fun StartEmpty_ClearsTheSkillsAnEarlierRunUnlocked() {
+        val engine = Engine()
+        val saves = RunSaves.redirect(engine, "Skills")
+        try {
+            val quick = SkillDefinition("quick", "body", "n", "d")
+            engine.skills.define(SkillSet(listOf(SkillTree("body", "t")), listOf(quick)))
+            engine.skills.addPoints(DEFAULT_SKILL_PROFILE, 3)
+            assertTrue(engine.skills.unlock(DEFAULT_SKILL_PROFILE, "quick"))
+
+            RunSaves.startEmpty(engine)
+
+            val progress = engine.skills.progress()
+            assertEquals(0 to 0, progress.rank("quick") to progress.points)
+        } finally {
+            RunSaves.delete(saves)
+        }
     }
 
     private companion object {

@@ -10,12 +10,7 @@ import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.ui.UiKind
 import java.io.File
 
-/**
- * [ProjectCreator] calls the hooks in order: [writeFiles] (file I/O only, safe off the main thread), then
- * [buildScenes] (main thread in the editor, because prefab textures load), then [configure].
- */
 interface ProjectTemplate {
-    /** Stable: `skate create --template` and the MCP tools use it. */
     val id: String
 
     val category: TemplateCategory
@@ -26,28 +21,20 @@ interface ProjectTemplate {
 
     val descriptionKey: String get() = "template.$id.description"
 
-    /** The first is the default scene. */
     val sceneNames: List<String>
 
-    /** Project-relative with `/`, for the structure preview. */
     val ownFiles: List<String> get() = emptyList()
 
-    /** File I/O only. */
     fun writeFiles(ctx: TemplateContext) {}
 
-    /** [prefabs] loads assets in the editor and keeps paths only headless. */
     fun buildScenes(ctx: TemplateContext, prefabs: PrefabsGenerator): List<Scene>
 
-    /** Written to [ProjectActionSet.DEFAULT_PATH], the project's input actions; null keeps the empty default. */
     val inputActions: ProjectActionSet? get() = null
 
-    /** The goal and controls panel [ProjectCreator] adds to the first scene; null shows none. */
     val instructions: TemplateInstructions? get() = null
 
-    /** What the new project's pause menu shows. */
     val pauseMenu: TemplatePauseMenu get() = TemplatePauseMenu.GENERIC
 
-    /** The stock game screens ([TemplateScreens]) each of its scenes ships with; the engine adds none by itself. */
     val screens: Set<UiKind> get() = setOf(UiKind.PAUSE_MENU)
 
     fun configure(project: Project) {}

@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.ui
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.InputReader
 import com.pafoid.skate.engine.requireComponent
 import io.mockk.every
@@ -71,6 +72,35 @@ class UiTextInputSystemTest {
         assertEquals(listOf(nameInput to "Bob"), submits)
         assertEquals(listOf("Bob"), submitted)
         assertFalse(field.keyboardOpen, "Enter on a keyboard does not open the on-screen keyboard")
+    }
+
+    @Test
+    fun Typing_LastsWhileAFieldHasTheFocus_AndAClickOnNothingEndsIt() {
+        frame()
+        assertFalse(input.typing)
+        focusField()
+        assertTrue(input.typing)
+        click(900f, 900f)
+        assertFalse(input.typing)
+        assertEquals(null, input.focusedId)
+
+        click(200f, 120f)
+        assertTrue(input.typing)
+        click(200f, 340f)
+        assertFalse(input.typing, "another widget has the focus")
+
+        focusField()
+        input.reset(listOf(canvas))
+        assertFalse(input.typing)
+    }
+
+    @Test
+    fun Typing_InAModalDialog_SurvivesAClickOnNothing() {
+        canvas.getComponent<UICanvasComponent>()?.modal = true
+        frame()
+        assertTrue(input.typing, "a modal dialog focuses its first widget")
+        click(900f, 900f)
+        assertTrue(input.typing)
     }
 
     @Test

@@ -9,7 +9,6 @@ import com.pafoid.skate.engine.input.listeners.GamepadConstants as Pad
 
 typealias Step = MainSceneInputRig.Controls.() -> Unit
 
-/** The physical input of every action of each control scheme, as docs/controls.md documents it. */
 class SchemeGestures(private val device: InputScheme, private val scheme: ControlScheme) {
     private val pad get() = device == InputScheme.GAMEPAD
     private val kb get() = !pad
@@ -45,17 +44,14 @@ class SchemeGestures(private val device: InputScheme, private val scheme: Contro
         else -> { { buttons += Pad.BUTTON_B } }
     }
 
-    /** Null where the stick does push (or on the keyboard, where W is the push). */
     val stickForwardWithoutPush: Step? = if (pad && !stickPushBrake) sticks(left = Vector2f(0f, 1f)) else null
 
-    /** Flick-it on the pad: the right stick half pulled back, held. */
     val manual: Step = when {
         kb -> { { keys += Keys.LEFT_CONTROL } }
         scheme.style == TrickStyle.FLICK_IT -> sticks(Vector2f(0f, -0.5f))
         else -> { { buttons += Pad.BUTTON_LB } }
     }
 
-    /** +1 right, -1 left. */
     fun steer(dir: Float): Step = when {
         kb -> { { keys += if (dir > 0) Keys.D else Keys.A } }
         scheme.style == TrickStyle.FEET -> { { if (dir > 0) rightTrigger = 1f else leftTrigger = 1f } }
@@ -69,10 +65,8 @@ class SchemeGestures(private val device: InputScheme, private val scheme: Contro
 
     private val ollieButton: Step = { if (pad) buttons += Pad.BUTTON_A else keys += Keys.SPACE }
 
-    /** Press, then release: the ollie pops on the release. */
     private val ollieTap: List<Step> = listOf(ollieButton, {}, {})
 
-    /** The flip button with a direction, once airborne. */
     private fun airFlip(x: Float, y: Float): Step = {
         if (pad) { left.set(x, y); buttons += Pad.BUTTON_X } else {
             keys += 'J'.code
@@ -116,7 +110,6 @@ class SchemeGestures(private val device: InputScheme, private val scheme: Contro
         TrickStyle.BUTTONS -> buttonTrick(trick)
     }
 
-    /** Null where the scheme has no ollie button on this device. */
     val quickOllie: List<Step>? = if (kb || scheme.style == TrickStyle.BUTTONS) ollieTap else null
 
     private companion object {

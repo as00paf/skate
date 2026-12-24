@@ -17,7 +17,7 @@ data class AvoidanceAgent(
 /**
  * Velocity-obstacle sampling on X/Z. Against an equal neighbour each side takes half the turn (reciprocal, so the two
  * do not swerve the same way and oscillate). Ties go to the right of the preferred heading, so agents meeting head-on
- * pass on the right.
+ * pass on the right. With Y up and +Z ahead, right is -X.
  */
 object Avoidance {
 
@@ -47,7 +47,6 @@ object Avoidance {
                 if (t < horizon) penalty += COLLISION_WEIGHT * maxSpeed * (1f / t.coerceAtLeast(MIN_TIME) - 1f / horizon)
             }
             val side = pref.x * candidate.z - pref.z * candidate.x
-            // Y up, +Z ahead: -X is right. The same rule for every agent.
             if (side < 0f) penalty += TIE_BREAK
             if (penalty < best) {
                 best = penalty

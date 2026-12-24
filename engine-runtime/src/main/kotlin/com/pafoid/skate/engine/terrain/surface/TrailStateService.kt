@@ -12,16 +12,17 @@ import java.util.zip.InflaterInputStream
  * are saved by id, so reordering them never turns sand into snow.
  */
 object TrailStateService {
-    const val MAGIC = 0x534B5452 // "SKTR"
+    /** "SKTR" in ASCII. */
+    const val MAGIC = 0x534B5452
     const val VERSION = 1
     private const val TEXELS = TrailStore.TILE_TEXELS * TrailStore.TILE_TEXELS
 
     data class Header(val terrainId: String, val worldFingerprint: Long, val tiles: Int)
 
+    /** Surface ids are in first-use order over the sorted tiles, so the bytes are deterministic. */
     fun snapshot(terrainId: String, worldFingerprint: Long, store: TrailStore): ByteArray {
         val tiles = ArrayList<TrailTile>(store.tileCount).also { list -> store.forEachTile { list += it } }
         tiles.sortWith(compareBy<TrailTile>({ it.tx }, { it.tz }))
-        // Surface table: ids in first-use order over the sorted tiles, so the bytes are deterministic
         val table = ArrayList<String>()
         val local = IntArray(256)
         for (t in tiles) for (b in t.surface) {

@@ -20,6 +20,7 @@ class TerrainStateSnapshot(
     val recipeFingerprint: Long,
     val deltas: Map<Long, ChunkStateDelta>,
 ) {
+    /** Fingerprints of rules without records are kept for validation. */
     fun encode(): ByteArray {
         val raw = ByteArrayOutputStream()
         DataOutputStream(raw).use { out ->
@@ -38,7 +39,6 @@ class TerrainStateSnapshot(
                         out.writeInt(ordinal); writeRecord(out, r)
                     }
                 }
-                // Fingerprints of rules without records (kept for validation)
                 val extra = d.fingerprints.keys.filter { it !in d.records }.sorted()
                 out.writeInt(extra.size)
                 for (ruleId in extra) { out.writeUTF(ruleId); out.writeLong(d.fingerprints.getValue(ruleId)) }
@@ -52,7 +52,8 @@ class TerrainStateSnapshot(
     }
 
     companion object {
-        const val MAGIC = 0x534B5344 // "SKSD"
+        /** "SKSD" in ASCII. */
+        const val MAGIC = 0x534B5344
         const val VERSION = 1
 
         fun decode(bytes: ByteArray): TerrainStateSnapshot {
@@ -123,7 +124,8 @@ class TerrainStateSnapshot(
         private fun readForeign(input: DataInputStream): ForeignItem {
             val key = ScatterItemKey(input.readUTF(), input.readInt(), input.readInt(), input.readInt())
             val prefab = input.readUTF(); val ox = input.readFloat(); val oz = input.readFloat(); val time = input.readFloat()
-            return ForeignItem(key, prefab, ox, oz, readTransform(input)!!, readOverrides(input), time)
+            val transform = requireNotNull(readTransform(input)) { "Foreign item $key has no transform" }
+            return ForeignItem(key, prefab, ox, oz, transform, readOverrides(input), time)
         }
 
         /** Position xyz, rotation quaternion xyzw, scale xyz. */

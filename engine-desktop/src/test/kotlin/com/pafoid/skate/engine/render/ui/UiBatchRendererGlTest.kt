@@ -95,6 +95,7 @@ class UiBatchRendererGlTest {
     private var target = 0
     private val textures = ArrayList<Int>()
 
+    /** An earlier pass or ImGui can leave its own texture on unit 0, with raw GL that bypasses the device's caches. */
     @BeforeEach
     fun prepare() {
         assumeTrue(window != NULL, "no OpenGL context available")

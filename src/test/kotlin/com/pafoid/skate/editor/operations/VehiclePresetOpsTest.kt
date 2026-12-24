@@ -96,6 +96,17 @@ class VehiclePresetOpsTest {
     }
 
     @Test
+    fun Preset_KeepsTheVehiclesSurfaceGrip() {
+        val go = chassis("Chassis_Grip")
+        val vehicle = requireNotNull(go.getComponent<VehicleComponent>()) { "vehicle" }
+        vehicle.surfaceGrip = true
+
+        ok(PhysicsOps.applyVehiclePreset, preset(go.name, """"preset":"kart""""))
+
+        assertTrue(vehicle.surfaceGrip)
+    }
+
+    @Test
     fun EachPreset_FitsTheChassisAndSetsMass_OneUndoStep() {
         for (preset in VehiclePreset.entries) {
             val go = chassis("Chassis_${preset.name}")

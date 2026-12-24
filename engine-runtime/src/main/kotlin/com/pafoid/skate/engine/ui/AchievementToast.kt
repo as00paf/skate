@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.gameplay.achievements.AchievementDefinition
 import com.pafoid.skate.engine.gameplay.achievements.AchievementService
 import com.pafoid.skate.engine.gameplay.achievements.AchievementUnlocked
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import org.joml.Vector4f
 
 /**
@@ -132,9 +133,9 @@ class ToastOverlay(
     val anchorX = settings.anchorX
     val anchorY = settings.anchorY
 
-    private val canvas = overlay.getComponent<UICanvasComponent>()!!
+    private val canvas = overlay.requireComponent<UICanvasComponent>()
     private val panel = overlay.children.first { it.name == "Panel" }
-    private val panelElement = panel.getComponent<UIElementComponent>()!!
+    private val panelElement = panel.requireComponent<UIElementComponent>()
     private var shown: AchievementDefinition? = null
 
     init {
@@ -189,9 +190,9 @@ class AchievementToastSystem(
     private val toaster = ToastOverlay(
         settings,
         fill = { definition ->
-            part("Title").getComponent<UITextComponent>()!!.key = definition.titleKey
-            part("Description").getComponent<UITextComponent>()!!.key = definition.descriptionKey
-            val image = part("Icon").getComponent<UIImageComponent>()!!
+            part("Title").requireComponent<UITextComponent>().key = definition.titleKey
+            part("Description").requireComponent<UITextComponent>().key = definition.descriptionKey
+            val image = part("Icon").requireComponent<UIImageComponent>()
             image.texturePath = definition.icon
             image.texture = null
             image.tint = Vector4f(1f, 1f, 1f, if (definition.icon == null) 0f else 1f)

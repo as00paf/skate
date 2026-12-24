@@ -61,6 +61,12 @@ interface IPhysics3D : ScenePhysicsQueries {
      */
     fun attachPart(handle: IRigidBodyHandle, owner: GameObject?) {}
 
+    /**
+     * Characters pass through a passable body and every query skips it, while it still rests on the rest of the world:
+     * a corpse, its ragdoll bones included. No effect when it already is so.
+     */
+    fun setPassable(handle: IRigidBodyHandle, passable: Boolean) {}
+
     /** Queries, contacts and triggers report [owner]; remove with [removeRigidBody]. Null when unsupported. */
     fun addBody(desc: BodyDescription, owner: GameObject): IRigidBodyHandle? = null
 

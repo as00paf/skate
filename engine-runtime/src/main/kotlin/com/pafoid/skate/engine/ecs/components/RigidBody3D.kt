@@ -1,6 +1,5 @@
 package com.pafoid.skate.engine.ecs.components
 
-import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.ALL_LAYERS
 import com.pafoid.skate.engine.physics3d.BodyType
@@ -10,7 +9,6 @@ import com.pafoid.skate.engine.physics3d.IRigidBodyHandle
 import com.pafoid.skate.engine.physics3d.LayerMask
 import com.pafoid.skate.engine.physics3d.Physics3DFactory
 import com.pafoid.skate.engine.physics3d.water.BuoyancyMode
-import com.pafoid.skate.engine.utils.WORLD_UP
 import kotlinx.serialization.Contextual
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -110,7 +108,9 @@ open class RigidBody3D(
 
     /**
      * The backend body; a new one (added or rebuilt by the world) gets this component's [gravityScale] and any
-     * velocity set before it existed (a script spawning and throwing an object on the same frame).
+     * velocity set before it existed (a script spawning and throwing an object on the same frame). A walking
+     * character's body, one with a [GroundStateComponent], is never turned by contacts or torques: it stays upright
+     * and faces where gameplay's [setRotation] points it.
      */
     @Transient
     var rawBody: IRigidBodyHandle? = null
@@ -118,6 +118,7 @@ open class RigidBody3D(
             field = value
             if (value == null) return
             if (value.gravityScale != gravityScale) value.gravityScale = gravityScale
+            if (gameObject?.getComponent<GroundStateComponent>() != null) value.setAngularFactor(Vector3f())
             pendingLinearVelocity?.let { value.linearVelocity = it }
             pendingAngularVelocity?.let { value.angularVelocity = it }
             clearPendingVelocity()
@@ -156,11 +157,6 @@ open class RigidBody3D(
             if (body != null) body.angularVelocity = value else pendingAngularVelocity = Vector3f(value)
         }
 
-    override fun init(gameObject: GameObject) {
-        super.init(gameObject)
-        rotateAroundYOnly()
-    }
-
     override fun reset() {
         super.reset()
         val transform = gameObject?.getComponent<Transform>()
@@ -173,13 +169,8 @@ open class RigidBody3D(
         rawBody?.linearVelocity = Vector3f()
         rawBody?.angularVelocity = Vector3f()
 
-        rotateAroundYOnly()
         rawBody?.setLocation(position)
         rawBody?.setRotation(rotation)
-    }
-
-    private fun rotateAroundYOnly() {
-        rawBody?.setAngularFactor(Vector3f(WORLD_UP))
     }
 
     override fun applyCentralForce(force: Vector3f) {

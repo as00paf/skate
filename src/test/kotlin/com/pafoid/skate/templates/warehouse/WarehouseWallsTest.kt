@@ -63,6 +63,16 @@ class WarehouseWallsTest {
     }
 
     @Test
+    fun Warehouse_TheSkaterWalkingStraight_KeepsFacingAhead() = rig { rig ->
+        rig.put(0f, 0f, 0f, 1f)
+        repeat(180) {
+            rig.frames(1) { left.set(0f, -1f) }
+            assertEquals(0f, rig.yaw, 0.02f, "turned while walking straight, at ${rig.position}")
+        }
+        assertTrue(rig.position.z > 5f, "the skater walks: ${rig.position}")
+    }
+
+    @Test
     fun Warehouse_TheSkaterRunningAtEachWall_StaysIn() = rig { rig ->
         pushes.forEach { push ->
             rig.put(push.x, push.z, push.dx, push.dz)

@@ -9,17 +9,17 @@
       "value": 1
     },
     {
-      "frame": 160,
+      "frame": 170,
       "action": "moveX",
       "value": 0
     },
     {
-      "frame": 160,
+      "frame": 170,
       "action": "moveY",
       "value": -1
     },
     {
-      "frame": 400,
+      "frame": 410,
       "action": "moveY",
       "value": 0
     },

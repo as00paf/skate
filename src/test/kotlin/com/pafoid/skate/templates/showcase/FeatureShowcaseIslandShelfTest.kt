@@ -22,10 +22,6 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
-/**
- * The showcase island's shelf: past the beaches the sea floor drops below the ocean's shoaling depth before the
- * terrain's square edge, so the surf (shallow-water foam) is a band along the coast and the edge does not show.
- */
 class FeatureShowcaseIslandShelfTest {
     private val seaLevel = FeatureShowcase.OCEAN_SEA_LEVEL
     private val shoaling = OceanComponent().shoalingDepth
@@ -38,12 +34,10 @@ class FeatureShowcaseIslandShelfTest {
 
     private fun island() = showcaseIslandTerrain(FeatureShowcase.ISLAND_PAD_X, FeatureShowcase.ISLAND_PAD_Z, FeatureShowcase.ISLAND_PAD_HEIGHT)
 
-    /** The recipe without the shelf drop: the island as it was before, to compare the beaches. */
     private fun withoutShelf(t: TerrainComponent) = TerrainRecipe(t.recipe.steps.filterNot {
         it is TerrainStep.Falloff && (it.inner == SHOWCASE_SHELF_START || it.inner == SHOWCASE_DROP_START)
     }.map { if (it is TerrainStep.Clamp) TerrainStep.Clamp(-0.08f, it.max) else it })
 
-    /** Distance from the centre along the unit direction ([dx], [dz]) to the first ground under the sea level. */
     private fun coast(g: TerrainGenerator, dx: Float, dz: Float, half: Float): Float {
         var d = 0f
         while (d <= half * 1.5f) {

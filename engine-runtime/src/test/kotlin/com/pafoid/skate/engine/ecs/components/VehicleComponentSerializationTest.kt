@@ -74,7 +74,7 @@ class VehicleComponentSerializationTest {
     @Test
     fun deepCopyAndSnapshot_ShareNoMutableState() {
         val car = VehicleComponent()
-        val winged = VehicleComponent(airDrag = 0.4f, downforce = 2f)
+        val winged = VehicleComponent(airDrag = 0.4f, downforce = 2f, surfaceGrip = true)
         assertEquals(winged, winged.settingsSnapshot())
         val wheel = car.wheels[0].deepCopy()
         assertNotSame(car.wheels[0].offset, wheel.offset)

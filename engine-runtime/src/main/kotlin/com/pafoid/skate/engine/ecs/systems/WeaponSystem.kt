@@ -15,26 +15,34 @@ import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.ProjectileComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.WeaponHolderComponent
+import com.pafoid.skate.engine.events.DiedEvent
 import com.pafoid.skate.engine.events.HitEvent
 import com.pafoid.skate.engine.events.ItemRemoved
 import com.pafoid.skate.engine.events.NoiseEvent
 import com.pafoid.skate.engine.gameplay.ai.Factions
 import com.pafoid.skate.engine.gameplay.combat.AttackKind
 import com.pafoid.skate.engine.gameplay.combat.Combat
+import com.pafoid.skate.engine.gameplay.combat.isCorpse
 import com.pafoid.skate.engine.gameplay.items.ItemStack
+import com.pafoid.skate.engine.gameplay.stats.BuiltInStats
+import com.pafoid.skate.engine.gameplay.weapons.AimDownSights
 import com.pafoid.skate.engine.gameplay.weapons.Ammo
 import com.pafoid.skate.engine.gameplay.weapons.AmmoChanged
 import com.pafoid.skate.engine.gameplay.weapons.ImpactSurface
+import com.pafoid.skate.engine.gameplay.weapons.ProjectileMotion
 import com.pafoid.skate.engine.gameplay.weapons.Trigger
 import com.pafoid.skate.engine.gameplay.weapons.WeaponDefinition
+import com.pafoid.skate.engine.gameplay.weapons.WeaponDrops
 import com.pafoid.skate.engine.gameplay.weapons.WeaponDryFire
 import com.pafoid.skate.engine.gameplay.weapons.WeaponFired
 import com.pafoid.skate.engine.gameplay.weapons.WeaponHit
 import com.pafoid.skate.engine.gameplay.weapons.WeaponImpact
 import com.pafoid.skate.engine.gameplay.weapons.WeaponKind
 import com.pafoid.skate.engine.gameplay.weapons.WeaponLibrary
+import com.pafoid.skate.engine.gameplay.weapons.WeaponPhase
 import com.pafoid.skate.engine.gameplay.weapons.WeaponReloadFinished
 import com.pafoid.skate.engine.gameplay.weapons.WeaponReloadStarted
+import com.pafoid.skate.engine.gameplay.weapons.WeaponSlot
 import com.pafoid.skate.engine.gameplay.weapons.WeaponState
 import com.pafoid.skate.engine.gameplay.weapons.WeaponSwitched
 import com.pafoid.skate.engine.getComponent
@@ -56,7 +64,12 @@ import kotlin.reflect.KClass
  * [WeaponImpact] at the first thing it meets and damages that, when it can be damaged, with the weapon's falloff. A
  * projectile pellet spawns a [ProjectileComponent] that [ProjectileSystem] flies. Every shot spends one loaded round;
  * reloads move rounds from the holder's inventory into the magazine. The holder's input fires it (local input only, as
- * attacks do), or code through [WeaponHolderComponent.requestFire]. A paused Play keeps everything as it is.
+ * attacks do), or code through [WeaponHolderComponent.requestFire]. Its aim action brings the weapon up
+ * ([AimDownSights] on the character's `PlayerController`), except during a reload or a switch; with a remote charge in
+ * hand it sets off the charges it has out. A [WeaponSlot]'s action brings out the next carried weapon of that slot. A
+ * paused Play keeps everything as it is. The character's [BuiltInStats.ATTACK_DAMAGE] stat multiplies the damage of a
+ * shot when it is fired. A dead character fires nothing, and the weapon in its hand falls to the ground
+ * as a pickup.
  *
  * It saves each holder's weapons, the one in hand and the loaded rounds by object GUID; the reserve is saved with the
  * inventory.
@@ -74,8 +87,14 @@ class WeaponSystem(
     override val runsAfter: List<KClass<out System>> get() = listOf(InputSampleSystem::class)
 
     private val holders = query(WeaponHolderComponent::class, Transform::class)
+    private val charges = query(ProjectileComponent::class)
     private var pendingSave: SaveGame? = null
     private var attached = false
+    private val drops = WeaponDrops(queries, spawn)
+
+    init {
+        events.subscribe<DiedEvent> { if (attached) dropWeapons(it.target) }
+    }
 
     override fun init(scene: Scene) {
         super.init(scene)
@@ -89,13 +108,20 @@ class WeaponSystem(
             applySave(it)
         }
         holders.forEach { go ->
-            go.getComponent<WeaponHolderComponent>()?.takeIf { it.enabled }?.let { step(go, it, dt) }
+            val holder = go.getComponent<WeaponHolderComponent>() ?: return@forEach
+            if (holder.enabled) step(go, holder, dt) else sightsOf(combat.characterOf(go))?.clear()
         }
     }
 
     @Suppress("CyclomaticComplexMethod", "ReturnCount")
     private fun step(go: GameObject, holder: WeaponHolderComponent, dt: Float) {
-        val input = combat.characterOf(go).getComponent<InputStateComponent>()
+        val character = combat.characterOf(go)
+        val sights = sightsOf(character)
+        if (isCorpse(character)) {
+            sights?.clear()
+            return holder.consumeRequests()
+        }
+        val input = character.getComponent<InputStateComponent>()
             ?.takeIf { it.source == InputSource.LOCAL }
         val fire = input?.action(holder.fireAction)
         val trigger = Trigger(
@@ -103,7 +129,13 @@ class WeaponSystem(
             held = holder.fireHeld || fire?.down == true,
         )
         var reload = holder.reloadRequested || input?.action(holder.reloadAction)?.pressed == true
+        val inHand = holder.activeId?.let { weapons[it] }
+        val aim = input?.action(holder.aimAction)
+        if (holder.detonateRequested || (inHand?.isRemote == true && aim?.pressed == true)) setOff(character)
         var switchTo = holder.switchTo
+        WeaponSlot.entries.firstOrNull { input?.action(it.action)?.pressed == true }?.let {
+            switchTo = nextIn(holder, it)
+        }
         if (input?.action(holder.nextAction)?.pressed == true) switchTo = cycle(holder, 1)
         if (input?.action(holder.previousAction)?.pressed == true) switchTo = cycle(holder, -1)
         holder.consumeRequests()
@@ -111,11 +143,17 @@ class WeaponSystem(
             switchWeapon(go, holder, switchTo)
             reload = false
         }
-        val state = stateOf(holder) ?: return
+        val state = stateOf(holder)
+        if (state == null) {
+            sights?.clear()
+            return
+        }
         val inventory = go.getComponent<InventoryComponent>()?.inventory
         val def = state.definition
         val reserve = Ammo.reserve(inventory, def.ammoType)
         val tick = state.tick(dt, trigger, reload, reserve)
+        val aiming = aim?.down == true && !def.isRemote && state.phase == WeaponPhase.READY
+        sights?.update(def.aim, aiming, dt)
         if (tick.idle) return
         if (tick.reloadStarted) events.publish(WeaponReloadStarted(go, def.id, def.reloadSeconds))
         if (tick.loaded > 0 && def.ammoType.isNotBlank() && inventory != null) {
@@ -124,7 +162,10 @@ class WeaponSystem(
         }
         if (tick.reloadFinished) events.publish(WeaponReloadFinished(go, def.id, state.magazine))
         if (tick.dryFire) events.publish(WeaponDryFire(go, def.id))
-        if (tick.shots > 0) shoot(go, holder, def)
+        if (tick.shots > 0) {
+            shoot(go, holder, def, def.spreadAt(sights?.raised ?: 0f))
+            sights?.shot(def.recoil)
+        }
         holder.magazines[def.id] = state.magazine
         if (tick.shots > 0 || tick.loaded > 0) {
             val reserve = Ammo.reserve(inventory, def.ammoType).coerceAtMost(RESERVE_CAP)
@@ -132,9 +173,30 @@ class WeaponSystem(
         }
     }
 
+    private fun sightsOf(character: GameObject): AimDownSights? = character.getComponent<PlayerController>()?.sights
+
+    private fun dropWeapons(character: GameObject) {
+        val dropped = holders.entities.filter { combat.characterOf(it) === character }.mapNotNull { go ->
+            val holder = go.getComponent<WeaponHolderComponent>()?.takeIf { it.enabled && it.dropOnDeath }
+            holder?.let(::stateOf)?.let { drops.drop(character, holder, it) }
+        }
+        dropped.forEach(scene::addChild)
+    }
+
     private fun cycle(holder: WeaponHolderComponent, step: Int): Int {
         val count = holder.weapons.size
         return if (count < 2) WeaponHolderComponent.NO_SWITCH else Math.floorMod(holder.active + step, count)
+    }
+
+    /** The next carried weapon of [slot] after the one in hand. */
+    private fun nextIn(holder: WeaponHolderComponent, slot: WeaponSlot): Int {
+        val count = holder.weapons.size
+        return (1 until count).map { Math.floorMod(holder.active + it, count) }
+            .firstOrNull { weapons[holder.weapons[it]]?.weaponClass?.slot == slot } ?: WeaponHolderComponent.NO_SWITCH
+    }
+
+    private fun setOff(character: GameObject) = charges.forEach { go ->
+        go.getComponent<ProjectileComponent>()?.takeIf { it.owner === character && it.spec.remote }?.triggered = true
     }
 
     private fun switchWeapon(go: GameObject, holder: WeaponHolderComponent, index: Int) {
@@ -155,13 +217,13 @@ class WeaponSystem(
         return WeaponState(def, holder.magazines[id] ?: def.magazineSize).also { holder.states[id] = it }
     }
 
-    private fun shoot(go: GameObject, holder: WeaponHolderComponent, def: WeaponDefinition) {
+    private fun shoot(go: GameObject, holder: WeaponHolderComponent, def: WeaponDefinition, spreadDeg: Float) {
         val character = combat.characterOf(go)
         val world = go.getComponent<Transform>()?.worldMatrix ?: return
         val origin = world.getTranslation(Vector3f()).add(0f, holder.eyeHeight, 0f)
         val aim = aimOf(character, go)
         repeat(def.pellets.coerceAtLeast(1)) {
-            val direction = spread(aim, def.spreadDeg)
+            val direction = spread(aim, spreadDeg)
             if (def.kind == WeaponKind.HITSCAN) {
                 hitscan(character, def, origin, direction)
             } else {
@@ -211,31 +273,49 @@ class WeaponSystem(
         )
         val target = Combat.damageable(hit.gameObject, character) ?: return
         if (character.getComponent<AiComponent>() != null && Factions.allied(character, target)) return
-        val amount = def.damageAt(hit.fraction * def.range)
+        val amount = def.damageAt(hit.fraction * def.range) * damageFactor(character)
         events.publish(HitEvent(character, target, amount, def.damageType, Vector3f(hit.point), Vector3f(hit.normal)))
         events.publish(WeaponHit(character, def.id, target, Vector3f(hit.point), amount))
     }
 
+    private fun damageFactor(character: GameObject): Float =
+        BuiltInStats.factor(character, BuiltInStats.ATTACK_DAMAGE)
+
     private fun launch(character: GameObject, def: WeaponDefinition, origin: Vector3f, direction: Vector3f) {
-        val spec = def.projectile
+        val factor = damageFactor(character)
+        val spec = def.projectile.scaledBy(factor)
         val go = spawn(spec.prefab)?.takeIf { spec.prefab.isNotBlank() } ?: GameObject("Projectile")
         if (go.getComponent<Transform>() == null) go.addComponent(Transform())
         val projectile = go.getComponent<ProjectileComponent>() ?: ProjectileComponent().also { go.addComponent(it) }
-        projectile.damage = def.damageAt(0f)
+        projectile.damage = def.damageAt(0f) * factor
         projectile.damageType = def.damageType
         projectile.speed = spec.speed
         projectile.gravityScale = spec.gravityScale
         projectile.lifetime = spec.lifetime
         projectile.splashRadius = spec.splashRadius
-        projectile.splashDamage = if (spec.splashDamage > 0f) spec.splashDamage else def.damage
+        projectile.splashDamage = if (spec.splashDamage > 0f) spec.splashDamage else def.damage * factor
         projectile.splashImpulse = spec.splashImpulse
         projectile.owner = character
         projectile.weaponId = def.id
         projectile.age = 0f
-        projectile.position.set(direction).mul(def.muzzleOffset).add(origin)
-        projectile.velocity.set(direction).mul(spec.speed)
+        projectile.spec = spec
+        projectile.position.set(muzzleOf(character, def, origin, direction))
+        projectile.velocity.set(ProjectileMotion.lifted(direction, spec.liftDeg)).mul(spec.speed)
+        ProjectileSystem.turnAhead(go, projectile.velocity)
         go.requireComponent<Transform>().translation.set(projectile.position)
         scene.addChild(go)
+    }
+
+    /** In front of the eye, or at it when something is that close: a grenade must not start behind the wall. */
+    private fun muzzleOf(
+        character: GameObject,
+        def: WeaponDefinition,
+        origin: Vector3f,
+        direction: Vector3f,
+    ): Vector3f {
+        val muzzle = Vector3f(direction).mul(def.muzzleOffset).add(origin)
+        val blocked = def.muzzleOffset > 0f && queries()?.raycast(origin, muzzle, ALL_LAYERS, bodyOf(character)) != null
+        return if (blocked) Vector3f(origin) else muzzle
     }
 
     private fun bodyOf(go: GameObject): IPhysicsBody3D? =

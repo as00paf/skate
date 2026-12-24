@@ -121,6 +121,44 @@ class RacingTemplateTest {
     @Test
     fun `the car drives a whole lap through the gates in order on Jolt`() = lap(PhysicsBackend.JOLT)
 
+    @Test
+    fun `the car races three laps through the gates at racing pace on Bullet`() = race(PhysicsBackend.BULLET)
+
+    @Test
+    fun `the car races three laps through the gates at racing pace on Jolt`() = race(PhysicsBackend.JOLT)
+
+    private fun race(backend: PhysicsBackend) = RacingDrive(backend).use { car ->
+        val autopilot = RacingAutopilot(car)
+        val passed = mutableListOf<Int>()
+        val lapSteps = mutableListOf<Int>()
+        val surfaces = mutableSetOf<String?>()
+        var previous = car.position
+        var steps = 0
+        var topSpeed = 0f
+        var upright = 1f
+        while (lapSteps.size <= RacingTemplate.LAPS && steps < 90 * 60) {
+            autopilot.drive()
+            car.step()
+            steps++
+            surfaces += car.wheelSurfaces
+            topSpeed = maxOf(topSpeed, car.speed * 3.6f)
+            upright = minOf(upright, car.rotated(0f, 1f, 0f).y)
+            val gate = passed.size % RacingTemplate.GATES.size
+            val through = crossed(RacingTemplate.GATES[gate], previous, car.position)
+            if (through) passed += gate
+            if (through && gate == 0) lapSteps += steps
+            previous = car.position
+        }
+        val laps = lapSteps.zipWithNext { from, to -> (to - from) / 60f }
+        val run = "$backend: laps $laps, $topSpeed km/h, up $upright, on $surfaces, " +
+            "gates $passed, car at ${car.position}"
+        assertEquals(RacingTemplate.LAPS, laps.size, run)
+        assertTrue(laps.all { it < RACING_LAP }, run)
+        assertTrue(topSpeed > RACING_SPEED, run)
+        assertTrue(upright > 0.95f, run)
+        assertEquals(setOf<String?>("asphalt"), surfaces, run)
+    }
+
     private fun lap(backend: PhysicsBackend) {
         val car = carOf(scene)
         val body = car.getComponent<RigidBody3D>()!!
@@ -236,5 +274,7 @@ class RacingTemplateTest {
         const val LOOK_AHEAD = 12f
         const val CRUISE = 9f
         const val GATE_HALF_WIDTH = 6.5f
+        const val RACING_LAP = 24f
+        const val RACING_SPEED = 75f
     }
 }

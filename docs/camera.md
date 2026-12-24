@@ -40,7 +40,22 @@ the UI actions, so the input domain's `DefaultActions` are unchanged.
 
 Add **FIRST_PERSON_CAMERA** to a camera object for an eye view of `targetName`: `eyeHeight` above its origin,
 `forwardOffset` ahead of it (so the head mesh does not block the view), tilted down by `pitch` degrees and eased at
-`followSharpness`. A fixed camera needs no extra component: place a plain camera and aim it.
+`followSharpness`. When the target dies the camera drops to `deathEyeHeight` and leans by `deathRoll` degrees in
+`deathFallSeconds`, and stops looking.
+
+While it looks, a first-person camera also shows what its target's weapon does (`WeaponHolderComponent`):
+
+| Part | Fields | Behaviour |
+|------|--------|-----------|
+| Aim down sights | the weapon's `aim`: `zoom`, `seconds`, `spreadScale`, `moveScale`; the holder's `aimAction` | Holding the action (right mouse button by default) narrows the camera's `fov` until the view is magnified `zoom` times, in `seconds`, and back when let go. The spread shrinks to `spreadScale`, the character walks at `moveScale` and never runs, and the look slows by the zoom. A reload, a weapon switch and death lower the weapon. |
+| Recoil | the weapon's `recoil`; `recoilRecovery` | Each shot pushes view and aim up by `recoil` degrees; they come back at `recoilRecovery`. |
+| Shake | `explosionShake`, `explosionShakeRange`, `shakeDecay`, `shakeMaxOffset`, `shakeMaxRoll`, `shakeFrequency` | An explosion (`Exploded`) adds `explosionShake` of trauma inside its radius, fading to none `explosionShakeRange` metres further. It moves and rolls the view; the aim stays on the crosshair. |
+
+The player sets the look on the pause menu's Camera page, over any scene with a first-person camera (`FirstPersonLook`):
+mouse, stick and aimed sensitivity (25 to 300 %), and vertical invert for mouse and stick. They multiply the scene's
+`lookSensitivity` and `invertY` and are saved with the game settings.
+
+A fixed camera needs no extra component: place a plain camera and aim it.
 
 The maths is in `CameraCycle` and `FirstPersonCameraRig` (`engine/gameplay/camera`); see `CameraCycleTest` and
 `CameraCycleSystemTest`.
