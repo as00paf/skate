@@ -17,6 +17,7 @@ Sous le texte se trouve la liste des erreurs. Les erreurs de **Compilation** son
 5. Appuyez sur **Ctrl+S** ou cliquez sur **Enregistrer** pour enregistrer. Si le jeu tourne, le script est rechargé tout de suite : vous voyez le changement sans arrêter.
 6. Utilisez **Ctrl+F** pour chercher du texte, **Ctrl+H** pour le remplacer et **Ctrl+G** pour aller à une ligne.
 7. Fermer un onglet qui a des changements non enregistrés demande confirmation. **Abandonner les modifications** les jette.
+8. Si un autre programme modifie un script ouvert, le nouveau texte est chargé. Si vous avez aussi des changements non enregistrés, l'enregistrement demande d'abord : **Garder la mienne** ou **Charger l'autre**.
 
 **Éditer > Annuler** ne modifie pas les scripts enregistrés. Pour annuler une frappe, appuyez sur **Ctrl+Z** dans le texte.
 

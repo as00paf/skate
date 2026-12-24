@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.ui.windows.scripting
 import com.pafoid.skate.editor.events.EditorError
 import com.pafoid.skate.editor.events.ScriptSaved
 import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.scripting.ScriptConflicts
 import com.pafoid.skate.editor.scripting.ScriptDocument
 import com.pafoid.skate.editor.scripting.ScriptTabs
 import com.pafoid.skate.editor.scripting.ScriptTemplates
@@ -18,6 +19,7 @@ import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -38,6 +40,8 @@ class ScriptEditorFilesTest {
     private val errors = mutableListOf<EditorError>()
     private val saved = mutableListOf<ScriptSaved>()
     private val tabs = ScriptTabs()
+    private var settled = 0
+    private val conflicts = ScriptConflicts { settled++ }
     private val registry = UnsavedAssetRegistry()
 
     private fun window(): ScriptEditorWindow {
@@ -49,7 +53,7 @@ class ScriptEditorFilesTest {
         }
         events.subscribe<EditorError> { errors += it }
         events.subscribe<ScriptSaved> { saved += it }
-        return ScriptEditorWindow(engine, mockk(relaxed = true), mockk(relaxed = true), tabs)
+        return ScriptEditorWindow(engine, mockk(relaxed = true), mockk(relaxed = true), tabs, conflicts)
             .also { registry.register(it::unsavedAssets) }
     }
 
@@ -98,6 +102,44 @@ class ScriptEditorFilesTest {
         assertEquals("new", file.readText())
         assertEquals("new", tabs.find(file)?.text)
         assertFalse(registry.hasUnsaved)
+    }
+
+    @Test
+    fun Save_AFileChangedByAnotherProgram_AsksBeforeItWrites() {
+        window()
+        val file = openAndEdit("a.lua")
+        file.writeText("theirs")
+
+        assertEquals(listOf("a.lua"), registry.saveAll().map { it.name })
+        conflicts.cancel()
+        assertEquals("theirs" to "new", file.readText() to tabs.find(file)?.text)
+
+        registry.saveAll()
+        file.writeText("theirs again")
+        conflicts.keepMine()
+        assertEquals("theirs again", file.readText(), "this version was not in the question")
+
+        conflicts.keepMine()
+        assertEquals("new", file.readText())
+        assertFalse(registry.hasUnsaved)
+        assertNull(conflicts.current)
+    }
+
+    @Test
+    fun SaveAll_TwoChangedFiles_AsksForEach_ThenTheCloseGoesOn() {
+        window()
+        val files = listOf(openAndEdit("a.lua"), openAndEdit("b.lua"))
+        files.forEach { it.writeText("theirs") }
+        registry.saveAll()
+
+        conflicts.loadTheirs()
+        assertEquals(0, settled)
+        conflicts.loadTheirs()
+
+        assertEquals(1, settled)
+        assertFalse(registry.hasUnsaved)
+        assertEquals(listOf("theirs", "theirs"), tabs.documents.map { it.text })
+        assertEquals(listOf("theirs", "theirs"), files.map { it.readText() })
     }
 
     @Test

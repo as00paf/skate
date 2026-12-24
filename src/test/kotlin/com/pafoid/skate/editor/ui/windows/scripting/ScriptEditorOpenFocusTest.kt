@@ -109,6 +109,19 @@ class ScriptEditorOpenFocusTest {
     }
 
     @Test
+    fun AFileChangedByAnotherProgram_IsShown_WhileTheTabIsBeingTypedIn() {
+        val file = start("old")
+        doubleClick(file)
+
+        file.writeText("theirs, longer")
+        repeat(60) { frame(file) }
+        assertEquals("theirs, longer" to false, tabs.find(file)?.let { it.text to it.isDirty })
+
+        type(file, "x")
+        assertEquals("xtheirs, longer", tabs.find(file)?.text, "typing goes on where the caret was")
+    }
+
+    @Test
     fun ADoubleClickedFile_IsTypedIntoAtOnce_AlsoFromBehindAnotherTab() {
         val file = start("")
 

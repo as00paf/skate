@@ -6,8 +6,10 @@ import com.pafoid.skate.editor.data.KeyCombo
 import com.pafoid.skate.editor.events.CodeEvent
 import com.pafoid.skate.editor.events.EditorError
 import com.pafoid.skate.editor.events.ScriptSaved
+import com.pafoid.skate.editor.imgui.EditorToast
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
+import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.ModalPopup
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.data.Icons
@@ -20,6 +22,7 @@ import com.pafoid.skate.editor.scripting.BracketAutoClose
 import com.pafoid.skate.editor.scripting.CompletionSession
 import com.pafoid.skate.editor.scripting.DiagnosticSource
 import com.pafoid.skate.editor.scripting.GoToLine
+import com.pafoid.skate.editor.scripting.ScriptConflicts
 import com.pafoid.skate.editor.scripting.ScriptDiagnostic
 import com.pafoid.skate.editor.scripting.ScriptDocument
 import com.pafoid.skate.editor.scripting.ScriptSyntax
@@ -66,6 +69,7 @@ class ScriptEditorWindow(
     private val projectManager: ProjectManager,
     private val settingsManager: EditorSettingsManager,
     private val tabs: ScriptTabs = ScriptTabs(),
+    conflicts: ScriptConflicts = ScriptConflicts(),
 ) : EditorWindow(NAME, true) {
     override val icon = Icons.EDIT
     override val relatedWindows = listOf("window.project", "window.console")
@@ -74,6 +78,7 @@ class ScriptEditorWindow(
     private val events = engine.eventSystem
 
     private val active: ScriptDocument? get() = tabs.active
+    private val diskSync = ScriptDiskSync(events, conflicts, { if (write(it.file, it.text)) check(it) }, ::showReloaded)
 
     private var findOpen = false
     private var replaceOpen = false
@@ -87,6 +92,7 @@ class ScriptEditorWindow(
     private val goToText = ImString(32)
     private val buffer = ImString(BUFFER_SIZE)
     private var bufferOwner: ScriptDocument? = null
+    private var bufferVersion = 0
     private val newName = ImString(64)
     private var cursorPos = 0
     private var jumpToLine = -1
@@ -216,6 +222,7 @@ class ScriptEditorWindow(
 
     override fun imgui() {
         drainPending()
+        diskSync.poll(tabs.documents, ImGui.getTime())
         if (!isOpen.get()) return
         ImGui.setNextWindowSize(760f, 520f, imgui.flag.ImGuiCond.FirstUseEver)
         if (beginWindow(strings)) {
@@ -229,6 +236,7 @@ class ScriptEditorWindow(
                 }
             } else {
                 shortcuts(doc)
+                if (doc.isConflicting) MImGui.warningText(strings.getString("lbl.script_editor.changed_on_disk"))
                 findBar(doc)
                 editor(doc)
                 diagnosticsList(doc)
@@ -259,6 +267,20 @@ class ScriptEditorWindow(
                 it.setDiagnostics(update.source, update.errors)
             }
         }
+    }
+
+    private fun showReloaded(doc: ScriptDocument) {
+        if (bufferOwner === doc) {
+            bufferOwner = null
+            bufferVersion++
+            session = null
+            if (focusedLast) {
+                pendingCaret = cursorPos
+                refocus = true
+            }
+        }
+        check(doc)
+        EditorToast.show(strings.getString("toast.script_editor.reloaded", doc.name))
     }
 
     fun open(file: File, line: Int? = null) {
@@ -472,8 +494,7 @@ class ScriptEditorWindow(
 
     private fun save(doc: ScriptDocument) {
         syncBuffer(doc)
-        write(doc.file, doc.text)
-        check(doc)
+        diskSync.save(doc)
     }
 
     private fun discard(doc: ScriptDocument) {
@@ -564,7 +585,7 @@ class ScriptEditorWindow(
         ImGui.pushStyleColor(ImGuiCol.Text, 0)
         ImGui.pushStyleColor(ImGuiCol.FrameBg, 0)
         ImGui.inputTextMultiline(
-            "##script_text", buffer, width, totalHeight,
+            "##script_text$bufferVersion", buffer, width, totalHeight,
             ImGuiInputTextFlags.CallbackAlways or ImGuiInputTextFlags.CallbackCharFilter or tabInput,
             callback,
         )

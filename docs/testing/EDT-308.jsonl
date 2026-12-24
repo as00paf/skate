@@ -1,0 +1,80 @@
+// EDT-307, EDT-308, EDT-313: completion keys, Undo after a script save, and a script changed by another program (the Shell). Run: --project build/ScriptDisk --seconds 110
+{"op":"wait","seconds":2}
+{"op":"tab","window":"window.hierarchy"}
+{"op":"click","path":"window.hierarchy/Sun"}
+{"op":"key","keys":"f2"}
+{"op":"type","text":"Sunny"}
+{"op":"wait","path":"window.hierarchy/Sunny"}
+{"op":"tab","window":"window.project"}
+{"op":"click","path":"window.project/Assets"}
+{"op":"click","path":"window.project/Scripts"}
+{"op":"click","path":"window.project/Spin.kts","double":true}
+{"op":"wait","path":"window.script_editor/btn.script_editor.save"}
+{"op":"click","path":"window.script_editor/btn.window.maximize"}
+{"op":"wait","frames":10}
+{"op":"click","window":"window.script_editor","x":300,"y":110}
+{"op":"key","keys":"end"}
+{"op":"type","text":" ctx.","enter":false}
+{"op":"wait","seconds":8}
+{"op":"shot","name":"list"}
+{"op":"key","keys":"down"}
+{"op":"wait","frames":10}
+{"op":"shot","name":"list-down"}
+{"op":"key","keys":"enter"}
+{"op":"wait","frames":10}
+{"op":"shot","name":"inserted"}
+{"op":"click","path":"window.script_editor/btn.script_editor.save"}
+{"op":"wait","frames":10}
+{"op":"click","path":"window.script_editor/btn.window.restore"}
+{"op":"wait","frames":10}
+{"op":"click","path":"menu/menu.edit/undo"}
+{"op":"wait","frames":10}
+{"op":"shot","name":"undone"}
+{"op":"click","path":"menu/menu.tools/menu.tools.shell"}
+{"op":"type","text":"type build\\ScriptDisk\\Assets\\Scripts\\Spin.kts"}
+{"op":"wait","seconds":2}
+{"op":"shot","name":"file-after-undo"}
+{"op":"type","text":"echo // theirs one> build\\ScriptDisk\\Assets\\Scripts\\Spin.kts"}
+{"op":"wait","seconds":2}
+{"op":"tab","window":"window.script_editor"}
+{"op":"wait","frames":10}
+{"op":"shot","name":"reloaded"}
+{"op":"click","window":"window.script_editor","x":300,"y":110}
+{"op":"type","text":"// mine one ","enter":false}
+{"op":"click","path":"menu/menu.tools/menu.tools.shell"}
+{"op":"type","text":"echo // theirs two> build\\ScriptDisk\\Assets\\Scripts\\Spin.kts"}
+{"op":"wait","seconds":2}
+{"op":"tab","window":"window.script_editor"}
+{"op":"wait","frames":10}
+{"op":"shot","name":"warned"}
+{"op":"click","path":"window.script_editor/btn.script_editor.save"}
+{"op":"wait","path":"dialog.script_conflict.title/btn.script_conflict.keep_mine"}
+{"op":"wait","frames":10}
+{"op":"shot","name":"asks"}
+{"op":"click","path":"dialog.script_conflict.title/btn.script_conflict.keep_mine"}
+{"op":"wait","frames":10}
+{"op":"shot","name":"kept-mine"}
+{"op":"click","window":"window.script_editor","x":300,"y":110}
+{"op":"type","text":"// mine two ","enter":false}
+{"op":"click","path":"menu/menu.tools/menu.tools.shell"}
+{"op":"type","text":"type build\\ScriptDisk\\Assets\\Scripts\\Spin.kts"}
+{"op":"wait","seconds":2}
+{"op":"type","text":"echo // theirs three> build\\ScriptDisk\\Assets\\Scripts\\Spin.kts"}
+{"op":"wait","seconds":2}
+{"op":"shot","name":"file-kept-mine"}
+{"op":"click","path":"menu/menu.file/menu.file.close_project"}
+{"op":"wait","path":"dialog.unsaved_assets.title/btn.unsaved_assets.save_all"}
+{"op":"click","path":"dialog.unsaved_assets.title/btn.unsaved_assets.save_all"}
+{"op":"wait","path":"dialog.script_conflict.title/btn.cancel"}
+{"op":"wait","frames":10}
+{"op":"shot","name":"close-asks"}
+{"op":"click","path":"dialog.script_conflict.title/btn.cancel"}
+{"op":"wait","path":"dialog.unsaved_assets.title/btn.unsaved_assets.save_all"}
+{"op":"wait","frames":10}
+{"op":"shot","name":"close-not-saved"}
+{"op":"click","path":"dialog.unsaved_assets.title/btn.unsaved_assets.save_all"}
+{"op":"wait","path":"dialog.script_conflict.title/btn.script_conflict.load_theirs"}
+{"op":"click","path":"dialog.script_conflict.title/btn.script_conflict.load_theirs"}
+{"op":"wait","path":"window.project_wizard/wizard.project.create","timeout":600}
+{"op":"wait","frames":10}
+{"op":"shot","name":"closed"}

@@ -17,6 +17,7 @@ Below the text is the error list. **Compile** errors are mistakes found before t
 5. Press **Ctrl+S** or click **Save** to save. If the game is playing, the script reloads right away, so you can see the change without stopping.
 6. Use **Ctrl+F** to find text, **Ctrl+H** to replace it and **Ctrl+G** to go to a line.
 7. Closing a tab with unsaved changes asks first. **Discard Changes** drops them.
+8. If another program changes an open script, the new text is loaded. If you also have unsaved changes, saving asks first: **Keep mine** or **Load theirs**.
 
 **Edit > Undo** does not change saved scripts. To take back typing, press **Ctrl+Z** in the text.
 
