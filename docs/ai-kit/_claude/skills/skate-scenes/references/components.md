@@ -553,6 +553,8 @@ default shown.
 | `radius` | Float | `0.4` | Radius of a melee swing, or of an area attack around its start, in metres. |
 | `height` | Float | `1.2` | Height of the attack's start above the object's origin, in metres (chest height for a character). |
 | `loudness` | Float | `-1` | How far AIs hear this attack, in metres. Negative: by kind (shot 30, swing 5, area 15). |
+| `attackClip` | String | `""` | Sound file played where the attack starts, each time. Empty: the built-in one of its kind (swing, shot or slam). none: silent. |
+| `hitClip` | String | `""` | Sound file played where the attack hits something it damages. Empty: a built-in one that fits what it hits. none: silent. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"AttackComponent"` |  |
 

@@ -106,7 +106,10 @@ class CombatSystem(
             controller?.aimPitch?.takeUnless { it.isNaN() }?.let { pitch -> tilt(forward, pitch) }
         }
         val damage = a.damage * BuiltInStats.factor(character, BuiltInStats.ATTACK_DAMAGE)
-        return AttackRequest(character, a.kind, origin, forward, damage, a.damageType, a.range, a.radius)
+        return AttackRequest(
+            character, a.kind, origin, forward, damage, a.damageType, a.range, a.radius,
+            attackClip = a.attackClip, hitClip = a.hitClip,
+        )
     }
 
     internal fun tilt(direction: Vector3f, pitchDegrees: Float): Vector3f {
@@ -143,7 +146,9 @@ class CombatSystem(
 
     private fun hitTarget(request: AttackRequest, target: GameObject, amount: Float, point: Vector3f, normal: Vector3f, out: MutableList<GameObject>) {
         if (request.attacker?.getComponent<AiComponent>() != null && Factions.allied(request.attacker, target)) return
-        events.publish(HitEvent(request.attacker, target, amount, request.type, Vector3f(point), Vector3f(normal)))
+        events.publish(
+            HitEvent(request.attacker, target, amount, request.type, Vector3f(point), Vector3f(normal), request),
+        )
         out += target
     }
 

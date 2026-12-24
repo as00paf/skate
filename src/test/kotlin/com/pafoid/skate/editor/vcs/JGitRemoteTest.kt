@@ -166,6 +166,19 @@ class JGitRemoteTest {
     }
 
     @Test
+    fun Push_FinishesTheRemotesAutoGcBeforeItReturns() {
+        val (root, vcs) = published()
+        File(bare, "config").appendText("[gc]\n\tautoPackLimit = 1\n")
+        repeat(2) {
+            write(root, "Assets/a.txt", "$it\n")
+            vcs.commit("a$it", listOf("Assets/a.txt"), alice)
+            vcs.push(null)
+        }
+        assertTrue(File(bare, "packed-refs").isFile)
+        assertFalse(File(bare, "gc.log.lock").exists())
+    }
+
+    @Test
     fun RemoteActions_WithoutARemote_AreRefused() {
         val root = File(tmp, "p").apply { mkdirs() }
         val vcs = JGitVcsService(root).apply { init(alice, "first") }

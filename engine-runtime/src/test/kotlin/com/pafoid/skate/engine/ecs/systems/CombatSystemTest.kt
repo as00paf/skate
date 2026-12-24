@@ -109,6 +109,7 @@ class CombatSystemTest {
         combat.update(0.016f)
         assertEquals(listOf(near), hits.map { it.target })
         assertEquals("fire", hits.single().type)
+        assertEquals(resolved.single().request, hits.single().attack)
         assertEquals(90f, near.requireComponent<HealthComponent>().current)
         assertEquals(100f, far.requireComponent<HealthComponent>().current)
 

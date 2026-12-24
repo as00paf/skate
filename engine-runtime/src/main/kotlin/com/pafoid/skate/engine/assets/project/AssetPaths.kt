@@ -262,7 +262,7 @@ class AssetPaths {
             "path", "filePath", "soundFilePath", "clips", "texturePath", "controllerPath", "materialPath",
             "defaultScene", "scenesPath", "iconPath", "splashPath", "projectPath", "ambienceClip", "splashClips", "fontPath",
             "controlsPath",
-            "brokenPrefab", "weatherMap",
+            "brokenPrefab", "weatherMap", "attackClip", "hitClip",
         )
 
         /**

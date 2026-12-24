@@ -64,6 +64,10 @@ data class WeaponDefinition(
     val muzzleOffset: Float = 0.5f,
     /** Prefab left on the ground when its holder dies; empty: the pickup is invisible. */
     val dropPrefab: String = "",
+    /**
+     * Sound files by `shot`, `dryFire`, `reload`, `reloadEnd`, `impact`, `impact.<surface id>` and `explosion`. A
+     * missing or blank one plays the built-in sound; `none` plays nothing.
+     */
     val sounds: Map<String, String> = emptyMap(),
     val effects: Map<String, String> = emptyMap(),
 ) {

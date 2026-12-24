@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.ecs.components
 
+import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.gameplay.combat.AttackKind
 import com.pafoid.skate.engine.gameplay.combat.DamageTypes
 import com.pafoid.skate.engine.input.InputActionRef
@@ -12,6 +13,7 @@ import kotlin.jvm.Transient as JvmTransient
  * an Input State or a physics body) is then the attacker: its input fires them, and they never hurt it.
  */
 @Serializable
+@Suppress("LongParameterList")
 class AttackComponent(
     var kind: AttackKind = AttackKind.MELEE,
     @InputActionRef var actionId: String = "",
@@ -29,6 +31,10 @@ class AttackComponent(
     @Range(min = -10.0, max = 10.0) var height: Float = 1.2f,
     /** Metres; negative: the kind's (`Combat.loudness`). */
     @Range(min = -1.0, max = 200.0) var loudness: Float = -1f,
+    /** Sound of each attack; empty: the built-in one of its [kind], `none`: silent. */
+    @field:AssetRef(AssetFolder.SOUNDS) var attackClip: String = "",
+    /** Sound where it hits something it damages; empty: built-in, by what it hits, `none`: silent. */
+    @field:AssetRef(AssetFolder.SOUNDS) var hitClip: String = "",
 ) : Component() {
     @Transient @JvmTransient var cooldownLeft = 0f
 
