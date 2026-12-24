@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness.Companion.
 import com.pafoid.skate.engine.render.rhi.vulkan.FrameDiff
 import com.pafoid.skate.engine.render.rhi.vulkan.ParityView
 import com.pafoid.skate.engine.render.rhi.vulkan.look
+import com.pafoid.skate.engine.render.rhi.vulkan.outdoors
 import com.pafoid.skate.testing.GpuTest
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -30,11 +31,18 @@ class EditorGridGpuTest {
         "grazing" to (Vector3f(2f, 0.4f, 25f) to Vector3f(0f, 0.3f, -60f)),
     )
 
+    private fun views(passes: (String) -> Boolean) = cameras.map { (name, camera) ->
+        ParityView(name, MAIN, passes) { e ->
+            e.outdoors()
+            e.look(camera.first, camera.second)
+        }
+    }
+
     @Test
     fun EditorGrid_IsThinAndShowsTheAxes() {
         assumeTrue(glfwInit(), "no GLFW")
-        val without = cameras.map { (name, c) -> ParityView(name, MAIN, geometry) { e -> e.look(c.first, c.second) } }
-        val with = cameras.map { (name, c) -> ParityView(name, MAIN, withGrid) { e -> e.look(c.first, c.second) } }
+        val without = views(geometry)
+        val with = views(withGrid)
         val harness = BackendParityHarness(File("build/ren25"))
         val plain = harness.renderAll({ OpenGlDevice.create() }, gl = true, without)
         val grid = harness.renderAll({ OpenGlDevice.create() }, gl = true, with)

@@ -106,8 +106,9 @@ engine one (`engine:Shaders/...`). Without it, the material uses its schema's sh
 in material version 2; older files read as no custom shader.
 
 - **Start from the template:** `ShaderTemplates.PBR_MATERIAL` (the Asset Browser's "New Shader"). It declares
-  everything the colour pass sets and lights through `#include "lighting.glsl"` (`sunLighting`, `localLighting`,
-  `ambientLighting`) and fog, so it renders like the default mesh shader until you change it.
+  everything the colour pass sets, samples every map of the material, handles glass, and lights through
+  `#include "lighting.glsl"` (`sunLighting`, `localLighting`, `ambientLighting`) and fog, so it renders like the
+  default mesh shader until you change it.
 - **What the engine uploads to every program** (once per frame, on its first draw):
   - `projectionMatrix`, `viewMatrix`, `uCameraPos`;
   - sun, ambient, lights (the `LightBlock` buffer), shadows and image-based lighting: the uniforms in `lighting.glsl`.
