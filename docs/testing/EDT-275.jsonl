@@ -1,0 +1,39 @@
+// EDT-275: cloth inspector, overlay and Simulate in Editor. Run: --project <a copy of the Feature Showcase with a root object "Banner" holding a ClothComponent> --seconds 90 --shot 14 --shot 28 --shot 37 --shot 46 --shot 58 --shot 66
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.hierarchy/Banner"}
+{"op":"hover","path":"window.game_viewport/viewport.image"}
+{"op":"key","keys":"f"}
+{"op":"click","path":"window.properties/ClothComponent"}
+{"op":"click","path":"window.properties/ClothComponent/cloth.preset.cape"}
+{"op":"click","path":"window.properties/ClothComponent/simulateInEditor"}
+{"op":"log","text":"banner simulating"}
+{"op":"wait","seconds":8}
+{"op":"click","path":"window.properties/ClothComponent/cloth.rebuild"}
+{"op":"type","path":"window.hierarchy/lbl.hierarchy.search","text":"cloth:"}
+{"op":"click","path":"window.hierarchy/[Nature] Caped figure (cloth: Cycle wind)"}
+{"op":"hover","path":"window.game_viewport/viewport.image"}
+{"op":"key","keys":"f"}
+{"op":"log","text":"cape at rest"}
+{"op":"wait","seconds":8}
+{"op":"click","path":"window.properties/EquipmentComponent"}
+{"op":"click","path":"window.properties/EquipmentComponent/Simulate in Editor"}
+{"op":"log","text":"cape simulating"}
+{"op":"wait","seconds":8}
+{"op":"click","path":"window.hierarchy/[Nature] Flag (cloth: Cycle wind)"}
+{"op":"hover","path":"window.game_viewport/viewport.image"}
+{"op":"key","keys":"f"}
+{"op":"click","path":"window.properties/EquipmentComponent/Simulate in Editor"}
+{"op":"log","text":"flag simulating"}
+{"op":"wait","seconds":7}
+{"op":"tab","window":"window.project"}
+{"op":"click","path":"window.project/Assets"}
+{"op":"click","path":"window.project/Items"}
+{"op":"click","path":"window.project/showcase.cape.item.json"}
+{"op":"click","path":"window.properties/cloth.check"}
+{"op":"log","text":"item checked"}
+{"op":"wait","seconds":4}
+{"op":"tab","window":"window.console"}
+{"op":"wait","seconds":4}
+{"op":"key","keys":"ctrl+z"}
+{"op":"key","keys":"ctrl+z"}
+{"op":"wait","seconds":6}

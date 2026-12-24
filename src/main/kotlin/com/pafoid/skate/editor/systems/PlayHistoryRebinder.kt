@@ -109,6 +109,7 @@ class PlayHistoryRebinder(private val lookup: (Any) -> Any) {
         walk(command)
         true
     } catch (_: Lost) {
+        visited.clear()
         false
     }
 

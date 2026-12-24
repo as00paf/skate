@@ -52,6 +52,7 @@ object HelpMarkdown {
     private val QUOTE = Regex("""^\s{0,3}>\s?(.*)$""")
     private val FENCE = Regex("""^\s*```""")
     private val WEB = Regex("""https?://[^\s<>()\[\]]+""")
+    private val SCHEME_ONLY = Regex("""https?://(?![^\s<>()\[\]]*[^\s<>()\[\].,;:!?'"])""")
 
     fun parse(markdown: String): List<Block> {
         val lines = markdown.removePrefix("\uFEFF").replace("\r\n", "\n").replace('\r', '\n').split('\n')
@@ -174,6 +175,11 @@ object HelpMarkdown {
                 if (end > i) { emit(); out += Inline.Code(text.substring(i + 1, end)); i = end + 1; continue }
             }
             if (text.startsWith("![", i)) { buf.append("!["); i += 2; continue } // images stay text
+            if (SCHEME_ONLY.matchesAt(text, i)) {
+                buf.append("http")
+                i += "http".length
+                continue
+            }
             if (c == '[') {
                 val link = link(text, i)
                 if (link != null) { emit(); out += Inline.Link(link.first, LinkTarget.of(link.second)); i = link.third; continue }
