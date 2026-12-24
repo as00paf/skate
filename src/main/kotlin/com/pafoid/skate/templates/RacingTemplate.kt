@@ -21,6 +21,7 @@ import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.components.TyreEffectsComponent
 import com.pafoid.skate.engine.ecs.components.VehicleDriveComponent
 import com.pafoid.skate.engine.ecs.components.VehicleWheelComponent
 import com.pafoid.skate.engine.ecs.components.WheelConfig
@@ -283,6 +284,7 @@ object RacingTemplate : ProjectTemplate {
             .addComponent(BoxCollider3D(Vector3f(half)))
             .addComponent(vehicle)
             .addComponent(VehicleDriveComponent())
+            .addComponent(TyreEffectsComponent())
         car.addChild(visual(CAR_BODY, Vector3f(), Vector3f(half), CAR_PAINT))
         car.addChild(visual("Cabin", Vector3f(0f, half.y + 0.25f, -0.3f), Vector3f(half.x * 0.8f, 0.25f, half.z * 0.45f), Vector4f(0.15f, 0.2f, 0.3f, 1f)))
         vehicle.wheels.forEachIndexed { i, w -> car.addChild(wheel(i, w)) }

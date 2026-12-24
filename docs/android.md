@@ -249,7 +249,8 @@ context, live on that thread; the activity only reports to the host from the UI 
   `GameMain` does:
   - `PackedGame` reads the pack's index and project; `Engine.start(0, device)` (no GLFW window);
     `ProjectRuntime.openPacked` opens the default scene; saves go to `PlayerFiles.saves`, the player's
-    `game.settings.json` to `filesDir`;
+    `game.settings.json` to `filesDir`. `FirstScene` attaches those settings before the scene opens, so its
+    scripts read the player's choices, and `installGameUi` attaches them again after the project's audio levels;
   - the platform runtime finds no provider and runs without Steam (`NoOpPlatformServices`);
   - each frame runs `GameLoop` (shared with the desktop) and blits the engine's frame buffer to the window. Back
     toggles the pause menu, going to the background opens it, Quit closes the activity;
@@ -309,15 +310,16 @@ emulator tests:
 - `PlayerActivityTest` runs the activity with a test game: frames, pause, stop (the window goes away), a context
   loss, back and closing, with the rendered texels checked each time;
 - `PlayerFilesTest` reads the pack from the test APK;
-- `ShowcaseScriptsTest` runs the showcase's default scene's scripts for three frames: the four Kotlin ones from
-  dex, the Lua one through LuaJ, with no script error;
+- `ShowcaseScriptsTest` checks that every Kotlin script in the showcase's pack has a precompiled class and a dex
+  file, then runs the default scene's scripts for three frames: the Kotlin ones from dex, the Lua ones through LuaJ,
+  with no script error. It takes the scripts from the pack and the scene, so a new script needs no change here;
 - `ShowcaseModuleTest` registers the showcase pack's game module from its dex on ART and decodes one of its
   components. While the sample has no `Code/` of its own, the `showcasePack` task adds the probe module
   `android/showcase-module/AndroidProbe.kt` (a component and a system) before packing;
 - `ShowcasePlayerTest` plays the FeatureShowcase pack through `EngineGame`. The `showcasePack` task builds it before
   the test APK, with the CLI (`skate sample feature-showcase`, then `skate pack`; about 60 MB) on the build host. It
-  checks that the scene loads and renders (thousands of colours in the window) and that the player loaded the four
-  Kotlin scripts from dex and runs the probe module's system, then that the same scene keeps
+  checks that the scene loads and renders (thousands of colours in the window) and that the player loaded the
+  scene's Kotlin scripts from dex and runs the probe module's system, then that the same scene keeps
   rendering after a pause, a stop and a context loss. On the emulator (GL ES 3.0, 2026-12-14): scene
   `FeatureShowcase`, 259 objects, 2400x1080, about 9,000 colours at start. After the pause the pause menu covers
   the scene, so it shows about 2,700.
@@ -511,6 +513,7 @@ tools/herdr/build.sh android device --serial <serial> --tests com.pafoid.skate.a
 `WorldTextCostDeviceTest` measures `WorldTextPass` in the showcase with 30 labels of 15 characters (0.5 m, one font, 12 m
 from the camera, one draw). It shares `PassCostBench` with the cloud test (blocks off, on, on, off; pauses; device
 state), and also skips when the phone charges. Lines: `[text-cost]`, screenshots `[text-shot]`.
+Both, and `ShadowCostDeviceTest` (docs/testing/AND-43.md), skip a phone that is asleep or locked: they do not wake it.
 
 Pixel 8 Pro, 2244x1008, GL ES 3.2, debuggable build, 2026-12-23, job `20261223-124659-android-2fa3` (wireless adb, not
 charging, battery saver off, thermal 0, headroom 0.53 to 0.74), 16 of 16 pairs valid:

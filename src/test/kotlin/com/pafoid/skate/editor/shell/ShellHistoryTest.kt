@@ -47,16 +47,22 @@ class ShellHistoryTest {
     }
 
     @Test
-    fun `presets cover Gradle and the CLI on the open project`() {
-        val none = ShellPresets.all(windows = true)
-        assertEquals(listOf("gradlew.bat build", "gradlew.bat test"), none.take(2).map { it.command })
-        assertTrue(none.none { it.command.contains("validate") })
+    fun `presets use the running install's skate, or Gradle from source`(@TempDir temp: File) {
+        val project = "/tmp/My Game/My Game.skateproject"
+        val jar = File(temp, "install/lib/skate.jar").apply { parentFile.mkdirs(); createNewFile() }
+        File(temp, "install/bin").mkdirs()
+        File(temp, "settings.gradle").createNewFile()
+        fun commands(codeSource: File) =
+            ShellPresets.all(SkateLauncher.beside(codeSource, windows = true), project).map { it.command }
 
-        val withProject = ShellPresets.all(windows = false, projectFile = "/tmp/My Game/My Game.skateproject")
-        val validate = withProject.single { it.labelKey == "shell.preset.cli_validate" }.command
-        assertEquals("./gradlew -q :tools:cli:run --args=\"validate '/tmp/My Game/My Game.skateproject'\"", validate)
-        assertEquals(6, withProject.size)
-        assertTrue(withProject.all { it.labelKey.startsWith("shell.preset.") })
+        val gradlew = File(temp, "gradlew.bat").path
+        assertEquals(
+            "\"$gradlew\" -q -p \"${temp.path}\" :tools:cli:run --args=\"validate '$project'\"",
+            commands(jar)[1],
+        )
+        File(temp, "install/bin/skate.bat").createNewFile()
+        assertEquals(listOf("help", "validate .", "run . --frames 120", "pack .").map { "skate $it" }, commands(jar))
+        assertTrue(ShellPresets.all(SkateLauncher(null, null), project).isEmpty())
     }
 
     @Test

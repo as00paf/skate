@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.gameplay.ik
 import com.pafoid.skate.engine.animation.ik.IkPass
 import com.pafoid.skate.engine.animation.ik.IkSolvers
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
+import com.pafoid.skate.engine.utils.WORLD_UP
 import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -57,12 +58,20 @@ object DeckFeet {
     }
 
     /** Bind pose; 0 when the rig has no such bone. */
-    fun ankleHeight(skeleton: Skeleton, bone: String): Float {
-        val index = skeleton.getBoneByName(bone)?.index ?: return 0f
+    fun ankleHeight(skeleton: Skeleton, bone: String): Float =
+        bindPose(skeleton, bone)?.getTranslation(Vector3f())?.y ?: 0f
+
+    /** The way up from the sole in the foot [bone]'s own frame: in the bind pose the sole lies flat. */
+    fun soleUp(skeleton: Skeleton, bone: String): Vector3f? =
+        bindPose(skeleton, bone)?.getUnnormalizedRotation(Quaternionf())?.normalize()
+            ?.transformInverse(Vector3f(WORLD_UP))
+
+    private fun bindPose(skeleton: Skeleton, bone: String): Matrix4f? {
+        val index = skeleton.getBoneByName(bone)?.index ?: return null
         val locals = Array(skeleton.boneCount) { Matrix4f() }
         skeleton.getAllBones().forEach { if (it.index in locals.indices) locals[it.index].set(it.bindLocalTransform) }
         val parents = IkPass.parentsOf(skeleton)
-        return IkSolvers.globalOf(parents, locals, index).getTranslation(Vector3f()).y
+        return IkSolvers.globalOf(parents, locals, index)
     }
 }
 

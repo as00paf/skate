@@ -71,7 +71,22 @@ FAKE_GRADLE = textwrap.dedent(r'''
                     print("[gate] the job was stopped"); sys.exit(1)
                 time.sleep(0.02)
     start = time.time()
+    def results():
+        # As Gradle does, a test task that ran leaves a result: here one passing test per --tests pattern
+        args = [a for a in sys.argv[1:] if a.rsplit(":", 1)[-1] in ("test", "testGpu", "testGameJar", "testDebugUnitTest",
+                                                                    "connectedDebugAndroidTest")]
+        if not args:
+            return
+        d = wt / "build" / "test-results" / args[0].rsplit(":", 1)[-1]
+        d.mkdir(parents=True, exist_ok=True)
+        names = [sys.argv[i + 1].replace("*", "Any") for i, a in enumerate(sys.argv) if a == "--tests"] or ["a.AnyTest"]
+        (d / "TEST-fake.xml").write_text(f'<testsuite name="fake" tests="{len(names)}" failures="0" errors="0" skipped="0">'
+                                         + "".join(f'<testcase classname="{n}" name="works()"/>' for n in names)
+                                         + "</testsuite>")
     def record():
+        if action.partition(" ")[0] in ("pass", "hold", "sleep", "touch", "gpu-classes", "device") and \
+                not os.environ.get("FAKE_MODEL"):
+            results()
         with open(state / "calls.jsonl", "a") as f:
             env = {k: os.environ[k] for k in ("SKATE_RHI", "SKATE_VK_VALIDATION", "CI", "JAVA_TOOL_OPTIONS", "WSLENV", "ANDROID_HOME", "ANDROID_SERIAL",
                                               "SKATE_RUN_CAPTURE_DIR", "SKATE_RUN_CAPTURE_SHOTS", "SKATE_RUN_CAPTURE_FPS",
@@ -135,6 +150,9 @@ FAKE_GRADLE = textwrap.dedent(r'''
             if broken:
                 print(f"> Task {project}:compileTestKotlin FAILED\ne: file:///{broken[0]}:1:1 Unresolved reference: x")
                 failures.append((f"{project}:compileTestKotlin", "Compilation error. See log for more details"))
+                continue
+            if task in os.environ.get("FAKE_UP_TO_DATE", "").split():
+                print(f"> Task {task} UP-TO-DATE")
                 continue
             print(f"> Task {task}")
             out = root / "build/test-results/test"
@@ -287,6 +305,15 @@ FAKE_GRADLE = textwrap.dedent(r'''
         f = wt / (arg or "tracked.txt")
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text("changed\n"); record(); sys.exit(0)
+    if kind == "reuse":  # Gradle finds these test tasks up to date
+        print("\n".join(f"> Task {t} UP-TO-DATE" for t in arg.split()) + "\nBUILD SUCCESSFUL in 1s"); record(); sys.exit(0)
+    if kind == "no-result":
+        record(); sys.exit(0)
+    if kind == "all-skipped":
+        d = wt / "build" / "test-results" / "test"
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "TEST-s.xml").write_text('<testsuite name="a.S" tests="1" failures="0" errors="0" skipped="1"/>')
+        record(); sys.exit(0)
     if kind == "xml-pass":
         xml(False); record(); sys.exit(0)
     if kind == "fail-first-task":
@@ -1090,41 +1117,43 @@ class BuilderTest(unittest.TestCase):
                 out.write(text)
         return wt
 
-    def test_a_round_without_drawing_changes_runs_the_quick_set_and_the_gpu_classes_it_changed(self):
-        wt = self.round_repo(self.ENGINE + "audio/Mixer.kt", self.ENGINE + "render/video/FfmpegProcess.kt",
-                             "src/test/kotlin/com/x/OtherGpuTest.kt")
-        sel = builder.affected_gpu(wt, "HEAD", {self.GLES, self.VULKAN})
+    def test_affected_picks_the_quick_set_and_the_changed_gpu_classes_whatever_else_changed(self):
+        wt = self.round_repo("assets/Shaders/water.glsl", self.ENGINE + "render/renderer/passes/WaterPass.kt",
+                             self.ENGINE + "render/rhi/gles/GlesDevice.kt", "src/test/kotlin/com/x/OtherGpuTest.kt")
+        sel = builder.affected_gpu(wt, "HEAD")
         self.assertEqual({**{c: ["quick set"] for c in builder.GPU_QUICK}, "com.x.OtherGpuTest": ["changed"]}, sel["classes"])
-        self.assertIn("already passed today", builder.format_affected(sel)[-1])
-
-    def test_a_drawing_change_adds_the_full_comparison_even_when_it_passed_today(self):
-        for i, f in enumerate(("assets/Shaders/water.glsl", self.ENGINE + "render/renderer/passes/WaterPass.kt",
-                               self.ENGINE + "render/rhi/gles/GlesDevice.kt", self.ENGINE + "render/water/WaterRenderer.kt",
-                               self.ENGINE.replace("runtime", "desktop") + "render/rhi/vulkan/VulkanDevice.kt")):
-            sel = builder.affected_gpu(self.round_repo(f, name=f"round{i}"), "HEAD", {self.GLES, self.VULKAN})
-            self.assertEqual({*builder.GPU_QUICK, self.GLES, self.VULKAN}, set(sel["classes"]), f)
-            self.assertIn(f.rsplit("/", 1)[-1], sel["classes"][self.GLES][0])
-        sel = builder.affected_gpu(self.round_repo(self.ENGINE + "render/rhi/Rhi.kt", text="// why\n", name="comment"), "HEAD")
-        self.assertEqual(set(builder.GPU_QUICK), set(sel["classes"]), "a comment is no drawing change")
-
-    def test_the_full_comparison_is_due_until_the_integrator_passed_it_today(self):
-        wt = self.round_repo(self.ENGINE + "audio/Mixer.kt")
         r = self.cli("gpu", "--affected", "HEAD", "--list", cwd=wt)
         self.assertEqual(0, r.returncode, r.stdout)
-        self.assertIn("DUE TODAY", r.stdout)
-        self.assertIn(f"build.sh gpu --rerun --tests {self.GLES}\n", r.stdout)
-        self.assertIn(f"build.sh gpu --rhi vulkan --rerun --tests {self.VULKAN}\n", r.stdout)
-        self.assertEqual([], list((self.spool / "queue").glob("*.json")))
+        self.assertNotIn("omparison", r.stdout)
 
-        def run(tree, tests, *classes):
-            plan = " ".join(classes)
-            self.run_all(self.submit(tree, "gpu", plan=[f"gpu-classes {plan}"], tests=tests, rhi="vulkan"))
-            return builder.compared_today(self.spool)
-        self.assertEqual(set(), run("vulkan", [self.VULKAN], self.VULKAN), "a branch is not the merged tree")
-        self.assertEqual(set(), run("integration", [self.VULKAN], self.VULKAN + "!"))
-        self.assertEqual(set(), run("integration", [self.VULKAN + ".oneMethod"], self.VULKAN))
-        self.assertEqual({self.VULKAN}, run("integration", [self.VULKAN, self.GLES], self.VULKAN, self.GLES + "!"))
-        self.assertEqual([self.GLES], builder.affected_gpu(wt, "HEAD", builder.compared_today(self.spool))["due"])
+    def test_the_full_comparison_starts_once_a_day_on_landing_behind_everything_and_nobody_waits(self):
+        queued = lambda: [builder.read_json(f) for f in (self.spool / "queue").glob("*.json")]
+        wt = self.round_repo(name="integrator")
+        git = ["git", "-C", str(wt), "-c", "user.name=t", "-c", "user.email=t@t"]
+        out: list[str] = []
+        self.assertEqual(2, builder.run_comparison(self.spool, wt, out.append))
+        self.assertIn("runs on landing", out[-1])
+        subprocess.run(git + ["branch", "landing"], check=True)
+        self.assertEqual(2, builder.run_comparison(self.spool, self.round_repo(name="render"), out.append))
+        self.assertIn("skate-integrator's", out[-1])
+        with unittest.mock.patch.object(builder, "server_alive", return_value=True):
+            self.assertEqual(0, builder.run_comparison(self.spool, wt, out.append))
+            jobs = sorted(queued(), key=lambda j: j["tests"])
+            self.assertEqual([([self.GLES], {}, True), ([self.VULKAN], {"SKATE_RHI": "vulkan"}, True)],
+                             [(j["tests"], j["env"], j["rerun"]) for j in jobs])
+            later = {"id": "z", "priority": "normal", "submitted": time.time() + 60}
+            self.assertEqual("z", min([*jobs, later], key=builder.queue_order)["id"])
+            # The same day again: a failed comparison is a result, not a reason for another run
+            for j, status in zip(jobs, ("passed", "failed")):
+                (self.spool / "queue" / f"{j['id']}.json").unlink()
+                (self.spool / "jobs" / j["id"]).mkdir(parents=True)
+                builder.write_json(self.spool / "jobs" / j["id"] / "result.json", {"status": status})
+            self.assertEqual(0, builder.run_comparison(self.spool, wt, out.append))
+            self.assertEqual(([], f"  {jobs[1]['id']}: failed"), (queued(), out[-1]))
+            # A build host failure compared nothing
+            builder.write_json(self.spool / "jobs" / jobs[1]["id"] / "result.json", {"status": "infra_failed"})
+            self.assertEqual(0, builder.run_comparison(self.spool, wt, out.append))
+            self.assertEqual(2, len(queued()))
 
     def test_the_gpu_selection_names_classes_and_paths_of_this_checkout(self):
         repo = HERE.parent.parent
@@ -1132,12 +1161,12 @@ class BuilderTest(unittest.TestCase):
                                check=True).stdout.splitlines()
         self.assertEqual(set(), {*builder.GPU_QUICK, *builder.GPU_COMPARISONS, *builder.GPU_PICTURES}
                          - set(builder.gpu_classes(repo)))
-        for p in (*builder.DRAWING_CODE, *(p for patterns in builder.GPU_PICTURES.values() for p in patterns)):
+        for p in (p for patterns in builder.GPU_PICTURES.values() for p in patterns):
             self.assertTrue(builder.fnmatch.filter(files, p), f"nothing matches {p}")
 
     def test_affected_runs_the_vulkan_classes_in_a_job_of_their_own_on_vulkan(self):
         self.start_server()
-        wt = self.round_repo("assets/Shaders/water.glsl")
+        wt = self.round_repo(*(f"src/test/kotlin/{c.replace('.', '/')}.kt" for c in (self.GLES, self.VULKAN)))
         self.worktree("integration", ["gpu-classes a.OneGpuTest", f"gpu-classes {self.VULKAN}"])
         r = self.cli("gpu", "--affected", "HEAD", "--tests", "com.x.OtherGpuTest", cwd=wt)
         self.assertEqual(0, r.returncode, r.stdout)
@@ -1148,7 +1177,6 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual({"com.x.OtherGpuTest", *builder.GPU_QUICK, self.GLES}, tests(main))
         self.assertEqual(({self.VULKAN}, "vulkan"), (tests(vulkan), vulkan["env"]["SKATE_RHI"]))
         self.assertNotIn("SKATE_RHI", main["env"])
-        self.assertIn(self.VULKAN, builder.compared_today(self.spool))
 
     def test_a_named_class_that_skips_every_test_fails_the_run(self):
         one, two = [self.submit("integration", "gpu", plan=[f"gpu-classes a.OneGpuTest {self.VULKAN}"][:n], tests=[t])
@@ -1301,6 +1329,16 @@ class BuilderTest(unittest.TestCase):
                           ":guards:test", *guards, ":detekt"], calls[0]["args"][2:])
         text = builder.format_result(res)
         self.assertIn(f"DONE line: (tests: a.FooTest a.BodyTest a.cli.*; lint: root; guards: green; check: {res['id']})", text)
+
+    def test_check_says_when_gradle_reused_its_tests(self):
+        wt = self.check_repo(changes={"src/main/kotlin/a/Main.kt": "package a // v2\n"})
+        self.saved.setdefault("FAKE_UP_TO_DATE", None)
+        os.environ["FAKE_UP_TO_DATE"] = ":engine-runtime:test"
+        text = builder.format_result(self.check(wt, "a.BodyTest"))
+        self.assertIn("  tests: result reused, no test ran", text)
+        self.assertNotIn("tests: passed", text)
+        text = builder.format_result(self.check(wt, "a.BodyTest", "a.FooTest"))
+        self.assertIn("  tests: passed (Gradle reused the result of :engine-runtime:test)", text)
 
     def test_check_fails_and_lists_all_the_three_jobs_would(self):
         ok = "class T { fun works() }\n"
@@ -1600,6 +1638,10 @@ class BuilderTest(unittest.TestCase):
                 self.assertEqual(0, r.returncode, r.stdout)
                 self.assertEqual("CRASH" in text, "lint --fix did not run; the job still lints" in r.stdout, r.stdout)
                 self.assertEqual(n, len(self.calls("tooling")))
+            (wt / "src/main/kotlin/a/Main.kt").write_text("package a // BAD for the job\n")
+            r = self.cli(*ask, "--no-fix", cwd=wt)  # land.sh: only the job lints
+            self.assertIn("submitted", r.stdout)
+            self.assertNotIn("Line too long", r.stdout)
         (wt / "src/main/kotlin/a/Main.kt").write_text("package a // BAD again\n")
         with unittest.mock.patch.object(lint_local, "java_cmd", return_value=None), contextlib.chdir(wt), \
                 unittest.mock.patch.object(builder, "queue_request", side_effect=lambda *a, before: before()) as queue:
@@ -1711,8 +1753,35 @@ class BuilderTest(unittest.TestCase):
         old = time.time() - 3600
         for f in (self.trees / "tooling" / "build").rglob("*.xml"):
             os.utime(f, (old, old))
-        res, = self.run_all(self.submit("tooling", plan=["pass"]))
-        self.assertEqual(("passed", {}), (res["status"], {k: v for k, v in res["totals"].items() if v}))
+        res, = self.run_all(self.submit("tooling", plan=["no-result"]))
+        self.assertEqual(("failed", {}), (res["status"], {k: v for k, v in res["totals"].items() if v}))
+        self.assertIn("the job wrote no test result", res["note"])
+
+    # ---- a job that executed no test (TLG-180)
+    def test_a_job_whose_test_tasks_were_up_to_date_is_reused_not_passed(self):
+        res, = self.run_all(self.submit("tooling", "gpu", plan=["reuse :testGpu"], tests=["a.OneGpuTest"], rhi="vulkan"))
+        self.assertEqual(("reused", 0), (res["status"], res["exit"]))
+        text = builder.format_result(res)
+        self.assertIn("NO TEST RAN: Gradle reused the last green result of :testGpu", text)
+        self.assertNotIn("passed", text)
+
+    def test_a_job_whose_tests_all_skipped_themselves_fails(self):
+        res, = self.run_all(self.submit("tooling", plan=["all-skipped"]))
+        self.assertEqual(("failed", 1), (res["status"], res["exit"]))
+        self.assertIn("every test skipped itself", res["note"])
+
+    def test_only_test_tasks_that_never_ran_in_the_job_count_as_reused(self):
+        log = ("=== attempt 1: x\r\n> Task :compileKotlin UP-TO-DATE\r\n> Task :test\r\n=== attempt 2: x\r\n"
+               "> Task :test UP-TO-DATE\r\n> Task :engine-runtime:test FROM-CACHE\r\n> Task :guards:test FAILED2 tests\r\n")
+        self.assertEqual([":engine-runtime:test"], builder.reused_tasks(log))
+
+    def test_a_joined_job_whose_task_was_up_to_date_is_reused_beside_one_that_ran(self):
+        job = {"tasks": [":engine-desktop:testGpu"], "tests": ["b.TwoGpuTest"], "lane": "gpu"}
+        log = "> Task :testGpu\n> Task :engine-desktop:testGpu UP-TO-DATE\n"
+        status, _, _ = builder.joined_verdict(job, "passed", [], {"a.OneGpuTest"}, log)
+        res = {"status": status, "note": ""}
+        builder.settle_unrun(res, job, builder.reused_tasks(log), 0)
+        self.assertEqual("reused", res["status"])
 
     def test_failing_test_is_the_agents_failure_with_the_failed_test_named(self):
         res, = self.run_all(self.submit("tooling", plan=["fail"]))

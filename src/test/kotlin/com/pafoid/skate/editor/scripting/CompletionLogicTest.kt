@@ -38,6 +38,18 @@ class CompletionLogicTest {
     }
 
     @Test
+    fun CompletionSession_KeepsTheSelection_UntilTheTextChanges() {
+        val session = CompletionSession(listOf(item("find"), item("findAll")), 0, "fi", 2)
+        session.move(1)
+
+        session.update("fi", 2)
+        assertEquals("findAll", session.accept(2).orFail().apply("fi"))
+
+        session.update("fin", 3)
+        assertEquals("find", session.current()?.label)
+    }
+
+    @Test
     fun CompletionSession_AcceptReplacesPrefixAndHonoursCursorOffset() {
         val snippet = item("log", "log.info(\"\")", cursor = 10).copy(replaceStart = 4, replaceEnd = 6)
         val session = CompletionSession(listOf(snippet), 4, "ctx.lo", 6)

@@ -9,7 +9,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | Member | Signature | Description |
 |--------|-----------|-------------|
 | `achievements` | `val achievements: ScriptAchievements` | The game's achievements: report, unlock, progress, isUnlocked, onUnlocked. |
-| `controls` | `val controls: ScriptControls` | The actions and their bindings, for players to rebind: actions, listen, conflicts, rebind, reset. |
+| `controls` | `val controls: ScriptControls` | The actions and their bindings, for players to rebind: actions, listen, conflicts, rebind, add, remove, reset. |
 | `currency` | `val currency: ScriptCurrency` | The player's wallet: balance, add, spend, canAfford, onChanged. |
 | `entity` | `val entity: ScriptEntity` | The entity this script is attached to. |
 | `events` | `val events: ScriptEvents` | String-keyed event bus shared by all scripts. |
@@ -172,11 +172,13 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 |--------|-----------|-------------|
 | `action` | `fun action(id: String): ScriptControl?` | The action with that id; null when there is none. |
 | `actions` | `val actions: List<ScriptControl>` | Every action, the engine's and the project's, with its current bindings. |
+| `add` | `fun add(action: String, binding: String, onConflict: String, scale: Float): Boolean` | Gives the action one more binding, kept for the next run. scale -1 is the opposite direction. False when refused, as an input the action already has always is. |
 | `cancel` | `fun cancel(): Unit` | Stops waiting for a press. |
 | `conflicts` | `fun conflicts(action: String, binding: String): List<String>` | The other actions of the same context that use the binding. |
 | `listen` | `fun listen(device: String, timeout: Float, onDone: (ScriptBinding?) -> Unit): Boolean` | Gives the next press on the device (any, keyboard or gamepad) to onDone; it triggers nothing else. Escape, gamepad Start, cancel and the timeout (seconds, 0: none) give null. |
 | `listening` | `val listening: Boolean` | True while a script waits for a press. |
-| `rebind` | `fun rebind(action: String, binding: String, onConflict: String, slot: Int): Boolean` | Binds the action to a binding code, in place of its binding on the same device or of the slot (0-based). onConflict: reject, swap, unbind or share. Kept for the next run; false when refused. |
+| `rebind` | `fun rebind(action: String, binding: String, onConflict: String, slot: Int): Boolean` | Binds the action to a binding code, in place of its binding on the same device or of the slot (0-based). onConflict: reject, swap, unbind or share. Kept for the next run; false when refused. An input the action has in another slot is refused, except with swap: the two slots trade. |
+| `remove` | `fun remove(action: String, slot: Int): Boolean` | Takes the binding of the slot (0-based) from the action, kept for the next run; false when there is none. |
 | `reset` | `fun reset(action: String): Boolean` | Gives the action the project's bindings back; false for an unknown action. |
 | `resetAll` | `fun resetAll(): Unit` | Gives every action the project's bindings back. |
 
@@ -692,16 +694,39 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
-| `from` | `val from: ScriptEntity?` | Widget that lost focus, or null (event ui.focus_changed). |
-| `to` | `val to: ScriptEntity?` | Widget that has focus now, or null. |
+| `from` | `val from: ScriptEntity?` | Widget the focus or the pointer left, or null. |
+| `to` | `val to: ScriptEntity?` | Widget that has the focus or the pointer now, or null. |
+
+## `ScriptUiSlider`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `enabled` | `var enabled: Boolean` | When false, the slider is dimmed and ignores mouse, keyboard and gamepad. |
+| `max` | `val max: Float` | Value at the right end of the track; see setRange. |
+| `min` | `val min: Float` | Value at the left end of the track; see setRange. |
+| `setRange` | `fun setRange(min: Float, max: Float): Boolean` | Sets both ends of the track and clamps value; false for bad ends. |
+| `step` | `var step: Float` | Distance between two values, and what one key press adds; 0 slides freely. |
+| `value` | `var value: Float` | Where the slider stands; a write is clamped, rounded to step and sends no event. |
+
+## `ScriptUiSliderChange`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `entity` | `val entity: ScriptEntity` | The entity of the slider the player moved (event ui.value_changed). |
+| `value` | `val value: Float` | The slider's new value. |
 
 ## `ScriptUiText`
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
 | `args` | `var args: List<String>` | Values filling the key's format placeholders, in order. |
-| `color` | `var color: Vector4f` | Text color, RGBA in [0, 1]; reads a copy, assign to change it. |
+| `color` | `var color: Vector4f` | Text color, RGBA in [0, 1]; its alpha fades the outline and shadow; reads a copy, assign to change it. |
 | `key` | `var key: String` | String-table key of the text shown, translated in the current language. |
+| `outlineColor` | `var outlineColor: Vector4f` | Color of the edge around the letters, RGBA; reads a copy, assign to change it. |
+| `outlineWidth` | `var outlineWidth: Float` | Width of the edge in canvas units, up to about a tenth of the font size; 0 = none. |
+| `shadowColor` | `var shadowColor: Vector4f` | Color of the drop shadow, RGBA; reads a copy, assign to change it. |
+| `shadowX` | `var shadowX: Float` | Shadow offset to the right in canvas units; no shadow while shadowX and shadowY are 0. |
+| `shadowY` | `var shadowY: Float` | Shadow offset down in canvas units. |
 | `visible` | `var visible: Boolean` | Whether the UI element is shown. |
 
 ## `ScriptUiTextInput`

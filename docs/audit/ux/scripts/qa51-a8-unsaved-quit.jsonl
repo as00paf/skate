@@ -1,0 +1,31 @@
+// QA-51 A8 check 6: Quit with an unsaved script: Cancel, then Discard, which closes the editor (the run lane reports that as a failed job). Run: --project <an Empty project with Assets/Scripts/Kts.kts> --seconds 45
+{"op":"wait","seconds":1}
+{"op":"key","keys":"alt+6"}
+{"op":"tab","window":"window.project"}
+{"op":"wait","seconds":1}
+{"op":"click","path":"window.project/Assets"}
+{"op":"wait","seconds":1}
+{"op":"click","path":"window.project/Scripts"}
+{"op":"wait","seconds":1}
+{"op":"click","path":"window.project/Kts.kts","double":true}
+{"op":"wait","seconds":2}
+{"op":"shot","name":"opened"}
+{"op":"click","window":"window.script_editor","x":400,"y":120}
+{"op":"wait","frames":10}
+{"op":"type","text":"onCreate { ctx -> ctx.log.info(\"UNSAVED\") }","enter":false}
+{"op":"wait","seconds":2}
+{"op":"shot","name":"edited"}
+{"op":"click","path":"menu/menu.file/quit"}
+{"op":"wait","path":"dialog.unsaved_assets.title/btn.unsaved_assets.save_all"}
+{"op":"wait","frames":10}
+{"op":"shot","name":"quit-asks"}
+{"op":"click","path":"dialog.unsaved_assets.title/btn.cancel"}
+{"op":"wait","seconds":1}
+{"op":"shot","name":"cancelled"}
+{"op":"click","path":"menu/menu.file/quit"}
+{"op":"wait","path":"dialog.unsaved_assets.title/btn.unsaved_assets.save_all"}
+{"op":"wait","frames":10}
+{"op":"shot","name":"quit-asks-again"}
+{"op":"click","path":"dialog.unsaved_assets.title/btn.unsaved_assets.discard"}
+{"op":"wait","seconds":4}
+{"op":"shot","name":"after"}

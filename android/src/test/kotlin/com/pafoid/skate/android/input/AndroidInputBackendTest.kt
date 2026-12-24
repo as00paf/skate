@@ -10,6 +10,7 @@ import com.pafoid.skate.android.input.AndroidGamepadMap.RAW_RIGHT_TRIGGER
 import com.pafoid.skate.android.input.AndroidGamepadMap.RAW_RIGHT_Y
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.input.InputProvider
+import com.pafoid.skate.engine.input.ProviderRawInput
 import com.pafoid.skate.engine.input.ViewRect
 import com.pafoid.skate.engine.input.listeners.GamepadConstants
 import org.junit.Assert.assertEquals
@@ -159,6 +160,7 @@ class AndroidInputBackendTest {
         state.touch(TouchKind.UP, 150f, 60f)
         frame()
         assertFalse(input.isLeftMouseButtonDown())
+        assertTrue("the UI knows the pointer is gone", ProviderRawInput(input).isPointerTouch())
     }
 
     @Test

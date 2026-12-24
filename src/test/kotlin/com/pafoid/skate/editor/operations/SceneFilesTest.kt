@@ -1,5 +1,9 @@
 package com.pafoid.skate.editor.operations
 
+import com.pafoid.skate.editor.systems.CloseGuard
+import com.pafoid.skate.editor.systems.CloseTarget
+import com.pafoid.skate.editor.systems.UnsavedAssetRegistry
+import com.pafoid.skate.editor.systems.UnsavedScenes
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.Serializer
@@ -11,13 +15,18 @@ import com.pafoid.skate.templates.EmptyTemplate
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.ProjectCreator
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import java.io.File
+import java.nio.file.Files
 import kotlin.io.path.createTempDirectory
 
 class SceneFilesTest {
@@ -105,6 +114,59 @@ class SceneFilesTest {
 
         assertTrue(extra.has("InExtra"))
         assertFalse(listed.has("InExtra"))
+    }
+
+    @Test
+    fun ACopyOfAProjectWithAbsoluteScenePaths_ChangesOnlyItsOwnFiles() {
+        val projectFile = session.projectFile
+        val scenes = JsonArray(listOf(listed, extra).map { JsonPrimitive(it.absolutePath) })
+        val stored = Json.parseToJsonElement(projectFile.readText()).jsonObject
+        val absolute = JsonObject(stored + mapOf("scenesPath" to scenes, "defaultScene" to scenes.first()))
+        projectFile.writeText(absolute.toString())
+        val before = listOf(listed.readText(), extra.readText())
+        val copyRoot = File(dir, "Copy").also { root.copyRecursively(it) }
+        val copy = headlessEditorSession(copyRoot)
+
+        ok(EntityOps.create, """{"scene":"Extra/Race.scene","name":"InCopy"}""", copy)
+        copy.saveNow()
+        ok(SceneOps.delete, """{"scene":"Scenes/Race.scene"}""", copy)
+        copy.close()
+
+        assertTrue(File(copyRoot, "Extra/Race.scene").has("InCopy"))
+        assertFalse(File(copyRoot, "Scenes/Race.scene").exists())
+        assertEquals(before, listOf(listed.readText(), extra.readText()))
+    }
+
+    private fun closeWithBothUnsaved(): CloseGuard {
+        sceneAt(listed).edit("InListed")
+        sceneAt(extra).edit("InExtra")
+        val registry = UnsavedAssetRegistry()
+        registry.register(
+            UnsavedScenes.source({ session.scenes }, session::sceneRef) {
+                session.run(SaveOps.saveScene, SaveOps.SceneTarget(it.name, it))
+            },
+        )
+        return CloseGuard(registry).apply { request(CloseTarget.PROJECT) { session.projects.closeProject() } }
+    }
+
+    @Test
+    fun ClosingWithTwoUnsavedScenesOfOneName_ListsBothByFile_AndSaveAllSavesEachToItsOwn() {
+        val guard = closeWithBothUnsaved()
+        assertEquals(listOf("Extra/Race.scene", "Scenes/Race.scene"), guard.unsaved().map { it.name })
+
+        assertTrue(guard.saveAll())
+        assertFalse(session.projects.hasProject())
+        assertTrue(extra.has("InExtra") && listed.has("InListed"))
+        assertFalse(extra.has("InListed") || listed.has("InExtra"))
+    }
+
+    @Test
+    fun DiscardingTwoUnsavedScenesOfOneName_WritesNeither() {
+        val before = listOf(listed.readText(), extra.readText())
+        closeWithBothUnsaved().discard()
+
+        assertFalse(session.projects.hasProject())
+        assertEquals(before, listOf(listed.readText(), extra.readText()))
     }
 
     @Test
@@ -196,5 +258,41 @@ class SceneFilesTest {
         session.saveNow()
         assertTrue(extra.has("Back"))
         assertFalse(moved.exists())
+    }
+
+    private fun otherSpellingOf(real: File): File? {
+        val short = File(real.parentFile, real.name.uppercase().take(6) + "~1")
+        if (short.isDirectory) return short
+        return runCatching { Files.createSymbolicLink(File(dir, "link").toPath(), real.toPath()).toFile() }.getOrNull()
+    }
+
+    @Test
+    fun AMovedOrRenamedFolder_IsFollowed_WhenTheProjectWasOpenedThroughAnotherSpelling() {
+        val real = File(dir, "LongProjectFolder")
+        root.copyRecursively(real)
+        val opened = otherSpellingOf(real)
+        assumeTrue(opened != null && opened.canonicalFile != opened.absoluteFile, "no 8.3 names or symlinks here")
+        val other = headlessEditorSession(checkNotNull(opened))
+        try {
+            val scene = other.scenes[other.project.scenesPath.indexOfFirst { "Extra" in it }]
+            fun assertAt(path: String) {
+                val file = File(opened, path).absoluteFile
+                assertEquals(file, scene.sourceFile)
+                assertEquals(file.path, other.project.scenesPath.last())
+            }
+            ok(ProjectFileOps.move, """{"path":"Extra","targetDir":"Assets"}""", other)
+            assertAt("Assets/Extra/Race.scene")
+            ok(ProjectFileOps.rename, """{"path":"Assets/Extra","newName":"More"}""", other)
+            assertAt("Assets/More/Race.scene")
+            scene.edit("Moved")
+            other.saveNow()
+            assertTrue(File(real, "Assets/More/Race.scene").has("Moved"))
+            assertFalse(File(real, "Extra").exists())
+
+            assertTrue(other.undo() && other.undo())
+            assertAt("Extra/Race.scene")
+        } finally {
+            other.close()
+        }
     }
 }

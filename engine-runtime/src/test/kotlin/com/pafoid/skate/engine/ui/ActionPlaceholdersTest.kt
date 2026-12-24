@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionDefinition
+import com.pafoid.skate.engine.input.ActionKind
 import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.ConflictResolution
 import com.pafoid.skate.engine.input.InputContext
@@ -71,6 +72,18 @@ class ActionPlaceholdersTest {
         scheme = InputScheme.GAMEPAD
         assertEquals("A", placeholders.expand("{action:game.jump}"))
         assertEquals("D-pad Up / Left Stick Up", placeholders.expand("{action:ui.up}"))
+    }
+
+    @Test
+    fun AStickThatDrivesBothDirections_IsNamedAsAWhole_InEveryLanguage() {
+        map.define(ActionDefinition(
+            "game.steer", InputContext.GAMEPLAY, "Test", kind = ActionKind.AXIS,
+            defaults = listOf(ActionBinding.GamepadAxis(GamepadConstants.AXIS_LEFT_X)),
+        ))
+        scheme = InputScheme.GAMEPAD
+        assertEquals("Left Stick", placeholders.expand("{action:game.steer}"))
+        table = fr; locale = "fr"
+        assertEquals("Stick gauche", placeholders.expand("{action:game.steer}"))
     }
 
     @Test

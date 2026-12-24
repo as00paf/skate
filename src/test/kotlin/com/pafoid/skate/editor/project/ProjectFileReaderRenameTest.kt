@@ -106,6 +106,26 @@ class ProjectFileReaderRenameTest {
     }
 
     @Test
+    fun AbsoluteScenesOfAnotherFolder_BecomeTheProjectsOwn_ButOneItDoesNotHaveKeepsItsPath() {
+        val original = File(dir, "Original")
+        val shared = File(original, "Extra/Main.scene").path
+        val missing = File(original, "Extra/Missing.scene").path
+        val own = File(projectDir, "Extra/Main.scene").apply { parentFile.mkdirs() }
+        main.copyTo(own)
+        saveProject(
+            Project(
+                name = "Game", projectPath = projectFile.path, defaultScene = shared,
+                scenesPath = listOf(File(original, "Scenes/Main.scene").path, shared, missing),
+            ),
+        )
+
+        val project = ProjectFileReader.read(Serializer(), projectFile)
+
+        assertEquals(own.normalized(), project.defaultScene)
+        assertEquals(listOf(main.normalized(), own.normalized(), missing), project.scenesPath)
+    }
+
+    @Test
     fun RenamedDefaultScene_ExportedGame_StartsInIt() {
         saveProject()
         val start = File(main.parentFile, "Start.scene")

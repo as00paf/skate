@@ -16,7 +16,7 @@ object ScriptOps {
     data class Save(val file: Ref<File>, val text: String)
 
     val save = object : Operation<Save>(
-        "script.save", "Writes a script file (creates it and its folders when missing)", OpKind.EDIT,
+        "script.save", "Writes a script file (creates it and its folders when missing)", OpKind.FILE,
         listOf(
             OpParam("path", OpParamType.PATH, required = true, doc = "Script file, absolute or relative to the project folder"),
             OpParam("text", OpParamType.STRING, required = true, doc = "The whole script source"),

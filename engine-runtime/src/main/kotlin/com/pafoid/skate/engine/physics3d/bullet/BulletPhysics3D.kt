@@ -85,8 +85,11 @@ class BulletPhysics3D(
         override fun onContactProcessed(a: PhysicsCollisionObject, b: PhysicsCollisionObject, manifoldPointId: Long) {
             super.onContactProcessed(a, b, manifoldPointId)
             surfaceContact(a, b, manifoldPointId)
+            meshPadding.correct(a, b, manifoldPointId)
         }
     }
+
+    private val meshPadding = BulletMeshPadding()
 
     override var contactSurfaces: ContactSurfaces? = null
 
@@ -278,7 +281,7 @@ class BulletPhysics3D(
         sweepTo.translation.set(to.x, to.y, to.z)
         sweepResults.clear()
         partBounds.refresh()
-        physicsSpace.sweepTest(convex, sweepFrom, sweepTo, sweepResults, 0f)
+        meshPadding.sweepUnpadded(sweepResults) { physicsSpace.sweepTest(convex, sweepFrom, sweepTo, sweepResults, 0f) }
         var closest: PhysicsSweepTestResult? = null
         for (i in sweepResults.indices) {
             val hit = sweepResults[i]
@@ -320,7 +323,8 @@ class BulletPhysics3D(
         val found = LinkedHashMap<GameObject, JomlVector3f>()
         partBounds.refresh()
         physicsSpace.contactTest(ghost) { event ->
-            if (event.distance1 > OVERLAP_TOLERANCE) return@contactTest
+            val distance = meshPadding.trueDistance(event.objectA, event.objectB, event.distance1)
+            if (distance > OVERLAP_TOLERANCE) return@contactTest
             val other = if (event.objectA === ghost) event.objectB else event.objectA
             if (!isQueryable(other, layerMask, excluded)) return@contactTest
             val go = ownerOf(other) ?: partOwner(other) ?: return@contactTest
@@ -387,6 +391,7 @@ class BulletPhysics3D(
 
         val shape = if (desc.centerOfMass.lengthSquared() == 0f) bodyShape(desc.parts) else shiftedShape(desc)
         applyScale(shape, desc.scale)
+        if (desc.motionType != BodyType.Dynamic) fitHulls(shape)
         val body = PhysicsRigidBody(shape, desc.mass)
         val handle = BulletRigidBodyHandle(body, this, desc.centerOfMass)
         rb.rawBody = handle
@@ -410,7 +415,8 @@ class BulletPhysics3D(
     /** A lone centred part keeps its shape (Bullet sweeps only convex shapes for CCD); compounds are never nested. */
     internal fun bodyShape(parts: List<ShapePart>): CollisionShape {
         if (parts.size == 1 && parts[0].offset.lengthSquared() == 0f) return createShape(parts[0].shape)
-        val compound = CompoundCollisionShape()
+        val meshesOnly = parts.isNotEmpty() && parts.all { it.shape is ColliderShape.TriangleMesh }
+        val compound = if (meshesOnly) PaddedMeshCompound() else CompoundCollisionShape()
         parts.forEach { (shape, offset) ->
             val jmeOffset = offset.toJme()
             if (shape is ColliderShape.CompoundHull) shape.hulls.forEach { compound.addChildShape(hullShape(it), jmeOffset) }
@@ -498,7 +504,9 @@ class BulletPhysics3D(
     }
 
     private fun addStandalone(native: CollisionShape, shape: ColliderShape, mass: Float): IRigidBodyHandle {
-        val body = PhysicsRigidBody(native, if (shape is ColliderShape.Heightfield) 0f else mass)
+        val bodyMass = if (shape is ColliderShape.Heightfield) 0f else mass
+        if (bodyMass == 0f) fitHulls(native)
+        val body = PhysicsRigidBody(native, bodyMass)
         physicsSpace.add(body)
         return BulletRigidBodyHandle(body, this)
     }
@@ -515,6 +523,7 @@ class BulletPhysics3D(
     override fun addBody(desc: BodyDescription, owner: GameObject): IRigidBodyHandle {
         val shape = bodyShape(desc.parts)
         applyScale(shape, desc.scale)
+        if (desc.motionType != BodyType.Dynamic) fitHulls(shape)
         val body = PhysicsRigidBody(shape, desc.mass)
         val handle = BulletRigidBodyHandle(body, this)
         if (desc.motionType == BodyType.Kinematic) body.isKinematic = true
@@ -551,8 +560,8 @@ class BulletPhysics3D(
         is ColliderShape.CompoundHull -> CompoundCollisionShape(shape.hulls.size).also { compound ->
             shape.hulls.forEach { compound.addChildShape(hullShape(it), JmeVector3f(0f, 0f, 0f)) }
         }
-        is ColliderShape.TriangleMesh -> MeshCollisionShape(
-            true, IndexedMesh(shape.vertices.map { it.toJme() }.toTypedArray(), shape.indices.toIntArray()),
+        is ColliderShape.TriangleMesh -> PaddedMeshShape(
+            IndexedMesh(shape.vertices.map { it.toJme() }.toTypedArray(), shape.indices.toIntArray()),
         )
         is ColliderShape.Heightfield -> heightfieldShape(shape)
     }
@@ -571,6 +580,23 @@ class BulletPhysics3D(
     }
 
     private fun hullShape(points: List<JomlVector3f>) = HullCollisionShape(*points.map { it.toJme() }.toTypedArray())
+
+    /**
+     * Bullet pads a hull by its margin, so what stands on one floats above the mesh. Only for hulls that do not fall:
+     * dynamic ones need the full margin, or stacks collapse and debris drops through the floor. A mesh keeps its margin
+     * ([BulletMeshPadding]) unless it shares its body with other shapes.
+     */
+    private fun fitHulls(shape: CollisionShape) {
+        when (shape) {
+            is PaddedMesh -> Unit
+            is HullCollisionShape -> shape.margin = BulletMeshPadding.FIXED_MARGIN
+            is CompoundCollisionShape -> shape.listChildren().forEach { fitChild(it.shape) }
+        }
+    }
+
+    private fun fitChild(shape: CollisionShape) {
+        if (shape is MeshCollisionShape) shape.margin = BulletMeshPadding.FIXED_MARGIN else fitHulls(shape)
+    }
 
     override fun addConstraint(constraint: IPhysicsConstraint) {
         val joint = (constraint.rawJoint as? PhysicsJoint) ?: createJoint(constraint)
@@ -728,7 +754,7 @@ class BulletPhysics3D(
 
         recordPreStepVelocities(fixedDt)
         val startTime = System.nanoTime()
-        physicsSpace.update(fixedDt, 0, false, contactSurfaces != null, false)
+        physicsSpace.update(fixedDt, 0, false, true, false)
         partBounds.onStep()
         applyRollingDrag(fixedDt)
         EngineStats.physicsStepTime.set(System.nanoTime() - startTime)

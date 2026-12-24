@@ -69,6 +69,7 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 | `match` | Float | `0.5` | With the Blend screen match: blends scaling between matching the reference width (0) and height (1); 0.5 balances both. |
 | `visible` | Boolean | `true` | Shows or hides this UI and all of its children. |
 | `modal` | Boolean | `false` | When on, this canvas captures all navigation input and keeps focus inside it. |
+| `pointerSelects` | Boolean | `true` | The focus moves to the button the mouse moves onto, so only one button is lit. Off: a click moves the focus, and the button under the mouse lights beside the focused one. |
 | `screenMatch` | UiScreenMatch | `BLEND` | How scale with screen fits the reference size to another screen ratio: Blend mixes width and height by Match, Expand always fits the whole reference size (extra space on one side), Shrink always fills the screen (parts may go off screen). |
 | `useSafeArea` | Boolean | `true` | Keeps the canvas clear of phone notches, rounded corners and system bars. Turn off for a full-screen background. |
 | `minAspect` | Float | `0` | Narrowest width-to-height ratio the canvas uses (0.75 for 3:4); a taller screen gets a centred, shorter canvas. 0 turns it off. |
@@ -192,6 +193,11 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 | `alignY` | Float | `0.5` | Vertical alignment from 0 (top) to 1 (bottom); 0.5 centers the content. |
 | `quantity` | Int | `null` | Count used to pick the plural form of the key for the current language; leave empty for none. |
 | `fontPath` | String | `null` | Font file for this text, for example the bundled Victor Mono; leave empty for the default UI font. |
+| `outlineColor` | Vector4f | `(0, 0, 0, 1)` | Color of the edge around the letters (RGBA). |
+| `outlineWidth` | Float | `0` | Width of the edge around the letters, in canvas units; 0 = none. It stops growing at about a tenth of the font size; a larger Spread in the font's import settings allows a wider one. |
+| `shadowColor` | Vector4f | `(0, 0, 0, 0.6)` | Color of the drop shadow (RGBA). |
+| `shadowX` | Float | `0` | How far the shadow falls to the right of the text, in canvas units (negative: to the left). No shadow while Shadow x and Shadow y are 0. |
+| `shadowY` | Float | `0` | How far the shadow falls below the text, in canvas units (negative: above). No shadow while Shadow x and Shadow y are 0. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"UITextComponent"` |  |
 

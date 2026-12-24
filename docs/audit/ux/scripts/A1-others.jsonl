@@ -1,0 +1,20 @@
+// QA-51 A1: check 7: Close Other Scenes and the tab close button with unsaved changes. --project build/qa/a1/work/QaOthers --seconds 80
+{"op": "wait", "path": "window.hierarchy/Camera", "timeout": 2400}
+{"op": "wait", "seconds": 2}
+{"op": "click", "path": "window.game_viewport/viewport.image", "button": "right"}
+{"op": "wait", "frames": 10}
+{"op": "click", "path": "window.game_viewport/context.viewport.create_3d_object"}
+{"op": "wait", "frames": 20}
+{"op": "click", "path": "window.game_viewport/context.viewport.create_3d_object.cylinder"}
+{"op": "wait", "frames": 20}
+{"op": "click", "path": "menu/menu.file/new_scene"}
+{"op": "wait", "seconds": 2}
+{"op": "shot", "name": "two"}
+{"op": "click", "x": 520, "y": 76, "button": "right"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "window.game_viewport/context.scene_tab.close_others"}
+{"op": "wait", "seconds": 2}
+{"op": "shot", "name": "others"}
+{"op": "key", "keys": "ctrl+z"}
+{"op": "wait", "seconds": 3}
+{"op": "shot", "name": "undone"}

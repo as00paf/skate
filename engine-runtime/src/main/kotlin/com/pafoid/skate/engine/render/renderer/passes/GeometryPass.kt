@@ -50,8 +50,10 @@ class GeometryPass(
 ) : BaseRenderPass() {
 
     override val name: String = "GeometryPass"
-    override val inputs: Set<String> = setOf(RenderResourceIds.SHADOW_MAP, RenderResourceIds.LOCAL_SHADOW_MAP)
-    override val optionalInputs: Set<String> = setOf(RenderResourceIds.SHADOW_MAP, RenderResourceIds.LOCAL_SHADOW_MAP)
+    override val inputs: Set<String> =
+        setOf(RenderResourceIds.SHADOW_MAP, RenderResourceIds.LOCAL_SHADOW_MAP, RenderResourceIds.CLOUD_SHADOW_MAP)
+    override val optionalInputs: Set<String> =
+        setOf(RenderResourceIds.SHADOW_MAP, RenderResourceIds.LOCAL_SHADOW_MAP, RenderResourceIds.CLOUD_SHADOW_MAP)
     override val outputs: Set<String> = setOf(RenderResourceIds.SCENE_COLOR, RenderResourceIds.SCENE_DEPTH)
 
     /** Without geometry the viewport is just the clear colour. */

@@ -1,5 +1,7 @@
 package com.pafoid.skate.android
 
+import android.app.KeyguardManager
+import android.content.pm.ApplicationInfo
 import android.media.AudioManager
 import android.os.BatteryManager
 import android.os.Build
@@ -41,6 +43,18 @@ object DeviceState {
             pinned != null -> "$pinned in picture-in-picture"
             !context.getSystemService(PowerManager::class.java).isInteractive -> null
             else -> appInFront(FpsPreconditions.foregroundPackage(activities))
+        }
+    }
+
+    val debuggable: Boolean
+        get() = instrumentation.targetContext.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
+
+    fun asleepOrLocked(): String? {
+        val context = instrumentation.targetContext
+        return when {
+            !context.getSystemService(PowerManager::class.java).isInteractive -> "the screen is off"
+            context.getSystemService(KeyguardManager::class.java).isKeyguardLocked -> "the phone is locked"
+            else -> null
         }
     }
 

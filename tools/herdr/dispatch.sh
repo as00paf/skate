@@ -12,29 +12,39 @@
 #   0 done, status lines printed     3 blocked (a dialog or a question): read its screen
 #   4 done without a status line (the screen tail is printed)     2 refused     1 /clear or wait failed
 #   5 still working when AWAIT_TIMEOUT_MS ran out (TLG-107): not a failure, wait on it again
+# An agent that ends its turn without a status line while its own background shell or monitor runs is not finished
+# (TLG-181): the wait goes on until it reports, and exits 4 only when nothing is left running.
 # AWAIT_TIMEOUT_MS (default 10800000, 3 h) bounds the wait; HERDR overrides the herdr binary (tests).
 # A status line names a task ID (DONE TLG-107:, NEEDS AST:) or, for skate-integrator, a round (DONE 60b-40-qa:).
+#
+# Landing gate (TLG-184, dispatch_gate.py): once the branch `landing` exists, a new task is refused (exit 2, with what to
+# do) while the agent has work that is not on landing or master, while 8 finished tasks of the herd wait to land, or
+# while 6 coding agents work. --keep passes, uncommitted or paused work included; so do skate-integrator,
+# skate-ux-reviewer, skate-gamedev, and skate-qa when the prompt's first line says "review". --lost-work passes for a P0
+# task that brings lost work back. A gate that fails itself only warns. A new task's prompt also tells the agent to start
+# from landing.
 #
 # Master check (TLG-155): before sending, the task in the prompt (the first **XXX-N**) is read with `issues show`.
 # A warning is printed (never a refusal) when a dep is not done, when a dep has a task commit (subject `DEP:` or
 # a slice `DEPa:`) on a local branch that master does not hold (the branch is named), or when the task's Do or the
-# prompt names a repo path that master lacks (the branch that has it is named). It runs during /clear and waits
-# at most CHECK_TIMEOUT (default 10 s) after it; --no-check skips it. ISSUES overrides the issues binary,
-# DISPATCH_REPO the checkout (tests).
+# prompt names a repo path that master lacks (the branch that has it is named); landing, once it
+# exists, stands for master. It runs during /clear and waits at most CHECK_TIMEOUT (default 10 s) after it; --no-check
+# skips it. ISSUES overrides the issues binary, DISPATCH_REPO the checkout (tests).
 set -euo pipefail
 
 herdr="${HERDR:-herdr}"
-keep=0 await=0 check=1
+keep=0 await=0 check=1 lost=""
 while [[ "${1:-}" == --* ]]; do
   case "$1" in
     --keep) keep=1 ;;
     --await) await=1 ;;
     --no-check) check=0 ;;
+    --lost-work) lost=--lost-work ;;
     *) echo "dispatch: unknown option $1" >&2; exit 2 ;;
   esac
   shift
 done
-usage="usage: dispatch.sh [--await] [--keep] [--no-check] <agent> <prompt>"
+usage="usage: dispatch.sh [--await] [--keep] [--no-check] [--lost-work] <agent> <prompt>"
 agent="${1:?$usage}"
 prompt="${2:?$usage}"
 pause="${DISPATCH_PAUSE:-1}"
@@ -49,11 +59,30 @@ case "$st" in
   *) echo "dispatch: $agent is $st; read its screen before dispatching" >&2; exit 2 ;;
 esac
 
-# Prints the master check's warnings for the task named in the prompt (see the header). Every git query covers
-# local branches only: on /mnt/c, --all (remote refs included) takes 5-18 s.
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+repo="${DISPATCH_REPO:-$(cd "$here/../.." && pwd)}"
+base=master
+! git -C "$repo" show-ref --verify --quiet refs/heads/landing || base=landing
+
+if (( ! keep )) && [[ $base == landing ]]; then
+  code=0
+  why="$("$herdr" agent list 2>/dev/null | DISPATCH_REPO="$repo" python3 -B "$here/dispatch_gate.py" "$agent" "$prompt" ${lost:+"$lost"} 2>&1)" || code=$?
+  if (( code == 2 )); then
+    echo "dispatch: refused: $why" >&2
+    exit 2
+  elif (( code )); then
+    echo "dispatch: warning: the landing gate failed, nothing was checked: $(tail -n 1 <<<"$why")" >&2
+  fi
+  case "$agent" in
+    skate-lead | skate-integrator | skate-ux-reviewer | skate-gamedev) ;;
+    *) prompt+=" Start from landing, not master: git merge landing first (Bash timeout 600000)." ;;
+  esac
+fi
+
+# Prints the master check's warnings for the task named in the prompt (see the header), against $base. Every git
+# query covers local branches only: on /mnt/c, --all (remote refs included) takes 5-18 s.
 master_check() (
   set +e +o pipefail
-  repo="${DISPATCH_REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
   id="$(grep -oE '\*\*[A-Z]+-[0-9]+[a-z]?\*\*' <<<"$prompt" | head -1 | tr -d '*')"
   [[ -n "$id" ]] || id="$(grep -oE '\b[A-Z]{2,}-[0-9]+[a-z]?\b' <<<"$prompt" | head -1)"
   [[ -n "$id" ]] || exit 0
@@ -70,8 +99,8 @@ master_check() (
   fi
   # The queries run in parallel: off-master commits with the branch that reaches them, master's top level (a
   # token is a repo path only when its first segment is there), the local branches, and the task itself.
-  g log --source --branches --not master --format='%h %S %s' >"$tmp/log" 2>/dev/null &
-  g ls-tree --name-only master >"$tmp/top" 2>/dev/null &
+  g log --source --branches --not master "$base" --format='%h %S %s' >"$tmp/log" 2>/dev/null &
+  g ls-tree --name-only "$base" >"$tmp/top" 2>/dev/null &
   g for-each-ref --format='%(refname)' refs/heads >"$tmp/refs" 2>/dev/null &
   show="$(cd "$repo" && "${ISSUES:-issues}" show "$id" 2>/dev/null)"
   wait
@@ -83,7 +112,7 @@ master_check() (
     st="${st//[()]/}"
     [[ -z "$st" || "$st" == done ]] || echo "dispatch: warning: $id dep $dep is $st"
     read -r sha ref subject < <(awk -v d="$dep" '$3 ~ ("^" d "[a-z]*:$")' "$tmp/log" | head -1)
-    [[ -z "$sha" ]] || echo "dispatch: warning: $id dep $dep: its commit $sha ($subject) is on ${ref#refs/heads/}, not on master" \
+    [[ -z "$sha" ]] || echo "dispatch: warning: $id dep $dep: its commit $sha ($subject) is on ${ref#refs/heads/}, not on $base" \
       | cut -c1-240
   done <<<"$deps"
 
@@ -94,15 +123,15 @@ master_check() (
   [[ -s "$tmp/paths" ]] || exit 0
   # One cat-file for master, then one for every local branch and path master lacks. A missing object prints
   # '<input> missing' whatever the format: the asked line is pasted after each answer.
-  sed 's,^,master:,' "$tmp/paths" | g cat-file --batch-check='%(objectname)' 2>/dev/null \
+  sed "s,^,$base:," "$tmp/paths" | g cat-file --batch-check='%(objectname)' 2>/dev/null \
     | paste -d' ' - "$tmp/paths" | awk '$(NF-1) == "missing" { print $NF }' >"$tmp/missing"
   [[ -s "$tmp/missing" ]] || exit 0
-  grep -vx 'refs/heads/master' "$tmp/refs" | while read -r ref; do sed "s,^,$ref:," "$tmp/missing"; done >"$tmp/ask"
+  grep -vxF "refs/heads/$base" "$tmp/refs" | while read -r ref; do sed "s,^,$ref:," "$tmp/missing"; done >"$tmp/ask"
   g cat-file --batch-check='%(objectname)' <"$tmp/ask" 2>/dev/null | paste -d' ' - "$tmp/ask" \
     | awk '$(NF-1) != "missing" { print $NF }' >"$tmp/found"
   while read -r path; do
     ref="$(awk -v p=":$path" 'substr($0, length($0) - length(p) + 1) == p { print substr($0, 1, length($0) - length(p)); exit }' "$tmp/found")"
-    echo "dispatch: warning: $id names $path, which master lacks ($( [[ -n "$ref" ]] && echo "on ${ref#refs/heads/}" || echo "a new file?"))"
+    echo "dispatch: warning: $id names $path, which $base lacks ($( [[ -n "$ref" ]] && echo "on ${ref#refs/heads/}" || echo "a new file?"))"
   done <"$tmp/missing"
 )
 
@@ -175,28 +204,59 @@ status_lines() {
 # cannot return on the state left by the previous task. A turn that ends within the minute is caught below.
 "$herdr" agent wait "$agent" --until working --timeout "${START_TIMEOUT_MS:-60000}" >/dev/null 2>&1 || true
 timeout_ms="${AWAIT_TIMEOUT_MS:-10800000}"
-if ! "$herdr" agent wait "$agent" --until done --until blocked --until idle --timeout "$timeout_ms" >/dev/null; then
-  st="$(status)"
-  # A long task outlasting the wait is not a failure (TLG-107): say so, with a distinct code.
-  if [[ "$st" == working ]]; then
-    echo "dispatch: $agent still working after $((timeout_ms / 60000)) min (not a failure); wait again:" \
-      "herdr agent wait $agent --until done --until blocked, then read its status lines"
+poll_ms="${BACKGROUND_POLL_MS:-60000}"
+# True while the agent's own background shells or monitors run ("auto mode on · 2 shells, 1 monitor · ↓ to manage").
+# The footer is live; the "1 shell still running" line above it stays on screen after the shell ends, so it counts
+# only when no footer is drawn.
+background_running() {
+  local tail footer
+  tail="$("$herdr" agent read "$agent" --source visible 2>/dev/null | grep -v '^[[:space:]]*$' | tail -n 8 || true)"
+  footer="$(tail -n 3 <<<"$tail" | grep -E '⏵⏵|⏸|↓ to manage|shift\+tab' || true)"
+  if [[ -n "$footer" ]]; then grep -qE '(^|[^0-9])[1-9][0-9]* (shell|monitor)s?([^a-z]|$)' <<<"$footer"
+  else grep -qE '[1-9][0-9]* (shell|monitor)s? still running' <<<"$tail"; fi
+}
+
+started=$SECONDS announced=0 settle=0
+while :; do
+  left=$((timeout_ms - (SECONDS - started) * 1000))
+  if (( left <= 0 )); then
+    echo "dispatch: $agent still waits for its own background run after $((timeout_ms / 60000)) min (not a failure); wait again:" \
+      "herdr agent wait $agent --until working, then --until done --until blocked, then read its status lines"
     exit 5
   fi
-  [[ "$st" == done || "$st" == idle || "$st" == blocked ]] \
-    || { echo "dispatch: waiting for $agent failed (status: ${st:-not running})" >&2; exit 1; }
-fi
-st="$(status)"
-if [[ "$st" == blocked ]]; then
-  echo "dispatch: $agent is blocked (a dialog or question); read its screen:"
-  "$herdr" agent read "$agent" --source visible 2>/dev/null | tail -n 15
-  exit 3
-fi
-screen="$("$herdr" agent read "$agent" --source recent-unwrapped --lines "${AWAIT_LINES:-400}" 2>/dev/null | after_prompt || true)"
-found="$(status_lines <<<"$screen")"
-if [[ -z "$found" ]]; then
-  echo "dispatch: $agent is $st but wrote no status line; screen tail:"
-  tail -n 15 <<<"$screen"
-  exit 4
-fi
-printf '%s\n' "$found"
+  if ! "$herdr" agent wait "$agent" --until done --until blocked --until idle --timeout "$left" >/dev/null; then
+    st="$(status)"
+    # A long task outlasting the wait is not a failure (TLG-107): say so, with a distinct code.
+    if [[ "$st" == working ]]; then
+      echo "dispatch: $agent still working after $((timeout_ms / 60000)) min (not a failure); wait again:" \
+        "herdr agent wait $agent --until done --until blocked, then read its status lines"
+      exit 5
+    fi
+    [[ "$st" == done || "$st" == idle || "$st" == blocked ]] \
+      || { echo "dispatch: waiting for $agent failed (status: ${st:-not running})" >&2; exit 1; }
+  fi
+  st="$(status)"
+  if [[ "$st" == blocked ]]; then
+    echo "dispatch: $agent is blocked (a dialog or question); read its screen:"
+    "$herdr" agent read "$agent" --source visible 2>/dev/null | tail -n 15
+    exit 3
+  fi
+  screen="$("$herdr" agent read "$agent" --source recent-unwrapped --lines "${AWAIT_LINES:-400}" 2>/dev/null | after_prompt || true)"
+  found="$(status_lines <<<"$screen")"
+  if [[ -n "$found" ]]; then
+    printf '%s\n' "$found"
+    exit 0
+  fi
+  if background_running; then
+    (( announced )) || echo "dispatch: $agent ended its turn with its own background run going; still waiting" >&2
+    announced=1 settle=1 wait_ms=$(( left < poll_ms ? left : poll_ms ))
+  elif (( settle )); then
+    # The run has just ended: the agent needs a moment to wake up and report.
+    settle=0 wait_ms="${SETTLE_MS:-15000}"
+  else
+    echo "dispatch: $agent is $st but wrote no status line; screen tail:"
+    tail -n 15 <<<"$screen"
+    exit 4
+  fi
+  "$herdr" agent wait "$agent" --until working --until blocked --timeout "$wait_ms" >/dev/null 2>&1 || sleep "$pause"
+done

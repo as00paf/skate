@@ -35,8 +35,8 @@ class SkateboardSocketsTest {
         sockets.forEach { assertNotNull(socket(it).getComponent<IkTarget>(), "$it is not an IkTarget") }
         val front = socket(Skateboard.FRONT_FOOT).requireComponent<Transform>().translation
         val back = socket(Skateboard.BACK_FOOT).requireComponent<Transform>().translation
-        assertEquals(Vector3f(0f, 0.05f, Skateboard.FOOT_SPACING), front)
-        assertEquals(Vector3f(0f, 0.05f, -Skateboard.FOOT_SPACING), back)
+        assertEquals(Vector3f(0f, 0.05f, Skateboard.FRONT_FOOT_SPACING), front)
+        assertEquals(Vector3f(0f, 0.05f, -Skateboard.BACK_FOOT_SPACING), back)
         assertTrue(
             socket(Skateboard.NOSE_GRAB).requireComponent<Transform>().translation.z > front.z,
             "nose grab ahead of the front foot",
@@ -64,8 +64,8 @@ class SkateboardSocketsTest {
         val front = worldOf(Skateboard.FRONT_FOOT)
         val back = worldOf(Skateboard.BACK_FOOT)
 
-        assertEquals(3f + Skateboard.FOOT_SPACING, front.x, 1e-4f)
-        assertEquals(3f - Skateboard.FOOT_SPACING, back.x, 1e-4f)
+        assertEquals(3f + Skateboard.FRONT_FOOT_SPACING, front.x, 1e-4f)
+        assertEquals(3f - Skateboard.BACK_FOOT_SPACING, back.x, 1e-4f)
         assertEquals(1.05f, front.y, 1e-4f)
         assertEquals(-2f, front.z, 1e-4f)
     }
@@ -79,6 +79,6 @@ class SkateboardSocketsTest {
 
         val front = reloaded.children.single { it.name == Skateboard.FRONT_FOOT }
         assertEquals("Front foot", front.requireComponent<IkTarget>().label)
-        assertEquals(Skateboard.FOOT_SPACING, front.requireComponent<Transform>().translation.z, 1e-6f)
+        assertEquals(Skateboard.FRONT_FOOT_SPACING, front.requireComponent<Transform>().translation.z, 1e-6f)
     }
 }

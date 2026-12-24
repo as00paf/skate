@@ -15,6 +15,7 @@ import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.ui.actions.AppWindowControls
 import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.actions.WindowControls
+import com.pafoid.skate.editor.ui.windows.scripting.ScriptConflictModal
 import com.pafoid.skate.editor.ui.windows.viewport.ViewportImageLayout
 import com.pafoid.skate.editor.ui.windows.viewport.ViewportRenderer
 import com.pafoid.skate.engine.assets.Assets
@@ -72,6 +73,8 @@ class ImGuiLayer(
     private val closeGuard = editor.closeGuard
 
     private val unsavedAssetsModal = UnsavedAssetsModal(engine.stringManager, closeGuard, editor.sceneTabs.closeGuard)
+    private val scriptConflicts = editor.scriptConflicts
+    private val scriptConflictModal = ScriptConflictModal(engine.stringManager, scriptConflicts)
     private val logger = engine.logger
     private val eventSystem = engine.eventSystem
     private val renderer = engine.renderer
@@ -180,6 +183,8 @@ class ImGuiLayer(
         if (windowRegistry.getWindow(name)?.isDialog == false) maximize.model.onWindowShown(name)
     }
 
+    fun keepFocus(block: () -> Unit) = windowManager.keepFocus(block)
+
     override fun hide(name: String) = windowManager.hide(name)
 
     override fun showDefault() = windowRegistry.showDefaultWindows()
@@ -194,7 +199,7 @@ class ImGuiLayer(
 
     override fun helpForFocused() {
         EditorWindow.lastFocused?.let { windowRegistry.getWindow(it) }?.openHelp()
-            ?: windowRegistry.helpWindow.isOpen.set(true)
+            ?: windowRegistry.helpWindow.bringToFront()
     }
 
     override fun resetLayout() {
@@ -274,7 +279,7 @@ class ImGuiLayer(
         } else {
             setupDockSpace()
         }
-        unsavedAssetsModal.render()
+        if (scriptConflicts.current != null) scriptConflictModal.render() else unsavedAssetsModal.render()
 
         endFrame()
     }

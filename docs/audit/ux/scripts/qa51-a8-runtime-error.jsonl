@@ -1,0 +1,49 @@
+// A8 check 3 again: a Kotlin script open before it throws; jump to the line; fix it while playing
+{"op": "wait", "seconds": 1}
+{"op": "key", "keys": "alt+6"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "window.hierarchy/KtsCube"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "window.properties/ScriptComponent"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "window.properties/ScriptComponent/btn.script_editor.edit.tooltip"}
+{"op": "wait", "seconds": 1}
+{"op": "tab", "window": "window.script_editor"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "window.game_viewport/toolbar.play_pause"}
+{"op": "wait", "seconds": 9}
+{"op": "shot", "name": "runtime-listed"}
+{"op": "click", "window": "window.script_editor", "x": 200, "y": 224}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "runtime-jump"}
+{"op": "click", "window": "window.script_editor", "x": 500, "y": 125}
+{"op": "wait", "frames": 5}
+{"op": "type", "text": "onCreate { ctx -> ctx.log.info(\"KTS fixed\") }", "enter": false}
+{"op": "wait", "seconds": 1}
+{"op": "key", "keys": "ctrl+s"}
+{"op": "wait", "seconds": 6}
+{"op": "shot", "name": "after-fix"}
+{"op": "click", "path": "window.hierarchy/TsCube"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "window.properties/ScriptComponent/btn.script_editor.edit.tooltip"}
+{"op": "wait", "seconds": 1}
+{"op": "tab", "window": "window.script_editor"}
+{"op": "wait", "seconds": 1}
+{"op": "wait", "seconds": 2}
+{"op": "click", "window": "window.script_editor", "x": 200, "y": 224}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "compile-jump"}
+{"op": "tab", "window": "window.console"}
+{"op": "click", "path": "window.console/tab.console.game"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "window": "window.console", "x": 300, "y": 276, "double": true}
+{"op": "wait", "seconds": 2}
+{"op": "shot", "name": "console-doubleclick"}
+{"op": "click", "path": "window.hierarchy/LuaCube"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "window.properties/ScriptComponent/btn.script_editor.edit.tooltip"}
+{"op": "wait", "seconds": 1}
+{"op": "tab", "window": "window.script_editor"}
+{"op": "wait", "seconds": 1}
+{"op": "wait", "seconds": 2}
+{"op": "shot", "name": "lua-thrown"}

@@ -38,6 +38,7 @@ ctx.reloadCount says how many times it happened. In the `.kts` file, the script 
 | Talk to other scripts | `ctx.events.emit("score.changed", 10)`, `ctx.events.on("score.changed") { payload -> }` |
 | Time | `ctx.time.elapsed`, `ctx.time.deltaTime` |
 | Random numbers | `ctx.random.range(0f, 1f)`, `ctx.random.chance(0.25f)`; the same project seed gives the same game |
+| Skills, stats, quests | `ctx.skills.unlock("dash")`, `ctx.stats.get("mana")`, `ctx.quests.start("orbs")` (below) |
 | Saves | `ctx.saves.save("slot1")`, `ctx.saves.load("slot1")`, `ctx.saves.exists("slot1")` |
 | Change scene | `ctx.scene.load("Level2")` (the scene must be in the project) |
 | Online play, leaderboards | `ctx.net` (host, join, shared state, messages), `ctx.leaderboards` (submit, top): see `skate-online` |
@@ -124,8 +125,33 @@ ctx.controls.listen(timeout = 5f) { pressed ->
 }
 ```
 
-`rebind` replaces the action's binding on the same device (or its `slot`), `conflicts` names the actions using a
-binding, `reset`/`resetAll` give the project's bindings back.
+`rebind` replaces the action's binding on the same device (or its `slot`), `conflicts` names the other actions using
+a binding, `add` and `remove(action, slot)` change how many it has, `reset`/`resetAll` give the project's bindings
+back. An input the action already has in another slot is refused (false); with "swap" the two slots trade.
+
+## Skills, stats and quests
+
+A game declares its skill trees in `Assets/Data/game.skills` (`skills.define`, or the Skills window) and its quests in
+`Assets/Data/game.quests`. An entity has skills through a Skills component and the stats they change through a Stats
+component (`skate-scenes`). The engine applies the bonuses of passive skills, takes the cost of active ones and runs
+their cooldowns; what an active skill does is your script, in `onActivated`:
+
+```lua
+function onCreate(ctx)
+  ctx.skills.onActivated(function(skill, rank)
+    if skill == "dash" then ctx.entity.getComponent("RigidBody").linearVelocity = { x = 0, y = 0, z = -8 * rank } end
+  end)
+end
+
+function onUpdate(ctx, dt)
+  if ctx.input.wasActionPressed("game.learn") and not ctx.skills.unlock("dash") then
+    ctx.log.info("no dash: " .. ctx.skills.canUnlock("dash"))
+  end
+end
+```
+
+`addXp` and `addPoints` pay the player, and so does a quest whose reward has the kind `xp` or `skillPoints`.
+`ctx.skills`, `ctx.stats` and `ctx.quests` have the same names in Kotlin, Lua and TypeScript.
 
 ## Replays and highlight videos
 

@@ -221,13 +221,13 @@ class ProjectManager(
         if (hasProject()) closeProject()
 
         currentProject = project
-        runtime.apply(project, packed = pack != null)
         isProjectDirty = false
 
         if (pack == null || assetAtlas == null || headerSize <= 0) {
+            runtime.apply(project, packed = pack != null)
             useProjectAssetSources()
             loadDefaultScenes(project, scenes)
-        } else if (!runtime.openPackedScene(project, pack, assetAtlas, headerSize)) {
+        } else if (!runtime.openPacked(project, pack, assetAtlas, headerSize)) {
             return false
         }
 

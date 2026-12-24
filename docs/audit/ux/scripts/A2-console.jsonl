@@ -1,0 +1,15 @@
+// QA-51 A2: check 4: the Console Game tab and a click on an error. --project build/qa/a2/P2 --scene Errors --seconds 40
+{"op": "wait", "path": "window.hierarchy/Thrower", "timeout": 2400}
+{"op": "wait", "seconds": 2}
+{"op": "click", "path": "window.game_viewport/toolbar.play_pause"}
+{"op": "wait", "seconds": 10}
+{"op": "tab", "window": "window.console"}
+{"op": "click", "path": "window.console/tab.console.game"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "game"}
+{"op": "click", "x": 300, "y": 150, "window": "window.console"}
+{"op": "wait", "seconds": 2}
+{"op": "shot", "name": "click"}
+{"op": "click", "x": 300, "y": 150, "window": "window.console", "double": true}
+{"op": "wait", "seconds": 2}
+{"op": "shot", "name": "double"}

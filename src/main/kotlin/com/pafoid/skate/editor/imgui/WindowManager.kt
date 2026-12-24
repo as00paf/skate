@@ -16,11 +16,24 @@ class WindowManager(
     private val eventSystem: EventSystem,
     deleteConfirmation: DeleteObjectsConfirmation = DeleteObjectsConfirmation(),
 ) {
+    private var focusKept = false
+
     fun show(name: String) {
         if (name == KeyBindingsWindow.TEST_TAB) {
             windowRegistry.windows.filterIsInstance<KeyBindingsWindow>().firstOrNull()?.openTestTab()
-        } else {
-            windowRegistry.getWindow(name)?.isOpen?.set(true)
+            return
+        }
+        val window = windowRegistry.getWindow(name) ?: return
+        if (focusKept) window.isOpen.set(true) else window.bringToFront()
+    }
+
+    fun keepFocus(block: () -> Unit) {
+        val outer = focusKept
+        focusKept = true
+        try {
+            block()
+        } finally {
+            focusKept = outer
         }
     }
 

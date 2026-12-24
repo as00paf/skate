@@ -1,10 +1,10 @@
 name: CI
 
-# One run per change: pull requests run on pull_request only (a push to integration/** no longer runs a second copy),
-# master and main run on push. The coverage job runs nightly and on demand, not on every PR.
+# One run per change: pull requests run on pull_request only (a push to integration/** no longer runs a second copy).
+# master.yml calls this workflow for a push to master or main whose tree no pull request run has tested (QA-91); the event
+# name is "push" then. The coverage job runs nightly and on demand, not on every PR.
 on:
-  push:
-    branches: [main, master]
+  workflow_call:
   pull_request:
   schedule:
     - cron: "0 7 * * *"

@@ -7,6 +7,7 @@ import com.pafoid.skate.editor.operations.emptyHeadlessEditorSession
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
+import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.HealthComponent
 import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
@@ -14,6 +15,7 @@ import com.pafoid.skate.engine.ecs.components.WeaponHolderComponent
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.gameplay.CharacterBodies
 import com.pafoid.skate.engine.gameplay.weapons.Ammo
+import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.ui.UITextComponent
 import kotlinx.serialization.json.buildJsonObject
@@ -65,7 +67,9 @@ class FpsArenaGameTest {
     private fun play(seconds: Float, eachFrame: (Frame) -> Unit) {
         val serializer = session.engine.serializer
         val scene = session.scene(FpsArenaTemplate.SCENE_NAME)
+        scene.children.filter { it.getComponent<DestructibleComponent>() != null }.forEach { it.guid = it.name }
         val host = session.playEngine()
+        host.engine.random.reseed(GAME_SEED)
         val played = host.play(scene.name, ScenePlaySnapshot.capture(scene, serializer)) { world ->
             val physics = requireNotNull(host.engine.systemManager.getSystem<PhysicsSystem>())
             ScenePlayer(1f / FPS).play(world, (seconds * FPS).toInt()) { frame ->
@@ -107,8 +111,8 @@ class FpsArenaGameTest {
                 if (now == 2 && wave == 1) health = f.health.current
                 wave = maxOf(wave, now)
             }
-            assertTrue(wave >= 2, "seed $seed stayed on wave $wave")
-            assertTrue(health >= FpsArenaTemplate.PLAYER_HEALTH * 0.3f, "seed $seed left wave 1 with $health")
+            assertTrue(wave >= 2, "aim seed $seed stayed on wave $wave")
+            assertTrue(health >= FpsArenaTemplate.PLAYER_HEALTH * 0.3f, "aim seed $seed left wave 1 with $health")
         }
     }
 
@@ -154,6 +158,7 @@ class FpsArenaGameTest {
     }
 
     private companion object {
+        const val GAME_SEED = 1L
         const val FPS = 60
         const val REACTION = 0.7f
         const val SHOT_INTERVAL = 0.35f

@@ -53,14 +53,17 @@ It draws on top of the game camera's view, in the exported game and in editor Pl
 - `{action:<id>}` in a text is the action's current key or button, by the device in use and after a rebind:
   `hint.jump=Press {action:jump}` reads "Press Space" or "Press A". An unknown id stays as written.
 - `fontPath` takes a font asset (`Assets/Fonts/...`, `engine:Fonts/...`); `asset.setFontImport` sets how it imports.
+- Text over a changing background takes an outline (`outlineWidth`, `outlineColor`) or a drop shadow (`shadowX`,
+  `shadowY`, `shadowColor`), never dark copies of the element. The outline stops at about a tenth of `fontSize`.
 
 ## Making UI react
 
-From a script (skate-scripting), a text element is a `ScriptUiText`: set its `key`, `args`, `color` and `visible`. Any
-element or canvas is a `ScriptUiElement` (`getComponent("UiElement")` in Lua and TypeScript): `visible` shows or hides
-it with everything below it (a hidden panel's buttons cannot be clicked or focused), `interactable` greys it out,
-`focused` tells whether it has the focus and `focus()` gives it the focus. A message shown later (a win text) starts
-hidden: set `visible` to false in the scene and to true from the script, so it does not cover the edit view.
+From a script (skate-scripting), a text element is a `ScriptUiText`: set its `key`, `args`, `color`, `visible` and the
+outline and shadow fields above. Any element or canvas is a `ScriptUiElement` (`getComponent("UiElement")` in Lua and
+TypeScript): `visible` shows or hides it with everything below it (a hidden panel's buttons cannot be clicked or
+focused), `interactable` greys it out, `focused` tells whether it has the focus and `focus()` gives it the focus. A
+message shown later (a win text) starts hidden: set `visible` to false in the scene and to true from the script, so it
+does not cover the edit view.
 
 ```kotlin
 fun text(ctx: ScriptContext, name: String) = ctx.scene.find(name)?.getComponent(ScriptUiText::class)
@@ -152,7 +155,10 @@ Each pause request (Escape, Start, Android back, going to the background) also s
 ## Other widgets
 
 - `UIProgressBarComponent` (`value` 0..1, `direction`): health, boost. Damage flash and low-health vignette are built in.
-- `UISliderComponent` and `UIListComponent`: values and choices; gamepad and keyboard navigate them when focused.
+- `UISliderComponent` and `UIListComponent`: values and choices; gamepad and keyboard navigate them when focused. A script
+  reads and sets a slider with `getComponent(ScriptUiSlider::class)` (Lua, TypeScript: `"UiSlider"`): `value`, `min`,
+  `max`, `step`, `enabled`, `setRange(min, max)`. The player's moves arrive as `ui.value_changed`
+  (`ScriptUiSliderChange`: `entity`, `value`).
 - `UIImageComponent`: a texture or a tinted rectangle; 9-slice with the `slice*` insets (scalable panels).
 - `UIMapComponent` with `UIMapMarkerComponent` children: a minimap around `target` (`follow`; `headingUp` turns it) or
   a fixed `minX..maxZ`. A marker moves with the object in its `follows`; `showsFacing` makes it a facing arrow.
@@ -162,6 +168,9 @@ Each pause request (Escape, Start, Android back, going to the background) also s
   read `getComponent(ScriptUiTextInput::class)?.text` (Lua, TypeScript: `"UiTextInput"`) and hear `ui.text_submitted`
   (`ScriptUiTextSubmit`: `entity`, `text`).
 - A `modal` canvas takes all navigation input and traps the focus (a dialog over the game).
+- The focus follows the mouse, so one button at most is lit; the canvas's `pointerSelects` off keeps it until a click.
+  A menu that draws its own selection listens to `ui.focus_changed`. `ui.hover_changed` (same `from`, `to`) tells what
+  the pointer is over, for a help line; `to` is null once a finger is lifted.
 
 ## Worked example
 

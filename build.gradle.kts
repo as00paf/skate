@@ -218,7 +218,6 @@ configure(testModules) {
         tasks.named("check") { dependsOn(gpuTests) }
     }
 }
-val testGpu = tasks.named<Test>("testGpu")
 
 jacoco {
     toolVersion = jacocoVersion
@@ -241,7 +240,7 @@ tasks.jacocoTestReport {
     executionData.setFrom(coverageModules.map { module ->
         module.layout.buildDirectory.dir("jacoco").map { it.asFileTree.matching { include("*.exec") } }
     })
-    mustRunAfter(tasks.test, testGpu)
+    mustRunAfter(tasks.withType<Test>())
     reports {
         xml.required.set(true)
         html.required.set(true)
@@ -272,8 +271,13 @@ allprojects {
     }
 }
 
+val testEnvironment = listOf("SKATE_RHI", "SKATE_VK_VALIDATION", "CI", "SKATE_BENCHMARK", "SKATE_REGEN_OBSTACLES", "ANDROID_HOME")
+
 allprojects {
-    tasks.withType<Test>().configureEach { outputs.cacheIf("test results are not shared between worktrees") { false } }
+    tasks.withType<Test>().configureEach {
+        outputs.cacheIf("test results are not shared between worktrees") { false }
+        for (name in testEnvironment) inputs.property("env.$name", providers.environmentVariable(name).orElse(""))
+    }
 }
 
 project(":tools").subprojects {

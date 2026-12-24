@@ -34,10 +34,13 @@ Test policy (TLG-127, TLG-175, docs/audit/2026-12-16-testing-load.md §2): the c
 architecture.* rides along with a package run (the job still runs).
 
 Per-round GPU selection (TLG-128, TLG-175): `build.sh gpu --affected <base> [--list]` adds to --tests a fixed quick set,
-the @GpuTest classes changed since the merge base with <base> and, when that change touches drawing code, the full
-showcase comparisons (see affected_gpu); --list prints the selection without queueing a job. The classes with Vulkan tests
+and the @GpuTest classes changed since the merge base with <base> (see affected_gpu); --list prints the selection without queueing a job. The classes with Vulkan tests
 run in a job of their own with SKATE_RHI=vulkan (TLG-177): without it they skip themselves. A gpu job fails when a class
 its --tests name skipped every test.
+
+Full showcase comparison (TLG-186): `build.sh gpu --comparison` starts GPU_COMPARISONS on landing's tree and returns at
+once. skate-integrator only, once a day at most (<spool>/comparison.json), behind every other job in the queue; no
+landing and no batch waits for it (run_comparison).
 
 Lint (TLG-95): `build.sh lint [--module M] [--baseline]` runs detekt (or detektBaseline) in every project, or in one,
 on the unit lane with --continue; the result lists the findings the log printed. `--module android` (TLG-111) lints
@@ -222,6 +225,7 @@ EMULATOR_STOP_S = 60
 GIT = str(Path(__file__).resolve().parent / "shims" / "git")
 DEVICE_TAG = "[android-device]"
 TEST_TASKS = ("test", "testGpu")  # the Gradle test tasks a job can run in each project
+ALL_TEST_TASKS = (*TEST_TASKS, "testGameJar", "testDebugUnitTest", "connectedDebugAndroidTest")
 MODULES = {"": "", "engine-runtime": ":engine-runtime", "engine-desktop": ":engine-desktop", "tools:cli": ":tools:cli",
            "tools:mcp": ":tools:mcp", "guards": ":guards", "services:online": ":online"}
 # TLG-140: the online service (NET-22 §5) is an included build (settings.gradle includeBuild), not a project: its
@@ -256,7 +260,7 @@ HISTORY_DIR = "history"  # in the spool: one JSON line per finished job and day 
 MAX_ATTEMPTS = 2
 
 EXIT_OK, EXIT_FAILED, EXIT_USAGE, EXIT_DOWN, EXIT_INFRA, EXIT_RUNNING = 0, 1, 2, 69, 70, 75
-STATUS_EXIT = {"passed": EXIT_OK, "failed": EXIT_FAILED, "timed_out": EXIT_FAILED, "cancelled": EXIT_FAILED,
+STATUS_EXIT = {"passed": EXIT_OK, "reused": EXIT_OK, "failed": EXIT_FAILED, "timed_out": EXIT_FAILED, "cancelled": EXIT_FAILED,
                "refused": EXIT_USAGE, "infra_failed": EXIT_INFRA}
 
 # A detekt finding as its console reports print it: `<file>.kt:<line>:<col>: <message> [<RuleId>]`, or the older
@@ -350,6 +354,11 @@ def requester_for(worktree: Path) -> str:
     return "skate-lead"
 
 
+def priority_of(requester: str) -> str:
+    """skate-landing is land.sh's worktree (TLG-182): every agent that lands waits for its build."""
+    return "high" if requester in ("skate-lead", "skate-integrator", "skate-landing") else "normal"
+
+
 # ---------------------------------------------------------------------------------------------------------------- jobs
 
 def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] | None = None,
@@ -393,7 +402,7 @@ def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] 
         who = requester_for(worktree)
         return {"v": PROTOCOL, "requester": who, "worktree": str(worktree), "lane": "unit", "tasks": list(DIST_TASKS),
                 "tests": [], "rerun": False, "env": {}, "profile": False, "dist": True,
-                "priority": "high" if who in ("skate-lead", "skate-integrator") else "normal"}
+                "priority": priority_of(who)}
     if verb == "guards":
         # TLG-133: every architecture guard, always rerun: the guards read files no test task declares as an input
         # (docs, tools/, the whole checkout), so an up-to-date :test would skip a change that breaks one
@@ -413,7 +422,7 @@ def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] 
         who = requester_for(worktree)
         return {"v": PROTOCOL, "requester": who, "worktree": str(worktree), "lane": "android",
                 "tasks": [":android:" + ("detektBaseline" if baseline else "detekt")], "tests": [], "rerun": False,
-                "env": {}, "profile": False, "priority": "high" if who in ("skate-lead", "skate-integrator") else "normal"}
+                "env": {}, "profile": False, "priority": priority_of(who)}
     if module not in MODULES:
         raise ValueError(f"unknown module '{module}' (allowed: root, {', '.join(m for m in MODULES if m)}"
                          + (", android (lint only)" if verb == "lint" else "") + ")")
@@ -485,7 +494,7 @@ def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] 
         rerun = True  # an up-to-date test task records nothing
     req = {"v": PROTOCOL, "requester": requester_for(worktree), "worktree": str(worktree), "lane": lane,
            "tasks": tasks, "tests": tests, "rerun": rerun, "env": env, "profile": profile,
-           "priority": "high" if requester_for(worktree) in ("skate-lead", "skate-integrator") else "normal"}
+           "priority": priority_of(requester_for(worktree))}
     if task_tests:
         # Only when a job runs another project's tests: a root-only job stays the request an older builder takes
         req["task_tests"] = task_tests
@@ -695,7 +704,7 @@ def check_request(worktree: Path, tests: list[str], rerun: bool) -> dict:
     who = requester_for(worktree)
     return {"v": PROTOCOL, "requester": who, "worktree": str(worktree), "lane": "unit", "tasks": [],
             "tests": list(dict.fromkeys(tests)), "rerun": rerun, "env": {}, "profile": False, "check": True,
-            "priority": "high" if who in ("skate-lead", "skate-integrator") else "normal"}
+            "priority": priority_of(who)}
 
 
 def check_git(worktree: Path, *args: str, stdin: str | None = None) -> str:
@@ -961,6 +970,9 @@ def check_finish(root: Path, job: dict, result: dict, failed: list[dict], log_te
     result["check_prints"] = [p["print"] for p in plan["parts"]]
     path = check_store(root, job["worktree"])
     store = (read_json(path) or {}).get("parts", {})
+    unrun = [t for t in reused_tasks(log_text) if "tests" in plan["of"].get(t, {})]
+    if len(unrun) == sum("tests" in owners for owners in plan["of"].values()):
+        unrun = ["all"]
     parts = []
     for part in plan["parts"]:
         name = part["name"]
@@ -970,7 +982,8 @@ def check_finish(root: Path, job: dict, result: dict, failed: list[dict], log_te
         status, why = verdicts[name]
         moved = drift is None or any(check_reads(name, p) for p in drift)
         result["tree_changed"] = result["tree_changed"] or moved
-        parts.append({"name": name, "status": status, "why": why})
+        parts.append({"name": name, "status": status, "why": why,
+                      **({"unrun": unrun} if name == "tests" and status == "passed" and unrun else {})})
         kept = [p for p in store.get(name, []) if p["print"] != part["print"]]
         if status == "passed" and not moved:
             kept.insert(0, {"print": part["print"], "job": job["id"], "at": time.time()})
@@ -1027,6 +1040,10 @@ def check_part_line(part: dict) -> str:
     if part["status"] == "reused":
         at = time.strftime("%H:%M", time.localtime(part["at"]))
         return f"  {part['name']}: passed in job {part['job']} at {at}; not run again, no file it reads changed since"
+    if part.get("unrun") == ["all"]:
+        return f"  {part['name']}: result reused, no test ran: Gradle found the code and test environment unchanged"
+    if part.get("unrun"):
+        return f"  {part['name']}: passed (Gradle reused the result of {', '.join(part['unrun'])})"
     text = {"passed": "passed", "failed": "FAILED"}.get(part["status"], part["status"])
     return f"  {part['name']}: {text}" + (f" ({part['why']})" if part.get("why") else "")
 
@@ -1073,9 +1090,10 @@ def format_check(res: dict) -> str:
     return "\n".join(lines)
 
 
-def run_check(root: Path, req: dict, wait_max: float, out=print) -> int:
+def run_check(root: Path, req: dict, wait_max: float, out=print, fix_first: bool = True) -> int:
     """`build.sh check`: returns at once when every part passed on this tree, else lint --fix here, then the job,
-    which is not queued while that lint has findings left (TLG-172)."""
+    which is not queued while that lint has findings left (TLG-172). Without [fix_first] (check --no-fix, land.sh) no
+    file changes here and the job alone lints."""
     worktree = Path(req["worktree"])
     try:
         snap = check_snapshot(worktree)
@@ -1109,15 +1127,14 @@ def run_check(root: Path, req: dict, wait_max: float, out=print) -> int:
         if code != EXIT_OK:
             out("check: lint --fix did not run; the job still lints")
         return EXIT_OK
-    return queue_request(root, req, wait_max, out, before=fix)
+    return queue_request(root, req, wait_max, out, before=fix if fix_first else None)
 
 
 # ------------------------------------------------------------------------- per-round GPU selection (TLG-128, TLG-175)
 # `build.sh gpu --affected <base>` is the integrator's per-round GPU check: GPU_QUICK, the @GpuTest classes whose own
-# file changed since the merge base with <base>, and GPU_PICTURES for the content they draw. It adds GPU_COMPARISONS
-# (every showcase area on another backend, minutes each) when a file of DRAWING_CODE changed; otherwise it says which of
-# them have not passed yet today, from the history. A diff that touches only imports, comments or blank lines counts as
-# no change.
+# file changed since the merge base with <base>, and GPU_PICTURES for the content they draw. A diff
+# that touches only imports, comments or blank lines counts as no change. GPU_COMPARISONS (every showcase area on another
+# backend, minutes each) are not part of it: `build.sh gpu --comparison` starts them, once a day at most (run_comparison).
 GPU_QUICK = ("com.pafoid.skate.engine.assets.ShaderValidationTest",             # every shader compiles
              "com.pafoid.skate.engine.render.RuntimeMeshGpuTest",               # GL device, mesh draw
              "com.pafoid.skate.engine.render.capture.SceneCaptureGpuTest",      # MainScene
@@ -1126,10 +1143,7 @@ GPU_QUICK = ("com.pafoid.skate.engine.assets.ShaderValidationTest",             
 GPU_COMPARISONS = ("com.pafoid.skate.engine.render.rhi.gles.GlesShowcaseParityGpuTest",
                    "com.pafoid.skate.engine.render.rhi.vulkan.FeatureShowcaseVulkanParityGpuTest")
 ENGINE_SRC = "engine-runtime/src/main/kotlin/com/pafoid/skate/engine/"
-RENDER_SRC = "engine-*/src/main/kotlin/com/pafoid/skate/engine/render/"
 # Path patterns, where * also matches /
-DRAWING_CODE = ("assets/Shaders/*", RENDER_SRC + "*Renderer.kt",
-                *(RENDER_SRC + d + "/*" for d in ("graph", "renderer", "rhi", "shader", "state")))
 GPU_PICTURES = {
     "com.pafoid.skate.engine.render.renderer.SkinnedClothesGpuTest": (
         ENGINE_SRC + "render/renderer/Skin*.kt", ENGINE_SRC + "assets/data/models/MeshPart.kt", "assets/Models/james.glb"),
@@ -1201,15 +1215,8 @@ def vulkan_classes(worktree: Path, gpu: dict[str, str]) -> set[str]:
             if NEEDS_VULKAN.search((Path(worktree) / path).read_text(encoding="utf-8", errors="replace"))}
 
 
-def compared_today(root: Path) -> set[str]:
-    """The classes of GPU_COMPARISONS that passed today in a job of the integrator, whose tree holds every branch."""
-    return {c for e in read_history(root, time.strftime("%Y-%m-%d")) if e["requester"] == WIDE_GPU_OK
-            for c in e.get("compared", ())}
-
-
-def affected_gpu(worktree: Path, base: str, compared: set[str] | tuple = ()) -> dict:
-    """The GPU classes for a round's changes since [base] (see GPU_QUICK's comment): {"classes": {name: [reasons]}, ...}.
-    [compared]: the comparisons that already passed today."""
+def affected_gpu(worktree: Path, base: str) -> dict:
+    """The GPU classes for a round's changes since [base] (see GPU_QUICK's comment): {"classes": {name: [reasons]}, ...}."""
     mb, files, trivial = changed_since(worktree, base)
     gpu = gpu_classes(worktree)
     changed = [f for f in files if f not in trivial]
@@ -1219,18 +1226,15 @@ def affected_gpu(worktree: Path, base: str, compared: set[str] | tuple = ()) -> 
 
     def named(paths: list[str]) -> str:
         return ", ".join(f.rsplit("/", 1)[-1] for f in paths)
-    drawing = touched(DRAWING_CODE)
     classes: dict[str, list[str]] = {}
     for name, path in gpu.items():
         drawn = touched(GPU_PICTURES.get(name, ()))
         why = [*(["quick set"] if name in GPU_QUICK else []), *(["changed"] if path in changed else []),
-               *([f"draws {named(drawn)}"] if drawn else []),
-               *([f"drawing code changed: {named(drawing)}"] if drawing and name in GPU_COMPARISONS else [])]
+               *([f"draws {named(drawn)}"] if drawn else [])]
         if why:
             classes[name] = why
     return {"base": base, "merge_base": mb, "changed": len(changed), "trivial": len(trivial), "total": len(gpu),
-            "classes": classes, "vulkan": vulkan_classes(worktree, gpu),
-            "due": [c for c in GPU_COMPARISONS if c in gpu and c not in classes and c not in compared]}
+            "classes": classes, "vulkan": vulkan_classes(worktree, gpu)}
 
 
 def format_affected(sel: dict) -> list[str]:
@@ -1239,13 +1243,47 @@ def format_affected(sel: dict) -> list[str]:
     for name, why in sel["classes"].items():
         reason = "; ".join([*(["on Vulkan"] if name in sel["vulkan"] else []), *why])
         lines.append(f"  {name}: {reason if len(reason) <= 160 else reason[:157] + '...'}")
-    if sel["due"]:
-        # --rerun: on an unchanged tree Gradle would skip them as up to date, and nothing would be recorded
-        lines.append("  DUE TODAY: no drawing code changed, but the full comparison has not passed today. Run:")
-        lines += [f"    build.sh gpu {'--rhi vulkan ' if c in sel['vulkan'] else ''}--rerun --tests {c}" for c in sel["due"]]
-    elif not any(c in sel["classes"] for c in GPU_COMPARISONS):
-        lines.append("  no drawing code changed, and the full comparison already passed today")
     return lines
+
+
+def run_comparison(root: Path, worktree: Path, out=print) -> int:
+    """`build.sh gpu --comparison`: starts GPU_COMPARISONS and returns without waiting. The day counts as used once they
+    are queued, whatever they find; jobs that the build host failed, that were cancelled or that nothing is known of
+    do not count."""
+    if requester_for(worktree) != WIDE_GPU_OK:
+        out(f"refused: the full comparison is {WIDE_GPU_OK}'s, once a day on landing. Run the GPU class that covers your change")
+        return EXIT_USAGE
+    record, today = root / "comparison.json", time.strftime("%Y-%m-%d")
+    last = read_json(record) or {}
+    if last.get("day") == today:
+        states = {}
+        for job_id in last["jobs"]:
+            phase = job_phase(root, job_id)
+            states[job_id] = (read_json(root / "jobs" / job_id / "result.json") or {}).get("status", "unknown") if phase == "done" else phase
+        if not any(s in ("infra_failed", "cancelled", "refused", "unknown") for s in states.values()):
+            out("the full comparison was started today already, and runs once a day at most:")
+            for job_id, state in states.items():
+                out(f"  {job_id}: {state}")
+            return EXIT_OK
+    try:
+        same = git_out(worktree, "rev-parse", "HEAD^{tree}") == git_out(worktree, "rev-parse", "landing^{tree}")
+    except ValueError:
+        same = False
+    if not same or git_out(worktree, "status", "--porcelain", "--untracked-files=no").strip():
+        out("refused: the full comparison runs on landing: git merge landing in your own worktree (not the landing or the "
+            "integration one), with nothing uncommitted, then run it again")
+        return EXIT_USAGE
+    vulkan = vulkan_classes(worktree, {c: p for c, p in gpu_classes(worktree).items() if c in GPU_COMPARISONS})
+    # rerun: on an unchanged tree Gradle would skip them as up to date
+    reqs = [{**build_request("gpu", worktree, tests=[c], rerun=True, rhi="vulkan" if c in vulkan else ""), "priority": "low"}
+            for c in GPU_COMPARISONS]
+
+    def started(ids: list[str]) -> None:
+        write_json(record, {"day": today, "jobs": ids})
+        out("started in the background, behind the other jobs. Nothing waits for it; do not change this worktree until it "
+            "ends. Read each result later: " + "; ".join(f"build.sh wait {i}" for i in ids))
+        out("A failure is a task for the owner of what it shows (NEEDS <PREFIX>). It stops no landing and no batch")
+    return queue_request(root, reqs[0], 0, out, more=reqs[1:], started=started)
 
 
 def android_request(worktree: Path, sub: str, module: str, tests: list[str], rerun: bool, test_env: bool,
@@ -1281,7 +1319,7 @@ def android_request(worktree: Path, sub: str, module: str, tests: list[str], rer
     req = {"v": PROTOCOL, "requester": who, "worktree": str(worktree), "lane": lane, "tasks": list(tasks),
            "tests": tests, "rerun": rerun and sub == "test", "env": {"ANDROID_SERIAL": serial} if serial else {},
            "profile": False,
-           "priority": "high" if who in ("skate-lead", "skate-integrator") else "normal"}
+           "priority": priority_of(who)}
     if spec:
         req["device_scenario"] = spec
     return req
@@ -1315,7 +1353,7 @@ def run_request(worktree: Path, spec: dict) -> dict:
     who = requester_for(worktree)
     return {"v": PROTOCOL, "requester": who, "worktree": str(worktree), "lane": "run", "tasks": [RUN_TARGETS[target]],
             "tests": [], "rerun": False, "env": {}, "profile": False, "run": run,
-            "priority": "high" if who in ("skate-lead", "skate-integrator") else "normal"}
+            "priority": priority_of(who)}
 
 
 def editor_launch(worktree: Path, target: str, spec: dict) -> dict:
@@ -1387,7 +1425,7 @@ def scenario_request(worktree: Path, spec: dict) -> dict:
             "scenario": {"project": str(project), "files": [str(f) for f in files], "count": len(chosen),
                          "windowed": windowed, "update_baselines": bool(spec.get("update_baselines")),
                          "gpu": bool(rendering), "rendering": [f.name for f in rendering], "dist": str(dest)},
-            "priority": "high" if who in ("skate-lead", "skate-integrator") else "normal"}
+            "priority": priority_of(who)}
 
 
 def scenario_renders(path: Path, windowed: bool) -> bool:
@@ -1718,6 +1756,11 @@ def joined_request(reqs: list[dict]) -> dict:
             "tests": list(dict.fromkeys(p for patterns in merged.values() for p in patterns))}
 
 
+def case_of(job: dict, fqcn: str) -> bool:
+    """Whether the job's own --tests patterns match the test class [fqcn]."""
+    return any(pattern_matches(p, fqcn.split("$")[0]) for ps in test_filters(job).values() for p in ps or ["*"])
+
+
 def only_tests_failed(log_text: str) -> bool:
     """Whether every failed Gradle task failed because of failing tests (not a compile error or a dead test JVM)."""
     failed = re.findall(r"^Execution failed for task .*\n> (.*)", log_text.replace("\r", ""), re.M)
@@ -1728,13 +1771,11 @@ def joined_verdict(job: dict, status: str, failed: list[dict], classes: set[str]
         -> tuple[str, list[dict], str]:
     """(status, failures, note) of one job of a joined run: another job's failing tests do not fail it, and patterns
     that matched no test fail it, as they would have alone."""
-    patterns = [p for ps in test_filters(job).values() for p in (ps or ["*"])]
-
     def mine(fqcn: str) -> bool:
-        return any(pattern_matches(p, fqcn.split("$")[0]) for p in patterns)
+        return case_of(job, fqcn)
     own = [f for f in failed if mine(f["test"].split(" > ")[0])]
     ran = any(mine(c) for c in classes)
-    if classes and not ran and status in ("passed", "failed"):
+    if classes and not ran and status in ("passed", "failed") and not set(reused_tasks(log_text)) & set(job["tasks"]):
         return "failed", own, f"no test matched {', '.join(job.get('tests') or [])}"
     if status == "failed" and failed and not own and ran and only_tests_failed(log_text):
         return "passed", [], "only the other jobs' tests failed"
@@ -1742,7 +1783,7 @@ def joined_verdict(job: dict, status: str, failed: list[dict], classes: set[str]
 
 
 def queue_order(job: dict) -> tuple:
-    return job.get("priority") != "high", job.get("submitted", 0), job["id"]
+    return {"high": 0, "low": 2}.get(job.get("priority", ""), 1), job.get("submitted", 0), job["id"]
 
 
 def job_limit(job: dict) -> float:
@@ -1854,8 +1895,7 @@ def history_entry(result: dict, job: dict, tree: str) -> dict:
             "run_s": result["run_s"] if alone else 0, "gpu_s": result["gpu_s"] if alone else 0,
             "finished": round(time.time()), "request": key, "joined_to": result.get("joined_to", ""),
             "tree": "" if result["tree_changed"] else tree,
-            **({"parts": check_statuses(result)} if result.get("check") else {}),
-            **({"compared": compared(job, result["gpu_classes"])} if result.get("gpu_classes") else {})}
+            **({"parts": check_statuses(result)} if result.get("check") else {})}
 
 
 def junit_classes(worktree: str, since: float) -> set[str]:
@@ -1894,13 +1934,6 @@ def gpu_progress(prefix: Path) -> tuple[list[dict], list[dict], str]:
     return done, failed, running
 
 
-def compared(job: dict, done: list[dict]) -> list[str]:
-    """The classes of GPU_COMPARISONS that passed whole in this job (not one of their methods, nothing skipped)."""
-    patterns = [p for ps in test_filters(job).values() for p in (ps or ["*"])]
-    return [c["class"] for c in done if c["class"] in GPU_COMPARISONS and c["tests"] and not c["failures"]
-            and not c["skipped"] and any(fnmatch.fnmatchcase(c["class"], p) for p in patterns)]
-
-
 def skipped_classes(job: dict, done: list[dict]) -> list[str]:
     """The classes the job's --tests name in which every test skipped itself: the run says nothing about them."""
     named = [t for t in job.get("tests") or [] if TEST_CLASS_NAMED.search(t)]
@@ -1914,6 +1947,35 @@ def fail_skipped(result: dict, job: dict) -> None:
     if skipped:
         note = f"nothing ran in {', '.join(skipped)}: every test skipped itself (Vulkan tests need --rhi vulkan)"
         result.update(status="failed", exit=STATUS_EXIT["failed"], note="; ".join(n for n in (result["note"], note) if n))
+
+
+def reused_tasks(log_text: str) -> list[str]:
+    """The test tasks Gradle reported as done without running them in any attempt of the job (TLG-180)."""
+    lines = [(task, state) for task, state in re.findall(r"^> Task (:\S+)[ \t]*(\S*)", log_text.replace("\r", ""), re.M)
+             if task.rsplit(":", 1)[-1] in ALL_TEST_TASKS]
+    kept = {task for task, state in lines if state in ("UP-TO-DATE", "FROM-CACHE")}
+    return sorted(kept - {task for task, state in lines if not state or state.startswith("FAILED")})
+
+
+def settle_unrun(result: dict, job: dict, reused: list[str], ran: int, skipped: int = 0) -> None:
+    """A passed [result] of a test job says "passed" only when a test executed (TLG-180): [ran] is how many tests of
+    the job have a result, [skipped] how many of those skipped themselves. Checks report their parts themselves."""
+    if result["status"] != "passed" or job.get("check") or \
+            not any(t.rsplit(":", 1)[-1] in ALL_TEST_TASKS for t in job["tasks"]):
+        return
+    status = "passed"
+    if ran > skipped:
+        note = f"not run now, Gradle reused their last result: {', '.join(reused)}" if reused else ""
+    elif ran:
+        status, note = "failed", "no test ran: every test skipped itself"
+    elif reused:
+        status, note = "reused", (
+            f"NO TEST RAN: Gradle reused the last green result of {', '.join(reused)}, since the code and the test "
+            "environment are the same. It does not compare files the tests read from disk (assets/, docs/): --rerun runs "
+            "the tests")
+    else:
+        status, note = "failed", "no test ran: the job wrote no test result"
+    result.update(status=status, exit=STATUS_EXIT[status], note="; ".join(n for n in (result["note"], note) if n))
 
 
 def windows_path(p: str) -> str:
@@ -2563,6 +2625,8 @@ class Server:
                                tree_start)
             return
         fail_skipped(result, job)
+        settle_unrun(result, job, reused_tasks(log_text), result["totals"].get("tests", 0),
+                     result["totals"].get("skipped", 0))
         status, note = result["status"], result["note"]
         write_json(self.job_dir(job["id"]) / "result.json", result)
         self.keep_history(result, job, check_tree(result) if job.get("check") else tree_start)
@@ -2593,6 +2657,8 @@ class Server:
                 "gpu_classes": [c for c in result["gpu_classes"] if any(
                     pattern_matches(p, c["class"].split("$")[0]) for ps in test_filters(job).values() for p in ps or ["*"])]}
             fail_skipped(res, job)
+            mine = [t for t in reused_tasks(log_text) if t in job["tasks"]]
+            settle_unrun(res, job, mine, sum(case_of(job, c) for c in classes))
             write_json(self.job_dir(job["id"]) / "result.json", res)
             self.keep_history(res, job, tree)
             self.log(f"done   {job['id']}: {res['status']} ({res['note']})")
@@ -4275,9 +4341,10 @@ USAGE = """usage: tools/herdr/build.sh <verb> [options]
       skate-integrator runs a package or the whole testGpu. An agent's tests hold the GPU for 10 minutes at most: then
       the run stops, and the result lists the classes that finished
   gpu     --affected BASE [--list]   (TLG-128, TLG-175) the integrator's per-round check, build.sh gpu --affected master:
-      a fixed quick set, the @GpuTest classes changed since the merge base with BASE and, when shaders, render passes,
-      the RHI or a backend changed, the full showcase comparisons on GL ES and Vulkan; else it says whether those are
-      still due today. Classes with Vulkan tests run in a second job with --rhi vulkan (TLG-177). Prints each class with why it was picked; --list prints the selection and runs nothing
+      a fixed quick set and the @GpuTest classes changed since the merge base with BASE. Classes with Vulkan tests run
+      in a second job with --rhi vulkan (TLG-177). Prints each class with why it was picked; --list prints the selection and runs nothing
+  gpu     --comparison                (TLG-186) skate-integrator only: starts the full showcase comparisons on GL ES and
+      Vulkan on landing's tree, behind every other job, and returns at once. Once a day at most; nothing waits for them
   compile [--module M]                                                   compileKotlin compileTestKotlin,
       without --module of every project with test sources (tools:cli and tools:mcp too, TLG-179; not services:online)
   clean   [--module M]                                                   clean every JVM module, or only M (after stale classes)
@@ -4302,13 +4369,13 @@ USAGE = """usage: tools/herdr/build.sh <verb> [options]
       in root); --changed first lists the paths changed since the merge
       base with master (commits, working tree, untracked) and skips the run, exit 0, when all of them are Markdown
       under docs/ or .issues/ files; any other change runs every guard
-  check   [--tests PATTERN]... [--rerun]                                 (TLG-164) the one check before the commit and
+  check   [--tests PATTERN]... [--rerun] [--no-fix]                                 (TLG-164) the one check before the commit and
       DONE: lint --fix here first; findings left end the check there (exit 1, nothing queued). Then one job with the given tests (each pattern sent to the modules whose test
       sources match it, tools:cli, tools:mcp and services:online too), detekt for every module whose Kotlin changed
       since the merge base with master, and the guards when guards --changed would run them. One failure hides
       nothing: failed tests, guard failures and lint findings are listed apart. Run it again after the fix: a part that
       passed runs again only when a file it reads changed since; when none did, it returns at once without a job.
-      --rerun runs every part whatever passed before
+      --rerun runs every part whatever passed before; --no-fix (land.sh) leaves out the lint --fix here
   full                                                                   test testGpu, runs alone
   android compile|test|assemble|template|device|clean [--tests P]... [--scenario F]  the :android module (AND-1):
       compile, test (JVM, --tests), clean; assemble = debug APK, one at a time;
@@ -4351,7 +4418,7 @@ USAGE = """usage: tools/herdr/build.sh <verb> [options]
 options: --wait-max SECONDS (default 540; exit 75 = still running, call wait ID)
 test environment (test, gpu, full): --rhi vulkan|gl (SKATE_RHI), --ci (CI=true)
   --profile (test, gpu): JFR recording of every test JVM into <worktree>/build/jfr/<job id>/; implies --rerun
-exit: 0 passed, 1 failed (your code), 2 refused, 69 builder down, 70 build host failure, 75 still running"""
+exit: 0 passed (or "reused": Gradle was up to date and no test ran), 1 failed (your code, or no test ran), 2 refused, 69 builder down, 70 build host failure, 75 still running"""
 
 
 def client(argv: list[str], out=print) -> int:
@@ -4363,7 +4430,7 @@ def client(argv: list[str], out=print) -> int:
     wait_max = 540.0
     module, tests, rerun, failed_only, positional = "", [], False, False, []
     rhi, ci, profile, serial, baseline = "", False, False, "", False
-    affected, list_only, changed = "", False, False
+    affected, list_only, changed, no_fix, comparison = "", False, False, False, False
     lint_local, lint_fix, lint_all, lint_base = False, False, False, ""
     run: dict = {}
     scenario: dict = {}
@@ -4434,6 +4501,10 @@ def client(argv: list[str], out=print) -> int:
             lint_local = True
         elif a == "--fix":
             lint_fix = True
+        elif a == "--comparison":
+            comparison = True
+        elif a == "--no-fix":
+            no_fix = True
         elif a == "--all":
             lint_all = True
         elif a.startswith("-"):
@@ -4506,8 +4577,14 @@ def client(argv: list[str], out=print) -> int:
     if (affected or list_only) and verb != "gpu":
         out("refused: --affected and --list apply to gpu only")
         return EXIT_USAGE
+    if comparison and (verb != "gpu" or module or tests or rerun or rhi or ci or profile or affected or list_only):
+        out("refused: --comparison applies to gpu, without other options")
+        return EXIT_USAGE
     if list_only and not affected:
         out("refused: --list prints an --affected selection: build.sh gpu --affected <base> --list")
+        return EXIT_USAGE
+    if no_fix and verb != "check":
+        out("refused: --no-fix applies to check only")
         return EXIT_USAGE
     if changed and verb != "guards":
         out("refused: --changed applies to guards only")
@@ -4517,6 +4594,8 @@ def client(argv: list[str], out=print) -> int:
     if top.returncode != 0:
         out("build.sh must run inside the repo or a worktree")
         return EXIT_USAGE
+    if comparison:
+        return run_comparison(root, Path(top.stdout.strip()), out)
     vulkan: list[str] = []
     if affected:
         if rhi:
@@ -4524,7 +4603,7 @@ def client(argv: list[str], out=print) -> int:
             return EXIT_USAGE
         # TLG-128: the classes picked for the changes since <base> join any --tests given
         try:
-            sel = affected_gpu(Path(top.stdout.strip()), affected, compared_today(root))
+            sel = affected_gpu(Path(top.stdout.strip()), affected)
         except ValueError as e:
             out(f"refused: {e}")
             return EXIT_USAGE
@@ -4560,14 +4639,16 @@ def client(argv: list[str], out=print) -> int:
     for note in policy_notes(verb, req):
         out(note)
     if verb == "check":
-        return run_check(root, req, wait_max, out)
+        return run_check(root, req, wait_max, out, fix_first=not no_fix)
     return queue_request(root, req, wait_max, out, more=more)
 
 
-def queue_request(root: Path, req: dict, wait_max: float, out=print, before=None, more: list[dict] | tuple = ()) -> int:
+def queue_request(root: Path, req: dict, wait_max: float, out=print, before=None, more: list[dict] | tuple = (),
+                  started=None) -> int:
     """Submits [req], and [more] of the same kind, to the running builder and waits for the results: a failure of any
     of them comes first, then "still running". [before] runs once the builder is known to take
-    the request, right before it is queued; when it returns another code than EXIT_OK, nothing is queued."""
+    the request, right before it is queued; when it returns another code than EXIT_OK, nothing is queued.
+    With [started], called with the job ids, nothing waits."""
     if not server_alive(root):
         out("skate-builder is not running: report BLOCKED <task>: builder down (skate-lead restarts it with herd.sh)")
         return EXIT_DOWN
@@ -4586,6 +4667,9 @@ def queue_request(root: Path, req: dict, wait_max: float, out=print, before=None
     ids = [submit(root, r) for r in (req, *more)]
     for job_id in ids:
         out(f"job {job_id} submitted")
+    if started:
+        started(ids)
+        return EXIT_OK
     codes = [wait_for(root, job_id, deadline - time.time(), out) for job_id in ids]
     return next((c for c in codes if c not in (EXIT_OK, EXIT_RUNNING)), max(codes))
 

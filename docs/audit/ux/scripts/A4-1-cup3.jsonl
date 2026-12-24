@@ -1,0 +1,16 @@
+{"t": 4.0, "action": "ui.confirm", "tap": true}
+{"t": 4.35, "action": "ui.confirm", "tap": true}
+{"t": 7.0, "action": "ui.down", "tap": true}
+{"t": 7.35, "action": "ui.down", "tap": true}
+{"t": 7.7, "action": "ui.down", "tap": true}
+{"t": 8.05, "action": "ui.confirm", "tap": true}
+{"t": 9.0, "action": "cb.tuck", "press": true}
+{"t": 60.0, "action": "ui.right", "tap": true}
+{"t": 60.35, "action": "ui.confirm", "tap": true}
+{"t": 64.0, "action": "ui.confirm", "tap": true}
+{"t": 64.35, "action": "ui.confirm", "tap": true}
+{"t": 67.5, "action": "ui.down", "tap": true}
+{"t": 67.85, "action": "ui.down", "tap": true}
+{"t": 68.2, "action": "ui.down", "tap": true}
+{"t": 68.55, "action": "ui.down", "tap": true}
+{"t": 68.9, "action": "ui.confirm", "tap": true}

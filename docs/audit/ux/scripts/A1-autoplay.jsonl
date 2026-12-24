@@ -1,0 +1,23 @@
+// QA-51 A1: check 4: nothing is saved during Play, the due scene after Stop. --project build/qa/a1/work/QaAutoPlay --seconds 118
+{"op": "wait", "path": "window.hierarchy/Camera", "timeout": 2400}
+{"op": "wait", "seconds": 2}
+{"op": "click", "path": "menu/menu.settings/editor_settings"}
+{"op": "click", "path": "window.editor_settings/settings.editor.autosave"}
+{"op": "type", "text": "1", "path": "window.editor_settings/settings.editor.autosave/Save Interval (minutes)"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "window.game_viewport/viewport.image", "button": "right"}
+{"op": "wait", "frames": 10}
+{"op": "click", "path": "window.game_viewport/context.viewport.create_3d_object"}
+{"op": "wait", "frames": 20}
+{"op": "click", "path": "window.game_viewport/context.viewport.create_3d_object.cylinder"}
+{"op": "wait", "frames": 20}
+{"op": "log", "text": "changed"}
+{"op": "click", "path": "window.game_viewport/toolbar.play_pause"}
+{"op": "wait", "seconds": 75}
+{"op": "shot", "name": "playing"}
+{"op": "log", "text": "stop"}
+{"op": "click", "path": "window.game_viewport/toolbar.stop"}
+{"op": "wait", "seconds": 3}
+{"op": "shot", "name": "stopped"}
+{"op": "wait", "seconds": 3}
+{"op": "shot", "name": "later"}

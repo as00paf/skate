@@ -92,6 +92,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptTime
 import com.pafoid.skate.engine.scripting.api.ScriptTransform
 import com.pafoid.skate.engine.scripting.api.ScriptUiButton
 import com.pafoid.skate.engine.scripting.api.ScriptUiElement
+import com.pafoid.skate.engine.scripting.api.ScriptUiSlider
 import com.pafoid.skate.engine.scripting.api.ScriptUiText
 import com.pafoid.skate.engine.scripting.api.ScriptUiTextInput
 import com.pafoid.skate.engine.scripting.api.ScriptVehicle
@@ -100,9 +101,11 @@ import com.pafoid.skate.engine.scripting.api.ScriptWorldText
 import com.pafoid.skate.engine.ui.UIButtonComponent
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
+import com.pafoid.skate.engine.ui.UISliderComponent
 import com.pafoid.skate.engine.ui.UITextComponent
 import com.pafoid.skate.engine.ui.UITextInputComponent
 import com.pafoid.skate.engine.ui.UiTextEditing
+import com.pafoid.skate.engine.ui.UiWidgetMath
 import com.pafoid.skate.engine.ui.replay.ReplayRequestSystem
 import org.joml.Quaternionf
 import org.joml.Quaternionfc
@@ -240,6 +243,9 @@ object ScriptFacades {
             go.getComponent<UIButtonComponent>()?.let { UiButtonFacade(it) }
         }
         registerName("UiButton", ScriptUiButton::class)
+
+        register(ScriptUiSlider::class) { go -> go.getComponent<UISliderComponent>()?.let { UiSliderFacade(it) } }
+        registerName("UiSlider", ScriptUiSlider::class)
 
         register(ScriptUiElement::class) { go ->
             val element = go.getComponent<UIElementComponent>()
@@ -402,6 +408,21 @@ private class UiTextFacade(private val text: UITextComponent) : ScriptUiText {
     override var color: Vector4f
         get() = Vector4f(text.color)
         set(value) { text.color.set(value) }
+    override var outlineColor: Vector4f
+        get() = Vector4f(text.outlineColor)
+        set(value) { text.outlineColor.set(value) }
+    override var outlineWidth: Float
+        get() = text.outlineWidth
+        set(value) { text.outlineWidth = value.coerceAtLeast(0f) }
+    override var shadowColor: Vector4f
+        get() = Vector4f(text.shadowColor)
+        set(value) { text.shadowColor.set(value) }
+    override var shadowX: Float
+        get() = text.shadowX
+        set(value) { text.shadowX = value }
+    override var shadowY: Float
+        get() = text.shadowY
+        set(value) { text.shadowY = value }
     override var visible: Boolean
         get() = text.gameObject?.getComponent<UIElementComponent>()?.shown ?: true
         set(value) { text.gameObject?.getComponent<UIElementComponent>()?.visible = value }
@@ -415,6 +436,32 @@ private class UiButtonFacade(private val button: UIButtonComponent) : ScriptUiBu
     override var labelArgs: List<String>
         get() = button.labelArgs
         set(value) { button.setLabel(button.labelKey, value) }
+}
+
+private class UiSliderFacade(private val slider: UISliderComponent) : ScriptUiSlider {
+    private val element get() = slider.gameObject?.getComponent<UIElementComponent>()
+
+    override var value: Float
+        get() = slider.value
+        set(value) {
+            if (!value.isNaN() && min <= max) slider.value = UiWidgetMath.snap(value, min, max, step)
+        }
+    override val min: Float get() = slider.min
+    override val max: Float get() = slider.max
+    override var step: Float
+        get() = slider.step
+        set(value) { if (value.isFinite()) slider.step = value.coerceAtLeast(0f) }
+    override var enabled: Boolean
+        get() = element?.interactable ?: true
+        set(value) { element?.interactable = value }
+
+    override fun setRange(min: Float, max: Float): Boolean {
+        if (!min.isFinite() || !max.isFinite() || min > max) return false
+        slider.min = min
+        slider.max = max
+        value = slider.value
+        return true
+    }
 }
 
 /** A script's write goes through [UITextInputComponent.setTextFromUser]'s clipping but does not call `onChanged`. */

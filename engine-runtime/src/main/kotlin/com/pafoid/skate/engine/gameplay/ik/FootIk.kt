@@ -256,6 +256,7 @@ class FootIkBinder {
         state.forEach { leg ->
             deck += leg.resolved?.let {
                 rig.addTwoBone(TwoBoneIkConstraint(it.rootBone, it.midBone, it.endBone, space = IkSpace.MODEL, relative = false, softness = LEG_SOFTNESS))
+                    .apply { endUp = DeckFeet.soleUp(skeleton, it.endBone) }
             }
         }
         pelvis = FootIkLegs.boneName(skeleton, pelvisBone)?.let { rig.addBoneOffset(BoneOffsetConstraint(it, space = IkSpace.WORLD)) }

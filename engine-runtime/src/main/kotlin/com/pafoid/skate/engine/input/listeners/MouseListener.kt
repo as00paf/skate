@@ -31,6 +31,9 @@ class MouseListener {
      */
     var pointerLocked: Boolean = false
 
+    /** Set by a backend whose pointer is a finger on a screen. */
+    var touch: Boolean = false
+
     /** Per button: whether the current press started inside [viewRect] ([PRESS_UNKNOWN] until first resolved). */
     private val viewPress = ByteArray(9)
 

@@ -20,6 +20,10 @@ class ParticleBurstPool(private val baseName: String, val maxLive: Int) {
 
     class Burst internal constructor(val go: GameObject, val emitter: ParticleEmitter) {
         internal var age = 0f
+
+        /** Which start this is: a burst that went back to the pool since comes out of it with another. */
+        var run = 0
+            internal set
     }
 
     private val live = ArrayList<Burst>()
@@ -72,8 +76,20 @@ class ParticleBurstPool(private val baseName: String, val maxLive: Int) {
         t.setOrientation(Quaternionf().rotationTo(WORLD_UP, up))
         t.worldMatrix.translationRotate(point, t.orientation)
         burst.age = 0f
+        burst.run++
         scene.addChild(burst.go)
         live += burst
+    }
+
+    /**
+     * Moves a burst that keeps emitting to world [point] and lets it live on from now. False when it went back to the
+     * pool since the start that gave it [run].
+     */
+    fun follow(burst: Burst, run: Int, point: Vector3f): Boolean {
+        if (burst.run != run || burst.go.parent == null) return false
+        burst.go.requireComponent<Transform>().translation.set(point)
+        burst.age = 0f
+        return true
     }
 
     /** Takes every live burst out of its scene, back to the pool. */

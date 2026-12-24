@@ -114,10 +114,11 @@ object ProjectFileOps {
 
     private fun EditorSession.resolve(target: Target): String {
         if (!target.checked) return target.path
-        val root = projects.getProjectDirectory()?.canonicalFile ?: throw OpFailure("No project is open")
+        val opened = projects.getProjectDirectory()?.absoluteFile?.normalize() ?: throw OpFailure("No project is open")
+        val root = opened.canonicalFile
         val file = File(target.path).let { if (it.isAbsolute) it else File(root, target.path) }.canonicalFile
         if (file == root || !file.startsWith(root)) throw OpFailure("'${target.path}' is not inside the project folder")
-        return file.path
+        return File(opened, file.relativeTo(root).path).path
     }
 
     private fun EditorSession.followScenes(): (File, File) -> Unit {
@@ -321,7 +322,9 @@ object ExportOps {
 
         override fun run(session: EditorSession, args: InstallAndroid): OpResult {
             val project = session.project
-            val apk = args.apk ?: defaultApk(project)
+            val apk = args.apk?.let { given ->
+                File(session.projectFile.parentFile, given.path).takeIf { !given.isAbsolute && it.isFile } ?: given
+            } ?: defaultApk(project)
             val sdkPath = args.androidSdkPath()
             val sdk = AndroidExport.sdkDir(sdkPath) ?: throw OpFailure("No Android SDK found in ${AndroidExport.sdkSearched(sdkPath)}")
             val output = try {

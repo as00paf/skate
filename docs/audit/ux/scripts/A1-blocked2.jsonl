@@ -1,0 +1,31 @@
+// QA-51 A1: check 6: a reserved Windows name; again a folder without write access, then the menu, Escape and the error count. --seconds 50
+{"op": "wait", "path": "window.project_wizard/wizard.project.create", "timeout": 1200}
+{"op": "wait", "seconds": 1}
+{"op": "click", "x": 85, "y": 85, "window": "window.project_wizard"}
+{"op": "click", "x": 378, "y": 61, "window": "window.project_wizard"}
+{"op": "type", "text": "CON", "enter": false}
+{"op": "click", "x": 250, "y": 128, "window": "window.project_wizard"}
+{"op": "type", "text": "C:\\workspace\\kotlin\\skate-worktrees\\ux-reviewer\\build\\qa\\a1\\work", "enter": false}
+{"op": "wait", "frames": 15}
+{"op": "shot", "name": "con"}
+{"op": "click", "x": 85, "y": 85, "window": "window.project_wizard"}
+{"op": "click", "x": 378, "y": 61, "window": "window.project_wizard"}
+{"op": "type", "text": "QaRo", "enter": false}
+{"op": "click", "x": 250, "y": 128, "window": "window.project_wizard"}
+{"op": "type", "text": "C:\\workspace\\kotlin\\skate-worktrees\\ux-reviewer\\build\\qa\\a1\\readonly", "enter": false}
+{"op": "wait", "frames": 15}
+{"op": "click", "path": "window.project_wizard/wizard.project.create"}
+{"op": "wait", "seconds": 8}
+{"op": "shot", "name": "result"}
+{"op": "click", "x": 64, "y": 24}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "menu"}
+{"op": "key", "keys": "escape"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "escape"}
+{"op": "click", "x": 400, "y": 1123}
+{"op": "wait", "seconds": 2}
+{"op": "shot", "name": "console"}
+{"op": "click", "x": 182, "y": 26}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "projects"}

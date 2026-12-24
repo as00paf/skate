@@ -171,6 +171,7 @@ import com.pafoid.skate.engine.gameplay.quests.QuestSet
 import com.pafoid.skate.engine.gameplay.skate.items.SkateItems
 import com.pafoid.skate.engine.gameplay.skate.net.SKATER_PREDICTION_MODEL_ID
 import com.pafoid.skate.engine.gameplay.skate.prefabs.Skater
+import com.pafoid.skate.engine.gameplay.skills.SkillSet
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionKind
@@ -294,6 +295,7 @@ object FeatureShowcase {
         Area("stats", "Stats", Vector4f(0.4f, 0.28f, 0.3f, 1f)),
         Area("quests", "Quests", Vector4f(0.3f, 0.4f, 0.28f, 1f)),
         Area("currency", "Currency", Vector4f(0.42f, 0.36f, 0.2f, 1f)),
+        Area(ShowcaseSkills.AREA, "Skills", Vector4f(0.34f, 0.28f, 0.46f, 1f)),
         Area("weapons", "Weapons", Vector4f(0.4f, 0.28f, 0.28f, 1f)),
     )
 
@@ -1171,6 +1173,7 @@ object FeatureShowcase {
                     ),
                     ObjectiveDefinition(QUESTS_DELIVER, "showcase.quests.orbs.deliver"),
                 ),
+                rewards = listOf(ShowcaseSkills.QUEST_REWARD),
             ),
             QuestDefinition(
                 id = QUESTS_FINALE, titleKey = "showcase.quests.finale.title",
@@ -1312,6 +1315,7 @@ object FeatureShowcase {
     private const val KEY_8 = 56
 
     fun inputActions(): ProjectActionSet = ProjectActionSet(
+        contexts = listOf(ShowcaseSettings.INPUT_CONTEXT),
         actions = listOf(
             ProjectAction(
                 id = PING_ACTION,
@@ -1367,7 +1371,7 @@ object FeatureShowcase {
                 id = STATS_CLEAR_ACTION, name = "Stats: clear the buffs", category = "Showcase",
                 defaults = listOf(ActionBinding.Key(KEY_V)),
             ),
-        ) + questActions() + currencyActions(),
+        ) + questActions() + currencyActions() + ShowcaseSettings.inputActions() + ShowcaseSkills.inputActions(),
     )
 
     private fun currencyActions() = listOf(
@@ -1401,7 +1405,8 @@ object FeatureShowcase {
         listOf(
             SEED_SCRIPT, INPUT_SCRIPT, VEHICLE_SCRIPT, PICKER_SCRIPT, HUD_SCRIPT, CONTACTS_SCRIPT, COOP_SCRIPT,
             RATIOS_SCRIPT, ONLINE_SCRIPT, ACHIEVEMENTS_SCRIPT, STATS_SCRIPT,
-            QUESTS_SCRIPT, CURRENCY_SCRIPT, ShowcaseSigns.SCRIPT,
+            QUESTS_SCRIPT, CURRENCY_SCRIPT, ShowcaseSkills.SCRIPT, ShowcaseSigns.SCRIPT,
+            ShowcaseSettings.SCRIPT,
         ).forEach { name ->
             val resource = "/templates/showcase/$name"
             val source = FeatureShowcase::class.java.getResourceAsStream(resource) ?: error("Missing resource $resource")
@@ -1410,6 +1415,7 @@ object FeatureShowcase {
         val data = File(assetsDir, "Data").also { it.mkdirs() }
         File(data, AchievementSet.FILE_NAME).writeText(achievementSet().encode())
         File(data, QuestSet.FILE_NAME).writeText(questSet().encode())
+        File(data, SkillSet.FILE_NAME).writeText(ShowcaseSkills.skillSet().encode())
         File(data, CURRENCIES_FILE).writeText(currencySet().encode())
         File(data, SHOPS_FILE).writeText(shopSet().encode())
     }
@@ -1508,12 +1514,14 @@ object FeatureShowcase {
         listOf("title", "close", "speed", "strength", "damage").map { "showcase.stats.$it" } +
         QUESTS_STRING_SUFFIXES.map { "showcase.quests.$it" } +
         CURRENCY_STRING_SUFFIXES.map { "showcase.currency.$it" } +
+        ShowcaseSkills.STRING_KEYS +
         AREAS.map { "showcase.area.${it.key}" } +
         ShowcaseLegend.STRING_KEYS +
         listOf("showcase.map.open", "showcase.map.title", "showcase.map.close", "showcase.map.hint") +
         AREAS.map { "showcase.map.${it.key}" } +
         AREAS.map { ShowcaseSigns.key(it.key) } +
-        ShowcaseSigns.STRING_KEYS
+        ShowcaseSigns.STRING_KEYS +
+        ShowcaseSettings.STRING_KEYS
 
     const val OVERVIEW = "overview"
 
@@ -1658,6 +1666,9 @@ object FeatureShowcase {
             statsArea(); statsUi()
             questsArea(); questsUi()
             currencyArea(); currencyUi()
+            ShowcaseSkills.station(at(ShowcaseSkills.AREA, 0f, 0f, 0f), assets).forEach(::add)
+            add(ShowcaseSkills.panel())
+            add(ShowcaseSkills.treeScreen())
             weaponsArea()
             val signScript = if (assets.isBlank()) null else assets + "Scripts/" + ShowcaseSigns.SCRIPT
             ShowcaseSigns.demo(at(ShowcaseSigns.AREA, 0f, 0f, 0f), signScript).forEach(::add)
@@ -1681,6 +1692,7 @@ object FeatureShowcase {
             add(GameObject("[UI] SeedController").addComponent(ScriptComponent(assets + "Scripts/" + SEED_SCRIPT)))
             add(GameObject("[UI] InputController").addComponent(ScriptComponent(assets + "Scripts/" + INPUT_SCRIPT)))
             add(GameObject(HUD_CONTROLLER).addComponent(ScriptComponent(assets + "Scripts/" + HUD_SCRIPT)))
+            add(ShowcaseSettings.controller(assets))
             // Esc pauses, B opens the items area player's inventory, F at the chest its container screen.
             TemplateScreens.addTo(scene, SCREENS, prefix = "[UI] ")
             groupByArea()
@@ -3233,22 +3245,20 @@ object FeatureShowcase {
                     .addComponent(UIButtonComponent("showcase.ratios.toggle", fontSize = 22f)))
             })
 
-            // Placed from the panel's bottom-right corner: each offset is the item's BOTTOM edge, so the rows stack
-            // upwards: Slider -54..-24, Progress -104..-74, Button -200..-124, FormattedText -264..-220,
-            // FontSample -318..-278, List -444..-336, TextInput -506..-456.
             canvas.addChild(uiNode(WIDGET_PANEL, 1f, 1f, -20f, -20f, 480f, 530f)
                 .addComponent(UIImageComponent(tint = Vector4f(0.1f, 0.2f, 0.4f, 0.8f))).apply {
                     addChild(uiNode("TextInput", 1f, 1f, -40f, -456f, 400f, 50f)
                         .addComponent(UITextInputComponent(placeholderKey = UiFactory.DEFAULT_TEXT_INPUT_KEY, fontSize = 28f)))
                     addChild(uiNode("List", 1f, 1f, -40f, -336f, 400f, 108f)
                         .addComponent(UIListComponent(List(3) { UiListItem("showcase.list.row", listOf("${it + 1}")) }, itemHeight = 36f)))
-                    addChild(uiNode("FormattedText", 1f, 1f, -20f, -220f, 440f, 44f)
+                    addChild(uiNode("FormattedText", 1f, 1f, -20f, -234f, 440f, 44f)
                         .addComponent(UITextComponent("showcase.text", listOf("42"), Vector4f(1f, 0.8f, 0.2f, 1f), 32f)))
-                    addChild(uiNode("FontSample", 1f, 1f, -20f, -278f, 440f, 40f)
+                    addChild(uiNode("FontSample", 1f, 1f, -20f, -282f, 440f, 40f)
                         .addComponent(UITextComponent("showcase.font", color = Vector4f(0.7f, 1f, 0.8f, 1f), fontSize = 26f, fontPath = EngineDefaults.Fonts.VICTOR_MONO)))
-                    addChild(uiNode("Button", 1f, 1f, -90f, -124f, 300f, 76f)
+                    addChild(outlinedText())
+                    addChild(uiNode("Button", 1f, 1f, -90f, -108f, 300f, 56f)
                         .addComponent(UIButtonComponent("showcase.button")))
-                    addChild(uiNode("Progress", 1f, 1f, -40f, -74f, 400f, 30f)
+                    addChild(uiNode("Progress", 1f, 1f, -40f, -66f, 400f, 30f)
                         .addComponent(UIProgressBarComponent(value = 0.6f)))
                     addChild(uiNode("Slider", 1f, 1f, -40f, -24f, 400f, 30f)
                         .addComponent(UISliderComponent(0f, 1f, 0.3f)))
@@ -3259,6 +3269,8 @@ object FeatureShowcase {
                     .addComponent(UIElementComponent().placed(0f, 1f, 20f, -20f, MINIMAP_SIZE, MINIMAP_SIZE)))
                 addChild(uiNode(MAP_BUTTON, 0f, 1f, MINIMAP_SIZE + 36f, -20f, 220f, 60f)
                     .addComponent(UIButtonComponent("showcase.map.open", fontSize = 26f)))
+                addChild(uiNode(ShowcaseSettings.OPEN_BUTTON, 0f, 1f, MINIMAP_SIZE + 36f, -92f, 220f, 60f)
+                    .addComponent(UIButtonComponent("showcase.settings.open", fontSize = 26f)))
             })
             // Hidden until their events arrive (HUD_SCRIPT); centred under the header and above the city notice.
             canvas.addChild(uiGroup(HUD_GROUP).apply {
@@ -3279,6 +3291,22 @@ object FeatureShowcase {
             }
             add(canvas)
             add(fullMap())
+            add(ShowcaseSettings.screen())
+        }
+
+        private fun outlinedText(): GameObject {
+            fun half(name: String, x: Float, shade: Float) = uiNode(name, 0f, 0f, x, 0f, 200f, 48f)
+                .addComponent(UIImageComponent(tint = Vector4f(shade, shade, shade, 1f)))
+            val text = UITextComponent("showcase.text_edge", fontSize = 40f, alignX = 0.5f)
+            text.outlineColor.set(0.05f, 0.2f, 0.75f, 1f)
+            text.outlineWidth = 3f
+            text.shadowX = 4f
+            text.shadowY = 4f
+            return uiNode("OutlinedText", 1f, 1f, -40f, -176f, 400f, 48f).apply {
+                addChild(half("OnWhite", 0f, 1f))
+                addChild(half("OnBlack", 200f, 0f))
+                addChild(uiNode("OutlinedLabel", 0f, 0f, 0f, 0f, 400f, 48f).addComponent(text))
+            }
         }
 
         private fun fullMap(): GameObject {

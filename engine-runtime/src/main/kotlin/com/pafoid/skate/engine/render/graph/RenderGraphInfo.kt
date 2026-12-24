@@ -102,12 +102,15 @@ object RenderResourceIds {
     /** The volumetric clouds' low-resolution scattering and transmittance, composited over the sky. */
     const val CLOUD_LAYER = "CloudLayer"
 
+    /** The sunlight that passes the cloud layer, around the camera. */
+    const val CLOUD_SHADOW_MAP = "CloudShadowMap"
+
     /** Read outside the graph: the presented image and the editor's picking ids. */
     val GRAPH_OUTPUTS: Set<String> = setOf(SCENE_COLOR, PICKING_IDS)
 
     val ALL = listOf(
         SHADOW_MAP, LOCAL_SHADOW_MAP, PICKING_IDS, SCENE_COLOR, SCENE_DEPTH, SCENE_COLOR_COPY, SCENE_DEPTH_COPY,
-        CLOUD_LAYER,
+        CLOUD_LAYER, CLOUD_SHADOW_MAP,
     )
 
     fun labelKey(id: String): String = "lbl.render_resource.${RenderLabelKeys.snake(id)}"

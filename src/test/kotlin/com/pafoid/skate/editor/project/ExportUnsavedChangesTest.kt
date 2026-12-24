@@ -62,7 +62,7 @@ class ExportUnsavedChangesTest {
     private val guard = CloseGuard(
         UnsavedAssetRegistry().also { registry ->
             registry.register(
-                UnsavedScenes.source({ scenes.openScenes }) {
+                UnsavedScenes.source({ scenes.openScenes }, Scene::name) {
                     session.run(SaveOps.saveScene, SaveOps.SceneTarget(it.name, it))
                 },
             )

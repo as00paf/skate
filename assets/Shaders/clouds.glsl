@@ -25,74 +25,8 @@ in vec3 fNear;
 in vec3 fFar;
 out vec4 color;
 
-// Mirrors com.pafoid.skate.engine.render.clouds.CloudMath and CloudLighting (CloudMathTest covers the math)
-uniform sampler2D uWeather;
-uniform sampler2D uShape;
-
-uniform vec3 uCameraPos;
-uniform float uGroundHeight;
-uniform float uPlanetRadius;
-uniform float uAltitude;
-uniform float uThickness;
-uniform float uCoverage;
-uniform float uDensity;
-uniform float uCloudType;
-uniform float uShapeScale;
-uniform float uWeatherScale;
-uniform float uErosion;
-uniform vec2 uWindOffset;
-uniform vec2 uEvolution;
-uniform vec3 uSunDir;
-uniform vec3 uSunColor;
-uniform float uSunScattering;
-uniform vec3 uAmbientColor;
-uniform float uForwardG;
-uniform float uBackG;
-uniform float uPowder;
-uniform vec3 uTint;
-uniform float uFade;
-uniform float uFadeDistance;
-uniform float uFogSkyDistance;
-
-#include "fog.glsl"
-
-const float PI = 3.14159265;
-
-float remap(float v, float lo, float hi) {
-    return (v - lo) / max(hi - lo, 1e-6);
-}
-
-// Distance to the sphere uAltitude above the ground along a unit ray; -1 when it is missed. Never subtracts squares of
-// the planet radius, which a float cannot hold.
-float shellDistance(float cameraHeight, float dirY, float altitude) {
-    float b = (uPlanetRadius + cameraHeight) * dirY;
-    float c = (cameraHeight - altitude) * (2.0 * uPlanetRadius + cameraHeight + altitude);
-    float disc = b * b - c;
-    if (disc < 0.0) return -1.0;
-    float root = sqrt(disc);
-    if (c < 0.0) return b >= 0.0 ? -c / (b + root) : root - b;
-    return b >= 0.0 ? -1.0 : c / (root - b);
-}
-
-float henyeyGreenstein(float cosTheta, float g) {
-    float g2 = g * g;
-    return (1.0 - g2) / (4.0 * PI * pow(max(1.0 + g2 - 2.0 * g * cosTheta, 1e-6), 1.5));
-}
-
-float dualPhase(float cosTheta) {
-    return (0.7 * henyeyGreenstein(cosTheta, uForwardG) + 0.3 * henyeyGreenstein(cosTheta, -uBackG)) * 4.0 * PI;
-}
-
-float flatDensity(vec2 xz) {
-    vec4 weather = texture(uWeather, xz / uWeatherScale);
-    float coverage = clamp(uCoverage * (0.5 + weather.r), 0.0, 1.0);
-    vec2 uv = (xz + uEvolution) / uShapeScale;
-    vec4 shape = texture(uShape, uv);
-    float detail = dot(texture(uShape, uv * 4.0 + 0.37).gba, vec3(0.625, 0.25, 0.125));
-    float base = clamp(remap(shape.r, 1.0 - coverage, 1.0), 0.0, 1.0);
-    float eroded = clamp(remap(base, detail * uErosion * (1.0 - base), 1.0), 0.0, 1.0);
-    return eroded * uDensity * mix(1.0, weather.b, 0.5);
-}
+#include "cloud_common.glsl"
+#include "cloud_density.glsl"
 
 void main() {
     if (uFogMode == 4) discard;
@@ -100,15 +34,14 @@ void main() {
     float height = uCameraPos.y - uGroundHeight;
     float base = shellDistance(height, dir.y, uAltitude);
     if (base < 0.0) discard;
-    float fade = (1.0 - smoothstep(uFadeDistance * 0.3, uFadeDistance, base)) * uFade;
+    float fade = distanceFade(base);
     if (fade <= 0.0) discard;
 
     vec2 xz = uCameraPos.xz + dir.xz * base + uWindOffset;
     float density = flatDensity(xz);
     if (density <= 0.001) discard;
 
-    // A thicker layer is more opaque; cumulus are denser than stratus sheets
-    float thick = uThickness / 1000.0 * mix(0.6, 1.4, uCloudType);
+    float thick = flatThickness();
     float opticalDepth = density * 3.0 * thick;
     float alpha = (1.0 - exp(-opticalDepth)) * fade;
 

@@ -106,6 +106,9 @@ object ShaderConst {
         const val SHADOW_TEXEL_SIZE = "uShadowTexelSize"
         const val SHADOW_FADE_START = "uShadowFadeStart"
         const val PCF_RADIUS = "uPcfRadius"
+        const val CLOUD_SHADOW_MAP = "uCloudShadowMap"
+        const val CLOUD_SHADOW_AREA = "uCloudShadowArea"
+        const val CLOUD_SHADOW_SLANT = "uCloudShadowSlant"
         const val SHADOWED_LIGHT_COUNT = "uShadowedLightCount"
         const val SHADOW_LIGHT_INDEX = "uShadowLightIndex"
         const val SHADOW_LIGHT_BASE = "uShadowLightBase"
@@ -134,6 +137,9 @@ object ShaderConst {
         const val SHADOW_TEXTURE_UNIT = 5
 
         const val LOCAL_SHADOW_TEXTURE_UNIT = 6
+
+        /** No lit program uses it for anything else. */
+        const val CLOUD_SHADOW_TEXTURE_UNIT = 15
 
         const val ENV_ENABLED = "uEnvEnabled"
         const val ENV_SH = "uEnvSH"
@@ -188,9 +194,7 @@ object ShaderConst {
         const val OCEAN_SKIRT = "uOceanSkirt"
         const val OCEAN_MASK = "uOceanMask"
         const val OCEAN_MASK_AREA = "uOceanMaskArea"
-        const val OCEAN_SHOALING = "uOceanShoaling"
-        const val OCEAN_BREAK_DEPTH = "uOceanBreakDepth"
-        const val OCEAN_CUT_COUNT = "uOceanCutCount"
+        const val OCEAN_PARAMS = "uOceanParams"
         val OCEAN_CUT_A = Array(8) { "uOceanCutA[$it]" }
         val OCEAN_CUT_B = Array(8) { "uOceanCutB[$it]" }
 
@@ -238,6 +242,6 @@ object ShaderConst {
         const val WATER_NORMAL_A_UNIT = 12
         const val WATER_NORMAL_B_UNIT = 13
         const val WATER_FOAM_UNIT = 14
-        const val OCEAN_MASK_UNIT = 15
+        const val OCEAN_MASK_UNIT = 4
     }
 }

@@ -13,6 +13,7 @@ import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.RuntimeMeshPool
+import com.pafoid.skate.engine.render.clouds.CloudShadow
 import com.pafoid.skate.engine.render.fog.FogUniforms
 import com.pafoid.skate.engine.render.lighting.EnvironmentProbe
 import com.pafoid.skate.engine.render.lighting.LightBuffer
@@ -38,6 +39,7 @@ import org.joml.Vector3f
 class SceneFrame(
     private val lightingUniformsLoader: LightingUniformsLoader,
     private val shadowFrame: ShadowFrame? = null,
+    private val cloudShadow: CloudShadow? = null,
     val environmentProbe: EnvironmentProbe? = null,
     /** Runs queued texture composites before any pass of the frame begins. */
     val textureCompositor: TextureCompositor? = null,
@@ -57,6 +59,7 @@ class SceneFrame(
         private set
     var shadows: ShadowFrame? = null
         private set
+    private var clouds: CloudShadow? = null
 
     /** True between [begin] and the next frame. */
     var began = false
@@ -88,6 +91,7 @@ class SceneFrame(
         this.sun = SceneSun.of(scene)
         this.environment = environment
         this.shadows = GeometryPass.shadowsThisFrame(shadowFrame) // consumed once per frame
+        clouds = cloudShadow?.takeIf { it.consume() }
         ToneUniforms.resolve(scene)
         FogUniforms.underwater = underwaterView?.update(
             scene, cameraPosition.x, cameraPosition.y, cameraPosition.z, environment?.runtime?.renderTime() ?: 0f, environment, sun,
@@ -114,7 +118,7 @@ class SceneFrame(
         program.uploadMat4f(Uniforms.VIEW_MATRIX, camera.view)
         lightingUniformsLoader.loadCameraPosition(program, cameraPosition)
         lightBuffer.bind(program)
-        lightingUniformsLoader.loadLightingUniforms(program, sun, environment, shadows)
+        lightingUniformsLoader.loadLightingUniforms(program, sun, environment, shadows, clouds)
         environmentProbe?.bind(program) ?: run {
             program.uploadInt(Uniforms.ENV_ENABLED, 0)
             EnvironmentProbe.uploadSamplerUnits(program)

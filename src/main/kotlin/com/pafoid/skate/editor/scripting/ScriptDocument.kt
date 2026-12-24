@@ -5,6 +5,8 @@ import java.io.File
 
 enum class DiagnosticSource { COMPILE, RUNTIME }
 
+enum class DiskSync { UNCHANGED, RELOADED, CONFLICT }
+
 data class ScriptDiagnostic(val line: Int?, val column: Int?, val message: String, val source: DiagnosticSource) {
     companion object {
         fun from(error: ScriptError, source: DiagnosticSource) =
@@ -17,13 +19,16 @@ class ScriptDocument(val file: File, text: String) {
         private set
     private var savedText: String = text
 
+    var isConflicting = false
+        private set
+
     var diagnostics: List<ScriptDiagnostic> = emptyList()
         private set
 
     val name: String get() = file.name
     val language: ScriptLanguage get() = ScriptLanguage.of(file)
 
-    val isCompiled: Boolean get() = language == ScriptLanguage.KOTLIN
+    val isCompiled: Boolean get() = language.host != null
 
     val isModuleSource: Boolean get() = file.extension.equals("kt", ignoreCase = true)
     val isDirty: Boolean get() = text != savedText
@@ -34,6 +39,19 @@ class ScriptDocument(val file: File, text: String) {
 
     fun markSaved() {
         savedText = text
+        isConflicting = false
+    }
+
+    fun syncWith(disk: String): DiskSync = when {
+        disk == savedText -> DiskSync.UNCHANGED.also { isConflicting = false }
+        disk == text -> DiskSync.UNCHANGED.also { markSaved() }
+        isDirty -> DiskSync.CONFLICT.also { isConflicting = true }
+        else -> DiskSync.RELOADED.also { replaceWith(disk) }
+    }
+
+    fun replaceWith(disk: String) {
+        text = disk
+        markSaved()
     }
 
     fun setDiagnostics(source: DiagnosticSource, errors: List<ScriptDiagnostic>) {

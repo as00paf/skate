@@ -67,7 +67,7 @@ class SceneTabs(
 
     private var closing: List<Scene> = emptyList()
     val closeGuard = CloseGuard(
-        UnsavedAssetRegistry().also { it.register(UnsavedScenes.source({ closing }, ::save)) },
+        UnsavedAssetRegistry().also { it.register(UnsavedScenes.source({ closing }, session::sceneRef, ::save)) },
         engine::afterSceneWrites,
     )
 
