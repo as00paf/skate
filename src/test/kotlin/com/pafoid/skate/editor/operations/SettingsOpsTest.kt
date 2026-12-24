@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.operations
 import com.pafoid.skate.editor.commands.input.BindingOperation
 import com.pafoid.skate.editor.commands.input.snapshot
 import com.pafoid.skate.editor.project.ProjectFileReader
+import com.pafoid.skate.editor.project.ProjectWizard
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
@@ -26,8 +27,10 @@ import com.pafoid.skate.engine.ui.gameSettingsFileIn
 import com.pafoid.skate.templates.FeatureShowcaseTemplate
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.ProjectCreator
+import com.pafoid.skate.testing.orFail
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -38,11 +41,10 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import java.io.File
 import kotlin.io.path.createTempDirectory
+import kotlin.test.assertIs
 
-/** The project settings, input settings and save operations on a headless session. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class SettingsOpsTest {
-    // Not @TempDir: copied engine assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir = createTempDirectory("skate-settings-ops").toFile()
     private val projectFile: File = run {
         val settings = NewProjectSettings(template = FeatureShowcaseTemplate.ID, copyEngineDefaults = false)
@@ -60,7 +62,6 @@ class SettingsOpsTest {
 
     private fun call(op: Operation<*>, args: String): OpResult = op.invoke(session, Json.parseToJsonElement(args).jsonObject)
 
-    /** Runs [op] and returns whether it changed anything. */
     private fun ok(op: Operation<*>, args: String): Boolean {
         val result = call(op, args)
         assertTrue(result is OpResult.Ok, "${op.id} $args: $result")
@@ -156,6 +157,21 @@ class SettingsOpsTest {
     }
 
     @Test
+    fun Languages_InvalidCodes_AreRefusedByName_AndUntranslatedLanguagesAreNot() {
+        val before = project.supportedLanguages
+        val invalid = listOf("xx", "english", "fra", "fr-QQ", "f", "und")
+        val message = failed(ProjectSettingsOps.setLanguages, """{"languages":"en,${invalid.joinToString(",")}"}""")
+        assertTrue(invalid.joinToString { "'$it'" } in message, message)
+        assertFalse("'en'" in message, message)
+        assertEquals(before, project.supportedLanguages)
+
+        val valid = listOf("ja", "fil", "pt-BR", "pt_BR", "zh-Hant", "es-419")
+        assertTrue(ok(ProjectSettingsOps.setLanguages, """{"languages":"${valid.joinToString(",")}"}"""))
+        assertEquals(valid, project.supportedLanguages)
+        session.undo()
+    }
+
+    @Test
     fun BadArguments_AreReportedNotThrown() {
         assertTrue(failed(ProjectSettingsOps.setShadowQuality, """{"quality":"extreme"}""").contains("must be one of"))
         assertTrue(failed(ProjectSettingsOps.setMsaaSamples, """{"samples":3}""").contains("samples"))
@@ -225,6 +241,24 @@ class SettingsOpsTest {
     }
 
     @Test
+    fun Metadata_RefusesTheNamesNewProjectRefuses_ButKeepsAnOldOneEditable() {
+        val before = project.name
+        for (bad in listOf("Orange & Co: Rider", " ", "CON")) {
+            val expected = ProjectCreator(Serializer()).problems(bad, dir, NewProjectSettings()).first()
+            assertEquals(expected, ProjectWizard.nameProblem(bad))
+            val message = failed(ProjectSettingsOps.setMetadata, """{"name":"$bad"}""")
+            assertTrue(message.startsWith("Invalid project name"), message)
+        }
+        assertEquals(before, project.name)
+
+        project.name = "Orange & Co: Rider"
+        assertTrue(ok(ProjectSettingsOps.setMetadata, """{"name":"Orange & Co: Rider","version":"9.9"}"""))
+        assertTrue(ok(ProjectSettingsOps.setMetadata, """{"name":" Orange & Co Rider "}"""))
+        assertEquals("Orange & Co Rider", project.name)
+        project.name = before
+    }
+
+    @Test
     fun Seed_Takes64BitValues_DefaultScene_TakesANameOrPath() {
         assertTrue(ok(ProjectSettingsOps.setRandomSeed, """{"seed":"9000000000"}"""))
         assertEquals(9_000_000_000L, project.randomSeed)
@@ -255,7 +289,6 @@ class SettingsOpsTest {
         session.undo()
         assertFalse(PauseMenu.RESTART in saved().hiddenEntries)
 
-        // CLI-43: a game option row (hiddenOptions), until now only Project Settings could hide it.
         val hide = """{"option":"engine.frameRate","shown":false}"""
         assertTrue(ok(ProjectSettingsOps.setPauseMenuOptionShown, hide))
         assertEquals(setOf("engine.frameRate"), saved().hiddenOptions)
@@ -265,6 +298,11 @@ class SettingsOpsTest {
 
         val other = if (session.engine.gameLocale.strings.locale == "fr") "en" else "fr"
         assertTrue(ok(ProjectSettingsOps.setGameLanguage, """{"locale":"$other"}"""))
+        assertEquals(other, saved().locale)
+
+        val unknown = JsonObject(mapOf("locale" to JsonPrimitive("english")))
+        val refused = assertIs<OpResult.Failed>(ProjectSettingsOps.setGameLanguage.invoke(session, unknown))
+        assertTrue("'english'" in refused.message, refused.message)
         assertEquals(other, saved().locale)
     }
 
@@ -285,7 +323,7 @@ class SettingsOpsTest {
 
     @Test
     fun KeyBindings_EditTheSessionsInputSystem_OrTheMapTheEditorPasses() {
-        val engineMap = session.engine.systemManager.getSystem<InputSystem>()!!.actionMap
+        val engineMap = session.engine.systemManager.getSystem<InputSystem>().orFail().actionMap
         assertTrue(call(InputSettingsOps.editBindings, """{"kind":"clear","action":"ui.confirm"}""").changed)
         assertTrue(engineMap.bindings(UiNavigationActions.CONFIRM).isEmpty())
         session.undo()

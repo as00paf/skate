@@ -74,7 +74,7 @@ class EngineGame(
         engine.foliageSystem.scenePath = project.defaultScene.takeIf { it.isNotBlank() }
         val module = PlayerModule.register(project.name, game::readBytes, { path -> readScriptAsset(files, path) }, engine.serializer, engine.logger)
         session.module = module
-        if (!ProjectRuntime(engine).openPacked(project, game.pack, game.atlas, game.headerSize)) {
+        if (!FirstScene.open(engine, game, settings)) {
             error("the pack's default scene '${project.defaultScene}' did not load")
         }
         module?.startPlay(engine)

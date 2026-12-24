@@ -73,10 +73,9 @@ Rewriting the jar with `ZipOutputStream` would recompress 378 MB of classes and 
 `gameJar`). The project's only raw-copy zip library (commons-compress) is on the Gradle buildscript classpath, not
 on the runtime classpath.
 
-The pack itself is built in `<output>/.skate-jar/` and that work folder is deleted afterwards. Files from an
-earlier export of another target (`game.bin`, `manifest.json`, `run-game.bat`, `skate-game.jar`, the jpackage
-exe/`app/`/`runtime/` through `JPackageLauncher.removeLauncher`) are removed, so the folder holds one obvious thing
-to run. The other targets remove a stale `<name>.jar` the same way.
+The whole export is built in `<output>/.skate-export/` and swapped in by renames at the end (`ExportFolder`). The files
+of an earlier export of any target are moved out in the same swap, so the folder holds one obvious thing to run. When a
+rename fails, every rename is undone and the previous export stays as it was.
 
 Verification (the existing `VERIFYING` step): open the result with `java.util.zip.ZipFile`, check that
 `skate-pack/game.bin` is STORED and that its length matches, then run `PackBuilder.verify` on the pack read

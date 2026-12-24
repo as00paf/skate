@@ -25,7 +25,8 @@ import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.AudioSystem
 import com.pafoid.skate.engine.ecs.systems.CameraManager
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
@@ -86,14 +87,14 @@ class SoundImportPanelTest {
         assertFalse(panel.editing.dirty)
         assertEquals(1, history.getUndoCount())
         assertEquals("command.SaveSoundImportSettingsCommand", CommandNames.key(history.getUndoHistory().single()))
-        val guid = AssetMeta.read(sound)!!.guid
+        val guid = AssetMeta.read(sound).orFail().guid
         system.update(1f / 60f)
         assertEquals(200L to 500L, al.loopPoints[BUFFER], "the next play loops the region")
 
         history.undo()
         later()
         assertEquals(SoundImportSettings(), readSoundImportSettings(sound))
-        assertEquals(guid, AssetMeta.read(sound)!!.guid, "the GUID made on the first Apply stays")
+        assertEquals(guid, AssetMeta.read(sound).orFail().guid, "the GUID made on the first Apply stays")
         replay()
         assertEquals(0L to 1000L, al.loopPoints[BUFFER], "the whole sound loops again")
 
@@ -123,7 +124,7 @@ class SoundImportPanelTest {
         panel.editing.value = SoundImportSettings(loopStart = 4f, loopEnd = 3f)
         assertTrue(panel.apply(sound))
         assertEquals(SoundImportSettings(loopStart = 4f), readSoundImportSettings(sound))
-        assertEquals("sound", AssetMeta.read(sound)!!.importer)
+        assertEquals("sound", AssetMeta.read(sound).orFail().importer)
     }
 
     @Test
@@ -171,7 +172,7 @@ class SoundImportPanelTest {
     fun `a sound without a default bus keeps the component's bus`() {
         val go = GameObject("Speaker").addComponent(AudioComponent("old.wav", bus = BusId.UI))
         AddAudioComponentCommand(go, sound.path, null).execute()
-        assertEquals(BusId.UI, go.getComponent<AudioComponent>()!!.bus)
+        assertEquals(BusId.UI, go.requireComponent<AudioComponent>().bus)
     }
 
     private companion object {

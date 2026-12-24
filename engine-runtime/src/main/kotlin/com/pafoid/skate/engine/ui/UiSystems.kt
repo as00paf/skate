@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.systems.System
 import com.pafoid.skate.engine.ecs.systems.SystemPhase
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import kotlin.math.abs
 
 /** Resolves canvas scale and element rects; only re-resolves a canvas when its layout inputs changed. */
@@ -307,8 +308,8 @@ class UiInputSystem(private val source: UiInputSource) : System() {
 
     private fun activeCanvases(all: List<GameObject>): List<GameObject> {
         val visible = all.filter { it.getComponent<UICanvasComponent>()?.shown == true }
-            .sortedBy { it.getComponent<UICanvasComponent>()!!.sortOrder }
-        val topModal = visible.lastOrNull { it.getComponent<UICanvasComponent>()!!.modal }
+            .sortedBy { it.requireComponent<UICanvasComponent>().sortOrder }
+        val topModal = visible.lastOrNull { it.requireComponent<UICanvasComponent>().modal }
         return if (topModal != null) listOf(topModal) else visible
     }
 

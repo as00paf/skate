@@ -3,6 +3,7 @@ package com.pafoid.skate.cli
 import com.pafoid.skate.editor.operations.EditorOperations
 import com.pafoid.skate.editor.operations.OpParamType
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
@@ -171,6 +172,75 @@ class OperationCommandsTest {
         batch.appendText("\n" + """{"op": "scene.entities", "args": {"scene": "Nope"}}""")
         assertEquals(1, runner.batch(project, batch, dryRun = false))
         assertUnchanged(before, project)
+    }
+
+    @Test
+    fun DryRun_OfAProjectWithAbsoluteScenePaths_LeavesItsScenesAlone() {
+        val project = TestProjects.create("AbsoluteScenes", dir)
+        val scene = project.parentFile.walkTopDown().single { it.extension == "scene" }
+        val path = JsonPrimitive(scene.absolutePath)
+        val stored = Json.parseToJsonElement(project.readText()).jsonObject
+        val absolute = stored + mapOf("defaultScene" to path, "scenesPath" to JsonArray(listOf(path)))
+        project.writeText(JsonObject(absolute).toString())
+        val before = snapshot(project.path)
+        val name = scene.nameWithoutExtension
+        val batch = File(dir, "absolute.jsonl").apply {
+            writeText(
+                """
+                {"op": "entity.create", "args": {"scene": "$name", "name": "DryProbe"}}
+                {"op": "scene.save", "args": {"scene": "$name"}}
+                {"op": "scene.create", "args": {"name": "DrySceneProbe"}}
+                {"op": "scene.delete", "args": {"scene": "$name"}}
+                """.trimIndent(),
+            )
+        }
+
+        assertEquals(0, runner.batch(project.path, batch, dryRun = true), err.joinToString())
+        assertUnchanged(before, project.path)
+    }
+
+    @Test
+    fun DryRun_KeepsWhatOtherProgramsWriteMeanwhile() {
+        val project = showcase()
+        val root = File(project).parentFile
+        val scene = root.walkTopDown().first { it.name == "FeatureShowcase.scene" }
+        val before = snapshot(project)
+        val log = File(root, ".work/out.txt")
+        val meanwhile = OperationRunner(
+            out = {
+                log.apply { parentFile.mkdirs() }.appendText("line\n")
+                scene.writeText("saved by the editor")
+            },
+            err = { err += it },
+            log = {},
+        )
+        val batch = File(dir, "meanwhile.jsonl").apply {
+            writeText(createCall("DryProbe") + "\n" + """{"op": "scene.create", "args": {"name": "DrySceneProbe"}}""")
+        }
+        assertEquals(0, meanwhile.batch(project, batch, dryRun = true), err.joinToString())
+        assertEquals("line\nline\n", log.readText())
+        assertEquals("saved by the editor", scene.readText())
+        val others = setOf(scene, log).map { it.relativeTo(root).path }.toSet()
+        val after = snapshot(project)
+        assertEquals(before.keys + others, after.keys, "the batch's own scene is gone")
+        (before.keys - others).forEach { assertTrue(before.getValue(it).contentEquals(after.getValue(it)), it) }
+    }
+
+    @Test
+    fun DryRun_KeepsBuildsAndCaptures_AndMapsAbsoluteProjectPaths() {
+        val project = showcase()
+        val root = File(project).parentFile
+        val before = snapshot(project)
+        val material = """{"name":"Abs","schema":"pbr-metallic-roughness","params":{},"version":2}"""
+        val absolute = File(root, "Assets/Materials/dry_absolute.skmat")
+        val batch = File(dir, "outputs.jsonl").apply {
+            writeText(saveFile(absolute.invariantSeparatorsPath, material) + "\n" + """{"op": "project.pack"}""")
+        }
+        assertEquals(0, runner.batch(project, batch, dryRun = true), err.joinToString())
+        assertTrue(File(root, "Builds/game.bin").isFile, out.joinToString("\n"))
+        assertTrue(out.none { "skate-dry-run" in it }, out.joinToString("\n"))
+        val left = snapshot(project).filterKeys { !it.startsWith("Builds") }
+        assertEquals(before.keys.filter { !it.startsWith("Builds") }.toSet(), left.keys)
     }
 
     @Test

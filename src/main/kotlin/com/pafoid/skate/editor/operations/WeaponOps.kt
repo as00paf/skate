@@ -21,7 +21,6 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 
-/** The game's weapons (`Assets/Data/game.weapons`) and the weapons and ammo an entity carries (WeaponHolder). */
 object WeaponOps {
     const val WEAPONS_FILE = "game.weapons"
 
@@ -45,7 +44,6 @@ object WeaponOps {
 
     fun weaponsFile(session: EditorSession) = dataFile(session, WEAPONS_FILE)
 
-    /** The library holding the project's definitions, so the operations work before any run defined them. */
     fun library(session: EditorSession): WeaponLibrary {
         val library = session.engine.weapons
         val set = CurrencyOps.read(weaponsFile(session), ::WeaponSet) { WeaponSet.decode(it) }
@@ -170,7 +168,6 @@ object WeaponOps {
         }
     }
 
-    /** The inventory's stacks with the weapon's ammo item set to [reserve] rounds. */
     private fun reserveSlots(
         session: EditorSession,
         def: WeaponDefinition,

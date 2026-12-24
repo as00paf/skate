@@ -82,6 +82,10 @@ The project opens only the scenes in its scene list (`scenesPath`). `scene.creat
 keep it in step; never edit the project file for it. `skate validate` warns about a scene file left out of the list:
 add it with `skate op project.addScene . --scene Level2`, or delete it.
 
+A scene is saved to the file it was opened from, in any folder. When two open scenes have the same name, `--scene` takes
+the file instead: `--scene Extra/Race.scene` (`scene.list` shows each scene's `file`). `scene.create` and `scene.rename`
+never replace an existing file; `scene.saveAs` does only with `--overwrite`.
+
 ## Moving and importing assets
 
 ```

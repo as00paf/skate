@@ -24,7 +24,7 @@ data class VehicleDriveConfig(
     /** Slip ratio the traction control holds; the tyres grip best near the peak of their longitudinal curve. */
     @field:Range(min = 0.01, max = 1.0, step = 0.01)
     var tractionSlip: Float = 0.08f,
-    /** Eases the brake before a wheel locks. The hand brake still locks its wheels. */
+    /** Eases the brake of each wheel that is about to lock. The hand brake still locks its wheels. */
     @field:Range(min = 0.0, max = 1.0, step = 0.01)
     var antiLock: Float = 1f,
     /** Slip ratio the anti-lock brakes hold. */

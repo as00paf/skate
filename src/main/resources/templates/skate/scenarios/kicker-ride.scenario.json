@@ -1,0 +1,25 @@
+{
+  "name": "MainScene kicker ride: at pushing speed the board rides up the kicker and flies off its lip",
+  "scene": "MainScene",
+  "frames": 770,
+  "input": [
+    {"frame": 10, "action": "moveX", "value": 1},
+    {"frame": 240, "action": "moveX", "value": 0},
+    {"frame": 240, "action": "moveY", "value": -1},
+    {"frame": 430, "action": "moveY", "value": 0},
+    {"frame": 430, "action": "moveX", "value": 1},
+    {"frame": 490, "action": "moveX", "value": 0},
+    {"frame": 490, "action": "moveY", "value": 1},
+    {"frame": 540, "action": "moveY", "value": 0},
+    {"frame": 560, "action": "mount.recall", "tap": true},
+    {"frame": 600, "action": "toggle_mount", "tap": true},
+    {"frame": 660, "action": "skate.push", "press": true}
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "Skater": {"min": [-12.6, 0.85, -1.0], "max": [-11.4, null, 0.0]},
+      "Skateboard": {"min": [-12.6, 0.8, -1.0], "max": [-11.4, null, 0.0]}
+    }
+  }
+}

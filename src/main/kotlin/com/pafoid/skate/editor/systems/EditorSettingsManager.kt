@@ -32,11 +32,6 @@ class EditorSettingsManager(
 
     fun lastProjectFile(): File? = recentProjectPaths().firstOrNull()?.let(::File)
 
-    /**
-     * A project opened from the launch arguments (EditorLaunch): opening and closing it leave the recent and last
-     * project lists as they were, so a scripted run does not change what the next normal start opens. Cleared when it
-     * closes, so opening it again from the editor is recorded as usual.
-     */
     var transientProjectFile: File? = null
 
     private fun isTransient(projectPath: String): Boolean {
@@ -44,10 +39,6 @@ class EditorSettingsManager(
         return runCatching { File(projectPath).canonicalFile == transient.canonicalFile }.getOrDefault(false)
     }
 
-    /**
-     * The recent project files that still exist, newest first. Missing ones (folder or .skateproject deleted or moved)
-     * are pruned from the editor settings, which are saved only when something was removed.
-     */
     fun recentProjectPaths(): List<String> {
         val pruned = editorSettings.withoutMissingRecentProjects()
         if (pruned.recentProjects.size != editorSettings.recentProjects.size) {
@@ -67,8 +58,6 @@ class EditorSettingsManager(
         }
         eventSystem.subscribe<ProjectEvent.Opened> { event ->
             if (!isTransient(event.project.projectPath)) addToRecentProjects(event.project.projectPath)
-            // The viewport follows the project's graphics settings (post-processing quality too) from the moment it
-            // opens, not only after one of them is changed.
             event.project.graphicsSettings().applyToEngine()
         }
         eventSystem.subscribe<ProjectEvent.Created> { event ->

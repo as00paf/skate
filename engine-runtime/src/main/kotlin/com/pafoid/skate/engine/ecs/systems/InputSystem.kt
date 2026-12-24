@@ -115,6 +115,9 @@ class InputSystem(
      */
     var maxTimelineStep: Float = DEFAULT_MAX_TIMELINE_STEP
 
+    /** While true (the loading screen holds the game), [timeline] and [recording] wait with it. */
+    var isGameLoading: () -> Boolean = { false }
+
     /** Stops the timeline and lets go of every scripted action. */
     fun stopTimeline() {
         timeline = null
@@ -211,10 +214,11 @@ class InputSystem(
         inputProvider.refreshGamepadState()
         bindingListener.update(dt)
         typingGate.update()
-        timeline?.step(simulatedStep(dt, maxTimelineStep))
+        val loading = isGameLoading()
+        if (!loading) timeline?.step(simulatedStep(dt, maxTimelineStep))
         actionReader.update()
         players.update()
-        recording.frame(dt, actionReader)
+        if (!loading) recording.frame(dt, actionReader)
         time += dt
         history.sample(time)
         rumble.update(dt)

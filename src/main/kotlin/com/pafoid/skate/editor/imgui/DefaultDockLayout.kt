@@ -14,24 +14,19 @@ object DefaultDockLayout {
         "window.game_viewport" to Zone.CENTER,
         "window.properties" to Zone.RIGHT,
         "window.audio_inspector" to Zone.RIGHT,
-        // Next to the Properties panel, like the Audio Inspector
         "window.post_process" to Zone.RIGHT,
-        // Below Properties, so the selected object's Transform stays visible while placing.
         "window.placement" to Zone.RIGHT_LOWER,
         "window.asset_browser" to Zone.BOTTOM,
         "window.asset_store" to Zone.BOTTOM,
         "window.video_to_animation" to Zone.BOTTOM,
         "window.animation_editor" to Zone.BOTTOM,
         "window.animator" to Zone.BOTTOM,
-        // Open by default as a bottom tab, so the viewport stays in front; Maximize can dock it over the viewport when
-        // needed.
         "window.script_editor" to Zone.BOTTOM,
         "window.console" to Zone.BOTTOM,
         "window.profiler" to Zone.BOTTOM,
         "window.command_history" to Zone.BOTTOM,
         "window.render_graph" to Zone.BOTTOM,
         "window.shell" to Zone.BOTTOM,
-        // Next to the Console when first opened.
         "window.help" to Zone.BOTTOM,
         "window.version_control" to Zone.BOTTOM,
         "window.scenario_tests" to Zone.BOTTOM,
@@ -45,7 +40,6 @@ object DefaultDockLayout {
 
     val ACTIVE_TABS = listOf("window.console")
 
-    /** Dialogs, popups and settings windows have no zone and stay floating. */
     fun zoneOf(windowName: String): Zone? = zones[windowName]
 
     fun windowsIn(zone: Zone): List<String> = zones.filterValues { it == zone }.keys.toList()
@@ -56,7 +50,6 @@ object DefaultDockLayout {
         private val current = HashMap<String, Int>()
         private val home = HashMap<String, Int>()
 
-        /** [dockId] is ImGui's dock id of [window] this frame; 0 = floating. */
         fun record(window: String, dockId: Int) {
             if (dockId == 0) {
                 current.remove(window)

@@ -45,6 +45,7 @@ import java.util.concurrent.Executor
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicReference
 
+@Suppress("TooManyFunctions")
 class ScriptingSystem(
     private val logger: LoggerService? = null,
     private val eventSystem: EventSystem? = null,
@@ -73,6 +74,7 @@ class ScriptingSystem(
     }
 
     private val sourceScripts = query(ScriptComponent::class)
+    private val sceneScripts get() = sourceScripts.entities.mapNotNull { it.getComponent<ScriptComponent>() }
     private var wasRunning = false
     private val replayHold = ReplayHold()
     private var pendingScene: Scene? = null
@@ -294,9 +296,7 @@ class ScriptingSystem(
             onlinePump.run(waitForOnline, onlineWaitMillis)
             netEvents.listen()
             fieldSync.step()
-            val components = mutableListOf<ScriptComponent>()
-            sourceScripts.forEach { go -> go.getComponent<ScriptComponent>()?.let { components.add(it) } }
-            runtime.update(components, dt)
+            runtime.update(sceneScripts, dt)
             wasRunning = true
             applyRequests()
         } else if (wasRunning) {
@@ -304,6 +304,12 @@ class ScriptingSystem(
             wasRunning = false
         }
     }
+
+    /**
+     * Compiles the scene's scripts without running them; true once each has compiled or failed to. The loading screen
+     * ([com.pafoid.skate.engine.ui.SpawnLoadingSystem]) holds the game until then: nothing plays without its scripts.
+     */
+    fun loadScripts(): Boolean = runtime.load(sceneScripts)
 
     private fun applyRequests() {
         pendingScene?.let { target ->

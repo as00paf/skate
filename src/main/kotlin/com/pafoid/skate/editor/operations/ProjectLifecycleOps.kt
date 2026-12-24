@@ -7,7 +7,7 @@ import com.pafoid.skate.editor.commands.project.DeleteFileCommand
 import com.pafoid.skate.editor.commands.project.MoveFileCommand
 import com.pafoid.skate.editor.commands.project.OpenProjectFileCommand
 import com.pafoid.skate.editor.commands.project.RenameFileCommand
-import com.pafoid.skate.editor.commands.project.TestScenes
+import com.pafoid.skate.editor.commands.project.SceneFileMoves
 import com.pafoid.skate.editor.project.AdbInstaller
 import com.pafoid.skate.editor.project.AndroidExport
 import com.pafoid.skate.editor.project.AndroidFormat
@@ -112,10 +112,16 @@ object ProjectFileOps {
 
     private fun EditorSession.resolve(target: Target): String {
         if (!target.checked) return target.path
-        val root = projects.getProjectDirectory()?.canonicalFile ?: throw OpFailure("No project is open")
+        val opened = projects.getProjectDirectory()?.absoluteFile?.normalize() ?: throw OpFailure("No project is open")
+        val root = opened.canonicalFile
         val file = File(target.path).let { if (it.isAbsolute) it else File(root, target.path) }.canonicalFile
         if (file == root || !file.startsWith(root)) throw OpFailure("'${target.path}' is not inside the project folder")
-        return file.path
+        return File(opened, file.relativeTo(root).path).path
+    }
+
+    private fun EditorSession.followScenes(): (File, File) -> Unit {
+        engine.sceneManager.flushSaves()
+        return { from, to -> SceneFileMoves.moved(from, to, projects, engine.sceneManager) }
     }
 
     private val PATH = OpParam("path", OpParamType.PATH, required = true, doc = "Path relative to the project folder")
@@ -153,7 +159,9 @@ object ProjectFileOps {
         }
         override fun run(session: EditorSession, args: Rename): OpResult {
             val path = session.resolve(args.target)
-            session.execute(RenameFileCommand(path, args.newName, session.engine.logger, session.projects.assetRegistry()))
+            val registry = session.projects.assetRegistry()
+            val logger = session.engine.logger
+            session.execute(RenameFileCommand(path, args.newName, logger, registry, session.followScenes()))
             return session.fileResult(path)
         }
     }
@@ -168,7 +176,8 @@ object ProjectFileOps {
         override fun run(session: EditorSession, args: Move): OpResult {
             val path = session.resolve(args.target)
             val dir = session.resolve(args.targetDir)
-            session.execute(MoveFileCommand(path, dir, session.engine.logger, session.projects.assetRegistry()))
+            val registry = session.projects.assetRegistry()
+            session.execute(MoveFileCommand(path, dir, session.engine.logger, registry, session.followScenes()))
             return session.fileResult(path)
         }
     }
@@ -198,7 +207,8 @@ object ExportOps {
         val keystorePasswords: KeystorePasswords? = null,
         val android: AndroidPackaging = AndroidPackaging(),
         val androidFormat: AndroidFormat = AndroidFormat.APK,
-        val excludedScenesGiven: Boolean = true,
+        val excludedScenes: ProjectExporter.(Project, ExportOptions) -> Set<String> =
+            { _, options -> options.excludedScenes },
     )
 
     val export = object : Operation<Export>(
@@ -218,9 +228,7 @@ object ExportOps {
                 "server", OpParamType.BOOL, required = false,
                 doc = "Also write server/ (dedicated server jar, start scripts, server.properties); desktop targets",
             ),
-            OpParam("excludedScenes", OpParamType.STRING, required = false,
-                doc = "Comma-separated scene paths left out (default: the test scenes; empty leaves none out)",
-            ),
+            SceneFileArguments.EXCLUDED,
             OpParam("androidSdk", OpParamType.PATH, required = false, doc = ANDROID_SDK_DOC),
             OpParam(
                 "androidFormat", OpParamType.STRING, required = false,
@@ -233,9 +241,9 @@ object ExportOps {
             val sdk = args.optString("androidSdk")
             val format = args.optString("androidFormat")?.let { args.enum<AndroidFormat>("androidFormat") }
                 ?: AndroidFormat.APK
+            val leftOut = SceneFileArguments.parseExcluded(args)
             return Export(ExportOptions(
                 target = args.optString("target")?.let { args.enum<ExportTarget>("target") } ?: d.target,
-                excludedScenes = args.optString("excludedScenes")?.split(',')?.map(String::trim)?.filter(String::isNotEmpty)?.toSet() ?: d.excludedScenes,
                 compress = args.bool("compress", d.compress),
                 onlyReferenced = args.bool("onlyReferenced", d.onlyReferenced),
                 outputDir = args.optString("outputDir") ?: d.outputDir,
@@ -243,7 +251,9 @@ object ExportOps {
                 launcher = args.optString("launcher")?.let { args.enum<GameLauncher>("launcher") } ?: d.launcher,
                 embedPack = args.bool("embedPack", d.embedPack),
                 server = args.bool("server", d.server),
-            ), androidSdkPath = { sdk }, androidFormat = format, excludedScenesGiven = args.optString("excludedScenes") != null)
+            ), androidSdkPath = { sdk }, androidFormat = format, excludedScenes = { project, options ->
+                SceneFileArguments.leftOut(project, leftOut) { sceneFiles(project, options) }
+            })
         }
 
         override fun run(session: EditorSession, args: Export): OpResult {
@@ -256,15 +266,11 @@ object ExportOps {
             val resolved = args.options.outputDir?.takeIf { it.isNotBlank() && !File(it).isAbsolute }
                 ?.let { args.options.copy(outputDir = File(session.projectFile.parentFile, it).normalize().path) }
                 ?: args.options
-            val options = if (args.excludedScenesGiven) {
-                resolved
-            } else {
-                resolved.copy(excludedScenes = TestScenes.files(project).map { it.path }.toSet())
-            }
+            val exporter = ProjectExporter(session.engine.logger, gameJarSearch = locator::locate)
+            val options = resolved.copy(excludedScenes = args.excludedScenes(exporter, project, resolved))
             val android = options.target == ExportTarget.ANDROID
             val packProgress: (ExportProgress) -> Unit = { if (!android || it.step != ExportStep.DONE) args.onProgress(it) }
-            val packed = ProjectExporter(session.engine.logger, gameJarSearch = locator::locate)
-                .export(project, options, packProgress)
+            val packed = exporter.export(project, options, packProgress)
             val result = if (android && packed.success) {
                 val passwords = args.keystorePasswords ?: KeystorePasswords.fromEnvironment()
                 args.android.assemble(project, packed, args.androidSdkPath(), passwords, session.engine.logger, args.androidFormat, args.onProgress)

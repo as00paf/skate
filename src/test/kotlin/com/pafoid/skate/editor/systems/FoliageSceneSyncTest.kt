@@ -31,7 +31,7 @@ class FoliageSceneSyncTest {
     private val paths by lazy { AssetPaths().apply { projectRoot = project } }
     private val foliage = FoliageSystem(assetPaths = { paths })
     private var hasProject = true
-    private val sync = FoliageSceneSync({ foliage }, { sceneManager.currentScene }, { hasProject })
+    private val sync = FoliageSceneSync({ foliage }, { sceneManager.currentScene }, { project.takeIf { hasProject } })
 
     private fun paint(go: GameObject, scene: String, density: Float) {
         val mask = DensityMask(8, 8)
@@ -75,16 +75,20 @@ class FoliageSceneSyncTest {
         sync.sync()
         assertEquals("Scenes/Renamed.scene", foliage.scenePath, "a rename or Save As moves the sidecars with it")
 
+        a.sourceFile = File(project, "Extra/A.scene")
+        sync.sync()
+        assertEquals("Extra/A.scene", foliage.scenePath, "the sidecars are beside the scene's own file")
+
         hasProject = false
         sync.sync()
         assertNull(foliage.scenePath, "no project, no sidecars")
         hasProject = true
 
         val stage = Scene("Crate").apply { prefabSource = PrefabSource(File(project, "Assets/Prefabs/Crate.prefab"), "crate") }
-        assertNull(FoliageSceneSync.scenePathOf(stage), "a prefab stage has no foliage sidecars")
+        assertNull(FoliageSceneSync.scenePathOf(stage, project), "a prefab stage has no foliage sidecars")
 
         sceneManager.closeScene(a)
         sync.sync()
-        assertEquals(sceneManager.currentScene?.let(FoliageSceneSync::scenePathOf), foliage.scenePath)
+        assertEquals(sceneManager.currentScene?.let { FoliageSceneSync.scenePathOf(it, project) }, foliage.scenePath)
     }
 }

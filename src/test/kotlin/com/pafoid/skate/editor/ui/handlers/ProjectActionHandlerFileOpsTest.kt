@@ -34,6 +34,7 @@ class ProjectActionHandlerFileOpsTest {
         every { engine.eventSystem } returns eventSystem
         every { engine.logger } returns mockk(relaxed = true)
         every { engine.jobSystem } returns mockk(relaxed = true)
+        every { engine.sceneManager } returns mockk(relaxed = true)
         val undoRedoManager = mockk<UndoRedoManager>()
         every { undoRedoManager.executeCommand(any()) } answers { firstArg<Command>().execute() }
         every { undoRedoManager.getUndoCount() } returns 0

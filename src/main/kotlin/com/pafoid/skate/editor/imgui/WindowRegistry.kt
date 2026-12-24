@@ -86,7 +86,6 @@ class WindowRegistry(
 
     private val importCache = ImportCacheActions(session, reimportBlend = editor.blenderSync::reimport)
 
-    /** The Properties window's data file inspectors write through the save config file operation. */
     private val saveConfig: (File, String) -> Boolean = { file, text ->
         AssetOps.saveConfigFile.runInEditor(session, AssetOps.ConfigFile(null, text, file)).succeeded
     }
@@ -127,7 +126,10 @@ class WindowRegistry(
         ProjectWizardWindow(engine) { editor.settingsManager.editorSettings.defaultProjectsPath },
         AudioInspectorWindow(engine, projectManager),
         ProjectWindow(engine, projectManager, reimport = importCache::reimport),
-        ScriptEditorWindow(engine, projectManager, editor.settingsManager).also { EditorViews.scripts = it.controls },
+        ScriptEditorWindow(engine, projectManager, editor.settingsManager).also {
+            EditorViews.scripts = it.controls
+            editor.unsavedAssets.register(it::unsavedAssets)
+        },
         ShellWindow(engine, projectManager),
         VersionControlWindow(engine, projectManager, editor.vcsSession, vcsModals),
         ScenarioTestsWindow(engine, scenarioTests, projectManager::hasProject),
@@ -152,7 +154,6 @@ class WindowRegistry(
     val dockableWindows: List<EditorWindow> get() = dockable(windows)
 
     init {
-        // Every `?`, tab-menu Help and Help menu item opens the one Help window.
         HelpRouter.open = { topic -> helpWindow.openTopic(topic) }
         HelpRouter.renderInline = { topic -> helpWindow.renderInline(topic) }
     }

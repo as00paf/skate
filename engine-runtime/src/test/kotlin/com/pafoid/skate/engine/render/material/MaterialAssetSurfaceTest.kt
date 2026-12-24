@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.render.material
 
 import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import java.io.File
@@ -27,7 +28,8 @@ class MaterialAssetSurfaceTest {
 
     @Test
     fun ShippedRockMaterial_HasTheRockSurface() {
-        val file = EngineDefaultResolver(File(System.getProperty("user.dir"))).resolve(EngineDefaults.Materials.ROCK)!!
+        val resolver = EngineDefaultResolver(File(System.getProperty("user.dir")))
+        val file = resolver.resolve(EngineDefaults.Materials.ROCK).orFail()
         assertEquals("rock", MaterialAsset.load(file).toMaterial { null }.surface)
     }
 }

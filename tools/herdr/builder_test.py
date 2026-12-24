@@ -71,7 +71,22 @@ FAKE_GRADLE = textwrap.dedent(r'''
                     print("[gate] the job was stopped"); sys.exit(1)
                 time.sleep(0.02)
     start = time.time()
+    def results():
+        # As Gradle does, a test task that ran leaves a result: here one passing test per --tests pattern
+        args = [a for a in sys.argv[1:] if a.rsplit(":", 1)[-1] in ("test", "testGpu", "testGameJar", "testDebugUnitTest",
+                                                                    "connectedDebugAndroidTest")]
+        if not args:
+            return
+        d = wt / "build" / "test-results" / args[0].rsplit(":", 1)[-1]
+        d.mkdir(parents=True, exist_ok=True)
+        names = [sys.argv[i + 1].replace("*", "Any") for i, a in enumerate(sys.argv) if a == "--tests"] or ["a.AnyTest"]
+        (d / "TEST-fake.xml").write_text(f'<testsuite name="fake" tests="{len(names)}" failures="0" errors="0" skipped="0">'
+                                         + "".join(f'<testcase classname="{n}" name="works()"/>' for n in names)
+                                         + "</testsuite>")
     def record():
+        if action.partition(" ")[0] in ("pass", "hold", "sleep", "touch", "gpu-classes", "device") and \
+                not os.environ.get("FAKE_MODEL"):
+            results()
         with open(state / "calls.jsonl", "a") as f:
             env = {k: os.environ[k] for k in ("SKATE_RHI", "SKATE_VK_VALIDATION", "CI", "JAVA_TOOL_OPTIONS", "WSLENV", "ANDROID_HOME", "ANDROID_SERIAL",
                                               "SKATE_RUN_CAPTURE_DIR", "SKATE_RUN_CAPTURE_SHOTS", "SKATE_RUN_CAPTURE_FPS",
@@ -135,6 +150,9 @@ FAKE_GRADLE = textwrap.dedent(r'''
             if broken:
                 print(f"> Task {project}:compileTestKotlin FAILED\ne: file:///{broken[0]}:1:1 Unresolved reference: x")
                 failures.append((f"{project}:compileTestKotlin", "Compilation error. See log for more details"))
+                continue
+            if task in os.environ.get("FAKE_UP_TO_DATE", "").split():
+                print(f"> Task {task} UP-TO-DATE")
                 continue
             print(f"> Task {task}")
             out = root / "build/test-results/test"
@@ -287,6 +305,15 @@ FAKE_GRADLE = textwrap.dedent(r'''
         f = wt / (arg or "tracked.txt")
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text("changed\n"); record(); sys.exit(0)
+    if kind == "reuse":  # Gradle finds these test tasks up to date
+        print("\n".join(f"> Task {t} UP-TO-DATE" for t in arg.split()) + "\nBUILD SUCCESSFUL in 1s"); record(); sys.exit(0)
+    if kind == "no-result":
+        record(); sys.exit(0)
+    if kind == "all-skipped":
+        d = wt / "build" / "test-results" / "test"
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "TEST-s.xml").write_text('<testsuite name="a.S" tests="1" failures="0" errors="0" skipped="1"/>')
+        record(); sys.exit(0)
     if kind == "xml-pass":
         xml(False); record(); sys.exit(0)
     if kind == "fail-first-task":
@@ -733,6 +760,19 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual([":guards:detekt"], builder.build_request("lint", wt, module="guards")["tasks"])
         with self.assertRaises(ValueError):
             builder.build_request("gpu", wt, module="guards")
+
+    def test_a_plain_compile_covers_the_tools_tests(self):
+        # TLG-179: it passed while a tools:cli test did not compile
+        wt = self.worktree("tooling")
+        self.write_test_sources(wt, {
+            "src/test/kotlin/a/FooTest.kt": "class FooTest",
+            "tools/cli/src/test/kotlin/a/CliTest.kt": "class CliTest",
+            "tools/mcp/src/test/kotlin/a/McpTest.kt": "class McpTest",
+            "services/online/src/test/kotlin/a/OnlineTest.kt": "class OnlineTest",
+        })
+        self.assertEqual([":compileKotlin", ":compileTestKotlin", ":tools:cli:compileTestKotlin",
+                          ":tools:mcp:compileTestKotlin"], builder.build_request("compile", wt)["tasks"])
+        self.assertEqual([":test"], builder.build_request("test", wt)["tasks"])
 
     def test_services_online_runs_in_its_included_build_and_an_unqualified_lint_adds_it(self):
         # TLG-140: the online service is an included build (settings.gradle includeBuild): its tasks are :online:<task>
@@ -1289,6 +1329,16 @@ class BuilderTest(unittest.TestCase):
         text = builder.format_result(res)
         self.assertIn(f"DONE line: (tests: a.FooTest a.BodyTest a.cli.*; lint: root; guards: green; check: {res['id']})", text)
 
+    def test_check_says_when_gradle_reused_its_tests(self):
+        wt = self.check_repo(changes={"src/main/kotlin/a/Main.kt": "package a // v2\n"})
+        self.saved.setdefault("FAKE_UP_TO_DATE", None)
+        os.environ["FAKE_UP_TO_DATE"] = ":engine-runtime:test"
+        text = builder.format_result(self.check(wt, "a.BodyTest"))
+        self.assertIn("  tests: result reused, no test ran", text)
+        self.assertNotIn("tests: passed", text)
+        text = builder.format_result(self.check(wt, "a.BodyTest", "a.FooTest"))
+        self.assertIn("  tests: passed (Gradle reused the result of :engine-runtime:test)", text)
+
     def test_check_fails_and_lists_all_the_three_jobs_would(self):
         ok = "class T { fun works() }\n"
         faults = {
@@ -1698,8 +1748,35 @@ class BuilderTest(unittest.TestCase):
         old = time.time() - 3600
         for f in (self.trees / "tooling" / "build").rglob("*.xml"):
             os.utime(f, (old, old))
-        res, = self.run_all(self.submit("tooling", plan=["pass"]))
-        self.assertEqual(("passed", {}), (res["status"], {k: v for k, v in res["totals"].items() if v}))
+        res, = self.run_all(self.submit("tooling", plan=["no-result"]))
+        self.assertEqual(("failed", {}), (res["status"], {k: v for k, v in res["totals"].items() if v}))
+        self.assertIn("the job wrote no test result", res["note"])
+
+    # ---- a job that executed no test (TLG-180)
+    def test_a_job_whose_test_tasks_were_up_to_date_is_reused_not_passed(self):
+        res, = self.run_all(self.submit("tooling", "gpu", plan=["reuse :testGpu"], tests=["a.OneGpuTest"], rhi="vulkan"))
+        self.assertEqual(("reused", 0), (res["status"], res["exit"]))
+        text = builder.format_result(res)
+        self.assertIn("NO TEST RAN: Gradle reused the last green result of :testGpu", text)
+        self.assertNotIn("passed", text)
+
+    def test_a_job_whose_tests_all_skipped_themselves_fails(self):
+        res, = self.run_all(self.submit("tooling", plan=["all-skipped"]))
+        self.assertEqual(("failed", 1), (res["status"], res["exit"]))
+        self.assertIn("every test skipped itself", res["note"])
+
+    def test_only_test_tasks_that_never_ran_in_the_job_count_as_reused(self):
+        log = ("=== attempt 1: x\r\n> Task :compileKotlin UP-TO-DATE\r\n> Task :test\r\n=== attempt 2: x\r\n"
+               "> Task :test UP-TO-DATE\r\n> Task :engine-runtime:test FROM-CACHE\r\n> Task :guards:test FAILED2 tests\r\n")
+        self.assertEqual([":engine-runtime:test"], builder.reused_tasks(log))
+
+    def test_a_joined_job_whose_task_was_up_to_date_is_reused_beside_one_that_ran(self):
+        job = {"tasks": [":engine-desktop:testGpu"], "tests": ["b.TwoGpuTest"], "lane": "gpu"}
+        log = "> Task :testGpu\n> Task :engine-desktop:testGpu UP-TO-DATE\n"
+        status, _, _ = builder.joined_verdict(job, "passed", [], {"a.OneGpuTest"}, log)
+        res = {"status": status, "note": ""}
+        builder.settle_unrun(res, job, builder.reused_tasks(log), 0)
+        self.assertEqual("reused", res["status"])
 
     def test_failing_test_is_the_agents_failure_with_the_failed_test_named(self):
         res, = self.run_all(self.submit("tooling", plan=["fail"]))

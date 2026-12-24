@@ -96,7 +96,6 @@ class UiDrawList {
         if (w <= 0f || h <= 0f || currentScissor?.hides(x, y, x + w, y + h) == true) return
         var o = addQuad(texture)
         val texId = if (texture != null) 0f else -1f
-        // Corner order matches RenderBatch2D: (0,0) (1,0) (1,1) (0,1)
         o = vertex(o, x, y, r, g, b, a, u0, v0, texId, mode)
         o = vertex(o, x + w, y, r, g, b, a, u1, v0, texId, mode)
         o = vertex(o, x + w, y + h, r, g, b, a, u1, v1, texId, mode)

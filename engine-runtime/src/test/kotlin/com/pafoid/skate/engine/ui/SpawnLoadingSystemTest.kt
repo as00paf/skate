@@ -38,15 +38,15 @@ class SpawnLoadingSystemTest {
     private var future: CompletableFuture<Unit>? = CompletableFuture()
     private var prefetches = 0
     private val reports = mutableListOf<String>()
+    private var scriptsReady = true
     private val manager = SystemManager()
     private val sim = Simulation()
     private val loading = SpawnLoadingSystem(
         playing = { playing },
         setFrozen = { manager.paused = it },
         prefetch = { prefetches++; future },
-        clock = { now },
-        showDelayNanos = 100,
-        timeoutNanos = 10_000,
+        loadScripts = { scriptsReady },
+        timer = LoadingTimer(showDelayNanos = 100, timeoutNanos = 10_000, scriptTimeoutNanos = 50_000) { now },
         report = { reports += it },
     )
     private val scene = Scene("Level")
@@ -108,6 +108,24 @@ class SpawnLoadingSystemTest {
         assertTrue(manager.paused)
         step(20_000)
         assertFalse(manager.paused || loading.isOverlayVisible)
+        assertEquals(1, reports.size)
+    }
+
+    @Test
+    fun ScriptsStillCompiling_HoldTheGameAfterTheTerrain_ButNotForever() {
+        scriptsReady = false
+        start()
+        playing = true
+        step()
+        future.orFail().complete(Unit)
+        step(20_000)
+        assertTrue(loading.isLoading && manager.paused && loading.isOverlayVisible)
+        assertEquals(0, sim.frames)
+        assertEquals(0, reports.size)
+
+        step(50_000)
+        assertFalse(loading.isLoading || manager.paused || loading.isOverlayVisible)
+        assertEquals(1, sim.frames)
         assertEquals(1, reports.size)
     }
 

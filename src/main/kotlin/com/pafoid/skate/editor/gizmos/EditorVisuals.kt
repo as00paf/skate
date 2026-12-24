@@ -17,13 +17,8 @@ import kotlin.math.tan
 object EditorVisuals {
     class Segment(val a: Vector3f, val b: Vector3f)
 
-    /** Camera axes in world space: icons lie in the plane of [right]/[up], [forward] points into the screen. */
     class ViewBasis(val right: Vector3f, val up: Vector3f, val forward: Vector3f)
 
-    /**
-     * Axes of a camera with Euler [rotationDegrees], built the same way as the view matrix in `CameraManager` (rotate
-     * X, then Y, then Z).
-     */
     fun viewBasis(rotationDegrees: Vector3f): ViewBasis {
         val m = Matrix4f()
             .rotate(Math.toRadians(rotationDegrees.x.toDouble()).toFloat(), 1f, 0f, 0f)
@@ -32,7 +27,6 @@ object EditorVisuals {
         return viewBasis(m)
     }
 
-    /** Axes of a view matrix (rows of its rotation part). */
     fun viewBasis(view: Matrix4f): ViewBasis = ViewBasis(
         Vector3f(view.m00(), view.m10(), view.m20()).normalize(),
         Vector3f(view.m01(), view.m11(), view.m21()).normalize(),
@@ -42,10 +36,6 @@ object EditorVisuals {
     fun viewDepth(cameraPosition: Vector3f, forward: Vector3f, point: Vector3f, minDepth: Float = 0.001f): Float =
         Vector3f(point).sub(cameraPosition).dot(forward).coerceAtLeast(minDepth)
 
-    /**
-     * Displayable tint for a light [color]: HDR colors are scaled into 0..1 keeping their hue, and very dark colors
-     * are lifted to [minBrightness] so the icon stays visible (black falls back to grey).
-     */
     fun lightTint(color: Vector3f, minBrightness: Float = MIN_TINT_BRIGHTNESS, out: Vector3f = Vector3f()): Vector3f {
         val r = color.x.coerceAtLeast(0f)
         val g = color.y.coerceAtLeast(0f)
@@ -65,7 +55,6 @@ object EditorVisuals {
 
     class Target<T>(val value: T, val position: Vector3f)
 
-    /** Frustum wireframe of a camera at [position]/[rotation] looking down its local -Z, drawn out to [length]. */
     fun cameraFrustum(
         position: Vector3f, rotation: Quaternionf, orthographic: Boolean, fovDegrees: Float, aspect: Float,
         orthoHeight: Float, near: Float, far: Float, length: Float,

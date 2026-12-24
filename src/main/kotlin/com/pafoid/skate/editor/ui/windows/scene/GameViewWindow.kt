@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor.ui.windows.scene
 
 import com.pafoid.skate.editor.Editor
-import com.pafoid.skate.editor.commands.project.ProjectSceneList
 import com.pafoid.skate.editor.commands.project.TestScenes
+import com.pafoid.skate.editor.commands.project.sceneFileOf
 import com.pafoid.skate.editor.gizmos.GizmoTool
 import com.pafoid.skate.editor.gizmos.UiRectGizmo
 import com.pafoid.skate.editor.gizmos.WheelGizmo
@@ -183,7 +183,7 @@ class GameViewWindow(
 
     private fun isTestScene(scene: Scene): Boolean {
         val project = editor.editorSession.projects.currentProject ?: return false
-        return TestScenes.isTest(project, ProjectSceneList.sceneFile(project, scene.name))
+        return TestScenes.isTest(project, sceneFileOf(project, scene))
     }
 
     private fun projectAspect(): Float = editor.editorSession.projects.currentProject?.display?.lockedAspect ?: 0f

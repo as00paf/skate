@@ -24,10 +24,8 @@ import org.junit.jupiter.api.TestInstance
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
-/** The fracture bakes as the CLI and MCP run them: on a headless session, models addressed from the project folder. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class FractureOpsTest {
-    // Not @TempDir: copied engine assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir = createTempDirectory("skate-fracture-ops").toFile()
     private val projectFile: File = run {
         val settings = NewProjectSettings(template = FeatureShowcaseTemplate.ID, copyEngineDefaults = false)

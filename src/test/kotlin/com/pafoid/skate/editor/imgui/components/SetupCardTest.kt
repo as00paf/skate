@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** The shared empty-state card of complex components: keys, layout, buttons, docs link, Advanced fold. */
 class SetupCardTest {
     private val asserts = mutableListOf<String>()
     private val requested = mutableSetOf<String>()
@@ -87,7 +86,6 @@ class SetupCardTest {
         assertEquals(listOf("ik_setup"), opened)
     }
 
-    /** Draws [body] for a few frames and clicks the centre of its last item. */
     private fun clickLastItem(body: () -> Unit) {
         var rect = floatArrayOf(0f, 0f, 0f, 0f)
         ImGuiTestHarness.use(themes = false, asserts = asserts) {

@@ -37,6 +37,7 @@ class SceneTabRenameTest {
     private fun setUp() {
         val projectManager = mockk<ProjectManager>(relaxed = true).also {
             every { it.getProjectDirectory() } returns projectDir
+            every { it.assetRegistry() } returns null
             every { it.currentProject } returns mockk<Project>(relaxed = true).also { p ->
                 every { p.projectPath } returns File(projectDir, "Game.skate").path
             }
