@@ -27,17 +27,15 @@ import com.pafoid.skate.editor.assetstore.convert.BlenderUsdConverter
 import com.pafoid.skate.editor.assetstore.convert.ConversionResult
 import com.pafoid.skate.editor.assetstore.convert.UsdConverter
 import com.pafoid.skate.editor.assetstore.providers.getOk
-import com.pafoid.skate.editor.assetstore.providers.long
-import com.pafoid.skate.editor.assetstore.providers.obj
-import com.pafoid.skate.editor.assetstore.providers.storeJson
-import com.pafoid.skate.editor.assetstore.providers.string
-import com.pafoid.skate.editor.assetstore.providers.strings
+import com.pafoid.skate.engine.assets.serialization.lenientJson
+import com.pafoid.skate.engine.assets.serialization.long
+import com.pafoid.skate.engine.assets.serialization.obj
+import com.pafoid.skate.engine.assets.serialization.string
+import com.pafoid.skate.engine.assets.serialization.strings
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 import java.io.IOException
 import java.net.URLEncoder
@@ -48,7 +46,7 @@ class SimReadyProvider(
     private val converter: UsdConverter?,
     private val repos: List<String> = DEFAULT_REPOS,
     private val hub: String = HUB,
-    private val json: Json = storeJson,
+    private val json: Json = lenientJson,
 ) : AssetStoreProvider {
     override val id = ID
     override val displayNameKey = "assetstore.provider.simready"
@@ -181,7 +179,7 @@ class SimReadyProvider(
      */
     private fun rootUsd(rootUsdsJson: String?, files: List<String>): String? {
         val listed = rootUsdsJson?.let { text ->
-            runCatching { json.parseToJsonElement(text).jsonObject["entries"]?.jsonArray?.mapNotNull { it.jsonPrimitive.contentOrNull } }.getOrNull()
+            runCatching { json.parseToJsonElement(text).jsonObject.strings("entries") }.getOrNull()
         }.orEmpty()
         listed.firstOrNull { it in files && UsdConverter.isUsd(it) }?.let { return it }
         val usd = files.filter { UsdConverter.isUsd(it) && "payloads" !in it.split('/') }

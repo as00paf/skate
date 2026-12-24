@@ -1,6 +1,6 @@
 id: SMP-71
 title: Showcase overview picture differs from its baseline
-status: doing
+status: done
 priority: P1
 assignee: skate-samples
 deps: 

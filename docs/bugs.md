@@ -24,6 +24,15 @@ scan of `TODO`/`FIXME` markers in `src/main`. Runtime repro steps are marked
 - Impact: no test (including architecture guards) can run; CI (QA-06) and coverage (QA-02) are blocked.
 - Plan: QA fixes in tests only; any case where the test is right and production regressed gets reported separately.
 
+### BUG-044 — A push or fetch can leave a repository's pack files locked (P2, owner: EDT) — RESOLVED by QA-85
+- Found by CI (PR #282): `JGitRemoteTest` could not delete `remote.git`'s three `.pack` files, "used by another process".
+- Cause: JGit 7.1 ends each push (in the remote, for a `file:` remote) and each fetch (in the local repository) with an
+  automatic gc on a background thread. Its rescan replaces the pack list; when that lands inside `PackDirectory.close()`, which
+  tries its compare-and-set once, close skips every pack and their files stay open in JGit's window cache.
+- Repro: open a repository with 3 packs, read each, change the pack folder's date, `autoGC`, then close after a random
+  0-1.5 ms: 3 leaks in 20000 cycles, all 3 packs locked; 0 in 20000 with the gc on the calling thread.
+- Fix: `JGitAutoGc` (in `JGitVcsService.kt`) runs the automatic gc on the calling thread, so it ends before the close.
+
 ### BUG-019 — Showcase slider joint never moves: slider limits run the other way in Bullet (P1, owner: PHY)
 - Found by QA-13 (`FeatureShowcaseSmokeTest.Showcase_Joints_SliderBlockDropsToItsLowerLimit`).
 - Repro: new project, open `FeatureShowcase`, press Play. `[Joints] SliderBlock` (y=3.5, axis +Y, `limitMin=-2`, `limitMax=0`) should drop 2 m and stop. It stays at y≈3.49.
