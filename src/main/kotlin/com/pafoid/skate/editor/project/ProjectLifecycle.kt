@@ -34,6 +34,7 @@ import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.events.SceneAction
 import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.engine.utils.ExportCancellation
 import com.pafoid.skate.engine.utils.ExportDetail
 import com.pafoid.skate.engine.utils.ExportFailure
 import com.pafoid.skate.engine.utils.ExportOptions
@@ -62,7 +63,8 @@ class ProjectLifecycle(
     private val logger = engine.logger
     private val prefetch = ScenePrefetch({ engine.assetsManager })
 
-    private var exportRunning = false
+    private var runningExport: ExportCancellation? = null
+    private var exportTracker: LoadingRunner.Tracker? = null
     private var installRunning = false
     private var sceneSaveFailed = false
 
@@ -84,6 +86,7 @@ class ProjectLifecycle(
     }
 
     override fun close() {
+        runningExport?.cancel()
         eventSystem.unsubscribe(ProjectEvent.Opened::class, onOpened)
         eventSystem.unsubscribe(ProjectEvent.Created::class, onCreated)
         eventSystem.unsubscribe(ProjectEvent.Closed::class, onClosed)
@@ -183,7 +186,7 @@ class ProjectLifecycle(
             project == null -> eventSystem.publish(
                 ProjectEvent.ExportFinished(ExportResult(File(""), ExportFailure.IO_ERROR, ExportDetail.NO_PROJECT)),
             )
-            exportRunning -> Unit // one export at a time into the same folder
+            runningExport != null -> Unit
             else -> guarded(CloseTarget.EXPORT) { startExport(project, options, keystorePasswords, androidFormat) }
         }
     }
@@ -200,31 +203,45 @@ class ProjectLifecycle(
             eventSystem.publish(ProjectEvent.ExportFinished(ExportResult(outputDir, ExportFailure.SAVE_FAILED)))
             return
         }
-        exportRunning = true
+        val cancellation = ExportCancellation()
+        runningExport = cancellation
         sceneSaveFailed = false
-        val tracker = loading.track("loading.export.title", project.name)
+        val tracker = loading.track("loading.export.title", project.name, onCancel = ::cancelExport)
+        exportTracker = tracker
         val finish = { result: ExportResult ->
-            exportRunning = false
+            runningExport = null
+            exportTracker = null
             tracker?.finish()
             eventSystem.publish(ProjectEvent.ExportFinished(result))
         }
         afterSceneWrites(onFailed = { finish(ExportResult(outputDir, ExportFailure.SAVE_FAILED)) }) {
-            val result = runExport(outputDir, ExportOps.Export(
+            val args = ExportOps.Export(
                 options,
                 save = false,
                 gameJarPath = { settingsManager.editorSettings.gameJarPath },
                 onProgress = { progress ->
                     onMainThread {
                         eventSystem.publish(ProjectEvent.ExportProgressed(progress))
-                        tracker?.progress(progress.overall, exportStepKey(progress.step), progress.detail)
+                        val key = progress.waitingFor?.let { EXPORT_WAITING_KEY } ?: exportStepKey(progress.step)
+                        tracker?.progress(progress.overall, key, progress.waitingFor ?: progress.detail)
                     }
                 },
                 androidSdkPath = { settingsManager.editorSettings.androidSdkPath },
                 keystorePasswords = keystorePasswords,
                 androidFormat = androidFormat,
-            ))
+                cancellation = cancellation,
+            )
+            val cancelled = ExportResult(outputDir, ExportFailure.CANCELLED)
+            val result = if (cancellation.isCancelled) cancelled else runExport(outputDir, args)
             onMainThread { finish(result) }
         }
+    }
+
+    override fun cancelExport() = onMainThread {
+        val running = runningExport ?: return@onMainThread
+        running.cancel()
+        exportTracker?.finish()
+        eventSystem.publish(ProjectEvent.ExportCancelling)
     }
 
     private fun afterSceneWrites(onFailed: () -> Unit, inBackground: () -> Unit) {
@@ -362,6 +379,8 @@ class ProjectLifecycle(
     }
 
     companion object {
+        const val EXPORT_WAITING_KEY = "loading.export.waiting"
+
         fun exportStepKey(step: ExportStep): String = "loading.export.step.${step.name.lowercase()}"
     }
 }

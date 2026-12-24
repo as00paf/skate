@@ -132,7 +132,8 @@ abstract class EditorModal(
         ImGui.setNextWindowSizeConstraints(minWidth, 0f, 720f, 600f)
         val closeTarget = closeTarget()
         val flags = ImGuiWindowFlags.AlwaysAutoResize or ImGuiWindowFlags.NoSavedSettings
-        if (!ModalPopup.begin(title, flags, closeTarget?.let { { pressClose() } })) return
+        val onClose = closeTarget?.takeIf { ImGui.isPopupOpen(title) }?.let { { pressClose(); Unit } }
+        if (!ModalPopup.begin(title, flags, onClose)) return
         helpWindow?.let {
             if (WindowHeader.titleBar(strings, null, closeButton = closeTarget != null, onHelp = {})) showHelp = !showHelp
             if (showHelp) {

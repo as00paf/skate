@@ -1,20 +1,12 @@
 package com.pafoid.skate.engine.utils
 
 import com.pafoid.skate.engine.assets.Assets
-import com.pafoid.skate.engine.assets.attribution.AttributionLedger
 import com.pafoid.skate.engine.assets.attribution.LedgerEntry
 import com.pafoid.skate.engine.assets.defaults.EngineRoot
-import com.pafoid.skate.engine.assets.pack.EmbeddedPack
-import com.pafoid.skate.engine.assets.pack.PackBuilder
 import com.pafoid.skate.engine.core.LoggerService
-import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.project.Project
-import com.pafoid.skate.engine.ui.GAME_SETTINGS_FILE_NAME
-import com.pafoid.skate.engine.ui.GameSettingsStore
-import com.pafoid.skate.engine.ui.gameSettingsFileIn
 import java.io.File
-import java.nio.ByteBuffer
 
 /** [gameJar]: `gradlew gameJar` builds one per platform. */
 enum class ExportTarget(val gameJar: String?) {
@@ -57,17 +49,10 @@ data class ExportOptions(
     val server: Boolean = false,
 )
 
-/** [ASSEMBLING_APK] is the editor's, after the pack of an [ExportTarget.ANDROID] export. */
-enum class ExportStep { COLLECTING, PACKING, VERIFYING, COPYING_JAR, WRITING_LAUNCHER, ASSEMBLING_APK, DONE }
-
-/** [fraction] is 0..1 of [step]. */
-data class ExportProgress(val step: ExportStep, val fraction: Float = 0f, val detail: String = "") {
-    val overall: Float
-        get() = if (step == ExportStep.DONE) 1f
-        else (step.ordinal + fraction.coerceIn(0f, 1f)) / ExportStep.DONE.ordinal
-}
-
 enum class ExportFailure {
+    /** Not an error: the user stopped the export, and the previous one is still in place. */
+    CANCELLED,
+
     INVALID_OUTPUT,
 
     GAME_JAR_MISSING,
@@ -184,6 +169,7 @@ data class ExportResult(
     val serverFiles: List<File> = emptyList(),
 ) {
     val success: Boolean get() = failure == null
+    val cancelled: Boolean get() = failure == ExportFailure.CANCELLED
 }
 
 /**
@@ -191,205 +177,22 @@ data class ExportResult(
  * ([EngineRoot]), not the working directory: the installed `skate` runs in the project's folder.
  */
 class ProjectExporter(
-    private val logger: LoggerService,
+    logger: LoggerService,
     gameStringsDir: File = File(EngineRoot.dir, Assets.Strings.GAME_STRINGS),
-    private val launcherBuilder: LauncherBuilder = JPackageLauncher(logger),
-    private val ffmpegSearch: (platform: String) -> FfmpegSearch = { FfmpegBundle.locate(it) },
-    private val pause: (Long) -> Unit = Thread::sleep,
-    private val gameJarSearch: (jarName: String) -> GameJarSearch = { GameJarLocator().locate(it) },
+    launcherBuilder: LauncherBuilder = JPackageLauncher(logger),
+    ffmpegSearch: (platform: String) -> FfmpegSearch = { FfmpegBundle.locate(it) },
+    pause: (Long) -> Unit = Thread::sleep,
+    gameJarSearch: (jarName: String) -> GameJarSearch = { GameJarLocator().locate(it) },
 ) {
     private val assetsPacker = AssetsPacker(logger, gameStringsDir)
+    private val services = ExportServices(logger, assetsPacker, launcherBuilder, ffmpegSearch, pause, gameJarSearch)
 
-    fun export(project: Project, options: ExportOptions = ExportOptions(), onProgress: (ExportProgress) -> Unit = {}): ExportResult {
-        val outputDir = outputDir(project, options)
-        val fail = { failure: ExportFailure, detail: ExportDetail, args: List<String> ->
-            logger.logEngine("Export failed ($failure, $detail): ${args.joinToString()}", LogLevel.ERROR)
-            ExportResult(outputDir, failure, detail, args)
-        }
-        validateOutput(project, outputDir)?.let { return fail(ExportFailure.INVALID_OUTPUT, it, listOf(outputDir.path)) }
-        val notices = mutableListOf<ExportNotice>()
-        val jar = options.target.gameJar?.let { jarName ->
-            val search = gameJarSearch(jarName)
-            if (search.stale) {
-                logger.logEngine("Game jar ${search.jar} is older than the editor build; run `gradlew gameJar`", LogLevel.WARN)
-                notices += ExportNotice(ExportWarning.GAME_JAR_STALE, listOf(search.jar?.path.orEmpty()))
-            }
-            search.jar?.takeIf { it.isFile }
-                ?: return fail(ExportFailure.GAME_JAR_MISSING, ExportDetail.GAME_JAR_NOT_BUILT, listOf(searchedList(search)))
-        }
-
-        val embed = options.embedPack && jar != null
-        val folder = ExportFolder(outputDir, pause) { previousExportFiles(outputDir, project.name, options) }
-        val staged = folder.staged
-        val packDir = if (embed) folder.packDir else staged
-        return try {
-            folder.open()
-            val art = assetsPacker.art(project)
-            notices.addAll(0, warnings(project, art, staleJar = null))
-            notices.forEach { logger.logEngine("Export warning ${it.warning}: ${it.args.joinToString()}", LogLevel.WARN) }
-            val debug = options.mode == BuildMode.DEBUG
-            assetsPacker.pack(project, options.compress, options.onlyReferenced, outputDir, options.excludedScenes, writeReport = debug, writeDir = packDir) { step, f, detail ->
-                onProgress(ExportProgress(step, f, detail))
-            }
-            onProgress(ExportProgress(ExportStep.VERIFYING))
-            val problems = verifyPack(packDir)
-            if (problems.isNotEmpty()) return fail(ExportFailure.VERIFY_FAILED, ExportDetail.PACK_MISMATCH, listOf(problems.joinToString("; ")))
-            if (!embed) folder.carryOver(GAME_SETTINGS_FILE_NAME)
-            writeGameSettings(project, packDir)
-            writeCredits(project, packDir)
-
-            val gameJar = if (embed) {
-                onProgress(ExportProgress(ExportStep.COPYING_JAR))
-                val built = embedPack(jar, packDir, debug)
-                val embeddedProblems = verifyEmbedded(built)
-                if (embeddedProblems.isNotEmpty()) return fail(ExportFailure.VERIFY_FAILED, ExportDetail.PACK_MISMATCH, listOf(embeddedProblems.joinToString("; ")))
-                built
-            } else jar
-
-            val launcherFile = gameJar?.let {
-                val iconFile = assetsPacker.artFile(project, art.iconPath)
-                val launch = LaunchPlan(project, it, iconFile, options.mode, folder, embed)
-                if (options.target == ExportTarget.LINUX || options.target == ExportTarget.MACOS) unixLauncher(launch, options.target == ExportTarget.MACOS, onProgress)
-                else if (options.launcher == GameLauncher.JAR) jarLauncher(launch, onProgress)
-                else when (val built = writeLauncher(launch, onProgress)) {
-                    is LauncherResult.Built -> built.exe.also {
-                        if (iconFile != null && !built.iconApplied) notices += notice(ExportWarning.EXE_ICON_UNREADABLE, iconFile.path)
-                    }
-                    is LauncherResult.Unavailable -> jarLauncher(launch, onProgress).also {
-                        notices += notice(ExportWarning.LAUNCHER_NO_JPACKAGE, built.searched.joinToString("; ") { f -> f.parent })
-                    }
-                    is LauncherResult.Failed -> return fail(ExportFailure.LAUNCHER_FAILED, ExportDetail.LAUNCHER_FAILED, listOf(built.log))
-                }
-            }
-            if (gameJar != null) shipFfmpeg(project, options.target, staged)?.let { notices += it }
-            val serverFiles = when {
-                options.server && gameJar != null -> {
-                    folder.carryOver("${ServerExport.DIR}/${ServerExport.PROPERTIES}")
-                    ServerExport.write(staged, gameJar, project.network, project.defaultScene)
-                }
-                else -> emptyList()
-            }
-            if (launcherFile?.extension == "exe") notices += notice(ExportWarning.EXE_UNSIGNED)
-            if (embed && debug) File(packDir, AssetsPacker.REPORT_FILE).copyTo(File(staged, AssetsPacker.REPORT_FILE))
-            folder.replace()
-            val manifest = assetsPacker.lastManifest
-            onProgress(ExportProgress(ExportStep.DONE, 1f))
-            ExportResult(
-                outputDir,
-                assetCount = manifest?.entries?.size ?: 0,
-                packedBytes = manifest?.binSize?.toLong() ?: 0,
-                warnings = notices,
-                launcher = launcherFile?.let { File(outputDir, it.name) },
-                serverFiles = serverFiles.map { File(outputDir, it.relativeTo(staged).path) },
-            )
-        } catch (e: ModuleCompileException) {
-            fail(ExportFailure.MODULE_FAILED, ExportDetail.MODULE_ERRORS, listOf(e.errors.joinToString("; ") { ModuleCompileException.describe(it) }))
-        } catch (e: ExportInUseException) {
-            fail(ExportFailure.IO_ERROR, ExportDetail.OUTPUT_IN_USE, listOf(e.file.path))
-        } catch (e: ExportFileHeldException) {
-            fail(ExportFailure.IO_ERROR, ExportDetail.FILE_HELD, listOf(e.file.path, e.reason))
-        } catch (e: Exception) {
-            fail(ExportFailure.IO_ERROR, ExportDetail.IO_FAILURE, listOf(e.message ?: e.javaClass.simpleName))
-        } finally {
-            folder.close()
-        }
-    }
-
-    private class LaunchPlan(
-        val project: Project,
-        val jar: File,
-        val icon: File?,
-        val mode: BuildMode,
-        folder: ExportFolder,
-        val embedded: Boolean,
-    ) {
-        val outputDir: File = folder.staged
-        val workDir: File = folder.launcherDir
-    }
-
-    /** The caller handles [LauncherResult.Unavailable]. */
-    private fun writeLauncher(plan: LaunchPlan, onProgress: (ExportProgress) -> Unit): LauncherResult {
-        onProgress(ExportProgress(ExportStep.COPYING_JAR))
-        val request = LauncherRequest(
-            plan.project.name,
-            plan.project.version,
-            plan.jar,
-            plan.icon,
-            plan.mode,
-            plan.outputDir,
-            plan.workDir,
-            plan.embedded,
-        )
-        onProgress(ExportProgress(ExportStep.WRITING_LAUNCHER))
-        val result = launcherBuilder.build(request) { onProgress(ExportProgress(ExportStep.WRITING_LAUNCHER, it)) }
-        if (result is LauncherResult.Built && plan.mode == BuildMode.DEBUG) File(plan.outputDir, DEBUG_LAUNCHER).writeText(debugLauncher(result.exe.name))
-        return result
-    }
-
-    private fun jarLauncher(plan: LaunchPlan, onProgress: (ExportProgress) -> Unit): File {
-        onProgress(ExportProgress(ExportStep.WRITING_LAUNCHER))
-        if (!plan.embedded) {
-            plan.jar.copyTo(File(plan.outputDir, GAME_JAR), overwrite = true)
-            return File(plan.outputDir, LAUNCHER).apply { writeText(launcher(plan.mode)) }
-        }
-        val single = File(plan.outputDir, singleJarName(plan.project))
-        plan.jar.copyTo(single, overwrite = true)
-        if (plan.mode == BuildMode.DEBUG) File(plan.outputDir, DEBUG_LAUNCHER).writeText(debugJarLauncher(single.name))
-        return single
-    }
-
-    private fun unixLauncher(plan: LaunchPlan, macos: Boolean, onProgress: (ExportProgress) -> Unit): File {
-        onProgress(ExportProgress(ExportStep.WRITING_LAUNCHER))
-        val jarName = if (plan.embedded) singleJarName(plan.project) else GAME_JAR
-        plan.jar.copyTo(File(plan.outputDir, jarName), overwrite = true)
-        return File(plan.outputDir, UNIX_LAUNCHER).apply {
-            writeText(unixLauncher(jarName, plan.mode, macos, plan.embedded))
-            setExecutable(true, false)
-        }
-    }
-
-    /** Written in [packDir]. */
-    private fun embedPack(gameJar: File, packDir: File, debug: Boolean): File {
-        val bin = File(packDir, AssetsPacker.BIN_FILE)
-        val additions = buildList {
-            add(JarAddition.storedFile(EmbeddedPack.BIN, bin))
-            add(JarAddition.deflated(EmbeddedPack.MANIFEST, File(packDir, AssetsPacker.MANIFEST_FILE).readBytes()))
-            File(packDir, GAME_SETTINGS_FILE_NAME).takeIf { it.isFile }?.let { add(JarAddition.deflated(EmbeddedPack.SETTINGS, it.readBytes())) }
-            File(packDir, CREDITS_FILE).takeIf { it.isFile }?.let { add(JarAddition.deflated(EmbeddedPack.CREDITS, it.readBytes())) }
-            add(JarAddition.deflated(EmbeddedPack.INDEX) { offsets ->
-                EmbeddedPack.encode(EmbeddedPack.Index(binOffset = offsets.getValue(EmbeddedPack.BIN), binLength = bin.length(), debug = debug))
-            })
-        }
-        val out = File(packDir, GAME_JAR)
-        JarAppender.append(gameJar, out, additions)
-        return out
-    }
-
-    private fun verifyEmbedded(jar: File): List<String> {
-        val manifest = assetsPacker.lastManifest ?: return listOf("no manifest")
-        val index = EmbeddedPack.index(jar) ?: return listOf("${jar.name} has no ${EmbeddedPack.INDEX}")
-        return EmbeddedPack.open(jar, index).use { source ->
-            val bin = source.read(0, Math.toIntExact(source.size))
-            val headerSize = ByteBuffer.wrap(bin, 0, Int.SIZE_BYTES).int + Int.SIZE_BYTES
-            PackBuilder.verify(bin.copyOfRange(headerSize, bin.size), manifest)
-        }
-    }
-
-    private fun shipFfmpeg(project: Project, target: ExportTarget, outputDir: File): ExportNotice? {
-        val platform = FfmpegBundle.platform(target)?.takeIf { project.includeVideoExport } ?: return null
-        val search = ffmpegSearch(platform)
-        val folder = search.folder
-        return if (folder == null) {
-            notice(ExportWarning.VIDEO_EXPORT_FFMPEG_MISSING, search.searched.joinToString("; ") { it.path })
-        } else {
-            FfmpegBundle.copy(folder, outputDir, platform)
-            null
-        }
-    }
-
-    private fun notice(warning: ExportWarning, vararg args: String) = ExportNotice(warning, args.toList()).also {
-        logger.logEngine("Export warning $warning: ${args.joinToString()}", LogLevel.WARN)
-    }
+    fun export(
+        project: Project,
+        options: ExportOptions = ExportOptions(),
+        cancellation: ExportCancellation = ExportCancellation(),
+        onProgress: (ExportProgress) -> Unit = {},
+    ): ExportResult = ExportRun(services, project, options, cancellation, onProgress).run()
 
     fun estimate(project: Project, options: ExportOptions = ExportOptions()): PackEstimate =
         assetsPacker.estimate(project, options.onlyReferenced, outputDir(project, options), options.excludedScenes)
@@ -398,44 +201,6 @@ class ProjectExporter(
 
     fun sceneFiles(project: Project, options: ExportOptions = ExportOptions()): List<File> =
         assetsPacker.sceneFiles(project, outputDir(project, options))
-
-    /**
-     * Merges into existing player choices rather than overwriting them. The editor's game language and pause menu options
-     * become the game's defaults, so the exported game starts as editor Play does.
-     */
-    private fun writeGameSettings(project: Project, outputDir: File) {
-        val editor = GameSettingsStore(gameSettingsFileIn(project.getProjectDirectory()), logger).settings
-        GameSettingsStore(gameSettingsFileIn(outputDir), logger).update {
-            it.copy(
-                graphicsBackend = project.graphicsBackend,
-                graphicsQuality = project.graphicsQuality.name,
-                msaaSamples = project.msaaSamples,
-                textureQuality = project.textureQuality.name,
-                supportedLanguages = project.supportedLanguages,
-            ).withEditorChoices(editor, project.supportedLanguages, project.startupLanguage)
-        }
-    }
-
-    /** Not written, and an old one removed, when nothing packed needs credit. */
-    private fun writeCredits(project: Project, outputDir: File) {
-        val file = File(outputDir, CREDITS_FILE)
-        val projectDir = File(project.projectPath).parentFile
-        val entries = runCatching { AttributionLedger.load(projectDir).entriesFor(assetsPacker.lastPackedIds) }
-            .onFailure { logger.logEngine("Could not read the attribution ledger: ${it.message}", LogLevel.WARN) }
-            .getOrDefault(emptyList())
-        if (entries.isEmpty()) {
-            file.delete()
-            return
-        }
-        file.writeText(credits(project.name, entries))
-    }
-
-    private fun verifyPack(outputDir: File): List<String> {
-        val manifest = assetsPacker.lastManifest ?: return listOf("no manifest")
-        val bin = File(outputDir, AssetsPacker.BIN_FILE).readBytes()
-        val headerSize = ByteBuffer.wrap(bin, 0, Int.SIZE_BYTES).int + Int.SIZE_BYTES
-        return PackBuilder.verify(bin.copyOfRange(headerSize, bin.size), manifest)
-    }
 
     companion object {
         const val GAME_JAR = "skate-game.jar"

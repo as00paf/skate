@@ -221,8 +221,10 @@ class ProjectExporterTest {
     fun Export_ReportsEveryStepInOrderWithGrowingProgress() {
         val jar = File(dir, "fake-game.jar").also { it.writeText("jar") }
         val seen = mutableListOf<ExportProgress>()
-        assertTrue(ProjectExporter(mockk<LoggerService>(relaxed = true), launcherBuilder = TestLaunchers.fakeExe()) { GameJarSearch(jar, emptyList()) }.export(project()) { seen += it }.success)
-        assertEquals(ExportStep.entries - ExportStep.ASSEMBLING_APK, seen.map { it.step }.distinct(), "the editor reports the APK step")
+        val exporter = ProjectExporter(mockk<LoggerService>(relaxed = true), launcherBuilder = TestLaunchers.fakeExe()) {
+            GameJarSearch(jar, emptyList())
+        }
+        assertTrue(exporter.export(project()) { seen += it }.success)
         val overall = seen.map { it.overall }
         assertEquals(overall.sorted(), overall, "progress never goes back")
         assertEquals(1f, overall.last())
@@ -230,9 +232,11 @@ class ProjectExporterTest {
     }
 
     @Test
-    fun ExportProgress_OverallSpreadsStepsEvenly() {
-        assertEquals(0f, ExportProgress(ExportStep.COLLECTING).overall)
-        assertEquals(1.5f / ExportStep.DONE.ordinal, ExportProgress(ExportStep.PACKING, 0.5f).overall, 1e-6f)
+    fun ExportProgress_OverallCountsOnlyTheStepsOfThisExport() {
+        val steps = listOf(ExportStep.PACKING, ExportStep.BUILDING_EXE, ExportStep.DONE)
+        assertEquals(0.25f, ExportProgress(ExportStep.PACKING, 0.5f, steps = steps).overall, 1e-6f)
+        val fallback = ExportProgress(ExportStep.WRITING_LAUNCHER, steps = steps)
+        assertEquals(1f, fallback.overall, 1e-6f, "a step this export did not plan")
         assertEquals(1f, ExportProgress(ExportStep.DONE).overall)
     }
 

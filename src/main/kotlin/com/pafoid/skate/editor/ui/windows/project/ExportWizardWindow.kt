@@ -27,6 +27,7 @@ import com.pafoid.skate.editor.project.ExportWizard.AndroidReadiness
 import com.pafoid.skate.editor.project.ExportWizard.InstallPhase
 import com.pafoid.skate.editor.project.ExportWizard.Phase
 import com.pafoid.skate.editor.project.KeystorePasswords
+import com.pafoid.skate.editor.project.ProjectLifecycle
 import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.ui.actions.EditorViews
@@ -91,6 +92,7 @@ class ExportWizardWindow(
     init {
         eventSystem.subscribe<ProjectEvent.ExportStarted> { wizard.start() }
         eventSystem.subscribe<ProjectEvent.ExportProgressed> { wizard.onProgress(it.progress) }
+        eventSystem.subscribe<ProjectEvent.ExportCancelling> { wizard.onCancelling() }
         eventSystem.subscribe<ProjectEvent.ExportFinished> { wizard.onFinished(it.result) }
         eventSystem.subscribe<ProjectEvent.InstallAndroidFinished> { wizard.onInstallFinished(it.success, it.message) }
     }
@@ -575,6 +577,11 @@ class ExportWizardWindow(
                 ImGui.progressBar(0f, -1f, 0f, "")
             }
             Phase.RUNNING -> wizard.progress?.let { progressView(it) }
+            Phase.CANCELLING -> ImGui.text(strings.getString("lbl.export.cancelling"))
+            Phase.CANCELLED -> {
+                val folder = wizard.result?.outputDir?.path.orEmpty()
+                ImGui.text(strings.getString("lbl.export.cancelled", folder))
+            }
             Phase.SUCCEEDED -> {
                 val result = wizard.result ?: return
                 MImGui.successText(
@@ -606,7 +613,7 @@ class ExportWizardWindow(
             Phase.FAILED -> {
                 val result = wizard.result ?: return
                 MImGui.errorText(strings.getString("lbl.export.failure.${result.failure?.name?.lowercase()}"))
-                result.detail?.let { MImGui.textDisabled(strings.getString(it.key, *result.detailArgs.toTypedArray())) }
+                result.detail?.let { ImGui.text(strings.getString(it.key, *result.detailArgs.toTypedArray())) }
             }
             Phase.EDITING -> Unit
         }
@@ -627,7 +634,7 @@ class ExportWizardWindow(
     }
 
     private fun progressView(progress: ExportProgress) {
-        ImGui.text(strings.getString("lbl.export.step.${progress.step.name.lowercase()}"))
+        ImGui.text(strings.getString(ProjectLifecycle.exportStepKey(progress.step)))
         ImGui.progressBar(progress.overall, -1f, 0f, "${(progress.overall * 100).toInt()}%")
         if (progress.detail.isNotBlank()) MImGui.textDisabled(progress.detail)
     }

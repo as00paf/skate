@@ -121,10 +121,10 @@ class LoadingRunner(private val events: EventSystem, private val executor: StepE
         executor.main(tick)
     }
 
-    fun track(titleKey: String, detail: String = ""): Tracker? {
+    fun track(titleKey: String, detail: String = "", onCancel: (() -> Unit)? = null): Tracker? {
         if (isRunning) return null
         isRunning = true
-        events.publish(LoadingEvent.Started(titleKey, detail))
+        events.publish(LoadingEvent.Started(titleKey, detail, cancel = onCancel))
         return Tracker()
     }
 

@@ -9,6 +9,7 @@ import com.pafoid.skate.editor.commands.project.OpenProjectFileCommand
 import com.pafoid.skate.editor.commands.project.RenameFileCommand
 import com.pafoid.skate.editor.commands.project.TestScenes
 import com.pafoid.skate.editor.project.AdbInstaller
+import com.pafoid.skate.editor.project.AndroidBuild
 import com.pafoid.skate.editor.project.AndroidExport
 import com.pafoid.skate.editor.project.AndroidFormat
 import com.pafoid.skate.editor.project.AndroidPackaging
@@ -22,6 +23,7 @@ import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.render.rhi.GraphicsBackend
 import com.pafoid.skate.engine.utils.BuildMode
+import com.pafoid.skate.engine.utils.ExportCancellation
 import com.pafoid.skate.engine.utils.ExportOptions
 import com.pafoid.skate.engine.utils.ExportProgress
 import com.pafoid.skate.engine.utils.ExportResult
@@ -199,6 +201,7 @@ object ExportOps {
         val android: AndroidPackaging = AndroidPackaging(),
         val androidFormat: AndroidFormat = AndroidFormat.APK,
         val excludedScenesGiven: Boolean = true,
+        val cancellation: ExportCancellation = ExportCancellation(),
     )
 
     val export = object : Operation<Export>(
@@ -264,10 +267,11 @@ object ExportOps {
             val android = options.target == ExportTarget.ANDROID
             val packProgress: (ExportProgress) -> Unit = { if (!android || it.step != ExportStep.DONE) args.onProgress(it) }
             val packed = ProjectExporter(session.engine.logger, gameJarSearch = locator::locate)
-                .export(project, options, packProgress)
+                .export(project, options, args.cancellation, packProgress)
             val result = if (android && packed.success) {
                 val passwords = args.keystorePasswords ?: KeystorePasswords.fromEnvironment()
-                args.android.assemble(project, packed, args.androidSdkPath(), passwords, session.engine.logger, args.androidFormat, args.onProgress)
+                val build = AndroidBuild(project, packed, args.androidSdkPath(), passwords, args.androidFormat)
+                args.android.assemble(build, session.engine.logger, args.cancellation, args.onProgress)
             } else packed
             args.onResult(result)
             if (result.failure != null) {
