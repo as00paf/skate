@@ -55,6 +55,7 @@ class CloseSceneTabsTest {
         UnsavedAssetRegistry().also {
             it.register(UnsavedScenes.source({ scenes.openScenes }, Scene::name, tabs::save))
         },
+        { session.engine.sceneManager.isWritingScenes },
         session.engine::afterSceneWrites,
     )
     private val lifecycle = ProjectLifecycle(
@@ -157,6 +158,37 @@ class CloseSceneTabsTest {
 
     @ParameterizedTest
     @EnumSource
+    fun ClosingWhileASaveIsBeingWritten_AsksWhenTheWriteFails(way: Way) {
+        scenes.flushSaves()
+        val file = changed.sourceFile.orFail()
+        assertTrue(file.delete())
+        File(file, "blocker").mkdirs()
+
+        EditorViews.scenes.save(changed)
+        assertFalse(changed.isDirty)
+        request(way)
+        assertTrue(changed in scenes.openScenes)
+        await { guard(way).pending != null }
+
+        assertEquals(listOf("Changed"), guard(way).unsaved().map { it.name })
+        assertEquals(listOf(kept, changed), scenes.openScenes)
+        assertTrue(changed.isDirty)
+        assertFalse(quit)
+    }
+
+    @ParameterizedTest
+    @EnumSource
+    fun ClosingWhileASaveIsBeingWritten_ClosesOnceItIsWritten(way: Way) {
+        val file = changed.sourceFile.orFail()
+        EditorViews.scenes.save(changed)
+        request(way)
+        awaitClosed(way)
+        assertNull(guard(way).pending)
+        assertTrue(isWritten(file))
+    }
+
+    @ParameterizedTest
+    @EnumSource
     fun Discard_ClosesWithoutWriting(way: Way) {
         val file = changed.sourceFile.orFail()
         request(way)
@@ -178,6 +210,7 @@ class CloseSceneTabsTest {
         kept.isDirty = false
         tabs.save(changed)
         EditorViews.scenes.closeOthers(changed)
+        await { kept !in scenes.openScenes }
         session.undo()
         assertEquals(listOf(changed), scenes.openScenes)
         assertTrue(isWritten(changed.sourceFile.orFail()))
