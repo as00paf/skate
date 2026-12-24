@@ -218,7 +218,6 @@ configure(testModules) {
         tasks.named("check") { dependsOn(gpuTests) }
     }
 }
-val testGpu = tasks.named<Test>("testGpu")
 
 jacoco {
     toolVersion = jacocoVersion
@@ -241,7 +240,7 @@ tasks.jacocoTestReport {
     executionData.setFrom(coverageModules.map { module ->
         module.layout.buildDirectory.dir("jacoco").map { it.asFileTree.matching { include("*.exec") } }
     })
-    mustRunAfter(tasks.test, testGpu)
+    mustRunAfter(tasks.withType<Test>())
     reports {
         xml.required.set(true)
         html.required.set(true)
