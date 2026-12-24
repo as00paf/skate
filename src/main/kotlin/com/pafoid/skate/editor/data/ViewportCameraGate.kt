@@ -15,7 +15,8 @@ object ViewportCameraGate {
 }
 
 class ViewportFocusReport {
-    private var focused = false
+    var focused = false
+        private set
     private var hovered = false
 
     fun report(focused: Boolean, hovered: Boolean) {

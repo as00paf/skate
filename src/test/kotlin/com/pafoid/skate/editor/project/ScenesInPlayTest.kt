@@ -63,6 +63,7 @@ class ScenesInPlayTest {
         UnsavedAssetRegistry().also {
             it.register(UnsavedScenes.source({ scenes.openScenes }, session::sceneRef, tabs::save))
         },
+        { session.engine.sceneManager.isWritingScenes },
         session.engine::afterSceneWrites,
     )
     private val lifecycle = ProjectLifecycle(

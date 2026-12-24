@@ -55,7 +55,9 @@ class ScriptDocument(val file: File, text: String) {
     }
 
     fun setDiagnostics(source: DiagnosticSource, errors: List<ScriptDiagnostic>) {
-        diagnostics = diagnostics.filter { it.source != source } + errors
+        diagnostics = (diagnostics.filter { it.source != source } + errors)
+            .sortedBy { it.source }
+            .distinctBy { Triple(it.line, it.column, it.message) }
     }
 
     fun clearDiagnostics(source: DiagnosticSource) = setDiagnostics(source, emptyList())

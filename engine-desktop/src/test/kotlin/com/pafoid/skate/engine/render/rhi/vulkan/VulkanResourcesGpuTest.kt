@@ -90,6 +90,27 @@ class VulkanResourcesGpuTest {
     }
 
     @Test
+    fun Texture3D_KeepsEverySlice_AndAveragesThemInItsMips() {
+        val desc = TextureDesc(TextureType.TEXTURE_3D, PixelFormat.RGBA8, 4, 4, mipLevels = 3, depth = 4)
+        val volume = tex(device.createTexture(desc))
+        val data = ByteBuffer.allocateDirect(4 * 4 * 4 * 4)
+        for (z in 0 until 4) data.put(rgba(4, 4) { x, y -> intArrayOf(x * 60, y * 60, z * 60, 255) })
+        val texels = ByteArray(data.capacity()).also { data.flip().duplicate().get(it) }
+        volume.upload(0, 0, data)
+        volume.generateMips()
+        assertArrayEquals(texels, volume.read(0, 0))
+        val half = volume.read(1, 0).map { it.toInt() and 0xFF }
+        assertEquals(2 * 2 * 2 * 4, half.size, "level 1 has two slices")
+        for (slice in 0 until 2) {
+            val blue = half[slice * 16 + 2]
+            assertTrue(abs(blue - (30 + slice * 120)) <= 1, "slice $slice averages two: $blue")
+        }
+        val last = volume.read(2, 0).map { it.toInt() and 0xFF }
+        assertTrue(last.take(3).all { abs(it - 90) <= 1 }, "the last level averages the volume: $last")
+        volume.close()
+    }
+
+    @Test
     fun DepthArray_WithACompareSampler_UploadsFloats() {
         val depth = tex(device.createTexture(TextureDesc(TextureType.TEXTURE_2D_ARRAY, PixelFormat.DEPTH32F, 2, 2, layers = 2,
             sampler = SamplerDesc(Filter.LINEAR, Filter.LINEAR, Wrap.CLAMP_TO_EDGE, compare = CompareFunc.LESS_EQUAL))))

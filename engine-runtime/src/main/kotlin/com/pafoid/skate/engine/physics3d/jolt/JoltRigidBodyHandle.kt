@@ -242,7 +242,7 @@ internal class JoltRigidBodyHandle(
         wake()
     }
 
-    internal fun wake() {
+    override fun wake() {
         if (!body.isStatic) bodies.activateBody(id)
     }
 }

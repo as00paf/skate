@@ -6,6 +6,7 @@ import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.operations.ComponentOps
 import com.pafoid.skate.editor.operations.EntityOps
 import com.pafoid.skate.editor.operations.PrefabOps
+import com.pafoid.skate.editor.systems.PlayMode
 import com.pafoid.skate.editor.systems.PlayModeGuards
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.prefab.PrefabCatalog
@@ -25,6 +26,7 @@ import org.joml.Vector3f
 internal object EditActions {
     private val hasSelection: (ActionContext) -> Boolean = { it.selectedOrNull != null }
     private val hasScene: (ActionContext) -> Boolean = { it.sceneOrNull != null }
+    private val canSave: (ActionContext) -> Boolean = { hasScene(it) && it.play.mode == PlayMode.EDIT }
 
     val edit: List<EditorAction> = listOf(
         EditorAction("edit.undo", "menu.edit.undo", Icons.UNDO, shortcuts = listOf(EditorShortcuts.UNDO)) {
@@ -110,13 +112,13 @@ internal object EditActions {
             "scene.save", "search.action.save_scene", Icons.SAVE,
             keywords = listOf("save", "scene", "disk", "write", "store"),
             descriptionKey = "search.action.save_scene.desc",
-            shortcuts = listOf(EditorShortcuts.SAVE_SCENE), enabled = hasScene,
+            shortcuts = listOf(EditorShortcuts.SAVE_SCENE), enabled = canSave,
         ) { EditorViews.scenes.save(it.scene) },
         EditorAction(
             "scene.save_as", "search.action.save_scene_as", Icons.SAVE,
             keywords = listOf("save", "as", "scene", "export", "copy"),
             descriptionKey = "search.action.save_scene_as.desc",
-            shortcuts = listOf(EditorShortcuts.SAVE_SCENE_AS), enabled = hasScene,
+            shortcuts = listOf(EditorShortcuts.SAVE_SCENE_AS), enabled = canSave,
         ) { EditorViews.scenes.saveAs(it.scene) },
         EditorAction(
             "scene.rename", "search.action.rename_scene", Icons.EDIT,

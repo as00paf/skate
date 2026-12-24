@@ -32,6 +32,7 @@ import com.pafoid.skate.engine.scripting.runtime.OnlineAnswers
 import com.pafoid.skate.engine.scripting.runtime.PhysicsEventBindings
 import com.pafoid.skate.engine.scripting.runtime.ScriptErrorEvent
 import com.pafoid.skate.engine.scripting.runtime.ScriptGameControls
+import com.pafoid.skate.engine.scripting.runtime.ScriptReloadEvent
 import com.pafoid.skate.engine.scripting.runtime.ScriptRuntime
 import com.pafoid.skate.engine.scripting.runtime.ScriptSceneSwitcher
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
@@ -169,6 +170,7 @@ class ScriptingSystem(
         ),
         sceneRoot = { scene },
         onError = { eventSystem?.publish(ScriptErrorEvent(it)) },
+        onReload = { path, remaining -> eventSystem?.publish(ScriptReloadEvent(path, remaining)) },
         logSink = { level, message -> logger?.log(message, level, source = "game") },
         compileExecutor = compileExecutor,
         readSource = { path -> readBytes(path)?.toString(Charsets.UTF_8) },

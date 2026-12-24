@@ -110,7 +110,7 @@ class AssetsPacker(
     var lastPackedIds: Set<String> = emptySet()
         private set
 
-    /** Everything else is packed only when referenced from scenes, prefabs or the project. */
+    /** Everything else is packed only when referenced from scenes, prefabs, scripts, `Code/` or the project. */
     private val alwaysPacked = setOf(FileType.PROJECT_FILE, FileType.SCENE, FileType.SCRIPT_KOTLIN, FileType.SCRIPT_JAVA, FileType.CONFIG, FileType.SHADER)
     private val packable = alwaysPacked + setOf(
         FileType.TEXTURE, FileType.MODEL_3D, FileType.ANIMATION, FileType.SOUND, FileType.PREFAB, FileType.JSON,
@@ -156,9 +156,10 @@ class AssetsPacker(
         val registry = AssetRegistry(projectDir).also { it.scan() }
         onProgress(ASSETS_SCANNED, "")
         val resolver = EngineDefaultResolver(engineRoot) { projectDir }
-        val collector = ReferenceCollector(projectDir, registry, ReferenceCollector.SCANNED + LOADED_BY_NAME, resolver)
+        val scanned = ReferenceCollector.SCANNED + LOADED_BY_NAME
+        val collector = ReferenceCollector(projectDir, registry, scanned, resolver, CODE)
         val root = projectDir.canonicalFile
-        val referenced = collector.collect(roots) { done, found, file ->
+        val referenced = collector.collect(roots + moduleSources(projectDir)) { done, found, file ->
             val path = file.relativeToOrSelf(root).invariantSeparatorsPath
             onProgress(ASSETS_SCANNED + (1f - ASSETS_SCANNED) * done / found, path)
         }
@@ -339,6 +340,9 @@ class AssetsPacker(
         file.extension.equals(MODULE_SOURCE_EXTENSION, ignoreCase = true) &&
             file.canonicalPath.startsWith(File(projectDir, CODE_DIR).canonicalPath + File.separator)
 
+    private fun moduleSources(projectDir: File): List<File> =
+        File(projectDir, CODE_DIR).walkTopDown().filter { it.isFile && isModuleSource(it, projectDir) }.toList()
+
     private fun isScriptSource(file: File): Boolean = file.extension.lowercase() in ScriptLanguage.ALL_EXTENSIONS
 
     private fun isModelCompanion(file: File): Boolean =
@@ -484,6 +488,7 @@ class AssetsPacker(
     companion object {
         const val BIN_FILE = "game.bin"
         private const val MODULE_SOURCE_EXTENSION = "kt"
+        private val CODE = ScriptLanguage.ALL_EXTENSIONS + MODULE_SOURCE_EXTENSION
         private val CODE_COMPILER by lazy { ProjectCodeCompiler() }
         const val REPORT_FILE = "atlas_report.txt"
         const val MANIFEST_FILE = "manifest.json"

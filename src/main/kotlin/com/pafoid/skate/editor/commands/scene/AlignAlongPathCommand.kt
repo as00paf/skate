@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.commands.scene
 
 import com.pafoid.skate.editor.commands.Command
+import com.pafoid.skate.editor.commands.EditsComponentFields
 import com.pafoid.skate.editor.commands.objects.TransformCommand
 import com.pafoid.skate.editor.commands.scene.placement.PathSpread
 import com.pafoid.skate.editor.commands.scene.placement.PlacementSpace
@@ -12,13 +13,14 @@ import com.pafoid.skate.engine.utils.toDegreesF
 import org.joml.Vector3f
 import kotlin.math.atan2
 
-class AlignAlongPathCommand private constructor(entries: List<TransformCommand.Entry>) : Command {
+class AlignAlongPathCommand private constructor(entries: List<TransformCommand.Entry>) : Command, EditsComponentFields {
     private val moves = TransformCommand(entries)
 
     val moved: Int = entries.size
 
     override fun execute() = moves.execute()
     override fun undo() = moves.undo()
+    override fun editedFields() = moves.editedFields()
     override fun getDisplayName(): String = "Align Along Path"
     override fun getTargetName(): String? = moves.getTargetName()
 

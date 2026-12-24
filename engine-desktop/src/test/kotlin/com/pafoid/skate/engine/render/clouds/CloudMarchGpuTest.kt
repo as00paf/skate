@@ -24,6 +24,7 @@ import com.pafoid.skate.engine.render.marks.scene
 import com.pafoid.skate.engine.render.post.PostProcessConfig
 import com.pafoid.skate.engine.render.renderer.passes.PostProcessQuality
 import com.pafoid.skate.engine.render.rhi.RhiContext
+import com.pafoid.skate.engine.render.rhi.vulkan.FrameDiff
 import com.pafoid.skate.engine.render.rhi.vulkan.RhiBackend
 import com.pafoid.skate.engine.render.rhi.vulkan.VulkanDevice
 import com.pafoid.skate.testing.GpuTest
@@ -260,19 +261,56 @@ class CloudMarchGpuTest {
         }
     }
 
+    private fun parityViews(): List<MarksGpuStage.View> {
+        fun settled(view: MarksGpuStage.View) = MarksGpuStage.View(view.name, view.passes) {
+            renderer.renderResources.renderPasses.cloudMarch.settled = false
+            view.setup(this)
+            renderer.renderResources.renderPasses.cloudMarch.settled = true
+        }
+        val clouds = { CloudLayerComponent(seed = SEED) }
+        val tower = Vector3f(0f, 300f, -800f) to Vector3f(100f, 300f, 1f)
+        val low = CloudLayerComponent(seed = SEED, coverage = 1f, density = 2f, cloudType = 1f)
+            .apply { altitude = 100f; thickness = 400f }
+        val patchy = CloudLayerComponent(seed = SEED, coverage = 0.4f, shapeScale = 2f, shadowStrength = 1f)
+        val walls = view("parity-tower", Gaze(Vector3f(0f, 201.7f, -800f)), low, walls = arrayOf(tower))
+        val shaded = view("parity-shadow", Gaze(NORTH), patchy)
+        val turning = view("parity-turning", Gaze(NORTH), clouds(), PostProcessQuality.MEDIUM)
+        return listOf(
+            settled(view("parity-noon", Gaze(NORTH), clouds())),
+            settled(view("parity-low-sun", Gaze(LOW_SUN, LOW), clouds())),
+            settled(walls),
+            settled(MarksGpuStage.View(shaded.name, { it in PASSES + "CloudShadowPass" }, shaded.setup)),
+            MarksGpuStage.View(turning.name, turning.passes) {
+                settled(turning).setup(this)
+                update(0f)
+                renderer.renderResources.renderPasses.cloudMarch.settled = false
+                turn()
+            },
+        )
+    }
+
     @Test
-    fun Vulkan_WithoutTheMarch_KeepsTheFlatLayer() {
+    fun Vulkan_DrawsTheVolumetricCloudsAsOpenGlDoes() {
         assumeTrue(RhiBackend.selected() == RhiBackend.VULKAN, "Vulkan is opt-in: set SKATE_RHI=vulkan")
         assumeTrue(glfwInit(), "no GLFW")
         assumeTrue(runCatching { VulkanDevice.create().close() }.isSuccess, "no Vulkan driver")
         val before = VulkanDevice.validationErrors
-        val fallback = MarksGpuStage.View("fallback", { it in PASSES }) {
-            PostProcessConfig.shared.quality = PostProcessQuality.HIGH
-            stage(CloudLayerComponent(quality = CloudQuality.VOLUMETRIC, seed = SEED), NOON)
-            look(NORTH)
-            settle(CloudTier.FLAT)
+        val expected = gpu.render(parityViews(), vulkan = false)
+        var validated = false
+        val views = parityViews().map { view ->
+            MarksGpuStage.View(view.name, view.passes) {
+                validated = (RhiContext.require() as VulkanDevice).validation
+                view.setup(this)
+            }
         }
-        gpu.save("vulkan", gpu.render(listOf(fallback), vulkan = true))
+        val actual = gpu.render(views, vulkan = true)
+        gpu.save("gl", expected)
+        gpu.save("vulkan", actual)
+        val diffs = expected.mapValues { (name, frame) -> FrameDiff(frame, actual.getValue(name)) }
+        for ((name, diff) in diffs) println("$name: ${diff.summary()}")
+        val failed = diffs.filterValues { !it.meets(PARITY) }.keys
+        assertTrue(failed.isEmpty(), "Vulkan differs from OpenGL in $failed")
+        assertTrue(validated, "the validation layer is active")
         assertEquals(before, VulkanDevice.validationErrors, "Vulkan validation errors (see the skate.rhi.vulkan log)")
     }
 
@@ -294,6 +332,7 @@ class CloudMarchGpuTest {
         val PASSES = setOf("ShadowPass", "GeometryPass", "TerrainPass", "CloudMarchPass", "CloudCompositePass")
         val NORTH = Vector3f(0f, 7f, -20f)
         val LOW_SUN = Vector3f(-12.4f, 5f, 15.4f)
+        val PARITY = FrameDiff.Tolerance(maxMean = 0.25, channel = 2, minShareWithin = 0.999)
         const val FLOOR = 60
         const val NOON = 12f
         const val LOW = 17.3f

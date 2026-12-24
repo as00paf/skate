@@ -204,25 +204,38 @@ class OperationCommandsTest {
         val project = showcase()
         val root = File(project).parentFile
         val scene = root.walkTopDown().first { it.name == "FeatureShowcase.scene" }
+        val shared = File(root, "Assets/shared.skmat").apply { parentFile.mkdirs(); writeText("old") }
+        val dropped = File(root, "Assets/dropped.skmat").apply { writeText("old") }
         val before = snapshot(project)
         val log = File(root, ".work/out.txt")
         val meanwhile = OperationRunner(
             out = {
                 log.apply { parentFile.mkdirs() }.appendText("line\n")
                 scene.writeText("saved by the editor")
+                shared.writeText("saved by the editor")
+                dropped.delete()
             },
             err = { err += it },
             log = {},
         )
         val batch = File(dir, "meanwhile.jsonl").apply {
-            writeText(createCall("DryProbe") + "\n" + """{"op": "scene.create", "args": {"name": "DrySceneProbe"}}""")
+            val material = """{"name":"Dry","schema":"pbr-metallic-roughness","params":{},"version":2}"""
+            writeText(
+                listOf(
+                    createCall("DryProbe"),
+                    """{"op": "scene.create", "args": {"name": "DrySceneProbe"}}""",
+                    saveFile("Assets/shared.skmat", material),
+                    saveFile("Assets/dropped.skmat", material),
+                ).joinToString("\n"),
+            )
         }
         assertEquals(0, meanwhile.batch(project, batch, dryRun = true), err.joinToString())
-        assertEquals("line\nline\n", log.readText())
+        assertEquals("line\n".repeat(4), log.readText())
         assertEquals("saved by the editor", scene.readText())
-        val others = setOf(scene, log).map { it.relativeTo(root).path }.toSet()
+        assertEquals("saved by the editor", shared.readText())
+        val others = setOf(scene, log, shared, dropped).map { it.relativeTo(root).path }.toSet()
         val after = snapshot(project)
-        assertEquals(before.keys + others, after.keys, "the batch's own scene is gone")
+        assertEquals(before.keys + others - dropped.relativeTo(root).path, after.keys, "the batch's own scene is gone")
         (before.keys - others).forEach { assertTrue(before.getValue(it).contentEquals(after.getValue(it)), it) }
     }
 

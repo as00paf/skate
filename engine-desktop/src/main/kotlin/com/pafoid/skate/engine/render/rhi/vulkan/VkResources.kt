@@ -87,6 +87,7 @@ internal class VkResourceFactory(val core: VkCore, framesInFlight: Int = 1) : Au
             SpirvReflection.ImageDim.D2 -> TextureType.TEXTURE_2D
             SpirvReflection.ImageDim.D2_ARRAY -> TextureType.TEXTURE_2D_ARRAY
             SpirvReflection.ImageDim.CUBE -> TextureType.CUBE
+            SpirvReflection.ImageDim.D3 -> TextureType.TEXTURE_3D
         }
         val layers = if (type == TextureType.CUBE) 6 else 1
         val format = if (d.depth) PixelFormat.DEPTH32F else PixelFormat.RGBA8
@@ -372,8 +373,8 @@ internal class VkRhiTexture(
             var usage = VK_IMAGE_USAGE_SAMPLED_BIT or VK_IMAGE_USAGE_TRANSFER_DST_BIT or VK_IMAGE_USAGE_TRANSFER_SRC_BIT
             if (attachment || isDepth) usage = usage or if (isDepth) VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT else VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT
             val info = VkImageCreateInfo.calloc(s).`sType$Default`()
-                .imageType(VK_IMAGE_TYPE_2D).format(format)
-                .extent { it.width(desc.width).height(desc.height).depth(1) }
+                .imageType(imageType(desc.type)).format(format)
+                .extent { it.width(desc.width).height(desc.height).depth(desc.depth) }
                 .mipLevels(desc.mipLevels).arrayLayers(desc.layers)
                 .samples(VK_SAMPLE_COUNT_1_BIT).tiling(VK_IMAGE_TILING_OPTIMAL)
                 .usage(usage).sharingMode(VK_SHARING_MODE_EXCLUSIVE).initialLayout(VK_IMAGE_LAYOUT_UNDEFINED)
@@ -412,6 +413,9 @@ internal class VkRhiTexture(
         vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, 0, null, null, barrier)
     }
 
+    /** Slices of [level]: only a 3D texture has more than one, and halves them with each level. */
+    private fun slices(level: Int): Int = maxOf(1, desc.depth shr level)
+
     /** Three-channel formats are widened to four. */
     private fun imageBytes(data: ByteBuffer): ByteBuffer = when (desc.format) {
         PixelFormat.RGB8, PixelFormat.RGB32F -> {
@@ -429,7 +433,7 @@ internal class VkRhiTexture(
         val w = maxOf(1, desc.width shr level)
         val h = maxOf(1, desc.height shr level)
         val bytes = if (isBlockCompressed) compressedBytes(level, w, h, data) else imageBytes(data)
-        val expected = if (isBlockCompressed) BlockCompression.size(w, h) else w * h * VkTranslate.imageTexelSize(desc.format)
+        val expected = if (isBlockCompressed) BlockCompression.size(w, h) else levelBytes(level)
         require(bytes.remaining() >= expected) { "Upload of level $level needs $expected bytes, got ${bytes.remaining()}" }
         copyToImage(level, layer, w, h, bytes)
         Reference.reachabilityFence(bytes)
@@ -442,6 +446,11 @@ internal class VkRhiTexture(
         if (width <= 0 || height <= 0) return
         copyToImage(0, 0, width, height, imageBytes(data), x, y)
         Reference.reachabilityFence(data)
+    }
+
+    private fun levelBytes(level: Int): Int {
+        val texels = maxOf(1, desc.width shr level) * maxOf(1, desc.height shr level) * slices(level)
+        return texels * VkTranslate.imageTexelSize(desc.format)
     }
 
     private fun compressedBytes(level: Int, w: Int, h: Int, data: ByteBuffer): ByteBuffer {
@@ -461,7 +470,7 @@ internal class VkRhiTexture(
                     region[0].bufferOffset(0)
                         .imageSubresource { it.aspectMask(aspect).mipLevel(level).baseArrayLayer(layer).layerCount(1) }
                         .imageOffset { it.x(x).y(y).z(0) }
-                        .imageExtent { it.width(w).height(h).depth(1) }
+                        .imageExtent { it.width(w).height(h).depth(slices(level)) }
                     vkCmdCopyBufferToImage(cmd, staging.buffer, image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, region)
                 }
                 transition(cmd, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, sampledLayout)
@@ -484,9 +493,13 @@ internal class VkRhiTexture(
                     transition(cmd, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, level - 1, 1)
                     val blit = VkImageBlit.calloc(1, s)
                     blit[0].srcSubresource { it.aspectMask(aspect).mipLevel(level - 1).baseArrayLayer(0).layerCount(desc.layers) }
-                    blit[0].srcOffsets(1).set(maxOf(1, desc.width shr (level - 1)), maxOf(1, desc.height shr (level - 1)), 1)
+                    blit[0].srcOffsets(1).set(
+                        maxOf(1, desc.width shr (level - 1)), maxOf(1, desc.height shr (level - 1)), slices(level - 1),
+                    )
                     blit[0].dstSubresource { it.aspectMask(aspect).mipLevel(level).baseArrayLayer(0).layerCount(desc.layers) }
-                    blit[0].dstOffsets(1).set(maxOf(1, desc.width shr level), maxOf(1, desc.height shr level), 1)
+                    blit[0].dstOffsets(1).set(
+                        maxOf(1, desc.width shr level), maxOf(1, desc.height shr level), slices(level),
+                    )
                     vkCmdBlitImage(cmd, image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, blit, filter)
                 }
                 transition(cmd, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, sampledLayout, 0, desc.mipLevels - 1)
@@ -508,11 +521,11 @@ internal class VkRhiTexture(
         }
     }
 
-    /** Rows top-down; BC3 blocks when compressed. */
+    /** Rows top-down, slice after slice; BC3 blocks when compressed. */
     fun read(level: Int, layer: Int): ByteArray {
         val w = maxOf(1, desc.width shr level)
         val h = maxOf(1, desc.height shr level)
-        val n = if (isBlockCompressed) BlockCompression.size(w, h) else w * h * VkTranslate.imageTexelSize(desc.format)
+        val n = if (isBlockCompressed) BlockCompression.size(w, h) else levelBytes(level)
         val staging = factory.allocator.buffer(n.toLong(), VK_BUFFER_USAGE_TRANSFER_DST_BIT, MemoryKind.HOST)
         try {
             core.oneShot { cmd ->
@@ -520,7 +533,7 @@ internal class VkRhiTexture(
                 stackPush().use { s ->
                     val region = VkBufferImageCopy.calloc(1, s)
                     region[0].imageSubresource { it.aspectMask(aspect).mipLevel(level).baseArrayLayer(layer).layerCount(1) }
-                        .imageExtent { it.set(w, h, 1) }
+                        .imageExtent { it.set(w, h, slices(level)) }
                     vkCmdCopyImageToBuffer(cmd, image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, staging.buffer, region)
                 }
                 transition(cmd, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, sampledLayout)
@@ -548,8 +561,11 @@ private fun imageViewType(type: TextureType) = when (type) {
     TextureType.TEXTURE_2D -> VK_IMAGE_VIEW_TYPE_2D
     TextureType.TEXTURE_2D_ARRAY -> VK_IMAGE_VIEW_TYPE_2D_ARRAY
     TextureType.CUBE -> VK_IMAGE_VIEW_TYPE_CUBE
-    TextureType.TEXTURE_3D -> throw UnsupportedOperationException("Vulkan devices create no 3D textures yet")
+    TextureType.TEXTURE_3D -> VK_IMAGE_VIEW_TYPE_3D
 }
+
+private fun imageType(type: TextureType) =
+    if (type == TextureType.TEXTURE_3D) VK_IMAGE_TYPE_3D else VK_IMAGE_TYPE_2D
 
 internal class VkRhiRenderTarget(private val factory: VkResourceFactory, desc: RenderTargetDesc) : RhiRenderTarget {
     private val core = factory.core
