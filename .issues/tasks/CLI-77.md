@@ -1,6 +1,6 @@
 id: CLI-77
 title: skate batch --dry-run undoes files that other programs write in the project meanwhile
-status: doing
+status: done
 priority: P0
 assignee: skate-cli
 deps: 
