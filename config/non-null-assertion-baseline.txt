@@ -493,15 +493,6 @@ src/test/kotlin/com/pafoid/skate/engine/render/renderer/passes/SelectionOutlineT
 src/test/kotlin/com/pafoid/skate/engine/render/rhi/gles/GlesBackendGpuTest.kt 1
 src/test/kotlin/com/pafoid/skate/engine/render/rhi/vulkan/BackendParityHarness.kt 1
 src/test/kotlin/com/pafoid/skate/engine/render/rhi/vulkan/ShowcaseParityViews.kt 1
-src/test/kotlin/com/pafoid/skate/engine/render/rhi/vulkan/VulkanInstancingTerrainParityGpuTest.kt 1
-src/test/kotlin/com/pafoid/skate/engine/render/rhi/vulkan/VulkanOceanParityGpuTest.kt 3
-src/test/kotlin/com/pafoid/skate/engine/render/rhi/vulkan/VulkanOverlayParityGpuTest.kt 3
-src/test/kotlin/com/pafoid/skate/engine/render/rhi/vulkan/VulkanShadowParityGpuTest.kt 2
-src/test/kotlin/com/pafoid/skate/engine/render/rhi/vulkan/VulkanSkinnedClothesParityGpuTest.kt 11
-src/test/kotlin/com/pafoid/skate/engine/render/rhi/vulkan/VulkanStreamedFarFieldParityGpuTest.kt 4
-src/test/kotlin/com/pafoid/skate/engine/render/rhi/vulkan/VulkanSurfaceTrailParityGpuTest.kt 5
-src/test/kotlin/com/pafoid/skate/engine/render/rhi/vulkan/VulkanTerrainSplatScatterParityGpuTest.kt 1
-src/test/kotlin/com/pafoid/skate/engine/render/rhi/vulkan/VulkanWorldPhaseBParityGpuTest.kt 1
 src/test/kotlin/com/pafoid/skate/engine/render/shadow/LocalShadowGpuTest.kt 3
 src/test/kotlin/com/pafoid/skate/engine/render/terrain/ShowcaseTerrainGpuTest.kt 2
 src/test/kotlin/com/pafoid/skate/engine/render/terrain/TerrainGpuTest.kt 1

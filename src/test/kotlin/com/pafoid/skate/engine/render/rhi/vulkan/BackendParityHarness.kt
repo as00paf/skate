@@ -137,6 +137,8 @@ class BackendParityHarness(
         const val SHOWCASE = FeatureShowcase.SCENE_NAME
         const val SEED = 20_251_205L
 
+        val TOLERANCE = FrameDiff.Tolerance(maxMean = 0.25, channel = 2, minShareWithin = 0.999)
+
         fun assumeVulkan(): Int {
             assumeTrue(RhiBackend.selected() == RhiBackend.VULKAN, "Vulkan is opt-in: set SKATE_RHI=vulkan")
             assumeTrue(glfwInit(), "no GLFW")

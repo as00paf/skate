@@ -220,6 +220,22 @@ class StreamingCoreTest {
     }
 
     @Test
+    fun UploadQueue_AddedAgainEveryFrame_KeepsOneEntryInPlace_WithTheNewestValue() {
+        class Chunk(val cell: Int, val edit: Int) {
+            override fun equals(other: Any?) = other is Chunk && other.cell == cell
+            override fun hashCode() = cell
+        }
+        val q = StreamingUploadQueue<Chunk>(timeBudgetNs = Long.MAX_VALUE, byteBudget = 1) { 0L }
+        val done = ArrayList<Pair<Int, Int>>()
+        for (frame in 0 until 4) {
+            for (cell in frame until 4) q.add(Chunk(cell, edit = frame), 10)
+            assertEquals(4 - frame, q.size, "one entry per waiting chunk")
+            q.drain { done += it.cell to it.edit }
+        }
+        assertEquals(listOf(0 to 0, 1 to 1, 2 to 2, 3 to 3), done, "one upload a frame reaches every chunk")
+    }
+
+    @Test
     fun UploadQueue_Unbudgeted_DrainsEverything_WhateverTheClockAndBytes() {
         var now = 0L
         val q = StreamingUploadQueue<Int>(timeBudgetNs = 1000, byteBudget = 100) { now }
