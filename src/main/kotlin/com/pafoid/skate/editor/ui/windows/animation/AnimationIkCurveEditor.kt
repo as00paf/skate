@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.ui.windows.animation
 
 import com.pafoid.skate.editor.animation.clipeditor.AnimationEditorController
 import com.pafoid.skate.editor.animation.clipeditor.IkWeightGraph
+import com.pafoid.skate.editor.imgui.EnterField
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.data.Icons
@@ -18,8 +19,6 @@ import imgui.flag.ImGuiMouseButton
 import imgui.type.ImInt
 import imgui.type.ImString
 import kotlin.math.abs
-
-private const val RENAME_FLAGS = ImGuiInputTextFlags.AutoSelectAll or ImGuiInputTextFlags.EnterReturnsTrue
 
 private const val AXIS_W = 48f
 
@@ -87,7 +86,7 @@ class AnimationIkCurveEditor(
         }
         if (ImGui.beginPopup("##ik_rename_popup")) {
             ImGui.setNextItemWidth(160f)
-            val entered = ImGui.inputText("##ik_rename_field", renameField, RENAME_FLAGS)
+            val entered = EnterField.input("##ik_rename_field", renameField, flags = ImGuiInputTextFlags.AutoSelectAll)
             ImGui.sameLine()
             val valid = controller.canRenameIkCurve(curve.chain, renameField.get())
             ImGui.beginDisabled(!valid)
