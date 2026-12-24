@@ -261,6 +261,73 @@ open class StoreImporterTest {
 
         assertEquals(emptyList<File>(), File(project, "Assets").walkTopDown().filter { it.isFile }.toList())
     }
+
+    private fun projectFile(name: String) = File(project, "$folder/$name")
+
+    private fun stageSecondVersion(): StagedImport {
+        importer.import(request(mapOf("a.gltf" to "v1", "a.bin" to "v1", "old.bin" to "v1")))
+        val second = listOf("a.gltf", "a.bin", "new.bin", "new2.bin").associateWith { "v2" }
+        return importer.stage(request(second, variant = "gltf-2k"))
+    }
+
+    @Test
+    fun Discard_KeepsFilesEditedDuringTheImport_AndPutsTheOthersBack() {
+        val staged = stageSecondVersion()
+        listOf("a.gltf", "old.bin", "new.bin").forEach { projectFile(it).writeText("edited") }
+
+        importer.discard(staged)
+
+        listOf("a.gltf", "old.bin", "new.bin").forEach { assertEquals("edited", projectFile(it).readText(), it) }
+        assertEquals("v1", projectFile("a.bin").readText())
+        assertFalse(projectFile("new2.bin").exists())
+    }
+
+    @Test
+    fun Discard_KeepsAssetSettingsChangedDuringTheImport() {
+        val staged = stageSecondVersion()
+        val file = projectFile("a.gltf")
+        val meta = AssetMeta.read(file).orFail()
+        AssetMeta.write(file, meta.copy(settings = meta.settings + ("scale" to "2")))
+
+        importer.discard(staged)
+
+        assertEquals("v1", file.readText())
+        assertEquals("2", AssetMeta.read(file).orFail().settings["scale"])
+    }
+
+    @Test
+    fun Stage_ThatFails_KeepsFilesEditedMeanwhile_AndPutsTheOthersBack() {
+        importer.import(request(mapOf("a.gltf" to "v1", "a.bin" to "v1")))
+        val missing = mapOf("baseColor" to "missing.jpg")
+        val editedWhenRead = object : Map<String, String> by missing {
+            override val entries: Set<Map.Entry<String, String>>
+                get() {
+                    listOf("a.gltf", "new.bin").forEach { projectFile(it).writeText("edited") }
+                    return missing.entries
+                }
+        }
+        val files = mapOf("a.gltf" to "v2", "a.bin" to "v2", "new.bin" to "v2", "new2.bin" to "v2")
+
+        assertThrows<IOException> {
+            importer.stage(request(files, variant = "gltf-2k", material = MaterialSpec("table", editedWhenRead)))
+        }
+
+        listOf("a.gltf", "new.bin").forEach { assertEquals("edited", projectFile(it).readText(), it) }
+        assertEquals("v1", projectFile("a.bin").readText())
+        assertFalse(projectFile("new2.bin").exists())
+    }
+
+    @Test
+    fun Commit_ThatFails_RestoresARemovedFileAsItWasLastEdited() {
+        val staged = stageSecondVersion()
+        projectFile("old.bin").writeText("edited")
+        AttributionLedger.file(project).writeText("broken")
+
+        assertThrows<Exception> { importer.commit(staged) }
+
+        assertEquals("edited", projectFile("old.bin").readText())
+        assertEquals("v1", projectFile("a.gltf").readText())
+    }
 }
 
 class StoreImporterNonCanonicalRootTest : StoreImporterTest() {
