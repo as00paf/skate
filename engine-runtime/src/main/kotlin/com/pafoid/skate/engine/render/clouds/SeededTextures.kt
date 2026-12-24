@@ -14,6 +14,7 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
@@ -43,6 +44,12 @@ open class SeededTextures(
     private var jobSeed: Int? = null
     private var readyAt = 0L
 
+    /**
+     * While set, [request] waits for the wanted seed and [fade] is 1: a frame shows the textures as they end up, not
+     * how far the generation got. For captures.
+     */
+    var settled = false
+
     /** True while a generation runs. */
     val generating: Boolean get() = job?.isCompleted == false
 
@@ -56,6 +63,7 @@ open class SeededTextures(
             jobSeed = wanted
             job = scope.async { Data(wanted, noises.map { it.generate(wanted.toLong()) }) }
         }
+        if (settled) job?.let { runBlocking { it.join() } }
         val finished = job?.takeIf { it.isCompleted && !it.isCancelled }
         if (finished != null) {
             upload(finished.getCompleted())
@@ -68,7 +76,7 @@ open class SeededTextures(
     /** 0 to 1 over [fadeSeconds] after the first upload; 1 for every later seed. */
     fun fade(): Float = when {
         textures.isEmpty() -> 0f
-        fadeSeconds <= 0f -> 1f
+        settled || fadeSeconds <= 0f -> 1f
         else -> ((nanoTime() - readyAt) / 1e9f / fadeSeconds).coerceIn(0f, 1f)
     }
 

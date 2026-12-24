@@ -15,6 +15,8 @@ import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.render.capture.CaptureCamera
+import com.pafoid.skate.engine.render.capture.CaptureView
 import com.pafoid.skate.engine.render.marks.HEIGHT
 import com.pafoid.skate.engine.render.marks.MarksGpuStage
 import com.pafoid.skate.engine.render.marks.WIDTH
@@ -234,6 +236,27 @@ class CloudMarchGpuTest {
         gpu.render(listOf(moving), vulkan = false)
         for ((name, limit) in acts) {
             assertTrue(gaps.getValue(name) < limit, "$name: ${gaps.getValue(name)} from the view drawn from scratch")
+        }
+    }
+
+    @Test
+    fun FirstCapture_OfAFreshScene_LooksLikeALaterOne() {
+        assumeTrue(glfwInit(), "no GLFW")
+        for (quality in listOf(CloudQuality.VOLUMETRIC, CloudQuality.FLAT)) {
+            lateinit var first: ByteArray
+            lateinit var later: ByteArray
+            val fresh = MarksGpuStage.View("capture-$quality", { it in PASSES }) {
+                PostProcessConfig.shared.quality = PostProcessQuality.HIGH
+                stage(CloudLayerComponent(quality = quality, seed = SEED), NOON)
+                renderer.capture = CaptureView(CaptureCamera.Free.lookingAt(eye, NORTH))
+                update(0f)
+                first = renderer.readFrame().rgba
+                settle(CloudTier.valueOf(quality.name))
+                later = renderer.readFrame().rgba
+            }
+            gpu.save("gl", gpu.render(listOf(fresh), vulkan = false))
+            val different = first.indices.count { abs(byte(first, it) - byte(later, it)) > 1 }
+            assertEquals(0, different, "$quality: bytes that differ between the first capture and a later one")
         }
     }
 

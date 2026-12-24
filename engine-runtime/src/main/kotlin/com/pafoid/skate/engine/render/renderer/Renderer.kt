@@ -36,9 +36,9 @@ class Renderer(
     /**
      * While set, every frame draws [CaptureView]: its camera, the game UI or not, and no editor overlays. For offscreen
      * captures (the CLI and MCP render host); the scene and the active camera are left as they were.
-     * Capture frames are deterministic: vegetation LODs show settled (no wall-clock cross-fade), clouds use no
-     * earlier frame and streamed terrain uploads ignore the frame's time budget, so the same steps give the same
-     * pixels.
+     * Capture frames are deterministic: vegetation LODs show settled (no wall-clock cross-fade), clouds wait for
+     * their textures and use no earlier frame, and streamed terrain uploads ignore the frame's time budget, so the
+     * same steps give the same pixels.
      */
     var capture: CaptureView? = null
 

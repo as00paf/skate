@@ -70,10 +70,15 @@ class CloudMarchPass(
     val available: Boolean get() = isEnabled && device().caps.texture3D
 
     /**
-     * Draws every frame from scratch, with as many marches as a still view gathers: a frame does not depend on the ones
-     * before it. For captures.
+     * Draws every frame from scratch, with as many marches as a still view gathers and with the noise textures made
+     * (both layers wait for them): a frame does not depend on the ones before it. For captures.
      */
     var settled = false
+        set(value) {
+            field = value
+            textures.settled = value
+            volume.settled = value
+        }
 
     /** The clouds and how far they are (`cloud_resolve.glsl`) of the camera drawn last. */
     var target: RhiRenderTarget? = null
