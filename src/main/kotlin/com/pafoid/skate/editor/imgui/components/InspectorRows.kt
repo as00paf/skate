@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
+import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 
@@ -20,6 +21,12 @@ internal fun wrappedHint(text: String) {
     ImGui.beginDisabled()
     ImGui.textWrapped(text)
     ImGui.endDisabled()
+}
+
+internal fun wrappedWarning(text: String) {
+    ImGui.pushTextWrapPos(0f)
+    MImGui.warningText("${Icons.INFO} $text")
+    ImGui.popTextWrapPos()
 }
 
 internal fun sectionHeader(title: String) {

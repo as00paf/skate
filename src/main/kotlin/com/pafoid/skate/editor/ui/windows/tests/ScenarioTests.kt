@@ -4,11 +4,10 @@ import com.pafoid.skate.editor.operations.CaptureOps
 import com.pafoid.skate.editor.operations.OpResult
 import com.pafoid.skate.editor.operations.ScenarioFiles
 import com.pafoid.skate.editor.operations.ScenarioOps
-import kotlinx.serialization.json.JsonArray
+import com.pafoid.skate.engine.assets.serialization.array
+import com.pafoid.skate.engine.assets.serialization.int
+import com.pafoid.skate.engine.assets.serialization.string
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.intOrNull
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executor
@@ -39,27 +38,27 @@ object ScenarioResults {
 
     /** The first scenario of a `scenario.run` result [data], as an entry for [path]. */
     fun parse(path: String, fallbackName: String, data: JsonObject): ScenarioEntry {
-        val report = (data["scenarios"] as? JsonArray)?.firstOrNull() as? JsonObject
+        val report = data.array("scenarios")?.firstOrNull() as? JsonObject
             ?: return ScenarioEntry(path, fallbackName, ScenarioStatus.FAIL, error = "The run reported no scenario")
-        val status = when (report.text("status")) {
+        val status = when (report.string("status")) {
             ScenarioOps.PASSED -> ScenarioStatus.PASS
             ScenarioOps.SKIPPED -> ScenarioStatus.SKIPPED
             else -> ScenarioStatus.FAIL
         }
-        val checks = (report["checks"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }.map { c ->
+        val checks = report.array("checks").orEmpty().mapNotNull { it as? JsonObject }.map { c ->
             ScenarioCheckRow(
-                (c["line"] as? JsonPrimitive)?.intOrNull ?: 1,
-                c.text("expect").orEmpty(),
-                c.text("status").orEmpty(),
-                c.text("detail").orEmpty(),
+                c.int("line") ?: 1,
+                c.string("expect").orEmpty(),
+                c.string("status").orEmpty(),
+                c.string("detail").orEmpty(),
             )
         }
         return ScenarioEntry(
             path,
-            report.text("name") ?: fallbackName,
+            report.string("name") ?: fallbackName,
             status,
-            report.text("mode").orEmpty(),
-            report.text("note"),
+            report.string("mode").orEmpty(),
+            report.string("note"),
             checks,
         )
     }
@@ -83,8 +82,6 @@ object ScenarioResults {
 
     private fun relative(file: File, projectDir: File): String =
         file.absoluteFile.relativeTo(projectDir.absoluteFile).invariantSeparatorsPath
-
-    private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
 }
 
 /**

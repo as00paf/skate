@@ -42,6 +42,15 @@ class ClothCapsules {
         }
     }
 
+    /** Sets [a] and [b] to the ends of capsule [c] in this frame's pose and returns its radius. */
+    fun get(c: Int, a: Vector3f, b: Vector3f): Float {
+        require(c < count) { "capsule $c out of $count" }
+        val o = c * 6
+        a.set(to[o], to[o + 1], to[o + 2])
+        b.set(to[o + 3], to[o + 4], to[o + 5])
+        return radius[c]
+    }
+
     internal fun endFrame() {
         to.copyInto(from)
     }

@@ -3,13 +3,11 @@ package com.pafoid.skate.editor.assetimport.osm.map
 import com.pafoid.skate.editor.assetimport.osm.OsmHttp
 import com.pafoid.skate.editor.assetstore.CancelToken
 import com.pafoid.skate.editor.assetstore.StoreHttpException
+import com.pafoid.skate.engine.assets.serialization.int
+import com.pafoid.skate.engine.assets.serialization.lenientJson
+import com.pafoid.skate.engine.assets.serialization.strings
 import com.pafoid.skate.engine.utils.Hashing
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.intOrNull
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 import java.time.Duration
 import java.time.Instant
@@ -111,15 +109,14 @@ class TileJsonResolver(
 data class TileEntryMeta(val expiresAt: Long, val etag: String? = null, val lastModified: String? = null)
 
 class TileDiskCache(val root: File, private val maxBytes: Long = DEFAULT_MAX_BYTES, private val now: () -> Long = System::currentTimeMillis) {
-    private val json = Json { ignoreUnknownKeys = true }
-
     fun file(source: TileSource, key: TileKey): File = File(root, "${source.cacheId}/${key.z}/${key.x}/${key.y}")
     private fun metaFile(file: File) = File(file.parentFile, file.name + ".json")
 
     fun read(source: TileSource, key: TileKey): Pair<ByteArray, TileEntryMeta>? {
         val f = file(source, key)
         if (!f.isFile) return null
-        val meta = runCatching { json.decodeFromString(TileEntryMeta.serializer(), metaFile(f).readText()) }.getOrElse { TileEntryMeta(0) }
+        val meta = runCatching { lenientJson.decodeFromString(TileEntryMeta.serializer(), metaFile(f).readText()) }
+            .getOrElse { TileEntryMeta(0) }
         return f.readBytes() to meta
     }
 
@@ -133,7 +130,7 @@ class TileDiskCache(val root: File, private val maxBytes: Long = DEFAULT_MAX_BYT
 
     fun writeMeta(source: TileSource, key: TileKey, meta: TileEntryMeta) {
         val f = file(source, key)
-        metaFile(f).writeText(json.encodeToString(TileEntryMeta.serializer(), meta))
+        metaFile(f).writeText(lenientJson.encodeToString(TileEntryMeta.serializer(), meta))
         f.setLastModified(now())
     }
 
@@ -166,10 +163,9 @@ class TileDiskCache(val root: File, private val maxBytes: Long = DEFAULT_MAX_BYT
 }
 
 private val MAX_AGE: Duration = Duration.ofDays(1)
-private val tileJson = Json { ignoreUnknownKeys = true }
 
 private fun parseTileJson(text: String): TileSource.Vector? = runCatching {
-    val root = tileJson.parseToJsonElement(text).jsonObject
-    val template = root["tiles"]?.jsonArray?.firstOrNull()?.jsonPrimitive?.contentOrNull ?: return null
-    TileSource.Vector(template, root["maxzoom"]?.jsonPrimitive?.intOrNull ?: 14)
+    val root = lenientJson.parseToJsonElement(text).jsonObject
+    val template = root.strings("tiles").firstOrNull() ?: return null
+    TileSource.Vector(template, root.int("maxzoom") ?: 14)
 }.getOrNull()

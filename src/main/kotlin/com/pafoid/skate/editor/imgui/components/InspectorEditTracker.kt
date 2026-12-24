@@ -6,6 +6,7 @@ import com.pafoid.skate.editor.systems.CommandClock
 import com.pafoid.skate.engine.ecs.components.AiComponent
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.CameraFocusComponent
+import com.pafoid.skate.engine.ecs.components.ClothComponent
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.EquipmentComponent
 import com.pafoid.skate.engine.ecs.components.FoliageComponent
@@ -97,6 +98,7 @@ class InspectorEditTracker(private val clock: () -> Long = { CommandClock.value 
             EquipmentComponent::class.java,
             // The Enemy AI inspector replaces its nested tuning (a profile) in place
             AiComponent::class.java,
+            ClothComponent::class.java,
         )
 
         val shared = InspectorEditTracker()

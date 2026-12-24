@@ -229,25 +229,37 @@ object StructuredFields {
         }
     }
 
+    fun fields(engine: Engine, target: Any, names: Set<String>) {
+        FieldKind.nestedFields(target.javaClass).filter { it.name in names }.forEach { nestedField(engine, target, it) }
+    }
+
     private fun nestedFields(engine: Engine, type: Class<*>, target: Any) {
-        for (f in FieldKind.nestedFields(type)) {
-            f.isAccessible = true
-            val labelKey = labelKey(type.simpleName, f.name)
-            val label = engine.stringManager.getString(labelKey)
-            // A Kotlin `val` scalar cannot change; vectors, lists, maps and objects are edited in place.
-            val readOnly = Modifier.isFinal(f.modifiers) && FieldKind.of(f.genericType).let {
-                it is FieldKind.IntField || it is FieldKind.LongField || it is FieldKind.DoubleField || it is FieldKind.FloatField || it is FieldKind.BoolField ||
-                    it is FieldKind.TextField || it is FieldKind.EnumValue
-            }
-            ImGui.pushID(f.name)
-            if (readOnly) ImGui.beginDisabled()
-            if (!readOnly && f.type == String::class.java && StringFields.isGameObjectRef(f)) {
-                objectRef(engine, f.name, label, labelKey + Tooltips.SUFFIX, f.get(target) as String?) { f.set(target, it) }
-            } else {
-                value(engine, f.name, label, labelKey + Tooltips.SUFFIX, f.genericType, f.get(target), FieldRange.of(f), FieldKind.isColorName(f.name)) { f.set(target, it) }
-            }
-            if (readOnly) ImGui.endDisabled()
-            ImGui.popID()
+        for (f in FieldKind.nestedFields(type)) nestedField(engine, target, f, type)
+    }
+
+    private fun nestedField(engine: Engine, target: Any, f: Field, type: Class<*> = target.javaClass) {
+        f.isAccessible = true
+        val labelKey = labelKey(type.simpleName, f.name)
+        val label = engine.stringManager.getString(labelKey)
+        val tooltip = labelKey + Tooltips.SUFFIX
+        val readOnly = Modifier.isFinal(f.modifiers) && isScalar(FieldKind.of(f.genericType))
+        ImGui.pushID(f.name)
+        if (readOnly) ImGui.beginDisabled()
+        if (!readOnly && f.type == String::class.java && StringFields.isGameObjectRef(f)) {
+            objectRef(engine, f.name, label, tooltip, f.get(target) as String?) { f.set(target, it) }
+        } else {
+            val color = FieldKind.isColorName(f.name)
+            val range = FieldRange.of(f)
+            value(engine, f.name, label, tooltip, f.genericType, f.get(target), range, color) { f.set(target, it) }
         }
+        if (readOnly) ImGui.endDisabled()
+        ImGui.popID()
+    }
+
+    private fun isScalar(kind: FieldKind): Boolean = when (kind) {
+        FieldKind.IntField, FieldKind.LongField, FieldKind.DoubleField, FieldKind.FloatField, FieldKind.BoolField,
+        FieldKind.TextField, is FieldKind.EnumValue,
+        -> true
+        else -> false
     }
 }

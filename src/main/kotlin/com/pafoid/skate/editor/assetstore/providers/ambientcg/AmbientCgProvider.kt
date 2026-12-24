@@ -21,20 +21,19 @@ import com.pafoid.skate.editor.assetstore.StorePaths
 import com.pafoid.skate.editor.assetstore.StoreQuery
 import com.pafoid.skate.editor.assetstore.StoreVariant
 import com.pafoid.skate.editor.assetstore.StoreZip
-import com.pafoid.skate.editor.assetstore.providers.array
 import com.pafoid.skate.editor.assetstore.providers.getOk
-import com.pafoid.skate.editor.assetstore.providers.int
-import com.pafoid.skate.editor.assetstore.providers.long
-import com.pafoid.skate.editor.assetstore.providers.obj
-import com.pafoid.skate.editor.assetstore.providers.storeJson
-import com.pafoid.skate.editor.assetstore.providers.string
-import com.pafoid.skate.editor.assetstore.providers.strings
+import com.pafoid.skate.engine.assets.serialization.array
+import com.pafoid.skate.engine.assets.serialization.int
+import com.pafoid.skate.engine.assets.serialization.lenientJson
+import com.pafoid.skate.engine.assets.serialization.long
+import com.pafoid.skate.engine.assets.serialization.obj
+import com.pafoid.skate.engine.assets.serialization.string
+import com.pafoid.skate.engine.assets.serialization.strings
+import com.pafoid.skate.engine.assets.serialization.textOrNull
 import com.pafoid.skate.engine.render.material.MaterialSchema
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
 import java.io.File
 import java.io.IOException
 import java.net.URLEncoder
@@ -42,7 +41,7 @@ import java.net.URLEncoder
 class AmbientCgProvider(
     private val http: StoreHttp,
     private val apiBase: String = API_BASE,
-    private val json: Json = storeJson,
+    private val json: Json = lenientJson,
 ) : AssetStoreProvider {
     override val id = ID
     override val displayNameKey = "assetstore.provider.ambientcg"
@@ -129,7 +128,7 @@ class AmbientCgProvider(
             ref = StoreAssetRef(ID, sourceId),
             title = asset.string("title") ?: sourceId,
             kind = StoreAssetKind.TEXTURE_SET,
-            thumbnailUrl = thumbs?.string(THUMBNAIL) ?: thumbs?.values?.firstNotNullOfOrNull { (it as? JsonPrimitive)?.contentOrNull },
+            thumbnailUrl = thumbs?.string(THUMBNAIL) ?: thumbs?.values?.firstNotNullOfOrNull { it.textOrNull() },
             license = LicenseCatalog.CC0,
             authors = listOf(AUTHOR),
         )

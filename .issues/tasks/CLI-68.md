@@ -1,6 +1,6 @@
 id: CLI-68
 title: Running a project leaves .lwjgl/ in its folder
-status: doing
+status: done
 priority: P2
 assignee: skate-cli
 deps: 
