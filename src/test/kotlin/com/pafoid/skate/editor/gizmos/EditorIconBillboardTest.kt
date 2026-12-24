@@ -58,7 +58,6 @@ class EditorIconBillboardTest {
             assertTrue(basis.right.equals(fromView.right, 1e-5f))
             assertTrue(basis.up.equals(fromView.up, 1e-5f))
             assertTrue(basis.forward.equals(fromView.forward, 1e-5f))
-            // The camera looks down -Z of its view: forward maps to (0, 0, -1) in view space.
             val f = view(rot, Vector3f()).transformDirection(Vector3f(basis.forward))
             assertTrue(f.equals(Vector3f(0f, 0f, -1f), 1e-5f), "forward for $rot was $f")
         }
@@ -68,7 +67,6 @@ class EditorIconBillboardTest {
     fun ViewDepth_IsDistanceAlongForwardNotStraightLine() {
         val forward = Vector3f(0f, 0f, -1f)
         assertEquals(10f, EditorVisuals.viewDepth(Vector3f(), forward, Vector3f(5f, 3f, -10f)), 1e-5f)
-        // Behind the camera clamps to the minimum depth instead of going negative.
         assertEquals(0.1f, EditorVisuals.viewDepth(Vector3f(), forward, Vector3f(0f, 0f, 4f), 0.1f), 1e-6f)
     }
 
@@ -100,13 +98,11 @@ class EditorIconBillboardTest {
     fun Icons_ScreenHeightIsTheConfiguredFractionOfTheViewport() {
         val pts = projectedIcon(Vector3f(10f, 40f, 0f), Vector3f(0f, 0f, 0f), Vector3f(-20f, -5f, -30f), false)
         val heightPx = pts.maxOf { it.second } - pts.minOf { it.second }
-        // Light icon spans [-size, size] vertically: two icon sizes, each `fraction` of the viewport height.
         assertEquals(2f * fraction * height, heightPx, 0.5f)
     }
 
     @Test
     fun StraightLineDistance_WouldGrowIconsAtScreenEdges() {
-        // Regression guard for the old sizing: the same icon off-centre is farther than it is deep.
         val forward = Vector3f(0f, 0f, -1f)
         val offCentre = Vector3f(8f, 0f, -10f)
         assertTrue(Vector3f().distance(offCentre) > EditorVisuals.viewDepth(Vector3f(), forward, offCentre) * 1.2f)

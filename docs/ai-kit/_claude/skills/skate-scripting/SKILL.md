@@ -57,6 +57,7 @@ component, so a designer tunes it without touching code:
 
 Types: `String`, `Float`, `Int`, `Bool`. Read with `ctx.properties["speed"]?.toFloatOrNull() ?: 5f`. Set from the
 command line with `script.editProperties` (values are strings, the whole set).
+`ctx.properties` already holds the `@param` default when the scene stores no value: change that default, not the `?: 5f`.
 
 ## Worked example: collect coins, keep score
 

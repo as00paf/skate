@@ -189,7 +189,7 @@ object RacingTemplate : ProjectTemplate {
     override val category = TemplateCategory.SAMPLE
     override val icon = Icons.CLOCK
     override val sceneNames = listOf(SCENE_NAME)
-    override val pauseMenu = TemplatePauseMenu.ARCADE
+    override val pauseMenu = TemplatePauseMenu.CHASE_CAMERA
 
     override val instructions = TemplateInstructions(
         "Drive three laps through the yellow gates, fast",
@@ -329,6 +329,9 @@ object RacingTemplate : ProjectTemplate {
                     it.usePlayerPresets = false
                     it.autoAlignDelay = 0f
                     it.autoAlignSharpness = 4f
+                    it.maxTrail = 0.5f
+                    it.speedFov = 13f
+                    it.lookAhead = 0.6f
                 })
         )
         scene.children.add(hud())

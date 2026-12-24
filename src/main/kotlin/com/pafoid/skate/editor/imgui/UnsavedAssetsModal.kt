@@ -14,7 +14,7 @@ class UnsavedAssetsModal(strings: StringManager, private val guard: CloseGuard) 
     override fun content() {
         val target = guard.pending ?: return
         ImGui.pushTextWrapPos(ImGui.getFontSize() * 30f)
-        ImGui.textWrapped(strings.getString(if (target == CloseTarget.EDITOR) "dialog.unsaved_assets.message_editor" else "dialog.unsaved_assets.message_project"))
+        ImGui.textWrapped(strings.getString(messageKey(target)))
         ImGui.popTextWrapPos()
         ImGui.spacing()
         val failed = guard.failed.map { it.kind to it.id }.toSet()
@@ -30,15 +30,32 @@ class UnsavedAssetsModal(strings: StringManager, private val guard: CloseGuard) 
         if (guard.failed.isNotEmpty()) {
             ImGui.spacing()
             ImGui.pushTextWrapPos(ImGui.getFontSize() * 30f)
-            MImGui.errorText(strings.getString("dialog.unsaved_assets.save_failed"))
+            MImGui.errorText(strings.getString(saveFailedKey(target)))
             ImGui.popTextWrapPos()
         }
     }
 
-    override fun buttons() = listOf(
+    private fun messageKey(target: CloseTarget) = when (target) {
+        CloseTarget.EDITOR -> "dialog.unsaved_assets.message_editor"
+        CloseTarget.PROJECT -> "dialog.unsaved_assets.message_project"
+        CloseTarget.EXPORT -> "dialog.unsaved_assets.message_export"
+    }
+
+    private fun saveFailedKey(target: CloseTarget) = when (target) {
+        CloseTarget.EXPORT -> "dialog.unsaved_assets.save_failed_export"
+        else -> "dialog.unsaved_assets.save_failed"
+    }
+
+    override fun buttons() = if (guard.pending == CloseTarget.EXPORT) {
+        buttons("btn.unsaved_assets.export_without", "btn.unsaved_assets.save_and_export")
+    } else {
+        buttons("btn.unsaved_assets.discard", "btn.unsaved_assets.save_all")
+    }
+
+    private fun buttons(withoutSavingKey: String, saveKey: String) = listOf(
         FooterButton("btn.cancel", FooterButton.Role.CANCEL) { guard.cancel() },
-        FooterButton("btn.unsaved_assets.discard", FooterButton.Role.SECONDARY) { guard.discard() },
-        FooterButton("btn.unsaved_assets.save_all", FooterButton.Role.PRIMARY, closes = false) {
+        FooterButton(withoutSavingKey, FooterButton.Role.SECONDARY) { guard.discard() },
+        FooterButton(saveKey, FooterButton.Role.PRIMARY, closes = false) {
             if (guard.saveAll()) ImGui.closeCurrentPopup()
         },
     )

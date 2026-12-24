@@ -8,6 +8,7 @@ import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.ui.handlers.EditorSceneRig
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -54,13 +55,13 @@ class ErrorReportingTest {
 
         assertFalse(projects.hasProject())
         assertEquals("error.open_project.title", shown.single().titleKey)
-        assertTrue(shown.single().detail!!.contains("Broken.skateproject"), shown.single().detail)
+        assertTrue(shown.single().detail.orFail().contains("Broken.skateproject"), shown.single().detail)
     }
 
     @Test
     fun OpenMissingProject_ShowsTheError() {
         undo.executeCommand(OpenProjectFileCommand(projects, File(dir, "Gone.skateproject")))
-        assertTrue(shown.single().detail!!.startsWith("File not found"), shown.single().detail)
+        assertTrue(shown.single().detail.orFail().startsWith("File not found"), shown.single().detail)
     }
 
     @Test

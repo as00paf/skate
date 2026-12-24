@@ -32,6 +32,8 @@ import com.pafoid.skate.editor.scripting.TokenKind
 import com.pafoid.skate.editor.scripting.gutterMarkers
 import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.editor.systems.UnsavedAsset
+import com.pafoid.skate.editor.systems.UnsavedKind
 import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.actions.ScriptEditorControls
 import com.pafoid.skate.engine.core.Engine
@@ -63,6 +65,7 @@ class ScriptEditorWindow(
     private val engine: Engine,
     private val projectManager: ProjectManager,
     private val settingsManager: EditorSettingsManager,
+    private val tabs: ScriptTabs = ScriptTabs(),
 ) : EditorWindow(NAME, true) {
     override val icon = Icons.EDIT
     override val relatedWindows = listOf("window.project", "window.console")
@@ -70,7 +73,6 @@ class ScriptEditorWindow(
     private val strings = engine.stringManager
     private val events = engine.eventSystem
 
-    private val tabs = ScriptTabs()
     private val active: ScriptDocument? get() = tabs.active
 
     private var findOpen = false
@@ -270,7 +272,9 @@ class ScriptEditorWindow(
     }
 
     private fun toolbar() {
-        if (strings.tipped(ImGui.button(strings.getString("btn.script_editor.save")), "btn.script_editor.save")) save()
+        if (strings.tipped(ImGui.button(strings.getString("btn.script_editor.save")), "btn.script_editor.save")) {
+            active?.let(::save)
+        }
         ImGui.sameLine()
         if (strings.tipped(ImGui.button(strings.getString("btn.script_editor.check")), "btn.script_editor.check")) check(active)
         ImGui.sameLine()
@@ -326,8 +330,7 @@ class ScriptEditorWindow(
         } else {
             ImGui.text(strings.getString("lbl.script_editor.unsaved_message", doc.name))
             if (strings.tipped(ImGui.button(strings.getString("btn.script_editor.discard")), "btn.script_editor.discard")) {
-                if (bufferOwner === doc) bufferOwner = null
-                tabs.discardPending()
+                discard(doc)
                 ImGui.closeCurrentPopup()
             }
             ImGui.sameLine()
@@ -379,7 +382,7 @@ class ScriptEditorWindow(
 
     private fun setText(doc: ScriptDocument, text: String) {
         doc.edit(text)
-        buffer.set(text)
+        buffer.set(text, true)
         bufferOwner = doc
     }
 
@@ -454,11 +457,25 @@ class ScriptEditorWindow(
         ImGui.endPopup()
     }
 
-    private fun save() {
-        val doc = active ?: return
+    fun unsavedAssets(): List<UnsavedAsset> {
+        active?.let(::syncBuffer)
+        return tabs.documents.filter { it.isDirty }.map { doc ->
+            UnsavedAsset(
+                UnsavedKind.SCRIPT, doc.file.absolutePath, doc.name,
+                save = { save(doc) }, discard = { discard(doc) },
+            )
+        }
+    }
+
+    private fun save(doc: ScriptDocument) {
         syncBuffer(doc)
         write(doc.file, doc.text)
         check(doc)
+    }
+
+    private fun discard(doc: ScriptDocument) {
+        if (bufferOwner === doc) bufferOwner = null
+        tabs.discard(doc)
     }
 
     internal fun write(file: File, text: String): Boolean {
@@ -511,7 +528,7 @@ class ScriptEditorWindow(
 
     private fun editor(doc: ScriptDocument) {
         if (bufferOwner !== doc) {
-            buffer.set(doc.text)
+            buffer.set(doc.text, true)
             bufferOwner = doc
             cursorPos = 0
         }
@@ -621,7 +638,7 @@ class ScriptEditorWindow(
 
         if (ImGui.isWindowFocused(imgui.flag.ImGuiFocusedFlags.RootAndChildWindows)) {
             EditorFocus.claim(EditorShortcuts.SAVE_SCENE.combo(), EditorShortcuts.SAVE_SCENE_AS.combo())
-            if (ImGui.getIO().keyCtrl && ImGui.isKeyPressed(ImGuiKey.S, false)) save()
+            if (ImGui.getIO().keyCtrl && ImGui.isKeyPressed(ImGuiKey.S, false)) save(doc)
         }
     }
 
@@ -691,7 +708,7 @@ class ScriptEditorWindow(
         while (active.selected != index) active.move(1)
         val edit = active.accept(cursorPos) ?: return
         val updated = edit.apply(doc.text)
-        buffer.set(updated)
+        buffer.set(updated, true)
         doc.edit(updated)
         pendingCaret = edit.caretAfter
         refocus = true

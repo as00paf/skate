@@ -9,10 +9,6 @@ import imgui.ImGui
 
 private const val FOLLOW = "component.FollowCameraComponent"
 
-/**
- * How the follow camera's settings are grouped in its inspector, free of ImGui so it is tested: seven sections, each
- * with an optional switch whose dependent fields are greyed out while it is off.
- */
 object FollowCameraSections {
 
     class Section(val key: String, val fields: List<String>, val switch: String? = null, val dependents: Set<String> = emptySet())
@@ -37,7 +33,6 @@ object FollowCameraSections {
         ),
         Section("speed", listOf("speedFov", "speedFovAt", "lookAhead", "lookAheadMax")),
         Section("shake", listOf("shakeDecay", "shakeMaxOffset", "shakeMaxRoll", "shakeFrequency", "impactShakeImpulse", "impactShake")),
-        // The surface band, the swim pivot and the underwater pitch range.
         Section("water", listOf("waterBand", "swimPivotHeight", "underwaterMinPitch", "underwaterMaxPitch")),
     )
 
@@ -54,17 +49,11 @@ object FollowCameraSections {
         }
     }
 
-    /** The "Test shake" button works only where `FollowCameraSystem` runs the camera: in Play. */
     fun canTestShake(playing: Boolean): Boolean = playing
 
-    /** What "Test shake" does: an impact's worth of trauma, the same kick a hard hit on the target gives. */
     fun testShake(camera: FollowCameraComponent) = camera.shake(camera.impactShake)
 }
 
-/**
- * FollowCameraComponent inspector: the generic rows grouped into [FollowCameraSections], with the fields
- * of a switched-off option (player presets, auto align, spring-arm collision) greyed out.
- */
 fun FollowCameraComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
     val all = FollowCameraSections.fields.toSet()
@@ -79,7 +68,6 @@ fun FollowCameraComponent.imgui(engine: Engine) {
         }
         if (section.key == "shake") shakeRows(engine)
     }
-    // Anything added to the component later and not yet in a section is still shown.
     reflectedImgui(engine, skip = all)
 }
 

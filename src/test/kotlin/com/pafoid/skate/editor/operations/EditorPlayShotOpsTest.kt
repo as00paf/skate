@@ -24,7 +24,6 @@ import org.junit.jupiter.api.TestInstance
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
-/** editor.play and editor.shot, and the CLI-49 acceptance script, on a headless session with a fake render host. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class EditorPlayShotOpsTest {
     private val dir = createTempDirectory("skate-editor-play-shot").toFile()
