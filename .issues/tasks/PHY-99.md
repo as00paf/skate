@@ -1,6 +1,6 @@
 id: PHY-99
 title: Convex hulls are padded by 4 cm, so boards and feet float above every ramp
-status: doing
+status: done
 priority: P1
 assignee: skate-physics
 deps: GPL-137
