@@ -1,8 +1,16 @@
 package com.pafoid.skate.editor.commands.project
 
+import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.project.Project
 import java.io.File
+
+fun ProjectManager.changeSceneList(edit: (Project) -> Unit) {
+    val project = currentProject ?: return
+    val before = ProjectSceneList.State.of(project)
+    edit(project)
+    if (ProjectSceneList.State.of(project) != before) saveSceneList()
+}
 
 object ProjectSceneList {
     data class State(val scenes: List<String>, val defaultScene: String, val testScenes: List<String> = emptyList()) {

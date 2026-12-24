@@ -8,7 +8,7 @@ L'export rassemble les scènes et ressources dont votre jeu a besoin, les met da
 
 Il y a deux cibles :
 
-- **Build Windows** : un dossier de jeu complet que vous pouvez zipper et partager. Il a besoin du programme du jeu (le **jar du jeu**). Si la fenêtre ne le trouve pas, lancez `gradlew gameJar` (par exemple depuis le [Shell](shell.md)) ou choisissez un jar vous-même.
+- **Build Windows** : un dossier de jeu complet que vous pouvez zipper et partager. Il a besoin du programme du jeu (le **jar du jeu**). Si la fenêtre ne le trouve pas, lancez `gradlew gameJar` dans le dossier du code source du moteur ou choisissez un jar vous-même.
 - **Pack de ressources seul** : seulement `game.bin` et `manifest.json`, pour un programme de jeu existant.
 
 ## Comment l'utiliser
@@ -21,7 +21,7 @@ Il y a deux cibles :
    - **Ressources référencées seulement** laisse de côté les fichiers qu'aucune scène, aucun préfab ni aucun réglage n'utilise.
    - **Inclure l'export vidéo** (Windows, Linux et macOS) livre le programme FFmpeg et sa licence, pour que les joueurs enregistrent leurs replays en vidéos MP4. Sans lui, leurs vidéos sont de gros fichiers `.avi`. Si l'éditeur ne trouve pas de build FFmpeg, l'export indique où il a cherché.
 5. Choisissez le **Dossier de sortie**, ou cliquez sur **Par défaut**. Ne choisissez pas le dossier du projet lui-même.
-6. Cliquez sur **Exporter** et attendez la fin des étapes : enregistrement, collecte, empaquetage, vérification et copie.
+6. Cliquez sur **Exporter** et attendez la fin des étapes : enregistrement, collecte, empaquetage, vérification et copie. **Annuler** (ou Échap) arrête l'export ; un export précédent dans le même dossier fonctionne toujours.
 7. Une fois fini, cliquez sur **Ouvrir le dossier** pour voir le résultat. Double-cliquez sur le `.exe` pour jouer. Un build Debug contient aussi `run-debug.bat`, qui garde la console ouverte si le jeu plante.
 
 Le `.exe` est créé avec `jpackage`, fourni avec un JDK 17 ou plus récent. Si l'éditeur tourne sur un Java qui ne l'a pas, faites pointer `JAVA_HOME` vers un JDK : en attendant, l'export affiche un avertissement et écrit `run-game.bat` à la place, ce qui demande Java sur la machine du joueur.
@@ -33,5 +33,5 @@ Si l'export échoue, la fenêtre explique pourquoi et quoi faire. **Retour aux o
 ## Fenêtres liées
 
 - [Paramètres du projet](project_settings.md) : scène de démarrage, moteur graphique et qualité.
-- [Shell](shell.md) : lancer `gradlew gameJar` ou la CLI Skate.
+- [Shell](shell.md) : vérifier ou empaqueter le projet avec la CLI Skate.
 - [Console](console.md) : les détails d'un export qui a échoué.

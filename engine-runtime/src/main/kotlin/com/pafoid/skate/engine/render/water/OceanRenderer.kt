@@ -88,9 +88,10 @@ class OceanRenderer(private val device: () -> RhiDevice = RhiContext::require) {
         shader.uploadFloat(Uniforms.OCEAN_SEA_LEVEL, ocean.seaLevel)
         shader.uploadVec3f(Uniforms.OCEAN_CAMERA, cameraPosition)
         uploadMask(shader, runtime, ocean.shoalingDepth)
-        shader.uploadFloat(Uniforms.OCEAN_SHOALING, ocean.shoalingDepth)
-        shader.uploadFloat(Uniforms.OCEAN_BREAK_DEPTH, breakingDepth(waves.totalAmplitude))
-        uploadCuts(shader, cuts)
+        val breaking = breakingDepth(waves.totalAmplitude)
+        val cutCount = minOf(cuts.size, MAX_CUTS)
+        shader.uploadVec4f(Uniforms.OCEAN_PARAMS, vec4.set(ocean.shoalingDepth, breaking, cutCount.toFloat(), 0f))
+        uploadCuts(shader, cuts, cutCount)
 
         val seaLevel = ocean.seaLevel
         OceanMeshBuilder.place(cameraPosition.x, cameraPosition.y, cameraPosition.z, seaLevel, ocean.quadSize.coerceAtLeast(OceanComponent.MIN_QUAD_SIZE), placement)
@@ -170,10 +171,8 @@ class OceanRenderer(private val device: () -> RhiDevice = RhiContext::require) {
         }
     }
 
-    private fun uploadCuts(shader: Shader, cuts: List<Cut>) {
-        val n = minOf(cuts.size, MAX_CUTS)
-        shader.uploadInt(Uniforms.OCEAN_CUT_COUNT, n)
-        for (i in 0 until n) {
+    private fun uploadCuts(shader: Shader, cuts: List<Cut>, count: Int) {
+        for (i in 0 until count) {
             val c = cuts[i]
             shader.uploadVec4f(Uniforms.OCEAN_CUT_A[i], vec4.set(c.centerX, c.centerZ, c.halfX, c.halfZ))
             shader.uploadVec4f(Uniforms.OCEAN_CUT_B[i], vec4.set(cos(c.yaw), sin(c.yaw), 0f, 0f))

@@ -8,6 +8,8 @@ import com.pafoid.skate.engine.render.rhi.Wrap
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -96,6 +98,20 @@ class CloudTexturesTest {
         assertEquals(0.5f, t.fade(), 1e-6f)
         now += 5_000_000_000L
         assertEquals(1f, t.fade())
+    }
+
+    @Test
+    fun Settled_WaitsForTheWantedSeed_AndSkipsTheFade() {
+        val scope = CoroutineScope(Dispatchers.Default)
+        val t = CloudTextures(scope, { device }, { now }, weatherSize = 8, detailSize = 8)
+        t.settled = true
+        assertTrue(t.request(1))
+        assertEquals(1f, t.fade())
+        assertTrue(t.request(2))
+        assertEquals(2, t.seed, "not the old seed's textures")
+        t.settled = false
+        assertEquals(0f, t.fade(), "a live view still fades in")
+        t.destroy()
     }
 
     @Test

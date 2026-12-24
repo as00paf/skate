@@ -5,6 +5,7 @@ import com.pafoid.skate.editor.commands.project.ProjectSceneList
 import com.pafoid.skate.editor.commands.project.SetSceneTestFlagCommand
 import com.pafoid.skate.editor.commands.project.TestScenes
 import com.pafoid.skate.editor.settings.EditorSettings
+import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.utils.BuildMode
 import com.pafoid.skate.engine.utils.ExportArt
@@ -15,6 +16,9 @@ import com.pafoid.skate.engine.utils.ExportStep
 import com.pafoid.skate.engine.utils.ExportTarget
 import com.pafoid.skate.engine.utils.GameLauncher
 import com.pafoid.skate.testing.orFail
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -67,11 +71,15 @@ class ExportWizardTest {
         assertFalse(w.isTestScene(w.defaultScene))
     }
 
+    private fun projects(open: Project) =
+        mockk<ProjectManager>(relaxed = true).also { every { it.currentProject } returns open }
+
     @Test
-    fun ExportWizard_DuplicateAsTestAddsAFlaggedCopyThatUndoRemoves() {
+    fun ExportWizard_DuplicateAsTestAddsAFlaggedCopy() {
         val p = project()
         val main = File(p.defaultScene)
-        val command = DuplicateSceneAsTestCommand(p, main)
+        main.writeText("{}")
+        val command = DuplicateSceneAsTestCommand(projects(p), main, Json)
         command.execute()
         val copy = command.copy.orFail()
         assertEquals("Main_Test.scene", copy.name)
@@ -79,17 +87,13 @@ class ExportWizardTest {
         assertTrue(ProjectSceneList.lists(p, copy))
         assertTrue(TestScenes.isTest(p, copy))
         assertFalse(TestScenes.isTest(p, main))
-        command.undo()
-        assertFalse(copy.exists())
-        assertFalse(ProjectSceneList.lists(p, copy))
-        assertTrue(p.testScenes.isEmpty())
     }
 
     @Test
     fun ExportWizard_TestFlagFollowsRemoveAndUndo() {
         val p = project()
         val main = File(p.defaultScene)
-        val flag = SetSceneTestFlagCommand(p, main, true)
+        val flag = SetSceneTestFlagCommand(projects(p), main, true)
         flag.execute()
         assertTrue(TestScenes.isTest(p, main))
         flag.undo()

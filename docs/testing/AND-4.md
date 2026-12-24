@@ -25,12 +25,11 @@ real game's APK. Here only the test APK carries them.
 
 2. `tools/herdr/build.sh android device --tests com.pafoid.skate.android.ShowcaseScriptsTest`
    Expected: exit 0, `tests: 1 run, 0 failures`. The job's `log.txt` shows `Showcase pack: ... KiB` and then
-   `Dexed 4 scripts into ...\android\build\generated\showcasePack`. The test runs the showcase's default scene's five
-   scripts for three frames: the four Kotlin ones from dex (`ShowcaseSeed`, `ShowcaseInput`, `ShowcaseVehicle`,
-   `instructions`) and the Lua picker through LuaJ, with no script error.
+   `Dexed <n> scripts into ...\android\build\generated\showcasePack`. The test runs the showcase's default scene's
+   scripts for three frames: the Kotlin ones from dex and the Lua ones through LuaJ, with no script error.
 3. `tools/herdr/build.sh android device --tests com.pafoid.skate.android.ShowcasePlayerTest`
    Expected: exit 0, `tests: 1 run, 0 failures`. The player now also waits until its own scripting system has loaded
-   the four Kotlin scripts from dex. In the job's `logcat.txt`, search for `Showcase`: `scene 'FeatureShowcase',
+   the scene's Kotlin scripts from dex. In the job's `logcat.txt`, search for `Showcase`: `scene 'FeatureShowcase',
    259 objects` and about 9,000 colours at start, as before AND-4.
 4. In the same `logcat.txt`, search for `can't load this type of class file` and for `Script`.
    Expected: no match for the first (before AND-4, ART rejected the JVM classes); no script error lines.

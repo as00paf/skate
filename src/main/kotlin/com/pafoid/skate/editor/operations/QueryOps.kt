@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.operations
 
+import com.pafoid.skate.editor.commands.project.ProjectSceneList
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
@@ -39,12 +40,18 @@ object QueryOps {
         }
     }
 
-    val sceneList = object : Operation<Unit>("scene.list", "The project's scenes with their root entity counts", OpKind.QUERY) {
+    val sceneList = object : Operation<Unit>("scene.list", "The project's scenes with their files and root entity counts", OpKind.QUERY) {
         override fun parse(args: OpArgs) = Unit
         override fun run(session: EditorSession, args: Unit) = OpResult.Ok(buildJsonObject {
             put("default", sceneName(session.project.defaultScene))
             putJsonArray("scenes") {
-                session.scenes.forEach { s -> add(buildJsonObject { put("name", s.name); put("rootEntities", s.children.size) }) }
+                session.scenes.forEach { s ->
+                    add(buildJsonObject {
+                        put("name", s.name)
+                        s.sourceFile?.let { put("file", projectPath(it.path, session.projectFile.parentFile)) }
+                        put("rootEntities", s.children.size)
+                    })
+                }
             }
         })
     }
@@ -274,8 +281,11 @@ object QueryOps {
 
     fun defaultScene(session: EditorSession): Scene {
         val scenes = session.scenes.ifEmpty { throw OpFailure("The project has no open scenes") }
-        val name = sceneName(session.project.defaultScene)
-        return scenes.firstOrNull { it.name == name } ?: scenes.first()
+        val stored = session.project.defaultScene
+        val file = ProjectSceneList.resolve(stored, session.project.getProjectDirectory()).absoluteFile.normalize()
+        return scenes.firstOrNull { it.sourceFile == file }
+            ?: scenes.firstOrNull { it.name == sceneName(stored) }
+            ?: scenes.first()
     }
 
     fun projectPath(path: String, root: File?): String =

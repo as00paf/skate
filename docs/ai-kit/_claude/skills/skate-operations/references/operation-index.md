@@ -157,19 +157,19 @@
 | `scene.alignAlongPath` | edit | skate-scenes | Spreads the objects, in the given order, at equal distances along the polyline through the points (first object on the first point, last on the last); one undo step |
 | `scene.array` | edit | skate-scenes | Array: count copies of each object (children and components included), each one step further than the last, under the original's parent; one undo step |
 | `scene.capture` | file, needs display | skate-scenes, skate-testing | Renders still frames of a scene copy as the game draws them (game camera, game UI, no editor overlays) and writes PNGs; the MCP tool returns the image (the contact sheet when there are several shots) |
-| `scene.create` | edit | skate-scenes | Creates a scene file in the project's scenes folder, adds it to the project's scene list and opens it |
+| `scene.create` | file | skate-scenes | Creates a scene file in the project's scenes folder, adds it to the project's scene list and opens it |
 | `scene.delete` | file | skate-scenes | Deletes an open scene, its file and its entry in the project's scene list (not the last open scene) |
 | `scene.dropToSurface` | edit | skate-scenes | Moves each object straight down (or up, when sunk in) until its bottom rests on the first renderable or box collider under it, keeping its rotation; one undo step |
 | `scene.duplicateAsTest` | file | skate-scenes | Saves an open scene and copies its file as <name>_Test, listed in the project and flagged as a test scene (exports leave it out); returns the copy's file |
 | `scene.entities` | query | skate-scenes | A scene's entity tree with each entity's path and component types |
-| `scene.list` | query | skate-scenes | The project's scenes with their root entity counts |
+| `scene.list` | query | skate-scenes | The project's scenes with their files and root entity counts |
 | `scene.record` | file, needs display | skate-scenes, skate-testing | Records a video of a scene copy, rendered offline at a fixed step (the same on any machine; no audio): a numbered PNG sequence, a contact sheet of frames spread over the clip (the MCP tool returns it as an image) and, with ffmpeg on the PATH, an H.264 mp4; without ffmpeg the frames and the sheet are kept and the result says why there is no mp4 |
 | `scene.rename` | edit | skate-scenes | Renames an open scene, its file and its entry in the project's scene list |
 | `scene.run` | query | skate-scenes, skate-online, skate-testing | Plays a copy of a scene headless for some frames as the game does (physics, gameplay systems and scripts) and reports engine stats and the end position of tracked entities; fails when the game's code (Code/) or a script does not compile or throws |
 | `scene.save` | file | skate-scenes | Writes one open scene (or prefab) to its file |
 | `scene.saveAs` | file | skate-scenes | Writes an open scene to another .scene file and renames the scene after it; a file in the scenes folder joins the project's scene list; test flags it as a test scene, which exports leave out |
 | `script.editProperties` | edit | skate-scripting | A Script component's parameters (the whole set; values are strings) |
-| `script.save` | edit | skate-scripting | Writes a script file (creates it and its folders when missing) |
+| `script.save` | file | skate-scripting | Writes a script file (creates it and its folders when missing) |
 | `script.setPath` | edit | skate-scripting | The script file a Script component runs |
 | `shop.define` | edit | skate-scenes | Replaces the game's shops with a whole set ({"shops": [...]}, as the .shops file holds it) and writes the file; refused when invalid; one undo step |
 | `shop.list` | query | skate-scenes | The game's shops with their entries: item, price, stock left and sell-back share |

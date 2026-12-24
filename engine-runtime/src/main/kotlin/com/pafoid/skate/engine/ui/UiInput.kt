@@ -60,6 +60,13 @@ class UiInputFrame(
     var gamepad: Boolean = false
         private set
 
+    /** True when the pointer is a finger, which is over a widget only while it is down. */
+    var touch: Boolean = false
+        private set
+
+    /** Sets [touch]; returns the frame. */
+    fun withTouch(touch: Boolean) = apply { this.touch = touch }
+
     /** Sets the text-input part of this frame; returns the frame. */
     fun withText(typed: String = this.typed, erase: Boolean = this.erase, gamepad: Boolean = this.gamepad) = apply {
         this.typed = typed
@@ -78,8 +85,8 @@ fun interface UiInputSource {
 /** GLFW key code of Backspace. */
 const val UI_KEY_BACKSPACE = 259
 
-/** Pointer sample in UI render-target pixels (top-left origin), and the left button. */
-data class UiPointer(val x: Float, val y: Float, val down: Boolean)
+/** Pointer sample in UI render-target pixels (top-left origin), and the left button; [touch] when it is a finger. */
+data class UiPointer(val x: Float, val y: Float, val down: Boolean, val touch: Boolean = false)
 
 /** Fires a held direction once, then again every [repeatInterval] after [initialDelay]. */
 class UiNavRepeater(private val initialDelay: Float = 0.4f, private val repeatInterval: Float = 0.12f) {
@@ -163,7 +170,9 @@ class ReaderUiInputSource(
     private val typed: () -> String = { "" },
     private val erase: () -> Boolean = { reader.wasKeyPressed(UI_KEY_BACKSPACE) },
     private val gamepad: () -> Boolean = { false },
-    private val pointer: () -> UiPointer = { UiPointer(reader.mouseX(), reader.mouseY(), reader.isMouseButtonDown(0)) },
+    private val pointer: () -> UiPointer = {
+        UiPointer(reader.mouseX(), reader.mouseY(), reader.isMouseButtonDown(0), reader.isPointerTouch())
+    },
 ) : UiInputSource {
     private val repeaters = UiDirection.values().associateWith { UiNavRepeater() }
     private var wasDown = false
@@ -190,7 +199,7 @@ class ReaderUiInputSource(
             next = reader.wasActionPressed(UiActions.NEXT),
             previous = reader.wasActionPressed(UiActions.PREVIOUS),
             scrollY = reader.scrollY(),
-        ).withText(typed(), erase(), gamepad())
+        ).withText(typed(), erase(), gamepad()).withTouch(p.touch)
         wasDown = down
         return frame
     }

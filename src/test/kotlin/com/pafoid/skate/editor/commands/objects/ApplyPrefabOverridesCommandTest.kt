@@ -94,6 +94,21 @@ class ApplyPrefabOverridesCommandTest {
     }
 
     @Test
+    fun Undo_KeepsAPrefabChangedSince() {
+        val s = setup()
+        val command = command(s.applying, listOf(scaleKey))
+        command.execute()
+        val edited = file.readText() + "\n"
+        file.writeText(edited)
+
+        command.undo()
+
+        assertEquals(edited, file.readText())
+        assertEquals(Vector3f(2f), s.follower.transform().scale, "the instances still match the prefab on disk")
+        assertEquals(listOf(file.name), command.keptFiles.map { it.name })
+    }
+
+    @Test
     fun ApplyAll_WritesEveryKeyAndLeavesNoOverride() {
         val s = setup()
 

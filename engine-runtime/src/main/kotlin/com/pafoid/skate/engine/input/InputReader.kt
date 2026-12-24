@@ -16,6 +16,10 @@ interface RawInput {
     /** Pointer in game render-target pixels (top-left origin, not clamped), the same pixel picking and runtime UI use. */
     fun mouseX(): Float
     fun mouseY(): Float
+
+    /** True when the pointer is a finger: once lifted, [mouseX] and [mouseY] only tell where it last was. */
+    fun isPointerTouch(): Boolean = false
+
     /** Cursor motion this frame in window (screen) units, unscaled by view or target size; for look sensitivity. */
     fun mouseDeltaX(): Float
     fun mouseDeltaY(): Float

@@ -27,6 +27,7 @@ import com.pafoid.skate.engine.assets.terrain.TerrainAssets
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.SceneWriter
 import com.pafoid.skate.engine.physics3d.CollisionMeshSource
 import com.pafoid.skate.engine.physics3d.CollisionMeshes
 import com.pafoid.skate.engine.physics3d.ModelCollisionMeshSource
@@ -38,6 +39,8 @@ import com.pafoid.skate.engine.utils.Atlas
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.ProjectCreator
 import kotlinx.coroutines.Job
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 import java.io.File
 
 class DecodedScenes(val scenes: List<Scene>, val failed: List<String>)
@@ -218,13 +221,13 @@ class ProjectManager(
         if (hasProject()) closeProject()
 
         currentProject = project
-        runtime.apply(project, packed = pack != null)
         isProjectDirty = false
 
         if (pack == null || assetAtlas == null || headerSize <= 0) {
+            runtime.apply(project, packed = pack != null)
             useProjectAssetSources()
             loadDefaultScenes(project, scenes)
-        } else if (!runtime.openPackedScene(project, pack, assetAtlas, headerSize)) {
+        } else if (!runtime.openPacked(project, pack, assetAtlas, headerSize)) {
             return false
         }
 
@@ -307,6 +310,7 @@ class ProjectManager(
             val file = File(path)
             try {
                 serializer.decodeFile<Scene?>(FileKind.SCENE, ConflictMarkers.requireClean(file.name, file.readText()))
+                    ?.also { it.sourceFile = file }
             } catch (e: Exception) {
                 failed += "${file.absolutePath}: ${e.message ?: e.javaClass.simpleName}"
                 null
@@ -331,12 +335,32 @@ class ProjectManager(
         return true
     }
 
+    fun saveSceneList(): Boolean {
+        val project = currentProject ?: return false
+        val serializer = engine.serializer
+        return runCatching {
+            val file = File(project.projectPath)
+            val encoded = serializer.encodeFile(FileKind.PROJECT, project)
+            val current = serializer.json.parseToJsonElement(encoded).jsonObject
+            val stored = serializer.migrations
+                .upgrade(FileKind.PROJECT, serializer.json.parseToJsonElement(file.readText()))
+            val merged = serializer.migrations
+                .stamp(FileKind.PROJECT, JsonObject(stored + current.filterKeys { it in SCENE_LIST_FIELDS }))
+            SceneWriter.writeAtomically(file, serializer.json.encodeToString(JsonObject.serializer(), merged))
+        }.onFailure {
+            isProjectDirty = true
+            logger.logEditor("Could not write the scene list to ${project.projectPath}: ${it.message}", LogLevel.WARN)
+        }.isSuccess
+    }
+
     fun getProjectDirectory(): File? {
         return currentProject?.getProjectDirectory()
     }
 
     fun hasProject(): Boolean = currentProject != null
 }
+
+private val SCENE_LIST_FIELDS = setOf("scenesPath", "defaultScene", "testScenes")
 
 internal fun editorCollisionMeshSource(registry: AssetRegistry, paths: AssetPaths) = ModelCollisionMeshSource(
     resolve = { ref -> registry.resolve(ref) ?: run { registry.scan(); registry.resolve(ref) } },

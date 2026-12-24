@@ -33,6 +33,8 @@ class ErrorDialog(eventSystem: EventSystem, strings: StringManager) : EditorModa
 
     override val wantsOpen: Boolean get() = queue.current != null
 
+    override val priority = ModalPriority.ERROR
+
     override fun content() {
         val error = queue.current ?: return
         ImGui.pushTextWrapPos(ImGui.getFontSize() * 40f)

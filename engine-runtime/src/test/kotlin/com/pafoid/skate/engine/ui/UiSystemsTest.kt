@@ -112,6 +112,7 @@ class UiSystemsTest {
         val c = canvas()
         val btn = c.button("b", 100f, 100f).requireComponent<UIButtonComponent>()
         layout.layoutCanvas(c, screen)
+        input.process(listOf(c), UiInputFrame(900f, 400f))
         input.process(listOf(c), UiInputFrame(150f, 150f))
         assertTrue(btn.hovered)
         assertTrue(input.consumedInput)

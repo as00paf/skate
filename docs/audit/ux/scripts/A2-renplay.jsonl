@@ -1,0 +1,28 @@
+// QA-51 A2: rename the scene in Play, then Stop. --project build/qa/a2/P4 --seconds 80
+{"op": "wait", "path": "window.hierarchy/Ball", "timeout": 2400}
+{"op": "wait", "seconds": 2}
+{"op": "click", "path": "window.game_viewport/toolbar.play_pause"}
+{"op": "wait", "seconds": 4}
+{"op": "click", "path": "window.hierarchy/Post", "button": "right"}
+{"op": "click", "path": "window.hierarchy/Post/context.hierarchy.delete"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "dialog.delete_objects.title_one/dialog.delete_objects.delete"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "x": 420, "y": 76, "button": "right"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "tabmenu"}
+{"op": "click", "path": "window.game_viewport/context.scene_tab.rename"}
+{"op": "wait", "seconds": 1}
+{"op": "type", "text": "Arena"}
+{"op": "wait", "seconds": 2}
+{"op": "shot", "name": "renamed"}
+{"op": "click", "path": "window.game_viewport/toolbar.stop"}
+{"op": "wait", "seconds": 2}
+{"op": "shot", "name": "stopped"}
+{"op": "key", "keys": "ctrl+s"}
+{"op": "wait", "seconds": 1}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "saved"}
+{"op": "click", "path": "menu/menu.file/close_project"}
+{"op": "wait", "seconds": 3}
+{"op": "shot", "name": "closed"}

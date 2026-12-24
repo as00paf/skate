@@ -6,6 +6,7 @@ import com.pafoid.skate.editor.imgui.MenuAction
 import com.pafoid.skate.editor.imgui.WindowCategory
 import com.pafoid.skate.editor.imgui.WindowRegistry
 import com.pafoid.skate.editor.imgui.label
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 
@@ -31,7 +32,8 @@ class ViewMenuBuilder(
             if (index > 0) ImGui.separator()
             ImGui.textDisabled(stringManager.getString(category.labelKey))
             windows.forEach { window ->
-                ImGui.checkbox(stringManager.label(window.name), window.isOpen)
+                val toggled = ImGui.checkbox(stringManager.label(window.name), window.isOpen)
+                if (toggled && window.isOpen.get()) EditorViews.windows.show(window.name)
                 val state = if (window.isOpen.get()) "open" else "closed"
                 UiProbe.item(window.name, stringManager.getString(window.name), value = state)
             }

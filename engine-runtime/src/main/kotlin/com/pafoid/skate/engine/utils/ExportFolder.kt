@@ -23,11 +23,12 @@ class ExportFileHeldException(val file: File, cause: IOException) :
 
 /** Tries a file operation again for about four seconds: Windows refuses it while another program reads the file. */
 internal class FileRetry(private val pause: (Long) -> Unit) {
-    fun <T> run(action: () -> T): T {
+    fun <T> run(onWait: () -> Unit = {}, action: () -> T): T {
         for (delay in DELAYS_MS) {
             try {
                 return action()
             } catch (_: IOException) {
+                onWait()
                 pause(delay)
             }
         }
@@ -49,11 +50,13 @@ internal class FileRetry(private val pause: (Long) -> Unit) {
  * .skate-export/pack/      the pack that goes into the game jar
  * .skate-export/launcher/  jpackage's work folder
  * ```
- * [previousFiles] lists the paths in [dir] that earlier exports wrote; nothing else in [dir] is touched.
+ * [previousFiles] lists the paths in [dir] that earlier exports wrote; nothing else in [dir] is touched. [onWait] gets
+ * the file another program holds, before each pause; it may throw [ExportCancelledException], which undoes the swap.
  */
 internal class ExportFolder(
     private val dir: File,
     pause: (Long) -> Unit = Thread::sleep,
+    private val onWait: (File) -> Unit = {},
     private val previousFiles: () -> List<String>,
 ) {
     private val retry = FileRetry(pause)
@@ -68,7 +71,7 @@ internal class ExportFolder(
     /** Throws [ExportInUseException] when the previous export could not be replaced now, before any long work. */
     fun open() {
         if (staged.exists() && old.exists()) restore(old, dir)
-        retry.run { forceDelete(work) }
+        retry.run({ onWait(work) }) { forceDelete(work) }
         staged.mkdirs()
         val moves = Moves()
         swap(moves) { setPreviousAside(moves) }
@@ -103,6 +106,9 @@ internal class ExportFolder(
         } catch (e: IOException) {
             moves.undo()?.let(e::addSuppressed)
             throw e
+        } catch (e: ExportCancelledException) {
+            moves.undo()?.let(e::addSuppressed)
+            throw e
         }
     }
 
@@ -111,7 +117,7 @@ internal class ExportFolder(
             val file = File(dir, path)
             if (!file.exists()) continue
             try {
-                moves.move(file, File(old, path))
+                moves.move(file, File(old, path), shown = file)
             } catch (e: IOException) {
                 throw ExportInUseException(file, e)
             }
@@ -128,7 +134,7 @@ internal class ExportFolder(
                     reason = "not made by an export; move it or choose another output folder",
                 )
                 else -> try {
-                    moves.move(file, target)
+                    moves.move(file, target, shown = target)
                 } catch (e: IOException) {
                     throw ExportFileHeldException(target, e)
                 }
@@ -159,8 +165,8 @@ internal class ExportFolder(
     private inner class Moves {
         private val done = ArrayDeque<Pair<File, File>>()
 
-        fun move(from: File, to: File) {
-            rename(from, to)
+        fun move(from: File, to: File, shown: File) {
+            rename(from, to) { onWait(shown) }
             done.addLast(from to to)
         }
 
@@ -178,9 +184,9 @@ internal class ExportFolder(
             return failure
         }
 
-        private fun rename(from: File, to: File) {
+        private fun rename(from: File, to: File, onWait: () -> Unit = {}) {
             to.parentFile.mkdirs()
-            retry.run { Files.move(from.toPath(), to.toPath()) }
+            retry.run(onWait) { Files.move(from.toPath(), to.toPath()) }
         }
     }
 

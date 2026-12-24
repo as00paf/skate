@@ -4,9 +4,9 @@ import com.pafoid.skate.editor.commands.ExecuteOnlyCommand
 import com.pafoid.skate.editor.commands.ReportsFailure
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.terrain.TerrainSettingsSave
+import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneManager
-import java.io.File
 
 class SaveSceneCommand(
     private val scene: Scene,
@@ -23,13 +23,22 @@ class SaveSceneCommand(
             failure = "No project is open."
             return
         }
-        val dir = File(project.getProjectDirectory(), "Scenes")
-        val target = scene.prefabSource?.file ?: File(dir, "${scene.name}.scene")
+        val dir = ProjectLayout.scenesDir(project.getProjectDirectory())
+        val target = scene.prefabSource?.file ?: scene.saveFile(dir)
+        if (scene.prefabSource == null && sceneManager.isTaken(target, scene)) {
+            failure = "${target.path} already exists and is not the file of ${scene.name}: use Save As"
+            return
+        }
+        val isNewFile = scene.sourceFile == null && scene.prefabSource == null
         val terrainError = runCatching { terrainSave.saveChanged(scene) }.exceptionOrNull()
         failure = when {
             !sceneManager.saveScene(scene, dir.absolutePath) -> target.absolutePath
             terrainError != null -> "Terrain asset: ${terrainError.message ?: terrainError.javaClass.simpleName}"
             else -> null
+        }
+        if (terrainError != null) scene.isDirty = true
+        if (isNewFile && scene.sourceFile != null) {
+            projectManager.changeSceneList { ProjectSceneList.add(it, target) }
         }
     }
 

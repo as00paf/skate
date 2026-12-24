@@ -1,0 +1,19 @@
+// QA-51 A2: unsaved changes, then Close Project in Play: Save all, Discard. --project build/qa/a2/P3 --seconds 80
+{"op": "wait", "path": "window.hierarchy/Ball", "timeout": 2400}
+{"op": "wait", "seconds": 2}
+{"op": "click", "path": "window.hierarchy/Crate"}
+{"op": "click", "path": "window.properties/Transform"}
+{"op": "wait", "seconds": 1}
+{"op": "type", "text": "6", "path": "window.properties/Transform/translation/X"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "window.game_viewport/toolbar.play_pause"}
+{"op": "wait", "seconds": 3}
+{"op": "click", "path": "menu/menu.file/close_project"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "ask"}
+{"op": "click", "path": "dialog.unsaved_assets.title/btn.unsaved_assets.save_all"}
+{"op": "wait", "seconds": 2}
+{"op": "shot", "name": "saveall"}
+{"op": "click", "path": "dialog.unsaved_assets.title/btn.unsaved_assets.discard"}
+{"op": "wait", "seconds": 4}
+{"op": "shot", "name": "discarded"}

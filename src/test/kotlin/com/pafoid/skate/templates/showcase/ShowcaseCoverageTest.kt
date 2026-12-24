@@ -15,10 +15,7 @@ import com.pafoid.skate.engine.ecs.components.TyreEffectsComponent
 import com.pafoid.skate.engine.ecs.components.VehicleDriveComponent
 import com.pafoid.skate.engine.ecs.components.VehicleWheelComponent
 import com.pafoid.skate.engine.ecs.components.WalletComponent
-import com.pafoid.skate.engine.gameplay.skills.SkillsComponent
 import com.pafoid.skate.engine.render.clouds.CloudLayerComponent
-import com.pafoid.skate.engine.ui.skills.SkillBarComponent
-import com.pafoid.skate.engine.ui.skills.SkillTreeComponent
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.SkateGameTemplate
 import com.pafoid.skate.templates.TemplateContext
@@ -37,10 +34,7 @@ private val EXCLUDED = mapOf(
     VehicleWheelComponent::class to
         "the toy car is one unevenly scaled box; the Racing template's car shows it (TLG-58, RacingTemplateTest)",
     WalletComponent::class to "the currency demo room is GPL-89f (SMP): merchants and chests carrying wallets",
-    SkillsComponent::class to "the skills area of the Showcase is GPL-97 slice 97l (SMP), after the Skills window",
     AreaEffectComponent::class to "the smoke grenade and molotov on the weapons lane leave it where they go off",
-    SkillTreeComponent::class to "the Showcase's Skills station shows it (SMP-62)",
-    SkillBarComponent::class to "the Showcase's Skills station shows it (SMP-62)",
     ProjectileComponent::class to "runtime only: the weapon system spawns it with each projectile shot",
     CloudLayerComponent::class to
         "the showcase cloud demo is its own slice (SMP-59), after the flat layer lands",

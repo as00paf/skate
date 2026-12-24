@@ -62,6 +62,8 @@ import com.pafoid.skate.engine.scripting.api.ScriptUiButton
 import com.pafoid.skate.engine.scripting.api.ScriptUiClick
 import com.pafoid.skate.engine.scripting.api.ScriptUiElement
 import com.pafoid.skate.engine.scripting.api.ScriptUiFocusChange
+import com.pafoid.skate.engine.scripting.api.ScriptUiSlider
+import com.pafoid.skate.engine.scripting.api.ScriptUiSliderChange
 import com.pafoid.skate.engine.scripting.api.ScriptUiText
 import com.pafoid.skate.engine.scripting.api.ScriptUiTextInput
 import com.pafoid.skate.engine.scripting.api.ScriptUiTextSubmit
@@ -276,6 +278,7 @@ private fun buildHostAccess(): HostAccess {
         ScriptNavigation::class, ScriptNavPath::class, ScriptNavAgent::class, ScriptAi::class, ScriptAiStateChange::class,
         ScriptAiTargetSpotted::class, ScriptHealth::class, ScriptAnimator::class, ScriptAnimationEvent::class, ScriptUiClick::class,
         ScriptUiFocusChange::class, ScriptUiText::class, ScriptUiElement::class, ScriptUiButton::class,
+        ScriptUiSlider::class, ScriptUiSliderChange::class,
         ScriptUiTextInput::class, ScriptUiTextSubmit::class, Vector4f::class, ScriptHooks::class,
         ScriptSystemContext::class, ScriptAction::class,
         ScriptCollision::class, ScriptContact::class, ScriptRagdoll::class, ScriptParticleEmitter::class,

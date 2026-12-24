@@ -13,6 +13,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import org.junit.jupiter.api.Test
+import java.io.File
 
 class SceneTargetingCommandsTest {
 
@@ -51,6 +52,7 @@ class SceneTargetingCommandsTest {
         val scene = mockk<Scene>(relaxed = true)
         every { scene.name } returns "Main"
         every { scene.prefabSource } returns null
+        every { scene.sourceFile } returns File("P/Extra/Main.scene")
         val sceneManager = mockk<SceneManager>(relaxed = true)
         val logger = mockk<LoggerService>(relaxed = true)
         val projectManager = mockk<ProjectManager>(relaxed = true)
@@ -60,7 +62,6 @@ class SceneTargetingCommandsTest {
 
         DeleteSceneCommand(scene, projectManager, sceneManager, logger).execute()
 
-        val scenesDir = java.io.File("P/P.skateproj").absoluteFile.parentFile.resolve("Scenes").path
-        verify(exactly = 1) { sceneManager.deleteScene(scenesDir, scene) }
+        verify(exactly = 1) { sceneManager.deleteScene(scene) }
     }
 }

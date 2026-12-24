@@ -22,11 +22,17 @@ import com.pafoid.skate.editor.operations.OpResult
 import com.pafoid.skate.editor.operations.ProjectSettingsOps
 import com.pafoid.skate.editor.operations.SaveOps
 import com.pafoid.skate.editor.operations.SceneOps
+import com.pafoid.skate.editor.systems.CloseGuard
+import com.pafoid.skate.editor.systems.CloseTarget
 import com.pafoid.skate.editor.systems.PlayModeGuards
 import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.editor.systems.UnsavedAssetRegistry
+import com.pafoid.skate.editor.systems.UnsavedScenes
+import com.pafoid.skate.editor.systems.afterSceneWrites
 import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.actions.PlayRequest
 import com.pafoid.skate.editor.ui.actions.SceneControls
+import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.Scene
@@ -59,6 +65,12 @@ class SceneTabs(
         warn = { logger.logEditor(it, LogLevel.WARN) },
     )
 
+    private var closing: List<Scene> = emptyList()
+    val closeGuard = CloseGuard(
+        UnsavedAssetRegistry().also { it.register(UnsavedScenes.source({ closing }, session::sceneRef, ::save)) },
+        engine::afterSceneWrites,
+    )
+
     var reportedElsewhere: (Scene) -> Boolean = { false }
 
     override fun start() {
@@ -73,9 +85,9 @@ class SceneTabs(
                 engine.cameraManager.camera = editorCamera.camera
                 engine.cameraManager.transform = editorCamera.transform
             }
-            cameraMemory.switchTo(event.scene.name) { frameAllOnOpen(event.scene) }
+            cameraMemory.switchTo(cameraKey(event.scene)) { frameAllOnOpen(event.scene) }
         }
-        listeners.listen<SceneAction.Closing> { cameraMemory.onClosing(it.scene.name) }
+        listeners.listen<SceneAction.Closing> { cameraMemory.onClosing(cameraKey(it.scene)) }
         listeners.listen<ProjectEvent.Closed> { cameraMemory.reset() }
         EditorViews.scenes = this
     }
@@ -96,13 +108,19 @@ class SceneTabs(
 
     override fun select(scene: Scene) = userSceneChange {
         val target = sceneManager.openScenes.firstOrNull { it === scene }
-            ?: sceneManager.openScenes.firstOrNull { it.name == scene.name }
+            ?: sceneManager.openScenes.firstOrNull { it.name == scene.name && it.sourceFile == scene.sourceFile }
         if (target != null && target !== sceneManager.currentScene) {
             undoRedoManager.executeCommand(SwitchSceneCommand(target, sceneManager))
         }
     }
 
     override fun openFile(file: File) = userSceneChange {
+        val target = file.absoluteFile.normalize()
+        val open = sceneManager.openScenes.firstOrNull { it.sourceFile == target }
+        if (open != null) select(open) else load(file)
+    }
+
+    private fun load(file: File) {
         var decoded: Result<Scene?>? = null
         val operation = LoadingOperation.Builder("loading.open_scene.title", file.nameWithoutExtension)
             .background("loading.step.read_scene", weight = 2f) {
@@ -157,7 +175,7 @@ class SceneTabs(
     override fun saveAs(scene: Scene) {
         if (!canWrite("save-as") || isPrefab(scene)) return
         val path = pickSceneFile(scene) ?: return
-        session.run(SceneOps.saveAs, SceneOps.SaveAs(scene.name, path, scene))
+        session.run(SceneOps.saveAs, SceneOps.SaveAs(scene.name, path, scene, overwrite = true))
         logger.logEditor("Scene save-as requested: ${scene.name}")
     }
 
@@ -168,7 +186,8 @@ class SceneTabs(
     }
 
     override fun setTest(scene: Scene, test: Boolean) {
-        val result = session.run(ProjectSettingsOps.setSceneTest, ProjectSettingsOps.SetSceneTest(scene.name, test))
+        val target = ProjectSettingsOps.SetSceneTest(scene.sourceFile?.path ?: scene.name, test)
+        val result = session.run(ProjectSettingsOps.setSceneTest, target)
         if (result is OpResult.Ok) logger.logEditor("Scene ${scene.name} test flag: $test")
     }
 
@@ -183,17 +202,25 @@ class SceneTabs(
         logger.logEditor("Scene delete requested: ${scene.name}")
     }
 
-    override fun close(scene: Scene) {
+    private fun closeTabs(scenes: List<Scene>, close: () -> Unit) {
+        closing = scenes
+        closeGuard.request(CloseTarget.SCENES) {
+            closing = emptyList()
+            close()
+        }
+    }
+
+    override fun close(scene: Scene) = closeTabs(listOf(scene)) {
         undoRedoManager.executeCommand(CloseSceneCommand(scene, sceneManager))
         logger.logEditor("Scene close requested: ${scene.name}")
     }
 
-    override fun closeOthers(keep: Scene) {
+    override fun closeOthers(keep: Scene) = closeTabs(sceneManager.openScenes.filter { it !== keep }) {
         undoRedoManager.executeCommand(CloseOtherScenesCommand(keep, sceneManager))
         logger.logEditor("Close other scenes requested, keeping ${keep.name}")
     }
 
-    override fun closeAll() {
+    override fun closeAll() = closeTabs(sceneManager.openScenes.toList()) {
         undoRedoManager.executeCommand(CloseAllScenesCommand(sceneManager))
         logger.logEditor("Close all scenes requested")
     }
@@ -204,10 +231,18 @@ class SceneTabs(
     }
 
     private fun onOpened(scene: Scene) {
-        cameraMemory.switchTo(scene.name)
+        cameraMemory.switchTo(cameraKey(scene))
         editorCamera.init(scene)
-        cameraMemory.restore(scene.name) { frameAllOnOpen(scene) }
+        cameraMemory.restore(cameraKey(scene)) { frameAllOnOpen(scene) }
         logger.logEditor("Scene opened from file: ${scene.name}")
+    }
+
+    private fun cameraKey(scene: Scene): String {
+        val dir = projectManager.getProjectDirectory()?.absoluteFile?.normalize()
+        val file = scene.sourceFile?.takeIf { dir != null && it.startsWith(dir) }
+        if (dir == null || file == null) return scene.name
+        val path = file.relativeTo(dir).invariantSeparatorsPath
+        return if (path == "${ProjectLayout.SCENES_DIR}/${scene.name}.scene") scene.name else path
     }
 
     private fun frameAllOnOpen(scene: Scene) {

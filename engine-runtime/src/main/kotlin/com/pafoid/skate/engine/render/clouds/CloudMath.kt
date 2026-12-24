@@ -1,11 +1,12 @@
 package com.pafoid.skate.engine.render.clouds
 
+import org.joml.Vector2f
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * The CPU mirror of the cloud shaders' geometry (`clouds.glsl`), testable without a GPU; [CloudLighting] mirrors
+ * The CPU mirror of the cloud shaders' geometry (`cloud_common.glsl`), testable without a GPU; [CloudLighting] mirrors
  * the light.
  * Heights are metres above the ground at the camera; the planet centre is [PLANET_RADIUS] below it.
  */
@@ -35,6 +36,10 @@ object CloudMath {
             if (b >= 0f) -1f else c / (root - b)
         }
     }
+
+    /** Metres above the ground at distance [t] along that ray, which rises over the curved planet. */
+    fun layerHeight(cameraHeight: Float, dirY: Float, t: Float, planetRadius: Float = PLANET_RADIUS): Float =
+        cameraHeight + t * dirY + t * t * (1f - dirY * dirY) / (2f * (planetRadius + cameraHeight))
 
     /** Segment of the ray inside the layer [base, base + thickness]: (enter, exit), or null when the ray misses it. */
     fun shellSegment(cameraHeight: Float, dirY: Float, base: Float, thickness: Float): Pair<Float, Float>? {
@@ -89,11 +94,10 @@ object CloudMath {
     /** Fraction of the clouds left at distance [t] along the view ray, fading to nothing at [FADE_DISTANCE]. */
     fun distanceFade(t: Float): Float = 1f - smoothstep(FADE_DISTANCE * 0.3f, FADE_DISTANCE, t)
 
-    /** Drift of the cloud field after [time] seconds of wind blowing towards [directionDeg] at [speed] m/s (x, z). */
-    fun windOffset(directionDeg: Float, speed: Float, time: Float): Pair<Float, Float> {
+    /** Metres per second along x and z of a wind blowing towards [directionDeg] at [speed] m/s. */
+    fun windVelocity(directionDeg: Float, speed: Float, out: Vector2f): Vector2f {
         val r = Math.toRadians(directionDeg.toDouble())
-        val d = speed * time
-        return (sin(r) * d).toFloat() to (cos(r) * d).toFloat()
+        return out.set((sin(r) * speed).toFloat(), (cos(r) * speed).toFloat())
     }
 
     fun smoothstep(edge0: Float, edge1: Float, x: Float): Float {

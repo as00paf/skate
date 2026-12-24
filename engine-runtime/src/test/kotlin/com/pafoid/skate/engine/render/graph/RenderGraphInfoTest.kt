@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.render.graph
 
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.render.EngineStats
+import com.pafoid.skate.engine.render.graph.RenderResourceIds.CLOUD_SHADOW_MAP
 import com.pafoid.skate.engine.render.graph.RenderResourceIds.LOCAL_SHADOW_MAP
 import com.pafoid.skate.engine.render.graph.RenderResourceIds.PICKING_IDS
 import com.pafoid.skate.engine.render.graph.RenderResourceIds.SCENE_COLOR
@@ -11,6 +12,8 @@ import com.pafoid.skate.engine.render.post.PostProcessConfig
 import com.pafoid.skate.engine.render.post.PostProcessProfile
 import com.pafoid.skate.engine.render.renderer.passes.BaseRenderPass
 import com.pafoid.skate.engine.render.renderer.passes.CloudCompositePass
+import com.pafoid.skate.engine.render.renderer.passes.CloudMarchPass
+import com.pafoid.skate.engine.render.renderer.passes.CloudShadowPass
 import com.pafoid.skate.engine.render.renderer.passes.DebugPass
 import com.pafoid.skate.engine.render.renderer.passes.GeometryPass
 import com.pafoid.skate.engine.render.renderer.passes.NoShadowPass
@@ -50,13 +53,15 @@ class RenderGraphInfoTest {
 
     private fun realPasses(shadow: RenderPass = ShadowPass(mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), ShadowFrame())): List<RenderPass> = listOf(
         shadow,
+        CloudShadowPass({ null }, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true)),
         PickingPass(
             mockk(relaxed = true), PickingShaders(mockk(relaxed = true), mockk(relaxed = true)), mockk(relaxed = true),
             mockk(relaxed = true), mockk(relaxed = true),
         ),
         GeometryPass(mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), true, mockk(relaxed = true)),
         TerrainPass({ null }, { null }, { null }, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true)),
-        CloudCompositePass({ null }, mockk(relaxed = true), mockk(relaxed = true), textures = mockk(relaxed = true)),
+        CloudMarchPass({ null }, { null }, mockk(relaxed = true), mockk(relaxed = true)),
+        CloudCompositePass({ null }, mockk(relaxed = true), textures = mockk(relaxed = true)),
         SurfaceMarksPass(
             { null }, { null }, { null }, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true),
         ),
@@ -85,23 +90,32 @@ class RenderGraphInfoTest {
 
         assertEquals(
             listOf(
-                "ShadowPass", "PickingPass", "GeometryPass", "TerrainPass", "CloudCompositePass",
-                "SurfaceMarksPass", "WorldTextPass", "WaterPass", "TransparentPass", "ParticlePass", "PostProcessPass",
-                "SelectionOutlinePass", "DebugPass", "UiPass",
+                "ShadowPass", "CloudShadowPass", "PickingPass", "GeometryPass", "TerrainPass", "CloudMarchPass",
+                "CloudCompositePass", "SurfaceMarksPass", "WorldTextPass", "WaterPass",
+                "TransparentPass", "ParticlePass",
+                "PostProcessPass", "SelectionOutlinePass", "DebugPass", "UiPass",
             ),
             info.passes.map { it.id },
         )
         val io = info.passes.associate { it.id to (it.reads to it.writes) }
         assertEquals(emptyList<String>() to listOf(SHADOW_MAP, LOCAL_SHADOW_MAP), io["ShadowPass"])
         assertEquals(emptyList<String>() to listOf(PICKING_IDS), io["PickingPass"])
-        assertEquals(listOf(SHADOW_MAP, LOCAL_SHADOW_MAP) to listOf(SCENE_COLOR, SCENE_DEPTH), io["GeometryPass"])
-        assertEquals(listOf(SHADOW_MAP, LOCAL_SHADOW_MAP, SCENE_COLOR, SCENE_DEPTH) to listOf(SCENE_COLOR, SCENE_DEPTH), io["TerrainPass"])
+        assertEquals(
+            listOf(SHADOW_MAP, LOCAL_SHADOW_MAP, CLOUD_SHADOW_MAP) to listOf(SCENE_COLOR, SCENE_DEPTH),
+            io["GeometryPass"],
+        )
+        assertEquals(
+            listOf(SHADOW_MAP, LOCAL_SHADOW_MAP, CLOUD_SHADOW_MAP, SCENE_COLOR, SCENE_DEPTH) to
+                listOf(SCENE_COLOR, SCENE_DEPTH),
+            io["TerrainPass"],
+        )
+        assertEquals(listOf(SCENE_DEPTH) to listOf(RenderResourceIds.CLOUD_LAYER), io["CloudMarchPass"])
         assertEquals(
             listOf(SCENE_COLOR, SCENE_DEPTH, RenderResourceIds.CLOUD_LAYER) to listOf(SCENE_COLOR),
             io["CloudCompositePass"],
         )
         assertEquals(
-            listOf(SHADOW_MAP, LOCAL_SHADOW_MAP, SCENE_COLOR, SCENE_DEPTH) to listOf(SCENE_COLOR),
+            listOf(SHADOW_MAP, LOCAL_SHADOW_MAP, CLOUD_SHADOW_MAP, SCENE_COLOR, SCENE_DEPTH) to listOf(SCENE_COLOR),
             io["SurfaceMarksPass"],
         )
         assertEquals(listOf(SCENE_COLOR, SCENE_DEPTH) to listOf(SCENE_COLOR, SCENE_DEPTH), io["WorldTextPass"])
@@ -125,7 +139,8 @@ class RenderGraphInfoTest {
         assertEquals("ShadowPass", shadow.id)
         assertTrue(shadow.writes.isEmpty())
         // Geometry still declares its shadow inputs: the window shows them as "no writer".
-        assertEquals(listOf(SHADOW_MAP, LOCAL_SHADOW_MAP), info.passes.first { it.id == "GeometryPass" }.reads)
+        val geometry = info.passes.first { it.id == "GeometryPass" }
+        assertEquals(listOf(SHADOW_MAP, LOCAL_SHADOW_MAP, CLOUD_SHADOW_MAP), geometry.reads)
     }
 
     @Test
@@ -143,8 +158,9 @@ class RenderGraphInfoTest {
     fun ShadowPassDeclaredLast_StillRunsBeforeItsReaders() {
         val passes = realPasses()
         val moved = passes.drop(1) + passes.first()
+        val first = listOf("CloudShadowPass", "PickingPass", "ShadowPass")
         val info = graphOf(moved).info()
-        assertEquals(listOf("PickingPass", "ShadowPass") + passes.drop(2).map { it.name }, info.passes.map { it.id })
+        assertEquals(first + passes.drop(3).map { it.name }, info.passes.map { it.id })
         assertTrue(info.problems.isEmpty())
     }
 
@@ -223,7 +239,7 @@ class RenderGraphInfoTest {
 
         graph.addPass(Pass("Extra"))
         assertNewVersion("pass added")
-        assertEquals(15, last.passes.size)
+        assertEquals(passes.size + 1, last.passes.size)
 
         passes.first { it.name == "ShadowPass" }.isEnabled = true
         assertSame(last, graph.info())

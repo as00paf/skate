@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.render.renderer
 import com.pafoid.skate.engine.assets.data.Shader
 import com.pafoid.skate.engine.ecs.components.DirectionalLightComponent
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
+import com.pafoid.skate.engine.render.clouds.CloudShadow
 import com.pafoid.skate.engine.render.fog.FogUniforms
 import com.pafoid.skate.engine.render.lighting.ShadowMatrixUbo
 import com.pafoid.skate.engine.render.post.ToneUniforms
@@ -20,12 +21,16 @@ import org.joml.Vector4f
  */
 class LightingUniformsLoader {
 
-    /** Null [environmentComponent] means no ambient light; null [shadows] disables shadows. */
+    /**
+     * Null [environmentComponent] means no ambient light; null [shadows] disables shadows, null [cloudShadow] those of
+     * the clouds.
+     */
     fun loadLightingUniforms(
         shader: Shader,
         directionalLight: DirectionalLightComponent?,
         environmentComponent: EnvironmentComponent? = null,
         shadows: ShadowFrame? = null,
+        cloudShadow: CloudShadow? = null,
     ) {
         if (directionalLight != null) {
             shader.uploadVec3f(Uniforms.SUN_DIRECTION, directionalLight.direction)
@@ -40,6 +45,7 @@ class LightingUniformsLoader {
         shader.uploadVec3f(Uniforms.AMBIENT_LIGHT, ambient)
 
         loadShadowUniforms(shader, shadows)
+        CloudShadow.upload(shader, cloudShadow)
 
         FogUniforms.upload(shader, environmentComponent)
         ToneUniforms.upload(shader)
@@ -125,6 +131,7 @@ class LightingUniformsLoader {
             shader.uploadInt(Uniforms.LOCAL_SHADOW_MAP, Uniforms.LOCAL_SHADOW_TEXTURE_UNIT)
             shader.uploadInt(Uniforms.CASCADE_COUNT, 0)
             shader.uploadInt(Uniforms.SHADOWED_LIGHT_COUNT, 0)
+            CloudShadow.upload(shader, null)
             ShadowMatrixUbo.bind(shader, null)
         }
     }

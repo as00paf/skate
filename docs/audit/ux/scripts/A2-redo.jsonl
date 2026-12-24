@@ -1,0 +1,36 @@
+// QA-51 A2: undo, save: is redo still there? Leave full screen: which tab is in front? F5 while paused. --project build/qa/a2/P1 --seconds 45
+{"op": "wait", "path": "window.hierarchy/Ball", "timeout": 2400}
+{"op": "wait", "seconds": 2}
+{"op": "click", "path": "window.hierarchy/Crate"}
+{"op": "click", "path": "window.properties/Transform"}
+{"op": "wait", "seconds": 1}
+{"op": "type", "text": "3", "path": "window.properties/Transform/translation/Y"}
+{"op": "wait", "seconds": 1}
+{"op": "type", "text": "5", "path": "window.properties/Transform/translation/X"}
+{"op": "wait", "seconds": 1}
+{"op": "tab", "window": "window.command_history"}
+{"op": "key", "keys": "ctrl+z"}
+{"op": "wait", "seconds": 1}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "undone"}
+{"op": "key", "keys": "ctrl+s"}
+{"op": "wait", "seconds": 1}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "saved"}
+{"op": "key", "keys": "ctrl+y"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "redo"}
+{"op": "tab", "window": "window.asset_browser"}
+{"op": "wait", "seconds": 1}
+{"op": "key", "keys": "f12"}
+{"op": "wait", "seconds": 1}
+{"op": "key", "keys": "f12"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "back"}
+{"op": "click", "path": "window.game_viewport/toolbar.play_pause"}
+{"op": "wait", "seconds": 2}
+{"op": "click", "path": "window.game_viewport/toolbar.play_pause"}
+{"op": "wait", "seconds": 1}
+{"op": "key", "keys": "f5"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "f5"}

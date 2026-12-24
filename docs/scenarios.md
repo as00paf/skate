@@ -38,13 +38,39 @@ timelines a scenario names are found next to it.
 | `frames` | **Headless**: play a copy of the scene this many fixed frames with `scene.run` (default 60). Runs anywhere, CI included |
 | `seconds` | **Windowed**: play the real game in a window this long with `project.play` (exported, real time). Skipped unless `skate test --windowed` |
 | `dt` | Seconds per frame, headless only (default 1/60) |
-| `input` | Input timeline: a JSONL file next to the scenario, or the events inline as an array. Headless timelines use `frame`, windowed ones `t` (seconds); actions are project input action ids (skate-testing skill, "Input timelines"); `{"frame": 95, "text": "127.0.0.1"}` types into the focused UI text input. An action the project does not define fails the scenario |
+| `input` | Input timeline: a JSONL file next to the scenario, or the events inline as an array. Headless timelines use `frame`, windowed ones `t` (seconds); actions are project input action ids (skate-testing skill, "Input timelines"), or raw keys and buttons (below); `{"frame": 95, "text": "127.0.0.1"}` types into the focused UI text input. An action the project does not define fails the scenario |
 | `track` | More entity paths to report end positions for (every entity under `expect.positions` is tracked anyway). A path may name an entity the start scene does not hold yet: one a script spawns, or one in a scene a script loads (`ctx.scene.load`). The run fails only when no scene current during the run held it |
 | `clients` | **Online**, headless only: this many clients (1-8, within the project's max players) join a host of the scene (below) |
 | `latencyMs`, `loss` | With `clients`: one-way delay of every datagram in milliseconds, and share of datagrams dropped, 0-1 (default 0; seeded, so a run repeats) |
 | `expect` | What must hold at the end (below). Without it, only `noErrors` is checked |
 
 `frames` and `seconds` exclude each other: one scenario is either headless or windowed.
+
+## Raw keys and buttons
+
+An event with `code` instead of `action` presses a key, a mouse button, a gamepad button or a stick or trigger, as the
+player's own device does: the bindings, `ctx.controls.listen`, the menus and `ctx.input.isKeyPressed` all see it. Use it
+to answer a rebinding screen and to press a rebound key; press actions everywhere else, so the check survives a change of
+bindings. The codes are those of `ctx.controls` (docs/scripting-api.md); an unknown one fails the scenario by name.
+
+```json
+"input": [
+  {"frame": 10, "action": "menu.rebind_jump", "tap": true},
+  {"frame": 20, "code": "key.t", "tap": true},
+  {"frame": 40, "code": "key.t", "press": true},
+  {"frame": 50, "code": "key.t", "press": false},
+  {"frame": 60, "code": "axis.left_x.neg", "value": 0.5},
+  {"frame": 70, "code": "pad.a", "tap": true, "player": 1}
+]
+```
+
+- `press` and `tap` work for every code. `value` is for an axis only: how far it is pushed the way the code names, 0 to
+  1. A stick at half push goes through the project's dead zones, as a real one does.
+- Gamepad codes press the first gamepad, or that of `player` (0-3); those gamepads count as connected during the run,
+  with or without a real one. Keyboard and mouse codes take no `player`.
+- A mouse button is pressed where the pointer is; a timeline does not move the pointer. A key types no text: use `text`.
+- `ctx.controls.listen` never takes `key.escape` and `pad.start`, which cancel it, nor `key.f11`.
+- Bindings the player changes in one scenario are gone in the next, headless or windowed.
 
 ## Expectations
 
@@ -181,8 +207,8 @@ lists each as `Scenarios/fall.scenario.json:9: positions.Ball: Ball at [0.000, 5
 and the exit code is 1.
 
 Headless scenarios run in one editor session, one after the other; each plays a fresh copy of its scene and starts
-as a new player: no save slot, no achievement, quest or skill progress, currencies at their initial balance, full shop stock
-and an empty local leaderboard. None sees another's end state, and the player's own data is never read or changed. With
+as a new player: no save slot, no achievement, quest or skill progress, currencies at their initial balance, full shop stock,
+the project's own bindings and an empty local leaderboard. None sees another's end state, and the player's own data is never read or changed. With
 `SKATE_ONLINE_URL` set, the test service keeps its scores and the player's name between scenarios.
 
 Scenarios with `images` need a GPU and a desktop session (the capture opens a hidden window); without one their shots fail with the capture's error. A windowed scenario writes the game's logs under `Captures/scenarios/<name>-<time>/`.

@@ -44,15 +44,17 @@ skate batch <project> <file.jsonl> [--dry-run]
   a batch file, which needs no shell quoting).
 - The result is one JSON value on stdout; engine logs go to stderr. Exit code 0: success; 1: the operation failed
   (the reason is on stderr, starting `skate: <id>:`); 2: the command line itself is wrong.
-- A successful `skate op` saves the changed scenes and the project file. `--dry-run` runs it and saves nothing:
-  the way to test an edit you are unsure of.
+- A successful `skate op` saves the changed scenes and the project file. `--dry-run` runs it on a temporary
+  copy of the project and keeps only new `Captures/` and `Builds/` files: the way to test an edit you are unsure of.
 
 ## Batches
 
 A batch file has one operation per line, `{"op": "<id>", "args": {...}}`, with the option names without `--`. Blank
 lines and lines starting with `#` are skipped. The batch runs in one session, stops at the first failure and then
-saves nothing; when every line succeeds it saves once at the end. Use a batch for any change of more than two
-operations: it is faster (one project load), atomic, and the file documents what you did.
+saves nothing; when every line succeeds it saves once at the end. The editor may save the project meanwhile: a batch
+leaves those files alone, and when it changed one of them too it saves nothing and names it (run it again). Use a
+batch for any change of more than two operations: it is faster (one project load), atomic, and the file documents
+what you did.
 
 ## Worked example: put a crate on the ramp
 

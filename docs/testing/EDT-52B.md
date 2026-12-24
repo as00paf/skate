@@ -7,4 +7,4 @@
 5. **Properties:** the tab shows a sliders icon and a header line with **?**. Right-click empty space under the components: **Add component…** opens the component list. Right-click a component header: Reset to default, Copy (grayed out), then **Remove component** last.
 6. Click a component's trash button, or Remove component from its menu: one centred modal asks to confirm, naming the component and the object, with **Cancel** and a red **Remove Component** on the right. Esc cancels; Enter removes; Ctrl+Z brings the component back.
 7. **Game Viewport:** a small **?** is the last button of the viewport toolbar and opens the viewport's help. Right-click in the viewport with nothing selected: Focus, Duplicate and Delete are grayed out (not missing), Paste is there, and Delete is last.
-8. Edit a scene so it is unsaved (tab shows a dot), then close its tab: a centred modal asks to confirm, with **Cancel** and a red **Close without saving**. Cancel keeps it open; Close without saving closes it.
+8. Edit a scene so it is unsaved (tab shows a dot), then close its tab: a centred modal asks, with **Cancel**, **Discard** and **Save** (EDT-301).

@@ -1,11 +1,13 @@
 package com.pafoid.skate.editor.imgui
 
+import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.handlers.EditorSceneRig
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.prefab.PrefabSource
 import com.pafoid.skate.engine.project.Project
+import imgui.ImGui
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
@@ -37,6 +39,7 @@ class SceneTabRenameTest {
     private fun setUp() {
         val projectManager = mockk<ProjectManager>(relaxed = true).also {
             every { it.getProjectDirectory() } returns projectDir
+            every { it.assetRegistry() } returns null
             every { it.currentProject } returns mockk<Project>(relaxed = true).also { p ->
                 every { p.projectPath } returns File(projectDir, "Game.skate").path
             }
@@ -72,6 +75,38 @@ class SceneTabRenameTest {
         assertEquals("Main", main.name)
         assertEquals(0, undo.getUndoCount())
         assertSame(main, tabBar.renameModal.target, "still open for a real name")
+    }
+
+    @Test
+    fun aTypedName_ActivatesTheRenameButton_AndTheClickRenames() {
+        setUp()
+        val modal = RenameSceneModal(keyStrings(mutableListOf()))
+        ImGuiTestHarness.use {
+            UiProbe.active = true
+            try {
+                val io = ImGui.getIO()
+                fun frame() {
+                    ImGuiTestHarness.frame(modal::render)
+                    UiProbe.endFrame()
+                }
+                modal.show(main)
+                repeat(3) { frame() }
+                "Level".forEach { io.addInputCharacter(it.code) }
+                repeat(3) { frame() }
+                assertEquals("Main", main.name)
+
+                val button = UiProbe.lastFrame.last { "dialog.scene.rename_confirm" in it.node.keys }
+                io.addMousePosEvent(button.centerX, button.centerY)
+                frame()
+                io.addMouseButtonEvent(0, true)
+                frame()
+                io.addMouseButtonEvent(0, false)
+                repeat(2) { frame() }
+            } finally {
+                UiProbe.active = false
+            }
+        }
+        assertEquals("Level", main.name)
     }
 
     @Test

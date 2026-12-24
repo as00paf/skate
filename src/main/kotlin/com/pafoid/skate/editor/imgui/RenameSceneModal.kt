@@ -8,8 +8,6 @@ import imgui.ImGui
 import imgui.flag.ImGuiInputTextFlags
 import imgui.type.ImString
 
-private const val INPUT_FLAGS = ImGuiInputTextFlags.AutoSelectAll or ImGuiInputTextFlags.EnterReturnsTrue
-
 fun sceneRename(scene: Scene, entered: String): String? {
     val name = entered.trim()
     if (name.isEmpty() || name == scene.name || scene.prefabSource != null) return null
@@ -36,7 +34,8 @@ class RenameSceneModal(strings: StringManager) : EditorModal(strings, Icons.EDIT
             focusName = false
         }
         ImGui.setNextItemWidth(-1f)
-        val entered = ImGui.inputTextWithHint("##scene_rename_name", strings.getString("dialog.scene.rename_hint"), name, INPUT_FLAGS)
+        val hint = strings.getString("dialog.scene.rename_hint")
+        val entered = EnterField.input("##scene_rename_name", name, hint, ImGuiInputTextFlags.AutoSelectAll)
         if (entered && submit(name.get())) ImGui.closeCurrentPopup()
     }
 

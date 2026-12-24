@@ -1,0 +1,20 @@
+// QA-51 A2: rename in Play, Stop, close with Discard, open again. --project build/qa/a2/P5 --seconds 70
+{"op": "wait", "path": "window.hierarchy/Ball", "timeout": 2400}
+{"op": "wait", "seconds": 2}
+{"op": "click", "path": "window.game_viewport/toolbar.play_pause"}
+{"op": "wait", "seconds": 4}
+{"op": "click", "x": 420, "y": 76, "button": "right"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "window.game_viewport/context.scene_tab.rename"}
+{"op": "wait", "seconds": 1}
+{"op": "type", "text": "Arena"}
+{"op": "wait", "seconds": 2}
+{"op": "click", "path": "window.game_viewport/toolbar.stop"}
+{"op": "wait", "seconds": 2}
+{"op": "shot", "name": "stopped"}
+{"op": "click", "path": "menu/menu.file/close_project"}
+{"op": "wait", "seconds": 2}
+{"op": "shot", "name": "ask"}
+{"op": "click", "path": "dialog.unsaved_assets.title/btn.unsaved_assets.discard"}
+{"op": "wait", "seconds": 3}
+{"op": "shot", "name": "closed"}

@@ -4,24 +4,17 @@ data class ShellPreset(val labelKey: String, val command: String)
 
 object ShellPresets {
 
-    private fun gradlew(windows: Boolean) = if (windows) "gradlew.bat" else "./gradlew"
-
-    private fun cli(windows: Boolean, args: String) = "${gradlew(windows)} -q :tools:cli:run --args=\"$args\""
-
-    private fun quoted(path: String) = "'" + path.replace("'", "\\'") + "'"
-
-    fun all(windows: Boolean = ShellSession.isWindows(), projectFile: String? = null): List<ShellPreset> {
-        val presets = mutableListOf(
-            ShellPreset("shell.preset.build", "${gradlew(windows)} build"),
-            ShellPreset("shell.preset.test", "${gradlew(windows)} test"),
-            ShellPreset("shell.preset.cli_help", cli(windows, "help")),
+    fun all(skate: SkateLauncher, projectFile: String? = null): List<ShellPreset> {
+        fun preset(name: String, vararg args: String) =
+            skate.command(args.toList())?.let { ShellPreset("shell.preset.$name", it) }
+        val help = preset("cli_help", "help")
+        if (projectFile == null) return listOfNotNull(help)
+        val project = skate.projectArgument(projectFile)
+        return listOfNotNull(
+            help,
+            preset("cli_validate", "validate", project),
+            preset("cli_run", "run", project, "--frames", "120"),
+            preset("cli_pack", "pack", project),
         )
-        if (projectFile != null) {
-            val p = quoted(projectFile)
-            presets += ShellPreset("shell.preset.cli_validate", cli(windows, "validate $p"))
-            presets += ShellPreset("shell.preset.cli_run", cli(windows, "run $p --frames 120"))
-            presets += ShellPreset("shell.preset.cli_pack", cli(windows, "pack $p"))
-        }
-        return presets
     }
 }

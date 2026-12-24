@@ -8,7 +8,7 @@ Exporting collects the scenes and assets your game needs, packs them into one fi
 
 There are two targets:
 
-- **Windows build**: a complete game folder you can zip and share. It needs the game program (the **game jar**). If the window cannot find it, run `gradlew gameJar` (for example from the [Shell](shell.md)) or choose a jar yourself.
+- **Windows build**: a complete game folder you can zip and share. It needs the game program (the **game jar**). If the window cannot find it, run `gradlew gameJar` in the engine's source folder or choose a jar yourself.
 - **Asset pack only**: only `game.bin` and `manifest.json`, for an existing game program.
 
 ## How to use it
@@ -21,7 +21,7 @@ There are two targets:
    - **Only referenced assets** leaves out files no scene, prefab or setting uses.
    - **Include video export** (Windows, Linux and macOS) ships the FFmpeg program and its licence, so players save replays as MP4 videos. Without it their videos are large `.avi` files. If the editor finds no FFmpeg build, the export says where it looked.
 5. Choose the **Output folder**, or click **Default**. Do not choose the project folder itself.
-6. Click **Export** and wait while the steps run: saving, collecting, packing, verifying and copying.
+6. Click **Export** and wait while the steps run: saving, collecting, packing, verifying and copying. **Cancel** (or Esc) stops the export; an earlier export in the same folder keeps working.
 7. When it is done, click **Open Folder** to see the result. Double-click the `.exe` to play. A Debug build also has `run-debug.bat`, which keeps the console open if the game crashes.
 
 The `.exe` is built with `jpackage`, which comes with a JDK 17 or later. If the editor runs on a Java without it, set `JAVA_HOME` to a JDK: until then the export warns and writes `run-game.bat` instead, which needs Java installed on the player's machine.
@@ -33,5 +33,5 @@ If the export fails, the window explains why and what to do. **Back to Options**
 ## Related windows
 
 - [Project Settings](project_settings.md): startup scene, graphics backend and quality.
-- [Shell](shell.md): run `gradlew gameJar` or the Skate CLI.
+- [Shell](shell.md): check or pack the project with the Skate CLI.
 - [Console](console.md): details of a failed export.

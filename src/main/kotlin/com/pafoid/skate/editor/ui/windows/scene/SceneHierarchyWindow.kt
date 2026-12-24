@@ -95,7 +95,7 @@ class SceneHierarchyWindow(
     init {
         EditorViews.hierarchy = object : HierarchyControls {
             override fun startRename(gameObject: GameObject) {
-                isOpen.set(true)
+                bringToFront()
                 this@SceneHierarchyWindow.startRename(gameObject)
             }
         }
@@ -361,30 +361,11 @@ class SceneHierarchyWindow(
                 focusEditInput = false
             }
 
-            val enterPressed = ImGui.inputText(
-                "##rename_${obj.uId}",
-                editNameStr,
-                ImGuiInputTextFlags.EnterReturnsTrue or ImGuiInputTextFlags.AutoSelectAll
-            )
-
-            if (enterPressed) {
+            ImGui.inputText("##rename_${obj.uId}", editNameStr, ImGuiInputTextFlags.AutoSelectAll)
+            if (ImGui.isItemDeactivated()) {
                 val newName = editNameStr.get()
-                val oldName = obj.name
-                if (newName != oldName) {
-                    EditorViews.objects.rename(obj, newName)
-                }
+                if (newName != obj.name) EditorViews.objects.rename(obj, newName)
                 editingObjUid = null
-            } else if (ImGui.isItemDeactivated()) {
-                if (ImGui.isKeyPressed(GLFW_KEY_ESCAPE)) {
-                    editingObjUid = null
-                } else {
-                    val newName = editNameStr.get()
-                    val oldName = obj.name
-                    if (newName != oldName) {
-                        EditorViews.objects.rename(obj, newName)
-                    }
-                    editingObjUid = null
-                }
             }
 
             ImGui.popItemWidth()

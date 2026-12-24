@@ -34,7 +34,12 @@ class JPackageLauncherTest {
         var iconExisted = false
         var inputJar: String? = null
 
-        override fun run(command: List<String>, workingDir: File, timeout: Duration): CommandResult {
+        override fun run(
+            command: List<String>,
+            workingDir: File,
+            timeout: Duration,
+            cancellation: ExportCancellation,
+        ): CommandResult {
             this.command = command
             fun arg(name: String) = command.getOrNull(command.indexOf(name) + 1)
             iconExisted = arg("--icon")?.let { File(it).isFile } ?: false
@@ -99,8 +104,8 @@ class JPackageLauncherTest {
     fun Build_RuntimeHeldByAnotherProgram_WaitsThenNamesIt() {
         val jpackageRun = FakeJPackage()
         var held: RandomAccessFile? = null
-        val scanned = CommandRunner { command, workingDir, timeout ->
-            jpackageRun.run(command, workingDir, timeout).also {
+        val scanned = CommandRunner { command, workingDir, timeout, cancellation ->
+            jpackageRun.run(command, workingDir, timeout, cancellation).also {
                 held = RandomAccessFile(File(dir, "work/out/My Game/runtime/bin/nio.dll"), "r")
             }
         }

@@ -102,7 +102,7 @@ class EngineShadersVulkanTest {
                 assertEquals(4, m.components, "$features: $name is vec4")
                 assertEquals(16, m.arrayStride, "$features: $name std140 stride")
             }
-            assertTrue("uOceanCutCount" in params, "$features: uOceanCutCount in Params")
+            assertTrue("uOceanParams" in params, "$features: uOceanParams in Params")
             if (ShaderFeature.PICKING.name !in features) assertTrue("uFogMode" in params, "$features: fog (mode 4 under water) is compiled in")
         }
     }

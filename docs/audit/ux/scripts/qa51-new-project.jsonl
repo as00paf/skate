@@ -1,0 +1,7 @@
+// QA-51 method check: File > New Project. Stops at the type step: the driver does not see the name field (docs/plans/QA-51.md §5).
+// Do not add a click on Create before the location is typed: it would write to Documents. Run: --seconds 45 --shot 14 20 30 40.
+{"op":"wait","seconds":4}
+{"op":"click","path":"menu/menu.file/new_project"}
+{"op":"wait","seconds":5}
+{"op":"type","path":"window.project_wizard/ProjectName","text":"QaBlank"}
+{"op":"wait","seconds":3}

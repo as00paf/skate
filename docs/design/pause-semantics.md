@@ -8,6 +8,11 @@ The runtime pause is the pause menu's freeze while the scene stays in Play. It i
   `Engine.setPaused(true)` is ignored, and a paused game that goes online resumes at its next frame. A peer that freezes
   runs no fixed steps, so a host's menu would stop the match clock and every snapshot. Menus still open and hold the
   input. The spawn area's loading screen is the exception: it still holds the game.
+- The loading screen (`SpawnLoadingSystem`) uses the same freeze from Play, a scene switch or Restart until the spawn
+  area is loaded and every script of the scene has compiled or failed to (GPL-133; at most 30 s and 120 s). Then all
+  scripts start on the same frame. `Engine.isHeldForLoading` tells this hold from a pause: the editor still shows
+  Playing, an input timeline or recording waits, and a pause asked meanwhile stays once the loading ends. Headless runs
+  compile before their first frame, so they are never held for scripts.
 - `Scene.isPaused` mirrors it **immediately** (the setter writes the loaded scene), so systems later in the same
   frame see it. It is `@Transient` and never saved.
 - Cleared by: Stop (`EngineAction.SetRuntimePlaying(false)`), and any `SystemManager.loadScene` (scene switch,

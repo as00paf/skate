@@ -84,6 +84,7 @@ class LightingShaderIncludeTest {
         Uniforms.SHADOW_FADE_START, Uniforms.PCF_RADIUS, Uniforms.SHADOWED_LIGHT_COUNT, Uniforms.SHADOW_LIGHT_INDEX,
         Uniforms.SHADOW_LIGHT_BASE, Uniforms.SHADOW_LIGHT_TEXEL, Uniforms.LOCAL_SHADOW_MATRICES,
         Uniforms.LOCAL_SHADOW_TEXEL_SIZE,
+        Uniforms.CLOUD_SHADOW_MAP, Uniforms.CLOUD_SHADOW_AREA, Uniforms.CLOUD_SHADOW_SLANT,
     ).map { name -> DynamicTest.dynamicTest(name) { assertTrue(name in declaredUniforms(src("lighting.glsl"))) } }
 
     @Test

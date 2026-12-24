@@ -2,9 +2,12 @@ name: CI
 
 # One run per change: pull requests run on pull_request only (a push to integration/** no longer runs a second copy),
 # master and main run on push. The coverage job runs nightly and on demand, not on every PR.
+# A push whose every file is the task tracker's starts no run (QA-90); one that also changes anything else does, and pull
+# requests always run. tools/herdr/ci-red.py lists the red master and nightly runs.
 on:
   push:
     branches: [main, master]
+    paths-ignore: [".issues/**", "docs/backlog-archive.md"]
   pull_request:
   schedule:
     - cron: "0 7 * * *"

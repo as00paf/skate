@@ -19,7 +19,7 @@ sealed class TimelineAt {
     data class Seconds(val seconds: Float) : TimelineAt()
 }
 
-/** What a [TimelineEvent] does to its action. */
+/** What a [TimelineEvent] does to its action or raw source. */
 sealed class TimelineInput {
     /** Holds the action at [value] (an analog value, like a stick: -1..1) until the next event of the action; 0 lets go. */
     data class Value(val value: Float) : TimelineInput()
@@ -35,19 +35,44 @@ sealed class TimelineInput {
 }
 
 /**
- * One line of an input timeline: [action] is a project input action id, never a raw key (empty for
+ * One line of an input timeline: [action] is a project input action id (empty for a [source] and for
  * [TimelineInput.Text]). [player] is the local
  * player whose gamepad it stands for (0-based), or -1 for the single-player input.
  */
-data class TimelineEvent(val at: TimelineAt, val action: String, val input: TimelineInput, val player: Int = -1)
+data class TimelineEvent(
+    val at: TimelineAt,
+    val action: String,
+    val input: TimelineInput,
+    val player: Int = -1,
+    /** The raw key, mouse button, gamepad button or axis direction it presses instead of an action, or null. */
+    val source: ActionBinding? = null,
+) {
+    /** The gamepad a gamepad [source] is pressed on: [player]'s, or the first one; null for any other event. */
+    val pad: Int? get() = if (source?.scheme() == InputScheme.GAMEPAD) player.coerceAtLeast(0) else null
+}
+
+private fun JsonPrimitive.finiteNumber(): Float? = takeUnless { isString }?.floatOrNull?.takeIf { it.isFinite() }
+
+private fun TimelineEvent.rawProblem(source: ActionBinding): String? {
+    val code = BindingCodes.of(source)
+    val value = (input as? TimelineInput.Value)?.value
+    return when {
+        player >= 0 && pad == null -> "'$code' takes no 'player': the keyboard and mouse belong to no player"
+        value == null -> null
+        source !is ActionBinding.GamepadAxis -> "'$code' takes 'press' or 'tap'; 'value' is for an axis"
+        value !in 0f..1f -> "'value' of '$code' must be from 0 to 1, in the direction the code names"
+        else -> null
+    }
+}
 
 /** A timeline that cannot be read; [message] names the line (JSONL) or the event (JSON array) at fault. */
 class InputTimelineException(message: String) : IllegalArgumentException(message)
 
 /**
- * Game actions pressed from outside the devices: an agent (the CLI's `--input`) drives a scene copy or the game by
- * action, never by raw key, so one timeline works for keyboard and gamepad games. [events] keep the file's order,
- * which is the order events of the same frame apply in.
+ * Input from outside the devices: an agent (the CLI's `--input`) drives a scene copy or the game. It presses actions,
+ * so one timeline works for keyboard and gamepad games, or raw keys and buttons ([BindingCodes]) where the device
+ * itself matters: a rebind that listens, a key the player chose. [events] keep the file's order, which is the order
+ * events of the same frame apply in.
  *
  * Text format, one JSON object per line (JSONL) or one JSON array of the same objects:
  * ```
@@ -57,19 +82,27 @@ class InputTimelineException(message: String) : IllegalArgumentException(message
  * {"t": 2.5,    "action": "Pause", "tap": true}
  * {"t": 3,      "text": "127.0.0.1"}
  * {"frame": 0,  "player": 1, "action": "Steer", "value": 1}
+ * {"frame": 90, "code": "key.t", "tap": true}
+ * {"frame": 95, "code": "axis.left_x.neg", "value": 0.5}
  * ```
- * Each object has `action`, exactly one of `frame` (integer >= 0) and `t` (seconds >= 0), and exactly one of `value`
+ * Each object has exactly one of `action` and `code`, exactly one of
+ * `frame` (integer >= 0) and `t` (seconds >= 0), and exactly one of `value`
  * (number), `press` (boolean) and `tap` (`true`). Blank lines are skipped; any other key is an error, so a typo is
  * not silently ignored. An optional `player` (integer 0 until [MAX_LOCAL_PLAYERS]) drives that local player's input
- * instead of the single-player input. A `text` event has neither `action` nor `player`: it types into the focused UI
- * text input.
+ * instead of the single-player input. A `code` that no [BindingCodes] names is an error; its `value` is how far an axis
+ * is pushed in the code's direction (0 to 1), and its `player` picks the gamepad (default the first), so it goes with
+ * gamepad codes only. A `text` event has none of `action`, `code` and `player`: it types into the focused UI text
+ * input.
  */
 data class InputTimeline(val events: List<TimelineEvent>) {
 
     /** Action ids the timeline names that [actions] does not define, in first-use order. */
     fun unknownActions(actions: ActionMap): List<String> =
-        events.filter { it.input !is TimelineInput.Text }.map { it.action }.distinct()
+        events.filter { it.input !is TimelineInput.Text && it.source == null }.map { it.action }.distinct()
             .filter { actions.definition(it) == null }
+
+    /** Gamepads the raw events need: up to the highest one they press, 0 when they press none. */
+    val pads: Int get() = events.maxOfOrNull { (it.pad ?: -1) + 1 } ?: 0
 
     /** The timeline as JSONL, one event per line in [events] order; [parse] reads it back to an equal timeline. */
     fun toJsonl(): String = events.joinToString("\n", postfix = if (events.isEmpty()) "" else "\n") { line(it) }
@@ -87,12 +120,14 @@ data class InputTimeline(val events: List<TimelineEvent>) {
                 TimelineInput.Tap -> "\"tap\": true"
             }
             val player = if (e.player >= 0) "\"player\": ${e.player}, " else ""
-            return "{$at, $player\"action\": ${JsonPrimitive(e.action)}, $input}"
+            val target = e.source?.let { "\"code\": \"${BindingCodes.of(it)}\"" }
+                ?: "\"action\": ${JsonPrimitive(e.action)}"
+            return "{$at, $player$target, $input}"
         }
 
-        private val KEYS = setOf("frame", "t", "player", "action", "value", "press", "tap", "text")
+        private val KEYS = setOf("frame", "t", "player", "action", "code", "value", "press", "tap", "text")
         private val INPUTS = listOf("value", "press", "tap", "text")
-        private val STRINGS = setOf("action", "text")
+        private val STRINGS = setOf("action", "code", "text")
         private val json = Json
 
         /** Reads a JSONL timeline or a JSON array (text whose first non-blank character is `[`). */
@@ -129,12 +164,25 @@ data class InputTimeline(val events: List<TimelineEvent>) {
             (obj.keys - KEYS).firstOrNull()?.let { fail("unknown key '$it' (expected ${KEYS.joinToString()})") }
             val kinds = INPUTS.filter { it in obj }
             if ("text" in kinds) {
-                listOf("action", "player").firstOrNull { it in obj }?.let { fail("a 'text' event takes no '$it'") }
+                listOf("action", "code", "player").firstOrNull { it in obj }
+                    ?.let { fail("a 'text' event takes no '$it'") }
             }
-            val action = if ("text" in kinds) "" else action()
+            if ("action" in obj && "code" in obj) fail("give 'action' or 'code', not both")
+            val source = if ("code" in obj) source() else null
+            val action = if ("text" in kinds || source != null) "" else action()
             val at = at()
             if (kinds.size != 1) fail("give exactly one of 'value', 'press', 'tap' or 'text'")
-            return TimelineEvent(at, action, input(kinds.single()), player())
+            val event = TimelineEvent(at, action, input(kinds.single()), player(), source)
+            source?.let { event.rawProblem(it) }?.let { fail(it) }
+            return event
+        }
+
+        private fun source(): ActionBinding {
+            val code = primitive("code")?.takeIf { it.isString }?.content ?: fail("'code' must be a string")
+            return BindingCodes.parse(code) ?: fail(
+                "unknown code '$code' (use the codes of ctx.controls, such as key.t, key.left_shift, mouse.left, " +
+                    "pad.a, axis.rt or axis.left_x.neg)",
+            )
         }
 
         private fun fail(reason: String): Nothing = throw InputTimelineException("$where: $reason")
@@ -145,7 +193,7 @@ data class InputTimeline(val events: List<TimelineEvent>) {
 
         private fun action(): String =
             primitive("action")?.takeIf { it.isString }?.content?.takeIf { it.isNotBlank() }
-                ?: fail("'action' must be a non-empty string (a project input action id)")
+                ?: fail("'action' must be a non-empty string (a project input action id), or give a raw 'code'")
 
         private fun at(): TimelineAt {
             val frame = primitive("frame")
@@ -157,19 +205,16 @@ data class InputTimeline(val events: List<TimelineEvent>) {
                         ?: fail("'frame' must be an integer >= 0"),
                 )
                 seconds != null -> TimelineAt.Seconds(
-                    number(seconds)?.takeIf { it >= 0f } ?: fail("'t' must be a number >= 0"),
+                    seconds.finiteNumber()?.takeIf { it >= 0f } ?: fail("'t' must be a number >= 0"),
                 )
                 else -> fail("missing 'frame' or 't'")
             }
         }
 
-        private fun number(p: JsonPrimitive?): Float? =
-            p?.takeUnless { it.isString }?.floatOrNull?.takeIf { it.isFinite() }
-
         private fun boolean(key: String): Boolean? = primitive(key)?.takeUnless { it.isString }?.booleanOrNull
 
         private fun input(kind: String): TimelineInput = when (kind) {
-            "value" -> TimelineInput.Value(number(primitive("value")) ?: fail("'value' must be a number"))
+            "value" -> TimelineInput.Value(primitive("value")?.finiteNumber() ?: fail("'value' must be a number"))
             "press" -> TimelineInput.Press(boolean("press") ?: fail("'press' must be true or false"))
             "tap" -> if (boolean("tap") == true) TimelineInput.Tap else fail("'tap' must be true")
             else -> TimelineInput.Text(text())

@@ -14,18 +14,15 @@ class DeleteSceneCommand(
 ) : ExecuteOnlyCommand {
 
     override fun execute() {
-        projectManager.currentProject?.let { project ->
+        projectManager.currentProject?.let {
             if (scene.prefabSource != null) {
                 sceneManager.closeScene(scene)
                 return@let
             }
-            val file = ProjectSceneList.sceneFile(project, scene.name)
+            val file = scene.sourceFile
             sceneManager.flushSaves()
-            sceneManager.deleteScene(file.parent, scene)
-            if (ProjectSceneList.lists(project, file)) {
-                ProjectSceneList.remove(project, file)
-                projectManager.isProjectDirty = true
-            }
+            sceneManager.deleteScene(scene)
+            if (file != null) projectManager.changeSceneList { ProjectSceneList.remove(it, file) }
         }
 
         logger.logEditor("Deleted scene: ${scene.name}")

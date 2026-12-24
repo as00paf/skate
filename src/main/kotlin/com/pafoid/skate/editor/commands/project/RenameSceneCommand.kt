@@ -1,12 +1,13 @@
 package com.pafoid.skate.editor.commands.project
 
-import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.KeepsSceneData
+import com.pafoid.skate.editor.commands.ReportsFailure
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.events.SceneAction
+import com.pafoid.skate.engine.project.Project
 import java.io.File
 
 class RenameSceneCommand(
@@ -16,38 +17,72 @@ class RenameSceneCommand(
     private val projectManager: ProjectManager,
     private val sceneManager: SceneManager,
     private val eventSystem: EventSystem
-) : Command, KeepsSceneData {
+) : KeepsSceneData, ReportsFailure {
+    override val errorTitleKey = "error.rename_scene.title"
 
-    private var listBefore: ProjectSceneList.State? = null
+    private var fileBefore: File? = null
+    private var failure: String? = null
+    private var undoFailure: String? = null
+
+    private val isOpen get() = scene in sceneManager.openScenes
 
     override fun execute() {
         val project = projectManager.currentProject
-        listBefore = project?.let { ProjectSceneList.State.of(it) }
-        rename(oldName, newName)
-        if (project != null) {
-            val from = ProjectSceneList.sceneFile(project, oldName)
-            ProjectSceneList.replace(project, from, ProjectSceneList.sceneFile(project, newName))
-        }
+        fileBefore = scene.sourceFile
+        val target = project?.let { File(folderIn(it), "$newName.scene") }
+        failure = rename(oldName, newName, target)
+        if (failure == null && isOpen && target != null) projectManager.relist(fileBefore, target)
     }
 
     override fun undo() {
-        rename(newName, oldName)
-        projectManager.currentProject?.let { listBefore?.restore(it) }
+        val project = projectManager.currentProject
+        val renamed = scene.sourceFile
+        val target = project?.let { fileBefore ?: File(folderIn(it), "$oldName.scene") }
+        undoFailure = rename(newName, oldName, target)
+        if (undoFailure == null && isOpen && target != null) projectManager.relist(renamed, target)
     }
 
-    private fun rename(from: String, to: String) {
-        val project = projectManager.currentProject
-        if (project != null && sceneManager.openScenes.contains(scene)) {
-            val oldFile = ProjectSceneList.sceneFile(project, from)
-            sceneManager.renameScene(scene, to, oldFile.parent)
-            sceneManager.flushSaves()
-            if (!File(oldFile.parentFile, "$to.scene").equals(oldFile)) oldFile.delete()
-        } else {
-            scene.name = to
-        }
+    private fun folderIn(project: Project): File =
+        scene.sourceFile?.parentFile ?: ProjectSceneList.sceneFile(project, oldName).parentFile
+
+    private fun rename(from: String, to: String, target: File?): String? {
+        val failed = if (target != null && scene in sceneManager.openScenes) renameFile(to, target) else null
+        if (failed != null) return failed
+        scene.name = to
         eventSystem.publish(SceneAction.Renamed(scene, from, to))
+        return null
     }
+
+    private fun renameFile(to: String, target: File): String? {
+        sceneManager.flushSaves()
+        val current = scene.sourceFile?.takeIf { it != target.absoluteFile.normalize() && it.exists() }
+        val failed = when {
+            sceneManager.isTaken(target, scene) -> "${target.path} already exists: choose another name"
+            current != null && !SceneFileMoves.moveFile(current, target, projectManager.assetRegistry()) ->
+                "Could not move ${current.path} to ${target.path}"
+            else -> null
+        }
+        if (failed == null) {
+            sceneManager.renameScene(scene, to, target)
+            sceneManager.flushSaves()
+        }
+        return failed
+    }
+
+    override fun wasSuccessful(): Boolean = failure == null
+    override fun getFailureReason(): String? = failure
+    override fun undoFailure(): String? = undoFailure
 
     override fun getDisplayName(): String = "Rename Scene"
     override fun getTargetName(): String? = newName
+}
+
+private fun ProjectManager.relist(from: File?, target: File) = changeSceneList {
+    val projectDir = it.getProjectDirectory().absoluteFile.normalize()
+    val inProject = target.absoluteFile.normalize().startsWith(projectDir)
+    if (from == null) {
+        ProjectSceneList.add(it, target)
+    } else if (inProject || ProjectSceneList.lists(it, from)) {
+        ProjectSceneList.replace(it, from, target)
+    }
 }

@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.commands.project
 
 import com.pafoid.skate.editor.commands.ExecutionTrackedCommand
+import com.pafoid.skate.editor.commands.KeepsChangedFiles
 import java.io.File
 
 class GenerateFractureCommand(
@@ -10,36 +11,36 @@ class GenerateFractureCommand(
     private val fractureText: (modelReference: String) -> String,
     private val register: (File) -> String,
     private val delete: (File) -> Unit = { it.delete() },
-) : ExecutionTrackedCommand {
-    private class Previous(val existed: Boolean, val text: String?)
-
-    private val previous = HashMap<File, Previous>()
+) : ExecutionTrackedCommand, KeepsChangedFiles {
+    private var edits: FileEdits? = null
     private var failure: String? = null
 
+    override val keptFiles: List<File> get() = edits?.keptFiles.orEmpty()
+
     override fun execute() {
+        if (edits?.isStillKept == true) return
         failure = null
-        previous.clear()
+        val made = FileEdits.before(obj, fracture, delete = delete)
+        edits = made
         try {
             write(obj, objText)
             val reference = register(obj)
             write(fracture, fractureText(reference))
             register(fracture)
+            made.written()
         } catch (e: Exception) {
             failure = e.message ?: e::class.java.simpleName
-            undo()
+            runCatching { made.putBack() }
         }
     }
 
     private fun write(file: File, text: String) {
-        previous[file] = Previous(file.isFile, if (file.isFile) file.readText() else null)
         file.parentFile?.mkdirs()
         file.writeText(text)
     }
 
     override fun undo() {
-        for ((file, old) in previous) {
-            runCatching { if (old.existed && old.text != null) file.writeText(old.text) else delete(file) }
-        }
+        if (failure == null) runCatching { edits?.undo() }
     }
 
     override fun wasSuccessful(): Boolean = failure == null

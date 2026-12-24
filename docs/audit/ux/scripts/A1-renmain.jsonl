@@ -1,0 +1,13 @@
+// QA-51 A1: check 7: rename the only scene, close the project. --project build/qa/a1/work/QaRen --seconds 45
+{"op": "wait", "path": "window.hierarchy/Camera", "timeout": 2400}
+{"op": "wait", "seconds": 2}
+{"op": "click", "x": 420, "y": 76, "button": "right"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "window.game_viewport/context.scene_tab.rename"}
+{"op": "wait", "seconds": 1}
+{"op": "type", "text": "Level"}
+{"op": "wait", "seconds": 2}
+{"op": "shot", "name": "renamed"}
+{"op": "click", "path": "menu/menu.file/close_project"}
+{"op": "wait", "seconds": 3}
+{"op": "shot", "name": "closed"}
