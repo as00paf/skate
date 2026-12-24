@@ -4740,6 +4740,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **EDT-316** `P1` Undo of Copy into Project and Replace with Engine Version can lose later edits
   - Do: Found in EDT-307 (agents/scripting ae9d15f33), read in the code: EngineCopyCommands.kt deletes or restores the file on undo without checking whether it was edited and saved since. Keep a changed file, as CreateFileCommand does now. Check the other commands that write or delete files on undo for the same fault.
   - Done when: undo of both commands keeps a file that was changed since, covered by tests; every other file-writing command is named with why it is safe
+- [x] **EDT-292** `P3` Layer field for an object in Properties, CLI and MCP
+  - Do: from ECS-89: an object's layer (0..31, used by component queries) cannot be set in the editor. Add entity.setLayer and a field, like entity.setTag (EDT-288). First check whether games use it: if nothing but the engine reads it, propose removing it instead.
+  - Done when: set, undone, saved and reloaded in the editor, CLI and MCP, or a proposal to remove the field.
+  - Deps: EDT-288
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
