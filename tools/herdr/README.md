@@ -15,6 +15,7 @@
 | `tools/herdr/herd.sh` | Creates the herdr layout and starts the agents |
 | `tools/herdr/build.sh`, `builder.sh`, `builder.py` | `skate-builder`, the herd's build queue (TLG-33): every agent builds and tests through `build.sh`; `builder.sh serve` runs the queue in the `builder` tab, `builder.sh restart` (lead) drains it and re-execs on the new code |
 | `tools/herdr/dispatch.sh` | Sends a task to an agent with a fresh context (`/clear` first; `--keep` for the same session). `--await` (TLG-80) blocks until the agent is done or blocked and prints the status lines it wrote after the prompt (exit 0 done, 3 blocked, 4 no status line and no background shell or monitor of its own left running: while one runs, the wait goes on, TLG-181). An agent still working when `AWAIT_TIMEOUT_MS` (default 3 h) runs out exits 5 with a 'still working' line, not as a failure (TLG-107). Status lines name a task ID or, for `skate-integrator`, a round (`DONE 60b-40-qa:`). Before sending, a master check (TLG-155) reads the task in the prompt (the first `**XXX-N**`) and warns, never refuses, when a dep is not done, when a dep's task commit (`DEP:` or a slice `DEPa:`) is on a local branch but not on master (naming the branch), or when the task's Do or the prompt names a repo path master lacks (naming the branch that has it, else "a new file?"). It runs during `/clear` (Windows `git.exe` under WSL: about 1 s) and waits at most `CHECK_TIMEOUT` (10 s); `--no-check` skips it. Test: `tools/herdr/dispatch.test.sh` |
+| `tools/herdr/dispatch_gate.py` | The refusals of `dispatch.sh` (TLG-184): see *Before a new task* below. Tested by `tools/herdr/dispatch.test.sh` |
 | `tools/herdr/gate.init.gradle.kts` | Gradle init script the builder passes to `gpu` and `run` jobs (TLG-165): compile first, then wait for the GPU slot |
 | `tools/herdr/land.sh`, `land.py` | Agents land their finished, lead-accepted work on the local branch `landing` (TLG-182): see *Landing* below. Offline test in scratch repositories: `tools/herdr/land.test.sh` |
 | `tools/herdr/train.sh`, `train.py` | The lead sends `landing` to master, one pull request per batch (TLG-183): see *Batches* below. Offline test with a fake `gh` and a local origin: `tools/herdr/train.test.sh` |
@@ -119,7 +120,8 @@ tools/herdr/build.sh test --module tools:cli                           # :tools:
 tools/herdr/build.sh test|lint --module services:online               # the online service's included build, :online:* (TLG-140)
 tools/herdr/build.sh gpu --tests "com.pafoid.skate.engine.render.RuntimeMeshGpuTest"   # testGpu likewise, one GPU job at a time
 tools/herdr/build.sh gpu                                               # whole testGpu: skate-integrator only (TLG-127)
-tools/herdr/build.sh gpu --affected master [--list]                    # the integrator's per-round check: a quick set, plus the full comparison on drawing changes (TLG-175)
+tools/herdr/build.sh gpu --affected master [--list]                    # the integrator's per-round check: a quick set and the GPU classes that changed (TLG-175)
+tools/herdr/build.sh gpu --comparison                                  # the integrator: the full showcase comparison, once a day at most, in the background (TLG-186)
 tools/herdr/build.sh compile [--module M] | full                       # full = test testGpu, runs alone
 tools/herdr/build.sh clean [--module M]                               # every JVM module (:online too, not :android); --module cleans one, root included (TLG-174)
 tools/herdr/build.sh gamejar                                          # packs the three game jars, then the tests tagged gamejar on them (:testGameJar; :test and check leave them out) (TLG-173)
@@ -191,18 +193,21 @@ tools/herdr/build.sh scenario <project> [Scenarios/x.scenario.json]...          
   - always a quick set of about 2 to 3 minutes (`GPU_QUICK`): every shader compiles, a mesh on the GL device, a capture
     of `MainScene`, the showcase island, and the showcase shots against their baselines;
   - the `@GpuTest` classes whose own file changed since the merge base with master (working tree and untracked files
-    included), and SkinnedClothesGpuTest when skinning code or James changed (`GPU_PICTURES`);
-  - the full showcase comparisons on GL ES and Vulkan (`GPU_COMPARISONS`: GlesShowcaseParityGpuTest,
-    FeatureShowcaseVulkanParityGpuTest) when shaders, render passes, the RHI or a backend changed (`DRAWING_CODE`).
-    Changes to imports, comments or blank lines only do not count.
+    included), and SkinnedClothesGpuTest when skinning code or James changed (`GPU_PICTURES`). Changes to imports,
+    comments or blank lines only do not count.
 
   Classes with Vulkan tests (`assumeVulkan`, `RhiBackend.VULKAN` in the source) run in a second job with `--rhi vulkan`
   (TLG-177): elsewhere they skip themselves. A `gpu` job fails when a class its `--tests` name skipped every test. When
   the client stops waiting (exit 75) it names both jobs: wait for each.
 
-  Without a drawing change it prints `DUE TODAY` and the commands for the comparisons that have not passed yet that day.
-  It knows from the history: a job of `skate-integrator` in which the whole class passed with nothing skipped (a domain
-  agent's branch is not the merged tree). The rest of `testGpu` runs only through the agents, class by class.
+  The rest of `testGpu` runs only through the agents, class by class.
+- Full showcase comparison (TLG-186; human, 2026-12-24): GlesShowcaseParityGpuTest and FeatureShowcaseVulkanParityGpuTest
+  (`GPU_COMPARISONS`) draw every showcase area on GL ES and Vulkan. No change asks for them, a drawing change neither:
+  `skate-integrator` starts them once a day at most with `build.sh gpu --comparison`, from its own worktree with landing
+  merged in (its tree must equal landing's). The command returns at once; the two jobs run
+  behind every other job of the queue (priority `low`), and no landing, batch or merge waits for them. Read the results later with `build.sh wait <id>`; a second `--comparison` on the same day only
+  prints them. A failure becomes a task for the owner of what it shows. A job that the build host failed or that was
+  cancelled does not use up the day.
 - GPU time limit (TLG-175): the tests of an agent's `gpu` job hold the GPU for 10 minutes at most
   (`SKATE_BUILDER_TIMEOUT_GPU_TESTS`, default 600; jobs that run together add up their limits). The compile and the wait
   in line do not count; the lane's 1800 s still bound the whole job, and are the only limit of `skate-integrator`. A
@@ -474,6 +479,18 @@ tools/herdr/land.sh start                # create landing from master, and its w
 - **Tools**: whatever version your worktree holds, the copy of `tools/herdr` on landing's tip runs, so a change to `land.py` takes effect once it has landed.
 - **`status --json`**, for scripts: `landing` and `master` (commits, `landing` null before `start`), `worktree`, `stop` (null or `reason` and `at`), `running` (`id`, `sha`, `branch`, `at`, `state` landing or waiting) and `landed`, oldest first: `commit` (the merge), `at`, `branch`, `sha`, `tasks`, `subjects`, `testing` (its `docs/testing` files), `reverted` (the commit that took it off again, or empty: that work is no longer on landing).
 - **State**: `~/.skate-landing/<repo>-<hash>/` (`SKATE_LANDING_HOME` replaces `~/.skate-landing`): `lock`, `current.json`, `stop.json` (the stop: any file of that name stops), and `runs/<id>/log`, kept a week.
+
+### Before a new task (dispatch.sh)
+
+Once `landing` exists, `dispatch.sh` refuses a new task (exit 2, before `/clear`; TLG-184, human 2026-12-24) and says what to do:
+
+1. **The agent's own work has not landed**: its branch holds commits that neither landing nor master has, or its landing was reverted. Accept the work and have it landed, or go on with it, both with `--keep`.
+2. **8 finished tasks wait to land**, over all agents that are not working: review and land them first.
+3. **6 coding agents work**: wait for one.
+
+Work is compared by content: a commit whose patch is on landing or master under another hash, a merge commit, and a commit whose files a merge into landing would leave as they are do not count. Nor does a commit that touches only `docs/design/`, which waits for approval. A prompt whose bold task ID is that of the unlanded work continues it.
+
+What passes: `--keep` (so an agent with uncommitted, paused work can always go on), `skate-integrator`, `skate-ux-reviewer`, `skate-gamedev`, `skate-qa` when the prompt's first line says "review" (it then does not count as a coding agent either), and `--lost-work` for a P0 task that brings lost work back. If the check itself fails, `dispatch.sh` warns and sends the prompt. A new task's prompt gets a last line that tells the agent to start from landing, and the master check (TLG-155) compares with landing.
 
 ## Batches to master (train.sh)
 
