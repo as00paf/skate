@@ -54,6 +54,7 @@ import com.pafoid.skate.engine.audio.SurfaceZone
 import com.pafoid.skate.engine.audio.SurfaceZoneMode
 import com.pafoid.skate.engine.audio.WaterAudio
 import com.pafoid.skate.engine.audio.WaterAudioConfig
+import com.pafoid.skate.engine.audio.WeaponSounds
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneSun
@@ -257,6 +258,10 @@ object FeatureShowcase {
     )
 
     private const val WEAPONS_HALF_LENGTH = ShowcaseLayout.WEAPONS_HALF_LENGTH
+    private const val WEAPONS_PANELS_X = -4.4f
+    private const val WEAPONS_PANEL_STEP = 1.4f
+    private const val WEAPONS_PANEL_Z = -1.4f
+    private val WEAPONS_PANEL_HALF = Vector3f(0.65f, 1f, 0.06f)
 
     val AREAS = listOf(
         Area("lights", "Lights", Vector4f(0.35f, 0.3f, 0.45f, 1f)),
@@ -1534,6 +1539,8 @@ object FeatureShowcase {
     const val WEAPONS_BARE_CRATE_STRENGTH = 40f
     const val WEAPONS_BARREL = "[Weapons] Barrel"
     const val WEAPONS_COVER = "[Weapons] Cover"
+    val WEAPONS_PANEL_SURFACES = listOf(SurfaceTypes.WOOD.id, SurfaceTypes.METAL.id, SurfaceTypes.CONCRETE.id)
+    fun weaponsPanel(surface: String) = "[Weapons] Panel: $surface"
     const val WEAPONS_BLAST_RADIUS = 4f
     const val WEAPONS_BLAST_DAMAGE = 120f
     const val WEAPONS_BLAST_IMPULSE = 100f
@@ -1706,7 +1713,10 @@ object FeatureShowcase {
                 ?.addComponent(CapsuleCollider3D(0.3f, 1.1f, offset = Vector3f(0f, 0.85f, 0f)))
             val dark = Material(baseColor = Vector4f(0.25f, 0.25f, 0.3f, 1f))
             add(mesh(COMBAT_TURRET, EngineDefaults.Models.CYLINDER, at("items", -1f, 0.6f, 3f), Vector3f(0.12f, 0.6f, 0.12f), dark, rotation = Vector3f(0f, 180f, 0f))
-                .addComponent(AttackComponent(AttackKind.RANGED, interval = TURRET_INTERVAL, cooldown = 0f, damage = 5f, damageType = "fire", range = 6f, height = 0.6f)))
+                .addComponent(AttackComponent(
+                    AttackKind.RANGED, interval = TURRET_INTERVAL, cooldown = 0f, damage = 5f, damageType = "fire",
+                    range = 6f, height = 0.6f, attackClip = WeaponSounds.MUTED, hitClip = WeaponSounds.MUTED,
+                )))
             add(targetCrate(MELEE_CRATE, at("items", 0.8f, 0.3f, -2.5f), TARGET_CRATE_HEALTH))
             add(targetCrate(AREA_CRATE, at("items", 2.4f, 0.3f, -2.5f), TARGET_CRATE_HEALTH))
             add(mesh(COMBAT_HAMMER, EngineDefaults.Models.CUBE, at("items", 0.8f, 0.3f, -1.2f), Vector3f(0.08f, 0.3f, 0.08f), dark, rotation = Vector3f(0f, 180f, 0f))
@@ -1812,7 +1822,25 @@ object FeatureShowcase {
             val cover = Vector3f(1.4f, 1f, 0.08f)
             add(staticBox(WEAPONS_COVER, at("weapons", 11f, 1f, 0f), cover, Vector4f(0.3f, 0.3f, 0.32f, 1f)))
             val wall = at("weapons", WEAPONS_HALF_LENGTH + 0.3f, 1.5f, 0f)
+            weaponsPanels()
             add(staticBox(WEAPONS_BACKSTOP, wall, Vector3f(0.3f, 1.5f, 1.5f), Vector4f(0.3f, 0.3f, 0.32f, 1f)))
+        }
+
+        private fun weaponsPanels() {
+            val textures = listOf(
+                EngineDefaults.Textures.WOOD_TAN, EngineDefaults.Textures.METAL,
+                EngineDefaults.Textures.CONCRETE_SIMPLE,
+            )
+            WEAPONS_PANEL_SURFACES.forEachIndexed { i, surface ->
+                val x = WEAPONS_PANELS_X + i * WEAPONS_PANEL_STEP
+                val spot = at("weapons", x, WEAPONS_PANEL_HALF.y, WEAPONS_PANEL_Z)
+                val material = Material(baseColorTexture = Texture(filePath = textures[i]), surface = surface)
+                add(
+                    mesh(weaponsPanel(surface), EngineDefaults.Models.CUBE, spot, WEAPONS_PANEL_HALF, material)
+                        .addComponent(RigidBody3D(0f, BodyType.Static))
+                        .addComponent(BoxCollider3D(Vector3f(1f))),
+                )
+            }
         }
 
         private fun targetCrate(name: String, pos: Vector3f, health: Float, half: Vector3f = Vector3f(0.3f)) =

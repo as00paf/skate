@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.ecs.components.HealthComponent
 import com.pafoid.skate.engine.ecs.components.ProjectileComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
+import com.pafoid.skate.engine.ecs.components.StatsComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.WeaponHolderComponent
 import com.pafoid.skate.engine.events.Exploded
@@ -36,6 +37,7 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 import kotlin.math.cos
@@ -246,6 +248,15 @@ class ThrowablesTest {
         assertEquals(0f, lost(sheltered))
         assertEquals(null, area())
         assertTrue(blasts.isEmpty())
+    }
+
+    @Test
+    fun AttackDamage_ScalesTheFireAMolotovLeaves() {
+        val thrower = thrower("molotov").addComponent(StatsComponent(mutableListOf("attackDamage=2")))
+        start(PhysicsBackend.BULLET)
+        throwIt(thrower)
+        while (area() == null && frame < 200) frames(1)
+        assertEquals(FIRE_DPS * 2f, checkNotNull(area()).requireComponent<AreaEffectComponent>().damagePerSecond)
     }
 
     @ParameterizedTest

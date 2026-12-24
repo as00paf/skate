@@ -58,6 +58,8 @@ data class ProjectileDefinition(
     val splashDamage: Float = 0f,
     /** Push (N·s) at the blast centre, falling off linearly to the radius. */
     val splashImpulse: Float = 0f,
+    /** Prefab the blast shows, its +Y off the surface, played once; empty: the built-in fireball. */
+    val blastPrefab: String = "",
     val contact: ProjectileContact = ProjectileContact.DETONATE,
     /** Share of the speed kept off a surface by a [ProjectileContact.BOUNCE]. */
     val bounciness: Float = 0.35f,
@@ -72,6 +74,13 @@ data class ProjectileDefinition(
 ) {
     /** Whether something happens where it ends, besides the direct hit. */
     val goesOff: Boolean get() = splashRadius > 0f || flash.radius > 0f || area.radius > 0f
+
+    /** With the damage of its blast and its area multiplied by [factor]. */
+    internal fun scaledBy(factor: Float): ProjectileDefinition = if (factor == 1f) {
+        this
+    } else {
+        copy(splashDamage = splashDamage * factor, area = area.copy(damagePerSecond = area.damagePerSecond * factor))
+    }
 
     internal fun problems(): List<String> = buildList {
         if (contact != ProjectileContact.DETONATE && fuseSeconds <= 0f && !remote) {

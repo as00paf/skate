@@ -2667,6 +2667,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **GPL-120** `P2` Skills 97e: moveSpeed and jumpHeight stats drive locomotion
   - Do: docs/design/GPL-97.md (approved by the lead 2026-12-23 with all seven recommendations) slice 97e.
   - Done when: moveSpeed 1.2 gives 1.2 times the measured speed; results without the stat are unchanged.
+- [x] **GPL-119** `P2` Skills 97d: SkillsComponent, SkillsSystem, SkillsFeature, quest rewards
+  - Do: docs/design/GPL-97.md (approved by the lead 2026-12-23 with all seven recommendations) slice 97d.
+  - Done when: headless, a passive raises its stat and survives save, load and restart; an active skill spends, cools down and expires; default keys do not clash with other presets.
+  - Deps: ECS-86, ECS-88
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -3195,6 +3199,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/GUI-60.md (agents/gameui 6b1d69468; approved by the lead 2026-12-22 with all four recommendations: plain text allowed beside the key, unlit, CAMERA turns about world Y, outline included), Slices, last line: scripts read and set a label's key, args, text and colour in every language host.
   - Done when: script API tests green, docs/scripting-api.md updated.
   - Deps: GUI-60
+- [x] **SCR-73** `P2` Skills 97g: ctx.skills in every script language
+  - Do: docs/design/GPL-97.md (approved by the lead 2026-12-23 with all seven recommendations) slice 97g.
+  - Done when: the same test script passes in Kotlin, Lua and TypeScript.
+  - Deps: GPL-119
 
 ## Networking & platform — `NET` (`skate-online`)
 
@@ -5032,6 +5040,22 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **TLG-169** `P2` Local lint is the largest CPU user in WSL after git
   - Do: From docs/audit/2026-12-22-host-load.md: detekt in Linux Java used 1,330 CPU seconds in an hour over 73 runs. Measure Windows Java or fewer runs (once per commit, only changed files) and take the cheaper one.
   - Done when: before/after CPU for the same set of runs, same findings reported.
+- [x] **TLG-170** `P3` lint --local --all fails with 'Argument list too long' on engine-runtime
+  - Do: found by TLG-169: lint --local --all on engine-runtime (2,226 files) should fail because detekt's file list exceeds the command-line limit (seen in the benchmark with the same detekt command). Reproduce, then pass the list another way or in batches; the results of batches are equal (docs/design/TLG-129.md).
+  - Done when: lint --local --all finishes on every module, with a test of a list above the limit.
+- [x] **TLG-171** `P1` Builder retries once after a clean when the incremental Kotlin compiler crashes
+  - Do: from REN-146 (observation 0263): the incremental Kotlin compiler crashed twice on Scene.kt ('Exception during IR lowering') until the agent ran build.sh clean --module engine-runtime. Recognise that crash in the job log and retry once after cleaning the module that failed.
+  - Done when: a test with a recorded log triggers one clean and retry, a normal compile error does not.
+  - Seen a third time today: skate-render, REN-147 (GPU job after a merge), Scene.kt against stale GameObject output.
+- [x] **TLG-172** `P1` build.sh check stops before the queue when the local lint still has findings
+  - Do: run_check (tools/herdr/builder.py) runs lint --fix in the caller's shell, but queues the job even when findings are left (EXIT_FAILED). On 2026-12-23 12 checks failed on lint alone (88 min of run and queue), 24 of the checks on MaxLineLength. Stop with the findings and queue nothing; keep going only when the local lint could not run.
+  - Done when: a test shows no job is queued with findings left, and one is queued when the local lint is clean or could not run; README and agent rules say so.
+- [x] **TLG-173** `P1` TypeScript scripts fail in exported games: skate-game.jar lost a GraalJS service entry
+  - Do: from SCR-77: a .ts script in an exported game fails with 'No language for id regex found'. skate-game.jar keeps only JavaScriptLanguageProvider in META-INF/services/com.oracle.truffle.api.provider.TruffleLanguageProvider. Merge service files from all jars (check every other META-INF/services file for the same loss) in the Windows, Linux and macOS game jars.
+  - Done when: a test on each game jar finds both providers and fails if a service file lost an entry; an exported game runs a .ts script.
+- [x] **TLG-174** `P2` build.sh clean without --module cleans every JVM module
+  - Do: from GPL-129: a plain build.sh clean cleans only the root module, so it does not cure the stale Kotlin cache of engine-runtime. Clean every JVM module by default; --module still cleans one.
+  - Done when: a test shows the plain clean covers all JVM modules; tools/herdr/README.md says so.
 
 ## Quality — `QA` (`skate-qa`)
 

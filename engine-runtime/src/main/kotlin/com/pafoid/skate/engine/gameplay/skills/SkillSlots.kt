@@ -1,0 +1,40 @@
+package com.pafoid.skate.engine.gameplay.skills
+
+import com.pafoid.skate.engine.gameplay.ActionPresets
+import com.pafoid.skate.engine.input.ActionBinding
+import com.pafoid.skate.engine.input.ActionDefinition
+import com.pafoid.skate.engine.input.ActionMap
+import com.pafoid.skate.engine.input.InputContext
+import com.pafoid.skate.engine.input.listeners.GamepadConstants
+
+/** The input actions that use a character's skills. Players can rebind them, and a slot can use any other action. */
+object SkillSlots {
+    const val PRESET = "skills"
+    const val SLOT_1 = "skill.slot1"
+    const val SLOT_2 = "skill.slot2"
+    const val SLOT_3 = "skill.slot3"
+    const val SLOT_4 = "skill.slot4"
+
+    val ids: List<String> = listOf(SLOT_1, SLOT_2, SLOT_3, SLOT_4)
+
+    private val defaults: Map<String, List<ActionBinding>> = mapOf(
+        SLOT_1 to binding('5', GamepadConstants.BUTTON_DPAD_LEFT),
+        SLOT_2 to binding('6', GamepadConstants.BUTTON_DPAD_RIGHT),
+        SLOT_3 to binding('7', GamepadConstants.BUTTON_RB),
+        SLOT_4 to binding('8', GamepadConstants.BUTTON_RS),
+    )
+
+    /** Keys 5 to 8; d-pad left, d-pad right, RB and the right stick button. */
+    fun bindDefaults(map: ActionMap) {
+        for ((id, bindings) in defaults) {
+            if (map.definition(id) == null) {
+                map.define(ActionDefinition(id, InputContext.GAMEPLAY, "Skills", defaults = bindings))
+            }
+        }
+    }
+
+    fun register() = ActionPresets.register(PRESET, ::bindDefaults)
+
+    private fun binding(key: Char, button: Int) =
+        listOf(ActionBinding.Key(key.code), ActionBinding.GamepadButton(button))
+}

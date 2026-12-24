@@ -553,6 +553,8 @@ default shown.
 | `radius` | Float | `0.4` | Radius of a melee swing, or of an area attack around its start, in metres. |
 | `height` | Float | `1.2` | Height of the attack's start above the object's origin, in metres (chest height for a character). |
 | `loudness` | Float | `-1` | How far AIs hear this attack, in metres. Negative: by kind (shot 30, swing 5, area 15). |
+| `attackClip` | String | `""` | Sound file played where the attack starts, each time. Empty: the built-in one of its kind (swing, shot or slam). none: silent. |
+| `hitClip` | String | `""` | Sound file played where the attack hits something it damages. Empty: a built-in one that fits what it hits. none: silent. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"AttackComponent"` |  |
 
@@ -604,7 +606,7 @@ default shown.
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `max` | Float | `100` | Health when full. |
+| `max` | Float | `100` | Health when full. In Play, the maxHealth stat multiplies it. |
 | `current` | Float | `100` | Health left. Hits lower it; at 0 the object dies. |
 | `dead` | Boolean | `false` | Set when health reached 0. Hits on a dead object are ignored. |
 | `resistances` | Map<String, Float> | `{}` | Share of each damage type blocked (0 to 0.9), before equipment bonuses. |
@@ -780,6 +782,16 @@ default shown.
 | `controlsPath` | String | `"engine:Data/skater.character.json"` | Character config whose controls section sets each control scheme's trick and flick thresholds. By default the skater config: edit the project's copy (Assets/Data/skater.character.json) in the Properties window. Read when the game starts. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"SkateTrickInputComponent"` |  |
+
+### `SkillsComponent` (Skills)
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `profile` | String | `"player"` | Whose skill progress this object uses. The player is "player"; give a second local player another name. Empty: progress of its own that is not saved, for non-player characters. |
+| `granted` | List<String> | `[]` | Skill ids this object starts with, one per line. Each gives the first rank for free. |
+| `slots` | List<String> | `[]` | One slot per line: input action=skill id (skill.slot1=dash). Pressing the action uses the active skill. A skill the player puts in a slot during the game replaces its line. |
+| `enabled` | Boolean | `true` |  |
+| `name` | String | `"SkillsComponent"` |  |
 
 ### `StatsComponent` (Stats)
 

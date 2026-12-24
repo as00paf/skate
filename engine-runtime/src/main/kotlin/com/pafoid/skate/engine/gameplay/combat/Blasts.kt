@@ -37,6 +37,10 @@ data class Blast(
     /** Pushed but not damaged: what a shell already hit. */
     val undamaged: GameObject? = null,
     val layerMask: Int = ALL_LAYERS,
+    /** Shown in place of the built-in explosion; blank for that one. */
+    val prefab: String = "",
+    /** The weapon whose shell it is; blank for any other blast. */
+    val weaponId: String = "",
 ) {
     internal val isValid: Boolean
         get() = radius.isFinite() && radius > 0f && listOf(damage, impulse).all { it.isFinite() && it >= 0f }
@@ -61,7 +65,7 @@ class Blasts(private val events: EventSystem, private val queries: () -> ScenePh
         events.publish(
             Exploded(
                 blast.origin ?: blast.attacker, blast.attacker, Vector3f(blast.position), Vector3f(blast.normal),
-                blast.surface, blast.radius,
+                blast.surface, blast.radius, blast.prefab, blast.weaponId,
             ),
         )
         val sphere = ColliderShape.Capsule(blast.radius, 0f, SPHERE_AXIS)

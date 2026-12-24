@@ -9,14 +9,17 @@ import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.audio.DestructionSounds
 import com.pafoid.skate.engine.audio.VehicleEngineSounds
 import com.pafoid.skate.engine.audio.WaterAudio
+import com.pafoid.skate.engine.audio.WeaponSounds
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.components.AttackComponent
 import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.SkateStateComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
+import com.pafoid.skate.engine.ecs.components.WeaponHolderComponent
 import com.pafoid.skate.engine.project.Project
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -79,8 +82,23 @@ class ImpliedSoundsPackingTest {
     }
 
     @Test
-    fun Destructible_PacksTheDestructionSounds() {
-        assertEquals(DestructionSounds.ALL_PLACEHOLDERS.toSet(), packedSounds { addComponent(DestructibleComponent()) })
+    fun Destructible_PacksTheDestructionAndExplosionSounds() {
+        val expected = (DestructionSounds.ALL_PLACEHOLDERS + WeaponSounds.EXPLOSIONS).toSet()
+        assertEquals(expected, packedSounds { addComponent(DestructibleComponent()) })
+    }
+
+    @Test
+    fun WeaponHolder_PacksTheWeaponSounds() {
+        assertEquals(WeaponSounds.WEAPONS.toSet(), packedSounds { addComponent(WeaponHolderComponent()) })
+    }
+
+    @Test
+    fun Attack_PacksTheAttackSounds_AndTheClipsItNames() {
+        val sounds = packedSounds {
+            addComponent(AttackComponent(attackClip = "engine:Sounds/Weapons/launcher_01.wav", hitClip = "none"))
+        }
+        assertEquals(WeaponSounds.ATTACKS.toSet() + "engine:Sounds/Weapons/launcher_01.wav", sounds)
+        assertTrue(sounds.none { "/explosion_" in it || "/reload_" in it })
     }
 
     @Test

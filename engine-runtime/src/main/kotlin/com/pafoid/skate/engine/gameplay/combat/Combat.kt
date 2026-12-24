@@ -1,9 +1,13 @@
 package com.pafoid.skate.engine.gameplay.combat
 
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.components.AiComponent
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.HealthComponent
+import com.pafoid.skate.engine.ecs.components.LocomotionComponent
+import com.pafoid.skate.engine.ecs.components.PlayerController
+import com.pafoid.skate.engine.ecs.components.RagdollComponent
 import com.pafoid.skate.engine.gameplay.ActionPresets
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ActionBinding
@@ -52,9 +56,13 @@ object Combat {
     private fun takesDamage(go: GameObject): Boolean = go.getComponent<HealthComponent>() != null ||
         go.getComponent<DestructibleComponent>()?.let { it.enabled && !it.broken } == true
 
-    /** Whether [go] is a character or a part of one. */
-    fun isCharacter(go: GameObject?): Boolean =
-        generateSequence(go) { it.parent }.any { it.getComponent<CharacterBody3D>() != null }
+    /** Whether [go] is a character, with or without a character body, or a part of one. */
+    fun isCharacter(go: GameObject?): Boolean = generateSequence(go) { it.parent }.any(::actsAsCharacter)
+
+    private fun actsAsCharacter(go: GameObject): Boolean = go.components.any {
+        it is CharacterBody3D || it is RagdollComponent || it is PlayerController || it is LocomotionComponent ||
+            it is AiComponent
+    }
 
     fun bindDefaults(map: ActionMap) {
         listOf(MELEE to 'G', RANGED to 'H', AREA to 'V').forEach { (id, key) ->

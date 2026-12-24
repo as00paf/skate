@@ -54,10 +54,12 @@ object DestructionSounds {
     )
 
     /** The built-in set [surface] plays: itself, its alias, else [DEFAULT]. Case-insensitive. */
-    fun resolve(surface: String): String {
+    fun resolve(surface: String): String = find(surface) ?: DEFAULT
+
+    /** The built-in set of [surface], null when none sounds like it. */
+    fun find(surface: String): String? {
         val key = surface.trim().lowercase()
-        if (key in BUILT_IN) return key
-        return ALIASES[key] ?: DEFAULT
+        return if (key in BUILT_IN) key else ALIASES[key]
     }
 
     fun setName(surface: String, kind: DestructionSoundKind): String = "destruction.$surface.${kind.suffix}"

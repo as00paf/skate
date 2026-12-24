@@ -4,7 +4,7 @@ The Weapons window edits the game's weapons, saved in `Assets/Data/game.weapons`
 
 ## Edit weapons
 
-**Add Weapon** adds one. Open a weapon to set its **Id**, its **Kind** (hitscan hits instantly along a ray, projectile launches a flying shot), its **Damage**, **Fire mode** and **Rounds per minute**, its **Pellets** and **Spread** (a shotgun), its **Range** and damage falloff, and its magazine, ammo item and reload. A projectile weapon also shows the projectile's prefab, speed, gravity, lifetime and splash: the blast's radius, damage and push. A blast hurts characters, breaks props and pushes bodies unless a wall shelters them, and hurts its shooter at half damage. **Recoil** is how many degrees each shot pushes a first-person view up. **Up**, **Down** and **Remove** reorder and delete weapons. Each edit is **one step you can undo** with Ctrl+Z. An invalid set (blank or repeated ids, a rate, magazine or damage of 0 or less, an unknown ammo item) is refused and the reason is logged.
+**Add Weapon** adds one. Open a weapon to set its **Id**, its **Kind** (hitscan hits instantly along a ray, projectile launches a flying shot), its **Damage**, **Fire mode** and **Rounds per minute**, its **Pellets** and **Spread** (a shotgun), its **Range** and damage falloff, and its magazine, ammo item and reload. A projectile weapon also shows the projectile's prefab, speed, gravity, lifetime and splash: the blast's radius, damage and push. A blast hurts characters, breaks props and pushes bodies unless a wall shelters them, and hurts its shooter at half damage. Under **Sounds**, name a sound file for the shot, dry fire, reload, impact or explosion; an empty field plays the built-in sound and `none` plays nothing. **Recoil** is how many degrees each shot pushes a first-person view up. **Up**, **Down** and **Remove** reorder and delete weapons. Each edit is **one step you can undo** with Ctrl+Z. An invalid set (blank or repeated ids, a rate, magazine or damage of 0 or less, an unknown ammo item) is refused and the reason is logged.
 
 ## Weapon classes and throwables
 
@@ -28,6 +28,14 @@ Add a **Weapon Holder** component to the player or an enemy and pick its weapons
 A **Weapon Pose** component on an animated humanoid puts its hands on its weapon: aim, recoil, reload, throw, and fists when a first-person player has none. For each weapon, add a child object with the weapon's model and a **Held Weapon** component, and set its **Weapon**, the grip of each hand, the sight and the magazine, in metres in the model's space (barrel along +Z). Only the weapon in hand shows. An empty **Weapon** is always in hand, for a character without a Weapon Holder.
 
 For what a first-person player sees of themselves, add a second humanoid under the player and turn on **First Person** in its Weapon Pose: only its arms draw, in front of the player's first-person camera. The FPS arena template has both.
+
+## Bullet impacts
+
+A bullet leaves a hole and throws up particles where it hits. The **Surface** of the hit object's material picks them: wood, metal and concrete each have their own. Water and loose ground such as sand get particles only, so do objects that can move, and characters get neither.
+
+## Explosions
+
+Every blast shows a flash, a fireball, sparks and smoke, sized by its radius, and dust in the colour of the surface it went off against. Thrown weapons, rockets and props with an **Explosion Radius** (Destructible component) all use it. To give a weapon its own look, set its **Blast prefab** to a prefab with particle emitters: they play once, with the prefab's +Y pointing off the surface.
 
 ## From the command line
 

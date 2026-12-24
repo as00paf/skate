@@ -42,3 +42,7 @@ With a gamepad (not run by the agent): left trigger aims, right trigger fires, L
 - The shotgun, SMG, launchers and throwables are simple generated shapes.
 
 ![arms](ANI-82/arms.jpg)
+
+The arena with everything merged, SMG above and rocket launcher below, at the hip and aimed:
+
+![merged arena](ANI-82/merged-arena.jpg)

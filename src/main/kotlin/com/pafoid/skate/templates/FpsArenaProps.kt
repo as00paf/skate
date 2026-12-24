@@ -108,7 +108,7 @@ internal class FpsArenaProps(private val assetsPrefix: String) {
 
         val BARRELS: List<Vector3f> = listOf(
             Vector3f(5.6f, 0f, -4f), Vector3f(-9f, 0f, 4f), Vector3f(9f, 0f, 4.2f), Vector3f(2.9f, 0f, 5.2f),
-            Vector3f(-3.2f, PLATFORM_HEIGHT, 13.8f),
+            Vector3f(-3.2f, PLATFORM_HEIGHT, 13.8f), Vector3f(-8f, 0f, 0f), Vector3f(8f, 0f, 0f),
         )
 
         fun crateName(index: Int) = "Crate_${index + 1}"

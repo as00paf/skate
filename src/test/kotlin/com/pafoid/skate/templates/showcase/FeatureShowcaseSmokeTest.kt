@@ -102,6 +102,7 @@ import com.pafoid.skate.engine.gameplay.items.ItemSets
 import com.pafoid.skate.engine.gameplay.quests.QuestSet
 import com.pafoid.skate.engine.gameplay.skate.items.SkateItems
 import com.pafoid.skate.engine.gameplay.skate.player.SkateCharacter
+import com.pafoid.skate.engine.gameplay.weapons.ImpactEffects
 import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.net.LoopbackPredictionComponent
@@ -117,10 +118,12 @@ import com.pafoid.skate.engine.physics3d.bullet.BulletPhysics3D
 import com.pafoid.skate.engine.physics3d.destruction.RuntimeFractureService
 import com.pafoid.skate.engine.physics3d.jolt.JoltPhysics3D
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
+import com.pafoid.skate.engine.render.marks.HoleTexture
 import com.pafoid.skate.engine.render.post.PostProcessComponent
 import com.pafoid.skate.engine.render.post.PostProcessProfile
 import com.pafoid.skate.engine.render.post.PostProcessResolver
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
+import com.pafoid.skate.engine.terrain.surface.SurfaceQueries
 import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 import com.pafoid.skate.engine.ui.CurrencyWidget
 import com.pafoid.skate.engine.ui.MapTransform
@@ -602,6 +605,12 @@ open class FeatureShowcaseSmokeTest {
             assertNotNull(obj(it).getComponent<HealthComponent>(), it)
         }
         obj(FeatureShowcase.WEAPONS_BACKSTOP)
+        val panels = FeatureShowcase.WEAPONS_PANEL_SURFACES.map { obj(FeatureShowcase.weaponsPanel(it)) }
+        assertEquals(
+            listOf(HoleTexture.WOOD, HoleTexture.METAL, HoleTexture.CONCRETE),
+            panels.map { ImpactEffects.of(SurfaceQueries.surfaceOfMesh(it).id).hole },
+        )
+        assertTrue(panels.all { it.getComponent<RigidBody3D>()?.bodyType == BodyType.Static }, "they keep holes")
         val ammo = WeaponSamples.AMMO_ITEMS.map { it.id }.toSet()
         assertEquals(emptyList<String>(), WeaponSamples.weaponSet().validate { it in ammo })
     }

@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.render.data
 
+import com.pafoid.skate.engine.render.marks.SurfaceHoleVertices
 import com.pafoid.skate.engine.render.marks.SurfaceMarkVertices
 import com.pafoid.skate.engine.render.rhi.AttributeType
 import com.pafoid.skate.engine.render.rhi.VertexLayoutDesc
@@ -54,6 +55,9 @@ class VertexLayoutShaderTest {
 
     @TestFactory
     fun surfaceMarks_FeedTheSurfaceMarksShader() = exact(SurfaceMarkVertices.LAYOUT, "surface_marks.glsl")
+
+    @TestFactory
+    fun surfaceHoles_FeedTheSurfaceHolesShader() = exact(SurfaceHoleVertices.LAYOUT, "surface_holes.glsl")
 
     /** Location 9 of picking is a per-draw constant. */
     @TestFactory

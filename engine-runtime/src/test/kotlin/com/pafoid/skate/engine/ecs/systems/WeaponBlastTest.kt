@@ -169,6 +169,7 @@ class WeaponBlastTest {
 
         val blast = heard<Exploded>().single()
         assertEquals(shooter, blast.source)
+        assertEquals("launcher", blast.weaponId)
         assertEquals(SurfaceTypes.METAL.id, blast.surface)
         assertTrue(blast.point.distance(0f, 1f, 7.9f) < TOLERANCE, "${blast.point}")
         assertTrue(blast.normal.distance(0f, 0f, -1f) < TOLERANCE, "${blast.normal}")

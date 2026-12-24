@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 import com.pafoid.skate.engine.ecs.components.HeldWeaponComponent
+import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.WeaponHolderComponent
@@ -108,6 +109,26 @@ class FpsArenaHoldsTest {
     }
 
     @Test
+    fun EveryWeapon_ShowsItsOwnModel_InHand() {
+        val weapons = WeaponSamples.weaponSet().weapons.map { it.id }
+        val seen = LinkedHashMap<String, String>()
+        played(weapons, "", weapons.size * TURN) { frame, scene ->
+            val holder = scene.named(FpsArenaTemplate.PLAYER).requireComponent<WeaponHolderComponent>()
+            if (frame % TURN == 2) holder.requestSwitch(frame / TURN)
+            if (frame % TURN == TURN - 1) {
+                val guns = scene.named(WeaponSamples.ARMS).children.filter { it.isVisible }
+                val gun = guns.singleOrNull { it.getComponent<HeldWeaponComponent>() != null }
+                val model = gun?.requireComponent<RenderComponent>()?.model
+                seen[weapons[frame / TURN]] = "${gun?.name} ${model?.let { File(it.path).name }}"
+            }
+        }
+        val expected = weapons.associateWith { id ->
+            "${WeaponModels.heldName(id)} ${WeaponModels.model("", id)?.let { File(it.path).name }}"
+        }
+        assertEquals(expected, seen)
+    }
+
+    @Test
     fun NoWeapon_PutsBothFistsUp() {
         played(emptyList(), "", 60, ::watch)
         assertEquals(emptyList<String>(), shown[59])
@@ -118,6 +139,7 @@ class FpsArenaHoldsTest {
     private companion object {
         const val SWITCH_FRAME = 300
         const val LAST_FRAME = 600
+        const val TURN = 80
 
         private fun drill(from: Int) = """
             {"frame": $from, "action": "${FpsArenaTemplate.AIM_ACTION}", "press": true}
