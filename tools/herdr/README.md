@@ -387,6 +387,12 @@ tools/herdr/build.sh scenario <project> [Scenarios/x.scenario.json]...          
   `<worktree>/build/jfr/<job id>/`, runs without a daemon and implies `--rerun`; the result names the directory. The
   variables reach Windows through `WSLENV` (bare names: a `/u` flag drops them on this host) and the test JVMs through
   Gradle's per-build environment. They are part of the request key, so a Vulkan run never shares a GL run's job.
+- No test ran (TLG-180): every test task declares the variables the tests read as inputs (`testEnvironment` in
+  `build.gradle.kts`; add a new one there), so a Vulkan run after the same OpenGL run executes. Test tasks never load
+  from the build cache. A test job says `passed` only when a test executed. When Gradle found all its test tasks up to
+  date, the job ends as `reused` (exit 0, `NO TEST RAN`): the last green result still holds for the code and environment,
+  but Gradle does not compare files the tests read from disk (`assets/`, `docs/`), so use `--rerun` after changing one.
+  A job whose tests all skipped themselves, or that wrote no result, fails. A `check` says it on its `tests` line.
 - Vulkan validation (TLG-49): when a Vulkan job starts, the builder checks whether the build host has the Khronos
   validation layer: its manifest registered under `HKLM` or `HKCU\SOFTWARE\Khronos\Vulkan\ExplicitLayers`, or
   `VK_ADD_LAYER_PATH` / `VK_LAYER_PATH` set. If it does not, the job also gets `SKATE_VK_VALIDATION=0`, so the Vulkan

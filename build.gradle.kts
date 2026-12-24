@@ -271,8 +271,13 @@ allprojects {
     }
 }
 
+val testEnvironment = listOf("SKATE_RHI", "SKATE_VK_VALIDATION", "CI", "SKATE_BENCHMARK", "SKATE_REGEN_OBSTACLES", "ANDROID_HOME")
+
 allprojects {
-    tasks.withType<Test>().configureEach { outputs.cacheIf("test results are not shared between worktrees") { false } }
+    tasks.withType<Test>().configureEach {
+        outputs.cacheIf("test results are not shared between worktrees") { false }
+        for (name in testEnvironment) inputs.property("env.$name", providers.environmentVariable(name).orElse(""))
+    }
 }
 
 project(":tools").subprojects {
