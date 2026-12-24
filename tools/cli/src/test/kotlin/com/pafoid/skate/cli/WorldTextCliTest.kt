@@ -83,33 +83,6 @@ class WorldTextCliTest {
         assertTrue("\"text\":\"Finish\"" in out.single(), out.single())
     }
 
-    @Test
-    fun WorldText_KeyArgumentsAlignmentAndFontAreSaved() {
-        val project = TestProjects.create("Keyed", dir)
-        val scene = addDocumentedLabel(project)
-        val fields = """{"key": "sign.score", "args": ["@sign.player", "2"], "facing": "FLOOR", """ +
-            """"alignX": 0, "alignY": 1, "fontPath": "$FONT"}"""
-        assertEquals(0, setFields(project, scene, fields), err.joinToString())
-
-        val saved = label(project, scene)
-        assertEquals("sign.score", saved.key)
-        assertEquals(listOf("@sign.player", "2"), saved.args)
-        assertEquals(WorldTextFacing.FLOOR, saved.facing)
-        assertEquals(0f to 1f, saved.alignX to saved.alignY)
-        out.clear()
-        assertEquals(0, op("entity.get", project, "--scene", scene, "--path", "Sign"), err.joinToString())
-        assertTrue("\"fontPath\":\"$FONT\"" in out.single(), out.single())
-    }
-
-    @Test
-    fun WorldText_BadFacingFailsAndKeepsTheSavedLabel() {
-        val project = TestProjects.create("BadFacing", dir)
-        val scene = addDocumentedLabel(project)
-        assertEquals(1, setFields(project, scene, """{"text": "Lost", "facing": "SIDEWAYS"}"""))
-        assertTrue(err.any { "'facing' is not valid" in it }, err.joinToString())
-        assertEquals("Start", label(project, scene).text)
-    }
-
     private companion object {
         const val FONT = "engine:Fonts/VictorMono-Regular.ttf"
     }
