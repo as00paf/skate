@@ -160,7 +160,7 @@ completes later.
 | `entity_createUi` | edit | Creates a UI element (and a canvas when the scene has none) | `scene`* (string): Scene name<br>`kind`* (string): CANVAS, PANEL, TEXT, IMAGE, BUTTON, SLIDER, PROGRESS_BAR, LIST, TEXT_INPUT, MAP, MAP_MARKER, PAUSE_MENU, INVENTORY_SCREEN, CONTAINER_SCREEN, SKILL_TREE, SKILL_BAR<br>`parent` (string): Parent UI object path |
 | `entity_delete` | edit | Deletes an object and its children | `scene`* (string): Scene name<br>`entity`* (string): Object path, Parent/Child |
 | `entity_duplicate` | edit | Duplicates an object next to the original | `scene`* (string): Scene name<br>`entity`* (string): Object path, Parent/Child<br>`offset` (string): x,y,z: the copy's move from the original, in its parent's space; default 1,0,0<br>`rotation` (string): x,y,z: Euler degrees added to the copy's rotation; default 0,0,0 |
-| `entity_get` | query | One entity with all its components, as saved in the scene file, and the bone names of its model's rig ('bones') | `scene`* (string): Scene name<br>`path`* (string): Entity path, Parent/Child |
+| `entity_get` | query | One entity, or the scene itself, with all its components, as saved in the scene file, and the bone names of its model's rig ('bones') | `scene`* (string): Scene name<br>`path` (string): Entity path, Parent/Child; omit for the scene's own components, without its entities |
 | `entity_rename` | edit | Renames an object | `scene`* (string): Scene name<br>`entity`* (string): Object path, Parent/Child<br>`name`* (string): New name |
 | `entity_reparent` | edit | Moves an object under another one, or to the scene root | `scene`* (string): Scene name<br>`entity`* (string): Object path, Parent/Child<br>`parent` (string): New parent path; default the scene root |
 | `entity_setEnabled` | edit | Enables or disables an object (and so its children) | `scene`* (string): Scene name<br>`entity`* (string): Object path, Parent/Child<br>`enabled`* (boolean): Enables or disables an object (and so its children) |
@@ -174,7 +174,7 @@ completes later.
 
 | Tool | Kind | Description | Arguments |
 |------|------|-------------|-----------|
-| `environment_applyPreset` | edit | Sets a scene's sky colour and fog from a weather preset | `scene`* (string): Scene name<br>`preset`* (string): CLEAR_DAY\|CLOUDY\|FOGGY\|SUNSET\|NO_FOG |
+| `environment_applyPreset` | edit | Sets a scene's sky colour, fog and clouds (if it has a cloud layer) from a weather preset | `scene`* (string): Scene name<br>`preset`* (string): CLEAR_DAY\|CLOUDY\|FOGGY\|SUNSET\|NO_FOG |
 | `environment_set` | edit | Sets one scene lighting value: time of day, sun, shadows or ambient light | `scene`* (string): Scene name<br>`property`* (string): timeOfDay\|autoAmbient\|sunDirection\|sunColor\|sunIntensity\|shadowDistance\|autoCalculateBounds\|stabilizeProjection\|depthBias\|slopeScaledBias\|ambientLight\|ambientIntensity<br>`value`* (object): A number, true/false, or [x,y,z] for sunDirection, sunColor and ambientLight |
 
 ### file
@@ -197,8 +197,8 @@ completes later.
 
 | Tool | Kind | Description | Arguments |
 |------|------|-------------|-----------|
-| `input_editBindings` | edit | Rebinds, removes, clears or resets an action's bindings in the project's binding profile | `kind`* (string): rebind\|remove\|clear\|reset<br>`action`* (string): Action id, e.g. jump or ui.pause<br>`index` (integer): Binding slot (rebind: omit to add; remove: required)<br>`binding` (object): rebind: the binding, e.g. {"type":"key","key":32}<br>`resolution` (string): rebind conflicts: REJECT\|UNBIND_OTHERS\|SWAP\|SHARE (default REJECT) |
-| `input_editProjectActions` | edit | The project's own input actions and contexts (the whole set) | `actions`* (object): The whole action set, as in the project's actions asset |
+| `input_editBindings` | edit | Rebinds, removes, clears or resets an action's bindings in the project's binding profile | `kind`* (string): rebind\|remove\|clear\|reset<br>`action`* (string): Action id, e.g. jump or ui.pause<br>`index` (integer): Binding slot (rebind: omit to add; remove: required)<br>`binding` (object): rebind: the binding. A binding takes a name or a number: {"type":"pad","button":"dpad_up"}. Gamepad buttons (pad): a 0, b 1, x 2, y 3, lb 4, rb 5, back 6, start 7, ls 8, rs 9, dpad_up 10, dpad_right 11, dpad_down 12, dpad_left 13, guide 14. Axes (axis): left_x 0, left_y 1, right_x 2, right_y 3, lt 4, rt 5. Mouse buttons (mouse): left, right, middle. Keys (key): space, a, 1, left_shift, up, f1, kp_0 or a GLFW key code<br>`resolution` (string): rebind conflicts: REJECT\|UNBIND_OTHERS\|SWAP\|SHARE (default REJECT) |
+| `input_editProjectActions` | edit | The project's own input actions and contexts (the whole set) | `actions`* (object): The whole action set, as in the project's actions asset. A binding takes a name or a number: {"type":"pad","button":"dpad_up"}. Gamepad buttons (pad): a 0, b 1, x 2, y 3, lb 4, rb 5, back 6, start 7, ls 8, rs 9, dpad_up 10, dpad_right 11, dpad_down 12, dpad_left 13, guide 14. Axes (axis): left_x 0, left_y 1, right_x 2, right_y 3, lt 4, rt 5. Mouse buttons (mouse): left, right, middle. Keys (key): space, a, 1, left_shift, up, f1, kp_0 or a GLFW key code |
 | `input_setDeadZones` | edit | Gamepad stick and trigger dead zones, response curve, sensitivity and press threshold | `deadZones`* (object): The whole deadZones block, as in the .skateproject file<br>`label` (string): The control edited, for the history label |
 | `input_setRumbleProfiles` | edit | The project's rumble profiles (the whole list) | `profiles`* (object): {"profiles": [...]}: the rumble profiles, as in the .skateproject file |
 

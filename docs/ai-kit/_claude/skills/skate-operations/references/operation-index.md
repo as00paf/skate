@@ -72,7 +72,7 @@
 | `entity.setUiRect` | edit | skate-scenes, skate-game-ui | Sets a UI element's rect: position, size, pivot and anchors |
 | `entity.setVisible` | edit | skate-scenes | Shows or hides an object in the editor views |
 | `entity.transform` | edit | skate-scenes | Sets an object's local position, rotation (Euler degrees) and scale |
-| `environment.applyPreset` | edit | skate-scenes | Sets a scene's sky colour and fog from a weather preset |
+| `environment.applyPreset` | edit | skate-scenes | Sets a scene's sky colour, fog and clouds (if it has a cloud layer) from a weather preset |
 | `environment.set` | edit | skate-scenes | Sets one scene lighting value: time of day, sun, shadows or ambient light |
 | `file.create` | file | skate-project | Creates a file (with optional text) or a folder in the project |
 | `file.delete` | file | skate-project | Deletes a file or folder from the project (undo restores it) |

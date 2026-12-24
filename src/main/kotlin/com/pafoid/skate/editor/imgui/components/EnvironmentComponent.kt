@@ -77,7 +77,7 @@ internal fun EnvironmentComponent.windPresetRow(engine: Engine) {
 
 internal fun EnvironmentComponent.weatherPresetRow(engine: Engine) {
     val strings = engine.stringManager
-    val active = WeatherLook.activePreset(this)
+    val active = activeWeatherPreset()
     val preview = active?.let { EnumLabels.of(strings, it) } ?: strings.getString("$KEY.weatherPreset.custom")
     inspectorRow(strings, "environment.weatherPreset", "$KEY.weatherPreset") {
         if (ImGui.beginCombo("##environment.weatherPreset", preview)) {
@@ -91,5 +91,8 @@ internal fun EnvironmentComponent.weatherPresetRow(engine: Engine) {
     }
 }
 
+private fun EnvironmentComponent.activeWeatherPreset(): EnvironmentPreset? =
+    WeatherLook.activePreset(this, LookOps.sceneClouds(this))
+
 internal fun EnvironmentComponent.weatherPresetArgs(preset: EnvironmentPreset): LookOps.WeatherPreset? =
-    if (WeatherLook.activePreset(this) == preset) null else LookOps.WeatherPreset(preset, target = this)
+    if (activeWeatherPreset() == preset) null else LookOps.WeatherPreset(preset, target = this)

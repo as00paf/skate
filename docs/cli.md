@@ -794,7 +794,7 @@ Sets an object's local position, rotation (Euler degrees) and scale
 
 #### `environment.applyPreset` (edit)
 
-Sets a scene's sky colour and fog from a weather preset
+Sets a scene's sky colour, fog and clouds (if it has a cloud layer) from a weather preset
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|

@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.KeyedSetValueCommand
+import com.pafoid.skate.editor.commands.objects.ComponentValues
 import com.pafoid.skate.editor.commands.objects.EditWaterWavesCommand
 import com.pafoid.skate.editor.commands.objects.WaterWaveSettings
 import com.pafoid.skate.editor.commands.render.ApplyEnvironmentPresetCommand
@@ -23,6 +24,7 @@ import com.pafoid.skate.engine.ecs.config.EnvironmentPreset
 import com.pafoid.skate.engine.environment.GerstnerWave
 import com.pafoid.skate.engine.getAllComponents
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.render.clouds.CloudLayerComponent
 import com.pafoid.skate.engine.render.post.PostProcessComponent
 import com.pafoid.skate.engine.render.post.PostProcessConfig
 import com.pafoid.skate.engine.render.post.PostProcessOverrides
@@ -166,8 +168,12 @@ object LookOps {
         val target: EnvironmentComponent? = null,
     )
 
+    internal fun sceneClouds(environment: EnvironmentComponent): CloudLayerComponent? =
+        ComponentValues.sceneOf(environment)?.getComponent<CloudLayerComponent>()
+
     val applyEnvironmentPreset = object : Operation<WeatherPreset>(
-        "environment.applyPreset", "Sets a scene's sky colour and fog from a weather preset", OpKind.EDIT,
+        "environment.applyPreset",
+        "Sets a scene's sky colour, fog and clouds (if it has a cloud layer) from a weather preset", OpKind.EDIT,
         listOf(SCENE, OpParam("preset", OpParamType.STRING, required = true, doc = EnvironmentPreset.entries.joinToString("|") { it.name })),
     ) {
         override fun parse(args: OpArgs) = WeatherPreset(args.enum("preset"), args.string("scene"))
@@ -176,7 +182,7 @@ object LookOps {
             val scene = if (args.target == null) args.scene?.let(session::scene) else null
             val environment = args.target ?: scene?.let { it.find<EnvironmentComponent>() ?: throw OpFailure("Scene '${it.name}' has no environment component") }
                 ?: throw OpFailure("No scene given")
-            val command = ApplyEnvironmentPresetCommand(environment, args.preset)
+            val command = ApplyEnvironmentPresetCommand(environment, sceneClouds(environment), args.preset)
             if (command.isNoOp) return edited(false)
             session.execute(command)
             scene?.isDirty = true
