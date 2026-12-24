@@ -6,6 +6,7 @@ enum class UnsavedKind(val key: String) {
     SCENE("scene"),
     ANIMATION_CLIP("animation_clip"),
     ANIMATOR_CONTROLLER("animator_controller"),
+    SCRIPT("script"),
     PROJECT("project"),
 }
 

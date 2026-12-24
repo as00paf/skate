@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.operations
 import com.pafoid.skate.editor.commands.input.BindingOperation
 import com.pafoid.skate.editor.commands.input.snapshot
 import com.pafoid.skate.editor.project.ProjectFileReader
+import com.pafoid.skate.editor.project.ProjectWizard
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
@@ -154,6 +155,21 @@ class SettingsOpsTest {
     }
 
     @Test
+    fun Languages_InvalidCodes_AreRefusedByName_AndUntranslatedLanguagesAreNot() {
+        val before = project.supportedLanguages
+        val invalid = listOf("xx", "english", "fra", "fr-QQ", "f", "und")
+        val message = failed(ProjectSettingsOps.setLanguages, """{"languages":"en,${invalid.joinToString(",")}"}""")
+        assertTrue(invalid.joinToString { "'$it'" } in message, message)
+        assertFalse("'en'" in message, message)
+        assertEquals(before, project.supportedLanguages)
+
+        val valid = listOf("ja", "fil", "pt-BR", "pt_BR", "zh-Hant", "es-419")
+        assertTrue(ok(ProjectSettingsOps.setLanguages, """{"languages":"${valid.joinToString(",")}"}"""))
+        assertEquals(valid, project.supportedLanguages)
+        session.undo()
+    }
+
+    @Test
     fun BadArguments_AreReportedNotThrown() {
         assertTrue(failed(ProjectSettingsOps.setShadowQuality, """{"quality":"extreme"}""").contains("must be one of"))
         assertTrue(failed(ProjectSettingsOps.setMsaaSamples, """{"samples":3}""").contains("samples"))
@@ -220,6 +236,24 @@ class SettingsOpsTest {
         assertTrue(badSpeed.contains("maxOwnerSpeed"), badSpeed)
         val badJump = failed(ProjectSettingsOps.setNetConfig, """{"config":{"maxOwnerJump":-1}}""")
         assertTrue(badJump.contains("maxOwnerJump"), badJump)
+    }
+
+    @Test
+    fun Metadata_RefusesTheNamesNewProjectRefuses_ButKeepsAnOldOneEditable() {
+        val before = project.name
+        for (bad in listOf("Orange & Co: Rider", " ", "CON")) {
+            val expected = ProjectCreator(Serializer()).problems(bad, dir, NewProjectSettings()).first()
+            assertEquals(expected, ProjectWizard.nameProblem(bad))
+            val message = failed(ProjectSettingsOps.setMetadata, """{"name":"$bad"}""")
+            assertTrue(message.startsWith("Invalid project name"), message)
+        }
+        assertEquals(before, project.name)
+
+        project.name = "Orange & Co: Rider"
+        assertTrue(ok(ProjectSettingsOps.setMetadata, """{"name":"Orange & Co: Rider","version":"9.9"}"""))
+        assertTrue(ok(ProjectSettingsOps.setMetadata, """{"name":" Orange & Co Rider "}"""))
+        assertEquals("Orange & Co Rider", project.name)
+        project.name = before
     }
 
     @Test

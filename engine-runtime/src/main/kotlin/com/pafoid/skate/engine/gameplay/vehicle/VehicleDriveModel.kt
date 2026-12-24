@@ -16,15 +16,19 @@ class VehicleMotion {
     /** Highest slip ratio by which a driven wheel on the ground spins too fast. */
     var spinSlip = 0f
 
-    /** Highest slip ratio by which a wheel on the ground turns too slowly; 1 is locked. */
-    var lockSlip = 0f
-
-    /** Highest brake input that stops no wheel within one step; 0 lets a locked wheel turn again. */
-    var lockFreeBrake = 1f
+    /** In the vehicle's wheel order. */
+    var wheels = emptyList<WheelMotion>()
+        private set
     var airborne = false
 
     /** `VehicleComponent.maxSteerAngle`, in radians. */
     var maxSteerAngle = 0f
+
+    /** Takes [count] wheels, none of whose brakes is to be eased. */
+    fun resetWheels(count: Int) {
+        if (wheels.size != count) wheels = List(count) { WheelMotion() }
+        wheels.forEach { it.brakePerSpin = 0f }
+    }
 }
 
 /**
@@ -34,7 +38,7 @@ class VehicleMotion {
 class VehicleDriveModel {
     private var steerInput = 0f
     private val traction = SlipLimiter()
-    private val antiLock = SlipLimiter()
+    private var antiLock = emptyList<AntiLockBrake>()
     private val drift = VehicleDrift()
 
     /** [input] with the assists of [config] applied, into [out]. */
@@ -51,14 +55,15 @@ class VehicleDriveModel {
         val help = if (drift.active) config.driftHelp.coerceIn(0f, 1f) else 0f
         out.steering = steering + (drift.steering(motion) - steering) * help
         out.throttle = throttle(input.throttle.coerceIn(-1f, 1f), motion, config, dt)
-        out.brake = brake(input.brake.coerceIn(0f, 1f), motion, config, dt)
+        out.brake = input.brake.coerceIn(0f, 1f)
+        easeBrakes(motion, config, out)
         out.handBrake = input.handBrake.coerceIn(0f, 1f)
     }
 
     fun reset() {
         steerInput = 0f
         traction.reset()
-        antiLock.reset()
+        antiLock.forEach { it.reset() }
         drift.reset()
     }
 
@@ -83,14 +88,20 @@ class VehicleDriveModel {
         return input * blend(limit, config.tractionControl)
     }
 
-    private fun brake(input: Float, motion: VehicleMotion, config: VehicleDriveConfig, dt: Float): Float {
-        if (input == 0f || abs(motion.forwardSpeed) < MIN_ANTI_LOCK_SPEED) {
-            antiLock.reset()
-            return input
+    /** Each wheel's brake on its own, so the wheels with less load or grip do not take the others' brakes away. */
+    private fun easeBrakes(motion: VehicleMotion, config: VehicleDriveConfig, out: VehicleControls) {
+        val count = motion.wheels.size
+        if (antiLock.size != count) antiLock = List(count) { AntiLockBrake() }
+        if (out.brakeShares.size != count) out.brakeShares = FloatArray(count)
+        out.brakeShares.fill(1f)
+        if (out.brake == 0f || abs(motion.forwardSpeed) < MIN_ANTI_LOCK_SPEED) {
+            antiLock.forEach { it.reset() }
+            return
         }
-        val limited = input * antiLock.update(motion.lockSlip, config.antiLockSlip, dt)
-        val strength = config.antiLock.coerceIn(0f, 1f)
-        return input + (minOf(limited, motion.lockFreeBrake) - input) * strength
+        for (i in 0 until count) {
+            val eased = antiLock[i].update(out.brake, motion.wheels[i], config.antiLockSlip, config.antiLock)
+            out.brakeShares[i] = eased / out.brake
+        }
     }
 
     private fun blend(limit: Float, strength: Float) = 1f + (limit - 1f) * strength.coerceIn(0f, 1f)

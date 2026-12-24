@@ -10,7 +10,7 @@ import com.pafoid.skate.engine.assets.defaults.clips.MixamoParkourClips
 import com.pafoid.skate.engine.assets.defaults.clips.MixamoSwimClips
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Animator
-import com.pafoid.skate.engine.ecs.components.BoxCollider3D
+import com.pafoid.skate.engine.ecs.components.CapsuleCollider3D
 import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
 import com.pafoid.skate.engine.ecs.components.EquipmentComponent
 import com.pafoid.skate.engine.ecs.components.FootIkComponent
@@ -43,7 +43,7 @@ import org.joml.Vector3f
  * The character config is only the preset the components start from. It swims and climbs out at an edge, with no
  * on-foot parkour. On the board the deck lock holds the feet on the board's sockets instead of foot IK. A path-only
  * model has no skeleton to check clips against, so they are checked when the scene opens. The model's origin is at the
- * feet, so the box sits on top of it.
+ * feet, so the capsule stands on it.
  */
 class Skater(
     name: String,
@@ -51,9 +51,6 @@ class Skater(
     skate: GameObject? = null,
     animations: List<Animation> = emptyList(),
 ) : GameObject(name) {
-
-    /** Metres; the james model is 1.82 m tall. */
-    private val hitBoxSize = Vector3f(0.2f, 0.91f, 0.2f)
 
     /** Yaw 0 faces +Z like the board's nose, so walking forward and riding agree. */
     val transform = Transform(Vector3f(0f, SPAWN_HEIGHT, 0f), Vector3f(1f), Vector3f())
@@ -79,10 +76,10 @@ class Skater(
             angularDamping = 0.3f
         })
         addComponent(
-            BoxCollider3D(
-                hitBoxSize,
-                Vector3f(0f, hitBoxSize.y, 0f),
-                0.01f
+            CapsuleCollider3D(
+                radius = BODY_RADIUS,
+                height = BODY_HEIGHT - 2f * BODY_RADIUS,
+                offset = Vector3f(0f, BODY_HEIGHT / 2f, 0f),
             )
         )
         addComponent(InputStateComponent())
@@ -91,7 +88,7 @@ class Skater(
         addComponent(locomotionOf(config.onFoot))
         addComponent(config.mountRider())
         addComponent(playerController)
-        addComponent(swimComponent(hitBoxSize))
+        addComponent(swimComponent())
         addComponent(climbOutOnly())
         addComponent(SkateStateComponent.of(config))
         addComponent(SkateComboComponent.of(config))
@@ -111,10 +108,14 @@ class Skater(
         private const val SPAWN_HEIGHT = 0.15f
         private const val MASS_KG = 180f
 
+        /** Metres; the james model is 1.82 m tall. */
+        private const val BODY_HEIGHT = 1.82f
+        private const val BODY_RADIUS = 0.2f
+
         /** Its body for the submersion test; the rest is the engine's default. */
-        fun swimComponent(hitBoxSize: Vector3f = Vector3f(0.2f, 0.91f, 0.2f)) = SwimComponent(
-            bodyHeight = 2f * hitBoxSize.y,
-            bodyRadius = maxOf(hitBoxSize.x, hitBoxSize.z) + 0.05f,
+        fun swimComponent() = SwimComponent(
+            bodyHeight = BODY_HEIGHT,
+            bodyRadius = BODY_RADIUS + 0.05f,
         )
 
         /** For climbing out of the water only: the skater does no parkour on foot. */

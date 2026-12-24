@@ -1,0 +1,20 @@
+{
+  "name": "MainScene kicker walk: the skater walks up the kicker and off its lip without stopping",
+  "scene": "MainScene",
+  "frames": 640,
+  "input": [
+    {"frame": 10, "action": "moveX", "value": 1},
+    {"frame": 240, "action": "moveX", "value": 0},
+    {"frame": 240, "action": "moveY", "value": -1},
+    {"frame": 400, "action": "moveY", "value": 0},
+    {"frame": 400, "action": "moveX", "value": 1},
+    {"frame": 460, "action": "moveX", "value": 0},
+    {"frame": 460, "action": "moveY", "value": 1}
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "Skater": {"min": [-12.6, -0.05, 0.2], "max": [-11.4, 0.1, 0.9]}
+    }
+  }
+}
