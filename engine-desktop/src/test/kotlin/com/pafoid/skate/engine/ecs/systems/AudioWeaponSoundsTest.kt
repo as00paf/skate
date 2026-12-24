@@ -86,7 +86,7 @@ class AudioWeaponSoundsTest {
         events.publish(WeaponReloadStarted(holder, "rifle", 2f))
         events.publish(WeaponReloadFinished(holder, "rifle", 30))
         impact(wall)
-        events.publish(Exploded(holder, holder, Vector3f(4f, 0f, 9f), up, "concrete", 4f, "launcher"))
+        events.publish(Exploded(holder, holder, Vector3f(4f, 0f, 9f), up, "concrete", 4f, weaponId = "launcher"))
         frame()
         val expected = mapOf(
             "shot" to listOf(eye), "dry_fire" to listOf(eye), "reload" to listOf(eye), "reload_end" to listOf(eye),

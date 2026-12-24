@@ -8,8 +8,10 @@ import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.lighting.ModelBounds
+import com.pafoid.skate.engine.render.lighting.SkinnedBounds
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.shadow.CascadeFit
+import com.pafoid.skate.engine.render.shadow.LocalShadowVolume
 import com.pafoid.skate.engine.render.shadow.ShadowCulling
 import com.pafoid.skate.engine.render.shadow.ShadowSignature
 import com.pafoid.skate.engine.render.state.PipelineCache
@@ -26,6 +28,10 @@ import org.joml.Vector3f
 interface ShadowCasterSource {
     fun collect(root: GameObject)
     fun signature(seed: Long): Long
+
+    /** False leaves it out of that light's layer and signature. */
+    fun reaches(volume: LocalShadowVolume): Boolean
+
     /** May switch programs; the renderer restarts its own afterwards. */
     fun draw(lightMatrix: Matrix4f)
 }
@@ -55,28 +61,40 @@ class ShadowRenderer(
 
     private val pool = ArrayList<ShadowCaster>()
     private val casters = ArrayList<ShadowCaster>()
+    private val skinnedBounds = SkinnedBounds()
     private val pipelines = PipelineCache(PipelineStates.SHADOW)
 
     /** Hidden or disabled subtrees are skipped ([RenderTraversal]). */
     fun collect(root: GameObject): List<ShadowCaster> {
         casters.clear()
-        RenderTraversal.forEachRendered(root) { go -> collectOne(go) }
+        RenderTraversal.forEachRendered(root) { go ->
+            RenderTraversal.forEachMesh(go) { if (it.castShadow) collectOne(go, it) }
+        }
         sources.forEach { it.collect(root) }
         return casters
     }
 
-    private fun collectOne(go: GameObject) {
-        val rc = go.getComponent<RenderComponent>()?.takeIf { it.enabled && it.castShadow } ?: return
+    /**
+     * The caster signature is computed once here, not per layer: every cascade and local face it touches mixes it in.
+     */
+    private fun collectOne(go: GameObject, rc: RenderComponent) {
         val model = rc.model ?: return
         val transform = go.getComponent<Transform>()?.takeIf { it.enabled } ?: return
         val caster = if (casters.size < pool.size) pool[casters.size] else ShadowCaster().also { pool.add(it) }
         caster.renderComponent = rc
         caster.transform = transform
-        caster.skeleton = SkinSource.skeletonOf(go, model)
+        val skeleton = SkinSource.skeletonOf(go, model)
+        caster.skeleton = skeleton
         caster.drawTransform = SkinSource.transformOf(go, model, transform)
-        caster.radius = ModelBounds.of(model).toWorld(transform.worldMatrix, caster.center) *
-            (if (caster.skeleton != null) SKINNED_BOUNDS_SCALE else 1f)
-        // Once here, not per layer: every cascade and local face it touches mixes it in
+        val bounds = ModelBounds.of(model)
+        val world = caster.drawTransform.worldMatrix
+        caster.radius = if (bounds.radius <= 0f) {
+            Float.POSITIVE_INFINITY
+        } else if (skeleton == null) {
+            bounds.toWorld(world, caster.center)
+        } else {
+            skinnedBounds.toWorld(bounds, skeleton, world, caster.center)
+        }
         caster.signature = casterSignature(ShadowSignature.SEED, caster)
         casters.add(caster)
     }
@@ -98,10 +116,10 @@ class ShadowRenderer(
     }
 
     /** Its matrix plus every caster [drawLocal] would draw. */
-    fun localSignature(lightPosition: Vector3f, range: Float, matrix: Matrix4f): Long {
+    fun localSignature(volume: LocalShadowVolume, matrix: Matrix4f): Long {
         var h = ShadowSignature.mix(ShadowSignature.SEED, matrix)
-        for (c in casters) if (ShadowCulling.intersectsLight(lightPosition, range, c.center, c.radius)) h = ShadowSignature.mix(h, c.signature)
-        for (source in sources) h = source.signature(h)
+        for (c in casters) if (volume.intersects(c.center, c.radius)) h = ShadowSignature.mix(h, c.signature)
+        for (source in sources) if (source.reaches(volume)) h = source.signature(h)
         return h
     }
 
@@ -116,10 +134,14 @@ class ShadowRenderer(
             h = ShadowSignature.mix(h, skeleton.paletteVersion)
         }
         val rc = c.renderComponent
-        if (model != null) for (part in model.mesh) {
-            if (!PartOverrides.isVisible(rc, part)) { h = ShadowSignature.mix(h, -1); continue }
+        for (part in model?.mesh.orEmpty()) {
+            if (!PartOverrides.isVisible(rc, part)) {
+                h = ShadowSignature.mix(h, -1)
+                continue
+            }
             val m = PartOverrides.materialOf(rc, part)
             h = ShadowSignature.mix(h, m.alphaMode.ordinal)
+            h = ShadowSignature.mix(h, part.revision)
             if (m.alphaMode != AlphaMode.MASK) continue
             h = ShadowSignature.mix(h, m.alphaCutoff)
             h = ShadowSignature.mix(h, m.baseColorTexture?.texId ?: 0)
@@ -136,10 +158,10 @@ class ShadowRenderer(
     }
 
     /** Returns how many were drawn. */
-    fun drawLocal(lightPosition: Vector3f, range: Float, matrix: Matrix4f): Int {
+    fun drawLocal(volume: LocalShadowVolume, matrix: Matrix4f): Int {
         selected.clear()
-        for (c in casters) if (ShadowCulling.intersectsLight(lightPosition, range, c.center, c.radius)) selected.add(c)
-        drawSelected(matrix)
+        for (c in casters) if (volume.intersects(c.center, c.radius)) selected.add(c)
+        drawSelected(matrix, volume)
         return selected.size
     }
 
@@ -149,7 +171,7 @@ class ShadowRenderer(
      * Discard-free shader first, then alpha-masked parts with the ALPHA_TEST variant, so the program switches at most
      * twice per layer.
      */
-    private fun drawSelected(lightMatrix: Matrix4f) {
+    private fun drawSelected(lightMatrix: Matrix4f, volume: LocalShadowVolume? = null) {
         shadowShader.uploadMat4f(Uniforms.LIGHT_SPACE_MATRIX, lightMatrix)
         var anyMasked = false
         for (c in selected) anyMasked = draw(shadowShader, c, masked = false) or anyMasked
@@ -160,7 +182,7 @@ class ShadowRenderer(
             shadowShader.start()
         }
         if (sources.isEmpty()) return
-        for (source in sources) source.draw(lightMatrix)
+        for (source in sources) if (volume == null || source.reaches(volume)) source.draw(lightMatrix)
         shadowShader.start()
     }
 
@@ -201,12 +223,9 @@ class ShadowRenderer(
         return hasMasked
     }
 
+    /** Leaves alphaTestShader to its owner, the AssetsManager's variant cache. */
     fun destroy() {
         pipelines.close()
         shadowShader.destroy()
-        // alphaTestShader is owned by the AssetsManager's variant cache
     }
 }
-
-/** Bind-pose bounds understate animated meshes; inflate so limbs do not pop out of the map. */
-private const val SKINNED_BOUNDS_SCALE = 1.5f

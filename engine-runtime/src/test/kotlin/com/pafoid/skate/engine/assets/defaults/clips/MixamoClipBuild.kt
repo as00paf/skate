@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.loaders.AnimationLoader
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Vector3f
 import java.io.File
@@ -24,7 +25,8 @@ import kotlin.math.ceil
  */
 object MixamoClipBuild {
     fun build(source: File, specs: List<MixamoParkourClips.Spec>): List<String> {
-        val james = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel("assets/Models/james.glb").skeleton!!
+        val james = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true))
+            .loadModel("assets/Models/james.glb").skeleton.orFail()
         val rewritten = ArrayList<String>()
         val summary = StringBuilder()
         for (spec in specs) {
@@ -34,7 +36,8 @@ object MixamoClipBuild {
             summary.append(describe(spec, clip))
             val authored = author(spec, clip, james)
             if (spec.fromApex) checkStartsAtTheApex(spec, clip, authored, james)
-            val file = File(EngineDefaults.REPO_ASSETS_DIR, EngineDefaults.logicalPath(MixamoParkourClips.reference(spec))!!)
+            val path = EngineDefaults.logicalPath(MixamoParkourClips.reference(spec)).orFail()
+            val file = File(EngineDefaults.REPO_ASSETS_DIR, path)
             val current = file.takeIf { it.isFile }?.let { runCatching { SkAnimFormat.decode(it.readText()) }.getOrNull() }
             if (current != SkAnimFormat.decode(SkAnimFormat.encode(authored))) {
                 file.parentFile.mkdirs()

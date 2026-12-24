@@ -29,7 +29,6 @@ class ViewportDragDropHandler(
             val payloadAnimation = ImGui.acceptDragDropPayload<Animation>("ANIMATION")
             val payloadFile = ImGui.acceptDragDropPayload<String>("FILE_PATH")
 
-            // A model (or a.blend, through its imported GLB) from the Project window
             payloadFile?.let(ModelDrop::modelFor)?.let { model ->
                 EditorViews.objects.dropModel(model, computeDropPosition())
             }

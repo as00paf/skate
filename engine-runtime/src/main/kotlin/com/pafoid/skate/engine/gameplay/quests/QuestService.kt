@@ -29,9 +29,9 @@ data class QuestFailed(val quest: QuestDefinition) : GameplayEvent("quest.failed
 /**
  * State and objective progress for one game's [QuestSet]. Kept per save slot in the `quests` section. LOCKED and
  * AVAILABLE are derived from the requirements, only ACTIVE, COMPLETED and FAILED are stored. Unknown ids are warned
- * about once and ignored.
+ * about once and ignored. One class for the state machine and its save codec: splitting it would only spread the shared
+ * maps.
  */
-// One cohesive state machine plus its save codec: splitting it would only spread the shared maps.
 @Suppress("TooManyFunctions")
 class QuestService(
     private val publish: (Event) -> Unit = {},

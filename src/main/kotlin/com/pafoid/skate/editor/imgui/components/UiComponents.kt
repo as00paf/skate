@@ -26,7 +26,6 @@ import java.lang.reflect.ParameterizedType
 
 internal val UI_COMPONENT_PACKAGE = UICanvasComponent::class.java.packageName + "."
 
-/** True for the runtime UI components, which the generic reflective inspector cannot edit (strings, lists, nested data). */
 fun Component.isUiComponent() = javaClass.name.startsWith(UI_COMPONENT_PACKAGE)
 
 fun Component.uiImgui(engine: Engine) {
@@ -47,7 +46,7 @@ private fun Component.requirementHint(engine: Engine) {
         UiProblem.NO_CANVAS -> strings.getString("ui.hint.no_canvas") to { UICanvasComponent() }
     }
     val (message, fix) = hint
-    ImGui.pushTextWrapPos(0f) // Wraps in a narrow inspector
+    ImGui.pushTextWrapPos(0f)
     ImGui.textColored(1f, 0.75f, 0.2f, 1f, message)
     ImGui.popTextWrapPos()
     if (strings.tipped(MImGui.fitButton(strings.getString("ui.hint.fix")), "ui.hint.fix")) {
@@ -86,7 +85,6 @@ private fun drawField(target: Any, field: Field, label: String, engine: Engine, 
     val type = field.type
     val value = field.get(target)
     val tooltipKey = "ui.inspector.${field.name}${Tooltips.SUFFIX}"
-    // Each value in the shared row, its label on the left, so a narrow inspector stacks instead of clipping.
     fun row(control: () -> Unit) = MImGui.row(label, field.name) {
         control()
         Tooltips.showIfPresent(engine.stringManager, tooltipKey)
@@ -105,8 +103,6 @@ private fun drawField(target: Any, field: Field, label: String, engine: Engine, 
         type == Boolean::class.javaPrimitiveType -> row {
             if (ImGui.checkbox("##value", value as Boolean)) field.set(target, !(value))
         }
-        // An object name (map target, open/close buttons) or an asset path (font, texture): the shared pickers
-        // (scene objects or project assets, drops, undo).
         type == String::class.java && target === owner && (StringFields.isGameObjectRef(field) || AssetRefs.kindOf(field) != null) -> {
             StringFields.imgui(engine, owner, field, label)
             Tooltips.showIfPresent(engine.stringManager, tooltipKey)
@@ -116,7 +112,6 @@ private fun drawField(target: Any, field: Field, label: String, engine: Engine, 
             if (ImGui.inputText("##value", s)) field.set(target, s.get())
         }
         type == Integer::class.java -> row {
-            // Nullable Int: a checkbox toggles presence.
             var present = value != null
             if (ImGui.checkbox("##present", present)) {
                 present = !present

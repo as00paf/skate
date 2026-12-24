@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.meta.AssetId
 import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.meta.ModelImportSettings
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -79,7 +80,7 @@ class ModelCpuMeshesTest {
     fun Reader_AppliesTheImportScale() {
         val file = cube()
         AssetMeta.write(file, AssetMeta(guid = AssetId.generate(), settings = mapOf(ModelImportSettings.SCALE to "2")))
-        val max = CpuMeshReader.read(file.path).positions.maxOrNull()!!
+        val max = CpuMeshReader.read(file.path).positions.maxOrNull().orFail()
         assertTrue(abs(max - 2f) < 1e-5f, "scaled like the render path: $max")
     }
 
@@ -89,7 +90,7 @@ class ModelCpuMeshesTest {
         val guid = registry.register(cube()).value
         ModelCpuMeshes.source = CpuMeshSource.forRegistry(registry)
 
-        val mesh = ModelCpuMeshes.get(guid)!!
+        val mesh = ModelCpuMeshes.get(guid).orFail()
         assertSame(mesh, ModelCpuMeshes.get(guid))
         assertTrue(mesh.watertight)
         assertEquals(mesh.sizeBytes, ModelCpuMeshes.cachedBytes)
@@ -105,7 +106,10 @@ class ModelCpuMeshesTest {
         registry.register(model)
         ModelCpuMeshes.source = CpuMeshSource.forRegistry(registry)
 
-        assertTrue(ModelCpuMeshes.get(model.absolutePath)!!.watertight, "${ModelCpuMeshes.failure(model.absolutePath)}")
+        assertTrue(
+            ModelCpuMeshes.get(model.absolutePath).orFail().watertight,
+            "${ModelCpuMeshes.failure(model.absolutePath)}",
+        )
         val outside = File(dir.parentFile, "outside-${dir.name}.obj").apply { writeText("v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n"); deleteOnExit() }
         assertNull(ModelCpuMeshes.get(outside.absolutePath), "only models inside the project")
     }

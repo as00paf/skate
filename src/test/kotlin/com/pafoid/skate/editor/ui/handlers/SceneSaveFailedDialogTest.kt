@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.ui.handlers
 
 import com.pafoid.skate.editor.events.EditorError
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -28,7 +29,7 @@ class SceneSaveFailedDialogTest {
         sceneManager.flushSaves()
 
         assertEquals("error.save_scene.title", shown.single().titleKey)
-        assertTrue(shown.single().detail!!.contains("Main.scene"), shown.single().detail)
+        assertTrue(shown.single().detail.orFail().contains("Main.scene"), shown.single().detail)
         assertTrue(scene.isDirty)
     }
 }

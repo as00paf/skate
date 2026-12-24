@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.operations
 import com.pafoid.skate.editor.capture.CaptureImages
 import com.pafoid.skate.engine.render.capture.CapturedFrame
 import com.pafoid.skate.templates.EmptyTemplate
+import com.pafoid.skate.testing.orFail
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.int
@@ -21,11 +22,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/**
- * CLI-19: `expect.images` through `scenario.run` on a headless session whose render host is a fake that paints every
- * shot [FakeHost.colour] (and [FakeHost.patch] in its top-left corner). No baseline fails with the hint, the update
- * writes them, an unchanged scene passes three runs, a changed colour fails with a diff image and a compare sheet.
- */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ScenarioImagesTest {
     private val dir = createTempDirectory("skate-scenario-images").toFile()
@@ -34,7 +30,6 @@ class ScenarioImagesTest {
         var colour = 0x406080
         var patch: Int? = null
 
-        /** A colour per view (CLI-30), else [colour]. */
         val viewColours = HashMap<CaptureViewSpec, Int>()
         val requests = ArrayList<CaptureRequest>()
 
@@ -135,7 +130,7 @@ class ScenarioImagesTest {
         val shot = checks(changed).getValue("images[2]")
         assertEquals("fail", shot.str("status"))
         assertTrue("16 of 512 pixels differ" in shot.str("detail"), shot.str("detail"))
-        val diffPath = Regex("""diff (\S+\.png)""").find(shot.str("detail"))!!.groupValues[1].removeSuffix(",")
+        val diffPath = Regex("""diff (\S+\.png)""").find(shot.str("detail")).orFail().groupValues[1].removeSuffix(",")
         val diff = ImageIO.read(File(projectDir, diffPath))
         assertEquals(0xFF0000, diff.getRGB(0, 0) and 0xFFFFFF, "the changed corner is red")
         assertTrue((diff.getRGB(10, 10) and 0xFFFFFF) != 0xFF0000)
@@ -175,7 +170,7 @@ class ScenarioImagesTest {
             )
             assertEquals(3, requests.map { it.outDir }.distinct().size, "each view in its own folder")
             val baselines = File(projectDir, "Scenarios/areas.baselines")
-            assertEquals(setOf("frame-0002.png", "ramp.png", "rails.png"), baselines.list()!!.toSet())
+            assertEquals(setOf("frame-0002.png", "ramp.png", "rails.png"), baselines.list().orFail().toSet())
             assertEquals(setOf("images[2]", "images[ramp]", "images[rails]"), checks(updated).keys - "noErrors")
 
             assertFalse(run(scenarios = "Scenarios/areas.scenario.json").hasErrors, "unchanged views match")

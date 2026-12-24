@@ -28,7 +28,6 @@ class EnvironmentClock {
     fun step(fixedDt: Float, running: Boolean, animateInEditor: Boolean) {
         this.fixedDt = fixedDt
         if (running != wasRunning) {
-            // Every Play run replays the same waves
             ticks = 0
             animationTime = 0f
             wasRunning = running

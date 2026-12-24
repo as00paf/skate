@@ -11,11 +11,6 @@ import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemDef
 import java.io.File
 
-/**
- * New Item and New Damage Types, from the Asset Browser's Items and Data tabs: a file with a free name in the project's
- * folder, created through the undoable create, then revealed and selected so the Properties window shows its inspector
- * ([ItemFileInspector], [DamageTypeFileInspector]).
- */
 enum class NewGameplayAsset(val folder: AssetFolder, val baseName: String, val extension: String) {
     ITEM(AssetFolder.ITEMS, "NewItem", ItemDatabase.EXTENSION),
     DAMAGE_TYPES(AssetFolder.DATA, "DamageTypes", DamageTypeSet.EXTENSION);

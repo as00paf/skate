@@ -99,12 +99,12 @@ data class BodySpin(val side: SpinSide, val degrees: Int) {
 
 /** Board frame (+Z = nose); [progress] 0 at the pop, 1 caught. */
 object TrickSpin {
+    /** A kickflip turns the toe side up, a heelflip the other way. */
     fun of(trick: TrickType, progress: Float, out: Quaternionf = Quaternionf(), snap: Float = 1f): Quaternionf {
         val p = Flick.timing(snap, progress)
         val turn = (2 * PI).toFloat()
         return when (trick) {
             TrickType.OLLIE -> out.identity()
-            // Kickflip: the toe side goes up; heelflip the other way.
             TrickType.KICKFLIP -> out.rotationZ(-turn * p)
             TrickType.HEELFLIP -> out.rotationZ(turn * p)
             TrickType.SHOVE_IT -> out.rotationY(turn / 2f * p)

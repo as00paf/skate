@@ -10,7 +10,7 @@ import imgui.ImGui
 private const val FOLLOW = "component.FollowCameraComponent"
 
 /**
- * How the follow camera's settings are grouped in its inspector, free of ImGui so it is tested: six sections, each
+ * How the follow camera's settings are grouped in its inspector, free of ImGui so it is tested: seven sections, each
  * with an optional switch whose dependent fields are greyed out while it is off.
  */
 object FollowCameraSections {
@@ -19,7 +19,7 @@ object FollowCameraSections {
 
     val ALL: List<Section> = listOf(
         Section(
-            "follow", listOf("targetName", "distance", "pivotHeight", "followSharpness", "usePlayerPresets", "presetSharpness"),
+            "follow", listOf("targetName", "distance", "pivotHeight", "followSharpness", "maxTrail", "usePlayerPresets", "presetSharpness"),
             switch = "usePlayerPresets", dependents = setOf("presetSharpness"),
         ),
         Section(
@@ -35,6 +35,7 @@ object FollowCameraSections {
             "lowCeilings", listOf("duckUnderCeilings", "duckHeadroom", "duckSharpness"),
             switch = "duckUnderCeilings", dependents = setOf("duckHeadroom", "duckSharpness"),
         ),
+        Section("speed", listOf("speedFov", "speedFovAt", "lookAhead", "lookAheadMax")),
         Section("shake", listOf("shakeDecay", "shakeMaxOffset", "shakeMaxRoll", "shakeFrequency", "impactShakeImpulse", "impactShake")),
         // The surface band, the swim pivot and the underwater pitch range.
         Section("water", listOf("waterBand", "swimPivotHeight", "underwaterMinPitch", "underwaterMaxPitch")),

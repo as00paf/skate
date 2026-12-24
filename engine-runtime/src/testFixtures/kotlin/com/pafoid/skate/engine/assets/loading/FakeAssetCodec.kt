@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.loaders.DecodedModel
 import com.pafoid.skate.engine.assets.loaders.TextureData
+import com.pafoid.skate.testing.orFail
 import java.nio.ByteBuffer
 import java.util.Collections
 
@@ -21,8 +22,8 @@ class FakeAssetCodec(private val fail: Set<String> = emptySet()) : AssetCodec {
         record("decodeTexture", path); check(path)
         return TextureData(1, 1, ByteBuffer.allocateDirect(4), false, path)
     }
-    override fun uploadTexture(data: TextureData) = Texture(1, 1, 1, 4, false, data.filePath).also { record("uploadTexture", data.filePath!!) }
-    override fun discardTexture(data: TextureData) = record("discardTexture", data.filePath!!)
+    override fun uploadTexture(data: TextureData) = Texture(1, 1, 1, 4, false, data.filePath).also { record("uploadTexture", data.filePath.orFail()) }
+    override fun discardTexture(data: TextureData) = record("discardTexture", data.filePath.orFail())
     override fun decodeModel(path: String): DecodedModel { record("decodeModel", path); check(path); return FakeModel(path) }
     override fun buildModel(decoded: DecodedModel, path: String) = `3dModel`(path = path).also { record("buildModel", path) }
     override fun discardModel(decoded: DecodedModel) = record("discardModel", decoded.path)

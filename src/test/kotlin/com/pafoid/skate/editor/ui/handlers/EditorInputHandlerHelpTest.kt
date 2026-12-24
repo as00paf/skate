@@ -13,6 +13,7 @@ import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.input.InputBinding
 import com.pafoid.skate.engine.input.InputProvider
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
@@ -70,7 +71,7 @@ class EditorInputHandlerHelpTest {
     fun `it can be rebound and conflicts with nothing by default`() {
         assertTrue(EditorShortcuts.HELP.rebindable)
         assertTrue(EditorShortcuts.conflictsOf(EditorShortcuts.HELP, mappings).isEmpty())
-        EditorShortcuts.HELP.binding!!.set(mappings, InputBinding(keyboardKey = GLFW.GLFW_KEY_F2))
+        EditorShortcuts.HELP.binding.orFail().set(mappings, InputBinding(keyboardKey = GLFW.GLFW_KEY_F2))
         key = GLFW.GLFW_KEY_F2
         handler.update()
         assertEquals(1, asked)

@@ -5,7 +5,6 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.systems.GameObjectManager
 
-/** Adds an object that [build] creates once, on the first execute. */
 abstract class AddBuiltObjectCommand(
     protected val scene: Scene,
     private val gameObjectManager: GameObjectManager,

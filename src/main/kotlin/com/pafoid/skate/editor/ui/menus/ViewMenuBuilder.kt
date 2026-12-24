@@ -32,7 +32,6 @@ class ViewMenuBuilder(
             ImGui.textDisabled(stringManager.getString(category.labelKey))
             windows.forEach { window ->
                 ImGui.checkbox(stringManager.label(window.name), window.isOpen)
-                // UI scripts open a window as `menu/menu.view/<window name>`.
                 val state = if (window.isOpen.get()) "open" else "closed"
                 UiProbe.item(window.name, stringManager.getString(window.name), value = state)
             }

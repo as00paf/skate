@@ -1,0 +1,25 @@
+// EDT-289: the Weapons window. Run on a project whose first three weapons are a pistol, a smoke grenade and C4: --seconds 75 --shot 14 --shot 24 --shot 34 --shot 44
+{"op":"wait","seconds":3}
+{"op":"click","path":"menu/menu.view/menu.view.windows/window.weapons"}
+{"op":"key","keys":"escape"}
+{"op":"key","keys":"escape"}
+{"op":"wait","seconds":1}
+{"op":"click","path":"window.weapons/weapon_0"}
+{"op":"hover","path":"window.weapons/weapons.field.aim.moveScale"}
+{"op":"log","text":"pistol"}
+{"op":"wait","seconds":8}
+{"op":"click","path":"window.weapons/weapon_0"}
+{"op":"click","path":"window.weapons/weapon_1"}
+{"op":"type","path":"window.weapons/weapons.field.projectile.bounciness","text":"0.5","enter":true}
+{"op":"hover","path":"window.weapons/weapons.field.projectile.area.prefab"}
+{"op":"log","text":"smoke, bounciness 0.5"}
+{"op":"wait","seconds":8}
+{"op":"key","keys":"ctrl+z"}
+{"op":"wait","seconds":1}
+{"op":"expect","path":"window.weapons/weapons.field.projectile.bounciness","text":"0.2"}
+{"op":"log","text":"undone"}
+{"op":"click","path":"window.weapons/weapon_1"}
+{"op":"click","path":"window.weapons/weapon_2"}
+{"op":"hover","path":"window.weapons/weapons.field.projectile.splashImpulse"}
+{"op":"log","text":"c4"}
+{"op":"wait","seconds":10}

@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.ecs.systems
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.components.HealthComponent
 import com.pafoid.skate.engine.ecs.components.InputSource
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.Transform
@@ -108,6 +109,11 @@ class InputSampleSystemTest {
         frame()
         assertEquals(2f, s.cameraLook.x, 1e-4f)
         assertEquals(0f, s.cameraLook.y, 1e-4f)
+        assertEquals(0f, s.mouseLook.length(), 1e-4f)
+        raw.captured = true
+        frame()
+        assertEquals(2.4f, s.cameraLook.x, 1e-4f)
+        assertEquals(0.4f, s.mouseLook.x, 1e-4f, "the mouse's part alone")
         raw.axes[2] = 0f
         raw.captured = true
         frame()
@@ -357,5 +363,25 @@ class InputSampleSystemTest {
         }
         assertTrue(names.containsAll(listOf("source", "actionBindings", "contexts")))
         assertFalse(names.any { it in setOf("moveDirection", "cameraLook", "jumpPressed", "jumpHeld", "sprintPressed", "crouchPressed", "mountPressed", "sampled") })
+    }
+
+    @Test
+    fun DeadCharacter_IsNeutral_KeepsItsContexts_AndListensAgainOnceAlive() {
+        val s = spawn(InputStateComponent(contexts = listOf("Riding")))
+        val health = HealthComponent()
+        scene.children.single().addComponent(health)
+        start()
+        frame(Keys.W, Keys.SPACE)
+        assertEquals(1f, s.moveDirection.y)
+        health.dead = true
+        frame(Keys.W, Keys.SPACE)
+        assertEquals(0f, s.moveDirection.length())
+        assertFalse(s.jumpHeld || s.action(CharacterActions.JUMP).down)
+        assertTrue(held("Riding") != null)
+        system.holdContexts(s, listOf(InputContextRequest(InputContext("Other"))))
+        assertEquals(0f, s.moveDirection.length(), "a context change does not sample a dead character")
+        health.dead = false
+        frame(Keys.W)
+        assertEquals(1f, s.moveDirection.y)
     }
 }

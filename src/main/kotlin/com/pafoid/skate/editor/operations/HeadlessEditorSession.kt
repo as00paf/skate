@@ -5,6 +5,7 @@ import com.pafoid.skate.editor.capture.ProcessGamePlayer
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.systems.savedEditorSettings
 import com.pafoid.skate.engine.assets.Assets.Strings.GAME_STRINGS
 import com.pafoid.skate.engine.assets.defaults.EngineRoot
 import com.pafoid.skate.engine.assets.project.FileType
@@ -57,6 +58,7 @@ fun emptyHeadlessEditorSession(
     console?.let { engine.logger.consoleSink = it }
     loadGameStrings(engine)
     val projects = ProjectManager(engine)
+    projects.importCacheBudget = { savedEditorSettings(engine.serializer).importCacheMaxBytes }
     val undoRedo = UndoRedoManager(engine.eventSystem, engine.logger)
     // Before a project opens, so opening applies the project's bindings and loads its actions into it.
     engine.systemManager.addSystem(headlessInputSystem(engine))

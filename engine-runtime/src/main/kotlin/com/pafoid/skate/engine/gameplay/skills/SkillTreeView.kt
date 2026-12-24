@@ -21,6 +21,16 @@ data class SkillNode(
     val links: List<String>,
 )
 
+fun SkillService.stateOf(profile: String, skill: String): SkillNodeState {
+    val refusal = canUnlock(profile, skill)
+    return when {
+        refusal == SkillRefusal.MAX_RANK -> SkillNodeState.MAXED
+        progress(profile).rank(skill) > 0 -> SkillNodeState.UNLOCKED
+        refusal == null -> SkillNodeState.AVAILABLE
+        else -> SkillNodeState.LOCKED
+    }
+}
+
 /**
  * What a skill tree widget shows, read from a [SkillService]: no widget code, so the runtime UI only renders it.
  * Hidden skills stay out until they have a rank.
@@ -39,14 +49,9 @@ class SkillTreeView(private val skills: SkillService, private val profile: Strin
 
     private fun node(skill: SkillDefinition, rank: Int, shown: Set<String>): SkillNode {
         val refusal = skills.canUnlock(profile, skill.id)
-        val state = when {
-            rank >= skill.maxRank -> SkillNodeState.MAXED
-            rank > 0 -> SkillNodeState.UNLOCKED
-            refusal == null -> SkillNodeState.AVAILABLE
-            else -> SkillNodeState.LOCKED
-        }
         return SkillNode(
-            skill.id, skill.nameKey, skill.descriptionKey, skill.icon, skill.column, skill.row, state, rank,
+            skill.id, skill.nameKey, skill.descriptionKey, skill.icon, skill.column, skill.row,
+            skills.stateOf(profile, skill.id), rank,
             skill.maxRank, skill.cost, skill.active != null, refusal, skills.canRefund(profile, skill.id),
             skill.requires.map { it.skill }.filter { it in shown },
         )

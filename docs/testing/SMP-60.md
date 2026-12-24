@@ -24,7 +24,8 @@ The *How to play* panel can cover a sign: **H** hides it.
 ## World text area
 
 1. In the legend, open **Rendering** and click **World text (floor, sign, glass, outline)**.
-2. Left, on the pad: `On the floor`, turned a little. Behind it, on a dark board: `Fixed sign`.
+2. Left, on the pad: `On the floor`, turned a little. Behind it, on a dark board: `Fixed sign`
+   (since SMP-70 a changing sign stands above it).
 3. Centre, above the post: `Faces you`. Fly around it: it keeps turning to you. Fly above it: it stays upright.
 4. Right: `Behind glass`, tinted by the blue pane in front of it. Behind it, over four colour stripes: `Outlined`, readable
    on every colour because of its black edge.

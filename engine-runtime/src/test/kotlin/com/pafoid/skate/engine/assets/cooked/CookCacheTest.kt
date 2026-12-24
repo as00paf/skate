@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.assets.cooked
 
 import com.pafoid.skate.engine.assets.meta.AssetMeta
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -23,7 +24,7 @@ class CookCacheTest {
     @Test
     fun SameKey_CooksOnce() {
         var cooks = 0
-        repeat(3) { assertEquals(1, cache.getOrCook("a") { cooks++; ByteArray(1) }!!.size) }
+        repeat(3) { assertEquals(1, cache.getOrCook("a") { cooks++; ByteArray(1) }.orFail().size) }
         assertEquals(1, cooks)
     }
 
@@ -41,7 +42,7 @@ class CookCacheTest {
             val others = (0 until 3).map { pool.submit<ByteArray?> { cache.getOrCook("a") { cooks.incrementAndGet(); ByteArray(2) } } }
             while (cache.hits < 3) Thread.onSpinWait()
             release.countDown()
-            (others + first).forEach { assertEquals(2, it.get(5, TimeUnit.SECONDS)!!.size) }
+            (others + first).forEach { assertEquals(2, it.get(5, TimeUnit.SECONDS).orFail().size) }
         } finally {
             pool.shutdownNow()
         }
@@ -63,12 +64,12 @@ class CookCacheTest {
             release.countDown()
             listOf(first, waiter).forEach { f ->
                 val e = assertThrows(ExecutionException::class.java) { f.get(5, TimeUnit.SECONDS) }
-                assertEquals("boom", e.cause!!.message)
+                assertEquals("boom", e.cause.orFail().message)
             }
         } finally {
             pool.shutdownNow()
         }
-        assertEquals(1, cache.getOrCook("a") { ByteArray(1) }!!.size)
+        assertEquals(1, cache.getOrCook("a") { ByteArray(1) }.orFail().size)
         assertEquals(1, cache.count)
     }
 
@@ -106,7 +107,7 @@ class CookCacheTest {
 
     @Test
     fun AnEntryBiggerThanTheLimit_IsStillReturned() {
-        assertEquals(20, cache.getOrCook("big") { ByteArray(20) }!!.size)
+        assertEquals(20, cache.getOrCook("big") { ByteArray(20) }.orFail().size)
     }
 
     @Test

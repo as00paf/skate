@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
+import com.pafoid.skate.engine.ecs.components.VehicleDriveComponent
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.environment.WaterQueries
 import com.pafoid.skate.engine.events.Collision
@@ -24,7 +25,9 @@ import com.pafoid.skate.engine.events.PhysicsBackendFellBack
 import com.pafoid.skate.engine.events.PoweredRagdollFellBack
 import com.pafoid.skate.engine.events.TriggerEntered
 import com.pafoid.skate.engine.events.TriggerExited
+import com.pafoid.skate.engine.gameplay.combat.isCorpse
 import com.pafoid.skate.engine.gameplay.ground.GroundQueries
+import com.pafoid.skate.engine.gameplay.vehicle.VehicleAssists
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.ALL_LAYERS
 import com.pafoid.skate.engine.physics3d.ActiveQuery
@@ -108,6 +111,7 @@ class PhysicsSystem(
         return characterList
     }
     private val vehicles = ActiveQuery(query(VehicleComponent::class, RigidBody3D::class, nesting = Nesting.OUTERMOST))
+    private val vehicleAssists = VehicleAssists()
     private var vehicleSolver = RaycastVehicleSolver(world)
 
     /** Chassis objects whose vehicle the backend simulates natively, for read-back and removal. */
@@ -352,6 +356,7 @@ class PhysicsSystem(
         vehicles.forEach { go ->
             val vehicle = go.getComponent<VehicleComponent>() ?: return@forEach
             val body = go.getComponent<RigidBody3D>() ?: return@forEach
+            vehicleAssists.apply(vehicle, go.getComponent<VehicleDriveComponent>(), body, fixedDt)
             if (native && !vehicle.hasRunners()) {
                 if (world.driveVehicle(go, vehicle)) driven += go
             } else {
@@ -573,6 +578,9 @@ class PhysicsSystem(
         stepWater(fixedDt)
         characterSync.sync(characterObjects(), followEdits = false)
         characterSync.beforeStep(fixedDt)
+        characters.forEach { go ->
+            go.getComponent<CharacterBody3D>()?.rawCharacter?.body?.let { world.setPassable(it, isCorpse(go)) }
+        }
         world.step(fixedDt)
         characterSync.afterStep()
         readNativeVehicles()
@@ -626,6 +634,7 @@ class PhysicsSystem(
             if (!ragdoll.bonesBuilt && !buildRagdoll(go, ragdoll)) return@forEach
             live++
             attachBones(go, ragdoll)
+            letCharactersThrough(ragdoll)
             if (activeRagdolls.add(ragdoll)) {
                 ragdoll.joints.forEach { world.addConstraint(it) }
                 ragdoll.playTime = 0f
@@ -649,6 +658,13 @@ class PhysicsSystem(
         if (owner === ragdoll.boneOwner) return
         ragdoll.boneBodies.values.forEach { world.attachPart(it, owner) }
         ragdoll.boneOwner = owner
+    }
+
+    private fun letCharactersThrough(ragdoll: RagdollComponent) {
+        val passable = isCorpse(ragdoll.boneOwner)
+        if (passable == ragdoll.bonesPassable) return
+        ragdoll.boneBodies.values.forEach { world.setPassable(it, passable) }
+        ragdoll.bonesPassable = passable
     }
 
     /** A backend without joint motors leaves POWERED ragdolls limp, with one warning. */

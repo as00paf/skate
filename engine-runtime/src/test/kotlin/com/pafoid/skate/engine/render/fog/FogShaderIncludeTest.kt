@@ -1,13 +1,14 @@
 package com.pafoid.skate.engine.render.fog
 
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.TestFactory
 
 class FogShaderIncludeTest {
-    private fun src(name: String) = javaClass.getResourceAsStream("/shaders/$name")!!.readBytes().toString(Charsets.UTF_8)
+    private fun src(name: String) = javaClass.getResourceAsStream("/shaders/$name").orFail().readBytes().toString(Charsets.UTF_8)
 
     @TestFactory
     fun sceneShaders_IncludeSharedFog() = listOf("shader_3d_default.glsl", "skydome.glsl", "particles.glsl").map { file ->

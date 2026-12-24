@@ -24,6 +24,7 @@ class ReplayFeature : BuiltInFeature {
                 activeCamera = { engine.cameraManager.camera.gameObject },
                 extraTracks = { listOfNotNull(systems.getSystem<AudioSystem>()?.replayTrack) },
                 warn = { engine.logger.log(it, LogLevel.WARN) },
+                options = engine::replayOptions,
             ).also(systems::addSystem)
         if (systems.getSystem<ReplayPlayer>() == null) systems.addSystem(ReplayPlayer())
         if (systems.getSystem<ReplayCameraSystem>() == null) {

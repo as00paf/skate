@@ -10,12 +10,13 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.InputTimeline
 import com.pafoid.skate.engine.input.TimelineAt
 import com.pafoid.skate.engine.input.TimelineEvent
 import com.pafoid.skate.engine.input.TimelineInput
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.templates.EmptyTemplate
+import com.pafoid.skate.testing.orFail
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.float
 import kotlinx.serialization.json.jsonArray
@@ -32,14 +33,8 @@ import java.io.File
 import kotlin.io.path.createTempDirectory
 import kotlin.math.abs
 
-/**
- * Acceptance, headless: a 10 s Play take recorded by [PlayInputRecorder] at one frame rate replays through
- * the input timeline (`scene.run --input`, the same `t`-keyed timeline `project.play --input` reads) at another
- * frame rate to the same tracked end position, within the drift of real-time frame steps.
- */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class PlayInputReplayTest {
-    // Not @TempDir: copied engine assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir = createTempDirectory("skate-play-input").toFile()
     private val session = emptyHeadlessEditorSession { _, _ -> }
 
@@ -70,7 +65,6 @@ class PlayInputReplayTest {
         val scene = session.scenes.single()
         scene.addChild(GameObject("Mover").addComponent(Transform()).addComponent(ScriptComponent(script)))
 
-        // The "player": steers left and right and holds jump now and then over 10 s, recorded at 50 fps.
         val player = InputTimeline(
             listOf(
                 TimelineEvent(TimelineAt.Seconds(0.5f), "moveX", TimelineInput.Value(1f)),
@@ -89,8 +83,8 @@ class PlayInputReplayTest {
         val recorded = play.play(scene.name, snapshot, ScenePlayer(1f / 50f, player), frames = 500)
         assertTrue(recorded.scriptErrors.isEmpty(), "${recorded.scriptErrors}")
         val mover = recorded.copy.children.single { it.name == "Mover" }
-        val recordedEnd = mover.getComponent<Transform>()!!.worldMatrix.getTranslation(Vector3f())
-        val take = recorder.stop(projectDir)!!
+        val recordedEnd = mover.requireComponent<Transform>().worldMatrix.getTranslation(Vector3f())
+        val take = recorder.stop(projectDir).orFail()
         assertTrue(take.path.replace('\\', '/').contains("/Captures/input/${scene.name}-"), take.path)
         assertTrue(abs(recordedEnd.x) > 1f && abs(recordedEnd.z) > 1f, "the take moved the mover: $recordedEnd")
 
@@ -101,9 +95,8 @@ class PlayInputReplayTest {
             put("track", "Mover")
         })
         assertTrue(replay is OpResult.Ok, "$replay")
-        val tracked = (replay as OpResult.Ok).data.jsonObject["tracked"]!!.jsonObject
-        val end = tracked["Mover"]!!.jsonArray.map { it.jsonPrimitive.float }
-        // Each of the take's value changes lands up to one replay frame late: at most SPEED / 60 per change.
+        val tracked = (replay as OpResult.Ok).data.jsonObject["tracked"].orFail().jsonObject
+        val end = tracked["Mover"].orFail().jsonArray.map { it.jsonPrimitive.float }
         val tolerance = SPEED / 60f * player.events.size
         assertEquals(recordedEnd.x, end[0], tolerance, "x after the replay")
         assertEquals(recordedEnd.z, end[2], tolerance, "z after the replay")

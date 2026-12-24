@@ -60,10 +60,6 @@ class EditProjectActionsCommand(
     override fun getTargetName(): String = "window.keybindings"
 
     companion object {
-        /**
-         * Turns a Key Bindings [operation] into an edit of the asset when it changes a project action's bindings:
-         * project actions keep their bindings as defaults in the asset, not as overrides.
-         */
         fun bake(map: ActionMap, set: ProjectActionSet, profileName: String, operation: BindingOperation): Baked? {
             val scratch = map.copy()
             val result = operation.apply(scratch)

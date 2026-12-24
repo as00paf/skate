@@ -24,7 +24,6 @@ object BlockCompression {
         val block = IntArray(64)
         var o = 0
         for (by in 0 until blocks(height)) for (bx in 0 until blocks(width)) {
-            // Edge blocks repeat the last row/column: they never sample outside the image
             for (py in 0 until 4) for (px in 0 until 4) {
                 val x = minOf(bx * 4 + px, width - 1)
                 val y = minOf(by * 4 + py, height - 1)
@@ -46,7 +45,6 @@ object BlockCompression {
         out[o + 1] = lo.toByte()
         var bits = 0L
         if (hi > lo) {
-            // a0 > a1: codes 0 = a0, 1 = a1, 2..7 = (8 - c) / 7 * a0 + (c - 1) / 7 * a1
             val palette = IntArray(8) { c -> if (c == 0) hi else if (c == 1) lo else ((8 - c) * hi + (c - 1) * lo) / 7 }
             for (p in 0 until 16) bits = bits or (nearest(palette, block[p * 4 + 3]).toLong() shl (3 * p))
         }
@@ -89,6 +87,10 @@ object BlockCompression {
         for (i in 0 until 4) out[o + 4 + i] = (indices ushr (8 * i)).toByte()
     }
 
+    /**
+     * The power iteration starts from the covariance row of the channel that varies most: a fixed start such as (1,
+     * 1, 1) is orthogonal to red-up/blue-down blocks and never moves.
+     */
     private fun colorEndpoints(block: IntArray): Pair<IntArray, IntArray> {
         val mean = FloatArray(3)
         for (p in 0 until 16) for (c in 0 until 3) mean[c] += block[p * 4 + c] / 16f
@@ -96,8 +98,6 @@ object BlockCompression {
         for (p in 0 until 16) for (i in 0 until 3) for (j in 0 until 3) {
             cov[i * 3 + j] += (block[p * 4 + i] - mean[i]) * (block[p * 4 + j] - mean[j])
         }
-        // Power iteration from the covariance row of the channel that varies most: a fixed start such as (1, 1, 1) is
-        // orthogonal to red-up/blue-down blocks and never moves.
         val widest = (0 until 3).maxBy { cov[it * 3 + it] }
         var axis = if (cov[widest * 3 + widest] > 0f) FloatArray(3) { cov[widest * 3 + it] } else floatArrayOf(1f, 1f, 1f)
         repeat(8) {

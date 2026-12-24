@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.TerrainStreamingSystem
 import com.pafoid.skate.engine.ecs.systems.TerrainSystem
 import com.pafoid.skate.engine.terrain.TerrainPreset
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -46,8 +47,8 @@ class TerrainStreamingSystemTest {
         val stream = TerrainStreamingSystem(executor = direct).apply { rings = StreamingRings(64f, 160f); init(scene) }
         scene.step(build, stream)
         assertTrue(t.runtime.chunks.isNotEmpty())
-        assertTrue(t.runtime.heightField!!.isDetailed(300f, 0f), "around the player, in terrain-local space")
-        assertFalse(t.runtime.heightField!!.isDetailed(-300f, 0f))
+        assertTrue(t.runtime.heightField.orFail().isDetailed(300f, 0f), "around the player, in terrain-local space")
+        assertFalse(t.runtime.heightField.orFail().isDetailed(-300f, 0f))
         assertNotNull(stream.streamer(t))
     }
 
@@ -59,7 +60,7 @@ class TerrainStreamingSystemTest {
         val stream = TerrainStreamingSystem(cameraPosition = { Vector3f(-200f, 50f, 200f) }, executor = direct)
             .apply { rings = StreamingRings(64f, 160f); init(scene) }
         scene.step(build, stream)
-        assertTrue(t.runtime.heightField!!.isDetailed(-200f, 200f))
+        assertTrue(t.runtime.heightField.orFail().isDetailed(-200f, 200f))
     }
 
     @Test

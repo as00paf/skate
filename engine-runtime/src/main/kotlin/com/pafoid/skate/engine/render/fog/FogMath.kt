@@ -42,8 +42,7 @@ object FogMath {
     }
 
     fun amount(env: EnvironmentComponent?, camera: Vector3f, world: Vector3f): Float {
-        if (shaderMode(env) == 0) return 0f
-        env!!
+        if (env == null || shaderMode(env) == 0) return 0f
         val d = camera.distance(world)
         return (distanceAmount(env.fogMode, d, env.fogDensity, env.fogStart, env.fogEnd) *
             heightWeight(camera, world, env.fogHeight, env.fogHeightFalloff)).coerceIn(0f, 1f)

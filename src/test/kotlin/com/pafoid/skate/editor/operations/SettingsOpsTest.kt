@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.systems.InputSystem
+import com.pafoid.skate.engine.gameplay.replay.ReplayOptions
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.DeadZoneSettings
@@ -17,6 +18,7 @@ import com.pafoid.skate.engine.net.NetSettings
 import com.pafoid.skate.engine.physics3d.CollisionLayerTable
 import com.pafoid.skate.engine.project.AspectMode
 import com.pafoid.skate.engine.project.DisplaySettings
+import com.pafoid.skate.engine.render.video.VideoPreset
 import com.pafoid.skate.engine.settings.GraphicsQuality
 import com.pafoid.skate.engine.ui.GameSettingsStore
 import com.pafoid.skate.engine.ui.PauseMenu
@@ -181,6 +183,26 @@ class SettingsOpsTest {
         assertEquals("Rails", project.collisionLayers.nameOf(7))
         session.undo()
         assertNull(project.collisionLayers.nameOf(7))
+    }
+
+    @Test
+    fun ReplaySettings_ReachTheEngineAndTheFile_UndoRestores() {
+        val before = project.replay
+        val args = """{"settings":{"seconds":900,"recordRate":60,"preset":"SMALL","outputFolder":" Clips "}}"""
+        assertTrue(call(ReplaySettingsOps.setReplaySettings, args).changed)
+        val expected = ReplayOptions(300f, 60f, VideoPreset.SMALL, outputFolder = "Clips")
+        assertEquals(expected, project.replay)
+        assertEquals(expected, session.engine.replayOptions)
+        assertTrue(call(ReplaySettingsOps.setIncludeVideoExport, """{"include":true}""").changed)
+        assertTrue(call(SaveOps.saveProject, "{}") is OpResult.Ok)
+        val saved = ProjectFileReader.read(session.engine.serializer, projectFile)
+        assertEquals(expected to true, saved.replay to saved.includeVideoExport)
+
+        session.undo()
+        session.undo()
+        assertEquals(before, project.replay)
+        assertEquals(before, session.engine.replayOptions)
+        assertFalse(project.includeVideoExport)
     }
 
     @Test

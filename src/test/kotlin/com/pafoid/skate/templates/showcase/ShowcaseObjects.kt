@@ -5,10 +5,6 @@ import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
 
-/**
- * The showcase's objects as one flat list, as before SMP-31 grouped them: the root's objects, each `[Area] Area`
- * group replaced by its children (its pad first).
- */
 internal fun GameObject.demoObjects(): List<GameObject> {
     val groups = FeatureShowcase.AREAS.map(FeatureShowcase::areaName).toSet()
     return children.flatMap { if (it.name in groups) it.children else listOf(it) }

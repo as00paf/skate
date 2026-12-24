@@ -28,6 +28,7 @@ import com.pafoid.skate.engine.ecs.components.ReverbZone
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.templates.FeatureShowcaseTemplate
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.ProjectCreator
@@ -45,10 +46,8 @@ import org.junit.jupiter.api.TestInstance
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
-/** The animation, audio, physics and script operations on a headless session of a real project. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class AnimationAudioScriptOpsTest {
-    // Not @TempDir: copied engine assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir = createTempDirectory("skate-anim-ops").toFile()
     private val projectFile: File = run {
         val settings = NewProjectSettings(template = FeatureShowcaseTemplate.ID, copyEngineDefaults = false)
@@ -65,7 +64,6 @@ class AnimationAudioScriptOpsTest {
         runCatching { dir.deleteRecursively() }
     }
 
-    /** A new root entity, so each test has its own target. */
     private fun entity(name: String, build: GameObject.() -> Unit = {}): GameObject {
         val go = GameObject(name).apply(build)
         session.scene(sceneName).addChild(go)
@@ -283,7 +281,7 @@ class AnimationAudioScriptOpsTest {
     fun AddAudioComponent_AddsASourceAndUndoRemovesIt() {
         val go = entity("Silent")
         assertTrue(changed(AudioOps.addComponentOp, """{${target("Silent")},"sound":"Assets/Sounds/beep.ogg","bus":"ui"}"""))
-        val source = go.getComponent<AudioComponent>()!!
+        val source = go.requireComponent<AudioComponent>()
         assertEquals("Assets/Sounds/beep.ogg", source.soundFilePath)
         assertEquals(BusId.UI, source.bus)
         assertFalse(changed(AudioOps.addComponentOp, """{${target("Silent")},"sound":"Assets/Sounds/beep.ogg"}"""), "already plays it")

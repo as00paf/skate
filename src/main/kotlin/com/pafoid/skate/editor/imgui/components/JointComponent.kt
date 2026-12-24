@@ -19,7 +19,6 @@ import imgui.type.ImInt
 import org.joml.Vector3f
 import java.util.WeakHashMap
 
-/** Edits are made on a working copy while a widget is held, then committed as one command on release. */
 private val working = WeakHashMap<JointComponent, JointSettings>()
 
 internal object JointBodies {
@@ -89,7 +88,6 @@ fun JointComponent.imgui(engine: Engine) {
     val bodyPicked = MImGui.field(s("connectedBodyGuid"), "connectedBodyGuid") {
         val picked = ImGui.combo("##value", connected, names, names.size)
         Tooltips.showIfPresent(strings, "component.JointComponent.connectedBodyGuid.tooltip")
-        // A rigid body dragged from the hierarchy connects too, like the GameObject reference picker
         if (ImGui.beginDragDropTarget()) {
             ImGui.acceptDragDropPayload<Int>("GAMEOBJECT_UID")?.let { uid ->
                 droppedGuid = JointBodies.dropGuid(candidates, engine.gameObjectManager.getGameObject(uid))

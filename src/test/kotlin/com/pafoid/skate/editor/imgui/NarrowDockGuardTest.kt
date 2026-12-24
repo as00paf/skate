@@ -75,7 +75,6 @@ class NarrowDockGuardTest {
     private fun check(component: Component, width: Float): List<Problem> {
         val problems = ArrayList<Problem>()
         var scrollMaxX = 0f
-        // Several frames: ImGui sizes the scroll range from the previous frame, before the scrollbar took its width.
         repeat(4) {
             fields.clear()
             ImGuiTestHarness.frame {

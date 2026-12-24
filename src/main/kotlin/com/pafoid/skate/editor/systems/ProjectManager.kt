@@ -192,7 +192,7 @@ class ProjectManager(
         return PreparedProject(project, decoded, serializer.assetPaths)
     }
 
-    var importCacheMaxBytes: Long = ImportCache.DEFAULT_MAX_BYTES
+    var importCacheBudget: () -> Long = { ImportCache.DEFAULT_MAX_BYTES }
 
     internal var importCacheSweep: Job? = null
         private set
@@ -206,10 +206,7 @@ class ProjectManager(
         assetPaths.engineDefaults.invalidate()
         return try {
             openProject(ready.project, scenes = ready.scenes).also { opened ->
-                if (opened) {
-                    val cache = ImportCache.shared(projectFile.absoluteFile.parentFile)
-                    importCacheSweep = cache.sweepAsync(engine.jobSystem, importCacheMaxBytes)
-                }
+                if (opened) sweepImportCache(projectFile.absoluteFile.parentFile)
             }
         } catch (e: Exception) {
             currentProject = null
@@ -217,6 +214,9 @@ class ProjectManager(
             fail("Could not open ${projectFile.absolutePath}: ${e.message ?: e.javaClass.simpleName}")
         }
     }
+
+    fun sweepImportCache(projectDir: File): Job =
+        ImportCache.shared(projectDir).sweepAsync(engine.jobSystem, importCacheBudget()).also { importCacheSweep = it }
 
     private fun fail(reason: String): Boolean {
         failed(reason)

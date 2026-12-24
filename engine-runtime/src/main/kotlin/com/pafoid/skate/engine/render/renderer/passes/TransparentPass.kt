@@ -32,8 +32,8 @@ class TransparentPass(
         queue.clear()
     }
 
+    /** Also when disabled or skipped, so items never leak into the next frame. */
     override fun cleanup() {
-        // Disabled or skipped: drop the hand-off so items never leak into the next frame
         sceneFrame.transparent.clear()
     }
 }

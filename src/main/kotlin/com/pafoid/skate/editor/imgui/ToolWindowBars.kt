@@ -11,9 +11,7 @@ enum class BarSection(val labelKey: String, val isLeft: Boolean, val isBottom: B
 
 enum class ToolWindowState {
     CLOSED,
-    /** Open, but behind another tab, or not focused. */
     OPEN,
-    /** Open, in front (its tab selected, or floating) and focused. */
     FOCUSED,
 }
 
@@ -46,7 +44,6 @@ class ToolWindowBars(private val windows: List<String> = ToolWindowShortcuts.WIN
     fun encode(): String = BarSection.entries.joinToString("\n") { "${it.name}=${sections.getValue(it).joinToString(",")}" }
 
     companion object {
-        /** The window's default dock zone gives its side; bottom-zone windows split by category. */
         fun defaultSection(window: String): BarSection? = when (DefaultDockLayout.zoneOf(window)) {
             DefaultDockLayout.Zone.LEFT -> BarSection.LEFT_TOP
             DefaultDockLayout.Zone.RIGHT, DefaultDockLayout.Zone.RIGHT_LOWER -> BarSection.RIGHT_TOP
@@ -57,10 +54,6 @@ class ToolWindowBars(private val windows: List<String> = ToolWindowShortcuts.WIN
             DefaultDockLayout.Zone.CENTER, null -> null
         }
 
-        /**
-         * Reads [text] saved by [encode]: unknown names are dropped, a window listed twice keeps its first place, and a
-         * window missing from the file is appended to its default section.
-         */
         fun decode(text: String?, windows: List<String> = ToolWindowShortcuts.WINDOWS): ToolWindowBars {
             val bars = ToolWindowBars(windows)
             if (text.isNullOrBlank()) return bars
@@ -76,7 +69,6 @@ class ToolWindowBars(private val windows: List<String> = ToolWindowShortcuts.WIN
             return bars
         }
 
-        /** Closed → open (and focus); open but not focused in front → focus; focused → close. */
         fun click(state: ToolWindowState): ToolWindowClick = when (state) {
             ToolWindowState.CLOSED -> ToolWindowClick.OPEN
             ToolWindowState.OPEN -> ToolWindowClick.FOCUS
@@ -85,10 +77,6 @@ class ToolWindowBars(private val windows: List<String> = ToolWindowShortcuts.WIN
     }
 }
 
-/**
- * What every window reported about itself in the last frame: whether its `begin` was visible (in front) and whether it
- * had focus.
- */
 object ToolWindowStates {
     private data class Report(val visible: Boolean, val focused: Boolean)
 

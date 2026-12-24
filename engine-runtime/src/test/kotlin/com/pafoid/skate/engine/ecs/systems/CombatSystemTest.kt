@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.ecs.components.HealthComponent
 import com.pafoid.skate.engine.ecs.components.InputSource
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
+import com.pafoid.skate.engine.ecs.components.StatsComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.events.AttackRequest
 import com.pafoid.skate.engine.events.AttackResolved
@@ -33,6 +34,8 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.EnumSource
 
 class CombatSystemTest {
 
@@ -130,6 +133,22 @@ class CombatSystemTest {
         events.publish(request(AttackKind.MELEE, range = 1.5f).copy(direction = Vector3f(-1f, 0f, 0f)))
         combat.update(0.016f)
         assertEquals(emptyList<GameObject>(), resolved.last().targets)
+    }
+
+    @Test
+    fun AnAisSwing_ReachesPastItsAlly_ButNotThroughAWall() {
+        val rusher = target("Rusher", 0f).addComponent(AiComponent())
+        target("Ally", 0.6f, x = 0.5f).addComponent(AiComponent())
+        val player = target("Player", 1.4f)
+        val swing = request(AttackKind.MELEE, range = 1.6f, radius = 0.5f, attacker = rusher)
+        queries.bodies -= rusher
+        combat.resolve(queries, swing)
+        assertEquals(listOf(player), hits.map { it.target })
+
+        val wall = GameObject("Wall").addComponent(Transform(Vector3f(0f, 0f, 1f)))
+        queries.bodies += wall
+        combat.resolve(queries, swing)
+        assertEquals(1, hits.size, "sheltered by the wall")
     }
 
     @Test
@@ -349,5 +368,24 @@ class CombatSystemTest {
         events.publish(combat.requestOf(rival, laser).orFail())
         combat.update(0.016f)
         assertEquals(listOf(ally), hits.map { it.target }, "another faction hurts it")
+    }
+
+    @ParameterizedTest
+    @EnumSource(AttackKind::class)
+    fun AttackDamage_ScalesTheObjectsOwnAttacks(kind: AttackKind) {
+        fun damageWith(stat: String): Float {
+            val attack = AttackComponent(kind = kind, damage = 10f, range = 5f, radius = 3f, height = 0f)
+            val attacker = GameObject("Attacker").addComponent(Transform())
+                .addComponent(StatsComponent(mutableListOf(stat))).addComponent(attack)
+            scene.addChild(attacker)
+            hits.clear()
+            events.publish(combat.requestOf(attacker, attack).orFail())
+            combat.update(0.016f)
+            return hits.single().amount
+        }
+        target("Target", 1f)
+        val plain = damageWith("strength=4")
+        assertEquals(if (kind == AttackKind.AREA) 10f * 2f / 3f else 10f, plain, 1e-3f)
+        assertEquals(plain * 1.5f, damageWith("attackDamage=1.5"), 1e-3f)
     }
 }

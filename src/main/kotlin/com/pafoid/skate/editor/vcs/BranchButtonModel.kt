@@ -27,7 +27,6 @@ object BranchButtonModel {
                 "vcs.button.conflicts", listOf(name, conflicts), Tone.DANGER, "vcs.button.conflicts.tooltip", listOf(conflicts),
                 click = Click.CONFLICTS,
             )
-            // Conflicts resolved, merge commit still to make (or abort)
             state.merging != null -> Label(
                 "vcs.button.merging", listOf(name), Tone.WARNING, "vcs.button.merging.tooltip", listOf(state.merging.theirs, name),
             )
@@ -40,7 +39,6 @@ object BranchButtonModel {
         }
     }
 
-    /** The current branch, or the short commit id when HEAD is detached, or `?` before anything was read. */
     fun branchName(state: VcsSession.State): String {
         val b = state.branches ?: return "?"
         return b.current ?: b.head?.take(7) ?: "?"

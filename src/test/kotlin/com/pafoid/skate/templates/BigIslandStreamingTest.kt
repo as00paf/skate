@@ -10,9 +10,10 @@ import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.TerrainStreamingSystem
 import com.pafoid.skate.engine.ecs.systems.TerrainSystem
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.terrain.streaming.StreamingBudget
 import com.pafoid.skate.engine.terrain.streaming.StreamingRings
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector3f
@@ -23,14 +24,9 @@ import java.util.concurrent.Executor
 
 private const val DT = 1f / 60f
 private const val FLIGHT_METRES = 2000f
-/** Chunks are built inline, a few per frame. */
 private const val DRAIN_FRAMES = 300
 private const val MB = 1024L * 1024L
 
-/**
- * Chunks are built inline and the queue is drained after each step, so the result is the same on any machine: no
- * wall-clock or frame-time assertion (the human checks those on the overlay).
- */
 class BigIslandStreamingTest {
 
     private fun scene(): Scene {
@@ -46,11 +42,12 @@ class BigIslandStreamingTest {
     @Test
     fun FlyingAt60MetresPerSecond_StaysWithinTheBudgets_LoadsTheGroundUnderTheWholePath_AndTheSameIslandComesBack() {
         val scene = scene()
-        val terrain = scene.children.single { it.name == BigIslandTemplate.TERRAIN }.getComponent<TerrainComponent>()!!
-        val camera = Vector3f(scene.children.single { it.name == BigIslandTemplate.CAMERA }.getComponent<Transform>()!!.translation)
+        val terrain = scene.children.single { it.name == BigIslandTemplate.TERRAIN }
+            .requireComponent<TerrainComponent>()
+        val camera = scene.children.single { it.name == BigIslandTemplate.CAMERA }
+            .requireComponent<Transform>().translation.let(::Vector3f)
         val build = TerrainSystem(debounceSeconds = 0f).apply { init(scene) }
         val rings = StreamingRings()
-        // Built inline, on the frame that dispatches them: the result does not depend on the machine's speed
         val stream = TerrainStreamingSystem(cameraPosition = { camera }, executor = Executor { it.run() }, rings = rings).apply { init(scene) }
         val budget = stream.cpuBudgetBytes
 
@@ -58,11 +55,11 @@ class BigIslandStreamingTest {
             build.update(DT)
             stream.update(DT)
         }
-        frame() // first build of the island (overview), not a streaming frame
+        frame()
         val streamer = checkNotNull(stream.streamer(terrain)) { "the island is not streamed" }
-        val chunkSize = terrain.runtime.layout!!.chunkSize
+        val chunkSize = terrain.runtime.layout.orFail().chunkSize
         val maxResident = StreamingBudget.chunksWithin(rings.detail * rings.unloadFactor, chunkSize)
-        val field = { terrain.runtime.heightField!! }
+        val field = { terrain.runtime.heightField.orFail() }
 
         fun drain(where: String): Int {
             var frames = 0

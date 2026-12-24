@@ -53,7 +53,6 @@ class PropertiesWindow(
     private val removal = ComponentRemovalConfirmation()
     private val removalModal = RemoveComponentModal()
 
-    /** Set by the empty-space menu; the Add Component popup opens in the window's own ID scope. */
     private var openAddComponent = false
 
     internal class MenuRow(val name: String, val rect: FloatArray)
@@ -61,7 +60,6 @@ class PropertiesWindow(
     internal val lastAddMenu = LinkedHashMap<String, MenuRow>()
     internal var lastAddButton: FloatArray? = null
 
-    /** Copy / paste of component values; a paste loads the copy's assets as opening a scene does. */
     internal val clipboard = ComponentClipboard({ engine.serializer.json }) { holder ->
         if (holder is Scene) {
             holder.getComponent<EnvironmentComponent>()?.let { env ->
@@ -179,10 +177,6 @@ class PropertiesWindow(
         }
     }
 
-    /**
-     * A component's header, reported to the UI probe by its class (`Transform`), with `open` or `closed` as its value;
-     * the fields under it are reported in its scope: `window.properties/Transform/translation/X`.
-     */
     private fun headerTitle(component: Component): String {
         val key = ComponentRegistry.nameKey(component::class)
         return if (stringManager.hasString(key)) stringManager.getString(key) else component.name
@@ -224,9 +218,6 @@ class PropertiesWindow(
         }
     }
 
-    // Right after the header, so the right-click that opens it is the header's (the popup attaches to the last item).
-    // Component menu: main actions, then the destructive Remove last, behind the same confirmation as the trash
-    // button. Copy / Paste Component Values: one undo step, through the inspector's edits.
     private fun componentMenu(component: Component) {
         if (ImGui.beginPopupContextItem("${component.javaClass.simpleName}_context")) {
             if (stringManager.tipped(ImGui.menuItem("${Icons.ARROW_ROTATE} ${stringManager.getString("context.properties.reset_to_default")}"), "context.properties.reset_to_default")) {
@@ -295,7 +286,6 @@ class PropertiesWindow(
             if (stringManager.tipped(ImGui.menuItem("${Icons.PLUS} ${stringManager.getString("context.properties.add_component")}"), "context.properties.add_component")) {
                 openAddComponent = true
             }
-            // The copied component as a new one (when the object has none of that class), undoable.
             val pasteNew = ImGui.menuItem("${Icons.PASTE} ${stringManager.getString("context.properties.paste_component_new")}", null, false, clipboard.canPasteAsNew(go))
             if (stringManager.tipped(pasteNew, "context.properties.paste_component_new")) {
                 clipboard.instance()?.let { pasted -> EditorViews.objects.addComponentTo(go) { pasted } }
@@ -312,8 +302,6 @@ class PropertiesWindow(
         if (ImGui.beginPopup("add_component_popup")) {
             lastAddMenu.clear()
             lastAddGroups.clear()
-            // Engine components and the game's registered ones, by translated name; by group, one submenu each
-            // (the whole list is taller than the screen); a search shows every match under its group.
             val filter = searchString.get()
             val groups = AddableComponents.grouped(go, filter, stringManager::getString)
             if (groups.isEmpty()) MImGui.textDisabled(stringManager.getString("lbl.properties.add_component.none"))
@@ -364,7 +352,6 @@ class PropertiesWindow(
             val target = removal.pending
             val on = inspected
             if (target == null || on == null) {
-                // The request was dropped (undo, selection change): nothing left to confirm.
                 ImGui.closeCurrentPopup()
                 return
             }

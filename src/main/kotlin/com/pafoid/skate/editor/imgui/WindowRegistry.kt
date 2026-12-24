@@ -10,11 +10,13 @@ import com.pafoid.skate.editor.operations.CurrencyOps
 import com.pafoid.skate.editor.operations.QuestOps
 import com.pafoid.skate.editor.operations.ScenarioOps
 import com.pafoid.skate.editor.operations.ShopOps
+import com.pafoid.skate.editor.operations.SkillOps
 import com.pafoid.skate.editor.operations.WeaponOps
 import com.pafoid.skate.editor.operations.runInEditor
 import com.pafoid.skate.editor.operations.succeeded
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.ui.actions.EditorViews
+import com.pafoid.skate.editor.ui.actions.ImportCacheActions
 import com.pafoid.skate.editor.ui.windows.animation.AnimationEditorWindow
 import com.pafoid.skate.editor.ui.windows.animation.AnimatorWindow
 import com.pafoid.skate.editor.ui.windows.animation.VideoToAnimationWindow
@@ -49,6 +51,7 @@ import com.pafoid.skate.editor.ui.windows.project.ProjectWizardWindow
 import com.pafoid.skate.editor.ui.windows.project.QuestsWindow
 import com.pafoid.skate.editor.ui.windows.project.ShopsWindow
 import com.pafoid.skate.editor.ui.windows.project.WeaponsWindow
+import com.pafoid.skate.editor.ui.windows.project.skills.SkillsWindow
 import com.pafoid.skate.editor.ui.windows.rendergraph.RenderGraphWindow
 import com.pafoid.skate.editor.ui.windows.scene.GameViewWindow
 import com.pafoid.skate.editor.ui.windows.scene.PlacementWindow
@@ -81,6 +84,8 @@ class WindowRegistry(
     private val osmMap = OsmMapServices({ editor.settingsManager.editorSettings })
     private val session = editor.editorSession
 
+    private val importCache = ImportCacheActions(session, reimportBlend = editor.blenderSync::reimport)
+
     /** The Properties window's data file inspectors write through the save config file operation. */
     private val saveConfig: (File, String) -> Boolean = { file, text ->
         AssetOps.saveConfigFile.runInEditor(session, AssetOps.ConfigFile(null, text, file)).succeeded
@@ -102,7 +107,7 @@ class WindowRegistry(
         ProfilerWindow(engine.stringManager),
         ConsoleWindow(engine),
         EditorSettingsWindow(
-            editor.settingsManager, engine.stringManager, testBlender = editor.blenderSync::test,
+            editor.settingsManager, engine.stringManager, importCache, testBlender = editor.blenderSync::test,
             clearMapCache = osmMap::clearCache,
         ) { EditorViews.windows.show("window.keybindings") },
         ProjectSettingsWindow(engine, editor.settingsManager, projectManager),
@@ -113,6 +118,7 @@ class WindowRegistry(
         PlacementWindow(engine, hasProject = projectManager::hasProject),
         AchievementsWindow(engine, hasProject = projectManager::hasProject),
         QuestsWindow(engine, hasProject = projectManager::hasProject) { QuestOps.service(session) },
+        SkillsWindow(engine, hasProject = projectManager::hasProject) { SkillOps.service(session) },
         CurrenciesWindow(engine, hasProject = projectManager::hasProject) { CurrencyOps.service(session) },
         WeaponsWindow(engine, hasProject = projectManager::hasProject) { WeaponOps.library(session) },
         ShopsWindow(engine, hasProject = projectManager::hasProject) { ShopOps.service(session) },
@@ -120,7 +126,7 @@ class WindowRegistry(
         SearchEverywhereWindow(engine, projectManager::getProjectDirectory),
         ProjectWizardWindow(engine) { editor.settingsManager.editorSettings.defaultProjectsPath },
         AudioInspectorWindow(engine, projectManager),
-        ProjectWindow(engine, projectManager, reimportBlend = editor.blenderSync::reimport),
+        ProjectWindow(engine, projectManager, reimport = importCache::reimport),
         ScriptEditorWindow(engine, projectManager, editor.settingsManager).also { EditorViews.scripts = it.controls },
         ShellWindow(engine, projectManager),
         VersionControlWindow(engine, projectManager, editor.vcsSession, vcsModals),

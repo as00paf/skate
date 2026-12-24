@@ -1,0 +1,6 @@
+{"t": 17.0, "action": "instructions.toggle", "tap": true}
+{"t": 20.0, "action": "racing.drive", "value": 1}
+{"t": 23.3, "action": "racing.drive", "value": -1}
+{"t": 24.55, "action": "racing.drive", "value": 0.3}
+{"t": 24.55, "action": "racing.steer", "value": 1}
+{"t": 26.4, "action": "racing.steer", "value": 0}

@@ -4,13 +4,8 @@ import com.pafoid.skate.engine.utils.Hashing
 import java.io.File
 import java.io.IOException
 
-/**
- * Downloads a [DownloadPlan] into a staging folder: sanitised paths, size and MD5 checks, and reuse of files already
- * staged with the right MD5.
- */
 class StagingDownloader(private val http: StoreHttp) {
 
-    /** Returns the staged relative paths, in plan order. A failed or cancelled run leaves no partial file behind. */
     fun download(
         plan: DownloadPlan,
         stagingDir: File,

@@ -48,7 +48,6 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
 
     override val icon = Icons.LIST
 
-    /** The project module's errors (Code tab); set on the main thread by [CodeEvent.StateChanged]. */
     private var codeRows: List<CodeErrorRow> = emptyList()
     private var selectCodeTab = false
 
@@ -115,7 +114,6 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
         }
 
         if (ImGui.isWindowFocused()) {
-            // Ctrl+C copies log lines here, not the selected object.
             EditorFocus.claim(EditorShortcuts.COPY.combo())
             if (ImGui.getIO().keyCtrl && ImGui.isKeyPressed(GLFW.GLFW_KEY_C)) publishCopySelected()
         }
@@ -123,7 +121,6 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
         ImGui.end()
     }
 
-    /** A source tab labelled with its error count, red above 0. */
     private fun sourceTab(key: String, source: String, icon: String): Boolean {
         val errors = ConsoleCounts(logger.logs.toList(), source)[LogLevel.ERROR]
         val label = "$icon ${stringManager.getString("tab.console.$key")} ($errors)###console_$key"
@@ -146,9 +143,7 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
         val clearBtnWidth = ImGui.calcTextSize(clearLabel).x + ImGui.getStyle().framePaddingX * 2f
         val autoScrollWidth = ImGui.calcTextSize(autoScrollLabel).x + 20f + ImGui.getStyle().framePaddingX * 2f
         val spacing = ImGui.getStyle().itemSpacingX
-        // The header column already excludes the `?`.
         val oneLine = ImGui.getContentRegionAvailX() - clearBtnWidth - autoScrollWidth - spacing * 2f
-        // In a narrow window the search takes the whole line and the rest wraps below it.
         val searchWidth = if (oneLine >= ImGui.getFontSize() * MIN_SEARCH_EMS) oneLine else -1f
 
         ImGui.pushItemWidth(searchWidth)
@@ -207,7 +202,6 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
     }
 
     private fun renderFilterButton(level: LogLevel?, label: String, tooltip: String, textColor: FloatArray? = null) {
-        // The buttons flow onto the next line in a narrow window ("All" is always first on its line).
         if (level != null) MImGui.sameLineIfFits(MImGui.buttonWidth(label))
         val isActive = logLevelFilter == level
         if (isActive) {
@@ -227,7 +221,6 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
         Tooltips.text(tooltip)
     }
 
-    /** The Code tab: the module's compile and runtime errors; a click opens the file at the line. */
     private fun renderCodeErrors() {
         ImGui.beginChild("CodeErrors", 0f, 0f, false, ImGuiWindowFlags.HorizontalScrollbar)
         if (codeRows.isEmpty()) {
@@ -250,7 +243,6 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
     private fun renderLogList(logs: List<LogEntry>, label: String) {
         val searchFilter = searchText.get()
 
-        // Apply level filter first, then text search filter
         val levelFiltered = if (logLevelFilter != null) {
             logs.filter { it.level == logLevelFilter }
         } else {
@@ -290,7 +282,6 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
                 ImGui.pushStyleColor(ImGuiCol.Text, color[0], color[1], color[2], color[3])
 
                 val isSelected = entry in selection
-                // Unique ID per entry to avoid selection conflicts with identical messages
                 val rowId = "##${entry.timestamp}_$index"
                 val logText = consoleRowText(entry)
                 val wrapWidth = ImGui.getContentRegionAvailX()
@@ -327,7 +318,6 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
         val selectAll = ImGui.getIO().keyCtrl && ImGui.isKeyPressed(GLFW.GLFW_KEY_A)
         if (selectAll && ImGui.isWindowFocused()) selection.selectAll(filteredLogs)
 
-        // Right-click context menu
         if (ImGui.beginPopupContextWindow()) {
             if (stringManager.tipped(ImGui.menuItem(
                     "${Icons.COPY} ${stringManager.getString("context.console.copy_selected")}",
@@ -355,8 +345,6 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
             ImGui.endPopup()
         }
 
-        // Auto-scroll: scrolling up turns it off, scrolling back to the bottom turns it on. Pinning pauses while lines
-        // are selected so the selection does not move away.
         if (autoScroll.update(label, ImGui.getScrollY(), ImGui.getScrollMaxY(), hold = !selection.isEmpty)) {
             ImGui.setScrollHereY(1.0f)
         }
@@ -365,7 +353,6 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
     }
 
     private companion object {
-        /** Below this width (in font sizes) the search box gets a line of its own. */
         const val MIN_SEARCH_EMS = 8f
         val ERROR_COLOR = floatArrayOf(1f, 0.35f, 0.35f)
         val WARN_COLOR = floatArrayOf(1f, 0.8f, 0f)

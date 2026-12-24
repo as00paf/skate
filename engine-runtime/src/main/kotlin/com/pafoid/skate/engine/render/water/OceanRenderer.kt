@@ -116,7 +116,6 @@ class OceanRenderer(private val device: () -> RhiDevice = RhiContext::require) {
                 drawsIssued++
             }
         }
-        // From just inside the last ring to past the far plane, flat at sea level
         val last = placement.last
         val outer = maxOf(camera.farPlane * SKIRT_FAR_MARGIN, placement.skirtInner * 2f)
         shader.uploadVec4f(Uniforms.OCEAN_RING, vec4.set(last.originX, last.originZ, last.quadSize, 1f))
@@ -132,7 +131,10 @@ class OceanRenderer(private val device: () -> RhiDevice = RhiContext::require) {
         return GpuMesh(mesh, vbo, ibo, d.createVertexInput(layout, listOf(vbo), ibo))
     }
 
-    /** No mask: sea everywhere. */
+    /**
+     * No mask: sea everywhere. createTexture allocates no storage, so level 0 is allocated before the region upload
+     * fills it.
+     */
     private fun uploadMask(shader: Shader, runtime: OceanRuntime, shoalingDepth: Float) {
         val mask = runtime.mask
         if (mask !== maskSource || runtime.maskVersion != maskVersion || shoalingDepth != maskShoaling) {
@@ -143,8 +145,6 @@ class OceanRenderer(private val device: () -> RhiDevice = RhiContext::require) {
                 val current = maskTexture
                 val texture = if (current != null && current.desc.width == mask.side) current else {
                     current?.close()
-                    // createTexture allocates no storage: allocate level 0, then fill it with an (unaligned) region
-                    // upload
                     device().createTexture(TextureDesc(TextureType.TEXTURE_2D, PixelFormat.R8, mask.side, mask.side, sampler = MASK_SAMPLER))
                         .also { it.upload(0, 0, null); maskTexture = it }
                 }
@@ -164,7 +164,6 @@ class OceanRenderer(private val device: () -> RhiDevice = RhiContext::require) {
         if (texture == null || mask == null) {
             shader.uploadVec4f(Uniforms.OCEAN_MASK_AREA, vec4.zero())
         } else {
-            // Texel centres sit on the mask's cells
             val size = mask.side * mask.spacing
             val half = mask.spacing * 0.5f
             shader.uploadVec4f(Uniforms.OCEAN_MASK_AREA, vec4.set(mask.originX - half, mask.originZ - half, 1f / size, 1f / size))

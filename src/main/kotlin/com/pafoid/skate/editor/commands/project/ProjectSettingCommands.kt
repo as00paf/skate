@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.commands.project
 
 import com.pafoid.skate.editor.commands.SetValueCommand
+import com.pafoid.skate.engine.gameplay.replay.ReplayOptions
 import com.pafoid.skate.engine.net.NetConfig
 import com.pafoid.skate.engine.net.NetSettings
 import com.pafoid.skate.engine.net.online.OnlineConfig
@@ -73,6 +74,12 @@ class SetAndroidSettingsCommand(project: Project, after: AndroidSettings) :
 /** Sets how the exported game fills its window: adaptive, or a FIXED letterboxed aspect with its bar colour. */
 class SetDisplaySettingsCommand(project: Project, after: DisplaySettings) :
     ProjectSettingCommand<DisplaySettings>(project, project.display, after, { display = it })
+
+class SetReplayOptionsCommand(project: Project, after: ReplayOptions, apply: (ReplayOptions) -> Unit = {}) :
+    ProjectSettingCommand<ReplayOptions>(project, project.replay, after.normalized(), { replay = it; apply(it) })
+
+class SetIncludeVideoExportCommand(project: Project, include: Boolean) :
+    ProjectSettingCommand<Boolean>(project, project.includeVideoExport, include, { includeVideoExport = it })
 
 /** Sets [project]'s random seed and hands it to [apply] (the running game's generators). */
 class SetRandomSeedCommand(project: Project, seed: Long, apply: (Long) -> Unit = {}) :

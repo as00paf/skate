@@ -12,7 +12,6 @@ import imgui.ImGui
 import imgui.flag.ImGuiCol
 import java.io.File
 
-/** Lists the scenarios of the project, runs them off the UI thread and shows each result with its compare sheet. */
 class ScenarioTestsWindow(
     private val engine: Engine,
     private val tests: ScenarioTests,
@@ -54,7 +53,6 @@ class ScenarioTestsWindow(
             listed = true
         }
         val running = tests.running
-        // A run writes new compare sheets: forget the picture of the previous one.
         if (running && !wasRunning) dropSheet()
         wasRunning = running
 

@@ -4,9 +4,9 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.GameObject
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.ui.GridFont
 import com.pafoid.skate.engine.render.ui.UiDrawList
+import com.pafoid.skate.engine.requireComponent
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -60,17 +60,17 @@ class UiSystemsTest {
         }
         val b = c.button("b", 10f, 20f, 100f, 50f)
         layout.layoutCanvas(c, screen)
-        val canvas = c.getComponent<UICanvasComponent>()!!
+        val canvas = c.requireComponent<UICanvasComponent>()
         assertEquals(2f, canvas.scale, 0.001f)
         assertEquals(500f, canvas.width, 0.001f)
-        assertEquals(UiRectF(10f, 20f, 100f, 50f), b.getComponent<UIElementComponent>()!!.rect)
+        assertEquals(UiRectF(10f, 20f, 100f, 50f), b.requireComponent<UIElementComponent>().rect)
     }
 
     @Test
     fun UiLayoutSystem_RelayoutsOnlyWhenLayoutInputsChange() {
         val c = canvas()
         val b = c.button("b", 10f, 10f)
-        val e = b.getComponent<UIElementComponent>()!!
+        val e = b.requireComponent<UIElementComponent>()
         layout.layoutCanvas(c, screen)
         e.rect = UiRectF(-1f, -1f, -1f, -1f)
         layout.layoutCanvas(c, screen)
@@ -86,7 +86,7 @@ class UiSystemsTest {
         val c = canvas()
         val b = c.button("b", 100f, 100f) { clicks++ }
         layout.layoutCanvas(c, screen)
-        val btn = b.getComponent<UIButtonComponent>()!!
+        val btn = b.requireComponent<UIButtonComponent>()
 
         input.process(listOf(c), press(150f, 150f))
         assertTrue(btn.pressed)
@@ -110,7 +110,7 @@ class UiSystemsTest {
     @Test
     fun UiInput_HoverSetsStateAndConsumesInput() {
         val c = canvas()
-        val btn = c.button("b", 100f, 100f).getComponent<UIButtonComponent>()!!
+        val btn = c.button("b", 100f, 100f).requireComponent<UIButtonComponent>()
         layout.layoutCanvas(c, screen)
         input.process(listOf(c), UiInputFrame(150f, 150f))
         assertTrue(btn.hovered)
@@ -125,7 +125,7 @@ class UiSystemsTest {
         var clicks = 0
         val c = canvas()
         val b = c.button("b", 100f, 100f) { clicks++ }
-        b.getComponent<UIElementComponent>()!!.interactable = false
+        b.requireComponent<UIElementComponent>().interactable = false
         layout.layoutCanvas(c, screen)
         input.process(listOf(c), press(150f, 150f))
         input.process(listOf(c), release(150f, 150f))
@@ -144,7 +144,7 @@ class UiSystemsTest {
         assertEquals(top.uId, input.focusedId)
         input.process(listOf(c), nav(UiDirection.DOWN))
         assertEquals(bottom.uId, input.focusedId)
-        assertTrue(bottom.getComponent<UIElementComponent>()!!.focused)
+        assertTrue(bottom.requireComponent<UIElementComponent>().focused)
         input.process(listOf(c), nav(UiDirection.UP))
         assertEquals(top.uId, input.focusedId)
         input.process(listOf(c), nav(UiDirection.DOWN))
@@ -191,7 +191,7 @@ class UiSystemsTest {
     fun UiInput_CancelInvokesTopCanvasHandler() {
         var cancelled = 0
         val c = canvas()
-        c.getComponent<UICanvasComponent>()!!.onCancel = { cancelled++ }
+        c.requireComponent<UICanvasComponent>().onCancel = { cancelled++ }
         layout.layoutCanvas(c, screen)
         input.process(listOf(c), UiInputFrame(cancel = true))
         assertEquals(1, cancelled)
@@ -311,11 +311,11 @@ class UiSystemsTest {
         system.draw(list, listOf(c))
         assertEquals(2, list.quadCount)
         list.clear()
-        bar.getComponent<UIElementComponent>()!!.visible = false
+        bar.requireComponent<UIElementComponent>().visible = false
         system.draw(list, listOf(c))
         assertEquals(0, list.quadCount)
-        bar.getComponent<UIElementComponent>()!!.visible = true
-        c.getComponent<UICanvasComponent>()!!.visible = false
+        bar.requireComponent<UIElementComponent>().visible = true
+        c.requireComponent<UICanvasComponent>().visible = false
         system.draw(list, listOf(c))
         assertEquals(0, list.quadCount)
     }
@@ -339,11 +339,11 @@ class UiSystemsTest {
         val serializer = com.pafoid.skate.engine.assets.serialization.Serializer()
         val c = canvas()
         c.addComponent(UIElementComponent().stretched(10f, 10f, 10f, 10f))
-        c.button("b", 1f, 2f).getComponent<UIButtonComponent>()!!.labelKey = "pause.resume"
+        c.button("b", 1f, 2f).requireComponent<UIButtonComponent>().labelKey = "pause.resume"
         val decoded = serializer.decode<GameObject>(serializer.encode(c))
-        val button = decoded.children.single().getComponent<UIButtonComponent>()!!
+        val button = decoded.children.single().requireComponent<UIButtonComponent>()
         assertEquals("pause.resume", button.labelKey)
         assertNull(button.onClick)
-        assertEquals(UiScaleMode.CONSTANT_PIXEL, decoded.getComponent<UICanvasComponent>()!!.scaleMode)
+        assertEquals(UiScaleMode.CONSTANT_PIXEL, decoded.requireComponent<UICanvasComponent>().scaleMode)
     }
 }

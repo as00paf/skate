@@ -13,8 +13,10 @@ import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.templates.createDefaultScenes
 import com.pafoid.skate.templates.showcase.FeatureShowcase
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
@@ -26,7 +28,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** Scene generation must run on a worker, so it never loads an asset: the [AssetsManager] here throws on any call. */
 class GenerationWithoutAssetLoadsTest {
 
     private val throwingAssets = mockk<AssetsManager>()
@@ -34,7 +35,6 @@ class GenerationWithoutAssetLoadsTest {
         every { it.assetsManager } returns throwingAssets
         every { it.logger } returns LoggerService()
     }
-    /** It loads for live spawns, so generation must switch to references by itself. */
     private val generator = PrefabsGenerator(engine)
     private val dir = kotlin.io.path.createTempDirectory("gpl37").toFile()
 
@@ -50,23 +50,22 @@ class GenerationWithoutAssetLoadsTest {
         val spawned = generator.spawnDefaultsSync()
 
         val skater = spawned.single { it.name == "Skater" }
-        assertEquals(EngineDefaults.Models.JAMES, skater.getComponent<RenderComponent>()!!.model!!.path)
-        assertEquals(Skater.DEFAULT_ANIMATIONS, skater.getComponent<Animator>()!!.animations.map { it.path })
-        assertEquals(Skater.CONTROLLER_PATH, skater.getComponent<Animator>()!!.controllerPath)
+        assertEquals(EngineDefaults.Models.JAMES, skater.requireComponent<RenderComponent>().model.orFail().path)
+        assertEquals(Skater.DEFAULT_ANIMATIONS, skater.requireComponent<Animator>().animations.map { it.path })
+        assertEquals(Skater.CONTROLLER_PATH, skater.requireComponent<Animator>().controllerPath)
         assertNotNull(skater.getComponent<PlayerController>())
-        // The scene builds the skeleton when it loads the model on open.
         assertNull(skater.getComponent<SkeletonComponent>())
-        val floor = spawned.single { it.name == "Floor" }.getComponent<RenderComponent>()!!
-        assertEquals(EngineDefaults.Models.CUBE, floor.model!!.path)
-        assertEquals(EngineDefaults.Textures.ASPHALT, floor.material!!.baseColorTexture!!.filePath)
+        val floor = spawned.single { it.name == "Floor" }.requireComponent<RenderComponent>()
+        assertEquals(EngineDefaults.Models.CUBE, floor.model.orFail().path)
+        assertEquals(EngineDefaults.Textures.ASPHALT, floor.material.orFail().baseColorTexture.orFail().filePath)
         val board = spawned.single { it.name == "Skateboard" }.descendants().firstNotNullOf { it.getComponent<RenderComponent>() }
-        assertEquals(EngineDefaults.Models.SKATEBOARD, board.model!!.path)
+        assertEquals(EngineDefaults.Models.SKATEBOARD, board.model.orFail().path)
     }
 
     @Test
     fun `MainScene surfaces sound like what they are made of (GPL-52)`() {
         val spawned = generator.spawnDefaultsSync()
-        fun surface(name: String) = spawned.single { it.name == name }.getComponent<RenderComponent>()!!.material!!.surface
+        fun surface(name: String) = spawned.single { it.name == name }.requireComponent<RenderComponent>().material.orFail().surface
 
         assertEquals("asphalt", surface("Floor"))
         assertEquals("plywood", surface("QuarterPipe"))
@@ -94,8 +93,8 @@ class GenerationWithoutAssetLoadsTest {
         assertEquals(listOf("MainScene", "FeatureShowcase"), scenes.map { it.name })
         val reloaded = Serializer().decodeFile<Scene>(FileKind.SCENE, File(dir, "Scenes/MainScene.scene").readText())
         val skater = reloaded.children.single { it.name == "Skater" }
-        assertEquals(EngineDefaults.Models.JAMES, skater.getComponent<RenderComponent>()!!.model!!.path)
-        assertEquals(Skater.DEFAULT_ANIMATIONS, skater.getComponent<Animator>()!!.animations.map { it.path })
+        assertEquals(EngineDefaults.Models.JAMES, skater.requireComponent<RenderComponent>().model.orFail().path)
+        assertEquals(Skater.DEFAULT_ANIMATIONS, skater.requireComponent<Animator>().animations.map { it.path })
     }
 
     @Test

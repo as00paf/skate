@@ -15,7 +15,6 @@ class CreateUiCommand(
     private val scene: Scene,
     private val preferredParent: GameObject?,
 ) : Command {
-    /** Every object this command added, with its parent, in the order added; redo replays them, undo reverts them. */
     private val attached = ArrayList<Pair<GameObject, GameObject>>()
     private var created: GameObject? = null
     private var previousSelection: GameObject? = null

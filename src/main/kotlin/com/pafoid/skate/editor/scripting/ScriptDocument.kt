@@ -5,7 +5,6 @@ import java.io.File
 
 enum class DiagnosticSource { COMPILE, RUNTIME }
 
-/** [line] and [column] are 1-based; [line] is null when the error has no position. */
 data class ScriptDiagnostic(val line: Int?, val column: Int?, val message: String, val source: DiagnosticSource) {
     companion object {
         fun from(error: ScriptError, source: DiagnosticSource) =
@@ -24,10 +23,8 @@ class ScriptDocument(val file: File, text: String) {
     val name: String get() = file.name
     val language: ScriptLanguage get() = ScriptLanguage.of(file)
 
-    /** Only Kotlin scripts are compiled and completed; shaders are plain highlighted text. */
     val isCompiled: Boolean get() = language == ScriptLanguage.KOTLIN
 
-    /** A `.kt` file of the project's game module: the module compiler reports its errors, not the script host. */
     val isModuleSource: Boolean get() = file.extension.equals("kt", ignoreCase = true)
     val isDirty: Boolean get() = text != savedText
 
@@ -49,7 +46,6 @@ class ScriptDocument(val file: File, text: String) {
 
     fun diagnosticsAt(line: Int): List<ScriptDiagnostic> = diagnostics.filter { it.line == line }
 
-    /** 0-based character offset of the start of [line] (1-based), clamped to the text. */
     fun offsetOfLine(line: Int): Int {
         var offset = 0
         var current = 1
@@ -62,7 +58,6 @@ class ScriptDocument(val file: File, text: String) {
         return offset
     }
 
-    /** 1-based line containing the 0-based [offset]. */
     fun lineOfOffset(offset: Int): Int =
         text.substring(0, offset.coerceIn(0, text.length)).count { it == '\n' } + 1
 
@@ -73,7 +68,6 @@ class ScriptDocument(val file: File, text: String) {
     }
 
     companion object {
-        /** Resolves a `ScriptComponent.path` the way the runtime does, with the project directory as fallback base. */
         fun resolve(path: String, projectDir: File?): File {
             val direct = File(path)
             if (direct.isAbsolute || projectDir == null) return direct

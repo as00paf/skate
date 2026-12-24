@@ -8,11 +8,6 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 
-/**
- * The project's achievements (Project Settings > Steam) and whether each is unlocked on the current platform
- * services: Steam while a run has started it, the in-memory fallback otherwise. The Achievements window runs
- * these too.
- */
 object AchievementOps {
     private val idParam =
         OpParam("id", OpParamType.STRING, required = true, doc = "Achievement id, as listed by achievements.list")

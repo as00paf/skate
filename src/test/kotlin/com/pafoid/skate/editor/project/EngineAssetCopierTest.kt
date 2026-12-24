@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.utils.Hashing
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -24,13 +25,15 @@ class EngineAssetCopierTest {
     fun Catalog_EverySourceExistsInTheRepo_AndLogicalPathsAreUnique() {
         val missing = EngineDefaults.CATALOG.filterNot { File("assets/" + EngineDefaults.logicalPath(it)).isFile }
         assertEquals(emptyList<String>(), missing, "catalog entries without a source in assets/")
-        val logical = EngineDefaults.CATALOG.map { EngineDefaults.logicalPath(it)!!.lowercase() }
+        val logical = EngineDefaults.CATALOG.map { EngineDefaults.logicalPath(it).orFail().lowercase() }
         assertEquals(logical.size, logical.toSet().size, "two catalog entries share a logical path")
     }
 
     @Test
     fun Catalog_EveryRepoShaderIsBasicOrInternal() {
-        val repo = File("assets/Shaders").listFiles { f -> f.extension == "glsl" }!!.map { EngineDefaults.reference("Shaders/" + it.name) }.toSet()
+        val repo = File("assets/Shaders").listFiles { f -> f.extension == "glsl" }.orFail()
+            .map { EngineDefaults.reference("Shaders/" + it.name) }
+            .toSet()
         val basic = EngineDefaults.Shaders.BASIC.toSet()
         val internal = EngineDefaults.Shaders.INTERNAL.toSet()
         assertTrue((basic intersect internal).isEmpty())
@@ -44,10 +47,10 @@ class EngineAssetCopierTest {
 
         assertEquals(EngineDefaults.CATALOG.size, report.copied.size)
         for (ref in EngineDefaults.CATALOG) {
-            val logical = EngineDefaults.logicalPath(ref)!!
+            val logical = EngineDefaults.logicalPath(ref).orFail()
             val copy = File(assets, logical)
             assertTrue(copy.isFile, "$logical copied")
-            val meta = AssetMeta.read(copy)!!
+            val meta = AssetMeta.read(copy).orFail()
             assertEquals(logical, meta.settings[EngineDefaults.META_SOURCE])
             assertEquals(Hashing.sha256(copy), meta.settings[EngineDefaults.META_SHA256])
         }
@@ -75,7 +78,7 @@ class EngineAssetCopierTest {
 
     @Test
     fun Batch_SkipsDefaultsTheProjectAlreadyOverrides_WithOneScan() {
-        EngineAssetCopier().copy(project, EngineDefaults.Models.CUBE)!!
+        EngineAssetCopier().copy(project, EngineDefaults.Models.CUBE).orFail()
         val counting = CountingCopier()
 
         val report = counting.copier.copyEngineDefaults(project, copyAll = true).getOrThrow()
@@ -105,7 +108,7 @@ class EngineAssetCopierTest {
     fun NameClash_KeepsTheUsersFile_AndTheEngineCopyBecomesTheOverride() {
         val mine = File(assets, "Models/cube.obj").apply { parentFile.mkdirs(); writeText("my cube") }
 
-        val copy = EngineAssetCopier().copy(project, EngineDefaults.Models.CUBE)!!
+        val copy = EngineAssetCopier().copy(project, EngineDefaults.Models.CUBE).orFail()
 
         assertEquals("cube (engine).obj", copy.name)
         assertEquals("my cube", mine.readText())
@@ -114,7 +117,7 @@ class EngineAssetCopierTest {
 
     @Test
     fun AnExistingOverride_IsNotCopiedAgain() {
-        EngineAssetCopier().copy(project, EngineDefaults.Models.CUBE)!!
+        EngineAssetCopier().copy(project, EngineDefaults.Models.CUBE).orFail()
         assertNull(EngineAssetCopier().copy(project, EngineDefaults.Models.CUBE))
         assertFalse(File(assets, "Models/cube (engine).obj").exists())
     }
@@ -125,7 +128,7 @@ class EngineAssetCopierTest {
         val result = EngineAssetCopier(emptyEngine).copyEngineDefaults(project, copyAll = true)
 
         assertTrue(result.isFailure)
-        assertTrue(result.exceptionOrNull()!!.message!!.contains("Models/cube.obj"))
+        assertTrue(result.exceptionOrNull().orFail().message.orFail().contains("Models/cube.obj"))
         assertTrue(File(assets, "Shaders/shader_3d_default.glsl").isFile)
         assertTrue(File(assets, "Textures/app_icon.png").isFile)
     }
@@ -147,7 +150,7 @@ class EngineAssetCopierTest {
 
         assertEquals(listOf(skydome.absoluteFile), refreshed.map { it.absoluteFile })
         assertEquals("// v2 skydome", skydome.readText())
-        assertEquals(Hashing.sha256(skydome), AssetMeta.read(skydome)!!.settings[EngineDefaults.META_SHA256])
+        assertEquals(Hashing.sha256(skydome), AssetMeta.read(skydome).orFail().settings[EngineDefaults.META_SHA256])
         assertEquals("// my bloom", bloom.readText())
     }
 
@@ -159,7 +162,7 @@ class EngineAssetCopierTest {
         }
         val copier = EngineAssetCopier(engine)
         listOf(EngineDefaults.Models.CUBE, EngineDefaults.Models.SPHERE, EngineDefaults.Models.BANK, EngineDefaults.Models.BENCH)
-            .forEach { copier.copy(project, it)!! }
+            .forEach { copier.copy(project, it).orFail() }
         File(assets, "Models/sphere.obj").writeText("mine")
         File(engine, "assets/Models/bank.obj").writeText("v2")
         File(assets, "Models/bench.obj").writeText("mine")
@@ -180,7 +183,7 @@ class EngineAssetCopierTest {
         EngineAssetCopier().copyEngineDefaults(project, copyAll = false).getOrThrow()
         val copy = File(assets, "Shaders/lighting.glsl")
         assertTrue(copy.isFile)
-        assertEquals("Shaders/lighting.glsl", AssetMeta.read(copy)!!.settings[EngineDefaults.META_SOURCE])
+        assertEquals("Shaders/lighting.glsl", AssetMeta.read(copy).orFail().settings[EngineDefaults.META_SOURCE])
 
         val resolver = EngineDefaultResolver { project }
         assertEquals(File("assets/Shaders/lighting.glsl").absoluteFile, resolver.resolve("engine:Shaders/lighting.glsl"), "unchanged: the engine's")

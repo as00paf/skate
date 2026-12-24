@@ -92,7 +92,6 @@ class TerrainSamplerUnitsTest {
         val others = setOf(TerrainRenderer.UNIT_SPLAT_0, TerrainRenderer.UNIT_SPLAT_1, TerrainRenderer.UNIT_ALBEDO,
             TerrainRenderer.UNIT_NORMAL, TerrainRenderer.UNIT_ORM, Uniforms.SHADOW_TEXTURE_UNIT, Uniforms.LOCAL_SHADOW_TEXTURE_UNIT)
         assertTrue(TerrainRenderer.UNIT_MACRO !in others)
-        // GL 3.3 guarantees 16 fragment texture units
         assertTrue(TerrainRenderer.UNIT_MACRO in 0..15)
     }
 

@@ -88,7 +88,6 @@ class RendererCaptureTest {
         val frame = frames.single()
         assertEquals(listOf(false, false, false), listOf(frame.debug, frame.outline, frame.picking))
         assertEquals(mapOf("debug" to true, "outline" to true, "picking" to true), enabled)
-        // The debug pass did not run, so its lines are aged here
         verify(exactly = 1) { debugRenderer.beginFrame() }
     }
 

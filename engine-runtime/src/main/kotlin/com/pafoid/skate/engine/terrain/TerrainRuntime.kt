@@ -148,7 +148,10 @@ class TerrainRuntime {
     /** Tests, loading screens; null when not streamed. */
     fun awaitOverview(): TerrainOverview? = overviewBuild?.join()?.takeIf { overview === it }
 
-    /** Returns true when it rebuilt. */
+    /**
+     * Returns true when it rebuilt. Another world (a runtime reseed, a recipe or rule edit in Play) forgets the
+     * remembered items. A streamed terrain gets its chunks from a `TerrainStreamer`; only the overview is built here.
+     */
     fun ensureBuilt(key: TerrainKey, parallel: Boolean = true): Boolean {
         if (key == this.key) return false
         val l = TerrainLayout(key.size, key.spacing, key.chunkQuads)
@@ -162,14 +165,12 @@ class TerrainRuntime {
         physicsRing = null
         colliderPresent = BooleanArray(l.chunkCount)
         edited.clear(); pinned.clear()
-        // A different world: remembered items no longer exist (runtime reseed, recipe or rule edit in Play)
         val previous = this.key
         if (previous != null && worldOf(previous) != worldOf(key)) { scatterState.clear(); trails.clear() }
         layout = l
         generator = g
         this.key = key
         if (key.streamed) {
-            // Chunks arrive through a TerrainStreamer; the overview covers the rest (built on workers)
             overviewBuild?.cancel(true)
             overviewBuild = CompletableFuture.supplyAsync { TerrainOverview.build(g, parallel = parallel) }
                 .thenApply { o -> if (this.generator === g) overview = o; o }
@@ -183,7 +184,7 @@ class TerrainRuntime {
 
     /**
      * Recomputes the edited chunks' splat, biomes and scatter after heights changed in place; chunks carry their own
-     * dirty flag for the GPU.
+     * dirty flag for the GPU. The overview (far field, far queries) follows incrementally.
      */
     fun markEdited() {
         val g = generator
@@ -192,7 +193,6 @@ class TerrainRuntime {
         for (c in chunks) if (c.dirty) {
             if (g != null) TerrainChunkBuilder.refreshDerived(g, c)
             if (l != null) edited += c.cz * l.chunksPerSide + c.cx
-            // Keeps the overview (far field, far queries) in step, incrementally
             o?.refresh(c)
         }
         if (o != null) overviewVersion++

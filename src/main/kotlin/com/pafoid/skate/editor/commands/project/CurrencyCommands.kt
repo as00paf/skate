@@ -9,7 +9,6 @@ import com.pafoid.skate.engine.gameplay.currency.ShopService
 import com.pafoid.skate.engine.gameplay.currency.ShopSet
 import java.io.File
 
-/** Replaces the game's currency definitions: writes the `.currencies` file and gives the set to the running service. */
 class EditCurrenciesCommand(file: File, currency: CurrencyService, before: CurrencySet, after: CurrencySet) :
     SetValueCommand<CurrencySet>(
         before,
@@ -22,7 +21,6 @@ class EditCurrenciesCommand(file: File, currency: CurrencyService, before: Curre
         },
     )
 
-/** Replaces the game's shops: writes the `.shops` file and gives the set to the running service. */
 class EditShopsCommand(file: File, shops: ShopService, before: ShopSet, after: ShopSet) :
     SetValueCommand<ShopSet>(
         before,
@@ -35,7 +33,6 @@ class EditShopsCommand(file: File, shops: ShopService, before: ShopSet, after: S
         },
     )
 
-/** Runs [change] on the player's wallet; undo puts back the balances it had before. */
 class CurrencyStateCommand(
     private val currency: CurrencyService,
     private val target: String,

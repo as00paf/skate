@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.assets.data.models.animations.AnimationSampler
 import com.pafoid.skate.engine.assets.data.models.animations.InterpolationType
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.OutdatedSchemaException
+import com.pafoid.skate.testing.orFail
 import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.joml.Vector4f
@@ -56,7 +57,7 @@ class CookedModelFormatTest {
     @Test
     fun RoundTrip_KeepsPartsMaterialsSkeletonImagesAndClips() {
         val back = CookedModelFormat.decode(CookedModelFormat.encode(cooked()), "Assets/Models/a.fbx")
-        val model = back.model!!
+        val model = back.model.orFail()
         val p = model.parts.single()
         assertEquals("body", p.name)
         assertArrayEquals(part.positions, p.positions)
@@ -78,8 +79,8 @@ class CookedModelFormatTest {
             assertNull(metallicRoughnessTexture)
         }
         assertEquals(2, model.boneCount)
-        val hips = model.skeleton!!.children.single()
-        assertEquals(-1, model.skeleton!!.index)
+        val hips = model.skeleton.orFail().children.single()
+        assertEquals(-1, model.skeleton.orFail().index)
         assertEquals("Hips", hips.name)
         assertEquals(Matrix4f().translate(0f, -1f, 0f), hips.inverseBind)
         assertEquals(Matrix4f().rotateX(0.5f), hips.children.single().bindLocal)
@@ -93,7 +94,7 @@ class CookedModelFormatTest {
         assertArrayEquals(clip.channels[0].sampler.values, c.channels[0].sampler.values)
         assertEquals(InterpolationType.STEP, c.channels[1].sampler.interpolation)
         assertEquals(4, c.channels[1].sampler.componentsPerValue)
-        assertArrayEquals(clip.rootOffsets!!.values, c.rootOffsets!!.values)
+        assertArrayEquals(clip.rootOffsets.orFail().values, c.rootOffsets.orFail().values)
         assertEquals("Hips", c.rootOffsetsBone)
     }
 
@@ -115,7 +116,7 @@ class CookedModelFormatTest {
         val bytes = CookedModelFormat.encode(cooked())
         ByteBuffer.wrap(bytes).putInt(4, CookedModelFormat.VERSION + 1)
         val e = assertThrows<IOException> { CookedModelFormat.decode(bytes, "a.glb") }
-        assertTrue("newer" in e.message!!, e.message)
+        assertTrue("newer" in e.message.orFail(), e.message)
     }
 
     @Test
@@ -147,7 +148,7 @@ class CookedModelFormatTest {
         val source = File(dir, "a.fbx").apply { writeText("source") }
         val cookedFile = File(dir, "a.fbx.skmodel").apply { writeBytes(CookedModelFormat.encode(cooked())) }
         source.setLastModified(cookedFile.lastModified() - 2000)
-        assertEquals(1, CookedModels.readFile(source.path)!!.clips.size)
+        assertEquals(1, CookedModels.readFile(source.path).orFail().clips.size)
 
         source.setLastModified(cookedFile.lastModified() + 2000)
         assertNull(CookedModels.readFile(source.path), "a source edited after cooking is read from the source")

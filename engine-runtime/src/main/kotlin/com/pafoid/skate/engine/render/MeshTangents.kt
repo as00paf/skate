@@ -32,7 +32,6 @@ object MeshTangents {
             tx -= nx * d; ty -= ny * d; tz -= nz * d
             var len = sqrt(tx * tx + ty * ty + tz * tz)
             if (!(len > 1e-6f)) {
-                // Perpendicular to the normal: cross with the axis it is least aligned with
                 if (abs(nx) < 0.9f) { tx = 0f; ty = nz; tz = -ny } else { tx = -nz; ty = 0f; tz = nx }
                 len = sqrt(tx * tx + ty * ty + tz * tz)
                 if (!(len > 1e-6f)) { tx = 1f; ty = 0f; tz = 0f; len = 1f }

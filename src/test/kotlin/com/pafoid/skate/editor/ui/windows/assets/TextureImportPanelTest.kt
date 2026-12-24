@@ -18,6 +18,7 @@ import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
 import com.pafoid.skate.engine.render.rhi.Filter
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.Wrap
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -69,7 +70,7 @@ class TextureImportPanelTest {
         val registry = AssetRegistry(png.parentFile.parentFile.parentFile)
         val assets = AssetsManager(Serializer(), LoggerService()).apply { attachAsyncLoading(jobs, null) }
         val texture = assets.getTexture(png.absolutePath)
-        assertEquals(Filter.LINEAR_MIPMAP_LINEAR, texture.rhi!!.sampler.minFilter)
+        assertEquals(Filter.LINEAR_MIPMAP_LINEAR, texture.rhi.orFail().sampler.minFilter)
         val history = UndoRedoManager(EventSystem(), LoggerService())
         val panel = TextureImportPanel(mockk(relaxed = true)) { file, value ->
             executed(history::executeCommand, SaveTextureImportSettingsCommand(file, value, registry, assets::reimportTexture))
@@ -80,27 +81,27 @@ class TextureImportPanelTest {
         assertTrue(panel.apply(png))
 
         assertEquals(pixelArt, TextureImportSettings.read(png))
-        val guid = AssetMeta.read(png)!!.guid
-        pump { texture.rhi!!.sampler.minFilter == Filter.NEAREST }
+        val guid = AssetMeta.read(png).orFail().guid
+        pump { texture.rhi.orFail().sampler.minFilter == Filter.NEAREST }
         assertSame(texture, assets.getTexture(png.absolutePath), "the same object: every material sees the change")
-        assertEquals(Filter.NEAREST, texture.rhi!!.sampler.magFilter)
-        assertEquals(Wrap.CLAMP_TO_EDGE, texture.rhi!!.sampler.wrap)
-        assertEquals(1, texture.rhi!!.desc.mipLevels)
+        assertEquals(Filter.NEAREST, texture.rhi.orFail().sampler.magFilter)
+        assertEquals(Wrap.CLAMP_TO_EDGE, texture.rhi.orFail().sampler.wrap)
+        assertEquals(1, texture.rhi.orFail().desc.mipLevels)
         assertFalse(panel.editing.dirty)
         assertEquals(1, history.getUndoCount())
         assertEquals("command.SaveTextureImportSettingsCommand", CommandNames.key(history.getUndoHistory().single()))
 
         history.undo()
         assertEquals(TextureImportSettings(), TextureImportSettings.read(png))
-        assertEquals(guid, AssetMeta.read(png)!!.guid, "the GUID made on the first Apply stays")
-        pump { texture.rhi!!.sampler.minFilter == Filter.LINEAR_MIPMAP_LINEAR }
-        assertEquals(Wrap.REPEAT, texture.rhi!!.sampler.wrap)
-        assertTrue(texture.rhi!!.desc.mipLevels > 1)
+        assertEquals(guid, AssetMeta.read(png).orFail().guid, "the GUID made on the first Apply stays")
+        pump { texture.rhi.orFail().sampler.minFilter == Filter.LINEAR_MIPMAP_LINEAR }
+        assertEquals(Wrap.REPEAT, texture.rhi.orFail().sampler.wrap)
+        assertTrue(texture.rhi.orFail().desc.mipLevels > 1)
 
         history.redo()
         assertEquals(pixelArt, TextureImportSettings.read(png))
-        pump { texture.rhi!!.sampler.minFilter == Filter.NEAREST }
-        assertEquals(Wrap.CLAMP_TO_EDGE, texture.rhi!!.sampler.wrap)
+        pump { texture.rhi.orFail().sampler.minFilter == Filter.NEAREST }
+        assertEquals(Wrap.CLAMP_TO_EDGE, texture.rhi.orFail().sampler.wrap)
     }
 
     @Test

@@ -194,7 +194,11 @@ tools/herdr/build.sh scenario <project> [Scenarios/x.scenario.json]...          
     FeatureShowcaseVulkanParityGpuTest) when shaders, render passes, the RHI or a backend changed (`DRAWING_CODE`).
     Changes to imports, comments or blank lines only do not count.
 
-  Without a drawing change it prints `DUE TODAY` and the command for the comparisons that have not passed yet that day.
+  Classes with Vulkan tests (`assumeVulkan`, `RhiBackend.VULKAN` in the source) run in a second job with `--rhi vulkan`
+  (TLG-177): elsewhere they skip themselves. A `gpu` job fails when a class its `--tests` name skipped every test. When
+  the client stops waiting (exit 75) it names both jobs: wait for each.
+
+  Without a drawing change it prints `DUE TODAY` and the commands for the comparisons that have not passed yet that day.
   It knows from the history: a job of `skate-integrator` in which the whole class passed with nothing skipped (a domain
   agent's branch is not the merged tree). The rest of `testGpu` runs only through the agents, class by class.
 - GPU time limit (TLG-175): the tests of an agent's `gpu` job hold the GPU for 10 minutes at most
@@ -319,6 +323,9 @@ tools/herdr/build.sh scenario <project> [Scenarios/x.scenario.json]...          
   the editor plays it once the start-up project opens. The result lists the editor's `[editor-script]` lines and
   `script: done N/N`, `failed at N/M`, `not run: <why>` or `did not finish`; the job fails unless it is `done`. Give
   the script time (`--seconds`) and put a `--shot` after it ends.
+  A step `{"op":"shot","name":"x"}` (EDT-294) saves `shot-x.png`, listed after the timed screenshots (a builder from
+  before EDT-294 leaves it in the job folder without listing it: restart it), and `{job}` in a typed text is the job's
+  folder.
 - Game input timeline (TLG-130): `build.sh run game --bin <game.bin> --input <timeline>` writes `automation.json` in
   the job (`project.play`'s automation file: the timeline's events, a visible window, a close 60 s after
   `--seconds` as a backstop) and sets `SKATE_PLAY_AUTOMATION`, so the game plays the timeline (a JSON array or JSONL of

@@ -36,10 +36,6 @@ import imgui.flag.ImGuiDir
 import imgui.type.ImInt
 import imgui.type.ImString
 
-/**
- * The terrain's recipe, material layers, biomes (layer and scatter rules), biome source and climate in the terrain
- * inspector.
- */
 internal class TerrainSettingsInspector(private val engine: Engine) {
     private val strings = engine.stringManager
 
@@ -223,7 +219,6 @@ internal class TerrainSettingsInspector(private val engine: Engine) {
         return out
     }
 
-    /** [all] is every biome of the terrain as edited so far this frame: scatter ids must be unique across them. */
     private fun biome(biome: Biome, layers: List<TerrainLayer>, all: List<Biome>): Biome {
         var b = biome.copy(name = textField("biome.name", biome.name))
         b = b.copy(debugColor = color("biome.debugColor", b.debugColor))
@@ -251,7 +246,6 @@ internal class TerrainSettingsInspector(private val engine: Engine) {
                     ?.let { op = i to it }
             }
             op?.let { (i, o) -> rules = apply(rules, i, o) }
-            // A unique id, since seeds and remembered state are keyed by it
             if (addButton("scatter.add")) rules = rules + TerrainInspectorEdits.newScatterRule(all + b.copy(scatter = rules))
             b = b.copy(scatter = rules)
             ImGui.treePop()
@@ -318,7 +312,6 @@ internal class TerrainSettingsInspector(private val engine: Engine) {
         }
     }
 
-    /** A "(?)" marker whose card lists [lineKeys] (one entry per line) after the [introKey] text. */
     private fun helpCard(introKey: String, lineKeys: List<String>) {
         val lines = listOf("component.TerrainComponent.$introKey") + lineKeys
         val text = lines.joinToString("\n\n") { strings.getString(it) }
@@ -330,7 +323,6 @@ internal class TerrainSettingsInspector(private val engine: Engine) {
     private fun addButton(key: String): Boolean =
         strings.tippedWith(MImGui.fitButton(strings.getString("component.TerrainComponent.$key") + "##$key"), "component.TerrainComponent.$key.tooltip")
 
-    /** A bounded drag; an out-of-range saved value is only clamped once the user drags it. */
     private fun float(key: String, value: Float, range: FieldRange, format: String = "%.3f"): Float {
         val v = floatArrayOf(value)
         var changed = false
@@ -464,10 +456,6 @@ internal class TerrainSettingsInspector(private val engine: Engine) {
         return if (addButton("step.add")) StepKind.entries[newStepKind.get()] else null
     }
 
-    /**
-     * One list item: up, down and remove buttons, then a tree node titled [title] whose body is [body]; in a narrow
-     * dock the node goes under the buttons.
-     */
     private fun item(index: Int, size: Int, title: String, canRemove: Boolean, body: () -> Unit): ListOp? {
         var op: ListOp? = null
         ImGui.pushID(index)
@@ -510,7 +498,6 @@ internal class TerrainSettingsInspector(private val engine: Engine) {
 
         private val newStepKind = ImInt(0)
 
-        /** Opens every tree node and list item, so headless layout tests see the whole inspector. */
         internal var expandAll = false
     }
 }

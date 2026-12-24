@@ -17,10 +17,12 @@ import com.pafoid.skate.engine.ecs.prefab.PrefabOverrideKey
 import com.pafoid.skate.engine.ecs.prefab.PrefabService
 import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.templates.FeatureShowcaseTemplate
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.ProjectCreator
 import com.pafoid.skate.templates.showcase.FeatureShowcase
+import com.pafoid.skate.testing.orFail
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -79,7 +81,7 @@ class ComponentPrefabOpsTest {
     private fun changed(op: Operation<*>, vararg args: Pair<String, Any>): Boolean {
         val result = call(op, *args)
         assertTrue(result is OpResult.Ok, "${op.id}: $result")
-        return (result as OpResult.Ok).data.jsonObject["changed"]!!.jsonPrimitive.boolean
+        return (result as OpResult.Ok).data.jsonObject.getValue("changed").jsonPrimitive.boolean
     }
 
     private fun box(): GameObject = session.entity(session.scene(SCENE), BOX)
@@ -115,7 +117,7 @@ class ComponentPrefabOpsTest {
         assertTrue(changed(ComponentOps.add, "scene" to SCENE, "entity" to BOX, "type" to "DestructibleComponent"))
         val fields = Json.parseToJsonElement("""{"mode": "REMOVE", "integrity": 40}""")
         assertTrue(changed(ComponentOps.set, "scene" to SCENE, "entity" to BOX, "component" to "DestructibleComponent", "fields" to fields))
-        val destructible = box().getComponent<DestructibleComponent>()!!
+        val destructible = box().requireComponent<DestructibleComponent>()
         assertEquals(DestructionMode.REMOVE, destructible.mode)
         assertEquals(40f, destructible.integrity)
         session.undo()
@@ -132,8 +134,8 @@ class ComponentPrefabOpsTest {
 
     @Test
     fun Set_DecodesFieldsAsTheSceneFileStoresThem_InOneUndoStep() {
-        val body = box().getComponent<RigidBody3D>()!!
-        val transform = box().getComponent<Transform>()!!
+        val body = box().requireComponent<RigidBody3D>()
+        val transform = box().requireComponent<Transform>()
         val mass = body.mass
         val translation = Vector3f(transform.translation)
 
@@ -164,7 +166,7 @@ class ComponentPrefabOpsTest {
 
     @Test
     fun RenameEnableResetRemove_AreEachOneUndoStep() {
-        val body = otherBox().getComponent<RigidBody3D>()!!
+        val body = otherBox().requireComponent<RigidBody3D>()
         val name = body.name
         assertTrue(changed(ComponentOps.rename, "scene" to SCENE, "entity" to OTHER_BOX, "component" to "RigidBody3D", "name" to "Body"))
         assertEquals("Body", body.name)
@@ -189,7 +191,7 @@ class ComponentPrefabOpsTest {
         // No scene is loaded in the headless session's object manager: the prefab still lands in the named scene.
         assertTrue(changed(PrefabOps.spawn, "scene" to SCENE, "prefab" to "rail", "position" to Json.parseToJsonElement("""{"x": 4, "y": 0, "z": -2}""")))
         val spawned = scene.children.single { it !in before }
-        assertEquals(Vector3f(4f, 0f, -2f), spawned.getComponent<Transform>()!!.translation)
+        assertEquals(Vector3f(4f, 0f, -2f), spawned.requireComponent<Transform>().translation)
         session.undo()
         assertEquals(before, scene.children.toList())
 
@@ -202,7 +204,7 @@ class ComponentPrefabOpsTest {
         val instance = session.scene(SCENE).getAllChildren().single { it.name == FeatureShowcase.PREFAB_INSTANCE }
         val path = pathOf(instance)
         val material = PrefabOverrideKey.of("", "RenderComponent#0", "material")
-        val overrides = { instance.getComponent<PrefabInstance>()!!.let { live(it) } }
+        val overrides = { instance.requireComponent<PrefabInstance>().let { live(it) } }
         val start = overrides()
         assertTrue(material in start, "$start")
 
@@ -226,9 +228,9 @@ class ComponentPrefabOpsTest {
     }
 
     private fun live(marker: PrefabInstance): Set<String> {
-        val instance = marker.gameObject!!
+        val instance = marker.gameObject.orFail()
         val serializer = session.engine.serializer
-        val asset = PrefabLibrary(serializer).find(serializer.assetPaths.projectRoot, marker.prefabId)!!
+        val asset = PrefabLibrary(serializer).find(serializer.assetPaths.projectRoot, marker.prefabId).orFail()
         return PrefabService(serializer).liveOverrides(instance, asset).keys
     }
 

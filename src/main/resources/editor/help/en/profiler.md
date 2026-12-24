@@ -11,6 +11,7 @@ A game draws many images per second. Each image is a **frame**. The Profiler mea
 - **Draw calls**: how many times per frame the engine asks the graphics card to draw something. Many objects usually means many draw calls.
 - **Physics step**: the time spent moving physics bodies and checking collisions.
 - **RAM usage**: how much memory the editor uses.
+- **Replay buffer**: the memory held by the scene's replay recording, 0 when the scene has no **Replay** component. Its length is in [Project Settings](project_settings.md).
 - **Threads**: the CPU time of each thread of the program.
 
 With **Show Graphs** on, each number is drawn as a graph over the last seconds, so you can see spikes.

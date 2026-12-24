@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -36,13 +37,16 @@ class SkyTexturePickerTest {
         val old = Texture(filePath = "engine:Textures/sky_hdri.png")
         val env = EnvironmentComponent(skyTexture = old)
         val path = hdri("sunset.hdr")
-        // The pack-only resolver the picker used before finds nothing in the editor, so a pick did nothing
         assertNull(assets.resolveTexture(path))
 
-        val edit = env.skyTextureEdit(assets.getTexture(path)).also(::assertNotNull)!!
+        val edit = env.skyTextureEdit(assets.getTexture(path)).also(::assertNotNull).orFail()
         val command = run(edit)
-        assertEquals(File(project, path).canonicalFile, File(env.skyTexture!!.filePath!!).canonicalFile)
-        assertEquals(path, paths.relativize(env.skyTexture!!.filePath!!), "the scene save writes it back project-relative")
+        assertEquals(File(project, path).canonicalFile, File(env.skyTexture.orFail().filePath.orFail()).canonicalFile)
+        assertEquals(
+            path,
+            paths.relativize(env.skyTexture.orFail().filePath.orFail()),
+            "the scene save writes it back project-relative",
+        )
         command.undo()
         assertSame(old, env.skyTexture)
     }
@@ -58,7 +62,7 @@ class SkyTexturePickerTest {
     fun ClearingTheSky_IsOneUndoableEdit() {
         val sky = Texture(filePath = "Assets/Textures/noon.hdr")
         val env = EnvironmentComponent(skyTexture = sky)
-        val command = run(env.skyTextureEdit(null)!!)
+        val command = run(env.skyTextureEdit(null).orFail())
         assertNull(env.skyTexture)
         command.undo()
         assertSame(sky, env.skyTexture)

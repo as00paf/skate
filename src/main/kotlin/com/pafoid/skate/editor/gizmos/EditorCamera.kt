@@ -44,13 +44,11 @@ class EditorCamera(
         handleRotation()
         handleZoom()
         handleReset(dt)
-        // After moving: CameraManager builds the next view from worldMatrix, so it must hold this frame's position, or
-        // the view trails the camera by a frame while the editor visuals use the current one.
+        // After the move: CameraManager builds the view from worldMatrix, and a stale one trails the camera by a frame
         engine.systemManager.getSystem<TransformSystem>()?.updateTransform(transform)
     }
 
     private fun handleFreeFlyMovement(dt: Float) {
-        // Mouse look (RMB) - only when inside viewport
         if (editorState.mouseLook.lengthSquared() > 0f && editorState.isInsideViewport) {
             val sensitivity = LOOK_SENSITIVITY * settings().lookSensitivity
             val dx = editorState.mouseLook.x
@@ -60,21 +58,14 @@ class EditorCamera(
                 transform.rotation.y += dx * sensitivity
                 transform.rotation.x += dy * sensitivity
 
-                // Clamp pitch to avoid flipping
                 if (transform.rotation.x > 89f) transform.rotation.x = 89f
                 if (transform.rotation.x < -89f) transform.rotation.x = -89f
             }
         }
 
-        // WASD + up/down, in world units per second (frame-rate independent)
         flyStep(editorState.moveDirection.x, editorState.moveDirection.y, editorState.verticalMovement, dt)
     }
 
-    /**
-     * Moves the camera along its right ([right] in -1..1), forward ([forward]) and world-up ([up]) axes at
-     * the move speed setting ([EditorCameraSettings.moveSpeed], [EditorCameraMotion.FLY_SPEED] by default) for one
-     * frame of [dt] seconds.
-     */
     fun flyStep(right: Float, forward: Float, up: Float, dt: Float) {
         val distance = EditorCameraMotion.step(settings().moveSpeed, dt)
         if (distance == 0f) return
@@ -91,7 +82,6 @@ class EditorCamera(
         if (reset) reset = !resetStep(dt)
     }
 
-    /** Advances the reset-view transition by [dt] seconds; returns true once the camera has arrived. */
     fun resetStep(dt: Float): Boolean {
         val t = EditorCameraMotion.smoothing(EditorCameraMotion.RESET_SHARPNESS, dt)
         transform.translation.lerp(RESET_TRANSLATION, t)
@@ -108,10 +98,6 @@ class EditorCamera(
         return arrived
     }
 
-    /**
-     * Frame All: fits the camera to the visible renderables of [scene], looking along [direction] (the camera's own
-     * forward by default, so the view does not spin). Returns false, camera untouched, when nothing renders.
-     */
     fun frameAll(scene: Scene, direction: Vector3f = EditorVisuals.viewBasis(transform.rotation).forward): Boolean {
         val transforms = engine.systemManager.getSystem<TransformSystem>() ?: TransformSystem()
         val bounds = ViewportFraming.sceneBounds(scene, transforms::updateTransform) ?: return false
@@ -164,7 +150,6 @@ class EditorCamera(
     }
 }
 
-/** Mouse-look degrees per pixel at a look sensitivity of 1. */
 private const val LOOK_SENSITIVITY = 0.1f
 private val RESET_TRANSLATION = Vector3f(0f, 0f, 20f)
 private val RESET_ROTATION = Vector3f(0f, 0f, 0f)

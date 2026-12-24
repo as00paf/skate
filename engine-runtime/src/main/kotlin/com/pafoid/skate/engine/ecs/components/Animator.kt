@@ -22,6 +22,7 @@ import com.pafoid.skate.engine.animation.graph.Motion
 import com.pafoid.skate.engine.animation.graph.Pose
 import com.pafoid.skate.engine.animation.graph.RestMotion
 import com.pafoid.skate.engine.animation.graph.animationControllerFromJson
+import com.pafoid.skate.engine.animation.hold.WeaponHold
 import com.pafoid.skate.engine.animation.ik.CarrySide
 import com.pafoid.skate.engine.animation.ik.IkRig
 import com.pafoid.skate.engine.animation.procedural.HumanoidPoseBuilder
@@ -315,6 +316,10 @@ data class Animator(
 
     @Transient
     private var clipLoader: ((String) -> Animation?)? = null
+
+    /** What the arms hold, written by `WeaponPoseSystem`; solved after the clips and before [ik]. */
+    @Transient
+    var weaponHold: WeaponHold? = null
 
     /** 0..1, faded by `AnimationSystem`. */
     @Transient

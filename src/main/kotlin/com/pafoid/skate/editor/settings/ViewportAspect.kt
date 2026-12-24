@@ -5,7 +5,6 @@ import com.pafoid.skate.engine.ui.UiInsets
 import kotlinx.serialization.Serializable
 import kotlin.math.abs
 
-/** A ratio the viewport can preview the game at; [id] is what the CLI, MCP and UI scripts use. */
 @Serializable
 enum class AspectPreset(val id: String, val ratio: Float, val phone: Boolean = false) {
     FREE("free", 0f),
@@ -21,7 +20,6 @@ enum class AspectPreset(val id: String, val ratio: Float, val phone: Boolean = f
 fun aspectPresetById(id: String): AspectPreset? =
     AspectPreset.entries.firstOrNull { it.id.equals(id.trim(), ignoreCase = true) }
 
-/** The preset of [aspect] (width / height), or null when no preset has that ratio. */
 fun aspectPresetMatching(aspect: Float): AspectPreset? =
     AspectPreset.entries.firstOrNull { it != AspectPreset.FREE && abs(it.ratio - aspect) < RATIO_TOLERANCE }
 
@@ -29,26 +27,15 @@ private const val RATIO_TOLERANCE = 0.001f
 
 const val SIMULATED_NOTCH_PIXELS = 44
 
-/** The image size inside [width] x [height] at [aspect] (0: the whole area): the game's letterbox rect. */
 fun fitAspect(width: Int, height: Int, aspect: Float): Pair<Int, Int> {
     val rect = GameView.letterbox(width, height, aspect)
     return rect.width to rect.height
 }
 
-/**
- * The viewport's aspect preview, an editor view setting (editor settings, never the project). [preset] null follows
- * the project: its FIXED aspect when it has one, else the panel's own ratio. [simulateSafeArea] insets the game UI by
- * a notch on the long edge of the phone presets.
- */
 @Serializable
 data class ViewportAspect(val preset: AspectPreset? = null, val simulateSafeArea: Boolean = false) {
-    /** Width / height the image is locked to, or 0 for the panel's own ratio. */
     fun aspect(projectLockedAspect: Float): Float = preset?.ratio ?: projectLockedAspect.coerceAtLeast(0f)
 
-    /**
-     * The inset of the simulated notch for an image of [width] x [height] pixels: only for a phone preset, or a
-     * portrait project aspect when [preset] follows the project.
-     */
     fun safeArea(width: Int, height: Int, notchPixels: Int = SIMULATED_NOTCH_PIXELS): UiInsets = when {
         !simulateSafeArea || !(preset?.phone ?: (height > width)) -> UiInsets.NONE
         height >= width -> UiInsets(top = notchPixels)
@@ -56,7 +43,6 @@ data class ViewportAspect(val preset: AspectPreset? = null, val simulateSafeArea
     }
 }
 
-/** Where the viewport's aspect preview lives: the editor settings in the editor, the session for the CLI and MCP. */
 interface ViewportAspectStore {
     var viewportAspect: ViewportAspect
 }

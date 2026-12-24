@@ -18,7 +18,8 @@ import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.ecs.components.PointLightComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.events.EngineAction
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -27,7 +28,6 @@ import org.junit.jupiter.api.Assertions.assertNotSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** The edit-mode undo history survives Play, Reset and Stop. */
 class PlayUndoHistoryTest {
     private val events = EventSystem()
     private val serializer = Serializer()
@@ -51,9 +51,9 @@ class PlayUndoHistoryTest {
         sceneManager.openScene(Scene("Main").apply { addChild(lamp) })
     }
 
-    private fun lampObject() = sceneManager.currentScene!!.children.single()
-    private fun lamp() = lampObject().getComponent<PointLightComponent>()!!
-    private fun x() = lampObject().getComponent<Transform>()!!.translation.x
+    private fun lampObject() = sceneManager.currentScene.orFail().children.single()
+    private fun lamp() = lampObject().requireComponent<PointLightComponent>()
+    private fun x() = lampObject().requireComponent<Transform>().translation.x
 
     private fun act(action: PlayRequest) {
         handler.request(action)
@@ -64,7 +64,7 @@ class PlayUndoHistoryTest {
         undo.executeCommand(EditComponentFieldsCommand(lamp(), mapOf(intensity to Change(lamp().intensity, value))))
 
     private fun moveTo(x: Float) {
-        val transform = lampObject().getComponent<Transform>()!!
+        val transform = lampObject().requireComponent<Transform>()
         val moved = TransformCommand.snapshot(transform).apply { translation.x = x }
         undo.executeCommand(TransformCommand(lampObject(), transform, moved))
     }
@@ -149,7 +149,7 @@ class PlayUndoHistoryTest {
     fun PlayUndoHistory_PlayAgainAfterPlayEndedWithoutStop_KeepsEveryStep() {
         moveTo(3f)
         act(PlayRequest.Play)
-        playing = false // Play ended on its own (a script quit): nothing was restored
+        playing = false
         moveTo(4f)
         act(PlayRequest.Play)
         act(PlayRequest.Stop)

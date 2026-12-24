@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.audio
 import com.pafoid.skate.engine.assets.data.SoundSource
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.project.AssetPaths
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -14,7 +15,7 @@ import kotlin.math.abs
 /** Fixtures: src/test/resources/audio (synthetic CC0 tones, see the README there). */
 class Mp3DecoderTest {
 
-    private fun fixture(name: String) = File(javaClass.getResource("/audio/$name")!!.toURI())
+    private fun fixture(name: String) = File(javaClass.getResource("/audio/$name").orFail().toURI())
 
     private fun peak(pcm: ShortArray, channel: Int, channels: Int) =
         pcm.indices.filter { it % channels == channel }.maxOf { abs(pcm[it].toInt()) }
@@ -79,7 +80,7 @@ class Mp3DecoderTest {
     @Test
     fun Mp3_Mpeg2FileFailsWithIOException() {
         val e = assertThrows<IOException> { Mp3Decoder(fixture("tone-mono-22k-mpeg2.mp3")) }
-        assertTrue(e.message!!.contains("MPEG-1"))
+        assertTrue(e.message.orFail().contains("MPEG-1"))
     }
 
     @Test

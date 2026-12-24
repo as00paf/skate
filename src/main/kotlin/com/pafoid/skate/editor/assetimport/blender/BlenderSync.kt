@@ -16,11 +16,6 @@ import java.io.File
 import java.nio.file.Files
 import java.time.Duration
 
-/**
- * Keeps `.blend` files under the open project's `Assets/` imported: scans once a second on an IO worker, imports new
- * files and re-imports saved ones through [BlenderImportQueue], logs the result and announces the new files
- * (`FileSystemChangedEvent`, so the Asset Browser and Project window refresh; a loaded GLB hot-reloads).
- */
 class BlenderSync(
     private val engine: Engine,
     private val projectManager: ProjectManager,
@@ -100,10 +95,6 @@ class BlenderSync(
         return true
     }
 
-    /**
-     * Editor Settings "Test": looks for Blender with [path] as the setting, on an IO worker (it runs `blender
-     * --version`), and hands the result to [onResult] on the main thread.
-     */
     fun test(path: String?, onResult: (BlenderTestResult) -> Unit) {
         engine.jobSystem.runIO {
             val best = runCatching { BlenderLocator(runner, setting = { path }).best() }.getOrNull()
@@ -118,7 +109,6 @@ class BlenderSync(
         engine.jobSystem.runIO {
             val best = runCatching { locator.best() }.getOrNull()
             engine.jobSystem.runOnMain {
-                // A path change while probing restarts the check from update.
                 if (path == settings().blenderPath && availability == BlenderAvailability.Checking) {
                     availability = best?.let(BlenderAvailability::Found) ?: BlenderAvailability.Missing
                 }

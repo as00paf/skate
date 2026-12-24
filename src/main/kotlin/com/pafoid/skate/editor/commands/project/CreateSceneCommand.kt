@@ -9,7 +9,6 @@ import com.pafoid.skate.engine.events.SceneAction
 import com.pafoid.skate.engine.project.Project
 import java.io.File
 
-/** Creates the scene [name] in [sceneDir] and adds its file to [project]'s scene list (undo takes both back). */
 class CreateSceneCommand(
     private val name: String,
     private val sceneDir: String,
@@ -24,7 +23,6 @@ class CreateSceneCommand(
 
     val sceneFile: File get() = File(sceneDir, "$name.scene")
 
-    /** The scene the last execute created; null before it and after undo. */
     val scene: Scene? get() = createdScene
 
     override fun execute() {

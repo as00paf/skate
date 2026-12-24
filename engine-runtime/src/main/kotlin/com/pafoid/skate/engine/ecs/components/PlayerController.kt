@@ -2,9 +2,11 @@ package com.pafoid.skate.engine.ecs.components
 
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.gameplay.WaterResponse
+import com.pafoid.skate.engine.gameplay.weapons.AimDownSights
 import com.pafoid.skate.engine.getComponent
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
+import kotlin.jvm.Transient as JvmTransient
 
 @Serializable
 class PlayerController(
@@ -28,7 +30,13 @@ class PlayerController(
     @Transient @Readout
     var aimPitch: Float = Float.NaN
 
+    /** The weapon this character aims, written by `WeaponSystem`. */
+    @Transient
+    @JvmTransient
+    val sights = AimDownSights()
+
     override fun reset() {
+        sights.clear()
         respawnIn = Float.NaN
         aimYaw = Float.NaN
         aimPitch = Float.NaN

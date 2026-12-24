@@ -7,7 +7,6 @@ object TileName {
 
     private fun startsWord(text: String, i: Int) = text[i].isUpperCase() && text[i - 1].isLowerCase()
 
-    /** Name without its extension, split into pieces at `_`, `-`, `.`, spaces and lower-to-upper case changes. */
     fun pieces(name: String): List<String> {
         val base = name.substringBeforeLast('.', name).ifEmpty { name }
         val out = ArrayList<String>()
@@ -21,7 +20,6 @@ object TileName {
         return out
     }
 
-    /** At most [MAX_LINES] lines no wider than [width], broken between pieces; the rest ends in a middle ellipsis. */
     fun lines(name: String, width: Float, measure: (String) -> Float): List<String> {
         val pieces = pieces(name)
         val lines = ArrayList<String>()

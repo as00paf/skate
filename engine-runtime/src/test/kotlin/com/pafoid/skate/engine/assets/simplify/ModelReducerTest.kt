@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.assets.simplify
 import com.pafoid.skate.engine.assets.meta.AssetId
 import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.meta.ModelImportSettings
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -20,9 +21,9 @@ class ModelReducerTest {
     private fun copy(name: String, dir: File): File = File("assets/Models/$name").copyTo(File(dir, name))
 
     private fun triangles(file: File): Int {
-        val scene = aiImportFile(file.absolutePath, ModelReducer.IMPORT_FLAGS)!!
+        val scene = aiImportFile(file.absolutePath, ModelReducer.IMPORT_FLAGS).orFail()
         try {
-            return (0 until scene.mNumMeshes()).sumOf { AIMesh.create(scene.mMeshes()!!.get(it)).mNumFaces() }
+            return (0 until scene.mNumMeshes()).sumOf { AIMesh.create(scene.mMeshes().orFail().get(it)).mNumFaces() }
         } finally {
             aiReleaseImport(scene)
         }
@@ -45,7 +46,7 @@ class ModelReducerTest {
         assertTrue(result.reducedTriangles <= original / 2 && result.reducedTriangles >= original / 2 - 2 * result.meshes.size)
         assertEquals(result.reducedTriangles, triangles(target), "the written file has the reduced triangles")
         assertEquals(0.01f, ModelImportSettings.read(target).scale)
-        assertTrue(dir.listFiles()!!.none { it.name.endsWith(".tmp") })
+        assertTrue(dir.listFiles().orFail().none { it.name.endsWith(".tmp") })
     }
 
     @Test
@@ -66,13 +67,13 @@ class ModelReducerTest {
         val target = ModelReducer.reducedFile(source, 0.5f)
         val result = ModelReducer.reduce(source, target, 0.5f)
         assertTrue(result.reducedTriangles < result.originalTriangles)
-        val scene = aiImportFile(target.absolutePath, ModelReducer.IMPORT_FLAGS)!!
+        val scene = aiImportFile(target.absolutePath, ModelReducer.IMPORT_FLAGS).orFail()
         try {
             var bones = 0
             for (m in 0 until scene.mNumMeshes()) {
-                val mesh = AIMesh.create(scene.mMeshes()!!.get(m))
+                val mesh = AIMesh.create(scene.mMeshes().orFail().get(m))
                 for (b in 0 until mesh.mNumBones()) {
-                    val bone = AIBone.create(mesh.mBones()!!.get(b))
+                    val bone = AIBone.create(mesh.mBones().orFail().get(b))
                     bones++
                     for (w in 0 until bone.mNumWeights()) assertTrue(bone.mWeights().get(w).mVertexId() < mesh.mNumVertices())
                 }

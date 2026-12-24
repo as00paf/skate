@@ -10,7 +10,7 @@ import kotlin.math.min
 
 /**
  * Every cell draws the same random numbers whatever is rejected, seeded per rule and chunk, so a chunk places the same
- * items alone, in any order, on any thread.
+ * items alone, in any order, on any thread. A cell always makes the same six draws, in the same order.
  */
 object ScatterPlacer {
 
@@ -40,7 +40,6 @@ object ScatterPlacer {
             val chance = min(1f, rule.densityPer100m2 * cell * cell / 100f)
             val random = SplittableRandom(ProceduralSeeds.chunkSeed(projectSeed, "$seedName/scatter/${rule.id}", chunk.cx, chunk.cz, seedOffset))
             for (gz in 0 until cells) for (gx in 0 until cells) {
-                // Always the same 6 draws per cell, in order
                 val jx = random.nextDouble().toFloat(); val jz = random.nextDouble().toFloat()
                 val keep = random.nextDouble().toFloat(); val dither = random.nextDouble().toFloat()
                 val yawR = random.nextDouble().toFloat(); val scaleR = random.nextDouble().toFloat()

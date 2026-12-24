@@ -4,7 +4,6 @@ import com.pafoid.skate.engine.input.InputBinding
 import org.lwjgl.glfw.GLFW
 import kotlin.reflect.KMutableProperty1
 
-/** A key with its modifiers. Modifiers must match exactly: Ctrl+Shift+S is not Ctrl+S. */
 data class KeyCombo(val key: Int, val ctrl: Boolean = false, val shift: Boolean = false, val alt: Boolean = false) {
     val isBound: Boolean get() = key >= 0
 
@@ -41,7 +40,6 @@ class ToolWindowBinding(val window: String) : ShortcutBinding {
     }
 }
 
-/** Where a shortcut fires. Global and camera keys compete with each other; hierarchy keys only fire there. */
 enum class ShortcutScope { GLOBAL, CAMERA, HIERARCHY }
 
 enum class ShortcutGroup(val labelKey: String) {
@@ -73,7 +71,6 @@ class EditorShortcut internal constructor(
 }
 
 object EditorShortcuts {
-    /** Where the live mappings come from; the editor points this at its settings on start. */
     @Volatile
     var mappings: () -> EditorInputMappings = { EditorInputMappings() }
 
@@ -83,7 +80,6 @@ object EditorShortcuts {
     private fun fixed(id: String, label: String, key: Int, ctrl: Boolean = true, shift: Boolean = false) =
         EditorShortcut(id, label, ShortcutGroup.EDITOR, fixedKey = key, ctrl = ctrl, shift = shift)
 
-    // Fixed (standard) shortcuts.
     val UNDO = fixed("undo", "menu.edit.undo", GLFW.GLFW_KEY_Z)
     val REDO = fixed("redo", "menu.edit.redo", GLFW.GLFW_KEY_Y)
     val REDO_ALT = fixed("redo_alt", "menu.edit.redo", GLFW.GLFW_KEY_Z, shift = true)
@@ -149,7 +145,6 @@ object EditorShortcuts {
 
     private val TOOL_KEYS = setOf(GIZMO_SELECT, GIZMO_TRANSLATE, GIZMO_ROTATE, GIZMO_SCALE)
 
-    /** A tool key and a camera key may share a key: the camera keys only act while the right button is held. */
     private fun toolOverCamera(a: EditorShortcut, b: EditorShortcut) =
         (a in TOOL_KEYS && b.scope == ShortcutScope.CAMERA) || (b in TOOL_KEYS && a.scope == ShortcutScope.CAMERA)
 
@@ -180,7 +175,6 @@ object EditorFocus {
 
     fun isClaimed(combo: KeyCombo): Boolean = combo in current
 
-    /** Called once per frame after every window drew. */
     fun endFrame() {
         current = next.toSet()
         next.clear()
@@ -202,7 +196,6 @@ object KeyNames {
         GLFW.GLFW_KEY_GRAVE_ACCENT to "`",
     )
 
-    /** Modifier keys alone are not shortcuts (they are held for camera moves or combos). */
     val modifiers = setOf(
         GLFW.GLFW_KEY_LEFT_CONTROL, GLFW.GLFW_KEY_RIGHT_CONTROL, GLFW.GLFW_KEY_LEFT_ALT, GLFW.GLFW_KEY_RIGHT_ALT,
         GLFW.GLFW_KEY_LEFT_SUPER, GLFW.GLFW_KEY_RIGHT_SUPER,

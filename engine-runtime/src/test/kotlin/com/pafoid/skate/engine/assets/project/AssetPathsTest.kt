@@ -30,6 +30,7 @@ import com.pafoid.skate.engine.render.material.MaterialSchema
 import com.pafoid.skate.engine.utils.AssetsPacker
 import com.pafoid.skate.engine.utils.AssetsResolver
 import com.pafoid.skate.engine.utils.Atlas
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.serialization.json.Json
@@ -85,12 +86,12 @@ class AssetPathsTest {
                "skyTexture":{"filePath":"C:/p/sky.png","width":2}}"""
         )
         val out = AssetPaths.rewrite(json) { it.removePrefix("C:/p/") }.jsonObject
-        assertEquals("C:/p/x.png", out["name"]!!.jsonPrimitive.content, "not a path key")
-        val c = out["children"]!!.jsonArray[0].jsonObject["components"]!!.jsonArray[0].jsonObject
-        assertEquals("m.obj", c["path"]!!.jsonPrimitive.content)
-        assertEquals(listOf("a.ogg", "b.ogg"), c["clips"]!!.jsonArray.map { it.jsonPrimitive.content })
-        assertEquals("sky.png", out["skyTexture"]!!.jsonObject["filePath"]!!.jsonPrimitive.content)
-        assertEquals(2, out["skyTexture"]!!.jsonObject["width"]!!.jsonPrimitive.content.toInt())
+        assertEquals("C:/p/x.png", out["name"].orFail().jsonPrimitive.content, "not a path key")
+        val c = out["children"].orFail().jsonArray[0].jsonObject["components"].orFail().jsonArray[0].jsonObject
+        assertEquals("m.obj", c["path"].orFail().jsonPrimitive.content)
+        assertEquals(listOf("a.ogg", "b.ogg"), c["clips"].orFail().jsonArray.map { it.jsonPrimitive.content })
+        assertEquals("sky.png", out["skyTexture"].orFail().jsonObject["filePath"].orFail().jsonPrimitive.content)
+        assertEquals(2, out["skyTexture"].orFail().jsonObject["width"].orFail().jsonPrimitive.content.toInt())
     }
 
     @Test
@@ -155,7 +156,7 @@ class AssetPathsTest {
         val loaded = Serializer(paths).decodeFile<Scene>(FileKind.SCENE, File(after, "Scenes/Main.scene").readText())
         val inAfter = { path: String? ->
             assertNotNull(path)
-            val file = File(path!!)
+            val file = File(path.orFail())
             assertTrue(file.isAbsolute && file.isFile && file.startsWith(after.absoluteFile), "$path is not a file in the moved project")
         }
         val board = loaded.children.single()
@@ -173,8 +174,8 @@ class AssetPathsTest {
 
         assertNull(render.resolveMaterialAsset(paths::readText) { Texture(filePath = paths.absolute(it)) })
         inAfter(render.material?.baseColorTexture?.filePath)
-        assertEquals(0.4f, render.material!!.baseColor.y, 1e-6f)
-        assertEquals("controller", paths.readText(animator.controllerPath!!))
+        assertEquals(0.4f, render.material.orFail().baseColor.y, 1e-6f)
+        assertEquals("controller", paths.readText(animator.controllerPath.orFail()))
     }
 
     @Test

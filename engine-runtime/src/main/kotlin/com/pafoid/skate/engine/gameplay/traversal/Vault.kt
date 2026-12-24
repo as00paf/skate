@@ -107,7 +107,6 @@ object VaultPlanner {
                 plantY * sin(HALF_PI * u) to plantZ * u
             } else {
                 val u = (t - plantTime) / (duration - plantTime)
-                // Held over the top, then down: the feet clear the far edge before they drop.
                 plantY * cos(HALF_PI * u * u) to plantZ + (landZ - plantZ) * u
             }
             WarpPoint(t, Vector3f(0f, y, z))
@@ -130,7 +129,6 @@ object VaultPlanner {
         if (forward.lengthSquared() < 1e-8f) return VaultResult(null, VaultRefusal.NO_LANDING)
         forward.normalize()
         val yaw = MotionMath.yawOfDirection(forward)
-        // Right-handed, +Y up: facing +Z, the right hand is toward -X.
         val right = Vector3f(-forward.z, 0f, forward.x)
 
         val authored = authoredPath(tuning, bands).map { p ->

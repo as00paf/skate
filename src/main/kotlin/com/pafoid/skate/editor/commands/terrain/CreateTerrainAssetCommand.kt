@@ -5,10 +5,6 @@ import com.pafoid.skate.editor.commands.ExecutionTrackedCommand
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import java.io.File
 
-/**
- * Creates `<dir>/<name>.skterrain` for a terrain and points the terrain at it, through [create] (the handler wraps
- * `TerrainAssetStore.create` and registers the folder).
- */
 class CreateTerrainAssetCommand(
     private val terrain: TerrainComponent,
     private val create: (TerrainComponent) -> File?,

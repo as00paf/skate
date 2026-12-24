@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.gameplay.currency.ShopService
 import com.pafoid.skate.engine.gameplay.currency.ShopSet
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
@@ -44,7 +45,7 @@ class CurrencyUiTest {
         val hud = CurrencyWidget.create(currency)
         scene.addChild(hud)
         system.init(scene)
-        val list = hud.children.first().getComponent<UIListComponent>()!!
+        val list = hud.children.first().requireComponent<UIListComponent>()
         assertEquals(CurrencyRows.ROW_KEY, list.shownItems.single().key)
 
         currency.add("coin", 50)

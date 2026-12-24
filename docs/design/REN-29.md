@@ -330,10 +330,10 @@ from meshes.
 ### 5.2 Vertex displacement (`wind.glsl`, `ShaderFeature.WIND`)
 
 - **`GRASS` profile:**
-  - Bend: horizontal offset = `wind × stiffness⁻¹ × h²`, where `h` is the vertex's height in the clump (0 root,
-    1 tip; `GrassMeshBuilder` writes it in `aColor.a`).
-  - Flutter: `turbulence × sin(t × 9 + windPhase + x)` at the tips.
-  - Length is kept by lowering the tip as it bends.
+  - Bend: the blade becomes a circular arc of its own length. The angle at height `h` in the clump (0 root, 1 tip;
+    `GrassMeshBuilder` writes it in `aColor.a`) is `2 rad × push / (1 + push) × h`, with
+    `push = wind / 16 × stiffness⁻¹`, so a storm leans the grass over but never stretches it or lays it flat.
+  - Flutter: `turbulence × sin(t × 9 + windPhase + x)` added to the angle.
 - **`TREE` profile:** vertex-colour convention, documented for artists in `docs/vegetation.md` (**new**):
   - Main bend: the whole tree sways around its root by height above the root, normalized by model bounds.
   - Branch: `aColor.r` = branch weight.

@@ -104,7 +104,6 @@ class SceneCreateTest {
 
     @Test
     fun SceneCreate_PlusButton_IsATabButtonNotATab() {
-        // A "+" tab stays selected for a frame after the click, so beginTabItem fired twice per click
         val source = File("src/main/kotlin/com/pafoid/skate/editor/imgui/EditorScenesTabBar.kt").readText()
 
         assertTrue(Regex("""tabItemButton\(\s*Icons\.PLUS""").containsMatchIn(source))

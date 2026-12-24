@@ -13,10 +13,8 @@ data class GraphRect(val x: Float, val y: Float, val w: Float, val h: Float) {
     fun overlaps(o: GraphRect): Boolean = x < o.right && o.x < right && y < o.bottom && o.y < bottom
 }
 
-/** Flow direction: passes left to right (wide bottom dock) or top to bottom (narrow side dock). */
 enum class GraphOrientation { HORIZONTAL, VERTICAL }
 
-/** Sizes in graph units at zoom 1 (the window passes values scaled from its font). */
 data class GraphLayoutStyle(
     val lineHeight: Float = 18f,
     val padding: Float = 8f,
@@ -61,13 +59,8 @@ data class GraphLayout(
     val laneCount: Int,
 )
 
-/**
- * Text widths come from [measure] (ImGui.calcTextSize in the window, a fixed-width stub in tests) and labels from
- * [label] (translation).
- */
 object RenderGraphLayout {
 
-    /** Widest timing text a node shows, used to size every node the same way whatever the numbers are. */
     const val TIMING_TEMPLATE = "GPU 00.00 ms  CPU 00.00 ms"
 
     fun compute(
@@ -124,17 +117,12 @@ object RenderGraphLayout {
         )
     }
 
-    /**
-     * Horizontal unless the window is clearly taller than wide and too narrow for the horizontal graph (available width
-     * under 60 % of the laid-out width).
-     */
     fun chooseOrientation(availableWidth: Float, availableHeight: Float, horizontalWidth: Float): GraphOrientation =
         if (availableHeight > availableWidth && availableWidth < 0.6f * horizontalWidth) GraphOrientation.VERTICAL
         else GraphOrientation.HORIZONTAL
 
     internal data class Link(val from: Int, val to: Int, val resource: String, val inputIndex: Int)
 
-    /** Each read links to the latest earlier pass that writes the resource; reads with no writer get no link. */
     internal fun links(passes: List<PassInfo>): List<Link> = passes.flatMapIndexed { to, pass ->
         pass.reads.mapIndexedNotNull { k, resource ->
             val from = (to - 1 downTo 0).firstOrNull { resource in passes[it].writes } ?: return@mapIndexedNotNull null
@@ -142,10 +130,6 @@ object RenderGraphLayout {
         }
     }
 
-    /**
-     * Lane per link: 0 for neighbouring columns, else the lowest lane whose links do not overlap this one's column span
-     * (greedy interval colouring).
-     */
     internal fun assignLanes(links: List<Link>): List<Int> {
         val lanes = IntArray(links.size)
         val laneSpans = ArrayList<MutableList<IntRange>>()
@@ -161,7 +145,6 @@ object RenderGraphLayout {
         return lanes.toList()
     }
 
-    /** Spans overlap when they share more than an end column (edges meeting at one column use different sides). */
     internal fun overlaps(a: IntRange, b: IntRange): Boolean = a.first < b.last && b.first < a.last
 
     private fun pinRows(pass: PassInfo) = maxOf(pass.reads.size, pass.writes.size)
@@ -211,10 +194,6 @@ object RenderGraphLayout {
     fun resourceKey(resource: String): String = RenderResourceIds.labelKey(resource)
 }
 
-/**
- * Caches the Render Graph layouts: they are recomputed only when the graph version, the expanded passes or the font
- * size change.
- */
 class RenderGraphLayoutCache(private val compute: (GraphOrientation) -> GraphLayout) {
     private var key: List<Any>? = null
     private var horizontal: GraphLayout? = null

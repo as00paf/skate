@@ -7,10 +7,6 @@ import imgui.ImGui
 
 private const val HOLDER = "component.WeaponHolderComponent"
 
-/**
- * WeaponHolderComponent inspector: [WeaponHolderComponent.weapons] as an ordered list with a picker over the weapons
- * the game defines (a missing id is flagged), saved as one undoable field change; the other fields stay generic.
- */
 fun WeaponHolderComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
     val defined = engine.weapons.all.map { it.id }

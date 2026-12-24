@@ -24,12 +24,7 @@ import java.lang.reflect.Type
 import java.util.Collections
 import java.lang.reflect.Array as JArray
 
-/**
- * The generic inspector's widgets for saved fields that are not plain values: lists (add, remove, reorder),
- * `String`-keyed maps and nested `@Serializable` objects, drawn recursively.
- */
 object StructuredFields {
-    /** A long list shows its first rows only (mesh colliders hold thousands of vertices). */
     const val MAX_ROWS = 50
 
     private val keyDrafts = HashMap<String, ImString>()
@@ -120,7 +115,6 @@ object StructuredFields {
             is FieldKind.ArrayOf -> row {
                 ImGui.textDisabled(strings.getString("inspector.array.readonly", if (value == null) 0 else JArray.getLength(value)))
             }
-            // String lists get the shared List<String> editor, which also edits read-only (`emptyList`) lists.
             is FieldKind.ListOf -> if (kind.element == String::class.java) {
                 val current = (value as? List<*>)?.map { it?.toString().orEmpty() }.orEmpty()
                 StringListEditor.draw(engine, id, label, tooltipKey, current)?.let { StringListEdit.apply(value, it) { l -> set(l) } }
@@ -221,7 +215,6 @@ object StructuredFields {
     }
 
     private fun objectRef(engine: Engine, id: String, label: String, tooltipKey: String?, value: String?, set: (String?) -> Unit) {
-        // The field's tooltip on its label: the text field's own tooltip says it takes hierarchy drops.
         MImGui.row(label, id, labelExtra = { tooltipKey?.let { Tooltips.showIfPresent(engine.stringManager, it) } }) {
             val text = ImString(value.orEmpty(), 256)
             if (ImGui.inputText("##value", text)) set(StringFields.valueFor(value, text.get()))

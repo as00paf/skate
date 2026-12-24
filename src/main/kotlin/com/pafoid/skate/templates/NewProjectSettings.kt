@@ -5,17 +5,13 @@ import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.render.rhi.GraphicsBackend
 import java.io.File
 
-/** [copyEngineDefaults], [includeAiFiles] and [versionControl] are creation-time actions the project does not store. */
 data class NewProjectSettings(
     val template: String = TemplateRegistry.DEFAULT_ID,
-    /** 0 is uncapped, else [Project.MIN_TARGET_FPS]..[Project.MAX_TARGET_FPS]. */
     val targetFps: Int = 0,
     val physicsBackend: PhysicsBackend = PhysicsBackend.BULLET,
     val graphicsBackend: GraphicsBackend = GraphicsBackend.DEFAULT,
     val includeAiFiles: Boolean = false,
-    /** Null keeps the engine's splash. */
     val splashImage: File? = null,
-    /** False references the engine defaults instead of copying them (basic shaders are still copied). */
     val copyEngineDefaults: Boolean = true,
     val versionControl: Boolean = false,
 ) {
@@ -27,7 +23,6 @@ data class NewProjectSettings(
         fun isValidSplash(file: File?): Boolean = file == null || (file.isFile && file.extension.lowercase() in SPLASH_EXTENSIONS)
     }
 
-    /** Empty when the settings can create a project. */
     fun problems(): List<String> = buildList {
         if (TemplateRegistry.get(template) == null) {
             add("Unknown template '$template' (available: ${TemplateRegistry.ids().joinToString()})")

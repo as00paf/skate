@@ -2,7 +2,6 @@ package com.pafoid.skate.editor.commands
 
 import com.pafoid.skate.editor.commands.objects.LockToggleCommand
 import com.pafoid.skate.editor.commands.objects.RenameGameObjectCommand
-import com.pafoid.skate.editor.commands.objects.SetGameObjectTagCommand
 import com.pafoid.skate.editor.commands.project.SetPauseMenuEntryShownCommand
 import com.pafoid.skate.editor.commands.project.SetPhysicsRateCommand
 import com.pafoid.skate.editor.commands.project.SetProjectSplashCommand
@@ -95,18 +94,6 @@ class SetValueCommandTest {
         lock.undo()
         assertFalse(go.isLocked)
         assertEquals("Box", go.name)
-    }
-
-    @Test
-    fun GameObjectTag_IsSetAndRestored() {
-        val go = GameObject("Box").apply { tag = "Old" }
-        val command = SetGameObjectTagCommand(go, "New")
-
-        command.execute()
-        assertEquals("New", go.tag)
-        assertEquals("Box", command.getTargetName())
-        command.undo()
-        assertEquals("Old", go.tag)
     }
 
     @Test

@@ -24,17 +24,12 @@ import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 private const val KEY = "component.OceanComponent"
-/** The wave rows and material names are the Water inspector's: same words, one translation. */
 private const val WATER = "component.WaterComponent"
 private val SEA_FIELDS = setOf("seaLevel", "shoreMask", "shoalingDepth", "quadSize", "receiveShadows")
 private val WAVE_FIELDS = setOf("windDrivenWaves")
 private val FLOW_FIELDS = setOf("current")
 private val BUOYANCY_FIELDS = setOf("density", "linearDrag", "angularDrag")
 
-/**
- * Ocean inspector: the draw distance note, the sea fields with a preview of the shore mask, the wave editor (as on
- * Water), the current and a material picker, and buoyancy.
- */
 fun OceanComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
     ImGui.pushID(System.identityHashCode(this))
@@ -158,14 +153,8 @@ internal fun drawDistanceNote(engine: Engine, scene: GameObject?) {
     }
 }
 
-/**
- * The shore mask preview: where the sea is, seen from above (X to the right, Z down), sea cells shaded by depth, land
- * and the inland basins the sea does not reach in sand.
- */
 internal object OceanMaskPreview {
-    /** Cells per side, at most: the mask (8 m cells) is sampled down to this. */
     const val MAX_CELLS = 64
-    /** Largest preview, in pixels. */
     const val MAX_SIZE = 220f
 
     enum class State { OFF, NO_TERRAIN, BUILDING, READY }
@@ -177,7 +166,6 @@ internal object OceanMaskPreview {
         else -> State.BUILDING
     }
 
-    /** The preview cells, row by row (Z), [LAND] or the sea depth as 0 (at the shore) to 1 (the deepest cell). */
     fun cells(mask: OceanMask, n: Int = minOf(mask.side, MAX_CELLS)): FloatArray {
         val out = FloatArray(n * n)
         var deepest = 0f
@@ -200,7 +188,6 @@ internal object OceanMaskPreview {
 
     private fun sample(cell: Int, n: Int, side: Int): Int = (((cell + 0.5f) * side) / n).toInt().coerceIn(0, side - 1)
 
-    // The last mask's cells, so a frame draws without resampling
     private var cachedMask: OceanMask? = null
     private var cachedCells = FloatArray(0)
     private var cachedSea = 0f

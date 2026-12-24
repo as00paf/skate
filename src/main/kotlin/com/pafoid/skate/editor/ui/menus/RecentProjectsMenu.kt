@@ -9,10 +9,6 @@ import com.pafoid.skate.engine.project.Project
 import imgui.ImGui
 import java.io.File
 
-/**
- * The menu under the project name in the menu bar (it replaces the Switch Project window): the recent projects, newest
- * first, each with its folder; picking one opens it. Projects whose file no longer exists are not listed.
- */
 class RecentProjectsMenu(
     private val strings: StringManager,
     private val recentPaths: () -> List<String>,
@@ -23,10 +19,8 @@ class RecentProjectsMenu(
         val opens: Boolean get() = exists && !current
     }
 
-    /** Read when the menu opens, not every frame: each entry reads its project file. */
     private var snapshot: List<Entry> = emptyList()
 
-    /** Call on the button's click, then [render] inside the popup. */
     fun refresh() {
         snapshot = entries(recentPaths(), currentPath(), read)
     }
@@ -71,7 +65,6 @@ class RecentProjectsMenu(
 
         fun entries(paths: List<String>, currentPath: String?, read: (File) -> Project?): List<Entry> {
             val current = currentPath?.let { File(it).absoluteFile }
-            // A missing file (project folder or .skateproject deleted or moved) is skipped; an unreadable one is greyed.
             return paths.map { File(it).absoluteFile }.distinct().filter { it.isFile }.map { file ->
                 val project = read(file)
                 Entry(

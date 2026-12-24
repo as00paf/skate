@@ -79,7 +79,7 @@ class InstanceBatch(
             staging?.let { NativeMemory.free(it) }
             staging = NativeMemory.allocFloats(gpuCapacity * InstancePacking.FLOATS)
         }
-        val s = staging!!
+        val s = checkNotNull(staging) { "No staging buffer for $count instances" }
         s.clear()
         s.put(data, 0, count * InstancePacking.FLOATS)
         s.flip()

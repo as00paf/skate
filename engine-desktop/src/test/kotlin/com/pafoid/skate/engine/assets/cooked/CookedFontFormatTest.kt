@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.render.ui.SdfFont
 import com.pafoid.skate.engine.render.ui.SdfFontData
 import com.pafoid.skate.engine.ui.FontCharset
 import com.pafoid.skate.engine.ui.FontImportSettings
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -55,7 +56,7 @@ class CookedFontFormatTest {
         val font = File(dir, "a.ttf").apply { writeText("font") }
         val baked = File(dir, "a.ttf.sdffont").apply { writeBytes(CookedFontFormat.encode(SdfFont.generate(null, settings))) }
         font.setLastModified(baked.lastModified() - 2000)
-        assertEquals(256, CookedFonts.readFile(font.path)!!.width)
+        assertEquals(256, CookedFonts.readFile(font.path).orFail().width)
         font.setLastModified(baked.lastModified() + 2000)
         assertNull(CookedFonts.readFile(font.path))
     }

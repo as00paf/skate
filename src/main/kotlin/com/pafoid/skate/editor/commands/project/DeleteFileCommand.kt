@@ -73,7 +73,6 @@ class DeleteFileCommand(
         return files.mapNotNull { AssetMeta.read(it)?.guid?.value }.toSet()
     }
 
-    /** A ledger problem never fails the delete: the file is already gone, so the error is only logged. */
     private fun forgetInLedger(ids: Set<String>): List<LedgerEntry> {
         val root = registry?.root ?: return emptyList()
         return try {

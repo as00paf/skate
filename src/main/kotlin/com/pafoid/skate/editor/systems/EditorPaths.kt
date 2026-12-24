@@ -2,7 +2,6 @@ package com.pafoid.skate.editor.systems
 
 import java.io.File
 
-/** Where the editor keeps per-user files, instead of the working directory: */
 object EditorPaths {
     const val OVERRIDE_PROPERTY = "skate.userDataDir"
     const val APP_NAME = "Skate"

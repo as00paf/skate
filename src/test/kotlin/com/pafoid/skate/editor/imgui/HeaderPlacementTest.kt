@@ -4,6 +4,7 @@ import com.pafoid.skate.editor.help.HelpRouter
 import com.pafoid.skate.editor.imgui.DefaultDockLayout.Zone
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.engine.core.StringManager
+import com.pafoid.skate.testing.orFail
 import imgui.ImGui
 import imgui.flag.ImGuiTreeNodeFlags
 import io.mockk.mockk
@@ -109,7 +110,7 @@ class HeaderPlacementTest {
         repeat(3) { frame() }
         withTools.isOpen.set(false)
         repeat(2) { frame() }
-        val (help, _) = WindowHeader.lastDrawn!!
+        val (help, _) = WindowHeader.lastDrawn.orFail()
         val io = ImGui.getIO()
         io.addMousePosEvent((help.minX + help.maxX) / 2f, (help.minY + help.maxY) / 2f)
         frame()
@@ -126,7 +127,7 @@ class HeaderPlacementTest {
     fun DockedWithTools_ButtonsStayOnTheToolsRow() {
         repeat(3) { frame() }
         assertTrue(withTools.firstLineTop > withTools.headerTop, "the tools row is a row")
-        val (help, _) = WindowHeader.lastDrawn!!
+        val (help, _) = WindowHeader.lastDrawn.orFail()
         assertTrue(help.minY < withTools.firstLineTop, "the ? is on the tools row")
         assertTrue(help.minY >= withTools.headerTop - 0.5f)
     }
@@ -142,14 +143,12 @@ class HeaderPlacementTest {
 
     @Test
     fun DockedWithoutTools_ABodyChildWindowDoesNotCoverTheCornerButtons() {
-        // Video to Animation scrolls its body in a child window that fills the content: a child window is a window of
-        // its own, drawn over its parent and taking the mouse there, so the corner buttons must not live under it.
         bare.isOpen.set(false)
         withTools.isOpen.set(false)
         childBody.isOpen.set(true)
         repeat(3) { frame() }
         assertEquals(childBody.headerTop, childBody.firstLineTop, "no row of their own")
-        val (help, clip) = WindowHeader.lastDrawn!!
+        val (help, clip) = WindowHeader.lastDrawn.orFail()
         assertTrue(help.minX >= clip.minX && help.maxX <= clip.maxX && help.minY >= clip.minY && help.maxY <= clip.maxY, "the ? is not clipped")
         click((help.minX + help.maxX) / 2f, (help.minY + help.maxY) / 2f)
         assertEquals(1, helpOpened, "the ? over the child window opened the help")

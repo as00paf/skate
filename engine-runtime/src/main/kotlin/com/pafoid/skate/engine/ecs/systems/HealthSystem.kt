@@ -10,18 +10,32 @@ import com.pafoid.skate.engine.events.HitEvent
 import com.pafoid.skate.engine.gameplay.CharacterBodies
 import com.pafoid.skate.engine.gameplay.combat.DamageMath
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
+import com.pafoid.skate.engine.gameplay.stats.BuiltInStats
 import com.pafoid.skate.engine.getComponent
 import org.joml.Vector3f
+import kotlin.reflect.KClass
 
 /**
  * Damage is applied synchronously in the subscriber: `EventSystem.publish` is synchronous, so the order of hits is the
  * order they were published. Hits on a dead target are ignored.
+ * While the scene runs, the [BuiltInStats.MAX_HEALTH] stat multiplies [HealthComponent.max].
  */
 class HealthSystem(private val events: EventSystem, private val items: ItemDatabase = ItemDatabase()) : System() {
     override val runsInEditMode: Boolean get() = true
 
+    override val runsAfter: List<KClass<out System>> get() = listOf(StatsSystem::class)
+
+    private val withHealth = query(HealthComponent::class)
+
     init {
         events.subscribe<HitEvent> { apply(it) }
+    }
+
+    override fun update(dt: Float) {
+        if (!scene.isRunning || scene.isPaused) return
+        withHealth.forEach { go ->
+            go.getComponent<HealthComponent>()?.scaleMax(BuiltInStats.factor(go, BuiltInStats.MAX_HEALTH))
+        }
     }
 
     private fun apply(hit: HitEvent) {

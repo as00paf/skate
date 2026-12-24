@@ -7,10 +7,8 @@ import imgui.ImGuiIO
 import imgui.ImGuiStyle
 import org.joml.Vector4f
 
-/** Pixel size of ImGui's default font, the editor's text font. */
 const val BASE_FONT_SIZE = 13f
 
-/** Pixel size of the icon font merged into it: icon glyphs are taller than a text line. */
 const val ICON_FONT_SIZE = 14f
 
 const val ICON_ADVANCE = 18f
@@ -45,7 +43,6 @@ private fun ImGuiIO.loadFonts(addIcons: (ImFontAtlas, ImFontConfig) -> Unit) {
     fontConfig.destroy()
 }
 
-/** ImGui's default font has no U+2026 and draws `?` for it; truncated paths and "Open…" labels use it. */
 private fun mergeTextGlyphs(fontAtlas: ImFontAtlas, fontConfig: ImFontConfig) {
     val bytes = ImFontConfig::class.java.getResourceAsStream(Assets.Fonts.TEXT_GLYPHS_FILE)?.readAllBytes() ?: return
     fontConfig.glyphMinAdvanceX = 0f

@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.components.ClimbKind
 import com.pafoid.skate.engine.ecs.components.ClimbableComponent
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -62,8 +63,8 @@ class TraversalClimbTest {
         val c = TraversalComponent()
         val b = SlidingBody(Vector3f(0f, 0f, 0.6f), Vector3f(0f, 0f, 1.5f))
         step.update(c, b, input(b, move = north), dt)
-        val move = c.move!!
-        val top = MoveClips.STEP_UP.window(MoveClips.TOP)!!
+        val move = c.move.orFail()
+        val top = MoveClips.STEP_UP.window(MoveClips.TOP).orFail()
         assertTrue(move.at(top.end).distance(Vector3f(0f, 0.35f, 1f + c.climbTuning.stepInset)) < 0.03f, "the window ends on the target: ${move.at(top.end)}")
         move.path.filter { it.time > top.end }.forEach { assertEquals(0.35f, it.position.y, 0.01f) }
         assertEquals(0f, move.at(0f).y, 1e-5f, "starts at the feet")
@@ -86,7 +87,6 @@ class TraversalClimbTest {
         assertEquals(TraversalEvent.NONE, at(), "lower than Step Up Min Height: walked over")
 
         world.boxes.removeLast()
-        // Two 0.15 m risers: the sensor sees 0.3 m ahead, but it is a flight of stairs.
         world.box("Stair 1", Vector3f(-1f, 0f, 1f), Vector3f(1f, 0.15f, 3f))
         world.box("Stair 2", Vector3f(-1f, 0.15f, 1.3f), Vector3f(1f, 0.3f, 3f))
         val c = TraversalComponent()
@@ -121,11 +121,11 @@ class TraversalClimbTest {
         assertEquals(TraversalEvent.STARTED, step.update(c, b, input(b, jump = true), dt), "refusal: ${c.lastClimbRefusal}")
         assertEquals(TraversalState.WALL_RUN, c.state)
         assertEquals("wall_run_climb", c.animationOf(c.poseName))
-        val hold = c.hold!!
+        val hold = c.hold.orFail()
         assertEquals(2f, hold.leftHand(c.ledgeTuning).y, 1e-4f, "the hands' goals are on the edge")
         val clip = MoveClips.WALL_RUN
-        val ledge = clip.window(MoveClips.LEDGE)!!
-        val atLedge = c.move!!.at(ledge.end)
+        val ledge = clip.window(MoveClips.LEDGE).orFail()
+        val atLedge = c.move.orFail().at(ledge.end)
         assertTrue(atLedge.z < 3f && atLedge.y > 0.5f, "the hands catch the edge from in front of the wall: $atLedge")
         val events = play(c, b, 300)
         assertEquals(TraversalEvent.FINISHED, events.last())
@@ -256,14 +256,13 @@ class TraversalClimbTest {
         val c = TraversalComponent()
         val b = startClimb(c)
         play(c, b, 60, move = north)
-        val goals = ClimbPlanner.goals(c.climbHold!!, c.climbTuning, world, -1, null).associateBy { it.name }
+        val goals = ClimbPlanner.goals(c.climbHold.orFail(), c.climbTuning, world, -1, null).associateBy { it.name }
         assertEquals(setOf(TraversalGoals.LEFT_HAND, TraversalGoals.RIGHT_HAND, TraversalGoals.LEFT_FOOT, TraversalGoals.RIGHT_FOOT), goals.keys)
         goals.values.forEach {
             assertEquals(1f, it.weight)
             assertEquals(0.95f, it.position.z, 1e-3f, "${it.name} on the face")
         }
         assertEquals(b.position.y + c.climbTuning.handHeight, goals.getValue(TraversalGoals.LEFT_HAND).position.y, 1e-4f)
-        // Facing +Z, the left is +X.
         assertTrue(goals.getValue(TraversalGoals.LEFT_HAND).position.x > goals.getValue(TraversalGoals.RIGHT_HAND).position.x)
     }
 
@@ -309,7 +308,6 @@ class TraversalClimbTest {
             .forEach { assertTrue(c.animationOf(it.name) != null, "$it") }
         TraversalComponent.UNCLIPPED.forEach { assertNull(c.animationOf(it), "$it waits for its clip") }
         listOf(TraversalComponent.SHIMMY_LEFT, TraversalComponent.WALL_CLIMB_DOWN).forEach { assertTrue(c.animationOf(it) != null, it) }
-        // An older scene holds only the first five clips: the newer moves still find theirs.
         val old = TraversalComponent(animations = mapOf("VAULT" to "my_vault"))
         assertEquals("my_vault", old.animationOf("VAULT"))
         assertEquals("ladder", old.animationOf("LADDER"))

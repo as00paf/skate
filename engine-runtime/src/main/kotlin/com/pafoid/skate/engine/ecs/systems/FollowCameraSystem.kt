@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
+import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.SwimComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.environment.WaterQueries
@@ -16,12 +17,14 @@ import com.pafoid.skate.engine.events.Collision
 import com.pafoid.skate.engine.gameplay.CharacterBodies
 import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.gameplay.camera.CameraSettings
+import com.pafoid.skate.engine.gameplay.camera.ChaseView
 import com.pafoid.skate.engine.gameplay.camera.FollowCameraRig
 import com.pafoid.skate.engine.gameplay.camera.FollowCameraSettings
 import com.pafoid.skate.engine.gameplay.camera.FollowTarget
 import com.pafoid.skate.engine.gameplay.camera.SphereProbe
 import com.pafoid.skate.engine.gameplay.camera.StaticCeilings
 import com.pafoid.skate.engine.gameplay.camera.WaterSurface
+import com.pafoid.skate.engine.gameplay.combat.isCorpse
 import com.pafoid.skate.engine.gameplay.swim.SwimState
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
@@ -82,10 +85,15 @@ class FollowCameraSystem(
             val settings = ComponentSettings.of(camera, FOLLOW_CAMERA_RUNTIME_FIELDS)
             val edited = camera.state.settings.let { it != null && it != settings }
             camera.state.settings = settings
-            if (!running) camera.state.initialized = false // the next Play snaps
+            if (!running) { // the next Play snaps
+                camera.state.initialized = false
+                camera.state.speedShare = 0f
+                camera.state.scriptFov = Float.NaN
+                camera.state.yawOffset = 0f
+            }
             if (!camera.enabled) return@forEach
             val player = if (running) playerSettings() else CameraSettings.DEFAULT
-            applyFov(go, camera, player)
+            applyFov(go, camera, player, running)
             val settingsChanged = camera.state.initialized && camera.state.cameraSettings != player
             if (!running && !edited) return@forEach
             if (paused && !edited && !settingsChanged) return@forEach
@@ -119,22 +127,37 @@ private class BodyProbe(
 
 private val FOLLOW_CAMERA_RUNTIME_FIELDS = setOf("state")
 
+/** Makes [change] without the snap of an inspector edit: the camera eases to its new settings. */
+internal fun FollowCameraComponent.changeSmoothly(change: FollowCameraComponent.() -> Unit) {
+    change()
+    if (state.settings != null) state.settings = ComponentSettings.of(this, FOLLOW_CAMERA_RUNTIME_FIELDS)
+}
+
 /**
- * The player's FOV on the camera object. Going back to "scene" (or out of Play) puts the authored FOV back once; with
- * no FOV setting the lens is left alone, so an inspector or cutscene edit of it still shows.
+ * The player's FOV on the camera object, widened by a script's FOV and the camera's speed FOV while [running].
+ * Without any of them, or out of Play, the authored FOV is put back once and the lens is left alone: an inspector or
+ * cutscene edit of it shows.
  */
-internal fun applyFov(go: GameObject, camera: FollowCameraComponent, settings: CameraSettings) {
+internal fun applyFov(go: GameObject, camera: FollowCameraComponent, settings: CameraSettings, running: Boolean) {
     val lens = go.getComponent<CameraComponent>() ?: return
     val state = camera.state
-    val fov = settings.fov
-    if (fov != null) {
+    val scripted = running && !state.scriptFov.isNaN()
+    val widens = running && camera.speedFov > 0f
+    if (settings.fov != null || scripted || widens) {
         if (state.authoredFov.isNaN()) state.authoredFov = lens.fov
-        lens.fov = fov
+        val fov = settings.fov ?: state.authoredFov
+        val byScript = if (scripted) state.scriptFov - state.authoredFov else 0f
+        val bySpeed = if (widens) camera.speedFov * state.speedShare else 0f
+        lens.fov = ChaseView.widened(fov, state.authoredFov, byScript + bySpeed)
     } else if (!state.authoredFov.isNaN()) {
         lens.fov = state.authoredFov
         state.authoredFov = Float.NaN
     }
 }
+
+/** Zero while kinematic, as [CharacterBodies.velocity]. */
+private fun turnRate(body: IPhysicsBody3D): Float =
+    if (body is RigidBody3D && body.rawBody?.isKinematic == true) 0f else body.angularVelocity.y
 
 fun followTarget(target: GameObject): FollowTarget {
     val transform = target.getComponent<Transform>()
@@ -151,5 +174,7 @@ fun followTarget(target: GameObject): FollowTarget {
         swimming = swim != null,
         underwater = swim?.state?.let { it.underwater || it == SwimState.DIVE_IN } == true,
         headOut = swim?.state?.let { !it.underwater && it != SwimState.DIVE_IN },
+        dead = isCorpse(target),
+        turnRate = body?.let(::turnRate) ?: 0f,
     )
 }

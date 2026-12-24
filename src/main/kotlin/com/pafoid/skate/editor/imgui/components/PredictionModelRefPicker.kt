@@ -4,10 +4,6 @@ import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.net.PredictionModels
 import imgui.ImGui
 
-/**
- * The picker half of a prediction model reference: a combo listing the ids registered in [PredictionModels], and an
- * "unknown model" flag.
- */
 object PredictionModelRefPicker {
 
     fun combo(engine: Engine, id: String, current: String?, onPick: (String?) -> Unit) {

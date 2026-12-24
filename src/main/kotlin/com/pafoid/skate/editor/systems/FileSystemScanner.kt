@@ -56,12 +56,10 @@ class FileSystemScanner(
             emptyList()
         }
 
-        // Pre-compute folder size from children (avoids File.length on every access)
         val computedSize = if (file.isFile) file.length() else children.sumOf { it.computedSize }
 
         return FileSystemItem(file, type, isFav, children, file.absolutePath, computedSize)
     }
-
 
     private fun shouldScanDirectory(dir: File): Boolean {
         return dir.name !in PROJECT_SCAN_SKIP_NAMES
@@ -106,7 +104,6 @@ val PROJECT_SCAN_SKIP_NAMES = setOf(
     "out", ".vscode", ".settings", "target"
 )
 
-/** Where favorites lived before they moved into the project's hidden editor folder; still read once. */
 private const val LEGACY_FAVORITES_FILE = ".favorites.json"
 
 fun favoritesFile(projectDir: File): File = File(projectDir, "${EditorCameraMemory.DIR}/favorites.json")

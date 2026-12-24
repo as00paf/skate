@@ -40,7 +40,10 @@ data class SkateIntent(
             )
         }
 
-        /** Call it every frame, on foot too, so a key already held when the rider steps on is not taken for a new ollie. */
+        /**
+         * Call it every frame, on foot too, so a key already held when the rider steps on is not taken for a new ollie.
+         * The character's own move pushes and brakes like the Buttons stick.
+         */
         fun read(
             input: CharacterInput,
             tuning: InputTuning,
@@ -49,7 +52,6 @@ data class SkateIntent(
             tricks: SkateTrickInput.Frame = SkateTrickInput.Frame(),
         ): SkateIntent {
             val actions = input.actions
-            // The character's own move pushes and brakes like the Buttons stick.
             val stick = if (scheme.stickPushBrake && !input.digitalMove) move else input.move
             val length = stick.length().let { if (it.isNaN()) 0f else it }
             val stickActive = length > tuning.moveDeadZone

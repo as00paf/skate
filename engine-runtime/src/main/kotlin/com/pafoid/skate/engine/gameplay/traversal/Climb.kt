@@ -105,7 +105,10 @@ object ClimbPlanner {
         return Plan(ClipMove(pinAfterWindows(path, clip, target.y), clip.duration, Vector3f(dir).mul(speed.coerceAtLeast(0f))), null)
     }
 
-    /** The "ledge" window puts the body where [clip]'s hands catch the edge; the feet end [LedgeTuning.climbInset] onto the top. */
+    /**
+     * The "ledge" window puts the body where [clip]'s hands catch the edge; the feet end [LedgeTuning.climbInset] onto
+     * the top. [clip]'s own edge is where it stands at the end of "top", less the inset; "ledge" keeps its place to it.
+     */
     fun wallRun(
         feet: Vector3f, edge: Vector3f, wallNormal: Vector3f, obstacle: GameObject?, clip: MoveClip, tuning: ClimbTuning,
         body: LedgeTuning, queries: ScenePhysicsQueries, layerMask: Int, exclude: IPhysicsBody3D?,
@@ -123,7 +126,6 @@ object ClimbPlanner {
         val top = clip.window(MoveClips.TOP)
         val ledge = clip.window(MoveClips.LEDGE)
         if (top != null && ledge != null) {
-            // The clip's own edge: where it stands at the end of "top", less the inset; "ledge" keeps its place to it.
             val authoredEdge = clip.at(top.end).sub(0f, 0f, body.climbInset)
             val offset = clip.at(ledge.end).sub(authoredEdge).rotateY(yaw)
             targets[MoveClips.LEDGE] = Vector3f(edge).add(offset)

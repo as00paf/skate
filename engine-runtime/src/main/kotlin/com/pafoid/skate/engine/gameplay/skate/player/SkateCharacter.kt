@@ -134,7 +134,11 @@ class SkateCharacter(
         skate.mountRequest = request
     }
 
-    /** `SkateStateSystem`'s work. On a slow surface below walking speed the skater steps off the board, no bail. */
+    /**
+     * `SkateStateSystem`'s work. On a slow surface below walking speed the skater steps off the board, no bail. Deep
+     * snow slows walking. On a soft ground the riding skater and its board sit lower; on foot only the feet sink, as
+     * the deck lock holds them on the board.
+     */
     fun advance(input: CharacterInput, dt: Float): CharacterMotion {
         val surface = skate.responseSurface
         val tuning = skate.surfaceResponse
@@ -150,11 +154,9 @@ class SkateCharacter(
             MountRequest.DISMOUNT -> mounted = false
             MountRequest.NONE -> {}
         }
-        // Deep snow slows walking; a soft ground lets the riding skater and its board sit lower.
         locomotion.speedScale = SkateSurfaceResponse.walkScale(surface, tuning)
         val sink = SkateSurfaceResponse.sink(surface, tuning)
         rider.sinkDepth = if (mounted) sink else 0f
-        // On foot the feet go into sand, snow and mud; on the board the deck lock holds them.
         footIk?.sinkDepth = if (mounted) 0f else sink
         val motion = if (mounted) steps.get().update(skate, combo, input, dt) else walks.get().update(locomotion, input, dt)
         if (skate.ollie) skate.popFlick.play(skate.tricks.popFlick) else skate.popFlick.advance(dt)

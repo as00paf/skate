@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.terrain
 
+import java.util.stream.Collectors
 import java.util.stream.IntStream
 import kotlin.math.acos
 
@@ -82,9 +83,9 @@ object TerrainChunkBuilder {
     /** In (cz, cx) order. */
     fun buildAll(generator: TerrainGenerator, parallel: Boolean = true): List<TerrainChunkData> {
         val n = generator.layout.chunksPerSide
-        val out = arrayOfNulls<TerrainChunkData>(n * n)
         val range = IntStream.range(0, n * n)
-        (if (parallel) range.parallel() else range).forEach { k -> out[k] = build(generator, k % n, k / n) }
-        return out.map { it!! }
+        return (if (parallel) range.parallel() else range)
+            .mapToObj { k -> build(generator, k % n, k / n) }
+            .collect(Collectors.toList())
     }
 }

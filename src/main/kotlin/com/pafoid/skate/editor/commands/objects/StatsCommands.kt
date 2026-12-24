@@ -7,7 +7,6 @@ import com.pafoid.skate.engine.gameplay.stats.StatEntry
 import com.pafoid.skate.engine.gameplay.stats.StatModifier
 import com.pafoid.skate.engine.gameplay.stats.StatModifierHandle
 
-/** Writes the stat [entry] into the component's definitions (replacing the line of the same name, else appending). */
 class SetStatCommand(private val component: StatsComponent, private val entry: StatEntry) : Command {
     private val before = component.stats.toList()
     private val after = before.toMutableList().also { lines ->
@@ -33,7 +32,6 @@ class SetStatCommand(private val component: StatsComponent, private val entry: S
     }
 }
 
-/** Adds [modifier] to the component's live stats; undo removes it. Live state, not saved with the scene. */
 class AddStatModifierCommand(
     private val component: StatsComponent,
     private val modifier: StatModifier,
@@ -54,7 +52,6 @@ class AddStatModifierCommand(
     override fun getTargetName(): String = modifier.stat
 }
 
-/** Removes the live modifiers whose source is [source]; undo puts them back. */
 class RemoveStatModifiersCommand(
     private val component: StatsComponent,
     private val source: String,

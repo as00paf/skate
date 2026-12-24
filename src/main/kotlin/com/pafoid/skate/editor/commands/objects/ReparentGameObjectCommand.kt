@@ -24,10 +24,6 @@ class ReparentGameObjectCommand(
     override fun getTargetName(): String? = gameObject.name
 
     companion object {
-        /**
-         * False when the move would do nothing ([newParent] is already the parent) or create a cycle
-         * ([newParent] is the object itself or one of its descendants).
-         */
         fun isValid(gameObject: GameObject, newParent: GameObject): Boolean =
             newParent !== gameObject && newParent !== gameObject.parent && gameObject !in newParent.ancestors()
     }

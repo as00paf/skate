@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.animation.retarget.HumanoidBone
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.loaders.AnimationLoader
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -18,25 +19,31 @@ import java.io.File
 import kotlin.math.abs
 
 class ParkourClipsTest {
-    private val SOURCE_FILE = File(EngineDefaults.REPO_ASSETS_DIR, EngineDefaults.logicalPath(ParkourClips.SOURCE)!!).path
+    private val sourceFile =
+        File(EngineDefaults.REPO_ASSETS_DIR, EngineDefaults.logicalPath(ParkourClips.SOURCE).orFail()).path
 
-    private val james = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel("assets/Models/james.glb").skeleton!!
+    private val james = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true))
+        .loadModel("assets/Models/james.glb").skeleton.orFail()
 
     private fun shipped(spec: ParkourClips.Spec) =
-        SkAnimFormat.decode(File(EngineDefaults.REPO_ASSETS_DIR, EngineDefaults.logicalPath(ParkourClips.reference(spec))!!).readText())
+        EngineDefaults.logicalPath(ParkourClips.reference(spec)).orFail()
+            .let { SkAnimFormat.decode(File(EngineDefaults.REPO_ASSETS_DIR, it).readText()) }
 
     private fun rootMove(spec: ParkourClips.Spec): RootDelta {
         val clip = SkAnimFormat.toAnimation(shipped(spec), spec.file)
-        val root = RootBone.resolve(james)!!
-        return RootMotion.extract(RootTrack.of(clip, root.name)!!, root, RootMotionSettings(enabled = true, vertical = true), 0f, clip.duration, false, RootDelta())
+        val root = RootBone.resolve(james).orFail()
+        val track = RootTrack.of(clip, root.name).orFail()
+        val settings = RootMotionSettings(enabled = true, vertical = true)
+        return RootMotion.extract(track, root, settings, 0f, clip.duration, false, RootDelta())
     }
 
     @Test
     fun SourceFile_HasEveryClipInOrder_OnAHumanoidRig() {
-        val animations = AnimationLoader().loadAnimations(SOURCE_FILE)
+        val animations = AnimationLoader().loadAnimations(sourceFile)
         assertEquals(ParkourClips.SPECS.map { it.seconds }, animations.map { Math.round(it.duration * 1000f) / 1000f }, "clips in the script's order")
         assertTrue(animations.all { it.rootOffsetsBone == "Hips" }, "the root movement is on the hips")
-        val skeleton = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel(SOURCE_FILE).skeleton!!
+        val skeleton = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true))
+            .loadModel(sourceFile).skeleton.orFail()
         val slots = skeleton.getAllBones().mapNotNull { HumanoidBone.fromName(it.name) }.toSet()
         assertEquals(emptySet<HumanoidBone>(), HumanoidBone.entries.toSet() - slots, "every humanoid bone maps")
     }
@@ -83,8 +90,9 @@ class ParkourClipsTest {
     /** Catches a rig change: the shipped clips must be the build of the committed source onto the current James. */
     @Test
     fun ShippedClips_AreTheBuildOfTheSource_OnTheCurrentJames() {
-        val source = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel(SOURCE_FILE).skeleton!!
-        val built = ParkourClipBuild.build(AnimationLoader().loadAnimations(SOURCE_FILE), source, james)
+        val source = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true))
+            .loadModel(sourceFile).skeleton.orFail()
+        val built = ParkourClipBuild.build(AnimationLoader().loadAnimations(sourceFile), source, james)
         for ((spec, clip) in ParkourClips.SPECS.zip(built)) {
             assertEquals(SkAnimFormat.decode(SkAnimFormat.encode(clip)), shipped(spec), "${spec.file} is stale: rebuild it")
         }

@@ -19,6 +19,7 @@ import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemDef
 import com.pafoid.skate.engine.gameplay.items.ItemSets
 import com.pafoid.skate.engine.gameplay.items.ItemStack
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
@@ -67,17 +68,17 @@ class ItemComponentInspectorsTest {
         assertFalse(ItemComponentEdits.setSlot(inventory, 1, "ghost", items), "unknown item")
         assertFalse(ItemComponentEdits.setSlot(inventory, 3, "coin", items), "past the capacity")
         assertEquals(listOf("coin", null, "board"), inventory.slots.map { it?.itemId })
-        assertEquals(50, inventory.slots[2]!!.durability, "a new item is at full durability")
+        assertEquals(50, inventory.slots[2].orFail().durability, "a new item is at full durability")
         assertSame(list, inventory.slots, "edited in place: the Inventory view keeps working")
 
         ItemComponentEdits.setCount(inventory, 0, 500, items)
-        assertEquals(99, inventory.slots[0]!!.count)
+        assertEquals(99, inventory.slots[0].orFail().count)
         ItemComponentEdits.setCount(inventory, 2, 5, items)
-        assertEquals(1, inventory.slots[2]!!.count, "not stackable")
+        assertEquals(1, inventory.slots[2].orFail().count, "not stackable")
         ItemComponentEdits.setDurability(inventory, 2, 80, items)
-        assertEquals(50, inventory.slots[2]!!.durability)
+        assertEquals(50, inventory.slots[2].orFail().durability)
         ItemComponentEdits.setDurability(inventory, 0, 3, items)
-        assertNull(inventory.slots[0]!!.durability, "coins never wear out")
+        assertNull(inventory.slots[0].orFail().durability, "coins never wear out")
 
         ItemComponentEdits.setSlot(inventory, 0, null, items)
         assertNull(inventory.slots[0])
@@ -172,6 +173,6 @@ class ItemComponentInspectorsTest {
             "component.InventoryComponent.slots", "component.InventoryComponent.slots.slot", "component.InventoryComponent.slots.count",
             "component.InventoryComponent.slots.durability", "component.EquipmentComponent.equipped", "inspector.item.missing")
         assertEquals(emptyList<String>(), keys.filterNot { it in requested }, "not drawn")
-        assertEquals(2, inventory.slots[0]!!.count, "drawing changes nothing")
+        assertEquals(2, inventory.slots[0].orFail().count, "drawing changes nothing")
     }
 }

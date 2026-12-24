@@ -94,7 +94,6 @@ class SkyDomeRenderer(private val shader: Shader, private val loader: VAOLoader)
         val dayNightComponent = scene.getComponent<DayNightCycleComponent>()
         val sun = SceneSun.of(scene)
 
-        // The IBL probe uses the same angle
         modelMatrix.identity().translation(cameraPosition)
         modelMatrix.rotateY(EnvironmentProbe.skyRotation(environmentComponent, dayNightComponent))
 
@@ -106,12 +105,10 @@ class SkyDomeRenderer(private val shader: Shader, private val loader: VAOLoader)
         shader.uploadVec3f(Uniforms.SKY_TINT, environmentComponent.skyTint)
         shader.uploadFloat(Uniforms.SKY_EXPOSURE, environmentComponent.skyExposure)
 
-        // Evaluated at the far plane along each view ray
         FogUniforms.upload(shader, environmentComponent)
         shader.uploadFloat(Uniforms.FOG_SKY_DISTANCE, camera.farPlane)
         shader.uploadVec3f(Uniforms.CAMERA_POSITION, cameraPosition)
 
-        // Wraps around horizontally, clamps at the poles
         val sky = hdriTexture?.rhi
         val input = sphere.input
         if (sky != null && input != null) {

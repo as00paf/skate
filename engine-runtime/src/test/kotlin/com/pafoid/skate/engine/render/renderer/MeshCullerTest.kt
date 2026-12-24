@@ -43,7 +43,6 @@ class MeshCullerTest {
 
     @Test
     fun `a mesh straddling the frustum edge is drawn`() {
-        // At 10 m the half-width is ~10.3 m; the cube's sphere (radius ~0.87) reaches across it
         assertTrue(culler().isVisible(cube, at(10.8f, 0f, -10f), skinned = false))
     }
 

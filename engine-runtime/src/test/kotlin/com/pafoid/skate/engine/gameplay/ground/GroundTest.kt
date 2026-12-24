@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.gameplay.ground
 
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -34,25 +35,24 @@ private class FakeWorld(
 class GroundMathTest {
     @Test
     fun GroundMath_NormalOfFlatPlaneIsUp() {
-        val n = GroundMath.normalFromPoints(Vector3f(0f, 0f, 0f), Vector3f(1f, 0f, 0f), Vector3f(0f, 0f, 1f))!!
+        val n = GroundMath.normalFromPoints(Vector3f(0f, 0f, 0f), Vector3f(1f, 0f, 0f), Vector3f(0f, 0f, 1f)).orFail()
         assertEquals(1f, n.y, 1e-5f)
         assertEquals(0f, GroundMath.slopeDegrees(n), 1e-3f)
     }
 
     @Test
     fun GroundMath_NormalIsFlippedUpAndDegenerateReturnsNull() {
-        val n = GroundMath.normalFromPoints(Vector3f(0f, 0f, 0f), Vector3f(0f, 0f, 1f), Vector3f(1f, 0f, 0f))!!
+        val n = GroundMath.normalFromPoints(Vector3f(0f, 0f, 0f), Vector3f(0f, 0f, 1f), Vector3f(1f, 0f, 0f)).orFail()
         assertTrue(n.y > 0f)
         assertNull(GroundMath.normalFromPoints(Vector3f(), Vector3f(1f, 0f, 0f), Vector3f(2f, 0f, 0f)))
     }
 
     @Test
     fun GroundMath_VerticalOnSlopeFollowsSurface() {
-        // 45 degree slope rising along +x: the normal tilts toward -x.
         val n = Vector3f(-1f, 1f, 0f).normalize()
-        assertEquals(1f, GroundMath.verticalOnSlope(1f, 0f, n), 1e-5f) // uphill climbs
-        assertEquals(-1f, GroundMath.verticalOnSlope(-1f, 0f, n), 1e-5f) // downhill descends
-        assertEquals(0f, GroundMath.verticalOnSlope(0f, 1f, n), 1e-5f) // across the slope stays level
+        assertEquals(1f, GroundMath.verticalOnSlope(1f, 0f, n), 1e-5f)
+        assertEquals(-1f, GroundMath.verticalOnSlope(-1f, 0f, n), 1e-5f)
+        assertEquals(0f, GroundMath.verticalOnSlope(0f, 1f, n), 1e-5f)
         assertEquals(0f, GroundMath.verticalOnSlope(1f, 0f, Vector3f(1f, 0f, 0f)))
     }
 
@@ -121,7 +121,7 @@ class GroundDetectorTest {
     fun GroundDetector_FindsClimbableStepAhead() {
         val step = GroundDetector(config, FakeWorld(walls = listOf(FakeWorld.Wall(0.2f, 5f, 0.2f)))).findStep(feet, 1f, 0f)
         assertNotNull(step)
-        assertEquals(0.2f, step!!, 0.02f)
+        assertEquals(0.2f, step.orFail(), 0.02f)
     }
 
     @Test
@@ -161,13 +161,13 @@ class GroundMotionTest {
     @Test
     fun GroundMotion_MovingFollowsSlope() {
         val slope = GroundInfo(true, 0f, Vector3f(-1f, 1f, 0f).normalize(), 45f, grounded = true, walkable = true)
-        assertEquals(2f, vy(ground = slope, vx = 2f)!!, 1e-4f)
+        assertEquals(2f, vy(ground = slope, vx = 2f).orFail(), 1e-4f)
     }
 
     @Test
     fun GroundMotion_StepClimbsAndRespectsToggle() {
-        assertEquals(0.05f / dt, vy(step = 0.05f)!!, 1e-3f)
-        assertEquals(config.maxSnapSpeed, vy(step = 0.2f)!!, 1e-3f)
+        assertEquals(0.05f / dt, vy(step = 0.05f).orFail(), 1e-3f)
+        assertEquals(config.maxSnapSpeed, vy(step = 0.2f).orFail(), 1e-3f)
         val off = GroundMotion.verticalVelocity(config.copy(stepUp = false), standing, 0.2f, true, 0f, 0f, 0f, false, dt)
         assertNull(off)
     }
@@ -175,7 +175,7 @@ class GroundMotionTest {
     @Test
     fun GroundMotion_SnapsDownOnlyWhenRecentlyGrounded() {
         val gap = GroundInfo(found = true, distance = 0.1f, grounded = false, walkable = true)
-        assertTrue(vy(ground = gap, wasGrounded = true)!! < 0f)
+        assertTrue(vy(ground = gap, wasGrounded = true).orFail() < 0f)
         assertNull(vy(ground = gap, wasGrounded = false))
         assertNull(GroundMotion.verticalVelocity(config.copy(snapToGround = false), gap, null, true, 0f, 0f, 0f, false, dt))
     }

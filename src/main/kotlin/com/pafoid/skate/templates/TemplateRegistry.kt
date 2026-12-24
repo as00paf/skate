@@ -1,6 +1,5 @@
 package com.pafoid.skate.templates
 
-/** No reflection or plugin discovery: a new template is a new entry here. */
 object TemplateRegistry {
     const val DEFAULT_ID = SkateGameTemplate.ID
 
@@ -16,7 +15,6 @@ object TemplateRegistry {
         FpsArenaTemplate,
     )
 
-    /** Kept from the older sample builders, so existing scripts and docs keep working. */
     val sampleNames: Map<String, String> = linkedMapOf(
         FeatureShowcaseTemplate.ID to "FeatureShowcase",
         MarbleRunTemplate.ID to "MarbleRun",
