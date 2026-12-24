@@ -58,12 +58,10 @@ class GroundMathTest {
     }
 
     @Test
-    fun GroundMath_SnapAndStepVelocitiesAreCapped() {
+    fun GroundMath_SnapVelocityIsCapped() {
         assertEquals(-5f, GroundMath.snapVelocity(0.05f, 0.01f, 6f), 1e-4f)
         assertEquals(-6f, GroundMath.snapVelocity(1f, 0.01f, 6f))
         assertEquals(0f, GroundMath.snapVelocity(-0.1f, 0.01f, 6f))
-        assertEquals(6f, GroundMath.stepVelocity(1f, 0.01f, 6f))
-        assertEquals(0f, GroundMath.stepVelocity(0.2f, 0f, 6f))
     }
 
     @Test
@@ -122,12 +120,13 @@ class GroundDetectorTest {
     fun GroundDetector_FindsClimbableStepAhead() {
         val step = GroundDetector(config, FakeWorld(walls = listOf(FakeWorld.Wall(0.2f, 5f, 0.2f)))).findStep(feet, 1f, 0f)
         assertNotNull(step)
-        assertEquals(0.2f, step.orFail(), 0.02f)
+        assertEquals(0.2f, step.orFail().height, 0.02f)
+        assertEquals(0.2f, step.orFail().distance, 0.02f)
     }
 
     @Test
     fun GroundDetector_ARampAheadIsNotAStep_AnUprightFaceIs() {
-        fun ramp(deg: Double): Float? {
+        fun ramp(deg: Double): StepAhead? {
             val slope = tan(Math.toRadians(deg)).toFloat()
             val world = FakeWorld(height = { x, _ -> minOf(0.2f, (x - 0.1f) * slope) })
             return GroundDetector(config, world).findStep(feet, 1f, 0f)
@@ -163,16 +162,13 @@ class GroundMotionTest {
 
     private fun vy(
         ground: GroundInfo = standing,
-        step: Float? = null,
         wasGrounded: Boolean = true,
         currentVy: Float = 0f,
         vx: Float = 0f,
-        jumping: Boolean = false,
-    ) = GroundMotion.verticalVelocity(config, ground, step, wasGrounded, currentVy, vx, 0f, jumping, dt)
+    ) = GroundMotion.verticalVelocity(config, ground, wasGrounded, Vector3f(vx, currentVy, 0f), dt)
 
     @Test
-    fun GroundMotion_JumpingOrRisingLeavesPhysicsAlone() {
-        assertNull(vy(jumping = true))
+    fun GroundMotion_RisingLeavesPhysicsAlone() {
         assertNull(vy(currentVy = 3f))
     }
 
@@ -190,19 +186,11 @@ class GroundMotionTest {
     }
 
     @Test
-    fun GroundMotion_StepClimbsAndRespectsToggle() {
-        assertEquals(0.05f / dt, vy(step = 0.05f).orFail(), 1e-3f)
-        assertEquals(config.maxSnapSpeed, vy(step = 0.2f).orFail(), 1e-3f)
-        val off = GroundMotion.verticalVelocity(config.copy(stepUp = false), standing, 0.2f, true, 0f, 0f, 0f, false, dt)
-        assertNull(off)
-    }
-
-    @Test
     fun GroundMotion_SnapsDownOnlyWhenRecentlyGrounded() {
         val gap = GroundInfo(found = true, distance = 0.1f, grounded = false, walkable = true)
         assertTrue(vy(ground = gap, wasGrounded = true).orFail() < 0f)
         assertNull(vy(ground = gap, wasGrounded = false))
-        assertNull(GroundMotion.verticalVelocity(config.copy(snapToGround = false), gap, null, true, 0f, 0f, 0f, false, dt))
+        assertNull(GroundMotion.verticalVelocity(config.copy(snapToGround = false), gap, true, Vector3f(), dt))
     }
 
     @Test

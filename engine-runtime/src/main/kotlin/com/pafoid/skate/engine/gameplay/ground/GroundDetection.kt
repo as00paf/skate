@@ -75,11 +75,6 @@ object GroundMath {
         return -min(gap / dt, maxSpeed)
     }
 
-    fun stepVelocity(height: Float, dt: Float, maxSpeed: Float): Float {
-        if (height <= 0f || dt <= 0f) return 0f
-        return min(height / dt, maxSpeed)
-    }
-
     fun horizontalLength(x: Float, z: Float) = sqrt(x * x + z * z)
 
     fun isWalkable(slopeDeg: Float, maxSlopeDeg: Float) = abs(slopeDeg) <= maxSlopeDeg
@@ -115,34 +110,37 @@ class GroundDetector(private val config: GroundConfig, private val caster: RayCa
     }
 
     /** Null when there is no climbable step ahead; a step's face is upright, a ramp is not a step. */
-    fun findStep(feet: Vector3f, dirX: Float, dirZ: Float): Float? {
+    fun findStep(feet: Vector3f, dirX: Float, dirZ: Float): StepAhead? {
         val len = GroundMath.horizontalLength(dirX, dirZ)
         if (len < 1e-4f) return null
-        val d = config.stepProbeDistance
-        val fx = dirX / len * d
-        val fz = dirZ / len * d
-
-        val face = cast(feet.x, feet.y + LOW_RAY, feet.z, fx, 0f, fz) ?: return null
-        if (cast(feet.x, feet.y + config.stepHeight, feet.z, fx, 0f, fz) != null) return null
-
-        val height = heightAt(feet, fx, fz) ?: return null
-        val before = (face - FACE_RUN / d).coerceAtLeast(0f)
-        val foot = heightAt(feet, fx * before, fz * before) ?: 0f
-        val faceDeg = Math.toDegrees(atan2(LOW_RAY - foot, FACE_RUN).toDouble()).toFloat()
-        if (faceDeg < MIN_STEP_FACE_DEG) return null
-        return if (height > MIN_STEP) height else null
+        val ahead = Vector3f(dirX, 0f, dirZ).mul(config.stepProbeDistance / len)
+        return castFrom(feet, LOW_RAY, ahead)?.let { stepBehind(feet, ahead, it) }
     }
 
-    /** Surface above the feet at an offset from them, up to the step height. */
-    private fun heightAt(feet: Vector3f, dx: Float, dz: Float): Float? {
-        val x = feet.x + dx
-        val z = feet.z + dz
-        val fraction = caster.cast(Vector3f(x, feet.y + config.stepHeight, z), Vector3f(x, feet.y, z)) ?: return null
-        return config.stepHeight * (1f - fraction)
+    /** [face] is the share of [ahead] where something stands in the way of the feet. */
+    private fun stepBehind(feet: Vector3f, ahead: Vector3f, face: Float): StepAhead? {
+        val onTop = Vector3f(ahead).mul(face + config.sampleRadius / config.stepProbeDistance)
+        val height = if (castFrom(feet, config.stepHeight, onTop) == null) heightAt(feet, onTop) else null
+        return height?.takeIf { it > MIN_STEP && isUpright(feet, ahead, face) }
+            ?.let { StepAhead(it, face * config.stepProbeDistance) }
     }
 
-    private fun cast(x: Float, y: Float, z: Float, dx: Float, dy: Float, dz: Float): Float? =
-        caster.cast(Vector3f(x, y, z), Vector3f(x + dx, y + dy, z + dz))
+    private fun isUpright(feet: Vector3f, ahead: Vector3f, face: Float): Boolean {
+        val before = (face - FACE_RUN / config.stepProbeDistance).coerceAtLeast(0f)
+        val foot = heightAt(feet, Vector3f(ahead).mul(before)) ?: 0f
+        return Math.toDegrees(atan2(LOW_RAY - foot, FACE_RUN).toDouble()) >= MIN_STEP_FACE_DEG
+    }
+
+    /** Surface above the feet at a horizontal [offset] from them, up to the step height. */
+    private fun heightAt(feet: Vector3f, offset: Vector3f): Float? {
+        val foot = Vector3f(feet).add(offset)
+        return caster.cast(Vector3f(foot).add(0f, config.stepHeight, 0f), foot)?.let { config.stepHeight * (1f - it) }
+    }
+
+    private fun castFrom(feet: Vector3f, height: Float, along: Vector3f): Float? {
+        val from = Vector3f(feet).add(0f, height, 0f)
+        return caster.cast(from, Vector3f(from).add(along))
+    }
 
     private fun castDown(x: Float, feetY: Float, z: Float): Float? {
         val total = config.probeStartHeight + config.snapDistance
@@ -156,7 +154,7 @@ class GroundDetector(private val config: GroundConfig, private val caster: RayCa
     private companion object {
         const val LOW_RAY = 0.05f
         const val MIN_STEP = 0.01f
-        const val MIN_STEP_FACE_DEG = 65f
+        const val MIN_STEP_FACE_DEG = 65.0
         const val FACE_RUN = 0.01f
     }
 }
@@ -165,31 +163,27 @@ object GroundMotion {
 
     private const val RISING = 0.1f
 
-    /** Null leaves physics alone (airborne, jumping or no ground). */
+    /** A body rising faster than this is leaving the ground, not following it. */
+    fun risingLimit(ground: GroundInfo, velocity: Vector3f): Float = RISING + maxOf(slopeSpeed(ground, velocity), 0f)
+
+    private fun slopeSpeed(ground: GroundInfo, velocity: Vector3f): Float =
+        if (ground.standing) GroundMath.verticalOnSlope(velocity.x, velocity.z, ground.normal) else 0f
+
+    /** Null leaves physics alone (airborne, rising or no ground). */
     fun verticalVelocity(
         config: GroundConfig,
         ground: GroundInfo,
-        step: Float?,
         wasGrounded: Boolean,
-        currentVy: Float,
-        horizontalX: Float,
-        horizontalZ: Float,
-        jumping: Boolean,
+        velocity: Vector3f,
         dt: Float,
     ): Float? {
-        val along = if (ground.standing) GroundMath.verticalOnSlope(horizontalX, horizontalZ, ground.normal) else 0f
-        if (jumping || currentVy > RISING + maxOf(along, 0f)) return null
-
-        if (config.stepUp && step != null && ground.standing) {
-            return GroundMath.stepVelocity(step, dt, config.maxSnapSpeed)
+        val snaps = config.snapToGround && wasGrounded && ground.found && ground.walkable && ground.distance > 0f
+        val moving = GroundMath.horizontalLength(velocity.x, velocity.z) > 1e-3f
+        return when {
+            velocity.y > risingLimit(ground, velocity) -> null
+            ground.standing -> if (moving) slopeSpeed(ground, velocity) else null
+            snaps -> GroundMath.snapVelocity(ground.distance, dt, config.maxSnapSpeed)
+            else -> null
         }
-        if (ground.standing) {
-            val moving = GroundMath.horizontalLength(horizontalX, horizontalZ) > 1e-3f
-            return if (moving) along else null
-        }
-        if (config.snapToGround && wasGrounded && ground.found && ground.walkable && ground.distance > 0f) {
-            return GroundMath.snapVelocity(ground.distance, dt, config.maxSnapSpeed)
-        }
-        return null
     }
 }

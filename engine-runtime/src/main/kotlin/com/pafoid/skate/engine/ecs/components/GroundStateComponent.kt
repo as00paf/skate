@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.ecs.components
 
 import com.pafoid.skate.engine.gameplay.ground.GroundConfig
 import com.pafoid.skate.engine.gameplay.ground.GroundInfo
+import com.pafoid.skate.engine.gameplay.ground.StepClimb
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -31,7 +32,7 @@ class GroundStateComponent(
     var groundSurface: String? = null
 
     @Transient
-    var stepAhead: Float? = null
+    val climb = StepClimb()
 
     @Transient
     var wasGrounded = false
@@ -63,7 +64,7 @@ class GroundStateComponent(
         ground = GroundInfo()
         groundTag = null
         groundSurface = null
-        stepAhead = null
+        climb.cancel()
         wasGrounded = false
     }
 }
