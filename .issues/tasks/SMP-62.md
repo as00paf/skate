@@ -1,7 +1,7 @@
 id: SMP-62
 title: Skills 97l: Feature Showcase Skills station
 status: todo
-priority: P2
+priority: P3
 assignee: 
 deps: SCR-73, SCR-72, GUI-64, CLI-66, AST-112, GPL-120, ECS-87
 note: 

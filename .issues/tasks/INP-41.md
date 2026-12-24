@@ -1,6 +1,6 @@
 id: INP-41
 title: Typing in a game text field does not trigger the game's key actions
-status: doing
+status: done
 priority: P2
 assignee: skate-input
 deps: 
