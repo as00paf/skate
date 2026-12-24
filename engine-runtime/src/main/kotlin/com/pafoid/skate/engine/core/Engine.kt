@@ -403,7 +403,10 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
     fun openGameSaves(gameName: String, directory: File = defaultSaveDirectory(gameName)): GameSaves {
         gameSaves?.takeIf { it.store.directory == directory }?.let { return it }
         closeGameSaves()
-        return GameSaves(SaveGameStore(directory)).also { saves ->
+        val onSaveFailed = { slot: String, e: Throwable ->
+            logger.logError("Could not save '$slot' in ${directory.path}", e, source = "game")
+        }
+        return GameSaves(SaveGameStore(directory), onSaveFailed).also { saves ->
             saveParticipants.forEach(saves::register)
             gameSaves = saves
         }

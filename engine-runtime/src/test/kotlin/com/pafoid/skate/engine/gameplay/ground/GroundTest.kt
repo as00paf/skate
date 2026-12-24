@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import kotlin.math.cos
 import kotlin.math.tan
 
 /** Ground height is a function of (x, z), plus optional wall boxes. */
@@ -125,6 +126,28 @@ class GroundDetectorTest {
     }
 
     @Test
+    fun GroundDetector_ARampAheadIsNotAStep_AnUprightFaceIs() {
+        fun ramp(deg: Double): Float? {
+            val slope = tan(Math.toRadians(deg)).toFloat()
+            val world = FakeWorld(height = { x, _ -> minOf(0.2f, (x - 0.1f) * slope) })
+            return GroundDetector(config, world).findStep(feet, 1f, 0f)
+        }
+        listOf(15.0, 30.0, 45.0, 55.0).forEach { assertNull(ramp(it), "$it degrees") }
+        assertNotNull(ramp(85.0))
+    }
+
+    @Test
+    fun GroundDetector_ARoundFootOnASteepSlopeStands() {
+        val slope = tan(Math.toRadians(45.0)).toFloat()
+        val rest = config.sampleRadius * (1f / cos(Math.toRadians(45.0)).toFloat() - 1f)
+        val detector = GroundDetector(config.copy(snapDistance = 0.5f), FakeWorld(height = { x, _ -> x * slope }))
+        fun at(height: Float) = detector.probe(Vector3f(0f, height, 0f))
+        assertTrue(rest > config.groundedDistance)
+        assertTrue(at(rest).standing)
+        assertFalse(at(rest + config.groundedDistance + 0.03f).standing)
+    }
+
+    @Test
     fun GroundDetector_IgnoresWallsTallerThanStepHeightAndOpenGround() {
         val tall = FakeWorld(walls = listOf(FakeWorld.Wall(0.2f, 5f, 1f)))
         assertNull(GroundDetector(config, tall).findStep(feet, 1f, 0f))
@@ -162,6 +185,8 @@ class GroundMotionTest {
     fun GroundMotion_MovingFollowsSlope() {
         val slope = GroundInfo(true, 0f, Vector3f(-1f, 1f, 0f).normalize(), 45f, grounded = true, walkable = true)
         assertEquals(2f, vy(ground = slope, vx = 2f).orFail(), 1e-4f)
+        assertEquals(2f, vy(ground = slope, vx = 2f, currentVy = 1.9f).orFail(), 1e-4f, "already climbing it")
+        assertNull(vy(ground = slope, vx = 2f, currentVy = 4.4f), "jumping off it")
     }
 
     @Test
