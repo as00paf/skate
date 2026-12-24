@@ -17,6 +17,7 @@ import com.pafoid.skate.engine.ecs.components.DestructionMode
 import com.pafoid.skate.engine.ecs.components.FirstPersonCameraComponent
 import com.pafoid.skate.engine.ecs.components.FractureSource
 import com.pafoid.skate.engine.ecs.components.HealthComponent
+import com.pafoid.skate.engine.ecs.components.HeldWeaponComponent
 import com.pafoid.skate.engine.ecs.components.InputSource
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.InventoryComponent
@@ -30,6 +31,7 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.WeaponHolderComponent
 import com.pafoid.skate.engine.ecs.components.WeaponPickupComponent
+import com.pafoid.skate.engine.ecs.components.WeaponPoseComponent
 import com.pafoid.skate.engine.ecs.systems.AiSystem
 import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.ecs.systems.CharacterMotionSystem
@@ -148,9 +150,10 @@ class FpsArenaTemplateTest {
             val model = it.requireComponent<RenderComponent>().model?.path.orEmpty()
             assertTrue(model.startsWith("Assets/Models/"), "a project model to cut: $model")
         }
-        val guns = player.children.single { it.name == FpsArenaProps.HELD_GUNS }.children
-        assertEquals(FpsArenaProps.heldGunName(WeaponSamples.PISTOL), guns.single { it.isVisible }.name)
-        assertEquals(4, guns.size)
+        val arms = player.children.single { it.name == WeaponSamples.ARMS }
+        assertTrue(arms.requireComponent<WeaponPoseComponent>().firstPerson)
+        val held = arms.children.map { it.requireComponent<HeldWeaponComponent>().weaponId }.toSet()
+        assertEquals(WeaponSamples.weaponSet().weapons.map { it.id }.toSet(), held)
         val map = named(scene, FpsArenaProps.MINIMAP).requireComponent<UIMapComponent>()
         assertEquals(FpsArenaTemplate.PLAYER, map.target)
     }
@@ -165,13 +168,15 @@ class FpsArenaTemplateTest {
 
     @Test
     fun Files_GunModelsAreWrittenAndCredited(@TempDir project: File) {
-        FpsArenaModels.write(project, File(project, "Assets"))
-        FpsArenaModels.PATHS.forEach { assertTrue(File(project, it).length() > 0, it) }
+        FpsArenaModels.write(File(project, "Assets"))
+        WeaponModels.write(project)
+        val paths = FpsArenaModels.PATHS + WeaponModels.PATHS
+        paths.forEach { assertTrue(File(project, it).length() > 0, it) }
         val credits = File(project, ".skate/attribution.json").readText()
         listOf("service_pistol", "bolt_action_rifle_7_62", "Mateusz Sadek", "CC0").forEach {
             assertTrue(it in credits, it)
         }
-        assertTrue(FpsArenaTemplate.ownFiles.containsAll(FpsArenaModels.PATHS))
+        assertTrue(FpsArenaTemplate.ownFiles.containsAll(paths))
     }
 
     @Test
@@ -219,7 +224,7 @@ class FpsArenaTemplateTest {
                 assertEquals(kind.health, enemy.getComponent<HealthComponent>()!!.max, enemy.name)
                 val ai = enemy.getComponent<AiComponent>()!!
                 assertEquals("enemy", ai.faction)
-                val attack = enemy.children.single().getComponent<AttackComponent>()!!
+                val attack = enemy.children.firstNotNullOf { it.getComponent<AttackComponent>() }
                 when (kind) {
                     FpsArenaTemplate.EnemyKind.RUSHER -> {
                         assertEquals(AttackKind.MELEE, attack.kind)
@@ -332,7 +337,6 @@ class FpsArenaTemplateTest {
 
         private fun scriptBytes(path: String): ByteArray? = when (path) {
             PATH -> source.toByteArray()
-            GUN_PATH -> requireNotNull(javaClass.getResource(FpsArenaTemplate.GUN_SCRIPT_RESOURCE)).readBytes()
             else -> null
         }
 
@@ -496,6 +500,5 @@ class FpsArenaTemplateTest {
 
     private companion object {
         const val PATH = "Assets/Scripts/arena.kts"
-        const val GUN_PATH = "Assets/Scripts/gun.kts"
     }
 }

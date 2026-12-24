@@ -1509,6 +1509,11 @@ object FeatureShowcase {
 
     const val WEAPONS_PLAYER = "[Weapons] Player"
     const val WEAPONS_CAMERA = "[Weapons] Camera"
+    val WEAPONS_GUARDS = linkedMapOf(
+        "[Weapons] Pistol guard" to WeaponSamples.PISTOL, "[Weapons] Rifle guard" to WeaponSamples.RIFLE,
+    )
+    private const val WEAPONS_GUARD_OFFSET = 1.25f
+    private const val WEAPONS_ASSETS = "Assets/"
     const val WEAPONS_BACKSTOP = "[Weapons] Backstop"
     val WEAPONS_PICKUP_NAMES = listOf(
         "[Weapons] Rifle", "[Weapons] Shotgun", "[Weapons] Launcher",
@@ -1733,7 +1738,16 @@ object FeatureShowcase {
                 addComponent(HealthComponent(max = WALKER_HEALTH))
                 WeaponSamples.arm(this, listOf(WeaponSamples.PISTOL), mapOf(WeaponSamples.AMMO_PISTOL to 36))
                 addComponent(TakeControlComponent(cameraName = WEAPONS_CAMERA))
+                addChild(WeaponSamples.firstPersonArms(prefabs, WEAPONS_ASSETS))
             })
+            WEAPONS_GUARDS.entries.forEachIndexed { i, (name, weapon) ->
+                val side = if (i == 0) 1f else -1f
+                val spot = at("weapons", -WEAPONS_HALF_LENGTH + 3f, 0f, side * WEAPONS_GUARD_OFFSET)
+                add(prefabs.spawnAnimatedCharacter(name, spot, EngineDefaults.Animations.IDLE_0).apply {
+                    getComponent<Transform>()?.rotation?.set(0f, -90f - side * 45f, 0f)
+                    WeaponSamples.giveWeapon(this, WEAPONS_ASSETS, weapon)
+                })
+            }
             add(GameObject(WEAPONS_CAMERA)
                 .addComponent(CameraComponent(fov = 70f, nearPlane = 0.05f))
                 .addComponent(Transform(at("weapons", -WEAPONS_HALF_LENGTH + 1.5f, 1.65f, 0f)))

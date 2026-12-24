@@ -129,6 +129,8 @@ object ComponentRegistry {
         component<IkSetup>(ANIMATION) { IkSetup() },
         component<IkTarget>(ANIMATION) { IkTarget() },
         component<WarpTarget>(ANIMATION) { WarpTarget() },
+        component<WeaponPoseComponent>(ANIMATION) { WeaponPoseComponent() },
+        component<HeldWeaponComponent>(ANIMATION) { HeldWeaponComponent() },
         component<CutsceneComponent>(ANIMATION) { CutsceneComponent() },
         component<SkeletonComponent>(ANIMATION, addable = false, create = null),
 

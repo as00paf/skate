@@ -23,6 +23,12 @@ Un composant **Zone d'effet** fait le même feu ou la même fumée n'importe où
 
 Ajoutez un composant **Porteur d'armes** au joueur ou à un ennemi et choisissez ses armes parmi celles définies ici dans la fenêtre Propriétés. À la mort du personnage, l'arme en main tombe au sol avec les munitions qui y restent et peut être ramassée; son **Préfabriqué au sol** la montre. Désactivez **Lâcher à la mort** pour la garder. Le joueur vise tant que son **Action de visée** est maintenue (bouton droit de la souris par défaut) : la vue grossit, les tirs se dispersent moins et il marche plus lentement. Il règle la sensibilité de la souris, du stick et de la visée sur la page **Caméra** du menu pause. Un composant **Ramassage d'arme** donne une arme et des munitions à qui le touche, et un composant **Projectile** se trouve sur le tir lancé par une arme à projectile.
 
+## Montrer l'arme en main
+
+Un composant **Pose d'arme** sur un humanoïde animé met ses mains sur son arme : visée, recul, rechargement, lancer, et les poings quand un joueur à la première personne n'en a pas. Pour chaque arme, ajoutez un objet enfant avec le modèle de l'arme et un composant **Arme tenue**, puis réglez son **Arme**, la prise de chaque main, la mire et le chargeur, en mètres dans l'espace du modèle (canon vers +Z). Seule l'arme en main s'affiche. Une **Arme** vide est toujours en main, pour un personnage sans Porte-armes.
+
+Pour ce qu'un joueur à la première personne voit de lui-même, ajoutez un second humanoïde sous le joueur et activez **Première personne** dans sa Pose d'arme : seuls ses bras s'affichent, devant la caméra à la première personne du joueur. Le modèle d'arène FPS a les deux.
+
 ## En ligne de commande
 
 Les mêmes actions existent comme opérations pour la CLI et le MCP : `weapon.list` et `weapon.define`.

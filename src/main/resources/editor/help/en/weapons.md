@@ -23,6 +23,12 @@ An **Area Effect** component makes the same fire or smoke anywhere in a scene.
 
 Add a **Weapon Holder** component to the player or an enemy and pick its weapons from the ones defined here in the Properties window. When its character dies, the weapon in hand falls to the ground as a pickup with the rounds left in it, shown by the weapon's **Dropped prefab**; turn **Drop on Death** off to keep it. The player aims down sights while its **Aim Action** is held (right mouse button by default): the view zooms in, shots spread less and it walks slower. The player sets mouse, stick and aimed sensitivity on the pause menu's **Camera** page. A **Weapon Pickup** component gives a weapon and ammo to whoever touches it, and a **Projectile** component is on the shot a projectile weapon spawns.
 
+## Show the weapon in hand
+
+A **Weapon Pose** component on an animated humanoid puts its hands on its weapon: aim, recoil, reload, throw, and fists when a first-person player has none. For each weapon, add a child object with the weapon's model and a **Held Weapon** component, and set its **Weapon**, the grip of each hand, the sight and the magazine, in metres in the model's space (barrel along +Z). Only the weapon in hand shows. An empty **Weapon** is always in hand, for a character without a Weapon Holder.
+
+For what a first-person player sees of themselves, add a second humanoid under the player and turn on **First Person** in its Weapon Pose: only its arms draw, in front of the player's first-person camera. The FPS arena template has both.
+
 ## From the command line
 
 The same actions exist as operations for the CLI and MCP: `weapon.list` and `weapon.define`.

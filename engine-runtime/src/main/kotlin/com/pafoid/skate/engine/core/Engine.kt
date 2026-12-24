@@ -73,6 +73,8 @@ import com.pafoid.skate.engine.ecs.systems.TrailStampSystem
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
 import com.pafoid.skate.engine.ecs.systems.TraversalSystem
 import com.pafoid.skate.engine.ecs.systems.WeaponPickupSystem
+import com.pafoid.skate.engine.ecs.systems.WeaponPlacementSystem
+import com.pafoid.skate.engine.ecs.systems.WeaponPoseSystem
 import com.pafoid.skate.engine.ecs.systems.WeaponSystem
 import com.pafoid.skate.engine.ecs.systems.compileThread
 import com.pafoid.skate.engine.ecs.systems.storedChunks
@@ -632,6 +634,8 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
             },
             LocomotionSystem(cameraManager, inputSampleSystem, eventSystem),
             CharacterAnimationSystem(),
+            WeaponPoseSystem(eventSystem, weaponSystem::stateOf),
+            WeaponPlacementSystem { cameraManager.camera },
             CharacterMotionSystem(),
             DeathSystem(eventSystem),
             MountSystem(eventSystem) { point -> destructionDust.burst(point, "dirt") },
