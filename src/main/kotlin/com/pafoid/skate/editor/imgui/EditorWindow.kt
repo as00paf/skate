@@ -20,17 +20,26 @@ abstract class EditorWindow(
 
     open fun onClosed() {}
 
+    protected open fun onBroughtToFront() {}
+
     open val icon: String? = null
 
     open val relatedWindows: List<String> = emptyList()
 
     val helpId: String get() = helpIdOf(name)
 
+    fun bringToFront() {
+        isOpen.set(true)
+        frontRequested = true
+    }
+
     fun openHelp() = HelpRouter.open(helpId)
 
     internal var resetPositionRequested = false
 
     internal var dockRequest: Int? = null
+
+    private var frontRequested = false
 
     internal var hasTitleBar: Boolean = true
     internal var hasCloseButton: Boolean = true
@@ -68,6 +77,13 @@ abstract class EditorWindow(
                 ImGui.setNextWindowDockID(it)
             }
             title(strings)
+        }
+        if (frontRequested) {
+            frontRequested = false
+            ImGui.setNextWindowFocus()
+            onBroughtToFront()
+        } else {
+            windowFlags = windowFlags or ImGuiWindowFlags.NoFocusOnAppearing
         }
         hasTitleBar = windowFlags and ImGuiWindowFlags.NoTitleBar == 0
         hasCloseButton = closable

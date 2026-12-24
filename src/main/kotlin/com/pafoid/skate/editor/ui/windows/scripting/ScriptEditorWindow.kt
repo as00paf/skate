@@ -239,6 +239,10 @@ class ScriptEditorWindow(
         ImGui.end()
     }
 
+    override fun onBroughtToFront() {
+        refocus = active != null
+    }
+
     private fun drainPending() {
         while (true) {
             val (file, line) = pendingOpen.poll() ?: break
@@ -268,7 +272,6 @@ class ScriptEditorWindow(
         val existing = tabs.find(file)
         val doc = tabs.open(existing ?: ScriptDocument.load(file))
         if (existing == null) check(doc)
-        isOpen.set(true)
     }
 
     private fun toolbar() {
@@ -548,7 +551,8 @@ class ScriptEditorWindow(
         val dl = ImGui.getWindowDrawList()
         ImGui.setCursorScreenPos(origin.x + gutter, origin.y)
 
-        if (refocus) { ImGui.setKeyboardFocusHere(); refocus = false }
+        if (refocus) ImGui.setKeyboardFocusHere()
+        val tabInput = if (refocus) ImGuiInputTextFlags.None else ImGuiInputTextFlags.AllowTabInput
         if (session != null && focusedLast) {
             if (ImGui.isKeyPressed(ImGuiKey.UpArrow)) {
                 moveRequested = -1
@@ -561,12 +565,13 @@ class ScriptEditorWindow(
         ImGui.pushStyleColor(ImGuiCol.FrameBg, 0)
         ImGui.inputTextMultiline(
             "##script_text", buffer, width, totalHeight,
-            ImGuiInputTextFlags.CallbackAlways or ImGuiInputTextFlags.CallbackCharFilter or ImGuiInputTextFlags.AllowTabInput,
+            ImGuiInputTextFlags.CallbackAlways or ImGuiInputTextFlags.CallbackCharFilter or tabInput,
             callback,
         )
         ImGui.popStyleColor(2)
         val focused = ImGui.isItemActive()
         focusedLast = focused
+        if (focused) refocus = false
         completionFrame(doc, focused)
         if (buffer.get() != doc.text) doc.edit(buffer.get())
         signatureFrame(doc, focused)
