@@ -20,14 +20,14 @@ class LoadingScreenCancelTest {
             events.publish(LoadingEvent.Finished)
         }))
 
-        repeat(3) { ImGuiTestHarness.frame(screen::draw) }
+        repeat(3) { ImGuiTestHarness.frame(screen::render) }
         assertEquals(0, cancelled, "before the overlay shows")
         now = 1_000L
-        repeat(3) { ImGuiTestHarness.frame(screen::draw) }
+        repeat(3) { ImGuiTestHarness.frame(screen::render) }
         assertEquals(0, cancelled, "while the overlay shows")
 
         ImGui.getIO().addKeyEvent(ImGuiKey.Escape, true)
-        repeat(3) { ImGuiTestHarness.frame(screen::draw) }
+        repeat(3) { ImGuiTestHarness.frame(screen::render) }
         assertEquals(1, cancelled)
     }
 }

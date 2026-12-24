@@ -113,13 +113,14 @@ abstract class EditorModal(
 
     protected open val wantsOpen: Boolean get() = false
 
+    protected open val priority: Int = 0
+
     fun open() {
         requested = true
     }
 
     fun render() {
-        val over = ModalPriority.holder
-        if (over != null && over !== this) return
+        if (!ModalPriority.admits(this, priority, wantsOpen)) return
         val key = titleKey
         val title = ImGuiIds.stable((icon?.let { "$it " } ?: "") + strings.getString(key), key)
         if ((requested || wantsOpen) && !ImGui.isPopupOpen(title)) ImGui.openPopup(title)
@@ -177,5 +178,24 @@ object ModalPopup {
 }
 
 object ModalPriority {
-    var holder: EditorModal? = null
+    const val ERROR = 1
+    const val LOADING = 2
+
+    private var holder: EditorModal? = null
+    private var held = 0
+
+    fun admits(modal: EditorModal, priority: Int, wantsOpen: Boolean): Boolean {
+        if (wantsOpen && priority > held) {
+            holder = modal
+            held = priority
+        } else if (!wantsOpen && holder === modal) {
+            reset()
+        }
+        return holder == null || holder === modal
+    }
+
+    fun reset() {
+        holder = null
+        held = 0
+    }
 }

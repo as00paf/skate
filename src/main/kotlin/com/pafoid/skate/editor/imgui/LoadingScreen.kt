@@ -31,11 +31,7 @@ class LoadingScreen(
 
     override val wantsOpen: Boolean get() = state.isVisible(clock())
 
-    fun draw() {
-        val visible = wantsOpen
-        if (visible) ModalPriority.holder = this else if (ModalPriority.holder === this) ModalPriority.holder = null
-        render()
-    }
+    override val priority = ModalPriority.LOADING
 
     override fun content() {
         if (!state.isActive) {
