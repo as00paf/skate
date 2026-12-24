@@ -13,6 +13,7 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
+import java.nio.file.Files
 
 /**
  * ImportCache's `index.json` ([FileKind.IMPORT_CACHE_INDEX]): what each source's key was computed for, and when each
@@ -45,13 +46,16 @@ internal class ImportCacheIndex(private val file: File) {
     private var loaded: Data? = null
     private var dirty = false
 
-    /** Loads on first use. An unreadable or outdated index is deleted and a new one started. */
+    /**
+     * Loads on first use. A corrupt or outdated index is deleted and a new one started; one that cannot be read now
+     * (another process is replacing it) is left alone.
+     */
     val data: Data
         get() = loaded ?: load().also { loaded = it }
 
     private fun load(): Data {
-        if (!file.isFile) return Data()
-        return runCatching { decode(file.readText()) }.getOrElse {
+        val bytes = runCatching { Files.readAllBytes(file.toPath()) }.getOrElse { return Data() }
+        return runCatching { decode(String(bytes, Charsets.UTF_8)) }.getOrElse {
             file.delete()
             Data()
         }
@@ -86,11 +90,11 @@ internal class ImportCacheIndex(private val file: File) {
     /** The `<kind>/<key>` of every entry a row points to. */
     fun liveEntryIds(): Set<String> = data.rows.values.mapTo(HashSet()) { "${it.kind}/${it.key}" }
 
+    /** Never throws: when the file cannot be replaced the changes stay in memory for the next flush. */
     fun flush() {
         val current = loaded ?: return
         if (!dirty) return
-        writeAtomically(file, encode(current).toByteArray(Charsets.UTF_8))
-        dirty = false
+        dirty = runCatching { writeAtomically(file, encode(current).toByteArray(Charsets.UTF_8)) }.isFailure
     }
 
     fun reset() {
