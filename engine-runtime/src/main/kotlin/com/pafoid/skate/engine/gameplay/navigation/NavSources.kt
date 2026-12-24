@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.Collider3D
 import com.pafoid.skate.engine.ecs.components.ComponentSettings
+import com.pafoid.skate.engine.ecs.components.RagdollComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
@@ -12,12 +13,15 @@ import com.pafoid.skate.engine.physics3d.BodyType
 
 object NavSources {
 
-    /** A collider whose body (own or nearest ancestor's) is static, or a collider with no body at all. */
+    /**
+     * A collider whose body (own or nearest ancestor's) is static, or a collider with no body at all; never a ragdoll.
+     */
     fun isStatic(go: GameObject?): Boolean {
         var node = go ?: return false
         while (true) {
             if (node.getComponent<CharacterBody3D>() != null) return false
             node.getComponent<RigidBody3D>()?.let { return it.bodyType == BodyType.Static }
+            if (node.getComponent<RagdollComponent>() != null) return false
             node = node.parent ?: return true
         }
     }

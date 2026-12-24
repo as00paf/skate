@@ -25,8 +25,8 @@ interface ScenePhysicsQueries {
     ): PhysicsHit?
 
     /**
-     * Scene objects inside or touching [shape] at [position]/[rotation], nearest first; skips object-less bodies.
-     * Not for meshes or heightfields.
+     * Scene objects inside or touching [shape] at [position]/[rotation], nearest first, each once however many of its
+     * parts ([IPhysics3D.attachPart]) touch; skips object-less bodies. Not for meshes or heightfields.
      */
     fun overlap(
         shape: ColliderShape,
@@ -52,6 +52,12 @@ interface ScenePhysicsQueries {
 
             override fun overlap(shape: ColliderShape, position: Vector3f, rotation: Quaternionf, layerMask: Int, excludeBody: IPhysicsBody3D?) =
                 physics().overlap(shape, position, rotation, layerMask, excludeBody)
+        }
+
+        /** An object counts at the nearest of its body and parts, whatever order the backend finds them in. */
+        internal fun addNearest(found: MutableMap<GameObject, Vector3f>, go: GameObject, at: Vector3f, position: Vector3f) {
+            val known = found[go]
+            if (known == null || at.distanceSquared(position) < known.distanceSquared(position)) found[go] = at
         }
 
         internal fun nearestFirst(position: Vector3f, found: Map<GameObject, Vector3f>): List<GameObject> =

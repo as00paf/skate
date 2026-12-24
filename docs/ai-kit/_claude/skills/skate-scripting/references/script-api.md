@@ -739,6 +739,15 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `rotationAngle` | `val rotationAngle: Float` | Spin angle in radians, 0 to 2π. |
 | `steerAngle` | `val steerAngle: Float` | Steering angle in radians; positive steers right. |
 
+## `ScriptWorldText`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `args` | `var args: List<String>` | Values filling the key's placeholders; an @some.key arg is that key's text. |
+| `color` | `var color: Vector4f` | Text color, RGBA in [0, 1] (alpha 0 hides it); reads a copy, assign to change it. |
+| `key` | `var key: String` | String-table key of the text, translated in the current language; empty shows text. |
+| `text` | `var text: String` | Text shown as is, only while key is empty; \n starts a new line. |
+
 ## `Vector3f`
 
 | Member | Signature | Description |

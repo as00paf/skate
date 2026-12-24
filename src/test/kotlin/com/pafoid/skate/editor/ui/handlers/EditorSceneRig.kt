@@ -16,6 +16,7 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.templates.pathEchoAssets
 import io.mockk.every
 import io.mockk.mockk
 import java.io.File
@@ -39,7 +40,7 @@ class EditorSceneRig(private val isPlaying: () -> Boolean = { false }) {
     val events = EventSystem()
     val serializer = Serializer()
     val sceneManager =
-        SceneManager(mockk(relaxed = true), events, serializer, mockk(relaxed = true), mockk(relaxed = true))
+        SceneManager(pathEchoAssets(), events, serializer, mockk(relaxed = true), mockk(relaxed = true))
     val engine: Engine = mockk<Engine>(relaxed = true).also {
         every { it.eventSystem } returns events
         every { it.sceneManager } returns sceneManager
