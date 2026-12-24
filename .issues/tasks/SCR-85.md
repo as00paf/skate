@@ -1,8 +1,8 @@
 id: SCR-85
 title: Scripts cannot read the camera's widened field of view
-status: todo
+status: doing
 priority: P3
-assignee: 
+assignee: skate-scripting
 deps: 
 note: 
 created: 2026-12-24
