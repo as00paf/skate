@@ -120,7 +120,8 @@ tools/herdr/build.sh test --module tools:cli                           # :tools:
 tools/herdr/build.sh test|lint --module services:online               # the online service's included build, :online:* (TLG-140)
 tools/herdr/build.sh gpu --tests "com.pafoid.skate.engine.render.RuntimeMeshGpuTest"   # testGpu likewise, one GPU job at a time
 tools/herdr/build.sh gpu                                               # whole testGpu: skate-integrator only (TLG-127)
-tools/herdr/build.sh gpu --affected master [--list]                    # the integrator's per-round check: a quick set, plus the full comparison on drawing changes (TLG-175)
+tools/herdr/build.sh gpu --affected master [--list]                    # the integrator's per-round check: a quick set and the GPU classes that changed (TLG-175)
+tools/herdr/build.sh gpu --comparison                                  # the integrator: the full showcase comparison, once a day at most, in the background (TLG-186)
 tools/herdr/build.sh compile [--module M] | full                       # full = test testGpu, runs alone
 tools/herdr/build.sh clean [--module M]                               # every JVM module (:online too, not :android); --module cleans one, root included (TLG-174)
 tools/herdr/build.sh gamejar                                          # packs the three game jars, then the tests tagged gamejar on them (:testGameJar; :test and check leave them out) (TLG-173)
@@ -192,18 +193,21 @@ tools/herdr/build.sh scenario <project> [Scenarios/x.scenario.json]...          
   - always a quick set of about 2 to 3 minutes (`GPU_QUICK`): every shader compiles, a mesh on the GL device, a capture
     of `MainScene`, the showcase island, and the showcase shots against their baselines;
   - the `@GpuTest` classes whose own file changed since the merge base with master (working tree and untracked files
-    included), and SkinnedClothesGpuTest when skinning code or James changed (`GPU_PICTURES`);
-  - the full showcase comparisons on GL ES and Vulkan (`GPU_COMPARISONS`: GlesShowcaseParityGpuTest,
-    FeatureShowcaseVulkanParityGpuTest) when shaders, render passes, the RHI or a backend changed (`DRAWING_CODE`).
-    Changes to imports, comments or blank lines only do not count.
+    included), and SkinnedClothesGpuTest when skinning code or James changed (`GPU_PICTURES`). Changes to imports,
+    comments or blank lines only do not count.
 
   Classes with Vulkan tests (`assumeVulkan`, `RhiBackend.VULKAN` in the source) run in a second job with `--rhi vulkan`
   (TLG-177): elsewhere they skip themselves. A `gpu` job fails when a class its `--tests` name skipped every test. When
   the client stops waiting (exit 75) it names both jobs: wait for each.
 
-  Without a drawing change it prints `DUE TODAY` and the commands for the comparisons that have not passed yet that day.
-  It knows from the history: a job of `skate-integrator` in which the whole class passed with nothing skipped (a domain
-  agent's branch is not the merged tree). The rest of `testGpu` runs only through the agents, class by class.
+  The rest of `testGpu` runs only through the agents, class by class.
+- Full showcase comparison (TLG-186; human, 2026-12-24): GlesShowcaseParityGpuTest and FeatureShowcaseVulkanParityGpuTest
+  (`GPU_COMPARISONS`) draw every showcase area on GL ES and Vulkan. No change asks for them, a drawing change neither:
+  `skate-integrator` starts them once a day at most with `build.sh gpu --comparison`, from its own worktree with landing
+  merged in (its tree must equal landing's). The command returns at once; the two jobs run
+  behind every other job of the queue (priority `low`), and no landing, batch or merge waits for them. Read the results later with `build.sh wait <id>`; a second `--comparison` on the same day only
+  prints them. A failure becomes a task for the owner of what it shows. A job that the build host failed or that was
+  cancelled does not use up the day.
 - GPU time limit (TLG-175): the tests of an agent's `gpu` job hold the GPU for 10 minutes at most
   (`SKATE_BUILDER_TIMEOUT_GPU_TESTS`, default 600; jobs that run together add up their limits). The compile and the wait
   in line do not count; the lane's 1800 s still bound the whole job, and are the only limit of `skate-integrator`. A

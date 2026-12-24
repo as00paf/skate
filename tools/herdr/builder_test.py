@@ -1117,41 +1117,43 @@ class BuilderTest(unittest.TestCase):
                 out.write(text)
         return wt
 
-    def test_a_round_without_drawing_changes_runs_the_quick_set_and_the_gpu_classes_it_changed(self):
-        wt = self.round_repo(self.ENGINE + "audio/Mixer.kt", self.ENGINE + "render/video/FfmpegProcess.kt",
-                             "src/test/kotlin/com/x/OtherGpuTest.kt")
-        sel = builder.affected_gpu(wt, "HEAD", {self.GLES, self.VULKAN})
+    def test_affected_picks_the_quick_set_and_the_changed_gpu_classes_whatever_else_changed(self):
+        wt = self.round_repo("assets/Shaders/water.glsl", self.ENGINE + "render/renderer/passes/WaterPass.kt",
+                             self.ENGINE + "render/rhi/gles/GlesDevice.kt", "src/test/kotlin/com/x/OtherGpuTest.kt")
+        sel = builder.affected_gpu(wt, "HEAD")
         self.assertEqual({**{c: ["quick set"] for c in builder.GPU_QUICK}, "com.x.OtherGpuTest": ["changed"]}, sel["classes"])
-        self.assertIn("already passed today", builder.format_affected(sel)[-1])
-
-    def test_a_drawing_change_adds_the_full_comparison_even_when_it_passed_today(self):
-        for i, f in enumerate(("assets/Shaders/water.glsl", self.ENGINE + "render/renderer/passes/WaterPass.kt",
-                               self.ENGINE + "render/rhi/gles/GlesDevice.kt", self.ENGINE + "render/water/WaterRenderer.kt",
-                               self.ENGINE.replace("runtime", "desktop") + "render/rhi/vulkan/VulkanDevice.kt")):
-            sel = builder.affected_gpu(self.round_repo(f, name=f"round{i}"), "HEAD", {self.GLES, self.VULKAN})
-            self.assertEqual({*builder.GPU_QUICK, self.GLES, self.VULKAN}, set(sel["classes"]), f)
-            self.assertIn(f.rsplit("/", 1)[-1], sel["classes"][self.GLES][0])
-        sel = builder.affected_gpu(self.round_repo(self.ENGINE + "render/rhi/Rhi.kt", text="// why\n", name="comment"), "HEAD")
-        self.assertEqual(set(builder.GPU_QUICK), set(sel["classes"]), "a comment is no drawing change")
-
-    def test_the_full_comparison_is_due_until_the_integrator_passed_it_today(self):
-        wt = self.round_repo(self.ENGINE + "audio/Mixer.kt")
         r = self.cli("gpu", "--affected", "HEAD", "--list", cwd=wt)
         self.assertEqual(0, r.returncode, r.stdout)
-        self.assertIn("DUE TODAY", r.stdout)
-        self.assertIn(f"build.sh gpu --rerun --tests {self.GLES}\n", r.stdout)
-        self.assertIn(f"build.sh gpu --rhi vulkan --rerun --tests {self.VULKAN}\n", r.stdout)
-        self.assertEqual([], list((self.spool / "queue").glob("*.json")))
+        self.assertNotIn("omparison", r.stdout)
 
-        def run(tree, tests, *classes):
-            plan = " ".join(classes)
-            self.run_all(self.submit(tree, "gpu", plan=[f"gpu-classes {plan}"], tests=tests, rhi="vulkan"))
-            return builder.compared_today(self.spool)
-        self.assertEqual(set(), run("vulkan", [self.VULKAN], self.VULKAN), "a branch is not the merged tree")
-        self.assertEqual(set(), run("integration", [self.VULKAN], self.VULKAN + "!"))
-        self.assertEqual(set(), run("integration", [self.VULKAN + ".oneMethod"], self.VULKAN))
-        self.assertEqual({self.VULKAN}, run("integration", [self.VULKAN, self.GLES], self.VULKAN, self.GLES + "!"))
-        self.assertEqual([self.GLES], builder.affected_gpu(wt, "HEAD", builder.compared_today(self.spool))["due"])
+    def test_the_full_comparison_starts_once_a_day_on_landing_behind_everything_and_nobody_waits(self):
+        queued = lambda: [builder.read_json(f) for f in (self.spool / "queue").glob("*.json")]
+        wt = self.round_repo(name="integrator")
+        git = ["git", "-C", str(wt), "-c", "user.name=t", "-c", "user.email=t@t"]
+        out: list[str] = []
+        self.assertEqual(2, builder.run_comparison(self.spool, wt, out.append))
+        self.assertIn("runs on landing", out[-1])
+        subprocess.run(git + ["branch", "landing"], check=True)
+        self.assertEqual(2, builder.run_comparison(self.spool, self.round_repo(name="render"), out.append))
+        self.assertIn("skate-integrator's", out[-1])
+        with unittest.mock.patch.object(builder, "server_alive", return_value=True):
+            self.assertEqual(0, builder.run_comparison(self.spool, wt, out.append))
+            jobs = sorted(queued(), key=lambda j: j["tests"])
+            self.assertEqual([([self.GLES], {}, True), ([self.VULKAN], {"SKATE_RHI": "vulkan"}, True)],
+                             [(j["tests"], j["env"], j["rerun"]) for j in jobs])
+            later = {"id": "z", "priority": "normal", "submitted": time.time() + 60}
+            self.assertEqual("z", min([*jobs, later], key=builder.queue_order)["id"])
+            # The same day again: a failed comparison is a result, not a reason for another run
+            for j, status in zip(jobs, ("passed", "failed")):
+                (self.spool / "queue" / f"{j['id']}.json").unlink()
+                (self.spool / "jobs" / j["id"]).mkdir(parents=True)
+                builder.write_json(self.spool / "jobs" / j["id"] / "result.json", {"status": status})
+            self.assertEqual(0, builder.run_comparison(self.spool, wt, out.append))
+            self.assertEqual(([], f"  {jobs[1]['id']}: failed"), (queued(), out[-1]))
+            # A build host failure compared nothing
+            builder.write_json(self.spool / "jobs" / jobs[1]["id"] / "result.json", {"status": "infra_failed"})
+            self.assertEqual(0, builder.run_comparison(self.spool, wt, out.append))
+            self.assertEqual(2, len(queued()))
 
     def test_the_gpu_selection_names_classes_and_paths_of_this_checkout(self):
         repo = HERE.parent.parent
@@ -1159,12 +1161,12 @@ class BuilderTest(unittest.TestCase):
                                check=True).stdout.splitlines()
         self.assertEqual(set(), {*builder.GPU_QUICK, *builder.GPU_COMPARISONS, *builder.GPU_PICTURES}
                          - set(builder.gpu_classes(repo)))
-        for p in (*builder.DRAWING_CODE, *(p for patterns in builder.GPU_PICTURES.values() for p in patterns)):
+        for p in (p for patterns in builder.GPU_PICTURES.values() for p in patterns):
             self.assertTrue(builder.fnmatch.filter(files, p), f"nothing matches {p}")
 
     def test_affected_runs_the_vulkan_classes_in_a_job_of_their_own_on_vulkan(self):
         self.start_server()
-        wt = self.round_repo("assets/Shaders/water.glsl")
+        wt = self.round_repo(*(f"src/test/kotlin/{c.replace('.', '/')}.kt" for c in (self.GLES, self.VULKAN)))
         self.worktree("integration", ["gpu-classes a.OneGpuTest", f"gpu-classes {self.VULKAN}"])
         r = self.cli("gpu", "--affected", "HEAD", "--tests", "com.x.OtherGpuTest", cwd=wt)
         self.assertEqual(0, r.returncode, r.stdout)
@@ -1175,7 +1177,6 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual({"com.x.OtherGpuTest", *builder.GPU_QUICK, self.GLES}, tests(main))
         self.assertEqual(({self.VULKAN}, "vulkan"), (tests(vulkan), vulkan["env"]["SKATE_RHI"]))
         self.assertNotIn("SKATE_RHI", main["env"])
-        self.assertIn(self.VULKAN, builder.compared_today(self.spool))
 
     def test_a_named_class_that_skips_every_test_fails_the_run(self):
         one, two = [self.submit("integration", "gpu", plan=[f"gpu-classes a.OneGpuTest {self.VULKAN}"][:n], tests=[t])
