@@ -15,6 +15,7 @@ sealed class ProjectEvent(eventName: String) : Event(eventName) {
 
     data class LoadLastProjectFinished(val opened: Boolean) : ProjectEvent("project.action.load_last_project_finished")
 
+    data class ExportStarted(val project: Project) : ProjectEvent("project.action.export_started")
     data class ExportProgressed(val progress: ExportProgress) : ProjectEvent("project.action.export_progressed")
     data class ExportFinished(val result: ExportResult) : ProjectEvent("project.action.export_finished")
 
