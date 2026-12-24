@@ -1,0 +1,48 @@
+// A8 check 2 again: outside edit of an open script, then Save; Undo in the scene after a script save
+{"op": "wait", "seconds": 1}
+{"op": "key", "keys": "alt+f12"}
+{"op": "wait", "seconds": 1}
+{"op": "key", "keys": "alt+6"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "window.hierarchy/LuaCube"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "window.properties/ScriptComponent"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "window.properties/ScriptComponent/btn.script_editor.edit.tooltip"}
+{"op": "wait", "seconds": 1}
+{"op": "tab", "window": "window.script_editor"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "lua-opened"}
+{"op": "tab", "window": "window.shell"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "window": "window.shell", "x": 300, "y": 275}
+{"op": "wait", "frames": 5}
+{"op": "type", "text": "echo function onCreate(ctx) ctx.log.info(\"LUA outside\") end> \"C:\\workspace\\kotlin\\skate-worktrees\\qa\\build\\qa\\a8\\R2\\Assets\\Scripts\\Lua.lua\""}
+{"op": "wait", "seconds": 3}
+{"op": "shot", "name": "written"}
+{"op": "tab", "window": "window.script_editor"}
+{"op": "wait", "seconds": 2}
+{"op": "shot", "name": "tab-after"}
+{"op": "click", "path": "window.script_editor/btn.script_editor.save"}
+{"op": "wait", "seconds": 2}
+{"op": "shot", "name": "saved-over"}
+{"op": "type", "path": "window.properties/lbl.name", "text": "LuaRenamed"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "window.hierarchy/KtsCube"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "window.properties/ScriptComponent/btn.script_editor.edit.tooltip"}
+{"op": "wait", "seconds": 1}
+{"op": "tab", "window": "window.script_editor"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "window": "window.script_editor", "x": 500, "y": 125}
+{"op": "wait", "frames": 5}
+{"op": "type", "text": "onCreate { ctx -> ctx.log.info(\"KTS saved v2\") }", "enter": false}
+{"op": "wait", "seconds": 1}
+{"op": "key", "keys": "ctrl+s"}
+{"op": "wait", "seconds": 2}
+{"op": "click", "path": "menu/menu.edit/undo"}
+{"op": "wait", "seconds": 2}
+{"op": "shot", "name": "undo1"}
+{"op": "tab", "window": "window.command_history"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "history"}

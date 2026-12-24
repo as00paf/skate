@@ -1,0 +1,11 @@
+// A8 check 3 and 5: the errors logged when Code/ gets its first file; a Code error leads to its line
+{"op": "wait", "seconds": 8}
+{"op": "tab", "window": "window.console"}
+{"op": "click", "path": "window.console/tab.console.code"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "code-list"}
+{"op": "click", "window": "window.console", "x": 300, "y": 135}
+{"op": "wait", "seconds": 2}
+{"op": "tab", "window": "window.script_editor"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "code-clicked"}
