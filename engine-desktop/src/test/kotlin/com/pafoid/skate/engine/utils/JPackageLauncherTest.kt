@@ -7,11 +7,15 @@ import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.condition.EnabledOnOs
+import org.junit.jupiter.api.condition.OS
 import org.junit.jupiter.api.io.TempDir
 import java.awt.image.BufferedImage
 import java.io.File
+import java.io.RandomAccessFile
 import java.time.Duration
 import javax.imageio.ImageIO
 
@@ -49,8 +53,13 @@ class JPackageLauncherTest {
         }
     }
 
-    private fun launcher(runner: CommandRunner, tools: JdkTools? = JdkTools(jpackage, jdk)) =
-        JPackageLauncher(mockk<LoggerService>(relaxed = true), { tools }, runner) { listOf(File(dir, "searched/jpackage.exe")) }
+    private fun launcher(
+        runner: CommandRunner,
+        tools: JdkTools? = JdkTools(jpackage, jdk),
+        pause: (Long) -> Unit = {},
+    ) = JPackageLauncher(mockk<LoggerService>(relaxed = true), { tools }, runner, pause) {
+        listOf(File(dir, "searched/jpackage.exe"))
+    }
 
     private fun request(mode: BuildMode = BuildMode.RELEASE, icon: File? = null, name: String = "My Game") =
         LauncherRequest(name, "1.2.3", jar, icon, mode, out, File(dir, "work").apply { mkdirs() })
@@ -83,6 +92,30 @@ class JPackageLauncherTest {
         assertEquals("signed", File(out, "runtime/bin/nio.dll").readText())
         assertEquals("signed", File(out, "runtime/bin/server/jvm.dll").readText())
         assertEquals("unsigned", File(out, "runtime/bin/only-in-runtime.dll").readText(), "files the JDK lacks are kept")
+    }
+
+    @Test
+    @EnabledOnOs(OS.WINDOWS)
+    fun Build_RuntimeHeldByAnotherProgram_WaitsThenNamesIt() {
+        val jpackageRun = FakeJPackage()
+        var held: RandomAccessFile? = null
+        val scanned = CommandRunner { command, workingDir, timeout ->
+            jpackageRun.run(command, workingDir, timeout).also {
+                held = RandomAccessFile(File(dir, "work/out/My Game/runtime/bin/nio.dll"), "r")
+            }
+        }
+
+        var pauses = 0
+        val built = launcher(scanned, pause = { if (++pauses == 3) held?.close() }).build(request()) {}
+        assertTrue(built is LauncherResult.Built, built.toString())
+        assertTrue(File(out, "runtime/bin/nio.dll").isFile)
+
+        listOf("work", "builds").forEach { File(dir, it).deleteRecursively() }
+        out.mkdirs()
+        val error = assertThrows(ExportFileHeldException::class.java) { launcher(scanned).build(request()) {} }
+        held?.close()
+        assertEquals("runtime", error.file.name)
+        assertTrue(error.reason.isNotBlank())
     }
 
     @Test

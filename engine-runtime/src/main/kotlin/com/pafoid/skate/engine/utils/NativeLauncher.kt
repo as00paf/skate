@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.utils
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import java.io.File
+import java.io.IOException
 import java.nio.file.Files
 import java.time.Duration
 import java.util.Collections
@@ -98,8 +99,10 @@ class JPackageLauncher(
     private val logger: LoggerService,
     private val locate: () -> JdkTools? = { JdkToolsLocator().locate() },
     private val runner: CommandRunner = CommandRunner.SYSTEM,
+    pause: (Long) -> Unit = Thread::sleep,
     private val searched: () -> List<File> = { JdkToolsLocator().candidates() },
 ) : LauncherBuilder {
+    private val retry = FileRetry(pause)
 
     override fun build(request: LauncherRequest, onProgress: (Float) -> Unit): LauncherResult {
         val tools = locate() ?: return LauncherResult.Unavailable(searched())
@@ -119,8 +122,10 @@ class JPackageLauncher(
         }
         onProgress(0.8f)
         val image = File(dest, name)
-        installSignedNatives(File(image, RUNTIME_DIR), tools.home)
-        image.listFiles().orEmpty().forEach { Files.move(it.toPath(), File(request.outputDir, it.name).toPath()) }
+        installSignedNatives(File(image, RUNTIME_DIR), tools.home, retry)
+        image.listFiles().orEmpty().forEach { file ->
+            holding(file) { retry.run { Files.move(file.toPath(), File(request.outputDir, file.name).toPath()) } }
+        }
         onProgress(1f)
         return LauncherResult.Built(File(request.outputDir, "$name.exe"), iconApplied = ico != null)
     }
@@ -167,12 +172,22 @@ class JPackageLauncher(
             return parts.mapIndexed { i, p -> p.toBigInteger().min(limits[i].toBigInteger()).toString() }.joinToString(".")
         }
 
-        fun installSignedNatives(runtime: File, jdkHome: File): Int {
+        private fun holding(file: File, action: () -> Unit) {
+            try {
+                action()
+            } catch (e: IOException) {
+                throw ExportFileHeldException(file, e)
+            }
+        }
+
+        private fun installSignedNatives(runtime: File, jdkHome: File, retry: FileRetry) {
             val bin = File(runtime, "bin")
             val jdkBin = File(jdkHome, "bin")
-            return bin.walkTopDown().filter { it.isFile }.count { file ->
+            for (file in bin.walkTopDown().filter { it.isFile }) {
                 val signed = File(jdkBin, file.relativeTo(bin).path)
-                signed.isFile && signed.canonicalFile != file.canonicalFile && run { signed.copyTo(file, overwrite = true); true }
+                if (signed.isFile && signed.canonicalFile != file.canonicalFile) {
+                    holding(file) { retry.run { signed.copyTo(file, overwrite = true) } }
+                }
             }
         }
     }

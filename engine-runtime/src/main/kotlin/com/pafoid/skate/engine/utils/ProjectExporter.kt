@@ -106,6 +106,9 @@ enum class ExportDetail(val key: String) {
     /** Another program, most often the exported game, holds the previous export. Args: the file or folder it holds. */
     OUTPUT_IN_USE("lbl.export.detail.output_in_use"),
 
+    /** Another program, such as a virus scanner, holds a new file. Args: the file or folder, the system's reason. */
+    FILE_HELD("lbl.export.detail.file_held"),
+
     NO_PROJECT("lbl.export.no_project"),
 
     /** Args: the end of jpackage's output. */
@@ -192,6 +195,7 @@ class ProjectExporter(
     gameStringsDir: File = File(EngineRoot.dir, Assets.Strings.GAME_STRINGS),
     private val launcherBuilder: LauncherBuilder = JPackageLauncher(logger),
     private val ffmpegSearch: (platform: String) -> FfmpegSearch = { FfmpegBundle.locate(it) },
+    private val pause: (Long) -> Unit = Thread::sleep,
     private val gameJarSearch: (jarName: String) -> GameJarSearch = { GameJarLocator().locate(it) },
 ) {
     private val assetsPacker = AssetsPacker(logger, gameStringsDir)
@@ -215,7 +219,7 @@ class ProjectExporter(
         }
 
         val embed = options.embedPack && jar != null
-        val folder = ExportFolder(outputDir) { previousExportFiles(outputDir, project.name, options) }
+        val folder = ExportFolder(outputDir, pause) { previousExportFiles(outputDir, project.name, options) }
         val staged = folder.staged
         val packDir = if (embed) folder.packDir else staged
         return try {
@@ -282,6 +286,8 @@ class ProjectExporter(
             fail(ExportFailure.MODULE_FAILED, ExportDetail.MODULE_ERRORS, listOf(e.errors.joinToString("; ") { ModuleCompileException.describe(it) }))
         } catch (e: ExportInUseException) {
             fail(ExportFailure.IO_ERROR, ExportDetail.OUTPUT_IN_USE, listOf(e.file.path))
+        } catch (e: ExportFileHeldException) {
+            fail(ExportFailure.IO_ERROR, ExportDetail.FILE_HELD, listOf(e.file.path, e.reason))
         } catch (e: Exception) {
             fail(ExportFailure.IO_ERROR, ExportDetail.IO_FAILURE, listOf(e.message ?: e.javaClass.simpleName))
         } finally {
@@ -289,7 +295,14 @@ class ProjectExporter(
         }
     }
 
-    private class LaunchPlan(val project: Project, val jar: File, val icon: File?, val mode: BuildMode, folder: ExportFolder, val embedded: Boolean) {
+    private class LaunchPlan(
+        val project: Project,
+        val jar: File,
+        val icon: File?,
+        val mode: BuildMode,
+        folder: ExportFolder,
+        val embedded: Boolean,
+    ) {
         val outputDir: File = folder.staged
         val workDir: File = folder.launcherDir
     }
@@ -297,7 +310,16 @@ class ProjectExporter(
     /** The caller handles [LauncherResult.Unavailable]. */
     private fun writeLauncher(plan: LaunchPlan, onProgress: (ExportProgress) -> Unit): LauncherResult {
         onProgress(ExportProgress(ExportStep.COPYING_JAR))
-        val request = LauncherRequest(plan.project.name, plan.project.version, plan.jar, plan.icon, plan.mode, plan.outputDir, plan.workDir, plan.embedded)
+        val request = LauncherRequest(
+            plan.project.name,
+            plan.project.version,
+            plan.jar,
+            plan.icon,
+            plan.mode,
+            plan.outputDir,
+            plan.workDir,
+            plan.embedded,
+        )
         onProgress(ExportProgress(ExportStep.WRITING_LAUNCHER))
         val result = launcherBuilder.build(request) { onProgress(ExportProgress(ExportStep.WRITING_LAUNCHER, it)) }
         if (result is LauncherResult.Built && plan.mode == BuildMode.DEBUG) File(plan.outputDir, DEBUG_LAUNCHER).writeText(debugLauncher(result.exe.name))

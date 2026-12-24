@@ -3,10 +3,41 @@ package com.pafoid.skate.engine.utils
 import com.pafoid.skate.engine.ui.GAME_SETTINGS_FILE_NAME
 import java.io.File
 import java.io.IOException
+import java.nio.file.AccessDeniedException
+import java.nio.file.FileSystemException
 import java.nio.file.Files
 
 /** [file] belongs to the export being replaced and another program holds it, most often the exported game itself. */
-class ExportInUseException(val file: File, cause: IOException) : IOException("${file.path} is in use", cause)
+class ExportInUseException(val file: File, cause: IOException) :
+    IOException("${file.path} is in use", cause)
+
+/** Another program, such as a virus scanner, kept [file] of the new export open for longer than the export waits. */
+class ExportFileHeldException(val file: File, cause: IOException) :
+    IOException("${file.path} is held by another program", cause) {
+    val reason: String = when (cause) {
+        is AccessDeniedException -> cause.reason ?: "access denied"
+        is FileSystemException -> cause.reason ?: cause.javaClass.simpleName
+        else -> cause.message.orEmpty()
+    }
+}
+
+/** Tries a file operation again for about four seconds: Windows refuses it while another program reads the file. */
+internal class FileRetry(private val pause: (Long) -> Unit) {
+    fun <T> run(action: () -> T): T {
+        for (delay in DELAYS_MS) {
+            try {
+                return action()
+            } catch (_: IOException) {
+                pause(delay)
+            }
+        }
+        return action()
+    }
+
+    private companion object {
+        val DELAYS_MS = listOf(50L, 100L, 200L, 400L, 800L, 1_200L, 1_500L)
+    }
+}
 
 /**
  * The output folder [dir] while an export runs. The export writes everything to [staged], and [replace] swaps it in by
@@ -20,7 +51,12 @@ class ExportInUseException(val file: File, cause: IOException) : IOException("${
  * ```
  * [previousFiles] lists the paths in [dir] that earlier exports wrote; nothing else in [dir] is touched.
  */
-internal class ExportFolder(private val dir: File, private val previousFiles: () -> List<String>) {
+internal class ExportFolder(
+    private val dir: File,
+    pause: (Long) -> Unit = Thread::sleep,
+    private val previousFiles: () -> List<String>,
+) {
+    private val retry = FileRetry(pause)
     private val work = File(dir, WORK_DIR)
     private val old = File(work, "old")
     private val existed = dir.exists()
@@ -32,7 +68,7 @@ internal class ExportFolder(private val dir: File, private val previousFiles: ()
     /** Throws [ExportInUseException] when the previous export could not be replaced now, before any long work. */
     fun open() {
         if (staged.exists() && old.exists()) restore(old, dir)
-        forceDelete(work)
+        retry.run { forceDelete(work) }
         staged.mkdirs()
         val moves = Moves()
         swap(moves) { setPreviousAside(moves) }
@@ -49,7 +85,7 @@ internal class ExportFolder(private val dir: File, private val previousFiles: ()
         swap(moves) {
             setPreviousAside(moves)
             bringIn(staged, dir, moves)
-            forceDelete(staged)
+            retry.run { forceDelete(staged) }
         }
         SHARED_DIRS.map { File(dir, it) }.filter { it.isDirectory && it.list().isNullOrEmpty() }.forEach { it.delete() }
     }
@@ -57,7 +93,7 @@ internal class ExportFolder(private val dir: File, private val previousFiles: ()
     /** Keeps the work folder when it still holds files of the previous export; the next [open] puts them back. */
     fun close() {
         val stranded = staged.exists() && old.walkTopDown().any { it.isFile }
-        if (!stranded) runCatching { forceDelete(work) }
+        if (!stranded) runCatching { retry.run { forceDelete(work) } }
         if (!existed) dir.delete()
     }
 
@@ -87,8 +123,15 @@ internal class ExportFolder(private val dir: File, private val previousFiles: ()
             val target = File(to, file.name)
             when {
                 isShared(file, target) -> bringIn(file, target, moves)
-                target.exists() -> throw FileAlreadyExistsException(target, reason = "not made by an export; move it or choose another output folder")
-                else -> moves.move(file, target)
+                target.exists() -> throw FileAlreadyExistsException(
+                    target,
+                    reason = "not made by an export; move it or choose another output folder",
+                )
+                else -> try {
+                    moves.move(file, target)
+                } catch (e: IOException) {
+                    throw ExportFileHeldException(target, e)
+                }
             }
         }
     }
@@ -101,8 +144,10 @@ internal class ExportFolder(private val dir: File, private val previousFiles: ()
                 continue
             }
             try {
-                forceDelete(target)
-                Files.move(file.toPath(), target.toPath())
+                retry.run {
+                    forceDelete(target)
+                    Files.move(file.toPath(), target.toPath())
+                }
             } catch (e: IOException) {
                 throw ExportInUseException(target, e)
             }
@@ -111,7 +156,7 @@ internal class ExportFolder(private val dir: File, private val previousFiles: ()
 
     private fun isShared(file: File, target: File) = file.isDirectory && file.name in SHARED_DIRS && target.isDirectory
 
-    private class Moves {
+    private inner class Moves {
         private val done = ArrayDeque<Pair<File, File>>()
 
         fun move(from: File, to: File) {
@@ -135,7 +180,7 @@ internal class ExportFolder(private val dir: File, private val previousFiles: ()
 
         private fun rename(from: File, to: File) {
             to.parentFile.mkdirs()
-            Files.move(from.toPath(), to.toPath())
+            retry.run { Files.move(from.toPath(), to.toPath()) }
         }
     }
 
@@ -162,16 +207,24 @@ internal fun forceDelete(file: File) {
  * the data of an existing build, so it replaces only the pack.
  */
 internal fun previousExportFiles(dir: File, projectName: String, options: ExportOptions): List<String> {
-    val pack = listOf(AssetsPacker.BIN_FILE, AssetsPacker.MANIFEST_FILE, AssetsPacker.REPORT_FILE, GAME_SETTINGS_FILE_NAME, ProjectExporter.CREDITS_FILE)
+    val pack = listOf(
+        AssetsPacker.BIN_FILE,
+        AssetsPacker.MANIFEST_FILE,
+        AssetsPacker.REPORT_FILE,
+        GAME_SETTINGS_FILE_NAME,
+        ProjectExporter.CREDITS_FILE,
+    )
     if (options.target == ExportTarget.PACK_ONLY) return pack
     val name = JPackageLauncher.exeName(projectName)
     return buildList {
         addAll(pack)
-        addAll(listOf(ProjectExporter.LAUNCHER, ProjectExporter.DEBUG_LAUNCHER, ProjectExporter.UNIX_LAUNCHER, ProjectExporter.GAME_JAR))
+        addAll(listOf(ProjectExporter.LAUNCHER, ProjectExporter.DEBUG_LAUNCHER))
+        addAll(listOf(ProjectExporter.UNIX_LAUNCHER, ProjectExporter.GAME_JAR))
         addAll(listOf("$name.jar", "$name.exe"))
         addAll(launcherFiles(dir))
         addAll(FfmpegBundle.SHIPPED_NAMES.map { "${FfmpegBundle.TOOLS_DIR}/$it" })
-        addAll(listOf(ServerExport.JAR, ServerExport.WINDOWS_SCRIPT, ServerExport.UNIX_SCRIPT).map { "${ServerExport.DIR}/$it" })
+        val server = listOf(ServerExport.JAR, ServerExport.WINDOWS_SCRIPT, ServerExport.UNIX_SCRIPT)
+        addAll(server.map { "${ServerExport.DIR}/$it" })
         if (options.server) add("${ServerExport.DIR}/${ServerExport.PROPERTIES}")
         if (options.target != ExportTarget.ANDROID) addAll(listOf("$name.apk", "$name.aab", "$name-play-icon.png"))
     }.distinct()

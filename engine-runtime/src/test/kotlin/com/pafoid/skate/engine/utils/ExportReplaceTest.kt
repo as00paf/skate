@@ -32,18 +32,29 @@ class ExportReplaceTest {
     private val singleJar = ExportOptions(launcher = GameLauncher.JAR, embedPack = true)
     private val linux get() = ExportOptions(target = ExportTarget.LINUX, outputDir = out.path)
 
-    private fun export(options: ExportOptions = exe, launcher: LauncherBuilder = TestLaunchers.fakeExe()): ExportResult {
+    private fun export(
+        options: ExportOptions = exe,
+        launcher: LauncherBuilder = TestLaunchers.fakeExe(),
+        pause: (Long) -> Unit = {},
+    ): ExportResult {
         val scene = File(dir, "Scenes/Main.scene").apply {
             parentFile.mkdirs()
             writeText("{}")
         }
         val file = File(dir, "Game.skateproject").apply { writeText("{}") }
-        val project = Project(name = "Game", projectPath = file.path, defaultScene = scene.path, scenesPath = listOf(scene.path))
-        return ProjectExporter(mockk(relaxed = true), File(dir, "no-strings"), launcherBuilder = launcher) { GameJarSearch(gameJar, emptyList()) }
-            .export(project, options)
+        val project = Project(
+            name = "Game",
+            projectPath = file.path,
+            defaultScene = scene.path,
+            scenesPath = listOf(scene.path),
+        )
+        return ProjectExporter(mockk(relaxed = true), File(dir, "no-strings"), launcher, pause = pause) {
+            GameJarSearch(gameJar, emptyList())
+        }.export(project, options)
     }
 
-    private fun assertExported(options: ExportOptions = exe) = export(options).let { assertTrue(it.success, it.toString()) }
+    private fun assertExported(options: ExportOptions = exe) =
+        export(options).let { assertTrue(it.success, it.toString()) }
 
     private fun contents(): Map<String, String> = out.walkTopDown().filter { it.isFile }
         .associate { it.relativeTo(out).invariantSeparatorsPath to Hashing.sha256(it.readBytes()) }
@@ -73,10 +84,10 @@ class ExportReplaceTest {
         val locks = mutableListOf<RandomAccessFile>()
         val fake = TestLaunchers.fakeExe()
 
-        val result = export { request, progress ->
+        val result = export(launcher = { request, progress ->
             locks += RandomAccessFile(File(out, "Game.exe"), "r")
             fake.build(request, progress)
-        }
+        })
 
         locks.forEach { it.close() }
         assertEquals(ExportDetail.OUTPUT_IN_USE, result.detail)
@@ -84,10 +95,34 @@ class ExportReplaceTest {
     }
 
     @Test
+    @EnabledOnOs(OS.WINDOWS)
+    fun Export_NewFileHeldDuringTheSwap_WaitsForItOrKeepsThePreviousExport() {
+        assertExported()
+        val before = contents()
+        var held: RandomAccessFile? = null
+        val fake = TestLaunchers.fakeExe()
+        val holding = LauncherBuilder { request, progress ->
+            fake.build(request, progress).also {
+                held = RandomAccessFile(File(request.outputDir, "app/skate-game.jar"), "r")
+            }
+        }
+
+        val failed = export(launcher = holding)
+        held?.close()
+        assertEquals(ExportDetail.FILE_HELD, failed.detail)
+        assertEquals(File(out, "app").path, failed.detailArgs.first())
+        assertEquals(before, contents().filterKeys { !it.startsWith(ExportFolder.WORK_DIR) })
+
+        val waited = export(launcher = holding, pause = { held?.close() })
+        assertTrue(waited.success, waited.toString())
+        assertEquals(before.keys, contents().keys)
+    }
+
+    @Test
     fun Export_FailedLauncher_KeepsThePreviousExport() {
         assertExported()
         val before = contents()
-        assertFalse(export { _, _ -> LauncherResult.Failed("bad icon") }.success)
+        assertFalse(export(launcher = { _, _ -> LauncherResult.Failed("bad icon") }).success)
         assertEquals(before, contents())
     }
 
@@ -144,7 +179,7 @@ class ExportReplaceTest {
         write(File(out, "game.bin"), "new")
         write(File(out, "server/skate-server.jar"), "new")
 
-        ExportFolder(out) { emptyList() }.apply {
+        ExportFolder(out, {}) { emptyList() }.apply {
             open()
             close()
         }
