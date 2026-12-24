@@ -32,7 +32,7 @@ class EditorSession(
     private val savesOnlyChanges: Boolean = false,
     val viewport: ViewportAspectStore = MemoryViewportAspectStore(),
 ) {
-    var toast: (String) -> Unit = {}
+    var toast: (message: String, error: Boolean) -> Unit = { _, _ -> }
 
     private var savedUndoCount = undoRedo.getUndoCount()
 
@@ -96,7 +96,7 @@ class EditorSession(
 
     private fun report(op: Operation<*>, message: String, errorTitleKey: String?) {
         engine.logger.log("${op.id}: $message", LogLevel.WARN)
-        if (errorTitleKey == null) toast(message.ifBlank { "${op.id} failed" })
+        if (errorTitleKey == null) toast(message.ifBlank { "${op.id} failed" }, true)
     }
 
     private val savedScenes = IdentityHashMap<Scene, ByteArray>()

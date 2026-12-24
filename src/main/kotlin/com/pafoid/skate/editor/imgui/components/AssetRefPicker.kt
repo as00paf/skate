@@ -32,7 +32,11 @@ object AssetRefPicker {
     fun combo(engine: Engine, id: String, current: String?, kind: AssetFolder, accept: (String) -> Boolean, onPick: (String?) -> Unit) {
         val strings = engine.stringManager
         ImGui.setNextItemWidth(-1f)
-        if (!ImGui.beginCombo("##pick.$id", strings.getString("inspector.asset_ref.pick"))) return
+        val opened = ImGui.beginCombo("##pick.$id", strings.getString("inspector.asset_ref.pick"))
+        if (!opened) {
+            UiProbe.item("inspector.asset_ref.pick", strings.getString("inspector.asset_ref.pick"))
+            return
+        }
         val filter = filters.getOrPut(id) { ImString(64) }
         ImGui.setNextItemWidth(-1f)
         ImGui.inputTextWithHint("##filter.$id", strings.getString("inspector.asset_ref.filter"), filter)
@@ -41,6 +45,7 @@ object AssetRefPicker {
         if (all.isEmpty()) ImGui.textDisabled(strings.getString("inspector.asset_ref.empty", kind.dirName))
         AssetRefs.filter(all, filter.get()).forEach { path ->
             if (ImGui.selectable("$path##$id.$path", path == current)) onPick(path)
+            UiProbe.popupItem(path.replace('\\', '/').substringAfterLast('/'))
         }
         ImGui.endCombo()
     }

@@ -28,7 +28,7 @@ class EditorViewsRunTest {
     private fun install() {
         val engine = mockk<Engine>(relaxed = true) { every { logger } returns this@EditorViewsRunTest.logger }
         EditorViews.session = EditorSession(engine, mockk(relaxed = true), mockk(relaxed = true))
-            .also { it.toast = { m -> toasts += m } }
+            .also { it.toast = { m, _ -> toasts += m } }
     }
 
     @AfterEach

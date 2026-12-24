@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.assets.navigation.NavFormat
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.project.FileType
 import com.pafoid.skate.engine.assets.project.ProjectLayout
+import com.pafoid.skate.engine.scripting.host.ScriptLanguage
 import java.io.File
 
 object AssetFolders {
@@ -21,6 +22,7 @@ object AssetFolders {
         if (file.extension.equals("blend", ignoreCase = true)) return AssetFolder.MODELS
         if (file.extension.lowercase() in MODEL_COMPANIONS) return AssetFolder.MODELS
         if (file.extension.lowercase() in DATA_EXTENSIONS) return AssetFolder.DATA
+        if (file.extension.lowercase() in ScriptLanguage.ALL_EXTENSIONS) return AssetFolder.SCRIPTS
         return when (FileTypeResolver.resolve(file)) {
             FileType.MODEL_3D, FileType.FRACTURE -> AssetFolder.MODELS
             FileType.ANIMATION -> AssetFolder.ANIMATIONS
