@@ -404,7 +404,7 @@ Name, version and description of the project
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
-| `--name` | string | no | Project name (not blank) |
+| `--name` | string | no | Project name (a valid folder name) |
 | `--version` | string | no | Project version |
 | `--description` | string | no | Project description |
 

@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.operations
 import com.pafoid.skate.editor.commands.input.BindingOperation
 import com.pafoid.skate.editor.commands.input.snapshot
 import com.pafoid.skate.editor.project.ProjectFileReader
+import com.pafoid.skate.editor.project.ProjectWizard
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
@@ -235,6 +236,24 @@ class SettingsOpsTest {
         assertTrue(badSpeed.contains("maxOwnerSpeed"), badSpeed)
         val badJump = failed(ProjectSettingsOps.setNetConfig, """{"config":{"maxOwnerJump":-1}}""")
         assertTrue(badJump.contains("maxOwnerJump"), badJump)
+    }
+
+    @Test
+    fun Metadata_RefusesTheNamesNewProjectRefuses_ButKeepsAnOldOneEditable() {
+        val before = project.name
+        for (bad in listOf("Orange & Co: Rider", " ", "CON")) {
+            val expected = ProjectCreator(Serializer()).problems(bad, dir, NewProjectSettings()).first()
+            assertEquals(expected, ProjectWizard.nameProblem(bad))
+            val message = failed(ProjectSettingsOps.setMetadata, """{"name":"$bad"}""")
+            assertTrue(message.startsWith("Invalid project name"), message)
+        }
+        assertEquals(before, project.name)
+
+        project.name = "Orange & Co: Rider"
+        assertTrue(ok(ProjectSettingsOps.setMetadata, """{"name":"Orange & Co: Rider","version":"9.9"}"""))
+        assertTrue(ok(ProjectSettingsOps.setMetadata, """{"name":" Orange & Co Rider "}"""))
+        assertEquals("Orange & Co Rider", project.name)
+        project.name = before
     }
 
     @Test
