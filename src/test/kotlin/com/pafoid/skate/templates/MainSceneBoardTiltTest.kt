@@ -2,6 +2,8 @@ package com.pafoid.skate.templates
 
 import com.pafoid.skate.engine.animation.ik.IkPass
 import com.pafoid.skate.engine.animation.ik.IkSolvers
+import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
+import com.pafoid.skate.engine.assets.loaders.AssimpLoader
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
@@ -24,6 +26,7 @@ import com.pafoid.skate.engine.physics3d.bullet.BulletPhysics3D
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
 import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.engine.utils.SkeletonMath
 import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
@@ -51,7 +54,14 @@ class MainSceneBoardTiltTest {
         runCatching { dir.deleteRecursively() }
     }
 
-    private class Frame(val z: Float, val speed: Float, val pitch: Float, val wheelHeights: List<Float?>, val ankles: List<Vector3f>)
+    private class Frame(
+        val z: Float,
+        val speed: Float,
+        val pitch: Float,
+        val wheelHeights: List<Float?>,
+        val ankles: List<Vector3f>,
+        val soles: List<Float>,
+    )
 
     private fun ride(start: Vector3f, speed: Float, frames: Int): List<Frame> {
         val physics = PhysicsSystem(debug, physics3d = world)
@@ -87,6 +97,8 @@ class MainSceneBoardTiltTest {
         val board = scene.findByName("Skateboard", skater).orFail().requireComponent<Transform>()
         val skeleton = skater.requireComponent<SkeletonComponent>().pose.skeleton
         val parents = IkPass.parentsOf(skeleton)
+        val shoes = shoes(skeleton)
+        val palette = Array(skeleton.boneCount) { Matrix4f() }
         val notTheBoard = MountMath.characterMask(-1)
         fun ground(p: Vector3f) =
             world.raycast(Vector3f(p).add(0f, 0.3f, 0f), Vector3f(p).sub(0f, 0.5f, 0f), notTheBoard, body)
@@ -96,6 +108,8 @@ class MainSceneBoardTiltTest {
             val locals = skater.requireComponent<SkeletonComponent>().pose.localTransforms
             val toBoard = Matrix4f(m).invert().mul(skater.requireComponent<Transform>().worldMatrix)
             val center = m.getTranslation(Vector3f())
+            val pose = skater.requireComponent<SkeletonComponent>().pose
+            SkeletonMath.buildSkinMatrices(pose, palette)
             Frame(
                 z = center.z,
                 speed = body.linearVelocity.z,
@@ -108,6 +122,7 @@ class MainSceneBoardTiltTest {
                     val index = skeleton.getBoneByName(bone).orFail().index
                     toBoard.transformPosition(IkSolvers.globalOf(parents, locals, index).getTranslation(Vector3f()))
                 },
+                soles = shoes.map { soleHeight(it, palette, toBoard) },
             )
         }
     }
@@ -132,6 +147,36 @@ class MainSceneBoardTiltTest {
             assertTrue(f.wheelHeights.all { it != null && abs(it) < 0.04f }, "z ${f.z}: ${f.wheelHeights} m off")
         }
     }
+
+    private class ShoeVertex(val rest: Vector3f, val joints: List<Pair<Int, Float>>)
+
+    private fun shoes(skeleton: Skeleton): List<List<ShoeVertex>> {
+        val loader = AssimpLoader(mockk(relaxed = true), RepoSkaterAssets.keepingVao())
+        val meshes = loader.loadModel("assets/Models/james.glb").mesh
+        return listOf("Left", "Right").map { side ->
+            val bones = listOf("Foot", "ToeBase").map { skeleton.getBoneByName(side + it).orFail().index }
+            meshes.flatMap { part ->
+                (0 until part.vertices.size / 3).map { v ->
+                    val slots = (4 * v until 4 * v + 4).filter { part.weights[it] > 0f }
+                    val rest = Vector3f(part.vertices[3 * v], part.vertices[3 * v + 1], part.vertices[3 * v + 2])
+                    ShoeVertex(rest, slots.map { part.joints[it] to part.weights[it] })
+                }
+            }.filter { vertex -> vertex.rest.y < SOLE_REST_HEIGHT && vertex.joints.any { it.first in bones } }
+        }
+    }
+
+    private fun skinned(vertex: ShoeVertex, palette: Array<Matrix4f>, toBoard: Matrix4f): Vector3f {
+        val p = Vector3f()
+        vertex.joints.forEach { (bone, weight) ->
+            p.add(palette[bone].transformPosition(Vector3f(vertex.rest)).mul(weight))
+        }
+        return toBoard.transformPosition(p)
+    }
+
+    private fun soleHeight(shoe: List<ShoeVertex>, palette: Array<Matrix4f>, toBoard: Matrix4f): Float =
+        shoe.map { skinned(it, palette, toBoard) }
+            .filter { abs(it.x) < SkateboardShape.HALF_WIDTH && abs(it.z) < SkateboardShape.LENGTH / 2f }
+            .minOf { it.y - DECK_TOP - SkateboardShape.kick(it.z) }
 
     @Test
     fun Board_UpTheKicker_PitchesWithTheRamp_AndEasesBackInTheAir() {
@@ -177,11 +222,24 @@ class MainSceneBoardTiltTest {
         assertTrue((falling + rising).all { it < 1.5f }, "back and forth: $pitches")
     }
 
+    @Test
+    fun Shoes_UpTheKicker_StayOnTheDeck() {
+        val frames = ride(Vector3f(-12f, 0.1f, -4f), speed = 6f, frames = 68)
+        frames.drop(1).forEach { f ->
+            assertTrue(f.soles.all { it in -0.015f..0.02f }, "z ${f.z}, ${f.pitch} degrees: soles ${f.soles} m up")
+        }
+    }
+
     private companion object {
+        const val SOLE_REST_HEIGHT = 0.03f
+
         const val BANK_END = 5.1f
         const val FIRST_STEP_DOWN = 6.3f
+
+        const val BOARD_ORIGIN_HEIGHT = 0.05f
+        const val DECK_TOP = SkateboardShape.DECK_TOP - BOARD_ORIGIN_HEIGHT
         const val DT = 1f / 60f
 
-        val ANKLES_ON_DECK = listOf(Vector3f(0f, 0.19f, 0.2f), Vector3f(0f, 0.19f, -0.2f))
+        val ANKLES_ON_DECK = listOf(Vector3f(0f, 0.19f, 0.15f), Vector3f(0f, 0.19f, -0.2f))
     }
 }
