@@ -33,6 +33,10 @@ internal object SkillSetFile {
         last = Loaded(file, file.lastModified(), file.length(), set)
     }
 
+    fun forget() {
+        last = null
+    }
+
     private fun decode(file: File): SkillSet = try {
         SkillSet.decode(file.readText())
     } catch (e: SerializationException) {

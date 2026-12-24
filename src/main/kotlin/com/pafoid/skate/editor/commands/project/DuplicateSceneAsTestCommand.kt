@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.commands.project
 
 import com.pafoid.skate.editor.commands.Command
+import com.pafoid.skate.editor.commands.KeepsChangedFiles
 import com.pafoid.skate.engine.project.Project
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -12,13 +13,17 @@ class DuplicateSceneAsTestCommand(
     private val project: Project,
     private val source: File,
     private val json: Json,
-) : Command {
+) : Command, KeepsChangedFiles {
+    private var edits: FileEdits? = null
     private var before: ProjectSceneList.State? = null
 
     var copy: File? = null
         private set
 
+    override val keptFiles: List<File> get() = edits?.keptFiles.orEmpty()
+
     override fun execute() {
+        if (edits?.isStillKept == true) return
         val dir = source.absoluteFile.parentFile
         val base = source.nameWithoutExtension
         val target = generateSequence(1) { it + 1 }
@@ -30,6 +35,7 @@ class DuplicateSceneAsTestCommand(
         ProjectSceneList.add(project, target)
         TestScenes.setTest(project, target, true)
         copy = target
+        edits = FileEdits.created(target)
     }
 
     private fun renamed(scene: String, name: String): String {
@@ -38,8 +44,7 @@ class DuplicateSceneAsTestCommand(
     }
 
     override fun undo() {
-        val target = copy ?: return
-        target.delete()
+        if (copy == null || edits?.undo() != true) return
         before?.restore(project)
         copy = null
     }

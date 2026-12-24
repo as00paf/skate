@@ -1,21 +1,18 @@
 package com.pafoid.skate.editor.commands.project
 
 import com.pafoid.skate.editor.commands.Command
-import com.pafoid.skate.editor.commands.SetValueCommand
+import com.pafoid.skate.editor.operations.SkillSetFile
 import com.pafoid.skate.engine.assets.save.SaveGame
 import com.pafoid.skate.engine.gameplay.skills.SkillService
 import com.pafoid.skate.engine.gameplay.skills.SkillSet
+import java.io.File
 
 class EditSkillsCommand(
-    fileName: String,
+    file: File,
     private val skills: SkillService,
     before: SkillSet,
     after: SkillSet,
-    private val write: (SkillSet) -> Unit,
-) : SetValueCommand<SkillSet>(before, after, { fileName }, { set ->
-    write(set)
-    skills.define(set)
-}) {
+) : EditDataFileCommand<SkillSet>(file, before, after, SkillSetFile::write, skills::define) {
     private var droppedProgress: SaveGame? = null
 
     override fun execute() {
@@ -26,7 +23,8 @@ class EditSkillsCommand(
 
     override fun undo() {
         super.undo()
-        droppedProgress?.let(skills::read)
+        SkillSetFile.forget()
+        if (keptFiles.isEmpty()) droppedProgress?.let(skills::read)
     }
 }
 

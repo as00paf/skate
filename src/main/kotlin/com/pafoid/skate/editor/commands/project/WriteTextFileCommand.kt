@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.commands.project
 
 import com.pafoid.skate.editor.commands.CommandCategory
+import com.pafoid.skate.editor.commands.KeepsChangedFiles
 import com.pafoid.skate.editor.commands.ReportsFailure
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.meta.AssetMeta
@@ -16,34 +17,39 @@ open class WriteTextFileCommand(
     private val targetName: String = file.name,
     private val afterChange: () -> Unit = {},
     private val text: () -> String,
-) : ReportsFailure {
-    private var previous: String? = null
-    private var existed = false
+) : ReportsFailure, KeepsChangedFiles {
+    private var edits: FileEdits? = null
     private var succeeded = false
     private var failure: String? = null
 
+    override val keptFiles: List<File> get() = edits?.keptFiles.orEmpty()
+
     override fun execute() {
+        if (edits?.isStillKept == true) return
         succeeded = false
         failure = null
         try {
             val content = text()
-            existed = file.exists()
-            previous = if (existed) file.readText() else null
+            val made = FileEdits.before(file)
             file.parentFile?.mkdirs()
             file.writeText(content)
+            made.written()
+            edits = made
             succeeded = true
         } catch (e: Refused) {
             failure = e.message
         } catch (e: Exception) {
             failure = "${file.absolutePath}: ${e.message ?: e.javaClass.simpleName}"
         }
-        if (succeeded) afterChange()
+        if (succeeded) {
+            afterChange()
+            edits?.written()
+        }
     }
 
     override fun undo() {
         if (!succeeded) return
-        if (existed) file.writeText(previous.orEmpty()) else file.delete()
-        afterChange()
+        if (edits?.undo() == true) afterChange()
     }
 
     override fun wasSuccessful(): Boolean = succeeded

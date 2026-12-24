@@ -131,9 +131,7 @@ object SkillOps {
         val problems = set.validate()
         if (problems.isNotEmpty()) throw OpFailure("Invalid skills: ${problems.joinToString("; ")}")
         val file = file(session)
-        val command = EditSkillsCommand(file.name, session.engine.skills, SkillSetFile.load(file).set, set) {
-            SkillSetFile.write(file, it)
-        }
+        val command = EditSkillsCommand(file, session.engine.skills, SkillSetFile.load(file).set, set)
         return session.edit(command.takeUnless { it.isNoOp })
     }
 

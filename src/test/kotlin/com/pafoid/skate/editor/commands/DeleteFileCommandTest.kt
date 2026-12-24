@@ -4,6 +4,7 @@ import com.pafoid.skate.editor.commands.project.DeleteFileCommand
 import com.pafoid.skate.engine.core.LoggerService
 import io.mockk.mockk
 import io.mockk.verify
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
@@ -34,6 +35,20 @@ class DeleteFileCommandTest {
         verify { logger.logEditor(match { it.contains("Deleted: notes.txt") }, any()) }
         verify { logger.logEditor(match { it.contains("Restored: notes.txt") }, any()) }
 
+        tempDir.deleteRecursively()
+    }
+
+    @Test
+    fun `undo leaves a new file with the same name alone`() {
+        val tempDir = Files.createTempDirectory("delete-file-command-new").toFile()
+        val file = tempDir.resolve("notes.txt").apply { writeText("old") }
+        val command = DeleteFileCommand(file.absolutePath, mockk(relaxed = true))
+        command.execute()
+        file.writeText("new")
+
+        command.undo()
+
+        assertEquals("new", file.readText())
         tempDir.deleteRecursively()
     }
 

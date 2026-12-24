@@ -5,6 +5,7 @@ import com.pafoid.skate.editor.assetstore.StagedImport
 import com.pafoid.skate.editor.assetstore.StoreImportRequest
 import com.pafoid.skate.editor.assetstore.StoreImporter
 import com.pafoid.skate.editor.commands.AsyncCommand
+import com.pafoid.skate.editor.commands.KeepsChangedFiles
 import com.pafoid.skate.editor.commands.KeyedCommand
 import com.pafoid.skate.editor.commands.ReportsFailure
 import kotlinx.coroutines.Job
@@ -20,7 +21,7 @@ class ImportStoreAssetCommand(
     private val runner: ImportRunner,
     private val projectStillOpen: () -> Boolean = { true },
     private val onChange: (ImportStoreAssetCommand, Change) -> Unit = { _, _ -> },
-) : AsyncCommand, ReportsFailure, KeyedCommand {
+) : AsyncCommand, ReportsFailure, KeyedCommand, KeepsChangedFiles {
     enum class Change { IMPORTED, FAILED, UNDONE }
 
     override val errorTitleKey = "assetstore.error.import.title"
@@ -33,6 +34,9 @@ class ImportStoreAssetCommand(
     @Volatile var importedFolder: File? = null
         private set
     val title: String get() = request.title
+
+    override var keptFiles: List<File> = emptyList()
+        private set
 
     override fun execute() {
         outcome = null
@@ -69,7 +73,7 @@ class ImportStoreAssetCommand(
     override fun undo() {
         val done = outcome ?: return
         if (!projectStillOpen()) return
-        importer.revert(done, request.ref)
+        keptFiles = importer.revert(done, request.ref)
         outcome = null
         onChange(this, Change.UNDONE)
     }

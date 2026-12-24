@@ -15,6 +15,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -87,7 +88,7 @@ class SkillOpsTest {
         assertEquals(2, SkillSet.decode(SkillOps.file(session).readText()).skills.size)
         assertTrue(session.undo())
         assertEquals(emptyList<Any>(), listed()["skills"] as JsonArray)
-        assertTrue(SkillSet.decode(SkillOps.file(session).readText()).skills.isEmpty())
+        assertFalse(SkillOps.file(session).exists(), "the project had no skill file before")
     }
 
     @Test

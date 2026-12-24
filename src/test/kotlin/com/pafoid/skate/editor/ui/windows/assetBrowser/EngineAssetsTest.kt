@@ -132,6 +132,43 @@ class EngineAssetsTest {
         assertArrayEquals(engineFile.readBytes(), copy.readBytes())
     }
 
+    @Test
+    fun undoOfCopy_KeepsACopyEditedSince_AndRedoLeavesIt() {
+        val copy = checkNotNull(handler().copyIntoProject(reference))
+        copy.writeText(EDITED)
+
+        undo.undo()
+        assertEquals(EDITED, copy.readText())
+        assertTrue(AssetMeta.sidecarOf(copy).isFile)
+        assertEquals("Undo kept ${copy.name}: it was changed since", printed.last().first)
+        undo.redo()
+        assertEquals(EDITED, copy.readText())
+    }
+
+    @Test
+    fun redoOfCopy_DoesNotOverwriteAFileMadeSince() {
+        val copy = checkNotNull(handler().copyIntoProject(reference))
+        undo.undo()
+        copy.writeText(EDITED)
+
+        undo.redo()
+        assertEquals(EDITED, copy.readText())
+    }
+
+    @Test
+    fun undoOfReplace_KeepsAFileEditedSince_AndRedoLeavesIt() {
+        val handler = handler()
+        val copy = checkNotNull(handler.copyIntoProject(reference))
+        copy.writeText("{ \"my\": \"edits\" }")
+        handler.replace(listOf(copy))
+        copy.writeText(EDITED)
+
+        undo.undo()
+        assertEquals(EDITED, copy.readText())
+        undo.redo()
+        assertEquals(EDITED, copy.readText())
+    }
+
     private fun outdatedCopy(handler: EngineAssets): File {
         val copy = checkNotNull(handler.copyIntoProject(reference))
         copy.writeText("{ \"older\": \"engine version\" }")
@@ -204,6 +241,7 @@ class EngineAssetsTest {
     }
 
     private companion object {
+        const val EDITED = "{ \"edited\": \"later\" }"
         const val UPDATES_NOTE = "1 engine default(s) have newer versions: Update them from the Asset Browser."
     }
 }

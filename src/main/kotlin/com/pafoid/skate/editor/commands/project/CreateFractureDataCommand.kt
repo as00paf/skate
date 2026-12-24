@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.commands.project
 
 import com.pafoid.skate.editor.commands.ExecutionTrackedCommand
+import com.pafoid.skate.editor.commands.KeepsChangedFiles
 import java.io.File
 
 class CreateFractureDataCommand(
@@ -8,18 +9,21 @@ class CreateFractureDataCommand(
     private val content: String,
     private val register: (File) -> Unit = {},
     private val delete: (File) -> Unit = { it.delete() },
-) : ExecutionTrackedCommand {
-    private var previous: String? = null
-    private var existed = false
+) : ExecutionTrackedCommand, KeepsChangedFiles {
+    private var edits: FileEdits? = null
     private var failure: String? = null
 
+    override val keptFiles: List<File> get() = edits?.keptFiles.orEmpty()
+
     override fun execute() {
+        if (edits?.isStillKept == true) return
         failure = null
         try {
-            existed = file.isFile
-            previous = if (existed) file.readText() else null
+            val made = FileEdits.before(file, delete = delete)
             file.parentFile?.mkdirs()
             file.writeText(content)
+            made.written()
+            edits = made
             register(file)
         } catch (e: Exception) {
             failure = e.message ?: e::class.java.simpleName
@@ -28,10 +32,7 @@ class CreateFractureDataCommand(
 
     override fun undo() {
         if (failure != null) return
-        runCatching {
-            val old = previous
-            if (existed && old != null) file.writeText(old) else delete(file)
-        }
+        runCatching { edits?.undo() }
     }
 
     override fun wasSuccessful(): Boolean = failure == null

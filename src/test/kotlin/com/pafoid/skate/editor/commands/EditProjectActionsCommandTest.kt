@@ -1,5 +1,7 @@
 package com.pafoid.skate.editor.commands
 
+import com.pafoid.skate.editor.commands.input.ActionFiles
+import com.pafoid.skate.editor.commands.input.ActionTarget
 import com.pafoid.skate.editor.commands.input.BindingOperation
 import com.pafoid.skate.editor.commands.input.EditProjectActionsCommand
 import com.pafoid.skate.engine.gameplay.CharacterActions
@@ -31,13 +33,23 @@ class EditProjectActionsCommandTest {
 
     private val fire = ProjectAction("fire", "Fire", defaults = listOf(ActionBinding.Key(70)))
 
-    private fun write(p: String, text: String) {
-        if (failWrites) throw IOException("disk full")
-        files[p] = text
+    private val projectFiles = object : ActionFiles {
+        override fun read(path: String): String? = files[path]
+
+        override fun write(path: String, text: String) {
+            if (failWrites) throw IOException("disk full")
+            files[path] = text
+        }
     }
 
     private fun cmd(after: ProjectActionSet, profile: BindingProfile? = null) =
-        EditProjectActionsCommand(map, mappings, actions, ::write, after, "command.project_actions.add", listOf("fire"), profile)
+        EditProjectActionsCommand(
+            ActionTarget(map, mappings, actions, projectFiles),
+            after,
+            "command.project_actions.add",
+            listOf("fire"),
+            profile,
+        )
 
     @Test
     fun EditProjectActions_FirstActionCreatesAssetAndUndoRestores() {
@@ -67,6 +79,20 @@ class EditProjectActionsCommandTest {
         rename.undo()
         assertEquals("Fire", ProjectActionSet.fromJson(files[path].orFail()).action("fire").orFail().name)
         assertEquals("Fire", map.definition("fire").orFail().displayName)
+    }
+
+    @Test
+    fun EditProjectActions_UndoKeepsAnAssetChangedSince() {
+        cmd(ProjectActionSet(actions = listOf(fire))).execute()
+        val rename = cmd(actions.current.withAction(fire.copy(name = "Shoot")))
+        rename.execute()
+        files[path] = "changed by another program"
+
+        rename.undo()
+
+        assertEquals("changed by another program", files[path])
+        assertEquals("Shoot", map.definition("fire").orFail().displayName)
+        assertEquals(1, rename.keptFiles.size)
     }
 
     @Test

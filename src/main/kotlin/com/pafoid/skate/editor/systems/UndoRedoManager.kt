@@ -4,6 +4,7 @@ import com.pafoid.skate.editor.commands.AsyncCommand
 import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.CommandCategory
 import com.pafoid.skate.editor.commands.ExecutionTrackedCommand
+import com.pafoid.skate.editor.commands.KeepsChangedFiles
 import com.pafoid.skate.editor.commands.ReportsFailure
 import com.pafoid.skate.editor.events.EditorError
 import com.pafoid.skate.engine.core.EventSystem
@@ -91,6 +92,9 @@ class UndoRedoManager(
                     eventSystem.publish(EditorError(command.errorTitleKey, undoFailure))
                     undoStack.add(command)
                     return false
+                }
+                (command as? KeepsChangedFiles)?.keptFiles?.forEach {
+                    logger.logEditor("Undo kept ${it.name}: it was changed since")
                 }
                 redoStack.add(command)
                 sceneEdits?.undone(command)

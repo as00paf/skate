@@ -27,7 +27,6 @@ import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
@@ -121,7 +120,7 @@ class AssetOpsTest {
     }
 
     @Test
-    fun EngineAsset_CopyMakesTheOverride_ReplaceRestoresTheEngineVersion_UndoRemovesTheCopy() {
+    fun EngineAsset_CopyMakesTheOverride_ReplaceRestoresTheEngineVersion_UndoKeepsTheEdits() {
         val reference = (EngineDefaults.Materials.ALL + EngineDefaults.Data.ALL)
             .first { EngineDefaultResolver { root }.overrideFile(EngineDefaults.logicalPath(it).orFail()) == null }
         val logical = EngineDefaults.logicalPath(reference).orFail()
@@ -142,8 +141,7 @@ class AssetOpsTest {
         assertTrue(session.undo())
         assertEquals("{ \"my\": \"edits\" }", copy.readText())
         assertTrue(session.undo())
-        assertFalse(copy.exists())
-        assertNull(EngineDefaultResolver { root }.overrideFile(logical), "back to the engine's file")
+        assertEquals("{ \"my\": \"edits\" }", copy.readText(), "the copy was edited after it was made")
     }
 
     @Test
