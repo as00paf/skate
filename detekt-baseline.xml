@@ -306,7 +306,6 @@
     <ID>LongMethod:ProfilerWindow.kt$ProfilerWindow$override fun imgui()</ID>
     <ID>LongMethod:ProjectSettingsWindow.kt$ProjectSettingsWindow$private fun renderGraphics()</ID>
     <ID>LongMethod:ProjectWindow.kt$ProjectWindow$private fun renderContextMenu()</ID>
-    <ID>LongMethod:RacingTemplateTest.kt$RacingTemplateTest$private fun lap(backend: PhysicsBackend)</ID>
     <ID>LongMethod:RenderComponent.kt$internal fun materialValueRows(state: MaterialState, shaderKey: Any, engine: Engine, s: (String) -&gt; String, onChange: (MaterialState) -&gt; Unit)</ID>
     <ID>LongMethod:RenderGraphWindow.kt$RenderGraphWindow$private fun drawNode(dl: ImDrawList, ox: Float, oy: Float, info: RenderGraphInfo, node: GraphNode)</ID>
     <ID>LongMethod:SceneCaptureGpuTest.kt$SceneCaptureGpuTest$@Test fun Capture_DrawsTheGameViewWithUi_AndNoEditorOverlays_AtTheRequestedSize()</ID>
@@ -2518,50 +2517,21 @@
     <ID>MaxLineLength:FeatureShowcaseShelfGpuTest.kt$FeatureShowcaseShelfGpuTest$image.setRGB(x, y, ((f[o].toInt() and 255) shl 16) or ((f[o + 1].toInt() and 255) shl 8) or (f[o + 2].toInt() and 255))</ID>
     <ID>MaxLineLength:FeatureShowcaseShelfGpuTest.kt$FeatureShowcaseShelfGpuTest$println("Showcase shelf: colour step across the terrain edge, flat shelf %.1f, sloped shelf %.1f".format(before, after))</ID>
     <ID>MaxLineLength:FeatureShowcaseShelfGpuTest.kt$FeatureShowcaseShelfGpuTest$val</ID>
-    <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$// Opening the project sets the factory's backend; the injected world is never replaced, and GlobalStateGuard</ID>
     <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$ProjectManager(engine).createWithShowcase(engine, serializer, "Smoke", dir, NewProjectSettings(physicsBackend = backend))</ID>
     <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$Triple(FeatureShowcase.SURFACE_LANES_X + (i + 0.5f) * FeatureShowcase.SURFACE_LANE_WIDTH, -4f, FeatureShowcase.SURFACE_LIFT) to id</ID>
-    <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$area("Particles").forEach { go -&gt; particleCounts[go.name] = go.getComponent&lt;ParticleEmitter&gt;()!!.runtime.pool.count }</ID>
     <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertEquals("concrete", surfaceUnder(startX, FeatureShowcase.SURFACE_START_Z).first, "the start line is the floor")</ID>
     <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertEquals("ice", surfaceUnder(FeatureShowcase.ICE_PATCH_X, patchZ).first, "the sheen over the ice has no collider")</ID>
     <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertEquals(0f, under!!.point.y, 0.15f, "the ground at (${p.x}, ${p.z}) is not walkable (${under.gameObject?.name})")</ID>
     <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertEquals(DestructionMode.REMOVE, fractured.single { it.target.name == FeatureShowcase.DESTRUCTION_BARREL }.mode)</ID>
-    <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertEquals(FeatureShowcase.CITY_LAYER_STEP.toDouble(), generator.lastOptions(snapshots.single())!!.layerStep, 1e-6)</ID>
     <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertEquals(FeatureShowcase.CITY_Y, t.translation.y, 1e-4f, "the city's ground stands above the outskirts' top")</ID>
-    <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertEquals(FeatureShowcase.ITEMS_PLAYER_CAMERA, p.getComponent&lt;com.pafoid.skate.engine.ecs.components.TakeControlComponent&gt;()!!.cameraName)</ID>
-    <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertEquals(FeatureShowcase.NATURE_GRASS_SIZE_X, grass.areaSizeX, "TLG-48: the grass strip keeps its size on save/load")</ID>
-    <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertEquals(FeatureShowcase.OCEAN_SEA_LEVEL to com.pafoid.skate.engine.ecs.components.ShoreMask.AUTO, sea.seaLevel to sea.shoreMask, "TLG-53: the sea keeps its level and Auto shore")</ID>
-    <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertEquals(FeatureShowcase.PICKUP_PROMPT, obj(name).getComponent&lt;com.pafoid.skate.engine.ecs.components.InteractableComponent&gt;()!!.promptKey)</ID>
-    <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertEquals(FeatureShowcase.SURFACES_SKATER, obj(FeatureShowcase.SURFACES_CAMERA).getComponent&lt;FollowCameraComponent&gt;()!!.targetName)</ID>
-    <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertEquals(File(dir, "Smoke/Assets/${FeatureShowcase.ASSET_MATERIAL_DIR}").canonicalFile, file.parentFile.canonicalFile)</ID>
-    <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertEquals(File(dir, "Smoke/Assets/Animations/${FeatureShowcase.BLEND_CONTROLLER}").canonicalFile, file.canonicalFile)</ID>
-    <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertEquals(InputSource.NONE, skater.getComponent&lt;InputStateComponent&gt;()!!.source, "waits for Local, like the Walker")</ID>
     <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertEquals(PrefabsGenerator.GRINDABLE_TAG, obj(FeatureShowcase.COPING_LEDGE).tag, "the board can lock onto the coping")</ID>
     <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertEquals(TraversalComponent.DEFAULT_ANIMATIONS.keys, states.map { it.state }.toSet(), "every traversal state has a clip")</ID>
-    <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertEquals(com.pafoid.skate.engine.animation.RootMotionSettings(enabled = true), obj(FeatureShowcase.ROOT_MOTION_IN_PLACE).getComponent&lt;Animator&gt;()!!.rootMotion)</ID>
-    <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertEquals(com.pafoid.skate.engine.animation.RootMotionSettings(enabled = true, applyToObject = true), obj(FeatureShowcase.ROOT_MOTION_APPLIED).getComponent&lt;Animator&gt;()!!.rootMotion)</ID>
-    <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertEquals(com.pafoid.skate.engine.animation.RootMotionSettings(enabled = true, applyToObject = true), obj(FeatureShowcase.WARP_CHARACTER).getComponent&lt;Animator&gt;()!!.rootMotion)</ID>
-    <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertEquals(com.pafoid.skate.engine.ecs.components.WarpTarget(FeatureShowcase.WARP_WINDOW, FeatureShowcase.WARP_CHARACTER), marker)</ID>
-    <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertEquals(com.pafoid.skate.engine.gameplay.WaterResponse.SWIM, skater.getComponent&lt;com.pafoid.skate.engine.ecs.components.PlayerController&gt;()!!.waterResponse, "TLG-54: the skater swims")</ID>
-    <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertEquals(com.pafoid.skate.engine.gameplay.interaction.Interaction.OPEN to FeatureShowcase.ITEMS_CHEST_REACH, open.actionId to open.radius, "the chest opens")</ID>
-    <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertEquals(emptyList&lt;Any&gt;(), obj(FeatureShowcase.IK_PRESET_CHARACTER).getComponent&lt;IkSetup&gt;()!!.chains, "ANI-31: chains come from a preset")</ID>
-    <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertEquals(file.canonicalFile, File(character.getComponent&lt;Animator&gt;()!!.animations.single().path).canonicalFile)</ID>
-    <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertEquals(listOf(FeatureShowcase.IK_TARGET_LEFT, FeatureShowcase.IK_TARGET_RIGHT, FeatureShowcase.IK_TARGET_LOOK), chains.map { it.target })</ID>
-    <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertEquals(listOf(FeatureShowcase.WARP_WINDOW), com.pafoid.skate.engine.animation.edit.SkAnimFormat.decode(warp.readText()).warpWindows.map { it.name })</ID>
-    <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertEquals(listOf(SkateItems.JACKET), p.getComponent&lt;InventoryComponent&gt;()!!.inventory.slots.filterNotNull().map { it.itemId })</ID>
-    <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertEquals(listOf(com.pafoid.skate.engine.ecs.components.IkChainKind.HIPS, com.pafoid.skate.engine.ecs.components.IkChainKind.CHAIN), chains.map { it.kind })</ID>
-    <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertEquals(warp.canonicalFile, File(obj(FeatureShowcase.WARP_CHARACTER).getComponent&lt;Animator&gt;()!!.currentAnimation!!.path).canonicalFile)</ID>
     <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertNotNull(button.getComponent&lt;UIButtonComponent&gt;()!!.onClick, "${button.name} is not bound to a camera target")</ID>
-    <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertNotNull(skater.getComponent&lt;com.pafoid.skate.engine.ecs.components.SwimComponent&gt;(), "TLG-54: the skater's swim tuning")</ID>
     <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertTrue</ID>
-    <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertTrue(FeatureShowcase.SURFACES_CAMERA in obj(FeatureShowcase.CAMERA_CYCLE).getComponent&lt;CameraCycleComponent&gt;()!!.cameraNames)</ID>
     <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertTrue(animator.rootMotion.let { it.enabled &amp;&amp; it.vertical &amp;&amp; !it.applyToObject }, "pinned: ${spec.file}")</ID>
-    <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertTrue(area("PostFX").any { it.getComponent&lt;RenderComponent&gt;()!!.material!!.emissiveFactor.length() &gt; 1f }, "no glow cube")</ID>
     <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertTrue(away &lt; 4f * FeatureShowcase.TERRAIN_SIZE &amp;&amp; rest.y &gt; -1f, "the ball rolled away to $rest ($away m from the terrain)")</ID>
-    <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertTrue(ball.getComponent&lt;Transform&gt;()!!.pos().y &lt; start.getValue("[Physics] Ball").y - 3f, "ball never fell")</ID>
     <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertTrue(before.distance(center) &lt; radius, "the strong crate is inside the blast: ${before.distance(center)} m")</ID>
     <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertTrue(bodies.isNotEmpty() &amp;&amp; bodies.all { it.bodyType == BodyType.Static }, "the city defines no static colliders")</ID>
-    <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertTrue(curve.keys.any { it.weight == 0f } &amp;&amp; curve.keys.any { it.weight == 1f }, "the weight goes on and off: ${curve.keys}")</ID>
     <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertTrue(damaged.any { it.target.name == FeatureShowcase.DESTRUCTION_CRATE_MEDIUM }, "the medium crate cracked")</ID>
     <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertTrue(damaged.none { it.target.name == FeatureShowcase.DESTRUCTION_CRATE_STRONG }, "the strong crate took nothing")</ID>
     <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertTrue(found != null &amp;&amp; found.path.replace('\\', '/').endsWith(spec.file), "the Walker plays ${spec.file} for ${spec.state}: ${found?.path}")</ID>
@@ -2570,8 +2540,6 @@
     <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertTrue(landing &gt; ground + 0.3f - 0.2f, "the ball went through the terrain: lowest y $landing, ground $ground")</ID>
     <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertTrue(late.max() - late.min() &lt; 0.5f * (early.max() - early.min()), "$name is not settling: ${early.min()}..${early.max()} then ${late.min()}..${late.max()}")</ID>
     <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertTrue(light &gt; medium &amp;&amp; medium &gt; heavy, "crates should ride higher the lighter they are: $light, $medium, $heavy")</ID>
-    <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertTrue(looping.all { it.getComponent&lt;ParticleEmitter&gt;()!!.runtime.pool.count &gt; 0 }, "looping emitters stopped")</ID>
-    <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertTrue(obj(FeatureShowcase.DESTRUCTION_CRATE_MEDIUM).getComponent&lt;Transform&gt;()!!.pos().distance(center) &gt; radius, "the medium crate is not")</ID>
     <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertTrue(onStrong.isNotEmpty() &amp;&amp; onStrong.all { it.type == "explosion" }, "the blast dents the strong crate: $hits")</ID>
     <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertTrue(origin.z + 48f &lt; FeatureShowcase.FLOOR_CENTER.z - FeatureShowcase.FLOOR_HALF.z, "the island overlaps the floor: $origin")</ID>
     <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertTrue(path.endsWith("Animations/Parkour/${spec.file}"), "the engine clip (a reference, or the file it resolves to): $path")</ID>
@@ -2581,29 +2549,16 @@
     <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertTrue(server.distance(start.getValue(FeatureShowcase.NETCODE_SERVER)) &gt; 0.5f, "server skater did not move: $server")</ID>
     <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertTrue(statue.pieces &gt;= 4, "the statue is cut into at least 4 pieces: ${statue.pieces} (seed ${statue.seed})")</ID>
     <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertTrue(towerDrift.y &gt; -1.5f &amp;&amp; kotlin.math.hypot(towerDrift.x, towerDrift.z) &lt; 0.5f, "the solver tower fell: $towerDrift")</ID>
-    <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$assertTrue(walker.getComponent&lt;Animator&gt;()!!.rootMotion.let { it.enabled &amp;&amp; it.vertical &amp;&amp; !it.applyToObject }, "the move places the body, the clip stays pinned")</ID>
     <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$audio.attenuationModel</ID>
-    <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$it.getComponent&lt;UICanvasComponent&gt;() != null &amp;&amp; it.name != PauseMenu.NAME &amp;&amp; it.name != FeatureShowcase.MAP_CANVAS</ID>
-    <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$listOf(0f, 0.3f).forEach { dx -&gt; board.worldMatrix.translation(Vector3f(pad).add(p.first + dx, p.third + 0.06f, p.second)); probe.update(DT) }</ID>
-    <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$listOf(0f, 0.3f).forEach { dx -&gt; feet.worldMatrix.translation(Vector3f(pad).add(p.first + dx, p.third, p.second)); probe.update(DT) }</ID>
-    <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$mapOf(FeatureShowcase.ITEMS_HAT_PICKUP to (SkateItems.HAT to false), FeatureShowcase.ITEMS_GLASSES_PICKUP to (SkateItems.GLASSES to true))</ID>
     <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$names.forEach { name -&gt; assertTrue(destruction.breakNow(obj(name), obj(name).getComponent&lt;Transform&gt;()!!.pos()), "$name accepts the break") }</ID>
-    <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$obj(FeatureShowcase.ITEMS_CHEST).getComponent&lt;com.pafoid.skate.engine.ecs.components.InteractableComponent&gt;()!!</ID>
-    <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$obj(FeatureShowcase.NATURE_GRASS).getComponent&lt;com.pafoid.skate.engine.ecs.components.FoliageComponent&gt;()!!</ID>
-    <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$obj(FeatureShowcase.SWIM_WATER).getComponent&lt;com.pafoid.skate.engine.ecs.components.WaterComponent&gt;()!!</ID>
     <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$parts.filter { it.getComponent&lt;RigidBody3D&gt;()?.rawBody == null &amp;&amp; it.getComponent&lt;RigidBody3D&gt;() != null }.map { it.name }</ID>
     <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$physics.groundQueries.raycast(from, Vector3f(from).sub(0f, 70f, 0f), ALL_LAYERS, null)?.takeIf { it.gameObject in cityParts }</ID>
     <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$private fun area(label: String)</ID>
     <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$val</ID>
-    <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$val animator = obj(FeatureShowcase.SWIM_CLIP_PREFIX + MixamoParkourClips.clipName(spec)).getComponent&lt;Animator&gt;()!!</ID>
     <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$val blocked = physics.groundQueries.raycast(Vector3f(a.x, y, a.z), Vector3f(b.x, y, b.z), ALL_LAYERS, null)</ID>
     <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$val bodies = area("Physics").filter { it.getComponent&lt;RigidBody3D&gt;()?.let { b -&gt; b.bodyType == BodyType.Dynamic } == true }</ID>
-    <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$val chains = obj(FeatureShowcase.HIPS_CHAIN_CHARACTER).getComponent&lt;com.pafoid.skate.engine.ecs.components.IkSetup&gt;()!!.chains</ID>
     <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$val e = fractured.singleOrNull { it.target.name == name } ?: error("$name did not break: ${fractured.map { it.target.name }}")</ID>
-    <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$val found = clips.find { File(it.path).nameWithoutExtension.contains(requests.getValue(spec.state!!), ignoreCase = true) }</ID>
     <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$val hit = physics.groundQueries.raycast(from, Vector3f(from).sub(0f, 4f, 0f), ALL_LAYERS, null) ?: error("nothing under ($x, $z)")</ID>
-    <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$val marker = obj(FeatureShowcase.WARP_TARGET).getComponent&lt;com.pafoid.skate.engine.ecs.components.WarpTarget&gt;()!!</ID>
-    <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$val path = obj(FeatureShowcase.PARKOUR_STATE_PREFIX + spec.state).getComponent&lt;Animator&gt;()!!.currentAnimation!!.path.replace('\\', '/')</ID>
     <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$val prefabs = File(dir, "Smoke/Assets/Prefabs").listFiles().orEmpty().filter { it.extension == "prefab" }.map { it.name }</ID>
     <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$val props = FeatureShowcase.CRATE_DENSITIES.map { (suffix, _) -&gt; FeatureShowcase.crateName(suffix) } + FeatureShowcase.BALL + FeatureShowcase.LOG</ID>
     <ID>MaxLineLength:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$val route = listOf(Vector3f(pad.x, 0f, pad.z), Vector3f(pad.x, 0f, strip), Vector3f(causeway, 0f, strip), Vector3f(causeway, 0f, street))</ID>
@@ -2701,17 +2656,9 @@
     <ID>MaxLineLength:FpsArenaTemplate.kt$FpsArenaTemplate$val input = FpsArenaTemplate::class.java.getResourceAsStream(SCRIPT_RESOURCE) ?: error("Missing resource $SCRIPT_RESOURCE")</ID>
     <ID>MaxLineLength:FpsArenaTemplate.kt$FpsArenaTemplate.ArenaBox$data</ID>
     <ID>MaxLineLength:FpsArenaTemplateTest.kt$FpsArenaTemplateTest$.</ID>
-    <ID>MaxLineLength:FpsArenaTemplateTest.kt$FpsArenaTemplateTest$FpsArenaTemplate.SPAWNS.forEach { assertTrue(grid.isWalkable(it) || grid.nearestWalkable(it, 0.5f) != null, "$it walkable") }</ID>
     <ID>MaxLineLength:FpsArenaTemplateTest.kt$FpsArenaTemplateTest$assertTrue</ID>
-    <ID>MaxLineLength:FpsArenaTemplateTest.kt$FpsArenaTemplateTest$assertTrue(ActionBinding.Key(Keys.R) in action.defaults &amp;&amp; ActionBinding.GamepadButton(GamepadConstants.BUTTON_Y) in action.defaults)</ID>
-    <ID>MaxLineLength:FpsArenaTemplateTest.kt$FpsArenaTemplateTest$assertTrue(center.y - size.y / 2f &lt; 0f &amp;&amp; center.y + size.y / 2f &gt; FpsArenaTemplate.PLATFORM_HEIGHT + 1.8f, "floor and platform in the bounds")</ID>
     <ID>MaxLineLength:FpsArenaTemplateTest.kt$FpsArenaTemplateTest$assertTrue(group.all { play.position(it).y &lt; FpsArenaTemplate.PEN_Y + 2f }, "wave $wave still in the pen")</ID>
-    <ID>MaxLineLength:FpsArenaTemplateTest.kt$FpsArenaTemplateTest$assertTrue(play.health.current &lt; play.health.max, "hurt within 20 s: states $states, enemies at ${wave.map(play::position)}")</ID>
-    <ID>MaxLineLength:FpsArenaTemplateTest.kt$FpsArenaTemplateTest$assertTrue(script.contains("\"${FpsArenaTemplate.PLAYER}\"") &amp;&amp; script.contains("\"${FpsArenaTemplate.FIRE_ACTION}\""))</ID>
-    <ID>MaxLineLength:FpsArenaTemplateTest.kt$FpsArenaTemplateTest$assertTrue(script.contains("val RESTART = \"${FpsArenaTemplate.RESTART_ACTION}\"") &amp;&amp; script.contains("ctx.scene.restart()"))</ID>
     <ID>MaxLineLength:FpsArenaTemplateTest.kt$FpsArenaTemplateTest$assertTrue(script.contains("val WAVE_SIZES = listOf(${FpsArenaTemplate.WAVES.joinToString { "${it.size}" }})"), "wave sizes")</ID>
-    <ID>MaxLineLength:FpsArenaTemplateTest.kt$FpsArenaTemplateTest$if (w == 0) assertTrue(inArena(at), "${enemy.name} at $at") else assertTrue(at.y &lt; FpsArenaTemplate.PEN_Y + 1f, "${enemy.name} at $at")</ID>
-    <ID>MaxLineLength:FpsArenaTemplateTest.kt$FpsArenaTemplateTest$val target = wave.filter { !it.getComponent&lt;HealthComponent&gt;()!!.dead }.minBy { play.position(it).distance(eye) }</ID>
     <ID>MaxLineLength:FpsArenaTemplateTest.kt$FpsArenaTemplateTest.Play$fun kill(enemy: GameObject)</ID>
     <ID>MaxLineLength:FpsArenaTemplateTest.kt$FpsArenaTemplateTest.Play$fun position(go: GameObject): Vector3f</ID>
     <ID>MaxLineLength:FpsArenaTemplateTest.kt$FpsArenaTemplateTest.Play$val physics = PhysicsSystem(mockk(relaxed = true), null, PhysicsBackends.create(PhysicsBackend.BULLET).also { world = it })</ID>
@@ -3149,12 +3096,9 @@
     <ID>MaxLineLength:ItemFileInspector.kt$ItemFileInspector$types.forEach { type -&gt; if (ImGui.selectable("$type##resist_$type")) edit = { ItemEdits.addResistance(it, type) } }</ID>
     <ID>MaxLineLength:ItemFileInspector.kt$internal</ID>
     <ID>MaxLineLength:ItemFileInspectorTest.kt$ItemFileInspectorTest$"equippable"</ID>
-    <ID>MaxLineLength:ItemFileInspectorTest.kt$ItemFileInspectorTest$"materialOverrides.add"</ID>
     <ID>MaxLineLength:ItemFileInspectorTest.kt$ItemFileInspectorTest$MaterialOverride(baseColor = Vector4f(1f, 0f, 0f, 1f), roughness = 0.3f, metallic = 0f, baseColorTexture = "Assets/Textures/felt.png")</ID>
-    <ID>MaxLineLength:ItemFileInspectorTest.kt$ItemFileInspectorTest$assertEquals(emptyList&lt;String&gt;(), fields.flatMap { listOf("item.file.$it", "item.file.$it.tooltip") }.filterNot { en.containsKey(it) })</ID>
     <ID>MaxLineLength:ItemFileInspectorTest.kt$ItemFileInspectorTest$assertEquals(listOf("cloth"), ItemEdits.removeMaterialOverride(equip, "material2").materialOverrides.keys.toList())</ID>
     <ID>MaxLineLength:ItemFileInspectorTest.kt$ItemFileInspectorTest$assertEquals(listOf("item.file.problem.id", "item.file.problem.stat", "item.file.problem.slot"), draft.problems())</ID>
-    <ID>MaxLineLength:ItemFileInspectorTest.kt$ItemFileInspectorTest$fun table(name: String)</ID>
     <ID>MaxLineLength:ItemFileInspectorTest.kt$ItemFileInspectorTest$inspector.draft</ID>
     <ID>MaxLineLength:ItemFileInspectorTest.kt$ItemFileInspectorTest$val</ID>
     <ID>MaxLineLength:JGitMergeTest.kt$JGitMergeTest$assertEquals("vcs.error.merge_in_progress", assertThrows&lt;VcsException&gt; { vcs.merge("feature", author) }.messageKey)</ID>
@@ -4306,24 +4250,8 @@
     <ID>MaxLineLength:RacingTemplate.kt$RacingTemplate$val input = RacingTemplate::class.java.getResourceAsStream(SCRIPT_RESOURCE) ?: error("Missing resource $SCRIPT_RESOURCE")</ID>
     <ID>MaxLineLength:RacingTemplate.kt$RacingTemplate$val root = GameObject(gate.name).addComponent(Transform(Vector3f(gate.x, 0f, gate.z)).also { it.rotation.y = gate.yaw })</ID>
     <ID>MaxLineLength:RacingTemplate.kt$RacingTemplate.Gate$val direction: Pair&lt;Float, Float&gt; get() = Math.toRadians(yaw.toDouble()).let { sin(it).toFloat() to cos(it).toFloat() }</ID>
-    <ID>MaxLineLength:RacingTemplateTest.kt$RacingTemplateTest$/** Checks the gates with the script's rule: crossing a gate's line forward, within [GATE_HALF_WIDTH] of its centre. */</ID>
-    <ID>MaxLineLength:RacingTemplateTest.kt$RacingTemplateTest$// The cylinder's axis (its Y) is the axle; its X is a rim point, which goes round as the wheel spins.</ID>
-    <ID>MaxLineLength:RacingTemplateTest.kt$RacingTemplateTest$Math.toRadians(t.rotation.y.toDouble()).toFloat()</ID>
-    <ID>MaxLineLength:RacingTemplateTest.kt$RacingTemplateTest$abs(now.z) &lt; RacingTemplate.CENTER_HALF_Z + RacingTemplate.TRACK_HALF_WIDTH</ID>
-    <ID>MaxLineLength:RacingTemplateTest.kt$RacingTemplateTest$abs(now.z) &gt; RacingTemplate.CENTER_HALF_Z - RacingTemplate.TRACK_HALF_WIDTH</ID>
     <ID>MaxLineLength:RacingTemplateTest.kt$RacingTemplateTest$assertEquals</ID>
-    <ID>MaxLineLength:RacingTemplateTest.kt$RacingTemplateTest$assertEquals("${RacingTemplate.GATE_PREFIX}0", RacingTemplate.GATES.first().name, "gate 0 is the start/finish line")</ID>
-    <ID>MaxLineLength:RacingTemplateTest.kt$RacingTemplateTest$assertEquals(RacingTemplate.WHEEL_REST_ROTATION, visual.restRotation, "${w.name}: the cylinder lies on its side")</ID>
-    <ID>MaxLineLength:RacingTemplateTest.kt$RacingTemplateTest$assertEquals(Vector3f(1f), car.getComponent&lt;Transform&gt;()!!.scale, "an unscaled car root, so spinning wheels are not skewed")</ID>
-    <ID>MaxLineLength:RacingTemplateTest.kt$RacingTemplateTest$assertEquals(listOf(0, 1, 2, 3, 0), passed, "$backend: gates passed in ${steps * dt} s, car at ${body.getWorldPosition()}")</ID>
-    <ID>MaxLineLength:RacingTemplateTest.kt$RacingTemplateTest$assertTrue((corner.x - gate.x) * dx + (corner.y - gate.z) * dz &gt; 0f, "${gate.name} points toward corner $corner")</ID>
-    <ID>MaxLineLength:RacingTemplateTest.kt$RacingTemplateTest$assertTrue(bindings.any { it is ActionBinding.GamepadAxis || it is ActionBinding.GamepadButton }, "$id has a gamepad binding")</ID>
-    <ID>MaxLineLength:RacingTemplateTest.kt$RacingTemplateTest$assertTrue(rimLow[i] &lt; -0.9f &amp;&amp; rimHigh[i] &gt; 0.9f, "$backend: wheel $i spins (rim height ${rimLow[i]}..${rimHigh[i]})")</ID>
-    <ID>MaxLineLength:RacingTemplateTest.kt$RacingTemplateTest$assertTrue(t.y &lt; w.offset.y &amp;&amp; t.y &gt;= w.offset.y - w.suspensionMaxLength - 1e-4f, "$backend: wheel $i hangs on its suspension, y ${t.y}")</ID>
     <ID>MaxLineLength:RacingTemplateTest.kt$RacingTemplateTest$if</ID>
-    <ID>MaxLineLength:RacingTemplateTest.kt$RacingTemplateTest$val ids = listOf(RacingTemplate.DRIVE_ACTION, RacingTemplate.STEER_ACTION, RacingTemplate.HANDBRAKE_ACTION, RacingTemplate.RESET_ACTION)</ID>
-    <ID>MaxLineLength:RacingTemplateTest.kt$RacingTemplateTest$val onX = abs(abs(gate.x) - RacingTemplate.CENTER_HALF_X) &lt; 1e-4f &amp;&amp; abs(gate.z) &lt;= RacingTemplate.CENTER_HALF_Z</ID>
-    <ID>MaxLineLength:RacingTemplateTest.kt$RacingTemplateTest$val onZ = abs(abs(gate.z) - RacingTemplate.CENTER_HALF_Z) &lt; 1e-4f &amp;&amp; abs(gate.x) &lt;= RacingTemplate.CENTER_HALF_X</ID>
     <ID>MaxLineLength:RagdollInspector.kt$.</ID>
     <ID>MaxLineLength:RagdollInspector.kt$?:</ID>
     <ID>MaxLineLength:RagdollInspector.kt$AssetRefPicker</ID>
@@ -4671,8 +4599,6 @@
     <ID>MaxLineLength:ShowcaseClipsGoldenTest.kt$ShowcaseClipsGoldenTest$private fun skeleton(path: String)</ID>
     <ID>MaxLineLength:ShowcaseClipsGoldenTest.kt$ShowcaseClipsGoldenTest$private val SOURCE_FILE = File(EngineDefaults.REPO_ASSETS_DIR, EngineDefaults.logicalPath(ParkourClips.SOURCE)!!).path</ID>
     <ID>MaxLineLength:ShowcaseClipsGoldenTest.kt$ShowcaseClipsGoldenTest$val current = file.takeIf { it.isFile }?.let { runCatching { SkAnimFormat.decode(it.readText()) }.getOrNull() }</ID>
-    <ID>MaxLineLength:ShowcaseCoverageTest.kt$ComponentType.SPRITE_RENDERER to "2D sprite pipeline (Renderable2D): the showcase is a 3D scene; no sample uses it yet (docs/samples.md, missing)"</ID>
-    <ID>MaxLineLength:ShowcaseCoverageTest.kt$ComponentType.VEHICLE_WHEEL to "the toy car is one unevenly scaled box; the Racing template's car shows it (TLG-58, RacingTemplateTest)"</ID>
     <ID>MaxLineLength:ShowcaseCoverageTest.kt$ShowcaseCoverageTest$return (scene.components + scene.children.flatMap { walk(it) }.flatMap { it.components }).map { it.javaClass }.toSet()</ID>
     <ID>MaxLineLength:ShowcaseCoverageTest.kt$ShowcaseCoverageTest$val skate = SkateGameTemplate.buildScenes(TemplateContext(dir, "G", NewProjectSettings(SkateGameTemplate.ID)), prefabs).single()</ID>
     <ID>MaxLineLength:ShowcaseParityViews.kt$ShowcaseParityViews$ParityView(name, scene, passes) { e -&gt; e.defaults(); setup(e); if (scene == SHOWCASE) settled[name] = e.settleTerrain() }</ID>
@@ -5800,7 +5726,6 @@
     <ID>MultiLineIfElse:FootIkInspector.kt$strings.getString("$FOOT_IK.leg.value", index + 1, chain, leg.offset * 100f, leg.weight)</ID>
     <ID>MultiLineIfElse:FpsArenaTemplate.kt$FpsArenaTemplate$Vector3f(-20f + 2.5f * index, PEN_Y, -6f + 4f * (wave - 2))</ID>
     <ID>MultiLineIfElse:FpsArenaTemplate.kt$FpsArenaTemplate$Vector3f(SPAWNS[index % SPAWNS.size])</ID>
-    <ID>MultiLineIfElse:FpsArenaTemplateTest.kt$FpsArenaTemplateTest.Play$addSystem(ScriptingSystem( logger, events, services = ScriptServices( input = object : ScriptInput { override fun isKeyDown(key: Int) = false override fun isKeyPressed(key: Int) = false override fun isKeyReleased(key: Int) = false override fun isMouseButtonDown(button: Int) = false override fun action(name: String) = if (name in pressed) 1f else 0f override fun isActionDown(name: String) = name in pressed override fun wasActionPressed(name: String) = name in pressed }, teleport = physics::teleport, navigation = SceneScriptNavigation(navigation::navigationAt), restart = { restarts++ }, ), compileExecutor = Executor(Runnable::run), readBytes = { if (it == PATH) source.toByteArray() else null }, hosts = ScriptHostRegistry().apply { register(KotlinScriptHost()) }, ))</ID>
     <ID>MultiLineIfElse:GameObject.kt$it.imgui(engine)</ID>
     <ID>MultiLineIfElse:GameViewWindow.kt$GameViewWindow$EmptyState.noProject(stringManager, engine.eventSystem)</ID>
     <ID>MultiLineIfElse:GameViewWindow.kt$GameViewWindow$EmptyState.noScene(stringManager, "empty.viewport.hint")</ID>
@@ -5838,8 +5763,6 @@
     <ID>MultiLineIfElse:ProjectWindow.kt$ProjectWindow$stringManager.getString("context.project.add_favorite")</ID>
     <ID>MultiLineIfElse:ProjectWindow.kt$ProjectWindow$stringManager.getString("context.project.remove_favorite")</ID>
     <ID>MultiLineIfElse:QueryOps.kt$QueryOps.&lt;no name provided&gt;$putJsonObject("tracked") { args.track.forEach { path -&gt; put(path, endPosition(played.copy, path)) } }</ID>
-    <ID>MultiLineIfElse:RacingTemplateTest.kt$RacingTemplateTest$assertTrue(turn[i] &lt; 0.02f, "$backend: rear wheel $i stays straight (axle turn ${turn[i]})")</ID>
-    <ID>MultiLineIfElse:RacingTemplateTest.kt$RacingTemplateTest$assertTrue(turn[i] &gt; 0.15f, "$backend: front wheel $i steers into the corners (axle turn ${turn[i]})")</ID>
     <ID>MultiLineIfElse:RagdollInspector.kt$strings.getString(RagdollProfileEdits.key("profile.automatic"))</ID>
     <ID>MultiLineIfElse:RagdollInspector.kt$strings.getString(RagdollProfileEdits.key("profile.counts"), profile.bodies.size, profile.joints.size)</ID>
     <ID>MultiLineIfElse:RenderComponent.kt$File(paths.absolute(path)).takeIf { it.isFile }?.absolutePath</ID>
@@ -5979,7 +5902,6 @@
     <ID>NoConsecutiveBlankLines:DeleteObjectsConfirmationTest.kt$DeleteObjectsConfirmationTest$ </ID>
     <ID>NoConsecutiveBlankLines:EditorSettingsWindow.kt$EditorSettingsWindow$ </ID>
     <ID>NoConsecutiveBlankLines:ExportDialogSettingsTest.kt$ExportDialogSettingsTest$ </ID>
-    <ID>NoConsecutiveBlankLines:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$ </ID>
     <ID>NoConsecutiveBlankLines:FileSystemScanner.kt$FileSystemScanner$ </ID>
     <ID>NoConsecutiveBlankLines:InputActionRefPickerTest.kt$InputActionRefPickerTest$ </ID>
     <ID>NoConsecutiveBlankLines:MapTilesTest.kt$MapTilesTest$ </ID>
@@ -6230,7 +6152,6 @@
     <ID>SpacingBetweenDeclarationsWithAnnotations:BlenderImporter.kt$BlenderReport$ExportedAction</ID>
     <ID>SpacingBetweenDeclarationsWithAnnotations:BlenderImporter.kt$BlenderReport$MissingImage</ID>
     <ID>SpacingBetweenDeclarationsWithAnnotations:BlenderImporter.kt$BlenderReport$SkippedAction</ID>
-    <ID>SpacingBetweenDeclarationsWithAnnotations:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$@Test @Order(9) fun Showcase_MaterialAsset_SkmatIsInTheProjectAndLoadedWithTheScene()</ID>
     <ID>SpacingBetweenDeclarationsWithAnnotations:ImportStoreAssetCommand.kt$ImportStoreAssetCommand$@Volatile private var failure: String? = null</ID>
     <ID>SpacingBetweenDeclarationsWithAnnotations:ImportStoreAssetCommand.kt$ImportStoreAssetCommand$@Volatile private var job: Job? = null</ID>
     <ID>SpacingBetweenDeclarationsWithAnnotations:PhysicsSystemWaterTest.kt$PhysicsSystemWaterTest$@Test fun runningScene_FloatsACrateOnTheOcean_NotOnLandNorInACutOut_AndPublishesWaterEvents()</ID>
@@ -6335,8 +6256,6 @@
     <ID>SpacingBetweenDeclarationsWithComments:FeatureShowcase.kt$FeatureShowcase$/** World-space height between the city's stacked flat layers, against z-fighting. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:FeatureShowcase.kt$FeatureShowcase$/** `cylinder.obj` is radius 1, 2.85 m tall: this makes a 0.22 m radius, 2 m log. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:FeatureShowcase.kt$FeatureShowcase$/** `sphere.obj` has radius 0.7. */</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$/** A Jolt run that fell back to Bullet would pass for the wrong reason. */</ID>
-    <ID>SpacingBetweenDeclarationsWithComments:FeatureShowcaseSmokeTest.kt$FeatureShowcaseSmokeTest$/** `AudioSystem` splashes on `WaterEntered`. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:FpsArenaTemplate.kt$FpsArenaTemplate$/** The holding pen's floor top, far enough below the arena that waiting enemies neither see nor hear it. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:GenerationWithoutAssetLoadsTest.kt$GenerationWithoutAssetLoadsTest$/** It loads for live spawns, so generation must switch to references by itself. */</ID>
     <ID>SpacingBetweenDeclarationsWithComments:GizmoSystem.kt$GizmoSystem$/** UI rect gizmo snap step in canvas units; 0 while snapping is off. */</ID>

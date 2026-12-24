@@ -11,7 +11,6 @@ import com.pafoid.skate.engine.ui.UiTree
 
 object UiViewportPick {
 
-    /** Enabled canvases of [scene] in hierarchy (pre-)order, the order the UI render system sees them in. */
     fun canvases(scene: Scene): List<GameObject> {
         val out = ArrayList<GameObject>()
         fun walk(node: GameObject) {
@@ -25,17 +24,9 @@ object UiViewportPick {
         return out
     }
 
-    /**
-     * [canvases] from the one drawn last to the one drawn first: canvases draw in ascending sortOrder (stable, so
-     * hierarchy order breaks ties), and the last one drawn is on top.
-     */
     fun topFirst(canvases: List<GameObject>): List<GameObject> =
         canvases.sortedBy { it.getComponent<UICanvasComponent>()?.sortOrder ?: 0 }.asReversed()
 
-    /**
-     * The top-most visible UI element under ([x], [y]), given in logical pixels from the viewport image's top-left
-     * corner; [dpiScale] is the framebuffer pixels per logical pixel.
-     */
     fun pick(canvases: List<GameObject>, x: Float, y: Float, dpiScale: Float): GameObject? {
         for (canvasGo in topFirst(canvases)) {
             val canvas = canvasGo.getComponent<UICanvasComponent>() ?: continue
@@ -43,7 +34,6 @@ object UiViewportPick {
             val k = canvas.scale / dpiScale
             val cx = x / k
             val cy = y / k
-            // Draw order: the last element containing the point is on top.
             UiTree.elements(canvasGo).lastOrNull { n ->
                 catchesClicks(n.go) && n.covers(cx, cy)
             }?.let { return it.go }
@@ -54,9 +44,5 @@ object UiViewportPick {
     fun catchesClicks(go: GameObject) = UiRequirements.hasWidget(go) ||
         go.getComponent<UIMapComponent>() != null || go.getComponent<UIMapMarkerComponent>() != null
 
-    /**
-     * Whether a click may select a UI element: always with the Select tool, and with any tool while a UI element is
-     * already selected (clicking another one switches to it, as the rect gizmo always did).
-     */
     fun picksOnClick(selectToolActive: Boolean, uiSelected: Boolean) = selectToolActive || uiSelected
 }

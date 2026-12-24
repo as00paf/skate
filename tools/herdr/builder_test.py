@@ -734,6 +734,19 @@ class BuilderTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             builder.build_request("gpu", wt, module="guards")
 
+    def test_a_plain_compile_covers_the_tools_tests(self):
+        # TLG-179: it passed while a tools:cli test did not compile
+        wt = self.worktree("tooling")
+        self.write_test_sources(wt, {
+            "src/test/kotlin/a/FooTest.kt": "class FooTest",
+            "tools/cli/src/test/kotlin/a/CliTest.kt": "class CliTest",
+            "tools/mcp/src/test/kotlin/a/McpTest.kt": "class McpTest",
+            "services/online/src/test/kotlin/a/OnlineTest.kt": "class OnlineTest",
+        })
+        self.assertEqual([":compileKotlin", ":compileTestKotlin", ":tools:cli:compileTestKotlin",
+                          ":tools:mcp:compileTestKotlin"], builder.build_request("compile", wt)["tasks"])
+        self.assertEqual([":test"], builder.build_request("test", wt)["tasks"])
+
     def test_services_online_runs_in_its_included_build_and_an_unqualified_lint_adds_it(self):
         # TLG-140: the online service is an included build (settings.gradle includeBuild): its tasks are :online:<task>
         wt = self.worktree("tooling")

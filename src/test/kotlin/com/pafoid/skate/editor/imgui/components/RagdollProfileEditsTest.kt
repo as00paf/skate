@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.physics3d.ragdoll.RagdollBody
 import com.pafoid.skate.engine.physics3d.ragdoll.RagdollJoint
 import com.pafoid.skate.engine.physics3d.ragdoll.RagdollProfile
 import com.pafoid.skate.engine.physics3d.ragdoll.RagdollProfiles
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -62,7 +63,7 @@ class RagdollProfileEditsTest {
     @Test
     fun startFromSkeleton_GivesTheAutomaticLayoutToEdit_AndAutomaticClearsIt_EachUndoable() {
         val ragdoll = character(RagdollComponent(profileRef = "Assets/Data/Old.ragdoll.json"))
-        val fill = run(ragdoll, RagdollProfileEdits.fromSkeleton(ragdoll)!!)
+        val fill = run(ragdoll, RagdollProfileEdits.fromSkeleton(ragdoll).orFail())
         assertEquals(listOf("Hips", "Spine", "Spine1", "Head"), ragdoll.profile.bodies.map { it.bone }, "the Mixamo bodies this rig has")
         assertEquals(listOf("Hips" to "Spine", "Spine" to "Spine1"), ragdoll.profile.joints.map { it.parent to it.child })
 

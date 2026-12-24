@@ -74,7 +74,6 @@ class HelpArticleLoaderTest {
     fun Classpath_ReadsArticlesFromAJar(@TempDir dir: File) {
         val jar = File(dir, "editor.jar")
         JarOutputStream(jar.outputStream()).use { out ->
-            // Directory entries first, as Gradle's jar task writes them.
             listOf("editor/", "editor/help/", "editor/help/en/", "editor/help/en/sub/", "editor/help/fr/").forEach {
                 out.putNextEntry(JarEntry(it))
                 out.closeEntry()

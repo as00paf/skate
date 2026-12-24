@@ -44,18 +44,15 @@ class GizmoSystem(
 ) {
     var usingGizmo = TRANSLATE_GIZMO
 
-    /** UI authoring gizmo; while it claims the mouse the 3D gizmos stay idle. */
     var uiGizmo: UiRectGizmo? = null
 
     var localSpace = false
     var snapEnabled = false
         private set
 
-    /** Translation snap step in world units; 0 while snapping is off. */
     val translateSnap: Float get() = if (snapEnabled) settingsManager.editorSettings.gizmoSnap.translate else 0f
     val rotateSnapDegrees: Float get() = if (snapEnabled) settingsManager.editorSettings.gizmoSnap.rotateDegrees else 0f
     val scaleSnap: Float get() = if (snapEnabled) settingsManager.editorSettings.gizmoSnap.scale else 0f
-    /** UI rect gizmo snap step in canvas units; 0 while snapping is off. */
     val uiSnap: Float get() = if (snapEnabled) settingsManager.editorSettings.gizmoSnap.ui else 0f
 
     val snapSteps get() = settingsManager.editorSettings.gizmoSnap
@@ -68,13 +65,8 @@ class GizmoSystem(
         localSpace = !localSpace
     }
 
-    /**
-     * Objects the gizmos act on: the whole selection, without objects whose ancestor is also selected, which already
-     * move with it.
-     */
     private fun selection(scene: Scene) = SelectionLogic.roots(scene.selectedGameObjects)
 
-    // Gizmos are owned directly by this system, not registered as separate systems
     private val debugRenderer by lazy { engine.renderer.renderResources.renderers.debug }
     private val translateGizmo by lazy { TranslateGizmo(engine, undoRedoManager, debugRenderer) }
     private val rotationGizmo by lazy { RotationGizmo(engine, undoRedoManager, debugRenderer) }
@@ -95,10 +87,8 @@ class GizmoSystem(
 
     val wheelGizmo by lazy { WheelGizmo(engine.inputProvider, debugRenderer) }
 
-    /** Editor camera axes for this frame, taken from its transform (`camera.view` is one frame behind). */
     private var viewBasis = EditorVisuals.viewBasis(editorCamera.transform.rotation)
 
-    /** Icon size for a constant screen size: perspective scales with view depth, not straight-line distance. */
     private fun iconSizeAt(position: org.joml.Vector3f): Float {
         val cam = editorCamera.camera
         val depth = EditorVisuals.viewDepth(editorCamera.transform.translation, viewBasis.forward, position, cam.nearPlane)
@@ -110,10 +100,8 @@ class GizmoSystem(
     val terrainTool by lazy { TerrainBrushTool(engine, undoRedoManager, debugRenderer) }
 
     fun update(dt: Float) {
-        // The wheel gizmo sets it again when it draws this frame; a skipped gizmo must not leave a stale label
         wheelGizmo.frontLabel = null
         val scene = engine.sceneManager.currentScene ?: return
-        // Reset all gizmos to inactive state
         translateGizmo.inUse = false
         rotationGizmo.inUse = false
         scaleGizmo.inUse = false
@@ -122,8 +110,8 @@ class GizmoSystem(
 
         if (scene.isRunning) {
             terrainTool.endStroke()
-            colliderGizmo.update(scene, editorCamera.camera, editorCamera.transform.translation) // ends a drag
-            wheelGizmo.update(scene, editorCamera.camera, editorCamera.transform.translation) // ends a drag
+            colliderGizmo.update(scene, editorCamera.camera, editorCamera.transform.translation)
+            wheelGizmo.update(scene, editorCamera.camera, editorCamera.transform.translation)
             return
         }
 
@@ -142,7 +130,6 @@ class GizmoSystem(
 
         if (uiGizmo?.claimsMouse == true) return
 
-        // Activate the selected gizmo
         when (usingGizmo) {
             TRANSLATE_GIZMO -> translateGizmo.inUse = true
             ROTATION_GIZMO -> rotationGizmo.inUse = true
@@ -153,7 +140,6 @@ class GizmoSystem(
 
         val toolKey = inputState.toolKey
         if (toolKey != NONE) usingGizmo = toolKey
-        // A gizmo key hands the viewport back from the terrain tools
         if (toolKey != NONE) TerrainToolState.shared.tool = TerrainTool.NONE
         val terrain = terrainTool.claims(scene.selectedGameObjects)
         if (terrain != null) {
@@ -178,7 +164,6 @@ class GizmoSystem(
             return
         }
 
-        // Update only the active gizmo
         when (usingGizmo) {
             SELECTION_GIZMO -> selectionGizmo.update(scene)
             TRANSLATE_GIZMO -> translateGizmo.also {
@@ -199,10 +184,6 @@ class GizmoSystem(
         }
     }
 
-    /**
-     * The overlays drawn in edit mode and in Play, every frame: the deformation overlay, and the navigation overlay
-     * with the selected objects' bake box and AI senses ([NavigationOverlay]).
-     */
     fun drawOverlays() {
         val scene = engine.sceneManager.currentScene ?: return
         drawTrails(scene)
@@ -214,10 +195,6 @@ class GizmoSystem(
             ?: editorCamera.transform.translation
     } else editorCamera.transform.translation
 
-    /**
-     * The deformation overlay, in edit mode and Play: around the editor camera, or the game's camera while the scene
-     * runs.
-     */
     private fun drawTrails(scene: Scene) {
         if (!TrailOverlay.enabled) return
         val eye = eye(scene)

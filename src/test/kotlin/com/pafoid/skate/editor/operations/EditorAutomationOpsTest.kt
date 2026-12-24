@@ -25,7 +25,6 @@ import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** editor.select and editor.inspector.set on a scene the session holds, with the editor's real undo history. */
 class EditorAutomationOpsTest {
     private val logger = LoggerService()
     private val undo = UndoRedoManager(EventSystem(), logger)

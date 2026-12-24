@@ -25,6 +25,7 @@ import com.pafoid.skate.engine.gameplay.ai.AiState
 import com.pafoid.skate.engine.gameplay.ai.AiTuning
 import com.pafoid.skate.engine.gameplay.navigation.FakeNavWorld
 import com.pafoid.skate.engine.gameplay.navigation.NavBaker
+import com.pafoid.skate.testing.orFail
 import imgui.ImGui
 import io.mockk.every
 import io.mockk.mockk
@@ -171,7 +172,7 @@ class NavigationAiInspectorTest {
         val shown = AiTuning.resolve(null, ai.tuning)
         var file: File? = null
         tracker.track(ai) { file = ai.saveAsNewProfile(projectDir, shown) }
-        val saved = file!!
+        val saved = file.orFail()
         assertEquals(File(ProjectLayout.assetsDir(projectDir), "Data/AI/Shooter.${AiProfile.EXTENSION}"), saved)
         assertEquals(shown, AiProfile.decode(saved.readText()))
         assertTrue(ai.tuningAsset.isNotBlank())
@@ -192,7 +193,7 @@ class NavigationAiInspectorTest {
     fun SaveProfile_WritesIntoItsFile_AndDropsTheOverrides_UseProfileValuesToo() {
         val (file, guid) = profileFile("rusher", AiProfile(preferredRange = 0f, fleeHealth = 0f))
         val ai = enemy(AiComponent(tuningAsset = guid, tuning = AiProfile(fleeHealth = 0.25f)))
-        val target = ai.profileFile(paths)!!
+        val target = ai.profileFile(paths).orFail()
         assertEquals(file.canonicalFile, target.file.canonicalFile)
         val shown = AiTuning.resolve(AiProfiles.get(guid, paths), ai.tuning)
         assertTrue(ai.saveProfile(target.file, shown))

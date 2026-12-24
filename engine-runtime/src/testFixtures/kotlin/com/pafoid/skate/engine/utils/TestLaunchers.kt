@@ -11,7 +11,6 @@ object TestLaunchers {
     fun fakeExe(calls: MutableList<LauncherRequest> = mutableListOf(), iconApplied: Boolean = true) = LauncherBuilder { request, onProgress ->
         calls += request
         onProgress(0.5f)
-        JPackageLauncher.removeLauncher(request.outputDir)
         val name = JPackageLauncher.exeName(request.name)
         val app = File(request.outputDir, JPackageLauncher.APP_DIR).apply { mkdirs() }
         File(app, JPackageLauncher.APP_MARKER).writeText("<jpackage-state/>")

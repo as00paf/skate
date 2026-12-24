@@ -11,16 +11,6 @@ import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
 
-/**
- * The editor side of the project's game module:
- *
- * - [open] (project open) compiles `Code/` and starts the watcher; every change compiles again after the debounce.
- *   Compiles run on [compileExecutor], never on the UI thread (rule 10).
- * - [update] (once per frame, main thread) swaps a finished compile in with [ProjectModuleHost.apply], then
- *   [CodeModuleEditor.dropOldSteps] drops the undo steps that hold objects of the replaced code.
- * - [startPlay] and [stopPlay] follow Play: module systems run only in Play.
- * - Every change of the state or the error list goes to [CodeModuleEditor.onState] on the main thread.
- */
 class CodeModuleService(
     private val editor: CodeModuleEditor,
     private val hostFactory: (projectDir: File, onError: (ScriptError) -> Unit) -> ProjectModuleHost,
@@ -41,7 +31,6 @@ class CodeModuleService(
     var state: CodeState = CodeState.NONE
         private set
 
-    /** Project open: compiles `Code/` (its components restore in the open scenes) and watches it. */
     fun open(projectDir: File) {
         close()
         val next = hostFactory(projectDir) { runtimeErrors += it }
@@ -50,7 +39,6 @@ class CodeModuleService(
         requestCompile()
     }
 
-    /** Project close: releases the module and stops watching. */
     fun close() {
         watcher?.close()
         watcher = null
@@ -61,7 +49,6 @@ class CodeModuleService(
         setState(CodeState.NONE)
     }
 
-    /** Compiles `Code/` off the UI thread; a request during a compile runs once more after it. Any thread. */
     fun requestCompile() {
         val target = host ?: return
         synchronized(lock) {
@@ -92,7 +79,6 @@ class CodeModuleService(
         }
     }
 
-    /** Main thread, between frames: applies finished compiles and reports errors module code raised. */
     fun update() {
         val current = host ?: return
         if (state.status != CodeState.Status.COMPILING && isCompiling()) setState(state.copy(status = CodeState.Status.COMPILING))
@@ -160,7 +146,6 @@ class CodeModuleService(
     }
 
     companion object {
-        /** `Code/Spinner.kt:12:5`: the path, then the line and column when known. */
         fun location(error: ScriptError): String = buildString {
             append(error.path)
             error.line?.let { append(':').append(it) }

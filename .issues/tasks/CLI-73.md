@@ -1,6 +1,6 @@
 id: CLI-73
 title: project.pack packs test scenes, and project.setLanguages takes any code
-status: doing
+status: done
 priority: P1
 assignee: skate-cli
 deps: 
