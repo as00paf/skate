@@ -1,0 +1,10 @@
+{"t": 4.0, "action": "ui.confirm", "tap": true}
+{"t": 4.35, "action": "ui.confirm", "tap": true}
+{"t": 4.7, "action": "ui.confirm", "tap": true}
+{"t": 6.0, "action": "cb.tuck", "press": true}
+{"t": 57.0, "action": "ui.right", "tap": true}
+{"t": 57.35, "action": "ui.confirm", "tap": true}
+{"t": 61.5, "action": "ui.confirm", "tap": true}
+{"t": 61.85, "action": "ui.confirm", "tap": true}
+{"t": 65.0, "action": "ui.down", "tap": true}
+{"t": 65.35, "action": "ui.confirm", "tap": true}
