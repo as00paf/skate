@@ -850,6 +850,18 @@ class FeatureShowcaseTest {
     }
 
     @Test
+    fun `both maps follow the AI characters`() {
+        listOf(FeatureShowcase.MINIMAP, "FullMap").forEach { name ->
+            val map = all().single { it.name == name }
+            FeatureShowcase.MAP_CHARACTERS.forEach { (character, _) ->
+                val marker = map.children.single { it.name == FeatureShowcase.mapMarkerName(character) }
+                assertEquals(character, marker.getComponent<UIMapMarkerComponent>()?.follows)
+                assertEquals(1, all().count { it.name == character }, "$character: a marker finds its object by name")
+            }
+        }
+    }
+
+    @Test
     fun `both maps outline each zone inside its floor, over the floors and under the pads`() {
         listOf(FeatureShowcase.MINIMAP, "FullMap").forEach { name ->
             val map = all().single { it.name == name }

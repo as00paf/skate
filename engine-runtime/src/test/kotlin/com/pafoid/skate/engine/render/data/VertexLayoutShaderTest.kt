@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.render.data
 
+import com.pafoid.skate.engine.render.marks.SurfaceMarkVertices
 import com.pafoid.skate.engine.render.rhi.AttributeType
 import com.pafoid.skate.engine.render.rhi.VertexLayoutDesc
 import com.pafoid.skate.engine.render.text.WorldTextVertices
@@ -50,6 +51,9 @@ class VertexLayoutShaderTest {
 
     @TestFactory
     fun worldText_FeedsTheWorldTextShader() = exact(WorldTextVertices.LAYOUT, "world_text.glsl")
+
+    @TestFactory
+    fun surfaceMarks_FeedTheSurfaceMarksShader() = exact(SurfaceMarkVertices.LAYOUT, "surface_marks.glsl")
 
     /** Location 9 of picking is a per-draw constant. */
     @TestFactory

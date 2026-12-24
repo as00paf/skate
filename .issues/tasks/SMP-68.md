@@ -1,8 +1,8 @@
 id: SMP-68
 title: FPS 105l: first working arena (enemy controllers, traversal, breakables, minimap, gun models)
-status: todo
+status: done
 priority: P2
-assignee: 
+assignee: skate-samples
 deps: PHY-94, GPL-126
 note: 
 created: 2026-12-23

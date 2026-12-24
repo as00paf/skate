@@ -121,6 +121,25 @@ class SceneEntityOpsTest {
     }
 
     @Test
+    fun EntitySetTag_IsTrimmedUndoableAndClearedByAnEmptyTag() {
+        ok(EntityOps.create, """{"scene":"$main","name":"Tagged"}""")
+        val go = entity("Tagged")
+
+        ok(EntityOps.setTag, """{"scene":"$main","entity":"Tagged","tag":" AmmoWidget "}""")
+        assertEquals("AmmoWidget", go.tag)
+        assertSame(go, session.scene(main).findFirstByTag("AmmoWidget"))
+        ok(EntityOps.setTag, """{"scene":"$main","entity":"Tagged","tag":"AmmoWidget"}""")
+        assertTrue(session.undo())
+        assertEquals("", go.tag, "setting the same tag again adds no undo step")
+        assertTrue(session.redo())
+        assertEquals("AmmoWidget", go.tag)
+
+        ok(EntityOps.setTag, """{"scene":"$main","entity":"Tagged","tag":""}""")
+        assertEquals("", go.tag)
+        assertTrue("tag" in failure(EntityOps.setTag, """{"scene":"$main","entity":"Tagged"}"""))
+    }
+
+    @Test
     fun EntityDuplicateAndDelete_AndUndoDelete() {
         ok(EntityOps.create, """{"scene":"$main","name":"Dup"}""")
         ok(EntityOps.duplicate, """{"scene":"$main","entity":"Dup"}""")
