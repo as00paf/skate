@@ -10,9 +10,6 @@
     <ID>LoopWithTooManyJumpStatements:CommentRulesGuardTest.kt$CommentRulesGuardTest$for</ID>
     <ID>LoopWithTooManyJumpStatements:ImGuiStableIdGuardTest.kt$ImGuiStableIdGuardTest.Companion$for</ID>
     <ID>LoopWithTooManyJumpStatements:KotlinSourceScan.kt$while</ID>
-    <ID>MaxLineLength:AutoResizeModalGuardTest.kt$AutoResizeModalGuardTest$assertTrue(violations.isEmpty(), "Fill-width children in an auto-resize modal:\n" + violations.joinToString("\n"))</ID>
-    <ID>MaxLineLength:AutoResizeModalGuardTest.kt$AutoResizeModalGuardTest$val src = "ImGui.beginChild(\"a\", 0f, 10f)\nImGui.sameLine()\nImGui.beginChild(\"b\", 0f, 10f)\nImGui.sameLine()\nImGui.beginChild(\"c\", 200f, 0f)\n"</ID>
-    <ID>MaxLineLength:AutoResizeModalGuardTest.kt$AutoResizeModalGuardTest$zeroWidthChild.containsMatchIn(lines[i]) &amp;&amp; lines.take(i).lastOrNull { it.isNotBlank() }?.trim() == "ImGui.sameLine()"</ID>
     <ID>MaxLineLength:CommentRulesGuardTest.kt$CommentRulesGuardTest$assertEquals(listOf(1 to Kind.TASK_ID, 2 to Kind.TASK_ID, 4 to Kind.TASK_ID), forbidden(src).map { it.line to it.kind })</ID>
     <ID>MaxLineLength:CommentRulesGuardTest.kt$CommentRulesGuardTest$assertTrue("build.gradle.kts" in names &amp;&amp; "settings.gradle" in names, "root build scripts missing from the scan: $names")</ID>
     <ID>MaxLineLength:CommentRulesGuardTest.kt$CommentRulesGuardTest$assertTrue(offenders.isEmpty(), "Rule 13: delete or reword these comments (keep only a non-obvious why):\n" + offenders.joinToString("\n"))</ID>
@@ -85,7 +82,6 @@
     <ID>MaxLineLength:RuntimeDesktopApiGuardTest.kt$RuntimeDesktopApiGuardTest$Paths.get(System.getProperty("user.dir")).toAbsolutePath().resolve("engine-runtime/src/main/kotlin/com/pafoid/skate")</ID>
     <ID>MaxLineLength:RuntimeDesktopApiGuardTest.kt$RuntimeDesktopApiGuardTest$assertEquals(emptySet&lt;String&gt;(), desktopApis("import org.joml.Vector3f\nimport javax.sound.sampled.AudioFormat"))</ID>
     <ID>MaxLineLength:RuntimeDesktopApiGuardTest.kt$RuntimeDesktopApiGuardTest.Companion$private val QUALIFIED = Regex("""(?&lt;![\w.])(org\.lwjgl(?:\.util)?(?:\.[a-z]\w*)?|java\.awt|javax\.imageio|org\.graalvm|com\.codedisaster)\.""")</ID>
-    <ID>MaxLineLength:ShaderUploadVerifyGuardTest.kt$ShaderUploadVerifyGuardTest$assertTrue(hits.isEmpty(), "record uploads with engine.render.shader.ShaderUploads.record(shader) and assert on the copies: $hits")</ID>
     <ID>MaxLineLength:UiMutationPipelineGuardTest.kt$UiMutationPipelineGuardTest$assertTrue(Files.exists(root), "Expected guarded path to exist: ${projectRoot.relativize(root).invariantSeparatorsPathString}")</ID>
     <ID>MaxLineLength:UndoCoverageGuardTest.kt$UndoCoverageGuardTest$"animation/CreateAnimationClipCommand.kt" to "writes a new .skanim clip file (ANI-17); undo never deletes files"</ID>
     <ID>MaxLineLength:UndoCoverageGuardTest.kt$UndoCoverageGuardTest$"animation/SaveAnimationClipCommand.kt" to "writes the edited .skanim file (ANI-14); undo never rewrites files, the edits stay undoable"</ID>
@@ -102,8 +98,6 @@
     <ID>MultiLineIfElse:ImGuiStableIdGuardTest.kt$ImGuiStableIdGuardTest.Companion$depth--</ID>
     <ID>MultiLineIfElse:ImGuiStableIdGuardTest.kt$ImGuiStableIdGuardTest.Companion$return src.substring(from, i)</ID>
     <ID>MultiLineIfElse:ImGuiStableIdGuardTest.kt$ImGuiStableIdGuardTest.Companion$when (c) { '"' -&gt; inString = true '(', '[', '{' -&gt; depth++ ')', ']', '}' -&gt; { if (c == '}' &amp;&amp; templateDepth &gt; 0 &amp;&amp; depth == 0) { templateDepth--; inString = true } else if (depth == 0) return src.substring(from, i) else depth-- } ',' -&gt; if (depth == 0 &amp;&amp; templateDepth == 0) return src.substring(from, i) }</ID>
-    <ID>MultiLineIfElse:ShaderUploadVerifyGuardTest.kt$ShaderUploadVerifyGuardTest.Companion$"${lineOf(code, open + call.range.first)} ${call.groupValues[1]}"</ID>
-    <ID>MultiLineIfElse:ShaderUploadVerifyGuardTest.kt$ShaderUploadVerifyGuardTest.Companion$null</ID>
     <ID>NestedBlockDepth:ImGuiStableIdGuardTest.kt$ImGuiStableIdGuardTest.Companion$private fun firstArgument(src: String, from: Int): String?</ID>
     <ID>NestedBlockDepth:KotlinSourceScan.kt$fun scanKotlinSource(text: String): KotlinSourceScan</ID>
     <ID>NoBlankLineBeforeRbrace:RhiGlIsolationGuardTest.kt$RhiGlIsolationGuardTest.Companion$ </ID>

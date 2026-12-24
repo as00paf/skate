@@ -359,9 +359,6 @@ src/test/kotlin/com/pafoid/skate/editor/ui/windows/scripting/SignatureHintWidget
 src/test/kotlin/com/pafoid/skate/editor/vcs/JGitRemoteTest.kt 1
 src/test/kotlin/com/pafoid/skate/engine/gameplay/skate/PauseMenuParityTest.kt 14
 src/test/kotlin/com/pafoid/skate/engine/gameplay/skate/input/ControlTuningTest.kt 1
-src/test/kotlin/com/pafoid/skate/engine/gameplay/skate/input/MainSceneControlSchemesTest.kt 2
-src/test/kotlin/com/pafoid/skate/engine/gameplay/skate/input/MainSceneInputRig.kt 5
-src/test/kotlin/com/pafoid/skate/engine/gameplay/skate/input/SchemeGestures.kt 7
 src/test/kotlin/com/pafoid/skate/engine/gameplay/skate/player/MainSceneFootIkPoseTest.kt 8
 src/test/kotlin/com/pafoid/skate/engine/gameplay/skate/player/MainScenePlayTest.kt 4
 src/test/kotlin/com/pafoid/skate/engine/gameplay/skate/player/SkateAnimationFromDiskTest.kt 6
@@ -383,7 +380,6 @@ src/test/kotlin/com/pafoid/skate/engine/render/shadow/LocalShadowGpuTest.kt 6
 src/test/kotlin/com/pafoid/skate/engine/render/terrain/ShowcaseTerrainGpuTest.kt 7
 src/test/kotlin/com/pafoid/skate/engine/render/terrain/SnowCoverGpuTest.kt 3
 src/test/kotlin/com/pafoid/skate/engine/render/terrain/SurfaceDebugViewGpuTest.kt 8
-src/test/kotlin/com/pafoid/skate/engine/render/terrain/TerrainGpuTest.kt 5
 src/test/kotlin/com/pafoid/skate/engine/render/terrain/TerrainStreamingGpuTest.kt 5
 src/test/kotlin/com/pafoid/skate/engine/render/terrain/TrailFieldGpuTest.kt 9
 src/test/kotlin/com/pafoid/skate/engine/render/terrain/TrailPatchGpuTest.kt 9
@@ -406,11 +402,8 @@ src/test/kotlin/com/pafoid/skate/templates/TemplateInput.kt 6
 src/test/kotlin/com/pafoid/skate/templates/TemplateScenariosTest.kt 12
 src/test/kotlin/com/pafoid/skate/templates/showcase/FeatureShowcaseCityLayersTest.kt 2
 src/test/kotlin/com/pafoid/skate/templates/showcase/FeatureShowcaseCreateAndPlayTest.kt 8
-src/test/kotlin/com/pafoid/skate/templates/showcase/FeatureShowcaseIslandShelfTest.kt 6
 src/test/kotlin/com/pafoid/skate/templates/showcase/FeatureShowcaseJoltSmokeTest.kt 1
-src/test/kotlin/com/pafoid/skate/templates/showcase/FeatureShowcaseMusicTest.kt 4
 src/test/kotlin/com/pafoid/skate/templates/showcase/FeatureShowcaseSmokeTest.kt 56
-src/test/kotlin/com/pafoid/skate/templates/showcase/FeatureShowcaseTest.kt 13
 src/test/kotlin/com/pafoid/skate/templates/showcase/MeshBatchingParityGpuTest.kt 6
 src/test/kotlin/com/pafoid/skate/templates/showcase/ShowcaseClips.kt 6
 src/test/kotlin/com/pafoid/skate/templates/showcase/ShowcaseClipsGoldenTest.kt 4
