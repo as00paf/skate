@@ -142,12 +142,12 @@ leaves out Restart, Save/Load, Replay and Quit, has Back in place of Resume, sho
 freeze the game. Back, Escape and gamepad B close it (`visible` is then false). Leave its entity active, and set its
 `PauseMenuComponent` `opensOnPause` to false so Escape on the title does not open it.
 
-`INVENTORY_SCREEN` (the `inventory` action, B or gamepad d-pad down, opens the controlled character's
-`InventoryComponent`) and `CONTAINER_SCREEN` (opens when the player uses an `open` interactable with an inventory) work
-the same way: a game without an inventory leaves them out.
+The same goes for `INVENTORY_SCREEN` (`inventory` action, B or d-pad down: the player's `InventoryComponent`),
+`CONTAINER_SCREEN` (the player uses an `open` interactable with an inventory), `SKILL_TREE` (`skills` action, K or left
+stick button: the trees of `game.skills`) and the HUD's `SKILL_BAR`, one cell per slot action (`Slot:skill.slot1`).
 
-Each pause request (Escape, Start, Android back, the app going to the background) also sends `game.pause_requested`
-(`source`: `key`, `back` or `background`) to `ctx.events.on`, pause menu or not, so a custom pause screen can open.
+Each pause request (Escape, Start, Android back, going to the background) also sends `game.pause_requested`
+(`source`: `key`, `back`, `background`) to `ctx.events.on`, pause menu or not, for a custom pause screen.
 
 ## Other widgets
 

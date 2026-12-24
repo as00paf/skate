@@ -319,7 +319,10 @@ class UiInputSystem(private val source: UiInputSource) : System() {
             val current = focusedId?.let { byId[it] }
             if (current != null && adjustInPlace(current, d)) continue
             val from = current?.let { UiFocusable(it.go.uId, pxRect(it)) }
-            UiFocusNavigator.navigate(from, candidates, d)?.let { focusedId = it }
+            val group = current?.go?.parent?.takeIf { it.getComponent<UIElementComponent>()?.focusGroup == true }
+            val near = if (group == null) emptyList() else focusables(widgets.filter { it.go.parent === group })
+            val next = UiFocusNavigator.navigate(from, near, d) ?: UiFocusNavigator.navigate(from, candidates, d)
+            next?.let { focusedId = it }
         }
         if (f.next) focusedId = UiFocusNavigator.cycle(focusedId, candidates, true)
         if (f.previous) focusedId = UiFocusNavigator.cycle(focusedId, candidates, false)
