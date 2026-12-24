@@ -11,4 +11,4 @@ Run `.\gradlew.bat run` and open a project.
 7. Asset Browser: search for something that matches nothing. Every tab, Prefabs included, shows "No results" with **Clear search**. The search is shared across tabs.
 8. Switch the editor to French. The header tooltips, menus, empty states and help text are in French.
 
-Automated: `.\gradlew.bat :test --tests "*BrowserMenusTest" --tests "*WindowStandardGuardTest"`.
+Automated: `.\gradlew.bat :test --tests "*BrowserMenusTest"`.

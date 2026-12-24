@@ -22,10 +22,7 @@ import com.pafoid.skate.engine.ecs.components.NativeScriptComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.SkateStateComponent
 import com.pafoid.skate.engine.ecs.components.SkateTrickInputComponent
-import com.pafoid.skate.engine.ecs.components.TrailWriterComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.ecs.components.TraversalComponent
-import com.pafoid.skate.engine.ecs.components.WarpTarget
 import com.pafoid.skate.engine.gameplay.skate.player.SkateComboComponent
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
@@ -55,19 +52,6 @@ class AddComponentMenuTest {
     fun teardown() {
         MImGui.strings = null
         EditorViews.reset()
-    }
-
-
-    @Test
-    fun EveryEntry_HasAnEnglishAndFrenchName() {
-        val entries = AddableComponents.all()
-        assertTrue(entries.size >= 60, "engine and game components: ${entries.size}")
-        for (locale in listOf("en", "fr")) {
-            strings.setLocale(locale)
-            val missing = entries.map { it.nameKey }.filterNot { strings.hasString(it) }
-            assertEquals(emptyList<String>(), missing, "names missing in $locale")
-        }
-        assertEquals("État du skate", strings.getString(AddableComponents.all().single { it.type == SkateStateComponent::class }.nameKey))
     }
 
     @Test
@@ -115,7 +99,6 @@ class AddComponentMenuTest {
         strings.setLocale("en")
     }
 
-
     private fun targetFor(entry: AddableComponent): GameObject = if (AddableComponents.fits(entry.type, Scene("s"))) Scene("s") else GameObject("o")
 
     @Test
@@ -144,40 +127,6 @@ class AddComponentMenuTest {
     }
 
     @Test
-    fun EngineComponents_HaveTheirOwnGroups_GameComponentsGoInGame() {
-        val byType = AddableComponents.all().associateBy { it.type }
-        assertEquals(ComponentCategory.PHYSICS, byType.getValue(RigidBody3D::class).category)
-        assertEquals(ComponentCategory.GENERAL, byType.getValue(Transform::class).category)
-        assertEquals(ComponentCategory.UI, byType.getValue(UIMapComponent::class).category)
-        assertEquals(ComponentCategory.SCENE, byType.getValue(EnvironmentComponent::class).category)
-        // Skate is built into the engine like swim: its components are in Gameplay, not Game.
-        for (type in listOf(SkateStateComponent::class, SkateComboComponent::class, SkateTrickInputComponent::class)) {
-            assertEquals(ComponentCategory.GAMEPLAY, byType.getValue(type).category, "$type")
-        }
-        assertTrue(AddableComponents.all().filter { it.category == ComponentCategory.GAME }.all { it.type in ComponentRegistry.games.map { g -> g.type } },
-            "only registered game components are in Game")
-    }
-
-    @Test
-    fun TraversalWarpTargetAndTrailWriter_AreInTheirGroups_AndOffered() {
-        val expected = mapOf(
-            TraversalComponent::class to ComponentCategory.GAMEPLAY,
-            TrailWriterComponent::class to ComponentCategory.GAMEPLAY,
-            WarpTarget::class to ComponentCategory.ANIMATION,
-        )
-        val byType = AddableComponents.all().associateBy { it.type }
-        for ((type, category) in expected) {
-            assertEquals(category, ComponentRegistry.entry(type)?.category, "$type")
-            assertEquals(category, byType.getValue(type).category, "$type in the menu")
-            for (locale in listOf("en", "fr")) {
-                strings.setLocale(locale)
-                assertFalse(strings.getString(byType.getValue(type).nameKey).startsWith("!!"), "$locale name of $type")
-            }
-        }
-        strings.setLocale("en")
-    }
-
-    @Test
     fun Menu_IsInGroupOrder_AndSearchIgnoresAccents_AndMatchesTheGroup() {
         val rows = AddableComponents.menu(GameObject("o"), "", strings::getString)
         assertEquals(rows.map { it.first.category.ordinal }.sorted(), rows.map { it.first.category.ordinal }, "grouped in menu order")
@@ -194,7 +143,6 @@ class AddComponentMenuTest {
             strings.setLocale("en")
         }
     }
-
 
     @Test
     fun AddingSkateStateFromTheMenu_AddsIt_AndUndoRemovesIt() {

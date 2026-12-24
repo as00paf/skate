@@ -17,6 +17,7 @@ import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.ecs.components.WaterPreset
 import com.pafoid.skate.engine.environment.WindField
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
@@ -40,7 +41,7 @@ class WaterInspectorTest {
         gestures.changed(water, WaterWaveSettings.of(water))
         water.waves[0].amplitude = 0.3f
 
-        val edit = gestures.finish(water)!!
+        val edit = gestures.finish(water).orFail()
         assertEquals(start, edit.before)
         assertEquals(0.3f, edit.after.waves[0].amplitude)
         assertFalse(gestures.isOpen(water))

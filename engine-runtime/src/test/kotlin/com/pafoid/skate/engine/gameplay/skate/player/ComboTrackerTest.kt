@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.gameplay.skate.player
 import com.pafoid.skate.engine.gameplay.skate.skateboard.PreferredStance
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
@@ -32,10 +33,9 @@ class ComboTrackerTest {
         combo.update(0.25f)
         combo.add(manual)
         assertNull(combo.linkLeft)
-        combo.update(5f) // a long manual: the window is closed while it lasts
+        combo.update(5f)
         assertEquals(listOf(kickflip, manual), combo.moves)
 
-        // Off the manual onto flat ground: a new window; a pop from the manual would have kept it going instead.
         combo.touchedFlat()
         combo.update(0.31f)
         assertEquals(ComboResult(listOf(kickflip, manual), ComboOutcome.LANDED), combo.lastResult)
@@ -48,7 +48,7 @@ class ComboTrackerTest {
         combo.update(0.3f)
         combo.add(manual)
         assertEquals(listOf(manual), combo.moves)
-        assertEquals(listOf(kickflip), combo.lastResult!!.moves)
+        assertEquals(listOf(kickflip), combo.lastResult.orFail().moves)
     }
 
     @Test
@@ -59,7 +59,6 @@ class ComboTrackerTest {
         assertEquals(ComboResult(listOf(kickflip, manual), ComboOutcome.BAILED), combo.lastResult)
         assertEquals(emptyList<ComboMove>(), combo.moves)
 
-        // Nothing to lose or land without a combo.
         combo.bail()
         combo.touchedFlat()
         combo.update(1f)
@@ -97,7 +96,6 @@ class ComboTrackerTest {
     fun bodySpins_RoundToTheNearest180_AndFollowTheStance() {
         val rad = { deg: Double -> Math.toRadians(deg).toFloat() }
         assertNull(BodySpin.of(rad(60.0), PreferredStance.REGULAR))
-        // Left (positive yaw) is frontside for a regular rider, backside for a goofy one.
         assertEquals(BodySpin(SpinSide.FRONTSIDE, 180), BodySpin.of(rad(150.0), PreferredStance.REGULAR))
         assertEquals(BodySpin(SpinSide.BACKSIDE, 180), BodySpin.of(rad(150.0), PreferredStance.GOOFY))
         assertEquals(BodySpin(SpinSide.BACKSIDE, 360), BodySpin.of(rad(-340.0), PreferredStance.REGULAR))

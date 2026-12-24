@@ -83,6 +83,8 @@ class ProjectSettingsWindow(
 
     private val androidPanel = AndroidSettingsPanel(stringManager, engine.logger) { projectManager.currentProject }
 
+    private val replayPanel = ReplaySettingsPanel(stringManager) { projectManager.currentProject }
+
     override val icon: String = Icons.CUBE
     override val relatedWindows = listOf("window.editor_settings", "window.export_wizard")
 
@@ -97,6 +99,7 @@ class ProjectSettingsWindow(
             SettingsCategory("layers", "settings.project.layers", listOf("collision", "layer", "layers", "mask", "matrix", "physics", "couche", "couches")) { collisionLayersPanel.render() },
             SettingsCategory("graphics", "settings.project.graphics", listOf("graphics", "backend", "vulkan", "opengl", "render", "export")) { renderGraphics() },
             SettingsCategory("random", "settings.project.random", listOf("random", "seed", "rng", "deterministic", "procedural")) { renderRandom() },
+            SettingsCategory("replay", "settings.project.replay", REPLAY_SEARCH_TERMS) { replayPanel.render() },
             SettingsCategory("network", "settings.project.network", listOf("network", "multiplayer", "netcode", "tick", "snapshot", "interpolation", "players", "lag", "prediction", "réseau", "joueurs")) { networkPanel.render() },
             SettingsCategory("steam", "settings.project.steam", listOf("steam", "steamworks", "app", "appid", "achievement", "achievements", "succès", "platform", "plateforme")) { steamPanel.render() },
             SettingsCategory("online", "settings.project.online", ONLINE_SEARCH_TERMS) { onlinePanel.render() },
@@ -118,7 +121,6 @@ class ProjectSettingsWindow(
 
     override fun content() {
         if (!projectManager.hasProject()) {
-            // The shared empty state, sized to end above the footer.
             ImGui.beginChild("##no_project", 0f, ImGui.getContentRegionAvailY() - DialogFooter.height())
             EmptyState.noProject(stringManager)
             ImGui.endChild()
@@ -243,7 +245,6 @@ class ProjectSettingsWindow(
         renderSolverIterations(project)
     }
 
-    /** Edited value of the solver iterations slider; follows the project while the slider is not held. */
     private val solverIterations = IntArray(1)
     private var editingSolverIterations = false
 
@@ -370,7 +371,6 @@ class ProjectSettingsWindow(
         }
     }
 
-    /** The LOD values being dragged, published once on release (one undo step per drag). */
     private val lodScaleDrag = floatArrayOf(1f)
     private val lodBiasDrag = intArrayOf(0)
 
@@ -412,7 +412,6 @@ class ProjectSettingsWindow(
 
     private fun renderRandom() {
         val project = projectManager.currentProject ?: return
-        // Wrap at the content edge: plain text lines would otherwise run past a narrow dialog.
         ImGui.pushTextWrapPos(0f)
         ImGui.pushTextWrapPos(0f)
         MImGui.textDisabled(stringManager.getString("settings.project.random.description"))
@@ -421,7 +420,6 @@ class ProjectSettingsWindow(
         ImGui.spacing()
         val shown = project.randomSeed.toString()
         if (!ImGui.isAnyItemActive() && seedBuffer.get() != shown) seedBuffer.set(shown)
-        // Same label/control row as the other settings; the field fills what Randomize leaves.
         MImGui.helpedRow(
             label = stringManager.getString("settings.project.random.seed"),
             helpTooltip = stringManager.getString("settings.project.random.seed.tooltip"),
@@ -524,6 +522,11 @@ class ProjectSettingsWindow(
     private fun truncatePath(path: String) = if (path.length > 40) "\u2026${path.takeLast(37)}" else path
 
 }
+
+private val REPLAY_SEARCH_TERMS = listOf(
+    "replay", "record", "buffer", "video", "export", "preset", "hud", "ffmpeg", "folder", "mp4",
+    "enregistrement", "vidéo", "dossier",
+)
 
 private val ONLINE_SEARCH_TERMS = listOf(
     "online", "service", "server", "url", "leaderboard", "leaderboards", "board", "boards", "score", "scores",

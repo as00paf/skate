@@ -24,22 +24,17 @@ import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.scripting.modules.CODE_DIR
 import com.pafoid.skate.templates.showcase.FeatureShowcase
 import com.pafoid.skate.templates.showcase.ShowcaseCloth
+import com.pafoid.skate.templates.showcase.ShowcaseSigns
 import java.io.File
 
 object FeatureShowcaseTemplate : ProjectTemplate {
-    /** The city is shown at 1/40, so its flat layers are generated far enough apart to stay apart in the world. */
     val CITY_OPTIONS: CityOptions get() = CityOptions(layerStep = FeatureShowcase.CITY_LAYER_STEP.toDouble())
 
     const val ID = "feature-showcase"
     const val SCENE_NAME = FeatureShowcase.SCENE_NAME
 
-    /** Its scenarios' resource folder ([TemplateScenarios]): one per area in `areas/`, image shots in `shots/`. */
     const val SCENARIOS = "showcase"
 
-    /**
-     * Every showcase project has this seed (others get a random one), so its procedural island and scatter come out the
-     * same and the shots in its scenarios match their baselines in any new showcase.
-     */
     const val RANDOM_SEED = 1_066_973_973L
 
     override val id = ID
@@ -49,11 +44,6 @@ object FeatureShowcaseTemplate : ProjectTemplate {
     override val screens = FeatureShowcase.SCREENS
     override val pauseMenu = TemplatePauseMenu.SKATE
 
-    /**
-     * Top centre, between the area list (right edge at 580) and the toolbar's labels (540 from the right): the corners
-     * hold the toolbar, the widgets and the minimap. The gap is centred 20 right of the middle and is only 542 wide at
-     * 4:3, so the panel is drawn at 0.62 scale (521 wide).
-     */
     override val instructions = TemplateInstructions(
         "Visit the labelled areas, one per engine feature",
         "Visitez les zones, une par fonctionnalité du moteur",
@@ -85,6 +75,7 @@ object FeatureShowcaseTemplate : ProjectTemplate {
         "Assets/Data/${FeatureShowcase.CURRENCIES_FILE}",
         "Assets/Data/${FeatureShowcase.SHOPS_FILE}",
         "Assets/Scripts/${FeatureShowcase.CURRENCY_SCRIPT}",
+        "Assets/Scripts/${ShowcaseSigns.SCRIPT}",
         "Assets/${FeatureShowcase.TERRAIN_CRATE_PREFAB_FILE}",
         "Assets/${FeatureShowcase.PREFAB_FILE}",
         ProjectActionSet.DEFAULT_PATH,
@@ -100,27 +91,19 @@ object FeatureShowcaseTemplate : ProjectTemplate {
         musicCopy(ctx.projectDir)?.let(FeatureShowcase::writeMusicSettings)
     }
 
-    /**
-     * The project's copy of the emitter's music, which `engine:` resolves to. Copy mode already made it; reference
-     * mode copies just this file. Null when the engine has no music file.
-     */
     private fun musicCopy(projectDir: File): File? {
         val logical = EngineDefaults.logicalPath(EngineDefaults.Sounds.MUSIC) ?: return null
         return EngineDefaultResolver { projectDir }.overrideFile(logical)
             ?: EngineAssetCopier().copy(projectDir, EngineDefaults.Sounds.MUSIC)
     }
 
-    /** The city is generated from the engine's bundled tile, so no network is needed. */
     override fun buildScenes(ctx: TemplateContext, prefabs: PrefabsGenerator): List<Scene> {
-        // Rooted at the project, so the prefab and the instance store project-relative paths
         val serializer = Serializer(AssetPaths().apply { projectRoot = ctx.projectDir })
         val sample = OsmSamples.BARCELONA_MACBA
         val result = CityGenerator(ctx.projectDir, serializer).generateSample(sample, ctx.settings.physicsBackend, CITY_OPTIONS)
         val service = PrefabService(serializer)
         val city = service.instantiate(result.prefab)
         val scene = FeatureShowcase.populate(Scene(SCENE_NAME), prefabs, FeatureShowcase.City(city, sample.name, CityGenerator.ATTRIBUTION))
-        // The showcase renamed, placed and scaled the instance: keep those as its overrides, or reopening the scene
-        // refreshes the instance from the prefab and undoes them.
         city.getComponent<PrefabInstance>()?.overrides?.putAll(service.liveOverrides(city, result.prefab))
         return listOf(scene)
     }
@@ -129,13 +112,10 @@ object FeatureShowcaseTemplate : ProjectTemplate {
         project.description = "One labelled area per engine feature; manual regression suite"
         project.randomSeed = RANDOM_SEED
         project.gameplaySettings.inputMappings.actionsPath = ProjectActionSet.DEFAULT_PATH
-        // The Online station: clients send Run to the host each step; the race's board is declared (local without a
-        // service URL, so the showcase needs no service).
         project.network = project.network.copy(netActions = listOf(FeatureShowcase.ONLINE_RUN_ACTION))
         project.online = project.online.copy(leaderboards = listOf(ONLINE_BOARD))
     }
 
-    /** Race times: lower is better, 1 s to 10 min. */
     val ONLINE_BOARD = OnlineBoard(
         FeatureShowcase.ONLINE_BOARD, BoardOrder.ASCENDING, minScore = 1_000, maxScore = 600_000,
         display = BoardDisplay.TIME_MS,

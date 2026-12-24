@@ -11,10 +11,6 @@ import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.removeComponent
 import com.pafoid.skate.engine.ui.UiRequirements
 
-/**
- * Adds a new component made by [create] to [gameObject] (an engine type or a game's registered component), replacing
- * one of the same class; undo restores the replaced one.
- */
 class AddComponentCommand(
     private val gameObject: GameObject,
     private val create: () -> Component,
@@ -24,7 +20,6 @@ class AddComponentCommand(
     private var addedComponent: Component? = null
     private var replacedComponent: Component? = null
     private var requiredComponents: List<Component> = emptyList()
-    /** What [followUp] ran after the add; undone first. */
     var followUpCommand: Command? = null
         private set
 
@@ -43,7 +38,6 @@ class AddComponentCommand(
         gameObject.attachComponent(component)
         component.generateId()
         component.init(gameObject)
-        // An editor-created terrain keeps its ground when the object is renamed later
         if (component is TerrainComponent && component.seedName.isEmpty()) {
             component.seedName = "terrain/${gameObject.name}"
         }

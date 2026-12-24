@@ -2,11 +2,15 @@ package com.pafoid.skate.engine.render.ui
 
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.utils.RenderConsts2D.VERTEX_SIZE
+import org.joml.Vector4f
 
 /** Origin top-left, y down. */
 data class UiRect(val x: Int, val y: Int, val w: Int, val h: Int) {
     val isEmpty: Boolean get() = w <= 0 || h <= 0
 }
+
+private fun UiRect.hides(left: Float, top: Float, right: Float, bottom: Float): Boolean =
+    isEmpty || left >= x + w || right <= x || top >= y + h || bottom <= y
 
 /** Texels. */
 data class NineSliceInsets(val left: Int, val top: Int, val right: Int, val bottom: Int)
@@ -87,16 +91,8 @@ class UiDrawList {
         u0: Float = 0f, v0: Float = 0f, u1: Float = 1f, v1: Float = 1f,
         sdf: Boolean = false,
     ) {
-        if (w <= 0f || h <= 0f) return
-        val clip = currentScissor
-        if (clip != null) {
-            if (clip.isEmpty) return
-            if (x >= clip.x + clip.w || x + w <= clip.x || y >= clip.y + clip.h || y + h <= clip.y) return
-        }
-        val batch = batchList.lastOrNull()?.takeIf { it.texture === texture && it.scissor == clip }
-            ?: nextBatch().reset(texture, clip, quadCount).also { batchList.add(it) }
-        ensureCapacity(quadCount + 1)
-        var o = quadCount * 4 * VERTEX_SIZE
+        if (w <= 0f || h <= 0f || currentScissor?.hides(x, y, x + w, y + h) == true) return
+        var o = addQuad(texture)
         val texId = if (texture != null) 0f else -1f
         val mode = if (sdf) SDF_MODE else 0f
         // Corner order matches RenderBatch2D: (0,0) (1,0) (1,1) (0,1)
@@ -104,8 +100,38 @@ class UiDrawList {
         o = vertex(o, x + w, y, r, g, b, a, u1, v0, texId, mode)
         o = vertex(o, x + w, y + h, r, g, b, a, u1, v1, texId, mode)
         vertex(o, x, y + h, r, g, b, a, u0, v1, texId, mode)
-        quadCount++
+    }
+
+    /**
+     * Any four [corners] (x, y pairs), which take the texture's top-left, top-right, bottom-right and bottom-left.
+     * Filled as two triangles that share the edge between the first and the third corner.
+     */
+    fun drawCorners(corners: FloatArray, color: Vector4f, opacity: Float = 1f, texture: Texture? = null) {
+        val left = minOf(minOf(corners[0], corners[2]), minOf(corners[4], corners[6]))
+        val top = minOf(minOf(corners[1], corners[3]), minOf(corners[5], corners[7]))
+        val right = maxOf(maxOf(corners[0], corners[2]), maxOf(corners[4], corners[6]))
+        val bottom = maxOf(maxOf(corners[1], corners[3]), maxOf(corners[5], corners[7]))
+        if (currentScissor?.hides(left, top, right, bottom) == true) return
+        var o = addQuad(texture)
+        val texId = if (texture != null) 0f else -1f
+        for (i in 0..3) {
+            val u = if (i == 1 || i == 2) 1f else 0f
+            val v = if (i >= 2) 1f else 0f
+            val a = color.w * opacity
+            o = vertex(o, corners[2 * i], corners[2 * i + 1], color.x, color.y, color.z, a, u, v, texId, 0f)
+        }
+    }
+
+    /** Makes room for one more quad in the batch of [texture] and returns the offset of its first vertex. */
+    private fun addQuad(texture: Texture?): Int {
+        val clip = currentScissor
+        val batch = batchList.lastOrNull()?.takeIf { it.texture === texture && it.scissor == clip }
+            ?: batchPool.getOrElse(batchList.size) { UiBatch().also(batchPool::add) }
+                .reset(texture, clip, quadCount).also(batchList::add)
+        val needed = (quadCount + 1) * 4 * VERTEX_SIZE
+        if (needed > vertices.size) vertices = vertices.copyOf(maxOf(needed, vertices.size * 2))
         batch.quadCount++
+        return quadCount++ * 4 * VERTEX_SIZE
     }
 
     fun drawGlyph(
@@ -145,22 +171,11 @@ class UiDrawList {
         }
     }
 
-    private fun nextBatch(): UiBatch {
-        val i = batchList.size
-        if (i == batchPool.size) batchPool.add(UiBatch())
-        return batchPool[i]
-    }
-
     fun clear() {
         quadCount = 0
         batchList.clear()
         scissors.clear()
         pushes = 0
-    }
-
-    private fun ensureCapacity(quads: Int) {
-        val needed = quads * 4 * VERTEX_SIZE
-        if (needed > vertices.size) vertices = vertices.copyOf(maxOf(needed, vertices.size * 2))
     }
 
     private fun vertex(o: Int, x: Float, y: Float, r: Float, g: Float, b: Float, a: Float, u: Float, v: Float, texId: Float, mode: Float): Int {

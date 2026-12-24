@@ -21,6 +21,7 @@ import com.pafoid.skate.editor.settings.SelectionOutlineSettings
 import com.pafoid.skate.editor.settings.Spacing
 import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.tools.external.BlenderTestResult
+import com.pafoid.skate.editor.ui.actions.ImportCacheActions
 import com.pafoid.skate.editor.vcs.GitLineEndings
 import com.pafoid.skate.editor.vcs.VcsSettings
 import com.pafoid.skate.engine.core.StringManager
@@ -40,7 +41,7 @@ import java.io.File
 class EditorSettingsWindow(
     private val settingsManager: EditorSettingsManager,
     private val stringManager: StringManager,
-    /** Looks for Blender with the typed path (`BlenderSync.test`); the result arrives on the main thread. */
+    private val importCache: ImportCacheActions,
     private val testBlender: (String?, (BlenderTestResult) -> Unit) -> Unit = { _, _ -> },
     private val clearMapCache: () -> Unit = {},
     private val openKeyBindings: () -> Unit = {},
@@ -53,12 +54,10 @@ class EditorSettingsWindow(
     private val panes = SettingsCategoryPanes(stringManager) { categories }
     private var hasPendingChanges = false
 
-    // Keybinding state
-
     private var tempLanguage = "en"
     private var tempTheme = EditorTheme.DEFAULT_ID
     private var tempUnitSystem = UnitSystem.METRIC
-    private var tempShowOverlay = true
+    private var tempShowOverlay = EditorSettings().showGamepadOverlay
     private var tempShowFps = true
     private var tempShowFrameTime = true
     private var tempOverlaySize = EditorSettings().gamepadOverlaySize
@@ -84,13 +83,14 @@ class EditorSettingsWindow(
     private val tempOsmAttribution = ImString("", 256)
     private val tempOverpassUrl = ImString("", 512)
     private var mapCacheCleared = false
+    private val importCachePage = ImportCachePage(stringManager, importCache) { hasPendingChanges = true }
     private var tempVcs = VcsSettings()
     private val tempVcsName = ImString("", 256)
     private val tempVcsEmail = ImString("", 256)
     private val tempVcsBranch = ImString("", 256)
     private var blenderTesting = false
 
-    private val tempShowOverlayBool = ImBoolean(true)
+    private val tempShowOverlayBool = ImBoolean(tempShowOverlay)
 
     private val categories: List<SettingsCategory> by lazy {
         listOf(
@@ -104,6 +104,9 @@ class EditorSettingsWindow(
             SettingsCategory("script_editor", "settings.editor.script_editor", listOf("script", "completion", "popup", "delay", "autocomplete", "signature", "parameter", "hint")) { renderScriptEditor() },
             SettingsCategory("blender", "settings.editor.blender", listOf("blender", "blend", "import", "model", "path", "timeout")) { renderBlender() },
             SettingsCategory("map", "settings.editor.map", listOf("map", "tile", "osm", "openstreetmap", "city", "overpass", "cache", "attribution")) { renderMap() },
+            SettingsCategory("import_cache", "settings.editor.import_cache", ImportCachePage.SEARCH_TERMS) {
+                importCachePage.render()
+            },
             SettingsCategory("version_control", "settings.editor.vcs", listOf("version", "control", "git", "vcs", "author", "name", "email", "identity", "branch", "main", "fetch", "remote", "line", "endings", "lf", "crlf")) { renderVersionControl() },
         )
     }
@@ -166,6 +169,7 @@ class EditorSettingsWindow(
             tempOsmTileUrl.set(editor.osmTileUrl.orEmpty())
             tempOsmAttribution.set(editor.osmTileAttribution.orEmpty())
             tempOverpassUrl.set(editor.overpassUrl)
+            importCachePage.budgetGb = editor.importCacheMaxGb
             tempVcs = editor.vcs
             tempVcsName.set(editor.vcs.authorName)
             tempVcsEmail.set(editor.vcs.authorEmail)
@@ -221,8 +225,6 @@ class EditorSettingsWindow(
         }
     }
 
-    // ─── Key Bindings ───
-
     private fun renderKeyBindings() {
         MImGui.textDisabled(stringManager.getString("settings.editor.keybindings.moved"))
         ImGui.spacing()
@@ -258,8 +260,6 @@ class EditorSettingsWindow(
     }
 
     private fun renderInterface() {
-        // The themes shipped in src/main/resources/editor/themes; picking one previews it live until OK/Apply or
-        // Cancel.
         val themes = ImGuiStyleManager.library.themes
         val themeOptions = themes.map { stringManager.getString(it.nameKey) }.toTypedArray()
         val themeValues = themes.map { it.id }.toTypedArray()
@@ -282,7 +282,6 @@ class EditorSettingsWindow(
             EditorSettings.MIN_UI_SCALE, EditorSettings.MAX_UI_SCALE, "%.2fx",
         ) { tempUiScale = it; ImGuiStyleManager.previewUiScale = it }
 
-        // Where Maximize puts a tool window.
         val modes = MaximizeMode.entries
         val modeSel = ImInt(modes.indexOf(tempMaximizeMode))
         val modeLabels = modes.map { stringManager.getString(it.labelKey) }.toTypedArray()
@@ -317,7 +316,7 @@ class EditorSettingsWindow(
 
         val themeStyle = ImGuiStyleManager.library.resolve(tempTheme).style
         val shown = tempAppearance.spacing ?: AppearanceSettings.spacingOf(themeStyle)
-        val defaults = Density.COMFORTABLE.spacing!!
+        val defaults = checkNotNull(Density.COMFORTABLE.spacing) { "the comfortable density has no spacing" }
         pairRow("settings.editor.interface.window_padding", shown.windowPaddingX, shown.windowPaddingY, defaults.windowPaddingX, defaults.windowPaddingY) { s, x, y ->
             s.copy(windowPaddingX = x, windowPaddingY = y)
         }
@@ -447,17 +446,7 @@ class EditorSettingsWindow(
 
 
     private fun renderAutoSave() {
-        MImGui.propertyRow(
-            label = stringManager.getString("settings.editor.autosave.enabled"),
-            helpTooltip = stringManager.getString("settings.editor.autosave.enabled.desc"),
-            onReset = { tempAutoSaveEnabled = true; hasPendingChanges = true }
-        ) {
-            val boolArr = ImBoolean(tempAutoSaveEnabled)
-            if (checkbox("##autosave_enabled", boolArr)) {
-                tempAutoSaveEnabled = boolArr.get()
-                hasPendingChanges = true
-            }
-        }
+        boolRow("settings.editor.autosave.enabled", tempAutoSaveEnabled, default = true) { tempAutoSaveEnabled = it }
         val intervalArr = intArrayOf(tempAutoSaveInterval)
         MImGui.propertyRow(
             label = stringManager.getString("settings.editor.autosave.interval"),
@@ -474,17 +463,7 @@ class EditorSettingsWindow(
     }
 
     private fun renderScriptEditor() {
-        MImGui.propertyRow(
-            label = stringManager.getString("settings.editor.completion.auto"),
-            helpTooltip = stringManager.getString("settings.editor.completion.auto.desc"),
-            onReset = { tempCompletionAuto = true; hasPendingChanges = true }
-        ) {
-            val flag = ImBoolean(tempCompletionAuto)
-            if (checkbox("##completion_auto", flag)) {
-                tempCompletionAuto = flag.get()
-                hasPendingChanges = true
-            }
-        }
+        boolRow("settings.editor.completion.auto", tempCompletionAuto, default = true) { tempCompletionAuto = it }
         val delay = intArrayOf(tempCompletionDelay)
         MImGui.propertyRow(
             label = stringManager.getString("settings.editor.completion.delay"),
@@ -498,17 +477,7 @@ class EditorSettingsWindow(
             }
             ImGui.endDisabled()
         }
-        MImGui.propertyRow(
-            label = stringManager.getString("settings.editor.signature_help"),
-            helpTooltip = stringManager.getString("settings.editor.signature_help.desc"),
-            onReset = { tempSignatureHelp = true; hasPendingChanges = true }
-        ) {
-            val flag = ImBoolean(tempSignatureHelp)
-            if (checkbox("##signature_help", flag)) {
-                tempSignatureHelp = flag.get()
-                hasPendingChanges = true
-            }
-        }
+        boolRow("settings.editor.signature_help", tempSignatureHelp, default = true) { tempSignatureHelp = it }
     }
 
     private fun renderBlender() {
@@ -558,10 +527,6 @@ class EditorSettingsWindow(
         boolRow("settings.editor.blender.import_on_open", tempBlenderImportOnOpen, default = true) { tempBlenderImportOnOpen = it }
     }
 
-    /**
-     * City from OpenStreetMap's map: an optional raster tile template replacing OpenFreeMap, with its mandatory
-     * attribution, the Overpass endpoint, and Clear map cache.
-     */
     private fun renderMap() {
         fun textRow(key: String, buffer: ImString, onReset: () -> Unit) {
             MImGui.propertyRow(
@@ -651,6 +616,7 @@ class EditorSettingsWindow(
     }
 
     private fun saveSettings() {
+        val budgetChanged = importCachePage.budgetGb != settingsManager.editorSettings.importCacheMaxGb
         if (tempLanguage != settingsManager.editorSettings.language) {
             settingsManager.updateEditorSettings(language = tempLanguage)
         }
@@ -680,12 +646,13 @@ class EditorSettingsWindow(
                 blenderImportOnOpen = tempBlenderImportOnOpen,
                 overpassUrl = tempOverpassUrl.get().trim().ifBlank { OverpassClient.DEFAULT_ENDPOINT },
                 vcs = editedVcs(),
+                importCacheMaxGb = importCachePage.budgetGb,
             ).let { s ->
-                // An invalid tile template keeps the saved one (the page says why)
                 if (mapProblemKey(tempOsmTileUrl.get(), tempOsmAttribution.get()) != null) s
                 else s.copy(osmTileUrl = tempOsmTileUrl.get().trim().ifBlank { null }, osmTileAttribution = tempOsmAttribution.get().trim().ifBlank { null })
             }
         }
+        if (budgetChanged) importCache.applyBudget { importCachePage.refresh() }
         clearPreviews()
         hasPendingChanges = false
     }

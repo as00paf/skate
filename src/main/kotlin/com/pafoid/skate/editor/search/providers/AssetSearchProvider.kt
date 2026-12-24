@@ -14,10 +14,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/**
- * Finds asset files of the open project by file name: models, textures, animations, sounds, prefabs and scripts
- * anywhere under [projectDirectory], skipping the folders the Project window skips.
- */
 class AssetSearchProvider(
     private val logger: LoggerService,
     private val projectDirectory: () -> File? = { null },
@@ -46,7 +42,6 @@ class AssetSearchProvider(
         }
     }
 
-    /** Matches on the file name with and without its extension, so "james" ranks james.glb as a prefix match. */
     internal fun searchProjectFiles(query: String): List<SearchResult> {
         val root = projectDirectory() ?: return emptyList()
         if (!root.isDirectory) return emptyList()
@@ -78,7 +73,6 @@ class AssetSearchProvider(
 
     private fun kindOf(file: File): Kind? {
         val ext = file.extension.lowercase()
-        // FBX files can be models or animations depending on content; use the resolver for content-aware classification.
         if (ext == "fbx") {
             val resolved = FileTypeResolver.resolve(file)
             return when (resolved) {
@@ -110,7 +104,6 @@ class AssetSearchProvider(
         )
     }
 
-    /** English name from the type (this provider has no string table): QUARTER_PIPE -> "Quarter Pipe". */
     private fun prefabName(prefab: PrefabEntry) =
         prefab.type.name.split('_').joinToString(" ") { part -> part.lowercase().replaceFirstChar { it.uppercase() } }
 

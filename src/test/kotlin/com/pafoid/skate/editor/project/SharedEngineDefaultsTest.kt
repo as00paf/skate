@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.project
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.utils.Hashing
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -67,7 +68,8 @@ class SharedEngineDefaultsTest {
 
         assertEquals(EngineDefaults.CATALOG.size, report.copied.size)
         for (copy in report.copied) {
-            assertEquals(Hashing.sha256(copy), AssetMeta.read(copy)!!.settings[EngineDefaults.META_SHA256], copy.path)
+            val recordedHash = AssetMeta.read(copy).orFail().settings[EngineDefaults.META_SHA256]
+            assertEquals(Hashing.sha256(copy), recordedHash, copy.path)
         }
         assertTrue(report.copied.all { it.isFile })
     }

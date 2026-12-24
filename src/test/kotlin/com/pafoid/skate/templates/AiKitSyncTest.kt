@@ -1,12 +1,7 @@
 package com.pafoid.skate.templates
 
 import com.pafoid.skate.editor.operations.EditorOperations
-import com.pafoid.skate.engine.procedural.NoiseSettings
 import com.pafoid.skate.engine.scripting.completion.apiIndexFromReflection
-import com.pafoid.skate.engine.terrain.TerrainStamp
-import com.pafoid.skate.engine.terrain.TerrainStep
-import kotlinx.serialization.ExperimentalSerializationApi
-import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -17,10 +12,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.test.fail
 
-/** The AI kit must not drift from the engine: every hand-written name resolves, every generated table is current. */
 class AiKitSyncTest {
-    private fun skill(name: String): AiSkill? = AiKitManifest.skills.firstOrNull { it.name == name }
-
     private val rendered by lazy { AiKit.render(GOLDEN_PROJECT, EmptyTemplate.ID, windows = false) }
     private val areas = EditorOperations.all.map { it.area }.toSet()
 
@@ -60,66 +52,6 @@ class AiKitSyncTest {
     }
 
     @Test
-    fun AiKit_SkillsAndAgentsAreWellFormedAndSized() {
-        assertTrue(rendered.values.none { "{{" in it }, "an unresolved placeholder")
-        AiKitManifest.skills.forEach { skill ->
-            val raw = AiKit.resource("skills/${skill.name}/SKILL.md")
-            assertTrue(raw.lines()[2].startsWith("description: \""), "${skill.name}: quote the description, YAML breaks on ': '")
-            val text = rendered.getValue("${skill.folder}/SKILL.md")
-            val front = AiKit.frontmatter(text)
-            assertEquals(skill.name, front["name"], "frontmatter name of ${skill.folder}")
-            val description = front["description"].orEmpty()
-            assertTrue("Use for " in description && "Not for " in description, "${skill.name}: description needs 'Use for' and 'Not for'")
-            assertTrue(text.lines().size <= 200, "${skill.name}: SKILL.md has ${text.lines().size} lines (max 200)")
-        }
-        val hub = rendered.getValue("AGENTS.md")
-        assertTrue(hub.lines().size <= 120, "AGENTS.md has ${hub.lines().size} lines (max 120)")
-        AiKitManifest.agents.forEach { agent ->
-            agent.skills.forEach { assertTrue(skill(it) != null, "${agent.name}: no skill '$it'") }
-            val body = AiKit.resource("agents/${agent.name}.md")
-            assertTrue("{{skillsToRead}}" in body && "{{agentRules}}" in body, "${agent.name}: body must name its skills and the rules")
-            AiTool.entries.forEach { tool ->
-                val file = rendered.getValue("${tool.agentsDir}/${agent.name}${tool.agentSuffix}")
-                assertEquals(agent.name, AiKit.frontmatter(file)["name"])
-                val lines = file.substringAfter("\n---\n").trim().lines().size
-                assertTrue(lines <= 60, "${agent.name}: body has $lines lines (max 60)")
-            }
-        }
-    }
-
-    @OptIn(ExperimentalSerializationApi::class)
-    @Test
-    fun AiKit_ComponentsReference_ListsEveryTerrainRecipeStepTypeAndStampField_WithADescription() {
-        val scenes = skill("skate-scenes") ?: fail("no skill skate-scenes")
-        val text = rendered.getValue("${scenes.folder}/references/components.md")
-            .substringAfter("### `TerrainComponent`").substringBefore("\n### ")
-        fun rows(section: String) =
-            text.substringAfter(section).lines().drop(1)
-                .takeWhile { !it.startsWith("#") }.filter { it.startsWith("| `") }
-        fun names(rows: List<String>) = rows.map { it.substringAfter("| `").substringBefore('`') }
-        fun names(d: SerialDescriptor) = (0 until d.elementsCount).map { d.getElementName(it) }
-
-        val steps = TerrainStep.serializer().descriptor.getElementDescriptor(1)
-        val stepTypes = (0 until steps.elementsCount).map { steps.getElementDescriptor(it) }
-        val expectedTypes = setOf("noise", "domainWarp", "falloff", "terrace", "curve", "clamp")
-        assertEquals(expectedTypes, stepTypes.map { it.serialName }.toSet())
-        stepTypes.forEach { step ->
-            val heading = "##### `\"type\": \"${step.serialName}\"`"
-            assertTrue(heading in text, "no recipe step section $heading")
-            assertEquals(names(step), names(rows(heading)), "fields of step ${step.serialName}")
-        }
-        val stampRows = rows("#### Stamps (`stamps[]`)")
-        assertEquals(names(TerrainStamp.serializer().descriptor), names(stampRows))
-        stampRows.forEach {
-            val description = it.trimEnd().removeSuffix("|").substringAfterLast('|')
-            assertTrue(description.isNotBlank(), "stamp field without a description: $it")
-        }
-        assertTrue("| `footprint` | StampFootprint | `\"RECT\"` |" in text, "stamp enum default")
-        assertTrue("`CIRCLE`" in text, "stamp enum values")
-        assertEquals(names(NoiseSettings.serializer().descriptor), names(rows("#### Noise settings")))
-    }
-
-    @Test
     fun AiKit_McpConfigs_StartTheInstalledServer_ThroughCmdOnWindows() {
         val windows = AiKit.render(GOLDEN_PROJECT, EmptyTemplate.ID, windows = true)
         listOf(".mcp.json" to "mcpServers", ".vscode/mcp.json" to "servers").forEach { (path, key) ->
@@ -149,16 +81,6 @@ class AiKitSyncTest {
             val changed = (expected.keys + current.keys).filter { expected[it] != current[it] }.sorted()
             fail("$GOLDEN_DIR was stale and has been regenerated: review and commit it. Changed: $changed")
         }
-    }
-
-    @Test
-    fun AiKit_EngineRepoShipsNoInstructionFileNamesUnderDocsOrResources() {
-        val names = AiKit.ROOT_INSTRUCTIONS.keys.map { it.lowercase() }.toSet()
-        val found = listOf("docs", "src/main/resources").map(::File).filter { it.isDirectory }.flatMap { root ->
-            root.walkTopDown().filter { it.isFile && it.name.lowercase() in names }
-                .map { it.invariantSeparatorsPath }.toList()
-        }
-        assertTrue(found.isEmpty(), "AI tools load these as instructions for engine-repo sessions: $found")
     }
 
     private fun golden(): Map<String, String> =

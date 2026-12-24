@@ -116,7 +116,6 @@ class TerrainInspectorNarrowDockTest {
                 t.asset = "0123456789abcdef"
                 problems += check(t, strings, engine, width, "@$locale ${(scale * 100).toInt()}% with asset")
 
-                // The spacing note (a 16 km terrain at 0.5 m is capped)
                 val big = TerrainComponent(sizeMetres = 16000f, sampleSpacing = 0.5f, streaming = TerrainStreaming.OFF)
                 GameObject("Big").addComponent(Transform()).addComponent(big)
                 problems += check(big, strings, engine, width, "@$locale ${(scale * 100).toInt()}% spacing note")

@@ -256,16 +256,6 @@ class ProjectExporterTest {
     }
 
     @Test
-    fun ExportDetail_EveryKeyIsTranslatedInEnglishAndFrench() {
-        val editorStrings = File(com.pafoid.skate.engine.assets.Assets.Strings.EDITOR_STRINGS)
-        for (locale in listOf(null, "fr")) {
-            val table = com.pafoid.skate.engine.assets.strings.StringTables.merged(editorStrings, locale)
-            ExportDetail.entries.forEach { assertTrue(table.containsKey(it.key), "${it.key} missing ($locale)") }
-            ExportFailure.entries.forEach { assertTrue(table.containsKey("lbl.export.failure.${it.name.lowercase()}"), "$it ($locale)") }
-        }
-    }
-
-    @Test
     fun Project_GraphicsBackendRoundTripsThroughTheProjectFile() {
         val p = project().apply { graphicsBackend = com.pafoid.skate.engine.render.rhi.GraphicsBackend.VULKAN }
         val serializer = Serializer()

@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.ecs.systems.System
 import com.pafoid.skate.engine.ecs.systems.SystemPhase
 import com.pafoid.skate.engine.gameplay.replay.ReplayCameraMode
 import com.pafoid.skate.engine.gameplay.replay.ReplayCameraSystem
+import com.pafoid.skate.engine.gameplay.replay.ReplayOptions
 import com.pafoid.skate.engine.gameplay.replay.SceneReplaySystem
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ContextBlocking
@@ -27,6 +28,7 @@ class ReplayScreenSources(
     val cameras: () -> ReplayCameraSystem?,
     val inputContexts: () -> InputContextStack? = { null },
     val scheme: () -> InputScheme = { InputScheme.KEYBOARD_MOUSE },
+    val options: () -> ReplayOptions = { ReplayOptions() },
 )
 
 /**
@@ -35,7 +37,8 @@ class ReplayScreenSources(
  * where it was paused; a screen the game opened without the menu ([ReplayRequestSystem]) returns to the game. The
  * screen's object exists only while it is open and is never saved.
  *
- * The recording holds no UI, so the HUD shows the moment the game was paused; it is hidden unless the player shows it.
+ * The recording holds no UI, so the HUD shows the moment the game was paused. [ReplayOptions.hud] says whether the
+ * screen opens with it; the player can change that.
  */
 class ReplayScreenSystem(
     private val pauseMenu: PauseMenuSystem,
@@ -141,7 +144,7 @@ internal class ReplayScreenSession(
     val root: GameObject get() = view.root
     val page: ReplayPage get() = view.page
 
-    var hud = false
+    var hud = sources.options().hud
         private set
 
     /** The seconds the scene asked for, when the recording had no memory for them all. */
@@ -176,7 +179,7 @@ internal class ReplayScreenSession(
     private fun wireExport() {
         click(ReplayScreen.EXPORT) {
             transport.pause()
-            show(ReplayPage.PRESETS)
+            showPresets()
         }
         click(ReplayScreen.PRESETS_BACK) { back() }
         click(ReplayScreen.CANCEL) { back() }
@@ -196,6 +199,8 @@ internal class ReplayScreenSession(
         sources.cameras()?.acceptsInput = page == ReplayPage.WATCH || page == ReplayPage.CLEAR
     }
 
+    private fun showPresets() = show(ReplayPage.PRESETS, ReplayScreen.presetButton(sources.options().preset))
+
     private fun export(preset: VideoPreset) {
         val clip = ReplayClip(transport.playback, transport.clipStart, transport.clipEnd, sceneName, hud)
         show(ReplayPage.PROGRESS)
@@ -210,7 +215,7 @@ internal class ReplayScreenSession(
         ReplayPage.PROGRESS -> video.cancel()
         ReplayPage.RESULT -> {
             val retry = video.state is ReplayVideoState.Failed
-            show(if (retry) ReplayPage.PRESETS else ReplayPage.WATCH)
+            if (retry) showPresets() else show(ReplayPage.WATCH)
         }
     }
 
@@ -236,7 +241,7 @@ internal class ReplayScreenSession(
                 view.failed(state)
                 show(ReplayPage.RESULT)
             }
-            ReplayVideoState.Idle -> show(ReplayPage.PRESETS)
+            ReplayVideoState.Idle -> showPresets()
         }
     }
 

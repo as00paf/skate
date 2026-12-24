@@ -30,7 +30,6 @@ internal object BakedColliders {
     fun sourceModel(component: Component): `3dModel`? =
         component.gameObject?.getComponent<RenderComponent>()?.model?.takeIf { m -> m.mesh.any { it.vertices.size >= 3 } }
 
-    /** The offset goes back to zero: the model's vertices are already in the object's frame. */
     private fun offsetChange(offset: Vector3f) = Change(Vector3f(offset), Vector3f())
 
     fun generateHull(c: CustomCollider3D, model: `3dModel`): Map<Field, Change>? {
@@ -63,13 +62,8 @@ internal object BakedColliders {
 
     fun hullPoints(c: CompoundHullCollider3D): Int = c.hulls.sumOf { it.size }
 
-    /** True when the hull points of [c] form a usable convex hull (the shape falls back to a box otherwise). */
     fun usableHull(c: CustomCollider3D): Boolean = c.hullPoints.size >= 4
 
-    /**
-     * The edit that copies [model]'s triangles into [c]'s inline vertices and indices and clears its `meshRef`, so the
-     * scene stores the geometry itself.
-     */
     fun bakeChanges(c: MeshCollider3D, model: ColliderShape.TriangleMesh): Map<Field, Change> = linkedMapOf(
         field("vertices") to Change(c.vertices.map { Vector3f(it) }, model.vertices.map { Vector3f(it) }),
         field("indices") to Change(c.indices.toList(), model.indices.toList()),
@@ -77,10 +71,6 @@ internal object BakedColliders {
     )
 }
 
-/**
- * The "Generate from mesh" button under a collider's counts: [generate] gives the edit from the object's own model,
- * published as one undoable gesture.
- */
 private fun Engine.generateButton(component: Component, labelKey: String, generate: (`3dModel`) -> Map<Field, Change>?) {
     val strings = stringManager
     val model = BakedColliders.sourceModel(component)
@@ -102,7 +92,6 @@ private fun Engine.generateButton(component: Component, labelKey: String, genera
     if (component in generateFailed) wrappedHint(strings.getString("component.Collider3D.generate.empty"))
 }
 
-/** Colliders whose last "Generate from mesh" found no usable geometry, so the hint stays until the next try. */
 private val generateFailed = WeakHashMap<Component, Unit>()
 
 private fun Engine.count(key: String, id: String, labelKey: String, vararg args: Any) {

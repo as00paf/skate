@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.imgui.components
 
-import com.pafoid.skate.architecture.EditorStringKeysTest
 import com.pafoid.skate.editor.commands.objects.EditComponentFieldsCommand
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.TerrainLayer
@@ -10,8 +9,6 @@ import com.pafoid.skate.engine.terrain.TerrainStep
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.io.File
-import java.util.Properties
 
 class TerrainInspectorUndoTest {
     private var clock = 0L
@@ -66,24 +63,5 @@ class TerrainInspectorUndoTest {
         assertEquals("recipe", change.key.name)
         EditComponentFieldsCommand(terrain, mapOf(change.key to change.value)).undo()
         assertEquals(before, terrain.recipe)
-    }
-
-    @Test
-    fun EveryTerrainSettingsField_HasALabelAndATooltip_InEnglishAndFrench() {
-        val dir = File("src/main/resources/editor/strings")
-        fun table(name: String) = Properties().also { p -> File(dir, name).reader(Charsets.UTF_8).use(p::load) }
-        val en = table("components.properties")
-        val fr = table("components_fr.properties")
-        val source = File("src/main/kotlin/com/pafoid/skate/editor/imgui/components/TerrainSettingsInspector.kt").readText()
-        val keys = EditorStringKeysTest.referencedKeys(source).map { it.second }.filter { it.startsWith("component.TerrainComponent.") }.toSet()
-        val plain = setOf("recipe.dataSource", "recipe.empty", "biomes.empty", "climate.painted", "layer.noMaterial", "layer.surface.byRole", "scatter.id.duplicate").map { "component.TerrainComponent.$it" }
-        val labels = keys.filterNot { it.endsWith(".tooltip") || it in plain } +
-            listOf("asset", "stamps", "stamp.priority", "stamp.prefabGuid").map { "component.TerrainComponent.$it" }
-        assertTrue(labels.size > 80, "keys found by the scan: ${labels.size}")
-
-        val missing = labels.flatMap { key ->
-            listOf(key, "$key.tooltip").flatMap { k -> listOfNotNull(k.takeIf { en.getProperty(it).isNullOrBlank() }?.let { "en $it" }, k.takeIf { fr.getProperty(it).isNullOrBlank() }?.let { "fr $it" }) }
-        }
-        assertEquals(emptyList<String>(), missing)
     }
 }

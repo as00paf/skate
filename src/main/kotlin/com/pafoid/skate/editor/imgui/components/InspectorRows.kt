@@ -6,10 +6,6 @@ import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 
-/**
- * One inspector row of the water and wind sections through the shared row layout ([MImGui.row]): the label column
- * adapts to the width and the row stacks in a narrow dock.
- */
 internal inline fun inspectorRow(strings: StringManager, id: String, labelKey: String, crossinline widget: () -> Unit) {
     MImGui.row(strings.getString(labelKey), id, labelExtra = { Tooltips.showIfPresent(strings, labelKey + Tooltips.SUFFIX) }) {
         widget()

@@ -3,7 +3,6 @@ package com.pafoid.skate.editor.imgui.components
 import com.pafoid.skate.engine.ecs.components.Range
 import java.lang.reflect.Field
 
-/** A field's [Range] metadata, free of ImGui so it can be tested; [NONE] leaves a drag unbounded at [defaultStep]. */
 class FieldRange(val min: Double, val max: Double, val step: Double) {
     val bounded get() = min > -Double.MAX_VALUE || max < Double.MAX_VALUE
 

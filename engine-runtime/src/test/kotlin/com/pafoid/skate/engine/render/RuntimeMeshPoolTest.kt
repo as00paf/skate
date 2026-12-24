@@ -48,7 +48,6 @@ class RuntimeMeshPoolTest {
         ModelRenderer(mockk(relaxed = true), { device }).render(Transform(), RenderComponent(model), mockk<Shader>(relaxed = true))
         assertEquals(listOf("drawIndexed 36 from 0 x1"), device.events.filter { it.startsWith("draw") })
 
-        // Released: pooled, not freed; the next mesh of the same size class reuses the buffers and the vertex input
         pool.release(model)
         assertEquals(0, pool.liveCount)
         assertTrue(pool.pooledBytes > 0)
@@ -80,7 +79,6 @@ class RuntimeMeshPoolTest {
         pool.beginFrame()
         assertNotNull(pool.tryUpload(m.positions, m.normals, m.uvs, m.indices))
 
-        // One mesh bigger than the budget still goes through as the frame's first upload
         pool.beginFrame()
         val huge = mesh(triangles = 40)
         assertNotNull(pool.tryUpload(huge.positions, huge.normals, huge.uvs, huge.indices))

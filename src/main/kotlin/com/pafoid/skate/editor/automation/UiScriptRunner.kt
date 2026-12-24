@@ -1,31 +1,27 @@
 package com.pafoid.skate.editor.automation
 
-/**
- * Where a [UiScriptRunner] sends its input: ImGui's event queue (and the engine's keys) in the editor, a fake in
- * tests.
- */
 interface UiInput {
     fun mouseMove(x: Float, y: Float)
 
-    /** [button]: 0 left, 1 right. */
     fun mouseButton(button: Int, down: Boolean)
 
-    /** A GLFW key code; [mods] is GLFW's modifier mask while the key changes. */
     fun key(key: Int, down: Boolean, mods: Int)
 
     fun text(text: String)
 
-    /** Starts watching for a consumer of the keys sent next. */
     fun watchKeys() {}
 
-    /** True when an editor shortcut or a widget that wants the keyboard took a key since [watchKeys]. */
     fun keysConsumed(): Boolean = true
 
-    /** Brings the dock tab of the window with the ImGui ID part [key] to the front. */
+    fun textFocused(): Boolean = true
+
+    fun appOrigin(): UiStep.Point = UiStep.Point(0f, 0f)
+
+    fun shot(name: String): Boolean = false
+
     fun focusWindow(key: String) {}
 }
 
-/** The input phases of a step, each on its own frame (ImGui's trickled event queue spreads them anyway). */
 class UiGestures(private val input: UiInput) {
     suspend fun SequenceScope<Unit>.click(
         item: UiItem,
@@ -33,7 +29,11 @@ class UiGestures(private val input: UiInput) {
         at: UiStep.Point = UiStep.Point.CENTER,
         mods: UiKeys.Modifiers = UiKeys.Modifiers.NONE,
     ) {
-        input.mouseMove(item.minX + (item.maxX - item.minX) * at.x, item.minY + (item.maxY - item.minY) * at.y)
+        clickAt(item.minX + (item.maxX - item.minX) * at.x, item.minY + (item.maxY - item.minY) * at.y, button, mods)
+    }
+
+    suspend fun SequenceScope<Unit>.clickAt(x: Float, y: Float, button: Int, mods: UiKeys.Modifiers) {
+        input.mouseMove(x, y)
         mods.keys.forEach { input.key(it, true, mods.mods) }
         yield(Unit)
         press(button)
@@ -80,14 +80,17 @@ class UiGestures(private val input: UiInput) {
         yield(Unit)
     }
 
-    /** A double click: a drag field (an inspector number) only opens its text input on one; a text field is fine. */
     suspend fun SequenceScope<Unit>.type(item: UiItem, step: UiStep.Type) {
         click(item, 0)
         press(0)
+        typeFocused(step.text, step.enter)
+    }
+
+    suspend fun SequenceScope<Unit>.typeFocused(text: String, enter: Boolean) {
         chord(SELECT_ALL)
-        input.text(step.text)
+        input.text(text)
         yield(Unit)
-        if (step.enter) chord(ENTER)
+        if (enter) chord(ENTER)
     }
 
     private companion object {
@@ -96,14 +99,6 @@ class UiGestures(private val input: UiInput) {
     }
 }
 
-/**
- * Plays a [UiScript] against the editor, one input phase per frame: call [frame] once per frame, before ImGui's new
- * frame, with the items of the frame just drawn. Each step waits for its item, acts (move, then press, then release
- * on the next frames), then waits one more frame. The first failure stops the script.
- *
- * A `menu/...` path whose item is not drawn yet opens the menus on its way: the deepest part of the path that shows
- * is clicked (the hamburger button, then each menu), a few frames apart.
- */
 class UiScriptRunner(
     private val script: UiScript,
     private val items: () -> List<UiItem>,
@@ -113,16 +108,16 @@ class UiScriptRunner(
 ) {
     enum class State { RUNNING, DONE, FAILED }
 
-    private class StepFailure(message: String) : RuntimeException(message)
+    internal class StepFailure(message: String) : RuntimeException(message)
 
     var state: State = State.RUNNING
         private set
 
-    /** Steps finished; the failing step is `index + 1`. */
     var finished: Int = 0
         private set
 
     private val gestures = UiGestures(input)
+    private val rawSteps = UiRawStepPlayer(input, gestures, items, ::checkNotCovered, log)
     private var dt = 0f
     private var stepFrames = 0
     private val total = script.steps.size
@@ -130,7 +125,7 @@ class UiScriptRunner(
         for ((i, step) in script.steps.withIndex()) {
             stepFrames = 0
             run(step)
-            yield(Unit) // A frame between steps.
+            yield(Unit)
             finished = i + 1
             log("ok ${i + 1}/$total ${step.describe()} ($stepFrames frames)")
         }
@@ -141,7 +136,6 @@ class UiScriptRunner(
         if (total == 0) finish()
     }
 
-    /** Advances the script by one frame; [dt] is the last frame's duration in seconds. */
     fun frame(dt: Float) {
         if (state != State.RUNNING) return
         this.dt = dt
@@ -164,10 +158,11 @@ class UiScriptRunner(
     private suspend fun SequenceScope<Unit>.run(step: UiStep) = with(gestures) {
         when (step) {
             is UiStep.Click -> {
-                val button = if (step.button == UiStep.Button.RIGHT) 1 else 0
+                val button = step.button.ordinal
                 click(await(step.path, step.timeout, covered = true), button, step.at, step.mods)
                 if (step.double) press(button)
             }
+            is UiRawStep -> with(rawSteps) { run(step) }
             is UiStep.Hover -> hover(await(step.path, step.timeout, covered = true), step.at)
             is UiStep.Type -> type(await(step.path, step.timeout, covered = true), step)
             is UiStep.Drag -> drag(await(step.path, step.timeout, covered = true), step)
@@ -175,7 +170,7 @@ class UiScriptRunner(
             is UiStep.Key -> pressKey(step)
             is UiStep.Wait -> wait(step)
             is UiStep.Expect -> expect(step)
-            is UiStep.Log -> log(if (step.error) "$ERROR_PREFIX ${step.text}" else step.text)
+            is UiStep.Log -> log(step.logged)
         }
     }
 
@@ -192,8 +187,9 @@ class UiScriptRunner(
             step.path != null -> await(step.path, step.timeout)
             step.frames != null -> repeat(step.frames) { yield(Unit) }
             else -> {
+                val seconds = checkNotNull(step.seconds) { "Line ${step.line}: a wait without frames, seconds or path" }
                 var waited = 0f
-                while (waited < step.seconds!!) {
+                while (waited < seconds) {
                     yield(Unit)
                     waited += dt
                 }
@@ -215,10 +211,6 @@ class UiScriptRunner(
         if (!item.shows(text)) fail("shows '${item.value ?: item.node.plainText}', not '$text'")
     }
 
-    /**
-     * The one visible item [path] names, waiting up to [timeout] frames for it. An item drawn but clipped (below the
-     * fold of a scrolling list) is scrolled into view; with [covered], an item under an open modal fails the step.
-     */
     private suspend fun SequenceScope<Unit>.await(path: UiPath, timeout: Int, covered: Boolean = false): UiItem {
         var waited = 0
         var cooldown = 0
@@ -244,14 +236,13 @@ class UiScriptRunner(
 
     private fun checkNotCovered(item: UiItem) {
         val modalKey = items().firstOrNull { it.node.keys.contains(UiNode.MODAL) }?.scope?.first()?.keys?.first()
-        val root = item.scope.firstOrNull()
-        val outside = root != null && !root.matches(modalKey.orEmpty()) && root.keys != listOf(UiPath.POPUP)
-        if (modalKey != null && outside) {
+            ?: return
+        val root = item.scope.firstOrNull() ?: return
+        if (root.keys != listOf(UiPath.POPUP) && item.scope.none { it.matches(modalKey) }) {
             fail("${item.describe()} is covered by the open modal '$modalKey'; close it first")
         }
     }
 
-    /** Clicks the deepest shown part of a `menu/...` [path]; returns the frames it took (0 when nothing shows). */
     private suspend fun SequenceScope<Unit>.openToward(path: UiPath): Int {
         var prefix = path.parent()
         while (prefix != null) {
@@ -268,7 +259,6 @@ class UiScriptRunner(
     private fun fail(message: String): Nothing = throw StepFailure(message)
 
     companion object {
-        /** The tag at the start of every script line in the log, which the run lane collects. */
         const val LOG_TAG = "[editor-script]"
         const val ERROR_PREFIX = "ERROR"
 

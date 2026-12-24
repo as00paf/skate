@@ -18,7 +18,6 @@ import java.io.File
 import javax.swing.JFileChooser
 import javax.swing.UIManager
 
-/** Project Settings > Android: the APK's package id, and the keystore and key alias it is signed with. */
 class AndroidSettingsPanel(
     private val strings: StringManager,
     private val logger: LoggerService,
@@ -90,7 +89,6 @@ class AndroidSettingsPanel(
         if (ImGui.isItemDeactivatedAfterEdit() && buffer.get() != shown) commit(buffer.get())
     }
 
-    /** A keystore inside the project is saved relative to it, so the project can move. */
     private fun chooseKeystore(project: Project): String? = try {
         UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName())
         val chooser = JFileChooser(project.getProjectDirectory())

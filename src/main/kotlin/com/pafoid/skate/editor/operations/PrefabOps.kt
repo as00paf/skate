@@ -26,7 +26,6 @@ import kotlinx.serialization.json.put
 import org.joml.Vector3f
 import java.io.File
 
-/** Creating project prefabs, spawning catalog prefabs, and applying or reverting a prefab instance's overrides. */
 object PrefabOps {
     private val sceneParam = OpParam("scene", OpParamType.STRING, required = true, doc = "Scene name")
     private val instanceParam = OpParam("entity", OpParamType.ENTITY, required = true, doc = "Path of the prefab instance, Parent/Child")
@@ -35,8 +34,13 @@ object PrefabOps {
         doc = "Override keys as listed by the instance's PrefabInstance overrides ([\"|Transform#0|translation\"] or {\"keys\": [...]}); omit for all",
     )
 
-    /** The editor passes its own [scene] (a prefab tab may share a name); tools name it. */
-    data class Spawn(val sceneName: String, val prefab: PrefabType, val position: Vector3f? = null, val material: MaterialType? = null, val scene: Scene? = null)
+    data class Spawn(
+        val sceneName: String,
+        val prefab: PrefabType,
+        val position: Vector3f? = null,
+        val material: MaterialType? = null,
+        val scene: Scene? = null,
+    )
 
     val spawn = object : Operation<Spawn>(
         "prefab.spawn", "Spawns a prefab of the built-in catalog (ledge, rail, skater, ...) into a scene", OpKind.EDIT,
@@ -80,8 +84,11 @@ object PrefabOps {
         enumValues<E>().firstOrNull { it.name.equals(name, ignoreCase = true) }
             ?: throw OpFailure("'$name' is not one of ${enumValues<E>().joinToString("|") { it.name }}")
 
-    /** [keys] null: every override the instance has. [asset] null: found by the instance's prefab id. */
-    data class Overrides(val instance: ComponentOps.Owner, val keys: List<String>? = null, val asset: PrefabAsset? = null)
+    data class Overrides(
+        val instance: ComponentOps.Owner,
+        val keys: List<String>? = null,
+        val asset: PrefabAsset? = null,
+    )
 
     private fun OpArgs.overrides(): Overrides {
         val value = json("keys")
@@ -136,7 +143,6 @@ object PrefabOps {
         }
     }
 
-    /** [path]: the `.prefab` file, absolute or project-relative; [id] null: the file's name. */
     data class Create(
         val source: ComponentOps.Owner,
         val path: String,
@@ -179,7 +185,6 @@ object PrefabOps {
                 .let { if (it.isAbsolute) it else File(projectDir, it.path) }.absoluteFile.normalize()
             val extension = PrefabStore.EXTENSION
             val file = if (target.extension == extension) target else File(target.path + "." + extension)
-            // The project's prefab library and the exported pack only see Assets/.
             if (!file.startsWith(ProjectLayout.assetsDir(projectDir))) {
                 throw OpFailure(
                     "A prefab goes in the project's ${ProjectLayout.ASSETS_DIR} folder, as Assets/Prefabs/${file.name}",

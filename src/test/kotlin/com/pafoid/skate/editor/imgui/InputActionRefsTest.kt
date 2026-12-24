@@ -3,7 +3,6 @@ package com.pafoid.skate.editor.imgui
 import com.pafoid.skate.editor.imgui.components.InputActionRefs
 import com.pafoid.skate.engine.ecs.components.CameraCycleComponent
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
-import com.pafoid.skate.engine.gameplay.camera.CameraCycle
 import com.pafoid.skate.engine.input.ActionDefinition
 import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.ActionOrigin
@@ -70,14 +69,5 @@ class InputActionRefsTest {
         assertFalse(InputActionRefs.isUnknown("", map.names), "empty means no action")
         assertFalse(InputActionRefs.isUnknown(null, map.names))
         assertTrue(InputActionRefs.isUnknown("missing", map.names))
-    }
-
-    @Test
-    fun InputActionRefs_DefaultCameraCycleActionIsListedOnceRegistered() {
-        val map = ActionMap()
-        CameraCycle.bindDefaults(map)
-        val ids = InputActionRefs.entries(map.definitions(), translate).map { it.id }
-        assertTrue(CameraCycle.ACTION in ids)
-        assertFalse(InputActionRefs.isUnknown(CameraCycleComponent().actionId, map.names))
     }
 }

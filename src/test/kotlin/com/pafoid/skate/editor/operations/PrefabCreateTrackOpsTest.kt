@@ -24,13 +24,8 @@ import org.junit.jupiter.api.TestInstance
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
-/**
- * `prefab.create` writes a prefab `ctx.scene.spawn` loads, and `scene.run` tracks entities that are not in the start
- * scene: spawned during the run, or in a scene a script loads mid-run (CB-3, CLI-41).
- */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class PrefabCreateTrackOpsTest {
-    // Not @TempDir: copied engine assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir = createTempDirectory("skate-prefab-track").toFile()
     private val session = emptyHeadlessEditorSession { _, _ -> }
 
@@ -42,7 +37,6 @@ class PrefabCreateTrackOpsTest {
             put("copyEngineDefaults", false)
         })
         assertTrue(created is OpResult.Ok, "$created")
-        // Before any run: the session's play engine opens the project's scenes from disk on first use.
         ok(SceneOps.create, "name" to "Level")
         session.scene("Level").addChild(GameObject("Player").addComponent(Transform(Vector3f(5f, 0f, 0f))))
         assertTrue(call(SaveOps.saveScene, "scene" to "Level") is OpResult.Ok)
@@ -80,7 +74,7 @@ class PrefabCreateTrackOpsTest {
     }
 
     private fun tracked(result: JsonObject, path: String): List<Float> =
-        result["tracked"]!!.jsonObject[path]!!.jsonArray.map { it.jsonPrimitive.float }
+        result.getValue("tracked").jsonObject.getValue(path).jsonArray.map { it.jsonPrimitive.float }
 
     @Test
     fun PrefabCreate_WritesAPrefabThatCtxSceneSpawnLoads_AndTheRunTracksTheSpawnedEntity() {
@@ -94,8 +88,8 @@ class PrefabCreateTrackOpsTest {
         } finally {
             scene.removeChild(ball)
         }
-        assertEquals("Assets/Prefabs/Snowball.prefab", created["path"]!!.jsonPrimitive.content)
-        assertEquals("Snowball", created["id"]!!.jsonPrimitive.content)
+        assertEquals("Assets/Prefabs/Snowball.prefab", created.getValue("path").jsonPrimitive.content)
+        assertEquals("Snowball", created.getValue("id").jsonPrimitive.content)
         val file = File(projectDir, "Assets/Prefabs/Snowball.prefab")
         assertTrue(file.isFile, "a .prefab, not a .prefab.scene")
         assertEquals("Snowball", PrefabStore(session.engine.serializer).load(file).id)

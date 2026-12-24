@@ -33,6 +33,7 @@ import com.pafoid.skate.engine.ecs.components.BoneAttachment
 import com.pafoid.skate.engine.ecs.components.CameraCycleComponent
 import com.pafoid.skate.engine.ecs.components.CameraFocusComponent
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
+import com.pafoid.skate.engine.ecs.components.ClothComponent
 import com.pafoid.skate.engine.ecs.components.CustomCollider3D
 import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.DestructionMode
@@ -41,6 +42,7 @@ import com.pafoid.skate.engine.ecs.components.EquipmentComponent
 import com.pafoid.skate.engine.ecs.components.FirstPersonCameraComponent
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
 import com.pafoid.skate.engine.ecs.components.HealthComponent
+import com.pafoid.skate.engine.ecs.components.HeldWeaponComponent
 import com.pafoid.skate.engine.ecs.components.IkSetup
 import com.pafoid.skate.engine.ecs.components.IkTarget
 import com.pafoid.skate.engine.ecs.components.InputContextComponent
@@ -68,6 +70,7 @@ import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.ecs.components.WeaponHolderComponent
 import com.pafoid.skate.engine.ecs.components.WeaponPickupComponent
+import com.pafoid.skate.engine.ecs.components.WeaponPoseComponent
 import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
 import com.pafoid.skate.engine.ecs.systems.APPEARANCE_PREFIX
 import com.pafoid.skate.engine.ecs.systems.AnimationSystem
@@ -100,6 +103,7 @@ import com.pafoid.skate.engine.gameplay.items.ItemSets
 import com.pafoid.skate.engine.gameplay.quests.QuestSet
 import com.pafoid.skate.engine.gameplay.skate.items.SkateItems
 import com.pafoid.skate.engine.gameplay.skate.player.SkateCharacter
+import com.pafoid.skate.engine.gameplay.weapons.ImpactEffects
 import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.net.LoopbackPredictionComponent
@@ -115,10 +119,12 @@ import com.pafoid.skate.engine.physics3d.bullet.BulletPhysics3D
 import com.pafoid.skate.engine.physics3d.destruction.RuntimeFractureService
 import com.pafoid.skate.engine.physics3d.jolt.JoltPhysics3D
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
+import com.pafoid.skate.engine.render.marks.HoleTexture
 import com.pafoid.skate.engine.render.post.PostProcessComponent
 import com.pafoid.skate.engine.render.post.PostProcessProfile
 import com.pafoid.skate.engine.render.post.PostProcessResolver
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
+import com.pafoid.skate.engine.terrain.surface.SurfaceQueries
 import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 import com.pafoid.skate.engine.ui.CurrencyWidget
 import com.pafoid.skate.engine.ui.MapTransform
@@ -575,11 +581,22 @@ open class FeatureShowcaseSmokeTest {
         val player = obj(FeatureShowcase.WEAPONS_PLAYER)
         assertEquals(listOf(WeaponSamples.PISTOL), player.getComponent<WeaponHolderComponent>()!!.weapons)
         assertNotNull(player.getComponent<TakeControlComponent>())
+        val arms = player.children.single { it.name == WeaponSamples.ARMS }
+        assertEquals(true, arms.getComponent<WeaponPoseComponent>()?.firstPerson)
+        val held = arms.children.mapNotNull { it.getComponent<HeldWeaponComponent>()?.weaponId }.toSet()
+        assertEquals(WeaponSamples.weaponSet().weapons.map { it.id }.toSet(), held)
+        FeatureShowcase.WEAPONS_GUARDS.keys.forEach { name ->
+            assertNotNull(obj(name).getComponent<WeaponPoseComponent>(), name)
+            assertEquals(1, obj(name).children.count { it.getComponent<HeldWeaponComponent>() != null }, name)
+        }
         val eyes = obj(FeatureShowcase.WEAPONS_CAMERA).getComponent<FirstPersonCameraComponent>()!!
         assertEquals(FeatureShowcase.WEAPONS_PLAYER, eyes.targetName)
         val offered = FeatureShowcase.WEAPONS_PICKUP_NAMES.map { obj(it).getComponent<WeaponPickupComponent>()!! }
         val guns = setOf(WeaponSamples.RIFLE, WeaponSamples.SHOTGUN, WeaponSamples.LAUNCHER)
         assertEquals(guns, offered.map { it.weaponId }.filter { it.isNotEmpty() }.toSet())
+        FeatureShowcase.WEAPONS_MORE_PICKUPS.forEach { (id, name) ->
+            assertEquals(id, obj(name).getComponent<WeaponPickupComponent>()?.weaponId)
+        }
         val bare = obj(FeatureShowcase.WEAPONS_CRATE_NAMES.first())
         assertNull(bare.getComponent<HealthComponent>(), "the first crate is a prop without health")
         assertEquals(40f, bare.getComponent<DestructibleComponent>()?.integrity, "two pistol shots")
@@ -589,6 +606,12 @@ open class FeatureShowcaseSmokeTest {
             assertNotNull(obj(it).getComponent<HealthComponent>(), it)
         }
         obj(FeatureShowcase.WEAPONS_BACKSTOP)
+        val panels = FeatureShowcase.WEAPONS_PANEL_SURFACES.map { obj(FeatureShowcase.weaponsPanel(it)) }
+        assertEquals(
+            listOf(HoleTexture.WOOD, HoleTexture.METAL, HoleTexture.CONCRETE),
+            panels.map { ImpactEffects.of(SurfaceQueries.surfaceOfMesh(it).id).hole },
+        )
+        assertTrue(panels.all { it.getComponent<RigidBody3D>()?.bodyType == BodyType.Static }, "they keep holes")
         val ammo = WeaponSamples.AMMO_ITEMS.map { it.id }.toSet()
         assertEquals(emptyList<String>(), WeaponSamples.weaponSet().validate { it in ammo })
     }
@@ -1121,6 +1144,9 @@ open class FeatureShowcaseSmokeTest {
             assertNotNull(equip.cloth, "${item.second} is not cloth")
             assertTrue(File(project, equip.model).isFile, "${equip.model} missing from the project")
         }
+        val banner = obj(ShowcaseCloth.BANNER)
+        assertNotNull(banner.getComponent<ClothComponent>(), "the banner is not cloth")
+        assertNotNull(banner.getComponent<RenderComponent>()?.material, "the banner lost its material")
         val pole = obj(ShowcaseCloth.FLAG_POLE).getComponent<RenderComponent>()?.model?.path.orEmpty()
         assertTrue(File(pole).isFile, "the pole's model is not on disk: $pole")
     }

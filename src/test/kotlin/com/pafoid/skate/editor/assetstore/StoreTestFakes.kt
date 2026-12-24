@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.assetstore
 
 import com.pafoid.skate.editor.assetstore.providers.polyhaven.PolyHavenProvider
+import com.pafoid.skate.testing.orFail
 import java.io.File
 
 class FakeStoreHttp(private val routes: MutableMap<String, ByteArray> = mutableMapOf()) : StoreHttp {
@@ -41,7 +42,7 @@ object InlineJobs : StoreJobs {
 
 object PolyHavenFixtures {
     private fun text(name: String): String =
-        PolyHavenFixtures::class.java.getResource("/assetstore/polyhaven/$name")!!.readText()
+        PolyHavenFixtures::class.java.getResource("/assetstore/polyhaven/$name").orFail().readText()
 
     fun http(): FakeStoreHttp = FakeStoreHttp()
         .route("${PolyHavenProvider.API_BASE}/assets?type=models", text("assets_models.json"))
@@ -80,7 +81,7 @@ object SimReadyFixtures {
     const val ROOT_PAGE_2 = "$HUB/api/datasets/$REPO/tree/$SHA?cursor=page2"
 
     private fun text(name: String): String =
-        SimReadyFixtures::class.java.getResource("/assetstore/simready/$name")!!.readText()
+        SimReadyFixtures::class.java.getResource("/assetstore/simready/$name").orFail().readText()
 
     fun resolve(path: String) = "$HUB/datasets/$REPO/resolve/$SHA/$path"
 

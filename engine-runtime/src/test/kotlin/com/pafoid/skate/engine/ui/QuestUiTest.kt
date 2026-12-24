@@ -7,7 +7,7 @@ import com.pafoid.skate.engine.gameplay.quests.QuestDefinition
 import com.pafoid.skate.engine.gameplay.quests.QuestJournal
 import com.pafoid.skate.engine.gameplay.quests.QuestService
 import com.pafoid.skate.engine.gameplay.quests.QuestSet
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -49,15 +49,15 @@ class QuestUiTest {
         system.init(scene)
         service.start("a")
         service.report("a", "x")
-        assertEquals(QuestRows.ACTIVE_KEY, list.getComponent<UIListComponent>()!!.shownItems.first().key)
-        val trackerList = tracker.children.first().getComponent<UIListComponent>()!!
+        assertEquals(QuestRows.ACTIVE_KEY, list.requireComponent<UIListComponent>().shownItems.first().key)
+        val trackerList = tracker.children.first().requireComponent<UIListComponent>()
         assertEquals("1", trackerList.shownItems[1].args[1])
 
         system.update(0.1f)
-        val canvas = system.overlay.getComponent<UICanvasComponent>()!!
+        val canvas = system.overlay.requireComponent<UICanvasComponent>()
         assertTrue(canvas.visible)
         val panel = system.overlay.children.first()
-        val header = panel.children.first { it.name == "Header" }.getComponent<UITextComponent>()!!
+        val header = panel.children.first { it.name == "Header" }.requireComponent<UITextComponent>()
         assertEquals(QuestUiSystem.STARTED_KEY, header.key)
         system.update(10f)
         assertFalse(canvas.visible)

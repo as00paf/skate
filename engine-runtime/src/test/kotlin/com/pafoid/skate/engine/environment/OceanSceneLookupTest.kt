@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.ecs.components.OceanComponent
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
@@ -78,12 +79,12 @@ class OceanSceneLookupTest {
         val root = scene(first, second, terrain("Built", 64f), unbuilt)
         lookup.ocean(root)
 
-        first.getComponent<OceanComponent>()!!.enabled = false
+        first.requireComponent<OceanComponent>().enabled = false
         assertSame(second.getComponent<OceanComponent>(), lookup.ocean(root), "the next enabled one")
 
-        unbuilt.getComponent<TerrainComponent>()!!.apply { sizeMetres = 256f }.let(::build)
+        unbuilt.requireComponent<TerrainComponent>().apply { sizeMetres = 256f }.let(::build)
         assertSame(unbuilt, lookup.terrain(root), "a terrain built after the walk counts at its new size")
-        unbuilt.getComponent<TerrainComponent>()!!.enabled = false
+        unbuilt.requireComponent<TerrainComponent>().enabled = false
         assertSame(root.children[2], lookup.terrain(root), "a disabled terrain does not")
         assertEquals(1, lookup.walks)
     }

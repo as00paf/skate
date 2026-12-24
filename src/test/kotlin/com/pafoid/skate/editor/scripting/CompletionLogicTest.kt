@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.scripting
 
 import com.pafoid.skate.engine.scripting.completion.Completion
 import com.pafoid.skate.engine.scripting.completion.CompletionKind
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -40,7 +41,7 @@ class CompletionLogicTest {
     fun CompletionSession_AcceptReplacesPrefixAndHonoursCursorOffset() {
         val snippet = item("log", "log.info(\"\")", cursor = 10).copy(replaceStart = 4, replaceEnd = 6)
         val session = CompletionSession(listOf(snippet), 4, "ctx.lo", 6)
-        val edit = session.accept(6)!!
+        val edit = session.accept(6).orFail()
         assertEquals("ctx.log.info(\"\")", edit.apply("ctx.lo"))
         assertEquals(14, edit.caretAfter)
     }
@@ -56,9 +57,9 @@ class CompletionLogicTest {
 
     @Test
     fun BracketAutoClose_ClosesAndSkipsOver() {
-        assertEquals("()", BracketAutoClose.afterTyped("(", 1, '(')!!.let { "(" + it.insert })
+        assertEquals("()", BracketAutoClose.afterTyped("(", 1, '(').orFail().let { "(" + it.insert })
         assertNull(BracketAutoClose.afterTyped("(a", 2, 'a'))
-        val skip = BracketAutoClose.afterTyped("()) ", 2, ')')!!
+        val skip = BracketAutoClose.afterTyped("()) ", 2, ')').orFail()
         assertEquals("() ", skip.apply("()) "))
         assertNull(BracketAutoClose.afterTyped("(x", 1, '('))
     }
@@ -66,7 +67,7 @@ class CompletionLogicTest {
     @Test
     fun ParameterHints_FindsActiveArgument() {
         val sigs = mapOf("find" to "fun find(name: String, deep: Boolean): ScriptEntity?")
-        val hint = ParameterHints.at("scene.find(\"a\", ", 16, sigs)!!
+        val hint = ParameterHints.at("scene.find(\"a\", ", 16, sigs).orFail()
         assertEquals(1, hint.activeIndex)
         assertEquals(listOf("name: String", "deep: Boolean"), hint.parameters)
         assertNull(ParameterHints.at("scene.find(\"a\")", 15, sigs))

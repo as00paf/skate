@@ -13,7 +13,7 @@ The window is not the same as the [Asset Browser](asset_browser.md): the Project
 1. Type in the search field to filter the tree by name.
 2. Click a folder to expand or collapse it.
 3. Double-click a scene to open it, a script to open it in the [Script Editor](script_editor.md), or a file to use the default action.
-4. Right-click empty space for **New Folder** and **New File**. Right-click a file or folder for **Rename**, **Delete**, **Show in Explorer**, **Copy Path**, and, for assets, **Re-import**.
+4. Right-click empty space for **New Folder** and **New File**. Right-click a file or folder for **Rename**, **Delete**, **Show in Explorer**, **Copy Path**, and, for models, textures, fonts and Blender files, **Reimport**, which imports the file again from its source even if it looks unchanged.
 5. Right-click a scene or asset to add it to your favourites. Favourites are listed at the top for quick access.
 6. Drag a file into the viewport or onto a component field to use it. For example, drag a texture onto a material, or a sound onto an Audio Source.
 7. Watch the status bar: it tells you how many files and folders the project contains and how much space they use.

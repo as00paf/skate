@@ -19,10 +19,6 @@ import org.junit.jupiter.api.Test
 import org.lwjgl.glfw.GLFW.glfwInit
 import java.io.File
 
-/**
- * The default stack (bloom + FXAA) must not blur a still frame: the frame keeps its gradient energy and only edge
- * pixels change. Writes `build/ren24/<view>-{gl,vulkan,diff}.png`, "gl" post off and "vulkan" post on.
- */
 @GpuTest
 class PostProcessSharpnessGpuTest {
     private val geometryOnly = { pass: String -> pass == "GeometryPass" }
@@ -65,14 +61,8 @@ class PostProcessSharpnessGpuTest {
         const val WIDTH = 1280
         const val HEIGHT = 720
 
-        /**
-         * FXAA smooths edges a little; anything below this is a blur, not anti-aliasing. With albedo lit in linear the
-         * MainScene asphalt has real grain (pebbles, scratches) that FXAA treats as edges: measured 0.875 there, 0.95
-         * on the showcase. A whole-frame blur halves it.
-         */
         const val MIN_SHARPNESS_RATIO = 0.85
 
-        /** Only edge pixels may change: at least 80% of the frame (measured 84% and 97.5%) stays within 1/255. */
         val MAX_CHANGE = FrameDiff.Tolerance(maxMean = 2.0, channel = 1, minShareWithin = 0.80)
     }
 }

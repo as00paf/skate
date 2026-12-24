@@ -32,7 +32,6 @@ class TerrainScatterIdTest {
 
     @Test
     fun NewScatterRule_AfterARemove_DoesNotReuseTheRemovedId() {
-        // Counting ("rule<n>") gave a removed rule's id, and so its seed and remembered items, to the next rule added
         val first = TerrainInspectorEdits.newScatterRule(listOf(biome("x")))
         val afterRemove = TerrainInspectorEdits.newScatterRule(listOf(biome("x")))
         assertNotEquals(first.id, afterRemove.id)

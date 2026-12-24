@@ -45,10 +45,6 @@ internal fun EnvironmentComponent.skyTextureRow(engine: Engine) {
 internal fun EnvironmentComponent.skyTextureEdit(texture: Texture?): ComponentOps.SetValue? =
     if (texture === skyTexture) null else ComponentOps.SetValue(this, SKY_TEXTURE, texture)
 
-/**
- * Environment inspector: a weather preset combo, then the generic rows, with the wind gathered in a Wind section that
- * starts with a preset combo.
- */
 fun EnvironmentComponent.imgui(engine: Engine) {
     val all = getCachedFields(javaClass).map { it.name }.toSet()
     weatherPresetRow(engine)
@@ -63,7 +59,6 @@ fun EnvironmentComponent.imgui(engine: Engine) {
     reflectedImgui(engine, skip = all - WIND_FIELDS)
 }
 
-/** The wind preset combo: a combo, not a row of buttons, so it fits a narrow inspector in any language and scale. */
 internal fun EnvironmentComponent.windPresetRow(engine: Engine) {
     val strings = engine.stringManager
     val active = WindPreset.of(windSpeed)
@@ -80,7 +75,6 @@ internal fun EnvironmentComponent.windPresetRow(engine: Engine) {
     }
 }
 
-/** The weather preset combo: sets the sky colour and fog as one undo step; "Custom" once they were edited by hand. */
 internal fun EnvironmentComponent.weatherPresetRow(engine: Engine) {
     val strings = engine.stringManager
     val active = WeatherLook.activePreset(this)
@@ -97,6 +91,5 @@ internal fun EnvironmentComponent.weatherPresetRow(engine: Engine) {
     }
 }
 
-/** The `look.applyEnvironmentPreset` arguments for [preset], or null when the environment already matches it. */
 internal fun EnvironmentComponent.weatherPresetArgs(preset: EnvironmentPreset): LookOps.WeatherPreset? =
     if (WeatherLook.activePreset(this) == preset) null else LookOps.WeatherPreset(preset, target = this)

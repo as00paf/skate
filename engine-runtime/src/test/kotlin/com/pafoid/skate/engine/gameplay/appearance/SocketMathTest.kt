@@ -17,7 +17,6 @@ class SocketMathTest {
 
     @Test
     fun SocketMath_HatSitsOnTheHeadBoneAtTheSocketOffset() {
-        // Head bone 1.6 m up, turned 90° about Y: the socket's +Z offset points along model +X.
         val head = Matrix4f().translation(0f, 1.6f, 0f).rotateY(Math.toRadians(90.0).toFloat())
         val socket = Socket("head", "HEAD", Vector3f(0f, 0.17f, 0.02f))
         val m = SocketMath.attachment(head, socket, Vector3f(0f, 0.03f, 0f), Vector3f(), Vector3f(0.1f, 0.1f, 0.1f))

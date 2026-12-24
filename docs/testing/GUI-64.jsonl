@@ -1,0 +1,20 @@
+// GUI-64: adds the skill tree and the skill bar with the Create UI menu, saves and plays. Run it on the project of docs/testing/GUI-64.md with --input docs/testing/GUI-64-pad.jsonl
+{"op":"wait","seconds":3}
+{"op":"click","path":"window.game_viewport/viewport.image","button":"right"}
+{"op":"wait","frames":10}
+{"op":"click","path":"window.game_viewport/context.create_ui"}
+{"op":"wait","frames":20}
+{"op":"click","path":"window.game_viewport/context.create_ui.skill_tree"}
+{"op":"expect","path":"window.hierarchy/SkillTree","text":"selected"}
+{"op":"click","path":"window.game_viewport/viewport.image","button":"right"}
+{"op":"wait","frames":10}
+{"op":"click","path":"window.game_viewport/context.create_ui"}
+{"op":"wait","frames":20}
+{"op":"click","path":"window.game_viewport/context.create_ui.skill_bar"}
+{"op":"expect","path":"window.hierarchy/SkillBar","text":"selected"}
+{"op":"key","keys":"ctrl+s"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.game_viewport/toolbar.play_pause"}
+{"op":"log","text":"playing"}
+{"op":"wait","seconds":20}
+{"op":"log","text":"end"}

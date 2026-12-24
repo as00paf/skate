@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.net.NetState
 import com.pafoid.skate.engine.net.PredictionStep
 import com.pafoid.skate.engine.net.Quantize
 import com.pafoid.skate.engine.net.TransformReplicator
+import com.pafoid.skate.engine.requireComponent
 
 /** On the wire: `steer:i8 buttons:u8`. */
 data class SkaterNetInput(
@@ -50,11 +51,11 @@ data class SkaterNetInput(
  */
 class SkaterPredictionStep(private val config: SkateControllerConfig = SkateControllerConfig()) : PredictionStep {
 
+    /** Uses the skater's own components when it has them, else the config the model was made with. */
     override fun step(go: GameObject, input: ByteArray, dt: Float) {
         val transform = go.getComponent<Transform>() ?: return
         val values = go.getComponent<NetState>()?.values ?: return
         val cmd = SkaterNetInput.decode(input)
-        // The skater's own components when it has them, else the config the model was made with.
         val skate = go.getComponent<SkateStateComponent>()
         val tuning = skate?.prediction ?: config.prediction
         val ride = skate?.ride ?: config.ride
@@ -141,7 +142,7 @@ class SkaterPredictionStep(private val config: SkateControllerConfig = SkateCont
         /** The yaw grid, in 1/128 degree. */
         const val YAW_SCALE = 128f
 
-        fun state(go: GameObject): SkateState = SkateState.entries[go.getComponent<NetState>()!!.values[STATE]]
-        fun speed(go: GameObject): Float = go.getComponent<NetState>()!!.values[SPEED] / SPEED_SCALE
+        fun state(go: GameObject): SkateState = SkateState.entries[go.requireComponent<NetState>().values[STATE]]
+        fun speed(go: GameObject): Float = go.requireComponent<NetState>().values[SPEED] / SPEED_SCALE
     }
 }

@@ -66,8 +66,9 @@ The cache holds at most **2 GiB per project** by default. When it grows past tha
 deleted until it is back under 80 % of the limit (1.6 GiB). Entries that no asset of the project uses any more (the
 source was deleted or edited) are deleted after 7 days without use.
 
-> **Status:** the size check runs when the editor opens a project, which arrives with the Editor Settings controls
-> below. Until then the cache only grows; clear it by hand if it gets large.
+Change the limit in **Settings > Editor Settings... > Import Cache** (0.25 to 100 GB). It is a setting of your computer, for
+every project, and the `skate` command line and MCP server use it too. The check runs when a project opens and when you
+change the limit.
 
 ## How to clear it
 
@@ -79,9 +80,11 @@ next open or export cooks what it needs again (so that one is slower).
   bytes per kind (`model`, `texture`, `font`) and the size limit, without changing anything.
 - **MCP server (AI tools):** the `cache_clear` and `cache_stats` tools, or `skate op cache.clear <project>` and
   `skate op cache.stats <project>`.
-- **Editor:** Editor Settings shows the cache size with a **Clear** button and the size limit, and the Project
-  window's **Reimport** on an asset drops that asset's entry. (These controls are being added; until they ship, use
-  the command line.)
+- **Editor:** **Settings > Editor Settings... > Import Cache** shows the size of the open project's cache, with a **Clear
+  import cache** button.
+- **One asset only:** right-click a model, texture or font in the **Project** window and choose **Reimport**, or run
+  `skate op asset.reimport <project> --path Assets/Models/tree.glb` (MCP tool `asset_reimport`). It deletes that asset's
+  entry and reloads the asset where it is in use.
 - **By hand:** close the editor, then delete the `.skate/cache/import` folder. This is always safe.
 
 On Windows, a file the editor has open cannot be deleted: if `skate cache clear` reports "a file is in use", close the

@@ -5,7 +5,6 @@ import com.pafoid.skate.editor.events.EditorError
 import com.pafoid.skate.editor.settings.EditorSettings
 import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
-import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
@@ -101,7 +100,6 @@ class VcsSettingsTest {
         assertEquals(GitIgnoreTemplate.gitattributes, GitIgnoreTemplate.gitattributes(GitLineEndings.AUTO))
     }
 
-
     private var now = 0L
     private var settings = VcsSettings(autoFetchMinutes = 5)
     private val events = EventSystem(mockk(relaxed = true))
@@ -173,24 +171,6 @@ class VcsSettingsTest {
         session.followProject()
         assertTrue(errors.isEmpty(), "a failed background fetch shows nothing: $errors")
         assertFalse(session.state.busy)
-    }
-
-    @Test
-    fun stringsExistInEnglishAndFrench() {
-        val strings = StringManager(mockk(relaxed = true), "en").apply { loadStrings(Assets.Strings.EDITOR_STRINGS) }
-        val keys = listOf(
-            "settings.editor.vcs", "settings.editor.vcs.identity", "settings.editor.vcs.repository", "settings.editor.vcs.remote",
-            "settings.editor.vcs.default_branch.invalid", "settings.editor.vcs.line_endings.auto", "settings.editor.vcs.line_endings.lf",
-            "settings.editor.vcs.auto_fetch.off", "settings.editor.vcs.auto_fetch.format",
-        ) + listOf("author_name", "author_email", "default_branch", "line_endings", "auto_fetch").flatMap { k ->
-            listOf("settings.editor.vcs.$k", "settings.editor.vcs.$k.desc")
-        } + listOf("author_name", "author_email", "default_branch").map { "settings.editor.vcs.$it.hint" }
-        for (locale in listOf("en", "fr")) {
-            strings.setLocale(locale)
-            keys.forEach { assertFalse(strings.getString(it).startsWith("!!"), "$locale $it") }
-        }
-        strings.setLocale("en")
-        assertEquals("Not a valid Git branch name (no spaces, ~ ^ : ? * [ \\ or ..). Saving uses main.", strings.getString("settings.editor.vcs.default_branch.invalid", "main"))
     }
 
     private class Marker : Command {

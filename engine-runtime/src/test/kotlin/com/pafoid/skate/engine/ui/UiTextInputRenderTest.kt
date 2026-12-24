@@ -3,9 +3,9 @@ package com.pafoid.skate.engine.ui
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.GameObject
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.ui.UiDrawList
 import com.pafoid.skate.engine.render.ui.UiFont
+import com.pafoid.skate.engine.requireComponent
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -36,7 +36,7 @@ class UiTextInputRenderTest {
         addComponent(UIElementComponent().placed(0f, 0f, 100f, 100f, 400f, 64f))
         addComponent(UITextInputComponent(placeholderKey = UiFactory.DEFAULT_TEXT_INPUT_KEY))
     }.also { canvas.addChild(it) }
-    private val field get() = go.getComponent<UITextInputComponent>()!!
+    private val field get() = go.requireComponent<UITextInputComponent>()
 
     private fun draw(): UiDrawList {
         drawn.clear()

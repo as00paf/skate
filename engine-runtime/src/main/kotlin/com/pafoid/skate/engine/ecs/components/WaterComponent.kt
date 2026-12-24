@@ -36,7 +36,7 @@ data class WaterComponent(
     var receiveShadows: Boolean = true,
     /** Over an ocean, the ocean is neither drawn nor queried inside this rectangle. */
     var cutsOcean: Boolean = true,
-    // Null fields use the engine default (`AudioSystem.waterAudio`).
+    /** The ambience and splash fields use the engine default (`AudioSystem.waterAudio`) when null. */
     var ambienceClip: String? = null,
     var ambienceVolume: Float? = null,
     /** Metres from the edge. */

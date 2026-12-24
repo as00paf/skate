@@ -19,6 +19,7 @@ Il y a deux cibles :
 4. Réglez les options :
    - **Compresser les ressources** rend le build plus petit mais un peu plus lent à charger.
    - **Ressources référencées seulement** laisse de côté les fichiers qu'aucune scène, aucun préfab ni aucun réglage n'utilise.
+   - **Inclure l'export vidéo** (Windows, Linux et macOS) livre le programme FFmpeg et sa licence, pour que les joueurs enregistrent leurs replays en vidéos MP4. Sans lui, leurs vidéos sont de gros fichiers `.avi`. Si l'éditeur ne trouve pas de build FFmpeg, l'export indique où il a cherché.
 5. Choisissez le **Dossier de sortie**, ou cliquez sur **Par défaut**. Ne choisissez pas le dossier du projet lui-même.
 6. Cliquez sur **Exporter** et attendez la fin des étapes : enregistrement, collecte, empaquetage, vérification et copie.
 7. Une fois fini, cliquez sur **Ouvrir le dossier** pour voir le résultat. Double-cliquez sur le `.exe` pour jouer. Un build Debug contient aussi `run-debug.bat`, qui garde la console ouverte si le jeu plante.

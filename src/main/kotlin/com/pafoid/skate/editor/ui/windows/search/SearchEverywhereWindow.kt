@@ -56,7 +56,6 @@ class SearchEverywhereWindow(
 
     private var commandResults: List<SearchResult> = emptyList()
 
-    /** Frames since opening: focus is only checked once the window has had a frame to take it. */
     private var framesOpen = 0
 
     private val focusRequest = SearchFocusRequest()
@@ -89,15 +88,10 @@ class SearchEverywhereWindow(
         recentSearches = searchHistory.getRecent(limit = 5)
     }
 
-    /**
-     * The command palette: a transient popup without a title bar, centred, that closes on Esc, after a choice, or when
-     * it loses focus.
-     */
     override fun imgui() {
         val justOpened = focusRequest.beginFrame()
         if (justOpened) {
             open()
-            // Bring the window to the front so the focused input receives keystrokes.
             ImGui.setNextWindowFocus()
         }
 
@@ -175,7 +169,6 @@ class SearchEverywhereWindow(
         val inputWidth = ImGui.getContentRegionAvailX() - buttonSize - spacing
         ImGui.pushItemWidth(inputWidth)
         val flags = ImGuiInputTextFlags.AutoSelectAll
-        // Focus once when opened, right before the input it targets (not every frame, not after end).
         if (focusRequest.consume()) ImGui.setKeyboardFocusHere()
         ImGui.inputTextWithHint(
             "##SearchEverywhere",
@@ -231,7 +224,6 @@ class SearchEverywhereWindow(
         }
         if (ImGui.button(label)) {
             activeFilter = filter
-            // Re-flatten results for keyboard nav after filter change
             flattenedResults = flattenResults(getFilteredResults())
             selectedResultIndex = 0
         }

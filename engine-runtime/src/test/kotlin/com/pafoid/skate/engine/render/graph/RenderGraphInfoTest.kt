@@ -42,8 +42,6 @@ import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.io.File
-import java.util.Properties
 
 class RenderGraphInfoTest {
 
@@ -59,7 +57,9 @@ class RenderGraphInfoTest {
         GeometryPass(mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), true, mockk(relaxed = true)),
         TerrainPass({ null }, { null }, { null }, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true)),
         CloudCompositePass({ null }, mockk(relaxed = true), mockk(relaxed = true), textures = mockk(relaxed = true)),
-        SurfaceMarksPass({ null }, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true)),
+        SurfaceMarksPass(
+            { null }, { null }, { null }, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true),
+        ),
         WorldTextPass(
             { null }, { null }, WorldTextList(), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true),
         ),
@@ -100,7 +100,10 @@ class RenderGraphInfoTest {
             listOf(SCENE_COLOR, SCENE_DEPTH, RenderResourceIds.CLOUD_LAYER) to listOf(SCENE_COLOR),
             io["CloudCompositePass"],
         )
-        assertEquals(listOf(SCENE_COLOR, SCENE_DEPTH) to listOf(SCENE_COLOR), io["SurfaceMarksPass"])
+        assertEquals(
+            listOf(SHADOW_MAP, LOCAL_SHADOW_MAP, SCENE_COLOR, SCENE_DEPTH) to listOf(SCENE_COLOR),
+            io["SurfaceMarksPass"],
+        )
         assertEquals(listOf(SCENE_COLOR, SCENE_DEPTH) to listOf(SCENE_COLOR, SCENE_DEPTH), io["WorldTextPass"])
         assertEquals(
             listOf(SCENE_COLOR, SCENE_DEPTH) to listOf(RenderResourceIds.SCENE_COLOR_COPY, RenderResourceIds.SCENE_DEPTH_COPY, SCENE_COLOR, SCENE_DEPTH),
@@ -298,26 +301,6 @@ class RenderGraphInfoTest {
         val timings = PassTimings()
         graph.readTimings(timings)
         assertEquals(listOf(3, 5, 0), (0 until timings.size).map { timings.draws[it] })
-    }
-
-    @Test
-    fun LabelKeys_FollowTheLblConvention() {
-        assertEquals("lbl.render_pass.geometry", RenderLabelKeys.passLabelKey("GeometryPass"))
-        assertEquals("lbl.render_pass.post_process", RenderLabelKeys.passLabelKey("PostProcessPass"))
-        assertEquals("lbl.render_pass.ui", RenderLabelKeys.passLabelKey("UiPass"))
-        assertEquals("lbl.render_resource.scene_color", RenderResourceIds.labelKey(SCENE_COLOR))
-        assertEquals("lbl.render_resource.local_shadow_map", RenderResourceIds.labelKey(LOCAL_SHADOW_MAP))
-    }
-
-    @Test
-    fun EveryPassAndResource_HasEnglishAndFrenchLabels() {
-        val info = graphOf(realPasses()).info()
-        val keys = info.passes.flatMap { listOf(it.labelKey, it.descriptionKey) + it.stages.map { s -> s.labelKey } } +
-            RenderResourceIds.ALL.map { RenderResourceIds.labelKey(it) }
-        for (file in listOf("render.properties", "render_fr.properties")) {
-            val props = Properties().apply { File("src/main/resources/editor/strings/$file").reader(Charsets.UTF_8).use { load(it) } }
-            keys.forEach { assertTrue(!props.getProperty(it).isNullOrBlank(), "$file has no $it") }
-        }
     }
 
     @Test

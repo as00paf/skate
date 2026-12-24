@@ -20,10 +20,6 @@ enum class BrowserEmptyState {
     }
 }
 
-/**
- * An item of the right-click menu on the empty space of a browser list: create actions first, then the folder actions,
- * then copy.
- */
 enum class EmptySpaceItem(val labelKey: String, val icon: String, val group: Group) {
     NEW_FOLDER("context.project.new_folder", Icons.FOLDER, Group.CREATE),
     NEW_FILE("context.project.new_file", Icons.PLUS, Group.CREATE),
@@ -53,7 +49,6 @@ enum class EmptySpaceItem(val labelKey: String, val icon: String, val group: Gro
 }
 
 object EmptySpaceMenu {
-    /** [createExtra] draws more create entries (a submenu) after the last create item. */
     fun render(
         strings: StringManager,
         popupId: String,

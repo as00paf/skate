@@ -24,10 +24,6 @@ import kotlinx.serialization.serializer
 import java.lang.reflect.Field
 import kotlin.reflect.KClass
 
-/**
- * Adding, removing, renaming, enabling, editing and resetting components. The editor passes the objects it holds;
- * tools address an entity by scene and path, and a component by its type or its name.
- */
 object ComponentOps {
     sealed interface Owner {
         fun resolve(session: EditorSession): GameObject
@@ -37,7 +33,6 @@ object ComponentOps {
         override fun resolve(session: EditorSession) = gameObject
     }
 
-    /** No [path]: the scene itself, which holds the scene components. */
     data class OwnerAt(val scene: String, val path: String?) : Owner {
         override fun resolve(session: EditorSession): GameObject {
             val root = session.scene(scene)
@@ -53,7 +48,6 @@ object ComponentOps {
         override fun resolve(session: EditorSession) = component
     }
 
-    /** The first component of type [name] (`BoxCollider3D`), else the first one named [name]. */
     data class ComponentAt(val owner: OwnerAt, val name: String) : Target {
         override fun resolve(session: EditorSession): Component {
             val go = owner.resolve(session)
@@ -62,7 +56,6 @@ object ComponentOps {
         }
     }
 
-    /** The first component of type [name] on [go], else the first one named [name]. */
     internal fun find(go: GameObject, name: String): Component? =
         go.components.firstOrNull { it::class.simpleName == name } ?: go.components.firstOrNull { it.name == name }
 
@@ -79,7 +72,6 @@ object ComponentOps {
         (scene ?: engine.sceneManager.currentScene)?.isDirty = true
     }
 
-    /** [type] is known when a tool names it, and checked against the target; the editor's menus only offer fitting ones. */
     data class Add(
         val owner: Owner,
         val create: () -> Component,
@@ -101,7 +93,6 @@ object ComponentOps {
         override fun run(session: EditorSession, args: Add): OpResult {
             val go = args.owner.resolve(session)
             args.type?.let { if (!AddableComponents.fits(it, go)) throw OpFailure("${it.simpleName} cannot be added to '${go.name}'") }
-            // An ocean or a streamed terrain raises the draw distance to 4 km in the same undo step.
             val followUp = args.followUp ?: { added -> DrawDistance.afterAdding(added, listOf(DrawDistance.sceneCamera(sceneOf(go)))) }
             session.execute(AddComponentCommand(go, args.create, session.engine.logger, followUp))
             session.markDirty(sceneOf(go))
@@ -154,20 +145,14 @@ object ComponentOps {
 
     sealed interface FieldEdit
 
-    /** One inspector field set to [value]. */
     data class SetValue(val component: Component, val field: Field, val value: Any?) : FieldEdit
 
-    /**
-     * An inspector edit. [mirrors] are its copies on the other selected objects (the editor's multi-selection): the
-     * edit and its copies are one undo step.
-     */
     data class EditFields(
         val component: Component,
         val changes: Map<Field, Change>,
         val mirrors: List<Pair<Component, Map<Field, Change>>> = emptyList(),
     ) : FieldEdit
 
-    /** Fields by name, each value in the scene file's form (as `entity.get` returns it). */
     data class SetJson(val target: Target, val fields: JsonObject) : FieldEdit
 
     val set = object : Operation<FieldEdit>(
@@ -214,7 +199,6 @@ object ComponentOps {
         return edited(command != null)
     }
 
-    /** [fields] by name, each value in the scene file's form, as changes from [component]'s current values. */
     internal fun changes(session: EditorSession, component: Component, fields: JsonObject): Map<Field, Change> =
         decode(session, component, fields)
 

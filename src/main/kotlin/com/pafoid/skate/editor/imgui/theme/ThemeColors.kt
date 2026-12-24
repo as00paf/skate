@@ -3,10 +3,6 @@ package com.pafoid.skate.editor.imgui.theme
 import com.pafoid.skate.editor.imgui.data.Theme
 import org.joml.Vector4f
 
-/**
- * The colours of the theme applied to ImGui (set by `ImGuiStyleManager.setupStyle`), for drawing that has no ImGui
- * style slot: status text (success, warning, danger), diff lines, graph lanes.
- */
 object ThemeColors {
     @Volatile
     var current: Theme = Theme()

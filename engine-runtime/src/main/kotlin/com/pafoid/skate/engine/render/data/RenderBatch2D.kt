@@ -32,16 +32,19 @@ class RenderBatch2D(
     private var vbo: RhiBuffer? = null
     private var ebo: RhiBuffer? = null
     private var input: RhiVertexInput? = null
-    // The shader samples a fixed uTextures[MAX_BATCH_TEXTURES] array (GL 3.3 guarantees 16 units)
+
+    /** The shader samples a fixed uTextures[MAX_BATCH_TEXTURES] array (GL 3.3 guarantees 16 units). */
     private val maxTextureSlots = MAX_BATCH_TEXTURES
 
     private val currentPos = Vector4f()
 
     fun start() {
         val device = RhiContext.require()
-        vbo = device.createBuffer(BufferDesc(BufferUsage.VERTEX, vertices.size.toLong() * Float.SIZE_BYTES, BufferUpdate.DYNAMIC))
+        val vertexBytes = vertices.size.toLong() * Float.SIZE_BYTES
+        val vertexBuffer = device.createBuffer(BufferDesc(BufferUsage.VERTEX, vertexBytes, BufferUpdate.DYNAMIC))
+        vbo = vertexBuffer
         ebo = device.createBuffer(BufferUsage.INDEX, BufferUpdate.STATIC, generateIndices())
-        input = device.createVertexInput(device.createVertexLayout(VertexLayouts.BATCH_2D), listOf(vbo!!), ebo)
+        input = device.createVertexInput(device.createVertexLayout(VertexLayouts.BATCH_2D), listOf(vertexBuffer), ebo)
     }
 
     fun addSprite(renderable2D: Renderable2D) {
@@ -169,7 +172,6 @@ class RenderBatch2D(
         val offsetArrayIndex = 6 * index
         val offset = 4 * index
 
-        // 3, 2, 0, 0, 2, 1        7, 6, 4, 4, 6, 5
         elements[offsetArrayIndex] = offset + 3
         elements[offsetArrayIndex + 1] = offset + 2
         elements[offsetArrayIndex + 2] = offset + 0

@@ -28,11 +28,12 @@ object SurfaceParticles {
     val WATER_SPLASH = DustPreset(
         count = 45, speedMin = 2f, speedMax = 4.5f, lifetimeMin = 0.4f, lifetimeMax = 0.9f, startSize = 0.07f, endSize = 0.03f,
         gravity = 9.8f, startColor = Vector4f(0.78f, 0.88f, 0.96f, 0.75f), endColor = Vector4f(0.85f, 0.92f, 1f, 0f), endSpeedScale = 1f,
+        softness = 0f,
     )
     val GRIND_SPARKS = DustPreset(
         count = 25, speedMin = 3f, speedMax = 7f, lifetimeMin = 0.2f, lifetimeMax = 0.5f, startSize = 0.035f, endSize = 0.01f,
         gravity = 9.8f, startColor = Vector4f(1f, 0.8f, 0.35f, 1f), endColor = Vector4f(1f, 0.35f, 0.05f, 0f), additive = true,
-        endSpeedScale = 1f,
+        endSpeedScale = 1f, softness = 0f,
     )
     val CONCRETE_DUST = DustPreset(
         count = 18, speedMin = 0.4f, speedMax = 1.2f, lifetimeMin = 0.6f, lifetimeMax = 1.2f, startSize = 0.12f, endSize = 0.35f,

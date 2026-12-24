@@ -51,6 +51,7 @@ import com.pafoid.skate.engine.gameplay.quests.QuestObjectiveProgressed
 import com.pafoid.skate.engine.gameplay.quests.QuestStarted
 import com.pafoid.skate.engine.gameplay.stats.StatChanged
 import com.pafoid.skate.engine.gameplay.weapons.AmmoChanged
+import com.pafoid.skate.engine.gameplay.weapons.FlashWentOff
 import com.pafoid.skate.engine.gameplay.weapons.WeaponDryFire
 import com.pafoid.skate.engine.gameplay.weapons.WeaponFired
 import com.pafoid.skate.engine.gameplay.weapons.WeaponHit
@@ -114,6 +115,7 @@ class GameplayEventHostsTest {
         AmmoChanged(hero, "pistol", magazine = 7, reserve = 30),
         WeaponHit(hero, "pistol", rival, a, damage = 12.5f),
         WeaponImpact(hero, "pistol", rival, a, b, surface = "wood"),
+        FlashWentOff(hero, a, radius = 18.5f, seconds = 4.25f),
         WeaponPickedUp(hero, "pistol", "9mm", ammo = 12),
         PauseRequested(PauseSource.BACK),
         ContainerOpened(hero, rival),

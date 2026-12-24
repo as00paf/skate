@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.ui.windows.osm
 import com.pafoid.skate.editor.assetimport.osm.OsmHttp
 import com.pafoid.skate.editor.assetstore.HttpResult
 import com.pafoid.skate.editor.assetstore.StoreHttpException
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -25,8 +26,8 @@ class NominatimSearchTest {
         val bastille = hits[0]
         assertEquals("Place de la Bastille, Paris, France", bastille.name)
         assertEquals(48.853, bastille.point.lat, 1e-9)
-        assertEquals(48.852, bastille.box!!.south, 1e-9); assertEquals(48.854, bastille.box!!.north, 1e-9)
-        assertEquals(2.368, bastille.box!!.west, 1e-9); assertEquals(2.370, bastille.box!!.east, 1e-9)
+        assertEquals(48.852, bastille.box.orFail().south, 1e-9); assertEquals(48.854, bastille.box.orFail().north, 1e-9)
+        assertEquals(2.368, bastille.box.orFail().west, 1e-9); assertEquals(2.370, bastille.box.orFail().east, 1e-9)
         assertEquals("No box", hits[1].name)
         assertNull(hits[1].box)
         assertEquals(emptyList<PlaceHit>(), NominatimSearch.parse("not json"))

@@ -8,7 +8,6 @@ import kotlin.math.sin
 
 internal class Tone(val hz: Double, val toHz: Double, val seconds: Double, val volume: Float)
 
-/** 16-bit mono 22 kHz WAV that fades out. */
 internal fun writeTone(file: File, tone: Tone) {
     val rate = 22050
     val n = (rate * tone.seconds).toInt()

@@ -6,7 +6,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.prefab.PrefabOverrideKey
 import com.pafoid.skate.engine.ecs.prefab.PrefabService
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -21,7 +21,7 @@ class RevertPrefabOverrideCommandTest {
 
     private val resolved = mutableListOf<GameObject>()
 
-    private fun GameObject.transform() = getComponent<Transform>()!!
+    private fun GameObject.transform() = requireComponent<Transform>()
 
     @Test
     fun Revert_SetsThePropertyBackAndKeepsTheOtherChanges() {

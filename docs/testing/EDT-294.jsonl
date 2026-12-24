@@ -1,0 +1,20 @@
+// EDT-294 acceptance: create a project with a typed name and folder in the job's own folder, then show its scene.
+// The points are pixels from the wizard's top left corner. "enter":false, because Enter in the wizard is Create Project.
+{"op":"wait","seconds":2}
+{"op":"click","path":"menu/menu.file/new_project"}
+{"op":"wait","path":"window.project_wizard/wizard.project.create"}
+{"op":"wait","frames":10}
+{"op":"click","window":"window.project_wizard","x":85,"y":85}
+{"op":"click","window":"window.project_wizard","x":378,"y":61}
+{"op":"type","text":"TypedByScript","enter":false}
+{"op":"click","window":"window.project_wizard","x":250,"y":128}
+{"op":"type","text":"{job}","enter":false}
+{"op":"wait","frames":10}
+{"op":"shot","name":"wizard"}
+{"op":"click","path":"window.project_wizard/wizard.project.create"}
+{"op":"expect","path":"window.project_wizard/wizard.project.create","visible":false,"timeout":1800}
+{"op":"wait","seconds":1}
+{"op":"expect","path":"loading.create_project.title/@modal","visible":false,"timeout":12000}
+{"op":"wait","path":"window.hierarchy/Camera"}
+{"op":"wait","seconds":2}
+{"op":"shot","name":"opened-scene"}

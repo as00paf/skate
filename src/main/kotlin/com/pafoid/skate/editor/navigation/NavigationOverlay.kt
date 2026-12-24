@@ -21,9 +21,7 @@ import com.pafoid.skate.engine.getComponent
 import org.joml.Vector3f
 import kotlin.math.atan2
 
-/** The editor's navigation and AI drawing, in edit mode and in Play, through the engine's own debug drawing */
 object NavigationOverlay {
-    /** The viewport's Navigation toggle; editor view state, not saved. */
     var enabled: Boolean = false
 
     fun draw(scene: Scene, eye: Vector3f, selected: List<GameObject>, paths: AssetPaths?, lines: DebugLines) {
@@ -68,7 +66,6 @@ object NavigationOverlay {
         return route.children.mapNotNull { it.getComponent<Transform>()?.worldMatrix?.getTranslation(Vector3f()) }
     }
 
-    /** Heading of [go] (radians, 0 = +Z), as the AI looks. */
     fun yawOf(go: GameObject): Float {
         val forward = go.getComponent<Transform>()?.worldMatrix?.transformDirection(Vector3f(0f, 0f, 1f)) ?: return 0f
         return atan2(forward.x, forward.z)
@@ -87,7 +84,6 @@ object NavigationOverlay {
         go.children.forEach { forEach(it, visit) }
     }
 
-    /** Height of a target's chest above its feet for the line of sight (m), as `AiSystem` aims. */
     private const val CHEST_HEIGHT = 1.26f
 
     private val BOX = Vector3f(0.3f, 0.75f, 0.95f)

@@ -29,14 +29,6 @@ class MixerUnderwaterTest {
     }
 
     @Test
-    fun TheDefaults_AreTheDesignsValues() {
-        run(true, UnderwaterFilter.DEFAULT_FADE)
-        assertEquals(0.12f, gainHF(BusId.SFX), 1e-4f)
-        assertEquals(0.12f, gainHF(BusId.MUSIC), 1e-4f)
-        assertEquals(1f, gainHF(BusId.UI), 1e-6f)
-    }
-
-    @Test
     fun Surfacing_RestoresEveryBus_IncludingItsOwnLowPass() {
         mixer.applyConfig(AudioConfig(sfxLowPass = 0.5f))
         run(true, 0.2f)

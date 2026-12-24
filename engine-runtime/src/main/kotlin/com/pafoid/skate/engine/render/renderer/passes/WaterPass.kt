@@ -91,14 +91,12 @@ class WaterPass(
         val height: Int
         val copy: RhiRenderTarget
         if (useFbo) {
-            // The water samples the copy instead of the attachments it draws into
             val target = frameBuffer.target
             width = target.width; height = target.height
             copy = ensureCopy(width, height)
             cmd.blit(target, copy, filter = Filter.NEAREST, mask = BlitMask.COLOR_DEPTH)
             cmd.beginPass(target)
         } else {
-            // The back buffer: nothing to copy from it
             width = frameBuffer.width; height = frameBuffer.height
             copy = ensureFallback()
             cmd.beginPass(null, viewport = presentedViewport.of(width, height))
@@ -169,10 +167,11 @@ class WaterPass(
         debugRenderer?.addBox3D(boxCenter, boxRotation, boxHalf, VOLUME_COLOR)
     }
 
-    /** LOD 2, same waves as the colour pass. */
+    /**
+     * LOD 2, same waves as the colour pass. Same targets as the mesh picking: rendered, unlocked, not NonPickable.
+     */
     fun drawPicking(scene: Scene) {
         val program = pickingShader() ?: return
-        // Same targets as the mesh picking: rendered, unlocked, not NonPickable
         draws.clear()
         var pickableOcean: OceanComponent? = null
         val sceneOcean = OceanRuntime.find(scene)

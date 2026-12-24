@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.assets.pack.PackedStrings
 import com.pafoid.skate.engine.assets.project.FileType
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.video.DesktopVideoStore
+import com.pafoid.skate.engine.assets.video.replayVideosDirectory
 import com.pafoid.skate.engine.core.DebrisSettings
 import com.pafoid.skate.engine.core.DesktopPlatformHost
 import com.pafoid.skate.engine.core.Engine
@@ -16,6 +17,7 @@ import com.pafoid.skate.engine.ecs.systems.InputSystem
 import com.pafoid.skate.engine.fileExtension
 import com.pafoid.skate.engine.input.ViewRect
 import com.pafoid.skate.engine.platform.FileBrowser
+import com.pafoid.skate.engine.platform.LwjglNatives
 import com.pafoid.skate.engine.platform.PlatformRuntime
 import com.pafoid.skate.engine.platform.host.PlatformHost
 import com.pafoid.skate.engine.project.DisplaySettings
@@ -46,7 +48,10 @@ import java.io.File
 import java.nio.ByteBuffer
 import kotlin.system.exitProcess
 
-private val engine = Engine()
+private val engine = run {
+    LwjglNatives.prepare()
+    Engine()
+}
 
 private val frameLimiter = FrameLimiter()
 
@@ -129,7 +134,7 @@ private fun runGame(automation: GameAutomation?) {
         // The save folder is the player's, outside the pack; project.play's own folder under automation.
         val savesDir = automation?.config?.savesDir
         if (savesDir != null) engine.openGameSaves(project.name, savesDir) else engine.openGameSaves(project.name)
-        openReplayVideos(project.name, savesDir?.absoluteFile?.parentFile)
+        openReplayVideos(project, savesDir?.absoluteFile?.parentFile)
         GameStartup.startPlatform(project, PlatformRuntime(
             addSystem = { engine.systemManager.addSystem(it) },
             removeSystem = { engine.systemManager.removeSystem(it) },
@@ -147,11 +152,11 @@ private fun runGame(automation: GameAutomation?) {
     }
 }
 
-private fun openReplayVideos(gameName: String, runFolder: File?) {
+private fun openReplayVideos(project: Project, runFolder: File?) {
     engine.replayVideo.store = if (runFolder == null) {
-        DesktopVideoStore(gameName)
+        DesktopVideoStore(project.name, replayVideosDirectory(project.replay.outputFolder))
     } else {
-        DesktopVideoStore(gameName, videos = File(runFolder, "Videos"), cache = File(runFolder, "Cache"))
+        DesktopVideoStore(project.name, videos = File(runFolder, "Videos"), cache = File(runFolder, "Cache"))
     }
     engine.replayVideo.showInFolder = FileBrowser::reveal
 }

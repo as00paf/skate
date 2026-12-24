@@ -22,11 +22,6 @@ import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.sin
 
-/**
- * Vehicle wheel gizmo: in edit mode, draws each wheel of the selected object's [VehicleComponent] (its suspension at
- * rest and the wheel circle) and gives each wheel a handle at its mount offset. An arrow from the middle of the wheels
- * out past the front axle shows the vehicle's front (local +Z); [frontLabel] is where the viewport writes "Front".
- */
 class WheelGizmo(
     private val inputProvider: InputProvider,
     private val debugRenderer: DebugRenderer,
@@ -47,7 +42,6 @@ class WheelGizmo(
 
     private var hot = -1
 
-    /** World point of the "Front" label while the arrow is drawn, else null; read by the viewport overlay. */
     var frontLabel: Vector3f? = null
         internal set
 
@@ -86,7 +80,6 @@ class WheelGizmo(
         return drag != null
     }
 
-    /** The chassis frame wheel offsets are given in: the object's world position and rotation. */
     internal class Pose(val position: Vector3f, val rotation: Quaternionf) {
         fun toWorld(local: Vector3f): Vector3f = Vector3f(local).rotate(rotation).add(position)
 
@@ -158,7 +151,6 @@ class WheelGizmo(
         val forward = Vector3f(0f, 0f, 1f).rotate(pose.rotation)
         vehicle.wheels.forEachIndexed { i, wheel ->
             val mount = pose.toWorld(wheel.offset)
-            // The hub at full suspension extension
             val hub = Vector3f(down).mul(wheel.suspensionMaxLength).add(mount)
             debugRenderer.addLine3D(mount, hub, WIRE)
             circle(hub, axle, forward, wheel.radius, WIRE)
@@ -188,7 +180,6 @@ class WheelGizmo(
         }
     }
 
-    /** The front arrow in chassis space, along +Z; [thickness] is the shaft's width in metres. */
     internal data class FrontArrow(
         val tail: Vector3f,
         val tip: Vector3f,
@@ -199,12 +190,6 @@ class WheelGizmo(
     )
 
     companion object {
-        /**
-         * The arrow for [wheels] on [chassis] (the collider's bounds, when it has one): it lies on the chassis roof, so
-         * the body does not hide it, from the middle out past the front-most of the chassis and the wheels by half
-         * their length (at least [MIN_REACH]). With no collider it runs at the wheel mounts' height from the middle of
-         * the wheels; with no wheels either, from the chassis origin.
-         */
         internal fun frontArrow(wheels: List<WheelConfig>, chassis: PhysicsOps.ChassisBounds? = null): FrontArrow {
             val lo = Vector3f(Float.MAX_VALUE)
             val hi = Vector3f(-Float.MAX_VALUE)
@@ -229,19 +214,15 @@ class WheelGizmo(
             )
         }
 
-        /** Shortest distance the arrow reaches past the front wheels, in metres. */
         const val MIN_REACH = 0.5f
         private const val HEAD_FRACTION = 0.35f
 
-        /** Height of the arrow above the chassis roof, in metres. */
         private const val ROOF_LIFT = 0.05f
         private const val THICKNESS_FRACTION = 0.06f
         val FRONT_COLOR = Vector3f(1f, 0.55f, 0.1f)
 
-        /** Handle cube size as a fraction of the viewport height. */
         const val HANDLE_SCREEN_FRACTION = 0.015f
 
-        /** A handle is picked within this many handle sizes of the ray. */
         const val PICK_SCALE = 1f
 
         private const val CIRCLE_SEGMENTS = 24
@@ -257,7 +238,6 @@ class WheelGizmo(
     }
 }
 
-/** Draws [arrow] in [pose]'s chassis frame and returns the world point of its label. */
 private fun DebugRenderer.drawFrontArrow(arrow: WheelGizmo.FrontArrow, pose: WheelGizmo.Pose): Vector3f {
     val tail = pose.toWorld(arrow.tail)
     val tip = pose.toWorld(arrow.tip)
@@ -265,7 +245,6 @@ private fun DebugRenderer.drawFrontArrow(arrow: WheelGizmo.FrontArrow, pose: Whe
     val right = pose.toWorld(arrow.headRight)
     val neck = Vector3f(left).add(right).mul(0.5f)
     addThickLineQuad3D(tail, neck, WheelGizmo.FRONT_COLOR, arrow.thickness)
-    // Both windings: the head reads from above and from below the chassis
     addTriangle3D(left, tip, right, WheelGizmo.FRONT_COLOR)
     addTriangle3D(right, tip, left, WheelGizmo.FRONT_COLOR)
     return pose.toWorld(arrow.label)

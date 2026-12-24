@@ -7,10 +7,6 @@ object HierarchyKeyNavigation {
 
     data class Step(val select: GameObject? = null, val toggle: GameObject? = null, val open: Boolean = false)
 
-    /**
-     * [rows] are the visible rows in draw order, [current] the selected row (null = nothing selected yet),
-     * [isOpen] whether a row's children are shown, [pageSize] how many rows a page holds.
-     */
     fun step(key: Key, rows: List<GameObject>, current: GameObject?, isOpen: (GameObject) -> Boolean, pageSize: Int): Step {
         if (rows.isEmpty()) return Step()
         val index = rows.indexOf(current)
@@ -36,10 +32,6 @@ object HierarchyKeyNavigation {
         }
     }
 
-    /**
-     * How to scroll a row spanning [itemTop]..[itemBottom] into a view spanning [viewTop]..[viewBottom]: null when it
-     * is fully visible (no jump), 0 to align it with the top when it is above, 1 to align it with the bottom when below.
-     */
     fun scrollAlign(itemTop: Float, itemBottom: Float, viewTop: Float, viewBottom: Float): Float? = when {
         itemTop < viewTop -> 0f
         itemBottom > viewBottom -> 1f

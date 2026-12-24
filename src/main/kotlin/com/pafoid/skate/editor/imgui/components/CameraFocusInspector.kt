@@ -52,11 +52,6 @@ object CameraFocusEdits {
     }
 }
 
-/**
- * CameraFocusComponent inspector: the smoothing [CameraFocusComponent.sharpness], then one section per viewpoint of
- * [CameraFocusComponent.targets] (name, the runtime UI button that flies there, position and rotation) with reorder,
- * remove and "Set from camera".
- */
 fun CameraFocusComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
     val range = FieldRange.of(CameraFocusComponent::class.java.getDeclaredField("sharpness"))

@@ -19,20 +19,12 @@ data class CityOptions(
     val buildingColliders: Boolean = true,
     val groundColliders: Boolean = true,
     val chunkSize: Double = DEFAULT_CHUNK_SIZE,
-    /**
-     * The height between stacked flat layers, in local metres per level (ground 0, grass/water/plaza 1, path 2, road
-     * 3), against z-fighting.
-     */
     val layerStep: Double = CityGeometry.DEFAULT_LAYER_STEP,
     val windows: Boolean = true,
 ) {
     val effectiveLayerStep: Double get() = layerStep.takeIf { it.isFinite() && it >= 0.0 } ?: CityGeometry.DEFAULT_LAYER_STEP
 }
 
-/**
- * A static box collider for the Simple physics backend: [center] and [halfExtents] in local metres, rotated
- * by [yawDegrees] about +Y (local +X along `(cos θ, 0, −sin θ)`).
- */
 data class CityBox(val name: String, val center: DoubleArray, val halfExtents: DoubleArray, val yawDegrees: Double)
 
 class CityChunk(
@@ -50,7 +42,6 @@ class CityChunk(
 
 data class CityStats(val buildings: Int, val roads: Int, val surfaces: Int, val chunks: Int, val triangles: Int, val boxes: Int)
 
-/** Builds the chunks of a city from [data] inside [box]. The origin is [box]'s centre. */
 class CityBuilder(private val data: OsmData, private val box: GeoBox, private val options: CityOptions = CityOptions()) {
     val projection = LocalProjection(box.center)
     private val extent: Envelope = run {
@@ -91,7 +82,7 @@ class CityBuilder(private val data: OsmData, private val box: GeoBox, private va
         if (!options.surfaces) return emptyMap()
         val clip = CityGeometry.square(extent)
         return data.surfaces.flatMap { area ->
-            val material = OsmTags.surface(area.tags)!!
+            val material = checkNotNull(OsmTags.surface(area.tags)) { "The area has no surface material: ${area.tags}" }
             CityGeometry.polygons(area, projection).map { material to CityGeometry.simplify(it, level) }
         }.groupBy({ it.first }, { it.second }).mapValues { (_, g) -> CityGeometry.union(g).intersection(clip) }
     }
@@ -162,8 +153,6 @@ class CityBuilder(private val data: OsmData, private val box: GeoBox, private va
                 CityGeometry.windows(it.polygon, it.base, it.top, b(CityMaterial.GLASS), b(CityMaterial.INTERIOR))
             }
         }
-        // Each flat layer is cut out of the ones below it, and the ground is what none of them covers, so no two flat
-        // surfaces overlap (the layer step still separates their edges).
         val stack = layers.stacked
         stack.layers.forEach { (m, g) ->
             CityGeometry.polygonsOf(CityGeometry.intersection(g, clip)).forEach { CityGeometry.cap(it, y(m), b(m)) }
@@ -183,7 +172,6 @@ class CityBuilder(private val data: OsmData, private val box: GeoBox, private va
             }
         }
         if (options.groundColliders) {
-            // Flat walkable surfaces all lie on the ground plane without offsets; the ground quad covers them.
             if (options.ground) CityGeometry.cap(clip, 0.0, out)
             else (layers.surfaces + layers.roads).values.forEach { g -> CityGeometry.polygonsOf(g.intersection(clip)).forEach { CityGeometry.cap(it, 0.0, out) } }
         }
@@ -260,5 +248,4 @@ class CityBuilder(private val data: OsmData, private val box: GeoBox, private va
     }
 }
 
-/** 256 m: a multiple of the terrain chunk (64 quads × 1 m) so both grids line up. */
 private const val DEFAULT_CHUNK_SIZE = 256.0

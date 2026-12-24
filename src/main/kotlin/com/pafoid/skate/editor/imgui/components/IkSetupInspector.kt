@@ -26,18 +26,9 @@ private const val IK_SETUP = "component.IkSetup"
 private const val IK_CHAIN = "component.IkChainDef"
 private const val IK_HELP_TOPIC = HelpTopics.IK_SETUP
 
-/** Opens every tree node, so a headless render test reaches each row. */
 internal var ikSetupInspectorExpandAll = false
 
-/**
- * [IkChainDef] is immutable, so every edit returns a copy that the inspector stores back in the list; nothing here
- * touches ImGui.
- */
 object IkChainEditing {
-    /**
-     * Bones the inspector shows for a chain of [kind]: a LIMB is upper, lower and end bone, a LOOK the one bone that
-     * turns, HIPS the one bone that moves, a CHAIN its start and end (the rig fills in the bones between).
-     */
     fun boneCount(kind: IkChainKind) = IkChains.bonesNeeded(kind)
 
     private fun defaultSlots(kind: IkChainKind) = when (kind) {
@@ -63,7 +54,6 @@ object IkChainEditing {
     fun newChain(existing: List<IkChainDef>, baseName: String) =
         IkChainDef(uniqueName(existing, baseName), IkChainKind.LIMB, slots = defaultSlots(IkChainKind.LIMB))
 
-    /** [def] with another [kind]: the slots keep what fits and take the kind's defaults for the rest; overrides are cut to size. */
     fun withKind(def: IkChainDef, kind: IkChainKind): IkChainDef {
         if (kind == def.kind) return def
         val n = boneCount(kind)
@@ -77,7 +67,6 @@ object IkChainEditing {
         return def.copy(slots = slots)
     }
 
-    /** Sets the bone name override of bone [index]; clearing every override goes back to the humanoid slots. */
     fun withBoneName(def: IkChainDef, index: Int, name: String): IkChainDef {
         val n = boneCount(def.kind)
         if (index !in 0 until n) return def
@@ -85,7 +74,6 @@ object IkChainEditing {
         return def.copy(boneNames = if (names.all { it.isBlank() }) emptyList() else names)
     }
 
-    /** [def] renamed to [name]; null when [name] is blank or another chain has it (chains are told apart by name). */
     fun rename(existing: List<IkChainDef>, index: Int, name: String): IkChainDef? {
         val trimmed = name.trim()
         if (trimmed.isEmpty() || existing.withIndex().any { (i, c) -> i != index && c.name == trimmed }) return null
@@ -99,10 +87,6 @@ object IkChainEditing {
     private fun fit(list: List<String>, n: Int): List<String> = (list + List(n) { "" }).take(maxOf(n, 0))
 }
 
-/**
- * The guided part of the IkSetup inspector: the starters a person adds one by one ("Feet on ground", "Look at
- * target", "Hands on object"), taken from the engine's humanoid presets so they fit any humanoid rig.
- */
 object IkSetupStarters {
     enum class Starter { FEET, LOOK, HANDS }
 
@@ -110,7 +94,6 @@ object IkSetupStarters {
 
     fun key(starter: Starter) = "$CARD.starter.${starter.name.lowercase()}"
 
-    /** The chains [starter] adds: the walker's feet or look-at, or the parkour hands reaching for a target object. */
     fun chains(starter: Starter): List<IkChainDef> = when (starter) {
         Starter.FEET -> IkPreset.HUMANOID_WALKER.chains.filter { it.kind == IkChainKind.LIMB }
         Starter.LOOK -> IkPreset.HUMANOID_WALKER.chains.filter { it.kind == IkChainKind.LOOK }
@@ -119,7 +102,6 @@ object IkSetupStarters {
             .map { it.copy(target = "${it.name} target") }
     }
 
-    /** [existing] plus the chains of [starter] it does not have yet (by name), so a second click adds nothing. */
     fun added(existing: List<IkChainDef>, starter: Starter): List<IkChainDef> {
         val names = existing.map { it.name }.toSet()
         return existing + chains(starter).filter { it.name !in names }
@@ -127,21 +109,12 @@ object IkSetupStarters {
 
     fun canAdd(existing: List<IkChainDef>, starter: Starter) = added(existing, starter).size > existing.size
 
-    /** True for a setup with no chains: the inspector leads with the card. */
     fun needsSetup(setup: IkSetup) = setup.chains.isEmpty()
 
-    /** "3 chains: Left foot, Right foot, Look". */
     fun summary(strings: StringManager, chains: List<IkChainDef>): String =
         strings.getString("$CARD.summary", chains.size, chains.joinToString(", ") { it.name })
 }
 
-/**
- * IkSetup inspector: a card with the starters and presets while the setup has no chains, else a summary, the starters
- * still missing and the preset row; the preview toggle; then, under Advanced, the chains as a list (add, remove,
- * reorder), each with its name, kind, bones (humanoid slots, or bone names picked from the character's skeleton),
- * target, pole, goal, weight, ramp, end alignment, look angle and axis, and its enabled toggle; then the chains the rig
- * could not set up.
- */
 fun IkSetup.imgui(engine: Engine) {
     val strings = engine.stringManager
     ImGui.pushID(this.javaClass.simpleName + this.name)
@@ -196,13 +169,11 @@ private fun IkSetup.chainList(engine: Engine, boneNames: List<String>) {
     ImGui.treePop()
 }
 
-/** What a chain's row buttons asked for, applied after the list is drawn. */
 private sealed interface ChainListEdit {
     data class Remove(val index: Int) : ChainListEdit
     data class SwapWithNext(val index: Int) : ChainListEdit
 }
 
-/** Chain [i]'s node: move up and down, remove, "Create target here", then its fields. */
 private fun IkSetup.chainNode(engine: Engine, i: Int, boneNames: List<String>): ChainListEdit? {
     val strings = engine.stringManager
     var edit: ChainListEdit? = null

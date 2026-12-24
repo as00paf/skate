@@ -48,10 +48,7 @@ class AnimatorWindow(
     private val inspector = AnimatorInspector(projectManager, controller, strings, ui)
 
     override fun imgui() {
-        // The window scrolls vertically (its scrollbar) when a small window cannot hold the panels; the wheel stays
-        // with the graph's zoom and the side panels' own scrolling.
         if (beginWindow(strings, ImGuiWindowFlags.NoScrollWithMouse)) {
-            // The toolbar is the header's tools row, with Maximize and `?` at its right end.
             controller.follow(engine.sceneManager.currentScene?.selectedGameObject)
             header(strings) { toolbar() }
             controller.messageText(strings)?.let { ui.wrapped { MImGui.errorText(it) } }
@@ -209,10 +206,6 @@ class AnimatorWindow(
         writtenByCharacter(doc.readOnly)
     }
 
-    /**
-     * The parameters the preview character writes every frame (`CharacterAnimationDriver.writtenParameters`) that the
-     * controller does not declare yet, each with a one-click declare.
-     */
     private fun writtenByCharacter(readOnly: Boolean) {
         val written = controller.parameterEdits.characterParameters()
         if (written.isEmpty()) return
@@ -291,10 +284,6 @@ class AnimatorWindow(
         }
     }
 
-    /**
-     * The controller's layers, played over the states above in list order: name, order, blend mode, weight and mask,
-     * with their own states listed.
-     */
     private fun layersPanel() {
         val doc = controller.document ?: return
         val edits = controller.layers
@@ -314,7 +303,6 @@ class AnimatorWindow(
             Tooltips.text(strings.getString("lbl.animator_window.layer_name.tooltip"))
             ImGui.endDisabled()
             row.next()
-            // Open the layer's own states and transitions in the graph (again: back to the base states)
             val shown = controller.graph == layer.name
             if (strings.tippedWith(ui.iconButton(Icons.PROJECT_DIAGRAM), if (shown) "btn.animator_window.layer_graph_close.tooltip" else "btn.animator_window.layer_graph.tooltip")) {
                 controller.showGraph(if (shown) null else layer.name)
@@ -398,10 +386,6 @@ class AnimatorWindow(
         Tooltips.text(strings.getString("lbl.animator.mask_bone.tooltip"))
     }
 
-    /**
-     * Test hook: at the end of each frame, how far each panel's laid-out content reaches past its visible width
-     * (`ImGui.getScrollMaxX`, pixels; 0 when everything fits).
-     */
     internal var layoutProbe: ((panel: String, overflowX: Float) -> Unit)? = null
 
     private fun probe(panel: String) { layoutProbe?.invoke(panel, ImGui.getScrollMaxX()) }

@@ -74,7 +74,6 @@ internal class CaptureCameraRig {
             view.rotation(transform.orientation)
                 .translate(-position.x, -position.y, -position.z)
             view.invert(inverseView)
-            // Flattened onto the ground, as CameraManager does
             inverseView.transformDirection(camForward.set(0f, 0f, -1f)).also { it.y = 0f }.normalize()
             inverseView.transformDirection(camRight.set(1f, 0f, 0f)).also { it.y = 0f }.normalize()
         }

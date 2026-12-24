@@ -59,13 +59,11 @@ class UnderwaterViewTest {
         assertNotNull(view.update(scene, 20f, -3f, 0f, 0f, null, null))
         assertSame(ocean.gameObject, view.source)
 
-        // A dry inland basin: below sea level, but not sea
         ocean.runtime.useMask(OceanMask.build(10f, -10f, 5f, 5, 0f) { i, j -> if (i == 0 || j == 0 || i == 4 || j == 4) -10f else if (i == 2 && j == 2) -5f else 5f })
         ocean.runtime.refresh(ocean, null, null) // no terrain: the inputs did not change, so the mask stays
         assertNull(view.update(scene, 20f, -3f, 0f, 0f, null, null), "the basin is dry")
         assertNotNull(view.update(scene, 10f, -3f, -10f, 0f, null, null), "the sea at the border")
 
-        // A pool that cuts the ocean: no ocean inside its rectangle, even under sea level
         ocean.runtime.useMask(null)
         pool(x = 40f)
         assertNull(view.update(scene, 40f, -2f, 0f, 0f, null, null), "under the pool's floor, inside its cut-out")
@@ -102,11 +100,8 @@ class UnderwaterViewTest {
     @Test
     fun underwaterFog_CountsOnlyTheRayBelowTheSurface() {
         val camera = Vector3f(0f, -2f, 0f)
-        // Straight ahead under water: plain exp over the whole distance
         assertEquals(1f - exp(-0.5f * 10f), FogMath.underwaterAmount(camera, Vector3f(10f, -2f, 0f), 0f, 0.5f), 1e-6f)
-        // Up to a point 8 m above the surface: only the 2 m of water count
         assertEquals(1f - exp(-0.5f * 2f), FogMath.underwaterAmount(camera, Vector3f(0f, 8f, 0f), 0f, 0.5f), 1e-6f)
-        // Slanted: the share of the ray below the surface
         val end = Vector3f(6f, 2f, 0f) // the ray crosses y = 0 halfway
         assertEquals(1f - exp(-0.5f * end.distance(camera) * 0.5f), FogMath.underwaterAmount(camera, end, 0f, 0.5f), 1e-6f)
     }

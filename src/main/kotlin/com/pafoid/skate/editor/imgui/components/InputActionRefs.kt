@@ -25,10 +25,6 @@ object InputActionRefs {
 
     fun isInputActionRef(field: Field): Boolean = field.isAnnotationPresent(InputActionRef::class.java)
 
-    /**
-     * Picker entries for [definitions]: grouped by context (built-in contexts first, like Key Bindings), then by
-     * category, then by shown name.
-     */
     fun entries(definitions: Collection<ActionDefinition>, translate: (String) -> String?, project: ProjectActionSet? = null): List<Entry> =
         definitions
             .sortedWith(
@@ -50,6 +46,5 @@ object InputActionRefs {
         return entries.filter { it.name.contains(f, ignoreCase = true) || it.id.contains(f, ignoreCase = true) }
     }
 
-    /** True when [id] should be flagged: set, and not an action the map knows. An empty id means "no action". */
     fun isUnknown(id: String?, knownIds: Set<String>): Boolean = !id.isNullOrEmpty() && id !in knownIds
 }

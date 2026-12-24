@@ -4,11 +4,6 @@ import com.pafoid.skate.editor.imgui.data.Style
 import kotlinx.serialization.Serializable
 import org.joml.Vector2f
 
-/**
- * The editor's spacing, in pixels before the UI scale: the padding inside windows and popups (menus), inside frames
- * (buttons, fields) and the spacing between items (menu items get half of [itemSpacingY] above and below their
- * highlight).
- */
 @Serializable
 data class Spacing(
     val windowPaddingX: Float,
@@ -18,7 +13,6 @@ data class Spacing(
     val itemSpacingX: Float,
     val itemSpacingY: Float,
 ) {
-    /** Values clamped to [MIN]..[MAX] (a hand-edited config can hold anything). */
     fun sanitized() = Spacing(
         windowPaddingX.coerceIn(MIN, MAX), windowPaddingY.coerceIn(MIN, MAX),
         framePaddingX.coerceIn(MIN, MAX), framePaddingY.coerceIn(MIN, MAX),
@@ -31,27 +25,24 @@ data class Spacing(
     }
 }
 
+private val COMFORTABLE_SPACING = Spacing(10f, 8f, 8f, 5f, 8f, 6f)
+
 enum class Density(val labelKey: String, val spacing: Spacing?) {
     THEME("settings.editor.interface.density.theme", null),
     COMPACT("settings.editor.interface.density.compact", Spacing(6f, 6f, 4f, 2f, 6f, 3f)),
-    COMFORTABLE("settings.editor.interface.density.comfortable", Spacing(10f, 8f, 8f, 5f, 8f, 6f)),
+    COMFORTABLE("settings.editor.interface.density.comfortable", COMFORTABLE_SPACING),
     SPACIOUS("settings.editor.interface.density.spacious", Spacing(14f, 12f, 12f, 7f, 12f, 9f)),
     CUSTOM("settings.editor.interface.density.custom", null),
 }
 
-/**
- * Editor Settings › Interface › Appearance, applied over the theme by `ImGuiStyleManager` and saved with the editor
- * settings.
- */
 @Serializable
 data class AppearanceSettings(
     val density: Density = Density.COMFORTABLE,
-    val custom: Spacing = Density.COMFORTABLE.spacing!!,
+    val custom: Spacing = COMFORTABLE_SPACING,
     val rounding: Float? = null,
 ) {
     val spacing: Spacing? get() = if (density == Density.CUSTOM) custom else density.spacing
 
-    /** Switches to [density]; picking a preset copies it into [custom], so tuning starts from what is showing. */
     fun withDensity(density: Density): AppearanceSettings = copy(density = density, custom = density.spacing ?: custom)
 
     fun withCustom(themeSpacing: Spacing, change: (Spacing) -> Spacing): AppearanceSettings =

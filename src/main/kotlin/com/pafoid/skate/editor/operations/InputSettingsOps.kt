@@ -23,10 +23,6 @@ import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 
-/**
- * Project Settings › Input and Window › Key Bindings. Input edits write the project at once,
- * as the editor always did, so a binding change survives a crash or a closed window.
- */
 object InputSettingsOps {
     private fun EditorSession.mappings(): InputMappings =
         project.gameplaySettings?.inputMappings ?: throw OpFailure("The project has no input mappings")
@@ -81,17 +77,12 @@ object InputSettingsOps {
         }
     }
 
-    /**
-     * The live action map and project actions an edit applies to: the editor passes its own; tools use the engine's
-     * input system.
-     */
     data class InputTarget(val map: ActionMap, val projectActions: ProjectActions?)
 
     private fun EditorSession.input(target: InputTarget?): InputTarget = target
         ?: engine.systemManager.getSystem<InputSystem>()?.let { InputTarget(it.actionMap, it.projectActions) }
         ?: throw OpFailure("Key bindings need the engine's input system, which this session does not run")
 
-    /** Atomic write of a project asset: a temp file next to it, then a rename. Throws on failure. */
     private fun EditorSession.writeAsset(path: String, text: String) {
         val dir = projects.getProjectDirectory() ?: throw OpFailure("No project is open")
         val target = File(dir, path)
@@ -105,7 +96,6 @@ object InputSettingsOps {
         }
     }
 
-    /** Runs a project-actions edit; the project file changes only when the actions asset path is set (first action). */
     private fun EditorSession.projectEdit(command: EditProjectActionsCommand, mappings: InputMappings): OpResult {
         if (command.isNoOp()) return edited(false)
         val pathBefore = mappings.actionsPath
@@ -146,7 +136,6 @@ object InputSettingsOps {
             val map = input.map
             val mappings = session.mappings()
             val op = args.operation
-            // A project action keeps its bindings as defaults in its asset, so the edit goes there.
             val actions = input.projectActions
             val baked = actions?.let { EditProjectActionsCommand.bake(map, it.current, mappings.bindings.name, op) }
             if (actions != null && baked != null) {

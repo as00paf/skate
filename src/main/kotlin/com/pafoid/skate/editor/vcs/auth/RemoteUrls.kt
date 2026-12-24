@@ -2,14 +2,12 @@ package com.pafoid.skate.editor.vcs.auth
 
 import java.net.URLDecoder
 
-/** Remote URLs are stored without credentials. */
 object RemoteUrls {
     data class Parsed(val url: String, val username: String?, val secret: String?) {
         val hadCredentials: Boolean get() = username != null || secret != null
         override fun toString(): String = "Parsed($url, $username, ${if (secret == null) "null" else "***"})"
     }
 
-    /** [raw] trimmed, with any `user[:secret]@` removed from an http(s) URL. Other URLs come back unchanged. */
     fun strip(raw: String): Parsed {
         val url = raw.trim()
         val scheme = url.indexOf("://")
@@ -27,10 +25,6 @@ object RemoteUrls {
 
     fun isHttp(url: String): Boolean = url.trim().lowercase().let { it.startsWith("https://") || it.startsWith("http://") }
 
-    /**
-     * The host credentials are kept under: `host` or `host:port` for http(s), the host of an `ssh://` or scp-like
-     * `git@host:path` URL, null for local paths and `file://`.
-     */
     fun host(url: String): String? {
         val u = strip(url).url
         val scheme = u.indexOf("://")
@@ -42,7 +36,6 @@ object RemoteUrls {
             val host = if (isHttp(u)) authority else authority.substringBefore(':')
             return host.lowercase().ifEmpty { null }
         }
-        // scp-like: [user@]host:path (not a Windows drive letter such as C:\…).
         val colon = u.indexOf(':')
         if (colon > 1 && !u.substring(0, colon).contains('/') && !u.substring(0, colon).contains('\\')) {
             return u.substring(0, colon).substringAfterLast('@').lowercase().ifEmpty { null }

@@ -19,21 +19,15 @@ import io.mockk.every
 import io.mockk.mockk
 import java.io.File
 
-/**
- * One Feature Showcase project per test JVM, created once and kept read-only: a test that changes the
- * project works on its own copy ([copyTo]). Creating the showcase builds every sample scene; copying it is a fraction
- * of that.
- */
 object SharedShowcaseProject {
     const val NAME = "Showcase"
 
     private val source: File by lazy { create() }
 
-    /** Copies the project into [folder] (which must not exist) and returns the copy's project file. */
     @Synchronized
     fun copyTo(folder: File): File {
         check(!folder.exists()) { "$folder exists" }
-        source.copyRecursively(folder) // copies are writable: copyRecursively does not keep the read-only flag
+        source.copyRecursively(folder)
         return File(folder, "$NAME.skateproject")
     }
 
@@ -58,8 +52,6 @@ object SharedShowcaseProject {
             every { it.logger } returns logger
         }
         every { engine.prefabsGenerator } returns PrefabsGenerator(engine)
-        // Its own copier: read-only links into SharedEngineDefaults would make that cache read-only. Reference mode
-        // keeps the per-test copy small; the copied defaults are ProjectManagerCreateTest's.
         val projects = ProjectManager(engine)
         projects.createProject(NAME, parent, NewProjectSettings(template = FeatureShowcaseTemplate.ID, copyEngineDefaults = false)).getOrThrow()
         projects.closeProject()

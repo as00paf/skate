@@ -37,12 +37,6 @@ import java.io.File
 import java.nio.ByteBuffer
 import kotlin.math.abs
 
-/**
- * The MainScene of a new showcase project, the skateboard selected (outline) and the editor grid on, plus a
- * magenta game-UI panel. A capture keeps the panel and drops grid and outline; `ui = false` drops the panel; a free
- * camera and a camera entity at the same pose draw the same frame; the frame has the requested size.
- * Writes one PNG per frame to `build/ren102`.
- */
 @GpuTest
 class SceneCaptureGpuTest {
     private val out = File("build/ren102").apply { mkdirs() }
@@ -83,21 +77,18 @@ class SceneCaptureGpuTest {
             val failures = ArrayList<String>()
             assertEquals(W to H, captured.width to captured.height)
 
-            // Overlays: pixels the grid and outline change in the editor frame are back to the overlay-free frame
             val overlay = (0 until W * H).filter { delta(editor, reference, it) > 24 }
             val leftover = overlay.count { delta(captured, reference, it) > 8 }
             println("capture: overlay pixels %d, still drawn in the capture %d".format(overlay.size, leftover))
             if (overlay.size < 200) failures += "the editor frame has only ${overlay.size} overlay pixels: the test scene shows no overlays"
             if (leftover > overlay.size / 50) failures += "$leftover of ${overlay.size} overlay pixels still drawn in the capture"
 
-            // Game UI: the panel is in the capture and in the editor frame, gone with ui = false
             val panel = panelPixels()
             val magentaIn = { f: CapturedFrame -> panel.count { isMagenta(f, it) } }
             println("capture: panel %d px: magenta in capture %d, editor %d, no-ui %d".format(panel.size, magentaIn(captured), magentaIn(editor), magentaIn(noUi)))
             if (magentaIn(captured) < panel.size * 95 / 100) failures += "the capture lost the game UI: ${magentaIn(captured)} of ${panel.size} panel pixels"
             if (magentaIn(noUi) > 0) failures += "ui = false still drew ${magentaIn(noUi)} panel pixels"
 
-            // Cameras: a free camera and a camera entity at the same pose draw the same frame, unlike the game camera
             val eye = Vector3f(BOARD).add(SIDE)
             val free = frame(engine, "free", CaptureView(CaptureCamera.Free.lookingAt(eye, BOARD, fov = 50f)))
             val cameraEntity = GameObject("CaptureCam")
@@ -111,7 +102,6 @@ class SceneCaptureGpuTest {
             if (freeVsGame < W * H / 10) failures += "the free camera frame barely differs from the game camera's ($freeVsGame px)"
             if (freeVsEntity > W * H / 200) failures += "free camera and camera entity at one pose differ in $freeVsEntity px"
 
-            // Size: another aspect
             engine.resizeFrameBuffer(SQUARE, SQUARE)
             val square = frame(engine, "square", CaptureView(CaptureCamera.Free.lookingAt(eye, BOARD, fov = 50f)))
             if (square.width != SQUARE || square.height != SQUARE) failures += "square capture is ${square.width} x ${square.height}"
@@ -134,7 +124,6 @@ class SceneCaptureGpuTest {
         return canvas
     }
 
-    /** Inset by 2 px from the panel's edges. Top-left origin. */
     private fun panelPixels(): List<Pair<Int, Int>> =
         (PANEL_Y + 2 until PANEL_Y + PANEL_H - 2).flatMap { y -> (PANEL_X + 2 until PANEL_X + PANEL_W - 2).map { x -> x to y } }
 

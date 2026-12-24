@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.ecs.systems
 
+import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Nesting
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.ActionValue
@@ -12,6 +13,7 @@ import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.gameplay.InputContextLeases
 import com.pafoid.skate.engine.gameplay.InputContextRequest
 import com.pafoid.skate.engine.gameplay.LookTuning
+import com.pafoid.skate.engine.gameplay.combat.isCorpse
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ActionInputReader
 import com.pafoid.skate.engine.input.ActionMap
@@ -27,7 +29,7 @@ import java.util.IdentityHashMap
  * The one writer of [InputStateComponent]. Every frame of a running scene it fills each enabled outermost
  * [InputSource.LOCAL] state from [reader]: the built-in [CharacterActions] fields, and [InputStateComponent.actions]
  * for the state's action ids. [InputSource.NONE] states are kept neutral; [InputSource.NETWORK] and [InputSource.AI]
- * states are not touched (their driver writes them).
+ * states are not touched (their driver writes them). A dead character's LOCAL state is neutral, but keeps its contexts.
  *
  * Contexts: each LOCAL state's [InputStateComponent.contexts] are held on [contexts] while its object is enabled and
  * the scene plays; [holdContexts] adds what a system wants for a state while some gameplay state lasts (riding).
@@ -58,6 +60,7 @@ class InputSampleSystem(
     private class Owner
     private class Owners(val declared: Owner = Owner(), val wished: Owner = Owner()) {
         var look = LookTuning()
+        var silent = false
         var ids: List<String> = emptyList()
         var requests: List<InputContextRequest> = emptyList()
         var wish: List<InputContextRequest> = emptyList()
@@ -96,17 +99,25 @@ class InputSampleSystem(
                 return@forEach
             }
             when (state.source) {
-                InputSource.LOCAL -> {
-                    val look = go.getComponent<LocomotionComponent>()?.look ?: LookTuning()
-                    sample(state, look)
-                    if (leases != null) owners.getOrPut(state, ::Owners).look = look
-                    active += state
-                }
+                InputSource.LOCAL -> sampleLocal(go, state)
                 InputSource.NONE -> state.reset()
                 InputSource.NETWORK, InputSource.AI -> Unit
             }
         }
         syncLeases()
+    }
+
+    private fun sampleLocal(go: GameObject, state: InputStateComponent) {
+        val look = go.getComponent<LocomotionComponent>()?.look ?: LookTuning()
+        val dead = isCorpse(go)
+        if (dead) state.reset() else sample(state, look)
+        if (leases != null) {
+            owners.getOrPut(state, ::Owners).also {
+                it.look = look
+                it.silent = dead
+            }
+        }
+        active += state
     }
 
     /**
@@ -122,7 +133,7 @@ class InputSampleSystem(
         if (o.wish == requests) return
         o.wish = requests
         l.hold(o.wished, requests)
-        sample(state, o.look, resample = true)
+        if (!o.silent) sample(state, o.look, resample = true)
     }
 
     /** Context wishes go to [holdContexts]. */
@@ -147,9 +158,10 @@ class InputSampleSystem(
             reader.actionValue(CharacterActions.LOOK_X) * look.stickSensitivity,
             reader.actionValue(CharacterActions.LOOK_Y) * look.stickSensitivity,
         )
+        state.mouseLook.set(0f, 0f)
         if (reader.isCursorCaptured() || reader.isMouseButtonDown(LOOK_DRAG_BUTTON)) {
-            state.cameraLook.x += reader.mouseDeltaX() * look.mouseSensitivity
-            state.cameraLook.y += reader.mouseDeltaY() * look.mouseSensitivity
+            state.mouseLook.set(reader.mouseDeltaX(), reader.mouseDeltaY()).mul(look.mouseSensitivity)
+            state.cameraLook.add(state.mouseLook)
         }
         state.jumpHeld = reader.isActionDown(CharacterActions.JUMP)
         state.jumpPressed = reader.wasActionPressed(CharacterActions.JUMP)

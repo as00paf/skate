@@ -15,10 +15,6 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import java.io.File
 
-/**
- * The game's quests (`Assets/Data/game.quests`, one per game): their definitions and, while the engine runs them,
- * their state and objective progress. The Quests window runs these too.
- */
 object QuestOps {
     const val FILE_NAME = "game.quests"
 
@@ -51,7 +47,6 @@ object QuestOps {
         throw OpFailure("${file.name} is not a valid quest set: ${e.message}").apply { initCause(e) }
     }
 
-    /** The service holding [load]'s definitions, so state operations work before any run defined them. */
     fun service(session: EditorSession): QuestService {
         val quests = session.engine.quests
         val set = load(session)
@@ -112,7 +107,6 @@ object QuestOps {
         QuestOps::replace,
     )
 
-    /** One edit of the definitions; the window calls it through [define]. */
     fun replace(session: EditorSession, set: QuestSet): OpResult {
         val problems = set.validate()
         if (problems.isNotEmpty()) throw OpFailure("Invalid quests: ${problems.joinToString("; ")}")

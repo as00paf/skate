@@ -44,7 +44,6 @@ class FractureFileDraft {
 
     fun setAnchored(index: Int, on: Boolean) = edit(index) { it.copy(anchored = on, persistent = it.persistent && !on) }
 
-    /** Persistent and anchored exclude each other: a persistent piece moves, an anchored one never does. */
     fun setPersistent(index: Int, on: Boolean) = edit(index) { it.copy(persistent = on, anchored = it.anchored && !on) }
 
     private fun edit(index: Int, change: (FracturePiece) -> FracturePiece) {
@@ -68,7 +67,6 @@ class FractureFileDraft {
 }
 
 object FractureView {
-    /** Screen points (x, y pairs) of [points] seen from [yaw] radians about Y and [pitch] down, fitted into [w]×[h]. */
     fun project(points: List<Vector3f>, yaw: Float, pitch: Float, w: Float, h: Float, margin: Float = 8f): FloatArray {
         val out = FloatArray(points.size * 2)
         if (points.isEmpty()) return out
@@ -79,7 +77,7 @@ object FractureView {
             val z = -p.x * sy + p.z * cy
             val y = p.y * cp - z * sp
             out[i * 2] = x
-            out[i * 2 + 1] = -y // screen y grows down
+            out[i * 2 + 1] = -y
             minX = minOf(minX, x); maxX = maxOf(maxX, x); minY = minOf(minY, -y); maxY = maxOf(maxY, -y)
         }
         val scale = minOf((w - 2 * margin) / max(maxX - minX, 1e-6f), (h - 2 * margin) / max(maxY - minY, 1e-6f))
@@ -93,14 +91,8 @@ object FractureView {
     }
 }
 
-/**
- * The Properties window section for a `.skfracture` selected in the Project window: the model it belongs
- * to, a turntable view of the pieces' hull wireframes (the selected piece highlighted), and the piece list with
- * anchored and persistent toggles, then Revert and Apply.
- */
 class FractureFileInspector(
     private val strings: StringManager,
-    /** Writes the file (the editor runs the save config file operation); true when it was written. */
     private val save: (File, String) -> Boolean = AssetOps::writeConfigFile,
 ) : FileInspector {
     internal val draft = FractureFileDraft()
@@ -110,14 +102,11 @@ class FractureFileInspector(
     override fun handles(file: File): Boolean = FractureFileDraft.handles(file)
 
     internal fun refresh(file: File) {
-        // Unsaved edits stay until Apply or Revert, and the file is not marked as read meanwhile, so a version written
-        // on disk in between (a re-bake) is loaded after Revert instead of the stale copy.
         if (file == draft.file && draft.dirty) return
         if (file != draft.file) selected = -1
         loaded.refresh(file, draft.file) { draft.show(file, it) }
     }
 
-    /** True when [file] changed on disk since the draft read it: Revert loads that version, Apply overwrites it. */
     internal fun changedOnDisk(file: File): Boolean = draft.dirty && loaded.changedOnDisk(file)
 
     internal fun apply(file: File): Boolean {
@@ -130,7 +119,6 @@ class FractureFileInspector(
 
     override fun render(file: File) {
         refresh(file)
-        // Every text of the panel wraps at the dock's edge (long file names, model paths, the hint, the summary).
         ImGui.pushTextWrapPos(0f)
         try {
             content(file)

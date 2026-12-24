@@ -87,7 +87,6 @@ class InspectorEditTrackerTest {
 
     @Test
     fun DragFromNull_UndoRestoresNull() {
-        // The nullable water audio fields; a two-frame gesture must keep the recorded null.
         val water = WaterComponent()
         assertEquals(null, water.ambienceVolume)
         tracker.track(water) { water.ambienceVolume = 0.5f }

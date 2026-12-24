@@ -8,6 +8,7 @@ import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.attribution.AttributionLedger
 import com.pafoid.skate.engine.core.EventSystem
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import kotlinx.coroutines.Job
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -64,7 +65,7 @@ open class ImportStoreAssetCommandTest {
         val c = command()
         c.execute()
         assertTrue(c.didCompleteSuccessfully())
-        assertTrue(c.getCompletionJob()!!.isCompleted)
+        assertTrue(c.getCompletionJob().orFail().isCompleted)
         assertEquals(File(project, folder).canonicalFile, c.importedFolder?.canonicalFile)
         c.undo()
         assertFalse(File(project, folder).exists())
@@ -97,7 +98,7 @@ open class ImportStoreAssetCommandTest {
         val c = command(license = LicenseCatalog.UNKNOWN)
         c.execute()
         assertFalse(c.wasSuccessful())
-        assertTrue(c.getFailureReason()!!.contains("license", ignoreCase = true))
+        assertTrue(c.getFailureReason().orFail().contains("license", ignoreCase = true))
         assertEquals(listOf(Change.FAILED), changes)
         c.undo()
         assertEquals(listOf(Change.FAILED), changes)

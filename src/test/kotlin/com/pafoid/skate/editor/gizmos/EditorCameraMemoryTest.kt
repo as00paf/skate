@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.utils.AssetsPacker
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -105,7 +106,7 @@ class EditorCameraMemoryTest {
         memory.switchTo("Level1")
         assertNull(memory.stateOf("Level1"))
         dir = projectDir
-        assertEquals(9f, memory.stateOf("Level1")!!.position[0])
+        assertEquals(9f, memory.stateOf("Level1").orFail().position[0])
     }
 
     @Test

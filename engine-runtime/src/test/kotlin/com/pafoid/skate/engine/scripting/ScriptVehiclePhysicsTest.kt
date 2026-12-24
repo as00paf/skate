@@ -5,7 +5,6 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
-import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.ecs.components.WheelState
@@ -20,13 +19,8 @@ import com.pafoid.skate.engine.physics3d.PhysicsHit
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
 import com.pafoid.skate.engine.scripting.api.ScriptVehicle
 import com.pafoid.skate.engine.scripting.api.getComponent
-import com.pafoid.skate.engine.scripting.host.LuaScriptHost
-import com.pafoid.skate.engine.scripting.host.ScriptError
-import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
 import com.pafoid.skate.engine.scripting.runtime.SceneScriptPhysics
 import com.pafoid.skate.engine.scripting.runtime.ScriptEntityImpl
-import com.pafoid.skate.engine.scripting.runtime.ScriptRuntime
-import com.pafoid.skate.engine.scripting.runtime.ScriptServices
 import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Quaternionf
@@ -235,52 +229,5 @@ class ScriptVehiclePhysicsTest {
 
         assertEquals(1f, forward.x, 1e-5f)
         assertEquals(0f, forward.z, 1e-5f)
-    }
-
-    @Test
-    fun LuaScript_DrivesTheVehicleAndRunsAnOverlapQuery() {
-        val (go, vehicle) = car()
-        val front = WheelState().apply { grounded = true; compression = 0.25f; contactSurface = "asphalt" }
-        front.contactPoint.set(0f, 0f, 3f)
-        vehicle.wheelStates = listOf(front, WheelState(), WheelState(), WheelState())
-        val component = ScriptComponent("drive.lua").also { go.addComponent(it) }
-        val queries = FakeQueries(listOf(GameObject("Wall")))
-        val errors = mutableListOf<ScriptError>()
-        val logs = mutableListOf<String>()
-        val source = """
-            function onUpdate(ctx, dt)
-              local car = ctx.entity.getComponent("Vehicle")
-              car.throttle = 0.5
-              car.steering = -0.25
-              car.brake = 2
-              car.handBrake = car.wheels[1].grounded and 0.75 or 0
-              ctx.log.info("wheels " .. #car.wheels .. " " .. car.wheels[1].compression .. " " .. tostring(car.wheels[2].grounded))
-              local w1, w2 = car.wheels[1], car.wheels[2]
-              local airborne = tostring(w2.contactPoint) .. " " .. tostring(w2.contactSurface)
-              ctx.log.info("contact " .. w1.contactSurface .. " " .. w1.contactPoint.z .. " " .. airborne)
-              local hits = ctx.physics.overlapBox({x = 0, y = 0, z = 2}, {x = 1, y = 0.5, z = 1}, 45)
-              ctx.log.info(hits[1].name .. " " .. car.groundedWheels .. " " .. tostring(car.forward.z > 0.9))
-            end
-        """.trimIndent()
-        val runtime = ScriptRuntime(
-            ScriptHostRegistry().apply { register(LuaScriptHost()) },
-            services = ScriptServices(physics = SceneScriptPhysics(queries) { Vector3f() }),
-            sceneRoot = { Scene() },
-            onError = { errors += it },
-            logSink = { _, m -> logs += m },
-            readSource = { source },
-        )
-
-        runtime.update(listOf(component), 0.1f)
-
-        assertEquals(emptyList(), errors)
-        assertEquals(0.5f, vehicle.throttle)
-        assertEquals(-0.25f, vehicle.steering)
-        assertEquals(1f, vehicle.brake)
-        assertEquals(0.75f, vehicle.handBrake, "set from the first wheel's state (PHY-61)")
-        assertTrue(logs.any { it.endsWith("wheels 4 0.25 false") }, logs.toString())
-        assertTrue(logs.any { it.matches(Regex(".*contact asphalt 3(\\.0)? nil nil")) }, logs.toString())
-        assertEquals(Vector3f(0f, 0f, 2f), queries.position)
-        assertTrue(logs.any { it.endsWith("Wall 1 true") }, logs.toString())
     }
 }

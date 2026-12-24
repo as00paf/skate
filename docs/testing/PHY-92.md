@@ -1,10 +1,11 @@
 # PHY-92: centre of mass, air drag and downforce
 
 `RigidBody3D` has a **Center of Mass** (metres from the body's origin; 0, 0, 0 changes nothing). `VehicleComponent` has
-**Air Drag** and **Downforce** (0 is none). The Car, Kart and Sled presets set all three. The Racing template does not
-use them yet (SMP-63), so the steps below set them by hand.
+**Air Drag** and **Downforce** (0 is none). The Car, Kart and Sled presets set all three. The Racing template's
+car uses them too (SMP-63), so the steps below first set them back to 0.
 
-1. Create a project from the **Racing** template and open the scene `Racing`.
+1. Create a project from the **Racing** template and open the scene `Racing`. Select `Car`: remove **Vehicle Assists**,
+   set **Center of Mass** to `0, 0, 0`, and **Air Drag** and **Downforce** to `0`.
 2. Press Play. Hold W to about 60 km/h, then hold A or D. The car rolls onto its roof within about 1.5 s and is put
    back on the start line. Stop.
 3. Select `Car`. In Properties, under **Rigid Body**, set **Center of Mass** Y to `-0.5`.

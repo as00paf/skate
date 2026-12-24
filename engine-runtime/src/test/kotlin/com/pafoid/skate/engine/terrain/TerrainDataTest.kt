@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.ecs.components.TerrainSource
 import com.pafoid.skate.engine.ecs.systems.TerrainSystem
 import com.pafoid.skate.engine.physics3d.ColliderShape
 import com.pafoid.skate.engine.procedural.NoiseSettings
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -51,16 +52,14 @@ class TerrainDataTest {
     @Test
     fun Recipe_ShapingSteps() {
         assertEquals(0f, generator(TerrainPreset.FLAT.recipe()).heightAt(10f, 10f))
-        // Island: the edge drops to the floor, the centre stays above it
         val island = generator(TerrainRecipe(listOf(TerrainStep.Noise("n", NoiseSettings(), amplitude = 0f, offset = 0.5f),
             TerrainStep.Falloff(FalloffShape.ISLAND, 0.5f, 0.9f, floor = -0.1f))))
         assertEquals(0.5f * 40f, island.heightAt(0f, 0f), 1e-4f)
         assertEquals(-0.1f * 40f, island.heightAt(63f, 63f), 1e-4f)
-        // Clamp, terrace, curve
         val clamped = generator(TerrainRecipe(listOf(TerrainStep.Noise("n", NoiseSettings(), 0f, 2f), TerrainStep.Clamp(0f, 1f))))
         assertEquals(40f, clamped.heightAt(1f, 1f))
         assertEquals(0.5f, TerrainGenerator.terrace(0.55f, 2, 1f), 1e-6f)
-        assertEquals(0.25f, TerrainGenerator.terrace(0.25f, 1, 0f), 0.1f) // smooth ramp keeps the slope's middle
+        assertEquals(0.25f, TerrainGenerator.terrace(0.25f, 1, 0f), 0.1f)
         assertEquals(0.2f, TerrainGenerator.curve(listOf(CurvePoint(0f, 0f), CurvePoint(0.4f, 0.2f), CurvePoint(1f, 1f)), 0.4f), 1e-6f)
         assertEquals(1f, TerrainGenerator.curve(listOf(CurvePoint(0f, 0f), CurvePoint(1f, 1f)), 3f))
     }
@@ -105,11 +104,10 @@ class TerrainDataTest {
         val g = generator()
         val runtime = TerrainRuntime()
         runtime.ensureBuilt(TerrainKey(128f, 1f, 32, 40f, TerrainPreset.ISLAND.recipe(), emptyList(), seed, "terrain/T", 0), parallel = false)
-        val field = runtime.heightField!!
-        val chunk = runtime.chunk(1, 1)!!
+        val field = runtime.heightField.orFail()
+        val chunk = runtime.chunk(1, 1).orFail()
         val x = chunk.cornerX + 3; val z = chunk.cornerZ + 4
         assertEquals(chunk.height(3, 4), field.heightAt(x, z), 1e-5f)
-        // On the (i, j)-(i+1, j+1) diagonal the height is the mean of its two ends
         assertEquals((chunk.height(3, 4) + chunk.height(4, 5)) / 2f, field.heightAt(x + 0.5f, z + 0.5f), 1e-4f)
         assertTrue(field.isDetailed(x, z))
         assertFalse(field.isDetailed(500f, 0f))
@@ -131,7 +129,7 @@ class TerrainDataTest {
         terrain.stamps += TerrainStamp(x = 0f, z = 0f, y = 3f)
         assertTrue(rt.ensureBuilt(terrain.key(seed), parallel = false))
         assertTrue(rt.version > v)
-        assertEquals(3f, rt.heightField!!.heightAt(0f, 0f), 1e-4f)
+        assertEquals(3f, rt.heightField.orFail().heightAt(0f, 0f), 1e-4f)
         assertTrue(rt.ensureBuilt(terrain.key(seed + 1), parallel = false), "a new project seed rerolls")
     }
 

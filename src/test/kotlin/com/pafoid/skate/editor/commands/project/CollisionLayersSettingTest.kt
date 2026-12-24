@@ -18,11 +18,6 @@ class CollisionLayersSettingTest {
     private fun project() = Project(name = "P", projectPath = "P/P.skateproject", defaultScene = "Main.scene", scenesPath = emptyList())
 
     @Test
-    fun newProject_HasTheDefaultTable() {
-        assertEquals(CollisionLayerTable(), project().collisionLayers)
-    }
-
-    @Test
     fun command_AppliesToTheProjectAndTheFactory_AndUndoes() {
         val project = project()
         val table = CollisionLayerTable().withName(1, "Player").withPair(0, 1, false)

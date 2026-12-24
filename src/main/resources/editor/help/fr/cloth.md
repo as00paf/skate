@@ -6,17 +6,21 @@ Le **tissu** fait bouger les drapeaux, les bannières et les vêtements avec le 
 
 Il y a deux façons de l'utiliser :
 
-- Un **vêtement** : un objet d'équipement dont le modèle est lié aux os du porteur, comme une veste ou une cape. Un drapeau se fait de la même façon : son modèle est lié à un os de son mât, et le mât le porte (voir **[Nature] Flag** dans le Feature Showcase). Les réglages du tissu sont dans son fichier `.item.json`. La partie du modèle sous la **coupe** (un os et un décalage) bouge comme du tissu, le reste suit les os.
-- Une **nappe** : le composant **Tissu** sur un objet. Elle pend du bord supérieur de l'objet. Elle n'a pas de maillage : elle n'apparaît que sous forme de lignes dans la vue, quand elle est sélectionnée, et pas dans le jeu. Servez-vous-en pour essayer des réglages.
+- Un **vêtement** : un objet d'équipement dont le modèle est lié aux os du porteur, comme une veste ou une cape. Un drapeau qui a son propre modèle se fait de la même façon : le modèle est lié à un os de son mât, et le mât le porte (voir **[Nature] Flag** dans le Feature Showcase). Les réglages du tissu sont dans son fichier `.item.json`. La partie du modèle sous la **coupe** (un os et un décalage) bouge comme du tissu, le reste suit les os.
+- Une **nappe** : le composant **Tissu** sur un objet. Elle pend du bord supérieur de l'objet et s'affiche d'elle-même, pour un drapeau, une bannière ou un rideau sans modèle (voir **[Nature] Banner** dans le Feature Showcase).
 
 Les deux sont animés par le vent du composant **Environnement** de la scène et par leur propre vitesse.
 
-## Comment essayer des réglages sur une nappe
+## Comment faire une nappe
 
 1. Sélectionnez un objet, cliquez sur **Ajouter un composant** dans [Propriétés](properties.md) et ajoutez **Tissu**.
 2. Cliquez sur le préréglage **Drapeau** ou **Cape**, puis réglez **Largeur** et **Hauteur** en mètres.
 3. Activez **Simuler dans l'éditeur** pour le voir bouger sans lancer le jeu.
 4. Ajustez **Traînée**, **Échelle du vent**, **Amortissement** et **Masse**. Les autres réglages sont sous **Avancé**.
+
+Pour donner une couleur ou une image à la nappe, ajoutez un **Rendu de maillage** à l'objet, laissez son modèle vide et cliquez sur **Remplacer le matériau**. Le haut de l'image est le bord auquel la nappe est suspendue. Les deux faces sont éclairées ; l'image est inversée au dos. Le Rendu de maillage règle aussi si la nappe projette une ombre.
+
+Pour suspendre la nappe par un autre bord, comme un drapeau à son mât, tournez l'objet : 90° sur Z met le bord fixé à la verticale.
 
 Si vous changez l'échelle de l'objet, cliquez sur **Reconstruire le tissu** pour que le tissu prenne sa nouvelle taille.
 

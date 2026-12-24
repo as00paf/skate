@@ -37,7 +37,6 @@ class SkyTexturePickerTest {
         val old = Texture(filePath = "engine:Textures/sky_hdri.png")
         val env = EnvironmentComponent(skyTexture = old)
         val path = hdri("sunset.hdr")
-        // The pack-only resolver the picker used before finds nothing in the editor, so a pick did nothing
         assertNull(assets.resolveTexture(path))
 
         val edit = env.skyTextureEdit(assets.getTexture(path)).also(::assertNotNull).orFail()

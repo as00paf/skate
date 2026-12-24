@@ -6,7 +6,6 @@ import com.pafoid.skate.engine.ecs.components.CameraComponent
 
 
 fun CameraComponent.imgui(engine: Engine) {
-    // Position and rotation are edited in the Transform inspector, which records them for undo.
     fov = MImGui.dragFloat(engine.stringManager.getString("component.CameraComponent.fov"), fov)
     nearPlane = MImGui.dragFloat(engine.stringManager.getString("component.CameraComponent.nearPlane"), nearPlane)
     farPlane = MImGui.dragFloat(engine.stringManager.getString("component.CameraComponent.farPlane"), farPlane)
@@ -22,7 +21,6 @@ fun CameraComponent.imgui(engine: Engine) {
         isDefault = !isDefault
     }
 
-    // The aspect fields (fovAxis, referenceAspect, orthoSize) and anything added later: the shared rows.
     reflectedImgui(engine, skip = DRAWN_ABOVE)
 
 }

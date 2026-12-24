@@ -158,7 +158,7 @@ class WheelContactSurfaceTest {
         val physics = world(drive)
         deck(physics)
         val rig = car(drive, physics)
-        val marks = MarkRing(200)
+        val marks = MarkRing(200, SurfaceMarkVertices.FLOATS_PER_SEGMENT)
         val strips = rig.vehicle.wheels.map { marks.strip(0.2f) }
 
         rig.vehicle.throttle = 1f

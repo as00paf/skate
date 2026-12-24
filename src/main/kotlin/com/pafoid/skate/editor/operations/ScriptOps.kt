@@ -12,7 +12,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.io.File
 
-/** The script editor and the Script inspector. */
 object ScriptOps {
     data class Save(val file: Ref<File>, val text: String)
 

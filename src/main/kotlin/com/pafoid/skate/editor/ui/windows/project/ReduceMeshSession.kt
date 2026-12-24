@@ -35,7 +35,6 @@ class ReduceMeshSession(
         data class Failed(val reason: String) : Outcome()
     }
 
-    /** Share of the triangles to keep, [MIN_RATIO]..1. */
     var ratio: Float = DEFAULT_RATIO
         set(value) {
             field = value.coerceIn(MIN_RATIO, 1f)
@@ -57,7 +56,6 @@ class ReduceMeshSession(
 
     val canWrite: Boolean get() = busy == null
 
-    /** Computes the preview for [ratio] in the background; while busy, the finished preview asks again if [ratio] moved. */
     fun requestPreview() {
         if (busy != null) return
         val r = ratio

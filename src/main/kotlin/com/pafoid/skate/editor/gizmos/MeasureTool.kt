@@ -29,7 +29,6 @@ class MeasureTool(
         private set
 
     fun update(camera: CameraComponent) {
-        // Reset if not in use
         if (!inUse) {
             startPoint = null
             endPoint = null

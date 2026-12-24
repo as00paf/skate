@@ -5,7 +5,6 @@ import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.WeaponHolderComponent
 import com.pafoid.skate.engine.gameplay.items.ItemStack
 
-/** Adds [weaponId] to the holder's weapons; undo removes it again. */
 class GiveWeaponCommand(private val holder: WeaponHolderComponent, private val weaponId: String) : Command {
     private var index = -1
 
@@ -27,10 +26,6 @@ class GiveWeaponCommand(private val holder: WeaponHolderComponent, private val w
     override fun getTargetName(): String = weaponId
 }
 
-/**
- * Sets the rounds loaded in a weapon ([magazine]) and/or the holder's inventory stacks ([slotsAfter], its reserve
- * ammo); undo puts back both. Null leaves that part alone.
- */
 class SetWeaponAmmoCommand(
     private val holder: WeaponHolderComponent,
     private val inventory: InventoryComponent?,
@@ -38,7 +33,6 @@ class SetWeaponAmmoCommand(
     private val magazine: Int?,
     private val slotsAfter: List<ItemStack?>?,
 ) : Command {
-    private val hadMagazine = holder.magazines.containsKey(weaponId)
     private val magazineBefore = holder.magazines[weaponId]
     private val stateMagazineBefore = holder.states[weaponId]?.magazine
     private val slotsBefore = inventory?.slots?.map { it?.copy() }
@@ -59,7 +53,11 @@ class SetWeaponAmmoCommand(
 
     override fun undo() {
         if (magazine != null) {
-            if (hadMagazine) holder.magazines[weaponId] = magazineBefore!! else holder.magazines.remove(weaponId)
+            if (magazineBefore != null) {
+                holder.magazines[weaponId] = magazineBefore
+            } else {
+                holder.magazines.remove(weaponId)
+            }
             stateMagazineBefore?.let { holder.states[weaponId]?.setMagazine(it) }
         }
         if (slotsAfter != null && slotsBefore != null) replaceSlots(slotsBefore)

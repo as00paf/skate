@@ -58,15 +58,18 @@ class ReplayExport internal constructor(
     }
 
     /**
-     * Renders frames for about [budgetMillis] (at least one). Returns whether frames are left; the call that renders
-     * the last one also completes the file. A failure deletes the file, puts everything back and throws.
+     * Renders frames for about [budgetMillis] (at least one). Returns whether the video is still unfinished. Without
+     * [waitForEncoder] a call returns instead of waiting for the encoder, also while it completes the file, so it may
+     * render nothing. A failure deletes the file, puts everything back and throws.
      */
     @Suppress("TooGenericExceptionCaught")
-    fun step(budgetMillis: Long = DEFAULT_BUDGET_MILLIS): Boolean {
+    fun step(budgetMillis: Long = DEFAULT_BUDGET_MILLIS, waitForEncoder: Boolean = true): Boolean {
         if (isDone) return false
         try {
-            renderFor(budgetMillis * NANOS_PER_MILLI)
-            if (framesDone == totalFrames) finish()
+            if (framesDone < totalFrames && (waitForEncoder || queue.isReady)) {
+                renderFor(budgetMillis * NANOS_PER_MILLI, waitForEncoder)
+            }
+            if (framesDone == totalFrames) finish(waitForEncoder)
         } catch (e: Throwable) {
             runCatching { abandon() }.exceptionOrNull()?.let(e::addSuppressed)
             throw e
@@ -74,10 +77,9 @@ class ReplayExport internal constructor(
         return !isDone
     }
 
-    private fun finish() {
-        while (readbacks.isNotEmpty()) encodeOldest()
-        queue.finish()
-        end(cancelled = false)
+    private fun finish(wait: Boolean) {
+        while (readbacks.isNotEmpty() && (wait || queue.isReady)) encodeOldest()
+        if (readbacks.isEmpty() && queue.finish(wait)) end(cancelled = false)
     }
 
     /** Stops the export and deletes the unfinished file; does nothing when it is done. */
@@ -85,7 +87,7 @@ class ReplayExport internal constructor(
         if (!isDone) abandon()
     }
 
-    private fun renderFor(budgetNanos: Long) {
+    private fun renderFor(budgetNanos: Long, wait: Boolean) {
         val renderer = engine.renderer
         val captureBefore = renderer.capture
         val width = renderer.frameBuffer.width
@@ -97,7 +99,8 @@ class ReplayExport internal constructor(
             do {
                 renderFrame(framesDone)
                 framesDone++
-            } while (framesDone < totalFrames && System.nanoTime() - began < budgetNanos)
+                val more = framesDone < totalFrames && (wait || queue.isReady)
+            } while (more && System.nanoTime() - began < budgetNanos)
         } finally {
             renderer.capture = captureBefore
             engine.resizeFrameBuffer(width, height)

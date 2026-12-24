@@ -63,12 +63,11 @@ class CodeChangeDebounceTest {
     @Test
     fun Watcher_CallsBackAfterAQuietPoll(@TempDir dir: File) {
         var calls = 0
-        // Driven by hand: start() would also poll on its own thread.
         val watcher = CodeWatcher(dir, { calls++ }, debounce = CodeChangeDebounce(0))
-        watcher.poll() // baseline
+        watcher.poll()
         File(dir, "Game.kt").writeText("x")
-        watcher.poll() // sees the change
-        watcher.poll() // quiet: due
+        watcher.poll()
+        watcher.poll()
         watcher.poll()
         assertEquals(1, calls)
     }

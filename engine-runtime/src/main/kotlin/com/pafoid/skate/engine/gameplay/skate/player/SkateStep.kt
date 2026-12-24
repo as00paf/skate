@@ -66,13 +66,16 @@ class SkateStep {
         }
     }
 
+    /**
+     * The fall speed is kept through the touchdown frame, as the AIR state still decides the landing. A scheme's trick
+     * pops like an ollie, except in the air.
+     */
     private fun fill(s: SkateStateComponent, input: CharacterInput, dt: Float) = with(s) {
         val intent = s.intent
         speed = input.horizontalSpeed
         verticalSpeed = input.verticalSpeed
         grounded = input.grounded
         airborneTime = if (input.grounded) 0f else airborneTime + dt
-        // Kept through the touchdown frame (the AIR state still decides the landing), cleared once back on the ground.
         fallSpeed = when {
             !input.grounded -> maxOf(fallSpeed, -input.verticalSpeed)
             state == SkateState.AIR -> maxOf(fallSpeed, -input.verticalSpeed)
@@ -82,7 +85,6 @@ class SkateStep {
         brakeHeld = intent.brakeHeld
         manualHeld = intent.manualHeld
         requestedManual = intent.manual
-        // A trick from the scheme pops like an ollie; the AIR state then knows which trick it is. An air trick never pops.
         jumpPressed = intent.olliePressed || intent.trick != null
         popStrength = if (intent.trick != null) 1f else intent.popStrength
         requestedTrick = intent.trick ?: intent.airTrick
@@ -118,16 +120,20 @@ class SkateStep {
         spinning = false
     }
 
+    /** A nose manual tips the other way: stick back corrects it. */
     private fun updateManualBalance(s: SkateStateComponent, dt: Float) {
         val m = s.manual
         val lean = s.move.y
-        // A nose manual tips the other way: stick back corrects it.
         val sign = if (s.manualType == ManualType.NOSE_MANUAL) -1f else 1f
         val correction = if (abs(lean) > s.input.moveDeadZone) sign * lean * m.balanceGain else 0f
         val drift = if (s.manualAngle == 0f) 1f else s.manualAngle
         s.manualAngle += (drift * m.instability - correction) * dt
     }
 
+    /**
+     * A slippery surface lets the carve slide, so travel lags the heading. On the keyboard S both brakes and balances a
+     * nose manual; balancing wins. A grind keeps the way the board came in, so a boardslide sits across its travel.
+     */
     private fun solve(s: SkateStateComponent, input: CharacterInput, dt: Float): CharacterMotion {
         val state = s.state
         val ride = s.ride
@@ -139,7 +145,6 @@ class SkateStep {
         val surface = s.responseSurface
         val response = s.surfaceResponse
 
-        // Fakie: the board rolls the way the rider's back faces.
         val travelOffset = if (s.fakie) PI.toFloat() else 0f
         fun rolling(newSpeed: Float, yaw: Float, travelYaw: Float = yaw + travelOffset) = CharacterMotion(
             state = state.name,
@@ -151,12 +156,10 @@ class SkateStep {
 
         return when (state) {
             SkateState.IDLE -> CharacterMotion(state.name, animation = clip, impulse = impulse)
-            // The surface slows the wheels, and a slippery one lets the carve slide (travel lags the heading).
             SkateState.PUSH, SkateState.RIDE, SkateState.MANUAL -> {
                 val pushed = if (state == SkateState.PUSH && SkateSurfaceResponse.canPush(surface)) {
                     MotionMath.approach(speed, s.push.maxSpeed, s.push.acceleration * dt)
                 } else {
-                    // On the keyboard S both brakes and balances a nose manual; balancing wins.
                     val noseManual = state == SkateState.MANUAL && s.manualType == ManualType.NOSE_MANUAL
                     val braking = !noseManual && s.brakeHeld
                     val decel = if (braking) ride.brakeDecel else ride.rollingDrag
@@ -165,7 +168,6 @@ class SkateStep {
                 val travel = SkateSurfaceResponse.travelYaw(steered + travelOffset, input.velocityYaw, surface, response, dt)
                 rolling(SkateSurfaceResponse.roll(pushed, surface, response, dt), steered, travel)
             }
-            // Along the rail the way the board came in: a boardslide sits across its travel.
             SkateState.GRIND -> rolling(speed, input.yaw, input.velocityYaw.takeIf { it.isFinite() } ?: (input.yaw + travelOffset))
             SkateState.AIR -> {
                 val rate = if (s.spinning) s.tricks.spinTurnRate else s.air.airTurnRate
@@ -177,6 +179,11 @@ class SkateStep {
         }
     }
 
+    /**
+     * A grind locks only on the way down, so an ollie out of one does not lock straight back. Landing backward (fakie)
+     * counts as straight, and a board across a rail locks into a boardslide instead of bailing. On deep snow or sand
+     * there is no push.
+     */
     private fun buildMachine(): StateMachine<SkateState, SkateStateComponent> {
         val onGround = listOf(SkateState.IDLE, SkateState.PUSH, SkateState.RIDE)
 
@@ -201,7 +208,6 @@ class SkateStep {
                 transition(from, SkateState.AIR, 10) { !it.grounded && it.airborneTime > it.air.coyoteTime }
             }
             transition(SkateState.RIDE, SkateState.GRIND, 15) { it.nearGrindable && it.speed >= it.grind.minEntrySpeed }
-            // Only on the way down: an ollie out of a grind must not lock straight back onto the rail.
             transition(SkateState.AIR, SkateState.GRIND, 15) { it.canLockGrind }
             transition(SkateState.GRIND, SkateState.BAIL, 20) { it.speed < it.grind.minHoldSpeed }
             transition(SkateState.GRIND, SkateState.AIR, 10) {
@@ -209,7 +215,6 @@ class SkateStep {
             }
 
             val landed = { c: SkateStateComponent -> c.grounded && timeInState >= c.air.minAirTime }
-            // Backward (fakie) counts as straight; a board across a rail locks into a boardslide instead.
             transition(SkateState.AIR, SkateState.BAIL, 20) {
                 landed(it) && (it.softenedImpact >= it.air.bailImpactSpeed || it.trickUnfinished ||
                     (it.straightErrorDeg > it.air.landingToleranceDeg && !(it.canLockGrind && it.acrossTravel)))
@@ -217,7 +222,6 @@ class SkateStep {
             transition(SkateState.AIR, SkateState.RIDE, 10) { landed(it) && it.speed >= it.ride.idleSpeed }
             transition(SkateState.AIR, SkateState.IDLE, 5) { landed(it) }
 
-            // A push needs a pushable surface: on deep snow or sand the skater rolls on what it has.
             val pushing = { c: SkateStateComponent -> c.pushHeld && SkateSurfaceResponse.canPush(c.responseSurface) }
             transition(SkateState.IDLE, SkateState.PUSH) { pushing(it) && it.speed < it.push.maxSpeed }
             transition(SkateState.IDLE, SkateState.RIDE) { it.speed >= it.ride.idleSpeed }

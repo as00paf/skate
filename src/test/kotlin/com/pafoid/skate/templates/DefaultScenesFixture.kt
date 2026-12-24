@@ -19,35 +19,26 @@ import com.pafoid.skate.engine.ecs.systems.System
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import java.io.File
 
-/**
- * A relaxed [AssetsManager] for scenes built headless. Each model (one root bone, so animators bind), clip and
- * texture carries the path it was asked for.
- */
 fun pathEchoAssets(): AssetsManager = mockk<AssetsManager>(relaxed = true).also {
     every { it.loadModel(any()) } answers { `3dModel`(firstArg(), skeleton = Skeleton(Bone(0, "root"), 1)) }
     every { it.loadAnimationSync(any()) } answers { Animation("clip", emptyList(), 1f, firstArg()) }
     every { it.getTexture(any()) } answers { Texture(filePath = firstArg()) }
 }
 
-/** A relaxed [AssetsManager] that gives the same empty rigged model, "walking" clip and blank texture for any path. */
 fun blankAssets(): AssetsManager = mockk<AssetsManager>(relaxed = true).also {
     every { it.loadModel(any()) } returns `3dModel`(mesh = listOf(), skeleton = Skeleton(Bone(0, "root"), 1))
     every { it.loadAnimationSync(any()) } returns Animation("walking", emptyList(), 1f, "walking.fbx")
     every { it.getTexture(any()) } returns Texture()
 }
 
-/** A [PrefabsGenerator] over a relaxed engine whose only real service is [assets]. */
 fun prefabsOver(assets: AssetsManager): PrefabsGenerator =
     PrefabsGenerator(mockk<Engine>(relaxed = true).also { every { it.assetsManager } returns assets })
 
-/**
- * A relaxed engine wired as a running editor's for [com.pafoid.skate.editor.systems.ProjectManager]: these
- * services, and a [PrefabsGenerator] over itself.
- */
 @Suppress("LongParameterList")
 fun editorEngine(
     assets: AssetsManager,
@@ -67,11 +58,6 @@ fun editorEngine(
     every { engine.prefabsGenerator } returns prefabs
 }
 
-/**
- * The engine services a test runs a saved scene on, headless: a real [SceneManager], [SystemManager],
- * [Serializer] and [EventSystem] over [assets], and a relaxed [engine] that returns them. [load] writes the default
- * scenes into [dir] as a new project does and opens one of them as the editor's Play does.
- */
 class DiskSceneRig(
     val dir: File,
     val assets: AssetsManager = pathEchoAssets(),
@@ -88,38 +74,32 @@ class DiskSceneRig(
     }
     val scenesDir = File(dir, "Scenes")
 
-    /** Writes the skate game's and the Feature Showcase's scenes under [scenesDir], then closes what that opened. */
     fun writeDefaultScenes() {
         PrefabsGenerator(engine).apply { projectAssetsDir = File(dir, "Assets").path + File.separator }
             .createDefaultScenes(serializer, scenesDir)
         sceneManager.closeAllScenes()
     }
 
-    /** Reads [sceneName] back from [scenesDir]. */
     fun read(sceneName: String = SkateGameTemplate.SCENE_NAME): Scene =
-        serializer.decodeFile<Scene?>(FileKind.SCENE, File(scenesDir, "$sceneName.scene").readText())!!
+        serializer.decodeFile<Scene?>(FileKind.SCENE, File(scenesDir, "$sceneName.scene").readText()).orFail()
 
-    /** Adds [running] to [systems] and starts them, then reads [sceneName] from disk and opens it. */
     fun open(sceneName: String = SkateGameTemplate.SCENE_NAME, running: List<System>): Scene {
         running.forEach { systems.addSystem(it) }
         systems.start()
         return read(sceneName).also { sceneManager.openScenes(listOf(it)) }
     }
 
-    /** [writeDefaultScenes], then [open]. */
     fun load(sceneName: String = SkateGameTemplate.SCENE_NAME, running: List<System>): Scene {
         writeDefaultScenes()
         return open(sceneName, running)
     }
 
-    /** One frame of Play, as `Engine.updateRunningState`: the systems, then the scene marked running. */
     fun step(scene: Scene, dt: Float = 1f / 60f) {
         systems.update(dt)
         scene.isRunning = true
     }
 }
 
-/** What `PrefabsGenerator.createDefaultScenes` used to give a new project. */
 fun PrefabsGenerator.createDefaultScenes(serializer: Serializer, scenesDir: File): List<Scene> {
     val projectDir = scenesDir.absoluteFile.parentFile
     val ctx = TemplateContext(projectDir, projectDir.name, NewProjectSettings())
@@ -144,14 +124,13 @@ fun ProjectManager.createWithShowcase(
     val path = files.writeScene(ctx.scenesDir, showcase.name, showcase).path
     files.writeProject(project.copy(scenesPath = project.scenesPath + path))
     closeProject()
-    return if (openProjectFile(project.getProjectFile())) Result.success(currentProject!!)
-    else Result.failure(IllegalStateException("could not reopen $name"))
+    return if (openProjectFile(project.getProjectFile())) {
+        Result.success(currentProject.orFail())
+    } else {
+        Result.failure(IllegalStateException("could not reopen $name"))
+    }
 }
 
-/**
- * Writes the Feature Showcase's files into a project that already exists. Its actions are merged into the project's
- * actions file, not written over it, so the project keeps its own actions (the instructions toggle among them).
- */
 fun addShowcaseFiles(ctx: TemplateContext) {
     val file = File(ctx.projectDir, ProjectActionSet.DEFAULT_PATH)
     val before = file.takeIf { it.isFile }?.let { ProjectActionSet.fromJson(it.readText()) } ?: ProjectActionSet()

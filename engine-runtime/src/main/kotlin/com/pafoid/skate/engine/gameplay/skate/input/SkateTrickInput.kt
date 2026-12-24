@@ -73,7 +73,10 @@ class SkateTrickInput {
         history.track(TRICK, { trickStick.x }, { trickStick.y })
     }
 
-    /** [move] is the ride's steer (x) and lean (y), which picks a button flip's direction. */
+    /**
+     * [move] is the ride's steer (x) and lean (y), which picks a button flip's direction. The flip and ollie actions
+     * are read every frame, whatever the scheme: the reader tracks press edges from the first query on.
+     */
     fun update(actions: ActionQuery, move: Vector2f, scheme: ControlScheme, dt: Float): Frame {
         val s = scheme.tricks
         recognizer.settings = s.flick
@@ -82,7 +85,6 @@ class SkateTrickInput {
         frontStick.set(actions.value(SkateActions.FRONT_X), actions.value(SkateActions.FRONT_Y))
         history.sample(time)
         trackTurning(s)
-        // Read every frame, whatever the scheme: the reader tracks press edges from the first query on.
         val flipPressed = actions.wasPressed(SkateActions.FLIP)
         val olliePressed = actions.wasPressed(SkateActions.OLLIE)
         val ollieDown = actions.isDown(SkateActions.OLLIE)

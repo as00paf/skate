@@ -31,7 +31,6 @@ import java.io.File
 import java.util.Collections
 
 class ProjectOpenLoadingTest {
-    // Not @TempDir: copied bundled assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir: File = kotlin.io.path.createTempDirectory("skate-open-loading").toFile()
 
     private val serializer = Serializer()

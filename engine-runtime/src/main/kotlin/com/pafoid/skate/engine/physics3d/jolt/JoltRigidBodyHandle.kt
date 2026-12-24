@@ -59,6 +59,10 @@ internal class JoltRigidBodyHandle(
     @Volatile
     var partOf: GameObject? = null
 
+    /** Set by [JoltPhysics3D.setPassable]; read by the contact listener on Jolt's worker threads. */
+    @Volatile
+    var passable: Boolean = false
+
     /** What queries report for this body. */
     val reportedObject: GameObject? get() = gameObject ?: partOf
 

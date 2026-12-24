@@ -80,6 +80,10 @@ class GameScriptWeapons(
         holder?.requestReload()
     }
 
+    override fun detonate() {
+        holder?.requestDetonate()
+    }
+
     override fun switchTo(weapon: String): Boolean {
         val holder = holder
         val index = holder?.weapons?.indexOf(weapon) ?: -1

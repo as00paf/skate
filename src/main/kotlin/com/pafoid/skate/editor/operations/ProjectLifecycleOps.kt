@@ -43,9 +43,7 @@ private fun EditorSession.opened(): OpResult = OpResult.Ok(buildJsonObject {
     put("projectFile", projectFile.path)
 })
 
-/** Opening, creating and closing projects (the editor's project wizard and File menu). */
 object ProjectLifecycleOps {
-    /** [prepared]: the editor reads the project behind its loading screen first; tools leave it null. */
     data class Open(val file: File, val prepared: PreparedProject? = null)
 
     val open = object : Operation<Open>(
@@ -67,7 +65,6 @@ object ProjectLifecycleOps {
         }
     }
 
-    /** [preparedDir] and [prepared]: the editor builds the project behind its loading screen first. */
     data class Create(val request: NewProject, val preparedDir: File? = null, val prepared: PreparedProject? = null)
 
     val create = object : Operation<Create>(
@@ -110,12 +107,7 @@ object ProjectLifecycleOps {
     val all: List<Operation<*>> = listOf(open, close, create)
 }
 
-/**
- * Project files (the Asset Browser): create, rename, move, delete. Tools give paths relative to the project folder and
- * cannot reach outside it; the editor passes the browser's own paths.
- */
 object ProjectFileOps {
-    /** [checked]: a tool path, resolved against the project folder and kept inside it. */
     data class Target(val path: String, val checked: Boolean = false)
 
     private fun EditorSession.resolve(target: Target): String {
@@ -195,14 +187,7 @@ object ProjectFileOps {
     val all: List<Operation<*>> = listOf(create, rename, move, delete)
 }
 
-/** Export (the editor's Export dialog): validate, pack and build the game; for Android, assemble the APK or App Bundle and install the APK. */
 object ExportOps {
-    /**
-     * [save]: write the project first (the editor saves on its main thread before exporting in the background).
-     * [gameJarPath]: the editor's configured game jar. [onResult] receives the full result (the editor's dialog).
-     * [androidSdkPath]: the SDK preference (null or blank finds it); [keystorePasswords]: null reads the environment.
-     * [androidFormat]: an APK, or an App Bundle for Google Play (signed with the project's upload key, never the debug one).
-     */
     data class Export(
         val options: ExportOptions,
         val save: Boolean = true,
@@ -268,7 +253,6 @@ object ExportOps {
                 session.engine.sceneManager.flushSaves()
             }
             val locator = ExportWizard.gameJarLocator(args.gameJarPath)
-            // A relative output folder is the project's: jpackage runs in a work folder, where it would resolve twice.
             val resolved = args.options.outputDir?.takeIf { it.isNotBlank() && !File(it).isAbsolute }
                 ?.let { args.options.copy(outputDir = File(session.projectFile.parentFile, it).normalize().path) }
                 ?: args.options
@@ -278,7 +262,6 @@ object ExportOps {
                 resolved.copy(excludedScenes = TestScenes.files(project).map { it.path }.toSet())
             }
             val android = options.target == ExportTarget.ANDROID
-            // The pack's DONE is not the end of an Android export: the APK or bundle comes next.
             val packProgress: (ExportProgress) -> Unit = { if (!android || it.step != ExportStep.DONE) args.onProgress(it) }
             val packed = ProjectExporter(session.engine.logger, gameJarSearch = locator::locate)
                 .export(project, options, packProgress)
@@ -307,7 +290,6 @@ object ExportOps {
         }
     }
 
-    /** [apk]: null installs the project's last Android export. [installer] runs adb. */
     data class InstallAndroid(
         val apk: File? = null,
         val androidSdkPath: () -> String? = { null },
@@ -347,7 +329,6 @@ object ExportOps {
         }
     }
 
-    /** Where an Android export with the default output folder writes its APK. */
     fun defaultApk(project: Project): File =
         File(ProjectExporter.outputDir(project, ExportOptions(target = ExportTarget.ANDROID)), AndroidExport.apkName(project))
 

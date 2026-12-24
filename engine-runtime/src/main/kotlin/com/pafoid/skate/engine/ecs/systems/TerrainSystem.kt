@@ -48,19 +48,17 @@ class TerrainSystem(
     override fun update(dt: Float) {
         rebuilt = 0
         val seed = randomService?.seed ?: DEFAULT_RANDOM_SEED
-        TerrainAssets.poll() // Hot reload of `.skterrain` assets (editor; throttled)
+        TerrainAssets.poll()
         val running = scene.isRunning
         val freshSnow = freshSnowfall(dt, running)
         terrains.forEach { go ->
             val terrain = go.getComponent<TerrainComponent>() ?: return@forEach
-            if (running) terrain.runtime.stateTime += dt // scatter respawn timers and trail decay run in game time
+            if (running) terrain.runtime.stateTime += dt
             if (!terrain.enabled) {
-                // Frees the GPU slots and colliders too
                 if (terrain.runtime.key != null) terrain.runtime.clear()
                 pending.remove(terrain)
                 return@forEach
             }
-            // The asset's document, then its saved chunks
             TerrainAssets.beforeBuild(terrain)
             val key = terrain.key(seed)
             val built = if (key == terrain.runtime.key || key == failed[terrain]) false else if (ready(terrain, key, dt)) build(terrain, key) else false
@@ -146,6 +144,10 @@ class TerrainSystem(
         return p.age >= debounceSeconds
     }
 
+    /**
+     * A failure is logged once and retried when the settings change, so it never throws out of the system manager every
+     * frame.
+     */
     private fun build(terrain: TerrainComponent, key: TerrainKey): Boolean {
         pending.remove(terrain)
         val hadState = terrain.runtime.scatterState.chunkCount > 0
@@ -157,7 +159,6 @@ class TerrainSystem(
                 }
             }
         } catch (e: Exception) {
-            // Never throw out of the system manager every frame: report once, retry when the settings change
             failed[terrain] = key
             report("Terrain '${terrain.gameObject?.name}' could not be built: ${e.message}")
             false

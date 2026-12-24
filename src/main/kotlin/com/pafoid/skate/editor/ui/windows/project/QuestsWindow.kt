@@ -28,7 +28,7 @@ class QuestsWindow(
     private val texts = HashMap<String, ImString>()
     private val numbers = HashMap<String, ImInt>()
 
-    override val icon: String = Icons.STAR
+    override val icon: String = Icons.SCROLL
     override val relatedWindows: List<String> = listOf("window.console", "window.achievements")
 
     override fun imgui() {

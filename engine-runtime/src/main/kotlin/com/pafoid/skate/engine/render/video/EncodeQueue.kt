@@ -15,7 +15,12 @@ internal class EncodeQueue(private val encoder: VideoEncoder, private val spec: 
     private val free = ArrayDeque<ByteBuffer>()
     private val busy = ArrayDeque<Pair<Future<*>, ByteBuffer>>()
     private val opened = thread.submit { encoder.open(spec) }
+    private var finishing: Future<*>? = null
     private val swap = Array(2) { IntArray(spec.width) }
+
+    /** Whether [write] would return without waiting for the encoder. */
+    val isReady: Boolean
+        get() = opened.isDone && (free.isNotEmpty() || busy.size < FRAMES || busy.first().first.isDone)
 
     /** [fill] writes an RGBA8 frame, bottom row first. */
     fun write(fill: (ByteBuffer) -> Unit) {
@@ -29,12 +34,25 @@ internal class EncodeQueue(private val encoder: VideoEncoder, private val spec: 
         } to frame
     }
 
-    /** When it throws, [cancel] still has to be called. */
-    fun finish() {
+    /**
+     * Completes the file once every frame is encoded. Returns whether it is complete, which is always so with [wait];
+     * without it, call again until it is. When it throws, [cancel] still has to be called.
+     */
+    fun finish(wait: Boolean = true): Boolean {
+        val encoded = wait || (opened.isDone && busy.all { (work, _) -> work.isDone })
+        val complete = encoded && startFinishing().let { wait || it.isDone }
+        if (complete) {
+            finishing?.let(::await)
+            thread.shutdown()
+        }
+        return complete
+    }
+
+    /** Throws when a frame failed, so a broken file is never completed. */
+    private fun startFinishing(): Future<*> = finishing ?: run {
         await(opened)
         while (busy.isNotEmpty()) awaitOldest()
-        await(thread.submit(encoder::finish))
-        thread.shutdown()
+        thread.submit(encoder::finish).also { finishing = it }
     }
 
     /** Stops after the frame being encoded and deletes the file. */

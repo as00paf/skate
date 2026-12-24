@@ -65,7 +65,6 @@ class AnimationsTab(
         ImGui.endGroup()
     }
     
-    /** The clip in [file], loaded on first use (the browser lists files that are not loaded yet). */
     private fun animationOf(path: String) = assetsManager.getAnimation(path)
         ?: runCatching { assetsManager.loadAnimationSync(path) }.getOrNull()
 
@@ -74,7 +73,6 @@ class AnimationsTab(
     }
     
     private fun applyAnimationToSelected(animationPath: String) {
-        // Future enhancement: Apply animation to selected GameObject's Animator component
         engine.logger.logEditor("Apply animation to selected not yet implemented: $animationPath")
     }
 }

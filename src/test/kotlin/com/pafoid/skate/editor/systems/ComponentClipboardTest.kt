@@ -13,6 +13,7 @@ import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.SceneComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -111,8 +112,8 @@ class ComponentClipboardTest {
         val copiedSize = Vector3f(ComponentValues.capture(box, sizeField()) as Vector3f)
         ComponentValues.write(box, sizeField(), Vector3f(9f, 9f, 9f))
 
-        val first = clipboard.instance()!!
-        val second = clipboard.instance()!!
+        val first = clipboard.instance().orFail()
+        val second = clipboard.instance().orFail()
         assertNotSame(first, second)
         assertEquals(copiedSize, sizeField().get(first), "later edits of the original are not pasted")
         assertNull(first.gameObject, "not left on the holder it was loaded on")
@@ -138,14 +139,14 @@ class ComponentClipboardTest {
             ComponentValues.fields(c.javaClass).firstOrNull { (it.get(c) as? MutableList<*>)?.isNotEmpty() == true && !ComponentValues.isValue(it.get(c)) }?.let { c to it }
         }
         assertNotNull(source, "a component with a list of objects")
-        val (component, field) = source!!
+        val (component, field) = source.orFail()
         val target = component.javaClass.getDeclaredConstructor().let { runCatching { it.newInstance() }.getOrNull() }
             ?: AddableComponents.all().single { it.type == component::class }.create()
         ComponentValues.write(component, field, (field.get(component) as List<*>).drop(1))
         val clipboard = clipboard().also { it.copy(component) }
         val original = ArrayList(field.get(target) as List<*>)
 
-        val command = EditComponentFieldsCommand(target, clipboard.valueChanges(target)!!)
+        val command = EditComponentFieldsCommand(target, clipboard.valueChanges(target).orFail())
         command.execute()
         assertEquals(original.size - 1, (field.get(target) as List<*>).size)
         command.undo()

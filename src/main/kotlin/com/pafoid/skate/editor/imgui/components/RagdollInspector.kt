@@ -23,10 +23,6 @@ import imgui.ImGui
 import java.io.File
 import java.lang.reflect.Field
 
-/**
- * The edits behind the RagdollComponent inspector, each one undoable field change: load a `*.ragdoll.json` profile
- * asset, start from the automatic layout of the object's skeleton, go back to automatic, and save.
- */
 object RagdollProfileEdits {
     private const val KEY = "component.RagdollComponent"
 
@@ -70,21 +66,13 @@ object RagdollProfileEdits {
         return if (c.profileRef == path) emptyMap() else mapOf(profileRefField to Change(c.profileRef, path))
     }
 
-    /** The rows drawn through the generic inspector, between the profile and Advanced. */
     val TUNING_FIELDS = setOf("totalMass", "ragdollAfterSeconds", "motorStrength")
 
-    /** True for a ragdoll still automatic (no profile, no asset): the inspector leads with the setup card. */
     fun needsSetup(c: RagdollComponent): Boolean = c.profile.isEmpty && c.profileRef.isBlank()
 
     internal fun key(suffix: String) = "$KEY.$suffix"
 }
 
-/**
- * RagdollComponent inspector: an automatic ragdoll (no profile yet) leads with a setup card ("From skeleton" or a
- * profile asset); a tuned one shows the profile: the asset it comes from, its body and joint counts, "From skeleton",
- * "Automatic" and "Save". Then the mass and timing rows, and the bodies and joints themselves under Advanced, edited
- * through the generic list widgets.
- */
 fun RagdollComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
     ImGui.pushID(System.identityHashCode(this))
@@ -101,7 +89,6 @@ fun RagdollComponent.imgui(engine: Engine) {
         profileSection(engine, fromSkeleton)
     }
 
-    // Only the saved tuning fields: the runtime state (bones built, timers) has no label and no use here
     reflectedOnly(engine, RagdollProfileEdits.TUNING_FIELDS)
     SetupCard.advanced(strings, "ragdoll") {
         StructuredFields.field(engine, this, RagdollProfileEdits.profileField,

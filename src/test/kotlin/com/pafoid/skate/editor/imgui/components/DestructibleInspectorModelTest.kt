@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.physics3d.destruction.FractureData
 import com.pafoid.skate.engine.physics3d.destruction.FracturePiece
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -48,7 +49,7 @@ class DestructibleInspectorModelTest {
 
         assertNull(clock.update(c, held = false, now = 1.0))
         assertEquals(0f, clock.update(c, held = true, now = 2.0))
-        assertEquals(0.5f, clock.update(c, held = true, now = 2.5)!!, 1e-6f)
+        assertEquals(0.5f, clock.update(c, held = true, now = 2.5).orFail(), 1e-6f)
         assertNull(clock.update(c, held = false, now = 3.0))
         assertEquals(0f, clock.update(c, held = true, now = 10.0), "a new press starts at 0")
         assertEquals(0f, clock.update(other, held = true, now = 10.2), "another prop's button starts its own preview")
@@ -66,7 +67,6 @@ class DestructibleInspectorModelTest {
 
         val preview = DestructibleInspectorModel.preview(go, c, data)
 
-        // No push: piece c only falls, ½·2·1² = 1 m in 1 s, from the prop's position
         assertEquals(Vector3f(5f, -1f, 0f), preview.center(2, 1f))
     }
 }

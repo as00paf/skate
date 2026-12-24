@@ -28,10 +28,8 @@ import java.io.File
 import java.io.IOException
 import kotlin.io.path.createTempDirectory
 
-/** project.setOnlineSettings and online.syncBoards on a headless session, with a fake service. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class OnlineOpsTest {
-    // Not @TempDir: copied engine assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir = createTempDirectory("skate-online-ops").toFile()
     private val projectFile: File = run {
         val settings = NewProjectSettings(template = FeatureShowcaseTemplate.ID, copyEngineDefaults = false)

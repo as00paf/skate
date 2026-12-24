@@ -4,7 +4,6 @@ import com.pafoid.skate.engine.gameplay.currency.CurrencyDefinition
 import com.pafoid.skate.engine.gameplay.currency.ShopDefinition
 import com.pafoid.skate.engine.gameplay.currency.ShopEntry
 
-/** A new currency, shop or shop entry, named after the first free `currency_N` / `shop_N` / `item_N`. */
 internal object CurrencyDefaults {
     fun currency(existing: List<CurrencyDefinition>): CurrencyDefinition {
         val id = unique("currency", existing.map { it.id }.toSet())

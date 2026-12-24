@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.ui.windows.rendergraph
 import com.pafoid.skate.engine.render.graph.PassInfo
 import com.pafoid.skate.engine.render.graph.RenderGraphInfo
 import com.pafoid.skate.engine.render.graph.StageInfo
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -153,10 +154,11 @@ class RenderGraphLayoutTest {
     fun HitTest_FindsToggleExpanderStagePinAndNode() {
         val l = layout(expanded = setOf("PostProcessPass"))
         val shadow = l.nodes[0]
-        val toggle = shadow.toggle!!
+        val toggle = shadow.toggle.orFail()
         assertEquals(GraphHit.Toggle(0), GraphHitTest.at(l, toggle.x + 1, toggle.y + 1))
         val post = l.nodes[4]
-        assertEquals(GraphHit.Expander(4), GraphHitTest.at(l, post.expander!!.x + 1, post.expander!!.y + 1))
+        val expander = post.expander.orFail()
+        assertEquals(GraphHit.Expander(4), GraphHitTest.at(l, expander.x + 1, expander.y + 1))
         assertEquals(GraphHit.Stage(4, 2), GraphHitTest.at(l, post.stageRows[2].x + 20, post.stageRows[2].y + 2))
         val pin = l.nodes[2].inputs[0]
         assertEquals(GraphHit.Pin(2, "ShadowMap", true), GraphHitTest.at(l, pin.x + 1, pin.y))
@@ -199,7 +201,7 @@ class RenderGraphLayoutTest {
         var info = realGraph(version = 1)
         val cache = RenderGraphLayoutCache { o -> RenderGraphLayout.compute(info, measure, label, emptySet(), o) }
         val first = cache.get(1, emptySet(), 16f, 2000f, 300f)
-        repeat(10) { cache.get(1, emptySet(), 16f, 2000f + it, 300f) } // resizing the dock
+        repeat(10) { cache.get(1, emptySet(), 16f, 2000f + it, 300f) }
         assertEquals(1, cache.computeCount)
 
         info = realGraph(version = 2, debugEnabled = false)

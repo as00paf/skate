@@ -24,7 +24,6 @@ class HttpResult(val status: Int, val body: ByteArray, val headers: Map<String, 
     val isSuccess: Boolean get() = status in 200..299
 }
 
-/** The asset store's only route to the network, so tests use a fake and never open sockets. */
 interface StoreHttp {
     fun get(url: String, headers: Map<String, String> = emptyMap()): HttpResult
 
@@ -46,14 +45,12 @@ interface StoreHttp {
             else -> null
         }
 
-        /** Seconds to wait from a `Retry-After` header (delta-seconds form only), capped at [maxSeconds]. */
         fun retryAfterSeconds(headers: Map<String, List<String>>, maxSeconds: Long = 10): Long? =
             headers.entries.firstOrNull { it.key.equals("retry-after", ignoreCase = true) }
                 ?.value?.firstOrNull()?.trim()?.toLongOrNull()?.coerceIn(0, maxSeconds)
     }
 }
 
-/** JDK 17 `HttpClient` implementation: sends a unique User-Agent (Poly Haven requirement), retries one 429. */
 class JdkStoreHttp(
     private val client: HttpClient = HttpClient.newBuilder()
         .followRedirects(HttpClient.Redirect.NORMAL)

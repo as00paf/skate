@@ -11,11 +11,6 @@ import imgui.ImGui
 private const val STATS = "component.StatsComponent"
 private const val BASE_SPEED = 0.1f
 
-/**
- * StatsComponent inspector: one row per stat (an editable base, or the read-only value of a derived stat) with its
- * final value, bounds and the live modifiers on it. Each edit is one undoable change of the `stats` field; the raw
- * lines stay editable below.
- */
 fun StatsComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
     val entries = stats.map(StatEntry::parse)

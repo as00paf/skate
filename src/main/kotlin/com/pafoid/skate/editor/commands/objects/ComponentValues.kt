@@ -19,8 +19,7 @@ import java.util.concurrent.ConcurrentHashMap
 object ComponentValues {
     private val fieldsByClass = ConcurrentHashMap<Class<*>, List<Field>>()
 
-    /** Serialized fields of [type] (by its kotlinx descriptor), else its non-transient, non-static fields. */
-    @OptIn(ExperimentalSerializationApi::class) // serializer(Class) is the only lookup for a runtime Class
+    @OptIn(ExperimentalSerializationApi::class)
     fun fields(type: Class<*>): List<Field> = fieldsByClass.getOrPut(type) {
         val names: Set<String>? = runCatching {
             val descriptor = serializer(type).descriptor
@@ -35,7 +34,6 @@ object ComponentValues {
             .toList()
     }
 
-    /** JSON of a list, map or nested object, so a deep edit is one comparable before/after value. */
     data class Structure(val json: String)
 
     private val json by lazy { Serializer().json }
@@ -93,10 +91,6 @@ object ComponentValues {
         }
     }
 
-    /**
-     * Copies [source]'s fields into [target], of the same class: `var`s are set; a `val` list or map (a vehicle
-     * engine's torque curve, a gearbox's ratios) is refilled in place, so its edits undo too.
-     */
     @Suppress("UNCHECKED_CAST")
     private fun copyInto(target: Any, source: Any) {
         for (f in FieldKind.nestedFields(target.javaClass)) {
@@ -110,7 +104,6 @@ object ComponentValues {
         }
     }
 
-    /** Writes [value] into [component]. JOML vectors are set in place, so code holding the vector sees the change. */
     @Suppress("UNCHECKED_CAST")
     fun write(component: Component, field: Field, value: Any?) {
         val current = field.get(component)
@@ -128,7 +121,6 @@ object ComponentValues {
         }
     }
 
-    /** Refills a list or map in place, so code holding it sees the change. */
     private fun refillOrReplace(component: Component, field: Field, refill: () -> Unit, replacement: () -> Any?) {
         try {
             refill()

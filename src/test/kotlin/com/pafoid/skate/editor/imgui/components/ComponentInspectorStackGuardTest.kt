@@ -25,6 +25,7 @@ import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.SceneComponent
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.systems.InputSystem
+import com.pafoid.skate.testing.orFail
 import imgui.ImGui
 import imgui.assertion.ImAssertCallback
 import imgui.internal.ImGuiContext
@@ -49,15 +50,11 @@ class ComponentInspectorStackGuardTest {
     private var currentCase = ""
 
     private val logger = LoggerService().apply { consoleSink = { _, _ -> } }
-    // Real manager with no tables: every key shows as `!!key!!`, without a mock recording thousands of lookups
     private val strings = StringManager(logger)
     private val engine = mockk<Engine>(relaxed = true) {
         every { stringManager } returns strings
         every { logger } returns this@ComponentInspectorStackGuardTest.logger
-        // A real InputSystem (its action map) for input action fields: a relaxed generic getSystem<T> goes through
-        // kotlin-reflect on every call, ~1 ms per field and frame
         every { systemManager.systems } returns listOf(InputSystem(mockk(relaxed = true), mockk(relaxed = true)))
-        // Real paths for asset reference fields (existence checks), instead of a chain of relaxed mocks per field
         every { assetsManager.paths } returns AssetPaths()
     }
 
@@ -128,7 +125,7 @@ class ComponentInspectorStackGuardTest {
             fontOwner = owner
             ImGui.setCurrentContext(owner)
             ImGui.getIO().iniFilename = null
-            ImGui.getIO().loadFonts(javaClass.getResourceAsStream(Assets.Fonts.FONTS_FILE)!!.readAllBytes())
+            ImGui.getIO().loadFonts(javaClass.getResourceAsStream(Assets.Fonts.FONTS_FILE).orFail().readAllBytes())
         }
         ImGui.setCurrentContext(owner)
         val context = ImGui.createContext(ImGui.getIO().fonts)
@@ -136,7 +133,6 @@ class ComponentInspectorStackGuardTest {
         ImGui.setAssertCallback(object : ImAssertCallback() {
             override fun imAssertCallback(assertion: String, line: Int, file: String) {
                 asserts += "$assertion ($file:$line)"
-                // ImGui may not survive its own assert (the editor aborts): name the case before the JVM goes.
                 System.err.println("EDT-87 guard: ImGui assert in $currentCase: $assertion ($file:$line)")
             }
         })

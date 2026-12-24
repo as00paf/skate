@@ -33,7 +33,6 @@ class ToneCurveTest {
 
     @Test
     fun Aces_HasMoreContrastThanReinhard() {
-        // Darker shadows, brighter mid-tones and highlights
         assertTrue(ToneCurve.ACES_FITTED.map(0.02f) < ToneCurve.REINHARD.map(0.02f))
         assertTrue(ToneCurve.ACES_FITTED.map(0.18f) > ToneCurve.REINHARD.map(0.18f))
         assertTrue(ToneCurve.ACES_FITTED.map(1f) > ToneCurve.REINHARD.map(1f))
@@ -44,7 +43,6 @@ class ToneCurveTest {
 
     @Test
     fun Aces_RollsOffBelowWhite_ForLitSurfaces() {
-        // A white surface in full sun (radiance about 1) is bright but not clipped
         assertTrue(ToneCurve.ACES_FITTED.map(1f) < 0.95f)
         assertEquals(1f, ToneCurve.ACES_FITTED.map(100f), 1e-6f)
     }

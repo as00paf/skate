@@ -10,7 +10,6 @@ fun DeadZoneSettings.snapshot(): DeadZoneSettings = DeadZoneSettings(
     leftStick.copy(), rightStick.copy(), leftTrigger.copy(), rightTrigger.copy(),
 )
 
-/** Copies every value of [from] into this instance, keeping the instance (and references to it) alive. */
 fun DeadZoneSettings.copyFrom(from: DeadZoneSettings) {
     fun StickDeadZone.set(o: StickDeadZone) { mode = o.mode; inner = o.inner; outer = o.outer; curve = o.curve; sensitivity = o.sensitivity }
     fun TriggerDeadZone.set(o: TriggerDeadZone) { inner = o.inner; outer = o.outer; curve = o.curve; pressThreshold = o.pressThreshold }

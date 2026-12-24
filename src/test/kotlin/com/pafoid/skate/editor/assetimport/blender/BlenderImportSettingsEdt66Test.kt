@@ -10,6 +10,7 @@ import com.pafoid.skate.editor.tools.external.ProcessResult
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.meta.AssetId
 import com.pafoid.skate.engine.assets.meta.AssetMeta
+import com.pafoid.skate.testing.orFail
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -77,7 +78,7 @@ class BlenderImportSettingsEdt66Test {
         importer.apply(importer.convert(blend) as BlenderConversion.Converted)
         assertEquals("true", lastArgs["apply_modifiers"])
 
-        AssetMeta.write(blend, edited.applyTo(AssetMeta.read(blend)!!))
+        AssetMeta.write(blend, edited.applyTo(AssetMeta.read(blend).orFail()))
         val again = importer.convert(blend, force = true)
 
         assertTrue(again is BlenderConversion.Converted, "unchanged file, still re-exported")

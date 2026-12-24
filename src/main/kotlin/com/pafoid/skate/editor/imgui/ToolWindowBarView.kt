@@ -10,10 +10,6 @@ import imgui.flag.ImGuiWindowFlags
 import kotlin.math.ceil
 import kotlin.math.round
 
-/**
- * Draws one side bar: the top section's buttons from the top, the bottom section's from the bottom, each an icon-only
- * button with the window's title and shortcut as a tooltip.
- */
 class ToolWindowBarView(
     private val strings: StringManager,
     private val controller: ToolWindowBarsController,
@@ -42,7 +38,6 @@ class ToolWindowBarView(
             topWindows.forEachIndexed { i, w -> button(w, top, i, l.x, l.top[i], l.size, left) }
             bottomWindows.forEachIndexed { i, w -> button(w, bottom, i, l.x, l.bottom[i], l.size, left) }
             separators(l)
-            // The gap: its upper half appends to the top section, its lower half puts a button first in the bottom one.
             if (l.gapHeight >= 2f) {
                 dropZone("${id}_gap_top", x, l.gapTop, width, l.gapHeight / 2f, top, topWindows.size)
                 dropZone("${id}_gap_bottom", x, l.gapTop + l.gapHeight / 2f, width, l.gapHeight / 2f, bottom, 0)
@@ -64,7 +59,6 @@ class ToolWindowBarView(
         ImGui.setCursorScreenPos(x, y)
         ImGui.pushStyleColor(ImGuiCol.Button, bg)
         val icon = editorWindow.icon ?: strings.getString(window).take(1)
-        // No label: ImGui centers a label by its advance box, which puts the merged icon font's glyphs off-center.
         val clicked = ImGui.button("###tool_window_$window", size, size)
         ImGui.popStyleColor()
         val minX = ImGui.getItemRectMinX()
@@ -73,7 +67,6 @@ class ToolWindowBarView(
         drawIcon(window, icon, minX, minY, size)
         Tooltips.always(tooltip(window))
         if (state == ToolWindowState.FOCUSED) {
-            // The focused window's marker on the bar's outer edge.
             val markerX = if (left) ImGui.getItemRectMinX() - PADDING else ImGui.getItemRectMaxX() + PADDING - MARKER
             ImGui.getWindowDrawList().addRectFilled(markerX, ImGui.getItemRectMinY(), markerX + MARKER, ImGui.getItemRectMaxY(), ImGui.getColorU32(ImGuiCol.CheckMark))
         }
@@ -97,7 +90,6 @@ class ToolWindowBarView(
         val font = ImGui.getFont()
         val scale = ImGui.getFontSize() / font.fontSize
         val ink = if (icon.codePointCount(0, icon.length) == 1) {
-            // findGlyph falls back to the font's fallback glyph, which is also what addText draws for a missing one.
             font.findGlyph(icon.codePointAt(0)).let { floatArrayOf(it.x0 * scale, it.y0 * scale, it.x1 * scale, it.y1 * scale) }
         } else {
             ImGui.calcTextSize(icon).let { floatArrayOf(0f, 0f, it.x, it.y) }
@@ -163,10 +155,6 @@ class ToolWindowBarView(
 
         fun width(): Float = buttonSize() + PADDING * 2f
 
-        /**
-         * One bar's geometry: every button has [PADDING] on all four sides, to the bar's edges or to the separator line
-         * centred in the `2 * PADDING` space between two buttons.
-         */
         class Layout(
             val x: Float,
             val size: Float,
@@ -190,7 +178,6 @@ class ToolWindowBarView(
                     lines += floatArrayOf(buttonX, lineY, buttonX + size, lineY)
                 }
             }
-            // The edge facing the dock space.
             val edgeX = if (left) x + size + 2f * PADDING - SEPARATOR / 2f else x + SEPARATOR / 2f
             lines += floatArrayOf(edgeX, y, edgeX, y + height)
             val gapTop = if (topCount == 0) y else top.last() + size + PADDING
@@ -198,7 +185,6 @@ class ToolWindowBarView(
             return Layout(buttonX, size, top, bottom, gapTop, (gapBottom - gapTop).coerceAtLeast(0f), lines)
         }
 
-        /** The pen position that centres a glyph's [ink] box (x0, y0, x1, y1 from the pen) in a [size] square, snapped to pixels. */
         fun centeredOrigin(minX: Float, minY: Float, size: Float, ink: FloatArray): FloatArray = floatArrayOf(
             round(minX + (size - (ink[2] - ink[0])) / 2f - ink[0]),
             round(minY + (size - (ink[3] - ink[1])) / 2f - ink[1]),

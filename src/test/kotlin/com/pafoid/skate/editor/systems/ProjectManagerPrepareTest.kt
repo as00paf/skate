@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneManager
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
@@ -20,7 +21,6 @@ import org.junit.jupiter.api.Test
 import java.io.File
 
 class ProjectManagerPrepareTest {
-    // Not @TempDir: copied bundled assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir: File = kotlin.io.path.createTempDirectory("skate-prepare").toFile()
     private val serializer = Serializer()
     private val sceneManager = SceneManager(mockk(relaxed = true), EventSystem(), serializer, mockk(relaxed = true), mockk(relaxed = true))
@@ -50,7 +50,7 @@ class ProjectManagerPrepareTest {
         val prepared = projects.prepareProject(projectFile("B"))
 
         assertNotNull(prepared)
-        assertEquals("B", prepared!!.project.name)
+        assertEquals("B", prepared.orFail().project.name)
         assertEquals(listOf("MainScene"), prepared.scenes.scenes.map { it.name })
         assertEquals(listOf("Sun", "Player"), prepared.scenes.scenes.single().children.map { it.name }.take(2))
         assertTrue(prepared.scenes.failed.isEmpty())
@@ -61,9 +61,8 @@ class ProjectManagerPrepareTest {
     @Test
     fun OpenProjectFile_UsesThePreparedScenes() {
         assertTrue(projects.createProject("B", dir).isSuccess)
-        val prepared = projects.prepareProject(projectFile("B"))!!
+        val prepared = projects.prepareProject(projectFile("B")).orFail()
         projects.closeProject()
-        // Proof the scene is not read again: the file on disk now holds a different scene.
         File(dir, "B/Scenes/MainScene.scene").writeText(serializer.encodeFile(FileKind.SCENE, Scene("MainScene")))
 
         assertTrue(projects.openProjectFile(projectFile("B"), prepared))
@@ -79,7 +78,7 @@ class ProjectManagerPrepareTest {
         var prepared: PreparedProject? = null
         val loader = Thread({ prepared = projects.prepareProject(projectFile("B")) }, "loader").apply { start(); join() }
         assertFalse(loader.isAlive)
-        val scene = prepared!!.scenes.scenes.single()
+        val scene = prepared.orFail().scenes.scenes.single()
         assertTrue(scene.isPrepared)
         val player = scene.children.first { it.name == "Player" }
         assertTrue(player.components.all { it.gameObject === player })
@@ -93,7 +92,7 @@ class ProjectManagerPrepareTest {
     @Test
     fun PrepareProject_MissingFile_FailsWithAReason() {
         assertNull(projects.prepareProject(File(dir, "nope.skateproject")))
-        assertTrue(projects.lastError!!.startsWith("File not found"))
+        assertTrue(projects.lastError.orFail().startsWith("File not found"))
         assertFalse(projects.openProjectFile(File(dir, "nope.skateproject")))
     }
 

@@ -14,7 +14,6 @@ class WaterWavesTest {
 
     @Test
     fun WaterWaves_Table_PinsDisplacementAndNormal() {
-        // (x, z, t) -> displaced (x, y, z), normal (x, y, z): the "Lake" preset
         val table = listOf(
             floatArrayOf(0f, 0f, 0f, 0.022052f, 0f, 0.028119f, -0.049744f, 0.994727f, -0.089683f),
             floatArrayOf(1.5f, -2.25f, 3f, 1.478963f, 0.014059f, -2.276492f, 0.049223f, 0.995604f, 0.079687f),
@@ -44,7 +43,6 @@ class WaterWavesTest {
     fun WaterWaves_SteepnessIsNormalizedSoCrestsNeverLoop() {
         val steep = WaterWaves().configure(List(4) { GerstnerWave(it * 40f, wavelength = 2f, amplitude = 0.5f, steepness = 1f) })
         assertEquals(1f, steep.steepnessSum(), 1e-5f)
-        // A gentle set is left alone
         assertTrue(lake.steepnessSum() < 0.1f)
         assertEquals(0.4f, lake.q[0], 1e-6f)
     }

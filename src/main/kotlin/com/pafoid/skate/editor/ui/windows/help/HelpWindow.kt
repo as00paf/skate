@@ -18,10 +18,6 @@ import imgui.type.ImString
 import java.awt.Desktop
 import java.net.URI
 
-/**
- * The Help window: a dockable window with the topic list on the left and the selected Markdown article on the right,
- * with back/forward history.
- */
 class HelpWindow(
     private val strings: StringManager,
     private val loader: HelpArticleLoader,
@@ -58,7 +54,6 @@ class HelpWindow(
 
     fun article(): HelpArticle? = navigation.current?.let { topics(); loader.load(it, strings.locale) }
 
-    /** Draws [topic]'s article in the current ImGui window, for modals, which hide this window. */
     fun renderInline(topic: String) {
         topics()
         val article = loader.load(topic, strings.locale)

@@ -16,7 +16,8 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.ecs.components.PointLightComponent
 import com.pafoid.skate.engine.events.EngineAction
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
@@ -54,7 +55,7 @@ class PlayChangesFlowTest {
         sceneManager.openScene(Scene("Main").apply { addChild(lamp) })
     }
 
-    private fun lamp() = sceneManager.currentScene!!.children.single().getComponent<PointLightComponent>()!!
+    private fun lamp() = sceneManager.currentScene.orFail().children.single().requireComponent<PointLightComponent>()
 
     private fun act(action: PlayRequest) {
         handler.request(action)
@@ -83,7 +84,7 @@ class PlayChangesFlowTest {
         handler.keepPlayChanges(listOfNotNull(handler.playChangesReview.take(row)))
 
         assertEquals(4f, lamp().intensity)
-        assertTrue(sceneManager.currentScene!!.isDirty)
+        assertTrue(sceneManager.currentScene.orFail().isDirty)
         assertTrue(handler.playChangesReview.isEmpty)
         assertEquals(1, undo.getUndoCount())
         undo.undo()

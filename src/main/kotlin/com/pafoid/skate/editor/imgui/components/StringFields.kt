@@ -22,12 +22,10 @@ object StringFields {
 
     private val savedNames = HashMap<Class<*>, Set<String>?>()
 
-    /** Below this width (in font sizes) a GameObject reference's picker goes under its text field. */
     private const val MIN_SIDE_BY_SIDE_EMS = 16f
 
     private const val MULTILINE_ROWS = 3f
 
-    /** True when [field] of [type] is a String the scene file saves. */
     @OptIn(ExperimentalSerializationApi::class)
     fun isEditable(type: Class<*>, field: Field): Boolean {
         if (field.type != String::class.java) return false
@@ -51,7 +49,6 @@ object StringFields {
         return out.toList()
     }
 
-    /** Value to store for [text] typed into a field that held [old]: an emptied nullable (null) field stays null. */
     fun valueFor(old: String?, text: String): String? = if (old == null && text.isEmpty()) null else text
 
     private class Draft(
@@ -62,7 +59,6 @@ object StringFields {
         var paths: AssetPaths? = null,
     )
 
-    /** Keyed by identity: many components are data classes whose equals/hashCode change while edited. */
     private val drafts = IdentityHashMap<Component, HashMap<String, Draft>>()
 
     private fun read(component: Component, field: Field): String? = field.also { it.isAccessible = true }.get(component) as String?
@@ -75,10 +71,6 @@ object StringFields {
         draftFor(component, field).apply { this.text.set(text); this.editing = editing; this.frame = frame }
     }
 
-    /**
-     * Once per frame after every window drew: a field still being typed in that was not drawn in [frame] is
-     * committed (one command), then forgotten; undrawn idle drafts are dropped.
-     */
     fun endFrame(frame: Int) {
         val byComponent = drafts.entries.iterator()
         while (byComponent.hasNext()) {
@@ -177,11 +169,6 @@ object StringFields {
 
     internal var pickerProbe: ((String, (String?) -> Unit) -> Unit)? = null
 
-    /**
-     * The GameObject reference picker, after the reference's text field (the last item): that field accepts objects
-     * dragged from the hierarchy, then a dropdown of the scene's object names (beside it when [beside]), then a note
-     * when the named object is not in the scene.
-     */
     internal fun objectPicker(engine: Engine, id: String, current: String?, beside: Boolean, set: (String?) -> Unit) {
         val strings = engine.stringManager
         acceptHierarchyDrop(engine, set)

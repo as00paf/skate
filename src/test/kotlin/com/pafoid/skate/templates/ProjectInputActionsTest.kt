@@ -18,6 +18,7 @@ import com.pafoid.skate.engine.input.ActionOrigin
 import com.pafoid.skate.engine.input.ProjectAction
 import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -50,7 +51,6 @@ class ProjectInputActionsTest {
 
     @Test
     fun newProjects_HaveAnActionsAsset_SavedInTheProjectFile() {
-        // Skate's own actions are code-defined: its file holds only the instructions toggle
         val expected = mapOf(EmptyTemplate.ID to ProjectActionSet(), SkateGameTemplate.ID to ProjectActionSet(actions = listOf(Instructions.TOGGLE)))
         for ((template, actions) in expected) {
             val (projectDir, project) = create(template)
@@ -64,11 +64,10 @@ class ProjectInputActionsTest {
 
     @Test
     fun aTemplateWithInputActions_WritesThem_AndTheProjectPointsAtThem() {
-        // Big Island and Parkour build their scenes from real prefabs, which this test mocks
         for (template in listOf(MarbleRunTemplate, TetrisTemplate, RacingTemplate)) {
             val (projectDir, project) = create(template.id)
             assertEquals(ProjectActionSet.DEFAULT_PATH, project.gameplaySettings.inputMappings.actionsPath, template.id)
-            val expected = template.instructions!!.withToggle(template.inputActions!!)
+            val expected = template.instructions.orFail().withToggle(template.inputActions.orFail())
             assertEquals(expected, ProjectActionSet.fromJson(File(projectDir, ProjectActionSet.DEFAULT_PATH).readText()), template.id)
             dir.listFiles()?.forEach { it.deleteRecursively() }
         }
@@ -80,7 +79,6 @@ class ProjectInputActionsTest {
         val warnings = ArrayList<String>()
         val input = InputSystem(mockk(relaxed = true), EventSystem(), readText = { File(projectDir, it).takeIf(File::isFile)?.readText() }, warn = { warnings += it })
             .also { it.init(Scene("Main")) }
-        // What opening the project does
         input.mappings = project.gameplaySettings.inputMappings
         assertFalse(input.projectActions.loadPending, "the asset is there")
         assertEquals(ProjectActionSet(), input.projectActions.current)
@@ -101,7 +99,7 @@ class ProjectInputActionsTest {
         assertEquals(ActionOrigin.PROJECT, input.actionMap.definition("jump")?.origin)
         val saved = ProjectActionSet.fromJson(File(projectDir, ProjectActionSet.DEFAULT_PATH).readText())
         assertEquals(listOf("jump"), saved.actions.map { it.id })
-        verify(exactly = 0) { projects.saveProject() } // the path was already set: the project file does not change
+        verify(exactly = 0) { projects.saveProject() }
     }
 
     private fun project(name: String) = Project(name = name, projectPath = "$name.skateproject", defaultScene = "", scenesPath = emptyList())

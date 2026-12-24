@@ -12,7 +12,6 @@ import java.io.File
 
 class ModelImportPanel(
     strings: StringManager,
-    /** Writes the settings (the editor runs the import settings operation); true when they were saved. */
     save: (File, ModelImportSettings) -> Boolean,
 ) : ImportSettingsPanel<ModelImportSettings>(strings, Icons.CUBE, "btn.model_import", ModelImportSettings(), { ModelImportSettings.read(it) }, save) {
     override fun handles(file: File): Boolean = ModelImportSettings.isModel(file)
@@ -26,7 +25,6 @@ class ModelImportPanel(
         return v
     }
 
-    /** The scale field: a positive number; anything else keeps the previous value. */
     private fun scaleRow(v: ModelImportSettings): ModelImportSettings {
         val input = ImFloat(v.scale)
         var result = v

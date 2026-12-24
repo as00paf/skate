@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import com.pafoid.skate.engine.gameplay.ConfigProperties
 import com.pafoid.skate.engine.gameplay.skate.player.SkateControllerConfig
 import com.pafoid.skate.engine.gameplay.skate.prefabs.Skater
+import com.pafoid.skate.testing.orFail
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
@@ -34,14 +35,13 @@ class ControlTuningTest {
         project.deleteRecursively()
     }
 
-    /** As the Properties window's Apply does. */
     private fun editProjectCopy(path: String, value: JsonPrimitive) {
-        val logical = EngineDefaults.logicalPath(Skater.CONFIG_PATH)!!
+        val logical = EngineDefaults.logicalPath(Skater.CONFIG_PATH).orFail()
         if (paths.engineDefaults.overrideFile(logical) == null) {
             EngineAssetCopier().copyEngineDefaults(project, copyAll = false).getOrThrow()
             paths.engineDefaults.invalidate()
         }
-        val copy = paths.engineDefaults.overrideFile(logical)!!
+        val copy = paths.engineDefaults.overrideFile(logical).orFail()
         copy.writeText(ConfigProperties.set(Json.parseToJsonElement(copy.readText()).jsonObject, path, value).toString())
         paths.engineDefaults.invalidate()
     }

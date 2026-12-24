@@ -35,7 +35,6 @@ class ServerLoopTest {
     fun ServerLoop_DropsTimeAfterALongTickInsteadOfCatchingUp() {
         val (loop, _) = loop(ticks = 4) { tick -> if (tick == 1) clock += 1_000_000_000L }
         loop.run()
-        // after the one-second stall the loop resumes at the normal pace: three more full sleeps of about one step
         assertEquals(3, sleeps.size)
         assertTrue(sleeps.all { it in 16_000_000L..17_000_000L })
     }

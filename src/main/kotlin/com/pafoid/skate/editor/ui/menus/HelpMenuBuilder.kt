@@ -6,10 +6,6 @@ import com.pafoid.skate.editor.imgui.HamburgerMenuRenderer
 import com.pafoid.skate.editor.imgui.MenuAction
 import com.pafoid.skate.engine.core.StringManager
 
-/**
- * Help: Help Window… (the topic list), Getting started and Keyboard shortcuts (the Help window on
- * those topics), About Skate.
- */
 class HelpMenuBuilder(
     private val stringManager: StringManager,
     private val aboutModal: AboutModal,

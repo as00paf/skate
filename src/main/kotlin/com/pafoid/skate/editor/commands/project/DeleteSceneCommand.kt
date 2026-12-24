@@ -6,7 +6,6 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneManager
 
-/** Deletes [scene]'s file in the project's scenes folder, closes it and takes it out of the project's scene list. */
 class DeleteSceneCommand(
     private val scene: Scene,
     private val projectManager: ProjectManager,
@@ -16,13 +15,11 @@ class DeleteSceneCommand(
 
     override fun execute() {
         projectManager.currentProject?.let { project ->
-            // A prefab tab is not a scene file: closing it must not delete a scene of the same name.
             if (scene.prefabSource != null) {
                 sceneManager.closeScene(scene)
                 return@let
             }
             val file = ProjectSceneList.sceneFile(project, scene.name)
-            // A pending write of this scene would bring the file back.
             sceneManager.flushSaves()
             sceneManager.deleteScene(file.parent, scene)
             if (ProjectSceneList.lists(project, file)) {

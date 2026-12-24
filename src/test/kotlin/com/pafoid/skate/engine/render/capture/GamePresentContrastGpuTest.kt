@@ -38,13 +38,6 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.abs
 
-/**
- * The exported game shows the same frame as editor Play. Editor Play draws the renderer's frame buffer as an
- * ImGui image; the game blits it to the window's back buffer (`GameMain.presentFrame`: [GameView.presentRect], linear
- * filter). The skate MainScene from behind the skater, game UI on, is read both ways: the luminance percentiles and
- * the pixels must match. The back buffer is cleared magenta first, so only the present decides it. Writes
- * `build/ren104/{editor,game}.png`.
- */
 @GpuTest
 class GamePresentContrastGpuTest {
     private val out = File("build/ren104").apply { mkdirs() }
@@ -73,7 +66,6 @@ class GamePresentContrastGpuTest {
             val scene = engine.sceneManager.openScenes.first { it.name != BackendParityHarness.SHOWCASE }
             if (engine.sceneManager.currentScene !== scene) engine.sceneManager.switchScene(scene)
 
-            // Editor Play: the frame buffer as drawn, game UI on, from behind the skater as in the run-lane shot
             val skater = checkNotNull(scene.findFirstByName("Skater")?.getComponent<Transform>()) { "no skater" }.translation
             val target = Vector3f(skater).add(0f, 1.2f, 0f)
             engine.renderer.capture = CaptureView(CaptureCamera.Free.lookingAt(Vector3f(skater).add(BEHIND), target, fov = 45f))
@@ -84,7 +76,6 @@ class GamePresentContrastGpuTest {
             }
             val editor = engine.renderer.readFrame()
 
-            // The game: the same frame buffer presented to the back buffer
             glBindFramebuffer(GL_FRAMEBUFFER, 0)
             glClearColor(1f, 0f, 1f, 1f)
             glClear(GL_COLOR_BUFFER_BIT)
@@ -99,7 +90,6 @@ class GamePresentContrastGpuTest {
             val magenta = (0 until game.width * game.height).count { isMagenta(game, it) }
             if (magenta > game.width * game.height / 1000) failures += "$magenta back-buffer pixels never presented (still magenta)"
 
-            // Contrast of the whole frame and of the 3D scene below the HUD
             for ((name, region) in listOf("frame" to intArrayOf(0, 0, width, height), "scene" to intArrayOf(0, height / 4, width / 2, height))) {
                 val e = LuminanceStats.of(editor, region[0], region[1], region[2], region[3])
                 val g = LuminanceStats.of(game, region[0], region[1], region[2], region[3])

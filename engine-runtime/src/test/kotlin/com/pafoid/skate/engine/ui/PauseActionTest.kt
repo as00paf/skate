@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.FakeRawInput
 import com.pafoid.skate.engine.input.Keys
 import com.pafoid.skate.engine.input.listeners.GamepadConstants
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -68,7 +69,7 @@ class PauseActionTest {
     @Test
     fun BindDefaults_KeepsAGamesOwnPauseDefinition() {
         val map = ActionMap().also(UiActions::bindDefaults)
-        val custom = map.definition(UiActions.PAUSE)!!.copy(defaults = listOf(ActionBinding.Key(Keys.Q)))
+        val custom = map.definition(UiActions.PAUSE).orFail().copy(defaults = listOf(ActionBinding.Key(Keys.Q)))
         map.define(custom)
 
         UiActions.bindDefaults(map)

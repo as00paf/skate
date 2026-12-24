@@ -14,7 +14,8 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
@@ -34,7 +35,7 @@ class TransformCommandTest {
         t.init(go)
     }
 
-    private fun GameObject.t() = getComponent<Transform>()!!
+    private fun GameObject.t() = requireComponent<Transform>()
 
     @Test
     fun gizmoStyleCommandWithLiveTransformRoundTripsUndoRedo() {
@@ -137,7 +138,7 @@ class TransformCommandTest {
         val tracker = TransformEditTracker()
         tracker.beforeDraw(loadedVisual.t())
         loadedVisual.t().scale.set(0.5f, 0.5f, 0.5f)
-        tracker.afterDraw(loadedVisual.t().gameObject!!, loadedVisual.t(), interacting = false)
+        tracker.afterDraw(loadedVisual.t().gameObject.orFail(), loadedVisual.t(), interacting = false)
             .let(TransformEdits::record)
 
         assertEquals(2, manager.getUndoCount())

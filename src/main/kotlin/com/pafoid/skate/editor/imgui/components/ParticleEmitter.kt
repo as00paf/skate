@@ -10,7 +10,6 @@ import imgui.ImGui
 import imgui.type.ImString
 import org.joml.Vector4f
 
-// Colors get pickers below; the runtime holds live simulation state, not settings.
 private val CUSTOM_FIELDS = setOf("startColor", "endColor", "texturePath", "runtime")
 
 fun ParticleEmitter.imgui(engine: Engine) {

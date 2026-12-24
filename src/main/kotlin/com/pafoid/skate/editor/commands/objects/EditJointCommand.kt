@@ -47,6 +47,5 @@ data class JointSettings(
     }
 }
 
-/** Replaces all joint settings at once so one inspector edit is one undo step. */
 class EditJointCommand(joint: JointComponent, settings: JointSettings) :
     SetValueCommand<JointSettings>(JointSettings.of(joint), settings.deepCopy(), { joint.name }, { it.applyTo(joint) })
