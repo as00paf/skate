@@ -22,7 +22,8 @@ object HelpTopics {
     /** Opened by the IkSetup and Ragdoll setup cards' docs links. */
     const val IK_SETUP = "ik_setup"
     const val RAGDOLL = "ragdoll"
-    val FEATURES = listOf(SKATING, IK_SETUP, RAGDOLL)
+    const val CLOTH = "cloth"
+    val FEATURES = listOf(SKATING, IK_SETUP, RAGDOLL, CLOTH)
 
     fun list(
         loader: HelpArticleLoader,

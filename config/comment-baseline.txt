@@ -285,7 +285,6 @@ src/main/kotlin/com/pafoid/skate/editor/assetstore/StoreHttp.kt 3
 src/main/kotlin/com/pafoid/skate/editor/assetstore/StoreModel.kt 7
 src/main/kotlin/com/pafoid/skate/editor/assetstore/StorePaths.kt 13
 src/main/kotlin/com/pafoid/skate/editor/assetstore/convert/UsdConverter.kt 17
-src/main/kotlin/com/pafoid/skate/editor/assetstore/providers/ProviderJson.kt 1
 src/main/kotlin/com/pafoid/skate/editor/assetstore/providers/catalog/CatalogPackProvider.kt 5
 src/main/kotlin/com/pafoid/skate/editor/assetstore/providers/polyhaven/PolyHavenProvider.kt 1
 src/main/kotlin/com/pafoid/skate/editor/assetstore/providers/simready/SimReadyProvider.kt 13

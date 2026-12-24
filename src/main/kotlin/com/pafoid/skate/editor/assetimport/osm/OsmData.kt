@@ -1,12 +1,15 @@
 package com.pafoid.skate.editor.assetimport.osm
 
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
+import com.pafoid.skate.engine.assets.serialization.array
+import com.pafoid.skate.engine.assets.serialization.double
+import com.pafoid.skate.engine.assets.serialization.lenientJson
+import com.pafoid.skate.engine.assets.serialization.long
+import com.pafoid.skate.engine.assets.serialization.obj
+import com.pafoid.skate.engine.assets.serialization.string
+import com.pafoid.skate.engine.assets.serialization.textOrNull
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 
 data class OsmWay(val id: Long, val tags: Map<String, String>, val points: List<GeoPoint>) {
@@ -95,18 +98,16 @@ enum class CityMaterial(val id: String) {
 }
 
 object OsmParser {
-    private val json = Json { ignoreUnknownKeys = true }
-
     fun parse(text: String): OsmData {
-        val root = json.parseToJsonElement(text).jsonObject
+        val root = lenientJson.parseToJsonElement(text).jsonObject
         val lines = ArrayList<OsmWay>()
         val areas = ArrayList<OsmArea>()
-        (root["elements"] as? JsonArray).orEmpty().forEach { element ->
+        root.array("elements").orEmpty().forEach { element ->
             val obj = element as? JsonObject ?: return@forEach
             val tags = tags(obj)
-            when (obj["type"]?.jsonPrimitive?.contentOrNull) {
+            when (obj.string("type")) {
                 "way" -> {
-                    val way = OsmWay(obj["id"]?.jsonPrimitive?.long ?: 0, tags, geometry(obj))
+                    val way = OsmWay(obj.long("id") ?: 0, tags, geometry(obj))
                     if (way.points.size < 2) return@forEach
                     if (way.isClosed && isAreaTagged(tags)) areas += OsmArea(way.id, tags, listOf(way.points))
                     else lines += way
@@ -114,7 +115,7 @@ object OsmParser {
                 "relation" -> relation(obj, tags)?.let { areas += it }
             }
         }
-        val timestamp = (root["osm3s"] as? JsonObject)?.get("timestamp_osm_base")?.jsonPrimitive?.contentOrNull
+        val timestamp = root.obj("osm3s")?.string("timestamp_osm_base")
         return OsmData(lines, areas, timestamp)
     }
 
@@ -123,23 +124,23 @@ object OsmParser {
 
     private fun relation(obj: JsonObject, tags: Map<String, String>): OsmArea? {
         if (tags["type"] != "multipolygon" || !isAreaTagged(tags)) return null
-        val members = (obj["members"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }.filter {
-            it["type"]?.jsonPrimitive?.contentOrNull == "way"
+        val members = obj.array("members").orEmpty().mapNotNull { it as? JsonObject }.filter {
+            it.string("type") == "way"
         }
-        fun rings(role: String) = RingAssembler.join(members.filter { (it["role"]?.jsonPrimitive?.contentOrNull ?: "") == role }.map(::geometry))
-        val outer = rings("outer") + RingAssembler.join(members.filter { (it["role"]?.jsonPrimitive?.contentOrNull ?: "") == "" }.map(::geometry))
+        fun rings(role: String) = RingAssembler.join(members.filter { it.string("role").orEmpty() == role }.map(::geometry))
+        val outer = rings("outer") + rings("")
         if (outer.isEmpty()) return null
-        return OsmArea(obj["id"]?.jsonPrimitive?.long ?: 0, tags - "type", outer, rings("inner"))
+        return OsmArea(obj.long("id") ?: 0, tags - "type", outer, rings("inner"))
     }
 
     private fun tags(obj: JsonObject): Map<String, String> =
-        (obj["tags"] as? JsonObject)?.mapValues { it.value.jsonPrimitive.contentOrNull.orEmpty() }.orEmpty()
+        obj.obj("tags")?.mapValues { it.value.textOrNull().orEmpty() }.orEmpty()
 
     private fun geometry(obj: JsonObject): List<GeoPoint> =
-        (obj["geometry"] as? JsonArray).orEmpty().mapNotNull { p ->
-            val o = p as? JsonObject ?: return@mapNotNull null // `null` entries: nodes outside the bbox clip
-            val lat = o["lat"]?.jsonPrimitive?.double ?: return@mapNotNull null
-            val lon = o["lon"]?.jsonPrimitive?.double ?: return@mapNotNull null
+        obj.array("geometry").orEmpty().mapNotNull { p ->
+            val o = p as? JsonObject ?: return@mapNotNull null
+            val lat = o.double("lat") ?: return@mapNotNull null
+            val lon = o.double("lon") ?: return@mapNotNull null
             GeoPoint(lat, lon)
         }
 }
