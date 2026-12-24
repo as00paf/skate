@@ -194,7 +194,11 @@ tools/herdr/build.sh scenario <project> [Scenarios/x.scenario.json]...          
     FeatureShowcaseVulkanParityGpuTest) when shaders, render passes, the RHI or a backend changed (`DRAWING_CODE`).
     Changes to imports, comments or blank lines only do not count.
 
-  Without a drawing change it prints `DUE TODAY` and the command for the comparisons that have not passed yet that day.
+  Classes with Vulkan tests (`assumeVulkan`, `RhiBackend.VULKAN` in the source) run in a second job with `--rhi vulkan`
+  (TLG-177): elsewhere they skip themselves. A `gpu` job fails when a class its `--tests` name skipped every test. When
+  the client stops waiting (exit 75) it names both jobs: wait for each.
+
+  Without a drawing change it prints `DUE TODAY` and the commands for the comparisons that have not passed yet that day.
   It knows from the history: a job of `skate-integrator` in which the whole class passed with nothing skipped (a domain
   agent's branch is not the merged tree). The rest of `testGpu` runs only through the agents, class by class.
 - GPU time limit (TLG-175): the tests of an agent's `gpu` job hold the GPU for 10 minutes at most

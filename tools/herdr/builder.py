@@ -35,7 +35,9 @@ architecture.* rides along with a package run (the job still runs).
 
 Per-round GPU selection (TLG-128, TLG-175): `build.sh gpu --affected <base> [--list]` adds to --tests a fixed quick set,
 the @GpuTest classes changed since the merge base with <base> and, when that change touches drawing code, the full
-showcase comparisons (see affected_gpu); --list prints the selection without queueing a job.
+showcase comparisons (see affected_gpu); --list prints the selection without queueing a job. The classes with Vulkan tests
+run in a job of their own with SKATE_RHI=vulkan (TLG-177): without it they skip themselves. A gpu job fails when a class
+its --tests name skipped every test.
 
 Lint (TLG-95): `build.sh lint [--module M] [--baseline]` runs detekt (or detektBaseline) in every project, or in one,
 on the unit lane with --continue; the result lists the findings the log printed. `--module android` (TLG-111) lints
@@ -1130,6 +1132,8 @@ GPU_PICTURES = {
     "com.pafoid.skate.engine.render.renderer.SkinnedClothesGpuTest": (
         ENGINE_SRC + "render/renderer/Skin*.kt", ENGINE_SRC + "assets/data/models/MeshPart.kt", "assets/Models/james.glb"),
 }
+# A test class that skips tests unless SKATE_RHI=vulkan
+NEEDS_VULKAN = re.compile(r"\bassumeVulkan\b|\bRhiBackend\.VULKAN\b")
 CODE_EXTS = (".kt", ".java")
 TRIVIAL_LINE = re.compile(r"\s*(?:import\s|package\s|//|/\*|\*|$)")
 
@@ -1189,6 +1193,12 @@ def changed_since(worktree: Path, base: str) -> tuple[str, list[str], set[str]]:
     return mb, list(dict.fromkeys(files + untracked)), trivial
 
 
+def vulkan_classes(worktree: Path, gpu: dict[str, str]) -> set[str]:
+    """The classes of [gpu] (gpu_classes) with tests that need SKATE_RHI=vulkan."""
+    return {name for name, path in gpu.items()
+            if NEEDS_VULKAN.search((Path(worktree) / path).read_text(encoding="utf-8", errors="replace"))}
+
+
 def compared_today(root: Path) -> set[str]:
     """The classes of GPU_COMPARISONS that passed today in a job of the integrator, whose tree holds every branch."""
     return {c for e in read_history(root, time.strftime("%Y-%m-%d")) if e["requester"] == WIDE_GPU_OK
@@ -1217,7 +1227,7 @@ def affected_gpu(worktree: Path, base: str, compared: set[str] | tuple = ()) -> 
         if why:
             classes[name] = why
     return {"base": base, "merge_base": mb, "changed": len(changed), "trivial": len(trivial), "total": len(gpu),
-            "classes": classes,
+            "classes": classes, "vulkan": vulkan_classes(worktree, gpu),
             "due": [c for c in GPU_COMPARISONS if c in gpu and c not in classes and c not in compared]}
 
 
@@ -1225,12 +1235,12 @@ def format_affected(sel: dict) -> list[str]:
     lines = [f"affected: {len(sel['classes'])} of {sel['total']} GPU classes for {sel['changed']} changed files since "
              f"{sel['base']} (merge base {sel['merge_base'][:9]}; {sel['trivial']} more changed only imports or comments)"]
     for name, why in sel["classes"].items():
-        reason = "; ".join(why)
+        reason = "; ".join([*(["on Vulkan"] if name in sel["vulkan"] else []), *why])
         lines.append(f"  {name}: {reason if len(reason) <= 160 else reason[:157] + '...'}")
     if sel["due"]:
         # --rerun: on an unchanged tree Gradle would skip them as up to date, and nothing would be recorded
-        lines.append("  DUE TODAY: no drawing code changed, but the full comparison has not passed today: "
-                     "build.sh gpu --rerun " + " ".join(f"--tests {c}" for c in sel["due"]))
+        lines.append("  DUE TODAY: no drawing code changed, but the full comparison has not passed today. Run:")
+        lines += [f"    build.sh gpu {'--rhi vulkan ' if c in sel['vulkan'] else ''}--rerun --tests {c}" for c in sel["due"]]
     elif not any(c in sel["classes"] for c in GPU_COMPARISONS):
         lines.append("  no drawing code changed, and the full comparison already passed today")
     return lines
@@ -1889,6 +1899,21 @@ def compared(job: dict, done: list[dict]) -> list[str]:
             and not c["skipped"] and any(fnmatch.fnmatchcase(c["class"], p) for p in patterns)]
 
 
+def skipped_classes(job: dict, done: list[dict]) -> list[str]:
+    """The classes the job's --tests name in which every test skipped itself: the run says nothing about them."""
+    named = [t for t in job.get("tests") or [] if TEST_CLASS_NAMED.search(t)]
+    return [c["class"] for c in done if c["tests"] and c["skipped"] == c["tests"]
+            and any(pattern_matches(t, c["class"].split("$")[0]) for t in named)]
+
+
+def fail_skipped(result: dict, job: dict) -> None:
+    """Turns a passed gpu [result] into a failed one when skipped_classes() finds any."""
+    skipped = skipped_classes(job, result.get("gpu_classes") or []) if result["status"] == "passed" else []
+    if skipped:
+        note = f"nothing ran in {', '.join(skipped)}: every test skipped itself (Vulkan tests need --rhi vulkan)"
+        result.update(status="failed", exit=STATUS_EXIT["failed"], note="; ".join(n for n in (result["note"], note) if n))
+
+
 def windows_path(p: str) -> str:
     try:
         out = subprocess.run(["wslpath", "-w", p], capture_output=True, text=True, timeout=10).stdout.strip()
@@ -2535,6 +2560,8 @@ class Server:
             self.finish_joined(result, [job, *joined], failed, junit_classes(wt, started) if exists else set(), log_text,
                                tree_start)
             return
+        fail_skipped(result, job)
+        status, note = result["status"], result["note"]
         write_json(self.job_dir(job["id"]) / "result.json", result)
         self.keep_history(result, job, check_tree(result) if job.get("check") else tree_start)
         self.log(f"done   {job['id']}: {status}" + (f" ({note})" if note else ""))
@@ -2563,9 +2590,10 @@ class Server:
                 "joined_to": "" if job is jobs[0] else jobs[0]["id"],
                 "gpu_classes": [c for c in result["gpu_classes"] if any(
                     pattern_matches(p, c["class"].split("$")[0]) for ps in test_filters(job).values() for p in ps or ["*"])]}
+            fail_skipped(res, job)
             write_json(self.job_dir(job["id"]) / "result.json", res)
             self.keep_history(res, job, tree)
-            self.log(f"done   {job['id']}: {status} ({note})")
+            self.log(f"done   {job['id']}: {res['status']} ({res['note']})")
 
     def handle_cancels(self) -> None:
         for marker in (self.root / "cancel").glob("*"):
@@ -4244,7 +4272,7 @@ USAGE = """usage: tools/herdr/build.sh <verb> [options]
   gpu     --affected BASE [--list]   (TLG-128, TLG-175) the integrator's per-round check, build.sh gpu --affected master:
       a fixed quick set, the @GpuTest classes changed since the merge base with BASE and, when shaders, render passes,
       the RHI or a backend changed, the full showcase comparisons on GL ES and Vulkan; else it says whether those are
-      still due today. Prints each class with why it was picked; --list prints the selection and runs nothing
+      still due today. Classes with Vulkan tests run in a second job with --rhi vulkan (TLG-177). Prints each class with why it was picked; --list prints the selection and runs nothing
   compile [--module M]                                                   compileKotlin compileTestKotlin
   clean   [--module M]                                                   clean every JVM module, or only M (after stale classes)
   gamejar [--rerun]                                                      (TLG-173) packs the Windows, Linux and macOS
@@ -4482,7 +4510,11 @@ def client(argv: list[str], out=print) -> int:
     if top.returncode != 0:
         out("build.sh must run inside the repo or a worktree")
         return EXIT_USAGE
+    vulkan: list[str] = []
     if affected:
+        if rhi:
+            out("refused: --affected picks the backend of each class itself; leave --rhi out")
+            return EXIT_USAGE
         # TLG-128: the classes picked for the changes since <base> join any --tests given
         try:
             sel = affected_gpu(Path(top.stdout.strip()), affected, compared_today(root))
@@ -4494,6 +4526,8 @@ def client(argv: list[str], out=print) -> int:
         if list_only:
             return EXIT_OK
         tests = list(dict.fromkeys(tests + list(sel["classes"])))
+        vulkan = [t for t in tests if t in sel["vulkan"]]
+        tests = [t for t in tests if t not in vulkan]
     if changed:
         # TLG-133: checked before the request, so a skipped run needs no builder at all
         try:
@@ -4507,6 +4541,7 @@ def client(argv: list[str], out=print) -> int:
     try:
         req = build_request(verb, Path(top.stdout.strip()), module, tests, rerun, rhi, ci, profile, android, serial,
                             run, baseline, scenario, device_scenario)
+        more = [build_request(verb, Path(top.stdout.strip()), module, vulkan, rerun, "vulkan", ci, profile)] if vulkan else []
     except ValueError as e:
         out(f"refused: {e}. Agents never run raw Gradle tasks: open the editor or a game with build.sh run "
             "editor|game.")
@@ -4519,11 +4554,12 @@ def client(argv: list[str], out=print) -> int:
         out(note)
     if verb == "check":
         return run_check(root, req, wait_max, out)
-    return queue_request(root, req, wait_max, out)
+    return queue_request(root, req, wait_max, out, more=more)
 
 
-def queue_request(root: Path, req: dict, wait_max: float, out=print, before=None) -> int:
-    """Submits [req] to the running builder and waits for its result. [before] runs once the builder is known to take
+def queue_request(root: Path, req: dict, wait_max: float, out=print, before=None, more: list[dict] | tuple = ()) -> int:
+    """Submits [req], and [more] of the same kind, to the running builder and waits for the results: a failure of any
+    of them comes first, then "still running". [before] runs once the builder is known to take
     the request, right before it is queued; when it returns another code than EXIT_OK, nothing is queued."""
     if not server_alive(root):
         out("skate-builder is not running: report BLOCKED <task>: builder down (skate-lead restarts it with herd.sh)")
@@ -4539,9 +4575,12 @@ def queue_request(root: Path, req: dict, wait_max: float, out=print, before=None
     code = before() if before else EXIT_OK
     if code != EXIT_OK:
         return code
-    job_id = submit(root, req)
-    out(f"job {job_id} submitted")
-    return wait_for(root, job_id, wait_max, out)
+    deadline = time.time() + wait_max
+    ids = [submit(root, r) for r in (req, *more)]
+    for job_id in ids:
+        out(f"job {job_id} submitted")
+    codes = [wait_for(root, job_id, deadline - time.time(), out) for job_id in ids]
+    return next((c for c in codes if c not in (EXIT_OK, EXIT_RUNNING)), max(codes))
 
 
 def local_lint(verb: str, module: str, files: list[str], fix: bool, all_files: bool, base: str, baseline: bool,
