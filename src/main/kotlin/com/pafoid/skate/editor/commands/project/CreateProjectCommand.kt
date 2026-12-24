@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.commands.project
 
+import com.pafoid.skate.editor.commands.DropsRedo
 import com.pafoid.skate.editor.commands.ExecuteOnlyCommand
 import com.pafoid.skate.editor.commands.ReportsFailure
 import com.pafoid.skate.editor.project.NewProject
@@ -12,7 +13,7 @@ class CreateProjectCommand(
     private val projectManager: ProjectManager,
     private val preparedDir: File? = null,
     private val prepared: PreparedProject? = null,
-) : ExecuteOnlyCommand, ReportsFailure {
+) : ExecuteOnlyCommand, DropsRedo, ReportsFailure {
     override val errorTitleKey = "error.create_project.title"
 
     private var executeSucceeded = false
