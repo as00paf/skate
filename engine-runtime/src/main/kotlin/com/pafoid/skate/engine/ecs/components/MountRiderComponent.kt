@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.ecs.components
 
 import com.pafoid.skate.engine.gameplay.CameraPreset
 import com.pafoid.skate.engine.gameplay.MountRequest
+import com.pafoid.skate.engine.gameplay.SurfaceRide
 import kotlinx.serialization.Contextual
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -76,6 +77,10 @@ class MountRiderComponent(
     @Transient
     var sinkDepth: Float = 0f
 
+    /** How the ridden mount follows the slope under it. */
+    @Transient
+    val surface = SurfaceRide()
+
     val hoverHeight: Float get() = (rideHeight - sinkDepth.coerceAtLeast(0f)).coerceAtLeast(minOf(rideHeight, MIN_HOVER))
 
     val cameraPreset: CameraPreset?
@@ -94,6 +99,7 @@ class MountRiderComponent(
         mountFlickOffset.zero()
         mountFlickRotation.identity()
         sinkDepth = 0f
+        surface.release()
     }
 
     companion object {
