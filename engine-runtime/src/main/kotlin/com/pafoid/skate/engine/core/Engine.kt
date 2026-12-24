@@ -111,9 +111,7 @@ import com.pafoid.skate.engine.input.InputProvider
 import com.pafoid.skate.engine.input.InputScheme
 import com.pafoid.skate.engine.input.InputSchemeTracker
 import com.pafoid.skate.engine.net.LoopbackPredictionSystem
-import com.pafoid.skate.engine.net.online.OnlineJoinCodes
 import com.pafoid.skate.engine.net.session.NetSession
-import com.pafoid.skate.engine.net.session.NetWorld
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.platform.Platform
 import com.pafoid.skate.engine.platform.PlatformServices
@@ -137,7 +135,6 @@ import com.pafoid.skate.engine.scripting.runtime.SceneScriptSpawner
 import com.pafoid.skate.engine.scripting.runtime.ScriptControlServices
 import com.pafoid.skate.engine.scripting.runtime.ScriptFacadeEnv
 import com.pafoid.skate.engine.scripting.runtime.ScriptGameControls
-import com.pafoid.skate.engine.scripting.runtime.ScriptNetEntities
 import com.pafoid.skate.engine.scripting.runtime.ScriptPauseControl
 import com.pafoid.skate.engine.scripting.runtime.ScriptSaveData
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
@@ -533,24 +530,10 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
      * A run's online session (`ctx.net`) over [platform]: the host's scene loads go through the scripts' scene loading,
      * replicated prefabs spawn like `ctx.scene.spawn` into the current scene, and the local player's input is the
      * input system's. Join codes go through the project's online service when its Online settings configure one
-     * ([OnlineJoinCodes]), so `visibility = "code"` works without Steam. Pass it to `PlatformRuntime(net = ...)`, which
+     * (`OnlineJoinCodes`), so `visibility = "code"` works without Steam. Pass it to `PlatformRuntime(net = ...)`, which
      * steps it while the run lasts.
      */
-    fun newNetSession(platform: PlatformServices): NetSession {
-        val warn: (String) -> Unit = { logger.log(it, LogLevel.WARN) }
-        return NetSession(
-            platform,
-            NetWorld(
-                loadScene = { name, opened ->
-                    systemManager.getSystem<ScriptingSystem>()?.requestScene?.invoke(name, opened) ?: false
-                },
-                entities = ScriptNetEntities(scriptSpawner, { sceneManager.currentScene }, warn),
-                input = { systemManager.getSystem<InputSystem>()?.reader },
-            ),
-            joinCodes = OnlineJoinCodes.create(),
-            log = { logger.logGame("Online: $it", LogLevel.WARN) },
-        )
-    }
+    fun newNetSession(platform: PlatformServices): NetSession = onlineSession(this, platform)
 
     private fun initializeSystems() {
         val debugRenderer = if (headless) null else renderer.renderResources.renderers.debug
