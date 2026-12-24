@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.render.clouds.CloudLayerComponent
 import com.pafoid.skate.engine.render.clouds.CloudMarchSettings
 import com.pafoid.skate.engine.render.clouds.CloudTier
 import com.pafoid.skate.engine.render.clouds.CloudTiers
+import com.pafoid.skate.engine.render.post.PostProcessConfig
 import com.pafoid.skate.engine.render.renderer.passes.PostProcessQuality
 import imgui.ImGui
 
@@ -39,8 +40,8 @@ fun CloudLayerComponent.imgui(engine: Engine) {
 
 private fun CloudLayerComponent.activeTierRow(engine: Engine) {
     val strings = engine.stringManager
-    val passes = engine.renderer.renderResources.renderPasses
-    val tier = activeTierKey(passes.clouds.graphics(), passes.cloudMarch.available)
+    val march = engine.renderer.renderResources.renderPasses.cloudMarch
+    val tier = activeTierKey(PostProcessConfig.shared.quality, march.available)
     inspectorRow(strings, "clouds.activeTier", "$KEY.activeTier") {
         ImGui.pushTextWrapPos(0f)
         ImGui.textDisabled(strings.getString(tier))

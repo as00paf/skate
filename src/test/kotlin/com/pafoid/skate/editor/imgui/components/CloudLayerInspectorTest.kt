@@ -28,7 +28,6 @@ class CloudLayerInspectorTest {
         val engine = mockk<Engine>(relaxed = true) {
             every { stringManager } returns strings
             every { eventSystem } returns EventSystem()
-            every { renderer.renderResources.renderPasses.clouds.graphics } returns { PostProcessQuality.HIGH }
             every { renderer.renderResources.renderPasses.cloudMarch.available } returns true
         }
         val asserts = mutableListOf<String>()
@@ -38,7 +37,7 @@ class CloudLayerInspectorTest {
         }
 
         assertEquals(emptyList<String>(), asserts)
-        val expected = CloudSection.entries.flatMap { it.fields + "section.${it.key}" } + "activeTier.volumetric_half"
+        val expected = CloudSection.entries.flatMap { it.fields + "section.${it.key}" } + "activeTier"
         assertEquals(emptyList<String>(), expected.filterNot { "component.CloudLayerComponent.$it" in requested })
     }
 
