@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.assets.ai
 
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -25,7 +26,8 @@ class AiProfileTest {
 
     @Test
     fun NewerAndBrokenFiles_AreRefused() {
-        assertTrue("newer" in assertThrows<IOException> { AiProfile.decode("""{ "version": ${AiProfile.VERSION + 1} }""") }.message!!)
+        val error = assertThrows<IOException> { AiProfile.decode("""{ "version": ${AiProfile.VERSION + 1} }""") }
+        assertTrue("newer" in error.message.orFail())
         assertThrows<IOException> { AiProfile.decode("not json") }
         assertThrows<IOException> { AiProfile.decode("""{ "patrolMode": "TELEPORT" }""") }
     }

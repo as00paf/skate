@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.ui
 
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -39,7 +40,7 @@ class FullscreenOptionTest {
     }
 
     private fun displayRow(system: PauseMenuSystem): UIButtonComponent? =
-        PauseMenu.find(system.menu!!, PauseMenu.OPTION_PREFIX + FullscreenOption.OPTION_ID)
+        PauseMenu.find(system.menu.orFail(), PauseMenu.OPTION_PREFIX + FullscreenOption.OPTION_ID)
             ?.getComponent<UIButtonComponent>()
 
     @Test
@@ -47,17 +48,17 @@ class FullscreenOptionTest {
         val window = FakeWindow(fullscreen = true)
         val system = menu(window)
         assertEquals(emptyList<Boolean>(), window.calls, "scene load keeps the window as the launcher opened it")
-        val row = displayRow(system)!!
+        val row = displayRow(system).orFail()
         assertEquals("display.fullscreen", row.labelKey)
 
-        row.onClick!!()
+        row.onClick.orFail().invoke()
         assertFalse(window.fullscreen)
         assertEquals("display.windowed", row.labelKey)
         val reloaded = GameSettingsStore(store.file, LoggerService()).settings
         assertEquals("false", reloaded.options[FullscreenOption.OPTION_ID])
         assertFalse(FullscreenOption.saved(reloaded, projectDefault = true))
 
-        row.onClick!!()
+        row.onClick.orFail().invoke()
         assertTrue(window.fullscreen)
         assertEquals(listOf(false, true), window.calls)
         assertEquals("display.fullscreen", row.labelKey)
@@ -67,8 +68,8 @@ class FullscreenOptionTest {
     fun windowedProject_StartsOnWindowed() {
         val window = FakeWindow(fullscreen = false)
         val system = menu(window, projectDefault = false)
-        assertEquals("display.windowed", displayRow(system)!!.labelKey)
-        displayRow(system)!!.onClick!!()
+        assertEquals("display.windowed", displayRow(system).orFail().labelKey)
+        displayRow(system).orFail().onClick.orFail().invoke()
         assertEquals(listOf(true), window.calls)
     }
 
@@ -81,9 +82,9 @@ class FullscreenOptionTest {
         window.set(false)
         store.update { it.copy(options = it.options + (FullscreenOption.OPTION_ID to "false")) }
         system.update(0f)
-        assertEquals("display.windowed", displayRow(system)!!.labelKey)
+        assertEquals("display.windowed", displayRow(system).orFail().labelKey)
 
-        displayRow(system)!!.onClick!!()
+        displayRow(system).orFail().onClick.orFail().invoke()
         assertTrue(window.fullscreen, "the row toggles from the key's choice, not from a stale value")
     }
 

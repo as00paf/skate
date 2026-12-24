@@ -16,6 +16,7 @@ import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.RhiDevice
 import com.pafoid.skate.engine.render.ui.SdfFont
 import com.pafoid.skate.engine.ui.FontImportSettings
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertArrayEquals
@@ -94,7 +95,7 @@ class ExportedCookedTexturesAndFontsTest {
 
         val assets = AssetsManager(Serializer(paths), mockk<LoggerService>(relaxed = true))
         assets.assetsResolver.initialize(exported.atlas, exported.bin, exported.header)
-        assertEquals(16, assets.resolveTexture(texture)!!.width)
+        assertEquals(16, assets.resolveTexture(texture).orFail().width)
     }
 
     @Test
@@ -113,7 +114,7 @@ class ExportedCookedTexturesAndFontsTest {
 
         val assets = AssetsManager(Serializer(paths), mockk<LoggerService>(relaxed = true))
         assets.assetsResolver.initialize(exported.atlas, exported.bin, exported.header)
-        assertEquals(16, assets.resolveTexture(texture)!!.width)
+        assertEquals(16, assets.resolveTexture(texture).orFail().width)
     }
 
     @Test
@@ -128,7 +129,7 @@ class ExportedCookedTexturesAndFontsTest {
             RhiContext.device = device
             val assets = AssetsManager(Serializer(AssetPaths().apply { pack = resolver(exported) }), mockk<LoggerService>(relaxed = true))
             assets.assetsResolver.initialize(exported.atlas, exported.bin, exported.header)
-            assertEquals(16, assets.resolveTexture(texture)!!.width)
+            assertEquals(16, assets.resolveTexture(texture).orFail().width)
             val rhi = device.textures.single()
             assertEquals(expected, rhi.desc.blocks)
             assertEquals(rhi.desc.mipLevels, rhi.blockUploads.size)
@@ -144,9 +145,9 @@ class ExportedCookedTexturesAndFontsTest {
         project.deleteRecursively()
         val paths = AssetPaths().apply { pack = resolver(exported) }
 
-        val baked = CookedFonts.readFile(paths.localPath(font))!!
+        val baked = CookedFonts.readFile(paths.localPath(font)).orFail()
         assertArrayEquals(expected.distances, baked.distances)
         assertEquals(expected.glyphs.keys, baked.glyphs.keys)
-        assertArrayEquals(SdfFont.generate(null).distances, CookedFonts.readDefault(paths)!!.distances)
+        assertArrayEquals(SdfFont.generate(null).distances, CookedFonts.readDefault(paths).orFail().distances)
     }
 }

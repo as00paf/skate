@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.assets.pack
 
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -47,7 +48,7 @@ class PackIndexStatsTest {
     fun Threshold_IsFivePercentOfStartUp() {
         assertFalse(PackIndexStats(10, 1000, 5000, coldDecodeMs = 5.0, warmDecodeMs = 1.0, startupMs = 100.0).binaryAtlasPays)
         assertTrue(PackIndexStats(10, 1000, 5000, coldDecodeMs = 6.0, warmDecodeMs = 1.0, startupMs = 100.0).binaryAtlasPays)
-        assertEquals(0.06, PackIndexStats(10, 1000, 5000, 6.0, 1.0, 100.0).startupShare!!, 1e-9)
+        assertEquals(0.06, PackIndexStats(10, 1000, 5000, 6.0, 1.0, 100.0).startupShare.orFail(), 1e-9)
     }
 
     @Test

@@ -3,11 +3,11 @@ package com.pafoid.skate.engine.render.rhi.vulkan
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.EngineStats
 import com.pafoid.skate.engine.render.rhi.opengl.OpenGlDevice
 import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness.Companion.SHOWCASE
 import com.pafoid.skate.engine.render.terrain.TerrainDebug
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.terrain.surface.SurfaceQueries
 import com.pafoid.skate.engine.terrain.surface.TrailStampKind
 import com.pafoid.skate.templates.showcase.FeatureShowcase
@@ -32,10 +32,10 @@ class VulkanSurfaceTrailParityGpuTest {
 
     private fun Engine.hills() = checkNotNull(sceneManager.currentScene?.findFirstByName(FeatureShowcase.TERRAIN)) { "no Hills" }
 
-    private fun Engine.hillsPosition(): Vector3f = hills().getComponent<Transform>()!!.worldMatrix.getTranslation(Vector3f())
+    private fun Engine.hillsPosition(): Vector3f = hills().requireComponent<Transform>().worldMatrix.getTranslation(Vector3f())
 
     private fun Engine.settle() {
-        val t = hills().getComponent<TerrainComponent>()!!
+        val t = hills().requireComponent<TerrainComponent>()
         var stable = 0
         var last: Any? = null
         var frames = 0
@@ -54,7 +54,8 @@ class VulkanSurfaceTrailParityGpuTest {
 
     private fun Engine.closeUp(fromFar: Boolean = false) {
         val p = hillsPosition()
-        val field = checkNotNull(hills().getComponent<TerrainComponent>()!!.runtime.heightField) { "the Hills never built" }
+        val runtime = hills().requireComponent<TerrainComponent>().runtime
+        val field = checkNotNull(runtime.heightField) { "the Hills never built" }
         if (!fromFar) {
             val ground = field.heightAt(0f, -6f) + p.y
             look(Vector3f(p.x + 0.7f, ground + 1.4f, p.z - 6f), Vector3f(p.x, ground - 0.4f, p.z + 4f))
@@ -65,14 +66,14 @@ class VulkanSurfaceTrailParityGpuTest {
     }
 
     private fun Engine.record() {
-        val t = hills().getComponent<TerrainComponent>()!!
+        val t = hills().requireComponent<TerrainComponent>()
         states += listOf(t.runtime.trails.tileCount.toLong(), uploaded, EngineStats.terrainTriangles.get().toLong())
         uploaded = 0
     }
 
     private val views = listOf(
         ParityView("trails-shading", SHOWCASE, colour) { e ->
-            val hills = e.hills().getComponent<TerrainComponent>()!!
+            val hills = e.hills().requireComponent<TerrainComponent>()
             var frames = 0
             while (hills.runtime.heightField == null && frames++ < 600) e.update(1f / 60f)
             hills.layers.replaceAll { it.copy(surface = "snow") }

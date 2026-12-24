@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.CameraFocusTarget
 import com.pafoid.skate.engine.ecs.components.ParticleEmitter
 import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
+import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.ParticleSystem
 import com.pafoid.skate.engine.getAllComponents
 import com.pafoid.skate.engine.getComponent
@@ -14,6 +15,7 @@ import com.pafoid.skate.engine.render.rhi.IntRect
 import com.pafoid.skate.engine.render.rhi.PixelFormat
 import com.pafoid.skate.engine.render.rhi.RhiDevice
 import com.pafoid.skate.engine.render.rhi.opengl.OpenGlDevice
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.ui.PauseMenu
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
@@ -24,6 +26,7 @@ import com.pafoid.skate.engine.ui.UiScaleMode
 import com.pafoid.skate.templates.createWithShowcase
 import com.pafoid.skate.templates.showcase.FeatureShowcase
 import com.pafoid.skate.testing.GpuTest
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.joml.Vector4f
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -56,7 +59,7 @@ class VulkanOverlayParityGpuTest {
         View("ui-showcase", setOf(UI)) { it.focus(FeatureShowcase.overviewTarget()) },
         View("ui-pause-menu", setOf(UI)) { e ->
             e.focus(FeatureShowcase.overviewTarget())
-            e.scene().addChild(PauseMenu.create().also { it.getComponent<UICanvasComponent>()!!.visible = true })
+            e.scene().addChild(PauseMenu.create().also { it.requireComponent<UICanvasComponent>().visible = true })
         },
         View("ui-scissor-list", setOf(UI)) { e ->
             e.focus(FeatureShowcase.overviewTarget())
@@ -67,8 +70,8 @@ class VulkanOverlayParityGpuTest {
             e.simulateParticles()
         },
         View("particles-close", setOf(PARTICLES)) { e ->
-            val fire = e.scene().findFirstByName("[Particles] Fire")!!
-            val at = fire.getComponent<com.pafoid.skate.engine.ecs.components.Transform>()!!.worldMatrix.getTranslation(Vector3f())
+            val fire = e.scene().findFirstByName("[Particles] Fire").orFail()
+            val at = fire.requireComponent<Transform>().worldMatrix.getTranslation(Vector3f())
             e.look(Vector3f(at).add(0.8f, 1.2f, 2.4f), Vector3f(at).add(0f, 0.9f, 0f))
             e.simulateParticles()
         },

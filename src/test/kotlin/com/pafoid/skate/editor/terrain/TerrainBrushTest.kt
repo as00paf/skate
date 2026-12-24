@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.TerrainStreaming
 import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.engine.terrain.TerrainRuntime
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -22,10 +23,10 @@ class TerrainBrushTest {
         }
 
     private fun assertSeamsClosed(runtime: TerrainRuntime) {
-        val layout = runtime.layout!!
+        val layout = runtime.layout.orFail()
         val n = layout.chunksPerSide * layout.chunkQuads
         for (gz in 0..n) for (gx in 0..n) {
-            val owner = TerrainBrush.heightAt(runtime, gx, gz)!!
+            val owner = TerrainBrush.heightAt(runtime, gx, gz).orFail()
             TerrainBrush.forEachCopy(runtime, gx, gz, ownOnly = false) { chunk, i, j ->
                 assertEquals(owner, chunk.height(i, j), 0f, "sample ($gx, $gz) in chunk (${chunk.cx}, ${chunk.cz})")
             }
@@ -44,16 +45,18 @@ class TerrainBrushTest {
     @Test
     fun Raycast_HitsTheGroundUnderTheCursor_AndMissesOutside() {
         val t = built(TerrainPreset.ROLLING_HILLS)
-        val runtime = t.runtime
-        val hit = TerrainBrush.raycast(runtime.heightField!!, runtime.layout!!, Vector3f(3f, 40f, -2f), Vector3f(0f, -1f, 0f))
+        val field = t.runtime.heightField.orFail()
+        val layout = t.runtime.layout.orFail()
+        val hit = TerrainBrush.raycast(field, layout, Vector3f(3f, 40f, -2f), Vector3f(0f, -1f, 0f))
         assertNotNull(hit)
-        assertEquals(3f, hit!!.x, 1e-3f); assertEquals(-2f, hit.z, 1e-3f)
-        assertEquals(runtime.heightField!!.heightAt(3f, -2f), hit.y, 1e-3f)
+        assertEquals(3f, hit.orFail().x, 1e-3f); assertEquals(-2f, hit.z, 1e-3f)
+        assertEquals(field.heightAt(3f, -2f), hit.y, 1e-3f)
         val o = Vector3f(-30f, 20f, 0f); val d = Vector3f(1f, -0.6f, 0.1f)
-        val slanted = TerrainBrush.raycast(runtime.heightField!!, runtime.layout!!, o, d)!!
-        assertEquals(runtime.heightField!!.heightAt(slanted.x, slanted.z), slanted.y, 0.02f)
-        assertNull(TerrainBrush.raycast(runtime.heightField!!, runtime.layout!!, Vector3f(100f, 40f, 0f), Vector3f(0f, -1f, 0f)), "outside the terrain")
-        assertNull(TerrainBrush.raycast(runtime.heightField!!, runtime.layout!!, Vector3f(0f, 40f, 0f), Vector3f(0f, 1f, 0f)), "pointing up")
+        val slanted = TerrainBrush.raycast(field, layout, o, d).orFail()
+        assertEquals(field.heightAt(slanted.x, slanted.z), slanted.y, 0.02f)
+        val outside = TerrainBrush.raycast(field, layout, Vector3f(100f, 40f, 0f), Vector3f(0f, -1f, 0f))
+        assertNull(outside, "outside the terrain")
+        assertNull(TerrainBrush.raycast(field, layout, Vector3f(0f, 40f, 0f), Vector3f(0f, 1f, 0f)), "pointing up")
     }
 
     @Test
@@ -63,9 +66,9 @@ class TerrainBrushTest {
         // (0, 0) is the corner shared by four chunks
         val changed = TerrainBrush.sculpt(t.runtime, TerrainTool.RAISE, 0f, 0f, 3f, 2f, 0.5f, 0f, r)
         assertTrue(changed > 0)
-        assertEquals(1f, t.runtime.heightField!!.heightAt(0f, 0f), 1e-5f, "strength × dt × falloff(0) = 1 m")
-        assertTrue(t.runtime.heightField!!.heightAt(2f, 0f) in 0.01f..0.99f, "falls off towards the edge")
-        assertEquals(0f, t.runtime.heightField!!.heightAt(5f, 0f), 0f, "nothing outside the radius")
+        assertEquals(1f, t.runtime.heightField.orFail().heightAt(0f, 0f), 1e-5f, "strength × dt × falloff(0) = 1 m")
+        assertTrue(t.runtime.heightField.orFail().heightAt(2f, 0f) in 0.01f..0.99f, "falls off towards the edge")
+        assertEquals(0f, t.runtime.heightField.orFail().heightAt(5f, 0f), 0f, "nothing outside the radius")
         assertSeamsClosed(t.runtime)
         assertTrue(r.before.size >= 4)
         assertTrue(r.before.values.all { snap -> snap.heights.all { it == 0f } }, "snapshots are taken before the first write")
@@ -77,15 +80,15 @@ class TerrainBrushTest {
         val rt = t.runtime
         val r = TerrainEditRecorder()
         TerrainBrush.sculpt(rt, TerrainTool.LOWER, 4f, 4f, 2f, 1f, 1f, 0f, r)
-        assertEquals(-1f, rt.heightField!!.heightAt(4f, 4f), 1e-5f)
+        assertEquals(-1f, rt.heightField.orFail().heightAt(4f, 4f), 1e-5f)
 
         TerrainBrush.sculpt(rt, TerrainTool.FLATTEN, 4f, 4f, 2f, 10f, 1f, 0f, r)
-        assertEquals(0f, rt.heightField!!.heightAt(4f, 4f), 1e-5f)
+        assertEquals(0f, rt.heightField.orFail().heightAt(4f, 4f), 1e-5f)
 
         TerrainBrush.sculpt(rt, TerrainTool.RAISE, -6f, -6f, 1.2f, 4f, 1f, 0f, r)
-        val spike = rt.heightField!!.heightAt(-6f, -6f)
+        val spike = rt.heightField.orFail().heightAt(-6f, -6f)
         TerrainBrush.sculpt(rt, TerrainTool.SMOOTH, -6f, -6f, 3f, 1f, 1f, 0f, r)
-        assertTrue(rt.heightField!!.heightAt(-6f, -6f) < spike)
+        assertTrue(rt.heightField.orFail().heightAt(-6f, -6f) < spike)
         assertSeamsClosed(rt)
     }
 
@@ -98,11 +101,11 @@ class TerrainBrushTest {
         assertTrue(changed > 0)
         // Global sample (16, 16) (local 0, 0) is own sample (8, 8) of chunk (1, 1) and (0, 0) of chunk (2, 2)
         val n = 9
-        assertEquals(2.toByte(), rt.chunk(1, 1)!!.paintedBiomeIds!![8 * n + 8])
-        assertEquals(2.toByte(), rt.chunk(2, 2)!!.paintedBiomeIds!![0])
-        val far = rt.chunk(0, 0)!!
+        assertEquals(2.toByte(), rt.chunk(1, 1).orFail().paintedBiomeIds.orFail()[8 * n + 8])
+        assertEquals(2.toByte(), rt.chunk(2, 2).orFail().paintedBiomeIds.orFail()[0])
+        val far = rt.chunk(0, 0).orFail()
         assertNull(far.paintedBiomeIds, "untouched chunks are not seeded")
-        val c = rt.chunk(1, 1)!!
+        val c = rt.chunk(1, 1).orFail()
         val seeded = TerrainBrush.seedPainted(c.also { it.paintedBiomeIds = null })
         assertEquals(c.biomeIds?.size ?: (n * n), seeded.size)
     }
@@ -122,7 +125,10 @@ class TerrainBrushTest {
         TerrainBrush.restore(rt, r.before)
         assertTrue(rt.version > v, "restore recomputes derived data (markEdited)")
         for (chunk in rt.chunks) assertArrayEquals(original.getValue(chunk.cx to chunk.cz), chunk.heights, "undo restores (${chunk.cx}, ${chunk.cz})")
-        assertTrue(r.before.keys.all { rt.chunk(it.first, it.second)!!.paintedBiomeIds == null }, "painted ids undone")
+        assertTrue(
+            r.before.keys.all { rt.chunk(it.first, it.second).orFail().paintedBiomeIds == null },
+            "painted ids undone",
+        )
 
         TerrainBrush.restore(rt, after)
         for (chunk in rt.chunks) assertArrayEquals(edited.getValue(chunk.cx to chunk.cz), chunk.heights, "redo restores (${chunk.cx}, ${chunk.cz})")

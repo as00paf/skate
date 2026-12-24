@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
 import com.pafoid.skate.engine.render.rhi.Filter
 import com.pafoid.skate.engine.render.rhi.SamplerDesc
 import com.pafoid.skate.engine.render.rhi.Wrap
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -46,8 +47,8 @@ class TextureImportSettingsTest {
         AssetMeta.write(png, pixelArt.applyTo(meta))
 
         assertEquals(pixelArt, TextureImportSettings.read(png))
-        assertEquals(meta.guid, AssetMeta.read(png)!!.guid)
-        assertEquals("Textures/a.png", AssetMeta.read(png)!!.settings["engine.source"])
+        assertEquals(meta.guid, AssetMeta.read(png).orFail().guid)
+        assertEquals("Textures/a.png", AssetMeta.read(png).orFail().settings["engine.source"])
     }
 
     @Test

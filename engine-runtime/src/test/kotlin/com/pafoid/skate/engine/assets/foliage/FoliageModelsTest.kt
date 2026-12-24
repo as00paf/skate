@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.assets.foliage
 import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -22,17 +23,22 @@ class FoliageModelsTest {
     private fun import(reference: String): Imported {
         val file = EngineDefaultResolver().resolve(reference)
         assertNotNull(file, reference)
-        val scene = aiImportFile(file!!.path, AssimpLoader.IMPORT_FLAGS) ?: error("Assimp cannot read $reference")
+        val scene = aiImportFile(file.orFail().path, AssimpLoader.IMPORT_FLAGS)
+            ?: error("Assimp cannot read $reference")
         try {
             var triangles = 0
             var colored = true
             var trunkStill = true
             var leavesFlutter = true
             val materials = List(scene.mNumMaterials()) { i ->
-                AIString.calloc().use { name -> aiGetMaterialString(AIMaterial.create(scene.mMaterials()!!.get(i)), AI_MATKEY_NAME, 0, 0, name); name.dataString() }
+                val material = AIMaterial.create(scene.mMaterials().orFail().get(i))
+                AIString.calloc().use { name ->
+                    aiGetMaterialString(material, AI_MATKEY_NAME, 0, 0, name)
+                    name.dataString()
+                }
             }
             for (m in 0 until scene.mNumMeshes()) {
-                val mesh = AIMesh.create(scene.mMeshes()!!.get(m))
+                val mesh = AIMesh.create(scene.mMeshes().orFail().get(m))
                 triangles += mesh.mNumFaces()
                 val colors = mesh.mColors(0)
                 if (colors == null) { colored = false; continue }

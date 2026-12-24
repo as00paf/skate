@@ -13,6 +13,7 @@ import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.input.ProjectActions
 import com.pafoid.skate.engine.input.RebindResult
 import com.pafoid.skate.engine.input.UiNavigationActions
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -45,7 +46,7 @@ class EditProjectActionsCommandTest {
 
         assertTrue(c.wasSuccessful())
         assertEquals(path, mappings.actionsPath)
-        assertEquals(listOf("fire"), ProjectActionSet.fromJson(files[path]!!).actions.map { it.id })
+        assertEquals(listOf("fire"), ProjectActionSet.fromJson(files[path].orFail()).actions.map { it.id })
         assertEquals(listOf(ActionBinding.Key(70)), map.bindings("fire"))
 
         c.undo()
@@ -61,11 +62,11 @@ class EditProjectActionsCommandTest {
         cmd(ProjectActionSet(actions = listOf(fire))).execute()
         val rename = cmd(actions.current.withAction(fire.copy(name = "Shoot")))
         rename.execute()
-        assertEquals("Shoot", ProjectActionSet.fromJson(files[path]!!).action("fire")!!.name)
+        assertEquals("Shoot", ProjectActionSet.fromJson(files[path].orFail()).action("fire").orFail().name)
 
         rename.undo()
-        assertEquals("Fire", ProjectActionSet.fromJson(files[path]!!).action("fire")!!.name)
-        assertEquals("Fire", map.definition("fire")!!.displayName)
+        assertEquals("Fire", ProjectActionSet.fromJson(files[path].orFail()).action("fire").orFail().name)
+        assertEquals("Fire", map.definition("fire").orFail().displayName)
     }
 
     @Test
@@ -75,7 +76,7 @@ class EditProjectActionsCommandTest {
         c.execute()
 
         assertFalse(c.wasSuccessful())
-        assertTrue(c.getFailureReason()!!.contains("disk full"))
+        assertTrue(c.getFailureReason().orFail().contains("disk full"))
         assertNull(mappings.actionsPath)
         assertNull(map.definition("fire"))
         assertTrue(files.isEmpty())
@@ -91,10 +92,15 @@ class EditProjectActionsCommandTest {
     @Test
     fun Bake_RebindOfProjectActionEditsItsDefaultsNotAnOverride() {
         cmd(ProjectActionSet(actions = listOf(fire))).execute()
-        val baked = EditProjectActionsCommand.bake(map, actions.current, "Default", BindingOperation.Rebind("fire", 0, ActionBinding.Key(71)))!!
+        val baked = EditProjectActionsCommand.bake(
+            map,
+            actions.current,
+            "Default",
+            BindingOperation.Rebind("fire", 0, ActionBinding.Key(71)),
+        ).orFail()
         assertEquals(RebindResult.Success, baked.result)
-        assertEquals(listOf(ActionBinding.Key(71)), baked.set.action("fire")!!.defaults)
-        assertFalse("fire" in baked.profile!!.overrides)
+        assertEquals(listOf(ActionBinding.Key(71)), baked.set.action("fire").orFail().defaults)
+        assertFalse("fire" in baked.profile.orFail().overrides)
 
         val c = cmd(baked.set, baked.profile)
         c.execute()
@@ -110,9 +116,9 @@ class EditProjectActionsCommandTest {
         val jumpKey = map.bindings(CharacterActions.JUMP).first { it is ActionBinding.Key }
         val baked = EditProjectActionsCommand.bake(
             map, actions.current, "Default", BindingOperation.Rebind("fire", 0, jumpKey, ConflictResolution.SWAP),
-        )!!
-        assertEquals(listOf(jumpKey), baked.set.action("fire")!!.defaults)
-        assertTrue(ActionBinding.Key(70) in baked.profile!!.overrides[CharacterActions.JUMP]!!)
+        ).orFail()
+        assertEquals(listOf(jumpKey), baked.set.action("fire").orFail().defaults)
+        assertTrue(ActionBinding.Key(70) in baked.profile.orFail().overrides.getValue(CharacterActions.JUMP))
     }
 
     @Test
@@ -125,7 +131,12 @@ class EditProjectActionsCommandTest {
     fun Bake_RejectedConflictOnProjectActionIsReported() {
         cmd(ProjectActionSet(actions = listOf(fire))).execute()
         val jumpKey = map.bindings(CharacterActions.JUMP).first { it is ActionBinding.Key }
-        val baked = EditProjectActionsCommand.bake(map, actions.current, "Default", BindingOperation.Rebind("fire", 0, jumpKey))!!
+        val baked = EditProjectActionsCommand.bake(
+            map,
+            actions.current,
+            "Default",
+            BindingOperation.Rebind("fire", 0, jumpKey),
+        ).orFail()
         assertTrue(baked.result is RebindResult.Conflict)
     }
 }

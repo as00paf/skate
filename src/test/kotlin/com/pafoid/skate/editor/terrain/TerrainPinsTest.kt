@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.engine.terrain.streaming.ChunkStreamingPlanner
 import com.pafoid.skate.engine.terrain.streaming.Focus
 import com.pafoid.skate.engine.terrain.streaming.StreamingRings
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -26,7 +27,7 @@ class TerrainPinsTest {
         return t
     }
 
-    private fun index(t: TerrainComponent, cx: Int, cz: Int) = cz * t.runtime.layout!!.chunksPerSide + cx
+    private fun index(t: TerrainComponent, cx: Int, cz: Int) = cz * t.runtime.layout.orFail().chunksPerSide + cx
 
     @Test
     fun AStroke_PinsTheChunksItTouches_AsItTouchesThem() {
@@ -60,7 +61,7 @@ class TerrainPinsTest {
     @Test
     fun PinnedChunks_AreNeverEvicted_ByTheStreamingPlanner() {
         val t = terrain(streamed = true)
-        val layout = t.runtime.layout!!
+        val layout = t.runtime.layout.orFail()
         TerrainPins.pin(t.runtime, listOf(3 to 3))
         val planner = ChunkStreamingPlanner(layout)
         val resident = BooleanArray(layout.chunkCount) { true }
@@ -89,7 +90,10 @@ class TerrainPinsTest {
         assertTrue(t.runtime.pinned.isEmpty())
 
         pinned()
-        TerrainSettingsSave(stored = { null }, save = { TerrainPins.unpin(it.runtime) }).saveChanged(t.gameObject!!)
+        TerrainSettingsSave(
+            stored = { null },
+            save = { TerrainPins.unpin(it.runtime) },
+        ).saveChanged(t.gameObject.orFail())
         assertTrue(t.runtime.pinned.isEmpty(), "saving the scene saves the changed asset")
     }
 
@@ -114,13 +118,13 @@ class TerrainPinsTest {
         val rings = StreamingRings(physics = 16f, detail = 512f)
         assertNull(TerrainPins.note(t.runtime, rings, budgetBytes = 1L shl 40, bytesPerChunk = 1000), "fits, nothing pinned")
 
-        val reduced = TerrainPins.note(t.runtime, rings, budgetBytes = 100_000, bytesPerChunk = 1000)!!
+        val reduced = TerrainPins.note(t.runtime, rings, budgetBytes = 100_000, bytesPerChunk = 1000).orFail()
         assertTrue(reduced.detailReduced)
         assertTrue(reduced.fittedDetail < 512f)
         assertFalse(reduced.suggestSave)
 
         TerrainPins.pin(t.runtime, listOf(0 to 0, 1 to 1))
-        val pinned = TerrainPins.note(t.runtime, rings, budgetBytes = 1L shl 40, bytesPerChunk = 1000)!!
+        val pinned = TerrainPins.note(t.runtime, rings, budgetBytes = 1L shl 40, bytesPerChunk = 1000).orFail()
         assertFalse(pinned.detailReduced)
         assertTrue(pinned.suggestSave)
         assertEquals(2, pinned.pinnedChunks)

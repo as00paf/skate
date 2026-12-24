@@ -23,6 +23,7 @@ import com.pafoid.skate.engine.utils.GameJarSearch
 import com.pafoid.skate.templates.EmptyTemplate
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.ProjectCreator
+import com.pafoid.skate.testing.orFail
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -77,11 +78,14 @@ class LifecycleOpsTest {
     @Test
     fun CreateOpenClose_SwitchTheSessionsProject() {
         val created = ok(ProjectLifecycleOps.create, "name" to "Second", "folder" to dir.path, "template" to EmptyTemplate.ID, "copyEngineDefaults" to false)
-        assertEquals("Second", created["name"]!!.jsonPrimitive.content)
+        assertEquals("Second", created.getValue("name").jsonPrimitive.content)
         assertEquals("Second", session.project.name)
         assertTrue(File(dir, "Second").isDirectory)
 
-        assertEquals("First", ok(ProjectLifecycleOps.open, "path" to projectFile.parentFile.path)["name"]!!.jsonPrimitive.content)
+        assertEquals(
+            "First",
+            ok(ProjectLifecycleOps.open, "path" to projectFile.parentFile.path).getValue("name").jsonPrimitive.content,
+        )
         assertEquals(projectFile.absoluteFile, session.projectFile)
 
         ok(ProjectLifecycleOps.close)
@@ -163,7 +167,7 @@ class LifecycleOpsTest {
         } finally {
             project.physicsBackend = PhysicsBackend.BULLET
         }
-        val warnings = result["warnings"]!!.jsonArray.map { it.jsonPrimitive.content }
+        val warnings = result.getValue("warnings").jsonArray.map { it.jsonPrimitive.content }
         val jolt = "Jolt physics is selected. The game falls back to Bullet if Jolt can't load."
         assertTrue(jolt in warnings, "$warnings")
         assertTrue(warnings.none { "ExportNotice" in it || "lbl.export" in it }, "$warnings")
@@ -175,7 +179,10 @@ class LifecycleOpsTest {
         val result = ok(ExportOps.export, "target" to "PACK_ONLY", "outputDir" to "RelativeBuild")
         val out = File(projectDir, "RelativeBuild")
         assertTrue(File(out, "game.bin").isFile, "$result")
-        assertEquals(out.normalize().absolutePath, File(result["outputDir"]!!.jsonPrimitive.content).absolutePath)
+        assertEquals(
+            out.normalize().absolutePath,
+            File(result.getValue("outputDir").jsonPrimitive.content).absolutePath,
+        )
     }
 
     @Test
@@ -201,8 +208,8 @@ class LifecycleOpsTest {
 
         assertTrue(result is OpResult.Ok, "$result")
         val apk = File(out, "First.apk")
-        assertEquals(apk.path, (result as OpResult.Ok).data.jsonObject["apk"]!!.jsonPrimitive.content)
-        assertEquals(apk, finished!!.launcher)
+        assertEquals(apk.path, (result as OpResult.Ok).data.jsonObject.getValue("apk").jsonPrimitive.content)
+        assertEquals(apk, finished.orFail().launcher)
         assertEquals(listOf(ExportStep.ASSEMBLING_APK, ExportStep.DONE), steps.takeLast(2), "the pack's DONE waits for the APK")
         assertEquals(1, steps.count { it == ExportStep.DONE })
     }
@@ -216,8 +223,8 @@ class LifecycleOpsTest {
         )
         var finished: ExportResult? = null
         val failure = assertThrows<OpFailure> { ExportOps.export.run(session, args.copy(onResult = { finished = it })) }
-        assertTrue(failure.message!!.contains("ANDROID_SDK_MISSING"), failure.message)
-        assertEquals(ExportFailure.ANDROID_FAILED, finished!!.failure)
+        assertTrue(failure.message.orFail().contains("ANDROID_SDK_MISSING"), failure.message)
+        assertEquals(ExportFailure.ANDROID_FAILED, finished.orFail().failure)
     }
 
     /** Runs the real d8, zipalign and apksigner where the SDK, the player template and the debug keystore are installed. */
@@ -228,8 +235,8 @@ class LifecycleOpsTest {
         assumeTrue(sdk != null && template != null && ApkSigning.debugKeystore().isFile, "needs the Android SDK, the player template and the debug keystore")
         val out = File(dir, "ExportAndroidReal")
         val data = ok(ExportOps.export, "target" to "ANDROID", "outputDir" to out.path)
-        val apk = File(data["apk"]!!.jsonPrimitive.content)
-        assertTrue(apk.isFile && apk.length() > template!!.length() / 2, "$data")
+        val apk = File(data.getValue("apk").jsonPrimitive.content)
+        assertTrue(apk.isFile && apk.length() > template.orFail().length() / 2, "$data")
         java.util.zip.ZipFile(apk).use { zip ->
             val pack = zip.getEntry("assets/game.bin")
             assertEquals(java.util.zip.ZipEntry.STORED, pack.method, "the player reads the pack in place")
@@ -263,14 +270,17 @@ class LifecycleOpsTest {
         try {
             var refused: ExportResult? = null
             val failure = assertThrows<OpFailure> { ExportOps.export.run(session, args.copy(onResult = { refused = it })) }
-            assertTrue(failure.message!!.contains("debug keystore"), failure.message)
-            assertEquals(ExportFailure.ANDROID_FAILED, refused!!.failure)
+            assertTrue(failure.message.orFail().contains("debug keystore"), failure.message)
+            assertEquals(ExportFailure.ANDROID_FAILED, refused.orFail().failure)
             assertTrue(aliases.isEmpty())
 
             session.project.android = AndroidSettings(keystorePath = keystore.path, keyAlias = "upload")
             val result = ExportOps.export.run(session, args.copy(keystorePasswords = KeystorePasswords("secret".toCharArray())))
             assertTrue(result is OpResult.Ok, "$result")
-            assertEquals(File(out, "First.aab").path, (result as OpResult.Ok).data.jsonObject["bundle"]!!.jsonPrimitive.content)
+            assertEquals(
+                File(out, "First.aab").path,
+                (result as OpResult.Ok).data.jsonObject.getValue("bundle").jsonPrimitive.content,
+            )
             assertEquals(listOf("upload"), aliases)
         } finally {
             session.project.android = before
@@ -316,7 +326,7 @@ class LifecycleOpsTest {
                 androidFormat = AndroidFormat.AAB,
             )
             val result = ExportOps.export.run(session, args)
-            val aab = File(((result as OpResult.Ok).data.jsonObject["bundle"]!!.jsonPrimitive.content))
+            val aab = File(((result as OpResult.Ok).data.jsonObject.getValue("bundle").jsonPrimitive.content))
             java.util.zip.ZipFile(aab).use { zip ->
                 assertTrue(zip.getEntry("base/manifest/AndroidManifest.xml") != null)
                 assertTrue(zip.getEntry("base/assets/game.bin") != null)
@@ -340,7 +350,10 @@ class LifecycleOpsTest {
         val result = ExportOps.installAndroid.run(session, args)
         assertTrue(result is OpResult.Ok, "$result")
         assertEquals(listOf("-s", "emulator-5554", "install", "-r", apk.path), commands.single().drop(1))
-        assertEquals("com.skate.first", (result as OpResult.Ok).data.jsonObject["packageId"]!!.jsonPrimitive.content)
+        assertEquals(
+            "com.skate.first",
+            (result as OpResult.Ok).data.jsonObject.getValue("packageId").jsonPrimitive.content,
+        )
 
         val noApk = failed(ExportOps.installAndroid, "apk" to File(dir, "none.apk").path, "androidSdk" to sdk.path)
         assertTrue(noApk.contains("none.apk"), noApk)

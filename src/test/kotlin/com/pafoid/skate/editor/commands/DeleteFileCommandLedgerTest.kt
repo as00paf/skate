@@ -13,6 +13,7 @@ import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.attribution.AttributionLedger
 import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.core.LoggerService
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -41,15 +42,15 @@ class DeleteFileCommandLedgerTest {
     }
 
     private fun entry() = AttributionLedger.load(project).find("polyhaven", "WoodenTable_01")
-    private fun id(name: String) = AssetMeta.read(File(folder, name))!!.guid.value
+    private fun id(name: String) = AssetMeta.read(File(folder, name)).orFail().guid.value
 
     @Test
     fun DeleteStoreFile_RemovesItsIdFromTheLedgerAndUndoRestores() {
-        val before = entry()!!
+        val before = entry().orFail()
         val command = DeleteFileCommand(File(folder, "a.gltf").absolutePath, logger, registry)
         command.execute()
         assertTrue(command.wasSuccessful())
-        assertEquals(listOf(id("a.bin")), entry()!!.assetIds)
+        assertEquals(listOf(id("a.bin")), entry().orFail().assetIds)
         command.undo()
         assertTrue(File(folder, "a.gltf").isFile)
         assertEquals(before, entry())
@@ -57,7 +58,7 @@ class DeleteFileCommandLedgerTest {
 
     @Test
     fun DeleteStoreFolder_DropsTheEntryAndUndoRestoresIt() {
-        val before = entry()!!
+        val before = entry().orFail()
         val command = DeleteFileCommand(folder.absolutePath, logger, registry)
         command.execute()
         assertFalse(folder.exists())
@@ -95,6 +96,6 @@ class DeleteFileCommandLedgerTest {
         assertEquals(1, touched.size)
         assertTrue(id in touched.single().assetIds)
         AttributionLedger.restoreEntries(project, touched)
-        assertTrue(id in entry()!!.assetIds)
+        assertTrue(id in entry().orFail().assetIds)
     }
 }

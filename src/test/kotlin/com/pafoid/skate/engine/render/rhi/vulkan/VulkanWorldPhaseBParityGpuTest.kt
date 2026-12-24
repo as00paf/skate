@@ -14,6 +14,7 @@ import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness.Companion.
 import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness.Companion.SHOWCASE
 import com.pafoid.skate.templates.showcase.FeatureShowcase
 import com.pafoid.skate.testing.GpuTest
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -25,7 +26,9 @@ class VulkanWorldPhaseBParityGpuTest {
 
     private fun Engine.addPool(at: Vector3f, sizeX: Float = 6f, sizeZ: Float = 4f, material: String = WaterMaterials.POOL): WaterComponent {
         val water = WaterComponent(sizeX = sizeX, sizeZ = sizeZ, depth = 1f, material = material)
-        sceneManager.currentScene!!.addChild(GameObject("[VK-08] Pool").addComponent(Transform().apply { translation.set(at) }).addComponent(water))
+        val transform = Transform().apply { translation.set(at) }
+        val pool = GameObject("[VK-08] Pool").addComponent(transform).addComponent(water)
+        sceneManager.currentScene.orFail().addChild(pool)
         return water
     }
 
