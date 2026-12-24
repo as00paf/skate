@@ -92,6 +92,41 @@ export function onUpdate(ctx: any, dt: number) {
 }
 ```
 
+A sign that counts (SCR-68): a World Text shows the seconds since Play and turns red after ten.
+
+```kotlin
+var time = 0f
+onUpdate { ctx, dt ->
+    time += dt
+    val sign = ctx.scene.find("Sign")?.getComponent<ScriptWorldText>() ?: return@onUpdate
+    sign.key = ""
+    sign.text = time.toInt().toString()
+    if (time > 10f) sign.color = Vector4f(1f, 0f, 0f, 1f)
+}
+```
+
+```lua
+local time = 0
+function onUpdate(ctx, dt)
+  time = time + dt
+  local sign = ctx.scene.find("Sign").getComponent("WorldText")
+  sign.key = ""
+  sign.text = tostring(math.floor(time))
+  if time > 10 then sign.color = { x = 1, y = 0, z = 0 } end
+end
+```
+
+```typescript
+let time = 0;
+export function onUpdate(ctx: any, dt: number) {
+  time += dt;
+  const sign = ctx.scene.find("Sign").getComponent("WorldText");
+  sign.key = "";
+  sign.text = Math.floor(time);
+  if (time > 10) sign.color = { x: 1, y: 0, z: 0 };
+}
+```
+
 Losing (SCR-24): a game script reads the player's health and restarts the scene when it is dead.
 
 ```kotlin
@@ -256,6 +291,11 @@ These work the same in Kotlin Script, Lua and TypeScript.
   component has its own material (null when it draws the model's materials). `color` is an RGBA `{ x, y, z, w }` and
   `emissive` an RGB `{ x, y, z }`. In Lua and TypeScript a field write such as `color.w = 0.5` stores it, and a colour
   without `w` is opaque. In Kotlin both read a copy: assign it back to change the material.
+- **World text (SCR-68):** `getComponent<ScriptWorldText>()` / `getComponent("WorldText")` on an entity with a World
+  Text, the text that stands in the 3D scene. `key` is the string-table key and `args` the strings that fill its
+  placeholders (a 1-based table in Lua, an array in TypeScript); an arg written `@some.key` is that key's text. `text`
+  is shown as is, only while `key` is empty, so set `key` to `""` to show a name or a number. `color` is an RGBA
+  `{ x, y, z, w }`, as for a material; `w = 0` hides the text. A change shows on the next frame.
 - **UI text (SCR-38):** `getComponent<ScriptUiText>()` / `getComponent("UiText")` on an entity with a UI Text.
   `key` is the string-table key, `args` the strings that fill its placeholders (a 1-based table in Lua, an array in
   TypeScript), `color` an RGBA `{ x, y, z, w }` (a field write such as `color.w = 0.5` stores it; `w` defaults to 1) and
@@ -1626,6 +1666,15 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `longitudinalSlip` | `val longitudinalSlip: Float` | Slip ratio along the wheel: high while spinning up or locked. |
 | `rotationAngle` | `val rotationAngle: Float` | Spin angle in radians, 0 to 2π. |
 | `steerAngle` | `val steerAngle: Float` | Steering angle in radians; positive steers right. |
+
+## `ScriptWorldText`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `args` | `var args: List<String>` | Values filling the key's placeholders; an @some.key arg is that key's text. |
+| `color` | `var color: Vector4f` | Text color, RGBA in [0, 1] (alpha 0 hides it); reads a copy, assign to change it. |
+| `key` | `var key: String` | String-table key of the text, translated in the current language; empty shows text. |
+| `text` | `var text: String` | Text shown as is, only while key is empty; \n starts a new line. |
 
 ## `Vector3f`
 

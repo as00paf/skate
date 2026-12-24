@@ -27,13 +27,13 @@ object TestProjects {
 
     fun call(command: CliCommand): JsonObject = open(command).use { it.invoke() }
 
-    fun open(command: CliCommand): Opened {
+    private fun open(command: CliCommand): Opened {
         val call = command.operationCall() ?: error("$command is not an alias")
         val session = call.project?.let { headlessEditorSession(File(it)) { _, _ -> } } ?: emptyHeadlessEditorSession { _, _ -> }
         return Opened(call, session)
     }
 
-    class Opened(private val call: OperationCall, private val session: EditorSession) : AutoCloseable {
+    private class Opened(private val call: OperationCall, private val session: EditorSession) : AutoCloseable {
         fun invoke(): JsonObject = when (val r = EditorOperations.find(call.op)!!.invoke(session, call.args)) {
             is OpResult.Ok -> r.data.jsonObject.also {
                 if (session.projects.hasProject() && session.hasChanges) session.save()

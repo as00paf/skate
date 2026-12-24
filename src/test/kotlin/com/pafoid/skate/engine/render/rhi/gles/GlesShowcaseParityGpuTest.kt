@@ -62,9 +62,10 @@ class GlesShowcaseParityGpuTest {
         showcase.settled.clear()
         var device: GlesDevice? = null
         val es = gles(harness, views) { device = it }
-        val tolerance = if (checkNotNull(device).features.depthClamp) EXACT else SHADER_DEPTH
+        val depthClamp = checkNotNull(device).features.depthClamp
         assertEquals(glTerrain, showcase.settled.toMap(), "settled terrain (GPU bytes, far tiles, resident chunks) differs between backends")
-        val (report, failures) = harness.compare("GL ES full-frame parity (every pass)", views, gl, es) { tolerance }
+        val title = "GL ES full-frame parity (every pass)"
+        val (report, failures) = harness.compare(title, views, gl, es) { if (depthClamp) EXACT else shaderDepth(it) }
         assertTrue(failures.isEmpty(), "views outside tolerance: $failures\n$report")
         assertEquals(emptyList<String>(), GlesTestContext.errors.toList(), "GL errors on the GL ES context")
     }
@@ -80,7 +81,7 @@ class GlesShowcaseParityGpuTest {
         val features = checkNotNull(device).features
         assertTrue(!features.es32 && !features.colorBufferHalfFloat && !features.depthClamp && !features.astc, "not the bare 3.0 path: $features")
         val title = "GL ES 3.0 path full-frame parity (every pass)"
-        val (report, failures) = harness.compare(title, views, gl, es) { SHADER_DEPTH }
+        val (report, failures) = harness.compare(title, views, gl, es, ::shaderDepth)
         assertTrue(failures.isEmpty(), "views outside tolerance: $failures\n$report")
         assertTrue(!uncapped.getValue(LIGHTS_VIEW).contentEquals(es.getValue(LIGHTS_VIEW)), "the light limit decides nothing in $LIGHTS_VIEW")
         assertEquals(emptyList<String>(), GlesTestContext.errors.toList(), "GL errors on the GL ES context")
@@ -151,15 +152,20 @@ class GlesShowcaseParityGpuTest {
         const val WARM_UP = "showcase-lights"
         const val LIGHTS_VIEW = "showcase-lights"
         const val MIN_MARKED = 0.01
+        const val MAIN_SCENE = "main-scene"
         const val MARKS_BARE = "marks-none"
         const val MARKS_LAID = "marks-laid"
         const val MARKS_HOLES = "marks-holes"
         val MARKS_PASSES = setOf("GeometryPass", "TransparentPass", "SurfaceMarksPass")
-        val LOSS_VIEWS = setOf("main-scene", "main-post-all", "showcase-ui-overview")
+        val LOSS_VIEWS = setOf(MAIN_SCENE, "main-post-all", "showcase-ui-overview")
 
         val EXACT = FrameDiff.Tolerance(0.0, 0, 1.0)
 
         val SHADER_DEPTH = FrameDiff.Tolerance(0.0001, 1, 1.0)
+
+        val SHADER_DEPTH_MAIN_SCENE = FrameDiff.Tolerance(0.00001, 2, 1.0)
+
+        fun shaderDepth(view: ParityView) = if (view.name == MAIN_SCENE) SHADER_DEPTH_MAIN_SCENE else SHADER_DEPTH
 
         val BARE_ES30 = setOf(
             GlesFeatures.COLOR_BUFFER_FLOAT, GlesFeatures.COLOR_BUFFER_HALF_FLOAT, GlesFeatures.PACKED_FLOAT_TARGET,

@@ -25,6 +25,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 private val SAVED_FILES = setOf("scene", "skateproject", "prefab", "skmat", "json")
+private const val EXPORTS_AT_ONCE = 2
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class SampleExportTest {
@@ -86,13 +87,14 @@ class SampleExportTest {
                 projectFile.parentFile.copyRecursively(copy)
                 File(copy, projectFile.name)
             }
-            val opened = sources.map { (name, projectFile) -> TestProjects.open(CliCommand.Export(projectFile.path, File(dir, "out-$name").path)) }
-            val pool = Executors.newFixedThreadPool(opened.size)
+            val pool = Executors.newFixedThreadPool(EXPORTS_AT_ONCE)
             try {
-                opened.map { pool.submit<JsonObject> { it.invoke() } }.forEach { it.get() }
+                sources.map { (name, projectFile) ->
+                    val export = CliCommand.Export(projectFile.path, File(dir, "out-$name").path)
+                    pool.submit<JsonObject> { TestProjects.call(export) }
+                }.forEach { it.get() }
             } finally {
                 pool.shutdownNow()
-                opened.forEach { it.close() }
             }
             sources.values.forEach { it.parentFile.deleteRecursively() }
 
