@@ -587,8 +587,8 @@ class SceneHierarchyWindow(
 
     internal fun revealSelected(scene: Scene): Boolean {
         val target = scene.selectedGameObject
-        val ancestors = HierarchyReveal.ancestorsToOpen(scene, target) ?: return false
-        target!!
+        val ancestors = HierarchyReveal.ancestorsToOpen(scene, target)
+        if (target == null || ancestors == null) return false
         if (HierarchyReveal.hiddenByFilter(target, searchQuery.get())) searchQuery.set("")
         ancestors.forEach {
             forcedOpen[it.uId] = true

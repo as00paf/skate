@@ -33,6 +33,7 @@ import com.pafoid.skate.engine.render.VAOLoader
 import com.pafoid.skate.engine.ui.FrameLimiter
 import com.pafoid.skate.engine.ui.FrameRateOption
 import com.pafoid.skate.engine.ui.GameOptions
+import com.pafoid.skate.engine.ui.ScreenOverlaySystem
 import org.joml.Vector3f
 import java.io.File
 
@@ -80,7 +81,7 @@ object EngineWiring {
         eventSystem: EventSystem,
         physicsSystem: PhysicsSystem,
         cameraManager: CameraManager,
-        whiteOut: (Float, Float) -> Unit,
+        overlay: () -> ScreenOverlaySystem?,
     ): FlashSystem = FlashSystem(
         eventSystem,
         queries = { physicsSystem.queries },
@@ -88,7 +89,7 @@ object EngineWiring {
             val world = cameraManager.camera.inverseView
             LookFrom(world.getTranslation(Vector3f()), world.transformDirection(Vector3f(0f, 0f, -1f)).normalize())
         },
-        whiteOut = whiteOut,
+        whiteOut = { strength, seconds -> overlay()?.whiteOut(strength, seconds) },
     )
 
     fun clothingMeshes(vao: VAOLoader): ClothingMeshes = object : ClothingMeshes {

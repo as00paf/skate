@@ -316,7 +316,7 @@ class EditorSettingsWindow(
 
         val themeStyle = ImGuiStyleManager.library.resolve(tempTheme).style
         val shown = tempAppearance.spacing ?: AppearanceSettings.spacingOf(themeStyle)
-        val defaults = Density.COMFORTABLE.spacing!!
+        val defaults = checkNotNull(Density.COMFORTABLE.spacing) { "the comfortable density has no spacing" }
         pairRow("settings.editor.interface.window_padding", shown.windowPaddingX, shown.windowPaddingY, defaults.windowPaddingX, defaults.windowPaddingY) { s, x, y ->
             s.copy(windowPaddingX = x, windowPaddingY = y)
         }

@@ -34,7 +34,8 @@ object DialogFooter {
 
     fun order(buttons: List<FooterButton>): List<FooterButton> = buttons.sortedBy { it.role.ordinal }
 
-    fun height(frameHeightWithSpacing: Float, itemSpacingY: Float): Float = frameHeightWithSpacing + itemSpacingY * 4f + 1f
+    fun height(frameHeightWithSpacing: Float, itemSpacingY: Float): Float =
+        frameHeightWithSpacing + itemSpacingY * 4f + 1f
 
     fun height(): Float = height(ImGui.getFrameHeightWithSpacing(), ImGui.getStyle().itemSpacingY)
 

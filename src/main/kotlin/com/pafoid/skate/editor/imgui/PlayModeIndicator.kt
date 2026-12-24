@@ -82,7 +82,7 @@ object PlayModeIndicator {
         val band = band(
             x, ImGui.getCursorScreenPosY(), ImGui.getContentRegionAvailX(),
             ImGui.calcTextSize(text).x, style.framePaddingX,
-            overlay?.x, overlay?.let { it.y + it.height } ?: 0f, style.itemSpacingX,
+            overlay?.x, overlay?.let { it.y + it.size.height } ?: 0f, style.itemSpacingX,
         )
         val y = band.y
         val width = band.width

@@ -17,7 +17,8 @@ import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.GameObjectManager
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -44,7 +45,7 @@ class PlacementHandlersTest {
         scene.addChild(it)
     }
 
-    private fun GameObject.t() = getComponent<Transform>()!!
+    private fun GameObject.t() = requireComponent<Transform>()
 
     private inline fun <reified T : Any> relaxed(): T = mockk(relaxed = true)
 
@@ -54,16 +55,16 @@ class PlacementHandlersTest {
         val gate = obj("Gate", Vector3f())
 
         objects.duplicate(gate)
-        val first = scene.selectedGameObject!!
+        val first = scene.selectedGameObject.orFail()
         assertEquals(Vector3f(1f, 0f, 0f), first.t().translation, "a plain duplicate")
         first.t().translation.set(0f, 0f, 8f)
 
         objects.duplicate(first)
-        val second = scene.selectedGameObject!!
+        val second = scene.selectedGameObject.orFail()
         assertEquals(Vector3f(0f, 0f, 16f), second.t().translation)
 
         objects.duplicate(second)
-        assertEquals(Vector3f(0f, 0f, 24f), scene.selectedGameObject!!.t().translation)
+        assertEquals(Vector3f(0f, 0f, 24f), scene.selectedGameObject.orFail().t().translation)
         assertEquals(4, scene.children.size)
 
         undo.undo()

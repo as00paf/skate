@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.systems.GameObjectManager
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -29,7 +30,7 @@ class DeleteObjectsConfirmationTest {
 
     private fun Scene.find(name: String): GameObject {
         fun walk(o: GameObject): GameObject? = if (o.name == name) o else o.children.firstNotNullOfOrNull { walk(it) }
-        return walk(this)!!
+        return walk(this).orFail()
     }
 
     @Test

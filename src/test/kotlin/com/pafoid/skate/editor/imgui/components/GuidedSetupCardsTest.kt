@@ -27,6 +27,7 @@ import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.physics3d.ragdoll.RagdollBody
 import com.pafoid.skate.engine.physics3d.ragdoll.RagdollProfile
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
@@ -165,7 +166,8 @@ class GuidedSetupCardsTest {
         val tables = listOf("", "_fr").associateWith { lang ->
             Properties().also { table ->
                 File("src/main/resources/editor/strings")
-                    .listFiles { f -> f.name.endsWith("$lang.properties") && isLocale(f.name) == lang.isNotEmpty() }!!
+                    .listFiles { f -> f.name.endsWith("$lang.properties") && isLocale(f.name) == lang.isNotEmpty() }
+                    .orFail()
                     .forEach { f -> f.reader(Charsets.UTF_8).use(table::load) }
             }
         }

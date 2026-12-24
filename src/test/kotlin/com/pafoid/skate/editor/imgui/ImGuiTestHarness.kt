@@ -4,6 +4,7 @@ import com.pafoid.skate.editor.imgui.theme.ThemeLibrary
 import com.pafoid.skate.editor.settings.AppearanceSettings
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.core.StringManager
+import com.pafoid.skate.testing.orFail
 import imgui.ImGui
 import imgui.ImGuiIO
 import imgui.assertion.ImAssertCallback
@@ -17,7 +18,7 @@ import java.io.File
 object ImGuiTestHarness {
 
     private val fontBytes: ByteArray by lazy {
-        ImGuiTestHarness::class.java.getResourceAsStream(Assets.Fonts.FONTS_FILE)!!.readAllBytes()
+        ImGuiTestHarness::class.java.getResourceAsStream(Assets.Fonts.FONTS_FILE).orFail().readAllBytes()
     }
 
     fun open(

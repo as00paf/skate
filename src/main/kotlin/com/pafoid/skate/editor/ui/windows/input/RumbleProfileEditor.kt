@@ -28,7 +28,7 @@ class RumbleProfileEditor(
     }
 
     fun sync(profiles: List<RumbleProfile>) {
-        if (selected != null && profiles.profile(selected!!) == null) select(profiles, null)
+        selected?.let { if (profiles.profile(it) == null) select(profiles, null) }
     }
 
     fun problem(profiles: List<RumbleProfile>): RumbleProfileProblem? = profiles.rumbleIdProblem(name.trim(), selected)

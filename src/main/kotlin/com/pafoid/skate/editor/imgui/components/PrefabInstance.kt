@@ -81,9 +81,12 @@ class PrefabOverridesView(
     class Row(val key: String, val label: String, val value: String)
     class State(val asset: PrefabAsset?, val rows: List<Row>)
 
-    private var library: PrefabLibrary? = null
-    private var service: PrefabService? = null
-    private var librarySerializer: Serializer? = null
+    private class Readers(val serializer: Serializer) {
+        val library = PrefabLibrary(serializer)
+        val service = PrefabService(serializer)
+    }
+
+    private var lastReaders: Readers? = null
     private var cachedOwner: GameObject? = null
     private var cachedMarker: PrefabInstance? = null
     private var cachedFor: List<Any?>? = null
@@ -92,14 +95,12 @@ class PrefabOverridesView(
     fun state(serializer: Serializer, owner: GameObject, marker: PrefabInstance): State {
         val root = projectRoot(serializer)
         val key = listOf(marker.prefabId, root, clock(), EcsChanges.version)
-        if (owner === cachedOwner && marker === cachedMarker && key == cachedFor && serializer === librarySerializer) return cached
-        if (serializer !== librarySerializer) {
-            library = PrefabLibrary(serializer)
-            service = PrefabService(serializer)
-            librarySerializer = serializer
-        }
-        val asset = library!!.find(root, marker.prefabId)
-        val overrides = if (asset != null) service!!.liveOverrides(owner, asset) else marker.overrides
+        val known = lastReaders?.takeIf { it.serializer === serializer }
+        val sameObject = owner === cachedOwner && marker === cachedMarker
+        if (known != null && sameObject && key == cachedFor) return cached
+        val readers = known ?: Readers(serializer).also { lastReaders = it }
+        val asset = readers.library.find(root, marker.prefabId)
+        val overrides = if (asset != null) readers.service.liveOverrides(owner, asset) else marker.overrides
         cached = State(asset, overrides.map { (k, v) -> Row(k, PrefabOverrideKey.label(k), shorten(v.toString())) })
         cachedOwner = owner
         cachedMarker = marker

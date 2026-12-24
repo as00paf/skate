@@ -70,7 +70,7 @@ class AreaSelection(private val maxKm2: Double = GeoBox.MAX_AREA_KM2) {
                 GeoBox(o.south + dLat, o.west + dLon, o.north + dLat, o.east + dLon)
             }
             Mode.RESIZE -> original?.let { o ->
-                val hd = handle!!
+                val hd = checkNotNull(handle) { "resizing the area without a grabbed handle" }
                 val anchorLon = if (hd.west) o.east else o.west
                 val anchorLat = if (hd.north) o.south else o.north
                 val lon = when { hd.west -> g.lon; hd.east -> g.lon; else -> if (anchorLon == o.west) o.east else o.west }

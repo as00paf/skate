@@ -19,6 +19,7 @@ import com.pafoid.skate.engine.input.ActionOrigin
 import com.pafoid.skate.engine.input.InputContext
 import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.input.ProjectContext
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
@@ -101,13 +102,13 @@ class InputActionRefPickerTest {
             repeat(2) { frame() }
             val combo = InputActionRefPicker.lastCombo
             assertNotNull(combo, "the action field draws its picker")
-            click(combo!!)
+            click(combo.orFail())
             frame()
             val jump = InputActionRefPicker.lastRows["jump"]
             assertNotNull(jump, "the open combo lists the map's actions: ${InputActionRefPicker.lastRows.keys}")
             assertTrue(CameraCycle.ACTION in InputActionRefPicker.lastRows, "and the current one")
             assertEquals(listOf("gameplay", "ui"), InputActionRefPicker.lastHeaders)
-            click(jump!!)
+            click(jump.orFail())
             frame()
         } finally {
             ImGuiTestHarness.close()

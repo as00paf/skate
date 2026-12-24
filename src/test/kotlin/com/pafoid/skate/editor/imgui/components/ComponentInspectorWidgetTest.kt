@@ -109,7 +109,8 @@ class ComponentInspectorWidgetTest {
         "lifetime", "capacity", "speed",
     )
 
-    private val referenceWords = setOf("path", "clip", "texture", "model", "mesh", "prefab", "sound", "sprite", "asset", "ref")
+    private val referenceWords =
+        setOf("path", "clip", "texture", "model", "mesh", "prefab", "sound", "sprite", "asset", "ref")
 
     private val pendingGaps = emptyMap<String, String>()
 

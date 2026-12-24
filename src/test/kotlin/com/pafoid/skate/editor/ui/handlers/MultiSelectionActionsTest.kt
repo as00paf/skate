@@ -14,7 +14,7 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.GameObjectManager
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
@@ -124,8 +124,8 @@ class MultiSelectionActionsTest {
         sceneObjects.paste()
         verify(exactly = 1) { sceneManager.resolveReferences(p) }
         verify(exactly = 1) { sceneManager.resolveReferences(q) }
-        assertEquals(0f, p.getComponent<Transform>()!!.translation.x)
-        assertEquals(2f, q.getComponent<Transform>()!!.translation.x)
+        assertEquals(0f, p.requireComponent<Transform>().translation.x)
+        assertEquals(2f, q.requireComponent<Transform>().translation.x)
         assertEquals(listOf(p, q), scene.selectedGameObjects)
         assertEquals(1, undo.getUndoCount())
         undo.undo()

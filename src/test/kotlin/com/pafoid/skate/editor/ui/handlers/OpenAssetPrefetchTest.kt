@@ -30,9 +30,10 @@ import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
 import com.pafoid.skate.engine.render.rhi.RhiContext
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
@@ -126,9 +127,10 @@ class OpenAssetPrefetchTest {
         executor.runAll()
 
         assertDecodedOffMainAndUploadedOnMain(textures = 2, models = 1)
-        val opened = sceneManager.currentScene!!
+        val opened = sceneManager.currentScene.orFail()
         assertEquals("Level", opened.name)
-        assertEquals(File(project, "Assets/Models/james.glb").absolutePath, opened.children.single().getComponent<RenderComponent>()!!.model!!.path)
+        val model = opened.children.single().requireComponent<RenderComponent>().model.orFail()
+        assertEquals(File(project, "Assets/Models/james.glb").absolutePath, model.path)
         assertEquals(0, assets.prefetchedCount)
     }
 

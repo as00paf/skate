@@ -287,15 +287,16 @@ class ItemFileInspector(
             if (strings.tipped(ImGui.button("-##remove"), "inspector.list.remove")) next = ItemEdits.removeMaterialOverride(equip, name)
             fun put(changed: MaterialOverride) { next = ItemEdits.setMaterialOverride(equip, name, changed) }
             optional(strings, "baseColor", o.baseColor != null, { put(o.copy(baseColor = if (it) Vector4f(1f) else null)) }) {
-                val c = o.baseColor!!.let { floatArrayOf(it.x, it.y, it.z, it.w) }
+                val color = checkNotNull(o.baseColor) { "baseColor override of '$name' is not set" }
+                val c = floatArrayOf(color.x, color.y, color.z, color.w)
                 if (ImGui.colorEdit4("##baseColor", c)) put(o.copy(baseColor = Vector4f(c[0], c[1], c[2], c[3])))
             }
             optional(strings, "roughness", o.roughness != null, { put(o.copy(roughness = if (it) 0.5f else null)) }) {
-                val v = floatArrayOf(o.roughness!!)
+                val v = floatArrayOf(checkNotNull(o.roughness) { "roughness override of '$name' is not set" })
                 if (ImGui.sliderFloat("##roughness", v, 0f, 1f)) put(o.copy(roughness = v[0]))
             }
             optional(strings, "metallic", o.metallic != null, { put(o.copy(metallic = if (it) 0f else null)) }) {
-                val v = floatArrayOf(o.metallic!!)
+                val v = floatArrayOf(checkNotNull(o.metallic) { "metallic override of '$name' is not set" })
                 if (ImGui.sliderFloat("##metallic", v, 0f, 1f)) put(o.copy(metallic = v[0]))
             }
             row(strings, "materialOverrides.baseColorTexture") {

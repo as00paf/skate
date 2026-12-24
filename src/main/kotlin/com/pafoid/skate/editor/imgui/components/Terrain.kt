@@ -176,7 +176,10 @@ private fun TerrainComponent.assetSection(engine: Engine) {
     }
 }
 
-private val TOOLS = listOf(TerrainTool.NONE, TerrainTool.RAISE, TerrainTool.LOWER, TerrainTool.SMOOTH, TerrainTool.FLATTEN, TerrainTool.NOISE, TerrainTool.RAMP, TerrainTool.PAINT_BIOME, TerrainTool.STAMP)
+private val TOOLS = listOf(
+    TerrainTool.NONE, TerrainTool.RAISE, TerrainTool.LOWER, TerrainTool.SMOOTH, TerrainTool.FLATTEN,
+    TerrainTool.NOISE, TerrainTool.RAMP, TerrainTool.PAINT_BIOME, TerrainTool.STAMP,
+)
 
 fun toolKey(tool: TerrainTool): String = "component.TerrainComponent.tool.${tool.name.lowercase()}"
 

@@ -28,7 +28,8 @@ data class BrowserEntry(
 ) {
     val name: String get() = file.name
     val isEngineOnly: Boolean get() = EngineBadge.ENGINE in badges
-    val path: String get() = if (isEngineOnly) reference!! else file.path
+    val path: String
+        get() = if (isEngineOnly) checkNotNull(reference) { "$file has no engine reference" } else file.path
 }
 
 object AssetBrowserTabs {

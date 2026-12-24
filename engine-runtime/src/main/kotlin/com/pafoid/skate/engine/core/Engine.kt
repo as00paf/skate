@@ -627,9 +627,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
             weaponSystem,
             ProjectileSystem(eventSystem, impactSurface, projectilePrefabs::instantiate) { physicsSystem.queries },
             AreaEffectSystem(eventSystem) { physicsSystem.queries },
-            EngineWiring.flashes(eventSystem, physicsSystem, cameraManager) { strength, seconds ->
-                systemManager.getSystem<ScreenOverlaySystem>()?.whiteOut(strength, seconds)
-            },
+            EngineWiring.flashes(eventSystem, physicsSystem, cameraManager) { systemManager.getSystem() },
             WeaponPickupSystem(eventSystem, weapons, items),
             navigationSystem,
             AiSystem(eventSystem, navigationSystem, combatSystem, { physicsSystem.queries }, { assetsManager.paths }, debugLines),

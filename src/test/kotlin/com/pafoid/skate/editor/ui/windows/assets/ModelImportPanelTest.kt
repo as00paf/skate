@@ -16,6 +16,7 @@ import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
 import com.pafoid.skate.engine.render.rhi.RhiContext
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -52,7 +53,7 @@ class ModelImportPanelTest {
     }
 
     private fun maxCoord(assets: AssetsManager, obj: File, axis: Int): Float =
-        assets.getModel(obj.absolutePath)!!.mesh.flatMap { it.vertices.toList().chunked(3) }.maxOf { it[axis] }
+        assets.getModel(obj.absolutePath).orFail().mesh.flatMap { it.vertices.toList().chunked(3) }.maxOf { it[axis] }
 
     @Test
     fun Apply_SavesTheSidecarAndTheLoadedModelIsRebuilt_UndoAndRedoPutThemBackAndForth() {
@@ -71,7 +72,7 @@ class ModelImportPanelTest {
         assertTrue(panel.apply(obj))
 
         assertEquals(zUpCentimetres, ModelImportSettings.read(obj))
-        val guid = AssetMeta.read(obj)!!.guid
+        val guid = AssetMeta.read(obj).orFail().guid
         assertSame(model, assets.getModel(obj.absolutePath), "the same object: every user sees the change")
         assertEquals(zUpCentimetres, model.importSettings)
         assertEquals(2f, maxCoord(assets, obj, 1), 1e-3f)
@@ -81,7 +82,7 @@ class ModelImportPanelTest {
 
         history.undo()
         assertEquals(ModelImportSettings(), ModelImportSettings.read(obj))
-        assertEquals(guid, AssetMeta.read(obj)!!.guid)
+        assertEquals(guid, AssetMeta.read(obj).orFail().guid)
         assertEquals(200f, maxCoord(assets, obj, 2), 1e-3f)
 
         history.redo()
@@ -122,7 +123,8 @@ class ModelImportPanelTest {
         assertNull(PackedImportSettings.input(obj, "Models/tri.obj"))
         val registry = AssetRegistry(obj.parentFile.parentFile.parentFile)
         registry.register(obj)
-        File(AssetMeta.sidecarOf(obj).path).writeText(AssetMeta.encode(zUpCentimetres.applyTo(AssetMeta.read(obj)!!)))
+        val meta = zUpCentimetres.applyTo(AssetMeta.read(obj).orFail())
+        File(AssetMeta.sidecarOf(obj).path).writeText(AssetMeta.encode(meta))
         assertNotNull(PackedImportSettings.input(obj, "Models/tri.obj"))
     }
 }

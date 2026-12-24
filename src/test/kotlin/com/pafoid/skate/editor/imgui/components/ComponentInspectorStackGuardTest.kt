@@ -25,6 +25,7 @@ import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.SceneComponent
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.systems.InputSystem
+import com.pafoid.skate.testing.orFail
 import imgui.ImGui
 import imgui.assertion.ImAssertCallback
 import imgui.internal.ImGuiContext
@@ -124,7 +125,7 @@ class ComponentInspectorStackGuardTest {
             fontOwner = owner
             ImGui.setCurrentContext(owner)
             ImGui.getIO().iniFilename = null
-            ImGui.getIO().loadFonts(javaClass.getResourceAsStream(Assets.Fonts.FONTS_FILE)!!.readAllBytes())
+            ImGui.getIO().loadFonts(javaClass.getResourceAsStream(Assets.Fonts.FONTS_FILE).orFail().readAllBytes())
         }
         ImGui.setCurrentContext(owner)
         val context = ImGui.createContext(ImGui.getIO().fonts)

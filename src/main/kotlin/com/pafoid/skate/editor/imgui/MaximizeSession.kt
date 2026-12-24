@@ -5,9 +5,7 @@ object MaximizeSession {
 
     const val VIEWPORT_WINDOW = "window.game_viewport"
 
-    data class Request(val window: String?, val mode: MaximizeMode?) {
-        val isRestore: Boolean get() = window == null
-    }
+    data class Request(val window: String?, val mode: MaximizeMode?)
 
     data class Area(val x: Float, val y: Float, val width: Float, val height: Float)
 
@@ -50,7 +48,7 @@ object MaximizeSession {
 
     fun apply(model: WindowMaximize, requests: List<Request>) {
         for (r in requests) {
-            if (r.isRestore) model.restore() else model.toggle(r.window!!, r.mode ?: defaultMode())
+            if (r.window == null) model.restore() else model.toggle(r.window, r.mode ?: defaultMode())
         }
     }
 

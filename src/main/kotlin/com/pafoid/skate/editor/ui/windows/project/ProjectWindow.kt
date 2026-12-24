@@ -520,10 +520,11 @@ class ProjectWindow(
 
     private fun handleInlineInput() {
         creatingInPath?.let { path ->
+            val codeLabel = creatingCode?.let { stringManager.getString(it.labelKey) }
             pushID("inline_create")
             text(
                 when {
-                    creatingCode != null -> stringManager.getString("lbl.project.inline_new_code", stringManager.getString(creatingCode!!.labelKey))
+                    codeLabel != null -> stringManager.getString("lbl.project.inline_new_code", codeLabel)
                     creatingIsDir -> stringManager.getString("lbl.project.inline_new_folder")
                     else -> stringManager.getString("lbl.project.inline_new_file")
                 }

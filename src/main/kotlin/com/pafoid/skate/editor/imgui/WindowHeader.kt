@@ -171,10 +171,11 @@ object WindowHeader {
         slots.forEachIndexed { i, slot ->
             ImGui.setCursorScreenPos(slot.x, slot.y)
             val isHelp = i == slots.lastIndex
-            if (isHelp) {
-                if (clicked(strings, size, buttonHeight)) { helpClicked = true; onHelp() }
-            } else {
-                maximizeButton(strings, window!!, size, buttonHeight)
+            if (window != null && !isHelp) {
+                maximizeButton(strings, window, size, buttonHeight)
+            } else if (clicked(strings, size, buttonHeight)) {
+                helpClicked = true
+                onHelp()
             }
         }
         ImGui.popClipRect()
@@ -198,11 +199,18 @@ object WindowHeader {
             ImGui.getWindowDrawList().clipRectMinY, HelpButtonLayout.groupWidth(size.width, count, style.itemSpacingX),
             style.itemSpacingX, ImGui.getScrollY(),
         )
-        window.cornerOverlay = CornerOverlay(strings, ImGui.getFrameCount(), row.buttonX, row.top, size.width, size.height, count)
+        window.cornerOverlay = CornerOverlay(strings, ImGui.getFrameCount(), row.buttonX, row.top, size, count)
         ImGui.setCursorScreenPos(startX, startY)
     }
 
-    class CornerOverlay(val strings: StringManager, val frame: Int, val x: Float, val y: Float, val width: Float, val height: Float, val count: Int)
+    class CornerOverlay(
+        val strings: StringManager,
+        val frame: Int,
+        val x: Float,
+        val y: Float,
+        val size: HelpButtonLayout.Size,
+        val count: Int,
+    )
 
     private const val CORNER_CHILD_ID = "##window_corner"
 
@@ -214,24 +222,24 @@ object WindowHeader {
         ImGui.begin(title)
         val style = ImGui.getStyle()
         val margin = HelpButtonLayout.MIN_CLIP_CLEARANCE
-        val groupWidth = HelpButtonLayout.groupWidth(overlay.width, overlay.count, style.itemSpacingX)
+        val groupWidth = HelpButtonLayout.groupWidth(overlay.size.width, overlay.count, style.itemSpacingX)
         ImGui.setCursorScreenPos(overlay.x - margin, overlay.y - margin)
         ImGui.pushStyleVar(ImGuiStyleVar.WindowPadding, 0f, 0f)
         val flags = ImGuiWindowFlags.NoScrollbar or ImGuiWindowFlags.NoScrollWithMouse or ImGuiWindowFlags.NoBackground or
             ImGuiWindowFlags.NoSavedSettings
-        if (ImGui.beginChild(CORNER_CHILD_ID, groupWidth + margin, overlay.height + margin * 2f, false, flags)) {
+        if (ImGui.beginChild(CORNER_CHILD_ID, groupWidth + margin, overlay.size.height + margin * 2f, false, flags)) {
             ImGui.getWindowDrawList().addRectFilled(
-                overlay.x, overlay.y, overlay.x + groupWidth, overlay.y + overlay.height,
+                overlay.x, overlay.y, overlay.x + groupWidth, overlay.y + overlay.size.height,
                 ImGui.getColorU32(ImGuiCol.WindowBg), style.frameRounding,
             )
             var x = overlay.x
             if (overlay.count > 1) {
                 ImGui.setCursorScreenPos(x, overlay.y)
-                maximizeButton(overlay.strings, window, overlay.width, overlay.height)
-                x += overlay.width + style.itemSpacingX
+                maximizeButton(overlay.strings, window, overlay.size.width, overlay.size.height)
+                x += overlay.size.width + style.itemSpacingX
             }
             ImGui.setCursorScreenPos(x, overlay.y)
-            button(overlay.strings, window, overlay.width, overlay.height)
+            button(overlay.strings, window, overlay.size.width, overlay.size.height)
         }
         ImGui.endChild()
         ImGui.popStyleVar()

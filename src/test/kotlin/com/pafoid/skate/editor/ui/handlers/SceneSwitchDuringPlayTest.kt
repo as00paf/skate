@@ -11,7 +11,8 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.events.EngineAction
 import com.pafoid.skate.engine.events.SceneAction
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
@@ -48,7 +49,7 @@ class SceneSwitchDuringPlayTest {
         addChild(GameObject("Box").addComponent(Transform(Vector3f(0f, y, 0f))))
     }
 
-    private fun Scene.boxY() = children.single { it.name == "Box" }.getComponent<Transform>()!!.translation.y
+    private fun Scene.boxY() = children.single { it.name == "Box" }.requireComponent<Transform>().translation.y
 
     private fun playOnMain(): Pair<Scene, Scene> {
         val main = scene("Main", 1f)
@@ -58,7 +59,7 @@ class SceneSwitchDuringPlayTest {
         sceneManager.switchScene(main)
         playMode.request(PlayRequest.Play)
         playMode.update()
-        main.children[0].getComponent<Transform>()!!.translation.y = -10f
+        main.children[0].requireComponent<Transform>().translation.y = -10f
         return main to showcase
     }
 
@@ -177,7 +178,7 @@ class SceneSwitchDuringPlayTest {
     fun SceneSwitch_StopThen_RunsAfterTheRestore() {
         playOnMain()
         var boxYSeenByAction = 0f
-        playMode.request(PlayRequest.StopThen { boxYSeenByAction = sceneManager.currentScene!!.boxY() })
+        playMode.request(PlayRequest.StopThen { boxYSeenByAction = sceneManager.currentScene.orFail().boxY() })
 
         playMode.update()
 

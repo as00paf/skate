@@ -270,7 +270,8 @@ internal enum class WaterAudioValue(val fieldName: String, val step: Float) {
         SPLASH_MAX_DISTANCE -> SPLASH_MIN_DISTANCE.effective(w, d)..MAX_DISTANCE
     }
 
-    fun setCustom(w: WaterComponent, custom: Boolean, d: WaterAudioConfig) = set(w, if (custom) effective(w, d) else null)
+    fun setCustom(w: WaterComponent, custom: Boolean, d: WaterAudioConfig) =
+        set(w, if (custom) effective(w, d) else null)
 
     companion object {
         const val MAX_DISTANCE = 500f
