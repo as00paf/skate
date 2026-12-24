@@ -1,6 +1,6 @@
 id: SMP-61
 title: Showcase: script-driven settings screen (volume, frame rate, fullscreen, rebind a key)
-status: doing
+status: done
 priority: P3
 assignee: skate-gameui
 deps: SCR-69, INP-40
