@@ -28,6 +28,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `saves` | `val saves: ScriptSaves` | Save slots of the running game: save, load, exists, slots, delete; data, the values kept in a save. |
 | `scene` | `val scene: ScriptScene` | Find other entities in the running scene. |
 | `shop` | `val shop: ScriptShop` | The game's shops, trading with this entity's inventory: buy, sell, stock, onPurchased. |
+| `skills` | `val skills: ScriptSkills` | The skills of this entity: level, points, rank, unlock, refund, activate, addXp, onUnlocked, onActivated. |
 | `state` | `val state: MutableMap<String, Any?>` | Values that survive hot reloads of this script instance. |
 | `stats` | `val stats: ScriptStats` | The attributes of this entity: get, base, setBase, addModifier, removeBySource, onChanged. |
 | `time` | `val time: ScriptTime` | Frame timing. |
@@ -579,6 +580,31 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `onPurchased` | `fun onPurchased(handler: (shop: String, item: String, quantity: Int) -> Unit): Unit` | Calls the handler with the shop, item and quantity of each purchase, before a script update; removed with the script. |
 | `sell` | `fun sell(shop: String, item: String, quantity: Int): Boolean` | Sells items from this entity's inventory back to a shop. |
 | `stock` | `fun stock(shop: String, item: String): Int` | What is left of an item in a shop: -1 when unlimited. |
+
+## `ScriptSkills`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `activate` | `fun activate(skill: String): Boolean` | Uses an active skill: its cost, cooldown and timed bonuses; false, with no change, when it is refused. |
+| `addPoints` | `fun addPoints(amount: Int): Unit` | Gives points to spend. |
+| `addXp` | `fun addXp(amount: Long): Unit` | Gives XP; it can pass several levels at once. |
+| `canActivate` | `fun canActivate(skill: String): String` | Empty when the skill can be used now, else why not: no_skills, unknown, passive, locked, cooldown or cost. |
+| `canUnlock` | `fun canUnlock(skill: String): String` | Empty when the next rank can be bought, else why not: no_skills, unknown, max_rank, excluded, locked_by_skill, level, quest or points. |
+| `cooldown` | `fun cooldown(skill: String): Float` | Seconds until a skill can be used again. |
+| `grant` | `fun grant(skill: String): Unit` | Gives one rank for free, whatever the skill requires; a refund never takes it back. |
+| `level` | `val level: Int` | The character's level, from 1. |
+| `of` | `fun of(entity: ScriptEntity): ScriptSkills` | The skills of another entity. |
+| `onActivated` | `fun onActivated(handler: (skill: String, rank: Int) -> Unit): Unit` | Calls the handler with each skill this entity uses and its rank, before a script update; removed with the script. |
+| `onLevelUp` | `fun onLevelUp(handler: (level: Int, points: Int) -> Unit): Unit` | Calls the handler with each level reached and the points it gave, before a script update; removed with the script. |
+| `onUnlocked` | `fun onUnlocked(handler: (skill: String, rank: Int) -> Unit): Unit` | Calls the handler with each skill that gains a rank and its new rank, before a script update; removed with the script. |
+| `points` | `val points: Int` | Points left to spend. |
+| `rank` | `fun rank(skill: String): Int` | The rank of a skill; 0 while it is locked. |
+| `refund` | `fun refund(skill: String): Boolean` | Takes back the last bought rank for its points; false when it cannot be, or another skill needs it. |
+| `respec` | `fun respec(tree: String): Boolean` | Takes back every bought rank of a tree, or of every tree when empty; false when nothing changed. |
+| `setSlot` | `fun setSlot(slot: String, skill: String): Unit` | Puts a skill on an input action (skill.slot1); an empty skill gives the slot back to the component's. |
+| `unlock` | `fun unlock(skill: String): Boolean` | Buys the next rank of a skill; false, with no change, when it is refused. |
+| `xp` | `val xp: Long` | XP gained since the current level was reached. |
+| `xpToNext` | `val xpToNext: Long` | XP still missing to the next level; 0 at the last one. |
 
 ## `ScriptStatModifier`
 
