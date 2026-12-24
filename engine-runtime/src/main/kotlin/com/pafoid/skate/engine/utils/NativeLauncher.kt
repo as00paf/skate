@@ -3,14 +3,15 @@ package com.pafoid.skate.engine.utils
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import java.io.File
-import java.io.IOException
 import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 import java.time.Duration
 import java.util.Collections
 import java.util.concurrent.TimeUnit
 
-/** With [embeddedPack] the exe points the game at its own folder for settings instead of a loose `game.bin`. */
+/**
+ * With [embeddedPack] the exe points the game at its own folder for settings instead of a loose `game.bin`.
+ * [outputDir] holds no earlier launcher; the caller deletes [workDir].
+ */
 data class LauncherRequest(
     val name: String,
     val version: String,
@@ -18,6 +19,7 @@ data class LauncherRequest(
     val icon: File?,
     val mode: BuildMode,
     val outputDir: File,
+    val workDir: File,
     val embeddedPack: Boolean = false,
 )
 
@@ -101,40 +103,32 @@ class JPackageLauncher(
 
     override fun build(request: LauncherRequest, onProgress: (Float) -> Unit): LauncherResult {
         val tools = locate() ?: return LauncherResult.Unavailable(searched())
-        val work = File(request.outputDir, WORK_DIR)
-        try {
-            forceDelete(work)
-            val input = File(work, "input").apply { mkdirs() }
-            request.jar.copyTo(File(input, ProjectExporter.GAME_JAR), overwrite = true)
-            val ico = request.icon?.let { IcoWriter.fromFile(it) }?.let { bytes -> File(work, "icon.ico").apply { writeBytes(bytes) } }
-            if (request.icon != null && ico == null) logger.logEngine("Export: icon ${request.icon} is not a readable image; the exe keeps the default icon", LogLevel.WARN)
-            val name = exeName(request.name)
-            val dest = File(work, "out")
-            onProgress(0.1f)
-            val result = runner.run(command(tools.jpackage, name, version(request.version), input, dest, ico, request.mode, request.embeddedPack), work, TIMEOUT)
-            if (!result.isSuccess) {
-                val log = result.log.takeLast(LOG_LINES).joinToString("\n").ifBlank { "jpackage exit code ${result.exitCode}" }
-                logger.logEngine("Export: jpackage failed (${result.exitCode}):\n$log", LogLevel.ERROR)
-                return LauncherResult.Failed(log)
-            }
-            onProgress(0.8f)
-            val image = File(dest, name)
-            installSignedNatives(File(image, RUNTIME_DIR), tools.home)
-            removeLauncher(request.outputDir)
-            image.listFiles().orEmpty().forEach { Files.move(it.toPath(), File(request.outputDir, it.name).toPath(), StandardCopyOption.REPLACE_EXISTING) }
-            onProgress(1f)
-            return LauncherResult.Built(File(request.outputDir, "$name.exe"), iconApplied = ico != null)
-        } finally {
-            forceDelete(work)
+        val work = request.workDir
+        val input = File(work, "input").apply { mkdirs() }
+        request.jar.copyTo(File(input, ProjectExporter.GAME_JAR), overwrite = true)
+        val ico = request.icon?.let { IcoWriter.fromFile(it) }?.let { bytes -> File(work, "icon.ico").apply { writeBytes(bytes) } }
+        if (request.icon != null && ico == null) logger.logEngine("Export: icon ${request.icon} is not a readable image; the exe keeps the default icon", LogLevel.WARN)
+        val name = exeName(request.name)
+        val dest = File(work, "out")
+        onProgress(0.1f)
+        val result = runner.run(command(tools.jpackage, name, version(request.version), input, dest, ico, request.mode, request.embeddedPack), work, TIMEOUT)
+        if (!result.isSuccess) {
+            val log = result.log.takeLast(LOG_LINES).joinToString("\n").ifBlank { "jpackage exit code ${result.exitCode}" }
+            logger.logEngine("Export: jpackage failed (${result.exitCode}):\n$log", LogLevel.ERROR)
+            return LauncherResult.Failed(log)
         }
+        onProgress(0.8f)
+        val image = File(dest, name)
+        installSignedNatives(File(image, RUNTIME_DIR), tools.home)
+        image.listFiles().orEmpty().forEach { Files.move(it.toPath(), File(request.outputDir, it.name).toPath()) }
+        onProgress(1f)
+        return LauncherResult.Built(File(request.outputDir, "$name.exe"), iconApplied = ico != null)
     }
 
     companion object {
         const val APP_DIR = "app"
         const val RUNTIME_DIR = "runtime"
-        /** An `app/` folder without it was not made by an export and is never deleted. */
         const val APP_MARKER = ".jpackage.xml"
-        const val WORK_DIR = ".skate-launcher"
         /** Mirrors `GameBin.PATH_PROPERTY`; the engine cannot import the game package. */
         const val PACK_PATH_PROPERTY = "skate.bin"
         /** Mirrors `GameBin.HOME_PROPERTY`. */
@@ -180,23 +174,6 @@ class JPackageLauncher(
                 val signed = File(jdkBin, file.relativeTo(bin).path)
                 signed.isFile && signed.canonicalFile != file.canonicalFile && run { signed.copyTo(file, overwrite = true); true }
             }
-        }
-
-        /** Only removes a jpackage launcher when `app/` carries [APP_MARKER]. The pack and settings stay. */
-        fun removeLauncher(outputDir: File) {
-            listOf(ProjectExporter.LAUNCHER, ProjectExporter.DEBUG_LAUNCHER, ProjectExporter.GAME_JAR).forEach { forceDelete(File(outputDir, it)) }
-            val app = File(outputDir, APP_DIR)
-            if (!File(app, APP_MARKER).isFile) return
-            forceDelete(app)
-            forceDelete(File(outputDir, RUNTIME_DIR))
-            outputDir.listFiles { f -> f.isFile && f.extension.equals("exe", ignoreCase = true) }.orEmpty().forEach(::forceDelete)
-        }
-
-        /** jpackage and jlink write some files read-only, and Windows refuses to delete those. Throws when something stays. */
-        fun forceDelete(file: File) {
-            if (!file.exists()) return
-            file.walkBottomUp().forEach { it.setWritable(true); it.delete() }
-            if (file.exists()) throw IOException("Could not delete ${file.path} (is the game still running?)")
         }
     }
 }

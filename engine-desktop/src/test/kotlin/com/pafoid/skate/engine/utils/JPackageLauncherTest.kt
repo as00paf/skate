@@ -53,12 +53,12 @@ class JPackageLauncherTest {
         JPackageLauncher(mockk<LoggerService>(relaxed = true), { tools }, runner) { listOf(File(dir, "searched/jpackage.exe")) }
 
     private fun request(mode: BuildMode = BuildMode.RELEASE, icon: File? = null, name: String = "My Game") =
-        LauncherRequest(name, "1.2.3", jar, icon, mode, out)
+        LauncherRequest(name, "1.2.3", jar, icon, mode, out, File(dir, "work").apply { mkdirs() })
 
     private fun png() = File(dir, "icon.png").also { ImageIO.write(BufferedImage(32, 32, BufferedImage.TYPE_INT_ARGB), "png", it) }
 
     @Test
-    fun Build_MovesTheAppImageNextToThePackAndCleansUp() {
+    fun Build_MovesTheAppImageNextToThePack() {
         File(jdk, "bin/nio.dll").writeText("signed")
         File(jdk, "bin/server/jvm.dll").writeText("signed")
         val runner = FakeJPackage()
@@ -71,7 +71,6 @@ class JPackageLauncherTest {
         assertEquals("jar", File(out, "app/skate-game.jar").readText(), "the game jar is the jpackage input")
         assertEquals("jar", runner.inputJar)
         assertTrue(runner.iconExisted, "the .ico exists while jpackage runs")
-        assertFalse(File(out, JPackageLauncher.WORK_DIR).exists(), "work folder removed")
         assertEquals(progress.sorted(), progress)
         assertEquals(1f, progress.last())
     }
@@ -95,12 +94,9 @@ class JPackageLauncherTest {
     }
 
     @Test
-    fun Build_JPackageFailureReturnsItsOutputAndKeepsTheOldLauncher() {
-        launcher(FakeJPackage()).build(request()) {}
+    fun Build_JPackageFailureReturnsItsOutput() {
         val result = launcher(FakeJPackage(exit = 1)).build(request()) {}
         assertTrue(result is LauncherResult.Failed && "Invalid Option" in result.log, result.toString())
-        assertTrue(File(out, "My Game.exe").isFile, "a failed rebuild does not delete the previous exe")
-        assertFalse(File(out, JPackageLauncher.WORK_DIR).exists())
     }
 
     @Test
@@ -109,14 +105,6 @@ class JPackageLauncherTest {
         val result = launcher(runner).build(request(icon = File(dir, "icon.png").apply { writeText("nope") })) {}
         assertEquals(LauncherResult.Built(File(out, "My Game.exe"), iconApplied = false), result)
         assertFalse("--icon" in runner.command)
-    }
-
-    @Test
-    fun Build_ReplacesAnEarlierExeOfAnotherName() {
-        launcher(FakeJPackage()).build(request(name = "Old Name")) {}
-        launcher(FakeJPackage()).build(request(name = "New Name")) {}
-        assertFalse(File(out, "Old Name.exe").exists())
-        assertTrue(File(out, "New Name.exe").isFile)
     }
 
     @Test
@@ -177,33 +165,6 @@ class JPackageLauncherTest {
         assertEquals("255.255.65535", JPackageLauncher.version("999.300.70000"))
         assertEquals(JPackageLauncher.FALLBACK_VERSION, JPackageLauncher.version("beta"))
         assertEquals(JPackageLauncher.FALLBACK_VERSION, JPackageLauncher.version(""))
-    }
-
-    @Test
-    fun RemoveLauncher_DeletesOnlyWhatAnExportWrote() {
-        File(out, "app").mkdirs()
-        File(out, "app/notes.txt").writeText("mine")
-        File(out, "tool.exe").writeText("mine")
-        File(out, "run-game.bat").writeText("bat")
-        File(out, "skate-game.jar").writeText("jar")
-        File(out, "game.bin").writeText("bin")
-        JPackageLauncher.removeLauncher(out)
-        assertFalse(File(out, "run-game.bat").exists())
-        assertFalse(File(out, "skate-game.jar").exists())
-        assertTrue(File(out, "app/notes.txt").isFile, "an app/ folder without jpackage's marker is not ours")
-        assertTrue(File(out, "tool.exe").isFile)
-        assertTrue(File(out, "game.bin").isFile)
-
-        File(out, "app/.jpackage.xml").writeText("<state/>")
-        File(out, "runtime/legal").mkdirs()
-        File(out, "runtime/legal/LICENSE").apply { writeText("l") }.setReadOnly()
-        File(out, "Game.exe").apply { writeText("exe") }.setReadOnly()
-        JPackageLauncher.removeLauncher(out)
-        assertFalse(File(out, "Game.exe").exists())
-        assertFalse(File(out, "app").exists())
-        assertFalse(File(out, "runtime").exists())
-        assertFalse(File(out, "tool.exe").exists())
-        assertTrue(File(out, "game.bin").isFile, "the pack stays")
     }
 
     @Test
