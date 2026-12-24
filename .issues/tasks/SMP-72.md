@@ -1,6 +1,6 @@
 id: SMP-72
 title: Showcase: two lines of on-screen text are covered or cut
-status: doing
+status: done
 priority: P3
 assignee: skate-samples
 deps: 
