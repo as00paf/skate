@@ -5,7 +5,6 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.clouds.CloudLayerComponent
-import com.pafoid.skate.engine.render.clouds.CloudQuad
 import com.pafoid.skate.engine.render.clouds.CloudTextures
 import com.pafoid.skate.engine.render.clouds.CloudTier
 import com.pafoid.skate.engine.render.clouds.CloudTiers
@@ -14,6 +13,7 @@ import com.pafoid.skate.engine.render.clouds.CloudView
 import com.pafoid.skate.engine.render.clouds.weatherOf
 import com.pafoid.skate.engine.render.graph.RenderResourceIds
 import com.pafoid.skate.engine.render.post.PostProcessConfig
+import com.pafoid.skate.engine.render.renderer.ScreenQuad
 import com.pafoid.skate.engine.render.rhi.BlitMask
 import com.pafoid.skate.engine.render.rhi.Filter
 import com.pafoid.skate.engine.render.rhi.PixelFormat
@@ -70,7 +70,7 @@ class CloudCompositePass(
     private val cameraManager = view.cameraManager
     private val useFbo = view.useFbo
     private var depthCopy: RhiRenderTarget? = null
-    private val quad = CloudQuad(device)
+    private val quad = ScreenQuad(device)
     private val skyPipelines = PipelineCache(PipelineStates.CLOUDS, device)
     private val scenePipelines = PipelineCache(PipelineStates.CLOUDS_OVER_SCENE, device)
     private val presentedViewport = PresentedViewport()
@@ -139,7 +139,7 @@ class CloudCompositePass(
         bind(cmd)
         cmd.setPipeline(pipeline)
         cmd.setVertexInput(quad.get())
-        cmd.draw(CloudQuad.VERTICES)
+        cmd.draw(ScreenQuad.VERTICES)
         program.stop()
         cmd.endPass()
         drew = true

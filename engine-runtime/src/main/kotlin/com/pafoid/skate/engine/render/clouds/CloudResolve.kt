@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.render.clouds
 
 import com.pafoid.skate.engine.assets.data.Shader
+import com.pafoid.skate.engine.render.renderer.ScreenQuad
 import com.pafoid.skate.engine.render.rhi.RhiCommandList
 import com.pafoid.skate.engine.render.rhi.RhiDevice
 import com.pafoid.skate.engine.render.rhi.RhiPipeline
@@ -14,7 +15,7 @@ import org.joml.Vector2f
 /** Adds one march to a [CloudHistory] (`cloud_resolve.glsl`). */
 internal class CloudResolve(
     private val shader: () -> Shader?,
-    private val quad: CloudQuad,
+    private val quad: ScreenQuad,
     device: () -> RhiDevice,
 ) {
     private val pipelines = PipelineCache(PipelineStates.FULLSCREEN, device)
@@ -57,7 +58,7 @@ internal class CloudResolve(
         cmd.setTexture(DEPTH_UNIT, depth)
         cmd.setPipeline(pipeline)
         cmd.setVertexInput(quad.get())
-        cmd.draw(CloudQuad.VERTICES)
+        cmd.draw(ScreenQuad.VERTICES)
         program.stop()
         cmd.endPass()
     }

@@ -1,4 +1,4 @@
-package com.pafoid.skate.engine.render.clouds
+package com.pafoid.skate.engine.render.renderer
 
 import com.pafoid.skate.engine.render.data.VertexLayouts
 import com.pafoid.skate.engine.render.rhi.BufferUpdate
@@ -7,8 +7,8 @@ import com.pafoid.skate.engine.render.rhi.RhiBuffer
 import com.pafoid.skate.engine.render.rhi.RhiDevice
 import com.pafoid.skate.engine.render.rhi.RhiVertexInput
 
-/** The full-screen quad a cloud pass draws, created on first use. */
-internal class CloudQuad(private val device: () -> RhiDevice) {
+/** A full-screen quad of [VertexLayouts.FULLSCREEN_2D] corners, created on first use. */
+internal class ScreenQuad(private val device: () -> RhiDevice) {
     private var buffer: RhiBuffer? = null
     private var input: RhiVertexInput? = null
 

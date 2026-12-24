@@ -10,11 +10,12 @@ internal data class FfmpegProfile(
     val pixels: String = "format=nv12",
     val device: List<String> = emptyList(),
 ) {
-    /** Encodes raw RGBA frames from standard input into [VideoSpec.file]. */
+    /** Encodes raw [VideoFrameFormat.NV12] frames from standard input into [VideoSpec.file]. */
     fun encodeArguments(spec: VideoSpec): List<String> = buildList {
         addAll(QUIET)
         addAll(device)
-        addAll(listOf("-f", "rawvideo", "-pixel_format", "rgba", "-video_size", "${spec.width}x${spec.height}"))
+        addAll(BT709_LIMITED)
+        addAll(listOf("-f", "rawvideo", "-pixel_format", "nv12", "-video_size", "${spec.width}x${spec.height}"))
         addAll(listOf("-framerate", "${spec.fps}", "-i", "pipe:0"))
         spec.audio?.let { addAll(listOf("-f", "wav", "-i", it.absolutePath)) }
         addAll(videoArguments(spec.videoBitsPerSecond, spec.fps))
@@ -35,7 +36,7 @@ internal data class FfmpegProfile(
     }
 
     private fun videoArguments(bitsPerSecond: Int, fps: Int): List<String> = buildList {
-        addAll(listOf("-vf", "$TO_BT709,$pixels"))
+        addAll(listOf("-vf", pixels))
         addAll(video)
         addAll(listOf("-b:v", "$bitsPerSecond"))
         addAll(listOf("-maxrate", "${bitsPerSecond / 2 * 3}", "-bufsize", "${bitsPerSecond * 2}"))
@@ -54,8 +55,11 @@ internal data class FfmpegProfile(
         const val WEBM = "webm"
         private const val SECONDS_PER_KEY_FRAME = 2
         private val QUIET = listOf("-hide_banner", "-nostdin", "-nostats", "-loglevel", "error", "-y")
-        private const val TO_BT709 = "scale=in_range=pc:out_range=tv:out_color_matrix=bt709:" +
-            "in_primaries=bt709:out_primaries=bt709:in_transfer=bt709:out_transfer=bt709"
+
+        /** What the frames hold, which the encoders write into the file. */
+        private val BT709_LIMITED = listOf(
+            "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
+        )
 
         private val VP9 = FfmpegProfile(
             WEBM,
