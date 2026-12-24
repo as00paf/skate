@@ -68,11 +68,10 @@ data class TerrainComponent(
 
     /**
      * Coarsened until a non-streamed terrain holds at most [TERRAIN_MAX_RESIDENT_SAMPLES]: 16384 m at 0.5 m would be
-     * about 4.3 GB of heights.
+     * about 4.3 GB of heights. A streamed terrain only holds its rings, so it has no cap.
      */
     fun effectiveSpacing(): Float {
         val requested = TERRAIN_SPACINGS.minBy { abs(it - finiteOr(sampleSpacing, 1f)) }
-        // A streamed terrain only holds its rings: no cap
         if (streamsAt(requested)) return requested
         val size = effectiveSize()
         for (i in TERRAIN_SPACINGS.indexOf(requested) until TERRAIN_SPACINGS.size) if (terrainSamplesFor(size, TERRAIN_SPACINGS[i]) <= TERRAIN_MAX_RESIDENT_SAMPLES) return TERRAIN_SPACINGS[i]

@@ -1,7 +1,7 @@
 {
-  "name": "Showcase World text: the signs and the area's floor label load",
+  "name": "Showcase World text: the signs and the area's floor label load, the script sign changes without an error",
   "scene": "FeatureShowcase",
-  "frames": 60,
+  "frames": 300,
   "expect": {
     "noErrors": true,
     "positions": {
@@ -18,6 +18,14 @@
           -28,
           2,
           69
+        ],
+        "within": 0.02
+      },
+      "[World text] Area/[World text] Script sign": {
+        "at": [
+          -31.5,
+          2.2,
+          67.07
         ],
         "within": 0.02
       },

@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.utils.ExportFailure
 import com.pafoid.skate.engine.utils.ExportOptions
 import com.pafoid.skate.engine.utils.ExportTarget
 import com.pafoid.skate.engine.utils.ProjectExporter
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import kotlinx.serialization.PolymorphicSerializer
 import org.junit.jupiter.api.AfterEach
@@ -48,7 +49,6 @@ object MyGame : GameModule {
 }
 """
 
-/** The export packs `Code/` as `skate/code/module.jar`, and the launcher registers it from the pack. */
 class GameModuleExportTest {
     @TempDir
     lateinit var dir: File
@@ -71,7 +71,6 @@ class GameModuleExportTest {
     private fun export(): com.pafoid.skate.engine.utils.ExportResult =
         ProjectExporter(mockk<LoggerService>(relaxed = true)).export(project(), ExportOptions(target = ExportTarget.PACK_ONLY))
 
-    /** The pack the way GameMain reads it: header atlas, then entries by path. */
     private fun packReader(builds: File): (String) -> ByteArray? {
         val bin = File(builds, "game.bin").readBytes()
         val header = ByteBuffer.wrap(bin, 0, 4).int + 4
@@ -95,8 +94,9 @@ class GameModuleExportTest {
         assertNull(read("Code/Spinner.kt"), "module sources ship compiled only")
         assertNull(read("Code/Game.kt"))
         assertNotNull(read("Code/Setup.lua"), "project scripts are packed like entity scripts")
-        val index = PrecompiledScripts.decodeIndex(read(PrecompiledScripts.INDEX_PATH)!!)
-        assertTrue(PrecompiledScripts.keyOf(read("Code/Setup.kts")!!.toString(Charsets.UTF_8)) in index, "project .kts is precompiled")
+        val index = PrecompiledScripts.decodeIndex(read(PrecompiledScripts.INDEX_PATH).orFail())
+        val setup = read("Code/Setup.kts").orFail().toString(Charsets.UTF_8)
+        assertTrue(PrecompiledScripts.keyOf(setup) in index, "project .kts is precompiled")
 
         val serializer = Serializer()
         val logger = mockk<LoggerService>(relaxed = true)

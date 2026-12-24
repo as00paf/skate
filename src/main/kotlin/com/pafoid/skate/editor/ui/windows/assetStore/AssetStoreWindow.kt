@@ -42,10 +42,6 @@ import java.awt.Desktop
 import java.net.URI
 import kotlin.math.max
 
-/**
- * Window > Asset Store: search free asset libraries, preview, read the license, import into the project's type folders
- * (`Assets/Models/<item>/`, `Assets/Textures/<item>/`, `Assets/Materials/`, `Assets/Fonts/`).
- */
 class AssetStoreWindow(
     private val engine: Engine,
     private val projectManager: ProjectManager,
@@ -90,7 +86,6 @@ class AssetStoreWindow(
     private var started = false
     private var attributionShown = false
 
-    /** Thumbnails on the GPU: at most [THUMBNAIL_TEXTURES], freed on eviction, window close and project change. */
     private val textures = ThumbnailTextures(
         THUMBNAIL_TEXTURES,
         load = { path -> engine.assetsManager.getTexture(path).texId.toLong() },
@@ -100,7 +95,6 @@ class AssetStoreWindow(
     init {
         val events = engine.eventSystem
         events.subscribe<AssetStoreEvent.ImportFinished> { event -> if (started) service.onImportFinished(event) }
-        // Undo/redo of an import, and project switches, change the ledger the Attribution tab shows.
         events.subscribe<AssetStoreEvent.LedgerChanged> { if (started) service.refreshLedger() }
         events.subscribe<FileSystemEvent.FileSystemChangedEvent> { if (started) service.refreshLedger() }
         events.subscribe<ProjectEvent.Opened> { if (started) projectChanged() }
@@ -144,7 +138,6 @@ class AssetStoreWindow(
                 ImGui.endTabItem()
             }
             if (tab("assetstore.tab.attribution")) {
-                // Reload on opening the tab: deletes and their undo change the ledger without an event.
                 if (!attributionShown) service.refreshLedger()
                 attributionShown = true
                 attribution()
@@ -263,7 +256,6 @@ class AssetStoreWindow(
         ImGui.pushID(item.ref.sourceId)
         ImGui.beginGroup()
         val thumb = service.thumbnail(item.thumbnailUrl)
-        // Data label (the item title) as tooltip; a placeholder icon until the thumbnail is cached.
         val clicked = if (thumb != null) {
             ImGui.imageButton("##thumb", textures.texId(thumb.path), size, size, 0f, 0f, 1f, 1f)
         } else {

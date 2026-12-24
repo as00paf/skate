@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.utils.ExportStep
 import com.pafoid.skate.engine.utils.ExportTarget
 import com.pafoid.skate.engine.utils.ExportWarning
 import com.pafoid.skate.engine.utils.GameJarSearch
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -73,17 +74,24 @@ class AndroidExportTest {
         assertArrayEquals("store".toCharArray(), signing.storePassword)
         assertArrayEquals("key".toCharArray(), signing.keyPassword)
 
-        assertTrue(assertThrows<IOException> { AndroidExport.signing(p, null) }.message!!.contains(ApkTools.STORE_PASSWORD_ENV))
+        assertTrue(
+            assertThrows<IOException> { AndroidExport.signing(p, null) }
+                .message.orFail().contains(ApkTools.STORE_PASSWORD_ENV),
+        )
         val noAlias = project(android = AndroidSettings(keystorePath = "keys/release.jks"))
-        assertTrue(assertThrows<IOException> { AndroidExport.signing(noAlias, KeystorePasswords("x".toCharArray())) }.message!!.contains("alias"))
+        assertTrue(
+            assertThrows<IOException> { AndroidExport.signing(noAlias, KeystorePasswords("x".toCharArray())) }
+                .message.orFail().contains("alias"),
+        )
     }
 
     @Test
     fun KeystorePasswords_FromTheEnvironment_KeyDefaultsToTheStores() {
         assertNull(KeystorePasswords.fromEnvironment { null })
-        val same = KeystorePasswords.fromEnvironment { if (it == ApkTools.STORE_PASSWORD_ENV) "s" else null }!!
+        val same = KeystorePasswords.fromEnvironment { if (it == ApkTools.STORE_PASSWORD_ENV) "s" else null }.orFail()
         assertArrayEquals("s".toCharArray(), same.key)
-        val own = KeystorePasswords.fromEnvironment { mapOf(ApkTools.STORE_PASSWORD_ENV to "s", ApkTools.KEY_PASSWORD_ENV to "k")[it] }!!
+        val environment = mapOf(ApkTools.STORE_PASSWORD_ENV to "s", ApkTools.KEY_PASSWORD_ENV to "k")
+        val own = KeystorePasswords.fromEnvironment { environment[it] }.orFail()
         assertArrayEquals("k".toCharArray(), own.key)
     }
 
@@ -109,7 +117,11 @@ class AndroidExportTest {
 
         assertTrue(result.success, "$result")
         assertEquals(File(packed.outputDir, "My Game.apk"), result.launcher)
-        assertEquals(listOf(template(), File(packed.outputDir, "game.bin"), "com.skate.mygame", ApkSigning.DEBUG_ALIAS, result.launcher!!, sdk()), calls.single())
+        val bin = File(packed.outputDir, "game.bin")
+        assertEquals(
+            listOf(template(), bin, "com.skate.mygame", ApkSigning.DEBUG_ALIAS, result.launcher.orFail(), sdk()),
+            calls.single(),
+        )
         assertEquals(3, result.assetCount)
         assertEquals(listOf(ExportStep.ASSEMBLING_APK, ExportStep.DONE), progress)
     }
@@ -271,7 +283,7 @@ class AndroidExportTest {
         assertEquals(emptyList<ExportWizard.Issue>(), w.issues(upload, null, android = ready.copy(hasPasswords = true)))
 
         w.remember()
-        assertEquals(AndroidFormat.AAB, memory.saved!!.androidFormat)
+        assertEquals(AndroidFormat.AAB, memory.saved.orFail().androidFormat)
         val reopened = ExportWizard(memory).also { it.load(p, emptyList()) }
         assertEquals(AndroidFormat.AAB, reopened.androidFormat)
 
@@ -307,15 +319,23 @@ class AndroidExportTest {
         val sdk = sdk()
         val apk = File(dir, "game.apk").apply { writeText("apk") }
         val untouched = AdbInstaller { error("not run") }
-        assertTrue(assertThrows<IOException> { untouched.install(sdk, apk) }.message!!.contains("platform-tools"))
+        assertTrue(
+            assertThrows<IOException> { untouched.install(sdk, apk) }.message.orFail().contains("platform-tools"),
+        )
         File(sdk, "platform-tools").mkdirs()
         File(sdk, "platform-tools/adb").writeText("")
-        assertTrue(assertThrows<IOException> { untouched.install(sdk, File(dir, "none.apk")) }.message!!.contains("none.apk"))
+        assertTrue(
+            assertThrows<IOException> { untouched.install(sdk, File(dir, "none.apk")) }
+                .message.orFail().contains("none.apk"),
+        )
 
         val noDevice = AdbInstaller { 1 to "adb: no devices/emulators found" }
-        assertTrue(assertThrows<IOException> { noDevice.install(sdk, apk) }.message!!.contains("no devices"))
+        assertTrue(assertThrows<IOException> { noDevice.install(sdk, apk) }.message.orFail().contains("no devices"))
         val refused = AdbInstaller { 0 to "Performing Streamed Install\nFailure [INSTALL_FAILED_UPDATE_INCOMPATIBLE]" }
-        assertTrue(assertThrows<IOException> { refused.install(sdk, apk) }.message!!.contains("INSTALL_FAILED_UPDATE_INCOMPATIBLE"))
+        assertTrue(
+            assertThrows<IOException> { refused.install(sdk, apk) }
+                .message.orFail().contains("INSTALL_FAILED_UPDATE_INCOMPATIBLE"),
+        )
     }
 
     @Test

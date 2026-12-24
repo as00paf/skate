@@ -24,6 +24,10 @@ class WeaponHolderComponent(
     @InputActionRef var nextAction: String = Weapons.NEXT,
     @InputActionRef var previousAction: String = Weapons.PREVIOUS,
     val magazines: MutableMap<String, Int> = linkedMapOf(),
+    /** The weapon in hand is left on the ground as a pickup when its character dies. */
+    var dropOnDeath: Boolean = true,
+    /** Held, it brings the weapon in hand up to aim; with a remote charge in hand, it sets the charges off. */
+    @InputActionRef var aimAction: String = Weapons.AIM,
 ) : Component() {
     @Transient
     @JvmTransient
@@ -46,6 +50,11 @@ class WeaponHolderComponent(
 
     @Transient
     @JvmTransient
+    var detonateRequested = false
+        private set
+
+    @Transient
+    @JvmTransient
     var switchTo = NO_SWITCH
         private set
 
@@ -61,6 +70,11 @@ class WeaponHolderComponent(
         reloadRequested = true
     }
 
+    /** Sets off every remote charge its character has out, whatever is in hand. */
+    fun requestDetonate() {
+        detonateRequested = true
+    }
+
     /** Index into [weapons]; out of range is ignored. */
     fun requestSwitch(index: Int) {
         switchTo = index
@@ -69,6 +83,7 @@ class WeaponHolderComponent(
     internal fun consumeRequests() {
         firePressed = false
         reloadRequested = false
+        detonateRequested = false
         switchTo = NO_SWITCH
     }
 

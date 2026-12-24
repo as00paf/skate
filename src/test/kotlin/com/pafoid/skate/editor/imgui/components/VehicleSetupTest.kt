@@ -14,7 +14,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** When the Vehicle inspector leads with the preset card. */
 class VehicleSetupTest {
 
     @Test
@@ -59,7 +58,6 @@ class VehicleSetupTest {
 
     @Test
     fun TheRuntimeInputs_AreAmongTheFieldsTheInspectorSkips() {
-        // reflectedOnly draws only the fields it names; the rest of this set is skipped
         listOf("throttle", "steering", "brake", "handBrake", "engineRpm", "currentGear", "maxSteerAngle").forEach {
             assertTrue(it in vehicleFieldNames, it)
         }

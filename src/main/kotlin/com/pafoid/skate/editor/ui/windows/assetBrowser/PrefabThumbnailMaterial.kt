@@ -9,18 +9,10 @@ import com.pafoid.skate.engine.assets.prefab.PrefabCatalog
 import com.pafoid.skate.engine.assets.prefab.PrefabEntry
 import java.io.File
 
-/**
- * Surface material of a prefab thumbnail: the same texture `PrefabsGenerator` applies when the prefab is spawned, so
- * obstacle and generic prefab thumbnails are not drawn untextured.
- */
 object PrefabThumbnailMaterial {
 
     fun surfaceFor(entry: PrefabEntry, requested: MaterialType?): MaterialType? = PrefabCatalog.materialFor(entry.type, requested)
 
-    /**
-     * Texture file of [surface] (an `engine:` reference): the project's override when it has one, else the engine's own
-     * texture under [engineRoot]; null when neither exists.
-     */
     fun texturePath(
         surface: MaterialType,
         projectRoot: File?,

@@ -4,6 +4,10 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.ui.skills.SkillBarComponent
+import com.pafoid.skate.engine.ui.skills.SkillBarWidget
+import com.pafoid.skate.engine.ui.skills.SkillTreeComponent
+import com.pafoid.skate.engine.ui.skills.SkillTreeWidget
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -199,7 +203,7 @@ object UiEditing {
 
 enum class UiKind {
     CANVAS, PANEL, TEXT, IMAGE, BUTTON, SLIDER, PROGRESS_BAR, LIST, TEXT_INPUT, MAP, MAP_MARKER,
-    PAUSE_MENU, INVENTORY_SCREEN, CONTAINER_SCREEN,
+    PAUSE_MENU, INVENTORY_SCREEN, CONTAINER_SCREEN, SKILL_TREE, SKILL_BAR,
 }
 
 /** Creates ready-to-use UI GameObjects for the editor's Create menus. Text defaults are placeholder keys. */
@@ -242,10 +246,15 @@ object UiFactory {
         UiKind.PAUSE_MENU -> PauseMenu.create().addComponent(PauseMenuComponent())
         UiKind.INVENTORY_SCREEN -> InventoryScreen.create().addComponent(InventoryScreenComponent())
         UiKind.CONTAINER_SCREEN -> ContainerScreen.create().addComponent(ContainerScreenComponent())
+        UiKind.SKILL_TREE -> SkillTreeWidget.create().addComponent(SkillTreeComponent())
+        UiKind.SKILL_BAR -> SkillBarWidget.create().addComponent(SkillBarComponent())
     }
 
     /** The game screens: each is a canvas of its own at the scene's top level. */
-    val SCREENS = setOf(UiKind.CANVAS, UiKind.PAUSE_MENU, UiKind.INVENTORY_SCREEN, UiKind.CONTAINER_SCREEN)
+    val SCREENS = setOf(
+        UiKind.CANVAS, UiKind.PAUSE_MENU, UiKind.INVENTORY_SCREEN, UiKind.CONTAINER_SCREEN, UiKind.SKILL_TREE,
+        UiKind.SKILL_BAR,
+    )
 
     const val YOU_MARKER = "You"
 
@@ -256,6 +265,8 @@ object UiFactory {
         UiKind.PAUSE_MENU to PauseMenuComponent::class.java,
         UiKind.INVENTORY_SCREEN to InventoryScreenComponent::class.java,
         UiKind.CONTAINER_SCREEN to ContainerScreenComponent::class.java,
+        UiKind.SKILL_TREE to SkillTreeComponent::class.java,
+        UiKind.SKILL_BAR to SkillBarComponent::class.java,
     )
 
     /** The screens [kindOf] can tell apart: those with a marker component on their root. */
@@ -265,7 +276,7 @@ object UiFactory {
     fun kindOf(go: GameObject): UiKind? =
         screenMarkers.entries.firstOrNull { (_, marker) -> go.components.any { marker.isInstance(it) } }?.key
 
-    /** The root of a pause menu, inventory or container screen: a canvas of its own, never a default parent. */
+    /** The root of one of the [MARKED_SCREENS]: a canvas of its own, never a default parent. */
     fun isScreen(go: GameObject) = kindOf(go) != null
 
     fun isUi(go: GameObject) = go.getComponent<UICanvasComponent>() != null || go.getComponent<UIElementComponent>() != null

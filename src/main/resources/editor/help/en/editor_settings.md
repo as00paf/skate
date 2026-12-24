@@ -13,6 +13,7 @@ The window has a list of categories on the left and their settings on the right:
 - **Scene view**: gizmo snapping steps, editor camera speed and mouse sensitivity.
 - **Script Editor**: when code completion appears.
 - **Auto Save**: save your settings automatically every few minutes.
+- **Import Cache**: how much disk space each project may use for its imported models, textures and fonts (2 GB by default), the size of the open project's cache, and **Clear import cache**. Clearing never changes your files; the next open or export is slower because it imports them again. To import one asset again, use **Reimport** in the [Project](project.md) window.
 - **Version Control**: Git settings. The author name and email of your commits (empty uses Git's own `user.name` and `user.email`), the first branch of new repositories (`main` by default), the line endings Initialize Repository writes in `.gitattributes`, and **Auto-fetch**, which fetches `origin` in the background every few minutes (0 = off).
 
 A search box at the top finds a setting by name. Each setting has a short description below it.

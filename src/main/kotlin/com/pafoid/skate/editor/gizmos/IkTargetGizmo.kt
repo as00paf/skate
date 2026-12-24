@@ -18,10 +18,6 @@ private val SELECTED_COLOR = Vector3f(1f, 1f, 1f)
 private val AXIS_COLORS = listOf(Vector3f(1f, 0.2f, 0.2f), Vector3f(0.2f, 1f, 0.2f), Vector3f(0.3f, 0.5f, 1f))
 private val AXES = listOf(Vector3f(1f, 0f, 0f), Vector3f(0f, 1f, 0f), Vector3f(0f, 0f, 1f))
 
-/**
- * IK target gizmos, in edit mode: every [IkTarget] draws as a sphere in its colour with an orientation tripod (X red, Y
- * green, Z blue), and can be picked by clicking it.
- */
 class IkTargetGizmo(private val debugRenderer: DebugRenderer) {
     var visible = true
 
@@ -74,10 +70,6 @@ private fun position(go: GameObject): Vector3f =
 fun tripod(origin: Vector3f, rotation: Quaternionf, length: Float): List<EditorVisuals.Segment> =
     AXES.map { axis -> EditorVisuals.Segment(Vector3f(origin), rotation.transform(Vector3f(axis)).mul(length).add(origin)) }
 
-/**
- * The bones of every chain that reaches [target] (by name, as IkSetupSystem finds it: in the character's own
- * hierarchy, or outside any character), as world segments plus one from the end bone to the target.
- */
 fun chainsDrivenBy(scene: Scene, target: GameObject): List<List<EditorVisuals.Segment>> {
     val owner = generateSequence(target.parent) { it.parent }.firstOrNull { it.getComponent<IkSetup>() != null }
     val characters = if (owner != null) listOf(owner) else scene.children.filter { it.getComponent<IkSetup>() != null }

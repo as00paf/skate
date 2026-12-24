@@ -22,7 +22,6 @@ object HamburgerMenuModel {
         val keys: EditorShortcut? get() = shortcut ?: action?.let { EditorActions.find(it)?.shortcut }
     }
 
-    /** A submenu: fixed [entries], or (when empty) contents the builder fills at draw time (recent projects, windows). */
     data class Submenu(val id: String, val labelKey: String, val entries: List<Entry> = emptyList()) : Entry
 
     data object Separator : Entry

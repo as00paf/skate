@@ -11,10 +11,6 @@ import java.awt.image.BufferedImage
 import java.io.ByteArrayInputStream
 import javax.imageio.ImageIO
 
-/**
- * Draws a decoded OpenMapTiles vector tile into an image with Java2D on a `JobSystem` worker; the image is uploaded as
- * a texture on the main thread.
- */
 object TileRasterizer {
     const val SIZE = 512
 

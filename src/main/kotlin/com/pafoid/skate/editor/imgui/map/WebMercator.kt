@@ -10,15 +10,9 @@ import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sinh
 
-/**
- * Web Mercator (EPSG:3857) as slippy maps use it: "world pixels" at a zoom, where the whole world is [TILE] × 2^zoom
- * pixels square, x east from 180° W and y south from [MAX_LAT].
- */
 object WebMercator {
-    /** Screen pixels of one tile at an integer zoom. */
     const val TILE = 256.0
 
-    /** Latitudes beyond this are outside the square map. */
     const val MAX_LAT = 85.05112878
 
     fun worldSize(zoom: Double): Double = TILE * 2.0.pow(zoom)

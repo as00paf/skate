@@ -14,10 +14,6 @@ import imgui.ImGui
 import imgui.flag.ImGuiTableColumnFlags
 import imgui.flag.ImGuiTableFlags
 
-/**
- * Shown on Stop when fields were edited in Play: each row keeps its Play value in the edit scene or lets it go. Keep
- * is one undo step; closing the dialog discards what is left.
- */
 class PlayChangesDialog(
     private val engine: Engine,
     private val review: PlayChangesReview,
@@ -54,12 +50,10 @@ class PlayChangesDialog(
         cell(change.entity)
         cell(change.componentType)
         cell(change.label)
-        // A script parameter missing from the scene runs with the default its script declares.
         val unset = change.key != null && change.editValue == null
         cell(if (unset) strings.getString("play_changes.value.default") else PlayChangeFormat.text(change.editValue))
         cell(PlayChangeFormat.text(change.playValue))
         ImGui.tableNextColumn()
-        // UI scripts press a row's buttons as `window.play_changes/<object>/<component>/<field>/play_changes.keep`.
         UiProbe.scope(change.entity) {
             UiProbe.scope(change.componentType) {
                 UiProbe.scope(change.label) {

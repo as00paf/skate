@@ -1,10 +1,12 @@
 package com.pafoid.skate.cli
 
 import com.pafoid.skate.engine.BuildConfig
+import com.pafoid.skate.engine.platform.LwjglNatives
 import java.io.File
 import kotlin.system.exitProcess
 
 fun main(args: Array<String>) {
+    LwjglNatives.prepare()
     exitProcess(runCli(args.toList()))
 }
 

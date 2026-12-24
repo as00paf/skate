@@ -23,11 +23,6 @@ import imgui.flag.ImGuiInputTextFlags
 import imgui.flag.ImGuiMouseButton
 import imgui.type.ImString
 
-/**
- * The IntelliJ-style branch button, the last item of the status bar, and its popup: Update (disabled until remotes
- * exist), Commit…, Changes…, Resolve Conflicts…, History…, New Branch…, then the local branches with Checkout, New
- * Branch from here… and Delete….
- */
 class BranchStatusButton(
     private val strings: StringManager,
     private val session: VcsSession,
@@ -45,7 +40,6 @@ class BranchStatusButton(
     fun update() {
         if (!hasProject()) return
         session.followProject()
-        // The OS window got focus back (files may have changed outside), or the scenes were just saved.
         val unfocused = ImGui.getIO().appFocusLost
         if (appWasUnfocused && !unfocused) session.requestRefresh()
         appWasUnfocused = unfocused
@@ -93,7 +87,6 @@ class BranchStatusButton(
             clicked || rightClicked -> openPopup()
         }
         ImGui.setNextWindowPos(anchorX, anchorY, ImGuiCond.Appearing, 1f, 1f)
-        // Sizes in font heights, so the popup follows the UI scale.
         val em = ImGui.getFontSize()
         ImGui.setNextWindowSizeConstraints(POPUP_WIDTH_EM * em, 0f, POPUP_WIDTH_EM * 1.6f * em, POPUP_MAX_HEIGHT_EM * em)
         if (ImGui.beginPopup(POPUP_ID)) {
@@ -120,7 +113,6 @@ class BranchStatusButton(
             ImGui.setNextItemWidth(-1f)
             val enter = ImGui.inputTextWithHint("##vcs_branch_search", "${Icons.SEARCH} " + strings.getString("vcs.popup.search_hint"), search, ImGuiInputTextFlags.EnterReturnsTrue)
             if (enter) BranchPopupModel.enterTarget(rows)?.let { checkout(it) }
-            // A merge in progress is named at the top, above Resolve and Abort
             state.merging?.let { textColored(ThemeColors.warning, "${Icons.CODE_MERGE} " + strings.getString("vcs.popup.merging", it.theirs, BranchButtonModel.branchName(state))) }
             ImGui.separator()
         }
@@ -179,7 +171,6 @@ class BranchStatusButton(
                 checkout(row.name)
             }
             refusal?.let { Tooltips.always(strings.getString(it)) }
-            // Merge into current; the confirmation previews it and re-checks the refusal every frame
             val current = BranchButtonModel.branchName(state)
             val mergeRefusal = BranchPopupModel.mergeRefusal(state, row.name, playing(), unsavedScenes())
             val mergeLabel = "${Icons.CODE_MERGE} " + strings.getString("vcs.popup.merge_into", current)

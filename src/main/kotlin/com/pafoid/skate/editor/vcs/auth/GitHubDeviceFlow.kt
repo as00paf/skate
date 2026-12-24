@@ -8,7 +8,6 @@ import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.time.Duration
 
-/** A form POST: the response body's `key=value&…` pairs (GitHub's default answer format for these endpoints). */
 fun interface FormPoster {
     fun post(url: String, form: Map<String, String>): Map<String, String>
 }
@@ -100,7 +99,6 @@ class GitHubDeviceFlow(
                 else -> State.Failed("vcs.signin.failed", r["error_description"] ?: r["error"].orEmpty())
             }
         } catch (e: Exception) {
-            // A network hiccup is not the end: try again at the next interval.
             waiting
         }
         return state
@@ -116,13 +114,11 @@ class GitHubDeviceFlow(
         const val GRANT_TYPE = "urn:ietf:params:oauth:grant-type:device_code"
         const val SLOW_DOWN_STEP = 5
 
-        /** GitHub takes an OAuth token over HTTPS as the password, with any non-empty user name. */
         const val TOKEN_USER = "x-access-token"
     }
 }
 
 object GitHubOAuth {
-    /** Null until the human registers the app ("set up with the human"). */
     val CLIENT_ID: String? = System.getProperty("skate.github.clientId")?.takeIf { it.isNotBlank() }
 
     const val SCOPE = "repo"

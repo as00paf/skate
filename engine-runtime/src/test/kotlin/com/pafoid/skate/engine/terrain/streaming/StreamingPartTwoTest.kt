@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.terrain.TerrainKey
 import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.engine.terrain.TerrainRuntime
 import com.pafoid.skate.engine.terrain.TerrainStamp
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -28,8 +29,7 @@ class StreamingPartTwoTest {
         s.update(listOf(Focus().set(0f, 0f)), 1, StreamingRings(physics = 32f, detail = 128f))
         assertTrue(rt.isPhysicsChunk(16, 16))
         assertFalse(rt.isPhysicsChunk(20, 16), "detail ring only")
-        assertEquals(rt.layout!!.chunkCount, rt.colliderPresent.size)
-        // A camera alone streams no physics ring
+        assertEquals(rt.layout.orFail().chunkCount, rt.colliderPresent.size)
         s.update(listOf(Focus().set(0f, 0f, physics = false)), 1, StreamingRings(physics = 32f, detail = 128f))
         assertFalse(rt.isPhysicsChunk(16, 16))
         val small = TerrainRuntime().apply { ensureBuilt(streamedKey().copy(size = 128f, streamed = false), parallel = false) }
@@ -39,10 +39,10 @@ class StreamingPartTwoTest {
     @Test
     fun SparseEdits_RefreshTheOverview_TrackEdits_AndCanBeDiscarded() {
         val rt = TerrainRuntime().apply { ensureBuilt(streamedKey(), parallel = false) }
-        val overview = rt.awaitOverview()!!
+        val overview = rt.awaitOverview().orFail()
         val s = TerrainStreamer(rt, direct, maxInFlight = 1000)
         repeat(2) { s.update(listOf(Focus().set(0f, 0f)), 1, StreamingRings(32f, 64f)) }
-        val chunk = rt.chunk(16, 16)!!
+        val chunk = rt.chunk(16, 16).orFail()
         for (j in 0..32) for (i in 0..32) chunk.setHeight(i, j, 77f)
         val v = rt.overviewVersion
         rt.markEdited()
@@ -63,6 +63,7 @@ class StreamingPartTwoTest {
         assertEquals(StreamingRings(), StreamingRings.forQuality(null))
     }
 
+    /** The loop stops when ready: with no focus left, later frames would evict the area again. */
     @Test
     fun Prefetch_WaitsForTheSpawnArea_InEveryTerrainThere() {
         val t = TerrainComponent(sizeMetres = 1024f, chunkQuads = 32, streaming = TerrainStreaming.ON, recipe = TerrainPreset.ROLLING_HILLS.recipe(), biomes = mutableListOf())
@@ -72,13 +73,11 @@ class StreamingPartTwoTest {
         build.update(0f)
         val ready = stream.prefetch(300f, 50f, physicsOnly = true)
         assertFalse(ready.isDone)
-        // At most 4 loads at a time: a few frames. Stop when ready: with no focus left later frames would evict the
-        // area again
         var frames = 0
         while (!ready.isDone && frames < 20) { stream.update(0.016f); frames++ }
         assertTrue(ready.isDone)
         assertTrue(frames > 1, "it waited for the loads")
-        assertTrue(t.runtime.heightField!!.isDetailed(200f, 50f), "terrain-local (300 - 100, 50)")
+        assertTrue(t.runtime.heightField.orFail().isDetailed(200f, 50f), "terrain-local (300 - 100, 50)")
         assertTrue(stream.prefetch(9000f, 0f).isDone, "outside every terrain: nothing to wait for")
         assertTrue(stream.statsLines().single().startsWith("W: "))
     }
@@ -98,8 +97,8 @@ class StreamingPartTwoTest {
         assertTrue(t.isStreamed())
         val rt = t.runtime
         rt.ensureBuilt(t.key(1L), parallel = true)
-        assertEquals(4096f, rt.layout!!.size)
-        assertEquals(12f, rt.awaitOverview()!!.heightAt(0f, 400f), 0.5f)
-        assertEquals(12f, rt.generator!!.heightAt(10f, 410f), 1e-3f)
+        assertEquals(4096f, rt.layout.orFail().size)
+        assertEquals(12f, rt.awaitOverview().orFail().heightAt(0f, 400f), 0.5f)
+        assertEquals(12f, rt.generator.orFail().heightAt(10f, 410f), 1e-3f)
     }
 }

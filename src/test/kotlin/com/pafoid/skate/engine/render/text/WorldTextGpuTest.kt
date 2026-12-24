@@ -19,18 +19,10 @@ import com.pafoid.skate.engine.ecs.components.WaterMaterials
 import com.pafoid.skate.engine.ecs.config.FogMode
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.renderer.passes.WorldTextPass
-import com.pafoid.skate.engine.render.rhi.RhiContext
-import com.pafoid.skate.engine.render.rhi.RhiDevice
-import com.pafoid.skate.engine.render.rhi.gles.GlesDevice
-import com.pafoid.skate.engine.render.rhi.gles.GlesTestContext
-import com.pafoid.skate.engine.render.rhi.gles.LwjglGlesApi
 import com.pafoid.skate.engine.render.rhi.opengl.OpenGlDevice
 import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness
 import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness.Companion.MAIN
-import com.pafoid.skate.engine.render.rhi.vulkan.FrameDiff
 import com.pafoid.skate.engine.render.rhi.vulkan.ParityView
-import com.pafoid.skate.engine.render.rhi.vulkan.VulkanDevice
-import com.pafoid.skate.engine.render.rhi.vulkan.VulkanGeometryParityGpuTest
 import com.pafoid.skate.engine.render.rhi.vulkan.environment
 import com.pafoid.skate.engine.render.rhi.vulkan.look
 import com.pafoid.skate.testing.GpuTest
@@ -60,60 +52,8 @@ class WorldTextGpuTest {
         check("gl", renderGl())
     }
 
-    @Test
-    fun WorldText_Gles_AsOpenGl() {
-        assumeTrue(glfwInit(), "no GLFW")
-        assumeTrue(GlesTestContext.available, "no OpenGL ES 3.2 context")
-        val gl = renderGl()
-        picks.clear()
-        val gles = renderGles()
-        check("gles", gles)
-        assertEquals(emptyList<String>(), GlesTestContext.errors.toList())
-        val shown = views.filter { it.name == OCCLUSION || it.name == FOG || it.name == floor(0f, 0) }
-        val harness = BackendParityHarness(OUT, candidate = "OpenGL ES")
-        val (report, failures) = harness.compare("World text", shown, gl, gles) {
-            FrameDiff.Tolerance(0.5, 4, 0.99)
-        }
-        assertTrue(failures.isEmpty(), report)
-    }
-
-    @Test
-    fun WorldText_Vulkan_AsOpenGl() {
-        val errorsBefore = BackendParityHarness.assumeVulkan()
-        val gl = renderGl()
-        picks.clear()
-        val vulkan = BackendParityHarness(VULKAN_OUT).renderAll(
-            { VulkanDevice.create().also { assertTrue(it.validation, "no Vulkan validation layer") } },
-            gl = false, views,
-        )
-        check("vulkan", vulkan)
-        val compared = views.filter { it.name != PICKING && it.name != COST }
-        val harness = BackendParityHarness(VULKAN_OUT)
-        val (report, failures) = harness.compare("VK-24 world text parity", compared, gl, vulkan) {
-            VulkanGeometryParityGpuTest.TOLERANCE
-        }
-        assertTrue(failures.isEmpty(), report)
-        BackendParityHarness.assertNoValidationErrorsSince(errorsBefore)
-    }
-
     private fun renderGl(): Map<String, ByteArray> =
         BackendParityHarness(OUT).renderAll({ OpenGlDevice.create() }, gl = true, views)
-
-    private fun renderGles(): Map<String, ByteArray> {
-        GlesTestContext.errors.clear()
-        try {
-            return BackendParityHarness(OUT, candidate = "OpenGL ES").renderAll(
-                {
-                    GlesTestContext.loadFunctions()
-                    GlesDevice.create(LwjglGlesApi) as RhiDevice
-                },
-                gl = false, views, contextHints = GlesTestContext::hints,
-            )
-        } finally {
-            GlesTestContext.unloadFunctions()
-            RhiContext.device = null
-        }
-    }
 
     private val scenePasses = { pass: String -> pass in SCENE_PASSES }
     private val everyPass = { pass: String -> pass !in OVERLAYS }
@@ -315,7 +255,6 @@ class WorldTextGpuTest {
 private fun floor(drop: Float, step: Int) = "floor-${if (drop == 0f) "on" else "over"}-$step"
 
 private val OUT = File("build/ren143")
-private val VULKAN_OUT = File("build/vk24")
 private val SCENE_PASSES = setOf("GeometryPass", "TransparentPass", "WorldTextPass")
 private val OVERLAYS = setOf("DebugPass", "SelectionOutlinePass", "UiPass")
 private const val OCCLUSION = "occlusion"

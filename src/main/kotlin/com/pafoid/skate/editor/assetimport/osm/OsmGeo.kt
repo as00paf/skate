@@ -12,7 +12,6 @@ data class GeoPoint(val lat: Double, val lon: Double) {
     val isValid: Boolean get() = lat in -90.0..90.0 && lon in -180.0..180.0 && !lat.isNaN() && !lon.isNaN()
 }
 
-/** A lat/lon rectangle (south ≤ north, west ≤ east; no antimeridian crossing in v1). */
 @Serializable
 data class GeoBox(val south: Double, val west: Double, val north: Double, val east: Double) {
     init {
@@ -29,7 +28,6 @@ data class GeoBox(val south: Double, val west: Double, val north: Double, val ea
 
     val areaKm2: Double get() = sizeMetres.let { (w, h) -> w * h / 1_000_000.0 }
 
-    /** Overpass `(south,west,north,east)` bbox order. */
     fun overpass(): String = "$south,$west,$north,$east"
 
     fun clamped(maxKm2: Double = MAX_AREA_KM2): GeoBox {
@@ -54,10 +52,6 @@ data class GeoBox(val south: Double, val west: Double, val north: Double, val ea
     }
 }
 
-/**
- * Local metres around [origin]: equirectangular, `x = R·Δλ·cos φ0`, `z = −R·Δφ`. +Y is up and −Z is north, like the
- * editor's axes.
- */
 class LocalProjection(val origin: GeoPoint) {
     val metresPerDegreeLat: Double = EARTH_RADIUS * PI / 180.0
     val metresPerDegreeLon: Double = metresPerDegreeLat * cos(origin.lat * PI / 180.0)
@@ -70,10 +64,6 @@ class LocalProjection(val origin: GeoPoint) {
 
 data class OsmLocation(val point: GeoPoint, val zoom: Int? = null)
 
-/**
- * Parses what users paste in the "Where" field: `https://www.openstreetmap.org/#map=17/48.8566/2.3522`,
- * `…?mlat=48.85&mlon=2.35`, or plain `48.8566, 2.3522`.
- */
 object OsmLink {
     private val MAP_FRAGMENT = Regex("""map=(\d{1,2})/(-?\d+(?:\.\d+)?)/(-?\d+(?:\.\d+)?)""")
     private val COORDINATES = Regex("""^\s*(-?\d+(?:\.\d+)?)\s*[,;\s]\s*(-?\d+(?:\.\d+)?)\s*$""")

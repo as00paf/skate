@@ -12,7 +12,7 @@ class UiFactoryKindOfTest {
 
     @Test
     fun `kindOf names each marked screen that create makes`() {
-        for (kind in listOf(UiKind.PAUSE_MENU, UiKind.INVENTORY_SCREEN, UiKind.CONTAINER_SCREEN)) {
+        for (kind in UiFactory.MARKED_SCREENS) {
             val root = UiFactory.create(kind)
             assertEquals(kind, UiFactory.kindOf(root), "kindOf(create($kind))")
             assertTrue(UiFactory.isScreen(root), "isScreen(create($kind))")

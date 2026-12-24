@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.terrain.TerrainKey
 import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.engine.terrain.TerrainRuntime
 import com.pafoid.skate.engine.terrain.scatter.TerrainScatter
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
@@ -41,7 +42,7 @@ class TerrainScatterStreamingTest {
         val (rt, renderer, _) = setup()
         renderer.buildsPerFrame = 2
         renderer.resetCounters()
-        val entries = rt.generator!!.scatterEntries
+        val entries = rt.generator.orFail().scatterEntries
         val built = rt.chunks.count { renderer.batches(it, entries, Vector3f(), rt).isNotEmpty() }
         assertEquals(2, built, "two chunks this frame, the rest later")
         renderer.resetCounters()
@@ -52,12 +53,12 @@ class TerrainScatterStreamingTest {
     @Test
     fun RecordedItems_AreSkipped_AndTheBatchRebuildsWhenStateChanges() {
         val (rt, renderer, _) = setup()
-        val entries = rt.generator!!.scatterEntries
+        val entries = rt.generator.orFail().scatterEntries
         val chunk = rt.chunks.first { it.scatter.size > 2 }
         renderer.resetCounters()
         val before = renderer.batches(chunk, entries, Vector3f(), rt).single().count
         assertEquals(chunk.scatter.size, before)
-        assertTrue(TerrainScatter.remove(rt, TerrainScatter.keyOf(rt, chunk, chunk.scatter[1])!!))
+        assertTrue(TerrainScatter.remove(rt, TerrainScatter.keyOf(rt, chunk, chunk.scatter[1]).orFail()))
         renderer.resetCounters()
         assertEquals(before - 1, renderer.batches(chunk, entries, Vector3f(), rt).single().count)
         renderer.destroy()

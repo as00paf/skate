@@ -25,7 +25,7 @@ class ShopsWindow(
     private val strings = engine.stringManager
     private val texts = HashMap<String, ImString>()
 
-    override val icon: String = Icons.STAR
+    override val icon: String = Icons.STORE
     override val relatedWindows: List<String> = listOf("window.currencies", "window.console")
 
     override fun imgui() {
@@ -121,7 +121,6 @@ class ShopsWindow(
 
         fun formatPrice(price: Map<String, Long>): String = price.entries.joinToString(", ") { "${it.key}=${it.value}" }
 
-        /** Null when a part is not `currency=amount`. */
         fun parsePrice(text: String): Map<String, Long>? {
             val parts = text.split(',').map { it.trim() }.filter { it.isNotEmpty() }
             val pairs = parts.map { part ->

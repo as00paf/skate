@@ -21,10 +21,12 @@ import com.pafoid.skate.engine.physics3d.AssimpCollisionMeshReader
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.utils.AssetsPacker
 import com.pafoid.skate.engine.utils.ExportOptions
 import com.pafoid.skate.engine.utils.ExportTarget
 import com.pafoid.skate.engine.utils.ProjectExporter
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -75,7 +77,7 @@ class CityGeneratorTest {
         assertEquals(slug, result.slug)
         assertTrue(File(projectDir, "Assets/Data/$slug.osm.json").isFile)
         assertTrue(File(projectDir, "Assets/Prefabs/$slug.prefab").isFile)
-        val models = File(projectDir, "Assets/Models/$slug").listFiles()!!.filterNot(AssetMeta::isSidecar)
+        val models = File(projectDir, "Assets/Models/$slug").listFiles().orFail().filterNot(AssetMeta::isSidecar)
         assertEquals(4, models.count { it.name.endsWith(".collision.glb") }, "one collision model per chunk")
         assertTrue(models.any { it.name == "chunk_0_0_roof.glb" } && models.any { it.name == "chunk_0_0_ground.glb" })
         for (m in CityMaterial.entries.filter { it != CityMaterial.PLAZA }) {
@@ -89,16 +91,16 @@ class CityGeneratorTest {
         val chunks = city.children
         assertEquals(4, chunks.size)
         for (chunk in chunks) {
-            val collider = chunk.getComponent<MeshCollider3D>()!!
+            val collider = chunk.requireComponent<MeshCollider3D>()
             assertTrue(collider.vertices.isEmpty(), "no inline triangles in the prefab")
             val target = models.single { AssetMeta.read(it)?.guid?.value == collider.meshRef }
             assertTrue(target.name.endsWith(".collision.glb"))
-            assertEquals(BodyType.Static, chunk.getComponent<RigidBody3D>()!!.bodyType)
+            assertEquals(BodyType.Static, chunk.requireComponent<RigidBody3D>().bodyType)
             assertTrue(AssimpCollisionMeshReader.read(target.absolutePath).indices.isNotEmpty(), "collision model loads")
             val parts = chunk.children.mapNotNull { it.getComponent<RenderComponent>() }
             assertTrue(parts.isNotEmpty())
             parts.forEach { r ->
-                assertTrue(r.model!!.path.endsWith(".glb") && r.materialPath!!.endsWith(".skmat"))
+                assertTrue(r.model.orFail().path.endsWith(".glb") && r.materialPath.orFail().endsWith(".skmat"))
             }
         }
         val prefabText = result.prefabFile.readText()
@@ -116,14 +118,15 @@ class CityGeneratorTest {
     @Test
     fun Generate_SimpleBackendUsesOneBoxGameObjectPerBox() {
         val result = generate(PhysicsBackend.SIMPLE)
-        assertTrue(File(projectDir, "Assets/Models/${result.slug}").listFiles()!!.none { it.name.endsWith(".collision.glb") })
+        val models = File(projectDir, "Assets/Models/${result.slug}").listFiles().orFail()
+        assertTrue(models.none { it.name.endsWith(".collision.glb") })
         for (chunk in result.root.children) {
             assertEquals(null, chunk.getComponent<MeshCollider3D>())
             val boxes = chunk.children.single { it.name == "Colliders" }.children
             assertTrue(boxes.isNotEmpty())
             boxes.forEach { box ->
                 assertEquals(1, box.components.count { it is BoxCollider3D }, "one box per GameObject")
-                assertEquals(BodyType.Static, box.getComponent<RigidBody3D>()!!.bodyType)
+                assertEquals(BodyType.Static, box.requireComponent<RigidBody3D>().bodyType)
             }
         }
     }
@@ -132,7 +135,7 @@ class CityGeneratorTest {
     fun Regenerate_AfterABackendChangeIsOfflineAndKeepsGuidsAndStyling() {
         val first = generate(PhysicsBackend.BULLET)
         val roof = File(projectDir, "Assets/Models/${first.slug}/chunk_0_0_roof.glb")
-        val roofGuid = AssetMeta.read(roof)!!.guid
+        val roofGuid = AssetMeta.read(roof).orFail().guid
         val wall = File(projectDir, "Assets/Materials/${first.slug}_wall.skmat")
         wall.writeText(wall.readText().replace("concrete_simple", "metal")) // a user's restyle
 
@@ -142,9 +145,12 @@ class CityGeneratorTest {
         assertEquals(emptyList<File>(), generator().outdatedCities(PhysicsBackend.SIMPLE))
         assertEquals(CityOptions(), generator().lastOptions(first.snapshotFile), "previous options reused")
         assertEquals(first.slug, second.slug)
-        assertEquals(roofGuid, AssetMeta.read(roof)!!.guid, "render models keep their GUIDs")
-        assertTrue(File(projectDir, "Assets/Models/${first.slug}").listFiles()!!.none { it.name.contains(".collision.glb") },
-            "collision models (and their .meta) removed after the switch to Simple")
+        assertEquals(roofGuid, AssetMeta.read(roof).orFail().guid, "render models keep their GUIDs")
+        val models = File(projectDir, "Assets/Models/${first.slug}").listFiles().orFail()
+        assertTrue(
+            models.none { it.name.contains(".collision.glb") },
+            "collision models (and their .meta) removed after the switch to Simple",
+        )
         assertTrue("metal" in wall.readText(), ".skmat edits survive regeneration")
         val ledger = AttributionLedger.load(projectDir)
         assertEquals(1, ledger.entries.size, "same import, same ledger entry")
@@ -153,14 +159,15 @@ class CityGeneratorTest {
     @Test
     fun Ledger_RecordsTheOdblAttributionForEveryGeneratedFile() {
         val result = generate()
-        val entry = AttributionLedger.load(projectDir).find(CityGenerator.PROVIDER, result.ledgerEntry.sourceId)!!
+        val entry =
+            AttributionLedger.load(projectDir).find(CityGenerator.PROVIDER, result.ledgerEntry.sourceId).orFail()
         assertEquals("ODbL-1.0", entry.license.spdx)
         assertEquals("https://opendatacommons.org/licenses/odbl/1-0/", entry.license.url)
         assertEquals("OpenStreetMap contributors", entry.authors.single().name)
         assertEquals("Test Square", entry.title)
         assertTrue(entry.sourceId.endsWith("@2026-11-10T12:00:00Z"), entry.sourceId)
         assertEquals("2026-11-17T10:00:00Z", entry.retrievedAt)
-        assertEquals(result.files.map { AssetMeta.read(it)!!.guid.value }.toSet(), entry.assetIds.toSet())
+        assertEquals(result.files.map { AssetMeta.read(it).orFail().guid.value }.toSet(), entry.assetIds.toSet())
     }
 
     private fun project(): Project {

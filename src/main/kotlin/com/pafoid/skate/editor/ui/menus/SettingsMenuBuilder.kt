@@ -7,10 +7,6 @@ import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.utils.UnitSystem
 
-/**
- * Settings: Language ▸ and Units ▸ as radio items (a combo would close the menu), the Show tooltips, Show gamepad
- * overlay, Show FPS and Show frame time toggles, then the three settings dialogs.
- */
 class SettingsMenuBuilder(
     private val stringManager: StringManager,
     private val settingsManager: EditorSettingsManager,

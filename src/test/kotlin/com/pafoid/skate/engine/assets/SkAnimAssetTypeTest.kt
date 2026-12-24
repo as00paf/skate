@@ -14,6 +14,7 @@ import com.pafoid.skate.engine.assets.pack.PackInput
 import com.pafoid.skate.engine.assets.pack.ReferenceCollector
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.project.FileType
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -45,7 +46,7 @@ class SkAnimAssetTypeTest {
         assertEquals("animation", AssetMeta.importerFor(File("wave.skanim")))
         val clip = file("Assets/wave.skanim", clipText)
         AssetRegistry(dir).scan()
-        assertEquals("animation", AssetMeta.read(clip)!!.importer)
+        assertEquals("animation", AssetMeta.read(clip).orFail().importer)
     }
 
     @Test

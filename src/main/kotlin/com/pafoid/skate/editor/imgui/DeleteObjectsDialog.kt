@@ -49,12 +49,8 @@ class DeleteObjectsConfirmation {
     }
 }
 
-/**
- * Deleting an object asks first, whatever the path: the Hierarchy and Viewport menus, the Delete key, Search Anywhere.
- */
 class DeleteObjectsDialog(
     strings: StringManager,
-    /** Filled by `ObjectControls.delete` (SceneObjects), which passes the whole selection of the object. */
     val confirmation: DeleteObjectsConfirmation = DeleteObjectsConfirmation(),
 ) : EditorModal(strings, Icons.TRASH) {
 
@@ -79,7 +75,6 @@ class DeleteObjectsDialog(
     override fun buttons() = listOf(
         FooterButton("btn.cancel", FooterButton.Role.CANCEL) { confirmation.cancel() },
         FooterButton("dialog.delete_objects.delete", FooterButton.Role.DANGER) {
-            // One undo step for everything confirmed together.
             confirmation.confirm().groupBy { it.scene }.forEach { (scene, requests) ->
                 EditorViews.objects.deleteNow(requests.map { it.gameObject }, scene)
             }

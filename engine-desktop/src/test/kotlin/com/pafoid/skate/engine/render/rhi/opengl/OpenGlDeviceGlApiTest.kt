@@ -134,7 +134,6 @@ class OpenGlDeviceGlApiTest {
         val shader = device.createShader(ShaderDesc("a", "void main() {}", "void main() {}")) as GlShader
         device.programs.use(shader.program)
         api.useProgram(0)
-        // The other device never saw that bind: its tracker still binds
         other.programs.use(shader.program)
         assertEquals(shader.program, api.currentProgram)
     }

@@ -21,7 +21,7 @@ import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.ecs.components.VehicleComponent
+import com.pafoid.skate.engine.ecs.components.VehicleDriveComponent
 import com.pafoid.skate.engine.ecs.components.VehicleWheelComponent
 import com.pafoid.skate.engine.ecs.components.WheelConfig
 import com.pafoid.skate.engine.input.ActionBinding
@@ -276,13 +276,13 @@ object RacingTemplate : ProjectTemplate {
 
     private fun car(): GameObject {
         val half = CAR_HALF_EXTENTS
-        val vehicle = VehicleComponent()
-        vehicle.wheels.forEach { it.offset.y = -0.2f }
+        val vehicle = racingVehicle()
         val car = GameObject(CAR)
             .addComponent(Transform(START))
-            .addComponent(RigidBody3D(CAR_MASS).also { it.friction = 0.5f; it.angularDamping = 0.1f })
+            .addComponent(racingChassis())
             .addComponent(BoxCollider3D(Vector3f(half)))
             .addComponent(vehicle)
+            .addComponent(VehicleDriveComponent())
         car.addChild(visual(CAR_BODY, Vector3f(), Vector3f(half), CAR_PAINT))
         car.addChild(visual("Cabin", Vector3f(0f, half.y + 0.25f, -0.3f), Vector3f(half.x * 0.8f, 0.25f, half.z * 0.45f), Vector4f(0.15f, 0.2f, 0.3f, 1f)))
         vehicle.wheels.forEachIndexed { i, w -> car.addChild(wheel(i, w)) }

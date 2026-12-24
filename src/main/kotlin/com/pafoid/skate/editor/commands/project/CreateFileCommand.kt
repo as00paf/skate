@@ -9,7 +9,6 @@ class CreateFileCommand(
     private val isDirectory: Boolean,
     private val logger: LoggerService,
     private val content: String? = null,
-    /** Writes [content]; replaceable so tests can make the write fail. */
     private val write: (File, String) -> Unit = { f, text -> f.writeText(text) },
 ) : ExecutionTrackedCommand {
 
@@ -77,7 +76,6 @@ class CreateFileCommand(
                 try {
                     write(file, content)
                 } catch (e: Exception) {
-                    // Don't leave an empty file behind: undo would not run, since the command failed
                     if (!file.delete()) logger.logEditor("Failed to remove partly created file: ${file.absolutePath}")
                     throw e
                 }

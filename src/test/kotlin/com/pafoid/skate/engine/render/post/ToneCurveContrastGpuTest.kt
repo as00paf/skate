@@ -31,12 +31,6 @@ import org.lwjgl.stb.STBImageWrite.stbi_write_png
 import java.io.File
 import java.nio.ByteBuffer
 
-/**
- * The default ACES fitted curve gives the skate MainScene (behind the skater) and the Feature Showcase (its overview)
- * a wider luminance spread (2nd to 98th percentile) than Reinhard, without clipping: the 98th percentile stays below
- * white and no more pixels reach 255 than under Reinhard (the sky dome draws display values under both curves).
- * Game UI off, so only the scene shaders' curve decides the frame. Writes `build/ren105/<scene>-<curve>.png`.
- */
 @GpuTest
 class ToneCurveContrastGpuTest {
     private val out = File("build/ren105").apply { mkdirs() }
@@ -115,7 +109,6 @@ class ToneCurveContrastGpuTest {
         return engine.renderer.readFrame()
     }
 
-    /** Pixels with any channel at 255. */
     private fun clipped(f: CapturedFrame): Int =
         (0 until f.width * f.height).count { p -> (0..2).any { f.rgba[p * 4 + it].toInt() and 0xFF == 255 } }
 

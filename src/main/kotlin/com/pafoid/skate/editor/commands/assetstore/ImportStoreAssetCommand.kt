@@ -10,7 +10,6 @@ import com.pafoid.skate.editor.commands.ReportsFailure
 import kotlinx.coroutines.Job
 import java.io.File
 
-/** Runs [io] on a worker, then [main] on the main thread; the returned job completes after [main] has run. */
 fun interface ImportRunner {
     fun launch(io: () -> Unit, main: () -> Unit): Job
 }
@@ -31,7 +30,6 @@ class ImportStoreAssetCommand(
     @Volatile private var failure: String? = null
     @Volatile private var job: Job? = null
 
-    /** Import folder of the last successful run; kept after undo so views can refresh it. */
     @Volatile var importedFolder: File? = null
         private set
     val title: String get() = request.title
@@ -68,7 +66,6 @@ class ImportStoreAssetCommand(
         )
     }
 
-    /** A no-op when another project is open now (undo history outlives a project; its backups are pruned on close). */
     override fun undo() {
         val done = outcome ?: return
         if (!projectStillOpen()) return

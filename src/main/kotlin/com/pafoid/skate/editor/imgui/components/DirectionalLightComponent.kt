@@ -14,8 +14,6 @@ internal const val DISABLE_CYCLE_KEY = "inspector.sun.disable_cycle"
 
 fun DirectionalLightComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
-    // The Day/Night cycle rewrites the sun's colour, intensity and direction every frame, so an edit there would snap
-    // back. Show them greyed with a way out instead.
     val cycle = drivingDayNightCycle()
     if (cycle != null) {
         wrappedHint(strings.getString(SUN_DRIVEN_KEY))
@@ -46,7 +44,6 @@ fun DirectionalLightComponent.imgui(engine: Engine) {
     }
     shadowDistance = MImGui.dragFloat(strings.getString("${key}shadowDistance"), shadowDistance)
 
-    // ShadowPass ignores the ortho box while Auto-Calculate is on.
     if (autoCalculateBounds) ImGui.beginDisabled()
     orthoLeft = MImGui.dragFloat(strings.getString("${key}orthoLeft"), orthoLeft)
     orthoRight = MImGui.dragFloat(strings.getString("${key}orthoRight"), orthoRight)

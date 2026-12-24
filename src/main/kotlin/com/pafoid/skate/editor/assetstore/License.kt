@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.assetstore
 
-/** License of a store item. [spdx] uses SPDX ids, or `LicenseRef-…` for anything else. */
 data class LicenseInfo(
     val spdx: String,
     val name: String,
@@ -44,7 +43,6 @@ enum class LicenseFilter(val key: String) {
     }
 }
 
-/** Known licenses, looked up by SPDX id or a provider slug. Unknown slugs map to [UNKNOWN], which blocks import. */
 object LicenseCatalog {
     val CC0 = LicenseInfo("CC0-1.0", "CC0 1.0 Universal", "https://creativecommons.org/publicdomain/zero/1.0/",
         attributionRequired = false, commercialUse = true, derivatives = true, shareAlike = false)

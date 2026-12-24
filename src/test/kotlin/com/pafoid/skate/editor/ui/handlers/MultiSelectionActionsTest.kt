@@ -14,7 +14,7 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.GameObjectManager
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
@@ -60,7 +60,7 @@ class MultiSelectionActionsTest {
     fun Delete_ConfirmsTheWholeSelectionAndUndoesInOneStep() {
         scene.setSelection(listOf(a, b, bChild))
         sceneObjects.delete(a, scene)
-        assertEquals(listOf("A", "B"), dialog.confirmation.pending.map { it.gameObject.name }) // BChild goes with B
+        assertEquals(listOf("A", "B"), dialog.confirmation.pending.map { it.gameObject.name })
         dialog.confirmation.confirm().let { sceneObjects.deleteNow(it.map { r -> r.gameObject }, scene) }
         assertEquals(listOf("C", "Target"), names(scene.children))
         assertEquals(1, undo.getUndoCount())
@@ -124,8 +124,8 @@ class MultiSelectionActionsTest {
         sceneObjects.paste()
         verify(exactly = 1) { sceneManager.resolveReferences(p) }
         verify(exactly = 1) { sceneManager.resolveReferences(q) }
-        assertEquals(0f, p.getComponent<Transform>()!!.translation.x)
-        assertEquals(2f, q.getComponent<Transform>()!!.translation.x)
+        assertEquals(0f, p.requireComponent<Transform>().translation.x)
+        assertEquals(2f, q.requireComponent<Transform>().translation.x)
         assertEquals(listOf(p, q), scene.selectedGameObjects)
         assertEquals(1, undo.getUndoCount())
         undo.undo()

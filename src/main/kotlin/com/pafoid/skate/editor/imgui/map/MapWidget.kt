@@ -11,17 +11,11 @@ import imgui.flag.ImGuiMouseButton
 import imgui.flag.ImGuiMouseCursor
 import java.util.Locale
 
-/**
- * The embedded slippy map, generic: one region of the window drawing, in order, the tiles of [MapView] (a neutral grid
- * where a tile is not ready), an optional [MapOverlay], the [AreaSelection] with its handles and size, and the
- * attribution, bottom-right and always visible.
- */
 class MapWidget(
     private val view: MapView,
     private val selection: AreaSelection,
     private val tiles: MapTileTextures<*, RhiTexture>,
 ) {
-    /** Draw mode: a left-drag on empty map draws a new area instead of panning. */
     var selecting = false
 
     private var dragging = DragKind.NONE

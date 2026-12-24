@@ -12,7 +12,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.test.fail
 
-/** The AI kit must not drift from the engine: every hand-written name resolves, every generated table is current. */
 class AiKitSyncTest {
     private val rendered by lazy { AiKit.render(GOLDEN_PROJECT, EmptyTemplate.ID, windows = false) }
     private val areas = EditorOperations.all.map { it.area }.toSet()

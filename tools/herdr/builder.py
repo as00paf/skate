@@ -13,6 +13,8 @@ Stdlib only. Environment:
                           when the default Gradle command is used, nothing otherwise)
   SKATE_BUILDER_POLL      server loop period in seconds (default 1)
   SKATE_BUILDER_TIMEOUT_<LANE>  wall-clock limit per lane in seconds (UNIT 1800, GPU 1800, FULL 7200, DEVICE 2400)
+  SKATE_BUILDER_TIMEOUT_GPU_TESTS  seconds the tests of an agent's gpu job may hold the GPU (default 600, TLG-175);
+                          skate-integrator's jobs have the lane's limit only
   SKATE_BUILDER_TIMEOUT_DEVICE_FULL  limit of a full device run, no --tests (default 4800; it runs alone, TLG-144)
   SKATE_BUILDER_RETRY_DELAY     seconds before retrying an unreachable daemon or a Smart App Control block (default 30)
   SKATE_BUILDER_REQUESTER override the requester derived from the worktree (tests)
@@ -27,13 +29,15 @@ A Vulkan job (SKATE_RHI=vulkan) on a host without the Khronos validation layer a
 the Vulkan GPU tests ask for validation by default and fail without the layer. With the layer installed nothing is set,
 so validation stays on. The result's "test environment" line shows the variable when it was added.
 
-Test policy (TLG-127, docs/audit/2026-12-16-testing-load.md §2): the client refuses `build.sh gpu` without a package or
-class filter (exit 2) for every requester but skate-integrator, and skate-render with --allow-wide; `build.sh test`
-prints a note when architecture.* rides along with a package run (the job still runs).
+Test policy (TLG-127, TLG-175, docs/audit/2026-12-16-testing-load.md §2): the client refuses a `build.sh gpu` whose
+--tests do not all name a class (exit 2) for every requester but skate-integrator; `build.sh test` prints a note when
+architecture.* rides along with a package run (the job still runs).
 
-Affected GPU selection (TLG-128): `build.sh gpu --affected <base> [--list]` adds to --tests the @GpuTest classes the
-changes since the merge base with <base> reach, through the code graph, plus GPU_SMOKE (see affected_gpu); --list
-prints the selection without queueing a job.
+Per-round GPU selection (TLG-128, TLG-175): `build.sh gpu --affected <base> [--list]` adds to --tests a fixed quick set,
+the @GpuTest classes changed since the merge base with <base> and, when that change touches drawing code, the full
+showcase comparisons (see affected_gpu); --list prints the selection without queueing a job. The classes with Vulkan tests
+run in a job of their own with SKATE_RHI=vulkan (TLG-177): without it they skip themselves. A gpu job fails when a class
+its --tests name skipped every test.
 
 Lint (TLG-95): `build.sh lint [--module M] [--baseline]` runs detekt (or detektBaseline) in every project, or in one,
 on the unit lane with --continue; the result lists the findings the log printed. `--module android` (TLG-111) lints
@@ -182,6 +186,7 @@ LANE_TIMEOUTS = {"unit": 1800, "gpu": 1800, "full": 7200, "android": 1800, "apk"
 # TLG-144: a full device run (every connected test, no --tests) took over 2400 s on a busy host (AND-35): it runs alone,
 # like full, and gets its own limit (SKATE_BUILDER_TIMEOUT_DEVICE_FULL).
 DEVICE_FULL_TIMEOUT = 4800
+GPU_TESTS_TIMEOUT = 600  # how long the tests of an agent's gpu job may hold the GPU (TLG-175)
 # TLG-144 (AND-30): build.sh android device --scenario <file> pushes the file (and the .jsonl it names) here and runs
 # DeviceScenarioTest on it; the test's report is the logcat lines holding DEVICE_SCENARIO_TAG.
 DEVICE_SCENARIO_DIR = "/data/local/tmp/skate-scenario"
@@ -487,33 +492,19 @@ def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] 
 
 # TLG-127: the test policy (docs/audit/2026-12-16-testing-load.md §2, human-approved 2026-12-16), enforced in the client.
 TEST_POLICY = "docs/audit/2026-12-16-testing-load.md §2"
-WIDE_GPU_OK = "skate-integrator"  # may run the whole testGpu; skate-render may with --allow-wide
-WIDE_PATTERN_ROOTS = ("", "com", "com.pafoid", "com.pafoid.skate")
+WIDE_GPU_OK = "skate-integrator"  # may run GPU tests without naming classes, for the lane's whole limit
+TEST_CLASS_NAMED = re.compile(r"(?:^|\.)[A-Z]\w*(?:[.$]|$)")
 
 
-def wide_pattern(pattern: str) -> bool:
-    """True for a --tests pattern that names no package below com.pafoid.skate (`*`, `com.pafoid.skate.*`): as wide
-    as no filter at all."""
-    return pattern.strip().rstrip("*").rstrip(".") in WIDE_PATTERN_ROOTS
-
-
-def policy_refusal(verb: str, req: dict, allow_wide: bool) -> str:
-    """Why the test policy refuses this request, or empty. `build.sh gpu` without a filter (or with only wide
-    patterns) runs the whole testGpu, the GPU lane's longest job: only the integrator runs it, and skate-render with
-    --allow-wide (a shared pass or RHI change)."""
-    if allow_wide and verb != "gpu":
-        return "--allow-wide applies to gpu only"
-    if verb != "gpu" or any(not wide_pattern(t) for t in req.get("tests", [])):
+def policy_refusal(verb: str, req: dict) -> str:
+    """Why the test policy refuses this request, or empty: only the integrator runs GPU tests without naming their
+    classes. A package of them (engine.render.*) can hold the GPU for over half an hour (TLG-175)."""
+    tests = req.get("tests", [])
+    if verb != "gpu" or req.get("requester") == WIDE_GPU_OK or (tests and all(map(TEST_CLASS_NAMED.search, tests))):
         return ""
-    who = req.get("requester", "")
-    if who == WIDE_GPU_OK or (who == "skate-render" and allow_wide):
-        return ""
-    how = ("add --allow-wide only for a shared pass or RHI change, and never on a merge commit"
-           if who == "skate-render" else
-           f"the whole testGpu is {WIDE_GPU_OK}'s (once a day and before human testing)")
-    return (f"build.sh gpu without a package or class filter runs the whole testGpu. Test policy ({TEST_POLICY}): "
-            f"run only the @GpuTest classes covering your change, e.g. build.sh gpu --tests "
-            f"\"com.pafoid.skate.engine.render.RuntimeMeshGpuTest\"; {how}")
+    return (f"an agent's build.sh gpu names each test class. Test policy ({TEST_POLICY}): run only the @GpuTest "
+            f"classes covering your change, e.g. build.sh gpu --tests "
+            f"\"com.pafoid.skate.engine.render.RuntimeMeshGpuTest\"; the broad run is {WIDE_GPU_OK}'s")
 
 
 def policy_notes(verb: str, req: dict) -> list[str]:
@@ -1119,40 +1110,30 @@ def run_check(root: Path, req: dict, wait_max: float, out=print) -> int:
     return queue_request(root, req, wait_max, out, before=fix)
 
 
-# ------------------------------------------------------------------------------------- affected GPU selection (TLG-128)
-# `build.sh gpu --affected <base>` runs the @GpuTest classes the worktree's changes since its merge base with <base> can
-# reach, plus GPU_SMOKE (docs/audit/2026-12-16-testing-load.md §2: the integrator's per-round GPU check; the whole
-# testGpu runs once a day). A class is picked when its own file changed, or when a file it uses directly (one step in
-# the code graph, graphify-out/graph.json) changed. A file used too widely (a hub: GRAPH_HUB_FANIN files or more
-# depend on it, or more than GRAPH_HUB_GPU GPU classes) picks nothing: the smoke set and the daily whole run cover it.
-# A diff that touches only imports, comments or blank lines picks nothing; a changed asset (shader, model, texture)
-# counts as a change to the source files that name it; a code file the graph does not know (new, deleted, or no graph)
-# picks the GPU classes of its package. A picture test loads its content through a scene, which the graph cannot follow:
-# GPU_PICTURES names the content and code each one draws.
-GPU_SMOKE = ("com.pafoid.skate.engine.render.RuntimeMeshGpuTest",               # GL device, mesh draw (about 9 s)
-             "com.pafoid.skate.templates.showcase.FeatureShowcaseShelfGpuTest",  # a whole showcase scene (about 11 s)
-             "com.pafoid.skate.engine.assets.ShaderValidationTest")             # every shader compiles (under 1 s)
+# ------------------------------------------------------------------------- per-round GPU selection (TLG-128, TLG-175)
+# `build.sh gpu --affected <base>` is the integrator's per-round GPU check: GPU_QUICK, the @GpuTest classes whose own
+# file changed since the merge base with <base>, and GPU_PICTURES for the content they draw. It adds GPU_COMPARISONS
+# (every showcase area on another backend, minutes each) when a file of DRAWING_CODE changed; otherwise it says which of
+# them have not passed yet today, from the history. A diff that touches only imports, comments or blank lines counts as
+# no change.
+GPU_QUICK = ("com.pafoid.skate.engine.assets.ShaderValidationTest",             # every shader compiles
+             "com.pafoid.skate.engine.render.RuntimeMeshGpuTest",               # GL device, mesh draw
+             "com.pafoid.skate.engine.render.capture.SceneCaptureGpuTest",      # MainScene
+             "com.pafoid.skate.templates.showcase.FeatureShowcaseShelfGpuTest",  # the showcase island and its sea
+             "com.pafoid.skate.editor.capture.CaptureThenHeadlessGpuTest")      # showcase shots against their baselines
+GPU_COMPARISONS = ("com.pafoid.skate.engine.render.rhi.gles.GlesShowcaseParityGpuTest",
+                   "com.pafoid.skate.engine.render.rhi.vulkan.FeatureShowcaseVulkanParityGpuTest")
 ENGINE_SRC = "engine-runtime/src/main/kotlin/com/pafoid/skate/engine/"
-SKINNING = (ENGINE_SRC + "render/renderer/Skin*.kt", ENGINE_SRC + "assets/data/models/MeshPart.kt",
-            "assets/Models/james.glb")
-# {class: path patterns, where * also matches /}
+RENDER_SRC = "engine-*/src/main/kotlin/com/pafoid/skate/engine/render/"
+# Path patterns, where * also matches /
+DRAWING_CODE = ("assets/Shaders/*", RENDER_SRC + "*Renderer.kt",
+                *(RENDER_SRC + d + "/*" for d in ("graph", "renderer", "rhi", "shader", "state")))
 GPU_PICTURES = {
-    # The showcase shots against their baselines (about 143 s): too slow for GPU_SMOKE
-    "com.pafoid.skate.editor.capture.CaptureThenHeadlessGpuTest": SKINNING + (
-        "assets/Models/*", "assets/Items/*", "assets/Data/*.character.json",
-        "src/main/resources/templates/showcase/scenarios/shots/*",
-        *(ENGINE_SRC + p for p in (
-            "assets/data/models/*", "assets/cooked/*Model*.kt", "assets/loaders/*Model*.kt", "assets/loaders/MeshNormals.kt",
-            "animation/cloth/*", "gameplay/items/*", "gameplay/appearance/*",
-            "gameplay/skate/items/*", "gameplay/skate/customize/*", "ecs/systems/AppearanceSystem.kt",
-            "ecs/components/AppearanceComponent.kt", "ecs/components/EquipmentComponent.kt"))),
-    "com.pafoid.skate.engine.render.renderer.SkinnedClothesGpuTest": SKINNING,
+    "com.pafoid.skate.engine.render.renderer.SkinnedClothesGpuTest": (
+        ENGINE_SRC + "render/renderer/Skin*.kt", ENGINE_SRC + "assets/data/models/MeshPart.kt", "assets/Models/james.glb"),
 }
-GRAPH_FILE = "graphify-out/graph.json"
-GRAPH_RELATIONS = {"calls", "imports", "imports_from", "references", "inherits", "implements"}
-GRAPH_HUB_FANIN = 100  # about the top 1% of files (Scene.kt 534, EventSystem.kt 309 at 60b-37)
-GRAPH_HUB_GPU = 10     # of the ~60 GPU classes
-ASSET_EXTS = (".glsl", ".vert", ".frag", ".comp", ".geom", ".spv", ".glb", ".gltf", ".png", ".jpg", ".ktx2", ".hdr")
+# A test class that skips tests unless SKATE_RHI=vulkan
+NEEDS_VULKAN = re.compile(r"\bassumeVulkan\b|\bRhiBackend\.VULKAN\b")
 CODE_EXTS = (".kt", ".java")
 TRIVIAL_LINE = re.compile(r"\s*(?:import\s|package\s|//|/\*|\*|$)")
 
@@ -1185,9 +1166,8 @@ def gpu_classes(worktree: Path) -> dict[str, str]:
     return dict(sorted(found.items()))
 
 
-def changed_since(worktree: Path, base: str) -> tuple[str, list[str], set[str], set[str]]:
-    """(merge base, changed files, the changed code files whose diff touches only imports, comments or blank lines,
-    the files added, deleted or untracked) between the merge base of [base] and HEAD and the working tree, untracked files included. One diff: each git diff
+def changed_since(worktree: Path, base: str) -> tuple[str, list[str], set[str]]:
+    """(merge base, changed files, the changed code files whose diff touches only imports, comments or blank lines) between the merge base of [base] and HEAD and the working tree, untracked files included. One diff: each git diff
     of the working tree stats every file, seconds on /mnt/c."""
     try:
         mb = git_out(worktree, "merge-base", base, "HEAD").strip()
@@ -1210,108 +1190,59 @@ def changed_since(worktree: Path, base: str) -> tuple[str, list[str], set[str], 
     # Only a modified file can be trivial: an added, deleted or untracked one is a real change
     trivial = {f for f in files if f.endswith(CODE_EXTS)} - added_or_gone - semantic
     untracked = [f for f in git_out(worktree, "ls-files", "--others", "--exclude-standard", "-z").split("\0") if f]
-    return mb, list(dict.fromkeys(files + untracked)), trivial, added_or_gone | set(untracked)
+    return mb, list(dict.fromkeys(files + untracked)), trivial
 
 
-def load_graph(worktree: Path) -> tuple[dict[str, set[str]], dict[str, int]] | None:
-    """The code graph as files: {file: files it uses} and {file: how many files use it}. None without a graph."""
-    try:
-        with open(Path(worktree) / GRAPH_FILE, encoding="utf-8") as f:
-            g = json.load(f)
-        where = {n["id"]: n.get("source_file") or "" for n in g["nodes"]}
-        uses: dict[str, set[str]] = {}
-        for link in g["links"]:
-            # INFERRED links are graphify's guesses by name (Kotlin's check() linked to a private check() elsewhere)
-            if link.get("relation") not in GRAPH_RELATIONS or link.get("confidence", "EXTRACTED") != "EXTRACTED":
-                continue
-            a, b = where.get(link.get("source"), ""), where.get(link.get("target"), "")
-            if a and b and a != b:
-                uses.setdefault(a, set()).add(b)
-    except (OSError, ValueError, KeyError, TypeError):
-        return None
-    fanin: dict[str, int] = {}
-    for targets in uses.values():
-        for b in targets:
-            fanin[b] = fanin.get(b, 0) + 1
-    return uses, fanin
+def vulkan_classes(worktree: Path, gpu: dict[str, str]) -> set[str]:
+    """The classes of [gpu] (gpu_classes) with tests that need SKATE_RHI=vulkan."""
+    return {name for name, path in gpu.items()
+            if NEEDS_VULKAN.search((Path(worktree) / path).read_text(encoding="utf-8", errors="replace"))}
 
 
-def source_package(path: str) -> str:
-    m = re.search(r"/(?:kotlin|java)/(.+)/[^/]+$", path)
-    return m.group(1).replace("/", ".") if m else ""
+def compared_today(root: Path) -> set[str]:
+    """The classes of GPU_COMPARISONS that passed today in a job of the integrator, whose tree holds every branch."""
+    return {c for e in read_history(root, time.strftime("%Y-%m-%d")) if e["requester"] == WIDE_GPU_OK
+            for c in e.get("compared", ())}
 
 
-def affected_gpu(worktree: Path, base: str, graph=load_graph) -> dict:
-    """The GPU classes for the changes since [base] (see GPU_SMOKE's comment): {"classes": {name: [reasons]}, ...}."""
-    worktree = Path(worktree)
-    mb, files, trivial, added_or_gone = changed_since(worktree, base)
+def affected_gpu(worktree: Path, base: str, compared: set[str] | tuple = ()) -> dict:
+    """The GPU classes for a round's changes since [base] (see GPU_QUICK's comment): {"classes": {name: [reasons]}, ...}.
+    [compared]: the comparisons that already passed today."""
+    mb, files, trivial = changed_since(worktree, base)
     gpu = gpu_classes(worktree)
-    loaded = graph(worktree)
-    uses, fanin = loaded or ({}, {})
     changed = [f for f in files if f not in trivial]
-    # An asset counts as a change to the code files that name it
-    named_by: dict[str, str] = {}
-    for f in changed:
-        if f.endswith(ASSET_EXTS):
-            name = f.rsplit("/", 1)[-1]
-            r = subprocess.run(["git", "-C", str(worktree), "grep", "-l", "-F", name, "--", "*.kt", "*.java"],
-                               capture_output=True, text=True)
-            for src in r.stdout.splitlines():
-                if "/src/main/" in f"/{src}" or src in gpu.values():
-                    named_by.setdefault(src, name)
-    gpu_fanin: dict[str, int] = {}
-    for path in gpu.values():
-        for dep in uses.get(path, ()):
-            gpu_fanin[dep] = gpu_fanin.get(dep, 0) + 1
-    hubs = {f for f in set(changed) | set(named_by)
-            if fanin.get(f, 0) >= GRAPH_HUB_FANIN or gpu_fanin.get(f, 0) > GRAPH_HUB_GPU}
-    signals = (set(changed) | set(named_by)) - hubs
-    # A modified main source the graph lacks (graphify skips some files; no graph at all) picks its package. An added or
-    # deleted file needs no fallback: the code that starts or stops using it changed too.
-    known = set(uses) | set(fanin)
-    unknown_pkgs: dict[str, str] = {}
-    for f in changed:
-        if (f.endswith(CODE_EXTS) and "/src/main/" in f"/{f}" and f not in known and f not in added_or_gone
-                and f not in hubs):
-            unknown_pkgs.setdefault(source_package(f), f)
+
+    def touched(patterns) -> list[str]:
+        return [f for f in changed if any(fnmatch.fnmatchcase(f, p) for p in patterns)]
+
+    def named(paths: list[str]) -> str:
+        return ", ".join(f.rsplit("/", 1)[-1] for f in paths)
+    drawing = touched(DRAWING_CODE)
     classes: dict[str, list[str]] = {}
-    for name, path in sorted(gpu.items()):
-        why = []
-        if path in signals:
-            why.append("changed" if path in changed else f"names {named_by[path]}")
-        hit = sorted(uses.get(path, set()) & signals)
-        if hit:
-            why.append("uses " + ", ".join(h.rsplit("/", 1)[-1] + (f" (names {named_by[h]})" if h in named_by
-                                                                    and h not in changed else "") for h in hit))
-        pkg_src = unknown_pkgs.get(source_package(path))
-        if pkg_src and pkg_src != path:
-            why.append(f"same package as {pkg_src.rsplit('/', 1)[-1]}")
-        drawn = [f for f in changed if any(fnmatch.fnmatchcase(f, p) for p in GPU_PICTURES.get(name, ()))]
-        if drawn:
-            why.append("draws " + ", ".join(f.rsplit("/", 1)[-1] for f in drawn))
-        if name in GPU_SMOKE:
-            why.append("smoke")
+    for name, path in gpu.items():
+        drawn = touched(GPU_PICTURES.get(name, ()))
+        why = [*(["quick set"] if name in GPU_QUICK else []), *(["changed"] if path in changed else []),
+               *([f"draws {named(drawn)}"] if drawn else []),
+               *([f"drawing code changed: {named(drawing)}"] if drawing and name in GPU_COMPARISONS else [])]
         if why:
             classes[name] = why
     return {"base": base, "merge_base": mb, "changed": len(changed), "trivial": len(trivial), "total": len(gpu),
-            "graph": loaded is not None, "hubs": sorted(hubs), "classes": classes}
+            "classes": classes, "vulkan": vulkan_classes(worktree, gpu),
+            "due": [c for c in GPU_COMPARISONS if c in gpu and c not in classes and c not in compared]}
 
 
 def format_affected(sel: dict) -> list[str]:
-    n, total = len(sel["classes"]), sel["total"]
-    pct = f" ({100 * n // total}%)" if total else ""
-    lines = [f"affected: {n} of {total} GPU classes{pct} for {sel['changed']} changed files since {sel['base']} "
-             f"(merge base {sel['merge_base'][:9]}; {sel['trivial']} more changed only imports or comments)"]
-    if not sel["graph"]:
-        lines.append(f"  no code graph ({GRAPH_FILE}): changed code files pick the GPU classes of their package only")
+    lines = [f"affected: {len(sel['classes'])} of {sel['total']} GPU classes for {sel['changed']} changed files since "
+             f"{sel['base']} (merge base {sel['merge_base'][:9]}; {sel['trivial']} more changed only imports or comments)"]
     for name, why in sel["classes"].items():
-        reason = "; ".join(why)
+        reason = "; ".join([*(["on Vulkan"] if name in sel["vulkan"] else []), *why])
         lines.append(f"  {name}: {reason if len(reason) <= 160 else reason[:157] + '...'}")
-    if sel["hubs"]:
-        shown = ", ".join(h.rsplit("/", 1)[-1] for h in sel["hubs"][:12])
-        more = f" (+{len(sel['hubs']) - 12})" if len(sel["hubs"]) > 12 else ""
-        lines.append(f"  hubs changed (too widely used to pick classes; the smoke set and the daily whole testGpu "
-                     f"cover them): {shown}{more}")
+    if sel["due"]:
+        # --rerun: on an unchanged tree Gradle would skip them as up to date, and nothing would be recorded
+        lines.append("  DUE TODAY: no drawing code changed, but the full comparison has not passed today. Run:")
+        lines += [f"    build.sh gpu {'--rhi vulkan ' if c in sel['vulkan'] else ''}--rerun --tests {c}" for c in sel["due"]]
+    elif not any(c in sel["classes"] for c in GPU_COMPARISONS):
+        lines.append("  no drawing code changed, and the full comparison already passed today")
     return lines
 
 
@@ -1820,6 +1751,13 @@ def job_limit(job: dict) -> float:
     return env_float(f"SKATE_BUILDER_TIMEOUT_{job['lane'].upper()}", LANE_TIMEOUTS[job["lane"]])
 
 
+def gpu_tests_limit(job: dict) -> float:
+    """How long the tests of a gpu job may hold the GPU; its compile and its wait in line do not count (TLG-175)."""
+    if job["lane"] != "gpu" or job.get("requester") == WIDE_GPU_OK:
+        return float("inf")
+    return env_float("SKATE_BUILDER_TIMEOUT_GPU_TESTS", GPU_TESTS_TIMEOUT)
+
+
 def build_relevant(path: str) -> bool:
     return not (path.startswith("docs/") or path.lower().endswith(".md"))
 
@@ -1914,7 +1852,8 @@ def history_entry(result: dict, job: dict, tree: str) -> dict:
             "run_s": result["run_s"] if alone else 0, "gpu_s": result["gpu_s"] if alone else 0,
             "finished": round(time.time()), "request": key, "joined_to": result.get("joined_to", ""),
             "tree": "" if result["tree_changed"] else tree,
-            **({"parts": check_statuses(result)} if result.get("check") else {})}
+            **({"parts": check_statuses(result)} if result.get("check") else {}),
+            **({"compared": compared(job, result["gpu_classes"])} if result.get("gpu_classes") else {})}
 
 
 def junit_classes(worktree: str, since: float) -> set[str]:
@@ -1928,6 +1867,51 @@ def junit_classes(worktree: str, since: float) -> set[str]:
         except (OSError, ET.ParseError):
             continue
     return names
+
+
+def gpu_progress(prefix: Path) -> tuple[list[dict], list[dict], str]:
+    """(the test classes that finished, their failures, the class that was running) of a gpu job's attempt, from the file
+    GATE_SCRIPT appends to while the tests run: Gradle writes its own result files only when the whole task ends."""
+    done: list[dict] = []
+    failed: list[dict] = []
+    running = ""
+    try:
+        lines = gate_file(prefix, "classes").read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return done, failed, running
+    for line in lines:
+        kind, *rest = line.split("\t")
+        if kind == "start" and rest:
+            running = rest[0]
+        elif kind == "failed" and len(rest) == 2:
+            failed.append({"test": rest[0], "message": rest[1][:300]})
+        elif kind == "class" and len(rest) == 5 and all(n.isdigit() for n in rest[1:]):
+            tests, failures, skipped, ms = map(int, rest[1:])
+            done.append({"class": rest[0], "tests": tests, "failures": failures, "skipped": skipped, "s": ms / 1000})
+            running = ""
+    return done, failed, running
+
+
+def compared(job: dict, done: list[dict]) -> list[str]:
+    """The classes of GPU_COMPARISONS that passed whole in this job (not one of their methods, nothing skipped)."""
+    patterns = [p for ps in test_filters(job).values() for p in (ps or ["*"])]
+    return [c["class"] for c in done if c["class"] in GPU_COMPARISONS and c["tests"] and not c["failures"]
+            and not c["skipped"] and any(fnmatch.fnmatchcase(c["class"], p) for p in patterns)]
+
+
+def skipped_classes(job: dict, done: list[dict]) -> list[str]:
+    """The classes the job's --tests name in which every test skipped itself: the run says nothing about them."""
+    named = [t for t in job.get("tests") or [] if TEST_CLASS_NAMED.search(t)]
+    return [c["class"] for c in done if c["tests"] and c["skipped"] == c["tests"]
+            and any(pattern_matches(t, c["class"].split("$")[0]) for t in named)]
+
+
+def fail_skipped(result: dict, job: dict) -> None:
+    """Turns a passed gpu [result] into a failed one when skipped_classes() finds any."""
+    skipped = skipped_classes(job, result.get("gpu_classes") or []) if result["status"] == "passed" else []
+    if skipped:
+        note = f"nothing ran in {', '.join(skipped)}: every test skipped itself (Vulkan tests need --rhi vulkan)"
+        result.update(status="failed", exit=STATUS_EXIT["failed"], note="; ".join(n for n in (result["note"], note) if n))
 
 
 def windows_path(p: str) -> str:
@@ -2365,6 +2349,13 @@ class Server:
                 self.kill(r)
                 self.complete(r, "timed_out", note=f"no result after {int(limit)} s; the builder stopped the run"
                               + (f"; {running_test}" if running_test else ""))
+                return
+            # Jobs that run together have the time they would have had one after the other
+            tests_limit = gpu_tests_limit(r.job) * (1 + len(r.joined))
+            if r.gate == "hold" and now - r.gate_since > tests_limit:
+                self.kill(r)
+                self.complete(r, "timed_out", note=f"the tests held the GPU for {int(tests_limit)} s, the limit of an "
+                              "agent's job; the builder stopped the run")
             return
         r.proc = None
         self.leave_gate(r, now)
@@ -2540,6 +2531,14 @@ class Server:
             "lint_findings": findings[:LINT_FINDINGS_MAX], "lint_count": len(findings),
             "note": note, "log": str(self.job_dir(job["id"]) / "log.txt"),
         }
+        if job.get("lane") == "gpu":
+            done, gpu_failed, current = gpu_progress(self.job_dir(job["id"]) / f"gate-{job.get('attempts', 0)}")
+            result["gpu_classes"] = done
+            if status in ("timed_out", "cancelled"):  # Gradle was stopped before it wrote its result files
+                failed = gpu_failed
+                result.update(failed=failed[:50], gpu_running=current, totals={
+                    "tests": sum(c["tests"] for c in done), "failures": sum(c["failures"] for c in done), "errors": 0,
+                    "skipped": sum(c["skipped"] for c in done)})
         if job.get("profile") and wt:
             result["profile"] = profile_dir(job)
         if job.get("lane") in ANDROID_LANES:
@@ -2561,6 +2560,8 @@ class Server:
             self.finish_joined(result, [job, *joined], failed, junit_classes(wt, started) if exists else set(), log_text,
                                tree_start)
             return
+        fail_skipped(result, job)
+        status, note = result["status"], result["note"]
         write_json(self.job_dir(job["id"]) / "result.json", result)
         self.keep_history(result, job, check_tree(result) if job.get("check") else tree_start)
         self.log(f"done   {job['id']}: {status}" + (f" ({note})" if note else ""))
@@ -2586,10 +2587,13 @@ class Server:
             res = {
                 **result, "id": job["id"], "tasks": job["tasks"], "tests": job["tests"], "status": status,
                 "exit": STATUS_EXIT[status], "queued_s": job.get("queued_s", 0), "failed": own[:50], "note": note,
-                "joined_to": "" if job is jobs[0] else jobs[0]["id"]}
+                "joined_to": "" if job is jobs[0] else jobs[0]["id"],
+                "gpu_classes": [c for c in result["gpu_classes"] if any(
+                    pattern_matches(p, c["class"].split("$")[0]) for ps in test_filters(job).values() for p in ps or ["*"])]}
+            fail_skipped(res, job)
             write_json(self.job_dir(job["id"]) / "result.json", res)
             self.keep_history(res, job, tree)
-            self.log(f"done   {job['id']}: {status} ({note})")
+            self.log(f"done   {job['id']}: {res['status']} ({res['note']})")
 
     def handle_cancels(self) -> None:
         for marker in (self.root / "cancel").glob("*"):
@@ -2829,6 +2833,23 @@ def gate_times(res: dict) -> str:
     return f"compiled, then waited {res.get('gate_wait_s', 0):.0f} s for the GPU and held it {res.get('gpu_s', 0):.0f} s, "
 
 
+def stopped_gpu_lines(res: dict) -> list[str]:
+    """What a GPU run the builder stopped had finished, and what is left to run."""
+    if res["status"] not in ("timed_out", "cancelled") or "gpu_classes" not in res:
+        return []
+    done = res["gpu_classes"]
+    lines = [f"finished before the stop: {len(done)} test classes"]
+    for c in done:
+        verdict = f"{c['failures']} of {c['tests']} tests FAILED" if c["failures"] else f"passed ({c['tests']} tests)"
+        lines.append(f"  {c['class']}: {verdict}, {c['s']:.0f} s")
+    if res.get("gpu_running"):
+        lines.append(f"  stopped in {res['gpu_running']}")
+    left = [t for t in res.get("tests") or [] if not any(pattern_matches(t, c["class"].split("$")[0]) for c in done)]
+    if left:
+        lines.append(f"not finished: {', '.join(left)}")
+    return lines
+
+
 def format_result(res: dict) -> str:
     if res.get("check"):
         return format_check(res)
@@ -2839,6 +2860,7 @@ def format_result(res: dict) -> str:
     t = res.get("totals") or {}
     if t.get("tests"):
         lines.append(f"tests: {t['tests']} run, {t['failures']} failures, {t['errors']} errors, {t['skipped']} skipped")
+    lines += stopped_gpu_lines(res)
     for f in res.get("failed", []):
         lines.append(f"FAILED {f['test']}: {f['message']}")
     lines += res.get("compile_errors", [])
@@ -3949,6 +3971,9 @@ def collect_run_capture(job_dir: Path, spec: dict) -> dict:
             size = size or png_size(f.read_bytes())
         else:
             missing.append(t)
+    timed = {f"shot-{t:g}s.png" for t in spec.get("shots", [])}
+    named = [f for f in job_dir.glob("shot-*.png") if f.name not in timed]
+    shots += [{"file": f.name} for f in sorted(named, key=lambda f: (f.stat().st_mtime, f.name))]
     frame_dir = job_dir / "frames"
     files = sorted(frame_dir.glob("frame-*.jpg")) if frame_dir.is_dir() else []
     data = []
@@ -4244,12 +4269,13 @@ USAGE = """usage: tools/herdr/build.sh <verb> [options]
       --module M: that module only (root, engine-runtime, engine-desktop, guards, tools:cli, tools:mcp,
       services:online: the online service's included build, TLG-140)
   gpu     [--module M] [--tests PATTERN]... [--rerun]   GPU tests (testGpu, routed the same way, one job at a time)
-      --tests is required (TLG-127): the @GpuTest classes covering your change. The whole testGpu (no filter, or
-      only com.pafoid.skate.*) is skate-integrator's, and skate-render's with --allow-wide
-  gpu     --affected BASE [--list]   (TLG-128) the @GpuTest classes the changes since the merge base with BASE reach
-      (their own file, or a file they use directly in graphify-out/graph.json) plus a fixed smoke set; prints each
-      class with why it was picked; --list prints the selection and runs nothing. The integrator's per-round GPU
-      check: build.sh gpu --affected master
+      --tests is required and names classes (TLG-127, TLG-175): the @GpuTest classes covering your change. Only
+      skate-integrator runs a package or the whole testGpu. An agent's tests hold the GPU for 10 minutes at most: then
+      the run stops, and the result lists the classes that finished
+  gpu     --affected BASE [--list]   (TLG-128, TLG-175) the integrator's per-round check, build.sh gpu --affected master:
+      a fixed quick set, the @GpuTest classes changed since the merge base with BASE and, when shaders, render passes,
+      the RHI or a backend changed, the full showcase comparisons on GL ES and Vulkan; else it says whether those are
+      still due today. Classes with Vulkan tests run in a second job with --rhi vulkan (TLG-177). Prints each class with why it was picked; --list prints the selection and runs nothing
   compile [--module M]                                                   compileKotlin compileTestKotlin
   clean   [--module M]                                                   clean every JVM module, or only M (after stale classes)
   gamejar [--rerun]                                                      (TLG-173) packs the Windows, Linux and macOS
@@ -4299,6 +4325,7 @@ USAGE = """usage: tools/herdr/build.sh <verb> [options]
   run editor --script FILE.jsonl                                         (TLG-132) play an EDT-205 UI script once
       the project opens (copied into the job); the result lists its [editor-script] lines and `script: done N/N`,
       and the job fails unless it finished: e.g. run editor --project P --script docs/testing/EDT-205.jsonl
+      A step {"op":"shot","name":"x"} adds shot-x.png to the result; {job} in a typed text is the job's folder
       --seconds 45
   run game --bin GAME.BIN --input TIMELINE                               (TLG-130) the game plays the input
       timeline (JSON array or JSONL of {"t"|"frame", "action", "value"|"press"|"tap"}) from its first frame
@@ -4332,7 +4359,7 @@ def client(argv: list[str], out=print) -> int:
     verb, rest = argv[0], argv[1:]
     wait_max = 540.0
     module, tests, rerun, failed_only, positional = "", [], False, False, []
-    rhi, ci, profile, serial, baseline, allow_wide = "", False, False, "", False, False
+    rhi, ci, profile, serial, baseline = "", False, False, "", False
     affected, list_only, changed = "", False, False
     lint_local, lint_fix, lint_all, lint_base = False, False, False, ""
     run: dict = {}
@@ -4396,8 +4423,6 @@ def client(argv: list[str], out=print) -> int:
             scenario[a[2:].replace("-", "_")] = True
         elif a == "--baseline":
             baseline = True
-        elif a == "--allow-wide":
-            allow_wide = True
         elif a == "--list":
             list_only = True
         elif a == "--changed":
@@ -4455,8 +4480,7 @@ def client(argv: list[str], out=print) -> int:
         out("refused: --all and --base apply to lint --local and lint --fix")
         return EXIT_USAGE
     if lint_local or lint_fix:
-        if tests or rerun or rhi or ci or profile or serial or run or affected or list_only or allow_wide \
-                or changed:
+        if tests or rerun or rhi or ci or profile or serial or run or affected or list_only or changed:
             out("refused: lint --local and --fix take only --module, --base, --all and file paths")
             return EXIT_USAGE
         return local_lint(verb, module, positional, lint_fix, lint_all, lint_base or "master", baseline, root, out)
@@ -4490,10 +4514,14 @@ def client(argv: list[str], out=print) -> int:
     if top.returncode != 0:
         out("build.sh must run inside the repo or a worktree")
         return EXIT_USAGE
+    vulkan: list[str] = []
     if affected:
-        # TLG-128: the GPU classes the changes since <base> reach, plus the smoke set, join any --tests given
+        if rhi:
+            out("refused: --affected picks the backend of each class itself; leave --rhi out")
+            return EXIT_USAGE
+        # TLG-128: the classes picked for the changes since <base> join any --tests given
         try:
-            sel = affected_gpu(Path(top.stdout.strip()), affected)
+            sel = affected_gpu(Path(top.stdout.strip()), affected, compared_today(root))
         except ValueError as e:
             out(f"refused: {e}")
             return EXIT_USAGE
@@ -4502,6 +4530,8 @@ def client(argv: list[str], out=print) -> int:
         if list_only:
             return EXIT_OK
         tests = list(dict.fromkeys(tests + list(sel["classes"])))
+        vulkan = [t for t in tests if t in sel["vulkan"]]
+        tests = [t for t in tests if t not in vulkan]
     if changed:
         # TLG-133: checked before the request, so a skipped run needs no builder at all
         try:
@@ -4515,11 +4545,12 @@ def client(argv: list[str], out=print) -> int:
     try:
         req = build_request(verb, Path(top.stdout.strip()), module, tests, rerun, rhi, ci, profile, android, serial,
                             run, baseline, scenario, device_scenario)
+        more = [build_request(verb, Path(top.stdout.strip()), module, vulkan, rerun, "vulkan", ci, profile)] if vulkan else []
     except ValueError as e:
         out(f"refused: {e}. Agents never run raw Gradle tasks: open the editor or a game with build.sh run "
             "editor|game.")
         return EXIT_USAGE
-    refusal = policy_refusal(verb, req, allow_wide)
+    refusal = policy_refusal(verb, req)
     if refusal:
         out(f"refused: {refusal}")
         return EXIT_USAGE
@@ -4527,11 +4558,12 @@ def client(argv: list[str], out=print) -> int:
         out(note)
     if verb == "check":
         return run_check(root, req, wait_max, out)
-    return queue_request(root, req, wait_max, out)
+    return queue_request(root, req, wait_max, out, more=more)
 
 
-def queue_request(root: Path, req: dict, wait_max: float, out=print, before=None) -> int:
-    """Submits [req] to the running builder and waits for its result. [before] runs once the builder is known to take
+def queue_request(root: Path, req: dict, wait_max: float, out=print, before=None, more: list[dict] | tuple = ()) -> int:
+    """Submits [req], and [more] of the same kind, to the running builder and waits for the results: a failure of any
+    of them comes first, then "still running". [before] runs once the builder is known to take
     the request, right before it is queued; when it returns another code than EXIT_OK, nothing is queued."""
     if not server_alive(root):
         out("skate-builder is not running: report BLOCKED <task>: builder down (skate-lead restarts it with herd.sh)")
@@ -4547,9 +4579,12 @@ def queue_request(root: Path, req: dict, wait_max: float, out=print, before=None
     code = before() if before else EXIT_OK
     if code != EXIT_OK:
         return code
-    job_id = submit(root, req)
-    out(f"job {job_id} submitted")
-    return wait_for(root, job_id, wait_max, out)
+    deadline = time.time() + wait_max
+    ids = [submit(root, r) for r in (req, *more)]
+    for job_id in ids:
+        out(f"job {job_id} submitted")
+    codes = [wait_for(root, job_id, deadline - time.time(), out) for job_id in ids]
+    return next((c for c in codes if c not in (EXIT_OK, EXIT_RUNNING)), max(codes))
 
 
 def local_lint(verb: str, module: str, files: list[str], fix: bool, all_files: bool, base: str, baseline: bool,

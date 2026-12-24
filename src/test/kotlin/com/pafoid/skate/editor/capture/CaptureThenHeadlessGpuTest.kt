@@ -18,11 +18,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.io.path.createTempDirectory
 
-/**
- * CLI-29 acceptance on the real [GlRenderHost]: in one session on a fresh Feature Showcase, a capture scenario then the
- * headless destruction scenario (its weak crate shatters, which uploads debris meshes when a device is current) runs
- * without a GL call off the render thread; then `skate test` passes every scenario in one run.
- */
 @GpuTest
 class CaptureThenHeadlessGpuTest {
     @Test

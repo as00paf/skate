@@ -55,7 +55,11 @@ data class TerrainRecipe(val steps: List<TerrainStep> = TerrainPreset.ISLAND.rec
 enum class TerrainPreset {
     FLAT, ROLLING_HILLS, ISLAND, MOUNTAINS, SKATEPARK_BOWL,
 
-    /** 96 m: a beach ring, grassy slopes and one rocky peak. */
+    /**
+     * 96 m: a beach ring, grassy slopes and one rocky peak. Past the beaches the shelf slopes below the ocean's
+     * shoaling depth, so the surf stays a band along the coast, then drops off before the square edge so the sea floor
+     * does not show through the water there.
+     */
     SHOWCASE_ISLAND;
 
     fun recipe(): TerrainRecipe = TerrainRecipe(
@@ -83,8 +87,6 @@ enum class TerrainPreset {
                 TerrainStep.Noise("hills", NoiseSettings(frequency = 0.03f, octaves = 3), amplitude = 0.15f, offset = 0.3f),
                 TerrainStep.Noise("peak", NoiseSettings(fractal = FractalKind.RIDGED, frequency = 0.025f, octaves = 2), amplitude = 0.25f, offset = 0.1f),
                 TerrainStep.Falloff(FalloffShape.ISLAND, inner = 0.35f, outer = 0.95f, floor = -0.08f),
-                // Past the beaches the shelf slopes below the ocean's shoaling depth, so the surf stays a band along the
-                // coast, then drops off before the square edge so the sea floor does not show through the water there.
                 TerrainStep.Falloff(FalloffShape.ISLAND, inner = SHOWCASE_SHELF_START, outer = SHOWCASE_SHELF_END, floor = SHOWCASE_SHELF_FLOOR),
                 TerrainStep.Falloff(FalloffShape.ISLAND, inner = SHOWCASE_DROP_START, outer = SHOWCASE_SHELF_END, floor = SHOWCASE_DROP_FLOOR),
                 TerrainStep.Clamp(SHOWCASE_DROP_FLOOR, 1f),

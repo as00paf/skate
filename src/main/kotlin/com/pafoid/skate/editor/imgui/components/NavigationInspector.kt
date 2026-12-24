@@ -11,6 +11,7 @@ import com.pafoid.skate.editor.navigation.NavBakeStatus
 import com.pafoid.skate.editor.navigation.NavBakes
 import com.pafoid.skate.editor.navigation.NavigationOverlay
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.NavigationComponent
 import imgui.ImGui
@@ -19,9 +20,6 @@ private const val NAV = "component.NavigationComponent"
 
 internal val NAVIGATION_SKIP = setOf("bakedCells", "bakeMillis")
 
-/**
- * Navigation inspector: the generic rows (bake box, agent, walkable layers, the saved `.nav`), then the Bake section:
- */
 fun NavigationComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
     reflectedImgui(engine, skip = NAVIGATION_SKIP)
@@ -65,30 +63,34 @@ fun NavigationComponent.imgui(engine: Engine) {
 private fun NavigationComponent.bakeButtons(engine: Engine, bakes: NavBakes?, scene: Scene?) {
     val strings = engine.stringManager
     val owner = gameObject
+    val available = bakes != null && owner != null && scene != null
     val reason = when {
-        bakes == null || owner == null || scene == null -> "$NAV.bake.unavailable"
+        !available -> "$NAV.bake.unavailable"
         scene.isRunning -> "$NAV.bake.playing"
         !enabled -> "$NAV.bake.disabled"
         else -> null
     }
     ImGui.beginDisabled(reason != null)
-    if (strings.tippedWith(MImGui.fitButton(strings.label("$NAV.bake.button", "${Icons.PLAY} ")), "$NAV.bake.button.tooltip") && reason == null) {
-        if (bakes!!.start(scene!!, owner!!)) LevelHashes.shared.invalidate(this)
+    if (strings.tippedWith(MImGui.fitButton(strings.label("$NAV.bake.button", "${Icons.PLAY} ")), "$NAV.bake.button.tooltip") && available && reason == null) {
+        if (bakes.start(scene, owner)) LevelHashes.shared.invalidate(this)
     }
     ImGui.endDisabled()
+    clearButton(strings, scene)
+    reason?.let { wrappedHint(strings.getString(it)) }
+}
+
+private fun NavigationComponent.clearButton(strings: StringManager, scene: Scene?) {
     val clearLabel = strings.label("$NAV.bake.clear", "${Icons.TRASH} ")
     MImGui.sameLineIfFits(MImGui.buttonWidth(clearLabel))
     val clearable = navData.isNotBlank() || grid != null
     ImGui.beginDisabled(!clearable || scene?.isRunning == true)
     if (strings.tippedWith(MImGui.fitButton(clearLabel), "$NAV.bake.clear.tooltip")) {
-        // Written in place: the inspector tracker makes it one undoable edit (navData; the grid is runtime state).
         navData = ""
         grid = null
         bakedCells = 0
         bakeMillis = 0f
     }
     ImGui.endDisabled()
-    reason?.let { wrappedHint(strings.getString(it)) }
 }
 
 private fun outcome(engine: Engine, outcome: NavBakes.Outcome) {

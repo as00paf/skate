@@ -102,22 +102,18 @@ class CommandHistoryWindow(
     }
 
     private fun renderUndoHistory(undoStack: List<Command>) {
-        // Section header: "Executed Commands (N)"
         ImGui.pushStyleColor(ImGuiCol.Text, 0.6f, 0.9f, 0.6f, 1f)
         ImGui.text("${stringManager.getString("lbl.command_history.section.executed")} (${undoStack.size})")
         ImGui.popStyleColor()
 
         ImGui.beginChild("UndoHistory", 0f, undoStackHeight)
 
-        // Rendered reversed: most recent command first
         for (i in undoStack.indices.reversed()) {
             val command = undoStack[i]
             val targetName = CommandNames.targetName(command, stringManager) ?: stringManager.getString("lbl.unknown")
             val label = "${Icons.CHECK} ${i + 1}. ${CommandNames.displayName(command, stringManager)} ($targetName)"
 
-            // Executed commands are rendered in white (default) — can be undone
             if (ImGui.selectable(label, false)) {
-                // Publish "undo to here" event: undo until stack has `i` entries
                 undoRedoManager.undoTo(i)
                 scrollToBottom = true
             }
@@ -136,7 +132,6 @@ class CommandHistoryWindow(
     }
 
     private fun renderRedoHistory(redoStack: List<Command>) {
-        // Section header: "Undone Commands (N)"
         ImGui.pushStyleColor(ImGuiCol.Text, 0.7f, 0.7f, 0.7f, 1f)
         ImGui.text("${stringManager.getString("lbl.command_history.section.undone")} (${redoStack.size})")
         ImGui.popStyleColor()
@@ -148,10 +143,8 @@ class CommandHistoryWindow(
             val targetName = CommandNames.targetName(command, stringManager) ?: stringManager.getString("lbl.unknown")
             val label = "${Icons.REDO} ${i + 1}. ${CommandNames.displayName(command, stringManager)} ($targetName)"
 
-            // Undone commands are rendered in gray — visually distinct from executed commands
             ImGui.pushStyleColor(ImGuiCol.Text, 0.5f, 0.5f, 0.5f, 1f)
             if (ImGui.selectable(label, false)) {
-                // Publish "redo to here" event: redo until stack has `i` entries
                 undoRedoManager.redoTo(i)
                 scrollToBottom = true
             }

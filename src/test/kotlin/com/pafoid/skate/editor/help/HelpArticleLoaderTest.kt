@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.help
 
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -35,12 +36,12 @@ class HelpArticleLoaderTest {
         write(dir, "fr", "console", "# Console FR\n")
         val loader = HelpArticleLoader(HelpArticleSource.Directory(dir))
 
-        val fr = loader.load("console", "fr")!!
+        val fr = loader.load("console", "fr").orFail()
         assertEquals("Console FR", fr.title)
         assertEquals("fr", fr.locale)
         assertFalse(fr.fallback)
 
-        val fallback = loader.load("profiler", "fr_CA")!!
+        val fallback = loader.load("profiler", "fr_CA").orFail()
         assertEquals("en", fallback.locale)
         assertTrue(fallback.fallback)
         assertEquals("Profiler", fallback.title)
@@ -53,11 +54,11 @@ class HelpArticleLoaderTest {
     fun Loader_CachesUntilCleared(@TempDir dir: File) {
         val file = write(dir, "en", "console", "# Old\n")
         val loader = HelpArticleLoader(HelpArticleSource.Directory(dir))
-        assertEquals("Old", loader.load("console", "en")!!.title)
+        assertEquals("Old", loader.load("console", "en").orFail().title)
         file.writeText("# New\n")
-        assertEquals("Old", loader.load("console", "en")!!.title)
+        assertEquals("Old", loader.load("console", "en").orFail().title)
         loader.clear()
-        assertEquals("New", loader.load("console", "en")!!.title)
+        assertEquals("New", loader.load("console", "en").orFail().title)
     }
 
     @Test
@@ -66,7 +67,7 @@ class HelpArticleLoaderTest {
         val en = source.topics("en")
         assertTrue(en.containsAll(listOf("console", "help", HelpTopics.GETTING_STARTED, HelpTopics.SHORTCUTS)), en.toString())
         assertEquals(en, source.topics("fr"))
-        assertTrue(source.read("fr", "console")!!.startsWith("# "))
+        assertTrue(source.read("fr", "console").orFail().startsWith("# "))
     }
 
     @Test

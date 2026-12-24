@@ -158,7 +158,6 @@ class TerrainInspectorRenderTest {
     fun TerrainInspector_NotesACappedSpacing() {
         ImGuiStyleManager.library = ThemeLibrary.load(File(Assets.Themes.DIR))
         MImGui.strings = strings
-        // 16 km at 0.5 m would exceed the resident sample budget: the spacing is capped
         val t = TerrainComponent(sizeMetres = 16000f, sampleSpacing = 0.5f, streaming = TerrainStreaming.OFF)
         GameObject("Big").addComponent(Transform()).addComponent(t)
         assertTrue(t.spacingCapped())

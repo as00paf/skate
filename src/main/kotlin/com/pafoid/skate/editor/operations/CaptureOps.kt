@@ -20,10 +20,6 @@ import java.io.File
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
-/**
- * The pixel operations (docs/design/CLI-5.md, "Pixel operations"): they render a scene copy through the session's
- * [RenderHost], so they need a display; every other operation stays headless.
- */
 object CaptureOps {
     data class Capture(
         val scene: String?,
@@ -112,7 +108,6 @@ object CaptureOps {
                 putStrings("warnings", outcome.warnings)
                 if (timeline != null) putStrings("unknownActions", outcome.run.unknownActions)
             }
-            // One image for the agent to look at: the sheet of several shots, or the shot itself.
             val shown = outcome.sheet?.let(::listOf) ?: outcome.shots.map { it.file }
             return OpResult.Ok(data, shown.map { OpAttachment(it, OpAttachment.PNG) }, hasErrors = outcome.errors.isNotEmpty())
         }
@@ -283,22 +278,16 @@ object CaptureOps {
     const val FRAMES_DIR = "frames"
     const val VIDEO_FILE = "video.mp4"
 
-    /** fps x dt may exceed 1 by float rounding (60 x 1/60f). */
     private const val FPS_TOLERANCE = 1e-4f
 
     val all: List<Operation<*>> = listOf(capture, record)
 
-    /**
-     * The simulated frames a recording renders: video frame k shows the simulated frame closest to k / [fps] seconds,
-     * from 0 (the loaded state) to [frames]. [fps] is at most 1 / [dt], so the frames are distinct.
-     */
     fun videoFrames(frames: Int, dt: Float, fps: Int): List<Int> {
         require(frames >= 0 && dt > 0f && fps > 0) { "frames $frames, dt $dt, fps $fps" }
         val step = maxOf(1.0, 1.0 / (fps.toDouble() * dt))
         return generateSequence(0) { it + 1 }.map { k -> Math.round(k * step).toInt() }.takeWhile { it <= frames }.toList()
     }
 
-    /** [count] of [shots] spread evenly from the first to the last (all of them when there are fewer). */
     fun sheetFrames(shots: List<Int>, count: Int): List<Int> {
         if (count <= 0 || shots.isEmpty()) return emptyList()
         if (count >= shots.size) return shots
@@ -308,10 +297,6 @@ object CaptureOps {
 
     data class PreviewImage(val width: Int, val height: Int, val safeArea: UiInsets)
 
-    /**
-     * The image a capture of [width] x [height] renders under the session's aspect preview (viewport.setAspectPreview):
-     * the largest rect of the previewed ratio inside it, with the simulated notch.
-     */
     fun previewImage(session: EditorSession, width: Int, height: Int): PreviewImage {
         val preview = session.viewport.viewportAspect
         val (w, h) = fitAspect(width, height, preview.aspect(session.project.display.lockedAspect))
@@ -340,10 +325,6 @@ object CaptureOps {
         ),
     )
 
-    /**
-     * [requested] checked against the project's supported languages, or the game language editor Play starts in:
-     * the project's game.settings.json, as the editor attaches it.
-     */
     fun gameLanguage(session: EditorSession, requested: String?): String {
         val supported = session.project.supportedLanguages
         if (requested != null) {
@@ -365,7 +346,6 @@ object CaptureOps {
     private fun parseSize(args: OpArgs): Pair<Int, Int> =
         args.int("width", DEFAULT_WIDTH).also { checkSize("width", it) } to args.int("height", DEFAULT_HEIGHT).also { checkSize("height", it) }
 
-    /** The scene to play; the view's entity paths are checked on it, so a typo fails before a window opens. */
     private fun sourceScene(session: EditorSession, name: String?, view: CaptureViewSpec): Scene {
         val source = name?.let(session::scene) ?: QueryOps.defaultScene(session)
         when (view) {
@@ -379,7 +359,6 @@ object CaptureOps {
     private fun outDir(projectDir: File, out: String?, operation: String, scene: String): File =
         out?.let { File(it).let { f -> if (f.isAbsolute) f else File(projectDir, it) } } ?: defaultOutDir(projectDir, operation, scene)
 
-    /** `0,60,120`: sorted, distinct, each 0 or more. */
     fun parseFrames(text: String): List<Int> {
         val frames = text.split(',').map { it.trim() }.filter { it.isNotEmpty() }.map {
             it.toIntOrNull()?.takeIf { n -> n >= 0 } ?: throw OpFailure("'at' takes frame numbers 0 or more, not '$it'")
@@ -389,11 +368,11 @@ object CaptureOps {
         return frames
     }
 
-    /** `x,y,z`. */
     fun parseVector(name: String, text: String): Vector3f {
-        val parts = text.split(',').map { it.trim().toFloatOrNull()?.takeIf { v -> v.isFinite() } }
-        if (parts.size != 3 || parts.any { it == null }) throw OpFailure("'$name' must be x,y,z, not '$text'")
-        return Vector3f(parts[0]!!, parts[1]!!, parts[2]!!)
+        val parts = text.split(',')
+        val numbers = parts.mapNotNull { it.trim().toFloatOrNull()?.takeIf { v -> v.isFinite() } }
+        if (parts.size != 3 || numbers.size != 3) throw OpFailure("'$name' must be x,y,z, not '$text'")
+        return Vector3f(numbers[0], numbers[1], numbers[2])
     }
 
     private fun parseView(args: OpArgs): CaptureViewSpec = ViewKeys(
@@ -405,11 +384,6 @@ object CaptureOps {
         fov = args.json("fov")?.let { args.float("fov", CaptureCamera.Free.DEFAULT_FOV) },
     ).spec()
 
-    /**
-     * The view options: `camera` (an entity path), or a free camera at [position] (`view`) aimed by [lookAt] (an
-     * entity path) or [yaw]/[pitch], with [fov]; none of them is the game camera. Shared by the capture options and
-     * `expect.images` (CLI-30).
-     */
     data class ViewKeys(
         val camera: String? = null,
         val position: Vector3f? = null,
@@ -418,7 +392,6 @@ object CaptureOps {
         val pitch: Float? = null,
         val fov: Float? = null,
     ) {
-        /** The view these options name; a bad combination throws [OpFailure] naming the keys. */
         fun spec(): CaptureViewSpec {
             if (camera != null && position != null) throw OpFailure("Give 'camera' or 'view', not both")
             return if (position == null) fixed() else free(position)
@@ -448,7 +421,6 @@ object CaptureOps {
 
     private val STAMP: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")
 
-    /** `Captures/<operation>/<scene>-<yyyyMMdd-HHmmss>` in the project, with `-2`, `-3`... when it exists already. */
     fun defaultOutDir(projectDir: File, operation: String, scene: String, now: LocalDateTime = LocalDateTime.now()): File {
         val base = File(projectDir, "$CAPTURES_DIR/$operation/${safeName(scene)}-${now.format(STAMP)}")
         return generateSequence(1) { it + 1 }.map { if (it == 1) base else File(base.path + "-$it") }.first { !it.exists() }

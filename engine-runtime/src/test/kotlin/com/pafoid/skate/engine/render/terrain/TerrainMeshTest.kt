@@ -19,6 +19,7 @@ import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.terrain.TerrainChunkData
 import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -57,7 +58,6 @@ class TerrainMeshTest {
             assertEquals((cells * cells * 2 + 4 * cells * 2) * 3, mesh.lodIndices(lod).size, "lod $lod")
         }
         val idx = mesh.lodIndices(0)
-        // First quad: triangles (00, 01, 11) and (00, 11, 10), sharing the (i, j)-(i+1, j+1) diagonal
         assertEquals(listOf(mesh.gridIndex(0, 0), mesh.gridIndex(0, 1), mesh.gridIndex(1, 1)), idx.take(3))
         assertEquals(listOf(mesh.gridIndex(0, 0), mesh.gridIndex(1, 1), mesh.gridIndex(1, 0)), idx.slice(3..5))
     }
@@ -91,7 +91,6 @@ class TerrainMeshTest {
     fun LodSelection_HasHysteresis_AndSkirtsDropByTheError() {
         val errors = floatArrayOf(0f, 0.1f, 0.4f, 1.2f)
         val scale = ScreenErrorLod.projectionScale(1080, 60f)
-        // Distance where LOD 1's error is exactly 2 px
         val d = 0.1f * scale / 2f
         assertEquals(1, TerrainLod.select(errors, d * 1.01f, scale))
         assertEquals(0, TerrainLod.select(errors, d * 1.01f, scale, previous = 0), "not clearly under the threshold yet")
@@ -159,7 +158,7 @@ class TerrainMeshTest {
         pass.execute(scene)
         assertTrue(device.events.none { it.startsWith("update") }, "unchanged chunks are not uploaded again")
 
-        terrain.runtime.chunk(1, 1)!!.setHeight(3, 3, 50f)
+        terrain.runtime.chunk(1, 1).orFail().setHeight(3, 3, 50f)
         device.events.clear()
         pass.execute(scene)
         assertEquals(1, device.events.count { it.startsWith("update") }, "only the edited chunk")

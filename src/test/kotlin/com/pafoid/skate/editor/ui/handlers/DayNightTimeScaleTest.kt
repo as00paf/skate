@@ -9,7 +9,7 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.ecs.components.DayNightCycleComponent
 import com.pafoid.skate.engine.events.EngineAction
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -35,7 +35,7 @@ class DayNightTimeScaleTest {
     fun SavedTimeScale_SurvivesPlayStop() {
         val scene = sceneWithTimeScale(2.5f)
         handlerFor(scene)
-        val cycle = scene.getComponent<DayNightCycleComponent>()!!
+        val cycle = scene.requireComponent<DayNightCycleComponent>()
 
         events.publish(EngineAction.SetRuntimePlaying(true))
         cycle.playTimeScale = 0f
@@ -50,16 +50,17 @@ class DayNightTimeScaleTest {
     @Test
     fun SavedTimeScale_SurvivesSaveAndReload_PlayScaleIsNotSaved() {
         val scene = sceneWithTimeScale(3f)
-        scene.getComponent<DayNightCycleComponent>()!!.playTimeScale = 0f
+        scene.requireComponent<DayNightCycleComponent>().playTimeScale = 0f
 
         val loaded = serializer.decode<Scene>(serializer.encode(scene))
-        val cycle = loaded.getComponent<DayNightCycleComponent>()!!
+        val cycle = loaded.requireComponent<DayNightCycleComponent>()
         assertEquals(3f, cycle.timeScale)
         assertEquals(1f, cycle.playTimeScale)
 
         handlerFor(loaded)
         events.publish(EngineAction.SetRuntimePlaying(true))
         events.publish(EngineAction.SetRuntimePlaying(false))
-        assertEquals(3f, serializer.decode<Scene>(serializer.encode(loaded)).getComponent<DayNightCycleComponent>()!!.timeScale)
+        val again = serializer.decode<Scene>(serializer.encode(loaded))
+        assertEquals(3f, again.requireComponent<DayNightCycleComponent>().timeScale)
     }
 }

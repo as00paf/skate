@@ -14,6 +14,7 @@ import com.pafoid.skate.engine.utils.ExportResult
 import com.pafoid.skate.engine.utils.ExportStep
 import com.pafoid.skate.engine.utils.ExportTarget
 import com.pafoid.skate.engine.utils.GameLauncher
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -31,7 +32,8 @@ class ExportWizardTest {
         return Project(name = name, projectPath = file.absolutePath, defaultScene = main.absolutePath, scenesPath = listOf(main.absolutePath))
     }
 
-    private fun scenes(p: Project) = File(File(p.projectPath).parentFile, "Scenes").listFiles()!!.sortedBy { it.name }
+    private fun scenes(p: Project) =
+        File(File(p.projectPath).parentFile, "Scenes").listFiles().orFail().sortedBy { it.name }
 
     private fun jar() = File(dir, "game.jar").also { it.writeText("jar") }
 
@@ -71,7 +73,7 @@ class ExportWizardTest {
         val main = File(p.defaultScene)
         val command = DuplicateSceneAsTestCommand(p, main)
         command.execute()
-        val copy = command.copy!!
+        val copy = command.copy.orFail()
         assertEquals("Main_Test.scene", copy.name)
         assertTrue(copy.exists())
         assertTrue(ProjectSceneList.lists(p, copy))

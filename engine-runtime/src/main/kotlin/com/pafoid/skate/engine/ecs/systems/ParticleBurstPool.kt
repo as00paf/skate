@@ -6,7 +6,10 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.ParticleEmitter
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.engine.utils.WORLD_UP
+import org.joml.Quaternionf
 import org.joml.Vector3f
+import org.joml.Vector3fc
 
 /**
  * Pooled one-shot particle bursts: runtime-only (never saved) objects holding a [ParticleEmitter], at most [maxLive]
@@ -58,12 +61,16 @@ class ParticleBurstPool(private val baseName: String, val maxLive: Int) {
         pool += burst
     }
 
-    /** Names the burst `baseName:suffix`, places it at world [point] and adds it to [scene]. */
-    fun start(scene: Scene, burst: Burst, suffix: String, point: Vector3f) {
+    /**
+     * Names the burst `baseName:suffix`, places it at world [point] with its +Y along [up] and adds it to [scene].
+     * Its world matrix is set too, for a first step before the transforms update.
+     */
+    fun start(scene: Scene, burst: Burst, suffix: String, point: Vector3f, up: Vector3fc = WORLD_UP) {
         burst.go.name = "$baseName:$suffix"
         val t = burst.go.requireComponent<Transform>()
         t.translation.set(point)
-        t.worldMatrix.translation(point) // right for the first step, before the transforms update
+        t.setOrientation(Quaternionf().rotationTo(WORLD_UP, up))
+        t.worldMatrix.translationRotate(point, t.orientation)
         burst.age = 0f
         scene.addChild(burst.go)
         live += burst

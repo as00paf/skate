@@ -79,9 +79,9 @@ class SkateFeature : BuiltInFeature {
         )
     }
 
+    /** The engine's item systems load the item sets on each scene init. */
     override fun register() {
         ActionPresets.register(SkateActions.CATEGORY, SkateActions::register)
-        // The engine's item systems load them on each scene init.
         ItemSets.register(SkateItems.SET_ID, SkateItems.BUNDLED)
         if (PredictionModels[SKATER_PREDICTION_MODEL_ID] == null) {
             val config = CharacterConfigs.load(Assets.Configs.SKATER_CHARACTER) { SkateControllerConfig() }

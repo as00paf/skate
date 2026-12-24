@@ -31,7 +31,6 @@ class ActionPresetFilter(private val presets: () -> Map<String, Set<String>>) {
 
 const val PRESET_FILTER_ALL = ""
 
-/** [ActionPresetFilter] choice: the project's own actions (not a valid preset id). */
 const val PRESET_FILTER_PROJECT = "\u0000project"
 
 fun presetLabel(id: String, translate: (String) -> String?): String =

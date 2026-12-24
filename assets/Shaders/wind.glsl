@@ -17,6 +17,7 @@ uniform vec2 uWindBend;
 uniform vec2 uWindHeight;
 
 const float WIND_TAU = 6.28318530718;
+const float GRASS_MAX_BEND = 2.0; // radians at the tip of the tallest blade, however strong the wind
 
 float windGust(vec2 p, float t) {
     if (uWindGust.y <= 0.0) return 0.0;
@@ -40,21 +41,22 @@ vec3 windDisplacement(vec3 worldPos, vec3 root, float localY, vec4 color) {
     float stiffness = max(uWindBend.x, 0.05);
     vec3 w = windSample(root.xz, uWindTime) / 16.0; // storm speed bends by about 1
     float phase = dot(root.xz, vec2(0.37, 0.71));
-    vec3 offset;
-    float h;
     if (uWindProfile == 1) {
-        h = clamp(color.a, 0.0, 1.0);
-        offset = w * (h * h / stiffness);
-        float flutter = uWindTurbulence * uWindBend.y * sin(uWindTime * 9.0 + phase + worldPos.x) * 0.05;
-        offset.xz += uWindDir * flutter * h;
-    } else {
-        h = clamp((localY - uWindHeight.x) / max(uWindHeight.y, 1e-3), 0.0, 1.0);
-        offset = w * (h * h / stiffness) * 0.5;
-        float branch = color.r * sin(uWindTime * 2.1 + phase + color.b * WIND_TAU) * 0.08;
-        float leaf = color.g * uWindTurbulence * uWindBend.y * sin(uWindTime * 11.0 + color.b * WIND_TAU + worldPos.y) * 0.03;
-        offset.xz += uWindDir * branch * length(w);
-        offset += vec3(leaf, leaf * 0.5, leaf);
+        // The blade becomes a circular arc of its own length, so it leans over but never stretches or lies flat
+        float push = length(w) / stiffness;
+        float flutter = uWindTurbulence * uWindBend.y * sin(uWindTime * 9.0 + phase + worldPos.x) * 0.15;
+        float angle = (GRASS_MAX_BEND * push / (1.0 + push) + flutter) * clamp(color.a, 0.0, 1.0);
+        if (abs(angle) < 1e-3) return vec3(0.0);
+        float radius = max(worldPos.y - root.y, 0.0) / angle;
+        vec2 lean = uWindDir * radius * (1.0 - cos(angle));
+        return vec3(lean.x, radius * (sin(angle) - angle), lean.y);
     }
+    float h = clamp((localY - uWindHeight.x) / max(uWindHeight.y, 1e-3), 0.0, 1.0);
+    vec3 offset = w * (h * h / stiffness) * 0.5;
+    float branch = color.r * sin(uWindTime * 2.1 + phase + color.b * WIND_TAU) * 0.08;
+    float leaf = color.g * uWindTurbulence * uWindBend.y * sin(uWindTime * 11.0 + color.b * WIND_TAU + worldPos.y) * 0.03;
+    offset.xz += uWindDir * branch * length(w);
+    offset += vec3(leaf, leaf * 0.5, leaf);
     // Keep the length: lower the vertex as it bends
     float bend = length(offset.xz);
     offset.y -= bend * bend * 0.5 / max(h, 0.1);

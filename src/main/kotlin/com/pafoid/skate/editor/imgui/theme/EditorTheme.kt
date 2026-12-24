@@ -23,7 +23,6 @@ data class EditorTheme(
 
 class ThemeParseException(message: String) : IllegalArgumentException(message)
 
-/** A filled triangle fan, CCW in the space of [right]/[up]. */
 object ThemeParser {
     @Serializable
     private class FontSpec(val scale: Float = 1f)
@@ -85,7 +84,6 @@ object ThemeParser {
         return EditorTheme(file.id, file.nameKey, style, file.font.scale)
     }
 
-    /** `#RRGGBB` or `#RRGGBBAA` to 0..1 RGBA. */
     fun parseColor(hex: String): Vector4f {
         val h = hex.trim().removePrefix("#")
         if ((h.length != 6 && h.length != 8) || h.any { it.digitToIntOrNull(16) == null }) {
@@ -126,7 +124,6 @@ object ThemeParser {
     )
 }
 
-/** The themes found in a directory (`*.theme.json`), sorted by file name; unreadable files are skipped and reported. */
 class ThemeLibrary(val themes: List<EditorTheme>, val errors: List<String> = emptyList()) {
 
     fun resolve(id: String?): EditorTheme =

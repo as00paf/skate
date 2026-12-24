@@ -31,7 +31,6 @@ object ActionBindingsModel {
         "lbl.keybindings.mouse_button4", "lbl.keybindings.mouse_button5",
     )
 
-    /** Translated binding name shown in the editor. Key caps keep their printed (English) names, as on the keyboard. */
     fun label(binding: ActionBinding, strings: StringManager): String = when (binding) {
         is ActionBinding.Key -> Keys.nameOf(binding.key)
         is ActionBinding.MouseButton -> MOUSE_BUTTON_KEYS.getOrNull(binding.button)?.let(strings::getString)
@@ -50,10 +49,6 @@ object ActionBindingsModel {
     fun categoryLabel(category: String, translate: (String) -> String?): String =
         translate("lbl.keybindings.category.${category.lowercase()}") ?: category
 
-    /**
-     * Label of [context]: its `lbl.keybindings.context.<id>` translation, else the project context's name, else the raw
-     * id.
-     */
     fun contextLabel(context: InputContext, translate: (String) -> String?, project: ProjectActionSet? = null): String =
         translate("lbl.keybindings.context.${context.id}") ?: project?.context(context.id)?.name?.ifBlank { null } ?: context.id
 
@@ -100,10 +95,6 @@ object ActionBindingsModel {
 
     fun contextUsers(set: ProjectActionSet, id: String): List<String> = set.actions.filter { it.context == id }.map { it.id }
 
-    /**
-     * Actions of *other* contexts bound to the same physical input as [binding] of [actionId] (shadowing): while the
-     * higher-priority context is active it takes that input.
-     */
     fun sharedWith(map: ActionMap, actionId: String, binding: ActionBinding): List<ActionConflict> {
         val context = map.definition(actionId)?.context ?: return emptyList()
         val source = binding.physicalSourceId()
@@ -114,10 +105,6 @@ object ActionBindingsModel {
         }
     }
 
-    /**
-     * Groups the actions by context then category, keeping only rows that match [query] (name, id, category or binding)
-     * and that [include] keeps (the preset filter).
-     */
     fun groups(
         map: ActionMap,
         query: String,

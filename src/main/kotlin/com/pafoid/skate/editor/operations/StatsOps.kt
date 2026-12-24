@@ -16,7 +16,6 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 
-/** An object's stats (Stats inspector): their definitions and base values, and the live modifiers on them. */
 object StatsOps {
     const val EDITOR_SOURCE = "editor"
 

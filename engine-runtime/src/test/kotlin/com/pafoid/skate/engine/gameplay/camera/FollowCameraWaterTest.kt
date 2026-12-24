@@ -28,7 +28,6 @@ class FollowCameraWaterTest {
     @Test
     fun TheCamera_NeverEndsInTheSurfaceBand_AboveWhileTheHeadIsOut_BelowWhileUnder() {
         val cam = camera()
-        // A treader whose pivot puts the camera right at the surface: sweep the pitch through the band both ways.
         for (feet in listOf(-1.55f, -1.2f, -0.9f, -0.6f)) {
             for (pitch in -15..15 step 3) {
                 cam.pitch = pitch.toFloat()
@@ -89,7 +88,6 @@ class FollowCameraWaterTest {
         assertEquals(cam.underwaterMaxPitch, cam.state.pitch, 0.5f)
         FollowCameraRig.update(cam, swimmer(-3f, underwater = true, look = lookUp), dt, null, out, pool)
 
-        // Back at the surface the range eases back, and the pitch with it (no jump).
         val pitches = ArrayList<Float>()
         repeat(240) {
             FollowCameraRig.update(cam, swimmer(-1.55f, underwater = false), dt, null, out, pool)

@@ -2,13 +2,11 @@ package com.pafoid.skate.editor.vcs.auth
 
 import java.util.concurrent.ConcurrentHashMap
 
-/** A username and a secret (token or password) for one Git host. [toString] never shows the secret. */
 data class GitCredential(val username: String, val secret: String) {
     override fun toString(): String = "GitCredential($username, ***)"
 }
 
 interface CredentialStore {
-    /** False for the in-memory fallback: credentials are forgotten when the editor closes (the UI says so). */
     val persistent: Boolean
 
     fun get(key: String): GitCredential?
@@ -29,11 +27,9 @@ class SessionCredentialStore : CredentialStore {
 }
 
 object CredentialStores {
-    /** Windows Credential Manager when it can be reached, else [SessionCredentialStore]. */
     fun platformDefault(): CredentialStore = WindowsCredentialStore.createOrNull() ?: SessionCredentialStore()
 }
 
-/** Git credentials per host, under the OS-store entry `skate:git:<host>`. */
 class GitCredentials(val store: CredentialStore) {
     fun forUrl(url: String): GitCredential? = RemoteUrls.host(url)?.let { store.get(credentialKey(it)) }
 

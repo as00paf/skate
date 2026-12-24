@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.assets.strings.StringTables
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
@@ -95,7 +96,8 @@ class ProjectExporterTest {
 
         val manifest = Serializer().json.decodeFromString(PackManifest.serializer(), File(builds, "manifest.json").readText())
         val shipped = manifest.entries.map { it.path }.filter(PackedStrings::isTable)
-        assertEquals(stringsDir.list { _, n -> n.endsWith(".properties") }!!.sorted().map { "strings/game/$it" }, shipped.sorted())
+        val tables = stringsDir.list { _, n -> n.endsWith(".properties") }.orFail()
+        assertEquals(tables.sorted().map { "strings/game/$it" }, shipped.sorted())
 
         for (locale in listOf("en", "fr")) {
             val expected = StringTables.merged(stringsDir, locale.takeIf { it != "en" })
@@ -123,7 +125,7 @@ class ProjectExporterTest {
         assertTrue(exporter.export(project()).success)
 
         val shipped = manifestPaths(File(dir, "Builds")).filter(PackedStrings::isTable).sorted()
-        val tables = engineTables.list { _, n -> n.endsWith(".properties") }!!.sorted()
+        val tables = engineTables.list { _, n -> n.endsWith(".properties") }.orFail().sorted()
         assertEquals(tables.map { "strings/game/$it" }, shipped)
         assertEquals("Paused", packedStrings(File(dir, "Builds"), "en").getString("pause.title"))
         assertEquals("Reprendre", packedStrings(File(dir, "Builds"), "fr").getString("pause.resume"))
@@ -293,7 +295,7 @@ class ProjectExporterTest {
         val atlas = Serializer().decode<Atlas>(bin.copyOfRange(4, header).toString(Charsets.UTF_8))
         val resolver = AssetsResolver(Serializer(), mockk(relaxed = true)).also { it.initialize(atlas, bin, header) }
         val packed = Serializer().decodeFile<Project>(com.pafoid.skate.engine.assets.serialization.FileKind.PROJECT,
-            resolver.resolveBytes("Game.skateproject")!!.toString(Charsets.UTF_8))
+            resolver.resolveBytes("Game.skateproject").orFail().toString(Charsets.UTF_8))
         assertEquals(vulkan, packed.graphicsBackend)
         assertEquals(vulkan, com.pafoid.skate.engine.render.rhi.GraphicsBackend.resolve(packed.graphicsBackend, settings.graphicsBackend, property = null))
     }

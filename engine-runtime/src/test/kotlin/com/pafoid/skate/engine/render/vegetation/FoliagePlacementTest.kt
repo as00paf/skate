@@ -61,7 +61,6 @@ class FoliagePlacementTest {
             assertEquals(1f, sqrt(nx * nx + ny * ny + nz * nz), 1e-4f)
             assertTrue(ny > 0.8f, "normals lean up")
         }
-        // Same parameters, same mesh (cached by parameters on the GPU side)
         assertArrayEquals(m.positions, GrassMeshBuilder.build(params).positions)
         assertEquals(GrassMeshBuilder.MAX_BLADES * 5, GrassMeshBuilder.build(GrassParams(blades = 10_000)).vertexCount)
     }
@@ -74,13 +73,11 @@ class FoliagePlacementTest {
         assertEquals(1, select(0.2f, VegetationLod.CULLED))
         assertEquals(2, select(0.02f, VegetationLod.CULLED), "the last LOD is kept down to the cull size")
         assertEquals(VegetationLod.CULLED, select(0.005f, 2))
-        // Just below the LOD 0 threshold: stays at 0 (10 % hysteresis), but a fresh instance takes LOD 1
         assertEquals(0, select(0.28f, 0))
         assertEquals(1, select(0.28f, 1))
         assertEquals(1, select(0.31f, 1), "going finer needs 10 % above the threshold")
         assertEquals(0, select(0.34f, 1))
         assertEquals(VegetationLod.CULLED, VegetationLod.select(1f, min, 0, 0.01f, 0))
-        // A 1 m sphere 10 m away with a 90° lens covers a tenth of the screen
         assertEquals(0.1f, VegetationLod.screenSize(1f, 10f, (Math.PI / 2).toFloat()), 1e-5f)
     }
 
@@ -92,17 +89,14 @@ class FoliagePlacementTest {
         assertEquals(records(all), records(FoliagePlacer.placeAll(s, probe)), "same inputs, same plants")
         assertEquals(6, FoliagePlacer.cells(s).size, "40 × 24 m in 16 m cells")
 
-        // A cell placed alone equals the same cell placed with all the others
         val alone = FoliagePlacer.placeCell(s, 1, 1, probe)
         assertEquals(records(all.filter { it.cx == 1 && it.cz == 1 }), records(listOf(alone)))
 
-        // Adding a layer doesn't move the first one
         val two = spec(layers = s.layers + FoliageLayer(foliageType = "foliage/bush.skfoliage", densityPer100m2 = 5f, minSpacing = 3f))
         val withBush = FoliagePlacer.placeAll(two, probe)
         assertEquals(records(all), records(withBush, 0))
         assertTrue(records(withBush, 1).isNotEmpty())
 
-        // Reroll: another seed offset, other plants
         assertNotEquals(records(all), records(FoliagePlacer.placeAll(spec(seedOffset = 1), probe)))
     }
 
@@ -113,14 +107,12 @@ class FoliagePlacementTest {
         val layer = FoliageLayer(densityPer100m2 = 100f, minSpacing = 1f, scaleMin = 0.5f, scaleMax = 1.5f)
         val cells = FoliagePlacer.placeAll(spec(listOf(layer), yaw = yaw, origin = origin), FlatSurfaceProbe(2f))
         val count = cells.sumOf { it.instanceCount }
-        // 960 m² at 1 per m² (one plant per 1 m grid point, every point kept)
         assertTrue(count in 900..960, "count $count")
         val m = Matrix4f()
         for (c in cells) {
             val l = c.layers[0]
             for (i in 0 until l.count) {
                 assertEquals(2f, l.y(i), 1e-5f, "on the plane")
-                // Back into the patch frame: inside the rectangle
                 val dx = l.x(i) - origin.x; val dz = l.z(i) - origin.z
                 val lx = dx * cos(yaw) - dz * sin(yaw); val lz = dx * sin(yaw) + dz * cos(yaw)
                 assertTrue(abs(lx) <= 20f + 1e-3f && abs(lz) <= 12f + 1e-3f, "($lx, $lz)")
@@ -139,7 +131,6 @@ class FoliagePlacementTest {
     @Test
     fun Placement_RejectsSteepSurfaces_AndPlantsEveryLevelWithAllHits() {
         val layer = FoliageLayer(densityPer100m2 = 100f, minSpacing = 2f)
-        // A probe with a 60° slope west of x = 0 and two floors (0 m and 3 m) east of it
         val probe = SurfaceProbe { x, _, _, _, _, mode, out ->
             out.clear()
             if (x < 0f) out.add(0f, 0.866f, 0.5f, 0f)

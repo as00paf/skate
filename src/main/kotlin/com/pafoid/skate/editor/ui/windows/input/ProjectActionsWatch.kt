@@ -2,10 +2,6 @@ package com.pafoid.skate.editor.ui.windows.input
 
 import java.io.File
 
-/**
- * Keeps Key Bindings in step with the project's actions file when something else changes it (a text editor, a VCS pull,
- * the CLI).
- */
 internal class ProjectActionsWatch(
     private val file: () -> File?,
     private val reload: () -> Unit,

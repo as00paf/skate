@@ -14,10 +14,6 @@ import imgui.type.ImString
 private const val CUTSCENE = "component.CutsceneComponent"
 private const val MAX_SECONDS = 3600f
 
-/**
- * CutsceneComponent inspector: the cutscene's name and duration, then its keys per track (time, then the fields of the
- * key's kind), each edit one undoable change of the `cutscene` field; Play and Skip act while the game runs.
- */
 fun CutsceneComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
     var edited = headerFields(engine)

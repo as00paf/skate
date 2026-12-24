@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.assets.prefab.MaterialType
 import com.pafoid.skate.engine.assets.prefab.PrefabCatalog
 import com.pafoid.skate.engine.assets.prefab.PrefabCategory
 import com.pafoid.skate.engine.assets.prefab.PrefabType
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -30,7 +31,7 @@ class PrefabThumbnailMaterialTest {
     private val engine get() = File(dir, "engine")
 
     private fun projectCopy(surface: MaterialType): File {
-        val logical = EngineDefaults.logicalPath(surface.texturePath)!!
+        val logical = EngineDefaults.logicalPath(surface.texturePath).orFail()
         val file = File(File(project, "Assets"), logical).apply { parentFile.mkdirs(); writeText("x") }
         AssetMeta.write(file, AssetMeta(guid = AssetId.generate(), settings = mapOf(EngineDefaults.META_SOURCE to logical)))
         return file
@@ -63,7 +64,7 @@ class PrefabThumbnailMaterialTest {
 
     @Test
     fun texturePath_FallsBackToTheEngineSource() {
-        val logical = EngineDefaults.logicalPath(MaterialType.WOOD_DARK.texturePath)!!
+        val logical = EngineDefaults.logicalPath(MaterialType.WOOD_DARK.texturePath).orFail()
         val file = File(File(engine, "assets"), logical).apply { parentFile.mkdirs(); writeText("x") }
 
         assertEquals(file.absolutePath, PrefabThumbnailMaterial.texturePath(MaterialType.WOOD_DARK, project, engine))
@@ -81,7 +82,6 @@ class PrefabThumbnailMaterialTest {
         assertNull(PrefabThumbnailMaterial.texturePath(MaterialType.METAL, resolver))
         val copy = projectCopy(MaterialType.METAL)
 
-        // Per-frame calls read the cached index, they do not walk the project again
         assertNull(PrefabThumbnailMaterial.texturePath(MaterialType.METAL, resolver))
         resolver.invalidate()
         assertEquals(copy.absolutePath, PrefabThumbnailMaterial.texturePath(MaterialType.METAL, resolver))

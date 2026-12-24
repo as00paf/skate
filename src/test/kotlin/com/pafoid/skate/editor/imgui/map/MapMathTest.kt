@@ -25,10 +25,8 @@ class MapMathTest {
 
     @Test
     fun tileAt_MatchesTheSlippyMapScheme() {
-        // Paris at z10 is tile 518/352 in the OSM scheme
         assertEquals(TileKey(10, 518, 352), WebMercator.tileAt(paris, 10))
         assertEquals(TileKey(0, 0, 0), WebMercator.tileAt(paris, 0))
-        // Beyond the map edges: clamped
         assertEquals(TileKey(2, 3, 0), WebMercator.tileAt(GeoPoint(89.9, 179.99), 2))
     }
 
@@ -102,7 +100,6 @@ class MapMathTest {
             val centre = tiles.first()
             assertTrue(400.0 in centre.left..(centre.left + centre.size) && 300.0 in centre.top..(centre.top + centre.size), "centre tile first at $zoom")
         }
-        // At zoom 15, an 800 × 600 view needs 4 × 3 or 5 × 4 tiles of 256 px
         assertTrue(MapView(paris, 15.0).visibleTiles(800.0, 600.0).size in 12..20)
     }
 

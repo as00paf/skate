@@ -8,6 +8,7 @@ import com.pafoid.skate.editor.imgui.components.PostProcessRowSink
 import com.pafoid.skate.editor.imgui.components.postProcessRows
 import com.pafoid.skate.editor.imgui.components.postProcessSceneEditor
 import com.pafoid.skate.editor.imgui.components.qualityKey
+import com.pafoid.skate.editor.imgui.components.wrappedHint
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
@@ -20,9 +21,6 @@ import com.pafoid.skate.engine.render.post.PostProcessParam
 import com.pafoid.skate.engine.render.post.PostProcessProfile
 import imgui.ImGui
 
-/**
- * The Post-Processing window: the project defaults and the current scene's per-field overrides of every post effect.
- */
 class PostProcessWindow(
     private val engine: Engine,
     private val config: PostProcessConfig = PostProcessConfig.shared,
@@ -57,7 +55,7 @@ class PostProcessWindow(
                 return
             }
             header(strings) { scopeTabs() }
-            ImGui.textDisabled(strings.getString("$POST_PROCESS_KEY.quality", strings.getString(qualityKey(config.quality))))
+            wrappedHint(strings.getString("$POST_PROCESS_KEY.quality", strings.getString(qualityKey(config.quality))))
             when (scope) {
                 Scope.PROJECT -> projectScope()
                 Scope.SCENE -> sceneScope()

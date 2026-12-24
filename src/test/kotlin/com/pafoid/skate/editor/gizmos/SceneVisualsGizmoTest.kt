@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.ecs.components.SpotLightComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.utils.Ray
 import io.mockk.every
 import io.mockk.mockk
@@ -46,7 +47,7 @@ class SceneVisualsGizmoTest {
         val transform = Transform().apply { translation.set(position) }
         go.addComponent(transform)
         go.addComponent(CameraComponent().apply { this.isDefault = isDefault })
-        go.getComponent<Transform>()!!.worldMatrix.identity().translate(position)
+        go.requireComponent<Transform>().worldMatrix.identity().translate(position)
         scene.addChild(go)
         return go
     }
@@ -59,7 +60,7 @@ class SceneVisualsGizmoTest {
             is PointLightComponent -> go.addComponent(light)
             is SpotLightComponent -> go.addComponent(light)
         }
-        go.getComponent<Transform>()!!.worldMatrix.identity().translate(position)
+        go.requireComponent<Transform>().worldMatrix.identity().translate(position)
         scene.addChild(go)
         return go
     }
@@ -79,7 +80,6 @@ class SceneVisualsGizmoTest {
 
         gizmo.draw(scene, camera, { _ -> 10f })
 
-        // Camera icon only (7 segments): not selected and not the default camera, so no frustum.
         verify(exactly = 7) { debugRenderer.addLine3D(any(), any(), any()) }
     }
 
@@ -91,7 +91,6 @@ class SceneVisualsGizmoTest {
 
         gizmo.draw(scene, camera, { _ -> 10f })
 
-        // Camera icon (7) + frustum wireframe (12).
         verify(exactly = 19) { debugRenderer.addLine3D(any(), any(), any()) }
     }
 
@@ -127,12 +126,10 @@ class SceneVisualsGizmoTest {
         val lightGo = lightGo(scene, "Point", Vector3f(0f, 5f, 0f), PointLightComponent())
 
         gizmo.draw(scene, camera, { _ -> 10f })
-        // Light bulb icon: circle (16) + rays (8) = 24 segments, no range while unselected.
         verify(exactly = 24) { debugRenderer.addLine3D(any(), any(), any()) }
 
         scene.selectedGameObject = lightGo
         gizmo.draw(scene, camera, { _ -> 10f })
-        // Selected point light adds a selection ring (24) and its attenuation range sphere: 3 circles x 32 = 96.
         verify(exactly = 168) { debugRenderer.addLine3D(any(), any(), any()) }
     }
 
@@ -142,12 +139,10 @@ class SceneVisualsGizmoTest {
         val lightGo = lightGo(scene, "Spot", Vector3f(0f, 5f, 0f), SpotLightComponent())
 
         gizmo.draw(scene, camera, { _ -> 10f })
-        // Light bulb icon (24) + direction arrow (1 + 4 head segments = 5) = 29 while unselected.
         verify(exactly = 29) { debugRenderer.addLine3D(any(), any(), any()) }
 
         scene.selectedGameObject = lightGo
         gizmo.draw(scene, camera, { _ -> 10f })
-        // Selected spot light adds a selection ring (24) and the cone: circle (24) + rim (4) = 28.
         verify(exactly = 110) { debugRenderer.addLine3D(any(), any(), any()) }
     }
 
@@ -160,7 +155,6 @@ class SceneVisualsGizmoTest {
 
         gizmo.draw(scene, camera, { _ -> 1f })
 
-        // Bulb icon (24) + direction arrow (5) = 29, all around the sun at (0, 10, 0)
         assertEquals(29, starts.size)
         assertTrue(starts.all { it.distance(SceneSun.DEFAULT_POSITION) < 6f }, "drawn at the sun, not at 0,0,0")
     }

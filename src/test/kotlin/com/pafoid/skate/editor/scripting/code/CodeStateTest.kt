@@ -34,7 +34,6 @@ class CodeStateTest {
             CodeStatusText("lbl.status_bar.code.errors", 2, error = true),
             CodeStatusText.of(CodeState(CodeState.Status.FAILED, listOf(error, error.copy(line = 2)))),
         )
-        // A system that threw while the module is loaded.
         assertEquals(
             CodeStatusText("lbl.status_bar.code.errors", 1, error = true),
             CodeStatusText.of(CodeState(CodeState.Status.READY, listOf(error))),

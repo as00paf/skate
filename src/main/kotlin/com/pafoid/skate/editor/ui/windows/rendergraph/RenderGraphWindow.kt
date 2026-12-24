@@ -30,17 +30,12 @@ import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.sqrt
 
-/**
- * The Render Graph window: passes as boxes in execution order with their resources as labelled edges, per-pass GPU/CPU
- * timings, enable/disable toggles and a details panel.
- */
 class RenderGraphWindow(
     private val engine: Engine,
 ) : EditorWindow(NAME, true) {
     private val strings = engine.stringManager
     private val graph: RenderGraph get() = engine.renderer.renderGraph
 
-    /** Current font size in pixels (ImGui returns it as an Int). */
     private val fontPx: Float get() = ImGui.getFontSize().toFloat()
 
     override val icon: String = Icons.PROJECT_DIAGRAM
@@ -122,7 +117,6 @@ class RenderGraphWindow(
         statusLine(info)
     }
 
-    /** The layout for this canvas size, from [layoutCache]; a change of orientation or pass count re-fits the view. */
     private fun layoutFor(info: RenderGraphInfo, viewW: Float, viewH: Float): GraphLayout {
         currentInfo = info
         val chosen = layoutCache.get(info.version, expanded, fontPx, viewW, viewH)
@@ -465,7 +459,6 @@ private val RESOURCE_COLORS = listOf(
     floatArrayOf(0.45f, 0.85f, 0.55f), floatArrayOf(0.95f, 0.50f, 0.50f),
 )
 
-/** Stable colour per resource id (edges and pins of one resource share it). */
 private fun resourceColorIndex(resource: String): Int = Math.floorMod(resource.hashCode(), RESOURCE_COLORS.size)
 
 private fun resourceColor(resource: String, alpha: Float): Int =

@@ -31,6 +31,7 @@ import com.pafoid.skate.engine.render.shader.ShaderFeature
 import com.pafoid.skate.engine.render.shader.ShaderTemplates
 import com.pafoid.skate.engine.utils.EntityIdEncoder
 import com.pafoid.skate.testing.GpuTest
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -209,7 +210,8 @@ class GlesBackendGpuTest {
             runCatching { loader.loadShader("/shaders/$name", features.mapTo(HashSet()) { it.name }).destroy() }
                 .onFailure { failures += "$name ${features.toList()}: ${it.message}\n${it.cause?.message.orEmpty()}" }
         }
-        val files = File("assets/Shaders").listFiles { f -> f.extension == "glsl" && f.readText().contains("#type") }!!
+        val files = File("assets/Shaders")
+            .listFiles { f -> f.extension == "glsl" && f.readText().contains("#type") }.orFail()
         assertTrue(files.size >= 15, "found ${files.size} shaders")
         for (f in files.sortedBy { it.name }) load(f.name)
         for (features in VARIANTS) load(features.first, *features.second)

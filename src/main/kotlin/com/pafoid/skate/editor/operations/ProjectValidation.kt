@@ -16,7 +16,6 @@ data class ValidationReport(val errors: List<String>, val warnings: List<String>
     val isValid get() = errors.isEmpty()
 }
 
-/** Checks [projectFile] and the scenes it lists without opening it, so a project that cannot open is reported too. */
 fun validateProject(projectFile: File): ValidationReport {
     val errors = mutableListOf<String>()
     val warnings = mutableListOf<String>()
@@ -59,7 +58,6 @@ fun validateProject(projectFile: File): ValidationReport {
     return ValidationReport(errors, warnings, sceneFiles.count { it.exists() })
 }
 
-/** `.scene` files in the project's scenes folder that [listed] (the project's scene list, resolved) leaves out. */
 internal fun orphanSceneFiles(projectDir: File, listed: List<File>): List<File> {
     val known = listed.map { it.absoluteFile.normalize() }.toSet()
     return ProjectLayout.scenesDir(projectDir).walkTopDown()
@@ -68,7 +66,6 @@ internal fun orphanSceneFiles(projectDir: File, listed: List<File>): List<File> 
         .toList()
 }
 
-/** Stored scene paths may be absolute from another machine (old projects): fall back to `<project>/Scenes/<file>`. */
 private fun locateScene(stored: String, projectDir: File): File {
     val direct = File(stored)
     if (direct.isAbsolute && direct.exists()) return direct
@@ -76,7 +73,6 @@ private fun locateScene(stored: String, projectDir: File): File {
     return File(ProjectLayout.scenesDir(projectDir), stored.substringAfterLast('\\').substringAfterLast('/'))
 }
 
-/** Measures [bin]'s index the way the game decodes it; only the index header is read. */
 fun measurePackIndex(bin: File, serializer: Serializer, runs: Int = 20): PackIndexStats {
     if (!bin.isFile) throw OpFailure("No pack at ${bin.path}")
     return FileChannelPackSource(bin).use { source ->

@@ -9,7 +9,8 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
 import com.pafoid.skate.engine.ecs.prefab.PrefabOverrideKey
 import com.pafoid.skate.engine.ecs.prefab.PrefabService
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
@@ -47,7 +48,7 @@ class PrefabStoreTest {
 
         val scene = Scene("S")
         val inst = service.instantiate(asset)
-        inst.getComponent<Transform>()!!.translation.set(5f, 0f, 0f)
+        inst.requireComponent<Transform>().translation.set(5f, 0f, 0f)
         service.captureOverrides(inst, asset)
         scene.addChild(inst)
         val sceneJson = serializer.encodeFile(FileKind.SCENE, scene)
@@ -63,7 +64,7 @@ class PrefabStoreTest {
 
         PrefabStore(ser2).save(svc2.createAsset("rail", source(3f)), File(dir, "rail.prefab"))
         svc2.update(reloaded, PrefabStore(ser2).loadAll(dir).getValue(marker.prefabId))
-        val t = reloaded.getComponent<Transform>()!!
+        val t = reloaded.requireComponent<Transform>()
         assertEquals(3f, t.scale.x)
         assertEquals(5f, t.translation.x)
         assertEquals(setOf("rail"), library.keys)
@@ -87,7 +88,8 @@ class PrefabStoreTest {
         file.writeText("<<<<<<< ours\n$clean\n=======\n$clean\n>>>>>>> theirs\n")
 
         val e = assertThrows(PrefabConflictException::class.java) { store.load(file) }
-        assertTrue(e.message!!.contains("rail.prefab") && e.message!!.contains("conflict markers"), e.message)
+        val message = e.message.orFail()
+        assertTrue(message.contains("rail.prefab") && message.contains("conflict markers"), message)
 
         val errors = mutableListOf<Throwable>()
         assertTrue(store.loadAll(dir) { _, t -> errors += t }.isEmpty())

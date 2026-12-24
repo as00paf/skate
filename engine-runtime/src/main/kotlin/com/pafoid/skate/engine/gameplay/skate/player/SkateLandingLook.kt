@@ -21,12 +21,14 @@ const val LANDING_GOAL = "landing"
 
 /** Pure ballistic math, no physics queries. */
 object LandingPoint {
-    /** On the way down; null when gravity does not pull down. A body already below [groundY] lands where it is. */
+    /**
+     * On the way down; null when gravity does not pull down. A body already below [groundY] lands where it is. The
+     * descending crossing: the later root of groundY = y + vy t - g t² / 2.
+     */
     fun predict(position: Vector3f, velocity: Vector3f, gravity: Vector3f, groundY: Float, out: Vector3f = Vector3f()): Vector3f? {
         val g = -gravity.y
         if (g <= 0f) return null
         val height = position.y - groundY
-        // Solving groundY = y + vy t - g t² / 2 for the later root: the descending crossing.
         val discriminant = velocity.y * velocity.y + 2f * g * height
         val t = if (height < 0f || discriminant < 0f) 0f else (velocity.y + sqrt(discriminant)) / g
         return out.set(position.x + velocity.x * t, groundY, position.z + velocity.z * t)
@@ -68,12 +70,15 @@ class SkateLandingLookSystem : System() {
     private val looks = IdentityHashMap<GameObject, LandingLook>()
     private val defaultGravity = ScenePhysicsComponent().gravity
 
+    /**
+     * A body that is kinematic (a swim climb-out) counts as still, as libbulletjme asserts on a kinematic body's
+     * velocity.
+     */
     override fun update(dt: Float) {
         val gravity = scene.getComponent<ScenePhysicsComponent>()?.gravity ?: defaultGravity
         skaters.forEach { go ->
             val setup = go.getComponent<IkSetup>() ?: return@forEach
             val position = go.worldPosition
-            // Kinematic through a traversal move (a swim climb-out): zero, as libbulletjme asserts on a kinematic body.
             val velocity = go.getComponent<RigidBody3D>()?.let(CharacterBodies::velocity) ?: return@forEach
             looks.getOrPut(go) { LandingLook() }.update(setup, isAirborne(go), position, velocity, gravity)
         }

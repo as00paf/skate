@@ -11,23 +11,17 @@ import imgui.ImGui
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 
-/**
- * Components of the project's game module (`Code/`): the generic inspector draws their fields, which have no string
- * keys, so a field's label comes from its name ("degreesPerSecond" reads "Degrees per second").
- */
 object ModuleComponents {
     private val engineLoader: ClassLoader? = Component::class.java.classLoader
 
     fun isModule(type: Class<*>): Boolean =
         generateSequence(type.classLoader?.parent) { it.parent }.any { it === engineLoader }
 
-    /** The translated label when the key exists (an engine component), else the field name in words. */
     fun fieldLabel(strings: StringManager, type: Class<*>, field: String): String {
         val key = "component.${type.simpleName}.$field"
         return if (isModule(type) && !strings.hasString(key)) humanize(field) else strings.getString(key)
     }
 
-    /** `degreesPerSecond` → `Degrees per second`, `maxHP` → `Max HP`, `jump_height` → `Jump height`. */
     fun humanize(name: String): String {
         val words = name.replace('_', ' ')
             .replace(Regex("(?<=[a-z0-9])(?=[A-Z])"), " ")
@@ -42,14 +36,12 @@ object ModuleComponents {
         }.joinToString(" ")
     }
 
-    /** The saved values of a [MissingComponent], as rows of field name and JSON text. */
     fun missingRows(component: MissingComponent): List<Pair<String, String>> =
         component.rawJson.map { (key, value) -> key to text(value) }
 
     private fun text(value: JsonElement): String = if (value is JsonPrimitive && value.isString) value.content else value.toString()
 }
 
-/** A module component: where it comes from, then every field through the generic inspector. */
 internal fun Component.moduleImgui(engine: Engine) {
     MImGui.textDisabled("${Icons.FILE_CODE} ${engine.stringManager.getString("inspector.code.component", javaClass.name)}")
     Tooltips.showIfPresent(engine.stringManager, "inspector.code.component.tooltip")
@@ -57,7 +49,6 @@ internal fun Component.moduleImgui(engine: Engine) {
     reflectedImgui(engine)
 }
 
-/** A saved component whose type project code does not define (yet): its values, read-only, kept as they are. */
 internal fun MissingComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
     MImGui.warningText("${Icons.WARNING} ${strings.getString("component.MissingComponent.label", typeName)}")

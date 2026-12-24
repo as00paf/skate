@@ -77,12 +77,13 @@ internal class VkResourceFactory(val core: VkCore, framesInFlight: Int = 1) : Au
 
     /** Opaque black (GL's unbound result), or far depth. */
     fun dummyFor(d: SpirvReflection.Descriptor): VkRhiTexture {
-        val index = d.dim!!.ordinal * 2 + if (d.depth) 1 else 0
-        return dummies[index] ?: createDummy(d).also { dummies[index] = it }
+        val dim = checkNotNull(d.dim) { "'${d.name}' is not an image" }
+        val index = dim.ordinal * 2 + if (d.depth) 1 else 0
+        return dummies[index] ?: createDummy(d, dim).also { dummies[index] = it }
     }
 
-    private fun createDummy(d: SpirvReflection.Descriptor): VkRhiTexture {
-        val type = when (d.dim!!) {
+    private fun createDummy(d: SpirvReflection.Descriptor, dim: SpirvReflection.ImageDim): VkRhiTexture {
+        val type = when (dim) {
             SpirvReflection.ImageDim.D2 -> TextureType.TEXTURE_2D
             SpirvReflection.ImageDim.D2_ARRAY -> TextureType.TEXTURE_2D_ARRAY
             SpirvReflection.ImageDim.CUBE -> TextureType.CUBE
@@ -170,14 +171,18 @@ internal class VkRhiBuffer(
         MemoryKind.DEVICE,
     )
 
-    val boundBuffer: Long get() = if (mode == Mode.DEVICE) device!!.buffer else versions.buffer
+    private fun deviceMemory(): VkAllocBuffer = checkNotNull(device) { "the device buffer is closed" }
+
+    private fun shadowMemory(): ByteBuffer = checkNotNull(shadow) { "the versioned buffer is closed" }
+
+    val boundBuffer: Long get() = if (mode == Mode.DEVICE) deviceMemory().buffer else versions.buffer
     val boundOffset: Long get() = if (mode == Mode.DEVICE) 0L else versions.offset
 
     fun resolve(frames: VkFrameResources) {
         when (mode) {
             Mode.DEVICE -> {}
             Mode.VERSIONED -> versions.resolve(frames.serial) { size ->
-                val offset = frames.pushVertexData(shadow!!, size)
+                val offset = frames.pushVertexData(shadowMemory(), size)
                 versions.record(frames.serial, frames.lastVertexBuffer, offset)
             }
             Mode.UNIFORM -> error("Uniform buffers are bound through descriptors")
@@ -190,7 +195,8 @@ internal class VkRhiBuffer(
         when (mode) {
             Mode.UNIFORM -> contents.duplicate().order(ByteOrder.LITTLE_ENDIAN).position(offset.toInt()).let { (it as ByteBuffer).put(src.duplicate()) }
             Mode.VERSIONED -> {
-                MemoryUtil.memCopy(MemoryUtil.memAddress(src), MemoryUtil.memAddress(shadow!!) + offset, n.toLong())
+                val target = MemoryUtil.memAddress(shadowMemory()) + offset
+                MemoryUtil.memCopy(MemoryUtil.memAddress(src), target, n.toLong())
                 Reference.reachabilityFence(src)
                 versions.written(offset, n.toLong())
             }
@@ -201,7 +207,7 @@ internal class VkRhiBuffer(
                         stackPush().use { s ->
                             val region = VkBufferCopy.calloc(1, s)
                             region[0].srcOffset(0).dstOffset(offset).size(n.toLong())
-                            vkCmdCopyBuffer(cmd, staging.buffer, device!!.buffer, region)
+                            vkCmdCopyBuffer(cmd, staging.buffer, deviceMemory().buffer, region)
                         }
                     }
                 } finally {

@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.render.rhi.gles
 
 import com.pafoid.skate.engine.render.rhi.glcommon.Gl
+import com.pafoid.skate.testing.orFail
 import java.nio.ByteBuffer
 
 /** [loseContext] drops every object like a destroyed EGL context; later uses of the old names go to [stale]. */
@@ -152,9 +153,9 @@ class FakeGlesApi(
         }
     }
     override fun bufferData(target: Int, size: Long, usage: Int) { buffers[boundBuffer.getValue(target)] = ByteArray(size.toInt()) }
-    override fun bufferData(target: Int, data: ByteBuffer, usage: Int) { buffers[boundBuffer.getValue(target)] = bytes(data)!! }
+    override fun bufferData(target: Int, data: ByteBuffer, usage: Int) { buffers[boundBuffer.getValue(target)] = bytes(data).orFail() }
     override fun bufferSubData(target: Int, offset: Long, data: ByteBuffer) {
-        val b = bytes(data)!!
+        val b = bytes(data).orFail()
         b.copyInto(buffers.getValue(boundBuffer.getValue(target)), offset.toInt())
     }
     override fun bindBufferBase(target: Int, index: Int, buffer: Int) = use("buffer", buffer)
@@ -214,7 +215,7 @@ class FakeGlesApi(
             error = INVALID_VALUE
             return
         }
-        val region = bytes(data)!!
+        val region = bytes(data).orFail()
         val texel = region.size / (width * height)
         val image = images[key] ?: ByteArray(levelWidth * levelHeight * texel).also { images[key] = it }
         for (row in 0 until height) region.copyInto(image, ((y + row) * levelWidth + x) * texel, row * width * texel, (row + 1) * width * texel)
@@ -268,7 +269,7 @@ class FakeGlesApi(
     override fun shaderSource(shader: Int, source: String) { use("shader", shader); sources[shader] = source }
     override fun compileShader(shader: Int) {}
     override fun getShaderi(shader: Int, pname: Int) =
-        if (pname == Gl.COMPILE_STATUS && failCompile != null && sources.getValue(shader).contains(failCompile!!)) {
+        if (pname == Gl.COMPILE_STATUS && failCompile?.let { it in sources.getValue(shader) } == true) {
             Gl.FALSE
         } else {
             1

@@ -20,11 +20,6 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 
-/**
- * Editor-level actions as a user does them (CLI-20): select objects, then edit the selection as the inspector does.
- * The selection is the scene's own (the editor's Hierarchy and viewport show it); the edits are the inspector's
- * commands, so undo, redo and save behave as for a user. Headless, so a JSONL batch runs them in CI.
- */
 object EditorAutomationOps {
     private val sceneParam =
         OpParam("scene", OpParamType.STRING, required = false, doc = "Scene name; default the open (current) scene")
@@ -81,7 +76,6 @@ object EditorAutomationOps {
 
         override fun run(session: EditorSession, args: Select): OpResult {
             val scene = session.sceneOrCurrent(args.scene)
-            // Resolved first: a bad path changes nothing.
             val objects = args.paths.map { session.entity(scene, it) }
             when (args.mode) {
                 SelectMode.REPLACE -> scene.setSelection(objects)
@@ -122,7 +116,6 @@ object EditorAutomationOps {
             val selected = scene.selectedGameObjects
             val primary = selected.lastOrNull()
                 ?: throw OpFailure("Nothing is selected in '${scene.name}': run editor.select first")
-            // The primary first, as the inspector shows it; the others follow when they have the component too.
             val objects = listOf(primary) + selected.dropLast(1)
             val changed = if (args.component == Transform::class.simpleName) {
                 setTransform(session, objects, args.fields)
@@ -137,7 +130,6 @@ object EditorAutomationOps {
         }
     }
 
-    /** [objects]: the primary first. */
     private fun setTransform(session: EditorSession, objects: List<GameObject>, fields: JsonObject): Boolean {
         fields.keys.firstOrNull { it !in transformFields }?.let {
             throw OpFailure("Transform has no field '$it' (fields: ${transformFields.joinToString()})")
@@ -160,7 +152,6 @@ object EditorAutomationOps {
         return true
     }
 
-    /** [objects]: the primary first. */
     private fun setFields(
         session: EditorSession,
         scene: Scene,
@@ -229,7 +220,6 @@ object EditorAutomationOps {
         }
     }
 
-    /** What Play gives back: the selection (by path: Stop may rebuild the objects), dirty flag and history. */
     private data class EditState(val selection: List<String>, val dirty: Boolean, val undoCount: Int) {
         companion object {
             fun of(session: EditorSession, scene: Scene) = EditState(

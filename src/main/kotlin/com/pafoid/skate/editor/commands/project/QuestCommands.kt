@@ -7,7 +7,6 @@ import com.pafoid.skate.engine.gameplay.quests.QuestService
 import com.pafoid.skate.engine.gameplay.quests.QuestSet
 import java.io.File
 
-/** Replaces the game's quest definitions: writes the `.quests` file and gives the set to the running service. */
 class EditQuestsCommand(file: File, quests: QuestService, before: QuestSet, after: QuestSet) :
     SetValueCommand<QuestSet>(
         before,
@@ -20,7 +19,6 @@ class EditQuestsCommand(file: File, quests: QuestService, before: QuestSet, afte
         },
     )
 
-/** Runs [change] on the quest service; undo puts back the quest state, progress and counters it had before. */
 class QuestStateCommand(
     private val quests: QuestService,
     private val target: String,

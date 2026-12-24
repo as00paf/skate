@@ -147,7 +147,6 @@ class UnsavedAssetsReviewTest {
 
     @Test
     fun Prompt_IsDrawnOutsideTheDockedLayout() {
-        // F12 viewport full screen skips setupDockSpace: the prompt must be drawn by update itself.
         val src = java.io.File("src/main/kotlin/com/pafoid/skate/editor/imgui/ImGuiLayer.kt").readText()
         val update = src.substring(src.indexOf("fun update(dt: Float)"), src.indexOf("private fun loadThemes()"))
         val dock = src.substring(src.indexOf("private fun setupDockSpace()"))

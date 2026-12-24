@@ -14,7 +14,6 @@ abstract class EditorDialog(
 
     protected abstract fun content()
 
-    /** The footer; Cancel-role and closing buttons close the dialog after their action. */
     protected open fun footerButtons(): List<FooterButton> = listOf(FooterButton("btn.close", FooterButton.Role.CANCEL))
 
     final override val isDialog: Boolean get() = true
@@ -27,7 +26,6 @@ abstract class EditorDialog(
 
     final override fun imgui() {
         ImGui.setNextWindowSize(defaultWidth, defaultHeight, ImGuiCond.FirstUseEver)
-        // First use: centred on the editor; later ImGui remembers where it was left.
         val viewport = ImGui.getMainViewport()
         ImGui.setNextWindowPos(
             viewport.workPosX + viewport.workSizeX / 2f, viewport.workPosY + viewport.workSizeY / 2f,

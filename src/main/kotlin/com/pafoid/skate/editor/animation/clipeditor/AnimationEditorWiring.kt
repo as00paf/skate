@@ -24,7 +24,6 @@ object AnimationEditorWiring {
             controller.open(File(path))
             EditorViews.windows.show(WINDOW)
         }
-        // Unsaved clips are listed by the editor's close prompt.
         editor.unsavedAssets.register {
             controller.unsavedDocuments().map { doc ->
                 UnsavedAsset(UnsavedKind.ANIMATION_CLIP, doc.file.path, doc.file.name, save = { controller.save(doc) }, discard = { controller.discard(doc) })
@@ -36,7 +35,6 @@ object AnimationEditorWiring {
                     .onFailure { engine.logger.logError("Cannot open the clip $path", it, source = "editor") }
             }
         }
-        // A clip made by Video to Animation opens here right away.
         engine.eventSystem.subscribe<AnimationClipCreated> { openAndShow(it.path) }
         return controller
     }

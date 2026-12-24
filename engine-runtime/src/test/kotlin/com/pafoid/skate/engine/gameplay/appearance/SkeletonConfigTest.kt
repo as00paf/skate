@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
 import com.pafoid.skate.engine.gameplay.CharacterConfigs
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -32,10 +33,11 @@ class SkeletonConfigTest {
 
     @Test
     fun SkeletonConfig_HumanoidResolvesOnTheJamesRig() {
-        val skeleton = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel("assets/Models/james.glb").skeleton!!
+        val skeleton = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true))
+            .loadModel("assets/Models/james.glb").skeleton.orFail()
         val resolved = SkeletonConfig.HUMANOID.resolve(skeleton)
-        assertEquals("Head", skeleton.bones[resolved.boneOf("head")!!]!!.name)
-        assertEquals("Head", skeleton.bones[resolved.boneOf("eyes")!!]!!.name)
+        assertEquals("Head", skeleton.bones[resolved.boneOf("head").orFail()].orFail().name)
+        assertEquals("Head", skeleton.bones[resolved.boneOf("eyes").orFail()].orFail().name)
         assertTrue(resolved.warnings.isEmpty(), "every humanoid socket resolves on james: ${resolved.warnings}")
         assertEquals(SkeletonConfig.DEFAULT_SLOT_IDS.toSet(), resolved.enabledSlots)
     }
@@ -45,7 +47,7 @@ class SkeletonConfigTest {
         val resolved = SkeletonConfig.HUMANOID.resolve(mixamoRig())
         assertEquals(3, resolved.boneOf("head"))
         assertEquals(2, resolved.boneOf("neck"))
-        assertEquals("head", resolved.socketOf("HEAD")!!.name)
+        assertEquals("head", resolved.socketOf("HEAD").orFail().name)
     }
 
     @Test
@@ -74,7 +76,7 @@ class SkeletonConfigTest {
         assertEquals(listOf("HEAD", "EYES", "NECK", "TORSO", "FEET", "RIGHT_HAND", "BACK"), config.slotIds)
         assertSame(config, config.renameSlot("HEAD", "EYES"), "renaming onto a taken id is refused")
         assertSame(config, config.renameSlot("MISSING", "X"))
-        assertEquals("neck", config.withSlot(SlotDef("BACK", "neck")).slot("BACK")!!.socket, "same id replaces")
+        assertEquals("neck", config.withSlot(SlotDef("BACK", "neck")).slot("BACK").orFail().socket, "same id replaces")
     }
 
     @Test
@@ -83,7 +85,7 @@ class SkeletonConfigTest {
         assertEquals(listOf("HEAD", "TAIL"), partial.slotIds)
         assertEquals(SkeletonConfig.HUMANOID_SOCKETS, partial.sockets, "omitted sockets fall back to the humanoid ones")
         val sockets = CharacterConfigs.decode("b.skeleton.json", """{ "sockets": [ { "name": "head", "bone": "HEAD", "offset": { "y": 0.2 } } ] }""") { SkeletonConfig() }
-        assertEquals(Vector3f(0f, 0.2f, 0f), sockets.socket("head")!!.offset)
+        assertEquals(Vector3f(0f, 0.2f, 0f), sockets.socket("head").orFail().offset)
         assertEquals(SkeletonConfig.HUMANOID_SLOTS, sockets.slots)
     }
 }

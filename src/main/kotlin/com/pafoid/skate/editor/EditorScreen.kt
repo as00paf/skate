@@ -13,7 +13,6 @@ class EditorScreen(private val window: Window, private val engine: Engine) : Scr
 
     private val editor = Editor(engine, projectManager)
 
-    /** [launch]: the project, scene and Play from the command line (EditorLaunch); otherwise the last project opens. */
     fun init(launch: EditorLaunch = EditorLaunch.NONE) {
         editor.init(window)
         script = launch.script
@@ -23,7 +22,6 @@ class EditorScreen(private val window: Window, private val engine: Engine) : Scr
         startScript()
     }
 
-    /** The launch's UI script, started once the start-up project has opened (or failed to). */
     private var script: String? = null
 
     private fun startScript() {
@@ -41,12 +39,7 @@ class EditorScreen(private val window: Window, private val engine: Engine) : Scr
         return startup.start(launch) { opened -> showWindowsAfterStartupLoad(opened) }
     }
 
-    /**
-     * Opens the last project behind the loading screen: the frames keep drawing while it is read, and the windows show
-     * once it is open.
-     */
     fun startLoadingLastProject(): Boolean {
-        // "Open the last project on startup" off starts on the project wizard.
         if (!editor.settingsManager.editorSettings.loadLastProjectOnStartup) return false
         editor.settingsManager.lastProjectFile() ?: return false
         var pending = true

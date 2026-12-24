@@ -26,7 +26,6 @@ class AsyncAssetCache<K : Any, D : Any, T : Any>(
 
     val pending: Int get() = decoded.size
 
-    /** The uploaded value of [key], or null while it loads (scheduling the load on first use) or after it failed. */
     fun get(key: K): T? {
         when (val state = states[key]) {
             is State.Ready -> return state.value
@@ -69,7 +68,6 @@ class AsyncAssetCache<K : Any, D : Any, T : Any>(
         return uploaded
     }
 
-    /** Disposes every uploaded value and forgets all keys; results still decoding are discarded when they arrive. */
     fun clear() {
         generation++
         states.values.forEach { if (it is State.Ready) dispose(it.value) }

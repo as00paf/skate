@@ -8,21 +8,11 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.sqrt
 
-/**
- * A shot held against its baseline (scenario `expect.images`, CLI-19): which pixels differ, how many, and a diff image
- * to look at. Java2D on in-memory images only: no window.
- */
 object ImageCompare {
-    /** A region left out of the comparison, in image pixels from the top-left. */
     data class Mask(val x: Int, val y: Int, val width: Int, val height: Int) {
         fun contains(px: Int, py: Int): Boolean = px >= x && py >= y && px < x + width && py < y + height
     }
 
-    /**
-     * A pixel differs when one of its channels is off by more than [tolerance] levels (0-255) and, when [perceptual]
-     * is above 0, its perceived colour distance ([distance], 0-1) is above [perceptual] too. The image matches when
-     * at most [maxDiff] (a share, 0-1) of the pixels outside [masks] differ.
-     */
     data class Options(
         val tolerance: Int = DEFAULT_TOLERANCE,
         val perceptual: Double = 0.0,
@@ -36,10 +26,6 @@ object ImageCompare {
         }
     }
 
-    /**
-     * [compared] pixels outside the masks, [different] of them differ; [maxDelta] is the largest channel difference
-     * among them.
-     */
     class Result(
         val compared: Int,
         val different: Int,
@@ -51,9 +37,7 @@ object ImageCompare {
         val matches: Boolean get() = share <= maxDiff
     }
 
-    /** A baseline file held against a shot file ([compareFiles]). */
     sealed interface FileComparison {
-        /** [file] is missing or not an image. */
         data class Unreadable(val file: File) : FileComparison
 
         data class SizeChanged(
@@ -66,7 +50,6 @@ object ImageCompare {
         class Compared(val result: Result, val baseline: BufferedImage, val shot: BufferedImage) : FileComparison {
             fun writeDiff(file: File) = CaptureImages.write(result.diff, file)
 
-            /** The baseline, shot and diff, labelled `<label>: baseline` and so on, for [writeSheet]. */
             fun cells(label: String): List<CaptureImages.Cell> = listOf(
                 CaptureImages.Cell(CaptureImages.frame(baseline), "$label: baseline"),
                 CaptureImages.Cell(CaptureImages.frame(shot), "$label: shot"),
@@ -78,16 +61,13 @@ object ImageCompare {
     const val DEFAULT_TOLERANCE = 2
     const val MAX_LEVEL = 255
 
-    /** Differing pixels in the diff image. */
     const val DIFF_RGB = 0xFF0000
 
-    /** Pixelmatch's YIQ weights (Kotsarenko and Ramos, "Measuring perceived color difference using YIQ..."). */
     private const val WY = 0.5053
     private const val WI = 0.299
     private const val WQ = 0.1957
     private const val MAX_YIQ_DELTA = 35215.0
 
-    /** How much of the baseline shows under the diff: unchanged pixels are its faded grey. */
     private const val FADE = 0.1
 
     fun compareFiles(baseline: File, shot: File, options: Options = Options()): FileComparison {
@@ -102,7 +82,6 @@ object ImageCompare {
         }
     }
 
-    /** Rows of baseline, shot and diff ([FileComparison.Compared.cells]). */
     fun writeSheet(cells: List<CaptureImages.Cell>, file: File) =
         CaptureImages.writeSheet(cells, file, columns = SHEET_COLUMNS)
 
@@ -114,7 +93,6 @@ object ImageCompare {
         null
     }
 
-    /** [baseline] and [actual] have the same size (the caller reports a size change itself). */
     fun compare(baseline: BufferedImage, actual: BufferedImage, options: Options = Options()): Result {
         require(baseline.width == actual.width && baseline.height == actual.height) {
             "sizes differ: ${baseline.width}x${baseline.height} and ${actual.width}x${actual.height}"
@@ -150,13 +128,11 @@ object ImageCompare {
         return Result(compared, different, maxDelta, diff, options.maxDiff)
     }
 
-    /** The largest difference of one channel (R, G or B) between two packed RGB pixels. */
     fun channelDelta(p: Int, q: Int): Int = max(
         abs(((p shr 16) and 0xFF) - ((q shr 16) and 0xFF)),
         max(abs(((p shr 8) and 0xFF) - ((q shr 8) and 0xFF)), abs((p and 0xFF) - (q and 0xFF))),
     )
 
-    /** Perceived colour distance between two packed RGB pixels: 0 the same, about 0.97 black against white. */
     fun distance(p: Int, q: Int): Double {
         val r = ((p shr 16) and 0xFF) - ((q shr 16) and 0xFF).toDouble()
         val g = ((p shr 8) and 0xFF) - ((q shr 8) and 0xFF).toDouble()
@@ -172,7 +148,6 @@ object ImageCompare {
         return (MAX_LEVEL + (luma - MAX_LEVEL) * FADE).toInt().coerceIn(0, MAX_LEVEL)
     }
 
-    /** Masked pixels: the faded baseline tinted blue. */
     private fun masked(grey: Int): Int {
         val rg = grey * 3 / 4
         return (rg shl 16) or (rg shl 8) or MAX_LEVEL

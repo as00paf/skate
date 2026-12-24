@@ -21,7 +21,6 @@ class NetSliderDraftsTest {
         drafts.frame(NetSettingRow.TICK_RATE, dragTo = 60)
         drafts.frame(NetSettingRow.TICK_RATE, dragTo = 60)
 
-        // The release frame: the slider is no longer active and nothing moves it; what it holds is what is published.
         val released = drafts.buffer(NetSettingRow.TICK_RATE, config)[0]
         assertEquals(60, released)
         assertEquals(NetSettingRow.TICK_RATE.set(config, 60), NetSettingRow.TICK_RATE.set(config, released))

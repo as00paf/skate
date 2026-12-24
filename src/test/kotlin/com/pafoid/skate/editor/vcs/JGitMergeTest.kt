@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.vcs
 
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -101,7 +102,7 @@ class JGitMergeTest {
         assertEquals("vcs.error.merge_in_progress", assertThrows<VcsException> { vcs.pull(null, author) }.messageKey)
 
         vcs.resolve("Scenes/MainScene.scene", Resolution.THEIRS)
-        vcs.commit(vcs.mergeInProgress()!!.message, listOf("Scenes/MainScene.scene"), author)
+        vcs.commit(vcs.mergeInProgress().orFail().message, listOf("Scenes/MainScene.scene"), author)
         assertEquals(2, vcs.log(1).single().parents.size)
         assertNull(vcs.mergeInProgress())
         assertEquals("{\n  \"x\": 3\n}\n", read("Scenes/MainScene.scene"))

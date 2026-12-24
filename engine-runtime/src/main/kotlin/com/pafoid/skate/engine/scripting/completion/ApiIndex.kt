@@ -532,7 +532,7 @@ internal object Docs {
         "ScriptReplayVideo.neededMegabytes" to "Space the video needs, for not_enough_space.",
         "ScriptReplayVideo.freeMegabytes" to "Space left, for not_enough_space.",
         "ScriptContext.weapons" to
-            "The weapons this entity carries: give, fire, reload, switchTo, ammo, onFired, onHit.",
+            "The weapons this entity carries: give, fire, reload, detonate, switchTo, ammo, onFired, onHit.",
         "ScriptWeapons.active" to "The id of the weapon in hand; empty when none.",
         "ScriptWeapons.owned" to "The ids of the carried weapons, in slot order.",
         "ScriptWeapons.has" to "Whether the weapon is carried.",
@@ -542,6 +542,8 @@ internal object Docs {
             "Shoots on the next update as a trigger press; hold keeps it held for an automatic weapon.",
         "ScriptWeapons.releaseFire" to "Lets go of the trigger held by fire(hold).",
         "ScriptWeapons.reload" to "Reloads the weapon in hand on the next update.",
+        "ScriptWeapons.detonate" to
+            "Sets off, on the next update, every remote charge (C4) this entity has out, whatever weapon is in hand.",
         "ScriptWeapons.switchTo" to "Takes a weapon in hand; false, with no change, when it is not carried.",
         "ScriptWeapons.ammo" to "The ammo of a weapon, or of the one in hand when empty.",
         "ScriptWeapons.onFired" to
@@ -712,6 +714,18 @@ internal object Docs {
             "Entity it follows (by name; give it a unique one), or null; setting it eases over to the new target.",
         "ScriptFollowCamera.distance" to
             "Orbit distance from the target (m); negative, NaN or infinite values are ignored.",
+        "ScriptFollowCamera.fov" to
+            "Vertical field of view (degrees, 1 to 170) before speedFov; one the player picked in the options widens " +
+            "or narrows by as much.",
+        "ScriptFollowCamera.yawOffset" to
+            "Degrees the camera is turned round its target, + to the right: 180 looks back, 0 is its usual place.",
+        "ScriptFollowCamera.speedFov" to "Degrees the view widens by when the target moves at speedFovAt; 0 = off.",
+        "ScriptFollowCamera.speedFovAt" to "Target speed (m/s) at which the whole speedFov is reached.",
+        "ScriptFollowCamera.lookAhead" to
+            "The view turns into a corner, to where the target heads in this many seconds; 0 = off.",
+        "ScriptFollowCamera.lookAheadMax" to "Most degrees the view turns for lookAhead, 0 to 45.",
+        "ScriptFollowCamera.maxTrail" to
+            "Farthest the camera falls behind a fast target, beyond distance (m); 0 = no limit.",
         "ScriptFollowCamera.trauma" to "Shake left to play, 0 to 1; decays over time.",
         "ScriptFollowCamera.shake" to
             "Adds 0..1 shake trauma (0.2 a bump, 0.5 a crash, 1 an explosion), capped at 1; false for a " +

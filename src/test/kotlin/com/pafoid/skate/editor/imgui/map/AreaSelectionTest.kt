@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.imgui.map
 
 import com.pafoid.skate.editor.assetimport.osm.GeoBox
 import com.pafoid.skate.editor.assetimport.osm.GeoPoint
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -23,13 +24,13 @@ class AreaSelectionTest {
         assertTrue(s.begin(view, w, h, 100.0, 100.0, drawing = true))
         s.drag(view, w, h, 300.0, 250.0)
         s.end()
-        val b = s.box!!
+        val b = s.box.orFail()
         assertEquals(100.0 to 100.0, screen(GeoPoint(b.north, b.west)).let { Math.round(it.first).toDouble() to Math.round(it.second).toDouble() })
         assertEquals(300.0 to 250.0, screen(GeoPoint(b.south, b.east)).let { Math.round(it.first).toDouble() to Math.round(it.second).toDouble() })
         s.begin(view, w, h, 700.0, 500.0, drawing = true)
         s.drag(view, w, h, 600.0, 450.0)
         s.end()
-        assertTrue(s.box!!.north > s.box!!.south && s.box!!.east > s.box!!.west)
+        assertTrue(s.box.orFail().north > s.box.orFail().south && s.box.orFail().east > s.box.orFail().west)
     }
 
     @Test
@@ -46,7 +47,7 @@ class AreaSelectionTest {
         val s = AreaSelection()
         s.begin(zoomedOut, w, h, 100.0, 100.0, drawing = true)
         s.drag(zoomedOut, w, h, 700.0, 550.0) // about 23 km × 17 km at z12
-        val b = s.box!!
+        val b = s.box.orFail()
         assertTrue(b.areaKm2 <= GeoBox.MAX_AREA_KM2, "area ${b.areaKm2}")
         assertTrue(b.areaKm2 > GeoBox.MAX_AREA_KM2 * 0.99, "pulled back just to the cap: ${b.areaKm2}")
         val (x0, y0) = zoomedOut.screenOf(GeoPoint(b.north, b.west), w, h)
@@ -57,7 +58,7 @@ class AreaSelectionTest {
     fun handles_ResizeFromTheOppositeSide_AndInsideMoves() {
         val s = AreaSelection()
         s.set(GeoBox.square(view.center, 300.0))
-        val b = s.box!!
+        val b = s.box.orFail()
         val (x0, y0) = screen(GeoPoint(b.north, b.west))
         val (x1, y1) = screen(GeoPoint(b.south, b.east))
 
@@ -69,7 +70,7 @@ class AreaSelectionTest {
         s.begin(view, w, h, x1, y1, drawing = false)
         s.drag(view, w, h, x1 + 40, y1 + 30)
         s.end()
-        val c = s.box!!
+        val c = s.box.orFail()
         assertEquals(b.north, c.north, 1e-12); assertEquals(b.west, c.west, 1e-12)
         assertTrue(c.east > b.east && c.south < b.south)
 
@@ -77,7 +78,7 @@ class AreaSelectionTest {
         s.begin(view, w, h, ex, ey, drawing = false)
         s.drag(view, w, h, ex - 60, ey + 80)
         s.end()
-        val d = s.box!!
+        val d = s.box.orFail()
         assertEquals(c.north, d.north, 1e-12); assertEquals(c.south, d.south, 1e-12); assertEquals(c.west, d.west, 1e-12)
         assertTrue(d.east < c.east)
 
@@ -85,7 +86,7 @@ class AreaSelectionTest {
         s.begin(view, w, h, mx, my, drawing = true) // the area wins over drawing a new one
         s.drag(view, w, h, mx + 100, my + 50)
         s.end()
-        val e = s.box!!
+        val e = s.box.orFail()
         assertEquals(d.east - d.west, e.east - e.west, 1e-12)
         assertEquals(d.north - d.south, e.north - e.south, 1e-9)
         assertTrue(e.west > d.west && e.north < d.north)
@@ -96,7 +97,7 @@ class AreaSelectionTest {
         val s = AreaSelection()
         s.set(GeoBox.square(view.center, 5000.0))
         assertNotNull(s.box)
-        assertTrue(s.box!!.areaKm2 <= GeoBox.MAX_AREA_KM2 + 1e-9)
+        assertTrue(s.box.orFail().areaKm2 <= GeoBox.MAX_AREA_KM2 + 1e-9)
         s.set(null)
         assertNull(s.box)
     }

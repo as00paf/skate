@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.terrain.TerrainChunkBuilder
 import com.pafoid.skate.engine.terrain.TerrainPreset
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
@@ -41,8 +42,8 @@ class TerrainChunkOrderTest {
     @Test
     fun Sync_ReturnsChunksInGridOrder_ThroughUploadsEvictionsAndReplacements() {
         val (scene, t) = streamedTerrain()
-        val g = t.runtime.generator!!
-        val perSide = t.runtime.layout!!.chunksPerSide
+        val g = t.runtime.generator.orFail()
+        val perSide = t.runtime.layout.orFail().chunksPerSide
         val cells = (0 until 4).flatMap { cz -> (0 until 5).map { cx -> cx to cz } }.shuffled(Random(7))
         for ((cx, cz) in cells) t.runtime.putChunk(TerrainChunkBuilder.build(g, cx, cz))
         val renderer = TerrainRenderer(device = { device })
@@ -52,7 +53,6 @@ class TerrainChunkOrderTest {
         val all = indices(renderer.sync(d), perSide)
         assertEquals(cells.map { (cx, cz) -> cz * perSide + cx }.sorted(), all)
 
-        // Evict two, replace one with a new object: still sorted, and the replacement takes its place
         t.runtime.removeChunk(2, 1); t.runtime.removeChunk(0, 3)
         val replacement = TerrainChunkBuilder.build(g, 4, 0)
         t.runtime.putChunk(replacement)
@@ -67,7 +67,7 @@ class TerrainChunkOrderTest {
     fun TwoRenderers_UploadingInDifferentOrders_ReturnTheSameSequence() {
         val sequences = listOf(1, 2).map { seed ->
             val (scene, t) = streamedTerrain()
-            val g = t.runtime.generator!!
+            val g = t.runtime.generator.orFail()
             val cells = (0 until 9).map { it % 3 to it / 3 }.shuffled(Random(seed))
             for ((cx, cz) in cells) t.runtime.putChunk(TerrainChunkBuilder.build(g, cx, cz))
             val renderer = TerrainRenderer(device = { device })

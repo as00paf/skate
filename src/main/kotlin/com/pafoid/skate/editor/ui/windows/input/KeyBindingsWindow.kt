@@ -44,9 +44,8 @@ class KeyBindingsWindow(
     override val icon: String = Icons.KEYBOARD
     override val relatedWindows = listOf("window.editor_settings", "window.project_settings")
 
-    private var keyBindingTab = TAB_ACTIONS // 0=Game actions, 1=Editor, 2=Camera, 3=Hierarchy, 4=Tool windows, 5=Fixed, 6=Gamepad, 7=Test
+    private var keyBindingTab = TAB_ACTIONS
 
-    /** Esc pressed this frame to cancel a key capture: it must not also close the dialog through the footer. */
     private var escapeUsedByCapture = false
 
     private val actionPanel = ActionBindingsPanel(
@@ -74,7 +73,6 @@ class KeyBindingsWindow(
         { projectManager.currentProject?.gameplaySettings?.inputMappings?.rumbleProfiles },
     )
 
-    /** Read live: settings load after start-up and replace the object. */
     private val inputMappings: EditorInputMappings get() = settingsManager.editorSettings.editorInputMappings
 
     private var capturing: EditorShortcut? = null
@@ -147,7 +145,6 @@ class KeyBindingsWindow(
         capturing = null
     }
 
-    /** Takes the next key for [capturing]; Esc cancels, modifier keys alone are ignored. */
     private fun capture() {
         val shortcut = capturing ?: return
         val binding = shortcut.binding ?: return
@@ -219,9 +216,6 @@ class KeyBindingsWindow(
 
         val REBINDABLE_TABS = TAB_EDITOR..TAB_TOOL_WINDOWS
 
-        /**
-         * Window target that opens this dialog on its Test tab ([openTestTab]): `EditorViews.windows.show(TEST_TAB)`.
-         */
         const val TEST_TAB = "window.keybindings#test"
 
         internal fun footer(

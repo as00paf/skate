@@ -3,12 +3,12 @@ package com.pafoid.skate.engine.render.terrain
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.rhi.opengl.OpenGlDevice
 import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness
 import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness.Companion.SHOWCASE
 import com.pafoid.skate.engine.render.rhi.vulkan.ParityView
 import com.pafoid.skate.engine.render.rhi.vulkan.look
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.terrain.surface.SurfaceQueries
 import com.pafoid.skate.engine.terrain.surface.TrailStampKind
 import com.pafoid.skate.templates.showcase.FeatureShowcase
@@ -22,10 +22,6 @@ import org.lwjgl.glfw.GLFW.glfwInit
 import java.io.File
 import kotlin.math.abs
 
-/**
- * Deep snow ruts on the Showcase Hills, low and close: with the trail patch the tracks sink, shading-only depth leaves
- * the surface flat, so the frames differ along the ruts and their silhouettes.
- */
 @GpuTest
 class TrailPatchGpuTest {
     private val all = { _: String -> true }
@@ -39,9 +35,8 @@ class TrailPatchGpuTest {
 
     private fun Engine.closeUp() {
         val go = hills()
-        val t = go.getComponent<TerrainComponent>()!!
-        val p = go.getComponent<Transform>()!!.worldMatrix.getTranslation(Vector3f())
-        // The first view's setup runs before the first frame: let the terrain build
+        val t = go.requireComponent<TerrainComponent>()
+        val p = go.requireComponent<Transform>().worldMatrix.getTranslation(Vector3f())
         var frames = 0
         while (t.runtime.heightField == null && frames++ < 600) update(1f / 60f)
         val ground = checkNotNull(t.runtime.heightField) { "the Hills never built" }.heightAt(0f, -6f) + p.y
@@ -50,8 +45,7 @@ class TrailPatchGpuTest {
 
     private val views = listOf(
         ParityView("snow", SHOWCASE, all) { e ->
-            val hills = e.hills().getComponent<TerrainComponent>()!!
-            // Let the showcase build first, then switch to snow: the debounced rebuild must finish too
+            val hills = e.hills().requireComponent<TerrainComponent>()
             var frames = 0
             while (hills.runtime.heightField == null && frames++ < 600) e.update(1f / 60f)
             hills.layers.replaceAll { it.copy(surface = "snow") }
@@ -61,10 +55,9 @@ class TrailPatchGpuTest {
         },
         ParityView("shading", SHOWCASE, all) { e ->
             val go = e.hills()
-            val hills = go.getComponent<TerrainComponent>()!!
-            val p = go.getComponent<Transform>()!!.worldMatrix.getTranslation(Vector3f())
+            val hills = go.requireComponent<TerrainComponent>()
+            val p = go.requireComponent<Transform>().worldMatrix.getTranslation(Vector3f())
             val queries = SurfaceQueries().apply { addTerrain(hills.runtime, hills.effectiveLayers(), p.x, p.y, p.z) }
-            // Two wheel ruts and a line of footprints, as deep as snow goes (12 cm)
             for (dx in listOf(-0.25f, 0.25f)) queries.stamp(p.x + dx, p.z - 8f, p.x + dx, p.z + 8f, 0.1f, 1f, TrailStampKind.WHEEL)
             var z = -6f
             while (z < 8f) { queries.stamp(p.x + 1.2f, p.z + z, 0.14f, 1f, TrailStampKind.FOOT); z += 0.7f }
@@ -73,7 +66,6 @@ class TrailPatchGpuTest {
         },
         ParityView("geometry", SHOWCASE, all) { e ->
             e.closeUp()
-            // The TerrainPass GPU time with and without real depth, medians over many frames
             val pass = e.renderer.renderGraph.getAllPasses().first { it.name == "TerrainPass" }
             fun medianNs(geometry: Boolean): Long {
                 TerrainDebug.trailGeometry = geometry
@@ -128,7 +120,6 @@ class TrailPatchGpuTest {
     private companion object {
         const val WIDTH = 1280
         const val HEIGHT = 720
-        /** Sum of |r| + |g| + |b| differences. */
         const val THRESHOLD = 24
     }
 }

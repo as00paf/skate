@@ -1,0 +1,77 @@
+package com.pafoid.skate.engine.render.renderer.passes
+
+import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.assets.data.Shader
+import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.components.CameraComponent
+import com.pafoid.skate.engine.ecs.components.ParticleEmitter
+import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.systems.CameraManager
+import com.pafoid.skate.engine.render.particles.ParticleSimulator
+import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
+import com.pafoid.skate.engine.render.rhi.RenderTargetDesc
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.verify
+import org.joml.Matrix4f
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+class ParticlePassTest {
+    private val device = FakeRhiDevice()
+    private val cameras = mockk<CameraManager>(relaxed = true) {
+        every { camera } returns CameraComponent()
+        every { transform } returns Transform()
+    }
+    private val shader = mockk<Shader>(relaxed = true)
+    private val scene = Scene()
+
+    private fun pass(useFbo: Boolean = true) = ParticlePass(
+        shader = shader, useFbo = useFbo, cameraManager = cameras, device = { device },
+        frameBuffer = mockk(relaxed = true) { every { target } returns device.Target(RenderTargetDesc(8, 8)) },
+    ) { null }
+
+    private fun emitter(softness: Float) {
+        val emitter = ParticleEmitter(burstCount = 3, softness = softness, seed = 1)
+        scene.addChild(GameObject("Smoke").addComponent(Transform()).addComponent(emitter))
+        emitter.play()
+        ParticleSimulator.step(emitter, emitter.runtime, 0.1f, Matrix4f())
+        assertTrue(emitter.runtime.pool.count > 0)
+    }
+
+    private fun steps() = device.events.map { it.substringBefore(' ') }.filter { it in setOf("blit", "begin", "draw") }
+
+    private fun assertDepthRead(read: Boolean) =
+        assertEquals(!read, "texture 1 null" in device.events, device.events.toString())
+
+    @Test
+    fun Execute_SoftEmitter_CopiesTheDepthOnceBeforeItsPass() {
+        emitter(softness = 0.4f)
+        emitter(softness = 0f)
+        pass().execute(scene)
+        assertEquals(listOf("blit", "begin", "draw", "draw"), steps())
+        assertTrue(device.events.single { it.startsWith("blit") }.endsWith("DEPTH"))
+        assertDepthRead(true)
+        verify(exactly = 1) { shader.uploadFloat(SOFTNESS, 0.4f) }
+        verify(exactly = 1) { shader.uploadFloat(SOFTNESS, 0f) }
+    }
+
+    @Test
+    fun Execute_OnlyHardEmitters_CopyNothing() {
+        emitter(softness = 0f)
+        pass().execute(scene)
+        assertEquals(listOf("begin", "draw"), steps())
+        assertDepthRead(false)
+    }
+
+    @Test
+    fun Execute_IntoTheBackBuffer_DrawsWithoutFading() {
+        emitter(softness = 0.4f)
+        pass(useFbo = false).execute(scene)
+        assertEquals(listOf("begin", "draw"), steps())
+        assertDepthRead(false)
+        verify(exactly = 1) { shader.uploadFloat(SOFTNESS, 0f) }
+    }
+}

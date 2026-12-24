@@ -10,7 +10,8 @@ import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.systems.System
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -74,7 +75,8 @@ class GameScreensTest {
     }
 
     private fun pauseOptionRows(pause: PauseMenuSystem) =
-        PauseMenu.find(pause.menu!!, PauseMenu.PANEL)!!.children.count { it.name.startsWith(PauseMenu.OPTION_PREFIX) }
+        PauseMenu.find(pause.menu.orFail(), PauseMenu.PANEL).orFail()
+            .children.count { it.name.startsWith(PauseMenu.OPTION_PREFIX) }
 
     @Test
     fun aBareMarker_GetsTheStockTreeInPlay_AndLosesItOutOfPlay() {
@@ -83,7 +85,7 @@ class GameScreensTest {
         val pause = PauseMenuSystem(setFrozen = {})
         play(scene, pause)
 
-        val menu = pause.menu!!
+        val menu = pause.menu.orFail()
         assertSame(marker, menu.parent)
         assertTrue(menu.isRuntimeOnly, "never saved with the scene")
         assertTrue(Serializer().encode(marker).let { !it.contains(PauseMenu.PANEL) })
@@ -101,9 +103,9 @@ class GameScreensTest {
     fun aRowTheGameDeleted_IsLeftOut_AndTheMenuStillWorks() {
         val scene = playingLevel()
         val authored = scene.children.single()
-        val panel = PauseMenu.find(authored, PauseMenu.PANEL)!!
-        panel.removeChild(PauseMenu.find(panel, PauseMenu.RESTART)!!)
-        panel.removeChild(PauseMenu.find(panel, PauseMenu.LANGUAGE)!!)
+        val panel = PauseMenu.find(authored, PauseMenu.PANEL).orFail()
+        panel.removeChild(PauseMenu.find(panel, PauseMenu.RESTART).orFail())
+        panel.removeChild(PauseMenu.find(panel, PauseMenu.LANGUAGE).orFail())
         val mode = GameOption("demo.mode", listOf("a", "b"), "a", { "mode.$it" }, {})
         val pause = PauseMenuSystem(setFrozen = {}, options = GameOptions().also { it.register(mode) })
         play(scene, pause)
@@ -125,7 +127,7 @@ class GameScreensTest {
         ).forEach { (kind, marker) ->
             val screen = serializer.decode<GameObject>(serializer.encode(UiFactory.create(kind)))
             assertTrue(screen.components.any { marker.isInstance(it) }, kind.name)
-            assertFalse(screen.getComponent<UICanvasComponent>()!!.visible, kind.name)
+            assertFalse(screen.requireComponent<UICanvasComponent>().visible, kind.name)
             assertTrue(screen.children.isNotEmpty(), kind.name)
         }
     }

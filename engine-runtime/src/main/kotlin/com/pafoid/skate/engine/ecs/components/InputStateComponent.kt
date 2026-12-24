@@ -94,6 +94,10 @@ data class InputStateComponent(
     var worldMove: Boolean = false
         internal set
 
+    /** The part of [cameraLook] the mouse gave; the rest is the stick's. */
+    @Transient
+    val mouseLook: Vector2f = Vector2f()
+
     /** The runtime fields hold device input (`InputSampleSystem` sampled them since the last [reset]). */
     @Transient
     internal var sampledLocally: Boolean = false
@@ -137,6 +141,7 @@ data class InputStateComponent(
         mountPressed = false
         recallPressed = false
         cameraLook.set(0f, 0f)
+        mouseLook.set(0f, 0f)
         sampled.clear()
     }
 

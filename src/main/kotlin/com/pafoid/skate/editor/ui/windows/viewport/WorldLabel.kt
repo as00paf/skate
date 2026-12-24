@@ -6,12 +6,7 @@ import org.joml.Vector2f
 import org.joml.Vector3f
 import org.joml.Vector4f
 
-/** Text pinned to a world point over the viewport image (the wheel gizmo's "Front"). */
 object WorldLabel {
-    /**
-     * [world] in screen pixels over [image] (x, y, width, height in screen space), or null when the point is behind
-     * [camera] or outside the image.
-     */
     fun project(world: Vector3f, camera: CameraComponent, image: FloatArray): Vector2f? {
         val x = image[0]
         val y = image[1]
@@ -24,7 +19,6 @@ object WorldLabel {
         return if (shown) Vector2f(x + (ndcX + 1f) * 0.5f * w, y + (1f - ndcY) * 0.5f * h) else null
     }
 
-    /** Draws [text] centred on [world] with a dark backing, in [rgb]; nothing when the point is off the image. */
     fun draw(text: String, world: Vector3f, camera: CameraComponent, image: FloatArray, rgb: Vector3f) {
         val at = project(world, camera, image) ?: return
         val size = ImGui.calcTextSize(text)

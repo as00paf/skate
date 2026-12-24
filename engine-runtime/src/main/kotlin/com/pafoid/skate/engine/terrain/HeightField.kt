@@ -23,6 +23,7 @@ class ChunkedHeightField(
     private val fallback: (x: Float, z: Float) -> Float = { _, _ -> 0f },
 ) : HeightField {
 
+    /** Quads split along the (i, j)-(i+1, j+1) diagonal. */
     override fun heightAt(x: Float, z: Float): Float {
         val cx = layout.chunkX(x)
         val cz = layout.chunkZ(z)
@@ -37,10 +38,8 @@ class ChunkedHeightField(
         val h00 = chunk.height(i, j)
         val h11 = chunk.height(i + 1, j + 1)
         return if (u >= v) {
-            // Triangle (i, j), (i+1, j), (i+1, j+1)
             h00 + (chunk.height(i + 1, j) - h00) * u + (h11 - chunk.height(i + 1, j)) * v
         } else {
-            // Triangle (i, j), (i, j+1), (i+1, j+1)
             h00 + (chunk.height(i, j + 1) - h00) * v + (h11 - chunk.height(i, j + 1)) * u
         }
     }

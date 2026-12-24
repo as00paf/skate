@@ -4,10 +4,6 @@ import com.pafoid.skate.engine.utils.ExportDetail
 import com.pafoid.skate.engine.utils.ExportNotice
 import java.util.Properties
 
-/**
- * The English text of an [ExportDetail] or an [ExportNotice] for the CLI and MCP, which have no editor [com.pafoid.skate.engine.core.StringManager]:
- * read once from the bundled `editor/strings/assets.properties`. Null when the key or the file is missing.
- */
 object ExportDetailText {
     private const val RESOURCE = "/editor/strings/assets.properties"
 
@@ -19,7 +15,6 @@ object ExportDetailText {
 
     fun english(detail: ExportDetail, args: List<String> = emptyList()): String? = english(detail.key, args)
 
-    /** The warning's message with its args filled in; its name and args when the string is missing. */
     fun english(notice: ExportNotice): String =
         english(notice.warning.key, notice.args) ?: listOf(notice.warning.name).plus(notice.args).joinToString(" ")
 

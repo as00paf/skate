@@ -20,6 +20,7 @@ import com.pafoid.skate.engine.input.ContextBlocking
 import com.pafoid.skate.engine.input.ContextHandle
 import com.pafoid.skate.engine.input.InputContext
 import com.pafoid.skate.engine.input.InputContextStack
+import com.pafoid.skate.engine.requireComponent
 import org.joml.Vector3f
 import org.joml.Vector4f
 
@@ -60,7 +61,9 @@ object ContainerScreen {
             addChild(side(ContainerSide.STORED, "inventory.container.contents"))
         })
         addChild(text(DETAILS, "", 36f, 0f, 48f))
-        addChild(text(STATUS, "", 28f, 0f, 36f).also { it.getComponent<UITextComponent>()!!.color = Vector4f(1f, 0.55f, 0.4f, 1f) })
+        addChild(text(STATUS, "", 28f, 0f, 36f).also {
+            it.requireComponent<UITextComponent>().color = Vector4f(1f, 0.55f, 0.4f, 1f)
+        })
         addChild(GameObject(CLOSE).apply {
             addComponent(UIElementComponent(height = 70f))
             addComponent(UIButtonComponent(labelKey = "inventory.close", fontSize = 36f))
@@ -221,7 +224,7 @@ class ContainerScreenSystem(
                 grid.children.toList().forEach(grid::removeChild)
                 inventory.slots.indices.forEach { i ->
                     grid.addChild(InventoryScreen.slotButton(side.prefix + i).also {
-                        it.getComponent<UIButtonComponent>()!!.onClick = { click(side, i) }
+                        it.requireComponent<UIButtonComponent>().onClick = { click(side, i) }
                     })
                 }
             }

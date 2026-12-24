@@ -7,10 +7,6 @@ import imgui.ImGui
 
 private const val CHARACTER_ANIMATION = "component.CharacterAnimationComponent"
 
-/**
- * CharacterAnimationComponent inspector: the generic rows draw the blendTimes map; then what reached the animator this
- * frame, read-only: the state, the clip requested and the parameters the character wrote.
- */
 fun CharacterAnimationComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
     reflectedImgui(engine)

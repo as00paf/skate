@@ -17,7 +17,6 @@ import org.junit.jupiter.api.Test
 import org.lwjgl.glfw.GLFW.glfwInit
 import java.io.File
 
-/** At cover 1 the grass on the Showcase Hills turns bright and colourless. Images in `build/ren65/`. */
 @GpuTest
 class SnowCoverGpuTest {
     private val all = { _: String -> true }
@@ -42,7 +41,6 @@ class SnowCoverGpuTest {
         val out = File("build/ren65").apply { mkdirs() }
         for ((name, f) in frames) write(f, File(out, "$name.png"))
 
-        /** Mean (r, g, b) over a box around upright pixel ([cx], [cy]); frames are in GL row order (bottom first). */
         fun mean(view: String, cx: Int, cy: Int, half: Int): IntArray {
             val f = frames.getValue(view)
             val sum = IntArray(3)
@@ -52,7 +50,6 @@ class SnowCoverGpuTest {
             }
             return IntArray(3) { sum[it] / ((2 * half + 1) * (2 * half + 1)) }
         }
-        // The top of the Hills, grass without snow, at about (640, 360) of the upright Terrain view
         val off = mean("snow-off", HILL_X, HILL_Y, 40)
         val on = mean("snow-on", HILL_X, HILL_Y, 40)
         println("REN-65 Hills top rgb (off, on): ${off.toList()} ${on.toList()}")

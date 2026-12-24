@@ -24,7 +24,9 @@ import com.pafoid.skate.engine.render.rhi.TextureDesc
 import com.pafoid.skate.engine.render.rhi.TextureType
 import com.pafoid.skate.engine.render.shader.ShaderUploads
 import com.pafoid.skate.engine.render.shadow.CascadeFit
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -76,34 +78,33 @@ class SkinnedChildMeshTest {
         scene.addChild(skater)
         skater.addChild(jacket)
         skater.addChild(hat)
-        for (go in listOf(skater, jacket, hat)) transforms.updateTransform(go.getComponent<Transform>()!!)
+        for (go in listOf(skater, jacket, hat)) transforms.updateTransform(go.requireComponent<Transform>())
     }
 
     @Test
     fun SkinnedChild_UsesTheAncestorsSkeletonAndWorldMatrix_RigidChildKeepsItsOwn() {
-        val jacketModel = jacket.getComponent<RenderComponent>()!!.model
+        val jacketModel = jacket.requireComponent<RenderComponent>().model
         assertSame(skeleton, SkinSource.skeletonOf(jacket, jacketModel))
         assertSame(skaterTransform, SkinSource.transformOf(jacket, jacketModel, jacketTransform))
 
-        val hatModel = hat.getComponent<RenderComponent>()!!.model
+        val hatModel = hat.requireComponent<RenderComponent>().model
         assertNull(SkinSource.skeletonOf(hat, hatModel), "no joints: a rigid accessory is not skinned")
         assertSame(hatTransform, SkinSource.transformOf(hat, hatModel, hatTransform))
         val imported = `3dModel`(mesh = listOf(MeshPart(joints = IntArray(12), weights = FloatArray(12))))
         assertNull(SkinSource.skeletonOf(hat, imported), "an imported mesh without bones has zero weights")
 
-        assertSame(skeleton, SkinSource.skeletonOf(skater, skater.getComponent<RenderComponent>()!!.model), "its own skeleton")
+        val skaterModel = skater.requireComponent<RenderComponent>().model
+        assertSame(skeleton, SkinSource.skeletonOf(skater, skaterModel), "its own skeleton")
 
-        // Deeper: an intermediate object (a mesh-less group) between the skater and the jacket
         val group = GameObject("Clothes").addComponent(Transform())
         skater.addChild(group)
         val deep = GameObject("Deep").addComponent(Transform()).addComponent(RenderComponent(`3dModel`(mesh = listOf(part("scarf", skinned = true)))))
         group.addChild(deep)
-        assertSame(skeleton, SkinSource.skeletonOf(deep, deep.getComponent<RenderComponent>()!!.model))
+        assertSame(skeleton, SkinSource.skeletonOf(deep, deep.requireComponent<RenderComponent>().model))
 
-        // Not under a skeleton at all: nothing to skin with
         val loose = GameObject("Loose").addComponent(Transform()).addComponent(RenderComponent(`3dModel`(mesh = listOf(part("x", skinned = true)))))
         scene.addChild(loose)
-        assertNull(SkinSource.skeletonOf(loose, loose.getComponent<RenderComponent>()!!.model))
+        assertNull(SkinSource.skeletonOf(loose, loose.requireComponent<RenderComponent>().model))
     }
 
     @Test
@@ -123,17 +124,15 @@ class SkinnedChildMeshTest {
         renderer.render(skaterTransform, rc, shader, simple = true)
         assertEquals(2, device.events.count { it.startsWith("drawIndexed") }, "picking skips it too")
 
-        // A composited skin replaces the "skin" material only
         val tattooed = Texture().apply { rhi = device.createTexture(TextureDesc(TextureType.TEXTURE_2D, PixelFormat.RGBA8, 8, 8)) }
         val handle = (tattooed.rhi as FakeRhiDevice.Texture).nativeHandle
         rc.materialOverrides["skin"] = skin.copy(baseColorTexture = tattooed)
         device.events.clear()
         renderer.render(skaterTransform, rc, shader)
         assertEquals(1, device.events.count { it == "texture 0 $handle" }, "only the visible skin part (arms) binds it")
-        assertSame(rc.materialOverrides["skin"], PartOverrides.materialOf(rc, rc.model!!.mesh[1]))
-        assertSame(cloth, PartOverrides.materialOf(rc, rc.model!!.mesh[2]))
+        assertSame(rc.materialOverrides["skin"], PartOverrides.materialOf(rc, rc.model.orFail().mesh[1]))
+        assertSame(cloth, PartOverrides.materialOf(rc, rc.model.orFail().mesh[2]))
 
-        // Showing the part again restores it
         rc.hiddenParts.clear()
         assertEquals(3, draws())
     }
@@ -142,7 +141,7 @@ class SkinnedChildMeshTest {
     fun ModelRenderer_DrawsASkinnedChildWithTheSkaterPalette() {
         val renderer = ModelRenderer(mockk(relaxed = true), { device })
         val (shader, uploads) = ShaderUploads.recordingShader()
-        val rc = jacket.getComponent<RenderComponent>()!!
+        val rc = jacket.requireComponent<RenderComponent>()
         renderer.render(
             SkinSource.transformOf(jacket, rc.model, jacketTransform), rc, shader,
             skeletonComponent = SkinSource.skeletonOf(jacket, rc.model),
@@ -171,7 +170,7 @@ class SkinnedChildMeshTest {
         assertEquals(4, all, "torso, legs, jacket, cap")
         val before = renderer.cascadeSignature(fit)
 
-        skater.getComponent<RenderComponent>()!!.hiddenParts += "torso"
+        skater.requireComponent<RenderComponent>().hiddenParts += "torso"
         renderer.collect(scene) // as ShadowPass does each frame: a caster's signature is hashed at collect
         assertEquals(all - 1, drawn())
         assertNotEquals(before, renderer.cascadeSignature(fit), "hiding a part re-renders the cached shadow layer")

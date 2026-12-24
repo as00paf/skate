@@ -1,0 +1,4 @@
+{"t": 0.3, "action": "toggle_mount", "tap": true}
+{"t": 1.0, "action": "skate.push", "press": true}
+{"t": 3.0, "action": "skate.ollie", "tap": true}
+{"t": 6.0, "action": "skate.push", "press": false}

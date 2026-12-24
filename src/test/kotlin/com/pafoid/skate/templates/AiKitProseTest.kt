@@ -7,7 +7,8 @@ import com.pafoid.skate.editor.operations.emptyHeadlessEditorSession
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.ecs.components.VehicleWheelComponent
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -24,10 +25,8 @@ class AiKitProseTest {
 
     private val rendered by lazy { AiKit.render(AiKitSyncTest.GOLDEN_PROJECT, EmptyTemplate.ID, windows = false) }
 
-    /** The batch lines of the worked examples run, in order, on a new empty project, as a reader would run them. */
     @Test
     fun AiKitProse_WorkedExampleBatchesRunOnAnEmptyProject() {
-        // Not @TempDir: copied engine assets can stay locked on Windows and fail JUnit's cleanup.
         val dir = createTempDirectory("skate-ai-kit-prose").toFile()
         val session = emptyHeadlessEditorSession { _, _ -> }
         try {
@@ -39,7 +38,7 @@ class AiKitProseTest {
             })
             assertTrue(created is OpResult.Ok, "$created")
             val lines = WRITTEN.flatMap { name ->
-                rendered.getValue("${skill(name)!!.folder}/SKILL.md").lines()
+                rendered.getValue("${skill(name).orFail().folder}/SKILL.md").lines()
                     .map { it.trim() }.filter { it.startsWith("{\"op\"") }.map { name to it }
             }
             assertTrue(lines.size >= 10, "the worked examples hold ${lines.size} batch lines")
@@ -57,21 +56,19 @@ class AiKitProseTest {
             assertEquals(setOf("BoxCollider3D", "RigidBody3D"), components(find("Level/Ramp")) intersect setOf("BoxCollider3D", "RigidBody3D"))
             assertTrue("CapsuleCollider3D" in components(find("Ball")) && "RigidBody3D" in components(find("Ball")))
             assertTrue("RigidBody3D" in components(find("Crate")), "the skate-operations crate")
-            // CLI-12: primitives come solid, prefabs spawn headless and the Destructible is added by operation.
             assertTrue("BoxCollider3D" in components(find("Crate")), "createPrimitive gives the crate its collider")
             assertTrue("DestructibleComponent" in components(find("Crate")), "the skate-physics destructible crate")
             assertTrue(scene.children.any { "rail" in it.name.lowercase() }, "the skate-scenes rail prefab: ${scene.children.map { it.name }}")
             listOf("RampLight", "PlayerStart", "GoalPad").forEach { find(it) }
-            // SMP-14: the skate-physics car (roll limit, a collider-free wheel child) and the character-body player.
             val car = find("Car")
             val chassis = setOf("BoxCollider3D", "RigidBody3D", "VehicleComponent")
             assertEquals(chassis, components(car) intersect chassis)
-            assertEquals(0.6f, car.getComponent<VehicleComponent>()!!.maxPitchRollAngle)
+            assertEquals(0.6f, car.requireComponent<VehicleComponent>().maxPitchRollAngle)
             val wheel = find("Car/Wheel_0")
             val wheelParts = components(wheel)
             assertTrue("VehicleWheelComponent" in wheelParts, "wheel: $wheelParts")
             assertTrue(wheelParts.none { "Collider" in it }, "the wheel keeps no collider: $wheelParts")
-            assertEquals(90f, wheel.getComponent<VehicleWheelComponent>()!!.restRotation.z)
+            assertEquals(90f, wheel.requireComponent<VehicleWheelComponent>().restRotation.z)
             assertTrue("CharacterBody3D" in components(find("Player")) && "RigidBody3D" !in components(find("Player")))
         } finally {
             session.close()
@@ -82,7 +79,6 @@ class AiKitProseTest {
     private fun components(go: GameObject): Set<String> = go.components.map { it::class.simpleName.orEmpty() }.toSet()
 
     private companion object {
-        /** Skills whose prose is written; SMP-b adds the other five. */
         val WRITTEN = listOf("skate-project", "skate-scenes", "skate-scripting", "skate-operations", "skate-physics")
     }
 }

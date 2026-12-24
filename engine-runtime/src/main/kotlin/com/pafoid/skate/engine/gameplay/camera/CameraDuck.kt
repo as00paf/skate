@@ -79,7 +79,7 @@ class CameraDuck {
     private fun reach(camera: FollowCameraComponent, arm: SphereProbe, pivotDrop: Float, pitchDrop: Float): Float {
         val s = camera.state
         val from = Vector3f(s.pivot).sub(0f, pivotDrop, 0f)
-        val to = Vector3f(from).fma(-s.distance, freeFlyForward(Vector3f(s.pitch - pitchDrop, s.yaw, 0f)))
+        val to = Vector3f(from).fma(-s.distance, freeFlyForward(Vector3f(s.pitch - pitchDrop, s.viewYaw, 0f)))
         return SpringArm.clampedLength(s.distance, arm.cast(from, to, camera.probeRadius), 0f)
     }
 

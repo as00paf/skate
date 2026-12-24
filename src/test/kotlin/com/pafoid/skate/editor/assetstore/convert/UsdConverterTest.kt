@@ -6,6 +6,7 @@ import com.pafoid.skate.editor.tools.external.BlenderSource
 import com.pafoid.skate.editor.tools.external.BlenderVersion
 import com.pafoid.skate.editor.tools.external.ProcessResult
 import com.pafoid.skate.editor.tools.external.ProcessRunner
+import com.pafoid.skate.testing.orFail
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -81,7 +82,7 @@ class UsdConverterTest {
         assertEquals(input.absolutePath, blender.arguments["input"])
         assertEquals(outDir.absolutePath, blender.arguments["out_dir"])
         assertEquals("soap", blender.arguments["name"])
-        assertEquals(outDir.parentFile.canonicalFile, blender.workingDir!!.canonicalFile)
+        assertEquals(outDir.parentFile.canonicalFile, blender.workingDir.orFail().canonicalFile)
         assertEquals(Duration.ofSeconds(30), blender.timeout)
 
         result as ConversionResult.Converted

@@ -21,6 +21,7 @@
 | `animation.setRootMotion` | edit | skate-animation | An Animator's root motion settings |
 | `asset.copyEngineAsset` | edit | skate-project | Copies an engine default into the project, where it overrides its engine: reference |
 | `asset.importStoreAsset` | async | skate-project | Imports a downloaded asset store variant from the project's staging folder into Assets (undoable) |
+| `asset.reimport` | file | skate-project | Imports a model, texture or font again from its source file: deletes its import cache entry, so the next use or export cooks it again, and reloads it where it is loaded |
 | `asset.replaceWithEngine` | edit | skate-project | Overwrites project copies of engine defaults with the engine's version |
 | `asset.saveConfigFile` | edit | skate-project | Writes a JSON data file (config, item, damage types, AI profile, fracture data), as its inspector's Apply does |
 | `asset.setFontImport` | edit | skate-project | Writes a font's import settings into its .meta sidecar and reimports it |
@@ -120,6 +121,7 @@
 | `project.setGraphicsBackend` | edit | skate-project | Rendering backend of the exported game |
 | `project.setGraphicsQuality` | edit | skate-project | Overall graphics quality preset |
 | `project.setIcon` | edit | skate-project, skate-ship | Window and executable icon; an image outside the project is copied into Assets/Textures |
+| `project.setIncludeVideoExport` | edit | skate-project | Whether Windows, Linux and macOS exports ship the FFmpeg program and its notices, which H.264 replay videos need; without it a game saves large Motion JPEG videos |
 | `project.setLanguages` | edit | skate-project | Languages the exported game offers (supportedLanguages) and the one it starts in |
 | `project.setLod` | edit | skate-project | Terrain and water LOD overrides; a missing value follows the graphics quality |
 | `project.setMetadata` | edit | skate-project | Name, version and description of the project |
@@ -131,6 +133,7 @@
 | `project.setPhysicsBackend` | edit | skate-project | Physics engine of the project |
 | `project.setPhysicsRate` | edit | skate-project | Fixed physics steps per second |
 | `project.setRandomSeed` | edit | skate-project | Seed of the project's random streams (procedural content, gameplay) |
+| `project.setReplaySettings` | edit | skate-project | What scenes with a Replay component record and how videos of replays are exported |
 | `project.setSceneTest` | edit | skate-project | Flags (or unflags) a scene of the project's scene list as a test scene: exports leave it out unless excludedScenes says otherwise |
 | `project.setShadowQuality` | edit | skate-project | Shadow quality preset |
 | `project.setSolverIterations` | edit | skate-project | Physics constraint solver iterations per step |
@@ -170,6 +173,12 @@
 | `script.setPath` | edit | skate-scripting | The script file a Script component runs |
 | `shop.define` | edit | skate-scenes | Replaces the game's shops with a whole set ({"shops": [...]}, as the .shops file holds it) and writes the file; refused when invalid; one undo step |
 | `shop.list` | query | skate-scenes | The game's shops with their entries: item, price, stock left and sell-back share |
+| `skills.define` | edit | skate-scenes | Replaces the game's skill trees with a whole skill set ({"trees": [...], "skills": [...], "levels": {...}}, as the .skills file holds it) and writes the file; refused with the reasons when invalid; ranks of a removed skill are dropped and their points returned; one undo step |
+| `skills.grant` | edit | skate-scenes | Gives a profile XP, points, or one rank of a skill for free and without its requirements; at least one of them; one undo step |
+| `skills.list` | query | skate-scenes | The game's skill trees and skills, with a profile's level, XP, points and ranks; 'refusal' says why the next rank cannot be unlocked (unknown\|max_rank\|excluded\|locked_by_skill\|level\|quest\|points) and is left out when it can |
+| `skills.refund` | edit | skate-scenes | Takes back the last bought rank of a skill for the points it cost; refused for a granted rank and while another unlocked skill needs it; one undo step |
+| `skills.reset` | edit | skate-scenes | Clears a profile: its level, XP, points, ranks, slots and cooldowns; one undo step |
+| `skills.unlock` | edit | skate-scenes | Buys the next rank of a skill with a profile's points, under the rules of the game; one undo step |
 | `stats.list` | query | skate-scenes | An entity's stats (base, final value, bounds) and the live modifiers with their remaining time |
 | `stats.modify` | edit | skate-scenes | Adds a live modifier to a stat (op ADD\|PERCENT_ADD\|MULTIPLY, optional duration in seconds), or with no op removes every modifier of the source; one undo step |
 | `stats.set` | edit | skate-scenes | Defines a stat or changes its base, bounds or derivation (derivedFrom, factor); one undo step |

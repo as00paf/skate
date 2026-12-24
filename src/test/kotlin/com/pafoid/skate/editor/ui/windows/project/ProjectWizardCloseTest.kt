@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** The New Project dialog's close (X) button cancels: the wizard hides and no project is created. */
 class ProjectWizardCloseTest {
     @AfterEach
     fun resetViews() = EditorViews.reset()

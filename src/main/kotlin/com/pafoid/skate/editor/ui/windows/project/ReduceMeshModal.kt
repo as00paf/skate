@@ -12,10 +12,6 @@ import java.io.File
 
 private const val KEY = "dialog.reduce_mesh"
 
-/**
- * Reduce mesh: a ratio slider with the [ReduceMeshSession] preview numbers, then Save (a reduced copy) or
- * Generate LODs, both written in the background with the dialog showing the work.
- */
 class ReduceMeshModal(
     strings: StringManager,
     private val executor: StepExecutor,
@@ -42,7 +38,6 @@ class ReduceMeshModal(
             s.ratio = percent[0] / 100f
         }
         Tooltips.show(strings, "$KEY.ratio.tooltip")
-        // The preview imports the model: once per release, not per slider frame.
         if (ImGui.isItemDeactivatedAfterEdit()) s.requestPreview()
 
         val p = s.preview

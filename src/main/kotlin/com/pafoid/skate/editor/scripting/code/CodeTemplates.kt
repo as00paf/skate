@@ -4,17 +4,12 @@ import com.pafoid.skate.editor.scripting.ScriptSyntax
 import com.pafoid.skate.engine.scripting.modules.CODE_DIR
 import java.io.File
 
-/** What *New > Code file* creates in the project's `Code/` folder. */
 enum class CodeFileKind(val labelKey: String, val icon: String) {
     MODULE("context.project.new_code.module", ""),
     COMPONENT("context.project.new_code.component", ""),
     SYSTEM("context.project.new_code.system", ""),
 }
 
-/**
- * Templates for the project's game code. Each one compiles as it is. The first code file of a project also gets the
- * module (`Code/Game.kt`), which registers that file's component or installs its system, so it works right away.
- */
 object CodeTemplates {
     const val EXTENSION = "kt"
     const val PACKAGE = "game"
@@ -23,7 +18,6 @@ object CodeTemplates {
     private val identifier = Regex("[A-Za-z_][A-Za-z0-9_]*")
     private val moduleDeclaration = Regex("""\b(object|class)\s+\w+[^{]*:\s*[^{]*\bGameModule\b""")
 
-    /** The class name typed by the user ([input] may end with `.kt`), or null when it is not a Kotlin class name. */
     fun className(input: String): String? {
         val base = input.trim().removeSuffix(".$EXTENSION")
         if (!base.matches(identifier) || base in ScriptSyntax.KEYWORDS) return null
@@ -36,10 +30,9 @@ object CodeTemplates {
         CodeFileKind.SYSTEM -> system(name)
     }
 
-    /** True when a `.kt` file under [codeDir] already declares a `GameModule` (a project has only one). */
-    fun hasModule(codeDir: File): Boolean = kotlinFiles(codeDir).any { moduleDeclaration.containsMatchIn(it.readText()) }
+    fun hasModule(codeDir: File): Boolean =
+        kotlinFiles(codeDir).any { moduleDeclaration.containsMatchIn(it.readText()) }
 
-    /** True when [file] is in the project's `Code/` folder (or below it). */
     fun isCodeFile(file: File, projectDir: File?): Boolean {
         projectDir ?: return false
         val code = File(projectDir, CODE_DIR).absoluteFile.normalize()
@@ -47,15 +40,10 @@ object CodeTemplates {
     }
 
     sealed interface Plan {
-        /** Files to write, in order; the last one is the one the user asked for (it opens in the script editor). */
         data class Write(val files: List<Pair<File, String>>) : Plan
         data class Refused(val reasonKey: String) : Plan
     }
 
-    /**
-     * What creating a [kind] file named [input] in [directory] (inside [codeDir]) writes. A second module is refused,
-     * an existing file is never overwritten, and the project's first component or system also gets the module.
-     */
     fun plan(codeDir: File, directory: File, kind: CodeFileKind, input: String): Plan {
         val name = className(input) ?: return Plan.Refused("error.new_code.invalid_name")
         val file = File(directory, "$name.$EXTENSION")

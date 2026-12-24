@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.render.particles
 
+import com.pafoid.skate.engine.ecs.components.DEFAULT_SOFTNESS
 import com.pafoid.skate.engine.ecs.components.EmissionShape
 import com.pafoid.skate.engine.ecs.components.ParticleEmitter
 import org.joml.Vector3f
@@ -21,6 +22,8 @@ data class DustPreset(
     val endSpeedScale: Float = 0.3f,
     /** 0 keeps the preset's colour (sparks, glass), 1 takes the ground's colour. Alpha is never tinted. */
     val tint: Float = 0f,
+    /** 0 for chips, drops and sparks: they are too small to show a cut. */
+    val softness: Float = DEFAULT_SOFTNESS,
 ) {
     /** [scale] multiplies the count (clamped); [ground] (rgb 0..1) is mixed in by [tint]. */
     fun applyTo(emitter: ParticleEmitter, scale: Float, seed: Int, ground: Vector3f? = null) {
@@ -45,6 +48,7 @@ data class DustPreset(
             mixRgb(emitter.endColor, ground, k)
         }
         emitter.additive = additive
+        emitter.softness = softness
         emitter.texturePath = ""
         emitter.seed = seed
     }
@@ -66,6 +70,7 @@ object DustPresets {
     val WOOD = DustPreset(
         count = 40, speedMin = 1.5f, speedMax = 4f, lifetimeMin = 0.6f, lifetimeMax = 1.4f, startSize = 0.09f, endSize = 0.04f,
         gravity = 9f, startColor = Vector4f(0.62f, 0.45f, 0.27f, 1f), endColor = Vector4f(0.55f, 0.42f, 0.3f, 0f), endSpeedScale = 0.8f,
+        softness = 0f,
     )
     val STONE = DustPreset(
         count = 60, speedMin = 0.6f, speedMax = 2.2f, lifetimeMin = 1.2f, lifetimeMax = 2.4f, startSize = 0.25f, endSize = 0.7f,
@@ -74,12 +79,12 @@ object DustPresets {
     val GLASS = DustPreset(
         count = 50, speedMin = 2f, speedMax = 5f, lifetimeMin = 0.4f, lifetimeMax = 0.9f, startSize = 0.05f, endSize = 0.02f,
         gravity = 9.8f, startColor = Vector4f(0.85f, 0.95f, 1f, 0.9f), endColor = Vector4f(0.8f, 0.9f, 1f, 0f), additive = true,
-        endSpeedScale = 1f,
+        endSpeedScale = 1f, softness = 0f,
     )
     val METAL = DustPreset(
         count = 30, speedMin = 3f, speedMax = 7f, lifetimeMin = 0.25f, lifetimeMax = 0.6f, startSize = 0.04f, endSize = 0.01f,
         gravity = 9.8f, startColor = Vector4f(1f, 0.75f, 0.3f, 1f), endColor = Vector4f(1f, 0.35f, 0.05f, 0f), additive = true,
-        endSpeedScale = 1f,
+        endSpeedScale = 1f, softness = 0f,
     )
     val DIRT = DustPreset(
         count = 50, speedMin = 0.8f, speedMax = 2.5f, lifetimeMin = 1f, lifetimeMax = 2f, startSize = 0.2f, endSize = 0.55f,

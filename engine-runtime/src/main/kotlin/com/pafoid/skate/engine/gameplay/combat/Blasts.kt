@@ -2,17 +2,12 @@ package com.pafoid.skate.engine.gameplay.combat
 
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
-import com.pafoid.skate.engine.ecs.components.AiComponent
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
-import com.pafoid.skate.engine.ecs.components.Collider3D
-import com.pafoid.skate.engine.ecs.components.HealthComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.events.Exploded
 import com.pafoid.skate.engine.events.HitEvent
-import com.pafoid.skate.engine.gameplay.ai.Factions
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.ALL_LAYERS
-import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.physics3d.ColliderShape
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
@@ -42,6 +37,8 @@ data class Blast(
     /** Pushed but not damaged: what a shell already hit. */
     val undamaged: GameObject? = null,
     val layerMask: Int = ALL_LAYERS,
+    /** Shown in place of the built-in explosion; blank for that one. */
+    val prefab: String = "",
     /** The weapon whose shell it is; blank for any other blast. */
     val weaponId: String = "",
 ) {
@@ -68,7 +65,7 @@ class Blasts(private val events: EventSystem, private val queries: () -> ScenePh
         events.publish(
             Exploded(
                 blast.origin ?: blast.attacker, blast.attacker, Vector3f(blast.position), Vector3f(blast.normal),
-                blast.surface, blast.radius, blast.weaponId,
+                blast.surface, blast.radius, blast.prefab, blast.weaponId,
             ),
         )
         val sphere = ColliderShape.Capsule(blast.radius, 0f, SPHERE_AXIS)
@@ -89,22 +86,16 @@ class Blasts(private val events: EventSystem, private val queries: () -> ScenePh
     }
 
     private fun reach(physics: ScenePhysicsQueries, blast: Blast, go: GameObject): Reached? {
-        val body = go.getComponent<RigidBody3D>() ?: go.getComponent<CharacterBody3D>()
+        val body = Exposure.bodyOf(go)
         val at = originOf(go, body)
         val share = explosionFalloff(at.distance(blast.position), blast.radius)
-        return if (share > 0f && isExposed(physics, blast, go, body, at)) Reached(body, at, share) else null
+        if (share <= 0f) return null
+        val from = Vector3f(blast.normal).mul(SURFACE_GAP).add(blast.position)
+        return if (Exposure.reaches(physics, from, go, at, blast.origin)) Reached(body, at, share) else null
     }
 
-    private fun damageTo(blast: Blast, target: GameObject): Float {
-        val attacker = blast.attacker
-        return when {
-            target === blast.undamaged || Combat.damageable(target, null) !== target -> 0f
-            target.getComponent<HealthComponent>()?.dead == true -> 0f
-            target === attacker -> blast.damage * OWN_DAMAGE_SCALE
-            attacker?.getComponent<AiComponent>() != null && Factions.allied(attacker, target) -> 0f
-            else -> blast.damage
-        }
-    }
+    private fun damageTo(blast: Blast, target: GameObject): Float =
+        if (target === blast.undamaged) 0f else Exposure.damageTo(target, blast.attacker, blast.damage)
 
     private fun push(blast: Blast, reached: Reached): Boolean {
         val body = reached.body
@@ -116,41 +107,9 @@ class Blasts(private val events: EventSystem, private val queries: () -> ScenePh
     }
 
     private fun isPushable(body: IPhysicsBody3D): Boolean = when (body) {
-        is RigidBody3D -> body.rawBody != null && isLoose(body) && body.mass > 0f && !body.isTrigger
+        is RigidBody3D -> body.rawBody != null && Exposure.isLoose(body) && body.mass > 0f && !body.isTrigger
         is CharacterBody3D -> body.rawCharacter != null
         else -> false
-    }
-
-    private fun isLoose(body: RigidBody3D?) = body?.bodyType == BodyType.Dynamic
-
-    private fun isExposed(
-        physics: ScenePhysicsQueries,
-        blast: Blast,
-        go: GameObject,
-        body: IPhysicsBody3D?,
-        at: Vector3f,
-    ): Boolean {
-        val from = Vector3f(blast.normal).mul(SURFACE_GAP).add(blast.position)
-        return aimPoints(go, body, at).any { to ->
-            from.distanceSquared(to) < MIN_DISTANCE_SQ ||
-                physics.raycastAll(from, to).none { shelters(it.gameObject, blast) }
-        }
-    }
-
-    /** Several, so ground bumps and low kerbs do not hide a target. */
-    private fun aimPoints(go: GameObject, body: IPhysicsBody3D?, at: Vector3f): List<Vector3f> {
-        if (body is CharacterBody3D) {
-            return CHARACTER_HEIGHTS.map { Vector3f(at).add(0f, it * body.standingHeight, 0f) }
-        }
-        val offset = Vector3f((go.components.firstOrNull { it is Collider3D } as? Collider3D)?.offset ?: Vector3f())
-        WorldPose.of(go).rotation.transform(offset)
-        return listOf(offset.add(at), Vector3f(at).add(0f, PROP_LIFT, 0f))
-    }
-
-    private fun shelters(go: GameObject?, blast: Blast): Boolean = when {
-        go == null -> true
-        go === blast.origin || go.isDead || isLoose(go.getComponent<RigidBody3D>()) -> false
-        else -> !Combat.isCharacter(go) && Combat.damageable(go, null) == null
     }
 
     companion object {
@@ -162,10 +121,6 @@ class Blasts(private val events: EventSystem, private val queries: () -> ScenePh
 
         /** Metres off the surface it went off against, so rays do not start inside it. */
         private const val SURFACE_GAP = 0.05f
-        private const val PROP_LIFT = 0.3f
-
-        /** Shares of a character's height. */
-        private val CHARACTER_HEIGHTS = listOf(0.5f, 0.9f, 0.2f)
 
         private fun awayFrom(centre: Vector3f, at: Vector3f): Vector3f {
             val away = Vector3f(at).sub(centre)

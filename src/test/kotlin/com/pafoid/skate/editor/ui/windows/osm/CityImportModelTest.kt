@@ -21,8 +21,9 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
 import com.pafoid.skate.engine.ecs.systems.GameObjectManager
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -72,7 +73,7 @@ class CityImportModelTest {
         m.selection.drag(m.view, w, h, x1, y1)
         m.selection.end()
         m.selectionChanged()
-        val picked = m.selection.box!!
+        val picked = m.selection.box.orFail()
         assertTrue(picked.areaKm2 in 0.001..GeoBox.MAX_AREA_KM2)
 
         assertFalse(m.canGenerate(), "fetch first")
@@ -80,9 +81,9 @@ class CityImportModelTest {
         m.fetch()
         assertEquals(listOf(picked), fetched)
         assertEquals(CityImportModel.State.FETCHED, m.state)
-        val stats = m.stats!!
+        val stats = m.stats.orFail()
         assertTrue(stats.buildings > 0 && stats.chunks > 0, "$stats")
-        assertEquals("city.msg.fetched", m.message!!.key)
+        assertEquals("city.msg.fetched", m.message.orFail().key)
         assertNotNull(m.overlay)
         assertTrue(m.canGenerate())
 
@@ -92,7 +93,7 @@ class CityImportModelTest {
         assertTrue(result.prefabFile.isFile)
         assertTrue(result.snapshotFile.isFile)
         assertEquals(CityGenerator.PROVIDER, AttributionLedger.load(projectDir).entries.single().provider)
-        assertEquals("city.msg.generated", m.message!!.key)
+        assertEquals("city.msg.generated", m.message.orFail().key)
 
         val events = EventSystem()
         val logger = LoggerService().apply { consoleSink = { _, _ -> } }
@@ -108,7 +109,7 @@ class CityImportModelTest {
         }
         CityImports(EditorSession(engine, mockk(relaxed = true), undo), { registered += it }).add(result)
         val city = scene.children.single()
-        assertEquals(result.prefab.id, city.getComponent<PrefabInstance>()!!.prefabId)
+        assertEquals(result.prefab.id, city.requireComponent<PrefabInstance>().prefabId)
         assertEquals(result.files.toSet(), registered.toSet())
         assertTrue(scene.selectedGameObject === city)
         undo.undo()
@@ -127,7 +128,7 @@ class CityImportModelTest {
         assertFalse(m.fetchMatchesSelection)
         assertFalse(m.canGenerate())
         assertEquals(CityImportModel.State.IDLE, m.state)
-        assertEquals("city.msg.refetch", m.message!!.key)
+        assertEquals("city.msg.refetch", m.message.orFail().key)
     }
 
     @Test
@@ -136,11 +137,11 @@ class CityImportModelTest {
         assertTrue(m.go("https://www.openstreetmap.org/#map=17/48.8566/2.3522", w, h))
         assertEquals(17.0, m.view.zoom)
         assertEquals(48.8566, m.view.center.lat, 1e-9)
-        val box = m.selection.box!!
+        val box = m.selection.box.orFail()
         assertEquals(CityImportModel.DEFAULT_SIDE, box.sizeMetres.first, 1.0)
         assertFalse(m.go("somewhere nice", w, h))
-        assertEquals("city.msg.where_invalid", m.message!!.key)
-        assertTrue(m.message!!.error)
+        assertEquals("city.msg.where_invalid", m.message.orFail().key)
+        assertTrue(m.message.orFail().error)
     }
 
     @Test
@@ -149,9 +150,9 @@ class CityImportModelTest {
         m.view.centerOn(GeoPoint(41.38, 2.16))
         for (side in CityImportModel.PRESETS) {
             m.preset(side, w, h)
-            val (bw, bh) = m.selection.box!!.sizeMetres
+            val (bw, bh) = m.selection.box.orFail().sizeMetres
             assertEquals(side, bw, side * 0.01); assertEquals(side, bh, side * 0.01)
-            assertEquals(41.38, m.selection.box!!.center.lat, 1e-6)
+            assertEquals(41.38, m.selection.box.orFail().center.lat, 1e-6)
         }
     }
 
@@ -162,7 +163,12 @@ class CityImportModelTest {
         assertEquals(1, m.places.size)
         m.pick(m.places.single(), w, h)
         assertEquals("Place de la Bastille", m.name)
-        assertEquals(CityImportModel.DEFAULT_SIDE, m.selection.box!!.sizeMetres.first, 1.0, "a point gets a 500 m area")
+        assertEquals(
+            CityImportModel.DEFAULT_SIDE,
+            m.selection.box.orFail().sizeMetres.first,
+            1.0,
+            "a point gets a 500 m area",
+        )
         assertTrue(m.places.isEmpty())
     }
 
@@ -185,11 +191,11 @@ class CityImportModelTest {
         snapshot = { throw StoreHttpException(504, "Overpass: Overpass timed out; try a smaller area") }
         m.fetch()
         assertEquals(CityImportModel.State.IDLE, m.state)
-        assertEquals("city.msg.fetch_failed", m.message!!.key)
-        assertTrue(m.message!!.error)
+        assertEquals("city.msg.fetch_failed", m.message.orFail().key)
+        assertTrue(m.message.orFail().error)
         snapshot = { throw StoreCancelledException() }
         m.fetch()
-        assertEquals("city.msg.cancelled", m.message!!.key)
+        assertEquals("city.msg.cancelled", m.message.orFail().key)
         assertNull(m.stats)
     }
 
@@ -216,7 +222,7 @@ class CityImportModelTest {
         m.refreshOutdated()
         assertEquals(1, m.outdated.size)
         m.regenerate(m.outdated.single())
-        assertEquals("city.msg.regenerated", m.message!!.key)
+        assertEquals("city.msg.regenerated", m.message.orFail().key)
         assertTrue(m.outdated.isEmpty())
     }
 
@@ -233,27 +239,30 @@ class CityImportModelTest {
         assertTrue(opened.openSnapshot(snapshotFile, w, h))
         assertTrue(fetched.isEmpty(), "offline")
         assertEquals(OsmSamples.BARCELONA_MACBA.name, opened.name)
-        assertEquals(CityGenerator.boxText(OsmSamples.BARCELONA_MACBA.box), CityGenerator.boxText(opened.selection.box!!))
+        assertEquals(
+            CityGenerator.boxText(OsmSamples.BARCELONA_MACBA.box),
+            CityGenerator.boxText(opened.selection.box.orFail()),
+        )
         assertFalse(opened.options.roads, "the options it was last built with")
         assertEquals(CityImportModel.State.FETCHED, opened.state)
-        assertEquals("city.msg.opened", opened.message!!.key)
+        assertEquals("city.msg.opened", opened.message.orFail().key)
         assertTrue(opened.rebuildsOpened)
 
         backend = PhysicsBackend.SIMPLE
         opened.setOptions(opened.options.copy(roads = true))
         opened.generate()
-        assertEquals("city.msg.regenerated", opened.message!!.key)
+        assertEquals("city.msg.regenerated", opened.message.orFail().key)
         assertEquals(1, generated.size, "rebuilt, not added again")
         assertEquals(PhysicsBackend.SIMPLE, CityGenerator.builtFor(snapshotFile))
-        assertTrue(CityGenerator(projectDir, serializer).lastOptions(snapshotFile)!!.roads)
-        assertEquals(1, projectDir.resolve("Assets/Data").listFiles()!!.count { CityGenerator.isSnapshot(it) })
+        assertTrue(CityGenerator(projectDir, serializer).lastOptions(snapshotFile).orFail().roads)
+        assertEquals(1, projectDir.resolve("Assets/Data").listFiles().orFail().count { CityGenerator.isSnapshot(it) })
 
         opened.name = "Another Square"
         assertFalse(opened.rebuildsOpened)
         opened.generate()
         assertEquals(2, generated.size)
-        assertEquals("city.msg.generated", opened.message!!.key)
-        assertEquals(2, projectDir.resolve("Assets/Data").listFiles()!!.count { CityGenerator.isSnapshot(it) })
+        assertEquals("city.msg.generated", opened.message.orFail().key)
+        assertEquals(2, projectDir.resolve("Assets/Data").listFiles().orFail().count { CityGenerator.isSnapshot(it) })
     }
 
     @Test
@@ -261,8 +270,8 @@ class CityImportModelTest {
         val m = model()
         val bare = File(projectDir, "Assets/Data/lost.osm.json").apply { parentFile.mkdirs(); writeText(OsmDataTest.fixture()) }
         assertFalse(m.openSnapshot(bare, w, h))
-        assertEquals("city.msg.open_failed", m.message!!.key)
-        assertTrue(m.message!!.error)
+        assertEquals("city.msg.open_failed", m.message.orFail().key)
+        assertTrue(m.message.orFail().error)
         assertNull(m.opened)
         assertEquals(CityImportModel.State.IDLE, m.state)
     }

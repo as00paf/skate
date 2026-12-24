@@ -29,10 +29,10 @@ internal class GpuTimerRing(private val api: GpuQueryApi, private val depth: Int
     var latestNs: Long = -1
         private set
 
+    /** A pending slot's result is dropped rather than waited for. */
     fun begin(frame: Long) {
         val slot = (frame % depth).toInt()
         if (queries[slot] == 0) queries[slot] = api.create()
-        // A pending slot's result is dropped rather than waited for
         pending[slot] = false
         issuedFrame[slot] = frame
         api.begin(queries[slot])

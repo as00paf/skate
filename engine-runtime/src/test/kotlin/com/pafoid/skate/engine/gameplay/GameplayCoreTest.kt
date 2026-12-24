@@ -76,7 +76,7 @@ class MotionMathTest {
     @Test
     fun MotionMath_SmoothAngleTakesShortestArc() {
         val result = MotionMath.smoothAngle((PI - 0.1).toFloat(), (-PI + 0.1).toFloat(), 1f, 0.5f)
-        assertTrue(result > PI.toFloat() - 0.1f) // moved toward +PI side, not back through 0
+        assertTrue(result > PI.toFloat() - 0.1f)
     }
 
     @Test
@@ -101,7 +101,6 @@ class ConfigPropertiesTest {
 
     @Test
     fun ConfigProperties_ArrayElementsAreIndexedAndEditable() {
-        // Animator controllers hold their states and transitions in arrays.
         val root = Json.parseToJsonElement("""{"states":[{"name":"idle","loop":true},{"name":"jump","loop":false}],"n":null}""").jsonObject
         val flat = ConfigProperties.flatten(root)
         assertEquals(listOf("states.0.name", "states.0.loop", "states.1.name", "states.1.loop"), flat.keys.toList())

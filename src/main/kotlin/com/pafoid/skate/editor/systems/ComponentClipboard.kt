@@ -13,7 +13,6 @@ import kotlinx.serialization.json.Json
 import java.lang.reflect.Field
 import kotlin.reflect.KClass
 
-/** Builds the tree from a flat list of `(depth, title)` pairs, where depth 1 is a top-level node. */
 class ComponentClipboard(
     private val json: () -> Json,
     private val resolve: (GameObject) -> Unit = {},
@@ -55,10 +54,6 @@ class ComponentClipboard(
 
         private val KEPT = setOf("name")
 
-        /**
-         * Every saved field of [source] that differs on [target]: values are copied; objects (lists, materials,
-         * models, nested settings) are taken from [source], a fresh component nothing else holds.
-         */
         fun pasteChanges(target: Component, source: Component): Map<Field, Change> =
             ComponentValues.fields(target.javaClass).filter { it.name !in KEPT }.mapNotNull { f ->
                 val before = freeze(f.get(target))
@@ -66,7 +61,6 @@ class ComponentClipboard(
                 if (before == after) null else f to Change(before, after)
             }.toMap()
 
-        /** A list is refilled in place on write, so its contents are kept in a list of their own. */
         private fun freeze(value: Any?): Any? = when {
             ComponentValues.isValue(value) -> ComponentValues.copy(value)
             value is List<*> -> ArrayList(value)

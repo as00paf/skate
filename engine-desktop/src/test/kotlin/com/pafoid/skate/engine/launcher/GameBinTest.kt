@@ -13,6 +13,7 @@ import com.pafoid.skate.engine.utils.JarAddition
 import com.pafoid.skate.engine.utils.JarAppender
 import com.pafoid.skate.engine.utils.ProjectExporter
 import com.pafoid.skate.engine.utils.TestLaunchers
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -44,12 +45,13 @@ class GameBinTest {
         )
     }
 
+    /** A double-clicked jar starts in a working directory that has no pack. */
     @Test
     fun GameBin_JarStartedFromAnotherFolderFindsThePackNextToIt() {
-        // Double-clicked jar or `java -jar MyGame\skate-game.jar` from the Desktop: the working directory has no pack.
         val pack = bin(gameDir, 1, 2, 3)
 
-        val loaded = GameBin.read(logger, GameBin.candidates(override = null, codeSource = jar, workingDir = elsewhere))!!
+        val candidates = GameBin.candidates(override = null, codeSource = jar, workingDir = elsewhere)
+        val loaded = GameBin.read(logger, candidates).orFail()
 
         assertEquals(pack.absoluteFile, loaded.file)
         assertArrayEquals(byteArrayOf(1, 2, 3), loaded.bytes)
@@ -64,9 +66,9 @@ class GameBinTest {
             GameBin.resolve(GameBin.candidates(override = null, codeSource = jar, workingDir = elsewhere)))
     }
 
+    /** In development the code source is build/classes/kotlin/main, not a jar. */
     @Test
     fun GameBin_FromAClassesDirectoryOnlyTheWorkingDirectoryIsSearched() {
-        // IDE/Gradle in development: the code source is build/classes/kotlin/main, not a jar.
         val classes = File(dir, "build/classes/kotlin/main").apply { mkdirs() }
         assertEquals(listOf(File(elsewhere, AssetsPacker.BIN_FILE)), GameBin.candidates(override = null, codeSource = classes, workingDir = elsewhere))
         assertEquals(listOf(File(elsewhere, AssetsPacker.BIN_FILE)), GameBin.candidates(override = null, codeSource = null, workingDir = elsewhere))
@@ -78,7 +80,7 @@ class GameBinTest {
         val custom = File(dir, "custom.bin")
         val candidates = GameBin.candidates(override = custom.path, codeSource = jar, workingDir = gameDir)
         assertEquals(listOf(custom.absoluteFile), candidates)
-        assertNull(GameBin.resolve(candidates)) // a wrong -Dskate.bin does not silently load another pack
+        assertNull(GameBin.resolve(candidates))
         assertEquals(GameBin.candidates(override = null, codeSource = jar, workingDir = elsewhere),
             GameBin.candidates(override = " ", codeSource = jar, workingDir = elsewhere))
     }
@@ -118,9 +120,10 @@ class GameBinTest {
         val fakeJar = File(dir, "fake-game.jar").apply { writeText("jar") }
         assertTrue(ProjectExporter(mockk(relaxed = true), File(dir, "no-strings"), launcherBuilder = TestLaunchers.unavailable) { GameJarSearch(fakeJar, emptyList()) }.export(project).success)
         val builds = File(dir, "builds")
-        val exportedJar = builds.listFiles { f -> f.name.endsWith(".jar") }!!.single()
+        val exportedJar = builds.listFiles { f -> f.name.endsWith(".jar") }.orFail().single()
 
-        val pack = GameBin.read(logger, GameBin.candidates(override = null, codeSource = exportedJar, workingDir = elsewhere))!!
+        val candidates = GameBin.candidates(override = null, codeSource = exportedJar, workingDir = elsewhere)
+        val pack = GameBin.read(logger, candidates).orFail()
 
         assertEquals(File(builds, AssetsPacker.BIN_FILE).absoluteFile, pack.file)
         val headerSize = ByteBuffer.wrap(pack.bytes, 0, Int.SIZE_BYTES).int + Int.SIZE_BYTES
@@ -146,13 +149,14 @@ class GameBinTest {
     fun GameBin_ReadsThePackInsideTheRunningJar() {
         val single = singleJarExport()
         val copied = File(gameDir, "Game.jar").also { single.copyTo(it) }
-        bin(gameDir, 9) // a stray loose pack next to the jar loses to the one inside it
+        bin(gameDir, 9)
 
-        val pack = GameBin.read(logger, GameBin.candidates(override = null, codeSource = copied, workingDir = elsewhere), embeddedIn = copied, home = null)!!
+        val candidates = GameBin.candidates(override = null, codeSource = copied, workingDir = elsewhere)
+        val pack = GameBin.read(logger, candidates, embeddedIn = copied, home = null).orFail()
 
         assertEquals(copied, pack.file)
         assertEquals(gameDir.absoluteFile, pack.dir, "player settings go next to the jar")
-        assertTrue(pack.settingsDefaults!!.contains("graphicsBackend"))
+        assertTrue(pack.settingsDefaults.orFail().contains("graphicsBackend"))
         val headerSize = ByteBuffer.wrap(pack.bytes, 0, Int.SIZE_BYTES).int + Int.SIZE_BYTES
         val atlas = Serializer().decode<Atlas>(pack.bytes.copyOfRange(Int.SIZE_BYTES, headerSize).toString(Charsets.UTF_8))
         assertTrue(atlas.values.flatten().any { it.path.endsWith(".skateproject") })
@@ -164,15 +168,15 @@ class GameBinTest {
     fun GameBin_HomePropertyMovesTheSettingsFolderOfAnEmbeddedPack() {
         val single = singleJarExport()
         val home = File(dir, "exe-folder")
-        GameBin.readEmbedded(single, home.path)!!.use { assertEquals(home.absoluteFile, it.dir) }
+        GameBin.readEmbedded(single, home.path).orFail().use { assertEquals(home.absoluteFile, it.dir) }
     }
 
     @Test
     fun GameBin_PathPropertyStillWinsOverAnEmbeddedPack() {
         val single = singleJarExport()
         val custom = bin(elsewhere, 4, 5)
-        // GameMain passes no embedded jar when -Dskate.bin is set.
-        val pack = GameBin.read(logger, GameBin.candidates(override = custom.path, codeSource = single, workingDir = elsewhere), embeddedIn = null)!!
+        val candidates = GameBin.candidates(override = custom.path, codeSource = single, workingDir = elsewhere)
+        val pack = GameBin.read(logger, candidates, embeddedIn = null).orFail()
         assertEquals(custom.absoluteFile, pack.file)
         pack.close()
     }

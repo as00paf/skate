@@ -75,7 +75,10 @@ class SceneFrame(
     private val boundsCenter = Vector3f()
     private val programs = FramePrograms<Shader>()
 
-    /** The environment probe may bake into its own target, so call this before any render pass begins. */
+    /**
+     * The environment probe may bake into its own target, so call this before any render pass begins. The tone curve
+     * is resolved before the underwater fog, whose colour goes through it.
+     */
     fun begin(scene: Scene, camera: CameraComponent, cameraPosition: Vector3f, environment: EnvironmentComponent?) {
         textureCompositor?.process()
         RuntimeMeshPool.shared.beginFrame()
@@ -85,9 +88,7 @@ class SceneFrame(
         this.sun = SceneSun.of(scene)
         this.environment = environment
         this.shadows = GeometryPass.shadowsThisFrame(shadowFrame) // consumed once per frame
-        // Before the underwater fog, whose colour goes through the tone curve
         ToneUniforms.resolve(scene)
-        // Cleared by the renderer after the frame
         FogUniforms.underwater = underwaterView?.update(
             scene, cameraPosition.x, cameraPosition.y, cameraPosition.z, environment?.runtime?.renderTime() ?: 0f, environment, sun,
         )

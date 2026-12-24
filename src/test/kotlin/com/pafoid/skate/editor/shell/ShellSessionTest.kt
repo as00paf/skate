@@ -67,8 +67,6 @@ class ShellSessionTest {
         Thread.sleep(500)
         val started = System.currentTimeMillis()
         session.cancel()
-        // The output reader only ends once every process holding the pipe is gone, so this also proves the
-        // child (ping/sleep) was killed, not just the shell.
         assertTrue(session.await(5_000), "process tree still alive after cancel")
         assertTrue(System.currentTimeMillis() - started < 5_000)
         assertTrue(session.status is ShellStatus.Cancelled, session.status.toString())

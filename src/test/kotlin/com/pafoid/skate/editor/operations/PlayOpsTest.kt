@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.launcher.GameAutomationConfig
 import com.pafoid.skate.engine.render.capture.CapturedFrame
 import com.pafoid.skate.engine.render.capture.RunCapture
 import com.pafoid.skate.templates.EmptyTemplate
+import com.pafoid.skate.testing.orFail
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -59,8 +60,9 @@ class PlayOpsTest {
             request.stderr.writeText(g.stderr)
             request.stdout.writeText("stdout")
             if (g.readsAutomation) {
-                File(automation["logFile"]!!.jsonPrimitive.content).writeText(g.log)
-                File(automation["frameTimesFile"]!!.jsonPrimitive.content).writeText("0\n" + "16.6\n".repeat(99) + "33.3\n")
+                File(automation.getValue("logFile").jsonPrimitive.content).writeText(g.log)
+                File(automation.getValue("frameTimesFile").jsonPrimitive.content)
+                    .writeText("0\n" + "16.6\n".repeat(99) + "33.3\n")
                 val trackFile = automation["trackFile"]?.jsonPrimitive?.content
                 if (trackFile != null) g.tracked?.let { File(trackFile).writeText(it) }
             }
@@ -88,7 +90,7 @@ class PlayOpsTest {
         override fun unavailable(): String? = if (missing) FfmpegEncoder.NO_FFMPEG else null
         override fun encode(framesDir: File, pattern: String, fps: Int, video: File) {
             assertEquals(PlayCaptures.SEQUENCE_PATTERN, pattern)
-            calls += framesDir to framesDir.listFiles()!!.size
+            calls += framesDir to framesDir.listFiles().orFail().size
             video.writeBytes(byteArrayOf(1))
         }
     }
@@ -152,25 +154,39 @@ class PlayOpsTest {
         assertEquals(12.0 + PlayOps.NO_AUTOMATION_GRACE_SECONDS, request.noAckTimeoutSeconds)
         assertNull(request.environment[RunCapture.ENV_DIR], "no capture asked for, no capture variables")
         val automation = player.automations.last()
-        assertEquals("12.0", automation["seconds"]!!.jsonPrimitive.content)
-        assertEquals("hidden", automation["window"]!!.jsonPrimitive.content)
+        assertEquals("12.0", automation.getValue("seconds").jsonPrimitive.content)
+        assertEquals("hidden", automation.getValue("window").jsonPrimitive.content)
         assertEquals(JsonNull, automation["scene"], "no scene given: the game's default")
-        assertEquals("Hop42", automation["input"]!!.jsonArray.single().jsonObject["action"]!!.jsonPrimitive.content)
-        assertEquals(request.ackFile!!.absolutePath, automation["logFile"]!!.jsonPrimitive.content, "the log is the acknowledgement")
-        val saves = File(automation["savesDir"]!!.jsonPrimitive.content)
-        val outDir = request.ackFile!!.parentFile
+        assertEquals(
+            "Hop42",
+            automation.getValue("input").jsonArray.single().jsonObject.getValue("action").jsonPrimitive.content,
+        )
+        assertEquals(
+            request.ackFile.orFail().absolutePath,
+            automation.getValue("logFile").jsonPrimitive.content,
+            "the log is the acknowledgement",
+        )
+        val saves = File(automation.getValue("savesDir").jsonPrimitive.content)
+        val outDir = request.ackFile.orFail().parentFile
         assertEquals(RunSaves.playDir(outDir).absoluteFile, saves.absoluteFile, "saves in the output folder")
 
         val data = result.data.jsonObject
-        assertEquals("ok", data["exit"]!!.jsonPrimitive.content)
-        assertEquals(0, data["exitCode"]!!.jsonPrimitive.int)
+        assertEquals("ok", data.getValue("exit").jsonPrimitive.content)
+        assertEquals(0, data.getValue("exitCode").jsonPrimitive.int)
         assertEquals(JsonNull, data["crash"])
-        assertEquals(100, data["frames"]!!.jsonPrimitive.int)
-        assertEquals(30.0, data["fps"]!!.jsonObject["low1"]!!.jsonPrimitive.double)
-        assertTrue(data["automationRead"]!!.jsonPrimitive.content.toBoolean())
-        assertEquals(listOf("Hop42"), data["unknownActions"]!!.jsonArray.map { it.jsonPrimitive.content }, "not one of this project's actions")
-        assertTrue(data["logs"]!!.jsonObject["log"]!!.jsonPrimitive.content.startsWith("Captures/play/"), "$data")
-        assertEquals(build.absolutePath, data["build"]!!.jsonPrimitive.content, "outside the project: absolute")
+        assertEquals(100, data.getValue("frames").jsonPrimitive.int)
+        assertEquals(30.0, data.getValue("fps").jsonObject.getValue("low1").jsonPrimitive.double)
+        assertTrue(data.getValue("automationRead").jsonPrimitive.content.toBoolean())
+        assertEquals(
+            listOf("Hop42"),
+            data.getValue("unknownActions").jsonArray.map { it.jsonPrimitive.content },
+            "not one of this project's actions",
+        )
+        assertTrue(
+            data.getValue("logs").jsonObject.getValue("log").jsonPrimitive.content.startsWith("Captures/play/"),
+            "$data",
+        )
+        assertEquals(build.absolutePath, data.getValue("build").jsonPrimitive.content, "outside the project: absolute")
         assertFalse(result.hasErrors)
         assertTrue(result.attachments.isEmpty())
         assertFalse(session.hasChanges, "playing never edits the project")
@@ -183,15 +199,15 @@ class PlayOpsTest {
         }
         val result = ok("seconds" to 10.0, "track" to "Player, Level/Ball,Player")
         val automation = player.automations.last()
-        val track = automation["track"]!!.jsonArray.map { it.jsonPrimitive.content }
+        val track = automation.getValue("track").jsonArray.map { it.jsonPrimitive.content }
         assertEquals(listOf("Player", "Level/Ball"), track, "trimmed, duplicates dropped")
-        assertTrue(automation["trackFile"]!!.jsonPrimitive.content.endsWith(PlayOps.TRACK_FILE))
+        assertTrue(automation.getValue("trackFile").jsonPrimitive.content.endsWith(PlayOps.TRACK_FILE))
         val data = result.data.jsonObject
-        assertEquals(10.004, data["trackedAt"]!!.jsonPrimitive.double)
-        val tracked = data["tracked"]!!.jsonObject
-        assertEquals(listOf(1.5, 0.0, -2.25), tracked["Player"]!!.jsonArray.map { it.jsonPrimitive.double })
+        assertEquals(10.004, data.getValue("trackedAt").jsonPrimitive.double)
+        val tracked = data.getValue("tracked").jsonObject
+        assertEquals(listOf(1.5, 0.0, -2.25), tracked.getValue("Player").jsonArray.map { it.jsonPrimitive.double })
         assertEquals(JsonNull, tracked["Level/Ball"], "gone from the scene")
-        assertTrue(data["warnings"]!!.jsonArray.isEmpty(), "$data")
+        assertTrue(data.getValue("warnings").jsonArray.isEmpty(), "$data")
         assertFalse(result.hasErrors)
     }
 
@@ -200,13 +216,16 @@ class PlayOpsTest {
         game = Game()
         val data = ok("seconds" to 4.0, "track" to "Player").data.jsonObject
         assertEquals(JsonNull, data["trackedAt"])
-        assertEquals(JsonNull, data["tracked"]!!.jsonObject["Player"])
-        val warnings = data["warnings"]!!.jsonArray.map { it.jsonPrimitive.content }
+        assertEquals(JsonNull, data.getValue("tracked").jsonObject["Player"])
+        val warnings = data.getValue("warnings").jsonArray.map { it.jsonPrimitive.content }
         assertTrue(warnings.any { it.contains("no tracked positions") }, "$data")
 
         game = Game().apply { readsAutomation = false }
         val old = ok("seconds" to 2.0, "track" to "Player").data.jsonObject
-        assertTrue(old["warnings"]!!.jsonArray.single().jsonPrimitive.content.contains("no entity was tracked"), "$old")
+        assertTrue(
+            old.getValue("warnings").jsonArray.single().jsonPrimitive.content.contains("no entity was tracked"),
+            "$old",
+        )
     }
 
     @Test
@@ -232,10 +251,13 @@ class PlayOpsTest {
         val env = player.requests.last().environment
         assertEquals("0.5,3,6", env[RunCapture.ENV_SHOTS])
         assertNull(env[RunCapture.ENV_FPS])
-        assertEquals(session.scenes.first().name, player.automations.last()["scene"]!!.jsonPrimitive.content)
+        assertEquals(session.scenes.first().name, player.automations.last().getValue("scene").jsonPrimitive.content)
         val data = result.data.jsonObject
-        assertEquals(listOf(0.5, 3.0, 6.0), data["shots"]!!.jsonArray.map { it.jsonObject["t"]!!.jsonPrimitive.double })
-        assertTrue(data["sheet"]!!.jsonPrimitive.content.endsWith("/sheet.png"))
+        assertEquals(
+            listOf(0.5, 3.0, 6.0),
+            data.getValue("shots").jsonArray.map { it.jsonObject.getValue("t").jsonPrimitive.double },
+        )
+        assertTrue(data.getValue("sheet").jsonPrimitive.content.endsWith("/sheet.png"))
         assertEquals(listOf("0.5 s", "3 s", "6 s"), player.sheets.last().map { it.label })
         assertEquals(listOf("sheet.png"), result.attachments.map { it.file.name }, "the sheet, not every shot")
 
@@ -254,23 +276,30 @@ class PlayOpsTest {
         }
         val result = ok("seconds" to 3.0)
         val data = result.data.jsonObject
-        assertEquals("crash", data["exit"]!!.jsonPrimitive.content)
-        assertEquals("java.lang.IllegalStateException: no camera\nat Game.start", data["crash"]!!.jsonPrimitive.content)
-        assertEquals(listOf("game: Script error"), data["errors"]!!.jsonArray.map { it.jsonPrimitive.content }, "the crash is not repeated as an error")
-        assertEquals(listOf("engine: slow frame"), data["warnings"]!!.jsonArray.map { it.jsonPrimitive.content })
+        assertEquals("crash", data.getValue("exit").jsonPrimitive.content)
+        assertEquals(
+            "java.lang.IllegalStateException: no camera\nat Game.start",
+            data.getValue("crash").jsonPrimitive.content,
+        )
+        assertEquals(
+            listOf("game: Script error"),
+            data.getValue("errors").jsonArray.map { it.jsonPrimitive.content },
+            "the crash is not repeated as an error",
+        )
+        assertEquals(listOf("engine: slow frame"), data.getValue("warnings").jsonArray.map { it.jsonPrimitive.content })
         assertTrue(result.hasErrors)
 
         game = Game().apply { exitCode = 1; readsAutomation = false; stderr = "Exception in thread \"main\" java.lang.Error: x\n\tat Main.main\n" }
         val old = ok("seconds" to 3.0).data.jsonObject
-        assertEquals("crash", old["exit"]!!.jsonPrimitive.content)
-        assertTrue(old["crash"]!!.jsonPrimitive.content.startsWith("Exception in thread \"main\""), "$old")
+        assertEquals("crash", old.getValue("exit").jsonPrimitive.content)
+        assertTrue(old.getValue("crash").jsonPrimitive.content.startsWith("Exception in thread \"main\""), "$old")
     }
 
     @Test
     fun Play_AGameThatDoesNotQuit_IsATimeout() {
         game = Game().apply { exitCode = null }
         val result = ok("seconds" to 2.0)
-        assertEquals("timeout", result.data.jsonObject["exit"]!!.jsonPrimitive.content)
+        assertEquals("timeout", result.data.jsonObject.getValue("exit").jsonPrimitive.content)
         assertEquals(JsonNull, result.data.jsonObject["exitCode"])
         assertTrue(result.hasErrors)
     }
@@ -280,14 +309,18 @@ class PlayOpsTest {
         game = Game().apply { exitCode = null; readsAutomation = false; stderr = "Could not load music\nWARNING: restricted method\n" }
         val result = ok("seconds" to 2.0, "input" to """[{"t": 1, "action": "Hop42", "tap": true}]""")
         val data = result.data.jsonObject
-        assertEquals("ok", data["exit"]!!.jsonPrimitive.content, "stopping it was expected")
-        assertFalse(data["automationRead"]!!.jsonPrimitive.content.toBoolean())
-        val warnings = data["warnings"]!!.jsonArray.map { it.jsonPrimitive.content }
+        assertEquals("ok", data.getValue("exit").jsonPrimitive.content, "stopping it was expected")
+        assertFalse(data.getValue("automationRead").jsonPrimitive.content.toBoolean())
+        val warnings = data.getValue("warnings").jsonArray.map { it.jsonPrimitive.content }
         assertTrue(warnings.any { "does not read automation files" in it && "input timeline was not played" in it }, "$warnings")
         assertTrue("WARNING: restricted method" in warnings)
-        assertEquals(listOf("Could not load music"), data["errors"]!!.jsonArray.map { it.jsonPrimitive.content }, "stderr stands in for the log")
+        assertEquals(
+            listOf("Could not load music"),
+            data.getValue("errors").jsonArray.map { it.jsonPrimitive.content },
+            "stderr stands in for the log",
+        )
         assertEquals(JsonNull, data["fps"])
-        assertEquals(JsonNull, data["logs"]!!.jsonObject["log"])
+        assertEquals(JsonNull, data.getValue("logs").jsonObject["log"])
         assertTrue(result.hasErrors, "a logged error fails the call")
     }
 
@@ -298,7 +331,7 @@ class PlayOpsTest {
         val result = ok("seconds" to 2.0, "record" to true, "fps" to 20)
         assertEquals("20", player.requests.last().environment[RunCapture.ENV_FPS])
         val data = result.data.jsonObject
-        assertTrue(data["video"]!!.jsonPrimitive.content.endsWith("/video.mp4"), "$data")
+        assertTrue(data.getValue("video").jsonPrimitive.content.endsWith("/video.mp4"), "$data")
         assertEquals(2, encoder.calls.last().second, "0 and 50 ms at 20 fps, until the last frame at 90 ms")
         assertFalse(encoder.calls.last().first.exists(), "the sequence is removed")
         assertNull(data["videoFrames"], "frames are dropped once the mp4 exists")
@@ -307,12 +340,15 @@ class PlayOpsTest {
         encoder.missing = true
         val frames = ok("seconds" to 2.0, "record" to true, "sheet" to 0).data.jsonObject
         assertEquals(JsonNull, frames["video"])
-        assertTrue("mp4 needs ffmpeg" in frames["videoNote"]!!.jsonPrimitive.content)
-        assertEquals(3, frames["videoFrames"]!!.jsonObject["count"]!!.jsonPrimitive.int)
+        assertTrue("mp4 needs ffmpeg" in frames.getValue("videoNote").jsonPrimitive.content)
+        assertEquals(3, frames.getValue("videoFrames").jsonObject.getValue("count").jsonPrimitive.int)
         assertEquals(JsonNull, frames["sheet"])
 
         game = Game().apply { videoFrameMs = emptyList() }
-        assertEquals("The game wrote no video frames", ok("record" to true, "seconds" to 1.0).data.jsonObject["videoNote"]!!.jsonPrimitive.content)
+        assertEquals(
+            "The game wrote no video frames",
+            ok("record" to true, "seconds" to 1.0).data.jsonObject.getValue("videoNote").jsonPrimitive.content,
+        )
         encoder.missing = false
     }
 

@@ -57,7 +57,9 @@ class RenderGraphInfoTest {
         GeometryPass(mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), true, mockk(relaxed = true)),
         TerrainPass({ null }, { null }, { null }, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true)),
         CloudCompositePass({ null }, mockk(relaxed = true), mockk(relaxed = true), textures = mockk(relaxed = true)),
-        SurfaceMarksPass({ null }, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true)),
+        SurfaceMarksPass(
+            { null }, { null }, { null }, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true),
+        ),
         WorldTextPass(
             { null }, { null }, WorldTextList(), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true),
         ),
@@ -98,7 +100,10 @@ class RenderGraphInfoTest {
             listOf(SCENE_COLOR, SCENE_DEPTH, RenderResourceIds.CLOUD_LAYER) to listOf(SCENE_COLOR),
             io["CloudCompositePass"],
         )
-        assertEquals(listOf(SCENE_COLOR, SCENE_DEPTH) to listOf(SCENE_COLOR), io["SurfaceMarksPass"])
+        assertEquals(
+            listOf(SHADOW_MAP, LOCAL_SHADOW_MAP, SCENE_COLOR, SCENE_DEPTH) to listOf(SCENE_COLOR),
+            io["SurfaceMarksPass"],
+        )
         assertEquals(listOf(SCENE_COLOR, SCENE_DEPTH) to listOf(SCENE_COLOR, SCENE_DEPTH), io["WorldTextPass"])
         assertEquals(
             listOf(SCENE_COLOR, SCENE_DEPTH) to listOf(RenderResourceIds.SCENE_COLOR_COPY, RenderResourceIds.SCENE_DEPTH_COPY, SCENE_COLOR, SCENE_DEPTH),

@@ -4,10 +4,6 @@ import com.pafoid.skate.editor.commands.objects.TransformCommand
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Transform
 
-/**
- * Groups a Transform inspector edit (a drag, typed value or reset button, possibly over many frames) into one undo
- * entry.
- */
 class TransformEditTracker {
     private var target: GameObject? = null
     private var start: Transform? = null

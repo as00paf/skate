@@ -45,7 +45,11 @@ object AnimatorWindowWiring {
         engine.eventSystem.subscribe<AnimatorControllerSaved> { e -> reload(engine, projectManager.getProjectDirectory(), e.file) }
         editor.unsavedAssets.register {
             controller.unsavedDocuments().map { doc ->
-                UnsavedAsset(UnsavedKind.ANIMATOR_CONTROLLER, doc.file!!.path, doc.displayName, save = { controller.save(doc) }, discard = { controller.discard(doc) })
+                val file = checkNotNull(doc.file) { "The unsaved controller '${doc.displayName}' has no file" }
+                UnsavedAsset(
+                    UnsavedKind.ANIMATOR_CONTROLLER, file.path, doc.displayName,
+                    save = { controller.save(doc) }, discard = { controller.discard(doc) },
+                )
             }
         }
         return controller

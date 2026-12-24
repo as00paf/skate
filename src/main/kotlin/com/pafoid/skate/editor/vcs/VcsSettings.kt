@@ -5,15 +5,6 @@ import kotlinx.serialization.Serializable
 @Serializable
 enum class GitLineEndings { AUTO, LF }
 
-/**
- * The Git settings of Editor Settings › Version Control, saved in `editor.config`.
- *
- * - [authorName] / [authorEmail]: who new commits are by. Blank means Git's own `user.name` / `user.email`, then the
- *   OS user name.
- * - [defaultBranch]: the first branch of Initialize Repository and of new projects.
- * - [autoFetchMinutes]: fetch `origin` in the background every so many minutes, 0 = never.
- * - [lineEndings]: the `* text` rule Initialize writes in `.gitattributes` (scenes, prefabs and `.meta` are always LF).
- */
 @Serializable
 data class VcsSettings(
     val authorName: String = "",
@@ -22,7 +13,6 @@ data class VcsSettings(
     val autoFetchMinutes: Int = 0,
     val lineEndings: GitLineEndings = GitLineEndings.AUTO,
 ) {
-    /** The branch Initialize creates: [defaultBranch], or `main` when it is not a valid branch name. */
     val initialBranch: String get() = defaultBranch.trim().takeIf { branchNameProblem(it) == null } ?: DEFAULT_BRANCH
 
     fun sanitized(): VcsSettings = copy(
@@ -32,10 +22,6 @@ data class VcsSettings(
         autoFetchMinutes = autoFetchMinutes.coerceIn(0, MAX_AUTO_FETCH_MINUTES),
     )
 
-    /**
-     * The author of a new commit: each of name and email from these settings when filled, else from [configured]
-     * (Git's own config), else from [osUser].
-     */
     fun author(configured: VcsAuthor?, osUser: String? = System.getProperty("user.name")): VcsAuthor {
         val user = osUser?.takeIf { it.isNotBlank() } ?: "Skate"
         val name = authorName.trim().ifEmpty { configured?.name?.takeIf { it.isNotBlank() } ?: user }

@@ -13,7 +13,7 @@ class GpuResourceCache<K : Any, V : Any>(
 
     private val entries = HashMap<K, Entry<V>>()
 
-    // First element is the least recently released.
+    /** First element is the least recently released. */
     private val idle = LinkedHashSet<K>()
 
     var hits = 0L

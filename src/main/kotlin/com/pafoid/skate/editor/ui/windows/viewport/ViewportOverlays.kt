@@ -11,12 +11,10 @@ class ViewportOverlays(
     private val strings: StringManager,
 ) {
 
-    /** [imageRect] is the game image as (x, y, width, height) in screen space. */
     fun render(imageRect: FloatArray) {
         renderFpsOverlay(imageRect[0], imageRect[1], imageRect[2], imageRect[3])
     }
 
-    /** The counter sits in the top-left corner of the game image itself, so it follows every dock layout. */
     private fun renderFpsOverlay(imageX: Float, imageY: Float, imageW: Float, imageH: Float) {
         if (imageW <= 0f || imageH <= 0f) return
         val settings = settingsManager.editorSettings

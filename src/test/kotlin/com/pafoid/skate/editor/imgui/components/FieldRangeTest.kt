@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.imgui.components
 import com.pafoid.skate.engine.ecs.components.DirectionalLightComponent
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.StreamingFocus
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -29,11 +30,11 @@ class FieldRangeTest {
 
     @Test
     fun FieldKind_DoubleAndArrayHaveKinds() {
-        assertEquals(FieldKind.DoubleField, FieldKind.of(Double::class.javaPrimitiveType!!))
-        assertEquals(FieldKind.ArrayOf(Int::class.javaPrimitiveType!!), FieldKind.of(IntArray::class.java))
+        assertEquals(FieldKind.DoubleField, FieldKind.of(Double::class.javaPrimitiveType.orFail()))
+        assertEquals(FieldKind.ArrayOf(Int::class.javaPrimitiveType.orFail()), FieldKind.of(IntArray::class.java))
     }
 
-    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class) // descriptor element access
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @Test
     fun RuntimeState_IsNotSerializedToScenes() {
         val names = listOf(InputStateComponent::class.java, DirectionalLightComponent::class.java).flatMap { c ->

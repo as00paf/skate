@@ -4,10 +4,6 @@ class ChangeSelection {
     private val selected = linkedSetOf<String>()
     private var known = emptySet<String>()
 
-    /**
-     * While a merge is in progress, Git commits every merged file whatever is ticked, so every committable file reads
-     * as ticked and the ticks cannot change.
-     */
     var locked = false
 
     fun sync(entries: List<ChangeEntry>) {
@@ -24,7 +20,6 @@ class ChangeSelection {
         if (!selected.remove(path)) selected += path
     }
 
-    /** True when every committable entry is ticked (and there is at least one). */
     fun allSelected(entries: List<ChangeEntry>): Boolean =
         committable(entries).let { list -> list.isNotEmpty() && list.all { isSelected(it.path) } }
 
@@ -33,7 +28,6 @@ class ChangeSelection {
         if (allSelected(entries)) selected.clear() else committable(entries).forEach { selected += it.path }
     }
 
-    /** The paths to commit or discard: the ticked entries with their `.meta` files. */
     fun paths(entries: List<ChangeEntry>): List<String> =
         VcsStatusModel.pathsFor(entries, if (locked) committable(entries).map { it.path }.toSet() else selected)
 

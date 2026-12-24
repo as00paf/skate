@@ -20,7 +20,6 @@ import java.nio.FloatBuffer
  * [GlApi] over LWJGL's desktop GL 3.3 core, on the current context. LWJGL passes buffer addresses, so each buffer
  * stays reachable until GL has read it. Java arrays go to LWJGL as they are (no staging copy). GL thread only.
  */
-// One function per GL entry point, like the interface
 @Suppress("TooManyFunctions")
 internal object LwjglGlApi : GlApi {
     /** One matrix upload at a time on the GL thread. */

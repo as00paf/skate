@@ -6,6 +6,7 @@ import com.pafoid.skate.editor.commands.project.RenameFileCommand
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.core.LoggerService
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -35,9 +36,9 @@ class AssetSidecarCommandsTest {
         val renamed = File(dir, "b.png")
         assertTrue(cmd.wasSuccessful())
         assertFalse(AssetMeta.sidecarOf(file).exists())
-        assertEquals(guid, AssetMeta.read(renamed)!!.guid.value)
+        assertEquals(guid, AssetMeta.read(renamed).orFail().guid.value)
         cmd.undo()
-        assertEquals(guid, AssetMeta.read(file)!!.guid.value)
+        assertEquals(guid, AssetMeta.read(file).orFail().guid.value)
         assertFalse(AssetMeta.sidecarOf(renamed).exists())
     }
 
@@ -45,7 +46,7 @@ class AssetSidecarCommandsTest {
     fun AssetCommands_RenameWithoutRegistry_StillMovesSidecar() {
         val (file, guid) = asset("a.png")
         RenameFileCommand(file.absolutePath, "c.png", logger).execute()
-        assertEquals(guid, AssetMeta.read(File(dir, "c.png"))!!.guid.value)
+        assertEquals(guid, AssetMeta.read(File(dir, "c.png")).orFail().guid.value)
     }
 
     @Test
@@ -55,10 +56,10 @@ class AssetSidecarCommandsTest {
         val cmd = MoveFileCommand(file.absolutePath, target.absolutePath, logger, AssetRegistry(dir))
         cmd.execute()
         assertTrue(cmd.wasSuccessful())
-        assertEquals(guid, AssetMeta.read(File(target, "a.png"))!!.guid.value)
+        assertEquals(guid, AssetMeta.read(File(target, "a.png")).orFail().guid.value)
         assertFalse(AssetMeta.sidecarOf(file).exists())
         cmd.undo()
-        assertEquals(guid, AssetMeta.read(file)!!.guid.value)
+        assertEquals(guid, AssetMeta.read(file).orFail().guid.value)
     }
 
     @Test
@@ -84,6 +85,6 @@ class AssetSidecarCommandsTest {
         assertFalse(AssetMeta.sidecarOf(file).exists())
         cmd.undo()
         assertTrue(file.exists())
-        assertEquals(guid, AssetMeta.read(file)!!.guid.value)
+        assertEquals(guid, AssetMeta.read(file).orFail().guid.value)
     }
 }
