@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
+import java.io.FileInputStream
 import java.io.IOException
 import java.util.concurrent.CountDownLatch
 import kotlin.concurrent.thread
@@ -253,6 +254,29 @@ class ImportCacheTest {
     }
 
     @Test
+    fun IndexHeldByAnotherProcess_TheLookupStillWorks_AndTheNextFlushWritesIt() {
+        cache().load(source())
+        val indexFile = File(project, ".skate/cache/import/index.json")
+        val other = AssetId("f".repeat(32))
+        val cache = cache()
+        FileInputStream(indexFile).use {
+            assertEquals("OTHER", cache.load(source("Models/other.glb", "other"), id = other))
+            ImportCacheIndex.decode(indexFile.readText())
+        }
+        cache.flush()
+        assertEquals(setOf(guid.value, other.value), ImportCacheIndex.decode(indexFile.readText()).rows.keys)
+    }
+
+    @Test
+    fun EntryThatCannotBeStored_StillReturnsTheCook() {
+        val file = source()
+        File(project, ".skate/cache").mkdirs()
+        File(project, ImportCache.DIR).writeText("not a folder")
+        assertEquals("BOX-V1", cache().load(file))
+        assertEquals(1, cooks)
+    }
+
+    @Test
     fun Budget_EvictsLeastRecentlyUsedFirst_DownTo80Percent() {
         val cache = cache(maxBytes = 100)
         val keys = (1..3).map { i ->
@@ -353,6 +377,17 @@ class ImportCacheTest {
         cache.sweep()
         assertTrue(tmp.isFile)
         assertTrue(File(project, ".skate/cache/import/index.json").isFile)
+    }
+
+    @Test
+    fun Sweep_DeletesOldTempFiles() {
+        now = ImportCache.ORPHAN_AGE_MS * 2
+        val dir = File(project, ImportCache.DIR).apply { mkdirs() }
+        val old = File(dir, "index.json.1.tmp").apply { writeText("1234"); setLastModified(1_000L) }
+        val young = File(dir, "index.json.2.tmp").apply { writeText("1234"); setLastModified(now - 1_000L) }
+        assertEquals(4, cache().sweep())
+        assertFalse(old.exists())
+        assertTrue(young.exists())
     }
 
     @Test

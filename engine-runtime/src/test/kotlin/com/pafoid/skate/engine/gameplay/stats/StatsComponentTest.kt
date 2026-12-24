@@ -7,7 +7,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.StatsComponent
 import com.pafoid.skate.engine.ecs.systems.StatsSystem
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
@@ -24,7 +24,7 @@ class StatsComponentTest {
             ),
         )
         scene.addChild(go)
-        return scene to go.getComponent<StatsComponent>()!!
+        return scene to go.requireComponent<StatsComponent>()
     }
 
     @Test

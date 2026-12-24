@@ -11,11 +11,13 @@ import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness
 import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness.Companion.SHOWCASE
 import com.pafoid.skate.engine.render.rhi.vulkan.ParityView
 import com.pafoid.skate.engine.render.rhi.vulkan.look
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.terrain.SHOWCASE_DROP_START
 import com.pafoid.skate.engine.terrain.SHOWCASE_SHELF_START
 import com.pafoid.skate.engine.terrain.TerrainRecipe
 import com.pafoid.skate.engine.terrain.TerrainStep
 import com.pafoid.skate.testing.GpuTest
+import com.pafoid.skate.testing.orFail
 import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.joml.Vector4f
@@ -35,12 +37,12 @@ class FeatureShowcaseShelfGpuTest {
     private val viewProjection = Matrix4f()
     private var ground: (Float, Float) -> Float = { _, _ -> 0f }
 
-    private fun Engine.island() = sceneManager.currentScene!!.findFirstByName(FeatureShowcase.ISLAND)!!
+    private fun Engine.island() = sceneManager.currentScene.orFail().findFirstByName(FeatureShowcase.ISLAND).orFail()
 
     private fun Engine.useRecipe(recipe: TerrainRecipe) {
-        val scene = sceneManager.currentScene!!
-        scene.findFirstByName(FeatureShowcase.OCEAN)!!.getComponent<OceanComponent>()!!.let { ocean ->
-            val terrain = island().getComponent<TerrainComponent>()!!
+        val scene = sceneManager.currentScene.orFail()
+        scene.findFirstByName(FeatureShowcase.OCEAN).orFail().requireComponent<OceanComponent>().let { ocean ->
+            val terrain = island().requireComponent<TerrainComponent>()
             terrain.recipe = recipe
             var frames = 0
             while (terrain.runtime.key?.recipe != recipe) {
@@ -65,7 +67,7 @@ class FeatureShowcaseShelfGpuTest {
             ParityView("probe", SHOWCASE, passes) { e ->
                 val cam = e.cameraManager.camera
                 viewProjection.set(cam.projection).mul(cam.view)
-                ground = e.island().getComponent<TerrainComponent>()!!.runtime.heightField!!::heightAt
+                ground = e.island().requireComponent<TerrainComponent>().runtime.heightField.orFail()::heightAt
             },
         )
         val frames = BackendParityHarness(dir).renderAll({ OpenGlDevice.create() }, gl = true, views)

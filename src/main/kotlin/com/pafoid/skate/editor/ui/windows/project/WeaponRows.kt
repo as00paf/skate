@@ -164,6 +164,9 @@ internal object WeaponRows {
             WeaponRow("projectile.splashImpulse", decimal, { it.projectile.splashImpulse }, { v ->
                 projectile { copy(splashImpulse = v) }
             }, hasBlast),
+            WeaponRow("projectile.blastPrefab", text, { it.projectile.blastPrefab }, { v ->
+                projectile { copy(blastPrefab = v) }
+            }, hasBlast),
         ),
         projectile,
     )

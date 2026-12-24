@@ -95,6 +95,22 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"FootIkComponent"` |  |
 
+### `HeldWeaponComponent` (Held Weapon)
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `weaponId` | String | `""` | The model shows while this weapon is in hand. Empty: always in hand, for a character without a Weapon Holder. |
+| `weaponClass` | WeaponClass | `PISTOL` | How the weapon is held when Weapon is empty. A weapon of the game uses its own class. |
+| `mainGrip` | Vector3f | `(0, 0, 0)` | Where the right palm rests, in the model's space (barrel along +Z). |
+| `mainGripRotation` | Vector3f | `(0, 0, 0)` | Turn of the right hand. At 0 the fingers point along +Z with the thumb up. |
+| `twoHanded` | Boolean | `true` | Off: only the right hand holds it. |
+| `supportGrip` | Vector3f | `(0, 0, 0)` | Where the left palm rests, in the model's space. |
+| `supportGripRotation` | Vector3f | `(0, 0, 0)` | Turn of the left hand. At 0 the fingers point along +Z with the thumb up; Z at -90 puts the palm under the weapon. |
+| `sight` | Vector3f | `(0, 0.1, 0)` | The point that aiming brings in front of the eye. |
+| `magazine` | Vector3f | `(0, -0.05, 0)` | Where the left hand goes during a reload. |
+| `enabled` | Boolean | `true` |  |
+| `name` | String | `"HeldWeaponComponent"` |  |
+
 ### `IkSetup` (IK Setup)
 
 | Field | Type | Default | Description |
@@ -120,3 +136,11 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 | `character` | String | `""` | Only the object with this name uses this target. Empty: any character. Each character uses it once. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"WarpTarget"` |  |
+
+### `WeaponPoseComponent` (Weapon Pose)
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `firstPerson` | Boolean | `false` | Shows only the arms, fixed to the character's first-person camera. Off: the body others see holds the weapon. |
+| `enabled` | Boolean | `true` |  |
+| `name` | String | `"WeaponPoseComponent"` |  |

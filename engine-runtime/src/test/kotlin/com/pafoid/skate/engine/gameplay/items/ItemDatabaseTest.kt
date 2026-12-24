@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.gameplay.items
 
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -13,11 +14,12 @@ class ItemDatabaseTest {
     @Test
     fun ItemDatabase_PartialFileDecodesWithDefaultsAndIgnoresUnknownKeys() {
         val db = ItemDatabase()
-        val def = db.load("cap.item.json", """{ "id": "cap.red", "equip": { "slot": "HEAD", "offset": { "y": 0.1 } }, "future": 1 }""")!!
+        val json = """{ "id": "cap.red", "equip": { "slot": "HEAD", "offset": { "y": 0.1 } }, "future": 1 }"""
+        val def = db.load("cap.item.json", json).orFail()
         assertEquals(1, def.maxStack)
-        assertEquals("HEAD", def.equip!!.slot)
-        assertEquals(Vector3f(0f, 0.1f, 0f), def.equip!!.offset)
-        assertEquals(Vector3f(1f, 1f, 1f), def.equip!!.scale)
+        assertEquals("HEAD", def.equip.orFail().slot)
+        assertEquals(Vector3f(0f, 0.1f, 0f), def.equip.orFail().offset)
+        assertEquals(Vector3f(1f, 1f, 1f), def.equip.orFail().scale)
         assertEquals(def, db["cap.red"])
     }
 
@@ -35,7 +37,7 @@ class ItemDatabaseTest {
         val db = ItemDatabase()
         db.register(ItemDef("wax", maxStack = 5))
         db.register(ItemDef("wax", maxStack = 9))
-        assertEquals(9, db["wax"]!!.maxStack)
+        assertEquals(9, db["wax"].orFail().maxStack)
         assertTrue(db.warnings.single().contains("wax"))
     }
 

@@ -4,7 +4,6 @@ import com.pafoid.skate.engine.ecs.components.LinearCurves
 import com.pafoid.skate.engine.ecs.components.VehicleControls
 import kotlin.math.abs
 import kotlin.math.max
-import kotlin.math.sign
 
 /** What the vehicle does at the start of a step, as [VehicleDriveModel] needs it. */
 class VehicleMotion {
@@ -29,13 +28,14 @@ class VehicleMotion {
 }
 
 /**
- * Turns the driver's inputs into what the wheels get, once per fixed step: steering rate and speed curve, drift help,
+ * Turns the driver's inputs into what the wheels get, once per fixed step: steering rate and speed curve, drifts,
  * traction control and anti-lock brakes. It keeps the state between steps, so one vehicle needs one model.
  */
 class VehicleDriveModel {
     private var steerInput = 0f
     private val traction = SlipLimiter()
     private val antiLock = SlipLimiter()
+    private val drift = VehicleDrift()
 
     /** [input] with the assists of [config] applied, into [out]. */
     fun update(
@@ -45,7 +45,11 @@ class VehicleDriveModel {
         dt: Float,
         out: VehicleControls,
     ) {
-        out.steering = steering(input.steering.coerceIn(-1f, 1f), motion, config, dt)
+        drift.update(input, motion, config, dt)
+        out.rearGrip = drift.rearGrip
+        val steering = steering(input.steering.coerceIn(-1f, 1f), motion, config, dt)
+        val help = if (drift.active) config.driftHelp.coerceIn(0f, 1f) else 0f
+        out.steering = steering + (drift.steering(motion) - steering) * help
         out.throttle = throttle(input.throttle.coerceIn(-1f, 1f), motion, config, dt)
         out.brake = brake(input.brake.coerceIn(0f, 1f), motion, config, dt)
         out.handBrake = input.handBrake.coerceIn(0f, 1f)
@@ -55,6 +59,7 @@ class VehicleDriveModel {
         steerInput = 0f
         traction.reset()
         antiLock.reset()
+        drift.reset()
     }
 
     private fun steering(input: Float, motion: VehicleMotion, config: VehicleDriveConfig, dt: Float): Float {
@@ -66,13 +71,7 @@ class VehicleDriveModel {
         } else {
             LinearCurves.value(config.steerSpeedCurve, abs(motion.forwardSpeed)).coerceIn(0f, 1f)
         }
-        return (steerInput * share + counterSteer(motion, config)).coerceIn(-1f, 1f)
-    }
-
-    private fun counterSteer(motion: VehicleMotion, config: VehicleDriveConfig): Float {
-        if (motion.airborne || motion.forwardSpeed < MIN_SLIDE_SPEED || motion.maxSteerAngle <= 0f) return 0f
-        val excess = abs(motion.slideAngle) - Math.toRadians(config.driftHelpAngle.toDouble()).toFloat()
-        return config.driftHelp * sign(motion.slideAngle) * max(0f, excess) / motion.maxSteerAngle
+        return (steerInput * share).coerceIn(-1f, 1f)
     }
 
     private fun throttle(input: Float, motion: VehicleMotion, config: VehicleDriveConfig, dt: Float): Float {
@@ -99,9 +98,6 @@ class VehicleDriveModel {
     private fun approach(from: Float, to: Float, step: Float) = from + (to - from).coerceIn(-step, step)
 
     private companion object {
-        /** Below this speed the direction of motion says nothing about a slide, in m/s. */
-        const val MIN_SLIDE_SPEED = 4f
-
         /** Below this speed the brakes may lock, so the vehicle stops and holds, in m/s. */
         const val MIN_ANTI_LOCK_SPEED = 2f
     }

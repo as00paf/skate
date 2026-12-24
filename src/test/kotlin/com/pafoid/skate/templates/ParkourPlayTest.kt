@@ -4,6 +4,7 @@ import com.pafoid.skate.editor.operations.OpResult
 import com.pafoid.skate.editor.operations.ProjectLifecycleOps
 import com.pafoid.skate.editor.operations.QueryOps
 import com.pafoid.skate.editor.operations.emptyHeadlessEditorSession
+import com.pafoid.skate.testing.orFail
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.float
 import kotlinx.serialization.json.jsonArray
@@ -19,21 +20,13 @@ import org.junit.jupiter.api.TestInstance
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
-/**
- * The Parkour scene as a new project from the template has it, played headless with the engine's systems (physics,
- * character, camera): the jump timelines in docs/testing lift the runner, and the follow camera stays its distance
- * behind the runner instead of jamming against its back.
- */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ParkourPlayTest {
-    // Not @TempDir: copied engine assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir = createTempDirectory("skate-parkour-play").toFile()
     private val session = emptyHeadlessEditorSession { _, _ -> }
 
-    /** Jump pressed at 1.0 s, let go at 1.2 s. */
     private val jumpTimeline = File("docs/testing/EDT-206-jump.jsonl").readText()
 
-    /** The same jump by frame (60 to 75): a long first Play frame cannot squash the press and release together. */
     private val jumpByFrame = File("docs/testing/GPL-99-jump.jsonl").readText()
 
     @BeforeAll
@@ -53,7 +46,6 @@ class ParkourPlayTest {
         runCatching { dir.deleteRecursively() }
     }
 
-    /** Runner and camera world positions after [seconds] of Play at 60 Hz, with [input] or none. */
     private fun play(seconds: Float, input: String? = null): Pair<Vector3f, Vector3f> {
         val result = QueryOps.sceneRun.invoke(session, buildJsonObject {
             put("scene", ParkourTemplate.SCENE_NAME)
@@ -63,9 +55,9 @@ class ParkourPlayTest {
             input?.let { put("input", it) }
         })
         assertTrue(result is OpResult.Ok, "$result")
-        val tracked = (result as OpResult.Ok).data.jsonObject["tracked"]!!.jsonObject
+        val tracked = (result as OpResult.Ok).data.jsonObject["tracked"].orFail().jsonObject
         fun at(name: String): Vector3f {
-            val xyz = tracked[name]!!.jsonArray.map { it.jsonPrimitive.float }
+            val xyz = tracked[name].orFail().jsonArray.map { it.jsonPrimitive.float }
             return Vector3f(xyz[0], xyz[1], xyz[2])
         }
         return at(ParkourTemplate.RUNNER) to at(ParkourTemplate.CAMERA)
@@ -73,7 +65,6 @@ class ParkourPlayTest {
 
     @Test
     fun JumpTimeline_LiftsTheRunnerOffTheGround() {
-        // 0.3 s after the press: well up the jump, not yet back down.
         val (still, _) = play(1.3f)
         val (jumping, _) = play(1.3f, jumpTimeline)
         assertTrue(still.y < 0.2f, "the runner stands on the floor without input: $still")

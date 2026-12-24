@@ -15,10 +15,6 @@ import org.junit.jupiter.api.Test
 import org.lwjgl.glfw.GLFW.glfwInit
 import java.io.File
 
-/**
- * Showcase and MainScene frames with automatic instancing and part merging against the same frames drawn one mesh part
- * at a time, on OpenGL. Writes `build/ren111/`.
- */
 @GpuTest
 class MeshBatchingParityGpuTest {
     private class Stats(val geometryDraws: Int, val shadowDraws: Int, val instanced: Int)
@@ -35,7 +31,6 @@ class MeshBatchingParityGpuTest {
         return if (index < 0) 0 else timings.draws[index]
     }
 
-    /** Every view of [VIEWS]; [stats] gets each view's draws after its frames settle. */
     private fun views(on: Boolean, stats: MutableMap<String, Stats>): List<ParityView> =
         ShowcaseParityViews().views.filter { it.name in VIEWS }.map { v ->
             ParityView(v.name, v.scene, v.passes) { e ->
@@ -80,7 +75,6 @@ class MeshBatchingParityGpuTest {
             "showcase-lights", "showcase-animation", "showcase-materials",
         )
 
-        /** Same driver, same depth results: batching must not change a pixel. */
         val TOLERANCE = FrameDiff.Tolerance(0.0, 0, 1.0)
     }
 }

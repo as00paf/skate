@@ -1,20 +1,24 @@
 package com.pafoid.skate.templates
 
 import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.animation.AnimationLodSettings
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.prefab.PrefabStore
+import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.assets.serialization.engineJson
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.WeaponHolderComponent
 import com.pafoid.skate.engine.ecs.components.WeaponPickupComponent
+import com.pafoid.skate.engine.ecs.components.WeaponPoseComponent
 import com.pafoid.skate.engine.ecs.prefab.PrefabService
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemDef
@@ -27,6 +31,7 @@ import com.pafoid.skate.engine.gameplay.weapons.WeaponClass
 import com.pafoid.skate.engine.gameplay.weapons.WeaponDefinition
 import com.pafoid.skate.engine.gameplay.weapons.WeaponKind
 import com.pafoid.skate.engine.gameplay.weapons.WeaponSet
+import com.pafoid.skate.engine.getComponent
 import org.joml.Vector3f
 import org.joml.Vector4f
 import java.io.File
@@ -78,7 +83,8 @@ object WeaponSamples {
     val ITEM_FILES: List<String> =
         AMMO_ITEMS.map { "Assets/${AssetFolder.ITEMS.dirName}/${it.id}${ItemDatabase.EXTENSION}" }
 
-    val OWNED_FILES: List<String> = listOf(WEAPONS_FILE, DROP_PREFAB) + WeaponPrefabs.SHOTS.map { it.path } + ITEM_FILES
+    val OWNED_FILES: List<String> = listOf(WEAPONS_FILE, DROP_PREFAB) +
+        WeaponPrefabs.SHOTS.map { it.path } + ITEM_FILES + WeaponModels.PATHS
 
     private val PICKUP_COLORS = mapOf(
         PISTOL to Vector4f(0.75f, 0.75f, 0.8f, 1f),
@@ -164,6 +170,7 @@ object WeaponSamples {
 
     fun writeFiles(projectDir: File) {
         File(projectDir, WEAPONS_FILE).also { it.parentFile.mkdirs() }.writeText(weaponSet().encode())
+        WeaponModels.write(projectDir)
         val serializer = Serializer(AssetPaths().apply { projectRoot = projectDir })
         WeaponPrefabs.ALL.forEach { (id, path, build) ->
             PrefabStore(serializer).save(
@@ -181,6 +188,22 @@ object WeaponSamples {
         val inventory = InventoryComponent(capacity = INVENTORY_SLOTS)
         reserve.forEach { (item, count) -> inventory.inventory.put(ItemStack(item, count)) }
         return go.addComponent(inventory).addComponent(WeaponHolderComponent(weapons.toMutableList()))
+    }
+
+    const val ARMS = "Arms"
+
+    fun firstPersonArms(prefabs: PrefabsGenerator, assetsPrefix: String): GameObject =
+        prefabs.spawnAnimatedCharacter(ARMS, Vector3f(), EngineDefaults.Animations.IDLE_0).apply {
+            getComponent<RenderComponent>()?.castShadow = false
+            getComponent<Animator>()?.lod = AnimationLodSettings(enabled = false)
+            addComponent(WeaponPoseComponent(firstPerson = true))
+            WeaponModels.held(assetsPrefix).forEach(::addChild)
+            isVisible = false
+        }
+
+    fun giveWeapon(character: GameObject, assetsPrefix: String, weapon: String) {
+        character.addComponent(WeaponPoseComponent())
+        character.addChild(WeaponModels.carried(assetsPrefix, weapon))
     }
 
     data class Offer(val weaponId: String = "", val ammoItem: String = "", val ammoCount: Int = 0)

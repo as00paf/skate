@@ -12,20 +12,22 @@ import com.pafoid.skate.engine.physics3d.BodyType
 import org.joml.Vector3f
 
 /**
- * Deck +Y up, nose toward +Z, as a character at yaw 0. Its [IkTarget] sockets are children, so they move with the
- * board in every trick; move one in the editor to move that spot.
+ * Deck +Y up, nose toward +Z, as a character at yaw 0. Its [IkTarget] sockets are children, so they move with the board
+ * in every trick; move one in the editor to move that spot. The physics is on the root with a centred box, so the
+ * collider and its debug wireframe match. The model's origin is the ground contact, so the visual sits at the bottom of
+ * the box.
  */
 class Skateboard(
     model: `3dModel`,
     /** One metre ahead of a default Skater. */
     position: Vector3f = Vector3f(0f, 0.06f, 1f),
-    mass: Float = 1.8f,// 1.8kg mass
+    /** Kilograms. */
+    mass: Float = 1.8f,
     /** Wheels to deck top, between the kicks. */
     hitBoxHalfExtents: Vector3f = Vector3f(SkateboardShape.HALF_WIDTH, 0.05f, 0.38f),
     ): GameObject("Skateboard") {
 
     init {
-        // Physics lives on the root with a centred box so the collider and its debug wireframe are exact.
         val transformComponent = Transform()
         transformComponent.translation.set(position)
         addComponent(transformComponent)
@@ -34,13 +36,11 @@ class Skateboard(
             useCCD = true
         })
         addComponent(BoxCollider3D(Vector3f(hitBoxHalfExtents), Vector3f()))
-        // The contact is the bottom of the box.
         addComponent(TrailWriterComponent(
             wheels = true, wheelHalfTrack = SkateboardShape.WHEEL_X, wheelHalfBase = SkateboardShape.TRUCK_Z,
             wheelHeight = -hitBoxHalfExtents.y,
         ))
 
-        // The model origin is the ground contact, so the visual sits at the bottom of the box.
         val visual = GameObject("Skateboard Model")
         visual.addComponent(Transform().apply {
             translation.set(0f, -hitBoxHalfExtents.y, 0f)

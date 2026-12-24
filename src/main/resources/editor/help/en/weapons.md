@@ -25,7 +25,7 @@ These groups show when the **Kind** is **Projectile**. For a grenade, also set t
 - **On contact**: it goes off at the first hit, bounces and rolls, or sticks to what it hits and moves with it.
 - **Fuse seconds** sets it off that long after the throw. With **Remote trigger** it waits until the player presses the **Aim Action** with that weapon in hand, or a script asks the holder. One that bounces or sticks needs a fuse or the remote trigger, so it is given a 3 second fuse when it has neither.
 - **Throw lift** throws it that many degrees above the aim.
-- **Blast**: its radius, damage and push. A blast hurts characters, breaks props and pushes bodies unless a wall shelters them, and hurts its shooter at half damage.
+- **Blast**: its radius, damage and push, and the prefab it shows (empty for the built-in fireball). A blast hurts characters, breaks props and pushes bodies unless a wall shelters them, and hurts its shooter at half damage.
 - **Flash**: its radius and seconds. It whites out the player's screen and blinds AI characters who look towards it; walls stop it.
 - **Smoke, fire or gas**: what is left on the ground. Set its radius, how long it lasts and grows, its damage per second, whether it **blocks sight** (AI characters do not see through it) and the prefab of its look (empty for built-in flames or smoke).
 
@@ -39,9 +39,19 @@ A radius of 0 turns a blast, a flash or an area off. An **Area Effect** componen
 
 Add a **Weapon Holder** component to the player or an enemy and pick its weapons from the ones defined here in the Properties window. When its character dies, the weapon in hand falls to the ground as a pickup with the rounds left in it, shown by the weapon's **Dropped prefab**; turn **Drop on Death** off to keep it. The player aims down sights while its **Aim Action** is held (right mouse button by default): the view zooms in, shots spread less and it walks slower. The player sets mouse, stick and aimed sensitivity on the pause menu's **Camera** page. A **Weapon Pickup** component gives a weapon and ammo to whoever touches it, and a **Projectile** component is on the shot a projectile weapon spawns.
 
+## Show the weapon in hand
+
+A **Weapon Pose** component on an animated humanoid puts its hands on its weapon: aim, recoil, reload, throw, and fists when a first-person player has none. For each weapon, add a child object with the weapon's model and a **Held Weapon** component, and set its **Weapon**, the grip of each hand, the sight and the magazine, in metres in the model's space (barrel along +Z). Only the weapon in hand shows. An empty **Weapon** is always in hand, for a character without a Weapon Holder.
+
+For what a first-person player sees of themselves, add a second humanoid under the player and turn on **First Person** in its Weapon Pose: only its arms draw, in front of the player's first-person camera. The FPS arena template has both.
+
 ## Bullet impacts
 
 A bullet leaves a hole and throws up particles where it hits. The **Surface** of the hit object's material picks them: wood, metal and concrete each have their own. Water and loose ground such as sand get particles only, so do objects that can move, and characters get neither.
+
+## Explosions
+
+Every blast shows a flash, a fireball, sparks and smoke, sized by its radius, and dust in the colour of the surface it went off against. Thrown weapons, rockets and props with an **Explosion Radius** (Destructible component) all use it. To give a weapon its own look, set its **Blast prefab** to a prefab with particle emitters: they play once, with the prefab's +Y pointing off the surface.
 
 ## From the command line
 

@@ -21,7 +21,7 @@ import io.mockk.mockk
 import org.joml.Quaternionf
 import org.joml.Vector3f
 
-/** The Racing template's car, tuned for the assists, on dry asphalt tiles of 200 m. */
+/** A car like the Racing template's, on level tiles of 200 m whose surface gives full grip. */
 internal class RacingCarRig(
     backend: PhysicsBackend,
     config: VehicleDriveConfig? = VehicleDriveConfig(),
@@ -105,7 +105,7 @@ internal fun racingVehicle(): VehicleComponent = VehicleComponent(
         shiftUpRpm = 5500f,
         shiftDownRpm = 2200f,
     ),
-    antiRollBars = mutableListOf(VehicleAntiRollBar(0, 1, 1200f), VehicleAntiRollBar(2, 3, 800f)),
+    antiRollBars = mutableListOf(VehicleAntiRollBar(0, 1, 60f), VehicleAntiRollBar(2, 3, 40f)),
     airDrag = 1f,
     downforce = 0.8f,
 ).apply {

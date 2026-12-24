@@ -25,7 +25,7 @@ Ces groupes s'affichent quand le **Type** est **Projectile**. Pour une grenade, 
 - **Au contact** : il se déclenche au premier impact, rebondit et roule, ou colle à ce qu'il touche et bouge avec.
 - **Mèche** le déclenche ce temps après le lancer. Avec **Déclenchement à distance**, il attend que le joueur appuie sur l'**Action de visée** avec cette arme en main, ou qu'un script le demande au porteur. Celui qui rebondit ou colle a besoin d'une mèche ou du déclenchement à distance; sans l'un ni l'autre, il reçoit une mèche de 3 secondes.
 - **Élévation du lancer** le lance ce nombre de degrés au-dessus de la visée.
-- **Explosion** : son rayon, ses dégâts et sa poussée. Une explosion blesse les personnages, brise les objets et pousse les corps qu'aucun mur n'abrite, et blesse son tireur à moitié.
+- **Explosion** : son rayon, ses dégâts et sa poussée, et le préfabriqué qu'elle montre (vide pour la boule de feu intégrée). Une explosion blesse les personnages, brise les objets et pousse les corps qu'aucun mur n'abrite, et blesse son tireur à moitié.
 - **Éclair aveuglant** : son rayon et sa durée. Il blanchit l'écran du joueur et aveugle les personnages IA qui regardent vers lui; les murs l'arrêtent.
 - **Fumée, feu ou gaz** : ce qui reste au sol. Réglez son rayon, sa durée et sa croissance, ses dégâts par seconde, s'il **bloque la vue** (les personnages IA ne voient pas au travers) et le préfabriqué de son apparence (vide pour les flammes ou la fumée intégrées).
 
@@ -39,9 +39,19 @@ Un rayon de 0 désactive l'explosion, l'éclair ou la zone. Un composant **Zone 
 
 Ajoutez un composant **Porteur d'armes** au joueur ou à un ennemi et choisissez ses armes parmi celles définies ici dans la fenêtre Propriétés. À la mort du personnage, l'arme en main tombe au sol avec les munitions qui y restent et peut être ramassée; son **Préfabriqué au sol** la montre. Désactivez **Lâcher à la mort** pour la garder. Le joueur vise tant que son **Action de visée** est maintenue (bouton droit de la souris par défaut) : la vue grossit, les tirs se dispersent moins et il marche plus lentement. Il règle la sensibilité de la souris, du stick et de la visée sur la page **Caméra** du menu pause. Un composant **Ramassage d'arme** donne une arme et des munitions à qui le touche, et un composant **Projectile** se trouve sur le tir lancé par une arme à projectile.
 
+## Montrer l'arme en main
+
+Un composant **Pose d'arme** sur un humanoïde animé met ses mains sur son arme : visée, recul, rechargement, lancer, et les poings quand un joueur à la première personne n'en a pas. Pour chaque arme, ajoutez un objet enfant avec le modèle de l'arme et un composant **Arme tenue**, puis réglez son **Arme**, la prise de chaque main, la mire et le chargeur, en mètres dans l'espace du modèle (canon vers +Z). Seule l'arme en main s'affiche. Une **Arme** vide est toujours en main, pour un personnage sans Porte-armes.
+
+Pour ce qu'un joueur à la première personne voit de lui-même, ajoutez un second humanoïde sous le joueur et activez **Première personne** dans sa Pose d'arme : seuls ses bras s'affichent, devant la caméra à la première personne du joueur. Le modèle d'arène FPS a les deux.
+
 ## Impacts de balles
 
 Une balle laisse un trou et soulève des particules là où elle touche. La **Surface** du matériau de l'objet touché les choisit : le bois, le métal et le béton ont chacun les leurs. L'eau et les sols meubles comme le sable n'ont que des particules, comme les objets qui peuvent bouger, et les personnages n'ont ni l'un ni l'autre.
+
+## Explosions
+
+Chaque explosion montre un éclair, une boule de feu, des étincelles et de la fumée, à la taille de son rayon, et de la poussière de la couleur de la surface touchée. Les armes à lancer, les roquettes et les objets avec un **Rayon d'explosion** (composant Destructible) l'utilisent tous. Pour donner à une arme sa propre apparence, réglez son **Préfab d'explosion** sur un préfab avec des émetteurs de particules : ils jouent une fois, le +Y du préfab pointant hors de la surface.
 
 ## En ligne de commande
 

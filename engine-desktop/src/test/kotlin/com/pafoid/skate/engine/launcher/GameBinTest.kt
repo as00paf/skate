@@ -45,6 +45,7 @@ class GameBinTest {
         )
     }
 
+    /** A double-clicked jar starts in a working directory that has no pack. */
     @Test
     fun GameBin_JarStartedFromAnotherFolderFindsThePackNextToIt() {
         val pack = bin(gameDir, 1, 2, 3)
@@ -65,6 +66,7 @@ class GameBinTest {
             GameBin.resolve(GameBin.candidates(override = null, codeSource = jar, workingDir = elsewhere)))
     }
 
+    /** In development the code source is build/classes/kotlin/main, not a jar. */
     @Test
     fun GameBin_FromAClassesDirectoryOnlyTheWorkingDirectoryIsSearched() {
         val classes = File(dir, "build/classes/kotlin/main").apply { mkdirs() }

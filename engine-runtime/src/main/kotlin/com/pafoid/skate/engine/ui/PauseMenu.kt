@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.input.ContextBlocking
 import com.pafoid.skate.engine.input.ContextHandle
 import com.pafoid.skate.engine.input.InputContext
 import com.pafoid.skate.engine.input.InputContextStack
+import com.pafoid.skate.engine.requireComponent
 
 /** Above any gameplay, character or script context. */
 private const val MODAL_PRIORITY = 1_000_000
@@ -106,17 +107,19 @@ object PauseMenu {
     fun entryOf(row: String): String = if (row == VOLUME_LABEL) VOLUME else row
 
     fun create(): GameObject = UiModal.panel(NAME, 100, PANEL, UiModalStyle(640f, PANEL_HEIGHT, 32f, 32f, SPACING)) {
-        addChild(text(TITLE, TITLE_KEY, 64f).also { it.getComponent<UIElementComponent>()!!.height = 90f })
+        addChild(text(TITLE, TITLE_KEY, 64f).also { it.requireComponent<UIElementComponent>().height = 90f })
         addChild(button(RESUME, RESUME_KEY))
         addChild(button(RESTART, "pause.restart"))
         addChild(GameObject(SAVE_ROW).apply {
             addComponent(UIElementComponent(height = 80f, layout = UiLayoutGroup(UiLayoutKind.HORIZONTAL, spacing = 16f, fillCross = true)))
-            addChild(button(SAVE, "pause.save").also { it.getComponent<UIElementComponent>()!!.width = 280f })
-            addChild(button(LOAD, "pause.load").also { it.getComponent<UIElementComponent>()!!.width = 280f })
+            addChild(button(SAVE, "pause.save").also { it.requireComponent<UIElementComponent>().width = 280f })
+            addChild(button(LOAD, "pause.load").also { it.requireComponent<UIElementComponent>().width = 280f })
         })
         addChild(button(LANGUAGE, "pause.language"))
         addChild(button(QUIT, "pause.quit"))
-        addChild(text(VOLUME_LABEL, "pause.volume", 36f, alignX = 0f).also { it.getComponent<UIElementComponent>()!!.height = 48f })
+        addChild(text(VOLUME_LABEL, "pause.volume", 36f, alignX = 0f).also {
+            it.requireComponent<UIElementComponent>().height = 48f
+        })
         addChild(GameObject(VOLUME).apply {
             addComponent(UIElementComponent(height = 40f))
             addComponent(UISliderComponent(0f, 1f, 1f, 0.05f))

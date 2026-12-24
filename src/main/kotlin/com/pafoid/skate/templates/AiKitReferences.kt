@@ -32,9 +32,7 @@ import java.io.File
 import java.lang.reflect.Field
 import java.util.Properties
 
-/** The generated tables of the AI kit, each rendered from an engine registry so it cannot drift from the engine. */
 object AiKitReferences {
-    /** `{{ops:physics,entity.createUi}}`: every operation of an area, or one operation by id, grouped by area. */
     fun operations(items: List<String>): String {
         val ops = items.flatMap { item ->
             if ('.' in item) listOf(EditorOperations.find(item) ?: error("Unknown operation '$item'"))
@@ -57,7 +55,6 @@ object AiKitReferences {
         }
     }
 
-    /** `{{opIndex}}`: one row per operation, with the skills that document it. */
     fun operationIndex(): String = buildString {
         appendLine("| Operation | Kind | Skill | Description |")
         append("|-----------|------|-------|-------------|")
@@ -70,14 +67,12 @@ object AiKitReferences {
 
     class CatalogEntry(val type: Class<out Component>, val category: ComponentCategory, val create: () -> Component)
 
-    /** The engine's components that Add Component and `component.add` create; components a game registers are not the engine's. */
     val catalog: List<CatalogEntry> by lazy {
         ComponentRegistry.builtIn.mapNotNull { entry ->
             entry.create?.takeIf { entry.addable }?.let { CatalogEntry(entry.type.java, entry.category, it) }
         }.sortedBy { it.type.simpleName }
     }
 
-    /** `{{components:physics,ui}}`: by group, each component with its fields, types, defaults and inspector tooltips. */
     fun components(categories: List<String>): String = buildString {
         append("Add one with `component.add --type <Type>`, set a field with `component.set`. A default shown as `-` differs per instance.")
         categories.forEach { id ->
@@ -119,14 +114,9 @@ object AiKitReferences {
         nestedTables[name]?.let { append(it()) }
     }
 
-    /** Tables of nested value types a component field holds, per component, read from their serializers. */
     private val nestedTables: Map<String, () -> String> =
         mapOf(TerrainComponent::class.java.simpleName to ::terrainRecipeAndStamps)
 
-    /**
-     * What each recipe step does, by its `type`. Rendering fails on a step type missing here, so a new step cannot
-     * ship undocumented.
-     */
     val stepPurposes = mapOf(
         "noise" to "Adds `offset` plus noise times `amplitude` to the height.",
         "domainWarp" to
@@ -142,7 +132,6 @@ object AiKitReferences {
     private const val TERRAIN_STRINGS = "component.TerrainComponent"
     private val UPPER_SNAKE = Regex("(?<=[a-z])([A-Z])")
 
-    /** `recipe.steps[]` by step type, the noise settings of noise and warp steps, and `stamps[]`, with defaults. */
     @OptIn(ExperimentalSerializationApi::class)
     fun terrainRecipeAndStamps(): String = buildString {
         val serializer = TerrainStep.serializer()
@@ -188,7 +177,6 @@ object AiKitReferences {
         append(nestedTable(stamp.descriptor, stampSample, "$TERRAIN_STRINGS.stamp"))
     }
 
-    /** One row per serialized field: type, default as the scene file writes it, tooltip, and the values of an enum. */
     @OptIn(ExperimentalSerializationApi::class)
     private fun nestedTable(
         descriptor: SerialDescriptor,
@@ -233,7 +221,6 @@ object AiKitReferences {
         else -> ""
     }.replace("|", "\\|")
 
-    /** Allowed values of nested string fields the table cannot show, per component, read from the engine registry. */
     private val allowedValues: Map<String, List<Pair<String, String>>> by lazy {
         val roles = (0..4).map { SurfaceTypes.forLayerRole(it).id }
         mapOf(
@@ -246,7 +233,6 @@ object AiKitReferences {
         )
     }
 
-    /** The game UI inspector shares one tooltip per field name: `ui.inspector.<field>.tooltip`. */
     private fun uiTooltip(type: Class<*>, field: String): String? =
         strings["ui.inspector.$field.tooltip"]?.takeIf { type.name.startsWith(UI_PACKAGE) }
 
@@ -281,7 +267,6 @@ object AiKitReferences {
         else -> ""
     }.replace("|", "\\|")
 
-    /** `{{scriptApi}}`: every script API type and member, from the same index the script editor completes from. */
     fun scriptApi(index: ApiIndex = apiIndexFromReflection()): String = buildString {
         append("Scripts reach the engine through ${index.roots.entries.joinToString { "`${it.key}` (`${it.value}`)" }}.")
         val roots = index.roots.values.toSet()
@@ -299,7 +284,6 @@ object AiKitReferences {
         }
     }
 
-    /** `{{templates}}`: the templates `skate create --template` and `project.create` accept. */
     fun templates(): String = buildString {
         appendLine("| Id | Name | Scenes | Description |")
         append("|----|------|--------|-------------|")
@@ -309,7 +293,6 @@ object AiKitReferences {
         }
     }
 
-    /** `{{skills}}`: the hub's table of skills and when to read each one. */
     fun skills(descriptions: Map<String, String>): String = buildString {
         appendLine("| Skill | Read it when you work on |")
         append("|-------|--------------------------|")
@@ -319,7 +302,6 @@ object AiKitReferences {
         }
     }
 
-    /** `{{agents}}`: the hub's table of agents. */
     fun agents(): String = buildString {
         appendLine("| Agent | Job |")
         append("|-------|-----|")
@@ -329,7 +311,6 @@ object AiKitReferences {
         }
     }
 
-    /** The `Use for ...` sentence of a skill description, without the prefix. */
     fun useFor(description: String): String {
         val start = description.indexOf("Use for ")
         if (start < 0) return description
@@ -338,7 +319,6 @@ object AiKitReferences {
         return rest.substring(0, end).removeSuffix(".").replaceFirstChar { it.uppercase() }
     }
 
-    /** English editor strings (component and template names, field tooltips), read straight from the tables. */
     val strings: Map<String, String> by lazy {
         val dir = EditorResources.dir("strings") ?: return@lazy emptyMap()
         val locale = Regex(".*_[a-z]{2}\\.properties")

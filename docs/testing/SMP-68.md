@@ -29,7 +29,7 @@ With a gamepad (not run by the agent): right trigger fires, LB changes weapon, X
 
 ## Known limits
 
-- No arms yet (GPL-105k), and the enemies hold no gun.
+- The arms and the enemies' gun came later, with ANI-82.
 - The rifle model is a bolt-action one, but the weapon is still automatic.
 - The enemies are not on the minimap.
 - What the player sees and feels on death is GPL-127.

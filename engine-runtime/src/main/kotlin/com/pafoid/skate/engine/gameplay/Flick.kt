@@ -50,10 +50,10 @@ object Flick {
         return 1f - (1f - p).pow(snap.coerceAtLeast(MIN_SNAP))
     }
 
+    /** Front up is a negative turn around X (+Z toward +Y). */
     fun pose(profile: FlickProfile, progress: Float, offset: Vector3f, rotation: Quaternionf) {
         val e = envelope(profile, progress) * profile.strength
         offset.set(profile.side * e, profile.lift * e, profile.forward * e)
-        // Front up: +Z toward +Y is a negative turn around X.
         rotation.rotationYXZ(
             Math.toRadians((profile.yawDeg * e).toDouble()).toFloat(),
             Math.toRadians((-profile.pitchDeg * e).toDouble()).toFloat(),

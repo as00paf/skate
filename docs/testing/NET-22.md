@@ -34,10 +34,10 @@ service deployment, no Steam client).
 
 ## 1. Offline (one game)
 
-1. Press Play. In the area list click **Online: between Materials and Terrain (Host / Join, race)**. Expected: the
+1. Press Play. In the area list open **Systems** and click **Online (Host / Join, race)**. Expected: the
    camera flies to two lanes with an orange and a cyan cube on the start line, and the **Online race** panel opens at
-   the top centre: "Offline, 1 player. Host, or Join an address (empty: 127.0.0.1) or a code.", Host / Join / Leave,
-   **Start race**, and **Best times (Local)** with five "-" rows.
+   the top centre: "Offline, 1 player. Host, or Join an address (empty: 127.0.0.1) or a code.", a name and an address field,
+   Host / Join / Leave, **Start race**, **Best times (Local)** with five "-" rows, and **Players** with the pacer in lane 2.
 2. Press **O** (or click **Start race**). Expected: "3...", "2...", "1...", then "Go! Hold U".
 3. Hold **U**. Expected: the orange cube runs to the finish line (about 2 s) while the cyan pacer runs on its own;
    "Lane 1 wins. O: race again"; the board shows `1. <your name>   2.xx s`.
@@ -57,7 +57,8 @@ service deployment, no Steam client).
    players there is no pacer). Game B's board gets game B's time; game A's board does not.
 6. Hold **U** in game A. Expected: the orange cube runs; once both finish, "Lane N wins" in both games.
 7. Game B: **Leave**. Expected: game B is "Offline", game A shows 1 player and its cyan cube is a pacer again.
-8. Game A: **Leave** while B is connected (join again first). Expected: game B goes back to offline with the reason.
+8. Game A: **Leave** while B is connected (join again first). Expected: game B shows "Game ended: the host left
+   (hostLeft)".
 
 ## 3. Two computers on the same network (LAN address)
 
@@ -75,9 +76,9 @@ host's computer (`docs/online-join-codes.md`, *What the host needs*).
 2. Export and copy the game to both computers.
 3. Computer A: **Host**. Expected: within a minute (a sleeping service wakes up) the status shows a 6-character code.
 4. Computer B: type the code (case and dashes do not matter) and **Join**. Expected: connected; race as in part 2.
-5. Without the port forwarding on A's router: expected on B: "Could not reach the host. The host must forward UDP
-   port 27015 to their computer."
-6. A's leaving removes the code: joining it again fails ("no game with this code" or the same message).
+5. Without the port forwarding on A's router: expected on B: "Failed: the host did not answer (hostUnreachable)".
+   The Console also says that the host must forward UDP port 27015.
+6. A's leaving removes the code: joining it again fails ("no game has this code" or the same message).
 
 ## 5. Online leaderboard and the offline fallback (needs the online service)
 

@@ -55,39 +55,22 @@ import org.joml.Vector3f
 import org.joml.Vector4f
 import java.io.File
 
-/**
- * The camera reaches [FLY_SPEED_FAST] m/s with Shift, the speed the streaming budgets are measured at. Destroyed
- * crates stay gone across chunk unloads, saves and loads.
- */
 object BigIslandTemplate : ProjectTemplate {
     const val ID = "big-island"
     const val SCENE_NAME = "BigIsland"
     const val TERRAIN = "Island"
     const val CAMERA = "Camera"
-    /**
-     * Its shore mask is Auto, so it floods only low ground connected to the open sea; inland ground below sea level
-     * stays dry.
-     */
     const val OCEAN = "Ocean"
     const val SEA_LEVEL = 0f
-    /** 4 km, so the sea and the island's far side show. */
     const val FAR_PLANE = 4000f
 
     const val TERRAIN_SIZE = 4096f
     const val HEIGHT_SCALE = 180f
 
-    /**
-     * Terrain-local metres; the terrain sits at the origin, so also world metres. The mountains rise around the
-     * centre, so the plateau sits out on the coastal plain ([PLAIN_RADIUS]).
-     */
     const val PLATEAU_X = 0f
     const val PLATEAU_Z = 1000f
     const val PLATEAU_HEIGHT = 12f
 
-    /**
-     * Around the plateau the ground is kept between [PLAIN_LOW] and [PLAIN_HIGH] m, whatever the seed. Below the
-     * plateau, so the crates' flat band at [PLATEAU_HEIGHT] is the plateau alone.
-     */
     const val PLAIN_RADIUS = 250f
     const val PLAIN_LOW = 3f
     const val PLAIN_HIGH = 8f
@@ -96,7 +79,6 @@ object BigIslandTemplate : ProjectTemplate {
     const val FLY_FAST_MULTIPLIER = 4f
     const val FLY_SPEED_FAST = FLY_SPEED * FLY_FAST_MULTIPLIER
 
-    /** Also the scatter rule id prefix (one rule per biome). */
     const val CRATE = "BreakableCrate"
     const val CRATE_PREFAB_ID = "bigisland.crate"
     const val CRATE_PREFAB = "Assets/Prefabs/$CRATE.prefab"
@@ -119,7 +101,6 @@ object BigIslandTemplate : ProjectTemplate {
     private const val KEY_F6 = 295
     private const val KEY_F9 = 298
 
-    /** Metres from the plateau's centre, all inside its 160 x 120 m flat top. */
     val PARK: List<Triple<PrefabType, Float, Float>> = listOf(
         Triple(PrefabType.KICKER, -12f, 0f),
         Triple(PrefabType.FUNBOX, 0f, 0f),
@@ -133,8 +114,9 @@ object BigIslandTemplate : ProjectTemplate {
     override val category = TemplateCategory.SAMPLE
     override val icon = Icons.SUN
     override val sceneNames = listOf(SCENE_NAME)
-    // A free-flying camera and no sound: nothing to save, no volume.
-    override val pauseMenu = TemplatePauseMenu(setOf(PauseMenu.RESTART, PauseMenu.LANGUAGE), setOf(FrameRateOption.OPTION_ID))
+    override val pauseMenu = TemplatePauseMenu(
+        setOf(PauseMenu.RESTART, PauseMenu.LANGUAGE), setOf(FrameRateOption.OPTION_ID),
+    )
 
     override val instructions = TemplateInstructions(
         "Test a large world: terrain streaming, scatter and ocean",
@@ -145,12 +127,10 @@ object BigIslandTemplate : ProjectTemplate {
             InstructionLine("save", listOf(SAVE_ACTION), "save the game", "sauvegarder la partie"),
             InstructionLine("load", listOf(LOAD_ACTION), "load the save", "charger la sauvegarde"),
         ),
-        // Bottom right, below the aim status under the crosshair: at 21:9 the canvas is 935 tall, so full size reaches it
         scale = 0.85f,
     )
     override val ownFiles = listOf("Assets/Scripts/$SCRIPT_FILE", CRATE_PREFAB, ProjectActionSet.DEFAULT_PATH)
 
-    // Save on F6, not F5: the editor's Play toggle
     override val inputActions = ProjectActionSet(
         actions = listOf(
             buttonAction(BREAK_ACTION, "Break crate", "Big Island", listOf('B'.code), listOf(GamepadConstants.BUTTON_X)),
@@ -191,30 +171,18 @@ object BigIslandTemplate : ProjectTemplate {
     fun startView() = focusTargetLookingAt("start", Vector3f(PLATEAU_X, PLATEAU_HEIGHT + 28f, PLATEAU_Z + 110f),
         Vector3f(PLATEAU_X, PLATEAU_HEIGHT, PLATEAU_Z))
 
-    /** The ground point is the origin, so the cube sits on it. */
     fun crate(): GameObject = GameObject(CRATE).addComponent(Transform()).also { root ->
         root.addChild(GameObject("Box").addComponent(Transform(Vector3f(0f, CRATE_SIZE / 2f, 0f), Vector3f(CRATE_SIZE / 2f)))
             .addComponent(RenderComponent(`3dModel`(EngineDefaults.Models.CUBE),
                 Material(baseColor = Vector4f(0.62f, 0.42f, 0.22f, 1f), roughnessFactor = 0.8f))))
     }
 
-    /**
-     * One rule per biome, so the crates show whichever biome the climate puts on the plateau. The plateau's top is
-     * level; the slope limit keeps crates off the nearly level rim where its stamp starts to blend. About 10 crates
-     * fit the plateau, under [CRATES_PER_BIOME]: over the cap, loading a chunk would swap crates for ones with a
-     * lower random value, even next to the camera.
-     */
     fun crateRule(biome: Int) = ScatterRule(
         id = "$CRATE_RULE$biome", prefab = CRATE_PREFAB, densityPer100m2 = 0.05f,
         minHeight = PLATEAU_HEIGHT - 0.3f, maxHeight = PLATEAU_HEIGHT + 0.3f, maxSlope = 0.5f, minSpacing = 4f,
         avoidStamps = false, maxEntities = CRATES_PER_BIOME,
     )
 
-    /**
-     * Recipe heights are fractions of [HEIGHT_SCALE]. A radial dome keeps the mountains in the middle whatever the
-     * seed; the ridges come before its falloff, which scales them down to nothing at the coast. Noise added after it
-     * bends the coastline, and the curve keeps the lowland gentle while it raises the high ground.
-     */
     fun recipe() = TerrainRecipe(listOf(
         TerrainStep.DomainWarp("warp", NoiseSettings(frequency = 0.0008f, octaves = 2), strength = 300f),
         TerrainStep.Noise("dome", amplitude = 0f, offset = 1f),
@@ -230,7 +198,6 @@ object BigIslandTemplate : ProjectTemplate {
         TerrainStep.Clamp(-0.3f, 1f),
     ))
 
-    /** Layers 0 sand, 1 grass, 2 rock, 3 snow. Every biome has a beach below [BEACH_HEIGHT] and rock on steep ground. */
     fun biomes(): MutableList<Biome> {
         val beach = LayerRule(BiomePresets.SAND, maxHeight = BEACH_HEIGHT, blendHeight = 2f, maxSlope = 30f, weight = 3f)
         val cliffs = { from: Float -> LayerRule(BiomePresets.ROCK, minSlope = from, blendSlope = 8f) }
@@ -253,10 +220,6 @@ object BigIslandTemplate : ProjectTemplate {
         )
     }
 
-    /**
-     * Sea-level temperature stays mild (0.05 to 0.65) and drops 0.008 per metre, so the cold Highland column only takes
-     * ground above about 50 to 120 m. Rows are moisture (dry first), columns temperature (cold first).
-     */
     fun climate() = BiomeClimate(
         temperature = NoiseSettings(frequency = 0.0006f, octaves = 2, amplitude = 0.3f, bias = 0.35f),
         moisture = NoiseSettings(frequency = 0.0008f, octaves = 2),
@@ -285,7 +248,6 @@ object BigIslandTemplate : ProjectTemplate {
         seedName = "terrain/big-island",
     )
 
-    /** [scriptPath] is null in structure tests. */
     fun island(prefabs: PrefabsGenerator, scriptPath: String? = null): Scene {
         val scene = Scene(SCENE_NAME)
         scene.addComponent(EnvironmentComponent(skyTexture = Texture(filePath = EngineDefaults.Textures.SKY_HDRI), renderFog = false,

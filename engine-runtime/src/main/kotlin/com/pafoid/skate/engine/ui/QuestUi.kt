@@ -19,6 +19,7 @@ import com.pafoid.skate.engine.gameplay.quests.QuestService
 import com.pafoid.skate.engine.gameplay.quests.QuestStarted
 import com.pafoid.skate.engine.gameplay.quests.QuestState
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import org.joml.Vector4f
 
 object QuestRows {
@@ -151,9 +152,9 @@ class QuestUiSystem(
         settings,
         name = TOAST_NAME,
         fill = { definition ->
-            part("Header").getComponent<UITextComponent>()!!.key = definition.id
-            part("Title").getComponent<UITextComponent>()!!.key = definition.titleKey
-            part("Description").getComponent<UITextComponent>()!!.key = definition.descriptionKey
+            part("Header").requireComponent<UITextComponent>().key = definition.id
+            part("Title").requireComponent<UITextComponent>().key = definition.titleKey
+            part("Description").requireComponent<UITextComponent>().key = definition.descriptionKey
         },
         place = { element, slide ->
             val travel = (1f - slide) * (AchievementToast.HEIGHT + AchievementToast.MARGIN)

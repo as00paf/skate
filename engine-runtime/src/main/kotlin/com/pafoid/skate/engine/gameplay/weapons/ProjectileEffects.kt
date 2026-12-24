@@ -48,7 +48,7 @@ internal class ProjectileEffects(
         val blast = Blast(
             end.point, p.splashRadius, p.splashDamage, p.splashImpulse, p.damageType, p.owner,
             normal = end.normal, surface = end.surface, undamaged = end.direct,
-            weaponId = p.weaponId,
+            prefab = p.spec.blastPrefab, weaponId = p.weaponId,
         )
         val owner = p.owner
         blasts.explode(blast).forEach {

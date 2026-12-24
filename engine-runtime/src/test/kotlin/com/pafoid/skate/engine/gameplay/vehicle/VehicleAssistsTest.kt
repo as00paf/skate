@@ -70,6 +70,29 @@ class VehicleAssistsTest {
 
     @ParameterizedTest
     @MethodSource(BACKENDS)
+    fun HandBrake_SlidesTheBackOut_OnlyWithDriftGripUnderOne(backend: PhysicsBackend) {
+        fun widestSlide(driftGrip: Float): Float {
+            val car = RacingCarRig(backend, VehicleDriveConfig(driftGrip = driftGrip))
+            car.rollAt(80f)
+            car.vehicle.steering = 1f
+            car.vehicle.handBrake = 1f
+            var widest = 0f
+            car.step(1f) {
+                val heading = car.rotated(0f, 0f, 1f)
+                widest = maxOf(widest, heading.angle(car.body.linearVelocity))
+                false
+            }
+            return Math.toDegrees(widest.toDouble()).toFloat()
+        }
+
+        val drift = widestSlide(0.5f)
+        val grip = widestSlide(1f)
+        assertTrue(drift > 20f, "$backend: slides $drift degrees")
+        assertTrue(grip < 10f, "$backend: without drifting $grip degrees")
+    }
+
+    @ParameterizedTest
+    @MethodSource(BACKENDS)
     fun Assists_OnAPresetCar_KeepItsPace(backend: PhysicsBackend) {
         fun run(config: VehicleDriveConfig?): Pair<Float, Float> {
             val car = RacingCarRig(backend, config, VehiclePresets.create(VehiclePreset.CAR))

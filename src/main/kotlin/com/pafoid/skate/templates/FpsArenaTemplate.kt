@@ -70,8 +70,6 @@ object FpsArenaTemplate : ProjectTemplate {
     const val PEN = "Holding pen"
     const val SCRIPT_FILE = "arena.kts"
     const val SCRIPT_RESOURCE = "/templates/fps/arena.kts"
-    const val GUN_SCRIPT_FILE = "gun.kts"
-    const val GUN_SCRIPT_RESOURCE = "/templates/fps/gun.kts"
     const val FLOOR_NAME = "Floor"
     const val START_COVER = "Cover_6"
 
@@ -298,7 +296,7 @@ object FpsArenaTemplate : ProjectTemplate {
         ),
         anchorX = 0f, anchorY = 0f, offsetX = 40f, offsetY = 160f, scale = 0.8f,
     )
-    private val scripts = mapOf(SCRIPT_FILE to SCRIPT_RESOURCE, GUN_SCRIPT_FILE to GUN_SCRIPT_RESOURCE)
+    private val scripts = mapOf(SCRIPT_FILE to SCRIPT_RESOURCE)
 
     override val ownFiles = scripts.keys.map { "Assets/Scripts/$it" } + ProjectActionSet.DEFAULT_PATH +
         WeaponSamples.OWNED_FILES + FpsArenaModels.PATHS
@@ -340,7 +338,7 @@ object FpsArenaTemplate : ProjectTemplate {
             val source = checkNotNull(javaClass.getResourceAsStream(resource)) { "Missing resource $resource" }
             source.use { input -> script.outputStream().use(input::copyTo) }
         }
-        FpsArenaModels.write(ctx.projectDir, ctx.assetsDir)
+        FpsArenaModels.write(ctx.assetsDir)
         WeaponSamples.writeFiles(ctx.projectDir)
         File(ctx.assetsDir, ProjectLayout.STRINGS_FILE).appendText(strings.joinToString("\n", postfix = "\n"))
         File(ctx.assetsDir, Instructions.FR_STRINGS_FILE).appendText(stringsFr.joinToString("\n", postfix = "\n"))
@@ -442,9 +440,7 @@ object FpsArenaTemplate : ProjectTemplate {
         ARENA.forEach { scene.addChild(solid(it)) }
         scene.addChild(GameObject(NAVIGATION).addComponent(Transform(Vector3f(0f, 2f, 0f)))
             .addComponent(NavigationComponent(size = Vector3f(2f * HALF, 8f, 2f * HALF), stepHeight = NAV_STEP)))
-        val player = player().also { it.addChild(props.heldGuns()) }
-        if (scripted) player.addComponent(script(GUN_SCRIPT_FILE))
-        scene.addChild(player)
+        scene.addChild(player().also { it.addChild(props.arms(prefabs)) })
         props.breakables().forEach { scene.addChild(it) }
         PICKUPS.forEach { scene.addChild(props.pickup(it)) }
         scene.addChild(
@@ -454,7 +450,11 @@ object FpsArenaTemplate : ProjectTemplate {
                 .addComponent(eyes())
         )
         WAVES.forEachIndexed { w, kinds ->
-            kinds.forEachIndexed { i, kind -> scene.addChild(enemy(prefabs, enemyName(w + 1, i), kind, enemyStart(w + 1, i))) }
+            kinds.forEachIndexed { i, kind ->
+                val enemy = enemy(prefabs, enemyName(w + 1, i), kind, enemyStart(w + 1, i))
+                if (kind == EnemyKind.SHOOTER) WeaponSamples.giveWeapon(enemy, assetsPrefix, WeaponSamples.SMG)
+                scene.addChild(enemy)
+            }
         }
         scene.addChild(hud())
         if (scripted) scene.addChild(GameObject(CONTROLLER).addComponent(script(SCRIPT_FILE)))

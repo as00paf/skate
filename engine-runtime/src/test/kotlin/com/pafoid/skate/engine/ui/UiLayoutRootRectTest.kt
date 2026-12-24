@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.ui
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
@@ -25,7 +26,7 @@ class UiLayoutRootRectTest {
         return e
     }
 
-    private fun GameObject.canvasComponent() = getComponent<UICanvasComponent>()!!
+    private fun GameObject.canvasComponent() = requireComponent<UICanvasComponent>()
 
     @Test
     fun WithoutInsetsOrBounds_TheRootIsTheWholeScreen() {
@@ -144,7 +145,7 @@ class UiLayoutRootRectTest {
     @Test
     fun EditorCreatedCanvases_Expand_WhileTheComponentDefaultStaysBlend() {
         assertEquals(UiScreenMatch.BLEND, UICanvasComponent().screenMatch)
-        val created = UiFactory.create(UiKind.CANVAS).getComponent<UICanvasComponent>()!!
+        val created = UiFactory.create(UiKind.CANVAS).requireComponent<UICanvasComponent>()
         assertEquals(UiScreenMatch.EXPAND, created.screenMatch)
 
         val added = UICanvasComponent()
@@ -154,6 +155,6 @@ class UiLayoutRootRectTest {
 
         val button = GameObject("button").apply { addComponent(UIButtonComponent()) }
         UiRequirements.ensure(button, button.getComponent<UIButtonComponent>())
-        assertEquals(UiScreenMatch.EXPAND, button.getComponent<UICanvasComponent>()!!.screenMatch)
+        assertEquals(UiScreenMatch.EXPAND, button.requireComponent<UICanvasComponent>().screenMatch)
     }
 }

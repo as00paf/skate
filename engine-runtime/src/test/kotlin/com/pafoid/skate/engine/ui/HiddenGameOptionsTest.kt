@@ -3,7 +3,8 @@ package com.pafoid.skate.engine.ui
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -29,10 +30,10 @@ class HiddenGameOptionsTest {
 
     private fun menu() = PauseMenuSystem(setFrozen = {}, options = options, settings = { store }).also { it.init(playingLevel()) }
 
-    private fun row(system: PauseMenuSystem, option: GameOption) = PauseMenu.find(system.menu!!, PauseMenu.OPTION_PREFIX + option.id)
+    private fun row(system: PauseMenuSystem, option: GameOption) = PauseMenu.find(system.menu.orFail(), PauseMenu.OPTION_PREFIX + option.id)
 
     private fun panelHeight(system: PauseMenuSystem) =
-        PauseMenu.find(system.menu!!, PauseMenu.PANEL)!!.getComponent<UIElementComponent>()!!.height
+        PauseMenu.find(system.menu.orFail(), PauseMenu.PANEL).orFail().requireComponent<UIElementComponent>().height
 
     @Test
     fun shown_KeepsRegistrationOrder_WithoutTheHiddenIds() {

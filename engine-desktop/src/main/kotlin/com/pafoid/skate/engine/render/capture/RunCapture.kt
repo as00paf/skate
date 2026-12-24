@@ -52,12 +52,12 @@ class RunCapture internal constructor(
     }
 
     /**
-     * Call once per frame after drawing and before present. [elapsed] is seconds since the window showed,
-     * [width] x [height] the back buffer size, [closing] true on the last frame. Reads back only when a shot or a
-     * video frame is due.
+     * Call once per frame after drawing and before present. [elapsed] is seconds since the window showed, [width] x
+     * [height] the back buffer size, [closing] true on the last frame. Reads back only when a shot or a video frame is
+     * due. Video slots that a slow frame missed are skipped.
      */
     fun onFrame(device: RhiDevice, elapsed: Double, width: Int, height: Int, closing: Boolean) {
-        if (broken || width <= 0 || height <= 0) return  // minimized: the shots wait for a visible frame
+        if (broken || width <= 0 || height <= 0) return
         val dueShots = takeDueShots(elapsed, closing)
         val frameDue = config.fps > 0 && elapsed >= nextFrameAt
         if (dueShots.isEmpty() && !frameDue) return

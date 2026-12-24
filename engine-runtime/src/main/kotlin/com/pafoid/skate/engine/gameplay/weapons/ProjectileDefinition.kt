@@ -58,6 +58,8 @@ data class ProjectileDefinition(
     val splashDamage: Float = 0f,
     /** Push (N·s) at the blast centre, falling off linearly to the radius. */
     val splashImpulse: Float = 0f,
+    /** Prefab the blast shows, its +Y off the surface, played once; empty: the built-in fireball. */
+    val blastPrefab: String = "",
     val contact: ProjectileContact = ProjectileContact.DETONATE,
     /** Share of the speed kept off a surface by a [ProjectileContact.BOUNCE]. */
     val bounciness: Float = 0.35f,

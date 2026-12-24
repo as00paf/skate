@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.ecs.components.GameObjectRef
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.systems.TerrainSystem
 import com.pafoid.skate.engine.ui.UIButtonComponent
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertSame
@@ -25,16 +26,16 @@ class TerrainRerollButtonTest {
         val button = UIButtonComponent("showcase.reroll")
         val system = TerrainSystem(debounceSeconds = 0f).apply { init(scene(terrain, button)) }
         system.update(0f)
-        val before = terrain.runtime.key!!
+        val before = terrain.runtime.key.orFail()
 
-        button.onClick!!.invoke()
+        button.onClick.orFail().invoke()
         assertEquals(1, terrain.seedOffset)
         system.update(0f)
 
         assertEquals(1, system.rebuilt, "the new seed rebuilds the terrain")
         assertNotEquals(before, terrain.runtime.key)
-        assertEquals(1, terrain.runtime.key!!.seedOffset)
-        button.onClick!!.invoke()
+        assertEquals(1, terrain.runtime.key.orFail().seedOffset)
+        button.onClick.orFail().invoke()
         assertEquals(2, terrain.seedOffset, "every press is a new seed")
     }
 
@@ -47,8 +48,8 @@ class TerrainRerollButtonTest {
         system.update(0f)
 
         val replacement = TerrainComponent(sizeMetres = 64f, chunkQuads = 32, rerollButton = "Reroll")
-        scene.findFirstByName("Hills")!!.addComponent(replacement)
-        button.onClick!!.invoke()
+        scene.findFirstByName("Hills").orFail().addComponent(replacement)
+        button.onClick.orFail().invoke()
 
         assertEquals(1, replacement.seedOffset)
         assertEquals(0, terrain.seedOffset)

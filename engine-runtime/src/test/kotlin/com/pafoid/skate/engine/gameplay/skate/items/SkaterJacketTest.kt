@@ -21,6 +21,8 @@ import com.pafoid.skate.engine.gameplay.skate.prefabs.Skater
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.VAOLoader
 import com.pafoid.skate.engine.render.renderer.SkinSource
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector4f
@@ -31,7 +33,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class SkaterJacketTest {
-    // The real load path minus the GL upload: the VAO loader hands back the arrays it was given.
+    /** The real load path minus the GL upload: the VAO loader hands back the arrays it was given. */
     private val vao = mockk<VAOLoader> {
         every { loadToVAO(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()) } answers {
             MeshPart(vertices = firstArg(), texCoords = secondArg(), indices = arg(3), joints = arg(8), weights = arg(9), material = arg(10))
@@ -47,7 +49,7 @@ class SkaterJacketTest {
         assertEquals("Jacket", part.name)
         assertEquals("jacket", part.material.name)
         assertTrue(part.indices.size / 3 in 5_000..20_000, "${part.indices.size / 3} triangles")
-        val names = jacket.skeleton!!.bones.mapNotNull { it?.name }.toSet()
+        val names = jacket.skeleton.orFail().bones.mapNotNull { it?.name }.toSet()
         assertTrue(names.containsAll(listOf("Spine", "LeftArm", "RightForeArm")), names.toString())
     }
 
@@ -55,7 +57,7 @@ class SkaterJacketTest {
     fun JacketItem_IsASkinnedTorsoItemThatHidesTheTorso() {
         val db = ItemDatabase()
         ItemSets.load(db, null)
-        val equip = db[SkateItems.JACKET]!!.equip!!
+        val equip = db[SkateItems.JACKET].orFail().equip.orFail()
         assertEquals("TORSO", equip.slot)
         assertTrue(equip.skinned)
         assertEquals(EngineDefaults.Models.SKATE_JACKET, equip.model)
@@ -73,28 +75,28 @@ class SkaterJacketTest {
         val appearance = AppearanceSystem(events, items) { path -> if (path == EngineDefaults.Models.SKATE_JACKET) jacket else null }
         val scene = Scene("Skatepark")
         val skater = Skater("Skater", james).also(scene::addChild)
-        skater.getComponent<EquipmentComponent>()!!.equipped["TORSO"] = ItemStack(SkateItems.JACKET, 1)
+        skater.requireComponent<EquipmentComponent>().equipped["TORSO"] = ItemStack(SkateItems.JACKET, 1)
         listOf(inventory, appearance).forEach { it.init(scene) }
         appearance.update(0f)
 
         val worn = skater.children.first { it.name == APPEARANCE_PREFIX + "TORSO" }
-        val rc = worn.getComponent<RenderComponent>()!!
+        val rc = worn.requireComponent<RenderComponent>()
         assertNull(worn.getComponent<BoneAttachment>())
         val palette = checkNotNull(worn.getComponent<SkeletonComponent>()) { "the jacket has no cloth skeleton" }
         assertSame(palette, SkinSource.skeletonOf(worn, rc.model), "its own palette skins it")
         val bones = palette.pose.skeleton
         val spine = setOf("Spine", "Spine1", "Spine2", "LeftArm", "RightArm", "LeftForeArm", "RightForeArm", "LeftShoulder", "RightShoulder", "Hips", "Neck")
-        val part = rc.model!!.mesh.single()
+        val part = rc.model.orFail().mesh.single()
         for (k in part.joints.indices) if (part.weights[k] > 0f) {
             val name = bones.bones[part.joints[k]]?.name
             val follows = name != null && (name in spine || name.startsWith("Cloth_") || part.weights[k] < 0.5f)
             assertTrue(follows, "joint ${part.joints[k]} = $name")
         }
         assertEquals(Vector4f(0.8f, 0.32f, 0.08f, 1f), rc.materialOverrides.getValue("jacket").baseColor, "orange through the item's override")
-        assertTrue("torso" in skater.getComponent<RenderComponent>()!!.hiddenParts)
+        assertTrue("torso" in skater.requireComponent<RenderComponent>().hiddenParts)
 
         events.publish(InventoryRequest.Unequip(skater, "TORSO"))
         assertTrue(skater.children.none { it.name == APPEARANCE_PREFIX + "TORSO" })
-        assertTrue(skater.getComponent<RenderComponent>()!!.hiddenParts.isEmpty())
+        assertTrue(skater.requireComponent<RenderComponent>().hiddenParts.isEmpty())
     }
 }

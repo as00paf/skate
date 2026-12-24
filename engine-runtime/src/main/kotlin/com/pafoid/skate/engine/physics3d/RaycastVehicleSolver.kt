@@ -334,7 +334,8 @@ class RaycastVehicleSolver(private val physics: IPhysics3D) {
         }
         val longitudinalCurve = max(0f, LinearCurves.value(config.longitudinalFriction, w.longitudinalSlip))
         w.longitudinalFriction = sqrt(longitudinalCurve * groundFriction) * w.surfaceGrip
-        w.lateralFriction = sqrt(lateralCurve * groundFriction) * w.surfaceGrip
+        val sideGrip = if (config.steerable) 1f else controls.rearGrip
+        w.lateralFriction = sqrt(lateralCurve * groundFriction) * w.surfaceGrip * sideGrip
     }
 
     /** Slip from the wheel's spin and the chassis velocity as they are now. */

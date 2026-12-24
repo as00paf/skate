@@ -1,5 +1,7 @@
 package com.pafoid.skate.engine.ecs
 
+import com.pafoid.skate.engine.assets.serialization.REPLACE_RETRY_DELAYS_MS
+import com.pafoid.skate.engine.assets.serialization.replaceWithRetry
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertSame
@@ -32,6 +34,9 @@ class SceneWriterTest {
         return { from, to -> if (left-- > 0) throw error() else realMove(from, to) }
     }
 
+    private fun write(file: File, move: (Path, Path) -> Unit) =
+        SceneWriter.writeAtomically(file, "new") { temp, target -> replaceWithRetry(temp, target, move, sleeps::add) }
+
     @Test
     fun TheTextIsBuiltOnTheWriterThread_AndItsErrorFailsTheSave() {
         var thread = ""
@@ -61,7 +66,7 @@ class SceneWriterTest {
     @Test
     fun SharingErrors_AreRetriedWithGrowingWaits_ThenTheSaveLands() {
         val file = File(dir, "Level.scene").apply { writeText("old") }
-        SceneWriter.writeAtomically(file, "new", failing(2) { AccessDeniedException(file.path) }, sleeps::add)
+        write(file, failing(2) { AccessDeniedException(file.path) })
         assertEquals("new", file.readText())
         assertEquals(listOf(20L, 40L), sleeps)
         assertFalse(File(dir, "Level.scene.tmp").exists())
@@ -70,7 +75,7 @@ class SceneWriterTest {
     @Test
     fun AnyFileSystemError_IsRetried() {
         val file = File(dir, "Level.scene")
-        SceneWriter.writeAtomically(file, "new", failing(1) { FileSystemException(file.path, null, "in use") }, sleeps::add)
+        write(file, failing(1) { FileSystemException(file.path, null, "in use") })
         assertEquals("new", file.readText())
         assertEquals(listOf(20L), sleeps)
     }
@@ -82,10 +87,10 @@ class SceneWriterTest {
         val tempSeen = mutableListOf<Boolean>()
         val error = AccessDeniedException(file.path)
         val thrown = assertThrows<AccessDeniedException> {
-            SceneWriter.writeAtomically(file, "new", { _, _ -> tempSeen += temp.exists(); throw error }, sleeps::add)
+            write(file) { _, _ -> tempSeen += temp.exists(); throw error }
         }
         assertSame(error, thrown)
-        assertEquals(SceneWriter.RETRY_DELAYS_MS.size + 1, tempSeen.size)
+        assertEquals(REPLACE_RETRY_DELAYS_MS.size + 1, tempSeen.size)
         assertEquals(List(tempSeen.size) { true }, tempSeen)
         assertEquals(listOf(20L, 40L, 80L, 160L, 320L), sleeps)
         assertFalse(temp.exists())
@@ -96,10 +101,10 @@ class SceneWriterTest {
     fun AMissingTempFile_OrAnotherError_IsNotRetried() {
         val file = File(dir, "Level.scene")
         assertThrows<NoSuchFileException> {
-            SceneWriter.writeAtomically(file, "new", { from, _ -> throw NoSuchFileException(from.toString()) }, sleeps::add)
+            write(file) { from, _ -> throw NoSuchFileException(from.toString()) }
         }
         assertThrows<IOException> {
-            SceneWriter.writeAtomically(file, "new", { _, _ -> throw IOException("disk") }, sleeps::add)
+            write(file) { _, _ -> throw IOException("disk") }
         }
         assertEquals(emptyList<Long>(), sleeps)
         assertFalse(File(dir, "Level.scene.tmp").exists())

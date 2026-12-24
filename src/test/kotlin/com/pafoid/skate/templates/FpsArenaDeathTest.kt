@@ -71,6 +71,7 @@ class FpsArenaDeathTest {
         val serializer = engine.serializer
         val scene = ScenePlaySnapshot.capture(scene(FpsArenaTemplate.SCENE_NAME), serializer).decode(serializer)
         scene.children.filter { it.name.startsWith("Enemy_") && it.name != ENEMY }.forEach { scene.removeChild(it) }
+        scene.removeChild(scene.named(FpsArenaTemplate.START_COVER))
         val enemy = scene.named(ENEMY)
         enemy.requireComponent<AiComponent>().tuning = AI_ASLEEP
         enemy.requireComponent<Transform>().translation.set(enemyAt)

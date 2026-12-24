@@ -69,7 +69,6 @@ data class WeaponDefinition(
      * missing or blank one plays the built-in sound; `none` plays nothing.
      */
     val sounds: Map<String, String> = emptyMap(),
-    val effects: Map<String, String> = emptyMap(),
 ) {
     /** Its projectiles wait for their thrower's signal, given with the aim action. */
     val isRemote: Boolean get() = kind == WeaponKind.PROJECTILE && projectile.remote

@@ -135,6 +135,8 @@ class OpenGlDevice internal constructor(
         const val BACKEND = "OpenGL 3.3 core"
 
         /**
+         * Block compression needs both S3TC (BC3 RGBA) and EXT_texture_sRGB (its sRGB variant).
+         *
          * @param debugOutput Receives KHR_debug messages (debug contexts only)
          * @param shaderLimits [RhiCaps.shaderLimits]: the CPU side fills no more than another device's arrays, while
          * the GL shaders keep their sizes (a parity reference for the GL ES 3.0 path)
