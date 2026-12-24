@@ -60,13 +60,10 @@ private fun vector(name: String, value: JsonElement?, size: Int): FloatArray {
     return list.toFloatArray()
 }
 
-/** The first [T] on the scene itself or on any of its entities. */
 private inline fun <reified T : Component> Scene.find(): T? = getComponent<T>() ?: getAllComponents<T>().firstOrNull()
 
-/** Scene lighting and sky, post-processing, water waves and the draw distance: what a scene looks like. */
 object LookOps {
 
-    /** Where a property lives: the scene's day/night cycle, its sun (directional light) or its environment. */
     enum class Holder { DAY_NIGHT, SUN, ENVIRONMENT }
 
     enum class ValueType { FLOAT, BOOL, VEC3 }
@@ -86,10 +83,6 @@ object LookOps {
         AMBIENT_INTENSITY("ambientIntensity", "command.environment.set_ambient_intensity", Holder.ENVIRONMENT, ValueType.FLOAT),
     }
 
-    /**
-     * [value] is a Float, Boolean or Vector3f per [EnvironmentProperty.type]. The editor passes the component it
-     * edits ([target]) and the value before its live preview ([before]); tools name the [scene].
-     */
     data class EnvironmentEdit(
         val property: EnvironmentProperty,
         val value: Any,
@@ -167,7 +160,6 @@ object LookOps {
         }
     }
 
-    /** A weather preset for a scene's environment; the editor passes the inspected [target], tools name the [scene]. */
     data class WeatherPreset(val preset: EnvironmentPreset, val scene: String? = null, val target: EnvironmentComponent? = null)
 
     val applyEnvironmentPreset = object : Operation<WeatherPreset>(
@@ -203,7 +195,6 @@ object LookOps {
         }
     }
 
-    /** [after] null removes the scene's post-processing; [before] is what the editor's inspector started from. */
     data class SceneOverrides(val after: PostProcessOverrides?, val sceneName: String? = null, val scene: Scene? = null, val before: PostProcessOverrides? = null, val hasBefore: Boolean = false)
 
     val setScenePostProcess = object : Operation<SceneOverrides>(
@@ -235,7 +226,6 @@ object LookOps {
         }
     }
 
-    /** The editor passes the drag's [before] and [after]; tools give any of waves, flow and material. */
     data class Waves(
         val ref: EntityRef? = null,
         val waves: List<GerstnerWave>? = null,
@@ -283,7 +273,6 @@ object LookOps {
         }
     }
 
-    /** The editor adds its viewport camera to [extraCameras], so the far field shows while editing. */
     data class FarPlane(val sceneName: String? = null, val scene: Scene? = null, val extraCameras: List<CameraComponent?> = emptyList())
 
     val raiseFarPlane = object : Operation<FarPlane>(

@@ -19,7 +19,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** Cutscenes are authored through the generic component operations, so the CLI and MCP need nothing of their own. */
 class CutsceneOpsTest {
     private val logger = LoggerService()
     private val scene = Scene("Main")

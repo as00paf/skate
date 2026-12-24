@@ -20,12 +20,7 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
-/**
- * The scene operations keep the project's scene list (`scenesPath`) and default scene in step with the scene
- * files, `project.addScene` lists a scene file, and validation warns about scene files the list leaves out.
- */
 class ProjectSceneListOpsTest {
-    // Not @TempDir: copied engine assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir = createTempDirectory("skate-scene-list").toFile()
     private val projectFile: File = run {
         val settings = NewProjectSettings(template = EmptyTemplate.ID, copyEngineDefaults = false)
@@ -78,7 +73,6 @@ class ProjectSceneListOpsTest {
         save()
         assertTrue(orphanWarnings().isEmpty(), orphanWarnings().toString())
 
-        // The next session opens the listed scene, so it can delete it.
         val next = open()
         assertTrue(next.scenes.any { it.name == "Second" }, next.scenes.map { it.name }.toString())
         ok(SceneOps.delete, """{"scene":"Second"}""", next)
@@ -142,7 +136,6 @@ class ProjectSceneListOpsTest {
 
     @Test
     fun SceneSaveAs_ToARelativePath_OfAProjectOpenedAsDot_ListsTheScene() {
-        // `skate op scene.saveAs . --path Scenes/Copy.scene` left the copy out of the list (a `/./` in the path).
         val dotted = headlessEditorSession(File(projectFile.parentFile, ".")).also { sessions += it }
         val source = dotted.scenes.first().name
         ok(SceneOps.saveAs, """{"scene":"$source","path":"Scenes/Copy"}""", dotted)

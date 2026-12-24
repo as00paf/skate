@@ -25,7 +25,6 @@ class PlacementCommandsTest {
     private val manager = GameObjectManager().also { it.init(scene) }
     private val serializer = Serializer()
 
-    /** A slope: y = x / 2 over x, z in [-10, 10]. */
     private val slopeModel = `3dModel`(
         mesh = listOf(
             MeshPart(
@@ -35,7 +34,6 @@ class PlacementCommandsTest {
         ),
     )
 
-    /** A unit cube around its pivot: its bottom is 0.5 below it. */
     private val cubeModel = `3dModel`(
         mesh = listOf(MeshPart(vertices = floatArrayOf(-0.5f, -0.5f, -0.5f, 0.5f, 0.5f, 0.5f))),
     )
@@ -48,8 +46,6 @@ class PlacementCommandsTest {
         }
 
     private fun GameObject.t() = getComponent<Transform>()!!
-
-    // Array
 
     @Test
     fun Array_MakesCopiesOneStepApart_AndUndoRemovesThem() {
@@ -90,8 +86,6 @@ class PlacementCommandsTest {
         assertEquals(listOf("A", "A (1)", "A (2)", "B", "B (1)", "B (2)"), scene.children.map { it.name })
     }
 
-    // Drop to surface
-
     @Test
     fun Drop_PutsTheBottomOnASlope_KeepingRotation() {
         obj("Slope", Vector3f(), slopeModel)
@@ -100,7 +94,6 @@ class PlacementCommandsTest {
         val command = DropToSurfaceCommand.plan(scene, listOf(gate))
         command.execute()
 
-        // The slope is at y = 2 under x = 4; the cube's lowest corner (turned 45°) is 0.5 below its pivot.
         assertEquals(1, command.moved)
         assertEquals(2.5f, gate.t().translation.y, 1e-3f)
         assertEquals(4f, gate.t().translation.x, 1e-4f)
@@ -144,7 +137,6 @@ class PlacementCommandsTest {
 
         DropToSurfaceCommand.plan(scene, listOf(child)).execute()
 
-        // The slope is at y = 1 under x = 2: the pivot goes to 1.5 in world space, -3.5 under the parent.
         assertEquals(-3.5f, child.t().translation.y, 1e-3f)
         assertEquals(2f, child.t().translation.x, 1e-4f)
         assertEquals(1.5f, PlacementSpace.worldPosition(child).y, 1e-3f)
@@ -174,8 +166,6 @@ class PlacementCommandsTest {
         assertEquals(0, command.moved)
         assertEquals(emptyList<GameObject>(), command.missed)
     }
-
-    // Align along path
 
     @Test
     fun Align_SpreadsEvenly_AndFacesAlongThePath() {
@@ -216,8 +206,6 @@ class PlacementCommandsTest {
         val path = listOf(Vector3f(), Vector3f(1f, 0f, 0f))
         assertNotNull(AlignAlongPathCommand.plan(listOf(post), path, faceAlong = true))
     }
-
-    // Duplicate with offset
 
     @Test
     fun Duplicate_UsesTheGivenStep() {

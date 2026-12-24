@@ -17,24 +17,16 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.io.File
 
-/**
- * Fracture bakes, as the Asset Browser makes them: a pre-fractured model's `.skfracture` (Create Fracture Data) and a
- * generated fracture (Generate Fracture…). Both read the model on the CPU, so they run in a headless session too.
- * The editor calls [Bake.bake] and shows the [Outcome] in its own language; the tools get [Outcome.toResult].
- */
 object FractureOps {
     sealed class Outcome {
         class Saved(
             val files: List<File>,
             val pieces: Int,
             val anchored: Int,
-            /** Parts left out: too few points for a hull. */
             val skipped: List<String> = emptyList(),
-            /** Parts that are not closed: volume and centre from their bounding box. */
             val approximated: List<String> = emptyList(),
         ) : Outcome()
 
-        /** [key] and [args] are the editor's string; [message] is the same in English, for the tools. */
         class Failed(val key: String, val args: List<Any>, val message: String) : Outcome()
 
         fun toResult(): OpResult = when (this) {
@@ -53,14 +45,12 @@ object FractureOps {
         }
     }
 
-    /** An operation whose typed entry point, [bake], keeps the outcome the editor localizes. */
     abstract class Bake<A>(id: String, description: String, params: List<OpParam>) : Operation<A>(id, description, OpKind.EDIT, params) {
         abstract fun bake(session: EditorSession, args: A): Outcome
 
         override fun run(session: EditorSession, args: A): OpResult = bake(session, args).toResult()
     }
 
-    /** [model] relative to the project folder unless absolute; [readParts] gives its mesh parts (CPU, by default). */
     class CreateArgs(val model: String, val readParts: (File) -> List<MeshPart> = FractureOps::readParts)
 
     val createData = object : Bake<CreateArgs>(
@@ -95,7 +85,6 @@ object FractureOps {
         }
     }
 
-    /** [model] relative to the project folder unless absolute; [readMesh] reads it (CPU, by default). */
     class GenerateArgs(
         val model: String,
         val settings: FractureGenerator.Settings,
@@ -153,7 +142,6 @@ object FractureOps {
 
     val all: List<Operation<*>> = listOf(createData, generate)
 
-    /** A model's mesh parts as the editor loads them (import transform applied), read on the CPU. */
     fun readParts(model: File): List<MeshPart> =
         AssimpLoader.readFile(model.absolutePath).parts.map { MeshPart(vertices = it.positions, indices = it.indices, name = it.name) }
 
@@ -199,6 +187,5 @@ object FractureOps {
     private fun EditorSession.file(path: String): File =
         File(path).takeIf { it.isAbsolute } ?: File(projects.getProjectDirectory() ?: projectFile.parentFile, path)
 
-    /** The model's GUID once registered (how a `.skfracture` names it), else its path. */
     private fun EditorSession.reference(model: File): String = projects.assetRegistry()?.register(model)?.value ?: model.path
 }

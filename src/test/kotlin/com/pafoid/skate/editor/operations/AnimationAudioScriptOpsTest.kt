@@ -45,10 +45,8 @@ import org.junit.jupiter.api.TestInstance
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
-/** The animation, audio, physics and script operations on a headless session of a real project. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class AnimationAudioScriptOpsTest {
-    // Not @TempDir: copied engine assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir = createTempDirectory("skate-anim-ops").toFile()
     private val projectFile: File = run {
         val settings = NewProjectSettings(template = FeatureShowcaseTemplate.ID, copyEngineDefaults = false)
@@ -65,7 +63,6 @@ class AnimationAudioScriptOpsTest {
         runCatching { dir.deleteRecursively() }
     }
 
-    /** A new root entity, so each test has its own target. */
     private fun entity(name: String, build: GameObject.() -> Unit = {}): GameObject {
         val go = GameObject(name).apply(build)
         session.scene(sceneName).addChild(go)

@@ -15,30 +15,19 @@ import kotlinx.serialization.json.doubleOrNull
 import java.io.File
 import java.util.Locale
 
-/**
- * The player's capture files for `project.play`. The automation file itself (seconds, scene, window, input, log and
- * frame-time files, tracked paths, save folder) is the game's [GameAutomationConfig], written with its `toJson` and
- * found through [GameAutomationConfig.ENV]. Screenshots and video frames do not go through that file: the player's
- * [RunCapture] reads its own environment variables ([captureEnvironment]).
- */
 object PlayAutomation {
-    /** The player's [RunCapture] variables: shots at [shots] seconds, video frames at [fps] (0: none) into [dir]. */
     fun captureEnvironment(dir: File, shots: List<Double>, fps: Int): Map<String, String> = buildMap {
         put(RunCapture.ENV_DIR, dir.absolutePath)
         if (shots.isNotEmpty()) put(RunCapture.ENV_SHOTS, shots.joinToString(",") { RunCapture.label(it) })
         if (fps > 0) put(RunCapture.ENV_FPS, fps.toString())
     }
 
-    /** Where [RunCapture] writes the shot at [seconds]. */
     fun shotFile(dir: File, seconds: Double): File = File(dir, "shot-${RunCapture.label(seconds)}s.png")
 
-    /** Where [RunCapture] writes video frames (`frame-<ms>.jpg`). */
     fun framesDir(dir: File): File = File(dir, "frames")
 }
 
-/** One entry of the player's log file: `{"t": seconds, "level": "INFO|ACTION|WARN|ERROR", "source", "message", "stack"?}`. */
 data class PlayLogEntry(val seconds: Double?, val level: String, val source: String, val message: String, val stack: String?) {
-    /** An uncaught exception the player logged before it died (source `crash`). */
     val isCrash: Boolean get() = source == CRASH_SOURCE
 
     companion object {
@@ -46,9 +35,7 @@ data class PlayLogEntry(val seconds: Double?, val level: String, val source: Str
     }
 }
 
-/** What the game logged and how it ended, read from its files after the run. */
 object PlayLogs {
-    /** The player's JSONL log; a line that is not a JSON object is kept as an INFO entry, so nothing is lost. */
     fun parse(text: String): List<PlayLogEntry> = text.lineSequence().filter { it.isNotBlank() }.map { line ->
         runCatching {
             val obj = Json.parseToJsonElement(line) as JsonObject
@@ -62,10 +49,6 @@ object PlayLogs {
         }.getOrElse { PlayLogEntry(null, "INFO", "game", line, null) }
     }.toList()
 
-    /**
-     * Messages in [stderr] (a player that writes no log file): a line indented with `at `, `Caused by`, `... n more`
-     * or a tab continues the message before it. `WARNING:` lines (the JVM's own) are warnings, the rest errors.
-     */
     fun stderrMessages(stderr: String): Pair<List<String>, List<String>> {
         val errors = ArrayList<String>()
         val warnings = ArrayList<String>()
@@ -82,11 +65,6 @@ object PlayLogs {
             Regex("""^\.\.\. \d+ more""").containsMatchIn(t)
     }
 
-    /**
-     * The crash report of a game that exited with [exitCode] (non-zero) or logged a crash: the player's crash entry,
-     * else the uncaught exception in [stderr] (from `Exception in thread` to the end, at most [MAX_CRASH_LINES]
-     * lines), else a JVM fatal error file ([hsErr]), else the exit code alone.
-     */
     fun crashReport(exitCode: Int?, entries: List<PlayLogEntry>, stderr: String, hsErr: File?): String {
         entries.lastOrNull { it.isCrash }?.let { e -> return listOfNotNull(e.message, e.stack).joinToString("\n").take(MAX_CRASH_CHARS) }
         val lines = stderr.lines()
@@ -104,11 +82,9 @@ object PlayLogs {
     const val MAX_CRASH_CHARS = 8_000
     private const val MAX_HS_ERR_LINES = 20
 
-    /** Frame times in ms, one per line; zero, negative and unreadable lines are skipped (the first frame's dt is 0). */
     fun frameTimes(text: String): List<Double> =
         text.lineSequence().mapNotNull { it.trim().toDoubleOrNull() }.filter { it > 0 && it.isFinite() }.toList()
 
-    /** Average frames per second and the 1% low (the fps of the slowest 1% of frames, at least one); null without frames. */
     fun fps(frameMs: List<Double>): Pair<Double, Double>? {
         if (frameMs.isEmpty()) return null
         val avg = frameMs.size * 1000.0 / frameMs.sum()
@@ -120,31 +96,22 @@ object PlayLogs {
     private fun round1(v: Double) = Math.round(v * 10) / 10.0
 }
 
-/** Where the game's screenshots and video come from, and how they become an mp4. */
 object PlayCaptures {
-    /** `--shot-at` times and `--shot-every` multiples up to [seconds], sorted and distinct. */
     fun shotTimes(at: List<Double>, every: Double?, seconds: Double): List<Double> {
         val periodic = every?.let { step -> generateSequence(step) { it + step }.takeWhile { it <= seconds + 1e-9 }.map { round3(it) }.toList() }.orEmpty()
         return (at + periodic).distinct().sorted()
     }
 
-    /** `2.5,10`: each 0 or more. */
     fun parseTimes(name: String, text: String): List<Double> =
         text.split(',').map { it.trim() }.filter { it.isNotEmpty() }.map {
             it.toDoubleOrNull()?.takeIf { v -> v.isFinite() && v >= 0 } ?: throw OpFailure("'$name' takes times in seconds, 0 or more, not '$it'")
         }.ifEmpty { throw OpFailure("'$name' needs at least one time") }
 
-    /** The video frames [RunCapture] wrote, by their time in ms, sorted. */
     fun videoFrames(framesDir: File): List<Pair<Long, File>> =
         framesDir.listFiles { f -> f.isFile && FRAME.matches(f.name) }.orEmpty()
             .map { FRAME.matchEntire(it.name)!!.groupValues[1].toLong() to it }
             .sortedBy { it.first }
 
-    /**
-     * A constant-rate sequence from [frames] (taken whenever the game drew one, so their spacing varies): sequence
-     * frame k shows the last frame at or before k / [fps] seconds, until the last frame. Copies go to [dir] as
-     * [SEQUENCE_PATTERN]; returns their count.
-     */
     fun writeSequence(frames: List<Pair<Long, File>>, fps: Int, dir: File): Int {
         if (frames.isEmpty()) return 0
         dir.mkdirs()
@@ -161,7 +128,6 @@ object PlayCaptures {
         return k
     }
 
-    /** [count] of [items] spread evenly from the first to the last. */
     fun <T> spread(items: List<T>, count: Int): List<T> {
         if (count <= 0 || items.isEmpty()) return emptyList()
         if (count >= items.size) return items
@@ -169,7 +135,6 @@ object PlayCaptures {
         return (0 until count).map { i -> items[Math.round(i * (items.size - 1).toDouble() / (count - 1)).toInt()] }.distinct()
     }
 
-    /** `2.5 s`, `10 s`. */
     fun label(seconds: Double): String = "${RunCapture.label(seconds)} s"
 
     const val SEQUENCE_PATTERN = "seq-%05d.jpg"
@@ -178,12 +143,9 @@ object PlayCaptures {
     private fun round3(v: Double) = Math.round(v * 1000) / 1000.0
 }
 
-/** The tracked positions the game wrote ([GameAutomationConfig.trackFile]) when its play time was up. */
 object PlayTracks {
-    /** [seconds] since the first frame (null: the game wrote no file) and each tracked path's `[x, y, z]` or null. */
     data class Tracked(val seconds: Double?, val positions: Map<String, JsonElement>)
 
-    /** Each of [paths] from [file]; a missing or unreadable file, or a path the game did not report, reads as null. */
     fun read(file: File, paths: List<String>): Tracked {
         val obj = file.takeIf { it.isFile }?.let { f ->
             runCatching { Json.parseToJsonElement(f.readText()) as? JsonObject }.getOrNull()
@@ -198,13 +160,7 @@ object PlayTracks {
     }
 }
 
-/** How `project.play` starts a build: an exported folder or jar, or an exe. */
 object GameBuilds {
-    /**
-     * The command that plays [build]: a `.jar` with [java], an `.exe` as it is, or a folder with (on Windows) its
-     * one top-level `.exe` (a jpackage launcher, which brings its own Java), else `skate-game.jar`, else its only
-     * top-level `.jar`.
-     */
     fun launch(build: File, java: File = currentJava(), windows: Boolean = isWindows()): GameLaunch {
         val target = build.absoluteFile
         if (target.isFile) {
@@ -222,10 +178,8 @@ object GameBuilds {
         return GameLaunch(listOf(java.path, "-jar", jar.path), target, target)
     }
 
-    /** The Java running this tool, which the game jar runs on too. */
     fun currentJava(): File = File(System.getProperty("java.home"), "bin/" + if (isWindows()) "java.exe" else "java")
 
-    /** JVM fatal error files the run left in [dir] (`hs_err_pid<pid>.log`), newest first, modified at or after [since]. */
     fun hsErrFile(dir: File, since: Long): File? =
         dir.listFiles { f -> f.isFile && f.name.startsWith("hs_err_pid") && f.lastModified() >= since }.orEmpty().maxByOrNull { it.lastModified() }
 

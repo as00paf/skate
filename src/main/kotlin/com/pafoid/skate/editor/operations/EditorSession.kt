@@ -24,26 +24,12 @@ import java.io.File
 import java.security.MessageDigest
 import java.util.IdentityHashMap
 
-/**
- * What an operation works on: the engine, the open project and its undo history. The editor builds one from the
- * instances it owns; the CLI and MCP server build one with [headlessEditorSession].
- */
 class EditorSession(
     val engine: Engine,
     val projects: ProjectManager,
     val undoRedo: UndoRedoManager,
-    /**
-     * Opens the [RenderHost] of the pixel operations; null: this session cannot draw (the editor's own session, whose
-     * engine already owns the process's GL context).
-     */
     private val renderHostFactory: (() -> RenderHost)? = null,
-    /**
-     * True: [save] writes only the scenes and project file this session changed (CLI and MCP sessions, which share
-     * the project's files with other sessions). False (the editor's own session, which saves through its
-     * [ProjectManager]): nothing is tracked and [save] writes every open scene.
-     */
     private val savesOnlyChanges: Boolean = false,
-    /** The viewport's aspect preview: the editor's settings in the editor, this session's own for the CLI and MCP. */
     val viewport: ViewportAspectStore = MemoryViewportAspectStore(),
 ) {
     var toast: (String) -> Unit = {}
@@ -56,26 +42,21 @@ class EditorSession(
 
     val scenes: List<Scene> get() = engine.sceneManager.openScenes.toList()
 
-    /** True when an edit has not been saved yet. */
     val hasChanges: Boolean get() = undoRedo.getUndoCount() != savedUndoCount || projects.isProjectDirty
 
-    /** Assets the project references that are not on disk (headless sessions only keep references). */
     val missingReferences: List<String> get() = engine.assetsManager.missingReferences
 
     fun scene(name: String): Scene =
         scenes.firstOrNull { it.name == name } ?: throw OpFailure("Scene '$name' not found (open: ${scenes.joinToString { it.name }})")
 
-    /** [path] is `Parent/Child`, names from the scene root. */
     fun entity(scene: Scene, path: String): GameObject = path.split('/').fold(scene as GameObject) { node, name ->
         node.children.firstOrNull { it.name == name } ?: throw OpFailure("Entity '$path' not found in scene '${scene.name}'")
     }
 
-    /** [go]'s `Parent/Child` path from its scene, as [entity] and `--entity` take it. */
     fun pathOf(go: GameObject): String =
         generateSequence(go) { it.parent }.takeWhile { it !is Scene }.map { it.name }.toList().asReversed()
             .joinToString("/")
 
-    /** Runs [command] on the history; a command that reports failure becomes an [OpFailure]. */
     fun execute(command: Command) {
         if (savesOnlyChanges) trackOpened()
         undoRedo.executeCommand(command)
@@ -101,11 +82,6 @@ class EditorSession(
         if (errorTitleKey == null) toast(message.ifBlank { "${op.id} failed" })
     }
 
-    /**
-     * A digest of each open scene's file text as this session last read or wrote it, so [save] writes only the scenes
-     * it changed: rewriting the others from their load-time copy would drop another session's edits to them. Digests,
-     * not texts: a session keeps 32 bytes per scene, however large the scene.
-     */
     private val savedScenes = IdentityHashMap<Scene, ByteArray>()
     private var savedProject: Project? = null
     private var savedProjectDigest: ByteArray? = null
@@ -116,12 +92,6 @@ class EditorSession(
     private fun digest(project: Project): ByteArray? =
         runCatching { sha256(engine.serializer.encodeFile(FileKind.PROJECT, project)) }.getOrNull()
 
-    /**
-     * Records the scenes (and the project) not recorded yet, as they are now, before a command can change them, and
-     * returns the scenes it recorded. Nothing is encoded after a command: a scene a command opens is recorded before
-     * the next command (or at [save], unchanged), and one it creates is dirty, so [save] writes it. Opening a project
-     * and exporting it thus encodes nothing.
-     */
     private fun trackOpened(): Set<Scene> {
         val open = scenes
         savedScenes.keys.retainAll(open.toSet())
@@ -141,7 +111,6 @@ class EditorSession(
         return recorded
     }
 
-    /** Scenes this session changed since it opened or last saved them: dirty, new, or not the text it read. */
     val changedScenes: List<Scene>
         get() {
             if (!savesOnlyChanges) return scenes
@@ -170,11 +139,6 @@ class EditorSession(
         return undoRedo.getRedoCount() < before
     }
 
-    /**
-     * Writes the scenes this session changed ([changedScenes]) and the project file when it changed, with the editor's
-     * own save commands. Scenes it did not change stay as they are on disk, so two sessions editing different scenes
-     * of one project keep both edits.
-     */
     fun save() {
         val changed = changedScenes
         val writeProject = projectChanged
@@ -196,11 +160,6 @@ class EditorSession(
     private var headlessPhysics: SystemManager? = null
     private var physicsScene: Scene? = null
 
-    /**
-     * Physics queries on [scene]'s colliders. The editor's engine has a physics world, which holds the open scene; a
-     * headless session builds its own world ([headlessPhysicsSystems], no debug renderer) on first use and keeps it,
-     * loading [scene] into it and stepping one edit-mode frame so it follows the edits made since.
-     */
     fun physicsQueries(scene: Scene): ScenePhysicsQueries {
         engine.systemManager.getSystem<PhysicsSystem>()?.let { physics ->
             if (scene !== engine.sceneManager.currentScene) throw OpFailure("Scene '${scene.name}' is not the open scene: switch to it first")
@@ -217,7 +176,6 @@ class EditorSession(
 
     private var renderHost: RenderHost? = null
 
-    /** For one capture: its scripts share [playEngine]'s online client, so its local board is emptied first. */
     fun renderHost(): RenderHost {
         val host = renderHost ?: run {
             val factory = renderHostFactory ?: throw OpFailure("Pixel operations are not available in this session: run them from the skate CLI or the MCP server")
@@ -227,35 +185,23 @@ class EditorSession(
         return host
     }
 
-    /** Encodes `scene.record`'s mp4: ffmpeg from the PATH; tests set a fake. */
     var videoEncoder: VideoEncoder = FfmpegEncoder()
 
-    /** Runs the game for `project.play` (a child process); null in a session that cannot play it (the editor's own). */
     var gamePlayer: GamePlayer? = null
 
-    /**
-     * The project's game module (`Code/`): a headless session loads it at project open
-     * ([attachCodeModule]); null while no project is open or in a session that does not host one.
-     */
     var moduleHost: ProjectModuleHost? = null
         internal set
 
-    /**
-     * Why the module's code does not build or load now: set when the project opens and by `code.build`, empty once it
-     * builds. Not the host's `lastErrors`, which a build back to the loaded module leaves as they were.
-     */
     var codeErrors: List<ScriptError> = emptyList()
         internal set
 
     private var moduleErrorRun: MutableList<ScriptError>? = null
 
-    /** A module error ([ProjectModuleHost]'s `onError`): logged, and collected while [collectModuleErrors] runs. */
     fun moduleError(error: ScriptError) {
         moduleErrorRun?.add(error)
         engine.logger.log(error.toString(), LogLevel.ERROR, source = "game")
     }
 
-    /** Runs [block] and returns its result with the module errors reported meanwhile. */
     fun <T> collectModuleErrors(block: () -> T): Pair<T, List<ScriptError>> {
         val errors = ArrayList<ScriptError>().also { moduleErrorRun = it }
         try {
@@ -265,22 +211,12 @@ class EditorSession(
         }
     }
 
-    /** The running editor's Play and menus; null (CLI and MCP sessions): operations use the headless equivalents. */
     var uiHost: EditorUiHost? = null
 
     private var playEngine: HeadlessPlayEngine? = null
 
-    /**
-     * The online client of [playEngine]'s runs (`ctx.leaderboards`); null (the editor's own session): runs
-     * start none and leave the editor's Play client alone. The CLI and MCP sessions set it; a change takes effect
-     * with the next run.
-     */
     var online: HeadlessOnline? = null
 
-    /**
-     * The headless engine `scene.run` plays on, opened on first use with the session's project file and kept until
-     * [close] (reopened when another project is open). Its project is the file on disk; scenes come from the session.
-     */
     fun playEngine(): HeadlessPlayEngine {
         val file = projectFile
         playEngine?.let { if (it.projectFile == file && it.online == online) return it else closePlayEngine() }
@@ -292,10 +228,6 @@ class EditorSession(
         playEngine = null
     }
 
-    /**
-     * Closes the session and its project without saving: only [save] writes files, so a dry run, a failed batch or
-     * an MCP `project_close` with discard leaves the scenes on disk as they were.
-     */
     fun close() {
         renderHost?.let { host -> runCatching { host.close() } }
         renderHost = null

@@ -29,7 +29,6 @@ import org.junit.jupiter.api.TestInstance
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
-/** `entity.get` shows asset paths as the scene file stores them, and `component.set` takes them back unchanged. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class EntityGetPathsTest {
     private val dir = createTempDirectory("skate-entity-get").toFile()
@@ -51,7 +50,6 @@ class EntityGetPathsTest {
             parentFile.mkdirs()
             writeText("{}")
         }
-        // In memory, as a loaded scene holds them: absolute files.
         val scene = session.scenes.single()
         scene.addChild(GameObject("Engine").addComponent(RenderComponent(materialPath = engineFile.absolutePath)))
         scene.addChild(GameObject("Project").addComponent(RenderComponent(materialPath = projectFile.absolutePath)))
@@ -70,7 +68,6 @@ class EntityGetPathsTest {
         return values((result as OpResult.Ok).data, "materialPath").single()
     }
 
-    /** Every string under [key], anywhere in [element]. */
     private fun values(element: JsonElement, key: String): List<String> = when (element) {
         is JsonObject -> element.flatMap { (k, v) ->
             if (k == key && v is JsonPrimitive) listOf(v.content) else values(v, key)

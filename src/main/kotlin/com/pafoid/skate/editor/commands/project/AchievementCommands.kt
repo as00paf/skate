@@ -3,10 +3,6 @@ package com.pafoid.skate.editor.commands.project
 import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.engine.platform.Achievements
 
-/**
- * Unlocks or locks [ids] on [achievements]. Only the ones whose state differs are touched, so undo restores exactly
- * what the command changed.
- */
 sealed class AchievementStateCommand(
     private val achievements: Achievements,
     ids: List<String>,

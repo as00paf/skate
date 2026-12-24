@@ -11,7 +11,6 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** CLI-18: scenario files read with the line of every expectation, and checked against a run's outcome. */
 class ScenarioFilesTest {
     private val sample = """
         {

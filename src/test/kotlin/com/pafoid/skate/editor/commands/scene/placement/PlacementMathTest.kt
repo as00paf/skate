@@ -11,7 +11,6 @@ class PlacementMathTest {
 
     @Test
     fun PathSpread_PlacesByLength_NotByPoint() {
-        // A short first segment and a long second one: equal spacing ignores where the points are.
         val spots = PathSpread.positions(listOf(Vector3f(0f, 0f, 0f), Vector3f(1f, 0f, 0f), Vector3f(1f, 0f, 9f)), 3)
         val expected = listOf(Vector3f(0f, 0f, 0f), Vector3f(1f, 0f, 4f), Vector3f(1f, 0f, 9f))
         assertEquals(expected, spots.map { it.position })

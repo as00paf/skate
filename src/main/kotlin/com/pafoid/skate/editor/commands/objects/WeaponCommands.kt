@@ -5,7 +5,6 @@ import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.WeaponHolderComponent
 import com.pafoid.skate.engine.gameplay.items.ItemStack
 
-/** Adds [weaponId] to the holder's weapons; undo removes it again. */
 class GiveWeaponCommand(private val holder: WeaponHolderComponent, private val weaponId: String) : Command {
     private var index = -1
 
@@ -27,10 +26,6 @@ class GiveWeaponCommand(private val holder: WeaponHolderComponent, private val w
     override fun getTargetName(): String = weaponId
 }
 
-/**
- * Sets the rounds loaded in a weapon ([magazine]) and/or the holder's inventory stacks ([slotsAfter], its reserve
- * ammo); undo puts back both. Null leaves that part alone.
- */
 class SetWeaponAmmoCommand(
     private val holder: WeaponHolderComponent,
     private val inventory: InventoryComponent?,

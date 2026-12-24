@@ -29,13 +29,8 @@ import org.junit.jupiter.api.TestInstance
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
-/**
- * A `terrain.stroke` from the tools must reach what `scene.run` plays (its raycasts) in the same session and
- * in a later one that loads the saved scene and `.skterrain`. The terrain is CB-2's: 1024 m at 4 m, a flat recipe.
- */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class TerrainStrokeRunTest {
-    // Not @TempDir: copied engine assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir = createTempDirectory("skate-terrain-stroke").toFile()
     private val projectFile: File = run {
         val settings = NewProjectSettings(template = EmptyTemplate.ID, copyEngineDefaults = false)
@@ -51,7 +46,6 @@ class TerrainStrokeRunTest {
         runCatching { dir.deleteRecursively() }
     }
 
-    /** As `skate batch .` does from the project folder: the project root is spelled `<folder>/.`. */
     private fun open(): EditorSession = headlessEditorSession(File(projectFile.parentFile, ".")).also { sessions += it }
 
     private fun mountainWithoutScatteredRocks() = TerrainComponent(
@@ -69,7 +63,6 @@ class TerrainStrokeRunTest {
         )))
     }
 
-    /** Plays [scene] as `scene.run` does and casts a ray down onto the copy's terrain at ([x], 0). */
     private fun groundInRun(session: EditorSession, scene: Scene, x: Float): Float {
         val snapshot = ScenePlaySnapshot.capture(scene, session.engine.serializer)
         val play = session.playEngine()
@@ -101,7 +94,6 @@ class TerrainStrokeRunTest {
         first.save()
         first.close()
 
-        // A later session finds the asset by its GUID: it loads the saved chunks and saves its own stroke
         val second = open()
         val reopened = QueryOps.defaultScene(second)
         assertEquals(raised, groundInRun(second, reopened, 0f), 0.5f, "scene.run after reopening")

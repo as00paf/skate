@@ -24,13 +24,8 @@ import org.junit.jupiter.api.TestInstance
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
-/**
- * `prefab.create` writes a prefab `ctx.scene.spawn` loads, and `scene.run` tracks entities that are not in the start
- * scene: spawned during the run, or in a scene a script loads mid-run (CB-3, CLI-41).
- */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class PrefabCreateTrackOpsTest {
-    // Not @TempDir: copied engine assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir = createTempDirectory("skate-prefab-track").toFile()
     private val session = emptyHeadlessEditorSession { _, _ -> }
 
@@ -42,7 +37,6 @@ class PrefabCreateTrackOpsTest {
             put("copyEngineDefaults", false)
         })
         assertTrue(created is OpResult.Ok, "$created")
-        // Before any run: the session's play engine opens the project's scenes from disk on first use.
         ok(SceneOps.create, "name" to "Level")
         session.scene("Level").addChild(GameObject("Player").addComponent(Transform(Vector3f(5f, 0f, 0f))))
         assertTrue(call(SaveOps.saveScene, "scene" to "Level") is OpResult.Ok)

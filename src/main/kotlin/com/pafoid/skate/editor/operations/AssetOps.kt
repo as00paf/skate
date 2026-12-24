@@ -59,13 +59,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 import java.io.File
 
-/**
- * Assets and import: the Properties window's import settings and config file inspectors, engine default copies,
- * asset store imports and OpenStreetMap cities. Tools address files by project-relative path; the editor passes the
- * files and its own collaborators (job runner, registry hooks) in the typed arguments.
- */
 object AssetOps {
-    /** [path] relative to the project folder (or absolute), refused outside it. */
     internal fun EditorSession.projectFile(path: String): File {
         val root = projectFile.parentFile.canonicalFile
         val file = File(path).let { if (it.isAbsolute) it else File(root, path) }.canonicalFile
@@ -73,10 +67,6 @@ object AssetOps {
         return file
     }
 
-    /**
-     * [file] relative to [dir], `/`-separated. Falls back to canonical forms when the two spell the root differently
-     * (an 8.3 short name like `RUNNER~1` against the long name a canonical lookup returns, a symlink or junction).
-     */
     internal fun relativePath(file: File, dir: File, canonical: (File) -> File = { it.canonicalFile }): String {
         fun escapes(relative: String) = relative == ".." || relative.startsWith("../")
         val plain = runCatching { file.absoluteFile.relativeTo(dir.absoluteFile).invariantSeparatorsPath }.getOrNull()
@@ -88,7 +78,6 @@ object AssetOps {
     private fun EditorSession.existing(path: String): File =
         projectFile(path).also { if (!it.isFile) throw OpFailure("File not found: $path") }
 
-    /** The `.meta` keys of one importer: [changes] over the file's current settings, unknown keys refused. */
     class ImportSettingsKind<S>(
         val name: String,
         val handles: (File) -> Boolean,
@@ -98,7 +87,6 @@ object AssetOps {
         val command: (EditorSession, File, S) -> Command,
     )
 
-    /** [value] (the editor) or [changes] (tools: `.meta` keys over the current settings). */
     data class ImportSettings<S>(val path: String?, val file: File? = null, val value: S? = null, val changes: Map<String, String> = emptyMap())
 
     private fun <S> importSettingsOp(id: String, kind: ImportSettingsKind<S>) = object : Operation<ImportSettings<S>>(
@@ -180,13 +168,8 @@ object AssetOps {
         }
     }
 
-    /**
-     * The same write as [saveConfigFile], on no history: for an inspector built without an editor session (previews,
-     * tests). True when the file was written.
-     */
     fun writeConfigFile(file: File, text: String): Boolean = SaveConfigFileCommand(file, text).run { execute(); wasSuccessful() }
 
-    /** Where engine copies go and what reacts to them; null fields use the session's project and registry. */
     class EngineCopyHooks(
         val projectDir: File? = null,
         val copier: EngineAssetCopier = EngineAssetCopier(),
@@ -254,17 +237,12 @@ object AssetOps {
         }
     }
 
-    /** Copies on the caller's thread, then commits: a headless session has no main loop to post to. */
     private val inlineRunner = ImportRunner { io, main ->
         io()
         main()
         Job().apply { complete() }
     }
 
-    /**
-     * [runner] and [onChange] are the editor's (a worker, then the main thread; its events). Tools leave them out and
-     * [wait] for the import to finish.
-     */
     data class StoreImport(
         val request: StoreImportRequest,
         val runner: ImportRunner? = null,
@@ -339,10 +317,6 @@ object AssetOps {
         }
     }
 
-    /**
-     * [result] is the editor's freshly generated city; tools name a generated city prefab by [prefabPath]. The other
-     * fields are the editor's collaborators, null for the session's own.
-     */
     data class AddCity(
         val sceneName: String?,
         val prefabPath: String?,
@@ -394,5 +368,4 @@ object AssetOps {
     )
 }
 
-/** For an editor caller that only needs to know whether the operation succeeded. */
 internal val OpResult.succeeded: Boolean get() = this is OpResult.Ok

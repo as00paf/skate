@@ -16,14 +16,9 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.io.File
 
-/**
- * Creating, renaming, deleting and saving scenes as another file. The editor passes the scene it acts on (a prefab
- * tab may share a scene's name); the tools address it by name.
- */
 object SceneOps {
     private val sceneParam = OpParam("scene", OpParamType.STRING, required = true, doc = "Scene name")
 
-    /** [name] null: the first free `NewScene_<n>` in the project's scenes folder. */
     data class Create(val name: String? = null)
 
     val create = object : Operation<Create>(
@@ -43,7 +38,6 @@ object SceneOps {
                 name, scenesDir.path, session.engine.eventSystem, sceneManager, session.project,
             )
             session.execute(command)
-            // The editor opens the new scene when it hears SceneAction.Created; a headless session has no listener.
             command.scene?.takeIf { it !in sceneManager.openScenes }?.let { sceneManager.openScene(it) }
             return OpResult.Ok(buildJsonObject { put("scene", name); put("file", command.sceneFile.path) })
         }
@@ -60,7 +54,6 @@ object SceneOps {
             val scene = args.scene ?: session.scene(args.name)
             val oldName = scene.name
             if (args.newName.isBlank() || args.newName == oldName) return OpResult.Ok()
-            // A prefab stage is named after its .prefab; renaming would also save the stage to it.
             if (scene.prefabSource != null) throw OpFailure("Rename is not available for a prefab: rename its .prefab file")
             checkSceneName(args.newName)
             val sceneManager = session.engine.sceneManager
@@ -86,7 +79,6 @@ object SceneOps {
         }
     }
 
-    /** [path] is the new `.scene` file; the scene takes its name. */
     data class SaveAs(val name: String, val path: String, val scene: Scene? = null, val test: Boolean? = null)
 
     val saveAs = object : Operation<SaveAs>(
@@ -128,7 +120,6 @@ object SceneOps {
             file.absoluteFile.parentFile?.mkdirs()
             val engine = session.engine
             session.execute(SaveSceneAsCommand(scene, file.path, engine.serializer, engine.logger, engine.eventSystem))
-            // The editor writes scenes to the scenes folder: a copy elsewhere is not a scene of the project.
             if (inScenes && !ProjectSceneList.lists(project, file)) {
                 ProjectSceneList.add(project, file)
                 session.projects.isProjectDirty = true

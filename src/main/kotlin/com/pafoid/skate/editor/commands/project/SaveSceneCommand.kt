@@ -25,7 +25,6 @@ class SaveSceneCommand(
         }
         val dir = File(project.getProjectDirectory(), "Scenes")
         val target = scene.prefabSource?.file ?: File(dir, "${scene.name}.scene")
-        // Terrain settings edited in the inspector go into the terrain asset, which is applied on reopen
         val terrainError = runCatching { terrainSave.saveChanged(scene) }.exceptionOrNull()
         failure = when {
             !sceneManager.saveScene(scene, dir.absolutePath) -> target.absolutePath
@@ -37,9 +36,7 @@ class SaveSceneCommand(
     override fun wasSuccessful(): Boolean = failure == null
     override fun getFailureReason(): String? = failure
 
-    override fun undo() {
-        // Save operations are not reversible
-    }
+    override fun undo() = Unit
 
     override fun getDisplayName(): String = "Save Scene"
     override fun getTargetName(): String? = scene.name

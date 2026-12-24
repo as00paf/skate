@@ -19,11 +19,6 @@ import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 import java.io.File
 
-/**
- * `project.play` (docs/design/CLI-5.md, "project.play"): the real game, in a window and in real time, as a child
- * process through the session's [GamePlayer]. It shows what the scene operations cannot: scene changes, menus, the
- * real frame loop, audio, saves and the exported game's code path.
- */
 object PlayOps {
     data class Play(
         val scene: String?,
@@ -114,7 +109,6 @@ object PlayOps {
             val projectDir = session.projectFile.parentFile
             val source = args.scene?.let(session::scene) ?: QueryOps.defaultScene(session)
             val scene = source.name
-            // An exported build may hold other scenes than the session: only the project's own are checked up front.
             if (args.build == null) args.track.forEach { session.entity(source, it) }
             val timeline = args.input?.let { InputTimelines.load(it, projectDir) }?.also(::checkSeconds)
             val unknownActions = timeline?.let { t -> session.engine.systemManager.getSystem<InputSystem>()?.let { t.unknownActions(it.actionMap) } }.orEmpty()
@@ -133,7 +127,6 @@ object PlayOps {
             val logFile = File(outDir, LOG_FILE).apply { delete() }
             val frameTimesFile = File(outDir, FRAME_TIMES_FILE).apply { delete() }
             val trackFile = File(outDir, TRACK_FILE).apply { delete() }
-            // The game saves under the output folder, not in the player's save folder; each run starts with none.
             val savesDir = RunSaves.playDir(outDir).apply { deleteRecursively() }
             val automationFile = File(outDir, AUTOMATION_FILE)
             automationFile.writeText(
@@ -259,7 +252,6 @@ object PlayOps {
         }
     }
 
-    /** Exports the project as saved on disk (not saved first: playing never writes the project) to `.skate/play/build`. */
     private fun exportForPlay(session: EditorSession, projectDir: File): File {
         val options = ExportOptions(
             target = hostTarget(),
@@ -273,14 +265,12 @@ object PlayOps {
         return File(result.data.jsonObject["outputDir"]!!.jsonPrimitive.contentOrNull ?: options.outputDir!!)
     }
 
-    /** The desktop target of the machine the tool runs on. */
     fun hostTarget(os: String = System.getProperty("os.name").orEmpty()): ExportTarget = when {
         os.startsWith("Windows", ignoreCase = true) -> ExportTarget.WINDOWS
         os.startsWith("Mac", ignoreCase = true) -> ExportTarget.MACOS
         else -> ExportTarget.LINUX
     }
 
-    /** The game runs in real time: frame keys mean nothing there. */
     private fun checkSeconds(timeline: InputTimeline) {
         val i = timeline.events.indexOfFirst { it.at is TimelineAt.Frame }
         if (i >= 0) throw OpFailure("Input timeline event ${i + 1}: project.play plays in real time, so events take 't' (seconds), not 'frame'")
@@ -298,10 +288,8 @@ object PlayOps {
     const val MAX_RECORD_FPS = 30
     const val DEFAULT_SHEET = 12
 
-    /** Loading time on top of the play time before a game that reads the automation file counts as hung. */
     const val STARTUP_GRACE_SECONDS = 30.0
 
-    /** A build that does not read the automation file never quits on its own: it is stopped this long after the play time. */
     const val NO_AUTOMATION_GRACE_SECONDS = 5.0
 
     const val PLAY_BUILD_DIR = ".skate/play/build"

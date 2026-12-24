@@ -12,11 +12,6 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import java.io.File
 
-/**
- * `scenario.run` (CLI-18, docs/scenarios.md): scenario files played and checked. A headless scenario runs on
- * `scene.run`, a windowed one on `project.play`; this file only reads scenarios, calls those operations and holds
- * their results against the expectations ([ScenarioChecks]). `skate test` is its alias.
- */
 object ScenarioOps {
     data class Run(val files: List<String>, val windowed: Boolean, val updateBaselines: Boolean = false)
 
@@ -78,7 +73,6 @@ object ScenarioOps {
                 put("failed", reports.count { it.status == FAILED })
                 put("skipped", reports.count { it.status == SKIPPED })
                 putJsonArray("scenarios") { reports.forEach { add(it.toJson()) } }
-                // As the CLI prints them: path:line: message.
                 putJsonArray("errors") {
                     failures.forEach { (path, check) ->
                         add(buildJsonObject {
@@ -89,7 +83,6 @@ object ScenarioOps {
                     }
                 }
             }
-            // The compare sheets of failed shots, for an agent to look at.
             val sheets = reports.mapNotNull { it.sheet }.map { OpAttachment(it, OpAttachment.PNG) }
             return OpResult.Ok(data, sheets, hasErrors = failures.isNotEmpty())
         }
@@ -103,7 +96,6 @@ object ScenarioOps {
         val checks: List<ScenarioCheck>,
         val note: String? = null,
     ) {
-        /** The compare sheet of the scenario's failed shots. */
         var sheet: File? = null
 
         fun toJson(): JsonObject = buildJsonObject {
@@ -152,10 +144,6 @@ object ScenarioOps {
         ScenarioOutcome(runError = e.message.orEmpty())
     }
 
-    /**
-     * `scene.run` on the scenario; its logs are what the session logged meanwhile (the play engine copies them). Then,
-     * with `expect.images`, `scene.capture` of the same scene, input and step for the shots ([ScenarioImages]).
-     */
     private fun playHeadless(session: EditorSession, scenario: Scenario, updateBaselines: Boolean): ScenarioOutcome {
         val logger = session.engine.logger
         val before = logger.logs.lastOrNull()
@@ -188,7 +176,6 @@ object ScenarioOps {
         )
     }
 
-    /** `project.play` on the scenario, in a window: the game's log file (else its errors) is the run's log. */
     private fun playWindowed(session: EditorSession, scenario: Scenario): ScenarioOutcome {
         val projectDir = session.projectFile.parentFile
         val out = CaptureOps.defaultOutDir(projectDir, "scenarios", scenario.name)
@@ -214,11 +201,9 @@ object ScenarioOps {
             data.strings("errors").map { ScenarioLog("ERROR", it) }
         }
         val low1 = data.obj("fps")?.double("low1")
-        // project.play reports no positions: ScenarioFiles refuses position expectations in windowed scenarios.
         return ScenarioOutcome(logs = logs, fpsLow1 = low1, unknownActions = data.strings("unknownActions"))
     }
 
-    /** Relative to the working directory when it is there, else to the project. */
     internal fun resolve(path: String, projectDir: File): File =
         File(path).let { if (it.isAbsolute || it.isFile) it else File(projectDir, path) }.absoluteFile
 

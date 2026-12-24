@@ -21,11 +21,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/**
- * CLI-19: `expect.images` through `scenario.run` on a headless session whose render host is a fake that paints every
- * shot [FakeHost.colour] (and [FakeHost.patch] in its top-left corner). No baseline fails with the hint, the update
- * writes them, an unchanged scene passes three runs, a changed colour fails with a diff image and a compare sheet.
- */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ScenarioImagesTest {
     private val dir = createTempDirectory("skate-scenario-images").toFile()
@@ -34,7 +29,6 @@ class ScenarioImagesTest {
         var colour = 0x406080
         var patch: Int? = null
 
-        /** A colour per view (CLI-30), else [colour]. */
         val viewColours = HashMap<CaptureViewSpec, Int>()
         val requests = ArrayList<CaptureRequest>()
 

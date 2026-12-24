@@ -8,32 +8,19 @@ import kotlinx.serialization.json.intOrNull
 import org.joml.Vector3f
 import java.util.Locale
 
-/**
- * One `expect.images` shot (CLI-30): [frame] seen through [view]. A [name] gives the shot its own check label and
- * baseline file, so several views of one frame (one per area of a scene) each hold against their own image.
- */
 data class ImageShot(val frame: Int, val view: CaptureViewSpec, val name: String? = null) {
-    /** The check's label: `images[<name>]`, else `images[<frame>]`. */
     val label: String get() = "images[${name ?: frame}]"
 
-    /** `<name>.png`, else `frame-<frame>.png` (4 digits). */
     val baselineName: String get() = name?.let { "$it.png" } ?: "frame-%04d.png".format(Locale.ROOT, frame)
 
-    /** What a failed shot's diff image is called: `diff-<name>.png`, else `diff-<frame>.png` (4 digits). */
     val diffName: String get() = "diff-" + (name ?: "%04d".format(Locale.ROOT, frame)) + ".png"
 }
 
-/**
- * The shots of `expect.images` (CLI-19, CLI-30): `at` holds frame numbers and shot objects
- * (`{"frame", "name", "camera" | "view" + "lookAt" | "yaw"/"pitch", "fov"}`). The view keys of `images` itself
- * (the same as `scene.capture`'s) are every shot's default view; a shot that names any view key replaces it whole.
- */
 internal object ScenarioImageShots {
     val viewKeys = setOf("camera", "view", "lookAt", "yaw", "pitch", "fov")
     private val shotKeys = setOf("frame", "name") + viewKeys
     private val namePattern = Regex("[A-Za-z][A-Za-z0-9_-]*")
 
-    /** [f] is the `images` object; shots run from frame 0 to [last]. Default: one shot of the last frame. */
     fun parse(f: ScenarioFiles.Fields, last: Int): List<ImageShot> {
         val defaultView = view(f)
         val items = f.obj["at"] ?: return listOf(ImageShot(last, defaultView))
@@ -70,7 +57,6 @@ internal object ScenarioImageShots {
     private fun frame(p: JsonPrimitive?, last: Int): Int? =
         p?.takeIf { !it.isString }?.intOrNull?.takeIf { it in 0..last }
 
-    /** The view keys of [f], checked as `scene.capture` checks its options. */
     private fun view(f: ScenarioFiles.Fields): CaptureViewSpec {
         val line = f.line(f.obj.keys.firstOrNull { it in viewKeys })
         return try {

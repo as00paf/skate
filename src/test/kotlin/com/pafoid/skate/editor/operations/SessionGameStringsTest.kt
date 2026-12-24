@@ -10,10 +10,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import java.io.File
 
-/**
- * CLI-31: captures and headless sessions load the engine's game text from the engine root, not the working directory,
- * so runtime UI in a `skate test` or `scene.capture` shot shows text instead of raw keys.
- */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class SessionGameStringsTest {
     private val session = emptyHeadlessEditorSession()

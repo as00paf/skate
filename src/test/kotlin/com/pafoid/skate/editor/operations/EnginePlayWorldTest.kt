@@ -17,10 +17,6 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.util.concurrent.Executor
 
-/**
- * CLI-23: [EnginePlayWorld.start] creates the scripts before frame 1, also when their compile comes back late on
- * another thread (the render host's engine compiles on its compiler thread), so frame 1 runs them on every run.
- */
 class EnginePlayWorldTest {
     @TempDir
     lateinit var dir: File
@@ -33,7 +29,6 @@ class EnginePlayWorldTest {
     @AfterEach
     fun cleanup() = engine.destroy()
 
-    /** Every compile runs [delayMillis] later on its own thread, as a slow compiler thread would. */
     private fun lateCompiles(delayMillis: Long) = Executor { job ->
         Thread {
             Thread.sleep(delayMillis)

@@ -65,15 +65,12 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 import java.io.File
 
-/** An edit's result: `changed` is false when the value was already set (nothing on the undo history). */
 internal fun edited(changed: Boolean): OpResult = OpResult.Ok(buildJsonObject { put("changed", changed) })
 
-/** True for an [edited] result that changed something. */
 val OpResult.changed: Boolean
     get() = ((this as? OpResult.Ok)?.data as? JsonObject)?.get("changed")
         ?.let { (it as? JsonPrimitive)?.booleanOrNull } == true
 
-/** Runs [command] unless it is null (a no-op). */
 internal fun EditorSession.edit(command: Command?): OpResult {
     if (command != null) execute(command)
     return edited(command != null)
@@ -115,17 +112,9 @@ private const val LISTED_SCENE =
 
 private fun required(name: String, type: OpParamType, doc: String) = OpParam(name, type, required = true, doc = doc)
 
-/**
- * The project's game settings (`game.settings.json`): the editor attaches them on project open; a headless session
- * attaches them on first use, the same way.
- */
 internal fun EditorSession.gameSettings(): GameSettingsStore = engine.gameLocale.store
     ?: GameSettingsStore(gameSettingsFileIn(project.getProjectDirectory()), engine.logger).also(engine.gameLocale::attach)
 
-/**
- * Project Settings and the export dialog's project values: one undoable command each, the
- * editor's handlers call these too.
- */
 object ProjectSettingsOps {
     val setGraphicsBackend = object : Operation<GraphicsBackend>(
         "project.setGraphicsBackend", "Rendering backend of the exported game", OpKind.EDIT,
@@ -298,7 +287,6 @@ object ProjectSettingsOps {
         }
     }
 
-    /** A bare name (`Level2` or `Level2.scene`) is in `<project>/Scenes/`; a relative path is in the project. */
     private fun sceneFileArgument(projectDir: File, arg: String): File {
         if (arg.none { it == '/' || it == '\\' }) {
             val name = if (arg.endsWith(".scene")) arg else "$arg.scene"
@@ -382,7 +370,6 @@ object ProjectSettingsOps {
             session.edit(SetOnlineSettingsCommand(session.project, args).takeUnless { it.isNoOp })
     }
 
-    /** A null [aspect] or [barColor] keeps the project's current value. */
     data class DisplayAspect(val mode: AspectMode, val aspect: Float?, val barColor: String?)
 
     val setDisplayAspect = object : Operation<DisplayAspect>(
@@ -422,7 +409,6 @@ object ProjectSettingsOps {
         }
     }
 
-    /** A null value keeps the project's current one; at least one is set. */
     data class DisplayMode(val fullscreen: Boolean?, val vsync: Boolean?)
 
     val setDisplay = object : Operation<DisplayMode>(

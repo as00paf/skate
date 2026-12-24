@@ -77,7 +77,6 @@ data class MaterialState(
     }
 }
 
-/** Sets the values of [material] from [before] to [after]; the inspector may already show [after] (live preview). */
 class EditMaterialCommand(
     private val material: Material,
     private val before: MaterialState,
@@ -101,7 +100,6 @@ class AssignMaterialCommand(
     private val kind: Kind = Kind.ASSIGN,
 ) : Command, KeyedCommand {
     private val componentRef = ComponentRef(component)
-    /** Found again by guid after a prefab instance rebuild. */
     private val component: RenderComponent get() = componentRef.get()
     enum class Kind(val englishName: String) {
         ASSIGN("Assign Material"),
@@ -133,7 +131,6 @@ class AssignMaterialCommand(
     override fun getTargetName(): String? = component.gameObject?.name
 }
 
-/** Writes [material] as a `.skmat` to [file]; files are not deleted on undo (the link is a separate command). */
 class SaveMaterialAssetCommand(
     private val material: Material,
     private val file: File,

@@ -11,18 +11,12 @@ import com.pafoid.skate.engine.getComponent
 import org.joml.Vector3f
 import kotlin.math.abs
 
-/**
- * Drop to surface: moves each object straight down (or up, when it is sunk in) until the bottom of its geometry rests
- * on the first renderable or box collider under it. Orientation is kept. Build it with [plan].
- */
 class DropToSurfaceCommand private constructor(
     entries: List<TransformCommand.Entry>,
-    /** Objects with nothing under them: left where they are. */
     val missed: List<GameObject>,
 ) : Command {
     private val moves = TransformCommand(entries)
 
-    /** How many objects this command moves. */
     val moved: Int = entries.size
 
     override fun execute() = moves.execute()
@@ -31,16 +25,10 @@ class DropToSurfaceCommand private constructor(
     override fun getTargetName(): String? = moves.getTargetName()
 
     companion object {
-        /** Below this, an object already rests on its surface and is not moved. */
         private const val REST = 1e-4f
 
-        /** Lifted this far above the object's top so a ray starting at a face still sees it. */
         private const val LIFT = 0.01f
 
-        /**
-         * The drop of [objects] (children of another listed object go with their parent) onto what is under them in
-         * [scene]. The objects never land on each other.
-         */
         fun plan(scene: Scene, objects: List<GameObject>): DropToSurfaceCommand {
             val roots = topLevel(objects).filter { it.getComponent<Transform>() != null }
             val probe = SurfaceProbe(scene, roots)
@@ -64,7 +52,6 @@ class DropToSurfaceCommand private constructor(
             return DropToSurfaceCommand(entries, missed)
         }
 
-        /** [objects] without those under another one of [objects]. */
         internal fun topLevel(objects: List<GameObject>): List<GameObject> {
             val set = objects.toHashSet()
             return objects.distinct().filter { go -> go !is Scene && go.ancestors().none { it in set } }

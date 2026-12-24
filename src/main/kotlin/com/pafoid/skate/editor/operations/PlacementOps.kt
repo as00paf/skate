@@ -11,10 +11,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.joml.Vector3f
 
-/**
- * The placement tools: Array, Drop to Surface and Align Along Path, each one undo step. The editor's
- * Placement window and viewport menu run them here too, with its selection as the targets.
- */
 object PlacementOps {
     private val sceneParam = OpParam("scene", OpParamType.STRING, required = true, doc = "Scene name")
     private val entitiesParam = OpParam(
@@ -22,7 +18,6 @@ object PlacementOps {
         doc = "Object path, Parent/Child; several separated by commas (or a JSON array of paths)",
     )
 
-    /** The objects named by `entity`: one path, comma-separated paths or a JSON array of paths. */
     private fun OpArgs.targets(): EntityOps.Targets {
         val paths = when (val raw = json("entity")) {
             is JsonArray -> raw.map { (it as? JsonPrimitive)?.content ?: throw OpFailure("'entity' must hold paths") }
@@ -67,7 +62,6 @@ object PlacementOps {
             val scene = args.targets.scene.resolve(session)
             val targets = args.targets.resolve(session, scene)
             val engine = session.engine
-            // A serialized copy holds model paths only: resolving loads the meshes, as a paste does.
             val copy = { go: GameObject -> go.copy(engine.serializer).also(engine.sceneManager::resolveReferences) }
             val command = ArrayCommand(targets, args.step, scene, engine.gameObjectManager, copy)
             session.execute(command)
@@ -94,7 +88,6 @@ object PlacementOps {
         }
     }
 
-    /** [points] are world positions, in path order. */
     data class Align(val targets: EntityOps.Targets, val points: List<Vector3f>, val faceAlong: Boolean)
 
     val alignAlongPath = object : Operation<Align>(

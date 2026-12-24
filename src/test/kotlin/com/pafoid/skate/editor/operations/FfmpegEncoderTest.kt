@@ -11,7 +11,6 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
-/** `scene.record`'s mp4 encoder: ffmpeg found on the PATH, its command line, and its absence. */
 class FfmpegEncoderTest {
     @Test
     fun FindOnPath_TakesTheFirstFolderThatHasFfmpeg() {
@@ -67,7 +66,6 @@ class FfmpegEncoderTest {
         assertEquals("no output", FfmpegEncoder.tail(""))
     }
 
-    /** Runs only where ffmpeg is on the PATH: three odd-sized frames become an mp4. */
     @Test
     fun Encode_WithFfmpegOnThePath_WritesTheMp4() {
         val exe = FfmpegEncoder.findOnPath()

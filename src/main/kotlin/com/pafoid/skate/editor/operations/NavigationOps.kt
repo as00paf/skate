@@ -14,13 +14,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import java.util.concurrent.TimeUnit
 
-/**
- * Navigation bakes. The editor's Navigation inspector bakes with the [NavBakes] from [bakes] (a worker thread, served
- * each frame); `navigation.bake` starts the same bakes and serves them until they end. Either way the grid is saved to
- * `Scenes/<scene>.nav` and the component's `navData` is set through one undoable field edit on the session.
- */
 object NavigationOps {
-    /** The editor's and the tools' bakes on [session]: [queries] answers them, saving sets `navData` with [setNavData]. */
     fun bakes(
         session: EditorSession,
         queries: () -> ScenePhysicsQueries?,
@@ -34,7 +28,6 @@ object NavigationOps {
         launch = launch,
     )
 
-    /** Points [navigation] at the baked grid [guid]: one undoable edit, which marks its scene changed. */
     fun setNavData(session: EditorSession, navigation: NavigationComponent, guid: String) {
         session.execute(SetComponentFieldCommand(navigation, NavBakes.NAV_DATA, guid))
     }
@@ -89,7 +82,6 @@ object NavigationOps {
 
     val all: List<Operation<*>> = listOf(bake)
 
-    /** Starts [owner]'s bake and serves its physics queries on this thread until it ends. */
     fun bakeNow(bakes: NavBakes, scene: Scene, owner: GameObject, timeoutMillis: Long = BAKE_TIMEOUT_MILLIS): NavBakes.Outcome? {
         val navigation = owner.getComponent<NavigationComponent>() ?: return null
         if (!bakes.start(scene, owner)) throw OpFailure("Navigation bake of '${pathOf(owner)}' could not start")
@@ -101,7 +93,6 @@ object NavigationOps {
         return bakes.outcome(navigation)
     }
 
-    /** Every enabled Navigation of [scene], depth first. */
     fun navigationOwners(scene: Scene): List<GameObject> {
         val found = ArrayList<GameObject>()
         fun walk(go: GameObject) {
@@ -112,10 +103,8 @@ object NavigationOps {
         return found
     }
 
-    /** [go]'s `Parent/Child` path from its scene, as `--entity` takes it. */
     private fun pathOf(go: GameObject): String =
         generateSequence(go) { it.parent }.takeWhile { it !is Scene }.map { it.name }.toList().asReversed().joinToString("/")
 
-    /** A bake that has not ended after this is cancelled (ms). */
     const val BAKE_TIMEOUT_MILLIS = 10 * 60 * 1000L
 }
