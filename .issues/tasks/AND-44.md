@@ -1,6 +1,6 @@
 id: AND-44
 title: Attach the saved settings before the first scene loads in the Android player
-status: doing
+status: done
 priority: P3
 assignee: skate-android
 deps: 
