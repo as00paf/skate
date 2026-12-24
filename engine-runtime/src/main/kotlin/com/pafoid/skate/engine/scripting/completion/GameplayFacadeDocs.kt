@@ -41,9 +41,14 @@ internal val GAMEPLAY_FACADE_DOCS = mapOf(
     "ScriptFollowCamera.fov" to
         "Vertical field of view (degrees, 1 to 170) before speedFov; one the player picked in the options widens " +
         "or narrows by as much.",
+    "ScriptFollowCamera.currentFov" to
+        "Vertical field of view (degrees) the camera has now: fov with speedFov's widening and the player's " +
+        "choice; read-only.",
     "ScriptFollowCamera.yawOffset" to
         "Degrees the camera is turned round its target, + to the right: 180 looks back, 0 is its usual place.",
-    "ScriptFollowCamera.speedFov" to "Degrees the view widens by when the target moves at speedFovAt; 0 = off.",
+    "ScriptFollowCamera.speedFov" to
+        "Degrees the view widens by when the target's body moves at speedFovAt; 0 = off. A target moved by " +
+        "position widens nothing.",
     "ScriptFollowCamera.speedFovAt" to "Target speed (m/s) at which the whole speedFov is reached.",
     "ScriptFollowCamera.lookAhead" to
         "The view turns into a corner, to where the target heads in this many seconds; 0 = off.",
