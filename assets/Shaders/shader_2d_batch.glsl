@@ -46,9 +46,11 @@ void main()
         vec4 texel = texture(uTextures[id], fTexCoords);
         // World sprites carry encoded entity ids (>= 1) and UI quads 0; only the negative SDF marker selects this path
         if (fEntityId < -0.5) {
-            // SDF glyph: the atlas alpha is a distance field with the edge at 0.5; antialias over one screen pixel
-            float w = max(fwidth(texel.a) * 0.75, 0.0001);
-            color = vec4(fColor.rgb, fColor.a * smoothstep(0.5 - w, 0.5 + w, texel.a));
+            // SDF glyph: the marker holds the distance drawn as the edge, 0.5 on the letter's own outline and less for
+            // a grown letter; antialias over one screen pixel, never down to the empty part of the cell
+            float edge = -1.5 - fEntityId;
+            float w = min(max(fwidth(texel.a) * 0.75, 0.0001), edge);
+            color = vec4(fColor.rgb, fColor.a * smoothstep(edge - w, edge + w, texel.a));
         } else {
             color = fColor * texel;
         }

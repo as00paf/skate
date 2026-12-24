@@ -53,14 +53,17 @@ It draws on top of the game camera's view, in the exported game and in editor Pl
 - `{action:<id>}` in a text is the action's current key or button, by the device in use and after a rebind:
   `hint.jump=Press {action:jump}` reads "Press Space" or "Press A". An unknown id stays as written.
 - `fontPath` takes a font asset (`Assets/Fonts/...`, `engine:Fonts/...`); `asset.setFontImport` sets how it imports.
+- Text over a changing background takes an outline (`outlineWidth`, `outlineColor`) or a drop shadow (`shadowX`,
+  `shadowY`, `shadowColor`), never dark copies of the element. The outline stops at about a tenth of `fontSize`.
 
 ## Making UI react
 
-From a script (skate-scripting), a text element is a `ScriptUiText`: set its `key`, `args`, `color` and `visible`. Any
-element or canvas is a `ScriptUiElement` (`getComponent("UiElement")` in Lua and TypeScript): `visible` shows or hides
-it with everything below it (a hidden panel's buttons cannot be clicked or focused), `interactable` greys it out,
-`focused` tells whether it has the focus and `focus()` gives it the focus. A message shown later (a win text) starts
-hidden: set `visible` to false in the scene and to true from the script, so it does not cover the edit view.
+From a script (skate-scripting), a text element is a `ScriptUiText`: set its `key`, `args`, `color`, `visible` and the
+outline and shadow fields above. Any element or canvas is a `ScriptUiElement` (`getComponent("UiElement")` in Lua and
+TypeScript): `visible` shows or hides it with everything below it (a hidden panel's buttons cannot be clicked or
+focused), `interactable` greys it out, `focused` tells whether it has the focus and `focus()` gives it the focus. A
+message shown later (a win text) starts hidden: set `visible` to false in the scene and to true from the script, so it
+does not cover the edit view.
 
 ```kotlin
 fun text(ctx: ScriptContext, name: String) = ctx.scene.find(name)?.getComponent(ScriptUiText::class)

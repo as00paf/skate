@@ -110,6 +110,7 @@ object ShowcaseLayout {
     private const val SYSTEMS_AUDIO_ROW = 43f
     private const val SYSTEMS_WIDE_X = 3f
     private const val SYSTEMS_NETCODE_X = 24f
+    private const val SYSTEMS_SKILLS_X = 29.5f
 
     private const val ZONE_COLUMN = 20f
     private const val RENDERING_ROW = 18f
@@ -160,6 +161,7 @@ object ShowcaseLayout {
         SYSTEMS.place(
             "audio", SYSTEMS_WIDE_X, SYSTEMS_AUDIO_ROW, STANDARD, Footprint(-7f, AUDIO_PUDDLE_SLOT.maxX, -6f, 6f),
         ),
+        SYSTEMS.place(ShowcaseSkills.AREA, SYSTEMS_SKILLS_X, SYSTEMS_AUDIO_ROW, Vector3f(3.5f, 0f, 2f)),
         CHARACTERS.place("animation", 0f, 0f, SMALL, Footprint(-4.5f, 11.8f, -5f, 7.4f)),
         CHARACTERS.place("ai", CHARACTERS_AI_X, CHARACTERS_AI_Z, Vector3f(4.5f, 0f, 2.3f)),
         CHARACTERS.place("prefabs", CHARACTERS_LANE_X, CHARACTERS_PREFABS_ROW, Vector3f(15f, 0f, 5f)),

@@ -35,7 +35,7 @@ class UiBatch internal constructor() {
 }
 
 /**
- * Vertices use the 2D batch layout; entityId is [SDF_MODE] for SDF glyphs. Recording a frame like the previous one
+ * Vertices use the 2D batch layout; entityId is an [sdfMode] for SDF glyphs. Recording a frame like the previous one
  * allocates nothing.
  */
 class UiDrawList {
@@ -84,17 +84,18 @@ class UiDrawList {
         scissors.removeAt(scissors.size - 1)
     }
 
+    /** [mode] is 0 for a plain or textured quad and an [sdfMode] for a distance-field glyph. */
+    @Suppress("LongParameterList")
     fun drawQuad(
         x: Float, y: Float, w: Float, h: Float,
         r: Float = 1f, g: Float = 1f, b: Float = 1f, a: Float = 1f,
         texture: Texture? = null,
         u0: Float = 0f, v0: Float = 0f, u1: Float = 1f, v1: Float = 1f,
-        sdf: Boolean = false,
+        mode: Float = 0f,
     ) {
         if (w <= 0f || h <= 0f || currentScissor?.hides(x, y, x + w, y + h) == true) return
         var o = addQuad(texture)
         val texId = if (texture != null) 0f else -1f
-        val mode = if (sdf) SDF_MODE else 0f
         o = vertex(o, x, y, r, g, b, a, u0, v0, texId, mode)
         o = vertex(o, x + w, y, r, g, b, a, u1, v0, texId, mode)
         o = vertex(o, x + w, y + h, r, g, b, a, u1, v1, texId, mode)
@@ -139,12 +140,14 @@ class UiDrawList {
         r: Float = 1f, g: Float = 1f, b: Float = 1f, a: Float = 1f,
     ) = drawQuad(x, y, w, h, r, g, b, a, texture, u0, v0, u1, v1)
 
-    /** The atlas alpha is a signed distance field. */
+    /** The atlas alpha is a signed distance field; the glyph is filled where it is above [edge] ([sdfMode]). */
+    @Suppress("LongParameterList")
     fun drawSdfGlyph(
         texture: Texture, x: Float, y: Float, w: Float, h: Float,
         u0: Float, v0: Float, u1: Float, v1: Float,
         r: Float = 1f, g: Float = 1f, b: Float = 1f, a: Float = 1f,
-    ) = drawQuad(x, y, w, h, r, g, b, a, texture, u0, v0, u1, v1, sdf = true)
+        edge: Float = SDF_EDGE,
+    ) = drawQuad(x, y, w, h, r, g, b, a, texture, u0, v0, u1, v1, sdfMode(edge))
 
     /**
      * Corners keep their texel size times [scale] (shrunk uniformly if the panel is smaller than the borders); edges
@@ -192,6 +195,15 @@ class UiDrawList {
          * always >= 1, so world sprites never match it.
          */
         const val SDF_MODE = -2f
+
+        /** Atlas value on a letter's own outline. */
+        const val SDF_EDGE = 0.5f
+
+        /**
+         * The marker of a glyph filled where the atlas is above [edge]: [SDF_MODE] for [SDF_EDGE], and for a letter
+         * grown outwards a lower edge, above 0.
+         */
+        fun sdfMode(edge: Float): Float = SDF_MODE + SDF_EDGE - edge
 
         /** Borders shrink proportionally when they do not fit. */
         fun nineSliceAxis(total: Float, start: Float, end: Float): FloatArray = nineSliceAxis(total, start, end, FloatArray(4))

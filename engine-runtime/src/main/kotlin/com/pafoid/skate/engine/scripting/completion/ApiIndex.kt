@@ -269,7 +269,15 @@ internal object Docs {
         "ScriptMaterial.emissive" to "Emissive color, RGB (black = no glow); reads a copy, assign to change it.",
         "ScriptUiText.key" to "String-table key of the text shown, translated in the current language.",
         "ScriptUiText.args" to "Values filling the key's format placeholders, in order.",
-        "ScriptUiText.color" to "Text color, RGBA in [0, 1]; reads a copy, assign to change it.",
+        "ScriptUiText.color" to "Text color, RGBA in [0, 1]; its alpha fades the outline and shadow; reads a copy, " +
+            "assign to change it.",
+        "ScriptUiText.outlineColor" to "Color of the edge around the letters, RGBA; reads a copy, assign to change it.",
+        "ScriptUiText.outlineWidth" to "Width of the edge in canvas units, up to about a tenth of the font size; " +
+            "0 = none.",
+        "ScriptUiText.shadowColor" to "Color of the drop shadow, RGBA; reads a copy, assign to change it.",
+        "ScriptUiText.shadowX" to "Shadow offset to the right in canvas units; no shadow while shadowX and " +
+            "shadowY are 0.",
+        "ScriptUiText.shadowY" to "Shadow offset down in canvas units.",
         "ScriptUiText.visible" to "Whether the UI element is shown.",
         "ScriptWorldText.key" to "String-table key of the text, translated in the current language; empty shows text.",
         "ScriptWorldText.args" to "Values filling the key's placeholders; an @some.key arg is that key's text.",
