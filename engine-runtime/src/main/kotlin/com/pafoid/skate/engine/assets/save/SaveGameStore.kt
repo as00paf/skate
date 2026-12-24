@@ -2,6 +2,9 @@ package com.pafoid.skate.engine.assets.save
 
 import com.pafoid.skate.engine.BuildConfig
 import com.pafoid.skate.engine.assets.serialization.writeAtomically
+import com.pafoid.skate.engine.assets.video.gameFolderName
+import com.pafoid.skate.engine.utils.Hashing
+import com.pafoid.skate.engine.utils.isValidFolderName
 import java.io.File
 
 /** [directory] is a user data folder, never the pack. Writes are atomic. */
@@ -28,7 +31,19 @@ const val SAVE_EXTENSION = "sksave"
 
 private val SLOT_NAME = Regex("[A-Za-z0-9_-]{1,64}")
 
-/** `%APPDATA%\<game>\Saves` on Windows, else `~/.<game>/saves`. */
+/**
+ * `%APPDATA%\<game>\Saves` on Windows, else `~/.<game>/saves`. A [gameName] that cannot name a Windows folder gets a
+ * readable one that ends in a hash of the name, so two such games never share their saves.
+ */
 fun defaultSaveDirectory(gameName: String, env: (String) -> String? = System::getenv): File =
-    env("APPDATA")?.takeIf { it.isNotBlank() }?.let { File(it, "$gameName${File.separator}Saves") }
+    env("APPDATA")?.takeIf { it.isNotBlank() }?.let { File(it, "${windowsFolderName(gameName)}${File.separator}Saves") }
         ?: File(System.getProperty("user.home"), ".$gameName${File.separator}saves")
+
+private fun windowsFolderName(gameName: String): String =
+    if (isValidFolderName(gameName)) {
+        gameName
+    } else {
+        "${gameFolderName(gameName)}-${Hashing.sha256(gameName).take(FOLDER_HASH_LENGTH)}"
+    }
+
+private const val FOLDER_HASH_LENGTH = 8

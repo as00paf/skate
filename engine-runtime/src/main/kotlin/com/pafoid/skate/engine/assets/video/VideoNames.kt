@@ -1,5 +1,7 @@
 package com.pafoid.skate.engine.assets.video
 
+import com.pafoid.skate.engine.utils.FORBIDDEN_NAME_CHARACTERS
+import com.pafoid.skate.engine.utils.isWindowsDeviceName
 import java.text.Normalizer
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -17,7 +19,7 @@ fun gameFolderName(gameName: String): String {
         .dropLastWhile { it.isHighSurrogate() || it == ' ' || it == '.' }
     return when {
         name.isEmpty() -> UNNAMED_GAME
-        WINDOWS_DEVICE.matches(name.substringBefore('.').trimEnd()) -> "_$name"
+        isWindowsDeviceName(name) -> "_$name"
         else -> name
     }
 }
@@ -56,10 +58,9 @@ internal val VIDEO_EXTENSION = Regex("[a-z0-9]{1,8}")
 private const val UNNAMED_GAME = "Game"
 private const val MAX_FOLDER_LENGTH = 64
 private const val MAX_SLUG_LENGTH = 40
-private val FORBIDDEN = "<>:\"/\\|?*".map { it.code }.toSet()
+private val FORBIDDEN = FORBIDDEN_NAME_CHARACTERS.map { it.code }.toSet()
 private val SPACES = Regex("\\s+")
 private val ACCENTS = Regex("\\p{M}+")
 private val NOT_SLUG = Regex("[^a-z0-9]+")
-private val WINDOWS_DEVICE = Regex("CON|PRN|AUX|NUL|CONIN\\$|CONOUT\\$|(COM|LPT)[0-9¹²³]", RegexOption.IGNORE_CASE)
 private const val TIMESTAMP_PATTERN = "\\d{4}-\\d\\d-\\d\\d_\\d\\d-\\d\\d-\\d\\d"
 private val TIMESTAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss", Locale.ROOT)
