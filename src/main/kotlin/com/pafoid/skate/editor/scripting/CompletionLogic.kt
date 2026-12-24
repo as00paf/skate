@@ -11,6 +11,7 @@ class CompletionSession(private val all: List<Completion>, private val anchor: I
         private set
     var selected = 0
         private set
+    private var filteredBy: String? = null
 
     init { update(text, caret) }
 
@@ -21,6 +22,8 @@ class CompletionSession(private val all: List<Completion>, private val anchor: I
         if (caret < anchor || caret > text.length) { filtered = emptyList(); return false }
         val prefix = prefix(text, caret)
         if (prefix.any { !(it.isLetterOrDigit() || it == '_') }) { filtered = emptyList(); return false }
+        if (prefix == filteredBy) return filtered.isNotEmpty()
+        filteredBy = prefix
         filtered = filter(all, prefix)
         selected = 0
         return filtered.isNotEmpty()
