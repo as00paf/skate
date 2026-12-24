@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.audio.WeaponSounds
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.project.Project
@@ -139,7 +140,7 @@ class SampleExportTest {
         is JsonObject -> element.flatMap { (key, value) -> if (key in AssetPaths.PATH_KEYS) strings(value) else references(value) }
         is JsonArray -> element.flatMap(::references)
         else -> emptyList()
-    }.filter { it.isNotBlank() }.distinct()
+    }.filter { it.isNotBlank() && !WeaponSounds.isMuted(it) }.distinct()
 
     private fun withTempDir(block: (File) -> Unit) {
         val dir = Files.createTempDirectory("skate-sample-export").toFile()

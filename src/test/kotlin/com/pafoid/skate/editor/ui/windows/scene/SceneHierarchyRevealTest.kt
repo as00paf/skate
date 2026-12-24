@@ -83,6 +83,52 @@ class SceneHierarchyRevealTest {
         assertEquals("rai", window.searchQuery.get(), "a search that shows the row is kept")
     }
 
+    private fun search(text: String) {
+        window.searchQuery.set(text)
+        frames()
+    }
+
+    @Test
+    fun Search_FindsAnObjectUnderACollapsedParent_AndClearingItRestoresTheTree() {
+        val before = window.drawnRowsLastFrame
+        assertFalse(ramp in before, "Park is collapsed")
+
+        search("rail")
+        assertEquals(listOf(park, ramp, rail), window.drawnRowsLastFrame)
+
+        search("")
+        assertEquals(before, window.drawnRowsLastFrame)
+
+        window.expandAll(scene)
+        frames()
+        window.collapseAll(scene)
+        frames()
+        assertEquals(before, window.drawnRowsLastFrame)
+    }
+
+    @Test
+    fun Search_KeepsTheParentsThatWereOpen_AndClosesOnlyTheOthers() {
+        scene.selectedGameObject = ramp
+        window.revealSelected(scene)
+        frames()
+        val before = window.drawnRowsLastFrame
+        assertTrue(ramp in before && rail !in before, "Park is open and Ramp is collapsed: $before")
+
+        search("rail")
+        assertEquals(listOf(park, ramp, rail), window.drawnRowsLastFrame)
+        search("ra")
+        search("no such object")
+        search("")
+        assertEquals(before, window.drawnRowsLastFrame)
+    }
+
+    @Test
+    fun ExpandAll_OpensEveryLevel() {
+        window.expandAll(scene)
+        frames()
+        assertEquals(rows + listOf(park, ramp, rail), window.drawnRowsLastFrame)
+    }
+
     @Test
     fun ShowSelected_HasNoRowForRuntimeOnlyOrOtherScenes() {
         val scatter = GameObject("Scatter").apply { isRuntimeOnly = true }

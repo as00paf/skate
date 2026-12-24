@@ -1,7 +1,6 @@
 package com.pafoid.skate.editor.scripting.code
 
 import com.pafoid.skate.engine.core.Engine
-import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.scripting.host.ScriptError
 import com.pafoid.skate.engine.scripting.modules.CODE_DIR
 import com.pafoid.skate.engine.scripting.modules.CodeCompileResult
@@ -17,16 +16,13 @@ import java.util.concurrent.Executors
  *
  * - [open] (project open) compiles `Code/` and starts the watcher; every change compiles again after the debounce.
  *   Compiles run on [compileExecutor], never on the UI thread (rule 10).
- * - [update] (once per frame, main thread) swaps a finished compile in with [ProjectModuleHost.apply] over [scenes].
- *   When the swap replaced module components, [onReplaced] drops the undo history: its entries hold old instances.
+ * - [update] (once per frame, main thread) swaps a finished compile in with [ProjectModuleHost.apply], then
+ *   [CodeModuleEditor.dropOldSteps] drops the undo steps that hold objects of the replaced code.
  * - [startPlay] and [stopPlay] follow Play: module systems run only in Play.
- * - Every change of the state or the error list goes to [onState] on the main thread.
+ * - Every change of the state or the error list goes to [CodeModuleEditor.onState] on the main thread.
  */
 class CodeModuleService(
-    private val scenes: () -> List<Scene>,
-    private val onState: (CodeState) -> Unit,
-    private val onReplaced: (Int) -> Unit,
-    private val log: (String, isError: Boolean) -> Unit,
+    private val editor: CodeModuleEditor,
     private val hostFactory: (projectDir: File, onError: (ScriptError) -> Unit) -> ProjectModuleHost,
     private val compileExecutor: Executor = defaultExecutor(),
     private val watch: Boolean = true,
@@ -112,12 +108,12 @@ class CodeModuleService(
 
     private fun apply(target: ProjectModuleHost, result: CodeCompileResult) {
         runtimeErrors.clear()
-        val loaded = target.apply(result, scenes())
+        val loaded = target.apply(result, editor.scenes())
         val errors = drain()
-        errors.forEach { log(describe(it), true) }
+        errors.forEach { editor.log(describe(it), true) }
         val next = when (loaded) {
             is LoadResult.Loaded -> {
-                log("$CODE_DIR/ loaded: ${loaded.entry}", false)
+                editor.log("$CODE_DIR/ loaded: ${loaded.entry}", false)
                 replaced(loaded.replaced)
                 CodeState(CodeState.Status.READY, errors, loaded.entry)
             }
@@ -134,15 +130,15 @@ class CodeModuleService(
     }
 
     private fun replaced(count: Int) {
-        if (count <= 0) return
-        log("$CODE_DIR/ reloaded: $count component(s) now use the new code; the undo history was cleared", false)
-        onReplaced(count)
+        if (count > 0) editor.log("$CODE_DIR/ reloaded: $count component(s) now use the new code", false)
+        val dropped = editor.dropOldSteps()
+        if (dropped > 0) editor.log("$dropped undo step(s) that used the previous code were dropped", false)
     }
 
     private fun drainRuntimeErrors() {
         val errors = drain()
         if (errors.isEmpty()) return
-        errors.forEach { log(describe(it), true) }
+        errors.forEach { editor.log(describe(it), true) }
         setState(state.copy(errors = (state.errors + errors).distinct()))
     }
 
@@ -160,7 +156,7 @@ class CodeModuleService(
     private fun setState(next: CodeState) {
         if (next == state) return
         state = next
-        onState(next)
+        editor.onState(next)
     }
 
     companion object {

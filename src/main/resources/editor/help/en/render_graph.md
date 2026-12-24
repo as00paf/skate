@@ -25,6 +25,8 @@ The window draws the passes as boxes linked by the **resources** (images and buf
 5. Drag with the middle or right mouse button to pan, use the wheel to zoom, and click **Fit** to see the whole graph. **1:1** shows it at its real size.
 6. Click a resource to highlight the passes linked to it.
 
+A pass marked **Skipped** is ticked but does not run, because nothing in the frame needs what it writes. When passes declare their resources wrongly, a red **Problems in the render graph** list above the boxes names each pass to fix.
+
 If clicking objects in the viewport stops working, check that **Picking** is on.
 
 ## Related windows
