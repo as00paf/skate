@@ -17,6 +17,8 @@ class UnsavedAssetsModal(
 
     override val wantsOpen: Boolean get() = guard.pending != null
 
+    override val priority = ModalPriority.UNSAVED
+
     override fun content() {
         val target = guard.pending ?: return ImGui.closeCurrentPopup()
         ImGui.pushTextWrapPos(ImGui.getFontSize() * 30f)

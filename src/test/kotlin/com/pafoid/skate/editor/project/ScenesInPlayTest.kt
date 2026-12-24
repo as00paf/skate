@@ -5,6 +5,7 @@ import com.pafoid.skate.editor.operations.OpResult
 import com.pafoid.skate.editor.operations.SceneOps
 import com.pafoid.skate.editor.operations.headlessEditorSession
 import com.pafoid.skate.editor.systems.CloseGuard
+import com.pafoid.skate.editor.systems.CloseTarget
 import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.systems.PlayMode
 import com.pafoid.skate.editor.systems.UnsavedAssetRegistry
@@ -30,6 +31,7 @@ import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
@@ -39,6 +41,8 @@ import kotlin.io.path.createTempDirectory
 
 class ScenesInPlayTest {
     enum class Verb { RENAME, DELETE, SAVE, SAVE_AS, DUPLICATE, TEST_FLAG, CREATE, MOVE_FILE, RENAME_FILE, DELETE_FILE }
+
+    enum class Closing { CLOSE_PROJECT, OPEN_PROJECT, NEW_PROJECT, QUIT }
 
     private val dir = createTempDirectory("skate-scenes-in-play").toFile().absoluteFile.normalize()
     private val settings = NewProjectSettings(template = EmptyTemplate.ID, copyEngineDefaults = false)
@@ -67,6 +71,7 @@ class ScenesInPlayTest {
     ).also { it.start() }
     private val play = PlayModeHandler(session.engine, session.undoRedo).also { it.init() }
     private val file: File
+    private var quit = false
 
     init {
         EditorViews.play = play
@@ -162,6 +167,53 @@ class ScenesInPlayTest {
         assertTrue("EditedBeforePlay" in file.readText())
     }
 
+    private fun requestInPlay(way: Closing) {
+        val other = ProjectCreator(Serializer())
+            .create("Other", dir, settings, PrefabsGenerator(Engine(), loadAssets = false))
+            .getOrThrow().getProjectFile()
+        startPlay()
+        when (way) {
+            Closing.CLOSE_PROJECT -> EditorViews.project.closeProject()
+            Closing.OPEN_PROJECT -> EditorViews.project.open(other.path)
+            Closing.NEW_PROJECT -> EditorViews.project.create(NewProject("Next", dir.path, settings))
+            Closing.QUIT -> editorGuard.request(CloseTarget.EDITOR) { quit = true }
+        }
+        play.update()
+        assertEquals(listOf("MainScene"), editorGuard.unsaved().map { it.name })
+    }
+
+    private fun awaitClosed(way: Closing) {
+        fun closed() = if (way == Closing.QUIT) quit else scenes.openScenes.none { it.sourceFile == file }
+        val deadline = System.nanoTime() + TIMEOUT_NANOS
+        while (!closed() && System.nanoTime() < deadline) {
+            session.engine.jobSystem.update()
+            Thread.sleep(5)
+        }
+        assertTrue(closed())
+        scenes.flushSaves()
+    }
+
+    @ParameterizedTest
+    @EnumSource
+    fun DiscardDuringPlay_LeavesTheFileAsItWas(way: Closing) {
+        scenes.flushSaves()
+        val before = file.readText()
+        requestInPlay(way)
+        editorGuard.discard()
+        awaitClosed(way)
+        assertEquals(before, file.readText())
+    }
+
+    @ParameterizedTest
+    @EnumSource
+    fun SaveAllDuringPlay_WritesTheEditedScene(way: Closing) {
+        requestInPlay(way)
+        editorGuard.saveAll()
+        awaitClosed(way)
+        assertTrue("EditedBeforePlay" in file.readText())
+        assertFalse("SpawnedInPlay" in file.readText())
+    }
+
     @Test
     fun APrefabTab_IsStillThePrefab_AfterPlayAndStop() {
         val prefab = File(dir, "Crate.prefab")
@@ -172,5 +224,9 @@ class ScenesInPlayTest {
 
         val restored = scenes.openScenes.single { it.name == "Crate" }
         assertEquals(prefab, restored.prefabSource?.file)
+    }
+
+    private companion object {
+        const val TIMEOUT_NANOS = 60_000_000_000L
     }
 }
