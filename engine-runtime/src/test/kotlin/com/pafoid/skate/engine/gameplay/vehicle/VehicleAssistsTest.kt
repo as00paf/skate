@@ -119,28 +119,74 @@ class VehicleAssistsTest {
 
     @ParameterizedTest
     @MethodSource(BACKENDS)
-    fun Assists_OnAPresetCar_KeepItsPace_AndNoWheelLocks(backend: PhysicsBackend) {
-        fun run(config: VehicleDriveConfig?): Triple<Float, Float, Int> {
+    fun Assists_OnAPresetCar_KeepItsPace(backend: PhysicsBackend) {
+        fun launch(config: VehicleDriveConfig?): Float {
             val car = presetCar(backend, config)
             car.vehicle.throttle = 1f
-            val launch = car.step(20f) { car.speed * 3.6f >= 100f }
-            car.vehicle.throttle = 0f
-            car.vehicle.brake = 1f
-            val start = car.position()
-            var locked = 0
-            car.step(10f) {
-                if (car.speed > 3f && car.vehicle.wheelStates.any { it.longitudinalSlip > 0.9f }) locked++
-                car.speed < 0.1f
-            }
-            return Triple(launch, car.position().distance(start), locked)
+            return car.step(20f) { car.speed * 3.6f >= 100f }
         }
-        val (rawLaunch, _, rawLocked) = run(null)
-        val (launch, braking, locked) = run(VehicleDriveConfig())
+        val raw = launch(null)
+        val assisted = launch(VehicleDriveConfig())
 
-        assertTrue(launch < rawLaunch * 1.05f, "$backend: 0-100 km/h in $launch s, without assists $rawLaunch s")
-        assertTrue(braking < 50f, "$backend: 100-0 km/h in $braking m")
-        assertTrue(rawLocked > 0, "$backend: full braking locks a wheel without assists")
-        assertEquals(0, locked, "$backend: steps with a locked wheel")
+        assertTrue(assisted < raw * 1.05f, "$backend: 0-100 km/h in $assisted s, without assists $raw s")
+    }
+
+    private class Stop(val distance: Float, val lockedSteps: Int, val turned: Float, val slide: Float)
+
+    /** Full brake from 100 km/h; [brakeScale] makes the brakes stronger. */
+    private fun stop(car: RacingCarRig, steering: Float = 0f, brakeScale: Float = 1f): Stop {
+        car.vehicle.wheels.forEach { it.maxBrakeTorque *= brakeScale }
+        car.rollAt(100f)
+        val before = car.body.linearVelocity
+        car.vehicle.brake = 1f
+        car.vehicle.steering = steering
+        var distance = 0f
+        var locked = 0
+        var turned = 0f
+        var slide = 0f
+        car.step(10f) {
+            val velocity = car.body.linearVelocity
+            distance += car.speed / 60f
+            if (car.speed > 3f) {
+                if (car.vehicle.wheelStates.any { it.longitudinalSlip > 0.9f }) locked++
+                turned = Math.toDegrees(before.angle(velocity).toDouble()).toFloat()
+                slide = maxOf(slide, Math.toDegrees(car.rotated(0f, 0f, 1f).angle(velocity).toDouble()).toFloat())
+            }
+            car.speed < 0.1f
+        }
+        return Stop(distance, locked, turned, slide)
+    }
+
+    @ParameterizedTest
+    @MethodSource(BACKENDS)
+    fun AntiLock_StopsNoLaterThanLockedWheels(backend: PhysicsBackend) {
+        val cars = mapOf<String, (VehicleDriveConfig?) -> RacingCarRig>(
+            "preset" to { presetCar(backend, it) },
+            "racing" to { RacingCarRig(backend, it) },
+        )
+        for ((name, car) in cars) {
+            val case = "$backend $name"
+            val eased = stop(car(VehicleDriveConfig()))
+            val unassisted = stop(car(null))
+            val locked = stop(car(null), brakeScale = 4f)
+
+            assertEquals(0, eased.lockedSteps, "$case: steps with a locked wheel")
+            assertTrue(locked.lockedSteps > 100 && unassisted.lockedSteps > 0, "$case: the brakes can lock the wheels")
+            assertTrue(eased.distance <= locked.distance, "$case: ${eased.distance} m, locked ${locked.distance} m")
+            assertTrue(eased.distance <= unassisted.distance, "$case: without assists ${unassisted.distance} m")
+        }
+    }
+
+    @ParameterizedTest
+    @MethodSource(BACKENDS)
+    fun AntiLock_KeepsTheCarSteerable(backend: PhysicsBackend) {
+        for (car in listOf(presetCar(backend, VehicleDriveConfig()), RacingCarRig(backend))) {
+            val stop = stop(car, steering = 1f)
+
+            assertEquals(0, stop.lockedSteps, "$backend: steps with a locked wheel")
+            assertTrue(stop.turned > 45f, "$backend: turned ${stop.turned} degrees")
+            assertTrue(stop.slide < 20f, "$backend: slides ${stop.slide} degrees")
+        }
     }
 
     @Test

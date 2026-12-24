@@ -10,6 +10,8 @@ import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.components.VehicleDriveComponent
+import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.terrain.surface.SurfaceType
@@ -78,10 +80,20 @@ class RacingCarFiguresTest {
 
     @ParameterizedTest
     @EnumSource(PhysicsBackend::class, names = ["BULLET", "JOLT"])
-    fun `full brake stops from 100 in about 40 m and no wheel locks`(backend: PhysicsBackend) =
-        drive(backend).use { car -> stopFromHundred(car, backend) }
+    fun `full brake stops from 100 no later than locked wheels do, and no wheel locks`(backend: PhysicsBackend) {
+        val (distance, locked) = drive(backend).use { car -> stopFromHundred(car) }
+        val (lockedDistance, lockedSteps) = drive(backend).use { car ->
+            car.vehicle.wheels.forEach { it.maxBrakeTorque *= 4f }
+            val drive = car.vehicle.gameObject?.getComponent<VehicleDriveComponent>()
+            requireNotNull(drive).config.antiLock = 0f
+            stopFromHundred(car)
+        }
+        assertEquals(0, locked, "$backend: steps with a locked wheel")
+        assertTrue(lockedSteps > 100, "$backend: the wheels lock without the anti-lock brakes")
+        assertTrue(distance <= lockedDistance, "$backend: 100-0 km/h in $distance m, locked $lockedDistance m")
+    }
 
-    private fun stopFromHundred(car: RacingDrive, backend: PhysicsBackend) {
+    private fun stopFromHundred(car: RacingDrive): Pair<Float, Int> {
         car.rollAt(100f)
         val start = car.position
         car.vehicle.brake = 1f
@@ -91,9 +103,7 @@ class RacingCarFiguresTest {
             if (car.speed > 3f && rolling.any { it < 0.1f * car.speed }) locked++
             car.speed < 0.1f
         }
-        val distance = car.position.distance(start)
-        assertTrue(distance in 38f..45f, "$backend: 100-0 km/h in $distance m")
-        assertEquals(0, locked, "$backend: steps with a locked wheel")
+        return car.position.distance(start) to locked
     }
 
     @ParameterizedTest

@@ -117,6 +117,6 @@ internal fun racingVehicle(): VehicleComponent = VehicleComponent(
         wheel.suspensionDampingRatio = 0.7f
         wheel.inertia = 1.4f
         wheel.longitudinalFriction[0].y = 1.1f
-        wheel.maxBrakeTorque = if (i < 2) 1900f else 700f
+        wheel.maxBrakeTorque = if (i < 2) 2500f else 900f
     }
 }
