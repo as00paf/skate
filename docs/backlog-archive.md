@@ -991,6 +991,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/GPL-97.md (approved by the lead 2026-12-23 with all seven recommendations) slice 97c.
   - Done when: a pack test finds game.skills.
   - Deps: GPL-118
+- [x] **AST-113** `P2` Two skate runs at once on one project log an ERROR for the import index
+  - Do: from CB-9: 'JobSystem error ... .skate/cache/import/index.json ... being used by another process', now and then with three dry runs at once (python3 Tools/ride_test.py in crashbang). Write the index atomically and retry or skip when another process holds it.
+  - Done when: ten rounds of three parallel runs log no ERROR and the index stays valid.
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -1304,6 +1307,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **ECS-89** `P2` A prefab's layer change does not reach its instances
   - Do: from EDT-288 (d039a902a fixed the tag the same way): PrefabService.update does not copy layer to a rebuilt instance, so a prefab's layer change, or a reverted layer override, does not reach it. Check every other GameObject field for the same gap.
   - Done when: tests change and revert the layer of a prefab and see it on its instances.
+- [x] **ECS-87** `P2` Skills 97f: attackDamage and maxHealth stats drive combat
+  - Do: docs/design/GPL-97.md (approved by the lead 2026-12-23 with all seven recommendations) slice 97f.
+  - Done when: attackDamage scales melee, hitscan and projectile hits; maxHealth keeps the health fraction; results without the stats are unchanged.
+  - Deps: GPL-120, GPL-126
 
 ## Physics — `PHY` (`skate-physics`)
 
@@ -1661,6 +1668,16 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: from SMP-55: a ClothComponent on its own simulates but no mesh is drawn, so the showcase flag had to be an item worn by its pole. Draw a mesh for a plain flag or banner made of a ClothComponent only (skate-render for the draw side if needed).
   - Done when: adding a Cloth component to an empty object in the editor shows a cloth that moves in Play, with a test.
   - From EDT-275: no renderer uses a plain ClothComponent; the editor overlay shows its particles, the inspector and help say it draws nothing: remove those notes when it does. Drawing is render work: give the task to skate-render.
+- [x] **PHY-93** `P2` Racing 102d: per-surface grip on meshes
+  - Do: docs/design/GPL-102.md (approved; human 2026-12-23: arcade with weight, Quaternius Cars with Modular Streets, generated engine loops now, one 900 to 1200 m circuit replaces the small one) slice 102d; opt-in per vehicle.
+  - Done when: from 80 km/h off throttle gravel stops the car in under half the asphalt distance; grass corners at 50 to 70% of asphalt g; other scenes unchanged.
+  - Lead: also check WheelState.longitudinalSlip on Bullet (AUD-41): it often read 0 while a wheel span 8 m/s faster than the ground, where Jolt read about 0.4.
+  - Deps: PHY-92
+- [x] **PHY-98** `P1` Skater, board and Marble Run misbehave after the fix for bodies locked to yaw
+  - Do: PR #287 (round 68r) fails in CI: WarehouseWallsTest (skater on foot and on the board pass the hall's north wall by a few cm, z 24.05 to 24.07; the skater tilts or rises 0.148 at the door's threshold) and MarbleRunPlayTest (the bot gets 8 of 9 gems). Suspect: d75fd1519 removed the lock that bodies had once they were in the world; whatever needs it sets it explicitly.
+  - Done when: both classes pass without loosened limits unless the test's expectation is shown to be wrong.
+  - 81d7989ac, e5f14b798 on integration/68r (#287), together with GPL-122.
+  - Deps: SMP-63
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -1960,6 +1977,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: a scene with 12 characters keeps the full requested time, no per-frame allocation, tests green.
   - Lead 2026-12-22: ECS-84 (the replay buffer kept less than 3 s in the showcase with a 4 s setting, seen in AND-39) is probably the same cause: confirm and close it with this task.
   - Deps: GPL-113
+- [x] **ANI-82** `P2` FPS 105k: first-person arms by IK, rifle aim, reload, throw, unarmed set
+  - Do: docs/design/GPL-105.md (approved, read its Decisions first) slice 105k and decision 1: first-person arms hold the gun with arm IK on grip points; gun in hand on the third-person body.
+  - Done when: both hands stay within 2 cm of the grip points through aim, recoil and reload; switching weapon class changes the pose; no weapon plays the unarmed set.
+  - Deps: GPL-130, GPL-129
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -2260,6 +2281,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **INP-40** `P2` Players rebind controls at run time
   - Do: Reported by CB-7 (CrashBang 754decf). ActionMap.rebind and its overrides exist, but a game cannot reach them: give scripts a way to list actions and bindings, listen for the next key or button, rebind, reset, detect a conflict, and keep the player's overrides between runs in the player's settings, not in the project.
   - Done when: a script rebinds an action for keyboard and gamepad, the binding survives a restart, tests green, docs/scripting-api.md updated.
+- [x] **INP-41** `P2` Typing in a game text field does not trigger the game's key actions
+  - Do: from SMP-66 (read in the code, not reproduced): while a UI text input has focus, typed keys still fire action maps (in the Showcase O starts the race, W A S D move the camera). First reproduce it with a test, then hold back key-bound actions while a text field has focus; gamepad actions, Escape and UI navigation keep working; keys held when the focus leaves do not fire.
+  - Done when: a test types O and WASD in the Showcase name field and nothing else happens; after the focus leaves, the keys work again.
 
 ## Gameplay — `GPL` (`skate-gameplay`)
 
@@ -2723,6 +2747,37 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: wood, metal and concrete each give their own preset and texture cell; none on characters.
   - From REN-147: the hole call returns false for dynamic or kinematic owners, but a character without such a body is not recognised, so skip characters here. The first hole of a session loads its shader and texture in that frame: check for a hitch and preload if there is one.
   - Deps: GPL-126, REN-147
+- [x] **GPL-127** `P2` FPS 105c: player death and corpses
+  - Do: docs/design/GPL-105.md (approved, read its Decisions first) slice 105c.
+  - Done when: a dead player moves under 10 cm and fires 0 shots with inputs held; a corpse does not slow a walker; no slide once contact ends.
+  - Deps: PHY-94
+- [x] **GPL-129** `P2` FPS 105g: aim down sights, recoil, first-person shake, look options
+  - Do: docs/design/GPL-105.md (approved, read its Decisions first) slice 105g.
+  - Done when: FOV reaches the weapon's zoom in its aim time and returns; ADS spread is lower; shake fades to 0; a changed option scales the look and survives a restart.
+- [x] **GPL-130** `P2` FPS 105i: weapon classes and throwables
+  - Do: docs/design/GPL-105.md (approved, read its Decisions first) slice 105i.
+  - Done when: fuse within one step; a flash behind the player does not blind; smoke cuts AI sight; fire damages per second and ends; C4 waits for its trigger.
+  - Lead: the flash bang calls ScreenOverlaySystem.whiteOut(strength, seconds) (GUI-66, agents/gameui 5f3546c3e).
+  - Deps: GPL-126
+- [x] **GPL-131** `P2` Explosions show a fireball, flash and smoke
+  - Do: from GPL-130: grenades, rockets, C4 and barrels explode without a fireball. Listen to the Exploded event and spawn a particle burst scaled by the blast radius (flash of light, fireball, smoke, dust at the ground), with a preset a weapon can replace; preload it like the bullet holes (GPL-128).
+  - Done when: a frag, a rocket, C4 and a barrel each show it in the FPS arena; the first explosion of a session causes no hitch; a test counts the bursts per event.
+  - From EDT-289: WeaponDefinition.effects is saved but nothing reads it: use it as the weapon's own explosion preset, or delete it; then remove it from WITHOUT_READER in WeaponRowsTest (agents/editor).
+  - Deps: GPL-130
+- [x] **GPL-132** `P1` FPS arena: rushers stop doing damage in contact; three more arena tests fail after merging SMP-68
+  - Do: from ANI-82, on the merge of SMP-68 with GPL-126 to GPL-130 (7c23fe5ec): FpsArenaGameTest.Idle_ThePlayerLoses: two rushers stand 0.7 m from the player in ATTACK, land about one hit each, then no damage for 25 s (looks like a real bug). FpsArenaDeathTest (Bullet and Jolt): maybe the player runs into the cover block SMP-68 put before the start. FpsArenaThrowablesTest: the flash grenade never whites out the screen. Find each cause; fix the game or the test, and say which.
+  - Done when: the three classes pass on the merged tree and an idle player loses.
+  - Deps: GPL-131
+- [x] **GPL-121** `P2` Racing 102b: VehicleDriveConfig and VehicleDriveModel (assists and tuning)
+  - Do: docs/design/GPL-102.md (approved; human 2026-12-23: arcade with weight, Quaternius Cars with Modular Streets, generated engine loops now, one 900 to 1200 m circuit replaces the small one) slice 102b, engine part only (engine/gameplay/vehicle); the template wiring is its own SMP task.
+  - Done when: the slice's figures (0-100, top speed, braking, cornering g, front slip, launch slip) pass headless on Bullet and Jolt with a car tuned like the Racing one.
+  - From PHY-93: at launch on high grip, wheel speed swings between two values from step to step (about 8 and 15 m/s at 3 m/s): traction control must smooth the slip over a few steps.
+  - Deps: PHY-92
+- [x] **GPL-122** `P2` Racing 102c: hand-brake and throttle drift
+  - Do: docs/design/GPL-102.md (approved; human 2026-12-23: arcade with weight, Quaternius Cars with Modular Streets, generated engine loops now, one 900 to 1200 m circuit replaces the small one) slice 102c.
+  - Done when: hand brake 0.5 s at 80 km/h gives 20 to 40 degrees held 1.5 s under countersteer, straight within 1 s of release, no spin.
+  - Also check that RacingTemplate's follow camera carries GPL-123's values (maxTrail 0.5, speedFov 13, lookAhead 0.6).
+  - Deps: GPL-121
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -6202,6 +6257,22 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **SMP-71** `P1` Showcase overview picture differs from its baseline
   - Do: from TLG-175: CaptureThenHeadlessGpuTest fails on merged code: the showcase overview shot (Scenarios/shots/overview) differs from its baseline by 0.48 % (limit 0.2 %). It last passed on 2026-12-23 at 13:43; SMP-60 moved the area floor labels at 13:55 (main suspect, not confirmed). Compare both pictures, find the cause, and re-take the baseline only if the change is intended.
   - Done when: CaptureThenHeadlessGpuTest passes and the commit message names the cause.
+- [x] **SMP-66** `P3` Showcase online scene: player-name field and failure cause
+  - Do: rule 9 demo for SCR-71 (agents/scripting aaaaceba3): add a player-name field to the Feature Showcase online scene (ShowcaseOnline.kts), pass it as the name option to host, join and joinAddress, and show ctx.net.failureCause on failure.
+  - Done when: the name reaches the host and a failed join shows its cause; tests green; docs/samples.md updated; EN and FR.
+  - Deps: SCR-71
+- [x] **SMP-70** `P3` Showcase: a script changes a world text label
+  - Do: from SCR-68 (rule 12): next to the World text demo of SMP-60, a label that a script updates (text or args, and colour).
+  - Done when: the label changes in Play in a new Feature Showcase project; docs/testing/SCR-68.md uses it instead of a label the human creates.
+  - Deps: SMP-60, SCR-68
+- [x] **SMP-63** `P3` Racing 102b wiring: race.kts and the RacingTemplate car use the drive model
+  - Do: docs/design/GPL-102.md (approved; human 2026-12-23: arcade with weight, Quaternius Cars with Modular Streets, generated engine loops now, one 900 to 1200 m circuit replaces the small one) slice 102b, template part, with racing-pace autopilot runs in RacingTemplateTest.
+  - Done when: the generated Racing sample meets the slice 102b figures on both backends.
+  - Also (PHY-93): set VehicleComponent.surfaceGrip = true on the Racing car (off by default); gravel stops it in about 19% of the asphalt distance, grass corners at about 57%.
+  - From GPL-121: copy the car setup from the table in docs/design/GPL-102.md (the figures depend on it, not only on the assists). The tuned car leans only about 1 degree in corners; the human wants arcade with weight, so make the lean visible (3 to 5 degrees) while the figures still pass, or say why not.
+  - From GUI-67: on agents/physics AiKitSyncTest fails: templates/ai/skills/skate-physics/SKILL.md has 203 lines (max 200) and docs/ai-kit lacks the VehicleDriveComponent lines. Shorten the source and regenerate the copy.
+  - From GPL-123 (agents/ecs): on RacingTemplate's FollowCameraComponent set maxTrail 0.5, speedFov 13, lookAhead 0.6; keep distance 8, pivot height 1.2, pitch 12, autoAlignDelay 0, autoAlignSharpness 4. Wire it here if this task is still open when that branch is merged, else in GPL-122.
+  - Deps: GPL-121
 
 ## CrashBang! game (separate repo, built as an engine user) — `CB` (`skate-gamedev`)
 
