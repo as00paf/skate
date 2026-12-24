@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.engine.assets.save.SaveGame
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.ecs.systems.InputSystem
 import com.pafoid.skate.engine.ui.AchievementToastSystem
 import com.pafoid.skate.engine.ui.QuestUiSystem
 import java.io.File
@@ -26,6 +27,7 @@ object RunSaves {
         val empty = SaveGame()
         listOf(engine.achievements, engine.quests, engine.skills, engine.currency, engine.shops)
             .forEach { it.read(empty) }
+        engine.systemManager.getSystem<InputSystem>()?.playerBindings?.resetAll()
     }
 
     fun delete(dir: File?) {

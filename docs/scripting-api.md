@@ -593,6 +593,8 @@ Key Bindings shows the project's bindings again, and an export does not ship the
 - `remove(action, slot)` takes that binding away; the slots after it move up by one. An action can end up without any
   binding. It returns false when there is no such slot. `add` and `remove` are kept for the next run, like `rebind`.
 - `reset(action)` and `resetAll()` give the project's bindings back.
+- To test a Controls menu headless, an input timeline presses the same codes: `{"frame": 20, "code": "key.t", "tap": true}`
+  (docs/scenarios.md, "Raw keys and buttons").
 
 Kotlin, with a button named `RebindJump`:
 
