@@ -81,6 +81,7 @@ class ViewportToolbarLayoutTest {
             listOf(
                 ToolbarButton.SELECT, ToolbarButton.TRANSLATE, ToolbarButton.ROTATE, ToolbarButton.SCALE, ToolbarButton.MEASURE,
                 ToolbarButton.PLAY_PAUSE, ToolbarButton.STOP, ToolbarButton.RECORD_INPUT,
+                ToolbarButton.REPLAY, ToolbarButton.EXPORT_REPLAY,
                 ToolbarButton.RESET, ToolbarButton.PHYSICS_DEBUG, ToolbarButton.IK_DEBUG, ToolbarButton.NAVIGATION_DEBUG, ToolbarButton.GAME_UI, ToolbarButton.SCREENSHOT, ToolbarButton.FULL_SCREEN,
                 ToolbarButton.ASPECT,
                 ToolbarButton.GIZMO_SPACE, ToolbarButton.SNAP,

@@ -33,6 +33,7 @@ import com.pafoid.skate.editor.systems.GameUiViewSystem
 import com.pafoid.skate.editor.systems.GizmoSystem
 import com.pafoid.skate.editor.systems.OpenProjectWiring
 import com.pafoid.skate.editor.systems.PlayMode
+import com.pafoid.skate.editor.systems.PlayReplay
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.SceneAutosave
 import com.pafoid.skate.editor.systems.SceneEdits
@@ -61,6 +62,7 @@ import com.pafoid.skate.engine.ecs.systems.FoliageSystem
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.input.PointerSource
 import com.pafoid.skate.engine.render.renderer.passes.SelectionOutline
+import com.pafoid.skate.engine.ui.replay.ReplayRequestSystem
 import java.io.File
 
 class Editor(
@@ -155,6 +157,15 @@ class Editor(
         )
     }
 
+    private val playReplay = PlayReplay(
+        requests = { engine.systemManager.getSystem<ReplayRequestSystem>() },
+        options = engine::replayOptions,
+        isPlaying = { playModeHandler.mode == PlayMode.PLAYING },
+        notify = {
+            EditorToast.show(engine.stringManager.format(it.key, it.args), error = it.error)
+        },
+    )
+
     val codeModule = CodeModuleController(editorSession)
 
     val editorInputHandler =
@@ -227,6 +238,7 @@ class Editor(
         EditorViews.session = editorSession
         EditorViews.windows = imGuiLayer
         EditorViews.play = playModeHandler
+        EditorViews.replay = playReplay
         EditorViews.objects = SceneObjects(editorSession, clipboardService, { editorCamera.camera }) { objects, scene ->
             objects.forEach { deleteConfirmation.request(it, scene) }
         }

@@ -99,6 +99,8 @@ class ProfilerWindow(private val stringManager: StringManager) : EditorWindow("w
         MImGui.wrappedText(stringManager.getString("lbl.profiler.draw_calls", EngineStats.drawCalls.get()))
         MImGui.wrappedText(stringManager.getString("lbl.profiler.physics_step", physicsTime))
         MImGui.wrappedText(stringManager.getString("lbl.profiler.ram_usage", usedMemory, totalMemory))
+        val replayMegabytes = EngineStats.replayBytes.get() / BYTES_PER_MEGABYTE
+        MImGui.wrappedText(stringManager.getString("lbl.profiler.replay_buffer", replayMegabytes))
 
         ImGui.separator()
         MImGui.row(stringManager.getString("lbl.profiler.show_mem_stats"), "show_mem_stats") { ImGui.checkbox("##value", showMemoryStats) }
@@ -267,3 +269,5 @@ class ProfilerWindow(private val stringManager: StringManager) : EditorWindow("w
         }
     }
 }
+
+private const val BYTES_PER_MEGABYTE = 1024f * 1024f

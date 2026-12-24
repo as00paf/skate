@@ -94,6 +94,13 @@ internal object ViewActions {
         EditorAction("play.record_input", "action.play.record_input", Icons.CIRCLE) {
             it.play.request(PlayRequest.ToggleInputRecording)
         },
+        EditorAction("play.replay", "action.play.replay", Icons.HISTORY, enabled = { it.replay.canOpen }) {
+            it.replay.open()
+        },
+        EditorAction(
+            "play.export_replay", "action.play.export_replay", Icons.FILM,
+            enabled = { it.replay.isExporting || it.replay.canExport },
+        ) { it.replay.toggleExport() },
     )
 
     val viewport: List<EditorAction> = listOf(

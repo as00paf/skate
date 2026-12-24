@@ -151,7 +151,7 @@ internal class ReplayVideoJob(
         replay.enabled = true
         replay.seconds = seconds
         replay.poseMemoryMb = maxOf(replay.poseMemoryMb, POSE_MEMORY_MB)
-        replay.recordRate = maxOf(replay.recordRate, request.video.fps.toFloat())
+        replay.recordRate = maxOf(replay.settings(engine.replayOptions).recordRate, request.video.fps.toFloat())
     }
 
     private companion object {

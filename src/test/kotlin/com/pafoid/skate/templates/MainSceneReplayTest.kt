@@ -22,6 +22,7 @@ import com.pafoid.skate.engine.ecs.systems.TransformSystem
 import com.pafoid.skate.engine.gameplay.replay.ReplayCameraMode
 import com.pafoid.skate.engine.gameplay.replay.ReplayCameraSystem
 import com.pafoid.skate.engine.gameplay.replay.ReplayComponent
+import com.pafoid.skate.engine.gameplay.replay.ReplayOptions
 import com.pafoid.skate.engine.gameplay.replay.SceneReplaySystem
 import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.getComponent
@@ -149,7 +150,7 @@ class MainSceneReplayTest {
         val scene = mainScene()
 
         val replay = assertNotNull(scene.getComponent<ReplayComponent>(), "MainScene records replays")
-        assertEquals(60f, replay.seconds)
+        assertEquals(60f, replay.settings(ReplayOptions()).seconds)
         assertEquals(ReplayCameraMode.GAME, replay.camera)
         val helpers = scene.getAllChildren().filter { it.name == "SpawnPoint" || it.name.startsWith("CameraSpot_") }
         assertTrue(helpers.size >= 6, "spawn point and camera spots: ${helpers.map { it.name }}")

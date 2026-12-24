@@ -25,6 +25,7 @@ import com.pafoid.skate.engine.gameplay.achievements.AchievementSet
 import com.pafoid.skate.engine.gameplay.currency.CurrencySet
 import com.pafoid.skate.engine.gameplay.currency.ShopSet
 import com.pafoid.skate.engine.gameplay.quests.QuestSet
+import com.pafoid.skate.engine.gameplay.replay.ReplayOptions
 import com.pafoid.skate.engine.gameplay.skills.SkillSet
 import com.pafoid.skate.engine.gameplay.weapons.WeaponSet
 import com.pafoid.skate.engine.getComponent
@@ -85,6 +86,7 @@ class ProjectRuntime(
         PlatformSettings.steam = project.steam
         OnlineConfig.settings = project.online
         OnlineConfig.dataDirectory = defaultSaveDirectory(project.name).parentFile
+        engine.replayOptions = project.replay.normalized()
         engine.openGameSaves(project.name)
         engine.random.reseed(resolveSeed(project.randomSeed))
         assetPaths.projectRoot = if (packed) null else project.getProjectDirectory().absoluteFile
@@ -201,6 +203,7 @@ class ProjectRuntime(
         PlatformSettings.steam = SteamSettings()
         OnlineConfig.settings = OnlineSettings()
         OnlineConfig.dataDirectory = null
+        engine.replayOptions = ReplayOptions()
         engine.closeGameSaves()
         engine.skills.reset()
         engine.systemManager.getSystem<ScriptingSystem>()?.sceneSource = null

@@ -266,8 +266,8 @@ object MImGui {
         ImGui.pushID(id)
         UiProbe.row(key, label)
         val clicked = ImGui.checkbox("$label##value", value)
-        UiProbe.rowControl()
         if (UiProbe.active) UiProbe.rowValue((value != clicked).toString())
+        UiProbe.rowControl()
         report(id)
         ImGui.popID()
         return clicked
@@ -375,7 +375,7 @@ object MImGui {
 
     fun coloredText(text: String, r: Float, g: Float, b: Float, a: Float = 1f) {
         ImGui.pushStyleColor(ImGuiCol.Text, r, g, b, a)
-        ImGui.text(text)
+        ImGui.textUnformatted(text)
         ImGui.popStyleColor()
     }
 

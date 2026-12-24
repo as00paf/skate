@@ -999,8 +999,8 @@ default shown.
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `seconds` | Float | `60` | Seconds of play the replay keeps in memory: the last ones, the oldest dropped first. |
-| `recordRate` | Float | `30` | Frames recorded per second. Playback blends between them, so 30 plays smoothly at any frame rate. |
+| `seconds` | Float | `0` | Seconds of play the replay keeps in memory: the last ones, the oldest dropped first. 0 uses Project Settings > Replay. |
+| `recordRate` | Float | `0` | Frames recorded per second. Playback blends between them, so 30 plays smoothly at any frame rate. 0 uses Project Settings > Replay. |
 | `poseMemoryMb` | Int | `128` | Most memory for character animation, in megabytes (a quarter of the game's memory at most). 128 MB keeps 60 s of about 26 characters at Record Rate 30. When it is full, the replay keeps fewer seconds: the log and the Replay screen say how many. |
 | `camera` | ReplayCameraMode | `GAME` | The camera a replay starts with. The player switches camera while it plays. |
 | `targetName` | String | `""` | Object the Follow and Orbit cameras film. Blank: the follow camera's target, else the player. |

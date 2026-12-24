@@ -96,6 +96,7 @@ import com.pafoid.skate.engine.gameplay.items.ItemSets
 import com.pafoid.skate.engine.gameplay.quests.QuestService
 import com.pafoid.skate.engine.gameplay.quests.QuestState
 import com.pafoid.skate.engine.gameplay.replay.ReplayCameraSystem
+import com.pafoid.skate.engine.gameplay.replay.ReplayOptions
 import com.pafoid.skate.engine.gameplay.replay.SceneReplaySystem
 import com.pafoid.skate.engine.gameplay.skills.SkillService
 import com.pafoid.skate.engine.gameplay.stats.StatsSaves
@@ -277,6 +278,9 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
         eventSystem.publish(PauseRequested(source))
         systemManager.getSystem<PauseMenuSystem>()?.openOnPause()
     }
+
+    /** The open project's replay settings, normalized. */
+    var replayOptions = ReplayOptions()
 
     /** Exports replays to videos; a host that has a videos folder sets its [ReplayVideoExport.store]. */
     val replayVideo = ReplayVideoExport(
@@ -715,6 +719,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
         cameras = { systemManager.getSystem<ReplayCameraSystem>() },
         inputContexts = { systemManager.getSystem<InputSystem>()?.contexts },
         scheme = { inputSchemes.active },
+        options = { replayOptions },
     )
 
     private fun createReplayScreen(pauseMenu: PauseMenuSystem) =

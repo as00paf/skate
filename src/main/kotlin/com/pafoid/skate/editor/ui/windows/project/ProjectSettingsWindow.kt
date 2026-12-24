@@ -83,6 +83,8 @@ class ProjectSettingsWindow(
 
     private val androidPanel = AndroidSettingsPanel(stringManager, engine.logger) { projectManager.currentProject }
 
+    private val replayPanel = ReplaySettingsPanel(stringManager) { projectManager.currentProject }
+
     override val icon: String = Icons.CUBE
     override val relatedWindows = listOf("window.editor_settings", "window.export_wizard")
 
@@ -97,6 +99,7 @@ class ProjectSettingsWindow(
             SettingsCategory("layers", "settings.project.layers", listOf("collision", "layer", "layers", "mask", "matrix", "physics", "couche", "couches")) { collisionLayersPanel.render() },
             SettingsCategory("graphics", "settings.project.graphics", listOf("graphics", "backend", "vulkan", "opengl", "render", "export")) { renderGraphics() },
             SettingsCategory("random", "settings.project.random", listOf("random", "seed", "rng", "deterministic", "procedural")) { renderRandom() },
+            SettingsCategory("replay", "settings.project.replay", REPLAY_SEARCH_TERMS) { replayPanel.render() },
             SettingsCategory("network", "settings.project.network", listOf("network", "multiplayer", "netcode", "tick", "snapshot", "interpolation", "players", "lag", "prediction", "réseau", "joueurs")) { networkPanel.render() },
             SettingsCategory("steam", "settings.project.steam", listOf("steam", "steamworks", "app", "appid", "achievement", "achievements", "succès", "platform", "plateforme")) { steamPanel.render() },
             SettingsCategory("online", "settings.project.online", ONLINE_SEARCH_TERMS) { onlinePanel.render() },
@@ -524,6 +527,11 @@ class ProjectSettingsWindow(
     private fun truncatePath(path: String) = if (path.length > 40) "\u2026${path.takeLast(37)}" else path
 
 }
+
+private val REPLAY_SEARCH_TERMS = listOf(
+    "replay", "record", "buffer", "video", "export", "preset", "hud", "ffmpeg", "folder", "mp4",
+    "enregistrement", "vidéo", "dossier",
+)
 
 private val ONLINE_SEARCH_TERMS = listOf(
     "online", "service", "server", "url", "leaderboard", "leaderboards", "board", "boards", "score", "scores",

@@ -62,6 +62,7 @@ class ViewportToolbar(
         ToolbarButton.IK_DEBUG to { _ -> engine.systemManager.getSystem<AnimationSystem>()?.drawIkDebug ?: false },
         ToolbarButton.NAVIGATION_DEBUG to { _ -> NavigationOverlay.enabled },
         ToolbarButton.RECORD_INPUT to { _ -> state.isRecordingInput() },
+        ToolbarButton.EXPORT_REPLAY to { _ -> EditorViews.replay.isExporting },
         ToolbarButton.FULL_SCREEN to { _ -> state.isFullScreen() },
     )
 
@@ -192,6 +193,8 @@ class ViewportToolbar(
                 stringManager, state.isRecordingInput(),
                 canStart = scene?.prefabSource == null, size = TOOLBAR_BUTTON_HEIGHT,
             )
+            ToolbarButton.REPLAY -> ReplayButtons.renderOpen(stringManager, TOOLBAR_BUTTON_HEIGHT)
+            ToolbarButton.EXPORT_REPLAY -> ReplayButtons.renderExport(stringManager, TOOLBAR_BUTTON_HEIGHT)
             ToolbarButton.RESET -> {
                 if (stringManager.tippedWith(iconButton(ToolbarButton.RESET), "tooltip.viewport_toolbar.reset_scene")) {
                     EditorActions.runIfEnabled("play.reset")

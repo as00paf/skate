@@ -40,6 +40,7 @@ import com.pafoid.skate.engine.utils.BuildMode
 import com.pafoid.skate.engine.utils.ExportNotice
 import com.pafoid.skate.engine.utils.ExportProgress
 import com.pafoid.skate.engine.utils.ExportTarget
+import com.pafoid.skate.engine.utils.FfmpegBundle
 import com.pafoid.skate.engine.utils.GameJarSearch
 import com.pafoid.skate.engine.utils.GameLauncher
 import com.pafoid.skate.engine.utils.ProjectExporter
@@ -182,6 +183,7 @@ class ExportWizardWindow(
         if (wizard.target == ExportTarget.ANDROID) androidSection(project)
 
         gameSection(project)
+        videoExportOption(project)
 
         MImGui.labeledSeparator(strings.getString("lbl.export.section.build"))
         MImGui.propertyRow(strings.getString("lbl.export.mode"), strings.getString("lbl.export.mode.tooltip")) {
@@ -334,6 +336,12 @@ class ExportWizardWindow(
                 if (ImGui.isItemDeactivatedAfterEdit()) edit(ProjectSettingsOps.setTargetFps, customFps.get())
             }
         }
+    }
+
+    private fun videoExportOption(project: Project) {
+        if (FfmpegBundle.platform(wizard.target) == null) return
+        IncludeVideoExportCheckbox.render(strings, project)
+        probe("include_video")
     }
 
     private fun summarySection(project: Project) {

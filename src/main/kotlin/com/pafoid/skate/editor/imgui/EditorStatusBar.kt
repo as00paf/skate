@@ -98,9 +98,9 @@ class EditorStatusBar(
                 ImGui.textDisabled(" | ")
                 ImGui.sameLine()
                 if (EditorToast.isError) {
-                    ImGui.textColored(1f, 0.4f, 0.4f, 1f, notice)
+                    MImGui.coloredText(notice, 1f, 0.4f, 0.4f)
                 } else {
-                    ImGui.textColored(0.55f, 0.85f, 0.55f, 1f, notice)
+                    MImGui.coloredText(notice, 0.55f, 0.85f, 0.55f)
                 }
             }
 

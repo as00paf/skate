@@ -11,6 +11,7 @@ Un jeu dessine de nombreuses images par seconde. Chaque image est une **trame**.
 - **Appels de dessin** : combien de fois par trame le moteur demande à la carte graphique de dessiner quelque chose. Beaucoup d'objets donne en général beaucoup d'appels.
 - **Pas de physique** : le temps passé à déplacer les corps physiques et à tester les collisions.
 - **Utilisation RAM** : la mémoire utilisée par l'éditeur.
+- **Tampon du replay** : la mémoire occupée par l'enregistrement du replay de la scène, 0 quand la scène n'a pas de composant **Replay**. Sa durée se règle dans les [Paramètres du projet](project_settings.md).
 - **Threads** : le temps processeur de chaque fil d'exécution du programme.
 
 Avec **Afficher les Graphiques**, chaque valeur est dessinée en courbe sur les dernières secondes, ce qui fait ressortir les pics.

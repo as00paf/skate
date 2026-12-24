@@ -1,0 +1,39 @@
+// EDT-280: replay settings, the toolbar's replay buttons and the export option. Run on a new Skate project (it turns the export option on), with
+// --input docs/testing/EDT-280-ride.jsonl --seconds 115
+{"op":"wait","seconds":3}
+{"op":"click","path":"menu/menu.settings/project_settings"}
+{"op":"click","path":"window.project_settings/settings.project.replay"}
+{"op":"click","path":"window.project_settings/settings.project.replay.preset"}
+{"op":"click","path":"popup/Small file (720p, 30 fps)"}
+{"op":"expect","path":"window.project_settings/lbl.export.include_video","text":"false"}
+{"op":"click","path":"window.project_settings/lbl.export.include_video"}
+{"op":"expect","path":"window.project_settings/lbl.export.include_video","text":"true"}
+{"op":"log","text":"settings"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.project_settings/btn.ok"}
+{"op":"tab","window":"window.profiler"}
+{"op":"click","path":"window.game_viewport/toolbar.play_pause"}
+{"op":"wait","seconds":8}
+{"op":"expect","path":"window.game_viewport/toolbar.export_replay","text":"off"}
+{"op":"click","path":"window.game_viewport/toolbar.export_replay"}
+{"op":"expect","path":"window.game_viewport/toolbar.export_replay","text":"on"}
+{"op":"log","text":"exporting"}
+{"op":"wait","seconds":1}
+{"op":"click","path":"window.game_viewport/toolbar.export_replay"}
+{"op":"expect","path":"window.game_viewport/toolbar.export_replay","text":"off"}
+{"op":"log","text":"cancelled"}
+{"op":"wait","seconds":1}
+{"op":"click","path":"window.game_viewport/toolbar.export_replay"}
+{"op":"expect","path":"window.game_viewport/toolbar.export_replay","text":"on"}
+{"op":"wait","seconds":25}
+{"op":"expect","path":"window.game_viewport/toolbar.export_replay","text":"off"}
+{"op":"log","text":"exported"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.game_viewport/toolbar.replay"}
+{"op":"log","text":"replay screen"}
+{"op":"wait","seconds":4}
+{"op":"click","path":"window.game_viewport/toolbar.stop"}
+{"op":"click","path":"menu/menu.file/export"}
+{"op":"expect","path":"window.export_wizard/lbl.export.include_video","text":"true"}
+{"op":"log","text":"export window"}
+{"op":"wait","seconds":4}

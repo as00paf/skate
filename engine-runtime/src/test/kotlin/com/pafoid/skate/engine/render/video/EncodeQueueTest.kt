@@ -1,12 +1,14 @@
 package com.pafoid.skate.engine.render.video
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import java.io.File
 import java.io.IOException
 import java.nio.ByteBuffer
+import java.util.concurrent.Semaphore
 
 class EncodeQueueTest {
     private open class Recorder : VideoEncoder {
@@ -44,6 +46,38 @@ class EncodeQueueTest {
             assertEquals(source.drop(8) + source.take(8), pixels, "frame $n")
         }
         assertTrue(encoder.threads.size == 1 && Thread.currentThread() !in encoder.threads)
+    }
+
+    @Test
+    fun WithoutWaiting_ASlowEncoderNeverHoldsTheCaller() {
+        val gate = Semaphore(0)
+        val slow = object : Recorder() {
+            override fun writeFrame(rgba: ByteBuffer) = gate.acquire().also { super.writeFrame(rgba) }
+            override fun finish() = gate.acquire().also { super.finish() }
+        }
+        val queue = EncodeQueue(slow, spec)
+        var written = 0
+        awaitTrue { queue.isReady }
+        while (queue.isReady) queue.write(frame(0)).also { written++ }
+        assertFalse(queue.finish(wait = false))
+        assertEquals(listOf("open"), slow.calls.toList())
+
+        gate.release(written)
+        repeat(20) {
+            assertFalse(queue.finish(wait = false))
+            Thread.sleep(5)
+        }
+        gate.release()
+        awaitTrue { queue.finish(wait = false) }
+        assertEquals(listOf("open") + List(written) { "frame" } + "finish", slow.calls)
+    }
+
+    private fun awaitTrue(condition: () -> Boolean) {
+        val end = System.nanoTime() + 10_000_000_000
+        while (!condition()) {
+            check(System.nanoTime() < end) { "timed out" }
+            Thread.sleep(1)
+        }
     }
 
     @Test

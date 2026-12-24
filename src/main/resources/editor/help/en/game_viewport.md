@@ -8,6 +8,8 @@ The viewport draws the current scene through the editor camera. It is not the ga
 
 The bar also has Play controls. **Play** starts the scene, **Pause** freezes it while keeping its state, **Stop** ends Play and restores the scene as it was before Play, and **Reset** puts every open scene back to its pre-Play state while keeping Play running. A physics-debug button draws colliders as wireframes, and a camera button takes a screenshot. The full-screen button (or **F12**) fills the editor window with the viewport; the same button in its top-right corner, or **F12** again, brings the editor back.
 
+In a scene with a **Replay** component, two more buttons work while the game plays. **Replay** opens the Replay screen, where you watch what was just played and export a clip. The film button exports the last seconds to a video straight away: the game waits, the editor stays usable, and the status bar shows the progress and then where the file is. Press the button again to cancel. Set the seconds, quality and folder in [Project Settings](project_settings.md) under **Replay**.
+
 The tabs above the 3D view are the open scenes. Each scene remembers the editor camera position and mode, so switching back to a scene puts you where you left it.
 
 Other windows can be docked over the viewport as tabs: drag a window's tab onto it, or use **Maximize over Game Viewport** in a tool window's tab menu. The viewport then shows a tab bar; click the **Game Viewport** tab to bring it back to the front. Pressing **Play** always brings it to the front.

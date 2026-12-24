@@ -10,6 +10,7 @@ enum class ToolbarButton {
 
     /** Records Play's input actions to `Captures/input/`; from edit mode it starts Play too. */
     RECORD_INPUT,
+    REPLAY, EXPORT_REPLAY,
     RESET, PHYSICS_DEBUG, IK_DEBUG,
     NAVIGATION_DEBUG,
 
@@ -27,6 +28,7 @@ object ViewportToolbarLayout {
     val GROUPS: List<List<ToolbarButton>> = listOf(
         listOf(ToolbarButton.SELECT, ToolbarButton.TRANSLATE, ToolbarButton.ROTATE, ToolbarButton.SCALE, ToolbarButton.MEASURE),
         listOf(ToolbarButton.PLAY_PAUSE, ToolbarButton.STOP, ToolbarButton.RECORD_INPUT),
+        listOf(ToolbarButton.REPLAY, ToolbarButton.EXPORT_REPLAY),
         listOf(
             ToolbarButton.RESET, ToolbarButton.PHYSICS_DEBUG, ToolbarButton.IK_DEBUG, ToolbarButton.NAVIGATION_DEBUG,
             ToolbarButton.GAME_UI, ToolbarButton.SCREENSHOT, ToolbarButton.FULL_SCREEN,
@@ -45,6 +47,7 @@ object ViewportToolbarLayout {
     fun isEnabled(button: ToolbarButton, mode: PlayMode, canReset: Boolean): Boolean = when (button) {
         in GIZMOS -> mode == PlayMode.EDIT
         ToolbarButton.STOP -> mode != PlayMode.EDIT
+        ToolbarButton.REPLAY, ToolbarButton.EXPORT_REPLAY -> mode == PlayMode.PLAYING
         ToolbarButton.RESET -> canReset
         else -> true
     }

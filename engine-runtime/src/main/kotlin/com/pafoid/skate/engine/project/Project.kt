@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.project
 
 import com.pafoid.skate.engine.ecs.random.DEFAULT_RANDOM_SEED
+import com.pafoid.skate.engine.gameplay.replay.ReplayOptions
 import com.pafoid.skate.engine.net.NetConfig
 import com.pafoid.skate.engine.net.online.OnlineSettings
 import com.pafoid.skate.engine.physics3d.CollisionLayerTable
@@ -78,6 +79,8 @@ data class Project(
     var testScenes: List<String> = emptyList(),
     /** Build Settings › Include video export: desktop exports ship the LGPL FFmpeg program and its notices. */
     var includeVideoExport: Boolean = false,
+    /** What scenes record for replays and how videos of them are exported. */
+    var replay: ReplayOptions = ReplayOptions(),
 ) {
     companion object {
         const val DEFAULT_SPLASH_SECONDS = 2f
