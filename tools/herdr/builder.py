@@ -351,6 +351,11 @@ def requester_for(worktree: Path) -> str:
     return "skate-lead"
 
 
+def priority_of(requester: str) -> str:
+    """skate-landing is land.sh's worktree (TLG-182): every agent that lands waits for its build."""
+    return "high" if requester in ("skate-lead", "skate-integrator", "skate-landing") else "normal"
+
+
 # ---------------------------------------------------------------------------------------------------------------- jobs
 
 def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] | None = None,
@@ -394,7 +399,7 @@ def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] 
         who = requester_for(worktree)
         return {"v": PROTOCOL, "requester": who, "worktree": str(worktree), "lane": "unit", "tasks": list(DIST_TASKS),
                 "tests": [], "rerun": False, "env": {}, "profile": False, "dist": True,
-                "priority": "high" if who in ("skate-lead", "skate-integrator") else "normal"}
+                "priority": priority_of(who)}
     if verb == "guards":
         # TLG-133: every architecture guard, always rerun: the guards read files no test task declares as an input
         # (docs, tools/, the whole checkout), so an up-to-date :test would skip a change that breaks one
@@ -414,7 +419,7 @@ def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] 
         who = requester_for(worktree)
         return {"v": PROTOCOL, "requester": who, "worktree": str(worktree), "lane": "android",
                 "tasks": [":android:" + ("detektBaseline" if baseline else "detekt")], "tests": [], "rerun": False,
-                "env": {}, "profile": False, "priority": "high" if who in ("skate-lead", "skate-integrator") else "normal"}
+                "env": {}, "profile": False, "priority": priority_of(who)}
     if module not in MODULES:
         raise ValueError(f"unknown module '{module}' (allowed: root, {', '.join(m for m in MODULES if m)}"
                          + (", android (lint only)" if verb == "lint" else "") + ")")
@@ -486,7 +491,7 @@ def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] 
         rerun = True  # an up-to-date test task records nothing
     req = {"v": PROTOCOL, "requester": requester_for(worktree), "worktree": str(worktree), "lane": lane,
            "tasks": tasks, "tests": tests, "rerun": rerun, "env": env, "profile": profile,
-           "priority": "high" if requester_for(worktree) in ("skate-lead", "skate-integrator") else "normal"}
+           "priority": priority_of(requester_for(worktree))}
     if task_tests:
         # Only when a job runs another project's tests: a root-only job stays the request an older builder takes
         req["task_tests"] = task_tests
@@ -696,7 +701,7 @@ def check_request(worktree: Path, tests: list[str], rerun: bool) -> dict:
     who = requester_for(worktree)
     return {"v": PROTOCOL, "requester": who, "worktree": str(worktree), "lane": "unit", "tasks": [],
             "tests": list(dict.fromkeys(tests)), "rerun": rerun, "env": {}, "profile": False, "check": True,
-            "priority": "high" if who in ("skate-lead", "skate-integrator") else "normal"}
+            "priority": priority_of(who)}
 
 
 def check_git(worktree: Path, *args: str, stdin: str | None = None) -> str:
@@ -1082,9 +1087,10 @@ def format_check(res: dict) -> str:
     return "\n".join(lines)
 
 
-def run_check(root: Path, req: dict, wait_max: float, out=print) -> int:
+def run_check(root: Path, req: dict, wait_max: float, out=print, fix_first: bool = True) -> int:
     """`build.sh check`: returns at once when every part passed on this tree, else lint --fix here, then the job,
-    which is not queued while that lint has findings left (TLG-172)."""
+    which is not queued while that lint has findings left (TLG-172). Without [fix_first] (check --no-fix, land.sh) no
+    file changes here and the job alone lints."""
     worktree = Path(req["worktree"])
     try:
         snap = check_snapshot(worktree)
@@ -1118,7 +1124,7 @@ def run_check(root: Path, req: dict, wait_max: float, out=print) -> int:
         if code != EXIT_OK:
             out("check: lint --fix did not run; the job still lints")
         return EXIT_OK
-    return queue_request(root, req, wait_max, out, before=fix)
+    return queue_request(root, req, wait_max, out, before=fix if fix_first else None)
 
 
 # ------------------------------------------------------------------------- per-round GPU selection (TLG-128, TLG-175)
@@ -1290,7 +1296,7 @@ def android_request(worktree: Path, sub: str, module: str, tests: list[str], rer
     req = {"v": PROTOCOL, "requester": who, "worktree": str(worktree), "lane": lane, "tasks": list(tasks),
            "tests": tests, "rerun": rerun and sub == "test", "env": {"ANDROID_SERIAL": serial} if serial else {},
            "profile": False,
-           "priority": "high" if who in ("skate-lead", "skate-integrator") else "normal"}
+           "priority": priority_of(who)}
     if spec:
         req["device_scenario"] = spec
     return req
@@ -1324,7 +1330,7 @@ def run_request(worktree: Path, spec: dict) -> dict:
     who = requester_for(worktree)
     return {"v": PROTOCOL, "requester": who, "worktree": str(worktree), "lane": "run", "tasks": [RUN_TARGETS[target]],
             "tests": [], "rerun": False, "env": {}, "profile": False, "run": run,
-            "priority": "high" if who in ("skate-lead", "skate-integrator") else "normal"}
+            "priority": priority_of(who)}
 
 
 def editor_launch(worktree: Path, target: str, spec: dict) -> dict:
@@ -1396,7 +1402,7 @@ def scenario_request(worktree: Path, spec: dict) -> dict:
             "scenario": {"project": str(project), "files": [str(f) for f in files], "count": len(chosen),
                          "windowed": windowed, "update_baselines": bool(spec.get("update_baselines")),
                          "gpu": bool(rendering), "rendering": [f.name for f in rendering], "dist": str(dest)},
-            "priority": "high" if who in ("skate-lead", "skate-integrator") else "normal"}
+            "priority": priority_of(who)}
 
 
 def scenario_renders(path: Path, windowed: bool) -> bool:
@@ -4347,13 +4353,13 @@ USAGE = """usage: tools/herdr/build.sh <verb> [options]
       in root); --changed first lists the paths changed since the merge
       base with master (commits, working tree, untracked) and skips the run, exit 0, when all of them are Markdown
       under docs/ or .issues/ files; any other change runs every guard
-  check   [--tests PATTERN]... [--rerun]                                 (TLG-164) the one check before the commit and
+  check   [--tests PATTERN]... [--rerun] [--no-fix]                                 (TLG-164) the one check before the commit and
       DONE: lint --fix here first; findings left end the check there (exit 1, nothing queued). Then one job with the given tests (each pattern sent to the modules whose test
       sources match it, tools:cli, tools:mcp and services:online too), detekt for every module whose Kotlin changed
       since the merge base with master, and the guards when guards --changed would run them. One failure hides
       nothing: failed tests, guard failures and lint findings are listed apart. Run it again after the fix: a part that
       passed runs again only when a file it reads changed since; when none did, it returns at once without a job.
-      --rerun runs every part whatever passed before
+      --rerun runs every part whatever passed before; --no-fix (land.sh) leaves out the lint --fix here
   full                                                                   test testGpu, runs alone
   android compile|test|assemble|template|device|clean [--tests P]... [--scenario F]  the :android module (AND-1):
       compile, test (JVM, --tests), clean; assemble = debug APK, one at a time;
@@ -4408,7 +4414,7 @@ def client(argv: list[str], out=print) -> int:
     wait_max = 540.0
     module, tests, rerun, failed_only, positional = "", [], False, False, []
     rhi, ci, profile, serial, baseline = "", False, False, "", False
-    affected, list_only, changed = "", False, False
+    affected, list_only, changed, no_fix = "", False, False, False
     lint_local, lint_fix, lint_all, lint_base = False, False, False, ""
     run: dict = {}
     scenario: dict = {}
@@ -4479,6 +4485,8 @@ def client(argv: list[str], out=print) -> int:
             lint_local = True
         elif a == "--fix":
             lint_fix = True
+        elif a == "--no-fix":
+            no_fix = True
         elif a == "--all":
             lint_all = True
         elif a.startswith("-"):
@@ -4554,6 +4562,9 @@ def client(argv: list[str], out=print) -> int:
     if list_only and not affected:
         out("refused: --list prints an --affected selection: build.sh gpu --affected <base> --list")
         return EXIT_USAGE
+    if no_fix and verb != "check":
+        out("refused: --no-fix applies to check only")
+        return EXIT_USAGE
     if changed and verb != "guards":
         out("refused: --changed applies to guards only")
         return EXIT_USAGE
@@ -4605,7 +4616,7 @@ def client(argv: list[str], out=print) -> int:
     for note in policy_notes(verb, req):
         out(note)
     if verb == "check":
-        return run_check(root, req, wait_max, out)
+        return run_check(root, req, wait_max, out, fix_first=not no_fix)
     return queue_request(root, req, wait_max, out, more=more)
 
 

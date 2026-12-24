@@ -1637,6 +1637,10 @@ class BuilderTest(unittest.TestCase):
                 self.assertEqual(0, r.returncode, r.stdout)
                 self.assertEqual("CRASH" in text, "lint --fix did not run; the job still lints" in r.stdout, r.stdout)
                 self.assertEqual(n, len(self.calls("tooling")))
+            (wt / "src/main/kotlin/a/Main.kt").write_text("package a // BAD for the job\n")
+            r = self.cli(*ask, "--no-fix", cwd=wt)  # land.sh: only the job lints
+            self.assertIn("submitted", r.stdout)
+            self.assertNotIn("Line too long", r.stdout)
         (wt / "src/main/kotlin/a/Main.kt").write_text("package a // BAD again\n")
         with unittest.mock.patch.object(lint_local, "java_cmd", return_value=None), contextlib.chdir(wt), \
                 unittest.mock.patch.object(builder, "queue_request", side_effect=lambda *a, before: before()) as queue:
