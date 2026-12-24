@@ -1,0 +1,38 @@
+name: Master
+
+# A push to master or main (QA-91). Merging a batch pushes the tree that the pull request's CI run has just tested: the
+# tested job sees that in seconds, nothing is built, and the run is green. Any other push runs all of ci.yml, and so does
+# one that the job could not judge. A push whose every file is the task tracker's starts no run at all (QA-90).
+# tools/herdr/ci-red.py lists the last batch, the red master runs and the nightly runs.
+on:
+  push:
+    branches: [main, master]
+    paths-ignore: [".issues/**", "docs/backlog-archive.md"]
+
+jobs:
+  tested:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      tested: ${{ steps.decide.outputs.tested }}
+    steps:
+      # The whole history without file contents: the decision compares trees by name and hash only.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: .github/workflows/batch
+      - id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/workflows/batch/already_tested.py
+
+  # !cancelled(): a tested job that failed must not hide the push from CI. This job is not a `needs` of ci.yml's own jobs
+  # because GitHub skips every job behind a skipped one, and on pull requests the tested job would be skipped.
+  ci:
+    needs: tested
+    if: ${{ !cancelled() && needs.tested.outputs.tested != 'true' }}
+    uses: ./.github/workflows/ci.yml
