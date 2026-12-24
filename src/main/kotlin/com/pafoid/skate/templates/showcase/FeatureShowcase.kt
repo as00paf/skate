@@ -1312,6 +1312,7 @@ object FeatureShowcase {
     private const val KEY_8 = 56
 
     fun inputActions(): ProjectActionSet = ProjectActionSet(
+        contexts = listOf(ShowcaseSettings.INPUT_CONTEXT),
         actions = listOf(
             ProjectAction(
                 id = PING_ACTION,
@@ -1367,7 +1368,7 @@ object FeatureShowcase {
                 id = STATS_CLEAR_ACTION, name = "Stats: clear the buffs", category = "Showcase",
                 defaults = listOf(ActionBinding.Key(KEY_V)),
             ),
-        ) + questActions() + currencyActions(),
+        ) + questActions() + currencyActions() + ShowcaseSettings.inputActions(),
     )
 
     private fun currencyActions() = listOf(
@@ -1401,7 +1402,7 @@ object FeatureShowcase {
         listOf(
             SEED_SCRIPT, INPUT_SCRIPT, VEHICLE_SCRIPT, PICKER_SCRIPT, HUD_SCRIPT, CONTACTS_SCRIPT, COOP_SCRIPT,
             RATIOS_SCRIPT, ONLINE_SCRIPT, ACHIEVEMENTS_SCRIPT, STATS_SCRIPT,
-            QUESTS_SCRIPT, CURRENCY_SCRIPT, ShowcaseSigns.SCRIPT,
+            QUESTS_SCRIPT, CURRENCY_SCRIPT, ShowcaseSigns.SCRIPT, ShowcaseSettings.SCRIPT,
         ).forEach { name ->
             val resource = "/templates/showcase/$name"
             val source = FeatureShowcase::class.java.getResourceAsStream(resource) ?: error("Missing resource $resource")
@@ -1513,7 +1514,8 @@ object FeatureShowcase {
         listOf("showcase.map.open", "showcase.map.title", "showcase.map.close", "showcase.map.hint") +
         AREAS.map { "showcase.map.${it.key}" } +
         AREAS.map { ShowcaseSigns.key(it.key) } +
-        ShowcaseSigns.STRING_KEYS
+        ShowcaseSigns.STRING_KEYS +
+        ShowcaseSettings.STRING_KEYS
 
     const val OVERVIEW = "overview"
 
@@ -1681,6 +1683,7 @@ object FeatureShowcase {
             add(GameObject("[UI] SeedController").addComponent(ScriptComponent(assets + "Scripts/" + SEED_SCRIPT)))
             add(GameObject("[UI] InputController").addComponent(ScriptComponent(assets + "Scripts/" + INPUT_SCRIPT)))
             add(GameObject(HUD_CONTROLLER).addComponent(ScriptComponent(assets + "Scripts/" + HUD_SCRIPT)))
+            add(ShowcaseSettings.controller(assets))
             // Esc pauses, B opens the items area player's inventory, F at the chest its container screen.
             TemplateScreens.addTo(scene, SCREENS, prefix = "[UI] ")
             groupByArea()
@@ -3259,6 +3262,8 @@ object FeatureShowcase {
                     .addComponent(UIElementComponent().placed(0f, 1f, 20f, -20f, MINIMAP_SIZE, MINIMAP_SIZE)))
                 addChild(uiNode(MAP_BUTTON, 0f, 1f, MINIMAP_SIZE + 36f, -20f, 220f, 60f)
                     .addComponent(UIButtonComponent("showcase.map.open", fontSize = 26f)))
+                addChild(uiNode(ShowcaseSettings.OPEN_BUTTON, 0f, 1f, MINIMAP_SIZE + 36f, -92f, 220f, 60f)
+                    .addComponent(UIButtonComponent("showcase.settings.open", fontSize = 26f)))
             })
             // Hidden until their events arrive (HUD_SCRIPT); centred under the header and above the city notice.
             canvas.addChild(uiGroup(HUD_GROUP).apply {
@@ -3279,6 +3284,7 @@ object FeatureShowcase {
             }
             add(canvas)
             add(fullMap())
+            add(ShowcaseSettings.screen())
         }
 
         private fun fullMap(): GameObject {
