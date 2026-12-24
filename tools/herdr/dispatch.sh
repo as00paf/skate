@@ -17,26 +17,34 @@
 # AWAIT_TIMEOUT_MS (default 10800000, 3 h) bounds the wait; HERDR overrides the herdr binary (tests).
 # A status line names a task ID (DONE TLG-107:, NEEDS AST:) or, for skate-integrator, a round (DONE 60b-40-qa:).
 #
+# Landing gate (TLG-184, dispatch_gate.py): once the branch `landing` exists, a new task is refused (exit 2, with what to
+# do) while the agent has work that is not on landing or master, while 8 finished tasks of the herd wait to land, or
+# while 6 coding agents work. --keep passes, uncommitted or paused work included; so do skate-integrator,
+# skate-ux-reviewer, skate-gamedev, and skate-qa when the prompt's first line says "review". --lost-work passes for a P0
+# task that brings lost work back. A gate that fails itself only warns. A new task's prompt also tells the agent to start
+# from landing.
+#
 # Master check (TLG-155): before sending, the task in the prompt (the first **XXX-N**) is read with `issues show`.
 # A warning is printed (never a refusal) when a dep is not done, when a dep has a task commit (subject `DEP:` or
 # a slice `DEPa:`) on a local branch that master does not hold (the branch is named), or when the task's Do or the
-# prompt names a repo path that master lacks (the branch that has it is named). It runs during /clear and waits
-# at most CHECK_TIMEOUT (default 10 s) after it; --no-check skips it. ISSUES overrides the issues binary,
-# DISPATCH_REPO the checkout (tests).
+# prompt names a repo path that master lacks (the branch that has it is named); landing, once it
+# exists, stands for master. It runs during /clear and waits at most CHECK_TIMEOUT (default 10 s) after it; --no-check
+# skips it. ISSUES overrides the issues binary, DISPATCH_REPO the checkout (tests).
 set -euo pipefail
 
 herdr="${HERDR:-herdr}"
-keep=0 await=0 check=1
+keep=0 await=0 check=1 lost=""
 while [[ "${1:-}" == --* ]]; do
   case "$1" in
     --keep) keep=1 ;;
     --await) await=1 ;;
     --no-check) check=0 ;;
+    --lost-work) lost=--lost-work ;;
     *) echo "dispatch: unknown option $1" >&2; exit 2 ;;
   esac
   shift
 done
-usage="usage: dispatch.sh [--await] [--keep] [--no-check] <agent> <prompt>"
+usage="usage: dispatch.sh [--await] [--keep] [--no-check] [--lost-work] <agent> <prompt>"
 agent="${1:?$usage}"
 prompt="${2:?$usage}"
 pause="${DISPATCH_PAUSE:-1}"
@@ -51,11 +59,30 @@ case "$st" in
   *) echo "dispatch: $agent is $st; read its screen before dispatching" >&2; exit 2 ;;
 esac
 
-# Prints the master check's warnings for the task named in the prompt (see the header). Every git query covers
-# local branches only: on /mnt/c, --all (remote refs included) takes 5-18 s.
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+repo="${DISPATCH_REPO:-$(cd "$here/../.." && pwd)}"
+base=master
+! git -C "$repo" show-ref --verify --quiet refs/heads/landing || base=landing
+
+if (( ! keep )) && [[ $base == landing ]]; then
+  code=0
+  why="$("$herdr" agent list 2>/dev/null | DISPATCH_REPO="$repo" python3 -B "$here/dispatch_gate.py" "$agent" "$prompt" ${lost:+"$lost"} 2>&1)" || code=$?
+  if (( code == 2 )); then
+    echo "dispatch: refused: $why" >&2
+    exit 2
+  elif (( code )); then
+    echo "dispatch: warning: the landing gate failed, nothing was checked: $(tail -n 1 <<<"$why")" >&2
+  fi
+  case "$agent" in
+    skate-lead | skate-integrator | skate-ux-reviewer | skate-gamedev) ;;
+    *) prompt+=" Start from landing, not master: git merge landing first (Bash timeout 600000)." ;;
+  esac
+fi
+
+# Prints the master check's warnings for the task named in the prompt (see the header), against $base. Every git
+# query covers local branches only: on /mnt/c, --all (remote refs included) takes 5-18 s.
 master_check() (
   set +e +o pipefail
-  repo="${DISPATCH_REPO:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
   id="$(grep -oE '\*\*[A-Z]+-[0-9]+[a-z]?\*\*' <<<"$prompt" | head -1 | tr -d '*')"
   [[ -n "$id" ]] || id="$(grep -oE '\b[A-Z]{2,}-[0-9]+[a-z]?\b' <<<"$prompt" | head -1)"
   [[ -n "$id" ]] || exit 0
@@ -72,8 +99,8 @@ master_check() (
   fi
   # The queries run in parallel: off-master commits with the branch that reaches them, master's top level (a
   # token is a repo path only when its first segment is there), the local branches, and the task itself.
-  g log --source --branches --not master --format='%h %S %s' >"$tmp/log" 2>/dev/null &
-  g ls-tree --name-only master >"$tmp/top" 2>/dev/null &
+  g log --source --branches --not master "$base" --format='%h %S %s' >"$tmp/log" 2>/dev/null &
+  g ls-tree --name-only "$base" >"$tmp/top" 2>/dev/null &
   g for-each-ref --format='%(refname)' refs/heads >"$tmp/refs" 2>/dev/null &
   show="$(cd "$repo" && "${ISSUES:-issues}" show "$id" 2>/dev/null)"
   wait
@@ -85,7 +112,7 @@ master_check() (
     st="${st//[()]/}"
     [[ -z "$st" || "$st" == done ]] || echo "dispatch: warning: $id dep $dep is $st"
     read -r sha ref subject < <(awk -v d="$dep" '$3 ~ ("^" d "[a-z]*:$")' "$tmp/log" | head -1)
-    [[ -z "$sha" ]] || echo "dispatch: warning: $id dep $dep: its commit $sha ($subject) is on ${ref#refs/heads/}, not on master" \
+    [[ -z "$sha" ]] || echo "dispatch: warning: $id dep $dep: its commit $sha ($subject) is on ${ref#refs/heads/}, not on $base" \
       | cut -c1-240
   done <<<"$deps"
 
@@ -96,15 +123,15 @@ master_check() (
   [[ -s "$tmp/paths" ]] || exit 0
   # One cat-file for master, then one for every local branch and path master lacks. A missing object prints
   # '<input> missing' whatever the format: the asked line is pasted after each answer.
-  sed 's,^,master:,' "$tmp/paths" | g cat-file --batch-check='%(objectname)' 2>/dev/null \
+  sed "s,^,$base:," "$tmp/paths" | g cat-file --batch-check='%(objectname)' 2>/dev/null \
     | paste -d' ' - "$tmp/paths" | awk '$(NF-1) == "missing" { print $NF }' >"$tmp/missing"
   [[ -s "$tmp/missing" ]] || exit 0
-  grep -vx 'refs/heads/master' "$tmp/refs" | while read -r ref; do sed "s,^,$ref:," "$tmp/missing"; done >"$tmp/ask"
+  grep -vxF "refs/heads/$base" "$tmp/refs" | while read -r ref; do sed "s,^,$ref:," "$tmp/missing"; done >"$tmp/ask"
   g cat-file --batch-check='%(objectname)' <"$tmp/ask" 2>/dev/null | paste -d' ' - "$tmp/ask" \
     | awk '$(NF-1) != "missing" { print $NF }' >"$tmp/found"
   while read -r path; do
     ref="$(awk -v p=":$path" 'substr($0, length($0) - length(p) + 1) == p { print substr($0, 1, length($0) - length(p)); exit }' "$tmp/found")"
-    echo "dispatch: warning: $id names $path, which master lacks ($( [[ -n "$ref" ]] && echo "on ${ref#refs/heads/}" || echo "a new file?"))"
+    echo "dispatch: warning: $id names $path, which $base lacks ($( [[ -n "$ref" ]] && echo "on ${ref#refs/heads/}" || echo "a new file?"))"
   done <"$tmp/missing"
 )
 

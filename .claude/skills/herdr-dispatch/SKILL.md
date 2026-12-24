@@ -17,6 +17,8 @@ tools/herdr/dispatch.sh --await skate-<domain> "Work on **<ID>** (<title>; `issu
 
 Every new task starts with a fresh context (human, 2026-12-13, to save tokens): `dispatch.sh` sends `/clear`, waits for the agent to be idle, then sends the prompt, and refuses a working or blocked agent. The prompt must stand on its own: name the task ID, the branch state the agent needs (merge master, a commit to keep) and any decision it would otherwise remember. Use `dispatch.sh --await --keep` (same session) only for a follow-up on the task the agent just reported: an answer to its BLOCKED line, a fix after review, a merge to finish.
 
+Once `landing` exists, `dispatch.sh` refuses a new task (exit 2, it says why and what to do; TLG-184) for an agent whose work is not on landing or master, for anyone while 8 finished tasks wait to land, and for a seventh coding agent. Land or finish the work it names with `--keep`; do not work around the refusal. `--lost-work` is only for a P0 task that brings lost work back. Start a QA review's prompt with "Review ...": reviews pass. New tasks start from landing (`dispatch.sh` tells the agent), so do not write "merge master" in the prompt.
+
 One job per agent at a time: one task, or two or three small tasks of that agent on the same code in one prompt (human, 2026-12-23), each ID with its own acceptance; expect one status line per ID. Mark each task first with `issues start <ID>` (assigns the prefix owner). Do not dispatch two tasks that touch the same files unless the agents use separate worktrees.
 
 Before you dispatch, run the task checks in the lead's Rules: the Done when against the owner's paths, the artefacts the Do names exist, shared wiring is on master before a fan-out.
