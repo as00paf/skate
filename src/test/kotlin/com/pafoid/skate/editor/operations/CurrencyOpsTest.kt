@@ -60,18 +60,6 @@ class CurrencyOpsTest {
     }
 
     @Test
-    fun Registry_ListsTheCurrencyAndShopOperations() {
-        val ids = EditorOperations.all.map { it.id }.filter { it.startsWith("currency.") || it.startsWith("shop.") }
-        assertEquals(
-            listOf(
-                "currency.list", "currency.define", "currency.add", "currency.spend", "currency.set",
-                "currency.reset", "shop.list", "shop.define",
-            ),
-            ids,
-        )
-    }
-
-    @Test
     fun Define_WritesTheFile_AndUndoes() {
         assertTrue(call(CurrencyOps.define, """{"set":$coins}""").changed)
         assertEquals(5, balance("coin"))

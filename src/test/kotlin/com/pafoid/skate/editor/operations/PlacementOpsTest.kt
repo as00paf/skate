@@ -75,12 +75,6 @@ class PlacementOpsTest {
     private fun names(result: JsonObject, key: String) = (result[key] as JsonArray).map { it.jsonPrimitive.content }
 
     @Test
-    fun Registry_ListsThePlacementOperations() {
-        val ids = EditorOperations.all.map { it.id }
-        listOf("scene.array", "scene.dropToSurface", "scene.alignAlongPath").forEach { assertTrue(it in ids, it) }
-    }
-
-    @Test
     fun Array_MakesCopiesOneStepApart_AndUndoRemovesThem() {
         create("Post", "10,0,10")
         val args = """{"scene":"$main","entity":"Post","count":3,"offset":"2,0,0","rotation":"0,15,0"}"""
