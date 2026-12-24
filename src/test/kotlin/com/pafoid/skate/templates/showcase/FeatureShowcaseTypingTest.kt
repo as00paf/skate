@@ -135,6 +135,15 @@ class FeatureShowcaseTypingTest {
 
     private suspend fun SequenceScope<Unit>.frames(count: Int) = repeat(count) { yield(Unit) }
 
+    private suspend fun SequenceScope<Unit>.click(game: Game, button: String) {
+        game.point(button)
+        frames(2)
+        game.hold(true)
+        frames(3)
+        game.hold(false)
+        frames(3)
+    }
+
     private suspend fun SequenceScope<Unit>.type(game: Game, text: String) = text.forEach { key ->
         game.press(key)
         frames(KEY_FRAMES)
@@ -163,7 +172,7 @@ class FeatureShowcaseTypingTest {
         tap(game, Keys.DOWN, Keys.ENTER)
         assertEquals("display.fullscreen", game.text(ShowcaseSettings.DISPLAY))
 
-        tap(game, Keys.DOWN, Keys.LEFT, Keys.ENTER)
+        tap(game, Keys.DOWN, Keys.LEFT, Keys.LEFT, Keys.ENTER)
         assertEquals("showcase.settings.listening", game.text(ShowcaseSettings.STATUS))
         tap(game, Keys.ESCAPE)
         assertEquals("showcase.settings.cancelled", game.text(ShowcaseSettings.STATUS))
@@ -177,7 +186,7 @@ class FeatureShowcaseTypingTest {
         assertEquals("showcase.settings.presses|1", game.text(ShowcaseSettings.PRESSES))
         assertEquals(LOBBY, game.phase, "O no longer starts the race")
 
-        tap(game, Keys.RIGHT, Keys.ENTER)
+        tap(game, Keys.RIGHT, Keys.RIGHT, Keys.ENTER)
         assertEquals("showcase.settings.ping|P / Y", game.text(ShowcaseSettings.PING))
         tap(game, Keys.ESCAPE)
         assertTrue(!game.settingsShown, "Escape closes the screen")
@@ -215,6 +224,54 @@ class FeatureShowcaseTypingTest {
     }
 
     @Test
+    fun SettingsScreen_AddsAndRemovesAKeyOfPing_KeptForTheNextPlay_UntilReset() {
+        val remove = ShowcaseSettings.PING_REMOVE
+        play { game ->
+            frames(2)
+            tap(game, 'M'.code)
+            click(game, ShowcaseSettings.PING_ADD)
+            tap(game, 'O'.code)
+            assertEquals("showcase.settings.shared|O|Online: start race", game.text(ShowcaseSettings.STATUS))
+            tap(game, Keys.ENTER, 'P'.code)
+            assertEquals("showcase.settings.already|P", game.text(ShowcaseSettings.STATUS))
+            tap(game, Keys.ENTER, '0'.code)
+            assertEquals("showcase.settings.added|0", game.text(ShowcaseSettings.STATUS))
+            assertEquals("showcase.settings.ping|P / Y / O / 0", game.text(ShowcaseSettings.PING))
+            tap(game, '0'.code)
+            assertEquals("showcase.settings.presses|1", game.text(ShowcaseSettings.PRESSES))
+            tap(game, Keys.ENTER)
+            assertEquals("showcase.settings.full", game.text(ShowcaseSettings.STATUS))
+
+            game.point("${remove}1")
+            frames(2)
+            assertEquals(listOf("${remove}1"), game.lit)
+            click(game, "${remove}1")
+            assertEquals("showcase.settings.removed|P", game.text(ShowcaseSettings.STATUS))
+            assertEquals("showcase.settings.ping|Y / O / 0", game.text(ShowcaseSettings.PING))
+            assertEquals(listOf("${remove}2"), game.lit, "the selection leaves the button that went")
+            click(game, "${remove}3")
+            assertEquals("showcase.settings.ping|Y / 0", game.text(ShowcaseSettings.PING))
+            tap(game, 'P'.code)
+            assertEquals("showcase.settings.presses|1", game.text(ShowcaseSettings.PRESSES), "P no longer pings")
+        }
+        play { game ->
+            frames(2)
+            tap(game, 'M'.code)
+            assertEquals("showcase.settings.ping|Y / 0", game.text(ShowcaseSettings.PING))
+            game.focus("${remove}3")
+            frames(2)
+            tap(game, Keys.ENTER, Keys.ENTER)
+            assertEquals("showcase.settings.ping|@showcase.settings.none", game.text(ShowcaseSettings.PING))
+            assertEquals(listOf(ShowcaseSettings.PING_ADD), game.lit)
+            tap(game, Keys.RIGHT, Keys.ENTER)
+            assertEquals("showcase.settings.ping|P / Y", game.text(ShowcaseSettings.PING))
+            tap(game, Keys.DOWN)
+            assertEquals(listOf("${remove}4"), game.lit, "Down from Reset reaches the keys")
+            tap(game, Keys.ESCAPE)
+        }
+    }
+
+    @Test
     fun MouseAndKeyboardMixed_LightOneButton_InTheScriptedScreenAndThePauseMenu() = play { game ->
         frames(2)
         game.point(ShowcaseSettings.OPEN_BUTTON)
@@ -228,7 +285,7 @@ class FeatureShowcaseTypingTest {
         assertEquals(listOf(ShowcaseSettings.PING_RESET), game.lit)
         assertEquals("showcase.settings.reset.help", game.text(ShowcaseSettings.STATUS))
         tap(game, Keys.LEFT)
-        assertEquals(listOf(ShowcaseSettings.PING_CHANGE), game.lit, "the mouse at rest lights nothing")
+        assertEquals(listOf(ShowcaseSettings.PING_ADD), game.lit, "the mouse at rest lights nothing")
         game.point(ShowcaseSettings.CLOSE)
         frames(3)
         assertEquals(listOf(ShowcaseSettings.CLOSE), game.lit)

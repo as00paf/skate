@@ -22,7 +22,7 @@ button selects it. A mouse at rest lights nothing and takes nothing back once a 
 2. Click **Settings** (bottom left, above **Map**). The screen opens with the volume slider outlined, and Settings behind it is not.
 3. Move the mouse onto **Reset**. Only Reset is lit, and the last line reads "Reset gives every action the game's own
    keys back."
-4. Leave the mouse there and press **Left**: only **Change** is lit. Press the arrows a few times: Reset is lit only when
+4. Leave the mouse there and press **Left**: only **Add** is lit. Press the arrows a few times: Reset is lit only when
    you select it.
 5. Move the mouse onto **Close**: only Close is lit, and the last line is the hint again. Press **Enter**: the screen
    closes.

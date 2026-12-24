@@ -37,7 +37,10 @@ object ShowcaseSettings {
     const val DISPLAY_SWITCH = "SettingsDisplaySwitch"
     const val PING = "SettingsPing"
     const val PING_CHANGE = "SettingsPingChange"
+    const val PING_ADD = "SettingsPingAdd"
     const val PING_RESET = "SettingsPingReset"
+    const val PING_REMOVE = "SettingsPingRemove"
+    const val PING_KEYS = 4
     const val PRESSES = "SettingsPresses"
     const val STATUS = "SettingsStatus"
     const val CLOSE = "SettingsClose"
@@ -48,14 +51,15 @@ object ShowcaseSettings {
     private const val PRIORITY_ABOVE_UI = 2000
     private const val SORT_ORDER = 60
 
-    private const val WIDTH = 900f
-    private const val HEIGHT = 628f
+    private const val WIDTH = 1060f
+    private const val HEIGHT = 702f
     private const val PADDING = 40f
     private const val INNER_WIDTH = WIDTH - 2 * PADDING
     private const val ROW = 60f
     private const val SPACING = 14f
     private const val BUTTON = 140f
     private const val BUTTON_GAP = 12f
+    private const val KEY_BUTTON = 180f
     private const val SLIDER = 2 * BUTTON + BUTTON_GAP
     private const val VOLUME_STEP = 0.05f
     private const val LINE = 32f
@@ -68,8 +72,9 @@ object ShowcaseSettings {
     private val HIGHLIGHT = Vector4f(1f, 0.85f, 0.35f, 1f)
 
     val STRING_KEYS = listOf(
-        "title", "open", "volume", "less", "more", "switch", "display.note", "ping", "change", "reset.button",
-        "presses", "hint", "listening", "cancelled", "bound", "swapped", "refused", "reset", "reset.help", "close",
+        "title", "open", "volume", "less", "more", "switch", "display.note", "ping", "change", "add",
+        "reset.button", "remove", "key", "none", "presses", "hint", "listening", "cancelled", "bound", "swapped",
+        "added", "already", "shared", "full", "removed", "refused", "reset", "reset.help", "close",
     ).map { "showcase.settings.$it" }
 
     val INPUT_CONTEXT = ProjectContext(CONTEXT, "Showcase settings", PRIORITY_ABOVE_UI)
@@ -110,16 +115,21 @@ object ShowcaseSettings {
             row(
                 PING, "showcase.settings.ping",
                 button(PING_CHANGE, "showcase.settings.change"),
+                button(PING_ADD, "showcase.settings.add"),
                 button(PING_RESET, "showcase.settings.reset.button"),
             ),
         )
+        val keys = List(PING_KEYS) { button("$PING_REMOVE${it + 1}", "showcase.settings.key", KEY_BUTTON) }
+        addChild(row("SettingsPingKeys", "showcase.settings.remove", keys))
         addChild(line(PRESSES, "showcase.settings.presses", HINT))
         addChild(line(STATUS, "showcase.settings.hint", HIGHLIGHT))
         val close = UIButtonComponent("showcase.settings.close", fontSize = FONT)
         addChild(node(CLOSE, 0f, INNER_WIDTH).addComponent(close))
     }.apply { getComponent<UICanvasComponent>()?.screenMatch = UiScreenMatch.EXPAND }
 
-    private fun row(name: String, key: String, vararg controls: GameObject) =
+    private fun row(name: String, key: String, vararg controls: GameObject) = row(name, key, controls.asList())
+
+    private fun row(name: String, key: String, controls: List<GameObject>) =
         GameObject("${name}Row").addComponent(UIElementComponent().placed(0f, 0f, 0f, 0f, INNER_WIDTH, ROW)).apply {
             val placed = controls.map { it.requireComponent<UIElementComponent>() }
             val left = INNER_WIDTH - placed.map { it.width + BUTTON_GAP }.sum()
@@ -132,8 +142,8 @@ object ShowcaseSettings {
             controls.forEach { addChild(it) }
         }
 
-    private fun button(name: String, key: String) =
-        node(name, 0f, BUTTON).addComponent(UIButtonComponent(key, fontSize = SMALL_FONT))
+    private fun button(name: String, key: String, width: Float = BUTTON) =
+        node(name, 0f, width).addComponent(UIButtonComponent(key, fontSize = SMALL_FONT))
 
     private fun title() = node("SettingsTitle", 0f, INNER_WIDTH)
         .addComponent(UITextComponent("showcase.settings.title", fontSize = TITLE_FONT, alignX = 0.5f))

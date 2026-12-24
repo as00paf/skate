@@ -16,12 +16,12 @@ A settings screen driven by a script (`ShowcaseSettings.kts`): volume, frame rat
    further, up to `Uncapped`; **-** goes back.
 4. **Down**, **Enter** on **Switch**: `Display: Fullscreen`. In the editor the window does not change (step 1 of
    *Exported game* checks it).
-5. **Down**, **Left**, **Enter** on **Change**: the yellow line asks for a key or a button. Press **Escape**: it says
+5. **Down**, **Left** twice, **Enter** on **Change**: the yellow line asks for a key or a button. Press **Escape**: it says
    `Cancelled: nothing changed.` and the screen stays open.
 6. **Enter** again, then **O** (which starts the Online race): `Ping is now O. Its old key goes to: Online: start race.`
    The Ping line says `O / Y`, and so does the line at the top right of the game (`showcase.ping (O)`).
 7. Press **O**: `Ping pressed: 1`. It counts only presses made after the change, not the one that chose the key.
-8. **Right**, **Enter** on **Reset**: the Ping line is `P / Y` again.
+8. **Right** twice, **Enter** on **Reset**: the Ping line is `P / Y` again.
 9. Press **Escape**: the screen closes and the pause menu does not open. Press Escape again: the pause menu opens, and
    its Volume, Frame rate and Display show the same values. Close it.
 
