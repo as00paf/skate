@@ -27,6 +27,9 @@ behind the target.
 | Speed and corners (for vehicles, off by default) | `speedFov`, `speedFovAt`, `lookAhead`, `lookAheadMax`, `maxTrail` | The field of view widens by up to `speedFov` degrees at `speedFovAt` m/s; the player's own FOV setting widens in proportion. The view turns up to `lookAheadMax` degrees into a corner, to where the target will be heading in `lookAhead` seconds, unless the player is looking around. The pivot never trails the target by more than `maxTrail` metres (0 = no limit). |
 | Shake | `shakeDecay`, `shakeMaxOffset`, `shakeMaxRoll`, `shakeFrequency`, `impactShakeImpulse`, `impactShake` | `shake(amount)` adds trauma (0..1), which decays at `shakeDecay` per second; offset and roll scale with trauma². A collision on the target with an impulse of at least `impactShakeImpulse` adds `impactShake`. |
 
+Scripts reach the speed and corner fields, the shake, the field of view and a turn round the target (to look back) through
+`ScriptFollowCamera`: see [scripting-api.md](scripting-api.md).
+
 The maths is in `engine/gameplay/camera` (`FollowCameraRig`, `ChaseView`, `SpringArm`, `CameraShake`) and runs without GL or
 physics, behind a `SphereProbe`; see `FollowCameraRigTest`, `FollowCameraSystemTest` and `FollowCameraFromDiskTest`.
 

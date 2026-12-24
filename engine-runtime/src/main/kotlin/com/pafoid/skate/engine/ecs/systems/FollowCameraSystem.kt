@@ -88,6 +88,8 @@ class FollowCameraSystem(
             if (!running) { // the next Play snaps
                 camera.state.initialized = false
                 camera.state.speedShare = 0f
+                camera.state.scriptFov = Float.NaN
+                camera.state.yawOffset = 0f
             }
             if (!camera.enabled) return@forEach
             val player = if (running) playerSettings() else CameraSettings.DEFAULT
@@ -125,18 +127,28 @@ private class BodyProbe(
 
 private val FOLLOW_CAMERA_RUNTIME_FIELDS = setOf("state")
 
+/** Makes [change] without the snap of an inspector edit: the camera eases to its new settings. */
+internal fun FollowCameraComponent.changeSmoothly(change: FollowCameraComponent.() -> Unit) {
+    change()
+    if (state.settings != null) state.settings = ComponentSettings.of(this, FOLLOW_CAMERA_RUNTIME_FIELDS)
+}
+
 /**
- * The player's FOV on the camera object, widened by the camera's speed FOV while [running]. Without either, or out
- * of Play, the authored FOV is put back once and the lens is left alone: an inspector or cutscene edit of it shows.
+ * The player's FOV on the camera object, widened by a script's FOV and the camera's speed FOV while [running].
+ * Without any of them, or out of Play, the authored FOV is put back once and the lens is left alone: an inspector or
+ * cutscene edit of it shows.
  */
 internal fun applyFov(go: GameObject, camera: FollowCameraComponent, settings: CameraSettings, running: Boolean) {
     val lens = go.getComponent<CameraComponent>() ?: return
     val state = camera.state
+    val scripted = running && !state.scriptFov.isNaN()
     val widens = running && camera.speedFov > 0f
-    if (settings.fov != null || widens) {
+    if (settings.fov != null || scripted || widens) {
         if (state.authoredFov.isNaN()) state.authoredFov = lens.fov
         val fov = settings.fov ?: state.authoredFov
-        lens.fov = if (widens) ChaseView.widened(fov, state.authoredFov, camera.speedFov * state.speedShare) else fov
+        val byScript = if (scripted) state.scriptFov - state.authoredFov else 0f
+        val bySpeed = if (widens) camera.speedFov * state.speedShare else 0f
+        lens.fov = ChaseView.widened(fov, state.authoredFov, byScript + bySpeed)
     } else if (!state.authoredFov.isNaN()) {
         lens.fov = state.authoredFov
         state.authoredFov = Float.NaN

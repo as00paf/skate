@@ -136,6 +136,15 @@ class FollowCameraState {
     /** The player's settings the last update used: a change jumps to the new distance and height. */
     var cameraSettings: CameraSettings? = null
 
+    /** Degrees the whole view is turned round the target, + to the right; a script sets it. */
+    var yawOffset = 0f
+
+    /** Where the camera is round the target: the orbit's [yaw] turned by [yawOffset]. */
+    val viewYaw: Float get() = yaw + yawOffset
+
+    /** A script's field of view in place of the authored one; NaN = none. */
+    var scriptFov = Float.NaN
+
     /** The camera object's authored field of view, kept while another one overrides it; NaN = not read. */
     var authoredFov = Float.NaN
 }

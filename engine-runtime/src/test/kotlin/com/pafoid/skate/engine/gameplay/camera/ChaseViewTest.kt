@@ -52,4 +52,17 @@ class ChaseViewTest {
         repeat(120) { FollowCameraRig.update(cam, turning.copy(look = Vector2f(0.01f, 0f)), dt, null, out) }
         assertTrue(cam.state.lookAhead > -0.05f, "still turned by ${cam.state.lookAhead}")
     }
+
+    @Test
+    fun LookAhead_TurnsTheOtherWayWhileLookingBack() {
+        val cam = FollowCameraComponent().apply {
+            autoAlignDelay = 0f
+            lookAhead = 1f
+            lookAheadMax = 8f
+        }
+        cam.state.yawOffset = 180f
+        val turning = FollowTarget(Vector3f(), 0f, speed = 20f, turnRate = 1f)
+        repeat(180) { FollowCameraRig.update(cam, turning, dt, null, out) }
+        assertEquals(cam.state.yaw + 180f + 8f, out.rotation.y, 0.05f)
+    }
 }

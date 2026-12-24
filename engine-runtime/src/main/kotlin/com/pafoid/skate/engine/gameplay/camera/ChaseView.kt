@@ -1,9 +1,11 @@
 package com.pafoid.skate.engine.gameplay.camera
 
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
+import com.pafoid.skate.engine.ecs.components.FollowCameraState
 import com.pafoid.skate.engine.utils.CameraMotion
 import org.joml.Vector3f
 import kotlin.math.atan
+import kotlin.math.cos
 import kotlin.math.tan
 
 /** What a follow camera adds behind a fast target: a wider view at speed, a look into the corner, a limited trail. */
@@ -34,14 +36,18 @@ object ChaseView {
         if (trail > camera.maxTrail) s.pivot.sub(place).mul(camera.maxTrail / trail).add(place)
     }
 
+    /** The look into the corner as seen now: looking back, the road just driven curves to the other side. */
+    fun cornerTurn(state: FollowCameraState): Float =
+        state.lookAhead * cos(Math.toRadians(state.yawOffset.toDouble())).toFloat()
+
     /**
-     * [fov] widened as much as [extra] degrees widen the [authored] one: the view shrinks by the same factor whatever
-     * field of view the player picked.
+     * [fov] widened as much as [extra] degrees widen the [authored] one (narrowed when negative): the view shrinks by
+     * the same factor whatever field of view the player picked.
      */
     fun widened(fov: Float, authored: Float, extra: Float): Float {
-        if (extra <= 0f) return fov
-        val factor = halfTan((authored + extra).coerceAtMost(MAX_FOV)) / halfTan(authored)
-        return Math.toDegrees(2.0 * atan(halfTan(fov) * factor)).toFloat()
+        if (extra == 0f) return fov
+        val factor = halfTan((authored + extra).coerceIn(MIN_FOV, MAX_FOV)) / halfTan(authored)
+        return Math.toDegrees(2.0 * atan(halfTan(fov) * factor)).toFloat().coerceIn(MIN_FOV, MAX_FOV)
     }
 
     private fun halfTan(degrees: Float): Double = tan(Math.toRadians(degrees.toDouble()) / 2.0)
@@ -56,5 +62,6 @@ object ChaseView {
     }
 
     private const val SHARPNESS = 4f
-    private const val MAX_FOV = 170f
+    const val MIN_FOV = 1f
+    const val MAX_FOV = 170f
 }
