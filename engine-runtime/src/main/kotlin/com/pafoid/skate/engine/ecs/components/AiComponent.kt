@@ -40,6 +40,11 @@ class AiComponent(
         brain.given = target
     }
 
+    /** It sees nothing and stands still for [seconds]; a longer blindness goes on. */
+    fun blind(seconds: Float) {
+        brain.blindFor = maxOf(brain.blindFor, seconds)
+    }
+
     /**
      * Enters [state] on the next update, whatever the senses say (again when it is the current one); the brain carries
      * on from there. Not [AiState.DEAD]: health decides that.

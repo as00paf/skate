@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.events.InteractEvent
 import com.pafoid.skate.engine.events.InteractionFocusChanged
 import com.pafoid.skate.engine.events.InventoryRequest
 import com.pafoid.skate.engine.events.ItemAdded
+import com.pafoid.skate.engine.gameplay.combat.isCorpse
 import com.pafoid.skate.engine.gameplay.interaction.FocusCandidate
 import com.pafoid.skate.engine.gameplay.interaction.Interaction
 import com.pafoid.skate.engine.gameplay.interaction.InteractionFocus
@@ -55,7 +56,7 @@ class InteractionSystem(
 
     override fun update(dt: Float) {
         val targets = interactables.entities.filter { it.getComponent<InteractableComponent>()?.enabled == true }
-        interactors.forEach { interactor -> interact(interactor, targets) }
+        interactors.forEach { interact(it, if (isCorpse(it)) emptyList() else targets) }
         removed.forEach { taken ->
             taken.getComponent<ScatterItem>()?.detach()
             remove(taken)

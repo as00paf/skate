@@ -25,4 +25,9 @@ class WeaponPickupComponent(
     @Transient
     @JvmTransient
     var ammoLeft = -1
+
+    /** Rounds in a dropped weapon's magazine; negative = a full one. Someone who owns the weapon takes them as ammo. */
+    @Transient
+    @JvmTransient
+    var loadedRounds = -1
 }

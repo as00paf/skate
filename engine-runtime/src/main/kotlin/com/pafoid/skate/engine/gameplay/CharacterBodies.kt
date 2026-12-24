@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.gameplay
 
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
@@ -58,6 +59,16 @@ object CharacterBodies {
         if (body != null) return feet(body, go.getComponent<GroundStateComponent>()?.footOffset ?: 0f)
         if (go.getComponent<Transform>() == null) return Vector3f()
         return go.worldPosition
+    }
+
+    /** Unit; +Z of its orientation. */
+    fun facingOf(go: GameObject): Vector3f {
+        val transform = go.getComponent<Transform>() ?: return Vector3f(0f, 0f, 1f)
+        return if (go.parent == null || go.parent is Scene) {
+            transform.orientation.transform(Vector3f(0f, 0f, 1f))
+        } else {
+            transform.worldMatrix.transformDirection(Vector3f(0f, 0f, 1f)).normalize()
+        }
     }
 
     fun place(body: IPhysicsBody3D, position: Vector3f, rotation: Quaternionf?, velocity: Vector3f, stop: Boolean = false) {

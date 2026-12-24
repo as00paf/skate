@@ -26,21 +26,25 @@ class WeaponLibrary(private val warn: (String) -> Unit = {}) {
 object Weapons {
     const val PRESET = "weapons"
     const val FIRE = "weapon.fire"
+    const val AIM = "weapon.aim"
     const val RELOAD = "weapon.reload"
     const val NEXT = "weapon.next"
     const val PREVIOUS = "weapon.prev"
 
     private const val LEFT_MOUSE = 0
+    private const val RIGHT_MOUSE = 1
     private const val RIGHT_BRACKET = ']'.code
     private const val LEFT_BRACKET = '['.code
+    private const val FIRST_SLOT_KEY = '1'.code
 
     fun bindDefaults(map: ActionMap) {
         val defaults = listOf(
             FIRE to ActionBinding.MouseButton(LEFT_MOUSE),
+            AIM to ActionBinding.MouseButton(RIGHT_MOUSE),
             RELOAD to ActionBinding.Key('R'.code),
             NEXT to ActionBinding.Key(RIGHT_BRACKET),
             PREVIOUS to ActionBinding.Key(LEFT_BRACKET),
-        )
+        ) + WeaponSlot.entries.map { it.action to ActionBinding.Key(FIRST_SLOT_KEY + it.ordinal) }
         for ((id, binding) in defaults) {
             if (map.definition(id) == null) {
                 map.define(ActionDefinition(id, InputContext.GAMEPLAY, "Weapons", defaults = listOf(binding)))

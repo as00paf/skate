@@ -27,6 +27,8 @@ data class FollowTarget(
     val headOut: Boolean? = null,
     /** The player's camera settings (see [FollowCameraSettings]); the defaults keep the authored camera. */
     val settings: CameraSettings = CameraSettings.DEFAULT,
+    /** A first-person camera falls with it. */
+    val dead: Boolean = false,
 )
 
 /** Null where there is no water. */

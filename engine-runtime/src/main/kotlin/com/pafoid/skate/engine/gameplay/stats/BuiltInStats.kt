@@ -15,6 +15,12 @@ object BuiltInStats {
     /** Height of a jump. */
     const val JUMP_HEIGHT = "jumpHeight"
 
+    /** Damage of the object's attacks and weapons, their blasts and fires included. */
+    const val ATTACK_DAMAGE = "attackDamage"
+
+    /** Health when full; the share of it that is left stays the same when it changes. */
+    const val MAX_HEALTH = "maxHealth"
+
     /** The value of [stat] on [owner], never negative; 1 when it does not declare it or the value is not finite. */
     fun factor(owner: GameObject?, stat: String): Float {
         val set = owner?.getComponent<StatsComponent>()?.takeIf { it.enabled }?.set

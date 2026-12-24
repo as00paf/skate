@@ -164,6 +164,7 @@ object ComponentRegistry {
         component<WeaponHolderComponent>(GAMEPLAY) { WeaponHolderComponent() },
         component<WeaponPickupComponent>(GAMEPLAY) { WeaponPickupComponent() },
         component<ProjectileComponent>(GAMEPLAY, addable = false) { ProjectileComponent() },
+        component<AreaEffectComponent>(GAMEPLAY) { AreaEffectComponent() },
         component<AttackComponent>(GAMEPLAY) { AttackComponent() },
         component<InventoryComponent>(GAMEPLAY) { InventoryComponent() },
         component<InteractableComponent>(GAMEPLAY) { InteractableComponent() },

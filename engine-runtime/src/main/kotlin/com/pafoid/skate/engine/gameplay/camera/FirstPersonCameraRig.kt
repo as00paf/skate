@@ -4,13 +4,28 @@ import com.pafoid.skate.engine.ecs.components.FirstPersonCameraComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.utils.CameraMotion
+import org.joml.Quaternionf
 import org.joml.Vector3f
 
 object FirstPersonCameraRig {
 
     fun eye(camera: FirstPersonCameraComponent, target: FollowTarget, dest: Vector3f = Vector3f(), yaw: Float = target.yaw): Vector3f {
         val forward = MotionMath.directionOfYaw(yaw)
-        return dest.set(target.position).add(0f, camera.eyeHeight, 0f).fma(camera.forwardOffset, forward)
+        val lying = minOf(camera.deathEyeHeight, camera.eyeHeight)
+        val height = camera.eyeHeight + (lying - camera.eyeHeight) * dropped(camera)
+        return dest.set(target.position).add(0f, height, 0f).fma(camera.forwardOffset, forward)
+    }
+
+    /** Share of the way down: slow at first, as a fall is. */
+    private fun dropped(camera: FirstPersonCameraComponent): Float = camera.state.fall * camera.state.fall
+
+    private fun fall(camera: FirstPersonCameraComponent, dead: Boolean, dt: Float) {
+        val s = camera.state
+        s.fall = when {
+            !dead -> 0f
+            camera.deathFallSeconds <= 0f -> 1f
+            else -> (s.fall + dt / camera.deathFallSeconds).coerceAtMost(1f)
+        }
     }
 
     /** Edit mode, a paused Play, a settings edit. */
@@ -45,6 +60,7 @@ object FirstPersonCameraRig {
             s.lookYaw = target.yaw
             s.lookPitch = camera.pitch.coerceIn(minPitch, maxPitch)
         }
+        fall(camera, target.dead, dt)
         val heading = if (looking && steering) s.lookYaw else target.yaw
         val eye = eye(camera, target, yaw = heading)
         val yaw = FollowCameraRig.yawBehind(heading)
@@ -59,9 +75,22 @@ object FirstPersonCameraRig {
             // A look turn is taken at once: easing it would make the mouse feel heavy.
             s.yaw += if (looking && steering) delta else delta * t
         }
+        FirstPersonEffects.recoil(camera, looking, dt)
         out.translation.set(s.position)
-        out.rotation.set(if (looking) s.lookPitch else camera.pitch, s.yaw, 0f)
+        val pitch = if (looking) s.aimPitch else camera.pitch
+        val roll = camera.deathRoll * dropped(camera) + FirstPersonEffects.shake(camera, out.translation, dt)
+        if (roll == 0f) {
+            out.rotation.set(pitch, s.yaw, 0f)
+        } else {
+            out.setOrientation(tilted(pitch, s.yaw, roll))
+        }
     }
+
+    /** A camera's orientation is world to view, so the roll about the view axis comes first. */
+    private fun tilted(pitch: Float, yaw: Float, roll: Float): Quaternionf =
+        Quaternionf().rotateZ(radians(roll)).rotateX(radians(pitch)).rotateY(radians(yaw))
+
+    private fun radians(degrees: Float): Float = Math.toRadians(degrees.toDouble()).toFloat()
 
     /** Radians, 0 = +Z, wrapped to -PI..PI. */
     fun lookYaw(yaw: Float, degrees: Float): Float =
