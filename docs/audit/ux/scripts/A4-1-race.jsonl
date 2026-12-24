@@ -1,0 +1,8 @@
+{"t": 4.0, "action": "ui.confirm", "tap": true}
+{"t": 4.35, "action": "ui.confirm", "tap": true}
+{"t": 4.7, "action": "ui.confirm", "tap": true}
+{"t": 7.0, "action": "cb.tuck", "press": true}
+{"t": 16.0, "action": "cb.jump", "tap": true}
+{"t": 22.0, "action": "ui.pause", "tap": true}
+{"t": 26.0, "action": "ui.cancel", "tap": true}
+{"t": 68.0, "action": "ui.confirm", "tap": true}

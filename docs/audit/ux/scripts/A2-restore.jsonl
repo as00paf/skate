@@ -1,0 +1,63 @@
+// QA-51 A2: checks 1, 2, 7: edit, Play, move, change and delete, Stop, keep one change and drop one, undo. --project build/qa/a2/P1 --seconds 100
+{"op": "wait", "path": "window.hierarchy/Ball", "timeout": 2400}
+{"op": "wait", "seconds": 2}
+{"op": "click", "path": "window.hierarchy/Crate"}
+{"op": "click", "path": "window.properties/Transform"}
+{"op": "wait", "seconds": 1}
+{"op": "type", "text": "2", "path": "window.properties/Transform/translation/Y"}
+{"op": "wait", "seconds": 1}
+{"op": "type", "text": "4", "path": "window.properties/Transform/translation/X"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "edited"}
+{"op": "click", "path": "window.game_viewport/toolbar.play_pause"}
+{"op": "wait", "seconds": 4}
+{"op": "shot", "name": "playing"}
+{"op": "click", "path": "window.hierarchy/Crate"}
+{"op": "type", "text": "0", "path": "window.properties/Transform/translation/X"}
+{"op": "wait", "frames": 5}
+{"op": "shot", "name": "moved"}
+{"op": "click", "path": "window.hierarchy/Lamp"}
+{"op": "type", "text": "2", "path": "window.properties/Transform/translation/X"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "window.properties/PointLightComponent"}
+{"op": "wait", "seconds": 1}
+{"op": "type", "text": "3", "path": "window.properties/PointLightComponent/Light Intensity"}
+{"op": "wait", "seconds": 1}
+{"op": "type", "text": "0.5", "path": "window.properties/PointLightComponent/Linear"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "lamp"}
+{"op": "click", "path": "window.hierarchy/Post", "button": "right"}
+{"op": "click", "path": "window.hierarchy/Post/context.hierarchy.delete"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "confirm"}
+{"op": "click", "path": "dialog.delete_objects.title_one/dialog.delete_objects.delete"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "changed"}
+{"op": "click", "path": "window.game_viewport/toolbar.stop"}
+{"op": "wait", "seconds": 2}
+{"op": "shot", "name": "dialog"}
+{"op": "click", "path": "window.play_changes/Lamp/PointLightComponent/intensity/play_changes.keep"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "kept"}
+{"op": "click", "path": "window.play_changes/Lamp/PointLightComponent/linear/play_changes.discard"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "window.hierarchy/Lamp"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "dropped"}
+{"op": "tab", "window": "window.command_history"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "history"}
+{"op": "key", "keys": "ctrl+z"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "undo1"}
+{"op": "click", "path": "window.hierarchy/Crate"}
+{"op": "key", "keys": "ctrl+z"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "undo2"}
+{"op": "key", "keys": "ctrl+z"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "undo3"}
+{"op": "key", "keys": "ctrl+s"}
+{"op": "wait", "seconds": 1}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "saved"}

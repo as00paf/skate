@@ -1,0 +1,27 @@
+// QA-51 A2: check 4: a script that does not compile and one that throws, twice. --project build/qa/a2/P2 --scene Errors --seconds 90
+{"op": "wait", "path": "window.hierarchy/Thrower", "timeout": 2400}
+{"op": "wait", "seconds": 2}
+{"op": "shot", "name": "before"}
+{"op": "click", "path": "window.game_viewport/toolbar.play_pause"}
+{"op": "wait", "seconds": 14}
+{"op": "shot", "name": "playing"}
+{"op": "click", "path": "window.hierarchy/BadSyntax"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "window.properties/ScriptComponent"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "bad-props"}
+{"op": "click", "path": "window.hierarchy/Thrower"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "throw-props"}
+{"op": "tab", "window": "window.console"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "console"}
+{"op": "click", "path": "window.game_viewport/toolbar.stop"}
+{"op": "wait", "seconds": 2}
+{"op": "shot", "name": "stopped"}
+{"op": "click", "path": "window.game_viewport/toolbar.play_pause"}
+{"op": "wait", "seconds": 8}
+{"op": "shot", "name": "again"}
+{"op": "click", "path": "window.game_viewport/toolbar.stop"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "end"}

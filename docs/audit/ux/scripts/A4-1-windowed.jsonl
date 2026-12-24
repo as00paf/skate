@@ -1,0 +1,14 @@
+{"t": 4.0, "action": "ui.confirm", "tap": true}
+{"t": 4.35, "action": "ui.confirm", "tap": true}
+{"t": 4.7, "action": "ui.confirm", "tap": true}
+{"t": 17.0, "action": "ui.pause", "tap": true}
+{"t": 22.0, "action": "ui.cancel", "tap": true}
+{"t": 29.0, "action": "ui.pause", "tap": true}
+{"t": 33.0, "action": "ui.down", "tap": true}
+{"t": 33.35, "action": "ui.down", "tap": true}
+{"t": 33.7, "action": "ui.down", "tap": true}
+{"t": 34.05, "action": "ui.down", "tap": true}
+{"t": 34.4, "action": "ui.down", "tap": true}
+{"t": 34.75, "action": "ui.down", "tap": true}
+{"t": 35.1, "action": "ui.down", "tap": true}
+{"t": 35.45, "action": "ui.confirm", "tap": true}

@@ -1,0 +1,13 @@
+// QA-51 A1: check 6: a folder without write access, and a reserved Windows name. --seconds 90
+{"op": "wait", "path": "window.project_wizard/wizard.project.create", "timeout": 1200}
+{"op": "wait", "seconds": 1}
+{"op": "click", "x": 85, "y": 85, "window": "window.project_wizard"}
+{"op": "click", "x": 378, "y": 61, "window": "window.project_wizard"}
+{"op": "type", "text": "QaRo", "enter": false}
+{"op": "click", "x": 250, "y": 128, "window": "window.project_wizard"}
+{"op": "type", "text": "C:\\workspace\\kotlin\\skate-worktrees\\ux-reviewer\\build\\qa\\a1\\readonly", "enter": false}
+{"op": "wait", "frames": 15}
+{"op": "shot", "name": "ro-form"}
+{"op": "click", "path": "window.project_wizard/wizard.project.create"}
+{"op": "wait", "seconds": 8}
+{"op": "shot", "name": "ro-result"}

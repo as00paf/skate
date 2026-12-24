@@ -1,0 +1,15 @@
+// QA-51 A2: unsaved change, Play, quit the editor, Discard. --project build/qa/a2/P3 --seconds 45. Discard ends the editor, so the job says failed
+{"op": "wait", "path": "window.hierarchy/Ball", "timeout": 2400}
+{"op": "wait", "seconds": 2}
+{"op": "click", "path": "window.hierarchy/Crate"}
+{"op": "click", "path": "window.properties/Transform"}
+{"op": "wait", "seconds": 1}
+{"op": "type", "text": "6", "path": "window.properties/Transform/translation/X"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "window.game_viewport/toolbar.play_pause"}
+{"op": "wait", "seconds": 3}
+{"op": "click", "path": "tooltip.window_controls.close"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "ask"}
+{"op": "click", "path": "dialog.unsaved_assets.title/btn.unsaved_assets.discard"}
+{"op": "wait", "seconds": 3}
