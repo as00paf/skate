@@ -1,8 +1,8 @@
 id: SCR-78
 title: ctx.weapons.detonate() for remote charges
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-scripting
 deps: GPL-130
 note: 
 created: 2026-12-23
