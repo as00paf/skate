@@ -285,6 +285,9 @@ These work the same in Kotlin Script, Lua and TypeScript.
   - `play(state)` asks the controller for a state: it sets that state's bool parameter and clears the one asked for
     before. Without a controller it plays the first clip whose name contains `state`.
   - `state` is the controller state playing on the base layer. `hasController` says whether a controller runs.
+  - Without a controller the setters return false and the getters read 0 or false. The controller is built on the
+    first frame, so a script that sets parameters in `onCreate` should check the result and set them again in
+    `onUpdate`. A NaN or infinite float is refused (false).
 - **Audio source (SCR-77):** `getComponent<ScriptAudioSource>()` / `getComponent("AudioSource")` on an entity with an
   Audio Source. `volume` (clamped to 0..1) and `loops` read and write, `isPlaying` reads. `play()` starts the sound or
   resumes a paused one, `pause()` and `stop()` do what they say; they apply at the next audio update.
@@ -306,9 +309,11 @@ These work the same in Kotlin Script, Lua and TypeScript.
   table in Lua, an array in TypeScript). An arg written `@some.key` is that key's text in the current language, so
   `hud.picked=Picked up %s` with `labelArgs = listOf("@items.sword")` reads "Picked up Sword" (`@@` starts a plain
   value beginning with `@`). The new label is drawn from the next frame.
-  - Without a controller the setters return false and the getters read 0 or false. The controller is built on the
-    first frame, so a script that sets parameters in `onCreate` should check the result and set them again in
-    `onUpdate`. A NaN or infinite float is refused (false).
+- **UI slider:** `getComponent<ScriptUiSlider>()` / `getComponent("UiSlider")` on an entity with a UI Slider. `value` is
+  clamped to `min`..`max` and rounded to `step`; `setRange(min, max)` changes the ends and returns false when `min` is
+  greater than `max` or a number is not finite. `enabled = false` dims it and takes it out of the navigation. The
+  player's moves (drag, click, left and right) reach `ctx.events.on("ui.value_changed")` (`ScriptUiEvents.VALUE_CHANGED`)
+  as `{ entity, value }` (`ScriptUiSliderChange`); a script's own write sends nothing.
 - **Animation events:** `ctx.events.on("animation.event")` (`ScriptAnimationEvents.EVENT`) receives every event
   marker an animation controller's clip crosses, from every animated entity. The payload is
   `{ entity, name, state }` (`ScriptAnimationEvent`). Check `entity` to react to one character only.
@@ -1784,6 +1789,24 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 |--------|-----------|-------------|
 | `from` | `val from: ScriptEntity?` | Widget the focus or the pointer left, or null. |
 | `to` | `val to: ScriptEntity?` | Widget that has the focus or the pointer now, or null. |
+
+## `ScriptUiSlider`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `enabled` | `var enabled: Boolean` | When false, the slider is dimmed and ignores mouse, keyboard and gamepad. |
+| `max` | `val max: Float` | Value at the right end of the track; see setRange. |
+| `min` | `val min: Float` | Value at the left end of the track; see setRange. |
+| `setRange` | `fun setRange(min: Float, max: Float): Boolean` | Sets both ends of the track and clamps value; false for bad ends. |
+| `step` | `var step: Float` | Distance between two values, and what one key press adds; 0 slides freely. |
+| `value` | `var value: Float` | Where the slider stands; a write is clamped, rounded to step and sends no event. |
+
+## `ScriptUiSliderChange`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `entity` | `val entity: ScriptEntity` | The entity of the slider the player moved (event ui.value_changed). |
+| `value` | `val value: Float` | The slider's new value. |
 
 ## `ScriptUiText`
 

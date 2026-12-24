@@ -19,7 +19,7 @@ button selects it. A mouse at rest lights nothing and takes nothing back once a 
 ## Steps
 
 1. Create a project from the **Feature Showcase** template and press **Play**.
-2. Click **Settings** (bottom left, above **Map**). The screen opens with the volume **-** button lit, and Settings behind it is not.
+2. Click **Settings** (bottom left, above **Map**). The screen opens with the volume slider outlined, and Settings behind it is not.
 3. Move the mouse onto **Reset**. Only Reset is lit, and the last line reads "Reset gives every action the game's own
    keys back."
 4. Leave the mouse there and press **Left**: only **Change** is lit. Press the arrows a few times: Reset is lit only when
@@ -31,7 +31,7 @@ button selects it. A mouse at rest lights nothing and takes nothing back once a 
 7. With a gamepad: leave the mouse on Frame rate and use the D-pad. One row is lit at all times. Move the mouse: the row
    under it takes the selection.
 8. Stop. Select the **[UI] Settings canvas** object and turn **Pointer selects** off in its UI Canvas. Play, open
-   Settings, leave the mouse on Reset and press **Right**: the volume **+** button is selected and Reset stays lit
+   Settings, leave the mouse on Reset and press **Down**: the frame rate **-** button is selected and Reset stays lit
    beside it. This is the option for games that do not want the new rule.
 9. Exported game: repeat step 6 with the **Display** row, which editor Play does not have.
 10. Android: open the pause menu, tap **Frame rate** and lift the finger. The value changes and no row stays lit.

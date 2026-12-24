@@ -230,12 +230,13 @@ class UISliderComponent(
     @Transient @JvmTransient var dragging = false
     @Transient @JvmTransient var onValueChanged: ((Float) -> Unit)? = null
 
-    fun setValueFromUser(v: Float) {
+    /** True when [v], clamped and rounded to [step], is another value than before. */
+    fun setValueFromUser(v: Float): Boolean {
         val snapped = UiWidgetMath.snap(v, min, max, step)
-        if (snapped != value) {
-            value = snapped
-            onValueChanged?.invoke(snapped)
-        }
+        if (snapped == value) return false
+        value = snapped
+        onValueChanged?.invoke(snapped)
+        return true
     }
 }
 

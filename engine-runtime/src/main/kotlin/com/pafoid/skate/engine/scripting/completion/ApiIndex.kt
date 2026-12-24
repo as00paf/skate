@@ -59,6 +59,8 @@ import com.pafoid.skate.engine.scripting.api.ScriptUiButton
 import com.pafoid.skate.engine.scripting.api.ScriptUiClick
 import com.pafoid.skate.engine.scripting.api.ScriptUiElement
 import com.pafoid.skate.engine.scripting.api.ScriptUiFocusChange
+import com.pafoid.skate.engine.scripting.api.ScriptUiSlider
+import com.pafoid.skate.engine.scripting.api.ScriptUiSliderChange
 import com.pafoid.skate.engine.scripting.api.ScriptUiText
 import com.pafoid.skate.engine.scripting.api.ScriptUiTextInput
 import com.pafoid.skate.engine.scripting.api.ScriptUiTextSubmit
@@ -108,6 +110,7 @@ private val API: List<KClass<*>> = listOf(
     ScriptAiTargetSpotted::class, ScriptHealth::class, ScriptAnimator::class, ScriptAnimationEvent::class, ScriptUiClick::class,
     ScriptUiFocusChange::class, ScriptHooks::class, ScriptSystemContext::class, ScriptAction::class,
     ScriptMaterial::class, ScriptUiText::class, ScriptUiElement::class, ScriptUiButton::class,
+    ScriptUiSlider::class, ScriptUiSliderChange::class,
     ScriptUiTextInput::class, ScriptUiTextSubmit::class, ScriptAudioSource::class, ScriptWorldText::class,
     ScriptCollision::class, ScriptContact::class,
     ScriptRagdoll::class, ScriptParticleEmitter::class, ScriptFollowCamera::class, ScriptMountRider::class,
@@ -278,6 +281,14 @@ internal object Docs {
         "ScriptUiElement.interactable" to "When false, the element and its children ignore clicks and focus.",
         "ScriptUiElement.focused" to "True while this button, slider or list has the keyboard/gamepad focus.",
         "ScriptUiElement.focus" to "Gives this button, slider or list the focus at the next UI update that shows it.",
+        "ScriptUiSlider.value" to "Where the slider stands; a write is clamped, rounded to step and sends no event.",
+        "ScriptUiSlider.min" to "Value at the left end of the track; see setRange.",
+        "ScriptUiSlider.max" to "Value at the right end of the track; see setRange.",
+        "ScriptUiSlider.step" to "Distance between two values, and what one key press adds; 0 slides freely.",
+        "ScriptUiSlider.enabled" to "When false, the slider is dimmed and ignores mouse, keyboard and gamepad.",
+        "ScriptUiSlider.setRange" to "Sets both ends of the track and clamps value; false for bad ends.",
+        "ScriptUiSliderChange.entity" to "The entity of the slider the player moved (event ui.value_changed).",
+        "ScriptUiSliderChange.value" to "The slider's new value.",
         "ScriptUiTextInput.text" to "What the player typed; setting it is clipped to maxLength characters.",
         "ScriptUiTextInput.maxLength" to "Most characters the text input takes.",
         "ScriptUiTextInput.keyboardOpen" to "True while the text input's on-screen keyboard is open.",

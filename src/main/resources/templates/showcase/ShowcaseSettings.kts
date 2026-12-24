@@ -2,12 +2,15 @@
 // (showcase.settings) opens it; Esc, gamepad B, Start, M or Close close it.
 // - Volume, frame rate and display are ctx.game.masterVolume, frameRate and fullscreen: the pause menu's own values,
 //   saved with the player's settings, so the next start keeps them.
+// - The volume is a slider: "ui.value_changed" brings what the player set (drag, click, left and right), and the script
+//   writes the slider's value when the volume changed elsewhere (the pause menu).
 // - Change waits for the next key or button (ctx.controls.listen) and gives it to "showcase.ping". An action that
 //   already used it gets the old one (swap). Reset gives every action the project's bindings back.
 // - "ui.hover_changed" says which button the mouse is over: on Reset, the last line explains it.
 // While the screen is open its own input context keeps Esc and Start for itself, so the pause menu stays closed.
 val screen = "[UI] Settings canvas"
 val ping = "showcase.ping"
+val volumeSlider = "SettingsVolumeSlider"
 val listenSeconds = 10f
 
 var inputContext = -1
@@ -32,6 +35,7 @@ fun say(key: String, vararg args: String) {
 }
 
 fun refresh(ctx: ScriptContext) {
+    ctx.scene.find(volumeSlider)?.getComponent(ScriptUiSlider::class)?.value = ctx.game.masterVolume
     show(ctx, "SettingsVolume", "showcase.settings.volume", listOf("${Math.round(ctx.game.masterVolume * 100f)}"))
     show(ctx, "SettingsFrameRate", "frameRate.${ctx.game.frameRate}")
     show(ctx, "SettingsDisplay", if (ctx.game.fullscreen) "display.fullscreen" else "display.windowed")
@@ -54,10 +58,6 @@ fun close(ctx: ScriptContext) {
     element(ctx, "SettingsButton")?.focus()
 }
 
-fun changeVolume(ctx: ScriptContext, steps: Int) {
-    ctx.game.masterVolume = (Math.round(ctx.game.masterVolume * 10f) + steps) / 10f
-}
-
 fun changeFrameRate(ctx: ScriptContext, steps: Int) {
     val rates = ctx.game.frameRates
     val next = rates.indexOf(ctx.game.frameRate) + steps
@@ -77,8 +77,6 @@ fun click(ctx: ScriptContext, name: String?) {
     when (name) {
         "SettingsButton" -> open(ctx)
         "SettingsClose" -> close(ctx)
-        "SettingsVolumeDown" -> changeVolume(ctx, -1)
-        "SettingsVolumeUp" -> changeVolume(ctx, 1)
         "SettingsFrameRateDown" -> changeFrameRate(ctx, -1)
         "SettingsFrameRateUp" -> changeFrameRate(ctx, 1)
         "SettingsDisplaySwitch" -> ctx.game.fullscreen = !ctx.game.fullscreen
@@ -102,6 +100,10 @@ fun hover(name: String?) {
 
 onCreate { ctx ->
     ctx.events.on("ui.clicked") { click(ctx, (it as? ScriptUiClick)?.entity?.name) }
+    ctx.events.on("ui.value_changed") {
+        val change = it as? ScriptUiSliderChange
+        if (change?.entity?.name == volumeSlider) ctx.game.masterVolume = change.value
+    }
     ctx.events.on("ui.hover_changed") { hover((it as? ScriptUiFocusChange)?.to?.name) }
 }
 

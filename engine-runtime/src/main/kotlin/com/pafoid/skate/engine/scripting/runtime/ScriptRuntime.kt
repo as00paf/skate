@@ -243,6 +243,11 @@ class ScriptRuntime(
         engineEvents.add(uiTextSubmitOf(input, text, services.facadeEnv))
     }
 
+    /** Queues [ScriptUiEvents.VALUE_CHANGED]: the player moved [slider] to [value]. Sent like [post]. */
+    fun postUiSliderChange(slider: GameObject, value: Float) {
+        engineEvents.add(uiSliderChangeOf(slider, value, services.facadeEnv))
+    }
+
     /** A handler that throws disables its own script. */
     private fun sendEngineEvents() {
         while (true) (controlAnswers.poll() ?: break)()

@@ -697,6 +697,24 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `from` | `val from: ScriptEntity?` | Widget the focus or the pointer left, or null. |
 | `to` | `val to: ScriptEntity?` | Widget that has the focus or the pointer now, or null. |
 
+## `ScriptUiSlider`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `enabled` | `var enabled: Boolean` | When false, the slider is dimmed and ignores mouse, keyboard and gamepad. |
+| `max` | `val max: Float` | Value at the right end of the track; see setRange. |
+| `min` | `val min: Float` | Value at the left end of the track; see setRange. |
+| `setRange` | `fun setRange(min: Float, max: Float): Boolean` | Sets both ends of the track and clamps value; false for bad ends. |
+| `step` | `var step: Float` | Distance between two values, and what one key press adds; 0 slides freely. |
+| `value` | `var value: Float` | Where the slider stands; a write is clamped, rounded to step and sends no event. |
+
+## `ScriptUiSliderChange`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `entity` | `val entity: ScriptEntity` | The entity of the slider the player moved (event ui.value_changed). |
+| `value` | `val value: Float` | The slider's new value. |
+
 ## `ScriptUiText`
 
 | Member | Signature | Description |

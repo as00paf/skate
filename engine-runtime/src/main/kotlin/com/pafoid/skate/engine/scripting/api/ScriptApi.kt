@@ -521,6 +521,30 @@ interface ScriptUiElement {
     fun focus()
 }
 
+/**
+ * Facade of a UI slider (name "UiSlider"). What the player does to it arrives as [ScriptUiEvents.VALUE_CHANGED]; a
+ * script's own write sends no event.
+ */
+interface ScriptUiSlider {
+    /** Where the slider stands; a write is clamped to the range and rounded to [step], and NaN is ignored. */
+    var value: Float
+
+    val min: Float
+    val max: Float
+
+    /** Distance between two values, and what one press of left or right adds; 0 slides freely (5% a press). */
+    var step: Float
+
+    /** When false, the slider is dimmed and ignores the mouse, the keyboard and the gamepad. */
+    var enabled: Boolean
+
+    /**
+     * Sets the ends of the track and brings [value] back between them. False, with nothing changed, when [min] is
+     * greater than [max] or one of them is NaN or infinite.
+     */
+    fun setRange(min: Float, max: Float): Boolean
+}
+
 /** Facade of a UI text input (name "UiTextInput"): what the player typed into it. */
 interface ScriptUiTextInput {
     /** The typed text; a script may set it (a default name), clipped to [maxLength] characters. */
@@ -730,6 +754,17 @@ object ScriptUiEvents {
 
     /** A text input was submitted (Enter, or Done on its on-screen keyboard); the payload is a [ScriptUiTextSubmit]. */
     const val TEXT_SUBMITTED = "ui.text_submitted"
+
+    /** The player moved a slider (drag, click, keyboard or gamepad); the payload is a [ScriptUiSliderChange]. */
+    const val VALUE_CHANGED = "ui.value_changed"
+}
+
+interface ScriptUiSliderChange {
+    /** The slider's entity. */
+    val entity: ScriptEntity
+
+    /** Its new value. */
+    val value: Float
 }
 
 interface ScriptUiTextSubmit {

@@ -9,9 +9,11 @@ import com.pafoid.skate.engine.input.Keys
 import com.pafoid.skate.engine.input.ProjectAction
 import com.pafoid.skate.engine.input.ProjectContext
 import com.pafoid.skate.engine.input.listeners.GamepadConstants
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.ui.UIButtonComponent
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
+import com.pafoid.skate.engine.ui.UISliderComponent
 import com.pafoid.skate.engine.ui.UITextComponent
 import com.pafoid.skate.engine.ui.UiModal
 import com.pafoid.skate.engine.ui.UiModalStyle
@@ -27,8 +29,9 @@ object ShowcaseSettings {
     const val OPEN_ACTION = "showcase.settings"
 
     const val VOLUME = "SettingsVolume"
-    const val VOLUME_DOWN = "SettingsVolumeDown"
+    const val VOLUME_SLIDER = "SettingsVolumeSlider"
     const val FRAME_RATE = "SettingsFrameRate"
+    const val FRAME_RATE_DOWN = "SettingsFrameRateDown"
     const val FRAME_RATE_UP = "SettingsFrameRateUp"
     const val DISPLAY = "SettingsDisplay"
     const val DISPLAY_SWITCH = "SettingsDisplaySwitch"
@@ -53,6 +56,8 @@ object ShowcaseSettings {
     private const val SPACING = 14f
     private const val BUTTON = 140f
     private const val BUTTON_GAP = 12f
+    private const val SLIDER = 2 * BUTTON + BUTTON_GAP
+    private const val VOLUME_STEP = 0.05f
     private const val LINE = 32f
     private const val FONT = 30f
     private const val SMALL_FONT = 22f
@@ -89,13 +94,13 @@ object ShowcaseSettings {
 
     fun screen(): GameObject = UiModal.panel(CANVAS, SORT_ORDER, "SettingsPanel", STYLE) {
         addChild(title())
-        val minus = button(VOLUME_DOWN, "showcase.settings.less")
-        minus.getComponent<UIElementComponent>()?.initialFocus = true
-        addChild(row(VOLUME, "showcase.settings.volume", minus, button("SettingsVolumeUp", "showcase.settings.more")))
+        val volume = node(VOLUME_SLIDER, 0f, SLIDER).addComponent(UISliderComponent(0f, 1f, 1f, VOLUME_STEP))
+        volume.getComponent<UIElementComponent>()?.initialFocus = true
+        addChild(row(VOLUME, "showcase.settings.volume", volume))
         addChild(
             row(
                 FRAME_RATE, "frameRate.project",
-                button("SettingsFrameRateDown", "showcase.settings.less"),
+                button(FRAME_RATE_DOWN, "showcase.settings.less"),
                 button(FRAME_RATE_UP, "showcase.settings.more"),
             ),
         )
@@ -114,15 +119,17 @@ object ShowcaseSettings {
         addChild(node(CLOSE, 0f, INNER_WIDTH).addComponent(close))
     }.apply { getComponent<UICanvasComponent>()?.screenMatch = UiScreenMatch.EXPAND }
 
-    private fun row(name: String, key: String, vararg buttons: GameObject) =
+    private fun row(name: String, key: String, vararg controls: GameObject) =
         GameObject("${name}Row").addComponent(UIElementComponent().placed(0f, 0f, 0f, 0f, INNER_WIDTH, ROW)).apply {
-            val left = INNER_WIDTH - buttons.size * (BUTTON + BUTTON_GAP)
+            val placed = controls.map { it.requireComponent<UIElementComponent>() }
+            val left = INNER_WIDTH - placed.map { it.width + BUTTON_GAP }.sum()
             val text = UITextComponent(key, listOf(""), fontSize = FONT)
             addChild(node(name, 0f, left).addComponent(text))
-            buttons.forEachIndexed { i, button ->
-                button.getComponent<UIElementComponent>()?.x = left + BUTTON_GAP + i * (BUTTON + BUTTON_GAP)
-                addChild(button)
+            placed.fold(left + BUTTON_GAP) { x, element ->
+                element.x = x
+                x + element.width + BUTTON_GAP
             }
+            controls.forEach { addChild(it) }
         }
 
     private fun button(name: String, key: String) =

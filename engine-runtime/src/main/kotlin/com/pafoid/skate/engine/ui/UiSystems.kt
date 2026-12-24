@@ -82,8 +82,9 @@ class UiInputSystem(private val source: UiInputSource) : System() {
     var onPause: (() -> Unit)? = null
 
     /**
-     * Where every button activation publishes [UiButtonClicked], every frame whose focus moved one [UiFocusChanged] and
-     * every frame whose pointer went to another widget one [UiHoverChanged]; null publishes nothing.
+     * Where every button activation publishes [UiButtonClicked], every move of a slider [UiSliderChanged], every frame
+     * whose focus moved one [UiFocusChanged] and every frame whose pointer went to another widget one [UiHoverChanged];
+     * null publishes nothing.
      */
     var events: EventSystem? = null
 
@@ -186,7 +187,8 @@ class UiInputSystem(private val source: UiInputSource) : System() {
         if (focusedId !in byId) focusedId = null
 
         val lifted = f.touch && !f.pointerDown
-        val hit = if (lifted && !f.pointerReleased) null else widgetAt(widgets, f)
+        val dragged = sliderId?.takeIf { f.pointerDown }?.let { byId[it] }
+        val hit = dragged ?: if (lifted && !f.pointerReleased) null else widgetAt(widgets, f)
         val hovered = hit.takeUnless { lifted }
         val moved = pointerMoved(f)
         consumedInput = hit != null || modal
@@ -342,9 +344,8 @@ class UiInputSystem(private val source: UiInputSource) : System() {
             val slider = node?.go?.getComponent<UISliderComponent>()
             if (node != null && slider != null && f.pointerDown) {
                 val r = pxRect(node)
-                slider.setValueFromUser(
-                    UiWidgetMath.valueFromFraction(UiWidgetMath.trackFraction(f.pointerX, r.x, r.w), slider.min, slider.max, slider.step)
-                )
+                val fraction = UiWidgetMath.trackFraction(f.pointerX, r.x, r.w)
+                slide(node.go, slider, UiWidgetMath.valueFromFraction(fraction, slider.min, slider.max, slider.step))
             }
         }
         if (f.pointerReleased || !f.pointerDown && (pressedId != null || sliderId != null)) {
@@ -461,6 +462,10 @@ class UiInputSystem(private val source: UiInputSource) : System() {
         return if (away) UiKeyResult.DISMISSED else UiKeyResult.NONE
     }
 
+    private fun slide(go: GameObject, slider: UISliderComponent, value: Float) {
+        if (slider.setValueFromUser(value)) events?.publish(UiSliderChanged(go, slider.value))
+    }
+
     private fun stepInPlace(step: (Int) -> Unit, d: UiDirection): Boolean {
         if (d != UiDirection.LEFT && d != UiDirection.RIGHT) return false
         step(if (d == UiDirection.RIGHT) 1 else -1)
@@ -476,7 +481,7 @@ class UiInputSystem(private val source: UiInputSource) : System() {
         node.go.getComponent<UISliderComponent>()?.let { s ->
             if (d != UiDirection.LEFT && d != UiDirection.RIGHT) return false
             val step = if (s.step > 0f) s.step else (s.max - s.min) / 20f
-            s.setValueFromUser(s.value + if (d == UiDirection.RIGHT) step else -step)
+            slide(node.go, s, s.value + if (d == UiDirection.RIGHT) step else -step)
             return true
         }
         node.go.getComponent<UIListComponent>()?.let { l ->

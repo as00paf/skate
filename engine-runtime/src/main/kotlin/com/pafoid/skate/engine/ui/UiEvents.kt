@@ -16,5 +16,8 @@ data class UiFocusChanged(val previous: GameObject?, val focused: GameObject?) :
  */
 data class UiHoverChanged(val previous: GameObject?, val hovered: GameObject?) : Event("ui.hover_changed")
 
+/** The player moved a slider to [value]: a drag, a click on its track, or left and right while it had the focus. */
+data class UiSliderChanged(val slider: GameObject, val value: Float) : Event("ui.value_changed")
+
 /** The player submitted a text input: Enter while it had the focus, or Done (or Start) on its on-screen keyboard. */
 data class UiTextSubmitted(val input: GameObject, val text: String) : Event("ui.text_submitted")

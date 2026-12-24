@@ -152,7 +152,10 @@ Each pause request (Escape, Start, Android back, going to the background) also s
 ## Other widgets
 
 - `UIProgressBarComponent` (`value` 0..1, `direction`): health, boost. Damage flash and low-health vignette are built in.
-- `UISliderComponent` and `UIListComponent`: values and choices; gamepad and keyboard navigate them when focused.
+- `UISliderComponent` and `UIListComponent`: values and choices; gamepad and keyboard navigate them when focused. A script
+  reads and sets a slider with `getComponent(ScriptUiSlider::class)` (Lua, TypeScript: `"UiSlider"`): `value`, `min`,
+  `max`, `step`, `enabled`, `setRange(min, max)`. The player's moves arrive as `ui.value_changed`
+  (`ScriptUiSliderChange`: `entity`, `value`).
 - `UIImageComponent`: a texture or a tinted rectangle; 9-slice with the `slice*` insets (scalable panels).
 - `UIMapComponent` with `UIMapMarkerComponent` children: a minimap around `target` (`follow`; `headingUp` turns it) or
   a fixed `minX..maxZ`. A marker moves with the object in its `follows`; `showsFacing` makes it a facing arrow.

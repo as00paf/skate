@@ -97,12 +97,15 @@ class FeatureShowcaseTypingTest {
                     it.getComponent<UIElementComponent>()?.focused == true
             }.map { it.name }
 
-        fun point(button: String) {
+        fun hold(down: Boolean) =
+            mouse.mouseButtonCallback(0L, 0, if (down) KeyAction.PRESS else KeyAction.RELEASE, 0)
+
+        fun point(button: String, across: Float = 0.5f) {
             val canvas = generateSequence(named(button)) { it.parent }
                 .firstNotNullOf { it.getComponent<UICanvasComponent>() }
             val rect = named(button).requireComponent<UIElementComponent>().rect
             val view = mouse.viewRect
-            val x = (rect.x + rect.w / 2f) * canvas.scale / mouse.targetWidth
+            val x = (rect.x + rect.w * across) * canvas.scale / mouse.targetWidth
             val y = (rect.y + rect.h / 2f) * canvas.scale / mouse.targetHeight
             mouse.mousePosCallback(0L, (view.x + x * view.width).toDouble(), (view.y + y * view.height).toDouble())
         }
@@ -153,7 +156,7 @@ class FeatureShowcaseTypingTest {
         assertTrue(game.settingsShown, "M opens the screen")
         assertEquals("showcase.settings.volume|100", game.text(ShowcaseSettings.VOLUME))
 
-        tap(game, Keys.ENTER)
+        tap(game, Keys.LEFT, Keys.LEFT)
         assertEquals("showcase.settings.volume|90", game.text(ShowcaseSettings.VOLUME))
         tap(game, Keys.DOWN, Keys.RIGHT, Keys.ENTER)
         assertEquals("frameRate.30", game.text(ShowcaseSettings.FRAME_RATE))
@@ -186,13 +189,39 @@ class FeatureShowcaseTypingTest {
     }
 
     @Test
+    fun SettingsScreen_VolumeSlider_FollowsAMouseDrag_AndKeepsTheSelectionWhileHeld() = play { game ->
+        frames(2)
+        tap(game, 'M'.code)
+        game.point(ShowcaseSettings.VOLUME_SLIDER, across = 0.75f)
+        frames(2)
+        game.hold(true)
+        frames(3)
+        assertEquals("showcase.settings.volume|75", game.text(ShowcaseSettings.VOLUME))
+        game.point(ShowcaseSettings.FRAME_RATE_DOWN)
+        frames(3)
+        assertEquals("showcase.settings.volume|25", game.text(ShowcaseSettings.VOLUME))
+        assertEquals(emptyList<String>(), game.lit, "the button under a drag stays out of it")
+        game.hold(false)
+        frames(3)
+        assertEquals("showcase.settings.volume|25", game.text(ShowcaseSettings.VOLUME))
+        assertEquals("frameRate.project", game.text(ShowcaseSettings.FRAME_RATE), "letting go presses nothing")
+        game.point(ShowcaseSettings.VOLUME_SLIDER, across = 0.99f)
+        game.hold(true)
+        frames(3)
+        game.hold(false)
+        frames(3)
+        assertEquals("showcase.settings.volume|100", game.text(ShowcaseSettings.VOLUME))
+        tap(game, Keys.ESCAPE)
+    }
+
+    @Test
     fun MouseAndKeyboardMixed_LightOneButton_InTheScriptedScreenAndThePauseMenu() = play { game ->
         frames(2)
         game.point(ShowcaseSettings.OPEN_BUTTON)
         frames(2)
         assertEquals(listOf(ShowcaseSettings.OPEN_BUTTON), game.lit)
         tap(game, 'M'.code)
-        assertEquals(listOf(ShowcaseSettings.VOLUME_DOWN), game.lit, "the button behind the screen went out")
+        assertEquals(listOf(ShowcaseSettings.VOLUME_SLIDER), game.lit, "the button behind the screen went out")
 
         game.point(ShowcaseSettings.PING_RESET)
         frames(3)
