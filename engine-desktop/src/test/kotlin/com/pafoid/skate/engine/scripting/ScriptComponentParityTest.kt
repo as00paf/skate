@@ -6,8 +6,10 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.scripting.api.Script
+import com.pafoid.skate.engine.scripting.api.ScriptClouds
 import com.pafoid.skate.engine.scripting.api.ScriptContext
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
+import com.pafoid.skate.engine.scripting.api.ScriptScene
 import com.pafoid.skate.engine.scripting.host.LuaScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptFactory
 import com.pafoid.skate.engine.scripting.host.ScriptHost
@@ -28,9 +30,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Every component a Kotlin script can get has a wrapper with the same members in Lua and TypeScript. A script reads
- * each property of a recording facade, writes back what it read when the property is a `var`, and looks up each
- * function.
+ * Every component a Kotlin script can get, the scene and its clouds have a wrapper with the same members in Lua and
+ * TypeScript. A script reads each property of a recording facade, writes back what it read when the property is a
+ * `var`, and looks up each function.
  */
 class ScriptComponentParityTest {
 
@@ -53,6 +55,25 @@ class ScriptComponentParityTest {
             assertEquals(
                 emptyList(), missing(host, "parity.ts", ::typeScript),
                 "add them to the component's wrapper in ts-prelude.js, and its type to buildHostAccess",
+            )
+        } finally {
+            host.close()
+        }
+    }
+
+    @Test
+    fun TheScene_HasAllItsMembersInLua() = assertEquals(
+        emptyList(), SCENE_TYPES.flatMap { missing(LuaScriptHost(), "parity.lua", ::luaScript, it) },
+        "add them to sceneTable in LuaScriptHost, or to LuaGameplayFacades",
+    )
+
+    @Test
+    fun TheScene_HasAllItsMembersInTypeScript() {
+        val host = TypeScriptHost()
+        try {
+            assertEquals(
+                emptyList(), SCENE_TYPES.flatMap { missing(host, "parity.ts", ::typeScript, it) },
+                "add them to sceneOf or cloudsOf in ts-prelude.js",
             )
         } finally {
             host.close()
@@ -163,7 +184,7 @@ class ScriptComponentParityTest {
         return said
     }
 
-    /** Runs [host]'s scripts on an entity whose components are [facades]. */
+    /** Runs [host]'s scripts on an entity whose components are [facades], or on the scene under [SCENE] or [CLOUDS]. */
     private class FacadeHost(private val host: ScriptHost, private val facades: Map<String, Any>) : ScriptHost by host {
         override fun load(source: ScriptSource): ScriptLoadResult = when (val result = host.load(source)) {
             is ScriptLoadResult.Failure -> result
@@ -181,13 +202,16 @@ class ScriptComponentParityTest {
             override val entity = object : ScriptEntity by ctx.entity {
                 override fun component(name: String): Any? = facades[name]
             }
+            override val scene = facades[SCENE] as ScriptScene? ?: object : ScriptScene by ctx.scene {
+                override val clouds = facades[CLOUDS] as ScriptClouds?
+            }
         }
     }
 
     private fun luaScript(members: Map<String, Members>) = buildString {
         appendLine("function onCreate(ctx)")
         members.forEach { (component, m) ->
-            val get = "ctx.entity.getComponent(\"$component\")"
+            val get = expression(component)
             m.properties.forEach { p ->
                 val write = if (p.setter == null) "" else "c.${p.name} = v"
                 appendLine("  pcall(function() local c = $get; local v = c.${p.name}; $write end)")
@@ -203,7 +227,7 @@ class ScriptComponentParityTest {
     private fun typeScript(members: Map<String, Members>) = buildString {
         appendLine("export function onCreate(ctx: any) {")
         members.forEach { (component, m) ->
-            val get = "ctx.entity.getComponent(\"$component\")"
+            val get = expression(component)
             m.properties.forEach { p ->
                 val write = if (p.setter == null) "" else "c.${p.name} = v;"
                 appendLine("  try { const c = $get; const v = c.${p.name}; $write } catch (e) { }")
@@ -217,5 +241,12 @@ class ScriptComponentParityTest {
 
     private companion object {
         val GETTER = Regex("^(get|is)[A-Z]")
+        const val SCENE = "ctx.scene"
+        const val CLOUDS = "ctx.scene.clouds"
+
+        /** Apart: a recorded scene has no clouds. */
+        val SCENE_TYPES = listOf(mapOf(SCENE to ScriptScene::class), mapOf(CLOUDS to ScriptClouds::class))
+
+        fun expression(name: String) = if (name.startsWith("ctx.")) name else "ctx.entity.getComponent(\"$name\")"
     }
 }

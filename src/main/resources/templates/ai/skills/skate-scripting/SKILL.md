@@ -41,7 +41,7 @@ ctx.reloadCount says how many times it happened. In the `.kts` file, the script 
 | Random numbers | `ctx.random.range(0f, 1f)`, `ctx.random.chance(0.25f)`; the same project seed gives the same game |
 | Skills, stats, quests | `ctx.skills.unlock("dash")`, `ctx.stats.get("mana")`, `ctx.quests.start("orbs")` (below) |
 | Saves | `ctx.saves.save("slot1")`, `ctx.saves.load("slot1")`, `ctx.saves.exists("slot1")` |
-| Change scene | `ctx.scene.load("Level2")` (the scene must be in the project) |
+| Change scene | `ctx.scene.load("Level2")` (the scene must be in the project); `ctx.scene.name` is the running one |
 | Online play, leaderboards | `ctx.net` (host, join, shared state, messages), `ctx.leaderboards` (submit, top): see `skate-online` |
 | Replays, highlight videos | `ctx.replay` (open, export, cancel; below) |
 | Inspector values | `ctx.properties["speed"]` (a string; declare it, below) |

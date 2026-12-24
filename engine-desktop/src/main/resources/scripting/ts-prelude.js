@@ -445,6 +445,8 @@ globalThis.__skateHandler = function (name) {
     }
     function sceneOf(scene) {
         return {
+            get name() { return scene.getName(); },
+            load: (name) => scene.load(String(name)),
             get clouds() { const c = scene.getClouds(); return c ? cloudsOf(c) : null; },
             find(name) { const e = scene.find(name); return e ? entity(e) : null; },
             findAll(name) { return Array.from(scene.findAll(name)).map(entity); },
