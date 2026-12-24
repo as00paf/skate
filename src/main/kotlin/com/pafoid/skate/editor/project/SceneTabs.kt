@@ -28,6 +28,7 @@ import com.pafoid.skate.editor.systems.PlayModeGuards
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UnsavedAssetRegistry
 import com.pafoid.skate.editor.systems.UnsavedScenes
+import com.pafoid.skate.editor.systems.afterSceneWrites
 import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.actions.PlayRequest
 import com.pafoid.skate.editor.ui.actions.SceneControls
@@ -67,6 +68,7 @@ class SceneTabs(
     private var closing: List<Scene> = emptyList()
     val closeGuard = CloseGuard(
         UnsavedAssetRegistry().also { it.register(UnsavedScenes.source({ closing }, ::save)) },
+        engine::afterSceneWrites,
     )
 
     var reportedElsewhere: (Scene) -> Boolean = { false }
@@ -202,7 +204,7 @@ class SceneTabs(
 
     private fun closeTabs(scenes: List<Scene>, close: () -> Unit) {
         closing = scenes
-        closeGuard.request(CloseTarget.PROJECT) {
+        closeGuard.request(CloseTarget.SCENES) {
             closing = emptyList()
             close()
         }

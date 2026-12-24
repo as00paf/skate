@@ -26,6 +26,7 @@ import com.pafoid.skate.editor.systems.CloseTarget
 import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.systems.PreparedProject
 import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.editor.systems.afterSceneWrites
 import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.actions.ProjectControls
 import com.pafoid.skate.engine.assets.project.FileType
@@ -216,7 +217,7 @@ class ProjectLifecycle(
             tracker?.finish()
             eventSystem.publish(ProjectEvent.ExportFinished(result))
         }
-        afterSceneWrites(onFailed = { finish(ExportResult(outputDir, ExportFailure.SAVE_FAILED)) }) {
+        exportAfterSceneWrites(onFailed = { finish(ExportResult(outputDir, ExportFailure.SAVE_FAILED)) }) {
             val args = ExportOps.Export(
                 options,
                 save = false,
@@ -246,11 +247,8 @@ class ProjectLifecycle(
         eventSystem.publish(ProjectEvent.ExportCancelling)
     }
 
-    private fun afterSceneWrites(onFailed: () -> Unit, inBackground: () -> Unit) {
-        jobSystem.runIO {
-            engine.sceneManager.flushSaves()
-            onMainThread { if (sceneSaveFailed) onFailed() else jobSystem.runIO { inBackground() } }
-        }
+    private fun exportAfterSceneWrites(onFailed: () -> Unit, inBackground: () -> Unit) {
+        engine.afterSceneWrites { if (sceneSaveFailed) onFailed() else jobSystem.runIO { inBackground() } }
     }
 
     @Suppress("TooGenericExceptionCaught")

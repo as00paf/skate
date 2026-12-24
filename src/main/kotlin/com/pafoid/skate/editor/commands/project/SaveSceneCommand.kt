@@ -36,6 +36,7 @@ class SaveSceneCommand(
             terrainError != null -> "Terrain asset: ${terrainError.message ?: terrainError.javaClass.simpleName}"
             else -> null
         }
+        if (terrainError != null) scene.isDirty = true
         if (isNewFile && scene.sourceFile != null) {
             projectManager.changeSceneList { ProjectSceneList.add(it, target) }
         }

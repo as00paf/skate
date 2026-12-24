@@ -124,6 +124,25 @@ class SceneListSavedTest {
     }
 
     @Test
+    fun UndoingAddScene_KeepsAScene_MadeSince() {
+        scenes.flushSaves()
+        val added = File(first.sourceFile.orFail().parentFile, "Added.scene")
+        first.sourceFile.orFail().copyTo(added)
+        ok(ProjectSettingsOps.addScene, ProjectSettingsOps.AddScene("Added", test = true))
+        create("Second")
+        assertTrue(session.undo())
+
+        assertEquals(listOf("MainScene.scene", "Second.scene"), session.project.scenesPath.map { File(it).name })
+        assertEquals(emptyList<String>(), session.project.testScenes)
+        assertTrue(session.redo())
+        assertEquals(
+            listOf("MainScene.scene", "Second.scene", "Added.scene"),
+            session.project.scenesPath.map { File(it).name },
+        )
+        assertEquals(listOf("${ProjectLayout.SCENES_DIR}/Added.scene"), session.project.testScenes)
+    }
+
+    @Test
     fun TheSceneList_IsWrittenWithoutTheOtherUnsavedProjectChanges() {
         val name = session.project.name
         session.project.name = "NotSavedYet"

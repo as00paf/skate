@@ -9,6 +9,7 @@ import com.pafoid.skate.editor.systems.CloseTarget
 import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.systems.UnsavedAssetRegistry
 import com.pafoid.skate.editor.systems.UnsavedScenes
+import com.pafoid.skate.editor.systems.afterSceneWrites
 import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.serialization.Serializer
@@ -52,6 +53,7 @@ class CloseSceneTabsTest {
     private val tabs = SceneTabs(session.engine, session.projects, camera, session).also { it.start() }
     private val editorGuard = CloseGuard(
         UnsavedAssetRegistry().also { it.register(UnsavedScenes.source({ scenes.openScenes }, tabs::save)) },
+        session.engine::afterSceneWrites,
     )
     private val lifecycle = ProjectLifecycle(
         session.engine, session.projects, mockk<EditorSettingsManager>(relaxed = true), session.engine.stringManager,
@@ -90,12 +92,16 @@ class CloseSceneTabsTest {
 
     private fun guard(way: Way) = if (way <= Way.ALL_TABS) tabs.closeGuard else editorGuard
 
-    private fun awaitClosed(way: Way) {
+    private fun await(done: () -> Boolean) {
         val deadline = System.nanoTime() + TIMEOUT_NANOS
-        while (way == Way.NEW_PROJECT && changed in scenes.openScenes && System.nanoTime() < deadline) {
+        while (!done() && System.nanoTime() < deadline) {
             session.engine.jobSystem.update()
             Thread.sleep(5)
         }
+    }
+
+    private fun awaitClosed(way: Way) {
+        await { if (way == Way.QUIT) quit else changed !in scenes.openScenes }
         if (way == Way.QUIT) assertTrue(quit) else assertFalse(changed in scenes.openScenes)
         if (way <= Way.OTHER_TABS) assertEquals(listOf(kept), scenes.openScenes)
     }
@@ -119,7 +125,30 @@ class CloseSceneTabsTest {
         assertFalse(quit || isWritten(file))
 
         request(way)
-        assertTrue(guard(way).saveAll())
+        guard(way).saveAll()
+        assertEquals(listOf("Changed"), guard(way).unsaved().map { it.name })
+        awaitClosed(way)
+        assertTrue(isWritten(file))
+    }
+
+    @ParameterizedTest
+    @EnumSource
+    fun ASceneThatCouldNotBeWritten_StaysOpenAndUnsaved_UntilItIsWritten(way: Way) {
+        scenes.flushSaves()
+        val file = changed.sourceFile.orFail()
+        assertTrue(file.delete())
+        File(file, "blocker").mkdirs()
+
+        request(way)
+        guard(way).saveAll()
+        await { guard(way).pending == null || guard(way).failed.isNotEmpty() }
+        assertEquals(listOf("Changed"), guard(way).failed.map { it.name })
+        assertEquals(listOf(kept, changed), scenes.openScenes)
+        assertTrue(changed.isDirty)
+        assertFalse(quit)
+
+        assertTrue(file.deleteRecursively())
+        guard(way).saveAll()
         awaitClosed(way)
         assertTrue(isWritten(file))
     }
