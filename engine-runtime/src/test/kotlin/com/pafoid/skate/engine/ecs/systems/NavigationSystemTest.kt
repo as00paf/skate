@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.NavigationComponent
+import com.pafoid.skate.engine.ecs.components.RagdollComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.gameplay.navigation.FakeNavWorld
@@ -118,6 +119,7 @@ class NavigationSystemTest {
         assertTrue(NavSources.isStatic(wall), "a collider with no body")
         assertFalse(NavSources.isStatic(crate), "a dynamic body")
         assertFalse(NavSources.isStatic(walker), "a character")
+        assertFalse(NavSources.isStatic(GameObject("Ragdoll").addComponent(RagdollComponent())), "a ragdoll")
         assertTrue(NavSources.isStatic(child), "a collider of a static body")
         assertFalse(NavSources.isStatic(null))
 

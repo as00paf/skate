@@ -1,10 +1,10 @@
 id: AND-43
 title: Phone: check and measure the per-pixel shadow depth, and world text CPU on a release build
-status: todo
+status: blocked
 priority: P2
-assignee: 
+assignee: skate-android
 deps: AND-42
-note: 
+note: waiting on the human: phone unlocked, screen staying on, silent, unplugged, unused for 30 to 40 min; test code on agents/android a42b09a29
 created: 2026-12-23
 updated: 2026-12-23
 ---

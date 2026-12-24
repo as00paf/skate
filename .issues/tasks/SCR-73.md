@@ -1,6 +1,6 @@
 id: SCR-73
 title: Skills 97g: ctx.skills in every script language
-status: doing
+status: done
 priority: P2
 assignee: skate-scripting
 deps: GPL-119

@@ -1,8 +1,8 @@
 id: SMP-66
 title: Showcase online scene: player-name field and failure cause
-status: todo
+status: done
 priority: P3
-assignee: 
+assignee: skate-samples
 deps: SCR-71
 note: 
 created: 2026-12-23
