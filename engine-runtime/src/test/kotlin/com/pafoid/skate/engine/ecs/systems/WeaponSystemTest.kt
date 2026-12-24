@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.ecs.components.InputSource
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.ProjectileComponent
+import com.pafoid.skate.engine.ecs.components.StatsComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.WeaponHolderComponent
 import com.pafoid.skate.engine.ecs.components.WeaponPickupComponent
@@ -431,5 +432,27 @@ class WeaponSystemTest {
         press(shooter, WeaponSlot.THROWN.action)
         press(shooter, Weapons.AIM)
         assertTrue(charge.triggered)
+    }
+
+    @Test
+    fun AttackDamage_ScalesHitscanProjectileAndSplash() {
+        fun shotWith(weapon: String, stat: String): List<Float> {
+            val go = shooter(weapon).addComponent(StatsComponent(mutableListOf(stat)))
+            hits.clear()
+            go.holder().requestFire()
+            repeat(40) { step() }
+            scene.removeChild(go)
+            return hits.sortedBy { it.target.name }.map { it.amount }
+        }
+        target(5f, hp = 1000f)
+        target(6.5f, hp = 1000f)
+        assertEquals(listOf(10f), shotWith("pistol", "strength=2"))
+        assertEquals(listOf(15f), shotWith("pistol", "attackDamage=1.5"))
+        val plain = shotWith("launcher", "strength=2")
+        assertEquals(2, plain.size, "the direct hit and the splash on the one behind")
+        assertEquals(30f, plain.first())
+        shotWith("launcher", "attackDamage=1.5").zip(plain).forEach { (boosted, was) ->
+            assertEquals(was * 1.5f, boosted, 1e-2f)
+        }
     }
 }

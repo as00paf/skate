@@ -16,6 +16,7 @@ import com.pafoid.skate.engine.gameplay.ai.Factions
 import com.pafoid.skate.engine.gameplay.combat.AttackKind
 import com.pafoid.skate.engine.gameplay.combat.Combat
 import com.pafoid.skate.engine.gameplay.combat.isCorpse
+import com.pafoid.skate.engine.gameplay.stats.BuiltInStats
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.ColliderShape
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
@@ -89,7 +90,7 @@ class CombatSystem(
 
     /**
      * A RANGED ray follows the character's aim ([PlayerController.aimYaw], [PlayerController.aimPitch]) where set;
-     * other attacks stay level.
+     * other attacks stay level. The damage is multiplied by its [BuiltInStats.ATTACK_DAMAGE] stat.
      */
     fun requestOf(go: GameObject, a: AttackComponent): AttackRequest? {
         val world = go.getComponent<Transform>()?.worldMatrix ?: return null
@@ -104,7 +105,8 @@ class CombatSystem(
             controller?.aimYaw?.takeUnless { it.isNaN() }?.let { yaw -> forward.set(sin(yaw), 0f, cos(yaw)) }
             controller?.aimPitch?.takeUnless { it.isNaN() }?.let { pitch -> tilt(forward, pitch) }
         }
-        return AttackRequest(character, a.kind, origin, forward, a.damage, a.damageType, a.range, a.radius)
+        val damage = a.damage * BuiltInStats.factor(character, BuiltInStats.ATTACK_DAMAGE)
+        return AttackRequest(character, a.kind, origin, forward, damage, a.damageType, a.range, a.radius)
     }
 
     internal fun tilt(direction: Vector3f, pitchDegrees: Float): Vector3f {

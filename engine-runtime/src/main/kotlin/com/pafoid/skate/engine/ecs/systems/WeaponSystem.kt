@@ -24,6 +24,7 @@ import com.pafoid.skate.engine.gameplay.combat.AttackKind
 import com.pafoid.skate.engine.gameplay.combat.Combat
 import com.pafoid.skate.engine.gameplay.combat.isCorpse
 import com.pafoid.skate.engine.gameplay.items.ItemStack
+import com.pafoid.skate.engine.gameplay.stats.BuiltInStats
 import com.pafoid.skate.engine.gameplay.weapons.AimDownSights
 import com.pafoid.skate.engine.gameplay.weapons.Ammo
 import com.pafoid.skate.engine.gameplay.weapons.AmmoChanged
@@ -66,7 +67,8 @@ import kotlin.reflect.KClass
  * attacks do), or code through [WeaponHolderComponent.requestFire]. Its aim action brings the weapon up
  * ([AimDownSights] on the character's `PlayerController`), except during a reload or a switch; with a remote charge in
  * hand it sets off the charges it has out. A [WeaponSlot]'s action brings out the next carried weapon of that slot. A
- * paused Play keeps everything as it is. A dead character fires nothing, and the weapon in its hand falls to the ground
+ * paused Play keeps everything as it is. The character's [BuiltInStats.ATTACK_DAMAGE] stat multiplies the damage of a
+ * shot when it is fired. A dead character fires nothing, and the weapon in its hand falls to the ground
  * as a pickup.
  *
  * It saves each holder's weapons, the one in hand and the loaded rounds by object GUID; the reserve is saved with the
@@ -271,23 +273,27 @@ class WeaponSystem(
         )
         val target = Combat.damageable(hit.gameObject, character) ?: return
         if (character.getComponent<AiComponent>() != null && Factions.allied(character, target)) return
-        val amount = def.damageAt(hit.fraction * def.range)
+        val amount = def.damageAt(hit.fraction * def.range) * damageFactor(character)
         events.publish(HitEvent(character, target, amount, def.damageType, Vector3f(hit.point), Vector3f(hit.normal)))
         events.publish(WeaponHit(character, def.id, target, Vector3f(hit.point), amount))
     }
 
+    private fun damageFactor(character: GameObject): Float =
+        BuiltInStats.factor(character, BuiltInStats.ATTACK_DAMAGE)
+
     private fun launch(character: GameObject, def: WeaponDefinition, origin: Vector3f, direction: Vector3f) {
-        val spec = def.projectile
+        val factor = damageFactor(character)
+        val spec = def.projectile.scaledBy(factor)
         val go = spawn(spec.prefab)?.takeIf { spec.prefab.isNotBlank() } ?: GameObject("Projectile")
         if (go.getComponent<Transform>() == null) go.addComponent(Transform())
         val projectile = go.getComponent<ProjectileComponent>() ?: ProjectileComponent().also { go.addComponent(it) }
-        projectile.damage = def.damageAt(0f)
+        projectile.damage = def.damageAt(0f) * factor
         projectile.damageType = def.damageType
         projectile.speed = spec.speed
         projectile.gravityScale = spec.gravityScale
         projectile.lifetime = spec.lifetime
         projectile.splashRadius = spec.splashRadius
-        projectile.splashDamage = if (spec.splashDamage > 0f) spec.splashDamage else def.damage
+        projectile.splashDamage = if (spec.splashDamage > 0f) spec.splashDamage else def.damage * factor
         projectile.splashImpulse = spec.splashImpulse
         projectile.owner = character
         projectile.weaponId = def.id

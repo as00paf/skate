@@ -604,7 +604,7 @@ default shown.
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `max` | Float | `100` | Health when full. |
+| `max` | Float | `100` | Health when full. In Play, the maxHealth stat multiplies it. |
 | `current` | Float | `100` | Health left. Hits lower it; at 0 the object dies. |
 | `dead` | Boolean | `false` | Set when health reached 0. Hits on a dead object are ignored. |
 | `resistances` | Map<String, Float> | `{}` | Share of each damage type blocked (0 to 0.9), before equipment bonuses. |

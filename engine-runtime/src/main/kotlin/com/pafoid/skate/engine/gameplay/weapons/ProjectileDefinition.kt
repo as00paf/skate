@@ -73,6 +73,13 @@ data class ProjectileDefinition(
     /** Whether something happens where it ends, besides the direct hit. */
     val goesOff: Boolean get() = splashRadius > 0f || flash.radius > 0f || area.radius > 0f
 
+    /** With the damage of its blast and its area multiplied by [factor]. */
+    internal fun scaledBy(factor: Float): ProjectileDefinition = if (factor == 1f) {
+        this
+    } else {
+        copy(splashDamage = splashDamage * factor, area = area.copy(damagePerSecond = area.damagePerSecond * factor))
+    }
+
     internal fun problems(): List<String> = buildList {
         if (contact != ProjectileContact.DETONATE && fuseSeconds <= 0f && !remote) {
             add("needs a fuse or a remote: its projectile never goes off")
