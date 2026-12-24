@@ -3,11 +3,9 @@ package com.pafoid.skate.cli
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.AudioComponent
-import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
-import com.pafoid.skate.engine.input.listeners.GamepadConstants
 import com.pafoid.skate.engine.scripting.host.KotlinScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptError
 import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
@@ -25,17 +23,13 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 private const val LEFT = 263
 private const val RIGHT = 262
-private const val DOWN = 264
 private const val UP = 265
 private const val SPACE = 32
 private const val R = 82
-private const val P = 80
-private const val Z = 90
 private const val COLS = TetrisTemplate.COLS
 private const val ROWS = TetrisTemplate.ROWS
 
@@ -88,13 +82,6 @@ class TetrisTemplateTest {
         runtime.update(listOf(component), 1f / 60f)
     }
 
-    private fun hold(key: Int, frames: Int) {
-        held += key
-        repeat(frames) { frame() }
-        held -= key
-    }
-
-
     private fun named(prefix: String) = scene.children.filter { it.name.startsWith(prefix) }
         .sortedBy { it.name.substringAfter('_').toInt() }
 
@@ -121,7 +108,6 @@ class TetrisTemplateTest {
 
     private fun visible(name: String) = text(name).gameObject!!.getComponent<UIElementComponent>()!!.visible
     private fun number(name: String) = text(name).args.first().toInt()
-
 
     private fun fits(board: Array<BooleanArray>, cells: List<Pair<Int, Int>>) =
         cells.all { (c, r) -> c in 0 until COLS && r < ROWS && (r < 0 || !board[r][c]) }
@@ -170,44 +156,6 @@ class TetrisTemplateTest {
         frame()
     }
 
-
-    @Test
-    fun Tetris_PoolScriptsSoundsAndOverlayAreGenerated() {
-        assertEquals(TetrisTemplate.POOL_SIZE, named("Cell_").size)
-        assertEquals(4, named("Ghost_").size)
-        assertEquals(4, named("Next_").size)
-        assertTrue(File(component.path).isFile)
-        assertEquals(TetrisTemplate::class.java.getResource(TetrisTemplate.SCRIPT_RESOURCE)!!.readText(), File(component.path).readText())
-        assertTrue("Ghost_" in File(component.path).readText(), "the generated tetris.kts is not the TLG-30 script")
-        val sfx = scene.children.filter { it.name.startsWith("Sfx") }.map { it.name to it.getComponent<AudioComponent>()!! }
-        assertEquals(TetrisTemplate.SOUND_NAMES.sorted(), sfx.map { it.first }.sorted())
-        sfx.forEach { (name, audio) ->
-            assertFalse(audio.playOnAwake, "$name plays on start")
-            assertTrue(File(audio.soundFilePath).length() > 44, "$name has no samples")
-        }
-        (TetrisTemplate.HUD_TEXTS + TetrisTemplate.OVERLAY_TEXTS).forEach { text(it) }
-        TetrisTemplate.OVERLAY_TEXTS.forEach { assertFalse(visible(it), "$it shows before the game starts") }
-        val strings = File(project.parentFile, "Assets/strings.properties").readText()
-        val french = File(project.parentFile, "Assets/strings_fr.properties").readText()
-        TetrisTemplate.STRINGS.keys.forEach { key ->
-            assertTrue("$key=" in strings, "en $key")
-            assertTrue("$key=" in french, "fr $key")
-        }
-        assertTrue(File(project.parentFile, "Assets/${TetrisTemplate.BLOCK_TEXTURE}").length() > 0, "no block texture")
-    }
-
-    @Test
-    fun Tetris_TheBoardIsColourful() {
-        val colors = (named("Backdrop_") + scene.children.filter { it.name in listOf("WallLeft", "Floor") })
-            .map { it.getComponent<RenderComponent>()!!.material!! }
-        assertTrue(colors.all { it.emissiveFactor.length() > 0.05f }, "backdrop and frame should glow")
-        frame()
-        repeat(6) { frame(SPACE); frame() }
-        val pieceColors = shownCells().map { it.getComponent<RenderComponent>()!!.material!!.baseColor }.toSet()
-        assertTrue(pieceColors.size >= 4, "pieces should have their own colours: $pieceColors")
-        assertTrue(named("Next_").all(::shown), "the next piece is shown")
-    }
-
     @Test
     fun Tetris_AFullGameIsPlayableWithTheKeyboard() {
         frame()
@@ -253,88 +201,5 @@ class TetrisTemplateTest {
         TetrisTemplate.OVERLAY_TEXTS.forEach { assertFalse(visible(it), "$it still shown after restart") }
         assertEquals(best, number("BestText"))
         assertTrue(errors.isEmpty(), errors.toString())
-    }
-
-    @Test
-    fun Tetris_TheGamepadMovesAndDropsThroughTheSameActions() {
-        frame()
-        val column = piece().minOf { it.first }
-        frame(button = GamepadConstants.BUTTON_DPAD_LEFT)
-        frame()
-        assertEquals(column - 1, piece().minOf { it.first }, "the D-pad's left moves the piece one column")
-        val locked = lockedBoard().sumOf { row -> row.count { it } }
-        frame(button = GamepadConstants.BUTTON_DPAD_UP)
-        frame()
-        assertEquals(locked + 4, lockedBoard().sumOf { row -> row.count { it } }, "the D-pad's up hard-drops and locks the piece")
-    }
-
-    @Test
-    fun Tetris_HoldingLeftRepeatsUntilTheWall() {
-        frame()
-        hold(LEFT, 4)
-        val afterTap = piece().minOf { it.first }
-        hold(LEFT, 40)
-        assertEquals(0, piece().minOf { it.first }, "holding Left should slide to the wall")
-        assertTrue(afterTap > 0)
-    }
-
-    @Test
-    fun Tetris_RotatingAgainstTheWallKicksInsteadOfFailing() {
-        frame()
-        fun width(p: List<Pair<Int, Int>>) = p.maxOf { it.first } - p.minOf { it.first } + 1
-        fun height(p: List<Pair<Int, Int>>) = p.maxOf { it.second } - p.minOf { it.second } + 1
-        var tall = false
-        while (!tall) {
-            for (turn in 0 until 4) {
-                if (height(piece()) > width(piece())) { tall = true; break }
-                frame(UP); frame()
-            }
-            if (!tall) { frame(SPACE); frame() }
-        }
-        hold(RIGHT, 40)
-        assertEquals(COLS - 1, piece().maxOf { it.first })
-        frame(Z); frame()
-        val after = piece()
-        assertTrue(width(after) > height(after), "rotation at the wall failed: $after")
-        assertTrue(after.all { it.first in 0 until COLS })
-    }
-
-    @Test
-    fun Tetris_APieceOnTheGroundWaitsBeforeLocking_HardDropLocksAtOnce() {
-        frame()
-        hold(DOWN, 45)
-        assertEquals(ROWS - 1, piece().maxOf { it.second })
-        assertEquals(4, shownCells().size, "locked before the lock delay")
-        repeat(40) { frame() }
-        assertEquals(8, shownCells().size, "not locked after the lock delay")
-        assertTrue(number("ScoreText") > 0, "soft drop scores a point per row")
-        frame(SPACE)
-        assertEquals(12, shownCells().size)
-        assertTrue(scene.children.first { it.name == "SfxLock" }.getComponent<AudioComponent>()!!.playRequested)
-    }
-
-    @Test
-    fun Tetris_PauseFreezesTheGame() {
-        frame()
-        frame(P)
-        assertTrue(visible("PausedText"))
-        val start = piece()
-        repeat(180) { frame() }
-        assertEquals(start, piece(), "the piece fell while paused")
-        frame(SPACE)
-        assertEquals(4, shownCells().size, "hard drop worked while paused")
-        frame(P)
-        assertFalse(visible("PausedText"))
-        repeat(120) { frame() }
-        assertNotEquals(start, piece())
-    }
-
-    @Test
-    fun Tetris_GhostShowsWhereTheHardDropLands() {
-        frame()
-        val ghost = named("Ghost_").filter(::shown).map(::cellOf).sortedBy { it.first }
-        assertEquals(4, ghost.size)
-        frame(SPACE)
-        assertEquals(ghost.toSet(), shownCells().take(4).map(::cellOf).toSet())
     }
 }

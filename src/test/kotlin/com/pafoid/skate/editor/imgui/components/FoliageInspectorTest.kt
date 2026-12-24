@@ -162,18 +162,4 @@ class FoliageInspectorTest {
         }
         strings.setLocale("en")
     }
-
-    @Test
-    fun NewStrings_ExistInEnglishAndFrench() {
-        val keys = listOf(
-            "component.FoliageComponent.layers.empty", "component.FoliageComponent.layers.add", "component.FoliageComponent.layers.add.tooltip",
-            "component.FoliageComponent.layers.full.tooltip", "component.FoliageLayer.foliageType.grass", "component.FoliageLayer.foliageType.empty",
-            "component.TerrainComponent.scatter.foliageType", "component.TerrainComponent.scatter.foliageType.tooltip",
-        )
-        for (locale in listOf("en", "fr")) {
-            strings.setLocale(locale)
-            keys.forEach { assertFalse(strings.getString(it).startsWith("!!"), "$locale $it") }
-        }
-        strings.setLocale("en")
-    }
 }

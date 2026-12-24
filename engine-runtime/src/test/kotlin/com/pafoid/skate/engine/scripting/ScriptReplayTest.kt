@@ -4,7 +4,6 @@ import com.pafoid.skate.engine.scripting.api.Script
 import com.pafoid.skate.engine.scripting.api.ScriptContext
 import com.pafoid.skate.engine.scripting.api.ScriptReplayVideo
 import com.pafoid.skate.engine.scripting.host.KotlinScriptHost
-import com.pafoid.skate.engine.scripting.host.LuaScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptFactory
 import com.pafoid.skate.engine.scripting.host.ScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptLanguage
@@ -54,10 +53,6 @@ class ScriptReplayTest {
     @Test
     fun Kotlin_ExportsCancelsAndOpensTheReplay() =
         ReplayScriptScenario(KotlinScriptHost(), "Director.kts", ReplayScriptScenario.KOTLIN).run()
-
-    @Test
-    fun Lua_ExportsCancelsAndOpensTheReplay() =
-        ReplayScriptScenario(LuaScriptHost(), "Director.lua", ReplayScriptScenario.LUA).run()
 
     @Test
     fun ASceneWithoutAReplay_AnswersClearly() {

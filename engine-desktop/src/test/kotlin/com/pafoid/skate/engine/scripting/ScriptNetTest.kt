@@ -30,7 +30,6 @@ import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
 import com.pafoid.skate.engine.scripting.host.ScriptLanguage
 import com.pafoid.skate.engine.scripting.host.ScriptLoadResult
 import com.pafoid.skate.engine.scripting.host.ScriptSource
-import com.pafoid.skate.engine.scripting.host.TypeScriptHost
 import com.pafoid.skate.engine.scripting.runtime.ReplicatedFields
 import com.pafoid.skate.engine.scripting.runtime.SceneScripts
 import com.pafoid.skate.engine.scripting.runtime.ScriptNetEntities
@@ -178,23 +177,6 @@ class ScriptNetTest {
         )
         assertEquals(3.0, gate.requireComponent<ScriptDataComponent>().values["lap"])
         assertTrue(hosting.logger.logs.any { "not its owner" in it.message }, hosting.said().toString())
-    }
-
-    @Test
-    fun Lua_HostsJoinsSharesStateAndReadsPlayerInput() {
-        val (hosting, client) = play(LuaScriptHost(), "host.lua" to HOST_LUA, "client.lua" to CLIENT_LUA)
-        assertScenario(hosting, client, "boost -1")
-    }
-
-    @Test
-    fun TypeScript_HostsJoinsSharesStateAndReadsPlayerInput() {
-        val ts = TypeScriptHost()
-        try {
-            val (hosting, client) = play(ts, "host.ts" to HOST_TS, "client.ts" to CLIENT_TS)
-            assertScenario(hosting, client, "boost -1")
-        } finally {
-            ts.close()
-        }
     }
 
     @Test

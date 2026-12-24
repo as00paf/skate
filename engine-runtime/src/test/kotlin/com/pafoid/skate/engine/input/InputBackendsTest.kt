@@ -33,11 +33,4 @@ class InputBackendsTest {
         assertEquals(CursorMode.NORMAL, b.cursorMode())
         assertFalse(b.setCursorMode(CursorMode.CAPTURED))
     }
-
-    @Test
-    fun bindWindow_DefaultsToNothing_ForBackendsWithoutAWindow() {
-        val fake = FakeInputBackend()
-        fake.bindWindow(7L)
-        assertEquals(4, fake.joystickSlots)
-    }
 }

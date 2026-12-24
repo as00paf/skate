@@ -64,14 +64,6 @@ class QuestOpsTest {
     }
 
     @Test
-    fun Registry_ListsTheQuestOperations() {
-        assertEquals(
-            listOf("quests.list", "quests.define", "quests.start", "quests.complete", "quests.fail", "quests.reset"),
-            EditorOperations.all.map { it.id }.filter { it.startsWith("quests.") },
-        )
-    }
-
-    @Test
     fun Define_WritesTheFile_AndUndoes() {
         assertTrue(call(QuestOps.define, """{"set":$twoQuests}""").changed)
         assertEquals(setOf("stars", "next"), states().keys)

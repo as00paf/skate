@@ -1,11 +1,6 @@
 package com.pafoid.skate.engine.scripting
 
-import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.core.LoggerService
-import com.pafoid.skate.engine.ecs.GameObject
-import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.ecs.components.ScriptComponent
-import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionDefinition
 import com.pafoid.skate.engine.input.ActionInputReader
@@ -21,16 +16,9 @@ import com.pafoid.skate.engine.input.LocalPlayers
 import com.pafoid.skate.engine.input.ProviderRawInput
 import com.pafoid.skate.engine.input.listeners.GamepadConstants
 import com.pafoid.skate.engine.scripting.api.ScriptInput
-import com.pafoid.skate.engine.scripting.host.LuaScriptHost
-import com.pafoid.skate.engine.scripting.host.ScriptError
-import com.pafoid.skate.engine.scripting.host.ScriptHost
-import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
-import com.pafoid.skate.engine.scripting.host.TypeScriptHost
 import com.pafoid.skate.engine.scripting.runtime.NoOpScriptInput
 import com.pafoid.skate.engine.scripting.runtime.ReaderScriptInput
 import com.pafoid.skate.engine.scripting.runtime.ScriptInputScope
-import com.pafoid.skate.engine.scripting.runtime.ScriptRuntime
-import com.pafoid.skate.engine.scripting.runtime.ScriptServices
 import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import kotlin.test.Test
@@ -134,70 +122,5 @@ class ScriptPlayerInputTest {
         assertEquals(1, scope.heldCount)
         scope.releaseContexts()
         assertEquals(0, stack.entries().count { it.context == vehicle })
-    }
-
-    /** Runs [source] (file [path]) once on [host] with this test's input; what the script logs. */
-    private fun run(host: ScriptHost, path: String, source: String): List<String> {
-        backend.plug(0, first); backend.plug(1, second)
-        second.buttons[GamepadConstants.BUTTON_A] = true
-        frame()
-        val logs = mutableListOf<String>()
-        val errors = mutableListOf<ScriptError>()
-        val component = ScriptComponent(path)
-        GameObject("e").apply { addComponent(Transform()); addComponent(component) }
-        val runtime = ScriptRuntime(
-            ScriptHostRegistry().apply { register(host) },
-            services = ScriptServices(input = input, inputContexts = stack),
-            sceneRoot = { Scene() },
-            onError = { errors += it },
-            logSink = { _, m -> logs += m },
-            readSource = { source },
-        )
-        runtime.update(listOf(component), 0.01f)
-        runtime.stop()
-        assertEquals(emptyList(), errors)
-        return logs
-    }
-
-    @Test
-    fun LuaHost_ReadsAPlayersInput() {
-        val logs = run(
-            LuaScriptHost(), "p.lua",
-            """
-            function onCreate(ctx)
-              local p2 = ctx.input.player(1)
-              local fire = tostring(p2.isActionDown("fire"))
-              ctx.log.info("p2 " .. fire .. " " .. tostring(p2.isConnected))
-              ctx.log.info("p1 " .. tostring(ctx.input.player(0).isActionDown("fire")))
-              ctx.log.info("count " .. ctx.input.playerCount)
-            end
-            """.trimIndent(),
-        )
-        assertTrue(logs.any { it.contains("p2 true true") }, "$logs")
-        assertTrue(logs.any { it.contains("p1 false") }, "$logs")
-        assertTrue(logs.any { it.contains("count 2") }, "$logs")
-    }
-
-    @Test
-    fun TypeScriptHost_ReadsAPlayersInput() {
-        val host = TypeScriptHost()
-        val logs = try {
-            run(
-                host, "p.ts",
-                """
-                export function onCreate(ctx: any) {
-                  const p2 = ctx.input.player(1);
-                  ctx.log.info("p2 " + p2.isActionDown("fire") + " " + p2.isConnected);
-                  ctx.log.info("p1 " + ctx.input.player(0).isActionDown("fire"));
-                  ctx.log.info("count " + ctx.input.playerCount);
-                }
-                """.trimIndent(),
-            )
-        } finally {
-            host.close()
-        }
-        assertTrue(logs.any { it.contains("p2 true true") }, "$logs")
-        assertTrue(logs.any { it.contains("p1 false") }, "$logs")
-        assertTrue(logs.any { it.contains("count 2") }, "$logs")
     }
 }

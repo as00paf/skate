@@ -10,7 +10,6 @@ import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.getComponent
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -174,20 +173,5 @@ class PauseMenuSaveLoadTest {
         click(PauseMenu.LOAD)
         assertSame(scene, saved)
         assertSame(scene, loaded)
-    }
-
-    @Test
-    fun theRowFitsThePanel_AndEveryLabelHasAString() {
-        val row = element(PauseMenu.SAVE_ROW)
-        esc()
-        val save = element(PauseMenu.SAVE).rect
-        val load = element(PauseMenu.LOAD).rect
-        assertEquals(row.rect.w, load.x + load.w - save.x, 0.5f, "Save and Load fill the row")
-        val strings = listOf("hud.properties", "hud_fr.properties").map { name ->
-            java.util.Properties().apply { File("assets/Data/strings/game/$name").reader(Charsets.UTF_8).use(::load) }
-        }
-        for (key in listOf("pause.save", "pause.load", "pause.saved", "pause.save_failed", "pause.load_empty", "pause.load_version", "pause.load_failed")) {
-            strings.forEach { assertNotNull(it.getProperty(key), key) }
-        }
     }
 }

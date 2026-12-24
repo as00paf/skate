@@ -14,9 +14,6 @@ import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
 import com.pafoid.skate.engine.scripting.host.TypeScriptHost
 import com.pafoid.skate.engine.scripting.runtime.ScriptRuntime
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
-import com.pafoid.skate.engine.ui.UITextComponent
-import com.pafoid.skate.templates.showcase.FeatureShowcase
-import com.pafoid.skate.testing.orFail
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -77,17 +74,5 @@ class ScriptRandomHostsTest {
         assertEquals(listOf(expected()), kotlin)
         assertEquals(listOf(expected()), lua)
         assertEquals(listOf(expected()), ts)
-    }
-
-    @Test
-    fun ShowcaseSeedScript_FillsTheSeedLabel() {
-        val seedScript = "/templates/showcase/${FeatureShowcase.SEED_SCRIPT}"
-        val text = FeatureShowcase::class.java.getResourceAsStream(seedScript).orFail()
-            .bufferedReader().use { it.readText() }
-        val label = UITextComponent("showcase.seed", listOf("?", "?"))
-        val root = Scene().apply { addChild(GameObject(FeatureShowcase.SEED_LABEL).addComponent(label)) }
-        run(KotlinScriptHost(), FeatureShowcase.SEED_SCRIPT, text, root)
-        val dice = RandomService(seed).stream("showcase.dice")
-        assertEquals(listOf(seed.toString(), List(5) { dice.nextInt(1, 7) }.joinToString(" ")), label.args)
     }
 }

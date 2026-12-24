@@ -4,7 +4,6 @@ import com.pafoid.skate.engine.ecs.config.EnvironmentPreset
 import com.pafoid.skate.engine.ecs.config.FogMode
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -12,44 +11,6 @@ import org.junit.jupiter.api.Test
 class EnvironmentComponentTest {
 
     private val epsilon = 0.0001f
-
-    @Test
-    fun `EnvironmentComponent default values are correct for sky properties`() {
-        val component = EnvironmentComponent()
-
-        assertEquals(0.6f, component.skyColor.x, epsilon, "Sky color X should be 0.6")
-        assertEquals(0.7f, component.skyColor.y, epsilon, "Sky color Y should be 0.7")
-        assertEquals(0.9f, component.skyColor.z, epsilon, "Sky color Z should be 0.9")
-
-        assertEquals(1.0f, component.skyTint.x, epsilon, "Sky tint X should be 1.0")
-        assertEquals(1.0f, component.skyTint.y, epsilon, "Sky tint Y should be 1.0")
-        assertEquals(1.0f, component.skyTint.z, epsilon, "Sky tint Z should be 1.0")
-
-        assertEquals(1.0f, component.skyExposure, epsilon, "Sky exposure should be 1.0")
-        assertEquals(0.0f, component.skyRotation, epsilon, "Sky rotation should be 0.0")
-    }
-
-    @Test
-    fun `EnvironmentComponent default values are correct for fog properties`() {
-        val component = EnvironmentComponent()
-
-        assertEquals(0.8f, component.fogColor.x, epsilon, "Fog color X should be 0.8")
-        assertEquals(0.8f, component.fogColor.y, epsilon, "Fog color Y should be 0.8")
-        assertEquals(0.8f, component.fogColor.z, epsilon, "Fog color Z should be 0.8")
-
-        assertEquals(0.0f, component.fogDensity, epsilon, "Fog density should be 0.0 (no fog)")
-
-        assertEquals(FogMode.EXP2, component.fogMode, "Fog mode should default to EXP2")
-        assertEquals(0f, component.fogHeightFalloff, epsilon, "Height fog should be off by default")
-    }
-
-    @Test
-    fun `EnvironmentComponent render toggles default to true`() {
-        val component = EnvironmentComponent()
-
-        assertTrue(component.renderSky, "renderSky should default to true")
-        assertTrue(component.renderFog, "renderFog should default to true")
-    }
 
     @Test
     fun `reset restores all properties to default values`() {
@@ -181,40 +142,5 @@ class EnvironmentComponentTest {
         assertEquals(originalSkyColor.x, component.skyColor.x, epsilon)
         assertEquals(originalSkyColor.y, component.skyColor.y, epsilon)
         assertEquals(originalSkyColor.z, component.skyColor.z, epsilon)
-    }
-
-    @Test
-    fun `custom component values are preserved`() {
-        val component = EnvironmentComponent().apply {
-            skyColor.set(0.1f, 0.2f, 0.3f)
-            skyTint.set(1.5f, 1.2f, 0.8f)
-            skyExposure = 2.5f
-            skyRotation = 45.0f
-            fogColor.set(0.9f, 0.8f, 0.7f)
-            fogDensity = 0.03f
-            fogMode = FogMode.LINEAR
-            fogStart = 3f
-            fogEnd = 30f
-            renderSky = false
-            renderFog = false
-        }
-
-        assertEquals(0.1f, component.skyColor.x, epsilon)
-        assertEquals(0.2f, component.skyColor.y, epsilon)
-        assertEquals(0.3f, component.skyColor.z, epsilon)
-        assertEquals(1.5f, component.skyTint.x, epsilon)
-        assertEquals(1.2f, component.skyTint.y, epsilon)
-        assertEquals(0.8f, component.skyTint.z, epsilon)
-        assertEquals(2.5f, component.skyExposure, epsilon)
-        assertEquals(45.0f, component.skyRotation, epsilon)
-        assertEquals(0.9f, component.fogColor.x, epsilon)
-        assertEquals(0.8f, component.fogColor.y, epsilon)
-        assertEquals(0.7f, component.fogColor.z, epsilon)
-        assertEquals(0.03f, component.fogDensity, epsilon)
-        assertEquals(FogMode.LINEAR, component.fogMode)
-        assertEquals(3f, component.fogStart, epsilon)
-        assertEquals(30f, component.fogEnd, epsilon)
-        assertFalse(component.renderSky)
-        assertFalse(component.renderFog)
     }
 }

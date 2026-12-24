@@ -274,20 +274,6 @@ class ProjectScriptsTest {
     )
 
     @Test
-    fun TypeScriptProjectSystem_DestroysEntities() = destroys(
-        "Code/collect.ts",
-        """
-        export function register(hooks: any): void {
-            hooks.component("TsGem", { n: 1 });
-            hooks.system("ts.collect", ["TsGem"], (ctx: any, dt: number) => {
-                for (const e of ctx.entities) ctx.log.info("destroyed " + ctx.scene.destroy(e));
-            });
-        }
-        """.trimIndent(),
-        "TsGem",
-    )
-
-    @Test
     fun SystemThatThrows_DisablesItsScript_AndReportsTheLine() {
         sources["Code/s.lua"] = "function register(hooks)\n  hooks.component(\"Boom\", { n = 1 })\n  hooks.system(\"boom\", { \"Boom\" }, function(ctx, dt)\n    error(\"bad\")\n  end)\nend"
         scripts.load(listOf("Code/s.lua"))

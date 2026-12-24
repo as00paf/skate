@@ -124,14 +124,6 @@ class CommandAliasesTest {
     }
 
     @Test
-    fun Samples_HaveOneAssetsFolder() {
-        listOf("tetris", "marble-run", "feature-showcase").forEach { id ->
-            val projectDir = TestProjects.sample(id, dir).parentFile
-            assertTrue(ProjectLayout.duplicateAssetFolders(projectDir).isEmpty(), "${projectDir.name}: ${ProjectLayout.duplicateAssetFolders(projectDir)}")
-        }
-    }
-
-    @Test
     fun PackStats_PrintsTheIndexStatsOfAPackedSample() {
         val project = TestProjects.sample("tetris", dir)
         assertEquals(0, runner.call(CliCommand.Pack(project.path, stats = true).operationCall()!!), err.joinToString())

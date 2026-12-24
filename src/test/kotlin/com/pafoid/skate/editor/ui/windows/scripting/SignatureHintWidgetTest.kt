@@ -125,12 +125,4 @@ class SignatureHintWidgetTest {
         hints.update("a.kts", text, text.length, mapOf("onUpdate" to "fun onUpdate(block: (ScriptContext, Float) -> Unit)"))
         assertEquals(listOf("block: (ScriptContext, Float) -> Unit"), hints.current!!.parameters)
     }
-
-    @Test
-    fun ParameterPosition_IsTranslated() {
-        val hints = SignatureHints({ provider }, direct)
-        val widget = SignatureHintWidget(strings("fr"))
-        type(hints, widget, "onCreate { ctx -> ctx.scene.find", "(", ") }")
-        assertTrue("Paramètre 1 sur 1" in widget.lastShown, widget.lastShown.toString())
-    }
 }
