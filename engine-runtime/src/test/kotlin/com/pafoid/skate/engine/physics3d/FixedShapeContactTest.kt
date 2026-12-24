@@ -6,8 +6,13 @@ import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.CapsuleCollider3D
 import com.pafoid.skate.engine.ecs.components.CompoundHullCollider3D
 import com.pafoid.skate.engine.ecs.components.CustomCollider3D
+import com.pafoid.skate.engine.ecs.components.MeshCollider3D
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.physics3d.CharacterScenes.character
+import com.pafoid.skate.engine.physics3d.CharacterScenes.characterObject
+import com.pafoid.skate.engine.physics3d.CharacterScenes.feet
+import com.pafoid.skate.engine.physics3d.CharacterScenes.walk
 import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.testing.orFail
 import org.joml.Quaternionf
@@ -20,7 +25,7 @@ import org.junit.jupiter.params.provider.MethodSource
 import kotlin.math.hypot
 import kotlin.math.tan
 
-class HullContactTest {
+class FixedShapeContactTest {
 
     private val worlds = mutableListOf<IPhysics3D>()
 
@@ -56,13 +61,19 @@ class HullContactTest {
 
     @ParameterizedTest
     @MethodSource("com.pafoid.skate.engine.physics3d.PhysicsBackends#core")
-    fun sphereBoxAndRay_MeetAHullRampAtItsMesh(backend: PhysicsBackend) {
+    fun sphereBoxRayAndSweep_MeetARampAtItsSurface(backend: PhysicsBackend) {
         val ramps = listOf(BodyType.Static, BodyType.Kinematic).flatMap { type ->
             listOf(
                 "$type hull" to body(type).addComponent(CustomCollider3D(rampPoints)),
                 "$type compound" to body(type).addComponent(CompoundHullCollider3D(listOf(rampPoints))),
             )
-        }
+        } + listOf(
+            "mesh" to body(BodyType.Static).addComponent(mesh(rampPoints, RAMP_TRIANGLES)),
+            "offset mesh" to body(BodyType.Static, Vector3f(0f, -1f, 0f))
+                .addComponent(mesh(rampPoints, RAMP_TRIANGLES, Vector3f(0f, 1f, 0f))),
+            "mesh beside a box" to body(BodyType.Static).addComponent(mesh(rampPoints, RAMP_TRIANGLES))
+                .addComponent(BoxCollider3D(Vector3f(1f)).also { it.offset.set(20f, 0f, 0f) }),
+        )
         ramps.forEach { (name, ramp) ->
             val world = PhysicsBackends.create(backend).also { worlds += it }
             world.add(ramp)
@@ -78,6 +89,10 @@ class HullContactTest {
                     boxCorners.maxOf { -q.transform(Vector3f(it)).dot(rampNormal) }
                 },
                 "ray" to world.raycast(Vector3f(0f, 5f, 3f), Vector3f(0f, -5f, 3f)).orFail().point.dot(rampNormal),
+                "sweep" to world.shapeCast(
+                    ColliderShape.Capsule(HALF, 1e-3f, 0),
+                    Vector3f(above).fma(1f, rampNormal), Vector3f(above).fma(-1f, rampNormal), ALL_LAYERS, null,
+                ).orFail().point.dot(rampNormal) - HALF,
             )
             gaps.forEach { (what, gap) -> assertEquals(0f, gap, 0.01f, "$backend: $what on a $name") }
         }
@@ -100,7 +115,61 @@ class HullContactTest {
         assertTrue(cubes.all { it.raw().linearVelocity.length() < 0.01f }, "$backend: the tower still moves")
     }
 
+    private fun mesh(points: List<Vector3f>, triangles: List<Int>, offset: Vector3f = Vector3f()) =
+        MeshCollider3D(points, triangles, offset)
+
+    /** A quad facing the way [u] x [v] points. */
+    private fun quad(corner: Vector3f, u: Vector3f, v: Vector3f) = body(BodyType.Static).addComponent(
+        mesh(
+            listOf(corner, Vector3f(corner).add(u), Vector3f(corner).add(u).add(v), Vector3f(corner).add(v)),
+            listOf(0, 1, 2, 0, 2, 3),
+        ),
+    )
+
+    private fun meshFloor() = quad(Vector3f(-20f, 0f, -20f), Vector3f(0f, 0f, 40f), Vector3f(40f, 0f, 0f))
+
+    @ParameterizedTest
+    @MethodSource("com.pafoid.skate.engine.physics3d.PhysicsBackends#core")
+    fun character_OnMeshes_StandsOnTheFloor_StandsUpAndStopsAtAWall(backend: PhysicsBackend) {
+        val world = PhysicsBackends.create(backend).also { worlds += it }
+        world.add(meshFloor())
+        world.add(quad(Vector3f(4f, -1f, -20f), Vector3f(0f, 0f, 40f), Vector3f(0f, 5f, 0f)))
+        val character = world.character(characterObject(Vector3f(0f, 0.1f, 0f)))
+        world.walk(character, 0f, 0f, 60)
+        assertEquals(0f, character.feet().y, 0.01f, "$backend: the feet")
+        assertEquals(CharacterGround.ON_GROUND, character.groundState)
+
+        assertTrue(character.setCrouching(true))
+        world.walk(character, 0f, 0f, 30)
+        assertTrue(character.setCrouching(false), "$backend: the floor keeps it crouched")
+
+        world.walk(character, 25f, 0f, 120)
+        assertTrue(character.feet().x in 3.5f..4f, "$backend: a wall at 4 m stops it at ${character.feet()}")
+    }
+
+    @ParameterizedTest
+    @MethodSource("com.pafoid.skate.engine.physics3d.PhysicsBackends#core")
+    fun bouncyBall_KeepsBouncingOnAMesh(backend: PhysicsBackend) {
+        val world = PhysicsBackends.create(backend).also { worlds += it }
+        world.add(meshFloor().also { it.requireComponent<RigidBody3D>().restitution = 1f })
+        val ball = body(BodyType.Dynamic, Vector3f(1f, 3f + HALF, 0f)).addComponent(CapsuleCollider3D(HALF, 0f))
+        ball.requireComponent<RigidBody3D>().restitution = 0.8f
+        world.add(ball)
+        val apexes = mutableListOf<Float>()
+        var last = Float.MAX_VALUE
+        var rising = false
+        repeat(300) {
+            world.step(1f / 60f)
+            val y = ball.raw().getLocation(Vector3f()).y - HALF
+            if (rising && y < last) apexes += last
+            rising = y > last
+            last = y
+        }
+        assertTrue(apexes.size >= 3 && apexes[2] > 0.6f, "$backend: bounced to $apexes from 3 m")
+    }
+
     private companion object {
+        val RAMP_TRIANGLES = listOf(0, 2, 5, 0, 5, 3)
         const val RAMP_DEGREES = 20f
         const val HALF = 0.25f
     }
