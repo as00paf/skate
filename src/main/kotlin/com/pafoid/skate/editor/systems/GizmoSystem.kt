@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.systems
 
 import com.pafoid.skate.editor.data.EditorInputState
+import com.pafoid.skate.editor.gizmos.ClothOverlay
 import com.pafoid.skate.editor.gizmos.ColliderGizmo
 import com.pafoid.skate.editor.gizmos.EditorCamera
 import com.pafoid.skate.editor.gizmos.EditorVisuals
@@ -30,6 +31,7 @@ import com.pafoid.skate.editor.terrain.TrailOverlay
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.systems.ClothSystem
 import com.pafoid.skate.engine.getComponent
 import org.joml.Vector3f
 
@@ -87,6 +89,8 @@ class GizmoSystem(
         WorldTextGizmo(debugRenderer) { texts.labels }
     }
 
+    private val clothOverlay by lazy { ClothOverlay { a, b, color -> debugRenderer.addOverlayLine3D(a, b, color) } }
+
     val colliderGizmo by lazy { ColliderGizmo(engine.inputProvider, debugRenderer) }
 
     val wheelGizmo by lazy { WheelGizmo(engine.inputProvider, debugRenderer) }
@@ -128,6 +132,9 @@ class GizmoSystem(
         sceneVisuals.draw(scene0, editorCamera.camera, ::iconSizeAt, viewBasis)
         ikTargetGizmo.draw(scene0, ::iconSizeAt)
         worldTextGizmo.draw(scene0, editorCamera.transform.translation)
+        engine.systemManager.getSystem<ClothSystem>()?.let { cloths ->
+            clothOverlay.draw(scene.selectedGameObjects, cloths::solverOf, viewBasis)
+        }
         selectionGizmo.fallbackPick = {
             val ray = engine.inputProvider.screenToRay(editorCamera.camera)
             sceneVisuals.pick(scene0, ray, ::iconSizeAt) ?: ikTargetGizmo.pick(scene0, ray, ::iconSizeAt)

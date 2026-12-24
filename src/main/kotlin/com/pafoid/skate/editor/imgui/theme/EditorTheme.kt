@@ -52,13 +52,11 @@ object ThemeParser {
         val colors: Map<String, String> = emptyMap(),
     )
 
-    private val json = Json { ignoreUnknownKeys = false }
-
     val COLOR_NAMES: List<String> = colorMap(Theme()).keys.toList()
 
     fun parse(text: String): EditorTheme {
         val file = try {
-            json.decodeFromString(ThemeFile.serializer(), text)
+            Json.decodeFromString(ThemeFile.serializer(), text)
         } catch (e: Exception) {
             throw ThemeParseException("Invalid theme file: ${e.message}")
         }
