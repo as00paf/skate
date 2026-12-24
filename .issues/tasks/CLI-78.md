@@ -1,6 +1,6 @@
 id: CLI-78
 title: Agents cannot find gamepad button numbers, and a capture's script logs are lost
-status: doing
+status: done
 priority: P2
 assignee: skate-cli
 deps: 

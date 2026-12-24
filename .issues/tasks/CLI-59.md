@@ -1,6 +1,6 @@
 id: CLI-59
 title: Clouds H: cloud fields and transitionTo reachable from CLI/MCP
-status: doing
+status: done
 priority: P2
 assignee: skate-cli
 deps: REN-136, REN-139
