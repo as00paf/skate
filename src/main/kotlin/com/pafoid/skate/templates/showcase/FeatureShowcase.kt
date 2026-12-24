@@ -54,6 +54,7 @@ import com.pafoid.skate.engine.audio.SurfaceZone
 import com.pafoid.skate.engine.audio.SurfaceZoneMode
 import com.pafoid.skate.engine.audio.WaterAudio
 import com.pafoid.skate.engine.audio.WaterAudioConfig
+import com.pafoid.skate.engine.audio.WeaponSounds
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneSun
@@ -1699,7 +1700,10 @@ object FeatureShowcase {
                 ?.addComponent(CapsuleCollider3D(0.3f, 1.1f, offset = Vector3f(0f, 0.85f, 0f)))
             val dark = Material(baseColor = Vector4f(0.25f, 0.25f, 0.3f, 1f))
             add(mesh(COMBAT_TURRET, EngineDefaults.Models.CYLINDER, at("items", -1f, 0.6f, 3f), Vector3f(0.12f, 0.6f, 0.12f), dark, rotation = Vector3f(0f, 180f, 0f))
-                .addComponent(AttackComponent(AttackKind.RANGED, interval = TURRET_INTERVAL, cooldown = 0f, damage = 5f, damageType = "fire", range = 6f, height = 0.6f)))
+                .addComponent(AttackComponent(
+                    AttackKind.RANGED, interval = TURRET_INTERVAL, cooldown = 0f, damage = 5f, damageType = "fire",
+                    range = 6f, height = 0.6f, attackClip = WeaponSounds.MUTED, hitClip = WeaponSounds.MUTED,
+                )))
             add(targetCrate(MELEE_CRATE, at("items", 0.8f, 0.3f, -2.5f), TARGET_CRATE_HEALTH))
             add(targetCrate(AREA_CRATE, at("items", 2.4f, 0.3f, -2.5f), TARGET_CRATE_HEALTH))
             add(mesh(COMBAT_HAMMER, EngineDefaults.Models.CUBE, at("items", 0.8f, 0.3f, -1.2f), Vector3f(0.08f, 0.3f, 0.08f), dark, rotation = Vector3f(0f, 180f, 0f))

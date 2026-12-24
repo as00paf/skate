@@ -242,6 +242,7 @@ internal object LuaContextWrapper {
         ctx.set("net", luaNet.table(c.net))
         ctx.set("stats", progression.stats(c.stats))
         ctx.set("quests", progression.quests(c.quests))
+        ctx.set("skills", progression.skills(c.skills))
         economy.addTo(ctx, c)
         return ctx
     }

@@ -80,6 +80,7 @@ class ProjectileSystem(
         val blast = Blast(
             Vector3f(hit.point), p.splashRadius, p.splashDamage, p.splashImpulse, p.damageType, p.owner,
             normal = Vector3f(hit.normal), surface = surfaces.of(hit), undamaged = direct,
+            weaponId = p.weaponId,
         )
         val owner = p.owner
         blasts.explode(blast).forEach {

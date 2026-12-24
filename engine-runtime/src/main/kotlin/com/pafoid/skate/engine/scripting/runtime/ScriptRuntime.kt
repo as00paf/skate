@@ -13,6 +13,7 @@ import com.pafoid.skate.engine.scripting.api.NoScriptControls
 import com.pafoid.skate.engine.scripting.api.NoScriptCurrency
 import com.pafoid.skate.engine.scripting.api.NoScriptQuests
 import com.pafoid.skate.engine.scripting.api.NoScriptShop
+import com.pafoid.skate.engine.scripting.api.NoScriptSkills
 import com.pafoid.skate.engine.scripting.api.NoScriptWeapons
 import com.pafoid.skate.engine.scripting.api.Script
 import com.pafoid.skate.engine.scripting.api.ScriptAnimationEvents
@@ -24,6 +25,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptParameter
 import com.pafoid.skate.engine.scripting.api.ScriptParameters
 import com.pafoid.skate.engine.scripting.api.ScriptSaveEvents
 import com.pafoid.skate.engine.scripting.api.ScriptUiEvents
+import com.pafoid.skate.engine.scripting.api.ScriptWeapons
 import com.pafoid.skate.engine.scripting.host.ScriptError
 import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
 import com.pafoid.skate.engine.scripting.host.ScriptInstantiationException
@@ -183,7 +185,7 @@ class ScriptRuntime(
                 entityCalls.addAll(it.calls)
                 it.name to it.payload
             }
-            else -> null
+            else -> SkillEventBindings.scriptEventOf(event, services.facadeEnv)
         }
         mapped?.let(engineEvents::add)
     }
@@ -518,9 +520,8 @@ class ScriptRuntime(
             shop = services.shops?.let { shops ->
                 services.items?.let { GameScriptShop(shops, it, gameObject, events::on, log::warn) }
             } ?: NoScriptShop,
-            weapons = services.weapons?.let {
-                GameScriptWeapons(gameObject, it, services.items, services.publish, events::on, log::warn)
-            } ?: NoScriptWeapons,
+            weapons = weaponsOf(gameObject, events, log),
+            skills = services.skills?.let { GameScriptSkills(gameObject, it, events::on, log::warn) } ?: NoScriptSkills,
             controls = controlsOf(owner, { built }, log::warn),
             replay = GameScriptReplay(
                 services.replay, { block -> replayAnswers.add { callback(owner, built, block) } }, log::warn,
@@ -532,6 +533,11 @@ class ScriptRuntime(
         )
         return built
     }
+
+    private fun weaponsOf(owner: GameObject, events: ScriptEvents, log: ScriptLog): ScriptWeapons =
+        services.weapons?.let {
+            GameScriptWeapons(owner, it, services.items, services.publish, events::on, log::warn)
+        } ?: NoScriptWeapons
 
     private fun controlsOf(owner: Instance, context: () -> ScriptContext, warn: (String) -> Unit): ScriptControls {
         val controls = services.controls?.let {
