@@ -74,6 +74,9 @@ class ShadowRenderer(
         return casters
     }
 
+    /**
+     * The caster signature is computed once here, not per layer: every cascade and local face it touches mixes it in.
+     */
     private fun collectOne(go: GameObject, rc: RenderComponent) {
         val model = rc.model ?: return
         val transform = go.getComponent<Transform>()?.takeIf { it.enabled } ?: return
@@ -92,7 +95,6 @@ class ShadowRenderer(
         } else {
             skinnedBounds.toWorld(bounds, skeleton, world, caster.center)
         }
-        // Once here, not per layer: every cascade and local face it touches mixes it in
         caster.signature = casterSignature(ShadowSignature.SEED, caster)
         casters.add(caster)
     }
@@ -221,9 +223,9 @@ class ShadowRenderer(
         return hasMasked
     }
 
+    /** Leaves alphaTestShader to its owner, the AssetsManager's variant cache. */
     fun destroy() {
         pipelines.close()
         shadowShader.destroy()
-        // alphaTestShader is owned by the AssetsManager's variant cache
     }
 }

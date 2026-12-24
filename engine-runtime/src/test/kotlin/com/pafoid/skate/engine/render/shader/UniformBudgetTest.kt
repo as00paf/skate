@@ -143,7 +143,6 @@ class UniformBudgetTest {
 
     @Test
     fun count_TheCiFailure_WouldHaveFailed() {
-        // shader_3d_default before this fix, on SwiftShader: 94 plain vectors, LightBlock 64 lights, ShadowBlock 22 mat4
         val glsl = "#version 300 es\nstruct Light { vec4 a; vec4 b; vec4 c; vec4 d; };\nuniform vec4 plain[94];\n" +
             "layout(std140) uniform LightBlock { Light uLights[64]; };\nlayout(std140) uniform ShadowBlock { mat4 m[22]; };\n"
         assertEquals(94, UniformVectors.count(glsl))

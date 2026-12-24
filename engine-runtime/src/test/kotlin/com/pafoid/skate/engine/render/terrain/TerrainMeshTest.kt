@@ -57,7 +57,6 @@ class TerrainMeshTest {
             assertEquals((cells * cells * 2 + 4 * cells * 2) * 3, mesh.lodIndices(lod).size, "lod $lod")
         }
         val idx = mesh.lodIndices(0)
-        // First quad: triangles (00, 01, 11) and (00, 11, 10), sharing the (i, j)-(i+1, j+1) diagonal
         assertEquals(listOf(mesh.gridIndex(0, 0), mesh.gridIndex(0, 1), mesh.gridIndex(1, 1)), idx.take(3))
         assertEquals(listOf(mesh.gridIndex(0, 0), mesh.gridIndex(1, 1), mesh.gridIndex(1, 0)), idx.slice(3..5))
     }
@@ -91,7 +90,6 @@ class TerrainMeshTest {
     fun LodSelection_HasHysteresis_AndSkirtsDropByTheError() {
         val errors = floatArrayOf(0f, 0.1f, 0.4f, 1.2f)
         val scale = ScreenErrorLod.projectionScale(1080, 60f)
-        // Distance where LOD 1's error is exactly 2 px
         val d = 0.1f * scale / 2f
         assertEquals(1, TerrainLod.select(errors, d * 1.01f, scale))
         assertEquals(0, TerrainLod.select(errors, d * 1.01f, scale, previous = 0), "not clearly under the threshold yet")

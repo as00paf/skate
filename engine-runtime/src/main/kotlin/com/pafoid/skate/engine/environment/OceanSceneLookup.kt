@@ -53,8 +53,8 @@ class OceanSceneLookup {
         walks++
     }
 
+    /** Only the first component of each type counts, as in getComponent. */
     private fun collect(go: GameObject) {
-        // Only the first of each type counts, as getComponent in the walks
         go.getComponent<OceanComponent>()?.let { oceans += it }
         if (go.getComponent<TerrainComponent>() != null && go.getComponent<Transform>() != null) terrains += go
         for (child in go.children) collect(child)

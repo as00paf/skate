@@ -24,14 +24,8 @@ import kotlin.math.abs
 private const val WIDTH = 1280
 private const val HEIGHT = 720
 
-// Measured as 150 of 255 under Reinhard: the same radiance under the default curve, so pale rock is not foam
 private val PALE = (255 * ToneCurve.ACES_FITTED.map(ToneCurve.REINHARD.unmap(150f / 255f))).toInt()
 
-/**
- * Each view waits until the set of resident terrain chunks and the shore mask are stable. The showcase's shallow shelf
- * carries no sheet of surf, its island no self-shadow blotches, and Big Island's distant sea neither aliases into moire
- * nor cracks between clipmap rings. Writes `build/ren84/<view>.png`.
- */
 @GpuTest
 class IslandScenesGpuTest {
     private val out = File("build/ren84").absoluteFile
@@ -61,7 +55,6 @@ class IslandScenesGpuTest {
         sceneManager.switchScene(island)
     }
 
-    /** A view [clearance] m above the island's ground at [eye] (x, z), looking at [at]; [passes] drawn. */
     private fun bigIsland(name: String, eye: Vector3f, clearance: Float, at: Vector3f, passes: (String) -> Boolean = all) =
         ParityView(name, BigIslandTemplate.SCENE_NAME, passes) { engine ->
             val terrain = engine.find(BigIslandTemplate.TERRAIN).getComponent<TerrainComponent>()!!
@@ -73,7 +66,6 @@ class IslandScenesGpuTest {
     private fun showcase(name: String, eye: Vector3f, at: Vector3f) =
         ParityView(name, BackendParityHarness.SHOWCASE, all) { it.settle(eye, at) }
 
-    /** Foam is pale: every channel above [PALE]. */
     private fun pale(rgba: ByteArray, x0: Int, y0: Int, x1: Int, y1: Int): Double {
         var n = 0
         for (y in y0 until y1) for (x in x0 until x1) {
@@ -83,7 +75,6 @@ class IslandScenesGpuTest {
         return n.toDouble() / ((x1 - x0) * (y1 - y0))
     }
 
-    /** Share of pixels in the top-down box that [shadowed] draws darker than [unshadowed] by more than 12 of 255. */
     private fun darkened(shadowed: ByteArray, unshadowed: ByteArray, x0: Int, y0: Int, x1: Int, y1: Int): Double {
         var n = 0
         for (y in y0 until y1) for (x in x0 until x1) {
@@ -94,7 +85,6 @@ class IslandScenesGpuTest {
         return n.toDouble() / ((x1 - x0) * (y1 - y0))
     }
 
-    /** Aliasing and cracks are rough. */
     private fun roughness(rgba: ByteArray, x0: Int, y0: Int, x1: Int, y1: Int): Double {
         fun l(x: Int, y: Int): Double {
             val o = ((HEIGHT - 1 - y) * WIDTH + x) * 4
@@ -115,7 +105,6 @@ class IslandScenesGpuTest {
             showcase("showcase-island-high", Vector3f(40f, 45f, -40f), Vector3f(island)),
             showcase("showcase-sea-low", Vector3f(70f, 1.5f, -60f), Vector3f(0f, -1f, -100f)),
             showcase("showcase-sea-side", Vector3f(-70f, 6f, -40f), Vector3f(0f, -1f, -84f)),
-            // The sun lights the island's slopes facing it, so they carry no shadow
             ParityView("showcase-island-front-unshadowed", BackendParityHarness.SHOWCASE, { it != "ShadowPass" }) {
                 it.settle(Vector3f(0f, 8f, -30f), Vector3f(island))
             },
@@ -133,21 +122,17 @@ class IslandScenesGpuTest {
             bigIsland("bigisland-coast", Vector3f(0f, 0f, 1900f), 40f, Vector3f(0f, 0f, 1400f)),
             bigIsland("bigisland-ridge", Vector3f(-600f, 0f, 800f), 60f, Vector3f(600f, 0f, 0f)),
             bigIsland("bigisland-sea", sea, 10f, towardsIsland),
-            // A crack between two clipmap rings shows the sky
             bigIsland("bigisland-sea-only", sea, 10f, towardsIsland) { it != "TerrainPass" },
         )
         val frames = harness.renderAll({ OpenGlDevice.create() }, gl = true, islandViews) { it.openBigIsland() }
         frames.forEach { (name, rgba) -> harness.png(name, rgba) }
 
-        // Surf over the whole shelf measured 25 % and 7 %
         val sheet = pale(shots.getValue("showcase-sea-side"), 390, 430, 940, HEIGHT)
         assertTrue(sheet < 0.12, "showcase sea-side: $sheet of the sea is foam")
         val fromAbove = pale(shots.getValue("showcase-island-high"), 390, 100, 940, 390)
         assertTrue(fromAbove < 0.04, "showcase island from above: $fromAbove of the frame is foam")
-        // A caster one LOD coarser than the drawn terrain measured 0.6 %
         val blotches = darkened(shots.getValue("showcase-island-front"), shots.getValue("showcase-island-front-unshadowed"), 390, 100, 940, 390)
         assertTrue(blotches < 0.001, "showcase island slopes: $blotches of the frame is self-shadowed")
-        // Ripple moire and ring cracks measured 23 to 25
         val horizon = roughness(frames.getValue("bigisland-high"), 0, 178, WIDTH, 198)
         assertTrue(horizon < 6.0, "Big Island distant sea from 600 m: roughness $horizon")
         for (view in listOf("bigisland-sea", "bigisland-sea-only")) {

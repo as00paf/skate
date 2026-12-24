@@ -17,7 +17,6 @@ internal object GlProgramBuilder {
         api.attachShader(program, vertex)
         api.attachShader(program, fragment)
         api.linkProgram(program)
-        // Attached shaders are only flagged for deletion: they go with the program
         api.deleteShader(vertex)
         api.deleteShader(fragment)
         if (api.getProgrami(program, Gl.LINK_STATUS) == Gl.FALSE) {

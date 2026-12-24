@@ -29,10 +29,10 @@ data class PostProcessProfile(
     val bloomEnabled: Boolean = true,
     val bloomIntensity: Float = 0.05f,
     val bloomThreshold: Float = 1.0f,
-    // Off by default: the scene shader already tonemaps and gamma-corrects into the LDR scene target
+    /** Off by default: the scene shader already tonemaps and gamma-corrects into the LDR scene target. */
     val tonemappingEnabled: Boolean = false,
     val tonemappingExposure: Float = 1.0f,
-    // The scene shaders' curve: ACES fitted when true, Reinhard when false (ToneCurve)
+    /** The scene shaders' curve: ACES fitted when true, Reinhard when false (ToneCurve). */
     val sceneFilmicCurve: Boolean = true,
     val sceneExposure: Float = 1.0f,
     val gammaEnabled: Boolean = false,

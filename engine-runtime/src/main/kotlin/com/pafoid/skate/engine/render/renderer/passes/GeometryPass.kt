@@ -72,6 +72,7 @@ class GeometryPass(
     /** The INSTANCED variant of the default shader; null draws every mesh on its own. */
     var instancedShader: () -> Shader? = { null }
 
+    /** The frame begins before the pass does: probe re-bakes draw into their own target. */
     override fun execute(scene: Scene) {
         renderables.clear()
 
@@ -82,13 +83,11 @@ class GeometryPass(
 
         val camera = cameraManager.camera
         cameraManager.transform.worldMatrix.getTranslation(cameraPosition)
-        // Probe re-bakes draw into their own target, so the frame begins before our pass does
         sceneFrame.begin(scene, camera, cameraPosition, environmentComponent)
 
         val cmd = RhiContext.require().commandList()
         cmd.beginPass(if (useFbo) frameBuffer.target else null, clear = clear, viewport = presentedViewport.of(frameBuffer, useFbo))
 
-        // Opaque draws sorted by program → material → mesh; blended draws go to the transparent pass far to near
         drawQueue.clear()
         culler.begin(camera.projection, camera.view)
         instancing.begin()

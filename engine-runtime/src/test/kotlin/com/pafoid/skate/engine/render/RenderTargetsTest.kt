@@ -70,11 +70,11 @@ class RenderTargetsTest {
         assertEquals(listOf(PixelFormat.RGBA8), picking.target.desc.colors)
     }
 
+    /** Ids from 2048 up were lost in a half-float target; 256 and up need the second byte. */
     @Test
     fun PickingTexture_Decode_SplitsTheEncodedIdAcrossRgbBytes_AndAClearedTexelIsNothing() {
         assertEquals(EntityIdEncoder.decode(EntityIdEncoder.NO_ENTITY), PickingTexture.decode(0, 0, 0))
         assertEquals(0, PickingTexture.decode(1, 0, 0))
-        // 2048 and up were lost in a half-float target, 256 and up need the second byte
         for (id in listOf(1, 254, 255, 256, 2047, 2048, 65_535, 65_536, 1_234_567, (1 shl 24) - 2)) {
             val encoded = EntityIdEncoder.encode(id).toInt()
             val decoded = PickingTexture.decode(encoded.toByte(), (encoded shr 8).toByte(), (encoded shr 16).toByte())

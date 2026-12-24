@@ -21,10 +21,6 @@ import org.junit.jupiter.api.Test
 import org.lwjgl.glfw.GLFW.glfwInit
 import java.io.File
 
-/**
- * Trails pressed into the Showcase Hills (all sand) darken the ground; after the camera leaves (the field scrolls away)
- * and comes back, the field is refilled from the store and the trails look the same.
- */
 @GpuTest
 class TrailFieldGpuTest {
     private val all = { _: String -> true }
@@ -45,7 +41,6 @@ class TrailFieldGpuTest {
             val p = go.getComponent<Transform>()!!.worldMatrix.getTranslation(Vector3f())
             val queries = SurfaceQueries().apply { addTerrain(hills.runtime, hills.effectiveLayers(), p.x, p.y, p.z) }
             val half = minOf(hills.runtime.layout!!.half, 14f)
-            // Wheel ruts every 0.5 m across the mound, as deep as sand goes
             var x = -half
             while (x <= half) {
                 queries.stamp(p.x + x, p.z - half, p.x + x, p.z + half, 0.15f, 1f, TrailStampKind.FOOT)
@@ -62,7 +57,6 @@ class TrailFieldGpuTest {
         val harness = BackendParityHarness(File("build/ren61"), WIDTH, HEIGHT)
         val frames = harness.renderAll({ OpenGlDevice.create() }, gl = true, views)
         val pixels = WIDTH * HEIGHT
-        // build/ren61/<view>.png, upright
         File("build/ren61").mkdirs()
         for ((name, f) in frames) {
             val image = java.awt.image.BufferedImage(WIDTH, HEIGHT, java.awt.image.BufferedImage.TYPE_INT_RGB)
@@ -81,7 +75,6 @@ class TrailFieldGpuTest {
             for (p in 0 until pixels) if (luminance(a, p) - luminance(b, p) > DARKER) n++
             return n
         }
-        /** Of the pixels the trails darkened, the share that are darkened again after the camera came back. */
         fun kept(): Float {
             val before = frames.getValue("before")
             val trails = frames.getValue("trails")
@@ -100,14 +93,12 @@ class TrailFieldGpuTest {
         val kept = kept()
         println("REN-61 pixels darker with trails: $trails of $pixels; share darkened again after leaving and coming back: $kept")
         assertTrue(trails > pixels / 100, "the ruts darken the sand: $trails")
-        // Streaming may load other chunks meanwhile (their skirts shade differently): only the ruts are compared
         assertTrue(kept > 0.9f, "the field is refilled from the store, without seams or missing strips: $kept")
     }
 
     private companion object {
         const val WIDTH = 1280
         const val HEIGHT = 720
-        /** Sum of r + g + b. */
         const val DARKER = 24
     }
 }

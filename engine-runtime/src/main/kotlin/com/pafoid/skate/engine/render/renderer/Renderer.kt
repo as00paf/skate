@@ -43,11 +43,14 @@ class Renderer(
 
     private val captureRig = CaptureCameraRig()
 
+    /**
+     * Starts with beginFrame because ImGui changes GL state between frames, and clears the underwater fog after it:
+     * previews and thumbnails drawn later never inherit it.
+     */
     fun render(scene: Scene) {
         lastScene = scene
         EngineStats.resetDrawCalls()
         EngineStats.resetStateChanges()
-        // ImGui changes GL state between frames.
         device().beginFrame()
         SkinningUbo.beginFrame()
 
@@ -60,11 +63,11 @@ class Renderer(
                 renderCapture(scene, view)
             }
         } finally {
-            // The underwater fog is per frame: previews and thumbnails drawn later never inherit it
             FogUniforms.underwater = null
         }
     }
 
+    /** Ages the debug lines the skipped debug pass did not, or they pile up over a recording. */
     private fun renderCapture(scene: Scene, view: CaptureView) {
         val passes = renderResources.renderPasses
         val width = frameBuffer.width
@@ -76,14 +79,12 @@ class Renderer(
             cameraManager.transform = captureRig.transform
         }
         if (!view.ui) passes.geometry.renderer2D.ui.clear()
-        // Editor overlays: grid, debug lines and gizmos, selection outline, and the picking pass that serves them
         val debugOn = passes.debug.isEnabled
         val outlineOn = passes.selectionOutline.isEnabled
         val pickingOn = passes.picking.isEnabled
         passes.debug.isEnabled = false
         passes.selectionOutline.isEnabled = false
         passes.picking.isEnabled = false
-        // Deterministic: no wall-clock LOD fades, no time-budgeted streaming uploads
         passes.vegetation.settleFades = true
         passes.terrain.unbudgetedUploads = true
         try {
@@ -94,7 +95,6 @@ class Renderer(
             passes.picking.isEnabled = pickingOn
             passes.vegetation.settleFades = false
             passes.terrain.unbudgetedUploads = false
-            // The skipped debug pass did not age this frame's lines: age them here, or they pile up over a recording
             if (debugOn) renderResources.renderers.debug.beginFrame()
             cameraManager.camera = gameCamera
             cameraManager.transform = gameTransform
@@ -125,6 +125,10 @@ class Renderer(
         }
     }
 
+    /**
+     * Starts from a clean slate like a frame does when it draws the picking pass: editor input may call it after
+     * ImGui drew.
+     */
     fun readPixel(nx: Float, ny: Float): Int {
         val w = renderResources.frameBuffer.width
         val h = renderResources.frameBuffer.height
@@ -135,18 +139,19 @@ class Renderer(
         val safeX = x.coerceIn(0, w - 1)
         val safeY = y.coerceIn(0, h - 1)
 
-        // The picking pass renders on demand: draw it now if it was not rendered last frame
         val picking = renderResources.renderPasses.picking
-        if (!picking.isFresh) lastScene?.let { scene ->
-            // Called from editor input, possibly after ImGui drew: start from a clean slate like a frame does
-            device().beginFrame()
-            picking.renderNow(scene)
+        if (!picking.isFresh) {
+            lastScene?.let { scene ->
+                device().beginFrame()
+                picking.renderNow(scene)
+            }
         }
         picking.requestPick()
 
         return renderResources.pickingTexture.readPixel(safeX, h - 1 - safeY)
     }
 
+    /** Clears the static impostor baker when it holds this model renderer. */
     fun destroy() {
         gpuResources.disposeAll()
 
@@ -184,7 +189,6 @@ class Renderer(
 
         renderResources.renderPasses.postProcess.destroy()
 
-        // The static baker holds the asset manager and this model renderer
         val baker = FoliageImpostors.baker
         if (baker is ImpostorBaker && baker.bakesWith(renderResources.renderers.model)) FoliageImpostors.baker = null
     }

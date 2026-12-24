@@ -136,6 +136,10 @@ class RuntimeMeshPool(
         trianglesThisFrame = 0
     }
 
+    /**
+     * The white vertex colours are written once: a pooled slot keeps them. Stream order matches the attribute order
+     * of the layout.
+     */
     private fun take(vertexCapacity: Int, indexCapacity: Int): Slot {
         val pooled = free[key(vertexCapacity, indexCapacity)]?.removeLastOrNull()
         if (pooled != null) {
@@ -148,11 +152,9 @@ class RuntimeMeshPool(
         val uvs = buffer(BufferUsage.VERTEX, vertexCapacity * 8L)
         val normals = buffer(BufferUsage.VERTEX, vertexCapacity * 12L)
         val tangents = buffer(BufferUsage.VERTEX, vertexCapacity * 12L)
-        // White, written once: a pooled slot keeps it
         val colors = d.createBuffer(BufferUsage.VERTEX, BufferUpdate.STATIC, FloatArray(vertexCapacity * 4) { 1f }).also { buffersCreated++ }
         val indices = buffer(BufferUsage.INDEX, indexCapacity * 4L)
         val l = layout ?: d.createVertexLayout(VertexLayouts.mesh(ATTRIBUTES)).also { layout = it }
-        // Stream order matches the attribute order of the layout
         val input = d.createVertexInput(l, listOf(positions, uvs, normals, tangents, colors), indices)
         return Slot(vertexCapacity, indexCapacity, positions, uvs, normals, tangents, colors, indices, input)
     }

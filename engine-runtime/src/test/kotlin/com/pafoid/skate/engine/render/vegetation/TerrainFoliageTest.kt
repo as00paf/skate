@@ -35,7 +35,8 @@ class TerrainFoliageTest {
     private val device = FakeRhiDevice()
     private val loader = VAOLoader { device }
     private val scene = Scene("meadow")
-    // `also`, not `apply`: inside `apply`, `scene` is the system's own property
+
+    /** `also`, not `apply`: inside `apply`, `scene` is the system's own property. */
     private val transforms = TransformSystem().also { it.init(scene) }
     private val foliage = FoliageSystem().also { it.init(scene) }
 
@@ -74,18 +75,15 @@ class TerrainFoliageTest {
         val cell = draws.first().cells.single()
         assertTrue((0 until cell.layers[0].count).all { cell.layers[0].y(it) == 3f && cell.layers[0].x(it) in 68f..132f }, "terrain at (100, 3, 0): ${(0 until minOf(3, cell.layers[0].count)).map { cell.layers[0].x(it) to cell.layers[0].y(it) }}, h ${terrain.runtime.heightField?.heightAt(0f, 0f)}")
 
-        // Nothing changed: no rebuild
         val builds = renderer.terrainFoliage.builds
         assertSame(cell, renderer.collect(scene).first().cells.single())
         assertEquals(builds, renderer.terrainFoliage.builds)
 
-        // The terrain rebuilt (new chunks, as streaming would bring in): new cells, the old ones dropped
         terrain.runtime.ensureBuilt(terrain.key(8L), parallel = false)
         val again = renderer.collect(scene)
         assertTrue(renderer.terrainFoliage.builds > builds)
         assertTrue(again.none { it.cells.single() === cell })
 
-        // Disabled terrain: no vegetation
         terrain.enabled = false
         assertTrue(renderer.collect(scene).isEmpty())
     }

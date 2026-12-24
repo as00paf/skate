@@ -96,6 +96,7 @@ class ShaderLibrary<P : Any>(
         all.forEach(destroy)
     }
 
+    /** What failed stays watched, so fixing the override switches back to it. */
     private fun compile(key: ShaderVariantKey): Entry<P> {
         compileCount++
         val loaded = try {
@@ -109,7 +110,6 @@ class ShaderLibrary<P : Any>(
                 throw ShaderLoadException("Engine shader ${key.id} failed: ${engineError.message}", tried + key.path, engineError)
             }
             log("Shader ${key.id} failed (${e.message}); using the engine's version until it is fixed.")
-            // Keep watching what failed, so fixing the override switches back to it
             return Entry(engine.program, engine.dependencies + tried, usesFallback = true)
         }
         return Entry(loaded.program, loaded.dependencies, usesFallback = false)

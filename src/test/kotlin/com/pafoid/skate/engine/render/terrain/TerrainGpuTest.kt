@@ -22,10 +22,6 @@ import org.junit.jupiter.api.Test
 import org.lwjgl.glfw.GLFW.glfwInit
 import java.io.File
 
-/**
- * The terrain shader and its PICKING and DEPTH_ONLY variants compile, and a hill terrain behind MainScene changes the
- * image. Writes `build/ren36/terrain-{gl,vulkan,diff}.png` ("gl" without the terrain, "vulkan" with it).
- */
 @GpuTest
 class TerrainGpuTest {
     private val passes = { pass: String -> pass == "GeometryPass" || pass == "ShadowPass" || pass == "TerrainPass" }
@@ -38,7 +34,6 @@ class TerrainGpuTest {
 
     private fun Engine.addTerrain() {
         val scene = sceneManager.currentScene!!
-        // Beach, grass with rocks, rocky peak, a flattened pad
         scene.addChild(GameObject("Island").addComponent(Transform().apply { translation.set(0f, -0.5f, -60f) })
             .addComponent(showcaseIslandTerrain()))
         for (feature in listOf(ShaderFeature.PICKING, ShaderFeature.DEPTH_ONLY)) {

@@ -135,7 +135,6 @@ class ShadowPass(
                 fitter.fit(corners, light.direction, res, CASTER_EXTENSION, frame.cascades[i])
             }
         } else {
-            // Manual bounds: one cascade of the component's ortho size centred on the camera.
             count = 1
             frame.splits[0] = near
             frame.splits[1] = far
@@ -154,6 +153,7 @@ class ShadowPass(
         frame.extraNormalOffset = light.slopeScaledBias
     }
 
+    /** A layer with the same view but moved casters may wait for the budget. */
     private fun renderLocal(q: ShadowQualityLevel, b: ShadowBudget) {
         if (localMap.ensure(b.localResolution(q), b.localLayers(q))) {
             localCache.invalidateAll()
@@ -177,7 +177,6 @@ class ShadowPass(
                 }
                 val view = ShadowSignature.mix(ShadowSignature.SEED, m)
                 if (view == localViews[layer]) {
-                    // Same view, moved casters: it may wait for the budget
                     staleLayers[stale] = layer
                     staleSignatures[stale] = signature
                     staleLights[stale] = slot.lightIndex

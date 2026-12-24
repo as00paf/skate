@@ -89,7 +89,6 @@ class WaterPassTest {
 
     @Test
     fun Water_WithoutFbo_DrawsIntoTheBackBuffer_OverAClearedFallbackCopy() {
-        // The scene is in the back buffer; the frame buffer is never used (here not even initialized)
         val unused = FrameBuffer(800, 450, msaaSamples = 0) { device }
         val pass = WaterPass({ shader }, { shader }, WaterRenderer(), unused, frame, cameraManager, ssrSteps = { 16 }, useFbo = false)
         val scene = sceneWithWater()
@@ -112,7 +111,6 @@ class WaterPassTest {
         assertEquals(listOf(org.joml.Vector2f(800f, 450f)), uploads.vec2(Uniforms.WATER_SCREEN), "screen size of the presented target")
         assertEquals("end", device.events.last())
 
-        // Next frame: the same fallback, not cleared again
         device.events.clear()
         pass.execute(scene)
         assertSame(fallback, pass.fallbackCopy)
@@ -123,7 +121,6 @@ class WaterPassTest {
 
     @Test
     fun Ocean_Alone_RunsThePass_WithTheOceanShader() {
-        // No bounded water, only an ocean
         val oceanShader = mockk<Shader>(relaxed = true)
         val pass = WaterPass({ shader }, { shader }, WaterRenderer(), frameBuffer, frame, cameraManager, oceanShader = { oceanShader })
         val scene = Scene("Sea")

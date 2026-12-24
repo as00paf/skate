@@ -35,7 +35,7 @@ class OceanRuntime {
     var seaLevel = 0f
         private set
 
-    // Compared field by field so an unchanged frame allocates nothing
+    /** Compared field by field so an unchanged frame allocates nothing. */
     private var hasKey = false
     private var keyTerrain: TerrainRuntime? = null
     private var keyOverview: TerrainOverview? = null
@@ -49,7 +49,10 @@ class OceanRuntime {
     private var generation = 0L
     private var build: CompletableFuture<OceanMask?>? = null
 
-    /** Starts a mask rebuild for [terrain] when its inputs changed. */
+    /**
+     * Starts a mask rebuild for [terrain] when its inputs changed. A mask given by [useMask] stays. The stored future
+     * is the publishing stage, so [awaitMask] returns once the mask is in place.
+     */
     fun refresh(ocean: OceanComponent, terrain: GameObject?, environment: EnvironmentComponent?, executor: Executor = ForkJoinPool.commonPool()) {
         seaLevel = ocean.seaLevel
         waves.configure(ocean.waves, ocean.windDrivenWaves, environment?.windSpeed ?: 0f, environment?.windDirection ?: 0f)
@@ -57,7 +60,6 @@ class OceanRuntime {
         val runtime = component?.runtime?.takeIf { it.layout != null }
         val position = terrain?.getComponent<Transform>()?.worldMatrix
         if (runtime == null || position == null) {
-            // A mask given by useMask stays
             if (!hasKey) return
             hasKey = false; keyTerrain = null; keyOverview = null
             build?.cancel(false); build = null
@@ -77,7 +79,6 @@ class OceanRuntime {
         val heights = runtime.heightField
         val seaLevel = ocean.seaLevel
         val ticket = ++generation
-        // The stored future is the publishing stage, so awaitMask returns once the mask is in place
         build = CompletableFuture.supplyAsync({
             buildMask(layout, overview, { hx, hz -> heights?.heightAt(hx, hz) ?: 0f }, x, y, z, seaLevel)
         }, executor).thenApply { m -> if (generation == ticket) publish(m); m }

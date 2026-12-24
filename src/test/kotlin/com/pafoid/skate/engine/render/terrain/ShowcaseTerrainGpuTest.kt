@@ -24,11 +24,6 @@ import org.lwjgl.opengl.GL20.glGetProgrami
 import org.lwjgl.opengl.GL20.glValidateProgram
 import java.io.File
 
-/**
- * The terrain colour program validates with the state the frame left: uMacro and uSplat0 on one unit made strict
- * drivers drop every chunk draw while the shadow still drew. Writes `build/ren55/showcase-{gl,vulkan,diff}.png` ("gl"
- * with the terrain disabled, "vulkan" with it).
- */
 @GpuTest
 class ShowcaseTerrainGpuTest {
     private var validation = -1
@@ -38,10 +33,8 @@ class ShowcaseTerrainGpuTest {
         val terrain = find(FeatureShowcase.TERRAIN).getComponent<TerrainComponent>()!!
         terrain.enabled = enabled
         focus(FeatureShowcase.focusTarget(FeatureShowcase.AREAS.first { it.key == "terrain" }))
-        // Build the chunks and let the streamed uploads settle
         repeat(30) { update(1f / 60f); renderer.render(sceneManager.currentScene!!) }
         if (!enabled) return
-        // A fresh showcase keeps the code's values
         assertEquals(0.5f, terrain.sampleSpacing)
         assertEquals(FeatureShowcase.TERRAIN_HEIGHT, terrain.heightScaleMetres)
         val program = (assetsManager.getShader(EngineDefaults.Shaders.TERRAIN).rhi as GlShader).program

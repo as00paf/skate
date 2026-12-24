@@ -35,11 +35,6 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.abs
 
-/**
- * On the main scene's animated skater, geometry pass only: hiding every part removes it; a red jacket child (the
- * skater's mesh, no skeleton of its own) follows the pose while the same mesh outside the skater stays in bind pose; a
- * tattoo composited over a white skin shows. Writes `build/ren32/<view>.png`.
- */
 @GpuTest
 class SkinnedClothesGpuTest {
     private val geometry = { pass: String -> pass == "GeometryPass" || pass == "TransparentPass" }
@@ -85,7 +80,6 @@ class SkinnedClothesGpuTest {
         skater.getComponent<RenderComponent>()!!.material = Material(baseColorTexture = composite.texture)
     }
 
-    /** The harness keeps one engine for every view: each view starts from the skater as the warm-up left it. */
     private var original: Material? = null
     private val added = ArrayList<GameObject>()
 
@@ -100,7 +94,6 @@ class SkinnedClothesGpuTest {
     }
 
     private val views = listOf(
-        // One engine, one pose: the warm-up updates the transforms and poses the skater once (edit mode keeps the pose)
         ParityView("warmup", MAIN, geometry) { e -> original = e.skater().getComponent<RenderComponent>()!!.material; e.frameSkater(); e.animate() },
         ParityView("skater", MAIN, geometry) { e -> e.reset() },
         ParityView("hidden", MAIN, geometry) { e -> e.hideSkater(e.reset()) },
@@ -115,7 +108,6 @@ class SkinnedClothesGpuTest {
         ParityView("bind", MAIN, geometry) { e ->
             val skater = e.reset()
             e.hideSkater(skater)
-            // The same mesh beside the skater's hierarchy at the same place: no ancestor skeleton, so its bind pose
             val t = skater.getComponent<Transform>()!!
             val mannequin = GameObject("Mannequin")
                 .addComponent(Transform(Vector3f(t.translation), Vector3f(t.scale), Vector3f(t.rotation)))

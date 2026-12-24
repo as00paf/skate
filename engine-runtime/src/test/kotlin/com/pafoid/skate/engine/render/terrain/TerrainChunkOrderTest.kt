@@ -52,7 +52,6 @@ class TerrainChunkOrderTest {
         val all = indices(renderer.sync(d), perSide)
         assertEquals(cells.map { (cx, cz) -> cz * perSide + cx }.sorted(), all)
 
-        // Evict two, replace one with a new object: still sorted, and the replacement takes its place
         t.runtime.removeChunk(2, 1); t.runtime.removeChunk(0, 3)
         val replacement = TerrainChunkBuilder.build(g, 4, 0)
         t.runtime.putChunk(replacement)

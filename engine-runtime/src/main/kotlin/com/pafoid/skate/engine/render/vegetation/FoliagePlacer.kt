@@ -58,7 +58,10 @@ object FoliagePlacer {
         return out
     }
 
-    /** [hits] is reused, so probing never allocates. */
+    /**
+     * [hits] is reused, so probing never allocates. Always the same 8 draws per grid point, in order. The mask thins
+     * kept points with the keep draw itself, so unmasked placement is unchanged.
+     */
     fun placeCell(spec: Spec, cx: Int, cz: Int, probe: SurfaceProbe, hits: SurfaceHits = SurfaceHits()): FoliageCell {
         val cell = FoliageCell(cx, cz, spec.layers.size)
         val cosY = cos(spec.yaw); val sinY = sin(spec.yaw)
@@ -80,15 +83,12 @@ object FoliagePlacer {
             val target = cell.layers[index]
             val mask = spec.masks.getOrNull(index)
             for (gz in 0 until n) for (gx in 0 until n) {
-                // Always the same 8 draws per grid point, in order
                 val jx = next(random); val jz = next(random); val keep = next(random); val yawR = next(random)
                 val scaleR = next(random); val r = next(random); val tintR = next(random); val phase = next(random)
                 if (keep >= chance) continue
                 val lx = cellX0 + (gx + jx) * step
                 val lz = cellZ0 + (gz + jz) * step
                 if (lx < -halfX || lx >= halfX || lz < -halfZ || lz >= halfZ) continue
-                // The mask thins kept points with the keep draw itself (uniform in 0..chance): no extra draw, so
-                // unmasked placement is unchanged
                 if (mask != null && keep / chance >= mask.sample((lx + halfX) / spec.sizeX, (lz + halfZ) / spec.sizeZ)) continue
                 val wx = spec.origin.x + lx * cosY + lz * sinY
                 val wz = spec.origin.z - lx * sinY + lz * cosY

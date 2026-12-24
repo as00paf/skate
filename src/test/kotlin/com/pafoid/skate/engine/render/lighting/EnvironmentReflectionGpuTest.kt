@@ -22,10 +22,6 @@ import org.junit.jupiter.api.Test
 import org.lwjgl.glfw.GLFW.glfwInit
 import java.io.File
 
-/**
- * The showcase's chrome sphere is dark and flat without IBL, bright, sky-coloured and detailed with it. Writes
- * `build/ren27/<view>-{gl,vulkan,diff}.png`, "gl" without IBL and "vulkan" with it.
- */
 @GpuTest
 class EnvironmentReflectionGpuTest {
     private val passes = { pass: String -> pass == "GeometryPass" || pass == "ShadowPass" }
@@ -38,8 +34,6 @@ class EnvironmentReflectionGpuTest {
             env.reflectionIntensity = if (ibl) 1f else 0f
             env.skyLightIntensity = if (ibl) DEFAULT_SKY_LIGHT_INTENSITY else 0f
         }
-        // Screen position of the mirror's centre, for the checks below
-        // (same view and projection as CameraManager builds from the focus target)
         val camera = cameraManager.camera
         val view = org.joml.Matrix4f()
             .rotate(Math.toRadians(target.rotation.x.toDouble()).toFloat(), 1f, 0f, 0f)

@@ -74,7 +74,6 @@ class ShaderSourceResolverTest {
         val engineText = File(engineShaders, "post_bloom.glsl").readText()
         copy("post_bloom.glsl", engineText)
         assertEquals(ShaderOrigin.ENGINE_FILE, resolver.resolve(EngineDefaults.Shaders.POST_BLOOM)!!.origin)
-        // ... also once the engine changed and the copy was not refreshed yet
         engine("post_bloom.glsl", "// @skate-contract 1\nENGINE BLOOM v2")
         assertTrue(resolver.resolve(EngineDefaults.Shaders.POST_BLOOM)!!.text.endsWith("v2"))
     }
@@ -99,7 +98,6 @@ class ShaderSourceResolverTest {
         }
         assertEquals(1, errors.size)
         assertTrue(errors.single().contains("@skate-contract 1") && errors.single().contains("needs 2"), errors.single())
-        // An override without any header counts as contract 0
         copy("shader_3d_default.glsl", original, "NO HEADER")
         assertEquals(ShaderOrigin.ENGINE_FILE, resolver.resolve(EngineDefaults.Shaders.DEFAULT_3D)!!.origin)
         assertEquals(2, errors.size)

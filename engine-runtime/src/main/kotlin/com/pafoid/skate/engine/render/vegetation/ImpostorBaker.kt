@@ -45,7 +45,10 @@ class ImpostorBaker(
         return ImageIO.write(image, "png", out)
     }
 
-    /** Null when the bake shader is missing. TREE models' vertex colours are wind weights. */
+    /**
+     * Null when the bake shader is missing. TREE models' vertex colours are wind weights. Leaves no cached binding
+     * behind for the frame that asked for the bake.
+     */
     fun bakeImage(model: `3dModel`, vertexColorTint: Boolean): BufferedImage? {
         val program = shader() ?: return null
         val frame = ImpostorFrame.of(model.mesh.map { it.vertices })
@@ -82,7 +85,6 @@ class ImpostorBaker(
                 cmd.endPass()
                 pixels.clear()
                 device.readPixels(fbo.target, 0, IntRect(0, 0, tile, tile), PixelFormat.RGBA8, pixels)
-                // Read back bottom-up; the atlas image is top-down
                 for (y in 0 until tile) for (x in 0 until tile) {
                     val o = ((tile - 1 - y) * tile + x) * 4
                     val a = pixels.get(o + 3).toInt() and 0xFF
@@ -94,7 +96,6 @@ class ImpostorBaker(
             program.stop()
         } finally {
             fbo.destroy()
-            // Leave no cached binding behind for the frame that asked for the bake
             device.beginFrame()
         }
         ImpostorFrame.dilate(argb, width, tile * 2)

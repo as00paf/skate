@@ -50,7 +50,6 @@ class FarFieldRenderer(private val device: RhiDevice, layout: RhiVertexLayout) :
         overviewVersion: Long = 0L,
         pipeline: () -> RhiPipeline?,
     ) {
-        // A new overview, or edits refreshed into it: rebuild the tiles from it
         if (overview !== this.overview || overviewVersion != this.overviewVersion) {
             tiles.values.forEach(pool::release); tiles.clear()
             this.overview = overview; this.overviewVersion = overviewVersion

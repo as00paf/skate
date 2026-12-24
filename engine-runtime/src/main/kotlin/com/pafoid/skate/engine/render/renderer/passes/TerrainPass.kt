@@ -63,10 +63,10 @@ class TerrainPass(
     var unbudgetedUploads = false
 
     override fun prepare() {
-        // Budgeted uploads of streamed chunks, before anything draws this frame
         renderer.drainUploads(budgeted = !unbudgetedUploads)
     }
 
+    /** Trail uploads happen outside the render pass. */
     override fun execute(scene: Scene) {
         renderer.collect(scene, draws)
         renderer.retain(draws)
@@ -74,7 +74,6 @@ class TerrainPass(
         val program = shader() ?: return
         val camera = cameraManager.camera
         cameraManager.transform.worldMatrix.getTranslation(cameraPosition)
-        // Trail uploads happen outside the render pass
         renderer.updateTrails(draws, cameraPosition)
         val cmd = device().commandList()
         cmd.beginPass(if (useFbo) frameBuffer.target else null, viewport = presentedViewport.of(frameBuffer, useFbo))
@@ -101,6 +100,7 @@ class TerrainPass(
 
     private val resident = ArrayList<TerrainChunkData>()
 
+    /** Resets the texture scale: the geometry pass's instanced meshes share this program and leave their own on it. */
     private fun drawScatter() {
         val s = scatter ?: return
         resident.clear()
@@ -111,7 +111,6 @@ class TerrainPass(
         program.start()
         sceneFrame.prepare(program)
         program.uploadFloat(Uniforms.SELECTED, 0f)
-        // The geometry pass's instanced meshes share this program and leave their own texture scale on it
         program.uploadFloat(Uniforms.TEXTURE_SCALE, 1f)
         s.setFrustum(camera.projection, camera.view)
         s.resetCounters()
@@ -126,7 +125,6 @@ class TerrainPass(
 
     fun drawPicking(scene: Scene) {
         val program = pickingShader() ?: return
-        // Same targets as mesh picking: rendered, unlocked, not NonPickable
         pickable.clear()
         PickingPass.forEachPickable(scene) { go -> if (go.getComponent<TerrainComponent>() != null) pickable += go }
         if (pickable.isEmpty()) return

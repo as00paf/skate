@@ -53,7 +53,6 @@ class SkinnedPreviewViewportTest {
         assertEquals(1, device.targets.size)
         assertEquals(640, device.targets.single().width)
         assertEquals(id, device.targets.single().colorTexture(0).nativeHandle.toInt())
-        // The skinning buffer holds world * inverseBind: 0.5 m up
         val palette = skins.single()!!.matrixPalette[0]
         assertTrue(palette.equals(Matrix4f().translation(0f, 0.5f, 0f), 1e-5f), "$palette")
         assertTrue(device.events.any { it.startsWith("engine:Shaders/shader_3d_default.glsl?SKINNED.uSunDirection=") })

@@ -43,7 +43,6 @@ class DebugAxesOnFloorTest {
 
         DebugPass(renderer, cameras, targetHeight = { 720 }).execute(scene)
 
-        // The axes are part of the grid shader, so no ground ribbons are queued
         assertTrue(renderer.groundTriangleVertices().isEmpty())
     }
 

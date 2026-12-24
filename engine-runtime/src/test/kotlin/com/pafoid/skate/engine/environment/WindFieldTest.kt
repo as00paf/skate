@@ -13,7 +13,6 @@ class WindFieldTest {
     fun WindField_Table_PinsTheFormula() {
         val breeze = WindField(directionDeg = 45f, speed = 3f, gustStrength = 0.4f, gustScale = 20f)
         val out = Vector3f()
-        // (x, z, t) -> gust, sample.x, sample.z
         val table = listOf(
             floatArrayOf(0f, 0f, 0f, 0.119277f, 2.22253f, 2.22253f),
             floatArrayOf(3.5f, -2f, 1.25f, -0.445801f, 1.743046f, 1.743046f),
@@ -44,7 +43,6 @@ class WindFieldTest {
     fun WindField_GustFrontsTravelAlongTheWindAtWindSpeed() {
         val wind = WindField(directionDeg = 90f, speed = 5f, gustScale = 20f)
         val t = 2f
-        // After t seconds the same gust value sits speed * t metres downwind (+X)
         for (x in listOf(-7f, 0f, 3f, 11f)) {
             assertEquals(wind.gust(x, 4f, 0f), wind.gust(x + 5f * t, 4f, t), eps)
         }

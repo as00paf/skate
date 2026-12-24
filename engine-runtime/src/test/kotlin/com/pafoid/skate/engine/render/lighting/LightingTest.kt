@@ -84,7 +84,6 @@ class LightingTest {
 
     @Test
     fun SceneLights_OverTheLimit_KeepTheNearestCamera_InSceneOrder() {
-        // Ranges ~88 m at intensity 1: a (x=0) and b (x=10) contain the camera at x=5 and tie on the first key
         val a = point(0f); val b = point(10f); val far = point(200f); val c = point(4f)
         val lights = mutableListOf(a, far, b, c)
         SceneLights.keepNearest(lights, 2, Vector3f(5f, 0f, 0f))

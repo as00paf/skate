@@ -20,11 +20,9 @@ object TerrainLod {
         val candidate = ScreenErrorLod.select(errors, distance, projectionScale, pixelError)
         if (previous !in errors.indices || candidate == previous) return candidate
         return if (candidate > previous) {
-            // Coarser: only once clearly under the threshold
             val strict = ScreenErrorLod.select(errors, distance, projectionScale, pixelError - hysteresis)
             if (strict > previous) strict else previous
         } else {
-            // Finer: keep the current level while it stays within the threshold plus the margin
             if (ScreenErrorLod.pixelError(errors[previous], distance, projectionScale) <= pixelError + hysteresis) previous else candidate
         }
     }

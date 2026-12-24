@@ -12,7 +12,6 @@ class GroundDepthPullTest {
 
     @Test
     fun GroundDepthPull_CoversTheFloorDepthStepAtTheDefaultEditorView() {
-        // Editor camera at (0, 5, 20) looking at a 20 m floor: its far edge is about 30 m away, 5 m below
         for (depth in listOf(5f, 15f, 30f)) {
             val pull = GroundDepthPull.viewDepthPull(depth, 5f, pixelAngle, ground = true)
             assertTrue(pull >= 2f * floorDepthStepPerPixel(depth, 5f), "pull $pull at $depth m")

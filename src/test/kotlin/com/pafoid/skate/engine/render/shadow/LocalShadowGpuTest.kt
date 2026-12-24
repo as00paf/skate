@@ -21,11 +21,6 @@ import org.lwjgl.glfw.GLFW.glfwInit
 import java.io.File
 import kotlin.math.abs
 
-/**
- * The showcase's spot and point lights must cast shadows in the Shadows area at the default quality (MEDIUM,
- * 12 local layers). Sun shadows are off in every view, so a pixel that changes with the shadow pass on can only come
- * from a local shadow map. Writes `build/ren100/`.
- */
 @GpuTest
 class LocalShadowGpuTest {
     private val out = File("build/ren100").apply { mkdirs() }
@@ -78,7 +73,6 @@ class LocalShadowGpuTest {
         assertTrue(failures.isEmpty(), "local shadows missing or everywhere: $failures\n$report")
     }
 
-    /** Share of pixels that changed by more than a rounding step, and the share of those that got darker. */
     private fun shadowShare(on: ByteArray, off: ByteArray): Pair<Double, Double> {
         var changed = 0
         var darker = 0

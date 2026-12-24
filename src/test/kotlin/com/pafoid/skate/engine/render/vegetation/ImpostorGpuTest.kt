@@ -25,11 +25,6 @@ import java.io.File
 import javax.imageio.ImageIO
 import kotlin.math.abs
 
-/**
- * The bundled round tree draws lit, not black; its baked atlas has 8 views of albedo + alpha over normals; a patch
- * whose only LOD is that impostor draws camera-facing trees. Writes `build/ren38/<view>.png` and
- * `build/ren38/tree_round.impostor.png`.
- */
 @GpuTest
 class ImpostorGpuTest {
     private val dir = File("build/ren38").absoluteFile.also { it.mkdirs() }
@@ -62,7 +57,6 @@ class ImpostorGpuTest {
         },
         ParityView("impostor-trees", MAIN, passes) { e ->
             clean(); e.look(eye, target)
-            // Bake the round tree's last LOD, then a type whose only mesh LOD is never chosen: every tree is an impostor
             val type = checkNotNull(FoliageAssets.get(EngineDefaults.Foliage.TREE_ROUND, e.assetsManager.paths))
             val baker = checkNotNull(FoliageImpostors.baker) { "the render module registers the baker" }
             baked = baker.bake(type, atlasFile)
@@ -83,7 +77,6 @@ class ImpostorGpuTest {
             }
             ImageIO.write(image, "png", File(dir, "$name.png"))
         }
-        /** Pixels that differ from the bare view, and how many of them are near black. */
         fun changed(name: String): Pair<Int, Int> {
             val x = frames.getValue("impostor-bare"); val y = frames.getValue(name)
             var n = 0; var dark = 0

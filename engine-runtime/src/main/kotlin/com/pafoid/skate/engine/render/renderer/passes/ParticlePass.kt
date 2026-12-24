@@ -138,7 +138,6 @@ class ParticlePass(
         shader.uploadFloat(SOFTNESS, if (readsDepth) emitter.softness.coerceAtLeast(0f) else 0f)
         cmd.setTexture(0, tex)
 
-        // Alpha uses (ONE, ONE_MINUS_SRC_ALPHA) so the opaque scene target keeps alpha 1 (the editor composites it).
         val pipelines = if (emitter.additive) additivePipelines else alphaPipelines
         cmd.setPipeline(pipelines.get(shader, vertexInput.layout) ?: return)
         cmd.draw(4, 0, instances = count)
@@ -156,12 +155,12 @@ class ParticlePass(
         return buffer
     }
 
+    /** The instance buffer is sized by the first draw; the vertex input only needs the buffer object. */
     private fun createBuffers() {
         val device = device()
         val quad = device.createBuffer(
             BufferUsage.VERTEX, BufferUpdate.STATIC, floatArrayOf(-0.5f, -0.5f, 0.5f, -0.5f, -0.5f, 0.5f, 0.5f, 0.5f),
         )
-        // Sized by the first draw; the vertex input only needs the buffer object
         val instances = device.createBuffer(BufferUsage.INSTANCE, BufferUpdate.STREAM, FloatArray(0))
         quadVbo = quad
         instanceVbo = instances

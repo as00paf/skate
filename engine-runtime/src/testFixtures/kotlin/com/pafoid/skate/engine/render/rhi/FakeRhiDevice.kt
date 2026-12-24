@@ -157,6 +157,7 @@ class FakeRhiDevice : RhiDevice {
 
     override fun createRenderTarget(desc: RenderTargetDesc): RhiRenderTarget = Target(desc).also { targets += it }
 
+    /** RGBA8 holds the value's low, middle and high bytes, like the picking target (`picking_id.glsl`). */
     override fun readPixels(
         target: RhiRenderTarget?,
         attachment: Int,
@@ -166,7 +167,6 @@ class FakeRhiDevice : RhiDevice {
     ) {
         events += "read ${(target as Target?)?.name ?: "backbuffer"} $rect $format"
         if (format == PixelFormat.RGB32F) repeat(rect.width * rect.height * 3) { out.putFloat(it * 4, readbackValue) }
-        // RGBA8 holds the value's low, middle and high bytes, like the picking target (picking_id.glsl)
         if (format == PixelFormat.RGBA8) {
             val value = Math.round(readbackValue)
             repeat(rect.width * rect.height) { p ->

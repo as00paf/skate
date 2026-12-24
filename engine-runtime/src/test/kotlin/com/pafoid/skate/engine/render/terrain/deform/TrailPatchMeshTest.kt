@@ -33,11 +33,9 @@ class TrailPatchMeshTest {
     fun ThePatch_CoversItsSquare_OnePiecePerChunk_At25cm() {
         val m = build(3.3f, -7.9f)
         assertEquals(-14f, m.originX); assertEquals(-24f, m.originZ)
-        // 32 m over 16 m chunks, not aligned: 3 x 3 chunks
         assertEquals(9, m.pieces.size)
         val quads = m.pieces.sumOf { it.indexCount } / 6
         assertEquals(TrailPatchMesh.QUADS * TrailPatchMesh.QUADS, quads, "every 25 cm quad of the square, once")
-        // 129² vertices plus the rows shared along the two chunk borders on each axis
         assertTrue(m.vertexCount <= (TrailPatchMesh.QUADS + 3) * (TrailPatchMesh.QUADS + 3), "${m.vertexCount} vertices")
         var minX = Float.MAX_VALUE; var maxX = -Float.MAX_VALUE
         for (p in m.pieces) for (i in p.firstIndex until p.firstIndex + p.indexCount) {

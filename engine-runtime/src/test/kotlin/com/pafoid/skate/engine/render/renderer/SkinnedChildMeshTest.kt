@@ -93,14 +93,12 @@ class SkinnedChildMeshTest {
 
         assertSame(skeleton, SkinSource.skeletonOf(skater, skater.getComponent<RenderComponent>()!!.model), "its own skeleton")
 
-        // Deeper: an intermediate object (a mesh-less group) between the skater and the jacket
         val group = GameObject("Clothes").addComponent(Transform())
         skater.addChild(group)
         val deep = GameObject("Deep").addComponent(Transform()).addComponent(RenderComponent(`3dModel`(mesh = listOf(part("scarf", skinned = true)))))
         group.addChild(deep)
         assertSame(skeleton, SkinSource.skeletonOf(deep, deep.getComponent<RenderComponent>()!!.model))
 
-        // Not under a skeleton at all: nothing to skin with
         val loose = GameObject("Loose").addComponent(Transform()).addComponent(RenderComponent(`3dModel`(mesh = listOf(part("x", skinned = true)))))
         scene.addChild(loose)
         assertNull(SkinSource.skeletonOf(loose, loose.getComponent<RenderComponent>()!!.model))
@@ -123,7 +121,6 @@ class SkinnedChildMeshTest {
         renderer.render(skaterTransform, rc, shader, simple = true)
         assertEquals(2, device.events.count { it.startsWith("drawIndexed") }, "picking skips it too")
 
-        // A composited skin replaces the "skin" material only
         val tattooed = Texture().apply { rhi = device.createTexture(TextureDesc(TextureType.TEXTURE_2D, PixelFormat.RGBA8, 8, 8)) }
         val handle = (tattooed.rhi as FakeRhiDevice.Texture).nativeHandle
         rc.materialOverrides["skin"] = skin.copy(baseColorTexture = tattooed)
@@ -133,7 +130,6 @@ class SkinnedChildMeshTest {
         assertSame(rc.materialOverrides["skin"], PartOverrides.materialOf(rc, rc.model!!.mesh[1]))
         assertSame(cloth, PartOverrides.materialOf(rc, rc.model!!.mesh[2]))
 
-        // Showing the part again restores it
         rc.hiddenParts.clear()
         assertEquals(3, draws())
     }

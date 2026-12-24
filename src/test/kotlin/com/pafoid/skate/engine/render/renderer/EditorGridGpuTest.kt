@@ -15,11 +15,6 @@ import org.junit.jupiter.api.Test
 import org.lwjgl.glfw.GLFW.glfwInit
 import java.io.File
 
-/**
- * Close up, from high above and at a grazing angle, against the same views without the debug pass: the grid shows,
- * stays thin, and shows the red X and blue Z axes. Writes `build/ren25/<view>-{gl,vulkan,diff}.png`, "gl" without the
- * grid and "vulkan" with it.
- */
 @GpuTest
 class EditorGridGpuTest {
     private val geometry = { pass: String -> pass == "GeometryPass" }
@@ -52,7 +47,6 @@ class EditorGridGpuTest {
         for (view in without) {
             val diff = FrameDiff(plain.getValue(view.name), grid.getValue(view.name))
             val changed = 1.0 - diff.within(8)
-            // Axis pixels: changed by the grid (the sky is blue too) and dominated by the axis colour
             val red = count(grid.getValue(view.name), diff) { r, g, b -> r > 150 && r > g + 60 && r > b + 60 }
             val blue = count(grid.getValue(view.name), diff) { r, g, b -> b > 150 && b > r + 60 && b > g + 30 }
             println("REN-25 %-8s changed %.2f%%, red %d, blue %d".format(view.name, 100 * changed, red, blue))

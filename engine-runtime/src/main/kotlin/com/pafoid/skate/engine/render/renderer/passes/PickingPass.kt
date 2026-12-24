@@ -64,8 +64,10 @@ class PickingPass(
         schedule.onRenderedNow()
     }
 
+    /**
+     * Resets the scissor, the only state ImGui or the runtime UI could leave over: every draw sets its own pipeline.
+     */
     private fun render(scene: Scene) {
-        // Every draw below sets its own pipeline; only the scissor could be left over (ImGui, runtime UI)
         val cmd = RhiContext.require().commandList()
         cmd.beginPass(pickingTexture.target, clear = CLEAR)
         cmd.setScissor(null)
@@ -78,6 +80,7 @@ class PickingPass(
         cmd.endPass()
     }
 
+    /** Skips what the geometry pass skips: a disabled render component is not a click target. */
     private fun render3DPicking(scene: Scene) {
         val camera = cameraManager.camera
 
@@ -86,7 +89,6 @@ class PickingPass(
         shaders.model.uploadMat4f(Uniforms.VIEW_MATRIX, camera.view)
 
         forEachPickable(scene) { go ->
-            // Same components the geometry pass draws: a disabled render component is not a click target
             val transform = go.getComponent<Transform>()?.takeIf { it.enabled } ?: return@forEachPickable
             RenderTraversal.forEachMesh(go) { renderComponent ->
                 val skeletonComponent = SkinSource.skeletonOf(go, renderComponent.model)

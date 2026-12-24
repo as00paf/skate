@@ -57,7 +57,6 @@ class LetterboxPresentGpuTest {
             val view = GameView.letterbox(window.width, window.height, 16f / 9f)
             assertTrue(view.x > 0 && view.width < window.width, "16:9 pillarboxes a 21:9 window, got $view in $window")
 
-            // The frame renders at the view's size (GameMain): left half blue, right half green
             val commands = device.commandList()
             val frame = target(device, view.width, view.height).also(targets::add)
             val half = target(device, view.width / 2, view.height).also(targets::add)
@@ -65,11 +64,9 @@ class LetterboxPresentGpuTest {
             clear(device, half, BLUE)
             commands.blit(half, frame, dstRect = IntRect(0, 0, view.width / 2, view.height), filter = Filter.NEAREST)
 
-            // A back buffer nothing presented to yet
             commands.beginPass(null, clear = ClearValues(color = MAGENTA), viewport = window)
             commands.endPass()
 
-            // The game's present (GameMain): bars over the window, then the frame in the view
             GameView.presentLetterboxed(commands, frame, window, view, ClearValues(color = BAR))
 
             val pixels = readBackBuffer(device, window)

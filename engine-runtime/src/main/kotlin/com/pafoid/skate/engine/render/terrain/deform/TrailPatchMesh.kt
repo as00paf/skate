@@ -63,6 +63,7 @@ class TrailPatchMesh {
         return pieces.isNotEmpty()
     }
 
+    /** Counter-clockwise from above, split along the same diagonal as the chunks. */
     private fun piece(chunk: TerrainChunkData, layout: TerrainLayout) {
         val cornerX = layout.chunkCornerX(chunk.cx)
         val cornerZ = layout.chunkCornerZ(chunk.cz)
@@ -90,7 +91,6 @@ class TrailPatchMesh {
             val v10 = v00 + 1
             val v01 = v00 + w
             val v11 = v01 + 1
-            // Counter-clockwise from above, split along the same diagonal as the chunks
             indices[indexCount++] = v00; indices[indexCount++] = v01; indices[indexCount++] = v11
             indices[indexCount++] = v00; indices[indexCount++] = v11; indices[indexCount++] = v10
         }

@@ -60,7 +60,6 @@ class PipelineCacheTest {
 
     @Test
     fun States_MatchWhatEachDrawUsedToInherit() {
-        // Every blended draw keeps the target alpha opaque
         for (s in listOf(PipelineStates.MESH_BLENDED, PipelineStates.PARTICLES, PipelineStates.UI)) {
             assertEquals(BlendState.ALPHA_KEEP_TARGET_OPAQUE, s.blend)
         }

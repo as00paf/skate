@@ -24,10 +24,6 @@ import org.lwjgl.glfw.GLFW.glfwInit
 import java.io.File
 import kotlin.math.abs
 
-/**
- * Grass and a MESH patch placed by `FoliageSystem` in the main scene and drawn with the INSTANCED + WIND shader. Writes
- * `build/ren38/<view>.png`.
- */
 @GpuTest
 class VegetationGpuTest {
     private val passes = { pass: String -> pass == "GeometryPass" || pass == "VegetationPass" }
@@ -63,7 +59,6 @@ class VegetationGpuTest {
             patch(e, FoliageLayer(densityPer100m2 = 400f, minSpacing = 0.5f), 8f, Vector3f())
         },
         ParityView("grass-count", MAIN, passes) { e ->
-            // The previous view's patch, placed and drawn by now
             grassInstances = EngineStats.foliageInstances.get()
             e.look(eye, target)
         },

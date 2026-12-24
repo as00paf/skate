@@ -288,6 +288,7 @@ class DebugRenderer(
         lines.add(Line3D(Vector3f(from), Vector3f(to), Vector3f(color), lifetime))
     }
 
+    /** Ground ribbons lie flat in the floor plane: a camera-facing one would dip half its width below the floor. */
     fun addThickLineQuad3D(
         from: Vector3f,
         to: Vector3f,
@@ -307,7 +308,6 @@ class DebugRenderer(
         val cameraToLine =
             Vector3f(from).sub(cameraManager.transform.worldMatrix.getTranslation(Vector3f())).normalize()
         
-        // Ground ribbons lie flat in the floor plane (a camera-facing one would dip half its width below the floor)
         var perpendicular = if (ground) Vector3f(lineDir).cross(0f, 1f, 0f).normalize() else Vector3f(lineDir).cross(cameraToLine).normalize()
         
         if (perpendicular.length() < 0.01f || !perpendicular.isFinite) {

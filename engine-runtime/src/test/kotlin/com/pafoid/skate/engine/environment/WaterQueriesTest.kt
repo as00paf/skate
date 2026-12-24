@@ -28,7 +28,6 @@ class WaterQueriesTest {
 
     @Test
     fun sample_ReportsSurfaceFlowDensityAndFloor_InsideTheYawedRectangle() {
-        // Turned 90°: the 10 m side runs along world Z, local +X flow becomes world −Z
         val pool = water(Vector3f(5f, 1f, 0f), yawDeg = 90f) { flowVelocity.set(2f, 0f); density = 1025f; linearDrag = 0.7f }
         queries.refresh(listOf(pool), null)
 
@@ -69,7 +68,6 @@ class WaterQueriesTest {
     fun submersion_GivesFeetCentreAndHeadDepths() {
         queries.refresh(listOf(water(Vector3f())), null)
         val out = Submersion()
-        // Capsule radius 0.3, height 1.2: 1.8 m tall, centre 0.5 m under
         assertTrue(queries.submersion(Vector3f(0f, -0.5f, 0f), 0.3f, 1.2f, 0f, out))
         assertEquals(1.4f, out.feetDepth, 1e-5f)
         assertEquals(0.5f, out.centerDepth, 1e-5f)

@@ -57,7 +57,6 @@ class WaterMaterialTest {
         assertEquals("Murky", WaterMaterial.resolve("Assets/murky.skmat", read) { null }.name)
         assertEquals("Water (ocean)", WaterMaterial.resolve(WaterMaterials.OCEAN, read) { null }.name)
         assertEquals("Water (lake)", WaterMaterial.resolve("Assets/missing.skmat", read) { null }.name)
-        // A PBR material at that path is not water: fall back
         val pbr = mapOf("Assets/pbr.skmat" to MaterialAsset(name = "Brick").toJson())
         assertEquals("Water (lake)", WaterMaterial.resolve("Assets/pbr.skmat", { pbr[it] }) { null }.name)
     }

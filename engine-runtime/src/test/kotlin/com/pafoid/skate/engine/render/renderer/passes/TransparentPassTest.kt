@@ -55,7 +55,6 @@ class TransparentPassTest {
         assertTrue(GeometryPass.isBlended(renderComponent(AlphaMode.BLEND)))
         assertFalse(GeometryPass.isBlended(renderComponent(AlphaMode.OPAQUE)))
         assertFalse(GeometryPass.isBlended(renderComponent(AlphaMode.MASK)))
-        // A material override wins over the mesh's own material
         assertTrue(GeometryPass.isBlended(renderComponent(AlphaMode.OPAQUE, override = Material(alphaMode = AlphaMode.BLEND))))
         assertFalse(GeometryPass.isBlended(renderComponent(AlphaMode.BLEND, override = Material(alphaMode = AlphaMode.OPAQUE))))
     }

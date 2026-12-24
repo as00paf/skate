@@ -22,10 +22,6 @@ import org.junit.jupiter.api.Test
 import org.lwjgl.glfw.GLFW.glfwInit
 import java.io.File
 
-/**
- * A 4 km streamed island: detail chunks stream around the camera and the far field fills the rest to the horizon
- * without holes. Writes `build/ren37/streamed-{gl,vulkan,diff}.png` ("gl" without the terrain, "vulkan" with it).
- */
 @GpuTest
 class TerrainStreamingGpuTest {
     private val passes = { pass: String -> pass == "GeometryPass" || pass == "ShadowPass" || pass == "TerrainPass" }
@@ -42,7 +38,6 @@ class TerrainStreamingGpuTest {
         view()
         update(1f / 60f)
         terrain.runtime.awaitOverview()
-        // Let the streamer and the budgeted uploads settle around the camera
         repeat(240) { update(1f / 60f); renderer.render(sceneManager.currentScene!!); Thread.sleep(5) }
         resident = EngineStats.terrainResidentChunks.get()
         farTiles = EngineStats.terrainFarTiles.get()

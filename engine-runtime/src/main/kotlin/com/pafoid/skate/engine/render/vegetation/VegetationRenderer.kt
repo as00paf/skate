@@ -130,7 +130,10 @@ class VegetationRenderer(
     var drawsIssued = 0
         private set
 
-    /** Plus the foliage of every terrain's resident chunks. */
+    /**
+     * Plus the foliage of every terrain's resident chunks. Types are loaded here, before any pass binds a target: a
+     * first use in the editor may bake an impostor (GL).
+     */
     fun collect(root: GameObject): List<Draw> {
         draws.clear()
         terrainFoliage.beginCollect()
@@ -152,7 +155,6 @@ class VegetationRenderer(
             val e = it.next()
             if (e.key !in seen) { e.value.close(); it.remove() }
         }
-        // Types are loaded here, before any pass binds a target: a first use in the editor may bake an impostor (GL)
         for (d in draws) for (id in d.layerTypes) prepared(id)
         return draws
     }
@@ -170,6 +172,7 @@ class VegetationRenderer(
         return prepared
     }
 
+    /** With an impostor the last mesh LOD ends at its own minScreenSize and the impostor lasts to the cull size. */
     private fun prepare(type: FoliageType): Prepared? = when (type.kind) {
         FoliageKind.GRASS -> {
             val part = grassMesh(type.grass) ?: return null
@@ -195,8 +198,6 @@ class VegetationRenderer(
                 if (minY > maxY) { minY = 0f; maxY = 1f }
                 val impostor = impostorOf(type, models.last()!!)
                 val allParts = if (impostor != null) parts + listOf(listOf(impostor.second)) else parts
-                // With an impostor the last mesh LOD ends at its own minScreenSize and the impostor lasts to the cull
-                // size
                 val minScreen = FloatArray(allParts.size) { lods.getOrNull(it)?.minScreenSize ?: 0f }
                 Prepared(type, allParts, minScreen, sqrt(r2).coerceAtLeast(0.1f), minY, maxY - minY, impostor?.first)
             }
@@ -254,7 +255,6 @@ class VegetationRenderer(
             state.colour[i] = p.lods.map { parts -> parts.map { (part, material) -> InstanceBatch(part, material) } }
             if (p.type.casts) state.shadow[i] = p.lods.take(p.meshLods).map { parts -> parts.map { (part, material) -> InstanceBatch(part, material) } }
         }
-        // Light selection for mesh buckets
         val min = Vector3f(Float.MAX_VALUE); val max = Vector3f(-Float.MAX_VALUE)
         for (c in cells) { min.min(c.min); max.max(c.max) }
         if (cells.isNotEmpty()) { state.centre.set(min).add(max).mul(0.5f); state.radius = state.centre.distance(max) }
@@ -300,7 +300,10 @@ class VegetationRenderer(
      */
     var settleFades = false
 
-    /** Once per frame, before any vegetation draw. [fovY] in radians, [now] in seconds. */
+    /**
+     * Once per frame, before any vegetation draw. [fovY] in radians, [now] in seconds. While two LODs cross-fade, the
+     * outgoing one keeps the pixels the incoming one drops (shader: -1 - f).
+     */
     fun update(viewProjection: Matrix4f, camera: Vector3f, fovY: Float, now: Float) {
         frustum.set(this.viewProjection.set(viewProjection))
         val dt = if (lastTime.isNaN()) 0f else (now - lastTime).coerceIn(0f, 0.25f)
@@ -339,10 +342,8 @@ class VegetationRenderer(
                         if (c.visible) {
                             val f = fade[k]
                             if (lod[k] != VegetationLod.CULLED) for (b in colour[lod[k]]) b.addRecord(layer.data, offset, f)
-                            // The outgoing LOD keeps the pixels the incoming one drops (shader: -1 - f)
                             if (f < 1f && previous[k] != VegetationLod.CULLED) for (b in colour[previous[k]]) b.addRecord(layer.data, offset, outgoingFade(f))
                         }
-                        // Shadows: one LOD coarser; far instances don't cast
                         if (shadow != null && lod[k] in 0 until minOf(MAX_SHADOW_LOD, p.meshLods)) {
                             val s = minOf(lod[k] + 1, last)
                             for (b in shadow[s]) b.addRecord(layer.data, offset, 1f)
