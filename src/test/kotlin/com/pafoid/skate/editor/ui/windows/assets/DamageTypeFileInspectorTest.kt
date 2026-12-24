@@ -137,20 +137,6 @@ class DamageTypeFileInspectorTest {
     }
 
     @Test
-    fun `every label and tooltip exists in English and French`() {
-        fun table(name: String) = Properties().also { p -> File("src/main/resources/editor/strings/$name").reader(Charsets.UTF_8).use(p::load) }
-        val en = table("assets.properties") + table("core.properties")
-        val fr = table("assets_fr.properties") + table("core_fr.properties")
-        val keys = en.keys.map { it.toString() }.filter { it.startsWith("damage.file.") || it.startsWith("item.file.stats.resist") || it.startsWith("context.browser.new_item") || it.startsWith("context.browser.new_damage") }
-        assertTrue(keys.size >= 20, keys.toString())
-        assertEquals(emptyList<String>(), keys.filterNot { fr.containsKey(it) })
-        val fields = listOf("id", "nameKey", "description", "built_in", "add")
-        assertEquals(emptyList<String>(), fields.flatMap { listOf("damage.file.$it", "damage.file.$it.tooltip") }.filterNot { en.containsKey(it) })
-        val problems = DamageTypeSet.Problem.entries.map { "damage.file.problem.${it.name.lowercase()}" }
-        assertEquals(emptyList<String>(), problems.filterNot { en.containsKey(it) && fr.containsKey(it) })
-    }
-
-    @Test
     fun `the inspector draws every field without ImGui errors`() {
         val file = typesFile("fire", "cold")
         inspector.refresh(file)

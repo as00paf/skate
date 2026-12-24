@@ -1777,8 +1777,6 @@
     <ID>MaxLineLength:EngineDefaultsResolutionTest.kt$EngineDefaultsResolutionTest$val mine = File(ProjectLayout.assetsDir(project), "Textures/rock.png").apply { parentFile.mkdirs(); writeText("x") }</ID>
     <ID>MaxLineLength:EngineDefaultsResolutionTest.kt$EngineDefaultsResolutionTest$val scene = Scene("S").apply { addChild(GameObject("Box").addComponent(RenderComponent(`3dModel`(EngineDefaults.Models.CUBE)))) }</ID>
     <ID>MaxLineLength:EngineDefaultsResolutionTest.kt$EngineDefaultsResolutionTest$val settings = mapOf(EngineDefaults.META_SOURCE to logical) + (copiedSha?.let { mapOf(EngineDefaults.META_SHA256 to it) } ?: emptyMap())</ID>
-    <ID>MaxLineLength:EngineDefaultsSoundsTest.kt$EngineDefaultsSoundsTest$assertTrue(EngineDefaults.CATALOG.containsAll(EngineDefaults.Sounds.SURFACES), "catalog defaults: copied and packed")</ID>
-    <ID>MaxLineLength:EngineDefaultsSoundsTest.kt$EngineDefaultsSoundsTest$val missing = EngineDefaults.Sounds.SURFACES.filterNot { File(engineRoot, "assets/" + EngineDefaults.logicalPath(it)).isFile }</ID>
     <ID>MaxLineLength:EngineExtensionsTraversalTest.kt$EngineExtensionsTraversalTest$private fun go(name: String, vararg children: GameObject)</ID>
     <ID>MaxLineLength:EngineJsonTest.kt$EngineJsonTest$assertEquals(Sample("b"), engineJson.decodeFromString(Sample.serializer(), """{ "name": "b", "extra": true }"""))</ID>
     <ID>MaxLineLength:EngineRoot.kt$EngineRoot$*</ID>
@@ -3836,8 +3834,6 @@
     <ID>MaxLineLength:RenderGraphInfoTest.kt$RenderGraphInfoTest$private</ID>
     <ID>MaxLineLength:RenderGraphInfoTest.kt$RenderGraphInfoTest$val props = Properties().apply { File("src/main/resources/editor/strings/$file").reader(Charsets.UTF_8).use { load(it) } }</ID>
     <ID>MaxLineLength:RenderGraphInfoTest.kt$RenderGraphInfoTest$val</ID>
-    <ID>MaxLineLength:RenderPassNamingTest.kt$RenderPassNamingTest$assertFalse(label.equals("Effect", ignoreCase = true) || label.equals("Effet", ignoreCase = true), "$file: $label")</ID>
-    <ID>MaxLineLength:RenderPassNamingTest.kt$RenderPassNamingTest$private fun strings(file: String)</ID>
     <ID>MaxLineLength:RenderResources.kt$RenderPasses$listOf(shadow, picking, geometry, terrain, vegetation, water, transparent, particles, postProcess, selectionOutline, debug, ui)</ID>
     <ID>MaxLineLength:RenderResourcesFactory.kt$RenderResourcesFactory$.</ID>
     <ID>MaxLineLength:RenderResourcesFactory.kt$RenderResourcesFactory$assetsManager.readText(path)?.takeIf { it.isNotBlank() }?.let { MaterialAsset.fromJson(it).toMaterial(assetsManager::getTexture) }</ID>

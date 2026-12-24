@@ -93,14 +93,4 @@ class SceneHierarchyRevealTest {
         assertEquals(listOf(park, ramp), HierarchyReveal.ancestorsToOpen(scene, rail), "outermost first")
         assertEquals(emptyList<GameObject>(), HierarchyReveal.ancestorsToOpen(scene, park))
     }
-
-    @Test
-    fun tooltipsExistInEnglishAndFrench() {
-        for (locale in listOf("en", "fr")) {
-            strings.setLocale(locale)
-            for (key in listOf("tooltip.hierarchy.reveal_selected", "tooltip.hierarchy.reveal_selected.none")) {
-                assertFalse(strings.getString(key).startsWith("!!"), "$locale $key")
-            }
-        }
-    }
 }

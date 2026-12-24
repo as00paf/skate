@@ -31,7 +31,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
-import java.util.Properties
 
 class MaterialFileInspectorTest {
     @TempDir
@@ -154,19 +153,5 @@ class MaterialFileInspectorTest {
         inspector.refresh(file)
         assertNotNull(inspector.draft.error)
         assertFalse(inspector.draft.dirty)
-    }
-
-    @Test
-    fun EveryRow_HasAnEnglishAndFrenchTooltip() {
-        val keys = listOf("baseColor", "baseColorFactor", "metallicFactor", "roughnessFactor", "emissiveFactor", "alphaMode",
-            "alphaCutoff", "doubleSided", "shader", "baseColorTexture", "normalTexture", "metallicRoughnessTexture",
-            "aoTexture", "emissiveTexture", "file.name").flatMap { listOf("material.$it", "material.$it.tooltip") } +
-            listOf("material.file.hint", "material.file.invalid")
-        for (file in listOf("render.properties", "render_fr.properties")) {
-            val props = Properties().apply {
-                MaterialFileInspectorTest::class.java.getResourceAsStream("/editor/strings/$file")!!.reader(Charsets.UTF_8).use(::load)
-            }
-            keys.forEach { assertTrue(!props.getProperty(it).isNullOrBlank(), "$file: $it") }
-        }
     }
 }

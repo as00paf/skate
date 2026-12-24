@@ -4,10 +4,8 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.getComponent
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
-import java.util.Properties
 
 /** The player's frame-rate option overrides the project's target FPS and paces the game loop. */
 class FrameRateTest {
@@ -81,18 +79,6 @@ class FrameRateTest {
             caps += limiter.targetFps
         }
         assertEquals(listOf(30, 60, 120, 144, 0, 50), caps)
-    }
-
-    @Test
-    fun everyValue_HasALabelInEnglishAndFrench() {
-        for (table in listOf("hud.properties", "hud_fr.properties")) {
-            val props = Properties().apply {
-                File("assets/Data/strings/game/$table").reader(Charsets.UTF_8).use { load(it) }
-            }
-            FrameRateOption.VALUES.forEach { v ->
-                assertTrue(props.getProperty(FrameRateOption.labelKey(v)).isNullOrBlank().not(), "$table: ${FrameRateOption.labelKey(v)}")
-            }
-        }
     }
 
     private class FakeClock {

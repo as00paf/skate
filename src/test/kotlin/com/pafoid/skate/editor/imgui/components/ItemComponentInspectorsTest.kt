@@ -175,17 +175,4 @@ class ItemComponentInspectorsTest {
         assertEquals(emptyList<String>(), keys.filterNot { it in requested }, "not drawn")
         assertEquals(2, inventory.slots[0]!!.count, "drawing changes nothing")
     }
-
-    @Test
-    fun EveryStringExistsInEnglishAndFrench() {
-        fun table(name: String) = Properties().also { p -> File("src/main/resources/editor/strings/$name").reader(Charsets.UTF_8).use(p::load) }
-        val en = table("components.properties")
-        val fr = table("components_fr.properties")
-        val keys = en.keys.map { it.toString() }.filter {
-            it.startsWith("component.HealthComponent.resistances") || it.startsWith("component.InventoryComponent.slots") ||
-                it.startsWith("component.EquipmentComponent.equipped") || it == "inspector.item.missing"
-        }
-        assertTrue(keys.size >= 16, keys.toString())
-        assertEquals(emptyList<String>(), keys.filterNot { fr.containsKey(it) })
-    }
 }

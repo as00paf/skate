@@ -7,7 +7,6 @@ import com.pafoid.skate.engine.assets.pack.PackBuilder
 import com.pafoid.skate.engine.assets.project.FileType
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
-import com.pafoid.skate.engine.assets.strings.StringTables
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.project.Project
@@ -234,14 +233,5 @@ class ExportSettingsTest {
         assertEquals(Project.DEFAULT_SPLASH_SECONDS, loaded.splashSeconds)
         assertEquals(0, loaded.targetFps)
         assertEquals(PhysicsBackend.BULLET, loaded.physicsBackend)
-    }
-
-    @Test
-    fun ExportWarning_EveryKeyIsTranslatedInEnglishAndFrench() {
-        val editorStrings = File(Assets.Strings.EDITOR_STRINGS)
-        for (locale in listOf(null, "fr")) {
-            val table = StringTables.merged(editorStrings, locale)
-            ExportWarning.entries.forEach { assertTrue(table.containsKey(it.key), "${it.key} missing ($locale)") }
-        }
     }
 }

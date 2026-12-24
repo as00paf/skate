@@ -839,7 +839,6 @@ src/test/kotlin/com/pafoid/skate/editor/gizmos/UiViewportPickTest.kt 6
 src/test/kotlin/com/pafoid/skate/editor/gizmos/ViewportFramingTest.kt 4
 src/test/kotlin/com/pafoid/skate/editor/gizmos/WheelGizmoTest.kt 5
 src/test/kotlin/com/pafoid/skate/editor/help/HelpArticleLoaderTest.kt 1
-src/test/kotlin/com/pafoid/skate/editor/imgui/DefaultDockLayoutTest.kt 1
 src/test/kotlin/com/pafoid/skate/editor/imgui/EditorDialogTest.kt 1
 src/test/kotlin/com/pafoid/skate/editor/imgui/HeaderPlacementTest.kt 2
 src/test/kotlin/com/pafoid/skate/editor/imgui/HeaderScrollTest.kt 2
@@ -922,7 +921,6 @@ src/test/kotlin/com/pafoid/skate/editor/scripting/code/CodeChangeDebounceTest.kt
 src/test/kotlin/com/pafoid/skate/editor/scripting/code/CodeModuleServiceTest.kt 1
 src/test/kotlin/com/pafoid/skate/editor/scripting/code/CodeScriptsReloadTest.kt 3
 src/test/kotlin/com/pafoid/skate/editor/scripting/code/CodeStateTest.kt 1
-src/test/kotlin/com/pafoid/skate/editor/settings/EditorSettingsSignatureHelpTest.kt 1
 src/test/kotlin/com/pafoid/skate/editor/shell/ShellSessionTest.kt 2
 src/test/kotlin/com/pafoid/skate/editor/systems/EngineDefaultsChoiceTest.kt 1
 src/test/kotlin/com/pafoid/skate/editor/systems/GraphicsBackendSettingTest.kt 2
@@ -963,14 +961,12 @@ src/test/kotlin/com/pafoid/skate/editor/ui/windows/assetBrowser/ThumbnailScalerT
 src/test/kotlin/com/pafoid/skate/editor/ui/windows/assets/ExecutedCommand.kt 2
 src/test/kotlin/com/pafoid/skate/editor/ui/windows/assets/ModelImportPanelTest.kt 1
 src/test/kotlin/com/pafoid/skate/editor/ui/windows/debug/ConsoleAutoScrollTest.kt 3
-src/test/kotlin/com/pafoid/skate/editor/ui/windows/input/UiActionLabelsTest.kt 1
 src/test/kotlin/com/pafoid/skate/editor/ui/windows/project/NetSliderDraftsTest.kt 1
 src/test/kotlin/com/pafoid/skate/editor/ui/windows/project/OnlineSettingsPanelTest.kt 2
 src/test/kotlin/com/pafoid/skate/editor/ui/windows/project/ProjectWizardCloseTest.kt 1
 src/test/kotlin/com/pafoid/skate/editor/ui/windows/project/SeedRowLayoutTest.kt 1
 src/test/kotlin/com/pafoid/skate/editor/ui/windows/scene/AddComponentMenuTest.kt 1
 src/test/kotlin/com/pafoid/skate/editor/ui/windows/scripting/SignatureHintWidgetTest.kt 4
-src/test/kotlin/com/pafoid/skate/editor/ui/windows/viewport/ViewportToolbarLayoutTest.kt 1
 src/test/kotlin/com/pafoid/skate/editor/ui/windows/viewport/WorldLabelTest.kt 2
 src/test/kotlin/com/pafoid/skate/editor/vcs/CommitGraphTest.kt 4
 src/test/kotlin/com/pafoid/skate/editor/vcs/JGitRemoteTest.kt 1

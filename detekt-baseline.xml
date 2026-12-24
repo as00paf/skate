@@ -163,7 +163,6 @@
     <ID>CyclomaticComplexMethod:TileClient.kt$TileClient$fun fetch(source: TileSource, key: TileKey, cancel: CancelToken): TileData?</ID>
     <ID>CyclomaticComplexMethod:TileRasterizer.kt$TileRasterizer$fun render(layers: List&lt;MvtLayer&gt;, zoom: Int, size: Int = SIZE, sub: Triple&lt;Int, Int, Int&gt; = Triple(0, 0, 0)): BufferedImage</ID>
     <ID>CyclomaticComplexMethod:ToolWindowBarView.kt$ToolWindowBarView$private fun button(window: String, section: BarSection, index: Int, x: Float, y: Float, size: Float, left: Boolean)</ID>
-    <ID>CyclomaticComplexMethod:TooltipKeysTest.kt$TooltipKeysTest$private fun tippedKeys(src: String): Set&lt;String&gt;</ID>
     <ID>CyclomaticComplexMethod:UiComponents.kt$private fun drawField(target: Any, field: Field, label: String, engine: Engine, owner: Component)</ID>
     <ID>CyclomaticComplexMethod:UiRectGizmo.kt$UiRectGizmo$fun render(scene: Scene?)</ID>
     <ID>CyclomaticComplexMethod:VehicleInspector.kt$private fun VehicleComponent.wheelsSection(engine: Engine, strings: StringManager)</ID>
@@ -172,9 +171,6 @@
     <ID>CyclomaticComplexMethod:ViewportContextMenu.kt$ViewportContextMenu$fun renderCreateItems(scene: Scene?)</ID>
     <ID>CyclomaticComplexMethod:ViewportToolbar.kt$ViewportToolbar$private fun renderButton(button: ToolbarButton, mode: PlayMode, scene: Scene?)</ID>
     <ID>DestructuringDeclarationWithTooManyEntries:ColliderGizmo.kt$ColliderGizmo$(a, b, c, d)</ID>
-    <ID>DestructuringDeclarationWithTooManyEntries:FpsOverlayLayoutTest.kt$FpsOverlayLayoutTest$(x, y, w, h)</ID>
-    <ID>DestructuringDeclarationWithTooManyEntries:FpsOverlayLayoutTest.kt$FpsOverlayLayoutTest$val (minX, minY, maxX, maxY) = FpsOverlayLayout.panel(400f, 90f, 300f, 200f, textW, textH, 10f)</ID>
-    <ID>DestructuringDeclarationWithTooManyEntries:FpsOverlayLayoutTest.kt$FpsOverlayLayoutTest$val (minX, minY, maxX, maxY) = FpsOverlayLayout.panel(x, y, w, h, textW, textH, 10f)</ID>
     <ID>DestructuringDeclarationWithTooManyEntries:WheelGizmo.kt$WheelGizmo$(a, b, c, d)</ID>
     <ID>EmptyElseBlock:AnimationEditorController.kt$AnimationEditorController$if (index != null) selectedWarp = null</ID>
     <ID>EmptyElseBlock:BigIslandTerrainShapeTest.kt$BigIslandTerrainShapeTest$if (i &gt; 0) stack.add(c - 1)</ID>
@@ -182,9 +178,7 @@
     <ID>EmptyElseBlock:CityGeometry.kt$CityGeometry$if (acc.isEmpty() || acc.last().distance(c) &gt; 1e-6) acc += c</ID>
     <ID>EmptyElseBlock:MvtDecoder.kt$MvtDecoder$if (current.isNotEmpty()) parts += current.toFloatArray()</ID>
     <ID>EmptyElseBlock:SkinnedClothesGpuTest.kt$SkinnedClothesGpuTest$if (a[p] &amp;&amp; b[p]) inter++</ID>
-    <ID>EmptyElseBlock:TooltipKeysTest.kt$TooltipKeysTest$if (depth == 0) break@loop</ID>
     <ID>EmptyElseBlock:VulkanVegetationParityGpuTest.kt$VulkanVegetationParityGpuTest$if (d &lt;= 2) within++</ID>
-    <ID>EmptyFunctionBlock:ColorPickerGuardTest.kt$ColorPickerGuardTest.&lt;no name provided&gt;${}</ID>
     <ID>EmptyFunctionBlock:ComponentInspectorCoverageGuardTest.kt$ComponentInspectorCoverageGuardTest.&lt;no name provided&gt;${}</ID>
     <ID>EmptyFunctionBlock:ComponentInspectorWidgetTest.kt$ComponentInspectorWidgetTest.&lt;no name provided&gt;${}</ID>
     <ID>EmptyFunctionBlock:CreateAnimationClipCommand.kt$CreateAnimationClipCommand${}</ID>
@@ -534,8 +528,6 @@
     <ID>MaxLineLength:AddComponentMenuTest.kt$AddComponentMenuTest$assertTrue(AddableComponents.all().none { it.type == NativeScriptComponent::class || it.type == InputStateComponent::class })</ID>
     <ID>MaxLineLength:AddComponentMenuTest.kt$AddComponentMenuTest$io.addMousePosEvent((gameplay!!.rect[0] + gameplay.rect[2]) / 2f, (gameplay.rect[1] + gameplay.rect[3]) / 2f)</ID>
     <ID>MaxLineLength:AddComponentMenuTest.kt$AddComponentMenuTest$private fun targetFor(entry: AddableComponent): GameObject</ID>
-    <ID>MaxLineLength:AddFoliageMenuTest.kt$AddFoliageMenuTest$assertNull(AddableComponents.menu(meadow, "", strings::getString).firstOrNull { it.first.type == FoliageComponent::class }, "not offered twice")</ID>
-    <ID>MaxLineLength:AddFoliageMenuTest.kt$AddFoliageMenuTest$val (entry, label) = AddableComponents.menu(meadow, "foliage", strings::getString).single { it.first.type == FoliageComponent::class }</ID>
     <ID>MaxLineLength:AddUiComponentCommandTest.kt$AddUiComponentCommandTest$private fun add(go: GameObject, type: ComponentType)</ID>
     <ID>MaxLineLength:AddableComponents.kt$AddableComponents$f.isEmpty() || f in fold(label) || f in fold(entry.type.java.simpleName) || f in fold(name(entry.category.nameKey))</ID>
     <ID>MaxLineLength:AddableComponents.kt$AddableComponents$fun</ID>
@@ -1290,11 +1282,6 @@
     <ID>MaxLineLength:AudioComponent.kt$if (draft.settings != AudioComponentSettings.of(component)) events.publish(AudioAction.EditComponent(component, draft.settings))</ID>
     <ID>MaxLineLength:AudioComponent.kt$if (strings.tipped(MImGui.fitButton("${strings.getString("btn.audio.play")}##preview_play"), "btn.audio.play")) play()</ID>
     <ID>MaxLineLength:AudioComponent.kt$}</ID>
-    <ID>MaxLineLength:AudioInspectorEmptyStateTest.kt$AudioInspectorEmptyStateTest$assertEquals(SourceState.NOTHING_SELECTED, AudioInspectorWindow.sourceState(hasScene = true, hasSelection = false, hasAudio = false))</ID>
-    <ID>MaxLineLength:AudioInspectorEmptyStateTest.kt$AudioInspectorEmptyStateTest$assertEquals(SourceState.NO_AUDIO_COMPONENT, AudioInspectorWindow.sourceState(hasScene = true, hasSelection = true, hasAudio = false))</ID>
-    <ID>MaxLineLength:AudioInspectorEmptyStateTest.kt$AudioInspectorEmptyStateTest$assertEquals(SourceState.NO_SCENE, AudioInspectorWindow.sourceState(hasScene = false, hasSelection = false, hasAudio = false))</ID>
-    <ID>MaxLineLength:AudioInspectorEmptyStateTest.kt$AudioInspectorEmptyStateTest$assertEquals(SourceState.SOURCE, AudioInspectorWindow.sourceState(hasScene = true, hasSelection = true, hasAudio = true))</ID>
-    <ID>MaxLineLength:AudioInspectorEmptyStateTest.kt$AudioInspectorEmptyStateTest$assertTrue(AudioMixerPanel.emptySectionLines(withAction = true) &gt; AudioMixerPanel.emptySectionLines(withAction = false))</ID>
     <ID>MaxLineLength:AudioInspectorWindow.kt$AudioInspectorWindow$SourceState.NO_SCENE -&gt; AudioMixerPanel.emptySection("##audio_no_scene") { EmptyState.noScene(stringManager) }</ID>
     <ID>MaxLineLength:AudioInspectorWindow.kt$AudioInspectorWindow$class</ID>
     <ID>MaxLineLength:AudioInspectorWindow.kt$AudioInspectorWindow$if</ID>
@@ -1500,14 +1487,6 @@
     <ID>MaxLineLength:BrowserMenus.kt$EmptySpaceItem.Companion$fun</ID>
     <ID>MaxLineLength:BrowserMenus.kt$EmptySpaceMenu$if (!ImGui.beginPopupContextWindow(popupId, ImGuiPopupFlags.MouseButtonRight or ImGuiPopupFlags.NoOpenOverItems)) return</ID>
     <ID>MaxLineLength:BrowserMenus.kt$EmptySpaceMenu$if (strings.tipped(ImGui.menuItem("${item.icon} ${strings.getString(item.labelKey)}"), item.labelKey)) onPick(item)</ID>
-    <ID>MaxLineLength:BrowserMenusTest.kt$BrowserMenusTest$EmptySpaceItem.assetTab(true, hasProject = true, create = EmptySpaceItem.NEW_ITEM)</ID>
-    <ID>MaxLineLength:BrowserMenusTest.kt$BrowserMenusTest$assertEquals</ID>
-    <ID>MaxLineLength:BrowserMenusTest.kt$BrowserMenusTest$assertEquals(EmptySpaceItem.NEW_SHADER, EmptySpaceItem.assetTab(true, hasProject = true).first(), "EDT-80: New Shader with a project")</ID>
-    <ID>MaxLineLength:BrowserMenusTest.kt$BrowserMenusTest$assertEquals(EmptySpaceItem.assetTab(true), EmptySpaceItem.assetTab(true, create = EmptySpaceItem.NEW_ITEM), "no project: nothing to create")</ID>
-    <ID>MaxLineLength:BrowserMenusTest.kt$BrowserMenusTest$assertEquals(emptyList&lt;EmptySpaceItem&gt;(), EmptySpaceItem.assetTab(false), "the prefab catalog has nothing to act on")</ID>
-    <ID>MaxLineLength:BrowserMenusTest.kt$BrowserMenusTest$assertEquals(listOf(EmptySpaceItem.REFRESH, EmptySpaceItem.SHOW_FOLDER, EmptySpaceItem.COPY_FOLDER_PATH), EmptySpaceItem.assetTab(true))</ID>
-    <ID>MaxLineLength:BrowserMenusTest.kt$BrowserMenusTest$assertEquals(listOf(items.indexOf(EmptySpaceItem.REFRESH), items.indexOf(EmptySpaceItem.COPY_FOLDER_PATH)), separators)</ID>
-    <ID>MaxLineLength:BrowserMenusTest.kt$BrowserMenusTest$val missing = EmptySpaceItem.entries.flatMap { listOf(it.labelKey, "${it.labelKey}.tooltip") }.filterNot { it in keys }</ID>
     <ID>MaxLineLength:CameraCycleInspector.kt$StringListEditor.draw(engine, "cameraCycle.cameraNames", strings.getString("$CYCLE.cameraNames"), "$CYCLE.cameraNames.tooltip", names, picker)</ID>
     <ID>MaxLineLength:CameraCycleInspector.kt$if</ID>
     <ID>MaxLineLength:CameraFocusInspector.kt$if</ID>
@@ -1751,13 +1730,6 @@
     <ID>MaxLineLength:CollisionLayersPanel.kt$CollisionLayersPanel$if (layer != 0) ImGui.setNextItemWidth(ImGui.getContentRegionAvailX() - ImGui.getFrameHeight() - ImGui.getStyle().itemSpacingX)</ID>
     <ID>MaxLineLength:CollisionLayersSettingTest.kt$CollisionLayersSettingTest$private fun project()</ID>
     <ID>MaxLineLength:CollisionLayersSettingTest.kt$CollisionLayersSettingTest$val table = CollisionLayerTable().withName(1, "Player").withName(2, "Board").withPair(1, 2, false).withPair(0, 2, false)</ID>
-    <ID>MaxLineLength:ColorPickerGuardTest.kt$ColorPickerGuardTest$@OptIn(ExperimentalSerializationApi::class)</ID>
-    <ID>MaxLineLength:ColorPickerGuardTest.kt$ColorPickerGuardTest$for</ID>
-    <ID>MaxLineLength:ColorPickerGuardTest.kt$ColorPickerGuardTest$val raw = found.filterValues { FieldKind.ofField(it) !is FieldKind.ColorRgb &amp;&amp; FieldKind.ofField(it) !is FieldKind.ColorRgba }</ID>
-    <ID>MaxLineLength:ColorPickerGuardTest.kt$ColorPickerGuardTest.&lt;no name provided&gt;$override</ID>
-    <ID>MaxLineLength:ColorPickerGuardTest.kt$ColorPickerGuardTest.&lt;no name provided&gt;$override fun &lt;Base : Any&gt; polymorphicDefaultDeserializer(baseClass: KClass&lt;Base&gt;, defaultDeserializerProvider: (className: String?) -&gt; DeserializationStrategy&lt;Base&gt;?)</ID>
-    <ID>MaxLineLength:ColorPickerGuardTest.kt$ColorPickerGuardTest.&lt;no name provided&gt;$override fun &lt;Base : Any&gt; polymorphicDefaultSerializer(baseClass: KClass&lt;Base&gt;, defaultSerializerProvider: (value: Base) -&gt; SerializationStrategy&lt;Base&gt;?)</ID>
-    <ID>MaxLineLength:ColorPickerGuardTest.kt$ColorPickerGuardTest.&lt;no name provided&gt;$override fun &lt;T : Any&gt; contextual(kClass: KClass&lt;T&gt;, provider: (typeArgumentsSerializers: List&lt;KSerializer&lt;*&gt;&gt;) -&gt; KSerializer&lt;*&gt;)</ID>
     <ID>MaxLineLength:CommandHistoryWindow.kt$CommandHistoryWindow$EmptyState.nothingYet(stringManager, Icons.HISTORY, "lbl.command_history.empty", "lbl.command_history.empty_hint")</ID>
     <ID>MaxLineLength:CommandNames.kt$CommandNames$return if (args.isEmpty()) strings.getString(keyed.displayNameKey) else strings.getString(keyed.displayNameKey, *args.toTypedArray())</ID>
     <ID>MaxLineLength:CommandNamesTest.kt$CommandNamesTest$"""\)\s*:\s*(SetValueCommand|ProjectSettingCommand|ProjectGraphicsCommand|AnimatorSettingCommand|GameObjectFlagCommand|"""</ID>
@@ -2018,8 +1990,6 @@
     <ID>MaxLineLength:DebugAxesOnFloorTest.kt$DebugAxesOnFloorTest$renderer.addThickLineQuad3D(Vector3f(0f, 0f, -50f), Vector3f(0f, 0f, 50f), Vector3f(0.2f, 0.2f, 1f), 0.04f, ground = true)</ID>
     <ID>MaxLineLength:DebugPassGroundLinesTest.kt$DebugPassGroundLinesTest$every { it.transform } returns Transform(Vector3f(0f, 5f, 20f)).also { t -&gt; t.worldMatrix.translation(0f, 5f, 20f) }</ID>
     <ID>MaxLineLength:DebugRendererCapacityTest.kt$DebugRendererCapacityTest$for (i in 0 until n) addLine3D(Vector3f(i.toFloat(), 0f, 0f), Vector3f(i.toFloat(), 1f, 0f), Vector3f(0f, 1f, 0f))</ID>
-    <ID>MaxLineLength:DefaultDockLayoutTest.kt$DefaultDockLayoutTest$.</ID>
-    <ID>MaxLineLength:DefaultDockLayoutTest.kt$DefaultDockLayoutTest$DefaultDockLayout.ACTIVE_TABS.forEach { assertTrue(DefaultDockLayout.zoneOf(it) != null, "$it has no dock zone") }</ID>
     <ID>MaxLineLength:DefaultScenesFixture.kt$engine: Engine</ID>
     <ID>MaxLineLength:DefaultScenesFixture.kt$val merged = showcase.contexts.fold(showcase.actions.fold(before) { set, a -&gt; set.withAction(a) }) { set, c -&gt; set.withContext(c) }</ID>
     <ID>MaxLineLength:DeleteFileCommand.kt$DeleteFileCommand$.</ID>
@@ -2167,7 +2137,6 @@
     <ID>MaxLineLength:EditorSettingsEdt57Test.kt$EditorSettingsEdt57Test$val gizmos = GizmoSystem(mockk&lt;Engine&gt;(relaxed = true), manager, mockk(relaxed = true), EditorCamera(mockk(relaxed = true), EditorInputState()), EditorInputState())</ID>
     <ID>MaxLineLength:EditorSettingsManager.kt$EditorSettingsManager$blenderTimeoutSeconds = next.blenderTimeoutSeconds.coerceIn(EditorSettings.MIN_BLENDER_TIMEOUT, EditorSettings.MAX_BLENDER_TIMEOUT)</ID>
     <ID>MaxLineLength:EditorSettingsManager.kt$EditorSettingsManager$fun</ID>
-    <ID>MaxLineLength:EditorSettingsMaximizeModeTest.kt$EditorSettingsMaximizeModeTest$val saved = json.encodeToString(EditorSettings.serializer(), EditorSettings(maximizeMode = MaximizeMode.OVER_VIEWPORT))</ID>
     <ID>MaxLineLength:EditorSettingsWindow.kt$EditorSettingsWindow$"settings.editor.scene_view.look_sensitivity"</ID>
     <ID>MaxLineLength:EditorSettingsWindow.kt$EditorSettingsWindow$"settings.editor.scene_view.outline_hover_opacity"</ID>
     <ID>MaxLineLength:EditorSettingsWindow.kt$EditorSettingsWindow$"settings.editor.scene_view.outline_hover_width"</ID>
@@ -2957,9 +2926,7 @@
     <ID>MaxLineLength:FpsArenaTemplateTest.kt$FpsArenaTemplateTest.Play$fun kill(enemy: GameObject)</ID>
     <ID>MaxLineLength:FpsArenaTemplateTest.kt$FpsArenaTemplateTest.Play$fun position(go: GameObject): Vector3f</ID>
     <ID>MaxLineLength:FpsArenaTemplateTest.kt$FpsArenaTemplateTest.Play$val physics = PhysicsSystem(mockk(relaxed = true), null, PhysicsBackends.create(PhysicsBackend.BULLET).also { world = it })</ID>
-    <ID>MaxLineLength:FpsCounterSettingsTest.kt$FpsCounterSettingsTest$private fun manager()</ID>
     <ID>MaxLineLength:FpsOverlayLayout.kt$FpsOverlayLayout$fun</ID>
-    <ID>MaxLineLength:FpsOverlayLayoutTest.kt$FpsOverlayLayoutTest$private fun format(key: String, args: Array&lt;out Any&gt;)</ID>
     <ID>MaxLineLength:FractureActionHandler.kt$FractureActionHandler$logger.logEditor(strings.getString("msg.fracture.created", target.name, outcome.pieces, outcome.anchored))</ID>
     <ID>MaxLineLength:FractureActionHandler.kt$FractureActionHandler$logger.logEditor(strings.getString("msg.fracture.generated", obj.name, target.name, outcome.pieces, outcome.anchored))</ID>
     <ID>MaxLineLength:FractureActionHandler.kt$FractureActionHandler$logger.logEditor(strings.getString("msg.fracture.skipped", model.name, outcome.skipped.size, outcome.skipped.joinToString()), LogLevel.WARN)</ID>
@@ -3130,13 +3097,6 @@
     <ID>MaxLineLength:HamburgerMenuModel.kt$HamburgerMenuModel$Item(UNITS_PREFIX + "metric", "settings.unit.metric", kind = Kind.RADIO, tooltipKey = "menu.settings.units.tooltip")</ID>
     <ID>MaxLineLength:HamburgerMenuModel.kt$HamburgerMenuModel$LANGUAGES.map { (code, key) -&gt; Item(LANGUAGE_PREFIX + code, key, kind = Kind.RADIO, tooltipKey = "menu.settings.language.tooltip") }</ID>
     <ID>MaxLineLength:HamburgerMenuModel.kt$HamburgerMenuModel.Submenu$/** A submenu: fixed [entries], or (when empty) contents the builder fills at draw time (recent projects, windows). */</ID>
-    <ID>MaxLineLength:HamburgerMenuModelTest.kt$HamburgerMenuModelTest$"new_project"</ID>
-    <ID>MaxLineLength:HamburgerMenuModelTest.kt$HamburgerMenuModelTest$"show_tooltips"</ID>
-    <ID>MaxLineLength:HamburgerMenuModelTest.kt$HamburgerMenuModelTest$assertEquals(listOf("file", "edit", "view", "play", "settings", "tools", "help"), HamburgerMenuModel.MENUS.map { it.id })</ID>
-    <ID>MaxLineLength:HamburgerMenuModelTest.kt$HamburgerMenuModelTest$assertEquals(listOf("help_window", "getting_started", "shortcuts", "about"), shape(HamburgerMenuModel.HELP.entries))</ID>
-    <ID>MaxLineLength:HamburgerMenuModelTest.kt$HamburgerMenuModelTest$assertEquals(listOf("windows&gt;", "tool_window_bars", "open_all", "close_all", "reset_layout"), shape(HamburgerMenuModel.VIEW.entries))</ID>
-    <ID>MaxLineLength:HamburgerMenuModelTest.kt$HamburgerMenuModelTest$assertTrue(items.filterKeys { it.startsWith("language_") || it.startsWith("units_") }.values.all { it.kind == HamburgerMenuModel.Kind.RADIO })</ID>
-    <ID>MaxLineLength:HamburgerMenuModelTest.kt$HamburgerMenuModelTest$val french = StringTables.baseTables(dir).map { StringTables.localized(it, "fr") }.filter { it.exists() }.map(StringTables::read)</ID>
     <ID>MaxLineLength:HeaderPlacementTest.kt$HeaderPlacementTest$assertTrue(help.minX &gt;= clip.minX &amp;&amp; help.maxX &lt;= clip.maxX &amp;&amp; help.minY &gt;= clip.minY &amp;&amp; help.maxY &lt;= clip.maxY, "the ? is not clipped")</ID>
     <ID>MaxLineLength:HeaderScrollTest.kt$HeaderScrollTest$if (button.minY &lt; clip.minY + HelpButtonLayout.MIN_CLIP_CLEARANCE) failures += "$case: ? clipped at top: $button $clip"</ID>
     <ID>MaxLineLength:HeaderScrollTest.kt$HeaderScrollTest.Probe$private</ID>
@@ -3507,7 +3467,6 @@
     <ID>MaxLineLength:LoadingRunner.kt$LoadingRunner$events.publish(LoadingEvent.Progressed(LoadingProgress.overall(steps.map { it.step }, index, fraction), label))</ID>
     <ID>MaxLineLength:LoadingRunner.kt$OperationStep</ID>
     <ID>MaxLineLength:LoadingRunnerTest.kt$LoadingRunnerTest$listOf(LoadingEvent.Started("export", "P"), LoadingEvent.Progressed(0.4f, "packing", "a.png"), LoadingEvent.Finished)</ID>
-    <ID>MaxLineLength:LoadingStringsTest.kt$LoadingStringsTest$private</ID>
     <ID>MaxLineLength:LocalShadowGpuTest.kt$LocalShadowGpuTest$((rgba[p * 4].toInt() and 0xFF) * 3 + (rgba[p * 4 + 1].toInt() and 0xFF) * 6 + (rgba[p * 4 + 2].toInt() and 0xFF)) / 10</ID>
     <ID>MaxLineLength:LocalShadowGpuTest.kt$LocalShadowGpuTest$val report = StringBuilder("Local shadows in the showcase Shadows area, shadow pass on vs off, sun shadows off\n")</ID>
     <ID>MaxLineLength:LocomotionInspectorTest.kt$LocomotionInspectorTest$assertTrue(edit.changes.keys.map { it.name }.containsAll(listOf("walkSpeed", "animations")), edit.changes.keys.toString())</ID>
@@ -4748,7 +4707,6 @@
     <ID>MaxLineLength:RerollTerrainCommandTest.kt$RerollTerrainCommandTest$val command = RerollTerrainCommand(t, discardEdits = false, folder = folder, save = { saved += it.seedOffset }, invalidate = { invalidated += it })</ID>
     <ID>MaxLineLength:RerollTerrainCommandTest.kt$RerollTerrainCommandTest$val command = RerollTerrainCommand(t, discardEdits = true, folder = folder, save = { error("not saved") }, invalidate = { invalidated += it })</ID>
     <ID>MaxLineLength:RerollTerrainCommandTest.kt$RerollTerrainCommandTest$val command = RerollTerrainCommand(t, discardEdits = true, folder = null, save = {}, invalidate = { invalidated += it })</ID>
-    <ID>MaxLineLength:RetargetUiTranslationTest.kt$RetargetUiTranslationTest$private fun table(lang: String)</ID>
     <ID>MaxLineLength:ReverbZone.kt$ImGui.combo("##value", index, presets, presets.size).also { Tooltips.showIfPresent(strings, "component.ReverbZone.preset.tooltip") }</ID>
     <ID>MaxLineLength:ReverbZone.kt$if (ImGui.dragFloat("##value", radius, 0.1f, 0f, 1000f)) { draft = draft.copy(radius = radius[0]); changed = true }</ID>
     <ID>MaxLineLength:ReverbZone.kt$if (presetChosen) engine.eventSystem.publish(AudioAction.EditReverbZone(this, draft.copy(preset = ReverbPreset.entries[index.get()])))</ID>
@@ -4945,9 +4903,6 @@
     <ID>MaxLineLength:SetRumbleProfilesCommand.kt$SetRumbleProfilesCommand$)</ID>
     <ID>MaxLineLength:SetScenePostProcessCommand.kt$SetScenePostProcessCommand$private fun current(): PostProcessComponent?</ID>
     <ID>MaxLineLength:SetTerrainStampsCommand.kt$SetTerrainStampsCommand$class</ID>
-    <ID>MaxLineLength:SettingsDialogFootersTest.kt$SettingsDialogFootersTest$assertEquals(listOf("btn.export.open_folder", "btn.export.back", "btn.close", "btn.export.install_android"), labels(footer))</ID>
-    <ID>MaxLineLength:SettingsDialogFootersTest.kt$SettingsDialogFootersTest$assertFalse(labels(ExportWizardWindow.footer(FooterState.FINISHED, canInstall = false)).contains("btn.export.install_android"))</ID>
-    <ID>MaxLineLength:SettingsDialogFootersTest.kt$SettingsDialogFootersTest$val footer = ExportWizardWindow.footer(FooterState.FINISHED, hasOutputFolder = true, canInstall = true, onInstall = { installs++ })</ID>
     <ID>MaxLineLength:SettingsMenuBuilder.kt$SettingsMenuBuilder$return MenuAction(checked = settings.unitSystem == units) { settingsManager.updateEditorSettings(unitSystem = units) }</ID>
     <ID>MaxLineLength:SettingsOpsTest.kt$SettingsOpsTest$assertTrue(failed(ProjectSettingsOps.setLanguages, """{"languages":"de","startup":"it"}""").contains("'startup' must be one of"))</ID>
     <ID>MaxLineLength:SettingsOpsTest.kt$SettingsOpsTest$assertTrue(failed(ProjectSettingsOps.setPauseMenuEntryShown, """{"entry":"Resume","shown":false}""").contains("entry"))</ID>
@@ -5488,7 +5443,6 @@
     <ID>MaxLineLength:TexturesTab.kt$TexturesTab$if</ID>
     <ID>MaxLineLength:ThemeApplyTest.kt$ThemeApplyTest$assertEquals(expected.x, actual.x, 1e-3f, what)</ID>
     <ID>MaxLineLength:ThemeParserTest.kt$ThemeParserTest$lib.themes.forEach { t -&gt; strings.forEach { assertTrue(it.containsKey(t.nameKey), "missing string ${t.nameKey}") } }</ID>
-    <ID>MaxLineLength:ThemeSettingTest.kt$ThemeSettingTest$private fun manager()</ID>
     <ID>MaxLineLength:ThumbnailScalerTest.kt$ThumbnailScalerTest$listOf(0, 255, 255, 0).forEachIndexed { i, v -&gt; repeat(3) { c -&gt; src.put(i * 4 + c, v.toByte()) }; src.put(i * 4 + 3, 255.toByte()) }</ID>
     <ID>MaxLineLength:TileClient.kt$TileClient$?:</ID>
     <ID>MaxLineLength:TileClient.kt$TileClient$fun header(name: String)</ID>
@@ -5533,7 +5487,6 @@
     <ID>MaxLineLength:ToolWindowShortcutsTest.kt$ToolWindowShortcutsTest$assertEquals("Alt+2", EditorShortcuts.toolWindow("window.hierarchy")!!.display(old), "a window missing from the map")</ID>
     <ID>MaxLineLength:ToolWindowShortcutsTest.kt$ToolWindowShortcutsTest$val back = json.decodeFromString(EditorInputMappings.serializer(), json.encodeToString(EditorInputMappings.serializer(), m))</ID>
     <ID>MaxLineLength:ToolsMenuBuilder.kt$ToolsMenuBuilder$if (io.keyCtrl == combo.ctrl &amp;&amp; io.keyShift == combo.shift &amp;&amp; ImGui.isKeyPressed(combo.key, false)) openTestInput()</ID>
-    <ID>MaxLineLength:TooltipKeysTest.kt$TooltipKeysTest$val</ID>
     <ID>MaxLineLength:Tooltips.kt$Tooltips$if (shows(Kind.ALWAYS) &amp;&amp; ImGui.isItemHovered() &amp;&amp; strings.hasString(tooltipKey)) ImGui.setTooltip(strings.getString(tooltipKey))</ID>
     <ID>MaxLineLength:Tooltips.kt$Tooltips$if (shows(Kind.HELP) &amp;&amp; ImGui.isItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.setTooltip(withShortcut(strings, strings.getString(tooltipKey), shortcut))</ID>
     <ID>MaxLineLength:TrailFieldGpuTest.kt$TrailFieldGpuTest$fun luminance(f: ByteArray, p: Int)</ID>
@@ -5592,9 +5545,6 @@
     <ID>MaxLineLength:TransformEditTrackerTest.kt$TransformEditTrackerTest$private fun obj(name: String)</ID>
     <ID>MaxLineLength:TranslateGizmo.kt$TranslateGizmo$displayAxes = GizmoMath.facingViewer(baseAxes(transforms.first()), viewDirection(camera, cameraPosition, pivot))</ID>
     <ID>MaxLineLength:TraversalInspector.kt$internal</ID>
-    <ID>MaxLineLength:UiActionLabelsTest.kt$UiActionLabelsTest$assertEquals("Pause", ActionBindingsModel.actionName(pause) { key -&gt; table("en").takeIf { it.hasString(key) }?.getString(key) })</ID>
-    <ID>MaxLineLength:UiActionLabelsTest.kt$UiActionLabelsTest$assertEquals("Pause", ActionBindingsModel.actionName(pause) { key -&gt; table("fr").takeIf { it.hasString(key) }?.getString(key) })</ID>
-    <ID>MaxLineLength:UiActionLabelsTest.kt$UiActionLabelsTest$private fun table(lang: String)</ID>
     <ID>MaxLineLength:UiComponents.kt$/** True for the runtime UI components, which the generic reflective inspector cannot edit (strings, lists, nested data). */</ID>
     <ID>MaxLineLength:UiComponents.kt$if (engine.stringManager.tipped(ImGui.button(engine.stringManager.getString("ui.inspector.add")), "ui.inspector.add")) { items.add(""); changed = true }</ID>
     <ID>MaxLineLength:UiComponents.kt$if (engine.stringManager.tipped(ImGui.button(engine.stringManager.getString("ui.inspector.add")), "ui.inspector.add")) { rows.add(UiListItem("ui.default.text")); changed = true }</ID>
@@ -5890,12 +5840,6 @@
     <ID>MaxLineLength:ViewportToolbar.kt$ViewportToolbar$val tooltipKey = if (mode == PlayMode.PAUSED) "tooltip.viewport_toolbar.resume_simulation" else "tooltip.viewport_toolbar.play_simulation"</ID>
     <ID>MaxLineLength:ViewportToolbarLayout.kt$ViewportToolbarLayout$listOf(ToolbarButton.RESET, ToolbarButton.PHYSICS_DEBUG, ToolbarButton.IK_DEBUG, ToolbarButton.NAVIGATION_DEBUG, ToolbarButton.SCREENSHOT, ToolbarButton.FULL_SCREEN)</ID>
     <ID>MaxLineLength:ViewportToolbarLayout.kt$ViewportToolbarLayout$listOf(ToolbarButton.SELECT, ToolbarButton.TRANSLATE, ToolbarButton.ROTATE, ToolbarButton.SCALE, ToolbarButton.MEASURE)</ID>
-    <ID>MaxLineLength:ViewportToolbarLayoutTest.kt$ViewportToolbarLayoutTest$ToolbarButton.RESET</ID>
-    <ID>MaxLineLength:ViewportToolbarLayoutTest.kt$ViewportToolbarLayoutTest$ToolbarButton.SELECT</ID>
-    <ID>MaxLineLength:ViewportToolbarLayoutTest.kt$ViewportToolbarLayoutTest$assertEquals(listOf(ToolbarButton.GIZMO_SPACE, ToolbarButton.SNAP), ViewportToolbarLayout.GROUPS[ViewportToolbarLayout.GROUPS.size - 2])</ID>
-    <ID>MaxLineLength:ViewportToolbarLayoutTest.kt$ViewportToolbarLayoutTest$assertTrue(!strings.getProperty(FullScreenButton.tooltipKey(on)).isNullOrBlank(), "${FullScreenButton.tooltipKey(on)} in $file")</ID>
-    <ID>MaxLineLength:ViewportToolbarLayoutTest.kt$ViewportToolbarLayoutTest$listOf(ToolbarButton.PLAY_PAUSE, ToolbarButton.PHYSICS_DEBUG, ToolbarButton.IK_DEBUG, ToolbarButton.NAVIGATION_DEBUG, ToolbarButton.SCREENSHOT, ToolbarButton.FULL_SCREEN, ToolbarButton.HELP)</ID>
-    <ID>MaxLineLength:ViewportToolbarLayoutTest.kt$ViewportToolbarLayoutTest$val strings = Properties().apply { ViewportToolbarLayoutTest::class.java.getResourceAsStream("/editor/strings/$file")!!.reader(Charsets.UTF_8).use { load(it) } }</ID>
     <ID>MaxLineLength:VulkanGeometryParityGpuTest.kt$VulkanGeometryParityGpuTest$e.material("[Materials] Textured").apply { alphaMode = AlphaMode.MASK; alphaCutoff = 0.5f; baseColor.w = 0.2f }</ID>
     <ID>MaxLineLength:VulkanGeometryParityGpuTest.kt$VulkanGeometryParityGpuTest$private fun View(name: String, scene: String, setup: (Engine) -&gt; Unit)</ID>
     <ID>MaxLineLength:VulkanGeometryParityGpuTest.kt$VulkanGeometryParityGpuTest.Companion$/** Allows the drivers' rounding (blending, filtering, interpolation) on scattered pixels, not a visible difference. */</ID>
@@ -6041,7 +5985,6 @@
     <ID>MaxLineLength:WindSettingsTest.kt$WindSettingsTest$val r = checkNotNull(fields.first { it.name == name }.getAnnotation(Range::class.java)) { "$name has a @Range" }</ID>
     <ID>MaxLineLength:WindowCategoryTest.kt$WindowCategoryTest$assertEquals(listOf(WindowCategory.SCENE, WindowCategory.DEBUG, WindowCategory.SCRIPTING), grouped.keys.toList())</ID>
     <ID>MaxLineLength:WindowCategoryTest.kt$WindowCategoryTest$listOf(W("window.console"), W("window.hierarchy"), W("window.script_editor"), W("window.search"), W("window.keybindings"))</ID>
-    <ID>MaxLineLength:WindowControlsModelTest.kt$WindowControlsModelTest$listOf(Button.EXPORT, Button.SETTINGS, Button.SEARCH, Button.MINIMIZE, Button.MAXIMIZE_RESTORE, Button.CLOSE)</ID>
     <ID>MaxLineLength:WindowControlsRenderer.kt$WindowControlsModel$fun exportTooltipKey(hasProject: Boolean): String</ID>
     <ID>MaxLineLength:WindowControlsRenderer.kt$WindowControlsRenderer$if</ID>
     <ID>MaxLineLength:WindowHeader.kt$WindowHeader$ImGui.beginTable(TABLE_ID, 1, ImGuiTableFlags.NoSavedSettings or ImGuiTableFlags.NoPadOuterX, row.toolsWidth, 0f)</ID>
@@ -6224,7 +6167,6 @@
     <ID>MultiLineIfElse:ScriptEditorState.kt$TextSearch$matches.lastOrNull { it &lt; from } ?: matches.last()</ID>
     <ID>MultiLineIfElse:SeedRowLayout.kt$SeedRowLayout$Layout(available.coerceAtLeast(1f), false)</ID>
     <ID>MultiLineIfElse:SeedRowLayout.kt$SeedRowLayout$Layout(beside, true)</ID>
-    <ID>MultiLineIfElse:SettingsDialogFootersTest.kt$SettingsDialogFootersTest$listOf("btn.close")</ID>
     <ID>MultiLineIfElse:ShellHistory.kt$ShellHistory$runCatching { f.readLines(Charsets.UTF_8) }.getOrDefault(emptyList()) .map { it.trim() }.filter { it.isNotEmpty() }.forEach { addInternal(it) }</ID>
     <ID>MultiLineIfElse:SkeletonPreview.kt$SkeletonPreview$floatArrayOf((clip.x / clip.w * 0.5f + 0.5f) * width, (1f - (clip.y / clip.w * 0.5f + 0.5f)) * height)</ID>
     <ID>MultiLineIfElse:SkeletonPreview.kt$SkeletonPreview$null</ID>
@@ -6236,7 +6178,6 @@
     <ID>MultiLineIfElse:StructuredFields.kt$StructuredFields$runCatching { entries?.put(key, newValue(valueType)) draft.set("") }</ID>
     <ID>MultiLineIfElse:TerrainBrushTool.kt$TerrainBrushTool$null</ID>
     <ID>MultiLineIfElse:TileRasterizer.kt$TileRasterizer$byName["place"]?.let { l -&gt; val t = transform(l.extent) g.color = LABEL g.font = Font(Font.SANS_SERIF, Font.PLAIN, 12) l.features.filter { it.type == MvtType.POINT }.forEach { f -&gt; val name = f.tags["name:latin"] as? String ?: f.tags["name"] as? String ?: return@forEach val p = f.parts.firstOrNull() ?: return@forEach val pt = t.transform(Point2D.Float(p[0], p[1]), null) g.drawString(name, pt.x.toFloat(), pt.y.toFloat()) } }</ID>
-    <ID>MultiLineIfElse:TooltipKeysTest.kt$TooltipKeysTest$when (c) { '"' -&gt; { inString = true; sb.setLength(0) } '(', '[', '{' -&gt; depth++ ')', ']', '}' -&gt; { if (depth == 0) break@loop; depth-- } ',' -&gt; if (depth == 0) arg++ }</ID>
     <ID>MultiLineIfElse:TranslateGizmo.kt$TranslateGizmo$GizmoMath.axes(Vector3f(), false)</ID>
     <ID>MultiLineIfElse:TranslateGizmo.kt$TranslateGizmo$Vector3f(-camera.view.m02(), -camera.view.m12(), -camera.view.m22())</ID>
     <ID>MultiLineIfElse:TranslateGizmo.kt$TranslateGizmo$Vector3f(pivot).sub(cameraPosition).normalize()</ID>
@@ -6313,7 +6254,6 @@
     <ID>NestedBlockDepth:TerrainInspectorNarrowDockTest.kt$TerrainInspectorNarrowDockTest$@Test fun TerrainInspector_AllSectionsOpen_FitsTheNarrowestRightDock()</ID>
     <ID>NestedBlockDepth:TextureThumbnails.kt$ThumbnailScaler$fun downscale(src: ByteBuffer, sw: Int, sh: Int, dst: ByteBuffer, dw: Int, dh: Int)</ID>
     <ID>NestedBlockDepth:TileRasterizer.kt$TileRasterizer$fun render(layers: List&lt;MvtLayer&gt;, zoom: Int, size: Int = SIZE, sub: Triple&lt;Int, Int, Int&gt; = Triple(0, 0, 0)): BufferedImage</ID>
-    <ID>NestedBlockDepth:TooltipKeysTest.kt$TooltipKeysTest$private fun tippedKeys(src: String): Set&lt;String&gt;</ID>
     <ID>NestedBlockDepth:TrailOverlay.kt$TrailOverlay$private fun drawTile(tile: TrailTile, origin: Vector3f, height: (Float, Float) -&gt; Float, lines: Lines)</ID>
     <ID>NestedBlockDepth:TrailingButtonsTest.kt$TrailingButtonsTest$@Test fun TrailingButtons_AlwaysFit_AtEveryDensityFontSizeAndWidth()</ID>
     <ID>NestedBlockDepth:UiRectGizmo.kt$UiRectGizmo$fun render(scene: Scene?)</ID>
@@ -6588,10 +6528,8 @@
     <ID>SpacingAroundColon:ImGuiExtensions.kt$:</ID>
     <ID>SpacingAroundColon:Main.kt$:</ID>
     <ID>SpacingAroundCurly:FileSystemEvents.kt$FileSystemEvent${</ID>
-    <ID>SpacingAroundCurly:HamburgerMenuModelTest.kt$HamburgerMenuModelTest$}</ID>
     <ID>SpacingAroundCurly:ImGuiStyleManager.kt$ImGuiStyleManager${</ID>
     <ID>SpacingAroundCurly:Main.kt${</ID>
-    <ID>SpacingAroundDot:HamburgerMenuModelTest.kt$HamburgerMenuModelTest$.</ID>
     <ID>SpacingAroundKeyword:ScriptSyntax.kt$ScriptSyntax$else</ID>
     <ID>SpacingAroundRangeOperator:TerrainBrush.kt$TerrainBrush$..</ID>
     <ID>SpacingBetweenDeclarationsWithAnnotations:AssetRefsTest.kt$AssetRefsTest.Configs$@AssetRef(AssetFolder.DATA) var anyData: String = ""</ID>

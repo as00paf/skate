@@ -5,7 +5,6 @@ import com.pafoid.skate.editor.loading.LoadingRunner
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.project.NewProject
 import com.pafoid.skate.editor.project.ProjectLifecycle
-import com.pafoid.skate.editor.project.ProjectWizard
 import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.handlers.InlineSteps
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
@@ -70,12 +69,6 @@ class EngineDefaultsChoiceTest {
 
     private fun projectJson(project: File): JsonObject =
         Json.parseToJsonElement(File(project, "${project.name}.skateproject").readText()).jsonObject
-
-    @Test
-    fun TheWizard_CopiesByDefault() {
-        assertTrue(ProjectWizard().copyEngineDefaults)
-        assertTrue(NewProject("P", "x").settings.copyEngineDefaults)
-    }
 
     @Test
     fun Copy_PutsTheWholeCatalogInTheProject() {

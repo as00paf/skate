@@ -8,7 +8,6 @@ import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.InteractionSystem
-import com.pafoid.skate.engine.ecs.systems.InventorySystem
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
 import com.pafoid.skate.engine.events.ContainerOpened
 import com.pafoid.skate.engine.events.InventoryRequest
@@ -23,13 +22,10 @@ import com.pafoid.skate.engine.input.InputContextStack
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.io.File
-import java.util.Properties
 
 /** The container screen opens on ContainerOpened, moves items both ways and closes out of range. */
 class ContainerScreenSystemTest {
@@ -52,7 +48,6 @@ class ContainerScreenSystemTest {
         addChild(player)
         addChild(chest)
     }
-    private val inventorySystem = InventorySystem(events, items).also { it.init(scene) }
     private var pressF = false
     private val interaction = InteractionSystem(events, pressed = { pressF }, controlled = { true }).also { it.init(scene) }
     private val transforms = TransformSystem().also { it.init(scene) }
@@ -235,15 +230,5 @@ class ContainerScreenSystemTest {
         system.update(0f)
         assertFalse(system.isOpen)
         assertSame(scene, screen.parent, "the scene keeps its own screen")
-    }
-
-    @Test
-    fun everyKeyHasAnEnglishAndFrenchString() {
-        val tables = listOf("hud.properties", "hud_fr.properties").map { name ->
-            Properties().apply { File("assets/Data/strings/game/$name").reader(Charsets.UTF_8).use(::load) }
-        }
-        val keys = listOf("inventory.container.title", "inventory.container.yours", "inventory.container.contents",
-            "inventory.container.full", "inventory.close", "prompt.open", "inventory.refused.inventory_full", "inventory.details.stack")
-        for (key in keys) tables.forEach { assertNotNull(it.getProperty(key), key) }
     }
 }

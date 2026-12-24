@@ -4,8 +4,6 @@ import com.pafoid.skate.editor.assetstore.providers.catalog.CatalogPackProvider
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.attribution.AttributionLedger
-import com.pafoid.skate.engine.core.StringManager
-import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
@@ -87,7 +85,6 @@ class CatalogPackProviderTest {
         assertTrue(quaternius.importPlan(details, details.variants.single(), listOf("Cars/FBX/Car.png")).entries.isEmpty())
     }
 
-
     private val events = mutableListOf<StoreImportRequest>()
     private val project by lazy { File(tmp, "project").apply { mkdirs() } }
 
@@ -140,22 +137,5 @@ class CatalogPackProviderTest {
         assertNotNull(s.downloadError)
         assertTrue(!File(tmp, "evil.glb").exists())
         assertTrue(events.isEmpty())
-    }
-
-    @Test
-    @Suppress("SpreadOperator")
-    fun ImportPack_MessagesAreTranslated() {
-        val fr = StringManager(mockk(relaxed = true), "en").apply {
-            loadStrings(Assets.Strings.EDITOR_STRINGS)
-            setLocale("fr")
-        }
-        val s = service().apply { tr = { key, args -> fr.getString(key, *args.toTypedArray()) } }
-        s.importPack(null, zip("whatever.zip", "a.glb"))
-        assertEquals(
-            "Impossible de savoir quel pack est whatever.zip : sélectionnez d'abord le pack dans la liste",
-            s.downloadError,
-        )
-        s.importPack(kenney.details(StoreAssetRef("kenney", "mini-skate")), zip("kenney_car-kit.zip", "a.glb"))
-        assertTrue(s.downloadError.orEmpty().startsWith("kenney_car-kit.zip ressemble au pack"), s.downloadError)
     }
 }

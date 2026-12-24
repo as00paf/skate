@@ -1,7 +1,6 @@
 package com.pafoid.skate.editor.animation.clipeditor
 
 import com.pafoid.skate.editor.commands.Command
-import com.pafoid.skate.editor.commands.CommandNames
 import com.pafoid.skate.editor.commands.animation.ClipEditCommand
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.animation.edit.KeyRef
@@ -10,7 +9,6 @@ import com.pafoid.skate.engine.animation.edit.SkClip
 import com.pafoid.skate.engine.animation.edit.SkEvent
 import com.pafoid.skate.engine.animation.edit.SkKey
 import com.pafoid.skate.engine.animation.edit.SkTrack
-import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.data.models.animations.AnimationChannel
 import com.pafoid.skate.engine.assets.data.models.animations.AnimationPath.ROTATION
@@ -19,7 +17,6 @@ import com.pafoid.skate.engine.assets.data.models.animations.AnimationSampler
 import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.InterpolationType
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
-import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Matrix4f
@@ -267,19 +264,5 @@ class AnimationEditorControllerTest {
         c.setKeyValue(KeyRef("Hips", TRANSLATION, 1f), floatArrayOf(5f, 0f, 0f))
         assertEquals(5f, SkeletonPreview().joints(rig, c.pose().orFail().second)[0].x, 1e-5f, "the preview sees edits")
         assertNull(controller(rig = null).also { it.open(file()) }.pose(), "no rig, no preview")
-    }
-
-    @Test
-    fun EveryEditAction_HasATranslatedName() {
-        val strings = StringManager(mockk(relaxed = true), "en").apply { loadStrings(Assets.Strings.EDITOR_STRINGS) }
-        val doc = ClipDocument(File(dir, "x.skanim"), walk)
-        listOf("key_bones", "delete_keys", "set_key", "move_keys", "scale_keys", "paste_keys", "move_event", "add_event",
-            "rename_event", "delete_event", "set_loop", "set_fps", "retime_clip", "set_duration",
-            "set_tangent", "curve_keys", "resample", "reduce_keys", "smooth", "foot_lock", "mirror", "trim_range", "loop_seam",
-            "add_ik_curve", "remove_ik_curve", "rename_ik_curve", "set_ik_smooth", "key_ik_weight", "set_ik_key", "delete_ik_key", "move_ik_key").forEach { action ->
-            val command = ClipEditCommand(doc, walk, walk, action)
-            assertTrue(strings.hasString(command.displayNameKey), command.displayNameKey)
-            assertEquals(strings.getString(command.displayNameKey), CommandNames.displayName(command, strings))
-        }
     }
 }

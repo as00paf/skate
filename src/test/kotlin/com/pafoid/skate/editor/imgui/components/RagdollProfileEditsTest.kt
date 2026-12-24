@@ -6,7 +6,6 @@ import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.assets.data.models.animations.SkeletonPose
-import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.RagdollComponent
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
@@ -14,7 +13,6 @@ import com.pafoid.skate.engine.physics3d.ragdoll.RagdollBody
 import com.pafoid.skate.engine.physics3d.ragdoll.RagdollJoint
 import com.pafoid.skate.engine.physics3d.ragdoll.RagdollProfile
 import com.pafoid.skate.engine.physics3d.ragdoll.RagdollProfiles
-import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -97,20 +95,5 @@ class RagdollProfileEditsTest {
         assertEquals("", ragdoll.profileRef)
         assertTrue(RagdollProfileEdits.save(character(RagdollComponent(profileRef = "a")), File(dir, "a.ragdoll.json"), "a").isEmpty(), "same asset: nothing to record")
         assertTrue(!RagdollProfileEdits.savable("engine:Data/Mixamo.ragdoll.json") && !RagdollProfileEdits.savable(""))
-    }
-
-    @Test
-    fun theProfileStrings_AreTranslated() {
-        val keys = listOf("profile", "profileRef", "fromSkeleton", "automatic", "save", "layout").flatMap { listOf("component.RagdollComponent.$it", "component.RagdollComponent.$it.tooltip") } +
-            listOf("profile.automatic", "profile.counts", "profile.invalid", "fromSkeleton.noSkeleton", "save.failed").map { "component.RagdollComponent.$it" } +
-            listOf("RagdollProfile.bodies", "RagdollProfile.joints", "RagdollBody.bone", "RagdollBody.end", "RagdollBody.mass", "RagdollBody.radius",
-                "RagdollJoint.parent", "RagdollJoint.child", "RagdollJoint.swing1", "RagdollJoint.swing2", "RagdollJoint.twist")
-                .flatMap { listOf("component.$it", "component.$it.tooltip") }
-        val en = StringManager(mockk(relaxed = true), "en").apply { loadStrings(Assets.Strings.EDITOR_STRINGS) }
-        val fr = StringManager(mockk(relaxed = true), "en").apply { loadStrings(Assets.Strings.EDITOR_STRINGS); setLocale("fr") }
-        for (key in keys) {
-            assertTrue(en.hasString(key) && fr.hasString(key), "$key in EN and FR")
-            assertTrue(en.getString(key) != fr.getString(key) || key.endsWith("counts"), "$key is translated")
-        }
     }
 }

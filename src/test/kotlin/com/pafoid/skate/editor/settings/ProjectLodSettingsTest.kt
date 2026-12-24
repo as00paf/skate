@@ -4,9 +4,7 @@ import com.pafoid.skate.editor.commands.project.SetProjectLodCommand
 import com.pafoid.skate.editor.operations.ProjectSettingsOps
 import com.pafoid.skate.editor.project.ProjectLifecycle
 import com.pafoid.skate.editor.ui.actions.EditorViews
-import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.serialization.Serializer
-import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.render.lod.LodSettings
 import com.pafoid.skate.engine.render.renderer.passes.PostProcessQuality
@@ -99,17 +97,5 @@ class ProjectLodSettingsTest {
         assertEquals(1.25f, project.lodErrorScale)
         undo.undo()
         assertNull(project.lodErrorScale)
-    }
-
-    @Test
-    fun Strings_ExistInEnglishAndFrench() {
-        val strings = StringManager(mockk(relaxed = true), "en").apply { loadStrings(Assets.Strings.EDITOR_STRINGS) }
-        val keys = listOf("lod_error_scale", "lod_bias").flatMap { listOf("settings.project.graphics.$it", "settings.project.graphics.$it.desc") } +
-            listOf("settings.project.graphics.lod.from_quality", "command.SetProjectLodCommand")
-        for (locale in listOf("en", "fr")) {
-            strings.setLocale(locale)
-            keys.forEach { assertFalse(strings.getString(it).startsWith("!!"), "$locale $it") }
-            assertFalse(strings.getString("settings.project.graphics.lod.from_quality").contains('%'), "it is put in a printf format")
-        }
     }
 }

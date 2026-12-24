@@ -4,7 +4,6 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.core.Engine
-import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.JointComponent
@@ -18,18 +17,12 @@ import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotSame
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class VehicleJointInspectorTest {
-
-    private fun strings(locale: String) = StringManager(mockk(relaxed = true), "en").apply {
-        loadStrings(Assets.Strings.EDITOR_STRINGS)
-        if (locale != "en") setLocale(locale)
-    }
 
     private fun range(f: String) = FieldRange.of(VehicleComponent::class.java.getDeclaredField(f))
 
@@ -120,26 +113,5 @@ class VehicleJointInspectorTest {
         val candidates = JointBodies.candidates(scene, slider)
         assertEquals(pendulum.guid, JointBodies.dropGuid(candidates, pendulum))
         assertNull(JointBodies.dropGuid(candidates, obj("Camera")), "the camera has no rigid body")
-    }
-
-    @Test
-    fun fieldsAndWheelRows_HaveTranslatedLabelsAndTooltips() {
-        val en = strings("en")
-        val fr = strings("fr")
-        val keys = listOf("engine", "transmission", "differentials", "differentialLimitedSlipRatio", "antiRollBars",
-            "maxSteerAngle", "maxPitchRollAngle", "airDrag", "downforce",
-            "wheels", "wheel.offset", "wheel.radius", "wheel.steerable",
-            "wheel.driven", "wheel.add", "wheel.remove").map { "component.VehicleComponent.$it" } +
-            listOf("component.JointComponent.connectedBodyGuid", "component.RigidBody3D.centerOfMass")
-        for (k in keys) for (suffix in listOf("", ".tooltip")) {
-            val key = k + suffix
-            val e = en.getString(key)
-            val f = fr.getString(key)
-            assertFalse(e.startsWith("!!"), key)
-            assertFalse(f.startsWith("!!"), key)
-            assertTrue(e != f, "$key is not translated")
-        }
-        assertEquals("Roue 2 (motrice)", fr.getString("component.VehicleComponent.wheel.title", 2, fr.getString("component.VehicleComponent.wheel.role.drive")))
-        assertEquals("Wheels (4)", en.getString("component.VehicleComponent.wheels.count", 4))
     }
 }

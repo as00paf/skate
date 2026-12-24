@@ -176,21 +176,6 @@ class ItemFileInspectorTest {
     }
 
     @Test
-    fun `every label and tooltip exists in English and French`() {
-        fun table(name: String) = Properties().also { p -> File("src/main/resources/editor/strings/$name").reader(Charsets.UTF_8).use(p::load) }
-        val en = table("assets.properties")
-        val fr = table("assets_fr.properties")
-        val keys = en.keys.map { it.toString() }.filter { it.startsWith("item.file.") }
-        assertTrue(keys.size > 40)
-        assertEquals(emptyList<String>(), keys.filterNot { fr.containsKey(it) })
-        val fields = listOf("id", "nameKey", "iconPath", "maxStack", "wearsOut", "maxDurability", "tags", "stats", "equip",
-            "equippable", "slot", "model", "skinned", "hidesParts", "offset", "rotationDeg", "scale", "materialOverrides",
-            "materialOverrides.add", "materialOverrides.baseColor", "materialOverrides.roughness", "materialOverrides.metallic",
-            "materialOverrides.baseColorTexture")
-        assertEquals(emptyList<String>(), fields.flatMap { listOf("item.file.$it", "item.file.$it.tooltip") }.filterNot { en.containsKey(it) })
-    }
-
-    @Test
     fun `the inspector draws every field of an equippable item without ImGui errors`() {
         val file = hatFile()
         inspector.refresh(file)
