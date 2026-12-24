@@ -37,7 +37,9 @@ class ActionBindingsPanel(
     presets: () -> Map<String, Set<String>> = ActionPresets::actions,
 ) {
     private class CaptureTarget(val actionId: String, val index: Int?, val capture: BindingCapture)
-    private class PendingConflict(val operation: BindingOperation.Rebind, val conflicts: List<ActionConflict>)
+    private class PendingConflict(val operation: BindingOperation.Rebind, val conflicts: List<ActionConflict>) {
+        val isDuplicate = conflicts.any { it.actionId == operation.id }
+    }
 
     private val search = ImString(64)
     private val profileName = ImString("Custom", 64)
@@ -414,7 +416,8 @@ class ActionBindingsPanel(
             captured.withScale(old.scale)
         } else captured
         val operation = BindingOperation.Rebind(id, index, binding)
-        val conflicts = map.findConflicts(id, binding)
+        val duplicate = map.duplicateSlot(id, index, binding)
+        val conflicts = if (duplicate == null) map.findConflicts(id, binding) else listOf(ActionConflict(id, binding))
         if (conflicts.isEmpty()) send(operation) else {
             conflict = PendingConflict(operation, conflicts)
             openConflict = true
@@ -456,10 +459,15 @@ class ActionBindingsPanel(
         if (pending.operation.index != null && ImGui.button(s("btn.keybindings.conflict_swap") + "##kb_swap")) {
             resolve(pending, ConflictResolution.SWAP)
         }
-        if (pending.operation.index != null) { tip("tip.keybindings.conflict_swap"); ImGui.sameLine() }
-        if (ImGui.button(s("btn.keybindings.conflict_unbind") + "##kb_unbind")) resolve(pending, ConflictResolution.UNBIND_OTHERS)
-        tip("tip.keybindings.conflict_unbind")
-        ImGui.sameLine()
+        if (pending.operation.index != null) {
+            tip(if (pending.isDuplicate) "tip.keybindings.duplicate_swap" else "tip.keybindings.conflict_swap")
+            ImGui.sameLine()
+        }
+        if (!pending.isDuplicate) {
+            if (ImGui.button(s("btn.keybindings.conflict_unbind") + "##kb_unbind")) resolve(pending, ConflictResolution.UNBIND_OTHERS)
+            tip("tip.keybindings.conflict_unbind")
+            ImGui.sameLine()
+        }
         if (ImGui.button(s("btn.cancel") + "##kb_conflict_cancel")) {
             conflict = null
             ImGui.closeCurrentPopup()

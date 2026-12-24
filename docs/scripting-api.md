@@ -22,7 +22,7 @@ popup (EDT-26) and the AI kit's `script-api.md`.
 | `ctx.saves` (`save(slot)`, `load(slot)`, `exists(slot)`, `slots()`, `delete(slot)`) | Save slots of the running game (AST-60 `GameSaves`: terrain state, game clock, registered save sections). Slot names are 1 to 64 letters, digits, `-` or `_`. Slots live in the open project's save folder (`%APPDATA%\<project name>\Saves` on Windows, else `~/.<project name>/saves`), shared with the pause menu (SCR-17). `load` applies the slot at once. Failures (empty slot, another engine version's save, bad name) return false and log a warning; they never stop the script (SCR-15) |
 | `ctx.saves.data` (Lua and TypeScript: `ctx.saves.get(key)`, `set(key, value)`, `remove(key)`) | The game's own values (coins, unlocked levels, the player's position), shared by every script across scenes, kept in every slot `save` writes and put back by `load` and the pause menu's Load; event `saves.loaded` follows each load. Values: null, booleans, numbers, text, `Vector3f` (Lua: a table with `x`, `y`, `z`), lists and string-keyed maps of these; another type is left out of the save with a warning. Emptied when Play starts (SCR-40) |
 | `ctx.game` (`masterVolume`, `frameRate`, `frameRates`, `fullscreen`, `language`, `setLanguage(code)`, `paused`, `quit()`) | What the pause menu changes, for a game's own menus: `masterVolume` 0 to 1 (clamped, NaN ignored), `frameRate` (one of `frameRates`) and `fullscreen` are the pause menu's own saved settings, see [Player settings](#player-settings-volume-frame-rate-display-scr-69); `setLanguage("fr")` switches the UI text at once and is kept for the next run (`game.settings.json`); `quit()` quits once the frame is done (the exported game closes, editor Play stops) and returns false where quitting is unavailable (SCR-40); `paused = true` freezes the game as the pause menu does (physics, animation and script updates stop) and `false` resumes it; while paused, scripts still get their events (`game.pause_requested` with `source` `key`, `back` or `background`, `ui.clicked`) but not `onUpdate`, so a script's own pause screen can resume; outside Play and in an online game (it must not stop for the others) it stays false (SCR-49, NET-40) |
-| `ctx.controls` (`actions`, `action(id)`, `listen(device, timeout, onDone)`, `listening`, `cancel()`, `conflicts(action, binding)`, `rebind(action, binding, onConflict, slot)`, `reset(action)`, `resetAll()`) | Lets players rebind the game's actions at run time, on the keyboard, the mouse and the gamepad. See [Rebinding controls](#rebinding-controls-inp-40) (INP-40) |
+| `ctx.controls` (`actions`, `action(id)`, `listen(device, timeout, onDone)`, `listening`, `cancel()`, `conflicts(action, binding)`, `rebind(action, binding, onConflict, slot)`, `add(action, binding, onConflict, scale)`, `remove(action, slot)`, `reset(action)`, `resetAll()`) | Lets players rebind the game's actions at run time, on the keyboard, the mouse and the gamepad. See [Rebinding controls](#rebinding-controls-inp-40) (INP-40) |
 | `ctx.leaderboards` (`submit(board, score, details, onDone)`, `top(board, count, onResult)`, `aroundMe(board, range, onResult)`, `setName(name, onDone)`, `isOnline`, `name`) | The game's online leaderboards on the Skate online service, declared in the project's Online settings; a local board on the player's computer answers (`online = false`) when the service is unreachable or not configured, and offline scores are sent when it answers again. Calls return at once; the callback runs later on the game's thread, and is dropped if the script was destroyed or reloaded meanwhile. Undeclared boards and out-of-bounds scores answer `ok = false` with a console line (SCR-46) |
 | `ctx.net` (`host(options)`, `join(code, options)`, `joinAddress(address, options)`, `leave()`, `failureCause`, `players`, `localPlayer`, `shared`, `send(name, payload, to)`, `on(name, handler)`, `input(playerId)`, `spawn(prefab, owner, position, rotation)`, `isMine(entity)`, `loadScene(name)`) | The game's online session, started with each Play run and each exported game. Offline the game is its own host with one local player, so the same script runs in single player. Results and changes arrive on `ctx.events` as `net.*` events. Message handlers run like leaderboard callbacks: dropped once the script is gone. Names and shared keys starting with `skate.` belong to the engine and are refused (SCR-47) |
 | `ctx.stats` (`get(stat)`, `base(stat)`, `setBase(stat, value)`, `addModifier(stat, op, amount, source, duration)`, `removeBySource(source)`, `of(entity)`, `onChanged(handler)`) | The attributes (health, speed, ...) of the script's own entity, from its Stats component; `of(entity)` is another entity's. An entity without the component or an undeclared stat reads 0, ignores writes and logs once. See [Stats and quests](#stats-and-quests) |
@@ -553,7 +553,7 @@ Key Bindings shows the project's bindings again, and an export does not ship the
 
 - `actions` lists every action, the engine's too (`project` is true for the project's own), and `action(id)` gives one:
   `id`, `name` (for the player), `context`, `category`, `changed` and `bindings`. A binding has a `code` for scripts, a
-  `name` for the player ("Left Shift", "Left Stick Up"), a `device` (`"keyboard"`, the mouse too, or `"gamepad"`) and
+  `name` for the player ("Left Shift", "Left Stick Up", or "Left Stick" when the action reads the whole stick), a `device` (`"keyboard"`, the mouse too, or `"gamepad"`) and
   a `scale`, -1 for the opposite direction (A on a sideways move). They are copies: read them again after a change.
 - Codes are `key.space`, `key.f`, `key.left_shift`, `mouse.left`, `pad.a`, `pad.dpad_up`, `axis.lt`, `axis.left_x.pos`
   (left stick right) and `axis.left_y.neg` (left stick up). An input without a name uses its number: `key.161`.
@@ -567,9 +567,20 @@ Key Bindings shows the project's bindings again, and an export does not ship the
   button alone. For an action with several keys, such as the two directions of a move, pass the `slot`: the position in
   `bindings`, from 0 in every language. The new input keeps the direction of the one it replaces.
 - `onConflict` decides when another action of the same context uses the input: `"reject"` (default: nothing changes
-  and it returns false), `"swap"` (the other action gets the old one), `"unbind"` (the other action loses it) or
+  and it returns false), `"swap"` (the other action gets the old one in the same slot), `"unbind"` (the other action loses it) or
   `"share"` (both keep it). `conflicts(action, code)` names those actions first, for a message. The engine's own actions
   count: a game that does not use them can pass `"share"`.
+- **The action itself already has the input in another slot**: `rebind` changes nothing and returns false, with `"share"`
+  and `"unbind"` too. `conflicts` names only other actions: look for the code in `action(id).bindings` to tell the
+  player that this action has it already. Only `"swap"` accepts it: the two
+  slots trade their inputs, and each keeps its direction. No other binding is lost or moves to another slot. Binding a
+  slot to the input it already has returns true.
+- `add(action, code, onConflict, scale)` gives the action one more binding, at the end of `bindings`. `scale` is 1 by
+  default; pass -1 for the opposite direction, such as a second "left" key of a sideways move. `onConflict` is as for
+  `rebind`, but `"swap"` has no old input to give and acts as `"unbind"`. An input the action already has is refused
+  (false) whatever `onConflict` is.
+- `remove(action, slot)` takes that binding away; the slots after it move up by one. An action can end up without any
+  binding. It returns false when there is no such slot. `add` and `remove` are kept for the next run, like `rebind`.
 - `reset(action)` and `resetAll()` give the project's bindings back.
 
 Kotlin, with a button named `RebindJump`:
@@ -603,6 +614,13 @@ export function onCreate(ctx: any) {
     if (pressed) ctx.controls.rebind("jump", pressed.code, "swap");
   });
 }
+```
+
+A second key for "left", and the first binding taken away (the calls are the same in the three languages):
+
+```lua
+ctx.controls.add("cb.steer", "key.j", "reject", -1)
+ctx.controls.remove("cb.steer", 0)
 ```
 
 ## Replays and videos (SCR-67)
@@ -1074,7 +1092,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | Member | Signature | Description |
 |--------|-----------|-------------|
 | `achievements` | `val achievements: ScriptAchievements` | The game's achievements: report, unlock, progress, isUnlocked, onUnlocked. |
-| `controls` | `val controls: ScriptControls` | The actions and their bindings, for players to rebind: actions, listen, conflicts, rebind, reset. |
+| `controls` | `val controls: ScriptControls` | The actions and their bindings, for players to rebind: actions, listen, conflicts, rebind, add, remove, reset. |
 | `currency` | `val currency: ScriptCurrency` | The player's wallet: balance, add, spend, canAfford, onChanged. |
 | `entity` | `val entity: ScriptEntity` | The entity this script is attached to. |
 | `events` | `val events: ScriptEvents` | String-keyed event bus shared by all scripts. |
@@ -1237,11 +1255,13 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 |--------|-----------|-------------|
 | `action` | `fun action(id: String): ScriptControl?` | The action with that id; null when there is none. |
 | `actions` | `val actions: List<ScriptControl>` | Every action, the engine's and the project's, with its current bindings. |
+| `add` | `fun add(action: String, binding: String, onConflict: String, scale: Float): Boolean` | Gives the action one more binding, kept for the next run. scale -1 is the opposite direction. False when refused, as an input the action already has always is. |
 | `cancel` | `fun cancel(): Unit` | Stops waiting for a press. |
 | `conflicts` | `fun conflicts(action: String, binding: String): List<String>` | The other actions of the same context that use the binding. |
 | `listen` | `fun listen(device: String, timeout: Float, onDone: (ScriptBinding?) -> Unit): Boolean` | Gives the next press on the device (any, keyboard or gamepad) to onDone; it triggers nothing else. Escape, gamepad Start, cancel and the timeout (seconds, 0: none) give null. |
 | `listening` | `val listening: Boolean` | True while a script waits for a press. |
-| `rebind` | `fun rebind(action: String, binding: String, onConflict: String, slot: Int): Boolean` | Binds the action to a binding code, in place of its binding on the same device or of the slot (0-based). onConflict: reject, swap, unbind or share. Kept for the next run; false when refused. |
+| `rebind` | `fun rebind(action: String, binding: String, onConflict: String, slot: Int): Boolean` | Binds the action to a binding code, in place of its binding on the same device or of the slot (0-based). onConflict: reject, swap, unbind or share. Kept for the next run; false when refused. An input the action has in another slot is refused, except with swap: the two slots trade. |
+| `remove` | `fun remove(action: String, slot: Int): Boolean` | Takes the binding of the slot (0-based) from the action, kept for the next run; false when there is none. |
 | `reset` | `fun reset(action: String): Boolean` | Gives the action the project's bindings back; false for an unknown action. |
 | `resetAll` | `fun resetAll(): Unit` | Gives every action the project's bindings back. |
 

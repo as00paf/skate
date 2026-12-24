@@ -482,7 +482,8 @@ internal object Docs {
             "Calls the handler with the stat and its old and new values whenever one changes, before a script " +
             "update; removed with the script.",
         "ScriptContext.controls" to
-            "The actions and their bindings, for players to rebind: actions, listen, conflicts, rebind, reset.",
+            "The actions and their bindings, for players to rebind: actions, listen, conflicts, rebind, add, " +
+            "remove, reset.",
         "ScriptControls.actions" to "Every action, the engine's and the project's, with its current bindings.",
         "ScriptControls.action" to "The action with that id; null when there is none.",
         "ScriptControls.listening" to "True while a script waits for a press.",
@@ -493,7 +494,13 @@ internal object Docs {
         "ScriptControls.conflicts" to "The other actions of the same context that use the binding.",
         "ScriptControls.rebind" to
             "Binds the action to a binding code, in place of its binding on the same device or of the " +
-            "slot (0-based). onConflict: reject, swap, unbind or share. Kept for the next run; false when refused.",
+            "slot (0-based). onConflict: reject, swap, unbind or share. Kept for the next run; false when refused. " +
+            "An input the action has in another slot is refused, except with swap: the two slots trade.",
+        "ScriptControls.add" to
+            "Gives the action one more binding, kept for the next run. scale -1 is the opposite direction. False " +
+            "when refused, as an input the action already has always is.",
+        "ScriptControls.remove" to
+            "Takes the binding of the slot (0-based) from the action, kept for the next run; false when there is none.",
         "ScriptControls.reset" to "Gives the action the project's bindings back; false for an unknown action.",
         "ScriptControls.resetAll" to "Gives every action the project's bindings back.",
         "ScriptControl.id" to "The action id.",

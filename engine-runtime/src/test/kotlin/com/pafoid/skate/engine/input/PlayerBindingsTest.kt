@@ -110,11 +110,52 @@ class PlayerBindingsTest {
         assertEquals(ActionBinding.Key(Keys.D), map.bindings(CharacterActions.MOVE_X).first())
 
         val pushedLeft = ActionBinding.GamepadAxis(GamepadConstants.AXIS_RIGHT_X, -1f)
-        val stick = PlayerBindings.adapted(pushedLeft, ActionBinding.GamepadAxis(0), analog = true)
+        val stick = pushedLeft.inPlaceOf(ActionBinding.GamepadAxis(0), analog = true)
         assertEquals(1f, stick.scale, "a whole stick for a whole stick, not inverted")
-        assertEquals(-1f, PlayerBindings.adapted(pushedLeft, ActionBinding.GamepadAxis(1), analog = false).scale)
-        assertEquals(-1f, PlayerBindings.adapted(pushedLeft, ActionBinding.GamepadButton(0), analog = false).scale)
-        assertEquals(1f, PlayerBindings.adapted(pushedLeft, ActionBinding.Key(Keys.A, -1f), analog = true).scale)
-        assertEquals(1f, PlayerBindings.adapted(ActionBinding.GamepadButton(0), pushedLeft, analog = false).scale)
+        assertEquals(-1f, pushedLeft.inPlaceOf(ActionBinding.GamepadAxis(1), analog = false).scale)
+        assertEquals(-1f, pushedLeft.inPlaceOf(ActionBinding.GamepadButton(0), analog = false).scale)
+        assertEquals(1f, pushedLeft.inPlaceOf(ActionBinding.Key(Keys.A, -1f), analog = true).scale)
+        assertEquals(1f, ActionBinding.GamepadButton(0).inPlaceOf(pushedLeft, analog = false).scale)
+    }
+
+    private val steer = ActionDefinition(
+        "steer", InputContext.GAMEPLAY, "Test", kind = ActionKind.AXIS,
+        defaults = listOf(
+            ActionBinding.Key(Keys.D), ActionBinding.Key(Keys.A, -1f), ActionBinding.Key(Keys.RIGHT),
+            ActionBinding.Key(Keys.LEFT, -1f), ActionBinding.GamepadAxis(GamepadConstants.AXIS_LEFT_X),
+        ),
+    )
+
+    @Test
+    fun Player_AnInputTheActionHasInAnotherSlot_IsRefused_AndNoSlotIsLost() {
+        map.define(steer)
+        val refusing = ConflictResolution.entries - ConflictResolution.SWAP
+        refusing.forEach { how ->
+            val result = player.rebind("steer", ActionBinding.Key(Keys.D), 1, how)
+            assertEquals(steer.defaults, map.bindings("steer"), "$how")
+            assertEquals(listOf("steer"), assertIs<RebindResult.Conflict>(result).conflicts.map { it.actionId })
+        }
+        assertTrue(store.saved.isEmpty())
+        assertIs<RebindResult.Success>(player.rebind("steer", ActionBinding.Key(Keys.D), 0, ConflictResolution.REJECT))
+    }
+
+    @Test
+    fun Player_SwapInsideAnAction_TradesTheTwoSlots_AndKeepsTheirDirections() {
+        map.define(steer)
+        assertIs<RebindResult.Success>(player.rebind("steer", ActionBinding.Key(Keys.D), 1, ConflictResolution.SWAP))
+        assertEquals(
+            listOf(ActionBinding.Key(Keys.A), ActionBinding.Key(Keys.D, -1f)) + steer.defaults.drop(2),
+            map.bindings("steer"),
+        )
+    }
+
+    @Test
+    fun Player_SwapWithAnotherAction_KeepsItsSlotsAndDirections() {
+        map.define(steer)
+        rebind("jump", ActionBinding.Key(Keys.A), ConflictResolution.SWAP)
+        assertEquals(
+            steer.defaults.toMutableList().also { it[1] = ActionBinding.Key(Keys.SPACE, -1f) },
+            map.bindings("steer"),
+        )
     }
 }
