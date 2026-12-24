@@ -1,6 +1,6 @@
 id: PHY-97
 title: Racing template uses the chase camera's speed view, corner look and distance limit
-status: doing
+status: done
 priority: P2
 assignee: skate-samples
 deps: GPL-122, GPL-123
