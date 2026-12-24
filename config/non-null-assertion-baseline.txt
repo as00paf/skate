@@ -43,9 +43,6 @@ src/test/kotlin/com/pafoid/skate/editor/vcs/BranchModelsTest.kt 2
 src/test/kotlin/com/pafoid/skate/editor/vcs/VcsSettingsTest.kt 1
 src/test/kotlin/com/pafoid/skate/engine/environment/WindSettingsTest.kt 1
 src/test/kotlin/com/pafoid/skate/engine/render/texture/SrgbShowcaseGpuTest.kt 1
-src/test/kotlin/com/pafoid/skate/templates/FpsArenaTemplateTest.kt 27
-src/test/kotlin/com/pafoid/skate/templates/RacingTemplateTest.kt 14
-src/test/kotlin/com/pafoid/skate/templates/showcase/FeatureShowcaseSmokeTest.kt 146
 tools/cli/src/test/kotlin/com/pafoid/skate/cli/AiUpdateCliTest.kt 4
 tools/cli/src/test/kotlin/com/pafoid/skate/cli/BigIslandSampleTest.kt 20
 tools/cli/src/test/kotlin/com/pafoid/skate/cli/CommandAliasesTest.kt 40
