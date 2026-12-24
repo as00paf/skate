@@ -33,6 +33,7 @@ import com.pafoid.skate.editor.commands.project.SetSceneTestFlagCommand
 import com.pafoid.skate.editor.commands.project.SetSteamSettingsCommand
 import com.pafoid.skate.editor.commands.project.TestScenes
 import com.pafoid.skate.editor.project.ProjectImages
+import com.pafoid.skate.editor.project.ProjectWizard
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.ecs.Scene
@@ -159,7 +160,7 @@ object ProjectSettingsOps {
     val setMetadata = object : Operation<Metadata>(
         "project.setMetadata", "Name, version and description of the project", OpKind.EDIT,
         listOf(
-            OpParam("name", OpParamType.STRING, required = false, doc = "Project name (not blank)"),
+            OpParam("name", OpParamType.STRING, required = false, doc = "Project name (a valid folder name)"),
             OpParam("version", OpParamType.STRING, required = false, doc = "Project version"),
             OpParam("description", OpParamType.STRING, required = false, doc = "Project description"),
         ),
@@ -167,10 +168,11 @@ object ProjectSettingsOps {
         override fun parse(args: OpArgs) = Metadata(args.optString("name"), args.optString("version"), args.optString("description"))
         override fun run(session: EditorSession, args: Metadata): OpResult {
             val project = session.project
-            if (args.name != null && args.name.isBlank()) throw OpFailure("'name' must not be blank")
+            val name = args.name?.takeIf { it != project.name }?.trim() ?: project.name
+            if (name != project.name) ProjectWizard.nameProblem(name)?.let { throw OpFailure(it) }
             val command = SetProjectMetadataCommand(
                 project,
-                args.name ?: project.name,
+                name,
                 args.version ?: project.version,
                 args.description ?: project.description,
             )
