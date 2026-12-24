@@ -1,7 +1,7 @@
 id: SMP-69
 title: FPS 105m: full arena
 status: todo
-priority: P2
+priority: P3
 assignee: 
 deps: GPL-127, GPL-128, AUD-42, GPL-129, GUI-66, GPL-130, EDT-289, ANI-82, SMP-68
 note: 
