@@ -1,6 +1,6 @@
 id: CLI-72
 title: project.export ignores unknown names in excludedScenes and exports those scenes
-status: doing
+status: done
 priority: P1
 assignee: skate-cli
 deps: 
