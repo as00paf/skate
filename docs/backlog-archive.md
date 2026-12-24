@@ -1003,6 +1003,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AST-116** `P1` A game whose name has a colon never saves and says nothing
   - Do: docs/audit/ux/qa-51/A3.md (agents/qa d43d1ce5b) A3-5. defaultSaveDirectory uses the project name as it is. Make the folder name valid (existing names keep their folder), and refuse such names in project.setMetadata as New Project does (NEEDS EDT/CLI if the check lives there). A failed save must be logged.
   - Done when: a game named 'Orange & Co: Rider' saves and loads.
+- [x] **AST-117** `P1` Exported games have no weapons, quests, skills, currencies or achievements
+  - Do: found by skate-scripting in GPL-133 (seen for weapons in an exported FPS arena), order confirmed in the code by the lead: ProjectRuntime.openPacked calls apply() before openPackedScene's initAssetsResolver(), so each Data/game.* file reads as missing. Open the pack before the data files are read, on desktop and Android. Add one test that opens a real pack holding all of them.
+  - Done when: an exported game and the Android player have the project's weapons, quests, skills, currencies, shops and achievements.
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -1324,6 +1327,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: EDT-292's finding, approved by the lead: nothing but one engine test uses it. Remove GameObject.layer, layerBit, LAYER_COUNT, ALL_LAYERS_MASK, the layerMask of component queries and the layer copy of ECS-89. Old scene files that hold a layer still load (unknown key ignored). Physics collision layers and terrain layers stay.
   - Done when: no reference is left; an old scene with a layer loads; guards green.
   - Deps: ECS-87
+- [x] **ECS-91** `P0` Saving a scene outside Scenes/ writes the wrong file and can overwrite another scene
+  - Do: found by skate-cli in CLI-72, confirmed in the code by the lead: SaveSceneCommand and SceneManager.saveScene write every scene to Scenes/<scene name>.scene, whatever file it was opened from. A listed scene in another folder (Extra/Race.scene, or one moved in the Asset Browser) is saved to the wrong file and overwrites Scenes/Race.scene when that exists. Save a scene to the file it was loaded from. Check autosave, Save As, rename, duplicate, the terrain and .nav files beside a scene, two open scenes with one name, and the CLI's save.
+  - Done when: a scene in any project folder saves to its own file by every way of saving, and no save writes over another scene's file.
 
 ## Physics — `PHY` (`skate-physics`)
 
@@ -2812,6 +2818,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **GPL-134** `P1` Skate: the board loses its speed at the foot of the kicker, and a walking skater stops halfway up
   - Do: measured by skate-physics (PHY-98, aff8289e0). Riding: 4.6 to 0.3 m/s at the ramp's foot, the same in the old editor build. Walking: stops halfway up at walking pace. A frictionless skater body fixed the walking in a trial, not the riding. Look at how the board follows the slope at the foot of a ramp.
   - Done when: at pushing speed the board rides up and off the kicker, keeping most of its speed, and the skater can walk over it; a Skate scenario checks both.
+- [x] **GPL-133** `P2` FPS arena: enemies attack while scripts still compile; a barrel's pieces are plain grey
+  - Do: seen by the integrator in the editor on PR #289 (2026-12-24). (1) On the first Play the enemies attack while the editor shows Compiling scripts; until arena.kts runs, the HUD stays at Health 100 and Time 0:00 and the player can be dead at 0:01. Check whether Play should hold the whole simulation until the scene's scripts are ready (then NEEDS SCR or EDT) rather than only this arena. (2) The exploded red and yellow barrel leaves pale grey pieces; crate pieces keep their wood.
+  - Done when: nothing hurts the player before the arena script runs, and barrel pieces have the barrel's colours.
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -4611,6 +4620,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **EDT-296** `P1` The export wizard leaves out unsaved scene changes and reports success
   - Do: docs/audit/ux/qa-51/A3.md (agents/qa d43d1ce5b) A3-2. ProjectLifecycle.startExport saves the project file but no scene.
   - Done when: an export holds what the editor shows, or asks before leaving changes out.
+- [x] **EDT-299** `P1` Closing with two unsaved scenes of one name lists only one of them
+  - Do: from ECS-91 (agents/assets e655fc307): UnsavedScenes in UnsavedAssets.kt uses scene:<name> as the id, so two unsaved scenes with one name count as one: the dialog lists one, Save all needs a second click, and Discard can still save the other. Use the scene's sourceFile path, or its name when it has none, and show the path when two names are the same.
+  - Done when: a test with two unsaved scenes of one name lists both, Save all saves both to their own files, and Discard writes neither.
+  - Deps: ECS-91, SCR-80
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -5294,6 +5307,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **TLG-179** `P3` build.sh compile also compiles the tools:cli and tools:mcp tests
   - Do: in round 69c compile passed while a tools:cli test did not compile; only check caught it.
   - Done when: compile fails on a tools test that does not compile.
+- [x] **TLG-180** `P1` A Vulkan GPU run after the same OpenGL run reports passed without running a test
+  - Do: from REN-137, observation 0279: Gradle does not count SKATE_RHI as an input of test/testGpu, so build.sh gpu --rhi vulkan after the same OpenGL run is up to date and nothing runs on Vulkan, yet the job says passed. Declare the test environment (SKATE_RHI, CI, SKATE_VK_VALIDATION) as inputs of every module's test tasks, and never report a job that ran 0 tests as passed: say that the result was reused, or fail. Check the build cache too, and gpu --affected's second job.
+  - Done when: the same class run on OpenGL and then on Vulkan executes twice, and a job that executed no test does not print passed.
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -5888,6 +5904,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: from REN-143: (1) measure WorldTextPass on a phone with 30 labels of 15 characters, in the style of CloudCostDeviceTest, budget 0.2 ms CPU and 0.3 ms GPU; (2) without EXT_depth_clamp the GL ES shadow fallback distorts the depth of very large casters, which seems to put them in their own shadow (read from the code and seen in a test picture, not confirmed): reproduce, then fix or hand to skate-render. The phone only when it is idle, unplugged and playing no audio.
   - Done when: the cost is in docs/testing with the device named, and a GL ES test shows a very large caster lit correctly or the finding is disproved.
   - Deps: REN-143
+- [x] **AND-44** `P3` Attach the saved settings before the first scene loads in the Android player
+  - Do: from GUI-69 (agents/gameui f6fe6810b, same fix in GameMain.kt): EngineGame.kt attaches the saved settings after openPacked, so first-scene scripts may read defaults. Attach them before openPacked too and keep the later attach.
+  - Done when: a script in the first scene reads the player's saved settings on Android.
 
 ## CLI & MCP — `CLI` (`skate-cli`)
 
@@ -6156,6 +6175,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **CLI-73** `P1` project.pack packs test scenes, and project.setLanguages takes any code
   - Do: from CLI-72: project.pack says it packs as an export does but includes the test scenes an export leaves out; project.setLanguages accepts a language code that does not exist.
   - Done when: project.pack and project.export hold the same scenes by default, and an invalid language code fails with its name.
+- [x] **CLI-74** `P1` batch --dry-run undoes files other programs wrote in the project folder
+  - Do: found by CrashBang! (CB-18): skate batch . x.jsonl --dry-run > .work/out.txt leaves out.txt empty, because the dry run restores the whole project folder. A file saved by the editor or another program during the dry run is probably lost the same way: confirm it first. Restore only what the batch itself changed, or run the dry run on a copy.
+  - Done when: a test shows a file written by another process during a dry run keeps its content, and the batch's own changes are still undone.
+  - Also (from CLI-73): project.setGameLanguage still accepts any code; apply the LanguageCodes check of project.setLanguages.
 
 ## Samples & templates — `SMP` (`skate-samples`)
 
