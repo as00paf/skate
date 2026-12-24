@@ -56,18 +56,64 @@ class VehicleDriveModelTest {
         assertEquals(-0.7f, step().steering, 1e-4f)
     }
 
+    private fun slide(degrees: Double, seconds: Float = 0.5f): VehicleControls {
+        motion.forwardSpeed = 20f
+        motion.slideAngle = Math.toRadians(degrees).toFloat()
+        return step((seconds / DT).toInt())
+    }
+
     @Test
     fun DriftHelp_TurnsIntoTheSlide_PastItsAngleOnly() {
-        motion.forwardSpeed = 20f
-        motion.slideAngle = Math.toRadians(7.0).toFloat()
-        assertEquals(0f, step().steering)
+        assertEquals(0f, slide(7.0).steering)
 
-        motion.slideAngle = Math.toRadians(28.0).toFloat()
-        assertEquals(0.5f * Math.toRadians(20.0).toFloat() / 0.5f, step().steering, 1e-3f)
-        motion.slideAngle = -motion.slideAngle
-        assertTrue(step().steering < 0f)
+        val wheels = slide(20.0).steering * motion.maxSteerAngle
+        assertTrue(wheels > motion.slideAngle, "the wheels point past the motion ($wheels), so the slide closes")
+        model.reset()
+        assertTrue(slide(-20.0).steering < 0f)
         config.driftHelp = 0f
         assertEquals(0f, step().steering)
+    }
+
+    @Test
+    fun HandBrake_TakesTheRearGrip_OnTheMoveOnly() {
+        input.handBrake = 1f
+        motion.forwardSpeed = 2f
+        assertEquals(1f, step().rearGrip)
+
+        motion.forwardSpeed = 20f
+        assertTrue(step().rearGrip < config.driftGrip)
+        config.driftGrip = 1f
+        assertEquals(1f, step(60).rearGrip)
+    }
+
+    @Test
+    fun Drift_LastsWhileThrottleAndSteeringHoldIt() {
+        fun gripAfterHandBrake(throttle: Float, steering: Float): Float {
+            model.reset()
+            input.throttle = 0f
+            input.steering = -1f
+            input.handBrake = 1f
+            slide(20.0)
+            input.throttle = throttle
+            input.steering = steering
+            input.handBrake = 0f
+            return slide(20.0).rearGrip
+        }
+
+        assertEquals(config.driftGrip, gripAfterHandBrake(1f, -1f), 1e-3f)
+        assertEquals(config.driftGrip, gripAfterHandBrake(1f, 1f), 1e-3f, "steering against it")
+        assertEquals(1f, gripAfterHandBrake(0f, -1f), 1e-3f, "off the throttle")
+        assertEquals(1f, gripAfterHandBrake(1f, 0f), 1e-3f, "steering centred")
+    }
+
+    @Test
+    fun Drift_WiderThanAsked_GetsItsGripBack() {
+        input.throttle = 1f
+        input.steering = -1f
+        input.handBrake = 1f
+        slide(20.0)
+
+        assertTrue(slide(45.0).rearGrip > 0.9f)
     }
 
     @Test

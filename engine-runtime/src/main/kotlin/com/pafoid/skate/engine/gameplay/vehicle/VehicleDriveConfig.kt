@@ -30,12 +30,25 @@ data class VehicleDriveConfig(
     /** Slip ratio the anti-lock brakes hold. */
     @field:Range(min = 0.01, max = 1.0, step = 0.01)
     var antiLockSlip: Float = 0.08f,
-    /** Turns the front wheels into a slide wider than [driftHelpAngle]. */
+    /** Steers by itself: straightens a slide wider than [driftHelpAngle], and holds a drift. */
     @field:Range(min = 0.0, max = 1.0, step = 0.01)
-    var driftHelp: Float = 0.5f,
+    var driftHelp: Float = 1f,
     /** Angle between the vehicle's heading and its motion where [driftHelp] starts, in degrees. */
     @field:Range(min = 0.0, max = 90.0, step = 0.5)
     var driftHelpAngle: Float = 8f,
+    /**
+     * Share of the sideways grip the rear tyres keep in a drift: more corners tighter, but over about 0.6 the slide
+     * closes by itself. The hand brake with steering starts a drift, and throttle with steering holds it; without
+     * either the vehicle straightens. 1 turns drifting off.
+     */
+    @field:Range(min = 0.1, max = 1.0, step = 0.01)
+    var driftGrip: Float = 0.5f,
+    /**
+     * Slide angle a drift holds at full steering, in degrees, at most a little over the largest steering angle.
+     * Steering against the drift slowly narrows it.
+     */
+    @field:Range(min = 10.0, max = 45.0, step = 0.5)
+    var driftAngle: Float = 31f,
     /** With every wheel off the ground: levels the vehicle, and the steering turns it. */
     @field:Range(min = 0.0, max = 1.0, step = 0.01)
     var airControl: Float = 0.5f,

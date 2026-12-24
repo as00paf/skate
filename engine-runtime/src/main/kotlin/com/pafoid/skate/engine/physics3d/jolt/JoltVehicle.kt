@@ -49,11 +49,14 @@ internal class JoltVehicle private constructor(
     private val scratchSurface = ContactSurface()
     private val rollingDrag = VehicleRollingDrag()
 
-    /** Set only with `surfaceGrip`: Jolt's own tyre limit otherwise, without a call back from its workers. */
-    private val tyres = if (settings.surfaceGrip) SurfaceTyres(wheels.size) else null
+    /**
+     * Set with `surfaceGrip` or once the rear tyres lose grip: Jolt's own tyre limit otherwise, without a call back
+     * from its workers.
+     */
+    private var tyres: ScaledTyres? = null
 
     init {
-        tyres?.let { controller.setTireMaxImpulseCallback(it) }
+        if (settings.surfaceGrip) scaledTyres()
     }
 
     var added = false
@@ -75,7 +78,17 @@ internal class JoltVehicle private constructor(
         controller.setRightInput(controls.steering)
         controller.setBrakeInput(controls.brake)
         controller.setHandBrakeInput(controls.handBrake)
+        if (tyres != null || controls.rearGrip < 1f) {
+            val sideGrip = scaledTyres().sideGrip
+            for (i in sideGrip.indices) sideGrip[i] = if (settings.wheels[i].steerable) 1f else controls.rearGrip
+        }
     }
+
+    private fun scaledTyres(): ScaledTyres =
+        tyres ?: ScaledTyres(wheels.size).also {
+            tyres = it
+            controller.setTireMaxImpulseCallback(it)
+        }
 
     /** [surfaces] and [handleOf] (a body id's handle) give each grounded wheel its `contactSurface`. */
     fun read(
@@ -129,7 +142,7 @@ internal class JoltVehicle private constructor(
 
     /** Takes the surface [read] found under wheel [index] for the next step. */
     private fun followSurface(index: Int, surface: String?, normal: Vector3f, groundVelocity: Vector3f) {
-        val tyres = tyres ?: return
+        val tyres = tyres?.takeIf { settings.surfaceGrip } ?: return
         val type = wheelSurfaceType(surface)
         tyres.grip[index] = type?.skateGrip ?: 1f
         rollingDrag.addWheel(normal, groundVelocity, type?.rollingResistance ?: 0f)
@@ -147,9 +160,13 @@ internal class JoltVehicle private constructor(
         tyres?.close()
     }
 
-    /** Jolt's tyre limits times each wheel's surface [grip]. Called on Jolt's workers, never while [grip] changes. */
-    private class SurfaceTyres(wheelCount: Int) : CustomTireMaxImpulseCallback() {
+    /**
+     * Jolt's tyre limits times each wheel's surface [grip], and its [sideGrip] sideways. Called on Jolt's workers,
+     * never while these change.
+     */
+    private class ScaledTyres(wheelCount: Int) : CustomTireMaxImpulseCallback() {
         val grip = FloatArray(wheelCount) { 1f }
+        val sideGrip = FloatArray(wheelCount) { 1f }
 
         override fun maxLongitudinalImpulse(
             wheel: Int,
@@ -169,7 +186,7 @@ internal class JoltVehicle private constructor(
             longitudinalSlip: Float,
             lateralSlip: Float,
             dt: Float,
-        ): Float = suspensionImpulse * lateralFriction * grip[wheel]
+        ): Float = suspensionImpulse * lateralFriction * grip[wheel] * sideGrip[wheel]
     }
 
     companion object {

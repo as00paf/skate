@@ -404,7 +404,7 @@ A car-racing time trial (TLG-57, TLG-13b) built by `RacingTemplate`: **Racing** 
 Controls (project actions in `Assets/Data/input.actions.json`, rebindable in Key Bindings):
 - `racing.drive`: W / S, Up / Down, right / left trigger. Back brakes while the car rolls forward, then reverses.
 - `racing.steer`: A / D, Left / Right, left stick.
-- `racing.handbrake`: Space, gamepad B. It locks the rear wheels for drifts and hairpins.
+- `racing.handbrake`: Space, gamepad B. With steering it starts a drift, which throttle and steering hold at about 30°; centring the steering or lifting the throttle ends it (GPL-122).
 - `racing.reset`: R, gamepad Y.
 
 Rules (the script):

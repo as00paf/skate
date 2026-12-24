@@ -7,12 +7,16 @@ class VehicleControls {
     var brake = 0f
     var handBrake = 0f
 
+    /** Share of their sideways grip the wheels that do not steer keep; under 1 the back of the vehicle slides out. */
+    var rearGrip = 1f
+
     /** Takes [vehicle]'s inputs, clamped to their ranges. */
     fun set(vehicle: VehicleComponent): VehicleControls {
         throttle = vehicle.throttle.coerceIn(-1f, 1f)
         steering = vehicle.steering.coerceIn(-1f, 1f)
         brake = vehicle.brake.coerceIn(0f, 1f)
         handBrake = vehicle.handBrake.coerceIn(0f, 1f)
+        rearGrip = 1f
         return this
     }
 }

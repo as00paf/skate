@@ -14,12 +14,14 @@ import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.terrain.surface.SurfaceType
 import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
+import org.joml.Quaternionf
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
 import kotlin.math.abs
+import kotlin.math.atan2
 
 class RacingCarFiguresTest {
 
@@ -137,6 +139,68 @@ class RacingCarFiguresTest {
             }
         }
         assertTrue(gravel < 0.5f * asphalt, "$backend: $gravel m on gravel, $asphalt m on asphalt")
+    }
+
+    private fun RacingDrive.drift(side: Float): Float {
+        val velocity = requireNotNull(body.rawBody).getRotation(Quaternionf()).transformInverse(body.linearVelocity)
+        return Math.toDegrees(atan2(side * velocity.x, velocity.z).toDouble()).toFloat()
+    }
+
+    @ParameterizedTest
+    @EnumSource(PhysicsBackend::class, names = ["BULLET", "JOLT"])
+    fun `half a second of hand brake at 80 starts a drift that countersteer holds and release ends`(
+        backend: PhysicsBackend,
+    ) {
+        for (side in listOf(-1f, 1f)) drive(backend).use { car ->
+            val case = "$backend, turning $side"
+            car.rollAt(80f)
+            car.vehicle.steering = side
+            car.vehicle.handBrake = 1f
+            car.until(0.5f) { false }
+            car.vehicle.handBrake = 0f
+            car.vehicle.throttle = 1f
+            car.vehicle.steering = -side
+            assertTrue(car.until(0.5f) { car.drift(side) >= 20f } < 0.4f, "$case: slides ${car.drift(side)} degrees")
+            car.until(1.5f) {
+                assertTrue(car.drift(side) in 20f..40f, "$case: slides ${car.drift(side)} degrees under countersteer")
+                false
+            }
+            car.vehicle.throttle = 0f
+            car.vehicle.steering = 0f
+            car.until(1f) { false }
+            car.until(2f) {
+                assertTrue(abs(car.drift(side)) < 5f, "$case: slides ${car.drift(side)} degrees after the release")
+                false
+            }
+        }
+    }
+
+    @ParameterizedTest
+    @EnumSource(PhysicsBackend::class, names = ["BULLET", "JOLT"])
+    fun `a drift at hairpin speed turns the car by 45 degrees or more in under 2 s`(backend: PhysicsBackend) =
+        drive(backend).use { car ->
+            car.rollAt(50f)
+            car.vehicle.steering = 1f
+            car.vehicle.handBrake = 1f
+            car.until(0.5f) { false }
+            car.vehicle.handBrake = 0f
+            car.vehicle.throttle = 1f
+            val before = car.body.linearVelocity
+            car.until(1.7f) { false }
+            val turned = Math.toDegrees(before.angle(car.body.linearVelocity).toDouble()).toFloat()
+            assertTrue(turned > 45f, "$backend: turned $turned degrees")
+            assertTrue(car.drift(1f) > 15f, "$backend: slides ${car.drift(1f)} degrees")
+        }
+
+    @ParameterizedTest
+    @EnumSource(PhysicsBackend::class, names = ["BULLET", "JOLT"])
+    fun `lifting off in a fast corner does not spin the car`(backend: PhysicsBackend) = drive(backend).use { car ->
+        car.rollAt(120f)
+        car.vehicle.steering = 1f
+        car.until(2f) {
+            assertTrue(abs(car.drift(1f)) < 15f, "$backend: slides ${car.drift(1f)} degrees")
+            false
+        }
     }
 
     private companion object {
