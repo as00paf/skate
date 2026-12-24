@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.project
 
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.render.rhi.GraphicsBackend
+import com.pafoid.skate.engine.utils.isValidFolderName
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.ProjectTemplate
 import com.pafoid.skate.templates.SkateGameTemplate
@@ -88,10 +89,7 @@ class ProjectWizard {
 
     fun isSplashValid(): Boolean = NewProjectSettings.isValidSplash(splashImage)
 
-    fun isProjectNameValid(): Boolean {
-        if (projectName.isBlank()) return false
-        return !INVALID_NAME_CHARS.containsMatchIn(projectName)
-    }
+    fun isProjectNameValid(): Boolean = nameProblem(projectName) == null
 
     fun isProjectPathValid(): Boolean {
         if (projectPath.isBlank()) return false
@@ -125,6 +123,9 @@ class ProjectWizard {
             else -> "MyGame"
         }
 
+        fun nameProblem(name: String): String? =
+            if (isValidFolderName(name.trim())) null else "Invalid project name '$name' (not a valid folder name)"
+
         fun uniqueName(base: String, location: String): String {
             if (location.isBlank()) return base
             val folder = File(location)
@@ -132,5 +133,3 @@ class ProjectWizard {
         }
     }
 }
-
-private val INVALID_NAME_CHARS = Regex("[<>:\"/\\\\|?*]")

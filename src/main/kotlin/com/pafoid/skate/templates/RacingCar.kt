@@ -40,6 +40,6 @@ internal fun racingVehicle(): VehicleComponent = VehicleComponent(
         wheel.longitudinalFriction[0].y = 1.1f
         wheel.longitudinalFriction.forEach { it.y *= TYRE_PULL }
         wheel.lateralFriction.forEach { it.y *= TYRE_CORNERING }
-        wheel.maxBrakeTorque = if (i < FRONT_WHEELS) 1900f else 700f
+        wheel.maxBrakeTorque = if (i < FRONT_WHEELS) 2500f else 900f
     }
 }

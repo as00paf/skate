@@ -439,8 +439,10 @@ def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] 
     elif verb == "compile":
         lane, tasks = "unit", [f"{prefix}:compileKotlin", f"{prefix}:compileTestKotlin"]
         if not module and not root_only:
-            # TLG-112: the other projects' test sources too, once they hold tests (their main code compiles with root's)
-            tasks += [f"{p}:compileTestKotlin" for p, _ in TEST_PROJECTS if p and test_classes(worktree, p)]
+            # TLG-112, TLG-179: the other projects' test sources too, once they hold tests (this compiles their main code);
+            # not the online service, a standalone build no engine change can break
+            tasks += [f"{p}:compileTestKotlin" for p, _ in TEST_PROJECTS + PATTERN_PROJECTS
+                      if p and p != MODULES["services:online"] and test_classes(worktree, p)]
     elif verb == "clean":
         # Unqualified, like lint: a stale Kotlin cache is as often in engine-runtime as in root (TLG-174)
         lane, tasks = "unit", [f"{prefix}:clean" if module or root_only else "clean"]
@@ -4276,7 +4278,8 @@ USAGE = """usage: tools/herdr/build.sh <verb> [options]
       a fixed quick set, the @GpuTest classes changed since the merge base with BASE and, when shaders, render passes,
       the RHI or a backend changed, the full showcase comparisons on GL ES and Vulkan; else it says whether those are
       still due today. Classes with Vulkan tests run in a second job with --rhi vulkan (TLG-177). Prints each class with why it was picked; --list prints the selection and runs nothing
-  compile [--module M]                                                   compileKotlin compileTestKotlin
+  compile [--module M]                                                   compileKotlin compileTestKotlin,
+      without --module of every project with test sources (tools:cli and tools:mcp too, TLG-179; not services:online)
   clean   [--module M]                                                   clean every JVM module, or only M (after stale classes)
   gamejar [--rerun]                                                      (TLG-173) packs the Windows, Linux and macOS
       game jars and runs the tests tagged gamejar on them (:testGameJar): every service provider is in, each runs a

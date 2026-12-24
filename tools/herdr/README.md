@@ -217,7 +217,7 @@ tools/herdr/build.sh scenario <project> [Scenarios/x.scenario.json]...          
   out, so Gradle does not fail it for "no matching tests". A pattern that matches classes of `tools:cli`, `tools:mcp`
   or `services:online` runs there too (`test` only). A class that is not named after its file is found by its
   declaration. A pattern that matches no class in the modules the call runs, `--module` included, is refused (exit 2)
-  and names the modules that do hold it: beside a pattern that matches, Gradle would pass without running it. Unfiltered, `test`, `gpu` and `compile` cover root plus every project with test sources.
+  and names the modules that do hold it: beside a pattern that matches, Gradle would pass without running it. Unfiltered, `test`, `gpu` and `compile` cover root plus every project with test sources; `compile` also covers `:tools:cli` and `:tools:mcp` (TLG-179).
   `--module root|engine-runtime|engine-desktop` picks one project. While only root holds tests
   the request is exactly the pre-routing one (no `task_tests` field), so an older builder still takes it. The
   result counts every project's JUnit XML (`*/build/test-results`, `tools/*/build/test-results`).

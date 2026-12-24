@@ -46,8 +46,14 @@ class EditorSession(
 
     val missingReferences: List<String> get() = engine.assetsManager.missingReferences
 
-    fun scene(name: String): Scene =
-        scenes.firstOrNull { it.name == name } ?: throw OpFailure("Scene '$name' not found (open: ${scenes.joinToString { it.name }})")
+    fun scene(name: String): Scene {
+        val named = scenes.filter { it.name == name }
+        if (named.count { it.prefabSource == null } > 1) {
+            throw OpFailure("${named.size} open scenes are named '$name': give each scene of the project its own name")
+        }
+        return named.firstOrNull()
+            ?: throw OpFailure("Scene '$name' not found (open: ${scenes.joinToString { it.name }})")
+    }
 
     fun entity(scene: Scene, path: String): GameObject = path.split('/').fold(scene as GameObject) { node, name ->
         node.children.firstOrNull { it.name == name } ?: throw OpFailure("Entity '$path' not found in scene '${scene.name}'")

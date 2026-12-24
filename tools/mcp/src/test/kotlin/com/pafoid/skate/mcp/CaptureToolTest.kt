@@ -49,36 +49,43 @@ class CaptureToolTest {
         newSession = { emptyHeadlessEditorSession({ host }) { _, _ -> }.also { s -> s.videoEncoder = noFfmpeg } },
     )
 
-    private fun call(id: Int, tool: String, args: String): JsonObject =
-        Json.parseToJsonElement(server.handle("""{"jsonrpc":"2.0","id":$id,"method":"tools/call","params":{"name":"$tool","arguments":$args}}""")!!)
-            .jsonObject["result"]!!.jsonObject
+    private fun call(id: Int, tool: String, args: String): JsonObject {
+        val params = """{"name":"$tool","arguments":$args}"""
+        val response = server.handle("""{"jsonrpc":"2.0","id":$id,"method":"tools/call","params":$params}""")
+        return Json.parseToJsonElement(checkNotNull(response) { "No response to $tool" })
+            .jsonObject.getValue("result").jsonObject
+    }
+
+    private fun JsonObject.text(key: String): String = getValue(key).jsonPrimitive.content
 
     @Test
     fun SceneCapture_ReturnsThePngAsImageContent_NextToTheJson() {
         val dir = Files.createTempDirectory("skate-mcp-capture").toFile()
         try {
             val folder = dir.path.replace("\\", "\\\\")
-            assertEquals("false", call(1, "project_create", """{"name":"Shots","folder":"$folder","copyEngineDefaults":false}""")["isError"]!!.jsonPrimitive.content)
+            val project = """{"name":"Shots","folder":"$folder","copyEngineDefaults":false}"""
+            val created = call(1, "project_create", project)
+            assertEquals("false", created.text("isError"))
 
             val result = call(2, "scene_capture", """{"frames":1}""")
-            assertEquals("false", result["isError"]!!.jsonPrimitive.content, "$result")
-            val content = result["content"]!!.jsonArray.map { it.jsonObject }
-            assertEquals(listOf("text", "image"), content.map { it["type"]!!.jsonPrimitive.content })
-            assertTrue(content[0]["text"]!!.jsonPrimitive.content.contains("\"shots\""))
-            assertEquals("image/png", content[1]["mimeType"]!!.jsonPrimitive.content)
-            val png = Base64.getDecoder().decode(content[1]["data"]!!.jsonPrimitive.content)
+            assertEquals("false", result.text("isError"), "$result")
+            val content = result.getValue("content").jsonArray.map { it.jsonObject }
+            assertEquals(listOf("text", "image"), content.map { it.text("type") })
+            assertTrue(content[0].text("text").contains("\"shots\""))
+            assertEquals("image/png", content[1].text("mimeType"))
+            val png = Base64.getDecoder().decode(content[1].text("data"))
             val shot = File(dir, "Shots").walkTopDown().single { it.name == "frame-0001.png" }
             assertTrue(png.contentEquals(shot.readBytes()), "a small PNG is sent as it is")
 
             errors = listOf("boom")
             val failed = call(3, "scene_capture", "{}")
-            assertEquals("true", failed["isError"]!!.jsonPrimitive.content)
-            assertEquals(2, failed["content"]!!.jsonArray.size, "the image is still there")
+            assertEquals("true", failed.text("isError"))
+            assertEquals(2, failed.getValue("content").jsonArray.size, "the image is still there")
 
             errors = emptyList()
             frameSize = 1200 to 1000
             val big = call(4, "scene_capture", "{}")
-            val data = big["content"]!!.jsonArray[1].jsonObject["data"]!!.jsonPrimitive.content
+            val data = big.getValue("content").jsonArray[1].jsonObject.text("data")
             assertTrue(Base64.getDecoder().decode(data).size <= MAX_IMAGE_BYTES, "a large PNG is sent as a preview")
             call(5, "project_close", """{"discard":true}""")
         } finally {

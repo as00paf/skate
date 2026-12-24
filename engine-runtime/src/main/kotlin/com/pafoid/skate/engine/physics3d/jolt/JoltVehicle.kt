@@ -44,6 +44,10 @@ internal class JoltVehicle private constructor(
 
     /** Fetched once: each `getWheel` call makes a new counted reference to the constraint. */
     private val wheels: List<Wheel> = (0 until constraint.countWheels()).map { constraint.getWheel(it) }
+
+    /** Jolt reads the brake torque from here every step, so a changed one applies at once. */
+    private val brakes: List<WheelSettingsWv> = wheels.map { it.settings as WheelSettingsWv }
+    private val brakeShares = FloatArray(wheels.size) { 1f }
     private val tempR = RVec3()
     private val tempV = Vec3()
     private val scratchSurface = ContactSurface()
@@ -78,6 +82,12 @@ internal class JoltVehicle private constructor(
         controller.setRightInput(controls.steering)
         controller.setBrakeInput(controls.brake)
         controller.setHandBrakeInput(controls.handBrake)
+        for (i in brakeShares.indices) {
+            val share = controls.brakeShare(i)
+            if (share == brakeShares[i]) continue
+            brakeShares[i] = share
+            brakes[i].setMaxBrakeTorque(share * settings.wheels[i].maxBrakeTorque)
+        }
         if (tyres != null || controls.rearGrip < 1f) {
             val sideGrip = scaledTyres().sideGrip
             for (i in sideGrip.indices) sideGrip[i] = if (settings.wheels[i].steerable) 1f else controls.rearGrip

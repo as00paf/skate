@@ -5,7 +5,7 @@ import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.templates.FeatureShowcaseTemplate
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.ProjectCreator
@@ -25,10 +25,8 @@ import org.junit.jupiter.api.TestInstance
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
-/** scene.array, scene.dropToSurface, scene.alignAlongPath and entity.duplicate's step, on a headless session. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class PlacementOpsTest {
-    // Not @TempDir: copied engine assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir = createTempDirectory("skate-placement-ops").toFile()
     private val projectFile: File = run {
         val settings = NewProjectSettings(template = FeatureShowcaseTemplate.ID, copyEngineDefaults = false)
@@ -64,7 +62,7 @@ class PlacementOpsTest {
 
     private fun exists(path: String) = runCatching { entity(path) }.isSuccess
 
-    private fun at(path: String): Vector3f = Vector3f(entity(path).getComponent<Transform>()!!.translation)
+    private fun at(path: String): Vector3f = Vector3f(entity(path).requireComponent<Transform>().translation)
 
     private fun assertNear(expected: Vector3f, actual: Vector3f, what: String) =
         assertTrue(expected.distance(actual) < 1e-3f, "$what: expected $expected, was $actual")
@@ -80,7 +78,7 @@ class PlacementOpsTest {
         val args = """{"scene":"$main","entity":"Post","count":3,"offset":"2,0,0","rotation":"0,15,0"}"""
         assertEquals(listOf("Post (1)", "Post (2)", "Post (3)"), names(ok(PlacementOps.array, args), "copies"))
         assertNear(Vector3f(16f, 0f, 10f), at("Post (3)"), "third copy")
-        assertEquals(45f, entity("Post (3)").getComponent<Transform>()!!.rotation.y, 1e-3f)
+        assertEquals(45f, entity("Post (3)").requireComponent<Transform>().rotation.y, 1e-3f)
 
         assertTrue(session.undo())
         assertFalse(exists("Post (1)"))
@@ -127,7 +125,7 @@ class PlacementOpsTest {
         assertNear(Vector3f(0f, 0f, 50f), at("ConeA"), "first point")
         assertNear(Vector3f(5f, 0f, 50f), at("ConeB"), "middle")
         assertNear(Vector3f(10f, 0f, 50f), at("ConeC"), "last point")
-        assertEquals(90f, entity("ConeB").getComponent<Transform>()!!.rotation.y, 1e-3f)
+        assertEquals(90f, entity("ConeB").requireComponent<Transform>().rotation.y, 1e-3f)
 
         assertTrue(session.undo())
         assertNear(Vector3f(0f, 3f, 0f), at("ConeC"), "undo")
@@ -142,7 +140,7 @@ class PlacementOpsTest {
         create("Bench", "0,0,-30")
         ok(EntityOps.duplicate, """{"scene":"$main","entity":"Bench","offset":"0,0,3","rotation":"0,90,0"}""")
         assertNear(Vector3f(0f, 0f, -27f), at("Bench (Copy)"), "offset")
-        assertEquals(90f, entity("Bench (Copy)").getComponent<Transform>()!!.rotation.y, 1e-3f)
+        assertEquals(90f, entity("Bench (Copy)").requireComponent<Transform>().rotation.y, 1e-3f)
         assertTrue(session.undo())
         assertFalse(exists("Bench (Copy)"))
     }

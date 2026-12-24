@@ -98,7 +98,6 @@ not json""")
         assertEquals(listOf(0L, 40L, 200L), found.map { it.first })
 
         val out = File(dir, "seq-out")
-        // 10 fps over 200 ms: 0, 100, 200 ms show frames 0 (held), 40 and 200.
         assertEquals(3, PlayCaptures.writeSequence(found, 10, out))
         assertEquals(listOf("f0", "f40", "f200"), (0..2).map { File(out, PlayCaptures.SEQUENCE_PATTERN.format(it)).readText() })
         assertEquals(0, PlayCaptures.writeSequence(emptyList(), 10, File(dir, "none")))

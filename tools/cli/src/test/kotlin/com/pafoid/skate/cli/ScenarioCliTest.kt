@@ -28,7 +28,7 @@ class ScenarioCliTest {
         runCatching { dir.deleteRecursively() }
     }
 
-    private fun skate(vararg args: String): Int = runner.call(CliArguments.parse(args.toList()).operationCall()!!)
+    private fun skate(vararg args: String): Int = runner.call(CliArguments.parse(args.toList()).requiredOperation())
 
     private fun op(id: String, vararg args: Pair<String, Any>): String = buildJsonObject {
         put("op", id)
@@ -118,9 +118,9 @@ class ScenarioCliTest {
     fun Parse_Test() {
         val parsed = CliArguments.parse(listOf("test", "p", "a.scenario.json", "--windowed", "b.scenario.json"))
         assertEquals(CliCommand.Test("p", listOf("a.scenario.json", "b.scenario.json"), windowed = true), parsed)
-        assertEquals("scenario.run", CliArguments.parse(listOf("test", "p")).operationCall()!!.op)
+        assertEquals("scenario.run", CliArguments.parse(listOf("test", "p")).requiredOperation().op)
         val update = CliArguments.parse(listOf("test", "p", "--update-baselines"))
         assertEquals(CliCommand.Test("p", updateBaselines = true), update)
-        assertEquals("true", update.operationCall()!!.args["updateBaselines"].toString())
+        assertEquals("true", update.requiredOperation().args["updateBaselines"].toString())
     }
 }

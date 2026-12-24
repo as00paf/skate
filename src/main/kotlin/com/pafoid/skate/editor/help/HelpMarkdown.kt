@@ -26,13 +26,11 @@ sealed class LinkTarget {
     }
 }
 
-/** A block of an article. [line] is the 1-based source line it starts on. */
 sealed class Block {
     abstract val line: Int
 
     data class Heading(val level: Int, val inlines: List<Inline>, override val line: Int) : Block()
     data class Paragraph(val inlines: List<Inline>, override val line: Int) : Block()
-    /** [depth] 0 for a top-level item; [number] is set for ordered items. */
     data class ListItem(val depth: Int, val number: Int?, val inlines: List<Inline>, override val line: Int) : Block()
     data class Code(val text: String, override val line: Int) : Block()
     data class Quote(val inlines: List<Inline>, override val line: Int) : Block()
@@ -42,11 +40,6 @@ sealed class Block {
 private fun Regex.groupsIn(line: String): List<String> =
     checkNotNull(find(line)) { "no match in '$line'" }.groupValues
 
-/**
- * The Markdown subset of help articles: `#`–`###` headings, paragraphs and hard line breaks, ordered and unordered
- * (nested) lists, **bold**, *italic*, `inline code`, fenced code blocks, links to topics (`[Console](console.md)`) and
- * web pages, block quotes and horizontal rules.
- */
 object HelpMarkdown {
     private val HEADING = Regex("""^(#{1,6})\s+(.*?)\s*#*\s*$""")
     private val BULLET = Regex("""^(\s*)[-*+]\s+(.*)$""")
@@ -63,7 +56,6 @@ object HelpMarkdown {
         val listIndents = mutableListOf<Int>()
         var i = 0
 
-        // The open paragraph, list item or quote, whose continuation lines join it.
         var pending: Pending? = null
         fun flush() {
             pending?.let { blocks += it.toBlock() }
@@ -83,7 +75,6 @@ object HelpMarkdown {
                 }
                 raw.isBlank() -> {
                     flush()
-                    // A blank line ends a list unless the next line is still an item or an indented continuation.
                     val next = lines.getOrNull(i + 1)
                     if (next == null || !(BULLET.matches(next) || ORDERED.matches(next) || next.startsWith("  "))) listIndents.clear()
                 }
@@ -126,7 +117,6 @@ object HelpMarkdown {
         return blocks
     }
 
-    /** Lines joined into one block; a line ending in two spaces or `\` keeps a hard line break. */
     private sealed class Pending(val line: Int, first: String) {
         val lines = mutableListOf(first)
         fun add(text: String) { lines += text }
@@ -177,7 +167,7 @@ object HelpMarkdown {
                 val end = text.indexOf('`', i + 1)
                 if (end > i) { emit(); out += Inline.Code(text.substring(i + 1, end)); i = end + 1; continue }
             }
-            if (text.startsWith("![", i)) { buf.append("!["); i += 2; continue } // images stay text
+            if (text.startsWith("![", i)) { buf.append("!["); i += 2; continue }
             if (SCHEME_ONLY.matchesAt(text, i)) {
                 buf.append("http")
                 i += "http".length
@@ -209,11 +199,9 @@ object HelpMarkdown {
         return Triple(label, text.substring(close + 2, end), end + 1)
     }
 
-    /** `*` / `_` toggles emphasis when it opens before a non-space or closes after one. */
     private fun opens(text: String, i: Int, open: Boolean): Boolean =
         if (open) i > 0 && !text[i - 1].isWhitespace() else i + 1 < text.length && !text[i + 1].isWhitespace()
 
-    /** `_` only at a word's edge, so snake_case names stay intact. */
     private fun wordEdge(text: String, i: Int, open: Boolean): Boolean =
         if (open) i + 1 >= text.length || !text[i + 1].isLetterOrDigit() else i == 0 || !text[i - 1].isLetterOrDigit()
 
@@ -244,11 +232,6 @@ object HelpMarkdown {
     fun title(blocks: List<Block>): String? =
         blocks.firstOrNull { it is Block.Heading && it.level == 1 }?.let { plain((it as Block.Heading).inlines).trim() }
 
-    /**
-     * What would make the Help window show a broken article (used by `HelpArticleCoverageTest`): empty, no single
-     * leading `#` title, a heading deeper than `###`, an unclosed code fence, an empty link or a link to a topic not
-     * in [topics].
-     */
     fun problems(markdown: String, topics: Set<String>): List<String> {
         if (markdown.isBlank()) return listOf("empty article")
         val out = mutableListOf<String>()
