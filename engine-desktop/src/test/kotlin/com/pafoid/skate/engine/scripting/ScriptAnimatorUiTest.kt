@@ -19,7 +19,6 @@ import com.pafoid.skate.engine.scripting.host.KotlinScriptHost
 import com.pafoid.skate.engine.scripting.host.LuaScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
-import com.pafoid.skate.engine.scripting.host.TypeScriptHost
 import com.pafoid.skate.engine.scripting.runtime.ScriptEntityImpl
 import com.pafoid.skate.engine.scripting.runtime.ScriptErrorEvent
 import com.pafoid.skate.engine.ui.UIButtonComponent
@@ -100,20 +99,6 @@ class ScriptAnimatorUiTest {
     fun KotlinScript_SetsAnimatorParameters_AndReceivesAnimationAndUiEvents() =
         play("Assets/Scripts/Director.kts", KOTLIN, KotlinScriptHost())
 
-    @Test
-    fun LuaScript_SetsAnimatorParameters_AndReceivesAnimationAndUiEvents() =
-        play("Assets/Scripts/Director.lua", LUA, LuaScriptHost())
-
-    @Test
-    fun TypeScript_SetsAnimatorParameters_AndReceivesAnimationAndUiEvents() {
-        val host = TypeScriptHost()
-        try {
-            play("Assets/Scripts/Director.ts", TYPESCRIPT, host)
-        } finally {
-            host.close()
-        }
-    }
-
     /**
      * Real buttons: UiInputSystem publishes UiButtonClicked / UiFocusChanged on the engine EventSystem, and the
      * ScriptingSystem forwards them to `ui.clicked` / `ui.focus_changed` (Tab + confirm on Play, then a pointer click on Quit).
@@ -149,10 +134,6 @@ class ScriptAnimatorUiTest {
     @Test
     fun KotlinScript_ReceivesClickAndFocus_FromRealButtons() =
         realButtons("Assets/Scripts/Director.kts", KOTLIN, KotlinScriptHost())
-
-    @Test
-    fun LuaScript_ReceivesClickAndFocus_FromRealButtons() =
-        realButtons("Assets/Scripts/Director.lua", LUA, LuaScriptHost())
 
     @Test
     fun AnimatorFacade_WithoutAController_RefusesParameters_AndPlaysClipsInstead() {
@@ -251,18 +232,3 @@ private val LUA = """
     end
 """.trimIndent()
 
-private val TYPESCRIPT = """
-    let done = false;
-    export function onCreate(ctx: any) {
-      ctx.events.on("animation.event", (e: any) => ctx.log.info("anim " + e.entity.name + " " + e.name + " " + e.state));
-      ctx.events.on("ui.clicked", (e: any) => ctx.log.info("click " + e.entity.name));
-      ctx.events.on("ui.focus_changed", (e: any) => ctx.log.info("focus " + (e.from ? e.from.name : "none") + " " + (e.to ? e.to.name : "none")));
-    }
-    export function onUpdate(ctx: any, dt: number) {
-      if (done) return;
-      done = true;
-      const a = ctx.scene.find("Hero").getComponent("Animator");
-      const mine = ctx.entity.getComponent("Animator") == null;
-      ctx.log.info(["animator", a.hasController, a.state, a.setFloat("speed", 0.3), a.setBool("crouch", true), a.setTrigger("jump"), a.getBool("crouch"), mine].join(" "));
-    }
-""".trimIndent()

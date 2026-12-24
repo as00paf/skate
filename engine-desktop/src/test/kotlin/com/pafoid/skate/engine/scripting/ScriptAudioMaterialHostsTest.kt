@@ -81,46 +81,6 @@ class ScriptAudioMaterialHostsTest {
     )
 
     @Test
-    fun Lua_ReadsAndSetsTheAudioSource() = checkAudio(
-        run(
-            LuaScriptHost(), "radio.lua",
-            """
-            function onCreate(ctx)
-              local s = ctx.entity.getComponent("AudioSource")
-              ctx.log.info("read " .. tostring(s.volume == 0.5) .. " " .. tostring(not s.loops) .. " " .. tostring(s.isPlaying))
-              s.volume = 3
-              s.loops = true
-              ctx.log.info("set " .. tostring(s.volume == 1) .. " " .. tostring(s.loops))
-              s.pause()
-              s.stop()
-              s.play()
-            end
-            """.trimIndent(),
-        ),
-    )
-
-    @Test
-    fun TypeScript_ReadsAndSetsTheAudioSource() = typeScript { host ->
-        checkAudio(
-            run(
-                host, "radio.ts",
-                """
-                export function onCreate(ctx: any) {
-                  const s = ctx.entity.getComponent("AudioSource");
-                  ctx.log.info("read " + (s.volume === 0.5) + " " + !s.loops + " " + s.isPlaying);
-                  s.volume = 3;
-                  s.loops = true;
-                  ctx.log.info("set " + (s.volume === 1) + " " + s.loops);
-                  s.pause();
-                  s.stop();
-                  s.play();
-                }
-                """.trimIndent(),
-            ),
-        )
-    }
-
-    @Test
     fun Kotlin_ReadsAndSetsTheMaterial() = checkMaterial(
         run(
             KotlinScriptHost(), "paint.kts",

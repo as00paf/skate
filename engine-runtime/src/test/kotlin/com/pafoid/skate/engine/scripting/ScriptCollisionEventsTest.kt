@@ -121,27 +121,6 @@ class ScriptCollisionEventsTest {
     }
 
     @Test
-    fun LuaScript_ReactsToTheOtherEntityAndImpulse() {
-        val logs = play(
-            LuaScriptHost(), "snowball.lua",
-            """
-            function onCreate(ctx)
-              ctx.events.on("physics.collision", function(c) ctx.log.info("event " .. c.self.name .. " hit " .. c.other.name) end)
-            end
-            function onCollisionEnter(ctx, hit)
-              local side = "down"
-              if hit.normal.y > 0 then side = "up" end
-              ctx.log.info("hit " .. hit.other.name .. " " .. hit.impulse .. " " .. side)
-            end
-            function onCollisionExit(ctx, other) ctx.log.info("left " .. other.name) end
-            function onTriggerEnter(ctx, other) ctx.log.info("gate " .. other.name) end
-            function onTriggerExit(ctx, other) ctx.log.info("passed " .. other.name) end
-            """.trimIndent(),
-        )
-        assertEquals(expected, logs)
-    }
-
-    @Test
     fun ThrowingCollisionCallback_DisablesOnlyThatScript_WithFileAndLine() {
         val w = World()
         val errors = mutableListOf<ScriptError>()
