@@ -2,10 +2,10 @@ package com.pafoid.skate.editor.gizmos
 
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.lighting.ModelBounds
+import com.pafoid.skate.engine.render.renderer.RenderTraversal
 import com.pafoid.skate.engine.utils.toRadiansF
 import org.joml.Vector3f
 import kotlin.math.atan
@@ -45,10 +45,9 @@ object ViewportFraming {
             if (!go.isEnabled || !go.isVisible) return
             val transform = go.getComponent<Transform>()
             transform?.let(updateWorld)
-            val model = go.getComponent<RenderComponent>()?.takeIf { it.enabled }?.model
-            if (model != null && transform != null) {
-                val bounds = ModelBounds.of(model)
-                if (bounds.radius > 0f) {
+            RenderTraversal.forEachMesh(go) { mesh ->
+                val bounds = mesh.model?.let(ModelBounds::of)
+                if (transform != null && bounds != null && bounds.radius > 0f) {
                     val center = Vector3f()
                     spheres += FrameBounds(center, bounds.toWorld(transform.worldMatrix, center))
                 }

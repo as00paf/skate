@@ -27,6 +27,11 @@ class ModelBounds(val center: Vector3f, val radius: Float) {
 
         fun of(model: `3dModel`): ModelBounds = cache.getOrPut(model) { compute(model.mesh.map { it.vertices }) }
 
+        /** For a [model] whose vertices changed in place. */
+        fun refresh(model: `3dModel`) {
+            cache[model] = compute(model.mesh.map { it.vertices })
+        }
+
         fun compute(vertexArrays: List<FloatArray>): ModelBounds {
             val min = Vector3f(Float.MAX_VALUE); val maxV = Vector3f(-Float.MAX_VALUE)
             var any = false

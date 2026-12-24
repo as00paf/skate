@@ -95,10 +95,9 @@ class GeometryPass(
         modelRenderer.parts.beginFrame()
         val instanced = if (instancing.enabled) instancedShader() else null
         RenderTraversal.forEachRendered(scene) { go ->
-            val renderComponent = go.getComponent<RenderComponent>()?.takeIf { it.enabled }
             val transform = go.getComponent<Transform>()?.takeIf { it.enabled }
             if (transform != null) {
-                if (renderComponent != null) queueMesh(go, renderComponent, transform)
+                RenderTraversal.forEachMesh(go) { queueMesh(go, it, transform) }
                 go.getComponent<SpriteRenderer>()
                     ?.let { if (it.enabled) renderables.add(Renderable2D(it, transform.worldMatrix)) }
             }

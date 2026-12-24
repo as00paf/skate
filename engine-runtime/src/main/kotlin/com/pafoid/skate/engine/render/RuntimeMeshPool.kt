@@ -43,7 +43,7 @@ class RuntimeMeshPool(
     private val free = HashMap<Long, ArrayList<Slot>>()
     private val live = IdentityHashMap<MeshPart, Slot>()
     private var layout: RhiVertexLayout? = null
-    private var scratch: ByteBuffer = ByteBuffer.allocateDirect(0)
+    private val scratch = IndexScratch()
     private var nextId = FIRST_ID
 
     /** Bytes held by free (pooled) slots. */
@@ -85,7 +85,7 @@ class RuntimeMeshPool(
         slot.uvs.update(0, uvs)
         val tangents = MeshTangents.compute(positions, normals, uvs, indices)
         slot.tangents.update(0, tangents)
-        slot.indices.update(0, bytesOf(indices))
+        slot.indices.update(0, scratch.bytesOf(indices))
         trianglesThisFrame += indices.size / 3
         val part = MeshPart(
             vaoId = nextId++, vertexCount = indices.size, vertices = positions, texCoords = uvs, normals = normals,
@@ -95,6 +95,21 @@ class RuntimeMeshPool(
         live[part] = slot
         return part
     }
+
+    /**
+     * Uploads the vertices, normals and tangents of [part] again after they changed in place. False when this pool does
+     * not hold it (any more).
+     */
+    fun update(part: MeshPart): Boolean {
+        val slot = live[part] ?: return false
+        slot.positions.update(0, part.vertices)
+        slot.normals.update(0, part.normals)
+        slot.tangents.update(0, part.tangents)
+        part.revision++
+        return true
+    }
+
+    fun isLive(part: MeshPart): Boolean = live.containsKey(part)
 
     /** Empty path: never saved. */
     fun model(parts: List<MeshPart>): `3dModel` = `3dModel`(path = "", mesh = parts)
@@ -142,15 +157,6 @@ class RuntimeMeshPool(
         return Slot(vertexCapacity, indexCapacity, positions, uvs, normals, tangents, colors, indices, input)
     }
 
-    private fun bytesOf(indices: IntArray): ByteBuffer {
-        val bytes = indices.size * 4
-        if (scratch.capacity() < bytes) scratch = ByteBuffer.allocateDirect(Integer.highestOneBit(bytes - 1) shl 1).order(ByteOrder.nativeOrder())
-        scratch.clear()
-        scratch.asIntBuffer().put(indices)
-        scratch.limit(bytes)
-        return scratch
-    }
-
     companion object {
         const val DEFAULT_FRAME_BUDGET = 8192
         const val DEFAULT_MAX_POOLED_BYTES = 16L * 1024 * 1024
@@ -181,5 +187,20 @@ class RuntimeMeshPool(
         }
 
         private fun key(vertices: Int, indices: Int): Long = (vertices.toLong() shl 32) or indices.toLong()
+    }
+}
+
+private class IndexScratch {
+    private var buffer: ByteBuffer = ByteBuffer.allocateDirect(0)
+
+    fun bytesOf(indices: IntArray): ByteBuffer {
+        val bytes = indices.size * 4
+        if (buffer.capacity() < bytes) {
+            buffer = ByteBuffer.allocateDirect(Integer.highestOneBit(bytes - 1) shl 1).order(ByteOrder.nativeOrder())
+        }
+        buffer.clear()
+        buffer.asIntBuffer().put(indices)
+        buffer.limit(bytes)
+        return buffer
     }
 }

@@ -67,13 +67,14 @@ class ShadowRenderer(
     /** Hidden or disabled subtrees are skipped ([RenderTraversal]). */
     fun collect(root: GameObject): List<ShadowCaster> {
         casters.clear()
-        RenderTraversal.forEachRendered(root) { go -> collectOne(go) }
+        RenderTraversal.forEachRendered(root) { go ->
+            RenderTraversal.forEachMesh(go) { if (it.castShadow) collectOne(go, it) }
+        }
         sources.forEach { it.collect(root) }
         return casters
     }
 
-    private fun collectOne(go: GameObject) {
-        val rc = go.getComponent<RenderComponent>()?.takeIf { it.enabled && it.castShadow } ?: return
+    private fun collectOne(go: GameObject, rc: RenderComponent) {
         val model = rc.model ?: return
         val transform = go.getComponent<Transform>()?.takeIf { it.enabled } ?: return
         val caster = if (casters.size < pool.size) pool[casters.size] else ShadowCaster().also { pool.add(it) }
@@ -131,10 +132,14 @@ class ShadowRenderer(
             h = ShadowSignature.mix(h, skeleton.paletteVersion)
         }
         val rc = c.renderComponent
-        if (model != null) for (part in model.mesh) {
-            if (!PartOverrides.isVisible(rc, part)) { h = ShadowSignature.mix(h, -1); continue }
+        for (part in model?.mesh.orEmpty()) {
+            if (!PartOverrides.isVisible(rc, part)) {
+                h = ShadowSignature.mix(h, -1)
+                continue
+            }
             val m = PartOverrides.materialOf(rc, part)
             h = ShadowSignature.mix(h, m.alphaMode.ordinal)
+            h = ShadowSignature.mix(h, part.revision)
             if (m.alphaMode != AlphaMode.MASK) continue
             h = ShadowSignature.mix(h, m.alphaCutoff)
             h = ShadowSignature.mix(h, m.baseColorTexture?.texId ?: 0)

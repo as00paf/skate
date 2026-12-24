@@ -118,7 +118,8 @@ class ModelRenderer(
         val input = part.input ?: return
         materialBinder.bind(material, sinkFor(shader))
         bindSurfaceTint(shader, material)
-        draw(part, input, shader, blended = material.alphaMode == AlphaMode.BLEND, doubleSided = material.doubleSided)
+        val unculled = material.doubleSided && !part.backFaces
+        draw(part, input, shader, blended = material.alphaMode == AlphaMode.BLEND, doubleSided = unculled)
     }
 
     /**

@@ -2458,6 +2458,7 @@ object FeatureShowcase {
                 .addComponent(CylinderCollider3D(1f, CYLINDER_MODEL_HEIGHT, axis = 1)))
             add(ShowcaseCloth.flagPole(assets, at("nature", ShowcaseCloth.FLAG_X, 0f, ShowcaseCloth.FLAG_Z)))
             add(ShowcaseCloth.capedFigure(prefabs, at("nature", ShowcaseCloth.FIGURE_X, 0f, ShowcaseCloth.FIGURE_Z)))
+            add(ShowcaseCloth.banner(at("nature", ShowcaseCloth.BANNER_X, 0f, ShowcaseCloth.BANNER_Z)))
         }
 
         private fun cityArea() {

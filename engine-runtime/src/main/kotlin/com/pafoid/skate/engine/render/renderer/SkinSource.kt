@@ -16,7 +16,7 @@ import com.pafoid.skate.engine.getComponent
 object SkinSource {
     /** Null when not skinned. */
     fun owner(go: GameObject, model: `3dModel`?): GameObject? {
-        if (go.getComponent<SkeletonComponent>() != null) return go
+        if (go.getComponent<SkeletonComponent>() != null) return go.takeUnless { isJointless(model) }
         if (model == null || !isSkinned(model)) return null
         var p = go.parent
         while (p != null) {
@@ -34,6 +34,10 @@ object SkinSource {
         if (owner == null || owner === go) return own
         return owner.getComponent<Transform>() ?: own
     }
+
+    /** A mesh made at runtime (a cloth sheet) on a skinned object: importers write joints even for rigid parts. */
+    private fun isJointless(model: `3dModel`?): Boolean =
+        model != null && model.mesh.isNotEmpty() && model.mesh.all { it.input != null && it.joints.isEmpty() }
 
     private fun isSkinned(model: `3dModel`): Boolean {
         for (part in model.mesh) if (part.isSkinned) return true

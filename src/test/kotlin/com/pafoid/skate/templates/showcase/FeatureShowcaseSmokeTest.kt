@@ -33,6 +33,7 @@ import com.pafoid.skate.engine.ecs.components.BoneAttachment
 import com.pafoid.skate.engine.ecs.components.CameraCycleComponent
 import com.pafoid.skate.engine.ecs.components.CameraFocusComponent
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
+import com.pafoid.skate.engine.ecs.components.ClothComponent
 import com.pafoid.skate.engine.ecs.components.CustomCollider3D
 import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.DestructionMode
@@ -1130,6 +1131,9 @@ open class FeatureShowcaseSmokeTest {
             assertNotNull(equip.cloth, "${item.second} is not cloth")
             assertTrue(File(project, equip.model).isFile, "${equip.model} missing from the project")
         }
+        val banner = obj(ShowcaseCloth.BANNER)
+        assertNotNull(banner.getComponent<ClothComponent>(), "the banner is not cloth")
+        assertNotNull(banner.getComponent<RenderComponent>()?.material, "the banner lost its material")
         val pole = obj(ShowcaseCloth.FLAG_POLE).getComponent<RenderComponent>()?.model?.path.orEmpty()
         assertTrue(File(pole).isFile, "the pole's model is not on disk: $pole")
     }

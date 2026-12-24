@@ -114,6 +114,7 @@ import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.platform.Platform
 import com.pafoid.skate.engine.platform.PlatformServices
 import com.pafoid.skate.engine.render.RenderResourcesFactory
+import com.pafoid.skate.engine.render.cloth.ClothSheetSystem
 import com.pafoid.skate.engine.render.renderer.Renderer
 import com.pafoid.skate.engine.render.renderer.SkinningUbo
 import com.pafoid.skate.engine.render.rhi.RhiDevice
@@ -818,6 +819,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
                     locale = { gameStrings.locale },
                 ),
             ).also { it.draws = draws },
+            ClothSheetSystem(),
             WorldTextSystem({ geometry.renderer2D.worldText }, gameStrings, fonts),
             TerrainStatsOverlaySystem(
                 drawList = { geometry.renderer2D.ui },
