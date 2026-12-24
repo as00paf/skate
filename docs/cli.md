@@ -88,7 +88,10 @@ the changed scenes and project file when it succeeds (`--dry-run` works on a tem
 the project instead and keeps only new captures and builds). Each option below is
 `--<option> <value>`; a `bool` option alone means `true`, a `json` option takes a JSON value. The result is
 printed as one JSON value, engine logs go to stderr. `skate batch` runs one `{"op": <id>, "args": {...}}`
-per line in one session.
+per line in one session, on a temporary copy of the project. When every line succeeds it brings
+its changes into the project; when one fails it changes nothing there but new captures, builds
+and cache entries. Files other programs save meanwhile are kept: if the batch changed one of
+them too, it saves nothing and names it.
 
 Kinds: `query` reads only; `edit` is an undoable editor command; `file` writes files and cannot be undone;
 `async` waits for a command that completes later. `needs display` marks a pixel operation (`scene.capture`): it

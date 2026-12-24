@@ -308,7 +308,9 @@ object ExportOps {
 
         override fun run(session: EditorSession, args: InstallAndroid): OpResult {
             val project = session.project
-            val apk = args.apk ?: defaultApk(project)
+            val apk = args.apk?.let { given ->
+                File(session.projectFile.parentFile, given.path).takeIf { !given.isAbsolute && it.isFile } ?: given
+            } ?: defaultApk(project)
             val sdkPath = args.androidSdkPath()
             val sdk = AndroidExport.sdkDir(sdkPath) ?: throw OpFailure("No Android SDK found in ${AndroidExport.sdkSearched(sdkPath)}")
             val output = try {
