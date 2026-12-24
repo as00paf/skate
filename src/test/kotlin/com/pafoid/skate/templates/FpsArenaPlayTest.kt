@@ -9,12 +9,14 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 import com.pafoid.skate.engine.ecs.components.AiComponent
+import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.HealthComponent
 import com.pafoid.skate.engine.ecs.components.RagdollComponent
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.events.AttackResolved
 import com.pafoid.skate.engine.gameplay.CharacterBodies
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
+import com.pafoid.skate.engine.physics3d.PhysicsHit
 import com.pafoid.skate.engine.requireComponent
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -54,7 +56,12 @@ class FpsArenaPlayTest {
 
     private class Result(val moved: Float, val blows: Int, val landed: Int, val bones: Int)
 
-    private fun playRusher(backend: PhysicsBackend, seconds: Int, edit: (Scene, GameObject) -> Unit): Result {
+    private fun playRusher(
+        backend: PhysicsBackend,
+        seconds: Int,
+        eachFrame: (PhysicsSystem, GameObject) -> Unit = { _, _ -> },
+        edit: (Scene, GameObject) -> Unit,
+    ): Result {
         val session = open(backend)
         val serializer = session.engine.serializer
         val scene = ScenePlaySnapshot.capture(session.scene(FpsArenaTemplate.SCENE_NAME), serializer).decode(serializer)
@@ -74,6 +81,9 @@ class FpsArenaPlayTest {
             ScenePlayer(1f / FRAMES_PER_SECOND).play(world, frames) { frame ->
                 val rusher = requireNotNull(host.engine.sceneManager.currentScene).named(name)
                 if (frame == SETTLED_FRAME) start.set(positionOf(rusher))
+                if (frame >= SETTLED_FRAME) {
+                    eachFrame(requireNotNull(host.engine.systemManager.getSystem<PhysicsSystem>()), rusher)
+                }
                 if (frame == frames) {
                     end.set(positionOf(rusher))
                     bones = rusher.requireComponent<RagdollComponent>().boneBodies.size
@@ -115,8 +125,28 @@ class FpsArenaPlayTest {
         assertTrue(result.moved < 0.05f, "moved ${result.moved} m in 3 s")
     }
 
+    @ParameterizedTest
+    @EnumSource(PhysicsBackend::class, names = ["BULLET", "JOLT"])
+    fun RayAtABoneOutsideTheCapsule_MeetsTheEnemy(backend: PhysicsBackend) {
+        val hits = ArrayList<PhysicsHit?>()
+        val aimAtLimbs = { physics: PhysicsSystem, rusher: GameObject ->
+            val at = positionOf(rusher)
+            val radius = rusher.requireComponent<CharacterBody3D>().radius
+            rusher.requireComponent<RagdollComponent>().boneBodies.values.map { it.getLocation(Vector3f()) }
+                .filter { hypot(it.x - at.x, it.z - at.z) > radius + CLEAR_OF_CAPSULE }
+                .mapTo(hits) { physics.queries.raycast(Vector3f(it).add(0f, 1f, 0f), it) }
+            Unit
+        }
+        playRusher(backend, seconds = 6, eachFrame = aimAtLimbs) { _, _ -> }
+        assertTrue(hits.isNotEmpty(), "a running or punching enemy reaches out of its capsule")
+        val others = hits.filter { it?.gameObject?.name != FpsArenaTemplate.enemyName(1, 0) }
+        assertEquals(emptyList<Any>(), others.map { "$it" }, "${hits.size} rays")
+        assertTrue(hits.any { it?.part != null }, "met by a bone")
+    }
+
     private companion object {
         const val FRAMES_PER_SECOND = 60
         const val SETTLED_FRAME = 60
+        const val CLEAR_OF_CAPSULE = 0.03f
     }
 }

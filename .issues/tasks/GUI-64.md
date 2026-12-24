@@ -1,6 +1,6 @@
 id: GUI-64
 title: Skills 97i: SkillTreeWidget and SkillBarWidget
-status: doing
+status: done
 priority: P2
 assignee: skate-gameui
 deps: GPL-119

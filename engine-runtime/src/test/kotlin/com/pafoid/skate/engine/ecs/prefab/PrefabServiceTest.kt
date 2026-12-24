@@ -92,6 +92,65 @@ class PrefabServiceTest {
     }
 
     @Test
+    fun Prefab_TagFollowsThePrefabUntilTheInstanceOverridesIt() {
+        val asset = service.createAsset("rail", source())
+        val inst = service.instantiate(asset)
+        val tagged = service.createAsset("rail", source().apply { tag = "Grindable" })
+        service.update(inst, tagged)
+        assertEquals("Grindable", inst.tag)
+
+        inst.tag = "Mine"
+        service.captureOverrides(inst, tagged)
+        service.update(inst, tagged)
+        assertEquals("Mine", inst.tag)
+
+        service.revertOverride(inst, PrefabOverrideKey.of("", PrefabOverrideKey.OBJECT, "tag"))
+        service.update(inst, tagged)
+        assertEquals("Grindable", inst.tag)
+    }
+
+    @Test
+    fun Prefab_LayerFollowsThePrefabUntilTheInstanceOverridesIt() {
+        val inst = service.instantiate(service.createAsset("rail", source()))
+        val layered = service.createAsset("rail", source().apply { layer = 3 })
+        service.update(inst, layered)
+        assertEquals(3, inst.layer)
+
+        inst.layer = 0
+        service.captureOverrides(inst, layered)
+        service.update(inst, layered)
+        assertEquals(0, inst.layer)
+
+        service.revertOverride(inst, PrefabOverrideKey.of("", PrefabOverrideKey.OBJECT, "layer"))
+        service.update(inst, layered)
+        assertEquals(3, inst.layer)
+
+        service.update(inst, service.createAsset("rail", source()))
+        assertEquals(0, inst.layer)
+    }
+
+    @Test
+    fun Prefab_EverySavedObjectFieldReachesTheInstance() {
+        val identityAndTree = setOf("guid", "isDead", "components", "children")
+        val changed = mapOf(
+            "name" to JsonPrimitive("Renamed"),
+            "isEnabled" to JsonPrimitive(false),
+            "isVisible" to JsonPrimitive(false),
+            "isLocked" to JsonPrimitive(true),
+            "tag" to JsonPrimitive("Grindable"),
+            "layer" to JsonPrimitive(3),
+        )
+        val asset = service.createAsset("rail", source())
+        assertEquals(asset.template.keys - identityAndTree, changed.keys, "a new saved field needs a value here")
+
+        val inst = service.instantiate(asset)
+        service.update(inst, PrefabAsset("rail", JsonObject(asset.template + changed)))
+
+        val encoded = Serializer().json.encodeToJsonElement(GameObject.serializer(), inst).jsonObject
+        assertEquals(changed, encoded.filterKeys { it in changed })
+    }
+
+    @Test
     fun Prefab_UpdateKeepsIdentityParentAndUid() {
         val asset = service.createAsset("rail", source())
         val parent = GameObject("root")

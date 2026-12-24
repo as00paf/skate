@@ -30,7 +30,11 @@ import java.io.File
 class TerrainGpuTest {
     private val passes = { pass: String -> pass == "GeometryPass" || pass == "ShadowPass" || pass == "TerrainPass" }
 
-    private fun Engine.view() = look(Vector3f(0f, 12f, 30f), Vector3f(0f, 4f, -40f))
+    private fun Engine.view() {
+        sceneManager.currentScene?.children?.filter { it.name == "Warehouse" || it.name == "Yard" }
+            ?.forEach { it.isEnabled = false }
+        look(Vector3f(0f, 12f, 30f), Vector3f(0f, 4f, -40f))
+    }
 
     private fun Engine.addTerrain() {
         val scene = sceneManager.currentScene!!

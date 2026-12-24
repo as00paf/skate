@@ -10,11 +10,14 @@ import com.pafoid.skate.engine.ecs.systems.findMountObject
 import com.pafoid.skate.engine.gameplay.MountRequest
 import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.render.particles.ParticleSimulator
+import com.pafoid.skate.engine.render.text.WorldTextComponent
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
 import com.pafoid.skate.engine.scripting.api.ScriptFollowCamera
 import com.pafoid.skate.engine.scripting.api.ScriptMountRider
 import com.pafoid.skate.engine.scripting.api.ScriptParticleEmitter
 import com.pafoid.skate.engine.scripting.api.ScriptRagdoll
+import com.pafoid.skate.engine.scripting.api.ScriptWorldText
+import org.joml.Vector4f
 
 /** Switches [RagdollComponent.state]; the physics and ragdoll systems carry it out on their next step. */
 internal class RagdollFacade(private val ragdoll: RagdollComponent) : ScriptRagdoll {
@@ -54,6 +57,17 @@ internal class ParticleEmitterFacade(private val emitter: ParticleEmitter) : Scr
         runtime.pendingBurst = (runtime.pendingBurst.toLong() + count).coerceAtMost(cap.toLong()).toInt()
         return true
     }
+}
+
+internal class WorldTextFacade(private val label: WorldTextComponent) : ScriptWorldText {
+    override var key: String by label::key
+    override var args: List<String>
+        get() = label.args
+        set(value) { label.args = value.toList() }
+    override var text: String by label::text
+    override var color: Vector4f
+        get() = Vector4f(label.color)
+        set(value) { label.color.set(value) }
 }
 
 internal class FollowCameraFacade(
