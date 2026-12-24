@@ -15,6 +15,9 @@ import com.pafoid.skate.templates.EmptyTemplate
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.ProjectCreator
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -109,6 +112,27 @@ class SceneFilesTest {
 
         assertTrue(extra.has("InExtra"))
         assertFalse(listed.has("InExtra"))
+    }
+
+    @Test
+    fun ACopyOfAProjectWithAbsoluteScenePaths_ChangesOnlyItsOwnFiles() {
+        val projectFile = session.projectFile
+        val scenes = JsonArray(listOf(listed, extra).map { JsonPrimitive(it.absolutePath) })
+        val stored = Json.parseToJsonElement(projectFile.readText()).jsonObject
+        val absolute = JsonObject(stored + mapOf("scenesPath" to scenes, "defaultScene" to scenes.first()))
+        projectFile.writeText(absolute.toString())
+        val before = listOf(listed.readText(), extra.readText())
+        val copyRoot = File(dir, "Copy").also { root.copyRecursively(it) }
+        val copy = headlessEditorSession(copyRoot)
+
+        ok(EntityOps.create, """{"scene":"Extra/Race.scene","name":"InCopy"}""", copy)
+        copy.saveNow()
+        ok(SceneOps.delete, """{"scene":"Scenes/Race.scene"}""", copy)
+        copy.close()
+
+        assertTrue(File(copyRoot, "Extra/Race.scene").has("InCopy"))
+        assertFalse(File(copyRoot, "Scenes/Race.scene").exists())
+        assertEquals(before, listOf(listed.readText(), extra.readText()))
     }
 
     private fun closeWithBothUnsaved(): CloseGuard {
