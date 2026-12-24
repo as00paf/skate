@@ -1,7 +1,7 @@
 id: SMP-63
 title: Racing 102b wiring: race.kts and the RacingTemplate car use the drive model
 status: doing
-priority: P2
+priority: P3
 assignee: skate-physics
 deps: GPL-121
 note: 

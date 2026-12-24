@@ -380,11 +380,11 @@ class SimplePhysics3D : IPhysics3D {
         val found = LinkedHashMap<GameObject, Vector3f>()
         fun test(b: SimpleBody) {
             if (b.isSkipped(excluded, layerMask)) return
-            val go = b.owner ?: return
+            val go = b.reportedObject ?: return
             val touches = b.staticSurface?.let { it.sphereContact(position, radius) != null }
                 ?: box?.let { it.sphereContact(b.position, b.radius) != null }
                 ?: (b.position.distance(position) <= radius + b.radius)
-            if (touches && go !in found) found[go] = Vector3f(b.position)
+            if (touches) ScenePhysicsQueries.addNearest(found, go, Vector3f(b.position), position)
         }
         movers.forEach(::test)
         grid.query(Vector3f(position).sub(radius, radius, radius), Vector3f(position).add(radius, radius, radius), ::test)
@@ -417,7 +417,8 @@ class SimplePhysics3D : IPhysics3D {
     private fun sweepBody(b: SimpleBody, radius: Float, from: Vector3f, dir: Vector3f, length: Float): PhysicsHit? {
         b.staticSurface?.let { box ->
             val hit = box.raycast(from, dir, length, radius) ?: return null
-            return PhysicsHit(b.owner, Vector3f(from).fma(hit.distance, dir), hit.normal, hit.distance / length)
+            val point = Vector3f(from).fma(hit.distance, dir)
+            return PhysicsHit(b.reportedObject, point, hit.normal, hit.distance / length, b.asPart)
         }
         val oc = Vector3f(from).sub(b.position)
         val r = b.radius + radius
@@ -427,7 +428,7 @@ class SimplePhysics3D : IPhysics3D {
         val t = -half - sqrt(disc)
         if (t < 0f || t > length) return null
         val point = Vector3f(from).fma(t, dir)
-        return PhysicsHit(b.owner, point, Vector3f(point).sub(b.position).normalize(), t / length)
+        return PhysicsHit(b.reportedObject, point, Vector3f(point).sub(b.position).normalize(), t / length, b.asPart)
     }
 
     override fun debugDraw(dt: Float) {}
@@ -456,6 +457,8 @@ class SimplePhysics3D : IPhysics3D {
 internal class SimpleBody(override val mass: Float, val radius: Float, private val surface: StaticSurface? = null) : IRigidBodyHandle {
     var owner: GameObject? = null
     var partOf: GameObject? = null
+    val reportedObject: GameObject? get() = owner ?: partOf
+    val asPart: SimpleBody? get() = takeIf { partOf != null }
     override var gravityScale = 1f
     var id = 0
     var queryStamp = 0
