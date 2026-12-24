@@ -137,6 +137,17 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `name` | `val name: String` | Its name for the player, in the current language. |
 | `scale` | `val scale: Float` | What it gives the action: 1, or -1 for the opposite direction. |
 
+## `ScriptClouds`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `applyPreset` | `fun applyPreset(preset: String): Boolean` | The clouds of CLEAR_DAY, CLOUDY, FOGGY, SUNSET or NO_FOG (no change), at once; false (warned) if unknown. |
+| `coverage` | `val coverage: Float` | How much of the sky is covered, 0 to 1; the value on the way during a transition. |
+| `density` | `val density: Float` | How thick the clouds are, 0 to 2; the value on the way during a transition. |
+| `transitionTo` | `fun transitionTo(preset: String, seconds: Float): Boolean` | Eases the clouds to a preset, or to a coverage and density, over seconds of game time; false (warned) for bad input. |
+| `transitionTo` | `fun transitionTo(coverage: Float, density: Float, seconds: Float): Boolean` | Eases the clouds to a preset, or to a coverage and density, over seconds of game time; false (warned) for bad input. |
+| `transitioning` | `val transitioning: Boolean` | True while a transitionTo is under way. |
+
 ## `ScriptCollision`
 
 | Member | Signature | Description |
@@ -572,6 +583,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
+| `clouds` | `val clouds: ScriptClouds?` | The scene's clouds, to change the weather; null when its root has no Cloud Layer. |
 | `destroy` | `fun destroy(entity: ScriptEntity): Boolean` | Removes the entity and its children at the end of this frame's script update; false when not in the scene. |
 | `find` | `fun find(name: String): ScriptEntity?` | First entity with the given name, or null. |
 | `findAll` | `fun findAll(name: String): List<ScriptEntity>` | All entities with the given name. |

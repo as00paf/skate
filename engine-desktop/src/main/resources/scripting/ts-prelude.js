@@ -433,8 +433,19 @@ globalThis.__skateHandler = function (name) {
         };
     }
 
+    function cloudsOf(c) {
+        return {
+            get coverage() { return c.getCoverage(); },
+            get density() { return c.getDensity(); },
+            get transitioning() { return c.getTransitioning(); },
+            applyPreset: (preset) => c.applyPreset(String(preset)),
+            // transitionTo(preset, seconds) or transitionTo(coverage, density, seconds)
+            transitionTo: (...args) => c.transitionTo(...args),
+        };
+    }
     function sceneOf(scene) {
         return {
+            get clouds() { const c = scene.getClouds(); return c ? cloudsOf(c) : null; },
             find(name) { const e = scene.find(name); return e ? entity(e) : null; },
             findAll(name) { return Array.from(scene.findAll(name)).map(entity); },
             destroy(target) { return target && target[host] ? scene.destroy(target[host]) : false; },

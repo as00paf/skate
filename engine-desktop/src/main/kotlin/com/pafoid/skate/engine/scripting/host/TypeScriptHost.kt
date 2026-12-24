@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptAnimationEvent
 import com.pafoid.skate.engine.scripting.api.ScriptAnimator
 import com.pafoid.skate.engine.scripting.api.ScriptAudioSource
 import com.pafoid.skate.engine.scripting.api.ScriptBinding
+import com.pafoid.skate.engine.scripting.api.ScriptClouds
 import com.pafoid.skate.engine.scripting.api.ScriptCollision
 import com.pafoid.skate.engine.scripting.api.ScriptContact
 import com.pafoid.skate.engine.scripting.api.ScriptContext
@@ -287,7 +288,7 @@ private fun buildHostAccess(): HostAccess {
         ScriptNetGame::class, ScriptAchievements::class, ScriptQuests::class, ScriptCurrency::class,
         ScriptShop::class, ScriptStats::class, ScriptStatModifier::class, ScriptStatChange::class,
         ScriptWeapons::class, ScriptWeaponAmmo::class, ScriptAudioSource::class, ScriptMaterial::class,
-        ScriptWorldText::class, ScriptSkills::class,
+        ScriptWorldText::class, ScriptSkills::class, ScriptClouds::class,
         ScriptControls::class, ScriptControl::class, ScriptBinding::class,
         ScriptReplay::class, ScriptReplayVideo::class,
     ).forEach { type ->

@@ -39,6 +39,7 @@ import com.pafoid.skate.engine.net.online.Online
 import com.pafoid.skate.engine.net.session.NetSession
 import com.pafoid.skate.engine.physics3d.BodyDescription
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
+import com.pafoid.skate.engine.render.clouds.CloudLayerComponent
 import com.pafoid.skate.engine.render.text.WorldTextComponent
 import com.pafoid.skate.engine.scripting.api.NoScriptAchievements
 import com.pafoid.skate.engine.scripting.api.NoScriptControls
@@ -58,6 +59,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptAchievements
 import com.pafoid.skate.engine.scripting.api.ScriptAi
 import com.pafoid.skate.engine.scripting.api.ScriptAnimator
 import com.pafoid.skate.engine.scripting.api.ScriptAudioSource
+import com.pafoid.skate.engine.scripting.api.ScriptClouds
 import com.pafoid.skate.engine.scripting.api.ScriptContext
 import com.pafoid.skate.engine.scripting.api.ScriptControls
 import com.pafoid.skate.engine.scripting.api.ScriptCurrency
@@ -582,6 +584,9 @@ class ScriptSceneImpl(
     private val warn: (String) -> Unit = {},
 ) : ScriptScene {
     override val name: String get() = switcher.currentName
+
+    override val clouds: ScriptClouds?
+        get() = root().getComponent<CloudLayerComponent>()?.let { CloudsFacade(it, warn) }
 
     override fun load(sceneName: String): Boolean = switcher.request(sceneName)
 
