@@ -110,26 +110,6 @@ class PrefabServiceTest {
     }
 
     @Test
-    fun Prefab_LayerFollowsThePrefabUntilTheInstanceOverridesIt() {
-        val inst = service.instantiate(service.createAsset("rail", source()))
-        val layered = service.createAsset("rail", source().apply { layer = 3 })
-        service.update(inst, layered)
-        assertEquals(3, inst.layer)
-
-        inst.layer = 0
-        service.captureOverrides(inst, layered)
-        service.update(inst, layered)
-        assertEquals(0, inst.layer)
-
-        service.revertOverride(inst, PrefabOverrideKey.of("", PrefabOverrideKey.OBJECT, "layer"))
-        service.update(inst, layered)
-        assertEquals(3, inst.layer)
-
-        service.update(inst, service.createAsset("rail", source()))
-        assertEquals(0, inst.layer)
-    }
-
-    @Test
     fun Prefab_EverySavedObjectFieldReachesTheInstance() {
         val identityAndTree = setOf("guid", "isDead", "components", "children")
         val changed = mapOf(
@@ -138,7 +118,6 @@ class PrefabServiceTest {
             "isVisible" to JsonPrimitive(false),
             "isLocked" to JsonPrimitive(true),
             "tag" to JsonPrimitive("Grindable"),
-            "layer" to JsonPrimitive(3),
         )
         val asset = service.createAsset("rail", source())
         assertEquals(asset.template.keys - identityAndTree, changed.keys, "a new saved field needs a value here")

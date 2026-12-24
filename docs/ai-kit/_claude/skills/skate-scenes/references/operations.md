@@ -231,7 +231,7 @@ Creates a UI element (and a canvas when the scene has none)
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--scene` | string | yes | Scene name |
-| `--kind` | string | yes | CANVAS, PANEL, TEXT, IMAGE, BUTTON, SLIDER, PROGRESS_BAR, LIST, TEXT_INPUT, MAP, MAP_MARKER, PAUSE_MENU, INVENTORY_SCREEN, CONTAINER_SCREEN |
+| `--kind` | string | yes | CANVAS, PANEL, TEXT, IMAGE, BUTTON, SLIDER, PROGRESS_BAR, LIST, TEXT_INPUT, MAP, MAP_MARKER, PAUSE_MENU, INVENTORY_SCREEN, CONTAINER_SCREEN, SKILL_TREE, SKILL_BAR |
 | `--parent` | entity | no | Parent UI object path |
 
 ### `entity.delete` (edit)
@@ -755,6 +755,61 @@ Replaces the game's shops with a whole set ({"shops": [...]}, as the .shops file
 ### `shop.list` (query)
 
 The game's shops with their entries: item, price, stock left and sell-back share
+
+## skills
+
+### `skills.define` (edit)
+
+Replaces the game's skill trees with a whole skill set ({"trees": [...], "skills": [...], "levels": {...}}, as the .skills file holds it) and writes the file; refused with the reasons when invalid; ranks of a removed skill are dropped and their points returned; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--set` | json | yes | The whole skill set |
+
+### `skills.grant` (edit)
+
+Gives a profile XP, points, or one rank of a skill for free and without its requirements; at least one of them; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--xp` | int | no | XP to add; it can pass several levels |
+| `--points` | int | no | Skill points to add |
+| `--skill` | string | no | Skill id that gets one free rank |
+| `--profile` | string | no | Whose progress, as a Skills component names it (default: player) |
+
+### `skills.list` (query)
+
+The game's skill trees and skills, with a profile's level, XP, points and ranks; 'refusal' says why the next rank cannot be unlocked (unknown|max_rank|excluded|locked_by_skill|level|quest|points) and is left out when it can
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--profile` | string | no | Whose progress, as a Skills component names it (default: player) |
+
+### `skills.refund` (edit)
+
+Takes back the last bought rank of a skill for the points it cost; refused for a granted rank and while another unlocked skill needs it; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--skill` | string | yes | Skill id, as skills.list shows it |
+| `--profile` | string | no | Whose progress, as a Skills component names it (default: player) |
+
+### `skills.reset` (edit)
+
+Clears a profile: its level, XP, points, ranks, slots and cooldowns; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--profile` | string | no | Whose progress, as a Skills component names it (default: player) |
+
+### `skills.unlock` (edit)
+
+Buys the next rank of a skill with a profile's points, under the rules of the game; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--skill` | string | yes | Skill id, as skills.list shows it |
+| `--profile` | string | no | Whose progress, as a Skills component names it (default: player) |
 
 ## stats
 

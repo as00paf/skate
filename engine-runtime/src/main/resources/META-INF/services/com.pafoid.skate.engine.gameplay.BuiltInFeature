@@ -1,4 +1,5 @@
 com.pafoid.skate.engine.gameplay.skate.player.SkateFeature
 com.pafoid.skate.engine.gameplay.replay.ReplayFeature
 com.pafoid.skate.engine.gameplay.skills.SkillsFeature
+com.pafoid.skate.engine.ui.skills.SkillUiFeature
 com.pafoid.skate.engine.gameplay.camera.FirstPersonFeature
