@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.scripting.host
 
 import com.pafoid.skate.engine.scripting.api.ScriptAudioSource
+import com.pafoid.skate.engine.scripting.api.ScriptClouds
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
 import com.pafoid.skate.engine.scripting.api.ScriptFollowCamera
 import com.pafoid.skate.engine.scripting.api.ScriptMountRider
@@ -14,8 +15,9 @@ import org.luaj.vm2.Varargs
 import org.luaj.vm2.lib.VarArgFunction
 
 /**
- * Lua tables of the ragdoll, particle emitter, audio source, follow camera and mount rider facades. Functions are
- * called with a dot (`ragdoll.goLimp()`); [toLua] and [fromLua] turn entities into the host's entity tables and back.
+ * Lua tables of the ragdoll, particle emitter, clouds, audio source, follow camera and mount rider facades. Functions
+ * are called with a dot (`ragdoll.goLimp()`); [toLua] and [fromLua] turn entities into the host's entity tables and
+ * back.
  */
 internal class LuaGameplayFacades(
     private val toLua: (ScriptEntity) -> LuaValue,
@@ -24,6 +26,7 @@ internal class LuaGameplayFacades(
     fun wrap(component: Any?): LuaValue? = when (component) {
         is ScriptRagdoll -> ragdoll(component)
         is ScriptParticleEmitter -> particles(component)
+        is ScriptClouds -> clouds(component)
         is ScriptAudioSource -> audioSource(component)
         is ScriptFollowCamera -> followCamera(component)
         is ScriptMountRider -> mountRider(component)
@@ -65,6 +68,30 @@ internal class LuaGameplayFacades(
                 "emissionRate" -> p.emissionRate = value.checkdouble().toFloat()
                 else -> super.set(key, value)
             }
+        }
+    }
+
+    private fun clouds(c: ScriptClouds): LuaTable = object : LuaTable() {
+        init {
+            fn("applyPreset") { a -> bool(c.applyPreset(a.checkjstring(1))) }
+            fn("transitionTo") { a ->
+                val first = a.arg(1)
+                val second = a.checkdouble(2).toFloat()
+                bool(
+                    if (first.type() == LuaValue.TSTRING) {
+                        c.transitionTo(first.tojstring(), second)
+                    } else {
+                        c.transitionTo(first.checkdouble().toFloat(), second, a.checkdouble(3).toFloat())
+                    },
+                )
+            }
+        }
+
+        override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
+            "coverage" -> num(c.coverage)
+            "density" -> num(c.density)
+            "transitioning" -> bool(c.transitioning)
+            else -> super.get(key)
         }
     }
 

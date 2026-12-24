@@ -33,6 +33,7 @@ ctx.reloadCount says how many times it happened. In the `.kts` file, the script 
 | Other entities | `ctx.scene.find("Name")`, `ctx.scene.findAll("Coin")`, `ctx.scene.destroy(e)` |
 | A component of an entity | `e.getComponent(ScriptRigidBody::class)` (also `ScriptVehicle`, `ScriptAudioSource`, `ScriptUiText`, `ScriptWorldText`, `ScriptMaterial`, `ScriptHealth`, `ScriptAi`, `ScriptNavAgent`); null when it has none. Lua and TypeScript ask by name, without `Script`: `e.getComponent("Material")` |
 | The chase camera | `ScriptFollowCamera` on the camera object: `yawOffset = 180f` looks back (0 puts it back), `speedFov` and `speedFovAt` widen the view with speed, `fov` sets the view and keeps the player's own choice in proportion, `lookAhead` turns into corners, `maxTrail` limits how far it falls behind, `shake(0.5f)` |
+| The weather | `ctx.scene.clouds?.transitionTo("CLOUDY", 20f)` eases the clouds to a preset (`CLEAR_DAY`, `CLOUDY`, `FOGGY`, `SUNSET`) in 20 seconds, `applyPreset` at once; null when the scene root has no Cloud Layer |
 | Player input | `ctx.input.action("game.move_x")` (-1 to 1), `ctx.input.isActionDown`, `ctx.input.wasActionPressed`; local multiplayer (one gamepad each, keyboard single-player only): `ctx.input.player(1).action(...)`, `.isConnected`, `ctx.input.playerCount` |
 | Physics queries | `ctx.physics.raycastHit(from, to)`, `ctx.physics.overlapBox(center, halfExtents)` (see `skate-physics`) |
 | Talk to other scripts | `ctx.events.emit("score.changed", 10)`, `ctx.events.on("score.changed") { payload -> }` |
@@ -40,7 +41,7 @@ ctx.reloadCount says how many times it happened. In the `.kts` file, the script 
 | Random numbers | `ctx.random.range(0f, 1f)`, `ctx.random.chance(0.25f)`; the same project seed gives the same game |
 | Skills, stats, quests | `ctx.skills.unlock("dash")`, `ctx.stats.get("mana")`, `ctx.quests.start("orbs")` (below) |
 | Saves | `ctx.saves.save("slot1")`, `ctx.saves.load("slot1")`, `ctx.saves.exists("slot1")` |
-| Change scene | `ctx.scene.load("Level2")` (the scene must be in the project) |
+| Change scene | `ctx.scene.load("Level2")` (the scene must be in the project); `ctx.scene.name` is the running one |
 | Online play, leaderboards | `ctx.net` (host, join, shared state, messages), `ctx.leaderboards` (submit, top): see `skate-online` |
 | Replays, highlight videos | `ctx.replay` (open, export, cancel; below) |
 | Inspector values | `ctx.properties["speed"]` (a string; declare it, below) |

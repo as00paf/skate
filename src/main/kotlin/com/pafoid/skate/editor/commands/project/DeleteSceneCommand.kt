@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.commands.project
 
+import com.pafoid.skate.editor.commands.DropsRedo
 import com.pafoid.skate.editor.commands.ExecuteOnlyCommand
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.engine.core.LoggerService
@@ -11,7 +12,7 @@ class DeleteSceneCommand(
     private val projectManager: ProjectManager,
     private val sceneManager: SceneManager,
     private val logger: LoggerService
-) : ExecuteOnlyCommand {
+) : ExecuteOnlyCommand, DropsRedo {
 
     override fun execute() {
         projectManager.currentProject?.let {

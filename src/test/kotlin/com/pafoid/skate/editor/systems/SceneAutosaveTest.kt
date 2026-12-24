@@ -261,6 +261,8 @@ class SceneAutosaveTest {
         assertEquals(1, rig.undo.getUndoCount())
         assertEquals(1, rig.undo.getRedoCount())
         assertEquals(listOf(scene.children[0]), scene.selectedGameObjects.toList())
+        rig.undo.redo()
+        assertEquals(2, value)
     }
 
     @Test

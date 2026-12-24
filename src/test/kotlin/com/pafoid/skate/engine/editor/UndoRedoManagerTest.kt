@@ -1,11 +1,14 @@
 package com.pafoid.skate.engine.editor
 
 import com.pafoid.skate.editor.commands.Command
+import com.pafoid.skate.editor.commands.DropsRedo
 import com.pafoid.skate.editor.commands.ExecuteOnlyCommand
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 
 class UndoRedoManagerTest {
     class MockCommand(
@@ -24,7 +27,10 @@ class UndoRedoManagerTest {
         override fun getTargetName(): String? = null
     }
 
-    class MockExecuteOnlyCommand(private val state: MutableList<String>, private val value: String) : ExecuteOnlyCommand {
+    open class MockExecuteOnlyCommand(
+        private val state: MutableList<String>,
+        private val value: String,
+    ) : ExecuteOnlyCommand {
         override fun execute() {
             state.add(value)
         }
@@ -33,6 +39,8 @@ class UndoRedoManagerTest {
         override fun getDisplayName(): String = "Mock Execute Only"
         override fun getTargetName(): String? = null
     }
+
+    class ReplacesTheScene(state: MutableList<String>) : MockExecuteOnlyCommand(state, "EXEC"), DropsRedo
 
     @Test
     fun UndoRedoManager_AppliedListenersSeeExecuteUndoAndRedo() {
@@ -78,8 +86,9 @@ class UndoRedoManagerTest {
         assertEquals(listOf("A", "B"), state)
     }
 
-    @Test
-    fun `execute only command is not tracked and clears redo history`() {
+    @ParameterizedTest
+    @ValueSource(booleans = [true, false])
+    fun AnExecuteOnlyCommand_IsNotTracked_AndClearsRedoOnlyWhenItSaysSo(drops: Boolean) {
         val manager = UndoRedoManager(mockk(relaxed = true), mockk(relaxed = true))
         val state = mutableListOf<String>()
         manager.executeCommand(MockCommand(state, "A"))
@@ -89,10 +98,10 @@ class UndoRedoManagerTest {
         assertEquals(1, manager.getUndoCount())
         assertEquals(1, manager.getRedoCount())
 
-        manager.executeCommand(MockExecuteOnlyCommand(state, "EXEC"))
+        manager.executeCommand(if (drops) ReplacesTheScene(state) else MockExecuteOnlyCommand(state, "EXEC"))
 
         assertEquals(listOf("A", "EXEC"), state)
         assertEquals(1, manager.getUndoCount())
-        assertEquals(0, manager.getRedoCount())
+        assertEquals(if (drops) 0 else 1, manager.getRedoCount())
     }
 }

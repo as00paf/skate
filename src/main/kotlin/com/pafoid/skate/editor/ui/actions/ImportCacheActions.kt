@@ -38,7 +38,7 @@ class ImportCacheActions(
         inBackground({ runCatching { import.forget(dir, file) } }) {
             val reloading = import.reload(session.engine.assetsManager, file)
             val key = if (reloading) "toast.reimport.reloading" else "toast.reimport.next_use"
-            session.toast(session.engine.stringManager.getString(key, file.name))
+            session.toast(session.engine.stringManager.getString(key, file.name), false)
         }
     }
 

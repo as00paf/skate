@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.commands.project
 
+import com.pafoid.skate.editor.commands.DropsRedo
 import com.pafoid.skate.editor.commands.ExecuteOnlyCommand
 import com.pafoid.skate.editor.commands.ReportsFailure
 import com.pafoid.skate.editor.systems.EditorSettingsManager
@@ -12,7 +13,7 @@ class LoadLastProjectCommand(
     private val settingsManager: EditorSettingsManager,
     private val prepared: PreparedProject? = null,
     private val projectFile: File? = null,
-) : ExecuteOnlyCommand, ReportsFailure {
+) : ExecuteOnlyCommand, DropsRedo, ReportsFailure {
     override val errorTitleKey = "error.open_project.title"
 
     private var executeSucceeded = false

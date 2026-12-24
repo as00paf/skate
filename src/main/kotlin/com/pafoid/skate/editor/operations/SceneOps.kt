@@ -13,10 +13,13 @@ import com.pafoid.skate.editor.commands.project.changeSceneList
 import com.pafoid.skate.editor.commands.project.sceneFileOf
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.utils.isValidFolderName
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.io.File
+
+fun isValidSceneName(name: String): Boolean = name.isNotBlank() && isValidFolderName("$name.scene")
 
 object SceneOps {
     private val sceneParam = OpParam("scene", OpParamType.STRING, required = true, doc = "Scene name")
@@ -172,7 +175,12 @@ object SceneOps {
     val all: List<Operation<*>> = listOf(create, rename, delete, saveAs, duplicateAsTest)
 
     private fun checkSceneName(name: String) {
-        if (name.isBlank() || name.any { it in "/\\:*?\"<>|" }) throw OpFailure("Invalid scene name '$name'")
+        if (!isValidSceneName(name)) {
+            throw OpFailure(
+                "Invalid scene name '$name': it must not be empty, contain < > : \" / \\ | ? * " +
+                    "or be a Windows device name such as CON",
+            )
+        }
     }
 
     private fun freeSceneName(scenesDir: File): String =

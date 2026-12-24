@@ -62,7 +62,7 @@ class ProjectOpenLoadingTest {
     init {
         UndoRedoManager(events, mockk(relaxed = true)).let { undo ->
             val session = com.pafoid.skate.editor.operations.EditorSession(engine, projects, undo)
-            session.toast = { message -> toasts += message }
+            session.toast = { message, _ -> toasts += message }
             ProjectLifecycle(engine, projects, settings, mockk(relaxed = true), loading, session = session)
                 .also { it.start() }
         }

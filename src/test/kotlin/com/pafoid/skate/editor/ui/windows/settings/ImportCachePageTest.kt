@@ -49,7 +49,7 @@ class ImportCachePageTest {
         }
         every { engine.assetsManager } returns assets
         every { engine.stringManager } returns keyStrings(shown)
-        every { toast } returns { toasts += it }
+        every { toast } returns { message, _ -> toasts += message }
     }
     private val blends = mutableListOf<File>()
     private val actions = ImportCacheActions(session) { blends += it }
