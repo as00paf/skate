@@ -178,8 +178,10 @@ object ModalPopup {
 }
 
 object ModalPriority {
-    const val ERROR = 1
-    const val LOADING = 2
+    const val UNSAVED = 1
+    const val CONFLICT = 2
+    const val ERROR = 3
+    const val LOADING = 4
 
     private var holder: EditorModal? = null
     private var held = 0

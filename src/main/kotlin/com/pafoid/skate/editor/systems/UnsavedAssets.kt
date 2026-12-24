@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.systems
 
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.ecs.Scene
 
 enum class UnsavedKind(val key: String) {
@@ -57,6 +58,13 @@ class CloseGuard(
     fun unsaved(): List<UnsavedAsset> = beingSaved ?: registry.unsaved().askedFor(pending)
 
     fun request(target: CloseTarget, close: () -> Unit): Boolean {
+        if (target == CloseTarget.EXPORT) return ask(target, close)
+        var closed = false
+        EditorViews.play.afterStop { closed = ask(target, close) }
+        return closed
+    }
+
+    private fun ask(target: CloseTarget, close: () -> Unit): Boolean {
         val nothingToAsk = !saving && registry.unsaved().askedFor(target).isEmpty()
         if (nothingToAsk) {
             close()

@@ -1,0 +1,15 @@
+// EDT-320: move the Crate to X 6, Play, quit, Save all. The editor ends, so the job says failed. The scene file has X 6 and the ball in the air. --project <the project of EDT-320.md> --seconds 40
+{"op":"wait","path":"window.hierarchy/Ball","timeout":2400}
+{"op":"wait","seconds":2}
+{"op":"click","path":"window.hierarchy/Crate"}
+{"op":"click","path":"window.properties/Transform"}
+{"op":"wait","seconds":1}
+{"op":"type","text":"6","path":"window.properties/Transform/translation/X"}
+{"op":"wait","seconds":1}
+{"op":"click","path":"window.game_viewport/toolbar.play_pause"}
+{"op":"wait","seconds":3}
+{"op":"click","path":"tooltip.window_controls.close"}
+{"op":"wait","seconds":1}
+{"op":"shot","name":"ask"}
+{"op":"click","path":"dialog.unsaved_assets.title/btn.unsaved_assets.save_all"}
+{"op":"wait","seconds":3}
