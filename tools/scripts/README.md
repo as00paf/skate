@@ -27,6 +27,7 @@ Run them from the repository root. `python3 -I` keeps the current folder off the
 | `surface_overlay_sounds.py` (AUD-34) | `assets/Sounds/Surfaces/puddle/*.wav`, `assets/Sounds/Surfaces/glass_shards/*.wav`: placeholder splash and crunch sets of the zone-only surfaces, mono 22 kHz | none (fixed seeds) | python3 | `python3 -I tools/scripts/surface_overlay_sounds.py assets/Sounds/Surfaces` |
 | `tyre_surface_sounds.py` (AUD-35) | `assets/Sounds/Surfaces/<surface>/tyre_01.wav` and `skid_01.wav` for asphalt, concrete, dirt, gravel, grass, sand, snow and water: placeholder vehicle tyre and skid loops, mono 22 kHz | none (fixed seeds) | python3 | `python3 -I tools/scripts/tyre_surface_sounds.py assets/Sounds/Surfaces` |
 | `vehicle_engine_sounds.py` (AUD-41) | `assets/Sounds/Vehicles/engine_*.wav`: placeholder engine loops (throttle open at low and high rpm, coast, limiter) and gear change, mono 22 kHz | none (fixed seeds) | python3 | `python3 -I tools/scripts/vehicle_engine_sounds.py assets/Sounds/Vehicles` |
+| `weapon_sounds.py` (AUD-42) | `assets/Sounds/Weapons/*.wav`: placeholder shots (general, shotgun, launcher), dry fire, reload, bullet impacts per material and explosions, mono 22 kHz | none (fixed seeds) | python3 | `python3 -I tools/scripts/weapon_sounds.py assets/Sounds/Weapons` |
 
 The scripts without inputs are deterministic. `metal_texture.py` gives the committed bytes with Pillow 12.1.1, and
 another Pillow version may encode the PNG differently. To check a generator, run it into a temporary file and `cmp`

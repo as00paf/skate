@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.audio.SurfaceSounds
 import com.pafoid.skate.engine.audio.SwimSounds
 import com.pafoid.skate.engine.audio.VehicleEngineSounds
 import com.pafoid.skate.engine.audio.WaterAudio
+import com.pafoid.skate.engine.audio.WeaponSounds
 import com.pafoid.skate.engine.ecs.components.AppearanceComponent
 import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.EquipmentComponent
@@ -18,6 +19,7 @@ import com.pafoid.skate.engine.ecs.components.SwimComponent
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.ecs.components.WaterMaterials
+import com.pafoid.skate.engine.ecs.components.WeaponHolderComponent
 import com.pafoid.skate.engine.render.vegetation.FoliageType
 import java.nio.charset.StandardCharsets
 import java.util.UUID
@@ -224,7 +226,10 @@ object EngineDefaults {
         /** Placeholders. */
         val VEHICLE_ENGINE: List<String> = VehicleEngineSounds.ALL
 
-        val ALL = listOf(MUSIC) + WATER + SURFACES + SWIM + DESTRUCTION + VEHICLE_ENGINE
+        /** Placeholders. */
+        val WEAPONS: List<String> = WeaponSounds.ALL
+
+        val ALL = listOf(MUSIC) + WATER + SURFACES + SWIM + DESTRUCTION + VEHICLE_ENGINE + WEAPONS
     }
 
     /** Resolved in code, with no file: nothing is packed for them and the exported game resolves them the same way. */
@@ -242,7 +247,8 @@ object EngineDefaults {
         GroundStateComponent::class.java.name to SurfaceSoundSets.CHARACTER,
         SkateStateComponent::class.java.name to SurfaceSoundSets.BOARD,
         VehicleComponent::class.java.name to SurfaceSoundSets.VEHICLE + Sounds.VEHICLE_ENGINE,
-        DestructibleComponent::class.java.name to Sounds.DESTRUCTION,
+        DestructibleComponent::class.java.name to Sounds.DESTRUCTION + WeaponSounds.EXPLOSIONS,
+        WeaponHolderComponent::class.java.name to Sounds.WEAPONS,
         HealthComponent::class.java.name to Overlays.ALL,
     )
 

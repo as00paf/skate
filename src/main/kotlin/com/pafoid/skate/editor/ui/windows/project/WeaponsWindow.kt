@@ -9,6 +9,7 @@ import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.operations.WeaponOps
 import com.pafoid.skate.editor.ui.actions.EditorViews
+import com.pafoid.skate.engine.audio.WeaponSoundKind
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.gameplay.weapons.FireMode
@@ -90,6 +91,7 @@ class WeaponsWindow(
         fields.decimal("muzzleOffset", w.muzzleOffset) { update(w.copy(muzzleOffset = it)) }
         fields.text("dropPrefab", w.dropPrefab) { update(w.copy(dropPrefab = it.trim())) }
         if (w.kind == WeaponKind.PROJECTILE) projectile(w) { update(w.copy(projectile = it)) }
+        sounds(w) { update(w.copy(sounds = it)) }
         actions(all, index)
     }
 
@@ -103,6 +105,13 @@ class WeaponsWindow(
         fields.decimal("projectile.splashRadius", p.splashRadius) { commit(p.copy(splashRadius = it)) }
         fields.decimal("projectile.splashDamage", p.splashDamage) { commit(p.copy(splashDamage = it)) }
         fields.decimal("projectile.splashImpulse", p.splashImpulse) { commit(p.copy(splashImpulse = it)) }
+    }
+
+    private fun sounds(w: WeaponDefinition, commit: (Map<String, String>) -> Unit) {
+        ImGui.separatorText(strings.getString("weapons.sounds"))
+        for (kind in WeaponSoundKind.entries) {
+            fields.text("sounds.${kind.key}", w.sounds[kind.key].orEmpty()) { commit(withSound(w.sounds, kind, it)) }
+        }
     }
 
     private fun actions(all: List<WeaponDefinition>, index: Int) {
@@ -121,6 +130,9 @@ class WeaponsWindow(
     internal fun define(weapons: List<WeaponDefinition>) {
         EditorViews.run(WeaponOps.define, Json.encodeToJsonElement(WeaponSet.serializer(), WeaponSet(weapons)))
     }
+
+    internal fun withSound(sounds: Map<String, String>, kind: WeaponSoundKind, clip: String): Map<String, String> =
+        if (clip.isBlank()) sounds - kind.key else sounds + (kind.key to clip.trim())
 
     companion object {
         const val NAME = "window.weapons"

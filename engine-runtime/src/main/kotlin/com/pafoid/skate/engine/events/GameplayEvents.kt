@@ -71,6 +71,8 @@ data class Exploded(
     val normal: Vector3f,
     val surface: String,
     val radius: Float,
+    /** The weapon whose shell went off; blank for any other blast. */
+    val weaponId: String = "",
 ) : GameplayEvent("gameplay.exploded")
 
 /**
