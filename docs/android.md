@@ -510,6 +510,7 @@ tools/herdr/build.sh android device --serial <serial> --tests com.pafoid.skate.a
 `WorldTextCostDeviceTest` measures `WorldTextPass` in the showcase with 30 labels of 15 characters (0.5 m, one font, 12 m
 from the camera, one draw). It shares `PassCostBench` with the cloud test (blocks off, on, on, off; pauses; device
 state), and also skips when the phone charges. Lines: `[text-cost]`, screenshots `[text-shot]`.
+Both, and `ShadowCostDeviceTest` (docs/testing/AND-43.md), skip a phone that is asleep or locked: they do not wake it.
 
 Pixel 8 Pro, 2244x1008, GL ES 3.2, debuggable build, 2026-12-23, job `20261223-124659-android-2fa3` (wireless adb, not
 charging, battery saver off, thermal 0, headroom 0.53 to 0.74), 16 of 16 pairs valid:
