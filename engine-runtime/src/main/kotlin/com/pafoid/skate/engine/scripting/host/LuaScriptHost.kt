@@ -355,6 +355,7 @@ internal object LuaContextWrapper {
 
     private fun sceneTable(scene: ScriptScene): LuaTable = object : LuaTable() {
         override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
+            "name" -> LuaValue.valueOf(scene.name)
             "clouds" -> gameplayFacades.wrap(scene.clouds) ?: LuaValue.NIL
             else -> super.get(key)
         }
