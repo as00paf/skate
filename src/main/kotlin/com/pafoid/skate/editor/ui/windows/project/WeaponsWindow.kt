@@ -28,7 +28,7 @@ class WeaponsWindow(
     private val strings = engine.stringManager
     private val fields = WeaponFields(strings)
 
-    override val icon: String = Icons.STAR
+    override val icon: String = Icons.GUN
     override val relatedWindows: List<String> = listOf("window.currencies", "window.console")
 
     override fun imgui() {

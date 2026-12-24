@@ -8,6 +8,7 @@ import com.pafoid.skate.editor.imgui.components.PostProcessRowSink
 import com.pafoid.skate.editor.imgui.components.postProcessRows
 import com.pafoid.skate.editor.imgui.components.postProcessSceneEditor
 import com.pafoid.skate.editor.imgui.components.qualityKey
+import com.pafoid.skate.editor.imgui.components.wrappedHint
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
@@ -54,7 +55,7 @@ class PostProcessWindow(
                 return
             }
             header(strings) { scopeTabs() }
-            ImGui.textDisabled(strings.getString("$POST_PROCESS_KEY.quality", strings.getString(qualityKey(config.quality))))
+            wrappedHint(strings.getString("$POST_PROCESS_KEY.quality", strings.getString(qualityKey(config.quality))))
             when (scope) {
                 Scope.PROJECT -> projectScope()
                 Scope.SCENE -> sceneScope()

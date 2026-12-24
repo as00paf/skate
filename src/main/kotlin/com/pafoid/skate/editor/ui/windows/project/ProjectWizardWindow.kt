@@ -4,8 +4,11 @@ import com.pafoid.skate.editor.imgui.EditorModal
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.FooterButton
 import com.pafoid.skate.editor.imgui.GraphicsBackendField
+import com.pafoid.skate.editor.imgui.InspectorLayout
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
+import com.pafoid.skate.editor.imgui.TrailingButtons
+import com.pafoid.skate.editor.imgui.components.wrappedWarning
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
@@ -56,6 +59,7 @@ class ProjectWizardWindow(
     private companion object {
         const val TEMPLATES_WIDTH = 190f
         const val CARD_HEIGHT = 44f
+        const val CUSTOM_FPS_WIDTH = 90f
         const val SETTINGS_WIDTH = 480f
         const val STRUCTURE_PANEL_WIDTH = SETTINGS_WIDTH - 24f
     }
@@ -105,9 +109,11 @@ class ProjectWizardWindow(
         ImGui.endChild()
         ImGui.sameLine()
         ImGui.beginChild("##wizard_settings", SETTINGS_WIDTH, height, false)
+        ImGui.pushTextWrapPos(0f)
         renderNameAndLocation()
         ImGui.separator()
         renderSettings()
+        ImGui.popTextWrapPos()
         ImGui.separator()
         ImGui.textWrapped(stringManager.getString(wizard.template.descriptionKey))
         ImGui.spacing()
@@ -135,7 +141,7 @@ class ProjectWizardWindow(
         if (!nameFieldActive) wizard.nameSuggestion()?.let { projectNameInput.set(it) }
 
         ImGui.text(stringManager.getString("wizard.project.name"))
-        ImGui.pushItemWidth(350f)
+        ImGui.pushItemWidth(-1f)
         ImGui.inputText("##ProjectName", projectNameInput, ImGuiInputTextFlags.AutoSelectAll)
         nameFieldActive = ImGui.isItemActive()
         Tooltips.text(stringManager.getString("wizard.project.name.tooltip"))
@@ -151,10 +157,9 @@ class ProjectWizardWindow(
         }
 
         ImGui.text(stringManager.getString("wizard.project.location"))
-        ImGui.pushItemWidth(270f)
+        val locationRow = TrailingButtons.begin(stringManager.getString("wizard.project.browse"))
         ImGui.inputText("##ProjectPath", projectPathInput, ImGuiInputTextFlags.None)
-        ImGui.popItemWidth()
-        ImGui.sameLine()
+        locationRow.next()
         if (stringManager.tipped(ImGui.button(stringManager.getString("wizard.project.browse")), "wizard.project.browse")) {
             browseForFolder()
         }
@@ -195,53 +200,61 @@ class ProjectWizardWindow(
         Tooltips.text(stringManager.getString("$key.tooltip"))
     }
 
+    private fun settingRow(key: String, control: () -> Unit) =
+        MImGui.propertyRow(stringManager.getString(key), stringManager.getString("$key.tooltip"), widget = control)
+
     private fun renderTargetFps() {
-        ImGui.alignTextToFramePadding()
-        ImGui.text(stringManager.getString("wizard.project.target_fps"))
-        Tooltips.text(stringManager.getString("wizard.project.target_fps.tooltip"))
-        ImGui.sameLine()
-        if (ImGui.radioButton(stringManager.label("wizard.project.target_fps.uncapped"), wizard.targetFps == 0)) wizard.targetFps = 0
-        ImGui.sameLine()
-        if (ImGui.radioButton(stringManager.label("lbl.export.target_fps.custom"), wizard.targetFps != 0)) {
-            wizard.targetFps = customFps.get()
-        }
-        if (wizard.targetFps != 0) {
+        settingRow("wizard.project.target_fps") {
+            if (ImGui.radioButton(stringManager.label("wizard.project.target_fps.uncapped"), wizard.targetFps == 0)) wizard.targetFps = 0
             ImGui.sameLine()
-            ImGui.setNextItemWidth(90f)
-            if (ImGui.inputInt("##wizard_fps", customFps, 0, 0)) wizard.targetFps = customFps.get()
-            if (!wizard.isTargetFpsValid()) MImGui.errorText(stringManager.getString("wizard.project.fps_invalid"))
+            if (ImGui.radioButton(stringManager.label("lbl.export.target_fps.custom"), wizard.targetFps != 0)) {
+                wizard.targetFps = customFps.get()
+            }
+            if (wizard.targetFps != 0) {
+                MImGui.sameLineIfFits(CUSTOM_FPS_WIDTH)
+                ImGui.setNextItemWidth(CUSTOM_FPS_WIDTH)
+                if (ImGui.inputInt("##wizard_fps", customFps, 0, 0)) wizard.targetFps = customFps.get()
+            }
+        }
+        if (wizard.targetFps != 0 && !wizard.isTargetFpsValid()) {
+            MImGui.errorText(stringManager.getString("wizard.project.fps_invalid"))
         }
     }
 
     private fun renderPhysicsBackend() {
-        ImGui.setNextItemWidth(200f)
-        if (ImGui.beginCombo(stringManager.label("lbl.export.physics_backend"), stringManager.getString(ExportWizardWindow.physicsKey(wizard.physicsBackend)))) {
-            for (backend in PhysicsBackend.entries) {
-                if (ImGui.selectable(stringManager.getString(ExportWizardWindow.physicsKey(backend)), backend == wizard.physicsBackend)) {
-                    wizard.physicsBackend = backend
+        settingRow("lbl.export.physics_backend") {
+            val current = stringManager.getString(ExportWizardWindow.physicsKey(wizard.physicsBackend))
+            if (ImGui.beginCombo("##wizard_physics_backend", current)) {
+                for (backend in PhysicsBackend.entries) {
+                    if (ImGui.selectable(stringManager.getString(ExportWizardWindow.physicsKey(backend)), backend == wizard.physicsBackend)) {
+                        wizard.physicsBackend = backend
+                    }
                 }
+                ImGui.endCombo()
             }
-            ImGui.endCombo()
+            Tooltips.text(stringManager.getString("lbl.export.physics_backend.tooltip"))
         }
-        Tooltips.text(stringManager.getString("lbl.export.physics_backend.tooltip"))
-        if (wizard.physicsBackend == PhysicsBackend.JOLT) MImGui.warningText(stringManager.getString("wizard.project.physics_backend.jolt_note"))
+        if (wizard.physicsBackend == PhysicsBackend.JOLT) {
+            wrappedWarning(stringManager.getString("wizard.project.physics_backend.jolt_note"))
+        }
     }
 
     private fun renderSplash() {
-        ImGui.alignTextToFramePadding()
-        ImGui.text(stringManager.getString("wizard.project.splash"))
-        Tooltips.text(stringManager.getString("wizard.project.splash.tooltip"))
-        ImGui.sameLine()
-        if (stringManager.tipped(ImGui.button(stringManager.label("wizard.project.splash_pick")), "wizard.project.splash_pick")) browseForSplash()
-        ImGui.sameLine()
-        ImGui.text(wizard.splashImage?.name ?: stringManager.getString("wizard.project.splash_default"))
-        if (wizard.splashImage != null) {
+        settingRow("wizard.project.splash") {
+            if (stringManager.tipped(ImGui.button(stringManager.label("wizard.project.splash_pick")), "wizard.project.splash_pick")) browseForSplash()
             ImGui.sameLine()
-            if (stringManager.tipped(ImGui.button(stringManager.label("wizard.project.splash_clear")), "wizard.project.splash_clear")) {
-                wizard.splashImage = null
+            if (wizard.splashImage != null) {
+                if (stringManager.tipped(ImGui.button(stringManager.label("wizard.project.splash_clear")), "wizard.project.splash_clear")) {
+                    wizard.splashImage = null
+                }
+                ImGui.sameLine()
             }
-            if (!wizard.isSplashValid()) MImGui.errorText(stringManager.getString("wizard.project.splash_invalid"))
+            val name = wizard.splashImage?.name ?: stringManager.getString("wizard.project.splash_default")
+            val shown = InspectorLayout.fit(name, ImGui.getContentRegionAvailX()) { ImGui.calcTextSize(it).x }
+            ImGui.textUnformatted(shown)
+            if (shown != name) Tooltips.always(name)
         }
+        if (!wizard.isSplashValid()) MImGui.errorText(stringManager.getString("wizard.project.splash_invalid"))
     }
 
     private fun browseForSplash() {

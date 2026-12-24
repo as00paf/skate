@@ -25,7 +25,7 @@ class ShopsWindow(
     private val strings = engine.stringManager
     private val texts = HashMap<String, ImString>()
 
-    override val icon: String = Icons.STAR
+    override val icon: String = Icons.STORE
     override val relatedWindows: List<String> = listOf("window.currencies", "window.console")
 
     override fun imgui() {

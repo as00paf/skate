@@ -10,6 +10,7 @@ import com.pafoid.skate.editor.imgui.GraphicsBackendField
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.TrailingButtons
+import com.pafoid.skate.editor.imgui.components.wrappedWarning
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
@@ -35,6 +36,7 @@ import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.engine.render.rhi.GraphicsBackend
 import com.pafoid.skate.engine.utils.AssetsPacker
 import com.pafoid.skate.engine.utils.BuildMode
 import com.pafoid.skate.engine.utils.ExportNotice
@@ -132,7 +134,9 @@ class ExportWizardWindow(
         if (frame > lastFrame + 1) onOpened(project)
         lastFrame = frame
 
+        ImGui.pushTextWrapPos(0f)
         if (wizard.phase == Phase.EDITING) options(project) else status()
+        ImGui.popTextWrapPos()
         wizard.remember()
     }
 
@@ -278,7 +282,8 @@ class ExportWizardWindow(
             }
         }
 
-        GraphicsBackendField.render(strings, project.graphicsBackend)
+        val graphicsComboWidth = { fit(comboWidth(GraphicsBackend.entries.map { strings.getString(it.labelKey) })) }
+        GraphicsBackendField.render(strings, project.graphicsBackend, graphicsComboWidth)
             ?.let { edit(ProjectSettingsOps.setGraphicsBackend, it) }
 
         MImGui.propertyRow(strings.getString("lbl.export.physics_backend"), strings.getString("lbl.export.physics_backend.tooltip")) {
@@ -295,7 +300,9 @@ class ExportWizardWindow(
             probe("physics_backend")
             Tooltips.show(strings, "lbl.export.physics_backend.tooltip")
         }
-        if (project.physicsBackend == PhysicsBackend.JOLT) MImGui.warningText(strings.getString("lbl.export.warning.physics_jolt_fallback"))
+        if (project.physicsBackend == PhysicsBackend.JOLT) {
+            wrappedWarning(strings.getString("lbl.export.warning.physics_jolt_fallback"))
+        }
 
         MImGui.propertyRow(strings.getString("lbl.export.target_fps"), strings.getString("lbl.export.target_fps.tooltip")) {
             val custom = !TargetFpsChoices.isPreset(project.targetFps)

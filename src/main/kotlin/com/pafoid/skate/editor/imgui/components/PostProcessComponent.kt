@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.imgui.components
 
+import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
@@ -145,7 +146,7 @@ internal fun postProcessSceneEditor(
     if (strings.tipped(ImGui.button(strings.label("$POST_PROCESS_KEY.clear_overrides")), "$POST_PROCESS_KEY.clear_overrides")) {
         setScenePostProcess(scene, component.state(), component.state().copy(overrides = emptySet()))
     }
-    ImGui.sameLine()
+    MImGui.sameLineIfFits(MImGui.buttonWidth(strings.label("$POST_PROCESS_KEY.remove_override")))
     if (strings.tipped(ImGui.button(strings.label("$POST_PROCESS_KEY.remove_override")), "$POST_PROCESS_KEY.remove_override")) {
         setScenePostProcess(scene, component.state(), null)
     }
