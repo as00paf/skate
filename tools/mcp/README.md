@@ -101,6 +101,14 @@ completes later.
 | `cache_clear` | file | Deletes the project's import cache (.skate/cache/import): every cooked entry and its index; always safe, the next imports cook again. Cannot be undone, not even with --dry-run |  |
 | `cache_stats` | query | Reports the project's import cache (.skate/cache/import): its path, entries and bytes, per kind, and its size budget |  |
 
+### cloth
+
+| Tool | Kind | Description | Arguments |
+|------|------|-------------|-----------|
+| `cloth_applyPreset` | edit | Sets every cloth setting of a ClothComponent, or of an equipment item's file, to a preset, as one undo step. Jacket, shirt, cape and skirt are for items skinned to a humanoid; flag also suits a plain ClothComponent | `preset`* (string): JACKET\|SHIRT\|CAPE\|SKIRT\|FLAG<br>`scene` (string): Scene name, with 'entity'<br>`entity` (string): Entity path, Parent/Child, of an entity with a ClothComponent<br>`item` (string): An .item.json file relative to the project folder, instead of 'scene' and 'entity' |
+| `cloth_inspect` | query | Builds the cloth of an entity's ClothComponent, of the items a character wears, or of an item file (on the garment's own skeleton, so its collider bones are not checked), and reports particles, pinned bones, constraints, palette bones against the phones' limit, and problems such as no vertices below the cut | `scene` (string): Scene name, with 'entity'<br>`entity` (string): Entity path, Parent/Child: one with a ClothComponent, or a character wearing cloth items<br>`slot` (string): Only this equipment slot (default: every worn cloth item)<br>`item` (string): An .item.json file relative to the project folder, instead of 'scene' and 'entity' |
+| `cloth_rebuild` | query | Rebuilds the cloth of an entity's ClothComponent (rest lengths from its scale now) or puts the cloth items a character wears on again from their files, then reports as cloth.inspect does. Only the running editor shows clothes in its scene; elsewhere 'rebuilt' is false and the report is the check | `scene`* (string): Scene name<br>`entity`* (string): Entity path, Parent/Child<br>`slot` (string): Only this equipment slot (default: every worn cloth item) |
+
 ### code
 
 | Tool | Kind | Description | Arguments |

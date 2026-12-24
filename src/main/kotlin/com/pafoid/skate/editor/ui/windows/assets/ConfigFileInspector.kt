@@ -4,6 +4,7 @@ import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.operations.AssetOps
+import com.pafoid.skate.engine.assets.serialization.prettyJson
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.gameplay.ConfigProperties
 import imgui.ImGui
@@ -85,7 +86,7 @@ class ConfigFileDraft {
         value = saved
     }
 
-    fun text(): String = PRETTY.encodeToString(JsonElement.serializer(), value ?: JsonObject(emptyMap()))
+    fun text(): String = prettyJson.encodeToString(JsonElement.serializer(), value ?: JsonObject(emptyMap()))
 
     fun applied() {
         saved = value
@@ -110,8 +111,6 @@ class ConfigFileDraft {
     }
 
     companion object {
-        private val PRETTY = Json { prettyPrint = true }
-
         fun handles(file: File): Boolean = ConfigFileKind.of(file) != null
     }
 }

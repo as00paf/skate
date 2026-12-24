@@ -30,6 +30,8 @@ Done tasks are moved to [`docs/backlog-archive.md`](docs/backlog-archive.md) wit
 | `P2` | Important improvement, not blocking |
 | `P3` | Nice to have / future |
 
+Order (human, 2026-12-23): engine bugs are `P1`, engine work and the CrashBang! game are `P2`, samples and template content (`SMP`, and tasks that only change a template) are `P3`. Dispatch in that order.
+
 A task body has `- Do:` (concrete steps) and `- Done when:` (verifiable acceptance criteria); `deps` lists other task IDs. Only `skate-lead` creates tasks and changes their status (`issues new/start/done/block/archive`); domain agents report `DONE`/`BLOCKED`/`NEEDS` lines instead.
 
 **Rules for agents**
@@ -38,7 +40,7 @@ A task body has `- Do:` (concrete steps) and `- Done when:` (verifiable acceptan
 2. Pick the highest-priority task from `issues ready <PREFIX>`. Before you start, read the code under the domain's paths.
 3. Start every rewrite (`REWRITE` in the title) with a short design note in `docs/design/<task-id>.md`. Ask the lead for approval before you write code.
 4. Respect the architecture guards in `guards/src/test/kotlin/com/pafoid/skate/architecture/` (source-only) and `src/test/kotlin/com/pafoid/skate/architecture/` (class-loading) (engine ↛ editor, physics via factory, UI mutations through `Command` + service layer).
-5. Every task ships with unit tests (JUnit 5 + mockk). **No integration tests for now.** Name tests `Area_Behavior`.
+5. Unit tests (JUnit 5 + mockk) cover logic that can go wrong and bugs that were fixed, not the trivial (human, 2026-12-23: "overkill"): no test for a default value, a label, tooltip, colour or icon, a menu entry or on/off option, a constant, a pass-through wrapper or the absence of something, and no new guard test unless the lead asks for one. **No integration tests for now.** Name tests `Area_Behavior`. A task may ship without a test: say so in the DONE line.
 6. Keep the build green: `cmd.exe /c gradlew.bat test` from WSL/herdr, or `.\gradlew.bat test` on Windows. Testing tiers (human, 2026-11-28): agents run the test classes that cover their change, lint and `architecture.*` before DONE as one `tools/herdr/build.sh check` (human, 2026-12-22; no whole packages, and windows only for changes judged by eye: human, 2026-12-23); per integration round the integrator runs the GPU tests and the architecture guards locally, and the PR's sharded CI runs the unit suite (human, 2026-12-15): no local full suite, it stalls the build queue for ~20 minutes.
 7. Only `skate-lead` changes tasks in the `issues` tracker (create, status, archive). Domain agents read tasks with `issues show`/`ready`/`list`/`search` and report status back to the lead.
 8. No backward compatibility while the engine is a work in progress: don't add migrations or upgrade-on-load code for old saved scenes/projects; the human recreates content. No game built on the engine exists until the human explicitly says so (human, 2026-11-29; CrashBang does not count yet: human, 2026-12-22), so never keep a code path working for "existing games" or older projects: if nothing in the repo uses a path, delete it. Instead, keep the **default projects** current: when a feature lands, update the default skate project (`PrefabsGenerator` default scenes) and the CLI samples to use it, and remove test-only content from them. The default editor project includes the **Feature Showcase** scene(s), which the human uses for manual testing: every new user-visible component or feature adds a small, labeled demo there in the same task.

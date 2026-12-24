@@ -1,7 +1,7 @@
 id: SMP-65
 title: Racing 102i: test list and scenarios
 status: todo
-priority: P2
+priority: P3
 assignee: 
 deps: SMP-64, SCR-75
 note: 

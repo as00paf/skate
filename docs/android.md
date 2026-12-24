@@ -181,7 +181,11 @@ The Pixel 8 Pro, the emulator and the Intel Arc desktop driver have no `EXT_dept
 `GlesDevice.createPipeline` asks for it (`GlesShader.clampInShader`), so other shaders do not change. A written depth
 turns off early depth tests in the shadow pass; its cost on a phone is not measured. Tests:
 `GlesLargeCasterShadowGpuTest`. In `GlesShowcaseParityGpuTest`, up to 6 pixels of a view are one colour level off
-OpenGL on this path, and the test allows no more than one level.
+OpenGL on this path, and the test allows no more than one level. The exception is `main-scene`: since the Skate
+template moved into a warehouse (SMP-67), 3 of its pixels differ, one of them by two levels, so that view alone may
+differ by two levels, with a mean that five pixels off by two in every channel would exceed. The cause is the written
+depth: with fixed-function depth, or without shadows, the same view matches OpenGL exactly (measured on Intel Arc,
+2026-12-23). The likely mechanism is rounding that flips a shadow comparison at a shadow's edge.
 
 ## The GL ES 3.0 path (AND-10)
 

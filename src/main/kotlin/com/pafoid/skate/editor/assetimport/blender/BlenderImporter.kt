@@ -7,9 +7,9 @@ import com.pafoid.skate.editor.tools.external.CancelToken
 import com.pafoid.skate.editor.tools.external.ProcessRunner
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.meta.AssetMeta
+import com.pafoid.skate.engine.assets.serialization.lenientJson
 import com.pafoid.skate.engine.utils.Hashing
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.io.File
@@ -229,5 +229,4 @@ object BlenderOutputs {
             (name.endsWith(".glb", ignoreCase = true) || name == BlenderImporter.REPORT_FILE)
 }
 
-private val reportJson = Json { ignoreUnknownKeys = true }
-private fun decodeBlenderReport(text: String): BlenderReport = reportJson.decodeFromString(BlenderReport.serializer(), text)
+private fun decodeBlenderReport(text: String): BlenderReport = lenientJson.decodeFromString(BlenderReport.serializer(), text)

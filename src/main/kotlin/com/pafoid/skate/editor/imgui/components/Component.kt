@@ -14,6 +14,7 @@ import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.CameraCycleComponent
 import com.pafoid.skate.engine.ecs.components.CameraFocusComponent
 import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
+import com.pafoid.skate.engine.ecs.components.ClothComponent
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.CompoundHullCollider3D
 import com.pafoid.skate.engine.ecs.components.CustomCollider3D
@@ -126,6 +127,7 @@ private fun Component.dispatchInspector(engine: Engine) {
         is InventoryComponent -> this.imgui(engine)
         is EquipmentComponent -> this.imgui(engine)
         is WorldTextComponent -> this.imgui(engine)
+        is ClothComponent -> this.imgui(engine)
 
         is MissingComponent -> this.imgui(engine)
 
@@ -152,7 +154,7 @@ private val CUSTOM_INSPECTORS: List<Class<*>> = listOf(
     RagdollComponent::class.java, DestructibleComponent::class.java, FoliageComponent::class.java,
     HealthComponent::class.java, InventoryComponent::class.java, EquipmentComponent::class.java,
     NavigationComponent::class.java, AiComponent::class.java,
-    WorldTextComponent::class.java, MissingComponent::class.java,
+    WorldTextComponent::class.java, MissingComponent::class.java, ClothComponent::class.java,
 )
 
 /** True when [type]'s whole inspector is [reflectedImgui] (guarded by a test: it must draw every saved field). */

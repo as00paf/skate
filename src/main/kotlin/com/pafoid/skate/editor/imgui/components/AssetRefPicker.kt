@@ -5,6 +5,7 @@ import com.pafoid.skate.editor.ui.windows.assetBrowser.AssetBrowserListing
 import com.pafoid.skate.engine.assets.meta.AssetId
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.project.AssetPaths
+import com.pafoid.skate.engine.audio.WeaponSounds
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
@@ -82,6 +83,7 @@ object AssetRefPicker {
     internal fun problem(strings: StringManager, paths: AssetPaths, value: String, kind: AssetFolder): String? {
         val path = GuidAssetValues.shown(paths, value)
         return when {
+            kind == AssetFolder.SOUNDS && WeaponSounds.isMuted(path) -> null
             AssetId.parseOrNull(path) != null -> strings.getString("inspector.asset_ref.missing_guid", path)
             !AssetRefs.exists(paths, path) -> strings.getString("inspector.asset_ref.missing", path)
             !AssetRefs.accepts(kind, path) -> strings.getString("inspector.asset_ref.wrong_kind", kind.dirName, path)
