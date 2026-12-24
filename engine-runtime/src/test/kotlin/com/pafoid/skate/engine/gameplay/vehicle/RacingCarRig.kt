@@ -32,10 +32,10 @@ internal class RacingCarRig(
         angularDamping = 0.1f
         centerOfMass.set(0f, -0.45f, 0f)
     }
+    val scene = Scene()
     private val system: PhysicsSystem
 
     init {
-        val scene = Scene()
         for (x in -1..1) for (z in -1..14) {
             scene.addChild(
                 GameObject("Ground $x $z").apply {
@@ -81,6 +81,9 @@ internal class RacingCarRig(
         }
         return steps / 60f
     }
+
+    /** Puts the car's transform where the last step left its body, as a rendered frame does. */
+    fun showFrame() = system.onFrame(1f / 60f, 1f)
 
     fun position(): Vector3f = body.rawBody.orFail().getLocation(Vector3f())
 
