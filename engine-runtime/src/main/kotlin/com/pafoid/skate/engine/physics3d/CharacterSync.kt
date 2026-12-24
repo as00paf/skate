@@ -145,6 +145,11 @@ class CharacterSync(private val world: () -> IPhysics3D) {
         }
     }
 
+    /** Moves the characters switched off and on again since [since] to their Transform. */
+    fun restartSwitched(since: Long) {
+        states.keys.filter { it.switchedOffInHierarchyAt() > since }.forEach(::teleport)
+    }
+
     /** Forgets every character without touching the world (it is being destroyed and replaced). */
     fun forgetAll() {
         for (state in states.values) state.component.rawCharacter = null

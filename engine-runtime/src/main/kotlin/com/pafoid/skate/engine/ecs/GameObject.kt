@@ -45,6 +45,16 @@ open class GameObject(
         }
     var isDead: Boolean = false
     var isEnabled = true
+        set(value) {
+            if (field && !value) switchedOffAt = SwitchOffs.next()
+            field = value
+        }
+
+    /** The [SwitchOffs] number of the last time this object itself was switched off; 0 for never. */
+    @Transient
+    internal var switchedOffAt = 0L
+        private set
+
     var isVisible = true
     var isLocked = false
 
