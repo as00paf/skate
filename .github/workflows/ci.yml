@@ -68,8 +68,9 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
-      - name: Assemble
-        run: bash ./gradlew assemble -Pkotlin.incremental=false --console=plain --warning-mode=fail
+      # testGameJar: every service provider is in the packed game jars, and each jar runs a .ts script.
+      - name: Assemble and test the game jars
+        run: bash ./gradlew assemble testGameJar -Pkotlin.incremental=false --console=plain --warning-mode=fail
 
   # detekt with ktlint's rules on every JVM module and :android (build.gradle.kts, config/detekt/detekt.yml). Each
   # module's detekt-baseline.xml holds the findings older than the linters, so only a new finding fails. Locally:

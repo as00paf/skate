@@ -25,6 +25,14 @@ object FfmpegBundle {
         ExportTarget.ANDROID, ExportTarget.PACK_ONLY -> null
     }
 
+    /** The platform folder for the machine this runs on; null when there is no build for it. */
+    fun hostPlatform(os: String = System.getProperty("os.name").orEmpty()): String? = when {
+        os.startsWith("windows", ignoreCase = true) -> "win64"
+        os.startsWith("linux", ignoreCase = true) -> "linux64"
+        os.startsWith("mac", ignoreCase = true) -> "macos"
+        else -> null
+    }
+
     fun executable(platform: String): String = if (platform == "win64") "ffmpeg.exe" else "ffmpeg"
 
     /** Every file a game ships for [platform], relative to the game's folder. */
@@ -49,6 +57,22 @@ object FfmpegBundle {
             systemProperty?.trim()?.takeIf { it.isNotEmpty() }?.let { add(File(it, platform)) }
         }.map { it.absoluteFile.normalize() }.distinct()
         return FfmpegSearch(searched.firstOrNull { isComplete(it, platform) }, searched)
+    }
+
+    /**
+     * The program to run on [platform]: the one a game ships, in `tools` beside its jar (or beside the `app` folder a
+     * Windows launcher keeps the jar in), else the build [locate] finds. Null when there is none.
+     */
+    fun program(
+        platform: String,
+        codeSource: File? = GameJarLocator.codeSourceOf(FfmpegBundle::class.java),
+        systemProperty: String? = System.getProperty(SYSTEM_PROPERTY),
+    ): File? {
+        val jarFolder = codeSource?.takeIf { it.isFile }?.absoluteFile?.parentFile
+        val gameFolder = if (jarFolder?.name == JPackageLauncher.APP_DIR) jarFolder.parentFile else jarFolder
+        val shipped = gameFolder?.let { File(it, "$TOOLS_DIR/${executable(platform)}") }
+        return shipped?.takeIf { it.isFile }
+            ?: locate(platform, codeSource, systemProperty).folder?.let { File(it, executable(platform)) }
     }
 
     /** Copies [source]'s build into `<outputDir>/tools` and returns the files written. */

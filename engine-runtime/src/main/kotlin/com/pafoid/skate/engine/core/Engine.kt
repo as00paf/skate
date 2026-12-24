@@ -92,12 +92,16 @@ import com.pafoid.skate.engine.gameplay.interaction.Interaction
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemSets
 import com.pafoid.skate.engine.gameplay.quests.QuestService
+import com.pafoid.skate.engine.gameplay.quests.QuestState
 import com.pafoid.skate.engine.gameplay.replay.ReplayCameraSystem
 import com.pafoid.skate.engine.gameplay.replay.SceneReplaySystem
+import com.pafoid.skate.engine.gameplay.skills.SkillService
+import com.pafoid.skate.engine.gameplay.skills.SkillsSystem
 import com.pafoid.skate.engine.gameplay.stats.StatsSaves
 import com.pafoid.skate.engine.gameplay.weapons.WeaponLibrary
 import com.pafoid.skate.engine.gameplay.weapons.Weapons
 import com.pafoid.skate.engine.input.ActionInputReader
+import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.InputBackends
 import com.pafoid.skate.engine.input.InputProvider
 import com.pafoid.skate.engine.input.InputScheme
@@ -133,6 +137,7 @@ import com.pafoid.skate.engine.scripting.runtime.ScriptNetEntities
 import com.pafoid.skate.engine.scripting.runtime.ScriptPauseControl
 import com.pafoid.skate.engine.scripting.runtime.ScriptSaveData
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
+import com.pafoid.skate.engine.scripting.runtime.ScriptSkillServices
 import com.pafoid.skate.engine.ui.AchievementToastSystem
 import com.pafoid.skate.engine.ui.ActionPlaceholders
 import com.pafoid.skate.engine.ui.ContainerScreenSystem
@@ -148,6 +153,7 @@ import com.pafoid.skate.engine.ui.PauseSource
 import com.pafoid.skate.engine.ui.PlayerSettings
 import com.pafoid.skate.engine.ui.QuestUiSystem
 import com.pafoid.skate.engine.ui.ReaderUiInputSource
+import com.pafoid.skate.engine.ui.ScreenOverlaySystem
 import com.pafoid.skate.engine.ui.SpawnLoadingSystem
 import com.pafoid.skate.engine.ui.UI_KEY_BACKSPACE
 import com.pafoid.skate.engine.ui.UiActions
@@ -367,7 +373,10 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
 
     internal fun createAudioSystem(physicsSystem: PhysicsSystem): AudioSystem =
         AudioSystem(audioEngine, logger, assetsManager, cameraManager, assetsManager.paths::localPath, eventSystem)
-            .also { it.surfaceQueries = physicsSystem.surfaceQueries }
+            .also {
+                it.surfaceQueries = physicsSystem.surfaceQueries
+                it.weapons = weapons
+            }
 
     /**
      * This engine's online session for the scripts (`ctx.net`), read at each call: the run's global session
@@ -421,7 +430,20 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
     val quests = QuestService(
         publish = { eventSystem.publish(it) },
         warn = { logger.log(it, LogLevel.WARN) },
-    ).also { addSaveParticipant(it) }
+    )
+
+    /**
+     * The game's skills; a game host gives it a `SkillSet`. Every profile's progress is kept in every save slot. It
+     * loads before [quests]: a quest that completes while loading pays into the progress already loaded.
+     */
+    val skills = SkillService(
+        publish = { eventSystem.publish(it) },
+        warn = { logger.log(it, LogLevel.WARN) },
+        questCompleted = { quests.state(it) == QuestState.COMPLETED },
+    ).also {
+        addSaveParticipant(it)
+        addSaveParticipant(quests)
+    }
 
     /** The game's currencies; a game host gives it a `CurrencySet`. Balances are kept in every save slot. */
     val currency = CurrencyService(
@@ -485,6 +507,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
         shops = shops,
         items = items,
         weapons = weapons,
+        skills = ScriptSkillServices(skills) { systemManager.getSystem<SkillsSystem>() },
         publish = eventSystem::publish,
         spawner = scriptSpawner,
         net = { netSession() },
@@ -547,7 +570,10 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
         val projectilePrefabs = PrefabFileResolver(serializer, assetsManager.paths::localPath) { ref, e ->
             logger.logError("Projectile prefab '$ref' could not be loaded", e)
         }
-        val weaponSystem = WeaponSystem(eventSystem, { physicsSystem.queries }, weapons, combatSystem) {
+        val impactSurface = EngineWiring.impactSurface(physicsSystem)
+        val weaponSystem = WeaponSystem(
+            eventSystem, { physicsSystem.queries }, weapons, combatSystem, impactSurface,
+        ) {
             projectilePrefabs.instantiate(it)
         }
             .also(::addSaveParticipant)
@@ -593,7 +619,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
             debrisSystem,
             combatSystem,
             weaponSystem,
-            ProjectileSystem(eventSystem) { physicsSystem.queries },
+            ProjectileSystem(eventSystem, impactSurface) { physicsSystem.queries },
             WeaponPickupSystem(eventSystem, weapons, items),
             navigationSystem,
             AiSystem(eventSystem, navigationSystem, combatSystem, { physicsSystem.queries }, { assetsManager.paths }, debugLines),
@@ -703,18 +729,20 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
         return SdfFont.load(file, readFontImportSettings(file))
     }
 
+    private fun bindDefaultActions(actions: ActionMap) {
+        UiActions.bindDefaults(actions)
+        CameraCycle.bindDefaults(actions)
+        CutsceneActions.bindDefaults(actions)
+        TakeControl.bindDefaults(actions)
+    }
+
     private fun uiSystems(inputSystem: InputSystem): List<System> {
         val framebuffer = if (headless) null else renderer.frameBuffer
         val uiScreen = {
             framebuffer?.let { UiScreenSize(it.width, it.height, uiDisplay.safeArea) } ?: HEADLESS_SCREEN
         }
         val actionMap = (inputSystem.reader as? ActionInputReader)?.actions
-        actionMap?.let {
-            UiActions.bindDefaults(it)
-            CameraCycle.bindDefaults(it)
-            CutsceneActions.bindDefaults(it)
-            TakeControl.bindDefaults(it)
-        }
+        actionMap?.let(::bindDefaultActions)
         val pauseMenu = createPauseMenu()
         gameLocale.onStoreChanged { pauseMenu.settingsChanged() }
         val replayScreen = createReplayScreen(pauseMenu)
@@ -747,6 +775,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
             QuestUiSystem(eventSystem, quests),
             CurrencyUiSystem(eventSystem, currency, shops, items, text = { gameStrings.getString(it) }),
             WeaponUiSystem(eventSystem),
+            ScreenOverlaySystem(eventSystem, forward = { cameraManager.camera.camForward }),
             UiMapSystem(),
             UiLayoutSystem(
                 screen = uiScreen,

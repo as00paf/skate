@@ -15,6 +15,9 @@ enum class SkillRefusal { UNKNOWN, MAX_RANK, EXCLUDED, LOCKED_BY_SKILL, LEVEL, Q
 
 const val DEFAULT_SKILL_PROFILE = "player"
 
+/** Starts the name of a profile that belongs to one object: it ends with the scene and is not saved. */
+const val PRIVATE_SKILL_PROFILE = "private:"
+
 /**
  * Progress in one game's [SkillSet], by named profile and not by game object, so that it survives a scene change.
  * Kept per save slot in the `skills` section. Unknown ids are warned about once and ignored.
@@ -162,6 +165,13 @@ class SkillService(
         if (profile == null) profiles.values.forEach { it.clear() } else profiles[profile]?.clear()
     }
 
+    /** Forgets the profiles whose name starts with [PRIVATE_SKILL_PROFILE]. */
+    internal fun forgetPrivate() {
+        profiles.keys.removeAll(::isPrivate)
+    }
+
+    private fun isPrivate(profile: String) = profile.startsWith(PRIVATE_SKILL_PROFILE)
+
     private fun publishUnlocked(profile: String, skill: SkillDefinition) =
         publish(SkillUnlocked(profile, skill, progress(profile).rank(skill.id)))
 
@@ -188,8 +198,9 @@ class SkillService(
     override fun write(save: SaveGame) {
         val bytes = ByteArrayOutputStream()
         DataOutputStream(bytes).use { out ->
-            out.writeInt(profiles.size)
-            for ((name, progress) in profiles) {
+            val saved = profiles.filterKeys { !isPrivate(it) }
+            out.writeInt(saved.size)
+            for ((name, progress) in saved) {
                 out.writeUTF(name)
                 progress.write(out)
             }
@@ -199,10 +210,10 @@ class SkillService(
 
     /**
      * A save without the section, or an unreadable one, loads as no progress. Skills no longer defined are dropped and
-     * their points returned; a skill whose requirements are no longer met is kept.
+     * their points returned; a skill whose requirements are no longer met is kept. Private profiles are left alone.
      */
     override fun read(save: SaveGame) {
-        reset()
+        clearSaved()
         val bytes = save[SECTION] ?: return
         try {
             DataInputStream(ByteArrayInputStream(bytes)).use { input ->
@@ -210,10 +221,12 @@ class SkillService(
             }
             profiles.values.forEach { it.retain(definitions) }
         } catch (e: IOException) {
-            reset()
+            clearSaved()
             warn("The save's skills are unreadable and were not loaded: ${e.message}")
         }
     }
+
+    private fun clearSaved() = profiles.filterKeys { !isPrivate(it) }.values.forEach { it.clear() }
 
     companion object {
         val SECTION = SaveSections.game("skills")

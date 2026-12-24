@@ -1,11 +1,23 @@
 package com.pafoid.skate.engine.project
 
 import com.pafoid.skate.engine.assets.project.AssetPaths
+import com.pafoid.skate.engine.assets.save.SaveGame
 import com.pafoid.skate.engine.assets.save.defaultSaveDirectory
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.assets.surface.ProjectSurfaces
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService
+import com.pafoid.skate.engine.core.LoggerService.LogLevel
+import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.gameplay.quests.QuestCompleted
+import com.pafoid.skate.engine.gameplay.quests.QuestDefinition
+import com.pafoid.skate.engine.gameplay.quests.QuestSet
+import com.pafoid.skate.engine.gameplay.skills.DEFAULT_SKILL_PROFILE
+import com.pafoid.skate.engine.gameplay.skills.LevelCurve
+import com.pafoid.skate.engine.gameplay.skills.SkillDefinition
+import com.pafoid.skate.engine.gameplay.skills.SkillRefusal
+import com.pafoid.skate.engine.gameplay.skills.SkillSet
+import com.pafoid.skate.engine.gameplay.skills.SkillTree
 import com.pafoid.skate.engine.net.online.BoardOrder
 import com.pafoid.skate.engine.net.online.OnlineBoard
 import com.pafoid.skate.engine.net.online.OnlineConfig
@@ -116,7 +128,119 @@ class ProjectRuntimeTest {
         assertNull(OnlineConfig.dataDirectory)
     }
 
+    @Test
+    fun Skills_AreDefinedWhenTheProjectOpens() {
+        data(SkillSet.FILE_NAME, SKILLS.encode())
+
+        runtime.apply(project(), packed = false)
+
+        assertEquals(SKILLS, engine.skills.set)
+        assertEquals(emptyList<String>(), warnings())
+    }
+
+    @Test
+    fun Skills_AnUnreadableFileWarnsAndLeavesNone() {
+        engine.skills.define(SKILLS)
+        data(SkillSet.FILE_NAME, "{ not json")
+
+        runtime.apply(project(), packed = false)
+
+        assertEquals(SkillSet(), engine.skills.set)
+        assertTrue(warnings().single().startsWith("Could not read game.skills"))
+    }
+
+    @Test
+    fun Skills_AnInvalidSetWarnsAndLeavesNone() {
+        data(SkillSet.FILE_NAME, SKILLS.copy(trees = emptyList()).encode())
+
+        runtime.apply(project(), packed = false)
+
+        assertEquals(SkillSet(), engine.skills.set)
+        assertTrue(warnings().single().startsWith("Skills ignored"))
+    }
+
+    @Test
+    fun Skills_AProjectWithoutTheFileHasNoneAndNoWarning() {
+        engine.skills.define(SKILLS)
+
+        runtime.apply(project(), packed = false)
+
+        assertEquals(SkillSet(), engine.skills.set)
+        assertEquals(emptyList<String>(), warnings())
+    }
+
+    @Test
+    fun Skills_ARequiredQuestTheProjectLacksWarnsOnceAndKeepsTheSkills() {
+        data(SkillSet.FILE_NAME, QUEST_SKILLS.encode())
+
+        runtime.apply(project(), packed = false)
+
+        assertEquals(QUEST_SKILLS, engine.skills.set)
+        assertEquals(listOf("Skill 'dash' requires unknown quest 'rescue'"), warnings())
+    }
+
+    @Test
+    fun Skills_UnlockAfterTheProjectsQuestCompletes() {
+        data(QuestSet.FILE_NAME, QuestSet(listOf(QuestDefinition("rescue", "t", "d"))).encode())
+        data(SkillSet.FILE_NAME, QUEST_SKILLS.encode())
+        runtime.apply(project(), packed = false)
+
+        assertEquals(emptyList<String>(), warnings())
+        assertEquals(SkillRefusal.QUEST, engine.skills.canUnlock(DEFAULT_SKILL_PROFILE, "dash"))
+        engine.quests.start("rescue")
+        assertTrue(engine.skills.unlock(DEFAULT_SKILL_PROFILE, "dash"))
+    }
+
+    @Test
+    fun Skills_AreDefinedBeforeAQuestThatCompletesOnOpen() {
+        data(QuestSet.FILE_NAME, QuestSet(listOf(QuestDefinition("intro", "t", "d", autoStart = true))).encode())
+        data(SkillSet.FILE_NAME, SKILLS.encode())
+        val defined = ArrayList<SkillSet>()
+        engine.eventSystem.subscribe<QuestCompleted> { defined += engine.skills.set }
+
+        runtime.apply(project(), packed = false)
+
+        assertEquals(listOf(SKILLS), defined)
+    }
+
+    @Test
+    fun Skills_ProgressIsKeptInTheProjectsSaves() {
+        data(SkillSet.FILE_NAME, SKILLS.encode())
+        runtime.apply(project(), packed = false)
+        engine.skills.unlock(DEFAULT_SKILL_PROFILE, "dash")
+        val save = SaveGame()
+        val saves = requireNotNull(engine.gameSaves)
+        saves.capture(Scene("S"), save)
+        engine.skills.reset()
+
+        saves.apply(save, Scene("S"))
+
+        assertEquals(1, engine.skills.progress().rank("dash"))
+    }
+
+    @Test
+    fun Reset_DropsTheSkillProgressOfTheClosedProject() {
+        data(SkillSet.FILE_NAME, SKILLS.encode())
+        runtime.apply(project(), packed = false)
+        engine.skills.unlock(DEFAULT_SKILL_PROFILE, "dash")
+
+        runtime.reset()
+
+        assertEquals(0, engine.skills.progress().rank("dash"))
+    }
+
+    private fun data(name: String, text: String) =
+        File(dir, "Assets/Data/$name").apply { parentFile.mkdirs() }.writeText(text)
+
+    private fun warnings() = engine.logger.logs.filter { it.level == LogLevel.WARN }.map { it.message }
+
     private companion object {
+        val SKILLS = SkillSet(
+            trees = listOf(SkillTree("body", "body")),
+            skills = listOf(SkillDefinition("dash", "body", "dash.name", "dash.desc")),
+            levels = LevelCurve(startingPoints = 1),
+        )
+        val QUEST_SKILLS = SKILLS.copy(skills = SKILLS.skills.map { it.copy(requiresQuests = listOf("rescue")) })
         val ONLINE = OnlineSettings(
             serviceUrl = "https://scores.example.com",
             gameId = "runtime-test",

@@ -31,6 +31,7 @@ popup (EDT-26) and the AI kit's `script-api.md`.
 | `ctx.shop` (`buy(shop, item, quantity)`, `sell(shop, item, quantity)`, `stock(shop, item)`, `onPurchased(handler)`) | The game's shops, trading between the wallet and the Inventory of the script's own entity. `buy` and `sell` return false, with no change, when stock, money, room or items are short; `stock` is -1 when unlimited. See [Currency, shops, achievements and weapons](#currency-shops-achievements-and-weapons) |
 | `ctx.achievements` (`report(id, amount)`, `unlock(id)`, `progress(id)`, `isUnlocked(id)`, `onUnlocked(handler)`) | The game's achievements, declared in its achievements asset, with progress kept in every save slot. An undeclared one is ignored and logged once; unlocking twice does nothing. See [Currency, shops, achievements and weapons](#currency-shops-achievements-and-weapons) |
 | `ctx.weapons` (`active`, `owned`, `has(weapon)`, `give(weapon, ammo)`, `fire(hold)`, `releaseFire()`, `reload()`, `switchTo(weapon)`, `ammo(weapon)`, `onFired(handler)`, `onHit(handler)`) | The weapons the script's own entity carries in its WeaponHolder component. An unknown weapon, or an entity without the component, returns false and is logged. See [Currency, shops, achievements and weapons](#currency-shops-achievements-and-weapons) |
+| `ctx.skills` (`level`, `xp`, `xpToNext`, `points`, `rank(skill)`, `canUnlock(skill)`, `unlock(skill)`, `refund(skill)`, `respec(tree)`, `grant(skill)`, `addXp(amount)`, `addPoints(amount)`, `activate(skill)`, `canActivate(skill)`, `cooldown(skill)`, `setSlot(slot, skill)`, `of(entity)`, `onUnlocked(handler)`, `onLevelUp(handler)`, `onActivated(handler)`) | The skills of the script's own entity, from its Skills component and the game's skills asset; `of(entity)` is another entity's. Without the component, or for an undeclared skill, numbers read 0, nothing changes and it logs once. See [Skills](#skills) |
 | `ctx.properties` / `ctx.state` / `ctx.reloadCount` | Inspector values / values kept across hot reloads / reload counter |
 
 ## Snippets (also offered by completion: type `onUpdate`, `if`, `for`)
@@ -70,6 +71,61 @@ Engine speed and gear (SCR-75): `car.rpm` and `car.gear` are read only and have 
 local car = ctx.entity.getComponent("Vehicle")
 local name = car.gear < 0 and "R" or car.gear == 0 and "N" or tostring(car.gear)
 ctx.log.info(name .. " " .. math.floor(car.rpm))
+```
+
+Sound and colour (SCR-77): press Space to switch a radio on and off; it glows while it plays.
+
+```lua
+function onUpdate(ctx, dt)
+  local radio = ctx.entity.getComponent("AudioSource")
+  if ctx.input.isKeyPressed(32) then
+    if radio.isPlaying then radio.stop() else radio.play() end
+  end
+  ctx.entity.getComponent("Material").emissive = { x = 0, y = radio.isPlaying and 1 or 0, z = 0 }
+end
+```
+
+```typescript
+export function onUpdate(ctx: any, dt: number) {
+  const radio = ctx.entity.getComponent("AudioSource");
+  if (ctx.input.isKeyPressed(32)) radio.isPlaying ? radio.stop() : radio.play();
+  ctx.entity.getComponent("Material").emissive = { x: 0, y: radio.isPlaying ? 1 : 0, z: 0 };
+}
+```
+
+A sign that counts (SCR-68): a World Text shows the seconds since Play and turns red after ten.
+
+```kotlin
+var time = 0f
+onUpdate { ctx, dt ->
+    time += dt
+    val sign = ctx.scene.find("Sign")?.getComponent<ScriptWorldText>() ?: return@onUpdate
+    sign.key = ""
+    sign.text = time.toInt().toString()
+    if (time > 10f) sign.color = Vector4f(1f, 0f, 0f, 1f)
+}
+```
+
+```lua
+local time = 0
+function onUpdate(ctx, dt)
+  time = time + dt
+  local sign = ctx.scene.find("Sign").getComponent("WorldText")
+  sign.key = ""
+  sign.text = tostring(math.floor(time))
+  if time > 10 then sign.color = { x = 1, y = 0, z = 0 } end
+end
+```
+
+```typescript
+let time = 0;
+export function onUpdate(ctx: any, dt: number) {
+  time += dt;
+  const sign = ctx.scene.find("Sign").getComponent("WorldText");
+  sign.key = "";
+  sign.text = Math.floor(time);
+  if (time > 10) sign.color = { x: 1, y: 0, z: 0 };
+}
 ```
 
 Losing (SCR-24): a game script reads the player's health and restarts the scene when it is dead.
@@ -229,6 +285,18 @@ These work the same in Kotlin Script, Lua and TypeScript.
   - `play(state)` asks the controller for a state: it sets that state's bool parameter and clears the one asked for
     before. Without a controller it plays the first clip whose name contains `state`.
   - `state` is the controller state playing on the base layer. `hasController` says whether a controller runs.
+- **Audio source (SCR-77):** `getComponent<ScriptAudioSource>()` / `getComponent("AudioSource")` on an entity with an
+  Audio Source. `volume` (clamped to 0..1) and `loops` read and write, `isPlaying` reads. `play()` starts the sound or
+  resumes a paused one, `pause()` and `stop()` do what they say; they apply at the next audio update.
+- **Material (SCR-77):** `getComponent<ScriptMaterial>()` / `getComponent("Material")` on an entity whose Render
+  component has its own material (null when it draws the model's materials). `color` is an RGBA `{ x, y, z, w }` and
+  `emissive` an RGB `{ x, y, z }`. In Lua and TypeScript a field write such as `color.w = 0.5` stores it, and a colour
+  without `w` is opaque. In Kotlin both read a copy: assign it back to change the material.
+- **World text (SCR-68):** `getComponent<ScriptWorldText>()` / `getComponent("WorldText")` on an entity with a World
+  Text, the text that stands in the 3D scene. `key` is the string-table key and `args` the strings that fill its
+  placeholders (a 1-based table in Lua, an array in TypeScript); an arg written `@some.key` is that key's text. `text`
+  is shown as is, only while `key` is empty, so set `key` to `""` to show a name or a number. `color` is an RGBA
+  `{ x, y, z, w }`, as for a material; `w = 0` hides the text. A change shows on the next frame.
 - **UI text (SCR-38):** `getComponent<ScriptUiText>()` / `getComponent("UiText")` on an entity with a UI Text.
   `key` is the string-table key, `args` the strings that fill its placeholders (a 1-based table in Lua, an array in
   TypeScript), `color` an RGBA `{ x, y, z, w }` (a field write such as `color.w = 0.5` stores it; `w` defaults to 1) and
@@ -756,6 +824,106 @@ export function onTriggerEnter(ctx: any, other: any) {
 }
 ```
 
+## Skills
+
+`ctx.skills` has the same names, defaults and results in Kotlin, Lua and TypeScript. The game's skills are declared in
+`Assets/Data/game.skills`, and an entity has them through its **Skills** component. Progress belongs to the profile that
+component names, so two entities with the same profile share it. A blank profile is the entity's own progress, which is
+not saved.
+
+- **Refusals:** `canUnlock` and `canActivate` return an empty string when allowed, else the reason (`ScriptSkillRefusals`
+  in Kotlin). `unlock`, `refund`, `respec` and `activate` return false, with no change, when refused.
+
+  | Reason | From | Means |
+  |---|---|---|
+  | `no_skills` | both | The entity has no Skills component |
+  | `unknown` | both | The skills asset has no such skill |
+  | `max_rank`, `excluded`, `locked_by_skill`, `level`, `quest`, `points` | `canUnlock` | At its last rank, excluded by an unlocked skill, or missing a required skill, level, quest or enough points |
+  | `passive`, `locked`, `cooldown`, `cost` | `canActivate` | Not an active skill, no rank yet, still cooling down, or not enough of the stat it costs |
+
+- `respec()` clears every tree. `grant` gives a rank for free and without checks; `refund` and `respec` never take it back.
+- `activate` does what a slot's action does: it takes the cost, starts the cooldown and adds the timed bonuses. The
+  effect itself (the dash, the fireball) is yours, in `onActivated`, which also hears the skills used with a slot.
+- `setSlot("skill.slot1", "dash")` puts a skill on an input action. An empty skill removes that choice, and the slot
+  goes back to the one the component gives it.
+- The component's starting skills are given on its first update, so `onCreate` may still read rank 0.
+- Handlers run before a script update and are removed with the script. `onUnlocked` and `onLevelUp` receive what happens
+  to the entity's profile, `onActivated` only the skills this entity uses.
+
+`ctx.events.on` also receives every skill event, from any entity. `skill` is the skill's id:
+
+| Event | Payload |
+|---|---|
+| `skill.unlocked` | `profile`, `skill`, `rank` |
+| `skill.refunded` | `profile`, `skill`, `rank` (what is left), `points` (what came back) |
+| `skill.xp.gained` | `profile`, `amount` |
+| `skill.level.up` | `profile`, `level`, `points` |
+| `skill.activated` | `owner` (the entity), `skill`, `rank` |
+| `skill.ready` | `profile`, `skill`: its cooldown ended |
+
+These examples unlock a dash as soon as it can be, and push the player when it is used:
+
+```kotlin
+onCreate { ctx ->
+    ctx.skills.onLevelUp { level, points -> ctx.log.info("level $level, $points more points") }
+    ctx.skills.onActivated { skill, rank ->
+        val body = ctx.entity.getComponent<ScriptRigidBody>()
+        if (skill == "dash") body?.linearVelocity = Vector3f(0f, 0f, -5f * rank)
+    }
+}
+
+onTriggerEnter { ctx, _ ->
+    ctx.skills.addXp(50)
+    if (!ctx.skills.unlock("dash")) ctx.log.info("no dash yet: ${ctx.skills.canUnlock("dash")}")
+}
+```
+
+```lua
+function onCreate(ctx)
+  ctx.skills.onLevelUp(function(level, points) ctx.log.info("level " .. level .. ", " .. points .. " more points") end)
+  ctx.skills.onActivated(function(skill, rank)
+    local body = ctx.entity.getComponent("RigidBody")
+    if skill == "dash" and body then body.linearVelocity = { x = 0, y = 0, z = -5 * rank } end
+  end)
+end
+
+function onTriggerEnter(ctx, other)
+  ctx.skills.addXp(50)
+  if not ctx.skills.unlock("dash") then ctx.log.info("no dash yet: " .. ctx.skills.canUnlock("dash")) end
+end
+```
+
+```typescript
+export function onCreate(ctx: any) {
+  ctx.skills.onLevelUp((level: number, points: number) => ctx.log.info(`level ${level}, ${points} more points`));
+  ctx.skills.onActivated((skill: string, rank: number) => {
+    const body = ctx.entity.getComponent("RigidBody");
+    if (skill === "dash" && body) body.linearVelocity = { x: 0, y: 0, z: -5 * rank };
+  });
+}
+
+export function onTriggerEnter(ctx: any, other: any) {
+  ctx.skills.addXp(50);
+  if (!ctx.skills.unlock("dash")) ctx.log.info(`no dash yet: ${ctx.skills.canUnlock("dash")}`);
+}
+```
+
+## Gameplay events
+
+`ctx.events.on` also receives the engine's own gameplay events, by name: `inventory.added`, `gameplay.hit`,
+`gameplay.died`, `weapon.hit`, `currency.changed`, `shop.purchased`, `quest.completed`, `trick.completed` and the
+others. The payload has the same fields in every language: a map in Kotlin, a table in Lua and a plain object in
+TypeScript, at every depth. Entities in it are script entities (`e.target.name`), vectors are copies, and lists are
+1-based tables in Lua and arrays in TypeScript. In Kotlin the AI events have their own types instead of a map
+(`ScriptAiStateChange`, `ScriptAiTargetSpotted`).
+
+```typescript
+export function onCreate(ctx: any) {
+  ctx.events.on("weapon.hit", (e: any) => ctx.log.info(`${e.weaponId} hit ${e.target.name} for ${e.damage}`));
+  ctx.events.on("shop.purchased", (e: any) => ctx.log.info(`${e.itemId} cost ${JSON.stringify(e.cost)}`));
+}
+```
+
 ## Currency, shops, achievements and weapons
 
 `ctx.currency`, `ctx.shop`, `ctx.achievements` and `ctx.weapons` have the same names, defaults and results in Kotlin,
@@ -873,6 +1041,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `saves` | `val saves: ScriptSaves` | Save slots of the running game: save, load, exists, slots, delete; data, the values kept in a save. |
 | `scene` | `val scene: ScriptScene` | Find other entities in the running scene. |
 | `shop` | `val shop: ScriptShop` | The game's shops, trading with this entity's inventory: buy, sell, stock, onPurchased. |
+| `skills` | `val skills: ScriptSkills` | The skills of this entity: level, points, rank, unlock, refund, activate, addXp, onUnlocked, onActivated. |
 | `state` | `val state: MutableMap<String, Any?>` | Values that survive hot reloads of this script instance. |
 | `stats` | `val stats: ScriptStats` | The attributes of this entity: get, base, setBase, addModifier, removeBySource, onChanged. |
 | `time` | `val time: ScriptTime` | Frame timing. |
@@ -1425,6 +1594,31 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `sell` | `fun sell(shop: String, item: String, quantity: Int): Boolean` | Sells items from this entity's inventory back to a shop. |
 | `stock` | `fun stock(shop: String, item: String): Int` | What is left of an item in a shop: -1 when unlimited. |
 
+## `ScriptSkills`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `activate` | `fun activate(skill: String): Boolean` | Uses an active skill: its cost, cooldown and timed bonuses; false, with no change, when it is refused. |
+| `addPoints` | `fun addPoints(amount: Int): Unit` | Gives points to spend. |
+| `addXp` | `fun addXp(amount: Long): Unit` | Gives XP; it can pass several levels at once. |
+| `canActivate` | `fun canActivate(skill: String): String` | Empty when the skill can be used now, else why not: no_skills, unknown, passive, locked, cooldown or cost. |
+| `canUnlock` | `fun canUnlock(skill: String): String` | Empty when the next rank can be bought, else why not: no_skills, unknown, max_rank, excluded, locked_by_skill, level, quest or points. |
+| `cooldown` | `fun cooldown(skill: String): Float` | Seconds until a skill can be used again. |
+| `grant` | `fun grant(skill: String): Unit` | Gives one rank for free, whatever the skill requires; a refund never takes it back. |
+| `level` | `val level: Int` | The character's level, from 1. |
+| `of` | `fun of(entity: ScriptEntity): ScriptSkills` | The skills of another entity. |
+| `onActivated` | `fun onActivated(handler: (skill: String, rank: Int) -> Unit): Unit` | Calls the handler with each skill this entity uses and its rank, before a script update; removed with the script. |
+| `onLevelUp` | `fun onLevelUp(handler: (level: Int, points: Int) -> Unit): Unit` | Calls the handler with each level reached and the points it gave, before a script update; removed with the script. |
+| `onUnlocked` | `fun onUnlocked(handler: (skill: String, rank: Int) -> Unit): Unit` | Calls the handler with each skill that gains a rank and its new rank, before a script update; removed with the script. |
+| `points` | `val points: Int` | Points left to spend. |
+| `rank` | `fun rank(skill: String): Int` | The rank of a skill; 0 while it is locked. |
+| `refund` | `fun refund(skill: String): Boolean` | Takes back the last bought rank for its points; false when it cannot be, or another skill needs it. |
+| `respec` | `fun respec(tree: String): Boolean` | Takes back every bought rank of a tree, or of every tree when empty; false when nothing changed. |
+| `setSlot` | `fun setSlot(slot: String, skill: String): Unit` | Puts a skill on an input action (skill.slot1); an empty skill gives the slot back to the component's. |
+| `unlock` | `fun unlock(skill: String): Boolean` | Buys the next rank of a skill; false, with no change, when it is refused. |
+| `xp` | `val xp: Long` | XP gained since the current level was reached. |
+| `xpToNext` | `val xpToNext: Long` | XP still missing to the next level; 0 at the last one. |
+
 ## `ScriptStatModifier`
 
 | Member | Signature | Description |
@@ -1583,6 +1777,15 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `longitudinalSlip` | `val longitudinalSlip: Float` | Slip ratio along the wheel: high while spinning up or locked. |
 | `rotationAngle` | `val rotationAngle: Float` | Spin angle in radians, 0 to 2π. |
 | `steerAngle` | `val steerAngle: Float` | Steering angle in radians; positive steers right. |
+
+## `ScriptWorldText`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `args` | `var args: List<String>` | Values filling the key's placeholders; an @some.key arg is that key's text. |
+| `color` | `var color: Vector4f` | Text color, RGBA in [0, 1] (alpha 0 hides it); reads a copy, assign to change it. |
+| `key` | `var key: String` | String-table key of the text, translated in the current language; empty shows text. |
+| `text` | `var text: String` | Text shown as is, only while key is empty; \n starts a new line. |
 
 ## `Vector3f`
 

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Offline tests of skate-builder (TLG-33) against a fake Gradle. Run: tools/herdr/builder.test.sh"""
+import contextlib
 import json
 import os
 import shutil
@@ -272,6 +273,10 @@ FAKE_GRADLE = textwrap.dedent(r'''
         record(); sys.exit(0)
     if kind == "sleep":
         time.sleep(float(arg)); record(); sys.exit(0)
+    if kind == "hold":  # runs until the test calls release(), however slow the host is
+        while not (state.parent / "release").exists() and state.parent.exists():
+            time.sleep(0.02)
+        record(); sys.exit(0)
     if kind == "touch":
         f = wt / (arg or "tracked.txt")
         f.parent.mkdir(parents=True, exist_ok=True)
@@ -317,6 +322,9 @@ FAKE_GRADLE = textwrap.dedent(r'''
         for n in (2, 3):
             print(f"{wt}/src/main/kotlin/a/Old.kt:{n}:9: Function has 4 return statements. [ReturnCount]")
         print(f"{wt}/src/main/kotlin/a/Old.kt:3:9: Too long. [LongMethod]")
+        record(); sys.exit(1)
+    if kind == "recorded":  # a real job's log from testdata/, with the CRLF line ends cmd.exe gives
+        sys.stdout.write((Path(os.environ["FAKE_TESTDATA"]) / arg).read_text().replace("\n", "\r\n"))
         record(); sys.exit(1)
     if kind in signatures:
         print(signatures[kind]); record(); sys.exit(1)
@@ -442,7 +450,8 @@ class BuilderTest(unittest.TestCase):
         (t / "runhost-fake.py").write_text(FAKE_RUN_HOST)
         self.env = {
             "SKATE_BUILDER_HOME": str(self.spool), "SKATE_BUILDER_GRADLE": f"{sys.executable} {fake}",
-            "SKATE_BUILDER_KILL": str(kill), "FAKE_DIR": str(self.fake_dir), "SKATE_BUILDER_POLL": "0.05",
+            "SKATE_BUILDER_KILL": str(kill), "FAKE_DIR": str(self.fake_dir), "FAKE_TESTDATA": str(HERE / "testdata"),
+            "SKATE_BUILDER_POLL": "0.05",
             "SKATE_BUILDER_CLIENT_POLL": "0.05", "SKATE_BUILDER_RETRY_DELAY": "0.2", "SKATE_BUILDER_SLOTS": "3",
             # The host's Vulkan layers must not change the other tests: the TLG-49 tests set it themselves.
             "SKATE_BUILDER_VK_LAYER": "1",
@@ -512,7 +521,11 @@ class BuilderTest(unittest.TestCase):
     def result(self, job_id):
         return builder.read_json(self.spool / "jobs" / job_id / "result.json")
 
-    def run_until(self, done, timeout=20.0):
+    def release(self):
+        """Lets every fake Gradle with the plan "hold" end."""
+        (self.fake_dir / "release").touch()
+
+    def run_until(self, done, timeout=120.0):  # only a failing test waits this long
         end = time.time() + timeout
         while time.time() < end:
             self.server.tick()
@@ -521,8 +534,11 @@ class BuilderTest(unittest.TestCase):
             time.sleep(0.02)
         self.fail("timed out waiting for the builder")
 
-    def run_all(self, *ids, timeout=20.0):
-        self.run_until(lambda: all(self.result(i) for i in ids), timeout)
+    def run_all(self, *ids, timeout=120.0):
+        def ended(job_id):  # the worker writes the history line after the result
+            res = self.result(job_id)
+            return res and not {job_id, res.get("joined_to")} & set(self.server.finishing)
+        self.run_until(lambda: all(ended(i) for i in ids), timeout)
         return [self.result(i) for i in ids]
 
     @staticmethod
@@ -705,6 +721,18 @@ class BuilderTest(unittest.TestCase):
         (wt / "services/online/build.gradle.kts").write_text("")
         self.assertEqual(["detekt", ":online:detekt"], builder.build_request("lint", wt)["tasks"])
         self.assertEqual([":detekt"], builder.build_request("lint", wt, module="root")["tasks"])
+
+    def test_a_plain_clean_covers_every_jvm_module_and_module_cleans_one(self):
+        # TLG-174: it cleaned only root, so a stale Kotlin cache of engine-runtime survived it. An unqualified Gradle
+        # task runs in every project of the build; only the included online build has to be named.
+        wt = self.worktree("tooling")
+        self.assertEqual(["clean"], builder.build_request("clean", wt)["tasks"])
+        self.write_test_sources(wt, {builder.ONLINE_BUILD: ""})
+        self.run_all(self.submit("tooling", "clean"))
+        self.assertEqual(["clean", ":online:clean"], [a for a in self.calls("tooling")[0]["args"] if a.endswith("clean")])
+        for module, task in {"root": ":clean", **{m: f"{p}:clean" for m, p in builder.MODULES.items() if m}}.items():
+            with self.subTest(module):
+                self.assertEqual([task], builder.build_request("clean", wt, module=module)["tasks"])
 
     def test_a_pattern_matching_in_several_projects_skips_those_holding_only_the_other_lane(self):
         wt = self.worktree("tooling")
@@ -1228,6 +1256,16 @@ class BuilderTest(unittest.TestCase):
             with self.assertRaises(ValueError, msg=kw):
                 builder.build_request("guards", wt, **kw)
 
+    def test_gamejar_packs_and_tests_the_game_jars_on_the_unit_lane(self):
+        wt = self.worktree("tooling")
+        req = builder.build_request("gamejar", wt, rerun=True)
+        self.assertEqual(("unit", [":testGameJar"], [], True), (req["lane"], req["tasks"], req["tests"], req["rerun"]))
+        self.assertEqual([":testGameJar", "--rerun"], builder.gradle_args(req, {})[-2:])
+        self.assertEqual([], builder.unknown_fields(req, builder.REQUEST_FIELDS))  # an older builder runs it
+        for kw in ({"module": "tools:cli"}, {"module": "root"}, {"tests": ["a.*"]}, {"rhi": "gl"}, {"ci": True}):
+            with self.assertRaises(ValueError, msg=kw):
+                builder.build_request("gamejar", wt, **kw)
+
     def test_guards_skippable_paths_are_markdown_under_docs_and_tracker_files(self):
         for p in ("docs/testing/TLG-133.md", "docs/design/QA-67.MD", ".issues/TLG.md", ".issues/x/state.json"):
             self.assertTrue(builder.guards_skippable(p), p)
@@ -1568,7 +1606,7 @@ class BuilderTest(unittest.TestCase):
         for name, _, _ in lint_local.JARS.values():
             (jars / name).write_bytes(b"jar")
         java = Path(self.tmp.name) / "java-fake.py"
-        java.write_text("import sys\na = sys.argv\nif '--auto-correct' in a:\n"
+        java.write_text("import sys\na = open(sys.argv[-1][1:]).read().splitlines()\nif '--auto-correct' in a:\n"
                         "    open(a[a.index('--input') + 1], 'w').write('package a // tidy\\n')\n")
         with unittest.mock.patch.dict(os.environ, {"SKATE_BUILDER_LINT_JAVA": f"{sys.executable} {java}",
                                                    "SKATE_BUILDER_DETEKT_DIR": str(jars)}):
@@ -1579,6 +1617,43 @@ class BuilderTest(unittest.TestCase):
             again = self.cli("check", "--tests", "a.FooTest", cwd=wt)  # the job passed the fixed tree
         self.assertIn("no job queued", again.stdout)
         self.assertEqual(1, len(self.calls("tooling")))
+
+    def test_check_queues_nothing_while_the_local_lint_has_findings_left(self):
+        wt = self.check_repo(changes={"src/main/kotlin/a/Main.kt": "package a // BAD\n"})
+        self.start_server()
+        jars = Path(self.tmp.name) / "jars"
+        jars.mkdir()
+        for name, _, _ in lint_local.JARS.values():
+            (jars / name).write_bytes(b"jar")
+        java = Path(self.tmp.name) / "java-fake.py"
+        java.write_text("import os, sys\na = open(sys.argv[-1][1:]).read().splitlines()\nif '--auto-correct' not in a:\n"
+                        "    path = 'src/main/kotlin/a/Main.kt'\n    text = open(path).read()\n"
+                        "    if 'BAD' in text:\n"
+                        "        print(os.path.abspath(path) + ':1:1: Line too long [MaxLineLength]')\n"
+                        "        sys.exit(2)\n"
+                        "    if 'CRASH' in text:\n        sys.exit(1)\n")
+        ask = ("check", "--tests", "a.FooTest")
+        with unittest.mock.patch.dict(os.environ, {"SKATE_BUILDER_LINT_JAVA": f"{sys.executable} {java}",
+                                                   "SKATE_BUILDER_DETEKT_DIR": str(jars)}):
+            r = self.cli(*ask, cwd=wt)
+            self.assertEqual(1, r.returncode, r.stdout)
+            self.assertIn("src/main/kotlin/a/Main.kt:1:1: Line too long [MaxLineLength]", r.stdout)
+            self.assertIn("check failed: 1 lint finding(s) left (above); no job queued", r.stdout)
+            self.assertNotIn("submitted", r.stdout)
+            self.assertEqual([], [p for d in ("queue", "running", "jobs") for p in (self.spool / d).glob("*tooling*")])
+            for n, text in enumerate(("package a // fixed\n", "package a // CRASH\n"), 1):  # clean; detekt itself failed
+                (wt / "src/main/kotlin/a/Main.kt").write_text(text)
+                r = self.cli(*ask, cwd=wt)
+                self.assertEqual(0, r.returncode, r.stdout)
+                self.assertEqual("CRASH" in text, "lint --fix did not run; the job still lints" in r.stdout, r.stdout)
+                self.assertEqual(n, len(self.calls("tooling")))
+        (wt / "src/main/kotlin/a/Main.kt").write_text("package a // BAD again\n")
+        with unittest.mock.patch.object(lint_local, "java_cmd", return_value=None), contextlib.chdir(wt), \
+                unittest.mock.patch.object(builder, "queue_request", side_effect=lambda *a, before: before()) as queue:
+            out = []
+            self.assertEqual(0, builder.run_check(self.spool, builder.build_request("check", wt), 1, out.append))
+        self.assertEqual(1, queue.call_count)
+        self.assertIn("check: lint --fix did not run; the job still lints", out)
 
     def test_check_takes_only_tests_and_rerun_and_an_older_builder_refuses_it(self):
         wt = self.check_repo()
@@ -1799,6 +1874,42 @@ class BuilderTest(unittest.TestCase):
         self.assertIn("--rerun-tasks", self.calls("tooling")[1]["args"])
         res, = self.run_all(self.submit("tooling", plan=["stale", "stale"]))
         self.assertEqual(("failed", 1), (res["status"], res["exit"]))
+
+    def test_a_compiler_crash_cleans_the_module_that_failed_and_is_retried_once(self):
+        res, = self.run_all(self.submit("tooling", plan=["recorded kotlin-ir-crash.txt", "pass"]))
+        self.assertEqual(("passed", 2, ["compiler_crash"]), (res["status"], res["attempts"], res["infra"]))
+        first, second = [[a for a in c["args"] if a.startswith(":")] for c in self.calls("tooling")]
+        self.assertEqual([":engine-runtime:clean", *first], second)
+        self.assertNotIn("--rerun-tasks", self.calls("tooling")[1]["args"])
+        text = builder.format_result(res)
+        self.assertIn("the builder ran :engine-runtime:clean and retried once", text)
+        self.assertNotIn("BackendException", text, "the first attempt's errors are not the result's")
+
+    def test_a_compile_error_is_not_retried(self):
+        res, = self.run_all(self.submit("tooling", plan=["recorded kotlin-compile-error.txt", "pass"]))
+        self.assertEqual(("failed", 1, []), (res["status"], res["attempts"], res["infra"]))
+        self.assertEqual(1, len(self.calls("tooling")))
+        self.assertIn("None of the following candidates is applicable", builder.format_result(res))
+
+    def test_a_second_compiler_crash_fails_the_job(self):
+        res, = self.run_all(self.submit("tooling", plan=["recorded kotlin-ir-crash-continue.txt",
+                                                         "recorded kotlin-ir-crash.txt", "pass"]))
+        self.assertEqual(("failed", 1, 2), (res["status"], res["exit"], res["attempts"]))
+        self.assertEqual(2, len(self.calls("tooling")))
+        self.assertIn("crashed again after the clean", res["note"])
+        self.assertIn("BackendException", builder.format_result(res))
+
+    def test_crashed_modules_are_only_those_with_an_internal_compiler_error(self):
+        def failed(task: str, why: str) -> str:
+            return (f"Execution failed for task '{task}'.\r\n> A failure occurred while executing x.CompilerWork\r\n"
+                    f"   > {why}. See log for more details\r\n\r\n")
+        log = ("Exception during IR lowering\r\n" + failed(":compileKotlin", "Internal compiler error") +
+               failed(":guards:compileTestKotlin", "Compilation error") +
+               failed(":tools:cli:compileKotlin", "Internal compiler error"))
+        self.assertEqual(["", ":tools:cli"], builder.crashed_modules(log))
+        self.assertEqual("compiler_crash", builder.classify(log))
+        self.assertIsNone(builder.classify("Exception during IR lowering\n" + failed(":compileKotlin", "Compilation error")))
+        self.assertEqual("compile_oom", builder.classify(log + "java.lang.OutOfMemoryError: Java heap space"))
 
     def test_clean_before_a_retry_of_an_unqualified_task_cleans_every_project(self):
         wt = self.worktree("tooling")
@@ -3002,8 +3113,8 @@ class BuilderTest(unittest.TestCase):
         self.assertFalse(any(a.startswith("-Pskate.gate") for a in self.calls("a")[0]["args"]))
 
     def test_only_two_jobs_compile_ahead_and_a_waiting_one_takes_no_slot(self):
-        ids = [self.submit(n, "gpu", plan=["sleep 2"]) for n in ("a", "b", "c", "d")]
-        self.run_until(lambda: [self.gate_of(i) for i in ids[:3]] == ["hold", "ready", "ready"])
+        ids = [self.submit(n, "gpu", plan=["hold"]) for n in ("a", "b", "c", "d")]
+        self.run_until(lambda: sorted(str(self.gate_of(i)) for i in ids[:3]) == ["hold", "ready", "ready"])
         self.assertNotIn(ids[3], self.server.running, "one uses the GPU, two are ahead")
         units = [self.submit(n, plan=["sleep 0.1"]) for n in ("u1", "u2")]
         self.server.tick()
@@ -3013,35 +3124,39 @@ class BuilderTest(unittest.TestCase):
         builder.print_status(self.spool, None, lines.append)
         self.assertIn("(has the GPU)", "\n".join(lines))
         self.assertIn("(compiled, in line for the GPU)", "\n".join(lines))
+        self.release()
         self.run_all(*ids, *units)
         self.assertEqual(1, self.max_overlap([c for n in "abcd" for c in self.calls(n)]))
 
     def test_the_gpu_goes_to_the_compiled_job_first_in_queue_order(self):
-        a = self.submit("a", "gpu", plan=["sleep 2.5"])
+        a = self.submit("a", "gpu", plan=["hold"])
         self.run_until(lambda: self.gate_of(a) == "hold")
         b, lead = self.submit("b", "gpu", plan=["pass"]), self.submit("integration", "gpu", plan=["pass"])
         self.run_until(lambda: self.gate_of(b) == "ready" and self.gate_of(lead) == "ready")
+        self.release()
         self.run_all(a, b, lead)
         self.assertLess(self.calls("integration")[0]["start"], self.calls("b")[0]["start"])
 
     def test_a_rendering_scenario_that_came_first_gets_the_gpu_before_a_compiled_job(self):
         self.setenv(FAKE_SCENARIO_SLEEP="0.3")
-        a = self.submit("a", "gpu", plan=["sleep 2.5"])
+        a = self.submit("a", "gpu", plan=["hold"])
         self.run_until(lambda: self.gate_of(a) == "hold")
         scenario = self.scenario_job("s", "Scenarios/b.scenario.json")
         b = self.submit("b", "gpu", plan=["sleep 0.2"])
         self.run_until(lambda: self.gate_of(b) == "ready")
+        self.release()
         self.run_all(a, b, scenario)
         self.assertLess(self.skate_calls("s")[0]["start"], self.calls("b")[0]["start"])
         self.assertEqual(1, self.max_overlap(self.calls("a") + self.calls("b") + self.skate_calls("s")))
 
     def test_a_full_suite_ahead_of_a_scenario_does_not_block_the_compiled_job(self):
-        a = self.submit("a", "gpu", plan=["sleep 2.5"])
+        a = self.submit("a", "gpu", plan=["hold"])
         self.run_until(lambda: self.gate_of(a) == "hold")
         b = self.submit("b", "gpu", plan=["sleep 0.2"])
         self.run_until(lambda: self.gate_of(b) == "ready")
         full = self.submit("integration", "full", plan=["sleep 0.2"])
         scenario = self.scenario_job("s", "Scenarios/b.scenario.json")
+        self.release()
         self.run_all(a, b, full, scenario)
         self.assertGreaterEqual(self.calls("integration")[0]["start"], self.calls("b")[0]["end"])
 
@@ -3053,7 +3168,7 @@ class BuilderTest(unittest.TestCase):
         self.assertLess(max(r["run_s"] for r in res), 3.5)
 
     def test_a_compile_error_never_takes_the_gpu(self):
-        a = self.submit("a", "gpu", plan=["sleep 2.5"])
+        a = self.submit("a", "gpu", plan=["hold"])
         self.run_until(lambda: self.gate_of(a) == "hold")
         res, = self.run_all(self.submit("b", "gpu", plan=["compile-error"]))
         self.assertEqual(("failed", 0), (res["status"], res["gpu_s"]))
@@ -3070,12 +3185,15 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual(1, self.max_overlap(self.calls("a") + self.calls("b")))
 
     def test_cancelling_a_waiting_job_ends_its_gradle_and_leaves_the_gpu_user_alone(self):
-        a = self.submit("a", "gpu", plan=["sleep 2.5"])
+        a = self.submit("a", "gpu", plan=["hold"])
         self.run_until(lambda: self.gate_of(a) == "hold")
         b = self.submit("b", "gpu", plan=["pass"])
         self.run_until(lambda: self.gate_of(b) == "ready")
         (self.spool / "cancel" / b).touch()
-        rb, ra = self.run_all(b, a)
+        rb, = self.run_all(b)
+        self.assertEqual("hold", self.gate_of(a), "the GPU user still runs")
+        self.release()
+        ra, = self.run_all(a)
         self.assertEqual(("cancelled", "passed"), (rb["status"], ra["status"]))
         self.assertTrue((self.spool / "jobs" / b / "gate-1.cancelled").exists())
         self.assertEqual([], self.calls("b"))
@@ -3094,9 +3212,10 @@ class BuilderTest(unittest.TestCase):
         self.assertTrue((old / "gate-2.grant").exists())
 
     def test_a_draining_builder_still_grants_the_gpu_to_its_running_jobs(self):
-        ids = [self.submit(n, "gpu", plan=["sleep 2"]) for n in ("a", "b")]
+        ids = [self.submit(n, "gpu", plan=["hold"]) for n in ("a", "b")]
         self.run_until(lambda: sorted(str(self.gate_of(i)) for i in ids) == ["hold", "ready"])
         (self.spool / builder.RESTART_MARKER).write_text("")
+        self.release()
         self.assertEqual(["passed", "passed"], [r["status"] for r in self.run_all(*ids)])
 
     def test_two_window_sessions_build_beside_each_other_and_open_one_after_the_other(self):
@@ -3111,11 +3230,12 @@ class BuilderTest(unittest.TestCase):
     def test_a_device_job_builds_its_apks_before_it_touches_the_device(self):
         (self.fake_dir / "adb").mkdir(parents=True)
         (self.fake_dir / "adb" / "up").write_text("1")
-        gpu = self.submit("render", "gpu", plan=["sleep 2.5"])
+        gpu = self.submit("render", "gpu", plan=["hold"])
         self.run_until(lambda: self.gate_of(gpu) == "hold")
         device = self.android("android", "device", plan=["android-xml connected"], tests=["a.GlTest"])
         self.run_until(lambda: self.gate_of(device) == "ready")
         self.assertFalse((self.fake_dir / "adb" / "calls.txt").exists(), "no adb call before its turn")
+        self.release()
         res, _ = self.run_all(device, gpu)
         self.assertEqual("passed", res["status"], res)
         self.assertEqual([":android:assembleDebug", ":android:assembleDebugAndroidTest"],

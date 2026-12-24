@@ -54,7 +54,7 @@ object NavBaker {
             val cz = min.z + (z + 0.5f) * cellSize
             top.set(cx, max.y + RAY_MARGIN, cz)
             bottom.set(cx, min.y - RAY_MARGIN, cz)
-            val hits = queries.raycastAll(top, bottom, layerMask).filter { isStatic(it.gameObject) }
+            val hits = queries.raycastAll(top, bottom, layerMask).filter { it.part == null && isStatic(it.gameObject) }
             val surfaces = hits.map { it.point.y }
             val floors = hits.filter { it.normal.y >= minNormalY }.map { it.point.y }.sorted()
             var last = Float.NEGATIVE_INFINITY

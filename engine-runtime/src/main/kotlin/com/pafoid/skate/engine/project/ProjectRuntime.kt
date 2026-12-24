@@ -25,6 +25,7 @@ import com.pafoid.skate.engine.gameplay.achievements.AchievementSet
 import com.pafoid.skate.engine.gameplay.currency.CurrencySet
 import com.pafoid.skate.engine.gameplay.currency.ShopSet
 import com.pafoid.skate.engine.gameplay.quests.QuestSet
+import com.pafoid.skate.engine.gameplay.skills.SkillSet
 import com.pafoid.skate.engine.gameplay.weapons.WeaponSet
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.net.NetConfig
@@ -89,7 +90,9 @@ class ProjectRuntime(
         assetPaths.projectRoot = if (packed) null else project.getProjectDirectory().absoluteFile
         if (!packed) ProjectStrings.load(engine.gameStrings, project.getProjectDirectory())
         loadAchievements()
+        loadSkills()
         loadQuests()
+        warnAboutUnknownQuests(engine)
         loadCurrencies()
         loadWeapons()
         engine.systemManager.getSystem<InputSystem>()?.mappings = project.gameplaySettings.inputMappings
@@ -141,6 +144,18 @@ class ProjectRuntime(
         }
     }
 
+    /** Before [loadQuests]: a quest that completes as it is defined can give XP. */
+    private fun loadSkills() {
+        val text = assetPaths.readText(ProjectLayout.assetPath("Data/${SkillSet.FILE_NAME}"))
+        val set = try {
+            text?.let(SkillSet::decode) ?: SkillSet()
+        } catch (e: SerializationException) {
+            engine.logger.log("Could not read ${SkillSet.FILE_NAME}: ${e.message}", LogLevel.WARN)
+            SkillSet()
+        }
+        engine.skills.define(set)
+    }
+
     fun openPackedScene(project: Project, pack: PackSource, assetAtlas: Atlas, headerSize: Int): Boolean {
         val assets = engine.assetsManager
         assets.initAssetsResolver(assetAtlas, pack, headerSize)
@@ -185,6 +200,7 @@ class ProjectRuntime(
         OnlineConfig.settings = OnlineSettings()
         OnlineConfig.dataDirectory = null
         engine.closeGameSaves()
+        engine.skills.reset()
         engine.systemManager.getSystem<ScriptingSystem>()?.sceneSource = null
         assetPaths.projectRoot = null
         CollisionMeshes.source = CollisionMeshSource.NONE
@@ -193,4 +209,10 @@ class ProjectRuntime(
         ModelCpuMeshes.source = CpuMeshSource.NONE
         ProjectSurfaces.reset()
     }
+}
+
+private fun warnAboutUnknownQuests(engine: Engine) {
+    val used = engine.skills.set
+    val questWarnings = used.warnings(quests = engine.quests.all.map { it.id }.toSet()) - used.warnings().toSet()
+    questWarnings.forEach { engine.logger.log(it, LogLevel.WARN) }
 }

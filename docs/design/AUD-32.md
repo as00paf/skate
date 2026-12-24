@@ -117,8 +117,8 @@ Out of scope: vehicle engine sound (RPM, gears), which belongs in its own AUD ta
   slip speed is the tyre's speed over the ground, from the chassis speed, the spin and the slip angle:
   `WheelState.longitudinalSlip` is a ratio that blows up at a standstill, so it is not used.
 - `AudioSystem` keeps one tyre and one skid loop per enabled `VehicleComponent` (cached query). Tyre: gain by mean
-  speed (`fullTyreSpeed`), pitch `minTyrePitch..maxTyrePitch`. Skid: silent below `minSkidSlip` (1.5 m/s, a normal
-  turn), full at `fullSkidSlip` (6 m/s). Heard to `vehicleMaxDistance` (60 m). `SurfaceZone`s apply as for the board.
+  speed (`fullTyreSpeed`), pitch `minTyrePitch..maxTyrePitch`. Skid (AUD-41): the loudest of slip angle
+  (`minSkidAngle` 8 to `fullSkidAngle` 20 degrees), wheel lock (`minLockSlip`) and wheelspin (`minSpinSlip` 9 m/s). Heard to `vehicleMaxDistance` (60 m). `SurfaceZone`s apply as for the board.
 - Demo: the Racing template's `Ground` is asphalt and its -X straight carries seven 8 m patches (concrete, dirt, gravel,
   grass, sand, snow, water) 5 mm above it, with the track's grip (sound only), ahead of SMP's AUD-32g layout.
 

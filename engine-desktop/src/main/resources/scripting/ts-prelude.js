@@ -123,30 +123,73 @@ globalThis.__skateHandler = function (name) {
         };
     }
 
+    // A copy of a host vector's fields; writing one of them passes the whole copy to store.
+    function storedVector(vector, fields, store) {
+        const v = {};
+        const out = {};
+        for (const k of fields) {
+            v[k] = vector[k];
+            Object.defineProperty(out, k, {
+                enumerable: true,
+                get: () => v[k],
+                set: (n) => { v[k] = n; store(v); },
+            });
+        }
+        return out;
+    }
+
+    const storedColor = (color, store) => storedVector(color, ['x', 'y', 'z', 'w'], store);
+    const toColor = (v) => ({ x: v.x, y: v.y, z: v.z, w: v.w === undefined ? 1 : v.w });
+
+    // Material: color ({ x, y, z, w }) and emissive ({ x, y, z }); a field write stores it.
+    function material(m) {
+        return {
+            get color() { return storedColor(m.getColor(), (v) => m.setColor(v)); },
+            set color(v) { m.setColor(toColor(v)); },
+            get emissive() { return storedVector(m.getEmissive(), ['x', 'y', 'z'], (v) => m.setEmissive(v)); },
+            set emissive(v) { m.setEmissive(v); },
+        };
+    }
+
+    // Audio source: volume (0 to 1) and loops read and write, isPlaying reads.
+    function audioSource(s) {
+        return {
+            get volume() { return s.getVolume(); },
+            set volume(v) { s.setVolume(Number(v)); },
+            get loops() { return s.getLoops(); },
+            set loops(v) { s.setLoops(!!v); },
+            get isPlaying() { return s.isPlaying(); },
+            play: () => { s.play(); },
+            stop: () => { s.stop(); },
+            pause: () => { s.pause(); },
+        };
+    }
+
     // UI text (SCR-38): key, args (strings), color ({ x, y, z, w }; a field write stores it) and visible.
     function uiText(u) {
-        function color() {
-            const c = u.getColor();
-            const v = { x: c.x, y: c.y, z: c.z, w: c.w };
-            const out = {};
-            for (const k of ['x', 'y', 'z', 'w']) {
-                Object.defineProperty(out, k, {
-                    enumerable: true,
-                    get: () => v[k],
-                    set: (n) => { v[k] = n; u.setColor(v); },
-                });
-            }
-            return out;
-        }
         return {
             get key() { return u.getKey(); },
             set key(v) { u.setKey(String(v)); },
             get args() { return Array.from(u.getArgs()); },
             set args(v) { u.setArgs(Array.from(v, String)); },
-            get color() { return color(); },
-            set color(v) { u.setColor({ x: v.x, y: v.y, z: v.z, w: v.w === undefined ? 1 : v.w }); },
+            get color() { return storedColor(u.getColor(), (v) => u.setColor(v)); },
+            set color(v) { u.setColor(toColor(v)); },
             get visible() { return u.getVisible(); },
             set visible(v) { u.setVisible(!!v); },
+        };
+    }
+
+    // World text: key, args (strings), text (shown while key is empty) and color, as in uiText.
+    function worldText(t) {
+        return {
+            get key() { return t.getKey(); },
+            set key(v) { t.setKey(String(v)); },
+            get args() { return Array.from(t.getArgs()); },
+            set args(v) { t.setArgs(Array.from(v, String)); },
+            get text() { return t.getText(); },
+            set text(v) { t.setText(String(v)); },
+            get color() { return storedColor(t.getColor(), (v) => t.setColor(v)); },
+            set color(v) { t.setColor(toColor(v)); },
         };
     }
 
@@ -239,8 +282,8 @@ globalThis.__skateHandler = function (name) {
         return typeof v.getImpulse === 'function' ? collision(v) : entity(v);
     };
 
-    // Engine event payloads (ScriptAiEvents, ScriptAnimationEvents, ScriptUiEvents, ScriptPhysicsEvents) as plain objects, by event name;
-    // anything else (a script's own payload) as is.
+    // Engine event payloads as plain objects: the typed ones by event name, every map by its content.
+    // A payload this script emitted itself comes back as is.
     function payloadOf(name, p) {
         if (p === null || p === undefined || typeof p !== 'object') return p;
         const has = (...getters) => getters.every((g) => typeof p[g] === 'function');
@@ -267,8 +310,7 @@ globalThis.__skateHandler = function (name) {
             case 'stats.changed':
                 return has('getOwner', 'getStat', 'getOld', 'getNew') ? { owner: p.getOwner(), stat: p.getStat(), old: p.getOld(), new: p.getNew() } : p;
             default:
-                // ctx.net's events (SCR-47): {id}, {key}, {reason} maps as plain objects.
-                return name.startsWith('net.') ? fromHost(p) : p;
+                return typeof p.keySet === 'function' || isHostEntity(p) ? fromHost(p) : p;
         }
     }
 
@@ -320,6 +362,9 @@ globalThis.__skateHandler = function (name) {
                     case 'Ai': return ai(comp);
                     case 'Health': return health(comp);
                     case 'Animator': return animator(comp);
+                    case 'AudioSource': return audioSource(comp);
+                    case 'Material': return material(comp);
+                    case 'WorldText': return worldText(comp);
                     case 'UiText': return uiText(comp);
                     case 'UiElement': return uiElement(comp);
                     case 'UiTextInput': return uiTextInput(comp);
@@ -488,6 +533,7 @@ globalThis.__skateHandler = function (name) {
             shop: shopOf(c.getShop()),
             achievements: achievementsOf(c.getAchievements()),
             weapons: weaponsOf(c.getWeapons()),
+            skills: skillsOf(c.getSkills()),
         };
     };
 
@@ -541,9 +587,13 @@ globalThis.__skateHandler = function (name) {
         };
     }
 
-    // Maps and lists received from the network (payloads, shared values, player data) as plain objects and arrays.
+    const isHostEntity = (v) => typeof v.getTransform === 'function' && typeof v.component === 'function';
+
+    // Host maps and lists (engine event payloads, network payloads, shared values, player data) as plain objects and
+    // arrays, at every depth, with their entities wrapped.
     function fromHost(v) {
         if (v === null || v === undefined || typeof v !== 'object') return v;
+        if (isHostEntity(v)) return entity(v);
         if (typeof v.keySet === 'function') {
             const out = {};
             for (const k of Array.from(v.keySet())) out[String(k)] = fromHost(v.get(k));
@@ -670,6 +720,34 @@ globalThis.__skateHandler = function (name) {
             state: (id) => q.state(String(id)),
             progress: (quest, objective) => q.progress(String(quest), String(objective)),
             onCompleted: (handler) => { q.onCompleted((id) => { handler(id); }); },
+        };
+    }
+
+    function skillsOf(s) {
+        return {
+            get level() { return s.getLevel(); },
+            get xp() { return Number(s.getXp()); },
+            get xpToNext() { return Number(s.getXpToNext()); },
+            get points() { return s.getPoints(); },
+            rank: (skill) => s.rank(String(skill)),
+            canUnlock: (skill) => s.canUnlock(String(skill)),
+            unlock: (skill) => s.unlock(String(skill)),
+            refund: (skill) => s.refund(String(skill)),
+            respec: (tree = '') => s.respec(String(tree)),
+            grant: (skill) => { s.grant(String(skill)); },
+            addXp: (amount) => { s.addXp(whole(amount)); },
+            addPoints: (amount) => { s.addPoints(whole(amount)); },
+            activate: (skill) => s.activate(String(skill)),
+            canActivate: (skill) => s.canActivate(String(skill)),
+            cooldown: (skill) => s.cooldown(String(skill)),
+            setSlot: (slot, skill = '') => { s.setSlot(String(slot), String(skill)); },
+            of: (target) => {
+                if (!target || !target[host]) throw new TypeError('ctx.skills.of: entity expected');
+                return skillsOf(s.of(target[host]));
+            },
+            onUnlocked: (handler) => { s.onUnlocked((skill, rank) => { handler(skill, rank); }); },
+            onLevelUp: (handler) => { s.onLevelUp((level, points) => { handler(level, points); }); },
+            onActivated: (handler) => { s.onActivated((skill, rank) => { handler(skill, rank); }); },
         };
     }
 

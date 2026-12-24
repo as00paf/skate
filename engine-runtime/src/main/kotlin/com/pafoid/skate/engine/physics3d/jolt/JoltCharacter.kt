@@ -1,9 +1,9 @@
 package com.pafoid.skate.engine.physics3d.jolt
 
-import com.github.stephengold.joltjni.BodyFilter
 import com.github.stephengold.joltjni.CharacterVirtual
 import com.github.stephengold.joltjni.CharacterVirtualSettings
 import com.github.stephengold.joltjni.ExtendedUpdateSettings
+import com.github.stephengold.joltjni.IgnoreMultipleBodiesFilter
 import com.github.stephengold.joltjni.PhysicsSystem
 import com.github.stephengold.joltjni.Quat
 import com.github.stephengold.joltjni.RVec3
@@ -38,7 +38,7 @@ internal class JoltCharacter private constructor(
 ) : ICharacterHandle {
     private val broadPhaseFilter = system.getDefaultBroadPhaseLayerFilter(objectLayer)
     private val objectLayerFilter = system.getDefaultLayerFilter(objectLayer)
-    private val bodyFilter = BodyFilter()
+    private val bodyFilter = IgnoreMultipleBodiesFilter()
     private val shapeFilter = ShapeFilter()
     private val updateSettings = ExtendedUpdateSettings()
         .setStickToFloorStepDown(Vec3(0f, -max(desc.stepHeight, MIN_STICK_DOWN), 0f))
@@ -51,6 +51,12 @@ internal class JoltCharacter private constructor(
 
     /** Trigger bodies the character overlapped after the last step (for enter / exit events). */
     val triggers = LinkedHashSet<Int>()
+
+    /** The bodies its capsule passes through: its owner's parts (ragdoll bones). */
+    fun ignoreOnly(bodyIds: List<Int>) {
+        bodyFilter.clear()
+        bodyIds.forEach(bodyFilter::ignoreBody)
+    }
 
     /** Native objects this character owns (freed by [close]). */
     val ownedNativeObjects

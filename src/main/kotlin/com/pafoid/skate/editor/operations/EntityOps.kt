@@ -7,6 +7,7 @@ import com.pafoid.skate.editor.commands.objects.LockToggleCommand
 import com.pafoid.skate.editor.commands.objects.RenameGameObjectCommand
 import com.pafoid.skate.editor.commands.objects.ReparentGameObjectCommand
 import com.pafoid.skate.editor.commands.objects.SetGameObjectEnabledCommand
+import com.pafoid.skate.editor.commands.objects.SetGameObjectTagCommand
 import com.pafoid.skate.editor.commands.objects.TransformCommand
 import com.pafoid.skate.editor.commands.objects.UiRectCommand
 import com.pafoid.skate.editor.commands.objects.VisibilityToggleCommand
@@ -280,6 +281,28 @@ object EntityOps {
         }
     }
 
+    data class SetTag(val target: Targets, val tag: String)
+
+    val setTag = object : Operation<SetTag>(
+        "entity.setTag",
+        "Sets the tag the engine and scripts find an object by, such as AmmoWidget; an empty tag clears it",
+        OpKind.EDIT,
+        listOf(
+            sceneParam,
+            entityParam,
+            OpParam("tag", OpParamType.STRING, required = true, doc = "New tag, matched exactly; empty clears it"),
+        ),
+    ) {
+        override fun parse(args: OpArgs) = SetTag(args.target(), args.string("tag"))
+        override fun run(session: EditorSession, args: SetTag): OpResult {
+            val scene = args.target.scene.resolve(session)
+            val gameObject = args.target.resolve(session, scene).single()
+            val tag = args.tag.trim()
+            if (tag != gameObject.tag) session.execute(SetGameObjectTagCommand(gameObject, tag))
+            return OpResult.Ok(JsonPrimitive(tag))
+        }
+    }
+
     data class Flag(val target: Targets, val value: Boolean)
 
     private fun flagOp(id: String, description: String, name: String, command: (GameObject, Boolean) -> Command) =
@@ -390,7 +413,7 @@ object EntityOps {
     }
 
     val all: List<Operation<*>> = listOf(
-        create, createPrimitive, createLight, createUi, duplicate, delete, reparent, rename,
+        create, createPrimitive, createLight, createUi, duplicate, delete, reparent, rename, setTag,
         setEnabled, setVisible, setLocked, transform, setUiRect,
     )
 

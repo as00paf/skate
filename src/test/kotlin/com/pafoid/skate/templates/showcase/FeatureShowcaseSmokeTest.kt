@@ -119,6 +119,7 @@ import com.pafoid.skate.engine.render.post.PostProcessComponent
 import com.pafoid.skate.engine.render.post.PostProcessProfile
 import com.pafoid.skate.engine.render.post.PostProcessResolver
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
+import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 import com.pafoid.skate.engine.ui.CurrencyWidget
 import com.pafoid.skate.engine.ui.MapTransform
 import com.pafoid.skate.engine.ui.PauseMenuSystem
@@ -221,7 +222,8 @@ open class FeatureShowcaseSmokeTest {
     private fun obj(name: String): GameObject = scene.demoObjects().singleOrNull { it.name == name }
         ?: error("'$name' missing from the showcase: ${scene.demoObjects().map { it.name }}")
 
-    private fun area(label: String) = scene.demoObjects().filter { it.name.startsWith("[$label] ") && it.name != "[$label] Pad" }
+    private fun area(label: String) = scene.demoObjects()
+        .filter { it.name.startsWith("[$label] ") && it.name !in setOf("[$label] Pad", "[$label] Floor label") }
 
     // Demo objects are top-level, so local is world.
     private fun Transform.pos() = Vector3f(translation)
@@ -578,7 +580,12 @@ open class FeatureShowcaseSmokeTest {
         val offered = FeatureShowcase.WEAPONS_PICKUP_NAMES.map { obj(it).getComponent<WeaponPickupComponent>()!! }
         val guns = setOf(WeaponSamples.RIFLE, WeaponSamples.SHOTGUN, WeaponSamples.LAUNCHER)
         assertEquals(guns, offered.map { it.weaponId }.filter { it.isNotEmpty() }.toSet())
-        (FeatureShowcase.WEAPONS_CRATE_NAMES + FeatureShowcase.WEAPONS_DUMMY_NAMES).forEach {
+        val bare = obj(FeatureShowcase.WEAPONS_CRATE_NAMES.first())
+        assertNull(bare.getComponent<HealthComponent>(), "the first crate is a prop without health")
+        assertEquals(40f, bare.getComponent<DestructibleComponent>()?.integrity, "two pistol shots")
+        assertEquals(SurfaceTypes.WOOD.id, bare.getComponent<RenderComponent>()?.material?.surface)
+        assertEquals(true, obj(FeatureShowcase.WEAPONS_BARREL).getComponent<DestructibleComponent>()?.explodes)
+        (FeatureShowcase.WEAPONS_CRATE_NAMES.drop(1) + FeatureShowcase.WEAPONS_DUMMY_NAMES).forEach {
             assertNotNull(obj(it).getComponent<HealthComponent>(), it)
         }
         obj(FeatureShowcase.WEAPONS_BACKSTOP)

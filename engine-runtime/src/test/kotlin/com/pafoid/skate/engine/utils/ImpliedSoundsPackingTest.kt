@@ -7,15 +7,19 @@ import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.audio.DestructionSounds
+import com.pafoid.skate.engine.audio.VehicleEngineSounds
 import com.pafoid.skate.engine.audio.WaterAudio
+import com.pafoid.skate.engine.audio.WeaponSounds
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.components.AttackComponent
 import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.SkateStateComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
+import com.pafoid.skate.engine.ecs.components.WeaponHolderComponent
 import com.pafoid.skate.engine.project.Project
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -51,12 +55,14 @@ class ImpliedSoundsPackingTest {
     }
 
     @Test
-    fun Vehicle_PacksItsTyreAndSkidLoops() {
+    fun Vehicle_PacksItsEngineAndItsTyreAndSkidLoops() {
         val sounds = packedSounds { addComponent(VehicleComponent()) }
         assertTrue("engine:Sounds/Surfaces/snow/skid_01.wav" in sounds)
         assertTrue("engine:Sounds/Surfaces/concrete/skid_01.wav" in sounds)
-        assertEquals(16, sounds.size, "a tyre and a skid loop for each of 8 surfaces: $sounds")
-        assertTrue(sounds.all { "/tyre_" in it || "/skid_" in it }, "$sounds")
+        assertTrue(sounds.containsAll(VehicleEngineSounds.ALL), "$sounds")
+        val tyres = sounds - VehicleEngineSounds.ALL.toSet()
+        assertEquals(16, tyres.size, "a tyre and a skid loop for each of 8 surfaces: $tyres")
+        assertTrue(tyres.all { "/tyre_" in it || "/skid_" in it }, "$tyres")
     }
 
     @Test
@@ -76,8 +82,23 @@ class ImpliedSoundsPackingTest {
     }
 
     @Test
-    fun Destructible_PacksTheDestructionSounds() {
-        assertEquals(DestructionSounds.ALL_PLACEHOLDERS.toSet(), packedSounds { addComponent(DestructibleComponent()) })
+    fun Destructible_PacksTheDestructionAndExplosionSounds() {
+        val expected = (DestructionSounds.ALL_PLACEHOLDERS + WeaponSounds.EXPLOSIONS).toSet()
+        assertEquals(expected, packedSounds { addComponent(DestructibleComponent()) })
+    }
+
+    @Test
+    fun WeaponHolder_PacksTheWeaponSounds() {
+        assertEquals(WeaponSounds.WEAPONS.toSet(), packedSounds { addComponent(WeaponHolderComponent()) })
+    }
+
+    @Test
+    fun Attack_PacksTheAttackSounds_AndTheClipsItNames() {
+        val sounds = packedSounds {
+            addComponent(AttackComponent(attackClip = "engine:Sounds/Weapons/launcher_01.wav", hitClip = "none"))
+        }
+        assertEquals(WeaponSounds.ATTACKS.toSet() + "engine:Sounds/Weapons/launcher_01.wav", sounds)
+        assertTrue(sounds.none { "/explosion_" in it || "/reload_" in it })
     }
 
     @Test

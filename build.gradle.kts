@@ -1,6 +1,7 @@
 import org.apache.commons.compress.archivers.zip.ZipArchiveEntry
 import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream
 import org.apache.commons.compress.archivers.zip.ZipFile
+import java.util.zip.ZipFile as JdkZipFile
 
 buildscript {
     // AGP joins the root class path only when :android is included (settings.gradle), so desktop builds resolve
@@ -242,7 +243,7 @@ configure(testModules) {
             jvmArgs("-Xshare:off")
         }
         val unitTests = tasks.named<Test>("test") {
-            useJUnitPlatform { excludeTags("gpu") }
+            useJUnitPlatform { excludeTags("gpu", "gamejar") }
             // The herd's build queue (tools/herdr/builder.py) passes -Pskate.testForks=2 so four concurrent agent runs
             // fit in RAM.
             maxParallelForks = (findProperty("skate.testForks")?.toString()?.toIntOrNull()
@@ -391,7 +392,38 @@ allprojects {
 // dependencies; the editor's classes and libraries (ImGui, JGit, JTS) stay out. Two steps keep it cheap: the
 // dependencies are packed once into gameLibsJar (redone only when the engine's runtime classpath changes), then
 // gameJar compresses just the engine classes and copies the dependency entries raw. One fat jar, with the engine
-// classes first (they win over duplicate dependency entries).
+// classes first (they win over duplicate dependency entries; META-INF/services files are merged).
+
+object ServiceFiles {
+    const val DIR = "META-INF/services/"
+
+    fun isServiceFile(entry: String): Boolean = entry.startsWith(DIR) && !entry.endsWith("/")
+
+    fun merge(files: List<ByteArray>): ByteArray =
+        files.flatMap { it.decodeToString().lines() }.map { it.substringBefore('#').trim() }.filter { it.isNotEmpty() }
+            .distinct().joinToString("") { "$it\n" }.toByteArray()
+}
+
+abstract class MergeServiceFilesTask : DefaultTask() {
+    @get:Classpath
+    abstract val jars: ConfigurableFileCollection
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun merge() {
+        val files = LinkedHashMap<String, MutableList<ByteArray>>()
+        for (file in jars.files) JdkZipFile(file).use { jar ->
+            jar.entries().asSequence().filter { ServiceFiles.isServiceFile(it.name) }
+                .forEach { files.getOrPut(it.name) { mutableListOf() } += jar.getInputStream(it).readBytes() }
+        }
+        val out = outputDir.get().asFile
+        out.deleteRecursively()
+        for ((name, texts) in files) File(out, name).apply { parentFile.mkdirs() }.writeBytes(ServiceFiles.merge(texts))
+    }
+}
+
 /** Editor-only libraries the exported game never needs (JGit; JTS for the OSM city generator), should one reach the engine's classpath. */
 fun isEditorOnlyLib(jarName: String): Boolean = jarName.startsWith("org.eclipse.jgit") || jarName.startsWith("jts-core") ||
     jarName.startsWith("kotlin-serialization-compiler-plugin")
@@ -435,24 +467,32 @@ fun isWindowsNative(jarName: String): Boolean =
 val gameRuntimeClasspath = project(":engine-desktop").configurations.named("runtimeClasspath")
 
 /** The merged runtime dependencies of [platform]'s game jar ([natives] replace the Windows natives when given). */
-fun gameLibsJar(name: String, platform: String, natives: Configuration?) = tasks.register<Jar>(name) {
-    description = "Runtime dependencies of the standalone $platform game, merged once (input of gameJar)."
-    archiveBaseName.set(if (natives == null) "skate-game-libs" else "skate-game-libs-$platform")
-    destinationDirectory.set(layout.buildDirectory.dir("tmp/gameLibs"))
-    dependsOn(gameRuntimeClasspath)
-    natives?.let { dependsOn(it) }
-    from({
-        val runtime = gameRuntimeClasspath.get()
+fun gameLibsJar(name: String, platform: String, natives: Configuration?): TaskProvider<Jar> {
+    val libraries = files({
+        gameRuntimeClasspath.get()
             .filter { it.name.endsWith("jar") && !isEditorOnlyLib(it.name) && !isEngineModuleJar(it.name) }
-            .filter { natives == null || !isWindowsNative(it.name) }
-        (runtime + natives?.files.orEmpty()).map { zipTree(it) }
-    }) {
-        // Exclude signature files from merged JARs to avoid security exceptions
-        exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA")
-        // Windows binaries some class jars carry (Bullet's debug native) have no use on another OS
-        if (natives != null) exclude("native/windows/**", "windows/**", "**/*.dll")
+            .filter { natives == null || !isWindowsNative(it.name) } + natives?.files.orEmpty()
+    }).builtBy(listOfNotNull(gameRuntimeClasspath, natives))
+    val services = tasks.register<MergeServiceFilesTask>("${name}Services") {
+        description = "Service files of the standalone $platform game's runtime dependencies, those of one name merged."
+        jars.from(libraries)
+        outputDir.set(layout.buildDirectory.dir("tmp/gameLibs/services-$platform"))
     }
-    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    return tasks.register<Jar>(name) {
+        description = "Runtime dependencies of the standalone $platform game, merged once (input of gameJar)."
+        archiveBaseName.set(if (natives == null) "skate-game-libs" else "skate-game-libs-$platform")
+        destinationDirectory.set(layout.buildDirectory.dir("tmp/gameLibs"))
+        dependsOn(libraries)
+        from(services)
+        from({ libraries.map { zipTree(it) } }) {
+            exclude("${ServiceFiles.DIR}**")
+            // Exclude signature files from merged JARs to avoid security exceptions
+            exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA")
+            // Windows binaries some class jars carry (Bullet's debug native) have no use on another OS
+            if (natives != null) exclude("native/windows/**", "windows/**", "**/*.dll")
+        }
+        duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    }
 }
 
 val gameLibsJar = gameLibsJar("gameLibsJar", "windows", null)
@@ -501,11 +541,17 @@ abstract class GameJarTask : DefaultTask() {
                 zip.closeArchiveEntry()
             }
             put("META-INF/", null)
+            val roots = classes.files.filter { it.isDirectory }
             put("META-INF/MANIFEST.MF", "Manifest-Version: 1.0\r\nMain-Class: ${mainClass.get()}\r\n\r\n".toByteArray())
-            classes.files.filter { it.isDirectory }.forEach { root ->
+            roots.forEach { root ->
                 root.walkTopDown().filter { it != root }.forEach { f ->
                     val rel = f.relativeTo(root).invariantSeparatorsPath
-                    if (f.isDirectory) put("$rel/", null) else put(rel, f.readBytes())
+                    when {
+                        f.isDirectory -> put("$rel/", null)
+                        ServiceFiles.isServiceFile(rel) ->
+                            put(rel, ServiceFiles.merge(roots.map { File(it, rel) }.filter { it.isFile }.map { it.readBytes() }))
+                        else -> put(rel, f.readBytes())
+                    }
                 }
             }
         }
@@ -514,18 +560,25 @@ abstract class GameJarTask : DefaultTask() {
         classesJar.delete()
     }
 
-    /** [out]: [classesJar]'s entries first (they win over duplicate dependency entries), then [libsJar]'s, all raw. */
+    /** [out]: [classesJar]'s entries first (they win over duplicates), then [libsJar]'s, raw but for merged services. */
     private fun merge(classesJar: File, libsJar: File, out: File) {
         out.parentFile.mkdirs()
         out.delete()
         val seen = HashSet<String>()
+        @Suppress("DEPRECATION")
         ZipArchiveOutputStream(out).use { zip ->
-            for (source in listOf(classesJar, libsJar)) {
-                @Suppress("DEPRECATION")
-                ZipFile(source).use { jar ->
-                    jar.entriesInPhysicalOrder.asSequence()
-                        .filter { seen.add(it.name) }
-                        .forEach { zip.addRawArchiveEntry(it, jar.getRawInputStream(it)) }
+            ZipFile(classesJar).use { own ->
+                ZipFile(libsJar).use { libs ->
+                    for (jar in listOf(own, libs)) for (entry in jar.entriesInPhysicalOrder.asSequence().filter { seen.add(it.name) }) {
+                        val other = if (jar === own && ServiceFiles.isServiceFile(entry.name)) libs.getEntry(entry.name) else null
+                        if (other == null) {
+                            zip.addRawArchiveEntry(entry, jar.getRawInputStream(entry))
+                        } else {
+                            zip.putArchiveEntry(ZipArchiveEntry(entry.name))
+                            zip.write(ServiceFiles.merge(listOf(own.getInputStream(entry), libs.getInputStream(other)).map { it.readBytes() }))
+                            zip.closeArchiveEntry()
+                        }
+                    }
                 }
             }
         }
@@ -544,6 +597,26 @@ val gameJar = tasks.register<GameJarTask>("gameJar") {
     platformArchives.from(layout.buildDirectory.file("libs/skate-game-linux.jar"), layout.buildDirectory.file("libs/skate-game-macos.jar"))
     workDir.set(layout.buildDirectory.dir("tmp/gameJar"))
 }
+
+val testGameJar = tasks.register<Test>("testGameJar") {
+    group = "verification"
+    description = "Checks the packed game jars: every service provider is in them, and each runs a .ts script."
+    val test = sourceSets["test"]
+    testClassesDirs = test.output.classesDirs
+    classpath = test.runtimeClasspath
+    useJUnitPlatform { includeTags("gamejar") }
+    maxParallelForks = 1
+    inputs.files(gameJar).withPropertyName("gameJars").withPathSensitivity(PathSensitivity.RELATIVE)
+    val sources = files(gameRuntimeClasspath, engineModules.map { it.the<SourceSetContainer>()["main"].output })
+    val classpathFile = layout.buildDirectory.file("tmp/testGameJar/classpath.txt").get().asFile
+    dependsOn(sources)
+    systemProperty("skate.gameJar.classpath", classpathFile.path)
+    doFirst {
+        classpathFile.parentFile.mkdirs()
+        classpathFile.writeText(sources.files.joinToString("\n") { it.path })
+    }
+}
+tasks.named("check") { dependsOn(testGameJar) }
 
 // Build the game jar whenever the editor is built or run from Gradle (IntelliJ: see .idea/runConfigurations/PAFSK8.xml).
 tasks.named("run") { dependsOn(gameJar) }

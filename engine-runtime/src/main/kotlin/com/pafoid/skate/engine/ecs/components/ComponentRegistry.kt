@@ -20,6 +20,7 @@ import com.pafoid.skate.engine.ecs.replay.ReplayIgnored
 import com.pafoid.skate.engine.gameplay.BuiltInFeatures
 import com.pafoid.skate.engine.gameplay.replay.ReplayComponent
 import com.pafoid.skate.engine.gameplay.skate.player.SkateComboComponent
+import com.pafoid.skate.engine.gameplay.skills.SkillsComponent
 import com.pafoid.skate.engine.net.LoopbackPredictionComponent
 import com.pafoid.skate.engine.net.NetState
 import com.pafoid.skate.engine.net.NetworkIdentity
@@ -74,8 +75,7 @@ object ComponentRegistry {
 
     /**
      * The engine's components. Code-only ones pass `addable = false`: the input system writes the input state every
-     * frame, a native script's callbacks are code and never saved, the weapon system spawns projectiles, and stats get
-     * an inspector with the editor slice.
+     * frame, a native script's callbacks are code and never saved, and the weapon system spawns projectiles.
      */
     val builtIn: List<Entry<*>> = listOf(
         component<Transform>(GENERAL) { Transform() },
@@ -156,7 +156,8 @@ object ComponentRegistry {
         component<NavAgentComponent>(GAMEPLAY) { NavAgentComponent() },
         component<AiComponent>(GAMEPLAY) { AiComponent() },
         component<HealthComponent>(GAMEPLAY) { HealthComponent() },
-        component<StatsComponent>(GAMEPLAY, addable = false) { StatsComponent() },
+        component<StatsComponent>(GAMEPLAY) { StatsComponent() },
+        component<SkillsComponent>(GAMEPLAY) { SkillsComponent() },
         component<WalletComponent>(GAMEPLAY) { WalletComponent() },
         component<WeaponHolderComponent>(GAMEPLAY) { WeaponHolderComponent() },
         component<WeaponPickupComponent>(GAMEPLAY) { WeaponPickupComponent() },

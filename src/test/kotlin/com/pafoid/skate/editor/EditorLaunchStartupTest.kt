@@ -22,6 +22,7 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.events.EngineAction
 import com.pafoid.skate.engine.input.InputTimeline
+import com.pafoid.skate.templates.pathEchoAssets
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
@@ -39,7 +40,8 @@ class EditorLaunchStartupTest {
 
     private val serializer = Serializer()
     private val events = EventSystem()
-    private val sceneManager = SceneManager(mockk(relaxed = true), events, serializer, mockk(relaxed = true), mockk(relaxed = true))
+    private val sceneManager =
+        SceneManager(pathEchoAssets(), events, serializer, mockk(relaxed = true), mockk(relaxed = true))
     private val logger = LoggerService().apply { consoleSink = { _, _ -> } }
     private var playing = false
     private val engine = mockk<Engine>(relaxed = true).also { engine ->

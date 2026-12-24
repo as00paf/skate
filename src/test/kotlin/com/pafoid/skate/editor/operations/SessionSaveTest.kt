@@ -10,6 +10,8 @@ import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
+import com.pafoid.skate.engine.ecs.components.StatsComponent
+import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.templates.EmptyTemplate
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.ProjectCreator
@@ -111,6 +113,27 @@ class SessionSaveTest {
         session.saveNow()
 
         assertTrue("Thing" in names(open(), "Fresh"))
+    }
+
+    @Test
+    fun Save_KeepsAStatsComponentAddedByOperation() {
+        val session = open()
+        val main = session.scenes.first().name
+        val hero = """"scene":"$main","entity":"Hero""""
+        ok(EntityOps.create, """{"scene":"$main","name":"Hero"}""", session)
+        ok(ComponentOps.add, """{$hero,"type":"StatsComponent"}""", session)
+        ok(StatsOps.set, """{$hero,"stat":"health","base":80,"min":0,"max":100}""", session)
+        val stats = requireNotNull(session.entity(session.scene(main), "Hero").getComponent<StatsComponent>())
+        assertEquals(80f, stats.set.value("health"))
+        val lines = """["health=80:0:100","armor=health*0.5"]"""
+        ok(ComponentOps.set, """{$hero,"component":"StatsComponent","fields":{"stats":$lines}}""", session)
+        assertEquals(40f, stats.set.value("armor"))
+        session.saveNow()
+
+        val next = open()
+        val saved = requireNotNull(next.entity(next.scene(main), "Hero").getComponent<StatsComponent>())
+        assertEquals(listOf("health=80:0:100", "armor=health*0.5"), saved.stats.toList())
+        assertEquals(40f, saved.set.value("armor"))
     }
 
     @Test

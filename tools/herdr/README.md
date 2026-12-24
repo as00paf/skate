@@ -118,7 +118,9 @@ tools/herdr/build.sh test|lint --module services:online               # the onli
 tools/herdr/build.sh gpu --tests "com.pafoid.skate.engine.render.RuntimeMeshGpuTest"   # testGpu likewise, one GPU job at a time
 tools/herdr/build.sh gpu [--allow-wide]                                # whole testGpu: integrator, or render with --allow-wide (TLG-127)
 tools/herdr/build.sh gpu --affected master [--list]                    # the GPU classes the changes since master reach, plus a smoke set (TLG-128)
-tools/herdr/build.sh compile | clean [--module M] | full               # full = test testGpu, runs alone
+tools/herdr/build.sh compile [--module M] | full                       # full = test testGpu, runs alone
+tools/herdr/build.sh clean [--module M]                               # every JVM module (:online too, not :android); --module cleans one, root included (TLG-174)
+tools/herdr/build.sh gamejar                                          # packs the three game jars, then the tests tagged gamejar on them (:testGameJar; :test and check leave them out) (TLG-173)
 tools/herdr/build.sh check --tests "com.pafoid.skate.engine.ecs.SceneTest" # the one check before the commit: tests, lint, guards (TLG-164)
 tools/herdr/build.sh guards [--changed]                                # every architecture guard, rerun; --changed skips docs-only branches (TLG-133)
 tools/herdr/build.sh lint [--module M] [--baseline]                    # detekt in every project but :android, and :online (TLG-95, TLG-111, TLG-140)
@@ -146,7 +148,9 @@ tools/herdr/build.sh scenario <project> [Scenarios/x.scenario.json]...          
   change, never a merge commit). `--allow-wide` applies to `gpu` only. `build.sh test` with `architecture.*` next to
   other patterns prints a note (`build.sh check` runs both before the commit) and still runs. `build.sh full` is not checked.
 - Check (TLG-164): `build.sh check [--tests P]... [--rerun]` is the one check before the commit and DONE. In the
-  caller's shell it first runs `lint --fix` (skipped when no lint is due), then queues one job on the unit lane with
+  caller's shell it first runs `lint --fix` (skipped when no lint is due). While that leaves a finding, the check stops
+  there: it lists the findings, exits 1 and queues nothing (TLG-172). When the lint is clean, or could not run (no JDK or
+  jars, detekt itself failed), it queues one job on the unit lane with
   `--continue`: the given tests, `detekt` for each module whose Kotlin (or `detekt-baseline.xml`) changed since the
   merge base with master, every module but `:android` when `config/detekt` changed, and the guards when `guards
   --changed` would run them (same decision, always rerun). A pattern also goes to `tools:cli`, `tools:mcp` and

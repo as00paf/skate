@@ -51,6 +51,7 @@ import com.pafoid.skate.engine.physics3d.WorldPose
 import com.pafoid.skate.engine.physics3d.constraints.IPhysicsConstraint
 import com.pafoid.skate.engine.physics3d.isActiveInHierarchy
 import com.pafoid.skate.engine.physics3d.ragdoll.RagdollBuilder
+import com.pafoid.skate.engine.physics3d.ragdollBodyOwner
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
 import com.pafoid.skate.engine.terrain.surface.SurfaceQueries
 import org.joml.Matrix4f
@@ -624,6 +625,7 @@ class PhysicsSystem(
             val ragdoll = go.getComponent<RagdollComponent>() ?: return@forEach
             if (!ragdoll.bonesBuilt && !buildRagdoll(go, ragdoll)) return@forEach
             live++
+            attachBones(go, ragdoll)
             if (activeRagdolls.add(ragdoll)) {
                 ragdoll.joints.forEach { world.addConstraint(it) }
                 ragdoll.playTime = 0f
@@ -639,6 +641,14 @@ class PhysicsSystem(
             driveRagdollMotors(ragdoll)
         }
         if (live != activeRagdolls.size) removeStaleRagdolls()
+    }
+
+    /** Again when the ragdoll moved to another character: its bones must not push the body they belong to. */
+    private fun attachBones(go: GameObject, ragdoll: RagdollComponent) {
+        val owner = ragdollBodyOwner(go)
+        if (owner === ragdoll.boneOwner) return
+        ragdoll.boneBodies.values.forEach { world.attachPart(it, owner) }
+        ragdoll.boneOwner = owner
     }
 
     /** A backend without joint motors leaves POWERED ragdolls limp, with one warning. */

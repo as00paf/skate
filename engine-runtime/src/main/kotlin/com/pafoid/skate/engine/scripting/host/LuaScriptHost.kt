@@ -16,6 +16,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptHealth
 import com.pafoid.skate.engine.scripting.api.ScriptHooks
 import com.pafoid.skate.engine.scripting.api.ScriptInput
 import com.pafoid.skate.engine.scripting.api.ScriptLog
+import com.pafoid.skate.engine.scripting.api.ScriptMaterial
 import com.pafoid.skate.engine.scripting.api.ScriptNavAgent
 import com.pafoid.skate.engine.scripting.api.ScriptNavPath
 import com.pafoid.skate.engine.scripting.api.ScriptRandomStream
@@ -36,6 +37,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptUiTextInput
 import com.pafoid.skate.engine.scripting.api.ScriptUiTextSubmit
 import com.pafoid.skate.engine.scripting.api.ScriptVehicle
 import com.pafoid.skate.engine.scripting.api.ScriptWheel
+import com.pafoid.skate.engine.scripting.api.ScriptWorldText
 import com.pafoid.skate.engine.scripting.completion.ApiCompletionProvider
 import com.pafoid.skate.engine.scripting.completion.CompletionProvider
 import com.pafoid.skate.engine.scripting.completion.LanguageProfiles
@@ -240,6 +242,7 @@ internal object LuaContextWrapper {
         ctx.set("net", luaNet.table(c.net))
         ctx.set("stats", progression.stats(c.stats))
         ctx.set("quests", progression.quests(c.quests))
+        ctx.set("skills", progression.skills(c.skills))
         economy.addTo(ctx, c)
         return ctx
     }
@@ -462,7 +465,7 @@ internal object LuaContextWrapper {
 
     private val economy = LuaEconomyFacades { entity(it) }
 
-    /** Ragdoll, particle emitter, follow camera and mount rider tables. */
+    /** Ragdoll, particle emitter, audio source, follow camera and mount rider tables. */
     private val gameplayFacades = LuaGameplayFacades({ entity(it) }, { (it as? EntityTable)?.entity })
 
     private fun entity(e: ScriptEntity): LuaTable = EntityTable(e).apply {
@@ -520,11 +523,17 @@ internal object LuaContextWrapper {
         is ScriptAi -> ai(comp)
         is ScriptHealth -> health(comp)
         is ScriptAnimator -> animator(comp)
+        is ScriptMaterial -> material(comp)
+        is ScriptWorldText -> worldText(comp)
+        else -> uiTable(comp) ?: gameplayFacades.wrap(comp) ?: LuaValue.NIL
+    }
+
+    private fun uiTable(comp: Any?): LuaTable? = when (comp) {
         is ScriptUiText -> uiText(comp)
         is ScriptUiElement -> uiElement(comp)
         is ScriptUiTextInput -> uiTextInput(comp)
         is ScriptUiButton -> uiButton(comp)
-        else -> gameplayFacades.wrap(comp) ?: LuaValue.NIL
+        else -> null
     }
 
     /** `labelKey` and `labelArgs` (a 1-based list of strings, `@key` args localized) read and write the label. */
@@ -538,7 +547,7 @@ internal object LuaContextWrapper {
         override fun set(key: LuaValue, value: LuaValue) {
             when (key.tojstring()) {
                 "labelKey" -> b.labelKey = value.checkjstring()
-                "labelArgs" -> b.labelArgs = (1..value.checktable().length()).map { value.get(it).tojstring() }
+                "labelArgs" -> b.labelArgs = toArgs(value)
                 else -> super.set(key, value)
             }
         }
@@ -571,12 +580,47 @@ internal object LuaContextWrapper {
         override fun set(key: LuaValue, value: LuaValue) {
             when (key.tojstring()) {
                 "key" -> t.key = value.checkjstring()
-                "args" -> t.args = (1..value.checktable().length()).map { value.get(it).tojstring() }
-                "color" -> t.color = Vector4f(
-                    value.get("x").checkdouble().toFloat(), value.get("y").checkdouble().toFloat(),
-                    value.get("z").checkdouble().toFloat(), value.get("w").optdouble(1.0).toFloat(),
-                )
+                "args" -> t.args = toArgs(value)
+                "color" -> t.color = toColor(value)
                 "visible" -> t.visible = value.checkboolean()
+                else -> super.set(key, value)
+            }
+        }
+    }
+
+    /** `key`, `args` (a 1-based list of strings), `text` and `color` ({x, y, z, w}) read and write the label. */
+    private fun worldText(t: ScriptWorldText): LuaTable = object : LuaTable() {
+        override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
+            "key" -> LuaValue.valueOf(t.key)
+            "args" -> list(t.args.map { LuaValue.valueOf(it) })
+            "text" -> LuaValue.valueOf(t.text)
+            "color" -> colorProxy(t.color) { t.color = it }
+            else -> super.get(key)
+        }
+
+        override fun set(key: LuaValue, value: LuaValue) {
+            when (key.tojstring()) {
+                "key" -> t.key = value.checkjstring()
+                "args" -> t.args = toArgs(value)
+                "text" -> t.text = value.checkjstring()
+                "color" -> t.color = toColor(value)
+                else -> super.set(key, value)
+            }
+        }
+    }
+
+    /** `color` ({x, y, z, w}) and `emissive` ({x, y, z}) read and write the material; a field write stores it. */
+    private fun material(m: ScriptMaterial): LuaTable = object : LuaTable() {
+        override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
+            "color" -> colorProxy(m.color) { m.color = it }
+            "emissive" -> vectorProxy(m.emissive) { m.emissive = it }
+            else -> super.get(key)
+        }
+
+        override fun set(key: LuaValue, value: LuaValue) {
+            when (key.tojstring()) {
+                "color" -> m.color = toColor(value)
+                "emissive" -> m.emissive = toVector(value)
                 else -> super.set(key, value)
             }
         }
@@ -862,6 +906,12 @@ internal object LuaContextWrapper {
 
     private fun toVector(v: LuaValue): Vector3f =
         Vector3f(v.get("x").checkdouble().toFloat(), v.get("y").checkdouble().toFloat(), v.get("z").checkdouble().toFloat())
+
+    /** The strings of a 1-based list; a number in it becomes its text. */
+    private fun toArgs(v: LuaValue): List<String> = (1..v.checktable().length()).map { v.get(it).tojstring() }
+
+    /** RGBA from {x, y, z, w}; without `w` it is opaque. */
+    private fun toColor(v: LuaValue): Vector4f = Vector4f(toVector(v), v.get("w").optdouble(1.0).toFloat())
 
     private fun list(items: List<LuaValue>): LuaTable = LuaTable().apply { items.forEachIndexed { i, v -> set(i + 1, v) } }
 

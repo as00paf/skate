@@ -39,6 +39,7 @@ import com.pafoid.skate.engine.net.online.Online
 import com.pafoid.skate.engine.net.session.NetSession
 import com.pafoid.skate.engine.physics3d.BodyDescription
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
+import com.pafoid.skate.engine.render.text.WorldTextComponent
 import com.pafoid.skate.engine.scripting.api.NoScriptAchievements
 import com.pafoid.skate.engine.scripting.api.NoScriptControls
 import com.pafoid.skate.engine.scripting.api.NoScriptCurrency
@@ -50,6 +51,7 @@ import com.pafoid.skate.engine.scripting.api.NoScriptQuests
 import com.pafoid.skate.engine.scripting.api.NoScriptReplay
 import com.pafoid.skate.engine.scripting.api.NoScriptSaves
 import com.pafoid.skate.engine.scripting.api.NoScriptShop
+import com.pafoid.skate.engine.scripting.api.NoScriptSkills
 import com.pafoid.skate.engine.scripting.api.NoScriptStats
 import com.pafoid.skate.engine.scripting.api.NoScriptWeapons
 import com.pafoid.skate.engine.scripting.api.ScriptAchievements
@@ -84,6 +86,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptSaves
 import com.pafoid.skate.engine.scripting.api.ScriptScatterItem
 import com.pafoid.skate.engine.scripting.api.ScriptScene
 import com.pafoid.skate.engine.scripting.api.ScriptShop
+import com.pafoid.skate.engine.scripting.api.ScriptSkills
 import com.pafoid.skate.engine.scripting.api.ScriptStats
 import com.pafoid.skate.engine.scripting.api.ScriptTime
 import com.pafoid.skate.engine.scripting.api.ScriptTransform
@@ -93,6 +96,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptUiText
 import com.pafoid.skate.engine.scripting.api.ScriptUiTextInput
 import com.pafoid.skate.engine.scripting.api.ScriptVehicle
 import com.pafoid.skate.engine.scripting.api.ScriptWeapons
+import com.pafoid.skate.engine.scripting.api.ScriptWorldText
 import com.pafoid.skate.engine.ui.UIButtonComponent
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
@@ -145,6 +149,8 @@ class ScriptServices(
     val items: ItemDatabase? = null,
     /** `ctx.weapons`; the game's weapon library, null without one (tools, tests). */
     val weapons: WeaponLibrary? = null,
+    /** `ctx.skills`; the engine's skills, null without them (tools, tests). */
+    val skills: ScriptSkillServices? = null,
     /** `ctx.controls`; the game's actions and the player's bindings, null without an input system (tools, tests). */
     val controls: ScriptControlServices? = null,
     /** `ctx.replay`, read at each call; null without a replay system (tools, tests). */
@@ -201,6 +207,10 @@ object ScriptFacades {
 
     private val names = mutableMapOf<String, KClass<*>>()
 
+    /** Every registered facade type with its lookup name; null when only Kotlin scripts can ask for it. */
+    val components: Map<KClass<*>, String?>
+        get() = factories.keys.associateWith { type -> names.entries.firstOrNull { it.value == type }?.key }
+
     init {
         registerWithEnv(ScriptRigidBody::class) { go, env ->
             go.getComponent<RigidBody3D>()?.let { body -> RigidBodyFacade(body, go, env) }
@@ -217,6 +227,9 @@ object ScriptFacades {
             go.getComponent<RenderComponent>()?.material?.let { MaterialFacade(it) }
         }
         registerName("Material", ScriptMaterial::class)
+
+        register(ScriptWorldText::class) { go -> go.getComponent<WorldTextComponent>()?.let { WorldTextFacade(it) } }
+        registerName("WorldText", ScriptWorldText::class)
 
         register(ScriptUiText::class) { go ->
             go.getComponent<UITextComponent>()?.let { UiTextFacade(it) }
@@ -656,6 +669,7 @@ class ScriptContextImpl(
     override val currency: ScriptCurrency = NoScriptCurrency,
     override val shop: ScriptShop = NoScriptShop,
     override val weapons: ScriptWeapons = NoScriptWeapons,
+    override val skills: ScriptSkills = NoScriptSkills,
     override val controls: ScriptControls = NoScriptControls,
     override val replay: ScriptReplay = NoScriptReplay,
 ) : ScriptContext

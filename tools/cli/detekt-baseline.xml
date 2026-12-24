@@ -145,7 +145,6 @@
     <ID>MaxLineLength:SampleExportTest.kt$SampleExportTest$resolver.resolveBytes(path)?.toString(Charsets.UTF_8) ?: error("$path is not in the pack (${resolver.assetsAtlas.values.flatten().map { it.path }})")</ID>
     <ID>MaxLineLength:SampleExportTest.kt$SampleExportTest$val absolute = strings(Serializer().json.parseToJsonElement(file.readText())).filter(AssetPaths::isAbsolute)</ID>
     <ID>MaxLineLength:SampleExportTest.kt$SampleExportTest$val missing = references(Serializer().json.parseToJsonElement(sceneText)).filter { paths.readBytes(it) == null &amp;&amp; !bundled(it) }</ID>
-    <ID>MaxLineLength:SampleExportTest.kt$SampleExportTest$val opened = sources.map { (name, projectFile) -&gt; TestProjects.open(CliCommand.Export(projectFile.path, File(dir, "out-$name").path)) }</ID>
     <ID>MaxLineLength:SampleTemplatesTest.kt$SampleTemplatesTest$FeatureShowcase.AREAS.forEach { area -&gt; assertTrue(scene.children.any { it.name == "[${area.label}] Area" }, area.key) }</ID>
     <ID>MaxLineLength:SampleTemplatesTest.kt$SampleTemplatesTest$assertEquals(CliCommand.Sample("x", "marble-run"), CliArguments.parse(listOf("sample", "marble-run", "--dir", "x")))</ID>
     <ID>MaxLineLength:SampleTemplatesTest.kt$SampleTemplatesTest$assertEquals(FeatureShowcase.focusButtonName("vehicle"), focus.targets.single { it.name == "vehicle" }.buttonName)</ID>
