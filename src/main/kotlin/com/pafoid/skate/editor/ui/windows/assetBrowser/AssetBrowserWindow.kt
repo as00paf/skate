@@ -40,6 +40,7 @@ class AssetBrowserWindow(
             publishEntries()
             updatable = EngineCopyMenu.updatable(scanned.values.flatten())
         },
+        projectRoot = { engine.assetsManager.paths.projectRoot },
     )
 
     private val events = engine.eventSystem
@@ -62,6 +63,7 @@ class AssetBrowserWindow(
         tabs.values.forEach {
             it.onNewShader = newShader
             it.requestRefresh = scan::request
+            it.isLoading = scan::isFirst
             it.sourceState = sourceState
         }
         tabs[AssetFolder.MODELS]?.onCityImport = { EditorViews.windows.show(CityImportWindow.NAME) }
