@@ -136,6 +136,22 @@ class CombatSystemTest {
     }
 
     @Test
+    fun AnAisSwing_ReachesPastItsAlly_ButNotThroughAWall() {
+        val rusher = target("Rusher", 0f).addComponent(AiComponent())
+        target("Ally", 0.6f, x = 0.5f).addComponent(AiComponent())
+        val player = target("Player", 1.4f)
+        val swing = request(AttackKind.MELEE, range = 1.6f, radius = 0.5f, attacker = rusher)
+        queries.bodies -= rusher
+        combat.resolve(queries, swing)
+        assertEquals(listOf(player), hits.map { it.target })
+
+        val wall = GameObject("Wall").addComponent(Transform(Vector3f(0f, 0f, 1f)))
+        queries.bodies += wall
+        combat.resolve(queries, swing)
+        assertEquals(1, hits.size, "sheltered by the wall")
+    }
+
+    @Test
     fun `an area attack hits everything in its sphere, less toward the edge, and never its attacker`() {
         val attacker = target("Attacker", 0f)
         val centre = target("Centre", 0.5f)

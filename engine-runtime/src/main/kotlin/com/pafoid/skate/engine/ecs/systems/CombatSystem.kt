@@ -2,7 +2,6 @@ package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
-import com.pafoid.skate.engine.ecs.components.AiComponent
 import com.pafoid.skate.engine.ecs.components.AttackComponent
 import com.pafoid.skate.engine.ecs.components.InputSource
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
@@ -12,10 +11,11 @@ import com.pafoid.skate.engine.events.AttackRequest
 import com.pafoid.skate.engine.events.AttackResolved
 import com.pafoid.skate.engine.events.HitEvent
 import com.pafoid.skate.engine.events.NoiseEvent
-import com.pafoid.skate.engine.gameplay.ai.Factions
 import com.pafoid.skate.engine.gameplay.combat.AttackKind
 import com.pafoid.skate.engine.gameplay.combat.Combat
+import com.pafoid.skate.engine.gameplay.combat.MeleeSwing
 import com.pafoid.skate.engine.gameplay.combat.isCorpse
+import com.pafoid.skate.engine.gameplay.combat.spares
 import com.pafoid.skate.engine.gameplay.stats.BuiltInStats
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.ColliderShape
@@ -30,7 +30,7 @@ import kotlin.reflect.KClass
  * Requests are queued as they are published and resolved on the next update. A ranged ray's first hit is damaged when
  * it can be (a wall stops it); a melee swing damages the first thing it touches; an area attack falls off linearly to
  * its edge. The attacker's own body is skipped, and nothing it carries is hurt; an AI never hurts its own faction, so
- * its shot stops on an ally without harming it. A paused Play keeps attacks queued.
+ * its shot stops on an ally without harming it, and its swing reaches past one. A paused Play keeps attacks queued.
  */
 class CombatSystem(
     private val events: EventSystem,
@@ -127,8 +127,8 @@ class CombatSystem(
             AttackKind.RANGED -> q.raycast(request.origin, end, request.layerMask, own)?.let { hit ->
                 Combat.damageable(hit.gameObject, request.attacker)?.let { hitTarget(request, it, request.damage, hit.point, hit.normal, targets) }
             }
-            AttackKind.MELEE -> q.shapeCast(sphere(request.radius), request.origin, end, request.layerMask, own)?.let { hit ->
-                Combat.damageable(hit.gameObject, request.attacker)?.let { hitTarget(request, it, request.damage, hit.point, hit.normal, targets) }
+            AttackKind.MELEE -> MeleeSwing(q, request, direction, own).target()?.let {
+                hitTarget(request, it.target, request.damage, it.point, it.normal, targets)
             }
             AttackKind.AREA -> q.overlap(sphere(request.radius), request.origin, layerMask = request.layerMask, excludeBody = own)
                 .mapNotNull { Combat.damageable(it, request.attacker) }.distinct().forEach { target ->
@@ -145,7 +145,7 @@ class CombatSystem(
     }
 
     private fun hitTarget(request: AttackRequest, target: GameObject, amount: Float, point: Vector3f, normal: Vector3f, out: MutableList<GameObject>) {
-        if (request.attacker?.getComponent<AiComponent>() != null && Factions.allied(request.attacker, target)) return
+        if (request.spares(target)) return
         events.publish(
             HitEvent(request.attacker, target, amount, request.type, Vector3f(point), Vector3f(normal), request),
         )

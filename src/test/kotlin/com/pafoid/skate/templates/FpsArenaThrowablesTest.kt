@@ -49,6 +49,7 @@ class FpsArenaThrowablesTest {
     private fun Scene.prepared() = apply {
         val enemies = children.filter { it.name.startsWith("Enemy_") }
         enemies.drop(1).forEach { removeChild(it) }
+        removeChild(named(FpsArenaTemplate.START_COVER))
         enemies.first().requireComponent<AiComponent>().enabled = false
         val player = named(FpsArenaTemplate.PLAYER)
         player.requireComponent<WeaponHolderComponent>().apply {
