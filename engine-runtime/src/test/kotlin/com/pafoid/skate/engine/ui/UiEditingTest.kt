@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.ComponentCategory
 import com.pafoid.skate.engine.ecs.components.ComponentRegistry
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -52,7 +53,7 @@ class UiEditingTest {
             assertTrue(UiFactory.isUi(go), kind.name)
             assertEquals(kind != UiKind.CANVAS, go.getComponent<UIElementComponent>() != null, kind.name)
         }
-        assertEquals(UiFactory.DEFAULT_TEXT_KEY, UiFactory.create(UiKind.TEXT).getComponent<UITextComponent>()!!.key)
+        assertEquals(UiFactory.DEFAULT_TEXT_KEY, UiFactory.create(UiKind.TEXT).requireComponent<UITextComponent>().key)
     }
 
     @Test
@@ -63,8 +64,8 @@ class UiEditingTest {
         canvas.addChild(UiFactory.create(UiKind.SLIDER))
         val decoded = serializer.decode<GameObject>(serializer.encode(canvas))
         assertEquals(2, decoded.children.size)
-        assertEquals(2, decoded.children[0].getComponent<UIListComponent>()!!.items.size)
-        assertEquals(0.5f, decoded.children[1].getComponent<UISliderComponent>()!!.value)
+        assertEquals(2, decoded.children[0].requireComponent<UIListComponent>().items.size)
+        assertEquals(0.5f, decoded.children[1].requireComponent<UISliderComponent>().value)
     }
 
     @Test

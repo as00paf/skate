@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.gameplay.CharacterInput
 import com.pafoid.skate.engine.gameplay.Flick
 import com.pafoid.skate.engine.gameplay.ik.DeckFeet
 import com.pafoid.skate.engine.gameplay.skate.input.FakeActions
+import com.pafoid.skate.testing.orFail
 import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -83,7 +84,7 @@ class BoardFlickTest {
         assertEquals(tricks.trickFlick.lift, offset.y, 1e-4f, "at its peak the board is lifted by the trick flick")
 
         r.skate.trickTime = tricks.flipSec * 0.25f
-        val side = r.mountSpin!!.transform(Vector3f(1f, 0f, 0f))
+        val side = r.mountSpin.orFail().transform(Vector3f(1f, 0f, 0f))
         val rolled = Math.toDegrees(Math.atan2(abs(side.y).toDouble(), side.x.toDouble())).toFloat()
         assertEquals(360f * Flick.timing(tricks.trickFlick.snap, 0.25f), rolled, 0.5f)
         assertTrue(rolled > 90f)
@@ -93,7 +94,7 @@ class BoardFlickTest {
         assertEquals(0f, offset.length(), 1e-6f)
         r.skate.trick = TrickType.KICKFLIP
         r.skate.trickTime = tricks.flipSec
-        assertEquals(1f, abs(r.mountSpin!!.w), 1e-4f)
+        assertEquals(1f, abs(r.mountSpin.orFail().w), 1e-4f)
     }
 
     @Test

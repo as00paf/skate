@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.render.capture
 import com.pafoid.skate.engine.render.rhi.IntRect
 import com.pafoid.skate.engine.render.rhi.PixelFormat
 import com.pafoid.skate.engine.render.rhi.RhiDevice
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -47,7 +48,7 @@ class RunCaptureTest {
         val config = RunCapture.parse(
             mapOf(RunCapture.ENV_DIR to "C:\\job", RunCapture.ENV_SHOTS to " 5, 2.5,abc,,-1,5 ", RunCapture.ENV_FPS to "10"),
             bad::add,
-        )!!
+        ).orFail()
         assertEquals(File("C:\\job"), config.dir)
         assertEquals(listOf(5.0, 2.5), config.shots)
         assertEquals(10.0, config.fps)
@@ -57,9 +58,15 @@ class RunCaptureTest {
     @Test
     fun Parse_FpsOutOfRange_TurnsVideoOff() {
         val bad = ArrayList<String>()
-        assertEquals(0.0, RunCapture.parse(mapOf(RunCapture.ENV_DIR to "d", RunCapture.ENV_FPS to "500"), bad::add)!!.fps)
-        assertEquals(0.0, RunCapture.parse(mapOf(RunCapture.ENV_DIR to "d", RunCapture.ENV_FPS to "x"), bad::add)!!.fps)
-        assertEquals(0.0, RunCapture.parse(mapOf(RunCapture.ENV_DIR to "d"), bad::add)!!.fps)
+        assertEquals(
+            0.0,
+            RunCapture.parse(mapOf(RunCapture.ENV_DIR to "d", RunCapture.ENV_FPS to "500"), bad::add).orFail().fps,
+        )
+        assertEquals(
+            0.0,
+            RunCapture.parse(mapOf(RunCapture.ENV_DIR to "d", RunCapture.ENV_FPS to "x"), bad::add).orFail().fps,
+        )
+        assertEquals(0.0, RunCapture.parse(mapOf(RunCapture.ENV_DIR to "d"), bad::add).orFail().fps)
         assertEquals(2, bad.size)
     }
 

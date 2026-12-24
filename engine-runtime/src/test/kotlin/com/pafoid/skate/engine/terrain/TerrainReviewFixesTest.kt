@@ -14,6 +14,7 @@ import com.pafoid.skate.engine.ecs.components.TerrainLayer
 import com.pafoid.skate.engine.ecs.components.TerrainStreaming
 import com.pafoid.skate.engine.ecs.components.terrainSamplesFor
 import com.pafoid.skate.engine.ecs.systems.TerrainSystem
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -96,7 +97,7 @@ class TerrainReviewFixesTest {
         assertEquals(0, rebuilds, "no rebuild while dragging")
         repeat(20) { system.update(0.016f); rebuilds += system.rebuilt }
         assertEquals(1, rebuilds, "one rebuild once it settled")
-        assertEquals(64f + 19, terrain.runtime.key!!.heightScale)
+        assertEquals(64f + 19, terrain.runtime.key.orFail().heightScale)
     }
 
     @Test

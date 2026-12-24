@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.gameplay.CharacterInput
 import com.pafoid.skate.engine.gameplay.CharacterMotion
 import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.gameplay.skate.input.FakeActions
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector2f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -72,7 +73,7 @@ class SkateComboBehaviorTest {
         assertEquals(ComboMove.Grind(GrindType.BOARDSLIDE), b.balanceMove)
         val slide = step(rail = true, velocityYaw = across)
         val travel = MotionMath.directionOfYaw(across)
-        assertEquals(travel.x, slide.horizontalVelocity!!.x / slide.horizontalVelocity!!.length(), 1e-4f)
+        assertEquals(travel.x, slide.horizontalVelocity.orFail().x / slide.horizontalVelocity.orFail().length(), 1e-4f)
     }
 
     @Test
@@ -87,7 +88,7 @@ class SkateComboBehaviorTest {
         assertEquals("RIDE", landing.state)
         assertTrue(b.fakie)
         assertEquals(ComboMove.Air(TrickType.OLLIE, BodySpin(SpinSide.BACKSIDE, 180)), b.lastLanded)
-        val v = step(velocityYaw = 0f).horizontalVelocity!!
+        val v = step(velocityYaw = 0f).horizontalVelocity.orFail()
         val forward = MotionMath.directionOfYaw(0f)
         assertTrue(v.dot(forward) > 0f, "rolls backward along its travel, got $v")
     }
@@ -112,7 +113,7 @@ class SkateComboBehaviorTest {
         repeat(300) {
             val back = if (b.manualAngle > 0f) -1f else 1f
             val m = step(manual = true, stick = Vector2f(0f, back))
-            assertTrue(m.horizontalVelocity!!.length() > 3f - cfg.ride.brakeDecel * dt * 0.5f)
+            assertTrue(m.horizontalVelocity.orFail().length() > 3f - cfg.ride.brakeDecel * dt * 0.5f)
         }
         assertEquals("MANUAL", b.state)
         assertEquals(listOf<ComboMove>(ComboMove.Manual(ManualType.NOSE_MANUAL)), b.combo.moves)
@@ -129,8 +130,8 @@ class SkateComboBehaviorTest {
         var t = 0
         while (b.state == "MANUAL" && t++ < 1000) step(manual = true)
         assertEquals("BAIL", b.state)
-        assertEquals(ComboOutcome.BAILED, b.combo.lastResult!!.outcome)
-        assertEquals(2, b.combo.lastResult!!.moves.size)
+        assertEquals(ComboOutcome.BAILED, b.combo.lastResult.orFail().outcome)
+        assertEquals(2, b.combo.lastResult.orFail().moves.size)
 
         b.respawn()
         assertFalse(b.fakie)

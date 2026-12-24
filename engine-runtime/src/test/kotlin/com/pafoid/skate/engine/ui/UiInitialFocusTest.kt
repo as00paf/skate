@@ -3,7 +3,7 @@ package com.pafoid.skate.engine.ui
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -48,7 +48,7 @@ class UiInitialFocusTest {
         input.process(listOf(canvas), f)
     }
 
-    private fun GameObject.element() = getComponent<UIElementComponent>()!!
+    private fun GameObject.element() = requireComponent<UIElementComponent>()
 
     @Test
     fun InitialFocusButton_IsFocusedOnFirstFrame_ConfirmAloneClicksIt() {

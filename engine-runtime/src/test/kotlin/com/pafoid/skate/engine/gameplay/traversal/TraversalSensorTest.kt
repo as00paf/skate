@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.gameplay.traversal
 
 import com.pafoid.skate.engine.physics3d.IkProbes
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -56,7 +57,8 @@ class TraversalSensorTest {
         assertEquals(1f, r.height, 1e-3f)
         assertEquals(0.8f, r.distance, 1e-3f)
         assertEquals(0.4f, r.depth, 0.06f)
-        assertTrue(r.landing!!.z > 1.2f && abs(r.landing!!.y) < 1e-3f, "lands on the floor behind the box: ${r.landing}")
+        val landing = r.landing.orFail()
+        assertTrue(landing.z > 1.2f && abs(landing.y) < 1e-3f, "lands on the floor behind the box: $landing")
         assertSame(box, r.gameObject)
     }
 
@@ -120,7 +122,7 @@ class TraversalSensorTest {
     @Test
     fun `a short flicker keeps the last result, a longer loss clears it`() {
         val box = obstacle("Box", 0.8f, 1.2f, 1f)
-        val found = sensor.sense(origin, north)!!
+        val found = sensor.sense(origin, north).orFail()
         assertEquals(TraversalMove.VAULT, found.move)
 
         world.boxes.removeIf { it.go === box }
@@ -129,7 +131,7 @@ class TraversalSensorTest {
         assertNull(sensor.sense(origin, north), "dropped after holdFrames")
 
         obstacle("Box", 0.8f, 1.2f, 1f)
-        assertEquals(TraversalMove.VAULT, sensor.sense(origin, north)!!.move)
+        assertEquals(TraversalMove.VAULT, sensor.sense(origin, north).orFail().move)
         sensor.reset()
         world.boxes.removeLast()
         assertNull(sensor.sense(origin, north), "reset forgets the held move")
@@ -138,7 +140,7 @@ class TraversalSensorTest {
     @Test
     fun `a refused reading does not replace the held move`() {
         obstacle("Box", 0.8f, 1.2f, 1f)
-        val found = sensor.sense(origin, north)!!
+        val found = sensor.sense(origin, north).orFail()
         val a = Math.toRadians(60.0)
         sensor.bands = sensor.bands.copy(reach = 2f)
         assertSame(found, sensor.sense(origin, Vector3f(sin(a).toFloat(), 0f, cos(a).toFloat())))

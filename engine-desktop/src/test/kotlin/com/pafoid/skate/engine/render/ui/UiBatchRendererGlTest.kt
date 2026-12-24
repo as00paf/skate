@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.render.rhi.TextureDesc
 import com.pafoid.skate.engine.render.rhi.TextureType
 import com.pafoid.skate.engine.render.rhi.opengl.OpenGlDevice
 import com.pafoid.skate.testing.GpuTest
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -109,7 +110,7 @@ class UiBatchRendererGlTest {
         glClear(GL_COLOR_BUFFER_BIT)
         glActiveTexture(GL_TEXTURE0)
         glBindTexture(GL_TEXTURE_2D, texture(1, 1, byteArrayOf(-1, 0, 0, -1)))
-        device!!.beginFrame()
+        device.orFail().beginFrame()
     }
 
     @AfterEach
@@ -139,7 +140,7 @@ class UiBatchRendererGlTest {
     private val rhiTextures = ArrayList<RhiTexture>()
 
     private fun gpuTexture(rgba: ByteArray) = Texture(1, 1, 1, 4).also { t ->
-        val rhi = device!!.createTexture(TextureDesc(
+        val rhi = device.orFail().createTexture(TextureDesc(
             TextureType.TEXTURE_2D, PixelFormat.RGBA8, 1, 1, sampler = SamplerDesc(Filter.NEAREST, Filter.NEAREST),
         ))
         rhi.upload(0, 0, BufferUtils.createByteBuffer(rgba.size).put(rgba).flip())

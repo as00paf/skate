@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.freeFlyForward
 import com.pafoid.skate.engine.gameplay.CameraPreset
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector2f
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -95,8 +96,8 @@ class FollowCameraRigTest {
         FollowCameraRig.update(cam, target(), dt, { f, t, _ -> from = Vector3f(f); to = Vector3f(t); null }, out)
 
         assertEquals(Vector3f(0f, 1.5f, 0f), from)
-        assertEquals(out.translation.x, to!!.x, 1e-4f)
-        assertEquals(out.translation.z, to!!.z, 1e-4f)
+        assertEquals(out.translation.x, to.orFail().x, 1e-4f)
+        assertEquals(out.translation.z, to.orFail().z, 1e-4f)
     }
 
     @Test

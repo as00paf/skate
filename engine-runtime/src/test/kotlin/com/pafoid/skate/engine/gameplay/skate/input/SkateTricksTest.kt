@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.gameplay.skate.player.SkateControllerConfig
 import com.pafoid.skate.engine.gameplay.skate.player.TrickType
 import com.pafoid.skate.engine.gameplay.skate.player.standalone
 import com.pafoid.skate.engine.gameplay.skate.player.update
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector2f
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -263,7 +264,7 @@ class SkateTricksTest {
         repeat(9) { rider.frame(neutral, grounded = false) }
 
         val turned = 180f * com.pafoid.skate.engine.gameplay.Flick.timing(config.tricks.trickFlick.snap, rider.skate.trickTime / config.tricks.shoveItSec)
-        val nose = rider.mountSpin!!.transform(org.joml.Vector3f(0f, 0f, 1f))
+        val nose = rider.mountSpin.orFail().transform(org.joml.Vector3f(0f, 0f, 1f))
         assertEquals(kotlin.math.sin(Math.toRadians(turned.toDouble())).toFloat(), kotlin.math.abs(nose.x), 0.01f)
         assertTrue(turned > 90f, "the flick is fast at first")
     }

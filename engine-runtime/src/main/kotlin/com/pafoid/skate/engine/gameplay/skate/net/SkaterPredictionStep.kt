@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.net.NetState
 import com.pafoid.skate.engine.net.PredictionStep
 import com.pafoid.skate.engine.net.Quantize
 import com.pafoid.skate.engine.net.TransformReplicator
+import com.pafoid.skate.engine.requireComponent
 
 /** On the wire: `steer:i8 buttons:u8`. */
 data class SkaterNetInput(
@@ -141,7 +142,7 @@ class SkaterPredictionStep(private val config: SkateControllerConfig = SkateCont
         /** The yaw grid, in 1/128 degree. */
         const val YAW_SCALE = 128f
 
-        fun state(go: GameObject): SkateState = SkateState.entries[go.getComponent<NetState>()!!.values[STATE]]
-        fun speed(go: GameObject): Float = go.getComponent<NetState>()!!.values[SPEED] / SPEED_SCALE
+        fun state(go: GameObject): SkateState = SkateState.entries[go.requireComponent<NetState>().values[STATE]]
+        fun speed(go: GameObject): Float = go.requireComponent<NetState>().values[SPEED] / SPEED_SCALE
     }
 }

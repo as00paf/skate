@@ -146,17 +146,21 @@ class PrefabsGenerator(
     /** The material's surface sets the board's roll and landing sounds. */
     private fun surfaceModel(type: PrefabType, material: MaterialType?): Pair<`3dModel`, Material?> {
         val modelPath = PrefabCatalog.entry(type).modelPath
-        fun surfaced(texture: Texture) = Material(texture).apply { surface = material!!.surface }
+        fun MaterialType.surfaced(texture: Texture) = Material(texture).also { it.surface = surface }
         if (!loadAssets) {
-            return `3dModel`(modelPath) to material?.let { surfaced(Texture(filePath = it.texturePath)) }
+            return `3dModel`(modelPath) to material?.let { it.surfaced(Texture(filePath = it.texturePath)) }
         }
         val baseModel = assetsManager.loadModel(modelPath)
-        val texture = material?.let { assetsManager.getTexture(it.texturePath) }
+        val newMaterial = material?.let {
+            val texture = assetsManager.getTexture(it.texturePath)
+            return@let { it.surfaced(texture) }
+        }
         val model = `3dModel`(
             path = modelPath,
-            mesh = if (texture == null) baseModel.mesh else baseModel.mesh.map { it.copy(material = surfaced(texture)) },
+            mesh = newMaterial?.let { create -> baseModel.mesh.map { it.copy(material = create()) } }
+                ?: baseModel.mesh,
         )
-        return model to texture?.let(::surfaced)
+        return model to newMaterial?.invoke()
     }
 
     private fun spawnStatic(

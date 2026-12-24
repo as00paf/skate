@@ -65,8 +65,7 @@ class TerrainStreamer(
         val layout = runtime.layout ?: return
         val generator = runtime.generator ?: return
         val currentKey = runtime.key ?: return
-        if (currentKey != key || planner?.layout != layout) reset(currentKey, layout)
-        val plan = planner!!
+        val plan = planner?.takeIf { currentKey == key && it.layout == layout } ?: reset(currentKey, layout)
         val n = layout.chunksPerSide
 
         while (true) {
@@ -157,17 +156,17 @@ class TerrainStreamer(
     val cacheSize: Int get() = cache.size
 
     /** Drops everything streamed for the old one. */
-    private fun reset(newKey: TerrainKey, layout: TerrainLayout) {
+    private fun reset(newKey: TerrainKey, layout: TerrainLayout): ChunkStreamingPlanner {
         futures.values.forEach { it.cancel(true) }
         futures.clear()
         done.clear()
         cache.clear(); cachedBytes = 0
         key = newKey
-        planner = ChunkStreamingPlanner(layout)
         resident = BooleanArray(layout.chunkCount)
         inFlight = BooleanArray(layout.chunkCount)
         pinnedFlags = BooleanArray(layout.chunkCount)
         for (c in runtime.chunks) resident[c.cz * layout.chunksPerSide + c.cx] = true
+        return ChunkStreamingPlanner(layout).also { planner = it }
     }
 
     /** Terrain removed or disabled. */

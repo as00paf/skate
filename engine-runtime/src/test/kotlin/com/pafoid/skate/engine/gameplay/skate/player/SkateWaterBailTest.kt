@@ -19,8 +19,8 @@ import com.pafoid.skate.engine.environment.WaterQueries
 import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.gameplay.WaterResponse
 import com.pafoid.skate.engine.gameplay.skate.prefabs.Skater
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.FakeBodyHandle
+import com.pafoid.skate.engine.requireComponent
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector3f
@@ -150,6 +150,6 @@ class SkateWaterBailTest {
                 com.pafoid.skate.engine.assets.data.models.animations.Bone(0, "root"), 1,
             ),
         )
-        assertEquals(WaterResponse.SWIM, Skater("Skater", model).getComponent<PlayerController>()!!.waterResponse)
+        assertEquals(WaterResponse.SWIM, Skater("Skater", model).requireComponent<PlayerController>().waterResponse)
     }
 }

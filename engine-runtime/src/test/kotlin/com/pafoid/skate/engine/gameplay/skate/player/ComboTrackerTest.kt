@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.gameplay.skate.player
 import com.pafoid.skate.engine.gameplay.skate.skateboard.PreferredStance
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
@@ -47,7 +48,7 @@ class ComboTrackerTest {
         combo.update(0.3f)
         combo.add(manual)
         assertEquals(listOf(manual), combo.moves)
-        assertEquals(listOf(kickflip), combo.lastResult!!.moves)
+        assertEquals(listOf(kickflip), combo.lastResult.orFail().moves)
     }
 
     @Test

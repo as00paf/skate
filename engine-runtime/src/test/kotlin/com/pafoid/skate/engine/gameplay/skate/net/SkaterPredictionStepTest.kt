@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.net.NetworkIdentity
 import com.pafoid.skate.engine.net.PredictionModel
 import com.pafoid.skate.engine.net.PredictionStep
 import com.pafoid.skate.engine.net.ReplicationSchema
+import com.pafoid.skate.testing.orFail
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertArrayEquals
@@ -90,7 +91,10 @@ class SkaterPredictionStepTest {
         repeat(ticks) {
             val sentBefore = session.lastInputSeq
             session.step()
-            if (session.lastInputSeq != sentBefore) clientStates[session.lastInputSeq] = session.predicting.predictor!!.predictedState!!.copyOf()
+            if (session.lastInputSeq != sentBefore) {
+                val predicted = session.predicting.predictor.orFail().predictedState.orFail()
+                clientStates[session.lastInputSeq] = predicted.copyOf()
+            }
         }
         return Triple(session, serverStates, clientStates)
     }
@@ -102,10 +106,11 @@ class SkaterPredictionStepTest {
         val common = serverStates.keys intersect clientStates.keys
         assertTrue(common.size > 800, "inputs compared: ${common.size}")
         common.forEach { seq -> assertArrayEquals(serverStates[seq], clientStates[seq], "input $seq") }
-        val predictor = session.predicting.predictor!!
+        val predictor = session.predicting.predictor.orFail()
         assertEquals(0, predictor.correctionCount)
         assertEquals(0f, predictor.lastErrorDistance)
-        assertTrue(session.serverPlayer!!.pos().length() > 0.5f, "server player at ${session.serverPlayer!!.pos()}")
+        val serverPos = session.serverPlayer.orFail().pos()
+        assertTrue(serverPos.length() > 0.5f, "server player at $serverPos")
         session.close()
     }
 
@@ -118,7 +123,7 @@ class SkaterPredictionStepTest {
         val (session, serverStates, clientStates) = loopback(latencyMs = 120, lossPercent = 15, ticks = 900)
 
         val common = (serverStates.keys intersect clientStates.keys).sorted()
-        val mismatched = common.filter { !serverStates[it]!!.contentEquals(clientStates[it]!!) }
+        val mismatched = common.filter { !serverStates[it].orFail().contentEquals(clientStates[it].orFail()) }
         assertTrue(common.size > 600, "inputs compared: ${common.size}")
         assertTrue(mismatched.size < common.size / 10, "mismatched ${mismatched.size} of ${common.size}")
         common.takeLast(30).forEach { seq -> assertArrayEquals(serverStates[seq], clientStates[seq], "input $seq") }
@@ -227,7 +232,7 @@ class SkaterPredictionStepTest {
             session.step()
             val p = session.serverPlayer?.pos() ?: return@repeat
             maxRadius = maxOf(maxRadius, sqrt(p.x * p.x + p.z * p.z))
-            airborne = airborne || SkaterPredictionStep.state(session.serverPlayer!!) == SkateState.AIR
+            airborne = airborne || SkaterPredictionStep.state(session.serverPlayer.orFail()) == SkateState.AIR
         }
         assertTrue(maxRadius < 3f, "max radius $maxRadius")
         assertTrue(maxRadius > 1f, "max radius $maxRadius")

@@ -21,6 +21,8 @@ import com.pafoid.skate.engine.physics3d.bullet.BulletPhysics3D
 import com.pafoid.skate.engine.physics3d.bullet.BulletRigidBodyHandle
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector3f
@@ -65,7 +67,7 @@ class PrefabColliderBoundsTest {
         val vertices = File(AssetPaths().localPath(PrefabCatalog.entry(type).modelPath)).readLines()
             .filter { it.startsWith("v ") }
             .map { line -> line.trim().split(Regex("\\s+")).let { Vector3f(it[1].toFloat(), it[2].toFloat(), it[3].toFloat()) } }
-        val t = go.getComponent<Transform>()!!
+        val t = go.requireComponent<Transform>()
         assertEquals(Vector3f(), t.rotation, "$type: bounds check assumes an unrotated spawn")
         val world = vertices.map { Vector3f(it).mul(t.scale).add(t.translation) }
         return Vector3f(world.minOf { it.x }, world.minOf { it.y }, world.minOf { it.z }) to
@@ -75,7 +77,7 @@ class PrefabColliderBoundsTest {
     /** Hulls and compounds are padded by their collision margins (3 x 0.04 m); a lone box or cylinder is exact. */
     private fun colliderBounds(go: GameObject): Triple<Vector3f, Vector3f, Float> {
         world.add(go)
-        val body = (go.getComponent<RigidBody3D>()!!.rawBody as BulletRigidBodyHandle).body
+        val body = (go.requireComponent<RigidBody3D>().rawBody as BulletRigidBodyHandle).body
         val box = body.boundingBox(BoundingBox())
         val min = box.getMin(JmeVector3f())
         val max = box.getMax(JmeVector3f())
@@ -108,13 +110,18 @@ class PrefabColliderBoundsTest {
         val barrel = generator.spawn(PrefabType.BARREL, Vector3f(1f, 0f, 2f))
         val meshBottom = meshBounds(PrefabType.BARREL, barrel).first.y
         world.add(barrel)
-        val body = barrel.getComponent<RigidBody3D>()!!.rawBody!!
+        val body = barrel.requireComponent<RigidBody3D>().rawBody.orFail()
 
         repeat(180) { world.step(1f / 60f) }
 
         val position = body.getLocation(Vector3f())
         val up = body.getRotation(org.joml.Quaternionf()).transform(Vector3f(0f, 1f, 0f))
-        assertEquals(0f, meshBottom + (position.y - barrel.getComponent<Transform>()!!.translation.y), 0.02f, "sank or floats")
+        assertEquals(
+            0f,
+            meshBottom + (position.y - barrel.requireComponent<Transform>().translation.y),
+            0.02f,
+            "sank or floats",
+        )
         assertEquals(1f, position.x, 0.01f, "rolled along x")
         assertEquals(2f, position.z, 0.01f, "rolled along z")
         assertEquals(1f, up.y, 1e-3f, "tipped over")

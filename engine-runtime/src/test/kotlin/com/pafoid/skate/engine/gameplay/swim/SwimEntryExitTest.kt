@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.gameplay.swim
 
 import com.pafoid.skate.engine.ecs.components.SwimComponent
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -44,13 +45,28 @@ class SwimEntryExitTest {
     fun JumpAtTheSurface_Hops_ThenTheFloatHoldsAgain() {
         c.state = SwimState.TREAD
         val water = SwimWater().set(true, 0.8f, -c.surfaceHeadHeight)
-        assertEquals(0f, SwimStep.update(c, SwimInput(), water, dt).velocity!!.y, 1e-5f)
-        assertEquals(c.hopSpeed, SwimStep.update(c, SwimInput(jumpPressed = true), water, dt).velocity!!.y, 1e-5f, "the hop")
+        assertEquals(0f, SwimStep.update(c, SwimInput(), water, dt).velocity.orFail().y, 1e-5f)
+        assertEquals(
+            c.hopSpeed,
+            SwimStep.update(c, SwimInput(jumpPressed = true), water, dt).velocity.orFail().y,
+            1e-5f,
+            "the hop",
+        )
         repeat((c.hopTime / dt).toInt() - 2) {
-            assertEquals(c.hopSpeed, SwimStep.update(c, SwimInput(), water, dt).velocity!!.y, 1e-5f, "pushes for the hop time")
+            assertEquals(
+                c.hopSpeed,
+                SwimStep.update(c, SwimInput(), water, dt).velocity.orFail().y,
+                1e-5f,
+                "pushes for the hop time",
+            )
         }
         repeat(3) { SwimStep.update(c, SwimInput(), water, dt) }
-        assertEquals(0f, SwimStep.update(c, SwimInput(), water, dt).velocity!!.y, 1e-5f, "then floats at its height")
+        assertEquals(
+            0f,
+            SwimStep.update(c, SwimInput(), water, dt).velocity.orFail().y,
+            1e-5f,
+            "then floats at its height",
+        )
         assertEquals(SwimState.TREAD, c.state)
     }
 
@@ -59,7 +75,7 @@ class SwimEntryExitTest {
         val first = SwimStep.update(c, runningJump, touching(), dt)
         assertEquals(SwimState.DIVE_IN, first.state)
         assertTrue(first.changed)
-        val v = first.velocity!!
+        val v = first.velocity.orFail()
         assertTrue(v.x > 2f, "forward along the run (+X): $v")
         assertEquals(0f, v.z, 1e-3f)
         val length = SwimDive.length(SwimDive.FALLBACK)
@@ -68,7 +84,7 @@ class SwimEntryExitTest {
         while (t < length - dt) {
             val m = SwimStep.update(c, SwimInput(), touching(), dt)
             assertEquals(SwimState.DIVE_IN, m.state)
-            lowest = minOf(lowest, m.velocity!!.y)
+            lowest = minOf(lowest, m.velocity.orFail().y)
             t += dt
         }
         assertTrue(lowest < -2f, "head first, down: $lowest")

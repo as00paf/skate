@@ -7,8 +7,8 @@ import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.gameplay.skate.player.MountTuning
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.VAOLoader
+import com.pafoid.skate.engine.requireComponent
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector3f
@@ -65,8 +65,8 @@ class SkateboardModelTest {
     @Test
     fun SkateboardModel_ColliderFitsTheMeshAndTheDeckIsAtRideHeight() {
         val board = Skateboard(`3dModel`())
-        val visual = board.children.single { it.name == "Skateboard Model" }.getComponent<Transform>()!!
-        val box = board.getComponent<BoxCollider3D>()!!
+        val visual = board.children.single { it.name == "Skateboard Model" }.requireComponent<Transform>()
+        val box = board.requireComponent<BoxCollider3D>()
         val (min, max) = bounds.let { (lo, hi) -> Vector3f(lo).add(visual.translation) to Vector3f(hi).add(visual.translation) }
         val lo = Vector3f(box.offset).sub(box.halfExtents)
         val hi = Vector3f(box.offset).add(box.halfExtents)

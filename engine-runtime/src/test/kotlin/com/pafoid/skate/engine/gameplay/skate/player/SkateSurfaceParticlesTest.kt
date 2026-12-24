@@ -10,13 +10,14 @@ import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.gameplay.ground.GroundQueries
 import com.pafoid.skate.engine.gameplay.skate.player.SkateSurfaceParticles.Kind
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.physics3d.PhysicsHit
 import com.pafoid.skate.engine.render.particles.SurfaceParticles
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.terrain.TerrainMacro
 import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.engine.terrain.surface.SurfaceQueries
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -38,7 +39,7 @@ class SkateSurfaceParticlesTest {
             under?.let { probes += Vector3f(from); PhysicsHit(it, Vector3f(from.x, 0f, from.z), Vector3f(0f, 1f, 0f), 0.5f) }
         override fun sphereCast(radius: Float, from: Vector3f, to: Vector3f, layerMask: Int, exclude: IPhysicsBody3D?) = null
     }
-    private val system = SkateSurfaceParticlesSystem(queries, { SurfaceQueries.surfaceOfMesh(it.gameObject!!) })
+    private val system = SkateSurfaceParticlesSystem(queries, { SurfaceQueries.surfaceOfMesh(it.gameObject.orFail()) })
 
     init {
         scene.addChild(board)
@@ -52,8 +53,8 @@ class SkateSurfaceParticlesTest {
         .addComponent(RenderComponent(material = Material().apply { this.surface = surface }))
 
     private fun place(x: Float, z: Float) {
-        go.getComponent<Transform>()!!.translation.set(x, 0.9f, z)
-        board.getComponent<Transform>()!!.translation.set(x, 0.1f, z)
+        go.requireComponent<Transform>().translation.set(x, 0.9f, z)
+        board.requireComponent<Transform>().translation.set(x, 0.1f, z)
     }
 
     private fun frame(state: SkateState, grounded: Boolean = state != SkateState.AIR): List<SkateSurfaceParticlesSystem.Burst> {
@@ -65,7 +66,7 @@ class SkateSurfaceParticlesTest {
 
     /** To compare with a burst's emitter. */
     private fun expected(preset: String, scale: Float, ground: Vector3f? = null) =
-        ParticleEmitter().also { SurfaceParticles.of(preset)!!.applyTo(it, scale, 0, ground) }
+        ParticleEmitter().also { SurfaceParticles.of(preset).orFail().applyTo(it, scale, 0, ground) }
 
     private fun assertPreset(e: ParticleEmitter, preset: String, scale: Float, ground: Vector3f? = null) {
         val x = expected(preset, scale, ground)

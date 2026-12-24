@@ -33,7 +33,9 @@ import com.pafoid.skate.engine.physics3d.bullet.BulletPhysics3D
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.removeComponent
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.templates.DiskSceneRig
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
@@ -67,38 +69,38 @@ class SkateAnimationFromDiskTest {
         val scene = loadMainScene(physics)
         val skater = scene.children.single { it.name == "Skater" }
         val ledge = scene.children.single { it.name.endsWith("_Ledge") }
-        val controller = skater.getComponent<PlayerController>()!!
-        val ground = skater.getComponent<GroundStateComponent>()!!
+        skater.requireComponent<PlayerController>()
+        val ground = skater.requireComponent<GroundStateComponent>()
         val probe = GroundProbeSystem(physics.groundQueries).also { it.init(scene) }
         scene.start()
 
         repeat(5) { physics.fixedUpdate(1f / 60f); probe.fixedUpdate(1f / 60f) }
         assertNull(ground.groundTag)
 
-        val top = ledge.getComponent<Transform>()!!.translation
-        skater.getComponent<Transform>()!!.translation.set(top.x, 0.55f, top.z)
+        val top = ledge.requireComponent<Transform>().translation
+        skater.requireComponent<Transform>().translation.set(top.x, 0.55f, top.z)
         physics.teleport(skater)
         physics.fixedUpdate(1f / 60f)
         probe.fixedUpdate(1f / 60f)
         assertEquals(PrefabsGenerator.GRINDABLE_TAG, ground.groundTag)
 
         val behavior = skater.skater
-        val loadedAnimator = skater.getComponent<Animator>()!!
+        val loadedAnimator = skater.requireComponent<Animator>()
         assertEquals(Skater.CONTROLLER_PATH, loadedAnimator.controllerPath)
-        val animation = skater.getComponent<CharacterAnimationComponent>()!!
+        val animation = skater.requireComponent<CharacterAnimationComponent>()
         assertEquals(SkateControllerConfig().blendTimes, animation.blendTimes)
         val animator = SkateAnimationPipelineTest.animator()
         behavior.mounted = true
         fun frame(input: CharacterInput) {
             behavior.animate(behavior.update(input, 1f / 60f), animation, animator)
-            animator.stateMachine!!.update(1f / 60f)
+            animator.stateMachine.orFail().update(1f / 60f)
         }
         repeat(30) { frame(CharacterInput(horizontalSpeed = 4f)) }
         repeat(30) { frame(CharacterInput(horizontalSpeed = 4f, groundTag = ground.groundTag)) }
 
         assertEquals("GRIND", behavior.state)
-        assertEquals("grind", animator.stateMachine!!.currentState)
-        assertTrue(animator.parameters!!.getFloat("speed") > 3f)
+        assertEquals("grind", animator.stateMachine.orFail().currentState)
+        assertTrue(animator.parameters.orFail().getFloat("speed") > 3f)
     }
 
     @Test
@@ -108,10 +110,10 @@ class SkateAnimationFromDiskTest {
         val skater = scene.children.single { it.name == "Skater" }
         val animation = skater.getComponent<CharacterAnimationComponent>()
         assertNotNull(animation, "the saved Skater has its animation component")
-        assertEquals(SkateControllerConfig().blendTimes, animation!!.blendTimes)
+        assertEquals(SkateControllerConfig().blendTimes, animation.orFail().blendTimes)
         skater.removeComponent<Animator>()
         val animator = SkateAnimationPipelineTest.animator().also { skater.addComponent(it) }
-        val machine = animator.stateMachine!!
+        val machine = animator.stateMachine.orFail()
         val probe = GroundProbeSystem(physics.groundQueries).also { it.init(scene) }
         val cameras = mockk<CameraManager>(relaxed = true).also { every { it.camera } returns CameraComponent() }
         val chain = CharacterSystemsChain(cameras).init(scene)
@@ -127,20 +129,20 @@ class SkateAnimationFromDiskTest {
         fun controllerState() = machine.nextState ?: machine.currentState
 
         frames(30)
-        skater.getComponent<InputStateComponent>()!!.moveDirection.set(0f, 0.4f)
+        skater.requireComponent<InputStateComponent>().moveDirection.set(0f, 0.4f)
         frames(60)
         assertEquals("WALK", animation.state)
         assertEquals("walking", controllerState())
 
-        skater.getComponent<InputStateComponent>()!!.moveDirection.set(0f, 0f)
+        skater.requireComponent<InputStateComponent>().moveDirection.set(0f, 0f)
         skater.skater.mounted = true
         frames(60)
-        val riding = skater.getComponent<SkateStateComponent>()!!
+        val riding = skater.requireComponent<SkateStateComponent>()
         assertEquals(riding.state.name, animation.state)
         assertTrue(riding.state == SkateState.RIDE || riding.state == SkateState.IDLE, "a riding state: ${riding.state}")
         assertEquals(riding.animations[animation.state], controllerState())
         assertEquals(SkateStateComponent.ANIMATION_PARAMETERS.map { it.name }.toSet(), animation.floats.keys, "every published parameter written")
-        assertEquals(animation.floats["speed"], animator.parameters!!.getFloat("speed"))
+        assertEquals(animation.floats["speed"], animator.parameters.orFail().getFloat("speed"))
     }
     @Test
     fun DefaultScene_FromDisk_SkaterPlantsItsFeetStandingAndWalksAsAuthored() {
@@ -149,13 +151,15 @@ class SkateAnimationFromDiskTest {
         val skater = scene.children.single { it.name == "Skater" }
         val footIk = skater.getComponent<FootIkComponent>()
         assertNotNull(footIk, "the saved Skater has foot IK")
-        assertTrue(footIk!!.enabled)
+        assertTrue(footIk.orFail().enabled)
         assertEquals(FootIkComponent().activeBelowSpeed, footIk.activeBelowSpeed)
         assertEquals(LegIk.humanoid(), footIk.legs)
 
         footIk.hipDrop = 0.4f
-        val reloaded = Serializer().let { it.decodeFile<Scene?>(FileKind.SCENE, it.encodeFile(FileKind.SCENE, scene))!! }
-        assertEquals(0.4f, reloaded.children.single { it.name == "Skater" }.getComponent<FootIkComponent>()!!.hipDrop)
+        val reloaded = Serializer().let {
+            it.decodeFile<Scene?>(FileKind.SCENE, it.encodeFile(FileKind.SCENE, scene)).orFail()
+        }
+        assertEquals(0.4f, reloaded.children.single { it.name == "Skater" }.requireComponent<FootIkComponent>().hipDrop)
         footIk.hipDrop = 1f
 
         skater.removeComponent<SkeletonComponent>()
@@ -179,7 +183,7 @@ class SkateAnimationFromDiskTest {
             transforms.update(dt)
             feet.update(dt)
         }
-        val rig = skater.getComponent<Animator>()!!.ik
+        val rig = skater.requireComponent<Animator>().ik
 
         frames(40)
         assertEquals(1f, footIk.appliedWeight, "standing: full foot IK")
@@ -187,7 +191,7 @@ class SkateAnimationFromDiskTest {
         assertTrue(footIk.legStates.all { it.valid && it.weight == 1f }, "both feet on the floor")
         assertTrue(footIk.legStates.all { kotlin.math.abs(it.offset) < 0.03f }, "flat floor: the feet barely move ${footIk.legStates.map { it.offset }}")
 
-        skater.getComponent<InputStateComponent>()!!.moveDirection.set(0f, 0.6f)
+        skater.requireComponent<InputStateComponent>().moveDirection.set(0f, 0.6f)
         frames(60)
         assertTrue(footIk.speed > 1f && footIk.speed < footIk.activeBelowSpeed, "walking at ${footIk.speed} m/s")
         assertFalse(footIk.frozen, "walking: the targets follow the ground")

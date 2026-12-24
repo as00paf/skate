@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.terrain.LayerRule
 import com.pafoid.skate.engine.terrain.TerrainChunkData
 import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.engine.terrain.TerrainWeights
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
@@ -34,13 +35,13 @@ class SurfaceQueriesTest {
     private fun TerrainComponent.add(at: Vector3f = Vector3f()) = queries.addTerrain(runtime, effectiveLayers(), at.x, at.y, at.z)
 
     /** Chunk (0, 0) covers local -8..0 on both axes; sample (i, j) sits at (-8 + i, -8 + j). */
-    private fun TerrainComponent.chunk00(): TerrainChunkData = runtime.chunk(0, 0)!!
+    private fun TerrainComponent.chunk00(): TerrainChunkData = runtime.chunk(0, 0).orFail()
 
     private fun TerrainChunkData.setWeights(i: Int, j: Int, vararg layerBytes: Pair<Int, Int>) {
         val n = chunkQuads + 1
         val o = (j * n + i) * TerrainWeights.LAYERS
-        for (l in 0 until TerrainWeights.LAYERS) splat!![o + l] = 0
-        for ((l, b) in layerBytes) splat!![o + l] = b.toByte()
+        for (l in 0 until TerrainWeights.LAYERS) splat.orFail()[o + l] = 0
+        for ((l, b) in layerBytes) splat.orFail()[o + l] = b.toByte()
     }
 
     private fun pool(at: Vector3f, depth: Float = 2f) = GameObject("Pool").apply {

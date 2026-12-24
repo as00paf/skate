@@ -3,10 +3,11 @@ import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.gameplay.LocomotionState
 import com.pafoid.skate.engine.gameplay.skate.player.SkateState
 import com.pafoid.skate.engine.gameplay.skate.player.TrickType
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.InputScheme
 import com.pafoid.skate.engine.input.InputSchemeMode
 import com.pafoid.skate.engine.input.Keys
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -33,7 +34,7 @@ class MainSceneControlSchemesTest {
     @ParameterizedTest(name = "{0} {1}")
     @MethodSource("cases")
     fun Riding_EveryActionWorks(schemeId: String, device: InputScheme) {
-        val scheme = ControlSchemes.byId(schemeId)!!
+        val scheme = ControlSchemes.byId(schemeId).orFail()
         val g = SchemeGestures(device, scheme)
         MainSceneInputRig(device, scheme).use { r ->
             val name = "$schemeId $device"
@@ -93,7 +94,7 @@ class MainSceneControlSchemesTest {
     fun OnFoot_WalkRunJump(device: InputScheme) {
         val g = SchemeGestures(device, ControlSchemes.DEFAULT)
         MainSceneInputRig(device, ControlSchemes.DEFAULT).use { r ->
-            val locomotion = r.go.getComponent<LocomotionComponent>()!!
+            val locomotion = r.go.requireComponent<LocomotionComponent>()
             val start = r.position
             r.frames(20, g.walk)
             assertEquals(LocomotionState.WALK, locomotion.state, "$device: W / stick part way walks")

@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.assets.prefab.PrefabCategory
 import com.pafoid.skate.engine.assets.prefab.PrefabEntry
 import com.pafoid.skate.engine.assets.prefab.PrefabType
 import com.pafoid.skate.engine.assets.strings.StringTables
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -34,7 +35,7 @@ class SkateparkShapesTest {
         val regenerate = System.getenv("SKATE_REGEN_OBSTACLES") == "1"
         val stale = generated.filter { entry ->
             val file = repoModel(entry)
-            val obj = entry.generatedMesh!!().toObj(entry.type.name.lowercase())
+            val obj = entry.generatedMesh.orFail().invoke().toObj(entry.type.name.lowercase())
             if (regenerate) file.writeText(obj)
             !file.exists() || file.readText().replace("\r\n", "\n") != obj
         }

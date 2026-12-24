@@ -1,12 +1,13 @@
 package com.pafoid.skate.engine.ui
 
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 class UiLayoutTest {
 
     private fun assertRect(expected: UiRectF, actual: UiRectF?) {
-        assertEquals(expected.x, actual!!.x, 0.001f, "x")
+        assertEquals(expected.x, actual.orFail().x, 0.001f, "x")
         assertEquals(expected.y, actual.y, 0.001f, "y")
         assertEquals(expected.w, actual.w, 0.001f, "w")
         assertEquals(expected.h, actual.h, 0.001f, "h")

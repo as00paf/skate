@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.ecs.components.TerrainSource
 import com.pafoid.skate.engine.ecs.systems.TerrainSystem
 import com.pafoid.skate.engine.physics3d.ColliderShape
 import com.pafoid.skate.engine.procedural.NoiseSettings
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -103,8 +104,8 @@ class TerrainDataTest {
         val g = generator()
         val runtime = TerrainRuntime()
         runtime.ensureBuilt(TerrainKey(128f, 1f, 32, 40f, TerrainPreset.ISLAND.recipe(), emptyList(), seed, "terrain/T", 0), parallel = false)
-        val field = runtime.heightField!!
-        val chunk = runtime.chunk(1, 1)!!
+        val field = runtime.heightField.orFail()
+        val chunk = runtime.chunk(1, 1).orFail()
         val x = chunk.cornerX + 3; val z = chunk.cornerZ + 4
         assertEquals(chunk.height(3, 4), field.heightAt(x, z), 1e-5f)
         assertEquals((chunk.height(3, 4) + chunk.height(4, 5)) / 2f, field.heightAt(x + 0.5f, z + 0.5f), 1e-4f)
@@ -128,7 +129,7 @@ class TerrainDataTest {
         terrain.stamps += TerrainStamp(x = 0f, z = 0f, y = 3f)
         assertTrue(rt.ensureBuilt(terrain.key(seed), parallel = false))
         assertTrue(rt.version > v)
-        assertEquals(3f, rt.heightField!!.heightAt(0f, 0f), 1e-4f)
+        assertEquals(3f, rt.heightField.orFail().heightAt(0f, 0f), 1e-4f)
         assertTrue(rt.ensureBuilt(terrain.key(seed + 1), parallel = false), "a new project seed rerolls")
     }
 

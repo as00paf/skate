@@ -24,6 +24,8 @@ import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.FakeBodyHandle
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.physics3d.PhysicsHit
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Matrix4f
 import org.joml.Vector3f
@@ -41,7 +43,7 @@ import kotlin.math.floor
  */
 class SkaterFootIkBoneLengthTest {
     private val james = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel("assets/Models/james.glb")
-    private val skeleton get() = james.skeleton!!
+    private val skeleton get() = james.skeleton.orFail()
     private val parents get() = IkPass.parentsOf(skeleton)
     private val dt = 1f / 60f
 
@@ -66,10 +68,11 @@ class SkaterFootIkBoneLengthTest {
         val skater = Skater("Skater", james, animations = listOf(clip)).also(scene::addChild)
         skater.animator.controllerPath = null
         skater.animator.play(clip.name, 0f)
-        val transform = skater.getComponent<Transform>()!!
-        skater.getComponent<RigidBody3D>()!!.rawBody = Handle(Vector3f(0f, 0f, speed))
-        skater.getComponent<GroundStateComponent>()!!.ground = GroundInfo(found = true, distance = 0f, grounded = true)
-        val rider = skater.getComponent<MountRiderComponent>()!!
+        val transform = skater.requireComponent<Transform>()
+        skater.requireComponent<RigidBody3D>().rawBody = Handle(Vector3f(0f, 0f, speed))
+        skater.requireComponent<GroundStateComponent>().ground =
+            GroundInfo(found = true, distance = 0f, grounded = true)
+        val rider = skater.requireComponent<MountRiderComponent>()
         val board = if (mounted) Skateboard(mockk(relaxed = true)).also { it.name = "Board"; scene.addChild(it) } else null
         rider.mountTargetName = "Board"
         rider.mounted = mounted
@@ -87,7 +90,7 @@ class SkaterFootIkBoneLengthTest {
             transform.worldMatrix.translation(0f, floor, z)
             board?.let { placeTree(it, Matrix4f().translation(0f, floor + BOARD_CENTRE, z)) }
             animation.update(dt)
-            check(f, Run(skater, board, skater.getComponent<FootIkComponent>()!!, skater.animator.ik.sourcePose))
+            check(f, Run(skater, board, skater.requireComponent<FootIkComponent>(), skater.animator.ik.sourcePose))
             footIk.update(dt)
         }
     }
@@ -99,12 +102,12 @@ class SkaterFootIkBoneLengthTest {
     }
 
     private fun bonePosition(locals: Array<Matrix4f>, name: String): Vector3f =
-        IkSolvers.globalOf(parents, locals, skeleton.getBoneByName(name)!!.index).getTranslation(Vector3f())
+        IkSolvers.globalOf(parents, locals, skeleton.getBoneByName(name).orFail().index).getTranslation(Vector3f())
 
-    private fun locals(run: Run) = run.skater.getComponent<SkeletonComponent>()!!.pose.localTransforms
+    private fun locals(run: Run) = run.skater.requireComponent<SkeletonComponent>().pose.localTransforms
 
     private fun worldBone(run: Run, name: String): Vector3f =
-        run.skater.getComponent<Transform>()!!.worldMatrix.transformPosition(bonePosition(locals(run), name))
+        run.skater.requireComponent<Transform>().worldMatrix.transformPosition(bonePosition(locals(run), name))
 
     private val sides = listOf("Left", "Right")
 
@@ -177,7 +180,8 @@ class SkaterFootIkBoneLengthTest {
         ride(clip("assets/Animations/skate riding.fbx"), mounted = true, speed = 6f, ground = { 0f }, frames = 60) { f, run ->
             if (f < 20) return@ride
             for ((foot, socketName) in sockets) {
-                val socket = run.board!!.children.single { it.name == socketName }.getComponent<Transform>()!!.worldMatrix.getTranslation(Vector3f())
+                val socket = run.board.orFail().children.single { it.name == socketName }
+                    .requireComponent<Transform>().worldMatrix.getTranslation(Vector3f())
                 val goal = Vector3f(socket).add(0f, ankle, 0f)
                 val at = worldBone(run, foot)
                 assertTrue(at.distance(goal) < SOCKET_TOLERANCE, "frame $f: $foot at $at, its socket goal now $goal (${"%.3f".format(at.distance(goal))} m)")

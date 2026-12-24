@@ -7,7 +7,8 @@ import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import com.pafoid.skate.engine.gameplay.CharacterInput
 import com.pafoid.skate.engine.gameplay.skate.input.FakeActions
 import com.pafoid.skate.engine.gameplay.skate.prefabs.Skater
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector2f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -85,7 +86,7 @@ class SkateCharacterTest {
         val b = mounted()
         val m = b.update(input(speed = 1f, push = true), 0.5f)
         assertEquals("PUSH", m.state)
-        assertEquals(1f + cfg.push.acceleration * 0.5f, m.horizontalVelocity!!.length(), 1e-3f)
+        assertEquals(1f + cfg.push.acceleration * 0.5f, m.horizontalVelocity.orFail().length(), 1e-3f)
     }
 
     @Test
@@ -93,7 +94,7 @@ class SkateCharacterTest {
         val b = mounted()
         val m = b.update(input(speed = 3f, jump = true), dt)
         assertEquals("AIR", m.state)
-        assertEquals(cfg.air.ollieImpulse * b.trickInput.scheme.tricks.ollieMinPop, m.impulse!!.y, 1e-3f)
+        assertEquals(cfg.air.ollieImpulse * b.trickInput.scheme.tricks.ollieMinPop, m.impulse.orFail().y, 1e-3f)
         assertEquals("AIR", b.step(input(speed = 3f, grounded = true), 0.01f))
         assertEquals("RIDE", b.step(input(speed = 3f, grounded = true), 0.2f))
     }
@@ -176,7 +177,7 @@ class SkateCharacterTest {
         val turn = b.update(input(speed = 3f, stick = Vector2f(1f, 0f)), 0.1f)
         assertTrue(turn.targetYaw < 0f)
         val brake = b.update(input(speed = 3f, stick = Vector2f(0f, -1f)), 0.1f)
-        assertTrue(brake.horizontalVelocity!!.length() < 3f - cfg.ride.rollingDrag * 0.1f)
+        assertTrue(brake.horizontalVelocity.orFail().length() < 3f - cfg.ride.rollingDrag * 0.1f)
     }
 
     @Test
@@ -234,7 +235,7 @@ class SkateCharacterTest {
                 com.pafoid.skate.engine.assets.data.models.animations.Bone(0, "root"), 1,
             ),
         )
-        val mass = Skater("Skater", model).getComponent<com.pafoid.skate.engine.ecs.components.RigidBody3D>()!!.mass
+        val mass = Skater("Skater", model).requireComponent<com.pafoid.skate.engine.ecs.components.RigidBody3D>().mass
         val takeoff = cfg.air.ollieImpulse / mass
         val height = takeoff * takeoff / (2f * 9.81f)
         val ledgeTop = 0.5f

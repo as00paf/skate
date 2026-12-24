@@ -74,8 +74,8 @@ class SkateTrickInput {
     }
 
     /**
-     * [move] is the ride's steer (x) and lean (y), which picks a button flip's direction. The flip and ollie actions are
-     * read every frame, whatever the scheme: the reader tracks press edges from the first query on.
+     * [move] is the ride's steer (x) and lean (y), which picks a button flip's direction. The flip and ollie actions
+     * are read every frame, whatever the scheme: the reader tracks press edges from the first query on.
      */
     fun update(actions: ActionQuery, move: Vector2f, scheme: ControlScheme, dt: Float): Frame {
         val s = scheme.tricks

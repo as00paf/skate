@@ -13,6 +13,7 @@ import com.pafoid.skate.engine.ecs.components.TerrainStreaming
 import com.pafoid.skate.engine.terrain.Biome
 import com.pafoid.skate.engine.terrain.LayerRule
 import com.pafoid.skate.engine.terrain.TerrainPreset
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -39,7 +40,7 @@ class TrailStateServiceTest {
     private fun assertSameTrails(a: TrailStore, b: TrailStore) {
         assertEquals(a.tileCount, b.tileCount)
         a.forEachTile { t ->
-            val u = b.tile(t.tx, t.tz)!!
+            val u = b.tile(t.tx, t.tz).orFail()
             assertEquals(t.lastStamp, u.lastStamp)
             for (j in 0 until TrailStore.TILE_TEXELS) for (i in 0 until TrailStore.TILE_TEXELS) {
                 assertEquals(t.depthAt(i, j), u.depthAt(i, j))

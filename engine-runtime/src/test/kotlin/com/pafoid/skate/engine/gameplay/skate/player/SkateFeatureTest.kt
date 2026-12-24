@@ -29,6 +29,7 @@ import com.pafoid.skate.engine.net.PredictionModels
 import com.pafoid.skate.engine.physics3d.bullet.BulletPhysics3D
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -76,7 +77,8 @@ class SkateFeatureTest {
                 "$name is an engine component, not a game registration",
             )
             val text = serializer.encode<Component>(component)
-            assertEquals(name, serializer.json.parseToJsonElement(text).jsonObject["type"]!!.jsonPrimitive.content)
+            val type = serializer.json.parseToJsonElement(text).jsonObject["type"].orFail()
+            assertEquals(name, type.jsonPrimitive.content)
             assertEquals(component::class, serializer.decode<Component>(text)::class, "$name")
         }
     }

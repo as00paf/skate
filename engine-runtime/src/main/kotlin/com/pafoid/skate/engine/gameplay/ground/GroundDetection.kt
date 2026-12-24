@@ -90,11 +90,11 @@ class GroundDetector(private val config: GroundConfig, private val caster: RayCa
         var normal = Vector3f(WORLD_UP)
         if (r > 0f) {
             val offsets = listOf(0f to r, -r * 0.866f to -r * 0.5f, r * 0.866f to -r * 0.5f)
-            val points = offsets.map { (dx, dz) ->
+            val points = offsets.mapNotNull { (dx, dz) ->
                 castDown(feet.x + dx, feet.y, feet.z + dz)?.let { Vector3f(feet.x + dx, -it, feet.z + dz) }
             }
-            if (points.all { it != null }) {
-                GroundMath.normalFromPoints(points[0]!!, points[1]!!, points[2]!!)?.let { normal = it }
+            if (points.size == offsets.size) {
+                GroundMath.normalFromPoints(points[0], points[1], points[2])?.let { normal = it }
             }
         }
 

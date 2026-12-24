@@ -15,10 +15,10 @@ import com.pafoid.skate.engine.ecs.components.SkateStateComponent
 import com.pafoid.skate.engine.gameplay.BuiltInFeatures
 import com.pafoid.skate.engine.gameplay.skate.input.ControlSchemes
 import com.pafoid.skate.engine.gameplay.skate.input.SkateControls
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.launcher.GameStartup
 import com.pafoid.skate.engine.launcher.GameView
 import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.ui.FrameLimiter
 import com.pafoid.skate.engine.ui.FrameRateOption
 import com.pafoid.skate.engine.ui.GameSettings
@@ -37,6 +37,7 @@ import com.pafoid.skate.engine.ui.UiScreenSize
 import com.pafoid.skate.engine.ui.definition
 import com.pafoid.skate.engine.ui.gameSettingsFileIn
 import com.pafoid.skate.engine.ui.snapshot
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -86,8 +87,8 @@ class PauseMenuParityTest {
         fun esc() = step(UiInputFrame(cancel = true, pause = true))
 
         fun click(name: String) {
-            val r = PauseMenu.find(pause.menu!!, name)!!.getComponent<UIElementComponent>()!!.rect
-            val s = pause.menu!!.getComponent<UICanvasComponent>()!!.scale
+            val r = PauseMenu.find(pause.menu.orFail(), name).orFail().requireComponent<UIElementComponent>().rect
+            val s = pause.menu.orFail().requireComponent<UICanvasComponent>().scale
             val x = (r.x + r.w / 2f) * s
             val y = (r.y + r.h / 2f) * s
             step(UiInputFrame(x, y))
@@ -95,14 +96,14 @@ class PauseMenuParityTest {
             step(UiInputFrame(x, y, pointerReleased = true))
         }
 
-        fun layout() = PauseMenu.definition(pause.menu!!).map { e ->
-            val r = PauseMenu.find(pause.menu!!, e.name)!!.getComponent<UIElementComponent>()!!.rect
+        fun layout() = PauseMenu.definition(pause.menu.orFail()).map { e ->
+            val r = PauseMenu.find(pause.menu.orFail(), e.name).orFail().requireComponent<UIElementComponent>().rect
             e.name to listOf(r.x, r.y, r.w, r.h)
         }
 
-        fun snapshot() = PauseMenu.snapshot(pause.menu!!, engine.gameStrings)
+        fun snapshot() = PauseMenu.snapshot(pause.menu.orFail(), engine.gameStrings)
 
-        fun sceneObjects() = scene.children.filter { it !== pause.menu!! }.map { it.name }
+        fun sceneObjects() = scene.children.filter { it !== pause.menu.orFail() }.map { it.name }
 
         fun state() = "open=${pause.isOpen} paused=${engine.paused} locale=${engine.gameStrings.locale}"
 
@@ -171,8 +172,8 @@ class PauseMenuParityTest {
             PauseMenuEntry("VolumeLabel", Kind.TEXT, "pause.volume", 48f),
             PauseMenuEntry(PauseMenu.VOLUME, Kind.SLIDER, "", 40f),
         )
-        assertEquals(expected, PauseMenu.definition(editor.pause.menu!!))
-        assertEquals(PauseMenu.definition(editor.pause.menu!!), PauseMenu.definition(game.pause.menu!!))
+        assertEquals(expected, PauseMenu.definition(editor.pause.menu.orFail()))
+        assertEquals(PauseMenu.definition(editor.pause.menu.orFail()), PauseMenu.definition(game.pause.menu.orFail()))
     }
 
     @Test
@@ -180,7 +181,7 @@ class PauseMenuParityTest {
         val p = project(GameSettings(options = mapOf(SkateControls.OPTION_ID to "buttons")))
         for (host in listOf(editorPlay(p, skater = false).tracked(), exportedGame(p, skater = false).tracked())) {
             host.esc()
-            val names = PauseMenu.definition(host.pause.menu!!).map { it.name }
+            val names = PauseMenu.definition(host.pause.menu.orFail()).map { it.name }
             assertTrue(PauseMenu.OPTION_PREFIX + FrameRateOption.OPTION_ID in names, "engine options stay: $names")
             val skateRows = listOf(SkateControls.OPTION_ID, SkateControls.DEVICE_OPTION_ID)
                 .map { PauseMenu.OPTION_PREFIX + it }
@@ -233,7 +234,7 @@ class PauseMenuParityTest {
 
     @Test
     fun BothHosts_LayOutTheMenuTheSame_AtTheSizeTheyRender() {
-        val gameSize = GameView.resize(2560 to 1440, 1920 to 1080)!!
+        val gameSize = GameView.resize(2560 to 1440, 1920 to 1080).orFail()
         assertEquals(2560 to 1440, gameSize)
         val p = project()
         val editor = editorPlay(p, UiScreenSize(1280, 720)).tracked()

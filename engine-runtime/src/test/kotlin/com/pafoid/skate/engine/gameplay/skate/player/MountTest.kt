@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.gameplay.MountRequest
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.UiNavigationActions
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector2f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -72,11 +73,11 @@ class MountTest {
     @Test
     fun Mount_SwitchesLocomotionAndCameraBothWays() {
         val b = SkateCharacter.standalone(SkateControllerConfig())
-        val walk = b.rider.cameraPreset!!
+        val walk = b.rider.cameraPreset.orFail()
         assertEquals(SkateControllerConfig().mount.walkCamera.distance, walk.distance)
 
         b.update(press(0.5f), 0.016f)
-        assertEquals(SkateControllerConfig().mount.rideCamera.distance, b.rider.cameraPreset!!.distance)
+        assertEquals(SkateControllerConfig().mount.rideCamera.distance, b.rider.cameraPreset.orFail().distance)
         assertTrue(b.mounted)
 
         b.update(press(0.5f), 0.016f)
@@ -97,8 +98,8 @@ class MountTest {
     fun Mount_RiderHoversOnDeckAndBoardSitsUnderFeet() {
         val mount = SkateControllerConfig().mount
         val h = mount.rideHeight
-        assertTrue(MountMath.hoverVelocity(true, 0f, h)!! > 0f)
-        assertEquals(0f, MountMath.hoverVelocity(true, h, h)!!, 1e-6f)
+        assertTrue(MountMath.hoverVelocity(true, 0f, h).orFail() > 0f)
+        assertEquals(0f, MountMath.hoverVelocity(true, h, h).orFail(), 1e-6f)
         assertTrue(MountMath.hoverVelocity(true, h + 0.2f, h) == null)
         assertTrue(MountMath.hoverVelocity(false, 0f, h) == null)
         assertEquals(-h / 2, mount.offsetY, 1e-6f)

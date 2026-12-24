@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.StatsComponent
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
@@ -28,7 +29,7 @@ class StatsSaves(
         DataOutputStream(bytes).use { out ->
             out.writeInt(owners.size)
             for (go in owners) {
-                val component = go.getComponent<StatsComponent>()!!
+                val component = go.requireComponent<StatsComponent>()
                 val set = component.set
                 out.writeUTF(go.name)
                 val bases = component.stats.mapNotNull(StatEntry::parse)

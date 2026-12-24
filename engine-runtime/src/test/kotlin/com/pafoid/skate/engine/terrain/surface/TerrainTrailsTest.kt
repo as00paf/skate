@@ -14,6 +14,7 @@ import com.pafoid.skate.engine.environment.WaterQueries
 import com.pafoid.skate.engine.terrain.Biome
 import com.pafoid.skate.engine.terrain.LayerRule
 import com.pafoid.skate.engine.terrain.TerrainPreset
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -66,14 +67,14 @@ class TerrainTrailsTest {
         val depth = t.runtime.trails.depthAt(-4.97f, -4.97f)
         assertTrue(depth > 0f)
 
-        val chunk = t.runtime.removeChunk(0, 0)!!
+        val chunk = t.runtime.removeChunk(0, 0).orFail()
         assertEquals(depth, t.runtime.trails.depthAt(-4.97f, -4.97f), "unloading the chunk keeps its trails")
         assertTrue(queries.stamp(-2.975f, -2.975f, 0.2f, 1f, TrailStampKind.FOOT), "far away, the biome rules still say sand")
         t.runtime.putChunk(chunk)
         assertEquals(depth, t.runtime.trails.depthAt(-4.97f, -4.97f), "and reloading it shows them again")
         assertTrue(t.runtime.trails.depthAt(-2.97f, -2.97f) > 0f)
 
-        val key = t.runtime.key!!
+        val key = t.runtime.key.orFail()
         t.runtime.clear()
         t.runtime.ensureBuilt(key, parallel = false)
         assertEquals(depth, t.runtime.trails.depthAt(-4.97f, -4.97f))
@@ -84,7 +85,7 @@ class TerrainTrailsTest {
         val t = terrain()
         queries.addTerrain(t.runtime, t.effectiveLayers(), 0f, 0f, 0f)
         queries.stamp(1f, 1f, 0.2f, 1f, TrailStampKind.FOOT)
-        val key = t.runtime.key!!
+        val key = t.runtime.key.orFail()
 
         t.runtime.ensureBuilt(key.copy(streamed = true), parallel = false)
         assertEquals(1, t.runtime.trails.tileCount, "streaming on or off is the same world")

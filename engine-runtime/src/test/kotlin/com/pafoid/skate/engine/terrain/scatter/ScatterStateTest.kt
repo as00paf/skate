@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.terrain.TerrainRuntime
 import com.pafoid.skate.engine.terrain.streaming.Focus
 import com.pafoid.skate.engine.terrain.streaming.StreamingRings
 import com.pafoid.skate.engine.terrain.streaming.TerrainStreamer
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -28,10 +29,10 @@ class ScatterStateTest {
         val s = ScatterStateStore()
         assertFalse(s.hidesPlaced(k))
         s.destroy(k, 5f, 6f)
-        assertEquals(ScatterRecordKind.DESTROYED, s.record(k)!!.kind)
+        assertEquals(ScatterRecordKind.DESTROYED, s.record(k).orFail().kind)
         assertTrue(s.hidesPlaced(k))
-        s.take(k, 5f, 6f); assertEquals(ScatterRecordKind.TAKEN, s.record(k)!!.kind)
-        s.change(k, 5f, 6f, t, mapOf("|Crate#0|health" to "3")); assertEquals(ScatterRecordKind.CHANGED, s.record(k)!!.kind)
+        s.take(k, 5f, 6f); assertEquals(ScatterRecordKind.TAKEN, s.record(k).orFail().kind)
+        s.change(k, 5f, 6f, t, mapOf("|Crate#0|health" to "3")); assertEquals(ScatterRecordKind.CHANGED, s.record(k).orFail().kind)
         val v = s.chunkVersion(2, 3)
         s.change(k, 5f, 6f, null, emptyMap())
         assertNull(s.record(k), "an untouched capture leaves no record")
@@ -43,13 +44,13 @@ class ScatterStateTest {
     fun Move_AcrossChunks_IsMovedOutPlusForeign_AndBackHomeIsChanged() {
         val s = ScatterStateStore()
         s.move(k, "crate.prefab", 5f, 6f, toCx = 4, toCz = 3, transform = t, overrides = emptyMap())
-        assertEquals(ScatterRecordKind.MOVED_OUT, s.record(k)!!.kind)
-        assertEquals(k, s.delta(4, 3)!!.foreign.single().key)
+        assertEquals(ScatterRecordKind.MOVED_OUT, s.record(k).orFail().kind)
+        assertEquals(k, s.delta(4, 3).orFail().foreign.single().key)
         s.move(k, "crate.prefab", 5f, 6f, toCx = 5, toCz = 3, transform = t, overrides = emptyMap())
         assertNull(s.delta(4, 3), "it left the chunk it rested in")
-        assertEquals(1, s.delta(5, 3)!!.foreign.size)
+        assertEquals(1, s.delta(5, 3).orFail().foreign.size)
         s.move(k, "crate.prefab", 5f, 6f, toCx = 2, toCz = 3, transform = t, overrides = emptyMap())
-        assertEquals(ScatterRecordKind.CHANGED, s.record(k)!!.kind, "back home: normalised to CHANGED")
+        assertEquals(ScatterRecordKind.CHANGED, s.record(k).orFail().kind, "back home: normalised to CHANGED")
         assertNull(s.delta(5, 3))
         s.move(k, "crate.prefab", 5f, 6f, 9, 9, t, emptyMap())
         s.removeForeign(9, 9, k)
@@ -67,7 +68,7 @@ class ScatterStateTest {
         val dropped = s.validate(2, 3, mapOf("crates" to 222L)) { _, ordinal -> if (ordinal == 17) floatArrayOf(5.1f, 6f) else floatArrayOf(10f, 9f) }
         assertEquals(1, dropped)
         assertNotNull(s.record(k)); assertNull(s.record(k.copy(ordinal = 18)))
-        assertEquals(1, s.delta(2, 3)!!.foreign.size, "foreign items always stay")
+        assertEquals(1, s.delta(2, 3).orFail().foreign.size, "foreign items always stay")
     }
 
     @Test
@@ -82,7 +83,7 @@ class ScatterStateTest {
 
         s.take(k.copy(ordinal = 3), 1f, 1f, time = 10f)
         assertEquals(0, s.expire(2, 3, now = 1000f) { 60f }, "a taken item never comes back (GPL-57)")
-        assertEquals(ScatterRecordKind.TAKEN, s.record(k.copy(ordinal = 3))!!.kind)
+        assertEquals(ScatterRecordKind.TAKEN, s.record(k.copy(ordinal = 3)).orFail().kind)
     }
 
     @Test
@@ -91,7 +92,7 @@ class ScatterStateTest {
         val s = ScatterStateStore(budgetBytes = 100, warn = { warnings += it })
         repeat(200) { s.destroy(k.copy(ordinal = it), 0f, 0f) }
         assertEquals(1, warnings.size)
-        assertEquals(200, s.delta(2, 3)!!.records.getValue("crates").size)
+        assertEquals(200, s.delta(2, 3).orFail().records.getValue("crates").size)
     }
 
     @Test
@@ -138,7 +139,7 @@ class ScatterStateTest {
         val rt = TerrainRuntime().apply { ensureBuilt(key(), parallel = false) }
         val chunk = rt.chunks.first { it.scatter.isNotEmpty() }
         val item = chunk.scatter.first()
-        val itemKey = TerrainScatter.keyOf(rt, chunk, item)!!
+        val itemKey = TerrainScatter.keyOf(rt, chunk, item).orFail()
         assertTrue(TerrainScatter.remove(rt, itemKey))
         assertTrue(TerrainScatter.hidden(rt, chunk, item))
         assertFalse(TerrainScatter.hidden(rt, chunk, chunk.scatter.last()) && chunk.scatter.size > 1 && chunk.scatter.last() !== item)
@@ -159,20 +160,22 @@ class ScatterStateTest {
         repeat(3) { streamer.update(home, 1, rings) }
         val chunk = rt.chunks.first { it.scatter.isNotEmpty() && kotlin.math.abs(it.cornerX) < 64f && kotlin.math.abs(it.cornerZ) < 64f }
         val item = chunk.scatter.first()
-        val itemKey = TerrainScatter.keyOf(rt, chunk, item)!!
+        val itemKey = TerrainScatter.keyOf(rt, chunk, item).orFail()
         TerrainScatter.remove(rt, itemKey)
         repeat(3) { streamer.update(listOf(Focus().set(120f, 120f)), 1, rings) }
         assertNull(rt.chunk(chunk.cx, chunk.cz))
         repeat(3) { streamer.update(home, 1, rings) }
-        val reloaded = rt.chunk(chunk.cx, chunk.cz)!!
+        val reloaded = rt.chunk(chunk.cx, chunk.cz).orFail()
         assertTrue(reloaded !== chunk, "regenerated, not cached")
         assertTrue(TerrainScatter.hidden(rt, reloaded, reloaded.scatter.first { it.key == item.key && it.rule == item.rule }))
-        val sections = TerrainStateService.snapshot(listOf(TerrainStateService.Terrain("terrain/C", 5L, ScatterFingerprint.ofWorld(rt.key!!), rt.scatterState)))
+        val fingerprint = ScatterFingerprint.ofWorld(rt.key.orFail())
+        val terrain = TerrainStateService.Terrain("terrain/C", 5L, fingerprint, rt.scatterState)
+        val sections = TerrainStateService.snapshot(listOf(terrain))
         val loaded = TerrainRuntime().apply { ensureBuilt(key(streamed = true), parallel = false) }
         TerrainStateService.restore(sections, listOf(TerrainStateService.Terrain("terrain/C", 5L, 0L, loaded.scatterState)))
         val again = TerrainStreamer(loaded, exec, maxInFlight = 1000)
         repeat(3) { again.update(home, 1, rings) }
-        val c2 = loaded.chunk(chunk.cx, chunk.cz)!!
+        val c2 = loaded.chunk(chunk.cx, chunk.cz).orFail()
         assertTrue(TerrainScatter.hidden(loaded, c2, c2.scatter.first { it.key == item.key && it.rule == item.rule }))
         assertEquals(1, c2.scatter.count { TerrainScatter.hidden(loaded, c2, it) }, "only that crate")
     }

@@ -11,10 +11,11 @@ import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.gameplay.skate.prefabs.Skater
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.ColliderShape
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.physics3d.PhysicsBackends
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -29,7 +30,7 @@ class SkateLandingLookTest {
 
     @Test
     fun `a jump from flat ground lands where the arc comes back down to the take-off height`() {
-        val point = LandingPoint.predict(Vector3f(1f, 0f, 0f), Vector3f(2f, 5f, 1f), gravity, 0f)!!
+        val point = LandingPoint.predict(Vector3f(1f, 0f, 0f), Vector3f(2f, 5f, 1f), gravity, 0f).orFail()
 
         assertEquals(3f, point.x, 1e-4f)
         assertEquals(0f, point.y, 1e-4f)
@@ -38,10 +39,10 @@ class SkateLandingLookTest {
 
     @Test
     fun `a body already on the way down lands at the descending crossing, and one below the ground lands where it is`() {
-        val falling = LandingPoint.predict(Vector3f(0f, 1.25f, 0f), Vector3f(4f, 0f, 0f), gravity, 0f)!!
+        val falling = LandingPoint.predict(Vector3f(0f, 1.25f, 0f), Vector3f(4f, 0f, 0f), gravity, 0f).orFail()
         assertEquals(2f, falling.x, 1e-4f)
 
-        val below = LandingPoint.predict(Vector3f(5f, -1f, 2f), Vector3f(3f, -2f, 3f), gravity, 0f)!!
+        val below = LandingPoint.predict(Vector3f(5f, -1f, 2f), Vector3f(3f, -2f, 3f), gravity, 0f).orFail()
         assertEquals(Vector3f(5f, 0f, 2f), below)
     }
 
@@ -99,13 +100,13 @@ class SkateLandingLookTest {
     fun `the skater prefab has the Skater IK preset with its foot chains off and the look on the landing goal`() {
         val skater = Skater("Skater", `3dModel`("james.glb"))
 
-        val setup = skater.getComponent<IkSetup>()!!
+        val setup = skater.requireComponent<IkSetup>()
         val expected = IkPreset.SKATER.chains
         assertEquals(expected.map { it.name }, setup.chains.map { it.name })
         val feet = setup.chains.filter { it.kind == IkChainKind.LIMB && it.target.isNotEmpty() }
         assertEquals(2, feet.size)
         assertTrue(feet.none { it.enabled }, "the deck lock drives the feet")
-        assertTrue(skater.getComponent<FootIkComponent>()!!.deckLock)
+        assertTrue(skater.requireComponent<FootIkComponent>().deckLock)
         val lookChain = setup.chains.single { it.kind == IkChainKind.LOOK }
         assertTrue(lookChain.enabled)
         assertEquals(LANDING_GOAL, lookChain.goal)
@@ -138,7 +139,7 @@ class SkateLandingLookTest {
             scene.isRunning = true
             repeat(3) { systems.update(1f / 60f) }
 
-            val goal = skater.getComponent<IkSetup>()!!.goals.getValue(LANDING_GOAL).position
+            val goal = skater.requireComponent<IkSetup>().goals.getValue(LANDING_GOAL).position
             assertEquals(0f, goal.x, 1e-4f)
             assertEquals(0f, goal.z, 1e-4f)
         } finally {
@@ -165,6 +166,6 @@ class SkateLandingLookTest {
         repeat(3) { systems.update(1f / 60f) }
         systems.destroy()
 
-        assertEquals(10f, skater.getComponent<IkSetup>()!!.goals.getValue(LANDING_GOAL).position.x, 1e-3f)
+        assertEquals(10f, skater.requireComponent<IkSetup>().goals.getValue(LANDING_GOAL).position.x, 1e-3f)
     }
 }

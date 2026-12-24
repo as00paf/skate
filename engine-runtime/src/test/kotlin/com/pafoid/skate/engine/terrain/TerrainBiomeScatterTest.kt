@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.terrain
 
 import com.pafoid.skate.engine.ecs.components.showcaseIslandTerrain
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -61,12 +62,16 @@ class TerrainBiomeScatterTest {
         val a = TerrainChunkBuilder.build(g, 1, 1)
         val b = TerrainChunkBuilder.build(g, 2, 1)
         val n = a.chunkQuads + 1
-        val splat = a.splat!!
+        val splat = a.splat.orFail()
         for (p in 0 until n * n) assertEquals(255, (0 until 8).sumOf { splat[p * 8 + it].toInt() and 255 })
         for (j in 0 until n) for (l in 0 until 8) {
-            assertEquals(a.splat!![(j * n + a.chunkQuads) * 8 + l], b.splat!![(j * n) * 8 + l], "shared edge weights")
+            assertEquals(
+                a.splat.orFail()[(j * n + a.chunkQuads) * 8 + l],
+                b.splat.orFail()[(j * n) * 8 + l],
+                "shared edge weights",
+            )
         }
-        assertTrue(a.biomeIds!!.all { it in 0 until biomes.size })
+        assertTrue(a.biomeIds.orFail().all { it in 0 until biomes.size })
         assertEquals(null, TerrainChunkBuilder.build(generator(emptyList()), 0, 0).splat)
     }
 
@@ -76,7 +81,7 @@ class TerrainBiomeScatterTest {
         val c = TerrainChunkBuilder.build(g, 1, 1)
         c.paintedBiomeIds = ByteArray((c.chunkQuads + 1) * (c.chunkQuads + 1)) { 1 }
         TerrainChunkBuilder.refreshDerived(g, c)
-        assertTrue(c.biomeIds!!.all { it.toInt() == 1 })
+        assertTrue(c.biomeIds.orFail().all { it.toInt() == 1 })
     }
 
     @Test
@@ -131,13 +136,13 @@ class TerrainBiomeScatterTest {
         val t = showcaseIslandTerrain(padX = -18f, padZ = 10f, padHeight = 3f)
         val rt = t.runtime
         rt.ensureBuilt(t.key(seed), parallel = false)
-        assertEquals(96f, rt.layout!!.size)
-        assertEquals(3f, rt.heightField!!.heightAt(-18f, 10f), 1e-3f)
-        assertTrue(rt.heightField!!.heightAt(47f, 47f) < 0f, "the edge is under sea level")
-        val before = rt.heightField!!.heightAt(5f, 5f)
+        assertEquals(96f, rt.layout.orFail().size)
+        assertEquals(3f, rt.heightField.orFail().heightAt(-18f, 10f), 1e-3f)
+        assertTrue(rt.heightField.orFail().heightAt(47f, 47f) < 0f, "the edge is under sea level")
+        val before = rt.heightField.orFail().heightAt(5f, 5f)
         t.reroll()
         rt.ensureBuilt(t.key(seed), parallel = false)
-        assertTrue(rt.heightField!!.heightAt(5f, 5f) != before, "reroll changes the island")
+        assertTrue(rt.heightField.orFail().heightAt(5f, 5f) != before, "reroll changes the island")
         assertTrue(rt.chunks.any { it.scatter.isNotEmpty() } || rt.chunks.all { it.splat != null })
     }
 }

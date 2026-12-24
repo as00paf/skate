@@ -21,6 +21,7 @@ import com.pafoid.skate.engine.input.InputContext
 import com.pafoid.skate.engine.input.Keys
 import com.pafoid.skate.engine.input.UiNavigationActions
 import com.pafoid.skate.engine.input.listeners.GamepadConstants
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector2f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -182,12 +183,12 @@ class SkateInputContextTest {
     @Test
     fun skateKeys_OllieAndManualOnTheJumpAndCrouchKeys_WAndSPushAndBrake() {
         val map = SkateActions.register(CharacterActions.register(ActionMap()))
-        fun keys(id: String) = map.definition(id)!!.defaults.filterIsInstance<ActionBinding.Key>()
+        fun keys(id: String) = map.definition(id).orFail().defaults.filterIsInstance<ActionBinding.Key>()
         assertEquals(keys(CharacterActions.JUMP), keys(SkateActions.OLLIE))
         assertEquals(keys(CharacterActions.CROUCH), keys(SkateActions.MANUAL))
         assertEquals(listOf(ActionBinding.Key(Keys.W)), keys(SkateActions.PUSH))
         assertEquals(listOf(ActionBinding.Key(Keys.S)), keys(SkateActions.BRAKE))
-        SkateActions.ids.forEach { assertEquals(SkateActions.CONTEXT, map.definition(it)!!.context, it) }
+        SkateActions.ids.forEach { assertEquals(SkateActions.CONTEXT, map.definition(it).orFail().context, it) }
     }
 
     @Test

@@ -16,7 +16,6 @@ import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.gameplay.MotionMath
 import com.pafoid.skate.engine.gameplay.skate.player.SkateCharacter
 import com.pafoid.skate.engine.gameplay.skate.player.skater
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ActionInputReader
 import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.FakeRawInput
@@ -27,6 +26,7 @@ import com.pafoid.skate.engine.input.UiNavigationActions
 import com.pafoid.skate.engine.physics3d.bullet.BulletPhysics3D
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.templates.DiskSceneRig
 import io.mockk.every
 import io.mockk.mockk
@@ -115,7 +115,7 @@ class MainSceneInputRig(val device: InputScheme, scheme: ControlScheme) : AutoCl
 
     fun idle(n: Int = 1) = frames(n)
 
-    val body: RigidBody3D get() = go.getComponent<RigidBody3D>()!!
+    val body: RigidBody3D get() = go.requireComponent<RigidBody3D>()
     val position: Vector3f get() = body.getWorldPosition()
     val speed: Float get() = body.linearVelocity.let { Vector2f(it.x, it.z).length() }
     val yaw: Float get() = MotionMath.yawOfRotation(body.getRotation())

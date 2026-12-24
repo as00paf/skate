@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.gameplay.swim
 
 import com.pafoid.skate.engine.ecs.components.SwimComponent
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector2f
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -42,9 +43,17 @@ class SwimStepTest {
     @Test
     fun Treading_HoldsTheHeadAboveTheWater() {
         c.state = SwimState.TREAD
-        assertEquals(0f, SwimStep.update(c, SwimInput(), surface(), dt).velocity!!.y, 1e-5f, "at its height: stays")
-        assertTrue(SwimStep.update(c, SwimInput(), surface(headAbove = -0.2f), dt).velocity!!.y > 0f, "head under: floats up")
-        val sinking = SwimStep.update(c, SwimInput(), surface(headAbove = 3f), dt).velocity!!.y
+        assertEquals(
+            0f,
+            SwimStep.update(c, SwimInput(), surface(), dt).velocity.orFail().y,
+            1e-5f,
+            "at its height: stays",
+        )
+        assertTrue(
+            SwimStep.update(c, SwimInput(), surface(headAbove = -0.2f), dt).velocity.orFail().y > 0f,
+            "head under: floats up",
+        )
+        val sinking = SwimStep.update(c, SwimInput(), surface(headAbove = 3f), dt).velocity.orFail().y
         assertEquals(-c.verticalSpeed, sinking, 1e-5f, "too high: settles, capped at the vertical speed")
     }
 
@@ -54,24 +63,24 @@ class SwimStepTest {
         val input = SwimInput(move = Vector2f(0f, 1f), cameraForward = look(1f, -0.3f, 0f), cameraRight = Vector3f(0f, 0f, 1f))
         val m = run(input, surface())
         assertEquals(SwimState.SURFACE_SWIM, m.state)
-        val v = m.velocity!!
+        val v = m.velocity.orFail()
         assertEquals(c.surfaceSpeed, v.x, 1e-3f, "along the camera's forward, flattened")
         assertEquals(0f, v.z, 1e-3f)
         assertEquals(0f, v.y, 1e-3f, "stays on the surface though the camera looks a little down")
         assertEquals(Math.PI.toFloat() / 2f, m.targetYaw, 1e-3f, "faces where it swims (+X)")
 
         val right = run(input.copy(move = Vector2f(1f, 0f)), surface())
-        assertEquals(c.surfaceSpeed, right.velocity!!.z, 1e-3f, "the stick's right is the camera's right")
+        assertEquals(c.surfaceSpeed, right.velocity.orFail().z, 1e-3f, "the stick's right is the camera's right")
     }
 
     @Test
     fun Sprint_SwimsFaster() {
         c.state = SwimState.TREAD
         val m = run(SwimInput(move = Vector2f(0f, 1f), sprint = true), surface())
-        assertEquals(c.surfaceSprintSpeed, m.velocity!!.length(), 1e-3f)
+        assertEquals(c.surfaceSprintSpeed, m.velocity.orFail().length(), 1e-3f)
         c.state = SwimState.UNDER_SWIM
         val under = run(SwimInput(move = Vector2f(0f, 1f), sprint = true), under())
-        assertEquals(c.underSprintSpeed, under.velocity!!.length(), 1e-3f)
+        assertEquals(c.underSprintSpeed, under.velocity.orFail().length(), 1e-3f)
     }
 
     @Test
@@ -79,7 +88,12 @@ class SwimStepTest {
         c.state = SwimState.TREAD
         val m = SwimStep.update(c, SwimInput(crouchHeld = true), surface(), dt)
         assertEquals(SwimState.DIVE, m.state)
-        assertEquals(-c.diveDepth / c.diveTime, m.velocity!!.y, 1e-4f, "goes down to the dive depth over the dive time")
+        assertEquals(
+            -c.diveDepth / c.diveTime,
+            m.velocity.orFail().y,
+            1e-4f,
+            "goes down to the dive depth over the dive time",
+        )
         assertTrue(m.pitch < 0f, "nose down")
         val after = run(SwimInput(), under(0.5f), seconds = c.diveTime + 0.1f)
         assertEquals(SwimState.UNDER_IDLE, after.state)
@@ -102,22 +116,27 @@ class SwimStepTest {
         val down = look(0f, -0.6f, -0.8f)
         val m = run(SwimInput(move = Vector2f(0f, 1f), cameraForward = down), under())
         assertEquals(SwimState.UNDER_SWIM, m.state)
-        assertEquals(0f, m.velocity!!.distance(Vector3f(down).mul(c.underSpeed)), 1e-3f, "along the view, down included")
+        assertEquals(
+            0f,
+            m.velocity.orFail().distance(Vector3f(down).mul(c.underSpeed)),
+            1e-3f,
+            "along the view, down included",
+        )
         assertTrue(m.pitch < -20f, "the body pitches down with it: ${m.pitch}")
 
         val up = look(0f, 0.6f, -0.8f)
         val rising = run(SwimInput(move = Vector2f(0f, 1f), cameraForward = up), under())
-        assertTrue(rising.velocity!!.y > 1f, "looking up swims up")
+        assertTrue(rising.velocity.orFail().y > 1f, "looking up swims up")
         assertTrue(rising.pitch > 20f)
     }
 
     @Test
     fun JumpRises_CrouchSinks_Underwater() {
         c.state = SwimState.UNDER_IDLE
-        assertEquals(c.verticalSpeed, run(SwimInput(jumpHeld = true), under()).velocity!!.y, 1e-3f)
-        assertEquals(-c.verticalSpeed, run(SwimInput(crouchHeld = true), under()).velocity!!.y, 1e-3f)
+        assertEquals(c.verticalSpeed, run(SwimInput(jumpHeld = true), under()).velocity.orFail().y, 1e-3f)
+        assertEquals(-c.verticalSpeed, run(SwimInput(crouchHeld = true), under()).velocity.orFail().y, 1e-3f)
         assertEquals(SwimState.UNDER_IDLE, c.state, "rising and sinking without the stick stays idle")
-        assertEquals(c.neutralDrift, run(SwimInput(), under()).velocity!!.y, 1e-3f, "no input: drifts")
+        assertEquals(c.neutralDrift, run(SwimInput(), under()).velocity.orFail().y, 1e-3f, "no input: drifts")
     }
 
     @Test
@@ -139,10 +158,10 @@ class SwimStepTest {
         c.state = SwimState.TREAD
         val flow = Vector3f(1f, 0f, 0.5f)
         val m = run(SwimInput(), surface(flow = flow))
-        assertEquals(1f, m.velocity!!.x, 1e-4f)
-        assertEquals(0.5f, m.velocity!!.z, 1e-4f)
+        assertEquals(1f, m.velocity.orFail().x, 1e-4f)
+        assertEquals(0.5f, m.velocity.orFail().z, 1e-4f)
         c.followFlow = false
-        assertEquals(0f, run(SwimInput(), surface(flow = flow)).velocity!!.x, 1e-4f)
+        assertEquals(0f, run(SwimInput(), surface(flow = flow)).velocity.orFail().x, 1e-4f)
     }
 
     @Test

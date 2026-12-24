@@ -21,6 +21,7 @@ import com.pafoid.skate.engine.physics3d.PhysicsHit
 import com.pafoid.skate.engine.terrain.surface.SurfaceQueries
 import com.pafoid.skate.engine.terrain.surface.SurfaceType
 import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector2f
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -172,21 +173,26 @@ class SkateSurfaceResponseTest {
     fun WalkingFeet_SinkOnSand_NotOnConcreteOrWhileMounted() {
         val walker = skater(SurfaceTypes.SAND, mounted = false)
         walker.update(input(speed = 1f), dt)
-        assertEquals(SurfaceTypes.SAND.sinkDepth, walker.footIk!!.sinkDepth, 1e-6f, "walking feet go into the sand (GPL-59)")
-        assertTrue(walker.footIk!!.sinkDepth > 0f)
+        assertEquals(
+            SurfaceTypes.SAND.sinkDepth,
+            walker.footIk.orFail().sinkDepth,
+            1e-6f,
+            "walking feet go into the sand",
+        )
+        assertTrue(walker.footIk.orFail().sinkDepth > 0f)
 
         walker.skate.groundSurface = SurfaceTypes.CONCRETE
         walker.update(input(speed = 1f), dt)
-        assertEquals(0f, walker.footIk!!.sinkDepth, "concrete is hard")
+        assertEquals(0f, walker.footIk.orFail().sinkDepth, "concrete is hard")
 
         val rider = skater(SurfaceTypes.SAND)
         rider.update(input(speed = 3f), dt)
-        assertEquals(0f, rider.footIk!!.sinkDepth, "on the board the deck lock holds the feet")
+        assertEquals(0f, rider.footIk.orFail().sinkDepth, "on the board the deck lock holds the feet")
         assertTrue(rider.rider.sinkDepth > 0f, "the board sinks instead")
 
         val off = skater(SurfaceTypes.SAND, mounted = false).apply { skate.surfaceResponse.sinkScale = 0f }
         off.update(input(speed = 1f), dt)
-        assertEquals(0f, off.footIk!!.sinkDepth, "the tuning scales it")
+        assertEquals(0f, off.footIk.orFail().sinkDepth, "the tuning scales it")
     }
 
     @Test
@@ -195,9 +201,9 @@ class SkateSurfaceResponseTest {
         val ik = FootIkComponent()
         val go = GameObject("s").addComponent(parts.skate).addComponent(parts.comboState).addComponent(parts.trickInput)
             .addComponent(parts.rider).addComponent(parts.locomotion)
-        assertNull(SkateCharacter.of(go)!!.footIk, "the foot IK is optional")
+        assertNull(SkateCharacter.of(go).orFail().footIk, "the foot IK is optional")
         go.addComponent(ik)
-        assertSame(ik, SkateCharacter.of(go)!!.footIk)
+        assertSame(ik, SkateCharacter.of(go).orFail().footIk)
     }
 
     @Test

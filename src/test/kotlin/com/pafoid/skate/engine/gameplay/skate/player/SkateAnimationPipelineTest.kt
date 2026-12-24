@@ -16,6 +16,7 @@ import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
 import com.pafoid.skate.engine.gameplay.CharacterInput
 import com.pafoid.skate.engine.gameplay.skate.input.FakeActions
 import com.pafoid.skate.engine.gameplay.skate.prefabs.Skater
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector2f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -44,9 +45,9 @@ class SkateAnimationPipelineTest {
         repeat(frames) {
             val motion = behavior.update(input, dt)
             behavior.animate(motion, animation, animator)
-            animator.stateMachine!!.update(dt)
+            animator.stateMachine.orFail().update(dt)
         }
-        return animator.stateMachine!!.let { it.nextState ?: it.currentState }
+        return animator.stateMachine.orFail().let { it.nextState ?: it.currentState }
     }
 
     private fun on(speed: Float, push: Boolean = false, manual: Boolean = false, rail: Boolean = false, jump: Boolean = false) =
@@ -91,11 +92,11 @@ class SkateAnimationPipelineTest {
         val r = rider(SkateCharacter.standalone(slow).also { it.mounted = true }, slow)
         r.ride(on(0f))
 
-        assertEquals(slow.blendTimes, r.animator.stateMachine!!.blendOverrides)
+        assertEquals(slow.blendTimes, r.animator.stateMachine.orFail().blendOverrides)
         r.ride(on(1f, push = true), frames = 30)
-        assertEquals("push", r.animator.stateMachine!!.nextState)
+        assertEquals("push", r.animator.stateMachine.orFail().nextState)
         r.ride(on(1f, push = true), frames = 40)
-        assertEquals("push", r.animator.stateMachine!!.currentState)
+        assertEquals("push", r.animator.stateMachine.orFail().currentState)
     }
 
     @Test

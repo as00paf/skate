@@ -21,12 +21,13 @@ import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
 import com.pafoid.skate.engine.gameplay.LocomotionState
 import com.pafoid.skate.engine.gameplay.ik.FootIkBinder
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.bullet.BulletPhysics3D
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.templates.DiskSceneRig
 import com.pafoid.skate.templates.RepoSkaterAssets
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Matrix4f
@@ -63,14 +64,14 @@ class MainSceneFootIkPoseTest {
         val physics = PhysicsSystem(debug, physics3d = world)
         val scene = openMainScene(physics)
         val skater = scene.children.single { it.name == "Skater" }
-        val skeleton = skater.getComponent<SkeletonComponent>()!!.pose.skeleton
+        val skeleton = skater.requireComponent<SkeletonComponent>().pose.skeleton
         assertTrue(skeleton.getBoneByName("LeftUpLeg") != null, "the real James rig is loaded")
-        val animator = skater.getComponent<Animator>()!!
+        val animator = skater.requireComponent<Animator>()
         assertTrue(animator.stateMachine != null, "the skater controller is built from the real clips")
 
         val parents = IkPass.parentsOf(skeleton)
         fun position(locals: Array<Matrix4f>, name: String) =
-            IkSolvers.globalOf(parents, locals, skeleton.getBoneByName(name)!!.index).getTranslation(Vector3f())
+            IkSolvers.globalOf(parents, locals, skeleton.getBoneByName(name).orFail().index).getTranslation(Vector3f())
         val bind = Array(skeleton.boneCount) { Matrix4f() }.also { b -> skeleton.getAllBones().forEach { b[it.index].set(it.bindLocalTransform) } }
         val bindLengths = sides.associateWith { s -> segments(s).map { (a, b) -> position(bind, a).distance(position(bind, b)) } }
 
@@ -84,7 +85,7 @@ class MainSceneFootIkPoseTest {
         scene.start()
         scene.isRunning = true
         val dt = 1f / 60f
-        val ik = skater.getComponent<FootIkComponent>()!!
+        val ik = skater.requireComponent<FootIkComponent>()
         var ikFrames = 0
         var deckFrames = 0
         fun frames(n: Int, what: String) = repeat(n) { f ->
@@ -94,7 +95,7 @@ class MainSceneFootIkPoseTest {
             follow.update(dt)
             transforms.update(dt)
             animation.update(dt)
-            val pose = skater.getComponent<SkeletonComponent>()!!.pose.localTransforms
+            val pose = skater.requireComponent<SkeletonComponent>().pose.localTransforms
             val clipOnly = animator.ik.sourcePose
             for (side in sides) {
                 segments(side).zip(bindLengths.getValue(side)).forEach { (bones, length) ->
@@ -111,21 +112,21 @@ class MainSceneFootIkPoseTest {
             if (ik.legStates.any { it.deckWeight > 0f }) deckFrames++
             footIk.update(dt)
         }
-        val input = skater.getComponent<InputStateComponent>()!!
+        val input = skater.requireComponent<InputStateComponent>()
 
         frames(30, "landing")
         input.moveDirection.set(0f, 0.4f)
         frames(60, "walking")
-        val onFoot = skater.getComponent<LocomotionComponent>()!!.state
+        val onFoot = skater.requireComponent<LocomotionComponent>().state
         assertTrue(onFoot == LocomotionState.WALK || onFoot == LocomotionState.RUN, "walking: $onFoot")
         input.moveDirection.set(0f, 0f)
         frames(40, "stopping")
         skater.skater.mounted = true
         input.moveDirection.set(0f, 1f)
         frames(120, "pushing")
-        val riding = skater.getComponent<SkateStateComponent>()!!.state
+        val riding = skater.requireComponent<SkateStateComponent>().state
         assertTrue(riding == SkateState.PUSH || riding == SkateState.RIDE, "riding after pushing: $riding")
-        assertTrue(skater.getComponent<MountRiderComponent>()!!.mounted)
+        assertTrue(skater.requireComponent<MountRiderComponent>().mounted)
         assertTrue(ikFrames > 0, "foot IK planted the feet on foot")
         assertTrue(deckFrames > 0, "the deck lock held the feet on the board")
     }
