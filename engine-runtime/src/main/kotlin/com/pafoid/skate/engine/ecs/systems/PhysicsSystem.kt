@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Nesting
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.SwitchOffs
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.JointComponent
@@ -55,6 +56,7 @@ import com.pafoid.skate.engine.physics3d.constraints.IPhysicsConstraint
 import com.pafoid.skate.engine.physics3d.isActiveInHierarchy
 import com.pafoid.skate.engine.physics3d.ragdoll.RagdollBuilder
 import com.pafoid.skate.engine.physics3d.ragdollBodyOwner
+import com.pafoid.skate.engine.physics3d.switchedOffInHierarchyAt
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
 import com.pafoid.skate.engine.terrain.surface.SurfaceQueries
 import org.joml.Matrix4f
@@ -69,6 +71,7 @@ import java.util.IdentityHashMap
  *
  * An inactive object (disabled, or under a disabled parent) is out of the simulation: its body, character, joints and
  * ragdoll bones leave the world, and come back at its Transform, at rest, on the first fixed step after activation.
+ * A body or character switched off and on again between two steps restarts at its Transform too.
  */
 class PhysicsSystem(
     private val debugRenderer: DebugRenderer?,
@@ -302,11 +305,25 @@ class PhysicsSystem(
         if (stateList.any { !it.go.isActiveInHierarchy() }) {
             dropBodies(stateList.filterNot { it.go.isActiveInHierarchy() })
         }
+        val since = seenSwitchOff
+        seenSwitchOff = SwitchOffs.latest
+        val anySwitched = seenSwitchOff != since
+        if (anySwitched) stateList.filter { it.go.switchedOffInHierarchyAt() > since }.forEach { restart(it.go) }
         if (activeJoints.values.any { it.isBroken }) {
             activeJoints.filterValues { it.isBroken }.keys.forEach(::releaseJoint)
         }
         characterSync.releaseInactive()
+        if (anySwitched) characterSync.restartSwitched(since)
         if (activeRagdolls.any { it.gameObject?.isActiveInHierarchy() == false }) removeStaleRagdolls()
+    }
+
+    private var seenSwitchOff = 0L
+
+    private fun restart(go: GameObject) {
+        val body = go.getComponent<RigidBody3D>() ?: return
+        body.rawBody?.let(freezer::release)
+        body.replaceBody(go.switchedOffInHierarchyAt()) { world.remove(go) }
+        placeAtTransform(go)
     }
 
     private fun dropBodies(dropped: List<BodyState>) {
@@ -569,6 +586,7 @@ class PhysicsSystem(
         }
         if (!simulating) {
             syncEditedTransforms()
+            seenSwitchOff = SwitchOffs.latest
             simulating = true
         }
         releaseInactive()

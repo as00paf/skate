@@ -576,7 +576,7 @@ class BulletPhysics3D(
             n, n, shape.heights, JmeVector3f(shape.spacing, 1f, shape.spacing), 1, true, false, false, false,
         )
         val half = shape.size / 2f
-        return CompoundCollisionShape(1).also { it.addChildShape(field, JmeVector3f(half, 0f, half)) }
+        return PaddedHeightfield(field, JmeVector3f(half, 0f, half))
     }
 
     private fun hullShape(points: List<JomlVector3f>) = HullCollisionShape(*points.map { it.toJme() }.toTypedArray())

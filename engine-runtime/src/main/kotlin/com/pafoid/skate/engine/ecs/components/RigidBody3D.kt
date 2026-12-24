@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.ecs.components
 
+import com.pafoid.skate.engine.ecs.SwitchOffs
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.ALL_LAYERS
 import com.pafoid.skate.engine.physics3d.BodyType
@@ -131,6 +132,21 @@ open class RigidBody3D(
     @Transient
     private var pendingAngularVelocity: Vector3f? = null
 
+    @Transient
+    private var linearVelocitySetAt = 0L
+
+    @Transient
+    private var angularVelocitySetAt = 0L
+
+    /** Runs [remove], which drops [rawBody], and keeps the velocities set since [switchedOffAt] for the next body. */
+    internal fun replaceBody(switchedOffAt: Long, remove: () -> Unit) {
+        val linear = if (linearVelocitySetAt >= switchedOffAt) linearVelocity else null
+        val angular = if (angularVelocitySetAt >= switchedOffAt) angularVelocity else null
+        remove()
+        linear?.let { linearVelocity = it }
+        angular?.let { angularVelocity = it }
+    }
+
     private fun clearPendingVelocity() {
         pendingLinearVelocity = null
         pendingAngularVelocity = null
@@ -148,6 +164,7 @@ open class RigidBody3D(
         set(value) {
             val body = rawBody
             if (body != null) body.linearVelocity = value else pendingLinearVelocity = Vector3f(value)
+            linearVelocitySetAt = SwitchOffs.latest
         }
 
     override var angularVelocity: Vector3f
@@ -155,6 +172,7 @@ open class RigidBody3D(
         set(value) {
             val body = rawBody
             if (body != null) body.angularVelocity = value else pendingAngularVelocity = Vector3f(value)
+            angularVelocitySetAt = SwitchOffs.latest
         }
 
     override fun reset() {
