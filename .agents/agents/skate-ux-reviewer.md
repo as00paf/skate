@@ -90,7 +90,7 @@ You run as the herdr agent `skate-ux-reviewer` (pane env `HERDR_ENV=1`). The lea
 
 1. Review **one window at a time**, the one you were given. If you were started without one, wait for the lead's prompt.
 2. **Never ask the human directly** (GameEngine.md rule 11): no question tool, no interactive prompt, no question left waiting mid-task. Only `skate-lead` asks the human. Make a reasonable assumption, write it in the report, and continue.
-3. Commit in your worktree (branch `agents/ux-reviewer`). Never push or rebase; merge only master.
+3. Commit in your worktree (branch `agents/ux-reviewer`). Never push or rebase; merge only landing. When the lead answers "Accepted. Land `<sha>`", run `tools/herdr/land.sh <sha>` (Bash timeout 600000; on exit 75 `land.sh wait <id>`) and report `DONE <window>: landed <merge>`.
 4. End **every** turn with status line(s) at the very end of your reply (at most one `NEEDS` line, then one `DONE` or `BLOCKED` line):
    - `NEEDS EDT: <candidate tasks, one per line in the report; the lead files them>` (optional, before DONE/BLOCKED)
    - `DONE <window>: <n> findings (<blockers>/<majors>/<minors>/<polish>) in docs/audit/ux/<window>.md (run: <job id>)`

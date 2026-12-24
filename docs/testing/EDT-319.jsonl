@@ -1,0 +1,17 @@
+// EDT-319: delete (refused) and rename a scene in Play. --project <a project whose MainScene has a Ball that falls, and a second scene> --seconds 60
+{"op":"wait","path":"window.hierarchy/Ball","timeout":2400}
+{"op":"wait","seconds":2}
+{"op":"click","path":"window.game_viewport/toolbar.play_pause"}
+{"op":"wait","seconds":4}
+{"op":"click","x":420,"y":76,"button":"right"}
+{"op":"wait","seconds":1}
+{"op":"click","path":"window.game_viewport/context.scene_tab.delete"}
+{"op":"wait","seconds":1}
+{"op":"shot","name":"delete-refused"}
+{"op":"click","x":420,"y":76,"button":"right"}
+{"op":"wait","seconds":1}
+{"op":"click","path":"window.game_viewport/context.scene_tab.rename"}
+{"op":"wait","seconds":1}
+{"op":"type","text":"Arena"}
+{"op":"wait","seconds":2}
+{"op":"shot","name":"renamed"}
