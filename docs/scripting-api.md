@@ -31,6 +31,7 @@ popup (EDT-26) and the AI kit's `script-api.md`.
 | `ctx.shop` (`buy(shop, item, quantity)`, `sell(shop, item, quantity)`, `stock(shop, item)`, `onPurchased(handler)`) | The game's shops, trading between the wallet and the Inventory of the script's own entity. `buy` and `sell` return false, with no change, when stock, money, room or items are short; `stock` is -1 when unlimited. See [Currency, shops, achievements and weapons](#currency-shops-achievements-and-weapons) |
 | `ctx.achievements` (`report(id, amount)`, `unlock(id)`, `progress(id)`, `isUnlocked(id)`, `onUnlocked(handler)`) | The game's achievements, declared in its achievements asset, with progress kept in every save slot. An undeclared one is ignored and logged once; unlocking twice does nothing. See [Currency, shops, achievements and weapons](#currency-shops-achievements-and-weapons) |
 | `ctx.weapons` (`active`, `owned`, `has(weapon)`, `give(weapon, ammo)`, `fire(hold)`, `releaseFire()`, `reload()`, `switchTo(weapon)`, `ammo(weapon)`, `onFired(handler)`, `onHit(handler)`) | The weapons the script's own entity carries in its WeaponHolder component. An unknown weapon, or an entity without the component, returns false and is logged. See [Currency, shops, achievements and weapons](#currency-shops-achievements-and-weapons) |
+| `ctx.skills` (`level`, `xp`, `xpToNext`, `points`, `rank(skill)`, `canUnlock(skill)`, `unlock(skill)`, `refund(skill)`, `respec(tree)`, `grant(skill)`, `addXp(amount)`, `addPoints(amount)`, `activate(skill)`, `canActivate(skill)`, `cooldown(skill)`, `setSlot(slot, skill)`, `of(entity)`, `onUnlocked(handler)`, `onLevelUp(handler)`, `onActivated(handler)`) | The skills of the script's own entity, from its Skills component and the game's skills asset; `of(entity)` is another entity's. Without the component, or for an undeclared skill, numbers read 0, nothing changes and it logs once. See [Skills](#skills) |
 | `ctx.properties` / `ctx.state` / `ctx.reloadCount` | Inspector values / values kept across hot reloads / reload counter |
 
 ## Snippets (also offered by completion: type `onUpdate`, `if`, `for`)
@@ -823,6 +824,90 @@ export function onTriggerEnter(ctx: any, other: any) {
 }
 ```
 
+## Skills
+
+`ctx.skills` has the same names, defaults and results in Kotlin, Lua and TypeScript. The game's skills are declared in
+`Assets/Data/game.skills`, and an entity has them through its **Skills** component. Progress belongs to the profile that
+component names, so two entities with the same profile share it. A blank profile is the entity's own progress, which is
+not saved.
+
+- **Refusals:** `canUnlock` and `canActivate` return an empty string when allowed, else the reason (`ScriptSkillRefusals`
+  in Kotlin). `unlock`, `refund`, `respec` and `activate` return false, with no change, when refused.
+
+  | Reason | From | Means |
+  |---|---|---|
+  | `no_skills` | both | The entity has no Skills component |
+  | `unknown` | both | The skills asset has no such skill |
+  | `max_rank`, `excluded`, `locked_by_skill`, `level`, `quest`, `points` | `canUnlock` | At its last rank, excluded by an unlocked skill, or missing a required skill, level, quest or enough points |
+  | `passive`, `locked`, `cooldown`, `cost` | `canActivate` | Not an active skill, no rank yet, still cooling down, or not enough of the stat it costs |
+
+- `respec()` clears every tree. `grant` gives a rank for free and without checks; `refund` and `respec` never take it back.
+- `activate` does what a slot's action does: it takes the cost, starts the cooldown and adds the timed bonuses. The
+  effect itself (the dash, the fireball) is yours, in `onActivated`, which also hears the skills used with a slot.
+- `setSlot("skill.slot1", "dash")` puts a skill on an input action. An empty skill removes that choice, and the slot
+  goes back to the one the component gives it.
+- The component's starting skills are given on its first update, so `onCreate` may still read rank 0.
+- Handlers run before a script update and are removed with the script. `onUnlocked` and `onLevelUp` receive what happens
+  to the entity's profile, `onActivated` only the skills this entity uses.
+
+`ctx.events.on` also receives every skill event, from any entity. `skill` is the skill's id:
+
+| Event | Payload |
+|---|---|
+| `skill.unlocked` | `profile`, `skill`, `rank` |
+| `skill.refunded` | `profile`, `skill`, `rank` (what is left), `points` (what came back) |
+| `skill.xp.gained` | `profile`, `amount` |
+| `skill.level.up` | `profile`, `level`, `points` |
+| `skill.activated` | `owner` (the entity), `skill`, `rank` |
+| `skill.ready` | `profile`, `skill`: its cooldown ended |
+
+These examples unlock a dash as soon as it can be, and push the player when it is used:
+
+```kotlin
+onCreate { ctx ->
+    ctx.skills.onLevelUp { level, points -> ctx.log.info("level $level, $points more points") }
+    ctx.skills.onActivated { skill, rank ->
+        val body = ctx.entity.getComponent<ScriptRigidBody>()
+        if (skill == "dash") body?.linearVelocity = Vector3f(0f, 0f, -5f * rank)
+    }
+}
+
+onTriggerEnter { ctx, _ ->
+    ctx.skills.addXp(50)
+    if (!ctx.skills.unlock("dash")) ctx.log.info("no dash yet: ${ctx.skills.canUnlock("dash")}")
+}
+```
+
+```lua
+function onCreate(ctx)
+  ctx.skills.onLevelUp(function(level, points) ctx.log.info("level " .. level .. ", " .. points .. " more points") end)
+  ctx.skills.onActivated(function(skill, rank)
+    local body = ctx.entity.getComponent("RigidBody")
+    if skill == "dash" and body then body.linearVelocity = { x = 0, y = 0, z = -5 * rank } end
+  end)
+end
+
+function onTriggerEnter(ctx, other)
+  ctx.skills.addXp(50)
+  if not ctx.skills.unlock("dash") then ctx.log.info("no dash yet: " .. ctx.skills.canUnlock("dash")) end
+end
+```
+
+```typescript
+export function onCreate(ctx: any) {
+  ctx.skills.onLevelUp((level: number, points: number) => ctx.log.info(`level ${level}, ${points} more points`));
+  ctx.skills.onActivated((skill: string, rank: number) => {
+    const body = ctx.entity.getComponent("RigidBody");
+    if (skill === "dash" && body) body.linearVelocity = { x: 0, y: 0, z: -5 * rank };
+  });
+}
+
+export function onTriggerEnter(ctx: any, other: any) {
+  ctx.skills.addXp(50);
+  if (!ctx.skills.unlock("dash")) ctx.log.info(`no dash yet: ${ctx.skills.canUnlock("dash")}`);
+}
+```
+
 ## Gameplay events
 
 `ctx.events.on` also receives the engine's own gameplay events, by name: `inventory.added`, `gameplay.hit`,
@@ -956,6 +1041,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `saves` | `val saves: ScriptSaves` | Save slots of the running game: save, load, exists, slots, delete; data, the values kept in a save. |
 | `scene` | `val scene: ScriptScene` | Find other entities in the running scene. |
 | `shop` | `val shop: ScriptShop` | The game's shops, trading with this entity's inventory: buy, sell, stock, onPurchased. |
+| `skills` | `val skills: ScriptSkills` | The skills of this entity: level, points, rank, unlock, refund, activate, addXp, onUnlocked, onActivated. |
 | `state` | `val state: MutableMap<String, Any?>` | Values that survive hot reloads of this script instance. |
 | `stats` | `val stats: ScriptStats` | The attributes of this entity: get, base, setBase, addModifier, removeBySource, onChanged. |
 | `time` | `val time: ScriptTime` | Frame timing. |
@@ -1507,6 +1593,31 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `onPurchased` | `fun onPurchased(handler: (shop: String, item: String, quantity: Int) -> Unit): Unit` | Calls the handler with the shop, item and quantity of each purchase, before a script update; removed with the script. |
 | `sell` | `fun sell(shop: String, item: String, quantity: Int): Boolean` | Sells items from this entity's inventory back to a shop. |
 | `stock` | `fun stock(shop: String, item: String): Int` | What is left of an item in a shop: -1 when unlimited. |
+
+## `ScriptSkills`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `activate` | `fun activate(skill: String): Boolean` | Uses an active skill: its cost, cooldown and timed bonuses; false, with no change, when it is refused. |
+| `addPoints` | `fun addPoints(amount: Int): Unit` | Gives points to spend. |
+| `addXp` | `fun addXp(amount: Long): Unit` | Gives XP; it can pass several levels at once. |
+| `canActivate` | `fun canActivate(skill: String): String` | Empty when the skill can be used now, else why not: no_skills, unknown, passive, locked, cooldown or cost. |
+| `canUnlock` | `fun canUnlock(skill: String): String` | Empty when the next rank can be bought, else why not: no_skills, unknown, max_rank, excluded, locked_by_skill, level, quest or points. |
+| `cooldown` | `fun cooldown(skill: String): Float` | Seconds until a skill can be used again. |
+| `grant` | `fun grant(skill: String): Unit` | Gives one rank for free, whatever the skill requires; a refund never takes it back. |
+| `level` | `val level: Int` | The character's level, from 1. |
+| `of` | `fun of(entity: ScriptEntity): ScriptSkills` | The skills of another entity. |
+| `onActivated` | `fun onActivated(handler: (skill: String, rank: Int) -> Unit): Unit` | Calls the handler with each skill this entity uses and its rank, before a script update; removed with the script. |
+| `onLevelUp` | `fun onLevelUp(handler: (level: Int, points: Int) -> Unit): Unit` | Calls the handler with each level reached and the points it gave, before a script update; removed with the script. |
+| `onUnlocked` | `fun onUnlocked(handler: (skill: String, rank: Int) -> Unit): Unit` | Calls the handler with each skill that gains a rank and its new rank, before a script update; removed with the script. |
+| `points` | `val points: Int` | Points left to spend. |
+| `rank` | `fun rank(skill: String): Int` | The rank of a skill; 0 while it is locked. |
+| `refund` | `fun refund(skill: String): Boolean` | Takes back the last bought rank for its points; false when it cannot be, or another skill needs it. |
+| `respec` | `fun respec(tree: String): Boolean` | Takes back every bought rank of a tree, or of every tree when empty; false when nothing changed. |
+| `setSlot` | `fun setSlot(slot: String, skill: String): Unit` | Puts a skill on an input action (skill.slot1); an empty skill gives the slot back to the component's. |
+| `unlock` | `fun unlock(skill: String): Boolean` | Buys the next rank of a skill; false, with no change, when it is refused. |
+| `xp` | `val xp: Long` | XP gained since the current level was reached. |
+| `xpToNext` | `val xpToNext: Long` | XP still missing to the next level; 0 at the last one. |
 
 ## `ScriptStatModifier`
 

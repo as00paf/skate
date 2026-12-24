@@ -1,0 +1,96 @@
+> Task :online:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :engine-desktop:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :engine-runtime:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :online:compileKotlin UP-TO-DATE
+> Task :online:compileJava NO-SOURCE
+> Task :online:processResources UP-TO-DATE
+> Task :online:classes UP-TO-DATE
+> Task :online:jar UP-TO-DATE
+> Task :engine-runtime:processResources UP-TO-DATE
+> Task :engine-desktop:processResources UP-TO-DATE
+> Task :processResources UP-TO-DATE
+> Task :guards:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :guards:compileKotlin NO-SOURCE
+> Task :guards:compileJava NO-SOURCE
+> Task :guards:processResources NO-SOURCE
+> Task :guards:classes UP-TO-DATE
+> Task :guards:jar UP-TO-DATE
+> Task :guards:compileTestFixturesKotlin UP-TO-DATE
+> Task :guards:compileTestFixturesJava NO-SOURCE
+> Task :processTestResources UP-TO-DATE
+> Task :testImguiNatives UP-TO-DATE
+> Task :engine-runtime:processTestFixturesResources UP-TO-DATE
+> Task :guards:processTestFixturesResources NO-SOURCE
+> Task :guards:testFixturesClasses UP-TO-DATE
+> Task :guards:testFixturesJar UP-TO-DATE
+> Task :engine-runtime:processTestResources UP-TO-DATE
+> Task :engine-runtime:compileKotlin
+> Task :engine-runtime:compileJava NO-SOURCE
+> Task :engine-runtime:classes UP-TO-DATE
+> Task :engine-runtime:jar
+> Task :engine-runtime:compileTestFixturesKotlin
+> Task :engine-runtime:compileTestFixturesJava NO-SOURCE
+> Task :engine-runtime:testFixturesClasses UP-TO-DATE
+> Task :engine-runtime:testFixturesJar UP-TO-DATE
+> Task :engine-desktop:compileKotlin
+> Task :engine-desktop:compileJava NO-SOURCE
+> Task :engine-desktop:classes UP-TO-DATE
+> Task :engine-desktop:jar UP-TO-DATE
+
+> Task :engine-runtime:compileTestKotlin FAILED
+e: file:///C:/workspace/kotlin/skate-worktrees/ecs/engine-runtime/src/test/kotlin/com/pafoid/skate/engine/gameplay/skills/SkillsFeatureTest.kt:44:24 None of the following candidates is applicable:
+constructor(name: String): GameObject
+constructor(seen0: Int, name: String?, guid: String?, isDead: Boolean, isEnabled: Boolean, isVisible: Boolean, isLocked: Boolean, tag: String?, layer: Int, componentList: MutableList<Component>?, children: MutableList<GameObject>?, serializationConstructorMarker: SerializationConstructorMarker?): GameObject
+
+> Task :compileKotlin
+> Task :compileJava NO-SOURCE
+> Task :classes UP-TO-DATE
+> Task :jar
+> Task :compileTestKotlin
+> Task :compileTestJava NO-SOURCE
+> Task :testClasses UP-TO-DATE
+
+> Task :test
+
+AiKitSyncTest > AiKit_GoldenCopyIsUpToDate() FAILED
+    org.opentest4j.AssertionFailedError: docs/ai-kit was stale and has been regenerated: review and commit it. Changed: [_claude/skills/skate-scenes/references/components.md]
+        at app//org.junit.jupiter.api.AssertionUtils.fail(AssertionUtils.java:38)
+        at app//org.junit.jupiter.api.Assertions.fail(Assertions.java:138)
+        at app//kotlin.test.junit5.JUnit5Asserter.fail(JUnitSupport.kt:56)
+        at app//kotlin.test.AssertionsKt__AssertionsKt.fail(Assertions.kt:562)
+        at app//kotlin.test.AssertionsKt.fail(Unknown Source)
+        at app//com.pafoid.skate.templates.AiKitSyncTest.AiKit_GoldenCopyIsUpToDate(AiKitSyncTest.kt:150)
+
+7 tests completed, 1 failed
+
+> Task :test FAILED
+
+FAILURE: Build completed with 2 failures.
+
+1: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':engine-runtime:compileTestKotlin'.
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
+   > Compilation error. See log for more details
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
+==============================================================================
+
+2: Task failed with an exception.
+-----------
+* What went wrong:
+Execution failed for task ':test'.
+> There were failing tests. See the report at: file:///C:/workspace/kotlin/skate-worktrees/ecs/build/reports/tests/test/index.html
+
+* Try:
+> Run with --scan to get full insights.
+==============================================================================
+24 actionable tasks: 9 executed, 15 up-to-date
+
+BUILD FAILED in 2m 53s
