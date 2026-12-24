@@ -12,7 +12,9 @@ import com.pafoid.skate.engine.render.rhi.opengl.OpenGlDevice
 import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness
 import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness.Companion.MAIN
 import com.pafoid.skate.engine.render.rhi.vulkan.ParityView
+import com.pafoid.skate.engine.render.rhi.vulkan.environment
 import com.pafoid.skate.engine.render.rhi.vulkan.look
+import com.pafoid.skate.engine.render.rhi.vulkan.outdoors
 import com.pafoid.skate.testing.GpuTest
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -71,10 +73,40 @@ class VegetationGpuTest {
         },
     )
 
+    private val lawnEye = Vector3f(0f, 0.9f, 3.4f)
+    private val lawnTarget = Vector3f(0f, 0.25f, 0f)
+    private var lawn: FoliageComponent? = null
+
+    private fun blow(e: Engine, speed: Float) {
+        checkNotNull(e.environment()) { "no wind" }.apply { windSpeed = speed; windDirection = 90f }
+    }
+
+    private fun settle(e: Engine) {
+        val patch = checkNotNull(lawn)
+        repeat(SETTLE_FRAMES) {
+            e.update(0f)
+            if (patch.runtime.instanceCount > 0) return
+            Thread.sleep(SETTLE_SLEEP_MS)
+        }
+        error("the lawn was never placed")
+    }
+
+    private val windViews = listOf(
+        ParityView("lawn-bare", MAIN, passes) { e -> clean(); e.outdoors(); e.look(lawnEye, lawnTarget) },
+        ParityView("lawn-wind-4", MAIN, passes) { e ->
+            e.outdoors()
+            lawn = patch(e, FoliageLayer(densityPer100m2 = 400f, minSpacing = 0.5f), 4f, Vector3f())
+            blow(e, 4f)
+            settle(e)
+        },
+        ParityView("lawn-wind-16", MAIN, passes) { e -> e.outdoors(); blow(e, 16f) },
+    )
+
     @Test
     fun GrassAndTrees_DrawInstanced_InTheMainScene() {
         assumeTrue(glfwInit(), "no GLFW")
-        val frames = BackendParityHarness(File("build/ren38"), WIDTH, HEIGHT).renderAll({ OpenGlDevice.create() }, gl = true, views)
+        val harness = BackendParityHarness(File("build/ren38"), WIDTH, HEIGHT)
+        val frames = harness.renderAll({ OpenGlDevice.create() }, gl = true, views + windViews)
         for ((name, f) in frames) {
             val image = java.awt.image.BufferedImage(WIDTH, HEIGHT, java.awt.image.BufferedImage.TYPE_INT_RGB)
             for (y in 0 until HEIGHT) for (x in 0 until WIDTH) {
@@ -108,10 +140,17 @@ class VegetationGpuTest {
         assertTrue(grassInstances >= 200, "8 × 8 m at 4 per m²: $grassInstances")
         assertTrue(treeInstances in 2..16, "trees placed: $treeInstances")
         assertTrue(treePixels > WIDTH * HEIGHT / 100, "the tree patch draws: $treePixels")
+        val breeze = changed("lawn-bare", "lawn-wind-4")
+        val storm = changed("lawn-bare", "lawn-wind-16")
+        println("grass pixels at wind 4: $breeze, at wind 16: $storm")
+        assertTrue(breeze > WIDTH * HEIGHT / 50, "the lawn draws in a breeze: $breeze")
+        assertTrue(storm > breeze * 3 / 4, "the lawn stays visible in a storm: $storm of $breeze pixels")
     }
 
     private companion object {
         const val WIDTH = 1280
         const val HEIGHT = 720
+        const val SETTLE_FRAMES = 200
+        const val SETTLE_SLEEP_MS = 10L
     }
 }

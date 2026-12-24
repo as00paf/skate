@@ -1,11 +1,17 @@
 package com.pafoid.skate.engine.render.rhi.vulkan
 
 import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.Material
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.SceneCamera
+import com.pafoid.skate.engine.ecs.SceneSun
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
+import com.pafoid.skate.engine.ecs.components.GridLines
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
@@ -150,6 +156,23 @@ class BackendParityHarness(
                 "Vulkan validation errors (see the skate.rhi.vulkan log)",
             )
     }
+}
+
+private const val OUTDOORS = "Outdoors"
+private const val OUTDOOR_FLOOR = 60
+
+fun Engine.outdoors(): Scene {
+    sceneManager.openScenes.firstOrNull { it.name == OUTDOORS }?.let { open ->
+        sceneManager.switchScene(open)
+        return open
+    }
+    val scene = Scene(OUTDOORS)
+    scene.addComponent(GridLines())
+        .addComponent(EnvironmentComponent(skyTexture = Texture(filePath = EngineDefaults.Textures.SKY_HDRI)))
+    SceneCamera.addDefault(SceneSun.addDefaults(scene))
+    scene.addChild(prefabsGenerator.spawnFloor(OUTDOOR_FLOOR))
+    sceneManager.openScene(scene)
+    return scene
 }
 
 fun Engine.look(eye: Vector3f, target: Vector3f) {
