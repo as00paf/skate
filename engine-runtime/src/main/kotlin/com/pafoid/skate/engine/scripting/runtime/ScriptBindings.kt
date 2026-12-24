@@ -51,6 +51,7 @@ import com.pafoid.skate.engine.scripting.api.NoScriptQuests
 import com.pafoid.skate.engine.scripting.api.NoScriptReplay
 import com.pafoid.skate.engine.scripting.api.NoScriptSaves
 import com.pafoid.skate.engine.scripting.api.NoScriptShop
+import com.pafoid.skate.engine.scripting.api.NoScriptSkills
 import com.pafoid.skate.engine.scripting.api.NoScriptStats
 import com.pafoid.skate.engine.scripting.api.NoScriptWeapons
 import com.pafoid.skate.engine.scripting.api.ScriptAchievements
@@ -85,6 +86,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptSaves
 import com.pafoid.skate.engine.scripting.api.ScriptScatterItem
 import com.pafoid.skate.engine.scripting.api.ScriptScene
 import com.pafoid.skate.engine.scripting.api.ScriptShop
+import com.pafoid.skate.engine.scripting.api.ScriptSkills
 import com.pafoid.skate.engine.scripting.api.ScriptStats
 import com.pafoid.skate.engine.scripting.api.ScriptTime
 import com.pafoid.skate.engine.scripting.api.ScriptTransform
@@ -147,6 +149,8 @@ class ScriptServices(
     val items: ItemDatabase? = null,
     /** `ctx.weapons`; the game's weapon library, null without one (tools, tests). */
     val weapons: WeaponLibrary? = null,
+    /** `ctx.skills`; the engine's skills, null without them (tools, tests). */
+    val skills: ScriptSkillServices? = null,
     /** `ctx.controls`; the game's actions and the player's bindings, null without an input system (tools, tests). */
     val controls: ScriptControlServices? = null,
     /** `ctx.replay`, read at each call; null without a replay system (tools, tests). */
@@ -665,6 +669,7 @@ class ScriptContextImpl(
     override val currency: ScriptCurrency = NoScriptCurrency,
     override val shop: ScriptShop = NoScriptShop,
     override val weapons: ScriptWeapons = NoScriptWeapons,
+    override val skills: ScriptSkills = NoScriptSkills,
     override val controls: ScriptControls = NoScriptControls,
     override val replay: ScriptReplay = NoScriptReplay,
 ) : ScriptContext

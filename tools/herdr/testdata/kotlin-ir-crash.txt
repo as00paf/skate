@@ -1,0 +1,155 @@
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :engine-desktop:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :engine-runtime:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :online:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :online:compileKotlin UP-TO-DATE
+> Task :online:compileJava NO-SOURCE
+> Task :online:processResources UP-TO-DATE
+> Task :online:classes UP-TO-DATE
+> Task :online:jar UP-TO-DATE
+> Task :engine-runtime:processResources
+> Task :engine-desktop:processResources
+> Task :processResources
+> Task :guards:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :guards:compileKotlin NO-SOURCE
+> Task :guards:compileJava NO-SOURCE
+> Task :guards:processResources NO-SOURCE
+> Task :guards:classes UP-TO-DATE
+> Task :guards:jar UP-TO-DATE
+> Task :guards:compileTestFixturesKotlin UP-TO-DATE
+> Task :guards:compileTestFixturesJava NO-SOURCE
+> Task :guards:compileTestKotlin UP-TO-DATE
+
+e: org.jetbrains.kotlin.backend.common.BackendException: Backend Internal error: Exception during IR lowering> Task :engine-runtime:compileKotlin
+
+File being compiled: C:/workspace/kotlin/skate-worktrees/integration/engine-runtime/src/main/kotlin/com/pafoid/skate/engine/ecs/Scene.kt
+The root cause java.lang.RuntimeException was thrown at: org.jetbrains.kotlin.backend.jvm.codegen.FunctionCodegen.generate(FunctionCodegen.kt:47)
+	at org.jetbrains.kotlin.backend.common.CodegenUtil.reportBackendException(CodegenUtil.kt:253)
+	at org.jetbrains.kotlin.backend.common.CodegenUtil.reportBackendException$default(CodegenUtil.kt:236)
+	at org.jetbrains.kotlin.backend.common.phaser.PerformByIrFilePhase.invokeSequential(performByIrFile.kt:65)
+Caused by: java.lang.RuntimeException: Exception while generating code for:
+CONSTRUCTOR KOTLINX_SERIALIZATION visibility:internal <> (seen0:kotlin.Int, name:kotlin.String?, guid:kotlin.String?, isDead:kotlin.Boolean, isEnabled:kotlin.Boolean, isVisible:kotlin.Boolean, isLocked:kotlin.Boolean, tag:kotlin.String?, layer:kotlin.Int, children:kotlin.collections.MutableList<com.pafoid.skate.engine.ecs.GameObject>?, name:kotlin.String?, serializationConstructorMarker:kotlinx.serialization.internal.SerializationConstructorMarker?) returnType:com.pafoid.skate.engine.ecs.Scene
+  VALUE_PARAMETER KOTLINX_SERIALIZATION name:seen0 index:0 type:kotlin.Int
+  VALUE_PARAMETER KOTLINX_SERIALIZATION name:name index:1 type:kotlin.String?
+  VALUE_PARAMETER KOTLINX_SERIALIZATION name:guid index:2 type:kotlin.String?
+  VALUE_PARAMETER KOTLINX_SERIALIZATION name:isDead index:3 type:kotlin.Boolean
+  VALUE_PARAMETER KOTLINX_SERIALIZATION name:isEnabled index:4 type:kotlin.Boolean
+  VALUE_PARAMETER KOTLINX_SERIALIZATION name:isVisible index:5 type:kotlin.Boolean
+  VALUE_PARAMETER KOTLINX_SERIALIZATION name:isLocked index:6 type:kotlin.Boolean
+  VALUE_PARAMETER KOTLINX_SERIALIZATION name:tag index:7 type:kotlin.String?
+  VALUE_PARAMETER KOTLINX_SERIALIZATION name:layer index:8 type:kotlin.Int
+  VALUE_PARAMETER KOTLINX_SERIALIZATION name:children index:9 type:kotlin.collections.MutableList<com.pafoid.skate.engine.ecs.GameObject>?
+  VALUE_PARAMETER KOTLINX_SERIALIZATION name:name index:10 type:kotlin.String?
+  VALUE_PARAMETER KOTLINX_SERIALIZATION name:serializationConstructorMarker index:11 type:kotlinx.serialization.internal.SerializationConstructorMarker?
+  BLOCK_BODY
+    WHEN type=kotlin.Unit origin=null
+      BRANCH
+        if: CALL 'public final fun not (): kotlin.Boolean [operator] declared in kotlin.Boolean' type=kotlin.Boolean origin=EXCLEQ
+          $this: CALL 'public final fun EQEQ (arg0: kotlin.Any?, arg1: kotlin.Any?): kotlin.Boolean declared in kotlin.internal.ir' type=kotlin.Boolean origin=EXCLEQ
+            arg0: CONST Int type=kotlin.Int value=1
+            arg1: CALL 'public final fun and (other: kotlin.Int): kotlin.Int [infix] declared in kotlin.Int' type=kotlin.Int origin=null
+              $this: CONST Int type=kotlin.Int value=1
+              other: GET_VAR 'seen0: kotlin.Int declared in com.pafoid.skate.engine.ecs.Scene.<init>' type=kotlin.Int origin=null
+        then: CALL 'public final fun throwMissingFieldException (seen: kotlin.Int, goldenMask: kotlin.Int, descriptor: kotlinx.serialization.descriptors.SerialDescriptor): kotlin.Unit declared in kotlinx.serialization.internal.PluginExceptionsKt' type=kotlin.Unit origin=null
+          seen: GET_VAR 'seen0: kotlin.Int declared in com.pafoid.skate.engine.ecs.Scene.<init>' type=kotlin.Int origin=null
+          goldenMask: CONST Int type=kotlin.Int value=1
+          descriptor: CALL 'public final fun <get-descriptor> (): kotlinx.serialization.descriptors.SerialDescriptor declared in com.pafoid.skate.engine.ecs.Scene.$serializer' type=kotlinx.serialization.descriptors.SerialDescriptor origin=GET_PROPERTY
+            $this: GET_FIELD 'FIELD FIELD_FOR_OBJECT_INSTANCE name:INSTANCE type:com.pafoid.skate.engine.ecs.Scene.$serializer visibility:public [final,static] declared in com.pafoid.skate.engine.ecs.Scene.$serializer' type=com.pafoid.skate.engine.ecs.Scene.$serializer origin=null
+    DELEGATING_CONSTRUCTOR_CALL 'public constructor <init> (seen0: kotlin.Int, name: kotlin.String?, guid: kotlin.String?, isDead: kotlin.Boolean, isEnabled: kotlin.Boolean, isVisible: kotlin.Boolean, isLocked: kotlin.Boolean, tag: kotlin.String?, layer: kotlin.Int, componentList: kotlin.collections.MutableList<com.pafoid.skate.engine.ecs.components.Component>?, children: kotlin.collections.MutableList<com.pafoid.skate.engine.ecs.GameObject>?, serializationConstructorMarker: kotlinx.serialization.internal.SerializationConstructorMarker?) declared in com.pafoid.skate.engine.ecs.GameObject'
+      seen0: GET_VAR 'seen0: kotlin.Int declared in com.pafoid.skate.engine.ecs.Scene.<init>' type=kotlin.Int origin=null
+      name: GET_VAR 'name: kotlin.String? declared in com.pafoid.skate.engine.ecs.Scene.<init>' type=kotlin.String? origin=null
+      guid: GET_VAR 'guid: kotlin.String? declared in com.pafoid.skate.engine.ecs.Scene.<init>' type=kotlin.String? origin=null
+      isDead: GET_VAR 'isDead: kotlin.Boolean declared in com.pafoid.skate.engine.ecs.Scene.<init>' type=kotlin.Boolean origin=null
+      isEnabled: GET_VAR 'isEnabled: kotlin.Boolean declared in com.pafoid.skate.engine.ecs.Scene.<init>' type=kotlin.Boolean origin=null
+      isVisible: GET_VAR 'isVisible: kotlin.Boolean declared in com.pafoid.skate.engine.ecs.Scene.<init>' type=kotlin.Boolean origin=null
+      isLocked: GET_VAR 'isLocked: kotlin.Boolean declared in com.pafoid.skate.engine.ecs.Scene.<init>' type=kotlin.Boolean origin=null
+      tag: GET_VAR 'tag: kotlin.String? declared in com.pafoid.skate.engine.ecs.Scene.<init>' type=kotlin.String? origin=null
+      layer: GET_VAR 'layer: kotlin.Int declared in com.pafoid.skate.engine.ecs.Scene.<init>' type=kotlin.Int origin=null
+      componentList: GET_VAR 'children: kotlin.collections.MutableList<com.pafoid.skate.engine.ecs.GameObject>? declared in com.pafoid.skate.engine.ecs.Scene.<init>' type=kotlin.collections.MutableList<com.pafoid.skate.engine.ecs.GameObject>? origin=null
+      children: GET_VAR 'serializationConstructorMarker: kotlinx.serialization.internal.SerializationConstructorMarker? declared in com.pafoid.skate.engine.ecs.Scene.<init>' type=kotlinx.serialization.internal.SerializationConstructorMarker? origin=null
+    WHEN type=kotlin.Unit origin=null
+      BRANCH
+        if: CALL 'public final fun EQEQ (arg0: kotlin.Any?, arg1: kotlin.Any?): kotlin.Boolean declared in kotlin.internal.ir' type=kotlin.Boolean origin=EQEQ
+          arg0: CONST Int type=kotlin.Int value=0
+          arg1: CALL 'public final fun and (other: kotlin.Int): kotlin.Int [infix] declared in kotlin.Int' type=kotlin.Int origin=null
+            $this: GET_VAR 'seen0: kotlin.Int declared in com.pafoid.skate.engine.ecs.Scene.<init>' type=kotlin.Int origin=null
+            other: CONST Int type=kotlin.Int value=512
+        then: SET_FIELD 'FIELD PROPERTY_BACKING_FIELD name:name type:kotlin.String visibility:private' type=kotlin.Unit origin=null
+          receiver: GET_VAR '<this>: com.pafoid.skate.engine.ecs.Scene declared in com.pafoid.skate.engine.ecs.Scene' type=com.pafoid.skate.engine.ecs.Scene origin=null
+          value: CONST String type=kotlin.String value="MainScene"
+      BRANCH
+        if: CONST Boolean type=kotlin.Boolean value=true
+        then: SET_FIELD 'FIELD PROPERTY_BACKING_FIELD name:name type:kotlin.String visibility:private' type=kotlin.Unit origin=null
+          receiver: GET_VAR '<this>: com.pafoid.skate.engine.ecs.Scene declared in com.pafoid.skate.engine.ecs.Scene' type=com.pafoid.skate.engine.ecs.Scene origin=null
+          value: GET_VAR 'name: kotlin.String? declared in com.pafoid.skate.engine.ecs.Scene.<init>' type=kotlin.String? origin=null
+    SET_FIELD 'FIELD PROPERTY_BACKING_FIELD name:hoveredGameObject type:com.pafoid.skate.engine.ecs.GameObject? visibility:private' type=kotlin.Unit origin=null
+      receiver: GET_VAR '<this>: com.pafoid.skate.engine.ecs.Scene declared in com.pafoid.skate.engine.ecs.Scene' type=com.pafoid.skate.engine.ecs.Scene origin=null
+      value: CONST Null type=kotlin.Nothing? value=null
+    SET_FIELD 'FIELD PROPERTY_BACKING_FIELD name:selection type:java.util.LinkedHashSet<com.pafoid.skate.engine.ecs.GameObject> visibility:private [final]' type=kotlin.Unit origin=null
+      receiver: GET_VAR '<this>: com.pafoid.skate.engine.ecs.Scene declared in com.pafoid.skate.engine.ecs.Scene' type=com.pafoid.skate.engine.ecs.Scene origin=null
+      value: CONSTRUCTOR_CALL 'public constructor <init> () declared in java.util.LinkedHashSet' type=java.util.LinkedHashSet<com.pafoid.skate.engine.ecs.GameObject> origin=null
+        <class: E>: com.pafoid.skate.engine.ecs.GameObject
+    SET_FIELD 'FIELD PROPERTY_BACKING_FIELD name:nameIndex type:kotlin.collections.Map<kotlin.String, kotlin.collections.List<com.pafoid.skate.engine.ecs.GameObject>> visibility:private' type=kotlin.Unit origin=null
+      receiver: GET_VAR '<this>: com.pafoid.skate.engine.ecs.Scene declared in com.pafoid.skate.engine.ecs.Scene' type=com.pafoid.skate.engine.ecs.Scene origin=null
+      value: CALL 'public final fun emptyMap <K, V> (): kotlin.collections.Map<K of kotlin.collections.MapsKt.emptyMap, V of kotlin.collections.MapsKt.emptyMap> declared in kotlin.collections.MapsKt' type=kotlin.collections.Map<kotlin.String, kotlin.collections.List<com.pafoid.skate.engine.ecs.GameObject>> origin=null
+        <K>: kotlin.String
+        <V>: kotlin.collections.List<com.pafoid.skate.engine.ecs.GameObject>
+    SET_FIELD 'FIELD PROPERTY_BACKING_FIELD name:nameIndexVersion type:kotlin.Long visibility:private' type=kotlin.Unit origin=null
+      receiver: GET_VAR '<this>: com.pafoid.skate.engine.ecs.Scene declared in com.pafoid.skate.engine.ecs.Scene' type=com.pafoid.skate.engine.ecs.Scene origin=null
+      value: CONST Long type=kotlin.Long value=-1
+    SET_FIELD 'FIELD PROPERTY_BACKING_FIELD name:isRunning type:kotlin.Boolean visibility:private' type=kotlin.Unit origin=null
+      receiver: GET_VAR '<this>: com.pafoid.skate.engine.ecs.Scene declared in com.pafoid.skate.engine.ecs.Scene' type=com.pafoid.skate.engine.ecs.Scene origin=null
+      value: CONST Boolean type=kotlin.Boolean value=false
+    SET_FIELD 'FIELD PROPERTY_BACKING_FIELD name:isPaused type:kotlin.Boolean visibility:private' type=kotlin.Unit origin=null
+      receiver: GET_VAR '<this>: com.pafoid.skate.engine.ecs.Scene declared in com.pafoid.skate.engine.ecs.Scene' type=com.pafoid.skate.engine.ecs.Scene origin=null
+      value: CONST Boolean type=kotlin.Boolean value=false
+    SET_FIELD 'FIELD PROPERTY_BACKING_FIELD name:replay type:com.pafoid.skate.engine.ecs.replay.ReplayPlayback? visibility:private' type=kotlin.Unit origin=null
+      receiver: GET_VAR '<this>: com.pafoid.skate.engine.ecs.Scene declared in com.pafoid.skate.engine.ecs.Scene' type=com.pafoid.skate.engine.ecs.Scene origin=null
+      value: CONST Null type=kotlin.Nothing? value=null
+    SET_FIELD 'FIELD PROPERTY_BACKING_FIELD name:surfaceMarks type:com.pafoid.skate.engine.render.marks.SurfaceMarks visibility:private [final]' type=kotlin.Unit origin=null
+      receiver: GET_VAR '<this>: com.pafoid.skate.engine.ecs.Scene declared in com.pafoid.skate.engine.ecs.Scene' type=com.pafoid.skate.engine.ecs.Scene origin=null
+      value: CONSTRUCTOR_CALL 'public constructor <init> () [primary] declared in com.pafoid.skate.engine.render.marks.SurfaceMarks' type=com.pafoid.skate.engine.render.marks.SurfaceMarks origin=null
+    SET_FIELD 'FIELD PROPERTY_BACKING_FIELD name:isPreparing type:kotlin.Boolean visibility:private' type=kotlin.Unit origin=null
+      receiver: GET_VAR '<this>: com.pafoid.skate.engine.ecs.Scene declared in com.pafoid.skate.engine.ecs.Scene' type=com.pafoid.skate.engine.ecs.Scene origin=null
+      value: CONST Boolean type=kotlin.Boolean value=false
+    SET_FIELD 'FIELD PROPERTY_BACKING_FIELD name:builderThread type:java.lang.Thread? visibility:private' type=kotlin.Unit origin=null
+      receiver: GET_VAR '<this>: com.pafoid.skate.engine.ecs.Scene declared in com.pafoid.skate.engine.ecs.Scene' type=com.pafoid.skate.engine.ecs.Scene origin=null
+      value: CALL 'public open fun currentThread (): @[FlexibleNullability] java.lang.Thread? declared in java.lang.Thread' type=@[FlexibleNullability] java.lang.Thread? origin=null
+    SET_FIELD 'FIELD PROPERTY_BACKING_FIELD name:isPrepared type:kotlin.Boolean visibility:private' type=kotlin.Unit origin=null
+      receiver: GET_VAR '<this>: com.pafoid.skate.engine.ecs.Scene declared in com.pafoid.skate.engine.ecs.Scene' type=com.pafoid.skate.engine.ecs.Scene origin=null
+      value: CONST Boolean type=kotlin.Boolean value=false
+    SET_FIELD 'FIELD PROPERTY_BACKING_FIELD name:isDirty type:kotlin.Boolean visibility:private' type=kotlin.Unit origin=null
+      receiver: GET_VAR '<this>: com.pafoid.skate.engine.ecs.Scene declared in com.pafoid.skate.engine.ecs.Scene' type=com.pafoid.skate.engine.ecs.Scene origin=null
+      value: CONST Boolean type=kotlin.Boolean value=false
+    SET_FIELD 'FIELD PROPERTY_BACKING_FIELD name:prefabSource type:com.pafoid.skate.engine.ecs.prefab.PrefabSource? visibility:private' type=kotlin.Unit origin=null
+      receiver: GET_VAR '<this>: com.pafoid.skate.engine.ecs.Scene declared in com.pafoid.skate.engine.ecs.Scene' type=com.pafoid.skate.engine.ecs.Scene origin=null
+      value: CONST Null type=kotlin.Nothing? value=null
+
+	at org.jetbrains.kotlin.backend.jvm.codegen.FunctionCodegen.generate(FunctionCodegen.kt:47)
+	at org.jetbrains.kotlin.backend.jvm.codegen.FunctionCodegen.generate$default(FunctionCodegen.kt:40)
+	at org.jetbrains.kotlin.backend.jvm.codegen.ClassCodegen.generateMethodNode(ClassCodegen.kt:406)
+	... 45 more
+Caused by: java.lang.IllegalStateException: Null argument in ExpressionCodegen for parameter VALUE_PARAMETER name:serializationConstructorMarker index:11 type:kotlinx.serialization.internal.SerializationConstructorMarker?
+	at org.jetbrains.kotlin.backend.jvm.codegen.ExpressionCodegen.generateConstructorArguments(ExpressionCodegen.kt:770)
+	at org.jetbrains.kotlin.backend.jvm.codegen.ExpressionCodegen.visitDelegatingConstructorCall(ExpressionCodegen.kt:736)
+	at org.jetbrains.kotlin.backend.jvm.codegen.ExpressionCodegen.visitDelegatingConstructorCall(ExpressionCodegen.kt:138)
+	... 55 more
+
+
+> Task :engine-runtime:compileKotlin FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':engine-runtime:compileKotlin'.
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
+   > Internal compiler error. See log for more details
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 27s
+10 actionable tasks: 4 executed, 6 up-to-date
