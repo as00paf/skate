@@ -15,6 +15,13 @@ class UiScriptRunnerTest {
         override fun text(text: String) { frames.last() += "text $text" }
         var consumed = true
         override fun keysConsumed() = consumed
+        var focusedText = true
+        override fun textFocused() = focusedText
+        var origin = UiStep.Point(0f, 0f)
+        override fun appOrigin() = origin
+        var capturing = true
+        val shots = mutableListOf<String>()
+        override fun shot(name: String) = capturing.also { if (it) shots += name }
         val focused = mutableListOf<String>()
         override fun focusWindow(key: String) { focused += key }
         fun all() = frames.flatten()
@@ -261,4 +268,79 @@ class UiScriptRunnerTest {
         r.runToEnd()
         assertEquals(UiScriptRunner.State.DONE, r.state)
     }
+
+    private fun windowAt(x: Float, y: Float, vararg keys: String) = UiItem(
+        keys.map { UiNode.of(it) }, UiNode.of(UiNode.WINDOW), x, y, x + 200f, y + 100f, visible = false,
+    )
+
+    @Test
+    fun ClickAt_CountsPixelsFromTheWindow_OrFromTheEditor() {
+        items = listOf(windowAt(300f, 50f, "window.a"), windowAt(600f, 60f, "window.b"))
+        input.origin = UiStep.Point(1000f, 0f)
+        val r = runner(
+            """
+            {"op":"click","window":"window.b","x":20,"y":30}
+            {"op":"click","x":5,"y":6,"button":"right"}
+            """.trimIndent()
+        )
+        r.runToEnd()
+        assertEquals(
+            listOf("move 620,90", "button 0 down", "button 0 up", "move 1005,6", "button 1 down", "button 1 up"),
+            input.all(),
+        )
+    }
+
+    @Test
+    fun ClickAt_OutsideTheWindow_OrUnderAModal_Fails() {
+        items = listOf(windowAt(300f, 50f, "window.a"))
+        assertEquals(UiScriptRunner.State.FAILED, ended("""{"op":"click","window":"window.a","x":201,"y":5}"""))
+        assertTrue(log.any { it.contains("outside the window, at 300,50 (200x100)") }, log.toString())
+
+        items += UiItem(listOf(UiNode.of("lbl.confirm")), UiNode.of(UiNode.MODAL), 0f, 0f, 0f, 0f)
+        assertEquals(UiScriptRunner.State.FAILED, ended("""{"op":"click","window":"window.a","x":20,"y":5}"""))
+        assertTrue(log.any { it.contains("covered by the open modal") }, log.toString())
+        assertTrue(input.all().isEmpty())
+    }
+
+    @Test
+    fun ModalDrawnByAWindow_IsReachedByEitherName() {
+        val wizard = windowAt(100f, 100f, "window.wizard", "wizard.title")
+        val create = okButton.copy(scope = wizard.scope, node = UiNode.of("btn.create"))
+        items = listOf(
+            UiItem(listOf(UiNode.of("wizard.title")), UiNode.of(UiNode.MODAL), 0f, 0f, 0f, 0f), wizard, create,
+        )
+        assertEquals(UiScriptRunner.State.DONE, ended("""{"op":"click","window":"window.wizard","x":20,"y":5}"""))
+        assertEquals(UiScriptRunner.State.DONE, ended("""{"op":"click","window":"wizard.title","x":20,"y":5}"""))
+        assertEquals(UiScriptRunner.State.DONE, ended("""{"op":"click","path":"window.wizard/btn.create"}"""))
+    }
+
+    @Test
+    fun TypeWithoutAPath_WaitsForAFocusedField_ThenTypesWithoutClicking() {
+        input.focusedText = false
+        val r = runner("""{"op":"type","text":"Demo","enter":false}""")
+        r.frames(3)
+        assertTrue(input.all().isEmpty())
+        input.focusedText = true
+        r.runToEnd()
+        assertEquals(UiScriptRunner.State.DONE, r.state)
+        assertTrue(input.all().none { it.startsWith("button") }, input.all().toString())
+        assertEquals("text Demo", input.all().last())
+
+        input.focusedText = false
+        assertEquals(UiScriptRunner.State.FAILED, ended("""{"op":"type","text":"x","timeout":3}"""))
+        assertTrue(log.any { it.contains("no text field has the focus") }, log.toString())
+    }
+
+    @Test
+    fun Shot_IsTakenByNameAndLogsWhereTheWindowsAre_OrFailsWithNothingToTakeIt() {
+        items = listOf(windowAt(300f, 50f, "window.a"))
+        assertEquals(UiScriptRunner.State.DONE, ended("""{"op":"shot","name":"form"}"""))
+        assertEquals(listOf("form"), input.shots)
+        assertTrue("shot form: window.a at 300,50 (200x100)" in log, log.toString())
+
+        input.capturing = false
+        assertEquals(UiScriptRunner.State.FAILED, ended("""{"op":"shot","name":"form"}"""))
+    }
+
+    private fun ended(text: String): UiScriptRunner.State = runner(text).also { it.runToEnd() }.state
 }

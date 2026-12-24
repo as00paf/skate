@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.ui.skills
 
 import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.assets.save.SaveGame
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.GameObject
@@ -8,6 +9,7 @@ import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.systems.InputSystem
 import com.pafoid.skate.engine.gameplay.skills.SkillService
 import com.pafoid.skate.engine.gameplay.skills.SkillsComponent
+import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.FakeInputBackend
 import com.pafoid.skate.engine.input.InputProvider
 import com.pafoid.skate.engine.input.listeners.GamepadConstants
@@ -91,6 +93,37 @@ class SkillTreeGamepadTest {
         press(GamepadConstants.BUTTON_B)
         assertFalse(tree.isOpen)
         assertFalse(frozen)
+    }
+
+    @Test
+    fun Gamepad_AssignsASkillToASlotThatSurvivesSaveAndLoad() {
+        press(GamepadConstants.BUTTON_LS)
+        press(GamepadConstants.BUTTON_A)
+        press(GamepadConstants.BUTTON_DPAD_DOWN)
+        press(GamepadConstants.BUTTON_A)
+        press(GamepadConstants.BUTTON_DPAD_DOWN)
+        assertEquals(SkillTreeWidget.ASSIGN, focused())
+        press(GamepadConstants.BUTTON_A)
+        assertEquals("Slot:skill.slot1", focused())
+        press(GamepadConstants.BUTTON_B)
+        assertTrue(tree.isOpen, "B leaves the slots first")
+        assertEquals(SkillTreeWidget.ASSIGN, focused())
+
+        press(GamepadConstants.BUTTON_A)
+        press(GamepadConstants.BUTTON_DPAD_RIGHT)
+        assertEquals("Slot:skill.slot2", focused())
+        press(GamepadConstants.BUTTON_A)
+        assertEquals("Skill:dash", focused())
+        press(GamepadConstants.BUTTON_B)
+        assertFalse(tree.isOpen)
+
+        val save = SaveGame().also(skills::write)
+        val loaded = SkillService().apply {
+            define(SKILL_UI_SET)
+            read(save)
+        }
+        val component = hero.getComponent<SkillsComponent>().orFail()
+        assertEquals(mapOf("skill.slot2" to "dash"), component.slotSkills(loaded.progress(HERO)))
     }
 
     @Test

@@ -10,6 +10,8 @@ data class UiNode(val keys: List<String>, val text: String) {
     companion object {
         const val MODAL = "@modal"
 
+        const val WINDOW = "@window"
+
         fun of(key: String?, text: String = key.orEmpty()): UiNode = UiNode(listOfNotNull(key), text)
 
         private fun isIcon(c: Char) = c in '\uE000'..'\uF8FF' || Character.isSurrogate(c)

@@ -11,11 +11,19 @@ import com.pafoid.skate.engine.render.ui.UiDrawList
 import com.pafoid.skate.engine.render.ui.UiFont
 import com.pafoid.skate.engine.render.ui.forEachTextLine
 import org.joml.Vector4f
+import kotlin.math.cos
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 private val FOCUS_DEFAULT_COLOR = Vector4f(1f, 0.8f, 0.2f, 1f)
 private const val PREVIOUS_ARROW = "<"
 private const val NEXT_ARROW = ">"
+
+/** Corners (x, y pairs) around the centre, as parts of the element's size; y goes down. */
+private val FULL_RECT = floatArrayOf(-0.5f, -0.5f, 0.5f, -0.5f, 0.5f, 0.5f, -0.5f, 0.5f)
+
+/** Tip, right end, notch, left end. */
+private val ARROWHEAD = floatArrayOf(0f, -0.5f, 0.4f, 0.5f, 0f, 0.25f, -0.4f, 0.5f)
 private val KEYBOARD_PANEL_COLOR = Vector4f(0.05f, 0.05f, 0.07f, 0.95f)
 private val KEYBOARD_KEY_COLOR = Vector4f(0.2f, 0.2f, 0.25f, 1f)
 private val KEYBOARD_LABEL_COLOR = Vector4f(1f, 1f, 1f, 1f)
@@ -39,6 +47,7 @@ class UiRenderSystem(
     override val phase = SystemPhase.RENDER
 
     private val canvases = query(UICanvasComponent::class)
+    private val corners = FloatArray(8)
 
     /** Whether a visible canvas is drawn now, for a screen that hides the rest of the UI for a while. */
     var draws: (GameObject) -> Boolean = { true }
@@ -51,7 +60,7 @@ class UiRenderSystem(
     fun draw(list: UiDrawList, canvasObjects: List<GameObject>) {
         for (canvasGo in canvasObjects.sortedBy { it.getComponent<UICanvasComponent>()?.sortOrder ?: 0 }) {
             val nodes = UiTree.elements(canvasGo)
-            for (node in nodes) drawNode(list, node)
+            for (node in nodes) drawClipped(list, node)
             for (node in nodes) node.go.getComponent<UITextInputComponent>()?.let { t -> drawKeyboard(list, t, node) }
         }
     }
@@ -66,7 +75,9 @@ class UiRenderSystem(
         val go = n.go
         val o = n.opacity
 
-        go.getComponent<UIImageComponent>()?.let { drawImage(list, it, x, y, w, h, s, o) }
+        go.getComponent<UIImageComponent>()?.let {
+            if (!drawTurned(list, it, n)) drawImage(list, it, x, y, w, h, s, o)
+        }
         go.getComponent<UIProgressBarComponent>()?.let { drawProgress(list, it, x, y, w, h, o) }
         go.getComponent<UISliderComponent>()?.let { drawSlider(list, it, x, y, w, h, o) }
         go.getComponent<UIButtonComponent>()?.let { drawButton(list, it, n, x, y, w, h, s) }
@@ -78,6 +89,16 @@ class UiRenderSystem(
             }
         }
         if (n.element.focused) outline(list, x, y, w, h, 3f * s, focusColorOf(go), o)
+    }
+
+    private fun drawClipped(list: UiDrawList, n: UiNodeRef) {
+        val clip = n.clip ?: return drawNode(list, n)
+        val s = n.canvas.scale
+        val x = (clip.x * s).roundToInt()
+        val y = (clip.y * s).roundToInt()
+        list.pushScissor(x, y, (clip.w * s).roundToInt(), (clip.h * s).roundToInt())
+        drawNode(list, n)
+        list.popScissor()
     }
 
     private fun focusColorOf(go: GameObject): Vector4f = go.getComponent<UIButtonComponent>()?.focusColor ?: FOCUS_DEFAULT_COLOR
@@ -135,9 +156,30 @@ class UiRenderSystem(
 
     private fun expand(text: String): String = actions?.expand(text) ?: text
 
+    private fun textureOf(img: UIImageComponent): Texture? =
+        img.texture ?: img.texturePath?.takeIf { it.isNotBlank() }?.let(textures)?.also { img.texture = it }
+
+    /** Draws the whole image turned as its [UiPlacement] says, without 9-slice; false when it is upright. */
+    private fun drawTurned(list: UiDrawList, img: UIImageComponent, n: UiNodeRef): Boolean {
+        val placement = n.element.placement?.takeIf { it.arrow || it.angle != 0f } ?: return false
+        val r = n.element.rect
+        val s = n.canvas.scale
+        val tex = textureOf(img)
+        val shape = if (placement.arrow && tex == null) ARROWHEAD else FULL_RECT
+        val sin = sin(placement.angle)
+        val cos = cos(placement.angle)
+        for (i in 0..3) {
+            val dx = shape[2 * i] * r.w
+            val dy = shape[2 * i + 1] * r.h
+            corners[2 * i] = (r.centerX + dx * cos - dy * sin) * s
+            corners[2 * i + 1] = (r.centerY + dx * sin + dy * cos) * s
+        }
+        list.drawCorners(corners, img.tint, n.opacity, tex)
+        return true
+    }
+
     private fun drawImage(list: UiDrawList, img: UIImageComponent, x: Float, y: Float, w: Float, h: Float, scale: Float, o: Float) {
-        val path = img.texturePath
-        val tex = img.texture ?: path?.takeIf { it.isNotBlank() }?.let(textures)?.also { img.texture = it }
+        val tex = textureOf(img)
         val c = img.tint
         val sliced = img.sliceLeft > 0 || img.sliceTop > 0 || img.sliceRight > 0 || img.sliceBottom > 0
         if (tex != null && sliced) {

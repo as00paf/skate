@@ -17,6 +17,13 @@ object UiProbe {
                     ImGui.getItemRectMaxX(), ImGui.getItemRectMaxY(), ImGui.isItemVisible(),
                 )
             }
+
+            val IMGUI_WINDOW = ItemRect {
+                val x = ImGui.getWindowPosX()
+                val y = ImGui.getWindowPosY()
+                val right = x + ImGui.getWindowSizeX()
+                UiItem(emptyList(), UiNode.of(null), x, y, right, y + ImGui.getWindowSizeY(), visible = false)
+            }
         }
     }
 
@@ -32,6 +39,8 @@ object UiProbe {
         }
 
     var rect: ItemRect = ItemRect.IMGUI
+
+    var windowRect: ItemRect = ItemRect.IMGUI_WINDOW
 
     var scroller: Runnable = Runnable { ImGui.setScrollHereY(REVEAL_ALIGN) }
 
@@ -98,6 +107,10 @@ object UiProbe {
 
     fun modal(key: String) {
         if (active) drawing += UiItem(listOf(UiNode.of(key)), UiNode.of(UiNode.MODAL), 0f, 0f, 0f, 0f)
+    }
+
+    fun window(key: String) {
+        if (active) drawing += windowRect.read().copy(scope = scopes + UiNode.of(key), node = UiNode.of(UiNode.WINDOW))
     }
 
     fun row(key: String?, label: String) {

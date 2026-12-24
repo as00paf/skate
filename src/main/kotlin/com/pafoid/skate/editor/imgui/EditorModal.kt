@@ -167,7 +167,10 @@ object ModalPopup {
         val open = ImBoolean(true)
         val shown = ImGui.beginPopupModal(title, if (onClose == null) null else open, flags)
         if (onClose != null && !open.get()) onClose()
-        if (shown) UiProbe.modal(title.substringAfter(ImGuiIds.STABLE))
+        if (shown) {
+            UiProbe.modal(title.substringAfter(ImGuiIds.STABLE))
+            UiProbe.window(title.substringAfter(ImGuiIds.STABLE))
+        }
         return shown
     }
 }

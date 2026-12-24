@@ -3971,6 +3971,9 @@ def collect_run_capture(job_dir: Path, spec: dict) -> dict:
             size = size or png_size(f.read_bytes())
         else:
             missing.append(t)
+    timed = {f"shot-{t:g}s.png" for t in spec.get("shots", [])}
+    named = [f for f in job_dir.glob("shot-*.png") if f.name not in timed]
+    shots += [{"file": f.name} for f in sorted(named, key=lambda f: (f.stat().st_mtime, f.name))]
     frame_dir = job_dir / "frames"
     files = sorted(frame_dir.glob("frame-*.jpg")) if frame_dir.is_dir() else []
     data = []
@@ -4322,6 +4325,7 @@ USAGE = """usage: tools/herdr/build.sh <verb> [options]
   run editor --script FILE.jsonl                                         (TLG-132) play an EDT-205 UI script once
       the project opens (copied into the job); the result lists its [editor-script] lines and `script: done N/N`,
       and the job fails unless it finished: e.g. run editor --project P --script docs/testing/EDT-205.jsonl
+      A step {"op":"shot","name":"x"} adds shot-x.png to the result; {job} in a typed text is the job's folder
       --seconds 45
   run game --bin GAME.BIN --input TIMELINE                               (TLG-130) the game plays the input
       timeline (JSON array or JSONL of {"t"|"frame", "action", "value"|"press"|"tap"}) from its first frame

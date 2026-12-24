@@ -20,7 +20,6 @@ import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UIImageComponent
 import com.pafoid.skate.engine.ui.UIMapComponent
 import com.pafoid.skate.engine.ui.UIMapMarkerComponent
-import com.pafoid.skate.templates.FpsArenaTemplate.HALF
 import com.pafoid.skate.templates.FpsArenaTemplate.PLATFORM_HEIGHT
 import org.joml.Vector3f
 import org.joml.Vector4f
@@ -107,7 +106,7 @@ internal class FpsArenaProps(private val assetsPrefix: String) {
         private const val PICKUP_LIFT = 0.4f
         private const val PICKUP_SCALE = 1.4f
         private const val MAP_SIZE = 280f
-        private const val MAP_MARGIN = 0.5f
+        private const val MAP_VIEW = 26f
 
         private class Held(val model: String, val at: Vector3f)
 
@@ -142,11 +141,13 @@ internal class FpsArenaProps(private val assetsPrefix: String) {
         private val MAP_PLAYER = Vector4f(0.2f, 0.9f, 1f, 1f)
 
         fun minimap(): GameObject {
-            val edge = HALF + MAP_MARGIN
             val map = GameObject(MINIMAP)
                 .addComponent(UIElementComponent().placed(0f, 1f, 30f, -30f, MAP_SIZE, MAP_SIZE))
                 .addComponent(UIImageComponent(tint = Vector4f(MAP_FLOOR)))
-                .addComponent(UIMapComponent(-edge, -edge, edge, edge, target = FpsArenaTemplate.PLAYER))
+                .addComponent(
+                    UIMapComponent(follow = true, viewSize = MAP_VIEW, target = FpsArenaTemplate.PLAYER)
+                        .apply { headingUp = true },
+                )
             val floors = setOf(FpsArenaTemplate.FLOOR_NAME, FpsArenaTemplate.PEN)
             FpsArenaTemplate.ARENA.filter { it.name !in floors }.forEach {
                 val area = UIMapMarkerComponent(it.center.x, it.center.z, 2f * it.half.x, 2f * it.half.z)
@@ -155,7 +156,8 @@ internal class FpsArenaProps(private val assetsPrefix: String) {
             FpsArenaTemplate.PICKUPS.forEach {
                 map.addChild(marker("Map_${it.name}", 10f, MAP_PICKUP, UIMapMarkerComponent(it.at.x, it.at.z)))
             }
-            map.addChild(marker("Map_Player", 14f, MAP_PLAYER, UIMapMarkerComponent(tracksTarget = true)))
+            val you = UIMapMarkerComponent(tracksTarget = true).apply { showsFacing = true }
+            map.addChild(marker("Map_Player", 24f, MAP_PLAYER, you))
             return map
         }
 

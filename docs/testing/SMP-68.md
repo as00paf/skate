@@ -20,8 +20,8 @@ minimap shows the arena.
 6. Go to the edge of the green platform (2.5 m), walk into it and press **Space**: you grab the edge and climb up.
 7. Shoot a wooden crate: it shatters after two or three hits, and its larger pieces break again. Shoot a red and yellow
    barrel: it explodes, hurts who stands near (you too) and sets off barrels and crates close to it.
-8. Minimap at the bottom left: the light blue square follows you, the yellow ones are the pickups. North (-Z, behind
-   your start) is up.
+8. Minimap at the bottom left: the light blue arrow is you, the yellow squares are the pickups. The map moves and
+   turns with you, so what is ahead of you is up (GUI-67).
 9. Walk over the shotgun by the west wall and the launcher on the platform: each shows its own gun model.
 10. Switch the language to French: the instructions say `sauter, franchir, s'agripper`.
 

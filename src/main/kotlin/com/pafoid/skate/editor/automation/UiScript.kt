@@ -80,11 +80,13 @@ sealed class UiStep {
     ) : UiStep()
 
     data class Log(val text: String, val error: Boolean, override val line: Int) : UiStep() {
+        val logged: String get() = if (error) "${UiScriptRunner.ERROR_PREFIX} $text" else text
         override val timeout: Int get() = 0
     }
 
     fun describe(): String = when (this) {
         is Click -> "click $path"
+        is UiRawStep -> label
         is Hover -> "hover $path"
         is Type -> "type $path"
         is Drag -> "drag $path"
@@ -105,7 +107,7 @@ data class UiScript(val steps: List<UiStep>) {
 
         private val COMMON = setOf("op", "timeout")
         private val KEYS = mapOf(
-            "click" to setOf("path", "button", "double", "x", "y", "mods"),
+            "click" to setOf("path", "window", "button", "double", "x", "y", "mods"),
             "hover" to setOf("path", "x", "y"),
             "tab" to setOf("window"),
             "type" to setOf("path", "text", "enter"),
@@ -114,12 +116,17 @@ data class UiScript(val steps: List<UiStep>) {
             "wait" to setOf("frames", "seconds", "path"),
             "expect" to setOf("path", "text", "visible"),
             "log" to setOf("text", "error"),
+            "shot" to setOf("name"),
         )
 
         fun parse(text: String): UiScript {
             val steps = text.trimStart('\uFEFF').lines().mapIndexedNotNull { i, raw ->
                 val line = raw.trim()
                 if (line.isEmpty() || line.startsWith("//")) null else step(line, i + 1)
+            }
+            val names = HashSet<String>()
+            steps.filterIsInstance<UiRawStep.Shot>().firstOrNull { !names.add(it.name) }?.let {
+                throw UiScriptException("line ${it.line}: another shot is already named '${it.name}'")
             }
             return UiScript(steps)
         }
@@ -131,7 +138,7 @@ data class UiScript(val steps: List<UiStep>) {
             (fields.keys - COMMON - allowed).firstOrNull()?.let {
                 fields.fail("unknown key '$it' for '$op' (expected ${(COMMON + allowed).joinToString()})")
             }
-            return StepBuilder.build(op, fields)
+            return RawStepBuilder.build(op, fields) ?: StepBuilder.build(op, fields)
         }
 
         private fun parseObject(text: String, line: Int): JsonObject {
@@ -176,6 +183,38 @@ private class Fields(private val obj: JsonObject, val line: Int) {
     fun path(): UiPath = optionalPath() ?: fail("missing 'path'")
 }
 
+private object RawStepBuilder {
+    private val SHOT_NAME = Regex("[A-Za-z][A-Za-z0-9_-]*")
+
+    fun build(op: String, f: Fields): UiRawStep? = when {
+        op == "shot" -> shot(f)
+        op == "click" && f.optionalPath() == null -> clickAt(f)
+        op == "click" && f.string("window") != null -> f.fail("'click' takes 'path' or 'window', not both")
+        op == "type" && f.optionalPath() == null -> type(f)
+        else -> null
+    }
+
+    private fun clickAt(f: Fields): UiRawStep.ClickAt {
+        val x = f.float("x")
+        val y = f.float("y")
+        if (x == null || y == null) f.fail("missing 'path', or 'x' and 'y' in pixels")
+        val button = StepBuilder.button(f)
+        val double = f.bool("double") ?: false
+        return UiRawStep.ClickAt(f.string("window"), x, y, button, double, f.timeout, f.line, StepBuilder.mods(f))
+    }
+
+    private fun type(f: Fields): UiRawStep.TypeFocused {
+        val text = f.string("text") ?: f.fail("missing 'text'")
+        return UiRawStep.TypeFocused(text, f.bool("enter") ?: true, f.timeout, f.line)
+    }
+
+    private fun shot(f: Fields): UiRawStep.Shot {
+        val name = f.string("name") ?: f.fail("missing 'name'")
+        if (!SHOT_NAME.matches(name)) f.fail("'name' is a letter, then letters, digits, '-' or '_', not '$name'")
+        return UiRawStep.Shot(name, f.line)
+    }
+}
+
 private object StepBuilder {
     fun build(op: String, f: Fields): UiStep = when (op) {
         "click" -> UiStep.Click(f.path(), button(f), f.bool("double") ?: false, f.timeout, f.line, point(f), mods(f))
@@ -204,7 +243,7 @@ private object StepBuilder {
         return UiStep.Point(x ?: 0.5f, y ?: 0.5f)
     }
 
-    private fun mods(f: Fields): UiKeys.Modifiers {
+    fun mods(f: Fields): UiKeys.Modifiers {
         val text = f.string("mods") ?: return UiKeys.Modifiers.NONE
         return runCatching { UiKeys.parseModifiers(text) }.getOrElse { f.fail(it.message ?: "bad 'mods'") }
     }
@@ -214,7 +253,7 @@ private object StepBuilder {
         return UiStep.Log(text, f.bool("error") ?: false, f.line)
     }
 
-    private fun button(f: Fields): UiStep.Button = when (val b = f.string("button") ?: "left") {
+    fun button(f: Fields): UiStep.Button = when (val b = f.string("button") ?: "left") {
         "left" -> UiStep.Button.LEFT
         "right" -> UiStep.Button.RIGHT
         else -> f.fail("'button' must be 'left' or 'right', not '$b'")
