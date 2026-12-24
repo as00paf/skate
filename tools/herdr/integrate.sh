@@ -95,8 +95,8 @@ done
 
 status=0
 if [[ "${FULL:-0}" != 1 || "${SKIP_TESTS:-0}" == 1 ]]; then
-  echo "no tests run (FULL=1 runs build.sh full): run build.sh gpu --affected master (the round's GPU classes and a" \
-    "smoke set; the whole build.sh gpu once a day) and the architecture guards," \
+  echo "no tests run (FULL=1 runs build.sh full): run build.sh gpu --affected master (a quick set, plus the full" \
+    "showcase comparison on drawing changes, or when it says DUE TODAY) and the architecture guards," \
     "and wait for green CI"
 else
   # The builder runs the suite from the integration worktree (requester skate-integrator, high priority). The client
