@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.commands
 import com.pafoid.skate.editor.commands.project.CreateFileCommand
 import com.pafoid.skate.engine.core.LoggerService
 import io.mockk.mockk
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
@@ -60,6 +61,21 @@ class CreateFileCommandTest {
         assertTrue(directory.exists())
         assertTrue(childFile.exists())
         tempDir.deleteRecursively()
+    }
+
+    @Test
+    fun `undo keeps a file written since, and redo accepts it`() {
+        val file = Files.createTempDirectory("create-file-command-edited").toFile().resolve("Mover.lua")
+        val command = CreateFileCommand(file.absolutePath, false, mockk(relaxed = true))
+        command.execute()
+        file.writeText("saved since")
+
+        command.undo()
+        command.execute()
+
+        assertTrue(command.wasSuccessful())
+        assertEquals("saved since", file.readText())
+        file.parentFile.deleteRecursively()
     }
 
     @Test

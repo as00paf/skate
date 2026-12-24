@@ -57,13 +57,12 @@ class ScriptEditorFilesTest {
     fun resetEditorViews() = EditorViews.reset()
 
     @Test
-    fun Write_SavesTheFile_AsOneUndoStep_AndAnnouncesIt() {
+    fun Write_SavesTheFile_AndAnnouncesIt() {
         val file = File(dir, "a.kts")
 
         assertTrue(window().write(file, "val x = 1"))
 
         assertEquals("val x = 1", file.readText())
-        assertEquals(1, undo.getUndoCount())
         assertEquals(listOf(ScriptSaved(file, "val x = 1")), saved, "the VCS status refreshes on it")
     }
 
@@ -89,6 +88,19 @@ class ScriptEditorFilesTest {
     }
 
     @Test
+    fun Undo_AfterASave_LeavesTheFileAndTheTabAsSaved() {
+        window()
+        val file = openAndEdit("a.lua")
+        registry.saveAll()
+
+        undo.undo()
+
+        assertEquals("new", file.readText())
+        assertEquals("new", tabs.find(file)?.text)
+        assertFalse(registry.hasUnsaved)
+    }
+
+    @Test
     fun UnsavedText_Discarded_ClosesItsTab_AndLeavesTheFile() {
         window()
         val file = openAndEdit("a.lua")
@@ -106,7 +118,6 @@ class ScriptEditorFilesTest {
 
         val file = File(dir, requireNotNull(ScriptTemplates.fileName("Spin")))
         assertEquals(ScriptTemplates.template(), file.readText())
-        assertEquals(1, undo.getUndoCount())
         assertEquals(listOf(ScriptEditorWindow.NAME), shown)
         assertTrue(errors.isEmpty())
     }

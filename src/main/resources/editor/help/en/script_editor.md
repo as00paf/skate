@@ -18,6 +18,8 @@ Below the text is the error list. **Compile** errors are mistakes found before t
 6. Use **Ctrl+F** to find text, **Ctrl+H** to replace it and **Ctrl+G** to go to a line.
 7. Closing a tab with unsaved changes asks first. **Discard Changes** drops them.
 
+**Edit > Undo** does not change saved scripts. To take back typing, press **Ctrl+Z** in the text.
+
 To make a script run, add a **Script** component to an object in [Properties](properties.md) and choose the script.
 
 ## Game code files

@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.scripting
 
-import com.pafoid.skate.editor.commands.project.SaveScriptCommand
 import com.pafoid.skate.engine.scripting.host.ScriptError
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -8,7 +7,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
-import java.nio.file.Files
 
 class ScriptEditorLogicTest {
     private fun kinds(line: String) = ScriptSyntax.tokenize(line)[0].map { line.substring(it.start, it.end) to it.kind }
@@ -67,24 +65,5 @@ class ScriptEditorLogicTest {
         assertTrue(doc.matchesPath("Assets/Scripts/a.kts"))
         assertTrue(doc.matchesPath("/proj/Assets/Scripts/a.kts"))
         assertFalse(doc.matchesPath("Assets/Scripts/b.kts"))
-    }
-
-    @Test
-    fun SaveScriptCommand_WritesAndUndoes() {
-        val dir = Files.createTempDirectory("scripts").toFile()
-        try {
-            val file = File(dir, "Assets/new.kts")
-            val create = SaveScriptCommand(file, "v1")
-            create.execute()
-            assertEquals("v1", file.readText())
-            val edit = SaveScriptCommand(file, "v2")
-            edit.execute()
-            edit.undo()
-            assertEquals("v1", file.readText())
-            create.undo()
-            assertFalse(file.exists())
-        } finally {
-            dir.deleteRecursively()
-        }
     }
 }

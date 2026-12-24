@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.commands.project
 
+import com.pafoid.skate.editor.commands.CommandCategory
 import com.pafoid.skate.editor.commands.ReportsFailure
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.meta.AssetMeta
@@ -57,7 +58,10 @@ private fun refuse(message: String): Nothing = throw Refused(message)
 
 class SaveConfigFileCommand(file: File, text: String) : WriteTextFileCommand(file, "error.save_config.title", text = { text })
 
-class SaveScriptCommand(file: File, text: String) : WriteTextFileCommand(file, "error.save_script.title", text = { text })
+class SaveScriptCommand(file: File, text: String) :
+    WriteTextFileCommand(file, "error.save_script.title", text = { text }) {
+    override fun getCategory(): CommandCategory = CommandCategory.EXECUTE_ONLY
+}
 
 class SaveMaterialFileCommand(file: File, text: String, reload: () -> Unit) :
     WriteTextFileCommand(file, "error.save_material.title", afterChange = reload, text = { text })

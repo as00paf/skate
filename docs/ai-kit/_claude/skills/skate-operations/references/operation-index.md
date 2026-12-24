@@ -169,7 +169,7 @@
 | `scene.save` | file | skate-scenes | Writes one open scene (or prefab) to its file |
 | `scene.saveAs` | file | skate-scenes | Writes an open scene to another .scene file and renames the scene after it; a file in the scenes folder joins the project's scene list; test flags it as a test scene, which exports leave out |
 | `script.editProperties` | edit | skate-scripting | A Script component's parameters (the whole set; values are strings) |
-| `script.save` | edit | skate-scripting | Writes a script file (creates it and its folders when missing) |
+| `script.save` | file | skate-scripting | Writes a script file (creates it and its folders when missing) |
 | `script.setPath` | edit | skate-scripting | The script file a Script component runs |
 | `shop.define` | edit | skate-scenes | Replaces the game's shops with a whole set ({"shops": [...]}, as the .shops file holds it) and writes the file; refused when invalid; one undo step |
 | `shop.list` | query | skate-scenes | The game's shops with their entries: item, price, stock left and sell-back share |

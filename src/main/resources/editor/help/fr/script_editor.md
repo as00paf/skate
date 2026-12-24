@@ -18,6 +18,8 @@ Sous le texte se trouve la liste des erreurs. Les erreurs de **Compilation** son
 6. Utilisez **Ctrl+F** pour chercher du texte, **Ctrl+H** pour le remplacer et **Ctrl+G** pour aller à une ligne.
 7. Fermer un onglet qui a des changements non enregistrés demande confirmation. **Abandonner les modifications** les jette.
 
+**Éditer > Annuler** ne modifie pas les scripts enregistrés. Pour annuler une frappe, appuyez sur **Ctrl+Z** dans le texte.
+
 Pour qu'un script tourne, ajoutez un composant **Script** à un objet dans [Propriétés](properties.md) et choisissez le script.
 
 ## Fichiers du code du jeu
