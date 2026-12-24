@@ -49,6 +49,8 @@ USAGE = """usage: tools/herdr/land.sh <commit> [--fix]     land this commit of y
   land.sh wait <id> [--wait-max S]        wait for a landing that still runs (exit 75)
   land.sh status [--json]                 the stop, running landings, and what is on landing and not on master
   land.sh stop "<reason>" | resume        block landings while a batch is red; allow them again (lead, integrator)
+  land.sh revert <merge>                  take one landing off again, by its merge commit in status (lead, integrator)
+  land.sh master                          take over what master has and landing lacks, e.g. a merged batch
   land.sh start                           create the branch landing from master, and its worktree (lead, once)
 options: --fix lands although the stop is set: only for the fix of the red batch, when the lead says so
          --wait-max SECONDS (default 540; then exit 75, the landing goes on: land.sh wait <id>)
@@ -63,6 +65,7 @@ SELF_ENV = "SKATE_LAND_TOOLS"  # set once landing's own copy of the tools runs
 KEEP_S = 7 * 24 * 3600
 MAX_TESTS = 40   # test files per landing: the rest is CI's, and Windows caps the length of Gradle's command line
 COMMON_NAME = 8  # a name more test classes than this mention says nothing: only the tests named after it count
+TRACKER = (".issues/", "docs/backlog-archive.md")  # no build or guard reads these
 TASK_ID = re.compile(r"\b[A-Z][A-Z0-9]*-\d+[a-z]?\b")
 
 # Docs a test rewrites when they are stale: {path or folder/: (that test class, whether the whole file is generated)}
@@ -116,8 +119,8 @@ class Repo:
             raise Refused(EXIT_INFRA, f"git {args[0]} failed: {(r.stderr or r.stdout).strip() or r.returncode}")
         return r.stdout
 
-    def commit(self, rev: str) -> str:
-        return self.git("rev-parse", "--verify", "--quiet", "--end-of-options", f"{rev}^{{commit}}", ok=(0, 1, 128)).strip()
+    def commit(self, rev: str, at: Path | None = None) -> str:
+        return self.git("rev-parse", "--verify", "--quiet", "--end-of-options", f"{rev}^{{commit}}", at=at, ok=(0, 1, 128)).strip()
 
     def tip(self) -> str:
         return self.commit(REF)
@@ -188,10 +191,10 @@ def stopped(repo: Repo, fix: bool = False) -> str:
     return f"landings are stopped{' since ' + clock(stop['at']) if 'at' in stop else ''}: {stop.get('reason') or 'no reason given'}"
 
 
-def use_landing_tools(repo: Repo, argv: list[str]) -> None:
-    """Replaces this process by the copy of land.py that landing's tip holds, when it has one."""
+def use_landing_tools(repo: Repo, argv: list[str], script: str = "land.py") -> None:
+    """Replaces this process by the copy of [script] that landing's tip holds, when it has one."""
     tree = repo.git("rev-parse", "--verify", "--quiet", f"{REF}:tools/herdr", ok=(0, 1, 128)).strip()
-    if os.environ.get(SELF_ENV) or not tree or not repo.git("ls-tree", tree, "land.py").strip():
+    if os.environ.get(SELF_ENV) or not tree or not repo.git("ls-tree", tree, script).strip():
         return
     tools = repo.state / "tools" / tree
     if not tools.is_dir():
@@ -207,7 +210,7 @@ def use_landing_tools(repo: Repo, argv: list[str]) -> None:
         shutil.rmtree(tmp, ignore_errors=True)
     os.utime(tools)
     os.environ[SELF_ENV] = tree
-    os.execv(sys.executable, [sys.executable, "-B", str(tools / "land.py"), *argv])
+    os.execv(sys.executable, [sys.executable, "-B", str(tools / script), *argv])
 
 
 # ------------------------------------------------------------------------------------------------- what to check
@@ -322,10 +325,12 @@ class Landing:
 
     def build(self, *args: str) -> int:
         print(f"== build.sh {' '.join(args)}", flush=True)
+        began = time.monotonic()
         code, job = self.client(*args)
         while code == EXIT_RUNNING and job:
             code, _ = self.client("wait", job)
         self.current(job="")
+        print(f"   {time.monotonic() - began:.0f} s", flush=True)
         return code
 
     def must_pass(self, what: str, *args: str) -> None:
@@ -337,20 +342,23 @@ class Landing:
             raise Refused(code if code in (EXIT_DOWN, EXIT_INFRA) else EXIT_INFRA,
                           f"{what} could not run (build.sh exit {code}): not your code; land the same commit again later")
 
-    def merge(self, ours: str, theirs: str, message: str) -> tuple[str, set[str], list[str]]:
-        """(the merge commit, the generated docs to regenerate, the conflicted paths). No worktree or branch changes."""
+    def merge(self, ours: str, theirs: str, message: str, undo: str = "") -> tuple[str, set[str], list[str]]:
+        """(the merge commit, the generated docs to regenerate, the conflicted paths). No worktree or branch changes.
+        [undo]: revert that merge instead, [theirs] being its first parent; the commit then has the one parent [ours]."""
         repo = self.repo
-        out = repo.git("merge-tree", "--write-tree", "--name-only", "--no-messages", "-z", ours, theirs, ok=(0, 1))
+        out = repo.git("merge-tree", "--write-tree", "--name-only", "--no-messages", "-z",
+                       *([f"--merge-base={undo}"] if undo else []), ours, theirs, ok=(0, 1))
         tree, *conflicts = dict.fromkeys(f for f in out.split("\0") if f)
         real = [p for p in conflicts if not (generated_by(p) and GENERATED[generated_by(p)][1])]
         if real:
             return "", set(), real
-        base = repo.git("merge-base", ours, theirs, ok=(0, 1)).split()
+        base = [undo] if undo else repo.git("merge-base", ours, theirs, ok=(0, 1)).split()
         sides = [{generated_by(p) for p in repo.changed(base[0], side)} if base else set() for side in (ours, theirs)]
         stale = {g for g in sides[0] & sides[1] if g} | {generated_by(p) for p in conflicts}
         if conflicts:
             tree = self.take(tree, theirs, sorted({generated_by(p) for p in conflicts}))
-        return repo.git("commit-tree", tree, "-p", ours, "-p", theirs, "-F", "-", stdin=message).strip(), stale, []
+        parents = [ours] if undo else [ours, theirs]
+        return repo.git("commit-tree", tree, *(a for p in parents for a in ("-p", p)), "-F", "-", stdin=message).strip(), stale, []
 
     def take(self, tree: str, side: str, docs: list[str]) -> str:
         """[tree] with the generated [docs] as [side] has them: any whole version will do, their tests rewrite them."""
@@ -400,7 +408,8 @@ class Landing:
                           f"Landed-From: {branch}", f"Landed-Commit: {sha}", *(f"Landed-Task: {t}" for t in tasks)]) + "\n"
 
     def land(self) -> str:
-        """Lands the commit and says what landing holds now. Raises Refused otherwise, with landing unchanged."""
+        """Lands the commit (or takes master over, or reverts a landing) and says what landing holds now. Raises Refused
+        otherwise, with landing unchanged."""
         repo, sha, fix = self.repo, self.run["sha"], self.run["fix"]
         if stopped(repo, fix):
             raise Refused(EXIT_STOPPED, stopped(repo))
@@ -409,24 +418,59 @@ class Landing:
         tip = repo.tip()
         if not tip:
             raise Refused(EXIT_USAGE, f"there is no branch {BRANCH}")
-        if repo.contains(tip, sha):
+        kind = self.run["kind"]
+        if kind != "revert" and repo.contains(tip, sha):
             return f"{sha[:9]} is already on {BRANCH} ({tip[:9]})"
-        ours = tip
+        merged, stale = {"work": self.merge_work, "master": self.merge_master, "revert": self.merge_revert}[kind](tip, sha)
+        changed = repo.changed(tip, merged)
+        if kind == "master" and all(p.startswith(TRACKER) for p in changed):
+            print(f"{len(changed)} path(s) changed, all of the task tracker: nothing to check")
+        else:
+            merged = self.check(tip, merged, stale)
+        if stopped(repo, fix):
+            raise Refused(EXIT_STOPPED, f"{stopped(repo)} (set while your green landing ran; land the same commit again later)")
+        if REF in repo.worktrees().values():
+            raise Refused(EXIT_INFRA, f"the branch {BRANCH} was checked out in a worktree meanwhile: it must be checked out nowhere")
+        repo.git("update-ref", "-m", f"land: {kind} {sha[:9]} from {self.run['branch']}", REF, merged, tip, lock=self.lock)
+        return f"{sha[:9]} is {'off' if kind == 'revert' else 'on'} {BRANCH} ({merged[:9]})"
+
+    def merge_work(self, tip: str, sha: str) -> tuple[str, set[str]]:
+        """(the merge of an agent's commit into [tip], on top of what master has; the generated docs to regenerate)"""
+        repo, ours = self.repo, tip
         master = repo.commit(MASTER)
         if master and not repo.contains(tip, master) and not repo.contains(sha, master):
-            print(f"taking {MASTER} over ({master[:9]}): {len(repo.changed(repo.git('merge-base', tip, master).strip(), master))} path(s)")
-            if repo.contains(master, tip):
-                ours = master
-            else:
-                ours, _, conflicts = self.merge(tip, master, f"Merge {MASTER} into {BRANCH}\n")
-                if conflicts:
-                    raise Refused(EXIT_INFRA, f"{MASTER} conflicts with {BRANCH} in {', '.join(conflicts)}: not your commit. "
-                                              f"BLOCKED for the lead: an agent merges {BRANCH} and {MASTER} on its branch, "
-                                              "resolves, and lands that")
+            ours, _ = self.merge_master(tip, master)
         merged, stale, conflicts = self.merge(ours, sha, self.message(tip))
         if conflicts:
             raise Refused(EXIT_RED, "conflict with work that landed before yours, in:\n" + "\n".join(f"  {p}" for p in conflicts)
                           + f"\nIn your worktree: git merge {BRANCH}, resolve, run build.sh check, commit, land the new commit")
+        return merged, stale
+
+    def merge_master(self, tip: str, master: str) -> tuple[str, set[str]]:
+        repo = self.repo
+        print(f"taking {MASTER} over ({master[:9]})")
+        if repo.contains(master, tip):
+            return master, set()
+        merged, stale, conflicts = self.merge(tip, master, f"Merge {MASTER} into {BRANCH}\n")
+        if conflicts:
+            raise Refused(EXIT_INFRA, f"{MASTER} conflicts with {BRANCH} in {', '.join(conflicts)}: no agent's commit is at "
+                                      f"fault. BLOCKED for the lead: an agent merges {BRANCH} and {MASTER} on its branch, "
+                                      "resolves, and lands that")
+        return merged, stale
+
+    def merge_revert(self, tip: str, landing: str) -> tuple[str, set[str]]:
+        repo = self.repo
+        subject = repo.git("log", "-1", "--format=%s", landing).strip()
+        merged, stale, conflicts = self.merge(tip, f"{landing}^1", f'Revert "{subject}"\n\nThis reverts commit {landing}.\n\n'
+                                              f"Reverted-Landing: {landing}\n", undo=landing)
+        if conflicts:
+            raise Refused(EXIT_RED, f"later work on {BRANCH} builds on {landing[:9]}; it cannot be reverted alone. Conflicts in:\n"
+                          + "\n".join(f"  {p}" for p in conflicts) + "\nRevert the later landing first, or have its owner fix it")
+        return repo.commit(merged), stale
+
+    def check(self, tip: str, merged: str, stale: set[str]) -> str:
+        """Checks [merged] in the landing worktree; the commit to land, which holds the regenerated docs too."""
+        repo = self.repo
         repo.ready_worktree(merged, self.lock)
         changed = repo.changed(tip, merged)
         if any(CODE.search(p) for p in changed):
@@ -441,16 +485,12 @@ class Landing:
         tests, more = affected_tests(repo, changed)
         print(f"{len(changed)} path(s) changed, {len(tests)} affected test class(es)" + (f"; {more} more test file(s) left to CI" if more else ""))
         self.must_pass("the check", "check", "--no-fix", *(a for t in tests for a in ("--tests", t)))
-        if stopped(repo, fix):
-            raise Refused(EXIT_STOPPED, f"{stopped(repo)} (set while your green landing ran; land the same commit again later)")
-        if REF in repo.worktrees().values():
-            raise Refused(EXIT_INFRA, f"the branch {BRANCH} was checked out in a worktree meanwhile: it must be checked out nowhere")
-        repo.git("update-ref", "-m", f"land: {sha[:9]} from {self.run['branch']}", REF, merged, tip, lock=self.lock)
-        return f"{sha[:9]} is on {BRANCH} ({merged[:9]})"
+        return merged
 
 
 def run_landing(repo: Repo, run_id: str) -> int:
     """The background process of one landing."""
+    sys.stdout.reconfigure(line_buffering=True)
     folder = repo.state / "runs" / run_id
     run = read_json(folder / "run.json")
     with open(repo.state / "lock", "a") as lock:
@@ -499,11 +539,12 @@ def wait(repo: Repo, run_id: str, wait_max: float) -> int:
             if result:
                 return result["exit"]
             if not running:
-                sha = read_json(folder / "run.json").get("sha", "")
-                if repo.contains(REF, sha):
+                run = read_json(folder / "run.json")
+                sha = run["sha"]
+                if run["kind"] != "revert" and repo.contains(REF, sha):
                     print(f"LANDED: {sha[:9]} is on {BRANCH} (land.sh ended before it could say so)")
                     return EXIT_OK
-                print(f"NOT LANDED, {BRANCH} is unchanged: land.sh ended halfway. Land the same commit again")
+                print(f"NOT LANDED, {BRANCH} is unchanged: land.sh ended halfway. Run the same command again")
                 return EXIT_INFRA
             if time.monotonic() >= deadline:
                 print(f"still running: tools/herdr/land.sh wait {run_id}")
@@ -522,27 +563,64 @@ def branch_of(repo: Repo, sha: str) -> str:
     raise Refused(EXIT_USAGE, f"{sha[:9]} is on no agents/<domain> branch: commit it there first")
 
 
-def submit(repo: Repo, rev: str, fix: bool, wait_max: float) -> int:
+def need_landing(repo: Repo) -> None:
     if not repo.tip():
         raise Refused(EXIT_USAGE, f"there is no branch {BRANCH} yet: the lead creates it with land.sh start")
-    sha = repo.commit(rev)
+
+
+def submit(repo: Repo, rev: str, fix: bool, wait_max: float) -> int:
+    """land.sh <commit>"""
+    need_landing(repo)
+    sha = repo.commit(rev, at=repo.cwd)  # HEAD is the caller's, not the main checkout's
     if not sha:
         raise Refused(EXIT_USAGE, f"'{rev}' is not a commit")
     if repo.contains(REF, sha):
+        undone = next((w for w in landed(repo) if w["sha"] == sha and w["reverted"]), None)
+        if undone:
+            raise Refused(EXIT_USAGE, f"{sha[:9]} landed and was reverted by {undone['reverted'][:9]}. To land it again: git merge "
+                                      f"{BRANCH}, git revert {undone['reverted'][:9]} (this brings your work back), fix it, "
+                                      "commit, land the new commit")
         print(f"{sha[:9]} is already on {BRANCH}")
         return EXIT_OK
     branch = branch_of(repo, sha)
     if stopped(repo, fix):
         raise Refused(EXIT_STOPPED, stopped(repo))
+    return launch(repo, "work", sha, branch, fix, wait_max)
+
+
+def submit_revert(repo: Repo, rev: str, wait_max: float) -> int:
+    """land.sh revert <merge>; the stop does not hold it: a revert is how a red batch turns green."""
+    need_landing(repo)
+    sha = repo.commit(rev)
+    work = next((w for w in landed(repo) if sha and sha in (w["commit"], w["sha"])), None)
+    if not work or work["reverted"]:
+        raise Refused(EXIT_USAGE, f"'{rev}' is not a landing that land.sh status lists" + (" as still in" if work else ""))
+    return launch(repo, "revert", work["commit"], work["branch"], True, wait_max)
+
+
+def submit_master(repo: Repo, wait_max: float) -> int:
+    """land.sh master: the newest of the local master and origin's (as last fetched)."""
+    need_landing(repo)
+    local, remote = repo.commit(MASTER), repo.commit(f"refs/remotes/origin/{MASTER}")
+    sha = local if not remote or (local and repo.contains(local, remote)) else remote
+    if repo.contains(REF, sha):
+        print(f"{BRANCH} already holds {MASTER} ({sha[:9]})")
+        return EXIT_OK
+    return launch(repo, "master", sha, MASTER, True, wait_max)
+
+
+def launch(repo: Repo, kind: str, sha: str, branch: str, fix: bool, wait_max: float) -> int:
+    """Starts a landing in the background and waits for it."""
     clear_old(repo)
     run_id = f"{time.strftime('%m%d-%H%M%S')}-{branch.rsplit('/', 1)[-1]}-{secrets.token_hex(2)}"
     folder = repo.state / "runs" / run_id
-    write_json(folder / "run.json", {"id": run_id, "sha": sha, "branch": branch, "fix": fix, "at": time.time()})
+    write_json(folder / "run.json", {"id": run_id, "kind": kind, "sha": sha, "branch": branch, "fix": fix, "at": time.time()})
     with open(folder / "alive", "w") as held, open(folder / "log", "w") as log:
         fcntl.flock(held, fcntl.LOCK_EX)
-        subprocess.Popen([sys.executable, "-B", __file__, "run", run_id], cwd=repo.main, stdin=subprocess.DEVNULL,
-                         stdout=log, stderr=log, start_new_session=True, pass_fds=(held.fileno(),))
-    print(f"landing {run_id}: {sha[:9]} of {branch}", flush=True)
+        subprocess.Popen([sys.executable, "-B", str(Path(__file__).resolve()), "run", run_id], cwd=repo.main,
+                         stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True, pass_fds=(held.fileno(),))
+    what = {"work": f"{sha[:9]} of {branch}", "revert": f"revert of {sha[:9]}", "master": f"{MASTER} {sha[:9]}"}[kind]
+    print(f"landing {run_id}: {what}", flush=True)
     return wait(repo, run_id, wait_max)
 
 
@@ -553,22 +631,25 @@ def clear_old(repo: Repo) -> None:
                 shutil.rmtree(folder, ignore_errors=True)
 
 
-def landed(repo: Repo) -> list[dict]:
-    """The landings on landing and not on master (local or origin's), oldest first."""
+def landed(repo: Repo, tip: str = REF) -> list[dict]:
+    """The landings on [tip] and not on master (local or origin's), oldest first. "reverted": the commit that took one
+    off again, or empty."""
     known = [f"^{r}" for r in (f"refs/heads/{MASTER}", f"refs/remotes/origin/{MASTER}") if repo.commit(r)]
     fields = ["%H", "%ct", "%b", *(f"%(trailers:key={k},valueonly,separator=%x20)" for k in
-                                   ("Landed-From", "Landed-Commit", "Landed-Task"))]
-    out = repo.git("log", "--merges", "--reverse", "--topo-order", "-z", "--format=" + "%x1f".join(fields), REF, *known)
-    steps = set(repo.git("ls-tree", "--name-only", REF, "docs/testing/").split())
-    found = []
+                                   ("Landed-From", "Landed-Commit", "Landed-Task", "Reverted-Landing"))]
+    out = repo.git("log", "--reverse", "--topo-order", "-z", "--format=" + "%x1f".join(fields), tip, *known)
+    steps = set(repo.git("ls-tree", "--name-only", tip, "docs/testing/").split())
+    found: dict[str, dict] = {}
     for entry in filter(None, out.split("\0")):
-        commit, at, body, branch, sha, tasks = entry.split("\x1f")
+        commit, at, body, branch, sha, tasks, undone = entry.split("\x1f")
+        if undone.strip() in found:
+            found[undone.strip()]["reverted"] = commit
         if sha.strip():
             ids = tasks.split()
-            found.append({"commit": commit, "at": int(at), "branch": branch.strip(), "sha": sha.strip(), "tasks": ids,
-                          "subjects": [s[2:] for s in body.splitlines() if s.startswith("- ")],
-                          "testing": [p for p in (f"docs/testing/{t}.md" for t in ids) if p in steps]})
-    return found
+            found[commit] = {"commit": commit, "at": int(at), "branch": branch.strip(), "sha": sha.strip(), "tasks": ids,
+                             "subjects": [s[2:] for s in body.splitlines() if s.startswith("- ")],
+                             "testing": [p for p in (f"docs/testing/{t}.md" for t in ids) if p in steps], "reverted": ""}
+    return list(found.values())
 
 
 def status(repo: Repo, as_json: bool) -> int:
@@ -592,7 +673,8 @@ def status(repo: Repo, as_json: bool) -> int:
         print(f"  {r['state']}: {r['id']} ({r['sha'][:9]} of {r['branch']}, since {clock(r['at'])})")
     print(f"{len(works)} landing(s) not on {MASTER}:" if works else f"nothing on {BRANCH} that is not on {MASTER}")
     for w in works:
-        print(f"  {w['commit'][:9]} {clock(w['at'])} {', '.join(w['tasks']) or 'no task ID'} from {w['branch']} ({w['sha'][:9]})")
+        print(f"  {w['commit'][:9]} {clock(w['at'])} {', '.join(w['tasks']) or 'no task ID'} from {w['branch']} ({w['sha'][:9]})"
+              + (f", reverted by {w['reverted'][:9]}" if w["reverted"] else ""))
     return EXIT_OK
 
 
@@ -635,6 +717,10 @@ def main(argv: list[str]) -> int:
             return wait(repo, run_id, wait_max)
         case ["status"] | ["status", "--json"]:
             return status(repo, len(words) == 2)
+        case ["revert", merge]:
+            return submit_revert(repo, merge, wait_max)
+        case ["master"]:
+            return submit_master(repo, wait_max)
         case ["start"]:
             return start(repo)
         case ["stop", reason] if reason.strip():
@@ -645,7 +731,7 @@ def main(argv: list[str]) -> int:
             (repo.state / "stop.json").unlink(missing_ok=True)
             print("landings are open")
             return EXIT_OK
-        case [rev] | [rev, "--fix"] | ["--fix", rev] if not rev.startswith("-") and rev != "stop":
+        case [rev] | [rev, "--fix"] | ["--fix", rev] if not rev.startswith("-") and rev not in ("stop", "revert", "wait", "run"):
             return submit(repo, rev, "--fix" in words, wait_max)
     print(USAGE)
     return EXIT_USAGE
