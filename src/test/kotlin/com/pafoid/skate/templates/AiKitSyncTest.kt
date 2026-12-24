@@ -17,7 +17,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.test.fail
 
-/** The AI kit must not drift from the engine: every hand-written name resolves, every generated table is current. */
 class AiKitSyncTest {
     private fun skill(name: String): AiSkill? = AiKitManifest.skills.firstOrNull { it.name == name }
 

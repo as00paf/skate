@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.render.rhi.GraphicsBackend
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import java.io.File
@@ -98,7 +99,7 @@ class ProjectCreatorTest {
         assertEquals("mine", File(dir, "Game/notes.txt").readText())
         val again = creator().create("Game", dir, NewProjectSettings(EmptyTemplate.ID, copyEngineDefaults = false), prefabs)
         assertTrue(again.isFailure)
-        assertTrue(again.exceptionOrNull()!!.message!!.contains("already exists"))
+        assertTrue(again.exceptionOrNull().orFail().message.orFail().contains("already exists"))
     }
 
     @Test

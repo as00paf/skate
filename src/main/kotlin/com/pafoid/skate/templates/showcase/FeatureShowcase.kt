@@ -177,6 +177,7 @@ import com.pafoid.skate.engine.input.ActionKind
 import com.pafoid.skate.engine.input.ProjectAction
 import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.net.LoopbackPredictionComponent
+import com.pafoid.skate.engine.net.NetCause
 import com.pafoid.skate.engine.net.NetState
 import com.pafoid.skate.engine.net.NetworkIdentity
 import com.pafoid.skate.engine.physics3d.BodyType
@@ -1244,10 +1245,13 @@ object FeatureShowcase {
     const val ONLINE_LEAVE = "OnlineLeave"
     const val ONLINE_START = "OnlineStart"
     const val ONLINE_CLOSE = "OnlineClose"
+    const val ONLINE_NAME = "OnlineName"
+    const val ONLINE_NAME_LENGTH = 24
     const val ONLINE_ADDRESS = "OnlineAddress"
     const val ONLINE_STATUS = "OnlineStatus"
     const val ONLINE_PHASE = "OnlinePhase"
     const val ONLINE_BOARD_TITLE = "OnlineBoardTitle"
+    val ONLINE_PLAYERS = (1..2).map { "OnlinePlayer$it" }
     val ONLINE_ROWS = (1..5).map { "OnlineRow$it" }
 
     /** Top centre, between the area list (right edge 580) and the toolbar's Screen ratios button (left edge 1370). */
@@ -1256,11 +1260,12 @@ object FeatureShowcase {
 
     /** The panel's game strings, `showcase.online.<suffix>`. */
     val ONLINE_STRING_SUFFIXES = listOf(
-        "title", "address", "host", "join", "leave", "start", "close",
-        "status.offline", "status.hosting", "status.joining", "status.connected", "status.failed",
+        "title", "name", "address", "host", "join", "leave", "start", "close",
+        "status.offline", "status.hosting", "status.joining", "status.connected", "status.failed", "status.ended",
         "phase.lobby", "phase.countdown", "phase.race", "phase.done",
+        "players", "player", "player.pacer",
         "board.local", "board.online", "row", "row.empty",
-    )
+    ) + NetCause.entries.map { "cause.${it.wireName}" }
 
     /** Game UI that [HUD_SCRIPT] drives from the `swim.breath` and `interaction.focus` gameplay events. */
     const val HUD_SCRIPT = "ShowcaseHud.kts"
@@ -1396,7 +1401,7 @@ object FeatureShowcase {
         listOf(
             SEED_SCRIPT, INPUT_SCRIPT, VEHICLE_SCRIPT, PICKER_SCRIPT, HUD_SCRIPT, CONTACTS_SCRIPT, COOP_SCRIPT,
             RATIOS_SCRIPT, ONLINE_SCRIPT, ACHIEVEMENTS_SCRIPT, STATS_SCRIPT,
-            QUESTS_SCRIPT, CURRENCY_SCRIPT,
+            QUESTS_SCRIPT, CURRENCY_SCRIPT, ShowcaseSigns.SCRIPT,
         ).forEach { name ->
             val resource = "/templates/showcase/$name"
             val source = FeatureShowcase::class.java.getResourceAsStream(resource) ?: error("Missing resource $resource")
@@ -1654,7 +1659,8 @@ object FeatureShowcase {
             questsArea(); questsUi()
             currencyArea(); currencyUi()
             weaponsArea()
-            ShowcaseSigns.demo(at(ShowcaseSigns.AREA, 0f, 0f, 0f)).forEach(::add)
+            val signScript = if (assets.isBlank()) null else assets + "Scripts/" + ShowcaseSigns.SCRIPT
+            ShowcaseSigns.demo(at(ShowcaseSigns.AREA, 0f, 0f, 0f), signScript).forEach(::add)
             add(GameObject(FIRST_PERSON_CAMERA)
                 .addComponent(CameraComponent(fov = 70f, nearPlane = 0.05f))
                 .addComponent(Transform(at("animation", 0f, 1.75f, 0.25f)))
@@ -2840,8 +2846,7 @@ object FeatureShowcase {
         }
 
         /**
-         * Hidden until the legend's Online button: status, address field, Host / Join / Leave, Start race, the race
-         * phase and the best times. An Expand canvas, so the panel stays whole on every screen ratio.
+         * Hidden until the legend's Online button. An Expand canvas, so the panel stays whole on every screen ratio.
          */
         private fun onlineUi() {
             val canvas = GameObject(ONLINE_CANVAS)
@@ -2857,6 +2862,9 @@ object FeatureShowcase {
                     .addComponent(UITextComponent(key, color = color, fontSize = size))
             fun button(name: String, key: String, x: Float, y: Float, width: Float) =
                 uiNode(name, 0f, 0f, x, y, width, 56f).addComponent(UIButtonComponent(key, fontSize = 24f))
+            fun field(name: String, placeholder: String, x: Float, y: Float, length: Int) =
+                uiNode(name, 0f, 0f, x, y, 330f, 54f)
+                    .addComponent(UITextInputComponent(placeholderKey = placeholder, maxLength = length, fontSize = 22f))
             // Top centre, under the header: the area's camera shows the lanes below it. It covers the how-to-play
             // panel, which hides after 12 s.
             canvas.addChild(uiNode(ONLINE_PANEL, 0.5f, 0f, 0f, 140f, w, ONLINE_PANEL_HEIGHT)
@@ -2865,19 +2873,24 @@ object FeatureShowcase {
                     addChild(button(ONLINE_CLOSE, "showcase.online.close", w - 140f, 12f, 120f))
                     addChild(text(ONLINE_STATUS, "showcase.online.status.offline", 20f, 62f, w - 40f, 22f)
                         .apply { getComponent<UITextComponent>()!!.args = listOf("1") })
-                    addChild(uiNode(ONLINE_ADDRESS, 0f, 0f, 20f, 104f, 290f, 56f)
-                        .addComponent(UITextInputComponent(placeholderKey = "showcase.online.address", maxLength = 46,
-                            fontSize = 22f)))
-                    addChild(button(ONLINE_HOST, "showcase.online.host", 330f, 104f, 120f))
-                    addChild(button(ONLINE_JOIN, "showcase.online.join", 460f, 104f, 120f))
-                    addChild(button(ONLINE_LEAVE, "showcase.online.leave", 590f, 104f, 110f))
-                    addChild(button(ONLINE_START, "showcase.online.start", 20f, 176f, 220f))
-                    addChild(text(ONLINE_PHASE, "showcase.online.phase.lobby", 260f, 186f, w - 280f, 26f,
+                    addChild(field(ONLINE_NAME, "showcase.online.name", 20f, 96f, ONLINE_NAME_LENGTH))
+                    addChild(field(ONLINE_ADDRESS, "showcase.online.address", 370f, 96f, 46))
+                    addChild(button(ONLINE_HOST, "showcase.online.host", 20f, 156f, 130f))
+                    addChild(button(ONLINE_JOIN, "showcase.online.join", 160f, 156f, 130f))
+                    addChild(button(ONLINE_LEAVE, "showcase.online.leave", 300f, 156f, 130f))
+                    addChild(button(ONLINE_START, "showcase.online.start", 440f, 156f, 260f))
+                    addChild(text(ONLINE_PHASE, "showcase.online.phase.lobby", 20f, 216f, w - 40f, 24f,
                         Vector4f(1f, 0.85f, 0.35f, 1f)))
-                    addChild(text(ONLINE_BOARD_TITLE, "showcase.online.board.local", 20f, 240f, w - 40f, 26f,
+                    addChild(text(ONLINE_BOARD_TITLE, "showcase.online.board.local", 20f, 250f, 330f, 24f,
                         Vector4f(1f)))
                     ONLINE_ROWS.forEachIndexed { i, row ->
-                        addChild(text(row, "showcase.online.row.empty", 40f, 276f + i * 24f, w - 60f, 18f))
+                        addChild(text(row, "showcase.online.row.empty", 40f, 282f + i * 22f, 310f, 18f))
+                    }
+                    addChild(text("OnlinePlayersTitle", "showcase.online.players", 370f, 250f, 330f, 24f,
+                        Vector4f(1f)))
+                    ONLINE_PLAYERS.forEachIndexed { i, player ->
+                        addChild(text(player, "showcase.online.player.pacer", 390f, 282f + i * 22f, 310f, 18f)
+                            .apply { getComponent<UITextComponent>()?.args = listOf("${i + 1}") })
                     }
                 })
             add(canvas)

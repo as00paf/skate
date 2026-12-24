@@ -30,11 +30,9 @@ import org.junit.jupiter.params.provider.ValueSource
 import java.io.File
 import java.nio.file.Files
 
-/** Stream Always and no loop region in the project copy's `.meta`, so the export check needs no manual setup. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class FeatureShowcaseMusicTest {
 
-    // Not @TempDir: copied bundled assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir: File = Files.createTempDirectory("showcase-music").toFile()
     private val prefabs = run {
         val assets = pathEchoAssets()
@@ -72,11 +70,9 @@ class FeatureShowcaseMusicTest {
         assertTrue(!expected.hasLoopRegion)
         assertEquals(expected, SoundImportSettingsCache().get(music.path))
 
-        // Still the override of the engine file, so the Asset Browser keeps its engine badge.
         val meta = requireNotNull(AssetMeta.read(music)) { "the music has no .meta" }
         assertEquals(EngineDefaults.logicalPath(EngineDefaults.Sounds.MUSIC), meta.settings[EngineDefaults.META_SOURCE])
 
-        // AssetsPacker packs the resolved file under the reference.
         val packed = requireNotNull(PackedImportSettings.input(music, EngineDefaults.Sounds.MUSIC)) { "an export packs no music settings" }
         assertEquals(expected, soundImportSettingsOf(AssetMeta.decode(packed.bytes.toString(Charsets.UTF_8)).settings))
     }
