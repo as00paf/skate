@@ -38,8 +38,25 @@ interface ScriptControls {
      * action's first binding on the same device, keyboard and mouse or gamepad; an action without one gets it as one
      * more binding. [onConflict] ([ScriptControlConflicts]) says what to do when another action of the same context
      * uses it. False, with nothing changed, when it was refused.
+     *
+     * When [action] itself already has the input in another slot, "swap" makes the two slots trade their inputs and
+     * every other [onConflict] refuses. The other bindings always keep their slots.
      */
     fun rebind(action: String, binding: String, onConflict: String = "reject", slot: Int = -1): Boolean
+
+    /**
+     * Gives [action] one more [binding] (a code), after its others. [scale] is what it gives the action: -1 for the
+     * opposite direction ("move left" of a sideways action). [onConflict] is as for [rebind], except that "swap" has
+     * nothing to give the other action and acts as "unbind". False, with nothing changed, when it was refused, as an
+     * input the action already has always is.
+     */
+    fun add(action: String, binding: String, onConflict: String = "reject", scale: Float = 1f): Boolean
+
+    /**
+     * Takes the binding number [slot] (0 = the first) from [action]; the ones after it move up. The action may be
+     * left without any. False when there is no such binding.
+     */
+    fun remove(action: String, slot: Int): Boolean
 
     /**
      * Gives [action] the project's bindings back; false for an unknown action. Another action may have taken one of
@@ -60,7 +77,7 @@ object ScriptControlDevices {
     const val GAMEPAD = "gamepad"
 }
 
-/** What [ScriptControls.rebind] does when another action uses the binding. */
+/** What [ScriptControls.rebind] and [ScriptControls.add] do when another action uses the binding. */
 object ScriptControlConflicts {
     /** Changes nothing. */
     const val REJECT = "reject"
@@ -91,11 +108,11 @@ class ScriptControl(
 )
 
 class ScriptBinding(
-    /** What [ScriptControls.rebind] takes, such as "key.space". */
+    /** What [ScriptControls.rebind] takes, such as "key.space"; "axis.left_x.pos" for a whole left stick too. */
     val code: String,
     /** [ScriptControlDevices.KEYBOARD] (the mouse too) or [ScriptControlDevices.GAMEPAD]. */
     val device: String,
-    /** Its name for the player, in the current language: "Space", "Left Stick Up". */
+    /** Its text for the player, in its language: "Space", "Left Stick Up", or "Left Stick" for a whole stick. */
     val name: String,
     /** What it gives the action: 1, or -1 for the opposite direction ("move left" of a sideways action). */
     val scale: Float,
@@ -110,6 +127,8 @@ object NoScriptControls : ScriptControls {
     override fun cancel() = Unit
     override fun conflicts(action: String, binding: String): List<String> = emptyList()
     override fun rebind(action: String, binding: String, onConflict: String, slot: Int): Boolean = false
+    override fun add(action: String, binding: String, onConflict: String, scale: Float): Boolean = false
+    override fun remove(action: String, slot: Int): Boolean = false
     override fun reset(action: String): Boolean = false
     override fun resetAll() = Unit
 }

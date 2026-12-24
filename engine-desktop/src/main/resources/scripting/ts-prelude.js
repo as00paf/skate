@@ -552,7 +552,8 @@ globalThis.__skateHandler = function (name) {
         };
     };
 
-    // ctx.controls: listen([device], [timeout], onDone), rebind(action, binding, onConflict = 'reject', slot = -1).
+    // ctx.controls: listen([device], [timeout], onDone), rebind(action, binding, onConflict = 'reject', slot = -1),
+    // add(action, binding, onConflict = 'reject', scale = 1), remove(action, slot).
     function controlsOf(controls) {
         const binding = (b) => (b === null || b === undefined ? null
             : { code: b.getCode(), device: b.getDevice(), name: b.getName(), scale: b.getScale() });
@@ -572,6 +573,9 @@ globalThis.__skateHandler = function (name) {
             conflicts: (action, code) => Array.from(controls.conflicts(String(action), String(code))),
             rebind: (action, code, onConflict, slot) =>
                 controls.rebind(String(action), String(code), String(onConflict ?? 'reject'), slot ?? -1),
+            add: (action, code, onConflict, scale) =>
+                controls.add(String(action), String(code), String(onConflict ?? 'reject'), Number(scale ?? 1)),
+            remove: (action, slot) => controls.remove(String(action), slot),
             reset: (action) => controls.reset(String(action)),
             resetAll: () => { controls.resetAll(); },
         };

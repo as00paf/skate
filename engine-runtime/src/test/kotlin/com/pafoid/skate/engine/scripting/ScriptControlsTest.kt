@@ -10,6 +10,8 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.InputSystem
 import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
 import com.pafoid.skate.engine.input.ActionBinding
+import com.pafoid.skate.engine.input.ActionKind
+import com.pafoid.skate.engine.input.BindingCodes
 import com.pafoid.skate.engine.input.FakeInputBackend
 import com.pafoid.skate.engine.input.InputMappings
 import com.pafoid.skate.engine.input.InputProvider
@@ -23,6 +25,7 @@ import com.pafoid.skate.engine.scripting.api.Script
 import com.pafoid.skate.engine.scripting.api.ScriptBinding
 import com.pafoid.skate.engine.scripting.api.ScriptContext
 import com.pafoid.skate.engine.scripting.api.ScriptControls
+import com.pafoid.skate.engine.scripting.host.LuaScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptFactory
 import com.pafoid.skate.engine.scripting.host.ScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
@@ -222,9 +225,49 @@ class ScriptControlsTest {
         assertTrue(controls.actions.single { it.id == "jump" }.project)
     }
 
+    @Test
+    fun Script_AddsAndRemovesBindings_AndTheNextRunStartsWithThem() {
+        val first = Holder()
+        play(first)
+        assertTrue(first.controls.add("steer", "key.j", scale = -1f))
+        assertTrue(first.controls.remove("steer", 0))
+        assertTrue(first.controls.remove("fire", 0), "an action can end up without any")
+        assertFalse(first.controls.add("steer", "key.j", "share"), "it has J already")
+        assertFalse(first.controls.add("steer", "axis.left_x.neg", "share"), "the whole stick is bound")
+        assertFalse(first.controls.add("steer", "key.space"), "used by jump")
+        assertFalse(first.controls.add("steer", "key.k", scale = 0f))
+        assertFalse(first.controls.remove("steer", 3))
+        assertFalse(first.controls.remove("nope", 0))
+
+        val second = Holder()
+        val next = play(second)
+        val steer = assertNotNull(second.controls.action("steer")).bindings
+        assertEquals(listOf("key.a" to -1f, "axis.left_x.pos" to 1f, "key.j" to -1f), steer.map { it.code to it.scale })
+        assertEquals("Left X", steer[1].name)
+        assertEquals(emptyList(), second.controls.action("fire")?.bindings)
+        next.key(KEY_J, true)
+        next.frame()
+        assertEquals(-1f, next.input.reader.actionValue("steer"))
+    }
+
+    @Test
+    fun Lua_AddsAndRemovesBindings_AndReadsARefusal() {
+        val script = """
+            function onCreate(ctx)
+              local c = ctx.controls
+              if c.add("steer", "key.j", "reject", -1) and c.add("steer", "key.k") and c.remove("steer", 0)
+                and not c.rebind("steer", "key.a", "share", 1) then c.add("steer", "key.l") end
+            end
+        """.trimIndent()
+        val run = GameRun(settings, LuaScriptHost(), "lua", script)
+        val codes = run.input.actionMap.bindings("steer").map(BindingCodes::of)
+        assertEquals(listOf("key.a", "axis.left_x.pos", "key.j", "key.k", "key.l"), codes)
+    }
+
     private companion object {
         const val DT = 1f / 60f
         const val KEY_F = 70
+        const val KEY_J = 74
         val PROJECT = ProjectActionSet(
             actions = listOf(
                 ProjectAction(
@@ -234,6 +277,13 @@ class ScriptControlsTest {
                     ),
                 ),
                 ProjectAction("fire", "Fire", defaults = listOf(ActionBinding.Key(Keys.E))),
+                ProjectAction(
+                    "steer", "Steer", kind = ActionKind.AXIS,
+                    defaults = listOf(
+                        ActionBinding.Key(Keys.D), ActionBinding.Key(Keys.A, -1f),
+                        ActionBinding.GamepadAxis(GamepadConstants.AXIS_LEFT_X),
+                    ),
+                ),
             ),
         )
     }
