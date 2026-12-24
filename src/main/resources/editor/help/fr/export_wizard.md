@@ -8,7 +8,7 @@ L'export rassemble les scènes et ressources dont votre jeu a besoin, les met da
 
 Il y a deux cibles :
 
-- **Build Windows** : un dossier de jeu complet que vous pouvez zipper et partager. Il a besoin du programme du jeu (le **jar du jeu**). Si la fenêtre ne le trouve pas, lancez `gradlew gameJar` (par exemple depuis le [Shell](shell.md)) ou choisissez un jar vous-même.
+- **Build Windows** : un dossier de jeu complet que vous pouvez zipper et partager. Il a besoin du programme du jeu (le **jar du jeu**). Si la fenêtre ne le trouve pas, lancez `gradlew gameJar` dans le dossier du code source du moteur ou choisissez un jar vous-même.
 - **Pack de ressources seul** : seulement `game.bin` et `manifest.json`, pour un programme de jeu existant.
 
 ## Comment l'utiliser
@@ -33,5 +33,5 @@ Si l'export échoue, la fenêtre explique pourquoi et quoi faire. **Retour aux o
 ## Fenêtres liées
 
 - [Paramètres du projet](project_settings.md) : scène de démarrage, moteur graphique et qualité.
-- [Shell](shell.md) : lancer `gradlew gameJar` ou la CLI Skate.
+- [Shell](shell.md) : vérifier ou empaqueter le projet avec la CLI Skate.
 - [Console](console.md) : les détails d'un export qui a échoué.
