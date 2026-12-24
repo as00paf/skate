@@ -35,8 +35,10 @@ WINDOWS` runs the operation itself, with the options the alias does not expose:
   release.
 - `--launcher EXE|JAR`: a native launcher (falls back to the jar when the JDK has no `jpackage`), or a plain jar that
   needs Java 17 on the player's machine.
-- `--onlyReferenced` (default true): packs only assets a scene, prefab or script references. An asset loaded only by
-  a name built at run time is then missing: reference it from a scene, or export with `--onlyReferenced false`.
+- `--onlyReferenced` (default true): packs only assets that a scene, prefab, script or source file in `Code/`
+  references. Code references an asset by its whole project path in quotes (`"Assets/Prefabs/Rock.prefab"`) or by its
+  GUID. An asset loaded only by a name built at run time is then missing: name its whole path in the script, reference it
+  from a scene, or export with `--onlyReferenced false`.
 - `--compress` (default true), `--embedPack` (pack inside the game jar), `--excludedScenes` (test scenes out), `--server` (desktop: also write a dedicated multiplayer server in `server/`, see the online docs).
 - The default output folder is the project's `Builds/`.
 
@@ -101,7 +103,8 @@ Then `skate export . --out Builds/windows --target windows` and start the game f
 ## Common mistakes
 
 - Exporting while the editor has unsaved changes in the same project: the export packs what is on disk.
-- An asset loaded only by a string the script builds (`"Assets/Sounds/" + name`): left out by `--onlyReferenced`.
+- An asset loaded only by a string the script builds (`"Assets/Sounds/" + name`): left out by `--onlyReferenced`. Write the whole
+  paths, for example in a list.
 - A keystore or `game.bin` committed to git. Keep both out.
 - Shipping a debug-signed Android bundle: Play refuses it.
 - A game that opens in a window: the project's `fullscreen` is off. Check it in the `.skateproject` and set it
