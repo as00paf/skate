@@ -1311,6 +1311,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/GPL-97.md (approved by the lead 2026-12-23 with all seven recommendations) slice 97f.
   - Done when: attackDamage scales melee, hitscan and projectile hits; maxHealth keeps the health fraction; results without the stats are unchanged.
   - Deps: GPL-120, GPL-126
+- [x] **ECS-90** `P2` Remove the unused object layer (GameObject.layer, component query layerMask)
+  - Do: EDT-292's finding, approved by the lead: nothing but one engine test uses it. Remove GameObject.layer, layerBit, LAYER_COUNT, ALL_LAYERS_MASK, the layerMask of component queries and the layer copy of ECS-89. Old scene files that hold a layer still load (unknown key ignored). Physics collision layers and terrain layers stay.
+  - Done when: no reference is left; an old scene with a layer loads; guards green.
+  - Deps: ECS-87
 
 ## Physics — `PHY` (`skate-physics`)
 
@@ -2778,6 +2782,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: hand brake 0.5 s at 80 km/h gives 20 to 40 degrees held 1.5 s under countersteer, straight within 1 s of release, no spin.
   - Also check that RacingTemplate's follow camera carries GPL-123's values (maxTrail 0.5, speedFov 13, lookAhead 0.6).
   - Deps: GPL-121
+- [x] **GPL-123** `P2` Racing 102e: chase camera speed FOV, look-ahead and distance limit
+  - Do: docs/design/GPL-102.md (approved; human 2026-12-23: arcade with weight, Quaternius Cars with Modular Streets, generated engine loops now, one 900 to 1200 m circuit replaces the small one) slice 102e; off by default.
+  - Done when: FOV 45 degrees at rest to 58 at 200 km/h, scaled from the player's setting; distance 7 to 9 m at any speed; car in the middle third in a 1 g corner.
+  - Deps: GPL-121
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -3017,6 +3025,17 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **GUI-66** `P2` FPS 105h: damage flash, low-health vignette, white-out, moving map markers
   - Do: docs/design/GPL-105.md (approved, read its Decisions first) slice 105h; overlays are UI images, no new post pass.
   - Done when: each overlay shows on its event and is gone after its time; a marker follows a moving enemy and hides when it is removed.
+- [x] **GUI-64** `P2` Skills 97i: SkillTreeWidget and SkillBarWidget
+  - Do: docs/design/GPL-97.md (approved by the lead 2026-12-23 with all seven recommendations) slice 97i.
+  - Done when: a skill is unlocked with a gamepad only; layout tests pass at 16:9 and 4:3.
+  - Deps: GPL-119
+- [x] **GUI-67** `P2` Map widget: turns with the player and shows which way the player faces
+  - Do: from SMP-68: UIMapComponent draws -Z at the top, so in the FPS arena the player starts facing down the map. Add a heading-up option (the map turns with the followed object) and an arrow for the player that shows the facing direction in both modes.
+  - Done when: a layout test shows the marker and the map turned for a given heading; the FPS arena minimap uses it; existing maps are unchanged.
+- [x] **GUI-68** `P3` Skill tree: put an unlocked skill into a slot
+  - Do: from GUI-64: a player cannot choose which active skill sits in which slot; slots come from the component or from code. Add an Assign action in the skill tree (gamepad and mouse) and save the choice with the skill progress.
+  - Done when: a gamepad-only test assigns a skill to a slot and it survives save and load.
+  - Deps: GUI-64
 
 ## Scripting — `SCR` (`skate-scripting`)
 
@@ -3310,6 +3329,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/GPL-97.md (approved by the lead 2026-12-23 with all seven recommendations) slice 97g.
   - Done when: the same test script passes in Kotlin, Lua and TypeScript.
   - Deps: GPL-119
+- [x] **SCR-78** `P2` ctx.weapons.detonate() for remote charges
+  - Do: from GPL-130: expose WeaponHolderComponent.requestDetonate() to Kotlin, Lua and TypeScript scripts.
+  - Done when: the same test script detonates a planted C4 in the three languages; docs/scripting-api.md updated.
+  - Deps: GPL-130
+- [x] **SCR-79** `P2` Scripts change the camera's field of view and turn the chase camera round
+  - Do: from CB-9: ScriptFollowCamera has only distance, target, shake and trauma. Add the field of view, a yaw offset for looking back, and GPL-123's speed view, corner look and distance limit (agents/ecs).
+  - Done when: a script looks back while a key is held and widens the view with speed; script-api.md and the kit say how.
 
 ## Networking & platform — `NET` (`skate-online`)
 
@@ -4521,6 +4547,35 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/PHY-83.md (agents/physics cd2ec0830; approved 2026-12-21: own XPBD solver, cloth bones, body-only collision, on for Android with LOD) slice S5: cloth inspector, ItemFileInspector section, viewport overlay, Simulate in editor; Rebuild proxy and cloth.inspect operations with CLI/MCP parity (rule 15).
   - Done when: editor and tools:cli/mcp op tests green.
   - Deps: PHY-85, GPL-113
+- [x] **EDT-277** `P3` Import cache 4: Editor Settings budget, Clear, Reimport
+  - Do: docs/design/AST-100.md (agents/assets 91f8c1c74; approved 2026-12-21: editor decodes textures from source, export first, per-project .skate/cache/import, 2 GiB LRU) slice 4: Editor Settings cache budget and Clear button, Project window Reimport.
+  - Done when: editor tests green, strings EN/FR.
+  - Deps: AST-102
+- [x] **EDT-280** `P2` Replay K: Project Settings › Replay, Game view replay buttons, Build Settings option
+  - Do: docs/design/REN-130.md (agents/render fce74b6a8; approved 2026-12-21: state ring buffer, own minimal LGPL FFmpeg as a separate program using OS encoders, opt-in Build Settings option on in Skate, Videos/<Game>/, no .skreplay in the first cut, 1080p30 HUD hidden with audio) slice REN-130k: Project Settings › Replay, Game view Replay and Export last N s, the Build Settings opt-in option.
+  - Done when: settings persist and drive the recorder; option toggles the FFmpeg copy
+  - Also (ECS-79 NEEDS EDT): show EngineStats.replayBytes in the Profiler window.
+  - Deps: REN-133, TLG-156
+- [x] **EDT-287** `P2` Skills 97j: Skills window and skills.* operations
+  - Do: docs/design/GPL-97.md (approved by the lead 2026-12-23 with all seven recommendations) slice 97j.
+  - Done when: each edit undoes; run-lane screenshot of the window; EN and FR.
+  - From SCR-73: refusal reasons are lowercase in scripts (locked_by_skill), like quest states; use the same spelling.
+  - Deps: GPL-119
+- [x] **EDT-289** `P2` FPS 105j: new weapon fields in the Weapons window, CLI and help
+  - Do: docs/design/GPL-105.md (approved, read its Decisions first) slice 105j.
+  - Done when: every new field survives edit, save, load and undo, and can be set from the CLI.
+  - From GPL-129: the weapon's aim block (zoom, seconds, spreadScale, moveScale) has no fields in the Weapons window yet.
+  - Deps: GPL-129, GPL-130
+- [x] **EDT-293** `P2` Gamepad picture in the Game view is off by default
+  - Do: human 2026-12-23: the gamepad picture is a debug aid and shows only when its option is on. GameViewWindow already draws it only in the editor and behind EditorSettings.showGamepadOverlay, but the default is on, so it covers the ammo counter of the FPS arena in every fresh editor. Default it to false; the Settings menu entry stays.
+  - Done when: a new editor profile shows no gamepad picture, the option turns it on and is kept after a restart; an architecture or unit test shows exported games cannot draw it.
+- [x] **EDT-294** `P1` UI scripts: click at a point, type into the focused field, take a named shot
+  - Do: docs/plans/QA-51.md section 5 (agents/ux-reviewer 12e109c27), needed by the QA pass: (1) a 'click' step at a point of a window and a 'type' step without a path that goes to the field in focus, so raw ImGui fields (about 50 window files, first New Project's name and folder) can be used; (2) a step {op: shot, name} whose picture build.sh run returns with the others.
+  - Done when: a script creates a project with a typed name and folder in the job's own directory and returns a named shot of the opened scene; the script format's docs say how.
+  - From EDT-295: the driver refuses clicks on the open New Project dialog's own buttons ('covered by the open modal', job 20261223-232301-editor-439a, step 6); fix here.
+- [x] **EDT-295** `P1` Three small flaws from the QA plan: cut Post-Process text, equal side bar icons, label side in New Project
+  - Do: Post-Process: the line 'Graphics quality: High. It can switch costly e...' is cut at the default width. Side bar: Achievements, Currencies, Quests, Shops and Weapons all have the star icon; give each its own. New Project: Physics and Graphics backend have their label on the right, all other rows on the left.
+  - Done when: before and after shots of the three places.
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -5191,6 +5246,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **TLG-175** `P1` GPU checks: quick set per round, full comparison on drawing changes or daily, 10 minute limit
   - Do: human 2026-12-23, approved. (1) build.sh gpu --affected picks a quick set of 2 to 3 minutes (GL device, one MainScene and a few showcase areas on OpenGL); it adds the full showcase comparisons (GL ES, Vulkan) only when the round changes shaders, render passes, the RHI or a backend, and otherwise says that they are due once a day (it knows from the history when they last passed). (2) A GPU job of an agent stops after 10 minutes with the classes that finished and their results, instead of 1800 s without any result; skate-integrator keeps 30. (3) A run without class names from a domain agent is refused. Update the integrator's agent file, integrate-round, herdr-dispatch, tools/herdr/README.md.
   - Done when: tests for the choice (drawing change, no drawing change, daily due) and for the limit that keeps the finished classes' results; no other tests.
+- [x] **TLG-176** `P2` Two builder tests fail at random because of timing
+  - Do: from round 67f: test_the_wait_for_the_gpu_does_not_count_against_the_limit and the second test the integrator names in PR #283 fail about 1 run in 25, on master too. Make them independent of timing like TLG-174, or delete them if they add nothing.
+  - Done when: 50 runs in a row pass.
+- [x] **TLG-177** `P1` build.sh gpu --affected skips the Vulkan classes it picks
+  - Do: from round 68q: gpu --affected and its DUE TODAY command pick the Vulkan classes but run them without --rhi vulkan, so they are skipped, never count as passed, and the Vulkan comparison stays due. Run them with the backend they need; a picked class that is skipped is a failure of the run.
+  - Done when: a real run on a round that changes a shader passes both comparisons and clears DUE TODAY.
+  - Deps: TLG-176
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -6026,6 +6088,15 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: from round 67f: ReplayToolTest (tools:mcp) fails on Windows since REN-134 made .mp4 a valid replay format; it passes in Linux CI. Correct the stale expectation, or delete the check if it is trivial (GameEngine.md rule 5).
   - Done when: tools:mcp tests pass on Windows.
   - Resolved by QA-86 (d35992e51), which deletes the class.
+- [x] **CLI-66** `P2` Skills 97k: CLI and MCP tests, empty skill progress in headless runs
+  - Do: docs/design/GPL-97.md (approved by the lead 2026-12-23 with all seven recommendations) slice 97k.
+  - Done when: a tree is defined, unlocked and listed through the CLI and MCP; the parity guard passes.
+  - From SCR-73: refusal reasons are lowercase in scripts (locked_by_skill), like quest states; use the same spelling.
+  - Lead 2026-12-23 (GameEngine.md rule 5): no test per operation in the CLI and MCP; one CLI test that defines, unlocks and lists a tree is enough, plus the empty progress of headless runs.
+  - Deps: EDT-287, CLI-64
+- [x] **CLI-68** `P2` Running a project leaves .lwjgl/ in its folder
+  - Do: from CB-9: skate run unpacks native libraries into .lwjgl/ in the project folder and New Project's .gitignore does not list it. Unpack into the .skate folder or the user cache instead; if that is not possible, add it to .gitignore.
+  - Done when: git status is clean after skate run on a new project.
 
 ## Samples & templates — `SMP` (`skate-samples`)
 
