@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.SkateStateComponent
+import com.pafoid.skate.engine.gameplay.camera.FirstPersonLook
 import com.pafoid.skate.engine.gameplay.camera.FollowCameraSettings
 import com.pafoid.skate.engine.gameplay.skate.customize.SkateCustomization
 import com.pafoid.skate.engine.gameplay.skate.input.SkateControls
@@ -48,6 +49,7 @@ class TemplatePauseMenuTest {
         register(SkateControls.option())
         register(SkateControls.deviceOption(InputSchemeTracker()))
         FollowCameraSettings.options().forEach(::register)
+        FirstPersonLook.options().forEach(::register)
         SkateCustomization.options().forEach(::register)
     }
 

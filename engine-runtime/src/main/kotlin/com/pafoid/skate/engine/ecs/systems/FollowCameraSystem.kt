@@ -22,6 +22,7 @@ import com.pafoid.skate.engine.gameplay.camera.FollowTarget
 import com.pafoid.skate.engine.gameplay.camera.SphereProbe
 import com.pafoid.skate.engine.gameplay.camera.StaticCeilings
 import com.pafoid.skate.engine.gameplay.camera.WaterSurface
+import com.pafoid.skate.engine.gameplay.combat.isCorpse
 import com.pafoid.skate.engine.gameplay.swim.SwimState
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
@@ -151,5 +152,6 @@ fun followTarget(target: GameObject): FollowTarget {
         swimming = swim != null,
         underwater = swim?.state?.let { it.underwater || it == SwimState.DIVE_IN } == true,
         headOut = swim?.state?.let { !it.underwater && it != SwimState.DIVE_IN },
+        dead = isCorpse(target),
     )
 }

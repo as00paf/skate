@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.events.NoiseEvent
 import com.pafoid.skate.engine.gameplay.ai.Factions
 import com.pafoid.skate.engine.gameplay.combat.AttackKind
 import com.pafoid.skate.engine.gameplay.combat.Combat
+import com.pafoid.skate.engine.gameplay.combat.isCorpse
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.ColliderShape
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
@@ -75,8 +76,9 @@ class CombatSystem(
         if (fire) fire(go, a)
     }
 
+    /** False while it cools down, and for a dead attacker. */
     fun fire(go: GameObject, a: AttackComponent): Boolean {
-        if (!a.enabled || a.cooldownLeft > 0f) return false
+        if (!a.enabled || a.cooldownLeft > 0f || isCorpse(characterOf(go))) return false
         val request = requestOf(go, a) ?: return false
         a.cooldownLeft = a.cooldown
         events.publish(request)

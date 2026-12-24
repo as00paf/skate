@@ -62,11 +62,13 @@ import com.pafoid.skate.engine.physics3d.constraints.JointMotors
 import com.pafoid.skate.engine.physics3d.constraints.SixDofConstraint3D
 import com.pafoid.skate.engine.physics3d.constraints.SliderConstraint3D
 import com.pafoid.skate.engine.physics3d.isPartOf
+import com.pafoid.skate.engine.physics3d.isWalker
 import com.pafoid.skate.engine.physics3d.queryBody
 import com.pafoid.skate.engine.render.EngineStats
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
 import com.pafoid.skate.engine.utils.JomlVector3f
 import org.joml.Quaternionf
+import java.util.Collections
 import java.util.IdentityHashMap
 import java.util.WeakHashMap
 
@@ -77,7 +79,8 @@ class BulletPhysics3D(
         override fun needsCollision(a: PhysicsCollisionObject, b: PhysicsCollisionObject): Boolean =
             super.needsCollision(a, b) &&
                 (a.collisionGroup and b.collideWithGroups) != 0 && (b.collisionGroup and a.collideWithGroups) != 0 &&
-                !isPartOf(ownerOf(a), partOwner(b)) && !isPartOf(ownerOf(b), partOwner(a))
+                !isPartOf(ownerOf(a), partOwner(b)) && !isPartOf(ownerOf(b), partOwner(a)) &&
+                !passes(a, b) && !passes(b, a)
 
         override fun onContactProcessed(a: PhysicsCollisionObject, b: PhysicsCollisionObject, manifoldPointId: Long) {
             super.onContactProcessed(a, b, manifoldPointId)
@@ -330,18 +333,33 @@ class BulletPhysics3D(
         (body.queryBody() as? BulletRigidBodyHandle)?.body
 
     private fun isQueryable(obj: PhysicsCollisionObject, layerMask: Int, excluded: PhysicsCollisionObject?): Boolean =
-        obj !== excluded && obj.isContactResponse && (obj.collisionGroup and layerMask) != 0 &&
+        obj !== excluded && obj.isContactResponse && (obj.collisionGroup and layerMask) != 0 && obj !in passable &&
             (excluded == null || !isPartOf(ownerOf(excluded), partOwner(obj)))
 
     private fun ownerOf(obj: PhysicsCollisionObject): GameObject? = obj.userObject as? GameObject
 
     private fun partOwner(obj: PhysicsCollisionObject): GameObject? = (obj.userObject as? BulletBodyPart)?.owner
 
-    /** Re-added to the space: Bullet filters a pair once, when the bodies' bounds start to overlap. */
     override fun attachPart(handle: IRigidBodyHandle, owner: GameObject?) {
         val part = handle as? BulletRigidBodyHandle ?: return
         val body = part.body
         body.userObject = owner?.let { BulletBodyPart(it, part) }
+        refilter(body)
+    }
+
+    private val passable: MutableSet<PhysicsCollisionObject> = Collections.newSetFromMap(IdentityHashMap())
+
+    private fun passes(walker: PhysicsCollisionObject, through: PhysicsCollisionObject): Boolean =
+        through in passable && isWalker(ownerOf(walker))
+
+    override fun setPassable(handle: IRigidBodyHandle, passable: Boolean) {
+        val body = (handle as? BulletRigidBodyHandle)?.body ?: return
+        val changed = if (passable) this.passable.add(body) else this.passable.remove(body)
+        if (changed) refilter(body)
+    }
+
+    /** Re-added to the space: Bullet filters a pair once, when the bodies' bounds start to overlap. */
+    private fun refilter(body: PhysicsRigidBody) {
         if (!body.isInWorld) return
         physicsSpace.remove(body)
         physicsSpace.add(body)
@@ -489,6 +507,7 @@ class BulletPhysics3D(
         (handle as? BulletRigidBodyHandle)?.let {
             physicsSpace.remove(it.body)
             contactBodies.remove(it.body)
+            passable.remove(it.body)
         }
     }
 

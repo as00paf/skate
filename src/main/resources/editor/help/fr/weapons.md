@@ -4,11 +4,24 @@ La fenêtre Armes modifie les armes du jeu, enregistrées dans `Assets/Data/game
 
 ## Modifier les armes
 
-**Ajouter une arme** en crée une. Ouvrez une arme pour régler son **Id**, son **Type** (le tir instantané touche tout de suite le long d'un rayon, le projectile lance un tir qui vole), ses **Dégâts**, son **Mode de tir** et sa **Cadence**, ses **Plombs** et sa **Dispersion** (un fusil à pompe), sa **Portée** et l'atténuation des dégâts, ainsi que son chargeur, son objet de munition et son rechargement. Une arme à projectile affiche aussi le préfabriqué, la vitesse, la gravité, la durée de vie et l'explosion du projectile. **Monter**, **Descendre** et **Supprimer** réorganisent et suppriment les armes. Chaque modification est **une étape que vous pouvez annuler** avec Ctrl+Z. Un ensemble invalide (identifiants vides ou répétés, cadence, chargeur ou dégâts à 0 ou moins, objet de munition inconnu) est refusé et la raison est écrite dans la console.
+**Ajouter une arme** en crée une. Ouvrez une arme pour régler son **Id**, son **Type** (le tir instantané touche tout de suite le long d'un rayon, le projectile lance un tir qui vole), ses **Dégâts**, son **Mode de tir** et sa **Cadence**, ses **Plombs** et sa **Dispersion** (un fusil à pompe), sa **Portée** et l'atténuation des dégâts, ainsi que son chargeur, son objet de munition et son rechargement. Une arme à projectile affiche aussi le préfabriqué, la vitesse, la gravité, la durée de vie et l'explosion du projectile : son rayon, ses dégâts et sa poussée. Une explosion blesse les personnages, brise les objets et pousse les corps qu'aucun mur n'abrite, et blesse son tireur à moitié. Le **Recul** est le nombre de degrés dont chaque tir lève la vue à la première personne. **Monter**, **Descendre** et **Supprimer** réorganisent et suppriment les armes. Chaque modification est **une étape que vous pouvez annuler** avec Ctrl+Z. Un ensemble invalide (identifiants vides ou répétés, cadence, chargeur ou dégâts à 0 ou moins, objet de munition inconnu) est refusé et la raison est écrite dans la console.
+
+## Classes d'armes et objets à lancer
+
+Ces champs sont dans le fichier `.weapons` et dans `weapon.define`; la fenêtre ne les montre pas encore.
+
+- `weaponClass` : `PISTOL`, `SMG`, `RIFLE`, `SHOTGUN`, `SNIPER`, `LAUNCHER` ou `THROWN`. En jeu, **1** prend le prochain fusil, pistolet-mitrailleur, fusil à pompe ou fusil de précision, **2** le prochain pistolet, **3** le prochain lanceur et **4** le prochain objet à lancer.
+- `projectile.contact` : `DETONATE` explose au premier impact, `BOUNCE` rebondit (`bounciness`) et roule, `STICK` colle à ce qu'il touche et bouge avec.
+- `projectile.fuseSeconds` le déclenche ce temps après le lancer. Avec `projectile.remote`, il attend que le joueur appuie sur l'**Action de visée** avec cette arme en main, ou qu'un script le demande au porteur. Celui qui rebondit ou colle a besoin d'une mèche ou de `remote`.
+- `projectile.liftDeg` le lance ce nombre de degrés au-dessus de la visée.
+- `projectile.flash` : `radius` et `seconds`. Il blanchit l'écran du joueur et aveugle les personnages IA qui regardent vers lui; les murs l'arrêtent.
+- `projectile.area` : un feu, une fumée ou un gaz laissé au sol, avec `radius`, `seconds`, `growSeconds`, `damagePerSecond`, `damageType`, `blocksSight` (les personnages IA ne voient pas au travers) et `prefab` (son apparence; vide pour les flammes ou la fumée intégrées).
+
+Un composant **Zone d'effet** fait le même feu ou la même fumée n'importe où dans une scène.
 
 ## Donner des armes aux objets
 
-Ajoutez un composant **Porteur d'armes** au joueur ou à un ennemi et choisissez ses armes parmi celles définies ici dans la fenêtre Propriétés. Un composant **Ramassage d'arme** donne une arme et des munitions à qui le touche, et un composant **Projectile** se trouve sur le tir lancé par une arme à projectile.
+Ajoutez un composant **Porteur d'armes** au joueur ou à un ennemi et choisissez ses armes parmi celles définies ici dans la fenêtre Propriétés. À la mort du personnage, l'arme en main tombe au sol avec les munitions qui y restent et peut être ramassée; son **Préfabriqué au sol** la montre. Désactivez **Lâcher à la mort** pour la garder. Le joueur vise tant que son **Action de visée** est maintenue (bouton droit de la souris par défaut) : la vue grossit, les tirs se dispersent moins et il marche plus lentement. Il règle la sensibilité de la souris, du stick et de la visée sur la page **Caméra** du menu pause. Un composant **Ramassage d'arme** donne une arme et des munitions à qui le touche, et un composant **Projectile** se trouve sur le tir lancé par une arme à projectile.
 
 ## En ligne de commande
 

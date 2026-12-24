@@ -27,6 +27,9 @@ class AiBrain {
     /** NaN until the first update staggers it. */
     var sightIn = Float.NaN
 
+    /** Seconds. */
+    var blindFor = 0f
+
     var shotsLeft = 0
     var burstPauseLeft = 0f
     var aimingTime = 0f
@@ -57,6 +60,7 @@ class AiBrain {
         forced = null
         hasNoise = false
         sightIn = Float.NaN
+        blindFor = 0f
         shotsLeft = 0
         burstPauseLeft = 0f
         aimingTime = 0f

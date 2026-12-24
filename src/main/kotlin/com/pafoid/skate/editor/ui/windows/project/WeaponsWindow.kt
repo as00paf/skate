@@ -88,6 +88,7 @@ class WeaponsWindow(
         fields.decimal("loudness", w.loudness) { update(w.copy(loudness = it)) }
         fields.decimal("recoil", w.recoil) { update(w.copy(recoil = it)) }
         fields.decimal("muzzleOffset", w.muzzleOffset) { update(w.copy(muzzleOffset = it)) }
+        fields.text("dropPrefab", w.dropPrefab) { update(w.copy(dropPrefab = it.trim())) }
         if (w.kind == WeaponKind.PROJECTILE) projectile(w) { update(w.copy(projectile = it)) }
         actions(all, index)
     }
@@ -101,6 +102,7 @@ class WeaponsWindow(
         fields.decimal("projectile.lifetime", p.lifetime) { commit(p.copy(lifetime = it)) }
         fields.decimal("projectile.splashRadius", p.splashRadius) { commit(p.copy(splashRadius = it)) }
         fields.decimal("projectile.splashDamage", p.splashDamage) { commit(p.copy(splashDamage = it)) }
+        fields.decimal("projectile.splashImpulse", p.splashImpulse) { commit(p.copy(splashImpulse = it)) }
     }
 
     private fun actions(all: List<WeaponDefinition>, index: Int) {

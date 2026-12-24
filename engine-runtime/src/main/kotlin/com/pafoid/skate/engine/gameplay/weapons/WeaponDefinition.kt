@@ -25,24 +25,11 @@ enum class ReloadMode {
     PER_ROUND,
 }
 
-/** [prefab] is optional: without it the projectile is an invisible point. */
-@Serializable
-data class ProjectileDefinition(
-    val prefab: String = "",
-    /** Metres per second. */
-    val speed: Float = 40f,
-    val gravityScale: Float = 0f,
-    val lifetime: Float = 5f,
-    /** Metres; 0 = the direct hit only. */
-    val splashRadius: Float = 0f,
-    /** Damage at the blast centre, falling off linearly to the radius; 0 = the weapon's damage. */
-    val splashDamage: Float = 0f,
-)
-
 @Serializable
 data class WeaponDefinition(
     val id: String,
     val nameKey: String = "",
+    val weaponClass: WeaponClass = WeaponClass.PISTOL,
     val kind: WeaponKind = WeaponKind.HITSCAN,
     val damage: Float = 10f,
     val damageType: String = DamageTypes.PHYSICAL,
@@ -70,13 +57,23 @@ data class WeaponDefinition(
     val projectile: ProjectileDefinition = ProjectileDefinition(),
     /** Metres AIs hear a shot from; negative = the ranged default. */
     val loudness: Float = -1f,
+    /** Degrees a shot pushes the first-person view up; the camera brings it back. */
     val recoil: Float = 0f,
+    val aim: AimDefinition = AimDefinition(),
     /** Metres in front of the eye where projectiles appear. */
     val muzzleOffset: Float = 0.5f,
+    /** Prefab left on the ground when its holder dies; empty: the pickup is invisible. */
+    val dropPrefab: String = "",
     val sounds: Map<String, String> = emptyMap(),
     val effects: Map<String, String> = emptyMap(),
 ) {
+    /** Its projectiles wait for their thrower's signal, given with the aim action. */
+    val isRemote: Boolean get() = kind == WeaponKind.PROJECTILE && projectile.remote
+
     val shotInterval: Float get() = 60f / roundsPerMinute.coerceAtLeast(MIN_RPM)
+
+    /** Half-angle of the cone with the weapon [raised] 0 (hip) to 1 (aimed). */
+    fun spreadAt(raised: Float): Float = spreadDeg * (1f + (aim.spreadScale - 1f) * raised)
 
     fun damageAt(distance: Float): Float {
         if (falloffEnd <= falloffStart || distance <= falloffStart) return damage
@@ -102,12 +99,13 @@ data class WeaponSet(val weapons: List<WeaponDefinition> = emptyList()) {
                 continue
             }
             if (!seen.add(w.id)) problems += "Weapon '${w.id}' is defined twice"
-            if (w.roundsPerMinute <= 0f) problems += "Weapon '${w.id}' needs a positive roundsPerMinute"
-            if (w.magazineSize <= 0) problems += "Weapon '${w.id}' needs a positive magazineSize"
-            if (w.damage <= 0f) problems += "Weapon '${w.id}' needs a positive damage"
+            problems += notPositive(w).map { "Weapon '${w.id}' needs a positive $it" }
             if (w.pellets <= 0) problems += "Weapon '${w.id}' needs at least one pellet"
             if (w.fireMode == FireMode.BURST && w.burstCount <= 0) {
                 problems += "Weapon '${w.id}' needs a positive burstCount"
+            }
+            if (w.kind == WeaponKind.PROJECTILE) {
+                problems += w.projectile.problems().map { "Weapon '${w.id}' $it" }
             }
             if (ammoKnown != null && w.ammoType.isNotBlank() && !ammoKnown(w.ammoType)) {
                 problems += "Weapon '${w.id}' uses unknown ammo item '${w.ammoType}'"
@@ -115,6 +113,13 @@ data class WeaponSet(val weapons: List<WeaponDefinition> = emptyList()) {
         }
         return problems
     }
+
+    private fun notPositive(w: WeaponDefinition): Set<String> = mapOf(
+        "roundsPerMinute" to w.roundsPerMinute,
+        "magazineSize" to w.magazineSize.toFloat(),
+        "damage" to w.damage,
+        "aim zoom" to w.aim.zoom,
+    ).filterValues { it <= 0f }.keys
 
     fun encode(): String = engineJson.encodeToString(serializer(), this)
 
