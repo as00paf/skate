@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
+import com.pafoid.skate.engine.ecs.components.VehicleDriveComponent
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.environment.WaterQueries
 import com.pafoid.skate.engine.events.Collision
@@ -25,6 +26,7 @@ import com.pafoid.skate.engine.events.PoweredRagdollFellBack
 import com.pafoid.skate.engine.events.TriggerEntered
 import com.pafoid.skate.engine.events.TriggerExited
 import com.pafoid.skate.engine.gameplay.ground.GroundQueries
+import com.pafoid.skate.engine.gameplay.vehicle.VehicleAssists
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.ALL_LAYERS
 import com.pafoid.skate.engine.physics3d.ActiveQuery
@@ -108,6 +110,7 @@ class PhysicsSystem(
         return characterList
     }
     private val vehicles = ActiveQuery(query(VehicleComponent::class, RigidBody3D::class, nesting = Nesting.OUTERMOST))
+    private val vehicleAssists = VehicleAssists()
     private var vehicleSolver = RaycastVehicleSolver(world)
 
     /** Chassis objects whose vehicle the backend simulates natively, for read-back and removal. */
@@ -352,6 +355,7 @@ class PhysicsSystem(
         vehicles.forEach { go ->
             val vehicle = go.getComponent<VehicleComponent>() ?: return@forEach
             val body = go.getComponent<RigidBody3D>() ?: return@forEach
+            vehicleAssists.apply(vehicle, go.getComponent<VehicleDriveComponent>(), body, fixedDt)
             if (native && !vehicle.hasRunners()) {
                 if (world.driveVehicle(go, vehicle)) driven += go
             } else {

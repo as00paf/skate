@@ -1,0 +1,18 @@
+package com.pafoid.skate.engine.ecs.components
+
+/** What a vehicle's pedals and steering are set to, in the ranges of [VehicleComponent]'s inputs. */
+class VehicleControls {
+    var throttle = 0f
+    var steering = 0f
+    var brake = 0f
+    var handBrake = 0f
+
+    /** Takes [vehicle]'s inputs, clamped to their ranges. */
+    fun set(vehicle: VehicleComponent): VehicleControls {
+        throttle = vehicle.throttle.coerceIn(-1f, 1f)
+        steering = vehicle.steering.coerceIn(-1f, 1f)
+        brake = vehicle.brake.coerceIn(0f, 1f)
+        handBrake = vehicle.handBrake.coerceIn(0f, 1f)
+        return this
+    }
+}

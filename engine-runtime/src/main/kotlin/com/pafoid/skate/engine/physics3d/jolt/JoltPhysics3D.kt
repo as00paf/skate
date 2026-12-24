@@ -468,12 +468,19 @@ class JoltPhysics3D internal constructor(
             vehicles[go] = native
         }
         native.drive(vehicle)
-        val air = VehicleAerodynamics.force(
-            vehicle, chassis.linearVelocity, chassis.getRotation(tempQ), lastStepDt / chassis.mass, Vector3f(),
-        )
-        if (air.lengthSquared() > 0f) chassis.applyCentralForce(air)
+        applyVehicleDrag(native, vehicle)
         if (vehicle.throttle != 0f || vehicle.brake != 0f || vehicle.steering != 0f || vehicle.handBrake != 0f) bodies.activateBody(chassis.id)
         return true
+    }
+
+    private fun applyVehicleDrag(native: JoltVehicle, vehicle: VehicleComponent) {
+        val chassis = native.chassis
+        val force = VehicleAerodynamics.force(
+            vehicle, chassis.linearVelocity, chassis.getRotation(tempQ), lastStepDt / chassis.mass, Vector3f(),
+        )
+        val rolling = native.rollingDrag(lastStepDt, Vector3f())
+        if (chassis.linearVelocity.length() > MIN_DRAG_SPEED) force.fma(chassis.mass / lastStepDt, rolling)
+        if (force.lengthSquared() > 0f) chassis.applyCentralForce(force)
     }
 
     override fun readVehicle(go: GameObject, vehicle: VehicleComponent) {
@@ -721,6 +728,9 @@ private const val MAX_CONTACT_CONSTRAINTS = 20_480
 private const val TEMP_ALLOCATOR_BYTES = 16 * 1024 * 1024
 private const val STANDALONE_LAYER = 1
 private const val ANCHOR_HALF_EXTENT = 0.01f
+
+/** m/s: rolling resistance leaves slower vehicles alone, so that they can sleep. */
+private const val MIN_DRAG_SPEED = 0.05f
 private const val THREADS_PROPERTY = "skate.jolt.threads"
 
 /** Solver threads: the `skate.jolt.threads` system property, else one less than the cores, between 1 and 4. */
