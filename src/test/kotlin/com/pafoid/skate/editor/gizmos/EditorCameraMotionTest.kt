@@ -46,7 +46,7 @@ class EditorCameraMotionTest {
     @Test
     fun hitchIsClampedAndBadFrameTimesMoveNothing() {
         val cam = camera()
-        cam.flyStep(0f, 1f, 0f, 2.5f) // 2.5 s stall
+        cam.flyStep(0f, 1f, 0f, 2.5f)
         assertEquals(EditorCameraMotion.FLY_SPEED * EditorCameraMotion.MAX_DT, cam.transform.translation.length(), 1e-4f)
         assertEquals(0f, EditorCameraMotion.clampDt(-0.016f))
         assertEquals(0f, EditorCameraMotion.clampDt(Float.NaN))
@@ -57,7 +57,6 @@ class EditorCameraMotionTest {
     fun smoothingComposesAcrossFrameSplits() {
         val whole = EditorCameraMotion.smoothing(8f, 1f / 30)
         val half = EditorCameraMotion.smoothing(8f, 1f / 60)
-        // Remaining after one 1/30 frame == remaining after two 1/60 frames.
         assertEquals(1f - whole, (1f - half) * (1f - half), 1e-6f)
     }
 
@@ -76,7 +75,7 @@ class EditorCameraMotionTest {
     fun resetArrivesAtTargetIncludingDepthAndZoom() {
         val arrivalSeconds = fpsCases.map { fps ->
             val cam = camera()
-            cam.transform.translation.set(0.05f, 0.05f, 3f) // close in x/y, far in z
+            cam.transform.translation.set(0.05f, 0.05f, 3f)
             cam.transform.rotation.set(30f, 45f, 0f)
             cam.camera.zoom = 3f
             var arrived = false
@@ -88,7 +87,6 @@ class EditorCameraMotionTest {
             assertEquals(1f, cam.camera.zoom)
             frames.toFloat() / fps
         }
-        // Arrival time is FPS independent, within two 30 FPS frames.
         arrivalSeconds.forEach { assertTrue(abs(it - arrivalSeconds[0]) <= 2f / 30, "arrival times: $arrivalSeconds") }
     }
 }

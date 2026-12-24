@@ -69,6 +69,21 @@ class ImportCacheTest {
     }
 
     @Test
+    fun Forget_CooksAgain_EvenWhenTheFileLooksUnchanged() {
+        val file = source()
+        val cache = cache()
+        cache.load(file)
+        source(text = "box-v2")
+        assertEquals("BOX-V1", cache.load(file), "same size and mtime: the index is trusted")
+
+        assertFalse(cache.forget(kind, ImportCache.Source(file, guid = guid)), "v2 was never cooked")
+        assertEquals("BOX-V2", cache.load(file))
+        assertTrue(cache.forget(kind, ImportCache.Source(file, guid = guid)))
+        assertEquals("BOX-V2", cache().load(file))
+        assertEquals(3, cooks)
+    }
+
+    @Test
     fun EntryIsShardedUnderTheProjectCache_AndNamedByContentNotPath() {
         val file = source()
         val cache = cache()

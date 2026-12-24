@@ -17,10 +17,6 @@ class UnsavedAsset(
     val discard: () -> Unit = {},
 )
 
-/**
- * Dirty-document registry: every back end that keeps documents open in the editor (scenes, animation clips, animator
- * controllers...) registers a source listing its unsaved ones.
- */
 class UnsavedAssetRegistry {
     private val sources = ArrayList<() -> List<UnsavedAsset>>()
 
@@ -29,7 +25,6 @@ class UnsavedAssetRegistry {
         return { sources.remove(source) }
     }
 
-    /** Every unsaved document, grouped by kind (scenes first), then by name. A failing source lists nothing. */
     fun unsaved(): List<UnsavedAsset> =
         sources.flatMap { runCatching(it).getOrDefault(emptyList()) }
             .distinctBy { it.kind to it.id }
@@ -37,10 +32,6 @@ class UnsavedAssetRegistry {
 
     val hasUnsaved: Boolean get() = unsaved().isNotEmpty()
 
-    /**
-     * Saves every unsaved document, then returns what is still unsaved: failed or refused saves (a scene while
-     * playing).
-     */
     fun saveAll(): List<UnsavedAsset> {
         unsaved().forEach { runCatching(it.save) }
         return unsaved()
@@ -60,7 +51,6 @@ class CloseGuard(private val registry: UnsavedAssetRegistry) {
 
     fun request(target: CloseTarget, close: () -> Unit): Boolean {
         if (!registry.hasUnsaved) { close(); return true }
-        // A second request (Quit while a Close Project prompt is up) takes over the pending one.
         pending = target
         proceed = close
         failed = emptyList()
@@ -95,10 +85,6 @@ class CloseGuard(private val registry: UnsavedAssetRegistry) {
 }
 
 object UnsavedProject {
-    /**
-     * The project named [name] while [dirty]; Save runs [save], Discard runs [discard] (the edits stay in the editor
-     * but are no longer listed; closing the project does not write them).
-     */
     fun source(name: () -> String?, dirty: () -> Boolean, save: () -> Unit, discard: () -> Unit): () -> List<UnsavedAsset> = {
         val project = name()
         if (project == null || !dirty()) emptyList()

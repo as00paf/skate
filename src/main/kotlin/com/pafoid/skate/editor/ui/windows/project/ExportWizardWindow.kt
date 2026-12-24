@@ -10,6 +10,7 @@ import com.pafoid.skate.editor.imgui.GraphicsBackendField
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.TrailingButtons
+import com.pafoid.skate.editor.imgui.components.wrappedWarning
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
@@ -35,11 +36,13 @@ import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.engine.render.rhi.GraphicsBackend
 import com.pafoid.skate.engine.utils.AssetsPacker
 import com.pafoid.skate.engine.utils.BuildMode
 import com.pafoid.skate.engine.utils.ExportNotice
 import com.pafoid.skate.engine.utils.ExportProgress
 import com.pafoid.skate.engine.utils.ExportTarget
+import com.pafoid.skate.engine.utils.FfmpegBundle
 import com.pafoid.skate.engine.utils.GameJarSearch
 import com.pafoid.skate.engine.utils.GameLauncher
 import com.pafoid.skate.engine.utils.ProjectExporter
@@ -53,11 +56,6 @@ import java.io.File
 import javax.swing.JFileChooser
 import javax.swing.UIManager
 
-/**
- * File > Export Project: Target, Game (icon, splash, graphics and physics backends, frame cap: the project's own
- * settings, changed through undoable commands), Build (Release/Debug, compression, scenes, output) and a Summary (asset
- * count, estimated size, warnings such as a missing icon or splash), then the export's progress.
- */
 class ExportWizardWindow(
     engine: Engine,
     private val projectManager: ProjectManager,
@@ -136,8 +134,10 @@ class ExportWizardWindow(
         if (frame > lastFrame + 1) onOpened(project)
         lastFrame = frame
 
+        ImGui.pushTextWrapPos(0f)
         if (wizard.phase == Phase.EDITING) options(project) else status()
-        wizard.remember() // saves the build choices only when they changed
+        ImGui.popTextWrapPos()
+        wizard.remember()
     }
 
     private fun onOpened(project: Project) {
@@ -150,7 +150,6 @@ class ExportWizardWindow(
         templateSearches = AndroidFormat.entries.associateWith(AndroidExport::templateSearch)
     }
 
-    /** Null unless the target is Android: the SDK and template checks only apply there. */
     private fun androidReadiness(project: Project): AndroidReadiness? {
         if (wizard.target != ExportTarget.ANDROID) return null
         val passwords = AndroidExport.keystoreFile(project) == null || storePassword.get().isNotEmpty()
@@ -182,6 +181,7 @@ class ExportWizardWindow(
         if (wizard.target == ExportTarget.ANDROID) androidSection(project)
 
         gameSection(project)
+        videoExportOption(project)
 
         MImGui.labeledSeparator(strings.getString("lbl.export.section.build"))
         MImGui.propertyRow(strings.getString("lbl.export.mode"), strings.getString("lbl.export.mode.tooltip")) {
@@ -282,7 +282,8 @@ class ExportWizardWindow(
             }
         }
 
-        GraphicsBackendField.render(strings, project.graphicsBackend)
+        val graphicsComboWidth = { fit(comboWidth(GraphicsBackend.entries.map { strings.getString(it.labelKey) })) }
+        GraphicsBackendField.render(strings, project.graphicsBackend, graphicsComboWidth)
             ?.let { edit(ProjectSettingsOps.setGraphicsBackend, it) }
 
         MImGui.propertyRow(strings.getString("lbl.export.physics_backend"), strings.getString("lbl.export.physics_backend.tooltip")) {
@@ -299,7 +300,9 @@ class ExportWizardWindow(
             probe("physics_backend")
             Tooltips.show(strings, "lbl.export.physics_backend.tooltip")
         }
-        if (project.physicsBackend == PhysicsBackend.JOLT) MImGui.warningText(strings.getString("lbl.export.warning.physics_jolt_fallback"))
+        if (project.physicsBackend == PhysicsBackend.JOLT) {
+            wrappedWarning(strings.getString("lbl.export.warning.physics_jolt_fallback"))
+        }
 
         MImGui.propertyRow(strings.getString("lbl.export.target_fps"), strings.getString("lbl.export.target_fps.tooltip")) {
             val custom = !TargetFpsChoices.isPreset(project.targetFps)
@@ -322,7 +325,6 @@ class ExportWizardWindow(
             probe("target_fps")
             Tooltips.show(strings, "lbl.export.target_fps.tooltip")
             if (custom) {
-                // Next to the combo when it fits, else on the next line (never cut at 150 % or with wide spacing).
                 val width = ImGui.getFontSize() * CUSTOM_FPS_EMS
                 val right = ImGui.getWindowContentRegionMaxX() + ImGui.getWindowPosX()
                 if (TrailingButtons.fitsOnLine(ImGui.getItemRectMaxX(), width, ImGui.getStyle().itemSpacingX, right)) ImGui.sameLine()
@@ -334,6 +336,12 @@ class ExportWizardWindow(
                 if (ImGui.isItemDeactivatedAfterEdit()) edit(ProjectSettingsOps.setTargetFps, customFps.get())
             }
         }
+    }
+
+    private fun videoExportOption(project: Project) {
+        if (FfmpegBundle.platform(wizard.target) == null) return
+        IncludeVideoExportCheckbox.render(strings, project)
+        probe("include_video")
     }
 
     private fun summarySection(project: Project) {
@@ -374,7 +382,6 @@ class ExportWizardWindow(
 
     private fun fit(width: Float): Float = width.coerceAtMost(ImGui.getContentRegionAvailX()).coerceAtLeast(1f)
 
-    /** Reports the last item's right edge against the clip rectangle (render tests: nothing is cut). */
     private fun probe(name: String) {
         fieldProbe?.invoke(name, ImGui.getItemRectMaxX(), ImGui.getWindowDrawList().clipRectMaxX)
     }
@@ -388,7 +395,6 @@ class ExportWizardWindow(
         else -> File(path).let { f -> if (f.isAbsolute) f.relativeToOrSelf(project.getProjectDirectory()).invariantSeparatorsPath else path }
     }
 
-    /** A project image picked with the system dialog (absolute path; saved project-relative), or null. */
     private fun chooseImage(project: Project, titleKey: String): String? = try {
         UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName())
         val start = File(project.getProjectDirectory(), "Assets/Textures").takeIf { it.isDirectory } ?: project.getProjectDirectory()
@@ -674,7 +680,6 @@ class ExportWizardWindow(
 
         fun issueKey(issue: ExportWizard.Issue): String = "lbl.export.issue.${issue.name.lowercase()}"
 
-        /** Test hook: (field, its right edge, the clip rectangle's right edge) for every new field drawn. */
         internal var fieldProbe: ((String, Float, Float) -> Unit)? = null
 
         fun physicsKey(backend: PhysicsBackend): String = "lbl.export.physics.${backend.name.lowercase()}"

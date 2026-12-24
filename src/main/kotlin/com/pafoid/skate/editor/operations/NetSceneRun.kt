@@ -18,14 +18,12 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
-/** `scene.run`'s net options: [clients] clients beside the host, over a network with [latencyMs] and [loss]. */
 data class NetRunOptions(val clients: Int, val latencyMs: Long = 0L, val loss: Float = 0f) {
     val peers: List<String> get() = (0..clients).map(NetTestHarness::peerName)
 
     companion object {
         private const val NEEDS_CLIENTS = "'latencyMs' and 'loss' need 'clients'"
 
-        /** `clients`, `latencyMs` and `loss` of `scene.run`; null without `clients` (an offline run). */
         fun parse(args: OpArgs): NetRunOptions? {
             val latency = args.optString("latencyMs")?.let { args.int("latencyMs", 0).toDouble() }
             val loss = args.optString("loss")?.let { args.float("loss", 0f).toDouble() }
@@ -56,19 +54,11 @@ data class NetRunOptions(val clients: Int, val latencyMs: Long = 0L, val loss: F
     }
 }
 
-/**
- * `scene.run --clients N`: the host plays the scene on the session's [HeadlessPlayEngine] and each client
- * on one of its own, all over one [NetTestHarness] and stepped in lockstep. The input timeline plays on the host. The
- * game module (`Code/`) installs on every peer (the host starts the Play, each client joins it; the project scripts
- * stay on the host); every peer runs the engine's systems and the scene's scripts, which get that peer's own session
- * as `ctx.net`. What clients log reaches the session's log prefixed with `[Client n] `.
- */
 internal object NetSceneRun {
     const val DOC = "With 'clients' it runs a host and that many clients of the scene over an in-process network " +
         "(no sockets) and reports PASS/FAIL lines under 'net'; it fails when a client did not connect or a peer did " +
         "not load the host's scene"
 
-    /** `scene.run`'s net parameters. */
     val params = listOf(
         OpParam(
             "clients", OpParamType.INT, required = false,
@@ -87,14 +77,9 @@ internal object NetSceneRun {
         ),
     )
 
-    /**
-     * [played]: the host's copy and every peer's script errors; [checks]: the harness's `PASS`/`FAIL` lines; [peers]:
-     * each peer's name, status and players.
-     */
     class Played(val played: HeadlessPlayEngine.Played, val checks: List<String>, val peers: List<PeerReport>) {
         val passed: Boolean get() = checks.none { it.startsWith(NetTestHarness.FAIL) }
 
-        /** Fails the operation with every check when one failed. */
         fun failIfAnyFailed(scene: String, frames: Int) {
             if (passed) return
             val clients = peers.size - 1
@@ -113,7 +98,6 @@ internal object NetSceneRun {
         val logs: List<String>,
     )
 
-    /** `net`: [Played.passed], the checks and each peer (name, status, players, failure, what its session logged). */
     fun JsonObjectBuilder.putNet(net: Played) {
         putJsonObject("net") {
             put("passed", net.passed)
@@ -130,10 +114,6 @@ internal object NetSceneRun {
         putJsonArray("log") { p.logs.forEach { add(JsonPrimitive(it)) } }
     }
 
-    /**
-     * Plays [source] as a host and [options] clients; [module] installs on every peer. [play] steps the peers' worlds
-     * (`ScenePlayer.play`).
-     */
     fun play(
         session: EditorSession,
         source: Scene,
@@ -153,7 +133,6 @@ internal object NetSceneRun {
             val host = session.playEngine()
             prepared += host.prepare(source.name, snapshot, module, prefix(NetTestHarness.HOST_NAME))
             repeat(options.clients) { i ->
-                // The host's engine owns the run's online client (one per process); the clients share it.
                 val engine = HeadlessPlayEngine(
                     session.projectFile, session.engine.logger, host.online, ownsOnline = false,
                 ).also { engines += it }
@@ -203,11 +182,6 @@ internal object NetSceneRun {
     )
 }
 
-/**
- * Every peer's [EnginePlayWorld] as one [PlayWorld] for [ScenePlayer]: [start] wires each peer to its engine
- * ([attach]), starts them all, then connects; [step] moves the shared clock and steps each engine in peer order (host
- * first). The input timeline plays on the host's input system.
- */
 internal class NetPlayWorlds(
     private val harness: NetTestHarness,
     private val worlds: List<EnginePlayWorld>,
@@ -215,7 +189,6 @@ internal class NetPlayWorlds(
 ) : PlayWorld {
     private val added = ArrayList<Pair<Engine, System>>()
 
-    /** What [attach] changed on each engine, undone by [release]. */
     private val detach = ArrayList<() -> Unit>()
 
     override val input: InputSystem? get() = worlds.first().input
@@ -235,10 +208,6 @@ internal class NetPlayWorlds(
 
     override fun stop() = worlds.forEach { it.stop() }
 
-    /**
-     * Wires [peer] to [engine]: the session systems step its session on the harness clock, and the engine's scripts
-     * get it as `ctx.net` (each peer its own, not the process-wide `Platform.session`).
-     */
     private fun attach(peer: NetTestHarness.Peer, engine: Engine) {
         listOf(NetSessionSystem(peer.session) { harness.nowMs }, NetSessionFrameSystem(peer.session)).forEach {
             engine.systemManager.addSystem(it)
@@ -249,7 +218,6 @@ internal class NetPlayWorlds(
         detach += { engine.netSession = previous }
     }
 
-    /** Removes the session systems, gives the engines back their `ctx.net` and ends every session. */
     fun release() {
         added.forEach { (engine, system) -> engine.systemManager.removeSystem(system) }
         added.clear()

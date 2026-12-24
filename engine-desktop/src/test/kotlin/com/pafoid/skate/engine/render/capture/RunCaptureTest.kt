@@ -150,4 +150,13 @@ class RunCaptureTest {
         assertTrue(written.isEmpty())
         assertEquals(1, logs.count { "capture off" in it })
     }
+
+    @Test
+    fun NamedShot_IsWrittenOnTheNextFrame_Once() {
+        val c = capture()
+        c.shootNext("wizard")
+        c.onFrame(device, 0.1, 4, 3, closing = false)
+        c.onFrame(device, 0.2, 4, 3, closing = false)
+        assertEquals(listOf("out/shot-wizard.png"), written.map { it.name })
+    }
 }

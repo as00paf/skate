@@ -11,7 +11,6 @@ import imgui.ImGui
 import imgui.type.ImInt
 import java.io.File
 
-/** An import panel's edit of one file's settings: [value] is edited, [saved] is what the sidecar holds. */
 class ImportSettingsDraft<T>(initial: T) {
     var file: File? = null
         private set
@@ -21,7 +20,6 @@ class ImportSettingsDraft<T>(initial: T) {
 
     val dirty: Boolean get() = value != saved
 
-    /** Shows [stored] for [file], unless [file] is already shown with unsaved edits. */
     fun show(file: File, stored: T) {
         if (file != this.file || !dirty) {
             this.file = file
@@ -39,11 +37,6 @@ class ImportSettingsDraft<T>(initial: T) {
     }
 }
 
-/**
- * The frame every import settings section of the Properties window shares: the file's [icon] and name, the settings
- * [read] from its sidecar (read again only when the sidecar changes on disk), the panel's [rows], then Revert and Apply
- * (`<buttonKeys>.revert` and `.apply`). Apply [save]s the [sanitize]d value.
- */
 abstract class ImportSettingsPanel<T>(
     protected val strings: StringManager,
     private val icon: String,
@@ -59,16 +52,12 @@ abstract class ImportSettingsPanel<T>(
 
     internal val editing: ImportSettingsDraft<T> get() = draft
 
-    /** Draws the settings rows of [file] for [value] and returns the edited value. */
     protected abstract fun rows(file: File, value: T): T
 
-    /** Drawn under the file name (a warning badge). */
     protected open fun underTitle(file: File) {}
 
-    /** Drawn after Revert and Apply, on their line when it starts with `sameLine`. */
     protected open fun afterButtons(file: File) {}
 
-    /** Runs after a successful Apply. */
     protected open fun applied(file: File) {}
 
     override fun render(file: File) {
@@ -102,14 +91,12 @@ abstract class ImportSettingsPanel<T>(
         return cachedSettings
     }
 
-    /** A checkbox row named by [key] (and `<key>.desc`); true when it was clicked. */
     protected fun checkRow(key: String, value: Boolean): Boolean {
         var clicked = false
         MImGui.propertyRow(s(key), s("$key.desc")) { clicked = ImGui.checkbox("##$key", value) }
         return clicked
     }
 
-    /** A combo row of [values]; the [change]d settings when another value was picked, else null. */
     protected fun <E : Enum<E>> enumRow(key: String, values: List<E>, current: E, change: (E) -> T): T? {
         val labels = EnumLabels.all(strings, values)
         val index = ImInt(current.ordinal)
@@ -123,9 +110,7 @@ abstract class ImportSettingsPanel<T>(
     protected fun s(key: String): String = strings.getString(key)
 }
 
-/** Rows shared by the file inspectors and import panels. */
 internal object FileInspectorRows {
-    /** The file's [icon] and name, the [hint] under it, a separator and a little space. */
     fun header(icon: String, file: File, hint: String) {
         ImGui.text("$icon ${file.name}")
         MImGui.textDisabled(hint)
@@ -133,10 +118,6 @@ internal object FileInspectorRows {
         ImGui.spacing()
     }
 
-    /**
-     * Revert and Apply (`<keys>.revert`, `<keys>.apply`), both disabled while nothing is [dirty]; Apply also while
-     * [canApply] is false (the draft has problems).
-     */
     fun revertApply(strings: StringManager, keys: String, dirty: Boolean, canApply: Boolean = true, revert: () -> Unit, apply: () -> Unit) {
         ImGui.beginDisabled(!dirty)
         if (strings.tipped(ImGui.button(strings.label("$keys.revert", "${Icons.UNDO} ")), "$keys.revert")) revert()
@@ -148,14 +129,9 @@ internal object FileInspectorRows {
     }
 }
 
-/**
- * When a file inspector last read its file: it reads again when another file is shown or the file changed on disk,
- * and an Apply marks the written version as read.
- */
 internal class LoadedFile {
     private var key: Pair<File, Long>? = null
 
-    /** Hands [file]'s text to [show] unless that version was read last and [shown] is [file]. */
     fun refresh(file: File, shown: File?, show: (String) -> Unit) {
         val now = file to file.lastModified()
         if (now == key && file == shown) return
@@ -163,11 +139,9 @@ internal class LoadedFile {
         runCatching { file.readText() }.getOrNull()?.let(show)
     }
 
-    /** After an Apply wrote [file]. */
     fun saved(file: File) {
         key = file to file.lastModified()
     }
 
-    /** True when [file] is the one read and it changed on disk since. */
     fun changedOnDisk(file: File): Boolean = key?.let { it.first == file && it.second != file.lastModified() } == true
 }

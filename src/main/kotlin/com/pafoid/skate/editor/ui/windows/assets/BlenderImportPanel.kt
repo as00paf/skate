@@ -16,11 +16,6 @@ import imgui.type.ImBoolean
 import imgui.type.ImInt
 import java.io.File
 
-/**
- * The Properties window section for a selected `.blend`: the `blender.*` import settings with Revert and Apply (Apply
- * saves them in the sidecar and re-imports), a Re-import button, the last import and a "Needs Blender" badge when no
- * usable Blender is installed.
- */
 class BlenderImportPanel(
     strings: StringManager,
     private val sync: BlenderSync,

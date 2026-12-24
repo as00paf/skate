@@ -142,10 +142,13 @@ class SkillService(
 
     fun addPoints(profile: String, amount: Int) = progress(profile).addPoints(amount.coerceAtLeast(0))
 
-    /** Puts [skill] in [slot], or empties the slot when null. */
+    /** Puts [skill] in [slot], or empties it when null. Either replaces the default of [SkillsComponent.slots]. */
     fun setSlot(profile: String, slot: String, skill: String?) {
         if (skill == null || known(skill) != null) progress(profile).setSlot(slot, skill)
     }
+
+    /** Gives [slot] back to the default of [SkillsComponent.slots]. */
+    fun resetSlot(profile: String, slot: String) = progress(profile).resetSlot(slot)
 
     fun startCooldown(profile: String, skill: String) {
         val active = known(skill)?.active ?: return

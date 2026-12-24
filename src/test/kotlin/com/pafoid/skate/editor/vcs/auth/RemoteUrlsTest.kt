@@ -28,9 +28,7 @@ class RemoteUrlsTest {
             assertEquals("https://github.com/me/game.git", it.url)
             assertFalse(it.hadCredentials)
         }
-        // An @ in the path is not user info.
         assertFalse(RemoteUrls.strip("https://host/a@b.git").hadCredentials)
-        // SSH URLs keep their user: it is not a secret.
         assertEquals("git@github.com:me/game.git", RemoteUrls.strip("git@github.com:me/game.git").url)
     }
 

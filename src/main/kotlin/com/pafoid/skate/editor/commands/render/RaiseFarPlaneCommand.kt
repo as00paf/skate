@@ -19,13 +19,7 @@ class RaiseFarPlaneCommand(cameras: List<CameraComponent>, val target: Float = D
     override fun getTargetName(): String? = before.firstOrNull()?.first?.gameObject?.name
 }
 
-/**
- * The draw distance an ocean or a streamed terrain wants: the far plane of the scene's camera and of the editor's
- * viewport camera goes up to 4 km when one is added, as part of the same undo step, and their inspectors show the
- * distance with a button to raise it again.
- */
 object DrawDistance {
-    /** 4 km: the open sea and the terrain's far field reach the horizon. */
     const val FAR_PLANE = 4000f
 
     fun wants(component: Component): Boolean =

@@ -2,10 +2,6 @@ package com.pafoid.skate.editor.ui.windows.project
 
 import java.io.File
 
-/**
- * Project window selection and "reveal this file" requests, as pure state the window consults while it draws its tree:
- * open the folders above the target, select it, scroll to it once, then stop.
- */
 class ProjectReveal {
     var target: String? = null
         private set

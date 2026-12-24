@@ -17,7 +17,6 @@ class WindowManager(
     deleteConfirmation: DeleteObjectsConfirmation = DeleteObjectsConfirmation(),
 ) {
     fun show(name: String) {
-        // Key Bindings › Test has its own target (Test Input).
         if (name == KeyBindingsWindow.TEST_TAB) {
             windowRegistry.windows.filterIsInstance<KeyBindingsWindow>().firstOrNull()?.openTestTab()
         } else {
@@ -44,15 +43,12 @@ class WindowManager(
         activateDefaultTabs = true
     }
 
-    /** Set when the default layout was just built: bring [DefaultDockLayout.ACTIVE_TABS] to the front once. */
     private var activateDefaultTabs = false
 
     private val closeTracker = WindowCloseTracker()
 
-    /** Failed user actions; drawn last so it sits above every window. */
     private val errorDialog = ErrorDialog(eventSystem, stringManager)
 
-    /** Long operations; before the error dialog, so an error from a failed load shows on top. */
     private val loadingScreen = LoadingScreen(eventSystem, stringManager)
 
     private val deleteDialog = DeleteObjectsDialog(stringManager, deleteConfirmation)
@@ -65,11 +61,9 @@ class WindowManager(
             if (!window.isOpen.get()) return@forEach
             if (!MaximizeSession.drawsWhileMaximized(window, full)) return@forEach
             UiProbe.scope(window.name, window.title(stringManager)) { window.imgui() }
-            // A docked window's corner buttons are painted over its content.
             UiProbe.scope(window.name, window.title(stringManager)) { WindowHeader.drawCornerOverlay(window) }
         }
         if (activateDefaultTabs) {
-            // After the windows' first begin of the new layout, so they exist in their dock nodes.
             activateDefaultTabs = false
             DefaultDockLayout.ACTIVE_TABS.mapNotNull { windowRegistry.getWindow(it) }.filter { it.isOpen.get() }
                 .forEach { ImGui.setWindowFocus(it.title(stringManager)) }

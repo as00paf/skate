@@ -73,6 +73,34 @@ interface ScriptFollowCamera {
     /** Orbit distance from the target (m); negative, NaN or infinite values are ignored. */
     var distance: Float
 
+    /**
+     * Vertical field of view in degrees, before [speedFov] and the player's own setting: the scene's until a script
+     * sets it, kept within 1 to 170. A field of view the player picked in the options still counts: it widens or
+     * narrows by as much as this does the scene's. NaN for a camera object without a camera.
+     */
+    var fov: Float
+
+    /**
+     * Degrees the camera is turned round its target, + to the right: 0 is its usual place, 180 looks back at the
+     * target from the front. It turns at once; change it a little per frame to swing the camera round.
+     */
+    var yawOffset: Float
+
+    /** Degrees [fov] widens by when the target moves at [speedFovAt]; 0 turns it off. */
+    var speedFov: Float
+
+    /** Target speed (m/s) at which the whole [speedFov] is reached. */
+    var speedFovAt: Float
+
+    /** The view turns into a corner, to where the target will be heading in this many seconds; 0 turns it off. */
+    var lookAhead: Float
+
+    /** Most degrees the view turns for [lookAhead], 0 to 45. */
+    var lookAheadMax: Float
+
+    /** Farthest the camera falls behind a fast target, beyond [distance] (m); 0 for no limit. */
+    var maxTrail: Float
+
     /** Shake left to play, 0 (none) to 1; it decays over time. */
     val trauma: Float
 

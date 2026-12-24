@@ -44,7 +44,6 @@ class VcsModals(strings: StringManager, eventSystem: EventSystem, private val se
     val signIn = SignInModal(strings, session)
 
     init {
-        // A remote refused the credentials.
         eventSystem.subscribe<VcsAuthenticationFailed> { e -> signIn.show(e.host) }
     }
 
@@ -256,10 +255,6 @@ class RemoteModal(
     )
 }
 
-/**
- * Sign in to an HTTPS host with a user name and a personal access token, kept in the credential store (never in the
- * project).
- */
 class SignInModal(
     strings: StringManager,
     private val session: VcsSession,

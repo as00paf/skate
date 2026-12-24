@@ -26,11 +26,6 @@ import com.pafoid.skate.engine.platform.PlatformRuntime
 import java.io.File
 import java.io.IOException
 
-/**
- * Runs the Play actions once per frame. [projectDir] is where an input take is saved; [onInputRecorded]
- * tells the user where a take went.
- */
-// One handler runs every Play action; splitting it would scatter the take and edit-history state they share.
 @Suppress("TooManyFunctions")
 class PlayModeHandler(
     private val engine: Engine,
@@ -52,10 +47,8 @@ class PlayModeHandler(
 
     val controller = PlayModeController(EngineHost(), platform)
 
-    /** The Play input take (toolbar record button); it ends, and is saved, when Play stops or resets. */
     val inputRecorder = PlayInputRecorder({ engine.systemManager }, { engine.runtimePlaying })
 
-    /** The fields edited while Play runs; on Stop, those that differ from the edit scene go to [playChangesReview]. */
     val playChanges = PlayChangeTracker()
 
     val playChangesReview = PlayChangesReview()
@@ -64,21 +57,14 @@ class PlayModeHandler(
         if (changes.isNotEmpty()) undoRedoManager.executeCommand(KeepPlayChangesCommand(changes))
     }
 
-    /** The launch input timeline (`--input`) waiting for Play, with what to call when it starts. */
     private var pendingTimeline: Pair<InputTimeline, (unknownActions: List<String>) -> Unit>? = null
 
-    /** True while the launch timeline plays: it stops, and lets go of its actions, when Play ends. */
     private var timelinePlaying = false
 
-    /** The edit history set aside while Play runs; Stop puts it back. */
     private val editHistory = PlayEditHistory(undoRedoManager) { dropped ->
         engine.logger.logEditor("Stop dropped $dropped undo steps whose objects were not found again", LogLevel.WARN)
     }
 
-    /**
-     * Plays [timeline] once, from the first frame of the next Play (the one already running when Play has started):
-     * [onStarted] gets the actions it names that the game does not define. It stops when that Play ends.
-     */
     fun playInputAtNextPlay(timeline: InputTimeline, onStarted: (unknownActions: List<String>) -> Unit = {}) {
         pendingTimeline = timeline to onStarted
     }
@@ -104,10 +90,6 @@ class PlayModeHandler(
         pending.addLast(request)
     }
 
-    /**
-     * Plays the open scene through the editor's own Play for [frames] fixed steps of [dt] seconds and stops, as the
-     * Play and Stop buttons do. False when Play cannot start (no scene, a prefab stage, Play already running).
-     */
     fun playFrames(frames: Int, dt: Float): Boolean {
         if (controller.mode != PlayMode.EDIT) return false
         controller.play()
@@ -123,7 +105,6 @@ class PlayModeHandler(
         return started
     }
 
-    /** Runs the queued actions; called once per frame before the UI is drawn. */
     fun update() {
         while (pending.isNotEmpty()) run(pending.removeFirst())
         val inPlay = controller.mode != PlayMode.EDIT
@@ -132,7 +113,6 @@ class PlayModeHandler(
             val key = if (inPlay) "msg.console.play_started" else "msg.console.play_stopped"
             engine.logger.log(engine.stringManager.getString(key), LogLevel.ACTION)
         }
-        // Play ended some other way (a scene change, a script quitting): the take ends with it.
         if (inputRecorder.isRecording && controller.mode == PlayMode.EDIT) finishInputTake()
         updateLaunchTimeline()
     }
@@ -174,10 +154,8 @@ class PlayModeHandler(
                 }
             }
             PlayRequest.Reset -> if (controller.canReset) {
-                // The take replays from the scene's start: a reset ends it where the scene went back.
                 finishInputTake()
                 controller.reset()
-                // The reset scene has none of the edits made so far.
                 playChanges.begin()
             }
             PlayRequest.ToggleInputRecording -> toggleInputTake()
@@ -189,7 +167,6 @@ class PlayModeHandler(
         }
     }
 
-    /** Stops Play; fields edited in Play that differ from the restored edit scene wait for Keep or Discard. */
     private fun stop() {
         val captured = if (controller.mode == PlayMode.EDIT) emptyList() else playChanges.capture()
         playChanges.clear()
@@ -201,10 +178,6 @@ class PlayModeHandler(
         EditorViews.windows.show(PLAY_CHANGES_WINDOW)
     }
 
-    /**
-     * Ends and saves the running take, or starts one: from edit mode it starts Play too, so the take begins on the
-     * scene's first frame, as `project.play` replays it.
-     */
     private fun toggleInputTake() {
         val scene = sceneManager.currentScene
         when {
@@ -241,7 +214,6 @@ class PlayModeHandler(
         }
     }
 
-    /** Quitting: the scenes are discarded, so there is nothing to restore. */
     fun shutdown() {
         pending.clear()
         finishInputTake()
@@ -249,7 +221,6 @@ class PlayModeHandler(
         playChangesReview.clear()
         controller.stop(restore = false)
         editHistory.drop()
-        // Steam stays up between Plays; it is shut down once, here.
         platform.shutdown()
     }
 
@@ -259,7 +230,6 @@ class PlayModeHandler(
 
         override fun setRuntimePlaying(playing: Boolean) {
             eventSystem.publish(EngineAction.SetRuntimePlaying(playing))
-            // The engine only updates the current scene's flag; a scene left behind by a switch must stop too.
             if (!playing) sceneManager.openScenes.forEach { it.isRunning = false }
         }
 
@@ -267,13 +237,11 @@ class PlayModeHandler(
 
         override fun capture(): PlayModeController.Snapshot? {
             val active = sceneManager.currentScene ?: return null
-            // A prefab stage is not a level: Play does nothing until a scene is active.
             if (active.prefabSource != null) {
                 engine.logger.logEditor("Play is not available while editing a prefab", LogLevel.WARN)
                 return null
             }
             val saved = sceneManager.openScenes.map { SavedScene(it, ScenePlaySnapshot.capture(it, engine.serializer)) }
-            // Play starts: the rows left from the last Stop go, and this Play's edits are recorded.
             playChangesReview.clear()
             playChanges.begin()
             editHistory.setAside(saved.map { it.live }) {
@@ -282,13 +250,8 @@ class PlayModeHandler(
             return PlayModeController.Snapshot { restore(saved, active) }
         }
 
-        /**
-         * Every scene open at Play may have run (a tab switch, a script's scene switch): each one still open goes back
-         * to its saved state, then the scene that was active at Play becomes active again.
-         */
         private fun restore(saved: List<SavedScene>, activeAtPlay: Scene) {
             val activeEntry = saved.firstOrNull { it.live === activeAtPlay }
-            // The scene that is current now first, so systems load once for it, then the others without a load.
             val current = sceneManager.currentScene
             saved.sortedByDescending { it.live === current }.forEach { entry ->
                 if (entry.live in sceneManager.openScenes) {
@@ -297,12 +260,10 @@ class PlayModeHandler(
             }
             activeEntry?.live?.takeIf { it in sceneManager.openScenes && it !== sceneManager.currentScene }
                 ?.let { sceneManager.switchScene(it) }
-            // Play's own steps reference the replaced objects; the edit history set aside follows the copies on Stop.
             editHistory.scenesRestored()
         }
     }
 
-    /** One open scene's pre-Play state; [live] follows the scene through each restore. */
     private class SavedScene(var live: Scene, val snapshot: ScenePlaySnapshot)
 
     companion object {

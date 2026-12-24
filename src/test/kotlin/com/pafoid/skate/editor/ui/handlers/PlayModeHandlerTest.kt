@@ -152,7 +152,6 @@ class PlayModeHandlerTest {
         assertEquals(PlayMode.EDIT, handler.controller.mode)
     }
 
-    /** A handler whose engine has a real input system, for the Play input take. */
     private inner class Recording(dir: File) {
         val systems = SystemManager().also {
             it.addSystem(InputSystem(InputProvider(LoggerService(), NoInputBackend), events))

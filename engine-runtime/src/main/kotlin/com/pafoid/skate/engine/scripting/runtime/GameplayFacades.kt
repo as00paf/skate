@@ -1,14 +1,18 @@
 package com.pafoid.skate.engine.scripting.runtime
 
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.ParticleEmitter
 import com.pafoid.skate.engine.ecs.components.RagdollComponent
 import com.pafoid.skate.engine.ecs.components.RagdollState
+import com.pafoid.skate.engine.ecs.systems.changeSmoothly
 import com.pafoid.skate.engine.ecs.systems.findMountObject
 import com.pafoid.skate.engine.gameplay.MountRequest
+import com.pafoid.skate.engine.gameplay.camera.ChaseView
 import com.pafoid.skate.engine.getAllChildren
+import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.particles.ParticleSimulator
 import com.pafoid.skate.engine.render.text.WorldTextComponent
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
@@ -79,11 +83,51 @@ internal class FollowCameraFacade(
         get() = camera.targetName.takeIf { it.isNotBlank() }
             ?.let { name -> sceneRoot(go).getAllChildren().firstOrNull { it !== go && it.name == name } }
             ?.let { ScriptEntityImpl(it, env) }
-        set(value) { camera.targetName = value?.name.orEmpty() }
+        set(value) = camera.changeSmoothly { targetName = value?.name.orEmpty() }
 
     override var distance: Float
         get() = camera.distance
-        set(value) { if (value.isFinite() && value >= 0f) camera.distance = value }
+        set(value) = change(value) { distance = it }
+
+    override var fov: Float
+        get() = camera.state.run {
+            when {
+                !scriptFov.isNaN() -> scriptFov
+                !authoredFov.isNaN() -> authoredFov
+                else -> go.getComponent<CameraComponent>()?.fov ?: Float.NaN
+            }
+        }
+        set(value) {
+            if (value.isFinite()) camera.state.scriptFov = value.coerceIn(ChaseView.MIN_FOV, ChaseView.MAX_FOV)
+        }
+
+    override var yawOffset: Float
+        get() = camera.state.yawOffset
+        set(value) { if (value.isFinite()) camera.state.yawOffset = value }
+
+    override var speedFov: Float
+        get() = camera.speedFov
+        set(value) = change(value) { speedFov = it }
+
+    override var speedFovAt: Float
+        get() = camera.speedFovAt
+        set(value) = change(value) { speedFovAt = it }
+
+    override var lookAhead: Float
+        get() = camera.lookAhead
+        set(value) = change(value) { lookAhead = it }
+
+    override var lookAheadMax: Float
+        get() = camera.lookAheadMax
+        set(value) = change(value) { lookAheadMax = it.coerceAtMost(MAX_LOOK_AHEAD) }
+
+    override var maxTrail: Float
+        get() = camera.maxTrail
+        set(value) = change(value) { maxTrail = it }
+
+    private fun change(value: Float, set: FollowCameraComponent.(Float) -> Unit) {
+        if (value.isFinite() && value >= 0f) camera.changeSmoothly { set(value) }
+    }
 
     override val trauma: Float get() = camera.state.trauma
 
@@ -91,6 +135,10 @@ internal class FollowCameraFacade(
         if (!amount.isFinite() || amount <= 0f) return false
         camera.shake(amount)
         return true
+    }
+
+    private companion object {
+        const val MAX_LOOK_AHEAD = 45f
     }
 }
 

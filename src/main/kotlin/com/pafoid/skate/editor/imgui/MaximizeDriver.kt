@@ -6,9 +6,6 @@ import imgui.internal.ImGuiDockNode
 import imgui.internal.ImGuiWindow
 import imgui.internal.ImGui as Internal
 
-/**
- * Runs [WindowMaximize]'s layout changes at safe points of the frame. `ImGuiLayer` calls it in this order each frame:
- */
 class MaximizeDriver(
     private val windowOf: (String) -> EditorWindow?,
     private val titleOf: (EditorWindow, String) -> String,
@@ -41,13 +38,10 @@ class MaximizeDriver(
         pendingFocus += window
     }
 
-    /** Before `newFrame`: ImGui reloads a layout only between frames. Autosave is off while a snapshot is held. */
     fun beforeFrame() {
         pendingReload?.let {
             pendingReload = null
             ImGui.loadIniSettingsFromMemory(it)
-            // A docked window that has the focus becomes its node's front tab; with no focus, the snapshot's front
-            // tabs stay (the window that was maximized would otherwise come out in front of its old node).
             Internal.focusWindow(ImGuiWindow(0))
         }
         val on = !model.holdsSnapshot
@@ -57,7 +51,6 @@ class MaximizeDriver(
         }
     }
 
-    /** While a window fills the editor the dock nodes stay alive but are not drawn. */
     fun dockSpaceFlags(): Int =
         if (model.fullEditorWindow != null) ImGuiDockNodeFlags.KeepAliveOnly else ImGuiDockNodeFlags.None
 

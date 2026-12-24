@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.systems
 
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -23,7 +24,7 @@ class EditorResourcesTest {
     fun WithoutTheSourceFolder_TheClasspathCopyIsUsed() {
         val strings = EditorResources.dir("strings", devRoot = File(dir, "missing"))
         assertNotNull(strings)
-        strings!!
+        strings.orFail()
         assertTrue(File(strings, "core.properties").isFile, strings.path)
         assertFalse(strings.startsWith(File(EditorResources.DEV_DIR).absoluteFile))
     }

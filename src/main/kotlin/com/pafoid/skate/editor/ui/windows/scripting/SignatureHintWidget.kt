@@ -7,16 +7,10 @@ import imgui.ImGui
 import imgui.flag.ImGuiCond
 import imgui.flag.ImGuiWindowFlags
 
-/**
- * Draws a [SignatureHelp] as a small window just above the caret: the signature with the active parameter
- * highlighted, its documentation and "Parameter i of n". [lastShown] keeps what the last frame drew, for tests.
- */
 class SignatureHintWidget(private val strings: StringManager) {
-    /** The lines drawn by the last [render] call; empty when nothing was drawn. */
     var lastShown: List<String> = emptyList()
         private set
 
-    /** [caretX], [caretTopY]: screen position of the caret line's top-left; the window's bottom sits on it. */
     fun render(help: SignatureHelp?, caretX: Float, caretTopY: Float) {
         if (help == null) {
             lastShown = emptyList()

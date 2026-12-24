@@ -29,14 +29,12 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.nio.ByteBuffer
 
-/** The density masks packed beside the scene thin its patches as in the editor. */
 class GameFoliageMasksTest {
     @TempDir
     lateinit var dir: File
 
     private val projectDir by lazy { File(dir, "Game").also { ProjectLayout.create(it) } }
 
-    /** The meadow is 16 m with its left half painted out; returns the output folder. */
     private fun packedMeadow(): File {
         val editor = AssetPaths().apply { projectRoot = projectDir.absoluteFile; engineDefaults = EngineDefaultResolver() }
         val meadow = GameObject("Meadow").addComponent(Transform()).addComponent(

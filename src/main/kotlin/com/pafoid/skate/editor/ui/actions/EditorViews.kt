@@ -63,6 +63,19 @@ interface PlayControls {
     }
 }
 
+interface ReplayControls {
+    val canOpen: Boolean get() = false
+    val canExport: Boolean get() = false
+    val isExporting: Boolean get() = false
+    val exportSeconds: Float get() = 0f
+
+    fun open() = Unit
+
+    fun toggleExport() = Unit
+
+    object None : ReplayControls
+}
+
 interface ViewportControls {
     val camera: CameraComponent?
 
@@ -185,6 +198,9 @@ object EditorViews {
 
     @Volatile
     var play: PlayControls = PlayControls.None
+
+    @Volatile
+    var replay: ReplayControls = ReplayControls.None
 
     @Volatile
     var viewport: ViewportControls = ViewportControls.None

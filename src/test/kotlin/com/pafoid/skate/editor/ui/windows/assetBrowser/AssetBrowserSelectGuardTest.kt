@@ -31,7 +31,6 @@ class AssetBrowserSelectGuardTest {
 
     private val project = createTempDirectory("edt98").toFile()
     private val logger = LoggerService().apply { consoleSink = { _, _ -> } }
-    // Real manager (no tables: `!!key!!` placeholders): a mock records every lookup of tens of thousands of frames
     private val strings = StringManager(logger)
     private val al = FakeAudioBackend()
     private val audio = AudioEngine(logger, al.backend).also { it.init() }
@@ -41,7 +40,6 @@ class AssetBrowserSelectGuardTest {
         every { audioEngine } returns audio
         every { assetsManager.paths } returns AssetPaths().apply { projectRoot = project }
         every { assetsManager.getSound(any()) } answers { SoundBuffer(firstArg()).apply { bufferId = 5 } }
-        // Prefab thumbnails stay placeholders (no GPU): their model and texture never finish loading
         every { assetsManager.requestModel(any()) } returns mockk<AssetTicket<`3dModel`>>(relaxed = true) { every { state } returns AssetState.Loading }
         every { assetsManager.requestTexture(any()) } returns mockk<AssetTicket<Texture>>(relaxed = true) { every { state } returns AssetState.Loading }
     }
@@ -54,7 +52,6 @@ class AssetBrowserSelectGuardTest {
         ImGui.setAssertCallback(object : ImAssertCallback() {
             override fun imAssertCallback(assertion: String, line: Int, file: String) {
                 asserts += "$case: $assertion ($file:$line)"
-                // ImGui may not survive its own assert (the editor aborts): name the case before the JVM goes.
                 System.err.println("EDT-98 guard: ImGui assert in $case: $assertion ($file:$line)")
             }
         })
@@ -144,10 +141,8 @@ class AssetBrowserSelectGuardTest {
                 }
                 y += STEP_Y
                 emptyRows = if (rowHit) 0 else emptyRows + 1
-                // MockK keeps every call it sees; tens of thousands of frames would exhaust the heap
                 clearMocks(engine, answers = false, recordedCalls = true, childMocks = true, verificationMarks = true, exclusionRules = false)
             }
-            // Guards the hover probe itself: with no hovered id the sweep would only click empty space
             assertTrue(exercised.isNotEmpty(), "${folder.name}: the sweep hovered no item")
         }
         assertTrue(asserts.isEmpty(), asserts.joinToString("\n"))
@@ -180,7 +175,7 @@ class AssetBrowserSelectGuardTest {
 
     @Test
     fun SoundsTab_PlayButton_WithoutAudioDevice_WarnsInsteadOfCrashing() {
-        val noDevice = AudioEngine(logger, al.backend) // never initialised: no OpenAL context
+        val noDevice = AudioEngine(logger, al.backend)
         every { engine.audioEngine } returns noDevice
         val tab = AssetBrowserWindow.createTabs(engine, mockk(relaxed = true)).getValue(AssetFolder.SOUNDS)
         val warned = { logger.logs.any { "Audio is unavailable" in it.message } }

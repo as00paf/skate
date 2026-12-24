@@ -7,7 +7,6 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 
-/** The project AI kit (docs/design/CLI-5.md): the CLI's `skate ai update`, the editor's Project > Update AI files. */
 object ProjectAiFilesOps {
     val update = object : Operation<Boolean>(
         "project.updateAiFiles",

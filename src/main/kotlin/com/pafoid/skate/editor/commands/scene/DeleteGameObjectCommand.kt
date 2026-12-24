@@ -11,7 +11,6 @@ class DeleteGameObjectCommand(
     private val gameObjectManager: GameObjectManager,
 ) : Command {
 
-    /** Where the object was, so undo puts it back at the same place (top-level or nested). */
     private var parent: GameObject = scene
     private var index: Int = -1
 

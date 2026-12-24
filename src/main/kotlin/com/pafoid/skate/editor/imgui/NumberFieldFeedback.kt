@@ -3,13 +3,11 @@ package com.pafoid.skate.editor.imgui
 import imgui.ImGui
 import imgui.flag.ImGuiKey
 
-/** Tells the user when text typed into a number field was rejected, since ImGui silently keeps the old value. */
 internal object NumberFieldFeedback {
     private const val SHOW_SECONDS = 2.0
     private val typedLetter = HashSet<Int>()
     private val rejectedUntil = HashMap<Int, Double>()
 
-    /** Call right after a drag/input number widget, before any other item is submitted. */
     fun afterField() {
         val id = ImGui.getItemID()
         val now = ImGui.getTime()

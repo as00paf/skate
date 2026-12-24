@@ -65,7 +65,7 @@ class ThemeApplyTest {
         assertEquals(1.15f, ImGui.getIO().fontGlobalScale, 1e-4f)
         assertEquals(0f, ImGui.getStyle().frameRounding)
 
-        ImGuiStyleManager.preview = null // Cancel
+        ImGuiStyleManager.preview = null
         ImGuiStyleManager.sync("dark")
         assertBackground("dark")
         assertEquals(1f, ImGui.getIO().fontGlobalScale)
@@ -105,7 +105,7 @@ class ThemeApplyTest {
         assertEquals(Density.COMPACT.spacing.orFail().framePaddingX, ImGui.getStyle().framePaddingX)
         assertEquals(1.5f, ImGui.getIO().fontGlobalScale, 1e-4f)
 
-        ImGuiStyleManager.previewAppearance = null // Cancel
+        ImGuiStyleManager.previewAppearance = null
         ImGuiStyleManager.previewUiScale = null
         ImGuiStyleManager.sync("dark")
         assertEquals(Density.COMFORTABLE.spacing.orFail().framePaddingX, ImGui.getStyle().framePaddingX)
@@ -114,7 +114,6 @@ class ThemeApplyTest {
 
     @Test
     fun Spacing_ReachesImGui() {
-        // Imgui-java's ImVec2 style getters return copies; the theme's padding must use the setters.
         ImGuiStyleManager.sync("high_contrast")
         val s = ImGuiStyleManager.library.resolve("high_contrast").style
         val style = ImGui.getStyle()

@@ -30,7 +30,7 @@ popup (EDT-26) and the AI kit's `script-api.md`.
 | `ctx.currency` (`balance(id)`, `add(id, amount)`, `spend(id, amount)`, `canAfford(cost)`, `onChanged(handler)`) | The player's wallet, for the currencies the game declares, kept in every save slot. `add` returns the amount added after the maximum; `spend` returns false, with no change, when the balance is short. An undeclared currency reads 0 and ignores changes. See [Currency, shops, achievements and weapons](#currency-shops-achievements-and-weapons) |
 | `ctx.shop` (`buy(shop, item, quantity)`, `sell(shop, item, quantity)`, `stock(shop, item)`, `onPurchased(handler)`) | The game's shops, trading between the wallet and the Inventory of the script's own entity. `buy` and `sell` return false, with no change, when stock, money, room or items are short; `stock` is -1 when unlimited. See [Currency, shops, achievements and weapons](#currency-shops-achievements-and-weapons) |
 | `ctx.achievements` (`report(id, amount)`, `unlock(id)`, `progress(id)`, `isUnlocked(id)`, `onUnlocked(handler)`) | The game's achievements, declared in its achievements asset, with progress kept in every save slot. An undeclared one is ignored and logged once; unlocking twice does nothing. See [Currency, shops, achievements and weapons](#currency-shops-achievements-and-weapons) |
-| `ctx.weapons` (`active`, `owned`, `has(weapon)`, `give(weapon, ammo)`, `fire(hold)`, `releaseFire()`, `reload()`, `switchTo(weapon)`, `ammo(weapon)`, `onFired(handler)`, `onHit(handler)`) | The weapons the script's own entity carries in its WeaponHolder component. An unknown weapon, or an entity without the component, returns false and is logged. See [Currency, shops, achievements and weapons](#currency-shops-achievements-and-weapons) |
+| `ctx.weapons` (`active`, `owned`, `has(weapon)`, `give(weapon, ammo)`, `fire(hold)`, `releaseFire()`, `reload()`, `detonate()`, `switchTo(weapon)`, `ammo(weapon)`, `onFired(handler)`, `onHit(handler)`) | The weapons the script's own entity carries in its WeaponHolder component. An unknown weapon, or an entity without the component, returns false and is logged. See [Currency, shops, achievements and weapons](#currency-shops-achievements-and-weapons) |
 | `ctx.skills` (`level`, `xp`, `xpToNext`, `points`, `rank(skill)`, `canUnlock(skill)`, `unlock(skill)`, `refund(skill)`, `respec(tree)`, `grant(skill)`, `addXp(amount)`, `addPoints(amount)`, `activate(skill)`, `canActivate(skill)`, `cooldown(skill)`, `setSlot(slot, skill)`, `of(entity)`, `onUnlocked(handler)`, `onLevelUp(handler)`, `onActivated(handler)`) | The skills of the script's own entity, from its Skills component and the game's skills asset; `of(entity)` is another entity's. Without the component, or for an undeclared skill, numbers read 0, nothing changes and it logs once. See [Skills](#skills) |
 | `ctx.properties` / `ctx.state` / `ctx.reloadCount` | Inspector values / values kept across hot reloads / reload counter |
 
@@ -370,7 +370,16 @@ These work the same in Kotlin Script, Lua and TypeScript (Lua calls functions wi
 - **Follow camera:** `getComponent<ScriptFollowCamera>()` / `getComponent("FollowCamera")` on the camera.
   - `shake(amount)` adds 0 to 1 of shake trauma (0.2 a bump, 0.5 a crash, 1 an explosion); `trauma` is what is left.
   - `target` is the entity it follows, looked up by name (give targets unique names). Setting it eases the camera over
-    to the new target. `distance` is the orbit distance.
+    to the new target. `distance` is the orbit distance, eased over the same way.
+  - `yawOffset` turns the camera round its target, in degrees, + to the right: 180 looks back at it from the front, 0 is
+    its usual place. It turns at once; change it a little per frame to swing round. A character steered relative to the
+    camera is steered by the turned view.
+  - `fov` is the vertical field of view in degrees (1 to 170), the scene's until a script sets it. A field of view the
+    player picked in the options still counts: it widens or narrows by as much as `fov` does the scene's.
+  - `speedFov` widens the view by that many degrees when the target moves at `speedFovAt` m/s, on top of `fov`. The
+    engine eases it, so set it once. `lookAhead` (seconds) turns the view into corners by at most `lookAheadMax` degrees,
+    and `maxTrail` is how far the camera may fall behind a fast target (m). 0 turns each of them off.
+  - `fov` and `yawOffset` last until Play stops. The others are the camera's own settings in Properties.
 - **Mount rider:** `getComponent<ScriptMountRider>()` / `getComponent("MountRider")` on the rider.
   - `mount()` gets on at the next gameplay update, snapped onto the mount whatever the distance (a carried mount is
     dropped under the feet first); `dismount()` gets off and leaves the mount where it is. Both return false when there
@@ -408,6 +417,45 @@ function onUpdate(ctx, dt)
     ctx.scene.find("Camera").getComponent("FollowCamera").shake(0.5)
   end
 end
+```
+
+A chase camera that looks back while `look.back` is held (an action of the project's input actions) and widens the view
+up to 60 m/s, on the camera object:
+
+```kotlin
+onCreate { ctx ->
+    val cam = ctx.entity.getComponent<ScriptFollowCamera>() ?: return@onCreate
+    cam.speedFov = 13f
+    cam.speedFovAt = 60f
+}
+onUpdate { ctx, _ ->
+    val cam = ctx.entity.getComponent<ScriptFollowCamera>() ?: return@onUpdate
+    cam.yawOffset = if (ctx.input.isActionDown("look.back")) 180f else 0f
+}
+```
+
+```lua
+function onCreate(ctx)
+  local cam = ctx.entity.getComponent("FollowCamera")
+  cam.speedFov = 13
+  cam.speedFovAt = 60
+end
+function onUpdate(ctx, dt)
+  local cam = ctx.entity.getComponent("FollowCamera")
+  cam.yawOffset = ctx.input.isActionDown("look.back") and 180 or 0
+end
+```
+
+```ts
+export function onCreate(ctx: any) {
+  const cam = ctx.entity.getComponent("FollowCamera");
+  cam.speedFov = 13;
+  cam.speedFovAt = 60;
+}
+export function onUpdate(ctx: any, dt: number) {
+  const cam = ctx.entity.getComponent("FollowCamera");
+  cam.yawOffset = ctx.input.isActionDown("look.back") ? 180 : 0;
+}
 ```
 
 ## Menus, settings and saved state (SCR-40)
@@ -933,7 +981,9 @@ Lua and TypeScript. These may be left out: the `quantity` of `buy` and `sell` (1
 - A cost is a map in Kotlin, a table in Lua and an object in TypeScript: currency id to amount.
 - Amounts are whole numbers; Lua and TypeScript drop a fraction. In Kotlin, balances are `Long`.
 - `weapons.active` is empty without a weapon in hand. `weapons.ammo()` gives `magazine` and `reserve`; `reserve` is -1
-  for a weapon with no ammo item. `fire`, `reload` and `switchTo` act on the next update.
+  for a weapon with no ammo item. `fire`, `reload`, `detonate` and `switchTo` act on the next update.
+- `weapons.detonate()` sets off every remote charge (C4) the script's own entity has out, whatever weapon is in hand. It
+  does nothing without one.
 - Handlers run before a script update and are removed with the script. `onFired` and `onHit` receive only the shots of
   the script's own entity.
 
@@ -1047,7 +1097,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `state` | `val state: MutableMap<String, Any?>` | Values that survive hot reloads of this script instance. |
 | `stats` | `val stats: ScriptStats` | The attributes of this entity: get, base, setBase, addModifier, removeBySource, onChanged. |
 | `time` | `val time: ScriptTime` | Frame timing. |
-| `weapons` | `val weapons: ScriptWeapons` | The weapons this entity carries: give, fire, reload, switchTo, ammo, onFired, onHit. |
+| `weapons` | `val weapons: ScriptWeapons` | The weapons this entity carries: give, fire, reload, detonate, switchTo, ammo, onFired, onHit. |
 
 ## `Map`
 
@@ -1235,9 +1285,16 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | Member | Signature | Description |
 |--------|-----------|-------------|
 | `distance` | `var distance: Float` | Orbit distance from the target (m); negative, NaN or infinite values are ignored. |
+| `fov` | `var fov: Float` | Vertical field of view (degrees, 1 to 170) before speedFov; one the player picked in the options widens or narrows by as much. |
+| `lookAhead` | `var lookAhead: Float` | The view turns into a corner, to where the target heads in this many seconds; 0 = off. |
+| `lookAheadMax` | `var lookAheadMax: Float` | Most degrees the view turns for lookAhead, 0 to 45. |
+| `maxTrail` | `var maxTrail: Float` | Farthest the camera falls behind a fast target, beyond distance (m); 0 = no limit. |
 | `shake` | `fun shake(amount: Float): Boolean` | Adds 0..1 shake trauma (0.2 a bump, 0.5 a crash, 1 an explosion), capped at 1; false for a non-positive amount. |
+| `speedFov` | `var speedFov: Float` | Degrees the view widens by when the target moves at speedFovAt; 0 = off. |
+| `speedFovAt` | `var speedFovAt: Float` | Target speed (m/s) at which the whole speedFov is reached. |
 | `target` | `var target: ScriptEntity?` | Entity it follows (by name; give it a unique one), or null; setting it eases over to the new target. |
 | `trauma` | `val trauma: Float` | Shake left to play, 0 to 1; decays over time. |
+| `yawOffset` | `var yawOffset: Float` | Degrees the camera is turned round its target, + to the right: 180 looks back, 0 is its usual place. |
 
 ## `ScriptGame`
 
@@ -1755,6 +1812,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 |--------|-----------|-------------|
 | `active` | `val active: String` | The id of the weapon in hand; empty when none. |
 | `ammo` | `fun ammo(weapon: String): ScriptWeaponAmmo` | The ammo of a weapon, or of the one in hand when empty. |
+| `detonate` | `fun detonate(): Unit` | Sets off, on the next update, every remote charge (C4) this entity has out, whatever weapon is in hand. |
 | `fire` | `fun fire(hold: Boolean): Unit` | Shoots on the next update as a trigger press; hold keeps it held for an automatic weapon. |
 | `give` | `fun give(weapon: String, ammo: Int): Boolean` | Adds a weapon and rounds of its ammo item to the inventory; false when nothing was given. |
 | `has` | `fun has(weapon: String): Boolean` | Whether the weapon is carried. |

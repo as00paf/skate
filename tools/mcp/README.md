@@ -78,6 +78,7 @@ completes later.
 |------|------|-------------|-----------|
 | `asset_copyEngineAsset` | edit | Copies an engine default into the project, where it overrides its engine: reference | `reference`* (string): The engine reference, e.g. engine:data/skater.character.json |
 | `asset_importStoreAsset` | async | Imports a downloaded asset store variant from the project's staging folder into Assets (undoable) | `request`* (object): {providerId, sourceId, revision?, title, kind?, sourceUrl?, license? (SPDX or alias), authors?, variant, format, stagingDir (under .skate/cache/store/), entries: [{stagedPath, targetPath}], material?: {name, textures}, modifications?} |
+| `asset_reimport` | file | Imports a model, texture or font again from its source file: deletes its import cache entry, so the next use or export cooks it again, and reloads it where it is loaded. Changes no project file; cannot be undone | `path`* (string): The asset's file, relative to the project |
 | `asset_replaceWithEngine` | edit | Overwrites project copies of engine defaults with the engine's version | `files`* (object): ["Assets/..."] or {"files": [...]}: the project copies, relative to the project |
 | `asset_saveConfigFile` | edit | Writes a JSON data file (config, item, damage types, AI profile, fracture data), as its inspector's Apply does | `path`* (string): The file, relative to the project<br>`text`* (string): The file's new content |
 | `asset_setFontImport` | edit | Writes a font's import settings into its .meta sidecar and reimports it | `path`* (string): The font file, relative to the project<br>`settings`* (object): The .meta keys to change, e.g. font.basePx; the others are kept |
@@ -282,6 +283,7 @@ completes later.
 | `project_setGraphicsBackend` | edit | Rendering backend of the exported game | `backend`* (string): OPENGL\|VULKAN |
 | `project_setGraphicsQuality` | edit | Overall graphics quality preset | `quality`* (string): LOW\|MEDIUM\|HIGH\|ULTRA |
 | `project_setIcon` | edit | Window and executable icon; an image outside the project is copied into Assets/Textures | `path`* (string): Image file, or an engine default reference |
+| `project_setIncludeVideoExport` | edit | Whether Windows, Linux and macOS exports ship the FFmpeg program and its notices, which H.264 replay videos need; without it a game saves large Motion JPEG videos | `include`* (boolean): true ships FFmpeg |
 | `project_setLanguages` | edit | Languages the exported game offers (supportedLanguages) and the one it starts in | `languages`* (string): Comma-separated locale codes, e.g. en,fr<br>`startup` (string): Start language, one of 'languages'; default: the current one when still offered, else the first |
 | `project_setLod` | edit | Terrain and water LOD overrides; a missing value follows the graphics quality | `errorScale` (number): LOD error scale<br>`bias` (integer): LOD bias |
 | `project_setMetadata` | edit | Name, version and description of the project | `name` (string): Project name (not blank)<br>`version` (string): Project version<br>`description` (string): Project description |
@@ -293,6 +295,7 @@ completes later.
 | `project_setPhysicsBackend` | edit | Physics engine of the project | `backend`* (string): BULLET\|SIMPLE\|JOLT |
 | `project_setPhysicsRate` | edit | Fixed physics steps per second | `stepsPerSecond`* (integer): One of 30, 50, 60, 90, 120, 144, 240 |
 | `project_setRandomSeed` | edit | Seed of the project's random streams (procedural content, gameplay) | `seed`* (string): 64-bit integer (a string, so large seeds survive) |
+| `project_setReplaySettings` | edit | What scenes with a Replay component record and how videos of replays are exported | `settings`* (object): The whole replay block, as in the .skateproject file: seconds (5 to 300) and recordRate (10 to 120) that a scene records unless its Replay component sets its own, preset (SHARE\|SMOOTH\|SMALL), hud, outputFolder (blank: the player's Videos folder; relative: inside it), exportSeconds (1 to 300); numbers are clamped and a missing field gets its default |
 | `project_setSceneTest` | edit | Flags (or unflags) a scene of the project's scene list as a test scene: exports leave it out unless excludedScenes says otherwise | `scene`* (string): Name or file (absolute or relative to the project, Scenes/Title.scene) of a scene in the project's scene list<br>`test`* (boolean): true flags the scene, false unflags it |
 | `project_setShadowQuality` | edit | Shadow quality preset | `quality`* (string): LOW\|MEDIUM\|HIGH |
 | `project_setSolverIterations` | edit | Physics constraint solver iterations per step | `iterations`* (integer): Iterations (clamped to the supported range) |

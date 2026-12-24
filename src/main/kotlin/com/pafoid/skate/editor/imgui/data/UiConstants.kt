@@ -4,10 +4,8 @@ object UiConstants {
 
     const val WINDOW_BTN_SIZE = 40f
 
-    // -- Layout heights --
     const val STATUS_BAR_HEIGHT = 30f
 
-    // -- Viewport Toolbar --
     const val EDITOR_MENU_BAR_HEIGHT = 48f
     const val TOOLBAR_HEIGHT = 40f
     const val TOOLBAR_BUTTON_HEIGHT = 30f
@@ -17,10 +15,8 @@ object UiConstants {
     const val TAB_BAR_HEIGHT = 25f
     const val CONTENT_AREA_START_Y = TAB_BAR_HEIGHT + TOOLBAR_HEIGHT
 
-    // -- Viewport Overlay --
     const val OVERLAY_PADDING = 10f
     const val CONTROLS_OVERLAY_BUTTON_SIZE = 50f
 
-    // -- Asset Browser Tab --
     const val ASSET_BROWSER_ITEM_WIDTH = 120f
 }

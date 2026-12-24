@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.assetimport.osm
 import com.pafoid.skate.editor.assetstore.CancelToken
 import com.pafoid.skate.editor.assetstore.HttpResult
 import com.pafoid.skate.editor.assetstore.StoreHttpException
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
@@ -16,7 +17,7 @@ class OsmDataTest {
     companion object {
         val CENTER = GeoPoint(48.8566, 2.3522)
         val BOX = GeoBox.square(CENTER, 400.0)
-        fun fixture(): String = OsmDataTest::class.java.getResource("/osm/overpass_small.json")!!.readText()
+        fun fixture(): String = OsmDataTest::class.java.getResource("/osm/overpass_small.json").orFail().readText()
     }
 
     @Test
@@ -127,7 +128,7 @@ class OsmDataTest {
         val ok = FakeHttp(HttpResult(200, """{"elements":[]}""".toByteArray()))
         OverpassClient(ok).fetch(GeoBox.square(CENTER, 10_000.0))
         val sent = URLDecoder.decode(ok.urls[0].substringAfter("data="), Charsets.UTF_8)
-        val bbox = Regex("""bbox:([^\]]+)""").find(sent)!!.groupValues[1].split(',').map { it.toDouble() }
+        val bbox = Regex("""bbox:([^\]]+)""").find(sent).orFail().groupValues[1].split(',').map { it.toDouble() }
         assertTrue(abs(GeoBox(bbox[0], bbox[1], bbox[2], bbox[3]).areaKm2 - GeoBox.MAX_AREA_KM2) < 0.01)
 
         val busy = assertThrows(StoreHttpException::class.java) { OverpassClient(FakeHttp(HttpResult(429, ByteArray(0)))).fetch(BOX) }

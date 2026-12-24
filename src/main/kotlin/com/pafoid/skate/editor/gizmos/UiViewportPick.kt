@@ -45,8 +45,7 @@ object UiViewportPick {
             val cy = y / k
             // Draw order: the last element containing the point is on top.
             UiTree.elements(canvasGo).lastOrNull { n ->
-                val r = n.element.rect
-                catchesClicks(n.go) && cx >= r.x && cx <= r.x + r.w && cy >= r.y && cy <= r.y + r.h
+                catchesClicks(n.go) && n.covers(cx, cy)
             }?.let { return it.go }
         }
         return null

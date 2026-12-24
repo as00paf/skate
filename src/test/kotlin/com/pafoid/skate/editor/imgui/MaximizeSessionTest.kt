@@ -82,7 +82,6 @@ class MaximizeSessionTest {
 
     @Test
     fun ViewportNode_AutoHidesItsTabBar_AndDropsTheOldNoTabBar() {
-        // A layout saved before maximize existed: NoTabBar and HiddenTabBar (the misnamed "no close" bit).
         val old = ImGuiDockNodeFlags.CentralNode or ImGuiDockNodeFlags.NoTabBar or ImGuiDockNodeFlags.HiddenTabBar
         val fixed = DockLayoutFlags.centralFlags(old)
         assertEquals(0, fixed and ImGuiDockNodeFlags.NoTabBar)

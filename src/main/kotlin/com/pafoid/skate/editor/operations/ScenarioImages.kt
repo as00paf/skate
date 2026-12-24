@@ -10,15 +10,7 @@ import kotlinx.serialization.json.JsonObject
 import java.io.File
 import java.util.Locale
 
-/**
- * `expect.images` of a headless scenario (CLI-19, docs/scenarios.md): the scene captured through `scene.capture` for
- * the expectation's shots (one capture per view, CLI-30), each shot held against its baseline ([ImageCompare]). A
- * shot that differs leaves `diff-<frame>.png` or `diff-<name>.png` (differing pixels red on the faded baseline, masks
- * blue) and a `compare.png` sheet (baseline, shot and diff per failed shot) in the run's folder. With
- * `updateBaselines` the shots become the baselines.
- */
 internal object ScenarioImages {
-    /** [checks]: one per shot; [errors]: what the capture logged; [sheet]: the compare sheet when a shot failed. */
     class Outcome(val checks: List<ScenarioCheck>, val errors: List<String> = emptyList(), val sheet: File? = null)
 
     const val SHEET = "compare.png"
@@ -31,7 +23,6 @@ internal object ScenarioImages {
         val sheet = File(outDir, SHEET)
         val judge = Judge(e, outDir, sheet, update, projectDir)
         val groups = e.shots.groupBy { it.view }.values.toList()
-        // One capture per view (CLI-30): the same scene, input and step, so every view sees the same frames.
         val captures = groups.mapIndexed { i, group ->
             val dir = if (groups.size == 1) outDir else File(outDir, "view-${i + 1}")
             group to capture(session, scenario, e, group, dir)
@@ -47,7 +38,6 @@ internal object ScenarioImages {
         return Outcome(shots.map { it.check }, captures.flatMap { it.second.errors }, sheetFile)
     }
 
-    /** The shot files of one capture by frame and what it logged; [failure] says why there are none. */
     private class Written(
         val files: Map<Int, File>,
         val errors: List<String> = emptyList(),
@@ -56,7 +46,6 @@ internal object ScenarioImages {
         operator fun get(frame: Int) = files[frame]
     }
 
-    /** `scene.capture` of [group]'s frames through their (shared) view into [dir]. */
     private fun capture(
         session: EditorSession,
         scenario: Scenario,
@@ -97,7 +86,6 @@ internal object ScenarioImages {
         )
     }
 
-    /** One scenario's shots against [e]'s baselines; outputs go to [outDir], paths are shown from [projectDir]. */
     private class Judge(
         val e: Expectation.Images,
         val outDir: File,

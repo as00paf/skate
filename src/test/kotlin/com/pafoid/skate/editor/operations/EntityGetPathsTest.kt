@@ -10,8 +10,9 @@ import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.AiComponent
 import com.pafoid.skate.engine.ecs.components.RenderComponent
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.templates.EmptyTemplate
+import com.pafoid.skate.testing.orFail
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -29,7 +30,6 @@ import org.junit.jupiter.api.TestInstance
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
-/** `entity.get` shows asset paths as the scene file stores them, and `component.set` takes them back unchanged. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class EntityGetPathsTest {
     private val dir = createTempDirectory("skate-entity-get").toFile()
@@ -46,12 +46,11 @@ class EntityGetPathsTest {
         })
         check(created is OpResult.Ok) { "$created" }
         val paths = session.engine.serializer.assetPaths
-        engineFile = paths.engineDefaults.resolve(EngineDefaults.Models.CUBE)!!
+        engineFile = paths.engineDefaults.resolve(EngineDefaults.Models.CUBE).orFail()
         projectFile = File(session.project.getProjectDirectory(), "Assets/Materials/Red.mat").apply {
             parentFile.mkdirs()
             writeText("{}")
         }
-        // In memory, as a loaded scene holds them: absolute files.
         val scene = session.scenes.single()
         scene.addChild(GameObject("Engine").addComponent(RenderComponent(materialPath = engineFile.absolutePath)))
         scene.addChild(GameObject("Project").addComponent(RenderComponent(materialPath = projectFile.absolutePath)))
@@ -70,7 +69,6 @@ class EntityGetPathsTest {
         return values((result as OpResult.Ok).data, "materialPath").single()
     }
 
-    /** Every string under [key], anywhere in [element]. */
     private fun values(element: JsonElement, key: String): List<String> = when (element) {
         is JsonObject -> element.flatMap { (k, v) ->
             if (k == key && v is JsonPrimitive) listOf(v.content) else values(v, key)
@@ -109,7 +107,7 @@ class EntityGetPathsTest {
         })
         assertTrue(result is OpResult.Ok, "$result")
         val entity = session.scenes.single().children.single { it.name == "Engine" }
-        val held = entity.getComponent<RenderComponent>()!!.materialPath
+        val held = entity.requireComponent<RenderComponent>().materialPath
         assertEquals(engineFile.absolutePath, held, "resolved as a loaded scene holds it")
         val changed = (result as OpResult.Ok).data.jsonObject["changed"]?.jsonPrimitive?.content
         assertEquals("false", changed, "$result")

@@ -11,10 +11,6 @@ import imgui.type.ImInt
 import imgui.type.ImString
 import java.lang.reflect.Field
 
-/**
- * The settings of an AI profile (`.aiprofile`) as inspector rows: grouped as the design lists them, each with its range
- * (the profile is a plain data class, without the `@Range` the generic rows read).
- */
 object AiProfileFields {
     enum class Group { SIGHT, HEARING, COMBAT, COURAGE, PATROL }
 
@@ -70,13 +66,8 @@ object AiProfileFields {
 
     fun changed(a: AiProfile, b: AiProfile): List<Spec> = ALL.filter { it.get(a) != it.get(b) }
 
-    /** The settings [own] sets apart from the defaults: those that override a profile (`AiTuning.resolve`). */
     fun overrides(own: AiProfile): List<Spec> = changed(own, AiProfile())
 
-    /**
-     * [own] after the user changed the shown (resolved) settings from [shown] to [edited]: the changed settings become
-     * [own]'s values, so they override the profile.
-     */
     fun edit(own: AiProfile, shown: AiProfile, edited: AiProfile): AiProfile =
         changed(shown, edited).fold(own) { acc, spec -> spec.with(acc, spec.get(edited)) }
 
@@ -87,10 +78,6 @@ internal object AiProfileRows {
 
     internal var probe: ((String) -> Unit)? = null
 
-    /**
-     * The rows of [profile], under one section title per group; returns the edited profile, or null when nothing
-     * changed this frame.
-     */
     fun draw(
         strings: StringManager,
         id: String,

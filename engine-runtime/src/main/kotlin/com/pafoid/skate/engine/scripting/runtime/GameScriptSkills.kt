@@ -81,8 +81,11 @@ class GameScriptSkills(
         profileFor(skill)?.let { service.progress(it).cooldown(skill) } ?: 0f
 
     override fun setSlot(slot: String, skill: String) {
-        val owner = if (skill.isEmpty()) profile else profileFor(skill)
-        owner?.let { service.setSlot(it, slot, skill.ifEmpty { null }) }
+        if (skill.isEmpty()) {
+            profile?.let { service.resetSlot(it, slot) }
+        } else {
+            profileFor(skill)?.let { service.setSlot(it, slot, skill) }
+        }
     }
 
     override fun of(entity: ScriptEntity): ScriptSkills =

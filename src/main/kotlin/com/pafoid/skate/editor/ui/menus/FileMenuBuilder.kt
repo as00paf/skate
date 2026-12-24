@@ -31,7 +31,6 @@ class FileMenuBuilder(
         }
     }
 
-    /** Recent projects other than the open one; their names are data, not translated labels. */
     private fun renderRecentProjects() {
         val currentPath = projectManager.currentProject?.getProjectFile()?.absolutePath
         val recent = settingsManager.recentProjects.filter { it.projectPath != currentPath }

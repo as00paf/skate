@@ -31,7 +31,6 @@ class WaterAudioInspectorTest {
         assertEquals(0f..1f, WaterAudioValue.AMBIENCE_VOLUME.range(water, defaults))
         assertEquals(0f..20f, WaterAudioValue.AMBIENCE_MIN_DISTANCE.range(water, defaults))
         assertEquals(4f..WaterAudioValue.MAX_DISTANCE, WaterAudioValue.AMBIENCE_MAX_DISTANCE.range(water, defaults))
-        // Not custom: the pair is bounded by the defaults
         assertEquals(0f..defaults.splashMaxDistance, WaterAudioValue.SPLASH_MIN_DISTANCE.range(water, defaults))
     }
 
@@ -67,13 +66,11 @@ class WaterAudioInspectorTest {
     fun edits_AreOneUndoStepPerGesture_ThroughTheInspectorTracker() {
         val water = WaterComponent()
         val tracker = InspectorEditTracker(clock = { 0L })
-        // Ticking Custom is a click: one gesture, settled before the next widget is used
         tracker.track(water) { WaterAudioValue.SPLASH_VOLUME.setCustom(water, true, defaults) }
         val tick = tracker.settle(anyItemActive = false).single().changes.mapKeys { it.key.name }.getValue("splashVolume")
         assertEquals(null, tick.before)
         assertEquals(defaults.splashVolume, tick.after)
 
-        // A drag over several frames is one edit from the value before it
         tracker.track(water) { water.splashVolume = 0.6f }
         tracker.track(water) { water.splashVolume = 0.3f }
         assertTrue(tracker.settle(anyItemActive = true).isEmpty(), "still dragging")

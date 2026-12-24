@@ -4,11 +4,17 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.components.CameraComponent
+import com.pafoid.skate.engine.ecs.components.PlayerController
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.removeComponent
+import com.pafoid.skate.engine.render.ui.UiDrawList
+import com.pafoid.skate.engine.render.ui.UiRect
 import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.engine.utils.RenderConsts2D.VERTEX_SIZE
+import io.mockk.mockk
 import kotlinx.serialization.encodeToString
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -221,5 +227,97 @@ class UiMapTest {
         val you = marker("You", 0f, 0f, tracks = true)
         run(mapCanvas(UIMapComponent(target = "Nobody"), you))
         assertFalse(you.shown())
+    }
+
+    private fun GameObject.placement() = requireNotNull(element().placement) { "$name is not placed" }
+
+    private fun facing(name: String, tracks: Boolean = false) = marker(name, 0f, 0f, tracks = tracks)
+        .apply { requireComponent<UIMapMarkerComponent>().showsFacing = true }
+
+    private fun assertCentre(x: Float, y: Float, marker: GameObject) {
+        assertEquals(x, marker.rect().centerX, 0.01f, "${marker.name} x")
+        assertEquals(y, marker.rect().centerY, 0.01f, "${marker.name} y")
+    }
+
+    @Test
+    fun HeadingUp_TurnsTheMap_SoThePlayerAlwaysFacesUp() {
+        player.requireComponent<Transform>().rotation.y = 90f
+        val you = facing("You", tracks = true)
+        val ahead = marker("Ahead", 10f, -5f)
+        val north = marker("North", 5f, -10f)
+        val wall = marker("Wall", 10f, -5f, w = 1f, d = 6f)
+        val away = marker("Away", 40f, -5f, w = 1f, d = 6f)
+        val map = UIMapComponent(follow = true, viewSize = 20f, target = "Hero").apply { headingUp = true }
+        run(mapCanvas(map, you, ahead, north, wall, away))
+
+        assertCentre(100f, 100f, you)
+        assertEquals(0f, you.placement().angle, eps)
+        assertCentre(100f, 50f, ahead)
+        assertCentre(50f, 100f, north)
+        assertCentre(100f, 50f, wall)
+        assertEquals(-Math.PI.toFloat() / 2f, wall.placement().angle, eps)
+        assertEquals(UiRectF(0f, 0f, 200f, 200f), wall.placement().clip)
+        assertFalse(away.shown(), "outside the view")
+
+        player.requireComponent<Transform>().rotation.y = 180f
+        manager.update(1f / 60f)
+        assertCentre(150f, 100f, ahead)
+        assertCentre(100f, 50f, north)
+        assertEquals(0f, you.placement().angle, eps)
+    }
+
+    @Test
+    fun NorthUp_OnlyTheArrowTurns() {
+        val you = facing("You", tracks = true)
+        val near = marker("Near", 9f, -5f)
+        run(mapCanvas(UIMapComponent(follow = true, viewSize = 20f, target = "Hero"), you, near))
+        val quarter = Math.PI.toFloat() / 2f
+        mapOf(0f to 2f * quarter, 90f to quarter, 180f to 0f, -90f to -quarter).forEach { (degrees, angle) ->
+            player.requireComponent<Transform>().rotation.y = degrees
+            manager.update(1f / 60f)
+            assertEquals(angle, you.placement().angle, 1e-3f, "facing $degrees")
+            assertCentre(140f, 100f, near)
+        }
+        assertEquals(UiPlacement(near.rect(), true), near.placement(), "a plain marker stays upright")
+    }
+
+    @Test
+    fun Facing_IsThePlayersAim_ACamerasView_AndTheFollowedObjects() {
+        val controller = PlayerController().apply { aimYaw = Math.PI.toFloat() }
+        player.addComponent(controller)
+        scene.addChild(GameObject("Eye").addComponent(Transform(Vector3f())).addComponent(CameraComponent()))
+        val you = facing("You", tracks = true)
+        val eye = facing("Eye marker").apply { requireComponent<UIMapMarkerComponent>().follows = "Eye" }
+        val lost = facing("Lost").apply { requireComponent<UIMapMarkerComponent>().follows = "Nobody" }
+        run(mapCanvas(UIMapComponent(target = "Hero"), you, eye, lost))
+        assertEquals(0f, you.placement().angle, 1e-3f, "aims at -Z")
+        assertEquals(0f, eye.placement().angle, 1e-3f, "a camera looks along -Z")
+        assertFalse(lost.shown())
+    }
+
+    @Test
+    fun TurnedMarkers_AreDrawnTurned_AndCutToTheMap() {
+        player.requireComponent<Transform>().rotation.y = 90f
+        val you = facing("You", tracks = true).addComponent(UIImageComponent())
+        val wall = marker("Wall", 14.5f, -5f, w = 2f, d = 6f).addComponent(UIImageComponent())
+        val map = UIMapComponent(follow = true, viewSize = 20f, target = "Hero").apply { headingUp = true }
+        val canvas = mapCanvas(map, you, wall)
+        run(canvas)
+        val list = UiDrawList()
+        UiRenderSystem({ null }, mockk(), { null }, { null }).draw(list, listOf(canvas))
+
+        assertEquals(2, list.quadCount)
+        assertEquals(listOf(100f, 95f), list.vertexData.slice(0..1), "the arrow's tip is up")
+        assertEquals(UiRect(0, 0, 200, 200), list.batches.last().scissor)
+        val wallCorners = (4..7).map { list.vertexData[it * VERTEX_SIZE] to list.vertexData[it * VERTEX_SIZE + 1] }
+        assertEquals(70f, wallCorners.minOf { it.first }, 0.01f)
+        assertEquals(130f, wallCorners.maxOf { it.first }, 0.01f)
+        assertEquals(-5f, wallCorners.minOf { it.second }, 0.01f)
+        assertEquals(15f, wallCorners.maxOf { it.second }, 0.01f)
+
+        val node = UiTree.elements(canvas).single { it.go === wall }
+        assertTrue(node.covers(72f, 5f), "on the turned wall")
+        assertFalse(node.covers(100f, 25f), "only on the upright one")
+        assertFalse(node.covers(100f, -2f), "cut off by the map")
     }
 }

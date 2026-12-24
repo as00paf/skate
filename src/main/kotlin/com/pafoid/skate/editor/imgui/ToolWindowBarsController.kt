@@ -1,15 +1,10 @@
 package com.pafoid.skate.editor.imgui
 
-/**
- * What the tool window bars do: toggles a window like IntelliJ (from a button or the window's shortcut), moves buttons
- * and re-docks their windows on the new side, and saves the placement on every change.
- */
 class ToolWindowBarsController(
     private val windowOf: (String) -> EditorWindow?,
     load: () -> String?,
     private val save: (String) -> Unit,
     private val show: (String) -> Unit,
-    /** Brings [window] to the front and focuses it, after its next `begin`. */
     private val focus: (String) -> Unit,
     private val docks: DefaultDockLayout.DockMemory = DefaultDockLayout.docks,
 ) {

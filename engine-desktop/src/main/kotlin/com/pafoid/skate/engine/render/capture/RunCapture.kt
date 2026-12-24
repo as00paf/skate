@@ -37,6 +37,7 @@ class RunCapture internal constructor(
     private val pendingShots = ArrayDeque(config.shots.sorted())
     private val frameInterval = if (config.fps > 0) 1.0 / config.fps else Double.POSITIVE_INFINITY
     private var nextFrameAt = 0.0
+    private val namedShots = ArrayDeque<String>()
     private var readback: ByteBuffer? = null
     private var broken = false
 
@@ -46,6 +47,10 @@ class RunCapture internal constructor(
     var framesTaken = 0
         private set
 
+    fun shootNext(name: String) {
+        namedShots += name
+    }
+
     /**
      * Call once per frame after drawing and before present. [elapsed] is seconds since the window showed, [width] x
      * [height] the back buffer size, [closing] true on the last frame. Reads back only when a shot or a video frame is
@@ -53,8 +58,7 @@ class RunCapture internal constructor(
      */
     fun onFrame(device: RhiDevice, elapsed: Double, width: Int, height: Int, closing: Boolean) {
         if (broken || width <= 0 || height <= 0) return
-        val dueShots = ArrayList<Double>()
-        while (pendingShots.isNotEmpty() && (closing || pendingShots.first() <= elapsed)) dueShots += pendingShots.removeFirst()
+        val dueShots = takeDueShots(elapsed, closing)
         val frameDue = config.fps > 0 && elapsed >= nextFrameAt
         if (dueShots.isEmpty() && !frameDue) return
         val pixels = try {
@@ -64,8 +68,8 @@ class RunCapture internal constructor(
             broken = true
             return
         }
-        for (t in dueShots) {
-            val file = File(config.dir, "shot-${label(t)}s.png")
+        for (name in dueShots) {
+            val file = File(config.dir, "shot-$name.png")
             write(file, width, height, flipRows(pixels, width, height), false)
             shotsTaken++
             log("${file.name} at ${"%.2f".format(Locale.ROOT, elapsed)} s (${width}x$height)${if (closing) ", last frame" else ""}")
@@ -76,6 +80,16 @@ class RunCapture internal constructor(
             framesTaken++
             nextFrameAt = (Math.floor(elapsed / frameInterval) + 1) * frameInterval
         }
+    }
+
+    private fun takeDueShots(elapsed: Double, closing: Boolean): List<String> {
+        val due = ArrayList<String>()
+        while (pendingShots.isNotEmpty() && (closing || pendingShots.first() <= elapsed)) {
+            due += "${label(pendingShots.removeFirst())}s"
+        }
+        due += namedShots
+        namedShots.clear()
+        return due
     }
 
     /** Waits until every image handed to the writer is on disk (tests; a normal exit waits in a shutdown hook). */
@@ -118,7 +132,15 @@ class RunCapture internal constructor(
             File(config.dir, "frames").takeIf { config.fps > 0 }?.mkdirs() ?: config.dir.mkdirs()
             val writer = BackgroundWriter()
             logger.logEngine("[run-capture] writing to ${config.dir.absolutePath}: shots ${config.shots}, ${config.fps} fps")
-            return RunCapture(config, writer::submit, awaitWrites = writer::await)
+            return RunCapture(config, writer::submit, awaitWrites = writer::await).also { running = it }
+        }
+
+        private var running: RunCapture? = null
+
+        fun shoot(name: String): Boolean {
+            val capture = running ?: return false
+            capture.shootNext(name)
+            return true
         }
 
         /** `5.0` -> `5`, `2.5` -> `2.5`: the label the build queue asked for (Python's `{t:g}`). */

@@ -22,7 +22,6 @@ class ViewportContextMenu(
     private val stringManager: StringManager,
 ) {
     fun render(windowPos: ImVec2, scene: Scene?) {
-        // Only trigger context menu when clicking below the tab bar + toolbar area
         val mousePos = ImGui.getMousePos()
         val relativeMouseY = mousePos.y - windowPos.y
 
@@ -42,10 +41,6 @@ class ViewportContextMenu(
         }
     }
 
-    /**
-     * The create items shared by the viewport menu and the Hierarchy's empty-space menu: empty object, 3D object ▸,
-     * light ▸, UI ▸, camera, obstacle ▸.
-     */
     fun renderCreateItems(scene: Scene?) {
         val target = MenuTarget(scene)
         MenuItems.render(stringManager, EditorActions.get(EditorActions.CREATE_EMPTY), target, icon = Icons.PLUS)
@@ -59,7 +54,6 @@ class ViewportContextMenu(
 
         ImGui.separator()
 
-        // One submenu per prefab picker section (PrefabCatalog), player prefabs excluded.
         if (ImGui.beginMenu(stringManager.label("context.viewport.create_obstacle", "${Icons.GEAR} "))) {
             PrefabCategory.entries.filter { it != PrefabCategory.PLAYER }.forEach { category ->
                 if (ImGui.beginMenu(stringManager.getString("lbl.prefabs.${category.name.lowercase()}"))) {

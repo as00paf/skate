@@ -8,11 +8,6 @@ import com.pafoid.skate.engine.render.renderer.ThumbnailRenderer
 import org.lwjgl.system.MemoryUtil
 import java.io.File
 
-/**
- * Thumbnails of model files. A model is rendered once, at most one per frame; the picture is saved in the project's
- * cache folder ([ModelThumbnailDiskCache]) and later sessions load that PNG on a worker instead of rendering again.
- * Main thread only, except for the decode and the save.
- */
 class ModelThumbnails(private val engine: Engine) {
     private val renderer: ThumbnailRenderer by lazy { engine.renderer.renderResources.renderers.thumbnail }
     private val tickets = HashMap<File, AssetTicket<`3dModel`>>()
@@ -36,7 +31,6 @@ class ModelThumbnails(private val engine: Engine) {
         loaded.pump()
     }
 
-    /** The thumbnail of [model], or null while it loads or renders, or when it cannot be drawn. */
     fun get(model: File): TextureThumbnail? {
         val disk = diskCache()
         val key = disk?.fileFor(model) ?: model

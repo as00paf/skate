@@ -20,13 +20,11 @@ object FoliageLayersEdits {
         if (index in layers.indices) layers.removeAt(index)
     }
 
-    /** Swaps layer [index] with its neighbour [delta] (−1 up, +1 down); nothing past either end. */
     fun move(layers: MutableList<FoliageLayer>, index: Int, delta: Int) {
         val other = index + delta
         if (index in layers.indices && other in layers.indices) Collections.swap(layers, index, other)
     }
 
-    /** Ranges of the layer's drags, so a drag never saves a value the placer would reject. */
     const val MAX_DENSITY = 100_000f
     const val MIN_SPACING = 0.05f
     const val MAX_SPACING = 100f
@@ -87,7 +85,6 @@ private fun layerFields(engine: Engine, layer: FoliageLayer) {
     layer.alignToNormal = drag(engine, "alignToNormal", layer.alignToNormal, 0f, 1f, 0.01f, "%.2f")
 }
 
-/** A bounded drag row; a saved value out of range is only clamped once the user drags it. */
 private fun drag(engine: Engine, name: String, value: Float, min: Float, max: Float, speed: Float, format: String): Float {
     val v = floatArrayOf(value)
     var changed = false

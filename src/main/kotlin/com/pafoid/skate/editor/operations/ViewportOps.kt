@@ -8,9 +8,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** The editor viewport's view settings that change what the game looks like in captures too. */
 object ViewportOps {
-    /** [followProject]: back to the project's aspect; [preset] and [safeArea] null keep the current value. */
     data class AspectPreview(val preset: AspectPreset?, val followProject: Boolean, val safeArea: Boolean?)
 
     private const val PROJECT = "project"

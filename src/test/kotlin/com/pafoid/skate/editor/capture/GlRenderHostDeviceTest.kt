@@ -11,10 +11,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import java.lang.reflect.Proxy
 
-/**
- * CLI-29: the render host's device is [RhiContext.device] only while its render thread works, so a headless run on
- * the caller's thread after a capture sees no device and makes no GL calls.
- */
 class GlRenderHostDeviceTest {
     @AfterEach
     fun reset() { RhiContext.device = null }
@@ -29,7 +25,6 @@ class GlRenderHostDeviceTest {
 
     @Test
     fun ADeviceCreatedInTheBody_IsGoneAfter() {
-        // The first capture opens the window, whose device sets RhiContext.device itself
         GlRenderHost.lendingDevice(null) { RhiContext.device = device() }
         assertNull(RhiContext.device)
     }

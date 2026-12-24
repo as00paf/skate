@@ -8,7 +8,6 @@ import com.pafoid.skate.engine.core.LoggerService
 import io.mockk.every
 import io.mockk.mockk
 
-/** An editor session for handler tests: the real [undo] history and [logger], no engine behind it. */
 fun mockEditorSession(
     undo: UndoRedoManager,
     logger: LoggerService = LoggerService(),

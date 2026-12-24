@@ -13,10 +13,6 @@ import com.pafoid.skate.engine.terrain.TerrainStep
 import java.util.Collections
 import kotlin.random.Random
 
-/**
- * Free of ImGui so it can be tested; the inspector writes the results into the component and the inspector edit tracker
- * makes each gesture one undo step.
- */
 object TerrainInspectorEdits {
 
     fun <T> remove(list: List<T>, index: Int): List<T> = if (index !in list.indices) list else list.filterIndexed { i, _ -> i != index }
@@ -28,7 +24,6 @@ object TerrainInspectorEdits {
 
     fun <T> set(list: List<T>, index: Int, value: T): List<T> = if (index !in list.indices) list else list.toMutableList().also { it[index] = value }
 
-    /** Where index [old] goes once item [removed] is gone: later items shift down, the removed one falls back to 0. */
     fun afterRemove(old: Int, removed: Int): Int = when {
         old < removed -> old
         old == removed -> 0
@@ -46,7 +41,6 @@ object TerrainInspectorEdits {
 
     fun canAddLayer(layers: List<TerrainLayer>): Boolean = layers.size < TERRAIN_MAX_LAYERS
 
-    /** Removes layer [index]; the biomes' layer rules keep pointing at the same layers. */
     fun removeLayer(layers: List<TerrainLayer>, biomes: List<Biome>, index: Int): Pair<List<TerrainLayer>, List<Biome>> {
         if (index !in layers.indices) return layers to biomes
         return remove(layers, index) to remapRules(biomes) { afterRemove(it, index) }
@@ -57,7 +51,6 @@ object TerrainInspectorEdits {
         return swap(layers, a, b) to remapRules(biomes) { afterSwap(it, a, b) }
     }
 
-    /** Removes biome [index]; the climate grid keeps pointing at the same biomes. */
     fun removeBiome(biomes: List<Biome>, climate: BiomeClimate, index: Int): Pair<List<Biome>, BiomeClimate> {
         if (index !in biomes.indices) return biomes to climate
         return remove(biomes, index) to climate.copy(grid = climate.grid.map { afterRemove(it, index) })
@@ -81,7 +74,6 @@ object TerrainInspectorEdits {
 
     fun scatterIds(biomes: List<Biome>): List<String> = biomes.flatMap { b -> b.scatter.map { it.id } }
 
-    /** Ids used by more than one scatter rule of [biomes]: those rules share a seed and remembered state. */
     fun duplicateScatterIds(biomes: List<Biome>): Set<String> =
         scatterIds(biomes).groupingBy { it }.eachCount().filterValues { it > 1 }.keys
 
@@ -108,7 +100,6 @@ object TerrainInspectorEdits {
         return climate.copy(gridSize = n, grid = grid)
     }
 
-    /** Biome indices in [climate]'s grid clamped to [biomeCount] (an index past the list draws as biome 0). */
     fun clampGrid(climate: BiomeClimate, biomeCount: Int): BiomeClimate =
         climate.copy(grid = climate.grid.map { if (it in 0 until biomeCount) it else 0 })
 
@@ -132,10 +123,6 @@ object TerrainInspectorEdits {
         StepKind.CLAMP -> TerrainStep.Clamp()
     }
 
-    /**
-     * [points] with point [index] moved to ([x], [y]): x stays between its neighbours (the curve must stay sorted by x,
-     * and a drag must not reorder the rows under the cursor), both within [TerrainRanges.CURVE].
-     */
     fun moveCurvePoint(points: List<CurvePoint>, index: Int, x: Float, y: Float): List<CurvePoint> {
         if (index !in points.indices) return points
         val lo = points.getOrNull(index - 1)?.x ?: TerrainRanges.CURVE.min.toFloat()
@@ -157,7 +144,6 @@ object TerrainInspectorEdits {
 object TerrainRanges {
     private fun r(min: Double, max: Double, step: Double) = FieldRange(min, max, step)
 
-    // Noise settings (NoiseSettings.problems gives the hard limits)
     val FREQUENCY = r(0.0001, 1.0, 0.0002)
     val OCTAVES = r(1.0, NoiseSettings.MAX_OCTAVES.toDouble(), 0.05)
     val LACUNARITY = r(0.1, 8.0, 0.01)
@@ -170,7 +156,6 @@ object TerrainRanges {
     val NOISE_AMPLITUDE = r(-10.0, 10.0, 0.01)
     val NOISE_BIAS = r(-10.0, 10.0, 0.01)
 
-    // Recipe steps (heights in units of the height scale)
     val STEP_AMPLITUDE = r(-4.0, 4.0, 0.005)
     val STEP_OFFSET = r(-4.0, 4.0, 0.005)
     val WARP_STRENGTH = r(0.0, 1000.0, 0.5)
@@ -181,7 +166,6 @@ object TerrainRanges {
     val CLAMP = r(-4.0, 4.0, 0.005)
     val CURVE = r(-2.0, 2.0, 0.005)
 
-    // Material layers and layer rules
     val TILING = r(0.1, 200.0, 0.05)
     val WEIGHT = r(0.0, 10.0, 0.01)
     val HEIGHT = r(-1e6, 1e6, 0.1)

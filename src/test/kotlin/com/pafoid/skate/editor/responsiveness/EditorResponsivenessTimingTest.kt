@@ -26,6 +26,7 @@ import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.createDefaultScenes
 import com.pafoid.skate.templates.editorEngine
 import com.pafoid.skate.templates.showcase.FeatureShowcase
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterAll
@@ -44,7 +45,6 @@ import java.util.Collections
 @TestMethodOrder(MethodOrderer.OrderAnnotation::class)
 class EditorResponsivenessTimingTest {
 
-    // Not @TempDir: copied bundled assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir: File = kotlin.io.path.createTempDirectory("qa19-timing").toFile()
     private val serializer = Serializer()
     private val events = EventSystem()
@@ -118,7 +118,7 @@ class EditorResponsivenessTimingTest {
         val worker = Thread { result = runCatching(block) }
         worker.start()
         worker.join()
-        return result!!.getOrThrow()
+        return result.orFail().getOrThrow()
     }
 
     @Test
@@ -181,7 +181,7 @@ class EditorResponsivenessTimingTest {
     @Test
     @Order(5)
     fun ScriptCompile_ShowcaseSeedScript_ColdAndWarm() {
-        val text = javaClass.getResource("/templates/showcase/${FeatureShowcase.SEED_SCRIPT}")!!.readText()
+        val text = javaClass.getResource("/templates/showcase/${FeatureShowcase.SEED_SCRIPT}").orFail().readText()
         val source = ScriptSource(FeatureShowcase.SEED_SCRIPT, text)
         val host = KotlinScriptHost()
         try {

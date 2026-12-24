@@ -42,7 +42,6 @@ class VersionControlWindow(
     companion object {
         const val NAME = "window.version_control"
 
-        // Sizes in font heights (em), so the window follows the UI scale.
         private const val LANE_EM = 0.9f
         private const val DOT_EM = 0.26f
         private const val BRANCH_COMBO_EM = 11f
@@ -63,7 +62,6 @@ class VersionControlWindow(
     private val diff = DiffSlot()
     private var wasFocused = false
 
-    /** The layout is only recomputed when the commits or the filters change. */
     private var cacheKey: Any? = null
     private var shown: List<VcsCommit> = emptyList()
     private var rows: List<CommitGraph.Row> = emptyList()
@@ -143,8 +141,6 @@ class VersionControlWindow(
         val key = Triple(state.version, branchFilter, textFilter.get())
         if (key == cacheKey) return
         cacheKey = key
-        // The graph is laid out on the branch-filtered list, so lanes stay connected. A text filter leaves gaps
-        // between the rows it keeps, so the graph is hidden while one is typed.
         val onBranch = GitLogFilter.apply(state.history, state.branches, branchFilter, "")
         val layout = CommitGraph.layout(onBranch)
         val matching = GitLogFilter.apply(onBranch, state.branches, null, textFilter.get()).map { it.id }.toSet()
@@ -172,7 +168,6 @@ class VersionControlWindow(
 
     private fun commitTable() {
         if (shown.isEmpty()) {
-            // No results while a filter is on, so offer to clear it.
             EmptyState.render(
                 strings, Icons.SEARCH, "vcs.log.no_match", null,
                 listOf(EmptyState.Action("vcs.log.reset_filters", Icons.ARROW_ROTATE) { resetFilters() }),

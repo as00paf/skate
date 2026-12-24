@@ -72,6 +72,7 @@ internal class LuaEconomyFacades(private val wrap: (ScriptEntity) -> LuaValue) {
         action("fire") { a -> weapons.fire(a.optboolean(1, false)) }
         action("releaseFire") { weapons.releaseFire() }
         action("reload") { weapons.reload() }
+        action("detonate") { weapons.detonate() }
         fn("switchTo") { a -> LuaValue.valueOf(weapons.switchTo(a.checkjstring(1))) }
         fn("ammo") { a ->
             val ammo = weapons.ammo(a.optjstring(1, ""))

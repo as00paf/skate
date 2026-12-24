@@ -27,6 +27,7 @@ import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.physics3d.ragdoll.RagdollBody
 import com.pafoid.skate.engine.physics3d.ragdoll.RagdollProfile
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
@@ -37,7 +38,6 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import java.util.Properties
 
-/** The guided setup cards of IkSetup, Ragdoll and Animator : when each shows, what its buttons add. */
 class GuidedSetupCardsTest {
     private val asserts = mutableListOf<String>()
     private val requested = mutableSetOf<String>()
@@ -54,7 +54,6 @@ class GuidedSetupCardsTest {
         MImGui.strings = null
     }
 
-    /** A humanoid with a skeleton; [more] adds its other components (by their own type, so none replaces another). */
     private fun character(more: GameObject.() -> Unit) =
         GameObject("Hero").addComponent(Transform())
             .addComponent(SkeletonComponent(SkeletonPose(TestHumanoid.skeleton())))
@@ -167,7 +166,8 @@ class GuidedSetupCardsTest {
         val tables = listOf("", "_fr").associateWith { lang ->
             Properties().also { table ->
                 File("src/main/resources/editor/strings")
-                    .listFiles { f -> f.name.endsWith("$lang.properties") && isLocale(f.name) == lang.isNotEmpty() }!!
+                    .listFiles { f -> f.name.endsWith("$lang.properties") && isLocale(f.name) == lang.isNotEmpty() }
+                    .orFail()
                     .forEach { f -> f.reader(Charsets.UTF_8).use(table::load) }
             }
         }

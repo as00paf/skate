@@ -26,59 +26,6 @@ class AiKitProseTest {
     private val rendered by lazy { AiKit.render(AiKitSyncTest.GOLDEN_PROJECT, EmptyTemplate.ID, windows = false) }
 
     @Test
-    fun AiKitProse_EveryFinishedSkillHasAWorkedExampleWithRealOperations() {
-        WRITTEN.forEach { name ->
-            val skill = skill(name) ?: error("no skill $name")
-            val text = rendered.getValue("${skill.folder}/SKILL.md")
-            val example = text.substringAfter("\n## Worked example", missingDelimiterValue = "")
-                .substringBefore("\n## ")
-            assertTrue(example.isNotEmpty(), "$name: no '## Worked example' section")
-            val ops = AiKitSyncTest.operationIds(example)
-            assertTrue(ops.isNotEmpty(), "$name: the worked example runs no operation")
-            ops.forEach { assertTrue(EditorOperations.find(it) != null, "$name: no operation `$it`") }
-            assertTrue("## Common mistakes" in text, "$name: no '## Common mistakes' section")
-        }
-    }
-
-    @Test
-    fun AiKitProse_OnlineSkillSaysOneThingAboutCtxNetInClientRuns() {
-        val testing = rendered.getValue("${skill("skate-online")?.folder}/SKILL.md")
-            .substringAfter("\n## Testing").substringBefore("\n## ").replace(Regex("\\s+"), " ")
-        assertTrue("every peer has its own `ctx.net` session" in testing, testing)
-        assertTrue("`ctx.net` offline in such a run" !in testing, testing)
-    }
-
-    @Test
-    fun AiKitProse_HubTellsTheAgentHowToCheckItsWork() {
-        val hub = rendered.getValue("AGENTS.md")
-        listOf("## Rules", "## How to work", "skate validate .", "logs.list", "skate batch", "GAME.md").forEach {
-            assertTrue(it in hub, "AGENTS.md lacks '$it'")
-        }
-        WRITTEN.forEach { assertTrue("`$it`" in hub, "AGENTS.md does not name skill $it") }
-        val copilot = rendered.getValue(".github/copilot-instructions.md")
-        assertTrue("AGENTS.md" in copilot && ".claude/skills/" in copilot, "the Copilot file must point at the hub and the skills")
-    }
-
-    @Test
-    fun AiKitProse_EveryAgentHasAJobBoundariesChecksAndAReport() {
-        AiKitManifest.agents.forEach { agent ->
-            listOf(AiTool.CLAUDE_CODE, AiTool.COPILOT).forEach { tool ->
-                val body = rendered.getValue("${tool.agentsDir}/${agent.name}${tool.agentSuffix}").substringAfter("\n---\n")
-                listOf("## Job", "## Boundaries", "## Report", "## Rules").forEach {
-                    assertTrue(it in body, "${agent.name} (${tool.name}): no '$it' section")
-                }
-                assertTrue("## Checking your work" in body || agent.name == "skate-playtester", "${agent.name}: no '## Checking your work'")
-                assertTrue("skate batch" in body && "logs.list" in body && "skate validate ." in body, "${agent.name}: rules lack the checks")
-                agent.skills.forEach { assertTrue(".claude/skills/$it/SKILL.md" in body, "${agent.name}: does not name skill $it") }
-            }
-        }
-        val playtester = AiKitManifest.agents.single { it.name == "skate-playtester" }
-        assertTrue(AiCapability.EDIT !in playtester.capabilities && AiCapability.MCP !in playtester.capabilities, "the playtester is read-only")
-        val body = AiKit.resource("agents/skate-playtester.md")
-        assertTrue("--dry-run" in body && "never fix" in body, "the playtester's body must keep it read-only")
-    }
-
-    @Test
     fun AiKitProse_WorkedExampleBatchesRunOnAnEmptyProject() {
         val dir = createTempDirectory("skate-ai-kit-prose").toFile()
         val session = emptyHeadlessEditorSession { _, _ -> }

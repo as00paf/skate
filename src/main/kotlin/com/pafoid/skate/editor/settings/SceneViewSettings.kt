@@ -3,10 +3,6 @@ package com.pafoid.skate.editor.settings
 import com.pafoid.skate.engine.render.renderer.passes.SelectionOutline
 import kotlinx.serialization.Serializable
 
-/**
- * Snap steps used while the toolbar's Snap toggle is on; each in the editor's world units, except [ui] which is in
- * canvas units for the UI rect gizmo.
- */
 @Serializable
 data class GizmoSnapSettings(
     val translate: Float = DEFAULT_TRANSLATE,
@@ -55,10 +51,6 @@ data class EditorCameraSettings(
     }
 }
 
-/**
- * Selection outline: [widthPx] of the selected outline and [hoverWidthPx] of the hover outline in screen pixels (0
- * draws none), [color] as RGB in 0..1 for both, [hoverOpacity] of the hover outline in 0..1.
- */
 @Serializable
 data class SelectionOutlineSettings(
     val widthPx: Float = DEFAULT_WIDTH,

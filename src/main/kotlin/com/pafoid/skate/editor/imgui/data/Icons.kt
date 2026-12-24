@@ -56,6 +56,11 @@ object Icons {
     const val MEMORY = "\uf538"
     const val CLOCK = "\uf017"
     const val STAR = "\uf005"
+    const val TROPHY = "\uf091"
+    const val COINS = "\uf51e"
+    const val SCROLL = "\uf70e"
+    const val STORE = "\uf54e"
+    const val GUN = "\ue19b"
     const val FOLDER = "\uf07b"
     const val INFO = "\uf05a"
     const val HOURGLASS_HALF = "\uf252"
@@ -74,7 +79,6 @@ object Icons {
     const val SIGN_OUT = "\uf2f5"
     const val KEYBOARD = "\uf11c"
 
-    // Window header icons and the help button; Font Awesome 7 solid.
     const val SITEMAP = "\uf0e8"
     const val SLIDERS = "\uf1de"
     const val HISTORY = "\uf1da"

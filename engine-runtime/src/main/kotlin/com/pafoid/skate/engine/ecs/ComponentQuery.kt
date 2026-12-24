@@ -35,14 +35,13 @@ enum class Nesting {
  * [required] component types (subtypes/interfaces match). [topLevelOnly] = true is the older spelling of
  * [Nesting.TOP_LEVEL] and wins over [nesting]. The result is rebuilt lazily when the
  * root or the ECS structure version changed; dead objects (and disabled ones, unless
- * [includeDisabled]) and objects outside [layerMask] are filtered when reading.
+ * [includeDisabled]) are filtered when reading.
  */
 class ComponentQuery(
     private val root: () -> GameObject,
     private val required: List<KClass<*>>,
     private val topLevelOnly: Boolean = false,
     private val includeDisabled: Boolean = false,
-    private val layerMask: Int = ALL_LAYERS_MASK,
     nesting: Nesting = Nesting.ALL,
 ) {
     private val nesting = if (topLevelOnly) Nesting.TOP_LEVEL else nesting
@@ -85,8 +84,7 @@ class ComponentQuery(
         }
     }
 
-    @PublishedApi internal fun isLive(go: GameObject) = !go.isDead && (includeDisabled || go.isEnabled) &&
-        (layerMask and layerBit(go.layer)) != 0
+    @PublishedApi internal fun isLive(go: GameObject) = !go.isDead && (includeDisabled || go.isEnabled)
 
     /** Live matching entities. Iterates a stable snapshot: structural changes show up on the next access. */
     val entities: List<GameObject> get() = refresh().filter { isLive(it) }

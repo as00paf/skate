@@ -99,6 +99,7 @@ import com.pafoid.skate.engine.gameplay.items.ItemSets
 import com.pafoid.skate.engine.gameplay.quests.QuestService
 import com.pafoid.skate.engine.gameplay.quests.QuestState
 import com.pafoid.skate.engine.gameplay.replay.ReplayCameraSystem
+import com.pafoid.skate.engine.gameplay.replay.ReplayOptions
 import com.pafoid.skate.engine.gameplay.replay.SceneReplaySystem
 import com.pafoid.skate.engine.gameplay.skills.SkillService
 import com.pafoid.skate.engine.gameplay.skills.SkillsSystem
@@ -281,6 +282,9 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
         eventSystem.publish(PauseRequested(source))
         systemManager.getSystem<PauseMenuSystem>()?.openOnPause()
     }
+
+    /** The open project's replay settings, normalized. */
+    var replayOptions = ReplayOptions()
 
     /** Exports replays to videos; a host that has a videos folder sets its [ReplayVideoExport.store]. */
     val replayVideo = ReplayVideoExport(
@@ -611,9 +615,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
             weaponSystem,
             ProjectileSystem(eventSystem, impactSurface, projectilePrefabs::instantiate) { physicsSystem.queries },
             AreaEffectSystem(eventSystem) { physicsSystem.queries },
-            EngineWiring.flashes(eventSystem, physicsSystem, cameraManager) { strength, seconds ->
-                systemManager.getSystem<ScreenOverlaySystem>()?.whiteOut(strength, seconds)
-            },
+            EngineWiring.flashes(eventSystem, physicsSystem, cameraManager) { systemManager.getSystem() },
             WeaponPickupSystem(eventSystem, weapons, items),
             navigationSystem,
             AiSystem(eventSystem, navigationSystem, combatSystem, { physicsSystem.queries }, { assetsManager.paths }, debugLines),
@@ -718,6 +720,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
         cameras = { systemManager.getSystem<ReplayCameraSystem>() },
         inputContexts = { systemManager.getSystem<InputSystem>()?.contexts },
         scheme = { inputSchemes.active },
+        options = { replayOptions },
     )
 
     private fun createReplayScreen(pauseMenu: PauseMenuSystem) =

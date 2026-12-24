@@ -84,7 +84,6 @@ class AudioMixerPanel(
             draft = settings
             preview(settings)
         } else if (draft != null && !ImGui.isAnyItemActive()) {
-            // Released without an edit (or the edit was cancelled): back to the saved mix.
             draft = null
             preview(project.gameplaySettings.audio)
         }

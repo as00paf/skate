@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.physics3d.Physics3DFactory
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.templates.NewProjectSettings
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
@@ -20,7 +21,6 @@ import org.junit.jupiter.api.Test
 import java.io.File
 
 class ProjectFractureAssetsTest {
-    // Not @TempDir: copied bundled assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir: File = kotlin.io.path.createTempDirectory("skate-fracture").toFile()
 
     @AfterEach
@@ -44,9 +44,9 @@ class ProjectFractureAssetsTest {
         assertTrue(projects.createProject("Quarry", dir, NewProjectSettings(template = "empty")).isSuccess)
         assertNotSame(FractureAssetSource.NONE, FractureAssets.source)
 
-        val root = projects.currentProject!!.getProjectDirectory()
+        val root = projects.currentProject.orFail().getProjectDirectory()
         val file = File(root, "Assets/Models/Rock.skfracture").apply { parentFile.mkdirs(); writeText("""{"version":1,"model":"rock","pieces":[]}""") }
-        val guid = projects.assetRegistry()!!.register(file).value
+        val guid = projects.assetRegistry().orFail().register(file).value
         assertEquals("rock", FractureAssets.get(guid)?.model)
 
         projects.closeProject()

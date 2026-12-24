@@ -3,10 +3,6 @@ package com.pafoid.skate.editor.commands.project
 import com.pafoid.skate.editor.commands.ExecutionTrackedCommand
 import java.io.File
 
-/**
- * Saves a generated fracture: the pieces' model [obj] with [objText], then the `.skfracture` [fracture], whose text
- * [fractureText] names the model by the reference [register] gave it (its GUID).
- */
 class GenerateFractureCommand(
     private val obj: File,
     private val objText: String,

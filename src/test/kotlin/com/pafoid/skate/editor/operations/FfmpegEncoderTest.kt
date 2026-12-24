@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.editor.capture.CaptureImages
 import com.pafoid.skate.engine.render.capture.CapturedFrame
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -11,7 +12,6 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
-/** `scene.record`'s mp4 encoder: ffmpeg found on the PATH, its command line, and its absence. */
 class FfmpegEncoderTest {
     @Test
     fun FindOnPath_TakesTheFirstFolderThatHasFfmpeg() {
@@ -39,7 +39,7 @@ class FfmpegEncoderTest {
     @Test
     fun NoFfmpeg_IsUnavailable_AndEncodeSaysWhy() {
         val encoder = FfmpegEncoder(locate = { null })
-        val reason = encoder.unavailable()!!
+        val reason = encoder.unavailable().orFail()
         assertTrue("mp4 needs ffmpeg on the PATH" in reason, reason)
         val e = assertThrows(OpFailure::class.java) { encoder.encode(File("."), CaptureRequest.SEQUENCE_PATTERN, 30, File("video.mp4")) }
         assertEquals(FfmpegEncoder.NO_FFMPEG, e.message)
@@ -67,7 +67,6 @@ class FfmpegEncoderTest {
         assertEquals("no output", FfmpegEncoder.tail(""))
     }
 
-    /** Runs only where ffmpeg is on the PATH: three odd-sized frames become an mp4. */
     @Test
     fun Encode_WithFfmpegOnThePath_WritesTheMp4() {
         val exe = FfmpegEncoder.findOnPath()
@@ -84,7 +83,7 @@ class FfmpegEncoderTest {
             assertTrue(video.length() > 0, "mp4 written")
 
             val e = assertThrows(OpFailure::class.java) { FfmpegEncoder().encode(File(dir, "none"), CaptureRequest.SEQUENCE_PATTERN, 30, File(dir, "bad.mp4")) }
-            assertTrue(e.message!!.startsWith("ffmpeg failed"), e.message)
+            assertTrue(e.message.orFail().startsWith("ffmpeg failed"), e.message)
         } finally {
             dir.deleteRecursively()
         }

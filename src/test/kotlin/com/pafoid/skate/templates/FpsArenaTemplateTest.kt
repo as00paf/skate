@@ -70,6 +70,7 @@ import com.pafoid.skate.engine.scripting.runtime.ScriptErrorEvent
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
 import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UIMapComponent
+import com.pafoid.skate.engine.ui.UIMapMarkerComponent
 import com.pafoid.skate.engine.ui.UITextComponent
 import io.mockk.every
 import io.mockk.mockk
@@ -156,6 +157,8 @@ class FpsArenaTemplateTest {
         assertEquals(WeaponSamples.weaponSet().weapons.map { it.id }.toSet(), held)
         val map = named(scene, FpsArenaProps.MINIMAP).requireComponent<UIMapComponent>()
         assertEquals(FpsArenaTemplate.PLAYER, map.target)
+        assertTrue(map.follow && map.headingUp, "turns with the player")
+        assertTrue(named(scene, "Map_Player").requireComponent<UIMapMarkerComponent>().showsFacing)
     }
 
     @Test

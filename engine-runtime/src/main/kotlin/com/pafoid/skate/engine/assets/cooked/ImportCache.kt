@@ -83,15 +83,16 @@ class ImportCache(
 
     /**
      * The key for [source]. Trusted from the index when its row has the same size, mtime and settings; otherwise the
-     * file is hashed and the row updated. Null when the file cannot be read.
+     * file is hashed and the row updated. Null when the file cannot be read. [trustIndex] false always hashes.
      */
-    fun key(kind: Kind, source: Source): String? {
+    fun key(kind: Kind, source: Source, trustIndex: Boolean = true): String? {
         val file = source.file
         val path = relativePath(projectRoot, file)
         val rowId = source.guid?.value ?: "path:$path"
         val settings = settingsHash(kind, source.settings)
         val stamp = Row(kind.name, path, file.length(), file.lastModified(), settings, key = "")
-        return synchronized(this) { index.trustedKey(rowId, stamp) }
+        val trusted = if (trustIndex) synchronized(this) { index.trustedKey(rowId, stamp) } else null
+        return trusted
             ?: contentKey(kind, file, source.settings)?.also { key ->
                 synchronized(this) { index.put(rowId, stamp.copy(key = key)) }
             }
@@ -270,6 +271,18 @@ class ImportCache(
  * failure.
  */
 fun ImportCache.sweepAsync(jobs: JobSystem, maxBytes: Long = this.maxBytes): Job = jobs.runIO { sweep(maxBytes) }
+
+/**
+ * Deletes [source]'s entry, found from its content now, so its next lookup cooks it again even when its size and mtime
+ * look unchanged. Identical files share the entry. Returns whether there was one.
+ */
+fun ImportCache.forget(kind: ImportCache.Kind, source: ImportCache.Source): Boolean {
+    val key = key(kind, source, trustIndex = false) ?: return false
+    val cached = kind.suffixes.any { entryFile(kind, key, it).isFile }
+    remove(kind, key)
+    flush()
+    return cached
+}
 
 private fun ImportCache.store(kind: ImportCache.Kind, key: String, files: Map<String, ByteArray>) {
     runCatching { files.forEach { (suffix, bytes) -> write(kind, key, bytes, suffix) } }

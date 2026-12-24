@@ -39,10 +39,9 @@ object ItemComponentEdits {
 
     fun missingResistances(health: HealthComponent, types: List<String>): List<String> = types.filter { it !in health.resistances }
 
-    /** Puts one [itemId] in slot [index] (its full durability), or empties it (null); an unknown item is refused. */
     fun setSlot(inventory: InventoryComponent, index: Int, itemId: String?, items: ItemDatabase): Boolean {
         if (index !in 0 until inventory.capacity) return false
-        inventory.inventory // sized to the capacity
+        inventory.inventory
         val slots = inventory.slots
         if (itemId == null) {
             slots[index] = null
@@ -53,13 +52,11 @@ object ItemComponentEdits {
         return true
     }
 
-    /** The count of slot [index], from 1 to the item's stack limit (1 for an item the database doesn't know). */
     fun setCount(inventory: InventoryComponent, index: Int, count: Int, items: ItemDatabase) {
         val stack = inventory.slots.getOrNull(index) ?: return
         stack.count = count.coerceIn(1, stackLimit(stack.itemId, items))
     }
 
-    /** The durability of slot [index], from 0 to the item's maximum; ignored for items that never wear out. */
     fun setDurability(inventory: InventoryComponent, index: Int, durability: Int, items: ItemDatabase) {
         val stack = inventory.slots.getOrNull(index) ?: return
         val max = items[stack.itemId]?.maxDurability ?: stack.durability ?: return
@@ -85,10 +82,6 @@ object ItemComponentEdits {
     }
 }
 
-/**
- * The items the pickers offer: the registered item sets and the project's `Assets/Items/`, read again when a picker
- * opens so new and edited item files show up.
- */
 internal object InspectorItems {
     private var db = ItemDatabase()
     private var loaded = false
@@ -99,7 +92,6 @@ internal object InspectorItems {
     }
 
     fun refresh(engine: Engine): ItemDatabase {
-        // Without a readable project (a fresh editor) the engine's item sets still load.
         db = ItemDatabase().also { d -> runCatching { ItemSets.load(d, engine.assetsManager.paths.projectRoot) }.onFailure { ItemSets.load(d, null) } }
         loaded = true
         return db
@@ -198,10 +190,6 @@ private fun listHeader(strings: StringManager, key: String, count: Int) {
     ImGui.separator()
 }
 
-/**
- * An item picker: [current] (or the [emptyKey] text), the [choices] listed when it opens (read then), and an entry that
- * empties it.
- */
 private fun itemCombo(
     engine: Engine, strings: StringManager, current: String?, emptyKey: String,
     choices: () -> List<ItemDef>, pick: (String?) -> Unit,

@@ -30,11 +30,6 @@ object InputStateReadout {
     }
 }
 
-/**
- * InputStateComponent inspector: [InputStateComponent.source] through the generic rows (the component is code-only: not
- * offered in Add Component), the two id lists through the List<String> editor (action ids with the action picker), then
- * the live values, read-only, while the scene plays.
- */
 fun InputStateComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
     reflectedImgui(engine, skip = setOf("actionBindings", "contexts"))

@@ -27,7 +27,7 @@ class AchievementsWindow(
 ) : EditorWindow(NAME) {
     private val strings = engine.stringManager
 
-    override val icon: String = Icons.STAR
+    override val icon: String = Icons.TROPHY
     override val relatedWindows: List<String> = listOf("window.console")
 
     override fun imgui() {

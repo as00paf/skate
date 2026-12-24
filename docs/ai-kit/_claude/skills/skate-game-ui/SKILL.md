@@ -144,7 +144,7 @@ freeze the game. Back, Escape and gamepad B close it (`visible` is then false). 
 
 The same goes for `INVENTORY_SCREEN` (`inventory` action, B or d-pad down: the player's `InventoryComponent`),
 `CONTAINER_SCREEN` (the player uses an `open` interactable with an inventory), `SKILL_TREE` (`skills` action, K or left
-stick button: the trees of `game.skills`) and the HUD's `SKILL_BAR`, one cell per slot action (`Slot:skill.slot1`).
+stick button: the trees of `game.skills`; Assign puts an active skill in a slot, saved with the game) and the HUD's `SKILL_BAR`, one cell per slot action (`Slot:skill.slot1`).
 
 Each pause request (Escape, Start, Android back, going to the background) also sends `game.pause_requested`
 (`source`: `key`, `back`, `background`) to `ctx.events.on`, pause menu or not, for a custom pause screen.
@@ -154,8 +154,8 @@ Each pause request (Escape, Start, Android back, going to the background) also s
 - `UIProgressBarComponent` (`value` 0..1, `direction`): health, boost. Damage flash and low-health vignette are built in.
 - `UISliderComponent` and `UIListComponent`: values and choices; gamepad and keyboard navigate them when focused.
 - `UIImageComponent`: a texture or a tinted rectangle; 9-slice with the `slice*` insets (scalable panels).
-- `UIMapComponent` with `UIMapMarkerComponent` children: a minimap that follows `target` (`follow` on) over the
-  world rectangle `minX..maxX`, `minZ..maxZ`. A marker moves with the object named in its `follows`.
+- `UIMapComponent` with `UIMapMarkerComponent` children: a minimap around `target` (`follow`; `headingUp` turns it) or
+  a fixed `minX..maxZ`. A marker moves with the object in its `follows`; `showsFacing` makes it a facing arrow.
 - `TEXT_INPUT` is a one-line field (`UITextInputComponent`: `text`, `placeholderKey`, `maxLength`). With the focus it
   takes typed text and Backspace; Enter submits. Gamepad A (or a second click) opens an on-screen keyboard: d-pad
   moves, A presses a key, B closes it, Start or Done submits. `text` is the player's text, not a string key. Scripts

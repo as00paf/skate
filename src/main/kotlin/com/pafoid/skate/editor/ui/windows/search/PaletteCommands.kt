@@ -38,10 +38,6 @@ object PaletteCommands {
 
     fun byId(id: String): PaletteCommand? = ALL.firstOrNull { it.id == id }
 
-    /**
-     * Commands whose label, keywords (from [text], the current language) or id contain every word of [query],
-     * case-insensitive, so "test", "manette" or "gamepad" all find Test Input.
-     */
     fun matching(query: String, text: (String) -> String): List<PaletteCommand> {
         val words = query.lowercase().split(Regex("\\s+")).filter { it.isNotBlank() }
         if (words.isEmpty()) return emptyList()

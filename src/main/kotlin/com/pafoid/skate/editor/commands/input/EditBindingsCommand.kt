@@ -71,10 +71,6 @@ fun ActionMap.copy(): ActionMap = ActionMap().also { copy ->
     copy.loadProfile(toProfile())
 }
 
-/**
- * Applies a [BindingOperation] to the live action map and mirrors the result into the project's [InputMappings], so it
- * persists.
- */
 class EditBindingsCommand(
     private val map: ActionMap,
     private val mappings: InputMappings,
@@ -82,7 +78,6 @@ class EditBindingsCommand(
 ) : Command, KeyedCommand {
     private val before: BindingProfile = map.toProfile(mappings.bindings.name)
 
-    /** Outcome of the operation on a scratch copy; anything but Success means the command must not be executed. */
     val result: RebindResult
     private val after: BindingProfile
 

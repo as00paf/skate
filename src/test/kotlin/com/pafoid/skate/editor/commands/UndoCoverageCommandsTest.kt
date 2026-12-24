@@ -22,6 +22,8 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.GameObjectManager
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.data.LightType
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -40,7 +42,7 @@ class UndoCoverageCommandsTest {
     fun CreateLight_UndoRemovesTheLight_RedoAddsTheSameObject() {
         val command = CreateLightCommand("Sun", LightType.POINT, scene, objects)
         undo.executeCommand(command)
-        val light = command.gameObject!!
+        val light = command.gameObject.orFail()
         assertTrue(light in scene.children)
 
         undo.undo()
@@ -53,12 +55,12 @@ class UndoCoverageCommandsTest {
     fun Duplicate_UndoRemovesTheCopy_AndTheOriginalKeepsItsRenderId() {
         val original = GameObject("Box").also { it.addComponent(Transform()); it.addComponent(RenderComponent()) }
         objects.addGameObject(original)
-        val originalId = original.getComponent<RenderComponent>()!!.uId
+        val originalId = original.requireComponent<RenderComponent>().uId
 
         val command = DuplicateGameObjectCommand(original, scene, objects)
         undo.executeCommand(command)
         assertEquals(2, scene.children.size)
-        assertEquals(originalId, original.getComponent<RenderComponent>()!!.uId)
+        assertEquals(originalId, original.requireComponent<RenderComponent>().uId)
 
         undo.undo()
         assertEquals(listOf(original), scene.children.toList())
@@ -87,7 +89,7 @@ class UndoCoverageCommandsTest {
     fun ApplyAnimation_OnAnObjectWithoutAnimator_UndoRemovesTheAnimatorItAdded() {
         val skater = skinned()
         undo.executeCommand(ApplyAnimationCommand(skater, Animation("ollie", duration = 1f, path = "ollie.anim"), mockk(relaxed = true)))
-        assertEquals(listOf("ollie"), skater.getComponent<Animator>()!!.animations.map { it.name })
+        assertEquals(listOf("ollie"), skater.requireComponent<Animator>().animations.map { it.name })
 
         undo.undo()
         assertNull(skater.getComponent<Animator>())

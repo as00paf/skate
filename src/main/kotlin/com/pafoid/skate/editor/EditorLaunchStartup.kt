@@ -16,12 +16,6 @@ import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.input.InputTimeline
 import java.io.File
 
-/**
- * Opens the project of an [EditorLaunch] through the last-project load path (behind the loading screen), without
- * recording it as a recent or last project; then makes the launch scene active, hands the launch input timeline to
- * [playInput] (which plays it when Play starts and calls back then) and enters Play. Every step is logged with
- * [EditorLaunch.LOG_TAG], to the editor console and stdout.
- */
 class EditorLaunchStartup(
     private val events: EventSystem,
     private val settings: EditorSettingsManager,
@@ -30,10 +24,6 @@ class EditorLaunchStartup(
     private val logger: LoggerService,
     private val playInput: (InputTimeline, onStarted: (unknownActions: List<String>) -> Unit) -> Unit = { _, _ -> },
 ) {
-    /**
-     * Starts opening the launch project; [onFinished] gets whether it opened, before the scene switch and Play.
-     * Returns false when [launch] names no project or the project is not found: the editor then starts as usual.
-     */
     fun start(launch: EditorLaunch, onFinished: (opened: Boolean) -> Unit = {}): Boolean {
         if (launch.ignored.isNotEmpty()) log("ignored arguments: ${launch.ignored.joinToString(" ")}", LogLevel.WARN)
         val path = launch.project ?: run {
@@ -74,13 +64,11 @@ class EditorLaunchStartup(
         }
         launch.input?.let { startInput(it, projectDir) }
         if (launch.play) {
-            // Queued like the Play button: the controller runs it at the start of the next frame.
             EditorViews.play.request(PlayRequest.Play)
             log("play requested in scene ${sceneManager.currentScene?.name}")
         }
     }
 
-    /** Loads the timeline (a file, relative to the working directory or the project) and hands it to [playInput]. */
     private fun startInput(path: String, projectDir: File?) {
         val timeline = try {
             InputTimelines.load(path, projectDir)

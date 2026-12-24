@@ -4,7 +4,6 @@ import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.KeyedCommand
 import com.pafoid.skate.editor.systems.playchanges.PlayChange
 
-/** Writes values edited during Play into the edit scene, as one undo step. */
 class KeepPlayChangesCommand(private val changes: List<PlayChange>) : Command, KeyedCommand {
     override val displayNameKey: String = "command.KeepPlayChangesCommand"
     override val displayNameArgs: List<Any> get() = listOf(changes.size)
@@ -19,7 +18,7 @@ class KeepPlayChangesCommand(private val changes: List<PlayChange>) : Command, K
         if (key == null) {
             ComponentValues.write(component, change.field, value)
         } else {
-            @Suppress("UNCHECKED_CAST") // a keyed change is only made for a map field with string keys
+            @Suppress("UNCHECKED_CAST")
             val map = change.field.get(component) as MutableMap<String, Any?>
             if (value == null) map.remove(key) else map[key] = ComponentValues.copy(value)
         }

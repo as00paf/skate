@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.gameplay.skills.SkillNode
 import com.pafoid.skate.engine.gameplay.skills.SkillNodeState
 import com.pafoid.skate.engine.gameplay.skills.SkillRefusal
 import com.pafoid.skate.engine.gameplay.skills.SkillService
+import com.pafoid.skate.engine.gameplay.skills.SkillSlots
 import com.pafoid.skate.engine.gameplay.skills.SkillTreeView
 import com.pafoid.skate.engine.gameplay.skills.SkillsComponent
 import com.pafoid.skate.engine.getComponent
@@ -29,6 +30,7 @@ import com.pafoid.skate.engine.ui.UiScreenBinding
  * Runs the scene's [SkillTreeWidget] (the object with a [SkillTreeComponent]) on the skill profile of the controlled
  * character, or on [DEFAULT_SKILL_PROFILE] when no controlled character has skills. The game is frozen while it is
  * open. Confirming the selected skill unlocks its next rank; the focus selects a skill, and so does a first click.
+ * Assign puts the selected active skill in one of the character's slots, and takes it out of any other.
  */
 @Suppress("TooManyFunctions")
 class SkillTreeSystem(
@@ -66,6 +68,10 @@ class SkillTreeSystem(
 
     /** The skill whose details show and that Unlock and Refund act on; null in an empty tree. */
     var selected: String? = null
+        private set
+
+    /** The skill a slot is being chosen for; null otherwise. */
+    var assigning: String? = null
         private set
 
     override fun init(scene: Scene) {
@@ -114,6 +120,7 @@ class SkillTreeSystem(
     fun close() {
         modalInput?.let { inputContexts()?.pop(it) }
         modalInput = null
+        assigning = null
         if (!isOpen) return
         binding.canvas?.computedVisible = false
         setFrozen(false)
@@ -122,6 +129,17 @@ class SkillTreeSystem(
     private fun controlledProfile(): String =
         characters.entities.firstOrNull(::isControlledCharacter)?.getComponent<SkillsComponent>()
             ?.takeIf { it.enabled }?.profileName ?: DEFAULT_SKILL_PROFILE
+
+    /** The character whose default slots the open profile starts from. */
+    private fun character(): SkillsComponent? =
+        characters.entities.sortedByDescending(::isControlledCharacter)
+            .mapNotNull { it.getComponent<SkillsComponent>() }
+            .firstOrNull { it.enabled && it.profileName == profile }
+
+    private fun slotSkills(): Map<String, String> {
+        val progress = skills.progress(profile)
+        return character()?.slotSkills(progress) ?: progress.slots.filterValues { it.isNotEmpty() }
+    }
 
     private fun follow() {
         val next = binding.next(scene.isRunning)
@@ -132,11 +150,12 @@ class SkillTreeSystem(
         defineAction()
         next.getComponent<UICanvasComponent>()?.apply {
             if (scene.isRunning) computedVisible = false
-            onCancel = ::close
+            onCancel = { if (assigning == null) close() else stopAssigning() }
         }
         listOf(SkillTreeWidget.AREA, SkillTreeWidget.TABS)
             .forEach { find(it)?.getComponent<UIElementComponent>()?.focusGroup = true }
         onClick(SkillTreeWidget.UNLOCK) { selected?.let { skills.unlock(profile, it) } }
+        onClick(SkillTreeWidget.ASSIGN) { assigning = selected }
         onClick(SkillTreeWidget.REFUND) { selected?.let { skills.refund(profile, it) } }
         onClick(SkillTreeWidget.RESET) { skills.respec(profile, tree) }
         onClick(SkillTreeWidget.CLOSE, ::close)
@@ -162,10 +181,14 @@ class SkillTreeSystem(
             ?: (nodes.firstOrNull { it.state == SkillNodeState.AVAILABLE } ?: nodes.firstOrNull())?.id
         showTabs()
         showNodes(nodes)
-        showDetails(nodes.firstOrNull { it.id == selected }, view.points)
-        val refundable = nodes.firstOrNull { it.id == selected }?.refundable == true
-        enable(SkillTreeWidget.UNLOCK, nodes.any { it.id == selected && it.refusal == null })
-        enable(SkillTreeWidget.REFUND, refundable)
+        val shown = nodes.firstOrNull { it.id == selected }
+        val assignable = shown != null && shown.active && shown.rank > 0
+        if (!assignable || assigning != selected) assigning = null
+        showDetails(shown, view.points)
+        showSlots()
+        enable(SkillTreeWidget.UNLOCK, shown != null && shown.refusal == null)
+        enable(SkillTreeWidget.ASSIGN, assignable)
+        enable(SkillTreeWidget.REFUND, shown?.refundable == true)
         enable(SkillTreeWidget.RESET, skills.set.refunds && nodes.any { hasBoughtRanks(it.id) })
     }
 
@@ -180,6 +203,47 @@ class SkillTreeSystem(
 
     private fun focusSelected() {
         nodeButtons[selected]?.getComponent<UIElementComponent>()?.requestFocus()
+    }
+
+    private fun stopAssigning() {
+        assigning = null
+        find(SkillTreeWidget.ASSIGN)?.getComponent<UIElementComponent>()?.requestFocus()
+    }
+
+    /** The slots take the place of the buttons while a skill is being assigned. */
+    private fun showSlots() {
+        val row = find(SkillTreeWidget.SLOTS) ?: return
+        val skill = assigning
+        val wasShown = row.getComponent<UIElementComponent>()?.computedVisible == true
+        row.getComponent<UIElementComponent>()?.computedVisible = skill != null
+        find(SkillTreeWidget.BUTTONS)?.getComponent<UIElementComponent>()?.computedVisible = skill == null
+        if (skill == null) return
+        val held = slotSkills()
+        val slots = (SkillSlots.ids + held.keys).distinct()
+        val names = slots.map { SkillTreeWidget.SLOT_PREFIX + it }
+        if (row.children.map { it.name } != names) {
+            row.children.toList().forEach(row::removeChild)
+            slots.zip(names).forEach { (slot, name) ->
+                val button = SkillTreeWidget.tab(name)
+                button.getComponent<UIButtonComponent>()?.onClick = { assign(slot) }
+                row.addChild(button)
+            }
+        }
+        slots.zip(row.children).forEach { (slot, button) ->
+            SkillTreeWidget.showSlot(button, slot, held[slot]?.let { skills.definition(it)?.nameKey }, slots.size)
+        }
+        if (!wasShown) {
+            val first = slots.firstOrNull { held[it] == skill } ?: slots.firstOrNull { it !in held } ?: slots.first()
+            row.children[slots.indexOf(first)].getComponent<UIElementComponent>()?.requestFocus()
+        }
+    }
+
+    private fun assign(slot: String) {
+        val skill = assigning ?: return
+        slotSkills().filter { it.value == skill && it.key != slot }.keys.forEach { skills.setSlot(profile, it, null) }
+        skills.setSlot(profile, slot, skill)
+        assigning = null
+        focusSelected()
     }
 
     private fun showTabs() {
@@ -241,7 +305,11 @@ class SkillTreeSystem(
             ?.showText(if (skills.set.levels.maxLevel > 1) "skills.level" else "", listOf(level.toString()))
         find(SkillTreeWidget.DETAILS)?.showText(node?.nameKey ?: "skills.empty")
         find(SkillTreeWidget.DESCRIPTION)?.showText(node?.descriptionKey.orEmpty())
-        val status = node?.let { statusOf(it, points) }
+        val status = when {
+            node == null -> null
+            assigning != null -> UiListItem("skills.status.slot", listOf("@${node.nameKey}"))
+            else -> statusOf(node, points)
+        }
         find(SkillTreeWidget.STATUS)?.showText(status?.key.orEmpty(), status?.args.orEmpty())
     }
 

@@ -138,12 +138,12 @@ other ground (a ramp or track built from colliders) they take the Rigid Body's `
 A sled or skis: set `"runner": true` on each wheel, with `radius` 0.1, `suspensionMinLength` 0.05 and
 `suspensionMaxLength` 0.2. Runners never spin and ignore `throttle`, `brake` and `handBrake`: they slide with the
 ground's friction along their length (snow 0.12, ice 0.03; on a collider track, set its body's `friction` to those)
-and grip sideways with `lateralFriction` times it (raise that curve for edged skis). A runner slides downhill only when the slope's tangent is above that friction (0.15 needs about 9°). Push and steer it from a script with forces.
+and grip sideways with `lateralFriction` times it (raise that curve for edged skis). A runner slides downhill only when
+the slope's tangent is above that friction (0.15 needs about 9°). Push and steer it from a script with forces.
 
 ## Cloth
 
-A jacket, cape or skirt is an equipment item: `equip.cloth` in its `.item.json`, on a model skinned to the wearer's bones. A flag, banner or curtain without a model is a `ClothComponent` on an entity (`component.add`): a sheet pinned along the entity's top edge, drawn in plain white. A `RenderComponent` without a model on the same entity gives it a `material`; rotate the entity 90° on Z to pin it to an upright pole.
-`skate op cloth.applyPreset . --item Assets/Items/coat.item.json --preset JACKET` (`SHIRT`, `CAPE`, `SKIRT`, `FLAG`; or `--scene`, `--entity`) is the start, then `cloth.inspect` with the same target lists its `problems` (no vertices below the cut, missing bones, too many bones for phones). Tune `drag`, `windScale` and `mass` for the wind, `maxDistanceBottom` for how far the hem may move, `damping` to calm it.
+A jacket, cape or skirt is an equipment item: `equip.cloth` in its `.item.json`, on a model skinned to the wearer's bones. A flag, banner or curtain without a model is a `ClothComponent` on an entity (`component.add`): a sheet pinned along the entity's top edge, drawn in plain white. A `RenderComponent` without a model on the same entity gives it a `material`; rotate the entity 90° on Z to pin it to an upright pole. `skate op cloth.applyPreset . --item Assets/Items/coat.item.json --preset JACKET` (`SHIRT`, `CAPE`, `SKIRT`, `FLAG`; or `--scene`, `--entity`) is the start, then `cloth.inspect` with the same target lists its `problems` (no vertices below the cut, missing bones, too many bones for phones). Tune `drag`, `windScale` and `mass` for the wind, `maxDistanceBottom` for how far the hem may move, `damping` to calm it.
 
 ## Player character
 

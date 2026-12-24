@@ -6,20 +6,13 @@ import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.ecs.Scene
 import java.io.File
 
-/**
- * The textures, models and clips of scenes about to open are decoded on a loading step's worker
- * ([AssetsManager.prefetch]), then uploaded on the main thread a frame-sized batch at a time, so opening the scenes
- * only finds them in the caches.
- */
 class ScenePrefetch(
     private val assets: () -> AssetsManager,
-    /** Upload time per frame before yielding to the loading screen. */
     private val frameBudgetNanos: Long = DEFAULT_FRAME_BUDGET_NANOS,
     private val clock: () -> Long = System::nanoTime,
 ) {
     private var total = 0
 
-    /** Worker: decodes what [scenes] load when they open, resolving their references with [paths]. */
     fun decode(scenes: List<Scene>, paths: AssetPaths) {
         val refs = SceneAssetCollector.collect(scenes) { path ->
             paths.readText(path)?.ifEmpty { null } ?: File(paths.absolute(path)).takeIf { it.isFile }?.readText()
@@ -28,7 +21,6 @@ class ScenePrefetch(
         total = assets().prefetchedCount
     }
 
-    /** Main thread, once per frame: uploads for at most the frame budget (at least one asset). */
     fun uploadTick(): Float {
         val manager = assets()
         val start = clock()
@@ -40,7 +32,6 @@ class ScenePrefetch(
         return if (left == 0 || total == 0) 1f else 1f - left.toFloat() / total
     }
 
-    /** Frees every decoded asset not uploaded; call when the operation ends, however it ends. */
     fun discard() {
         assets().discardPrefetched()
         total = 0

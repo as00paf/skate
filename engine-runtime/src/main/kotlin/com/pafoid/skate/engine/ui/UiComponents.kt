@@ -63,9 +63,17 @@ class UICanvasComponent(
 
 /**
  * Where a system puts an element for now, in place of its own rect transform and `visible`: [rect] is relative to the
- * parent's top-left corner, in canvas units.
+ * parent's top-left corner, in canvas units. The element's image is drawn turned by [angle] radians clockwise around
+ * the centre of [rect]. The element and its children are cut to [clip], in the same units as [rect]; null: not cut.
  */
-data class UiPlacement(val rect: UiRectF, val visible: Boolean)
+data class UiPlacement(
+    val rect: UiRectF,
+    val visible: Boolean,
+    val angle: Float = 0f,
+    val clip: UiRectF? = null,
+    /** An image without a texture is drawn as an arrowhead, which points up at an [angle] of 0. */
+    val arrow: Boolean = false,
+)
 
 /** Rect transform and interaction flags shared by every UI element. See [UiNodeSpec] for the anchor semantics. */
 @Suppress("LongParameterList")

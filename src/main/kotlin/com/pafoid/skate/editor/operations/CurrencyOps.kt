@@ -14,10 +14,6 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import java.io.File
 
-/**
- * The game's currencies (`Assets/Data/game.currencies`, one per game) and the player's wallet while the engine runs
- * them. The Currencies window runs these too.
- */
 object CurrencyOps {
     const val CURRENCIES_FILE = "game.currencies"
 
@@ -46,7 +42,6 @@ object CurrencyOps {
         }
     }
 
-    /** The service holding [loadCurrencies]'s definitions, so wallet operations work before any run defined them. */
     fun service(session: EditorSession): CurrencyService {
         val currency = session.engine.currency
         val set = loadCurrencies(session)
@@ -101,7 +96,6 @@ object CurrencyOps {
         CurrencyOps::replaceCurrencies,
     )
 
-    /** One edit of the definitions; the window calls it through [define]. */
     fun replaceCurrencies(session: EditorSession, set: CurrencySet): OpResult {
         val problems = set.validate()
         if (problems.isNotEmpty()) throw OpFailure("Invalid currencies: ${problems.joinToString("; ")}")

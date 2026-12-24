@@ -17,10 +17,6 @@ import imgui.flag.ImGuiCol
 import imgui.type.ImInt
 import org.lwjgl.glfw.GLFW
 
-/**
- * One dead-zone edit gesture becomes one undoable, saved change: [begin] snapshots the settings when a slider is
- * grabbed, [end] runs `input.setDeadZones` (one undo step, saved to the project at once) only if the value was edited.
- */
 class DeadZoneEditSession(
     private val run: (InputSettingsOps.DeadZones) -> Unit = {
         if (EditorViews.session?.projects?.hasProject() == true) EditorViews.run(InputSettingsOps.setDeadZones, it)
@@ -44,10 +40,6 @@ class DeadZoneEditSession(
         run(InputSettingsOps.DeadZones(zones.snapshot(), label, before))
 }
 
-/**
- * Project Settings › Input (moved from the Input Testing window): stick and trigger dead zones, response curve,
- * sensitivity and press threshold, with the live stick and trigger drawings beside the sliders.
- */
 class DeadZonePanel(
     private val strings: StringManager,
     private val input: InputProvider,
@@ -154,7 +146,6 @@ class DeadZonePanel(
             ImGui.sliderFloat("##$id.$field", v, min, max)
             if (ImGui.isItemActivated()) session.begin(zones)
             if (ImGui.isItemDeactivated()) {
-                // The value of this frame is part of the edit, so apply it before the snapshot is taken.
                 val edited = ImGui.isItemDeactivatedAfterEdit()
                 val result = v[0]
                 if (edited) assign(zones, id, field, result)
@@ -201,7 +192,6 @@ class DeadZonePanel(
         } else {
             dl.addCircle(cx, cy, outer, grey, 24)
         }
-        // raw (orange) and processed (green); screen Y grows downward, raw Y up is negative already
         dl.addCircleFilled(cx + r.rawX * c, cy + r.rawY * c, 4f, ImGui.getColorU32(1f, 0.5f, 0f, 1f))
         dl.addCircleFilled(cx + r.processed.x * c, cy - r.processed.y * c, 3f, ImGui.getColorU32(0.3f, 1f, 0.3f, 1f))
         dl.addRect(pos.x, pos.y, pos.x + size, pos.y + size, ImGui.getColorU32(ImGuiCol.Border))

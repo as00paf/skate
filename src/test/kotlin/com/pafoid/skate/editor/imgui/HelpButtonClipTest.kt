@@ -159,7 +159,6 @@ class HelpButtonClipTest {
             val (help, bar) = drawn(theme, scale, null, {}, titleBar = true, density = density)
             val (maximize, _) = WindowHeader.lastDrawnMaximize.orFail()
             val case = "$theme $density @${(scale * 100).toInt()}%: help=$help maximize=$maximize bar=$bar"
-            // The close button is one font size wide (as are ours) at the bar's right end minus the frame padding.
             val closeLeft = bar.maxX - ImGui.getStyle().framePaddingX - (help.maxY - help.minY)
             if (help.minY < bar.minY || help.maxY > bar.maxY) failures += "? outside the title bar: $case"
             if (help.maxX > closeLeft) failures += "? over the close button: $case"
@@ -206,7 +205,6 @@ class HelpButtonClipTest {
         val bar = TitleBarLayout.bar(100f, 50f, 400f, 13f, 3f)
         assertEquals(19f, bar.height)
         val slots = TitleBarLayout.slots(bar, 13f, 2, closeButton = true, framePaddingX = 4f, spacing = 4f)
-        // close at 500 - 4 - 13 = 483; ? ends 4 px left of it; Maximize 4 px left of the ?
         assertEquals(listOf(TitleBarLayout.Slot(449f, 53f), TitleBarLayout.Slot(466f, 53f)), slots)
         val noClose = TitleBarLayout.slots(bar, 13f, 1, closeButton = false, framePaddingX = 4f, spacing = 4f)
         assertEquals(TitleBarLayout.Slot(483f, 53f), noClose.single())

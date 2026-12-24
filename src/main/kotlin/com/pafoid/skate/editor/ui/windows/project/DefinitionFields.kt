@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.project
 
+import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.label
@@ -12,22 +13,21 @@ class DefinitionFields(private val strings: StringManager, private val area: Str
 
     fun tip(field: String) = Tooltips.showIfPresent(strings, "$area.field.$field.tooltip")
 
-    fun text(field: String, value: String, commit: (String) -> Unit) {
-        val buffer = texts.getOrPut(bufferKey(field)) { ImString(value, TEXT_LIMIT) }
-        ImGui.inputText(strings.label("$area.field.$field"), buffer)
-        tip(field)
-        if (ImGui.isItemDeactivatedAfterEdit()) commit(buffer.get()) else if (!ImGui.isItemActive()) buffer.set(value)
+    private fun probe(field: String, value: String) {
+        val key = "$area.field.$field"
+        if (UiProbe.active) UiProbe.item(key, strings.getString(key), value = value)
     }
 
     fun decimal(field: String, value: Float, commit: (Float) -> Unit) =
-        number(field, value.toString()) { raw -> raw.toFloatOrNull()?.takeIf { it.isFinite() }?.let(commit) }
+        text(field, value.toString()) { raw -> raw.toFloatOrNull()?.takeIf { it.isFinite() }?.let(commit) }
 
     fun whole(field: String, value: Int, commit: (Int) -> Unit) =
-        number(field, value.toString()) { raw -> raw.toIntOrNull()?.let(commit) }
+        text(field, value.toString()) { raw -> raw.toIntOrNull()?.let(commit) }
 
-    private fun number(field: String, shown: String, commit: (String) -> Unit) {
+    fun text(field: String, shown: String, commit: (String) -> Unit) {
         val buffer = texts.getOrPut(bufferKey(field)) { ImString(shown, TEXT_LIMIT) }
         ImGui.inputText(strings.label("$area.field.$field"), buffer)
+        probe(field, buffer.get())
         tip(field)
         if (ImGui.isItemDeactivatedAfterEdit()) {
             commit(buffer.get().trim())
@@ -37,8 +37,10 @@ class DefinitionFields(private val strings: StringManager, private val area: Str
     }
 
     fun flag(field: String, value: Boolean, commit: (Boolean) -> Unit) {
-        if (ImGui.checkbox(strings.label("$area.field.$field"), value)) commit(!value)
+        val clicked = ImGui.checkbox(strings.label("$area.field.$field"), value)
+        probe(field, if (value) "on" else "off")
         tip(field)
+        if (clicked) commit(!value)
     }
 
     fun <T : Enum<T>> choice(field: String, value: T, options: List<T>, commit: (T) -> Unit) {

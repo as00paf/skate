@@ -32,7 +32,6 @@ class SteamSettingsPanel(
     private val idBuffers = ArrayList<ImString>()
     private val noteBuffers = ArrayList<ImString>()
 
-    /** Field being typed in, as "id3" or "note3"; its buffer is not overwritten from the settings meanwhile. */
     private var editingField: String? = null
 
     fun render() {
@@ -136,10 +135,6 @@ class SteamSettingsPanel(
     }
 }
 
-/**
- * What the App ID field publishes for [text]: blank clears the ID, a whole number sets it; anything else publishes
- * nothing and the field shows the saved ID again.
- */
 internal fun appIdEdit(current: SteamSettings, text: String): SteamSettings? {
     val t = text.trim()
     if (t.isNotEmpty() && (t.any { !it.isDigit() } || t.toLongOrNull() == null)) return null

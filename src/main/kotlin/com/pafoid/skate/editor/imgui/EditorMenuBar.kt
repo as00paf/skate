@@ -25,10 +25,6 @@ import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 import imgui.internal.ImGui.image
 
-/**
- * The title bar: app icon, the hamburger menu (File, Edit, View, Play, Settings, Tools, Help, drawn from
- * [HamburgerMenuModel]), the project switcher and the window controls.
- */
 class EditorMenuBar(
     engine: Engine,
     editor: Editor,
@@ -139,7 +135,6 @@ class EditorMenuBar(
             ImGui.openPopup(RecentProjectsMenu.POPUP)
         }
         Tooltips.text(stringManager.getString("tooltip.switch_projects"))
-        // Below the button, like a menu
         ImGui.setNextWindowPos(ImGui.getItemRectMinX(), ImGui.getItemRectMaxY())
         if (ImGui.beginPopup(RecentProjectsMenu.POPUP)) {
             recentProjectsMenu.render()

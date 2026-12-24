@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.animation.graph.StateDef
 import com.pafoid.skate.engine.assets.data.models.animations.AnimationPath
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -44,7 +45,7 @@ class UnsavedAssetSourcesTest {
         editor.setLoop(false)
         val doc = editor.unsavedDocuments().single()
 
-        editor.close() // still listed when the window shows another clip or none
+        editor.close()
         assertEquals(listOf(doc), editor.unsavedDocuments())
         editor.save(doc)
         assertTrue(editor.unsavedDocuments().isEmpty())
@@ -55,7 +56,7 @@ class UnsavedAssetSourcesTest {
         editor.discard(editor.unsavedDocuments().single())
         assertTrue(editor.unsavedDocuments().isEmpty())
         assertTrue(editor.open(file))
-        assertFalse(editor.clip!!.loop, "reopening reads the file again")
+        assertFalse(editor.clip.orFail().loop, "reopening reads the file again")
     }
 
     @Test
@@ -78,7 +79,7 @@ class UnsavedAssetSourcesTest {
         w.renameState("rest", "idle2")
         w.discard(w.unsavedDocuments().single())
         assertTrue(w.open(file.absolutePath))
-        assertEquals("rest", w.asset!!.states.single().name, "the discarded rename is gone")
+        assertEquals("rest", w.asset.orFail().states.single().name, "the discarded rename is gone")
     }
 
     @Test
@@ -114,6 +115,6 @@ class UnsavedAssetSourcesTest {
         executed.clear()
         EditorViews.project.closeProject()
         assertEquals(1, executed.size, "nothing unsaved: closes at once")
-        verify(exactly = 0) { projects.closeProject() } // the command (mocked here) does the closing
+        verify(exactly = 0) { projects.closeProject() }
     }
 }

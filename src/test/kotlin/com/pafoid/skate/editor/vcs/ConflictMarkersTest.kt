@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.vcs
 
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -18,6 +19,6 @@ class ConflictMarkersTest {
     fun RequireClean_RejectsMarkersWithTheFileName() {
         assertEquals("{}", ConflictMarkers.requireClean("A.scene", "{}"))
         val e = assertThrows<ConflictMarkersException> { ConflictMarkers.requireClean("A.scene", "<<<<<<< HEAD\n") }
-        assertTrue(e.message!!.contains("A.scene"))
+        assertTrue(e.message.orFail().contains("A.scene"))
     }
 }

@@ -28,7 +28,6 @@ class GameGraphicsTest {
         return GameSettingsStore(file, logger)
     }
 
-    /** Vulkan throws [vulkanError] when set. */
     private fun opener(vulkanError: Throwable? = null): (GraphicsBackend) -> String = { backend ->
         opened += backend
         if (backend == GraphicsBackend.VULKAN && vulkanError != null) throw vulkanError

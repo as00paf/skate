@@ -9,10 +9,6 @@ import com.pafoid.skate.engine.input.rumbleIdProblem
 import com.pafoid.skate.engine.input.withProfile
 import com.pafoid.skate.engine.input.withoutProfile
 
-/**
- * Key Bindings › Test › Rumble profiles: which saved profile is loaded into the tester's [settings], the id typed for
- * it, and Save and Delete, which run `input.setRumbleProfiles` (one undo step, saved to the project at once).
- */
 class RumbleProfileEditor(
     private val settings: RumbleTestSettings,
     private val run: (InputSettingsOps.Rumble) -> Unit = {
@@ -32,7 +28,7 @@ class RumbleProfileEditor(
     }
 
     fun sync(profiles: List<RumbleProfile>) {
-        if (selected != null && profiles.profile(selected!!) == null) select(profiles, null)
+        selected?.let { if (profiles.profile(it) == null) select(profiles, null) }
     }
 
     fun problem(profiles: List<RumbleProfile>): RumbleProfileProblem? = profiles.rumbleIdProblem(name.trim(), selected)
@@ -42,10 +38,6 @@ class RumbleProfileEditor(
         return current != settings.toProfile(name.trim()).clamped()
     }
 
-    /**
-     * Saves the tester's values as [name]: over the selected profile (renaming it when the id changed), else as a new
-     * one.
-     */
     fun save(profiles: List<RumbleProfile>): Boolean {
         if (problem(profiles) != null || !dirty(profiles)) return false
         val id = name.trim()

@@ -26,13 +26,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** Restart in a packed two-scene game restores the scene that is current, as it was when it became current. */
 class GameSceneRestartTest {
 
-    /**
-     * The exported game, without a window: the pack holds Menu and Level as scene files, only Menu is open, and
-     * Menu's script loads Level. [levelRestarts] gives Level a script that calls `ctx.scene.restart()` once.
-     */
     private class Game(levelRestarts: Boolean) {
         val serializer = Serializer(AssetPaths())
         val events = EventSystem()
@@ -80,7 +75,6 @@ class GameSceneRestartTest {
 
         fun box(): Vector3f = current().children.first { it.name == "Box" }.transform().translation
 
-        /** Gameplay in Level: the box moves and an object spawns. */
         fun play() {
             current().children.first { it.name == "Box" }.transform().translation.set(9f, 9f, 9f)
             current().addChild(GameObject("Spawned"))

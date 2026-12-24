@@ -23,11 +23,6 @@ import imgui.type.ImInt
 import imgui.type.ImString
 import org.lwjgl.glfw.GLFW
 
-/**
- * Key Bindings › Test (moved from the Input Testing window): what the editor receives right now (keys, mouse,
- * gamepads), the input context stack, and the event log whose Action column shows the bound actions each press fired,
- * and a rumble tester that saves named rumble profiles with the project.
- */
 class InputTestPanel(
     private val strings: StringManager,
     private val input: InputProvider,
@@ -53,10 +48,6 @@ class InputTestPanel(
         Tooltips.text(s(key))
     }
 
-    /**
-     * A rumble control as an inspector row, label on the left or above at narrow docks ([MImGui.row]), instead of
-     * ImGui's label on the right, which is cut off when the dock is narrow.
-     */
     private fun labeled(key: String, control: () -> Boolean): Boolean = MImGui.field(s(key), key, control)
 
     private fun wrapped(text: () -> Unit) {
@@ -79,7 +70,6 @@ class InputTestPanel(
     }
 
     private fun record(event: String, source: ActionBinding, down: Boolean) {
-        // Actions fire on the press; a release only ends them, so it shows no action.
         val actions = if (down) InputTestingModel.actionsFor(actionMap(), contexts(), source) else emptyList()
         log.add(InputLogEntry("$event ${state(down)}", actions))
     }
@@ -201,7 +191,6 @@ class InputTestPanel(
 
         if (rumblePad >= 0) {
             val (strong, weak) = manager.output(rumblePad)
-            // As wide as the dock (at most 200 px), never wider
             val barWidth = minOf(200f, ImGui.getContentRegionAvailX())
             ImGui.progressBar(manager.progress(rumblePad), barWidth, 14f, s("lbl.input_testing.rumble.progress"))
             ImGui.progressBar(strong, barWidth, 14f, s("lbl.input_testing.rumble.strong_out").format(strong))
