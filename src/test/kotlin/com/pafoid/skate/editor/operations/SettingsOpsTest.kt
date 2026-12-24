@@ -39,10 +39,8 @@ import org.junit.jupiter.api.TestInstance
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
-/** The project settings, input settings and save operations on a headless session. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class SettingsOpsTest {
-    // Not @TempDir: copied engine assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir = createTempDirectory("skate-settings-ops").toFile()
     private val projectFile: File = run {
         val settings = NewProjectSettings(template = FeatureShowcaseTemplate.ID, copyEngineDefaults = false)
@@ -60,7 +58,6 @@ class SettingsOpsTest {
 
     private fun call(op: Operation<*>, args: String): OpResult = op.invoke(session, Json.parseToJsonElement(args).jsonObject)
 
-    /** Runs [op] and returns whether it changed anything. */
     private fun ok(op: Operation<*>, args: String): Boolean {
         val result = call(op, args)
         assertTrue(result is OpResult.Ok, "${op.id} $args: $result")
@@ -255,7 +252,6 @@ class SettingsOpsTest {
         session.undo()
         assertFalse(PauseMenu.RESTART in saved().hiddenEntries)
 
-        // CLI-43: a game option row (hiddenOptions), until now only Project Settings could hide it.
         val hide = """{"option":"engine.frameRate","shown":false}"""
         assertTrue(ok(ProjectSettingsOps.setPauseMenuOptionShown, hide))
         assertEquals(setOf("engine.frameRate"), saved().hiddenOptions)

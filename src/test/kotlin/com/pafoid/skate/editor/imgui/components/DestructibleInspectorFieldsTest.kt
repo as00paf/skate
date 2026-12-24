@@ -28,10 +28,9 @@ class DestructibleInspectorFieldsTest {
         assertEquals(null, type.getDeclaredField("surface").getAnnotation(AssetRef::class.java))
     }
 
-    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class) // descriptor element access
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @Test
     fun BreakState_StaysSavedForReloadAndLateJoin() {
-        // A broken prop must reload as its remains, so this state is serialized, not transient.
         val names = kotlinx.serialization.serializer(type).descriptor.let { d -> (0 until d.elementsCount).map(d::getElementName) }
         assertTrue(names.containsAll(listOf("broken", "integrity", "fractureSeed", "fracturePoint", "fractureDepth")), names.toString())
     }

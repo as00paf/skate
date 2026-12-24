@@ -54,10 +54,6 @@ sealed interface TileSource {
     }
 }
 
-/**
- * The editor's map settings (stored in `EditorSettings`): a raster template replaces OpenFreeMap only with a non-blank
- * attribution, which is mandatory.
- */
 object MapSettings {
     fun validate(template: String?, attribution: String?): String? {
         val t = template?.trim().orEmpty()
@@ -72,10 +68,6 @@ object MapSettings {
         if (!template.isNullOrBlank() && validate(template, attribution) == null) TileSource.Raster(template.trim(), attribution!!.trim()) else null
 }
 
-/**
- * Resolves the OpenFreeMap TileJSON into a [TileSource.Vector] (the tile URL names a dated planet build, so a new build
- * starts new cache keys).
- */
 class TileJsonResolver(
     private val http: OsmHttp,
     private val cacheFile: File,
@@ -100,7 +92,7 @@ class TileJsonResolver(
                 return source
             }
         }
-        cached?.let { parseTileJson(it.readText()) }?.let { return it } // offline: an expired TileJSON is better than no map
+        cached?.let { parseTileJson(it.readText()) }?.let { return it }
         throw fetched.exceptionOrNull() ?: IllegalStateException("TileJSON at $url has no tiles")
     }
 }

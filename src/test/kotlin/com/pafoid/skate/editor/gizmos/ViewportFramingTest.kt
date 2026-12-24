@@ -25,7 +25,6 @@ import kotlin.math.sqrt
 class ViewportFramingTest {
     private val transforms = TransformSystem()
 
-    /** A unit cube model (corners at +-1): bounding sphere at the origin, radius sqrt(3). */
     private val cube = `3dModel`(mesh = listOf(MeshPart(vertices = floatArrayOf(-1f, -1f, -1f, 1f, 1f, 1f))))
 
     private fun box(name: String, at: Vector3f, model: `3dModel`? = cube) = GameObject(name).apply {
@@ -127,7 +126,6 @@ class ViewportFramingTest {
 
         val toCenter = Vector3f(b.center).sub(pose.position)
         assertEquals(1f, toCenter.normalize(Vector3f()).dot(direction), 1e-4f)
-        // The sphere's angular half-size from the camera fits half the vertical field of view.
         val halfAngle = Math.toDegrees(asin(b.radius / toCenter.length()).toDouble())
         assertTrue(halfAngle < 30.0, "half angle $halfAngle")
         assertTrue(halfAngle > 20.0, "not too far: half angle $halfAngle")
@@ -145,7 +143,6 @@ class ViewportFramingTest {
 
     @Test
     fun Pose_PushesTheFarPlaneBehindALargeScene() {
-        // Bluebird-sized: a 600 m run.
         val back = Vector3f(0f, 0f, -1f)
         val big = ViewportFraming.pose(FrameBounds(Vector3f(), 320f), back, 45f, 16f / 9f, farPlane = 1000f)
         val small = ViewportFraming.pose(FrameBounds(Vector3f(), 1f), back, 45f, 16f / 9f, farPlane = 1000f)
@@ -167,7 +164,6 @@ class ViewportFramingTest {
     fun OrthoZoom_FitsTheSphereInTheShorterSide() {
         val zoom = ViewportFraming.orthoZoom(FrameBounds(Vector3f(), 50f), width = 1920, height = 1080)
 
-        // Half the viewport height in world units holds the radius.
         assertTrue(1080 * zoom / 2f >= 50f)
     }
 

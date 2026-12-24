@@ -72,7 +72,6 @@ class CityEntriesTest {
         backend = null
         assertFalse(entries.isOutdated(snapshot), "no project, no badge")
 
-        // Rebuilt for Simple behind the cache's back but with the old timestamp: the cached answer stands
         backend = PhysicsBackend.SIMPLE
         val sidecar = AssetMeta.sidecarOf(snapshot)
         val stamp = sidecar.lastModified()

@@ -24,10 +24,8 @@ import org.junit.jupiter.api.assertThrows
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
-/** The query operations on a headless session of a generated feature-showcase project. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class EditorOperationsTest {
-    // Not @TempDir: copied engine assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir = createTempDirectory("skate-ops").toFile()
     private val projectFile: File = run {
         val engine = Engine()

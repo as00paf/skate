@@ -180,7 +180,6 @@ class TerrainRenderer(
             for (data in current) {
                 val existing = resident.chunks[data]
                 if (existing != null && !data.dirty) continue
-                // Streamed chunks upload within the frame budget; the far field covers them meanwhile
                 if (runtime.streamed) {
                     uploads.add(Upload(resident, data, chunkLayout.chunksPerSide), uploadBytes(resident))
                 } else upload(resident, data, chunkLayout.chunksPerSide)
@@ -225,7 +224,6 @@ class TerrainRenderer(
     /** Call once per frame before drawing. [budgeted] false uploads every queued chunk (deterministic captures). */
     fun drainUploads(budgeted: Boolean = true): Int {
         val n = uploads.drain(budgeted) { item ->
-            // Skip chunks that were evicted or replaced since they were queued
             if (terrains.values.any { it === item.resident }) upload(item.resident, item.data, item.chunksPerSide)
         }
         EngineStats.terrainUploadNs.set(uploads.lastDrainNs)
@@ -306,7 +304,6 @@ class TerrainRenderer(
         shader.uploadInt(Uniforms.TERRAIN_SPLAT_0, UNIT_SPLAT_0); shader.uploadInt(Uniforms.TERRAIN_SPLAT_1, UNIT_SPLAT_1)
         shader.uploadInt(Uniforms.TERRAIN_ALBEDO, UNIT_ALBEDO); shader.uploadInt(Uniforms.TERRAIN_NORMAL, UNIT_NORMAL)
         shader.uploadInt(Uniforms.TERRAIN_ORM, UNIT_ORM)
-        // The far field binds the macro map; detail chunks still need uMacro off the splat arrays' units
         shader.uploadInt(Uniforms.TERRAIN_MACRO, UNIT_MACRO)
         shader.uploadFloat(Uniforms.TERRAIN_CHUNK_QUADS, resident.pool.mesh.chunkQuads.toFloat())
         val l = draw.terrain.effectiveLayers()
@@ -321,15 +318,12 @@ class TerrainRenderer(
             val c = draw.terrain.biomes.getOrNull(b)?.debugColor
             shader.uploadVec3f(Uniforms.TERRAIN_BIOME_COLORS[b], if (c != null && c.size >= 3) vec3.set(c[0], c[1], c[2]) else vec3.set(1f, 0f, 1f))
         }
-        // The depth field, or a zero texture with an empty window
         cmd.setTexture(UNIT_TRAIL, trails.texture)
         shader.uploadInt(Uniforms.TERRAIN_TRAIL_FIELD, UNIT_TRAIL)
         shader.uploadVec4f(Uniforms.TERRAIN_TRAIL_WINDOW, vec4.set(trails.minX, trails.minZ, trails.sideMetres, TrailFieldTexture.MAX_DEPTH))
-        // SnowCover.weight in the shader, the terrain's snow layer if it has one
         val heightScale = draw.terrain.runtime.key?.heightScale ?: draw.terrain.heightScaleMetres
         val snowLayer = if (snowCover > 0f) l.indices.firstOrNull { i -> i < TerrainWeights.LAYERS && l[i].surfaceType(i).id == SurfaceTypes.SNOW.id } ?: -1 else -1
         shader.uploadVec4f(Uniforms.TERRAIN_SNOW, snowUniform.set(snowCover, heightScale, snowLayer.toFloat(), 0f))
-        // Surface debug view: the shader tints by the dominant layer
         val surfaces = SurfaceDebugView.enabled
         shader.uploadInt(Uniforms.TERRAIN_SURFACE_DEBUG, if (surfaces) 1 else 0)
         if (surfaces) for (i in 0 until TerrainWeights.LAYERS) {
@@ -376,12 +370,11 @@ class TerrainRenderer(
         val cmd = device().commandList()
         cmd.setPipeline(pipeline)
         shader.uploadFloat(Uniforms.TERRAIN_SPACING, draw.terrain.runtime.layout?.spacing ?: 1f)
-        // Real trail depth in the colour pass only: LOD 0 sinks, the patch replaces deep-trail ground
         val colour = !shadow && fixedLod < 0
         val geometry = colour && TerrainDebug.trailGeometry
         val patch = if (geometry) updatePatch(resident, draw, camera) else null
         if (colour) shader.uploadInt(Uniforms.TERRAIN_TRAIL_PATCH_MODE, 0)
-        val lodSettings = LodSettings.current() // Project-wide error scale and bias
+        val lodSettings = LodSettings.current()
         for (c in chunks) {
             if (!frustum.testAab(c.min.x, c.min.y - SKIRT_MARGIN, c.min.z, c.max.x, c.max.y, c.max.z)) { chunksCulled++; continue }
             val lod = when {
@@ -407,7 +400,6 @@ class TerrainRenderer(
         }
         if (patch != null) drawPatch(shader, resident, draw, patch)
         if (colour) {
-            // The far field draws next with this program: nothing sinks or is clipped there
             shader.uploadInt(Uniforms.TERRAIN_TRAIL_DISPLACE, 0)
             shader.uploadVec4f(Uniforms.TERRAIN_TRAIL_PATCH, NO_PATCH)
         }

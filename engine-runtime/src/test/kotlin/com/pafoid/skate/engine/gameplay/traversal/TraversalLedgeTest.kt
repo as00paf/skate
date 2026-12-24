@@ -76,7 +76,6 @@ class TraversalLedgeTest {
 
     @Test
     fun `in the air a ledge at hand height ahead is caught without a press`() {
-        // A jump at the wall, or a fall past its edge, catches the edge (1.7 m above the feet).
         val c = TraversalComponent()
         val b = SlidingBody(Vector3f(0f, 0.3f, 2.6f), Vector3f(0f, 0f, 1f))
         val events = (1..10).map { step.update(c, b, input(b), dt) }
@@ -143,7 +142,6 @@ class TraversalLedgeTest {
 
         world.boxes.removeLast()
         world.box("Wall", Vector3f(-1.5f, 0f, 3f), Vector3f(1.5f, 2f, 4f))
-        // A crate beside the sensor's centre line, where the hanging body would be.
         world.box("Crate", Vector3f(0.1f, 0.8f, 2.7f), Vector3f(0.5f, 1.3f, 2.95f))
         assertEquals(TraversalEvent.REFUSED, step.update(c, b, input(b, jump = true), dt))
         assertEquals(LedgeRefusal.BLOCKED, c.lastLedgeRefusal)
@@ -174,7 +172,6 @@ class TraversalLedgeTest {
 
     @Test
     fun `shimmy stops where the top ends, not only where the wall ends`() {
-        // Under a gap in the top (a doorway cut in its face's top), the edge stops at x = -0.6.
         world.boxes.remove(world.boxes.first { it.go === wall })
         world.box("Wall left", Vector3f(-0.6f, 0f, 3f), Vector3f(1.5f, 2f, 4f))
         world.box("Wall right", Vector3f(-1.5f, 0f, 3f), Vector3f(-0.6f, 1.4f, 4f))
@@ -259,7 +256,6 @@ class TraversalLedgeTest {
             assertEquals(release / dt, events.size.toFloat(), 1.5f, "until the hands leave, at the start of its land window")
             assertEquals(TraversalState.NONE, c.state)
             assertFalse(b.kinematic, "dynamic: gravity takes it")
-            // Facing the wall (+Z), the clip's pull-up and step back off it.
             val off = clip.at(release)
             assertEquals(hung.y + off.y, b.position.y, 1e-3f, "lets go where the clip's hands leave")
             assertEquals(hung.z + off.z, b.position.z, 1e-3f)

@@ -25,10 +25,8 @@ import org.junit.jupiter.api.TestInstance
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
-/** scene.array, scene.dropToSurface, scene.alignAlongPath and entity.duplicate's step, on a headless session. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class PlacementOpsTest {
-    // Not @TempDir: copied engine assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir = createTempDirectory("skate-placement-ops").toFile()
     private val projectFile: File = run {
         val settings = NewProjectSettings(template = FeatureShowcaseTemplate.ID, copyEngineDefaults = false)

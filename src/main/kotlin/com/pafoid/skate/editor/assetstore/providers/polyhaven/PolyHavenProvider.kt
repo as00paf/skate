@@ -162,7 +162,6 @@ class PolyHavenProvider(
             StoreAssetKind.FONT -> throw IllegalArgumentException("Poly Haven has no fonts")
         }
 
-        /** `type` in `/info`: 0 HDRI, 1 texture, 2 model. */
         fun kindOf(info: JsonObject): StoreAssetKind = when (info.int("type")) {
             0 -> StoreAssetKind.HDRI
             1 -> StoreAssetKind.TEXTURE_SET

@@ -269,7 +269,6 @@ class PrefabsGeneratorTest {
     fun PrefabSpawn_LedgeColliderSitsUnderItsMesh() {
         val ledge = PrefabsGenerator(engine).spawnDefaultsSync().single { it.name == "Concrete_Ledge" }
 
-        // ledge.obj spans y 0..0.5 from its origin, so the box is lifted by its half height and the ledge sits on y = 0.
         assertEquals(0f, ledge.requireComponent<Transform>().translation.y, 1e-6f)
         assertEquals(0.25f, ledge.requireComponent<BoxCollider3D>().offset.y, 1e-6f)
     }
@@ -291,7 +290,6 @@ class PrefabsGeneratorTest {
         assertEquals(SceneSun.NAME, SceneSun.of(scene).orFail().gameObject.orFail().name)
         assertNotNull(scene.getComponent<DayNightCycleComponent>(), "the sun follows the day/night cycle")
         assertTrue(scene.children.flatMap { it.descendants() }.none { it.getComponent<SpriteRenderer>() != null })
-        // ProjectManager reopens the saved files; opening here too loaded every scene twice.
         verify(exactly = 0) { sceneManager.openScenes(any()) }
     }
 

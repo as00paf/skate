@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test
 import java.util.concurrent.Executor
 
 class StreamingCoreTest {
-    private val layout = TerrainLayout(1024f, 1f, 32) // 32 x 32 chunks of 32 m
+    private val layout = TerrainLayout(1024f, 1f, 32)
     private val seed = 3L
 
     private fun generator(l: TerrainLayout = layout) = TerrainGenerator(TerrainPreset.ROLLING_HILLS.recipe(), emptyList(), l, 30f, seed, "terrain/S")
@@ -31,7 +31,6 @@ class StreamingCoreTest {
         assertEquals(g.heightAt(-128f + 16f, -128f + 24f), o.sample(2, 3), 1e-5f)
         val mid = (o.sample(2, 3) + o.sample(3, 3)) / 2f
         assertEquals(mid, o.heightAt(-128f + 20f, -128f + 24f), 1e-4f)
-        // An edited chunk refreshes its overview samples
         val chunk = TerrainChunkBuilder.build(g, 0, 0)
         for (j in 0..32) for (i in 0..32) chunk.setHeight(i, j, 99f)
         o.refresh(chunk)
@@ -71,7 +70,6 @@ class StreamingCoreTest {
             assertEquals(expected, covered[cx to cz], "chunk ($cx, $cz)")
         }
         assertTrue(tiles.any { it.level >= 2 }, "far away the tiles are large")
-        // Beyond the far distance nothing draws
         FarFieldQuadtree.select(layout, 0f, 0f, 100f, { _, _ -> false }, tiles)
         assertTrue(tiles.all { t -> val side = (1 shl t.level) * 32f; t.level <= 3 && side > 0f })
         assertTrue(tiles.size < 64)
@@ -103,7 +101,6 @@ class StreamingCoreTest {
         val still = plan(Focus().set(0f, 0f))
         val moving = plan(Focus().set(0f, 0f, vx = 40f))
         fun rank(p: ChunkStreamingPlanner, cx: Int, cz: Int) = (0 until p.loadCount).indexOfFirst { p.loads[it] == cz * n + cx }
-        // A chunk ahead (+X) moves up the queue, one behind moves down
         assertTrue(rank(moving, 20, 16) < rank(still, 20, 16))
         assertTrue(rank(moving, 11, 16) > rank(still, 11, 16))
     }
@@ -118,7 +115,6 @@ class StreamingCoreTest {
         val unload = rings.detail * rings.unloadFactor
         assertTrue(evicted.all { p.distance(it % n, it / n, 0f, 0f) > unload })
         assertFalse(0 in evicted, "pinned")
-        // Hysteresis: just outside the detail ring but inside the unload radius stays
         val kept = (0 until layout.chunkCount).filter { val d = p.distance(it % n, it / n, 0f, 0f); d > rings.detail && d <= unload }
         assertTrue(kept.isNotEmpty() && kept.none { it in evicted })
         val dist = evicted.map { p.distance(it % n, it / n, 0f, 0f) }
@@ -148,7 +144,6 @@ class StreamingCoreTest {
         assertTrue(rt.chunks.isNotEmpty())
         assertTrue(rt.chunks.all { ChunkStreamingPlanner(layout).distance(it.cx, it.cz, 0f, 0f) <= rings.detail * rings.unloadFactor })
         val near = rt.chunk(16, 16)!!
-        // Move away: chunks behind are evicted into the cache, then come back from it
         val away = listOf(Focus().set(400f, 0f))
         repeat(3) { s.update(away, 1, rings); exec.runAll() }
         assertEquals(null, rt.chunk(16, 16))
@@ -167,7 +162,7 @@ class StreamingCoreTest {
         val s = TerrainStreamer(rt, exec, maxInFlight = 8)
         s.update(listOf(Focus().set(0f, 0f)), 1, rings)
         assertEquals(8, s.loading)
-        s.update(listOf(Focus().set(-480f, -480f)), 1, rings) // far corner: the old loads are not wanted
+        s.update(listOf(Focus().set(-480f, -480f)), 1, rings)
         assertTrue(s.cancelled >= 8)
         exec.runAll()
         s.update(listOf(Focus().set(-480f, -480f)), 1, rings)
@@ -193,7 +188,7 @@ class StreamingCoreTest {
         val exec = ManualExecutor()
         val s = TerrainStreamer(rt, exec, maxInFlight = 1000)
         s.update(listOf(Focus().set(0f, 0f)), 1, rings)
-        rt.ensureBuilt(streamedKey().copy(seedOffset = 1), parallel = false) // reroll: in-flight loads are stale
+        rt.ensureBuilt(streamedKey().copy(seedOffset = 1), parallel = false)
         exec.runAll()
         s.update(listOf(Focus().set(0f, 0f)), 1, rings)
         exec.runAll()

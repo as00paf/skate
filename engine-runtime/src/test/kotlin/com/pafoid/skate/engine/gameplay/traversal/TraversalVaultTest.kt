@@ -94,7 +94,6 @@ class TraversalVaultTest {
 
     @Test
     fun `a blocked path refuses`() {
-        // A post beside the landing spot: the sensor's centre-line probes miss it, the body would land against it.
         world.box("Post", Vector3f(0.15f, 0f, 3.7f), Vector3f(0.35f, 2f, 3.9f))
         val c = TraversalComponent()
         val r = run(c, speed = 6f)
