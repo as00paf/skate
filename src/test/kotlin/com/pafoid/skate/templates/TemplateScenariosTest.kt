@@ -18,7 +18,6 @@ import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** SMP-12: the showcase and skate-game templates ship scenarios that `skate test` runs on the new project. */
 class TemplateScenariosTest {
     @TempDir
     lateinit var dir: File
@@ -63,7 +62,6 @@ class TemplateScenariosTest {
         }
     }
 
-    /** The island and scatter come from the project seed: a random one would change the showcase shots per project. */
     @Test
     fun `every showcase project has the same random seed`() {
         repeat(2) {
@@ -75,10 +73,6 @@ class TemplateScenariosTest {
         }
     }
 
-    /**
-     * A shot followed by a headless run that breaks a destructible aborts the JVM (`NEEDS CLI` in SMP-12), so shots
-     * sort after every area scenario and stop before the showcase's weak crate lands (about frame 54).
-     */
     @Test
     fun `showcase shots run last and stop before the first destruction`() {
         val all = written(FeatureShowcaseTemplate.SCENARIOS).sortedBy { it.first }
@@ -88,11 +82,6 @@ class TemplateScenariosTest {
         shots.forEach { (path, scenario) -> assertTrue(scenario.frames!! < WEAK_CRATE_LANDS, path) }
     }
 
-    /**
-     * SMP-31: showcase objects sit under their `[Area] Area` group, so a position or shot camera is an `Area/Object`
-     * path from the scene root. Objects the generated scene does not hold (the OSM city, built by the template) are
-     * left to the scenario runs.
-     */
     @Test
     fun `every showcase scenario path names an object where the generated scene holds it`() {
         val engine = mockk<Engine>(relaxed = true).also { every { it.assetsManager } returns blankAssets() }
@@ -119,7 +108,6 @@ class TemplateScenariosTest {
         assertEquals(emptyList<String>(), wrong)
     }
 
-    /** [folder]'s scenarios written into a new project folder, read back by project-relative path. */
     private fun written(folder: String): List<Pair<String, Scenario>> {
         val project = File(dir, folder)
         return TemplateScenarios.write(folder, project).filter { it.endsWith(ScenarioFiles.EXTENSION) }

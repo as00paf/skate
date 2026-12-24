@@ -34,7 +34,6 @@ class FeatureShowcaseCityLayersTest {
         CityBuilder(data, sample.box, FeatureShowcaseTemplate.CITY_OPTIONS).build()
     }
 
-    /** Above the city's origin. */
     private fun worldHeights(material: CityMaterial): Set<Float> =
         chunks.mapNotNull { it.parts[material] }
             .flatMap { m -> (0 until m.vertexCount).map { m.positions[it * 3 + 1] * FeatureShowcase.CITY_SCALE } }
@@ -78,7 +77,6 @@ class FeatureShowcaseCityLayersTest {
         return FeatureShowcase.populate(Scene(FeatureShowcase.SCENE_NAME), PrefabsGenerator(engine), FeatureShowcase.City(root, "MACBA", "ODbL"))
     }
 
-    /** World X/Z of every city vertex, as the showcase places the city. */
     private fun worldXz(city: Transform): List<Pair<Float, Float>> = chunks.flatMap { c -> c.parts.values }.flatMap { m ->
         (0 until m.vertexCount).map { city.translation.x + m.positions[it * 3] * city.scale.x to city.translation.z + m.positions[it * 3 + 2] * city.scale.z }
     }
@@ -136,7 +134,7 @@ class FeatureShowcaseCityLayersTest {
     fun `the city's ground stands a layer gap above the outskirts' top, not on it`() {
         val scene = scene()
         val outskirts = scene.findFirstByName(FeatureShowcase.CITY_OUTSKIRTS)!!.getComponent<Transform>()!!
-        val top = outskirts.translation.y + outskirts.scale.y // the unit cube spans -1..1
+        val top = outskirts.translation.y + outskirts.scale.y
         val city = scene.findFirstByName(FeatureShowcase.CITY)!!.getComponent<Transform>()!!
         val lowest = chunks.flatMap { c -> c.parts.values }.minOf { m -> (0 until m.vertexCount).minOf { m.positions[it * 3 + 1] } }
         assertEquals(FeatureShowcase.CITY_LAYER_GAP, city.translation.y + lowest * FeatureShowcase.CITY_SCALE - top, 1e-4f)

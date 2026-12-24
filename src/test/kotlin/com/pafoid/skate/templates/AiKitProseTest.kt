@@ -19,11 +19,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/**
- * The hand-written kit prose (CLI-5 slices SMP-a and SMP-b): every finished skill teaches by a worked example that
- * runs real operations, and the hub tells the agent how to check its work. [AiKitSyncTest] checks that every name
- * in the prose exists; this checks the prose is there.
- */
 class AiKitProseTest {
     private fun skill(name: String): AiSkill? = AiKitManifest.skills.firstOrNull { it.name == name }
 
@@ -63,7 +58,6 @@ class AiKitProseTest {
         assertTrue("AGENTS.md" in copilot && ".claude/skills/" in copilot, "the Copilot file must point at the hub and the skills")
     }
 
-    /** SMP-c: every agent body is a job with boundaries, a way to check it and a report form; the rules say how to read logs. */
     @Test
     fun AiKitProse_EveryAgentHasAJobBoundariesChecksAndAReport() {
         AiKitManifest.agents.forEach { agent ->
@@ -73,7 +67,6 @@ class AiKitProseTest {
                     assertTrue(it in body, "${agent.name} (${tool.name}): no '$it' section")
                 }
                 assertTrue("## Checking your work" in body || agent.name == "skate-playtester", "${agent.name}: no '## Checking your work'")
-                // One session for the run and its log: a lone `skate op logs.list .` after `skate run` shows nothing.
                 assertTrue("skate batch" in body && "logs.list" in body && "skate validate ." in body, "${agent.name}: rules lack the checks")
                 agent.skills.forEach { assertTrue(".claude/skills/$it/SKILL.md" in body, "${agent.name}: does not name skill $it") }
             }
@@ -84,10 +77,8 @@ class AiKitProseTest {
         assertTrue("--dry-run" in body && "never fix" in body, "the playtester's body must keep it read-only")
     }
 
-    /** The batch lines of the worked examples run, in order, on a new empty project, as a reader would run them. */
     @Test
     fun AiKitProse_WorkedExampleBatchesRunOnAnEmptyProject() {
-        // Not @TempDir: copied engine assets can stay locked on Windows and fail JUnit's cleanup.
         val dir = createTempDirectory("skate-ai-kit-prose").toFile()
         val session = emptyHeadlessEditorSession { _, _ -> }
         try {
@@ -117,12 +108,10 @@ class AiKitProseTest {
             assertEquals(setOf("BoxCollider3D", "RigidBody3D"), components(find("Level/Ramp")) intersect setOf("BoxCollider3D", "RigidBody3D"))
             assertTrue("CapsuleCollider3D" in components(find("Ball")) && "RigidBody3D" in components(find("Ball")))
             assertTrue("RigidBody3D" in components(find("Crate")), "the skate-operations crate")
-            // CLI-12: primitives come solid, prefabs spawn headless and the Destructible is added by operation.
             assertTrue("BoxCollider3D" in components(find("Crate")), "createPrimitive gives the crate its collider")
             assertTrue("DestructibleComponent" in components(find("Crate")), "the skate-physics destructible crate")
             assertTrue(scene.children.any { "rail" in it.name.lowercase() }, "the skate-scenes rail prefab: ${scene.children.map { it.name }}")
             listOf("RampLight", "PlayerStart", "GoalPad").forEach { find(it) }
-            // SMP-14: the skate-physics car (roll limit, a collider-free wheel child) and the character-body player.
             val car = find("Car")
             val chassis = setOf("BoxCollider3D", "RigidBody3D", "VehicleComponent")
             assertEquals(chassis, components(car) intersect chassis)
@@ -142,7 +131,6 @@ class AiKitProseTest {
     private fun components(go: GameObject): Set<String> = go.components.map { it::class.simpleName.orEmpty() }.toSet()
 
     private companion object {
-        /** Skills whose prose is written; SMP-b adds the other five. */
         val WRITTEN = listOf("skate-project", "skate-scenes", "skate-scripting", "skate-operations", "skate-physics")
     }
 }

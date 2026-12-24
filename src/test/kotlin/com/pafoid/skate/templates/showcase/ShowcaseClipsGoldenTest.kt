@@ -13,10 +13,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/**
- * Scene generation never loads an asset, so it cannot build these clips: they are engine files kept equal to what
- * their generator builds. When one is missing or out of date it is written again and the test fails: commit it.
- */
 class ShowcaseClipsGoldenTest {
     private val SOURCE_FILE = File(EngineDefaults.REPO_ASSETS_DIR, EngineDefaults.logicalPath(ParkourClips.SOURCE)!!).path
 

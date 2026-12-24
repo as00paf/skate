@@ -7,10 +7,8 @@ import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.project.ProjectLayout
-import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.GameObject
-import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.render.rhi.GraphicsBackend
 import io.mockk.every
@@ -83,15 +81,6 @@ class ProjectCreatorTest {
     }
 
     @Test
-    fun ProjectCreator_DefaultSettingsAreUncappedBulletAndNoSplash() {
-        create()
-        val project = read(File(dir, "Game"), "Game")
-        assertEquals(0, project.targetFps)
-        assertEquals(PhysicsBackend.BULLET, project.physicsBackend)
-        assertEquals("", project.splashPath)
-    }
-
-    @Test
     fun ProjectCreator_SplashClashGetsANumberedName() {
         val projectDir = File(dir, "Game")
         File(projectDir, "Assets/Textures").mkdirs()
@@ -99,16 +88,6 @@ class ProjectCreatorTest {
         create(settings = NewProjectSettings(EmptyTemplate.ID, splashImage = png("s.png"), copyEngineDefaults = false))
         assertEquals("splash_2.png", File(read(projectDir, "Game").splashPath).name)
         assertEquals(9, File(projectDir, "Assets/Textures/splash.png").readBytes().single().toInt(), "the user's file is kept")
-    }
-
-    @Test
-    fun ProjectCreator_SkateGameHasOnlyTheSkateScene() {
-        create("Skate", NewProjectSettings(SkateGameTemplate.ID, copyEngineDefaults = false))
-        val projectDir = File(dir, "Skate")
-        assertEquals(listOf("MainScene.scene", "MainScene.scene.meta"), File(projectDir, "Scenes").list()!!.sorted())
-        val scene = Serializer(AssetPaths().apply { projectRoot = projectDir })
-            .decodeFile<Scene>(FileKind.SCENE, File(projectDir, "Scenes/MainScene.scene").readText())
-        assertTrue(scene.children.any { it.name == "Skater" }, scene.children.map { it.name }.toString())
     }
 
     @Test

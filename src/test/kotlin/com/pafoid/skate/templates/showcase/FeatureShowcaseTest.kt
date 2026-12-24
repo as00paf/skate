@@ -74,7 +74,6 @@ class FeatureShowcaseTest {
     private val prefabs = PrefabsGenerator(engine).apply { projectAssetsDir = "P\\Assets\\" }
     private val scene = FeatureShowcase.populate(Scene(FeatureShowcase.SCENE_NAME), prefabs)
 
-    /** The showcase as one flat list, as before SMP-31 grouped it under its areas. */
     private fun demo() = scene.demoObjects()
 
     private fun staticBoxes() = demo().filter {
@@ -87,7 +86,6 @@ class FeatureShowcaseTest {
         return scene.children.flatMap { walk(it) }
     }
 
-    /** The showcase's own overlay canvas: not the map's, not a game screen. */
     private fun overlay() =
         withComponent<UICanvasComponent>().single { it.name == FeatureShowcase.OVERLAY_CANVAS }
 
@@ -119,7 +117,6 @@ class FeatureShowcaseTest {
         assertEquals(emptyList<String>(), unlabelled)
     }
 
-    /** SMP-31: Collapse All folds the hierarchy to one row per area, plus the objects the engine needs at the root. */
     @Test
     fun `demo objects sit under their area group, which keeps their world positions`() {
         FeatureShowcase.AREAS.forEach { area ->
@@ -167,7 +164,6 @@ class FeatureShowcaseTest {
         assertEquals(EngineDefaults.Materials.ROCK, rule.material)
         assertEquals(BiomePresets.ROCK_MODEL, rule.model)
 
-        // Built in one go, not streamed, to check the ground and the scatter headless.
         val copy = FeatureShowcase.terrain().apply { streaming = TerrainStreaming.OFF }
         copy.runtime.ensureBuilt(copy.key(42L), parallel = false)
         assertEquals(4, copy.runtime.chunks.size)
@@ -203,7 +199,6 @@ class FeatureShowcaseTest {
             FeatureShowcase.RATIOS_CAMERA, FeatureShowcase.FIRST_PERSON_CAMERA, FeatureShowcase.WALKER_CAMERA,
             FeatureShowcase.CUTSCENE_CAMERA, FeatureShowcase.WEAPONS_CAMERA, FeatureShowcase.AUDIO_WALKER_CAMERA,
         )
-        // The area groups (SMP-31) set the hierarchy order, not the generation order.
         assertEquals(cameras.sorted(), withComponent<CameraComponent>().map { it.name }.sorted())
         assertTrue(withComponent<SpriteRenderer>().isEmpty())
     }
@@ -235,7 +230,6 @@ class FeatureShowcaseTest {
         assertTrue(nested.none { o -> o.components.any { it is RigidBody3D || it is Animator } })
         val character = demo().single { it.name == "[Animation] Character" }
         assertTrue(character.getComponent<Animator>()!!.isPlaying)
-        // Generated as a path reference; the skeleton is built when the scene opens and loads the model.
         assertEquals(EngineDefaults.Models.JAMES, character.getComponent<RenderComponent>()!!.model!!.path)
         assertNull(character.getComponent<SkeletonComponent>())
     }
@@ -280,7 +274,6 @@ class FeatureShowcaseTest {
         val boxTransform = boxObject.getComponent<Transform>()!!
         val start = Vector3f(walker.getComponent<Transform>()!!.translation).also { it.y = 0f }
 
-        // Unit colliders scaled by their transforms, on a floor at y = 0.
         val world = com.pafoid.skate.engine.gameplay.traversal.BoxWorld()
         world.box("Floor", Vector3f(start).sub(20f, 1f, 20f), Vector3f(start).add(20f, 0f, 20f))
         staticBoxes()
@@ -336,7 +329,6 @@ class FeatureShowcaseTest {
         repeat(60) { frame() }
         assertEquals(com.pafoid.skate.engine.gameplay.traversal.TraversalState.HANG, traversal.state)
 
-        // Facing -X, the right is -Z.
         repeat(400) { frame(move = Vector3f(0f, 0f, -1f)) }
         val end = wallTransform.translation.z - wallTransform.scale.z
         assertEquals(end + traversal.ledgeTuning.handSpread, body.position.z, 0.06f, "stops at the wall's end")
@@ -350,7 +342,6 @@ class FeatureShowcaseTest {
         assertFalse(body.kinematic)
         traversal.reset()
 
-        // The vault box moved onto the top leaves the edge free to grab but no room to stand: the climb is refused.
         val animation = ShowcaseLayout.center("animation")
         assertEquals(animation.x - 2.7f, face, 1e-4f)
         assertEquals(animation.z + 2.5f, start.z, 1e-4f)
@@ -405,7 +396,6 @@ class FeatureShowcaseTest {
         assertEquals(com.pafoid.skate.engine.ecs.components.InputSource.NONE, source(skater), "Stop gives it back")
     }
 
-    /** Built-in paths: no clips load in this test. */
     @Test
     fun `the walker steps up the course's step, climbs its wall and ladder, and runs up the ledge wall`() {
         val walker = demo().single { it.name == FeatureShowcase.WALKER }
@@ -547,7 +537,6 @@ class FeatureShowcaseTest {
         assertEquals(listOf("Dim", FeatureShowcase.HEADER, "FullMap", FeatureShowcase.MAP_CLOSE), map.children.map { it.name })
     }
 
-    /** Grouping only re-parents the items: on screen they stay where the flat overlay put them. */
     @Test
     fun `grouped UI items keep their screen positions`() {
         val canvas = overlay()
@@ -584,7 +573,6 @@ class FeatureShowcaseTest {
         focus.targets.forEach { assertTrue(it.buttonName in canvasButtons, "no button ${it.buttonName}") }
     }
 
-    /** 16:9, default fov; x and y in -1..1 means on screen. */
     private fun ndc(pose: CameraFocusTarget, point: Vector3f): Vector3f {
         val manager = CameraManager(EventSystem())
         manager.camera = CameraComponent().apply { viewportWidth = 1920; viewportHeight = 1080 }
@@ -670,7 +658,6 @@ class FeatureShowcaseTest {
 
     @Test
     fun `overlay string keys resolve in the bundled game tables, English and French`() {
-        // The editor merges the game tables too, so these keys also resolve in the editor viewport.
         val dir = File(Assets.Strings.GAME_STRINGS)
         val english = StringTables.merged(dir)
         val french = StringTables.baseTables(dir).map { StringTables.localized(it, "fr") }.filter { it.exists() }.map(StringTables::read)

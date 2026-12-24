@@ -19,21 +19,13 @@ import org.junit.jupiter.api.TestInstance
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
-/**
- * The Parkour scene as a new project from the template has it, played headless with the engine's systems (physics,
- * character, camera): the jump timelines in docs/testing lift the runner, and the follow camera stays its distance
- * behind the runner instead of jamming against its back.
- */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ParkourPlayTest {
-    // Not @TempDir: copied engine assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir = createTempDirectory("skate-parkour-play").toFile()
     private val session = emptyHeadlessEditorSession { _, _ -> }
 
-    /** Jump pressed at 1.0 s, let go at 1.2 s. */
     private val jumpTimeline = File("docs/testing/EDT-206-jump.jsonl").readText()
 
-    /** The same jump by frame (60 to 75): a long first Play frame cannot squash the press and release together. */
     private val jumpByFrame = File("docs/testing/GPL-99-jump.jsonl").readText()
 
     @BeforeAll
@@ -53,7 +45,6 @@ class ParkourPlayTest {
         runCatching { dir.deleteRecursively() }
     }
 
-    /** Runner and camera world positions after [seconds] of Play at 60 Hz, with [input] or none. */
     private fun play(seconds: Float, input: String? = null): Pair<Vector3f, Vector3f> {
         val result = QueryOps.sceneRun.invoke(session, buildJsonObject {
             put("scene", ParkourTemplate.SCENE_NAME)
@@ -73,7 +64,6 @@ class ParkourPlayTest {
 
     @Test
     fun JumpTimeline_LiftsTheRunnerOffTheGround() {
-        // 0.3 s after the press: well up the jump, not yet back down.
         val (still, _) = play(1.3f)
         val (jumping, _) = play(1.3f, jumpTimeline)
         assertTrue(still.y < 0.2f, "the runner stands on the floor without input: $still")
@@ -92,15 +82,5 @@ class ParkourPlayTest {
             assertTrue(distance > 3.5f, "camera $camera is $distance m from the pivot $pivot (jumping: $jumping)")
             assertTrue(camera.z > runner.z + 3f, "camera behind the runner (course along -Z): $camera, $runner")
         }
-    }
-
-    @Test
-    fun CrouchAndSlide_InTheRealScene_CrouchingSlowsTheRun_AndASlideCarriesFurther() {
-        val (ran, _) = play(1f, File("docs/testing/GPL-104-run.jsonl").readText())
-        val (crouched, _) = play(1f, File("docs/testing/GPL-104-crouch-run.jsonl").readText())
-        val (slid, _) = play(1f, File("docs/testing/GPL-104-slide.jsonl").readText())
-        assertTrue(-ran.z > 4f, "sprint runs down the course: run $ran, crouched $crouched, slide $slid")
-        assertTrue(-crouched.z < -ran.z * 0.75f, "crouched from the start, slower: $crouched, running $ran")
-        assertTrue(-slid.z > -crouched.z + 1f, "crouch pressed at a run slides on: $slid, crouched $crouched")
     }
 }

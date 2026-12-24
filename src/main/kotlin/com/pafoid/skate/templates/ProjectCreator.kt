@@ -23,10 +23,6 @@ import java.io.File
 
 class ProjectCreationException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
-/**
- * The editor, the CLI and the MCP server all go through [prepare] then [finish], so they cannot drift. [prepare] only
- * writes files and is safe on a background thread; [finish] builds the scenes (main thread in the editor).
- */
 class ProjectCreator(
     private val serializer: Serializer,
     private val copier: EngineAssetCopier = EngineAssetCopier(),
@@ -39,10 +35,6 @@ class ProjectCreator(
 
         fun projectFile(projectDir: File, name: String): File = File(projectDir, "$name.skateproject")
 
-        /**
-         * A template that set [InputMappings.actionsPath] keeps its path and its file; otherwise the project points at
-         * [ProjectActionSet.DEFAULT_PATH], written empty if missing, so Key Bindings always has a file to edit.
-         */
         fun ensureInputActions(projectDir: File, project: Project) {
             val mappings = project.gameplaySettings.inputMappings
             val path = mappings.actionsPath?.takeIf { it.isNotBlank() }
@@ -54,14 +46,12 @@ class ProjectCreator(
             }
         }
 
-        /** The OS user, like the VCS panel's fallback when Git has no `user.name`. */
         fun defaultAuthor(): VcsAuthor {
             val user = System.getProperty("user.name")?.takeIf { it.isNotBlank() } ?: "Skate"
             return VcsAuthor(user, "$user@users.noreply.skate")
         }
     }
 
-    /** Empty when the project can be created. */
     fun problems(name: String, parent: File, settings: NewProjectSettings): List<String> = buildList {
         val wizard = ProjectWizard().apply {
             setProjectName(name)
@@ -75,7 +65,6 @@ class ProjectCreator(
         addAll(settings.problems())
     }
 
-    /** Background-safe: file I/O only. */
     fun prepare(name: String, parent: File, settings: NewProjectSettings): Result<File> = runCatching {
         val problems = problems(name, parent, settings)
         if (problems.isNotEmpty()) throw ProjectCreationException(problems.joinToString("; "))
@@ -101,7 +90,6 @@ class ProjectCreator(
         projectDir
     }
 
-    /** The returned [Project] holds absolute paths; the written file holds them project-relative. */
     fun finish(projectDir: File, name: String, settings: NewProjectSettings, prefabs: PrefabsGenerator): Result<Project> =
         runCatching {
             val projectName = name.trim()
@@ -145,7 +133,6 @@ class ProjectCreator(
     fun create(name: String, parent: File, settings: NewProjectSettings, prefabs: PrefabsGenerator): Result<Project> =
         prepare(name, parent, settings).mapCatching { dir -> finish(dir, name, settings, prefabs).getOrThrow() }
 
-    /** The panel's script and text, and its toggle added to the project's actions (the template's own file included). */
     private fun writeInstructions(projectDir: File, assetsDir: File, instructions: TemplateInstructions) {
         instructions.writeScript(assetsDir)
         instructions.writeStrings(assetsDir)
@@ -166,14 +153,9 @@ class ProjectCreator(
         }
     }
 
-    /** Copies [source] to [splashTarget] unless an identical copy is already there. */
     private fun copySplash(projectDir: File, source: File): File =
         splashTarget(projectDir, source).also { if (!it.exists()) source.copyTo(it) }
 
-    /**
-     * `splash_2`, `_3`... when a different file holds the name. An identical file is reused, so [finish] finds the copy
-     * [prepare] made.
-     */
     private fun splashTarget(projectDir: File, source: File): File {
         val dir = ProjectLayout.typeDir(projectDir, AssetFolder.TEXTURES).also { it.mkdirs() }
         val ext = source.extension.lowercase()

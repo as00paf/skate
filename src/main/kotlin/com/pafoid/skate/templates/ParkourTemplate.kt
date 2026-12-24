@@ -57,15 +57,6 @@ import org.joml.Vector3f
 import org.joml.Vector4f
 import java.io.File
 
-/**
- * The "Parkour" template: an on-foot runner on a 20 m wide course along -Z with one labelled station per traversal move
- * the engine supports (see [STATIONS]). Most stations span the course and must be crossed with their own move or one
- * that fits (a ledge can be grabbed or run up); the pole stands alone. The pool needs swimming (`WaterResponse.SWIM`);
- * falling into the floorless pits past it puts the runner back before the station.
- *
- * The runner and camera use engine components only; the script `Assets/Scripts/course.kts` on `CourseController` only
- * times the run, shows the hint for the station ahead and puts the runner back at the start (R, or a fall).
- */
 object ParkourTemplate : ProjectTemplate {
     const val ID = "parkour"
     const val SCENE_NAME = "Parkour"
@@ -77,7 +68,6 @@ object ParkourTemplate : ProjectTemplate {
     const val SCRIPT_RESOURCE = "/templates/parkour/course.kts"
     const val RESTART_ACTION = "parkour.restart"
 
-    /** Half the course's width (m): every station spans it. */
     const val HALF_WIDTH = 10f
     const val RUNNER_MASS = 80f
     const val RUNNER_HEIGHT = 1.82f
@@ -116,7 +106,6 @@ object ParkourTemplate : ProjectTemplate {
     const val SIDE_WALL = "Side wall (run and jump along it)"
     const val GRAVEL_PATCH = "Gravel patch"
 
-    /** Near faces (z) of the stations, from the start. */
     const val VAULT_Z = -10f
     const val VAULT_HEIGHT = 1f
     const val VAULT_DEPTH = 0.4f
@@ -136,9 +125,7 @@ object ParkourTemplate : ProjectTemplate {
     const val WALL_HEIGHT = 2f
     const val WALL_DEPTH = 2f
     const val SHIMMY_WALL_Z = -82f
-    /** The low roof over the shimmy wall's top leaves this much open at its +X end (the runner's right). */
     const val SHIMMY_OPEN_WIDTH = 1.5f
-    /** Gap between the shimmy wall's top and the roof: too low to stand, enough for the hands. */
     const val ROOF_GAP = 1.2f
     const val CLIMB_WALL_Z = -94f
     const val CLIMB_WALL_HEIGHT = 3.2f
@@ -149,7 +136,6 @@ object ParkourTemplate : ProjectTemplate {
     const val LADDER_THICKNESS = 0.1f
     const val POOL_NEAR_Z = -118f
     const val POOL_FAR_Z = -130f
-    /** The water's surface is this far under the floor's top: a treading swimmer reaches the far edge. */
     const val POOL_FREEBOARD = 0.3f
     const val POOL_DEPTH = 3f
     const val SLIDE_Z = -138f
@@ -192,7 +178,6 @@ object ParkourTemplate : ProjectTemplate {
         SIDE_WALL_Z to SIDE_WALL_Z - SIDE_WALL_PIT,
     )
 
-    /** A static axis-aligned box of the course, [min] to [max] in world metres; [climb] marks it climbable. */
     data class CourseBox(
         val name: String, val min: Vector3f, val max: Vector3f, val color: Vector4f, val climb: ClimbKind? = null,
         val surface: String = SurfaceTypes.CONCRETE.id,
@@ -201,7 +186,6 @@ object ParkourTemplate : ProjectTemplate {
         val half: Vector3f get() = Vector3f(max).sub(min).mul(0.5f)
     }
 
-    /** A labelled station: the [move] it is built for, the [obstacle] to look for and its near face [faceZ]. */
     data class Station(val move: String, val obstacle: String, val faceZ: Float)
 
     val STATIONS: List<Station> = listOf(
@@ -354,7 +338,6 @@ object ParkourTemplate : ProjectTemplate {
     )
     override val ownFiles = listOf("Assets/Scripts/$SCRIPT_FILE", ProjectActionSet.DEFAULT_PATH)
 
-    /** The runner itself moves with the engine's character actions; the course script only restarts. */
     override val inputActions = ProjectActionSet(
         actions = listOf(
             buttonAction(RESTART_ACTION, "Restart", "Parkour", listOf(Keys.R), listOf(GamepadConstants.BUTTON_Y)),
@@ -384,7 +367,6 @@ object ParkourTemplate : ProjectTemplate {
             surface = b.surface,
         )))
 
-    // The cube model spans -1..1, scaled by the half extents; Bullet scales the unit box collider with the transform.
     private fun solid(b: CourseBox) = box(b).addComponent(RigidBody3D(0f, BodyType.Static).also { it.friction = 1f })
         .addComponent(BoxCollider3D(Vector3f(1f)))
         .also { go -> b.climb?.let { go.addComponent(ClimbableComponent(it)) } }
@@ -423,7 +405,6 @@ object ParkourTemplate : ProjectTemplate {
         ) + RUNNER_PARKOUR_CLIPS.map(MixamoParkourClips::reference) + CrouchClips.SPECS.map { it.reference }
         scene.children.add(prefabs.spawnAnimatedCharacter(RUNNER, START, EngineDefaults.Animations.WALKING, clips).apply {
             getComponent<Transform>()?.rotation?.y = 180f
-            // An upright capsule: a box rigid body tipped over, caught on edges and stuck to walls by friction.
             addComponent(CharacterBody3D(radius = RUNNER_RADIUS, height = RUNNER_HEIGHT - 2f * RUNNER_RADIUS, mass = RUNNER_MASS))
             addComponent(InputStateComponent(source = InputSource.LOCAL))
             addComponent(PlayerController().apply { waterResponse = WaterResponse.SWIM })

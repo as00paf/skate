@@ -46,14 +46,9 @@ import java.util.concurrent.Executors
 
 private const val DT = 1f / 60f
 
-/**
- * Regression: in the session that created a Feature Showcase project, Play ran no project action at all; after a
- * reopen it worked. So this goes through the editor's create path, not a reopen.
- */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class FeatureShowcaseCreateAndPlayTest {
 
-    // Not @TempDir: copied bundled assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir: File = kotlin.io.path.createTempDirectory("showcase-create").toFile()
     private val serializer = Serializer()
     private val logger = LoggerService()
@@ -74,7 +69,6 @@ class FeatureShowcaseCreateAndPlayTest {
         NativeLibraryLoader().loadNativeLibrary()
         world = BulletPhysics3D(debug)
         val physics = PhysicsSystem(debug, events, physics3d = world)
-        // As Engine.createInputSystem: project actions are read from the open project through the asset paths.
         val input = InputSystem(keys, events, readText = { serializer.assetPaths.readText(it) }, warn = { logger.log(it) })
         val scripting = ScriptingSystem(
             logger, events,
@@ -97,7 +91,6 @@ class FeatureShowcaseCreateAndPlayTest {
         runCatching { dir.deleteRecursively() }
     }
 
-    /** As Engine.updateRunningState: systems, then the input end of frame. */
     private fun frame() {
         systems.update(DT)
         scene.isRunning = true
@@ -110,7 +103,6 @@ class FeatureShowcaseCreateAndPlayTest {
     fun NewShowcaseProject_FirstPlayWithoutReopen_ScriptsReadTheProjectActions() {
         val engine = editorEngine(assets, sceneManager, serializer, events, logger, systems)
 
-        // Engine defaults referenced, not copied: the assets are mocked, and copying them was most of this test's time.
         val settings = NewProjectSettings(template = FeatureShowcaseTemplate.ID, copyEngineDefaults = false)
         val created = ProjectManager(engine).createProject("Fresh", dir, settings)
         assertTrue(created.isSuccess, created.exceptionOrNull()?.stackTraceToString())
