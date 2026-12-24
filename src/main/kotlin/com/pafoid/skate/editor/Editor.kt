@@ -99,7 +99,7 @@ class Editor(
 
     val editorSession =
         EditorSession(engine, projectManager, undoRedoManager, viewport = SettingsViewportAspectStore(settingsManager))
-            .apply { toast = EditorToast::show }
+            .apply { toast = { message, error -> EditorToast.show(message, error = error) } }
 
     val unsavedAssets = UnsavedAssetRegistry().also { registry ->
         registry.register(UnsavedScenes.source({ engine.sceneManager.openScenes }) { EditorViews.scenes.save(it) })

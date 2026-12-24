@@ -26,7 +26,7 @@ class EditorSessionRunTest {
         val engine = mockk<Engine>(relaxed = true)
         every { engine.logger } returns logger
         EditorSession(engine, mockk<ProjectManager>(relaxed = true), UndoRedoManager(events, logger))
-            .apply { toast = { toasts += it } }
+            .apply { toast = { message, error -> toasts += if (error) message else "not an error: $message" } }
     }
 
     private class Tracked(

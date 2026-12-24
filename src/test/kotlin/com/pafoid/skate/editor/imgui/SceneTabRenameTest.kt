@@ -116,4 +116,15 @@ class SceneTabRenameTest {
         assertNull(sceneRename(stage, "Barrel"))
         assertEquals("Level", sceneRename(main, " Level "))
     }
+
+    @Test
+    fun anInvalidName_IsRefusedInTheOpenDialog() {
+        setUp()
+        EditorViews.sceneRename.prompt(main)
+
+        listOf("Bad?Name", "Bad\"Name", "a/b", "CON").forEach { assertFalse(tabBar.renameModal.submit(it), it) }
+
+        assertSame(main, tabBar.renameModal.target, "still open")
+        assertEquals("Main", main.name)
+    }
 }

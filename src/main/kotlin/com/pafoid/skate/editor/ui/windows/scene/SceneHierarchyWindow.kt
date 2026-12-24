@@ -40,8 +40,6 @@ import imgui.flag.ImGuiTableColumnFlags
 import imgui.flag.ImGuiTableFlags
 import imgui.flag.ImGuiTreeNodeFlags
 import imgui.type.ImString
-import org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER
-import org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE
 import org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT
 import org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_CONTROL
 import org.lwjgl.glfw.GLFW.GLFW_KEY_PAGE_DOWN
@@ -49,7 +47,6 @@ import org.lwjgl.glfw.GLFW.GLFW_KEY_PAGE_UP
 import org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT
 import org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT_CONTROL
 
-private const val SPECIAL_UID_SCENE_RENAME = -999
 private const val NAME_COLUMN_MAX_WIDTH = 480f
 private const val TABLE_FLAGS = ImGuiTableFlags.BordersInnerH or ImGuiTableFlags.Resizable or ImGuiTableFlags.ScrollY
 
@@ -132,27 +129,11 @@ class SceneHierarchyWindow(
         val prefab = scene.prefabSource
         if (prefab == null) {
             ImGui.sameLine(ImGui.getContentRegionAvailX() - 30f)
-            if (ImGui.button("${Icons.EDIT}##RenameScene")) {
-                startSceneRename(scene)
+            if (stringManager.tippedWith(ImGui.button("${Icons.EDIT}##RenameScene"), "tooltip.hierarchy.rename_scene")) {
+                EditorViews.sceneRename.prompt(scene)
             }
-            Tooltips.text(stringManager.getString("tooltip.hierarchy.rename_scene"))
         } else {
             ImGui.textWrapped(stringManager.getString("inspector.prefab.stage", prefab.file.name))
-        }
-
-        if (editingObjUid == SPECIAL_UID_SCENE_RENAME) {
-            ImGui.setKeyboardFocusHere()
-            ImGui.inputText("##RenameSceneInput", editNameStr, ImGuiInputTextFlags.EnterReturnsTrue or ImGuiInputTextFlags.AutoSelectAll)
-            if (ImGui.isItemFocused() || focusEditInput) {
-                ImGui.setKeyboardFocusHere()
-                focusEditInput = false
-            }
-            if (ImGui.isKeyPressed(GLFW_KEY_ESCAPE)) {
-                editingObjUid = null
-            }
-            if (ImGui.isKeyPressed(GLFW_KEY_ENTER) || ImGui.isItemActivated()) {
-                finishSceneRename(scene)
-            }
         }
 
         ImGui.separator()
@@ -252,7 +233,7 @@ class SceneHierarchyWindow(
         ImGui.separator()
         val renamable = scene.prefabSource == null
         if (stringManager.tipped(ImGui.menuItem("${Icons.EDIT} ${stringManager.getString("context.hierarchy.rename_scene")}", null, false, renamable), "context.hierarchy.rename_scene")) {
-            startSceneRename(scene)
+            EditorViews.sceneRename.prompt(scene)
         }
         ImGui.endPopup()
     }
@@ -588,19 +569,5 @@ class SceneHierarchyWindow(
             forcedOpen[it.uId] = open
             forceAll(it, open)
         }
-    }
-
-    private fun startSceneRename(scene: Scene) {
-        editingObjUid = SPECIAL_UID_SCENE_RENAME
-        editNameStr.set(scene.name)
-        focusEditInput = true
-    }
-
-    private fun finishSceneRename(scene: Scene) {
-        val newName = editNameStr.get().trim()
-        if (newName.isNotBlank() && newName != scene.name) {
-            EditorViews.scenes.rename(scene, newName)
-        }
-        editingObjUid = null
     }
 }
