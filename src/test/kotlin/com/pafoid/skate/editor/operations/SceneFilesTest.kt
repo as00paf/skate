@@ -23,8 +23,10 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import java.io.File
+import java.nio.file.Files
 import kotlin.io.path.createTempDirectory
 
 class SceneFilesTest {
@@ -256,5 +258,41 @@ class SceneFilesTest {
         session.saveNow()
         assertTrue(extra.has("Back"))
         assertFalse(moved.exists())
+    }
+
+    private fun otherSpellingOf(real: File): File? {
+        val short = File(real.parentFile, real.name.uppercase().take(6) + "~1")
+        if (short.isDirectory) return short
+        return runCatching { Files.createSymbolicLink(File(dir, "link").toPath(), real.toPath()).toFile() }.getOrNull()
+    }
+
+    @Test
+    fun AMovedOrRenamedFolder_IsFollowed_WhenTheProjectWasOpenedThroughAnotherSpelling() {
+        val real = File(dir, "LongProjectFolder")
+        root.copyRecursively(real)
+        val opened = otherSpellingOf(real)
+        assumeTrue(opened != null && opened.canonicalFile != opened.absoluteFile, "no 8.3 names or symlinks here")
+        val other = headlessEditorSession(checkNotNull(opened))
+        try {
+            val scene = other.scenes[other.project.scenesPath.indexOfFirst { "Extra" in it }]
+            fun assertAt(path: String) {
+                val file = File(opened, path).absoluteFile
+                assertEquals(file, scene.sourceFile)
+                assertEquals(file.path, other.project.scenesPath.last())
+            }
+            ok(ProjectFileOps.move, """{"path":"Extra","targetDir":"Assets"}""", other)
+            assertAt("Assets/Extra/Race.scene")
+            ok(ProjectFileOps.rename, """{"path":"Assets/Extra","newName":"More"}""", other)
+            assertAt("Assets/More/Race.scene")
+            scene.edit("Moved")
+            other.saveNow()
+            assertTrue(File(real, "Assets/More/Race.scene").has("Moved"))
+            assertFalse(File(real, "Extra").exists())
+
+            assertTrue(other.undo() && other.undo())
+            assertAt("Extra/Race.scene")
+        } finally {
+            other.close()
+        }
     }
 }
