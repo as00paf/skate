@@ -38,6 +38,7 @@ import com.pafoid.skate.engine.input.ProjectActions
 import com.pafoid.skate.engine.input.ProviderRawInput
 import com.pafoid.skate.engine.input.RumbleManager
 import com.pafoid.skate.engine.input.ScriptedActions
+import com.pafoid.skate.engine.input.TypingGate
 import com.pafoid.skate.engine.input.UiNavigationActions
 import com.pafoid.skate.engine.input.profile
 
@@ -79,10 +80,15 @@ class InputSystem(
     /** The bindings the player changed in the game; in effect while the scene plays. */
     val playerBindings = PlayerBindings(actionMap) { playerBindingStore() }
 
+    /** True while the player types into a game text field: keys then press no action (see [TypingGate]). */
+    var typing: () -> Boolean = { false }
+
+    private val typingGate = TypingGate(ProviderRawInput(inputProvider)) { typing() }
+
     private val actionReader = ActionInputReader(
         bindingListener.gate(ProviderRawInput(inputProvider)), actionMap,
         deadZones = { mappings.deadZones }, schemes = schemes, scripted = scripted,
-    )
+    ).also { it.typingGate = typingGate }
 
     /** The timeline [playTimeline] started, or null. */
     var timeline: InputTimelinePlayer? = null
@@ -204,6 +210,7 @@ class InputSystem(
         syncPlay()
         inputProvider.refreshGamepadState()
         bindingListener.update(dt)
+        typingGate.update()
         timeline?.step(simulatedStep(dt, maxTimelineStep))
         actionReader.update()
         players.update()

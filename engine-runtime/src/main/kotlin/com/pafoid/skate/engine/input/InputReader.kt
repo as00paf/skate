@@ -62,10 +62,11 @@ object MouseButtons {
     const val LEFT = 0; const val RIGHT = 1; const val MIDDLE = 2
 }
 
+private const val PRESS_THRESHOLD = 0.5f
+
 class ActionInputReader(
     private val raw: RawInput,
     val actions: ActionMap = ActionMap(),
-    private val pressThreshold: Float = 0.5f,
     private val deadZones: () -> DeadZoneSettings = { DeadZoneSettings() },
     val contexts: InputContextStack = InputContextStack.withDefaults(),
     /** When set, only bindings of its active scheme are read: keyboard/mouse or gamepad, never both. */
@@ -73,6 +74,9 @@ class ActionInputReader(
     /** Values set from outside the devices ([InputTimelinePlayer]); read as one more binding of each action. */
     val scripted: ScriptedActions? = null,
 ) : InputReader, RawInput by raw {
+
+    /** Hides keys while the player types into a text field; whoever calls [update] updates it first. */
+    var typingGate: TypingGate? = null
 
     private val wasDown = HashMap<String, Boolean>()
     private val downNow = HashMap<String, Boolean>()
@@ -122,6 +126,10 @@ class ActionInputReader(
         }
     }
 
+    override fun isKeyDown(key: Int): Boolean = typingGate?.hides(key) != true && raw.isKeyDown(key)
+
+    override fun wasKeyPressed(key: Int): Boolean = typingGate?.hides(key) != true && raw.wasKeyPressed(key)
+
     override fun isContextActive(context: InputContext): Boolean = context in resolution()
 
     private fun resolution(): Map<InputContext, Set<String>> {
@@ -149,21 +157,21 @@ class ActionInputReader(
         return if (def.context in resolution()) value else 0f
     }
 
-    private fun isScriptedDown(name: String): Boolean = scripted != null && abs(scriptedValue(name)) >= pressThreshold
+    private fun isScriptedDown(name: String): Boolean = scripted != null && abs(scriptedValue(name)) >= PRESS_THRESHOLD
 
     override fun actionValue(name: String): Float {
         var best = scriptedValue(name)
         for (b in bindingsOf(name)) {
-            val v = valueOf(b)
+            val v = valueOf(b, name)
             if (abs(v) > abs(best)) best = v
         }
         return best
     }
 
-    override fun isActionDown(name: String): Boolean = isScriptedDown(name) || bindingsOf(name).any { isDown(it) }
+    override fun isActionDown(name: String): Boolean = isScriptedDown(name) || bindingsOf(name).any { isDown(it, name) }
 
     private fun isActionDown(name: String, scheme: InputScheme): Boolean =
-        isScriptedDown(name) || bindingsOf(name, scheme).any { isDown(it) }
+        isScriptedDown(name) || bindingsOf(name, scheme).any { isDown(it, name) }
 
     override fun wasActionPressed(name: String): Boolean {
         if (watched.add(name)) {
@@ -178,19 +186,22 @@ class ActionInputReader(
         return (downNow[name] ?: false) && wasDown[name] != true
     }
 
-    private fun isDown(b: ActionBinding): Boolean = when (b) {
-        is ActionBinding.Key -> raw.isKeyDown(b.key)
+    private fun isKeyDownFor(action: String, key: Int): Boolean =
+        raw.isKeyDown(key) && typingGate?.hides(key, actions.definition(action)?.context) != true
+
+    private fun isDown(b: ActionBinding, action: String): Boolean = when (b) {
+        is ActionBinding.Key -> isKeyDownFor(action, b.key)
         is ActionBinding.MouseButton -> raw.isMouseButtonDown(b.button)
         is ActionBinding.GamepadButton -> raw.isGamepadButtonDown(b.button)
         is ActionBinding.GamepadAxis -> when (b.axis) {
             4 -> deadZones().leftTrigger.isPressed(raw.gamepadAxis(4))
             5 -> deadZones().rightTrigger.isPressed(raw.gamepadAxis(5))
-            else -> abs(valueOf(b)) >= pressThreshold
+            else -> abs(valueOf(b, action)) >= PRESS_THRESHOLD
         }
     }
 
-    private fun valueOf(b: ActionBinding): Float = when (b) {
-        is ActionBinding.Key -> if (raw.isKeyDown(b.key)) b.scale else 0f
+    private fun valueOf(b: ActionBinding, action: String): Float = when (b) {
+        is ActionBinding.Key -> if (isKeyDownFor(action, b.key)) b.scale else 0f
         is ActionBinding.MouseButton -> if (raw.isMouseButtonDown(b.button)) b.scale else 0f
         is ActionBinding.GamepadButton -> if (raw.isGamepadButtonDown(b.button)) b.scale else 0f
         is ActionBinding.GamepadAxis -> processedAxis(b.axis) * b.scale

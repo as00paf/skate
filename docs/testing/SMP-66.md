@@ -27,8 +27,8 @@
    is the pacer again.
 4. In the exported game click **Leave**: the status is back to `Offline, 1 player. ...`.
 
-While you type, the letters may also press the showcase's keys: **O** starts the race, W A S D move the camera. A race
-that starts offline goes back to the lobby when you host.
+While you type, the letters do not press the showcase's keys (**O**, W A S D). Click beside the panel to give the keys
+back to the game.
 
 ## Automated (run by the agent)
 
