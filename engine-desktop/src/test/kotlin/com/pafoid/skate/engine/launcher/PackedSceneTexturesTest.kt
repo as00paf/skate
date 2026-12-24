@@ -102,7 +102,7 @@ class PackedSceneTexturesTest {
             defaultScene = SCENE,
             scenesPath = emptyList(),
         )
-        assertTrue(runtime.openPackedScene(project, ByteArrayPackSource(pack.data), atlas, 0))
+        assertTrue(runtime.openPacked(project, ByteArrayPackSource(pack.data), atlas, 0))
     }
 
     private fun typeOf(path: String) = FileTypes.resolve(File(path))

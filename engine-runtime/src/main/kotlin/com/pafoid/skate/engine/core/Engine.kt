@@ -111,24 +111,16 @@ import com.pafoid.skate.engine.input.ActionInputReader
 import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.InputBackends
 import com.pafoid.skate.engine.input.InputProvider
-import com.pafoid.skate.engine.input.InputScheme
 import com.pafoid.skate.engine.input.InputSchemeTracker
-import com.pafoid.skate.engine.input.ProviderRawInput
 import com.pafoid.skate.engine.net.LoopbackPredictionSystem
 import com.pafoid.skate.engine.net.session.NetSession
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.platform.Platform
 import com.pafoid.skate.engine.platform.PlatformServices
 import com.pafoid.skate.engine.render.RenderResourcesFactory
-import com.pafoid.skate.engine.render.cloth.ClothSheetSystem
 import com.pafoid.skate.engine.render.renderer.Renderer
 import com.pafoid.skate.engine.render.renderer.SkinningUbo
 import com.pafoid.skate.engine.render.rhi.RhiDevice
-import com.pafoid.skate.engine.render.terrain.TerrainStatsOverlaySystem
-import com.pafoid.skate.engine.render.text.WorldTextSystem
-import com.pafoid.skate.engine.render.ui.SdfFont
-import com.pafoid.skate.engine.render.ui.SdfFontData
-import com.pafoid.skate.engine.render.ui.UiFonts
 import com.pafoid.skate.engine.scripting.api.NoScriptNavigation
 import com.pafoid.skate.engine.scripting.api.ScriptInput
 import com.pafoid.skate.engine.scripting.api.ScriptNavigation
@@ -145,7 +137,6 @@ import com.pafoid.skate.engine.scripting.runtime.ScriptSaveData
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
 import com.pafoid.skate.engine.scripting.runtime.ScriptSkillServices
 import com.pafoid.skate.engine.ui.AchievementToastSystem
-import com.pafoid.skate.engine.ui.ActionPlaceholders
 import com.pafoid.skate.engine.ui.ContainerScreenSystem
 import com.pafoid.skate.engine.ui.CurrencyUiSystem
 import com.pafoid.skate.engine.ui.GameLocale
@@ -158,19 +149,15 @@ import com.pafoid.skate.engine.ui.PauseRequested
 import com.pafoid.skate.engine.ui.PauseSource
 import com.pafoid.skate.engine.ui.PlayerSettings
 import com.pafoid.skate.engine.ui.QuestUiSystem
-import com.pafoid.skate.engine.ui.ReaderUiInputSource
 import com.pafoid.skate.engine.ui.ScreenOverlaySystem
 import com.pafoid.skate.engine.ui.SpawnLoadingSystem
-import com.pafoid.skate.engine.ui.UI_KEY_BACKSPACE
 import com.pafoid.skate.engine.ui.UiActions
 import com.pafoid.skate.engine.ui.UiDisplay
 import com.pafoid.skate.engine.ui.UiInputSystem
 import com.pafoid.skate.engine.ui.UiLayoutSystem
 import com.pafoid.skate.engine.ui.UiMapSystem
-import com.pafoid.skate.engine.ui.UiRenderSystem
 import com.pafoid.skate.engine.ui.UiScreenSize
 import com.pafoid.skate.engine.ui.WeaponUiSystem
-import com.pafoid.skate.engine.ui.readFontImportSettings
 import com.pafoid.skate.engine.ui.replay.EngineReplayPasses
 import com.pafoid.skate.engine.ui.replay.ReplayRequestSystem
 import com.pafoid.skate.engine.ui.replay.ReplayScreenSources
@@ -250,6 +237,9 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
 
     private var pausedByPlayer = false
 
+    /** The loading screen, not the player, a menu or a script, holds the game (see [SpawnLoadingSystem]). */
+    val isHeldForLoading: Boolean get() = paused && !pausedByPlayer
+
     /** An online game never pauses, so a menu on one computer does not stop the others: true is then ignored. */
     fun setPaused(value: Boolean) {
         pausedByPlayer = value
@@ -263,9 +253,14 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
         if (pausedByPlayer && playsOnline()) setPaused(false)
     }
 
-    /** The loading screen holds an online game too: there is no ground to play on yet. */
+    /**
+     * The loading screen holds an online game too: there is no ground to play on yet. A game the player paused
+     * meanwhile stays paused when the screen goes.
+     */
     private fun holdWhileLoading(value: Boolean, isMenuOpen: Boolean) {
-        if (value || playsOnline() || !isMenuOpen) systemManager.paused = value && runtimePlaying
+        if (value && !paused) pausedByPlayer = false
+        val staysPaused = !value && !playsOnline() && (isMenuOpen || pausedByPlayer)
+        if (!staysPaused) systemManager.paused = value && runtimePlaying
     }
 
     val pauseActions = PauseMenuActions().apply {
@@ -376,6 +371,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
         schemes = inputSchemes,
         activeCamera = { cameraManager.camera },
     ).also { input ->
+        input.isGameLoading = { isHeldForLoading }
         input.playerBindingStore = { gameLocale.store }
         gameLocale.onStoreChanged { input.playerBindings.storeChanged() }
     }
@@ -404,7 +400,10 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
     fun openGameSaves(gameName: String, directory: File = defaultSaveDirectory(gameName)): GameSaves {
         gameSaves?.takeIf { it.store.directory == directory }?.let { return it }
         closeGameSaves()
-        return GameSaves(SaveGameStore(directory)).also { saves ->
+        val onSaveFailed = { slot: String, e: Throwable ->
+            logger.logError("Could not save '$slot' in ${directory.path}", e, source = "game")
+        }
+        return GameSaves(SaveGameStore(directory), onSaveFailed).also { saves ->
             saveParticipants.forEach(saves::register)
             gameSaves = saves
         }
@@ -727,13 +726,6 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
     private fun createReplayScreen(pauseMenu: PauseMenuSystem) =
         ReplayScreenSystem(pauseMenu, replayVideo, replaySources).also { pauseMenu.replay = it }
 
-    private fun loadFont(path: String?): SdfFontData {
-        if (path == null) return SdfFont.load(null, paths = assetsManager.paths)
-        val file = File(assetsManager.paths.localPath(path))
-        require(file.isFile) { "file not found" }
-        return SdfFont.load(file, readFontImportSettings(file))
-    }
-
     private fun bindDefaultActions(actions: ActionMap) {
         UiActions.bindDefaults(actions)
         CameraCycle.bindDefaults(actions)
@@ -774,6 +766,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
                 playing = { runtimePlaying },
                 setFrozen = { frozen -> holdWhileLoading(frozen, pauseMenu.freezesGame) },
                 prefetch = { systemManager.getSystem<TerrainStreamingSystem>()?.prefetchFocuses() },
+                loadScripts = { systemManager.getSystem<ScriptingSystem>()?.loadScripts() != false },
                 report = { logger.log(it, LoggerService.LogLevel.WARN) },
             ),
             AchievementToastSystem(eventSystem, achievements),
@@ -795,54 +788,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
                 it.onPause = { requestPause(PauseSource.KEY) }
                 inputSystem.typing = it::typing
             },
-        ) + if (headless) emptyList() else uiRenderSystems(inputSystem, replayScreen::shows)
-    }
-
-    /**
-     * Typed text and Backspace reach game text inputs unless an editor overlay (ImGui) owns the keyboard or a rebind
-     * takes the press.
-     */
-    private fun uiInputSource(inputSystem: InputSystem): ReaderUiInputSource {
-        val provider = inputSystem.inputProvider
-        val devices = ProviderRawInput(provider)
-        val typingElsewhere = { provider.keyListener.captureKeyboard() || inputSystem.bindingListener.isBlocking }
-        return ReaderUiInputSource(
-            inputSystem.reader,
-            typed = { provider.consumeTypedText().takeUnless { typingElsewhere() }.orEmpty() },
-            erase = {
-                !typingElsewhere() &&
-                    (devices.wasKeyPressed(UI_KEY_BACKSPACE) || provider.isKeyRepeated(UI_KEY_BACKSPACE))
-            },
-            gamepad = { inputSystem.schemes.active == InputScheme.GAMEPAD },
-        )
-    }
-
-    /** The UI and overlay drawing, which a headless engine has none of. */
-    private fun uiRenderSystems(inputSystem: InputSystem, draws: (GameObject) -> Boolean): List<System> {
-        val geometry = renderer.renderResources.renderPasses.geometry
-        val fonts = UiFonts(::loadFont, warn = { logger.log(it, LoggerService.LogLevel.WARN) })
-        return listOf(
-            UiRenderSystem(
-                drawList = { geometry.renderer2D.ui },
-                strings = gameStrings,
-                font = { fonts.default },
-                fontFor = fonts::fontFor,
-                textures = { assetsManager.getTexture(it) },
-                actions = ActionPlaceholders(
-                    actions = { inputSystem.actionMap },
-                    scheme = { inputSchemes.active },
-                    lookup = { if (gameStrings.hasString(it)) gameStrings.getString(it) else null },
-                    locale = { gameStrings.locale },
-                ),
-            ).also { it.draws = draws },
-            ClothSheetSystem(),
-            WorldTextSystem({ geometry.renderer2D.worldText }, gameStrings, fonts),
-            TerrainStatsOverlaySystem(
-                drawList = { geometry.renderer2D.ui },
-                font = { fonts.default },
-                terrainLines = { systemManager.getSystem<TerrainStreamingSystem>()?.statsLines().orEmpty() },
-            ),
-        )
+        ) + if (headless) emptyList() else uiRenderSystems(this, inputSystem, replayScreen::shows)
     }
 
     fun update(dt: Float) {

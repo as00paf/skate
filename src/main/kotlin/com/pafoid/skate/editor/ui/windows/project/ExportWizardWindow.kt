@@ -89,6 +89,7 @@ class ExportWizardWindow(
     private var lastFrame = Int.MIN_VALUE
 
     init {
+        eventSystem.subscribe<ProjectEvent.ExportStarted> { wizard.start() }
         eventSystem.subscribe<ProjectEvent.ExportProgressed> { wizard.onProgress(it.progress) }
         eventSystem.subscribe<ProjectEvent.ExportFinished> { wizard.onFinished(it.result) }
         eventSystem.subscribe<ProjectEvent.InstallAndroidFinished> { wizard.onInstallFinished(it.success, it.message) }
@@ -107,7 +108,6 @@ class ExportWizardWindow(
             canStart = wizard.canStart(project, gameJar, summary.snapshot?.art, androidReadiness(project)),
             hasOutputFolder = state == FooterState.FINISHED && outputDir.isDirectory,
             onStart = {
-                wizard.start()
                 EditorViews.project.export(wizard.options(project), typedPasswords(project), wizard.androidFormat)
             },
             onOpenFolder = { openFolder(outputDir) },

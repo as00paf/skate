@@ -11,7 +11,7 @@ object PlayModeIndicator {
     const val FRAME_THICKNESS = 3f
     const val BANNER_BG_ALPHA = 0.28f
 
-    fun mode(engine: Engine): PlayMode = mode(engine.runtimePlaying, engine.paused)
+    fun mode(engine: Engine): PlayMode = mode(engine.runtimePlaying, engine.paused && !engine.isHeldForLoading)
 
     fun mode(playing: Boolean, paused: Boolean): PlayMode = when {
         !playing -> PlayMode.EDIT

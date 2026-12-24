@@ -10,6 +10,13 @@ application {
 
 tasks.named<JavaExec>("run") { workingDir = rootProject.projectDir }
 
+tasks.jar {
+    val libraries = configurations.runtimeClasspath.get()
+    inputs.files(libraries).withPropertyName("launcherLibraries").withPathSensitivity(PathSensitivity.NAME_ONLY)
+    manifest { attributes("Class-Path" to libraries.elements.map { jars -> jars.joinToString(" ") { it.asFile.name } }) }
+}
+tasks.startScripts { classpath = files(tasks.jar) }
+
 repositories {
     mavenCentral()
 }

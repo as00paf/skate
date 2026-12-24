@@ -142,7 +142,8 @@ class EnginePlayWorld(val engine: Engine, loaded: Scene) : PlayWorld {
             val copy = snapshot.decode(engine.serializer)
             prepare(copy)
             copy.isDirty = false
-            val existing = manager.openScenes.firstOrNull { it.name == sceneName }
+            val existing = snapshot.sourceFile?.let { file -> manager.openScenes.firstOrNull { it.sourceFile == file } }
+                ?: manager.openScenes.firstOrNull { it.name == sceneName }
             if (existing == null) {
                 manager.openScene(copy)
             } else {

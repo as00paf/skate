@@ -6,6 +6,7 @@ enum class UnsavedKind(val key: String) {
     SCENE("scene"),
     ANIMATION_CLIP("animation_clip"),
     ANIMATOR_CONTROLLER("animator_controller"),
+    SCRIPT("script"),
     PROJECT("project"),
 }
 
@@ -40,17 +41,17 @@ class UnsavedAssetRegistry {
     fun discardAll() = unsaved().forEach { runCatching(it.discard) }
 }
 
-enum class CloseTarget { PROJECT, EDITOR }
+enum class CloseTarget { PROJECT, EDITOR, EXPORT }
 
 class CloseGuard(private val registry: UnsavedAssetRegistry) {
     var pending: CloseTarget? = null; private set
     var failed: List<UnsavedAsset> = emptyList(); private set
     private var proceed: (() -> Unit)? = null
 
-    fun unsaved(): List<UnsavedAsset> = registry.unsaved()
+    fun unsaved(): List<UnsavedAsset> = registry.unsaved().askedFor(pending)
 
     fun request(target: CloseTarget, close: () -> Unit): Boolean {
-        if (!registry.hasUnsaved) { close(); return true }
+        if (registry.unsaved().askedFor(target).isEmpty()) { close(); return true }
         pending = target
         proceed = close
         failed = emptyList()
@@ -59,7 +60,7 @@ class CloseGuard(private val registry: UnsavedAssetRegistry) {
 
     fun saveAll(): Boolean {
         if (pending == null) return false
-        failed = registry.saveAll()
+        failed = registry.saveAll().askedFor(pending)
         if (failed.isNotEmpty()) return false
         finish()
         return true
@@ -67,7 +68,7 @@ class CloseGuard(private val registry: UnsavedAssetRegistry) {
 
     fun discard() {
         if (pending == null) return
-        registry.discardAll()
+        if (pending != CloseTarget.EXPORT) registry.discardAll()
         finish()
     }
 
@@ -82,6 +83,9 @@ class CloseGuard(private val registry: UnsavedAssetRegistry) {
         cancel()
         close?.invoke()
     }
+
+    private fun List<UnsavedAsset>.askedFor(target: CloseTarget?): List<UnsavedAsset> =
+        if (target == CloseTarget.EXPORT) filter { it.kind != UnsavedKind.PROJECT } else this
 }
 
 object UnsavedProject {
@@ -93,9 +97,17 @@ object UnsavedProject {
 }
 
 object UnsavedScenes {
-    fun source(openScenes: () -> List<Scene>, save: (Scene) -> Unit): () -> List<UnsavedAsset> = {
+    fun source(
+        openScenes: () -> List<Scene>,
+        label: (Scene) -> String,
+        save: (Scene) -> Unit,
+    ): () -> List<UnsavedAsset> = {
         openScenes().filter { it.isDirty }.map { scene ->
-            UnsavedAsset(UnsavedKind.SCENE, "scene:${scene.name}", scene.name, save = { save(scene) }, discard = { scene.isDirty = false })
+            val file = scene.prefabSource?.file ?: scene.sourceFile
+            UnsavedAsset(
+                UnsavedKind.SCENE, file?.absoluteFile?.normalize()?.path ?: scene.name, label(scene),
+                save = { save(scene) }, discard = { scene.isDirty = false },
+            )
         }
     }
 }

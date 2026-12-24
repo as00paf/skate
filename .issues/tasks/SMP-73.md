@@ -1,8 +1,8 @@
 id: SMP-73
 title: Showcase settings screen: add and remove a key for an action
-status: todo
+status: done
 priority: P3
-assignee: 
+assignee: skate-scripting
 deps: SMP-61, INP-42
 note: 
 created: 2026-12-24

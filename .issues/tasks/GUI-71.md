@@ -1,6 +1,6 @@
 id: GUI-71
 title: Text outline and shadow on UITextComponent
-status: doing
+status: done
 priority: P2
 assignee: skate-gameui
 deps: 

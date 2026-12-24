@@ -279,8 +279,11 @@ object PlayOps {
         if (i >= 0) throw OpFailure("Input timeline event ${i + 1}: project.play plays in real time, so events take 't' (seconds), not 'frame'")
     }
 
-    private fun resolve(path: String, projectDir: File): File =
-        File(path).let { if (it.isAbsolute || it.exists()) it else File(projectDir, path) }.absoluteFile
+    private fun resolve(path: String, projectDir: File): File {
+        val inProject = File(projectDir, path)
+        val given = File(path)
+        return (if (!inProject.exists() && (given.isAbsolute || given.exists())) given else inProject).absoluteFile
+    }
 
     private fun checkSize(name: String, value: Int) {
         if (value < CaptureOps.MIN_SIZE || value > CaptureOps.MAX_SIZE) throw OpFailure("'$name' must be from ${CaptureOps.MIN_SIZE} to ${CaptureOps.MAX_SIZE} pixels")

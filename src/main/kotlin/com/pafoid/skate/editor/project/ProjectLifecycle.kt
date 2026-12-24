@@ -32,6 +32,7 @@ import com.pafoid.skate.engine.assets.project.FileType
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.core.StringManager
+import com.pafoid.skate.engine.events.SceneAction
 import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.utils.ExportDetail
 import com.pafoid.skate.engine.utils.ExportFailure
@@ -63,6 +64,7 @@ class ProjectLifecycle(
 
     private var exportRunning = false
     private var installRunning = false
+    private var sceneSaveFailed = false
 
     private val onOpened: (ProjectEvent.Opened) -> Unit = { applyPhysicsRate(it.project.physicsFPS) }
     private val onCreated: (ProjectEvent.Created) -> Unit = { applyPhysicsRate(it.project.physicsFPS) }
@@ -71,10 +73,13 @@ class ProjectLifecycle(
         EditorViews.windows.show("window.project_wizard")
     }
 
+    private val onSceneSaveFailed: (SceneAction.SaveFailed) -> Unit = { sceneSaveFailed = true }
+
     override fun start() {
         eventSystem.subscribe(ProjectEvent.Opened::class, onOpened)
         eventSystem.subscribe(ProjectEvent.Created::class, onCreated)
         eventSystem.subscribe(ProjectEvent.Closed::class, onClosed)
+        eventSystem.subscribe(SceneAction.SaveFailed::class, onSceneSaveFailed)
         EditorViews.project = this
     }
 
@@ -82,12 +87,13 @@ class ProjectLifecycle(
         eventSystem.unsubscribe(ProjectEvent.Opened::class, onOpened)
         eventSystem.unsubscribe(ProjectEvent.Created::class, onCreated)
         eventSystem.unsubscribe(ProjectEvent.Closed::class, onClosed)
+        eventSystem.unsubscribe(SceneAction.SaveFailed::class, onSceneSaveFailed)
         if (EditorViews.project === this) EditorViews.project = ProjectControls.None
     }
 
-    private fun guarded(close: () -> Unit) {
+    private fun guarded(target: CloseTarget = CloseTarget.PROJECT, proceed: () -> Unit) {
         val guard = closeGuard
-        if (guard == null) close() else guard.request(CloseTarget.PROJECT, close)
+        if (guard == null) proceed() else guard.request(target, proceed)
     }
 
     override fun open(path: String) = onMainThread {
@@ -178,7 +184,7 @@ class ProjectLifecycle(
                 ProjectEvent.ExportFinished(ExportResult(File(""), ExportFailure.IO_ERROR, ExportDetail.NO_PROJECT)),
             )
             exportRunning -> Unit // one export at a time into the same folder
-            else -> startExport(project, options, keystorePasswords, androidFormat)
+            else -> guarded(CloseTarget.EXPORT) { startExport(project, options, keystorePasswords, androidFormat) }
         }
     }
 
@@ -189,13 +195,20 @@ class ProjectLifecycle(
         androidFormat: AndroidFormat,
     ) {
         val outputDir = ProjectExporter.outputDir(project, options)
+        eventSystem.publish(ProjectEvent.ExportStarted(project))
         if (!projectManager.saveProject()) {
             eventSystem.publish(ProjectEvent.ExportFinished(ExportResult(outputDir, ExportFailure.SAVE_FAILED)))
             return
         }
         exportRunning = true
+        sceneSaveFailed = false
         val tracker = loading.track("loading.export.title", project.name)
-        jobSystem.runIO {
+        val finish = { result: ExportResult ->
+            exportRunning = false
+            tracker?.finish()
+            eventSystem.publish(ProjectEvent.ExportFinished(result))
+        }
+        afterSceneWrites(onFailed = { finish(ExportResult(outputDir, ExportFailure.SAVE_FAILED)) }) {
             val result = runExport(outputDir, ExportOps.Export(
                 options,
                 save = false,
@@ -210,11 +223,14 @@ class ProjectLifecycle(
                 keystorePasswords = keystorePasswords,
                 androidFormat = androidFormat,
             ))
-            onMainThread {
-                exportRunning = false
-                tracker?.finish()
-                eventSystem.publish(ProjectEvent.ExportFinished(result))
-            }
+            onMainThread { finish(result) }
+        }
+    }
+
+    private fun afterSceneWrites(onFailed: () -> Unit, inBackground: () -> Unit) {
+        jobSystem.runIO {
+            engine.sceneManager.flushSaves()
+            onMainThread { if (sceneSaveFailed) onFailed() else jobSystem.runIO { inBackground() } }
         }
     }
 

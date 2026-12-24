@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.utils.ExportStep
 import com.pafoid.skate.engine.utils.ExportTarget
 import com.pafoid.skate.engine.utils.GameLauncher
 import com.pafoid.skate.testing.orFail
+import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -71,7 +72,8 @@ class ExportWizardTest {
     fun ExportWizard_DuplicateAsTestAddsAFlaggedCopyThatUndoRemoves() {
         val p = project()
         val main = File(p.defaultScene)
-        val command = DuplicateSceneAsTestCommand(p, main)
+        main.writeText("{}")
+        val command = DuplicateSceneAsTestCommand(p, main, Json)
         command.execute()
         val copy = command.copy.orFail()
         assertEquals("Main_Test.scene", copy.name)
