@@ -1,5 +1,5 @@
 // The cloud layer's parameters, geometry and light, shared by the flat layer (clouds.glsl), the march (cloud_march.glsl),
-// its resolve (cloud_resolve.glsl) and composite (cloud_composite.glsl). Mirrors com.pafoid.skate.engine.render.clouds.CloudMath and CloudLighting
+// its resolve (cloud_resolve.glsl), composite (cloud_composite.glsl) and shadow (cloud_shadow.glsl). Mirrors com.pafoid.skate.engine.render.clouds.CloudMath and CloudLighting
 // (CloudMathTest covers the math).
 
 uniform vec3 uCameraPos;

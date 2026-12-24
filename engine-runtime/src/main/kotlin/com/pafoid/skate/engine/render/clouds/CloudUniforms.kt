@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.assets.data.Shader
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneSun
 import com.pafoid.skate.engine.ecs.components.DEFAULT_AMBIENT_INTENSITY
+import com.pafoid.skate.engine.ecs.components.DirectionalLightComponent
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.render.fog.FogUniforms
@@ -14,22 +15,22 @@ import org.joml.Vector3f
 
 /** Uploads what every cloud shader shares (`cloud_common.glsl`): camera, layer, wind, light and fog. */
 internal class CloudUniforms(private val cameraManager: CameraManager) {
-    /** The camera and the wind of the last [upload]. */
+    /** The camera, the drift and the change of shape of the last [upload]. */
     val viewProjection = Matrix4f()
     val cameraPosition = Vector3f()
     val wind = Vector2f()
+    val evolution = Vector2f()
 
     private val inverseViewProjection = Matrix4f()
     private val sunDirection = Vector3f()
     private val sunColor = Vector3f()
     private val ambient = Vector3f()
-    private val evolution = Vector2f()
 
     /** [fade] eases the clouds in after their textures were made (0 to 1). */
     fun upload(program: Shader, scene: Scene, clouds: CloudLayerComponent, env: EnvironmentComponent?, fade: Float) {
         uploadCamera(program)
-        uploadLayer(program, clouds, env)
-        program.uploadFloat(FADE, fade)
+        drift(clouds, env)
+        uploadLayer(program, clouds, fade)
         uploadLight(program, scene, clouds, env)
         FogUniforms.upload(program, env)
         program.uploadFloat(Uniforms.FOG_SKY_DISTANCE, cameraManager.camera.farPlane)
@@ -43,7 +44,19 @@ internal class CloudUniforms(private val cameraManager: CameraManager) {
         program.uploadVec3f(Uniforms.CAMERA_POSITION, cameraPosition)
     }
 
-    private fun uploadLayer(program: Shader, clouds: CloudLayerComponent, env: EnvironmentComponent?) {
+    /** How far the wind has carried the clouds: [wind]. */
+    fun drift(clouds: CloudLayerComponent, env: EnvironmentComponent?) {
+        val time = env?.runtime?.renderTime() ?: 0f
+        val direction = (if (clouds.followWind && env != null) env.windDirection else 0f) + clouds.windDirectionOffset
+        val speed = (if (clouds.followWind) env?.windSpeed ?: 0f else 1f) * clouds.windSpeedMultiplier
+        val (dx, dz) = CloudMath.windOffset(direction, speed, time)
+        wind.set(-dx, -dz)
+        evolution.set(dx, dz).mul(clouds.evolutionSpeed)
+    }
+
+    /** Where the clouds are (`cloud_density.glsl`), after [drift]. */
+    fun uploadLayer(program: Shader, clouds: CloudLayerComponent, fade: Float) {
+        program.uploadFloat(FADE, fade)
         program.uploadFloat(GROUND_HEIGHT, 0f)
         program.uploadFloat(PLANET_RADIUS, CloudMath.PLANET_RADIUS)
         program.uploadFloat(ALTITUDE, clouds.altitude)
@@ -55,24 +68,14 @@ internal class CloudUniforms(private val cameraManager: CameraManager) {
         program.uploadFloat(WEATHER_SCALE, CloudMath.WEATHER_SCALE)
         program.uploadFloat(EROSION, clouds.detailErosion)
         program.uploadFloat(FADE_DISTANCE, CloudMath.FADE_DISTANCE)
-        val time = env?.runtime?.renderTime() ?: 0f
-        val direction = (if (clouds.followWind && env != null) env.windDirection else 0f) + clouds.windDirectionOffset
-        val speed = (if (clouds.followWind) env?.windSpeed ?: 0f else 1f) * clouds.windSpeedMultiplier
-        val (dx, dz) = CloudMath.windOffset(direction, speed, time)
-        program.uploadVec2f(WIND_OFFSET, wind.set(-dx, -dz))
-        program.uploadVec2f(EVOLUTION, evolution.set(dx, dz).mul(clouds.evolutionSpeed))
+        program.uploadVec2f(WIND_OFFSET, wind)
+        program.uploadVec2f(EVOLUTION, evolution)
     }
 
     private fun uploadLight(program: Shader, scene: Scene, clouds: CloudLayerComponent, env: EnvironmentComponent?) {
         val sun = SceneSun.of(scene)
-        if (sun != null) {
-            sunDirection.set(sun.direction).negate()
-            if (sunDirection.lengthSquared() < 1e-8f) sunDirection.set(DEFAULT_SUN) else sunDirection.normalize()
-            sunColor.set(sun.color).mul(sun.intensity)
-        } else {
-            sunDirection.set(DEFAULT_SUN).normalize()
-            sunColor.set(1f)
-        }
+        towards(sun, sunDirection)
+        if (sun != null) sunColor.set(sun.color).mul(sun.intensity) else sunColor.set(1f)
         program.uploadVec3f(SUN_DIR, sunDirection)
         program.uploadVec3f(SUN_COLOR, sunColor)
         program.uploadFloat(SUN_SCATTERING, clouds.sunScattering)
@@ -88,6 +91,12 @@ internal class CloudUniforms(private val cameraManager: CameraManager) {
         program.uploadFloat(POWDER, clouds.powder)
         program.uploadVec3f(TINT, clouds.absorptionTint)
     }
+}
+
+/** Unit vector towards the [sun]; some direction above without one. */
+internal fun towards(sun: DirectionalLightComponent?, out: Vector3f): Vector3f {
+    val known = sun != null && sun.direction.lengthSquared() >= 1e-8f
+    return (if (known) out.set(sun?.direction).negate() else out.set(DEFAULT_SUN)).normalize()
 }
 
 private val DEFAULT_SUN = Vector3f(0.3f, 0.8f, 0.2f)

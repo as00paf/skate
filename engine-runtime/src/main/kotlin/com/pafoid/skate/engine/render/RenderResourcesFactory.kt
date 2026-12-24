@@ -9,7 +9,9 @@ import com.pafoid.skate.engine.assets.loaders.TextureLoader
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.systems.CameraManager
+import com.pafoid.skate.engine.render.clouds.CloudShadow
 import com.pafoid.skate.engine.render.clouds.CloudTextures
+import com.pafoid.skate.engine.render.clouds.CloudTier
 import com.pafoid.skate.engine.render.clouds.CloudView
 import com.pafoid.skate.engine.render.graph.RenderGraphBuilder
 import com.pafoid.skate.engine.render.lighting.EnvironmentProbe
@@ -28,6 +30,7 @@ import com.pafoid.skate.engine.render.renderer.SplashRenderer
 import com.pafoid.skate.engine.render.renderer.ThumbnailRenderer
 import com.pafoid.skate.engine.render.renderer.passes.CloudCompositePass
 import com.pafoid.skate.engine.render.renderer.passes.CloudMarchPass
+import com.pafoid.skate.engine.render.renderer.passes.CloudShadowPass
 import com.pafoid.skate.engine.render.renderer.passes.DebugPass
 import com.pafoid.skate.engine.render.renderer.passes.GeometryPass
 import com.pafoid.skate.engine.render.renderer.passes.NoShadowPass
@@ -212,9 +215,11 @@ class RenderResourcesFactory(
         renderer2D.bindShader(shaders.batch)
 
         val shadowFrame = ShadowFrame()
+        val cloudShadow = CloudShadow()
         val sceneFrame = SceneFrame(
             lightingUniformsLoader = lightingUniformsLoader,
             shadowFrame = shadowFrame,
+            cloudShadow = cloudShadow,
             environmentProbe = EnvironmentProbe(assetsManager.getShader(EngineDefaults.Shaders.IBL_CAPTURE)),
             textureCompositor = TextureCompositor({ assetsManager.getShader(EngineDefaults.Shaders.TEXTURE_COMPOSITE) }),
         )
@@ -429,6 +434,15 @@ class RenderResourcesFactory(
             sceneFrame = sceneFrame,
             debug = debugPass,
             shadow = shadowPass,
+            cloudShadow = CloudShadowPass(
+                shader = { tier ->
+                    val features = if (tier == CloudTier.VOLUMETRIC) setOf(ShaderFeature.VOLUMETRIC) else emptySet()
+                    assetsManager.getShaderVariant(EngineDefaults.Shaders.CLOUD_SHADOW, features)
+                },
+                cameraManager = cameraManager,
+                march = cloudMarchPass,
+                shadow = cloudShadow,
+            ),
             postProcess = postProcessPass,
             ui = uiPass,
             particles = particlePass,

@@ -25,21 +25,8 @@ in vec3 fNear;
 in vec3 fFar;
 out vec4 color;
 
-uniform sampler2D uWeather;
-uniform sampler2D uShape;
-
 #include "cloud_common.glsl"
-
-float flatDensity(vec2 xz) {
-    vec4 weather = texture(uWeather, xz / uWeatherScale);
-    float coverage = clamp(uCoverage * (0.5 + weather.r), 0.0, 1.0);
-    vec2 uv = (xz + uEvolution) / uShapeScale;
-    vec4 shape = texture(uShape, uv);
-    float detail = dot(texture(uShape, uv * 4.0 + 0.37).gba, vec3(0.625, 0.25, 0.125));
-    float base = clamp(remap(shape.r, 1.0 - coverage, 1.0), 0.0, 1.0);
-    float eroded = clamp(remap(base, detail * uErosion * (1.0 - base), 1.0), 0.0, 1.0);
-    return eroded * uDensity * mix(1.0, weather.b, 0.5);
-}
+#include "cloud_density.glsl"
 
 void main() {
     if (uFogMode == 4) discard;
@@ -54,8 +41,7 @@ void main() {
     float density = flatDensity(xz);
     if (density <= 0.001) discard;
 
-    // A thicker layer is more opaque; cumulus are denser than stratus sheets
-    float thick = uThickness / 1000.0 * mix(0.6, 1.4, uCloudType);
+    float thick = flatThickness();
     float opticalDepth = density * 3.0 * thick;
     float alpha = (1.0 - exp(-opticalDepth)) * fade;
 

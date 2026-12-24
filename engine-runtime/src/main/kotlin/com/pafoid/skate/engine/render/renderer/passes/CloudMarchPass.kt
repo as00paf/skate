@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.render.clouds.CloudHistories
 import com.pafoid.skate.engine.render.clouds.CloudHistory
 import com.pafoid.skate.engine.render.clouds.CloudJitter
 import com.pafoid.skate.engine.render.clouds.CloudLayerComponent
+import com.pafoid.skate.engine.render.clouds.CloudMarchMaps
 import com.pafoid.skate.engine.render.clouds.CloudMarchSettings
 import com.pafoid.skate.engine.render.clouds.CloudQuad
 import com.pafoid.skate.engine.render.clouds.CloudResolve
@@ -97,8 +98,6 @@ class CloudMarchPass(
     private val texel = Vector2f()
     private val ray = Vector4f()
 
-    private class Maps(val weather: RhiTexture, val shape: RhiTexture, val detail: RhiTexture)
-
     private class Work(
         val settings: CloudMarchSettings,
         val history: CloudHistory,
@@ -109,7 +108,7 @@ class CloudMarchPass(
     override fun execute(scene: Scene) {
         val clouds = scene.getComponent<CloudLayerComponent>()
         val volumetric = CloudTiers.resolve(clouds, graphics(), available) == CloudTier.VOLUMETRIC
-        val maps = if (clouds != null && volumetric) maps(clouds) else null
+        val maps = if (clouds != null && volumetric) maps(clouds, CloudTier.VOLUMETRIC) else null
         val program = shader()
         val ready = maps != null && resolve.ready()
         val pipeline = program?.takeIf { ready }?.let { pipelines.get(it, quad.get().layout) }
@@ -117,12 +116,13 @@ class CloudMarchPass(
         if (clouds != null && maps != null && pipeline != null) draw(scene, clouds, maps, program, pipeline)
     }
 
-    private fun draw(scene: Scene, clouds: CloudLayerComponent, maps: Maps, program: Shader, pipeline: RhiPipeline) {
+    private fun draw(
+        scene: Scene, clouds: CloudLayerComponent, maps: CloudMarchMaps, program: Shader, pipeline: RhiPipeline,
+    ) {
         val env = scene.getComponent<EnvironmentComponent>()?.takeIf { it.enabled }
-        val fade = minOf(textures.fade(), volume.fade())
-        resolve.upload { uniforms.upload(it, scene, clouds, env, fade) }
+        resolve.upload { uniforms.upload(it, scene, clouds, env, maps.fade) }
         program.start()
-        uniforms.upload(program, scene, clouds, env, fade)
+        uniforms.upload(program, scene, clouds, env, maps.fade)
         now.set(uniforms, view.cameraManager.camera, clouds, env?.runtime?.renderTime() ?: 0f)
 
         val cmd = device().commandList()
@@ -145,13 +145,11 @@ class CloudMarchPass(
         return Work(settings, history, sample(width, height), sceneDepth(cmd))
     }
 
-    private fun march(cmd: RhiCommandList, work: Work, maps: Maps, program: Shader, pipeline: RhiPipeline) {
+    private fun march(cmd: RhiCommandList, work: Work, maps: CloudMarchMaps, program: Shader, pipeline: RhiPipeline) {
         cmd.beginPass(work.sample)
         program.start()
         uploadMarch(program, work)
-        cmd.setTexture(WEATHER_UNIT, maps.weather)
-        cmd.setTexture(SHAPE_UNIT, maps.shape)
-        cmd.setTexture(DETAIL_UNIT, maps.detail)
+        maps.bind(program, cmd)
         cmd.setTexture(DEPTH_UNIT, work.depth)
         cmd.setPipeline(pipeline)
         cmd.setVertexInput(quad.get())
@@ -163,16 +161,18 @@ class CloudMarchPass(
     /** The clouds marched since the last call; null when there are none to composite. */
     fun takeLayer(): RhiRenderTarget? = target.takeIf { marched }.also { marched = false }
 
-    private fun maps(clouds: CloudLayerComponent): Maps? {
-        val ready = textures.request(clouds.seed) and volume.request(clouds.seed)
+    /** The textures of [clouds] drawn as [tier]; null until they are made. */
+    internal fun maps(clouds: CloudLayerComponent, tier: CloudTier): CloudMarchMaps? {
+        val volumetric = tier == CloudTier.VOLUMETRIC
+        val ready = textures.request(clouds.seed) and (!volumetric || volume.request(clouds.seed))
         val weather = if (ready) weatherOf(clouds, weatherTexture) ?: textures.weather else null
-        return weather?.let { w -> volume.shape?.let { s -> volume.detail?.let { d -> Maps(w, s, d) } } }
+        val shape = if (volumetric) volume.shape else textures.detail
+        if (weather == null || shape == null) return null
+        if (!volumetric) return CloudMarchMaps(weather, shape, null, textures.fade())
+        return volume.detail?.let { CloudMarchMaps(weather, shape, it, minOf(textures.fade(), volume.fade())) }
     }
 
     private fun uploadMarch(program: Shader, work: Work) {
-        program.uploadInt(WEATHER, WEATHER_UNIT)
-        program.uploadInt(SHAPE, SHAPE_UNIT)
-        program.uploadInt(DETAIL, DETAIL_UNIT)
         program.uploadInt(Uniforms.SCENE_DEPTH, DEPTH_UNIT)
         val march = work.history.marches
         val width = work.history.next.width.toFloat()
@@ -231,13 +231,7 @@ private val NO_DEPTH = RenderTargetDesc(
 /** As many samples as `cloud_resolve.glsl` averages in a texel, of each texel. */
 private const val SETTLED_MARCHES = 8 * CloudJitter.PHASES
 
-private const val WEATHER_UNIT = 0
-private const val SHAPE_UNIT = 1
-private const val DETAIL_UNIT = 2
-private const val DEPTH_UNIT = 3
-private const val WEATHER = "uWeather"
-private const val SHAPE = "uShape"
-private const val DETAIL = "uDetail"
+private const val DEPTH_UNIT = CloudMarchMaps.UNITS
 private const val SCENE_TEXEL = "uSceneTexel"
 private const val PIXEL_ANGLE = "uPixelAngle"
 private const val STEPS = "uSteps"

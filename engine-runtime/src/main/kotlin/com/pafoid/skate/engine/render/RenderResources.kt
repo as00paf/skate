@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.render.renderer.SplashRenderer
 import com.pafoid.skate.engine.render.renderer.ThumbnailRenderer
 import com.pafoid.skate.engine.render.renderer.passes.CloudCompositePass
 import com.pafoid.skate.engine.render.renderer.passes.CloudMarchPass
+import com.pafoid.skate.engine.render.renderer.passes.CloudShadowPass
 import com.pafoid.skate.engine.render.renderer.passes.DebugPass
 import com.pafoid.skate.engine.render.renderer.passes.GeometryPass
 import com.pafoid.skate.engine.render.renderer.passes.ParticlePass
@@ -63,6 +64,7 @@ data class RenderPasses(
     val sceneFrame: SceneFrame,
     val debug: DebugPass,
     val shadow: RenderPass,
+    val cloudShadow: CloudShadowPass,
     val postProcess: PostProcessPass,
     val ui: UiPass,
     val particles: ParticlePass,
@@ -77,8 +79,8 @@ data class RenderPasses(
      */
     fun inExecutionOrder(): List<RenderPass> =
         listOf(
-            shadow, picking, geometry, terrain, vegetation, cloudMarch, clouds, surfaceMarks, worldText, water,
-            transparent, particles, postProcess, selectionOutline, debug, ui,
+            shadow, cloudShadow, picking, geometry, terrain, vegetation, cloudMarch, clouds, surfaceMarks, worldText,
+            water, transparent, particles, postProcess, selectionOutline, debug, ui,
         )
 }
 

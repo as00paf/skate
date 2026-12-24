@@ -34,9 +34,6 @@ layout (location = 0) out vec4 cloud;
 layout (location = 1) out vec4 info;
 
 uniform mat4 uInvViewProj;
-uniform sampler2D uWeather;
-uniform sampler3D uShape;
-uniform sampler3D uDetail;
 uniform sampler2D uSceneDepth;
 // Half a texel of the resolved layer
 uniform vec2 uSceneTexel;
@@ -48,50 +45,12 @@ uniform int uSteps;
 uniform int uSunSteps;
 
 #include "cloud_common.glsl"
+#define VOLUMETRIC
+#include "cloud_density.glsl"
 
-// Per metre, in the middle of a dense cloud
-const float EXTINCTION = 0.03;
 // How far towards the sun a sample looks for cloud, in layer thicknesses
 const float SUN_REACH = 1.2;
-const float DETAIL_REPEAT = 0.13;
-const float DETAIL_STRENGTH = 1.5;
 const int OCTAVES = 3;
-const float SHAPE_TEXELS = 128.0;
-const float DETAIL_TEXELS = 32.0;
-
-float heightGradient(float type, float h) {
-    float stratus = smoothstep(0.0, 0.08, h) * (1.0 - smoothstep(0.15, 0.3, h));
-    float cumulus = smoothstep(0.0, 0.15, h) * (1.0 - smoothstep(0.6, 0.95, h));
-    return mix(stratus, cumulus, type);
-}
-
-// xz with the wind already added; y in metres above the layer's base
-float cloudDensity(vec3 p, float footprint, bool fine) {
-    float h = p.y / uThickness;
-    if (h <= 0.0 || h >= 1.0) return 0.0;
-    vec4 weather = textureLod(uWeather, p.xz / uWeatherScale, 0.0);
-    float type = clamp(uCloudType + (weather.g - 0.5) * 0.5, 0.0, 1.0);
-    float coverage = clamp(uCoverage * (0.5 + weather.r), 0.0, 1.0);
-    float gradient = heightGradient(type, h);
-    if (gradient * coverage <= 0.0) return 0.0;
-
-    vec3 uvw = (p.xzy + vec3(uEvolution, 0.0)) / uShapeScale;
-    vec4 shape = textureLod(uShape, uvw, max(log2(footprint * SHAPE_TEXELS / uShapeScale), 0.0));
-    float cells = dot(shape.gba, vec3(0.625, 0.25, 0.125));
-    float body = clamp(remap(shape.r, cells - 1.0, 1.0), 0.0, 1.0) * gradient;
-    float density = clamp(remap(body, 1.0 - coverage, 1.0), 0.0, 1.0);
-    if (density <= 0.0) return 0.0;
-
-    if (fine && uErosion > 0.0) {
-        float repeat = uShapeScale * DETAIL_REPEAT;
-        vec3 detail = textureLod(uDetail, uvw / DETAIL_REPEAT, max(log2(footprint * DETAIL_TEXELS / repeat), 0.0)).rgb;
-        float billows = smoothstep(0.2, 0.8, dot(detail, vec3(0.625, 0.25, 0.125)));
-        // Wisps at the base, billows above
-        float eaten = mix(billows, 1.0 - billows, clamp(h * 5.0, 0.0, 1.0));
-        density = clamp(remap(density, eaten * min(uErosion * DETAIL_STRENGTH, 0.95) * (1.0 - density), 1.0), 0.0, 1.0);
-    }
-    return density * uDensity * mix(1.0, weather.b, 0.5);
-}
 
 float sunDepth(vec3 p, vec3 sun, float footprint) {
     float stride = uThickness * SUN_REACH / (exp2(float(uSunSteps)) - 1.0);

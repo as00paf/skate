@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.TerrainStreaming
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.TerrainSystem
+import com.pafoid.skate.engine.render.clouds.CloudShadow
 import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.terrain.TerrainPreset
@@ -34,7 +35,7 @@ class TerrainSamplerUnitsTest {
     /** The sampler uniforms of terrain.glsl (and lighting.glsl) by GLSL type. */
     private val arrays = listOf(Uniforms.TERRAIN_SPLAT_0, Uniforms.TERRAIN_SPLAT_1, Uniforms.TERRAIN_ALBEDO, Uniforms.TERRAIN_NORMAL, Uniforms.TERRAIN_ORM)
     private val shadows = listOf(Uniforms.CASCADE_SHADOW_MAP, Uniforms.LOCAL_SHADOW_MAP)
-    private val planar = listOf(Uniforms.TERRAIN_MACRO, Uniforms.TERRAIN_TRAIL_FIELD, Uniforms.ENV_PREFILTERED, Uniforms.ENV_SKY, Uniforms.ENV_BRDF_LUT)
+    private val planar = listOf(Uniforms.TERRAIN_MACRO, Uniforms.TERRAIN_TRAIL_FIELD, Uniforms.ENV_PREFILTERED, Uniforms.ENV_SKY, Uniforms.ENV_BRDF_LUT, Uniforms.CLOUD_SHADOW_MAP)
 
     private fun recordingShader(into: MutableMap<String, Int>): Shader = mockk<Shader>(relaxed = true).also { s ->
         every { s.uploadInt(any(), any()) } answers { into[firstArg()] = secondArg() }
@@ -119,6 +120,7 @@ class TerrainSamplerUnitsTest {
         com.pafoid.skate.engine.render.lighting.EnvironmentProbe.uploadSamplerUnits(shader)
         units[Uniforms.CASCADE_SHADOW_MAP] = Uniforms.SHADOW_TEXTURE_UNIT
         units[Uniforms.LOCAL_SHADOW_MAP] = Uniforms.LOCAL_SHADOW_TEXTURE_UNIT
+        CloudShadow.upload(shader, null)
         return units
     }
 }
