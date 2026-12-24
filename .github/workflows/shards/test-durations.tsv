@@ -1053,7 +1053,6 @@ com.pafoid.skate.engine.render.rhi.opengl.GlFormatsTest	0.0
 com.pafoid.skate.engine.render.rhi.vulkan.DescriptorCompatibilityTest	0.0
 com.pafoid.skate.editor.gizmos.GizmoToolTest	0.0
 com.pafoid.skate.editor.systems.UndoRedoFailedUndoTest	0.0
-com.pafoid.skate.editor.ui.windows.animation.AnimatorWindowIconButtonsTest	0.0
 com.pafoid.skate.engine.assets.ai.AiProfileTest	0.0
 com.pafoid.skate.engine.ecs.components.AudioComponentTest	0.0
 com.pafoid.skate.engine.ecs.systems.GameObjectManagerLifecycleTest	0.0

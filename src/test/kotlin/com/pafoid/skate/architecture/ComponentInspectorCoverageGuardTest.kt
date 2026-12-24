@@ -122,6 +122,6 @@ class ComponentInspectorCoverageGuardTest {
         val report = root.resolve("build/reports/qa-20-inspector-gaps.txt")
         Files.createDirectories(report.parent)
         Files.writeString(report, gaps.joinToString("\n") { it.toString() })
-        assertTrue(gaps.isEmpty(), "Serialized component fields without an inspector widget:\n" + gaps.joinToString("\n"))
+        assertTrue(gaps.isEmpty(), "Serialized fields without an inspector widget:\n" + gaps.joinToString("\n"))
     }
 }

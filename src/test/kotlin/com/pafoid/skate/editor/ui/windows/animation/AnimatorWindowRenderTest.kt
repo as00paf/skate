@@ -253,6 +253,3 @@ class AnimatorWindowWrittenParametersRenderTest {
         }
     }
 }
-
-class AnimatorWindowIconButtonsTest {
-}

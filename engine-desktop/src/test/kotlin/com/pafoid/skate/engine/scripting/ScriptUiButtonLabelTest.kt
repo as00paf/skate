@@ -121,4 +121,3 @@ private val KOTLIN = """
         button.labelArgs = listOf("@items.sword")
     }
 """.trimIndent()
-

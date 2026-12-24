@@ -24,7 +24,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
-import java.util.Properties
 import kotlin.io.path.createTempDirectory
 
 class ItemFileInspectorTest {

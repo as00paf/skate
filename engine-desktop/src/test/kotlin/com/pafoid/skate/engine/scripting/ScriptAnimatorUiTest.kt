@@ -231,4 +231,3 @@ private val LUA = """
         tostring(a.setBool("crouch", true)) .. " " .. tostring(a.setTrigger("jump")) .. " " .. tostring(a.getBool("crouch")) .. " " .. tostring(mine))
     end
 """.trimIndent()
-

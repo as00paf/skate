@@ -8,7 +8,6 @@ import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.systems.AssetFolders
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.ui.windows.osm.CityImports
-import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.project.AssetPaths

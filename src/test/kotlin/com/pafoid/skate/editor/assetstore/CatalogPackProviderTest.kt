@@ -2,7 +2,6 @@ package com.pafoid.skate.editor.assetstore
 
 import com.pafoid.skate.editor.assetstore.providers.catalog.CatalogPackProvider
 import com.pafoid.skate.engine.assets.AssetRegistry
-import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.attribution.AttributionLedger
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull

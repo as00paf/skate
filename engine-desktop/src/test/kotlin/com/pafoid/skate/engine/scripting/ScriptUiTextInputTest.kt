@@ -99,4 +99,3 @@ private val KOTLIN = """
         }
     }
 """.trimIndent()
-

@@ -1098,7 +1098,6 @@
     <ID>MaxLineLength:AnimatorWindowRenderTest.kt$AnimatorWindowBlendTreeRenderTest$character.addComponent(IkSetup(mutableListOf(IkChainDef("Left foot"), IkChainDef("Right foot"), IkChainDef("Look"))))</ID>
     <ID>MaxLineLength:AnimatorWindowRenderTest.kt$AnimatorWindowBlendTreeRenderTest$controller.preview = Animator(animations = mutableListOf(Animation("walk", emptyList(), 1f, "walk.glb"), Animation("run", emptyList(), 1f, "run.glb")))</ID>
     <ID>MaxLineLength:AnimatorWindowRenderTest.kt$AnimatorWindowBlendTreeRenderTest$val window = AnimatorWindow(engine, mockk&lt;Editor&gt;(relaxed = true), projects, controller).also { it.isOpen.set(true) }</ID>
-    <ID>MaxLineLength:AnimatorWindowRenderTest.kt$AnimatorWindowIconButtonsTest$assertTrue(!Regex("""smallButton\(\s*"?\$?\{?Icons\.""").containsMatchIn(src), "$name: use iconButton/iconLabelButton for icons")</ID>
     <ID>MaxLineLength:AnimatorWindowRenderTest.kt$AnimatorWindowRenderTest$TransitionDef(null, "jump", listOf(TransitionCondition("kick", ConditionOp.TRIGGER)), exceptFrom = listOf("run"))</ID>
     <ID>MaxLineLength:AnimatorWindowRenderTest.kt$AnimatorWindowRenderTest$val window = AnimatorWindow(engine, mockk&lt;Editor&gt;(relaxed = true), projects, controller).also { it.isOpen.set(true) }</ID>
     <ID>MaxLineLength:AnimatorWindowRenderTest.kt$AnimatorWindowWrittenParametersRenderTest$val file = File(dir, "c.controller.json").apply { writeText(AnimationControllerAsset("c", "idle", listOf(StateDef("idle", ""))).toJson()) }</ID>
