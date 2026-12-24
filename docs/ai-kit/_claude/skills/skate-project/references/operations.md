@@ -111,7 +111,7 @@ Writes a texture's import settings into its .meta sidecar and reimports it
 
 ### `cache.clear` (file)
 
-Deletes the project's import cache (.skate/cache/import): every cooked entry and its index; always safe, the next imports cook again. Cannot be undone, not even with --dry-run
+Deletes the project's import cache (.skate/cache/import): every cooked entry and its index; always safe, the next imports cook again. Cannot be undone
 
 ### `cache.stats` (query)
 

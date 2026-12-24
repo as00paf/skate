@@ -28,6 +28,7 @@ import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.ProjectCreator
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -38,6 +39,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import java.io.File
 import kotlin.io.path.createTempDirectory
+import kotlin.test.assertIs
 
 /** The project settings, input settings and save operations on a headless session. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -280,6 +282,11 @@ class SettingsOpsTest {
 
         val other = if (session.engine.gameLocale.strings.locale == "fr") "en" else "fr"
         assertTrue(ok(ProjectSettingsOps.setGameLanguage, """{"locale":"$other"}"""))
+        assertEquals(other, saved().locale)
+
+        val unknown = JsonObject(mapOf("locale" to JsonPrimitive("english")))
+        val refused = assertIs<OpResult.Failed>(ProjectSettingsOps.setGameLanguage.invoke(session, unknown))
+        assertTrue("'english'" in refused.message, refused.message)
         assertEquals(other, saved().locale)
     }
 

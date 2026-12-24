@@ -494,7 +494,14 @@ object ProjectSettingsOps {
         "project.setGameLanguage", "Language the game's UI starts in (game.settings.json)", OpKind.EDIT,
         listOf(required("locale", OpParamType.STRING, "Locale code, e.g. en or fr")),
     ) {
-        override fun parse(args: OpArgs) = args.string("locale")
+        override fun parse(args: OpArgs): String {
+            val locale = args.string("locale").trim()
+            if (!LanguageCodes.isValid(locale)) {
+                throw OpFailure("'locale': not a language code: '$locale' (use a code such as en, fr or pt-BR)")
+            }
+            return locale
+        }
+
         override fun run(session: EditorSession, args: String): OpResult {
             val locale = session.engine.gameLocale
             session.gameSettings()
