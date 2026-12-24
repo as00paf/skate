@@ -33,6 +33,8 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import java.io.File
 import kotlin.math.abs
 import kotlin.math.asin
@@ -49,7 +51,7 @@ class MainSceneBoardTiltTest {
         runCatching { dir.deleteRecursively() }
     }
 
-    private class Frame(val z: Float, val pitch: Float, val wheelHeights: List<Float?>, val ankles: List<Vector3f>)
+    private class Frame(val z: Float, val speed: Float, val pitch: Float, val wheelHeights: List<Float?>, val ankles: List<Vector3f>)
 
     private fun ride(start: Vector3f, speed: Float, frames: Int): List<Frame> {
         val physics = PhysicsSystem(debug, physics3d = world)
@@ -96,6 +98,7 @@ class MainSceneBoardTiltTest {
             val center = m.getTranslation(Vector3f())
             Frame(
                 z = center.z,
+                speed = body.linearVelocity.z,
                 pitch = degrees(m.transformDirection(Vector3f(0f, 0f, 1f)).y),
                 wheelHeights = listOf(SkateboardShape.TRUCK_Z, -SkateboardShape.TRUCK_Z).map { z ->
                     val wheel = m.transformPosition(Vector3f(0f, -0.05f, z))
@@ -158,7 +161,25 @@ class MainSceneBoardTiltTest {
         assertTrue(frames.maxOf { it.pitch } > 48f, "highest: ${frames.maxOf { it.pitch }} degrees")
     }
 
+    @ParameterizedTest
+    @ValueSource(floats = [3f, 5f, 7f])
+    fun Board_OffTheBankOntoTheStairs_KeepsItsSpeed_AndTipsOnce(speed: Float) {
+        val frames = ride(Vector3f(-17f, 0.1f, 1.5f), speed = speed, frames = 200)
+        assertTrue(frames.last().z > BANK_END + 0.5f, "stopped at ${frames.last().z}")
+        frames.zipWithNext().filter { (_, b) -> b.z in BANK_END - 0.6f..FIRST_STEP_DOWN }.forEach { (a, b) ->
+            assertTrue(a.speed - b.speed < 0.15f, "${a.speed} to ${b.speed} m/s at z ${b.z}")
+        }
+        val pitches = frames.filter { it.z in BANK_END - 0.3f..BANK_END + 0.7f }.map { it.pitch }
+        val lowest = pitches.indexOf(pitches.min())
+        assertEquals(-11f, pitches[lowest], 1f, "across the seam")
+        val falling = pitches.take(lowest + 1).zipWithNext { a, b -> b - a }
+        val rising = pitches.drop(lowest).zipWithNext { a, b -> a - b }
+        assertTrue((falling + rising).all { it < 1.5f }, "back and forth: $pitches")
+    }
+
     private companion object {
+        const val BANK_END = 5.1f
+        const val FIRST_STEP_DOWN = 6.3f
         const val DT = 1f / 60f
 
         val ANKLES_ON_DECK = listOf(Vector3f(0f, 0.19f, 0.2f), Vector3f(0f, 0.19f, -0.2f))
