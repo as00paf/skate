@@ -59,6 +59,11 @@ class ImportCacheToolsTest {
         assertEquals(1, result(stats).getValue("entries").jsonPrimitive.long)
         assertEquals(7, result(stats).getValue("bytes").jsonPrimitive.long)
 
+        val font = File(root, "Assets/Fonts/mono.ttf").apply { parentFile.mkdirs(); writeText("font") }
+        val (reimportFailed, reimported) = call(4, tool("asset.reimport"), """{"path":"Assets/Fonts/${font.name}"}""")
+        assertTrue(!reimportFailed, reimported)
+        assertEquals("font", result(reimported).getValue("kind").jsonPrimitive.content)
+
         val (clearFailed, cleared) = call(3, tool("cache.clear"), "{}")
         assertTrue(!clearFailed, cleared)
         assertEquals(1, result(cleared).getValue("deletedEntries").jsonPrimitive.long)

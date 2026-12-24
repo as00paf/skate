@@ -198,6 +198,7 @@ class Editor(
     )
     init {
         projectManager.vcsSettings = { settingsManager.editorSettings.vcs }
+        projectManager.importCacheBudget = { settingsManager.editorSettings.importCacheMaxBytes }
     }
 
     private val vcsController = VcsController(

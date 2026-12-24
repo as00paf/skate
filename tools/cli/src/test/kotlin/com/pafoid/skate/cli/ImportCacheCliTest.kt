@@ -1,8 +1,11 @@
 package com.pafoid.skate.cli
 
 import com.pafoid.skate.editor.operations.ImportCacheOps
+import com.pafoid.skate.editor.systems.savedEditorSettings
 import com.pafoid.skate.engine.assets.cooked.ImportCache
 import com.pafoid.skate.engine.assets.cooked.TextureCooker
+import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.ui.readFontImportSettings
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -60,7 +63,7 @@ class ImportCacheCliTest {
         assertEquals(File(project, ImportCache.DIR).absolutePath, stats.string("path"))
         assertEquals(2, stats.long("entries"))
         assertEquals(10L * TextureCooker.Format.entries.size + 5, stats.long("bytes"))
-        assertEquals(ImportCache.DEFAULT_MAX_BYTES, stats.long("maxBytes"))
+        assertEquals(savedEditorSettings(Serializer()).importCacheMaxBytes, stats.long("maxBytes"))
         val kinds = stats.getValue("kinds").jsonObject
         assertEquals(1, kinds.getValue("texture").jsonObject.long("entries"))
         assertEquals(1, kinds.getValue("font").jsonObject.long("entries"))
@@ -84,6 +87,21 @@ class ImportCacheCliTest {
 
         shared.flush()
         assertFalse(File(project, ImportCache.DIR).exists(), "the shared cache still held the cleared index")
+    }
+
+    @Test
+    fun AssetReimport_DeletesTheAssetsEntry() {
+        val project = TestProjects.create("Demo", dir).parentFile
+        val font = File(project, "Assets/Fonts/mono.ttf").apply { parentFile.mkdirs(); writeText("font") }
+        val source = ImportCache.Source(font, readFontImportSettings(font).toSettings())
+        val cache = ImportCache.shared(project)
+        cache.write(ImportCache.Kind.FONT, assertNotNull(cache.key(ImportCache.Kind.FONT, source)), ByteArray(5))
+
+        val result = run(listOf("op", ImportCacheOps.reimport.id, project.path, "--path", "Assets/Fonts/mono.ttf"))
+
+        assertEquals("font", result.string("kind"))
+        assertEquals("true", result.string("cacheEntryDeleted"))
+        assertEquals(0, cache.sizeOnDisk)
     }
 
     private fun run(args: List<String>): JsonObject {

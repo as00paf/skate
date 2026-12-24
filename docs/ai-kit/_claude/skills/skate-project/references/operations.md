@@ -46,6 +46,14 @@ Imports a downloaded asset store variant from the project's staging folder into 
 |--------|------|----------|-------------|
 | `--request` | json | yes | {providerId, sourceId, revision?, title, kind?, sourceUrl?, license? (SPDX or alias), authors?, variant, format, stagingDir (under .skate/cache/store/), entries: [{stagedPath, targetPath}], material?: {name, textures}, modifications?} |
 
+### `asset.reimport` (file)
+
+Imports a model, texture or font again from its source file: deletes its import cache entry, so the next use or export cooks it again, and reloads it where it is loaded. Changes no project file; cannot be undone
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--path` | path | yes | The asset's file, relative to the project |
+
 ### `asset.replaceWithEngine` (edit)
 
 Overwrites project copies of engine defaults with the engine's version

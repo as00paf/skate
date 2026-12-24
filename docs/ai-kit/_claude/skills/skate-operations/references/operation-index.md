@@ -21,6 +21,7 @@
 | `animation.setRootMotion` | edit | skate-animation | An Animator's root motion settings |
 | `asset.copyEngineAsset` | edit | skate-project | Copies an engine default into the project, where it overrides its engine: reference |
 | `asset.importStoreAsset` | async | skate-project | Imports a downloaded asset store variant from the project's staging folder into Assets (undoable) |
+| `asset.reimport` | file | skate-project | Imports a model, texture or font again from its source file: deletes its import cache entry, so the next use or export cooks it again, and reloads it where it is loaded |
 | `asset.replaceWithEngine` | edit | skate-project | Overwrites project copies of engine defaults with the engine's version |
 | `asset.saveConfigFile` | edit | skate-project | Writes a JSON data file (config, item, damage types, AI profile, fracture data), as its inspector's Apply does |
 | `asset.setFontImport` | edit | skate-project | Writes a font's import settings into its .meta sidecar and reimports it |

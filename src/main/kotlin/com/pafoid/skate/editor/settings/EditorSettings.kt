@@ -66,7 +66,10 @@ data class EditorSettings(
     /** The Android SDK for Android exports; null finds it (ANDROID_HOME, then Android Studio's install). Per machine. */
     var androidSdkPath: String? = null,
     val vcs: VcsSettings = VcsSettings(),
+    var importCacheMaxGb: Float = DEFAULT_IMPORT_CACHE_GB,
 ) {
+    val importCacheMaxBytes: Long
+        get() = (clampImportCacheGb(importCacheMaxGb).toDouble() * BYTES_PER_GB).toLong()
 
     companion object {
         const val MIN_UI_SCALE = 0.75f
@@ -74,6 +77,12 @@ data class EditorSettings(
         const val DEFAULT_BLENDER_TIMEOUT = 120
         const val MIN_BLENDER_TIMEOUT = 10
         const val MAX_BLENDER_TIMEOUT = 3600
+        const val DEFAULT_IMPORT_CACHE_GB = 2f
+        const val MIN_IMPORT_CACHE_GB = 0.25f
+        const val MAX_IMPORT_CACHE_GB = 100f
+        private const val BYTES_PER_GB = 1024L * 1024 * 1024
+
+        fun clampImportCacheGb(gb: Float): Float = gb.coerceIn(MIN_IMPORT_CACHE_GB, MAX_IMPORT_CACHE_GB)
     }
 
     fun addRecentProject(projectPath: String): EditorSettings {

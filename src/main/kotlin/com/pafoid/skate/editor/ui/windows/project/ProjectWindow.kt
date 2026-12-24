@@ -18,6 +18,7 @@ import com.pafoid.skate.editor.systems.FileSystemScanner
 import com.pafoid.skate.editor.systems.FileTypeResolver
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.ui.actions.EditorViews
+import com.pafoid.skate.editor.ui.actions.ImportCacheActions
 import com.pafoid.skate.editor.ui.actions.ProjectFilesControls
 import com.pafoid.skate.editor.ui.windows.assetBrowser.BrowserEmptyState
 import com.pafoid.skate.editor.ui.windows.assetBrowser.EmptySpaceItem
@@ -61,7 +62,7 @@ import java.io.IOException
 class ProjectWindow(
     engine: Engine,
     private val projectManager: ProjectManager,
-    private val reimportBlend: (File) -> Unit = {},
+    private val reimport: (File) -> Unit = {},
 ) : EditorWindow("window.project", true) {
     private val eventSystem = engine.eventSystem
     private val sceneManager = engine.sceneManager
@@ -441,9 +442,9 @@ class ProjectWindow(
                         if (stringManager.tipped(menuItem("${Icons.EDIT} ${stringManager.getString("context.project.rename")}"), "context.project.rename")) {
                             startRename(target)
                         }
-                        if (target.assetGuid != null) {
+                        if (ImportCacheActions.canReimport(target.file)) {
                             if (stringManager.tipped(menuItem("${Icons.ARROW_ROTATE} ${stringManager.getString("context.project.reimport")}"), "context.project.reimport")) {
-                                reimportAsset(target)
+                                reimport(target.file)
                             }
                             separator()
                         }
@@ -520,17 +521,6 @@ class ProjectWindow(
 
     private fun deleteItem(item: FileSystemItem) {
         EditorViews.project.deleteFile(item.path)
-        needsRefresh = true
-    }
-
-    /** Only `.blend` files have a source to import from today (BlenderSync); other assets just log. */
-    private fun reimportAsset(item: FileSystemItem) {
-        val guid = item.assetGuid ?: return
-        if (item.file.extension.equals("blend", ignoreCase = true)) {
-            reimportBlend(item.file)
-        } else {
-            logger.logEditor("Reimport requested for: ${item.name} (GUID: ${guid.take(8)}...): nothing to import it from")
-        }
         needsRefresh = true
     }
 
