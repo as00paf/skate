@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
 import com.pafoid.skate.engine.render.rhi.IntRect
 import com.pafoid.skate.engine.render.rhi.PixelFormat
 import com.pafoid.skate.engine.scripting.host.PrecompiledKotlinScriptHost
+import com.pafoid.skate.engine.scripting.host.ScriptLanguage
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
@@ -65,8 +66,10 @@ class ShowcasePlayerTest {
             "${first.width}x${first.height}, ${first.colours} colours")
         assertTrue("the scene has objects", objects.isNotEmpty())
         assertRendered(first, "at start")
-        record.await("the showcase's $KOTLIN_SCRIPTS Kotlin scripts to load from dex (${record.kotlinLoads} so far)") {
-            record.kotlinLoads >= KOTLIN_SCRIPTS
+        val kotlinScripts = record.kotlinScripts
+        assertTrue("the scene has Kotlin scripts", kotlinScripts > 0)
+        record.await("the scene's $kotlinScripts Kotlin scripts to load from dex (${record.kotlinLoads} so far)") {
+            record.kotlinLoads >= kotlinScripts
         }
         if (ShowcaseModuleTest.moduleEntry(PlayerFiles(InstrumentationRegistry.getInstrumentation().context)) == ShowcaseModuleTest.PROBE_ENTRY) {
             record.await("the game module's system to update (${record.probeUpdates} so far)") { record.probeUpdates >= 3 }
@@ -117,6 +120,8 @@ class ShowcasePlayerTest {
         @Volatile var backend = ""
         @Volatile var kotlinLoads = 0
 
+        @Volatile var kotlinScripts = 0
+
         @Volatile var probeUpdates = -1
         private var moduleSystem: Pair<Any, java.lang.reflect.Method>? = null
         @Volatile private var request: CopyOnWriteArrayList<Capture>? = null
@@ -130,7 +135,11 @@ class ShowcasePlayerTest {
 
         fun frame(frame: EngineGame.Frame) {
             backend = "${frame.device.caps.backend} (${frame.device.caps.version})"
-            scene = frame.engine.sceneManager.currentScene
+            val current = frame.engine.sceneManager.currentScene
+            if (current != null && current !== scene) {
+                kotlinScripts = SceneScripts.of(ScriptLanguage.KOTLIN, SceneScripts.under(current).map { it.path }).size
+            }
+            scene = current
             val kotlin = frame.engine.systemManager.getSystem<ScriptingSystem>()?.hostFor("any.kts")
             kotlinLoads = (kotlin as? PrecompiledKotlinScriptHost)?.precompiledLoads ?: 0
             val module = moduleSystem ?: frame.engine.systemManager.systems.firstNotNullOfOrNull { system ->
@@ -198,7 +207,5 @@ class ShowcasePlayerTest {
         const val LOAD_TIMEOUT_SECONDS = 300L
         const val MIN_COLOURS = 64
         const val MIN_FPS = 30.0
-
-        const val KOTLIN_SCRIPTS = 5
     }
 }
