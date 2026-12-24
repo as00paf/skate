@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.templates.EmptyTemplate
+import com.pafoid.skate.testing.orFail
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.buildJsonObject
@@ -126,8 +127,8 @@ class CodeOpsTest {
         projectDir
         val result = build()
         assertFalse(result.hasErrors, "${result.data}")
-        assertTrue(result.data.jsonObject["ok"]!!.jsonPrimitive.boolean)
-        assertFalse(status()["module"]!!.jsonObject["loaded"]!!.jsonPrimitive.boolean)
+        assertTrue(result.data.jsonObject.getValue("ok").jsonPrimitive.boolean)
+        assertFalse(status().getValue("module").jsonObject.getValue("loaded").jsonPrimitive.boolean)
     }
 
     @Test
@@ -139,22 +140,31 @@ class CodeOpsTest {
         val result = build()
         val data = result.data.jsonObject
         assertFalse(result.hasErrors, "$data")
-        assertEquals("$PKG.CoinGame", data["entry"]!!.jsonPrimitive.content)
-        assertNotNull(data["key"]!!.jsonPrimitive.content)
-        assertEquals(0, data["errors"]!!.jsonArray.size)
+        assertEquals("$PKG.CoinGame", data.getValue("entry").jsonPrimitive.content)
+        assertNotNull(data.getValue("key").jsonPrimitive.content)
+        assertEquals(0, data.getValue("errors").jsonArray.size)
 
         val status = status()
-        assertTrue(status["module"]!!.jsonObject["loaded"]!!.jsonPrimitive.boolean)
-        val components = status["registered"]!!.jsonObject["components"]!!.jsonArray.map { it.jsonPrimitive.content }
+        assertTrue(status.getValue("module").jsonObject.getValue("loaded").jsonPrimitive.boolean)
+        val components =
+            status.getValue("registered").jsonObject.getValue("components").jsonArray.map { it.jsonPrimitive.content }
         assertEquals(listOf("$PKG.Coin"), components)
-        assertEquals(0, status["registered"]!!.jsonObject["systems"]!!.jsonArray.size, "systems are installed in Play only")
-        val scripts = status["projectScripts"]!!.jsonArray.map { it.jsonObject["path"]!!.jsonPrimitive.content }
+        assertEquals(
+            0,
+            status.getValue("registered").jsonObject.getValue("systems").jsonArray.size,
+            "systems are installed in Play only",
+        )
+        val scripts =
+            status.getValue("projectScripts").jsonArray.map { it.jsonObject.getValue("path").jsonPrimitive.content }
         assertEquals(listOf("Code/hud.lua"), scripts)
-        assertEquals("loaded", status["projectScripts"]!!.jsonArray.single().jsonObject["state"]!!.jsonPrimitive.content)
-        assertTrue(status["ok"]!!.jsonPrimitive.boolean)
+        assertEquals(
+            "loaded",
+            status.getValue("projectScripts").jsonArray.single().jsonObject.getValue("state").jsonPrimitive.content,
+        )
+        assertTrue(status.getValue("ok").jsonPrimitive.boolean)
 
         assertTrue(run() is OpResult.Ok, "a module system that does not throw")
-        assertFalse(session.moduleHost!!.isPlaying, "install is released after the run")
+        assertFalse(session.moduleHost.orFail().isPlaying, "install is released after the run")
     }
 
     @Test
@@ -173,17 +183,17 @@ class CodeOpsTest {
     @Test
     @Order(4)
     fun Build_ReportsCompileErrorsWithPathAndLine_KeepsTheOldModule_AndSceneRunFails() {
-        val loadedKey = session.moduleHost!!.key
+        val loadedKey = session.moduleHost.orFail().key
         write("Code/Broken.kt", "package $PKG\n\nval broken: Int = \"not an int\"\n")
         val result = build()
         assertTrue(result.hasErrors)
         val data = result.data.jsonObject
-        assertFalse(data["ok"]!!.jsonPrimitive.boolean)
-        val error = data["errors"]!!.jsonArray.first().jsonObject
-        assertEquals("Code/Broken.kt", error["path"]!!.jsonPrimitive.content)
-        assertEquals(3, error["line"]!!.jsonPrimitive.int)
-        assertEquals(loadedKey, session.moduleHost!!.key, "the previous module keeps running")
-        assertEquals(1, status()["module"]!!.jsonObject["lastErrors"]!!.jsonArray.size)
+        assertFalse(data.getValue("ok").jsonPrimitive.boolean)
+        val error = data.getValue("errors").jsonArray.first().jsonObject
+        assertEquals("Code/Broken.kt", error.getValue("path").jsonPrimitive.content)
+        assertEquals(3, error.getValue("line").jsonPrimitive.int)
+        assertEquals(loadedKey, session.moduleHost.orFail().key, "the previous module keeps running")
+        assertEquals(1, status().getValue("module").jsonObject.getValue("lastErrors").jsonArray.size)
 
         val run = run()
         assertTrue(run is OpResult.Failed && "Code/Broken.kt:3" in run.message, "$run")
@@ -197,20 +207,25 @@ class CodeOpsTest {
     fun AFailingLuaProjectScript_ShowsInStatus_AndFailsSceneRun_UntilFixed() {
         write("Code/broken.lua", "function register(hooks)\n  error('lua nope')\nend\n")
         val status = status()
-        assertFalse(status["ok"]!!.jsonPrimitive.boolean, "$status")
-        val broken = status["projectScripts"]!!.jsonArray.map { it.jsonObject }.single { it["path"]!!.jsonPrimitive.content == "Code/broken.lua" }
-        assertEquals("failed", broken["state"]!!.jsonPrimitive.content)
-        val error = broken["errors"]!!.jsonArray.single().jsonObject
-        assertEquals("Code/broken.lua", error["path"]!!.jsonPrimitive.content)
-        assertTrue("lua nope" in error["message"]!!.jsonPrimitive.content, "$error")
-        assertEquals(0, status["module"]!!.jsonObject["lastErrors"]!!.jsonArray.size, "the module still builds")
+        assertFalse(status.getValue("ok").jsonPrimitive.boolean, "$status")
+        val broken = status.getValue("projectScripts").jsonArray.map { it.jsonObject }
+            .single { it.getValue("path").jsonPrimitive.content == "Code/broken.lua" }
+        assertEquals("failed", broken.getValue("state").jsonPrimitive.content)
+        val error = broken.getValue("errors").jsonArray.single().jsonObject
+        assertEquals("Code/broken.lua", error.getValue("path").jsonPrimitive.content)
+        assertTrue("lua nope" in error.getValue("message").jsonPrimitive.content, "$error")
+        assertEquals(
+            0,
+            status.getValue("module").jsonObject.getValue("lastErrors").jsonArray.size,
+            "the module still builds",
+        )
 
         val run = run()
         assertTrue(run is OpResult.Failed && "Code/broken.lua" in run.message && "lua nope" in run.message, "$run")
 
         write("Code/broken.lua", "-- fixed\n")
         assertTrue(run() is OpResult.Ok, "the script loads again at the next run, with no code.build")
-        assertTrue(status()["ok"]!!.jsonPrimitive.boolean)
+        assertTrue(status().getValue("ok").jsonPrimitive.boolean)
         File(projectDir, "Code/broken.lua").delete()
     }
 
@@ -230,7 +245,7 @@ class CodeOpsTest {
                     assertEquals(1, logs.count { it == peer + line }, "$peer$line once: $logs")
                 }
             }
-            val module = session.moduleHost!!
+            val module = session.moduleHost.orFail()
             assertFalse(module.isPlaying, "every peer released the module")
             assertTrue(module.playEngines.isEmpty())
         } finally {
@@ -247,7 +262,7 @@ class CodeOpsTest {
         assertEquals(null, session.moduleHost, "closing the project released the module")
         val reopened = headlessEditorSession(projectDir) { _, _ -> }
         try {
-            assertEquals("$PKG.CoinGame", reopened.moduleHost!!.entry, "loaded at open, before any code.build")
+            assertEquals("$PKG.CoinGame", reopened.moduleHost.orFail().entry, "loaded at open, before any code.build")
         } finally {
             reopened.close()
         }

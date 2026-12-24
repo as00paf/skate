@@ -5,6 +5,7 @@ import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.settings.AppearanceSettings
 import com.pafoid.skate.editor.settings.Density
 import com.pafoid.skate.engine.core.StringManager
+import com.pafoid.skate.testing.orFail
 import imgui.ImGui
 import imgui.flag.ImGuiWindowFlags
 import imgui.type.ImString
@@ -85,7 +86,7 @@ class HelpButtonClipTest {
                 probe.imgui()
             }
         }
-        return WindowHeader.lastDrawn!!
+        return WindowHeader.lastDrawn.orFail()
     }
 
     @Test
@@ -124,7 +125,7 @@ class HelpButtonClipTest {
             for ((toolsName, tools) in toolSets) {
                 val padY = if (density == Density.CUSTOM) 0f else null
                 val (help, _) = drawn(theme, scale, padY, tools, density = density)
-                val (button, clip) = WindowHeader.lastDrawnMaximize!!
+                val (button, clip) = WindowHeader.lastDrawnMaximize.orFail()
                 val case = "$theme $density @${(scale * 100).toInt()}% tools=$toolsName: button=$button help=$help clip=$clip"
                 if (button.minY < clip.minY + HelpButtonLayout.MIN_CLIP_CLEARANCE) failures += "top clipped: $case"
                 if (button.maxY > clip.maxY || button.minX < clip.minX || button.maxX > clip.maxX) failures += "clipped: $case"
@@ -156,7 +157,7 @@ class HelpButtonClipTest {
         val failures = mutableListOf<String>()
         for (theme in listOf("dark", "light", "high_contrast")) for (density in Density.entries) for (scale in listOf(1f, 1.5f)) {
             val (help, bar) = drawn(theme, scale, null, {}, titleBar = true, density = density)
-            val (maximize, _) = WindowHeader.lastDrawnMaximize!!
+            val (maximize, _) = WindowHeader.lastDrawnMaximize.orFail()
             val case = "$theme $density @${(scale * 100).toInt()}%: help=$help maximize=$maximize bar=$bar"
             // The close button is one font size wide (as are ours) at the bar's right end minus the frame padding.
             val closeLeft = bar.maxX - ImGui.getStyle().framePaddingX - (help.maxY - help.minY)
@@ -185,7 +186,7 @@ class HelpButtonClipTest {
                 }
             }
             repeat(2) { frame() }
-            val (help, _) = WindowHeader.lastDrawn!!
+            val (help, _) = WindowHeader.lastDrawn.orFail()
             val io = ImGui.getIO()
             io.addMousePosEvent((help.minX + help.maxX) / 2f, (help.minY + help.maxY) / 2f)
             frame()
@@ -194,7 +195,7 @@ class HelpButtonClipTest {
             io.addMouseButtonEvent(0, false)
             frame()
             assertEquals(1, opened, "the ? opened the help")
-            assertEquals(help, WindowHeader.lastDrawn!!.button, "the window did not move")
+            assertEquals(help, WindowHeader.lastDrawn.orFail().button, "the window did not move")
         } finally {
             HelpRouter.open = before
         }
@@ -217,8 +218,8 @@ class HelpButtonClipTest {
         for (theme in listOf("dark", "light", "high_contrast")) for (density in Density.entries) for (scale in listOf(1f, 1.5f)) {
             val padY = if (density == Density.CUSTOM) 0f else null
             val (help, clip) = drawn(theme, scale, padY, {}, density = density, corner = true)
-            val (maximize, _) = WindowHeader.lastDrawnMaximize!!
-            val probe = lastProbe!!
+            val (maximize, _) = WindowHeader.lastDrawnMaximize.orFail()
+            val probe = lastProbe.orFail()
             val case = "$theme $density @${(scale * 100).toInt()}%: help=$help maximize=$maximize clip=$clip"
             if (probe.firstLineTop != probe.headerTop) failures += "buttons on a row of their own: $case"
             if (help.minY < clip.minY + HelpButtonLayout.MIN_CLIP_CLEARANCE) failures += "top clipped: $case"
@@ -235,11 +236,11 @@ class HelpButtonClipTest {
     fun NoPlacement_LeavesTheButtonsAloneOnARow() {
         for ((name, titleBar, corner) in listOf(Triple("title bar", true, true), Triple("corner", false, true))) {
             drawn("dark", 1f, null, {}, titleBar = titleBar, corner = corner)
-            val probe = lastProbe!!
+            val probe = lastProbe.orFail()
             assertEquals(probe.headerTop, probe.firstLineTop, "$name: the content starts where the header did")
         }
         val (help, _) = drawn("dark", 1f, null, { ImGui.smallButton("x##probe") })
-        val probe = lastProbe!!
+        val probe = lastProbe.orFail()
         assertTrue(help.minY < probe.firstLineTop, "tools row: the ? shares the tools' row")
     }
 
@@ -249,8 +250,8 @@ class HelpButtonClipTest {
         for (theme in listOf("dark", "light", "high_contrast")) for (density in Density.entries) for (scale in listOf(1f, 1.5f)) {
             val padY = if (density == Density.CUSTOM) 0f else null
             val (help, clip) = drawn(theme, scale, padY, {}, density = density, corner = true, bodyInChild = true)
-            val (maximize, _) = WindowHeader.lastDrawnMaximize!!
-            val probe = lastProbe!!
+            val (maximize, _) = WindowHeader.lastDrawnMaximize.orFail()
+            val probe = lastProbe.orFail()
             val case = "$theme $density @${(scale * 100).toInt()}%: help=$help maximize=$maximize clip=$clip"
             if (probe.firstLineTop != probe.headerTop) failures += "buttons on a row of their own: $case"
             if (help.minY < clip.minY + HelpButtonLayout.MIN_CLIP_CLEARANCE) failures += "top clipped: $case"

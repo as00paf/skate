@@ -10,7 +10,8 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -41,7 +42,7 @@ class ViewportFramingTest {
             addChild(box("B", Vector3f(100f, 0f, 0f)))
         }
 
-        val b = bounds(scene)!!
+        val b = bounds(scene).orFail()
 
         assertEquals(0f, b.center.x, 1e-3f)
         assertEquals(100f + sqrt(3f), b.radius, 1e-3f)
@@ -53,7 +54,7 @@ class ViewportFramingTest {
         parent.addChild(box("Child", Vector3f(0f, 10f, 0f)))
         val scene = Scene("S").apply { addChild(parent) }
 
-        val b = bounds(scene)!!
+        val b = bounds(scene).orFail()
 
         assertEquals(50f, b.center.x, 1e-3f)
         assertEquals(10f, b.center.y, 1e-3f)
@@ -67,7 +68,7 @@ class ViewportFramingTest {
         }
         val disabled = box("Disabled", Vector3f(-1000f, 0f, 0f)).apply { isEnabled = false }
         val offRenderer = box("OffRenderer", Vector3f(0f, 1000f, 0f))
-        offRenderer.getComponent<RenderComponent>()!!.enabled = false
+        offRenderer.requireComponent<RenderComponent>().enabled = false
         val scene = Scene("S").apply {
             addChild(box("Shown", Vector3f(0f, 0f, 0f)))
             addChild(hidden)
@@ -75,7 +76,7 @@ class ViewportFramingTest {
             addChild(offRenderer)
         }
 
-        val b = bounds(scene)!!
+        val b = bounds(scene).orFail()
 
         assertEquals(0f, b.center.length(), 1e-3f)
         assertEquals(sqrt(3f), b.radius, 1e-3f)
@@ -90,7 +91,7 @@ class ViewportFramingTest {
             addChild(box("Finish", Vector3f(0f, 0f, -300f)))
         }
 
-        val b = bounds(scene)!!
+        val b = bounds(scene).orFail()
 
         assertTrue(b.radius < 200f, "radius ${b.radius}")
         assertEquals(-150f, b.center.z, 1f)
@@ -155,7 +156,7 @@ class ViewportFramingTest {
 
     @Test
     fun Union_OfOneSphereIsThatSphere() {
-        val u = ViewportFraming.union(listOf(FrameBounds(Vector3f(1f, 2f, 3f), 4f)))!!
+        val u = ViewportFraming.union(listOf(FrameBounds(Vector3f(1f, 2f, 3f), 4f))).orFail()
 
         assertEquals(Vector3f(1f, 2f, 3f), u.center)
         assertEquals(4f, u.radius, 1e-5f)

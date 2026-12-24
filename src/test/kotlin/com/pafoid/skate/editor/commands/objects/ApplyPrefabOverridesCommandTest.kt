@@ -12,7 +12,8 @@ import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.prefab.PrefabOverrideKey
 import com.pafoid.skate.engine.ecs.prefab.PrefabService
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -36,7 +37,7 @@ class ApplyPrefabOverridesCommandTest {
     private val scaleKey = PrefabOverrideKey.of("", "Transform#0", "scale")
     private val translationKey = PrefabOverrideKey.of("", "Transform#0", "translation")
 
-    private fun GameObject.transform() = getComponent<Transform>()!!
+    private fun GameObject.transform() = requireComponent<Transform>()
 
     private class Setup(val applying: GameObject, val follower: GameObject, val keeper: GameObject, val scene: Scene)
 
@@ -52,7 +53,7 @@ class ApplyPrefabOverridesCommandTest {
     }
 
     private fun command(instance: GameObject, keys: List<String>) =
-        ApplyPrefabOverridesCommand(instance, keys, manager.findPrefab("crate")!!, service, store, manager)
+        ApplyPrefabOverridesCommand(instance, keys, manager.findPrefab("crate").orFail(), service, store, manager)
 
     @Test
     fun Apply_WritesThePrefabAndUpdatesEveryOpenInstance() {
@@ -85,7 +86,11 @@ class ApplyPrefabOverridesCommandTest {
         assertEquals(setOf(scaleKey, translationKey), service.liveOverrides(s.applying, store.load(file)).keys)
         assertEquals(Vector3f(1f), s.follower.transform().scale)
         assertEquals(Vector3f(3f), s.keeper.transform().scale)
-        assertEquals(manager.findPrefab("crate")!!.hash, store.load(file).hash, "the library did not see the restored file")
+        assertEquals(
+            manager.findPrefab("crate").orFail().hash,
+            store.load(file).hash,
+            "the library did not see the restored file",
+        )
     }
 
     @Test
@@ -109,7 +114,7 @@ class ApplyPrefabOverridesCommandTest {
     @Test
     fun Apply_WithoutAPrefabFile_FailsAndChangesNothing() {
         val s = setup()
-        val asset = manager.findPrefab("crate")!!
+        val asset = manager.findPrefab("crate").orFail()
         file.delete()
 
         val command = ApplyPrefabOverridesCommand(s.applying, listOf(scaleKey), asset, service, store, manager)
@@ -135,7 +140,7 @@ class ApplyPrefabOverridesCommandTest {
             val undone = assertDoesNotThrow<Boolean> { undoRedo.undo() }
 
             assertFalse(undone)
-            assertTrue(command.undoFailure()!!.contains(file.name), command.undoFailure())
+            assertTrue(command.undoFailure().orFail().contains(file.name), command.undoFailure())
             assertEquals(listOf("error.prefab_apply.title"), errors.map { it.titleKey })
             assertEquals(applied, file.readText())
             assertEquals(Vector3f(2f), s.follower.transform().scale, "instances keep the applied prefab")

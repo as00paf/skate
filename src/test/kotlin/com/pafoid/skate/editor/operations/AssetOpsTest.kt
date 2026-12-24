@@ -13,10 +13,11 @@ import com.pafoid.skate.engine.audio.SOUND_LOOP_START_KEY
 import com.pafoid.skate.engine.audio.readSoundImportSettings
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.templates.FeatureShowcaseTemplate
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.ProjectCreator
+import com.pafoid.skate.testing.orFail
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -82,7 +83,10 @@ class AssetOpsTest {
         assertFalse(saved.srgb)
         assertEquals("POINT", saved.filter.name)
         assertEquals(TextureImportSettings().mipmaps, saved.mipmaps, "keys not given are kept")
-        assertEquals("false", out["settings"]!!.jsonObject[TextureImportSettings.SRGB]!!.jsonPrimitive.content)
+        assertEquals(
+            "false",
+            out.getValue("settings").jsonObject.getValue(TextureImportSettings.SRGB).jsonPrimitive.content,
+        )
         assertNotNull(AssetMeta.read(texture)?.guid, "registered with a GUID")
 
         assertTrue(session.undo())
@@ -108,9 +112,11 @@ class AssetOpsTest {
     @Test
     fun SaveConfigFile_WritesTheFile_SameTextIsUnchanged_UndoDeletesANewFile() {
         val file = File(root, "Assets/Data/ops.config.json")
-        assertTrue(ok(AssetOps.saveConfigFile, """{"path": "Assets/Data/ops.config.json", "text": "{\"a\": 1}"}""")["changed"]!!.jsonPrimitive.content.toBoolean())
+        val first = ok(AssetOps.saveConfigFile, """{"path": "Assets/Data/ops.config.json", "text": "{\"a\": 1}"}""")
+        assertTrue(first.getValue("changed").jsonPrimitive.content.toBoolean())
         assertEquals("{\"a\": 1}", file.readText())
-        assertFalse(ok(AssetOps.saveConfigFile, """{"path": "Assets/Data/ops.config.json", "text": "{\"a\": 1}"}""")["changed"]!!.jsonPrimitive.content.toBoolean())
+        val second = ok(AssetOps.saveConfigFile, """{"path": "Assets/Data/ops.config.json", "text": "{\"a\": 1}"}""")
+        assertFalse(second.getValue("changed").jsonPrimitive.content.toBoolean())
         assertTrue(session.undo())
         assertTrue(session.undo())
         assertFalse(file.exists(), "undo removes the file it created")
@@ -120,13 +126,13 @@ class AssetOpsTest {
     fun EngineAsset_CopyMakesTheOverride_ReplaceRestoresTheEngineVersion_UndoRemovesTheCopy() {
         // The template may already carry some engine copies: take a default it has not copied.
         val reference = (EngineDefaults.Materials.ALL + EngineDefaults.Data.ALL)
-            .first { EngineDefaultResolver { root }.overrideFile(EngineDefaults.logicalPath(it)!!) == null }
-        val logical = EngineDefaults.logicalPath(reference)!!
-        val engineFile = EngineDefaultResolver().engineFile(logical)!!
+            .first { EngineDefaultResolver { root }.overrideFile(EngineDefaults.logicalPath(it).orFail()) == null }
+        val logical = EngineDefaults.logicalPath(reference).orFail()
+        val engineFile = EngineDefaultResolver().engineFile(logical).orFail()
 
         val out = ok(AssetOps.copyEngineAsset, """{"reference": "$reference"}""")
         val copy = File(ProjectLayout.assetsDir(root), logical)
-        assertEquals(copy.relativeTo(root).invariantSeparatorsPath, out["file"]!!.jsonPrimitive.content)
+        assertEquals(copy.relativeTo(root).invariantSeparatorsPath, out.getValue("file").jsonPrimitive.content)
         assertArrayEquals(engineFile.readBytes(), copy.readBytes())
         assertTrue(failed(AssetOps.copyEngineAsset, """{"reference": "$reference"}""").contains("already in the project"))
 
@@ -165,7 +171,7 @@ class AssetOpsTest {
         val request = """{"request": {"providerId": "polyhaven", "sourceId": "OpsTable", "title": "Ops Table", "license": "cc0",
             "variant": "gltf-1k", "format": "GLTF", "stagingDir": "$stagingPath", "entries": [{"stagedPath": "a.gltf", "targetPath": "a.gltf"}]}}"""
 
-        val folder = File(root, ok(AssetOps.importStoreAsset, request)["folder"]!!.jsonPrimitive.content)
+        val folder = File(root, ok(AssetOps.importStoreAsset, request).getValue("folder").jsonPrimitive.content)
         assertTrue(File(folder, "a.gltf").isFile, "imported into $folder")
         assertTrue(session.undo())
         assertFalse(File(folder, "a.gltf").exists())
@@ -182,9 +188,9 @@ class AssetOpsTest {
         val before = scene.children.size
 
         val out = ok(AssetOps.addCity, """{"scene": "${scene.name}", "prefab": "${prefabFile.relativeTo(root).invariantSeparatorsPath}"}""")
-        assertEquals(prefab.id, out["prefab"]!!.jsonPrimitive.content)
+        assertEquals(prefab.id, out.getValue("prefab").jsonPrimitive.content)
         val city = scene.children.last()
-        assertEquals(prefab.id, city.getComponent<PrefabInstance>()!!.prefabId)
+        assertEquals(prefab.id, city.requireComponent<PrefabInstance>().prefabId)
         assertEquals(before + 1, scene.children.size)
 
         assertTrue(session.undo())

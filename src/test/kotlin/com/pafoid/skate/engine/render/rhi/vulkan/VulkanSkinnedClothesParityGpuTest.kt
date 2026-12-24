@@ -21,7 +21,9 @@ import com.pafoid.skate.engine.render.rhi.TextureDesc
 import com.pafoid.skate.engine.render.rhi.TextureType
 import com.pafoid.skate.engine.render.rhi.opengl.OpenGlDevice
 import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness.Companion.MAIN
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.testing.GpuTest
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector2f
 import org.joml.Vector3f
 import org.joml.Vector4f
@@ -55,21 +57,21 @@ class VulkanSkinnedClothesParityGpuTest {
 
     private fun Engine.frameSkater(): GameObject {
         val skater = skater()
-        val p = skater.getComponent<Transform>()!!.worldMatrix.getTranslation(Vector3f())
+        val p = skater.requireComponent<Transform>().worldMatrix.getTranslation(Vector3f())
         look(Vector3f(p).add(1.6f, 1.4f, 2.2f), Vector3f(p).add(0f, 1f, 0f))
         return skater
     }
 
     private fun Engine.hideSkater(skater: GameObject) {
-        val rc = skater.getComponent<RenderComponent>()!!
-        rc.hiddenParts += rc.model!!.mesh.map { it.name }
+        val rc = skater.requireComponent<RenderComponent>()
+        rc.hiddenParts += rc.model.orFail().mesh.map { it.name }
     }
 
     private fun Engine.reset(): GameObject {
         viewBakes += EngineStats.textureComposites.get() - bakesBefore
         bakesBefore = EngineStats.textureComposites.get()
         val skater = frameSkater()
-        val rc = skater.getComponent<RenderComponent>()!!
+        val rc = skater.requireComponent<RenderComponent>()
         rc.hiddenParts.clear()
         rc.material = original
         for (go in added) go.parent?.removeChild(go)
@@ -94,7 +96,7 @@ class VulkanSkinnedClothesParityGpuTest {
         val green = texture(SIZE) { _, _ -> 0x00E000FF }
         val c = TextureComposite().also { composite = it }
         c.set(white, if (layers) listOf(CompositeLayer(green, Vector2f(0f, 0f), Vector2f(1f, 0.5f))) else emptyList())
-        skater.getComponent<RenderComponent>()!!.material = Material(baseColorTexture = c.texture)
+        skater.requireComponent<RenderComponent>().material = Material(baseColorTexture = c.texture)
     }
 
     private fun Engine.record() {
@@ -111,7 +113,7 @@ class VulkanSkinnedClothesParityGpuTest {
 
     private val views = listOf(
         ParityView("warmup", MAIN, geometry) { e ->
-            original = e.skater().getComponent<RenderComponent>()!!.material
+            original = e.skater().requireComponent<RenderComponent>().material
             bakesBefore = EngineStats.textureComposites.get()
             e.frameSkater()
             e.animate()
@@ -121,21 +123,22 @@ class VulkanSkinnedClothesParityGpuTest {
         ParityView("jacket", MAIN, geometry) { e ->
             val skater = e.reset()
             e.hideSkater(skater)
-            val jacket = GameObject("Equip:TORSO").addComponent(Transform()).addComponent(RenderComponent(skater.getComponent<RenderComponent>()!!.model, red()))
+            val jacket = GameObject("Equip:TORSO").addComponent(Transform())
+                .addComponent(RenderComponent(skater.requireComponent<RenderComponent>().model, red()))
             skater.addChild(jacket)
             added += jacket
-            TransformSystem().updateTransform(jacket.getComponent<Transform>()!!)
+            TransformSystem().updateTransform(jacket.requireComponent<Transform>())
         },
         ParityView("bind", MAIN, geometry) { e ->
             val skater = e.reset()
             e.hideSkater(skater)
-            val t = skater.getComponent<Transform>()!!
+            val t = skater.requireComponent<Transform>()
             val mannequin = GameObject("Mannequin")
                 .addComponent(Transform(Vector3f(t.translation), Vector3f(t.scale), Vector3f(t.rotation)))
-                .addComponent(RenderComponent(skater.getComponent<RenderComponent>()!!.model, red()))
+                .addComponent(RenderComponent(skater.requireComponent<RenderComponent>().model, red()))
             (skater.parent ?: checkNotNull(e.sceneManager.currentScene)).addChild(mannequin)
             added += mannequin
-            TransformSystem().updateTransform(mannequin.getComponent<Transform>()!!)
+            TransformSystem().updateTransform(mannequin.requireComponent<Transform>())
         },
         ParityView("white", MAIN, geometry) { e -> e.tattooed(layers = false) },
         ParityView("tattoo", MAIN, geometry) { e -> e.tattooed(layers = true) },

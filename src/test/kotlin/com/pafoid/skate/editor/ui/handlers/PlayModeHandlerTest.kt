@@ -16,7 +16,6 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.InputSystem
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.events.EngineAction
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.InputProvider
 import com.pafoid.skate.engine.input.InputTimeline
 import com.pafoid.skate.engine.input.NoInputBackend
@@ -24,6 +23,8 @@ import com.pafoid.skate.engine.input.TimelineAt
 import com.pafoid.skate.engine.input.TimelineEvent
 import com.pafoid.skate.engine.input.TimelineInput
 import com.pafoid.skate.engine.input.UiNavigationActions
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -59,7 +60,7 @@ class PlayModeHandlerTest {
         addChild(GameObject("Box").addComponent(Transform(Vector3f(0f, y, 0f))))
     }
 
-    private fun Scene.boxY() = children.single { it.name == "Box" }.getComponent<Transform>()!!.translation.y
+    private fun Scene.boxY() = children.single { it.name == "Box" }.requireComponent<Transform>().translation.y
 
     private fun open(sceneManager: SceneManager): Pair<Scene, Scene> {
         val main = scene("Main", 1f)
@@ -73,10 +74,10 @@ class PlayModeHandlerTest {
     private fun playAndChangeBoth(main: Scene, showcase: Scene) {
         handler.request(PlayRequest.Play)
         handler.update()
-        main.children[0].getComponent<Transform>()!!.translation.y = -10f
+        main.children[0].requireComponent<Transform>().translation.y = -10f
         sceneManager.switchScene(showcase)
         showcase.isRunning = true
-        showcase.children[0].getComponent<Transform>()!!.translation.y = -20f
+        showcase.children[0].requireComponent<Transform>().translation.y = -20f
         showcase.addChild(GameObject("Spawned"))
     }
 
@@ -164,7 +165,7 @@ class PlayModeHandlerTest {
             handler = PlayModeHandler(engine, undo, projectDir = { dir }, onInputRecorded = { recorded.add(it) })
             handler.init()
             sceneManager.openScene(scene("Main", 1f))
-            systems.loadScene(sceneManager.currentScene!!)
+            systems.loadScene(sceneManager.currentScene.orFail())
         }
 
         fun toggle() {
@@ -217,7 +218,7 @@ class PlayModeHandlerTest {
     @Test
     fun PlayModeHandler_LaunchTimeline_PlaysFromTheNextPlay_AndStopsWithIt(@TempDir dir: File) {
         val r = Recording(dir)
-        val input = r.systems.getSystem<InputSystem>()!!
+        val input = r.systems.getSystem<InputSystem>().orFail()
         val action = UiNavigationActions.CONFIRM
         val timeline = InputTimeline(
             listOf(

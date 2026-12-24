@@ -15,10 +15,11 @@ import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.AudioComponent
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.RenderComponent
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.render.material.MaterialAsset
 import com.pafoid.skate.engine.render.material.MaterialSchema
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
@@ -100,24 +101,26 @@ class ExportedReferencesTest {
     @Test
     fun ExportedGame_ResolvesControllersMaterialsSoundsTexturesAndModels() {
         val (paths, resolver) = exportAndOpenPack()
-        val scene = Serializer(paths).decodeFile<Scene>(FileKind.SCENE, resolver.resolveBytes("Scenes/Main.scene")!!.toString(Charsets.UTF_8))
+        val sceneText = resolver.resolveBytes("Scenes/Main.scene").orFail().toString(Charsets.UTF_8)
+        val scene = Serializer(paths).decodeFile<Scene>(FileKind.SCENE, sceneText)
         val board = scene.children.single()
 
-        val render = board.getComponent<RenderComponent>()!!
+        val render = board.requireComponent<RenderComponent>()
         assertEquals("Assets/Materials/rock.skmat", render.materialPath)
         val textures = mutableListOf<String>()
         assertNull(render.resolveMaterialAsset(paths::readText) { p -> paths.readBytes(p)?.let { textures += p; Texture(filePath = p) } })
-        assertEquals(0.4f, render.material!!.baseColor.y, 1e-6f)
+        assertEquals(0.4f, render.material.orFail().baseColor.y, 1e-6f)
         assertEquals(listOf("Textures/rock.png", "Textures/rock_n.png"), textures.sorted())
 
-        assertEquals("""{"states":[]}""", paths.readText(board.getComponent<Animator>()!!.controllerPath!!))
+        assertEquals("""{"states":[]}""", paths.readText(board.requireComponent<Animator>().controllerPath.orFail()))
 
-        val sound = File(paths.localPath(board.getComponent<AudioComponent>()!!.soundFilePath))
+        val sound = File(paths.localPath(board.requireComponent<AudioComponent>().soundFilePath))
         assertArrayEquals(song, sound.readBytes(), "sounds are extracted to a local file for the audio streamer")
 
-        assertArrayEquals(byteArrayOf(5), paths.readBytes(scene.getComponent<EnvironmentComponent>()!!.skyTexture!!.filePath!!))
+        val sky = scene.requireComponent<EnvironmentComponent>().skyTexture.orFail()
+        assertArrayEquals(byteArrayOf(5), paths.readBytes(sky.filePath.orFail()))
 
-        val model = File(paths.localPath(render.model!!.path))
+        val model = File(paths.localPath(render.model.orFail().path))
         assertTrue(model.isFile && File(model.parentFile, "board.mtl").isFile, "a model is extracted with its companions")
     }
 

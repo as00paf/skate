@@ -99,6 +99,10 @@ internal class VkCommandList(
     private val depthRegion = IntArray(6)
     private val blitClip = IntArray(8)
 
+    private fun passCommands(): VkCommandBuffer = checkNotNull(cmd) { "no command buffer: no pass has begun" }
+
+    private fun swapchain(): VkSwapchain = checkNotNull(frames.swapchain) { "a back buffer without a swapchain" }
+
     fun requireNoPass(what: String) = check(!inPass) { "$what inside a pass" }
 
     override fun beginPass(target: RhiRenderTarget?, layer: Int, clear: ClearValues?, viewport: IntRect?) {
@@ -115,7 +119,7 @@ internal class VkCommandList(
             val image = frames.acquireBackbuffer()
             discarding = image < 0
             if (discarding) return
-            val sc = frames.swapchain!!
+            val sc = swapchain()
             passWidth = sc.width
             passHeight = sc.height
             passColors = 1
@@ -157,7 +161,7 @@ internal class VkCommandList(
             discarding = false
             return
         }
-        vkCmdEndRenderPass(cmd!!)
+        vkCmdEndRenderPass(passCommands())
         if (passBackbuffer) frames.backbufferLayout = PRESENT_LAYOUT
     }
 
@@ -195,25 +199,25 @@ internal class VkCommandList(
             rects[0].offset().set(maxOf(0, c[0]), maxOf(0, c[1]))
         }
         if (r == null) rects[0].extent().set(passWidth, passHeight) else rects[0].extent().set(r.width, r.height)
-        vkCmdSetScissor(cmd!!, 0, rects)
+        vkCmdSetScissor(passCommands(), 0, rects)
     }
 
     override fun draw(vertexCount: Int, firstVertex: Int, instances: Int) {
         if (!prepareDraw(indexed = false)) return
-        vkCmdDraw(cmd!!, vertexCount, instances, firstVertex, 0)
+        vkCmdDraw(passCommands(), vertexCount, instances, firstVertex, 0)
         EngineStats.drawCalls.incrementAndGet()
     }
 
     override fun drawIndexed(indexCount: Int, firstIndex: Int, instances: Int) {
         if (!prepareDraw(indexed = true)) return
-        vkCmdDrawIndexed(cmd!!, indexCount, instances, firstIndex, 0, 0)
+        vkCmdDrawIndexed(passCommands(), indexCount, instances, firstIndex, 0, 0)
         EngineStats.drawCalls.incrementAndGet()
     }
 
     private fun prepareDraw(indexed: Boolean): Boolean {
         check(inPass) { "Draw outside a pass" }
         if (discarding) return false
-        val cmd = cmd!!
+        val cmd = passCommands()
         val p = pipeline ?: return false
         val vi = input ?: return false
         val shader = p.desc.shader as VkRhiShader
@@ -249,15 +253,15 @@ internal class VkCommandList(
         val image: Int
         val dstWidth: Int
         val dstHeight: Int
-        if (to == null) {
+        if (dst == null) {
             image = frames.acquireBackbuffer()
             if (image < 0) return
-            val sc = frames.swapchain!!
+            val sc = swapchain()
             dstWidth = sc.width
             dstHeight = sc.height
         } else {
             image = -1
-            dstWidth = dst!!.width
+            dstWidth = dst.width
             dstHeight = dst.height
         }
         val sr = srcRect ?: IntRect(0, 0, src.width, src.height)
@@ -265,8 +269,11 @@ internal class VkCommandList(
         val c = blitClip
         if (!VkOrientation.clipBlit(sr.x, sr.y, sr.width, sr.height, dr.x, dr.y, dr.width, dr.height, dstWidth, dstHeight, c)) return
         from.transition(cmd, from.sampledLayout, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, 0, 1)
-        if (to != null) to.transition(cmd, to.sampledLayout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 0, 1)
-        else frames.swapchain!!.transition(cmd, image, frames.backbufferLayout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL)
+        if (to != null) {
+            to.transition(cmd, to.sampledLayout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 0, 1)
+        } else {
+            swapchain().transition(cmd, image, frames.backbufferLayout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL)
+        }
         stackPush().use { s ->
             val region = VkImageBlit.calloc(1, s)
             region[0].srcSubresource { it.aspectMask(VK_IMAGE_ASPECT_COLOR_BIT).mipLevel(0).baseArrayLayer(0).layerCount(1) }
@@ -279,14 +286,14 @@ internal class VkCommandList(
             region[0].dstSubresource { it.aspectMask(VK_IMAGE_ASPECT_COLOR_BIT).mipLevel(0).baseArrayLayer(0).layerCount(1) }
             region[0].dstOffsets(0).set(o[4], o[5], 0)
             region[0].dstOffsets(1).set(o[6], o[7], 1)
-            val dstImage = to?.image ?: frames.swapchain!!.images[image]
+            val dstImage = to?.image ?: swapchain().images[image]
             vkCmdBlitImage(cmd, from.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, dstImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
                 region, if (filter == Filter.LINEAR) VK_FILTER_LINEAR else VK_FILTER_NEAREST)
         }
         from.transition(cmd, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, from.sampledLayout, 0, 1)
         if (to != null) to.transition(cmd, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, to.sampledLayout, 0, 1)
         else {
-            frames.swapchain!!.transition(cmd, image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, PRESENT_LAYOUT)
+            swapchain().transition(cmd, image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, PRESENT_LAYOUT)
             frames.backbufferLayout = PRESENT_LAYOUT
         }
     }

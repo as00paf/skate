@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.assets.cooked
 
 import com.pafoid.skate.engine.assets.loaders.TextureLoader
 import com.pafoid.skate.engine.assets.meta.TextureImportSettings
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -28,17 +29,17 @@ class TextureCookerTest {
     @Test
     fun Cook_WritesTheMipChainInTheSettingsFormat() {
         val file = png("a.png")
-        val linear = Ktx2.decode(TextureCooker.cook(file, TextureImportSettings())!!)
+        val linear = Ktx2.decode(TextureCooker.cook(file, TextureImportSettings()).orFail())
         assertEquals(Ktx2.ASTC_4x4_UNORM, linear.vkFormat)
         assertEquals(6, linear.levels.size, "32x16 down to 1x1")
-        val srgb = Ktx2.decode(TextureCooker.cook(file, TextureImportSettings(srgb = true, mipmaps = false))!!)
+        val srgb = Ktx2.decode(TextureCooker.cook(file, TextureImportSettings(srgb = true, mipmaps = false)).orFail())
         assertEquals(Ktx2.ASTC_4x4_SRGB, srgb.vkFormat)
         assertEquals(1, srgb.levels.size)
     }
 
     @Test
     fun CookAll_WritesAstcAndEtc2WithTheSameMipChain() {
-        val cooked = TextureCooker.cookAll(png("f.png"), TextureImportSettings(srgb = true))!!
+        val cooked = TextureCooker.cookAll(png("f.png"), TextureImportSettings(srgb = true)).orFail()
         assertEquals(setOf(TextureCooker.Format.ASTC, TextureCooker.Format.ETC2), cooked.keys)
         val astc = Ktx2.decode(cooked.getValue(TextureCooker.Format.ASTC))
         val etc2 = Ktx2.decode(cooked.getValue(TextureCooker.Format.ETC2))
@@ -70,7 +71,7 @@ class TextureCookerTest {
     @Test
     fun Loader_FallsBackToTheEtc2Companion_WhenImageAndAstcAreMissing() {
         val file = png("g.png")
-        val etc2 = TextureCooker.cookAll(file, TextureImportSettings())!!.getValue(TextureCooker.Format.ETC2)
+        val etc2 = TextureCooker.cookAll(file, TextureImportSettings()).orFail().getValue(TextureCooker.Format.ETC2)
         File(TextureCooker.cookedPath(file.path, TextureCooker.Format.ETC2)).writeBytes(etc2)
         val loader = TextureLoader()
         val source = loader.decodeFromFile(file.path)
@@ -100,7 +101,9 @@ class TextureCookerTest {
     @Test
     fun Loader_FallsBackToTheCookedCompanion_WhenTheImageIsMissing() {
         val file = png("c.png")
-        val cooked = File(TextureCooker.cookedPath(file.path)).apply { writeBytes(TextureCooker.cook(file, TextureImportSettings(srgb = true))!!) }
+        val cooked = File(TextureCooker.cookedPath(file.path)).apply {
+            writeBytes(TextureCooker.cook(file, TextureImportSettings(srgb = true)).orFail())
+        }
         val loader = TextureLoader()
         val source = loader.decodeFromFile(file.path)
         file.delete()
@@ -118,13 +121,13 @@ class TextureCookerTest {
     @Test
     fun Loader_PrefersThePresentImage() {
         val file = png("d.png", 8, 8)
-        File(TextureCooker.cookedPath(file.path)).writeBytes(TextureCooker.cook(png("other.png", 4, 4))!!)
+        File(TextureCooker.cookedPath(file.path)).writeBytes(TextureCooker.cook(png("other.png", 4, 4)).orFail())
         assertEquals(8, TextureLoader().decodeFromFile(file.path).width)
     }
 
     @Test
     fun Loader_DecodesCookedBytesInMemory_WithTheirFormat() {
-        val bytes = TextureCooker.cook(png("e.png"), TextureImportSettings(srgb = true, mipmaps = false))!!
+        val bytes = TextureCooker.cook(png("e.png"), TextureImportSettings(srgb = true, mipmaps = false)).orFail()
         val buffer = ByteBuffer.allocateDirect(bytes.size).put(bytes).flip()
         val data = TextureLoader().decodeFromMemory(buffer, flipOnLoad = true)
         assertEquals(32, data.width)

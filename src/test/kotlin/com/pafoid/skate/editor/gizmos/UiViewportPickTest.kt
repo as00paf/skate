@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.ui.UIButtonComponent
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
@@ -14,6 +15,7 @@ import com.pafoid.skate.engine.ui.UiLayoutSystem
 import com.pafoid.skate.engine.ui.UiScreenSize
 import com.pafoid.skate.templates.blankAssets
 import com.pafoid.skate.templates.showcase.FeatureShowcase
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -36,9 +38,9 @@ class UiViewportPickTest {
 
     private fun centreOnImage(go: GameObject, dpi: Float): Pair<Float, Float> {
         val canvas = UiViewportPick.canvases(go.scene()).first { c -> generateSequence(go) { it.parent }.any { it === c } }
-            .getComponent<UICanvasComponent>()!!
+            .requireComponent<UICanvasComponent>()
         val k = canvas.scale / dpi
-        val r = go.getComponent<UIElementComponent>()!!.rect
+        val r = go.requireComponent<UIElementComponent>().rect
         return (r.x + r.w / 2f) * k to (r.y + r.h / 2f) * k
     }
 
@@ -94,7 +96,8 @@ class UiViewportPickTest {
     @Test
     fun HiddenCanvas_AndEmptyCanvasArea_FallThroughToThe3DPick() {
         val hiddenButton = element("Hidden", 0f, 0f, 1920f, 1080f)
-        val hidden = canvas("Hidden", 99, hiddenButton).also { it.getComponent<UICanvasComponent>()!!.visible = false }
+        val hidden =
+            canvas("Hidden", 99, hiddenButton).also { it.requireComponent<UICanvasComponent>().visible = false }
         val small = element("Small", 0f, 0f, 100f, 100f)
         val scene = Scene("s").apply {
             addChild(canvas("Hud", 0, small))
@@ -145,7 +148,7 @@ class UiViewportPickTest {
         listOf(1f, 1.5f).forEach { dpi ->
             val scene = showcase()
             layout(scene, dpi)
-            val mapButton = scene.findFirstByName(FeatureShowcase.MAP_BUTTON)!!
+            val mapButton = scene.findFirstByName(FeatureShowcase.MAP_BUTTON).orFail()
             assertTrue(mapButton.getComponent<UIButtonComponent>() != null)
             val (x, y) = centreOnImage(mapButton, dpi)
             assertTrue(x in 0f..imageW / 2f && y in imageH / 2f..imageH, "dpi $dpi: ($x, $y)")
@@ -181,10 +184,10 @@ class UiViewportPickTest {
     @Test
     fun FeatureShowcase_OpenFullMap_CoversTheHud() {
         val scene = showcase()
-        val map = scene.findFirstByName(FeatureShowcase.MAP_CANVAS)!!
-        map.getComponent<UICanvasComponent>()!!.visible = true
+        val map = scene.findFirstByName(FeatureShowcase.MAP_CANVAS).orFail()
+        map.requireComponent<UICanvasComponent>().visible = true
         layout(scene, 1f)
-        val (x, y) = centreOnImage(scene.findFirstByName(FeatureShowcase.MAP_BUTTON)!!, 1f)
+        val (x, y) = centreOnImage(scene.findFirstByName(FeatureShowcase.MAP_BUTTON).orFail(), 1f)
         val hit = UiViewportPick.pick(UiViewportPick.canvases(scene), x, y, 1f)
         assertTrue(hit != null && generateSequence(hit) { it.parent }.any { it === map }, hit?.name)
     }

@@ -13,6 +13,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.PointLightComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
@@ -53,32 +54,32 @@ class MultiEditTest {
     @Test
     fun Inspect_NeedsTwoObjects() {
         MultiEdit.inspect(listOf(a))
-        assertTrue(MultiEdit.mirrorsOf(a.getComponent<Transform>()!!).isEmpty())
+        assertTrue(MultiEdit.mirrorsOf(a.requireComponent<Transform>()).isEmpty())
         MultiEdit.inspect(listOf(a, b))
-        assertEquals(listOf(a.getComponent<Transform>()), MultiEdit.mirrorsOf(b.getComponent<Transform>()!!))
+        assertEquals(listOf(a.getComponent<Transform>()), MultiEdit.mirrorsOf(b.requireComponent<Transform>()))
     }
 
     @Test
     fun TransformEdit_CopiesOnlyTheChangedAxesToEveryObjectAsOneUndoStep() {
         MultiEdit.inspect(listOf(a, c, b))
-        val t = b.getComponent<Transform>()!!
+        val t = b.requireComponent<Transform>()
         val old = TransformCommand.snapshot(t)
         t.translation.y = 7f // the inspector writes live, then publishes the finished edit
         val entry = TransformCommand.Entry(b, old, t)
         TransformEdits.record(listOf(entry) + MultiEdit.mirrorTransform(entry))
-        assertEquals(Vector3f(1f, 7f, 2f), a.getComponent<Transform>()!!.translation)
-        assertEquals(Vector3f(9f, 7f, 2f), c.getComponent<Transform>()!!.translation)
+        assertEquals(Vector3f(1f, 7f, 2f), a.requireComponent<Transform>().translation)
+        assertEquals(Vector3f(9f, 7f, 2f), c.requireComponent<Transform>().translation)
         assertEquals(1, undo.getUndoCount())
         undo.undo()
-        assertEquals(Vector3f(1f, 1f, 2f), a.getComponent<Transform>()!!.translation)
+        assertEquals(Vector3f(1f, 1f, 2f), a.requireComponent<Transform>().translation)
         assertEquals(Vector3f(5f, 1f, 2f), t.translation)
     }
 
     @Test
     fun FieldEdit_IsCopiedToTheSameComponentOfTheOtherObjects() {
         MultiEdit.inspect(listOf(a, b))
-        val primary = b.getComponent<PointLightComponent>()!!
-        val other = a.getComponent<PointLightComponent>()!!
+        val primary = b.requireComponent<PointLightComponent>()
+        val other = a.requireComponent<PointLightComponent>()
         val field = ComponentValues.fields(PointLightComponent::class.java).first { it.name == "intensity" }
         val before = field.get(primary)
         ComponentValues.write(primary, field, 4.5f)

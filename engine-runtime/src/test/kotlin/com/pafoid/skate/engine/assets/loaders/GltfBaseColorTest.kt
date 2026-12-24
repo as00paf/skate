@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.gltf.GlbMesh
 import com.pafoid.skate.engine.assets.gltf.GlbWriter
 import com.pafoid.skate.engine.render.VAOLoader
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.serialization.json.Json
@@ -52,8 +53,8 @@ class GltfBaseColorTest {
         val bytes = file.readBytes()
         val length = ByteBuffer.wrap(bytes, 12, 4).order(ByteOrder.LITTLE_ENDIAN).int
         val json = Json.parseToJsonElement(String(bytes, 20, length, Charsets.UTF_8)).jsonObject
-        val material = json["materials"]!!.jsonArray[0].jsonObject["pbrMetallicRoughness"]!!.jsonObject
-        return material["baseColorFactor"]!!.jsonArray.map { it.jsonPrimitive.float }
+        val material = json["materials"].orFail().jsonArray[0].jsonObject["pbrMetallicRoughness"].orFail().jsonObject
+        return material["baseColorFactor"].orFail().jsonArray.map { it.jsonPrimitive.float }
     }
 
     @Test
@@ -78,7 +79,8 @@ class GltfBaseColorTest {
 
     @Test
     fun ReadWriteRead_KeepsTheSrgbColour() {
-        val quaternius = load(EngineDefaultResolver().resolve(QUATERNIUS)!!.path).mesh.map { it.material }.first { it.name == "M_Main" }
+        val quaternius = load(EngineDefaultResolver().resolve(QUATERNIUS).orFail().path).mesh
+            .map { it.material }.first { it.name == "M_Main" }
         val copy = File(dir, "copy.glb")
         GlbWriter.write(copy, "copy", listOf(GlbMesh("M_Main", triangle, up, floatArrayOf(), intArrayOf(0, 1, 2),
             floatArrayOf(quaternius.baseColor.x, quaternius.baseColor.y, quaternius.baseColor.z, quaternius.baseColor.w))))
@@ -87,7 +89,8 @@ class GltfBaseColorTest {
 
     @Test
     fun Quaternius_MMain_LinearFactor_ReadsAsSrgb() {
-        val main = load(EngineDefaultResolver().resolve(QUATERNIUS)!!.path).mesh.map { it.material }.first { it.name == "M_Main" }
+        val main = load(EngineDefaultResolver().resolve(QUATERNIUS).orFail().path).mesh
+            .map { it.material }.first { it.name == "M_Main" }
         assertColour(Vector4f(0.9059f, 0.6667f, 0.2275f, 1f), main.baseColor, 1e-3f)
     }
 
@@ -112,7 +115,7 @@ class GltfBaseColorTest {
 
     @Test
     fun BundledTree_LeavesAreGreen_BarkIsBrown() {
-        val tree = load(EngineDefaultResolver().resolve(EngineDefaults.Foliage.TREE_ROUND_LOD0)!!.path)
+        val tree = load(EngineDefaultResolver().resolve(EngineDefaults.Foliage.TREE_ROUND_LOD0).orFail().path)
         val leaves = tree.mesh.single { it.material.name == "Leaves" }.material.baseColor
         val bark = tree.mesh.single { it.material.name == "Bark" }.material.baseColor
         assertTrue(leaves.y > leaves.x && leaves.y > leaves.z, "green leaves: $leaves")

@@ -27,6 +27,7 @@ import com.pafoid.skate.engine.utils.Atlas
 import com.pafoid.skate.engine.utils.ExportOptions
 import com.pafoid.skate.engine.utils.ExportTarget
 import com.pafoid.skate.engine.utils.ProjectExporter
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -75,7 +76,7 @@ class TerrainAssetTest {
     }
 
     private fun sculpt(t: TerrainComponent, cx: Int, cz: Int, dy: Float) {
-        val c = t.runtime.chunk(cx, cz)!!
+        val c = t.runtime.chunk(cx, cz).orFail()
         for (k in c.heights.indices) c.heights[k] += dy
         t.runtime.markEdited()
     }
@@ -96,8 +97,10 @@ class TerrainAssetTest {
         assertEquals(16, header.chunkQuads); assertEquals(1f, header.sampleSpacing)
         assertEquals(2, header.entries.count { it.present })
         assertTrue(header.entries[255].storedSize < header.entries[255].rawSize / 10, "records are deflated (flat ground: tiny)")
-        assertClose(a, TerrainRegionFile.decodeRecord(TerrainRegionFile.readRecord(bytes, header, TerrainRegionFile.slotOf(1, 2))!!, a.size))
-        assertClose(b, TerrainRegionFile.decodeRecord(TerrainRegionFile.readRecord(bytes, header, 255)!!, b.size), 0f)
+        val first = TerrainRegionFile.readRecord(bytes, header, TerrainRegionFile.slotOf(1, 2)).orFail()
+        val last = TerrainRegionFile.readRecord(bytes, header, 255).orFail()
+        assertClose(a, TerrainRegionFile.decodeRecord(first, a.size))
+        assertClose(b, TerrainRegionFile.decodeRecord(last, b.size), 0f)
         assertNull(TerrainRegionFile.readRecord(bytes, header, 0))
         assertEquals(TerrainRegionFile.slotOf(17, 34), TerrainRegionFile.slotOf(1, 2), "slot is the position inside its region")
         assertEquals(-1, TerrainRegionFile.regionOf(-1))
@@ -128,14 +131,14 @@ class TerrainAssetTest {
         sculpt(t, 1, 2, 4f)
         val folder = TerrainAssetStore.create(dataDir, "Island", t)
         assertEquals("Island.skterrain", folder.name)
-        assertEquals(AssetMeta.read(folder)!!.guid.value, t.asset, "the component references the folder's GUID")
+        assertEquals(AssetMeta.read(folder).orFail().guid.value, t.asset, "the component references the folder's GUID")
         val store = TerrainAssetStore(folder)
         assertTrue(store.documentFile.isFile)
         val region = store.regionFile(0, 0)
         assertTrue(region.isFile)
         val header = TerrainRegionFile.readHeader(region.readBytes())
         assertEquals(listOf(TerrainRegionFile.slotOf(1, 2)), header.entries.indices.filter { header.entries[it].present }, "only the sculpted chunk")
-        assertClose(t.runtime.chunk(1, 2)!!.heights, store.readChunk(1, 2, 16, 1f)!!.heights)
+        assertClose(t.runtime.chunk(1, 2).orFail().heights, store.readChunk(1, 2, 16, 1f).orFail().heights)
         assertFalse(folder.walkTopDown().any { it.name.endsWith(".tmp") }, "atomic writes leave no temp files")
 
         sculpt(t, 1, 2, -4f)
@@ -150,16 +153,16 @@ class TerrainAssetTest {
         system(t).update(0f)
         sculpt(t, 3, 0, 6f)
         TerrainAssetStore.create(dataDir, "Island", t)
-        val sculpted = t.runtime.chunk(3, 0)!!.heights.copyOf()
-        val untouched = t.runtime.chunk(0, 0)!!.heights.copyOf()
+        val sculpted = t.runtime.chunk(3, 0).orFail().heights.copyOf()
+        val untouched = t.runtime.chunk(0, 0).orFail().heights.copyOf()
 
         TerrainAssets.source = registrySource()
         val loaded = TerrainComponent(asset = t.asset)
         system(loaded).update(0f)
         assertEquals(64f, loaded.sizeMetres); assertEquals(16, loaded.chunkQuads)
         assertEquals(t.stamps, loaded.stamps)
-        assertClose(sculpted, loaded.runtime.chunk(3, 0)!!.heights)
-        assertClose(untouched, loaded.runtime.chunk(0, 0)!!.heights, 0f)
+        assertClose(sculpted, loaded.runtime.chunk(3, 0).orFail().heights)
+        assertClose(untouched, loaded.runtime.chunk(0, 0).orFail().heights, 0f)
         val v = loaded.runtime.version
         system(loaded).update(0f)
         assertEquals(v, loaded.runtime.version, "nothing reloads while the asset is unchanged")
@@ -183,8 +186,8 @@ class TerrainAssetTest {
         val loaded = TerrainComponent(asset = t.asset)
         system(loaded).update(0f)
         assertEquals(TerrainSource.DATA, loaded.source)
-        assertClose(t.runtime.chunk(0, 0)!!.heights, loaded.runtime.chunk(0, 0)!!.heights)
-        assertClose(t.runtime.chunk(2, 3)!!.heights, loaded.runtime.chunk(2, 3)!!.heights)
+        assertClose(t.runtime.chunk(0, 0).orFail().heights, loaded.runtime.chunk(0, 0).orFail().heights)
+        assertClose(t.runtime.chunk(2, 3).orFail().heights, loaded.runtime.chunk(2, 3).orFail().heights)
     }
 
     @Test
@@ -196,7 +199,7 @@ class TerrainAssetTest {
         val live = TerrainComponent(asset = author.asset)
         val sys = system(live)
         sys.update(0f)
-        val before = live.runtime.chunk(1, 1)!!.heights.copyOf()
+        val before = live.runtime.chunk(1, 1).orFail().heights.copyOf()
 
         val store = TerrainAssetStore(folder)
         store.saveDocument(store.loadDocument().copy(heightScaleMetres = 10f))
@@ -213,14 +216,14 @@ class TerrainAssetTest {
         now += 1000; sys.update(0f)
         now += 1000; sys.update(0f)
         assertEquals(0, sys.rebuilt)
-        assertClose(author.runtime.chunk(1, 1)!!.heights, live.runtime.chunk(1, 1)!!.heights)
+        assertClose(author.runtime.chunk(1, 1).orFail().heights, live.runtime.chunk(1, 1).orFail().heights)
 
         sculpt(author, 1, 1, -5f)
         store.save(author)
         now += 1000; sys.update(0f)
         now += 1000; sys.update(0f)
-        assertClose(author.runtime.chunk(1, 1)!!.heights, live.runtime.chunk(1, 1)!!.heights, 1e-4f)
-        assertFalse(before.contentEquals(live.runtime.chunk(1, 1)!!.heights), "height scale changed in between")
+        assertClose(author.runtime.chunk(1, 1).orFail().heights, live.runtime.chunk(1, 1).orFail().heights, 1e-4f)
+        assertFalse(before.contentEquals(live.runtime.chunk(1, 1).orFail().heights), "height scale changed in between")
     }
 
     @Test
@@ -233,10 +236,13 @@ class TerrainAssetTest {
         sys.update(0f)
         sculpt(t, 0, 1, 3f)
         assertNotNull(TerrainAssets.save(t))
-        val saved = t.runtime.chunk(0, 1)!!.heights.copyOf()
+        val saved = t.runtime.chunk(0, 1).orFail().heights.copyOf()
         now += 1000; sys.update(0f)
         now += 1000; sys.update(0f)
-        assertTrue(saved.contentEquals(t.runtime.chunk(0, 1)!!.heights), "own save does not reload quantised heights over the live ones")
+        assertTrue(
+            saved.contentEquals(t.runtime.chunk(0, 1).orFail().heights),
+            "own save does not reload quantised heights over the live ones",
+        )
     }
 
     @Test
@@ -264,7 +270,8 @@ class TerrainAssetTest {
         system(t).update(0f)
         sculpt(t, 2, 1, 7f)
         val material = File(projectDir, "Assets/Materials/rock.skmat").also { it.parentFile.mkdirs(); it.writeText("{}") }
-        val materialGuid = AssetRegistry(projectDir).also { it.scan() }.idOf("Assets/Materials/rock.skmat")!!.value
+        val materialGuid = AssetRegistry(projectDir).also { it.scan() }
+            .idOf("Assets/Materials/rock.skmat").orFail().value
         t.layers[2] = TerrainLayer(material = materialGuid)
         TerrainAssetStore.create(dataDir, "Island", t)
         File(dataDir, "Unused.skterrain").also { TerrainAssetStore(it).saveDocument(TerrainDocument()) }
@@ -292,7 +299,7 @@ class TerrainAssetTest {
         TerrainAssets.source = TerrainAssetSource.forPack(paths2)
         val game = TerrainComponent(asset = t.asset)
         system(game).update(0f)
-        assertClose(t.runtime.chunk(2, 1)!!.heights, game.runtime.chunk(2, 1)!!.heights)
+        assertClose(t.runtime.chunk(2, 1).orFail().heights, game.runtime.chunk(2, 1).orFail().heights)
         assertEquals(t.stamps, game.stamps)
     }
 }
