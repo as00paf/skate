@@ -1,7 +1,7 @@
 id: SMP-64
 title: Racing 102h: new circuit and look (Quaternius assets)
 status: todo
-priority: P2
+priority: P3
 assignee: 
 deps: SMP-63, GPL-122, PHY-93, GPL-123, AUD-41, GPL-124
 note: 

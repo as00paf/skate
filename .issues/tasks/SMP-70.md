@@ -1,6 +1,6 @@
 id: SMP-70
 title: Showcase: a script changes a world text label
-status: doing
+status: done
 priority: P3
 assignee: skate-samples
 deps: SMP-60, SCR-68

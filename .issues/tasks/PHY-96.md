@@ -1,7 +1,7 @@
 id: PHY-96
 title: Car preset tyres grip from zero slip, so traction control and ABS work on it
 status: todo
-priority: P3
+priority: P2
 assignee: 
 deps: GPL-121
 note: 
