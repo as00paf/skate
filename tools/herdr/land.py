@@ -11,18 +11,23 @@ The merge itself is `git merge-tree` and `git commit-tree`: a conflict is found 
 
 One landing (in the background, its output in runs/<id>/log):
   1. waits for the landing lock; clears what a crashed landing left; refuses when the stop is set
-  2. takes local master over when it moved (tracker commits, or a merged batch); fast-forward when possible
-  3. merges the commit; refuses a conflict, except in GENERATED docs, which it regenerates with their tests
-  4. build.sh compile (every main and test class) when code changed, android and the online service when it reaches them
-  5. build.sh check --no-fix: the guards, lint of the changed modules, and the test classes the change affects
-     (affected_tests), at most MAX_TESTS of them. No GPU test, never the full suite: CI runs those once per batch
-  6. moves landing, unless the stop was set meanwhile
+  2. takes the landings that wait too into its group: they share one check and one move of landing (TLG-187)
+  3. takes local master over when it moved (tracker commits, or a merged batch); fast-forward when possible
+  4. merges the commits, one merge commit each; refuses a conflict, except in GENERATED docs, which their tests rewrite.
+     A commit that a later one of the group contains gets no merge of its own
+  5. build.sh land, one job: compiles every main and test class, runs the guards and the test classes the change affects
+     (affected_tests), at most MAX_TESTS files per commit, without the slowest (times.json). Only a change to them adds a compile of :android or of the
+     online service
+  6. moves landing, unless the stop was set meanwhile. When a shared check is red, each commit is checked again alone,
+     so a red one is named and the others land
+Left to the batch's CI: GPU tests, the full suite, lint (each agent's build.sh check ran it on the same files) and the
+:android compile after an engine change.
 
 The tools that run are landing's own (tools/herdr of its tip, copied to the state folder), whatever version the agent's
 worktree holds.
 
 State: ~/.skate-landing/<repo>-<hash>/ (SKATE_LANDING_HOME replaces ~/.skate-landing): lock (flock: the kernel frees it
-when its holder dies), current.json (the landing in progress), stop.json, runs/<id>/ (kept a week), tools/<tree>/.
+when its holder dies), times.json (the seconds each test class took last), current.json (the landing in progress), stop.json, runs/<id>/ (kept a week), tools/<tree>/.
 """
 from __future__ import annotations
 
@@ -63,9 +68,11 @@ BRANCH, MASTER = "landing", "master"
 REF = f"refs/heads/{BRANCH}"
 SELF_ENV = "SKATE_LAND_TOOLS"  # set once landing's own copy of the tools runs
 KEEP_S = 7 * 24 * 3600
-MAX_TESTS = 40   # test files per landing: the rest is CI's, and Windows caps the length of Gradle's command line
+MAX_TESTS = 40   # test files per commit (twice that for a shared check): the rest is CI's
+TESTS_CHARS = 5500  # of all class names together: Windows caps a command line at 8191
+SLOW_S = 30      # a test class that took longer last time runs only when it changed or is <changed name>Test
 COMMON_NAME = 8  # a name more test classes than this mention says nothing: only the tests named after it count
-TRACKER = (".issues/", "docs/backlog-archive.md")  # no build or guard reads these
+TRACKER = (".issues/", "docs/backlog-archive.md")  # train.py: no build or guard reads these
 TASK_ID = re.compile(r"\b[A-Z][A-Z0-9]*-\d+[a-z]?\b")
 
 # Docs a test rewrites when they are stale: {path or folder/: (that test class, whether the whole file is generated)}
@@ -76,7 +83,7 @@ GENERATED = {
     "docs/scripting-api.md": ("com.pafoid.skate.engine.scripting.ScriptingApiDocTest", False),
 }
 CODE = re.compile(r"\.(?:kt|kts|java|gradle)$|^gradle/|^gradle\.properties$|^buildSrc/")
-ANDROID_READS = re.compile(r"^android/|^engine-runtime/src/main/.*\.(?:kt|java)$|\.gradle(?:\.kts)?$|^gradle/|^gradle\.properties$")
+ANDROID_READS = re.compile(r"^android/|\.gradle(?:\.kts)?$|^gradle/|^gradle\.properties$")
 ONLINE = "services/online/"
 RESOURCE = re.compile(r"^assets/|/src/\w+/resources/|^src/\w+/resources/")
 MODIFIERS = r"(?:(?:public|internal|open|abstract|final|sealed|data|enum|value|inline|annotation|expect|actual|suspend|" \
@@ -160,6 +167,10 @@ class Repo:
             raise Refused(EXIT_INFRA, f"{path} exists and is not a worktree of this repository: nothing was changed there")
         gitdir = Path(self.git("rev-parse", "--absolute-git-dir", at=path).strip())
         (gitdir / "index.lock").unlink(missing_ok=True)  # of a git command that was killed: the landing lock is ours
+        left = subprocess.run(["bash", builder.GIT, "status", "--porcelain"], cwd=path, capture_output=True, text=True)
+        if left.returncode == 0 and not left.stdout:  # as nearly always; the two commands below take a minute on /mnt/c
+            self.git("checkout", "-q", "-f", "--detach", commit, at=path, lock=lock)
+            return
         self.git("reset", "-q", "--hard", commit, at=path, lock=lock)
         self.git("clean", "-fdq", at=path, lock=lock)
 
@@ -245,10 +256,11 @@ def test_classes(repo: Repo, path: str) -> list[str]:
     return [f"{package.group(1)}.{c}" if package else c for c in TEST_CLASS.findall(text)]
 
 
-def affected_tests(repo: Repo, changed: list[str]) -> tuple[list[str], int]:
+def affected_tests(repo: Repo, changed: list[str], limit: int = MAX_TESTS) -> tuple[list[str], int]:
     """(the test classes to run for [changed] on the landing worktree's tree, how many more files of them were left out).
     In this order: the tests of changed generated docs, changed test classes, tests named after a changed file or a type
-    it declares, tests that mention a name a changed file declares (rare names only) or a changed resource's file name."""
+    it declares, tests that mention a name a changed file declares (rare names only) or a changed resource's file name;
+    a slow one, which starts whole editors, only when it changed itself or is <changed name>Test."""
     picked = list(dict.fromkeys(GENERATED[g][0] for g in map(generated_by, changed) if g))
     code = [p for p in changed if p.endswith((".kt", ".java")) and (repo.worktree / p).is_file()]
     files = sorted({p.rsplit("/", 1)[-1] for p in changed if RESOURCE.search(p)})
@@ -275,23 +287,59 @@ def affected_tests(repo: Repo, changed: list[str]) -> tuple[list[str], int]:
         cls = path.rsplit("/", 1)[-1].rsplit(".", 1)[0]
         return any(re.fullmatch(re.escape(s) + r"(?:[A-Z]\w*)?Tests?", cls) for s in stems)
     order = [p for p in changed if p in tests] + sorted(p for p in tests if named(p))
+    sure = {p for p in order if p in changed or re.sub(r"Tests?$", "", p.rsplit("/", 1)[-1].rsplit(".", 1)[0]) in stems}
     for paths in sorted((v for v in mentions.values() if len(v) <= COMMON_NAME), key=lambda v: (len(v), sorted(v))):
         order += sorted(paths)
     order = list(dict.fromkeys(order))
-    for path in order[:MAX_TESTS]:
-        picked += [c for c in test_classes(repo, path) if c not in picked]
-    return picked, len(order[MAX_TESTS:])
+    times = read_json(repo.state / "times.json")
+    ran = 0
+    for path in order:
+        classes = test_classes(repo, path)
+        if ran < limit and sum(map(len, picked)) < TESTS_CHARS and (path in sure or sum(times.get(c, 0) for c in classes) <= SLOW_S):
+            picked += [c for c in classes if c not in picked]
+            ran += 1
+    return picked, len(order) - ran
+
+
+def keep_times(repo: Repo, since: float) -> None:
+    """Notes how long each test class took that ran after [since], a nested class with its outer one."""
+    took: dict[str, float] = {}
+    for project, _ in builder.TEST_PROJECTS + builder.PATTERN_PROJECTS:
+        for path in (repo.worktree / project.strip(":").replace(":", "/") / "build/test-results/test").glob("*.xml"):
+            with contextlib.suppress(OSError):
+                if path.stat().st_mtime >= since:
+                    with open(path, encoding="utf-8", errors="replace") as f:
+                        m = re.search(r'<testsuite name="([\w.]+)[^"]*".*? time="([\d.]+)"', f.read(2000))
+                    if m:
+                        took[m.group(1)] = took.get(m.group(1), 0) + float(m.group(2))
+    if took:
+        write_json(repo.state / "times.json", {**read_json(repo.state / "times.json"), **took})
 
 
 # --------------------------------------------------------------------------------------------------- one landing
 
 class Landing:
-    def __init__(self, repo: Repo, run: dict, lock: int):
-        self.repo, self.run, self.lock = repo, run, lock
+    """The landings [runs] that share a check; the first one's process does the work and answers for all of them."""
+    def __init__(self, repo: Repo, runs: list[dict], lock: int):
+        self.repo, self.runs, self.lock = repo, runs, lock
 
-    def current(self, **more) -> None:
-        self.run.update(more)
-        write_json(self.repo.state / "current.json", self.run)
+    def say(self, text: str) -> None:
+        """Adds [text] to the log of each run, which its agent reads."""
+        for run in self.runs:
+            with open(self.repo.state / "runs" / run["id"] / "log", "a", encoding="utf-8", errors="replace") as log:
+                log.write(text + "\n")
+
+    def answer(self, runs: list[dict], code: int, text: str) -> None:
+        """Ends [runs] with this result."""
+        Landing(self.repo, runs, self.lock).say(text)
+        for run in runs:
+            write_json(self.repo.state / "runs" / run["id"] / "result.json", {"exit": code, "text": text, "at": time.time()})
+
+    def refuse(self, runs: list[dict], e: Refused) -> None:
+        self.answer(runs, e.code, f"NOT LANDED, {BRANCH} is unchanged: {e}")
+
+    def current(self, job: str = "") -> None:
+        write_json(self.repo.state / "current.json", {"id": self.runs[0]["id"], "ids": [r["id"] for r in self.runs], "job": job})
 
     def recover(self) -> None:
         """Ends what a landing that died before its end left running. Its merge was never on landing, or is there whole."""
@@ -299,7 +347,7 @@ class Landing:
         if not path.exists():
             return
         old = read_json(path)
-        print(f"recovering: landing {old.get('id', '?')} ended halfway; {BRANCH} is whole at {self.repo.tip()[:9]}")
+        self.say(f"recovering: landing {old.get('id', '?')} ended halfway; {BRANCH} is whole at {self.repo.tip()[:9]}")
         if old.get("job"):
             self.client("cancel", old["job"])
             self.client("wait", old["job"], "--wait-max", "120")
@@ -316,25 +364,27 @@ class Landing:
         for line in proc.stdout:
             if line.startswith("DONE line:"):
                 continue  # for an agent's own check
-            print("  " + line, end="", flush=True)
+            self.say("  " + line.rstrip("\n"))
             m = re.match(r"job (\S+) submitted$", line.strip())
             if m:
                 job = m.group(1)
-                self.current(job=job)
+                self.current(job)
         return proc.wait(), job
 
     def build(self, *args: str) -> int:
-        print(f"== build.sh {' '.join(args)}", flush=True)
+        self.say(f"== build.sh {' '.join(args)}")
         began = time.monotonic()
         code, job = self.client(*args)
         while code == EXIT_RUNNING and job:
             code, _ = self.client("wait", job)
-        self.current(job="")
-        print(f"   {time.monotonic() - began:.0f} s", flush=True)
+        self.current()
+        self.say(f"   {time.monotonic() - began:.0f} s")
         return code
 
     def must_pass(self, what: str, *args: str) -> None:
-        code = self.build(*args)
+        self.passed(what, self.build(*args))
+
+    def passed(self, what: str, code: int) -> None:
         if code == EXIT_RED:
             raise Refused(EXIT_RED, f"{what} failed on your commit merged with {BRANCH} (above). To see it in your own "
                                     f"worktree: git merge {BRANCH}. Fix it on your branch, commit, land the new commit")
@@ -352,9 +402,7 @@ class Landing:
         real = [p for p in conflicts if not (generated_by(p) and GENERATED[generated_by(p)][1])]
         if real:
             return "", set(), real
-        base = [undo] if undo else repo.git("merge-base", ours, theirs, ok=(0, 1)).split()
-        sides = [{generated_by(p) for p in repo.changed(base[0], side)} if base else set() for side in (ours, theirs)]
-        stale = {g for g in sides[0] & sides[1] if g} | {generated_by(p) for p in conflicts}
+        stale = {generated_by(p) for p in conflicts}
         if conflicts:
             tree = self.take(tree, theirs, sorted({generated_by(p) for p in conflicts}))
         parents = [ours] if undo else [ours, theirs]
@@ -372,83 +420,132 @@ class Landing:
             return self.repo.git("write-tree", env=env).strip()
 
     def regenerate(self, commit: str, docs: set[str]) -> str:
-        """Runs the tests that rewrite [docs]; the commit with what they wrote, or [commit] when nothing was stale."""
+        """Runs the tests that rewrite [docs]; the commit with what they wrote."""
         names = sorted(docs)
-        print(f"regenerating {', '.join(names)}: both sides changed them")
+        self.say(f"regenerating {', '.join(names)}: both sides changed them")
         code = self.build("test", *(a for g in names for a in ("--tests", GENERATED[g][0])))
-        wt, git = self.repo.worktree, self.repo.git
-        present = [g for g in names if (wt / g).exists() or git("ls-files", "--", g, at=wt)]
-        git("add", "-A", "--", *present, at=wt, lock=self.lock)
-        rewritten = git("diff", "--cached", "--name-only", at=wt).split()
-        if code == EXIT_RED and rewritten:
-            print(f"  regenerated: {', '.join(rewritten)} (the failures above only say they were stale; the check runs "
-                  "these tests again)")
-        elif code == EXIT_RED:
+        new = self.with_rewritten(commit, names)
+        if code == EXIT_RED and new == commit:
             raise Refused(EXIT_RED, f"the tests of the generated docs failed on your commit merged with {BRANCH} (above)")
-        elif code != EXIT_OK:
+        if code not in (EXIT_OK, EXIT_RED):
             raise Refused(code if code in (EXIT_DOWN, EXIT_INFRA) else EXIT_INFRA, f"build.sh test ended with exit {code}")
+        return new
+
+    def with_rewritten(self, commit: str, docs) -> str:
+        """[commit] with what the tests wrote to the generated [docs] in the landing worktree, or [commit] itself."""
+        wt, git = self.repo.worktree, self.repo.git
+        present = [g for g in docs if git("ls-files", "--", g, at=wt)]
+        if present:
+            git("add", "-A", "--", *present, at=wt, lock=self.lock)
+        rewritten = git("diff", "--cached", "--name-only", at=wt).split()
         if not rewritten:
             return commit
+        self.say(f"  regenerated: {', '.join(rewritten)} (their failures above only say they were stale; they are checked again)")
         parents = git("rev-parse", f"{commit}^@").split()
         new = git("commit-tree", git("write-tree", at=wt).strip(), *(a for p in parents for a in ("-p", p)), "-F", "-",
                   stdin=git("log", "-1", "--format=%B", commit)).strip()
         git("reset", "-q", "--soft", new, at=wt, lock=self.lock)
         return new
 
-    def message(self, tip: str) -> str:
-        """The merge message; `status` reads its trailers."""
-        sha, branch = self.run["sha"], self.run["branch"]
-        log = self.repo.git("log", "--reverse", "--no-merges", "--format=%s", sha, f"^{tip}",
-                            *([f"^{MASTER}"] if self.repo.commit(MASTER) else [])).splitlines()
+    def message(self, tip: str, run: dict) -> str:
+        """The merge message; `status` reads its trailers. A commit whose patch [tip] holds under another hash is not
+        listed, nor its task: that work landed before."""
+        sha, branch = run["sha"], run["branch"]
+        new = set(self.repo.git("rev-list", sha, f"^{tip}", *([f"^{MASTER}"] if self.repo.commit(MASTER) else [])).split())
+        log = [line.split(" ", 1) for line in self.repo.git("log", "--reverse", "--no-merges", "--cherry-pick", "--right-only",
+                                                            "--format=%H %s", f"{tip}...{sha}").splitlines()]
+        log = [subject for commit, subject in log if commit in new]
         tasks = list(dict.fromkeys(t for s in log for t in TASK_ID.findall(s.split(":", 1)[0]) if ":" in s))
-        print(f"landing {sha[:9]} of {branch}: {', '.join(tasks) or 'no task ID in the commit subjects'}")
-        for subject in log:
-            print(f"  {subject}")
+        self.say("\n".join([f"landing {sha[:9]} of {branch}: {', '.join(tasks) or 'no task ID in the commit subjects'}",
+                            *(f"  {subject}" for subject in log)]))
         return "\n".join([f"Land {', '.join(tasks) or sha[:9]} from {branch}", "", *(f"- {s}" for s in log), "",
                           f"Landed-From: {branch}", f"Landed-Commit: {sha}", *(f"Landed-Task: {t}" for t in tasks)]) + "\n"
 
-    def land(self) -> str:
-        """Lands the commit (or takes master over, or reverts a landing) and says what landing holds now. Raises Refused
-        otherwise, with landing unchanged."""
-        repo, sha, fix = self.repo, self.run["sha"], self.run["fix"]
-        if stopped(repo, fix):
-            raise Refused(EXIT_STOPPED, stopped(repo))
-        self.recover()
-        self.current(started=time.time())
-        tip = repo.tip()
-        if not tip:
-            raise Refused(EXIT_USAGE, f"there is no branch {BRANCH}")
-        kind = self.run["kind"]
-        if kind != "revert" and repo.contains(tip, sha):
-            return f"{sha[:9]} is already on {BRANCH} ({tip[:9]})"
-        merged, stale = {"work": self.merge_work, "master": self.merge_master, "revert": self.merge_revert}[kind](tip, sha)
-        changed = repo.changed(tip, merged)
-        if kind == "master" and all(p.startswith(TRACKER) for p in changed):
-            print(f"{len(changed)} path(s) changed, all of the task tracker: nothing to check")
-        else:
-            merged = self.check(tip, merged, stale)
-        if stopped(repo, fix):
-            raise Refused(EXIT_STOPPED, f"{stopped(repo)} (set while your green landing ran; land the same commit again later)")
-        if REF in repo.worktrees().values():
-            raise Refused(EXIT_INFRA, f"the branch {BRANCH} was checked out in a worktree meanwhile: it must be checked out nowhere")
-        repo.git("update-ref", "-m", f"land: {kind} {sha[:9]} from {self.run['branch']}", REF, merged, tip, lock=self.lock)
-        return f"{sha[:9]} is {'off' if kind == 'revert' else 'on'} {BRANCH} ({merged[:9]})"
+    def land(self) -> None:
+        """Lands the runs behind one check and answers each. One that conflicts with another of them gets no answer yet:
+        it stays for the next round. When the check is red, the commits are checked again in smaller groups."""
+        repo, asked, lead = self.repo, self.runs, self.runs[0]
+        self.current()
+        try:
+            if stopped(repo, lead["fix"]):
+                raise Refused(EXIT_STOPPED, stopped(repo))
+            tip = repo.tip()
+            if not tip:
+                raise Refused(EXIT_USAGE, f"there is no branch {BRANCH}")
+            if len(asked) > 1:
+                self.say(f"{len(asked)} landings share one check: {', '.join(f'{r['sha'][:9]} of {r['branch']}' for r in asked)}")
+            merged, stale = self.merge_all(tip)
+            if merged != tip:
+                merged = self.check(tip, merged, stale)
+                if stopped(repo, lead["fix"]):
+                    raise Refused(EXIT_STOPPED, f"{stopped(repo)} (set while your green landing ran; land the same commit again later)")
+                if REF in repo.worktrees().values():
+                    raise Refused(EXIT_INFRA, f"the branch {BRANCH} was checked out in a worktree meanwhile: it must be checked out nowhere")
+                what = ", ".join(f"{r['sha'][:9]} from {r['branch']}" for r in self.runs)
+                repo.git("update-ref", "-m", f"land: {lead['kind']} {what}", REF, merged, tip, lock=self.lock)
+            for run in self.runs:
+                self.answer([run], EXIT_OK, f"LANDED: {run['sha'][:9]} is {'off' if run['kind'] == 'revert' else 'on'} {BRANCH} ({merged[:9]})")
+        except Refused as e:
+            if e.code != EXIT_RED or len(self.runs) < 2:
+                self.refuse(self.runs, e)
+                return
+            for group in self.smaller():
+                Landing(repo, group, self.lock).land()
 
-    def merge_work(self, tip: str, sha: str) -> tuple[str, set[str]]:
+    def contained(self, run: dict) -> list[dict]:
+        """The other runs whose commit [run]'s commit contains."""
+        return [r for r in self.runs if r["sha"] != run["sha"] and self.repo.contains(run["sha"], r["sha"])]
+
+    def smaller(self) -> list[list[dict]]:
+        """The groups to check after a red shared check: each commit that no other one contains, with those it contains.
+        When that is one group, the commits below the last one come first, on their own."""
+        inside = {r["id"] for run in self.runs for r in self.contained(run)}
+        tops = {r["sha"]: r for r in self.runs if r["id"] not in inside}
+        groups = [[r for r in self.runs if r["sha"] == sha or r in self.contained(top)] for sha, top in tops.items()]
+        if len(groups) == 1:
+            groups = [g for g in ([r for r in self.runs if r["id"] in inside], [r for r in self.runs if r["id"] not in inside]) if g]
+        if len(groups) == 1:  # one commit, asked for twice
+            groups = [[r] for r in self.runs]
+        self.say(f"the shared check is red: {len(groups)} checks follow, one commit's work each")
+        return groups
+
+    def merge_all(self, tip: str) -> tuple[str, set[str]]:
+        """(the merge of every run on [tip], the generated docs to regenerate). [runs] keeps those that are in it."""
+        inside = {r["id"]: sum(r in self.contained(o) for o in self.runs) for r in self.runs}
+        merged, docs, kept = tip, set(), []
+        for run in sorted(self.runs, key=lambda r: inside[r["id"]]):  # a commit that contains another one goes first
+            kind = run["kind"]
+            if kind == "revert" or not self.repo.contains(merged, run["sha"]):
+                try:
+                    merged, stale = {"work": self.merge_work, "master": self.merge_master, "revert": self.merge_revert}[kind](merged, run)
+                except Refused as e:
+                    if e.code != EXIT_RED:
+                        raise
+                    if merged == tip:
+                        self.refuse([run], e)
+                    else:
+                        self.say(f"{run['sha'][:9]} of {run['branch']} conflicts with a commit of this group: it goes next, on its own")
+                    continue
+                docs |= stale
+            kept.append(run)
+        self.runs = kept
+        return merged, docs
+
+    def merge_work(self, tip: str, run: dict) -> tuple[str, set[str]]:
         """(the merge of an agent's commit into [tip], on top of what master has; the generated docs to regenerate)"""
-        repo, ours = self.repo, tip
+        repo, sha, ours = self.repo, run["sha"], tip
         master = repo.commit(MASTER)
         if master and not repo.contains(tip, master) and not repo.contains(sha, master):
-            ours, _ = self.merge_master(tip, master)
-        merged, stale, conflicts = self.merge(ours, sha, self.message(tip))
+            ours, _ = self.merge_master(tip, {"sha": master})
+        merged, stale, conflicts = self.merge(ours, sha, self.message(ours, run))
         if conflicts:
             raise Refused(EXIT_RED, "conflict with work that landed before yours, in:\n" + "\n".join(f"  {p}" for p in conflicts)
                           + f"\nIn your worktree: git merge {BRANCH}, resolve, run build.sh check, commit, land the new commit")
         return merged, stale
 
-    def merge_master(self, tip: str, master: str) -> tuple[str, set[str]]:
-        repo = self.repo
-        print(f"taking {MASTER} over ({master[:9]})")
+    def merge_master(self, tip: str, run: dict) -> tuple[str, set[str]]:
+        repo, master = self.repo, run["sha"]
+        self.say(f"taking {MASTER} over ({master[:9]})")
         if repo.contains(master, tip):
             return master, set()
         merged, stale, conflicts = self.merge(tip, master, f"Merge {MASTER} into {BRANCH}\n")
@@ -458,8 +555,8 @@ class Landing:
                                       "resolves, and lands that")
         return merged, stale
 
-    def merge_revert(self, tip: str, landing: str) -> tuple[str, set[str]]:
-        repo = self.repo
+    def merge_revert(self, tip: str, run: dict) -> tuple[str, set[str]]:
+        repo, landing = self.repo, run["sha"]
         subject = repo.git("log", "-1", "--format=%s", landing).strip()
         merged, stale, conflicts = self.merge(tip, f"{landing}^1", f'Revert "{subject}"\n\nThis reverts commit {landing}.\n\n'
                                               f"Reverted-Landing: {landing}\n", undo=landing)
@@ -471,25 +568,45 @@ class Landing:
     def check(self, tip: str, merged: str, stale: set[str]) -> str:
         """Checks [merged] in the landing worktree; the commit to land, which holds the regenerated docs too."""
         repo = self.repo
-        repo.ready_worktree(merged, self.lock)
         changed = repo.changed(tip, merged)
-        if any(CODE.search(p) for p in changed):
-            self.must_pass("the compile", "compile")
+        if not stale and all(builder.guards_skippable(p) and not generated_by(p) for p in changed):
+            self.say(f"{len(changed)} path(s) changed, all documents or the task tracker: nothing to check")
+            return merged
+        repo.ready_worktree(merged, self.lock)
+        if stale:
+            merged = self.regenerate(merged, stale)
+        for again in (False, True):
+            changed = repo.changed(tip, merged)
+            tests, more = affected_tests(repo, changed, MAX_TESTS * min(2, len(self.runs)))
+            self.say(f"{len(changed)} path(s) changed, {len(tests)} affected test class(es)" + (f"; {more} more test file(s) left to CI" if more else ""))
+            command = ("land", *(a for t in tests for a in ("--tests", t)))
+            if again:
+                self.must_pass("the check", *command)
+                break
+            began = time.time()
+            code = self.build(*command)
+            keep_times(repo, began)
+            fresh = self.with_rewritten(merged, GENERATED) if code == EXIT_RED else merged
+            if fresh == merged:
+                self.passed("the check", code)
+                break
+            merged = fresh
         if any(p.startswith(ONLINE) and CODE.search(p) for p in changed):
             self.must_pass("the online service's compile", "compile", "--module", "services:online")
         if (repo.worktree / "android").is_dir() and any(ANDROID_READS.search(p) for p in changed):
             self.must_pass("the android compile", "android", "compile")
-        if stale:
-            merged = self.regenerate(merged, stale)
-            changed = repo.changed(tip, merged)
-        tests, more = affected_tests(repo, changed)
-        print(f"{len(changed)} path(s) changed, {len(tests)} affected test class(es)" + (f"; {more} more test file(s) left to CI" if more else ""))
-        self.must_pass("the check", "check", "--no-fix", *(a for t in tests for a in ("--tests", t)))
         return merged
 
 
+def waiting(repo: Repo, lead: dict) -> list[dict]:
+    """The landings of agents' work that wait for the lock and can share [lead]'s check, oldest first."""
+    folders = [f for f in (repo.state / "runs").glob("*") if f.name != lead["id"] and not (f / "result.json").exists() and alive(f)]
+    runs = [r for r in (read_json(f / "run.json") for f in folders) if r]
+    return sorted((r for r in runs if r["kind"] == lead["kind"] == "work" and r["fix"] == lead["fix"]), key=lambda r: r["at"])
+
+
 def run_landing(repo: Repo, run_id: str) -> int:
-    """The background process of one landing."""
+    """The background process of one landing. While it waits for the lock, the landing before it may land it too."""
     sys.stdout.reconfigure(line_buffering=True)
     folder = repo.state / "runs" / run_id
     run = read_json(folder / "run.json")
@@ -499,17 +616,20 @@ def run_landing(repo: Repo, run_id: str) -> int:
         except BlockingIOError:
             print(f"waiting for landing {read_json(repo.state / 'current.json').get('id', '')} to end", flush=True)
             fcntl.flock(lock, fcntl.LOCK_EX)
+        group = [run]
         try:
-            code, text = EXIT_OK, "LANDED: " + Landing(repo, run, lock.fileno()).land()
-        except Refused as e:
-            code, text = e.code, f"NOT LANDED, {BRANCH} is unchanged: {e}"
-        except Exception as e:  # noqa: BLE001  the caller must get an answer
-            code, text = EXIT_INFRA, f"NOT LANDED, {BRANCH} is unchanged: land.sh failed: {type(e).__name__}: {e}"
-        print(text, flush=True)
-        write_json(folder / "result.json", {"exit": code, "text": text, "at": time.time()})
-        if read_json(repo.state / "current.json").get("id") == run_id:
+            if not (folder / "result.json").exists():
+                Landing(repo, group, lock.fileno()).recover()
+            while not (folder / "result.json").exists():
+                group = [run, *waiting(repo, run)]
+                Landing(repo, group, lock.fileno()).land()
+        except Exception as e:  # noqa: BLE001  the callers must get an answer
+            left = [r for r in group if not (repo.state / "runs" / r["id"] / "result.json").exists()]
+            Landing(repo, left, lock.fileno()).refuse(left, Refused(
+                getattr(e, "code", EXIT_INFRA), str(e) if isinstance(e, Refused) else f"land.sh failed: {type(e).__name__}: {e}"))
+        if read_json(repo.state / "current.json").get("id"):
             (repo.state / "current.json").unlink(missing_ok=True)
-    return code
+    return read_json(folder / "result.json").get("exit", EXIT_INFRA)
 
 
 # --------------------------------------------------------------------------------------------------- commands
@@ -615,7 +735,7 @@ def launch(repo: Repo, kind: str, sha: str, branch: str, fix: bool, wait_max: fl
     run_id = f"{time.strftime('%m%d-%H%M%S')}-{branch.rsplit('/', 1)[-1]}-{secrets.token_hex(2)}"
     folder = repo.state / "runs" / run_id
     write_json(folder / "run.json", {"id": run_id, "kind": kind, "sha": sha, "branch": branch, "fix": fix, "at": time.time()})
-    with open(folder / "alive", "w") as held, open(folder / "log", "w") as log:
+    with open(folder / "alive", "w") as held, open(folder / "log", "a") as log:
         fcntl.flock(held, fcntl.LOCK_EX)
         subprocess.Popen([sys.executable, "-B", str(Path(__file__).resolve()), "run", run_id], cwd=repo.main,
                          stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True, pass_fds=(held.fileno(),))
@@ -656,8 +776,8 @@ def status(repo: Repo, as_json: bool) -> int:
     tip = repo.tip()
     runs = [read_json(f / "run.json") for f in sorted((repo.state / "runs").glob("*"))
             if not (f / "result.json").exists() and alive(f)]
-    current = read_json(repo.state / "current.json").get("id")
-    running = [{**{k: r[k] for k in ("id", "sha", "branch", "at")}, "state": "landing" if r["id"] == current else "waiting"}
+    current = read_json(repo.state / "current.json").get("ids", [])
+    running = [{**{k: r[k] for k in ("id", "sha", "branch", "at")}, "state": "landing" if r["id"] in current else "waiting"}
                for r in runs if r]
     stop = {"reason": "", **read_json(repo.state / "stop.json")} if stopped(repo) else None
     works = landed(repo) if tip else []

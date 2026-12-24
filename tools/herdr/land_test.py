@@ -13,25 +13,26 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 
-# Logs "<verb and options>" and the commit it runs on. A Kotlin file holding BROKEN fails the check; while <fake>/hold
-# exists a compile stays "running"; <fake>/exit is the exit code of the next call. The doc tests rewrite docs/cli.md.
+# Logs "<verb and options>" and the commit it runs on. A Kotlin file holding BROKEN fails the job; while <fake>/hold
+# exists the landing job stays "running"; <fake>/exit is the exit code of the next call. The doc tests rewrite docs/cli.md.
 FAKE_BUILD = textwrap.dedent(r'''
     #!/usr/bin/env bash
-    echo "$(git rev-parse HEAD) $*" >> "$FAKE/calls"
+    [[ "$1" == docs ]] || echo "$(git rev-parse HEAD) $*" >> "$FAKE/calls"
     if [[ -f "$FAKE/exit" ]]; then code=$(<"$FAKE/exit"); rm "$FAKE/exit"; exit "$code"; fi
     case "$1" in
-      compile)
+      land)
         mkdir "$FAKE/busy" || { echo "two builds at once" >> "$FAKE/overlap"; exit 1; }
         echo "job J1 submitted"
         while [[ -f "$FAKE/hold" ]]; do sleep 0.05; done
-        rmdir "$FAKE/busy" ;;
+        rmdir "$FAKE/busy"
+        mkdir -p build/test-results/test
+        for t in ${TOOK:-}; do echo "<testsuite name=\"a.$t\" tests=\"1\" time=\"31.5\">" > "build/test-results/test/$t.xml"; done
+        if grep -rq BROKEN src; then echo "FAILED a.FooTest > works(): BROKEN"; exit 1; fi
+        if [[ "$*" == *CliDocsTest* ]]; then "$0" docs; fi ;;
       cancel) rm -f "$FAKE/hold" ;;
-      test)
+      test | docs)
         cat ops/*.txt > new.tmp
         if cmp -s new.tmp docs/cli.md; then rm new.tmp; else mv new.tmp docs/cli.md; echo "FAILED CliDocsTest: stale"; exit 1; fi ;;
-      check)
-        if grep -rq BROKEN src; then echo "FAILED a.FooTest > works(): BROKEN"; exit 1; fi
-        echo "DONE line: (check: J2)" ;;
     esac
 ''').lstrip()
 
@@ -120,12 +121,11 @@ class LandTest(Scratch):
         r = self.land(self.render, done[:10])
         self.assertEqual(0, r.returncode, r.stdout + r.stderr)
         self.assertIn(f"LANDED: {done[:9]} is on landing", r.stdout)
-        self.assertNotIn("DONE line", r.stdout)
         self.assertEqual([old, done], self.git(self.main, "rev-parse", "landing^@").split())
         self.assertEqual(before, [(self.git(t, "status", "--porcelain"), self.git(t, "rev-parse", "HEAD"))
                                   for t in (self.main, self.render, self.audio)])
         # Everything ran on the merge that is now landing; only the tests of what changed
-        self.assertEqual([[self.tip(), "compile"], [self.tip(), "check --no-fix --tests a.FooTest"]], self.calls())
+        self.assertEqual([[self.tip(), "land --tests a.FooTest"]], self.calls())
         landed, = self.status()["landed"]
         self.assertEqual((["REN-1"], "agents/render", done, ["docs/testing/REN-1.md"], ["REN-1: a better Foo"]),
                          tuple(landed[k] for k in ("tasks", "branch", "sha", "testing", "subjects")))
@@ -158,13 +158,13 @@ class LandTest(Scratch):
         self.assertEqual(0, self.land(self.audio, other).returncode)
         self.assertNotIn("BROKEN", self.on_landing("src/main/kotlin/a/Foo.kt"))
 
-    def test_two_agents_at_once_land_one_after_the_other(self):
+    def test_two_agents_at_once_never_build_at_once(self):
         shas = [(self.render, self.commit(self.render, "REN-1: x", {"src/main/kotlin/a/Foo.kt": "class Foo // 1\n"})),
                 (self.audio, self.commit(self.audio, "AUD-1: y", {"src/main/kotlin/a/Bar.kt": "class Bar // 1\n"}))]
         self.hold()
         procs = [subprocess.Popen(self.command(at, sha), cwd=at, env=self.env, stdout=subprocess.PIPE, text=True)
                  for at, sha in shas]
-        self.until(lambda: self.calls() and sorted(r["state"] for r in self.status()["running"]) == ["landing", "waiting"])
+        self.until(lambda: self.calls() and len(self.status()["running"]) == 2)
         (self.fake / "hold").unlink()
         for p in procs:
             self.assertIn("LANDED: ", p.communicate(timeout=60)[0])
@@ -173,6 +173,83 @@ class LandTest(Scratch):
         self.assertEqual({"REN-1", "AUD-1"}, {t for w in self.status()["landed"] for t in w["tasks"]})
         self.assertEqual(("class Foo // 1", "class Bar // 1"),
                          (self.on_landing("src/main/kotlin/a/Foo.kt"), self.on_landing("src/main/kotlin/a/Bar.kt")))
+
+    def share(self, *landings):
+        """Lands [(worktree, commit)] at once while another landing holds the lock, so they wait together; their
+        (exit code, output)."""
+        self.hold()
+        first = self.commit(self.main, "x", {"tools/x.kt": "x\n"})
+        self.git(self.main, "branch", "-f", "agents/first", first)
+        self.git(self.main, "reset", "-q", "--keep", "HEAD~1")
+        procs = [subprocess.Popen(self.command(self.main, first), cwd=self.main, env=self.env, stdout=subprocess.DEVNULL)]
+        self.until(self.calls)
+        for n, (at, sha) in enumerate(landings, 2):
+            procs.append(subprocess.Popen(self.command(at, sha), cwd=at, env=self.env, stdout=subprocess.PIPE, text=True))
+            self.until(lambda: len(self.status()["running"]) == n)
+        (self.fake / "calls").unlink()
+        (self.fake / "hold").unlink()
+        self.assertEqual(0, procs[0].wait(timeout=60))
+        outs = [p.communicate(timeout=60)[0] for p in procs[1:]]
+        self.until(lambda: not self.status()["running"])
+        self.assertFalse((self.fake / "overlap").exists())
+        return [(p.returncode, out) for p, out in zip(procs[1:], outs)]
+
+    def test_waiting_landings_share_one_check(self):
+        foo = self.commit(self.render, "REN-1: x", {"src/main/kotlin/a/Foo.kt": "class Foo // 1\n"})
+        more = self.commit(self.render, "REN-2: x", {"src/main/kotlin/a/Foo.kt": "class Foo // 2\n"})
+        bar = self.commit(self.audio, "AUD-1: y", {"src/main/kotlin/a/Bar.kt": "class Bar // 1\n"})
+        results = self.share((self.render, foo), (self.audio, bar), (self.render, more))
+        for (code, out), sha in zip(results, (foo, bar, more)):
+            self.assertEqual(0, code, out)
+            self.assertIn(f"LANDED: {sha[:9]} is on landing", out)
+        self.assertEqual([[self.tip(), "land --tests a.BarTest --tests a.FooTest"]], self.calls())
+        # The commit that a later one contains has no merge of its own
+        self.assertEqual({("REN-1", "REN-2"), ("AUD-1",)}, {tuple(w["tasks"]) for w in self.status()["landed"][1:]})
+        self.assertEqual(3, len(self.status()["landed"]))
+
+    def test_a_red_shared_check_names_the_commit_at_fault_and_lands_the_others(self):
+        bad = self.commit(self.render, "REN-1: x", {"src/main/kotlin/a/Foo.kt": "class Foo // BROKEN\n"})
+        good = self.commit(self.audio, "AUD-1: y", {"src/main/kotlin/a/Bar.kt": "class Bar // 1\n"})
+        (red, why), (green, out) = self.share((self.render, bad), (self.audio, good))
+        self.assertEqual((1, 0), (red, green), why + out)
+        self.assertIn("FAILED a.FooTest > works()", why)
+        self.assertIn("NOT LANDED", why)
+        self.assertNotIn("NOT LANDED", out)
+        self.assertEqual(3, len(self.calls()))
+        self.assertEqual("class Bar // 1", self.on_landing("src/main/kotlin/a/Bar.kt"))
+        self.assertNotIn("BROKEN", self.on_landing("src/main/kotlin/a/Foo.kt"))
+
+    def test_a_commit_that_is_green_without_the_red_one_above_it_lands(self):
+        good = self.commit(self.render, "REN-1: x", {"src/main/kotlin/a/Bar.kt": "class Bar // 1\n"})
+        bad = self.commit(self.render, "REN-2: x", {"src/main/kotlin/a/Foo.kt": "class Foo // BROKEN\n"})
+        self.assertEqual([1, 0], [code for code, _ in self.share((self.render, bad), (self.render, good))])
+        self.assertEqual(["REN-1"], self.status()["landed"][-1]["tasks"])
+
+    def test_landings_that_conflict_with_each_other_do_not_share(self):
+        one = self.commit(self.render, "REN-1: x", {"src/main/kotlin/a/Foo.kt": "class Foo // BROKEN\n"})
+        two = self.commit(self.audio, "AUD-1: y", {"src/main/kotlin/a/Foo.kt": "class Foo // 2\n"})
+        # The first is red, so the second conflicts with nothing on landing
+        self.assertEqual([1, 0], [code for code, _ in self.share((self.render, one), (self.audio, two))])
+        self.assertEqual("class Foo // 2", self.on_landing("src/main/kotlin/a/Foo.kt"))
+
+    def test_a_task_whose_patch_landed_under_another_hash_is_not_counted_again(self):
+        old = self.commit(self.render, "REN-1: x", {"src/main/kotlin/a/Foo.kt": "class Foo // 1\n"})
+        self.commit(self.audio, "AUD-1: y", {"src/main/kotlin/a/Bar.kt": "class Bar // 1\n"})
+        self.git(self.audio, "cherry-pick", old)
+        self.assertEqual(0, self.land(self.audio, "HEAD").returncode)
+        new = self.commit(self.render, "REN-2: x", {"docs/testing/REN-2.md": "look\n"})
+        self.assertEqual(0, self.land(self.render, new).returncode)
+        self.assertEqual((["REN-2"], ["REN-2: x"]), tuple(self.status()["landed"][-1][k] for k in ("tasks", "subjects")))
+
+    def test_a_slow_test_that_only_mentions_the_change_runs_once(self):
+        self.commit(self.render, "REN-1: x", {".gitignore": "build/\n", "src/test/kotlin/a/AppTest.kt":
+                                              "package a\n\nclass AppTest {\n    @Test\n    fun works() = Foo()\n}\n"})
+        self.assertEqual(0, self.land(self.render, "HEAD").returncode)
+        self.env["TOOK"] = "AppTest FooTest"
+        for n in (1, 2):
+            self.commit(self.render, f"REN-2: {n}", {"src/main/kotlin/a/Foo.kt": f"package a\n\nclass Foo // {n}\n"})
+            self.assertEqual(0, self.land(self.render, "HEAD").returncode)
+        self.assertEqual(["land --tests a.FooTest --tests a.AppTest", "land --tests a.FooTest"], [c for _, c in self.calls()[-2:]])
 
     def test_the_stop_blocks_landings_but_not_the_fix(self):
         work = self.commit(self.render, "REN-1: x", {"src/main/kotlin/a/Foo.kt": "class Foo // 1\n"})
@@ -243,7 +320,7 @@ class LandTest(Scratch):
         self.assertEqual("class Bar // 1", self.on_landing("src/main/kotlin/a/Bar.kt"))
         revert = self.tip()
         self.assertEqual([revert, ""], [w["reverted"] for w in self.status()["landed"]])
-        self.assertEqual([revert, "check --no-fix --tests a.FooTest"], self.calls()[-1])
+        self.assertEqual([revert, "land --tests a.FooTest"], self.calls()[-1])
         r = self.land(self.render, first)
         self.assertEqual(2, r.returncode)
         self.assertIn(f"git revert {revert[:9]}", r.stdout)
@@ -262,7 +339,12 @@ class LandTest(Scratch):
         self.assertEqual(0, r.returncode, r.stdout)
         self.assertEqual("base\nrender\naudio", self.on_landing("docs/cli.md"))
         self.assertEqual([old, second], self.git(self.main, "rev-parse", "landing^@").split())
-        self.assertEqual([self.tip(), "check --no-fix --tests com.pafoid.skate.cli.CliDocsTest"], self.calls()[-1])
+        self.assertEqual("land --tests com.pafoid.skate.cli.CliDocsTest", self.calls()[-1][1])
+        # Stale without a conflict: the check finds it, and its own second run passes
+        third = self.commit(self.render, "REN-2: z", {"ops/d.txt": "more\n", "docs/cli.md": "new\nbase\nrender\n"})
+        r = self.land(self.render, third)
+        self.assertEqual(0, r.returncode, r.stdout)
+        self.assertEqual("base\nrender\naudio\nmore", self.on_landing("docs/cli.md"))
 
     def test_it_never_touches_a_worktree_that_is_not_its_own(self):
         work = self.commit(self.render, "REN-1: x", {"src/main/kotlin/a/Foo.kt": "class Foo // 1\n"})
