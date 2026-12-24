@@ -1,8 +1,8 @@
 id: SCR-83
 title: Scripts cannot change the clouds
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-scripting
 deps: REN-139
 note: 
 created: 2026-12-24
