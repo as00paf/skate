@@ -550,6 +550,27 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **REN-152** `P1` Far terrain: chunk uploads are queued again on every change, so some never arrive
   - Do: from VK-27: StreamingUploadQueue.contains compares by identity and TerrainRenderer.sync passes a new Upload object each time, so waiting chunks are queued again on every version change; in the far-terrain view 6 of 57 chunks were still not uploaded after 30 stable frames. Compare by chunk (and version), replace an outdated upload.
   - Done when: every chunk in view is uploaded within a bounded number of stable frames; one test for the queue.
+- [x] **REN-145** `P1` Built-in grass almost disappears in strong wind
+  - Do: from SMP-55: at wind speed 16 (Cycle wind, storm) the built-in grass in the Showcase's Nature area bends so far that it is almost invisible. Limit the bend so blades keep their length and stay visible.
+  - Done when: before and after pictures at wind 4 and 16, grass GPU tests green.
+- [x] **REN-147** `P2` FPS 105d: bullet-hole marks on the skid-mark renderer
+  - Do: docs/design/GPL-105.md (approved, read its Decisions first) slice 105d.
+  - Done when: 300 holes keep the newest 256 and all skids; GPU test green; under 0.2 ms at the cap.
+  - Lead: REN-146 (agents/render 0cf504e48) already has quads with an opacity per end, a budget per kind and an owner that takes its marks along. Left for this task: normal, texture cell and tint with a lit, textured shader.
+  - Deps: REN-146
+- [x] **REN-148** `P2` Spot-light shadows skip casters outside the light's cone
+  - Do: from SMP-67: every spot light redraws all shadow casters in its range whenever something moves, whatever its cone, so the Skate warehouse is limited to 5 lamps (mean frame 8.5 to 9-10 ms with vsync). Cull casters by the cone, and redraw a lamp's shadow only when something in its cone moved. GL, GL ES, Vulkan.
+  - Done when: a test counts the casters drawn per lamp; the frame time of the Skate MainScene with 5 and 8 lamps is measured before and after without vsync; shadow pictures unchanged.
+- [x] **REN-149** `P2` Lamps: skip lighting and shadow lookups where a lamp's cone gives no light
+  - Do: from REN-148: 5 warehouse lamps add 3.5 ms to a 7.7 ms frame at 1080p and only about 0.7 ms of it is shadow redraws; the rest is lighting floor and walls per pixel. Measure what the cost is first, then skip lighting and the shadow lookup outside a lamp's cone and range (early exit in the shader, or lamp lists per tile or per object). GL, GL ES, Vulkan.
+  - Done when: MainScene median with 5 and 8 lamps before and after without vsync; pictures unchanged on the three backends.
+  - Deps: REN-148
+- [x] **REN-150** `P1` GPU tests that use MainScene fail since it is a warehouse
+  - Do: from PHY-90: since SMP-67 (PR #282) MainScene is an indoor hall. CloudCompositeGpuTest (3 tests; the roof hides the sky), EditorGridGpuTest (the camera faces a wall), CustomMaterialShaderGpuTest and VulkanPresentGpuTest (cause not looked at) failed in job 20261223-193119-render-9957; none was run on plain master. Find the cause of each. Test-setup causes: use a small scene without the hall, or delete the test where the Showcase comparison covers it (VK-27 owns the Vulkan parity deletions). A real rendering defect gets fixed, not hidden.
+  - Done when: each of the four classes passes or is deleted with its reason in the commit message; the main-scene view of GlesShowcaseParityGpuTest passes with master's tolerance (3131cd336).
+- [x] **REN-151** `P2` Soft particles: smoke and fire fade near surfaces
+  - Do: from GPL-131: large explosion and smoke sprites are cut in a straight line where they cross a floor or wall. Fade a particle by its distance to the scene depth behind it, on GL, GL ES and Vulkan, on by default for soft presets and off where depth cannot be read.
+  - Done when: a before and after picture of an explosion on the floor shows no straight cut; the cost at 1080p is given.
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -1636,6 +1657,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: from PHY-94: rays, sweeps and overlaps that hit another character's ragdoll bone report no object, so a shot at an arm outside the capsule does no damage. Report the bone's owner (IPhysics3D.attachPart) as the hit object, and the bone where a caller can use it. An overlap reports a character once, not once per bone. Bullet, Jolt and Simple. Check the callers that treat a hit without an object as world geometry (AI sight, camera, ground checks).
   - Done when: on all three backends a ray at a bone outside the capsule reports its character; a pistol shot at an outstretched arm damages the enemy once; a blast overlap lists each character once; PHY-94's tests stay green.
   - Deps: PHY-94
+- [x] **PHY-90** `P1` A cloth component without a garment draws nothing
+  - Do: from SMP-55: a ClothComponent on its own simulates but no mesh is drawn, so the showcase flag had to be an item worn by its pole. Draw a mesh for a plain flag or banner made of a ClothComponent only (skate-render for the draw side if needed).
+  - Done when: adding a Cloth component to an empty object in the editor shows a cloth that moves in Play, with a test.
+  - From EDT-275: no renderer uses a plain ClothComponent; the editor overlay shows its particles, the inspector and help say it draws nothing: remove those notes when it does. Drawing is render work: give the task to skate-render.
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -2693,6 +2718,11 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: from GPL-120: an AI character with a moveSpeed stat moves at the boosted speed, but NavAgentSystem still plans avoidance with LocomotionComponent's own speed. Use the same factor (BuiltInStats.factor).
   - Done when: a test with two agents, one at moveSpeed 1.5, shows them avoiding each other; results without the stat are unchanged.
   - Deps: GPL-120
+- [x] **GPL-128** `P2` FPS 105e: impact marks and particles per surface
+  - Do: docs/design/GPL-105.md (approved, read its Decisions first) slice 105e.
+  - Done when: wood, metal and concrete each give their own preset and texture cell; none on characters.
+  - From REN-147: the hole call returns false for dynamic or kinematic owners, but a character without such a body is not recognised, so skip characters here. The first hole of a session loads its shader and texture in that frame: check for a hitch and preload if there is one.
+  - Deps: GPL-126, REN-147
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
