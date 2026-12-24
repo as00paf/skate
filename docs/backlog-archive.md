@@ -571,6 +571,22 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **REN-151** `P2` Soft particles: smoke and fire fade near surfaces
   - Do: from GPL-131: large explosion and smoke sprites are cut in a straight line where they cross a floor or wall. Fade a particle by its distance to the scene depth behind it, on GL, GL ES and Vulkan, on by default for soft presets and off where depth cannot be read.
   - Done when: a before and after picture of an explosion on the floor shows no straight cut; the cost at 1080p is given.
+- [x] **REN-137** `P2` Clouds C: CloudMarchPass (volumetric, Beer-Powder, HG)
+  - Do: docs/design/REN-125.md (agents/render 29637d745; approved by the lead 2026-12-21: flat 2D layer on Android, TEXTURE_3D in the RHI, v1 clouds in water SSR but not in the IBL probe) slice 125c.
+  - Done when: GPU tests green; first cost numbers in the result
+  - Paused 2026-12-23 for the human's priorities: WIP on branch wip/REN-137 (10ca25df7), GPU test not run yet. Resume after the sweeps.
+  - Deps: REN-136
+- [x] **REN-138** `P2` Clouds D: temporal reprojection and tier budgets
+  - Do: docs/design/REN-125.md (agents/render 29637d745; approved by the lead 2026-12-21: flat 2D layer on Android, TEXTURE_3D in the RHI, v1 clouds in water SSR but not in the IBL probe) slice 125d.
+  - Done when: MEDIUM/HIGH/ULTRA budgets measured and met
+  - Deps: REN-137
+- [x] **REN-139** `P2` Clouds E+F: cloud shadows, presets, transitions, wind and clock
+  - Do: docs/design/REN-125.md (agents/render 29637d745; approved by the lead 2026-12-21: flat 2D layer on Android, TEXTURE_3D in the RHI, v1 clouds in water SSR but not in the IBL probe) slice 125e+125f.
+  - Done when: cloud shadows on terrain and water; preset transition test green
+  - Deps: REN-136
+- [x] **REN-153** `P1` CLI and MCP captures can show missing or faint clouds in their first frames
+  - Do: Found in REN-138, older than it: captures (skate screenshot, the MCP capture tools, Renderer.capture) do not wait for the cloud noise textures to generate, and the clouds' one-second fade-in runs on real time. Wait for the noise, and draw captures without the fade, so a capture shows the scene as it settles. REN owns Renderer.capture and the clouds; if a CLI call site has to change, report NEEDS CLI.
+  - Done when: the first captured frame of a freshly opened scene with volumetric clouds matches a later one, covered by a test
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -1709,6 +1725,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: on RacingTemplate's FollowCameraComponent set maxTrail 0.5, speedFov 13, lookAhead 0.6; keep distance 8, pivot height 1.2, pitch 12, autoAlignDelay 0, autoAlignSharpness 4 (the values GPL-123 measured). Racing's pause menu has no Camera page, so its player cannot pick a field of view: register those options for Racing too.
   - Done when: a generated Racing project carries the values and one window run at speed looks right.
   - Deps: GPL-122, GPL-123
+- [x] **PHY-99** `P1` Convex hulls are padded by 4 cm, so boards and feet float above every ramp
+  - Do: from GPL-137 (agents/gameplay dc6d7d96b): the board's wheels and the skater's feet stand about 4 cm above every visible hull ramp. Suspected, not proven: BulletPhysics3D.hullShape leaves Bullet's default 0.04 m margin on HullCollisionShape. Measure first, on every backend, then remove the gap: a smaller margin, or a hull shrunk by its margin. Check stacks, dynamic debris, fast thin objects and vehicles on hull ramps for jitter or tunnelling.
+  - Done when: a test puts a sphere and a box on a hull ramp and finds the contact within 1 cm of the mesh on each backend; the Skate, Showcase and Racing scenarios and the destruction tests still pass.
+  - Deps: GPL-137
+- [x] **PHY-100** `P2` Bodies float 4 cm above triangle mesh colliders on Bullet
+  - Do: Found in PHY-99 (agents/physics 12336bd17): static triangle meshes have the same 4 cm gap the hulls had, for bodies only; raycasts on them are exact. Measure on both backends first, then reduce the margin of static and kinematic meshes as fitHulls does. Check fast and thin bodies for tunnelling (meshes have no inside), the character controller on mesh floors and walls, vehicles on mesh roads, and any sample that tuned a height around the gap.
+  - Done when: a sphere and a box rest within 1 cm of a mesh ramp on each backend, covered by a test; the Skate, Showcase, Racing and character tests still pass
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -2827,6 +2850,30 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **GPL-133** `P2` FPS arena: enemies attack while scripts still compile; a barrel's pieces are plain grey
   - Do: seen by the integrator in the editor on PR #289 (2026-12-24). (1) On the first Play the enemies attack while the editor shows Compiling scripts; until arena.kts runs, the HUD stays at Health 100 and Time 0:00 and the player can be dead at 0:01. Check whether Play should hold the whole simulation until the scene's scripts are ready (then NEEDS SCR or EDT) rather than only this arena. (2) The exploded red and yellow barrel leaves pale grey pieces; crate pieces keep their wood.
   - Done when: nothing hurts the player before the arena script runs, and barrel pieces have the barrel's colours.
+- [x] **GPL-124** `P2` Racing 102g: triggers for tyre marks, smoke and dust
+  - Do: docs/design/GPL-102.md (approved; human 2026-12-23: arcade with weight, Quaternius Cars with Modular Streets, generated engine loops now, one 900 to 1200 m circuit replaces the small one) slice 102g, trigger part: a pooled emitter per rear wheel coloured by surface.
+  - Done when: marks and smoke appear only over the slip limit.
+  - Deps: REN-146, GPL-122
+- [x] **GPL-136** `P1` Stepping up a curb or stair throws the walking skater 1.6 m into the air
+  - Do: found in GPL-134 (agents/gameplay a588098d7), there before it: walking up a real step of 0.11 to 0.17 m sends the skater about 1.6 m up. GroundMotion's step velocity is likely kept after the step; measure first.
+  - Done when: a test and a Skate scenario walk up curbs of 0.11 and 0.17 m and a stair, and the feet never rise more than a few centimetres above the step; walking over the kicker still works.
+  - Deps: GPL-134
+- [x] **GPL-137** `P1` The skateboard is drawn level on slopes instead of tilting with the ramp
+  - Do: found in GPL-134 (agents/gameplay a588098d7), there before it: board and rider stay level on a slope. Align the board with the ground's normal while it rolls (smoothed over edges), keep the feet locked on the deck, and ease back in the air.
+  - Done when: captures of the kicker, bank and quarter pipe show the board's wheels on the slope, and a test checks the board's pitch on the kicker; tricks and landings still pass.
+  - Deps: GPL-134
+- [x] **GPL-138** `P1` The rider sticks on the seam behind the flat bank, onto the stairs
+  - Do: from GPL-137 (agents/gameplay dc6d7d96b): in one trace, rolling off the back of Flat_Bank onto the stairs at 7 m/s, the skater got stuck on the seam and the board flickered by about 7 degrees. Not known whether it happened before GPL-134. The hull margin of PHY-99 may be part of the cause: check it on that commit first.
+  - Done when: a test rolls off Flat_Bank onto the stairs at 3, 5 and 7 m/s, keeps most of its speed or drops cleanly, and the board's pitch does not flicker.
+  - Deps: PHY-99
+- [x] **GPL-139** `P2` The skater's back shoe cuts through the deck on the steep part of the kicker
+  - Do: Seen in PHY-99's capture (agents/physics 12336bd17), foot IK on a tilted board. Compare with dc6d7d96b first: it may only show now that the board touches the ramp.
+  - Done when: both shoes stay on the deck from the foot to the lip of the kicker, checked in captures and by a test of the sole heights
+- [x] **GPL-97** `P2` Skills system (skill trees, unlocks, progression)
+  - Do: (phase 61; split from GPL-87, human 2026-12-15) design note then implementation: skills as a separate system from stats: skill definitions, trees or unlock graphs, prerequisites, points/XP progression, active and passive skills (passive skills apply modifiers through the GPL-87 stats system), script API, editor support.
+  - Done when: the design note is approved, its slices are done, and the feature is in the Feature Showcase (rule 9).
+  - Design approved 2026-12-23. Slices: 97a GPL-118, 97b ECS-86, 97c AST-112, 97d GPL-119, 97e GPL-120, 97f ECS-87, 97g SCR-73, 97h SCR-72, 97i GUI-64, 97j EDT-287, 97k CLI-66, 97l SMP-62. Close when all are done.
+  - Deps: GPL-118, ECS-86, AST-112, GPL-119, GPL-120, ECS-87, SCR-73, SCR-72, GUI-64, EDT-287, CLI-66, SMP-62
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -3083,6 +3130,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **GUI-70** `P2` Menus: the selection follows the mouse pointer, and scripts can read hover
   - Do: from CB-22 (rule 15 gap): a resting pointer lights a second button beside the focused one, and scripts get no pointer position or hover event. Let the focus move to a button when the pointer moves onto it (a resting pointer must not steal it from keyboard or gamepad), as an engine option games can turn off, and give scripts a hover event. The Frame rate and Display rows the engine adds to PAUSE_MENU follow the same rule.
   - Done when: with mouse, keyboard and gamepad mixed, one button at most is lit in the pause menu and in a script-driven menu.
+- [x] **GUI-71** `P2` Text outline and shadow on UITextComponent
+  - Do: from CB-22: CrashBang! needs four dark copies per race text (28 extra entities per scene) because text has no outline. Add an outline (colour, width) and a drop shadow to UITextComponent on every backend, with inspector rows, script access and the operation (rule 15), and place an example in the Feature Showcase.
+  - Done when: outlined text reads on white and on black on OpenGL, Vulkan and GL ES, and costs nothing when off.
 
 ## Scripting — `SCR` (`skate-scripting`)
 
@@ -6272,6 +6322,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: from CLI-74 (agents/cli 9197e51b6): a real batch that fails partway still compares the whole project folder with a snapshot (ProjectRollback) and undoes every difference, so a scene the editor saved meanwhile goes back to its old content and new files are deleted. Undo only what the batch did, for example by running it on the dry run's copy and bringing its changes back only when it succeeds; a file both sides changed is reported, never overwritten silently.
   - Done when: a test shows files another process creates or changes during a failing batch keep their content, the batch's own changes are gone, and a successful batch still saves everything; no clear slowdown on a large project.
   - Deps: CLI-74
+- [x] **CLI-75** `P2` Input timelines can press raw keys and buttons, not only actions
+  - Do: found by CrashBang! (CB-18): a timeline only taps actions, so no scenario can answer ctx.controls.listen or press a rebound key (CrashBang! had to post Windows messages from Tools/keys.ps1). Add raw keys, mouse buttons and gamepad buttons to the input timelines of skate run and skate test and their MCP counterparts, with the codes ctx.controls uses.
+  - Done when: a headless scenario rebinds an action through ctx.controls.listen with a raw key, then triggers it with that key; documented in the CLI docs and the AI kit.
 
 ## Samples & templates — `SMP` (`skate-samples`)
 
@@ -6530,6 +6583,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: rule 9 demo for ctx.game.frameRate and ctx.game.fullscreen (SCR-69, agents/scripting 0f8289d3a) and for run-time rebinding (INP-40): one labelled settings screen opened from the Feature Showcase, driven by a script, keyboard and gamepad.
   - Done when: the screen works in the Showcase, FeatureShowcaseSmokeTest green, docs/samples.md checklist updated.
   - Deps: SCR-69, INP-40
+- [x] **SMP-62** `P3` Skills 97l: Feature Showcase Skills station
+  - Do: docs/design/GPL-97.md (approved by the lead 2026-12-23 with all seven recommendations) slice 97l.
+  - Done when: scenario areas/skills passes; docs/testing/GPL-97.md steps checked in a window.
+  - Deps: SCR-73, SCR-72, GUI-64, CLI-66, AST-112, GPL-120, ECS-87
+- [x] **SMP-74** `P1` FpsArenaGameTest.StandingBeginner_ClearsTheFirstWave fails now and then in CI
+  - Do: failed on master (079fc5f34, CI run 51605458711: 25.0 health left) and in round 70b (30.0 left, against a 30 % limit; 100f * 0.3f rounds just above 30, so exactly 30 fails too), and passes on a rerun and locally. Find what differs between two runs with the same seed (script load time, real time, unseeded random, physics order) and make the run repeatable; only then judge the limit. A game that plays differently with the same seed is a bug to report, not a margin to widen.
+  - Done when: the test gives the same health in 20 runs in a row, also with the CPU loaded, and the cause is named.
 
 ## CrashBang! game (separate repo, built as an engine user) — `CB` (`skate-gamedev`)
 
@@ -6570,3 +6630,41 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: Decided by the human on 2026-12-22: a steal no longer swaps places, the riders change GTs. The attacker leaves their own GT and lands on the seat of the target's GT and rides on with it; the thrown rider ends up as docs/design.md section on tackles and steals says (fall and get back on a GT). Work out with the current simple riders: looks follow the rider and the GT keeps its paint, camera and input follow the player, AI racers can steal and be stolen from, race progress, lives, duos and online play (attacker's screen decides) stay right. Report engine gaps as NEEDS.
   - Done when: steals move riders in the Cup, Doubles, Last One Standing and online; tests cover a steal by the player, by an AI racer and online; design.md and GAME.md describe it.
   - Lead 2026-12-22, the human's other answers, to record in GAME.md: online hits are judged on the attacker's screen; online races unlock no mountain; the host picks only mountains they unlocked. Languages: still open, keep English and French. The four CB-6 commits are pushed (7ee5f52).
+- [x] **CB-9** `P2` CrashBang! check every mode against the design, then riding feel
+  - Do: first refresh the project for the current engine install (skate ai update, skate validate) and play every mode with scenarios; compare with docs/design.md section 2 and list in GAME.md what is missing or different in the gameplay (not the art). Then the riding feel: hold cb.jump before a lip and release for a bigger jump, the view widens with speed, landings and hits are felt, tuck and brake make a clear difference on every mountain. Boxes stay as models for now (human 2026-12-23: gameplay first).
+  - Done when: the gap list is in GAME.md with a proposal per gap; the held jump and the speed view work in the Cup, Doubles, Last One Standing and online; every mountain can still be finished; scenarios pass.
+  - Deps: CB-8
+- [x] **CB-10** `P2` CrashBang! off your GT: run on foot to any free GT
+  - Do: docs/design.md 2.3 'Off your GT': a knocked-off rider stands up and is steered on foot (slow in the snow) to any free GT nearby, or presses reset (+3 s); an empty GT slides on for a few seconds, then stops. Today the rider goes back on alone after 2 s. AI racers do it too. Use the simple rider until the models come.
+  - Done when: works in the Cup, Doubles, Last One Standing and online for the player and AI racers; scenarios cover running to one's own GT and to another free GT.
+  - From CB-9: reset (+3 s) also works while you are off your GT.
+  - Deps: CB-9
+- [x] **CB-11** `P2` CrashBang! take a GT by jumping onto it
+  - Do: docs/design.md 2.3 'Steal', last part: a jump off a ramp or a hop near a racer who wobbles, or onto a GT whose rider was knocked off, lands the player on that GT.
+  - Done when: a scenario takes a wobbling racer's GT and an empty GT by a jump; online follows the attacker's screen as CB-8 does.
+  - From CB-9: this replaces today's rule, where taking off within 3.5 m of a wobbling or fallen racer steals at once, even by accident; only the landing counts.
+  - Deps: CB-10
+- [x] **CB-12** `P2` CrashBang! Last One Standing: endless slope, out after 5 s off a GT
+  - Do: docs/design.md 2.1: the slope keeps generating ahead and removes what is behind, instead of the fixed 1.9 km; a racer not back on a GT within 5 s is out, instead of 3 lives; the avalanche speeds up so that a good player lasts 2 to 4 minutes. Also duos and online (every install builds the same slope from one seed).
+  - Done when: a scripted run goes past 4 km with steady frame time and memory; scenarios cover out after 5 s, solo, duo and online.
+  - Deps: CB-10
+- [x] **CB-18** `P2` CrashBang! rebind keys from Options > Controls
+  - Do: GAME.md gap 12: the Controls page only shows the bindings; let the player change them with ctx.controls (keyboard and gamepad), with a reset to defaults, kept between runs.
+  - Done when: a scenario rebinds a key, uses it and finds it again after a restart.
+  - From CB-10: cb.run shares W/S with tuck and brake; rebinding must allow that.
+  - Deps: CB-10
+- [x] **CB-21** `P1` CrashBang!: winning Greyrock Gulch unlocks no mountain, so 3 of 5 are closed
+  - Do: docs/audit/ux/qa-51/A4-1.md (agents/ux-reviewer ca90da79a) A4-1. Scenes/Greyrock.scene's Progress property next is empty; set it to yellowpine, and make TEST Progress check the whole chain.
+  - Done when: the Cup unlocks all five mountains in order.
+  - Done in ../crashbang 55a267b.
+- [x] **CB-22** `P2` CrashBang!: race position, title GT and best time disagree with the saved result
+  - Do: docs/audit/ux/qa-51/A4-1.md (agents/ux-reviewer ca90da79a) A4-4, A4-5, A4-6: the HUD's position ignores gate penalties and is not updated at the finish; the title shows the default GT until the Garage or a race opens; the result rounds and the best time cuts, so they differ by 0.01 s. Also its three usability remarks: one highlighted button only, race messages above the rider, outlined HUD text.
+  - Done when: each place shows the same position, look and time.
+  - Done in ../crashbang d28153d. Left out: the menu selection does not follow the pointer (GUI-70).
+- [x] **CB-23** `P2` CrashBang!: two long lines of the results leaderboard are cut at both ends
+  - Do: seen in CB-22's captures: 'Local (this computer: ...' and the saved-on-this-computer note lose text at both ends.
+  - Done when: both lines can be read in full at 1920x1080 and 1280x720, in English and French if the game has it.
+- [x] **CB-24** `P2` CrashBang! refuse a key that is already taken
+  - Do: human 2026-12-24: in Options > Controls, a key or button another action already uses is refused, with a line naming that action, instead of the two actions swapping (CB-18). Remove the swap code and its texts (English and French), and update GAME.md and docs/testing/CB-18.md.
+  - Done when: menu-controls covers a refused key, both actions keep their bindings, and Tools/rebind_test.sh passes.
+  - Deps: CB-18
