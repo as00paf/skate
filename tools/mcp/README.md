@@ -360,6 +360,17 @@ completes later.
 | `shop_define` | edit | Replaces the game's shops with a whole set ({"shops": [...]}, as the .shops file holds it) and writes the file; refused when invalid; one undo step | `set`* (object): The whole shop set |
 | `shop_list` | query | The game's shops with their entries: item, price, stock left and sell-back share |  |
 
+### skills
+
+| Tool | Kind | Description | Arguments |
+|------|------|-------------|-----------|
+| `skills_define` | edit | Replaces the game's skill trees with a whole skill set ({"trees": [...], "skills": [...], "levels": {...}}, as the .skills file holds it) and writes the file; refused with the reasons when invalid; ranks of a removed skill are dropped and their points returned; one undo step | `set`* (object): The whole skill set |
+| `skills_grant` | edit | Gives a profile XP, points, or one rank of a skill for free and without its requirements; at least one of them; one undo step | `xp` (integer): XP to add; it can pass several levels<br>`points` (integer): Skill points to add<br>`skill` (string): Skill id that gets one free rank<br>`profile` (string): Whose progress, as a Skills component names it (default: player) |
+| `skills_list` | query | The game's skill trees and skills, with a profile's level, XP, points and ranks; 'refusal' says why the next rank cannot be unlocked (unknown\|max_rank\|excluded\|locked_by_skill\|level\|quest\|points) and is left out when it can | `profile` (string): Whose progress, as a Skills component names it (default: player) |
+| `skills_refund` | edit | Takes back the last bought rank of a skill for the points it cost; refused for a granted rank and while another unlocked skill needs it; one undo step | `skill`* (string): Skill id, as skills.list shows it<br>`profile` (string): Whose progress, as a Skills component names it (default: player) |
+| `skills_reset` | edit | Clears a profile: its level, XP, points, ranks, slots and cooldowns; one undo step | `profile` (string): Whose progress, as a Skills component names it (default: player) |
+| `skills_unlock` | edit | Buys the next rank of a skill with a profile's points, under the rules of the game; one undo step | `skill`* (string): Skill id, as skills.list shows it<br>`profile` (string): Whose progress, as a Skills component names it (default: player) |
+
 ### stats
 
 | Tool | Kind | Description | Arguments |
