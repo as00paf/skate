@@ -3236,22 +3236,20 @@ object FeatureShowcase {
                     .addComponent(UIButtonComponent("showcase.ratios.toggle", fontSize = 22f)))
             })
 
-            // Placed from the panel's bottom-right corner: each offset is the item's BOTTOM edge, so the rows stack
-            // upwards: Slider -54..-24, Progress -104..-74, Button -200..-124, FormattedText -264..-220,
-            // FontSample -318..-278, List -444..-336, TextInput -506..-456.
             canvas.addChild(uiNode(WIDGET_PANEL, 1f, 1f, -20f, -20f, 480f, 530f)
                 .addComponent(UIImageComponent(tint = Vector4f(0.1f, 0.2f, 0.4f, 0.8f))).apply {
                     addChild(uiNode("TextInput", 1f, 1f, -40f, -456f, 400f, 50f)
                         .addComponent(UITextInputComponent(placeholderKey = UiFactory.DEFAULT_TEXT_INPUT_KEY, fontSize = 28f)))
                     addChild(uiNode("List", 1f, 1f, -40f, -336f, 400f, 108f)
                         .addComponent(UIListComponent(List(3) { UiListItem("showcase.list.row", listOf("${it + 1}")) }, itemHeight = 36f)))
-                    addChild(uiNode("FormattedText", 1f, 1f, -20f, -220f, 440f, 44f)
+                    addChild(uiNode("FormattedText", 1f, 1f, -20f, -234f, 440f, 44f)
                         .addComponent(UITextComponent("showcase.text", listOf("42"), Vector4f(1f, 0.8f, 0.2f, 1f), 32f)))
-                    addChild(uiNode("FontSample", 1f, 1f, -20f, -278f, 440f, 40f)
+                    addChild(uiNode("FontSample", 1f, 1f, -20f, -282f, 440f, 40f)
                         .addComponent(UITextComponent("showcase.font", color = Vector4f(0.7f, 1f, 0.8f, 1f), fontSize = 26f, fontPath = EngineDefaults.Fonts.VICTOR_MONO)))
-                    addChild(uiNode("Button", 1f, 1f, -90f, -124f, 300f, 76f)
+                    addChild(outlinedText())
+                    addChild(uiNode("Button", 1f, 1f, -90f, -108f, 300f, 56f)
                         .addComponent(UIButtonComponent("showcase.button")))
-                    addChild(uiNode("Progress", 1f, 1f, -40f, -74f, 400f, 30f)
+                    addChild(uiNode("Progress", 1f, 1f, -40f, -66f, 400f, 30f)
                         .addComponent(UIProgressBarComponent(value = 0.6f)))
                     addChild(uiNode("Slider", 1f, 1f, -40f, -24f, 400f, 30f)
                         .addComponent(UISliderComponent(0f, 1f, 0.3f)))
@@ -3285,6 +3283,21 @@ object FeatureShowcase {
             add(canvas)
             add(fullMap())
             add(ShowcaseSettings.screen())
+        }
+
+        private fun outlinedText(): GameObject {
+            fun half(name: String, x: Float, shade: Float) = uiNode(name, 0f, 0f, x, 0f, 200f, 48f)
+                .addComponent(UIImageComponent(tint = Vector4f(shade, shade, shade, 1f)))
+            val text = UITextComponent("showcase.text_edge", fontSize = 40f, alignX = 0.5f)
+            text.outlineColor.set(0.05f, 0.2f, 0.75f, 1f)
+            text.outlineWidth = 3f
+            text.shadowX = 4f
+            text.shadowY = 4f
+            return uiNode("OutlinedText", 1f, 1f, -40f, -176f, 400f, 48f).apply {
+                addChild(half("OnWhite", 0f, 1f))
+                addChild(half("OnBlack", 200f, 0f))
+                addChild(uiNode("OutlinedLabel", 0f, 0f, 0f, 0f, 400f, 48f).addComponent(text))
+            }
         }
 
         private fun fullMap(): GameObject {

@@ -19,4 +19,14 @@ interface UiFont {
         list: UiDrawList, text: String, x: Float, y: Float, size: Float,
         r: Float = 1f, g: Float = 1f, b: Float = 1f, a: Float = 1f,
     ): Float
+
+    /**
+     * As [draw], with every letter grown by [grow] pixels on all sides, to lie under the text as its outline or shadow.
+     * A font may grow less than asked; one that cannot grow draws the letters as they are.
+     */
+    @Suppress("LongParameterList")
+    fun drawGrown(
+        list: UiDrawList, text: String, x: Float, y: Float, size: Float, grow: Float,
+        r: Float, g: Float, b: Float, a: Float,
+    ): Float = draw(list, text, x, y, size, r, g, b, a)
 }

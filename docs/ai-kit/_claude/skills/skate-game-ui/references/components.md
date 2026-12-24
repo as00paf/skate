@@ -193,6 +193,11 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 | `alignY` | Float | `0.5` | Vertical alignment from 0 (top) to 1 (bottom); 0.5 centers the content. |
 | `quantity` | Int | `null` | Count used to pick the plural form of the key for the current language; leave empty for none. |
 | `fontPath` | String | `null` | Font file for this text, for example the bundled Victor Mono; leave empty for the default UI font. |
+| `outlineColor` | Vector4f | `(0, 0, 0, 1)` | Color of the edge around the letters (RGBA). |
+| `outlineWidth` | Float | `0` | Width of the edge around the letters, in canvas units; 0 = none. It stops growing at about a tenth of the font size; a larger Spread in the font's import settings allows a wider one. |
+| `shadowColor` | Vector4f | `(0, 0, 0, 0.6)` | Color of the drop shadow (RGBA). |
+| `shadowX` | Float | `0` | How far the shadow falls to the right of the text, in canvas units (negative: to the left). No shadow while Shadow x and Shadow y are 0. |
+| `shadowY` | Float | `0` | How far the shadow falls below the text, in canvas units (negative: above). No shadow while Shadow x and Shadow y are 0. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"UITextComponent"` |  |
 

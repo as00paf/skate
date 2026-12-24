@@ -300,7 +300,8 @@ These work the same in Kotlin Script, Lua and TypeScript.
 - **UI text (SCR-38):** `getComponent<ScriptUiText>()` / `getComponent("UiText")` on an entity with a UI Text.
   `key` is the string-table key, `args` the strings that fill its placeholders (a 1-based table in Lua, an array in
   TypeScript), `color` an RGBA `{ x, y, z, w }` (a field write such as `color.w = 0.5` stores it; `w` defaults to 1) and
-  `visible` shows or hides the element.
+  `visible` shows or hides the element. `outlineWidth` (canvas units, 0 = none) and `outlineColor` draw an edge around
+  the letters; `shadowX`, `shadowY` (canvas units, right and down) and `shadowColor` a drop shadow. `color.w` fades both.
 - **UI button label (SCR-53):** `getComponent<ScriptUiButton>()` / `getComponent("UiButton")` on an entity with a UI
   Button. `labelKey` is the label's string-table key and `labelArgs` the strings that fill its placeholders (a 1-based
   table in Lua, an array in TypeScript). An arg written `@some.key` is that key's text in the current language, so
@@ -1770,8 +1771,13 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | Member | Signature | Description |
 |--------|-----------|-------------|
 | `args` | `var args: List<String>` | Values filling the key's format placeholders, in order. |
-| `color` | `var color: Vector4f` | Text color, RGBA in [0, 1]; reads a copy, assign to change it. |
+| `color` | `var color: Vector4f` | Text color, RGBA in [0, 1]; its alpha fades the outline and shadow; reads a copy, assign to change it. |
 | `key` | `var key: String` | String-table key of the text shown, translated in the current language. |
+| `outlineColor` | `var outlineColor: Vector4f` | Color of the edge around the letters, RGBA; reads a copy, assign to change it. |
+| `outlineWidth` | `var outlineWidth: Float` | Width of the edge in canvas units, up to about a tenth of the font size; 0 = none. |
+| `shadowColor` | `var shadowColor: Vector4f` | Color of the drop shadow, RGBA; reads a copy, assign to change it. |
+| `shadowX` | `var shadowX: Float` | Shadow offset to the right in canvas units; no shadow while shadowX and shadowY are 0. |
+| `shadowY` | `var shadowY: Float` | Shadow offset down in canvas units. |
 | `visible` | `var visible: Boolean` | Whether the UI element is shown. |
 
 ## `ScriptUiTextInput`

@@ -489,7 +489,18 @@ interface ScriptMaterial {
 interface ScriptUiText {
     var key: String
     var args: List<String>
+
+    /** Text color; its alpha fades the outline and the shadow too. */
     var color: Vector4f
+    var outlineColor: Vector4f
+
+    /** Width of the edge around the letters in canvas units; 0 draws none. */
+    var outlineWidth: Float
+    var shadowColor: Vector4f
+
+    /** Offset of the drop shadow in canvas units, right and down; no shadow is drawn while both are 0. */
+    var shadowX: Float
+    var shadowY: Float
     var visible: Boolean
 }
 
