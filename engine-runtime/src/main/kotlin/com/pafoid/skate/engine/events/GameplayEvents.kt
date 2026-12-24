@@ -60,6 +60,20 @@ data class HitEvent(
 ) : GameplayEvent("gameplay.hit")
 
 /**
+ * An explosion, published before the hits it deals. [source] is what went off (a shell's shooter, the prop that broke)
+ * and [attacker] who set it off; both are null for one a script or the world caused. [normal] and [surface] are those
+ * of what it went off against: straight up and blank in the air.
+ */
+data class Exploded(
+    val source: GameObject?,
+    val attacker: GameObject?,
+    val point: Vector3f,
+    val normal: Vector3f,
+    val surface: String,
+    val radius: Float,
+) : GameplayEvent("gameplay.exploded")
+
+/**
  * `CombatSystem` resolves it with scene queries on its next update and publishes a [HitEvent] per target, then
  * [AttackResolved]. [direction] is normalized by the system; a melee swing is a capsule of [radius], an area attack a
  * sphere of [radius] around [origin].

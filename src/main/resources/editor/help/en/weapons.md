@@ -4,7 +4,7 @@ The Weapons window edits the game's weapons, saved in `Assets/Data/game.weapons`
 
 ## Edit weapons
 
-**Add Weapon** adds one. Open a weapon to set its **Id**, its **Kind** (hitscan hits instantly along a ray, projectile launches a flying shot), its **Damage**, **Fire mode** and **Rounds per minute**, its **Pellets** and **Spread** (a shotgun), its **Range** and damage falloff, and its magazine, ammo item and reload. A projectile weapon also shows the projectile's prefab, speed, gravity, lifetime and splash. **Up**, **Down** and **Remove** reorder and delete weapons. Each edit is **one step you can undo** with Ctrl+Z. An invalid set (blank or repeated ids, a rate, magazine or damage of 0 or less, an unknown ammo item) is refused and the reason is logged.
+**Add Weapon** adds one. Open a weapon to set its **Id**, its **Kind** (hitscan hits instantly along a ray, projectile launches a flying shot), its **Damage**, **Fire mode** and **Rounds per minute**, its **Pellets** and **Spread** (a shotgun), its **Range** and damage falloff, and its magazine, ammo item and reload. A projectile weapon also shows the projectile's prefab, speed, gravity, lifetime and splash: the blast's radius, damage and push. A blast hurts characters, breaks props and pushes bodies unless a wall shelters them, and hurts its shooter at half damage. **Up**, **Down** and **Remove** reorder and delete weapons. Each edit is **one step you can undo** with Ctrl+Z. An invalid set (blank or repeated ids, a rate, magazine or damage of 0 or less, an unknown ammo item) is refused and the reason is logged.
 
 ## Give weapons to objects
 
