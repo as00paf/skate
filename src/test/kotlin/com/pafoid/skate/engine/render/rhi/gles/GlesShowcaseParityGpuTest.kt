@@ -152,8 +152,8 @@ class GlesShowcaseParityGpuTest {
     private companion object {
         const val WARM_UP = "showcase-lights"
         const val LIGHTS_VIEW = "showcase-lights"
-        const val MIN_MARKED = 0.01
         const val MAIN_SCENE = "main-scene"
+        const val MIN_MARKED = 0.01
         const val MARKS_BARE = "marks-none"
         const val MARKS_LAID = "marks-laid"
         const val MARKS_HOLES = "marks-holes"

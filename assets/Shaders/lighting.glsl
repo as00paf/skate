@@ -306,6 +306,14 @@ vec3 CalcPointLight(vec3 worldPos, PointLight light, vec3 N, vec3 V, vec3 F0, ve
     return (kD * albedo / PI + specular) * radiance * NdotL;
 }
 
+// Fades from 1 inside the inner cone to 0 at the outer one
+float coneFalloff(vec3 L, vec3 direction, float cutOff, float outerCutOff)
+{
+    float theta = dot(L, normalize(-direction));
+    float epsilon = cutOff - outerCutOff;
+    return clamp((theta - outerCutOff) / epsilon, 0.0, 1.0);
+}
+
 // Calculates Cook-Torrance PBR contribution for a single Spot Light
 vec3 CalcSpotLight(vec3 worldPos, SpotLight light, vec3 N, vec3 V, vec3 F0, vec3 albedo, float roughness, float metallic)
 {
@@ -316,10 +324,7 @@ vec3 CalcSpotLight(vec3 worldPos, SpotLight light, vec3 N, vec3 V, vec3 F0, vec3
     float distance = length(light.position - worldPos);
     float attenuation = 1.0 / (light.constant + light.linear * distance + light.quadratic * (distance * distance));
 
-    // Spot Light Cone Intensity (falloff between cutOff and outerCutOff)
-    float theta = dot(L, normalize(-light.direction));
-    float epsilon = light.cutOff - light.outerCutOff;
-    float intensity = clamp((theta - light.outerCutOff) / epsilon, 0.0, 1.0);
+    float intensity = coneFalloff(L, light.direction, light.cutOff, light.outerCutOff);
 
     vec3 radiance = light.color * attenuation * intensity;
 
@@ -376,6 +381,9 @@ vec3 localLighting(vec3 worldPos, vec3 N, vec3 V, vec3 geomN, vec3 F0, vec3 albe
         int idx = uObjLights[n];
         if (idx < 0 || idx >= uLightCount) continue;
         Light l = uLights[idx];
+        // No light reaches a surface facing away or outside the cone: skip its shadow lookup and BRDF
+        vec3 L = normalize(l.positionRange.xyz - worldPos);
+        if (dot(N, L) <= 0.0) continue;
         if (l.colorType.w < 0.5) {
             PointLight p;
             p.position = l.positionRange.xyz;
@@ -383,9 +391,10 @@ vec3 localLighting(vec3 worldPos, vec3 N, vec3 V, vec3 geomN, vec3 F0, vec3 albe
             p.constant = l.attenuation.x;
             p.linear = l.attenuation.y;
             p.quadratic = l.attenuation.z;
-            float lit = localShadow(worldPos, idx, p.position, true, geomN, normalize(p.position - worldPos));
+            float lit = localShadow(worldPos, idx, p.position, true, geomN, L);
             Lo += CalcPointLight(worldPos, p, N, V, F0, albedo, roughness, metallic) * lit;
         } else {
+            if (coneFalloff(L, l.directionCos.xyz, l.directionCos.w, l.attenuation.w) <= 0.0) continue;
             SpotLight sl;
             sl.position = l.positionRange.xyz;
             sl.direction = l.directionCos.xyz;
@@ -395,7 +404,7 @@ vec3 localLighting(vec3 worldPos, vec3 N, vec3 V, vec3 geomN, vec3 F0, vec3 albe
             sl.constant = l.attenuation.x;
             sl.linear = l.attenuation.y;
             sl.quadratic = l.attenuation.z;
-            float lit = localShadow(worldPos, idx, sl.position, false, geomN, normalize(sl.position - worldPos));
+            float lit = localShadow(worldPos, idx, sl.position, false, geomN, L);
             Lo += CalcSpotLight(worldPos, sl, N, V, F0, albedo, roughness, metallic) * lit;
         }
     }
