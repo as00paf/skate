@@ -53,6 +53,7 @@ import com.pafoid.skate.engine.ui.UiCanvasScaler
 import com.pafoid.skate.engine.ui.UiLayout
 import com.pafoid.skate.engine.ui.UiRectF
 import com.pafoid.skate.engine.ui.UiTree
+import com.pafoid.skate.templates.WeaponSamples
 import com.pafoid.skate.templates.blankAssets
 import com.pafoid.skate.testing.orFail
 import io.mockk.every
@@ -230,7 +231,14 @@ class FeatureShowcaseTest {
     @Test
     fun `physics bodies are no demo object's child and the animated character stays at the root`() {
         val nested = demo().flatMap { it.children }
-        assertTrue(nested.none { o -> o.components.any { it is RigidBody3D || it is Animator } })
+        assertEquals(emptyList<String>(), nested.filter { it.getComponent<RigidBody3D>() != null }.map { it.name })
+        val arms = demo().single { it.name == FeatureShowcase.WEAPONS_PLAYER }.children
+            .single { it.name == WeaponSamples.ARMS }
+        assertEquals(
+            listOf(arms),
+            nested.filter { it.getComponent<Animator>() != null },
+            "only the first-person arms: they need their player as parent, and Play places them at the camera",
+        )
         val character = demo().single { it.name == "[Animation] Character" }
         assertTrue(character.requireComponent<Animator>().isPlaying)
         assertEquals(EngineDefaults.Models.JAMES, character.requireComponent<RenderComponent>().model.orFail().path)
