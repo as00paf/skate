@@ -12,8 +12,9 @@ import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.RenderComponent
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.utils.Hashing
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -100,7 +101,7 @@ class EngineDefaultsResolutionTest {
         val text = serializer.encodeFile(FileKind.SCENE, scene)
         assertTrue("\"engine:Models/cube.obj\"" in text, text)
         val loaded = serializer.decodeFile<Scene>(FileKind.SCENE, text)
-        val path = loaded.children.single().getComponent<RenderComponent>()!!.model!!.path
+        val path = loaded.children.single().requireComponent<RenderComponent>().model.orFail().path
         assertEquals(File(engine, "assets/Models/cube.obj").absolutePath, path, "loaded as the resolved file")
         assertTrue("\"engine:Models/cube.obj\"" in serializer.encodeFile(FileKind.SCENE, loaded), "saved back as the reference")
     }
@@ -121,8 +122,8 @@ class EngineDefaultsResolutionTest {
     @Test
     fun ClasspathFallback_ForShadersAndTheAppIcon() {
         val resolver = EngineDefaultResolver(File(dir, "no-engine"))
-        assertTrue(resolver.resolve("engine:Shaders/shader_3d_default.glsl")!!.readText().isNotEmpty())
-        assertTrue(resolver.resolve(EngineDefaults.Textures.APP_ICON)!!.length() > 0)
+        assertTrue(resolver.resolve("engine:Shaders/shader_3d_default.glsl").orFail().readText().isNotEmpty())
+        assertTrue(resolver.resolve(EngineDefaults.Textures.APP_ICON).orFail().length() > 0)
         assertNull(resolver.resolve(EngineDefaults.Models.CUBE))
     }
 
@@ -136,7 +137,7 @@ class EngineDefaultsResolutionTest {
     @Test
     fun Registry_DerivedGuidIsStableAndResolvesBack() {
         val registry = AssetRegistry(project)
-        val id = registry.idOf(EngineDefaults.Models.CUBE)!!
+        val id = registry.idOf(EngineDefaults.Models.CUBE).orFail()
         assertEquals(id, AssetRegistry(File(dir, "other")).idOf(EngineDefaults.Models.CUBE))
         assertEquals(EngineDefaults.idOf(EngineDefaults.Models.CUBE), id)
         assertNotEquals(id, registry.idOf(EngineDefaults.Models.SPHERE))

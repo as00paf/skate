@@ -9,7 +9,8 @@ class UnusedHelpStringsGuardTest {
 
     @Test
     fun StringTables_HaveNoPopoverHelpText() {
-        val tables = File("src/main/resources/editor/strings").listFiles { f -> f.extension == "properties" }!!
+        val dir = File("src/main/resources/editor/strings")
+        val tables = checkNotNull(dir.listFiles { f -> f.extension == "properties" }) { "no folder $dir" }
         val hits = tables.filter { popoverKey.containsMatchIn(SourceIndex.text(it)) }.map { it.name }.sorted()
         assertEquals(emptyList<String>(), hits)
     }

@@ -1,13 +1,14 @@
 package com.pafoid.skate.engine.assets.project
 
 import com.pafoid.skate.engine.assets.project.FbxClassifier.Classification
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import java.io.File
 
 class FbxClassifierTest {
 
-    private val fixturesDir = File(javaClass.classLoader.getResource("fbx")!!.file)
+    private val fixturesDir = File(javaClass.classLoader.getResource("fbx").orFail().file)
 
     @Test
     fun ModelFbx_ClassifiedAsModel() {

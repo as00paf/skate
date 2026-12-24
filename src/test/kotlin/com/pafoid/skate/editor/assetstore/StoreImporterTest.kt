@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.render.material.MaterialAsset
 import com.pafoid.skate.engine.render.material.MaterialSchema
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -65,19 +66,19 @@ open class StoreImporterTest {
         listOf("a.gltf", "a.bin", "textures/t.jpg").forEach { rel ->
             val file = File(project, "$folder/$rel")
             assertTrue(file.isFile, rel)
-            val meta = AssetMeta.read(file)!!
+            val meta = AssetMeta.read(file).orFail()
             assertEquals("polyhaven", meta.settings[StoreImporter.SETTING_PROVIDER])
             assertEquals("WoodenTable_01", meta.settings[StoreImporter.SETTING_SOURCE_ID])
             assertEquals("CC0-1.0", meta.settings[StoreImporter.SETTING_LICENSE])
             assertEquals(meta.guid, registry.idOf("$folder/$rel"))
         }
-        val entry = AttributionLedger.load(project).find("polyhaven", "WoodenTable_01")!!
+        val entry = AttributionLedger.load(project).find("polyhaven", "WoodenTable_01").orFail()
         assertEquals(listOf(folder), entry.folders)
         assertEquals("gltf-1k", entry.variant)
         assertEquals("CC0-1.0", entry.license.spdx)
         assertEquals(listOf("Ethan Place"), entry.authors.map { it.name })
         assertEquals("2026-11-06T12:00:00Z", entry.retrievedAt)
-        assertEquals(outcome.files.map { AssetMeta.read(it)!!.guid.value }, entry.assetIds)
+        assertEquals(outcome.files.map { AssetMeta.read(it).orFail().guid.value }, entry.assetIds)
     }
 
     @Test
@@ -95,24 +96,24 @@ open class StoreImporterTest {
         importer.import(request())
         val gltf = File(project, "$folder/a.gltf")
         val tex = File(project, "$folder/textures/t.jpg")
-        val gltfId = AssetMeta.read(gltf)!!.guid
-        val texId = AssetMeta.read(tex)!!.guid
+        val gltfId = AssetMeta.read(gltf).orFail().guid
+        val texId = AssetMeta.read(tex).orFail().guid
 
         val second = importer.import(request(files = mapOf("a.gltf" to "gltf v2", "a.bin" to "bin"), variant = "gltf-2k"))
-        assertEquals(gltfId, AssetMeta.read(gltf)!!.guid)
+        assertEquals(gltfId, AssetMeta.read(gltf).orFail().guid)
         assertEquals("gltf v2", gltf.readText())
         assertFalse(tex.exists())
         assertFalse(AssetMeta.sidecarOf(tex).exists())
-        val entry = AttributionLedger.load(project).find("polyhaven", "WoodenTable_01")!!
+        val entry = AttributionLedger.load(project).find("polyhaven", "WoodenTable_01").orFail()
         assertEquals("gltf-2k", entry.variant)
         assertFalse(texId.value in entry.assetIds)
 
         importer.revert(second, cc0Details().summary.ref)
         assertEquals("gltf", gltf.readText())
-        assertEquals(gltfId, AssetMeta.read(gltf)!!.guid)
-        assertEquals(texId, AssetMeta.read(tex)!!.guid)
+        assertEquals(gltfId, AssetMeta.read(gltf).orFail().guid)
+        assertEquals(texId, AssetMeta.read(tex).orFail().guid)
         assertEquals(texId, registry.idOf("$folder/textures/t.jpg"))
-        assertEquals("gltf-1k", AttributionLedger.load(project).find("polyhaven", "WoodenTable_01")!!.variant)
+        assertEquals("gltf-1k", AttributionLedger.load(project).find("polyhaven", "WoodenTable_01").orFail().variant)
     }
 
     @Test
@@ -221,10 +222,10 @@ open class StoreImporterTest {
         val clocked = StoreImporter(project, registry) { now.also { now = now.plusSeconds(1) } }
         repeat(8) { clocked.import(request(files = mapOf("a.gltf" to "v$it"))) }
         val itemDir = File(project, ".skate/cache/store/polyhaven/woodentable_01")
-        val backups = itemDir.listFiles { f -> f.name.startsWith(StoreImporter.BACKUP_PREFIX) }!!
+        val backups = itemDir.listFiles { f -> f.name.startsWith(StoreImporter.BACKUP_PREFIX) }.orFail()
         assertEquals(StoreImporter.KEEP_BACKUPS, backups.size)
         StoreImporter.pruneAllBackups(project)
-        assertTrue(itemDir.listFiles { f -> f.name.startsWith(StoreImporter.BACKUP_PREFIX) }!!.isEmpty())
+        assertTrue(itemDir.listFiles { f -> f.name.startsWith(StoreImporter.BACKUP_PREFIX) }.orFail().isEmpty())
         assertTrue(File(itemDir, "gltf-1k/a.gltf").isFile, "staging is kept for redo")
     }
 
@@ -233,9 +234,9 @@ open class StoreImporterTest {
         importer.import(request())
         val gltf = File(project, "$folder/a.gltf")
         val second = importer.import(request(details = cc0Details(license = LicenseCatalog.CC_BY_4)))
-        assertEquals("CC-BY-4.0", AssetMeta.read(gltf)!!.settings[StoreImporter.SETTING_LICENSE])
+        assertEquals("CC-BY-4.0", AssetMeta.read(gltf).orFail().settings[StoreImporter.SETTING_LICENSE])
         importer.revert(second, cc0Details().summary.ref)
-        assertEquals("CC0-1.0", AssetMeta.read(gltf)!!.settings[StoreImporter.SETTING_LICENSE])
+        assertEquals("CC0-1.0", AssetMeta.read(gltf).orFail().settings[StoreImporter.SETTING_LICENSE])
     }
 
     @Test

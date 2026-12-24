@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.assets.loaders
 import com.pafoid.skate.engine.render.VAOLoader
 import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
 import com.pafoid.skate.engine.render.rhi.RhiContext
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -33,7 +34,7 @@ class AssimpLoaderGltfTexturesTest {
         val texture = load(gltf).mesh.single().material.baseColorTexture
         assertNotNull(texture)
 
-        assertEquals(File(gltf.parentFile, "textures/table_diff_1k.png").path, texture!!.filePath)
+        assertEquals(File(gltf.parentFile, "textures/table_diff_1k.png").path, texture.orFail().filePath)
         assertEquals(GltfFixture.TEXTURE_SIZE, texture.width)
     }
 
@@ -41,7 +42,7 @@ class AssimpLoaderGltfTexturesTest {
     fun Gltf_PercentEncodedTextureUri_IsDecoded() {
         val gltf = GltfFixture.write(File(dir, "model"), "rock", "textures/rock%20diff.png", textureFile = "textures/rock diff.png")
 
-        val texture = load(gltf).mesh.single().material.baseColorTexture!!
+        val texture = load(gltf).mesh.single().material.baseColorTexture.orFail()
 
         assertEquals(File(gltf.parentFile, "textures/rock diff.png").path, texture.filePath)
     }
@@ -56,7 +57,7 @@ class AssimpLoaderGltfTexturesTest {
         assertEquals(setOf(texturePath), decoded.textureKeys)
 
         File(texturePath).writeText("not an image")
-        val texture = loader.buildModel(decoded).mesh.single().material.baseColorTexture!!
+        val texture = loader.buildModel(decoded).mesh.single().material.baseColorTexture.orFail()
 
         assertEquals(texturePath, texture.filePath)
         assertEquals(GltfFixture.TEXTURE_SIZE, texture.width)

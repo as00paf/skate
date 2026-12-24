@@ -28,6 +28,8 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.gameplay.skate.prefabs.Skater
+import com.pafoid.skate.engine.gameplay.traversal.AnimationClipSource
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Matrix4f
 import org.joml.Vector2f
@@ -37,16 +39,20 @@ import org.junit.jupiter.api.Test
 import java.io.File
 
 class MixamoParkourClipsTest {
-    private val james = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel("assets/Models/james.glb").skeleton!!
+    private val james = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true))
+        .loadModel("assets/Models/james.glb").skeleton.orFail()
 
-    private fun file(spec: MixamoParkourClips.Spec) = File(EngineDefaults.REPO_ASSETS_DIR, EngineDefaults.logicalPath(MixamoParkourClips.reference(spec))!!)
+    private fun file(spec: MixamoParkourClips.Spec) =
+        File(EngineDefaults.REPO_ASSETS_DIR, EngineDefaults.logicalPath(MixamoParkourClips.reference(spec)).orFail())
     private fun shipped(spec: MixamoParkourClips.Spec) = SkAnimFormat.decode(file(spec).readText())
     private fun spec(source: String) = MixamoParkourClips.SPECS.first { it.source == source }
 
     private fun rootMove(spec: MixamoParkourClips.Spec): RootDelta {
         val clip = SkAnimFormat.toAnimation(shipped(spec), spec.file)
-        val root = RootBone.resolve(james)!!
-        return RootMotion.extract(RootTrack.of(clip, root.name)!!, root, RootMotionSettings(enabled = true, vertical = true), 0f, clip.duration, false, RootDelta())
+        val root = RootBone.resolve(james).orFail()
+        val track = RootTrack.of(clip, root.name).orFail()
+        val settings = RootMotionSettings(enabled = true, vertical = true)
+        return RootMotion.extract(track, root, settings, 0f, clip.duration, false, RootDelta())
     }
 
     @Test
@@ -164,14 +170,14 @@ class MixamoParkourClipsTest {
         val loaded = ArrayList<String>()
         val ok = animator.resolveController(LoggerService(), james, loadClip = { path ->
             loaded += path
-            val file = File(EngineDefaults.REPO_ASSETS_DIR, EngineDefaults.logicalPath(path)!!)
+            val file = File(EngineDefaults.REPO_ASSETS_DIR, EngineDefaults.logicalPath(path).orFail())
             SkAnimFormat.toAnimation(SkAnimFormat.decode(file.readText()), file.path)
         })
         assertTrue(ok)
         assertEquals(MixamoParkourClips.SKATE_SPECS.filter { it.name != "skate ride" }.map(MixamoParkourClips::reference).toSet() +
             MixamoSwimClips.SPECS.map(MixamoParkourClips::reference) + MixamoParkourClips.reference(MixamoParkourClips.SPECS.single { it.state == "CLIMB_UP" }) +
             CrouchClips.SPECS.map { it.reference } + postureClips, loaded.toSet())
-        val machine = animator.stateMachine!!
+        val machine = animator.stateMachine.orFail()
         for (state in listOf("push", "ollie")) {
             val motion = machine.motionOf(state)
             assertTrue(motion is ClipMotion && motion.name == state, "$state plays the clip: $motion")
@@ -194,16 +200,16 @@ class MixamoParkourClipsTest {
     @Test
     fun TraversalMoves_ReadTheShippedClips_AndTheBuiltInPathsMatchThem() {
         val clips = MixamoParkourClips.SPECS.map { SkAnimFormat.toAnimation(shipped(it), it.file) }
-        val source = com.pafoid.skate.engine.gameplay.traversal.AnimationClipSource({ clips }, { RootBone.resolve(james) })
+        val source = AnimationClipSource({ clips }, { RootBone.resolve(james) })
         val c = TraversalComponent()
-        fun real(key: String, loop: Boolean = false) = source.clip(c.animationOf(key)!!, loop)!!
+        fun real(key: String, loop: Boolean = false) = source.clip(c.animationOf(key).orFail(), loop).orFail()
         val moves = com.pafoid.skate.engine.gameplay.traversal.MoveClips
         for ((key, builtIn) in listOf("STEP_UP" to moves.STEP_UP, "WALL_RUN" to moves.WALL_RUN, "DROP" to moves.DROP)) {
             val clip = real(key)
             assertEquals(builtIn.duration, clip.duration, 0.1f, key)
             assertEquals(builtIn.windows.map { it.name }, clip.windows.map { it.name }, key)
             for (w in clip.windows) {
-                val b = builtIn.window(w.name)!!
+                val b = builtIn.window(w.name).orFail()
                 assertEquals(b.end, w.end, 0.1f, "$key ${w.name}")
                 assertTrue(builtIn.at(b.end).distance(clip.at(w.end)) < 0.15f, "$key at the end of ${w.name}: ${builtIn.at(b.end)} vs ${clip.at(w.end)}")
             }

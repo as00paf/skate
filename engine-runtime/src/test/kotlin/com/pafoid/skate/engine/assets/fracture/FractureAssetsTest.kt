@@ -20,6 +20,7 @@ import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.utils.AssetsPacker
 import com.pafoid.skate.engine.utils.AssetsResolver
 import com.pafoid.skate.engine.utils.Atlas
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -73,8 +74,8 @@ class FractureAssetsTest {
         val (file, guid) = fracture(registry)
         FractureAssets.source = FractureAssetSource.forRegistry(registry)
 
-        assertEquals("fracture", AssetMeta.read(file)!!.importer)
-        val data = FractureAssets.get(guid)!!
+        assertEquals("fracture", AssetMeta.read(file).orFail().importer)
+        val data = FractureAssets.get(guid).orFail()
         assertEquals(listOf("Cell_0", "Cell_1"), data.pieces.map { it.meshPart })
         assertEquals(1f, data.totalVolume)
         assertTrue(data === FractureAssets.get(guid), "decoded once")
@@ -90,7 +91,7 @@ class FractureAssetsTest {
         val newerId = registry.register(newer).value
 
         assertNull(FractureAssets.get(newerId))
-        assertTrue(FractureAssets.failure(newerId)!!.contains("version"), FractureAssets.failure(newerId))
+        assertTrue(FractureAssets.failure(newerId).orFail().contains("version"), FractureAssets.failure(newerId))
         assertNull(FractureAssets.get(registry.register(broken).value))
         assertNotNull(FractureAssets.failure("8b0c6a5e-0000-4000-8000-000000000000"))
     }
@@ -100,7 +101,7 @@ class FractureAssetsTest {
         val registry = AssetRegistry(projectDir)
         val (file, guid) = fracture(registry, pieces = 2)
         FractureAssets.source = FractureAssetSource.forRegistry(registry)
-        assertEquals(2, FractureAssets.get(guid)!!.pieces.size)
+        assertEquals(2, FractureAssets.get(guid).orFail().pieces.size)
         val version = FractureAssets.version(guid)
         FractureAssets.clock = System::currentTimeMillis
         FractureAssets.poll() // the engine polls with the real clock before a test clock takes over
@@ -115,14 +116,14 @@ class FractureAssetsTest {
         assertEquals(listOf(guid), FractureAssets.poll())
 
         assertEquals(version + 1, FractureAssets.version(guid))
-        assertEquals(3, FractureAssets.get(guid)!!.pieces.size)
+        assertEquals(3, FractureAssets.get(guid).orFail().pieces.size)
     }
 
     @Test
     fun Pack_ShipsTheFractureAndItsModel_AndTheGameLoadsIt() {
         val registry = AssetRegistry(projectDir)
         val (_, guid) = fracture(registry, pieces = 4)
-        val modelId = AssetMeta.read(File(modelsDir, "crate.obj"))!!.guid.value
+        val modelId = AssetMeta.read(File(modelsDir, "crate.obj")).orFail().guid.value
         val scene = Scene("Main").apply { addChild(GameObject("Crate").addComponent(DestructibleComponent(fracture = guid))) }
         val paths = AssetPaths().apply { projectRoot = projectDir.absoluteFile }
         val sceneFile = File(ProjectLayout.scenesDir(projectDir), "Main.scene").apply { writeText(Serializer(paths).encodeFile(FileKind.SCENE, scene)) }
@@ -137,7 +138,7 @@ class FractureAssetsTest {
         assertEquals("Assets/Models/crate/crate.${FractureData.EXTENSION}", table[guid])
         assertEquals("Assets/Models/crate/crate.obj", table[modelId], "the fractured model comes along")
         FractureAssets.source = FractureAssetSource.forPack(game)
-        val data = FractureAssets.get(guid)!!
+        val data = FractureAssets.get(guid).orFail()
         assertEquals(4, data.pieces.size)
         assertEquals(modelId, data.model)
     }

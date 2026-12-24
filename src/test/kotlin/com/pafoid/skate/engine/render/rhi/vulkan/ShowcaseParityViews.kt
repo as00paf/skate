@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.render.renderer.passes.PostProcessSettings
 import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness.Companion.MAIN
 import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness.Companion.SHOWCASE
 import com.pafoid.skate.templates.showcase.FeatureShowcase
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 
 class ShowcaseParityViews {
@@ -34,7 +35,7 @@ class ShowcaseParityViews {
         ParityView(name, scene, passes) { e -> e.defaults(); setup(e); if (scene == SHOWCASE) settled[name] = e.settleTerrain() }
 
     private fun Engine.settleTerrain(): Any? {
-        val terrains = sceneManager.currentScene!!.getAllComponents<TerrainComponent>()
+        val terrains = sceneManager.currentScene.orFail().getAllComponents<TerrainComponent>()
         var stable = 0
         var last: Any? = null
         var frames = 0

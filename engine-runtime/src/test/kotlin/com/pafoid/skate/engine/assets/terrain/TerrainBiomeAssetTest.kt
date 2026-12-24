@@ -21,12 +21,14 @@ import com.pafoid.skate.engine.terrain.BiomePresets
 import com.pafoid.skate.engine.terrain.BiomeSource
 import com.pafoid.skate.engine.terrain.LayerRule
 import com.pafoid.skate.engine.terrain.ScatterRule
+import com.pafoid.skate.engine.terrain.TerrainChunkBuilder
 import com.pafoid.skate.engine.utils.AssetsPacker
 import com.pafoid.skate.engine.utils.AssetsResolver
 import com.pafoid.skate.engine.utils.Atlas
 import com.pafoid.skate.engine.utils.ExportOptions
 import com.pafoid.skate.engine.utils.ExportTarget
 import com.pafoid.skate.engine.utils.ProjectExporter
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertArrayEquals
@@ -69,9 +71,9 @@ class TerrainBiomeAssetTest {
     }
 
     private fun paint(t: TerrainComponent, cx: Int, cz: Int, biome: Int) {
-        val c = t.runtime.chunk(cx, cz)!!
+        val c = t.runtime.chunk(cx, cz).orFail()
         c.paintedBiomeIds = ByteArray((c.chunkQuads + 1) * (c.chunkQuads + 1)) { biome.toByte() }
-        com.pafoid.skate.engine.terrain.TerrainChunkBuilder.refreshDerived(t.runtime.generator!!, c)
+        TerrainChunkBuilder.refreshDerived(t.runtime.generator.orFail(), c)
         t.runtime.markEdited()
     }
 
@@ -124,7 +126,7 @@ class TerrainBiomeAssetTest {
         val t = terrain()
         build(t)
         paint(t, 2, 1, 1)
-        val authored = t.runtime.chunk(2, 1)!!
+        val authored = t.runtime.chunk(2, 1).orFail()
         assertTrue(authored.scatter.isNotEmpty(), "the quarry biome scatters rocks on the painted chunk")
         TerrainAssetStore.create(dataDir, "Painted", t)
         val header = TerrainRegionFile.readHeader(TerrainAssetStore(File(dataDir, "Painted.skterrain")).regionFile(0, 0).readBytes())
@@ -135,12 +137,12 @@ class TerrainBiomeAssetTest {
         val loaded = TerrainComponent(asset = t.asset)
         build(loaded)
         assertEquals(t.biomes, loaded.biomes); assertEquals(t.climate, loaded.climate); assertEquals(BiomeSource.PAINTED, loaded.biomeSource)
-        val chunk = loaded.runtime.chunk(2, 1)!!
+        val chunk = loaded.runtime.chunk(2, 1).orFail()
         assertArrayEquals(authored.paintedBiomeIds, chunk.paintedBiomeIds)
         assertArrayEquals(authored.biomeIds, chunk.biomeIds, "biome ids recomputed from the painted ids")
         assertArrayEquals(authored.splat, chunk.splat)
         assertSameScatter(authored.scatter, chunk.scatter)
-        assertNull(loaded.runtime.chunk(0, 0)!!.paintedBiomeIds)
+        assertNull(loaded.runtime.chunk(0, 0).orFail().paintedBiomeIds)
     }
 
     @Test
@@ -148,15 +150,15 @@ class TerrainBiomeAssetTest {
         val t = terrain()
         build(t)
         paint(t, 0, 0, 1)
-        val c = t.runtime.chunk(0, 0)!!
+        val c = t.runtime.chunk(0, 0).orFail()
         for (k in c.heights.indices) c.heights[k] += 30f // a tall plateau: different slopes at its edge
-        com.pafoid.skate.engine.terrain.TerrainChunkBuilder.refreshDerived(t.runtime.generator!!, c)
+        TerrainChunkBuilder.refreshDerived(t.runtime.generator.orFail(), c)
         TerrainAssetStore.create(dataDir, "Sculpted", t)
 
         TerrainAssets.source = registrySource()
         val loaded = TerrainComponent(asset = t.asset)
         build(loaded)
-        val l = loaded.runtime.chunk(0, 0)!!
+        val l = loaded.runtime.chunk(0, 0).orFail()
         assertTrue(l.heights.indices.all { abs(l.heights[it] - c.heights[it]) < 2e-3f })
         assertEquals(c.scatter.size, l.scatter.size, "scatter placed on the loaded heights, not the generated ones")
         assertTrue(l.scatter.zip(c.scatter).all { (a, b) -> abs(a.y - b.y) < 0.01f })
@@ -180,7 +182,7 @@ class TerrainBiomeAssetTest {
         file("Assets/Prefabs/bush.prefab", """{"schema":1,"id":"bush","template":{"model":"Assets/Models/bush.glb"}}""")
         file("Assets/Models/unused.glb", "glb")
         val registry = AssetRegistry(projectDir).also { it.scan() }
-        fun guid(rel: String) = registry.idOf(rel)!!.value
+        fun guid(rel: String) = registry.idOf(rel).orFail().value
 
         val t = terrain(scatter = listOf(
             ScatterRule(id = "trees", model = guid("Assets/Models/tree.glb"), material = guid("Assets/Materials/bark.skmat"), densityPer100m2 = 2f),
@@ -212,7 +214,7 @@ class TerrainBiomeAssetTest {
         })
         val game = TerrainComponent(asset = t.asset)
         build(game)
-        assertNotNull(game.runtime.chunk(1, 1)!!.paintedBiomeIds)
-        assertSameScatter(t.runtime.chunk(1, 1)!!.scatter, game.runtime.chunk(1, 1)!!.scatter)
+        assertNotNull(game.runtime.chunk(1, 1).orFail().paintedBiomeIds)
+        assertSameScatter(t.runtime.chunk(1, 1).orFail().scatter, game.runtime.chunk(1, 1).orFail().scatter)
     }
 }

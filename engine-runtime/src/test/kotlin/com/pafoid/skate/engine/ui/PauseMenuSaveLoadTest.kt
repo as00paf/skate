@@ -7,7 +7,8 @@ import com.pafoid.skate.engine.assets.save.SaveParticipant
 import com.pafoid.skate.engine.assets.save.SaveSections
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.systems.SystemManager
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -55,8 +56,8 @@ class PauseMenuSaveLoadTest {
     private fun esc() = step(UiInputFrame(cancel = true, pause = true))
 
     private fun click(name: String) {
-        val r = PauseMenu.find(pause.menu!!, name)!!.getComponent<UIElementComponent>()!!.rect
-        val s = pause.menu!!.getComponent<UICanvasComponent>()!!.scale
+        val r = PauseMenu.find(pause.menu.orFail(), name).orFail().requireComponent<UIElementComponent>().rect
+        val s = pause.menu.orFail().requireComponent<UICanvasComponent>().scale
         val x = (r.x + r.w / 2f) * s
         val y = (r.y + r.h / 2f) * s
         step(UiInputFrame(x, y))
@@ -64,9 +65,11 @@ class PauseMenuSaveLoadTest {
         step(UiInputFrame(x, y, pointerReleased = true))
     }
 
-    private fun label(name: String) = PauseMenu.find(pause.menu!!, name)!!.getComponent<UIButtonComponent>()!!.labelKey
-    private fun element(name: String) = PauseMenu.find(pause.menu!!, name)!!.getComponent<UIElementComponent>()!!
-    private fun focused() = UiTree.elements(pause.menu!!).firstOrNull { it.go.uId == input.focusedId }?.go?.name
+    private fun label(name: String) =
+        PauseMenu.find(pause.menu.orFail(), name).orFail().requireComponent<UIButtonComponent>().labelKey
+    private fun element(name: String) =
+        PauseMenu.find(pause.menu.orFail(), name).orFail().requireComponent<UIElementComponent>()
+    private fun focused() = UiTree.elements(pause.menu.orFail()).firstOrNull { it.go.uId == input.focusedId }?.go?.name
 
     @Test
     fun saveFromTheMenu_ThenLoadItBack_WithTheMouse() {

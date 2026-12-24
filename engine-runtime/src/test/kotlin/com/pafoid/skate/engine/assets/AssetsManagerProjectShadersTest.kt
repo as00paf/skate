@@ -13,6 +13,7 @@ import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.shader.ShaderFeature
 import com.pafoid.skate.engine.utils.Hashing
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
@@ -73,7 +74,7 @@ class AssetsManagerProjectShadersTest {
         project.deleteRecursively()
     }
 
-    private fun Shader.fragment() = rhi!!.desc.fragmentSource
+    private fun Shader.fragment() = rhi.orFail().desc.fragmentSource
 
     private fun edit(file: File, text: String) {
         file.writeText(text)

@@ -60,9 +60,10 @@ class EditorOperationsTest {
     @Test
     fun ProjectInfo_And_SceneList_DescribeTheProject() {
         val info = ok(QueryOps.projectInfo)
-        assertEquals("Ops", info["name"]!!.jsonPrimitive.content)
+        assertEquals("Ops", info.getValue("name").jsonPrimitive.content)
         assertTrue(info["missingReferences"] is JsonArray)
-        val scenes = ok(QueryOps.sceneList)["scenes"]!!.jsonArray.map { it.jsonObject["name"]!!.jsonPrimitive.content }
+        val scenes = ok(QueryOps.sceneList).getValue("scenes").jsonArray
+            .map { it.jsonObject.getValue("name").jsonPrimitive.content }
         assertTrue("FeatureShowcase" in scenes, "$scenes")
     }
 
@@ -80,8 +81,8 @@ class EditorOperationsTest {
 
     @Test
     fun Validate_And_Logs_Report() {
-        assertTrue(ok(QueryOps.validate)["valid"]!!.jsonPrimitive.boolean)
-        assertTrue(ok(QueryOps.logs, "limit" to 5)["logs"]!!.jsonArray.size <= 5)
+        assertTrue(ok(QueryOps.validate).getValue("valid").jsonPrimitive.boolean)
+        assertTrue(ok(QueryOps.logs, "limit" to 5).getValue("logs").jsonArray.size <= 5)
     }
 
     @Test

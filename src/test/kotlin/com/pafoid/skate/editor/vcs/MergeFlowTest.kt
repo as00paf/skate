@@ -7,6 +7,7 @@ import com.pafoid.skate.editor.ui.actions.RecordingProject
 import com.pafoid.skate.editor.vcs.BranchPopupModel.Action
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -65,12 +66,16 @@ class MergeFlowTest {
 
     @Test
     fun theButton_ShowsAMergeWaitingForItsCommit() {
-        val label = BranchButtonModel.label(merging, hasProject = true)!!
+        val label = BranchButtonModel.label(merging, hasProject = true).orFail()
         assertEquals("vcs.button.merging", label.textKey)
         assertEquals(BranchButtonModel.Tone.WARNING, label.tone)
         assertEquals(listOf<Any>("feature", "main"), label.tooltipArgs)
         val conflicted = merging.copy(changes = listOf(FileChange("Scenes/A.scene", ChangeKind.CONFLICTING)))
-        assertEquals("vcs.button.conflicts", BranchButtonModel.label(conflicted, hasProject = true)!!.textKey, "conflicts first")
+        assertEquals(
+            "vcs.button.conflicts",
+            BranchButtonModel.label(conflicted, hasProject = true).orFail().textKey,
+            "conflicts first",
+        )
     }
 
 
@@ -117,11 +122,11 @@ class MergeFlowTest {
         val slot = MergePreviewSlot()
         session.previewMerge(slot, "feature")
         assertFalse(slot.loading)
-        assertEquals(listOf("Scenes/A.scene"), slot.preview!!.conflicts)
-        assertEquals(1, slot.preview!!.incoming)
+        assertEquals(listOf("Scenes/A.scene"), slot.preview.orFail().conflicts)
+        assertEquals(1, slot.preview.orFail().incoming)
         session.previewMerge(slot, "nope")
         assertNull(slot.preview)
-        assertEquals("vcs.error.unknown_branch", slot.error!!.messageKey)
+        assertEquals("vcs.error.unknown_branch", slot.error.orFail().messageKey)
         slot.clear()
         assertFalse(slot.loading)
     }
@@ -131,10 +136,10 @@ class MergeFlowTest {
         handler()
         repo(conflicting = false)
         EditorViews.vcs.merge("feature")
-        val head = session.state.branches!!.head!!.take(7)
+        val head = session.state.branches.orFail().head.orFail().take(7)
         assertEquals("vcs.toast.merged[feature, main, $head]", toasts.last())
         assertEquals(1, reloads.size)
-        assertEquals(2, session.state.history.first { it.id == session.state.branches!!.head }.parents.size)
+        assertEquals(2, session.state.history.first { it.id == session.state.branches.orFail().head }.parents.size)
         assertNull(session.state.merging)
         assertEquals(0, undo.getUndoCount(), "execute-only: Git history is not undone with Ctrl+Z")
 
@@ -166,7 +171,7 @@ class MergeFlowTest {
     fun refusals_FromTheHandler_ShowAnErrorAndChangeNothing() {
         handler()
         repo(conflicting = false)
-        val head = session.state.branches!!.head
+        val head = session.state.branches.orFail().head
         unsaved = true
         EditorViews.vcs.merge("feature")
         assertEquals("vcs.error.unsaved_scenes", errors.last())
@@ -181,7 +186,7 @@ class MergeFlowTest {
         assertEquals("vcs.error.uncommitted_changes_merge", errors.last())
         EditorViews.vcs.abortMerge()
         assertEquals("vcs.error.not_merging", errors.last())
-        assertEquals(head, session.state.branches!!.head)
+        assertEquals(head, session.state.branches.orFail().head)
         assertTrue(reloads.isEmpty())
     }
 }
