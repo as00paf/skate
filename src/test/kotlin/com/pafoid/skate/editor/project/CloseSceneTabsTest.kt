@@ -4,6 +4,9 @@ import com.pafoid.skate.editor.gizmos.EditorCamera
 import com.pafoid.skate.editor.operations.OpResult
 import com.pafoid.skate.editor.operations.SceneOps
 import com.pafoid.skate.editor.operations.headlessEditorSession
+import com.pafoid.skate.editor.scripting.ScriptConflicts
+import com.pafoid.skate.editor.scripting.ScriptDocument
+import com.pafoid.skate.editor.scripting.ScriptTabs
 import com.pafoid.skate.editor.systems.CloseGuard
 import com.pafoid.skate.editor.systems.CloseTarget
 import com.pafoid.skate.editor.systems.EditorSettingsManager
@@ -11,6 +14,7 @@ import com.pafoid.skate.editor.systems.UnsavedAssetRegistry
 import com.pafoid.skate.editor.systems.UnsavedScenes
 import com.pafoid.skate.editor.systems.afterSceneWrites
 import com.pafoid.skate.editor.ui.actions.EditorViews
+import com.pafoid.skate.editor.ui.windows.scripting.ScriptEditorWindow
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
@@ -38,6 +42,12 @@ import kotlin.io.path.createTempDirectory
 class CloseSceneTabsTest {
     enum class Way { ONE_TAB, OTHER_TABS, ALL_TABS, PROJECT, NEW_PROJECT, QUIT }
 
+    enum class ScriptAnswer(val onDisk: String, val inTab: String, val answer: ScriptConflicts.() -> Unit) {
+        KEEP_MINE("mine", "mine", ScriptConflicts::keepMine),
+        LOAD_THEIRS("theirs", "theirs", ScriptConflicts::loadTheirs),
+        CANCEL("theirs", "mine", ScriptConflicts::cancel),
+    }
+
     private val dir = createTempDirectory("skate-close-tabs").toFile()
     private val settings = NewProjectSettings(template = EmptyTemplate.ID, copyEngineDefaults = false)
     private val session = headlessEditorSession(
@@ -51,10 +61,11 @@ class CloseSceneTabsTest {
         every { it.transform } returns Transform()
     }
     private val tabs = SceneTabs(session.engine, session.projects, camera, session).also { it.start() }
+    private val unsavedAssets = UnsavedAssetRegistry().also {
+        it.register(UnsavedScenes.source({ scenes.openScenes }, Scene::name, tabs::save))
+    }
     private val editorGuard = CloseGuard(
-        UnsavedAssetRegistry().also {
-            it.register(UnsavedScenes.source({ scenes.openScenes }, Scene::name, tabs::save))
-        },
+        unsavedAssets,
         { session.engine.sceneManager.isWritingScenes },
         session.engine::afterSceneWrites,
     )
@@ -185,6 +196,42 @@ class CloseSceneTabsTest {
         awaitClosed(way)
         assertNull(guard(way).pending)
         assertTrue(isWritten(file))
+    }
+
+    @ParameterizedTest
+    @EnumSource
+    fun AnsweringTheScriptQuestion_WhileTheSceneIsBeingWritten_ClosesOnceBothAreSaved(given: ScriptAnswer) {
+        val conflicts = ScriptConflicts {
+            if (editorGuard.pending != null && editorGuard.unsaved().isEmpty()) editorGuard.saveAll()
+        }
+        val scripts = ScriptTabs()
+        EditorViews.session = session
+        ScriptEditorWindow(session.engine, session.projects, mockk(relaxed = true), scripts, conflicts)
+            .also { unsavedAssets.register(it::unsavedAssets) }
+        val script = File(session.projects.getProjectDirectory(), "Assets/Scripts/Spin.lua")
+        script.parentFile.mkdirs()
+        script.writeText("old")
+        val document = scripts.open(ScriptDocument.load(script)).also { it.edit("mine") }
+        script.writeText("theirs")
+        var closes = 0
+
+        editorGuard.request(CloseTarget.EDITOR) { closes++ }
+        editorGuard.saveAll()
+        assertTrue(scenes.isWritingScenes && editorGuard.saving)
+        assertEquals(document, conflicts.current?.document)
+        given.answer(conflicts)
+        assertNull(conflicts.current)
+        assertTrue(scenes.isWritingScenes && editorGuard.saving)
+        assertEquals(0, closes)
+
+        await { !editorGuard.saving }
+        val cancelled = given == ScriptAnswer.CANCEL
+        assertEquals(if (cancelled) 0 else 1, closes)
+        assertEquals(if (cancelled) CloseTarget.EDITOR else null, editorGuard.pending)
+        assertEquals(if (cancelled) listOf("Spin.lua") else emptyList(), editorGuard.failed.map { it.name })
+        assertEquals(given.onDisk to given.inTab, script.readText() to document.text)
+        assertFalse(changed.isDirty)
+        assertTrue(isWritten(changed.sourceFile.orFail()))
     }
 
     @ParameterizedTest
