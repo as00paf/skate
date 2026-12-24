@@ -70,7 +70,7 @@ Common to every platform (`build-ffmpeg.sh <platform> --print-config` prints the
 | `--enable-muxer=mp4,webm` | the two outputs |
 | `--enable-parser=h264,aac,vp9,opus` | timestamps and extradata for the muxers |
 | `--enable-bsf=aac_adtstoasc,vp9_superframe` | AAC and VP9 packets as MP4 and WebM want them |
-| `--enable-filter=scale,format,vflip,null,anull,aresample,aformat,color,anullsrc` | RGBA to NV12/YUV, the bottom-up OpenGL read flipped, audio to the encoder's rate and format, and test sources |
+| `--enable-filter=scale,format,vflip,null,anull,aresample,aformat,color,anullsrc` | NV12 to the planar YUV of VP9, the bottom-up OpenGL read flipped, audio to the encoder's rate and format, and test sources |
 | `--enable-indev=lavfi` | the engine's one-frame encoder probe (`-f lavfi -i color`) without piping |
 | `--pkg-config-flags=--static` | link libvpx and Opus statically |
 

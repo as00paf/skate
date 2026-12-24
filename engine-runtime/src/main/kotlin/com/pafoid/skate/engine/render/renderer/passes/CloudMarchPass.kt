@@ -11,7 +11,6 @@ import com.pafoid.skate.engine.render.clouds.CloudJitter
 import com.pafoid.skate.engine.render.clouds.CloudLayerComponent
 import com.pafoid.skate.engine.render.clouds.CloudMarchMaps
 import com.pafoid.skate.engine.render.clouds.CloudMarchSettings
-import com.pafoid.skate.engine.render.clouds.CloudQuad
 import com.pafoid.skate.engine.render.clouds.CloudResolve
 import com.pafoid.skate.engine.render.clouds.CloudTextures
 import com.pafoid.skate.engine.render.clouds.CloudTier
@@ -23,6 +22,7 @@ import com.pafoid.skate.engine.render.clouds.cloudTargetDesc
 import com.pafoid.skate.engine.render.clouds.weatherOf
 import com.pafoid.skate.engine.render.graph.RenderResourceIds
 import com.pafoid.skate.engine.render.post.PostProcessConfig
+import com.pafoid.skate.engine.render.renderer.ScreenQuad
 import com.pafoid.skate.engine.render.rhi.ClearValues
 import com.pafoid.skate.engine.render.rhi.Filter
 import com.pafoid.skate.engine.render.rhi.PixelFormat
@@ -88,7 +88,7 @@ class CloudMarchPass(
     private val frameBuffer = view.frameBuffer
     private var marched = false
     private var noDepth: RhiRenderTarget? = null
-    private val quad = CloudQuad(device)
+    private val quad = ScreenQuad(device)
     private val pipelines = PipelineCache(PipelineStates.FULLSCREEN, device)
     private val resolve = CloudResolve(resolveShader, quad, device)
     private val uniforms = CloudUniforms(view.cameraManager)
@@ -153,7 +153,7 @@ class CloudMarchPass(
         cmd.setTexture(DEPTH_UNIT, work.depth)
         cmd.setPipeline(pipeline)
         cmd.setVertexInput(quad.get())
-        cmd.draw(CloudQuad.VERTICES)
+        cmd.draw(ScreenQuad.VERTICES)
         program.stop()
         cmd.endPass()
     }

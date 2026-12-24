@@ -12,6 +12,7 @@ import java.util.concurrent.Future
  */
 internal class EncodeQueue(private val encoder: VideoEncoder, private val spec: VideoSpec) {
     private val thread = Executors.newSingleThreadExecutor { r -> Thread(r, "video-encoder").apply { isDaemon = true } }
+    private val format = encoder.frameFormat
     private val free = ArrayDeque<ByteBuffer>()
     private val busy = ArrayDeque<Pair<Future<*>, ByteBuffer>>()
     private val opened = thread.submit { encoder.open(spec) }
@@ -22,14 +23,14 @@ internal class EncodeQueue(private val encoder: VideoEncoder, private val spec: 
     val isReady: Boolean
         get() = opened.isDone && (free.isNotEmpty() || busy.size < FRAMES || busy.first().first.isDone)
 
-    /** [fill] writes an RGBA8 frame, bottom row first. */
+    /** [fill] writes a frame in [VideoEncoder.frameFormat], but RGBA bottom row first and with any alpha. */
     fun write(fill: (ByteBuffer) -> Unit) {
         await(opened)
         val frame = free.removeFirstOrNull() ?: if (busy.size < FRAMES) newFrame() else awaitOldest()
         frame.clear()
         fill(frame)
         busy += thread.submit {
-            makeTopDown(frame)
+            if (format == VideoFrameFormat.RGBA) makeTopDown(frame)
             encoder.writeFrame(frame.duplicate())
         } to frame
     }
@@ -67,7 +68,7 @@ internal class EncodeQueue(private val encoder: VideoEncoder, private val spec: 
     }
 
     private fun newFrame(): ByteBuffer =
-        ByteBuffer.allocateDirect(spec.width * spec.height * BYTES_PER_PIXEL).order(ByteOrder.nativeOrder())
+        ByteBuffer.allocateDirect(format.bytes(spec.width, spec.height)).order(ByteOrder.nativeOrder())
 
     private fun awaitOldest(): ByteBuffer {
         val (work, frame) = busy.removeFirst()
@@ -108,6 +109,5 @@ internal class EncodeQueue(private val encoder: VideoEncoder, private val spec: 
 
     private companion object {
         const val FRAMES = 3
-        const val BYTES_PER_PIXEL = 4
     }
 }

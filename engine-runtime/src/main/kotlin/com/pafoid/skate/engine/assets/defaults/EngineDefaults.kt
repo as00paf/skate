@@ -327,6 +327,9 @@ object EngineDefaults {
         /** Bullet holes on the scene's surfaces. */
         const val SURFACE_HOLES = "engine:Shaders/surface_holes.glsl"
 
+        /** A frame as the bytes video encoders take. */
+        const val VIDEO_NV12 = "engine:Shaders/video_nv12.glsl"
+
         val BASIC = listOf(
             DEFAULT_3D, TEXTURE_3D, BATCH_2D, SHADOW, SKY_DOME, PARTICLES, FOG, LIGHTING, TONE, SRGB, WIND, WATER_WAVES, WATER, TERRAIN,
             POST_BLOOM, POST_TONEMAP, POST_GAMMA, POST_FXAA, POST_SSAO,
@@ -336,6 +339,7 @@ object EngineDefaults {
             EDITOR_GRID, PICKING, PICKING_3D, PICKING_ID, DEBUG_LINES_2D, SPLASH, IBL_CAPTURE, TEXTURE_COMPOSITE,
             SELECTION_MASK, SELECTION_OUTLINE, IMPOSTOR_BAKE, CLOUDS, CLOUD_MARCH, CLOUD_RESOLVE,
             CLOUD_COMPOSITE, CLOUD_COMMON, CLOUD_DENSITY, CLOUD_SHADOW, WORLD_TEXT, SURFACE_MARKS, SURFACE_HOLES,
+            VIDEO_NV12,
         )
     }
 

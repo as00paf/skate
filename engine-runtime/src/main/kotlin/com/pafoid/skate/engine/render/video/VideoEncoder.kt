@@ -46,6 +46,22 @@ enum class VideoPreset(
         (videoBitsPerSecond.toLong() + audioBitsPerSecond) * frames / fps / Byte.SIZE_BITS
 }
 
+/** How an encoder takes its frames: the top row first, without padding. */
+enum class VideoFrameFormat {
+    /** 8 bits a channel, opaque, full-range sRGB. */
+    RGBA {
+        override fun bytes(width: Int, height: Int) = width * height * 4
+    },
+
+    /** Limited-range BT.709: a byte of luma for each pixel, then a Cb and Cr pair for each 2 x 2 pixels. */
+    NV12 {
+        override fun bytes(width: Int, height: Int) = width * height / 2 * 3
+    };
+
+    /** Bytes of one frame. */
+    abstract fun bytes(width: Int, height: Int): Int
+}
+
 /**
  * Writes one video file: [open], [writeFrame] for each frame in order, then [finish] or [cancel]. All calls come from
  * one thread, not the main one, so they may block. A call that fails throws; [cancel] then cleans up.
@@ -54,13 +70,16 @@ interface VideoEncoder {
     /** Extension of the files it writes, without the dot; the caller names [VideoSpec.file] with it. */
     val fileExtension: String
 
+    /** What [writeFrame] takes; the same for every video. */
+    val frameFormat: VideoFrameFormat get() = VideoFrameFormat.RGBA
+
     /** About how large a video of [frames] frames at [preset] gets, with its sound. */
     fun estimatedBytes(preset: VideoPreset, frames: Int): Long = preset.bytesAtBitRate(frames)
 
     fun open(spec: VideoSpec)
 
-    /** The next frame: RGBA8, `width * height * 4` bytes from [rgba]'s position, top row first, opaque. */
-    fun writeFrame(rgba: ByteBuffer)
+    /** The next frame, as [frameFormat] says, from [frame]'s position. */
+    fun writeFrame(frame: ByteBuffer)
 
     /** Completes the file. When it throws, [cancel] still has to be called. */
     fun finish()
