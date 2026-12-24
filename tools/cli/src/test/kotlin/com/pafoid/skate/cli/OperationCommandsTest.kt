@@ -174,6 +174,50 @@ class OperationCommandsTest {
     }
 
     @Test
+    fun DryRun_KeepsWhatOtherProgramsWriteMeanwhile() {
+        val project = showcase()
+        val root = File(project).parentFile
+        val scene = root.walkTopDown().first { it.name == "FeatureShowcase.scene" }
+        val before = snapshot(project)
+        val log = File(root, ".work/out.txt")
+        val meanwhile = OperationRunner(
+            out = {
+                log.apply { parentFile.mkdirs() }.appendText("line\n")
+                scene.writeText("saved by the editor")
+            },
+            err = { err += it },
+            log = {},
+        )
+        val batch = File(dir, "meanwhile.jsonl").apply {
+            writeText(createCall("DryProbe") + "\n" + """{"op": "scene.create", "args": {"name": "DrySceneProbe"}}""")
+        }
+        assertEquals(0, meanwhile.batch(project, batch, dryRun = true), err.joinToString())
+        assertEquals("line\nline\n", log.readText())
+        assertEquals("saved by the editor", scene.readText())
+        val others = setOf(scene, log).map { it.relativeTo(root).path }.toSet()
+        val after = snapshot(project)
+        assertEquals(before.keys + others, after.keys, "the batch's own scene is gone")
+        (before.keys - others).forEach { assertTrue(before.getValue(it).contentEquals(after.getValue(it)), it) }
+    }
+
+    @Test
+    fun DryRun_KeepsBuildsAndCaptures_AndMapsAbsoluteProjectPaths() {
+        val project = showcase()
+        val root = File(project).parentFile
+        val before = snapshot(project)
+        val material = """{"name":"Abs","schema":"pbr-metallic-roughness","params":{},"version":2}"""
+        val absolute = File(root, "Assets/Materials/dry_absolute.skmat")
+        val batch = File(dir, "outputs.jsonl").apply {
+            writeText(saveFile(absolute.invariantSeparatorsPath, material) + "\n" + """{"op": "project.pack"}""")
+        }
+        assertEquals(0, runner.batch(project, batch, dryRun = true), err.joinToString())
+        assertTrue(File(root, "Builds/game.bin").isFile, out.joinToString("\n"))
+        assertTrue(out.none { "skate-dry-run" in it }, out.joinToString("\n"))
+        val left = snapshot(project).filterKeys { !it.startsWith("Builds") }
+        assertEquals(before.keys.filter { !it.startsWith("Builds") }.toSet(), left.keys)
+    }
+
+    @Test
     fun Batch_ThatFailsPartwaySavesNothing() {
         val project = showcase()
         val before = snapshot(project)

@@ -99,7 +99,7 @@ completes later.
 
 | Tool | Kind | Description | Arguments |
 |------|------|-------------|-----------|
-| `cache_clear` | file | Deletes the project's import cache (.skate/cache/import): every cooked entry and its index; always safe, the next imports cook again. Cannot be undone, not even with --dry-run |  |
+| `cache_clear` | file | Deletes the project's import cache (.skate/cache/import): every cooked entry and its index; always safe, the next imports cook again. Cannot be undone |  |
 | `cache_stats` | query | Reports the project's import cache (.skate/cache/import): its path, entries and bytes, per kind, and its size budget |  |
 
 ### cloth
