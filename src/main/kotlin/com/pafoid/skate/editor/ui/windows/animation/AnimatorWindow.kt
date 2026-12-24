@@ -10,6 +10,7 @@ import com.pafoid.skate.editor.animation.controllereditor.ControllerGraphView.Co
 import com.pafoid.skate.editor.animation.controllereditor.messageText
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.SaveKey
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
@@ -58,6 +59,7 @@ class AnimatorWindow(
             } else {
                 if (doc.readOnly) readOnlyBanner()
                 shortcuts()
+                if (SaveKey.pressedInWindow() && (doc.dirty || doc.readOnly)) controller.save()
                 panels()
             }
             probe(PANEL_WINDOW)

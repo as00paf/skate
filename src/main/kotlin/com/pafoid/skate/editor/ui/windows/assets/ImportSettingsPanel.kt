@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.ui.windows.assets
 
 import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.SaveKey
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
@@ -124,6 +125,7 @@ internal object FileInspectorRows {
         ImGui.sameLine()
         ImGui.beginDisabled(!canApply)
         if (strings.tipped(ImGui.button(strings.label("$keys.apply", "${Icons.CHECK} ")), "$keys.apply")) apply()
+        if (dirty && SaveKey.pressedInWindow() && canApply) apply()
         ImGui.endDisabled()
         ImGui.endDisabled()
     }

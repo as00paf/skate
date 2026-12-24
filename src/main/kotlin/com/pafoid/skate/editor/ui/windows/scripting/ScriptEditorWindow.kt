@@ -1,7 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.scripting
 
 import com.pafoid.skate.editor.data.EditorFocus
-import com.pafoid.skate.editor.data.EditorShortcuts
 import com.pafoid.skate.editor.data.KeyCombo
 import com.pafoid.skate.editor.events.CodeEvent
 import com.pafoid.skate.editor.events.EditorError
@@ -12,6 +11,7 @@ import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.EnterField
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.ModalPopup
+import com.pafoid.skate.editor.imgui.SaveKey
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
@@ -689,10 +689,7 @@ class ScriptEditorWindow(
         }
         ImGui.endChild()
 
-        if (ImGui.isWindowFocused(imgui.flag.ImGuiFocusedFlags.RootAndChildWindows)) {
-            EditorFocus.claim(EditorShortcuts.SAVE_SCENE.combo(), EditorShortcuts.SAVE_SCENE_AS.combo())
-            if (ImGui.getIO().keyCtrl && ImGui.isKeyPressed(ImGuiKey.S, false)) save(doc)
-        }
+        if (SaveKey.pressedInWindow()) save(doc)
     }
 
     private var focusedLast = false
