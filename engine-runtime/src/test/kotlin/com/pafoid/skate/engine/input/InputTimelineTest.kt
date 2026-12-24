@@ -107,4 +107,33 @@ class InputTimelineTest {
         )
         assertEquals(listOf("Steer", "Pause"), timeline.unknownActions(map))
     }
+
+    @Test
+    fun InputTimeline_RawCodesReadBackAsWritten() {
+        val timeline = InputTimeline.parse(
+            """
+            {"frame": 1, "code": "key.t", "tap": true}
+            {"frame": 2, "code": "axis.left_x.neg", "value": 0.5}
+            {"frame": 3, "code": "pad.a", "press": true, "player": 2}
+            """.trimIndent(),
+        )
+        val sources = listOf(
+            ActionBinding.Key('T'.code), ActionBinding.GamepadAxis(0, -1f), ActionBinding.GamepadButton(0),
+        )
+        assertEquals(sources, timeline.events.map { it.source })
+        assertEquals(3, timeline.pads)
+        assertEquals(emptyList<String>(), timeline.unknownActions(ActionMap()))
+        assertEquals(timeline, InputTimeline.parse(timeline.toJsonl()))
+    }
+
+    @Test
+    fun InputTimeline_RejectsBadRawEvents() {
+        assertTrue(error("""{"frame":0,"code":"key.nope","tap":true}""").startsWith("line 1: unknown code 'key.nope'"))
+        assertTrue(error("""{"frame":0,"code":5,"tap":true}""").contains("'code' must be a string"))
+        assertTrue(error("""{"frame":0,"code":"key.t","action":"A","tap":true}""").contains("not both"))
+        assertTrue(error("""{"frame":0,"code":"key.t","text":"a"}""").contains("takes no 'code'"))
+        assertTrue(error("""{"frame":0,"code":"key.t","value":1}""").contains("'key.t' takes 'press' or 'tap'"))
+        assertTrue(error("""{"frame":0,"code":"axis.lt","value":-0.5}""").contains("from 0 to 1"))
+        assertTrue(error("""{"frame":0,"code":"mouse.left","tap":true,"player":0}""").contains("takes no 'player'"))
+    }
 }

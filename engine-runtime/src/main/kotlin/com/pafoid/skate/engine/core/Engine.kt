@@ -113,6 +113,7 @@ import com.pafoid.skate.engine.input.InputBackends
 import com.pafoid.skate.engine.input.InputProvider
 import com.pafoid.skate.engine.input.InputScheme
 import com.pafoid.skate.engine.input.InputSchemeTracker
+import com.pafoid.skate.engine.input.ProviderRawInput
 import com.pafoid.skate.engine.net.LoopbackPredictionSystem
 import com.pafoid.skate.engine.net.session.NetSession
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
@@ -803,13 +804,14 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
      */
     private fun uiInputSource(inputSystem: InputSystem): ReaderUiInputSource {
         val provider = inputSystem.inputProvider
+        val devices = ProviderRawInput(provider)
         val typingElsewhere = { provider.keyListener.captureKeyboard() || inputSystem.bindingListener.isBlocking }
         return ReaderUiInputSource(
             inputSystem.reader,
             typed = { provider.consumeTypedText().takeUnless { typingElsewhere() }.orEmpty() },
             erase = {
                 !typingElsewhere() &&
-                    (provider.keyBeginPress(UI_KEY_BACKSPACE) || provider.isKeyRepeated(UI_KEY_BACKSPACE))
+                    (devices.wasKeyPressed(UI_KEY_BACKSPACE) || provider.isKeyRepeated(UI_KEY_BACKSPACE))
             },
             gamepad = { inputSystem.schemes.active == InputScheme.GAMEPAD },
         )

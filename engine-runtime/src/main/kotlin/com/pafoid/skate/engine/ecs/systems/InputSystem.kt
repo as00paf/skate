@@ -96,13 +96,16 @@ class InputSystem(
 
     /**
      * Plays [timeline] from the next [update] on (its frame 0), replacing any timeline playing; each update steps it
-     * once, before actions are sampled. Returns the actions it names that the action map does not define (yet): the
+     * once, before the devices and actions are sampled. Returns the actions it names that the
+     * action map does not define (yet): the
      * caller reports them; those events change nothing.
      */
     fun playTimeline(timeline: InputTimeline): List<String> {
-        scripted.clear()
-        players.clearScripted()
-        this.timeline = InputTimelinePlayer(timeline, scripted, inputProvider::typeText) { player ->
+        stopTimeline()
+        inputProvider.scripted.pads = timeline.pads
+        this.timeline = InputTimelinePlayer(
+            timeline, scripted, inputProvider::typeText, inputProvider.scripted,
+        ) { player ->
             players.readerOrNull(player)?.scripted
         }
         return timeline.unknownActions(actionMap)
@@ -115,9 +118,10 @@ class InputSystem(
      */
     var maxTimelineStep: Float = DEFAULT_MAX_TIMELINE_STEP
 
-    /** Stops the timeline and lets go of every scripted action. */
+    /** Stops the timeline and lets go of every scripted action, key and button. */
     fun stopTimeline() {
         timeline = null
+        inputProvider.scripted.clear()
         scripted.clear()
         players.clearScripted()
     }
@@ -209,9 +213,9 @@ class InputSystem(
     override fun update(dt: Float) {
         syncPlay()
         inputProvider.refreshGamepadState()
+        timeline?.step(simulatedStep(dt, maxTimelineStep))
         bindingListener.update(dt)
         typingGate.update()
-        timeline?.step(simulatedStep(dt, maxTimelineStep))
         actionReader.update()
         players.update()
         recording.frame(dt, actionReader)
