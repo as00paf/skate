@@ -188,6 +188,7 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 | `maxPitchRollAngle` | Float | `3.1415927` | Largest pitch or roll the vehicle may reach before it is held up, in radians. 3.14 (the default) turns the limit off. |
 | `airDrag` | Float | `0` | Air resistance, in newtons per (m/s)² of speed: it sets the top speed. 0 is none, a road car has about 0.4. |
 | `downforce` | Float | `0` | Presses the vehicle onto its wheels for more grip at speed, in newtons per (m/s)² of forward speed. 0 is none, a race car has 2 to 5. |
+| `surfaceGrip` | Boolean | `false` | Tyres grip and roll by the surface under them (the ground material's Surface): grass and gravel slide more and slow the vehicle down. Off: only the friction of the ground's rigid body counts. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"VehicleComponent"` |  |
 

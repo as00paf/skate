@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.ecs.components.NativeScriptComponent
 import com.pafoid.skate.engine.ecs.components.ProjectileComponent
 import com.pafoid.skate.engine.ecs.components.SpriteRenderer
 import com.pafoid.skate.engine.ecs.components.SwimComponent
+import com.pafoid.skate.engine.ecs.components.VehicleDriveComponent
 import com.pafoid.skate.engine.ecs.components.VehicleWheelComponent
 import com.pafoid.skate.engine.ecs.components.WalletComponent
 import com.pafoid.skate.engine.render.clouds.CloudLayerComponent
@@ -28,6 +29,7 @@ import java.nio.file.Files
 private val EXCLUDED = mapOf(
     MotionIntent::class to "runtime only: the character systems add and consume it, nothing is saved",
     NativeScriptComponent::class to "Kotlin lambdas set from code, not saved data; scenes use ScriptComponent (.kts)",
+    VehicleDriveComponent::class to "the Racing car gets it with its new tuning (SMP-63)",
     VehicleWheelComponent::class to
         "the toy car is one unevenly scaled box; the Racing template's car shows it (TLG-58, RacingTemplateTest)",
     SwimComponent::class to
