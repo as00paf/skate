@@ -86,6 +86,8 @@ class BulletRigidBodyHandle(
         body.ccdSweptSphereRadius = sweptRadius
     }
 
+    override fun wake() = body.activate(true)
+
     override fun setDamping(linear: Float, angular: Float) = body.setDamping(linear, angular)
     override fun setAngularFactor(factor: Vector3f) = body.setAngularFactor(factor.toJme())
     override fun applyCentralForce(force: Vector3f) = body.applyCentralForce(force.toJme())

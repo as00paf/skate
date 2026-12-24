@@ -22,9 +22,11 @@ class CharacterSync(private val world: () -> IPhysics3D) {
         val prevRot = Quaternionf()
         val currRot = Quaternionf()
         val synced = WorldPose()
+        val watch = TransformWatch(go)
         private var initialized = false
 
         fun restart() {
+            watch.record()
             initialized = false
             push()
         }
@@ -81,6 +83,11 @@ class CharacterSync(private val world: () -> IPhysics3D) {
         val state = states[go] ?: return
         if (state.handle == null) build(state) else moveToTransform(state)
     }
+
+    fun recordTransforms() = states.values.forEach { it.watch.record() }
+
+    /** The characters whose Transform was written since [recordTransforms]. */
+    fun edited(): List<GameObject> = states.values.filter { it.watch.isEdited() }.map { it.go }
 
     /** Before a step: rebuilds characters whose settings changed in play, applies crouch requests and forces. */
     fun beforeStep(fixedDt: Float) {
