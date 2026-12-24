@@ -74,14 +74,13 @@ class PrefabColliderBoundsTest {
             Vector3f(world.maxOf { it.x }, world.maxOf { it.y }, world.maxOf { it.z })
     }
 
-    /** Hulls and compounds are padded by their collision margins (3 x 0.04 m); a lone box or cylinder is exact. */
     private fun colliderBounds(go: GameObject): Triple<Vector3f, Vector3f, Float> {
         world.add(go)
         val body = (go.requireComponent<RigidBody3D>().rawBody as BulletRigidBodyHandle).body
         val box = body.boundingBox(BoundingBox())
         val min = box.getMin(JmeVector3f())
         val max = box.getMax(JmeVector3f())
-        val padding = if (body.collisionShape is CompoundCollisionShape) 0.125f else 0.01f
+        val padding = if (body.collisionShape is CompoundCollisionShape) 0.055f else 0.01f
         return Triple(Vector3f(min.x, min.y, min.z), Vector3f(max.x, max.y, max.z), padding)
     }
 

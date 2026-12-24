@@ -49,6 +49,7 @@ class EngineSystemOrderTest {
             "FIXED_UPDATE ecs.systems.DebrisSystem",
             "FIXED_UPDATE ecs.systems.GroundProbeSystem",
             "FIXED_UPDATE ecs.systems.TrailStampSystem",
+            "FIXED_UPDATE gameplay.vehicle.TyreEffectsSystem",
             "FIXED_UPDATE net.LoopbackPredictionSystem",
             "FIXED_UPDATE gameplay.skate.player.SkateSurfaceAudioSystem",
             "UPDATE ecs.systems.CombatSystem",
