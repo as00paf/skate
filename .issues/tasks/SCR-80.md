@@ -1,8 +1,8 @@
 id: SCR-80
 title: Unsaved text in the Script Editor is lost without a warning
-status: todo
+status: doing
 priority: P1
-assignee: 
+assignee: skate-ecs
 deps: 
 note: 
 created: 2026-12-24
