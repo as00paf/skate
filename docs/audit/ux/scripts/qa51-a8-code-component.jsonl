@@ -1,0 +1,60 @@
+// A8 check 5: a component in Code/ shows in Add Component; error, fix, reload
+{"op": "wait", "seconds": 1}
+{"op": "key", "keys": "alt+6"}
+{"op": "tab", "window": "window.project"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "window": "window.project", "x": 150, "y": 900, "button": "right"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "window.project/context.project.new_code"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "new-code-menu"}
+{"op": "click", "path": "window.project/context.project.new_code.component"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "name-field"}
+{"op": "click", "window": "window.project", "x": 170, "y": 360}
+{"op": "wait", "frames": 5}
+{"op": "type", "text": "Twirler"}
+{"op": "wait", "seconds": 12}
+{"op": "shot", "name": "created"}
+{"op": "tab", "window": "window.hierarchy"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "window.hierarchy/KtsCube"}
+{"op": "wait", "seconds": 1}
+{"op": "type", "path": "window.properties/lbl.search", "text": "twirl", "enter": false}
+{"op": "wait", "frames": 5}
+{"op": "click", "path": "window.properties/tooltip.properties.add_component"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "add-menu"}
+{"op": "click", "path": "popup/Twirler"}
+{"op": "wait", "seconds": 2}
+{"op": "click", "path": "window.properties/Twirler"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "inspector"}
+{"op": "type", "path": "window.properties/Twirler/speed", "text": "4"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "speed4"}
+{"op": "click", "window": "window.script_editor", "x": 500, "y": 125}
+{"op": "wait", "frames": 5}
+{"op": "type", "text": "package game; import com.pafoid.skate.engine.ecs.components.Component; import kotlinx.serialization.Serializable; @Serializable class Twirler(var speed: Float = \"fast\") : Component()", "enter": false}
+{"op": "wait", "seconds": 1}
+{"op": "key", "keys": "ctrl+s"}
+{"op": "wait", "seconds": 5}
+{"op": "shot", "name": "error-editor"}
+{"op": "tab", "window": "window.console"}
+{"op": "click", "path": "window.console/tab.console.code"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "error-console"}
+{"op": "click", "window": "window.console", "x": 300, "y": 105}
+{"op": "wait", "seconds": 2}
+{"op": "shot", "name": "error-clicked"}
+{"op": "tab", "window": "window.script_editor"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "window": "window.script_editor", "x": 500, "y": 125}
+{"op": "wait", "frames": 5}
+{"op": "type", "text": "package game; import com.pafoid.skate.engine.ecs.components.Component; import kotlinx.serialization.Serializable; @Serializable class Twirler(var speed: Float = 1f, var label: String = \"new\") : Component()", "enter": false}
+{"op": "wait", "seconds": 1}
+{"op": "key", "keys": "ctrl+s"}
+{"op": "wait", "seconds": 5}
+{"op": "shot", "name": "fixed"}
+{"op": "click", "path": "menu/menu.file/save_scene"}
+{"op": "wait", "seconds": 2}

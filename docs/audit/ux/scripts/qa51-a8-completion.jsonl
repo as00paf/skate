@@ -1,0 +1,41 @@
+// A8 check 4 again, Script Editor maximized so that the list fits in the window
+{"op": "wait", "seconds": 1}
+{"op": "key", "keys": "alt+6"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "window.hierarchy/KtsCube"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "window.properties/ScriptComponent"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "window.properties/ScriptComponent/btn.script_editor.edit.tooltip"}
+{"op": "wait", "seconds": 1}
+{"op": "tab", "window": "window.script_editor"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "window.script_editor/btn.window.maximize"}
+{"op": "wait", "seconds": 2}
+{"op": "click", "window": "window.script_editor", "x": 500, "y": 125}
+{"op": "wait", "frames": 5}
+{"op": "type", "text": "onCreate { ctx -> ctx.scene.fi", "enter": false}
+{"op": "wait", "seconds": 1}
+{"op": "wait", "seconds": 8}
+{"op": "shot", "name": "auto-letter"}
+{"op": "key", "keys": "ctrl+space"}
+{"op": "wait", "seconds": 3}
+{"op": "shot", "name": "ctrl-letter"}
+{"op": "key", "keys": "down"}
+{"op": "wait", "frames": 3}
+{"op": "shot", "name": "down-3-frames"}
+{"op": "key", "keys": "enter"}
+{"op": "wait", "seconds": 2}
+{"op": "shot", "name": "accepted"}
+{"op": "click", "window": "window.script_editor", "x": 500, "y": 125}
+{"op": "wait", "frames": 5}
+{"op": "type", "text": "onCreate { ctx -> ctx.", "enter": false}
+{"op": "wait", "seconds": 1}
+{"op": "wait", "seconds": 5}
+{"op": "shot", "name": "auto-dot"}
+{"op": "key", "keys": "ctrl+space"}
+{"op": "wait", "seconds": 4}
+{"op": "shot", "name": "ctrl-dot"}
+{"op": "key", "keys": "down"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "down-dot"}
