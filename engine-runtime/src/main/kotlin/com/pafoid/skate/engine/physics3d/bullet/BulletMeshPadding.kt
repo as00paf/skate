@@ -66,14 +66,14 @@ internal class BulletMeshPadding {
     }
 
     /**
-     * A body arriving fast stops inside the padding and settles from there, and one below the triangles is pushed out
-     * as hard as the padding would: with the plain distance more bodies fall through. A body that rolls or slides is
-     * not [arriving]: it meets the edges ahead of it at a slant, and stopping it there would throw it up.
+     * A body arriving fast stops inside the padding and settles from there, and one deep below the triangles is pushed
+     * out as hard as the padding would: with the plain distance more bodies fall through. A body that rolls or slides
+     * is not [arriving]: it meets the edges ahead of it at a slant, and stopping it there would throw it up.
      */
     private fun solverDistance(padded: Float, arriving: Boolean): Float {
         val real = padded + CORRECTION
         return when {
-            real <= 0f -> maxOf(padded, PUSH_OUT * real)
+            real <= -REST_DEPTH -> maxOf(padded, real + PUSH_OUT * (real + REST_DEPTH))
             arriving -> maxOf(padded, 0f)
             else -> real
         }
@@ -153,8 +153,11 @@ internal class BulletMeshPadding {
         /** Share of its speed a body arriving on the surface has along the normal. */
         private const val HEAD_ON = 0.8f
 
-        /** How much deeper than it is a body below the triangles counts, up to the depth in the padding. */
-        private const val PUSH_OUT = 3f
+        /** Metres a body at rest may dip below the triangles: a harder push there would keep it moving. */
+        private const val REST_DEPTH = 0.01f
+
+        /** How much more each metre below [REST_DEPTH] counts, up to the depth in the padding. */
+        private const val PUSH_OUT = 2f
     }
 }
 
