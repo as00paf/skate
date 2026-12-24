@@ -387,6 +387,7 @@ class BulletPhysics3D(
 
         val shape = if (desc.centerOfMass.lengthSquared() == 0f) bodyShape(desc.parts) else shiftedShape(desc)
         applyScale(shape, desc.scale)
+        if (desc.motionType != BodyType.Dynamic) fitHulls(shape)
         val body = PhysicsRigidBody(shape, desc.mass)
         val handle = BulletRigidBodyHandle(body, this, desc.centerOfMass)
         rb.rawBody = handle
@@ -498,7 +499,9 @@ class BulletPhysics3D(
     }
 
     private fun addStandalone(native: CollisionShape, shape: ColliderShape, mass: Float): IRigidBodyHandle {
-        val body = PhysicsRigidBody(native, if (shape is ColliderShape.Heightfield) 0f else mass)
+        val bodyMass = if (shape is ColliderShape.Heightfield) 0f else mass
+        if (bodyMass == 0f) fitHulls(native)
+        val body = PhysicsRigidBody(native, bodyMass)
         physicsSpace.add(body)
         return BulletRigidBodyHandle(body, this)
     }
@@ -515,6 +518,7 @@ class BulletPhysics3D(
     override fun addBody(desc: BodyDescription, owner: GameObject): IRigidBodyHandle {
         val shape = bodyShape(desc.parts)
         applyScale(shape, desc.scale)
+        if (desc.motionType != BodyType.Dynamic) fitHulls(shape)
         val body = PhysicsRigidBody(shape, desc.mass)
         val handle = BulletRigidBodyHandle(body, this)
         if (desc.motionType == BodyType.Kinematic) body.isKinematic = true
@@ -571,6 +575,17 @@ class BulletPhysics3D(
     }
 
     private fun hullShape(points: List<JomlVector3f>) = HullCollisionShape(*points.map { it.toJme() }.toTypedArray())
+
+    /**
+     * Bullet pads a hull by its margin, so what stands on one floats above the mesh. Only for hulls that do not fall:
+     * dynamic ones need the full margin, or stacks collapse and debris drops through the floor.
+     */
+    private fun fitHulls(shape: CollisionShape) {
+        when (shape) {
+            is HullCollisionShape -> shape.margin = FIXED_HULL_MARGIN
+            is CompoundCollisionShape -> shape.listChildren().forEach { fitHulls(it.shape) }
+        }
+    }
 
     override fun addConstraint(constraint: IPhysicsConstraint) {
         val joint = (constraint.rawJoint as? PhysicsJoint) ?: createJoint(constraint)
@@ -1059,6 +1074,9 @@ private const val PENDING_COLLISION_END = 3
 
 /** Probe shapes kept by [BulletPhysics3D.shapeCast]; gameplay uses a handful, so the cap only bounds misuse. */
 private const val MAX_CAST_SHAPES = 64
+
+/** Metres a static or kinematic hull is padded by. */
+private const val FIXED_HULL_MARGIN = 0.005f
 
 /** Contact distance (m) still counted as touching in [BulletPhysics3D.overlap]; Bullet reports points slightly apart too. */
 private const val OVERLAP_TOLERANCE = 1e-3f

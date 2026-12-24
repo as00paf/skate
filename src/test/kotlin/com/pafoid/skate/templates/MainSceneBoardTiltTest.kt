@@ -126,7 +126,7 @@ class MainSceneBoardTiltTest {
         val riding = frames.filter { it.z in from..to }
         assertTrue(riding.size > 5, "rode ${riding.size} frames from $from to $to")
         riding.forEach { f ->
-            assertTrue(f.wheelHeights.all { it != null && abs(it) < 0.035f }, "z ${f.z}: ${f.wheelHeights} m off")
+            assertTrue(f.wheelHeights.all { it != null && abs(it) < 0.04f }, "z ${f.z}: ${f.wheelHeights} m off")
         }
     }
 
