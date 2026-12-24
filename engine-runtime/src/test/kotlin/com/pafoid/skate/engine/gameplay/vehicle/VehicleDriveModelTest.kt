@@ -151,34 +151,62 @@ class VehicleDriveModelTest {
         assertEquals(-1f, step().throttle)
     }
 
-    @Test
-    fun AntiLock_EasesTheBrake_AndReleasesALockedWheel() {
-        motion.forwardSpeed = 20f
-        input.brake = 1f
-        assertEquals(1f, step().brake)
+    /** Brakes a wheel with [grip], the brake its tyre can carry; returns the slip ratio at the end. */
+    private fun brakeWheel(wheel: WheelMotion, grip: Float, steps: Int): Float {
+        repeat(steps) {
+            val index = motion.wheels.indexOf(wheel)
+            step()
+            val braked = (wheel.spin - out.brake * out.brakeShare(index) / wheel.brakePerSpin).coerceAtLeast(0f)
+            wheel.spin = (braked + grip / wheel.brakePerSpin).coerceAtMost(wheel.rollingSpin)
+        }
+        return 1f - wheel.spin / wheel.rollingSpin
+    }
 
-        motion.lockSlip = 0.5f
-        assertTrue(step(30).brake < 0.1f)
-        motion.lockFreeBrake = 0f
-        assertEquals(0f, step().brake)
+    private fun rollingWheels(count: Int) {
+        motion.forwardSpeed = 20f
+        motion.resetWheels(count)
+        motion.wheels.forEach {
+            it.rollingSpin = 60f
+            it.spin = 60f
+            it.brakePerSpin = 0.05f
+        }
+        input.brake = 1f
+    }
+
+    @Test
+    fun AntiLock_HoldsTheSlip_OfTheWheelThatSlipsOnly() {
+        rollingWheels(4)
+
+        assertEquals(config.antiLockSlip, brakeWheel(motion.wheels[2], grip = 0.4f, steps = 30), 1e-3f)
+        assertEquals(0.4f, out.brakeShare(2), 1e-3f)
+        assertEquals(listOf(1f, 1f, 1f), listOf(0, 1, 3).map { out.brakeShare(it) })
+        assertEquals(0.7f, brakeWheel(motion.wheels[2], grip = 0.7f, steps = 30).let { out.brakeShare(2) }, 1e-3f)
+    }
+
+    @Test
+    fun AntiLock_ReleasesALockedWheel_AndWorksByStrength() {
+        rollingWheels(1)
+        motion.wheels[0].spin = 0f
+
+        assertEquals(0f, step().brakeShare(0))
         config.antiLock = 0f
-        assertEquals(1f, step().brake)
+        assertEquals(1f, step().brakeShare(0))
     }
 
     @Test
     fun AntiLock_LeavesTheBrakeAlone_AtWalkingPace() {
+        rollingWheels(1)
         motion.forwardSpeed = 1f
-        motion.lockSlip = 1f
-        motion.lockFreeBrake = 0f
-        input.brake = 1f
+        motion.wheels[0].spin = 0f
 
-        assertEquals(1f, step(30).brake)
+        assertEquals(1f, step(30).brakeShare(0))
     }
 
     @Test
     fun HandBrake_PassesUnchanged() {
         motion.forwardSpeed = 20f
-        motion.lockSlip = 1f
+        rollingWheels(1)
+        motion.wheels[0].spin = 0f
         input.handBrake = 1f
 
         assertEquals(1f, step(30).handBrake)
