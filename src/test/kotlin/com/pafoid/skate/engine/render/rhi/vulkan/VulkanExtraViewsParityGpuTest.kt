@@ -145,7 +145,6 @@ class VulkanExtraViewsParityGpuTest {
             sizeMetres = 4096f, sampleSpacing = 2f, chunkQuads = 64, heightScaleMetres = 120f,
             recipe = TerrainPreset.ISLAND.recipe(), streaming = TerrainStreaming.ON,
         )
-        renderer.renderResources.renderPasses.terrain.unbudgetedUploads = true
         put("Big island", Vector3f(0f, -8f, -2100f), terrain)
         look(Vector3f(500f, 60f, -400f), Vector3f(300f, 10f, -900f))
         settled["far terrain"] = settleTerrain { terrain.runtime.macro != null }
