@@ -13,6 +13,7 @@ import com.pafoid.skate.engine.gameplay.appearance.MaterialOverride
 import com.pafoid.skate.engine.gameplay.items.EquipDef
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemDef
+import com.pafoid.skate.engine.physics3d.cloth.ClothProfile
 import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
@@ -54,6 +55,14 @@ class ItemFileInspectorTest {
     private fun hatFile() = File(itemsDir, "hat.item.json").apply { writeText(hatText) }
 
     private fun reload(file: File): ItemDef = ItemDatabase().load(file.path, file.readText()).orFail()
+
+    @Test
+    fun `a copied item does not share the bone lists of its cloth`() {
+        val bones = mutableListOf("Hips", "Spine")
+        val copy = EquipDef("TORSO", cloth = ClothProfile(colliderBones = bones)).deepCopy().cloth.orFail()
+        bones[0] = "Head"
+        assertEquals(listOf("Hips", "Spine"), copy.colliderBones)
+    }
 
     @Test
     fun `the inspector handles item files only`() {

@@ -45,6 +45,8 @@ data class VehiclePresetSpec(
     val frontDriven: Boolean,
     val rearDriven: Boolean,
     val maxBrakeTorque: Float,
+    /** Foot brake torque on the rear axle: braking takes load off it, so less locks its wheels. */
+    val maxRearBrakeTorque: Float,
     /** Hand brake torque on the rear axle (the front gets none). */
     val maxHandBrakeTorque: Float,
     val suspensionMinLength: Float,
@@ -71,27 +73,31 @@ data class VehiclePresetSpec(
  */
 object VehiclePresets {
 
-    /** The default [VehicleComponent]: a 1000 kg rear-wheel-drive road car. */
+    /**
+     * A 1500 kg rear-wheel-drive road car: the default [VehicleComponent] with tyres that grip from zero slip and less
+     * brake at the rear, so traction control and anti-lock brakes work on it.
+     */
     private val CAR = VehiclePresetSpec(
         preset = VehiclePreset.CAR,
-        mass = 1000f,
+        mass = 1500f,
         chassisHalfExtents = Vector3f(1f, 0.3f, 1.8f),
         wheelCount = 4,
         wheelbaseFraction = 0.65f,
         wheelRadius = 0.35f,
         wheelWidth = 0.2f,
-        wheelInertia = 0.9f,
+        wheelInertia = 1.4f,
         runner = false,
         frontSteers = true,
         frontDriven = false,
         rearDriven = true,
-        maxBrakeTorque = 1500f,
+        maxBrakeTorque = 2500f,
+        maxRearBrakeTorque = 1200f,
         maxHandBrakeTorque = 4000f,
         suspensionMinLength = 0.3f,
         suspensionMaxLength = 0.5f,
         suspensionFrequency = 1.5f,
         suspensionDampingRatio = 0.5f,
-        longitudinalFriction = defaultLongitudinalFriction(),
+        longitudinalFriction = mutableListOf(CurvePoint(0f, 1.1f), CurvePoint(0.06f, 1.2f), CurvePoint(0.2f, 1f)),
         lateralFriction = defaultLateralFriction(),
         maxSteerAngle = 0.5f,
         engine = VehicleEngine(),
@@ -118,6 +124,7 @@ object VehiclePresets {
         frontDriven = false,
         rearDriven = true,
         maxBrakeTorque = 120f,
+        maxRearBrakeTorque = 120f,
         maxHandBrakeTorque = 300f,
         suspensionMinLength = 0.05f,
         suspensionMaxLength = 0.12f,
@@ -158,6 +165,7 @@ object VehiclePresets {
         frontDriven = false,
         rearDriven = false,
         maxBrakeTorque = 0f,
+        maxRearBrakeTorque = 0f,
         maxHandBrakeTorque = 0f,
         suspensionMinLength = 0.05f,
         suspensionMaxLength = 0.2f,
@@ -217,7 +225,7 @@ object VehiclePresets {
                 driven = !s.runner && ((front && s.frontDriven) || (rear && s.rearDriven)),
                 width = s.wheelWidth,
                 inertia = s.wheelInertia,
-                maxBrakeTorque = s.maxBrakeTorque,
+                maxBrakeTorque = if (rear && !front) s.maxRearBrakeTorque else s.maxBrakeTorque,
                 maxHandBrakeTorque = if (front && axles > 1) 0f else s.maxHandBrakeTorque,
                 suspensionMinLength = s.suspensionMinLength,
                 suspensionMaxLength = s.suspensionMaxLength,

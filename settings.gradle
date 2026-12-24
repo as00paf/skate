@@ -2,17 +2,11 @@ plugins {
     id 'org.gradle.toolchains.foojay-resolver-convention' version '0.8.0'
 }
 rootProject.name = 'skate'
-// The engine is two modules; the root project is the editor
 include(':engine-runtime', ':engine-desktop')
-// The architecture guards that only read sources (no project dependencies)
 include(':guards')
 include(':tools:cli')
 include(':tools:mcp')
-// The online service is a standalone build (its Docker image needs only its folder); included so its
-// tasks run from here as :online:<task> (build.sh test|lint --module services:online, CI job `online`).
 includeBuild('services/online')
-// The Android player app needs the Android SDK, so it is configured only on request:
-// tools/herdr/build.sh android ... passes -Pskate.android=true (an IDE can set it in ~/.gradle/gradle.properties).
 if (providers.gradleProperty('skate.android').getOrElse('false') == 'true') {
     include(':android')
 }

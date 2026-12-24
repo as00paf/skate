@@ -17,6 +17,9 @@ object FfmpegBundle {
     const val LICENSE_FILE = "FFMPEG-COPYING.LGPLv2.1"
     const val NOTICE_FILE = "FFMPEG-NOTICE.txt"
 
+    /** Every name an export writes to [TOOLS_DIR], on any platform. */
+    val SHIPPED_NAMES = listOf("ffmpeg", "ffmpeg.exe", LICENSE_FILE, NOTICE_FILE)
+
     /** The build's platform folder for a desktop [target]; null for targets that never ship FFmpeg. */
     fun platform(target: ExportTarget): String? = when (target) {
         ExportTarget.WINDOWS -> "win64"
@@ -83,12 +86,5 @@ object FfmpegBundle {
                 if (name == executable(platform)) it.setExecutable(true, false)
             }
         }
-    }
-
-    /** Deletes what an earlier export with video export on left in [outputDir], so a game without it ships none. */
-    fun removeShipped(outputDir: File) {
-        val tools = File(outputDir, TOOLS_DIR)
-        listOf("ffmpeg", "ffmpeg.exe", LICENSE_FILE, NOTICE_FILE).forEach { File(tools, it).delete() }
-        if (tools.isDirectory && tools.list().isNullOrEmpty()) tools.delete()
     }
 }

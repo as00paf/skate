@@ -16,8 +16,12 @@ data class OsmWay(val id: Long, val tags: Map<String, String>, val points: List<
     val isClosed: Boolean get() = points.size >= 4 && points.first() == points.last()
 }
 
-/** A polygon: a closed way, or an assembled multipolygon relation. Rings are closed (first == last). */
-data class OsmArea(val id: Long, val tags: Map<String, String>, val outer: List<List<GeoPoint>>, val holes: List<List<GeoPoint>> = emptyList())
+data class OsmArea(
+    val id: Long,
+    val tags: Map<String, String>,
+    val outer: List<List<GeoPoint>>,
+    val holes: List<List<GeoPoint>> = emptyList(),
+)
 
 data class OsmData(
     val lines: List<OsmWay>,
@@ -47,7 +51,6 @@ object OsmTags {
 
     private val GRASS_LANDUSE = setOf("grass", "recreation_ground", "village_green", "meadow")
 
-    /** Height in metres: `height`, else `building:levels` × 3 m, else 9 m. */
     fun height(tags: Map<String, String>): Double =
         metres(tags["height"]) ?: tags["building:levels"]?.toDoubleOrNull()?.takeIf { it > 0 }?.let { it * LEVEL_HEIGHT } ?: DEFAULT_HEIGHT
 
@@ -56,7 +59,6 @@ object OsmTags {
 
     fun width(tags: Map<String, String>): Double? = metres(tags["width"])?.takeIf { it in 0.5..60.0 }
 
-    /** `12`, `12 m`, `12.5m`; feet (`40'`) are converted. */
     fun metres(value: String?): Double? {
         val v = value?.trim()?.lowercase() ?: return null
         if (v.endsWith("'") || v.endsWith("ft")) return v.trimEnd('\'', 'f', 't', ' ').toDoubleOrNull()?.let { it * 0.3048 }?.takeIf { it > 0 }

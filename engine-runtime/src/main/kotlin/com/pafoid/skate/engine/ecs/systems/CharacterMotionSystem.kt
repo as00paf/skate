@@ -6,7 +6,6 @@ import com.pafoid.skate.engine.ecs.components.MotionIntent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.gameplay.CharacterBodies
 import com.pafoid.skate.engine.gameplay.MotionMath
-import com.pafoid.skate.engine.gameplay.MountMath
 import com.pafoid.skate.engine.gameplay.ground.GroundMotion
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
@@ -68,12 +67,12 @@ class CharacterMotionSystem : System() {
 
     private fun applyGround(intent: MotionIntent, body: IPhysicsBody3D, ground: GroundStateComponent, rider: MountRiderComponent?, dt: Float) {
         val velocity = CharacterBodies.velocity(body)
-        if (rider != null && rider.mounted && intent.impulse == null) {
-            MountMath.hoverVelocity(ground.ground.found, ground.ground.distance, rider.hoverHeight)?.let {
-                velocity.y = it
-                body.linearVelocity = velocity
-                return
-            }
+        if (rider != null && rider.mounted) {
+            val followed = intent.impulse == null &&
+                rider.surface.follow(ground.ground, rider.hoverHeight, velocity, alongSurface = intent.hasVelocity)
+            if (intent.impulse != null) rider.surface.leave(velocity, alongSurface = intent.hasVelocity)
+            body.linearVelocity = velocity
+            if (followed) return
         }
         val vy = GroundMotion.verticalVelocity(
             config = ground.config,

@@ -21,7 +21,6 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.util.concurrent.Executor
 
-/** The editor's module service over a real compile of the New Code file templates. */
 class CodeModuleServiceTest {
 
     @TempDir

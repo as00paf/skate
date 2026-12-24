@@ -24,7 +24,6 @@ class UndoRedoManager(
     private var historyEpoch = 0L
     private val appliedListeners = CopyOnWriteArrayList<(Command) -> Unit>()
 
-    /** [listener] sees each synchronous command after it executes, undoes or redoes. */
     fun addAppliedListener(listener: (Command) -> Unit) {
         appliedListeners += listener
     }
@@ -155,15 +154,12 @@ class UndoRedoManager(
         historyEpoch++
     }
 
-    /** The undo and redo steps, oldest first; the next redo is last in [redo]. */
     class History(val undo: List<Command>, val redo: List<Command>)
 
-    /** Empties the history and returns it, for [restoreHistory] later: Play sets the edit history aside. */
     fun takeHistory(): History = synchronized(historyLock) {
         History(undoStack.toList(), redoStack.toList()).also { clearInternal() }
     }
 
-    /** Replaces the history by [history]; an async step still running when it was taken is not added later. */
     fun restoreHistory(history: History) {
         synchronized(historyLock) {
             clearInternal()

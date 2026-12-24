@@ -2,7 +2,8 @@
 # GameEngine.md rule 13: rejects a commit that raises a staged .kt/.kts file's count of refused comment lines against
 # HEAD (a renamed file against its old path). In files CommentRulesGuardTest scans that is every comment but KDoc in the
 # engine modules; in other Kotlin files, comments naming a task ID or design section, banners and commented-out code.
-# A merge keeps every comment line one of its parents already has. Rules: tools/herdr/comment_rules.py (shared with
+# A merge keeps every comment line one of its parents already has; an amend is compared with the parents of the commit it
+# replaces. Rules: tools/herdr/comment_rules.py (shared with
 # comment-guard.py and comment-scan.sh). Installed for every worktree by herd.sh (core.hooksPath).
 set -euo pipefail
 top=$(git rev-parse --show-toplevel)
@@ -21,10 +22,28 @@ from comment_rules import ALLOWED, LABEL, disallowed, forbidden, gained, is_scan
 def git(*args, **kw):
     return subprocess.run(["git", "-C", top, *args], check=True, capture_output=True, **kw).stdout
 
+def amending():
+    """Whether the git process running this hook is `git commit --amend`; git tells a pre-commit hook no other way."""
+    try:
+        with open(f"/proc/{os.getppid()}/cmdline", "rb") as f:
+            args = f.read().split(b"\0")
+    except OSError:
+        return False
+    if b"commit" not in args:
+        return False
+    options = args[args.index(b"commit") + 1:]
+    if b"--" in options:
+        options = options[:options.index(b"--")]
+    return any(len(o) > 3 and b"--amend".startswith(o) for o in options)
+
 def parents():
-    """HEAD, then the other parents of a merge being committed; the empty tree for a first commit."""
+    """HEAD, then the other parents of a merge being committed; for an amend the parents of HEAD; the empty tree for a
+    first commit."""
     head = subprocess.run(["git", "-C", top, "rev-parse", "-q", "--verify", "HEAD"], capture_output=True).stdout
-    if not head:
+    replaced = git("rev-parse", "HEAD^@").decode().split() if head and amending() else None
+    if replaced:
+        return replaced
+    if not head or replaced is not None:
         return [git("hash-object", "-t", "tree", "--stdin", input=b"").decode().strip()]
     path = os.path.join(top, git("rev-parse", "--git-path", "MERGE_HEAD").decode().strip())
     try:

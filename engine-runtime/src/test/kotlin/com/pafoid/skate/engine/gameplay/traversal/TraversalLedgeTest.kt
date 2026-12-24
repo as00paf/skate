@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.gameplay.traversal
 
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -53,7 +54,7 @@ class TraversalLedgeTest {
         assertEquals(3f - tuning.wallGap, feet.z, 1e-4f, "just off the wall face")
         assertEquals(2f - (2f - tuning.minFootClearance), feet.y, 1e-4f, "as low as the ground allows under a 2 m edge")
         assertEquals(0f, b.yaw, 1e-4f, "facing the wall")
-        val hold = c.hold!!
+        val hold = c.hold.orFail()
         assertEquals(wall, hold.obstacle)
         listOf(hold.leftHand(tuning), hold.rightHand(tuning)).forEach { assertEquals(2f, it.y, 1e-4f, "hands on the edge") }
 
@@ -76,7 +77,6 @@ class TraversalLedgeTest {
 
     @Test
     fun `in the air a ledge at hand height ahead is caught without a press`() {
-        // A jump at the wall, or a fall past its edge, catches the edge (1.7 m above the feet).
         val c = TraversalComponent()
         val b = SlidingBody(Vector3f(0f, 0.3f, 2.6f), Vector3f(0f, 0f, 1f))
         val events = (1..10).map { step.update(c, b, input(b), dt) }
@@ -143,7 +143,6 @@ class TraversalLedgeTest {
 
         world.boxes.removeLast()
         world.box("Wall", Vector3f(-1.5f, 0f, 3f), Vector3f(1.5f, 2f, 4f))
-        // A crate beside the sensor's centre line, where the hanging body would be.
         world.box("Crate", Vector3f(0.1f, 0.8f, 2.7f), Vector3f(0.5f, 1.3f, 2.95f))
         assertEquals(TraversalEvent.REFUSED, step.update(c, b, input(b, jump = true), dt))
         assertEquals(LedgeRefusal.BLOCKED, c.lastLedgeRefusal)
@@ -159,7 +158,7 @@ class TraversalLedgeTest {
         assertEquals(-tuning.shimmySpeed * 30 * dt, b.position.x, 1e-3f, "at the shimmy speed, to the right (-X)")
 
         play(c, b, 600, move = right)
-        val hold = c.hold!!
+        val hold = c.hold.orFail()
         assertEquals(-1.5f + tuning.handSpread, hold.point().x, 1e-3f, "stops with the right hand at the edge's end")
         assertEquals(-1.5f, hold.rightHand(tuning).x, 0.051f)
         assertEquals(-1.5f + tuning.handSpread, b.position.x, 1e-3f, "the body stops too")
@@ -174,7 +173,6 @@ class TraversalLedgeTest {
 
     @Test
     fun `shimmy stops where the top ends, not only where the wall ends`() {
-        // Under a gap in the top (a doorway cut in its face's top), the edge stops at x = -0.6.
         world.boxes.remove(world.boxes.first { it.go === wall })
         world.box("Wall left", Vector3f(-0.6f, 0f, 3f), Vector3f(1.5f, 2f, 4f))
         world.box("Wall right", Vector3f(-1.5f, 0f, 3f), Vector3f(-0.6f, 1.4f, 4f))
@@ -243,7 +241,7 @@ class TraversalLedgeTest {
     @Test
     fun `drop plays the drop clip until the hands leave, then falls dynamic, pushed off the wall`() {
         val clip = MoveClips.DROP
-        val release = clip.window(MoveClips.LAND)!!.start
+        val release = clip.window(MoveClips.LAND).orFail().start
         listOf(
             { c: TraversalComponent, b: SlidingBody -> step.update(c, b, input(b, drop = true), dt) },
             { c: TraversalComponent, b: SlidingBody -> step.update(c, b, input(b, move = Vector3f(north).negate()), dt) },
@@ -259,7 +257,6 @@ class TraversalLedgeTest {
             assertEquals(release / dt, events.size.toFloat(), 1.5f, "until the hands leave, at the start of its land window")
             assertEquals(TraversalState.NONE, c.state)
             assertFalse(b.kinematic, "dynamic: gravity takes it")
-            // Facing the wall (+Z), the clip's pull-up and step back off it.
             val off = clip.at(release)
             assertEquals(hung.y + off.y, b.position.y, 1e-3f, "lets go where the clip's hands leave")
             assertEquals(hung.z + off.z, b.position.z, 1e-3f)
@@ -288,7 +285,7 @@ class TraversalLedgeTest {
     fun `hanging puts the hands on the edge, the feet on the wall and the hips against it`() {
         val c = TraversalComponent()
         hang(c)
-        val goals = LedgePlanner.goals(c.hold!!, c.state, 0f, tuning, world, -1, null).associateBy { it.name }
+        val goals = LedgePlanner.goals(c.hold.orFail(), c.state, 0f, tuning, world, -1, null).associateBy { it.name }
         assertEquals(TraversalGoals.ALL.toSet(), goals.keys)
         goals.values.forEach { assertEquals(1f, it.weight, "${it.name} at full weight") }
         val left = goals.getValue(TraversalGoals.LEFT_HAND).position

@@ -1,0 +1,85 @@
+package com.pafoid.skate.engine.gameplay
+
+import com.pafoid.skate.engine.gameplay.ground.GroundInfo
+import org.joml.Vector3f
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import kotlin.math.cos
+import kotlin.math.sin
+
+class SurfaceRideTest {
+    private val ride = SurfaceRide()
+
+    /** Rises toward +Z. */
+    private fun slope(deg: Float, distance: Float = HOVER): GroundInfo {
+        val a = Math.toRadians(deg.toDouble()).toFloat()
+        return GroundInfo(true, distance, Vector3f(0f, cos(a), -sin(a)), deg, walkable = deg <= 50f)
+    }
+
+    /** One frame at [speed] along the surface, as the skater asks for it. */
+    private fun step(ground: GroundInfo, speed: Float, vy: Float): Pair<Boolean, Vector3f> {
+        val v = Vector3f(0f, vy, speed)
+        return ride.follow(ground, HOVER, v, alongSurface = true) to v
+    }
+
+    /** Up a curve to [top] degrees; the velocity at the end. */
+    private fun climbTo(top: Int): Vector3f {
+        var v = Vector3f(0f, 0f, SPEED)
+        for (deg in 0..top step 5) {
+            val (followed, next) = step(slope(deg.toFloat()), ride.speed(v.z), v.y)
+            assertTrue(followed, "$deg degrees")
+            v = next
+        }
+        return v
+    }
+
+    @Test
+    fun SurfaceRide_UpACurve_KeepsItsSpeedAndPointsAlongIt() {
+        val v = climbTo(45)
+        assertEquals(SPEED, v.length(), 0.01f)
+        assertEquals(v.z, v.y, 0.01f)
+        assertEquals(SPEED, ride.speed(v.z), 0.01f)
+    }
+
+    @Test
+    fun SurfaceRide_WhereTheGroundDropsAway_LetsGoWithTheVelocityItHad() {
+        val up = climbTo(45)
+        val (followed, v) = step(slope(0f), ride.speed(up.z), up.y)
+        assertFalse(followed)
+        assertEquals(up.z, v.z, 0.01f)
+        assertEquals(up.y, v.y, 0.01f)
+        assertEquals(v.z, ride.speed(v.z), 1e-4f, "in the air the speed is the horizontal one")
+    }
+
+    @Test
+    fun SurfaceRide_CatchingUpWithTheHoverHeight_DoesNotCountAsLeaving() {
+        var v = step(slope(0f, distance = 0f), SPEED, 0f).second
+        assertTrue(v.y > 1f, "lifted: ${v.y}")
+        val (followed, next) = step(slope(0f, distance = HOVER), SPEED, v.y)
+        assertTrue(followed)
+        v = next
+        assertEquals(0f, v.y, 1e-4f)
+    }
+
+    @Test
+    fun SurfaceRide_JumpingOffASlope_KeepsTheBodysHorizontalSpeed() {
+        val up = climbTo(45)
+        val v = Vector3f(0f, up.y, ride.speed(up.z))
+        ride.leave(v, alongSurface = true)
+        assertEquals(up.z, v.z, 0.01f)
+        assertEquals(0f, ride.climb)
+    }
+
+    @Test
+    fun SurfaceRide_TooSteepOrTooHigh_IsLeftToPhysics() {
+        assertFalse(step(slope(60f), SPEED, 0f).first)
+        assertFalse(step(slope(0f, distance = HOVER + 0.1f), SPEED, 0f).first)
+    }
+
+    private companion object {
+        const val HOVER = 0.1f
+        const val SPEED = 6f
+    }
+}
