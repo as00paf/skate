@@ -163,6 +163,15 @@ class GuidAssetFieldTest {
     }
 
     @Test
+    fun Problem_NoneMutesASound_AndIsAMissingFileOfAnyOtherKind() {
+        val strings = keyStrings(mutableListOf())
+
+        assertNull(AssetRefPicker.problem(strings, paths, "none", AssetFolder.SOUNDS))
+        val texture = AssetRefPicker.problem(strings, paths, "none", AssetFolder.TEXTURES)
+        assertEquals("inspector.asset_ref.missing", texture)
+    }
+
+    @Test
     fun WeatherMap_PickedTexture_IsSavedAsItsGuid_AndSurvivesARename() {
         val field = CloudLayerComponent::class.java.getDeclaredField("weatherMap")
         val file = create("Assets/Textures/storm.png")
