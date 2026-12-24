@@ -331,6 +331,19 @@ class SkillServiceTest {
     }
 
     @Test
+    fun Slots_AResetSlotGoesBackToTheDefault_AndAnEmptiedOneStaysEmpty() {
+        val component = SkillsComponent(slots = mutableListOf("a=focus", "b=focus"))
+        val service = service()
+        service.setSlot(P1, "a", null)
+        service.setSlot(P1, "b", "dash")
+        assertEquals(mapOf("b" to "dash"), component.slotSkills(service.progress(P1)))
+        service.resetSlot(P1, "b")
+        assertEquals(mapOf("b" to "focus"), component.slotSkills(service.progress(P1)))
+        service.resetSlot(P1, "a")
+        assertEquals(emptyMap<String, String>(), service.progress(P1).slots)
+    }
+
+    @Test
     fun Skills_SaveRoundTripKeepsEveryProfile() {
         val service = service(points = 5)
         service.addXp(P1, 150)

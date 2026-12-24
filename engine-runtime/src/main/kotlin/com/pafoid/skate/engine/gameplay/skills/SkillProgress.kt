@@ -91,6 +91,10 @@ class SkillProgress internal constructor(private val curve: () -> LevelCurve) {
         slotSkills[slot] = skill.orEmpty()
     }
 
+    internal fun resetSlot(slot: String) {
+        slotSkills.remove(slot)
+    }
+
     internal fun startCooldown(skill: String, seconds: Float) {
         if (seconds > 0f) cooldowns[skill] = seconds else cooldowns.remove(skill)
     }

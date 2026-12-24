@@ -147,6 +147,9 @@ class SkillService(
         if (skill == null || known(skill) != null) progress(profile).setSlot(slot, skill)
     }
 
+    /** Gives [slot] back to the default of [SkillsComponent.slots]. */
+    fun resetSlot(profile: String, slot: String) = progress(profile).resetSlot(slot)
+
     fun startCooldown(profile: String, skill: String) {
         val active = known(skill)?.active ?: return
         progress(profile).startCooldown(skill, active.cooldown)
