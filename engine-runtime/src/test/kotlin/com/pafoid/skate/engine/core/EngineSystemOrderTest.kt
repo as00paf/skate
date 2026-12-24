@@ -60,6 +60,7 @@ class EngineSystemOrderTest {
             "UPDATE ecs.systems.SwimSystem",
             "UPDATE ecs.systems.NavAgentSystem",
             "UPDATE ecs.systems.DestructionDustSystem",
+            "UPDATE gameplay.weapons.ImpactEffectsSystem",
             "UPDATE ecs.systems.InventorySystem",
             "UPDATE ecs.systems.AppearanceSystem",
             "UPDATE ecs.systems.HealthSystem",

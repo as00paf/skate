@@ -1,6 +1,6 @@
 ---
 name: skate-physics
-description: "Physics: rigid bodies, colliders, collision layers, joints, vehicles and wheels, fracture, raycasts from scripts and tuning. Use for rigid bodies, colliders, joints, vehicles, fracture and physics settings. Not for scene layout (skate-scenes) or script logic beyond physics calls (skate-scripting)."
+description: "Physics: rigid bodies, colliders, collision layers, joints, vehicles and wheels, fracture, cloth, raycasts from scripts and tuning. Use for rigid bodies, colliders, joints, vehicles, fracture and physics settings. Not for scene layout (skate-scenes) or script logic beyond physics calls (skate-scripting)."
 ---
 
 # Skate Physics
@@ -130,16 +130,20 @@ position and **no collider**. Keep the chassis root unscaled: its children would
 
 Wheels on a terrain take its surface's friction and rolling resistance (the splat layer under the wheel, snow
 cover, water; the `SurfaceTypes` values), so a car slips on ice and drags in mud. Bullet (the default backend)
-follows the surface; Jolt's native car uses the terrain's fixed friction 0.6. On other ground (a ramp or track
-built from colliders) the ground's friction is that collider's Rigid Body `friction`; with no Rigid Body, 0.5.
+follows the surface; Jolt's native car uses the terrain's fixed friction 0.6. On colliders it is their Rigid Body's `friction`, or 0.5.
 
 A sled or skis: set `"runner": true` on each wheel, with `radius` 0.1, `suspensionMinLength` 0.05 and
 `suspensionMaxLength` 0.2. Runners never spin and ignore `throttle`, `brake` and `handBrake`: they slide with the
 ground's friction along their length (snow 0.12, ice 0.03; on a collider track, set its body's `friction` to those)
 and grip sideways with `lateralFriction` times it (raise that curve for edged skis). A runner slides downhill only
 when the slope's tangent is above that friction: on `friction` 0.15 a sled stops on a 4° slope (tan 4° is 0.07)
-and needs about 9°. Push and steer a sled from a script with forces on its rigid body. On Jolt, a vehicle with a
-runner uses the raycast solver instead of the native car.
+and needs about 9°. Push and steer a sled from a script with forces on its rigid body.
+
+## Cloth
+
+A jacket, cape or skirt is an equipment item: `equip.cloth` in its `.item.json`, on a model skinned to the wearer's bones. A flag, banner or curtain without a model is a `ClothComponent` on an entity (`component.add`): a sheet pinned along the entity's top edge, drawn in plain white. A `RenderComponent` without a model on the same entity gives it a `material`; rotate the entity 90° on Z to pin it to an upright pole.
+`skate op cloth.applyPreset . --item Assets/Items/coat.item.json --preset JACKET` (`SHIRT`, `CAPE`, `SKIRT`, `FLAG`; or `--scene`, `--entity`) is the start, then `cloth.inspect` with the same target lists its `problems` (no vertices below the cut, missing bones, too many bones for phones).
+Tune `drag`, `windScale` and `mass` for the wind, `maxDistanceBottom` for how far the hem may move, `damping` to calm it.
 
 ## Player character
 
@@ -173,24 +177,20 @@ onFixedUpdate { ctx, dt ->
 
 `fracture.generate` cuts a closed model into pieces (`<model>_fractured.obj` and its `.skfracture`);
 `fracture.create` does the same for a model already split into parts. The `.skfracture` file is what a
-`DestructibleComponent` uses to shatter. Add one to a solid prop (here the crate of `skate-operations`) and set
-its fields like any component, in a batch file:
+`DestructibleComponent` uses to shatter. Add one to a solid prop (here the crate of `skate-operations`):
 
 ```
 {"op": "component.add", "args": {"scene": "MainScene", "entity": "Crate", "type": "DestructibleComponent"}}
 {"op": "component.set", "args": {"scene": "MainScene", "entity": "Crate", "component": "DestructibleComponent", "fields": {"mode": "SHATTER", "integrity": 40, "surface": "wood"}}}
 ```
 
-`mode` is `REMOVE`, `SWAP` (with `brokenPrefab`) or `SHATTER`; with no `fracture` asset, Shatter cuts pieces at
-runtime. Every field is in `references/components.md`.
+`mode` is `REMOVE`, `SWAP` (with `brokenPrefab`) or `SHATTER`; with no `fracture` asset, Shatter cuts pieces at runtime.
 
 ## Common mistakes
 
 - Objects tunnel through thin walls: turn on `useCCD`, thicken the wall, or raise `project.setPhysicsRate`.
 - Stacks jitter: raise `project.setSolverIterations`, lower `restitution`.
 - A body falls through the floor: the floor has a mesh but no collider, or no Rigid Body (`Static`).
-- Collider and mesh do not match: remember the collider scales with the Transform.
-- Expecting a collision callback in a script: there is none; use `overlapBox` or `raycastHit`.
 - Wrong scale: 1 unit is 1 metre. A giant crate looks right from far away but seems to fall in slow motion.
 
 ## References

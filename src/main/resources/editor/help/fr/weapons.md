@@ -10,6 +10,10 @@ La fenêtre Armes modifie les armes du jeu, enregistrées dans `Assets/Data/game
 
 Ajoutez un composant **Porteur d'armes** au joueur ou à un ennemi et choisissez ses armes parmi celles définies ici dans la fenêtre Propriétés. Un composant **Ramassage d'arme** donne une arme et des munitions à qui le touche, et un composant **Projectile** se trouve sur le tir lancé par une arme à projectile.
 
+## Impacts de balles
+
+Une balle laisse un trou et soulève des particules là où elle touche. La **Surface** du matériau de l'objet touché les choisit : le bois, le métal et le béton ont chacun les leurs. L'eau et les sols meubles comme le sable n'ont que des particules, comme les objets qui peuvent bouger, et les personnages n'ont ni l'un ni l'autre.
+
 ## En ligne de commande
 
 Les mêmes actions existent comme opérations pour la CLI et le MCP : `weapon.list` et `weapon.define`.

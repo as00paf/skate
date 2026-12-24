@@ -2,7 +2,6 @@ package com.pafoid.skate.engine.render.renderer.passes
 
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.renderer.RenderTraversal
@@ -63,10 +62,9 @@ object SelectionOutline {
         val drawHovered = hoverWidth > 0f && hoverOpacity > 0f
         if (!drawSelected && !drawHovered) return false
         RenderTraversal.forEachRendered(scene) { go ->
-            val renderComponent = go.getComponent<RenderComponent>()
-            if (renderComponent != null && renderComponent.enabled && renderComponent.model != null &&
-                go.getComponent<Transform>()?.enabled == true
-            ) {
+            var hasMesh = false
+            RenderTraversal.forEachMesh(go) { hasMesh = hasMesh || it.model != null }
+            if (hasMesh && go.getComponent<Transform>()?.enabled == true) {
                 when (SelectionHighlight.stateOf(go, scene)) {
                     SelectionHighlight.SELECTED -> if (drawSelected) selected.add(go)
                     SelectionHighlight.HOVERED -> if (drawHovered) hovered.add(go)

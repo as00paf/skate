@@ -87,7 +87,6 @@ class UndoRedoManager(
                 CommandClock.tick()
                 sceneEdits?.sync()
                 command.undo()
-                // An undo that failed changed nothing, so it stays undoable and the user sees why.
                 val undoFailure = (command as? ReportsFailure)?.undoFailure()
                 if (command is ReportsFailure && undoFailure != null) {
                     eventSystem.publish(EditorError(command.errorTitleKey, undoFailure))
@@ -138,7 +137,6 @@ class UndoRedoManager(
         }
     }
 
-    // History accessors for UI
     fun getUndoHistory(): List<Command> = synchronized(historyLock) { undoStack.toList() }
     fun getRedoHistory(): List<Command> = synchronized(historyLock) { redoStack.toList() }
     fun getUndoCount(): Int = synchronized(historyLock) { undoStack.size }
@@ -174,14 +172,22 @@ class UndoRedoManager(
         }
     }
 
-    // Undo to a specific index in the stack
+    fun narrowHistory(narrow: (History) -> History): Int = synchronized(historyLock) {
+        val before = History(undoStack.toList(), redoStack.toList())
+        val kept = narrow(before)
+        undoStack.clear()
+        undoStack.addAll(kept.undo)
+        redoStack.clear()
+        redoStack.addAll(kept.redo)
+        before.undo.size - kept.undo.size + before.redo.size - kept.redo.size
+    }
+
     fun undoTo(index: Int) {
         while (getUndoCount() > index && getUndoCount() > 0) {
             if (!undo()) return
         }
     }
 
-    // Redo to a specific index in the stack
     fun redoTo(index: Int) {
         while (getRedoCount() > index && getRedoCount() > 0) {
             redo()
@@ -284,7 +290,6 @@ class UndoRedoManager(
     private fun didCommandSucceed(command: Command): Boolean {
         val trackedCommand = command as? ExecutionTrackedCommand ?: return true
         val ok = trackedCommand.wasSuccessful()
-        // Failures the user must see open the error dialog, not only a console line.
         if (!ok && command is ReportsFailure) eventSystem.publish(EditorError(command.errorTitleKey, command.getFailureReason()))
         return ok
     }

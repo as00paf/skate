@@ -4,7 +4,6 @@ import com.pafoid.skate.engine.assets.data.Shader
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.NonPickable
-import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.SpriteRenderer
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.CameraManager
@@ -88,9 +87,8 @@ class PickingPass(
 
         forEachPickable(scene) { go ->
             // Same components the geometry pass draws: a disabled render component is not a click target
-            val renderComponent = go.getComponent<RenderComponent>()?.takeIf { it.enabled }
-            val transform = go.getComponent<Transform>()?.takeIf { it.enabled }
-            if (renderComponent != null && transform != null) {
+            val transform = go.getComponent<Transform>()?.takeIf { it.enabled } ?: return@forEachPickable
+            RenderTraversal.forEachMesh(go) { renderComponent ->
                 val skeletonComponent = SkinSource.skeletonOf(go, renderComponent.model)
 
                 shaders.model.uploadFloat(Uniforms.ENTITY_ID, EntityIdEncoder.encode(go.uId))

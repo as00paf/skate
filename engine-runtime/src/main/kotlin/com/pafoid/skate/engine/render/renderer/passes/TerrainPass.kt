@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.render.graph.RenderResourceIds
 import com.pafoid.skate.engine.render.renderer.ShadowCasterSource
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.RhiDevice
+import com.pafoid.skate.engine.render.shadow.LocalShadowVolume
 import com.pafoid.skate.engine.render.shadow.ShadowSignature
 import com.pafoid.skate.engine.render.terrain.TerrainRenderer
 import com.pafoid.skate.engine.render.terrain.TerrainScatterRenderer
@@ -186,6 +187,8 @@ class TerrainPass(
             }
             return h
         }
+
+        override fun reaches(volume: LocalShadowVolume): Boolean = casters.isNotEmpty()
 
         override fun draw(lightMatrix: Matrix4f) {
             if (casters.isEmpty()) return

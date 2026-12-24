@@ -4,7 +4,6 @@ import com.pafoid.skate.engine.assets.data.Shader
 import com.pafoid.skate.engine.assets.data.models.MeshPart
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.getComponent
@@ -14,6 +13,7 @@ import com.pafoid.skate.engine.render.VAOLoader
 import com.pafoid.skate.engine.render.graph.RenderResourceIds
 import com.pafoid.skate.engine.render.renderer.FullscreenQuad
 import com.pafoid.skate.engine.render.renderer.ModelRenderer
+import com.pafoid.skate.engine.render.renderer.RenderTraversal
 import com.pafoid.skate.engine.render.renderer.SkinSource
 import com.pafoid.skate.engine.render.rhi.ClearValues
 import com.pafoid.skate.engine.render.rhi.RhiContext
@@ -112,15 +112,16 @@ class SelectionOutlinePass(
     }
 
     private fun drawMask(go: GameObject, program: Shader) {
-        val renderComponent = go.getComponent<RenderComponent>() ?: return
         val transform = go.getComponent<Transform>() ?: return
-        modelRenderer.render(
-            transform = SkinSource.transformOf(go, renderComponent.model, transform),
-            renderComponent = renderComponent,
-            shader = program,
-            skeletonComponent = SkinSource.skeletonOf(go, renderComponent.model),
-            mask = true,
-        )
+        RenderTraversal.forEachMesh(go) { renderComponent ->
+            modelRenderer.render(
+                transform = SkinSource.transformOf(go, renderComponent.model, transform),
+                renderComponent = renderComponent,
+                shader = program,
+                skeletonComponent = SkinSource.skeletonOf(go, renderComponent.model),
+                mask = true,
+            )
+        }
     }
 
     private fun quad(): MeshPart? {

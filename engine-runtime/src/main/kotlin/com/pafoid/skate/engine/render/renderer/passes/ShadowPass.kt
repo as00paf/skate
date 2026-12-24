@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.ShaderLimits
 import com.pafoid.skate.engine.render.shadow.CascadeFitter
 import com.pafoid.skate.engine.render.shadow.CascadeSplits
+import com.pafoid.skate.engine.render.shadow.LocalShadowVolume
 import com.pafoid.skate.engine.render.shadow.LocalShadows
 import com.pafoid.skate.engine.render.shadow.ShadowBudget
 import com.pafoid.skate.engine.render.shadow.ShadowFrame
@@ -22,10 +23,12 @@ import com.pafoid.skate.engine.render.shadow.ShadowLayerCache
 import com.pafoid.skate.engine.render.shadow.ShadowQualityLevel
 import com.pafoid.skate.engine.render.shadow.ShadowSettings
 import com.pafoid.skate.engine.render.shadow.ShadowSignature
+import org.joml.Matrix4f
 import org.joml.Vector3f
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.tan
 
 /**
  * Publishes the frame's shadow maps in [frame] for the geometry pass: cascades for the sun (one layer each in
@@ -60,6 +63,11 @@ class ShadowPass(
     /** Local layers out of date this frame but left for a later one ([ShadowSettings.localUpdatesPerFrame]). */
     var layersDeferred = 0
         private set
+
+    /** Per local layer: the casters its last redraw drew, not counting terrain and vegetation. */
+    val localCasters: IntArray get() = drawnCasters.copyOf()
+    private val drawnCasters = IntArray(LocalShadows.MAX_LAYERS)
+    private val volume = LocalShadowVolume()
 
     /** Per local layer: the light view its depth was drawn from, so a deferred layer keeps a matching matrix. */
     private val localViews = LongArray(LocalShadows.MAX_LAYERS) { NO_VIEW }
@@ -162,7 +170,7 @@ class ShadowPass(
                 } else {
                     LocalShadows.pointFaceMatrix(l.position, face, slot.near, slot.far, frame.localMatrices[layer])
                 }
-                val signature = shadowRenderer.localSignature(l.position, l.range, m)
+                val signature = shadowRenderer.localSignature(volumeOf(l, m), m)
                 if (localCache.isCurrent(layer, signature)) {
                     layersSkipped++
                     continue
@@ -203,12 +211,19 @@ class ShadowPass(
         }
     }
 
+    private fun volumeOf(light: LightData, matrix: Matrix4f): LocalShadowVolume {
+        val tanHalfFov = if (light.type == LightType.SPOT) tan(LocalShadows.spotFov(light.cosOuter) * 0.5f) else 1f
+        val margin = LocalShadowVolume.samplingMargin(tanHalfFov, localMap.resolution, frame.quality.pcfRadius)
+        return volume.set(light, matrix, margin)
+    }
+
     /** Its matrix is in `frame.localMatrices[layer]`. */
     private fun renderLocalLayer(layer: Int, signature: Long, view: Long, light: LightData) {
         if (!needsRender(localCache, layer, signature)) return
         localViews[layer] = view
         val m = frame.localMatrices[layer]
-        renderLayer(localMap, layer) { shadowRenderer.drawLocal(light.position, light.range, m) }
+        val lit = volumeOf(light, m)
+        renderLayer(localMap, layer) { drawnCasters[layer] = shadowRenderer.drawLocal(lit, m) }
     }
 
     private inline fun renderLayer(map: ShadowMap, layer: Int, draw: () -> Unit) {

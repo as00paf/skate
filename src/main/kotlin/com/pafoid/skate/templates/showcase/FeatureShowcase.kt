@@ -258,6 +258,10 @@ object FeatureShowcase {
     )
 
     private const val WEAPONS_HALF_LENGTH = ShowcaseLayout.WEAPONS_HALF_LENGTH
+    private const val WEAPONS_PANELS_X = -4.4f
+    private const val WEAPONS_PANEL_STEP = 1.4f
+    private const val WEAPONS_PANEL_Z = -1.4f
+    private val WEAPONS_PANEL_HALF = Vector3f(0.65f, 1f, 0.06f)
 
     val AREAS = listOf(
         Area("lights", "Lights", Vector4f(0.35f, 0.3f, 0.45f, 1f)),
@@ -1522,6 +1526,8 @@ object FeatureShowcase {
     const val WEAPONS_BARE_CRATE_STRENGTH = 40f
     const val WEAPONS_BARREL = "[Weapons] Barrel"
     const val WEAPONS_COVER = "[Weapons] Cover"
+    val WEAPONS_PANEL_SURFACES = listOf(SurfaceTypes.WOOD.id, SurfaceTypes.METAL.id, SurfaceTypes.CONCRETE.id)
+    fun weaponsPanel(surface: String) = "[Weapons] Panel: $surface"
     const val WEAPONS_BLAST_RADIUS = 4f
     const val WEAPONS_BLAST_DAMAGE = 120f
     const val WEAPONS_BLAST_IMPULSE = 100f
@@ -1787,7 +1793,25 @@ object FeatureShowcase {
             val cover = Vector3f(1.4f, 1f, 0.08f)
             add(staticBox(WEAPONS_COVER, at("weapons", 11f, 1f, 0f), cover, Vector4f(0.3f, 0.3f, 0.32f, 1f)))
             val wall = at("weapons", WEAPONS_HALF_LENGTH + 0.3f, 1.5f, 0f)
+            weaponsPanels()
             add(staticBox(WEAPONS_BACKSTOP, wall, Vector3f(0.3f, 1.5f, 1.5f), Vector4f(0.3f, 0.3f, 0.32f, 1f)))
+        }
+
+        private fun weaponsPanels() {
+            val textures = listOf(
+                EngineDefaults.Textures.WOOD_TAN, EngineDefaults.Textures.METAL,
+                EngineDefaults.Textures.CONCRETE_SIMPLE,
+            )
+            WEAPONS_PANEL_SURFACES.forEachIndexed { i, surface ->
+                val x = WEAPONS_PANELS_X + i * WEAPONS_PANEL_STEP
+                val spot = at("weapons", x, WEAPONS_PANEL_HALF.y, WEAPONS_PANEL_Z)
+                val material = Material(baseColorTexture = Texture(filePath = textures[i]), surface = surface)
+                add(
+                    mesh(weaponsPanel(surface), EngineDefaults.Models.CUBE, spot, WEAPONS_PANEL_HALF, material)
+                        .addComponent(RigidBody3D(0f, BodyType.Static))
+                        .addComponent(BoxCollider3D(Vector3f(1f))),
+                )
+            }
         }
 
         private fun targetCrate(name: String, pos: Vector3f, health: Float, half: Vector3f = Vector3f(0.3f)) =
@@ -2438,6 +2462,7 @@ object FeatureShowcase {
                 .addComponent(CylinderCollider3D(1f, CYLINDER_MODEL_HEIGHT, axis = 1)))
             add(ShowcaseCloth.flagPole(assets, at("nature", ShowcaseCloth.FLAG_X, 0f, ShowcaseCloth.FLAG_Z)))
             add(ShowcaseCloth.capedFigure(prefabs, at("nature", ShowcaseCloth.FIGURE_X, 0f, ShowcaseCloth.FIGURE_Z)))
+            add(ShowcaseCloth.banner(at("nature", ShowcaseCloth.BANNER_X, 0f, ShowcaseCloth.BANNER_Z)))
         }
 
         private fun cityArea() {

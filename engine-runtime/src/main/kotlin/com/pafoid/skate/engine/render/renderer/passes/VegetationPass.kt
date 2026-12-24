@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.render.graph.RenderResourceIds
 import com.pafoid.skate.engine.render.renderer.ShadowCasterSource
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.RhiDevice
+import com.pafoid.skate.engine.render.shadow.LocalShadowVolume
 import com.pafoid.skate.engine.render.shadow.ShadowSignature
 import com.pafoid.skate.engine.render.vegetation.VegetationRenderer
 import com.pafoid.skate.engine.render.wind.WindUniforms
@@ -138,6 +139,8 @@ class VegetationPass(
             }
             return h
         }
+
+        override fun reaches(volume: LocalShadowVolume): Boolean = renderer.castsInto(volume)
 
         override fun draw(lightMatrix: Matrix4f) {
             if (!renderer.hasShadowCasters()) return
