@@ -1,6 +1,6 @@
 id: GUI-69
 title: Exported games forget the Windowed choice: they always start in full screen
-status: doing
+status: done
 priority: P1
 assignee: skate-gameui
 deps: 
