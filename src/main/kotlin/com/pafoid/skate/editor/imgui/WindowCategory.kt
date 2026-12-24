@@ -47,7 +47,7 @@ enum class WindowCategory(val labelKey: String) {
         fun of(windowName: String): WindowCategory? = byWindow[windowName]
 
         fun grouped(windows: List<EditorWindow>): Map<WindowCategory, List<EditorWindow>> =
-            windows.filter { it !is EditorDialog }.groupBy { of(it) }.filterKeys { it != null }
-                .mapKeys { it.key!! }.toSortedMap()
+            windows.filter { it !is EditorDialog }.mapNotNull { w -> of(w)?.let { it to w } }
+                .groupBy({ it.first }, { it.second }).toSortedMap()
     }
 }

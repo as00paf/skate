@@ -43,7 +43,7 @@ object GameStartup {
         automation: GameAutomationConfig?,
     ): Boolean {
         if (automation?.forcesWindow == true) return false
-        options.register(FullscreenOption.option(project.fullscreen, { switch.enabled }, switch::set))
+        options.register(FullscreenOption.option(project.fullscreen, { switch.enabled }, switch::show))
         return true
     }
 

@@ -92,7 +92,6 @@ class ColliderGenerateFromMeshTest {
             run(collider, BakedColliders.generateMesh(collider, BakedColliders.sourceModel(collider).orFail()).orFail())
 
         assertEquals(9 + 7, collider.vertices.size)
-        // The cone's indices are shifted past the cube's 9 vertices
         assertEquals(listOf(0, 2, 6, 0, 6, 4, 9, 10, 15), collider.indices)
         assertNull(collider.meshRef)
         assertEquals(3, BakedColliders.inlineTriangles(collider))

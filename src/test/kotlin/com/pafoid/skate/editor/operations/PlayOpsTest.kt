@@ -26,15 +26,10 @@ import org.junit.jupiter.api.TestInstance
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
-/**
- * `project.play` on a headless session whose game player is a fake that acts as the game would: it reads the
- * automation file and the capture variables, then writes the log, frame times, shots and video frames.
- */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class PlayOpsTest {
     private val dir = createTempDirectory("skate-play-op").toFile()
 
-    /** What the next run does. */
     private class Game {
         var readsAutomation = true
         var exitCode: Int? = 0
@@ -42,7 +37,6 @@ class PlayOpsTest {
         var stderr = ""
         var videoFrameMs = listOf(0L, 40L, 90L)
 
-        /** The track file the game writes when asked for one; null: none (an older build, an early exit). */
         var tracked: String? = null
     }
 

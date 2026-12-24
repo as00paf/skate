@@ -17,6 +17,7 @@ import com.pafoid.skate.engine.gameplay.combat.DamageTypeSet
 import com.pafoid.skate.engine.gameplay.combat.DamageTypes
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemDef
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -102,14 +103,14 @@ class DamageTypeFileInspectorTest {
         }
         events.subscribe<FileSystemEvent.FileSelected> { shown += "select ${File(it.path).name}" }
 
-        val item = NewGameplayAsset.ITEM.request(project, events)!!
-        val second = NewGameplayAsset.ITEM.request(project, events)!!
+        val item = NewGameplayAsset.ITEM.request(project, events).orFail()
+        val second = NewGameplayAsset.ITEM.request(project, events).orFail()
         assertEquals(File(project, "Assets/Items/NewItem.item.json"), item)
         assertEquals("NewItem1.item.json", second.name)
         assertEquals(ItemDef("new_item1"), ItemDatabase().load(second.path, second.readText()))
         assertTrue(ItemFileDraft.handles(item))
 
-        val types = NewGameplayAsset.DAMAGE_TYPES.request(project, events)!!
+        val types = NewGameplayAsset.DAMAGE_TYPES.request(project, events).orFail()
         assertEquals(File(dataDir, "DamageTypes.damage.json"), types)
         assertEquals(starterDamageTypes(), DamageTypeSet.fromJson(types.readText()))
         assertTrue(inspector.handles(types))

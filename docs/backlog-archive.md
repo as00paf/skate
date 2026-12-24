@@ -994,6 +994,12 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AST-113** `P2` Two skate runs at once on one project log an ERROR for the import index
   - Do: from CB-9: 'JobSystem error ... .skate/cache/import/index.json ... being used by another process', now and then with three dry runs at once (python3 Tools/ride_test.py in crashbang). Write the index atomically and retry or skip when another process holds it.
   - Done when: ten rounds of three parallel runs log no ERROR and the index stays valid.
+- [x] **AST-114** `P0` Exporting while the exported game runs breaks the folder for good
+  - Do: docs/audit/ux/qa-51/A3.md (agents/qa d43d1ce5b) A3-1 and A3-8. Check that the target can be replaced before touching it; JPackageLauncher.removeLauncher deletes app/.jpackage.xml before it meets the locked jar, so later exports never remove app/. Also remove another target's files (old single jar, run-game.sh) when the target changes.
+  - Done when: an export into a folder in use changes nothing and says to close the game; the next export after closing it works, also in a folder already broken; only the last target's files remain.
+- [x] **AST-115** `P1` Windows exports fail now and then while moving the Java runtime
+  - Do: docs/audit/ux/qa-51/A3.md (agents/qa d43d1ce5b) A3-3: 3 of 36 failed moving .skate-launcher/out/<name>/runtime into place. Retry for a few seconds; leave no half-made game; name the cause in the message.
+  - Done when: a file held for a moment no longer fails the export, and a real failure leaves the previous export usable.
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -3036,6 +3042,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: from GUI-64: a player cannot choose which active skill sits in which slot; slots come from the component or from code. Add an Assign action in the skill tree (gamepad and mouse) and save the choice with the skill progress.
   - Done when: a gamepad-only test assigns a skill to a slot and it survives save and load.
   - Deps: GUI-64
+- [x] **GUI-69** `P1` Exported games forget the Windowed choice: they always start in full screen
+  - Do: docs/audit/ux/qa-51/A4-1.md (agents/ux-reviewer ca90da79a) A4-2. Likely: GameMain loads the first scene before installGameUi attaches the saved settings, so PauseMenu.init() applies and saves defaults. Verify, fix; NEEDS TLG if the start order in GameMain must change.
+  - Done when: Windowed survives a restart of an exported game, and no other saved option is overwritten by its default at start.
 
 ## Scripting — `SCR` (`skate-scripting`)
 
@@ -5253,6 +5262,12 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: from round 68q: gpu --affected and its DUE TODAY command pick the Vulkan classes but run them without --rhi vulkan, so they are skipped, never count as passed, and the Vulkan comparison stays due. Run them with the backend they need; a picked class that is skipped is a failure of the run.
   - Done when: a real run on a round that changes a shader passes both comparisons and clears DUE TODAY.
   - Deps: TLG-176
+- [x] **TLG-178** `P2` An installed engine warns that its game jar is out of date
+  - Do: docs/audit/ux/qa-51/A4-1.md (agents/ux-reviewer ca90da79a) A4-7. First verify that dist's skate-game.jar content is current (if not, that is the bug); GameJarLocator compares file times.
+  - Done when: exporting with a fresh install gives no such warning, and a really old jar still does.
+- [x] **TLG-179** `P3` build.sh compile also compiles the tools:cli and tools:mcp tests
+  - Do: in round 69c compile passed while a tools:cli test did not compile; only check caught it.
+  - Done when: compile fails on a tools test that does not compile.
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -5554,6 +5569,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: human 2026-12-23, approved in these five groups; delete, do not rewrite. (1) Labels, tooltips, defaults, menus, icons (32 classes): delete what tests a default value, a label or an on/off option; keep one test that every string key exists in EN and FR. (2) Guards (about 50 classes): keep those that protect module boundaries (no editor code in games, engine without editor), data loss (undo coverage), thread and backend isolation, and the comment, lint and code rules the human set; delete those about one window, one label or one feature's absence. (3) CLI and MCP copies of operation tests (48 classes, 6.2 min): keep argument parsing, the MCP protocol, the parity guard, docs sync, templates' creation once, one complete run each. (4) Templates and samples (86 classes, 5.7 min): one 'it generates and plays' test per template plus tests of bugs that happened (docs/bugs.md, git log). (5) Script host tests per language (about 10 classes, 2 min): shared behaviour once; per language only what differs. Also: slow tests (286 over 2 s take 30 of 43 min): delete the ones another test already covers. When unsure whether a test protects against a real bug, keep it and list it.
   - Not: tests of logic, saving, undo, physics, rendering parity or a fixed bug. Leave files that an unmerged agents/* branch changes (git diff --name-only master...agents/<d>) and list them for a second pass.
   - Done when: before and after counts of classes, tests, lines and test minutes per group; the list of deleted classes with a one-word reason in the commit message; build.sh check and CI green.
+- [x] **QA-88** `P2` Inspector coverage guard reads comments; the comment hook misjudges --amend
+  - Do: from TLG-151: (1) ComponentInspectorCoverageGuardTest finds fields in a KDoc of FootIkInspector.kt: ignore comments and accept lists of objects, which the generic rows draw; then delete that KDoc and its baseline entry. (2) hooks/pre-commit compares an --amend with the commit being replaced; compare with its parent.
+  - Done when: the baseline has no FootIkInspector entry and an amend that adds no comment passes the hook.
 
 ## Vulkan — `VK` (`skate-vulkan`)
 
@@ -6344,6 +6362,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - From GUI-67: on agents/physics AiKitSyncTest fails: templates/ai/skills/skate-physics/SKILL.md has 203 lines (max 200) and docs/ai-kit lacks the VehicleDriveComponent lines. Shorten the source and regenerate the copy.
   - From GPL-123 (agents/ecs): on RacingTemplate's FollowCameraComponent set maxTrail 0.5, speedFov 13, lookAhead 0.6; keep distance 8, pivot height 1.2, pitch 12, autoAlignDelay 0, autoAlignSharpness 4. Wire it here if this task is still open when that branch is merged, else in GPL-122.
   - Deps: GPL-121
+- [x] **SMP-72** `P3` Showcase: two lines of on-screen text are covered or cut
+  - Do: docs/audit/ux/qa-51/A3.md (agents/qa d43d1ce5b) A3-9: the instruction line runs under the Cycle wind button; the showcase.ping line loses its first letters.
+  - Done when: both lines can be read at 1920x1080 and 1280x720.
 
 ## CrashBang! game (separate repo, built as an engine user) — `CB` (`skate-gamedev`)
 
