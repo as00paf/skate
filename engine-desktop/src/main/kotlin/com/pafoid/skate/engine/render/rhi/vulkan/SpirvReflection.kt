@@ -20,7 +20,7 @@ class SpirvReflection private constructor(words: IntArray) {
 
     enum class DescriptorKind { UNIFORM_BUFFER, COMBINED_IMAGE_SAMPLER }
 
-    enum class ImageDim { D2, D2_ARRAY, CUBE }
+    enum class ImageDim { D2, D2_ARRAY, CUBE, D3 }
 
     data class Descriptor(
         val binding: Int,
@@ -144,6 +144,7 @@ class SpirvReflection private constructor(words: IntArray) {
                             val image = types[target.image] as ImageType
                             val dim = when {
                                 image.dim == Spirv.DIM_CUBE -> ImageDim.CUBE
+                                image.dim == Spirv.DIM_3D -> ImageDim.D3
                                 image.arrayed != 0 -> ImageDim.D2_ARRAY
                                 else -> ImageDim.D2
                             }

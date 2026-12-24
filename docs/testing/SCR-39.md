@@ -8,7 +8,7 @@ What changed (found by QA-53, G7):
 - The exported game (desktop and Android, through `ProjectRuntime`) now gives the scripts the pack's scenes. A scene
   that is not open is read from the pack and replaces the current one once the frame is done, so a level loaded again
   starts fresh. An open scene is switched to as before. Editor Play is unchanged.
-- Lua scripts had no `ctx.scene.load`; they now have it (Kotlin and TypeScript already did).
+- Lua scripts had no `ctx.scene.load`; they now have it (TypeScript got it with SCR-84).
 - `docs/scripting-api.md` documents `ctx.scene.load(name)`.
 
 ## Covered by headless tests (run by the agent)

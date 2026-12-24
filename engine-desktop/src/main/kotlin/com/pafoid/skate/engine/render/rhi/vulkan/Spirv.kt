@@ -30,5 +30,6 @@ object Spirv {
     const val STORAGE_UNIFORM_CONSTANT = 0
     const val STORAGE_INPUT = 1
     const val STORAGE_UNIFORM = 2
+    const val DIM_3D = 2
     const val DIM_CUBE = 3
 }

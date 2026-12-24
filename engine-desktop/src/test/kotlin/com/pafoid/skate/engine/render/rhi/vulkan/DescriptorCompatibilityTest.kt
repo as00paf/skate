@@ -37,5 +37,8 @@ class DescriptorCompatibilityTest {
     fun DimensionMustMatch() {
         assertFalse(ok(TextureType.CUBE, isDepth = false, compares = false, sampler(ImageDim.D2, shadow = false)))
         assertFalse(ok(TextureType.TEXTURE_2D, isDepth = true, compares = true, sampler(ImageDim.D2_ARRAY, shadow = true)))
+        val volume = sampler(ImageDim.D3, shadow = false)
+        assertTrue(ok(TextureType.TEXTURE_3D, isDepth = false, compares = false, volume))
+        assertFalse(ok(TextureType.TEXTURE_2D, isDepth = false, compares = false, volume))
     }
 }

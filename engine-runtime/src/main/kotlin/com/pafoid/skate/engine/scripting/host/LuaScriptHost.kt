@@ -353,7 +353,13 @@ internal object LuaContextWrapper {
         }
     }
 
-    private fun sceneTable(scene: ScriptScene): LuaTable = LuaTable().apply {
+    private fun sceneTable(scene: ScriptScene): LuaTable = object : LuaTable() {
+        override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
+            "name" -> LuaValue.valueOf(scene.name)
+            "clouds" -> gameplayFacades.wrap(scene.clouds) ?: LuaValue.NIL
+            else -> super.get(key)
+        }
+    }.apply {
         fn("find") { a -> scene.find(a.checkjstring(1))?.let { entity(it) } ?: LuaValue.NIL }
         fn("findAll") { a -> list(scene.findAll(a.checkjstring(1)).map { entity(it) }) }
         fn("destroy") { a -> bool((a.arg(1) as? EntityTable)?.let { scene.destroy(it.entity) } ?: false) }

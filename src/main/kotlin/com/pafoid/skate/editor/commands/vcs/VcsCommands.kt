@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.commands.vcs
 
+import com.pafoid.skate.editor.commands.DropsRedo
 import com.pafoid.skate.editor.commands.ExecuteOnlyCommand
 import com.pafoid.skate.editor.commands.KeyedCommand
 import com.pafoid.skate.editor.vcs.MergeOutcome
@@ -82,7 +83,7 @@ class DeleteBranchCommand(session: VcsSession, private val name: String, onSucce
     override fun getTargetName(): String = name
 }
 
-class DiscardChangesCommand(session: VcsSession, private val paths: List<String>, onSuccess: () -> Unit) : VcsCommand(session, onSuccess) {
+class DiscardChangesCommand(session: VcsSession, private val paths: List<String>, onSuccess: () -> Unit) : VcsCommand(session, onSuccess), DropsRedo {
     override fun action(vcs: VcsService) = vcs.discard(paths)
     override fun getDisplayName(): String = "Discard Changes"
     override fun getTargetName(): String = paths.joinToString()
@@ -93,7 +94,7 @@ class ResolveConflictCommand(
     private val paths: List<String>,
     private val resolution: Resolution,
     onSuccess: () -> Unit,
-) : VcsCommand(session, onSuccess), KeyedCommand {
+) : VcsCommand(session, onSuccess), KeyedCommand, DropsRedo {
     override fun action(vcs: VcsService) = paths.forEach { vcs.resolve(it, resolution) }
     override val displayNameKey: String
         get() = if (resolution == Resolution.MINE) "command.ResolveConflictCommand.mine" else "command.ResolveConflictCommand.theirs"

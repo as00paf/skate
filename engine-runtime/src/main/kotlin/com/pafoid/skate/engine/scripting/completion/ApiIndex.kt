@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptAnimationEvent
 import com.pafoid.skate.engine.scripting.api.ScriptAnimator
 import com.pafoid.skate.engine.scripting.api.ScriptAudioSource
 import com.pafoid.skate.engine.scripting.api.ScriptBinding
+import com.pafoid.skate.engine.scripting.api.ScriptClouds
 import com.pafoid.skate.engine.scripting.api.ScriptCollision
 import com.pafoid.skate.engine.scripting.api.ScriptContact
 import com.pafoid.skate.engine.scripting.api.ScriptContext
@@ -113,7 +114,8 @@ private val API: List<KClass<*>> = listOf(
     ScriptUiSlider::class, ScriptUiSliderChange::class,
     ScriptUiTextInput::class, ScriptUiTextSubmit::class, ScriptAudioSource::class, ScriptWorldText::class,
     ScriptCollision::class, ScriptContact::class,
-    ScriptRagdoll::class, ScriptParticleEmitter::class, ScriptFollowCamera::class, ScriptMountRider::class,
+    ScriptRagdoll::class, ScriptParticleEmitter::class, ScriptClouds::class, ScriptFollowCamera::class,
+    ScriptMountRider::class,
     ScriptLeaderboards::class, ScriptLeaderboardResult::class, ScriptLeaderboardEntry::class,
     ScriptLeaderboardSubmit::class, ScriptNet::class, ScriptNetPlayer::class, ScriptNetGame::class,
     ScriptAchievements::class, ScriptQuests::class, ScriptCurrency::class, ScriptShop::class,
@@ -255,6 +257,7 @@ internal object Docs {
         "ScriptScene.find" to "First entity with the given name, or null.",
         "ScriptScene.findAll" to "All entities with the given name.",
         "ScriptScene.name" to "Name of the running scene.",
+        "ScriptScene.clouds" to "The scene's clouds, to change the weather; null when its root has no Cloud Layer.",
         "ScriptScene.load" to "Switches to the open scene with that name once this frame is done; false when no open scene has it.",
         "ScriptScene.destroy" to "Removes the entity and its children at the end of this frame's script update; false when not in the scene.",
         "ScriptScene.restart" to "Restarts the scene as the pause menu's Restart does, once this frame is done; false when unavailable.",
@@ -711,61 +714,6 @@ internal object Docs {
         "ScriptUiClick.entity" to "The clicked button's entity (event ui.clicked).",
         "ScriptUiFocusChange.from" to "Widget the focus or the pointer left, or null.",
         "ScriptUiFocusChange.to" to "Widget that has the focus or the pointer now, or null.",
-        "ScriptRagdoll.state" to
-            "ANIMATED (animation drives the bones), RAGDOLL (limp) or POWERED (limp, motors pull toward the " +
-            "animation pose).",
-        "ScriptRagdoll.limp" to "True in RAGDOLL and POWERED.",
-        "ScriptRagdoll.bonesBuilt" to "True once the physics system built the bones (first physics step of Play).",
-        "ScriptRagdoll.goLimp" to
-            "Goes limp (RAGDOLL): the bones fall with their current motion; false when already limp.",
-        "ScriptRagdoll.power" to
-            "Goes limp with motors (POWERED) reaching for the animation pose; false when already powered.",
-        "ScriptRagdoll.recover" to
-            "Back to ANIMATED at the entity's own position (teleport its body first); false when already " +
-            "animated.",
-        "ScriptParticleEmitter.isPlaying" to "True while the emitter emits; live particles may outlast it.",
-        "ScriptParticleEmitter.particleCount" to "Particles alive now.",
-        "ScriptParticleEmitter.emissionRate" to
-            "Particles per second while playing; negative, NaN or infinite values are ignored.",
-        "ScriptParticleEmitter.play" to
-            "Starts emitting from the beginning (its burst, then its rate), clearing live particles.",
-        "ScriptParticleEmitter.stop" to "Stops emitting; live particles finish their lives.",
-        "ScriptParticleEmitter.clear" to "Removes every live particle at once.",
-        "ScriptParticleEmitter.burst" to
-            "Spawns count particles at once on the next particle update, without (re)starting emission; false " +
-            "under 1.",
-        "ScriptFollowCamera.target" to
-            "Entity it follows (by name; give it a unique one), or null; setting it eases over to the new target.",
-        "ScriptFollowCamera.distance" to
-            "Orbit distance from the target (m); negative, NaN or infinite values are ignored.",
-        "ScriptFollowCamera.fov" to
-            "Vertical field of view (degrees, 1 to 170) before speedFov; one the player picked in the options widens " +
-            "or narrows by as much.",
-        "ScriptFollowCamera.yawOffset" to
-            "Degrees the camera is turned round its target, + to the right: 180 looks back, 0 is its usual place.",
-        "ScriptFollowCamera.speedFov" to "Degrees the view widens by when the target moves at speedFovAt; 0 = off.",
-        "ScriptFollowCamera.speedFovAt" to "Target speed (m/s) at which the whole speedFov is reached.",
-        "ScriptFollowCamera.lookAhead" to
-            "The view turns into a corner, to where the target heads in this many seconds; 0 = off.",
-        "ScriptFollowCamera.lookAheadMax" to "Most degrees the view turns for lookAhead, 0 to 45.",
-        "ScriptFollowCamera.maxTrail" to
-            "Farthest the camera falls behind a fast target, beyond distance (m); 0 = no limit.",
-        "ScriptFollowCamera.trauma" to "Shake left to play, 0 to 1; decays over time.",
-        "ScriptFollowCamera.shake" to
-            "Adds 0..1 shake trauma (0.2 a bump, 0.5 a crash, 1 an explosion), capped at 1; false for a " +
-            "non-positive amount.",
-        "ScriptMountRider.mounted" to
-            "True while riding; mount() and dismount() show here after the next gameplay update.",
-        "ScriptMountRider.carried" to "True while the mount is recalled and carried in hand.",
-        "ScriptMountRider.mountObject" to
-            "The mount (board, sled) in the scene, or null when the scene has none by that name.",
-        "ScriptMountRider.distance" to "Distance to the mount (m) as of the last gameplay update; NaN without a mount.",
-        "ScriptMountRider.mount" to
-            "Gets on at the next gameplay update, snapped onto the mount whatever the distance; false when riding, " +
-            "no mount or MountRider disabled.",
-        "ScriptMountRider.dismount" to
-            "Gets off at the next gameplay update, leaving the mount where it is; false when not " +
-            "riding or MountRider disabled.",
         "ScriptLog.info" to "Logs an informational message.",
         "ScriptLog.warn" to "Logs a warning.",
         "ScriptLog.error" to "Logs an error.",
@@ -781,7 +729,7 @@ internal object Docs {
         "Map.get" to "Value for the key, or null.",
         "Map.containsKey" to "True when the key exists.",
         "Map.put" to "Stores a value under the key.",
-    )
+    ) + GAMEPLAY_FACADE_DOCS
 
     fun of(type: String, member: String): String? = docs["$type.$member"]
 }

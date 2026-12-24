@@ -31,6 +31,7 @@ class SpirvReflectionTest {
         op(Spirv.OP_MEMBER_NAME, 8, 2, *str("uLights"))
         op(Spirv.OP_NAME, 16, *str("uTextures"))
         op(Spirv.OP_NAME, 20, *str("uShadow"))
+        op(Spirv.OP_NAME, 26, *str("uVolume"))
         op(Spirv.OP_DECORATE, 7, DECORATION_ARRAY_STRIDE, 16)
         op(Spirv.OP_MEMBER_DECORATE, 8, 0, DECORATION_OFFSET, 0)
         op(Spirv.OP_MEMBER_DECORATE, 8, 0, DECORATION_MATRIX_STRIDE, 16)
@@ -40,6 +41,7 @@ class SpirvReflectionTest {
         op(Spirv.OP_DECORATE, 16, DECORATION_BINDING, 2)
         op(Spirv.OP_DECORATE, 20, DECORATION_BINDING, 3)
         op(Spirv.OP_DECORATE, 22, DECORATION_LOCATION, 0)
+        op(Spirv.OP_DECORATE, 26, DECORATION_BINDING, 4)
         op(Spirv.OP_TYPE_FLOAT, 1, 32)
         op(Spirv.OP_TYPE_INT, 2, 32, 1)
         op(Spirv.OP_TYPE_VECTOR, 3, 1, 3)
@@ -60,6 +62,10 @@ class SpirvReflectionTest {
         op(Spirv.OP_TYPE_SAMPLED_IMAGE, 18, 17)
         op(Spirv.OP_TYPE_POINTER, 19, Spirv.STORAGE_UNIFORM_CONSTANT, 18)
         op(Spirv.OP_VARIABLE, 19, 20, Spirv.STORAGE_UNIFORM_CONSTANT)
+        op(Spirv.OP_TYPE_IMAGE, 23, 1, Spirv.DIM_3D, 0, 0, 0, 1, 0)
+        op(Spirv.OP_TYPE_SAMPLED_IMAGE, 24, 23)
+        op(Spirv.OP_TYPE_POINTER, 25, Spirv.STORAGE_UNIFORM_CONSTANT, 24)
+        op(Spirv.OP_VARIABLE, 25, 26, Spirv.STORAGE_UNIFORM_CONSTANT)
         op(Spirv.OP_TYPE_POINTER, 21, Spirv.STORAGE_INPUT, 3)
         op(Spirv.OP_VARIABLE, 21, 22, Spirv.STORAGE_INPUT)
         return words.toIntArray()
@@ -92,6 +98,7 @@ class SpirvReflectionTest {
         val shadow = r.descriptors.first { it.binding == 3 }
         assertEquals(SpirvReflection.ImageDim.D2_ARRAY, shadow.dim)
         assertEquals(true, shadow.depth)
+        assertEquals(SpirvReflection.ImageDim.D3, r.descriptors.first { it.binding == 4 }.dim)
         assertEquals(listOf(SpirvReflection.VertexInput(0, SpirvReflection.Scalar.FLOAT, 3)), r.vertexInputs)
     }
 

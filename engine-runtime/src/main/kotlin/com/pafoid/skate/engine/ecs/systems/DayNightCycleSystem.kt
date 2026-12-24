@@ -10,8 +10,9 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Time only advances in Play; the sun and (with [DayNightCycleComponent.autoAmbient]) the ambient colour follow the
- * time of day in the editor too, so changing the time moves the sun.
+ * Time only advances in Play, at [DayNightCycleComponent.timeScale]; the sun and (with
+ * [DayNightCycleComponent.autoAmbient]) the ambient colour follow the time of day in the editor too, so changing the
+ * time moves the sun.
  */
 class DayNightCycleSystem : System() {
     override val phase: SystemPhase get() = SystemPhase.PRE_UPDATE
@@ -21,8 +22,8 @@ class DayNightCycleSystem : System() {
     override fun update(dt: Float) {
         val cycle = scene.getComponent<DayNightCycleComponent>()?.takeIf { it.enabled } ?: return
         if (scene.isRunning) {
-            val hoursPerSecond = 24f / cycle.dayDuration
-            cycle.timeOfDay = (cycle.timeOfDay + dt * hoursPerSecond) % 24f
+            val hoursPerSecond = 24f / cycle.dayDuration * cycle.timeScale
+            cycle.timeOfDay = (cycle.timeOfDay + dt * hoursPerSecond).mod(24f)
         }
         applyDayNightCycle(cycle, SceneSun.of(scene), scene.getComponent<EnvironmentComponent>())
     }

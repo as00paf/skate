@@ -7,9 +7,11 @@ import com.pafoid.skate.editor.commands.objects.MaterialState
 import com.pafoid.skate.editor.commands.objects.RenameGameObjectCommand
 import com.pafoid.skate.editor.commands.project.OpenSceneCommand
 import com.pafoid.skate.editor.commands.project.SaveSceneAsCommand
+import com.pafoid.skate.editor.commands.project.SaveSceneCommand
 import com.pafoid.skate.editor.commands.scene.SwitchSceneCommand
 import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.handlers.EditorSceneRig
+import com.pafoid.skate.editor.ui.handlers.projectIn
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.core.EventSystem
@@ -21,6 +23,7 @@ import com.pafoid.skate.engine.ecs.components.PointLightComponent
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.prefab.PrefabSource
 import com.pafoid.skate.engine.events.SceneAction
+import com.pafoid.skate.engine.project.Project
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
@@ -94,6 +97,23 @@ class SceneEditsTest {
         assertTrue(scene.isDirty)
         undo.undo()
         assertFalse(scene.isDirty)
+    }
+
+    @Test
+    fun UndoSaveRedo_BringsTheEditBack_Unsaved() {
+        val scene = open("Main").also { it.sourceFile = File(dir, "Main.scene") }
+        val projects = projectIn(dir)
+        every { projects.currentProject } returns mockk<Project> { every { getProjectDirectory() } returns dir }
+        edit(scene, "A")
+        edit(scene, "B")
+        undo.undo()
+        undo.executeCommand(SaveSceneCommand(scene, projects, manager))
+        finishSaves()
+        assertFalse(scene.isDirty)
+
+        undo.redo()
+        assertEquals("B", scene.children.first().name)
+        assertTrue(scene.isDirty)
     }
 
     @Test
