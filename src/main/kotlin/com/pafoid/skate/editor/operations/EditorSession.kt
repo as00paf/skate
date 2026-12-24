@@ -46,8 +46,25 @@ class EditorSession(
 
     val missingReferences: List<String> get() = engine.assetsManager.missingReferences
 
-    fun scene(name: String): Scene =
-        scenes.firstOrNull { it.name == name } ?: throw OpFailure("Scene '$name' not found (open: ${scenes.joinToString { it.name }})")
+    fun scene(name: String): Scene {
+        val named = scenes.filter { it.name == name }
+        named.singleOrNull()?.let { return it }
+        if (named.isEmpty()) {
+            return scenes.firstOrNull { scenePath(it) == name.replace('\\', '/') }
+                ?: throw OpFailure("Scene '$name' not found (open: ${scenes.joinToString(transform = ::sceneRef)})")
+        }
+        val files = named.joinToString { scenePath(it) ?: it.name }
+        throw OpFailure("${named.size} open scenes are called '$name', name one by its file: $files")
+    }
+
+    fun sceneRef(scene: Scene): String =
+        if (scenes.none { it !== scene && it.name == scene.name }) scene.name else scenePath(scene) ?: scene.name
+
+    private fun scenePath(scene: Scene): String? {
+        val file = (scene.prefabSource?.file ?: scene.sourceFile)?.absoluteFile?.normalize() ?: return null
+        val root = projects.getProjectDirectory()?.absoluteFile?.normalize()
+        return (if (root != null && file.startsWith(root)) file.relativeTo(root) else file).invariantSeparatorsPath
+    }
 
     fun entity(scene: Scene, path: String): GameObject = path.split('/').fold(scene as GameObject) { node, name ->
         node.children.firstOrNull { it.name == name } ?: throw OpFailure("Entity '$path' not found in scene '${scene.name}'")

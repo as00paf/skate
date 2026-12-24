@@ -124,7 +124,8 @@ class UnsavedAssetsReviewTest {
         val main = Scene("Main").apply { isDirty = true }
         val other = Scene("Other")
         val saved = ArrayList<String>()
-        val registry = UnsavedAssetRegistry().also { it.register(UnsavedScenes.source({ listOf(main, other) }) { s -> saved += s.name }) }
+        val registry = UnsavedAssetRegistry()
+        registry.register(UnsavedScenes.source({ listOf(main, other) }, Scene::name) { s -> saved += s.name })
         val guard = CloseGuard(registry)
         var closed = false
         guard.request(CloseTarget.PROJECT) {
@@ -141,7 +142,8 @@ class UnsavedAssetsReviewTest {
     @Test
     fun ScenesSave_GoesThroughTheSceneHandler() {
         val main = Scene("Main").apply { isDirty = true }
-        val registry = UnsavedAssetRegistry().also { it.register(UnsavedScenes.source({ listOf(main) }) { s -> s.isDirty = false }) }
+        val registry = UnsavedAssetRegistry()
+        registry.register(UnsavedScenes.source({ listOf(main) }, Scene::name) { s -> s.isDirty = false })
         assertTrue(registry.saveAll().isEmpty())
     }
 

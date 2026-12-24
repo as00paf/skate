@@ -135,7 +135,6 @@ class SimReadyProvider(
         }
     }
 
-    /** The converter output (glTF, `.bin`, textures) keeps its layout, so relative URIs resolve. */
     override fun importPlan(details: StoreAssetDetails, variant: StoreVariant, staged: List<String>): ImportPlan =
         ImportPlan(staged.filter { it.startsWith("$OUT_DIR/") && StoreFormats.isImportable(it) }
             .map { ImportEntry(it, it.removePrefix("$OUT_DIR/")) })
@@ -173,10 +172,6 @@ class SimReadyProvider(
 
     private fun fetchJson(url: String): JsonObject = json.parseToJsonElement(http.getOk(url, ::hubError).text).jsonObject
 
-    /**
-     * The root USD among [files] (package-relative): the first entry of `root_usds.json` that was downloaded, else
-     * a USD file directly in `simready_usd/`, else the least nested USD outside `payloads/`.
-     */
     private fun rootUsd(rootUsdsJson: String?, files: List<String>): String? {
         val listed = rootUsdsJson?.let { text ->
             runCatching { json.parseToJsonElement(text).jsonObject.strings("entries") }.getOrNull()
@@ -207,18 +202,15 @@ class SimReadyProvider(
     companion object {
         const val ID = "simready"
         const val HUB = "https://huggingface.co"
-        /** Datasets following the SimReady packaging layout. `PhysicalAI-SimReady-Warehouse-01` uses another layout. */
         val DEFAULT_REPOS = listOf("nvidia/simready-assets")
         const val VARIANT_ID = "usd"
         const val ROOT_USDS = ".metadata/com.nvidia.simready.root_usds.json"
         const val PACKAGING = "com.nvidia.simready.packaging.json"
         const val OUT_DIR = "skate_gltf"
         private const val MAX_PAGES = 50
-        /** `expand[]=…` (brackets encoded for `java.net.URI`): only these fields, not the 10 MB `siblings` list. */
         const val INFO_FIELDS = "expand%5B%5D=sha&expand%5B%5D=cardData&expand%5B%5D=tags"
         private val IMAGES = setOf("png", "jpg", "jpeg", "exr", "tga", "tif", "tiff", "hdr", "dds")
 
-        /** `nvidia/simready-assets/IV_pole_a01` → (`nvidia/simready-assets`, `IV_pole_a01`). */
         fun split(sourceId: String): Pair<String, String> {
             val cut = sourceId.lastIndexOf('/')
             require(cut > 0 && cut < sourceId.length - 1) { "Not a SimReady id: $sourceId" }
@@ -229,10 +221,6 @@ class SimReadyProvider(
 
         private fun searchText(pkg: String) = pkg.lowercase().replace('_', ' ')
 
-        /**
-         * Package files to download, relative to the package folder: everything except Omniverse thumbnails, the
-         * metadata (but the root list, needed to convert) and the `source_assets/` images that duplicate `Textures/`.
-         */
         fun isPackageFile(relative: String): Boolean {
             val segments = relative.split('/')
             if (".thumbs" in segments) return false
@@ -259,7 +247,6 @@ class SimReadyProvider(
                 .firstOrNull { Regex("""rel="?next"?""").containsMatchIn(it) }
                 ?.let { Regex("<([^>]+)>").find(it)?.groupValues?.get(1) }
 
-        /** Percent-encodes each segment of a repo path (spaces as `%20`, not `+`). */
         fun encodePath(path: String): String =
             path.split('/').joinToString("/") { URLEncoder.encode(it, Charsets.UTF_8).replace("+", "%20") }
 

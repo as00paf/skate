@@ -6,6 +6,7 @@ import com.pafoid.skate.editor.imgui.WindowHeader
 import com.pafoid.skate.editor.ui.windows.help.HelpWindow
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.core.StringManager
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -61,7 +62,7 @@ class HelpRoutingTest {
         window.openTopic("console")
         assertTrue(window.isOpen.get())
         assertEquals("console", window.navigation.current)
-        assertEquals("Console", window.article()!!.title)
+        assertEquals("Console", window.article().orFail().title)
 
         window.openTopic(null)
         assertNull(window.navigation.current)
@@ -75,12 +76,12 @@ class HelpRoutingTest {
         val strings = strings()
         val window = helpWindow(strings)
         window.openTopic(HelpTopics.GETTING_STARTED)
-        val english = window.article()!!
+        val english = window.article().orFail()
         assertEquals("en", english.locale)
         assertEquals(HelpTopics.GENERAL, window.topics().take(2).map { it.id })
 
         strings.setLocale("fr")
-        val french = window.article()!!
+        val french = window.article().orFail()
         assertEquals("fr", french.locale)
         assertFalse(french.fallback)
         assertTrue(french.title != english.title, "${french.title} / ${english.title}")

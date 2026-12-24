@@ -27,8 +27,10 @@ import com.pafoid.skate.engine.ui.gameSettingsFileIn
 import com.pafoid.skate.templates.FeatureShowcaseTemplate
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.ProjectCreator
+import com.pafoid.skate.testing.orFail
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -39,11 +41,10 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import java.io.File
 import kotlin.io.path.createTempDirectory
+import kotlin.test.assertIs
 
-/** The project settings, input settings and save operations on a headless session. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class SettingsOpsTest {
-    // Not @TempDir: copied engine assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir = createTempDirectory("skate-settings-ops").toFile()
     private val projectFile: File = run {
         val settings = NewProjectSettings(template = FeatureShowcaseTemplate.ID, copyEngineDefaults = false)
@@ -61,7 +62,6 @@ class SettingsOpsTest {
 
     private fun call(op: Operation<*>, args: String): OpResult = op.invoke(session, Json.parseToJsonElement(args).jsonObject)
 
-    /** Runs [op] and returns whether it changed anything. */
     private fun ok(op: Operation<*>, args: String): Boolean {
         val result = call(op, args)
         assertTrue(result is OpResult.Ok, "${op.id} $args: $result")
@@ -154,6 +154,21 @@ class SettingsOpsTest {
         assertTrue(failed(ProjectSettingsOps.setLanguages, """{"languages":" , "}""").contains("at least one"))
         repeat(3) { session.undo() }
         assertEquals(before, project.supportedLanguages to project.startupLanguage)
+    }
+
+    @Test
+    fun Languages_InvalidCodes_AreRefusedByName_AndUntranslatedLanguagesAreNot() {
+        val before = project.supportedLanguages
+        val invalid = listOf("xx", "english", "fra", "fr-QQ", "f", "und")
+        val message = failed(ProjectSettingsOps.setLanguages, """{"languages":"en,${invalid.joinToString(",")}"}""")
+        assertTrue(invalid.joinToString { "'$it'" } in message, message)
+        assertFalse("'en'" in message, message)
+        assertEquals(before, project.supportedLanguages)
+
+        val valid = listOf("ja", "fil", "pt-BR", "pt_BR", "zh-Hant", "es-419")
+        assertTrue(ok(ProjectSettingsOps.setLanguages, """{"languages":"${valid.joinToString(",")}"}"""))
+        assertEquals(valid, project.supportedLanguages)
+        session.undo()
     }
 
     @Test
@@ -274,7 +289,6 @@ class SettingsOpsTest {
         session.undo()
         assertFalse(PauseMenu.RESTART in saved().hiddenEntries)
 
-        // CLI-43: a game option row (hiddenOptions), until now only Project Settings could hide it.
         val hide = """{"option":"engine.frameRate","shown":false}"""
         assertTrue(ok(ProjectSettingsOps.setPauseMenuOptionShown, hide))
         assertEquals(setOf("engine.frameRate"), saved().hiddenOptions)
@@ -284,6 +298,11 @@ class SettingsOpsTest {
 
         val other = if (session.engine.gameLocale.strings.locale == "fr") "en" else "fr"
         assertTrue(ok(ProjectSettingsOps.setGameLanguage, """{"locale":"$other"}"""))
+        assertEquals(other, saved().locale)
+
+        val unknown = JsonObject(mapOf("locale" to JsonPrimitive("english")))
+        val refused = assertIs<OpResult.Failed>(ProjectSettingsOps.setGameLanguage.invoke(session, unknown))
+        assertTrue("'english'" in refused.message, refused.message)
         assertEquals(other, saved().locale)
     }
 
@@ -304,7 +323,7 @@ class SettingsOpsTest {
 
     @Test
     fun KeyBindings_EditTheSessionsInputSystem_OrTheMapTheEditorPasses() {
-        val engineMap = session.engine.systemManager.getSystem<InputSystem>()!!.actionMap
+        val engineMap = session.engine.systemManager.getSystem<InputSystem>().orFail().actionMap
         assertTrue(call(InputSettingsOps.editBindings, """{"kind":"clear","action":"ui.confirm"}""").changed)
         assertTrue(engineMap.bindings(UiNavigationActions.CONFIRM).isEmpty())
         session.undo()

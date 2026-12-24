@@ -27,7 +27,6 @@ import kotlin.io.path.createTempDirectory
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class OnlineSettingsPanelTest {
-    // Not @TempDir: copied engine assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir = createTempDirectory("skate-online-panel").toFile()
     private val configBefore = OnlineConfig.settings
     private val session: EditorSession by lazy {
@@ -50,7 +49,6 @@ class OnlineSettingsPanelTest {
         val before = project.online
         val draft = OnlineSettingsDraft { ProjectSettingsOps.setOnlineSettings.runInEditor(session, it) }
 
-        // A URL alone has no game id: the operation would refuse it, so it stays in the draft.
         draft.edit(project.online, draft.shown(project.online).copy(serviceUrl = "https://online.example.com"))
         assertEquals(before, project.online)
         assertEquals(listOf(OnlineSettingsIssue.GAME_ID_INVALID), draft.pending?.issues())

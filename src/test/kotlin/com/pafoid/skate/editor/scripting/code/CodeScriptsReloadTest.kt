@@ -19,7 +19,6 @@ private fun luaComponent(type: String) = """
     end
 """.trimIndent()
 
-/** A project script edited in `Code/` reloads through the watcher, and its warnings reach the console. */
 class CodeScriptsReloadTest {
 
     @TempDir
@@ -52,13 +51,11 @@ class CodeScriptsReloadTest {
         assertTrue(ScriptDataTypes.isRegistered("Edt199Coin"))
         assertTrue(editorWarnings().isEmpty(), "${editorWarnings()}")
 
-        // Driven by hand: the real watcher polls on its own thread.
         val watcher = CodeWatcher(code, service::requestCompile, debounce = CodeChangeDebounce(0))
-        watcher.poll() // baseline
-        // a.lua now claims the id b.lua holds: the refresh reloads it and the refusal is a warning.
+        watcher.poll()
         write("a.lua", luaComponent("Edt199Gem") + "\n-- edited")
-        watcher.poll() // sees the edit
-        watcher.poll() // quiet: compile
+        watcher.poll()
+        watcher.poll()
         service.update()
 
         assertFalse(ScriptDataTypes.isRegistered("Edt199Coin"), "the edited script was reloaded")

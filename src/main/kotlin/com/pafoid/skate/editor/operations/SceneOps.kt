@@ -9,6 +9,7 @@ import com.pafoid.skate.editor.commands.project.SaveSceneAsCommand
 import com.pafoid.skate.editor.commands.project.SaveSceneCommand
 import com.pafoid.skate.editor.commands.project.SetSceneTestFlagCommand
 import com.pafoid.skate.editor.commands.project.TestScenes
+import com.pafoid.skate.editor.commands.project.sceneFileOf
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.ecs.Scene
 import kotlinx.serialization.json.JsonPrimitive
@@ -79,7 +80,13 @@ object SceneOps {
         }
     }
 
-    data class SaveAs(val name: String, val path: String, val scene: Scene? = null, val test: Boolean? = null)
+    data class SaveAs(
+        val name: String,
+        val path: String,
+        val scene: Scene? = null,
+        val test: Boolean? = null,
+        val overwrite: Boolean = false,
+    )
 
     val saveAs = object : Operation<SaveAs>(
         "scene.saveAs",
@@ -97,10 +104,15 @@ object SceneOps {
                 "test", OpParamType.BOOL, required = false,
                 doc = "Flag the new scene file as a test scene (needs a file in the scenes folder)",
             ),
+            OpParam(
+                "overwrite", OpParamType.BOOL, required = false,
+                doc = "Replace a file that already exists (default false: the save is refused)",
+            ),
         ),
     ) {
         override fun parse(args: OpArgs) = SaveAs(
-            args.string("scene"), args.string("path"), test = args.optBool("test"),
+            args.string("scene"), args.string("path"),
+            test = args.optBool("test"), overwrite = args.bool("overwrite", false),
         )
         override fun run(session: EditorSession, args: SaveAs): OpResult {
             val scene = args.scene ?: session.scene(args.name)
@@ -117,9 +129,11 @@ object SceneOps {
             if (args.test != null && !inScenes) {
                 throw OpFailure("A test scene is a scene of the project: save it to ${ProjectLayout.SCENES_DIR}/")
             }
-            file.absoluteFile.parentFile?.mkdirs()
             val engine = session.engine
-            session.execute(SaveSceneAsCommand(scene, file.path, engine.serializer, engine.logger, engine.eventSystem))
+            if (!args.overwrite && engine.sceneManager.isTaken(file, scene)) {
+                throw OpFailure("${file.path} already exists: choose another path, or set overwrite to replace it")
+            }
+            session.execute(SaveSceneAsCommand(scene, file.path, engine.sceneManager, engine.logger))
             if (inScenes && !ProjectSceneList.lists(project, file)) {
                 ProjectSceneList.add(project, file)
                 session.projects.isProjectDirty = true
@@ -145,13 +159,14 @@ object SceneOps {
             val scene = args.scene ?: session.scene(args.name)
             if (scene.prefabSource != null) throw OpFailure("Duplicate as test is not available for a prefab")
             val project = session.project
-            val file = ProjectSceneList.sceneFile(project, scene.name)
+            val file = sceneFileOf(project, scene)
             if (!ProjectSceneList.lists(project, file)) {
                 throw OpFailure("Scene '${scene.name}' is not in the project's scene list")
             }
             session.execute(SaveSceneCommand(scene, session.projects, session.engine.sceneManager))
+            session.engine.sceneManager.flushSaves()
             if (!file.exists()) throw OpFailure("Scene '${scene.name}' has no file to copy")
-            val command = DuplicateSceneAsTestCommand(project, file)
+            val command = DuplicateSceneAsTestCommand(project, file, session.engine.serializer.json)
             session.execute(command)
             session.projects.isProjectDirty = true
             return OpResult.Ok(JsonPrimitive(command.copy?.path))

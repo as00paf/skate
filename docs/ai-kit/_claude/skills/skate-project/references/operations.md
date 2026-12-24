@@ -111,7 +111,7 @@ Writes a texture's import settings into its .meta sidecar and reimports it
 
 ### `cache.clear` (file)
 
-Deletes the project's import cache (.skate/cache/import): every cooked entry and its index; always safe, the next imports cook again. Cannot be undone, not even with --dry-run
+Deletes the project's import cache (.skate/cache/import): every cooked entry and its index; always safe, the next imports cook again. Cannot be undone
 
 ### `cache.stats` (query)
 
@@ -236,7 +236,7 @@ Saves the session's edits, then validates, packs and exports the game
 | `--onlyReferenced` | bool | no | Pack only referenced assets (default true) |
 | `--embedPack` | bool | no | Put the pack inside the game jar |
 | `--server` | bool | no | Also write server/ (dedicated server jar, start scripts, server.properties); desktop targets |
-| `--excludedScenes` | string | no | Comma-separated scene paths left out (default: the test scenes; empty leaves none out) |
+| `--excludedScenes` | string | no | Comma-separated names or paths of the scenes left out (default: the test scenes; empty leaves none out); an unknown scene, a name two scenes share or the default scene is an error |
 | `--androidSdk` | path | no | Android SDK folder (default: ANDROID_HOME, ANDROID_SDK_ROOT, then %LOCALAPPDATA%\Android\Sdk) |
 | `--androidFormat` | string | no | Android target only: APK\|AAB (default APK; AAB is the App Bundle for Google Play, needs the project's upload keystore) |
 
@@ -269,6 +269,7 @@ Saves the session's edits, then packs the project's assets into Builds/game.bin,
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--stats` | bool | no | Also measure the pack index's size and decode time |
+| `--excludedScenes` | string | no | Comma-separated names or paths of the scenes left out (default: the test scenes; empty leaves none out); an unknown scene, a name two scenes share or the default scene is an error |
 
 ### `project.play` (file, needs display)
 
@@ -385,7 +386,7 @@ Languages the exported game offers (supportedLanguages) and the one it starts in
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
-| `--languages` | string | yes | Comma-separated locale codes, e.g. en,fr |
+| `--languages` | string | yes | Comma-separated language codes, e.g. en,fr or pt-BR |
 | `--startup` | string | no | Start language, one of 'languages'; default: the current one when still offered, else the first |
 
 ### `project.setLod` (edit)

@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.render.marks.SurfaceMarks
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
+import java.io.File
 
 @Serializable
 class Scene(@SerialName("sceneName") override var name: String = "MainScene") : GameObject(name) {
@@ -161,6 +162,19 @@ class Scene(@SerialName("sceneName") override var name: String = "MainScene") : 
     /** Unsaved changes. Editor state, never saved: a file must not differ by whether it was dirty when saved. */
     @Transient
     var isDirty: Boolean = false
+
+    /**
+     * The scene file this scene was read from or last written to, absolute and normalized: saving writes there,
+     * whatever the scene is called. Null for a scene that has no file yet. Editor state, never saved.
+     */
+    @Transient
+    var sourceFile: File? = null
+        set(value) {
+            field = value?.absoluteFile?.normalize()
+        }
+
+    /** Where saving writes this scene: its [sourceFile], or `<name>.scene` in [newSceneDir] when it has none. */
+    fun saveFile(newSceneDir: File): File = sourceFile ?: File(newSceneDir, "$name.scene").absoluteFile.normalize()
 
     /** A prefab stage's `.prefab`: saving writes that file instead of a scene file. Editor state, never saved. */
     @Transient

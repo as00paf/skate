@@ -53,11 +53,9 @@ class CityGeometryTest {
             val x = mesh.positions[v * 3]; val z = mesh.positions[v * 3 + 2]
             val nx = mesh.normals[v * 3]; val nz = mesh.normals[v * 3 + 2]
             val onShell = x == 0f || x == 10f || z == 0f || z == 10f
-            // Shell walls point away from the centre; hole walls point into the hole (towards the centre).
             val dot = (x - 5f) * nx + (z - 5f) * nz
             if (onShell) assertTrue(dot > 0, "shell normal at $x,$z") else assertTrue(dot < 0, "hole normal at $x,$z")
         }
-        // Triangle winding agrees with the stored normal (counter-clockwise front faces).
         for (t in 0 until mesh.triangleCount) {
             val (a, b, c) = (0..2).map { mesh.indices[t * 3 + it] * 3 }
             val p = mesh.positions
@@ -190,7 +188,6 @@ class CityGeometryTest {
 
     @Test
     fun CustomLayerStep_MovesEveryLayer_AndNotBuildingsOrColliders() {
-        // A city shown at 1/40 keeps a 2 cm world gap with 0.8 m per step.
         val default = build()
         val scaled = build(CityOptions(layerStep = 0.8))
         assertEquals(setOf(2.4f), heights(scaled, CityMaterial.ROAD))
@@ -310,7 +307,6 @@ class CityGeometryTest {
         val box = CityBuilder.orientedBox("B", poly(*pts.toDoubleArray()), 0.0, 6.0).orFail()
         val extents = listOf(box.halfExtents[0], box.halfExtents[2]).sorted()
         assertEquals(4.0, extents[0], 1e-6); assertEquals(10.0, extents[1], 1e-6)
-        // The yaw maps local +X onto one of the rectangle's sides: 30° modulo 90°.
         val r = ((box.yawDegrees % 90.0) + 90.0) % 90.0
         assertEquals(30.0, r, 1e-6)
         val seg = CityBuilder.segmentBox("R", 0.0, 0.0, 0.0, -10.0, 3.0).orFail()

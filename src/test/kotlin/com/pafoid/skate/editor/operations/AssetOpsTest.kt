@@ -36,10 +36,8 @@ import java.io.File
 import javax.imageio.ImageIO
 import kotlin.io.path.createTempDirectory
 
-/** The asset and import operations on a headless session, as the CLI and MCP server run them. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class AssetOpsTest {
-    // Not @TempDir: copied engine assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir = createTempDirectory("skate-asset-ops").toFile()
     private val projectFile: File = run {
         val settings = NewProjectSettings(template = FeatureShowcaseTemplate.ID, copyEngineDefaults = false)
@@ -124,7 +122,6 @@ class AssetOpsTest {
 
     @Test
     fun EngineAsset_CopyMakesTheOverride_ReplaceRestoresTheEngineVersion_UndoRemovesTheCopy() {
-        // The template may already carry some engine copies: take a default it has not copied.
         val reference = (EngineDefaults.Materials.ALL + EngineDefaults.Data.ALL)
             .first { EngineDefaultResolver { root }.overrideFile(EngineDefaults.logicalPath(it).orFail()) == null }
         val logical = EngineDefaults.logicalPath(reference).orFail()
@@ -151,7 +148,6 @@ class AssetOpsTest {
 
     @Test
     fun RelativePath_ShortAndLongSpellingsOfTheRoot_StayInsideTheProject() {
-        // GitHub's Windows runner: TEMP is C:\Users\RUNNER~1\..., a canonical lookup returns C:\Users\runneradmin\...
         val short = File(dir, "RUNNER~1/Temp/AssetOps")
         val long = File(dir, "runneradmin/Temp/AssetOps")
         val canonical = { f: File -> File(f.absolutePath.replace("RUNNER~1", "runneradmin")) }

@@ -170,7 +170,6 @@ object FollowCameraRig {
         val above = target.headOut ?: (s.pivot.y >= (water?.surfaceAt(s.pivot.x, s.pivot.z) ?: surface))
         val need = outOfBand(position.y, surface, above, camera.waterBand) - position.y
         s.waterLift += (need - s.waterLift) * ease(camera.followSharpness, dt)
-        // The eased push may lag; the band itself is never entered.
         val lifted = position.y + s.waterLift
         position.y = outOfBand(lifted, surface, above, camera.waterBand)
         s.waterLift = position.y - (lifted - s.waterLift)

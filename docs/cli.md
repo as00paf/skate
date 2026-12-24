@@ -84,7 +84,8 @@ errors and warnings). See docs/cli.md.
 ```
 
 `skate op <id> <project>` opens the project in a fresh headless editor session, runs the operation and saves
-the changed scenes and project file when it succeeds (`--dry-run` skips the save). Each option below is
+the changed scenes and project file when it succeeds (`--dry-run` works on a temporary copy of
+the project instead and keeps only new captures and builds). Each option below is
 `--<option> <value>`; a `bool` option alone means `true`, a `json` option takes a JSON value. The result is
 printed as one JSON value, engine logs go to stderr. `skate batch` runs one `{"op": <id>, "args": {...}}`
 per line in one session.
@@ -387,7 +388,7 @@ A Reverb Zone's preset, radius, priority and levels
 
 #### `cache.clear` (file)
 
-Deletes the project's import cache (.skate/cache/import): every cooked entry and its index; always safe, the next imports cook again. Cannot be undone, not even with --dry-run
+Deletes the project's import cache (.skate/cache/import): every cooked entry and its index; always safe, the next imports cook again. Cannot be undone
 
 #### `cache.stats` (query)
 
@@ -1146,7 +1147,7 @@ Saves the session's edits, then validates, packs and exports the game
 | `--onlyReferenced` | bool | no | Pack only referenced assets (default true) |
 | `--embedPack` | bool | no | Put the pack inside the game jar |
 | `--server` | bool | no | Also write server/ (dedicated server jar, start scripts, server.properties); desktop targets |
-| `--excludedScenes` | string | no | Comma-separated scene paths left out (default: the test scenes; empty leaves none out) |
+| `--excludedScenes` | string | no | Comma-separated names or paths of the scenes left out (default: the test scenes; empty leaves none out); an unknown scene, a name two scenes share or the default scene is an error |
 | `--androidSdk` | path | no | Android SDK folder (default: ANDROID_HOME, ANDROID_SDK_ROOT, then %LOCALAPPDATA%\Android\Sdk) |
 | `--androidFormat` | string | no | Android target only: APK\|AAB (default APK; AAB is the App Bundle for Google Play, needs the project's upload keystore) |
 
@@ -1179,6 +1180,7 @@ Saves the session's edits, then packs the project's assets into Builds/game.bin,
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--stats` | bool | no | Also measure the pack index's size and decode time |
+| `--excludedScenes` | string | no | Comma-separated names or paths of the scenes left out (default: the test scenes; empty leaves none out); an unknown scene, a name two scenes share or the default scene is an error |
 
 #### `project.play` (file, needs display)
 
@@ -1295,7 +1297,7 @@ Languages the exported game offers (supportedLanguages) and the one it starts in
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
-| `--languages` | string | yes | Comma-separated locale codes, e.g. en,fr |
+| `--languages` | string | yes | Comma-separated language codes, e.g. en,fr or pt-BR |
 | `--startup` | string | no | Start language, one of 'languages'; default: the current one when still offered, else the first |
 
 #### `project.setLod` (edit)
@@ -1660,7 +1662,7 @@ A scene's entity tree with each entity's path and component types
 
 #### `scene.list` (query)
 
-The project's scenes with their root entity counts
+The project's scenes with their files and root entity counts
 
 #### `scene.record` (file, needs display)
 
@@ -1730,6 +1732,7 @@ Writes an open scene to another .scene file and renames the scene after it; a fi
 | `--scene` | string | yes | Scene name |
 | `--path` | path | yes | Target .scene file; a relative path is in the project folder |
 | `--test` | bool | no | Flag the new scene file as a test scene (needs a file in the scenes folder) |
+| `--overwrite` | bool | no | Replace a file that already exists (default false: the save is refused) |
 
 ### script
 

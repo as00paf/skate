@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.operations
 
+import com.pafoid.skate.editor.commands.project.ProjectSceneList
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
@@ -39,12 +40,18 @@ object QueryOps {
         }
     }
 
-    val sceneList = object : Operation<Unit>("scene.list", "The project's scenes with their root entity counts", OpKind.QUERY) {
+    val sceneList = object : Operation<Unit>("scene.list", "The project's scenes with their files and root entity counts", OpKind.QUERY) {
         override fun parse(args: OpArgs) = Unit
         override fun run(session: EditorSession, args: Unit) = OpResult.Ok(buildJsonObject {
             put("default", sceneName(session.project.defaultScene))
             putJsonArray("scenes") {
-                session.scenes.forEach { s -> add(buildJsonObject { put("name", s.name); put("rootEntities", s.children.size) }) }
+                session.scenes.forEach { s ->
+                    add(buildJsonObject {
+                        put("name", s.name)
+                        s.sourceFile?.let { put("file", projectPath(it.path, session.projectFile.parentFile)) }
+                        put("rootEntities", s.children.size)
+                    })
+                }
             }
         })
     }
@@ -112,24 +119,34 @@ object QueryOps {
         }
     }
 
-    val pack = object : Operation<Boolean>(
+    data class Pack(val stats: Boolean, val excludedScenes: List<String>?)
+
+    val pack = object : Operation<Pack>(
         "project.pack",
         "Saves the session's edits, then packs the project's assets into Builds/game.bin, as an export does",
         OpKind.FILE,
-        listOf(OpParam("stats", OpParamType.BOOL, required = false, doc = "Also measure the pack index's size and decode time")),
+        listOf(
+            OpParam(
+                "stats", OpParamType.BOOL, required = false,
+                doc = "Also measure the pack index's size and decode time",
+            ),
+            SceneFileArguments.EXCLUDED,
+        ),
     ) {
-        override fun parse(args: OpArgs) = args.bool("stats", false)
-        override fun run(session: EditorSession, args: Boolean): OpResult {
+        override fun parse(args: OpArgs) = Pack(args.bool("stats", false), SceneFileArguments.parseExcluded(args))
+        override fun run(session: EditorSession, args: Pack): OpResult {
             val project = session.project
             session.save()
             session.engine.sceneManager.flushSaves()
-            if (!AssetsPacker(session.engine.logger).pack(project)) throw OpFailure("Packing failed")
+            val packer = AssetsPacker(session.engine.logger)
+            val leftOut = SceneFileArguments.leftOut(project, args.excludedScenes) { packer.sceneFiles(project) }
+            if (!packer.pack(project, excludedScenes = leftOut)) throw OpFailure("Packing failed")
             val bin = File(AssetsPacker.defaultOutputDir(project), AssetsPacker.BIN_FILE)
             if (!bin.isFile) throw OpFailure("Packing did not produce ${bin.path}")
             return OpResult.Ok(buildJsonObject {
                 put("pack", bin.path)
                 put("bytes", bin.length())
-                if (args) {
+                if (args.stats) {
                     val stats = measurePackIndex(bin, session.engine.serializer)
                     putJsonObject("index") {
                         put("entries", stats.entries)
@@ -264,8 +281,11 @@ object QueryOps {
 
     fun defaultScene(session: EditorSession): Scene {
         val scenes = session.scenes.ifEmpty { throw OpFailure("The project has no open scenes") }
-        val name = sceneName(session.project.defaultScene)
-        return scenes.firstOrNull { it.name == name } ?: scenes.first()
+        val stored = session.project.defaultScene
+        val file = ProjectSceneList.resolve(stored, session.project.getProjectDirectory()).absoluteFile.normalize()
+        return scenes.firstOrNull { it.sourceFile == file }
+            ?: scenes.firstOrNull { it.name == sceneName(stored) }
+            ?: scenes.first()
     }
 
     fun projectPath(path: String, root: File?): String =

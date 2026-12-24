@@ -18,17 +18,19 @@ import java.util.concurrent.atomic.AtomicBoolean
 import com.pafoid.skate.editor.tools.external.CancelToken as ProcessCancelToken
 
 sealed interface ConversionResult {
-    /** [outputs] are paths relative to the output folder, already checked to stay inside it; [main] is the `.gltf`. */
-    data class Converted(val main: String, val outputs: List<String>, val warnings: List<String>, val tool: String) : ConversionResult
+    data class Converted(
+        val main: String,
+        val outputs: List<String>,
+        val warnings: List<String>,
+        val tool: String,
+    ) : ConversionResult
 
     data class Failed(val message: String, val log: String = "") : ConversionResult
 }
 
-/** Converts OpenUSD to glTF once, at import time, so the runtime never sees USD. */
 interface UsdConverter {
     val id: String
 
-    /** Blocking (may probe for an external tool): call it on an IO worker. */
     fun isAvailable(): Boolean
 
     fun run(input: File, outDir: File, name: String, cancel: CancelToken): ConversionResult
@@ -61,10 +63,6 @@ data class UsdConversionReport(
     }
 }
 
-/**
- * Headless Blender (option 1): Blender's USD importer, then its glTF exporter (metres, Y-up), through the bundled
- * `skate_usd_to_gltf.py`.
- */
 class BlenderUsdConverter(
     private val runner: ProcessRunner,
     private val blender: () -> BlenderInstall?,
@@ -80,7 +78,6 @@ class BlenderUsdConverter(
         val install = blender() ?: return ConversionResult.Failed(NEEDS_BLENDER)
         outDir.deleteRecursively()
         outDir.mkdirs()
-        // A file, not an argument: Windows command lines mangle the quotes inside JSON. Kept out of outDir.
         val argsFile = File(outDir.parentFile, "${outDir.name}.args.json").apply { writeText(arguments(input, outDir, name)) }
         val result = runBridged(command(install.executable, script(), argsFile), outDir.parentFile, cancel)
         if (result.cancelled) return ConversionResult.Failed("Conversion cancelled")
@@ -89,7 +86,6 @@ class BlenderUsdConverter(
         return collect(outDir, name, result.tail())
     }
 
-    /** Runs Blender with the store's [cancel] mirrored into the runner's own token (polled every 100 ms). */
     private fun runBridged(command: List<String>, workingDir: File, cancel: CancelToken): ProcessResult {
         val processCancel = ProcessCancelToken()
         val done = AtomicBoolean(false)
@@ -112,7 +108,6 @@ class BlenderUsdConverter(
         const val REPORT_FILE = "report.json"
         const val NEEDS_BLENDER = "Blender 4.2+ is needed to convert USD; set its path in Editor Settings"
 
-        /** Background, factory settings (no user add-ons), Python errors become a non-zero exit. */
         fun command(blender: File, script: File, argsFile: File): List<String> =
             listOf(blender.path, "-b", "--factory-startup", "--python-exit-code", "1", "--python", script.path, "--", argsFile.path)
 
@@ -122,10 +117,6 @@ class BlenderUsdConverter(
             put("name", name)
         }.toString()
 
-        /**
-         * Reads the report and checks every produced file: regular files only (no symlinks), each path strictly inside
-         * [outDir] and accepted by [StorePaths.safeRelative], and the main `.gltf` present.
-         */
         fun collect(outDir: File, name: String, log: String = ""): ConversionResult {
             val report = runCatching { UsdConversionReport.decode(File(outDir, REPORT_FILE).readText()) }
                 .getOrElse { return ConversionResult.Failed("Blender wrote no conversion report", log) }
@@ -151,9 +142,6 @@ class BlenderUsdConverter(
     }
 }
 
-/**
- * The Blender install for the store, following the Editor Settings path: the locator is rebuilt when the path changes.
- */
 class StoreBlender(private val runner: ProcessRunner, private val path: () -> String?) {
     private var locator: BlenderLocator? = null
     private var locatorPath: String? = null
@@ -161,10 +149,11 @@ class StoreBlender(private val runner: ProcessRunner, private val path: () -> St
     @Synchronized
     fun best(): BlenderInstall? {
         val current = path()
-        if (locator == null || current != locatorPath) {
-            locator = BlenderLocator(runner, setting = { current })
+        val known = locator?.takeIf { current == locatorPath }
+        val active = known ?: BlenderLocator(runner, setting = { current }).also {
+            locator = it
             locatorPath = current
         }
-        return locator!!.best()
+        return active.best()
     }
 }

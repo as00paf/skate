@@ -222,6 +222,7 @@ EMULATOR_STOP_S = 60
 GIT = str(Path(__file__).resolve().parent / "shims" / "git")
 DEVICE_TAG = "[android-device]"
 TEST_TASKS = ("test", "testGpu")  # the Gradle test tasks a job can run in each project
+ALL_TEST_TASKS = (*TEST_TASKS, "testGameJar", "testDebugUnitTest", "connectedDebugAndroidTest")
 MODULES = {"": "", "engine-runtime": ":engine-runtime", "engine-desktop": ":engine-desktop", "tools:cli": ":tools:cli",
            "tools:mcp": ":tools:mcp", "guards": ":guards", "services:online": ":online"}
 # TLG-140: the online service (NET-22 §5) is an included build (settings.gradle includeBuild), not a project: its
@@ -256,7 +257,7 @@ HISTORY_DIR = "history"  # in the spool: one JSON line per finished job and day 
 MAX_ATTEMPTS = 2
 
 EXIT_OK, EXIT_FAILED, EXIT_USAGE, EXIT_DOWN, EXIT_INFRA, EXIT_RUNNING = 0, 1, 2, 69, 70, 75
-STATUS_EXIT = {"passed": EXIT_OK, "failed": EXIT_FAILED, "timed_out": EXIT_FAILED, "cancelled": EXIT_FAILED,
+STATUS_EXIT = {"passed": EXIT_OK, "reused": EXIT_OK, "failed": EXIT_FAILED, "timed_out": EXIT_FAILED, "cancelled": EXIT_FAILED,
                "refused": EXIT_USAGE, "infra_failed": EXIT_INFRA}
 
 # A detekt finding as its console reports print it: `<file>.kt:<line>:<col>: <message> [<RuleId>]`, or the older
@@ -439,8 +440,10 @@ def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] 
     elif verb == "compile":
         lane, tasks = "unit", [f"{prefix}:compileKotlin", f"{prefix}:compileTestKotlin"]
         if not module and not root_only:
-            # TLG-112: the other projects' test sources too, once they hold tests (their main code compiles with root's)
-            tasks += [f"{p}:compileTestKotlin" for p, _ in TEST_PROJECTS if p and test_classes(worktree, p)]
+            # TLG-112, TLG-179: the other projects' test sources too, once they hold tests (this compiles their main code);
+            # not the online service, a standalone build no engine change can break
+            tasks += [f"{p}:compileTestKotlin" for p, _ in TEST_PROJECTS + PATTERN_PROJECTS
+                      if p and p != MODULES["services:online"] and test_classes(worktree, p)]
     elif verb == "clean":
         # Unqualified, like lint: a stale Kotlin cache is as often in engine-runtime as in root (TLG-174)
         lane, tasks = "unit", [f"{prefix}:clean" if module or root_only else "clean"]
@@ -959,6 +962,9 @@ def check_finish(root: Path, job: dict, result: dict, failed: list[dict], log_te
     result["check_prints"] = [p["print"] for p in plan["parts"]]
     path = check_store(root, job["worktree"])
     store = (read_json(path) or {}).get("parts", {})
+    unrun = [t for t in reused_tasks(log_text) if "tests" in plan["of"].get(t, {})]
+    if len(unrun) == sum("tests" in owners for owners in plan["of"].values()):
+        unrun = ["all"]
     parts = []
     for part in plan["parts"]:
         name = part["name"]
@@ -968,7 +974,8 @@ def check_finish(root: Path, job: dict, result: dict, failed: list[dict], log_te
         status, why = verdicts[name]
         moved = drift is None or any(check_reads(name, p) for p in drift)
         result["tree_changed"] = result["tree_changed"] or moved
-        parts.append({"name": name, "status": status, "why": why})
+        parts.append({"name": name, "status": status, "why": why,
+                      **({"unrun": unrun} if name == "tests" and status == "passed" and unrun else {})})
         kept = [p for p in store.get(name, []) if p["print"] != part["print"]]
         if status == "passed" and not moved:
             kept.insert(0, {"print": part["print"], "job": job["id"], "at": time.time()})
@@ -1025,6 +1032,10 @@ def check_part_line(part: dict) -> str:
     if part["status"] == "reused":
         at = time.strftime("%H:%M", time.localtime(part["at"]))
         return f"  {part['name']}: passed in job {part['job']} at {at}; not run again, no file it reads changed since"
+    if part.get("unrun") == ["all"]:
+        return f"  {part['name']}: result reused, no test ran: Gradle found the code and test environment unchanged"
+    if part.get("unrun"):
+        return f"  {part['name']}: passed (Gradle reused the result of {', '.join(part['unrun'])})"
     text = {"passed": "passed", "failed": "FAILED"}.get(part["status"], part["status"])
     return f"  {part['name']}: {text}" + (f" ({part['why']})" if part.get("why") else "")
 
@@ -1716,6 +1727,11 @@ def joined_request(reqs: list[dict]) -> dict:
             "tests": list(dict.fromkeys(p for patterns in merged.values() for p in patterns))}
 
 
+def case_of(job: dict, fqcn: str) -> bool:
+    """Whether the job's own --tests patterns match the test class [fqcn]."""
+    return any(pattern_matches(p, fqcn.split("$")[0]) for ps in test_filters(job).values() for p in ps or ["*"])
+
+
 def only_tests_failed(log_text: str) -> bool:
     """Whether every failed Gradle task failed because of failing tests (not a compile error or a dead test JVM)."""
     failed = re.findall(r"^Execution failed for task .*\n> (.*)", log_text.replace("\r", ""), re.M)
@@ -1726,13 +1742,11 @@ def joined_verdict(job: dict, status: str, failed: list[dict], classes: set[str]
         -> tuple[str, list[dict], str]:
     """(status, failures, note) of one job of a joined run: another job's failing tests do not fail it, and patterns
     that matched no test fail it, as they would have alone."""
-    patterns = [p for ps in test_filters(job).values() for p in (ps or ["*"])]
-
     def mine(fqcn: str) -> bool:
-        return any(pattern_matches(p, fqcn.split("$")[0]) for p in patterns)
+        return case_of(job, fqcn)
     own = [f for f in failed if mine(f["test"].split(" > ")[0])]
     ran = any(mine(c) for c in classes)
-    if classes and not ran and status in ("passed", "failed"):
+    if classes and not ran and status in ("passed", "failed") and not set(reused_tasks(log_text)) & set(job["tasks"]):
         return "failed", own, f"no test matched {', '.join(job.get('tests') or [])}"
     if status == "failed" and failed and not own and ran and only_tests_failed(log_text):
         return "passed", [], "only the other jobs' tests failed"
@@ -1912,6 +1926,35 @@ def fail_skipped(result: dict, job: dict) -> None:
     if skipped:
         note = f"nothing ran in {', '.join(skipped)}: every test skipped itself (Vulkan tests need --rhi vulkan)"
         result.update(status="failed", exit=STATUS_EXIT["failed"], note="; ".join(n for n in (result["note"], note) if n))
+
+
+def reused_tasks(log_text: str) -> list[str]:
+    """The test tasks Gradle reported as done without running them in any attempt of the job (TLG-180)."""
+    lines = [(task, state) for task, state in re.findall(r"^> Task (:\S+)[ \t]*(\S*)", log_text.replace("\r", ""), re.M)
+             if task.rsplit(":", 1)[-1] in ALL_TEST_TASKS]
+    kept = {task for task, state in lines if state in ("UP-TO-DATE", "FROM-CACHE")}
+    return sorted(kept - {task for task, state in lines if not state or state.startswith("FAILED")})
+
+
+def settle_unrun(result: dict, job: dict, reused: list[str], ran: int, skipped: int = 0) -> None:
+    """A passed [result] of a test job says "passed" only when a test executed (TLG-180): [ran] is how many tests of
+    the job have a result, [skipped] how many of those skipped themselves. Checks report their parts themselves."""
+    if result["status"] != "passed" or job.get("check") or \
+            not any(t.rsplit(":", 1)[-1] in ALL_TEST_TASKS for t in job["tasks"]):
+        return
+    status = "passed"
+    if ran > skipped:
+        note = f"not run now, Gradle reused their last result: {', '.join(reused)}" if reused else ""
+    elif ran:
+        status, note = "failed", "no test ran: every test skipped itself"
+    elif reused:
+        status, note = "reused", (
+            f"NO TEST RAN: Gradle reused the last green result of {', '.join(reused)}, since the code and the test "
+            "environment are the same. It does not compare files the tests read from disk (assets/, docs/): --rerun runs "
+            "the tests")
+    else:
+        status, note = "failed", "no test ran: the job wrote no test result"
+    result.update(status=status, exit=STATUS_EXIT[status], note="; ".join(n for n in (result["note"], note) if n))
 
 
 def windows_path(p: str) -> str:
@@ -2561,6 +2604,8 @@ class Server:
                                tree_start)
             return
         fail_skipped(result, job)
+        settle_unrun(result, job, reused_tasks(log_text), result["totals"].get("tests", 0),
+                     result["totals"].get("skipped", 0))
         status, note = result["status"], result["note"]
         write_json(self.job_dir(job["id"]) / "result.json", result)
         self.keep_history(result, job, check_tree(result) if job.get("check") else tree_start)
@@ -2591,6 +2636,8 @@ class Server:
                 "gpu_classes": [c for c in result["gpu_classes"] if any(
                     pattern_matches(p, c["class"].split("$")[0]) for ps in test_filters(job).values() for p in ps or ["*"])]}
             fail_skipped(res, job)
+            mine = [t for t in reused_tasks(log_text) if t in job["tasks"]]
+            settle_unrun(res, job, mine, sum(case_of(job, c) for c in classes))
             write_json(self.job_dir(job["id"]) / "result.json", res)
             self.keep_history(res, job, tree)
             self.log(f"done   {job['id']}: {res['status']} ({res['note']})")
@@ -4276,7 +4323,8 @@ USAGE = """usage: tools/herdr/build.sh <verb> [options]
       a fixed quick set, the @GpuTest classes changed since the merge base with BASE and, when shaders, render passes,
       the RHI or a backend changed, the full showcase comparisons on GL ES and Vulkan; else it says whether those are
       still due today. Classes with Vulkan tests run in a second job with --rhi vulkan (TLG-177). Prints each class with why it was picked; --list prints the selection and runs nothing
-  compile [--module M]                                                   compileKotlin compileTestKotlin
+  compile [--module M]                                                   compileKotlin compileTestKotlin,
+      without --module of every project with test sources (tools:cli and tools:mcp too, TLG-179; not services:online)
   clean   [--module M]                                                   clean every JVM module, or only M (after stale classes)
   gamejar [--rerun]                                                      (TLG-173) packs the Windows, Linux and macOS
       game jars and runs the tests tagged gamejar on them (:testGameJar): every service provider is in, each runs a
@@ -4348,7 +4396,7 @@ USAGE = """usage: tools/herdr/build.sh <verb> [options]
 options: --wait-max SECONDS (default 540; exit 75 = still running, call wait ID)
 test environment (test, gpu, full): --rhi vulkan|gl (SKATE_RHI), --ci (CI=true)
   --profile (test, gpu): JFR recording of every test JVM into <worktree>/build/jfr/<job id>/; implies --rerun
-exit: 0 passed, 1 failed (your code), 2 refused, 69 builder down, 70 build host failure, 75 still running"""
+exit: 0 passed (or "reused": Gradle was up to date and no test ran), 1 failed (your code, or no test ran), 2 refused, 69 builder down, 70 build host failure, 75 still running"""
 
 
 def client(argv: list[str], out=print) -> int:

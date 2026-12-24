@@ -31,7 +31,7 @@ import java.nio.file.Files
 private val EXCLUDED = mapOf(
     MotionIntent::class to "runtime only: the character systems add and consume it, nothing is saved",
     NativeScriptComponent::class to "Kotlin lambdas set from code, not saved data; scenes use ScriptComponent (.kts)",
-    VehicleDriveComponent::class to "the Racing template's car has it (RacingCarFiguresTest)",
+    VehicleDriveComponent::class to "the Racing template's car has it (RacingTemplateTest)",
     VehicleWheelComponent::class to
         "the toy car is one unevenly scaled box; the Racing template's car shows it (TLG-58, RacingTemplateTest)",
     WalletComponent::class to "the currency demo room is GPL-89f (SMP): merchants and chests carrying wallets",
@@ -47,7 +47,6 @@ private val EXCLUDED = mapOf(
         "(docs/samples.md, missing)",
 ).keys
 
-/** A new component fails this test until it has a demo or a reason: the coverage list of docs/samples.md. */
 class ShowcaseCoverageTest {
     private val assets = pathEchoAssets()
     private val engine = mockk<Engine>(relaxed = true).also {

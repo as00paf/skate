@@ -50,6 +50,7 @@ tasks.test {
     useJUnitPlatform()
     // Test results never come from the build cache (the engine build's rule): a result from another worktree may not hold
     outputs.cacheIf("test results are not shared between worktrees") { false }
+    inputs.property("env.CI", providers.environmentVariable("CI").orElse(""))
     // DockerfileTest checks that the paths the Dockerfile copies and runs exist in the installDist output
     dependsOn(tasks.installDist)
     systemProperty("online.installDir", installDir.get().asFile.absolutePath)

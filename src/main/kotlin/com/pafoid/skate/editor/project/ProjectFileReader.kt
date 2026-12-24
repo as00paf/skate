@@ -15,7 +15,17 @@ object ProjectFileReader {
         val absolute = AssetPaths.absoluteProjectJson(upgraded, root)
         val project = serializer.json.decodeFromJsonElement(Project.serializer(), absolute)
         project.projectPath = file.absolutePath
+        project.defaultScene = ownScene(project.defaultScene, root)
+        project.scenesPath = project.scenesPath.map { ownScene(it, root) }.distinct()
         return project
+    }
+
+    private fun ownScene(stored: String, root: File): String {
+        if (!AssetPaths.isAbsolute(stored) || AssetPaths.relativize(stored, root) != stored) return stored
+        val parts = File(stored).normalize().path.split('/', '\\').filter(String::isNotEmpty)
+        return parts.indices.drop(1)
+            .map { File(root, parts.drop(it).joinToString("/")) }
+            .firstOrNull { it.isFile }?.absoluteFile?.normalize()?.path ?: stored
     }
 
     fun readOrNull(serializer: Serializer, file: File): Project? =

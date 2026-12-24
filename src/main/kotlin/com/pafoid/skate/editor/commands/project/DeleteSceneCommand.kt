@@ -19,10 +19,10 @@ class DeleteSceneCommand(
                 sceneManager.closeScene(scene)
                 return@let
             }
-            val file = ProjectSceneList.sceneFile(project, scene.name)
+            val file = scene.sourceFile
             sceneManager.flushSaves()
-            sceneManager.deleteScene(file.parent, scene)
-            if (ProjectSceneList.lists(project, file)) {
+            sceneManager.deleteScene(scene)
+            if (file != null && ProjectSceneList.lists(project, file)) {
                 ProjectSceneList.remove(project, file)
                 projectManager.isProjectDirty = true
             }

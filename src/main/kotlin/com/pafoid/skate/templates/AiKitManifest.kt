@@ -4,13 +4,8 @@ import com.pafoid.skate.editor.operations.EditorOperations
 import com.pafoid.skate.editor.operations.OpKind
 import com.pafoid.skate.engine.ecs.components.ComponentCategory
 
-/** A generated file in a skill's `references/` folder: [placeholder] rendered under [title]. */
 data class AiReference(val file: String, val title: String, val placeholder: String)
 
-/**
- * [areas]: operation areas this skill documents; each area belongs to exactly one skill. [ops]: single operations of
- * another skill's area that this skill lists too. [components]: component groups of the catalog, each in one skill.
- */
 data class AiSkill(
     val name: String,
     val areas: List<String> = emptyList(),
@@ -32,21 +27,22 @@ data class AiSkill(
         }
 }
 
-/** What an agent may do; [AiTool] maps each to the tool's own names. */
 enum class AiCapability(val id: String) {
     READ("read"),
     EDIT("edit"),
     SHELL("shell"),
     MCP("mcp:skate"),
 
-    /** The query operations and opening a project, one tool at a time: no MCP tool that changes the project. */
     MCP_READ("mcp:skate:read"),
 }
 
-/** [description] says when the main session delegates to the agent; the job and rules are in its body. */
-data class AiAgent(val name: String, val description: String, val skills: List<String>, val capabilities: List<AiCapability>)
+data class AiAgent(
+    val name: String,
+    val description: String,
+    val skills: List<String>,
+    val capabilities: List<AiCapability>,
+)
 
-/** The AI tools that load project agents, and where and how each one reads them. */
 enum class AiTool(val agentsDir: String, val agentSuffix: String) {
     CLAUDE_CODE(".claude/agents", ".md"),
     COPILOT(".github/agents", ".agent.md");
@@ -72,7 +68,6 @@ enum class AiTool(val agentsDir: String, val agentSuffix: String) {
 }
 
 object AiKitManifest {
-    /** The MCP server's own tools that change nothing in the project (`tools/mcp` checks the names). */
     val readOnlySessionTools = listOf("project_open", "project_close")
 
     val readOnlyTools: List<String>

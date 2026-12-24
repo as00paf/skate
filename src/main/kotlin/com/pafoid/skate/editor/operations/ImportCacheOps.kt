@@ -43,7 +43,7 @@ object ImportCacheOps {
     val clear = object : Operation<Unit>(
         "cache.clear",
         "Deletes the project's import cache (.skate/cache/import): every cooked entry and its index; always safe, " +
-            "the next imports cook again. Cannot be undone, not even with --dry-run",
+            "the next imports cook again. Cannot be undone",
         OpKind.FILE,
         emptyList(),
     ) {

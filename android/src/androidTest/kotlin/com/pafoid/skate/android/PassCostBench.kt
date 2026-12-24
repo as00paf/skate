@@ -29,7 +29,7 @@ class PassCostBench(private val reportTag: String, private val shotTag: String, 
     }
 
     fun requireFreeDevice() {
-        val reason = DeviceState.notFree()
+        val reason = DeviceState.asleepOrLocked() ?: DeviceState.notFree()
         report("device before: ${state()}, ${reason ?: "free"}")
         assumeTrue("the device is not free: $reason", reason == null)
         val waiting = preconditions.awaitReady({ DeviceState.read() })
@@ -45,12 +45,11 @@ class PassCostBench(private val reportTag: String, private val shotTag: String, 
                 onFrame = record::frame,
             )
         }
-        ScreenAwake.wake()
         activity = ActivityScenario.launch(PlayerActivity::class.java)
         record.await("the splash to end", LOAD_TIMEOUT_SECONDS) {
             record.frames > 0 && record.onFrame { !it.renderer.renderResources.renderers.splash.isShowing }
         }
-        report("running at ${record.size} on ${record.backend}")
+        report("running at ${record.size} on ${record.backend}, debuggable ${DeviceState.debuggable}")
     }
 
     fun coolDown() {
@@ -143,6 +142,8 @@ class PassCostBench(private val reportTag: String, private val shotTag: String, 
 
         val metrics = listOf(FRAME, UPDATE, GPU, "$passId gpu ms", "$passId cpu ms")
 
+        @Volatile var everyFrame: ((Engine) -> Unit)? = null
+
         private val tasks = ConcurrentLinkedQueue<(Engine) -> Unit>()
         private val timings = PassTimings()
         private var recording = false
@@ -161,6 +162,7 @@ class PassCostBench(private val reportTag: String, private val shotTag: String, 
                 backend = "${frame.device.caps.backend} (${frame.device.caps.version}), ${frame.device.features}"
             }
             if (recording) add(frame)
+            everyFrame?.invoke(frame.engine)
             while (true) tasks.poll()?.invoke(frame.engine) ?: break
             frames++
         }

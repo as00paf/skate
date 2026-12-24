@@ -1,8 +1,13 @@
 package com.pafoid.skate.engine.utils
 
 import java.io.File
+import java.io.IOException
+import java.util.zip.ZipFile
 
-/** [stale]: older than the editor build, so the exported game would not match the editor. */
+/**
+ * [stale]: older than the editor build, so the exported game would not match the editor. An installed editor's jar with
+ * an old date is not stale while it holds the engine classes installed beside the editor.
+ */
 data class GameJarSearch(val jar: File?, val searched: List<File>, val stale: Boolean = false)
 
 /**
@@ -26,8 +31,26 @@ class GameJarLocator(
 
         val jar = candidates.firstNotNullOfOrNull { jarIn(it, name) }
         val built = editorBuildTime()
-        val stale = jar != null && built != null && jar.lastModified() + TOLERANCE_MS < built
+        val older = jar != null && built != null && jar.lastModified() + TOLERANCE_MS < built
+        val stale = older && !holdsInstalledEngine(jar)
         return GameJarSearch(jar, candidates, stale)
+    }
+
+    private fun holdsInstalledEngine(gameJar: File): Boolean {
+        val lib = editorCodeSource?.takeIf { it.isFile }?.absoluteFile?.parentFile ?: return false
+        val engineJars = ENGINE_JARS.map { File(lib, it) }
+        return try {
+            val packed = checksums(gameJar)
+            engineJars.all { jar -> jar.isFile && checksums(jar).all { (name, crc) -> packed[name] == crc } }
+        } catch (_: IOException) {
+            false
+        }
+    }
+
+    private fun checksums(jar: File): Map<String, Long> = ZipFile(jar).use { zip ->
+        zip.entries().asSequence()
+            .filter { !it.isDirectory && it.name != MANIFEST && !it.name.startsWith(SERVICES) }
+            .associate { it.name to it.crc }
     }
 
     companion object {
@@ -43,6 +66,10 @@ class GameJarLocator(
         const val ANDROID_TEMPLATE_NAME = "skate-player.apk"
         private val PLATFORM_NAMES = setOf(LINUX_NAME, MACOS_NAME)
         private const val SUFFIX = "-game.jar"
+        private val ENGINE_JARS = listOf("engine-runtime.jar", "engine-desktop.jar")
+        private const val MANIFEST = "META-INF/MANIFEST.MF"
+        private const val SERVICES = "META-INF/services/"
+
         /** File systems and copies blur timestamps a little; only clearly older jars are stale. */
         private const val TOLERANCE_MS = 2_000L
         private val SETTINGS_FILES = listOf("settings.gradle", "settings.gradle.kts")
