@@ -1,8 +1,8 @@
 id: PHY-90
 title: A cloth component without a garment draws nothing
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-render
 deps: 
 note: 
 created: 2026-12-22

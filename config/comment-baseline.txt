@@ -116,7 +116,6 @@ engine-runtime/src/main/kotlin/com/pafoid/skate/engine/render/ui/UiDrawList.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/render/vegetation/FoliagePlacer.kt 3
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/render/vegetation/GrassMeshBuilder.kt 3
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/render/vegetation/ImpostorBaker.kt 2
-engine-runtime/src/main/kotlin/com/pafoid/skate/engine/render/vegetation/PhysicsSurfaceProbe.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/render/vegetation/TerrainFoliage.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/render/vegetation/VegetationLod.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/render/vegetation/VegetationRenderer.kt 6

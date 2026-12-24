@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.MeshCollider3D
+import com.pafoid.skate.engine.ecs.components.RagdollComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.physics3d.PhysicsHit
@@ -33,6 +34,7 @@ class PhysicsSurfaceProbeTest {
 
     private val queries = mockk<ScenePhysicsQueries> {
         every { raycastAll(any(), any(), any(), any()) } returns listOf(
+            hit(GameObject("ragdoll"), 9.5f).copy(part = mockk()),
             hit(crate, 9f), hit(player, 8f), hit(lift, 7f), hit(roof, 6f, ny = -1f), hit(roof, 5f), hit(floor, 0f),
         )
     }
@@ -56,6 +58,7 @@ class PhysicsSurfaceProbeTest {
         assertFalse(PhysicsSurfaceProbe.isStaticSurface(crate))
         assertFalse(PhysicsSurfaceProbe.isStaticSurface(lift))
         assertFalse(PhysicsSurfaceProbe.isStaticSurface(player))
+        assertFalse(PhysicsSurfaceProbe.isStaticSurface(GameObject("r").addComponent(RagdollComponent())))
     }
 
     @Test

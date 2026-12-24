@@ -410,7 +410,7 @@ class ShowcaseLayoutTest {
             "coop", "quests", "achievements", "currency", "stats", "online", "ratios", "netcode", "audio",
         )
 
-        val RENDERING_AREAS = setOf("lights", "shadows", "materials", "particles", "fog", "postfx")
+        val RENDERING_AREAS = setOf("lights", "shadows", "materials", "particles", "fog", "postfx", "worldtext")
 
         val PHYSICS_AREAS = setOf("physics", "joints", "vehicle", "destruction", "surfaces")
 

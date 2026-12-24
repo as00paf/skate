@@ -15,7 +15,6 @@ import com.pafoid.skate.engine.ecs.components.SwimComponent
 import com.pafoid.skate.engine.ecs.components.VehicleWheelComponent
 import com.pafoid.skate.engine.ecs.components.WalletComponent
 import com.pafoid.skate.engine.render.clouds.CloudLayerComponent
-import com.pafoid.skate.engine.render.text.WorldTextComponent
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.SkateGameTemplate
 import com.pafoid.skate.templates.TemplateContext
@@ -40,7 +39,6 @@ private val EXCLUDED = mapOf(
     ProjectileComponent::class to "runtime only: the weapon system spawns it with each projectile shot",
     CloudLayerComponent::class to
         "the showcase cloud demo is its own slice (SMP-59), after the flat layer lands",
-    WorldTextComponent::class to "the floor labels of the showcase areas are their own slice (SMP-60)",
     SpriteRenderer::class to
         "2D sprite pipeline (Renderable2D): the showcase is a 3D scene; no sample uses it yet " +
         "(docs/samples.md, missing)",

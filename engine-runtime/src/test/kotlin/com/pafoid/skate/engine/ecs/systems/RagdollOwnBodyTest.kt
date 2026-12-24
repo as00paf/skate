@@ -4,16 +4,26 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.assets.data.models.animations.SkeletonPose
+import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
+import com.pafoid.skate.engine.ecs.components.HealthComponent
 import com.pafoid.skate.engine.ecs.components.RagdollComponent
 import com.pafoid.skate.engine.ecs.components.RagdollState
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.components.WeaponHolderComponent
+import com.pafoid.skate.engine.events.AttackRequest
+import com.pafoid.skate.engine.events.HitEvent
+import com.pafoid.skate.engine.gameplay.combat.AttackKind
+import com.pafoid.skate.engine.gameplay.weapons.WeaponDefinition
+import com.pafoid.skate.engine.gameplay.weapons.WeaponLibrary
+import com.pafoid.skate.engine.gameplay.weapons.WeaponSet
 import com.pafoid.skate.engine.physics3d.BodyType
+import com.pafoid.skate.engine.physics3d.ColliderShape
 import com.pafoid.skate.engine.physics3d.IPhysics3D
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.physics3d.PhysicsBackends
@@ -57,8 +67,9 @@ class RagdollOwnBodyTest {
     private fun GameObject.withRagdoll(x: Float = AHEAD) =
         addComponent(SkeletonComponent(SkeletonPose(skeleton(x)))).addComponent(RagdollComponent())
 
+    private val scene = Scene()
+
     private fun play(type: PhysicsBackend, vararg objects: GameObject): PhysicsSystem {
-        val scene = Scene()
         scene.addChild(
             GameObject("Floor").addComponent(Transform(Vector3f(0f, -0.5f, 0f)))
                 .addComponent(BoxCollider3D(halfExtents = Vector3f(30f, 0.5f, 30f)))
@@ -145,7 +156,63 @@ class RagdollOwnBodyTest {
         system.assertWalksThrough(second)
     }
 
+    /** An enemy whose arm bone reaches from 0.7 to 0.95 m beside it, and what a system damaged. */
+    private fun outstretchedArm(
+        type: PhysicsBackend,
+        attack: (PhysicsSystem, EventSystem) -> Unit,
+    ): Pair<GameObject, List<HitEvent>> {
+        val enemy = character("Enemy", 0f).withRagdoll(x = 0.5f).addComponent(HealthComponent(max = 100f))
+        val system = play(type, enemy)
+        system.step(5)
+        val events = EventSystem()
+        val hits = ArrayList<HitEvent>()
+        events.subscribe<HitEvent> { hits += it }
+        attack(system, events)
+        return enemy to hits
+    }
+
+    @ParameterizedTest
+    @MethodSource("com.pafoid.skate.engine.physics3d.PhysicsBackends#joints")
+    fun PistolShotAtAnOutstretchedArm_DamagesTheEnemyOnce(type: PhysicsBackend) {
+        val (enemy, hits) = outstretchedArm(type) { system, events ->
+            val holder = WeaponHolderComponent(mutableListOf("pistol"), eyeHeight = 0f)
+            val shooter = GameObject("Shooter").addComponent(Transform(Vector3f(ARM))).addComponent(holder)
+            shooter.requireComponent<Transform>().apply {
+                translation.z = -3f
+                worldMatrix.translation(ARM.x, ARM.y, -3f)
+            }
+            scene.addChild(shooter)
+            val hit = system.queries.raycast(Vector3f(ARM.x, ARM.y, -3f), Vector3f(ARM.x, ARM.y, 3f))
+            val bones = requireNotNull(hit?.gameObject).requireComponent<RagdollComponent>().boneBodies
+            assertEquals("mixamorig:LeftArm", bones.entries.single { it.value === hit?.part }.key)
+
+            val pistol = WeaponDefinition(
+                "pistol", ammoType = "", magazineSize = 2, damage = 10f, range = 50f, drawSeconds = 0f,
+            )
+            val library = WeaponLibrary().apply { define(WeaponSet(listOf(pistol))) }
+            val weapons = WeaponSystem(events, { system.queries }, library, CombatSystem(events) { system.queries })
+            weapons.init(scene)
+            holder.requestFire()
+            weapons.update(1f / 60f)
+        }
+        assertEquals(listOf(enemy), hits.map { it.target })
+        assertEquals(10f, hits.single().amount)
+    }
+
+    @ParameterizedTest
+    @MethodSource("com.pafoid.skate.engine.physics3d.PhysicsBackends#joints")
+    fun Blast_ReachesACharacterOnce_HoweverManyBonesItTouches(type: PhysicsBackend) {
+        val (enemy, hits) = outstretchedArm(type) { system, events ->
+            val atTheArm = system.queries.overlap(ColliderShape.Capsule(0.1f, 1e-3f, 1), ARM)
+            assertEquals(listOf("Enemy"), atTheArm.map { it.name })
+            val blast = AttackRequest(null, AttackKind.AREA, Vector3f(ARM), Vector3f(0f, 0f, 1f), 50f, "blast", 0f, 3f)
+            CombatSystem(events) { system.queries }.resolve(system.queries, blast)
+        }
+        assertEquals(listOf(enemy), hits.map { it.target })
+    }
+
     private companion object {
+        val ARM = Vector3f(0.82f, 1.42f, 0f)
         const val AHEAD = 0.8f
     }
 }
