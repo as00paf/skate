@@ -36,6 +36,7 @@ the result with the committed asset.
 
 | Script | Output | Command |
 |---|---|---|
+| `polyhaven_guns.py` (SMP-68) | `Pistol.glb` and `Rifle.glb` of the FPS arena, from two Poly Haven downloads (CC0): one merged mesh each, barrel along +Z, 512 px textures. Needs Pillow | `python3 -I tools/scripts/polyhaven_guns.py DOWNLOADS src/main/resources/templates/fps/models` |
 | `cleanup_report.sh` and `cleanup_report_*.py` (QA-50) | `docs/audit/cleanup-candidates.tsv` and the numbers and per-owner tables of `docs/audit/cleanup-report.md`: dead code (detekt, a name cross-reference scan, ProGuard reachability) and duplicate code (PMD CPD). Downloads detekt-cli, PMD and ProGuard into the work folder and runs them with java, never Gradle. Compile first (`tools/herdr/build.sh compile`, and `--module tools:cli` / `--module tools:mcp`) | `tools/scripts/cleanup_report.sh /tmp/qa50` |
 
 ## Game-jar check

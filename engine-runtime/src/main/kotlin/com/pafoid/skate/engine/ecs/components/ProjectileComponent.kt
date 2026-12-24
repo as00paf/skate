@@ -20,6 +20,7 @@ class ProjectileComponent(
     @Range(min = 0.0, max = 60.0) var lifetime: Float = 5f,
     @Range(min = 0.0, max = 100.0) var splashRadius: Float = 0f,
     @Range(min = 0.0, max = 10000.0) var splashDamage: Float = 0f,
+    @Range(min = 0.0, max = 100000.0) var splashImpulse: Float = 0f,
 ) : Component() {
     @Transient
     @JvmTransient

@@ -131,6 +131,30 @@ class NavAgentSystemTest {
     }
 
     @Test
+    fun ARunningAgent_GoesDownSteepStairs() {
+        repeat(8) { world.box(-4f + 0.5f * it, 0f, -2f, -3.5f + 0.5f * it, 2f - 0.25f * it, 2f) }
+        val runner = agent("Runner", Vector3f(-3.75f, 2f, 0f))
+        runner.nav.speed = 8f
+        start()
+        runner.nav.setDestination(Vector3f(3f, 0f, 0f))
+        run(4f, runner)
+        assertEquals(NavAgentStatus.ARRIVED, runner.nav.status, "${runner.at}")
+    }
+
+    @Test
+    fun AnAgent_WithNoFloorInReach_IsUnreachable_UntilItLands() {
+        val flyer = agent("Flyer", Vector3f(0f, 2.9f, 0f))
+        start()
+        flyer.nav.setDestination(Vector3f(3f, 0f, 0f))
+        frame()
+        frame()
+        assertEquals(NavAgentStatus.UNREACHABLE, flyer.nav.status)
+        flyer.at.y = 0f
+        run(6f, flyer)
+        assertEquals(NavAgentStatus.ARRIVED, flyer.nav.status, "landed, it goes on: ${flyer.at}")
+    }
+
+    @Test
     fun ACharacterAgent_DrivesItsAiInput_TowardTheTarget_ButNotAPlayersInput() {
         val target = GameObject("Player").addComponent(Transform(Vector3f(3f, 0f, 0f))).also { scene.addChild(it) }
         val guard = agent("Guard", Vector3f(-3f, 0f, 0f), mode = NavAgentMode.CHARACTER)

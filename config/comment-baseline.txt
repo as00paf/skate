@@ -798,7 +798,7 @@ src/main/kotlin/com/pafoid/skate/templates/AiKitManifest.kt 10
 src/main/kotlin/com/pafoid/skate/templates/AiKitReferences.kt 20
 src/main/kotlin/com/pafoid/skate/templates/BigIslandTemplate.kt 40
 src/main/kotlin/com/pafoid/skate/templates/FeatureShowcaseTemplate.kt 22
-src/main/kotlin/com/pafoid/skate/templates/FpsArenaTemplate.kt 27
+src/main/kotlin/com/pafoid/skate/templates/FpsArenaTemplate.kt 12
 src/main/kotlin/com/pafoid/skate/templates/MarbleRunTemplate.kt 9
 src/main/kotlin/com/pafoid/skate/templates/NewProjectSettings.kt 5
 src/main/kotlin/com/pafoid/skate/templates/ParkourTemplate.kt 19

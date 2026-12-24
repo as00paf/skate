@@ -24,6 +24,7 @@ import com.pafoid.skate.engine.gameplay.combat.Combat
 import com.pafoid.skate.engine.gameplay.interaction.Interaction
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemSets
+import com.pafoid.skate.engine.gameplay.weapons.ImpactSurface
 import com.pafoid.skate.engine.physics3d.destruction.FractureData
 import com.pafoid.skate.engine.render.VAOLoader
 import com.pafoid.skate.engine.ui.FrameLimiter
@@ -66,6 +67,10 @@ object EngineWiring {
     fun combat(eventSystem: EventSystem, physicsSystem: PhysicsSystem): CombatSystem {
         Combat.register()
         return CombatSystem(eventSystem) { physicsSystem.queries }
+    }
+
+    fun impactSurface(physicsSystem: PhysicsSystem): ImpactSurface = ImpactSurface { hit ->
+        synchronized(physicsSystem.surfaceQueries) { physicsSystem.surfaceQueries.surfaceOf(hit).id }
     }
 
     fun clothingMeshes(vao: VAOLoader): ClothingMeshes = object : ClothingMeshes {
