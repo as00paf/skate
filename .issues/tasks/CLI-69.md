@@ -1,6 +1,6 @@
 id: CLI-69
 title: Kit: say that ctx.properties already holds the @param defaults
-status: doing
+status: done
 priority: P3
 assignee: skate-cli
 deps: 
