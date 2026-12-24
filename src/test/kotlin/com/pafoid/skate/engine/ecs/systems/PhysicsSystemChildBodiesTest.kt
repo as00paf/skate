@@ -34,6 +34,8 @@ import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 import java.io.File
+import kotlin.math.abs
+import kotlin.math.sqrt
 
 class PhysicsSystemChildBodiesTest {
     @TempDir
@@ -70,7 +72,7 @@ class PhysicsSystemChildBodiesTest {
         .addComponent(BoxCollider3D(Vector3f(half), margin = minOf(0.04f, half / 5f)))
 
     private fun restingY(backend: PhysicsBackend, top: Float, half: Float) =
-        top + if (backend == PhysicsBackend.SIMPLE) half * kotlin.math.sqrt(3f) else half
+        top + if (backend == PhysicsBackend.SIMPLE) half * sqrt(3f) else half
 
     private fun ballY(go: GameObject) = go.requireComponent<RigidBody3D>().getWorldPosition().y
 
@@ -163,8 +165,8 @@ class PhysicsSystemChildBodiesTest {
         assertTrue(top.point.y > CITY_BASE + 0.05f, "$backend: a building stands above the base (${top.point})")
 
         val street = hits.minBy { it.point.y }
-        val drops = listOf(top, street).map { hit ->
-            ball(Vector3f(hit.point.x, hit.point.y + 0.1f, hit.point.z), half = 0.02f)
+        val drops = listOf(middleOfRoof(world, top.point), street.point).map { point ->
+            ball(Vector3f(point.x, point.y + 0.1f, point.z), half = 0.02f)
         }
         p.scene.isRunning = false
         drops.forEach { p.scene.addChild(it) }
@@ -179,7 +181,20 @@ class PhysicsSystemChildBodiesTest {
         assertTrue(ballY(drops[0]) > top.point.y - 0.05f, "$backend: the box rests on the roof at ${ballY(drops[0])}, the roof is at ${top.point.y}")
     }
 
+    private fun middleOfRoof(world: IPhysics3D, point: Vector3f): Vector3f {
+        fun reach(from: Vector3f, step: Vector3f): Vector3f = generateSequence(from) { Vector3f(it).add(step) }
+            .takeWhile { at ->
+                val hit = world.raycast(Vector3f(at).add(0f, 1f, 0f), Vector3f(at).sub(0f, 1f, 0f))
+                hit != null && abs(hit.point.y - point.y) < ROOF_STEP
+            }
+            .last()
+        return listOf(Vector3f(ROOF_STEP, 0f, 0f), Vector3f(0f, 0f, ROOF_STEP)).fold(Vector3f(point)) { at, step ->
+            reach(at, step).lerp(reach(at, Vector3f(step).negate()), 0.5f)
+        }
+    }
+
     companion object {
+        private const val ROOF_STEP = 0.01f
         private const val CITY_BASE = 0.2f
         private const val CITY_SCALE = 1f / 40f
 

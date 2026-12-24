@@ -59,6 +59,7 @@ class SystemManager {
         syncReplay()
         updating = true
         try {
+            notifyFrame { it.beginFrame() }
             runPhase(SystemPhase.PRE_UPDATE, SystemStage.UPDATE) { it.update(dt) }
 
             if (!simulationFrozen) accumulator += dt
@@ -73,6 +74,7 @@ class SystemManager {
             updateFixedStepAlpha()
             runPhase(SystemPhase.UPDATE, SystemStage.UPDATE) { it.update(dt) }
             runPhase(SystemPhase.LATE_UPDATE, SystemStage.UPDATE) { it.update(dt) }
+            notifyFrame { it.endFrame() }
         } finally {
             updating = false
         }
@@ -147,6 +149,14 @@ class SystemManager {
             if (editMode && !system.runsInEditMode) continue
             if (isFrozen(system, phase, replay)) continue
             call(system, stage) { action(system) }
+        }
+    }
+
+    private inline fun notifyFrame(action: (FrameListener) -> Unit) {
+        if (isReplayMode) return
+        for (system in _systems.toTypedArray()) {
+            if (system !is FrameListener || !system.enabled || system in pendingRemovals) continue
+            call(system, SystemStage.UPDATE) { action(system) }
         }
     }
 
