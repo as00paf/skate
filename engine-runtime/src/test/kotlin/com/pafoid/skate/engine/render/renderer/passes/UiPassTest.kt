@@ -73,6 +73,7 @@ class UiPassTest {
             geometry = mockk(relaxed = true),
             terrain = mockk(relaxed = true),
             vegetation = mockk(relaxed = true),
+            cloudMarch = mockk(relaxed = true),
             clouds = mockk(relaxed = true),
             surfaceMarks = mockk(relaxed = true),
             worldText = mockk(relaxed = true),
@@ -91,7 +92,8 @@ class UiPassTest {
 
         assertEquals(
             listOf(
-                passes.shadow, passes.picking, passes.geometry, passes.terrain, passes.vegetation, passes.clouds,
+                passes.shadow, passes.picking, passes.geometry, passes.terrain, passes.vegetation,
+                passes.cloudMarch, passes.clouds,
                 passes.surfaceMarks, passes.worldText, passes.water, passes.transparent, passes.particles,
                 passes.postProcess, passes.selectionOutline, passes.debug, passes.ui,
             ),

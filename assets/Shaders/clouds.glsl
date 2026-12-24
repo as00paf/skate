@@ -25,63 +25,10 @@ in vec3 fNear;
 in vec3 fFar;
 out vec4 color;
 
-// Mirrors com.pafoid.skate.engine.render.clouds.CloudMath and CloudLighting (CloudMathTest covers the math)
 uniform sampler2D uWeather;
 uniform sampler2D uShape;
 
-uniform vec3 uCameraPos;
-uniform float uGroundHeight;
-uniform float uPlanetRadius;
-uniform float uAltitude;
-uniform float uThickness;
-uniform float uCoverage;
-uniform float uDensity;
-uniform float uCloudType;
-uniform float uShapeScale;
-uniform float uWeatherScale;
-uniform float uErosion;
-uniform vec2 uWindOffset;
-uniform vec2 uEvolution;
-uniform vec3 uSunDir;
-uniform vec3 uSunColor;
-uniform float uSunScattering;
-uniform vec3 uAmbientColor;
-uniform float uForwardG;
-uniform float uBackG;
-uniform float uPowder;
-uniform vec3 uTint;
-uniform float uFade;
-uniform float uFadeDistance;
-uniform float uFogSkyDistance;
-
-#include "fog.glsl"
-
-const float PI = 3.14159265;
-
-float remap(float v, float lo, float hi) {
-    return (v - lo) / max(hi - lo, 1e-6);
-}
-
-// Distance to the sphere uAltitude above the ground along a unit ray; -1 when it is missed. Never subtracts squares of
-// the planet radius, which a float cannot hold.
-float shellDistance(float cameraHeight, float dirY, float altitude) {
-    float b = (uPlanetRadius + cameraHeight) * dirY;
-    float c = (cameraHeight - altitude) * (2.0 * uPlanetRadius + cameraHeight + altitude);
-    float disc = b * b - c;
-    if (disc < 0.0) return -1.0;
-    float root = sqrt(disc);
-    if (c < 0.0) return b >= 0.0 ? -c / (b + root) : root - b;
-    return b >= 0.0 ? -1.0 : c / (root - b);
-}
-
-float henyeyGreenstein(float cosTheta, float g) {
-    float g2 = g * g;
-    return (1.0 - g2) / (4.0 * PI * pow(max(1.0 + g2 - 2.0 * g * cosTheta, 1e-6), 1.5));
-}
-
-float dualPhase(float cosTheta) {
-    return (0.7 * henyeyGreenstein(cosTheta, uForwardG) + 0.3 * henyeyGreenstein(cosTheta, -uBackG)) * 4.0 * PI;
-}
+#include "cloud_common.glsl"
 
 float flatDensity(vec2 xz) {
     vec4 weather = texture(uWeather, xz / uWeatherScale);
@@ -100,7 +47,7 @@ void main() {
     float height = uCameraPos.y - uGroundHeight;
     float base = shellDistance(height, dir.y, uAltitude);
     if (base < 0.0) discard;
-    float fade = (1.0 - smoothstep(uFadeDistance * 0.3, uFadeDistance, base)) * uFade;
+    float fade = distanceFade(base);
     if (fade <= 0.0) discard;
 
     vec2 xz = uCameraPos.xz + dir.xz * base + uWindOffset;

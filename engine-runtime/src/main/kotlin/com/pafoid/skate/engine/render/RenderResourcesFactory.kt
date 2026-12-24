@@ -24,7 +24,9 @@ import com.pafoid.skate.engine.render.renderer.ShadowRenderer
 import com.pafoid.skate.engine.render.renderer.SkyDomeRenderer
 import com.pafoid.skate.engine.render.renderer.SplashRenderer
 import com.pafoid.skate.engine.render.renderer.ThumbnailRenderer
+import com.pafoid.skate.engine.render.clouds.CloudTextures
 import com.pafoid.skate.engine.render.renderer.passes.CloudCompositePass
+import com.pafoid.skate.engine.render.renderer.passes.CloudMarchPass
 import com.pafoid.skate.engine.render.renderer.passes.DebugPass
 import com.pafoid.skate.engine.render.renderer.passes.GeometryPass
 import com.pafoid.skate.engine.render.renderer.passes.NoShadowPass
@@ -383,16 +385,32 @@ class RenderResourcesFactory(
             NoShadowPass()
         }
 
+        val cloudTextures = CloudTextures()
+        val cloudMarchPass = CloudMarchPass(
+            shader = { assetsManager.getShader(EngineDefaults.Shaders.CLOUD_MARCH) },
+            frameBuffer = frameBuffer,
+            cameraManager = cameraManager,
+            textures = cloudTextures,
+            useFbo = useFbo,
+        ).apply {
+            graphics = { postProcessConfig.quality }
+            weatherTexture = { path -> assetsManager.getTexture(path).rhi }
+        }
+
         return RenderPasses(
             picking = pickingPass,
             geometry = geometryPass,
             terrain = terrainPass,
             vegetation = vegetationPass,
+            cloudMarch = cloudMarchPass,
             clouds = CloudCompositePass(
                 shader = { assetsManager.getShader(EngineDefaults.Shaders.CLOUDS) },
                 frameBuffer = frameBuffer,
                 cameraManager = cameraManager,
                 useFbo = useFbo,
+                textures = cloudTextures,
+                march = cloudMarchPass,
+                layerShader = { assetsManager.getShader(EngineDefaults.Shaders.CLOUD_COMPOSITE) },
             ).apply {
                 graphics = { postProcessConfig.quality }
                 weatherTexture = { path -> assetsManager.getTexture(path).rhi }

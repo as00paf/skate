@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.render.post.PostProcessConfig
 import com.pafoid.skate.engine.render.post.PostProcessProfile
 import com.pafoid.skate.engine.render.renderer.passes.BaseRenderPass
 import com.pafoid.skate.engine.render.renderer.passes.CloudCompositePass
+import com.pafoid.skate.engine.render.renderer.passes.CloudMarchPass
 import com.pafoid.skate.engine.render.renderer.passes.DebugPass
 import com.pafoid.skate.engine.render.renderer.passes.GeometryPass
 import com.pafoid.skate.engine.render.renderer.passes.NoShadowPass
@@ -56,6 +57,7 @@ class RenderGraphInfoTest {
         ),
         GeometryPass(mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), true, mockk(relaxed = true)),
         TerrainPass({ null }, { null }, { null }, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true)),
+        CloudMarchPass({ null }, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true)),
         CloudCompositePass({ null }, mockk(relaxed = true), mockk(relaxed = true), textures = mockk(relaxed = true)),
         SurfaceMarksPass(
             { null }, { null }, { null }, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true),
@@ -85,8 +87,8 @@ class RenderGraphInfoTest {
 
         assertEquals(
             listOf(
-                "ShadowPass", "PickingPass", "GeometryPass", "TerrainPass", "CloudCompositePass",
-                "SurfaceMarksPass", "WorldTextPass", "WaterPass", "TransparentPass", "ParticlePass", "PostProcessPass",
+                "ShadowPass", "PickingPass", "GeometryPass", "TerrainPass", "CloudMarchPass",
+                "CloudCompositePass", "SurfaceMarksPass", "WorldTextPass", "WaterPass", "TransparentPass", "ParticlePass", "PostProcessPass",
                 "SelectionOutlinePass", "DebugPass", "UiPass",
             ),
             info.passes.map { it.id },
@@ -96,6 +98,7 @@ class RenderGraphInfoTest {
         assertEquals(emptyList<String>() to listOf(PICKING_IDS), io["PickingPass"])
         assertEquals(listOf(SHADOW_MAP, LOCAL_SHADOW_MAP) to listOf(SCENE_COLOR, SCENE_DEPTH), io["GeometryPass"])
         assertEquals(listOf(SHADOW_MAP, LOCAL_SHADOW_MAP, SCENE_COLOR, SCENE_DEPTH) to listOf(SCENE_COLOR, SCENE_DEPTH), io["TerrainPass"])
+        assertEquals(listOf(SCENE_DEPTH) to listOf(RenderResourceIds.CLOUD_LAYER), io["CloudMarchPass"])
         assertEquals(
             listOf(SCENE_COLOR, SCENE_DEPTH, RenderResourceIds.CLOUD_LAYER) to listOf(SCENE_COLOR),
             io["CloudCompositePass"],
