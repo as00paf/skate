@@ -217,7 +217,6 @@ object ParticleSimulator {
 
             EmissionShape.SPHERE -> {
                 randomUnit(rng, dir)
-                // cbrt keeps the density uniform through the volume
                 pos.set(dir).mul(radius * Math.cbrt(rng.nextDouble()).toFloat())
             }
 
@@ -232,7 +231,6 @@ object ParticleSimulator {
                 val r = radius * sqrt(rng.nextFloat())
                 pos.set(cos(a) * r, 0f, sin(a) * r)
                 val maxAngle = Math.toRadians(emitter.coneAngle.coerceIn(0f, 180f).toDouble()).toFloat()
-                // uniform over the spherical cap around +Y
                 val cosT = 1f - rng.nextFloat() * (1f - cos(maxAngle))
                 val sinT = sqrt((1f - cosT * cosT).coerceAtLeast(0f))
                 val b = rng.nextFloat() * TWO_PI

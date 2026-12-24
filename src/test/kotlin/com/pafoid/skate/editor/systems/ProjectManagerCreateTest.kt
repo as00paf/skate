@@ -18,6 +18,7 @@ import com.pafoid.skate.engine.platform.PlatformSettings
 import com.pafoid.skate.engine.platform.SteamAchievement
 import com.pafoid.skate.engine.platform.SteamSettings
 import com.pafoid.skate.templates.NewProjectSettings
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.spyk
@@ -124,14 +125,14 @@ class ProjectManagerCreateTest {
         val projects = ProjectManager(engine, engineAssetCopier = SharedEngineDefaults.copier())
         try {
             assertTrue(projects.createProject("Solver", dir, NewProjectSettings(template = "empty", copyEngineDefaults = false)).isSuccess)
-            projects.currentProject!!.physicsSolverIterations = 35
+            projects.currentProject.orFail().physicsSolverIterations = 35
             assertTrue(projects.saveProject())
 
             projects.closeProject()
             assertEquals(SolverIterations.DEFAULT, factory.solverIterations)
 
             assertTrue(projects.openProjectFile(File(dir, "Solver/Solver.skateproject")))
-            assertEquals(35, projects.currentProject!!.physicsSolverIterations)
+            assertEquals(35, projects.currentProject.orFail().physicsSolverIterations)
             assertEquals(35, factory.solverIterations)
         } finally {
             factory.solverIterations = SolverIterations.DEFAULT
@@ -152,8 +153,8 @@ class ProjectManagerCreateTest {
         try {
             assertTrue(projects.createProject("Net", dir, NewProjectSettings(template = "empty", copyEngineDefaults = false)).isSuccess)
             assertEquals(NetConfig(), NetSettings.config)
-            projects.currentProject!!.network = network
-            projects.currentProject!!.steam = steam
+            projects.currentProject.orFail().network = network
+            projects.currentProject.orFail().steam = steam
             assertTrue(projects.saveProject())
 
             projects.closeProject()
@@ -161,9 +162,9 @@ class ProjectManagerCreateTest {
             assertEquals(SteamSettings(), PlatformSettings.steam)
 
             assertTrue(projects.openProjectFile(File(dir, "Net/Net.skateproject")))
-            assertEquals(network, projects.currentProject!!.network)
+            assertEquals(network, projects.currentProject.orFail().network)
             assertEquals(network, NetSettings.config)
-            assertEquals(steam, projects.currentProject!!.steam)
+            assertEquals(steam, projects.currentProject.orFail().steam)
             assertEquals(steam, PlatformSettings.steam)
         } finally {
             NetSettings.config = NetConfig()
@@ -183,14 +184,14 @@ class ProjectManagerCreateTest {
         val table = CollisionLayerTable().withName(1, "Player").withPair(0, 1, false)
         try {
             assertTrue(projects.createProject("Layers", dir, NewProjectSettings(template = "empty", copyEngineDefaults = false)).isSuccess)
-            projects.currentProject!!.collisionLayers = table
+            projects.currentProject.orFail().collisionLayers = table
             assertTrue(projects.saveProject())
 
             projects.closeProject()
             assertEquals(CollisionLayerTable(), Physics3DFactory.collisionLayers)
 
             assertTrue(projects.openProjectFile(File(dir, "Layers/Layers.skateproject")))
-            assertEquals(table, projects.currentProject!!.collisionLayers)
+            assertEquals(table, projects.currentProject.orFail().collisionLayers)
             assertEquals(table, Physics3DFactory.collisionLayers)
         } finally {
             Physics3DFactory.collisionLayers = CollisionLayerTable()

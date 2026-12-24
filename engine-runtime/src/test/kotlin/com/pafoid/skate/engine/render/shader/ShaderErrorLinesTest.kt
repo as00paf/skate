@@ -17,7 +17,6 @@ class ShaderErrorLinesTest {
 
     @Test
     fun lineMap_FollowsIncludesAndSkipsInjectedDefines() {
-        // output: "", "#version", "#define FOG", "float fog;", "float broken", "void main() {}"
         assertEquals(SourceLine("Assets/Shaders/my_water.glsl", 3), processed.locate(2))
         assertNull(processed.locate(3))
         assertEquals(SourceLine("engine:Shaders/fog.glsl", 2), processed.locate(5))

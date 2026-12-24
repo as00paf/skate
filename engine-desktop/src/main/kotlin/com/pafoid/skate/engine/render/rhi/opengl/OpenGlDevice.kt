@@ -68,9 +68,8 @@ class OpenGlDevice internal constructor(
         programs.invalidate()
     }
 
-    override fun endFrame() {
-        // GL deletes a closed resource at once.
-    }
+    /** GL deletes a closed resource at once. */
+    override fun endFrame() = Unit
 
     override fun createBuffer(desc: BufferDesc): RhiBuffer = GlBuffer.create(this, desc.usage, desc.update, desc.size)
 
@@ -139,6 +138,8 @@ class OpenGlDevice internal constructor(
          * @param debugOutput Receives KHR_debug messages (debug contexts only)
          * @param shaderLimits [RhiCaps.shaderLimits]: the CPU side fills no more than another device's arrays, while
          * the GL shaders keep their sizes (a parity reference for the GL ES 3.0 path)
+         * @param allowBlockCompression BC3 needs S3TC for RGBA and EXT_texture_sRGB for its sRGB variant: both or
+         * neither
          */
         fun create(
             debugOutput: PrintStream? = null,
@@ -150,7 +151,6 @@ class OpenGlDevice internal constructor(
 
             val api = LwjglGlApi
             api.enable(Gl.BLEND)
-            // glBlendFunc(a, b) sets RGB and alpha alike
             api.blendFuncSeparate(Gl.SRC_ALPHA, Gl.ONE_MINUS_SRC_ALPHA, Gl.SRC_ALPHA, Gl.ONE_MINUS_SRC_ALPHA)
             api.enable(GL_TEXTURE_CUBE_MAP_SEAMLESS)
             api.enable(GL_MULTISAMPLE)
@@ -164,7 +164,6 @@ class OpenGlDevice internal constructor(
                 maxArrayLayers = api.getInteger(Gl.MAX_ARRAY_TEXTURE_LAYERS),
                 maxAnisotropy = if (anisotropic) api.getFloat(Gl.MAX_TEXTURE_MAX_ANISOTROPY) else 1f,
                 timerQueries = capabilities.OpenGL33 || capabilities.GL_ARB_timer_query,
-                // BC3 RGBA comes from S3TC, its sRGB variant from EXT_texture_sRGB: both or neither
                 blockCompression = allowBlockCompression &&
                     capabilities.GL_EXT_texture_compression_s3tc && capabilities.GL_EXT_texture_sRGB,
                 shaderLimits = shaderLimits,

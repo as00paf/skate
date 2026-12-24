@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.input.ProjectAction
 import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.input.ProjectContext
 import com.pafoid.skate.templates.showcase.FeatureShowcase
+import com.pafoid.skate.testing.orFail
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -46,7 +47,7 @@ class ConfigFileKindsTest {
 
         draft.set("slots.0.socket", JsonPrimitive("eyes"))
         val edited = engineJson.decodeFromString(SkeletonConfig.serializer(), draft.text())
-        assertEquals("eyes", edited.slot("HEAD")!!.socket)
+        assertEquals("eyes", edited.slot("HEAD").orFail().socket)
         assertEquals(SkeletonConfig.HUMANOID.sockets, edited.sockets, "untouched values kept")
     }
 
@@ -66,9 +67,9 @@ class ConfigFileKindsTest {
         draft.set("actions.0.category", JsonPrimitive("Fun"))
         draft.set("contexts.0.priority", ConfigField.number(5.0))
         val edited = ProjectActionSet.fromJson(draft.text())
-        assertEquals("Fun", edited.action("dance")!!.category)
-        assertEquals(5, edited.context("menu")!!.priority)
-        assertEquals(set.action("dance")!!.defaults, edited.action("dance")!!.defaults, "bindings kept")
+        assertEquals("Fun", edited.action("dance").orFail().category)
+        assertEquals(5, edited.context("menu").orFail().priority)
+        assertEquals(set.action("dance").orFail().defaults, edited.action("dance").orFail().defaults, "bindings kept")
     }
 
     @Test

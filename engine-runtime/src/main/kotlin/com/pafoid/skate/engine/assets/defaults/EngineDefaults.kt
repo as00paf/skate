@@ -244,11 +244,11 @@ object EngineDefaults {
 
     /** Defaults a component uses without naming them in the scene, keyed by serialized type: they are packed with it. */
     val IMPLIED_BY_COMPONENT: Map<String, List<String>> = mapOf(
-        WaterComponent::class.qualifiedName!! to Sounds.WATER,
-        SwimComponent::class.qualifiedName!! to Sounds.SWIM,
-        EquipmentComponent::class.qualifiedName!! to Items.ALL,
-        InventoryComponent::class.qualifiedName!! to Items.ALL,
-        AppearanceComponent::class.qualifiedName!! to Tattoos.ALL,
+        WaterComponent::class.java.name to Sounds.WATER,
+        SwimComponent::class.java.name to Sounds.SWIM,
+        EquipmentComponent::class.java.name to Items.ALL,
+        InventoryComponent::class.java.name to Items.ALL,
+        AppearanceComponent::class.java.name to Tattoos.ALL,
         GroundStateComponent::class.java.name to SurfaceSoundSets.CHARACTER,
         SkateStateComponent::class.java.name to SurfaceSoundSets.BOARD,
         VehicleComponent::class.java.name to SurfaceSoundSets.VEHICLE + Sounds.VEHICLE_ENGINE,
@@ -314,6 +314,9 @@ object EngineDefaults {
         /** Tyre marks on the scene's surfaces. */
         const val SURFACE_MARKS = "engine:Shaders/surface_marks.glsl"
 
+        /** Bullet holes on the scene's surfaces. */
+        const val SURFACE_HOLES = "engine:Shaders/surface_holes.glsl"
+
         val BASIC = listOf(
             DEFAULT_3D, TEXTURE_3D, BATCH_2D, SHADOW, SKY_DOME, PARTICLES, FOG, LIGHTING, TONE, SRGB, WIND, WATER_WAVES, WATER, TERRAIN,
             POST_BLOOM, POST_TONEMAP, POST_GAMMA, POST_FXAA, POST_SSAO,
@@ -322,6 +325,7 @@ object EngineDefaults {
         val INTERNAL = listOf(
             EDITOR_GRID, PICKING, PICKING_3D, PICKING_ID, DEBUG_LINES_2D, SPLASH, IBL_CAPTURE, TEXTURE_COMPOSITE,
             SELECTION_MASK, SELECTION_OUTLINE, IMPOSTOR_BAKE, CLOUDS, WORLD_TEXT, SURFACE_MARKS,
+            SURFACE_HOLES,
         )
     }
 

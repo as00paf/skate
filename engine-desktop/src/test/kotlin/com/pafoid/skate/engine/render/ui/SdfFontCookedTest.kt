@@ -85,14 +85,12 @@ class SdfFontCookedTest {
         val paths = exportAndDeleteProject()
         noRasterizer()
 
-        // As Engine.loadFont does: the font file from the pack, with its import settings.
         val file = File(paths.localPath(font))
         assertTrue(file.isFile)
         val custom = SdfFont.create(file, readFontImportSettings(file))
         assertTrue(custom.measure("Skate", 24f) > 0f)
         assertArrayEquals(expectedCustom.distances, SdfFont.load(file, readFontImportSettings(file)).distances)
 
-        // The default UI font, as the UI render system asks for it.
         val default = SdfFont.create(paths = paths)
         assertTrue(default.measure("Skate", 24f) > 0f)
         assertArrayEquals(expectedDefault.distances, SdfFont.load(null, paths = paths).distances)

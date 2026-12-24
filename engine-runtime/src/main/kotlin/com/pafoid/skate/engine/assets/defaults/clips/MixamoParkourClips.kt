@@ -157,7 +157,8 @@ object MixamoParkourClips {
 
     val ALL = SPECS + SKATE_SPECS
 
-    val STATE_CLIPS: Map<String, String> = SPECS.filter { it.state != null }.associate { it.state!! to clipName(it) }
+    val STATE_CLIPS: Map<String, String> =
+        SPECS.mapNotNull { spec -> spec.state?.let { it to clipName(spec) } }.toMap()
 
     fun clipName(spec: Spec) = spec.name.ifBlank { spec.file.substringBeforeLast('.') }
 }

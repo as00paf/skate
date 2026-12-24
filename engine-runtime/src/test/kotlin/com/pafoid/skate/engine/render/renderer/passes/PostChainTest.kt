@@ -15,10 +15,9 @@ class PostChainTest {
         }
     }
 
+    /** SSAO samples the scene depth and the debug pass tests against it, so the scene is never a destination. */
     @Test
     fun effectsNeverWriteTheSceneTarget() {
-        // SSAO samples the scene depth, and the debug pass depth-tests against it, so the scene FBO is never a
-        // destination.
         for (n in 1..PostEffect.entries.size) {
             assertTrue(PostChain.plan(n).none { it.destination == Target.SCENE }, "n=$n")
         }

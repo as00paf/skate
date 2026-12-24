@@ -88,7 +88,6 @@ class WaterQueries {
         override fun containsXZ(x: Float, z: Float, margin: Float): Boolean {
             val dx = x - center.x
             val dz = z - center.z
-            // Inverse yaw
             val lx = dx * cos - dz * sin
             val lz = dx * sin + dz * cos
             return abs(lx) <= water.sizeX / 2f + margin && abs(lz) <= water.sizeZ / 2f + margin
@@ -141,6 +140,7 @@ class WaterQueries {
     /**
      * The ocean's runtime is refreshed against the terrain its shore follows, as the renderer does. [awaitMask] waits
      * for a mask being built (a server's or a fresh Play's first step), so nothing floats on land meanwhile.
+     * The frame of WaterRenderer.modelMatrix: translation plus yaw only.
      */
     fun refresh(waters: Iterable<GameObject>, environment: EnvironmentComponent?, scene: GameObject? = null, awaitMask: Boolean = false) {
         list.clear()
@@ -153,7 +153,6 @@ class WaterQueries {
             volume.waves.configure(water.waves, water.windDrivenWaves, environment?.windSpeed ?: 0f, environment?.windDirection ?: 0f)
             val m = transform.worldMatrix
             volume.center.set(m.m30(), m.m31(), m.m32())
-            // Same frame as WaterRenderer.modelMatrix: translation plus yaw only
             volume.yaw = atan2(m.m20(), m.m22())
             volume.cos = cos(volume.yaw)
             volume.sin = sin(volume.yaw)

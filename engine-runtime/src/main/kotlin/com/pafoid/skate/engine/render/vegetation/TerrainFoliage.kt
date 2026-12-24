@@ -73,7 +73,10 @@ class TerrainFoliage {
 
     fun clear() { chunks.clear(); seen.clear() }
 
-    /** Terrain-local; rules without a foliage type stay empty. */
+    /**
+     * Terrain-local; rules without a foliage type stay empty. Item keys repeat per chunk, so the chunk goes into the
+     * per-instance tint and wind phase.
+     */
     fun build(chunk: TerrainChunkData, rules: List<ScatterRule>, hidden: (ScatterInstance) -> Boolean = { false }): FoliageCell {
         val cell = FoliageCell(chunk.cx, chunk.cz, rules.size)
         for (item in chunk.scatter) {
@@ -84,7 +87,6 @@ class TerrainFoliage {
             world.translation(item.x, item.y, item.z).rotate(align).rotateY(item.yaw).scale(item.scale)
             val layer = cell.layers[item.rule]
             val offset = layer.append(item.scale)
-            // Item keys repeat per chunk: the chunk goes into the per-instance tint and wind phase
             val id = item.key xor (chunk.cx * 73856093) xor (chunk.cz * 19349663)
             InstancePacking.put(world, layer.data, offset, tint = hash(id, 0x5bd1e995) * 2f - 1f, random = item.random, windPhase = hash(id, 0x27d4eb2d), lodFade = 1f)
             cell.include(item.x, item.y, item.z)

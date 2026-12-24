@@ -22,6 +22,11 @@ class IdentityWeakCache<K : Any, V : Any> {
 
     fun getOrPut(key: K, compute: () -> V): V = get(key) ?: compute().also { map[Key(key, queue)] = it }
 
+    operator fun set(key: K, value: V) {
+        purge()
+        map[Key(key, queue)] = value
+    }
+
     private fun purge() {
         while (true) map.remove(queue.poll() ?: return)
     }

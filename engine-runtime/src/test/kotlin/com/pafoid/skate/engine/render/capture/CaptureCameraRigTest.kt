@@ -105,7 +105,6 @@ class CaptureCameraRigTest {
 
         val p = rig.camera.projection
         assertEquals(4f / 3f, p.m11() / p.m00(), 1e-4f)
-        // fov is vertical: the top edge of a 60 degree frame is at 30 degrees
         assertEquals(1f, project(Vector3f(0f, kotlin.math.tan(Math.toRadians(30.0)).toFloat(), -1f)).y, 1e-4f)
     }
 

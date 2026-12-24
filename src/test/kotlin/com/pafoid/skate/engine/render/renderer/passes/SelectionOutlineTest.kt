@@ -6,7 +6,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -114,7 +114,7 @@ class SelectionOutlineTest {
     @Test
     fun Collect_SkipsHiddenObjectsAndDisabledRenderComponents() {
         scene.selectedGameObject = board
-        deck.getComponent<RenderComponent>()!!.enabled = false
+        deck.requireComponent<RenderComponent>().enabled = false
         collect()
         assertEquals(listOf(wheel), selected)
 

@@ -20,6 +20,7 @@ import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.render.VAOLoader
 import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
 import com.pafoid.skate.engine.render.rhi.RhiContext
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -103,13 +104,13 @@ class ExportedItemsTest {
         for (id in listOf("skate.hat", "skate.glasses", "game.crown")) {
             val model = db[id]?.equip?.model
             assertNotNull(model, "$id loaded with a model")
-            assertNotNull(paths.readBytes(model!!), "$id's model $model is in the pack")
+            assertNotNull(paths.readBytes(model.orFail()), "$id's model $model is in the pack")
         }
 
         val previous = RhiContext.device
         RhiContext.device = FakeRhiDevice()
         try {
-            val hat = paths.localPath(db["skate.hat"]!!.equip!!.model)
+            val hat = paths.localPath(db["skate.hat"].orFail().equip.orFail().model)
             assertFalse(AssimpLoader(TextureLoader(), VAOLoader()).loadModel(hat).mesh.isEmpty(), "the hat mesh loads from the pack")
         } finally {
             RhiContext.device = previous

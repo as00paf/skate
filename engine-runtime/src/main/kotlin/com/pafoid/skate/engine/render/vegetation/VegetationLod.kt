@@ -25,7 +25,6 @@ object VegetationLod {
         if (count <= 0) return CULLED
         for (i in 0 until count) {
             val threshold = if (i == count - 1) cull else minScreen[i]
-            // Easier to stay on the side the instance is on
             val stayingFine = current in 0..i
             if (screen >= threshold * (if (stayingFine) 1f - HYSTERESIS else 1f + HYSTERESIS)) return i
         }

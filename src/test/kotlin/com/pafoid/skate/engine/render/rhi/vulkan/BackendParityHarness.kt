@@ -1,11 +1,17 @@
 package com.pafoid.skate.engine.render.rhi.vulkan
 
 import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.assets.data.models.Material
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.SceneCamera
+import com.pafoid.skate.engine.ecs.SceneSun
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
+import com.pafoid.skate.engine.ecs.components.GridLines
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
@@ -15,6 +21,7 @@ import com.pafoid.skate.engine.render.renderer.RenderTraversal
 import com.pafoid.skate.engine.render.rhi.IntRect
 import com.pafoid.skate.engine.render.rhi.PixelFormat
 import com.pafoid.skate.engine.render.rhi.RhiDevice
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.templates.createWithShowcase
 import com.pafoid.skate.templates.showcase.FeatureShowcase
 import org.joml.Vector3f
@@ -154,6 +161,23 @@ class BackendParityHarness(
     }
 }
 
+private const val OUTDOORS = "Outdoors"
+private const val OUTDOOR_FLOOR = 60
+
+fun Engine.outdoors(): Scene {
+    sceneManager.openScenes.firstOrNull { it.name == OUTDOORS }?.let { open ->
+        sceneManager.switchScene(open)
+        return open
+    }
+    val scene = Scene(OUTDOORS)
+    scene.addComponent(GridLines())
+        .addComponent(EnvironmentComponent(skyTexture = Texture(filePath = EngineDefaults.Textures.SKY_HDRI)))
+    SceneCamera.addDefault(SceneSun.addDefaults(scene))
+    scene.addChild(prefabsGenerator.spawnFloor(OUTDOOR_FLOOR))
+    sceneManager.openScene(scene)
+    return scene
+}
+
 fun Engine.look(eye: Vector3f, target: Vector3f) {
     cameraManager.transform.translation.set(eye)
     cameraManager.transform.lookAt(target)
@@ -184,7 +208,7 @@ fun Engine.find(name: String): GameObject {
     return checkNotNull(found) { "no $name in ${scene.name}" }
 }
 
-fun Engine.objectPosition(name: String): Vector3f = find(name).getComponent<Transform>()!!.worldMatrix.getTranslation(Vector3f())
+fun Engine.objectPosition(name: String): Vector3f = find(name).requireComponent<Transform>().worldMatrix.getTranslation(Vector3f())
 
 fun Engine.material(name: String): Material = checkNotNull(find(name).getComponent<RenderComponent>()?.material) { "$name has no material" }
 

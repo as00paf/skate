@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.assets.meta.TextureFilter
 import com.pafoid.skate.engine.assets.meta.TextureImportSettings
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -44,7 +45,7 @@ class TextureCookCacheExportTest {
         val packer = AssetsPacker(mockk<LoggerService>(relaxed = true), File(dir, "no-strings"), textureCache = cache)
         val game = Project(name = "Game", projectPath = File(project, "Game.skateproject").absolutePath, defaultScene = "", scenesPath = emptyList())
         assertTrue(packer.pack(game, onlyReferenced = false))
-        return packer.lastManifest!!.entries.map { it.path }
+        return packer.lastManifest.orFail().entries.map { it.path }
     }
 
     @Test

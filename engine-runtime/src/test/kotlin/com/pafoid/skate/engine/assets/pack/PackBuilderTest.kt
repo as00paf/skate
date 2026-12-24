@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.assets.pack
 
 import com.pafoid.skate.engine.assets.AssetRegistry
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -49,7 +50,7 @@ class PackBuilderTest {
         File(dir, "models/stray.png").writeText("png") // not named by the model: not packed (AST-26 §3.1)
         File(dir, "models/m.bin").writeText("b")
         val registry = AssetRegistry(dir).also { it.scan() }
-        val guid = registry.idOf("tex/used.png")!!.value
+        val guid = registry.idOf("tex/used.png").orFail().value
         prefab.writeText("""{"texture":"$guid","model":"models/m.gltf"}""")
         val scene = File(dir, "a.scene").also {
             it.writeText("""{"prefab":${"\""}${prefab.absolutePath.replace("\\", "\\\\")}${"\""}}""")

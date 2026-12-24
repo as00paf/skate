@@ -10,7 +10,6 @@ import java.nio.FloatBuffer
  * are native order and read from position to limit; direct unless [readsHeapBuffers]. The desktop implementation is
  * `rhi/opengl/LwjglGlApi`, the GL ES ones are `GlesApi`s.
  */
-// One function per GL entry point, with GL's own parameter lists
 @Suppress("TooManyFunctions", "LongParameterList")
 interface GlApi {
     /**

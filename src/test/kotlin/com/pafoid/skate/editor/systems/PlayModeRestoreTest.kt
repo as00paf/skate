@@ -11,7 +11,7 @@ import com.pafoid.skate.engine.ecs.components.DayNightCycleComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -36,13 +36,13 @@ class PlayModeRestoreTest {
     private fun Scene.child(name: String) = children.single { it.name == name }
 
     private fun play(s: Scene) {
-        s.getComponent<DayNightCycleComponent>()!!.timeOfDay = 20f
-        s.child("Box").getComponent<Transform>()!!.translation.set(0f, -3f, 0f)
-        s.child("Box").getComponent<RigidBody3D>()!!.mass = 9f
-        s.child("Hero").getComponent<Animator>()!!.apply { currentTime = 3f; isPlaying = true }
-        s.child("Speaker").getComponent<AudioComponent>()!!.apply { isPlaying = true; awoken = true; volume = 1f }
-        s.child("Logic").getComponent<ScriptComponent>()!!.properties["speed"] = "9"
-        s.child("Hud").getComponent<UICanvasComponent>()!!.visible = false
+        s.requireComponent<DayNightCycleComponent>().timeOfDay = 20f
+        s.child("Box").requireComponent<Transform>().translation.set(0f, -3f, 0f)
+        s.child("Box").requireComponent<RigidBody3D>().mass = 9f
+        s.child("Hero").requireComponent<Animator>().apply { currentTime = 3f; isPlaying = true }
+        s.child("Speaker").requireComponent<AudioComponent>().apply { isPlaying = true; awoken = true; volume = 1f }
+        s.child("Logic").requireComponent<ScriptComponent>().properties["speed"] = "9"
+        s.child("Hud").requireComponent<UICanvasComponent>().visible = false
         s.addChild(GameObject("Spawned"))
     }
 
@@ -56,23 +56,23 @@ class PlayModeRestoreTest {
 
         assertNotSame(original, restored)
         assertEquals(listOf("Box", "Hero", "Speaker", "Logic", "Hud"), restored.children.map { it.name })
-        assertEquals(8f, restored.getComponent<DayNightCycleComponent>()!!.timeOfDay)
-        assertEquals(Vector3f(0f, 5f, 0f), restored.child("Box").getComponent<Transform>()!!.translation)
-        restored.child("Box").getComponent<RigidBody3D>()!!.let {
+        assertEquals(8f, restored.requireComponent<DayNightCycleComponent>().timeOfDay)
+        assertEquals(Vector3f(0f, 5f, 0f), restored.child("Box").requireComponent<Transform>().translation)
+        restored.child("Box").requireComponent<RigidBody3D>().let {
             assertEquals(2f, it.mass)
             assertNull(it.rawBody, "the physics body is rebuilt for the restored scene")
         }
-        restored.child("Hero").getComponent<Animator>()!!.let {
+        restored.child("Hero").requireComponent<Animator>().let {
             assertEquals(0f, it.currentTime)
             assertFalse(it.isPlaying)
         }
-        restored.child("Speaker").getComponent<AudioComponent>()!!.let {
+        restored.child("Speaker").requireComponent<AudioComponent>().let {
             assertEquals(0.5f, it.volume)
             assertFalse(it.isPlaying)
             assertFalse(it.awoken, "playOnAwake fires again on the next Play")
         }
-        assertEquals("1", restored.child("Logic").getComponent<ScriptComponent>()!!.properties["speed"])
-        assertTrue(restored.child("Hud").getComponent<UICanvasComponent>()!!.visible)
+        assertEquals("1", restored.child("Logic").requireComponent<ScriptComponent>().properties["speed"])
+        assertTrue(restored.child("Hud").requireComponent<UICanvasComponent>().visible)
     }
 
     @Test
@@ -83,7 +83,7 @@ class PlayModeRestoreTest {
         val first = snapshot.decode(serializer)
         play(first)
         val second = snapshot.decode(serializer)
-        assertEquals(Vector3f(0f, 5f, 0f), second.child("Box").getComponent<Transform>()!!.translation)
+        assertEquals(Vector3f(0f, 5f, 0f), second.child("Box").requireComponent<Transform>().translation)
         assertEquals(5, second.children.size)
     }
 }

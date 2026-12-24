@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.render.rhi.vulkan.VulkanDevice
 import com.pafoid.skate.engine.render.state.PipelineStates
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
 import com.pafoid.skate.testing.GpuTest
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
@@ -118,7 +119,7 @@ class TextureFormatsGpuTest {
             indices = intArrayOf(0, 1, 2, 2, 3, 0),
         )
         val input = checkNotNull(quad.input)
-        val pipeline = device.createPipeline(PipelineStates.FULLSCREEN.desc(shader.rhi!!, input.layout))
+        val pipeline = device.createPipeline(PipelineStates.FULLSCREEN.desc(shader.rhi.orFail(), input.layout))
         try {
             device.beginFrame()
             val cmd = device.commandList()

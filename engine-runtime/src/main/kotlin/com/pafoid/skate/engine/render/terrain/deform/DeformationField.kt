@@ -50,12 +50,12 @@ class DeformationField(
     private val removed = ArrayList<Long>()
     private var buffer = ByteArray(0)
 
+    /** Starts over for a terrain that went away, moved, or was cleared beyond what changesSince can describe. */
     fun update(cameraX: Float, cameraZ: Float, sources: List<TrailSource>) {
         texelsWritten = 0
         val cx = floor(cameraX / TrailStore.TEXEL).toInt()
         val cz = floor(cameraZ / TrailStore.TEXEL).toInt()
         var refreshAll = !valid
-        // A terrain that went away, moved, or was cleared beyond what changesSince can describe
         present.clear()
         for (s in sources) present += s.store
         if (seen.keys.any { it !in present }) refreshAll = true
@@ -86,10 +86,8 @@ class DeformationField(
         val oldZ = windowZ
         windowX = newX; windowZ = newZ
         if (abs(newX - oldX) >= size || abs(newZ - oldZ) >= size) { fill(newX, newZ, size, size, sources); return }
-        // Columns that came into view, over the new window's full height
         if (newX > oldX) fill(oldX + size, newZ, newX - oldX, size, sources)
         else if (newX < oldX) fill(newX, newZ, oldX - newX, size, sources)
-        // Rows that came into view, over the columns the column strip did not cover
         val keepX0 = maxOf(newX, oldX)
         val keepX1 = minOf(newX, oldX) + size
         if (keepX1 <= keepX0) return
@@ -106,9 +104,9 @@ class DeformationField(
         for (k in removed) fillTile(s, (k shr 32).toInt(), k.toInt(), sources)
     }
 
+    /** One texel of margin covers an origin off the 5 cm grid. */
     private fun fillTile(s: TrailSource, tx: Int, tz: Int, sources: List<TrailSource>) {
         val n = TrailStore.TILE_TEXELS
-        // One texel of margin for an origin off the 5 cm grid
         val x0 = floor((s.originX + tx * TrailStore.TILE_METRES) / TrailStore.TEXEL).toInt() - 1
         val z0 = floor((s.originZ + tz * TrailStore.TILE_METRES) / TrailStore.TEXEL).toInt() - 1
         val ax = maxOf(x0, windowX)

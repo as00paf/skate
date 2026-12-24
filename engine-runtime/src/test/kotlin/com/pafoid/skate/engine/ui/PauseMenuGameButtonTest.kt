@@ -8,10 +8,11 @@ import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
 import com.pafoid.skate.engine.ecs.systems.SystemManager
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.scripting.host.LuaScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
 import com.pafoid.skate.engine.scripting.runtime.ScriptErrorEvent
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -54,7 +55,7 @@ class PauseMenuGameButtonTest {
         it.events = events
     }
     private val scene = playingLevel().also { level ->
-        PauseMenu.find(level, PauseMenu.PANEL)!!.addChild(GameObject(TITLE).apply {
+        PauseMenu.find(level, PauseMenu.PANEL).orFail().addChild(GameObject(TITLE).apply {
             addComponent(UIElementComponent(height = 80f))
             addComponent(UIButtonComponent(labelKey = "menu.to_title"))
         })
@@ -81,9 +82,9 @@ class PauseMenuGameButtonTest {
     }
 
     private fun click(name: String) {
-        val go = PauseMenu.find(pause.menu!!, name)!!
-        val r = go.getComponent<UIElementComponent>()!!.rect
-        val s = pause.menu!!.getComponent<UICanvasComponent>()!!.scale
+        val go = PauseMenu.find(pause.menu.orFail(), name).orFail()
+        val r = go.requireComponent<UIElementComponent>().rect
+        val s = pause.menu.orFail().requireComponent<UICanvasComponent>().scale
         val x = (r.x + r.w / 2f) * s
         val y = (r.y + r.h / 2f) * s
         step(UiInputFrame(x, y))

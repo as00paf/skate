@@ -12,7 +12,10 @@ internal class GlFramebuffer(private val api: GlApi, private val layered: Boolea
     private var colors = IntArray(0)
     private var depth = 0
 
-    /** [depth] 0: no depth attachment. [label] names the target in the error. */
+    /**
+     * [depth] 0: no depth attachment. [label] names the target in the error. glDrawBuffers with one GL_NONE stands in
+     * for glDrawBuffer(GL_NONE), which GL ES lacks.
+     */
     fun create(colors: IntArray, depth: Int, label: Any, layer: Int = attachedLayer) {
         this.colors = colors
         this.depth = depth
@@ -21,7 +24,6 @@ internal class GlFramebuffer(private val api: GlApi, private val layered: Boolea
         attachAll(layer)
         when {
             colors.isEmpty() -> {
-                // glDrawBuffers with one GL_NONE is glDrawBuffer(GL_NONE), which GL ES lacks
                 api.drawBuffers(intArrayOf(Gl.NONE))
                 api.readBuffer(Gl.NONE)
             }

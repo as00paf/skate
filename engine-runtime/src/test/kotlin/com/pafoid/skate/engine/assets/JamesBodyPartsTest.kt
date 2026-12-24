@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.render.VAOLoader
 import com.pafoid.skate.engine.render.renderer.PartOverrides
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -44,7 +45,7 @@ class JamesBodyPartsTest {
     fun EveryPart_KeepsTheSkin() {
         val skeleton = james.skeleton
         assertNotNull(skeleton)
-        assertTrue(skeleton!!.boneCount >= 50, "skinned bones: ${skeleton.boneCount}")
+        assertTrue(skeleton.orFail().boneCount >= 50, "skinned bones: ${skeleton.boneCount}")
         for (part in james.mesh) {
             assertEquals(part.vertices.size / 3 * 4, part.joints.size, part.name)
             assertTrue(part.weights.any { it > 0f }, "${part.name} is skinned")

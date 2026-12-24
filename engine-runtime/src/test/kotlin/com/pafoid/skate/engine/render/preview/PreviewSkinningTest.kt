@@ -30,7 +30,6 @@ class PreviewSkinningTest {
 
     @Test
     fun rotatingTheRoot_MovesTheChildsVertices() {
-        // Root turned 90° about Z at its joint: a vertex at the child joint (0,2,0) swings to (-1,1,0)
         val turned = Matrix4f().translation(0f, 1f, 0f).rotateZ(Math.toRadians(90.0).toFloat())
         PreviewSkinning.palette(skeleton, parents, locals(turned), world, out)
         val v = out[1].transformPosition(Vector3f(0f, 2f, 0f))

@@ -72,33 +72,31 @@ class GeometryPass(
     /** The INSTANCED variant of the default shader; null draws every mesh on its own. */
     var instancedShader: () -> Shader? = { null }
 
+    /** The frame begins before the pass does: probe re-bakes draw into their own target. */
     override fun execute(scene: Scene) {
         renderables.clear()
 
         val environmentComponent = scene.getComponent<EnvironmentComponent>()?.takeIf { it.enabled }
         val renderSky = environmentComponent?.renderSky == true
         val skyColor = environmentComponent?.skyColor.takeIf { renderSky } ?: DEFAULT_SKY_COLOR
-        clear.color!!.let { it[0] = skyColor.x; it[1] = skyColor.y; it[2] = skyColor.z }
+        clearColor[0] = skyColor.x; clearColor[1] = skyColor.y; clearColor[2] = skyColor.z
 
         val camera = cameraManager.camera
         cameraManager.transform.worldMatrix.getTranslation(cameraPosition)
-        // Probe re-bakes draw into their own target, so the frame begins before our pass does
         sceneFrame.begin(scene, camera, cameraPosition, environmentComponent)
 
         val cmd = RhiContext.require().commandList()
         cmd.beginPass(if (useFbo) frameBuffer.target else null, clear = clear, viewport = presentedViewport.of(frameBuffer, useFbo))
 
-        // Opaque draws sorted by program → material → mesh; blended draws go to the transparent pass far to near
         drawQueue.clear()
         culler.begin(camera.projection, camera.view)
         instancing.begin()
         modelRenderer.parts.beginFrame()
         val instanced = if (instancing.enabled) instancedShader() else null
         RenderTraversal.forEachRendered(scene) { go ->
-            val renderComponent = go.getComponent<RenderComponent>()?.takeIf { it.enabled }
             val transform = go.getComponent<Transform>()?.takeIf { it.enabled }
             if (transform != null) {
-                if (renderComponent != null) queueMesh(go, renderComponent, transform)
+                RenderTraversal.forEachMesh(go) { queueMesh(go, it, transform) }
                 go.getComponent<SpriteRenderer>()
                     ?.let { if (it.enabled) renderables.add(Renderable2D(it, transform.worldMatrix)) }
             }
@@ -116,7 +114,8 @@ class GeometryPass(
     }
 
     /** The colour is the frame's sky colour. */
-    private val clear = ClearValues(floatArrayOf(0f, 0f, 0f, 1f), 1f)
+    private val clearColor = floatArrayOf(0f, 0f, 0f, 1f)
+    private val clear = ClearValues(clearColor, 1f)
     private val presentedViewport = PresentedViewport()
 
     fun destroy() {

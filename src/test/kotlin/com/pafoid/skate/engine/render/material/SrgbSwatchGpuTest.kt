@@ -34,21 +34,11 @@ import java.io.File
 import java.nio.ByteBuffer
 import kotlin.math.abs
 
-/**
- * A grey swatch of sRGB 128 (linear 0.216) on flat quads facing the camera, drawn by the geometry pass alone (no
- * bloom or FXAA), on the backend SKATE_RHI selects. Each quad's centre pixel is turned back into radiance through the
- * tone curve, minus a black quad's (whatever sky light is left):
- * - emissive, no sun: the swatch as an emissive colour, as an RGBA8 texture (the shader decodes it) and as an SRGBA8
- *   texture (the GPU decodes it) each emit 0.216, not 0.502;
- * - base colour, lit by the sun: the swatch reflects 0.216 of what white reflects, whichever way it is given.
- * Writes `build/ren108/{emissive,albedo}-<backend>.png`.
- */
 @GpuTest
 class SrgbSwatchGpuTest {
     private val out = File("build/ren108")
     private val added = ArrayList<GameObject>()
 
-    /** Width of the view at [DISTANCE], from the camera that draws the frames (read in [stage]). */
     private var viewWidth = 0f
 
     @Test
@@ -99,7 +89,6 @@ class SrgbSwatchGpuTest {
 
     private val geometryOnly = { pass: String -> pass == "GeometryPass" || pass == "ShadowPass" }
 
-    /** Quads in a row at [ROW], camera in front; the scene's own lights and sky light off, the sun on request. */
     private fun stage(e: Engine, sunOn: Boolean) {
         val scene = checkNotNull(e.sceneManager.currentScene)
         for (go in added) {
@@ -162,9 +151,7 @@ class SrgbSwatchGpuTest {
 
     private fun x(i: Int) = (i - 2) * SPACING
 
-    /** Green channel at the centre of quad [i] (frames are bottom-up, the row is at mid-height). */
     private fun level(frame: ByteArray, i: Int): Int {
-        // The camera looks down -z with +x to the right: quad i sits left to right in the frame
         val px = (W / 2 + x(i) / viewWidth * W).toInt()
         val o = ((H / 2) * W + px) * 4
         return frame[o + 1].toInt() and 0xFF
@@ -186,7 +173,6 @@ class SrgbSwatchGpuTest {
         val QUADS = listOf("black", "colour", "RGBA8 texture", "SRGBA8 texture")
         val ALBEDO_QUADS = listOf("black", "white", "colour", "RGBA8 texture", "SRGBA8 texture")
 
-        // A 1 m quad facing +z, normal toward the camera
         val QUAD_POS = floatArrayOf(-0.5f, -0.5f, 0f, 0.5f, -0.5f, 0f, 0.5f, 0.5f, 0f, -0.5f, 0.5f, 0f)
         val QUAD_NORMAL = floatArrayOf(0f, 0f, 1f, 0f, 0f, 1f, 0f, 0f, 1f, 0f, 0f, 1f)
         val QUAD_UV = floatArrayOf(0f, 0f, 1f, 0f, 1f, 1f, 0f, 1f)

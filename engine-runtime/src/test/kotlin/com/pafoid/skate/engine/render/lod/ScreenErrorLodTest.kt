@@ -18,7 +18,6 @@ class ScreenErrorLodTest {
 
     @Test
     fun ProjectionScale_FromCamera_UsesTheProjectedVerticalFov_NotTheAuthoredOne() {
-        // Portrait FIT camera: the projection widens the vertical FOV past the authored 60 degrees
         val portrait = CameraComponent(fov = 60f, fovAxis = FovAxis.FIT)
         portrait.viewportWidth = 1080
         portrait.viewportHeight = 1920
@@ -29,11 +28,9 @@ class ScreenErrorLodTest {
         val rawFovScale = ScreenErrorLod.projectionScale(1920, 60f)
         assertTrue(fromCamera < rawFovScale * 0.6f, "fewer pixels per metre than the raw fov says")
 
-        // Zoom is part of the projection too
         val zoomed = CameraComponent(fov = 60f, zoom = 0.5f)
         assertEquals(ScreenErrorLod.projectionScale(1080, 30f), ScreenErrorLod.projectionScale(zoomed), 1e-3f)
 
-        // Vegetation reads the same projected FOV
         assertEquals(1f / kotlin.math.tan(Math.toRadians(portrait.verticalFovDegrees / 2.0)).toFloat(),
             VegetationLod.projectionScale(portrait.verticalFovRadians), 1e-4f)
     }
@@ -45,7 +42,6 @@ class ScreenErrorLodTest {
         assertEquals(2, ScreenErrorLod.select(errors, 500f, scale, 2f))
         val levels = (1..200).map { ScreenErrorLod.select(errors, it.toFloat(), scale, 2f) }
         assertTrue(levels.zipWithNext().all { (a, b) -> b >= a }, "monotonic: $levels")
-        // Level 2 passing but level 1 failing never picks level 2
         assertEquals(0, ScreenErrorLod.select(floatArrayOf(0f, 10f, 0f), 50f, scale, 2f))
     }
 

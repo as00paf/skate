@@ -23,6 +23,7 @@ import com.pafoid.skate.engine.render.vegetation.FoliageWindProfile
 import com.pafoid.skate.engine.utils.AssetsPacker
 import com.pafoid.skate.engine.utils.AssetsResolver
 import com.pafoid.skate.engine.utils.Atlas
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -79,11 +80,11 @@ class FoliageAssetsTest {
         for (ref in EngineDefaults.Foliage.TYPES) {
             val type = FoliageAssets.get(ref, editor)
             assertNotNull(type, "$ref: ${FoliageAssets.failure(ref, editor)}")
-            assertEquals(FoliageKind.MESH, type!!.kind)
+            assertEquals(FoliageKind.MESH, type.orFail().kind)
             assertEquals(FoliageWindProfile.TREE, type.wind.profile)
             type.effectiveLods().forEach { assertTrue(it.model in EngineDefaults.Foliage.MODELS, it.model) }
         }
-        assertEquals(2, FoliageAssets.get(EngineDefaults.Foliage.TREE_ROUND, editor)!!.effectiveLods().size)
+        assertEquals(2, FoliageAssets.get(EngineDefaults.Foliage.TREE_ROUND, editor).orFail().effectiveLods().size)
         assertTrue(EngineDefaults.Foliage.ALL.all { it in EngineDefaults.CATALOG })
     }
 
@@ -92,8 +93,8 @@ class FoliageAssetsTest {
         val registry = AssetRegistry(projectDir)
         val (file, guid) = projectTree(registry)
 
-        assertEquals("foliage", AssetMeta.read(file)!!.importer)
-        val type = FoliageAssets.get(guid, editor)!!
+        assertEquals("foliage", AssetMeta.read(file).orFail().importer)
+        val type = FoliageAssets.get(guid, editor).orFail()
         assertEquals("Assets/Models/Trees/oak.obj", type.lods.single().model)
         assertTrue(type === FoliageAssets.get(guid, editor), "decoded once")
         assertEquals(type, FoliageAssets.get("Assets/Data/Foliage/oak.${FoliageType.EXTENSION}", editor), "by path too")
@@ -102,7 +103,7 @@ class FoliageAssetsTest {
 
         file.writeText("""{ "version": ${FoliageType.CURRENT_VERSION + 1} }""")
         FoliageAssets.invalidate(guid)
-        assertTrue(FoliageAssets.failure(guid, editor)!!.contains("newer"), FoliageAssets.failure(guid, editor))
+        assertTrue(FoliageAssets.failure(guid, editor).orFail().contains("newer"), FoliageAssets.failure(guid, editor))
     }
 
     @Test
@@ -110,7 +111,7 @@ class FoliageAssetsTest {
         val registry = AssetRegistry(projectDir)
         val (file, guid) = projectTree(registry, lods = 1)
         fakeBaker()
-        assertEquals(1, FoliageAssets.get(guid, editor)!!.lods.size)
+        assertEquals(1, FoliageAssets.get(guid, editor).orFail().lods.size)
         val version = FoliageAssets.version(guid)
         assertEquals(1, baked.size, "baked on first use")
 
@@ -124,7 +125,7 @@ class FoliageAssetsTest {
         assertEquals(listOf(guid), FoliageAssets.poll(editor))
 
         assertEquals(version + 1, FoliageAssets.version(guid))
-        assertEquals(2, FoliageAssets.get(guid, editor)!!.lods.size)
+        assertEquals(2, FoliageAssets.get(guid, editor).orFail().lods.size)
         assertEquals(2, baked.size, "rebaked after the change")
         assertEquals("Assets/Models/Trees/oak.obj", baked.last().lods.first().model, "the baker gets paths")
     }
@@ -153,7 +154,7 @@ class FoliageAssetsTest {
         val grass = File(assets, "Data/Foliage/grass.${FoliageType.EXTENSION}").apply { writeText(FoliageType().toJson()) }
         fakeBaker()
 
-        val type = FoliageAssets.get(guid, editor)!!
+        val type = FoliageAssets.get(guid, editor).orFail()
         assertEquals("Assets/Data/Foliage/oak.${FoliageType.EXTENSION}${FoliageImpostors.SUFFIX}", type.impostor)
         assertTrue(FoliageImpostors.cacheFile(file).isFile)
         assertFalse(FoliageImpostors.bake(file, FoliageType.fromJson(file.readText())), "fresh atlas: no bake")
@@ -175,7 +176,7 @@ class FoliageAssetsTest {
         assertEquals("Scenes/Main.scene.foliage/ent-1/2.png", path)
         FoliageMasks.write(File(projectDir, path), mask)
 
-        val read = FoliageMasks.read(editor, path)!!
+        val read = FoliageMasks.read(editor, path).orFail()
         assertEquals(4, read.width)
         assertEquals(mask.values.toList(), read.values.toList())
         assertEquals(0f, read.sample(0f, 0f))
@@ -205,14 +206,14 @@ class FoliageAssetsTest {
 
         val game = openPack(out)
         assertEquals("Assets/Data/Foliage/oak.${FoliageType.EXTENSION}", PackedGuids.read(game)[guid])
-        val type = FoliageAssets.get(guid, game)!!
+        val type = FoliageAssets.get(guid, game).orFail()
         assertEquals("Assets/Models/Trees/oak.obj", type.lods.single().model)
         assertNotNull(game.readBytes(type.lods.single().model), "the LOD model is packed")
         assertEquals("atlas", game.readText(type.impostor), "the baked atlas is packed and used")
-        assertEquals(0f, FoliageMasks.read(game, maskPath)!![0, 0], "the scene's masks are packed")
-        val bush = FoliageAssets.get(EngineDefaults.Foliage.BUSH, game)!!
+        assertEquals(0f, FoliageMasks.read(game, maskPath).orFail()[0, 0], "the scene's masks are packed")
+        val bush = FoliageAssets.get(EngineDefaults.Foliage.BUSH, game).orFail()
         assertNotNull(game.readBytes(bush.lods.single().model), "an engine type brings its model")
-        assertEquals(file.name, File(PackedGuids.read(game)[guid]!!).name)
+        assertEquals(file.name, File(PackedGuids.read(game)[guid].orFail()).name)
     }
 
     @Test

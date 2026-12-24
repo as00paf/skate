@@ -74,7 +74,6 @@ class RunCapture internal constructor(
             val ms = (elapsed * 1000).toLong()
             write(File(config.dir, "frames/frame-${"%07d".format(Locale.ROOT, ms)}.jpg"), width, height, flipRows(pixels, width, height), true)
             framesTaken++
-            // Next slot on the fps grid, skipping slots a slow frame missed
             nextFrameAt = (Math.floor(elapsed / frameInterval) + 1) * frameInterval
         }
     }

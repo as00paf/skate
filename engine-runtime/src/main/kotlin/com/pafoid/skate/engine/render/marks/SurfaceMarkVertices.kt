@@ -44,7 +44,7 @@ internal object SurfaceMarkVertices {
     const val DARKNESS_LOCATION = 2
 
     const val FLOATS_PER_VERTEX = 5
-    const val FLOATS_PER_SEGMENT = 4 * FLOATS_PER_VERTEX
+    const val FLOATS_PER_SEGMENT = VERTICES_PER_QUAD * FLOATS_PER_VERTEX
     const val ACROSS_OFFSET = 3
     const val DARKNESS_OFFSET = 4
 

@@ -152,8 +152,7 @@ class VulkanPresentGpuTest {
             fun resize() = framebufferSize(window).also { engine.resizeFrameBuffer(it[0], it[1]) }
             resize()
             check(ProjectManager(engine).createProject("Vk01", dir).isSuccess)
-            val main = engine.sceneManager.openScenes.first { it.name != "FeatureShowcase" }
-            engine.sceneManager.switchScene(main)
+            engine.outdoors()
             engine.cameraManager.transform.translation.set(6f, 4f, 8f)
             engine.cameraManager.transform.lookAt(Vector3f(0f, 0.8f, 0f))
             engine.renderer.renderGraph.getAllPasses().forEach { it.isEnabled = it.name == "GeometryPass" || it.name == "PostProcessPass" }

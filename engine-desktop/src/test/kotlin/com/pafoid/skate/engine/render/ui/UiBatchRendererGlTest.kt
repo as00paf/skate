@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.render.rhi.TextureDesc
 import com.pafoid.skate.engine.render.rhi.TextureType
 import com.pafoid.skate.engine.render.rhi.opengl.OpenGlDevice
 import com.pafoid.skate.testing.GpuTest
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -106,11 +107,9 @@ class UiBatchRendererGlTest {
         glDisable(GL_DEPTH_TEST)
         glClearColor(0f, 0f, 0f, 1f)
         glClear(GL_COLOR_BUFFER_BIT)
-        // Whatever an earlier pass left on unit 0: a red texture.
         glActiveTexture(GL_TEXTURE0)
         glBindTexture(GL_TEXTURE_2D, texture(1, 1, byteArrayOf(-1, 0, 0, -1)))
-        // The raw GL above bypassed the device's caches, as ImGui does between frames
-        device!!.beginFrame()
+        device.orFail().beginFrame()
     }
 
     @AfterEach
@@ -140,7 +139,7 @@ class UiBatchRendererGlTest {
     private val rhiTextures = ArrayList<RhiTexture>()
 
     private fun gpuTexture(rgba: ByteArray) = Texture(1, 1, 1, 4).also { t ->
-        val rhi = device!!.createTexture(TextureDesc(
+        val rhi = device.orFail().createTexture(TextureDesc(
             TextureType.TEXTURE_2D, PixelFormat.RGBA8, 1, 1, sampler = SamplerDesc(Filter.NEAREST, Filter.NEAREST),
         ))
         rhi.upload(0, 0, BufferUtils.createByteBuffer(rgba.size).put(rgba).flip())
@@ -183,7 +182,6 @@ class UiBatchRendererGlTest {
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
         val list = UiDrawList()
         list.drawQuad(0f, 0f, SIZE.toFloat(), SIZE.toFloat(), 0.2f, 0.4f, 0.8f, 1f)
-        // Distance-field texel well outside the glyph edge (alpha 0.25 < 0.5): must stay invisible.
         list.drawQuad(0f, 0f, SIZE.toFloat(), SIZE.toFloat(), 1f, 1f, 1f, 1f, gpuTexture(byteArrayOf(-1, -1, -1, 64)), sdf = true)
         renderer.render(list, shader, SIZE, SIZE)
         glDisable(GL_BLEND)

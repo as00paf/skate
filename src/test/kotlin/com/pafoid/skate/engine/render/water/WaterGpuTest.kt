@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.render.rhi.vulkan.ParityView
 import com.pafoid.skate.engine.render.rhi.vulkan.look
 import com.pafoid.skate.engine.render.shader.ShaderFeature
 import com.pafoid.skate.testing.GpuTest
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -23,10 +24,6 @@ import org.junit.jupiter.api.Test
 import org.lwjgl.glfw.GLFW.glfwInit
 import java.io.File
 
-/**
- * The water shader and the WIND and INSTANCED permutations compile; a pool on MainScene changes the image where it lies
- * and nowhere far from it. Writes `build/ren35/pool-{gl,vulkan,diff}.png` ("gl" without water, "vulkan" with it).
- */
 @GpuTest
 class WaterGpuTest {
     private val passes = { pass: String -> pass == "GeometryPass" || pass == "ShadowPass" || pass == "WaterPass" || pass == "TransparentPass" }
@@ -35,11 +32,10 @@ class WaterGpuTest {
     private fun Engine.view() = look(eye, Vector3f(0f, 0f, 0f))
 
     private fun Engine.addPool() {
-        val scene = sceneManager.currentScene!!
+        val scene = sceneManager.currentScene.orFail()
         val pool = GameObject("Pool").addComponent(Transform().apply { translation.set(0f, 0.4f, 0f) })
             .addComponent(WaterComponent(sizeX = 6f, sizeZ = 4f, depth = 1f, material = WaterMaterials.POOL))
         scene.addChild(pool)
-        // Every new permutation must compile on the driver
         for ((path, feature) in listOf(
             EngineDefaults.Shaders.DEFAULT_3D to ShaderFeature.WIND,
             EngineDefaults.Shaders.SHADOW to ShaderFeature.WIND,
@@ -73,7 +69,6 @@ class WaterGpuTest {
         assertTrue(corner < 0.05, "the sky far from the pool does not")
     }
 
-    /** Share of pixels in a (2r+1)² box around (x, y) (GL rows, bottom first) whose RGB moved by more than 6. */
     private fun changed(a: ByteArray, b: ByteArray, x: Int, y: Int, r: Int): Double {
         var n = 0
         var moved = 0

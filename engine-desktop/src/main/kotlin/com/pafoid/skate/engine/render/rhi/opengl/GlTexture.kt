@@ -16,7 +16,8 @@ import java.nio.ByteBuffer
 
 /**
  * Every call binds with raw GL, then invalidates the device's binding cache so the cache never skips a later bind. With
- * [blockCompression] a COMPRESSED texture stores CPU-encoded BC3 blocks.
+ * [blockCompression] a COMPRESSED texture stores CPU-encoded BC3 blocks. The maximum level is set because a chain
+ * shorter than the full one is otherwise mipmap-incomplete and samples black.
  */
 internal class GlTexture(
     device: OpenGlDevice,
@@ -45,7 +46,6 @@ internal class GlTexture(
 
     init {
         withBound {
-            // A chain shorter than the full one is otherwise mipmap-incomplete and samples black
             api.texParameteri(target, Gl.TEXTURE_MAX_LEVEL, desc.mipLevels - 1)
             applySampler(desc.sampler, previous = null)
         }
@@ -57,6 +57,10 @@ internal class GlTexture(
         bindings.invalidate()
     }
 
+    /**
+     * LWJGL passes only the address, so the fence keeps [data] reachable until the driver has copied it: a GC that
+     * freed the pixels earlier crashed glTexImage2D.
+     */
     override fun upload(level: Int, layer: Int, data: ByteBuffer?) {
         require(level in 0 until desc.mipLevels) { "Level $level outside 0..${desc.mipLevels - 1}" }
         require(layer in 0 until desc.layers) { "Layer $layer outside 0..${desc.layers - 1}" }
@@ -89,23 +93,23 @@ internal class GlTexture(
                 }
             }
         }
-        // LWJGL passes only the address: a caller dropping its last reference let a GC free the pixels before the
-        // driver copied them (access violation in glTexImage2D)
         Reference.reachabilityFence(data)
     }
 
+    /**
+     * Allocates level 0 first when nothing did: a sub-image upload into no storage is an error GL drops silently.
+     * Rows of R8 regions are not 4-byte aligned.
+     */
     override fun uploadRegion(x: Int, y: Int, width: Int, height: Int, data: ByteBuffer) {
         require(desc.type == TextureType.TEXTURE_2D && !isBlockCompressed) { "Region uploads need an uncompressed 2D texture: $desc" }
         require(x >= 0 && y >= 0 && x + width <= desc.width && y + height <= desc.height) { "Region $x,$y ${width}x$height outside $desc" }
         if (width <= 0 || height <= 0) return
         val (internal, format, type) = GlFormats.texture(desc.format)
         withBound {
-            // createTexture allocates no storage, and a sub-image upload into none is an error GL drops silently
             if (!level0Allocated) {
                 api.texImage2D(Gl.TEXTURE_2D, 0, internal, desc.width, desc.height, format, type, null)
                 level0Allocated = true
             }
-            // Rows of R8 regions are not 4-byte aligned
             api.pixelStorei(Gl.UNPACK_ALIGNMENT, 1)
             api.texSubImage2D(Gl.TEXTURE_2D, 0, x, y, width, height, format, type, data)
             api.pixelStorei(Gl.UNPACK_ALIGNMENT, 4)

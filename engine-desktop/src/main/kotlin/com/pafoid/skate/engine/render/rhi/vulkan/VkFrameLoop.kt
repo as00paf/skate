@@ -95,17 +95,17 @@ internal class VkFrameLoop(
         if (!ring.isOpen) return
         val slot = ring.slot
         val cmd = commandBuffers[slot]
-        val sc = swapchain
-        if (backbuffer >= 0 && backbufferLayout != PRESENT_LAYOUT) {
-            sc!!.transition(cmd, backbuffer, backbufferLayout, PRESENT_LAYOUT)
+        val sc = swapchain?.takeIf { backbuffer >= 0 }
+        if (sc != null && backbufferLayout != PRESENT_LAYOUT) {
+            sc.transition(cmd, backbuffer, backbufferLayout, PRESENT_LAYOUT)
             backbufferLayout = PRESENT_LAYOUT
         }
         vk(vkEndCommandBuffer(cmd), "vkEndCommandBuffer")
         if (fenceUsed[slot]) vk(vkResetFences(core.device, fences[slot]), "vkResetFences")
-        submit(cmd, signal = if (backbuffer >= 0) sc!!.renderFinished(backbuffer) else VK_NULL_HANDLE, fence = fences[slot])
+        submit(cmd, signal = if (sc != null) sc.renderFinished(backbuffer) else VK_NULL_HANDLE, fence = fences[slot])
         fenceUsed[slot] = true
         ring.submitFenced()
-        if (backbuffer >= 0) sc!!.present(backbuffer)
+        sc?.present(backbuffer)
         backbuffer = -1
         ring.end()
     }
@@ -130,7 +130,8 @@ internal class VkFrameLoop(
     private fun submit(cmd: VkCommandBuffer, signal: Long, fence: Long) = stackPush().use { s ->
         val info = VkSubmitInfo.calloc(s).`sType$Default`().pCommandBuffers(s.pointers(cmd))
         if (acquireWaitPending) {
-            info.waitSemaphoreCount(1).pWaitSemaphores(s.longs(swapchain!!.imageAvailable[ring.slot]))
+            val sc = checkNotNull(swapchain) { "an acquired image without a swapchain" }
+            info.waitSemaphoreCount(1).pWaitSemaphores(s.longs(sc.imageAvailable[ring.slot]))
                 .pWaitDstStageMask(s.ints(VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT or VK_PIPELINE_STAGE_TRANSFER_BIT))
             acquireWaitPending = false
         }

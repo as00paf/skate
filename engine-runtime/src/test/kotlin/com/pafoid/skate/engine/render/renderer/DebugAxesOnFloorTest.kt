@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.render.renderer.passes.DebugPass
 import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
 import com.pafoid.skate.engine.render.rhi.RhiContext
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector3f
@@ -43,7 +44,6 @@ class DebugAxesOnFloorTest {
 
         DebugPass(renderer, cameras, targetHeight = { 720 }).execute(scene)
 
-        // The axes are part of the grid shader, so no ground ribbons are queued
         assertTrue(renderer.groundTriangleVertices().isEmpty())
     }
 
@@ -56,7 +56,7 @@ class DebugAxesOnFloorTest {
 
     @Test
     fun DebugShader_PullsDepthPerFragmentAndNeverMovesVertices() {
-        val src = javaClass.getResourceAsStream("/shaders/debugLine2D.glsl")!!.readBytes().toString(Charsets.UTF_8)
+        val src = javaClass.getResourceAsStream("/shaders/debugLine2D.glsl").orFail().readBytes().decodeToString()
         val vertex = src.substringAfter("#type vertex").substringBefore("#type fragment")
         val fragment = src.substringAfter("#type fragment")
         assertTrue(vertex.contains("gl_Position = uProjection * viewPos;"))

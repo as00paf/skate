@@ -11,7 +11,6 @@ import com.pafoid.skate.engine.render.ui.UiBatchRenderer
 import com.pafoid.skate.engine.render.ui.UiDrawList
 
 class Renderer2D {
-    // Batches grouped by z-index for proper layering
     private val batchesByZIndex = mutableMapOf<Int, MutableList<RenderBatch2D>>()
 
     /** Runtime-UI primitives (scissor stack, 9-slice, glyph quads); drawn after world batches by [renderUi]. */
@@ -64,7 +63,6 @@ class Renderer2D {
     }
 
     fun render() {
-        // Render batches in z-index order (lowest to highest)
         val sortedZIndices = batchesByZIndex.keys.sorted()
         for (zIndex in sortedZIndices) {
             batchesByZIndex[zIndex]?.forEach { batch ->
@@ -85,7 +83,6 @@ class Renderer2D {
     fun destroy() {
         uiRenderer?.destroy()
         uiRenderer = null
-        // Destroy batches
         batchesByZIndex.values.flatten().forEach { it.destroy() }
         batchesByZIndex.clear()
     }

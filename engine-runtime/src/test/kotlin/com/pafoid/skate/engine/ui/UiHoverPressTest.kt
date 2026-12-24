@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.InputReader
+import com.pafoid.skate.engine.requireComponent
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -23,7 +24,11 @@ class UiHoverPressTest {
         val button = UIButtonComponent()
         go.addComponent(button)
         UiRequirements.ensure(go, button)
-        go.getComponent<UICanvasComponent>()!!.apply { scaleMode = mode; referenceWidth = 500f; referenceHeight = 250f }
+        go.requireComponent<UICanvasComponent>().apply {
+            scaleMode = mode
+            referenceWidth = 500f
+            referenceHeight = 250f
+        }
         layout.layoutCanvas(go, screen)
         return go to button
     }
@@ -33,7 +38,7 @@ class UiHoverPressTest {
     private fun release(x: Float, y: Float) = UiInputFrame(x, y, pointerReleased = true)
 
     private fun visual(go: GameObject, b: UIButtonComponent) =
-        uiButtonVisualOf(true, b.hovered, b.pressed, go.getComponent<UIElementComponent>()!!.focused)
+        uiButtonVisualOf(true, b.hovered, b.pressed, go.requireComponent<UIElementComponent>().focused)
 
     @Test
     fun Hover_EntersAndLeaves_WithoutStickyHighlight() {
@@ -49,7 +54,7 @@ class UiHoverPressTest {
 
         input.process(all, move(10f, 10f))
         assertFalse(b.hovered)
-        assertFalse(go.getComponent<UIElementComponent>()!!.focused, "mouse focus must not keep the hover colour")
+        assertFalse(go.requireComponent<UIElementComponent>().focused, "mouse focus must not keep the hover colour")
         assertEquals(UiButtonVisual.NORMAL, visual(go, b))
     }
 
@@ -109,8 +114,8 @@ class UiHoverPressTest {
     @Test
     fun Hover_UsesScaledRect() {
         val (go, b) = handBuilt(UiScaleMode.SCALE_WITH_SCREEN)
-        assertEquals(2f, go.getComponent<UICanvasComponent>()!!.scale)
-        val r = go.getComponent<UIElementComponent>()!!.rect
+        assertEquals(2f, go.requireComponent<UICanvasComponent>().scale)
+        val r = go.requireComponent<UIElementComponent>().rect
         input.process(listOf(go), move((r.x + 5f) * 2f, (r.y + 5f) * 2f))
         assertTrue(b.hovered)
         input.process(listOf(go), move((r.x - 5f) * 2f, (r.y + 5f) * 2f))
@@ -123,7 +128,7 @@ class UiHoverPressTest {
         input.process(listOf(go), move(500f, 250f))
         input.process(listOf(go), move(10f, 10f))
         input.process(listOf(go), UiInputFrame(10f, 10f, next = true))
-        assertTrue(go.getComponent<UIElementComponent>()!!.focused)
+        assertTrue(go.requireComponent<UIElementComponent>().focused)
         assertEquals(UiButtonVisual.HOVER, visual(go, b))
     }
 
