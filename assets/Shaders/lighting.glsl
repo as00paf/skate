@@ -44,6 +44,11 @@ uniform float uShadowTexelSize;                 // 1 / cascade resolution
 uniform float uShadowFadeStart;                 // view depth where sun shadows start fading out
 uniform int uPcfRadius;                         // 0: 2x2 hardware, 1: 3x3, 2: 5x5 taps
 
+// The clouds' shadow (CloudShadowPass): the sunlight that passes the cloud layer around the camera.
+uniform sampler2D uCloudShadowMap;
+uniform vec4 uCloudShadowArea;  // x, z of the map's corner on the base of the layer; 1 / its side; altitude of that base
+uniform vec4 uCloudShadowSlant; // metres along x and z per metre climbed towards the sun; layer thickness; strength, 0: off
+
 uniform int uShadowedLightCount;
 uniform int uShadowLightIndex[MAX_SHADOWED_LIGHTS]; // index into uLights
 uniform int uShadowLightBase[MAX_SHADOWED_LIGHTS];  // first layer in uLocalShadowMap
@@ -89,9 +94,29 @@ float sinToLight(vec3 geomN, vec3 L)
     return sqrt(1.0 - c * c);
 }
 
+// The sunlight that passes the clouds above a point. Outside the map: the average of the map.
+float cloudShadow(vec3 worldPos)
+{
+    float below = clamp((uCloudShadowArea.w - worldPos.y) / max(uCloudShadowSlant.z, 1.0) + 1.0, 0.0, 1.0);
+    float strength = uCloudShadowSlant.w * below;
+    if (strength <= 0.0) return 1.0;
+    vec2 base = worldPos.xz + uCloudShadowSlant.xy * (uCloudShadowArea.w - worldPos.y);
+    vec2 uv = (base - uCloudShadowArea.xy) * uCloudShadowArea.z;
+    float outside = smoothstep(0.4, 0.49, length(uv - 0.5));
+    float lit = textureLod(uCloudShadowMap, uv, 0.0).r;
+    if (outside > 0.0) {
+        float sum = 0.0;
+        for (int i = 0; i < 16; ++i) {
+            sum += textureLod(uCloudShadowMap, (vec2(float(i % 4), float(i / 4)) + 0.5) * 0.25, 0.0).r;
+        }
+        lit = mix(lit, sum / 16.0, outside);
+    }
+    return 1.0 - strength * (1.0 - lit);
+}
+
 // Cascaded sun shadow. Receivers are pushed along the geometric normal (normal offset) plus a tiny depth bias;
 // casters get slope-scaled polygon offset in the shadow pass, so no large constant bias (no peter-panning).
-float sunShadow(vec3 worldPos, float viewDepth, vec3 geomN, vec3 L)
+float cascadeShadow(vec3 worldPos, float viewDepth, vec3 geomN, vec3 L)
 {
     if (uCascadeCount <= 0) return 1.0;
     float far = uCascadeSplits[uCascadeCount - 1];
@@ -108,6 +133,13 @@ float sunShadow(vec3 worldPos, float viewDepth, vec3 geomN, vec3 L)
     float lit = pcf(uCascadeShadowMap, uvz, float(c), uShadowTexelSize);
     float fade = clamp((viewDepth - uShadowFadeStart) / max(far - uShadowFadeStart, 0.001), 0.0, 1.0);
     return mix(lit, 1.0, fade);
+}
+
+// The sunlight that reaches a point: past the casters of the cascades and the clouds
+float sunShadow(vec3 worldPos, float viewDepth, vec3 geomN, vec3 L)
+{
+    float lit = cascadeShadow(worldPos, viewDepth, geomN, L);
+    return lit <= 0.0 ? 0.0 : lit * cloudShadow(worldPos);
 }
 
 // Mirrors LocalShadows.cubeFace: +X, -X, +Y, -Y, +Z, -Z.

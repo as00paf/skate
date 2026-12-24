@@ -32,6 +32,9 @@ class TwoBoneIkConstraint(
 ) {
     /** Model space, written by `IkPass` on each solve of a [relative] constraint. */
     val sourceEnd = Vector3f()
+
+    /** The end bone's own axis that [endNormal] aims, in its frame. Null: the bone turns as if it stood upright. */
+    var endUp: Vector3f? = null
 }
 
 /**

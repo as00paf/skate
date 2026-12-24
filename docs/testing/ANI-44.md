@@ -10,8 +10,8 @@ Scene: **MainScene** (skateboarding) of a project created after GPL-39, so its `
 1. Open MainScene. In the hierarchy, expand `Skateboard`: it has `front foot`, `back foot`, `nose grab` and `tail grab`
    children (drawn as small spheres on the deck).
 2. Press **Play** and ride a little (push, turn, ollie).
-   - Check: the feet stand on the deck at the two foot spheres, as before this change (the sockets sit at the old
-     default spots, 0.2 m from the centre).
+   - Check: the feet stand on the deck at the two foot spheres, as before this change (the sockets sit near the old
+     default spots: 0.15 m in front of the centre, 0.2 m behind it).
 3. Stop Play. Select `front foot` and move it 0.1 m toward the nose (Z) with the move gizmo. Press Play.
    - Check: while riding, the front foot now stands further toward the nose, on the moved sphere. Ollie: it stays
      there in the air and on landing.

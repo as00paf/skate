@@ -22,6 +22,9 @@ class InputProvider(
     val keyListener: KeyListener = KeyListener()
     val mouseListener: MouseListener = MouseListener()
 
+    /** What an input timeline holds, read by the game ([ProviderRawInput]) but not by the editor's own shortcuts. */
+    val scripted = ScriptedDevices()
+
     /** Starts the [backend]'s key, text and pointer events (the host calls it once its window exists). */
     fun attach() = backend.attach(keyListener, mouseListener)
 

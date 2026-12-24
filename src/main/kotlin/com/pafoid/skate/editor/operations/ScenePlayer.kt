@@ -302,9 +302,12 @@ class HeadlessPlayEngine(
 }
 
 object InputTimelines {
+    const val WHAT = "actions are project input action ids; a \"code\" instead of \"action\" presses a raw key or " +
+        "button, named as in ctx.controls (key.t, mouse.left, pad.a, axis.left_x.neg); " +
+        "text is typed into the focused UI text input"
+
     const val DOC = "Input timeline: a JSONL file (one {\"frame\", \"action\", \"value\"|\"press\"|\"tap\"} or " +
-        "{\"frame\", \"text\"} per line) or the events inline as a JSON array; " +
-        "actions are project input action ids, text is typed into the focused UI text input"
+        "{\"frame\", \"text\"} per line) or the events inline as a JSON array; $WHAT"
 
     fun load(value: String, projectDir: File?): InputTimeline {
         val trimmed = value.trim()

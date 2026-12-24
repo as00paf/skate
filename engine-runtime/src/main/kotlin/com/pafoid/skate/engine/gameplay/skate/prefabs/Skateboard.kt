@@ -49,8 +49,8 @@ class Skateboard(
         addChild(visual)
 
         val deckTop = hitBoxHalfExtents.y
-        socket(FRONT_FOOT, "Front foot", Vector3f(0f, deckTop, FOOT_SPACING), Vector3f(0.2f, 0.85f, 0.3f))
-        socket(BACK_FOOT, "Back foot", Vector3f(0f, deckTop, -FOOT_SPACING), Vector3f(0.2f, 0.5f, 1f))
+        socket(FRONT_FOOT, "Front foot", Vector3f(0f, deckTop, FRONT_FOOT_SPACING), Vector3f(0.2f, 0.85f, 0.3f))
+        socket(BACK_FOOT, "Back foot", Vector3f(0f, deckTop, -BACK_FOOT_SPACING), Vector3f(0.2f, 0.5f, 1f))
         socket(NOSE_GRAB, "Nose grab", Vector3f(0f, deckTop, GRAB_SPACING), Vector3f(1f, 0.75f, 0.1f))
         socket(TAIL_GRAB, "Tail grab", Vector3f(0f, deckTop, -GRAB_SPACING), Vector3f(1f, 0.45f, 0.1f))
     }
@@ -68,8 +68,11 @@ class Skateboard(
         const val NOSE_GRAB = "nose grab"
         const val TAIL_GRAB = "tail grab"
 
+        /** Metres from the deck's centre: a shoe pointing at the nose ends where it bends up. */
+        const val FRONT_FOOT_SPACING = 0.15f
+
         /** Metres from the deck's centre. */
-        const val FOOT_SPACING = 0.2f
+        const val BACK_FOOT_SPACING = 0.2f
 
         /** Metres from the deck's centre, on the kicks. */
         const val GRAB_SPACING = 0.36f

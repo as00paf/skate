@@ -102,6 +102,9 @@ object SdfGenerator {
     val LATIN: IntArray = (32..126).toList().plus(160..255).plus(256..383).plus(listOf(0x2013, 0x2014, 0x2018, 0x2019, 0x201C, 0x201D, 0x2026, 0x20AC)).toIntArray()
 }
 
+/** Lowest atlas value a grown letter fills down to: below it, the letters around it in the atlas could show. */
+private const val MIN_GROWN_EDGE = 0.1f
+
 /** Stays crisp at any size. */
 class SdfFont(val texture: Texture, private val data: SdfFontData) : UiFont {
     fun destroy() {
@@ -169,11 +172,28 @@ class SdfFont(val texture: Texture, private val data: SdfFontData) : UiFont {
         return widest
     }
 
-    override fun draw(list: UiDrawList, text: String, x: Float, y: Float, size: Float, r: Float, g: Float, b: Float, a: Float): Float {
+    override fun draw(list: UiDrawList, text: String, x: Float, y: Float, size: Float, r: Float, g: Float, b: Float, a: Float): Float =
+        drawLines(list, text, x, y, size, UiDrawList.SDF_EDGE, r, g, b, a)
+
+    /** Grows by up to four fifths of the font's spread ([FontImportSettings.spread]), which scales with [size]. */
+    override fun drawGrown(
+        list: UiDrawList, text: String, x: Float, y: Float, size: Float, grow: Float,
+        r: Float, g: Float, b: Float, a: Float,
+    ): Float {
+        val spread = data.spread * size / data.lineHeight
+        val edge = UiDrawList.SDF_EDGE * (1f - grow / spread)
+        return drawLines(list, text, x, y, size, edge.coerceIn(MIN_GROWN_EDGE, UiDrawList.SDF_EDGE), r, g, b, a)
+    }
+
+    @Suppress("LongParameterList")
+    private fun drawLines(
+        list: UiDrawList, text: String, x: Float, y: Float, size: Float, edge: Float,
+        r: Float, g: Float, b: Float, a: Float,
+    ): Float {
         var top = y
         var widest = 0f
         forEachTextLine(text) { start, end ->
-            widest = max(widest, drawLine(list, text, start, end, x, top, size, r, g, b, a))
+            widest = max(widest, drawLine(list, text, start, end, x, top, size, edge, r, g, b, a))
             top += lineHeight(size)
         }
         return widest
@@ -181,7 +201,7 @@ class SdfFont(val texture: Texture, private val data: SdfFontData) : UiFont {
 
     @Suppress("LongParameterList")
     private fun drawLine(
-        list: UiDrawList, text: String, start: Int, end: Int, x: Float, y: Float, size: Float,
+        list: UiDrawList, text: String, start: Int, end: Int, x: Float, y: Float, size: Float, edge: Float,
         r: Float, g: Float, b: Float, a: Float,
     ): Float {
         val scale = size / data.lineHeight
@@ -193,7 +213,7 @@ class SdfFont(val texture: Texture, private val data: SdfFontData) : UiFont {
                 texture, pen - pad, y - pad, gl.w * scale, gl.h * scale,
                 gl.x / data.width.toFloat(), gl.y / data.height.toFloat(),
                 (gl.x + gl.w) / data.width.toFloat(), (gl.y + gl.h) / data.height.toFloat(),
-                r, g, b, a,
+                r, g, b, a, edge,
             )
             pen += gl.advance * scale
         }

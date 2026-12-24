@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
 import com.pafoid.skate.engine.ecs.prefab.PrefabService
 import com.pafoid.skate.engine.gameplay.achievements.AchievementSet
 import com.pafoid.skate.engine.gameplay.quests.QuestSet
+import com.pafoid.skate.engine.gameplay.skills.SkillSet
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.net.online.BoardDisplay
@@ -26,6 +27,7 @@ import com.pafoid.skate.templates.showcase.FeatureShowcase
 import com.pafoid.skate.templates.showcase.ShowcaseCloth
 import com.pafoid.skate.templates.showcase.ShowcaseSettings
 import com.pafoid.skate.templates.showcase.ShowcaseSigns
+import com.pafoid.skate.templates.showcase.ShowcaseSkills
 import java.io.File
 
 object FeatureShowcaseTemplate : ProjectTemplate {
@@ -77,6 +79,8 @@ object FeatureShowcaseTemplate : ProjectTemplate {
         "Assets/Data/${FeatureShowcase.CURRENCIES_FILE}",
         "Assets/Data/${FeatureShowcase.SHOPS_FILE}",
         "Assets/Scripts/${FeatureShowcase.CURRENCY_SCRIPT}",
+        "Assets/Data/${SkillSet.FILE_NAME}",
+        "Assets/Scripts/${ShowcaseSkills.SCRIPT}",
         "Assets/Scripts/${ShowcaseSigns.SCRIPT}",
         "Assets/Scripts/${ShowcaseSettings.SCRIPT}",
         "Assets/${FeatureShowcase.TERRAIN_CRATE_PREFAB_FILE}",

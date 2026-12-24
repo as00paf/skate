@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.render.clouds
 
+import org.joml.Vector2f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -70,6 +71,14 @@ class CloudMathTest {
     }
 
     @Test
+    fun LayerHeight_AtTheShell_IsTheShellsAltitude() {
+        for (height in listOf(0f, 800f)) for (dirY in listOf(0f, 0.02f, 0.1f, 0.5f, 1f)) {
+            val t = CloudMath.shellDistance(height, dirY, 1500f)
+            assertEquals(1500f, CloudMath.layerHeight(height, dirY, t), 1f, "height $height dirY $dirY")
+        }
+    }
+
+    @Test
     fun HeightGradient_IsZeroOutsideTheLayer_AndCumulusIsTaller() {
         assertEquals(0f, CloudMath.heightGradient(0.5f, -0.1f))
         assertEquals(0f, CloudMath.heightGradient(0.5f, 1.1f))
@@ -128,13 +137,9 @@ class CloudMathTest {
     }
 
     @Test
-    fun WindOffset_BlowsTowardsItsDirection() {
-        val (x, z) = CloudMath.windOffset(90f, 10f, 2f)
-        assertEquals(20f, x, 1e-4f)
-        assertEquals(0f, z, 1e-4f)
-        val (x0, z0) = CloudMath.windOffset(0f, 10f, 2f)
-        assertEquals(0f, x0, 1e-4f)
-        assertEquals(20f, z0, 1e-4f)
+    fun WindVelocity_BlowsTowardsItsDirection() {
+        assertTrue(CloudMath.windVelocity(90f, 10f, Vector2f()).equals(Vector2f(10f, 0f), 1e-4f))
+        assertTrue(CloudMath.windVelocity(0f, 10f, Vector2f()).equals(Vector2f(0f, 10f), 1e-4f))
     }
 
     @Test

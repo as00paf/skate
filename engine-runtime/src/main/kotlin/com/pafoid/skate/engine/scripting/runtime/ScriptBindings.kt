@@ -408,6 +408,21 @@ private class UiTextFacade(private val text: UITextComponent) : ScriptUiText {
     override var color: Vector4f
         get() = Vector4f(text.color)
         set(value) { text.color.set(value) }
+    override var outlineColor: Vector4f
+        get() = Vector4f(text.outlineColor)
+        set(value) { text.outlineColor.set(value) }
+    override var outlineWidth: Float
+        get() = text.outlineWidth
+        set(value) { text.outlineWidth = value.coerceAtLeast(0f) }
+    override var shadowColor: Vector4f
+        get() = Vector4f(text.shadowColor)
+        set(value) { text.shadowColor.set(value) }
+    override var shadowX: Float
+        get() = text.shadowX
+        set(value) { text.shadowX = value }
+    override var shadowY: Float
+        get() = text.shadowY
+        set(value) { text.shadowY = value }
     override var visible: Boolean
         get() = text.gameObject?.getComponent<UIElementComponent>()?.shown ?: true
         set(value) { text.gameObject?.getComponent<UIElementComponent>()?.visible = value }

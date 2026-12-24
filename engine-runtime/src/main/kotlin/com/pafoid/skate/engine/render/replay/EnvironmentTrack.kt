@@ -9,13 +9,15 @@ import com.pafoid.skate.engine.ecs.config.FogMode
 import com.pafoid.skate.engine.ecs.replay.ReplayEntities
 import com.pafoid.skate.engine.ecs.replay.ReplayTrack
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.render.clouds.CloudLayerComponent
+import org.joml.Vector2f
 import org.joml.Vector3f
 import kotlin.math.floor
 
 /**
  * Records what the sky, light and weather looked like: the clock water, clouds and wind move by, the time of day, the
- * sun, and the environment's sky, fog, ambient light, wind and snow cover. Playback blends between two frames the
- * short way round for angles and the time of day.
+ * sun, the environment's sky, fog, ambient light, wind and snow cover, and the clouds' weather and drift. Playback
+ * blends between two frames the short way round for angles and the time of day.
  */
 @Suppress("TooManyFunctions")
 class EnvironmentTrack : ReplayTrack {
@@ -27,6 +29,8 @@ class EnvironmentTrack : ReplayTrack {
     private val live = FloatArray(FIELDS)
     private var liveModes = 0
     private val blended = FloatArray(FIELDS)
+    private val drift = Vector2f()
+    private val shape = Vector2f()
 
     override val memoryBytes: Long get() = values.size * 4L + modes.size * 4L
 
@@ -56,6 +60,8 @@ class EnvironmentTrack : ReplayTrack {
         }
         write(scene, blended, modes[slot(if (alpha < 0.5f) a else b)])
         scene.getComponent<EnvironmentComponent>()?.runtime?.replayTime = blended[CLOCK]
+        scene.getComponent<CloudLayerComponent>()?.motion
+            ?.replay(blended[CLOUD_DRIFT], blended[CLOUD_DRIFT + 1], blended[CLOUD_SHAPE], blended[CLOUD_SHAPE + 1])
     }
 
     override fun enterReplay(scene: Scene) {
@@ -65,6 +71,7 @@ class EnvironmentTrack : ReplayTrack {
     override fun exitReplay(scene: Scene) {
         write(scene, live, liveModes)
         scene.getComponent<EnvironmentComponent>()?.runtime?.replayTime = Float.NaN
+        scene.getComponent<CloudLayerComponent>()?.motion?.live()
     }
 
     override fun clear() = Unit
@@ -75,6 +82,8 @@ class EnvironmentTrack : ReplayTrack {
         val environment = scene.getComponent<EnvironmentComponent>()
         val cycle = scene.getComponent<DayNightCycleComponent>()
         environment?.let { readEnvironment(it, out, at) }
+        val clouds = scene.getComponent<CloudLayerComponent>()
+        clouds?.let { readClouds(it, environment, out, at) }
         cycle?.let {
             out[at + TIME_OF_DAY] = it.timeOfDay
             out[at + SHADOW_INTENSITY] = it.shadowIntensity
@@ -95,6 +104,12 @@ class EnvironmentTrack : ReplayTrack {
             it.shadowIntensity = from[SHADOW_INTENSITY]
             it.isDaytime = modes and DAYTIME != 0
         }
+        scene.getComponent<CloudLayerComponent>()?.let {
+            it.coverage = from[CLOUD_COVERAGE]
+            it.density = from[CLOUD_DENSITY]
+            it.cloudType = from[CLOUD_TYPE]
+            it.altitude = from[CLOUD_ALTITUDE]
+        }
         SceneSun.of(scene)?.let {
             from.get(SUN_DIRECTION, it.direction)
             from.get(SUN_COLOR, it.color)
@@ -107,6 +122,18 @@ class EnvironmentTrack : ReplayTrack {
         val fog = if (environment?.renderFog == true) FOG else 0
         val day = if (cycle?.isDaytime == true) DAYTIME else 0
         return sky or fog or day or ((environment?.fogMode?.ordinal ?: 0) shl FOG_MODE_SHIFT)
+    }
+
+    private fun readClouds(clouds: CloudLayerComponent, env: EnvironmentComponent?, out: FloatArray, at: Int) {
+        env?.let { clouds.motion.at(clouds, it, drift, shape) }
+        out[at + CLOUD_DRIFT] = drift.x
+        out[at + CLOUD_DRIFT + 1] = drift.y
+        out[at + CLOUD_SHAPE] = shape.x
+        out[at + CLOUD_SHAPE + 1] = shape.y
+        out[at + CLOUD_COVERAGE] = clouds.coverage
+        out[at + CLOUD_DENSITY] = clouds.density
+        out[at + CLOUD_TYPE] = clouds.cloudType
+        out[at + CLOUD_ALTITUDE] = clouds.altitude
     }
 
     private fun readSun(sun: DirectionalLightComponent, out: FloatArray, at: Int) {
@@ -189,7 +216,13 @@ private const val WIND_GUSTS = 34
 private const val WIND_GUST_SCALE = 35
 private const val WIND_TURBULENCE = 36
 private const val SNOW = 37
-private const val FIELDS = 38
+private const val CLOUD_DRIFT = 38
+private const val CLOUD_SHAPE = 40
+private const val CLOUD_COVERAGE = 42
+private const val CLOUD_DENSITY = 43
+private const val CLOUD_TYPE = 44
+private const val CLOUD_ALTITUDE = 45
+private const val FIELDS = 46
 
 private const val HOURS = 24f
 private const val DEGREES = 360f

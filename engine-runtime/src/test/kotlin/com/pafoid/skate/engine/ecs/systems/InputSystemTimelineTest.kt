@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionKind
 import com.pafoid.skate.engine.input.InputMappings
 import com.pafoid.skate.engine.input.InputProvider
+import com.pafoid.skate.engine.input.InputScheme
 import com.pafoid.skate.engine.input.InputTimeline
 import com.pafoid.skate.engine.input.Keys
 import com.pafoid.skate.engine.input.NoInputBackend
@@ -143,5 +144,66 @@ class InputSystemTimelineTest {
         assertEquals(max, InputSystem.simulatedStep(5.3f, max))
         assertEquals(0f, InputSystem.simulatedStep(-1f, 0.1f))
         assertEquals(0f, InputSystem.simulatedStep(0.5f, -1f))
+    }
+
+    private fun play(vararg lines: String) = system.playTimeline(InputTimeline.parse(lines.joinToString("\n")))
+
+    private fun <T> frames(count: Int, read: () -> T): List<T> = List(count) {
+        system.update(1f / 60f)
+        read()
+    }
+
+    @Test
+    fun InputSystem_RawKeysPressTheActionsBoundToThem() {
+        val reader = system.reader
+        play(
+            """{"frame": 1, "code": "key.space", "press": true}""",
+            """{"frame": 3, "code": "key.space", "press": false}""",
+            """{"frame": 3, "code": "key.a", "tap": true}""",
+        )
+        reader.wasActionPressed("jump")
+
+        val seen = frames(5) {
+            listOf(reader.isActionDown("jump"), reader.wasActionPressed("jump"), reader.wasKeyPressed(Keys.SPACE)) to
+                reader.actionValue("steer")
+        }
+
+        val up = listOf(false, false, false)
+        assertEquals(listOf(up, listOf(true, true, true), listOf(true, false, false), up, up), seen.map { it.first })
+        assertEquals(listOf(0f, 0f, 0f, -1f, 0f), seen.map { it.second })
+    }
+
+    @Test
+    fun InputSystem_RawGamepadPressesConnectThePadsUntilTheTimelineStops() {
+        play(
+            """{"frame": 0, "code": "axis.left_x.neg", "value": 0.5}""",
+            """{"frame": 0, "code": "pad.a", "press": true, "player": 1}""",
+        )
+        system.update(1f / 60f)
+
+        assertEquals(-0.5f, system.reader.gamepadAxis(0))
+        assertEquals(InputScheme.GAMEPAD, system.schemes.active)
+        assertEquals(listOf(false, true), listOf(0, 1).map { system.players.reader(it).isGamepadButtonDown(0) })
+        assertEquals(2, system.players.connected)
+
+        system.stopTimeline()
+        assertEquals(0f, system.reader.gamepadAxis(0))
+        assertEquals(0, system.players.connected)
+    }
+
+    @Test
+    fun InputSystem_ARebindTakesTheRawPressAndHidesItFromTheGame() {
+        play(
+            """{"frame": 1, "code": "key.space", "press": true}""",
+            """{"frame": 3, "code": "key.space", "press": false}""",
+            """{"frame": 5, "code": "key.space", "tap": true}""",
+        )
+        var captured: ActionBinding? = null
+        system.bindingListener.listen { captured = it }
+
+        val down = frames(7) { system.reader.isActionDown("jump") }
+
+        assertEquals(ActionBinding.Key(Keys.SPACE), captured)
+        assertEquals(listOf(5), down.indices.filter { down[it] })
     }
 }

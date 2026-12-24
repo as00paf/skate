@@ -27,6 +27,7 @@ import com.pafoid.skate.engine.gameplay.skate.input.SkateActions
 import com.pafoid.skate.engine.gameplay.skate.player.SkateCharacter
 import com.pafoid.skate.engine.gameplay.skate.player.SkateState
 import com.pafoid.skate.engine.gameplay.skate.player.TrickType
+import com.pafoid.skate.engine.gameplay.skate.prefabs.Skateboard
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.bullet.BulletPhysics3D
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
@@ -116,9 +117,8 @@ class MainSceneSkatePushAndTrickTest {
 
     private fun frames(r: Rig, seen: Seen, legLength: Map<String, Float>, n: Int, before: () -> Unit = {}) = repeat(n) {
         before()
-        r.systems.dropLast(1).forEach { it(dt) }
+        r.systems.forEach { it(dt) }
         r.board()?.takeIf { r.rider.mounted }?.let { look(r, seen, legLength, it) }
-        r.systems.last()(dt)
     }
 
     private fun look(r: Rig, seen: Seen, legLength: Map<String, Float>, board: Matrix4f) {
@@ -188,7 +188,7 @@ class MainSceneSkatePushAndTrickTest {
     private companion object {
         val SIDES = listOf("Left", "Right")
 
-        val SPOTS = mapOf("Left" to 0.2f, "Right" to -0.2f)
+        val SPOTS = mapOf("Left" to Skateboard.FRONT_FOOT_SPACING, "Right" to -Skateboard.BACK_FOOT_SPACING)
     }
 }
 

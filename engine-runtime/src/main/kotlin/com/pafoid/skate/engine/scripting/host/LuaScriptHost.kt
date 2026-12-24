@@ -595,12 +595,20 @@ internal object LuaContextWrapper {
         }
     }
 
-    /** `key`, `args` (a 1-based list of strings), `color` ({x, y, z, w}) and `visible` read and write the UI text. */
+    /**
+     * `key`, `args` (a 1-based list of strings), the colors `color`, `outlineColor` and `shadowColor` ({x, y, z, w}),
+     * `outlineWidth`, `shadowX`, `shadowY` and `visible` read and write the UI text.
+     */
     private fun uiText(t: ScriptUiText): LuaTable = object : LuaTable() {
         override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
             "key" -> LuaValue.valueOf(t.key)
             "args" -> list(t.args.map { LuaValue.valueOf(it) })
             "color" -> colorProxy(t.color) { t.color = it }
+            "outlineColor" -> colorProxy(t.outlineColor) { t.outlineColor = it }
+            "outlineWidth" -> LuaValue.valueOf(t.outlineWidth.toDouble())
+            "shadowColor" -> colorProxy(t.shadowColor) { t.shadowColor = it }
+            "shadowX" -> LuaValue.valueOf(t.shadowX.toDouble())
+            "shadowY" -> LuaValue.valueOf(t.shadowY.toDouble())
             "visible" -> bool(t.visible)
             else -> super.get(key)
         }
@@ -610,6 +618,11 @@ internal object LuaContextWrapper {
                 "key" -> t.key = value.checkjstring()
                 "args" -> t.args = toArgs(value)
                 "color" -> t.color = toColor(value)
+                "outlineColor" -> t.outlineColor = toColor(value)
+                "outlineWidth" -> t.outlineWidth = value.checkdouble().toFloat()
+                "shadowColor" -> t.shadowColor = toColor(value)
+                "shadowX" -> t.shadowX = value.checkdouble().toFloat()
+                "shadowY" -> t.shadowY = value.checkdouble().toFloat()
                 "visible" -> t.visible = value.checkboolean()
                 else -> super.set(key, value)
             }

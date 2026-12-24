@@ -34,9 +34,11 @@ class LocalPlayers(
         ).also { readers[index] = it }
 
     /** Players whose pad is connected. */
-    val connected: Int get() = provider.players.connectedCount
+    val connected: Int get() = readers.indices.count(::isConnected)
 
-    fun isConnected(index: Int): Boolean = provider.players.isConnected(index)
+    /** A pad an input timeline presses counts as connected. */
+    fun isConnected(index: Int): Boolean =
+        provider.players.isConnected(index) || index in 0 until provider.scripted.pads
 
     /** Joystick id of player [index]'s pad (for rumble), or -1. */
     fun joystick(index: Int): Int = provider.players.joystick(index)

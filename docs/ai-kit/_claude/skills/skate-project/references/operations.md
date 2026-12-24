@@ -282,7 +282,7 @@ Plays the real game in a window, in real time, as a child process (a crash or a 
 | `--window` | string | no | visible or hidden (a hidden window still renders; for a shared desktop) (default visible) |
 | `--width` | int | no | Window width in pixels (default: the project's resolution) |
 | `--height` | int | no | Window height in pixels (default: the project's resolution) |
-| `--input` | string | no | Input timeline in real time: a JSONL file (one {"t", "action", "value"\|"press"\|"tap"} or {"t", "text"} per line, t in seconds since the first frame) or the events inline as a JSON array; actions are project input action ids, text is typed into the focused UI text input |
+| `--input` | string | no | Input timeline in real time: a JSONL file (one {"t", "action", "value"\|"press"\|"tap"} or {"t", "text"} per line, t in seconds since the first frame) or the events inline as a JSON array; actions are project input action ids; a "code" instead of "action" presses a raw key or button, named as in ctx.controls (key.t, mouse.left, pad.a, axis.left_x.neg); text is typed into the focused UI text input |
 | `--shotAt` | string | no | Screenshots at these times in seconds since the window showed, comma-separated, such as 2.5,10 |
 | `--shotEvery` | float | no | A screenshot every N seconds until the end |
 | `--record` | bool | no | Record the session at the window size: an H.264 mp4 with ffmpeg on the PATH, else the JPEG frames (no audio) (default false) |
