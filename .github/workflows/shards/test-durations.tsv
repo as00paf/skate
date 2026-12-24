@@ -133,7 +133,6 @@ com.pafoid.skate.engine.animation.graph.SwimControllerTest	1.2
 com.pafoid.skate.engine.physics3d.ContactImpulseParityTest	1.2
 com.pafoid.skate.engine.physics3d.MeshColliderMeshRefTest	1.2
 com.pafoid.skate.architecture.HelpArticleCoverageTest	1.2
-com.pafoid.skate.editor.assetstore.ImportStoreAssetCommandNonCanonicalRootTest	1.1
 com.pafoid.skate.engine.gameplay.skate.prefabs.GenerationWithoutAssetLoadsTest	1.1
 com.pafoid.skate.engine.render.terrain.TerrainMeshTest	1.1
 com.pafoid.skate.engine.assets.save.GameSavesTest	1.1
@@ -149,7 +148,6 @@ com.pafoid.skate.editor.imgui.components.FoliageInspectorTest	1.0
 com.pafoid.skate.architecture.NativeMemoryGuardTest	1.0
 com.pafoid.skate.engine.render.terrain.TerrainTrailPatchTest	1.0
 com.pafoid.skate.editor.imgui.components.InputStateListEditorRenderTest	1.0
-com.pafoid.skate.engine.ecs.systems.FollowCameraFromDiskTest	1.0
 com.pafoid.skate.editor.commands.HierarchyCommandsTest	0.9
 com.pafoid.skate.engine.physics3d.PhysicsFeaturesTest	0.9
 com.pafoid.skate.editor.animation.SkaterInspectorPlaybackTest	0.9
@@ -159,7 +157,6 @@ com.pafoid.skate.engine.physics3d.jolt.JoltPhysics3DTest	0.9
 com.pafoid.skate.engine.ecs.systems.PoweredRagdollTest	0.9
 com.pafoid.skate.editor.imgui.HelpButtonClipTest	0.9
 com.pafoid.skate.editor.ui.handlers.PrefabStageRenameTest	0.9
-com.pafoid.skate.editor.assetstore.StoreImporterNonCanonicalRootTest	0.9
 com.pafoid.skate.editor.search.providers.AssetSearchProviderTest	0.9
 com.pafoid.skate.engine.animation.AnimatorClipResolutionTest	0.9
 com.pafoid.skate.engine.physics3d.PhysicsCalibrationTest	0.8
@@ -187,7 +184,6 @@ com.pafoid.skate.engine.ecs.systems.DestructionShatterTest	0.7
 com.pafoid.skate.engine.physics3d.HeightfieldCollider3DTest	0.7
 com.pafoid.skate.engine.gameplay.skate.player.MountPoseTest	0.7
 com.pafoid.skate.engine.render.renderer.passes.TransparentPassTest	0.6
-com.pafoid.skate.editor.ui.windows.animation.AnimatorWindowBlendTreeRenderTest	0.6
 com.pafoid.skate.architecture.InputStateWriterGuardTest	0.6
 com.pafoid.skate.editor.ui.windows.scene.SceneHierarchyKeyNavigationRenderTest	0.6
 com.pafoid.skate.engine.ecs.systems.NavAgentSystemTest	0.6
@@ -320,7 +316,6 @@ com.pafoid.skate.editor.imgui.ContextPopupIdTest	0.3
 com.pafoid.skate.engine.ecs.systems.NavigationSystemTest	0.3
 Post Process Pass Tests	0.2
 com.pafoid.skate.engine.terrain.streaming.StreamingPartTwoTest	0.2
-com.pafoid.skate.editor.ui.windows.animation.AnimatorWindowWrittenParametersRenderTest	0.2
 com.pafoid.skate.engine.terrain.scatter.ScatterStateTest	0.2
 com.pafoid.skate.engine.utils.JPackageLauncherTest	0.2
 com.pafoid.skate.editor.ui.handlers.KeyBindingsProjectActionsTest	0.2
@@ -392,7 +387,6 @@ com.pafoid.skate.engine.ecs.SceneManagerPrefabTest	0.2
 com.pafoid.skate.engine.terrain.TerrainBiomeScatterTest	0.2
 com.pafoid.skate.engine.terrain.streaming.StreamingCoreTest	0.2
 com.pafoid.skate.engine.assets.project.AssetPathsTest	0.2
-com.pafoid.skate.engine.ecs.systems.FoliageMaskSidecarTest	0.2
 com.pafoid.skate.engine.gameplay.navigation.NavPathQueryTest	0.2
 com.pafoid.skate.engine.ui.EscapePauseKeyPathTest	0.2
 com.pafoid.skate.editor.gizmos.EditorCameraMotionTest	0.2
@@ -474,7 +468,6 @@ com.pafoid.skate.engine.net.DestructionReplicationTest	0.1
 com.pafoid.skate.editor.ui.windows.input.GamepadOverlayLifecycleTest	0.1
 com.pafoid.skate.engine.gameplay.navigation.AvoidanceTest	0.1
 com.pafoid.skate.engine.render.rhi.vulkan.VkBufferReachabilityTest	0.1
-com.pafoid.skate.engine.ecs.systems.AudioUnderwaterShowcaseTest	0.1
 com.pafoid.skate.engine.render.renderer.passes.DebugPassGroundLinesTest	0.1
 com.pafoid.skate.engine.ecs.systems.DestructionSaveTest	0.1
 com.pafoid.skate.engine.ui.InventoryScreenSystemTest	0.1
@@ -522,7 +515,6 @@ com.pafoid.skate.engine.ecs.systems.SwimSystemTest	0.1
 com.pafoid.skate.editor.imgui.theme.ThemeApplyTest	0.1
 com.pafoid.skate.engine.render.water.OceanRendererTest	0.1
 com.pafoid.skate.editor.assetimport.blender.BlenderImportQueueTest	0.1
-com.pafoid.skate.engine.gameplay.ConfigPropertiesTest	0.1
 com.pafoid.skate.engine.terrain.surface.SnowCoverTest	0.1
 com.pafoid.skate.engine.gameplay.skate.player.SkateWaterBailTest	0.1
 com.pafoid.skate.engine.render.wind.WindUniformsTest	0.1
@@ -535,7 +527,6 @@ com.pafoid.skate.engine.gameplay.combat.DamageTypesTest	0.1
 com.pafoid.skate.engine.assets.AssetRegistryTest	0.1
 com.pafoid.skate.engine.gameplay.skate.player.BoardFlickTest	0.1
 com.pafoid.skate.engine.platform.steampipe.SteamCmdManagerTest	0.1
-com.pafoid.skate.engine.assets.strings.StringTablesEditorLoadTest	0.1
 com.pafoid.skate.editor.project.RecentProjectDisplayInfoTest	0.1
 com.pafoid.skate.engine.assets.loaders.TextureLoaderRhiTest	0.1
 com.pafoid.skate.engine.render.terrain.TerrainScatterStreamingTest	0.1
@@ -549,7 +540,6 @@ com.pafoid.skate.game.samples.MixamoSwimBuildTest	0.1
 com.pafoid.skate.editor.imgui.AssetRefsTest	0.1
 com.pafoid.skate.editor.project.ExportWizardTest	0.1
 com.pafoid.skate.engine.render.vegetation.FoliagePlacementTest	0.1
-com.pafoid.skate.engine.utils.StringManagerLocaleTest	0.1
 com.pafoid.skate.editor.imgui.components.VehicleJointInspectorTest	0.1
 com.pafoid.skate.engine.assets.decode.desktop.WebpDecoderTest	0.1
 com.pafoid.skate.editor.imgui.EditorDialogTest	0.1
@@ -903,7 +893,6 @@ com.pafoid.skate.engine.animation.edit.LoopSeamTest	0.0
 com.pafoid.skate.editor.commands.objects.PrefabUndoByGuidTest	0.0
 com.pafoid.skate.editor.imgui.StringFieldsTest	0.0
 com.pafoid.skate.engine.ecs.ComponentQueryTest	0.0
-com.pafoid.skate.engine.gameplay.ground.GroundDetectorTest	0.0
 com.pafoid.skate.editor.shell.ShellHistoryTest	0.0
 com.pafoid.skate.editor.ui.windows.input.ProjectActionsModelTest	0.0
 com.pafoid.skate.engine.animation.retarget.JointRemapTest	0.0
@@ -916,10 +905,8 @@ com.pafoid.skate.editor.gizmos.EditorVisualsTest	0.0
 com.pafoid.skate.editor.ui.windows.input.RumbleProfileEditorTest	0.0
 com.pafoid.skate.engine.animation.retarget.RetargetTest	0.0
 com.pafoid.skate.engine.assets.project.FbxClassifierTest	0.0
-com.pafoid.skate.engine.input.ActionMapRemoveTest	0.0
 com.pafoid.skate.engine.render.state.RenderStateTest	0.0
 com.pafoid.skate.testing.GlobalStateGuardTest	0.0
-com.pafoid.skate.editor.systems.UnsavedAssetsReviewTest	0.0
 com.pafoid.skate.editor.commands.project.SaveConfigFileCommandTest	0.0
 com.pafoid.skate.editor.imgui.SceneTabSyncTest	0.0
 com.pafoid.skate.editor.imgui.components.InputStateInspectorTest	0.0
@@ -958,7 +945,6 @@ com.pafoid.skate.editor.ui.windows.assetBrowser.AsyncAssetCacheTest	0.0
 com.pafoid.skate.engine.animation.MotionWarpTest	0.0
 com.pafoid.skate.engine.animation.edit.EulerCurvesTest	0.0
 com.pafoid.skate.engine.assets.loaders.GltfReferencesTest	0.0
-com.pafoid.skate.engine.gameplay.LocomotionMathTest	0.0
 com.pafoid.skate.engine.input.RumbleProfileTest	0.0
 com.pafoid.skate.engine.physics3d.destruction.HullWireTest	0.0
 com.pafoid.skate.engine.physics3d.jolt.JoltJointsTest	0.0
@@ -966,7 +952,6 @@ com.pafoid.skate.engine.gameplay.skate.player.ComboTrackerTest	0.0
 com.pafoid.skate.editor.imgui.map.MapOverlayTest	0.0
 com.pafoid.skate.editor.ui.windows.scene.ComponentRemovalConfirmationTest	0.0
 com.pafoid.skate.engine.assets.loading.ResourceCacheTest	0.0
-com.pafoid.skate.engine.ecs.TagLayerTest	0.0
 com.pafoid.skate.engine.ui.UiLayoutTest	0.0
 com.pafoid.skate.editor.imgui.components.PlayerControllerInspectorTest	0.0
 com.pafoid.skate.editor.imgui.components.TransformEditTrackerTest	0.0
@@ -1021,7 +1006,6 @@ com.pafoid.skate.engine.assets.ai.AiProfileTest	0.0
 com.pafoid.skate.engine.ecs.components.AudioComponentTest	0.0
 com.pafoid.skate.engine.ecs.systems.GameObjectManagerLifecycleTest	0.0
 com.pafoid.skate.engine.gameplay.InputContextLeasesTest	0.0
-com.pafoid.skate.engine.gameplay.StateMachineTest	0.0
 com.pafoid.skate.engine.gameplay.WaterRespawnsTest	0.0
 com.pafoid.skate.engine.render.renderer.passes.PostProcessQualityPresetTest	0.0
 com.pafoid.skate.engine.render.water.WaterSsrQualityTest	0.0
@@ -1033,7 +1017,6 @@ com.pafoid.skate.editor.vcs.auth.RemoteUrlsTest	0.0
 com.pafoid.skate.engine.ecs.SceneManagerBindPoseTest	0.0
 com.pafoid.skate.engine.ecs.SceneSelectionTest	0.0
 com.pafoid.skate.engine.ecs.systems.MountSpinTest	0.0
-com.pafoid.skate.engine.gameplay.ground.GroundMotionTest	0.0
 com.pafoid.skate.engine.gameplay.ik.StairsFootIkTest	0.0
 com.pafoid.skate.engine.gameplay.swim.SwimBreathTest	0.0
 com.pafoid.skate.engine.render.lighting.ModelBoundsCacheTest	0.0
@@ -1084,7 +1067,6 @@ com.pafoid.skate.engine.ecs.components.InventoryComponentRegistrationTest	0.0
 com.pafoid.skate.engine.ecs.components.LocomotionComponentTest	0.0
 com.pafoid.skate.engine.ecs.systems.EnvironmentClockSystemTest	0.0
 com.pafoid.skate.engine.ecs.systems.FollowTargetSwimTest	0.0
-com.pafoid.skate.engine.gameplay.ground.GroundMathTest	0.0
 com.pafoid.skate.engine.gameplay.interaction.InteractionFocusTest	0.0
 com.pafoid.skate.engine.input.TextInputBufferTest	0.0
 com.pafoid.skate.engine.physics3d.components.CapsuleCollider3DTest	0.0
@@ -1106,9 +1088,7 @@ com.pafoid.skate.editor.ui.windows.search.SearchFocusRequestTest	0.0
 com.pafoid.skate.editor.ui.windows.settings.MapSettingsPageTest	0.0
 com.pafoid.skate.engine.animation.SkinningLogicTest	0.0
 com.pafoid.skate.engine.assets.serialization.EngineJsonTest	0.0
-com.pafoid.skate.engine.audio.MixerSnapshotTest	0.0
 com.pafoid.skate.engine.environment.WindFieldTest	0.0
-com.pafoid.skate.engine.gameplay.MotionMathTest	0.0
 com.pafoid.skate.engine.gameplay.items.InventoryTest	0.0
 com.pafoid.skate.engine.input.CursorModeTest	0.0
 com.pafoid.skate.engine.input.glfw.GlfwInputBackendTest	0.0
@@ -1118,7 +1098,6 @@ com.pafoid.skate.game.GameViewTest	0.0
 com.pafoid.skate.editor.systems.EditorPauseActionsTest	0.0
 com.pafoid.skate.engine.assets.AssimpModelInspectionTest	0.0
 com.pafoid.skate.engine.assets.defaults.EngineDefaultsBuiltInTest	0.0
-com.pafoid.skate.engine.audio.BusEffectsConfigTest	0.0
 com.pafoid.skate.engine.ecs.components.ReverbZoneSerializationTest	0.0
 com.pafoid.skate.engine.render.renderer.passes.PickingScheduleTest	0.0
 com.pafoid.skate.engine.scripting.ScriptRandomTest	0.0

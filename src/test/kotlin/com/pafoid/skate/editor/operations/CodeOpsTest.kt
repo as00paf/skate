@@ -23,7 +23,6 @@ import org.junit.jupiter.api.TestMethodOrder
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
-/** A package of its own: module classes register process-wide, so names must not meet another test's. */
 private const val PKG = "codeopsgame"
 
 private fun component(pkg: String = PKG) = """package $pkg
@@ -35,7 +34,6 @@ import kotlinx.serialization.Serializable
 class Coin(var value: Int = 1) : Component()
 """
 
-/** [explode]: the system throws on line 12 of Game.kt. */
 private fun game(explode: Boolean, pkg: String = PKG) = """package $pkg
 
 import com.pafoid.skate.engine.core.Engine
@@ -57,7 +55,6 @@ object CoinGame : GameModule {
 }
 """
 
-/** A module whose install and first system update log on the engine they run on (CLI-45). */
 private fun loggingGame(pkg: String = PKG) = """package $pkg
 
 import com.pafoid.skate.engine.core.Engine
@@ -84,11 +81,9 @@ object CoinGame : GameModule {
 }
 """
 
-/** `code.build`, `code.status`, the module loaded at project open and `scene.run` failing on module and project-script errors. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @TestMethodOrder(MethodOrderer.OrderAnnotation::class)
 class CodeOpsTest {
-    // Not @TempDir: copied engine assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir = createTempDirectory("skate-code-ops").toFile()
     private val session = emptyHeadlessEditorSession { _, _ -> }
     private val projectDir: File by lazy {
@@ -229,7 +224,6 @@ class CodeOpsTest {
         File(projectDir, "Code/broken.lua").delete()
     }
 
-    /** CLI-45: `scene.run --clients 2` installs the game module on the host and both clients, and releases it after. */
     @Test
     @Order(6)
     fun SceneRunClients_InstallsTheModuleOnEveryPeer_AndReleasesIt() {
@@ -257,7 +251,6 @@ class CodeOpsTest {
     @Test
     @Order(7)
     fun ASessionOpenedOnTheProject_LoadsTheModuleAtOpen_AndClosingReleasesIt() {
-        // The module's types register process-wide: the project is open in one session at a time.
         session.close()
         assertEquals(null, session.moduleHost, "closing the project released the module")
         val reopened = headlessEditorSession(projectDir) { _, _ -> }

@@ -41,10 +41,8 @@ import org.junit.jupiter.api.assertThrows
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
-/** Project lifecycle, project files and export operations on a headless session. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class LifecycleOpsTest {
-    // Not @TempDir: copied engine assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir = createTempDirectory("skate-lifecycle-ops").toFile()
     private val projectFile: File = run {
         val settings = NewProjectSettings(template = EmptyTemplate.ID, copyEngineDefaults = false)
@@ -159,7 +157,6 @@ class LifecycleOpsTest {
 
     @Test
     fun Export_PrintsEachWarningsMessage_NotTheNoticeObject() {
-        // Jolt gives PHYSICS_JOLT_FALLBACK, read from the assets strings as the CLI and MCP print it.
         val project = session.project
         project.physicsBackend = PhysicsBackend.JOLT
         val result = try {
@@ -175,7 +172,6 @@ class LifecycleOpsTest {
 
     @Test
     fun Export_ToARelativeOutputDir_WritesInTheProjectFolder() {
-        // jpackage runs in a work folder, so a relative folder was resolved twice (LAUNCHER_FAILED).
         val result = ok(ExportOps.export, "target" to "PACK_ONLY", "outputDir" to "RelativeBuild")
         val out = File(projectDir, "RelativeBuild")
         assertTrue(File(out, "game.bin").isFile, "$result")
@@ -227,7 +223,6 @@ class LifecycleOpsTest {
         assertEquals(ExportFailure.ANDROID_FAILED, finished.orFail().failure)
     }
 
-    /** Runs the real d8, zipalign and apksigner where the SDK, the player template and the debug keystore are installed. */
     @Test
     fun Export_Android_WithTheRealToolchain_WritesASignedApk() {
         val sdk = AndroidExport.sdkDir(null)
@@ -296,10 +291,6 @@ class LifecycleOpsTest {
         assertTrue(failed(ExportOps.export, "target" to "ANDROID", "androidFormat" to "IPA").contains("must be one of"))
     }
 
-    /**
-     * Runs the real d8 and jarsigner where the SDK and the player's bundle template (`build.sh android template`) are:
-     * a throwaway PKCS12 upload key from keytool, then `jarsigner -verify` on the exported `.aab`.
-     */
     @Test
     fun Export_AndroidAppBundle_WithTheRealToolchain_WritesASignedAab() {
         val sdk = AndroidExport.sdkDir(null)

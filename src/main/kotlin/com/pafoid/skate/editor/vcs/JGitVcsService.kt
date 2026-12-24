@@ -43,8 +43,6 @@ import java.net.URISyntaxException
 import java.util.concurrent.AbstractExecutorService
 import java.util.concurrent.TimeUnit
 
-/** [VcsService] on JGit, so users need no Git install. */
-/** [settings] gives Initialize its branch and line endings; the default is `main` and Git's detection. */
 class JGitVcsService(private val root: File, private val settings: () -> VcsSettings = { VcsSettings() }) : VcsService {
     private val gitDir get() = File(root, Constants.DOT_GIT)
 
@@ -133,7 +131,6 @@ class JGitVcsService(private val root: File, private val settings: () -> VcsSett
             if (merging) {
                 if (g.status().call().conflicting.isNotEmpty()) throw VcsException("vcs.error.unresolved_conflicts")
             } else if (repo.resolve(Constants.HEAD) != null) {
-                // Only the selected files go into the commit: unstage everything else first (index back to HEAD).
                 g.reset().call()
             }
             val (present, gone) = paths.distinct().partition { File(root, it).exists() }
@@ -195,7 +192,6 @@ class JGitVcsService(private val root: File, private val settings: () -> VcsSett
         git { g ->
             val repo = g.repository
             if (repo.resolve(Constants.HEAD) == null) throw VcsException("vcs.error.no_commits")
-            // [from] is a branch, else a commit id (New Branch from a commit in the Git log).
             val start = from?.let {
                 when {
                     repo.findRef(Constants.R_HEADS + it) != null -> Constants.R_HEADS + it
@@ -269,7 +265,6 @@ class JGitVcsService(private val root: File, private val settings: () -> VcsSett
             g.checkout().setStage(stage).addPath(path).call()
             g.add().addFilepattern(path).call()
         } else {
-            // That side deleted the file: resolving to it deletes the file.
             File(root, path).delete()
             g.rm().addFilepattern(path).call()
         }
@@ -279,7 +274,6 @@ class JGitVcsService(private val root: File, private val settings: () -> VcsSett
     private fun stageExists(g: Git, path: String, stage: CheckoutCommand.Stage): Boolean =
         stageBytes(g, path, if (stage == CheckoutCommand.Stage.OURS) 2 else 3) != null
 
-    /** The blob of [path] at index [stage] (2 = ours, 3 = theirs), or null when that side has no such file. */
     private fun stageBytes(g: Git, path: String, stage: Int): ByteArray? {
         val repo = g.repository
         val cache = repo.readDirCache()
@@ -359,10 +353,6 @@ class JGitVcsService(private val root: File, private val settings: () -> VcsSett
         }
     }
 
-    /**
-     * The merge shared by Pull and Merge into current: fast-forward when possible, a clean merge commits with [author],
-     * conflicts leave the merge in progress with structured files on our version.
-     */
     private fun mergeRef(g: Git, ref: Ref, message: String, author: VcsAuthor, blockedKey: String): MergeOutcome {
         val result = g.merge().include(ref).setCommit(false).setFastForward(MergeCommand.FastForwardMode.FF)
             .setMessage(message).call()
@@ -415,7 +405,6 @@ class JGitVcsService(private val root: File, private val settings: () -> VcsSett
             if (branch == current) throw VcsException("vcs.error.merge_self", branch)
             val ref = repo.findRef(Constants.R_HEADS + branch) ?: throw VcsException("vcs.error.unknown_branch", branch)
             if (changes.any { it.kind != ChangeKind.UNTRACKED }) throw VcsException("vcs.error.uncommitted_changes_merge")
-            // An untracked file where the other branch adds one would be overwritten: refuse, naming them.
             val untracked = changes.filter { it.kind == ChangeKind.UNTRACKED }.map { it.path }.toSet()
             if (untracked.isNotEmpty()) {
                 val inTheWay = RevWalk(repo).use { walk ->
@@ -467,7 +456,6 @@ class JGitVcsService(private val root: File, private val settings: () -> VcsSett
             }
         }
 
-    /** Structured files never hold conflict markers on disk; they keep our version until resolved. */
     private fun keepOursOnDisk(g: Git, conflicted: Set<String>) {
         conflicted.filter { isStructured(it) }.forEach { path ->
             val ours = stageBytes(g, path, 2)
@@ -515,8 +503,8 @@ class JGitVcsService(private val root: File, private val settings: () -> VcsSett
 
         private val MERGED_NAME = Regex("""^Merge (?:remote-tracking )?(?:branch )?'?([^'\s]+)'?""")
 
-        /** What a merge message merges in: `Merge branch 'feature' into main` → `feature`, `Merge origin/main into main` → `origin/main`. */
-        fun mergedName(message: String): String? = MERGED_NAME.find(message.lineSequence().firstOrNull().orEmpty())?.groupValues?.get(1)
+        fun mergedName(message: String): String? =
+            MERGED_NAME.find(message.lineSequence().firstOrNull().orEmpty())?.groupValues?.get(1)
 
         fun isStructured(path: String): Boolean = path.substringAfterLast('.', "").lowercase() in STRUCTURED
 
@@ -532,7 +520,6 @@ class JGitVcsService(private val root: File, private val settings: () -> VcsSett
     }
 }
 
-/** [VcsCloner] on JGit; a failed clone leaves no half-made folder behind. */
 object JGitCloner : VcsCloner {
     init {
         JGitAutoGc.runInline()
@@ -588,7 +575,6 @@ internal object TextDiff {
         val out = mutableListOf<DiffLine>()
         var i = 0
         while (i < edits.size) {
-            // Merge edits whose context overlaps into one hunk.
             var j = i
             while (j + 1 < edits.size && edits[j + 1].beginA - edits[j].endA <= 2 * CONTEXT) j++
             val first = edits[i]

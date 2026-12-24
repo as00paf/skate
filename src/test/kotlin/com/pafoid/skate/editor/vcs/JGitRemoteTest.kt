@@ -154,7 +154,6 @@ class JGitRemoteTest {
         assertEquals(MergeOutcome.CONFLICTS, bobVcs.pull(null, bob))
         val conflicted = bobVcs.status().filter { it.kind == ChangeKind.CONFLICTING }.map { it.path }
         assertEquals(listOf("Assets/notes.txt", "Scenes/Main.scene"), conflicted)
-        // The scene holds no markers (ours); a plain text file keeps them for the Script Editor.
         assertEquals("{\n  \"x\": 3\n}\n", File(bobRoot, "Scenes/Main.scene").readText())
         assertTrue(ConflictMarkers.hasMarkers(File(bobRoot, "Assets/notes.txt").readText()))
 

@@ -113,8 +113,12 @@ class ScriptTabs {
     }
 
     fun discardPending() {
-        pendingClose?.let { close(it) }
-        pendingClose = null
+        pendingClose?.let(::discard)
+    }
+
+    fun discard(doc: ScriptDocument) {
+        close(doc)
+        if (pendingClose === doc) pendingClose = null
     }
 
     fun cancelPending() {

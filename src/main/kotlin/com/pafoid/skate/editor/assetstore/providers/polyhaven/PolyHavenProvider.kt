@@ -87,12 +87,12 @@ class PolyHavenProvider(
         return when (variant.format) {
             SourceFormat.GLTF -> {
                 val gltf = files.obj("gltf")?.obj(res)?.obj("gltf") ?: throw IllegalArgumentException("No glTF at $res")
-                val main = gltf.fileItem(fileName(gltf.string("url")!!))
+                val main = gltf.fileItem(fileName(gltf.url()))
                 val includes = gltf.obj("include").orEmpty().map { (path, value) -> value.jsonObject.fileItem(path) }
                 DownloadPlan(listOf(main) + includes)
             }
             SourceFormat.TEXTURE_SET -> DownloadPlan(TEXTURE_MAPS.mapNotNull { map ->
-                files.obj(map)?.obj(res)?.obj("jpg")?.let { it.fileItem(fileName(it.string("url")!!)) }
+                files.obj(map)?.obj(res)?.obj("jpg")?.let { it.fileItem(fileName(it.url())) }
             })
             else -> throw IllegalArgumentException("Unsupported variant ${variant.id}")
         }
@@ -144,7 +144,7 @@ class PolyHavenProvider(
         return json.parseToJsonElement(result.text).jsonObject
     }
 
-    private fun JsonObject.fileItem(path: String) = DownloadItem(string("url")!!, path, long("size"), string("md5"))
+    private fun JsonObject.fileItem(path: String) = DownloadItem(url(), path, long("size"), string("md5"))
 
     companion object {
         const val ID = "polyhaven"
@@ -162,7 +162,6 @@ class PolyHavenProvider(
             StoreAssetKind.FONT -> throw IllegalArgumentException("Poly Haven has no fonts")
         }
 
-        /** `type` in `/info`: 0 HDRI, 1 texture, 2 model. */
         fun kindOf(info: JsonObject): StoreAssetKind = when (info.int("type")) {
             0 -> StoreAssetKind.HDRI
             1 -> StoreAssetKind.TEXTURE_SET
@@ -176,3 +175,5 @@ class PolyHavenProvider(
         private fun fileName(url: String): String = url.substringBefore('?').substringAfterLast('/')
     }
 }
+
+private fun JsonObject.url(): String = requireNotNull(string("url")) { "Poly Haven lists a file with no url" }

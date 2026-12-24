@@ -54,7 +54,6 @@ class PrefabOverridesShowcaseTest {
     @AfterEach
     fun resetEditorViews() = EditorViews.reset()
 
-    // Not @TempDir: copied bundled assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir: File = kotlin.io.path.createTempDirectory("prefab-overrides").toFile()
     private val serializer = Serializer()
     private val logger = LoggerService().apply { consoleSink = { _, _ -> } }
@@ -69,7 +68,6 @@ class PrefabOverridesShowcaseTest {
     private val strings = keyStrings(requested)
     private val assets = mockk<AssetsManager>(relaxed = true).also {
         val skeleton = Skeleton(Bone(0, "root"), 1)
-        // As the real loader: the bone-less cube has no skeleton (a skeleton is saved with the model).
         every { it.loadModel(any()) } answers {
             modelLoads++
             `3dModel`(firstArg(), skeleton = skeleton.takeUnless { firstArg<String>().endsWith("cube.obj") })
@@ -98,7 +96,6 @@ class PrefabOverridesShowcaseTest {
 
     private fun openShowcase(name: String = "P"): GameObject {
         every { engine.prefabsGenerator } returns PrefabsGenerator(engine)
-        // A copy of the JVM's one showcase project: these tests change the project, never the shared one.
         val projectFile = SharedShowcaseProject.copyTo(File(dir, name))
         assertTrue(ProjectManager(engine).openProjectFile(projectFile), "could not open the showcase copy")
         return sceneManager.currentScene.orFail().getAllChildren().single { it.name == FeatureShowcase.PREFAB_INSTANCE }

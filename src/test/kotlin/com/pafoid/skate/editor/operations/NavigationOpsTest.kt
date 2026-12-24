@@ -35,10 +35,8 @@ import org.junit.jupiter.api.TestInstance
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
-/** `navigation.bake` on a headless session: baked on the session's own physics world, no window, no editor handler. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class NavigationOpsTest {
-    // Not @TempDir: copied engine assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir = createTempDirectory("skate-navigation-ops").toFile()
     private val projectFile: File = run {
         val settings = NewProjectSettings(template = FeatureShowcaseTemplate.ID, copyEngineDefaults = false)
@@ -58,7 +56,6 @@ class NavigationOpsTest {
     private fun invoke(vararg args: Pair<String, String>): OpResult =
         NavigationOps.bake.invoke(session, JsonObject(args.associate { (k, v) -> k to JsonPrimitive(v) }))
 
-    /** A floor and a Navigation far from the template's own level, so the bake only sees them. */
     private fun level(scene: Scene, name: String, x: Float): GameObject {
         scene.addChild(
             GameObject("$name Floor").addComponent(Transform(Vector3f(x, -0.5f, 0f)))

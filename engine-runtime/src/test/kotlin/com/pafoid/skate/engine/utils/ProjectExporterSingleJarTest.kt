@@ -132,7 +132,7 @@ class ProjectExporterSingleJarTest {
         assertTrue(EmbeddedPack.index(File(builds, "${JPackageLauncher.APP_DIR}/${ProjectExporter.GAME_JAR}")) != null)
         assertFalse(File(builds, AssetsPacker.BIN_FILE).exists())
         assertFalse(File(builds, GAME_SETTINGS_FILE_NAME).exists())
-        assertFalse(File(builds, ProjectExporter.EMBED_WORK_DIR).exists(), "the work folder is removed")
+        assertFalse(File(builds, ExportFolder.WORK_DIR).exists(), "the work folder is removed")
     }
 
     @Test

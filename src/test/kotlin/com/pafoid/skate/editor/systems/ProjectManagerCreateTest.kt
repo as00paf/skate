@@ -31,7 +31,6 @@ import org.junit.jupiter.api.Test
 import java.io.File
 
 class ProjectManagerCreateTest {
-    // Not @TempDir: copied bundled assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir: File = kotlin.io.path.createTempDirectory("skate-create").toFile()
 
     @AfterEach

@@ -1,0 +1,44 @@
+// SCR-80: change a script without saving, then export, quit and close the project. Run: --project <an Empty project with Assets/Scripts/Spin.kts> --seconds 60
+{"op":"wait","seconds":3}
+{"op":"tab","window":"window.project"}
+{"op":"click","path":"window.project/Assets"}
+{"op":"click","path":"window.project/Scripts"}
+{"op":"click","path":"window.project/Spin.kts","double":true}
+{"op":"wait","frames":10}
+{"op":"tab","window":"window.script_editor"}
+{"op":"wait","path":"window.script_editor/btn.script_editor.save"}
+{"op":"wait","seconds":1}
+{"op":"shot","name":"opened"}
+{"op":"click","window":"window.script_editor","x":200,"y":110}
+{"op":"type","text":"// packed by save and export"}
+{"op":"wait","frames":10}
+{"op":"shot","name":"changed"}
+{"op":"click","path":"menu/menu.file/menu.file.export_project"}
+{"op":"click","path":"window.export_wizard/lbl.export.target.pack_only"}
+{"op":"click","path":"window.export_wizard/btn.export.start"}
+{"op":"wait","path":"dialog.unsaved_assets.title/btn.unsaved_assets.save_and_export"}
+{"op":"wait","frames":10}
+{"op":"shot","name":"export-asks"}
+{"op":"click","path":"dialog.unsaved_assets.title/btn.unsaved_assets.save_and_export"}
+{"op":"wait","path":"window.export_wizard/btn.export.back","timeout":6000}
+{"op":"wait","frames":10}
+{"op":"shot","name":"exported"}
+{"op":"key","keys":"escape"}
+{"op":"wait","frames":10}
+{"op":"tab","window":"window.script_editor"}
+{"op":"click","window":"window.script_editor","x":200,"y":110}
+{"op":"type","text":"// discarded with the project"}
+{"op":"click","path":"menu/menu.file/menu.file.quit"}
+{"op":"wait","path":"dialog.unsaved_assets.title/btn.unsaved_assets.save_all"}
+{"op":"wait","frames":10}
+{"op":"shot","name":"quit-asks"}
+{"op":"click","path":"dialog.unsaved_assets.title/btn.cancel"}
+{"op":"wait","frames":10}
+{"op":"click","path":"menu/menu.file/menu.file.close_project"}
+{"op":"wait","path":"dialog.unsaved_assets.title/btn.unsaved_assets.discard"}
+{"op":"wait","frames":10}
+{"op":"shot","name":"close-asks"}
+{"op":"click","path":"dialog.unsaved_assets.title/btn.unsaved_assets.discard"}
+{"op":"wait","path":"window.project_wizard/wizard.project.create"}
+{"op":"wait","frames":10}
+{"op":"shot","name":"closed"}
