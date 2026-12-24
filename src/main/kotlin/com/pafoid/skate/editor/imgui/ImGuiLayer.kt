@@ -11,6 +11,7 @@ import com.pafoid.skate.editor.imgui.theme.ThemeLibrary
 import com.pafoid.skate.editor.systems.CloseTarget
 import com.pafoid.skate.editor.systems.EditorPaths
 import com.pafoid.skate.editor.systems.EditorResources
+import com.pafoid.skate.editor.systems.PlayMode
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.ui.actions.AppWindowControls
 import com.pafoid.skate.editor.ui.actions.EditorViews
@@ -73,8 +74,7 @@ class ImGuiLayer(
     private val closeGuard = editor.closeGuard
 
     private val unsavedAssetsModal = UnsavedAssetsModal(engine.stringManager, closeGuard, editor.sceneTabs.closeGuard)
-    private val scriptConflicts = editor.scriptConflicts
-    private val scriptConflictModal = ScriptConflictModal(engine.stringManager, scriptConflicts)
+    private val scriptConflictModal = ScriptConflictModal(engine.stringManager, editor.scriptConflicts)
     private val logger = engine.logger
     private val eventSystem = engine.eventSystem
     private val renderer = engine.renderer
@@ -158,7 +158,7 @@ class ImGuiLayer(
         }
         EditorViews.app = app
         GLFW.glfwSetWindowCloseCallback(windowController.glfwWindow) { handle ->
-            if (closeGuard.unsaved().isNotEmpty()) {
+            if (EditorViews.play.mode != PlayMode.EDIT || closeGuard.unsaved().isNotEmpty()) {
                 GLFW.glfwSetWindowShouldClose(handle, false)
                 app.quit()
             }
@@ -279,7 +279,8 @@ class ImGuiLayer(
         } else {
             setupDockSpace()
         }
-        if (scriptConflicts.current != null) scriptConflictModal.render() else unsavedAssetsModal.render()
+        scriptConflictModal.render()
+        unsavedAssetsModal.render()
 
         endFrame()
     }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline tests of ci-red.py (QA-90) against a fake gh. Run: tools/herdr/ci_red_test.py"""
+"""Offline tests of ci-red.py (QA-90, QA-91) against a fake gh. Run: tools/herdr/ci_red_test.py"""
 import json
 import os
 import subprocess
@@ -18,6 +18,10 @@ FAKE_GH = textwrap.dedent('''\
         sys.exit("no network")
     if sys.argv[2] == "view":
         print(json.dumps({"jobs": [{"name": "lint", "conclusion": "success"}, {"name": "coverage", "conclusion": "failure"}]}))
+    elif sys.argv[1] == "pr":
+        print(json.dumps(data["prs"]))
+    elif "--commit" in sys.argv:
+        print(json.dumps(data["batch"].get(sys.argv[sys.argv.index("--commit") + 1], [])))
     else:
         print(json.dumps(data[sys.argv[sys.argv.index("--event") + 1]]))
 ''')
@@ -30,9 +34,17 @@ def run(n, conclusion, workflow="CI"):
             "headSha": "abcdef0123456", "url": f"https://example/{n}"}
 
 
+def pr(number, day):
+    return {"number": number, "title": f"Round {number}", "headRefOid": f"head{number}", "mergedAt": f"2026-12-{day:02d}T06:59:58Z",
+            "url": f"https://example/pull/{number}"}
+
+
 class CiRedTest(unittest.TestCase):
-    def ci_red(self, push, schedule):
-        return self.start({"push": push, "schedule": schedule})
+    def ci_red(self, push, schedule, batch=None):
+        """[batch]: the runs of the last merged pull request, #72 of 9 December; #71 was opened later and merged before."""
+        batch = [run(8, "success")] if batch is None else batch
+        return self.start({"push": push, "schedule": schedule, "prs": [pr(71, 5), pr(72, 9)],
+                           "batch": {"head72": batch, "head71": [run(4, "failure")]}})
 
     def start(self, runs):
         with tempfile.TemporaryDirectory() as d:
@@ -59,10 +71,28 @@ class CiRedTest(unittest.TestCase):
     def test_a_running_run_neither_hides_a_red_one_nor_counts_as_green(self):
         out = self.ci_red([run(9, ""), run(8, "failure"), run(7, "success")], [run(9, "success")])
         self.assertEqual(1, out.returncode)
-        self.assertIn("RED  CI (push): 1 red, last green 2026-12-07; 1 still running", out.stdout)
+        self.assertIn("RED  Master (push): 1 red, last green 2026-12-07; 1 still running", out.stdout)
 
     def test_nothing_red_since_the_last_green_run_exits_0(self):
         self.assertEqual(0, self.ci_red([run(9, "success"), run(8, "failure")], [run(9, "success")]).returncode)
+
+    def test_the_last_merged_batch_is_reported_by_its_pull_requests_run(self):
+        out = self.ci_red([run(9, "success", "Master")], [run(9, "success")], batch=[run(7, "failure"), run(8, "success")])
+        self.assertEqual(0, out.returncode, out.stderr)
+        self.assertIn("ok   last batch, #72 merged 2026-12-09T06:59Z: Round 72", out.stdout)
+
+    def test_a_batch_merged_without_a_green_run_is_red_until_a_push_run_since_is_green(self):
+        for batch, shown in ([run(8, "failure")], "CI failure [coverage]"), ([run(8, "")], "CI in_progress"), ([], "no green CI run"):
+            out = self.ci_red([run(9, "", "Master"), run(8, "success", "Master")], [run(9, "success")], batch)
+            self.assertEqual(1, out.returncode)
+            self.assertIn("RED  last batch, #72", out.stdout)
+            self.assertIn(shown, out.stdout)
+            self.assertEqual(0, self.ci_red([run(9, "success", "Master")], [run(9, "success")], batch).returncode)
+
+    def test_a_push_run_from_before_the_rename_does_not_stay_red(self):
+        out = self.ci_red([run(9, "success", "Master"), run(8, "failure", "CI")], [run(9, "success")])
+        self.assertEqual(0, out.returncode)
+        self.assertNotIn("CI (push)", out.stdout)
 
     def test_no_answer_from_github_is_never_reported_as_green(self):
         self.assertEqual(2, self.start(None).returncode)

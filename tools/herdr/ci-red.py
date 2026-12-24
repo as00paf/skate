@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Prints the red CI runs on master since the last green one (QA-90): push runs and nightly runs apart, per workflow.
+"""Prints the CI state of master: the last merged batch (QA-91), then the red runs since the last green one (QA-90), push
+runs and nightly runs apart, per workflow.
+
+A batch is tested by its pull request's run. The push run of its merge ends in seconds and is green when that run was, or
+else runs the whole CI (.github/workflows/master.yml), so a green push run always means a tested tree. A batch whose own
+run was not green is red until a push run since its merge is.
 
 Usage: tools/herdr/ci-red.py
 Read only: it calls `gh run list` and `gh run view`. Exit 0: nothing is red; 1: something is; 2: GitHub could not be asked.
@@ -16,6 +21,8 @@ FIELDS = "databaseId,workflowName,status,conclusion,createdAt,displayTitle,headS
 GREEN = {"success"}
 NO_VERDICT = {"skipped", "neutral"}
 SHOWN = 5  # runs printed per group
+PUSH_CI = "Master"  # the workflow of pushes to master
+RENAMED = {"CI": PUSH_CI}  # push runs from before QA-91
 
 
 def gh(*args):
@@ -47,11 +54,44 @@ def failed_jobs(run_id):
     return ", ".join(names) or "no failed job"
 
 
+def last_batch():
+    """The pull request merged into master last, with "runs": the newest run of each workflow on its head."""
+    prs = gh("pr", "list", "--state", "merged", "--base", BRANCH, "--limit", "20", "--json", "number,title,headRefOid,mergedAt,url")
+    if not prs:
+        raise RuntimeError(f"no pull request merged into {BRANCH} found")
+    pr = max(prs, key=lambda p: p["mergedAt"])
+    runs = gh("run", "list", "--commit", pr["headRefOid"], "--event", "pull_request", "--limit", "50", "--json", FIELDS)
+    newest = {r["workflowName"]: r for r in sorted(runs, key=lambda r: r["createdAt"])}
+    return {**pr, "runs": [newest[name] for name in sorted(newest)]}
+
+
+def report_batch(batch, pushes):
+    """Prints the batch's line; whether it is red."""
+    name = f"last batch, #{batch['number']} merged {batch['mergedAt'][:16]}Z: {batch['title'][:70]}"
+    bad = [r for r in batch["runs"] if r["conclusion"] not in GREEN | NO_VERDICT]
+    if not bad and any(r["workflowName"] == "CI" and r["conclusion"] in GREEN for r in batch["runs"]):
+        print(f"ok   {name}")
+        return False
+    if any(r["workflowName"] == PUSH_CI and r["conclusion"] in GREEN and r["createdAt"] >= batch["mergedAt"] for r in pushes):
+        print(f"ok   {name}\n     its pull request's CI was not green, a push run since is")
+        return False
+    print(f"RED  {name}")
+    for run in bad:
+        jobs = f" [{failed_jobs(run['databaseId'])}]" if run["conclusion"] else ""
+        print(f"     {run['workflowName']} {run['conclusion'] or run['status']}{jobs}\n       {run['url']}")
+    if not bad:
+        print(f"     no green CI run of its pull request\n       {batch['url']}")
+    return True
+
+
 def main():
     any_red = False
     for event, limit in LIMITS.items():
         try:
             runs = gh("run", "list", "--branch", BRANCH, "--event", event, "--limit", str(limit), "--json", FIELDS)
+            if event == "push":
+                runs = [{**r, "workflowName": RENAMED.get(r["workflowName"], r["workflowName"])} for r in runs]
+                any_red = report_batch(last_batch(), runs)
         except (RuntimeError, OSError, ValueError, subprocess.TimeoutExpired) as e:
             print(f"ci-red: unknown, GitHub could not be asked: {e}", file=sys.stderr)
             return 2

@@ -56,6 +56,9 @@ interface PlayControls {
     val canReset: Boolean
     fun request(request: PlayRequest)
 
+    fun afterStop(change: () -> Unit) =
+        if (mode == PlayMode.EDIT) change() else request(PlayRequest.StopThen(change))
+
     object None : PlayControls {
         override val mode = PlayMode.EDIT
         override val canReset = false

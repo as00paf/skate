@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 import com.pafoid.skate.engine.ecs.components.FreeFlyCameraComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.systems.InputSystem
 import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.KeyAction
@@ -234,10 +235,10 @@ class FeatureShowcaseTypingTest {
             assertEquals("showcase.settings.shared|O|Online: start race", game.text(ShowcaseSettings.STATUS))
             tap(game, Keys.ENTER, 'P'.code)
             assertEquals("showcase.settings.already|P", game.text(ShowcaseSettings.STATUS))
-            tap(game, Keys.ENTER, '0'.code)
-            assertEquals("showcase.settings.added|0", game.text(ShowcaseSettings.STATUS))
-            assertEquals("showcase.settings.ping|P / Y / O / 0", game.text(ShowcaseSettings.PING))
-            tap(game, '0'.code)
+            tap(game, Keys.ENTER, 'Q'.code)
+            assertEquals("showcase.settings.added|Q", game.text(ShowcaseSettings.STATUS))
+            assertEquals("showcase.settings.ping|P / Y / O / Q", game.text(ShowcaseSettings.PING))
+            tap(game, 'Q'.code)
             assertEquals("showcase.settings.presses|1", game.text(ShowcaseSettings.PRESSES))
             tap(game, Keys.ENTER)
             assertEquals("showcase.settings.full", game.text(ShowcaseSettings.STATUS))
@@ -247,17 +248,21 @@ class FeatureShowcaseTypingTest {
             assertEquals(listOf("${remove}1"), game.lit)
             click(game, "${remove}1")
             assertEquals("showcase.settings.removed|P", game.text(ShowcaseSettings.STATUS))
-            assertEquals("showcase.settings.ping|Y / O / 0", game.text(ShowcaseSettings.PING))
+            assertEquals("showcase.settings.ping|Y / O / Q", game.text(ShowcaseSettings.PING))
             assertEquals(listOf("${remove}2"), game.lit, "the selection leaves the button that went")
             click(game, "${remove}3")
-            assertEquals("showcase.settings.ping|Y / 0", game.text(ShowcaseSettings.PING))
+            assertEquals("showcase.settings.ping|Y / Q", game.text(ShowcaseSettings.PING))
             tap(game, 'P'.code)
             assertEquals("showcase.settings.presses|1", game.text(ShowcaseSettings.PRESSES), "P no longer pings")
-        }
-        play { game ->
+
+            val input = session.playEngine().engine.systemManager.getSystem<InputSystem>()
+            val bindings = requireNotNull(input).playerBindings
+            bindings.stop()
             frames(2)
-            tap(game, 'M'.code)
-            assertEquals("showcase.settings.ping|Y / 0", game.text(ShowcaseSettings.PING))
+            assertEquals("showcase.settings.ping|P / Y", game.text(ShowcaseSettings.PING))
+            bindings.start()
+            frames(2)
+            assertEquals("showcase.settings.ping|Y / Q", game.text(ShowcaseSettings.PING))
             game.focus("${remove}3")
             frames(2)
             tap(game, Keys.ENTER, Keys.ENTER)
