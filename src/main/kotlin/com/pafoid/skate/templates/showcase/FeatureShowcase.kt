@@ -3208,8 +3208,8 @@ object FeatureShowcase {
             canvas.addChild(uiGroup(HEADER).apply {
                 addChild(uiNode("Title", 0.5f, 0f, 0f, 20f, 1000f, 60f)
                     .addComponent(UITextComponent("showcase.title", fontSize = 52f, alignX = 0.5f)))
-                addChild(uiNode("Hint", 0.5f, 0f, 0f, 84f, 1500f, 36f)
-                    .addComponent(UITextComponent("showcase.hint", fontSize = 28f, alignX = 0.5f)))
+                addChild(uiNode("Hint", 0.5f, 0f, 0f, 84f, 1000f, 52f)
+                    .addComponent(UITextComponent("showcase.hint", fontSize = 26f, alignX = 0.5f)))
             })
             canvas.addChild(ShowcaseLegend.build())
 
@@ -3220,12 +3220,12 @@ object FeatureShowcase {
                     .addComponent(UIButtonComponent("showcase.wind_toggle", fontSize = 26f)))
                 addChild(uiNode(SEED_LABEL, 1f, 0f, -20f, 172f, 520f, 36f)
                     .addComponent(UITextComponent("showcase.seed", listOf("?", "?"), Vector4f(0.8f, 0.9f, 1f, 1f), 26f, alignX = 1f)))
-                addChild(uiNode(INPUT_LABEL, 1f, 0f, -20f, 216f, 520f, 36f)
+                addChild(uiNode(INPUT_LABEL, 1f, 0f, -20f, 216f, 620f, 36f)
                     .addComponent(UITextComponent("showcase.input", listOf("0"), Vector4f(0.8f, 0.9f, 1f, 1f), 26f, alignX = 1f)))
                 addChild(uiNode(REROLL_BUTTON, 1f, 0f, -20f, 260f, 320f, 64f)
                     .addComponent(UIButtonComponent("showcase.reroll", fontSize = 26f)))
                 // COOP_SCRIPT fills in the connected gamepads.
-                addChild(uiNode(COOP_LABEL, 1f, 0f, -20f, 336f, 520f, 36f)
+                addChild(uiNode(COOP_LABEL, 1f, 0f, -20f, 336f, 620f, 36f)
                     .addComponent(UITextComponent("showcase.coop", listOf("0"), Vector4f(0.8f, 0.9f, 1f, 1f), 26f, alignX = 1f)))
                 // Left of Reroll island: below the coop label it would meet the widget panel on a 3440x1440 screen,
                 // and it stays narrow to clear the how-to-play panel. RATIOS_SCRIPT shows and hides the canvases.
