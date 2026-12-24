@@ -1,8 +1,8 @@
 id: SMP-72
 title: Showcase: two lines of on-screen text are covered or cut
-status: todo
+status: doing
 priority: P3
-assignee: 
+assignee: skate-samples
 deps: 
 note: 
 created: 2026-12-24
