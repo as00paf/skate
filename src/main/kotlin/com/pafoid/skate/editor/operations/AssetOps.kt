@@ -87,7 +87,12 @@ object AssetOps {
         val command: (EditorSession, File, S) -> Command,
     )
 
-    data class ImportSettings<S>(val path: String?, val file: File? = null, val value: S? = null, val changes: Map<String, String> = emptyMap())
+    data class ImportSettings<S>(
+        val path: String?,
+        val file: File? = null,
+        val value: S? = null,
+        val changes: Map<String, String> = emptyMap(),
+    )
 
     private fun <S> importSettingsOp(id: String, kind: ImportSettingsKind<S>) = object : Operation<ImportSettings<S>>(
         id, "Writes a ${kind.name}'s import settings into its .meta sidecar and reimports it", OpKind.EDIT,
@@ -168,7 +173,8 @@ object AssetOps {
         }
     }
 
-    fun writeConfigFile(file: File, text: String): Boolean = SaveConfigFileCommand(file, text).run { execute(); wasSuccessful() }
+    fun writeConfigFile(file: File, text: String): Boolean =
+        SaveConfigFileCommand(file, text).run { execute(); wasSuccessful() }
 
     class EngineCopyHooks(
         val projectDir: File? = null,

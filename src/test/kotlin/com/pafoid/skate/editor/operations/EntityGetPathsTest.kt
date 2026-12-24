@@ -10,8 +10,9 @@ import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.AiComponent
 import com.pafoid.skate.engine.ecs.components.RenderComponent
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.templates.EmptyTemplate
+import com.pafoid.skate.testing.orFail
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -45,7 +46,7 @@ class EntityGetPathsTest {
         })
         check(created is OpResult.Ok) { "$created" }
         val paths = session.engine.serializer.assetPaths
-        engineFile = paths.engineDefaults.resolve(EngineDefaults.Models.CUBE)!!
+        engineFile = paths.engineDefaults.resolve(EngineDefaults.Models.CUBE).orFail()
         projectFile = File(session.project.getProjectDirectory(), "Assets/Materials/Red.mat").apply {
             parentFile.mkdirs()
             writeText("{}")
@@ -106,7 +107,7 @@ class EntityGetPathsTest {
         })
         assertTrue(result is OpResult.Ok, "$result")
         val entity = session.scenes.single().children.single { it.name == "Engine" }
-        val held = entity.getComponent<RenderComponent>()!!.materialPath
+        val held = entity.requireComponent<RenderComponent>().materialPath
         assertEquals(engineFile.absolutePath, held, "resolved as a loaded scene holds it")
         val changed = (result as OpResult.Ok).data.jsonObject["changed"]?.jsonPrimitive?.content
         assertEquals("false", changed, "$result")

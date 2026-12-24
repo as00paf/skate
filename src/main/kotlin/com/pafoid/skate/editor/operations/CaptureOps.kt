@@ -369,9 +369,10 @@ object CaptureOps {
     }
 
     fun parseVector(name: String, text: String): Vector3f {
-        val parts = text.split(',').map { it.trim().toFloatOrNull()?.takeIf { v -> v.isFinite() } }
-        if (parts.size != 3 || parts.any { it == null }) throw OpFailure("'$name' must be x,y,z, not '$text'")
-        return Vector3f(parts[0]!!, parts[1]!!, parts[2]!!)
+        val parts = text.split(',')
+        val numbers = parts.mapNotNull { it.trim().toFloatOrNull()?.takeIf { v -> v.isFinite() } }
+        if (parts.size != 3 || numbers.size != 3) throw OpFailure("'$name' must be x,y,z, not '$text'")
+        return Vector3f(numbers[0], numbers[1], numbers[2])
     }
 
     private fun parseView(args: OpArgs): CaptureViewSpec = ViewKeys(

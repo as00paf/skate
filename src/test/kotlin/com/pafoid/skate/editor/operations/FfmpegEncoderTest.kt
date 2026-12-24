@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.editor.capture.CaptureImages
 import com.pafoid.skate.engine.render.capture.CapturedFrame
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -38,7 +39,7 @@ class FfmpegEncoderTest {
     @Test
     fun NoFfmpeg_IsUnavailable_AndEncodeSaysWhy() {
         val encoder = FfmpegEncoder(locate = { null })
-        val reason = encoder.unavailable()!!
+        val reason = encoder.unavailable().orFail()
         assertTrue("mp4 needs ffmpeg on the PATH" in reason, reason)
         val e = assertThrows(OpFailure::class.java) { encoder.encode(File("."), CaptureRequest.SEQUENCE_PATTERN, 30, File("video.mp4")) }
         assertEquals(FfmpegEncoder.NO_FFMPEG, e.message)
@@ -82,7 +83,7 @@ class FfmpegEncoderTest {
             assertTrue(video.length() > 0, "mp4 written")
 
             val e = assertThrows(OpFailure::class.java) { FfmpegEncoder().encode(File(dir, "none"), CaptureRequest.SEQUENCE_PATTERN, 30, File(dir, "bad.mp4")) }
-            assertTrue(e.message!!.startsWith("ffmpeg failed"), e.message)
+            assertTrue(e.message.orFail().startsWith("ffmpeg failed"), e.message)
         } finally {
             dir.deleteRecursively()
         }

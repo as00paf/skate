@@ -12,8 +12,8 @@ import com.pafoid.skate.engine.ecs.components.WeaponHolderComponent
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemDef
 import com.pafoid.skate.engine.gameplay.weapons.WeaponLibrary
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.engine.requireComponent
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.serialization.json.Json
@@ -39,8 +39,8 @@ class WeaponOpsTest {
         .addComponent(WeaponHolderComponent())
         .addComponent(InventoryComponent(capacity = 2))
         .also { scene.addChild(it) }
-    private val holder = hero.getComponent<WeaponHolderComponent>()!!
-    private val inventory = hero.getComponent<InventoryComponent>()!!
+    private val holder = hero.requireComponent<WeaponHolderComponent>()
+    private val inventory = hero.requireComponent<InventoryComponent>()
     private val session: EditorSession
 
     init {

@@ -7,7 +7,7 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -51,7 +51,7 @@ class EnginePlayWorldTest {
         val holder = GameObject("Mover").addComponent(Transform()).addComponent(ScriptComponent(script.absolutePath))
         scene.addChild(holder)
         engine.sceneManager.openScene(scene)
-        return scene to holder.getComponent<Transform>()!!
+        return scene to holder.requireComponent<Transform>()
     }
 
     @Test

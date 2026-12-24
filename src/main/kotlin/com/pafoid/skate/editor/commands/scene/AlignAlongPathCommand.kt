@@ -7,6 +7,7 @@ import com.pafoid.skate.editor.commands.scene.placement.PlacementSpace
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.utils.toDegreesF
 import org.joml.Vector3f
 import kotlin.math.atan2
@@ -27,7 +28,7 @@ class AlignAlongPathCommand private constructor(entries: List<TransformCommand.E
             val spots = PathSpread.positions(points, targets.size)
             if (spots.isEmpty()) return null
             val entries = targets.zip(spots).map { (go, spot) ->
-                val transform = go.getComponent<Transform>()!!
+                val transform = go.requireComponent<Transform>()
                 val after = TransformCommand.snapshot(transform)
                 after.translation.set(PlacementSpace.localFor(go, spot.position))
                 if (faceAlong && spot.direction.lengthSquared() > 0f) {

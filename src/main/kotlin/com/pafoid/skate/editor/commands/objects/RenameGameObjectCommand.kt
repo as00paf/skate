@@ -6,5 +6,6 @@ import com.pafoid.skate.engine.ecs.GameObjectRef
 
 class RenameGameObjectCommand private constructor(ref: GameObjectRef, newName: String, oldName: String) :
     SetValueCommand<String>(oldName, newName, { ref.get().name }, { ref.get().name = it }) {
-    constructor(gameObject: GameObject, newName: String, oldName: String) : this(GameObjectRef(gameObject), newName, oldName)
+    constructor(gameObject: GameObject, newName: String, oldName: String) :
+        this(GameObjectRef(gameObject), newName, oldName)
 }

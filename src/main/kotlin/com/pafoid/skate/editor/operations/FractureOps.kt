@@ -187,5 +187,6 @@ object FractureOps {
     private fun EditorSession.file(path: String): File =
         File(path).takeIf { it.isAbsolute } ?: File(projects.getProjectDirectory() ?: projectFile.parentFile, path)
 
-    private fun EditorSession.reference(model: File): String = projects.assetRegistry()?.register(model)?.value ?: model.path
+    private fun EditorSession.reference(model: File): String =
+        projects.assetRegistry()?.register(model)?.value ?: model.path
 }

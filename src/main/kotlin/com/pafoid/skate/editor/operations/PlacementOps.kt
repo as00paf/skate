@@ -108,7 +108,7 @@ object PlacementOps {
         ),
     ) {
         override fun parse(args: OpArgs): Align {
-            val points = points(args.json("points")!!)
+            val points = points(args.json("points") ?: throw OpFailure("'points' is required"))
             if (points.size < 2) throw OpFailure("'points' needs at least 2 points")
             return Align(args.targets(), points, args.bool("faceAlong", false))
         }

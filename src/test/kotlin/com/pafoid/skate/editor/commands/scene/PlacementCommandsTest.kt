@@ -12,7 +12,8 @@ import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.GameObjectManager
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -45,7 +46,7 @@ class PlacementCommandsTest {
             parent.addChild(it)
         }
 
-    private fun GameObject.t() = getComponent<Transform>()!!
+    private fun GameObject.t() = requireComponent<Transform>()
 
     @Test
     fun Array_MakesCopiesOneStepApart_AndUndoRemovesThem() {
@@ -172,7 +173,7 @@ class PlacementCommandsTest {
         val posts = (0 until 5).map { obj("Post $it", Vector3f(50f, 0f, 0f)) }
         val path = listOf(Vector3f(0f, 0f, 0f), Vector3f(10f, 0f, 0f), Vector3f(10f, 0f, 10f))
 
-        val command = AlignAlongPathCommand.plan(posts, path, faceAlong = true)!!
+        val command = AlignAlongPathCommand.plan(posts, path, faceAlong = true).orFail()
         command.execute()
 
         val xs = posts.map { it.t().translation }
@@ -194,7 +195,7 @@ class PlacementCommandsTest {
         val post = obj("Post", Vector3f(), parent = parent)
 
         val path = listOf(Vector3f(1f, 2f, 3f), Vector3f(9f, 2f, 3f))
-        AlignAlongPathCommand.plan(listOf(post), path, faceAlong = false)!!.execute()
+        AlignAlongPathCommand.plan(listOf(post), path, faceAlong = false).orFail().execute()
 
         assertEquals(Vector3f(1f, 2f, -97f), post.t().translation)
     }
@@ -214,7 +215,7 @@ class PlacementCommandsTest {
 
         command.execute()
 
-        val copy = command.gameObject!!
+        val copy = command.gameObject.orFail()
         assertEquals(Vector3f(1f, 0f, 4f), copy.t().translation)
         assertEquals(25f, copy.t().rotation.y, 1e-4f)
         command.undo()

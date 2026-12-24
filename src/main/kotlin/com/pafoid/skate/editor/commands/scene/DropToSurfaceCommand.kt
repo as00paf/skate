@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import org.joml.Vector3f
 import kotlin.math.abs
 
@@ -44,7 +45,7 @@ class DropToSurfaceCommand private constructor(
                 }
                 val lift = surface - extent.start
                 if (abs(lift) < REST) return@forEach
-                val transform = go.getComponent<Transform>()!!
+                val transform = go.requireComponent<Transform>()
                 val after = TransformCommand.snapshot(transform)
                 after.translation.set(PlacementSpace.localFor(go, Vector3f(pivot).add(0f, lift, 0f)))
                 entries += TransformCommand.Entry(go, transform, after)

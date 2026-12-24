@@ -280,7 +280,8 @@ internal object ScenarioBoxes {
         val what = "positions.$entity:"
         return when {
             obj.keys == setOf("at", "within") -> {
-                val at = vector(obj["at"], allowNull = false, line, "$what 'at'")!!.map { it!! }
+                val center = vector(obj["at"], allowNull = false, line, "$what 'at'")
+                val at = checkNotNull(center) { "$what 'at' is missing" }.requireNoNulls()
                 val within = within(obj.getValue("within"), line, what)
                 Expectation.Position(entity, at.zip(within) { a, r -> a - r }, at.zip(within) { a, r -> a + r }, line)
             }
@@ -314,7 +315,7 @@ internal object ScenarioBoxes {
     private fun within(element: JsonElement, line: Int, what: String): List<Float> {
         val radius = (element as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull?.toFloat()
         val radii = radius?.let { listOf(it, it, it) }
-            ?: vector(element as? JsonArray, allowNull = false, line, "$what 'within'")?.map { it!! }
+            ?: vector(element as? JsonArray, allowNull = false, line, "$what 'within'")?.requireNoNulls()
             ?: invalid(line, "$what 'within' must be a distance or [x, y, z]")
         if (radii.any { it < 0f }) invalid(line, "$what 'within' must not be negative")
         return radii

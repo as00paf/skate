@@ -28,6 +28,7 @@ import com.pafoid.skate.engine.ecs.components.ReverbZone
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.templates.FeatureShowcaseTemplate
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.ProjectCreator
@@ -280,7 +281,7 @@ class AnimationAudioScriptOpsTest {
     fun AddAudioComponent_AddsASourceAndUndoRemovesIt() {
         val go = entity("Silent")
         assertTrue(changed(AudioOps.addComponentOp, """{${target("Silent")},"sound":"Assets/Sounds/beep.ogg","bus":"ui"}"""))
-        val source = go.getComponent<AudioComponent>()!!
+        val source = go.requireComponent<AudioComponent>()
         assertEquals("Assets/Sounds/beep.ogg", source.soundFilePath)
         assertEquals(BusId.UI, source.bus)
         assertFalse(changed(AudioOps.addComponentOp, """{${target("Silent")},"sound":"Assets/Sounds/beep.ogg"}"""), "already plays it")

@@ -179,8 +179,9 @@ object ScenarioOps {
     private fun playWindowed(session: EditorSession, scenario: Scenario): ScenarioOutcome {
         val projectDir = session.projectFile.parentFile
         val out = CaptureOps.defaultOutDir(projectDir, "scenarios", scenario.name)
+        val seconds = checkNotNull(scenario.seconds) { "Windowed scenario '${scenario.name}' has no seconds" }
         val play = PlayOps.Play(
-            scene = scenario.scene, seconds = scenario.seconds!!, hidden = false, width = null, height = null,
+            scene = scenario.scene, seconds = seconds, hidden = false, width = null, height = null,
             input = scenario.input, shots = emptyList(), record = false, fps = PlayOps.MAX_RECORD_FPS, sheet = 0,
             keepFrames = false, build = null, out = out.absolutePath,
         )

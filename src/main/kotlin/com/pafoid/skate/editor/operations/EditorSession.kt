@@ -171,7 +171,8 @@ class EditorSession(
             physicsScene = scene
         }
         systems.update(systems.fixedTimeStep)
-        return systems.getSystem<PhysicsSystem>()!!.queries
+        val physics = systems.getSystem<PhysicsSystem>()
+        return checkNotNull(physics) { "The headless physics systems have no PhysicsSystem" }.queries
     }
 
     private var renderHost: RenderHost? = null

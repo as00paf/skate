@@ -253,16 +253,17 @@ object PlayOps {
     }
 
     private fun exportForPlay(session: EditorSession, projectDir: File): File {
+        val buildDir = File(projectDir, PLAY_BUILD_DIR).path
         val options = ExportOptions(
             target = hostTarget(),
             compress = false,
-            outputDir = File(projectDir, PLAY_BUILD_DIR).path,
+            outputDir = buildDir,
             launcher = GameLauncher.JAR,
             embedPack = false,
         )
         val result = ExportOps.export.run(session, ExportOps.Export(options, save = false)) as? OpResult.Ok
             ?: throw OpFailure("The export for project.play failed")
-        return File(result.data.jsonObject["outputDir"]!!.jsonPrimitive.contentOrNull ?: options.outputDir!!)
+        return File(result.data.jsonObject.getValue("outputDir").jsonPrimitive.contentOrNull ?: buildDir)
     }
 
     fun hostTarget(os: String = System.getProperty("os.name").orEmpty()): ExportTarget = when {

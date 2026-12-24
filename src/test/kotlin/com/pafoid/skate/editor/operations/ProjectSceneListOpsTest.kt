@@ -186,8 +186,8 @@ class ProjectSceneListOpsTest {
         val extra = if (args.isEmpty()) "" else ",$args"
         val outDir = out.invariantSeparatorsPath
         ok(ExportOps.export, """{"target":"PACK_ONLY","outputDir":"$outDir","onlyReferenced":false$extra}""")
-        return Json.parseToJsonElement(File(out, "manifest.json").readText()).jsonObject["entries"]!!.jsonArray
-            .map { it.jsonObject["path"]!!.jsonPrimitive.content }.filter { it.endsWith(".scene") }
+        return Json.parseToJsonElement(File(out, "manifest.json").readText()).jsonObject.getValue("entries").jsonArray
+            .map { it.jsonObject.getValue("path").jsonPrimitive.content }.filter { it.endsWith(".scene") }
     }
 
     @Test

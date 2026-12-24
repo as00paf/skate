@@ -24,7 +24,7 @@ class RerollTerrainCommand(
         }
         val store = folder?.let(::TerrainAssetStore)
         removed = store?.regionsDir?.listFiles()?.filter { it.isFile }?.associate { it.name to it.readBytes() }.orEmpty()
-        removed.keys.forEach { File(store!!.regionsDir, it).delete() }
+        if (store != null) removed.keys.forEach { File(store.regionsDir, it).delete() }
         terrain.runtime.discardEdits()
         terrain.seedOffset++
         writeDocument(store)

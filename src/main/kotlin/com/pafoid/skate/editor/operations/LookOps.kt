@@ -160,7 +160,11 @@ object LookOps {
         }
     }
 
-    data class WeatherPreset(val preset: EnvironmentPreset, val scene: String? = null, val target: EnvironmentComponent? = null)
+    data class WeatherPreset(
+        val preset: EnvironmentPreset,
+        val scene: String? = null,
+        val target: EnvironmentComponent? = null,
+    )
 
     val applyEnvironmentPreset = object : Operation<WeatherPreset>(
         "environment.applyPreset", "Sets a scene's sky colour and fog from a weather preset", OpKind.EDIT,
@@ -195,7 +199,13 @@ object LookOps {
         }
     }
 
-    data class SceneOverrides(val after: PostProcessOverrides?, val sceneName: String? = null, val scene: Scene? = null, val before: PostProcessOverrides? = null, val hasBefore: Boolean = false)
+    data class SceneOverrides(
+        val after: PostProcessOverrides?,
+        val sceneName: String? = null,
+        val scene: Scene? = null,
+        val before: PostProcessOverrides? = null,
+        val hasBefore: Boolean = false,
+    )
 
     val setScenePostProcess = object : Operation<SceneOverrides>(
         "postprocess.setScene", "A scene's post-processing overrides of the project defaults; null removes them", OpKind.EDIT,
@@ -257,7 +267,8 @@ object LookOps {
         override fun run(session: EditorSession, args: Waves): OpResult {
             val scene = args.scene ?: args.ref?.let { session.scene(it.scene) }
             val water = args.water ?: args.ref?.let { ref ->
-                session.entity(scene!!, ref.path).getComponent<WaterComponent>() ?: throw OpFailure("'${ref.path}' has no WaterComponent")
+                val owner = session.entity(checkNotNull(scene) { "No scene for '${ref.path}'" }, ref.path)
+                owner.getComponent<WaterComponent>() ?: throw OpFailure("'${ref.path}' has no WaterComponent")
             } ?: throw OpFailure("No water given")
             val before = args.before ?: WaterWaveSettings.of(water)
             val after = args.after ?: before.copy(
@@ -273,7 +284,11 @@ object LookOps {
         }
     }
 
-    data class FarPlane(val sceneName: String? = null, val scene: Scene? = null, val extraCameras: List<CameraComponent?> = emptyList())
+    data class FarPlane(
+        val sceneName: String? = null,
+        val scene: Scene? = null,
+        val extraCameras: List<CameraComponent?> = emptyList(),
+    )
 
     val raiseFarPlane = object : Operation<FarPlane>(
         "render.raiseFarPlane", "Raises the scene camera's far plane to ${DrawDistance.FAR_PLANE.toInt()} m (ocean, streamed terrain)", OpKind.EDIT,

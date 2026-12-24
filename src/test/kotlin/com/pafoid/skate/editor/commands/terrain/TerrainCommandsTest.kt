@@ -20,7 +20,7 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.TerrainStreaming
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.terrain.BiomeSource
 import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.engine.terrain.TerrainStamp
@@ -160,7 +160,7 @@ class TerrainCommandsTest {
     fun AddComponent_NamesTheTerrainSeedAfterItsObject() {
         val go = GameObject("Hills").apply { addComponent(Transform()) }
         AddComponentCommand(go, { TerrainComponent() }, LoggerService().apply { consoleSink = { _, _ -> } }).execute()
-        assertEquals("terrain/Hills", go.getComponent<TerrainComponent>()!!.seedName)
+        assertEquals("terrain/Hills", go.requireComponent<TerrainComponent>().seedName)
     }
 
     @Test

@@ -75,11 +75,10 @@ internal object ScenarioImageShots {
 
     private fun vector(f: ScenarioFiles.Fields, key: String): Vector3f? {
         val element = f.obj[key] ?: return null
-        val v = (element as? JsonArray)?.takeIf { it.size == 3 }?.map { e ->
+        val v = (element as? JsonArray)?.takeIf { it.size == 3 }?.mapNotNull { e ->
             (e as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull?.toFloat()?.takeIf { it.isFinite() }
-        }
-        if (v == null || v.any { it == null }) invalid(f.line(key), "'$key' must be [x, y, z] (the camera's position)")
-        return Vector3f(v[0]!!, v[1]!!, v[2]!!)
+        }?.takeIf { it.size == 3 } ?: invalid(f.line(key), "'$key' must be [x, y, z] (the camera's position)")
+        return Vector3f(v[0], v[1], v[2])
     }
 
     private fun invalid(line: Int, message: String): Nothing = throw ScenarioException(line, message)

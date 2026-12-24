@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.NavigationComponent
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
+import com.pafoid.skate.engine.requireComponent
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -61,7 +62,7 @@ object NavigationOps {
             val baked = owners.map { owner ->
                 when (val outcome = bakeNow(bakes, scene, owner)) {
                     is NavBakes.Outcome.Saved -> {
-                        val navigation = owner.getComponent<NavigationComponent>()!!
+                        val navigation = owner.requireComponent<NavigationComponent>()
                         JsonObject(
                             mapOf(
                                 "entity" to JsonPrimitive(pathOf(owner)),

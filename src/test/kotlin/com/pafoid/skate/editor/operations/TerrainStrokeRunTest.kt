@@ -10,12 +10,13 @@ import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.terrain.TerrainRecipe
 import com.pafoid.skate.engine.terrain.TerrainStep
 import com.pafoid.skate.templates.EmptyTemplate
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.ProjectCreator
+import com.pafoid.skate.testing.orFail
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -67,19 +68,19 @@ class TerrainStrokeRunTest {
         val snapshot = ScenePlaySnapshot.capture(scene, session.engine.serializer)
         val play = session.playEngine()
         val played = play.play(scene.name, snapshot, ScenePlayer(1f / 60f, null), 5)
-        val copyTerrain = played.copy.children.first { it.name == "Mountain" }.getComponent<TerrainComponent>()!!
-        val field = copyTerrain.runtime.heightField!!
-        val physics = play.engine.systemManager.getSystem<PhysicsSystem>()!!
+        val copyTerrain = played.copy.children.first { it.name == "Mountain" }.requireComponent<TerrainComponent>()
+        val field = copyTerrain.runtime.heightField.orFail()
+        val physics = play.engine.systemManager.getSystem<PhysicsSystem>().orFail()
         val hit = physics.queries.raycast(Vector3f(x, 500f, 0f), Vector3f(x, -500f, 0f))
         assertNotNull(hit, "the ray hits the terrain")
-        val hitY = hit!!.point.y
+        val hitY = hit.orFail().point.y
         assertEquals(field.heightAt(x, 0f), hitY, 0.5f, "the collider follows the played heights")
         return hitY
     }
 
     private fun ground(scene: Scene, x: Float) =
-        scene.children.first { it.name == "Mountain" }.getComponent<TerrainComponent>()!!
-            .runtime.heightField!!.heightAt(x, 0f)
+        scene.children.first { it.name == "Mountain" }.requireComponent<TerrainComponent>()
+            .runtime.heightField.orFail().heightAt(x, 0f)
 
     @Test
     fun Raise_IsSeenByTheRun_InTheSameSession_AndInLaterSessions() {

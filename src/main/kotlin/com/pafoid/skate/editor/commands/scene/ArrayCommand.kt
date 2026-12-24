@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.GameObjectManager
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import org.joml.Vector3f
 import kotlin.math.pow
 
@@ -63,7 +64,7 @@ class ArrayCommand(
     private fun build(): List<Placed> {
         val count = step.count.coerceIn(0, ArrayStep.MAX_COUNT)
         return originals.flatMap { original ->
-            val transform = original.getComponent<Transform>()!!
+            val transform = original.requireComponent<Transform>()
             (1..count).map { i ->
                 val made = copy(original)
                 made.name = "${original.name} ($i)"

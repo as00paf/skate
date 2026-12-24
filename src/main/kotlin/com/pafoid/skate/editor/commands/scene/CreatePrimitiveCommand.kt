@@ -54,7 +54,8 @@ class CreatePrimitiveCommand(
         fun addCollider(primitive: GameObject, type: PrimitiveType) {
             when (type) {
                 PrimitiveType.PLANE, PrimitiveType.CUBE -> primitive.addComponent(BoxCollider3D(Vector3f(1f, 1f, 1f)))
-                PrimitiveType.SPHERE -> primitive.addComponent(CapsuleCollider3D(radius = 0.7f, height = ALMOST_A_SPHERE))
+                PrimitiveType.SPHERE ->
+                    primitive.addComponent(CapsuleCollider3D(radius = 0.7f, height = ALMOST_A_SPHERE))
                 PrimitiveType.CYLINDER -> primitive.addComponent(CylinderCollider3D(radius = 1f, height = 2.85f))
             }
         }

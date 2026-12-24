@@ -74,7 +74,7 @@ class PrefabCreateTrackOpsTest {
     }
 
     private fun tracked(result: JsonObject, path: String): List<Float> =
-        result["tracked"]!!.jsonObject[path]!!.jsonArray.map { it.jsonPrimitive.float }
+        result.getValue("tracked").jsonObject.getValue(path).jsonArray.map { it.jsonPrimitive.float }
 
     @Test
     fun PrefabCreate_WritesAPrefabThatCtxSceneSpawnLoads_AndTheRunTracksTheSpawnedEntity() {
@@ -88,8 +88,8 @@ class PrefabCreateTrackOpsTest {
         } finally {
             scene.removeChild(ball)
         }
-        assertEquals("Assets/Prefabs/Snowball.prefab", created["path"]!!.jsonPrimitive.content)
-        assertEquals("Snowball", created["id"]!!.jsonPrimitive.content)
+        assertEquals("Assets/Prefabs/Snowball.prefab", created.getValue("path").jsonPrimitive.content)
+        assertEquals("Snowball", created.getValue("id").jsonPrimitive.content)
         val file = File(projectDir, "Assets/Prefabs/Snowball.prefab")
         assertTrue(file.isFile, "a .prefab, not a .prefab.scene")
         assertEquals("Snowball", PrefabStore(session.engine.serializer).load(file).id)

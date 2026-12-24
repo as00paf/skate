@@ -34,7 +34,13 @@ object PrefabOps {
         doc = "Override keys as listed by the instance's PrefabInstance overrides ([\"|Transform#0|translation\"] or {\"keys\": [...]}); omit for all",
     )
 
-    data class Spawn(val sceneName: String, val prefab: PrefabType, val position: Vector3f? = null, val material: MaterialType? = null, val scene: Scene? = null)
+    data class Spawn(
+        val sceneName: String,
+        val prefab: PrefabType,
+        val position: Vector3f? = null,
+        val material: MaterialType? = null,
+        val scene: Scene? = null,
+    )
 
     val spawn = object : Operation<Spawn>(
         "prefab.spawn", "Spawns a prefab of the built-in catalog (ledge, rail, skater, ...) into a scene", OpKind.EDIT,
@@ -78,7 +84,11 @@ object PrefabOps {
         enumValues<E>().firstOrNull { it.name.equals(name, ignoreCase = true) }
             ?: throw OpFailure("'$name' is not one of ${enumValues<E>().joinToString("|") { it.name }}")
 
-    data class Overrides(val instance: ComponentOps.Owner, val keys: List<String>? = null, val asset: PrefabAsset? = null)
+    data class Overrides(
+        val instance: ComponentOps.Owner,
+        val keys: List<String>? = null,
+        val asset: PrefabAsset? = null,
+    )
 
     private fun OpArgs.overrides(): Overrides {
         val value = json("keys")

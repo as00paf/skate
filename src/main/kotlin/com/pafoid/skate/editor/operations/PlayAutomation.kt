@@ -2,7 +2,6 @@ package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.engine.assets.serialization.double
 import com.pafoid.skate.engine.assets.serialization.string
-import com.pafoid.skate.engine.launcher.GameAutomationConfig
 import com.pafoid.skate.engine.render.capture.RunCapture
 import com.pafoid.skate.engine.utils.ProjectExporter
 import kotlinx.serialization.json.Json
@@ -109,7 +108,7 @@ object PlayCaptures {
 
     fun videoFrames(framesDir: File): List<Pair<Long, File>> =
         framesDir.listFiles { f -> f.isFile && FRAME.matches(f.name) }.orEmpty()
-            .map { FRAME.matchEntire(it.name)!!.groupValues[1].toLong() to it }
+            .mapNotNull { f -> FRAME.matchEntire(f.name)?.let { it.groupValues[1].toLong() to f } }
             .sortedBy { it.first }
 
     fun writeSequence(frames: List<Pair<Long, File>>, fps: Int, dir: File): Int {
