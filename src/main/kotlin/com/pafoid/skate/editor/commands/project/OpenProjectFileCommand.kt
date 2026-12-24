@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.commands.project
 
+import com.pafoid.skate.editor.commands.DropsRedo
 import com.pafoid.skate.editor.commands.ExecuteOnlyCommand
 import com.pafoid.skate.editor.commands.ReportsFailure
 import com.pafoid.skate.editor.systems.PreparedProject
@@ -10,7 +11,7 @@ class OpenProjectFileCommand(
     private val projectManager: ProjectManager,
     private val projectFile: File,
     private val prepared: PreparedProject? = null,
-) : ExecuteOnlyCommand, ReportsFailure {
+) : ExecuteOnlyCommand, DropsRedo, ReportsFailure {
     override val errorTitleKey = "error.open_project.title"
 
     private var executeSucceeded = false

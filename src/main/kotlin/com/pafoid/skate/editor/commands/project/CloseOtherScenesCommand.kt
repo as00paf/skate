@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.commands.project
 
+import com.pafoid.skate.editor.commands.DropsRedo
 import com.pafoid.skate.editor.commands.ExecuteOnlyCommand
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneManager
@@ -7,7 +8,7 @@ import com.pafoid.skate.engine.ecs.SceneManager
 class CloseOtherScenesCommand(
     private val scene: Scene,
     private val sceneManager: SceneManager,
-) : ExecuteOnlyCommand {
+) : ExecuteOnlyCommand, DropsRedo {
 
     private var otherScenes: List<Scene>? = null
 
