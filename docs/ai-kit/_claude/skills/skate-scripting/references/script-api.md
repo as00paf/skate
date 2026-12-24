@@ -32,7 +32,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `state` | `val state: MutableMap<String, Any?>` | Values that survive hot reloads of this script instance. |
 | `stats` | `val stats: ScriptStats` | The attributes of this entity: get, base, setBase, addModifier, removeBySource, onChanged. |
 | `time` | `val time: ScriptTime` | Frame timing. |
-| `weapons` | `val weapons: ScriptWeapons` | The weapons this entity carries: give, fire, reload, switchTo, ammo, onFired, onHit. |
+| `weapons` | `val weapons: ScriptWeapons` | The weapons this entity carries: give, fire, reload, detonate, switchTo, ammo, onFired, onHit. |
 
 ## `Map`
 
@@ -220,9 +220,16 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | Member | Signature | Description |
 |--------|-----------|-------------|
 | `distance` | `var distance: Float` | Orbit distance from the target (m); negative, NaN or infinite values are ignored. |
+| `fov` | `var fov: Float` | Vertical field of view (degrees, 1 to 170) before speedFov; one the player picked in the options widens or narrows by as much. |
+| `lookAhead` | `var lookAhead: Float` | The view turns into a corner, to where the target heads in this many seconds; 0 = off. |
+| `lookAheadMax` | `var lookAheadMax: Float` | Most degrees the view turns for lookAhead, 0 to 45. |
+| `maxTrail` | `var maxTrail: Float` | Farthest the camera falls behind a fast target, beyond distance (m); 0 = no limit. |
 | `shake` | `fun shake(amount: Float): Boolean` | Adds 0..1 shake trauma (0.2 a bump, 0.5 a crash, 1 an explosion), capped at 1; false for a non-positive amount. |
+| `speedFov` | `var speedFov: Float` | Degrees the view widens by when the target moves at speedFovAt; 0 = off. |
+| `speedFovAt` | `var speedFovAt: Float` | Target speed (m/s) at which the whole speedFov is reached. |
 | `target` | `var target: ScriptEntity?` | Entity it follows (by name; give it a unique one), or null; setting it eases over to the new target. |
 | `trauma` | `val trauma: Float` | Shake left to play, 0 to 1; decays over time. |
+| `yawOffset` | `var yawOffset: Float` | Degrees the camera is turned round its target, + to the right: 180 looks back, 0 is its usual place. |
 
 ## `ScriptGame`
 
@@ -740,6 +747,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 |--------|-----------|-------------|
 | `active` | `val active: String` | The id of the weapon in hand; empty when none. |
 | `ammo` | `fun ammo(weapon: String): ScriptWeaponAmmo` | The ammo of a weapon, or of the one in hand when empty. |
+| `detonate` | `fun detonate(): Unit` | Sets off, on the next update, every remote charge (C4) this entity has out, whatever weapon is in hand. |
 | `fire` | `fun fire(hold: Boolean): Unit` | Shoots on the next update as a trigger press; hold keeps it held for an automatic weapon. |
 | `give` | `fun give(weapon: String, ammo: Int): Boolean` | Adds a weapon and rounds of its ammo item to the inventory; false when nothing was given. |
 | `has` | `fun has(weapon: String): Boolean` | Whether the weapon is carried. |

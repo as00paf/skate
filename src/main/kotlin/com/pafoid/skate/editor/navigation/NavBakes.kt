@@ -17,7 +17,6 @@ import java.io.File
 import java.lang.reflect.Field
 import java.util.IdentityHashMap
 
-/** The editor's navigation bakes: the Navigation inspector's Bake button starts one with [start]; the editor calls */
 class NavBakes(
     private val queries: () -> ScenePhysicsQueries?,
     private val paths: () -> AssetPaths?,
@@ -40,7 +39,6 @@ class NavBakes(
 
     val running: Boolean get() = jobs.isNotEmpty()
 
-    /** Starts baking [owner]'s Navigation of [scene] (main thread); false while it bakes, in Play or without physics. */
     fun start(scene: Scene, owner: GameObject): Boolean {
         val navigation = owner.getComponent<NavigationComponent>() ?: return false
         if (scene.isRunning || jobs.containsKey(navigation)) return false
@@ -55,7 +53,6 @@ class NavBakes(
         jobs[navigation]?.cancel()
     }
 
-    /** Serves the running bakes for at most [budgetNanos] in all, and finishes those that are done (main thread). */
     fun update(current: Scene?, budgetNanos: Long = FRAME_BUDGET_NANOS) {
         if (jobs.isEmpty()) return
         jobs.values.forEach { job -> if (job.scene !== current || job.scene.isRunning) job.cancel() }
@@ -64,7 +61,7 @@ class NavBakes(
             val share = budgetNanos / live.size
             live.forEach { it.serve(share) }
         }
-        // One read of each worker's flag: a bake ending between two reads must not be dropped unfinished.
+        // Read once: a bake ending between two reads would be dropped unfinished
         val done = jobs.values.filter { it.finished }
         done.forEach { job ->
             finish(job)
@@ -75,10 +72,11 @@ class NavBakes(
     private fun finish(job: NavBakeJob) {
         val navigation = job.navigation
         val grid = job.grid
+        val failure = job.failure
         outcomes[navigation] = when {
-            job.failure != null -> {
-                report("Navigation bake of '${job.owner.name}' failed", job.failure)
-                Outcome.Failed(job.failure?.message ?: job.failure!!.javaClass.simpleName)
+            failure != null -> {
+                report("Navigation bake of '${job.owner.name}' failed", failure)
+                Outcome.Failed(failure.message ?: failure.javaClass.simpleName)
             }
             grid == null || job.cancelled -> Outcome.Cancelled
             else -> save(job, grid)
@@ -122,14 +120,8 @@ class NavBakes(
 
         val NAV_DATA: Field = NavigationComponent::class.java.getDeclaredField("navData")
 
-        /** Main-thread time given to the bakes' queries per frame (ns). */
         const val FRAME_BUDGET_NANOS = 6_000_000L
 
-        /**
-         * Where a bake is saved: [existing] (the `.nav` the component names) when it is a project `.nav`; else
-         * `Scenes/<scene>.nav`, unless another Navigation of the scene ([taken] GUIDs) uses that file, then
-         * `Scenes/<scene>_<object>.nav` (numbered when needed).
-         */
         fun target(root: File, sceneName: String, ownerName: String, existing: File?, taken: Set<String>): File {
             if (existing != null && existing.extension == NavFormat.EXTENSION && existing.absoluteFile.startsWith(root.absoluteFile)) return existing
             val dir = ProjectLayout.scenesDir(root)

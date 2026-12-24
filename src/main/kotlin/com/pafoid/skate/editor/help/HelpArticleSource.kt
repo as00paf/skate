@@ -9,7 +9,6 @@ import java.nio.charset.CodingErrorAction
 interface HelpArticleSource {
     fun topics(locale: String): Set<String>
 
-    /** The article's Markdown, or null when [topic] has no file in [locale] (or it is not UTF-8). */
     fun read(locale: String, topic: String): String?
 
     class Directory(private val root: File) : HelpArticleSource {

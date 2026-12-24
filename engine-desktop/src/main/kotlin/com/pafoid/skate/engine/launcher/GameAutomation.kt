@@ -226,7 +226,6 @@ class GameAutomation(
         }
     }
 
-    /** Once per run: the timeline's actions still undefined at its end. */
     private fun warnUnknownActions() {
         if (namesWarned || namesDefined || unknownActions.isEmpty()) return
         namesWarned = true
@@ -234,7 +233,6 @@ class GameAutomation(
         logger.logGame(message, LoggerService.LogLevel.WARN)
     }
 
-    /** The tracked positions at [seconds] after the first frame; a failure to write them is logged, never fatal. */
     private fun writeTracked(seconds: Double, positionOf: (String) -> Vector3f?) {
         val file = config.trackFile ?: return
         if (config.track.isEmpty()) return
@@ -270,11 +268,9 @@ class GameAutomation(
         frameTimes = null
     }
 
-    /** Entries [logger] holds that are not in the file yet, in order. */
     private fun drainLogs() {
         val out = log ?: return
         val entries = logger.logs.toList()
-        // Entries the logger dropped (its cap, clearLogs) can leave the set: keep it to what the logger still holds.
         written.retainAll(Collections.newSetFromMap<LoggerService.LogEntry>(IdentityHashMap()).apply { addAll(entries) })
         var any = false
         for (e in entries) {

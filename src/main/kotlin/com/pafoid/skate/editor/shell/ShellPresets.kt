@@ -6,7 +6,6 @@ object ShellPresets {
 
     private fun gradlew(windows: Boolean) = if (windows) "gradlew.bat" else "./gradlew"
 
-    /** Gradle's `--args` value with the project path single-quoted (Gradle splits it like a shell). */
     private fun cli(windows: Boolean, args: String) = "${gradlew(windows)} -q :tools:cli:run --args=\"$args\""
 
     private fun quoted(path: String) = "'" + path.replace("'", "\\'") + "'"

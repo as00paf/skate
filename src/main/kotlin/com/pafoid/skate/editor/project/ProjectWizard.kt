@@ -1,7 +1,6 @@
 package com.pafoid.skate.editor.project
 
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
-import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.render.rhi.GraphicsBackend
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.ProjectTemplate
@@ -17,21 +16,18 @@ class ProjectWizard {
     var projectPath: String = ""
         private set
 
-    /** Backend of the new project's exported games; the editor always uses OpenGL. */
     var graphicsBackend: GraphicsBackend = GraphicsBackend.DEFAULT
 
     var copyEngineDefaults: Boolean = true
 
     var templateId: String = TemplateRegistry.DEFAULT_ID
 
-    /** Frame cap of the exported game: 0 is uncapped, else [Project.MIN_TARGET_FPS]..[Project.MAX_TARGET_FPS]. */
     var targetFps: Int = 0
 
     var physicsBackend: PhysicsBackend = PhysicsBackend.BULLET
 
     var splashImage: File? = null
 
-    /** On by default (docs/design/CLI-5.md): the AI kit costs nothing to a user who does not use coding agents. */
     var includeAiFiles: Boolean = true
 
     var versionControl: Boolean = false
@@ -58,10 +54,6 @@ class ProjectWizard {
 
     val nameIsSuggestion: Boolean get() = projectName.isEmpty() || projectName == suggested
 
-    /**
-     * The name to put in the field for the chosen template and location, or null to leave the field alone (the user
-     * typed their own name, or the suggestion is unchanged).
-     */
     fun recheckSuggestion() {
         suggestedFor = null
     }
@@ -86,11 +78,9 @@ class ProjectWizard {
             NewProjectSettings.isValidTargetFps(targetFps) && NewProjectSettings.isValidSplash(splashImage)
     }
 
-    /** `<name>.skateproject` already exists in the target folder: creation is blocked. */
     fun projectFileExists(): Boolean =
         isProjectNameValid() && File(getProjectDirectory(), "$projectName.skateproject").exists()
 
-    /** The target folder exists and holds other files: only a warning. */
     fun isTargetFolderNonEmpty(): Boolean =
         isProjectNameValid() && !projectFileExists() && getProjectDirectory().list()?.isNotEmpty() == true
 
@@ -130,7 +120,6 @@ class ProjectWizard {
     }
 
     companion object {
-        /** Each template's suggested project name, a folder name (so not translated). */
         fun defaultName(templateId: String): String = TemplateRegistry.sampleNames[templateId] ?: when (templateId) {
             SkateGameTemplate.ID -> "SkateGame"
             else -> "MyGame"

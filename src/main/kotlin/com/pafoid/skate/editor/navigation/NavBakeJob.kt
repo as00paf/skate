@@ -40,7 +40,6 @@ class NavBakeJob internal constructor(
     var failure: Throwable? = null
         private set
 
-    /** Duration of the worker's bake (ms). */
     @Volatile
     var millis: Float = 0f
         private set
@@ -59,7 +58,6 @@ class NavBakeJob internal constructor(
             try {
                 grid = NavBaker.bake(settings, bridge, { it != null && it in statics }, sourceHash)
             } catch (_: CancellationException) {
-                // cancelled: no grid
             } catch (e: Throwable) {
                 failure = e
             } finally {
@@ -74,16 +72,10 @@ class NavBakeJob internal constructor(
     fun cancel() = bridge.cancel()
 
     companion object {
-        /** Progress shown while the worker still runs (the erosion pass comes after the last column). */
         private const val MAX_RUNNING_PROGRESS = 0.99f
 
-        /** A worker thread per bake (daemon: it never keeps the editor open). */
         val THREAD: (Runnable) -> Unit = { Thread(it, "nav-bake").apply { isDaemon = true }.start() }
 
-        /**
-         * Starts baking [owner]'s navigation in [scene] through [queries]; reads the scene now, on the calling (main)
-         * thread.
-         */
         fun start(scene: Scene, owner: GameObject, queries: ScenePhysicsQueries, launch: (Runnable) -> Unit = THREAD): NavBakeJob? {
             val navigation = owner.getComponent<NavigationComponent>() ?: return null
             val center = owner.getComponent<Transform>()?.worldMatrix?.getTranslation(Vector3f()) ?: Vector3f()
@@ -92,7 +84,6 @@ class NavBakeJob internal constructor(
             return NavBakeJob(scene, owner, navigation, settings, hash, staticObjects(scene), queries, launch)
         }
 
-        /** Every object of [root] that is part of the static level, by identity (read on the main thread). */
         internal fun staticObjects(root: GameObject): Set<GameObject> {
             val found = Collections.newSetFromMap(IdentityHashMap<GameObject, Boolean>())
             fun walk(go: GameObject) {

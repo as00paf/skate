@@ -7,6 +7,7 @@ import com.pafoid.skate.editor.assetstore.convert.BlenderUsdConverter
 import com.pafoid.skate.editor.assetstore.convert.ConversionResult
 import com.pafoid.skate.editor.assetstore.convert.UsdConverter
 import com.pafoid.skate.editor.assetstore.providers.simready.SimReadyProvider
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -125,7 +126,8 @@ class SimReadyProviderTest {
         val staging = File(tmp, "staging")
         val staged = listOf(SimReadyProvider.ROOT_USDS, rootUsd, "simready_usd/payloads/base.usda")
         staged.forEach { File(staging, it).apply { parentFile.mkdirs(); writeText("x") } }
-        File(staging, SimReadyProvider.ROOT_USDS).writeText(javaClass.getResource("/assetstore/simready/root_usds_$PACKAGE.json")!!.readText())
+        val rootUsds = javaClass.getResource("/assetstore/simready/root_usds_$PACKAGE.json").orFail()
+        File(staging, SimReadyProvider.ROOT_USDS).writeText(rootUsds.readText())
 
         val prepared = p.prepare(details, details.variants.single(), staging, staged, CancelToken())
 
@@ -170,9 +172,9 @@ class SimReadyProviderTest {
 
         val error = assertThrows<IOException> { p.prepare(details, details.variants.single(), staging, listOf(rootUsd), CancelToken()) }
 
-        assertTrue(error.message!!.startsWith("Blender exited with code 1"))
-        assertTrue(error.message!!.endsWith("line 6\nline 7\nline 8\nline 9\nline 10"), error.message)
-        assertFalse("line 5" in error.message!!)
+        assertTrue(error.message.orFail().startsWith("Blender exited with code 1"))
+        assertTrue(error.message.orFail().endsWith("line 6\nline 7\nline 8\nline 9\nline 10"), error.message)
+        assertFalse("line 5" in error.message.orFail())
     }
 
     @Test

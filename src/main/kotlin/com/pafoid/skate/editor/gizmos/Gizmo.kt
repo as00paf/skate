@@ -37,7 +37,6 @@ open class Gizmo(
     }
 
     companion object {
-        /** The objects whose transform changed since [snapshots], with their old and current transform. */
         fun changedEntries(snapshots: List<Pair<GameObject, Transform>>): List<TransformCommand.Entry> =
             snapshots.mapNotNull { (go, old) ->
                 val current = go.getComponent<Transform>() ?: return@mapNotNull null

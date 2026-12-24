@@ -2,7 +2,6 @@ package com.pafoid.skate.editor.assetimport.blender
 
 import java.io.File
 
-/** How one queued import ended (main thread). */
 sealed interface BlenderImportOutcome {
     val blend: File
 
@@ -15,7 +14,6 @@ sealed interface BlenderImportOutcome {
     data class Failed(override val blend: File, val reason: String, val log: String = "") : BlenderImportOutcome
 }
 
-/** Runs `.blend` imports: [convert] on an IO worker, [apply] on the main thread. */
 class BlenderImportQueue(
     private val io: (() -> Unit) -> Unit,
     private val main: (() -> Unit) -> Unit,
@@ -113,7 +111,6 @@ class BlendWatch {
     }
 
     companion object {
-        /** `.blend` files under [root] (hidden folders and Blender's side files skipped). Blocking: IO worker. */
         fun scan(root: File): Map<File, Stamp> {
             if (!root.isDirectory) return emptyMap()
             return root.walkTopDown()

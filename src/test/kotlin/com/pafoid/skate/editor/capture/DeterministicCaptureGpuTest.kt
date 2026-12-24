@@ -7,6 +7,7 @@ import com.pafoid.skate.editor.operations.ProjectLifecycleOps
 import com.pafoid.skate.editor.operations.emptyHeadlessEditorSession
 import com.pafoid.skate.templates.FeatureShowcaseTemplate
 import com.pafoid.skate.testing.GpuTest
+import com.pafoid.skate.testing.orFail
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -20,13 +21,6 @@ import javax.imageio.ImageIO
 import kotlin.io.path.createTempDirectory
 import kotlin.math.abs
 
-/**
- * `scene.capture` on the real render host, three times over the same Feature Showcase views, gives the same
- * pixels (within 1 LSB per channel). The particles view has unseeded emitters (seed 0, which used to draw from
- * `Random.Default`); the nature view has foliage LODs (wall-clock cross-fades) and wind. The particle region must
- * also change between frame 0 and the later shots, so the comparison covers particles that are actually drawn.
- * Images stay in `build/ren114`.
- */
 @GpuTest
 class DeterministicCaptureGpuTest {
     private val keep = File("build/ren114").apply { mkdirs() }
@@ -58,7 +52,6 @@ class DeterministicCaptureGpuTest {
         }
     }
 
-    /** Every later run against the first, shot by shot: at most 1 LSB per channel. */
     private fun differences(view: View, runs: List<List<BufferedImage>>): List<String> =
         SHOTS.indices.flatMap { shot ->
             (1 until RUNS).mapNotNull { run ->
@@ -69,7 +62,6 @@ class DeterministicCaptureGpuTest {
             }
         }
 
-    /** Only the fire and smoke emitters change [EMITTER_BOX] (static ground and walls otherwise). */
     private fun particlesDrawn(shots: List<BufferedImage>): List<String> {
         val (_, moved) = compare(shots.first(), shots.last(), EMITTER_BOX)
         println("ren114 particles: frame 0 vs ${SHOTS.last()}: $moved px changed around the fire and smoke")
@@ -92,14 +84,13 @@ class DeterministicCaptureGpuTest {
         assertTrue(result is OpResult.Ok, "$result")
         val data = (result as OpResult.Ok).data.jsonObject
         val projectDir = session.projectFile.parentFile
-        return data["shots"]!!.jsonArray.mapIndexed { i, s ->
-            val file = File(projectDir, s.jsonObject["path"]!!.jsonPrimitive.content)
+        return data["shots"].orFail().jsonArray.mapIndexed { i, s ->
+            val file = File(projectDir, s.jsonObject["path"].orFail().jsonPrimitive.content)
             file.copyTo(File(keep, "${view.name}-run$run-f${SHOTS[i]}.png"), overwrite = true)
             ImageIO.read(file)
         }
     }
 
-    /** Largest channel difference and how many pixels differ at all. */
     private fun compare(
         a: BufferedImage,
         b: BufferedImage,
@@ -127,10 +118,8 @@ class DeterministicCaptureGpuTest {
         const val H = 270
         val SHOTS = listOf(0, 45, 90)
 
-        /** x0, y0, x1, y1 (top-left origin) around the fire and smoke in the particles view. */
         val EMITTER_BOX = intArrayOf(135, 125, 235, 170)
 
-        /** Free cameras south of the showcase areas (particles at x 22 z -12, nature at x -15 z -27), looking north. */
         val VIEWS = listOf(
             View("particles", 22f, 2.5f, -3f, 8f),
             View("nature", -15f, 3f, -17f, 12f),

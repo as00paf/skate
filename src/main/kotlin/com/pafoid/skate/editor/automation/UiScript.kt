@@ -8,23 +8,19 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.floatOrNull
 import kotlinx.serialization.json.intOrNull
 
-/** One step of a [UiScript]; [line] is its line in the file, for messages. */
 sealed class UiStep {
     abstract val line: Int
 
-    /** Frames to wait for the step's item to show before the step fails. */
     abstract val timeout: Int
 
     enum class Button { LEFT, RIGHT }
 
-    /** A point inside an item's rect, as fractions of its width and height (the centre is 0.5, 0.5). */
     data class Point(val x: Float, val y: Float) {
         companion object {
             val CENTER = Point(0.5f, 0.5f)
         }
     }
 
-    /** A click on the item, or on [at] inside it (a point of the viewport image), with [mods] held. */
     data class Click(
         val path: UiPath,
         val button: Button,
@@ -42,7 +38,6 @@ sealed class UiStep {
         val at: Point = Point.CENTER,
     ) : UiStep()
 
-    /** Brings the dock tab of the window [window] (its key, `window.console`) to the front. */
     data class Tab(val window: String, override val line: Int) : UiStep() {
         override val timeout: Int get() = 0
     }
@@ -68,7 +63,6 @@ sealed class UiStep {
         override val timeout: Int get() = 0
     }
 
-    /** Waits [frames] frames, [seconds] seconds or until [path] shows (at most [timeout] frames). */
     data class Wait(
         val frames: Int?,
         val seconds: Float?,
@@ -77,7 +71,6 @@ sealed class UiStep {
         override val line: Int,
     ) : UiStep()
 
-    /** The item shows (or, with [visible] false, does not) and its value or text contains [text]. */
     data class Expect(
         val path: UiPath,
         val text: String?,
@@ -86,12 +79,10 @@ sealed class UiStep {
         override val line: Int,
     ) : UiStep()
 
-    /** Writes [text] to the Console's Editor tab, as an error when [error], to show how the editor reports it. */
     data class Log(val text: String, val error: Boolean, override val line: Int) : UiStep() {
         override val timeout: Int get() = 0
     }
 
-    /** How the step reads in the log: `click popup/30 FPS`. */
     fun describe(): String = when (this) {
         is Click -> "click $path"
         is Hover -> "hover $path"
@@ -105,18 +96,8 @@ sealed class UiStep {
     }
 }
 
-/** A script that cannot be read; [message] names the line at fault. */
 class UiScriptException(message: String, cause: Throwable? = null) : IllegalArgumentException(message, cause)
 
-/**
- * A UI automation script: JSONL, one step object per line, in the style of input timelines and scenario files
- * (`op` and `path` fields). Blank lines and lines starting with `//` are skipped; an unknown op or key is an error.
- * ```
- * {"op":"click","path":"menu/menu.settings/project_settings"}
- * {"op":"type","path":"window.project_settings/settings.project.metadata/Name","text":"Demo"}
- * {"op":"expect","path":"window.project_settings/lbl.export.target_fps","text":"30 FPS"}
- * ```
- */
 data class UiScript(val steps: List<UiStep>) {
     companion object {
         const val DEFAULT_TIMEOUT = 120
@@ -164,7 +145,6 @@ data class UiScript(val steps: List<UiStep>) {
     }
 }
 
-/** The fields of one step's JSON object, read with errors that name the line. */
 private class Fields(private val obj: JsonObject, val line: Int) {
     val keys: Set<String> get() = obj.keys
     val timeout: Int by lazy { int("timeout", 1) ?: UiScript.DEFAULT_TIMEOUT }
@@ -196,7 +176,6 @@ private class Fields(private val obj: JsonObject, val line: Int) {
     fun path(): UiPath = optionalPath() ?: fail("missing 'path'")
 }
 
-/** Builds each op's [UiStep] from its [Fields]. */
 private object StepBuilder {
     fun build(op: String, f: Fields): UiStep = when (op) {
         "click" -> UiStep.Click(f.path(), button(f), f.bool("double") ?: false, f.timeout, f.line, point(f), mods(f))

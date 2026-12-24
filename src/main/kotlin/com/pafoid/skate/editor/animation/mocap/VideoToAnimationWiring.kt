@@ -19,7 +19,6 @@ data class AnimationClipCreated(val path: String) : Event("animation.clip_create
 object VideoToAnimationWiring {
     fun create(engine: Engine, editor: Editor, projectManager: ProjectManager): VideoToAnimationController {
         val settings = editor.settingsManager
-        // The downloaded pose model is per user, shared by all projects.
         val models = PoseModelStore({ File(EditorPaths.dir, "mocap") })
         val backend = MediaPipeBackend(MocapProcessRunner(), { settings.editorSettings.mocap }, models)
         return VideoToAnimationController(
@@ -29,7 +28,6 @@ object VideoToAnimationWiring {
             targetSkeleton = { rig -> skeletonFor(engine, rig) },
             loadAnimationFile = { file ->
                 val animation = AnimationLoader().loadAnimations(file.absolutePath).first()
-                // Files with a skinned mesh carry their rig; animation-only files fall back to name matching.
                 val skeleton = runCatching { engine.assetsManager.loadModel(file.absolutePath).skeleton }.getOrNull()
                 animation to skeleton
             },

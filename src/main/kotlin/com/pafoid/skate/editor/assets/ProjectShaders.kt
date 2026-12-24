@@ -8,7 +8,6 @@ import com.pafoid.skate.engine.render.shader.ShaderTemplates
 import java.io.File
 
 object ProjectShaders {
-    /** Caches the option list while one Shader combo is open (scanning `Assets/` once per opening, not every frame). */
     class OptionsCache(private val scan: (File?, String?) -> List<String> = ::options) {
         private var openKey: Any? = null
         private var cached: List<String> = emptyList()
@@ -47,10 +46,6 @@ object ProjectShaders {
             .toList()
     }
 
-    /**
-     * The Shader field's choices: the engine material shaders, then the project's shaders, plus [current] when it is
-     * set and not among them (so an unusual reference still shows as selected).
-     */
     fun options(projectRoot: File?, current: String?): List<String> {
         val list = ENGINE_MATERIAL_SHADERS + projectShaders(projectRoot)
         return if (current != null && current !in list) list + current else list
@@ -71,10 +66,6 @@ object ProjectShaders {
         }
     }
 
-    /**
-     * New Shader: asks for the template at [newShaderFile] (an undoable create), then reveals the file in the Project
-     * window so the user sees where it went.
-     */
     fun requestNewShader(projectRoot: File): File? {
         val file = newShaderFile(projectRoot)
         EditorViews.project.createFile(file.absolutePath, false, ShaderTemplates.PBR_MATERIAL)

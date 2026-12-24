@@ -10,10 +10,6 @@ import java.awt.image.BufferedImage
 import java.io.File
 import java.time.Instant
 
-/**
- * The map back end for the city dialog in one place: the tile source from [EditorSettings] (OpenFreeMap or the user's
- * raster template), the cached [TileClient], and [image] (fetch + decode + rasterise, on a worker).
- */
 class OsmMapServices(
     private val settings: () -> EditorSettings,
     val http: OsmHttp = JdkOsmHttp(),
@@ -33,7 +29,6 @@ class OsmMapServices(
         settings().let { MapSettings.rasterSource(it.osmTileUrl, it.osmTileAttribution) }
             ?: vector ?: tileJson.resolve(cancel).also { vector = it }
 
-    /** The attribution the map must show, bottom-right, always. */
     fun attribution(): String = settings().let { MapSettings.rasterSource(it.osmTileUrl, it.osmTileAttribution)?.attribution }
         ?: TileSource.OPENFREEMAP_ATTRIBUTION
 

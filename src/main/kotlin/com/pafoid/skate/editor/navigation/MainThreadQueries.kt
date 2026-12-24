@@ -13,7 +13,6 @@ import java.util.concurrent.ExecutionException
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.atomic.AtomicInteger
 
-/** Physics queries for a worker thread that are run on the main thread. */
 class MainThreadQueries(private val target: ScenePhysicsQueries) : ScenePhysicsQueries {
 
     private class Request(val run: () -> Any?) {
@@ -30,10 +29,6 @@ class MainThreadQueries(private val target: ScenePhysicsQueries) : ScenePhysicsQ
 
     val raycastAllCount: Int get() = rays.get()
 
-    /**
-     * Runs the waiting queries on the calling (main) thread for at most [budgetNanos]; stops early once no query has
-     * come in for [idleNanos] (the worker is busy with something else).
-     */
     fun serve(budgetNanos: Long, idleNanos: Long = DEFAULT_IDLE_NANOS): Int {
         val end = System.nanoTime() + budgetNanos
         var served = 0
@@ -59,11 +54,11 @@ class MainThreadQueries(private val target: ScenePhysicsQueries) : ScenePhysicsQ
         while (true) queue.poll()?.result?.completeExceptionally(CancellationException()) ?: break
     }
 
-    /** The next request, spinning until [deadline]: a timed wait can sleep a whole timer tick on Windows. */
     private fun next(deadline: Long): Request? {
         while (true) {
             queue.poll()?.let { return it }
             if (System.nanoTime() >= deadline) return null
+            // A timed wait can sleep a whole timer tick on Windows
             Thread.onSpinWait()
         }
     }
@@ -106,7 +101,6 @@ class MainThreadQueries(private val target: ScenePhysicsQueries) : ScenePhysicsQ
     }
 
     companion object {
-        /** How long [serve] waits for the worker's next query before giving the frame back (ns). */
         const val DEFAULT_IDLE_NANOS = 300_000L
     }
 }

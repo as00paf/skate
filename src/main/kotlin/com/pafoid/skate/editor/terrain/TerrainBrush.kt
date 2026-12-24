@@ -16,19 +16,13 @@ enum class TerrainTool(val sculpt: Boolean) {
     NONE(false), RAISE(true), LOWER(true), SMOOTH(true), FLATTEN(true), NOISE(true), RAMP(true), PAINT_BIOME(false), STAMP(false);
 }
 
-/**
- * Editor-side terrain tool settings, shared by the inspector (which sets them) and `TerrainBrushTool` (which uses them
- * on the inspected [terrain]).
- */
 class TerrainToolState {
     var tool: TerrainTool = TerrainTool.NONE
     var terrain: TerrainComponent? = null
     var radius: Float = 5f
         set(value) { field = value.coerceIn(MIN_RADIUS, MAX_RADIUS) }
-    /** Raise/Lower: metres per second at the centre. Smooth/Flatten: blend rate per second (1 = most of the way). */
     var strength: Float = 2f
         set(value) { field = value.coerceIn(MIN_STRENGTH, MAX_STRENGTH) }
-    /** Noise brush: size in metres of the bumps it adds. */
     var noiseScale: Float = 8f
         set(value) { field = value.coerceIn(MIN_NOISE_SCALE, MAX_NOISE_SCALE) }
     var biome: Int = 0
@@ -52,10 +46,6 @@ class TerrainToolState {
     }
 }
 
-/**
- * The heights and painted biome ids of the chunks a stroke touched, captured on first touch, so the stroke can be
- * undone as one command.
- */
 class TerrainEditRecorder {
     class Snapshot(val heights: FloatArray, val painted: ByteArray?)
 
@@ -67,26 +57,19 @@ class TerrainEditRecorder {
 
     val isEmpty: Boolean get() = before.isEmpty()
 
-    /** The touched chunks' current state, in [before]'s order. Chunks no longer resident are left out. */
     fun after(runtime: TerrainRuntime): Map<Pair<Int, Int>, Snapshot> = before.keys.mapNotNull { key ->
         runtime.chunk(key.first, key.second)?.let { key to Snapshot(it.heights.copyOf(), it.paintedBiomeIds?.copyOf()) }
     }.toMap()
 }
 
-/** Coordinates are terrain-local (relative to the terrain's Transform). */
 object TerrainBrush {
 
-    /** Smooth brush weight at distance [d] from the centre: 1 at the centre, 0 at [radius] (`(1 − d²/r²)²`). */
     fun falloff(d: Float, radius: Float): Float {
         if (radius <= 0f || d >= radius) return 0f
         val t = 1f - (d * d) / (radius * radius)
         return t * t
     }
 
-    /**
-     * First point where the ray ([origin], [dir], terrain-local) meets the ground of [field] inside [layout], or null:
-     * marched in steps of the sample spacing up to [maxDistance], then refined by bisection.
-     */
     fun raycast(field: HeightField, layout: TerrainLayout, origin: Vector3f, dir: Vector3f, maxDistance: Float = 4000f, out: Vector3f = Vector3f()): Vector3f? {
         val len = dir.length()
         if (len < 1e-6f) return null
@@ -119,7 +102,6 @@ object TerrainBrush {
 
     private fun lastSample(layout: TerrainLayout) = layout.chunksPerSide * layout.chunkQuads
 
-    /** Height of global sample ([gx], [gz]) from the chunk that owns it, or null when that chunk is not resident. */
     fun heightAt(runtime: TerrainRuntime, gx: Int, gz: Int): Float? {
         val layout = runtime.layout ?: return null
         val q = layout.chunkQuads
@@ -166,10 +148,6 @@ object TerrainBrush {
         return out
     }
 
-    /**
-     * Global samples within [radius] of the segment ([ax], [az]) → ([bx], [bz]), as (gx, gz, weight, t): t is the
-     * sample's position along the segment (0 at a, 1 at b).
-     */
     fun segmentSamples(layout: TerrainLayout, ax: Float, az: Float, bx: Float, bz: Float, radius: Float): List<RampSample> {
         val s = layout.spacing
         val half = layout.half
@@ -194,10 +172,6 @@ object TerrainBrush {
 
     data class RampSample(val gx: Int, val gz: Int, val weight: Float, val t: Float)
 
-    /**
-     * Smooth value noise in [-1, 1] at ([x], [z]) with features about [scale] metres across: three octaves, each half
-     * the size and half the amplitude of the last.
-     */
     fun noise(x: Float, z: Float, scale: Float): Float {
         var sum = 0f; var amp = 1f; var norm = 0f
         var f = 1f / max(scale, 1e-3f)
@@ -227,10 +201,6 @@ object TerrainBrush {
         return (h and 0xFFFF) / 32767.5f - 1f
     }
 
-    /**
-     * One frame of a sculpt [tool] at ([x], [z]) over [dt] seconds: computes every new height from the heights before
-     * this frame, then writes each to all chunk copies (recording first touches in [recorder]).
-     */
     fun sculpt(
         runtime: TerrainRuntime, tool: TerrainTool, x: Float, z: Float, radius: Float, strength: Float, dt: Float,
         flattenTo: Float, recorder: TerrainEditRecorder,
@@ -283,7 +253,6 @@ object TerrainBrush {
         return writes.size
     }
 
-    /** Paints [biome] on the own samples within [radius] of ([x], [z]) (hard edge: the splat blend softens borders). */
     fun paint(runtime: TerrainRuntime, x: Float, z: Float, radius: Float, biome: Int, recorder: TerrainEditRecorder): Int {
         val layout = runtime.layout ?: return 0
         val id = biome.coerceIn(0, 255).toByte()
@@ -319,7 +288,6 @@ object TerrainBrush {
             written++
         }
         if (written > 0) {
-            // Pinned until the command saves the asset
             TerrainPins.pin(runtime, state.keys)
             runtime.markEdited()
         }

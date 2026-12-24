@@ -13,13 +13,11 @@ import com.pafoid.skate.engine.ui.UiEditing
 import com.pafoid.skate.engine.ui.UiRenderSystem
 import kotlin.reflect.KClass
 
-/** The canvases the edit view draws this frame, with the elements drawn at [GameUiViewPlanner.DIM_OPACITY]. */
 class GameUiViewPlan(val canvases: List<GameObject>, val dimmed: List<UIElementComponent>)
 
 object GameUiViewPlanner {
     const val DIM_OPACITY = 0.3f
 
-    /** Null when the game UI draws exactly as in the game: in Play, or [GameUiView.ALL] with nothing to dim. */
     fun plan(view: GameUiView, playing: Boolean, selected: GameObject?, canvases: List<GameObject>): GameUiViewPlan? {
         if (playing) return null
         val canvasGo = selected?.let(UiEditing::canvasOf)
@@ -35,10 +33,6 @@ object GameUiViewPlanner {
         }
     }
 
-    /**
-     * The elements of [canvasGo] that neither contain [selected] nor are inside it. Only the topmost of each dimmed
-     * branch is listed: opacity multiplies down the tree, so its children dim with it.
-     */
     fun dimmedElements(selected: GameObject, canvasGo: GameObject): List<UIElementComponent> {
         val out = ArrayList<UIElementComponent>()
         var lit = selected
@@ -55,7 +49,6 @@ object GameUiViewPlanner {
         return out
     }
 
-    /** The dimmed opacities live only for this call: the saved values are put back even when drawing throws. */
     fun draw(plan: GameUiViewPlan, list: UiDrawList, draw: (UiDrawList, List<GameObject>) -> Unit) {
         if (plan.canvases.isEmpty()) return
         val saved = FloatArray(plan.dimmed.size) { plan.dimmed[it].opacity }
@@ -68,10 +61,6 @@ object GameUiViewPlanner {
     }
 }
 
-/**
- * The viewport's Game UI view in edit mode. Runs just before the engine's [UiRenderSystem]: when the view differs from
- * the game's, it turns that system off for the frame and draws the planned canvases through it instead.
- */
 class GameUiViewSystem(
     private val view: () -> GameUiView,
     private val playing: () -> Boolean,
@@ -85,7 +74,6 @@ class GameUiViewSystem(
 
     private val canvases = query(UICanvasComponent::class)
 
-    /** The renderer this system turned off; one turned off by anything else (its error handler) stays off. */
     private var turnedOff: UiRenderSystem? = null
 
     override fun render(alpha: Float) {
@@ -98,7 +86,6 @@ class GameUiViewSystem(
         }
     }
 
-    /** Whether this system draws for [ui] this frame: false while something else keeps it off. */
     private fun takeOver(ui: UiRenderSystem): Boolean {
         if (turnedOff !== ui) {
             restore()

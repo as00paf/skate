@@ -50,14 +50,9 @@ class MeshBuilder(private val name: String) {
         GlbMesh(name, p.copyOf(pv), n.copyOf(pv), t.copyOf(tv), i.copyOf(iv), baseColor)
 }
 
-/**
- * OSM polygons are repaired ([GeometryFixer]) before triangulation, so self-touching rings and duplicate nodes are
- * safe.
- */
 object CityGeometry {
     val factory = GeometryFactory()
 
-    /** The default height between stacked flat layers, 2 cm. */
     const val DEFAULT_LAYER_STEP = 0.02
 
     const val WINDOW_STOREY_HEIGHT = 3.0
@@ -80,10 +75,6 @@ object CityGeometry {
         else -> 0
     }
 
-    /**
-     * Vertical offsets that keep layered flat surfaces from z-fighting (road above area above ground): [layerLevel]
-     * times [step] metres (`CityOptions.layerStep`).
-     */
     fun layerOffset(material: CityMaterial, step: Double = DEFAULT_LAYER_STEP): Double = layerLevel(material) * step
 
     fun ring(points: List<GeoPoint>, projection: LocalProjection): LinearRing? {
@@ -119,7 +110,6 @@ object CityGeometry {
     fun simplify(geometry: Geometry, level: SimplifyLevel): Geometry =
         if (level.tolerance <= 0.0) geometry else TopologyPreservingSimplifier.simplify(geometry, level.tolerance)
 
-    /** Road ribbon: the line buffered with flat caps and mitre joins (mitre limit 2). */
     fun ribbon(line: LineString, halfWidth: Double): Geometry {
         val params = BufferParameters().apply {
             endCapStyle = BufferParameters.CAP_FLAT
@@ -129,11 +119,8 @@ object CityGeometry {
         return org.locationtech.jts.operation.buffer.BufferOp.bufferOp(line, halfWidth, params)
     }
 
-    /**
-     * Which flat layer wins where two overlap, top first: roads, then paths, then the surfaces of the first level
-     * (water, then plazas, then grass: water and pavement over vegetation).
-     */
-    val FLAT_ORDER = listOf(CityMaterial.ROAD, CityMaterial.PATH, CityMaterial.WATER, CityMaterial.PLAZA, CityMaterial.GRASS)
+    val FLAT_ORDER =
+        listOf(CityMaterial.ROAD, CityMaterial.PATH, CityMaterial.WATER, CityMaterial.PLAZA, CityMaterial.GRASS)
 
     class Stack(val layers: Map<CityMaterial, Geometry>, val covered: Geometry)
 
@@ -150,7 +137,6 @@ object CityGeometry {
         return Stack(out, covered)
     }
 
-    /** Robust overlays (OverlayNG with snapping fallbacks): no TopologyException on nearly coincident OSM edges. */
     fun difference(a: Geometry, b: Geometry): Geometry = if (b.isEmpty) a else overlay(a, b, OverlayNG.DIFFERENCE)
 
     fun intersection(a: Geometry, b: Geometry): Geometry = overlay(a, b, OverlayNG.INTERSECTION)
@@ -162,14 +148,12 @@ object CityGeometry {
 
     fun square(envelope: Envelope): Polygon = factory.toGeometry(envelope) as Polygon
 
-    /** Up-facing triangles of [polygon] at height [y]; UVs are world X/Z in metres. */
     fun cap(polygon: Polygon, y: Double, out: MeshBuilder) {
         val triangles = runCatching { ConstrainedDelaunayTriangulator.triangulate(polygon) }.getOrNull() ?: return
         for (k in 0 until triangles.numGeometries) {
             val c = triangles.getGeometryN(k).coordinates
             if (c.size < 3) continue
             var (a, b, d) = Triple(c[0], c[1], c[2])
-            // Normal +Y requires (b-a)×(d-a) to point up: in X/Z that is (bz-az)(dx-ax) - (bx-ax)(dz-az) > 0.
             val cross = (b.y - a.y) * (d.x - a.x) - (b.x - a.x) * (d.y - a.y)
             if (abs(cross) < 1e-9) continue
             if (cross < 0) { val tmp = b; b = d; d = tmp }

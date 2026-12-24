@@ -16,6 +16,8 @@ import org.joml.Vector3f
  *   being squeezed against the target, and rises again once the way to its usual place is clear.
  * - **Water:** the camera stays out of a band of [waterBand] around the water's surface, on the side the target's
  *   head is on, so it never shows a half-underwater frame.
+ * - **Speed and corners** (off by default, for vehicles): the view widens with speed ([speedFov]), turns into a corner
+ *   ([lookAhead]), and the pivot never trails the target by more than [maxTrail].
  */
 @Serializable
 class FollowCameraComponent(
@@ -71,6 +73,26 @@ class FollowCameraComponent(
     @field:Range(min = 0.0)
     var duckSharpness: Float = 12f
 
+    /** Farthest the pivot trails the target (m); 0 = no limit, so the camera falls back as the target speeds up. */
+    @field:Range(min = 0.0)
+    var maxTrail: Float = 0f
+
+    /** Degrees the camera's field of view widens by at [speedFovAt]; 0 = off. A player's own FOV widens alike. */
+    @field:Range(min = 0.0, max = 90.0)
+    var speedFov: Float = 0f
+
+    /** Target speed (m/s) at which [speedFov] is reached. */
+    @field:Range(min = 0.0)
+    var speedFovAt: Float = 55f
+
+    /** The view turns to where the target will be heading in this many seconds; 0 = off. */
+    @field:Range(min = 0.0)
+    var lookAhead: Float = 0f
+
+    /** Most the view turns off the target for [lookAhead] (degrees), which keeps the target near the middle. */
+    @field:Range(min = 0.0, max = 45.0)
+    var lookAheadMax: Float = 10f
+
     @Transient val state = FollowCameraState()
 
     /** A Min Pitch set above Max Pitch is read as both at Min Pitch (never a crash). */
@@ -105,9 +127,24 @@ class FollowCameraState {
     var waterLift = 0f
     val duck = CameraDuck()
 
+    /** 0..1 of the component's speed FOV. */
+    var speedShare = 0f
+
+    /** Degrees the view is turned off the orbit's yaw, into the corner. */
+    var lookAhead = 0f
+
     /** The player's settings the last update used: a change jumps to the new distance and height. */
     var cameraSettings: CameraSettings? = null
 
-    /** The camera object's authored field of view, kept while a player's FOV setting overrides it; NaN = not read. */
+    /** Degrees the whole view is turned round the target, + to the right; a script sets it. */
+    var yawOffset = 0f
+
+    /** Where the camera is round the target: the orbit's [yaw] turned by [yawOffset]. */
+    val viewYaw: Float get() = yaw + yawOffset
+
+    /** A script's field of view in place of the authored one; NaN = none. */
+    var scriptFov = Float.NaN
+
+    /** The camera object's authored field of view, kept while another one overrides it; NaN = not read. */
     var authoredFov = Float.NaN
 }

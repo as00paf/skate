@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.vcs
 
-/** A scene or prefab with Git conflict markers is not JSON. */
 object ConflictMarkers {
     private val marker = Regex("""^(<{7}|>{7})( |$)""", RegexOption.MULTILINE)
 

@@ -5,7 +5,6 @@ import com.pafoid.skate.engine.assets.project.ProjectLayout
 import java.io.File
 
 object StorePaths {
-    /** Project-local, hidden from `AssetRegistry.scan` (dot folder) and from exports. */
     const val PROJECT_HIDDEN_DIR = ProjectLayout.HIDDEN_DIR
     const val STAGING_DIR = "cache/store"
     const val CACHE_DIR = "assetstore-cache"
@@ -16,7 +15,6 @@ object StorePaths {
     fun stagingDir(projectDir: File, providerId: String, sourceId: String, variantId: String): File =
         File(projectDir, "$PROJECT_HIDDEN_DIR/$STAGING_DIR/${requireSegment(providerId)}/${slug(sourceId)}/${slug(variantId)}")
 
-    /** True when [stagingDir] lies under this project's `.skate/cache/store/` (rejects a download for another project). */
     fun isProjectStaging(projectDir: File, stagingDir: File): Boolean {
         val root = File(projectDir, "$PROJECT_HIDDEN_DIR/$STAGING_DIR").canonicalFile
         return stagingDir.canonicalFile.path.startsWith(root.path + File.separator)
@@ -24,7 +22,6 @@ object StorePaths {
 
     fun ensureHiddenDir(projectDir: File): File = ProjectLayout.ensureHiddenDir(projectDir)
 
-    /** Per-user cache for search results and thumbnails (never inside a project). */
     fun userCacheDir(): File = File(EditorPaths.dir, CACHE_DIR)
 
     fun slug(sourceId: String): String {
@@ -32,21 +29,12 @@ object StorePaths {
         return cleaned.ifEmpty { "asset" }
     }
 
-    /** Strict name for folders we create (provider ids, slugs): `[A-Za-z0-9_][A-Za-z0-9_.-]*`. */
     fun isSafeSegment(segment: String): Boolean = segment != ".." && SEGMENT.matches(segment)
 
-    /**
-     * One segment of a relative path from a provider or an archive: any name Windows accepts (spaces and brackets are
-     * common in packs), but not `.`/`..`, reserved characters, control characters, or a trailing space or dot.
-     */
     fun isSafePathSegment(segment: String): Boolean =
         segment.isNotEmpty() && segment != "." && segment != ".." && segment.length <= 255 &&
             segment.none { it < ' ' || it in RESERVED } && !segment.endsWith(' ') && !segment.endsWith('.') && !segment.startsWith(' ')
 
-    /**
-     * [path] as a `/`-separated relative path of safe segments ([isSafePathSegment]), or null when it is absolute, has
-     * a drive letter, a `..`/empty segment or reserved characters (zip-slip guard; also applied to converter output).
-     */
     fun safeRelative(path: String): String? {
         val normalized = path.replace('\\', '/')
         if (normalized.isEmpty() || normalized.startsWith("/") || Regex("^[A-Za-z]:").containsMatchIn(normalized)) return null
@@ -62,7 +50,6 @@ object StorePaths {
         return target.relativeTo(base).invariantSeparatorsPath
     }
 
-    /** [relative] resolved under [root], or null if it would escape it. */
     fun resolveInside(root: File, relative: String): File? {
         val safe = safeRelative(relative) ?: return null
         val base = root.canonicalFile

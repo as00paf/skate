@@ -11,7 +11,6 @@ class CancelToken {
     fun cancel() = cancelled.set(true)
 }
 
-/** How an external process ended. [log] is stdout and stderr merged, in order (last [MAX_LOG_LINES]). */
 data class ProcessResult(
     val exitCode: Int,
     val log: List<String>,
@@ -33,7 +32,6 @@ interface ProcessRunner {
     ): ProcessResult
 }
 
-/** [ProcessBuilder] implementation: merged output, timeout and cancel kill the whole process tree. */
 class JdkProcessRunner : ProcessRunner {
     override fun run(command: List<String>, workingDir: File?, timeout: Duration, cancel: CancelToken, onLine: (String) -> Unit): ProcessResult {
         val process = ProcessBuilder(command).redirectErrorStream(true).apply { workingDir?.let { directory(it) } }.start()

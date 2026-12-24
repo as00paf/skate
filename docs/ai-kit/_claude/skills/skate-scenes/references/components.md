@@ -488,6 +488,11 @@ default shown.
 | `duckUnderCeilings` | Boolean | `true` | Lowers and levels the camera under a low bar or in a tunnel so the target stays in view. Needs Spring Arm Collision. |
 | `duckHeadroom` | Float | `0.4` | The camera starts to duck when the ceiling is closer than this above the point it looks at, in metres. |
 | `duckSharpness` | Float | `12` | How fast the camera ducks under a low ceiling and rises again after it. Higher values move faster; 0 moves at once. |
+| `maxTrail` | Float | `0` | Farthest the camera falls behind its place as the target speeds up, in metres. 0 means no limit. |
+| `speedFov` | Float | `0` | Degrees the field of view widens by at Full Speed. A field of view set by the player widens in proportion. 0 turns this off. |
+| `speedFovAt` | Float | `55` | Target speed in m/s at which Speed FOV is reached. 55 m/s is 200 km/h. |
+| `lookAhead` | Float | `0` | Turns the view into a corner, to where the target will be heading in this many seconds. 0 turns this off. |
+| `lookAheadMax` | Float | `10` | Most the view turns away from the target to look into a corner, in degrees. Lower values keep the target closer to the middle. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"FollowCameraComponent"` |  |
 
@@ -606,7 +611,7 @@ default shown.
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `max` | Float | `100` | Health when full. |
+| `max` | Float | `100` | Health when full. In Play, the maxHealth stat multiplies it. |
 | `current` | Float | `100` | Health left. Hits lower it; at 0 the object dies. |
 | `dead` | Boolean | `false` | Set when health reached 0. Hits on a dead object are ignored. |
 | `resistances` | Map<String, Float> | `{}` | Share of each damage type blocked (0 to 0.9), before equipment bonuses. |

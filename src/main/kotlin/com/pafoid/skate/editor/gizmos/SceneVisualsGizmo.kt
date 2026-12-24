@@ -14,10 +14,6 @@ import com.pafoid.skate.engine.utils.Ray
 import org.joml.Quaternionf
 import org.joml.Vector3f
 
-/**
- * Draws icons and wire shapes (camera frustum, light range/cone, direction arrows) for every camera and light in the
- * scene and lets the scene view pick them by clicking their icon.
- */
 class SceneVisualsGizmo(private val debugRenderer: DebugRenderer) {
     var visible = true
 
@@ -112,7 +108,6 @@ class SceneVisualsGizmo(private val debugRenderer: DebugRenderer) {
         if (!visible) return null
         val targets = visuals(scene).mapNotNull { go -> EditorVisuals.Target(go, position(go)) }
         if (targets.isEmpty()) return null
-        // Radius depends on distance, so test each target with its own size.
         var best: GameObject? = null
         var bestT = Float.MAX_VALUE
         for (t in targets) {

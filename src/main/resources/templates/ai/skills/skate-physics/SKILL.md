@@ -40,8 +40,8 @@ water, interactions). Scripts do not receive collision or trigger callbacks: the
 
 - `ctx.physics.overlapBox(center, halfExtents)`: the entities whose colliders touch a box, nearest first (triggers
   and terrain are left out). Use it for "is the player on the goal pad" or "is anything under me" (grounded).
-- `ctx.physics.raycastHit(from, to)`: the first hit along a segment, with `entity`, `point`, `normal`, `distance`;
-  `ctx.physics.raycast` returns only the distance. Use it for line of sight, aiming, ground distance. A hit on a ragdoll bone gives the character it belongs to.
+- `ctx.physics.raycastHit(from, to)`: the first hit along a segment: `entity` (a ragdoll bone gives its character),
+  `point`, `normal`, `distance`. `ctx.physics.raycast` returns only the distance. For line of sight, aiming, ground.
 - `ctx.physics.gravity`: the world gravity vector.
 
 ## Moving bodies from scripts
@@ -100,6 +100,8 @@ bodies: `VehicleComponent.wheels` holds each one's mount `offset` (chassis space
 ±0.8, -0.3, ±1.2, front pair steering, rear pair driven), `radius` (0.35) and suspension (0.3 to 0.5 m long).
 A visible wheel is a child entity with a `VehicleWheelComponent` naming its index; Play moves it, so it needs no
 position and **no collider**. Keep the chassis root unscaled: its children would stretch with it.
+A `VehicleDriveComponent` on the same entity adds driver assists (speed-sensitive steering, traction control, ABS, drift
+help, air control); scripts set the same inputs. Traction control and ABS need `longitudinalFriction` to start at y 1.1.
 
 `car.jsonl` (repeat the last five lines for `Wheel_1` to `Wheel_3`; the car drives with or without them):
 
@@ -118,32 +120,30 @@ position and **no collider**. Keep the chassis root unscaled: its children would
 {"op": "component.set", "args": {"scene": "MainScene", "entity": "Car/Wheel_0", "component": "VehicleWheelComponent", "fields": {"wheel": 0, "restRotation": {"x": 0, "y": 0, "z": 90}}}}
 ```
 
-- `restRotation` 0,0,90 lays the engine cylinder (modelled standing on Y) on its axle.
-- `RigidBody3D.centerOfMass` (metres from the body's origin) keeps the car on its wheels: at 0 it tips over in a fast
-  corner. Lower `y` until it slides instead. `maxPitchRollAngle` (radians; π is off) also holds it up, past 35° here.
+- `restRotation` 0,0,90 lays the engine cylinder (modelled standing on Y) on its axle. `RigidBody3D.centerOfMass`
+  (metres from the body's origin) keeps the car on its wheels: at 0 it tips over in a fast corner, so lower `y` until
+  it slides instead. `maxPitchRollAngle` (radians; π is off) also holds it up, past 35° here.
 - `airDrag` (N per (m/s)², a road car 0.4) limits the top speed, `downforce` (a race car 2 to 5) adds grip at speed.
+  `surfaceGrip` (off by default): tyres follow the ground material's surface; grass and gravel slide and slow the car.
 - Presets: `skate op physics.applyVehiclePreset . --scene MainScene --entity Car --preset KART` (`CAR`, `KART`,
-  `SLED` on runners) sets wheels fitted to the collider, engine, gears, air drag, centre of mass and the body mass (`--mass`, `--keepMass`).
-  After resizing the collider, `physics.fitWheels` lays the wheels out again and keeps their settings.
+  `SLED` on runners) sets wheels fitted to the collider, engine, gears, air drag, centre of mass and the body mass
+  (`--mass`, `--keepMass`). After a collider resize, `physics.fitWheels` lays the wheels out again, settings kept.
 - A script drives it every frame through `getComponent(ScriptVehicle::class)`: `throttle` (-1 to 1), `steering`,
-  `brake`, `handBrake`; it reads `speed`, `rpm`, `gear` (0 neutral, -1 reverse) and each wheel's state. `skate sample racing` is a finished car game.
+  `brake`, `handBrake`; it reads `speed`, `rpm`, `gear` (0 neutral, -1 reverse). `skate sample racing` has a tuned car.
 
-Wheels on a terrain take its surface's friction and rolling resistance (the splat layer under the wheel, snow
-cover, water; the `SurfaceTypes` values), so a car slips on ice and drags in mud. Bullet (the default backend)
-follows the surface; Jolt's native car uses the terrain's fixed friction 0.6. On colliders it is their Rigid Body's `friction`, or 0.5.
+Without `surfaceGrip`, wheels on a terrain take its surface's friction and rolling resistance (splat layer, snow cover,
+water) on Bullet (the default backend), so a car slips on ice and drags in mud; Jolt's native car uses a fixed 0.6. On
+other ground (a ramp or track built from colliders) they take the Rigid Body's `friction`; with no Rigid Body, 0.5.
 
 A sled or skis: set `"runner": true` on each wheel, with `radius` 0.1, `suspensionMinLength` 0.05 and
 `suspensionMaxLength` 0.2. Runners never spin and ignore `throttle`, `brake` and `handBrake`: they slide with the
 ground's friction along their length (snow 0.12, ice 0.03; on a collider track, set its body's `friction` to those)
-and grip sideways with `lateralFriction` times it (raise that curve for edged skis). A runner slides downhill only
-when the slope's tangent is above that friction: on `friction` 0.15 a sled stops on a 4° slope (tan 4° is 0.07)
-and needs about 9°. Push and steer a sled from a script with forces on its rigid body.
+and grip sideways with `lateralFriction` times it (raise that curve for edged skis). A runner slides downhill only when
+the slope's tangent is above that friction (0.15 needs about 9°). Push and steer it from a script with forces.
 
 ## Cloth
 
-A jacket, cape, skirt or flag is an equipment item: `equip.cloth` in its `.item.json`, on a model skinned to the wearer's (or the pole's) bones. A `ClothComponent` alone is simulated but draws nothing in the game.
-`skate op cloth.applyPreset . --item Assets/Items/coat.item.json --preset JACKET` (`SHIRT`, `CAPE`, `SKIRT`, `FLAG`; or `--scene`, `--entity`) is the start, then `cloth.inspect` with the same target lists its `problems` (no vertices below the cut, missing bones, too many bones for phones).
-Tune `drag`, `windScale` and `mass` for the wind, `maxDistanceBottom` for how far the hem may move, `damping` to calm it.
+A jacket, cape, skirt or flag is an equipment item: `equip.cloth` in its `.item.json`, on a model skinned to the wearer's (or the pole's) bones. A `ClothComponent` alone is simulated but draws nothing in the game. `skate op cloth.applyPreset . --item Assets/Items/coat.item.json --preset JACKET` (`SHIRT`, `CAPE`, `SKIRT`, `FLAG`; or `--scene`, `--entity`) is the start, then `cloth.inspect` with the same target lists its `problems` (no vertices below the cut, missing bones, too many bones for phones). Tune `drag`, `windScale` and `mass` for the wind, `maxDistanceBottom` for how far the hem may move, `damping` to calm it.
 
 ## Player character
 

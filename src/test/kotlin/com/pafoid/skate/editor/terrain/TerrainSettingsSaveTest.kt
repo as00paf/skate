@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.ecs.components.TerrainLayer
 import com.pafoid.skate.engine.terrain.BiomeSource
 import com.pafoid.skate.engine.terrain.LayerRule
 import com.pafoid.skate.engine.terrain.ScatterRule
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -41,7 +42,7 @@ class TerrainSettingsSaveTest {
     @Test
     fun EditedSettings_AreSavedInTheAsset_AndAppliedOnReopen() {
         val terrain = linkedTerrain("Island")
-        val scene = Scene("S").also { it.addChild(terrain.gameObject!!) }
+        val scene = Scene("S").also { it.addChild(terrain.gameObject.orFail()) }
 
         terrain.layers.add(TerrainLayer(material = "mud.skmat", tilingMetres = 2f, triplanar = true))
         val biome = terrain.biomes[0]
@@ -71,7 +72,7 @@ class TerrainSettingsSaveTest {
         val linked = linkedTerrain("Hills")
         val unlinked = TerrainComponent()
         val scene = Scene("S").also {
-            it.addChild(linked.gameObject!!)
+            it.addChild(linked.gameObject.orFail())
             it.addChild(GameObject("B").also { g -> g.addComponent(unlinked) })
         }
         unlinked.climate = unlinked.climate.copy(lapseRate = 0.07f)
@@ -84,7 +85,7 @@ class TerrainSettingsSaveTest {
     fun TerrainsOnNestedObjects_AreFound() {
         val nested = linkedTerrain("Nested")
         val scene = Scene("S").also {
-            it.addChild(GameObject("Parent").also { p -> p.addChild(nested.gameObject!!) })
+            it.addChild(GameObject("Parent").also { p -> p.addChild(nested.gameObject.orFail()) })
         }
         nested.climate = nested.climate.copy(gridSize = 2, grid = listOf(0, 1, 1, 0))
 

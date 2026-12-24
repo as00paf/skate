@@ -24,9 +24,13 @@ behind the target.
 | Auto align | `autoAlign`, `autoAlignDelay`, `autoAlignSharpness`, `autoAlignMinSpeed` | After `autoAlignDelay` seconds without look input, while the target moves faster than `autoAlignMinSpeed`, the camera swings back behind it and returns to `pitch`. |
 | Spring arm | `collision`, `probeRadius`, `minDistance`, `returnSharpness` | A sphere of `probeRadius` is swept from the pivot to the camera (`PhysicsSystem.sphereCast`, ignoring the target's own body and triggers). The arm shortens at once to stop in front of the hit, never below `minDistance`, and eases back out at `returnSharpness` when clear. |
 | Low ceilings | `duckUnderCeilings`, `duckHeadroom`, `duckSharpness` | Where a fixed ceiling is within `duckHeadroom` above the pivot (a bar, a tunnel), the pivot drops below it and the pitch levels out as far as the arm needs to reach full length. The camera stays down until its usual pose is clear, then rises at `duckSharpness`. The player's distance, height and pitch are kept. Needs `collision`. |
+| Speed and corners (for vehicles, off by default) | `speedFov`, `speedFovAt`, `lookAhead`, `lookAheadMax`, `maxTrail` | The field of view widens by up to `speedFov` degrees at `speedFovAt` m/s; the player's own FOV setting widens in proportion. The view turns up to `lookAheadMax` degrees into a corner, to where the target will be heading in `lookAhead` seconds, unless the player is looking around. The pivot never trails the target by more than `maxTrail` metres (0 = no limit). |
 | Shake | `shakeDecay`, `shakeMaxOffset`, `shakeMaxRoll`, `shakeFrequency`, `impactShakeImpulse`, `impactShake` | `shake(amount)` adds trauma (0..1), which decays at `shakeDecay` per second; offset and roll scale with trauma². A collision on the target with an impulse of at least `impactShakeImpulse` adds `impactShake`. |
 
-The maths is in `engine/gameplay/camera` (`FollowCameraRig`, `SpringArm`, `CameraShake`) and runs without GL or
+Scripts reach the speed and corner fields, the shake, the field of view and a turn round the target (to look back) through
+`ScriptFollowCamera`: see [scripting-api.md](scripting-api.md).
+
+The maths is in `engine/gameplay/camera` (`FollowCameraRig`, `ChaseView`, `SpringArm`, `CameraShake`) and runs without GL or
 physics, behind a `SphereProbe`; see `FollowCameraRigTest`, `FollowCameraSystemTest` and `FollowCameraFromDiskTest`.
 
 ## Camera cycle and first-person camera

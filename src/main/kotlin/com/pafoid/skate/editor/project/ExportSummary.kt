@@ -9,10 +9,6 @@ import com.pafoid.skate.engine.utils.PackEstimate
 import com.pafoid.skate.engine.utils.ProjectExporter
 import java.io.File
 
-/**
- * The export dialog's Summary: asset count, estimated size, the icon and splash that will ship and the warnings,
- * computed on a worker whenever an input changes (the files are read there, never on the main thread).
- */
 class ExportSummary(
     private val runAsync: (() -> Unit) -> Unit,
     private val runOnMain: (() -> Unit) -> Unit,
@@ -21,7 +17,6 @@ class ExportSummary(
         exporter.art(p) to exporter.estimate(p, o)
     },
 ) {
-    /** One computed summary; [staleJar] is the game jar when it is older than the editor build. */
     data class Snapshot(val art: ExportArt, val estimate: PackEstimate, val warnings: List<ExportNotice>)
 
     private data class Key(
@@ -45,7 +40,7 @@ class ExportSummary(
             project.physicsBackend.name, options, staleJar?.path)
         if (key == requested) return
         requested = key
-        if (running != null) return // the running job checks [requested] when it finishes
+        if (running != null) return
         start(project, options, staleJar, key)
     }
 
@@ -66,7 +61,6 @@ class ExportSummary(
                 if (result != null && requested == key) {
                     snapshot = Snapshot(result.first, result.second, ProjectExporter.warnings(copy, result.first, staleJar))
                 }
-                // Inputs changed while computing: the next refresh starts again (requested != key).
                 if (requested != key) requested = null
             }
         }

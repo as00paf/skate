@@ -4,7 +4,6 @@ import com.pafoid.skate.editor.events.LoadingEvent
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.JobSystem
 
-/** Where a step runs: [BACKGROUND] for file and CPU work, [MAIN] for anything touching GL, AL, the scene or the UI. */
 enum class StepThread { BACKGROUND, MAIN }
 
 class OperationStep(val step: LoadingStep, val thread: StepThread, val run: () -> Unit, val repeat: (() -> Float)? = null)
@@ -21,10 +20,6 @@ class LoadingOperation(val titleKey: String, val detail: String, val steps: List
             steps += OperationStep(LoadingStep(labelKey, weight), StepThread.MAIN, run)
         }
 
-        /**
-         * Main-thread work split over frames: [tick] does one bounded batch and returns the step's fraction done; the
-         * step ends when it returns 1 or more.
-         */
         fun mainRepeating(labelKey: String, weight: Float = 1f, tick: () -> Float) = apply {
             steps += OperationStep(LoadingStep(labelKey, weight), StepThread.MAIN, run = {}, repeat = tick)
         }
@@ -37,7 +32,6 @@ interface StepExecutor {
     fun background(block: () -> Unit)
     fun main(block: () -> Unit)
 
-    /** Background work on the IO pool; main-thread work in the next `JobSystem.update`. */
     class Jobs(private val jobs: JobSystem) : StepExecutor {
         override fun background(block: () -> Unit) {
             jobs.runIO { block() }
@@ -53,7 +47,6 @@ class LoadingRunner(private val events: EventSystem, private val executor: StepE
     var isRunning = false
         private set
 
-    /** Starts [operation]. Returns false (and runs nothing) while another operation is running. */
     fun run(operation: LoadingOperation, onDone: () -> Unit = {}, onFailed: (Throwable) -> Unit = {}): Boolean {
         if (isRunning) return false
         isRunning = true
@@ -120,8 +113,7 @@ class LoadingRunner(private val events: EventSystem, private val executor: StepE
                 fraction >= 1f -> runStep(operation, index + 1, onDone, onFailed)
                 else -> {
                     events.publish(LoadingEvent.Progressed(LoadingProgress.overall(steps.map { it.step }, index, fraction), label))
-                    // Through a worker and back: the main queue may run tasks queued during this frame, so going
-                    // straight back to it could run every batch before the screen draws again.
+                    // Through a worker: the main queue can run a new task in the same frame, before the screen draws
                     executor.background { executor.main(tick) }
                 }
             }

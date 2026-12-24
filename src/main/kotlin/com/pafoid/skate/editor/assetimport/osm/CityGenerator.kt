@@ -35,10 +35,6 @@ import java.util.Locale
 
 data class CityRequest(val box: GeoBox, val name: String? = null, val options: CityOptions = CityOptions())
 
-/**
- * An OpenStreetMap snapshot bundled with the engine: an `engine:` reference to an Overpass response, its area and place
- * name.
- */
 data class OsmSample(val reference: String, val box: GeoBox, val name: String)
 
 object OsmSamples {
@@ -59,10 +55,6 @@ class CityResult(
     val backend: PhysicsBackend,
 )
 
-/**
- * Controller assets offered by the Animator inspector: the engine's bundled controllers plus every `*.controller.json`
- * under the open project.
- */
 class CityGenerator(
     private val projectDir: File,
     private val serializer: Serializer,
@@ -76,10 +68,6 @@ class CityGenerator(
     fun generate(request: CityRequest, snapshot: String, backend: PhysicsBackend): CityResult =
         generate(request, snapshot, backend, now().toString())
 
-    /**
-     * Generates [sample]'s city from the engine's bundled snapshot, offline: the snapshot is copied into the project
-     * like a fetched one, so it regenerates and is credited (ledger, export CREDITS.txt) the same way.
-     */
     fun generateSample(
         sample: OsmSample,
         backend: PhysicsBackend,
@@ -105,9 +93,6 @@ class CityGenerator(
         return build(slug, request, OsmParser.parse(snapshot), snapshotFile, backend)
     }
 
-    /**
-     * Rebuilds a city from its saved snapshot, offline (after a physics backend change, or with other options).
-     */
     fun regenerate(snapshotFile: File, options: CityOptions? = null, backend: PhysicsBackend): CityResult {
         val meta = AssetMeta.read(snapshotFile) ?: error("${snapshotFile.name} has no .meta with the city area")
         val box = parseBox(meta.settings[META_BOX]) ?: error("${snapshotFile.name}: no area in its .meta")
@@ -117,10 +102,6 @@ class CityGenerator(
         return build(slug, CityRequest(box, name, chosen), OsmParser.parse(snapshotFile.readText()), snapshotFile, backend)
     }
 
-    /**
-     * Snapshots whose city was generated for another kind of collider than [backend] needs (boxes on Simple, mesh
-     * colliders on Bullet/Jolt): after a physics backend change the dialog offers to [regenerate] them.
-     */
     fun outdatedCities(backend: PhysicsBackend): List<File> =
         dataDir.listFiles().orEmpty().filter { isSnapshot(it) && isOutdated(it, backend) }.sortedBy { it.name }
 
@@ -173,7 +154,6 @@ class CityGenerator(
             }
             root.addChild(node)
         }
-        // Files of an earlier generation that this one did not produce (other chunks, collision models after Simple).
         folder.listFiles().orEmpty().filter { it.isFile && !AssetMeta.isSidecar(it) && it !in written }.forEach {
             it.delete(); AssetMeta.sidecarOf(it).delete()
         }
@@ -196,7 +176,6 @@ class CityGenerator(
         return CityResult(slug, prefabFile, prefab, root, snapshotFile, files, chunks, entry, backend)
     }
 
-    /** The category's `.skmat`, written once: a user's later edits are kept. */
     private fun writeMaterial(slug: String, material: CityMaterial): File {
         val file = File(materialsDir, "${slug}_${material.id}.${MaterialAsset.EXTENSION}")
         if (!file.isFile) {

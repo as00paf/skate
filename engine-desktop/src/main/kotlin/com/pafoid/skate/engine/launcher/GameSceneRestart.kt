@@ -41,7 +41,6 @@ class GameSceneRestart(
         } finally {
             restoring = false
         }
-        // The restored scene is the snapshot's state: the next restart goes back to the same point.
         snapshots[fresh] = snapshot
         return true
     }
