@@ -91,9 +91,18 @@ class NavBakes(
         val p = paths()
         val root = p?.projectRoot ?: return Outcome.Failed("no project")
         return try {
-            val taken = otherNavData(job.scene, navigation)
-            val existing = navigation.navData.takeIf { it.isNotBlank() }?.let { ReferenceResolver(p).resolve(it) }?.let { File(root, it) }
-            val file = target(root, job.scene.name, job.owner.name, existing, taken)
+            val own = otherNavData(job.scene, navigation)
+            val elsewhere = lazy { otherSceneTexts(root, job.scene) }
+            val taken = { guid: String -> guid in own || elsewhere.value.any { guid in it } }
+            val existing = navigation.navData.takeIf { it.isNotBlank() }
+                ?.let { ReferenceResolver(p).resolve(it) }?.let { File(root, it) }
+            val projectDir = root.absoluteFile.normalize()
+            val sceneFile = job.scene.sourceFile?.takeIf { it.startsWith(projectDir) }
+            val sceneName = sceneFile?.nameWithoutExtension ?: job.scene.name
+            val dir = sceneFile?.let { File(root, it.parentFile.relativeTo(projectDir).path) }
+                ?: ProjectLayout.scenesDir(root)
+            val inProject = existing?.takeIf { it.absoluteFile.normalize().startsWith(projectDir) }
+            val file = target(dir, sceneName, job.owner.name, inProject, taken)
             NavFormat.write(file, grid)
             val guid = AssetRegistry(root).register(file).value
             NavAssets.invalidate(guid)
@@ -104,6 +113,15 @@ class NavBakes(
             Outcome.Failed(e.message ?: e.javaClass.simpleName)
         }
     }
+
+    private fun otherSceneTexts(root: File, scene: Scene): List<String> = root.walkTopDown()
+        .onEnter { dir ->
+            val skipped = dir.name.startsWith(".") || dir.name.equals(ProjectLayout.BUILDS_DIR, ignoreCase = true)
+            dir == root || !skipped
+        }
+        .filter { it.extension == "scene" && it.absoluteFile.normalize() != scene.sourceFile }
+        .map { it.readText() }
+        .toList()
 
     private fun otherNavData(scene: Scene, navigation: NavigationComponent): Set<String> {
         val found = HashSet<String>()
@@ -122,16 +140,21 @@ class NavBakes(
 
         const val FRAME_BUDGET_NANOS = 6_000_000L
 
-        fun target(root: File, sceneName: String, ownerName: String, existing: File?, taken: Set<String>): File {
-            if (existing != null && existing.extension == NavFormat.EXTENSION && existing.absoluteFile.startsWith(root.absoluteFile)) return existing
-            val dir = ProjectLayout.scenesDir(root)
+        fun target(
+            dir: File,
+            sceneName: String,
+            ownerName: String,
+            existing: File?,
+            taken: (String) -> Boolean,
+        ): File {
             val scene = safe(sceneName)
-            fun free(file: File) = !file.exists() || AssetMeta.read(file)?.guid?.value !in taken
-            File(dir, "$scene.${NavFormat.EXTENSION}").takeIf(::free)?.let { return it }
+            val standard = File(dir, "$scene.${NavFormat.EXTENSION}")
             val base = "${scene}_${safe(ownerName)}"
-            File(dir, "$base.${NavFormat.EXTENSION}").takeIf(::free)?.let { return it }
-            var n = 2
-            while (true) File(dir, "$base $n.${NavFormat.EXTENSION}").takeIf(::free)?.let { return it } ?: n++
+            val numbered = generateSequence(2) { it + 1 }.map { File(dir, "$base $it.${NavFormat.EXTENSION}") }
+            fun free(file: File) = !file.exists() || AssetMeta.read(file)?.guid?.value?.let(taken) != true
+            val own = existing?.takeIf { it.extension == NavFormat.EXTENSION }
+                ?.takeIf { it.absoluteFile.normalize() == standard.absoluteFile.normalize() || free(it) }
+            return own ?: (sequenceOf(standard, File(dir, "$base.${NavFormat.EXTENSION}")) + numbered).first(::free)
         }
 
         private fun safe(name: String): String = name.trim().replace(UNSAFE, "_").ifBlank { "Navigation" }

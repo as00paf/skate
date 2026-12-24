@@ -50,7 +50,7 @@ class SceneCameraTest {
         val logger = LoggerService().apply { consoleSink = { _, _ -> } }
         val manager = SceneManager(mockk<AssetsManager>(relaxed = true), EventSystem(logger), serializer, SystemManager(), logger)
 
-        val scene = manager.createNewScene("Level", dir.path)
+        val scene = requireNotNull(manager.createNewScene("Level", dir.path)) { "the file is free" }
 
         assertNotNull(SceneSun.of(scene))
         assertTrue(SceneCameraFixture.seesOrigin(scene))

@@ -1660,7 +1660,7 @@ A scene's entity tree with each entity's path and component types
 
 #### `scene.list` (query)
 
-The project's scenes with their root entity counts
+The project's scenes with their files and root entity counts
 
 #### `scene.record` (file, needs display)
 
@@ -1730,6 +1730,7 @@ Writes an open scene to another .scene file and renames the scene after it; a fi
 | `--scene` | string | yes | Scene name |
 | `--path` | path | yes | Target .scene file; a relative path is in the project folder |
 | `--test` | bool | no | Flag the new scene file as a test scene (needs a file in the scenes folder) |
+| `--overwrite` | bool | no | Replace a file that already exists (default false: the save is refused) |
 
 ### script
 

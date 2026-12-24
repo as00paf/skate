@@ -7,6 +7,7 @@ import com.pafoid.skate.editor.commands.project.DeleteFileCommand
 import com.pafoid.skate.editor.commands.project.MoveFileCommand
 import com.pafoid.skate.editor.commands.project.OpenProjectFileCommand
 import com.pafoid.skate.editor.commands.project.RenameFileCommand
+import com.pafoid.skate.editor.commands.project.SceneFileMoves
 import com.pafoid.skate.editor.commands.project.TestScenes
 import com.pafoid.skate.editor.project.AdbInstaller
 import com.pafoid.skate.editor.project.AndroidBuild
@@ -120,6 +121,11 @@ object ProjectFileOps {
         return file.path
     }
 
+    private fun EditorSession.followScenes(): (File, File) -> Unit {
+        engine.sceneManager.flushSaves()
+        return { from, to -> SceneFileMoves.moved(from, to, projects, engine.sceneManager) }
+    }
+
     private val PATH = OpParam("path", OpParamType.PATH, required = true, doc = "Path relative to the project folder")
 
     private fun EditorSession.fileResult(path: String) = OpResult.Ok(buildJsonObject { put("path", path) })
@@ -155,7 +161,9 @@ object ProjectFileOps {
         }
         override fun run(session: EditorSession, args: Rename): OpResult {
             val path = session.resolve(args.target)
-            session.execute(RenameFileCommand(path, args.newName, session.engine.logger, session.projects.assetRegistry()))
+            val registry = session.projects.assetRegistry()
+            val logger = session.engine.logger
+            session.execute(RenameFileCommand(path, args.newName, logger, registry, session.followScenes()))
             return session.fileResult(path)
         }
     }
@@ -170,7 +178,8 @@ object ProjectFileOps {
         override fun run(session: EditorSession, args: Move): OpResult {
             val path = session.resolve(args.target)
             val dir = session.resolve(args.targetDir)
-            session.execute(MoveFileCommand(path, dir, session.engine.logger, session.projects.assetRegistry()))
+            val registry = session.projects.assetRegistry()
+            session.execute(MoveFileCommand(path, dir, session.engine.logger, registry, session.followScenes()))
             return session.fileResult(path)
         }
     }

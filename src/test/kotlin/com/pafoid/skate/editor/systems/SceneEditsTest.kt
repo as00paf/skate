@@ -268,7 +268,7 @@ class SceneEditsTest {
         val scene = open("Main")
         edit(scene)
         val target = File(dir, "Copy.scene").path
-        undo.executeCommand(SaveSceneAsCommand(scene, target, rig.serializer, LoggerService(), rig.events))
+        undo.executeCommand(SaveSceneAsCommand(scene, target, manager, LoggerService()))
         assertFalse(scene.isDirty)
         undo.undo()
         assertTrue(scene.isDirty)

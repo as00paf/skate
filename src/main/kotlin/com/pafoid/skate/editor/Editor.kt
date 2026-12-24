@@ -289,7 +289,7 @@ class Editor(
     val foliageScenes = FoliageSceneSync(
         foliage = { engine.systemManager.getSystem<FoliageSystem>() },
         currentScene = { engine.sceneManager.currentScene },
-        hasProject = projectManager::hasProject,
+        projectDir = projectManager::getProjectDirectory,
     )
 
     fun destroy() {

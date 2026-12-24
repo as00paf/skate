@@ -67,8 +67,8 @@ class SceneAutosave(
     }
 
     private fun ownsItsFile(scene: Scene): Boolean {
-        val onDisk = projects.currentProject != null && File(scenesDir, "${scene.name}.scene").isFile
-        return onDisk && sceneManager.openScenes.none { it !== scene && it.name == scene.name }
+        val file = scene.sourceFile ?: return false
+        return projects.currentProject != null && file.isFile && !sceneManager.isOpenElsewhere(file, scene)
     }
 
     private fun prepare(scene: Scene) {
@@ -124,18 +124,20 @@ private class UnsavedTimer(private val clockMs: () -> Long) {
     private val since = HashMap<String, Long>()
 
     fun track(dirty: List<Scene>) {
-        since.keys.retainAll(dirty.mapTo(HashSet()) { it.name })
-        dirty.forEach { since.putIfAbsent(it.name, clockMs()) }
+        since.keys.retainAll(dirty.mapTo(HashSet()) { key(it) })
+        dirty.forEach { since.putIfAbsent(key(it), clockMs()) }
     }
 
     fun due(dirty: List<Scene>, minutes: Int): List<Scene> {
         val latest = clockMs() - TimeUnit.MINUTES.toMillis(minutes.toLong())
-        return dirty.filter { scene -> since[scene.name].let { it != null && it <= latest } }
+        return dirty.filter { scene -> since[key(scene)].let { it != null && it <= latest } }
     }
 
     fun restart(scene: Scene) {
-        since.remove(scene.name)
+        since.remove(key(scene))
     }
+
+    private fun key(scene: Scene): String = scene.sourceFile?.path ?: scene.name
 }
 
 private const val FRAME_BUDGET_MS = 4L

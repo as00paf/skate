@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.ecs
 
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
+import java.io.File
 
 /**
  * Exact pre-play state of a scene, stored as serialized scene data plus the selection (as child-index paths).
@@ -13,8 +14,11 @@ class ScenePlaySnapshot private constructor(
     private val selectionPaths: List<List<Int>>,
     /** `Scene.isDirty` is not saved, so the snapshot keeps the pre-Play unsaved marker itself. */
     private val wasDirty: Boolean,
+    /** The captured scene's [Scene.sourceFile], kept by its copies: a stopped or reset scene saves to its own file. */
+    val sourceFile: File?,
 ) {
-    fun decode(serializer: Serializer): Scene = serializer.decodeFile<Scene>(FileKind.SCENE, data)
+    fun decode(serializer: Serializer): Scene =
+        serializer.decodeFile<Scene>(FileKind.SCENE, data).also { it.sourceFile = sourceFile }
 
     fun selectionIn(scene: Scene): List<GameObject> = selectionPaths.mapNotNull { path ->
         var node: GameObject = scene
@@ -40,7 +44,8 @@ class ScenePlaySnapshot private constructor(
     companion object {
         fun capture(scene: Scene, serializer: Serializer): ScenePlaySnapshot {
             val paths = scene.selectedGameObjects.mapNotNull { pathOf(scene, it) }
-            return ScenePlaySnapshot(serializer.encodeFile(FileKind.SCENE, scene), paths, scene.isDirty)
+            val data = serializer.encodeFile(FileKind.SCENE, scene)
+            return ScenePlaySnapshot(data, paths, scene.isDirty, scene.sourceFile)
         }
 
         fun keepSessionIds(old: GameObject, fresh: GameObject) {

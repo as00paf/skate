@@ -358,12 +358,16 @@ class SceneManager(
         activeSceneIndex = -1
     }
 
-    fun renameScene(scene: Scene, newName: String, dirPath: String): Boolean {
-        if (!openScenes.contains(scene)) return false
-        if (newName.isBlank()) return false
+    /**
+     * Names an open [scene] [newName] and writes it to [file], which the caller has checked with [isTaken]. The file it
+     * had before is the caller's to move.
+     */
+    fun renameScene(scene: Scene, newName: String, file: File): Boolean {
+        if (!openScenes.contains(scene) || newName.isBlank()) return false
 
         scene.name = newName
-        saveScene(scene, dirPath)
+        scene.sourceFile = file
+        saveScene(scene, file.parent)
         logger.log("Scene renamed: '${scene.name}'", LogLevel.ACTION)
         return true
     }
@@ -381,13 +385,40 @@ class SceneManager(
         scenesToClose.forEach { closeScene(it) }
     }
 
-    fun createNewScene(name: String, dirPath: String): Scene {
-        val newScene = SceneCamera.addDefault(SceneSun.addDefaults(Scene(name)))
+    /**
+     * True when [file] is not [scene]'s own file and writing it would replace something: a file on disk, or the file of
+     * another open scene.
+     */
+    fun isTaken(file: File, scene: Scene?): Boolean {
+        val target = file.absoluteFile.normalize()
+        if (scene != null && target == scene.sourceFile) return false
+        return isOpenElsewhere(target, scene) || target.exists() || isBeingWritten(target)
+    }
+
+    private fun isBeingWritten(file: File): Boolean {
+        flushSaves()
+        return file.exists()
+    }
+
+    /** True when an open scene other than [scene] was read from, or saves to, [file]. */
+    fun isOpenElsewhere(file: File, scene: Scene?): Boolean {
+        val target = file.absoluteFile.normalize()
+        return openScenes.any { it !== scene && it.sourceFile == target }
+    }
+
+    /** A new scene written to `<name>.scene` in [dirPath], or null when that file is taken ([isTaken]). */
+    fun createNewScene(name: String, dirPath: String): Scene? {
         val dir = File(dirPath)
-        if (!dir.exists()) dir.mkdirs()
         val file = File(dir, "$name.scene")
+        if (isTaken(file, null)) {
+            logger.logEditor("Scene not created: ${file.absolutePath} already exists", LogLevel.ERROR)
+            return null
+        }
+        val newScene = SceneCamera.addDefault(SceneSun.addDefaults(Scene(name)))
+        if (!dir.exists()) dir.mkdirs()
         try {
             file.writeText(serializer.encodeFile(FileKind.SCENE, newScene))
+            newScene.sourceFile = file
             logger.log("Scene created: '$name'", LogLevel.ACTION)
         } catch (e: Exception) {
             logger.logEditor("Failed to create scene file ${file.absolutePath}: ${e.message}")
@@ -399,18 +430,51 @@ class SceneManager(
      * Each prefab instance's overrides are captured first, so the file holds what to re-apply when the prefab
      * changes. A prefab stage writes its `.prefab` instead.
      *
-     * The scene is read here; the file's text is built and written in the background. False means the scene could not
-     * be encoded. [SceneAction.Saved] is published on the main thread once the file is complete. A failed write logs an
+     * The scene goes to its own file ([Scene.sourceFile]). One without a file gets `<name>.scene` in [dirPath], and is
+     * not saved when that file is taken ([isTaken]).
+     *
+     * The scene is read here; the file's text is built and written in the background. False means the scene was
+     * refused or could not be encoded. [SceneAction.Saved] is published on the main thread once the file is complete. A failed write logs an
      * error, marks the scene dirty again and publishes [SceneAction.SaveFailed] on the main thread. Use [flushSaves]
      * before reading the file back.
      *
      * [prepared] is a complete [snapshotForSave] of the scene as it is now; without one the whole scene is read here.
      */
     fun saveScene(scene: Scene, dirPath: String, prepared: SceneSnapshot? = null): Boolean {
-        scene.prefabSource?.let { return savePrefabStage(scene, it) }
-        val file = File(dirPath, "${scene.name}.scene")
+        val prefab = scene.prefabSource
+        return if (prefab != null) savePrefabStage(scene, prefab) else saveToFile(scene, File(dirPath), prepared)
+    }
+
+    private fun saveToFile(scene: Scene, newSceneDir: File, prepared: SceneSnapshot?): Boolean {
+        val file = scene.saveFile(newSceneDir)
+        if (isTaken(file, scene)) {
+            val reason = "${file.path} already exists and is not the file of ${scene.name}"
+            logger.logEditor("Scene not saved: $reason", LogLevel.ERROR)
+            return false
+        }
         val snapshot = prepared?.root ?: readForSave(scene, file)
         return snapshot != null && write(scene, file, snapshot)
+    }
+
+    /**
+     * Writes [scene] to [file], replacing what is there, before returning; the file becomes the scene's own and gives it
+     * its name. Throws when it cannot be written, and the scene then keeps its file and name.
+     */
+    fun saveSceneAs(scene: Scene, file: File) {
+        flushSaves()
+        val oldName = scene.name
+        scene.name = file.nameWithoutExtension
+        try {
+            captureInstanceOverrides(scene)
+            SceneWriter.writeAtomically(file, serializer.fileText(FileKind.SCENE, serializer.snapshot(scene)))
+        } catch (e: Exception) {
+            scene.name = oldName
+            throw e
+        }
+        scene.sourceFile = file
+        scene.isDirty = false
+        logger.logEditor("Scene saved to ${file.path}")
+        eventSystem.publish(SceneAction.Saved(scene))
     }
 
     private fun readForSave(scene: Scene, file: File): JsonObject? = try {
@@ -422,6 +486,7 @@ class SceneManager(
     }
 
     private fun write(scene: Scene, file: File, snapshot: JsonObject): Boolean {
+        scene.sourceFile = file
         scene.isDirty = false
         sceneWriter.submit(file) { serializer.fileText(FileKind.SCENE, snapshot) }.whenComplete { _, error ->
             mainThreadPoster { onSceneWritten(scene, file, error?.let { it.cause ?: it }) }
@@ -478,13 +543,12 @@ class SceneManager(
 
     fun flushSaves() = sceneWriter.flush()
 
-    fun deleteScene(projectPath: String, scene: Scene): Boolean {
+    /** Deletes [scene]'s own file, if it has one, and closes it. */
+    fun deleteScene(scene: Scene): Boolean {
         if (!openScenes.contains(scene)) return false
-        val filePath = projectPath + "/" + scene.name + ".scene"
-        val file = File(filePath)
-        if (file.exists()) {
-            file.delete()
-            logger.logEditor("Deleted scene file: $filePath")
+        scene.sourceFile?.takeIf { it.exists() }?.let {
+            it.delete()
+            logger.logEditor("Deleted scene file: ${it.path}")
         }
 
         closeScene(scene)
