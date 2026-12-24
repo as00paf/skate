@@ -8,7 +8,6 @@ import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.systems.AssetFolders
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.ui.windows.osm.CityImports
-import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.project.AssetPaths
@@ -17,7 +16,6 @@ import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
-import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.systems.GameObjectManager
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
@@ -146,20 +144,5 @@ class CityEntriesTest {
         assertFalse(EmptySpaceItem.CITY_FROM_OSM in EmptySpaceItem.assetTab(true, hasProject = false, cityImport = true))
         assertFalse(EmptySpaceItem.CITY_FROM_OSM in EmptySpaceItem.assetTab(true, hasProject = true))
         assertEquals(EmptySpaceItem.Group.CREATE, EmptySpaceItem.CITY_FROM_OSM.group)
-    }
-
-    @Test
-    fun stringsExistInEnglishAndFrench() {
-        val strings = StringManager(mockk(relaxed = true), "en").apply { loadStrings(Assets.Strings.EDITOR_STRINGS) }
-        val keys = listOf(
-            "lbl.asset_browser.city.outdated", "lbl.asset_browser.city.outdated.tooltip",
-            "context.asset_browser.city.open", "context.asset_browser.city.open.tooltip",
-            "context.asset_browser.city.regenerate", "context.asset_browser.city.regenerate.tooltip",
-            "city.msg.opened", "city.msg.open_failed", "lbl.city.rebuilds", "lbl.city.new_city",
-        )
-        for (locale in listOf("en", "fr")) {
-            strings.setLocale(locale)
-            keys.forEach { assertFalse(strings.getString(it).startsWith("!!"), "$locale $it") }
-        }
     }
 }

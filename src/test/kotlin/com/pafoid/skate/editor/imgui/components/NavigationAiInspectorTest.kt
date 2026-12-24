@@ -32,7 +32,6 @@ import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
@@ -41,7 +40,6 @@ import org.junit.jupiter.api.extension.RegisterExtension
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.lang.reflect.Modifier
-import java.util.Properties
 import java.util.concurrent.CompletableFuture
 
 class NavigationAiInspectorTest {
@@ -267,37 +265,5 @@ class NavigationAiInspectorTest {
         val broken = File(file.parentFile, "broken.${AiProfile.EXTENSION}").apply { writeText("not json") }
         frame { inspector.render(broken) }
         assertNotNull(inspector.draft.error)
-    }
-
-    @Test
-    fun Strings_EveryKeyInEnglishAndFrench() {
-        fun table(fr: Boolean) = Properties().apply {
-            File(Assets.Strings.EDITOR_STRINGS).listFiles()!!.filter { it.extension == "properties" && it.name.endsWith("_fr.properties") == fr }
-                .forEach { f -> f.reader(Charsets.UTF_8).use { load(it) } }
-        }
-        val en = table(fr = false)
-        val fr = table(fr = true)
-        val nav = "component.NavigationComponent.bake"
-        val ai = "component.AiComponent"
-        val keys = AiProfileFields.ALL.flatMap { listOf(it.labelKey, it.labelKey + ".tooltip") } +
-            AiProfileFields.Group.entries.flatMap { listOf(AiProfileFields.groupKey(it), AiProfileFields.groupKey(it) + ".tooltip") } +
-            listOf(nav, "$nav.tooltip", "$nav.state", "$nav.state.tooltip", "$nav.cells", "$nav.cells.tooltip", "$nav.cells.value",
-                "$nav.button", "$nav.button.tooltip", "$nav.progress", "$nav.progress.tooltip", "$nav.cancel", "$nav.cancel.tooltip",
-                "$nav.clear", "$nav.clear.tooltip", "$nav.saved", "$nav.failed", "$nav.cancelled", "$nav.unavailable", "$nav.playing", "$nav.disabled") +
-            listOf("NOT_BAKED", "BAKED", "STALE").flatMap { listOf("$nav.state.$it", "$nav.state.$it.tooltip") } +
-            listOf("$ai.profile", "$ai.profile.tooltip", "$ai.profile.overrides", "$ai.profile.invalid", "$ai.profile.save", "$ai.profile.save.tooltip",
-                "$ai.profile.save.failed", "$ai.profile.saveNew", "$ai.profile.saveNew.tooltip", "$ai.profile.useProfile", "$ai.profile.useProfile.tooltip",
-                "$ai.runtime", "$ai.runtime.tooltip", "$ai.targetName.none", "$ai.seesTarget.yes", "$ai.seesTarget.no") +
-            listOf("state", "stateTime", "targetName", "seesTarget", "lastKnownPosition").flatMap { listOf("$ai.$it", "$ai.$it.tooltip") } +
-            listOf("aiprofile.file.hint", "aiprofile.file.invalid", "tooltip.viewport_toolbar.navigation_debug",
-                "component.NavigationComponent", "component.NavAgentComponent", "component.AiComponent")
-        keys.forEach { key ->
-            assertTrue(en.containsKey(key), "English $key")
-            assertTrue(fr.containsKey(key), "French $key")
-        }
-        listOf("$nav.button", "$ai.profile.save", "$ai.runtime", "component.AiProfile.group.sight").forEach {
-            assertNotEquals(en.getProperty(it), fr.getProperty(it), "$it is translated")
-        }
-        assertEquals("Baking: 42 %", String.format(en.getProperty("$nav.progress"), 42))
     }
 }

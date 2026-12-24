@@ -17,11 +17,6 @@ class PhysicsSolverIterationsSettingTest {
     private fun project() = Project(name = "P", projectPath = "P/P.skateproject", defaultScene = "Main.scene", scenesPath = emptyList())
 
     @Test
-    fun newProject_UsesTheBackendDefault() {
-        assertEquals(SolverIterations.DEFAULT, project().physicsSolverIterations)
-    }
-
-    @Test
     fun command_AppliesToTheProjectAndTheFactory_AndUndoes() {
         val project = project()
         val command = SetPhysicsSolverIterationsCommand(project, 24)

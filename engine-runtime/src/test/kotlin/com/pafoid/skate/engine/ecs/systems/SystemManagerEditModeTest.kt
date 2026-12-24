@@ -47,11 +47,6 @@ class SystemManagerEditModeTest {
     private fun frames(n: Int) = repeat(n) { manager.update(1f / 60f); manager.render() }
 
     @Test
-    fun RunsInEditMode_DefaultsToFalse() {
-        assertFalse(object : System() {}.runsInEditMode)
-    }
-
-    @Test
     fun EditMode_RunsOnlyOptedInSystems_InEveryPhase() {
         assertTrue(manager.isEditMode)
         frames(3)

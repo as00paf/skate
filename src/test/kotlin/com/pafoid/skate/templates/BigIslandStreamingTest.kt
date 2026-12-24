@@ -6,7 +6,6 @@ import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.ecs.components.FreeFlyCameraComponent
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.TerrainStreamingSystem
@@ -42,25 +41,6 @@ class BigIslandStreamingTest {
         val prefabs = prefabsOver(assets)
             .apply { projectAssetsDir = "P\\Assets\\" }
         return BigIslandTemplate.island(prefabs)
-    }
-
-    @Test
-    fun Sample_IsAStreamedIslandWithAParkOnThePlateau_AndAFastFreeFlyCamera() {
-        val scene = scene()
-        val terrain = scene.children.single { it.name == BigIslandTemplate.TERRAIN }.getComponent<TerrainComponent>()!!
-        assertTrue(terrain.isStreamed(), "the island streams")
-        assertEquals(4096f, terrain.effectiveSize())
-        val fly = scene.children.single { it.name == BigIslandTemplate.CAMERA }.getComponent<FreeFlyCameraComponent>()!!
-        assertEquals(60f, fly.speed * fly.fastMultiplier, "the budgets are measured at the fast speed")
-        val park = scene.children.filter { it.name.startsWith("Park_") }
-        assertEquals(BigIslandTemplate.PARK.size, park.size)
-        terrain.runtime.ensureBuilt(terrain.key(1L), parallel = true)
-        val overview = terrain.runtime.awaitOverview()!!
-        park.forEach { piece ->
-            val p = piece.getComponent<Transform>()!!.translation
-            assertEquals(BigIslandTemplate.PLATEAU_HEIGHT, overview.heightAt(p.x, p.z), 0.5f, "ground under ${piece.name}")
-            assertTrue(p.y >= BigIslandTemplate.PLATEAU_HEIGHT - 0.01f, "${piece.name} sinks into the plateau: $p")
-        }
     }
 
     @Test

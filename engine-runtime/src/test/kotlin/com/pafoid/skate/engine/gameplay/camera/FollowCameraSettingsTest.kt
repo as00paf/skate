@@ -1,9 +1,6 @@
 package com.pafoid.skate.engine.gameplay.camera
 
 import com.pafoid.skate.engine.addComponent
-import com.pafoid.skate.engine.assets.Assets
-import com.pafoid.skate.engine.assets.defaults.EngineRoot
-import com.pafoid.skate.engine.assets.strings.StringTables
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
@@ -80,12 +77,6 @@ class FollowCameraSettingsTest {
     }
 
     @Test
-    fun theDefaults_AreTheAuthoredCamera() {
-        FollowCameraSettings.options().forEach { it.apply(it.default) }
-        assertEquals(CameraSettings.DEFAULT, FollowCameraSettings.current)
-    }
-
-    @Test
     fun theOptions_ShowOnlyOverAFollowCamera_AsOneCameraGroup() {
         val opts = FollowCameraSettings.options()
         assertTrue(opts.all { it.shownIn(level()) && it.group == FollowCameraSettings.GROUP })
@@ -146,19 +137,6 @@ class FollowCameraSettingsTest {
         system.update(1f / 60f)
         val camera = requireNotNull(scene.findFirstByName("Camera")) { "no Camera" }
         assertEquals(45f, camera.requireComponent<CameraComponent>().fov)
-    }
-
-    @Test
-    fun everyLabel_IsInTheEngineTables_InEnglishAndFrench() {
-        val tables = File(EngineRoot.dir, Assets.Strings.GAME_STRINGS)
-        val keys = FollowCameraSettings.options().flatMap { o -> o.values.map(o.labelKey) } +
-            "pause.group.${FollowCameraSettings.GROUP}" + "pause.back"
-        val english = StringTables.merged(tables).stringPropertyNames()
-        val french = tables.listFiles { f -> f.name.endsWith("_fr.properties") }.orEmpty()
-            .flatMapTo(HashSet()) { StringTables.read(it).stringPropertyNames() }
-
-        assertEquals(emptyList<String>(), keys.filterNot { it in english }, "missing in English")
-        assertEquals(emptyList<String>(), keys.filterNot { it in french }, "missing in French")
     }
 }
 

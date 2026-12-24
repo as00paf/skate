@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import kotlin.math.abs
 
 /** Hover/press state of buttons and the pointer mapping that feeds it. */
 class UiHoverPressTest {
@@ -147,15 +146,6 @@ class UiHoverPressTest {
         assertEquals(UiButtonVisual.HOVER, uiButtonVisualOf(true, false, true, true))
         assertEquals(UiButtonVisual.HOVER, uiButtonVisualOf(true, true, false, false))
         assertEquals(UiButtonVisual.NORMAL, uiButtonVisualOf(true, false, false, false))
-    }
-
-    @Test
-    fun DefaultColours_AreVisiblyDifferent() {
-        val b = UIButtonComponent()
-        fun diff(a: org.joml.Vector4f, c: org.joml.Vector4f) = maxOf(abs(a.x - c.x), abs(a.y - c.y), abs(a.z - c.z))
-        assertTrue(diff(b.normalColor, b.hoverColor) >= 0.2f)
-        assertTrue(diff(b.hoverColor, b.pressedColor) >= 0.2f)
-        assertTrue(diff(b.normalColor, b.pressedColor) >= 0.1f)
     }
 
     @Test

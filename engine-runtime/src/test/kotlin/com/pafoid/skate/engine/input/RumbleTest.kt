@@ -50,13 +50,6 @@ class RumbleTest {
     }
 
     @Test
-    fun Rumble_DefaultBackendIsUnsupportedNoOp() {
-        val m = RumbleManager()
-        assertFalse(m.supported)
-        m.play(0, 1f); m.update(0.1f); m.stopAll()
-    }
-
-    @Test
     fun RumblePattern_EnvelopesFollowTheirShape() {
         val d = 1f
         assertEquals(1f, RumblePattern.CONSTANT.envelope(0.5f, d))

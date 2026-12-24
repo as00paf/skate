@@ -2,7 +2,6 @@ engine/EngineProjectActionsTest.kt
 engine/animation/RootMotionRealAssetsTest.kt
 engine/assets/SkAnimAssetTypeTest.kt
 engine/assets/project/ModelRenameShowcaseTest.kt
-engine/audio/ParkourFootstepAudioTest.kt
 engine/core/EngineLoopbackCameraTest.kt
 engine/ecs/SceneSaveDeterminismTest.kt
 engine/ecs/systems/AudioSystemShowcaseTest.kt

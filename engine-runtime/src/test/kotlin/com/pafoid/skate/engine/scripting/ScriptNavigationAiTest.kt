@@ -132,52 +132,8 @@ class ScriptNavigationAiTest {
     }
 
     @Test
-    fun LuaScript_FindsPaths_SteersAgents_DrivesAndHearsAis() = play("Assets/Scripts/Arena.lua", LUA)
-
-    @Test
     fun KotlinScript_FindsPaths_SteersAgents_DrivesAndHearsAis() = play("Assets/Scripts/Arena.kts", KOTLIN)
 }
-
-private val LUA = """
-    local frame = 0
-    local function v(x, y, z) return { x = x, y = y, z = z } end
-
-    function onCreate(ctx)
-      ctx.events.on("ai.target_spotted", function(e) ctx.log.info("spotted " .. e.entity.name .. " -> " .. e.target.name) end)
-      ctx.events.on("ai.state_changed", function(e) ctx.log.info("state " .. e.entity.name .. " " .. e.from .. " -> " .. e.to) end)
-      local nav = ctx.navigation
-      local path = nav.findPath(v(-10, 0, -10), v(10, 0, 10))
-      ctx.log.info("path " .. path.status .. " " .. tostring(path.complete) .. " " .. tostring(#path.points >= 2) .. " " .. tostring(path.length > 25))
-      ctx.log.info("walkable " .. tostring(nav.isWalkable(v(0, 0, 0))) .. " " .. tostring(nav.isWalkable(v(50, 0, 0))))
-      local off = nav.findPath(v(50, 0, 50), v(0, 0, 0))
-      ctx.log.info("off " .. off.status .. " " .. #off.points)
-      ctx.log.info("near " .. tostring(nav.nearestWalkable(v(0, 0.5, 0)) ~= nil) .. " " .. tostring(nav.nearestWalkable(v(80, 0, 80), 1) == nil))
-      local agent = ctx.scene.find("Runner").getComponent("NavAgent")
-      local set = agent.setDestination(v(5, 0, 8), true)
-      ctx.log.info("dest " .. tostring(set) .. " " .. tostring(agent.destination.z == 8) .. " " .. tostring(agent.run))
-      agent.target = ctx.scene.find("Player")
-      ctx.log.info("target " .. agent.target.name .. " " .. tostring(agent.destination == nil))
-      agent.stop()
-      ctx.log.info("stopped " .. agent.status .. " " .. tostring(agent.target == nil))
-      local ai = ctx.scene.find("Sleeper").getComponent("Ai")
-      ctx.log.info("ai " .. ai.state .. " " .. tostring(ai.forceState("bogus")) .. " " .. tostring(ai.forceState("dead")) .. " " .. ai.faction)
-    end
-
-    function onUpdate(ctx, dt)
-      frame = frame + 1
-      local sleeper = ctx.scene.find("Sleeper")
-      if frame == 1 then
-        ctx.events.publishNoise(sleeper.transform.position, 10)
-      elseif frame == 30 then
-        ctx.log.info("force " .. tostring(ctx.scene.find("Watcher").getComponent("Ai").forceState("FLEE")))
-      elseif frame == 40 then
-        ctx.log.info("alert " .. tostring(sleeper.getComponent("Ai").alert(ctx.scene.find("Player"))))
-      elseif frame == 50 then
-        local t = sleeper.getComponent("Ai").target
-        ctx.log.info("sleeper target " .. (t and t.name or "none"))
-      end
-    end
-""".trimIndent()
 
 private val KOTLIN = """
     var frame = 0

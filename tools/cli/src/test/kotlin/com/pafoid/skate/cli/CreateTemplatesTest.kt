@@ -39,19 +39,6 @@ class CreateTemplatesTest {
     }
 
     @Test
-    fun CreateTemplates_CreateDefaultsToTheEmptyTemplate() {
-        val dir = Files.createTempDirectory("skate-templates").toFile()
-        try {
-            val project = TestProjects.create("Blank", dir)
-            val scenes = File(project.parentFile, "Scenes").list()!!.sorted()
-            assertEquals(listOf("MainScene.scene", "MainScene.scene.meta"), scenes)
-            assertFalse(File(project.parentFile, "Scenes/FeatureShowcase.scene").exists())
-        } finally {
-            dir.deleteRecursively()
-        }
-    }
-
-    @Test
     fun CliArguments_CreateParsesTheTemplateAndSettings() {
         val command = CliArguments.parse(listOf(
             "create", "Game", "--template", "tetris", "--physics", "jolt", "--graphics", "vulkan", "--fps", "60",

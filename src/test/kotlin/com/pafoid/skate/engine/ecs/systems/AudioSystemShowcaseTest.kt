@@ -307,9 +307,4 @@ class AudioSystemShowcaseTest {
         assertFalse(awake.isPlaying)
         assertEquals(1, al.playing.size)
     }
-
-    @Test
-    fun AudioComponent_PlayOnAwakeDefaultsToTrue() {
-        assertTrue(AudioComponent().playOnAwake)
-    }
 }

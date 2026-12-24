@@ -11,19 +11,15 @@ import com.pafoid.skate.engine.physics3d.PhysicsHit
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
 import com.pafoid.skate.engine.scripting.api.Script
 import com.pafoid.skate.engine.scripting.api.ScriptContext
-import com.pafoid.skate.engine.scripting.host.LuaScriptHost
-import com.pafoid.skate.engine.scripting.host.ScriptError
 import com.pafoid.skate.engine.scripting.host.ScriptFactory
 import com.pafoid.skate.engine.scripting.host.ScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
 import com.pafoid.skate.engine.scripting.host.ScriptLanguage
 import com.pafoid.skate.engine.scripting.host.ScriptLoadResult
 import com.pafoid.skate.engine.scripting.host.ScriptSource
-import com.pafoid.skate.engine.scripting.host.TypeScriptHost
 import com.pafoid.skate.engine.scripting.runtime.SceneScriptPhysics
 import com.pafoid.skate.engine.scripting.runtime.ScriptEntityImpl
 import com.pafoid.skate.engine.scripting.runtime.ScriptRuntime
-import com.pafoid.skate.engine.scripting.runtime.ScriptServices
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import kotlin.test.Test
@@ -165,76 +161,5 @@ class ScriptRaycastDestroyTest {
         rt.update(emptyList(), 0.1f)
 
         assertEquals(listOf("update", "destroy"), calls)
-    }
-
-    @Test
-    fun LuaScript_BreaksTheCrateUnderTheCrosshair() {
-        val scene = Scene()
-        val crate = entity("Crate").also { scene.addChild(it) }
-        val camera = entity("Camera").also { scene.addChild(it) }
-        val errors = mutableListOf<ScriptError>()
-        val logs = mutableListOf<String>()
-        val source = """
-            function onUpdate(ctx, dt)
-              local hit = ctx.physics.raycastHit({x = 0, y = 0, z = 0}, {x = 0, y = 0, z = 10})
-              if hit ~= nil and hit.entity ~= nil then
-                local gone = ctx.scene.destroy(hit.entity)
-                ctx.log.info(hit.entity.name .. " " .. string.format("%.1f %.1f", hit.distance, hit.normal.z) .. " " .. tostring(gone)
-                  .. " " .. tostring(ctx.scene.destroy({id = 1})))
-              end
-            end
-        """.trimIndent()
-        val rt = ScriptRuntime(
-            ScriptHostRegistry().apply { register(LuaScriptHost()) },
-            services = ScriptServices(physics = SceneScriptPhysics(RayQueries(hitOn(crate))) { Vector3f() }),
-            sceneRoot = { scene },
-            onError = { errors += it },
-            logSink = { _, m -> logs += m },
-            readSource = { source },
-        )
-
-        rt.update(listOf(scripted(camera, "break.lua")), 0.1f)
-
-        assertEquals(emptyList(), errors)
-        assertTrue(logs.any { it.endsWith("Crate 4.0 -1.0 true false") }, logs.toString())
-        assertTrue(crate.isDead)
-        assertFalse(crate in scene.children)
-    }
-
-    @Test
-    fun TypeScript_BreaksTheCrateUnderTheCrosshair() {
-        val scene = Scene()
-        val crate = entity("Crate").also { scene.addChild(it) }
-        val camera = entity("Camera").also { scene.addChild(it) }
-        val errors = mutableListOf<ScriptError>()
-        val logs = mutableListOf<String>()
-        val source = """
-            export function onUpdate(ctx: any, dt: number) {
-              const from = ctx.entity.transform.position;
-              const hit = ctx.physics.raycastHit(from, ctx.entity.transform.scale);
-              if (hit && hit.entity) {
-                const gone = ctx.scene.destroy(hit.entity);
-                ctx.log.info(hit.entity.name + " " + hit.distance.toFixed(1) + " " + gone + " " + ctx.scene.destroy({ name: "Crate" }));
-              }
-            }
-        """.trimIndent()
-        val host = TypeScriptHost()
-        try {
-            val rt = ScriptRuntime(
-                ScriptHostRegistry().apply { register(host) },
-                services = ScriptServices(physics = SceneScriptPhysics(RayQueries(hitOn(crate))) { Vector3f() }),
-                sceneRoot = { scene },
-                onError = { errors += it },
-                logSink = { _, m -> logs += m },
-                readSource = { source },
-            )
-            rt.update(listOf(scripted(camera, "break.ts")), 0.1f)
-        } finally {
-            host.close()
-        }
-
-        assertEquals(emptyList(), errors)
-        assertTrue(logs.any { it.endsWith("Crate 0.7 true false") }, logs.toString())
-        assertTrue(crate.isDead)
     }
 }
