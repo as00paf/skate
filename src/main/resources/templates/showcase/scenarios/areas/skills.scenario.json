@@ -1,0 +1,26 @@
+{
+  "name": "Showcase Skills: XP gives points, Quick feet and Dash are unlocked and Dash is used from its slot, no error",
+  "scene": "FeatureShowcase",
+  "frames": 90,
+  "input": [
+    { "frame": 10, "action": "showcase.skills.xp", "tap": true },
+    { "frame": 15, "action": "showcase.skills.xp", "tap": true },
+    { "frame": 20, "action": "showcase.skills.xp", "tap": true },
+    { "frame": 25, "action": "showcase.skills.xp", "tap": true },
+    { "frame": 35, "action": "showcase.skills.unlock", "tap": true },
+    { "frame": 40, "action": "showcase.skills.unlock", "tap": true },
+    { "frame": 45, "action": "showcase.skills.unlock", "tap": true },
+    { "frame": 60, "action": "skill.slot1", "tap": true }
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "[Skills] Area/[Skills] Quick feet rank 1": { "at": [71.3, 0.3, 25.8], "within": 0.02 },
+      "[Skills] Area/[Skills] Quick feet rank 2": { "at": [72.0, 0.05, 25.8], "within": 0.02 },
+      "[Skills] Area/[Skills] Dash": { "at": [73.8, 0.3, 25.8], "within": 0.02 },
+      "[Skills] Area/[Skills] Focus": { "at": [74.6, 0.05, 25.8], "within": 0.02 },
+      "[Skills] Area/[Skills] Mana tank": { "at": [75.7, 0.32, 25.8], "within": 0.02 },
+      "[Skills] Area/[Skills] Runner": { "min": [74.8, null, null], "max": [75.5, null, null] }
+    }
+  }
+}
