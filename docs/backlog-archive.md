@@ -1006,6 +1006,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AST-117** `P1` Exported games have no weapons, quests, skills, currencies or achievements
   - Do: found by skate-scripting in GPL-133 (seen for weapons in an exported FPS arena), order confirmed in the code by the lead: ProjectRuntime.openPacked calls apply() before openPackedScene's initAssetsResolver(), so each Data/game.* file reads as missing. Open the pack before the data files are read, on desktop and Android. Add one test that opens a real pack holding all of them.
   - Done when: an exported game and the Android player have the project's weapons, quests, skills, currencies, shops and achievements.
+- [x] **AST-118** `P1` Saving a scene re-reads the .meta file of every asset it references
+  - Do: Measured in CLI-76 on CrashBang!: saving or comparing scenes goes through AssetPaths.guidOf to AssetMeta.read for every reference; in samples of an edit batch on a busy PC this was 38 to 95 s of 117 to 184 s. Every editor save, autosave and batch pays it. Read each .meta once while it is unchanged (another program may change it: check size and time, or the file watcher), or once per save; choose the simplest that cannot hand out an old GUID.
+  - Done when: saving a scene reads each .meta at most once, a changed .meta is seen, and the CrashBang! edit batch is measured before and after
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -2312,6 +2315,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **INP-41** `P2` Typing in a game text field does not trigger the game's key actions
   - Do: from SMP-66 (read in the code, not reproduced): while a UI text input has focus, typed keys still fire action maps (in the Showcase O starts the race, W A S D move the camera). First reproduce it with a test, then hold back key-bound actions while a text field has focus; gamepad actions, Escape and UI navigation keep working; keys held when the focus leaves do not fire.
   - Done when: a test types O and WASD in the Showcase name field and nothing else happens; after the focus leaves, the keys work again.
+- [x] **INP-42** `P1` Rebinding: a shared input drops another binding of the same action, sticks are misnamed, no add or remove
+  - Do: found by CrashBang! (CB-18). (1) ctx.controls.rebind(action, code, "share", slot) silently drops a binding when the action already holds that input in another slot, and later slots shift; repro in a script: ctx.controls.rebind("cb.steer", "key.d", "share", 1) leaves 4 bindings of 5. Keep slots stable, or refuse with a result the script can read, and document it in docs/scripting-api.md. (2) A whole-stick axis is named "Left Stick Right" in {action:cb.steer} and in bindings[].name; name the whole stick (English and French). (3) Let scripts add and remove a binding of an action, kept between runs like rebind. Kotlin and Lua.
+  - Done when: unit tests cover the duplicate input, the whole-stick name and add/remove surviving a reload; the docs state what a duplicate does.
 
 ## Gameplay — `GPL` (`skate-gameplay`)
 
@@ -3074,6 +3080,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **GUI-69** `P1` Exported games forget the Windowed choice: they always start in full screen
   - Do: docs/audit/ux/qa-51/A4-1.md (agents/ux-reviewer ca90da79a) A4-2. Likely: GameMain loads the first scene before installGameUi attaches the saved settings, so PauseMenu.init() applies and saves defaults. Verify, fix; NEEDS TLG if the start order in GameMain must change.
   - Done when: Windowed survives a restart of an exported game, and no other saved option is overwritten by its default at start.
+- [x] **GUI-70** `P2` Menus: the selection follows the mouse pointer, and scripts can read hover
+  - Do: from CB-22 (rule 15 gap): a resting pointer lights a second button beside the focused one, and scripts get no pointer position or hover event. Let the focus move to a button when the pointer moves onto it (a resting pointer must not steal it from keyboard or gamepad), as an engine option games can turn off, and give scripts a hover event. The Frame rate and Display rows the engine adds to PAUSE_MENU follow the same rule.
+  - Done when: with mouse, keyboard and gamepad mixed, one button at most is lit in the pause menu and in a script-driven menu.
 
 ## Scripting — `SCR` (`skate-scripting`)
 
@@ -3377,6 +3386,12 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **SCR-80** `P1` Unsaved text in the Script Editor is lost without a warning
   - Do: from EDT-296 (agents/editor 25586b44d): the Script Editor's unsaved text is not in UnsavedAssetRegistry, so closing the project, quitting the editor or exporting neither lists nor saves it. Register it as animation clips are (kind, save, discard), one entry per open file.
   - Done when: quitting, closing the project and exporting with changed script text all list the file, and save it or leave it out as chosen.
+- [x] **SCR-81** `P2` Scripts can read and set a UI slider
+  - Do: from SMP-61 (agents/gameui 19ebc9960), a rule 15 gap: there is no ScriptUiSlider and no value-changed event, so a script-driven settings screen needs - / + buttons. Add the slider's value, range and enabled state to the script API with a changed event, for Kotlin, Lua and TypeScript, and use it for the volume row of the Showcase settings screen.
+  - Done when: the Showcase settings screen has a volume slider driven by a script, by mouse, keyboard and gamepad.
+- [x] **SCR-82** `P1` Correct Lua and TypeScript scripts show Kotlin compile errors in the Script Editor
+  - Do: QA-51 A8-4, docs/audit/ux/qa-51/A8.md (agents/qa 1e46c5c4a). ScriptLanguage.of (ScriptSyntax.kt) returns KOTLIN for every file that is not a shader: check and colour each script in its own language, and list its real errors.
+  - Done when: a correct .lua and .ts script show no errors, a wrong one shows its own message at its line, and colours fit the language
 
 ## Networking & platform — `NET` (`skate-online`)
 
@@ -4624,6 +4639,57 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: from ECS-91 (agents/assets e655fc307): UnsavedScenes in UnsavedAssets.kt uses scene:<name> as the id, so two unsaved scenes with one name count as one: the dialog lists one, Save all needs a second click, and Discard can still save the other. Use the scene's sourceFile path, or its name when it has none, and show the path when two names are the same.
   - Done when: a test with two unsaved scenes of one name lists both, Save all saves both to their own files, and Discard writes neither.
   - Deps: ECS-91, SCR-80
+- [x] **EDT-314** `P1` The Shell does not run in the project folder, and its presets need the engine's source
+  - Do: QA-51 A8-10 and A8-11, docs/audit/ux/qa-51/A8.md (agents/qa 1e46c5c4a). Commands run in the folder the editor was started from, though Help says the project. All six presets start gradlew.bat, which an installed engine lacks; use the skate command. Accents show as ? (likely the console code page).
+  - Done when: cd prints the project folder, each preset works in an installed engine, and echo café ü is shown right
+- [x] **EDT-315** `P2` The Console's Play marker reads ?? Play started ??
+  - Do: QA-51 A8-12, docs/audit/ux/qa-51/A8.md (agents/qa 1e46c5c4a). The text uses box drawing characters that the shot shows as question marks; the Stop marker has the same.
+  - Done when: both markers read right in a window
+- [x] **EDT-317** `P2` Editor texts with arrows, curly quotes and some French letters show as question marks
+  - Do: Found in EDT-315 (agents/tooling ed02e364b) by reading the string tables, not seen in a window: curly apostrophe, arrows, vertical bar, angle quote, square and the oe ligature are outside the ranges the editor font loads. Look first; then load them in ImGuiExtensions.mergeTextGlyphs, from a font that has them, rather than change the texts.
+  - Done when: each character used in the editor string tables and help shows right in a window, and a test fails on a string whose character the font does not load
+- [x] **EDT-297** `P1` Export wizard: cancel a running export, whole messages, right progress
+  - Do: docs/audit/ux/qa-51/A3.md (agents/qa d43d1ce5b) A3-4 and A3-7: no cancel, the whole editor is blocked (about a minute for CrashBang!); messages are cut at the edge; Jar shows the .exe step; 0% while collecting assets.
+  - Done when: Cancel stops an export and leaves the previous one usable, and messages and progress are right for each launcher.
+  - From AST-114 (agents/assets 6403fc352): a cancel can stop the export any time before ExportFolder.replace(); close() cleans up. An exception thrown from the progress callback is reported as IO_ERROR, so the cancel needs its own case. Show the whole failure line: the new messages end with what to do.
+- [x] **EDT-298** `P1` Opening a window from elsewhere leaves it behind the other tabs
+  - Do: found in SCR-80 (agents/ecs 14107c9a0): double-clicking a script in the Project window opens it, but the Script Editor stays behind the other bottom tabs, because WindowManager.show only marks the window open. A window the user asks for comes to the front with the focus; windows restored at start-up or shown by a layout do not steal it.
+  - Done when: a UI script double-clicks a script while another bottom tab is in front and types into it at once; the same for a window opened from the menu; start-up keeps the saved front tabs.
+  - Deps: SCR-80
+- [x] **EDT-300** `P0` The project loses a new or renamed scene when it is closed
+  - Do: QA-51 A1 (skate-ux-reviewer, in a window on master): a new scene is dropped from the project when the project is closed, even after Ctrl+S or Save all (2 of 2; reopening checked once); after renaming the only scene, the project reopens with no scene (seen once). Saving a scene that the project does not list yet, or lists under its old file, must also keep the project's scene list and default scene. Reproduce on ECS-91 (agents/assets e655fc307), which changed creating and renaming scenes.
+  - Done when: tests and a UI script create a scene, save it with Ctrl+S, with Save all and with autosave, close and reopen the project, and the scene is listed and opens; the same for a renamed only scene, which stays the default scene.
+  - QA-51 A1-1 (docs/audit/ux/qa-51/A1.md (agents/ux-reviewer a8fe9f51b)): the renamed-scene loss is reproduced 2 of 2; cause by its code: CreateSceneCommand and RenameSceneCommand never set ProjectManager.isProjectDirty.
+  - Deps: ECS-91
+- [x] **EDT-301** `P0` Close Other Scenes drops unsaved changes without asking
+  - Do: QA-51 A1 (seen once in a window): Close Other Scenes closes changed scenes without a question, and Ctrl+Z does not bring them back. Ask with the same dialog as closing the project (Save all, Discard, Cancel). Closing one changed tab offers only Cancel and Close without saving: add Save there.
+  - Done when: tests cover every way a scene tab closes (one tab, others, all, project, quit) with a changed scene: it asks, Save writes, Discard does not, Cancel closes nothing.
+  - QA-51 A1-2 (docs/audit/ux/qa-51/A1.md (agents/ux-reviewer a8fe9f51b)): after Close Other Scenes, Ctrl+Z undoes the step before it instead, New Scene, which closes that scene and deletes its file (2 of 2). The tooltips of Close Other and Close All promise 'Can be undone'. Fix both: undo must never delete a scene file that holds work.
+  - Deps: ECS-91
+- [x] **EDT-302** `P1` After a failed Create Project the editor is stuck and shows no error
+  - Do: Found in QA-51 A1-4, docs/audit/ux/qa-51/A1.md (agents/ux-reviewer a8fe9f51b). The New Project form and the error dialog both ask to be open in every frame and close each other, so the window stays empty and nothing takes Escape: any failure of Create Project should do this. Show the error and lead back to the form with its values. The form also calls a folder valid that Windows permissions refuse (File.canWrite does not see them).
+  - Done when: a failed Create Project shows its reason and returns to the form; a folder the user may not write to is refused before Create; seen in a window
+- [x] **EDT-303** `P1` The Rename button in Rename Scene never becomes active
+  - Do: Found in QA-51 A1-5, docs/audit/ux/qa-51/A1.md (agents/ux-reviewer a8fe9f51b). The button stays grey, only Enter renames. Likely cause: the field uses EnterReturnsTrue, so the typed text reaches the button only on Enter. Check every other field with that flag beside a button.
+  - Done when: typing a valid new name activates Rename and the click renames, in this dialog and in any other with the same fault
+- [x] **EDT-306** `P1` A scene that could not be written is closed anyway after Save
+  - Do: Known gaps of EDT-300 and EDT-301 (5c046968d). (1) In the unsaved changes dialog, when the disk write fails (disk full, file locked) an error shows but the tab is already closed and the work is lost. Close only after the write succeeded; keep the dialog open with the scenes that failed. Check the same path for Close Project, Quit and creating or opening another project. (2) In CLI and MCP sessions, undoing project.addScene restores the whole old scene list, so scenes created since drop off it: undo only its own entry. (3) If EDT-299 is on master, give CloseTarget a SCENES value in place of the PROJECT value the tab guard borrows (UnsavedAssets.kt; allowed by the lead).
+  - Done when: with a write that fails, each way of closing keeps the changed scene open and unsaved, and undoing project.addScene keeps later scenes, both covered by tests
+- [x] **EDT-307** `P0` Undo in the scene puts an older script back on disk, and the Script Editor does not show it
+  - Do: QA-51 A8-1, docs/audit/ux/qa-51/A8.md (agents/qa 1e46c5c4a). SaveScriptCommand is on the scene's undo stack and nothing tells the open document, so Edit > Undo after a script save silently reverts the file and closing the editor loses the change. Undo in the scene must not touch a saved script (rule from EDT-300: undo never loses a file's work).
+  - Done when: Undo after saving a script leaves the file and the tab as saved, covered by a test and seen in a window
+- [x] **EDT-308** `P0` Save in the Script Editor overwrites a script that another program changed
+  - Do: QA-51 A8-2, docs/audit/ux/qa-51/A8.md (agents/qa 1e46c5c4a). The tab keeps the old text after IntelliJ, an AI agent or Git changed the file, and Save writes it over the new one. Reload a tab without unsaved changes; with unsaved changes warn and let the user choose (keep mine, load theirs, cancel).
+  - Done when: a file changed outside is reloaded or asked about, never overwritten without a question, covered by tests and seen in a window
+- [x] **EDT-310** `P1` Lua and TypeScript scripts cannot be created with New or opened by double-click
+  - Do: QA-51 A8-5, docs/audit/ux/qa-51/A8.md (agents/qa 1e46c5c4a). New in the Script Editor stays disabled for Mover.lua and Mover.ts without saying why; a double-click in the Project window hands the file to Windows (ProjectWindow.handleDoubleClick).
+  - Done when: New makes a script from a template in each of the three languages, and a double-click opens it in the Script Editor
+- [x] **EDT-313** `P1` Up and Down do not move in the completion list
+  - Do: QA-51 A8-9, docs/audit/ux/qa-51/A8.md (agents/qa 1e46c5c4a). The callback calls CompletionSession.update every frame, which sets the selection back to 0.
+  - Done when: Up and Down move the selection and Enter inserts the selected entry, covered by a test
+- [x] **EDT-316** `P1` Undo of Copy into Project and Replace with Engine Version can lose later edits
+  - Do: Found in EDT-307 (agents/scripting ae9d15f33), read in the code: EngineCopyCommands.kt deletes or restores the file on undo without checking whether it was edited and saved since. Keep a changed file, as CreateFileCommand does now. Check the other commands that write or delete files on undo for the same fault.
+  - Done when: undo of both commands keeps a file that was changed since, covered by tests; every other file-writing command is named with why it is safe
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -5310,6 +5376,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **TLG-180** `P1` A Vulkan GPU run after the same OpenGL run reports passed without running a test
   - Do: from REN-137, observation 0279: Gradle does not count SKATE_RHI as an input of test/testGpu, so build.sh gpu --rhi vulkan after the same OpenGL run is up to date and nothing runs on Vulkan, yet the job says passed. Declare the test environment (SKATE_RHI, CI, SKATE_VK_VALIDATION) as inputs of every module's test tasks, and never report a job that ran 0 tests as passed: say that the result was reused, or fail. Check the build cache too, and gpu --affected's second job.
   - Done when: the same class run on OpenGL and then on Vulkan executes twice, and a job that executed no test does not print passed.
+- [x] **TLG-181** `P2` dispatch.sh --await gives up on an agent that waits for its own background run
+  - Do: Seen three times on 2026-12-24 (skate-ux-reviewer, skate-gamedev, skate-qa): the agent ends its turn while a background shell or monitor still runs, herdr reads done, and --await exits 4 (no status line), so the lead must start a second wait by hand. While the agent's screen shows shells or monitors still running, keep waiting; exit 4 only when nothing is left running.
+  - Done when: an agent that pauses for its own background run and later writes its status line ends the first --await with exit 0, covered by a test of the script; the herdr-dispatch skill says so
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -5614,6 +5683,23 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **QA-88** `P2` Inspector coverage guard reads comments; the comment hook misjudges --amend
   - Do: from TLG-151: (1) ComponentInspectorCoverageGuardTest finds fields in a KDoc of FootIkInspector.kt: ignore comments and accept lists of objects, which the generic rows draw; then delete that KDoc and its baseline entry. (2) hooks/pre-commit compares an --amend with the commit being replaced; compare with its parent.
   - Done when: the baseline has no FootIkInspector entry and an amend that adds no comment passes the hook.
+- [x] **QA-87** `P1` Delete the excess tests, second pass
+  - Do: QA-86 left about 40 classes alone because agents/android or open worktrees change them, and about 20 kept because unsure (its report lists both; the lists are in the commit range a51ec985a..bd8eaa1cf's session, ask the lead). Same five approved groups, same rules. Start when the open rounds are merged.
+  - Done when: each class of both lists is deleted, trimmed or kept with a one-line reason.
+  - Lists from QA-86's report: Left for a second pass - Changed by unmerged agents/android: - Engine: ScriptWorldTextHostsTest, PrefabServiceTest, NavigationSystemTest, RagdollOwnBodyTest, StaticCeilingsTest, BodyPartsTest, PhysicsSurfaceProbeTest - Editor: SetValueCommandTest, SceneEntityOpsTest, TagFieldTest - GPU: GlesShowcaseParityGpuTest, TerrainGpuTest, WorldTextGpuTest - Templates: FpsArenaPlayTest, FeatureShowcaseSmokeTest, FeatureShowcaseTest, ShowcaseCoverageTest, ShowcaseLayoutTest, ShowcaseSignsTest, WarehouseLayoutTest, WarehouseWallsTest - CLI and MCP: EntityTagCliTest, SampleExportTest, TestProjects.kt, EntityTagToolsTest - Uncommitted edits in other worktrees: EngineSystemOrderTest, WeaponPoseSystemTest, ArenaProbeTest, FpsArenaGameTest, FpsArenaTemplateTest, WeaponGripsTest, RunProgressTest, WeaponDefineOpsTest, ShadowMathTest, FpsArenaThrowablesTest, RacingTemplateTest, RacingDrive.kt (nothing committed uses it now), RacingCarRig.kt, RacingCarFiguresTest, EditorLaunchStartupTest, EditorSceneRig.kt, ClothInspectorTest. - Depends on a file above: FeatureShowcaseJoltSmokeTest extends the smoke test. Kept because I was unsure - Guards: AutoResizeModal, EulerRoundTrip, ImGuiStableId, ShaderUploadVerify, OsUserName, VersionCatalog, InputStateWriter, NativeMemory. - Showcase and samples: ShowcaseClipsGoldenTest, ShowcaseFramingTest, FeatureShowcaseMusicTest, FeatureShowcaseCityLayersTest, FeatureShowcaseIslandShelfTest, ShowcaseToyCarTest, RacingExportSoundsTest, MainSceneControlSchemesTest (16.5 s), MainSceneGrindAudioTest, OsmSampleTest. - Other: EllipsisGlyphTest, the AiKit tests, GameComponentsCliTest (24.6 s). 
+  - From round 68q: also remove the mentions of deleted test classes: 15 in .github/workflows/shards/test-durations.tsv, 41 in docs/samples.md (then drop that line from SMP-51), and in docs/bugs.md where they are not history.
+  - 2026-12-23: b6b14931f on agents/qa: 18 classes and 2 helpers deleted, 7 trimmed, 3,615 lines; the rest kept with reasons. 25 classes wait for the open rounds (last slice): PrefabServiceTest GlesShowcaseParityGpuTest WorldTextGpuTest FeatureShowcaseSmokeTest FeatureShowcaseJoltSmokeTest ShowcaseCoverageTest ShowcaseSignsTest EngineSystemOrderTest FpsArenaGameTest FpsArenaTemplateTest RunProgressTest WeaponDefineOpsTest ShadowMathTest RacingTemplateTest RacingDrive.kt EditorLaunchStartupTest EditorSceneRig.kt ClothInspectorTest InputStateWriterGuardTest WeaponPoseSystemTest WeaponGripsTest FpsArenaThrowablesTest RacingCarRig.kt RacingCarFiguresTest. Merge note: the deletion wins over sweep edits.
+  - 2026-12-24: all rounds with the slices are on master (#288, #289, #290); only the last slice is left (files the open rounds had changed).
+  - 2026-12-24: last slice done (agents/qa aef004a3b): 5 classes deleted, 9 files trimmed, 9 kept. Only GlesShowcaseParityGpuTest is left: decide it when agents/android is merged.
+  - 2026-12-24: agents/android no longer changes GlesShowcaseParityGpuTest (same as master), so skate-qa can decide it after its A8 session.
+  - Deps: QA-86
+- [x] **QA-89** `P1` The nightly coverage job has failed three nights in a row
+  - Do: Nightly CI (run 51606643298, 2026-12-24) stops with: jacocoTestReport uses the output of testGameJar without declaring a dependency. Failing since 2026-12-22 and nobody noticed. Declare the dependency, and run the job once on demand to prove it.
+  - Done when: a workflow_dispatch run of the coverage job is green
+- [x] **QA-90** `P1` CI: skip runs for tracker-only pushes, and tell the lead when master or a nightly run is red
+  - Do: Nearly every push run on 2026-12-24 tested a commit that only changed .issues/ or docs/backlog-archive.md, on five test shards plus eight jobs each. Add paths-ignore for those paths on push only; code merges must still get a run of their own. Red nightly runs went unseen for up to a week: make a failed master or nightly run reach the lead (a script the lead runs at session start and after each merge, or an issue).
+  - Done when: a push that changes only the tracker starts no CI run, a code merge does, and a red nightly run is shown to the lead within one session
+  - The assimp shard failure of run 51608769647 (master, 2026-12-24) was a runner fault: assimp.dll could not be loaded (error 193), 47 tests failed, the next runs passed. Consider a retry of the native extraction.
 
 ## Vulkan — `VK` (`skate-vulkan`)
 
@@ -5907,6 +5993,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AND-44** `P3` Attach the saved settings before the first scene loads in the Android player
   - Do: from GUI-69 (agents/gameui f6fe6810b, same fix in GameMain.kt): EngineGame.kt attaches the saved settings after openPacked, so first-scene scripts may read defaults. Attach them before openPacked too and keep the later attach.
   - Done when: a script in the first scene reads the player's saved settings on Android.
+- [x] **AND-45** `P1` The nightly Android smoke test has been red for a week
+  - Do: Android smoke has failed every night since 2026-12-18. Last run 51611938692: ShowcaseScriptsTest.showcaseScripts_runFromDexAndLuaJ_withoutErrors expects the showcase's four .kts scripts and the instructions' one; the Showcase has more now. Do not count scripts by a fixed number. Check the earlier nights for other causes.
+  - Done when: the smoke workflow is green on demand, and adding a script to the Showcase does not break it
 
 ## CLI & MCP — `CLI` (`skate-cli`)
 
@@ -6179,6 +6268,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: found by CrashBang! (CB-18): skate batch . x.jsonl --dry-run > .work/out.txt leaves out.txt empty, because the dry run restores the whole project folder. A file saved by the editor or another program during the dry run is probably lost the same way: confirm it first. Restore only what the batch itself changed, or run the dry run on a copy.
   - Done when: a test shows a file written by another process during a dry run keeps its content, and the batch's own changes are still undone.
   - Also (from CLI-73): project.setGameLanguage still accepts any code; apply the LanguageCodes check of project.setLanguages.
+- [x] **CLI-76** `P1` A failed skate batch undoes files other programs saved meanwhile
+  - Do: from CLI-74 (agents/cli 9197e51b6): a real batch that fails partway still compares the whole project folder with a snapshot (ProjectRollback) and undoes every difference, so a scene the editor saved meanwhile goes back to its old content and new files are deleted. Undo only what the batch did, for example by running it on the dry run's copy and bringing its changes back only when it succeeds; a file both sides changed is reported, never overwritten silently.
+  - Done when: a test shows files another process creates or changes during a failing batch keep their content, the batch's own changes are gone, and a successful batch still saves everything; no clear slowdown on a large project.
+  - Deps: CLI-74
 
 ## Samples & templates — `SMP` (`skate-samples`)
 
@@ -6429,6 +6522,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **SMP-72** `P3` Showcase: two lines of on-screen text are covered or cut
   - Do: docs/audit/ux/qa-51/A3.md (agents/qa d43d1ce5b) A3-9: the instruction line runs under the Cycle wind button; the showcase.ping line loses its first letters.
   - Done when: both lines can be read at 1920x1080 and 1280x720.
+- [x] **SMP-73** `P3` Showcase settings screen: add and remove a key for an action
+  - Do: from INP-42 (agents/input 8497e88e1): ctx.controls has add and remove since then. The Showcase settings screen of SMP-61 (agents/gameui 19ebc9960) already rebinds one key; let it also add a second key and remove it. Same screen as SCR-81: do them together.
+  - Done when: the screen adds, removes and resets a key by mouse, keyboard and gamepad, and the change is there after a restart.
+  - Deps: SMP-61, INP-42
+- [x] **SMP-61** `P3` Showcase: script-driven settings screen (volume, frame rate, fullscreen, rebind a key)
+  - Do: rule 9 demo for ctx.game.frameRate and ctx.game.fullscreen (SCR-69, agents/scripting 0f8289d3a) and for run-time rebinding (INP-40): one labelled settings screen opened from the Feature Showcase, driven by a script, keyboard and gamepad.
+  - Done when: the screen works in the Showcase, FeatureShowcaseSmokeTest green, docs/samples.md checklist updated.
+  - Deps: SCR-69, INP-40
 
 ## CrashBang! game (separate repo, built as an engine user) — `CB` (`skate-gamedev`)
 
