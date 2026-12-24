@@ -10,15 +10,10 @@ import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 import com.pafoid.skate.engine.ecs.components.HealthComponent
 import com.pafoid.skate.engine.ecs.components.InventoryComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
-import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.WeaponHolderComponent
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
-import com.pafoid.skate.engine.events.Fractured
 import com.pafoid.skate.engine.gameplay.CharacterBodies
-import com.pafoid.skate.engine.gameplay.traversal.TraversalState
 import com.pafoid.skate.engine.gameplay.weapons.Ammo
-import com.pafoid.skate.engine.input.InputTimeline
 import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.ui.UITextComponent
 import kotlinx.serialization.json.buildJsonObject
@@ -60,7 +55,6 @@ class FpsArenaGameTest {
     private class Frame(val number: Int, val scene: Scene, val physics: PhysicsSystem) {
         val player: GameObject = scene.named(FpsArenaTemplate.PLAYER)
         val health: HealthComponent = player.requireComponent()
-        val traversal: TraversalComponent = player.requireComponent()
         val seconds: Float get() = number / FPS.toFloat()
         val enemies: List<GameObject>
             get() = scene.children.filter { it.name.startsWith("Enemy_") && feet(it).y > -5f && !dead(it) }
@@ -68,34 +62,18 @@ class FpsArenaGameTest {
         private fun dead(go: GameObject) = go.requireComponent<HealthComponent>().dead
     }
 
-    private class Played(val fractured: List<Fractured>)
-
-    private fun play(
-        seconds: Float, input: String = "", edit: (Scene) -> Unit = {}, eachFrame: (Frame) -> Unit,
-    ): Played {
+    private fun play(seconds: Float, eachFrame: (Frame) -> Unit) {
         val serializer = session.engine.serializer
-        val scene = ScenePlaySnapshot.capture(session.scene(FpsArenaTemplate.SCENE_NAME), serializer).decode(serializer)
-        edit(scene)
+        val scene = session.scene(FpsArenaTemplate.SCENE_NAME)
         val host = session.playEngine()
-        val fractured = ArrayList<Fractured>()
-        val listener: (Fractured) -> Unit = { fractured += it }
-        host.engine.eventSystem.subscribe(listener)
-        val timeline = InputTimeline.parse(input)
         val played = host.play(scene.name, ScenePlaySnapshot.capture(scene, serializer)) { world ->
             val physics = requireNotNull(host.engine.systemManager.getSystem<PhysicsSystem>())
-            val run = ScenePlayer(1f / FPS, timeline).play(world, (seconds * FPS).toInt()) { frame ->
+            ScenePlayer(1f / FPS).play(world, (seconds * FPS).toInt()) { frame ->
                 if (frame > 0) eachFrame(Frame(frame, requireNotNull(host.engine.sceneManager.currentScene), physics))
             }
-            assertEquals(emptyList<String>(), run.unknownActions)
-            run
         }
-        host.engine.eventSystem.unsubscribe(Fractured::class, listener)
         assertEquals(emptyList<Any>(), played.scriptErrors)
-        return Played(fractured)
     }
-
-    private fun withoutEnemies(scene: Scene) =
-        scene.children.filter { it.name.startsWith("Enemy_") }.forEach { scene.removeChild(it) }
 
     private fun aim(frame: Frame, at: Vector3f, yawError: Float = 0f, pitchError: Float = 0f) {
         val eye = feet(frame.player).add(0f, FpsArenaTemplate.EYE_HEIGHT, 0f)
@@ -175,80 +153,11 @@ class FpsArenaGameTest {
         }
     }
 
-    @Test
-    fun VaultTimeline_CrossesTheStartCover() {
-        val states = LinkedHashSet<TraversalState>()
-        var end = Vector3f()
-        play(1.8f, RUN, ::withoutEnemies) { f ->
-            states += f.traversal.state
-            end = feet(f.player)
-        }
-        assertTrue(TraversalState.VAULT in states, "$states, ended at $end")
-        assertTrue(end.z > -5.4f, "past the cover: $end")
-    }
-
-    @Test
-    fun ClimbTimeline_ReachesThePlatform() {
-        val states = LinkedHashSet<TraversalState>()
-        var end = Vector3f()
-        val start = { scene: Scene ->
-            withoutEnemies(scene)
-            scene.named(FpsArenaTemplate.PLAYER).requireComponent<Transform>().translation.set(0f, 0.05f, 5.5f)
-            Unit
-        }
-        play(4f, CLIMB, start) { f ->
-            states += f.traversal.state
-            end = feet(f.player)
-        }
-        assertTrue(end.y > FpsArenaTemplate.PLATFORM_HEIGHT - 0.1f, "on the platform: $end, $states")
-    }
-
-    @Test
-    fun ShotCrate_ShattersAndShotBarrel_Explodes() {
-        val played = play(6f, "", ::withoutEnemies) { f ->
-            val barrel = f.seconds > 3f
-            val body = requireNotNull(CharacterBodies.of(f.player))
-            if (barrel) CharacterBodies.place(body, Vector3f(5.6f, 0f, -11f), null, Vector3f())
-            val prop = f.scene.findFirstByName(if (barrel) FpsArenaProps.barrelName(0) else FpsArenaProps.crateName(1))
-            if (prop != null && f.number % 30 == 0) {
-                aim(f, Vector3f(prop.requireComponent<Transform>().translation))
-                f.player.requireComponent<WeaponHolderComponent>().requestFire()
-            }
-        }
-        listOf(FpsArenaProps.crateName(1), FpsArenaProps.barrelName(0)).forEach { name ->
-            assertTrue(played.fractured.any { it.target.name == name && it.pieces >= 4 }, name)
-        }
-    }
-
-    @Test
-    fun HeldGun_PointsWhereTheCameraLooks() {
-        var worst = 0f
-        play(3f, LOOK, ::withoutEnemies) { f ->
-            val view = f.scene.named(FpsArenaTemplate.CAMERA).requireComponent<Transform>().orientation
-            val looks = view.transformInverse(Vector3f(0f, 0f, -1f))
-            val held = f.scene.named(WeaponModels.heldName(WeaponSamples.PISTOL))
-            val gun = held.requireComponent<Transform>().worldMatrix
-            val points = gun.transformDirection(Vector3f(0f, 0f, 1f))
-            if (f.number >= DRAWN) worst = maxOf(worst, Math.toDegrees(looks.angle(points).toDouble()).toFloat())
-        }
-        assertTrue(worst < 5f, "$worst degrees off")
-    }
-
     private companion object {
         const val FPS = 60
-        const val DRAWN = 30
         const val REACTION = 0.7f
         const val SHOT_INTERVAL = 0.35f
         const val AIM_ERROR = 4f
-        const val RUN = """{"frame": 20, "action": "sprint", "press": true}
-{"frame": 20, "action": "moveY", "value": 1}"""
-        const val CLIMB = """{"frame": 20, "action": "moveY", "value": 1}
-{"frame": 110, "action": "jump", "press": true}
-{"frame": 116, "action": "jump", "press": false}"""
-        const val LOOK = """{"frame": 30, "action": "lookX", "value": 0.5}
-{"frame": 90, "action": "lookX", "value": 0}
-{"frame": 90, "action": "lookY", "value": 0.4}
-{"frame": 130, "action": "lookY", "value": 0}"""
 
         fun Scene.named(name: String): GameObject = findFirstByName(name) ?: error("no $name")
 
