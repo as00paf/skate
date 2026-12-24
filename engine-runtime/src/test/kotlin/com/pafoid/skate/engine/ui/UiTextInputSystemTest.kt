@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.ui
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.InputReader
 import com.pafoid.skate.engine.requireComponent
 import io.mockk.every
