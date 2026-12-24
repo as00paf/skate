@@ -4,6 +4,7 @@
 //   saved with the player's settings, so the next start keeps them.
 // - Change waits for the next key or button (ctx.controls.listen) and gives it to "showcase.ping". An action that
 //   already used it gets the old one (swap). Reset gives every action the project's bindings back.
+// - "ui.hover_changed" says which button the mouse is over: on Reset, the last line explains it.
 // While the screen is open its own input context keeps Esc and Start for itself, so the pause menu stays closed.
 val screen = "[UI] Settings canvas"
 val ping = "showcase.ping"
@@ -92,8 +93,16 @@ fun click(ctx: ScriptContext, name: String?) {
     }
 }
 
+fun hover(name: String?) {
+    when {
+        name == "SettingsPingReset" -> say("reset.help")
+        status == "showcase.settings.reset.help" -> say("hint")
+    }
+}
+
 onCreate { ctx ->
     ctx.events.on("ui.clicked") { click(ctx, (it as? ScriptUiClick)?.entity?.name) }
+    ctx.events.on("ui.hover_changed") { hover((it as? ScriptUiFocusChange)?.to?.name) }
 }
 
 onUpdate { ctx, _ ->

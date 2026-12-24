@@ -722,6 +722,12 @@ object ScriptUiEvents {
     /** The focused widget changed (navigation or pointer); the payload is a [ScriptUiFocusChange]. */
     const val FOCUS_CHANGED = "ui.focus_changed"
 
+    /**
+     * The pointer went to another widget, whatever has the focus; the payload is a [ScriptUiFocusChange]. A finger
+     * hovers only while it touches.
+     */
+    const val HOVER_CHANGED = "ui.hover_changed"
+
     /** A text input was submitted (Enter, or Done on its on-screen keyboard); the payload is a [ScriptUiTextSubmit]. */
     const val TEXT_SUBMITTED = "ui.text_submitted"
 }
@@ -740,9 +746,10 @@ interface ScriptUiClick {
 }
 
 interface ScriptUiFocusChange {
-    /** The widget that lost focus; null when none had it. */
+    /** The widget the focus or the pointer left; null for none. */
     val from: ScriptEntity?
-    /** The widget that has focus now; null when focus left every widget. */
+
+    /** The widget that has the focus or the pointer now; null for none. */
     val to: ScriptEntity?
 }
 

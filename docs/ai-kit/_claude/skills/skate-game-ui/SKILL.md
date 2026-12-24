@@ -162,6 +162,9 @@ Each pause request (Escape, Start, Android back, going to the background) also s
   read `getComponent(ScriptUiTextInput::class)?.text` (Lua, TypeScript: `"UiTextInput"`) and hear `ui.text_submitted`
   (`ScriptUiTextSubmit`: `entity`, `text`).
 - A `modal` canvas takes all navigation input and traps the focus (a dialog over the game).
+- The focus follows the mouse, so one button at most is lit; the canvas's `pointerSelects` off keeps it until a click.
+  A menu that draws its own selection listens to `ui.focus_changed`. `ui.hover_changed` (same `from`, `to`) tells what
+  the pointer is over, for a help line; `to` is null once a finger is lifted.
 
 ## Worked example
 

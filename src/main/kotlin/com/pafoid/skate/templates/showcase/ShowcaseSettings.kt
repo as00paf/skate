@@ -64,7 +64,7 @@ object ShowcaseSettings {
 
     val STRING_KEYS = listOf(
         "title", "open", "volume", "less", "more", "switch", "display.note", "ping", "change", "reset.button",
-        "presses", "hint", "listening", "cancelled", "bound", "swapped", "refused", "reset", "close",
+        "presses", "hint", "listening", "cancelled", "bound", "swapped", "refused", "reset", "reset.help", "close",
     ).map { "showcase.settings.$it" }
 
     val INPUT_CONTEXT = ProjectContext(CONTEXT, "Showcase settings", PRIORITY_ABOVE_UI)

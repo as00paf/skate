@@ -38,6 +38,7 @@ import com.pafoid.skate.engine.scripting.runtime.ScriptServices
 import com.pafoid.skate.engine.scripting.runtime.SkillEventBindings
 import com.pafoid.skate.engine.ui.UiButtonClicked
 import com.pafoid.skate.engine.ui.UiFocusChanged
+import com.pafoid.skate.engine.ui.UiHoverChanged
 import com.pafoid.skate.engine.ui.UiTextSubmitted
 import java.io.File
 import java.util.concurrent.Executor
@@ -241,6 +242,7 @@ class ScriptingSystem(
         }
         eventSystem?.subscribe<UiButtonClicked> { uiClicked(it.button) }
         eventSystem?.subscribe<UiFocusChanged> { uiFocusChanged(it.previous, it.focused) }
+        eventSystem?.subscribe<UiHoverChanged> { if (scene.isRunning) runtime.postUiHover(it.previous, it.hovered) }
         eventSystem?.subscribe<UiTextSubmitted> { if (scene.isRunning) runtime.postUiTextSubmit(it.input, it.text) }
         saveData.onLoaded(saveLoaded)
     }

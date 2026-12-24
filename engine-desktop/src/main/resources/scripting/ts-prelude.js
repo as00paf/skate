@@ -314,6 +314,7 @@ globalThis.__skateHandler = function (name) {
             case 'ui.text_submitted':
                 return has('getEntity', 'getText') ? { entity: entity(p.getEntity()), text: p.getText() } : p;
             case 'ui.focus_changed':
+            case 'ui.hover_changed':
                 return has('getFrom', 'getTo') ? { from: optional(p.getFrom()), to: optional(p.getTo()) } : p;
             case 'physics.collision':
                 return has('getSelf', 'getOther', 'getPoint', 'getNormal', 'getImpulse') ? collision(p) : p;

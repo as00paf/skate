@@ -14,8 +14,12 @@ import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.KeyAction
 import com.pafoid.skate.engine.input.Keys
 import com.pafoid.skate.engine.input.listeners.KeyListener
+import com.pafoid.skate.engine.input.listeners.MouseListener
 import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.engine.ui.FrameRateOption
+import com.pafoid.skate.engine.ui.PauseMenu
 import com.pafoid.skate.engine.ui.PauseMenuComponent
+import com.pafoid.skate.engine.ui.UIButtonComponent
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UITextComponent
@@ -60,7 +64,7 @@ class FeatureShowcaseTypingTest {
         runCatching { dir.deleteRecursively() }
     }
 
-    private class Game(val scene: Scene, val keys: KeyListener) {
+    private class Game(val scene: Scene, val keys: KeyListener, val mouse: MouseListener) {
         val camera: Transform = scene.getAllChildren()
             .first { it.getComponent<FreeFlyCameraComponent>() != null }.requireComponent()
         val phase: String get() = named(FeatureShowcase.ONLINE_PHASE).requireComponent<UITextComponent>().key
@@ -87,6 +91,22 @@ class FeatureShowcaseTypingTest {
             get() = scene.getAllChildren().first { it.getComponent<PauseMenuComponent>() != null }
                 .requireComponent<UICanvasComponent>().shown
 
+        val lit: List<String>
+            get() = scene.getAllChildren().filter {
+                it.getComponent<UIButtonComponent>()?.hovered == true ||
+                    it.getComponent<UIElementComponent>()?.focused == true
+            }.map { it.name }
+
+        fun point(button: String) {
+            val canvas = generateSequence(named(button)) { it.parent }
+                .firstNotNullOf { it.getComponent<UICanvasComponent>() }
+            val rect = named(button).requireComponent<UIElementComponent>().rect
+            val view = mouse.viewRect
+            val x = (rect.x + rect.w / 2f) * canvas.scale / mouse.targetWidth
+            val y = (rect.y + rect.h / 2f) * canvas.scale / mouse.targetHeight
+            mouse.mousePosCallback(0L, (view.x + x * view.width).toDouble(), (view.y + y * view.height).toDouble())
+        }
+
         fun text(name: String): String =
             named(name).requireComponent<UITextComponent>().let { (listOf(it.key) + it.args).joinToString("|") }
     }
@@ -102,7 +122,7 @@ class FeatureShowcaseTypingTest {
                 if (frame == 0) return@play
                 val running = steps ?: sequence {
                     val scene = requireNotNull(host.engine.sceneManager.currentScene)
-                    script(Game(scene, host.engine.inputProvider.keyListener))
+                    script(Game(scene, host.engine.inputProvider.keyListener, host.engine.inputProvider.mouseListener))
                 }.iterator().also { steps = it }
                 if (running.hasNext()) running.next() else finished = true
             }
@@ -162,6 +182,40 @@ class FeatureShowcaseTypingTest {
 
         tap(game, Keys.ESCAPE)
         assertTrue(game.pauseMenuShown, "the next one does")
+        tap(game, Keys.ESCAPE)
+    }
+
+    @Test
+    fun MouseAndKeyboardMixed_LightOneButton_InTheScriptedScreenAndThePauseMenu() = play { game ->
+        frames(2)
+        game.point(ShowcaseSettings.OPEN_BUTTON)
+        frames(2)
+        assertEquals(listOf(ShowcaseSettings.OPEN_BUTTON), game.lit)
+        tap(game, 'M'.code)
+        assertEquals(listOf(ShowcaseSettings.VOLUME_DOWN), game.lit, "the button behind the screen went out")
+
+        game.point(ShowcaseSettings.PING_RESET)
+        frames(3)
+        assertEquals(listOf(ShowcaseSettings.PING_RESET), game.lit)
+        assertEquals("showcase.settings.reset.help", game.text(ShowcaseSettings.STATUS))
+        tap(game, Keys.LEFT)
+        assertEquals(listOf(ShowcaseSettings.PING_CHANGE), game.lit, "the mouse at rest lights nothing")
+        game.point(ShowcaseSettings.CLOSE)
+        frames(3)
+        assertEquals(listOf(ShowcaseSettings.CLOSE), game.lit)
+        assertEquals("showcase.settings.hint", game.text(ShowcaseSettings.STATUS))
+        tap(game, Keys.ENTER)
+        assertTrue(!game.settingsShown, "Enter presses the button the mouse chose")
+
+        tap(game, Keys.ESCAPE)
+        assertTrue(game.pauseMenuShown)
+        val row = PauseMenu.OPTION_PREFIX + FrameRateOption.OPTION_ID
+        game.point(row)
+        frames(2)
+        assertEquals(listOf(row), game.lit)
+        tap(game, Keys.UP)
+        assertEquals(1, game.lit.size, "${game.lit}")
+        assertNotEquals(listOf(row), game.lit)
         tap(game, Keys.ESCAPE)
     }
 

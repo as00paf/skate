@@ -65,3 +65,6 @@ internal fun uiTextSubmitOf(input: GameObject, text: String, env: ScriptFacadeEn
 
 internal fun uiFocusChangeOf(from: GameObject?, to: GameObject?, env: ScriptFacadeEnv): Pair<String, Any> =
     ScriptUiEvents.FOCUS_CHANGED to UiFocusChangePayload(from?.let { ScriptEntityImpl(it, env) }, to?.let { ScriptEntityImpl(it, env) })
+
+internal fun uiHoverChangeOf(from: GameObject?, to: GameObject?, env: ScriptFacadeEnv): Pair<String, Any> =
+    ScriptUiEvents.HOVER_CHANGED to uiFocusChangeOf(from, to, env).second
