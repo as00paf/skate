@@ -8,7 +8,6 @@ engine-runtime/src/main/kotlin/com/pafoid/skate/engine/environment/WaterQueries.
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/gameplay/LocomotionStep.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/gameplay/camera/FirstPersonCameraRig.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/gameplay/camera/FollowCameraRig.kt 1
-engine-runtime/src/main/kotlin/com/pafoid/skate/engine/gameplay/quests/QuestService.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/procedural/NoiseField.kt 1
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/procedural/noise/FastNoiseLite.kt 26
 engine-runtime/src/main/kotlin/com/pafoid/skate/engine/render/MeshTangents.kt 1
