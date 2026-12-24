@@ -37,13 +37,13 @@ object SkillSlots {
     }
 
     private val defaults: Map<String, List<ActionBinding>> = mapOf(
-        SLOT_1 to binding('1', GamepadConstants.BUTTON_DPAD_LEFT),
-        SLOT_2 to binding('2', GamepadConstants.BUTTON_DPAD_RIGHT),
-        SLOT_3 to binding('3', GamepadConstants.BUTTON_RB),
-        SLOT_4 to binding('4', GamepadConstants.BUTTON_RS),
+        SLOT_1 to binding('5', GamepadConstants.BUTTON_DPAD_LEFT),
+        SLOT_2 to binding('6', GamepadConstants.BUTTON_DPAD_RIGHT),
+        SLOT_3 to binding('7', GamepadConstants.BUTTON_RB),
+        SLOT_4 to binding('8', GamepadConstants.BUTTON_RS),
     )
 
-    /** Keys 1 to 4; d-pad left, d-pad right, RB and the right stick button. */
+    /** Keys 5 to 8; d-pad left, d-pad right, RB and the right stick button. */
     fun bindDefaults(map: ActionMap) {
         for ((id, bindings) in defaults) {
             if (map.definition(id) == null) {

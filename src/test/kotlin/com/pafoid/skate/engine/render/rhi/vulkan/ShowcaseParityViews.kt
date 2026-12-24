@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.render.renderer.passes.PostProcessSettings
 import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness.Companion.MAIN
 import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness.Companion.SHOWCASE
 import com.pafoid.skate.templates.showcase.FeatureShowcase
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 
 class ShowcaseParityViews {
@@ -88,7 +89,7 @@ private const val SETTLE_FRAMES = 30
 private const val MAX_SETTLE_FRAMES = 1500
 
 fun Engine.settleTerrain(ready: () -> Boolean = { true }): Any? {
-    val terrains = sceneManager.currentScene!!.getAllComponents<TerrainComponent>()
+    val terrains = sceneManager.currentScene.orFail().getAllComponents<TerrainComponent>()
     var stable = 0
     var last: Any? = null
     var frames = 0

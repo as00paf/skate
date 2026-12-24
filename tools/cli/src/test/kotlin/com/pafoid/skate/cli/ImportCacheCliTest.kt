@@ -17,6 +17,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 
 class ImportCacheCliTest {
     private val dir = Files.createTempDirectory("skate-cache").toFile()
