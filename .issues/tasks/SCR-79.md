@@ -1,8 +1,8 @@
 id: SCR-79
 title: Scripts change the camera's field of view and turn the chase camera round
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-scripting
 deps: 
 note: 
 created: 2026-12-23
