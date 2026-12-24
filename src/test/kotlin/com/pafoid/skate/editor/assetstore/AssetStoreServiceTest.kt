@@ -4,6 +4,7 @@ import com.pafoid.skate.editor.events.AssetStoreEvent
 import com.pafoid.skate.engine.assets.attribution.AttributionLedger
 import com.pafoid.skate.engine.assets.attribution.LedgerEntry
 import com.pafoid.skate.engine.assets.attribution.LedgerLicense
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
@@ -75,7 +76,7 @@ class AssetStoreServiceTest {
         val s = service()
         s.search(StoreQuery(text = "q"))
         s.select(s.results.first())
-        assertEquals("q0", s.details!!.summary.ref.sourceId)
+        assertEquals("q0", s.details.orFail().summary.ref.sourceId)
     }
 
     @Test
@@ -85,7 +86,7 @@ class AssetStoreServiceTest {
         val details = provider.details(StoreAssetRef("fake", "chair"))
         s.import(details, details.variants.first())
         val request = events.single()
-        assertEquals(StorePaths.stagingDir(projectDir!!, "fake", "chair", "gltf-1k"), request.stagingDir)
+        assertEquals(StorePaths.stagingDir(projectDir.orFail(), "fake", "chair", "gltf-1k"), request.stagingDir)
         assertTrue(File(request.stagingDir, "a.gltf").isFile)
         assertEquals(listOf(ImportEntry("a.gltf", "a.gltf")), request.plan.entries)
         assertNull(s.download)
@@ -112,7 +113,7 @@ class AssetStoreServiceTest {
         val first = s.thumbnail("https://x/thumb.png")
         val file = s.thumbnail("https://x/thumb.png")
         assertNull(first)
-        assertEquals("png", file!!.readText())
+        assertEquals("png", file.orFail().readText())
         assertEquals(1, http.downloads.size)
         assertNull(s.thumbnail("https://x/missing.png"))
         assertNull(s.thumbnail("https://x/missing.png"))
@@ -122,11 +123,19 @@ class AssetStoreServiceTest {
     @Test
     fun Service_ImportFinishedRefreshesLedger() {
         projectDir = File(tmp, "project")
-        AttributionLedger.save(projectDir!!, AttributionLedger().upsert(LedgerEntry(listOf("1"), "fake", "a", title = "A",
-            sourceUrl = "u", license = LedgerLicense("CC0-1.0"), retrievedAt = "r")))
+        val entry = LedgerEntry(
+            listOf("1"),
+            "fake",
+            "a",
+            title = "A",
+            sourceUrl = "u",
+            license = LedgerLicense("CC0-1.0"),
+            retrievedAt = "r",
+        )
+        AttributionLedger.save(projectDir.orFail(), AttributionLedger().upsert(entry))
         val s = service()
         s.onImportFinished(AssetStoreEvent.ImportFinished("A", true, null))
         assertEquals(1, s.ledger.entries.size)
-        assertTrue(s.lastImport!!.success)
+        assertTrue(s.lastImport.orFail().success)
     }
 }

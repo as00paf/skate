@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.StringManager
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -52,11 +53,11 @@ class FpsCounterSettingsTest {
     fun FpsCounter_SettingsMenuTogglesFlipAndSave() {
         val settings = manager().apply { loadSettings() }
         val menu = SettingsMenuBuilder(mockk(relaxed = true), settings)
-        assertTrue(menu.action("show_fps_counter")!!.checked)
-        menu.action("show_fps_counter")!!.run()
-        menu.action("show_frame_time")!!.run()
-        assertFalse(menu.action("show_fps_counter")!!.checked)
-        assertFalse(menu.action("show_frame_time")!!.checked)
+        assertTrue(menu.action("show_fps_counter").orFail().checked)
+        menu.action("show_fps_counter").orFail().run()
+        menu.action("show_frame_time").orFail().run()
+        assertFalse(menu.action("show_fps_counter").orFail().checked)
+        assertFalse(menu.action("show_frame_time").orFail().checked)
         manager().apply { loadSettings() }.editorSettings.let { assertFalse(it.showFpsCounter || it.showFrameTime) }
     }
 }

@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.ui.GAME_SETTINGS_FILE_NAME
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -50,7 +51,7 @@ class ProjectExporterSingleJarTest {
 
     private val singleJar = ExportOptions(launcher = GameLauncher.JAR, embedPack = true)
 
-    private fun names(folder: File) = folder.listFiles()!!.map { it.name }.sorted()
+    private fun names(folder: File) = folder.listFiles().orFail().map { it.name }.sorted()
 
     @Test
     fun Export_JarLauncherWithEmbeddedPackWritesOneJar() {
@@ -66,9 +67,10 @@ class ProjectExporterSingleJarTest {
             assertTrue(zip.getEntry(EmbeddedPack.SETTINGS) != null)
             assertTrue(zip.getEntry(EmbeddedPack.CREDITS) == null, "no credits needed")
         }
-        val manifest = Serializer().json.decodeFromString(PackManifest.serializer(), EmbeddedPack.entry(jar, EmbeddedPack.MANIFEST)!!.toString(Charsets.UTF_8))
+        val manifestText = EmbeddedPack.entry(jar, EmbeddedPack.MANIFEST).orFail().toString(Charsets.UTF_8)
+        val manifest = Serializer().json.decodeFromString(PackManifest.serializer(), manifestText)
         assertTrue("Textures/used.png" in manifest.entries.map { it.path })
-        val index = EmbeddedPack.index(jar)!!
+        val index = EmbeddedPack.index(jar).orFail()
         assertFalse(index.debug)
         EmbeddedPack.open(jar, index).use { source ->
             val bin = source.read(0, source.size.toInt())
@@ -105,7 +107,8 @@ class ProjectExporterSingleJarTest {
         assertTrue(exporter().export(p, singleJar).success)
 
         assertFalse(File(builds, ProjectExporter.CREDITS_FILE).exists())
-        val credits = EmbeddedPack.entry(File(builds, "Game.jar"), EmbeddedPack.CREDITS)!!.toString(Charsets.UTF_8)
+        val credits = EmbeddedPack.entry(File(builds, "Game.jar"), EmbeddedPack.CREDITS).orFail()
+            .toString(Charsets.UTF_8)
         assertTrue("Brick Texture" in credits, credits)
     }
 
@@ -113,7 +116,7 @@ class ProjectExporterSingleJarTest {
     fun Export_DebugSingleJarCarriesTheDebugFlagAndAConsoleLauncher() {
         assertTrue(exporter().export(project(), singleJar.copy(mode = BuildMode.DEBUG)).success)
 
-        assertTrue(EmbeddedPack.index(File(builds, "Game.jar"))!!.debug)
+        assertTrue(EmbeddedPack.index(File(builds, "Game.jar")).orFail().debug)
         assertTrue(File(builds, ProjectExporter.DEBUG_LAUNCHER).readText().contains("java -jar \"Game.jar\""))
         assertTrue(File(builds, AssetsPacker.REPORT_FILE).isFile, "debug builds keep the packed-file report")
         assertEquals(listOf("Game.jar", AssetsPacker.REPORT_FILE, ProjectExporter.DEBUG_LAUNCHER).sorted(), names(builds))

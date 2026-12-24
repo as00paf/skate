@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.assets.attribution.AttributionLedger
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.render.material.MaterialAsset
 import com.pafoid.skate.engine.render.material.MaterialSchema
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -25,7 +26,8 @@ class AmbientCgProviderTest {
     lateinit var tmp: File
 
     private val base = AmbientCgProvider.API_BASE
-    private fun fixture(name: String) = AmbientCgProviderTest::class.java.getResource("/assetstore/ambientcg/$name")!!.readText()
+    private fun fixture(name: String) =
+        AmbientCgProviderTest::class.java.getResource("/assetstore/ambientcg/$name").orFail().readText()
     private val detailsUrl = "$base/assets?id=Bricks059&include=${AmbientCgProvider.DETAILS_INCLUDE}"
 
     private val http = FakeStoreHttp()
@@ -41,7 +43,7 @@ class AmbientCgProviderTest {
         assertEquals("Paving Stones 152", list.items.first().title)
         assertEquals(2040, list.total)
         assertEquals("3", list.nextCursor)
-        assertTrue(list.items.first().thumbnailUrl!!.endsWith("/256-PNG/PavingStones152.png"))
+        assertTrue(list.items.first().thumbnailUrl.orFail().endsWith("/256-PNG/PavingStones152.png"))
         assertEquals(LicenseCatalog.CC0, list.items.first().license)
 
         val search = provider.search(StoreQuery(text = "brick", kind = StoreAssetKind.TEXTURE_SET, pageSize = 3))
@@ -101,7 +103,7 @@ class AmbientCgProviderTest {
 
         val plan = provider.importPlan(details, variant, files)
         assertEquals(setOf("Bricks059_1K-JPG_Color.png", "Bricks059_1K-JPG_NormalGL.png", "Bricks059_1K-JPG_ORM.png"), plan.entries.map { it.targetPath }.toSet())
-        val tex = plan.material!!.textures
+        val tex = plan.material.orFail().textures
         assertEquals("Bricks059_1K-JPG_Color.png", tex[MaterialSchema.Companion.Tex.BASE_COLOR])
         assertEquals("Bricks059_1K-JPG_NormalGL.png", tex[MaterialSchema.Companion.Tex.NORMAL])
         assertEquals("Bricks059_1K-JPG_ORM.png", tex[MaterialSchema.Companion.Tex.METALLIC_ROUGHNESS])
@@ -118,7 +120,9 @@ class AmbientCgProviderTest {
         val px = ImageIO.read(File(staging, "Bricks059_1K-JPG_ORM.png")).getRGB(1, 1)
         assertEquals(255, (px shr 16) and 0xFF)
         assertEquals(0, px and 0xFF)
-        assertFalse(MaterialSchema.Companion.Tex.AO in provider.importPlan(details, variant, files).material!!.textures)
+        assertFalse(
+            MaterialSchema.Companion.Tex.AO in provider.importPlan(details, variant, files).material.orFail().textures,
+        )
     }
 
     @Test
@@ -139,15 +143,18 @@ class AmbientCgProviderTest {
         StoreImporter(project, AssetRegistry(project)).import(request)
         val dir = File(project, "Assets/Textures/bricks059")
         assertEquals(setOf("Bricks059_1K-JPG_Color.png", "Bricks059_1K-JPG_NormalGL.png", "Bricks059_1K-JPG_ORM.png"),
-            dir.listFiles()!!.filter { !it.name.endsWith(".meta") }.map { it.name }.toSet())
+            dir.listFiles().orFail().filter { !it.name.endsWith(".meta") }.map { it.name }.toSet())
         val material = MaterialAsset.load(File(project, "Assets/Materials/bricks059.skmat"))
         val paths = AssetPaths().apply { projectRoot = project }
         assertEquals("Assets/Textures/bricks059/Bricks059_1K-JPG_ORM.png",
             material.textures[MaterialSchema.Companion.Tex.METALLIC_ROUGHNESS]?.let(paths::resolveReference))
         assertEquals(3, material.textures.values.toSet().size)
         material.textures.values.forEach { assertTrue(File(project, paths.resolveReference(it)).isFile, it) }
-        assertEquals(listOf("Assets/Textures/bricks059", "Assets/Materials/bricks059.skmat"), AttributionLedger.load(project).find("ambientcg", "Bricks059")!!.folders)
-        assertEquals("CC0-1.0", AttributionLedger.load(project).find("ambientcg", "Bricks059")!!.license.spdx)
+        assertEquals(
+            listOf("Assets/Textures/bricks059", "Assets/Materials/bricks059.skmat"),
+            AttributionLedger.load(project).find("ambientcg", "Bricks059").orFail().folders,
+        )
+        assertEquals("CC0-1.0", AttributionLedger.load(project).find("ambientcg", "Bricks059").orFail().license.spdx)
     }
 
     private fun materialZip(metal: Boolean, ao: Boolean = true): ByteArray {

@@ -5,7 +5,6 @@ import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.CameraFocusTarget
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.renderer.RenderTraversal
 import com.pafoid.skate.engine.render.renderer.passes.ShadowPass
 import com.pafoid.skate.engine.render.rhi.IntRect
@@ -14,6 +13,7 @@ import com.pafoid.skate.engine.render.rhi.RhiDevice
 import com.pafoid.skate.engine.render.rhi.opengl.OpenGlDevice
 import com.pafoid.skate.engine.render.shadow.ShadowQualityLevel
 import com.pafoid.skate.engine.render.shadow.ShadowSettings
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.templates.createWithShowcase
 import com.pafoid.skate.templates.showcase.FeatureShowcase
 import com.pafoid.skate.testing.GpuTest
@@ -77,7 +77,7 @@ class VulkanShadowParityGpuTest {
         return checkNotNull(found) { "no $name in ${scene.name}" }
     }
 
-    private fun Engine.objectPosition(name: String): Vector3f = find(name).getComponent<Transform>()!!.worldMatrix.getTranslation(Vector3f())
+    private fun Engine.objectPosition(name: String): Vector3f = find(name).requireComponent<Transform>().worldMatrix.getTranslation(Vector3f())
 
     private fun Engine.shadowPass(): ShadowPass = renderer.renderGraph.getAllPasses().filterIsInstance<ShadowPass>().single()
 
@@ -129,7 +129,7 @@ class VulkanShadowParityGpuTest {
             engine.update(1f / 60f)
             val skipped = engine.shadowPass().layersSkipped
             val after = engine.read(device)
-            engine.find("[Shadows] Group").getComponent<Transform>()!!.translation.add(1.5f, 0f, -1f)
+            engine.find("[Shadows] Group").requireComponent<Transform>().translation.add(1.5f, 0f, -1f)
             repeat(2) { engine.update(1f / 60f) }
             frames["showcase-shadows-moved"] = engine.read(device)
             return Run(frames, before.contentEquals(after), skipped)

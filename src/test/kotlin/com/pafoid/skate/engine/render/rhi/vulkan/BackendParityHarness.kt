@@ -21,6 +21,7 @@ import com.pafoid.skate.engine.render.renderer.RenderTraversal
 import com.pafoid.skate.engine.render.rhi.IntRect
 import com.pafoid.skate.engine.render.rhi.PixelFormat
 import com.pafoid.skate.engine.render.rhi.RhiDevice
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.templates.createWithShowcase
 import com.pafoid.skate.templates.showcase.FeatureShowcase
 import org.joml.Vector3f
@@ -205,7 +206,7 @@ fun Engine.find(name: String): GameObject {
     return checkNotNull(found) { "no $name in ${scene.name}" }
 }
 
-fun Engine.objectPosition(name: String): Vector3f = find(name).getComponent<Transform>()!!.worldMatrix.getTranslation(Vector3f())
+fun Engine.objectPosition(name: String): Vector3f = find(name).requireComponent<Transform>().worldMatrix.getTranslation(Vector3f())
 
 fun Engine.material(name: String): Material = checkNotNull(find(name).getComponent<RenderComponent>()?.material) { "$name has no material" }
 

@@ -24,6 +24,7 @@ import com.pafoid.skate.engine.input.ContextHandle
 import com.pafoid.skate.engine.input.InputContext
 import com.pafoid.skate.engine.input.InputContextStack
 import com.pafoid.skate.engine.input.listeners.GamepadConstants
+import com.pafoid.skate.engine.requireComponent
 import org.joml.Vector4f
 
 sealed interface InventoryTarget {
@@ -141,7 +142,9 @@ object InventoryScreen {
         })
         addChild(text(DETAILS, "", 36f, 0f, 48f))
         addChild(text(DURABILITY, "", 28f, 0f, 36f))
-        addChild(text(STATUS, "", 28f, 0f, 36f).also { it.getComponent<UITextComponent>()!!.color = Vector4f(1f, 0.55f, 0.4f, 1f) })
+        addChild(text(STATUS, "", 28f, 0f, 36f).also {
+            it.requireComponent<UITextComponent>().color = Vector4f(1f, 0.55f, 0.4f, 1f)
+        })
         addChild(GameObject(CLOSE).apply {
             addComponent(UIElementComponent(height = 70f))
             addComponent(UIButtonComponent(labelKey = "inventory.close", fontSize = 36f))
@@ -164,7 +167,7 @@ object InventoryScreen {
     /** Shows [stack] (null: an empty slot labelled [emptyKey]) on [button]; [held] highlights it. */
     fun showStack(button: GameObject, stack: ItemStack?, items: ItemDatabase, emptyKey: String, held: Boolean) {
         val def = stack?.let { items[it.itemId] }
-        val b = button.getComponent<UIButtonComponent>()!!
+        val b = button.requireComponent<UIButtonComponent>()
         b.labelKey = when {
             stack == null -> emptyKey
             def != null && def.nameKey.isNotEmpty() -> def.nameKey
@@ -173,14 +176,18 @@ object InventoryScreen {
         b.normalColor = if (held) HELD_COLOR else SLOT_COLOR
         find(button, COUNT)?.let { go ->
             val count = stack?.count ?: 0
-            go.getComponent<UIElementComponent>()!!.visible = count > 1
-            go.getComponent<UITextComponent>()!!.apply { key = if (count > 1) "inventory.count" else ""; args = listOf(count.toString()) }
+            go.requireComponent<UIElementComponent>().visible = count > 1
+            go.requireComponent<UITextComponent>().apply {
+                key = if (count > 1) "inventory.count" else ""
+                args = listOf(count.toString())
+            }
         }
         find(button, WEAR)?.let { go ->
             val max = def?.maxDurability
             val left = stack?.durability
-            go.getComponent<UIElementComponent>()!!.visible = max != null && max > 0 && left != null
-            go.getComponent<UIProgressBarComponent>()!!.value = if (max != null && max > 0 && left != null) left.toFloat() / max else 0f
+            go.requireComponent<UIElementComponent>().visible = max != null && max > 0 && left != null
+            go.requireComponent<UIProgressBarComponent>().value =
+                if (max != null && max > 0 && left != null) left.toFloat() / max else 0f
         }
     }
 
@@ -367,7 +374,7 @@ class InventoryScreenSystem(
         names.forEach { name ->
             val target = targetOf(name)
             parent.addChild(InventoryScreen.slotButton(name).also {
-                it.getComponent<UIButtonComponent>()!!.onClick = { click(target) }
+                it.requireComponent<UIButtonComponent>().onClick = { click(target) }
             })
         }
     }

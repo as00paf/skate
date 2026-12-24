@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.assets.project
 
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -17,7 +18,8 @@ class ProjectLayoutTest {
         val assets = ProjectLayout.create(dir)
 
         assertEquals(File(dir, "Assets"), assets)
-        assertEquals(setOf("Assets", "Scenes", "Builds"), dir.listFiles()!!.filter { it.isDirectory }.map { it.name }.toSet())
+        val folders = dir.listFiles().orFail().filter { it.isDirectory }.map { it.name }.toSet()
+        assertEquals(setOf("Assets", "Scenes", "Builds"), folders)
     }
 
     @Test
@@ -26,7 +28,7 @@ class ProjectLayoutTest {
 
         assertEquals(
             setOf("Models", "Animations", "Textures", "Materials", "Sounds", "Scripts", "Shaders", "Fonts", "Data", "Prefabs", "Items"),
-            assets.listFiles()!!.filter { it.isDirectory }.map { it.name }.toSet(),
+            assets.listFiles().orFail().filter { it.isDirectory }.map { it.name }.toSet(),
         )
         assertEquals(File(assets, "Textures"), ProjectLayout.typeDir(dir, AssetFolder.TEXTURES))
         assertFalse(File(assets, "EngineDefaults").exists())

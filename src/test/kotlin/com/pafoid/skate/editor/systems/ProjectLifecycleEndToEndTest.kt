@@ -59,6 +59,7 @@ import com.pafoid.skate.engine.render.rhi.PixelFormat
 import com.pafoid.skate.engine.render.rhi.vulkan.FrameDiff
 import com.pafoid.skate.engine.render.rhi.vulkan.RhiBackend
 import com.pafoid.skate.engine.render.rhi.vulkan.VulkanDevice
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.ui.GameSettingsStore
 import com.pafoid.skate.engine.ui.gameSettingsFileIn
 import com.pafoid.skate.engine.utils.ExportTarget
@@ -68,6 +69,7 @@ import com.pafoid.skate.templates.createWithShowcase
 import com.pafoid.skate.templates.showcase.FeatureShowcase
 import com.pafoid.skate.templates.showcase.descendants
 import com.pafoid.skate.testing.GpuTest
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.spyk
@@ -183,7 +185,7 @@ class ProjectLifecycleEndToEndTest {
     private fun assertProjectOpen(file: File, step: String) {
         val project = projects.currentProject
         assertNotNull(project, "no project open after $step")
-        assertEquals(file.absolutePath, project!!.projectPath, step)
+        assertEquals(file.absolutePath, project.orFail().projectPath, step)
         assertEquals(listOf("MainScene", FeatureShowcase.SCENE_NAME), sceneManager.openScenes.map { it.name }, step)
         assertEquals("MainScene", sceneManager.currentScene?.name, step)
         assertTrue(File(project.defaultScene).isFile, "$step: default scene ${project.defaultScene}")
@@ -198,7 +200,9 @@ class ProjectLifecycleEndToEndTest {
         val all = sceneManager.openScenes.flatMap { it.descendants() }
         val controlled = all.filter { it.getComponent<Animator>()?.controllerPath != null }
         assertTrue(controlled.isNotEmpty(), "$step: no animator with a controller")
-        controlled.forEach { assertNotNull(it.getComponent<Animator>()!!.stateMachine, "$step: ${it.name} controller not loaded") }
+        controlled.forEach {
+            assertNotNull(it.requireComponent<Animator>().stateMachine, "$step: ${it.name} controller not loaded")
+        }
         val materials = all.mapNotNull { it.getComponent<RenderComponent>() }.filter { it.materialPath != null }
         assertTrue(materials.isNotEmpty(), "$step: no .skmat material in the default project")
         materials.forEach {
@@ -220,7 +224,7 @@ class ProjectLifecycleEndToEndTest {
         projectFile = File(workspace, "$projectName/$projectName.skateproject").absoluteFile
         assertTrue(projectFile.isFile)
 
-        val project = projects.currentProject!!
+        val project = projects.currentProject.orFail()
         project.physicsFPS = EDITED_PHYSICS_FPS
         project.description = EDITED_DESCRIPTION
         val main = scene("MainScene")
@@ -273,9 +277,12 @@ class ProjectLifecycleEndToEndTest {
         assertTrue(projects.openProjectFile(projectFile))
         assertProjectOpen(projectFile, "open moved project")
         val root = projectFile.parentFile.absolutePath
-        assertTrue(projects.currentProject!!.defaultScene.startsWith(root), projects.currentProject!!.defaultScene)
-        assertTrue(assets.paths.localPath(scene(FeatureShowcase.SCENE_NAME).descendants()
-            .first { it.getComponent<AudioComponent>() != null }.getComponent<AudioComponent>()!!.soundFilePath).startsWith(root))
+        assertTrue(
+            projects.currentProject.orFail().defaultScene.startsWith(root),
+            projects.currentProject.orFail().defaultScene,
+        )
+        val audio = scene(FeatureShowcase.SCENE_NAME).descendants().firstNotNullOf { it.getComponent<AudioComponent>() }
+        assertTrue(assets.paths.localPath(audio.soundFilePath).startsWith(root))
         assertEquals(projectFile.absolutePath, restartedSettings().recentProjects.first().projectPath)
         assertNoErrors("open moved project")
     }
@@ -290,15 +297,15 @@ class ProjectLifecycleEndToEndTest {
         assertEquals(FeatureShowcase.SCENE_NAME, sceneManager.currentScene?.name)
 
         val snapshot = ScenePlaySnapshot.capture(showcase, serializer)
-        val box = showcase.findFirstByName("[Physics] Box_4")!!
-        val startY = box.getComponent<Transform>()!!.translation.y
-        val character = showcase.findFirstByName("[Animation] Character")!!.getComponent<Animator>()!!
+        val box = showcase.findFirstByName("[Physics] Box_4").orFail()
+        val startY = box.requireComponent<Transform>().translation.y
+        val character = showcase.findFirstByName("[Animation] Character").orFail().requireComponent<Animator>()
         repeat(120) {
             systems.update(DT)
             showcase.isRunning = true
         }
-        assertNotNull(box.getComponent<RigidBody3D>()!!.rawBody, "physics body not created in Play")
-        assertTrue(box.getComponent<Transform>()!!.translation.y < startY - 0.05f, "physics did not run in Play")
+        assertNotNull(box.requireComponent<RigidBody3D>().rawBody, "physics body not created in Play")
+        assertTrue(box.requireComponent<Transform>().translation.y < startY - 0.05f, "physics did not run in Play")
         assertTrue(character.currentTime > 1.9f, "animation did not run in Play: ${character.currentTime}")
         assertTrue(al.playing.isNotEmpty(), "no audio source playing in Play (AUD-09)")
 
@@ -306,8 +313,8 @@ class ProjectLifecycleEndToEndTest {
         restored.isRunning = false
         systems.update(DT)
         assertEquals(restored, sceneManager.currentScene)
-        val restoredBox = restored.findFirstByName("[Physics] Box_4")!!
-        assertEquals(startY, restoredBox.getComponent<Transform>()!!.translation.y, 1e-4f)
+        val restoredBox = restored.findFirstByName("[Physics] Box_4").orFail()
+        assertEquals(startY, restoredBox.requireComponent<Transform>().translation.y, 1e-4f)
         assertTrue(al.playing.isEmpty(), "audio still playing after Stop: ${al.playing.size}")
         sceneManager.switchScene(scene("MainScene"))
         assertNoErrors(step)
@@ -321,7 +328,7 @@ class ProjectLifecycleEndToEndTest {
     }
 
     private fun exportWithWizard(output: File): File {
-        val project = projects.currentProject!!
+        val project = projects.currentProject.orFail()
         wizard.load(project, ProjectExporter(logger).sceneFiles(project, wizard.options(project)))
         assertEquals(2, wizard.includedSceneCount)
         wizard.target = ExportTarget.PACK_ONLY
@@ -381,9 +388,9 @@ class ProjectLifecycleEndToEndTest {
         val bin = (GameBin.read(LoggerService(), GameBin.candidates(null, exportedJar, launchedFrom)) ?: fail("game.bin not found next to the jar")).bytes
         val (atlas, headerSize) = readFileHeader(ByteArrayPackSource(bin))
         assertNotNull(atlas, "game.bin header unreadable")
-        val (packed, _) = loadProjectAndIcon(ByteArrayPackSource(bin), atlas!!, headerSize)
+        val (packed, _) = loadProjectAndIcon(ByteArrayPackSource(bin), atlas.orFail(), headerSize)
         assertNotNull(packed, "no project file in game.bin")
-        assertExportedSettings(packed!!)
+        assertExportedSettings(packed.orFail())
 
         val gameLogger = LoggerService().also { it.consoleSink = { _, _ -> } }
         val gameSerializer = Serializer()
@@ -400,11 +407,14 @@ class ProjectLifecycleEndToEndTest {
         assertTrue(ProjectManager(game).openProject(packed, bin, atlas, headerSize), "the exported game could not open its project")
         val main = gameScenes.currentScene
         assertEquals("MainScene", main?.name)
-        assertNotNull(main!!.children.singleOrNull { it.name == ADDED_OBJECT }, "saved scene edit missing from the export")
+        assertNotNull(
+            main.orFail().children.singleOrNull { it.name == ADDED_OBJECT },
+            "saved scene edit missing from the export",
+        )
         gameSkater = main.children.flatMap { listOf(it) + it.children }.first { it.getComponent<Animator>()?.controllerPath != null }
 
         val showcasePath = packed.scenesPath.single { it.endsWith("${FeatureShowcase.SCENE_NAME}.scene") }
-        val showcase = gameSerializer.decodeFile<Scene>(FileKind.SCENE, gameAssets.readText(showcasePath)!!)
+        val showcase = gameSerializer.decodeFile<Scene>(FileKind.SCENE, gameAssets.readText(showcasePath).orFail())
         gameScenes.resolveSceneReferences(showcase)
         val all = showcase.descendants()
         all.mapNotNull { it.getComponent<RenderComponent>() }.filter { it.materialPath != null }.forEach {
@@ -421,7 +431,7 @@ class ProjectLifecycleEndToEndTest {
     @Test
     @Order(8)
     fun Lifecycle_8_ExportedSkaterKeepsItsClipsAndControllerWithoutErrors() {
-        val animator = gameSkater.getComponent<Animator>()!!
+        val animator = gameSkater.requireComponent<Animator>()
         assertTrue(animator.animations.isNotEmpty(), "${gameSkater.name} lost its clips in the exported game")
         assertNotNull(animator.stateMachine, "${gameSkater.name} controller not loaded from the pack")
         assertEquals(emptyList<String>(), gameErrors, "ERROR logs in the exported game")
@@ -441,15 +451,15 @@ class ProjectLifecycleEndToEndTest {
         val recent = restartedSettings().recentProjects.first()
         assertEquals(vkProjectFile.absolutePath, recent.projectPath)
         assertTrue(projects.openProjectFile(File(recent.projectPath)))
-        assertEquals(GraphicsBackend.VULKAN, projects.currentProject!!.graphicsBackend, "backend lost on reopen")
+        assertEquals(GraphicsBackend.VULKAN, projects.currentProject.orFail().graphicsBackend, "backend lost on reopen")
         assertReferencesResolve("open Vulkan project")
         playShowcaseThenStop("Play/Stop, engine defaults not copied")
 
         vkExportDir = exportWithWizard(File(dir, "ExportVulkan"))
         val bin = File(vkExportDir, "game.bin").readBytes()
         val (atlas, headerSize) = readFileHeader(ByteArrayPackSource(bin))
-        val (packed, _) = loadProjectAndIcon(ByteArrayPackSource(bin), atlas!!, headerSize)
-        assertEquals(GraphicsBackend.VULKAN, packed!!.graphicsBackend, "packed project")
+        val (packed, _) = loadProjectAndIcon(ByteArrayPackSource(bin), atlas.orFail(), headerSize)
+        assertEquals(GraphicsBackend.VULKAN, packed.orFail().graphicsBackend, "packed project")
         val entries = atlas.values.flatten().associateBy { it.path }
         fun packedText(path: String) = entries.getValue(path).let { PackBuilder.extract(bin, it.position + headerSize, it.size, it.compressed) }.toString(Charsets.UTF_8)
         val sceneRefs = packed.scenesPath.flatMap { path -> Regex("\"(engine:[^\"]+)\"").findAll(packedText(path)).map { it.groupValues[1] }.toList() }.toSet()
@@ -475,12 +485,13 @@ class ProjectLifecycleEndToEndTest {
         val validationErrors = VulkanDevice.validationErrors
         val bin = File(vkExportDir, "game.bin").readBytes()
         val (atlas, headerSize) = readFileHeader(ByteArrayPackSource(bin))
-        val (packed, _) = loadProjectAndIcon(ByteArrayPackSource(bin), atlas!!, headerSize)
+        val (packed, _) = loadProjectAndIcon(ByteArrayPackSource(bin), atlas.orFail(), headerSize)
         val store = GameSettingsStore(gameSettingsFileIn(vkExportDir), logger)
 
         val engine = Engine()
         engine.logger.consoleSink = { _, _ -> }
-        val started = GameGraphics.start(GameGraphics.requested(packed!!.graphicsBackend, store, property = null), engine.logger, store) { backend ->
+        val requested = GameGraphics.requested(packed.orFail().graphicsBackend, store, property = null)
+        val started = GameGraphics.start(requested, engine.logger, store) { backend ->
             Window(1280, 720, packed.name, backend = backend)
         }
         val window = started.window
@@ -511,8 +522,8 @@ class ProjectLifecycleEndToEndTest {
             window.device.readPixels(engine.renderer.frameBuffer.target, 0, IntRect(0, 0, GAME_W, GAME_H), PixelFormat.RGBA8, pixels)
             val frame = ByteArray(pixels.capacity()).also { pixels.get(it) }
             assertTrue(FrameDiff.distinctColours(frame) > 20, "the game frame is flat (${FrameDiff.distinctColours(frame)} colours)")
-            val skater = engine.sceneManager.currentScene!!.children.flatMap { listOf(it) + it.children }
-                .first { it.getComponent<Animator>()?.controllerPath != null }.getComponent<Animator>()!!
+            val skater = engine.sceneManager.currentScene.orFail().children.flatMap { listOf(it) + it.children }
+                .first { it.getComponent<Animator>()?.controllerPath != null }.requireComponent<Animator>()
             assertNotNull(skater.stateMachine, "the exported skater's controller did not load")
             assertEquals(emptyList<String>(), errorsIn(engine.logger), "ERROR logs while the game ran (disabled passes: $disabled)")
         } finally {

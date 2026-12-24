@@ -7,7 +7,7 @@ import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.StatsComponent
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import io.mockk.every
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -27,7 +27,7 @@ class StatsOpsTest {
     private val hero = GameObject("Hero").addComponent(StatsComponent(mutableListOf("health=100:0:100"))).also {
         scene.addChild(it)
     }
-    private val stats = hero.getComponent<StatsComponent>()!!
+    private val stats = hero.requireComponent<StatsComponent>()
     private val session = mockEditorSession(undo, logger).also {
         every { it.engine.sceneManager.openScenes } returns mutableListOf(scene)
         every { it.engine.sceneManager.currentScene } returns scene
@@ -60,8 +60,8 @@ class StatsOpsTest {
         assertTrue(run(StatsOps.modify, """{"stat": "health", "op": "add", "amount": -30, "source": "p"}""").changed)
         assertEquals(70f, stats.set.value("health"))
         val listed = (run(StatsOps.list, "{}") as OpResult.Ok).data as JsonObject
-        assertEquals("70.0", listed["stats"]!!.jsonArray[0].jsonObject["value"]!!.jsonPrimitive.content)
-        assertEquals("p", listed["modifiers"]!!.jsonArray[0].jsonObject["source"]!!.jsonPrimitive.content)
+        assertEquals("70.0", listed.getValue("stats").jsonArray[0].jsonObject.getValue("value").jsonPrimitive.content)
+        assertEquals("p", listed.getValue("modifiers").jsonArray[0].jsonObject.getValue("source").jsonPrimitive.content)
         assertTrue(run(StatsOps.modify, """{"stat": "health", "source": "p"}""").changed)
         assertEquals(100f, stats.set.value("health"))
         undo.undo()

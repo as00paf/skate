@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.render.VAOLoader
 import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.RhiDevice
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -48,7 +49,7 @@ class CookedModelEquivalenceTest {
         assertEquals(expected.mesh.size, actual.mesh.size, path)
         expected.mesh.zip(actual.mesh).forEach { (e, a) -> assertSamePart(e, a, path) }
         assertEquals(expected.skeleton?.boneCount, actual.skeleton?.boneCount, path)
-        expected.skeleton?.let { assertSameBone(it.rootBone, actual.skeleton!!.rootBone) }
+        expected.skeleton?.let { assertSameBone(it.rootBone, actual.skeleton.orFail().rootBone) }
     }
 
     private fun assertSamePart(e: MeshPart, a: MeshPart, path: String) {
@@ -66,7 +67,7 @@ class CookedModelEquivalenceTest {
             e.material.emissiveTexture to a.material.emissiveTexture,
         ).forEach { (et, at) ->
             assertEquals(et == null, at == null, "${e.name}: texture slots")
-            if (et != null) assertEquals(et.width to et.height, at!!.width to at.height)
+            if (et != null) assertEquals(et.width to et.height, at.orFail().width to at.height)
         }
     }
 
@@ -81,7 +82,8 @@ class CookedModelEquivalenceTest {
     @Test
     fun SkinnedGlb_WithEmbeddedTextures() {
         assertSameModel("assets/Models/james.glb")
-        assertTrue(cooked("assets/Models/james.glb").model!!.embedded.isNotEmpty(), "embedded images are cooked in")
+        val model = cooked("assets/Models/james.glb").model.orFail()
+        assertTrue(model.embedded.isNotEmpty(), "embedded images are cooked in")
     }
 
     @Test
