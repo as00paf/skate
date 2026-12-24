@@ -10,6 +10,7 @@ class MoveFileCommand(
     targetDirPath: String,
     private val logger: LoggerService,
     private val registry: AssetRegistry? = null,
+    private val onMoved: (from: File, to: File) -> Unit = { _, _ -> },
 ) : ExecutionTrackedCommand {
     private val source = File(sourcePath)
     private val targetDir = File(targetDirPath)
@@ -31,6 +32,7 @@ class MoveFileCommand(
             else -> null
         }
         succeeded = failureReason == null
+        if (succeeded) onMoved(source, destination)
         logger.logEditor(
             if (succeeded) "Moved: ${source.name} → ${targetDir.name}" else "Move failed: $failureReason"
         )
@@ -39,6 +41,7 @@ class MoveFileCommand(
     override fun undo() {
         if (!succeeded || !destination.exists()) return
         if (AssetFileOps.move(destination, source, registry)) {
+            onMoved(destination, source)
             logger.logEditor("Moved back: ${source.name}")
         } else {
             logger.logEditor("Failed to move back: ${source.name}")
