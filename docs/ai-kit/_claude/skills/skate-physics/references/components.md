@@ -192,6 +192,14 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"VehicleComponent"` |  |
 
+### `VehicleDriveComponent` (Vehicle Assists)
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `config` | VehicleDriveConfig |  | How the Vehicle on this object answers its driver. Without this component the inputs reach the wheels as they are. |
+| `enabled` | Boolean | `true` |  |
+| `name` | String | `"VehicleDriveComponent"` |  |
+
 ### `VehicleWheelComponent` (Vehicle Wheel)
 
 | Field | Type | Default | Description |

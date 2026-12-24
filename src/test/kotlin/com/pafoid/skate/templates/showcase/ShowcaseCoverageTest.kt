@@ -16,7 +16,6 @@ import com.pafoid.skate.engine.ecs.components.VehicleDriveComponent
 import com.pafoid.skate.engine.ecs.components.VehicleWheelComponent
 import com.pafoid.skate.engine.ecs.components.WalletComponent
 import com.pafoid.skate.engine.render.clouds.CloudLayerComponent
-import com.pafoid.skate.engine.render.text.WorldTextComponent
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.SkateGameTemplate
 import com.pafoid.skate.templates.TemplateContext
@@ -30,7 +29,7 @@ import java.nio.file.Files
 private val EXCLUDED = mapOf(
     MotionIntent::class to "runtime only: the character systems add and consume it, nothing is saved",
     NativeScriptComponent::class to "Kotlin lambdas set from code, not saved data; scenes use ScriptComponent (.kts)",
-    VehicleDriveComponent::class to "the Racing car gets it with its new tuning (SMP-63)",
+    VehicleDriveComponent::class to "the Racing template's car has it (RacingCarFiguresTest)",
     VehicleWheelComponent::class to
         "the toy car is one unevenly scaled box; the Racing template's car shows it (TLG-58, RacingTemplateTest)",
     SwimComponent::class to
@@ -42,7 +41,6 @@ private val EXCLUDED = mapOf(
     ProjectileComponent::class to "runtime only: the weapon system spawns it with each projectile shot",
     CloudLayerComponent::class to
         "the showcase cloud demo is its own slice (SMP-59), after the flat layer lands",
-    WorldTextComponent::class to "the floor labels of the showcase areas are their own slice (SMP-60)",
     SpriteRenderer::class to
         "2D sprite pipeline (Renderable2D): the showcase is a 3D scene; no sample uses it yet " +
         "(docs/samples.md, missing)",

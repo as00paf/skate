@@ -102,6 +102,8 @@ herdr agent send-keys skate-render esc                       # dismiss a stuck d
 - Slices that all need one piece of shared wiring (a constructor parameter, a field in a shared file) get that wiring on master before the fan-out: a precursor commit, or integrate the slice that adds it first. If that is not possible, quote the exact hunk to copy in every dispatch.
 - A prompt that says a tool change is in effect names the commit on master that carries it: a tooling fix inside the round being integrated is not active until its PR merges.
 - Reject an audit-generated task that changes a field's persistence or meaning without citing the owning design note section; send it back to be checked against that design.
+- Priorities (human, 2026-12-23): engine bugs `P1`, engine work and CrashBang! (`CB`) `P2`, samples and template content `P3`; dispatch in that order, and keep `skate-gamedev` running while CB tasks are open.
+- Never ask for a test of something trivial in a task's Done when (GameEngine.md rule 5): no default value, label, on/off option or "X is not there" guard.
 - P0 tasks (reviews, triage, factory fixes) come before rewrites. Design notes must be approved before any `REWRITE` code.
 - When the human states a code rule, file its enforcement in the same planning step: a one-line pointer in `.github/copilot-instructions.md` (Key conventions) and a QA task for a guard test or hook that fails on violations. A rule that lives only in GameEngine.md is not enforced.
 - A hook that refuses an agent's commit is never answered with `--no-verify`: have the agent change the content (a merge resolution may carry the fix), or file the hook's scope bug for QA.

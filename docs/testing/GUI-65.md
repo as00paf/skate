@@ -15,9 +15,8 @@ An object is an ammo widget by its tag, `AmmoWidget` (`CrosshairWidget` for the 
 ## Steps
 
 1. **File > New Project > FPS arena** and open the scene. Right-click the empty part of the hierarchy, **UI > Canvas**,
-   rename it `MyAmmo`, then right-click it and add **UI > Text**. Press **Ctrl+S** and close the editor. The editor has
-   no field for a tag, so open `Scenes/Arena.scene` in a text editor, find the object named `MyAmmo` and set its `"tag"`
-   to `"AmmoWidget"` (add the line `"tag": "AmmoWidget",` above its `"name"` if there is none). Open the project again.
+   rename it `MyAmmo`, then right-click it and add **UI > Text**. Select `MyAmmo`, type `AmmoWidget` in the **Tag**
+   field of **Properties**, under its name, and press **Enter**. Press **Ctrl+S**.
    - Expected: the text is on screen and the canvas's **Visible** stays on. Before, both went off at once.
 2. Copy `Scenes/Arena.scene`, move any object, press **Ctrl+S** and compare the two files.
    - Expected: no `UICanvasComponent` or `UIElementComponent` differs.
