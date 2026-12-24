@@ -26,11 +26,13 @@ internal class RacingCarRig(
     backend: PhysicsBackend,
     config: VehicleDriveConfig? = VehicleDriveConfig(),
     val vehicle: VehicleComponent = racingVehicle(),
+    mass: Float = 1500f,
+    centerOfMassY: Float = -0.45f,
 ) {
-    val body = RigidBody3D(1500f).apply {
+    val body = RigidBody3D(mass).apply {
         friction = 0.5f
         angularDamping = 0.1f
-        centerOfMass.set(0f, -0.45f, 0f)
+        centerOfMass.set(0f, centerOfMassY, 0f)
     }
     val scene = Scene()
     private val system: PhysicsSystem
