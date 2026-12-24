@@ -46,7 +46,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** A new project's MainScene saved, decoded from disk and played on real Bullet physics through the real character systems. */
 class MainScenePlayTest {
 
     private val dir: File = kotlin.io.path.createTempDirectory("gpl40h").toFile()
@@ -62,7 +61,6 @@ class MainScenePlayTest {
         runCatching { dir.deleteRecursively() }
     }
 
-    /** Writes the default scenes and starts the systems; returns the main scene's saved text. */
     private fun saveMainScene(physics: PhysicsSystem): String {
         rig.writeDefaultScenes()
         listOf(GameObjectManager(), TransformSystem(), physics).forEach { rig.systems.addSystem(it) }
@@ -104,7 +102,7 @@ class MainScenePlayTest {
         }
         val input = skater.getComponent<InputStateComponent>()!!
 
-        frames(30) // lands and settles at the spawn
+        frames(30)
         val start = horizontal(skater)
         input.moveDirection.set(0f, 0.4f)
         frames(40)
@@ -132,7 +130,6 @@ class MainScenePlayTest {
         val scene: Scene = serializer.decodeFile<Scene?>(FileKind.SCENE, text)!!.also { sceneManager.openScenes(listOf(it)) }
         val skater = scene.children.single { it.name == "Skater" }
 
-        // The flicks are saved with the skater, at their defaults, for the inspector to tune.
         val tricks = skater.getComponent<SkateStateComponent>()!!.tricks
         assertEquals(DEFAULT_POP_FLICK, tricks.popFlick)
         assertEquals(DEFAULT_TRICK_FLICK, tricks.trickFlick)
@@ -179,7 +176,6 @@ class MainScenePlayTest {
         val cameras = mockk<CameraManager>(relaxed = true).also { every { it.camera } returns CameraComponent() }
         val chain = CharacterSystemsChain(cameras).init(scene)
         val surfaces = physics.surfaceQueries
-        // Wired as SkateFeature.install wires it.
         val particles = SkateSurfaceParticlesSystem(physics.groundQueries, { hit -> synchronized(surfaces) { surfaces.surfaceOf(hit) } })
             .also { it.init(scene) }
         scene.start()

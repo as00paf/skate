@@ -115,7 +115,7 @@ class SpawnLoadingSystemTest {
         start()
         playing = true
         step()
-        manager.paused = false // the pause menu closed
+        manager.paused = false
         step()
         assertTrue(manager.paused)
         assertEquals(0, sim.frames)
@@ -129,12 +129,12 @@ class SpawnLoadingSystemTest {
         future!!.complete(Unit)
         step()
         future = CompletableFuture()
-        manager.loadScene(scene) // Restart
+        manager.loadScene(scene)
         step()
         assertEquals(2, prefetches)
         assertTrue(loading.isLoading && manager.paused)
         step(200)
-        playing = false // Stop
+        playing = false
         manager.paused = false
         step()
         assertFalse(loading.isLoading || loading.isOverlayVisible)
@@ -152,7 +152,7 @@ class SpawnLoadingSystemTest {
         val game = SystemManager()
         val gameplay = Simulation { detailedAtStart = terrain.runtime.heightField!!.isDetailed(300f, -200f) && terrain.runtime.heightField!!.isDetailed(380f, -200f) }
         val gate = SpawnLoadingSystem(
-            playing = { true }, // the game sets runtimePlaying before its first frame
+            playing = { true },
             setFrozen = { game.paused = it },
             prefetch = { stream.prefetchFocuses() },
         )

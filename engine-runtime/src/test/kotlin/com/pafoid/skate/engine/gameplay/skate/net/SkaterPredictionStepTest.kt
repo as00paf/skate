@@ -43,9 +43,12 @@ class SkaterPredictionStepTest {
             List(40) { SkaterNetInput(brake = true) } +
             List(20) { SkaterNetInput() }
 
+    /**
+     * The client decodes the state into its object before each step and re-captures (quantizes) after it. The predictor
+     * keeps 128 inputs pending.
+     */
     @Test
     fun SkaterNet_ServerAndClientStepToIdenticalStatesFromTheSameInputs() {
-        // The client decodes the state into its object before each step and re-captures (quantizes) after it.
         val server = skater()
         val client = skater()
         val predictor = ClientPredictor(schema, step, dt)
@@ -59,7 +62,6 @@ class SkaterPredictionStepTest {
             assertArrayEquals(serverStates[i], predictor.predictedState, "step ${i + 1}")
         }
 
-        // The predictor keeps 128 pending: the replay of the inputs after a recent ack lands on the same state.
         val acked = script.size - 40
         predictor.reconcile(acked, serverStates[acked - 1])
         assertArrayEquals(serverStates.last(), predictor.predictedState)
@@ -88,7 +90,6 @@ class SkaterPredictionStepTest {
         repeat(ticks) {
             val sentBefore = session.lastInputSeq
             session.step()
-            // Replays during reconcile end on the same input.
             if (session.lastInputSeq != sentBefore) clientStates[session.lastInputSeq] = session.predicting.predictor!!.predictedState!!.copyOf()
         }
         return Triple(session, serverStates, clientStates)
@@ -108,10 +109,12 @@ class SkaterPredictionStepTest {
         session.close()
     }
 
+    /**
+     * An input whose three redundant copies are all dropped never reaches the server, so the client mispredicts until
+     * the next snapshot.
+     */
     @Test
     fun SkaterNet_InputsLostOnTheWireAreCorrectedAndThePredictionConverges() {
-        // 15 % loss: an input whose three redundant copies are all dropped never reaches the server, so the client
-        // mispredicts until the next snapshot.
         val (session, serverStates, clientStates) = loopback(latencyMs = 120, lossPercent = 15, ticks = 900)
 
         val common = (serverStates.keys intersect clientStates.keys).sorted()
@@ -128,7 +131,7 @@ class SkaterPredictionStepTest {
         repeat(240) { step.step(go, SkaterNetInput(push = true).encode(), dt) }
         assertEquals(config.push.maxSpeed, SkaterPredictionStep.speed(go), 1e-3f)
         assertEquals(SkateState.RIDE, SkaterPredictionStep.state(go))
-        assertEquals(0f, go.pos().x, 1e-3f) // yaw 0 rides along +z
+        assertEquals(0f, go.pos().x, 1e-3f)
         assertTrue(go.pos().z > 10f)
 
         repeat(60 * 15) { step.step(go, SkaterNetInput().encode(), dt) }
@@ -143,7 +146,7 @@ class SkaterPredictionStepTest {
         var peak = 0f
         var airTicks = 0
         repeat(120) { i ->
-            step.step(go, SkaterNetInput(ollie = true).encode(), dt) // held: only the press jumps
+            step.step(go, SkaterNetInput(ollie = true).encode(), dt)
             if (SkaterPredictionStep.state(go) == SkateState.AIR) airTicks++
             peak = maxOf(peak, go.pos().y)
             if (i > 0 && SkaterPredictionStep.state(go) != SkateState.AIR) return@repeat
@@ -167,7 +170,6 @@ class SkaterPredictionStepTest {
         val go = skater()
         repeat(60) { step.step(go, SkaterNetInput(push = true).encode(), dt) }
         repeat(30) { step.step(go, SkaterNetInput(steer = 1f).encode(), dt) }
-        // Same sign as SkateCharacter: stick right lowers the yaw.
         assertTrue(go.requireComponent<Transform>().rotation.y < -10f)
     }
 
@@ -227,7 +229,6 @@ class SkaterPredictionStepTest {
             maxRadius = maxOf(maxRadius, sqrt(p.x * p.x + p.z * p.z))
             airborne = airborne || SkaterPredictionStep.state(session.serverPlayer!!) == SkateState.AIR
         }
-        // The Netcode pad is 7 x 8 m; the boxes are 0.5 m long.
         assertTrue(maxRadius < 3f, "max radius $maxRadius")
         assertTrue(maxRadius > 1f, "max radius $maxRadius")
         assertTrue(airborne)

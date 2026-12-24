@@ -128,7 +128,7 @@ class SurfaceQueries {
         return surfaceOfMesh(go)
     }
 
-    /** Bilinear between samples. */
+    /** Bilinear between samples. Snow cover lies over the layers, which keep (1 - snow) of their weight. */
     fun blendAt(x: Float, z: Float, out: SurfaceBlend): SurfaceBlend {
         val src = terrainAt(x, z)
         val ground = if (src == null) -Float.MAX_VALUE else groundY(src, x - src.x, z - src.z)
@@ -143,7 +143,6 @@ class SurfaceQueries {
             return out
         }
         weightsAt(src, x - src.x, z - src.z, layerWeights)
-        // Snow cover lies over the layers: they keep (1 - snow) of their weight
         val snow = snowAt(src, x - src.x, z - src.z, ground)
         var n = 0
         if (snow > 0f) { blendSurfaces[0] = src.snow; blendWeights[0] = snow; n = 1 }

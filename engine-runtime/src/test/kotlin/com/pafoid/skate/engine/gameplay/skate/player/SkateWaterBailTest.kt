@@ -71,14 +71,13 @@ class SkateWaterBailTest {
             every { cameras.camera } returns CameraComponent()
             system = CharacterSystemsChain(cameras).init(scene)
             system.respawns.listenTo(events)
-            system.respawns.listenTo(events) // a second call (both hosts call install) must stay harmless
+            system.respawns.listenTo(events)
             waters.refresh(listOf(pool), null)
             behavior.mounted = true
         }
 
         fun frame() {
             buoyancy.step(listOf(skater), waters, 0f, dt, Vector3f(0f, -9.81f, 0f))
-            // No physics step: the body is not moved by velocity here.
             system.respawns.update(dt)
             system.intents.update(dt)
             system.skates.update(dt)
@@ -86,7 +85,7 @@ class SkateWaterBailTest {
 
         /** At 6 m/s along +X until the body is chest-deep. */
         fun rideIntoPool() {
-            frame() // records the Play-start pose on dry land
+            frame()
             handle.linearVelocity = Vector3f(6f, 0f, 0f)
             handle.location.set(poolCenter.x, -0.5f, 0f)
             frame()
@@ -151,7 +150,6 @@ class SkateWaterBailTest {
                 com.pafoid.skate.engine.assets.data.models.animations.Bone(0, "root"), 1,
             ),
         )
-        // The skater swims by default; Bail stays a choice (the tests above set it).
         assertEquals(WaterResponse.SWIM, Skater("Skater", model).getComponent<PlayerController>()!!.waterResponse)
     }
 }

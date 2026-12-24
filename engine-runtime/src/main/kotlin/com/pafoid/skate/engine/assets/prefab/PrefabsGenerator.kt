@@ -76,11 +76,13 @@ class PrefabsGenerator(
 
     fun spawnSkateboard(): GameObject = Skateboard(model(EngineDefaults.Models.SKATEBOARD))
 
+    /**
+     * The project's copy of the controller overrides the engine's. A path-only skater gets it when its scene opens.
+     */
     fun spawnSkater(skate: GameObject? = null): Skater {
         val model = model(EngineDefaults.Models.JAMES)
         val animations = Skater.DEFAULT_ANIMATIONS.map(::animation)
         val skater = Skater("Skater", model, skate, animations = animations)
-        // The project's copy of the controller overrides the engine's; a path-only skater gets it when its scene opens.
         if (loadAssets) skater.animator.resolveController(logger, read = { assetsManager.readText(it)?.ifEmpty { null } })
         return skater
     }
@@ -141,9 +143,9 @@ class PrefabsGenerator(
         return this
     }
 
+    /** The material's surface sets the board's roll and landing sounds. */
     private fun surfaceModel(type: PrefabType, material: MaterialType?): Pair<`3dModel`, Material?> {
         val modelPath = PrefabCatalog.entry(type).modelPath
-        // The surface sets the board's roll and landing sounds.
         fun surfaced(texture: Texture) = Material(texture).apply { surface = material!!.surface }
         if (!loadAssets) {
             return `3dModel`(modelPath) to material?.let { surfaced(Texture(filePath = it.texturePath)) }
@@ -169,17 +171,18 @@ class PrefabsGenerator(
             .addComponent(CompoundHullCollider3D(hulls))
     }
 
+    /** `rail.obj` is a 2 m bar along Z, 0.5-0.6 m above its origin. */
     fun spawnRail(position: Vector3f = Vector3f(), material: MaterialType?): GameObject {
         val (model, mat) = surfaceModel(PrefabType.RAIL, material ?: MaterialType.METAL)
         return GameObject("Rail")
             .addComponent(Transform(position))
             .addComponent(RenderComponent(model, mat))
             .addComponent(RigidBody3D(0f, bodyType = BodyType.Static).apply { friction = 0.05f })
-            // rail.obj is a 2 m bar along Z, 0.5-0.6 m above its origin.
             .addComponent(CylinderCollider3D(radius = 0.05f, height = 2.0f, axis = 2, offset = Vector3f(0f, 0.55f, 0f)))
             .also { it.tag = GRINDABLE_TAG }
     }
 
+    /** `ledge.obj` is 1 x 0.5 x 1 m, standing on its origin. */
     fun spawnLedge(position: Vector3f = Vector3f(), material: MaterialType?): GameObject {
         val mat = material ?: MaterialType.CONCRETE
         val (model, _) = surfaceModel(PrefabType.LEDGE, mat)
@@ -187,38 +190,39 @@ class PrefabsGenerator(
             .addComponent(Transform(position))
             .addComponent(RenderComponent(model = model))
             .addComponent(RigidBody3D(0f).apply { friction = 0.6f; bodyType = BodyType.Static })
-            // ledge.obj is 1 x 0.5 x 1 m standing on its origin.
             .addComponent(BoxCollider3D(Vector3f(0.5f, 0.25f, 0.5f), offset = Vector3f(0f, 0.25f, 0f)))
             .also { it.tag = GRINDABLE_TAG }
     }
 
+    /** `manual_pad.obj` is 2 x 0.2 x 2 m, standing on its origin. */
     fun spawnManualPad(position: Vector3f = Vector3f(), material: MaterialType?): GameObject {
         val (model, mat) = surfaceModel(PrefabType.MANUAL_PAD, material ?: MaterialType.CONCRETE)
         return GameObject("ManualPad")
             .addComponent(Transform(position))
             .addComponent(RenderComponent(model, mat))
             .addComponent(RigidBody3D(0f).apply { friction = 0.6f; bodyType = BodyType.Static })
-            // manual_pad.obj is 2 x 0.2 x 2 m standing on its origin.
             .addComponent(BoxCollider3D(Vector3f(1f, 0.1f, 1f), offset = Vector3f(0f, 0.1f, 0f)))
     }
 
+    /** The collider is in model units (the unit cube spans -1..1): Bullet scales it with the transform. */
     private fun spawnCrate(position: Vector3f, material: MaterialType?): GameObject {
         val (model, mat) = surfaceModel(PrefabType.CRATE, material)
         return GameObject("Crate")
             .addComponent(Transform(position, Vector3f(0.4f)))
             .addComponent(RenderComponent(model, mat))
             .addComponent(RigidBody3D(20f))
-            // The unit cube spans -1..1; Bullet scales box colliders with the transform.
             .addComponent(BoxCollider3D(Vector3f(1f)))
     }
 
+    /**
+     * The collider is in model units (`cylinder.obj` is r 1, h 2.85, centred): Bullet scales it with the transform.
+     */
     private fun spawnBarrel(position: Vector3f, material: MaterialType?): GameObject {
         val (model, mat) = surfaceModel(PrefabType.BARREL, material)
         return GameObject("Barrel")
             .addComponent(Transform(position, Vector3f(0.3f)))
             .addComponent(RenderComponent(model, mat))
             .addComponent(RigidBody3D(15f))
-            // In model units (cylinder.obj is r 1, h 2.85, centred): Bullet applies the transform scale to every collider shape.
             .addComponent(CylinderCollider3D(radius = 1f, height = 2.85f, axis = 1))
     }
 
@@ -248,9 +252,7 @@ class PrefabsGenerator(
             .addComponent(CameraComponent(fov = 70f, nearPlane = 0.05f))
             .addComponent(Transform(Vector3f(0f, 1.75f, 0.25f)))
             .addComponent(FirstPersonCameraComponent(targetName = "Skater"))
-            // The board's pop flick, reused as a step while the skater walks or runs.
             .addComponent(FlickComponent(characterName = "Skater"))
-        // SpotCameraSystem moves it to the nearest zone's spot.
         val spotCamera = GameObject(CAMERA_SPOT)
             .addComponent(CameraComponent())
             .addComponent(Transform(Vector3f(5f, 3.5f, 7f)).apply { lookAt(Vector3f(0f, 0.8f, 0f)) })
@@ -272,7 +274,10 @@ class PrefabsGenerator(
             .also { it.tag = CAMERA_SPOT_TAG }
     }
 
-    /** Obstacles face +Z (the way the skater starts) unless turned to be ridden up toward +Z. */
+    /**
+     * Obstacles face +Z (the way the skater starts) unless turned to be ridden up toward +Z. The kicker's lip faces -Z
+     * and a bank slopes down toward +Z, so those two are turned.
+     */
     fun spawnSkatepark(): List<GameObject> {
         val concrete = MaterialType.CONCRETE
         val wood = MaterialType.WOOD_TAN
@@ -295,12 +300,10 @@ class PrefabsGenerator(
             place("Street_Handrail", PrefabType.HANDRAIL, -1.05f, stairs5Z, null),
             place("Street_GrindBox", PrefabType.GRIND_BOX, 6f, 12f),
             place("Street_KinkedRail", PrefabType.KINKED_RAIL, -6f, 12f, null),
-            // The kicker's lip faces -Z, so it is turned to launch north into the funbox.
             place("Flat_Kicker", PrefabType.KICKER, -12f, -2f, wood, yaw = 180f),
             place("Funbox", PrefabType.FUNBOX, -12f, 3f),
             place("Flat_ManualPad1", PrefabType.MANUAL_PAD, -12f, 8.5f),
             place("Flat_ManualPad2", PrefabType.MANUAL_PAD, -12f, 11.5f),
-            // A bank slopes down toward +Z, so it is turned to rise toward the 3-stair's landing.
             place("Flat_Bank", PrefabType.BANK, -17f, stairs3Z - 1.95f, yaw = 180f),
             place("Flat_Stairs3", PrefabType.STAIRS_3, -17f, stairs3Z),
             place("Transition_HalfPipe", PrefabType.HALF_PIPE, 13f, 0f, wood),
@@ -329,7 +332,6 @@ class PrefabsGenerator(
         val rampAngle = atan2(rampRise, BASIN_LENGTH)
         val rampHalfLength = sqrt(rampRise * rampRise + BASIN_LENGTH * BASIN_LENGTH) / 2f
         val rampHalfThickness = 0.2f
-        // The top face's middle, moved down along the face's normal by half the thickness.
         val rampCenter = Vector3f(east - BASIN_RAMP_WIDTH / 2f, bottom + rampRise / 2f, centerZ)
             .sub(0f, cos(rampAngle) * rampHalfThickness, -sin(rampAngle) * rampHalfThickness)
         return listOf(
@@ -344,7 +346,6 @@ class PrefabsGenerator(
             basinSlab("${SWIM_BASIN}_SouthWall", Vector3f(BASIN_X, -wallHalfY, south - wall), Vector3f(BASIN_HALF_X + BASIN_WALL, wallHalfY, wall)),
             basinSlab("${SWIM_BASIN}_WestWall", Vector3f(west - wall, -wallHalfY, centerZ), Vector3f(wall, wallHalfY, BASIN_LENGTH / 2f)),
             basinSlab("${SWIM_BASIN}_EastWall", Vector3f(east + wall, -wallHalfY, centerZ), Vector3f(wall, wallHalfY, BASIN_LENGTH / 2f)),
-            // Rising toward +Z (north), from the bottom to the coping's top: turned down about X.
             basinSlab(BASIN_RAMP, rampCenter, Vector3f(BASIN_RAMP_WIDTH / 2f, rampHalfThickness, rampHalfLength),
                 pitch = -Math.toDegrees(rampAngle.toDouble()).toFloat()),
         )

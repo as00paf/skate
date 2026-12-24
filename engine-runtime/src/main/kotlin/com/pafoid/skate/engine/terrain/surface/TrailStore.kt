@@ -164,7 +164,8 @@ class TrailStore(
 
     /**
      * Round-robin: each texel loses `elapsed × sinkDepth / recovery` of its depth; a tile is revisited after
-     * [DECAY_INTERVAL] seconds at the earliest and deleted once flat. Returns the tiles visited.
+     * [DECAY_INTERVAL] seconds at the earliest and deleted once flat. Returns the tiles visited. The fade is rounded,
+     * not floored, so frequent small steps do not stall it.
      */
     fun decay(time: Float, mode: TrailDecay, maxTiles: Int): Int {
         if (mode == TrailDecay.NEVER || order.isEmpty()) return 0
@@ -186,7 +187,6 @@ class TrailStore(
                 val surface = SurfaceTypes.byCode(tile.surface[p].toInt() and 255) ?: SurfaceTypes.DEFAULT
                 val recovery = if (mode == TrailDecay.FAST) FAST_RECOVERY_SECONDS else surface.trailRecoverySeconds
                 if (!recovery.isFinite() || recovery <= 0f) { any = true; continue }
-                // Rounded, not floored, so frequent small steps do not stall the fade
                 val remove = (elapsed * surface.sinkDepth / recovery / DEPTH_UNIT + 0.5f).toInt()
                 if (remove == 0) { any = true; continue }
                 val left = (d - remove).coerceAtLeast(0)
@@ -293,6 +293,7 @@ class TrailStore(
         tile.revision = revision
     }
 
+    /** Consumers that fell more than [MAX_REMOVED_KEPT] behind refresh everything. */
     private fun remove(tile: TrailTile) {
         tiles.remove(tile.key)
         val i = order.indexOf(tile)
@@ -302,7 +303,6 @@ class TrailStore(
         }
         revision++
         if (removedKeys.size >= MAX_REMOVED_KEPT) {
-            // Consumers that fell this far behind refresh everything
             removedKeys.clear(); removedAt.clear()
             resetRevision = revision
         }

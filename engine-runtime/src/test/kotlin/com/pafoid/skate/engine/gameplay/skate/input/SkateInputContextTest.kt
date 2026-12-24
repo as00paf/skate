@@ -28,7 +28,10 @@ import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** The real input path with a scripted keyboard: on the board the skate context takes Shift/Ctrl/Space over. */
+/**
+ * The real input path with a scripted keyboard: on the board the skate context takes Shift/Ctrl/Space over. A first
+ * query is never a press (a key held at Play start), so the actions are read once before the first frame.
+ */
 class SkateInputContextTest {
 
     private class FakeRaw : FakeRawInput() {
@@ -49,7 +52,6 @@ class SkateInputContextTest {
         val behavior = SkateCharacter.standalone(config)
         var speed = 0f
 
-        // A first query is never a press (a key held at Play start), so read the actions once before the first frame.
         init { sampler.init(scene); reader.update(); sampler.update(dt) }
 
         fun frame(vararg keys: Int): String {
@@ -96,19 +98,18 @@ class SkateInputContextTest {
         assertEquals("PUSH", rig.frame(Keys.W))
         assertEquals(0f, rig.state.moveDirection.y, "walking forward is consumed by skate.push")
         assertTrue(rig.reader.isActionDown(SkateActions.PUSH))
-        // Sources skate does not bind pass through.
         rig.frame(Keys.LEFT_SHIFT)
         assertTrue(rig.state.sprintPressed)
         assertTrue(rig.reader.isContextActive(InputContext.GAMEPLAY))
     }
 
+    /** `skate.push` and `ui.confirm` share gamepad A; skate sits under ui. */
     @Test
     fun riding_DoesNotTakeMenuInputAway() {
         val rig = Rig()
         rig.frame(Keys.E)
         assertTrue(rig.skateActive)
 
-        // skate.push and ui.confirm share gamepad A; skate sits under ui, so the pause menu still gets it.
         val top = rig.reader.contexts.entries().first()
         assertEquals(InputContext.UI, top.context)
         assertTrue(rig.reader.isContextActive(InputContext.UI))
@@ -159,7 +160,6 @@ class SkateInputContextTest {
         val rig = Rig().also { it.behavior.mounted = true }
         val now = script.map { keys -> rig.frame(*keys.toIntArray()) }
 
-        // The same ride driven by the skate actions directly: W push, Ctrl manual, Space pressed then released.
         val legacy = SkateCharacter.standalone(config).also { it.mounted = true }
         var speed = 0f
         var spaceBefore = false

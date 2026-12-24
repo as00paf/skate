@@ -100,7 +100,6 @@ class SkateSurfaceParticlesTest {
     @Test
     fun ASharpTurn_SpraysTheSurface_ThenWaitsItsInterval() {
         under = mesh("Slope", "snow")
-        // 6 m/s straight down +Z: no turn.
         var x = 0f; var z = 0f; var heading = 0f
         fun move(turn: Float): List<SkateSurfaceParticlesSystem.Burst> {
             heading += turn
@@ -111,11 +110,10 @@ class SkateSurfaceParticlesTest {
         repeat(10) { assertTrue(move(0f).isEmpty(), "riding straight") }
         repeat(10) { assertTrue(move(0.005f).isEmpty(), "a gentle carve (1.8 m/s²)") }
 
-        val bursts = (0 until 40).flatMap { move(0.05f) } // 6 m/s turning 3 rad/s: 18 m/s²
+        val bursts = (0 until 40).flatMap { move(0.05f) }
         assertEquals(Kind.TURN, bursts.first().kind)
         assertEquals("snow", bursts.first().surface)
         assertPreset(bursts.first().emitter, "snow_spray", 0.4f)
-        // 40 frames is 0.67 s: one burst then one every 0.25 s.
         assertEquals(3, bursts.size)
         assertEquals(Vector3f(x, 0f, z).distance(bursts.last().point) < 1f, true, "at the board")
     }

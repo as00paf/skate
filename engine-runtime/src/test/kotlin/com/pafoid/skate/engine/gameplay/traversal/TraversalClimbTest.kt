@@ -86,7 +86,6 @@ class TraversalClimbTest {
         assertEquals(TraversalEvent.NONE, at(), "lower than Step Up Min Height: walked over")
 
         world.boxes.removeLast()
-        // Two 0.15 m risers: the sensor sees 0.3 m ahead, but it is a flight of stairs.
         world.box("Stair 1", Vector3f(-1f, 0f, 1f), Vector3f(1f, 0.15f, 3f))
         world.box("Stair 2", Vector3f(-1f, 0.15f, 1.3f), Vector3f(1f, 0.3f, 3f))
         val c = TraversalComponent()
@@ -263,7 +262,6 @@ class TraversalClimbTest {
             assertEquals(0.95f, it.position.z, 1e-3f, "${it.name} on the face")
         }
         assertEquals(b.position.y + c.climbTuning.handHeight, goals.getValue(TraversalGoals.LEFT_HAND).position.y, 1e-4f)
-        // Facing +Z, the left is +X.
         assertTrue(goals.getValue(TraversalGoals.LEFT_HAND).position.x > goals.getValue(TraversalGoals.RIGHT_HAND).position.x)
     }
 
@@ -309,7 +307,6 @@ class TraversalClimbTest {
             .forEach { assertTrue(c.animationOf(it.name) != null, "$it") }
         TraversalComponent.UNCLIPPED.forEach { assertNull(c.animationOf(it), "$it waits for its clip") }
         listOf(TraversalComponent.SHIMMY_LEFT, TraversalComponent.WALL_CLIMB_DOWN).forEach { assertTrue(c.animationOf(it) != null, it) }
-        // An older scene holds only the first five clips: the newer moves still find theirs.
         val old = TraversalComponent(animations = mapOf("VAULT" to "my_vault"))
         assertEquals("my_vault", old.animationOf("VAULT"))
         assertEquals("ladder", old.animationOf("LADDER"))

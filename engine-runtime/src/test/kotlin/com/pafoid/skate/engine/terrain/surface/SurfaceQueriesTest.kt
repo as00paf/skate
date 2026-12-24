@@ -54,7 +54,6 @@ class SurfaceQueriesTest {
         t.chunk00().setWeights(2, 2, 0 to 100, 2 to 155)
         t.add()
 
-        // Sample (2, 2) is at (-6, -6); 0.3 m away still reads it
         assertSame(SurfaceTypes.ROCK, queries.surfaceAt(-6.3f, -5.8f))
         assertSame(SurfaceTypes.SAND, queries.surfaceAt(-4f, -4f), "layer 0 of the default set is sand")
     }
@@ -112,7 +111,6 @@ class SurfaceQueriesTest {
         assertEquals(0.5f, blend.firstWeight, 1e-4f)
         assertEquals(1f, blend.firstWeight + blend.secondWeight, 1e-6f)
 
-        // Layers 0 and 1 both sand: one surface, weight 1
         t.layers[1] = t.layers[1].copy(surface = "sand")
         c.setWeights(5, 5, 0 to 128, 1 to 127)
         queries.clear(); t.add()

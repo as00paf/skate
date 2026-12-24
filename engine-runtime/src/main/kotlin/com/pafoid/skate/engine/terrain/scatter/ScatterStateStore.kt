@@ -56,10 +56,9 @@ class ScatterStateStore(
 
     /**
      * Thrown or carried: `MOVED_OUT` in its origin chunk and a [ForeignItem] where it is. Moving back home normalises
-     * to `CHANGED`.
+     * to `CHANGED`. An earlier foreign record of the item is removed.
      */
     fun move(key: ScatterItemKey, prefab: String, originX: Float, originZ: Float, toCx: Int, toCz: Int, transform: FloatArray, overrides: Map<String, String>, time: Float = 0f) {
-        // Wherever it rested before as a foreign item, it is gone from there
         val left = chunks.entries.filter { (_, d) -> d.foreign.removeAll { it.key == key } }.map { it.key }
         left.forEach(::touch)
         if (toCx == key.cx && toCz == key.cz) { change(key, originX, originZ, transform, overrides, time); return }
@@ -128,11 +127,13 @@ class ScatterStateStore(
         return back
     }
 
-    /** A different world: every record is meaningless. */
+    /**
+     * A different world: every record is meaningless. Versions only grow: a reset one could match a batch built before
+     * and skip its rebuild.
+     */
     fun clear() {
         if (chunks.isEmpty()) return
         generation++
-        // Versions only grow: a reset one could match a batch built before and skip its rebuild
         for (k in chunks.keys) chunkVersions.merge(k, 1, Int::plus)
         chunks.clear(); version++
     }

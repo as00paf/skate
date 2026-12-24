@@ -57,8 +57,11 @@ class FoliageMeshPlacementTest {
         addComponent(BoxCollider3D(Vector3f(half)))
     }.also { scene.addChild(it) }
 
-    // The floor's top is at y = 0, the platform's at y = 4 (x 1..5, z −2..2), the dynamic crate's at y = 1
-    private val floor = box("Floor", Vector3f(0f, -0.5f, 0f), Vector3f(10f, 0.5f, 10f), 0f)
+    init {
+        box("Floor", Vector3f(0f, -0.5f, 0f), Vector3f(10f, 0.5f, 10f), 0f)
+    }
+
+    /** Its top is at y = 4 (x 1..5, z -2..2); the floor's is at y = 0 and the dynamic crate's at y = 1. */
     private val platform = box("Platform", Vector3f(3f, 2f, 0f), Vector3f(2f, 2f, 2f), 0f)
     private val crate = box("Crate", Vector3f(-2f, 0.5f, -2f), Vector3f(0.5f), 5f)
 
@@ -76,7 +79,7 @@ class FoliageMeshPlacementTest {
         val foliage = FoliageSystem(physicsQueries = { counted(physics.queries) }, warn = { warnings += it }).apply { cacheStore = cache }
         manager.addSystem(TransformSystem())
         manager.addSystem(physics)
-        manager.addSystem(PhysicsFrameSystem(physics)) // moves edit-mode bodies after transform edits, as in Engine
+        manager.addSystem(PhysicsFrameSystem(physics))
         manager.addSystem(foliage)
         manager.loadScene(scene)
         manager.start()
@@ -128,12 +131,10 @@ class FoliageMeshPlacementTest {
         val baked = patch.runtime.cells
         assertTrue(points().any { onPlatform(it) && abs(it.y - 4f) < 0.01f })
 
-        // A drag: the platform moves every frame, so nothing bakes
         val transform = platform.requireComponent<Transform>()
         repeat(60) { i -> transform.translation.set(3f - (i + 1) * 0.1f, 2f, 0f); frames(1) }
         assertSame(baked, patch.runtime.cells, "never during a drag")
 
-        // Released at x = −3: 0.5 s later it bakes again
         frames(20)
         assertSame(baked, patch.runtime.cells, "still within the delay")
         frames(20)
@@ -151,7 +152,6 @@ class FoliageMeshPlacementTest {
         assertNotNull(store.files[guid], "saved after the bake")
         val placed = points()
 
-        // Reload: the same scene and cache, nothing cast
         patch.runtime.clear()
         rays = 0
         frames(1)
@@ -159,7 +159,6 @@ class FoliageMeshPlacementTest {
         assertEquals(placed, points())
         assertTrue(warnings.isEmpty())
 
-        // Play with a stale cache (saved for other inputs: another key hash): baked again with one warning
         store.files[guid] = store.files[guid].orFail().copyOf().also { it[10] = (it[10] + 1).toByte() }
         patch.runtime.clear()
         scene.start()
@@ -169,7 +168,6 @@ class FoliageMeshPlacementTest {
         assertEquals(1, warnings.size, "$warnings")
         assertEquals(placed, points())
 
-        // "Rebake" ignores the (now fresh) cache, and warns no more
         patch.runtime.rebakeRequested = true
         rays = 0
         frames(3)

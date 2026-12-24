@@ -34,7 +34,7 @@ internal class GlBuffer private constructor(
         bind(); api.bufferSubData(target, offset, data)
     }
 
-    // The native call gets only the address; keep the buffer reachable until GL has copied it
+    /** LWJGL passes only the address: [data] must stay reachable until GL has copied it. */
     override fun update(offset: Long, data: FloatBuffer) {
         bind(); api.bufferSubData(target, offset, data)
         Reference.reachabilityFence(data)

@@ -31,7 +31,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class SkaterJacketTest {
-    // The real load path minus the GL upload: the VAO loader hands back the arrays it was given.
+    /** The real load path minus the GL upload: the VAO loader hands back the arrays it was given. */
     private val vao = mockk<VAOLoader> {
         every { loadToVAO(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()) } answers {
             MeshPart(vertices = firstArg(), texCoords = secondArg(), indices = arg(3), joints = arg(8), weights = arg(9), material = arg(10))

@@ -61,6 +61,7 @@ class FlickRecognizer(var settings: FlickSettings = FlickSettings()) {
         count++
     }
 
+    /** Through the centre the angle jumps, so the turn starts over on the other side. */
     private fun recognizeBuffered(): Flick? {
         val s = settings
         if (count < 2) return null
@@ -76,7 +77,6 @@ class FlickRecognizer(var settings: FlickSettings = FlickSettings()) {
         for (i in 0 until count) {
             if (i > 0) travel += length(x[i] - x[i - 1], y[i] - y[i - 1])
             if (length(x[i], y[i]) < s.deadZone) {
-                // Through the centre the angle jumps; the turn starts over on the other side.
                 previousAngle = Double.NaN
                 continue
             }

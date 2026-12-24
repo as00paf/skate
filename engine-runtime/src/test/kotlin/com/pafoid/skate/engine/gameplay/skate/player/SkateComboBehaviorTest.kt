@@ -48,7 +48,6 @@ class SkateComboBehaviorTest {
         step()
         assertEquals("AIR", step(jump = true).state)
         air(20)
-        // Leaning back as the board locks on: a 5-0.
         assertEquals("GRIND", step(rail = true, vertical = -0.5f, stick = Vector2f(0f, -0.8f)).state)
         assertEquals(ComboMove.Grind(GrindType.FIVE_O), b.balanceMove)
         step(rail = true)
@@ -79,13 +78,11 @@ class SkateComboBehaviorTest {
     @Test
     fun aSpinHeldAtThePop_IsNamed_AndA180LandsFakie() {
         step()
-        // Stick right at the pop: a backside spin for a regular rider.
         step(jump = true, stick = Vector2f(1f, 0f))
         air(25, Vector2f(1f, 0f))
         assertEquals(BodySpin(SpinSide.BACKSIDE, 180), b.airSpin)
         air(10)
 
-        // Still travelling the old way but facing backward: not a bail, it rides fakie.
         val landing = step(velocityYaw = 0f)
         assertEquals("RIDE", landing.state)
         assertTrue(b.fakie)
@@ -100,7 +97,6 @@ class SkateComboBehaviorTest {
         step()
         step(jump = true)
         air(30, Vector2f(1f, 0f))
-        // 0.48 s at the plain air turn rate is about 41°.
         assertEquals(null, b.airSpin)
         air(5)
         step(velocityYaw = yaw)
@@ -116,7 +112,6 @@ class SkateComboBehaviorTest {
         repeat(300) {
             val back = if (b.manualAngle > 0f) -1f else 1f
             val m = step(manual = true, stick = Vector2f(0f, back))
-            // Stick back balances; it does not brake as it would in a manual.
             assertTrue(m.horizontalVelocity!!.length() > 3f - cfg.ride.brakeDecel * dt * 0.5f)
         }
         assertEquals("MANUAL", b.state)

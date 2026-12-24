@@ -17,13 +17,11 @@ import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
 import com.pafoid.skate.engine.input.listeners.GamepadConstants as Pad
 
-/** One device at a time, input the way docs/controls.md documents it. */
 class MainSceneControlSchemesTest {
 
     private fun MainSceneInputRig.mounted() = skater.mounted
     private fun MainSceneInputRig.state() = skater.skate.state
 
-    /** Back to the spawn on the board, at rest. */
     private fun MainSceneInputRig.rollFromSpawn(g: SchemeGestures, n: Int = 40) {
         idle(60)
         placeAt(0f, 0f)

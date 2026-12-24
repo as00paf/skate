@@ -20,6 +20,7 @@ class TerrainStateSnapshot(
     val recipeFingerprint: Long,
     val deltas: Map<Long, ChunkStateDelta>,
 ) {
+    /** Fingerprints of rules without records are kept for validation. */
     fun encode(): ByteArray {
         val raw = ByteArrayOutputStream()
         DataOutputStream(raw).use { out ->
@@ -38,7 +39,6 @@ class TerrainStateSnapshot(
                         out.writeInt(ordinal); writeRecord(out, r)
                     }
                 }
-                // Fingerprints of rules without records (kept for validation)
                 val extra = d.fingerprints.keys.filter { it !in d.records }.sorted()
                 out.writeInt(extra.size)
                 for (ruleId in extra) { out.writeUTF(ruleId); out.writeLong(d.fingerprints.getValue(ruleId)) }
@@ -52,7 +52,8 @@ class TerrainStateSnapshot(
     }
 
     companion object {
-        const val MAGIC = 0x534B5344 // "SKSD"
+        /** "SKSD" in ASCII. */
+        const val MAGIC = 0x534B5344
         const val VERSION = 1
 
         fun decode(bytes: ByteArray): TerrainStateSnapshot {

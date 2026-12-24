@@ -50,11 +50,11 @@ data class SkaterNetInput(
  */
 class SkaterPredictionStep(private val config: SkateControllerConfig = SkateControllerConfig()) : PredictionStep {
 
+    /** Uses the skater's own components when it has them, else the config the model was made with. */
     override fun step(go: GameObject, input: ByteArray, dt: Float) {
         val transform = go.getComponent<Transform>() ?: return
         val values = go.getComponent<NetState>()?.values ?: return
         val cmd = SkaterNetInput.decode(input)
-        // The skater's own components when it has them, else the config the model was made with.
         val skate = go.getComponent<SkateStateComponent>()
         val tuning = skate?.prediction ?: config.prediction
         val ride = skate?.ride ?: config.ride

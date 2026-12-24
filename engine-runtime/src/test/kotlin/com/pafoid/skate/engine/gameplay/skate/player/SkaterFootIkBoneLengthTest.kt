@@ -82,7 +82,6 @@ class SkaterFootIkBoneLengthTest {
         val animation = AnimationSystem().also { it.init(scene) }
         var z = 0f
         repeat(frames) { f ->
-            // Physics moved the rider (and its board under it) since the last frame.
             z += speed * dt
             val floor = ground.height(z)
             transform.worldMatrix.translation(0f, floor, z)
@@ -148,7 +147,6 @@ class SkaterFootIkBoneLengthTest {
     @Test
     fun LegBones_KeepTheirLength_AndIkNeverLocksALegStraight_WalkSkatePushStairs() {
         val flat = Ground { 0f }
-        // Walking down 18 cm risers on 28 cm treads: the leading foot reaches a tread lower than the hips can drop.
         val stairsDown = Ground { z -> -STAIR_RISE * floor(z / STAIR_TREAD) }
         val walking = clip("assets/Animations/walking.fbx")
         val cases = listOf(
@@ -177,7 +175,7 @@ class SkaterFootIkBoneLengthTest {
         val sockets = mapOf("LeftFoot" to Skateboard.FRONT_FOOT, "RightFoot" to Skateboard.BACK_FOOT)
         var checked = 0
         ride(clip("assets/Animations/skate riding.fbx"), mounted = true, speed = 6f, ground = { 0f }, frames = 60) { f, run ->
-            if (f < 20) return@ride // the deck lock ramps in
+            if (f < 20) return@ride
             for ((foot, socketName) in sockets) {
                 val socket = run.board!!.children.single { it.name == socketName }.getComponent<Transform>()!!.worldMatrix.getTranslation(Vector3f())
                 val goal = Vector3f(socket).add(0f, ankle, 0f)

@@ -73,7 +73,6 @@ class TerrainTrailsTest {
         assertEquals(depth, t.runtime.trails.depthAt(-4.97f, -4.97f), "and reloading it shows them again")
         assertTrue(t.runtime.trails.depthAt(-2.97f, -2.97f) > 0f)
 
-        // Disabling the terrain frees its chunks, rebuilding the same world keeps its trails
         val key = t.runtime.key!!
         t.runtime.clear()
         t.runtime.ensureBuilt(key, parallel = false)

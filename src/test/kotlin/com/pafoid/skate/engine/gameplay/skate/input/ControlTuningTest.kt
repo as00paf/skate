@@ -34,7 +34,6 @@ class ControlTuningTest {
         project.deleteRecursively()
     }
 
-    /** As the Properties window's Apply does. */
     private fun editProjectCopy(path: String, value: JsonPrimitive) {
         val logical = EngineDefaults.logicalPath(Skater.CONFIG_PATH)!!
         if (paths.engineDefaults.overrideFile(logical) == null) {

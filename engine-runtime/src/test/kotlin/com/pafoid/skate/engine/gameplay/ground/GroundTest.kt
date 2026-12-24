@@ -48,11 +48,10 @@ class GroundMathTest {
 
     @Test
     fun GroundMath_VerticalOnSlopeFollowsSurface() {
-        // 45 degree slope rising along +x: the normal tilts toward -x.
         val n = Vector3f(-1f, 1f, 0f).normalize()
-        assertEquals(1f, GroundMath.verticalOnSlope(1f, 0f, n), 1e-5f) // uphill climbs
-        assertEquals(-1f, GroundMath.verticalOnSlope(-1f, 0f, n), 1e-5f) // downhill descends
-        assertEquals(0f, GroundMath.verticalOnSlope(0f, 1f, n), 1e-5f) // across the slope stays level
+        assertEquals(1f, GroundMath.verticalOnSlope(1f, 0f, n), 1e-5f)
+        assertEquals(-1f, GroundMath.verticalOnSlope(-1f, 0f, n), 1e-5f)
+        assertEquals(0f, GroundMath.verticalOnSlope(0f, 1f, n), 1e-5f)
         assertEquals(0f, GroundMath.verticalOnSlope(1f, 0f, Vector3f(1f, 0f, 0f)))
     }
 

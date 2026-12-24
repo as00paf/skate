@@ -21,7 +21,6 @@ class SwimEntryExitTest {
     fun WadingUpASlope_ReturnsToLocomotion_WithoutFlicker() {
         c.state = SwimState.TREAD
         val states = ArrayList<SwimState>()
-        // Walking up a rising floor: the share under water falls from 0.7 to 0.2, with ripples of ±0.06.
         val frames = 300
         repeat(frames) { i ->
             val fraction = 0.7f - 0.5f * i / frames + 0.06f * sin(i * 0.9f)
@@ -66,7 +65,6 @@ class SwimEntryExitTest {
         val length = SwimDive.length(SwimDive.FALLBACK)
         var t = dt
         var lowest = 0f
-        // The share under water stays under the exit share: the dive does not stop for it.
         while (t < length - dt) {
             val m = SwimStep.update(c, SwimInput(), touching(), dt)
             assertEquals(SwimState.DIVE_IN, m.state)

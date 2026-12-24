@@ -36,7 +36,6 @@ class SkateSurfaceAudioTest {
     @Test
     fun `contact splits the speed along and across the board and names the mesh's surface`() {
         val board = GameObject("Skateboard")
-        // Yaw 90 degrees: the nose (+Z) points along +X.
         val heading = Quaternionf().rotateY((PI / 2).toFloat())
 
         val e = BoardSurfaceEvents.contact(board, hitOn(mesh("Ramp", "plywood")), Vector3f(), Vector3f(3f, -1f, -0.5f), heading, rolling = true)

@@ -33,7 +33,6 @@ class BlockCompressionTest {
 
     @Test
     fun Encode_OpposedChannelGradientStaysClose() {
-        // Red rises while blue falls: a bounding-box fit pairs the wrong corners, the principal axis does not
         val w = 16
         val h = 12
         val img = image(w, h) { x, y -> intArrayOf(x * 16, 128, 255 - x * 16, (x + y) * 9) }
@@ -63,7 +62,6 @@ class BlockCompressionTest {
     fun Downsample_Srgb_AveragesInLinearLight() {
         val img = image(2, 2) { x, _ -> if (x == 0) intArrayOf(0, 0, 0, 0) else intArrayOf(255, 255, 255, 255) }
         val texel = BlockCompression.downsample(img, 2, 2, srgb = true)
-        // Half of linear white is 0.5, which sRGB encodes as ~188; alpha stays a plain average
         assertEquals(188, texel[0].toInt() and 0xFF)
         assertEquals((255 / 2f).roundToInt(), texel[3].toInt() and 0xFF)
     }

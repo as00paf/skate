@@ -37,12 +37,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/**
- * Foot IK bone lengths in MainScene: a new project's MainScene, saved and decoded from disk, opened with the real James model, its
- * real clips and skater controller, on real Bullet physics, played through the character, animation and foot IK
- * systems in the engine's order. The skater walks, gets on the board and pushes off; on every frame the thigh, shin
- * and foot keep their bind lengths and IK never pulls a leg straight.
- */
 class MainSceneFootIkPoseTest {
 
     private val dir: File = kotlin.io.path.createTempDirectory("ani59").toFile()
@@ -109,7 +103,6 @@ class MainSceneFootIkPoseTest {
                 }
                 fun reach(locals: Array<Matrix4f>) = position(locals, "${side}UpLeg").distance(position(locals, "${side}Foot")) /
                     (bindLengths.getValue(side)[0] + bindLengths.getValue(side)[1])
-                // No IK this frame (no source pose): the pose is the clip's own.
                 val start = maxOf(1f - FootIkBinder.LEG_SOFTNESS, reach(clipOnly ?: pose))
                 val ceiling = start + IkSolvers.SOFT_EASE * (1f - start)
                 assertTrue(reach(pose) <= ceiling + 1e-3f, "$what frame $f: $side leg pulled straight (${reach(pose)} of its reach)")

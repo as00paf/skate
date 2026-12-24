@@ -20,7 +20,6 @@ class FlickTest {
         assertTrue(Flick.envelope(profile, 0.1f) in 0f..1f)
         assertTrue(Flick.envelope(profile, 0.2f) > Flick.envelope(profile, 0.1f), "rising before the peak")
         assertTrue(Flick.envelope(profile, 0.8f) < Flick.envelope(profile, 0.5f), "settling after it")
-        // Out-of-range input is clamped; a peak at 1 holds to the end, at 0 starts at full.
         assertEquals(0f, Flick.envelope(profile, -1f), 1e-6f)
         assertEquals(1f, Flick.envelope(profile.copy(peak = 1f), 1f), 1e-6f)
         assertEquals(1f, Flick.envelope(profile.copy(peak = 0f), 0f), 1e-6f)

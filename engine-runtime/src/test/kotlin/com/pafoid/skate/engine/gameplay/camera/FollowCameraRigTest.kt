@@ -34,7 +34,6 @@ class FollowCameraRigTest {
     fun SpringArm_HitShortensTheArmToTheHitButNotBelowTheMinimum() {
         assertEquals(2f, SpringArm.clampedLength(4f, 0.5f, 0.5f), 1e-6f)
         assertEquals(0.5f, SpringArm.clampedLength(4f, 0.01f, 0.5f), 1e-6f)
-        // A minimum longer than the arm itself never lengthens it.
         assertEquals(0.3f, SpringArm.clampedLength(0.3f, 0f, 0.5f), 1e-6f)
         assertEquals(4f, SpringArm.clampedLength(4f, Float.NaN, 0.5f), 0f)
     }
@@ -55,7 +54,6 @@ class FollowCameraRigTest {
 
         FollowCameraRig.update(cam, target(yaw = 0f), dt, null, out)
 
-        // Target faces +Z: the camera is behind (-Z), above the pivot, at the full arm, and looks toward +Z.
         assertTrue(out.translation.z < -3.5f && out.translation.y > 1.5f, "camera at ${out.translation}")
         assertEquals(4f, armDistance(), 1e-4f)
         assertTrue(freeFlyForward(out.rotation).z > 0.9f)
@@ -124,14 +122,13 @@ class FollowCameraRigTest {
         repeat(120) { FollowCameraRig.update(cam, target(), dt, null, out) }
         assertEquals(turned, out.rotation.y, 1e-4f)
 
-        // Moving away from the camera: after the delay it swings back behind the target.
         repeat(240) { FollowCameraRig.update(cam, target(speed = 3f), dt, null, out) }
         assertTrue(abs(out.rotation.y - FollowCameraRig.yawBehind(0f)) < 1f, "yaw ${out.rotation.y}")
     }
 
+    /** Swinging behind a target that runs across the view turned camera-relative steering into a spiral. */
     @Test
     fun FollowCamera_AutoAlign_LeavesTheCameraAlone_WhileTheTargetRunsSidewaysOrTowardIt() {
-        // Swinging behind a target running across the view turned camera-relative steering into a spiral.
         listOf(90f, -90f, 180f).forEach { side ->
             val cam = camera { autoAlign = true; autoAlignDelay = 0.5f; autoAlignSharpness = 6f }
             FollowCameraRig.update(cam, target(), dt, null, out)

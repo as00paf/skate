@@ -64,7 +64,6 @@ class ScatterStateTest {
         s.move(k.copy(ordinal = 30, cx = 7), "c", 1f, 1f, 2, 3, t, emptyMap())
         s.setFingerprint(2, 3, "crates", 111L)
         assertEquals(0, s.validate(2, 3, mapOf("crates" to 111L)) { _, _ -> null }, "same fingerprint: nothing checked")
-        // A patch: item 17 still sits at its origin, item 18 moved 1 m away
         val dropped = s.validate(2, 3, mapOf("crates" to 222L)) { _, ordinal -> if (ordinal == 17) floatArrayOf(5.1f, 6f) else floatArrayOf(10f, 9f) }
         assertEquals(1, dropped)
         assertNotNull(s.record(k)); assertNull(s.record(k.copy(ordinal = 18)))
@@ -143,10 +142,8 @@ class ScatterStateTest {
         assertTrue(TerrainScatter.remove(rt, itemKey))
         assertTrue(TerrainScatter.hidden(rt, chunk, item))
         assertFalse(TerrainScatter.hidden(rt, chunk, chunk.scatter.last()) && chunk.scatter.size > 1 && chunk.scatter.last() !== item)
-        // Same world, only streamed: kept
         rt.ensureBuilt(key(streamed = true), parallel = false)
         assertTrue(rt.scatterState.hidesPlaced(itemKey))
-        // A reroll: a different world
         rt.ensureBuilt(key(seedOffset = 1, streamed = true), parallel = false)
         assertEquals(0, rt.scatterState.chunkCount)
     }
@@ -163,15 +160,13 @@ class ScatterStateTest {
         val chunk = rt.chunks.first { it.scatter.isNotEmpty() && kotlin.math.abs(it.cornerX) < 64f && kotlin.math.abs(it.cornerZ) < 64f }
         val item = chunk.scatter.first()
         val itemKey = TerrainScatter.keyOf(rt, chunk, item)!!
-        TerrainScatter.remove(rt, itemKey) // the crate breaks
-        // Fly away: the chunk unloads (no cache, so it regenerates)
+        TerrainScatter.remove(rt, itemKey)
         repeat(3) { streamer.update(listOf(Focus().set(120f, 120f)), 1, rings) }
         assertNull(rt.chunk(chunk.cx, chunk.cz))
         repeat(3) { streamer.update(home, 1, rings) }
         val reloaded = rt.chunk(chunk.cx, chunk.cz)!!
         assertTrue(reloaded !== chunk, "regenerated, not cached")
         assertTrue(TerrainScatter.hidden(rt, reloaded, reloaded.scatter.first { it.key == item.key && it.rule == item.rule }))
-        // Save, quit, load into a fresh runtime
         val sections = TerrainStateService.snapshot(listOf(TerrainStateService.Terrain("terrain/C", 5L, ScatterFingerprint.ofWorld(rt.key!!), rt.scatterState)))
         val loaded = TerrainRuntime().apply { ensureBuilt(key(streamed = true), parallel = false) }
         TerrainStateService.restore(sections, listOf(TerrainStateService.Terrain("terrain/C", 5L, 0L, loaded.scatterState)))

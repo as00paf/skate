@@ -55,7 +55,10 @@ class TerrainStreamingSystem(
 
     fun streamer(terrain: TerrainComponent): TerrainStreamer? = streamers[terrain]
 
-    /** Spawns, teleports and the loading screen wait on it. [physicsOnly] waits for the physics ring alone. */
+    /**
+     * Spawns, teleports and the loading screen wait on it. [physicsOnly] waits for the physics ring alone. The rings
+     * are fitted first: wider ones would be evicted again and never complete.
+     */
     fun prefetch(worldX: Float, worldZ: Float, physicsOnly: Boolean = false): CompletableFuture<Unit> {
         val futures = ArrayList<CompletableFuture<Unit>>()
         terrains.forEach { go ->
@@ -65,7 +68,6 @@ class TerrainStreamingSystem(
             val x = worldX - pos.x; val z = worldZ - pos.z
             if (!layout.contains(x, z)) return@forEach
             val streamer = streamers.getOrPut(terrain) { TerrainStreamer(terrain.runtime, executor, source(terrain)) }
-            // Wider rings would be evicted again and never complete
             futures += streamer.prefetch(x, z, fittedRings(terrain.runtime), physicsOnly)
         }
         return CompletableFuture.allOf(*futures.toTypedArray()).thenApply { }
@@ -171,7 +173,6 @@ fun storedChunks(terrain: TerrainComponent): ChunkSource {
         val chunk = TerrainChunkBuilder.build(g, cx, cz)
         val stored = TerrainAssets.chunk(ref, cx, cz, g.layout.chunkQuads, g.layout.spacing)
         if (stored != null && stored.heights.size == chunk.heights.size) {
-            // As TerrainAssets.afterBuild applies a record: heights, then painted biomes
             stored.heights.copyInto(chunk.heights)
             chunk.paintedBiomeIds = stored.paintedBiomeIds
             TerrainChunkBuilder.refreshDerived(g, chunk)

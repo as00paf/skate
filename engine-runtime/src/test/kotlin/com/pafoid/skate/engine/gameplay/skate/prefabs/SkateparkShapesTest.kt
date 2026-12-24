@@ -75,7 +75,6 @@ class SkateparkShapesTest {
         val shape = SkateparkShapes.quarterPipe(height = 1.5f)
         val tops = shape.hulls.map { hull -> hull.maxOf { it.z } to hull.maxOf { it.y } }.sortedBy { it.first }
 
-        // Toward +Z (the riding face) the columns get lower.
         assertTrue(tops.zipWithNext().all { (a, b) -> b.second <= a.second + 1e-4f }, "quarter pipe not rising toward -Z: $tops")
         assertEquals(1.5f, tops.first().second, 1e-4f)
         assertTrue(tops.last().second < 0.1f)
@@ -107,12 +106,10 @@ class SkateparkShapesTest {
         val rail = SkateparkShapes.handrail(steps = 5, height = 0.8f)
         val (stairMin, stairMax) = stairs.mesh.bounds()
 
-        // Same run as the stairs, so both spawned at the same Z line up.
         assertEquals(stairMin.z, rail.mesh.bounds().first.z, 0.05f)
         assertEquals(stairMax.z, rail.mesh.bounds().second.z, 0.05f)
         val nose = SkateparkShapes.noseLine(5)
         assertEquals(stairMax.y, nose.first().y, 1e-5f)
-        // Last nose = top of the lowest step.
         assertEquals(0.17f, nose.last().y, 1e-5f)
         assertEquals(nose.first().y + 0.45f, SkateparkShapes.hubba(5, height = 0.45f).mesh.bounds().second.y, 1e-4f)
     }

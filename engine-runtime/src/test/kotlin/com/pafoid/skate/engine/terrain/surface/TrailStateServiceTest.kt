@@ -61,7 +61,6 @@ class TrailStateServiceTest {
         assertArrayEquals(bytes, TrailStateService.snapshot("terrain/A", 77L, restored), "encode(decode(x)) == x")
         assertTrue(bytes.size < store.tileCount * 6400, "deflated: ${bytes.size} bytes for ${store.tileCount} tiles")
 
-        // A restored store keeps fading as the saved one would have
         store.decay(400f, TrailDecay.SURFACE, 64)
         restored.decay(400f, TrailDecay.SURFACE, 64)
         assertSameTrails(store, restored)
@@ -86,7 +85,6 @@ class TrailStateServiceTest {
         TrailStateService.restore(TrailStateService.snapshot("t", 0L, trodden()), store)
         assertFalse(store.changesSince(since, ArrayList(), ArrayList()), "a reset: the field refills from the store")
         assertTrue(store.depthAt(1.02f, 1.02f) > 0f)
-        // Stamping after a restore lands in the restored tiles
         store.stamp(1f, 1f, 1f, 1f, 0.2f, 1f, TrailStampKind.FOOT, 50f, beach)
         assertEquals(trodden().tileCount, store.tileCount)
     }
@@ -105,6 +103,7 @@ class TrailStateServiceTest {
         return scene to t
     }
 
+    /** The loading screen restores before the terrain is built, so the first build is not a world change. */
     @Test
     fun SaveThenLoad_IntoAFreshRun_RestoresTheTrails_EvenBeforeTheFirstBuild() {
         val saves = GameSaves(SaveGameStore(dir))
@@ -120,8 +119,6 @@ class TrailStateServiceTest {
         assertSameTrails(t.runtime.trails, freshTerrain.runtime.trails)
         assertArrayEquals(saved, TrailStateService.snapshot(terrainId(t), 0L, freshTerrain.runtime.trails))
 
-        // Restored before the terrain is built (as the loading screen does): the first build is not a world change, so
-        // the trails stay
         val unbuilt = terrain()
         val early = Scene("Beach").apply { addChild(GameObject("Beach").addComponent(unbuilt)) }
         assertTrue(saves.load("slot", early))

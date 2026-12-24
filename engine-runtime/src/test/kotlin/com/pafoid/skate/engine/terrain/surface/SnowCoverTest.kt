@@ -27,14 +27,11 @@ class SnowCoverTest {
     fun weight_HighFlatGroundFirst_TheSnowLineComesDownWithTheCover() {
         assertEquals(0f, SnowCover.weight(0f, 64f, 64f, 1f), "no cover, no snow")
         assertEquals(1f, SnowCover.weight(1f, 0f, 64f, 1f), 1e-6f, "snowed in: flat ground at the terrain's origin is white")
-        // Half cover: the snow line is half way up
         assertEquals(0f, SnowCover.weight(0.5f, 20f, 64f, 1f), "below the line, minus the fade band")
         assertEquals(1f, SnowCover.weight(0.5f, 40f, 64f, 1f), 1e-6f, "above the line")
         val fading = SnowCover.weight(0.5f, 30f, 64f, 1f)
         assertTrue(fading > 0f && fading < 1f, "fades just below the line: $fading")
-        // A thin cover only dusts the peaks
         assertEquals(0.4f, SnowCover.weight(0.1f, 64f, 64f, 1f), 1e-6f)
-        // Covers above 1 count as 1; a flat terrain still has a fade band
         assertEquals(SnowCover.weight(1f, 0f, 64f, 1f), SnowCover.weight(3f, 0f, 64f, 1f))
         assertEquals(1f, SnowCover.weight(1f, 0f, 0f, 1f), 1e-6f)
     }
@@ -83,7 +80,6 @@ class SnowCoverTest {
         queries.blendAt(2f, 2f, blend)
         assertSame(SurfaceTypes.SNOW, blend.first); assertEquals(1f, blend.firstWeight, 1e-6f)
 
-        // Nearly snowed in: the ground at the origin is mostly snow, a little sand shows through
         env.snowCover = 0.97f
         queries.refresh(scene.children, null, 0f)
         val w = SnowCover.weight(0.97f, 0f, 64f, 1f)
@@ -92,7 +88,7 @@ class SnowCoverTest {
         assertSame(SurfaceTypes.SNOW, blend.first); assertEquals(w, blend.firstWeight, 1e-5f)
         assertSame(SurfaceTypes.SAND, blend.second)
 
-        env.snowCover = 0.5f // the snow line is far above this flat ground
+        env.snowCover = 0.5f
         queries.refresh(scene.children, null, 0f)
         assertSame(SurfaceTypes.SAND, queries.surfaceAt(2f, 2f))
 
@@ -123,8 +119,8 @@ class SnowCoverTest {
     @Test
     fun terrainSystem_FreshSnowfall_ClearsSnowTrails_WhenTheCoverRises() {
         val env = EnvironmentComponent(snowCover = 0.2f)
-        val (scene, t) = scene(env, ruleLayer = 3) // the default set's layer 3 is snow
-        scene.isRunning = true // Play
+        val (scene, t) = scene(env, ruleLayer = 3)
+        scene.isRunning = true
         val system = TerrainSystem(debounceSeconds = 0f).apply { init(scene) }
         system.update(0f)
         val queries = SurfaceQueries().apply { addTerrain(t.runtime, t.effectiveLayers(), 0f, 0f, 0f) }
@@ -160,20 +156,19 @@ class SnowCoverTest {
 
     @Test
     fun terrainSystem_FreshSnowfall_OnlyInPlay_AndStartingPlayIsNoSnowfall() {
-        // The reset applies in Play; editing the slider in the editor keeps the trails.
         val (env, t, system) = snowed(0.2f, running = false)
         env.snowCover = 0.6f
         system.update(0.1f)
         assertEquals(1, t.runtime.trails.tileCount, "edit mode: no reset")
 
-        system.scene.isRunning = true // Play starts with the cover already raised: nothing fell during Play
+        system.scene.isRunning = true
         system.update(0.1f)
         assertEquals(1, t.runtime.trails.tileCount, "the raise in edit mode was recorded")
     }
 
+    /** The last cover belonged to the previous scene, so loading a snowier one looked like snowfall. */
     @Test
     fun terrainSystem_ANewSceneStartsANewSnowHistory() {
-        // The last cover belonged to the previous scene, so loading a snowier one looked like snowfall.
         val (_, _, system) = snowed(0.1f, running = true)
         val (_, next, _) = snowed(0.8f, running = true)
         val nextScene = generateSequence(next.gameObject) { it.parent }.filterIsInstance<Scene>().first()
@@ -185,7 +180,7 @@ class SnowCoverTest {
     @Test
     fun terrainSystem_ACoverPushedPastOne_IsNoSnowfall() {
         val (env, t, system) = snowed(1f, running = true)
-        env.snowCover = 1.5f // a script: drawn as 1, nothing changes on screen
+        env.snowCover = 1.5f
         system.update(0.1f)
         assertEquals(1, t.runtime.trails.tileCount)
     }
@@ -194,12 +189,11 @@ class SnowCoverTest {
     fun terrainSystem_ARampOverManyFrames_ClearsABoundedNumberOfTimes_AndOnceMoreAfterIt() {
         val env = EnvironmentComponent(snowCover = 0f, freshSnowResetsTrails = true)
         val (scene, t) = scene(env, ruleLayer = 3)
-        scene.isRunning = true // Fresh snowfall clears only in Play
+        scene.isRunning = true
         val system = TerrainSystem(debounceSeconds = 0f).apply { init(scene) }
         system.update(0f)
         val queries = SurfaceQueries().apply { addTerrain(t.runtime, t.effectiveLayers(), 0f, 0f, 0f) }
 
-        // 10 s ramp from 0 to 1 at 60 fps: 600 rising frames
         val frames = 600
         val dt = 1f / 60f
         for (f in 1..frames) {
@@ -223,13 +217,13 @@ class SnowCoverTest {
     fun terrainSystem_EnablingASnowyEnvironment_CountsAsASnowfall() {
         val env = EnvironmentComponent(snowCover = 0.5f, freshSnowResetsTrails = true).apply { enabled = false }
         val (scene, t) = scene(env, ruleLayer = 3)
-        scene.isRunning = true // Fresh snowfall clears only in Play
+        scene.isRunning = true
         val system = TerrainSystem(debounceSeconds = 0f).apply { init(scene) }
         system.update(0f)
         SurfaceQueries().apply { addTerrain(t.runtime, t.effectiveLayers(), 0f, 0f, 0f) }.stamp(1f, 1f, 0.3f, 1f, TrailStampKind.FOOT)
         system.update(0.1f)
         assertEquals(1, t.runtime.trails.tileCount, "a disabled environment lays no snow")
-        env.enabled = true // reads as cover 0 -> 0.5
+        env.enabled = true
         system.update(0.1f)
         assertEquals(0, t.runtime.trails.tileCount)
     }

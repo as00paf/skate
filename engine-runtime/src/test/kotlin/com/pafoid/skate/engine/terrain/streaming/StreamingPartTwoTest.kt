@@ -29,7 +29,6 @@ class StreamingPartTwoTest {
         assertTrue(rt.isPhysicsChunk(16, 16))
         assertFalse(rt.isPhysicsChunk(20, 16), "detail ring only")
         assertEquals(rt.layout!!.chunkCount, rt.colliderPresent.size)
-        // A camera alone streams no physics ring
         s.update(listOf(Focus().set(0f, 0f, physics = false)), 1, StreamingRings(physics = 32f, detail = 128f))
         assertFalse(rt.isPhysicsChunk(16, 16))
         val small = TerrainRuntime().apply { ensureBuilt(streamedKey().copy(size = 128f, streamed = false), parallel = false) }
@@ -63,6 +62,7 @@ class StreamingPartTwoTest {
         assertEquals(StreamingRings(), StreamingRings.forQuality(null))
     }
 
+    /** The loop stops when ready: with no focus left, later frames would evict the area again. */
     @Test
     fun Prefetch_WaitsForTheSpawnArea_InEveryTerrainThere() {
         val t = TerrainComponent(sizeMetres = 1024f, chunkQuads = 32, streaming = TerrainStreaming.ON, recipe = TerrainPreset.ROLLING_HILLS.recipe(), biomes = mutableListOf())
@@ -72,8 +72,6 @@ class StreamingPartTwoTest {
         build.update(0f)
         val ready = stream.prefetch(300f, 50f, physicsOnly = true)
         assertFalse(ready.isDone)
-        // At most 4 loads at a time: a few frames. Stop when ready: with no focus left later frames would evict the
-        // area again
         var frames = 0
         while (!ready.isDone && frames < 20) { stream.update(0.016f); frames++ }
         assertTrue(ready.isDone)

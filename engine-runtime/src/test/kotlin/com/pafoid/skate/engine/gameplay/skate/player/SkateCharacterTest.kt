@@ -93,9 +93,8 @@ class SkateCharacterTest {
         val b = mounted()
         val m = b.update(input(speed = 3f, jump = true), dt)
         assertEquals("AIR", m.state)
-        // A tap pops lowest; holding the button longer pops up to the full impulse.
         assertEquals(cfg.air.ollieImpulse * b.trickInput.scheme.tricks.ollieMinPop, m.impulse!!.y, 1e-3f)
-        assertEquals("AIR", b.step(input(speed = 3f, grounded = true), 0.01f)) // ground probe lag
+        assertEquals("AIR", b.step(input(speed = 3f, grounded = true), 0.01f))
         assertEquals("RIDE", b.step(input(speed = 3f, grounded = true), 0.2f))
     }
 
@@ -193,9 +192,7 @@ class SkateCharacterTest {
         b.step(input(speed = 3f))
         b.step(input(speed = 3f, rail = true))
         assertEquals("AIR", b.step(input(speed = 3f, rail = true, jump = true)))
-        // Still over the rail on the way up: stays airborne.
         assertEquals("AIR", b.step(input(speed = 3f, grounded = false, rail = true, vertical = 3f)))
-        // Coming back down onto it: grinds again.
         assertEquals("GRIND", b.step(input(speed = 3f, grounded = false, rail = true, vertical = -1f)))
     }
 
@@ -226,7 +223,6 @@ class SkateCharacterTest {
         assertEquals(5f, params.getFloat("landImpact"), 1e-5f)
         assertEquals(0.5f, params.getFloat("turn"))
         assertEquals(0f, params.getFloat("airTime"))
-        // The blend times are the skater's CharacterAnimationComponent's.
         val animation = SkateCharacter.components(cfg).filterIsInstance<com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent>().single()
         assertEquals(cfg.blendTimes, animation.blendTimes)
     }

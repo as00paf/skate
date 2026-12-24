@@ -57,7 +57,6 @@ class SkateboardSocketsTest {
         val front = worldOf(Skateboard.FRONT_FOOT)
         val back = worldOf(Skateboard.BACK_FOOT)
 
-        // Yaw 90 turns the nose (+Z) toward +X: the front foot is ahead of the back foot along X, on the deck top.
         assertEquals(3f + Skateboard.FOOT_SPACING, front.x, 1e-4f)
         assertEquals(3f - Skateboard.FOOT_SPACING, back.x, 1e-4f)
         assertEquals(1.05f, front.y, 1e-4f)

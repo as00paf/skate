@@ -23,14 +23,12 @@ import org.junit.jupiter.api.Test
 class TerrainReviewFixesTest {
     private val seed = 7L
 
-    // (1) total samples are capped
     @Test
     fun Samples_AreCappedByCoarseningTheSpacing() {
         val huge = TerrainComponent(sizeMetres = 16384f, sampleSpacing = 0.5f, streaming = TerrainStreaming.OFF)
         assertEquals(4f, huge.effectiveSpacing())
         assertTrue(huge.spacingCapped())
         assertTrue(terrainSamplesFor(huge.effectiveSize(), huge.effectiveSpacing()) <= TERRAIN_MAX_RESIDENT_SAMPLES)
-        // Streamed terrains only hold their rings: they keep the requested spacing
         assertEquals(0.5f, TerrainComponent(sizeMetres = 16384f, sampleSpacing = 0.5f).effectiveSpacing())
         val big = TerrainComponent(sizeMetres = 4096f, sampleSpacing = 0.5f, streaming = TerrainStreaming.OFF)
         assertEquals(1f, big.effectiveSpacing(), "4 km fits at 1 m")
@@ -43,7 +41,6 @@ class TerrainReviewFixesTest {
         }
     }
 
-    // (3) key() is pure: load-then-save leaves the file unchanged; no "terrain/Terrain" pinning
     @Test
     fun Key_NeverWritesTheSeedName() {
         val loose = TerrainComponent()
@@ -57,12 +54,10 @@ class TerrainReviewFixesTest {
         terrain.runtime.ensureBuilt(terrain.key(seed), parallel = false)
         assertEquals(before, json.encodeToString(Component.serializer(), terrain), "building changes nothing that is saved")
         assertEquals("terrain/Valley", terrain.resolvedSeedName())
-        // A stored name wins over the entity name
         terrain.seedName = "terrain/Kept"
         assertEquals("terrain/Kept", terrain.key(seed).seedName)
     }
 
-    // (4) bad values never throw out of the system, and build sane terrains
     @Test
     fun BadSettings_AreSanitizedOrReportedOnce_NeverThrownEveryFrame() {
         for (bad in listOf(Float.NaN, 0f, -5f, Float.POSITIVE_INFINITY)) {
@@ -73,7 +68,6 @@ class TerrainReviewFixesTest {
             assertTrue(key.heightScale.isFinite() && key.heightScale > 0f, "height scale from $bad")
             TerrainRuntime().ensureBuilt(key, parallel = false)
         }
-        // Anything that still throws (a broken recipe here) is reported once and retried only after a change
         val reports = ArrayList<String>()
         val broken = TerrainComponent(sizeMetres = 64f, chunkQuads = 32,
             recipe = TerrainRecipe(listOf(TerrainStep.Noise(settings = com.pafoid.skate.engine.procedural.NoiseSettings(frequency = Float.NaN)))))
@@ -87,7 +81,6 @@ class TerrainReviewFixesTest {
         assertEquals(1, system.rebuilt, "a change retries")
     }
 
-    // (2) dragging a slider rebuilds once, after the settings settle
     @Test
     fun Rebuilds_AreDebouncedWhileSettingsKeepChanging() {
         val terrain = TerrainComponent(sizeMetres = 64f, chunkQuads = 32)
@@ -97,7 +90,7 @@ class TerrainReviewFixesTest {
         assertEquals(1, system.rebuilt, "the first build is immediate")
         var rebuilds = 0
         repeat(20) { frame ->
-            terrain.heightScaleMetres = 64f + frame // a drag: a new value every frame
+            terrain.heightScaleMetres = 64f + frame
             system.update(0.016f); rebuilds += system.rebuilt
         }
         assertEquals(0, rebuilds, "no rebuild while dragging")
@@ -106,7 +99,6 @@ class TerrainReviewFixesTest {
         assertEquals(64f + 19, terrain.runtime.key!!.heightScale)
     }
 
-    // (5) disabled terrains free their chunks; MAX_LAYERS is enforced where layers are read
     @Test
     fun DisabledTerrain_FreesItsChunks_AndRebuildsWhenEnabled() {
         val terrain = TerrainComponent(sizeMetres = 64f, chunkQuads = 32)

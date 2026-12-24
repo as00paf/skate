@@ -114,7 +114,6 @@ class PrefabColliderBoundsTest {
 
         val position = body.getLocation(Vector3f())
         val up = body.getRotation(org.joml.Quaternionf()).transform(Vector3f(0f, 1f, 0f))
-        // The body sits where it spawned, give or take the settle.
         assertEquals(0f, meshBottom + (position.y - barrel.getComponent<Transform>()!!.translation.y), 0.02f, "sank or floats")
         assertEquals(1f, position.x, 0.01f, "rolled along x")
         assertEquals(2f, position.z, 0.01f, "rolled along z")

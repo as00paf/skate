@@ -70,7 +70,6 @@ class TerrainComponentRegistrationTest {
 
         val terrain = reloaded.children.single { it.name == "Ground" }.requireComponent<TerrainComponent>()
         assertEquals(customTerrain(), terrain)
-        // Same key -> TerrainSystem rebuilds the same heights after reload.
         assertEquals(customTerrain().key(42L), terrain.key(42L))
         assertEquals(null, terrain.runtime.key, "runtime chunks are not saved")
     }

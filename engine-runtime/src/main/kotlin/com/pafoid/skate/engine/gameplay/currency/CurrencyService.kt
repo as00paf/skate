@@ -20,9 +20,9 @@ data class CurrencySpendFailed(val currency: String, val needed: Long, val have:
 
 /**
  * The player's wallet for one game's [CurrencySet], kept per save slot in the `currency` section. Spending never goes
- * under a currency's `min`, adding clamps to its `max`. Unknown ids are warned about once and ignored.
+ * under a currency's `min`, adding clamps to its `max`. Unknown ids are warned about once and ignored. One class for
+ * the wallet and its save codec: splitting it would only spread the shared balances.
  */
-// One cohesive wallet plus its save codec: splitting it would only spread the shared balances.
 @Suppress("TooManyFunctions")
 class CurrencyService(
     private val publish: (Event) -> Unit = {},

@@ -118,7 +118,7 @@ class UiInitialFocusTest {
         canvas.button("Other", 600f)
         val resume = menu.button("Resume", 100f)
         frame(UiInputFrame(pointerX = 900f, pointerY = 900f))
-        frame(UiInputFrame(pointerX = 800f, pointerY = 800f)) // the mouse moved: the pointer drives the UI
+        frame(UiInputFrame(pointerX = 800f, pointerY = 800f))
 
         resume.element().requestFocus()
         frame(UiInputFrame(pointerX = 800f, pointerY = 800f))

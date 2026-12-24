@@ -26,7 +26,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** Scene generation must run on a worker, so it never loads an asset: the [AssetsManager] here throws on any call. */
 class GenerationWithoutAssetLoadsTest {
 
     private val throwingAssets = mockk<AssetsManager>()
@@ -34,7 +33,6 @@ class GenerationWithoutAssetLoadsTest {
         every { it.assetsManager } returns throwingAssets
         every { it.logger } returns LoggerService()
     }
-    /** It loads for live spawns, so generation must switch to references by itself. */
     private val generator = PrefabsGenerator(engine)
     private val dir = kotlin.io.path.createTempDirectory("gpl37").toFile()
 
@@ -54,7 +52,6 @@ class GenerationWithoutAssetLoadsTest {
         assertEquals(Skater.DEFAULT_ANIMATIONS, skater.getComponent<Animator>()!!.animations.map { it.path })
         assertEquals(Skater.CONTROLLER_PATH, skater.getComponent<Animator>()!!.controllerPath)
         assertNotNull(skater.getComponent<PlayerController>())
-        // The scene builds the skeleton when it loads the model on open.
         assertNull(skater.getComponent<SkeletonComponent>())
         val floor = spawned.single { it.name == "Floor" }.getComponent<RenderComponent>()!!
         assertEquals(EngineDefaults.Models.CUBE, floor.model!!.path)

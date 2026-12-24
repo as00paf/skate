@@ -45,7 +45,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 
-/** The default project generated, saved, decoded from disk and played with real Bullet physics. */
 class SkateAnimationFromDiskTest {
 
     private val dir: File = kotlin.io.path.createTempDirectory("gpl06").toFile()
@@ -76,7 +75,6 @@ class SkateAnimationFromDiskTest {
         repeat(5) { physics.fixedUpdate(1f / 60f); probe.fixedUpdate(1f / 60f) }
         assertNull(ground.groundTag)
 
-        // Feet just above the ledge top (0.5 m): the probe reports its tag.
         val top = ledge.getComponent<Transform>()!!.translation
         skater.getComponent<Transform>()!!.translation.set(top.x, 0.55f, top.z)
         physics.teleport(skater)
@@ -128,7 +126,7 @@ class SkateAnimationFromDiskTest {
         }
         fun controllerState() = machine.nextState ?: machine.currentState
 
-        frames(30) // lands and settles at the spawn
+        frames(30)
         skater.getComponent<InputStateComponent>()!!.moveDirection.set(0f, 0.4f)
         frames(60)
         assertEquals("WALK", animation.state)
@@ -137,7 +135,6 @@ class SkateAnimationFromDiskTest {
         skater.getComponent<InputStateComponent>()!!.moveDirection.set(0f, 0f)
         skater.skater.mounted = true
         frames(60)
-        // Still rolling from the walk: the riding state's clip reaches the controller.
         val riding = skater.getComponent<SkateStateComponent>()!!
         assertEquals(riding.state.name, animation.state)
         assertTrue(riding.state == SkateState.RIDE || riding.state == SkateState.IDLE, "a riding state: ${riding.state}")
@@ -156,13 +153,11 @@ class SkateAnimationFromDiskTest {
         assertEquals(FootIkComponent().activeBelowSpeed, footIk.activeBelowSpeed)
         assertEquals(LegIk.humanoid(), footIk.legs)
 
-        // The inspector edits the saved fields, so a tuned value must survive saving the scene.
         footIk.hipDrop = 0.4f
         val reloaded = Serializer().let { it.decodeFile<Scene?>(FileKind.SCENE, it.encodeFile(FileKind.SCENE, scene))!! }
         assertEquals(0.4f, reloaded.children.single { it.name == "Skater" }.getComponent<FootIkComponent>()!!.hipDrop)
         footIk.hipDrop = 1f
 
-        // The loader's stub model has no legs: give the Skater a humanoid rig (bind pose) to plant.
         skater.removeComponent<SkeletonComponent>()
         skater.addComponent(SkeletonComponent(SkeletonPose(TestHumanoid.skeleton())))
         val probe = GroundProbeSystem(physics.groundQueries).also { it.init(scene) }
@@ -186,7 +181,7 @@ class SkateAnimationFromDiskTest {
         }
         val rig = skater.getComponent<Animator>()!!.ik
 
-        frames(40) // lands and settles at the spawn
+        frames(40)
         assertEquals(1f, footIk.appliedWeight, "standing: full foot IK")
         assertEquals(listOf("mixamorig:LeftFoot", "mixamorig:RightFoot"), rig.twoBone.filter { it.relative }.map { it.endBone })
         assertTrue(footIk.legStates.all { it.valid && it.weight == 1f }, "both feet on the floor")
@@ -194,7 +189,6 @@ class SkateAnimationFromDiskTest {
 
         skater.getComponent<InputStateComponent>()!!.moveDirection.set(0f, 0.6f)
         frames(60)
-        // Foot IK stays on while walking; only running fades it out.
         assertTrue(footIk.speed > 1f && footIk.speed < footIk.activeBelowSpeed, "walking at ${footIk.speed} m/s")
         assertFalse(footIk.frozen, "walking: the targets follow the ground")
         assertEquals(1f, footIk.appliedWeight, "walking: full foot IK")

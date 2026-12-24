@@ -88,7 +88,7 @@ class SwimStepTest {
     @Test
     fun LookingDownWhileSwimmingForward_Dives() {
         c.state = SwimState.SURFACE_SWIM
-        val steep = look(0f, -0.8f, -0.6f) // 53° down
+        val steep = look(0f, -0.8f, -0.6f)
         assertEquals(SwimState.DIVE, SwimStep.update(c, SwimInput(move = Vector2f(0f, 1f), cameraForward = steep), surface(), dt).state)
         c.reset()
         c.state = SwimState.SURFACE_SWIM

@@ -39,21 +39,24 @@ import com.pafoid.skate.engine.gameplay.skate.player.SkateControllerConfig
 import com.pafoid.skate.engine.gameplay.skate.player.mountRider
 import org.joml.Vector3f
 
+/**
+ * The character config is only the preset the components start from. It swims and climbs out at an edge, with no
+ * on-foot parkour. On the board the deck lock holds the feet on the board's sockets instead of foot IK. A path-only
+ * model has no skeleton to check clips against, so they are checked when the scene opens. The model's origin is at the
+ * feet, so the box sits on top of it.
+ */
 class Skater(
     name: String,
     model: `3dModel`,
     skate: GameObject? = null,
-    position: Vector3f = Vector3f(0f, 0.15f, 0f),
-    /** Yaw 0 faces +Z like the board's nose, so walking forward and riding agree. */
-    rotation: Vector3f = Vector3f(0f, 0f, 0f),
-    scale: Vector3f = Vector3f(1f, 1f, 1f),
-    mass: Float = 180f,// kg
-    /** Metres; the james model is 1.82 m tall. */
-    hitBoxSize: Vector3f = Vector3f(0.2f, 0.91f, 0.2f),
-    animations: List<Animation> = emptyList()
-): GameObject(name) {
+    animations: List<Animation> = emptyList(),
+) : GameObject(name) {
 
-    val transform = Transform(position, scale, rotation)
+    /** Metres; the james model is 1.82 m tall. */
+    private val hitBoxSize = Vector3f(0.2f, 0.91f, 0.2f)
+
+    /** Yaw 0 faces +Z like the board's nose, so walking forward and riding agree. */
+    val transform = Transform(Vector3f(0f, SPAWN_HEIGHT, 0f), Vector3f(1f), Vector3f())
     val renderComponent = RenderComponent(model)
     val animator = Animator()
     /** Null for a path-only model: the skeleton is built when the scene loads the model. */
@@ -69,7 +72,7 @@ class Skater(
         addComponent(animator)
         skeletonComponent?.let { addComponent(it) }
 
-        addComponent(RigidBody3D(mass).apply {
+        addComponent(RigidBody3D(MASS_KG).apply {
             useCCD = true
             friction = 1.2f
             linearDamping = 0.2f
@@ -78,38 +81,36 @@ class Skater(
         addComponent(
             BoxCollider3D(
                 hitBoxSize,
-                Vector3f(0f, hitBoxSize.y, 0f),// model origin is at the feet, so the box sits on top of it
+                Vector3f(0f, hitBoxSize.y, 0f),
                 0.01f
             )
         )
         addComponent(InputStateComponent())
-        // The character config is only the preset the components start from.
         val config = CharacterConfigs.load(CONFIG_PATH) { SkateControllerConfig() }
         addComponent(groundStateOf(config.onFoot.ground))
         addComponent(locomotionOf(config.onFoot))
         addComponent(config.mountRider())
         addComponent(playerController)
-        // Swimming, sized to the James model, and climbing out at an edge; no on-foot parkour.
         addComponent(swimComponent(hitBoxSize))
         addComponent(climbOutOnly())
         addComponent(SkateStateComponent.of(config))
         addComponent(SkateComboComponent.of(config))
         addComponent(SkateTrickInputComponent())
         addComponent(CharacterAnimationComponent(config.blendTimes))
-        // On the board the deck lock holds the feet instead.
         addComponent(FootIkComponent())
-        // The foot chains are off: the deck lock places the feet on the board's sockets.
         addComponent(skaterIkSetup())
         addComponent(InventoryComponent())
         addComponent(TrailWriterComponent(feet = true))
         addComponent(EquipmentComponent(linkedMapOf("HEAD" to ItemStack(SkateItems.HAT, 1), "EYES" to ItemStack(SkateItems.GLASSES, 1))))
 
-        // Without a skeleton the compatibility check cannot run: path-only clips are checked when the scene opens.
         if (skeletonComponent == null) animator.animations.addAll(animations) else animations.forEach { animator.addAnimation(it) }
         animator.controllerPath = CONTROLLER_PATH
     }
 
     companion object {
+        private const val SPAWN_HEIGHT = 0.15f
+        private const val MASS_KG = 180f
+
         /** Its body for the submersion test; the rest is the engine's default. */
         fun swimComponent(hitBoxSize: Vector3f = Vector3f(0.2f, 0.91f, 0.2f)) = SwimComponent(
             bodyHeight = 2f * hitBoxSize.y,

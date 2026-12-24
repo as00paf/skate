@@ -56,7 +56,11 @@ class TerrainStreamer(
 
     val residentBytes: Long get() = runtime.chunks.sumOf { it.approxBytes() }
 
-    /** [focuses] (the first [focusCount], plus pending prefetches). */
+    /**
+     * [focuses] (the first [focusCount], plus pending prefetches). Loads that an older key started are dropped. The
+     * best chunks load first; the farthest outside every keep radius go first. Colliders and scatter entities follow
+     * the physics ring.
+     */
     fun update(focuses: List<Focus>, focusCount: Int, rings: StreamingRings) {
         val layout = runtime.layout ?: return
         val generator = runtime.generator ?: return
@@ -65,7 +69,6 @@ class TerrainStreamer(
         val plan = planner!!
         val n = layout.chunksPerSide
 
-        // Finished loads (stale ones from an older key are dropped)
         while (true) {
             val (k, chunk) = done.poll() ?: break
             val index = chunk.cz * n + chunk.cx
@@ -80,7 +83,6 @@ class TerrainStreamer(
         for (p in prefetches) focusScratch += p.focus
         for (k in pinnedFlags.indices) pinnedFlags[k] = k in runtime.pinned
         plan.plan(focusScratch, focusScratch.size, rings, resident, inFlight, pinnedFlags)
-        // Colliders and scatter entities follow the physics ring
         runtime.physicsRing = plan.physicsWanted
 
         val it = futures.entries.iterator()
@@ -89,7 +91,6 @@ class TerrainStreamer(
             if (!plan.keep[index]) { future.cancel(true); inFlight[index] = false; it.remove(); cancelled++ }
         }
 
-        // Best first; cache hits are instant
         var started = futures.size
         for (i in 0 until plan.loadCount) {
             val index = plan.loads[i]
@@ -105,7 +106,6 @@ class TerrainStreamer(
             started++
         }
 
-        // Farthest first, outside every keep radius
         for (i in 0 until minOf(plan.evictionCount, maxEvictionsPerUpdate)) {
             val index = plan.evictions[i]
             runtime.removeChunk(index % n, index / n)?.let(::remember)
@@ -191,7 +191,7 @@ class TerrainStreamer(
  */
 object StreamingBudget {
     fun chunksWithin(radius: Float, chunkSize: Float): Long {
-        val r = radius + chunkSize // boxes touching the circle
+        val r = radius + chunkSize
         return ((PI * r * r) / (chunkSize * chunkSize)).toLong() + 1
     }
 

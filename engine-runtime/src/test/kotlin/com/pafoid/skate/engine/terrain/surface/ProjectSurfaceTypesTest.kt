@@ -35,13 +35,11 @@ class ProjectSurfaceTypesTest {
         assertEquals(SurfaceTypes.MUD.friction, clay.friction)
         assertSame(SurfaceTypes.ICE, SurfaceTypes["ice"], "not overridden")
 
-        // ALL: the override in sand's place, the new id after the built-ins
         val all = SurfaceTypes.ALL
         assertEquals(builtIns + 1, all.size)
         assertSame(sand, all[SurfaceTypes.BUILT_IN.indexOf(SurfaceTypes.SAND)])
         assertSame(clay, all.last())
 
-        // Unloading the project brings the built-ins back
         ProjectSurfaces.load(emptyList())
         assertSame(SurfaceTypes.SAND, SurfaceTypes["sand"])
         assertNull(SurfaceTypes.find("clay"))
@@ -70,7 +68,6 @@ class ProjectSurfaceTypesTest {
         }
         assertEquals(setOf("clay", "sand"), seen)
 
-        // The project drops clay: its texels read as no surface instead of failing
         ProjectSurfaces.load(emptyList())
         assertNull(SurfaceTypes.byCode(SurfaceTypes.BUILT_IN.size + 1))
         assertEquals(SurfaceTypes.BUILT_IN.indexOf(SurfaceTypes.SAND) + 1, SurfaceTypes.code(SurfaceTypes.SAND))

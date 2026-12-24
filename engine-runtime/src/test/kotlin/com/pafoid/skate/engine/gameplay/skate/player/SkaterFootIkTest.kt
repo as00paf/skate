@@ -58,14 +58,13 @@ class SkaterFootIkTest {
     fun FootIk_IsOnForTheSkaterAndPlantsTheFeetOnRaisedGround() {
         val scene = Scene("Park").apply { isRunning = true }
         val skater = Skater("Skater", james).also(scene::addChild)
-        skater.getComponent<Transform>()!!.worldMatrix.identity() // standing at the origin: the floor is y = 0
+        skater.getComponent<Transform>()!!.worldMatrix.identity()
         skater.getComponent<RigidBody3D>()!!.rawBody = StandingHandle()
         skater.getComponent<MountRiderComponent>()!!.mounted = false
         skater.getComponent<GroundStateComponent>()!!.ground = GroundInfo(found = true, distance = 0f, grounded = true)
         val footIk = skater.getComponent<FootIkComponent>()!!
         assertTrue(footIk.enabled, "the Skater prefab plants its feet by default")
 
-        // Ground 5 cm above the floor under both feet.
         val ground = object : GroundQueries {
             override fun raycast(from: Vector3f, to: Vector3f, layerMask: Int, exclude: IPhysicsBody3D?) =
                 PhysicsHit(null, Vector3f(from.x, 0.05f, from.z), Vector3f(0f, 1f, 0f), 0.5f)
@@ -73,7 +72,7 @@ class SkaterFootIkTest {
         }
         val ik = FootIkSystem(ground).also { it.init(scene) }
         val animation = AnimationSystem().also { it.init(scene) }
-        repeat(30) { animation.update(1f / 60f); ik.update(1f / 60f) } // past the 0.15 s ramp and the smoothing
+        repeat(30) { animation.update(1f / 60f); ik.update(1f / 60f) }
 
         val rig = skater.getComponent<Animator>()!!.ik
         val legs = rig.twoBone.filter { it.relative }
@@ -81,7 +80,6 @@ class SkaterFootIkTest {
         assertTrue(legs.all { it.weight == 1f }, "weights ramped in: ${legs.map { it.weight }}")
         assertTrue(footIk.legStates.all { it.valid && kotlin.math.abs(it.offset - 0.05f) < 1e-3f }, "offsets ${footIk.legStates.map { it.offset }}")
 
-        // The pose AnimationSystem solved: each foot sits 5 cm above where the clip put it.
         val pose = skater.getComponent<SkeletonComponent>()!!.pose
         val parents = IkPass.parentsOf(skeleton)
         for (leg in legs) {

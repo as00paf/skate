@@ -93,7 +93,6 @@ class SkaterAccessoriesTest {
         assertEquals("head", hat.getComponent<BoneAttachment>()!!.socket)
         assertEquals("eyes", glasses.getComponent<BoneAttachment>()!!.socket)
 
-        // In the skater's own space (the prefab stands 0.15 m up), where the bone matrices are.
         val toSkater = w.skater.getComponent<Transform>()!!.worldMatrix.invert(org.joml.Matrix4f())
         val hatAt = toSkater.transformPosition(hat.getComponent<Transform>()!!.worldMatrix.getTranslation(Vector3f()))
         val glassesAt = toSkater.transformPosition(glasses.getComponent<Transform>()!!.worldMatrix.getTranslation(Vector3f()))

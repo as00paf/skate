@@ -235,7 +235,6 @@ class SkateTricksTest {
         val rider = rider(ControlSchemes.BUTTONS)
         rider.frame(neutral)
         rider.play(buttons(TrickType.KICKFLIP))
-        // Touch down after 0.2 s: past the minimum air time, before the 0.4 s flip.
         repeat(11) { rider.frame(neutral, grounded = false) }
 
         assertEquals("BAIL", rider.frame(neutral))
@@ -263,7 +262,6 @@ class SkateTricksTest {
         rider.play(buttons(TrickType.SHOVE_IT))
         repeat(9) { rider.frame(neutral, grounded = false) }
 
-        // 9 frames of a 0.3 s shove-it: the trick flick's snap has turned the board as far as its timing says (135° at snap 2).
         val turned = 180f * com.pafoid.skate.engine.gameplay.Flick.timing(config.tricks.trickFlick.snap, rider.skate.trickTime / config.tricks.shoveItSec)
         val nose = rider.mountSpin!!.transform(org.joml.Vector3f(0f, 0f, 1f))
         assertEquals(kotlin.math.sin(Math.toRadians(turned.toDouble())).toFloat(), kotlin.math.abs(nose.x), 0.01f)

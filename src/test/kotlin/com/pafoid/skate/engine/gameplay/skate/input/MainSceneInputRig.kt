@@ -36,10 +36,8 @@ import org.joml.Vector3f
 import java.io.File
 import com.pafoid.skate.engine.input.listeners.GamepadConstants as Pad
 
-/** A new project's MainScene on real Bullet physics, driven through the engine's real input path. */
 class MainSceneInputRig(val device: InputScheme, scheme: ControlScheme) : AutoCloseable {
 
-    /** Sticks are logical (+y = up); triggers 0..1. */
     class Controls {
         val keys = mutableSetOf<Int>()
         val buttons = mutableSetOf<Int>()
@@ -54,7 +52,6 @@ class MainSceneInputRig(val device: InputScheme, scheme: ControlScheme) : AutoCl
     private inner class Raw : FakeRawInput() {
         override fun isKeyDown(key: Int) = key in controls.keys
         override fun wasKeyPressed(key: Int) = key in controls.keys
-        // GLFW (XInput order): stick up is negative, triggers rest at -1.
         override fun gamepadAxis(axis: Int, pad: Int) = when (axis) {
             Pad.AXIS_LEFT_X -> controls.left.x
             Pad.AXIS_LEFT_Y -> -controls.left.y
@@ -99,14 +96,13 @@ class MainSceneInputRig(val device: InputScheme, scheme: ControlScheme) : AutoCl
         sampler.init(scene)
         scene.start()
         scene.isRunning = true
-        frames(30) // lands and settles at the spawn
+        frames(30)
     }
 
     private fun loadMainScene(): Scene {
         return DiskSceneRig(dir).load(running = listOf(GameObjectManager(), TransformSystem(), physics))
     }
 
-    /** The controls are cleared before each frame. */
     fun frames(n: Int, set: Controls.() -> Unit = {}) = repeat(n) {
         controls.clear()
         controls.set()
@@ -124,7 +120,6 @@ class MainSceneInputRig(val device: InputScheme, scheme: ControlScheme) : AutoCl
     val speed: Float get() = body.linearVelocity.let { Vector2f(it.x, it.z).length() }
     val yaw: Float get() = MotionMath.yawOfRotation(body.getRotation())
 
-    /** Facing +Z, at rest; the board follows when riding. */
     fun placeAt(x: Float, z: Float) {
         body.rawBody?.setLocation(Vector3f(x, 0.1f, z))
         body.setRotation(Quaternionf())

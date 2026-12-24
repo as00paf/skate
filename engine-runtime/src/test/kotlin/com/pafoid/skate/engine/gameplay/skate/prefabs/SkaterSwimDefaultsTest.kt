@@ -59,7 +59,6 @@ class SkaterSwimDefaultsTest {
         val skater = Skater.swimComponent()
         assertTrue(pool.depth >= skater.diveInMinDepth && pool.depth > skater.bodyHeight, "the skater swims and dives in")
 
-        // The coping's top is the floor's (y = 0), within the treading skater's climb-out reach.
         val coping = scene.findFirstByName(PrefabsGenerator.BASIN_COPING)!!
         val top = top(coping)
         assertEquals(0f, top, 1e-4f)
@@ -68,7 +67,6 @@ class SkaterSwimDefaultsTest {
         assertEquals(BodyType.Static, coping.getComponent<RigidBody3D>()!!.bodyType)
         assertNotNull(coping.getComponent<BoxCollider3D>())
 
-        // The water starts at the coping, right past the floor's south edge, so riding off the floor lands in it.
         val waterNorth = water.getComponent<Transform>()!!.translation.z + pool.sizeZ / 2f
         assertEquals(PrefabsGenerator.BASIN_NORTH_Z, waterNorth, 1e-4f)
         assertEquals(-PrefabsGenerator.PARK_SIZE / 2f - waterNorth, 0.3f, 1e-4f)
@@ -79,7 +77,6 @@ class SkaterSwimDefaultsTest {
         val scene = Scene("MainScene").apply { prefabs.spawnSwimBasin().forEach { addChild(it) } }
         TransformSystem().also { it.init(scene) }.update(0f)
         val ramp = scene.findFirstByName(PrefabsGenerator.BASIN_RAMP)!!.getComponent<Transform>()!!.worldMatrix
-        // The top face's ends (the unit cube is -1..1): south end on the bottom, north end at the coping's top.
         val south = ramp.transformPosition(Vector3f(0f, 1f, -1f))
         val north = ramp.transformPosition(Vector3f(0f, 1f, 1f))
         val bottom = PrefabsGenerator.BASIN_SURFACE_Y - PrefabsGenerator.BASIN_DEPTH

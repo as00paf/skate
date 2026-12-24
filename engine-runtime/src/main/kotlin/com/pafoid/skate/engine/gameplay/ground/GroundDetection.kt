@@ -117,8 +117,8 @@ class GroundDetector(private val config: GroundConfig, private val caster: RayCa
         val fx = dirX / len * d
         val fz = dirZ / len * d
 
-        if (cast(feet.x, feet.y + LOW_RAY, feet.z, fx, 0f, fz) == null) return null // nothing in the way
-        if (cast(feet.x, feet.y + config.stepHeight, feet.z, fx, 0f, fz) != null) return null // a wall, too tall
+        if (cast(feet.x, feet.y + LOW_RAY, feet.z, fx, 0f, fz) == null) return null
+        if (cast(feet.x, feet.y + config.stepHeight, feet.z, fx, 0f, fz) != null) return null
 
         val topX = feet.x + fx
         val topZ = feet.z + fz

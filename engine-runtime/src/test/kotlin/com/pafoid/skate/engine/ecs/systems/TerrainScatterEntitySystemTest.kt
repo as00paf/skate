@@ -88,7 +88,6 @@ class TerrainScatterEntitySystemTest {
             val t = go.requireComponent<Transform>()
             assertEquals(Vector3f(item.x, item.y, item.z), t.translation)
             assertEquals(2f * item.scale, t.scale.x, 1e-5f)
-            // Upright (alignToNormal 0): the Euler angles, applied as TransformSystem does, are a pure yaw.
             val r = t.rotation
             val actual = org.joml.Matrix4f()
                 .rotate(Math.toRadians(r.x.toDouble()).toFloat(), Vector3f(1f, 0f, 0f))
