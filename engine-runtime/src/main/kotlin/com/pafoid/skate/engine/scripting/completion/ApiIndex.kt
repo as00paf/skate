@@ -404,8 +404,7 @@ internal object Docs {
             "Quits after this frame like the pause menu's Quit (game closes, Play stops); false when unavailable.",
         "ScriptGame.paused" to
             "Freezes (true) or resumes (false) the game; scripts then get events, not onUpdate. Never freezes online.",
-        "ScriptContext.achievements" to
-            "The game's achievements: report, unlock, progress, isUnlocked, onUnlocked.",
+        "ScriptContext.achievements" to "The game's achievements: report, unlock, progress, isUnlocked, onUnlocked.",
         "ScriptAchievements.report" to
             "Adds an amount (default 1) to an achievement's progress; reaching its goal unlocks it. " +
             "Unknown ids are logged once.",
@@ -415,8 +414,7 @@ internal object Docs {
         "ScriptAchievements.onUnlocked" to
             "Calls the handler with the id of each achievement unlocked, before a script update; " +
             "removed with the script.",
-        "ScriptContext.quests" to
-            "The game's quests: start, report, complete, fail, state, progress, onCompleted.",
+        "ScriptContext.quests" to "The game's quests: start, report, complete, fail, state, progress, onCompleted.",
         "ScriptQuests.start" to "Starts the quest when it is available.",
         "ScriptQuests.report" to
             "Adds to the progress of an objective of the quest; reaching its goal completes the objective.",
