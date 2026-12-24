@@ -316,6 +316,9 @@ tools/herdr/build.sh scenario <project> [Scenarios/x.scenario.json]...          
   the editor plays it once the start-up project opens. The result lists the editor's `[editor-script]` lines and
   `script: done N/N`, `failed at N/M`, `not run: <why>` or `did not finish`; the job fails unless it is `done`. Give
   the script time (`--seconds`) and put a `--shot` after it ends.
+  A step `{"op":"shot","name":"x"}` (EDT-294) saves `shot-x.png`, listed after the timed screenshots (a builder from
+  before EDT-294 leaves it in the job folder without listing it: restart it), and `{job}` in a typed text is the job's
+  folder.
 - Game input timeline (TLG-130): `build.sh run game --bin <game.bin> --input <timeline>` writes `automation.json` in
   the job (`project.play`'s automation file: the timeline's events, a visible window, a close 60 s after
   `--seconds` as a backstop) and sets `SKATE_PLAY_AUTOMATION`, so the game plays the timeline (a JSON array or JSONL of

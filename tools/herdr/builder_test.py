@@ -227,6 +227,11 @@ FAKE_GRADLE = textwrap.dedent(r'''
             for i, t in enumerate(x for x in os.environ.get("SKATE_RUN_CAPTURE_SHOTS", "").split(",") if x):
                 png = os.environ["FAKE_BLACK_PNG" if black == "all" or (black == "first" and i == 0) else "FAKE_LIT_PNG"]
                 (out / f"shot-{t}s.png").write_bytes(bytes.fromhex(png))
+            for i, step in enumerate(json.loads(ln) for ln in steps) if script else ():
+                if step["op"] == "shot":  # EDT-294: a script's named shot
+                    f = out / f"shot-{step['name']}.png"
+                    f.write_bytes(bytes.fromhex(os.environ["FAKE_LIT_PNG"]))
+                    os.utime(f, (1000 + i, 1000 + i))
             if float(os.environ.get("SKATE_RUN_CAPTURE_FPS", "0")) > 0:
                 (out / "frames").mkdir(exist_ok=True)
                 for i in range(4):  # a baseline JPEG: SOI, an APP0 segment, SOF0 with height 200 and width 320
@@ -2156,6 +2161,16 @@ class BuilderTest(unittest.TestCase):
         self.assertIn("script: done 3/3\n", text)
         self.assertIn("  ok 3/3 step (2 frames)", text)
         self.assertIn("screenshot: ", text)
+
+    def test_run_editor_script_returns_its_named_shots_after_the_timed_ones(self):
+        wt = self.worktree("tooling", ("window",))
+        f = wt / "ui.jsonl"
+        f.write_text('{"op":"shot","name":"wizard"}\n{"op":"shot","name":"a-scene"}\n')
+        res, = self.run_all(builder.submit(self.spool, builder.build_request(
+            "run", wt, run={"target": "editor", "script": str(f), "seconds": 1})))
+        self.assertEqual("passed", res["status"], res)
+        self.assertEqual(["shot-1s.png", "shot-wizard.png", "shot-a-scene.png"],
+                         [Path(p).name for p in res["screenshots"]])
 
     def test_run_editor_script_that_fails_fails_the_job(self):
         wt = self.worktree("tooling", ("window",))

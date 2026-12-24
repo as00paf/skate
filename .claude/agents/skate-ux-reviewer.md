@@ -27,6 +27,7 @@ Read `.github/skills/nielsen-usability-heuristics/SKILL.md` (or your CLI's copy 
    ```bash
    tools/herdr/build.sh run editor --project <dir> --script docs/audit/ux/scripts/<window>.jsonl --seconds 45 --shot 5 --shot 15 --shot 30
    ```
+   Prefer a step `{"op":"shot","name":"..."}` to a timed `--shot`: the picture is taken at that step. For a field no path reaches, click it at a point of its window and type without a path; type `{job}` for a folder of the job (`docs/design/EDT-205.md` §4.1).
    Open every PNG the result lists and look at it. The `[editor-script]` lines in the job log say which step each shot follows. A step that fails (`not found after 120 frames`) is itself a finding when the item is visible in the shot (a label path that does not match what the user reads) or a gap in the driver (`EDT-205` / UiProbe), which you report, not fix.
 3. Judge only what the shots and the flow show: one heuristic number (1-10) or EDT-195 principle (P1-P5) per finding. Say what the user sees, why it costs them (how often they meet it, what it costs each time), and a concrete change. Keep the look (P4): no theme, font, colour or docking redesign.
 4. Write `docs/audit/ux/<window>.md`:

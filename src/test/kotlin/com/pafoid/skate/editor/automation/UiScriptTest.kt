@@ -95,4 +95,39 @@ class UiScriptTest {
         assertEquals("window.console", (steps[1] as UiStep.Tab).window)
         assertTrue(error("{\"op\":\"click\",\"path\":\"a\",\"x\":2}").contains("fraction"))
     }
+
+    @Test
+    fun Click_WithoutAPath_IsAPixelPoint_AndTypeWithoutAPathGoesToTheFocus() {
+        val s = UiScript.parse(
+            """
+            {"op":"click","window":"window.a","x":120,"y":80.5,"double":true}
+            {"op":"click","x":10,"y":20}
+            {"op":"type","text":"Demo"}
+            {"op":"shot","name":"after-typing"}
+            """.trimIndent()
+        ).steps
+        val left = UiStep.Button.LEFT
+        assertEquals(UiRawStep.ClickAt("window.a", 120f, 80.5f, left, true, UiScript.DEFAULT_TIMEOUT, 1), s[0])
+        assertEquals(null, (s[1] as UiRawStep.ClickAt).window)
+        assertEquals(UiRawStep.TypeFocused("Demo", true, UiScript.DEFAULT_TIMEOUT, 3), s[2])
+        assertEquals(UiRawStep.Shot("after-typing", 4), s[3])
+    }
+
+    @Test
+    fun PointsAndShots_Errors_NameTheLine() {
+        assertTrue(error("""{"op":"click","window":"a","x":1}""").contains("'x' and 'y' in pixels"))
+        assertTrue(error("""{"op":"click","window":"a","path":"a/b"}""").contains("not both"))
+        assertTrue(error("""{"op":"shot","name":"../x"}""").contains("'name' is a letter"))
+        assertTrue(error("""{"op":"shot","name":"5s"}""").contains("'name' is a letter"))
+        val twice = """{"op":"shot","name":"a"}""" + "\n" + """{"op":"shot","name":"a"}"""
+        assertTrue(error(twice).startsWith("line 2: another shot"))
+    }
+
+    @Test
+    fun JobInATypedText_IsTheJobsFolder_AndFailsWithoutOne() {
+        val script = UiScript.parse("""{"op":"type","text":"{job}/games"}""")
+        val typed = EditorScript.inJob(script, "C:\\jobs\\1").steps.single() as UiRawStep.TypeFocused
+        assertEquals("C:\\jobs\\1/games", typed.text)
+        assertThrows<UiScriptException> { EditorScript.inJob(script, null) }
+    }
 }

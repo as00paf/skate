@@ -21,6 +21,12 @@ interface UiInput {
     /** True when an editor shortcut or a widget that wants the keyboard took a key since [watchKeys]. */
     fun keysConsumed(): Boolean = true
 
+    fun textFocused(): Boolean = true
+
+    fun appOrigin(): UiStep.Point = UiStep.Point(0f, 0f)
+
+    fun shot(name: String): Boolean = false
+
     /** Brings the dock tab of the window with the ImGui ID part [key] to the front. */
     fun focusWindow(key: String) {}
 }
@@ -33,7 +39,11 @@ class UiGestures(private val input: UiInput) {
         at: UiStep.Point = UiStep.Point.CENTER,
         mods: UiKeys.Modifiers = UiKeys.Modifiers.NONE,
     ) {
-        input.mouseMove(item.minX + (item.maxX - item.minX) * at.x, item.minY + (item.maxY - item.minY) * at.y)
+        clickAt(item.minX + (item.maxX - item.minX) * at.x, item.minY + (item.maxY - item.minY) * at.y, button, mods)
+    }
+
+    suspend fun SequenceScope<Unit>.clickAt(x: Float, y: Float, button: Int, mods: UiKeys.Modifiers) {
+        input.mouseMove(x, y)
         mods.keys.forEach { input.key(it, true, mods.mods) }
         yield(Unit)
         press(button)
@@ -84,10 +94,14 @@ class UiGestures(private val input: UiInput) {
     suspend fun SequenceScope<Unit>.type(item: UiItem, step: UiStep.Type) {
         click(item, 0)
         press(0)
+        typeFocused(step.text, step.enter)
+    }
+
+    suspend fun SequenceScope<Unit>.typeFocused(text: String, enter: Boolean) {
         chord(SELECT_ALL)
-        input.text(step.text)
+        input.text(text)
         yield(Unit)
-        if (step.enter) chord(ENTER)
+        if (enter) chord(ENTER)
     }
 
     private companion object {
@@ -113,7 +127,7 @@ class UiScriptRunner(
 ) {
     enum class State { RUNNING, DONE, FAILED }
 
-    private class StepFailure(message: String) : RuntimeException(message)
+    internal class StepFailure(message: String) : RuntimeException(message)
 
     var state: State = State.RUNNING
         private set
@@ -123,6 +137,7 @@ class UiScriptRunner(
         private set
 
     private val gestures = UiGestures(input)
+    private val rawSteps = UiRawStepPlayer(input, gestures, items, ::checkNotCovered, log)
     private var dt = 0f
     private var stepFrames = 0
     private val total = script.steps.size
@@ -164,10 +179,11 @@ class UiScriptRunner(
     private suspend fun SequenceScope<Unit>.run(step: UiStep) = with(gestures) {
         when (step) {
             is UiStep.Click -> {
-                val button = if (step.button == UiStep.Button.RIGHT) 1 else 0
+                val button = step.button.ordinal
                 click(await(step.path, step.timeout, covered = true), button, step.at, step.mods)
                 if (step.double) press(button)
             }
+            is UiRawStep -> with(rawSteps) { run(step) }
             is UiStep.Hover -> hover(await(step.path, step.timeout, covered = true), step.at)
             is UiStep.Type -> type(await(step.path, step.timeout, covered = true), step)
             is UiStep.Drag -> drag(await(step.path, step.timeout, covered = true), step)
@@ -175,7 +191,7 @@ class UiScriptRunner(
             is UiStep.Key -> pressKey(step)
             is UiStep.Wait -> wait(step)
             is UiStep.Expect -> expect(step)
-            is UiStep.Log -> log(if (step.error) "$ERROR_PREFIX ${step.text}" else step.text)
+            is UiStep.Log -> log(step.logged)
         }
     }
 
@@ -244,9 +260,9 @@ class UiScriptRunner(
 
     private fun checkNotCovered(item: UiItem) {
         val modalKey = items().firstOrNull { it.node.keys.contains(UiNode.MODAL) }?.scope?.first()?.keys?.first()
-        val root = item.scope.firstOrNull()
-        val outside = root != null && !root.matches(modalKey.orEmpty()) && root.keys != listOf(UiPath.POPUP)
-        if (modalKey != null && outside) {
+            ?: return
+        val root = item.scope.firstOrNull() ?: return
+        if (root.keys != listOf(UiPath.POPUP) && item.scope.none { it.matches(modalKey) }) {
             fail("${item.describe()} is covered by the open modal '$modalKey'; close it first")
         }
     }

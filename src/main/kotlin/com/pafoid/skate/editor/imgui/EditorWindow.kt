@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.imgui
 
+import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.help.HelpRouter
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
@@ -90,6 +91,7 @@ abstract class EditorWindow(
         if (tint != null) for (col in TAB_COLORS) ImGui.pushStyleColor(col, tint[0], tint[1], tint[2], 1f)
         val visible = if (closable) ImGui.begin(title, isOpen, windowFlags) else ImGui.begin(title, windowFlags)
         if (tint != null) ImGui.popStyleColor(TAB_COLORS.size)
+        if (visible) UiProbe.window(name)
         if (!isDialog && host == null) DefaultDockLayout.docks.record(name, ImGui.getWindowDockID())
         // A window with a horizontal scrollbar can reach its overflow: only the others report it.
         if (windowFlags and ImGuiWindowFlags.HorizontalScrollbar == 0) InspectorLayout.windowProbe?.invoke(name, ImGui.getScrollMaxX())
