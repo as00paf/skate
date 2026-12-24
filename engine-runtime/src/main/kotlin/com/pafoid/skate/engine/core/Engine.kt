@@ -373,7 +373,10 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
 
     internal fun createAudioSystem(physicsSystem: PhysicsSystem): AudioSystem =
         AudioSystem(audioEngine, logger, assetsManager, cameraManager, assetsManager.paths::localPath, eventSystem)
-            .also { it.surfaceQueries = physicsSystem.surfaceQueries }
+            .also {
+                it.surfaceQueries = physicsSystem.surfaceQueries
+                it.weapons = weapons
+            }
 
     /**
      * This engine's online session for the scripts (`ctx.net`), read at each call: the run's global session
