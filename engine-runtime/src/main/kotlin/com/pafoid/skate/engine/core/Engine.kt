@@ -96,6 +96,7 @@ import com.pafoid.skate.engine.gameplay.quests.QuestState
 import com.pafoid.skate.engine.gameplay.replay.ReplayCameraSystem
 import com.pafoid.skate.engine.gameplay.replay.SceneReplaySystem
 import com.pafoid.skate.engine.gameplay.skills.SkillService
+import com.pafoid.skate.engine.gameplay.skills.SkillsSystem
 import com.pafoid.skate.engine.gameplay.stats.StatsSaves
 import com.pafoid.skate.engine.gameplay.weapons.WeaponLibrary
 import com.pafoid.skate.engine.gameplay.weapons.Weapons
@@ -136,6 +137,7 @@ import com.pafoid.skate.engine.scripting.runtime.ScriptNetEntities
 import com.pafoid.skate.engine.scripting.runtime.ScriptPauseControl
 import com.pafoid.skate.engine.scripting.runtime.ScriptSaveData
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
+import com.pafoid.skate.engine.scripting.runtime.ScriptSkillServices
 import com.pafoid.skate.engine.ui.AchievementToastSystem
 import com.pafoid.skate.engine.ui.ActionPlaceholders
 import com.pafoid.skate.engine.ui.ContainerScreenSystem
@@ -371,7 +373,10 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
 
     internal fun createAudioSystem(physicsSystem: PhysicsSystem): AudioSystem =
         AudioSystem(audioEngine, logger, assetsManager, cameraManager, assetsManager.paths::localPath, eventSystem)
-            .also { it.surfaceQueries = physicsSystem.surfaceQueries }
+            .also {
+                it.surfaceQueries = physicsSystem.surfaceQueries
+                it.weapons = weapons
+            }
 
     /**
      * This engine's online session for the scripts (`ctx.net`), read at each call: the run's global session
@@ -502,6 +507,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
         shops = shops,
         items = items,
         weapons = weapons,
+        skills = ScriptSkillServices(skills) { systemManager.getSystem<SkillsSystem>() },
         publish = eventSystem::publish,
         spawner = scriptSpawner,
         net = { netSession() },
@@ -564,7 +570,10 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
         val projectilePrefabs = PrefabFileResolver(serializer, assetsManager.paths::localPath) { ref, e ->
             logger.logError("Projectile prefab '$ref' could not be loaded", e)
         }
-        val weaponSystem = WeaponSystem(eventSystem, { physicsSystem.queries }, weapons, combatSystem) {
+        val impactSurface = EngineWiring.impactSurface(physicsSystem)
+        val weaponSystem = WeaponSystem(
+            eventSystem, { physicsSystem.queries }, weapons, combatSystem, impactSurface,
+        ) {
             projectilePrefabs.instantiate(it)
         }
             .also(::addSaveParticipant)
@@ -610,7 +619,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
             debrisSystem,
             combatSystem,
             weaponSystem,
-            ProjectileSystem(eventSystem) { physicsSystem.queries },
+            ProjectileSystem(eventSystem, impactSurface) { physicsSystem.queries },
             WeaponPickupSystem(eventSystem, weapons, items),
             navigationSystem,
             AiSystem(eventSystem, navigationSystem, combatSystem, { physicsSystem.queries }, { assetsManager.paths }, debugLines),

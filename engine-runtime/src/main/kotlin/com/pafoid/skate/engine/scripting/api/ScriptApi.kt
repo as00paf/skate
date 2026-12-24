@@ -73,6 +73,9 @@ interface ScriptContext {
     /** The weapons this entity carries: give, fire, reload, switchTo, ammo, onFired, onHit. */
     val weapons: ScriptWeapons get() = NoScriptWeapons
 
+    /** The skills of this entity: rank, unlock, refund, activate, addXp, onActivated. */
+    val skills: ScriptSkills get() = NoScriptSkills
+
     /** The attributes of this entity: get, setBase, addModifier, removeBySource, onChanged. */
     val stats: ScriptStats get() = NoScriptStats
 

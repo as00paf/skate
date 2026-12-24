@@ -2,14 +2,16 @@ package com.pafoid.skate.engine.scripting.host
 
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
 import com.pafoid.skate.engine.scripting.api.ScriptQuests
+import com.pafoid.skate.engine.scripting.api.ScriptSkills
 import com.pafoid.skate.engine.scripting.api.ScriptStatModifier
 import com.pafoid.skate.engine.scripting.api.ScriptStats
 import org.luaj.vm2.LuaTable
 import org.luaj.vm2.LuaValue
 
 /**
- * `ctx.stats` and `ctx.quests` in Lua, with the Kotlin names and defaults. A stacking modifier is a table with the
- * fields of [ScriptStatModifier]: `addModifier({stat = "strength", op = "add", amount = 1, stackKey = "rage"})`.
+ * `ctx.stats`, `ctx.quests` and `ctx.skills` in Lua, with the Kotlin names and defaults. A stacking modifier is a table
+ * with the fields of [ScriptStatModifier]:
+ * `addModifier({stat = "strength", op = "add", amount = 1, stackKey = "rage"})`.
  * [unwrap] turns an entity table back into its entity.
  */
 internal class LuaProgressionFacades(private val unwrap: (LuaValue) -> ScriptEntity?) {
@@ -44,6 +46,46 @@ internal class LuaProgressionFacades(private val unwrap: (LuaValue) -> ScriptEnt
             val handler = a.checkfunction(1)
             quests.onCompleted { id -> handler.call(LuaValue.valueOf(id)) }
         }
+    }
+
+    /** `level`, `xp`, `xpToNext` and `points` are read live. */
+    fun skills(skills: ScriptSkills): LuaTable = object : LuaTable() {
+        override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
+            "level" -> LuaValue.valueOf(skills.level)
+            "xp" -> num(skills.xp)
+            "xpToNext" -> num(skills.xpToNext)
+            "points" -> LuaValue.valueOf(skills.points)
+            else -> super.get(key)
+        }
+    }.apply {
+        skillTree(skills)
+        fn("activate") { a -> LuaValue.valueOf(skills.activate(a.checkjstring(1))) }
+        fn("canActivate") { a -> LuaValue.valueOf(skills.canActivate(a.checkjstring(1))) }
+        fn("cooldown") { a -> num(skills.cooldown(a.checkjstring(1))) }
+        action("setSlot") { a -> skills.setSlot(a.checkjstring(1), a.optjstring(2, "")) }
+        fn("of") { a -> unwrap(a.arg(1))?.let { skills(skills.of(it)) } ?: LuaValue.argerror(1, "entity expected") }
+        handler("onUnlocked", skills::onUnlocked)
+        handler("onActivated", skills::onActivated)
+        action("onLevelUp") { a ->
+            val handler = a.checkfunction(1)
+            skills.onLevelUp { level, points -> handler.call(LuaValue.valueOf(level), LuaValue.valueOf(points)) }
+        }
+    }
+
+    private fun LuaTable.skillTree(skills: ScriptSkills) {
+        fn("rank") { a -> LuaValue.valueOf(skills.rank(a.checkjstring(1))) }
+        fn("canUnlock") { a -> LuaValue.valueOf(skills.canUnlock(a.checkjstring(1))) }
+        fn("unlock") { a -> LuaValue.valueOf(skills.unlock(a.checkjstring(1))) }
+        fn("refund") { a -> LuaValue.valueOf(skills.refund(a.checkjstring(1))) }
+        fn("respec") { a -> LuaValue.valueOf(skills.respec(a.optjstring(1, ""))) }
+        action("grant") { a -> skills.grant(a.checkjstring(1)) }
+        action("addXp") { a -> skills.addXp(a.checklong(1)) }
+        action("addPoints") { a -> skills.addPoints(a.checkint(1)) }
+    }
+
+    private fun LuaTable.handler(name: String, register: ((String, Int) -> Unit) -> Unit) = action(name) { a ->
+        val handler = a.checkfunction(1)
+        register { skill, rank -> handler.call(LuaValue.valueOf(skill), LuaValue.valueOf(rank)) }
     }
 
     private fun modifier(t: LuaTable) = ScriptStatModifier(

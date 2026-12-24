@@ -109,9 +109,12 @@ class AudioUnderwaterShowcaseTest {
         val pool = scene.getAllChildren().first { it.name == FeatureShowcase.POOL }
         val surface = pool.requireComponent<Transform>().worldMatrix.getTranslation(Vector3f())
 
-        val camera =
-            scene.getAllChildren().first { it.getComponent<AudioListener>() != null }.requireComponent<Transform>()
-        val system = AudioSystem(AudioEngine(logger, FakeAudioBackend().backend), logger, assets, mockk(relaxed = true)).also { it.init(scene) }
+        val eyes = scene.getAllChildren().first { it.getComponent<AudioListener>() != null }
+        val camera = eyes.requireComponent<Transform>()
+        val cameras = mockk<CameraManager>(relaxed = true)
+        every { cameras.camera } returns eyes.requireComponent<CameraComponent>()
+        val audio = AudioEngine(logger, FakeAudioBackend().backend)
+        val system = AudioSystem(audio, logger, assets, cameras).also { it.init(scene) }
         fun frames(y: Float) = repeat(13) {
             camera.translation.set(surface.x, y, surface.z)
             transforms.updateTransform(camera)

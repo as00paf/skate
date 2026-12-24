@@ -37,6 +37,8 @@ data class ProjectileDefinition(
     val splashRadius: Float = 0f,
     /** Damage at the blast centre, falling off linearly to the radius; 0 = the weapon's damage. */
     val splashDamage: Float = 0f,
+    /** Push (N·s) at the blast centre, falling off linearly to the radius. */
+    val splashImpulse: Float = 0f,
 )
 
 @Serializable
@@ -73,6 +75,10 @@ data class WeaponDefinition(
     val recoil: Float = 0f,
     /** Metres in front of the eye where projectiles appear. */
     val muzzleOffset: Float = 0.5f,
+    /**
+     * Sound files by `shot`, `dryFire`, `reload`, `reloadEnd`, `impact`, `impact.<surface id>` and `explosion`. A
+     * missing or blank one plays the built-in sound; `none` plays nothing.
+     */
     val sounds: Map<String, String> = emptyMap(),
     val effects: Map<String, String> = emptyMap(),
 ) {

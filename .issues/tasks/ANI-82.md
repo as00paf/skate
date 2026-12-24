@@ -1,6 +1,6 @@
 id: ANI-82
 title: FPS 105k: first-person arms by IK, rifle aim, reload, throw, unarmed set
-status: doing
+status: done
 priority: P2
 assignee: skate-animation
 deps: GPL-130, GPL-129

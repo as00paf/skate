@@ -7,7 +7,7 @@ Kotlin/JVM 17 game engine + editor ("Skate") using LWJGL (OpenGL, GLFW, OpenAL, 
 - Build: `.\gradlew.bat build`
 - Run editor: `.\gradlew.bat run` (main class `com.pafoid.skate.MainKt`)
 - Standalone game fat jar: `build/libs/skate-game.jar` (main class `com.pafoid.skate.engine.launcher.GameMainKt`; the engine modules and their dependencies only, no editor classes or libraries), which the editor's export copies. It is built **with the editor**, so exports never ship stale game code:
-  - `run`, and `assemble`/`build`, depend on `gameJar`; `test` does not.
+  - `run`, and `assemble`/`build`, depend on `gameJar`; `test` does not. `testGameJar` (agents: `tools/herdr/build.sh gamejar`; CI's assemble job) packs the three jars and tests them (tag `gamejar`): service files of one name are merged and lose no provider, and each jar runs a `.ts` script.
   - IntelliJ's shared run configuration `PAFSK8` (`.idea/runConfigurations/`) runs Make, then the Gradle task `gameJar` before launching. A custom editor run configuration needs the same before-launch Gradle task.
   - It is incremental. Dependencies are packed once into `build/tmp/gameLibs/skate-game-libs.jar`, which is redone only when `:engine-desktop`'s runtime classpath changes. `gameJar` then compresses only the engine classes and copies the dependency entries raw. Cost: about 0.1 s when nothing changed, about 0.7 s after a code change, about 20 s cold.
   - `.\gradlew.bat gameJar` still works alone. `tools/scripts/verify-game-jar.sh` checks end to end that a game code change reaches an export. The export still refuses to start when no game jar exists, and warns when the jar is older than the editor build (AST-11 safety net).

@@ -1,6 +1,6 @@
 id: ECS-87
 title: Skills 97f: attackDamage and maxHealth stats drive combat
-status: doing
+status: done
 priority: P2
 assignee: skate-gameplay
 deps: GPL-120, GPL-126

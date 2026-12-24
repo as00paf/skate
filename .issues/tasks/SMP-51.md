@@ -10,3 +10,4 @@ updated: 2026-12-23
 ---
 - Do: re-baseline GPU and Vulkan parity images, update docs/samples.md, enable no-overlap test with no violations; skate-vulkan reviews, lead signs off each diff.
 - Done when: baselines refreshed, diffs reported.
+- From QA-86: docs/samples.md names deleted tests on about 37 lines ('Checked by ...'); remove those mentions, also for tests that still exist.

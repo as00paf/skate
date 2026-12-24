@@ -1,6 +1,6 @@
 id: CLI-66
 title: Skills 97k: CLI and MCP tests, empty skill progress in headless runs
-status: doing
+status: done
 priority: P2
 assignee: skate-cli
 deps: EDT-287, CLI-64
