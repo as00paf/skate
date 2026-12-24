@@ -35,6 +35,7 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -303,6 +304,36 @@ class AssetPathsTest {
         val guid = requireNotNull(AssetMeta.read(board)) { "no .meta for $board" }.guid.value
         assertArrayEquals(board.readBytes(), paths.readBytes(guid))
         assertNull(paths.readBytes(AssetId.generate().value))
+    }
+
+    @Test
+    fun SavedScene_ReadsEachSidecarOnce_AndTheNextSaveSeesAChangedOne() {
+        val root = File(dir, "Game")
+        val ice = File(root, "Assets/ice.skmat").also { it.parentFile.mkdirs(); it.writeText("{}") }
+        val mesh = File(root, "Assets/rock.glb").also { it.writeText("x") }
+        val reads = ArrayList<String>()
+        val paths = AssetPaths().apply {
+            projectRoot = root
+            val read = readGuid
+            readGuid = { file -> read(file).also { reads += file.name } }
+        }
+        val objects = listOf(ice.path, "Assets/ice.skmat", ice.path).joinToString { path ->
+            """{"materialPath": ${JsonPrimitive(path)}, "path": "Assets/rock.glb", "meshRef": "Assets/rock.glb"}"""
+        }
+        val scene = Json.parseToJsonElement("[$objects]")
+        fun savedMaterials() = paths.referenceJson(scene).jsonArray
+            .map { it.jsonObject.getValue("materialPath").jsonPrimitive.content }.toSet()
+
+        val first = AssetMeta.readOrCreate(ice).guid.value
+        assertEquals(setOf(first), savedMaterials())
+        assertEquals(listOf(ice.name, mesh.name), reads.sorted())
+
+        val sidecar = AssetMeta.sidecarOf(ice)
+        val modified = sidecar.lastModified()
+        val changed = AssetId.generate().value
+        sidecar.writeText(sidecar.readText().replace(first, changed))
+        sidecar.setLastModified(modified)
+        assertEquals(setOf(changed), savedMaterials(), "same size and time as before")
     }
 
     @Test
