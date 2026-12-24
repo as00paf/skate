@@ -8,7 +8,7 @@ Exporting collects the scenes and assets your game needs, packs them into one fi
 
 There are two targets:
 
-- **Windows build**: a complete game folder you can zip and share. It needs the game program (the **game jar**). If the window cannot find it, run `gradlew gameJar` (for example from the [Shell](shell.md)) or choose a jar yourself.
+- **Windows build**: a complete game folder you can zip and share. It needs the game program (the **game jar**). If the window cannot find it, run `gradlew gameJar` in the engine's source folder or choose a jar yourself.
 - **Asset pack only**: only `game.bin` and `manifest.json`, for an existing game program.
 
 ## How to use it
@@ -33,5 +33,5 @@ If the export fails, the window explains why and what to do. **Back to Options**
 ## Related windows
 
 - [Project Settings](project_settings.md): startup scene, graphics backend and quality.
-- [Shell](shell.md): run `gradlew gameJar` or the Skate CLI.
+- [Shell](shell.md): check or pack the project with the Skate CLI.
 - [Console](console.md): details of a failed export.

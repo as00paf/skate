@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
 class ShellSessionTest {
@@ -80,7 +81,7 @@ class ShellSessionTest {
         assertFalse(session.run("   ", dir))
         assertEquals(ShellStatus.Idle, session.status)
 
-        val broken = ShellSession(shellPrefix = listOf("definitely-not-a-shell-xyz"))
+        val broken = ShellSession(shell = { listOf("definitely-not-a-shell-xyz", it) })
         assertTrue(broken.run("echo x", dir))
         assertTrue(broken.await(5_000))
         assertTrue(broken.status is ShellStatus.Failed)
@@ -90,7 +91,36 @@ class ShellSessionTest {
     @Test
     fun `ANSI escapes and carriage returns are stripped`() {
         assertEquals("BUILD SUCCESSFUL", ShellSession.clean("\u001B[1m\u001B[32mBUILD SUCCESSFUL\u001B[0m\r"))
-        assertEquals(listOf("cmd.exe", "/c"), ShellSession.defaultShell("Windows 11"))
-        assertEquals(listOf("sh", "-c"), ShellSession.defaultShell("Linux"))
+    }
+
+    @Test
+    fun `accents in the output are read right, and quotes and operators keep their meaning`() {
+        session.run("echo café ü", dir)
+        assertTrue(session.await(10_000))
+        assertTrue(session.drain().any { it.kind == ShellLine.Kind.OUTPUT && it.text.trim() == "café ü" })
+        session.run("echo \"a&b\" 100%&& echo c", dir)
+        assertTrue(session.await(10_000))
+        val output = session.drain().filter { it.kind == ShellLine.Kind.OUTPUT }.map { it.text.trim() }
+        assertEquals(listOf(if (win) "\"a&b\" 100%" else "a&b 100%", "c"), output)
+        assertEquals("café", ShellSession.decode("café".toByteArray(Charsets.ISO_8859_1), Charsets.ISO_8859_1))
+    }
+
+    @Test
+    fun `the install's skate runs in the working folder, with quotes and spaces`(@TempDir temp: File) {
+        val bin = File(temp, "Skate Engine/bin").apply { mkdirs() }
+        val project = File(temp, "Mon Été").apply { mkdirs() }
+        if (win) {
+            File(bin, "skate.bat").writeText("@echo off\r\necho [%~1]\r\ncd\r\n")
+        } else {
+            File(bin, "skate").apply { writeText("#!/bin/sh\necho \"[$1]\"\npwd\n"); setExecutable(true) }
+        }
+        val launcher = if (win) "\"${File(bin, "skate.bat").path}\"" else "\"${File(bin, "skate").path}\""
+        for (command in listOf("skate \"a b\"", "$launcher \"a b\"")) {
+            val installed = ShellSession(searchFirst = bin)
+            assertTrue(installed.run(command, project))
+            assertTrue(installed.await(10_000))
+            val output = installed.drain().filter { it.kind == ShellLine.Kind.OUTPUT }.map { it.text }
+            assertEquals(listOf("[a b]", project.path), output, command)
+        }
     }
 }
