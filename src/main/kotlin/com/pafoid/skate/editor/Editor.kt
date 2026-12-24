@@ -43,6 +43,7 @@ import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.systems.UnsavedAssetRegistry
 import com.pafoid.skate.editor.systems.UnsavedProject
 import com.pafoid.skate.editor.systems.UnsavedScenes
+import com.pafoid.skate.editor.systems.afterSceneWrites
 import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.actions.RenderPassToggles
 import com.pafoid.skate.editor.ui.handlers.EditorInputHandler
@@ -116,7 +117,7 @@ class Editor(
         )
     }
 
-    val closeGuard = CloseGuard(unsavedAssets)
+    val closeGuard = CloseGuard(unsavedAssets, engine::afterSceneWrites)
 
     val playModeHandler = PlayModeHandler(
         engine,

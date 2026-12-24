@@ -8,6 +8,7 @@ import com.pafoid.skate.editor.events.EditorError
 import com.pafoid.skate.editor.events.ScriptSaved
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
+import com.pafoid.skate.editor.imgui.EnterField
 import com.pafoid.skate.editor.imgui.ModalPopup
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.data.Icons
@@ -394,7 +395,7 @@ class ScriptEditorWindow(
 
         if (focusFind) { ImGui.setKeyboardFocusHere(); focusFind = false }
         ImGui.setNextItemWidth(200f)
-        if (ImGui.inputTextWithHint("##find", strings.getString("hint.script_editor.find"), findText, ImGuiInputTextFlags.EnterReturnsTrue)) {
+        if (EnterField.input("##find", findText, strings.getString("hint.script_editor.find"))) {
             findNext(doc, backwards = ImGui.getIO().keyShift)
             focusFind = true
         }

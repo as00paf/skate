@@ -50,12 +50,14 @@ object PackBuilder {
         inputs: List<PackInput>,
         compress: Boolean = true,
         graphicsBackend: GraphicsBackend = GraphicsBackend.DEFAULT,
+        onInput: (Int) -> Unit = {},
     ): PackResult {
         val out = ByteArrayOutputStream()
         val stored = HashMap<String, ManifestEntry>()
-        val entries = inputs.map { input ->
+        val entries = inputs.mapIndexed { index, input ->
+            onInput(index)
             val hash = Hashing.sha256(input.bytes)
-            stored[hash]?.let { first -> return@map first.copy(path = input.relativePath, type = input.type) }
+            stored[hash]?.let { first -> return@mapIndexed first.copy(path = input.relativePath, type = input.type) }
             val gz = if (compress && input.relativePath.substringAfterLast('.', "").lowercase() !in alreadyCompressed && !isTerrainRegion(input.relativePath))
                 gzip(input.bytes).takeIf { it.size < input.bytes.size * 0.9 } else null
             val bytes = gz ?: input.bytes

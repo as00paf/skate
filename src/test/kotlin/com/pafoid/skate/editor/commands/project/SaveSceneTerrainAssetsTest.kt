@@ -40,6 +40,7 @@ class SaveSceneTerrainAssetsTest {
         command.execute()
         assertFalse(command.wasSuccessful())
         assertEquals("Terrain asset: disk full", command.getFailureReason())
+        assertTrue(scene.isDirty)
         verify(exactly = 1) { scenes.saveScene(scene, any()) }
     }
 }

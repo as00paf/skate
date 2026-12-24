@@ -1,0 +1,11 @@
+// EDT-300: rename the only scene, close the project; then open it again. --project <a project with only MainScene> --seconds 30
+{"op":"wait","path":"window.hierarchy/Camera","timeout":2400}
+{"op":"wait","seconds":2}
+{"op":"click","x":420,"y":76,"button":"right"}
+{"op":"wait","seconds":1}
+{"op":"click","path":"window.game_viewport/context.scene_tab.rename"}
+{"op":"wait","seconds":1}
+{"op":"type","text":"Level"}
+{"op":"wait","seconds":1}
+{"op":"click","path":"menu/menu.file/close_project"}
+{"op":"wait","path":"window.project_wizard/wizard.project.create"}

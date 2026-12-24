@@ -74,7 +74,7 @@ class WindowManager(
         windowRegistry.statusBar.render()
         deleteDialog.render()
         fractureGenerator.render()
-        loadingScreen.draw()
+        loadingScreen.render()
         errorDialog.render()
         EditorFocus.endFrame()
         ToolWindowStates.endFrame()

@@ -52,7 +52,7 @@ interface ExportMemory {
 }
 
 class ExportWizard(private val memory: ExportMemory = ExportMemory.None) {
-    enum class Phase { EDITING, SAVING, RUNNING, SUCCEEDED, FAILED }
+    enum class Phase { EDITING, SAVING, RUNNING, CANCELLING, SUCCEEDED, CANCELLED, FAILED }
 
     enum class Issue {
         INVALID_OUTPUT, GAME_JAR_MISSING, ICON_UNREADABLE,
@@ -107,7 +107,7 @@ class ExportWizard(private val memory: ExportMemory = ExportMemory.None) {
     var installMessage: String = ""
         private set
 
-    val isBusy: Boolean get() = phase == Phase.SAVING || phase == Phase.RUNNING || installPhase == InstallPhase.RUNNING
+    val isBusy: Boolean get() = phase in EXPORTING || installPhase == InstallPhase.RUNNING
 
     val exportedBundle: File?
         get() = result?.takeIf { phase == Phase.SUCCEEDED }?.launcher?.takeIf { it.extension == "aab" }
@@ -230,14 +230,22 @@ class ExportWizard(private val memory: ExportMemory = ExportMemory.None) {
     }
 
     fun onProgress(progress: ExportProgress) {
-        if (phase == Phase.SUCCEEDED || phase == Phase.FAILED) return
+        if (phase != Phase.SAVING && phase != Phase.RUNNING) return
         this.progress = progress
         phase = Phase.RUNNING
     }
 
+    fun onCancelling() {
+        if (phase in EXPORTING) phase = Phase.CANCELLING
+    }
+
     fun onFinished(result: ExportResult) {
         this.result = result
-        phase = if (result.success) Phase.SUCCEEDED else Phase.FAILED
+        phase = when {
+            result.success -> Phase.SUCCEEDED
+            result.cancelled -> Phase.CANCELLED
+            else -> Phase.FAILED
+        }
     }
 
     fun reset() {
@@ -249,6 +257,8 @@ class ExportWizard(private val memory: ExportMemory = ExportMemory.None) {
     }
 
     companion object {
+        private val EXPORTING = setOf(Phase.SAVING, Phase.RUNNING, Phase.CANCELLING)
+
         fun gameJarLocator(configuredPath: () -> String?): GameJarLocator = GameJarLocator(
             editorCodeSource = GameJarLocator.codeSourceOf(ExportWizard::class.java),
             configuredPath = configuredPath,
