@@ -11,8 +11,8 @@ object EditorOperations {
         AudioOps.all + PhysicsOps.all + ScriptOps.all + AssetOps.all + NavigationOps.all + ProjectAiFilesOps.all +
         OperationSearch.all + CaptureOps.all + PlayOps.all + CodeOps.all + ScenarioOps.all + OnlineOps.all +
         PlacementOps.all + AchievementOps.all + StatsOps.all + QuestOps.all + CurrencyOps.all + ShopOps.all +
-        WeaponOps.all + ViewportOps.all + EditorAutomationOps.all + ImportCacheOps.all +
-        ReplayOps.all + ClothOps.all
+        SkillOps.all + WeaponOps.all + ViewportOps.all + EditorAutomationOps.all + ImportCacheOps.all +
+        ReplayOps.all + ReplaySettingsOps.all + ClothOps.all
 
     init {
         val duplicates = all.groupBy { it.id }.filterValues { it.size > 1 }.keys

@@ -2,6 +2,8 @@ package com.pafoid.skate.engine.ui
 
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -22,20 +24,20 @@ class PauseMenuPanelFitTest {
         }
         val system = PauseMenuSystem(setFrozen = {}, options = options).also { it.init(scene) }
         system.open()
-        val menu = system.menu!!
+        val menu = system.menu.orFail()
         UiLayoutSystem(screen = { UiScreenSize(1920, 1080) }).layoutCanvas(menu, UiScreenSize(1920, 1080))
         return menu
     }
 
     private fun assertRowsInside(menu: GameObject) {
-        val panel = PauseMenu.find(menu, PauseMenu.PANEL)!!
-        val box = panel.getComponent<UIElementComponent>()!!.rect
+        val panel = PauseMenu.find(menu, PauseMenu.PANEL).orFail()
+        val box = panel.requireComponent<UIElementComponent>().rect
         val names = panel.children.map { it.name }
         assertTrue(PauseMenu.OPTION_PREFIX + FullscreenOption.OPTION_ID in names, "Display row shown")
         assertTrue(PauseMenu.OPTION_PREFIX + FrameRateOption.OPTION_ID in names, "Frame rate row shown")
         assertTrue(PauseMenu.VOLUME in names, "Volume row shown")
         panel.children.forEach { row ->
-            val r = row.getComponent<UIElementComponent>()!!.rect
+            val r = row.requireComponent<UIElementComponent>().rect
             assertTrue(r.y >= box.y && r.bottom <= box.bottom + 0.01f, "${row.name} $r outside the panel $box")
         }
     }

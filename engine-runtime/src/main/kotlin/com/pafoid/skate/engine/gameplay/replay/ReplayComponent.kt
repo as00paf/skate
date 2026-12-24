@@ -30,8 +30,10 @@ enum class ReplayCameraMode {
  */
 @Serializable
 data class ReplayComponent(
-    @Range(min = 1.0) var seconds: Float = DEFAULT_REPLAY_SECONDS,
-    @Range(min = 1.0, max = 120.0) var recordRate: Float = DEFAULT_REPLAY_RECORD_RATE,
+    /** 0: the project's [ReplayOptions.seconds]. */
+    @Range(min = 0.0) var seconds: Float = 0f,
+    /** 0: the project's [ReplayOptions.recordRate]. */
+    @Range(min = 0.0, max = 120.0) var recordRate: Float = 0f,
     /** Most megabytes of character poses kept; a scene that needs more keeps fewer [seconds]. */
     @Range(min = 1.0) var poseMemoryMb: Int = DEFAULT_REPLAY_POSE_MEMORY_MB,
     var camera: ReplayCameraMode = ReplayCameraMode.GAME,
@@ -56,13 +58,10 @@ data class ReplayComponent(
     @Range(min = 0.0) var stickLookSpeed: Float = 120f,
 ) : SceneComponent() {
 
-    /** The recorder's buffer size; invalid values fall back to the defaults. */
-    fun settings(): ReplaySettings = ReplaySettings(
-        seconds = seconds.takeIf { it > 0f } ?: DEFAULT_REPLAY_SECONDS,
-        recordRate = recordRate.takeIf { it > 0f } ?: DEFAULT_REPLAY_RECORD_RATE,
+    /** The recorder's buffer size; what this component leaves at 0 comes from the [project]. */
+    fun settings(project: ReplayOptions): ReplaySettings = ReplaySettings(
+        seconds = seconds.takeIf { it > 0f } ?: project.seconds,
+        recordRate = recordRate.takeIf { it > 0f } ?: project.recordRate,
         poseMemoryMb = poseMemoryMb.takeIf { it > 0 } ?: DEFAULT_REPLAY_POSE_MEMORY_MB,
     )
 }
-
-const val DEFAULT_REPLAY_SECONDS = 60f
-const val DEFAULT_REPLAY_RECORD_RATE = 30f

@@ -67,7 +67,6 @@ sealed interface CaptureCamera {
             /** At [position], looking at [target] (which must be elsewhere). */
             fun lookingAt(position: Vector3f, target: Vector3f, fov: Float = DEFAULT_FOV): Free {
                 require(position.distanceSquared(target) > 1e-8f) { "the camera cannot look at its own position" }
-                // Transform.lookAt uses the camera's angle convention
                 val aim = Transform(translation = Vector3f(position)).apply { lookAt(target) }
                 return Free(Vector3f(position), yaw = aim.rotation.y, pitch = aim.rotation.x, fov = fov)
             }

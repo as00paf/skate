@@ -8,7 +8,6 @@ import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 import imgui.flag.ImGuiComboFlags
 
-/** The viewport toolbar's aspect preview dropdown: the presets, the project's FIXED aspect and the notch simulation. */
 class AspectPreviewCombo(private val strings: StringManager) {
     fun width(store: ViewportAspectStore, projectAspect: Float): Float =
         ImGui.calcTextSize(label(store.viewportAspect.preset, projectAspect)).x + ImGui.getFrameHeight() +
@@ -22,7 +21,6 @@ class AspectPreviewCombo(private val strings: StringManager) {
         )
         Tooltips.show(strings, "tooltip.viewport_toolbar.aspect")
         if (!open) {
-            // Only while closed: with the list open, ImGui's last item belongs to the list's window.
             UiProbe.item(
                 ViewportToolbarLayout.probeKey(ToolbarButton.ASPECT),
                 value = ViewportToolbarLayout.aspectProbeValue(current),
@@ -48,7 +46,6 @@ class AspectPreviewCombo(private val strings: StringManager) {
         ImGui.endCombo()
     }
 
-    /** [preset] null is the project's aspect: `Project (16:9)`, or Free when the project has none. */
     fun label(preset: AspectPreset?, projectAspect: Float): String = when {
         preset == null && projectAspect > 0f ->
             strings.getString("lbl.viewport_aspect.project", AspectPreviewChoices.ratioText(projectAspect))

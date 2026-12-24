@@ -100,6 +100,7 @@ class TraversalStep(internal val queries: ScenePhysicsQueries) {
         return event
     }
 
+    /** A run-up looks for the ledge farther than a grab. If it is refused, a ledge in reach is grabbed as usual. */
     private fun idle(c: TraversalComponent, body: TraversalBody, input: TraversalInput): TraversalEvent {
         val sensor = c.sensor ?: TraversalSensor(probes, c.bands.sanitized()).also { c.sensor = it }
         sensor.bands = c.bands.sanitized()
@@ -115,7 +116,6 @@ class TraversalStep(internal val queries: ScenePhysicsQueries) {
         val reading = sensor.sense(feet, input.forward, layerMask = input.layerMask, exclude = input.exclude)
         c.lastReading = sensor.lastReading
         if (c.wallRun && input.jumpPressed && input.speed >= c.climbTuning.wallRunSpeed) {
-            // A run-up looks for the ledge farther than a grab; if refused, a ledge in reach is grabbed as usual.
             wallRunEdge(c, feet, input, sensor.bands)?.let { if (startWallRun(c, body, input, it) == TraversalEvent.STARTED) return TraversalEvent.STARTED }
         }
         return when {
@@ -155,11 +155,13 @@ class TraversalStep(internal val queries: ScenePhysicsQueries) {
         return TraversalResult(TraversalMove.LEDGE, Vector3f(edge.point), Vector3f(edge.wallNormal), edge.height, distance, gameObject = edge.gameObject)
     }
 
-    /** With [fallback]'s windows when the Animator's clip lacks them. */
+    /**
+     * With [fallback]'s windows when the Animator's clip lacks them. Not cached while the clip is missing, as the
+     * Animator loads its clips after the scene opens.
+     */
     internal fun clipOf(c: TraversalComponent, key: String, fallback: MoveClip): MoveClip {
         val name = c.animationOf(key)
         val source = c.clipSource
-        // Not cached while missing: the Animator loads its clips after the scene opens.
         val clip = if (name == null || source == null) {
             null
         } else {
@@ -294,13 +296,13 @@ class TraversalStep(internal val queries: ScenePhysicsQueries) {
         return TraversalEvent.MOVING
     }
 
+    /** Letting go plays the drop clip until the hands leave, then the body is dynamic, pushed off the wall. */
     private fun hanging(c: TraversalComponent, body: TraversalBody, input: TraversalInput, dt: Float): TraversalEvent {
         val hold = c.hold ?: return finish(c, body, null, null)
         val tuning = c.ledgeTuning
         val push = -input.move.dot(hold.normal)
         val strafe = input.move.dot(hold.right)
         if (input.dropPressed || push <= -tuning.stickThreshold) {
-            // Let go: the drop clip until the hands leave, then dynamic, pushed off the wall.
             c.move = ClimbPlanner.drop(hold, clipOf(c, TraversalState.DROP.name, MoveClips.DROP), tuning, tuning.dropPush)
             c.state = TraversalState.DROP
             c.pose = ""
@@ -350,7 +352,10 @@ class TraversalStep(internal val queries: ScenePhysicsQueries) {
         return TraversalEvent.MOVING
     }
 
-    /** The up clip's rise sets the pace; a ladder climbs down on its up clip backward. Reaching the ground ends the climb. */
+    /**
+     * The up clip's rise sets the pace; a ladder climbs down on its up clip backward. Reaching the ground ends the
+     * climb. Where the wall ends under the hands it goes onto the top if there is room to stand; a pole's top has none.
+     */
     private fun onWall(c: TraversalComponent, body: TraversalBody, input: TraversalInput, dt: Float): TraversalEvent {
         val hold = c.climbHold ?: return finish(c, body, null, null)
         val tuning = c.climbTuning
@@ -370,7 +375,6 @@ class TraversalStep(internal val queries: ScenePhysicsQueries) {
                 return finish(c, body, Vector3f(hold.feet.x, ground.y, hold.feet.z), ZERO)
             }
         } else if (!ClimbPlanner.wallAt(hold, next, tuning.handHeight, tuning, queries, input.layerMask, input.exclude)) {
-            // The wall ends under the hands: onto the top, when there is one with room to stand. A pole's top is not.
             if (!pole) overTop(c, body, hold, next, input)
             if (c.state != TraversalState.CLIMB_UP) body.place(Vector3f(hold.feet), ZERO)
             return TraversalEvent.MOVING

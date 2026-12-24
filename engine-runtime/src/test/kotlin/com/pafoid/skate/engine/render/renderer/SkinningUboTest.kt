@@ -53,7 +53,6 @@ class SkinningUboTest {
         assertEquals(3 * 8 - 3, EngineStats.skinUploadsSkipped.get() - skippedBefore)
         assertEquals(3, SkinningUbo.residentCount)
 
-        // Next frame: two poses changed, one did not
         skeletons[0].markPaletteDirty()
         skeletons[2].markPaletteDirty()
         device.events.clear()
@@ -92,7 +91,6 @@ class SkinningUboTest {
         assertEquals(1, SkinningUbo.residentCount)
         assertEquals(1, device.events.count { it.startsWith("close ") })
 
-        // Coming back re-creates and re-uploads it
         device.events.clear()
         assertTrue(SkinningUbo.bind(shader, dropped))
         assertEquals(1, uploads())

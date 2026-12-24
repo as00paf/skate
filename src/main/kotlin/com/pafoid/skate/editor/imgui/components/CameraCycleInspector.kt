@@ -27,11 +27,6 @@ object CameraCycleNames {
     }
 }
 
-/**
- * CameraCycleComponent inspector: [CameraCycleComponent.cameraNames] as an ordered list of camera objects (add, remove,
- * reorder, a camera picker per row), saved as one undoable field change; the button and the input action keep their
- * generic pickers.
- */
 fun CameraCycleComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
     val names = CameraCycleNames.split(cameraNames)

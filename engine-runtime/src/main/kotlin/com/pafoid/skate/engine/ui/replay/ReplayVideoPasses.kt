@@ -19,7 +19,10 @@ interface ReplayPass {
     /** 0 to 1. */
     val progress: Float
 
-    /** Works for about [budgetMillis]. Returns whether work is left; the call that ends the pass completes its file. */
+    /**
+     * Works for about [budgetMillis], or returns at once while its encoder is busy. Returns whether work is left; the
+     * file is complete once it returns false.
+     */
     fun step(budgetMillis: Long): Boolean
 
     /** Stops and deletes the pass's file; does nothing once the pass is complete. */
@@ -84,7 +87,7 @@ private class SoundPass(
 private class VideoPass(private val export: ReplayExport) : ReplayPass {
     override val progress: Float get() = export.framesDone.toFloat() / export.totalFrames
 
-    override fun step(budgetMillis: Long): Boolean = export.step(budgetMillis)
+    override fun step(budgetMillis: Long): Boolean = export.step(budgetMillis, waitForEncoder = false)
 
     override fun cancel() = export.cancel()
 }

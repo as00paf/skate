@@ -6,17 +6,21 @@
 
 There are two ways to use it:
 
-- A **garment**: an equipment item whose model is skinned to the wearer's bones, such as a jacket or a cape. A flag is made the same way: its model is skinned to a bone of its pole, and the pole wears it (see **[Nature] Flag** in the Feature Showcase). Its cloth settings are in its `.item.json` file. The part of the model below the **cut** (a bone and an offset) moves as cloth, the rest follows the bones.
-- A **sheet**: the **Cloth** component on an object. It hangs from the object's top edge. It has no mesh, so it shows only as lines in the viewport while selected, and not in the game. Use it to try settings.
+- A **garment**: an equipment item whose model is skinned to the wearer's bones, such as a jacket or a cape. A flag with a model of its own is made the same way: the model is skinned to a bone of its pole, and the pole wears it (see **[Nature] Flag** in the Feature Showcase). Its cloth settings are in its `.item.json` file. The part of the model below the **cut** (a bone and an offset) moves as cloth, the rest follows the bones.
+- A **sheet**: the **Cloth** component on an object. It hangs from the object's top edge and draws itself, for a flag, a banner or a curtain without a model (see **[Nature] Banner** in the Feature Showcase).
 
 Both are moved by the wind of the scene's **Environment** component and by their own speed.
 
-## How to try settings on a sheet
+## How to make a sheet
 
 1. Select an object, click **Add Component** in [Properties](properties.md) and add **Cloth**.
 2. Click the **Flag** or **Cape** preset, then set **Width** and **Height** in metres.
 3. Turn on **Simulate in Editor** to see it move without pressing Play.
 4. Tune **Drag**, **Wind Scale**, **Damping** and **Mass**. The other settings are under **Advanced**.
+
+To give the sheet a colour or an image, add a **Mesh Renderer** to the object, leave its model empty and click **Override Material**. The top of the image is the edge the sheet hangs from. Both sides are lit; the image is mirrored on the back. The Mesh Renderer also sets whether the sheet casts a shadow.
+
+To hang the sheet from another edge, such as a flag from a pole, turn the object: 90° on Z puts the pinned edge upright.
 
 If you scale the object, click **Rebuild Cloth** so the cloth takes its new size.
 

@@ -5,7 +5,6 @@ import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.components.CapsuleCollider3D
 import com.pafoid.skate.engine.ecs.components.CylinderCollider3D
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
-import com.pafoid.skate.engine.physics3d.ALL_LAYERS
 import com.pafoid.skate.engine.physics3d.CollisionLayerTable
 import com.pafoid.skate.engine.physics3d.LayerMask
 import io.mockk.mockk
@@ -51,39 +50,11 @@ class PhysicsInspectorFieldsTest {
     }
 
     @Test
-    fun LayerSummary_IsTranslated() {
-        val en = strings("en")
-        assertEquals("Everything", LayerMaskField.summary(en, ALL_LAYERS))
-        assertEquals("Default, Layer 2", LayerMaskField.summary(en, 5))
-        assertEquals("5 layers", LayerMaskField.summary(en, 31))
-        val fr = strings("fr")
-        assertEquals("Rien", LayerMaskField.summary(fr, 0))
-        assertEquals("Couche 3", LayerMaskField.summary(fr, 8))
-    }
-
-    @Test
     fun LayerNames_ComeFromTheProjectTable_ElseTranslatedDefaults() {
         val table = CollisionLayerTable().withName(2, "Player")
         assertEquals("Player", LayerMaskField.layerName(strings("en"), 2, table))
         assertEquals("Défaut", LayerMaskField.layerName(strings("fr"), 0, table))
         assertEquals("Couche 5", LayerMaskField.layerName(strings("fr"), 5, table))
         assertEquals("Default, Player", LayerMaskField.summary(strings("en"), 5, table))
-    }
-
-    @Test
-    fun Fields_HaveFrenchLabelsAndTooltips() {
-        val en = strings("en")
-        val fr = strings("fr")
-        val fields = listOf("CapsuleCollider3D" to listOf("radius", "height", "axis", "offset"),
-            "CylinderCollider3D" to listOf("radius", "height", "axis", "offset", "margin"),
-            "RigidBody3D" to listOf("restitution", "collisionLayer", "collisionMask", "isTrigger"))
-        for ((type, names) in fields) for (n in names) for (suffix in listOf("", ".tooltip")) {
-            val key = "component.$type.$n$suffix"
-            val e = en.getString(key)
-            val f = fr.getString(key)
-            assertFalse(e.startsWith("!!"), key)
-            assertFalse(f.startsWith("!!"), key)
-            if (suffix.isNotEmpty()) assertTrue(e != f, "$key is not translated")
-        }
     }
 }

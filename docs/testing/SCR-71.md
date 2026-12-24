@@ -16,6 +16,9 @@
 
 ## Manual check (one computer)
 
+The Feature Showcase's **Online** area shows the name and the cause without any script to write: `SMP-66.md`. The steps
+below check the calls from a script of your own.
+
 1. In a project without Steam, add an empty object to the main scene with a Script component pointing to a new file
    `Assets/Scripts/Join.lua`:
    ```lua

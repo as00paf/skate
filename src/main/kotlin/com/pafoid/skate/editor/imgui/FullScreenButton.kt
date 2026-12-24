@@ -7,7 +7,6 @@ import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 import imgui.flag.ImGuiCol
 
-/** The Game Viewport's full-screen button, in its toolbar and over the full-screen view (which has no toolbar). */
 object FullScreenButton {
     fun icon(on: Boolean): String = if (on) Icons.COMPRESS else Icons.EXPAND
 
@@ -18,7 +17,6 @@ object FullScreenButton {
 
     const val EXIT_LABEL_KEY = "lbl.viewport_toolbar.full_screen_exit"
 
-    /** The labelled way out shown over the full-screen view, which has no toolbar. */
     fun renderExit(stringManager: StringManager) {
         val label = ImGuiIds.stable(stringManager.getString(EXIT_LABEL_KEY), EXIT_LABEL_KEY)
         ImGui.pushStyleColor(ImGuiCol.Button, 0.2f, 0.6f, 0.2f, 1f)
@@ -28,7 +26,6 @@ object FullScreenButton {
         ImGui.popStyleColor()
     }
 
-    /** Runs the action F12 runs, so full screen stays view state with no Undo entry. */
     fun render(stringManager: StringManager, on: Boolean, size: Float) {
         if (on) ImGui.pushStyleColor(ImGuiCol.Button, 0.2f, 0.6f, 0.2f, 1f)
         if (stringManager.tippedWith(ImGui.button(icon(on) + "##viewportFullScreen", size, size), tooltipKey(on), EditorShortcuts.FULLSCREEN)) {

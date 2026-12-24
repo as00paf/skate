@@ -6,7 +6,6 @@ import com.pafoid.skate.engine.animation.RootMotionSettings
 import com.pafoid.skate.engine.animation.graph.AnimatorMaskDef
 import com.pafoid.skate.engine.ecs.components.Animator
 
-/** Sets one of [animator]'s settings, named after its game object. */
 open class AnimatorSettingCommand<T>(animator: Animator, before: T, after: T, write: Animator.(T) -> Unit) :
     SetValueCommand<T>(before, after, { animator.gameObject?.name }, { animator.write(it) })
 

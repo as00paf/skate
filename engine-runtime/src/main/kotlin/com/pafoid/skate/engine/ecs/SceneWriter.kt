@@ -1,12 +1,7 @@
 package com.pafoid.skate.engine.ecs
 
+import com.pafoid.skate.engine.assets.serialization.replaceWithRetry
 import java.io.File
-import java.nio.file.AtomicMoveNotSupportedException
-import java.nio.file.FileSystemException
-import java.nio.file.Files
-import java.nio.file.NoSuchFileException
-import java.nio.file.Path
-import java.nio.file.StandardCopyOption
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -28,45 +23,23 @@ class SceneWriter(private val write: (File, String) -> Unit = ::writeAtomically)
     companion object {
         const val THREAD_NAME = "scene-writer"
 
-        /** The first try plus one retry per entry, about 0.6 s in all. */
-        internal val RETRY_DELAYS_MS = longArrayOf(20, 40, 80, 160, 320)
-
         /**
-         * Writes a sibling temp file and moves it over [file], so a crash never leaves half a scene. On Windows the
-         * replace fails while another process (an antivirus, the indexer, an editor) has [file] open without sharing
-         * delete, so a failed replace is retried after each of [RETRY_DELAYS_MS]. The temp file is deleted only once
-         * the last attempt failed, and that attempt's error is thrown.
+         * Writes a sibling temp file and moves it over [file], retrying while another process holds it, so a crash
+         * never leaves half a scene. The temp file is deleted only once the last attempt failed, and that attempt's
+         * error is thrown.
          */
-        fun writeAtomically(file: File, text: String) = writeAtomically(file, text, ::replace, Thread::sleep)
+        fun writeAtomically(file: File, text: String) =
+            writeAtomically(file, text) { temp, target -> replaceWithRetry(temp, target) }
 
-        internal fun writeAtomically(file: File, text: String, move: (Path, Path) -> Unit, sleep: (Long) -> Unit) {
+        internal fun writeAtomically(file: File, text: String, replace: (File, File) -> Unit) {
             val dir = file.absoluteFile.parentFile
             dir.mkdirs()
             val temp = File(dir, "${file.name}.tmp")
             temp.writeText(text)
-            var attempt = 0
-            while (true) {
-                try {
-                    move(temp.toPath(), file.toPath())
-                    return
-                } catch (e: FileSystemException) {
-                    if (e is NoSuchFileException || attempt >= RETRY_DELAYS_MS.size) {
-                        temp.delete()
-                        throw e
-                    }
-                    sleep(RETRY_DELAYS_MS[attempt++])
-                } catch (e: Exception) {
-                    temp.delete()
-                    throw e
-                }
-            }
-        }
-
-        private fun replace(from: Path, to: Path) {
             try {
-                Files.move(from, to, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
-            } catch (_: AtomicMoveNotSupportedException) {
-                Files.move(from, to, StandardCopyOption.REPLACE_EXISTING)
+                replace(temp, file)
+            } finally {
+                temp.delete()
             }
         }
     }

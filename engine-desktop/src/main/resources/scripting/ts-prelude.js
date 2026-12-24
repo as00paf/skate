@@ -219,13 +219,27 @@ globalThis.__skateHandler = function (name) {
         };
     }
 
-    // Follow camera: target (an entity or null), distance, trauma; shake(amount 0..1).
+    // Follow camera: target (an entity or null), distance, fov, yawOffset, the speed and corner view, trauma; shake(amount 0..1).
     function followCamera(c) {
         return {
             get target() { const t = c.getTarget(); return t ? entity(t) : null; },
             set target(v) { c.setTarget(v && v[host] ? v[host] : null); },
             get distance() { return c.getDistance(); },
             set distance(v) { c.setDistance(Number(v)); },
+            get fov() { return c.getFov(); },
+            set fov(v) { c.setFov(Number(v)); },
+            get yawOffset() { return c.getYawOffset(); },
+            set yawOffset(v) { c.setYawOffset(Number(v)); },
+            get speedFov() { return c.getSpeedFov(); },
+            set speedFov(v) { c.setSpeedFov(Number(v)); },
+            get speedFovAt() { return c.getSpeedFovAt(); },
+            set speedFovAt(v) { c.setSpeedFovAt(Number(v)); },
+            get lookAhead() { return c.getLookAhead(); },
+            set lookAhead(v) { c.setLookAhead(Number(v)); },
+            get lookAheadMax() { return c.getLookAheadMax(); },
+            set lookAheadMax(v) { c.setLookAheadMax(Number(v)); },
+            get maxTrail() { return c.getMaxTrail(); },
+            set maxTrail(v) { c.setMaxTrail(Number(v)); },
             get trauma() { return c.getTrauma(); },
             shake: (amount) => c.shake(Number(amount)),
         };
@@ -792,6 +806,7 @@ globalThis.__skateHandler = function (name) {
             fire: (hold = false) => { w.fire(!!hold); },
             releaseFire: () => { w.releaseFire(); },
             reload: () => { w.reload(); },
+            detonate: () => { w.detonate(); },
             switchTo: (weapon) => w.switchTo(String(weapon)),
             ammo: (weapon = '') => {
                 const a = w.ammo(String(weapon));

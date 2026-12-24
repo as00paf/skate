@@ -8,6 +8,8 @@ La vue dessine la scène courante à travers la caméra de l'éditeur. Ce n'est 
 
 La barre contient aussi les commandes de jeu. **Jouer** lance la scène, **Pause** la fige en gardant son état, **Arrêter** termine le jeu et remet la scène comme avant, et **Réinitialiser** remet chaque scène ouverte dans son état d'avant le jeu tout en continuant à jouer. Un bouton de débogage physique dessine les colliders en fil de fer, et un bouton appareil photo prend une capture d'écran. Le bouton plein écran (ou **F12**) fait remplir la fenêtre de l'éditeur par la vue ; le même bouton, en haut à droite, ou **F12** à nouveau, ramène l'éditeur.
 
+Dans une scène qui a un composant **Replay**, deux autres boutons servent pendant le jeu. **Replay** ouvre l'écran Replay, où vous revoyez ce qui vient d'être joué et exportez un extrait. Le bouton pellicule exporte tout de suite les dernières secondes en vidéo : le jeu attend, l'éditeur reste utilisable, et la barre d'état montre la progression puis l'emplacement du fichier. Cliquez de nouveau pour annuler. Réglez les secondes, la qualité et le dossier dans les [Paramètres du projet](project_settings.md), sous **Replay**.
+
 Les onglets au-dessus de la vue 3D sont les scènes ouvertes. Chaque scène retient la position et le mode de la caméra de l'éditeur : en revenant à une scène, vous la retrouvez là où vous l'aviez laissée.
 
 D'autres fenêtres peuvent être ancrées par-dessus la vue comme onglets : faites glisser l'onglet d'une fenêtre dessus, ou utilisez **Agrandir par-dessus la vue du jeu** dans le menu de l'onglet d'une fenêtre d'outil. La vue affiche alors une barre d'onglets ; cliquez sur l'onglet **Vue du jeu** pour la remettre devant. **Jouer** la remet toujours devant.

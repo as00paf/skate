@@ -17,7 +17,6 @@ class AddableComponent(
     val nameKey: String get() = ComponentRegistry.nameKey(type)
 }
 
-/** What the Add Component menu and `component.add` offer: the addable [ComponentRegistry] entries, the game's last. */
 object AddableComponents {
     fun all(): List<AddableComponent> = ComponentRegistry.all.mapNotNull { entry ->
         entry.create?.takeIf { entry.addable }?.let { AddableComponent(entry.type, entry.category, it) }
@@ -26,11 +25,6 @@ object AddableComponents {
     fun fits(type: KClass<out Component>, target: GameObject): Boolean =
         SceneComponent::class.java.isAssignableFrom(type.java) == (target is Scene)
 
-    /**
-     * The menu rows for [target] with their names ([name] translates a key): components it can take and does not
-     * have yet whose translated name, class or translated group contains [filter] (case and accents ignored, so
-     * "etat" finds "État du skate"), by group in [ComponentCategory] order, then by name.
-     */
     fun menu(target: GameObject, filter: String, name: (String) -> String): List<Pair<AddableComponent, String>> {
         val present = target.components.mapTo(HashSet()) { it::class }
         val f = fold(filter.trim())

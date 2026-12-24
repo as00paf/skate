@@ -29,6 +29,7 @@ import com.pafoid.skate.engine.net.PredictionModels
 import com.pafoid.skate.engine.physics3d.bullet.BulletPhysics3D
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -75,9 +76,9 @@ class SkateFeatureTest {
                 ComponentRegistry.games.any { it.type == component::class },
                 "$name is an engine component, not a game registration",
             )
-            // Scenes saved before the move name the class the same way: they load unchanged.
             val text = serializer.encode<Component>(component)
-            assertEquals(name, serializer.json.parseToJsonElement(text).jsonObject["type"]!!.jsonPrimitive.content)
+            val type = serializer.json.parseToJsonElement(text).jsonObject["type"].orFail()
+            assertEquals(name, type.jsonPrimitive.content)
             assertEquals(component::class, serializer.decode<Component>(text)::class, "$name")
         }
     }
@@ -111,7 +112,6 @@ class SkateFeatureTest {
     fun SceneWithoutASkater_RunsNoSkateWork() {
         val installed = installSkate()
         val scene = Scene("NoSkate")
-        // A walking player: every component a skater has except the skate ones.
         scene.addChild(GameObject("Walker").apply {
             addComponent(Transform())
             addComponent(PlayerController())
@@ -126,7 +126,6 @@ class SkateFeatureTest {
         installed.forEach { assertEquals(0, it.matchedEntities(), "${it.displayName} matched an entity in a scene without a skater") }
         assertEquals(listOf("Walker", "Prop"), scene.children.map { it.name }, "nothing spawned")
 
-        // The measure is not vacuous: a skate component wakes the skate camera and HUD queries.
         scene.addChild(GameObject("Skater").apply {
             addComponent(Transform())
             addComponent(SkateStateComponent())

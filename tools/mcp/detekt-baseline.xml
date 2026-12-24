@@ -12,17 +12,6 @@
     <ID>MaxLineLength:CaptureToolTest.kt$CaptureToolTest.&lt;no name provided&gt;$File(request.outDir, "sheet.png").also { CaptureImages.writeSheet(shots.filter { s -&gt; request.onSheet(s.frame) }.map { CaptureImages.Cell(frame, "f") }, it) }</ID>
     <ID>MaxLineLength:CaptureToolTest.kt$CaptureToolTest.&lt;no name provided&gt;$return CaptureOutcome(shots, sheet, ScenePlayer.Run(request.lastFrame, 1.0, emptyList()), errors, emptyList())</ID>
     <ID>MaxLineLength:CaptureToolTest.kt$CaptureToolTest.&lt;no name provided&gt;$val shots = request.shots.mapIndexed { i, f -&gt; CaptureOutcome.Shot(f, request.shotFile(i, f).also { CaptureImages.writePng(frame, it) }) }</ID>
-    <ID>MaxLineLength:InputToolsTest.kt$InputToolsTest$assertTrue(call(3, tool("input.editBindings"), """{"kind":"remove","action":"jump"}""").first, "remove without an index is a tool error")</ID>
-    <ID>MaxLineLength:InputToolsTest.kt$InputToolsTest$call(4, tool("input.editProjectActions"), """{"actions":${set.toJson()}}""").let { (e, text) -&gt; assertTrue(!e, text) }</ID>
-    <ID>MaxLineLength:InputToolsTest.kt$InputToolsTest$return (res["isError"]!!.jsonPrimitive.content == "true") to res["content"]!!.jsonArray[0].jsonObject["text"]!!.jsonPrimitive.content</ID>
-    <ID>MaxLineLength:InputToolsTest.kt$InputToolsTest$val rebind = """{"kind":"rebind","action":"${CharacterActions.JUMP}","index":0,"binding":{"type":"key","key":$F9}}"""</ID>
-    <ID>MaxLineLength:KitGapsToolsTest.kt$KitGapsToolsTest$File(projectDir, "Assets/Scripts/Boom.lua").apply { parentFile.mkdirs() }.writeText("function onUpdate(ctx, dt)\n error('kaboom')\nend")</ID>
-    <ID>MaxLineLength:KitGapsToolsTest.kt$KitGapsToolsTest$assertTrue(mcp.isFile &amp;&amp; File(projectDir, "AGENTS.md").isFile, "AI files on by default, as in the editor's wizard")</ID>
-    <ID>MaxLineLength:KitGapsToolsTest.kt$KitGapsToolsTest$ok("component.set", """{"scene":"$scene","entity":"Bomb","component":"ScriptComponent","fields":{"path":"Assets/Scripts/Boom.lua"}}""")</ID>
-    <ID>MaxLineLength:KitGapsToolsTest.kt$KitGapsToolsTest$ok("entity.createPrimitive", """{"scene":"$scene","type":"SPHERE","name":"Ball","halfExtents":"0.5,0.5,0.5","body":"DYNAMIC"}""")</ID>
-    <ID>MaxLineLength:KitGapsToolsTest.kt$KitGapsToolsTest$return (res["isError"]!!.jsonPrimitive.content == "true") to res["content"]!!.jsonArray[0].jsonObject["text"]!!.jsonPrimitive.content</ID>
-    <ID>MaxLineLength:KitGapsToolsTest.kt$KitGapsToolsTest$val created = Json.parseToJsonElement(ok("project.create", """{"name":"$name","folder":"$folder","copyEngineDefaults":false}""")).jsonObject</ID>
-    <ID>MaxLineLength:KitGapsToolsTest.kt$KitGapsToolsTest$val line = """{"jsonrpc":"2.0","id":${++id},"method":"tools/call","params":{"name":"$tool","arguments":$args}}"""</ID>
     <ID>MaxLineLength:McpDocs.kt$McpDocs$appendLine("A project created with its AI files already has the config (`.mcp.json` for Claude Code, `.vscode/mcp.json`")</ID>
     <ID>MaxLineLength:McpDocs.kt$McpDocs$appendLine("Model Context Protocol server (stdio, newline-delimited JSON-RPC 2.0) over the Skate editor's operations. It")</ID>
     <ID>MaxLineLength:McpDocs.kt$McpDocs$appendLine("One project stays open at a time, in a headless editor session (the editor's own `ProjectManager` and undo")</ID>
@@ -39,19 +28,6 @@
     <ID>MaxLineLength:McpDocs.kt$McpDocs$appendLine("| `${toolName(op)}` | ${OperationDocs.kind(op)} | ${cell(op.description)} | ${cell(args)} |")</ID>
     <ID>MaxLineLength:McpDocs.kt$McpDocs$val args = op.params.joinToString("&lt;br&gt;") { p -&gt; "`${p.name}`${if (p.required) "*" else ""} (${p.type.jsonType}): ${p.doc}" }</ID>
     <ID>MaxLineLength:McpDocsTest.kt$McpDocsTest$(EditorOperations.all.map(::toolName) + SESSION_TOOLS).forEach { assertTrue("| `$it` |" in docs, "$it is not in the README") }</ID>
-    <ID>MaxLineLength:NavigationToolsTest.kt$NavigationToolsTest$return (res["isError"]!!.jsonPrimitive.content == "true") to res["content"]!!.jsonArray[0].jsonObject["text"]!!.jsonPrimitive.content</ID>
-    <ID>MaxLineLength:PlayToolTest.kt$PlayToolTest$Json.parseToJsonElement(server.handle("""{"jsonrpc":"2.0","id":$id,"method":"tools/call","params":{"name":"$tool","arguments":$args}}""")!!)</ID>
-    <ID>MaxLineLength:PlayToolTest.kt$PlayToolTest$assertEquals("false", call(1, "project_create", """{"name":"Played","folder":"$folder","copyEngineDefaults":false}""")["isError"]!!.jsonPrimitive.content)</ID>
-    <ID>MaxLineLength:PlayToolTest.kt$PlayToolTest$assertEquals(listOf("text", "image"), content.map { it["type"]!!.jsonPrimitive.content }, "one image: the sheet")</ID>
-    <ID>MaxLineLength:PlayToolTest.kt$PlayToolTest$assertTrue(Base64.getDecoder().decode(content[1]["data"]!!.jsonPrimitive.content).contentEquals(sheet.readBytes()))</ID>
-    <ID>MaxLineLength:PlayToolTest.kt$PlayToolTest$assertTrue(crashed["content"]!!.jsonArray[0].jsonObject["text"]!!.jsonPrimitive.content.contains("\"crash\""))</ID>
-    <ID>MaxLineLength:PlayToolTest.kt$PlayToolTest$assertTrue(tools.single { it["name"]!!.jsonPrimitive.content == "project_play" }["description"]!!.jsonPrimitive.content.endsWith("[file, needs display]"))</ID>
-    <ID>MaxLineLength:PlayToolTest.kt$PlayToolTest$newSession = { emptyHeadlessEditorSession({ error("no render host") }) { _, _ -&gt; }.also { s -&gt; s.gamePlayer = player } }</ID>
-    <ID>MaxLineLength:PlayToolTest.kt$PlayToolTest$openSession = { headlessEditorSession(it, { error("no render host") }) { _, _ -&gt; }.also { s -&gt; s.gamePlayer = player } }</ID>
-    <ID>MaxLineLength:PlayToolTest.kt$PlayToolTest$val build = File(dir, "Build").apply { mkdirs(); File(this, GameBuilds.GAME_JAR).writeText("") }.path.replace("\\", "\\\\")</ID>
-    <ID>MaxLineLength:PlayToolTest.kt$PlayToolTest.&lt;no name provided&gt;$CaptureImages.writeSheet(cells.map { CaptureImages.Cell(CapturedFrame(4, 2, ByteArray(32)), it.label) }, out)</ID>
-    <ID>MaxLineLength:PlayToolTest.kt$PlayToolTest.&lt;no name provided&gt;$request.environment[RunCapture.ENV_SHOTS]?.split(',')?.forEach { CaptureImages.writePng(frame, File(request.environment[RunCapture.ENV_DIR], "shot-${it}s.png")) }</ID>
-    <ID>MaxLineLength:PlayToolTest.kt$PlayToolTest.&lt;no name provided&gt;$val automation = Json.parseToJsonElement(File(request.environment.getValue(PlayAutomation.ENV)).readText()).jsonObject</ID>
     <ID>MaxLineLength:SkateMcp.kt$SkateMcpServer$if (current.hasChanges) throw ToolException("${current.projectFile.name} has unsaved edits: call save or project_close first")</ID>
     <ID>MaxLineLength:SkateMcp.kt$SkateMcpServer$private</ID>
     <ID>MaxLineLength:SkateMcp.kt$SkateMcpServer$private fun prop(type: String, description: String)</ID>

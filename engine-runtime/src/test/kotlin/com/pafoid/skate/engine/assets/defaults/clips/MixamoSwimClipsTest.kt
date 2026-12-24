@@ -9,6 +9,8 @@ import com.pafoid.skate.engine.animation.edit.SkAnimFormat
 import com.pafoid.skate.engine.animation.retarget.HumanoidBone
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
+import com.pafoid.skate.engine.gameplay.traversal.AnimationClipSource
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Vector2f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -18,16 +20,20 @@ import java.io.File
 import kotlin.math.abs
 
 class MixamoSwimClipsTest {
-    private val james = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true)).loadModel("assets/Models/james.glb").skeleton!!
+    private val james = AssimpLoader(mockk(relaxed = true), mockk(relaxed = true))
+        .loadModel("assets/Models/james.glb").skeleton.orFail()
 
     private fun spec(name: String) = MixamoSwimClips.SPECS.single { MixamoParkourClips.clipName(it) == name }
-    private fun file(spec: MixamoParkourClips.Spec) = File(EngineDefaults.REPO_ASSETS_DIR, EngineDefaults.logicalPath(MixamoParkourClips.reference(spec))!!)
+    private fun file(spec: MixamoParkourClips.Spec) =
+        File(EngineDefaults.REPO_ASSETS_DIR, EngineDefaults.logicalPath(MixamoParkourClips.reference(spec)).orFail())
     private fun shipped(name: String) = SkAnimFormat.decode(file(spec(name)).readText())
 
     private fun rootMove(name: String): RootDelta {
         val clip = SkAnimFormat.toAnimation(shipped(name), "$name.skanim")
-        val root = RootBone.resolve(james)!!
-        return RootMotion.extract(RootTrack.of(clip, root.name)!!, root, RootMotionSettings(enabled = true, vertical = true), 0f, clip.duration, false, RootDelta())
+        val root = RootBone.resolve(james).orFail()
+        val track = RootTrack.of(clip, root.name).orFail()
+        val settings = RootMotionSettings(enabled = true, vertical = true)
+        return RootMotion.extract(track, root, settings, 0f, clip.duration, false, RootDelta())
     }
 
     @Test
@@ -60,7 +66,8 @@ class MixamoSwimClipsTest {
     @Test
     fun DiveIn_StartsAtTheApex_WhereGameplayFollowsIt() {
         val clip = SkAnimFormat.toAnimation(shipped("swim_dive_in"), "swim_dive_in.skanim")
-        val path = com.pafoid.skate.engine.gameplay.traversal.AnimationClipSource({ listOf(clip) }, { RootBone.resolve(james) }).clip("swim_dive_in", loop = false)!!
+        val path = AnimationClipSource({ listOf(clip) }, { RootBone.resolve(james) })
+            .clip("swim_dive_in", loop = false).orFail()
         assertEquals(0f, com.pafoid.skate.engine.gameplay.swim.SwimDive.apexTime(path), 1e-4f, "the apex is the first frame")
         assertEquals(clip.duration, com.pafoid.skate.engine.gameplay.swim.SwimDive.length(path), 1e-3f, "the dive plays the whole clip")
         val early = path.at(0.1f * clip.duration)

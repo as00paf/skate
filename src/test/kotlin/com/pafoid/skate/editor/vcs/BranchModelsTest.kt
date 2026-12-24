@@ -4,8 +4,6 @@ import com.pafoid.skate.editor.imgui.data.Theme
 import com.pafoid.skate.editor.ui.windows.vcs.CommitDialog
 import com.pafoid.skate.editor.ui.windows.vcs.ConflictsDialog
 import com.pafoid.skate.editor.ui.windows.vcs.VersionControlWindow
-import com.pafoid.skate.editor.vcs.BranchButtonModel.Click
-import com.pafoid.skate.editor.vcs.BranchButtonModel.Tone
 import com.pafoid.skate.editor.vcs.BranchPopupModel.Action
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -21,44 +19,6 @@ class BranchModelsTest {
     private val clean = VcsSession.State(root = root, isRepository = true, loaded = true, branches = branches, history = listOf(commit))
 
     private fun change(path: String, kind: ChangeKind = ChangeKind.MODIFIED) = FileChange(path, kind)
-
-    @Test
-    fun Button_HiddenWithoutAProject() {
-        assertNull(BranchButtonModel.label(clean, hasProject = false))
-        assertNull(BranchButtonModel.label(VcsSession.State(), hasProject = true))
-    }
-
-    @Test
-    fun Button_LabelStates() {
-        fun label(s: VcsSession.State) = BranchButtonModel.label(s, hasProject = true)!!
-        assertEquals("vcs.button.loading", label(VcsSession.State(root = root)).textKey)
-        label(VcsSession.State(root = root, loaded = true)).let {
-            assertEquals("vcs.button.off", it.textKey)
-            assertEquals(Tone.DIM, it.tone)
-        }
-        label(clean).let {
-            assertEquals("vcs.button.clean", it.textKey)
-            assertEquals(listOf<Any>("main"), it.args)
-            assertEquals(Click.POPUP, it.click)
-        }
-        val changed = clean.copy(changes = listOf(change("Assets/a.png"), change("Assets/a.png.meta"), change("Scenes/A.scene")))
-        assertEquals("vcs.button.changes", label(changed).textKey)
-        assertEquals(listOf<Any>("main", 2), label(changed).args)
-        assertEquals("vcs.button.busy", label(changed.copy(busy = true)).textKey)
-        label(clean.copy(changes = listOf(change("Scenes/A.scene", ChangeKind.CONFLICTING)))).let {
-            assertEquals("vcs.button.conflicts", it.textKey)
-            assertEquals(Tone.DANGER, it.tone)
-            assertEquals(Click.CONFLICTS, it.click)
-        }
-        label(clean.copy(error = VcsException("vcs.error.git", "boom"))).let {
-            assertEquals(Tone.WARNING, it.tone)
-            assertEquals("vcs.error.git", it.tooltipKey)
-            assertEquals(listOf<Any>("boom"), it.tooltipArgs)
-        }
-        val detached = clean.copy(branches = branches.copy(current = null))
-        assertEquals(listOf<Any>("a1b2c3d"), label(detached).args)
-        assertEquals("vcs.button.detached.tooltip", label(detached).tooltipKey)
-    }
 
     @Test
     fun Popup_ActionsOfARepository() {

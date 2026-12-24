@@ -13,16 +13,13 @@ import org.lwjgl.system.MemoryUtil
 import java.awt.image.BufferedImage
 import java.nio.ByteBuffer
 
-/** RGBA8 pixels of a tile, made on a worker; [pixels] is `MemoryUtil` memory freed by [MapTileUpload.upload] or [free]. */
 class TilePixels(val size: Int, val pixels: ByteBuffer) {
     fun free() = MemoryUtil.memFree(pixels)
 }
 
-/** Turns rasterised tiles into ImGui textures (AST rule: decode on a worker, GPU on the main thread). */
 object MapTileUpload {
     const val SIZE = 256
 
-    /** Worker: [image] as RGBA8 at [SIZE]². */
     fun pixels(image: BufferedImage): TilePixels {
         val w = image.width
         val h = image.height
@@ -44,7 +41,6 @@ object MapTileUpload {
         }
     }
 
-    /** Main thread: one texture, no mips; frees the pixels. */
     fun upload(tile: TilePixels): RhiTexture = try {
         RhiContext.require().createTexture(TextureDesc(TextureType.TEXTURE_2D, PixelFormat.RGBA8, tile.size, tile.size, sampler = SAMPLER))
             .also { it.upload(0, 0, tile.pixels) }

@@ -9,7 +9,6 @@ object MergeConfirmModel {
         val lines: List<Line>,
         val conflicts: List<String> = emptyList(),
         val moreConflicts: Int = 0,
-        /** False when there is nothing to merge: the dialog only offers Close. */
         val canMerge: Boolean,
     )
 

@@ -56,9 +56,9 @@ class MaterialBinder(
         return if (key == 0) 1 else key
     }
 
+    /** Texture units are shared across materials, so every texture is bound again; the binding cache skips repeats. */
     fun bind(material: Material, sink: UniformSink) {
         fill(material, current)
-        // Texture units are shared across materials, so always (re)bind; the binding cache skips repeats.
         for ((i, t) in schema.textures.withIndex()) {
             if (current.textureIds[i] != 0) material.textureFor(t.name)?.let { bindTexture(t.slot, it) }
         }

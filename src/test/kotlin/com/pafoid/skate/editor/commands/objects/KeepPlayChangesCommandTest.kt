@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.PointLightComponent
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -23,7 +24,7 @@ class KeepPlayChangesCommandTest {
     }
 
     private fun change(component: Component, field: String, key: String?, edit: Any?, play: Any?) = PlayChange(
-        component.gameObject!!.name, ComponentRef(component), component.javaClass.simpleName,
+        component.gameObject.orFail().name, ComponentRef(component), component.javaClass.simpleName,
         ComponentValues.fields(component.javaClass).single { it.name == field }, key, edit, play,
     )
 

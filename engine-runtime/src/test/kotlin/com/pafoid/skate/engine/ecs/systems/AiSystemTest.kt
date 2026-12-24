@@ -14,6 +14,7 @@ import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.AiComponent
+import com.pafoid.skate.engine.ecs.components.AreaEffectComponent
 import com.pafoid.skate.engine.ecs.components.AttackComponent
 import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
 import com.pafoid.skate.engine.ecs.components.HealthComponent
@@ -150,6 +151,45 @@ class AiSystemTest {
         val pitch = Math.toDegrees(-asin(shot.direction.y.toDouble())).toFloat()
         val chest = 1.8f * 0.7f
         assertEquals(Math.toDegrees(atan2(1.4 - chest, 10.0)).toFloat(), pitch, 0.1f, "at the chest of a 1.8 m body")
+    }
+
+    @Test
+    fun Smoke_CutsItsSight_UntilItIsOver() {
+        player(Vector3f(0f, 0f, 10f))
+        val guard = ai("Guard", Vector3f(), tuning = AiProfile(reactionTime = 0f, memoryTime = 1f))
+        frames(30)
+        assertTrue(brain(guard).seesTarget)
+        assertEquals(AiState.ATTACK, brain(guard).state)
+
+        val cloud = AreaEffectComponent(radius = 3f, seconds = 5f, blocksSight = true)
+        scene.addChild(GameObject("Smoke").addComponent(Transform(Vector3f(0f, 0f, 5f))).addComponent(cloud))
+        frames(10)
+        assertFalse(brain(guard).seesTarget, "hidden behind the smoke")
+        assertEquals(AiState.CHASE, brain(guard).state, "goes where it last saw it")
+        requests.clear()
+        frames(60)
+        assertTrue(requests.isEmpty(), "does not shoot through it")
+
+        cloud.age = 5f
+        frames(10)
+        assertTrue(brain(guard).seesTarget)
+    }
+
+    @Test
+    fun Blinded_ItStandsStillAndDoesNotShoot_ThenSeesAgain() {
+        player(Vector3f(0f, 0f, 10f))
+        val guard = ai("Guard", Vector3f(), tuning = AiProfile(reactionTime = 0f, aimError = 0f))
+        frames(30)
+        requests.clear()
+
+        brain(guard).blind(1f)
+        frames(55)
+        assertFalse(brain(guard).seesTarget)
+        assertTrue(requests.isEmpty(), "${requests.size} shots")
+        assertEquals(NavAgentStatus.IDLE, agent(guard).status, "stands still")
+        frames(40)
+        assertTrue(brain(guard).seesTarget)
+        assertTrue(requests.isNotEmpty())
     }
 
     @Test

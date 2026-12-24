@@ -18,6 +18,7 @@ import com.pafoid.skate.editor.systems.FileSystemScanner
 import com.pafoid.skate.editor.systems.FileTypeResolver
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.ui.actions.EditorViews
+import com.pafoid.skate.editor.ui.actions.ImportCacheActions
 import com.pafoid.skate.editor.ui.actions.ProjectFilesControls
 import com.pafoid.skate.editor.ui.windows.assetBrowser.BrowserEmptyState
 import com.pafoid.skate.editor.ui.windows.assetBrowser.EmptySpaceItem
@@ -61,7 +62,7 @@ import java.io.IOException
 class ProjectWindow(
     engine: Engine,
     private val projectManager: ProjectManager,
-    private val reimportBlend: (File) -> Unit = {},
+    private val reimport: (File) -> Unit = {},
 ) : EditorWindow("window.project", true) {
     private val eventSystem = engine.eventSystem
     private val sceneManager = engine.sceneManager
@@ -73,7 +74,6 @@ class ProjectWindow(
     private var treeCache: List<FileSystemItem> = emptyList()
     private var needsRefresh = true
 
-    // Last filesystem operation error — cleared when a successful operation completes
     private var lastOperationError: String? = null
 
     init {
@@ -92,7 +92,6 @@ class ProjectWindow(
         }
     }
 
-    // Cached status bar counts — only recalculate when treeCache changes
     private var statusFileCount = 0
     private var statusFolderCount = 0
     private var statusTotalSize = 0L
@@ -109,7 +108,6 @@ class ProjectWindow(
         files.forEach { logger.logEditor("Wrote ${it.path}") }
     }
 
-    // Expanded state: absolute path -> isExpanded
     private val expandedPaths = mutableSetOf<String>()
 
     private var contextTargetItem: FileSystemItem? = null
@@ -126,13 +124,11 @@ class ProjectWindow(
     internal var treeScrollXLastFrame = 0f to 0f
         private set
 
-    /** Set when an item is right-clicked; the item menu opens after the tree, outside the items' ID scopes. */
     private var openItemMenu = false
 
     override fun imgui() {
         if (!isOpen.get()) return
 
-        // Before begin: a docked tab hidden behind another one has to be brought to the front to draw at all.
         if (reveal.wantsFocus) {
             ImGui.setNextWindowFocus()
             reveal.focusTaken()
@@ -141,7 +137,7 @@ class ProjectWindow(
             if (needsRefresh) {
                 treeCache = fileSystemScanner.scanProject()
                 needsRefresh = false
-                statusTreeVersion++  // Invalidate status cache
+                statusTreeVersion++
             }
 
             header(stringManager, if (projectManager.hasProject()) ({ renderHeaderTools() }) else null)
@@ -156,8 +152,6 @@ class ProjectWindow(
             if (!projectManager.hasProject()) {
                 EmptyState.noProject(stringManager)
             } else {
-                // The tree fills the window above the status bar; its empty space has the create menu. It
-                // scrolls sideways too, so names deep in the folder tree are never cut off at a narrow dock.
                 if (ImGui.beginChild("##project_tree", 0f, -ImGui.getFrameHeightWithSpacing(), false, ImGuiWindowFlags.HorizontalScrollbar)) {
                     renderTree()
                     treeScrollXLastFrame = ImGui.getScrollX() to ImGui.getScrollMaxX()
@@ -197,7 +191,6 @@ class ProjectWindow(
             EmptySpaceItem.REFRESH -> needsRefresh = true
             EmptySpaceItem.SHOW_FOLDER -> openInExplorer(root)
             EmptySpaceItem.COPY_FOLDER_PATH -> copyPathToClipboard(root.absolutePath)
-            // Offered by the Asset Browser only; not in this window's menu
             EmptySpaceItem.NEW_SHADER, EmptySpaceItem.CITY_FROM_OSM, EmptySpaceItem.NEW_ITEM, EmptySpaceItem.NEW_DAMAGE_TYPES -> Unit
         }
     }
@@ -216,7 +209,6 @@ class ProjectWindow(
     }
 
     private fun renderTreeNode(item: FileSystemItem, filter: String) {
-        // Apply filter: show item if it matches or a descendant matches
         if (filter.isNotEmpty() && !matchesFilter(item, filter)) return
 
         pushID(item.path)
@@ -233,7 +225,6 @@ class ProjectWindow(
     private fun renderFolderNode(item: FileSystemItem, filter: String) {
         val isExpanded = expandedPaths.contains(item.path)
 
-        // Auto-expand if filter matches a descendant
         if (filter.isNotEmpty() && item.children.any { matchesFilter(it, filter) }) {
             expandedPaths.add(item.path)
         }
@@ -258,7 +249,6 @@ class ProjectWindow(
             openItemMenu = true
         }
 
-        // Double-click to expand/collapse
         if (isItemClicked() && getIO().mouseClickedCount[0] == 2) {
             if (isExpanded) expandedPaths.remove(item.path)
             else expandedPaths.add(item.path)
@@ -281,7 +271,7 @@ class ProjectWindow(
         val isSelected = reveal.isSelected(item.path)
         val selectableFlags = ImGuiSelectableFlags.SpanAllColumns
 
-        val labelStart = ImGui.getCursorScreenPosX() // the item rect spans the row; the name starts here
+        val labelStart = ImGui.getCursorScreenPosX()
         if (selectable(label, isSelected, selectableFlags)) {
             reveal.select(item.path)
             eventSystem.publish(FileSystemEvent.FileSelected(item.path))
@@ -289,7 +279,6 @@ class ProjectWindow(
         UiProbe.item(null, item.name, value = if (isSelected) "selected" else null)
         if (reveal.isTarget(item.path)) {
             ImGui.setScrollHereY(0.5f)
-            // A deep file's name may start or end out of view: bring its start to the left edge
             val start = labelStart
             val end = start + ImGui.calcTextSize(label).x
             val left = ImGui.getWindowPosX()
@@ -301,12 +290,10 @@ class ProjectWindow(
             openItemMenu = true
         }
 
-        // Double-click action
         if (isItemClicked() && getIO().mouseClickedCount[0] == 2) {
             handleDoubleClick(item)
         }
 
-        // Drag-drop source for internal dragging
         if (beginDragDropSource()) {
             setDragDropPayload("FILE_PATH", item.path)
             text(stringManager.getString("ctx.project.drag_tooltip", item.name))
@@ -324,7 +311,6 @@ class ProjectWindow(
 
     private fun handleDoubleClick(item: FileSystemItem) {
         when (item.type) {
-            // A.skanim clip opens in the Animation Editor; other animation files go to the system.
             FileType.ANIMATION -> {
                 if (opensInAnimationEditor(item.file)) {
                     EditorViews.animationClips.open(item.file.path)
@@ -336,7 +322,6 @@ class ProjectWindow(
                 logger.logEditor("Opening scene: ${item.file.name}")
                 EditorViews.scenes.openFile(item.file)
             }
-            // A prefab opens in its own prefab stage, not in the system's text editor.
             FileType.PREFAB -> {
                 logger.logEditor("Opening prefab: ${item.file.name}")
                 sceneManager.openPrefab(item.file)
@@ -415,15 +400,12 @@ class ProjectWindow(
                         }
                     }
                     else -> {
-                        // File context menu
-                        // Open action for scene files
                         if (target.type == FileType.SCENE) {
                             if (stringManager.tipped(menuItem("${Icons.FOLDER_OPEN} ${stringManager.getString("context.project.open")}"), "context.project.open")) {
                                 handleDoubleClick(target)
                             }
                             separator()
                         }
-                        // Show GUID if asset has one
                         if (target.assetGuid != null) {
                             if (stringManager.tipped(menuItem("${Icons.COPY} ${stringManager.getString("context.project.copy_guid")}"), "context.project.copy_guid")) {
                                 copyPathToClipboard(target.assetGuid)
@@ -441,9 +423,9 @@ class ProjectWindow(
                         if (stringManager.tipped(menuItem("${Icons.EDIT} ${stringManager.getString("context.project.rename")}"), "context.project.rename")) {
                             startRename(target)
                         }
-                        if (target.assetGuid != null) {
+                        if (ImportCacheActions.canReimport(target.file)) {
                             if (stringManager.tipped(menuItem("${Icons.ARROW_ROTATE} ${stringManager.getString("context.project.reimport")}"), "context.project.reimport")) {
-                                reimportAsset(target)
+                                reimport(target.file)
                             }
                             separator()
                         }
@@ -494,10 +476,6 @@ class ProjectWindow(
         )
     }
 
-    /**
-     * *New Code file*: a module, component or system from its template, in [folder] (inside `Code/`) or in `Code/`
-     * itself (created when missing). The name is typed inline, like a new file.
-     */
     private fun newCodeFileMenu(folder: FileSystemItem?) {
         val root = projectManager.getProjectDirectory() ?: return
         if (!stringManager.tipped(ImGui.beginMenu("${Icons.FILE_CODE} ${stringManager.getString("context.project.new_code")}###new_code_file"), "context.project.new_code")) return
@@ -523,17 +501,6 @@ class ProjectWindow(
         needsRefresh = true
     }
 
-    /** Only `.blend` files have a source to import from today (BlenderSync); other assets just log. */
-    private fun reimportAsset(item: FileSystemItem) {
-        val guid = item.assetGuid ?: return
-        if (item.file.extension.equals("blend", ignoreCase = true)) {
-            reimportBlend(item.file)
-        } else {
-            logger.logEditor("Reimport requested for: ${item.name} (GUID: ${guid.take(8)}...): nothing to import it from")
-        }
-        needsRefresh = true
-    }
-
     private fun openInExplorer(file: File) {
         if (Desktop.isDesktopSupported()) {
             try {
@@ -551,15 +518,13 @@ class ProjectWindow(
         logger.logEditor("Copied path to clipboard: $path")
     }
 
-    // ─────────────────────────────────────────────────────────
-    // Inline input handling (create/rename)
-    // ─────────────────────────────────────────────────────────
     private fun handleInlineInput() {
         creatingInPath?.let { path ->
+            val codeLabel = creatingCode?.let { stringManager.getString(it.labelKey) }
             pushID("inline_create")
             text(
                 when {
-                    creatingCode != null -> stringManager.getString("lbl.project.inline_new_code", stringManager.getString(creatingCode!!.labelKey))
+                    codeLabel != null -> stringManager.getString("lbl.project.inline_new_code", codeLabel)
                     creatingIsDir -> stringManager.getString("lbl.project.inline_new_folder")
                     else -> stringManager.getString("lbl.project.inline_new_file")
                 }
@@ -614,7 +579,6 @@ class ProjectWindow(
     }
 
     private fun renderStatusBar() {
-        // Only recalculate when tree changes (avoids O(n) traversals every frame)
         val currentVersion = statusTreeVersion
         if (currentVersion != statusTreeCacheVersion) {
             statusFileCount = countFiles(treeCache)

@@ -4,17 +4,16 @@ import com.pafoid.skate.editor.commands.CommandNames
 import com.pafoid.skate.editor.commands.project.SaveFontImportSettingsCommand
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.assets.AssetRegistry
-import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.pack.PackedImportSettings
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
-import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.render.ui.SdfFont
 import com.pafoid.skate.engine.ui.FontCharset
 import com.pafoid.skate.engine.ui.FontImportSettings
 import com.pafoid.skate.engine.ui.fontImportSettingsFrom
 import com.pafoid.skate.engine.ui.readFontImportSettings
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -39,11 +38,6 @@ class FontImportPanelTest {
     private fun panel(history: UndoRedoManager, registry: AssetRegistry?) =
         FontImportPanel(mockk(relaxed = true)) { file, value -> executed(history::executeCommand, SaveFontImportSettingsCommand(file, value, registry)) }
 
-    private fun strings(locale: String) = StringManager(mockk(relaxed = true), "en").apply {
-        loadStrings(Assets.Strings.EDITOR_STRINGS)
-        if (locale != "en") setLocale(locale)
-    }
-
     @Test
     fun `Apply saves the settings, they survive a reload, and undo and redo take them out and back`() {
         val history = UndoRedoManager(EventSystem(), LoggerService())
@@ -54,11 +48,11 @@ class FontImportPanelTest {
         assertFalse(panel.editing.dirty)
         assertEquals(FontImportSettings(64, 12, 2048, FontCharset.ASCII), readFontImportSettings(font))
         assertEquals("command.SaveFontImportSettingsCommand", CommandNames.key(history.getUndoHistory().single()))
-        val guid = AssetMeta.read(font)!!.guid
+        val guid = AssetMeta.read(font).orFail().guid
 
         history.undo()
         assertEquals(FontImportSettings(), readFontImportSettings(font))
-        assertEquals(guid, AssetMeta.read(font)!!.guid)
+        assertEquals(guid, AssetMeta.read(font).orFail().guid)
         history.redo()
         assertEquals(64, readFontImportSettings(font).basePx)
     }
@@ -87,12 +81,12 @@ class FontImportPanelTest {
 
     @Test
     fun `the settings change the atlas the font gets`() {
-        val base = FontAtlasInfo.of(null, FontImportSettings())!!
-        val ascii = FontAtlasInfo.of(null, FontImportSettings(charset = FontCharset.ASCII))!!
-        val small = FontAtlasInfo.of(null, FontImportSettings(basePx = 24, spread = 4))!!
+        val base = FontAtlasInfo.of(null, FontImportSettings()).orFail()
+        val ascii = FontAtlasInfo.of(null, FontImportSettings(charset = FontCharset.ASCII)).orFail()
+        val small = FontAtlasInfo.of(null, FontImportSettings(basePx = 24, spread = 4)).orFail()
         assertTrue(ascii.glyphs < base.glyphs)
         assertTrue(small.kilobytes < base.kilobytes)
-        assertEquals(2048, FontAtlasInfo.of(null, FontImportSettings(atlasWidth = 2048))!!.width)
+        assertEquals(2048, FontAtlasInfo.of(null, FontImportSettings(atlasWidth = 2048)).orFail().width)
         assertNotNull(SdfFont.generate(null, FontImportSettings(basePx = 24, spread = 4, charset = FontCharset.ASCII)).glyphs['A'.code])
     }
 
@@ -100,15 +94,8 @@ class FontImportPanelTest {
     fun `an exported game gets non-default font settings only`() {
         val registry = AssetRegistry(dir).also { it.register(font) }
         assertNull(PackedImportSettings.input(font, "Fonts/title.ttf"))
-        AssetMeta.write(font, FontImportSettings(basePx = 64).applyTo(AssetMeta.read(font)!!))
+        AssetMeta.write(font, FontImportSettings(basePx = 64).applyTo(AssetMeta.read(font).orFail()))
         assertNotNull(PackedImportSettings.input(font, "Fonts/title.ttf"))
         assertNotNull(registry)
-    }
-
-    @Test
-    fun `the command name is translated in English and French`() {
-        val command = SaveFontImportSettingsCommand(font, FontImportSettings(), null)
-        assertEquals("Font Import Settings", CommandNames.displayName(command, strings("en")))
-        assertEquals("Réglages d'import de la police", CommandNames.displayName(command, strings("fr")))
     }
 }

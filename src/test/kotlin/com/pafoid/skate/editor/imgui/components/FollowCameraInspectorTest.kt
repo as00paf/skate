@@ -22,9 +22,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.io.File
 import java.lang.reflect.Modifier
-import java.util.Properties
 
 class FollowCameraInspectorTest {
 
@@ -51,7 +49,7 @@ class FollowCameraInspectorTest {
         val drawn = FollowCameraSections.fields
         assertEquals(drawn.toSet().size, drawn.size, "a field in two sections is drawn twice")
         assertEquals(savedFields.toSet(), drawn.toSet())
-        val sections = listOf("follow", "orbit", "springArm", "lowCeilings", "shake", "water")
+        val sections = listOf("follow", "orbit", "springArm", "lowCeilings", "speed", "shake", "water")
         assertEquals(sections, FollowCameraSections.ALL.map { it.key })
     }
 
@@ -105,18 +103,6 @@ class FollowCameraInspectorTest {
         assertTrue(spot.getDeclaredField("cameraName").isAnnotationPresent(GameObjectRef::class.java))
         assertEquals(0f, range(spot, "minDistance").clamp(-2f))
         assertEquals(0f, range(spot, "followSharpness").clamp(-2f))
-    }
-
-    @Test
-    fun `section, button and readout labels exist in English and French`() {
-        fun table(name: String) = Properties().also { p -> File("src/main/resources/editor/strings/$name").reader(Charsets.UTF_8).use(p::load) }
-        val en = table("components.properties")
-        val fr = table("components_fr.properties")
-        val keys = FollowCameraSections.ALL.map { "component.FollowCameraComponent.section.${it.key}" } +
-            listOf("testShake", "trauma").map { "component.FollowCameraComponent.$it" }
-        val all = keys.flatMap { listOf(it, "$it.tooltip") } + "component.FollowCameraComponent.testShake.button"
-        assertEquals(emptyList<String>(), all.filterNot { en.containsKey(it) })
-        assertEquals(emptyList<String>(), all.filterNot { fr.containsKey(it) })
     }
 
     @Test

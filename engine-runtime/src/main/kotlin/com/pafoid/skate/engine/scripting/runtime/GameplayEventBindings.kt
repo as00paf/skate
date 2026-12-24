@@ -40,6 +40,7 @@ import com.pafoid.skate.engine.gameplay.quests.QuestObjectiveProgressed
 import com.pafoid.skate.engine.gameplay.quests.QuestStarted
 import com.pafoid.skate.engine.gameplay.stats.StatChanged
 import com.pafoid.skate.engine.gameplay.weapons.AmmoChanged
+import com.pafoid.skate.engine.gameplay.weapons.FlashWentOff
 import com.pafoid.skate.engine.gameplay.weapons.WeaponDryFire
 import com.pafoid.skate.engine.gameplay.weapons.WeaponFired
 import com.pafoid.skate.engine.gameplay.weapons.WeaponHit
@@ -164,6 +165,12 @@ object GameplayEventBindings {
                 "source" to env.entityOrNull(e.source), "weaponId" to e.weaponId,
                 "target" to env.entityOrNull(e.target), "point" to copy(e.point), "normal" to copy(e.normal),
                 "surface" to e.surface,
+            )
+        },
+        bind(FlashWentOff::class) { e, env ->
+            mapOf(
+                "source" to env.entityOrNull(e.source), "point" to copy(e.point), "radius" to e.radius,
+                "seconds" to e.seconds,
             )
         },
         bind(Exploded::class) { e, env ->

@@ -325,6 +325,22 @@ class RuntimeBreakTest {
     }
 
     @Test
+    fun Refracture_AFrozenPiece_BreaksLikeOneAtRest() {
+        val crate = crate()
+        start()
+        destruction.breakNow(crate, Vector3f(0.5f, 5f, 0f))
+        repeat(2) { manager.update(dt) }
+        val piece = pieces().maxBy { it.requireComponent<DestructibleComponent>().integrity }
+        checkNotNull(piece.requireComponent<RigidBody3D>().rawBody).isKinematic = true
+        fractured.clear()
+
+        destruction.breakNow(piece, Vector3f(piece.requireComponent<Transform>().translation))
+        repeat(2) { manager.update(dt) }
+
+        assertEquals(DestructionMode.SHATTER, fractured.single().mode)
+    }
+
+    @Test
     fun FamilyBudget_LaterBreaksTurnToDust() {
         val crate = crate()
         start()

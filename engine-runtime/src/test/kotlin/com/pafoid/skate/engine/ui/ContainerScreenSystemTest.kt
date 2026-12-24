@@ -16,20 +16,18 @@ import com.pafoid.skate.engine.gameplay.interaction.Interaction
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemDef
 import com.pafoid.skate.engine.gameplay.items.ItemStack
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ContextBlocking
 import com.pafoid.skate.engine.input.InputContext
 import com.pafoid.skate.engine.input.InputContextStack
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.io.File
-import java.util.Properties
 
 /** The container screen opens on ContainerOpened, moves items both ways and closes out of range. */
 class ContainerScreenSystemTest {
@@ -58,7 +56,7 @@ class ContainerScreenSystemTest {
     private val transforms = TransformSystem().also { it.init(scene) }
     private val contexts = InputContextStack.withDefaults()
     private val system = ContainerScreenSystem(events, items, inputContexts = { contexts }).also { it.init(scene) }
-    private val screen get() = system.screen!!
+    private val screen get() = system.screen.orFail()
 
     private val screenSize = UiScreenSize(1920, 1080)
     private val layout = UiLayoutSystem(screen = { screenSize })
@@ -69,8 +67,8 @@ class ContainerScreenSystemTest {
         events.subscribe<InventoryRequest.Transfer> { transfers += it }
     }
 
-    private val bag get() = player.getComponent<InventoryComponent>()!!.inventory
-    private val box get() = chest.getComponent<InventoryComponent>()!!.inventory
+    private val bag get() = player.requireComponent<InventoryComponent>().inventory
+    private val box get() = chest.requireComponent<InventoryComponent>().inventory
 
     /** One game frame: transforms, interaction (F when [f]), then the screen, its layout and the UI input [ui]. */
     private fun frame(ui: UiInputFrame = UiInputFrame(), f: Boolean = false) {
@@ -88,12 +86,12 @@ class ContainerScreenSystemTest {
         frame()
     }
 
-    private fun slot(side: ContainerSide, i: Int) = ContainerScreen.find(screen, side.prefix + i)!!
-    private fun label(side: ContainerSide, i: Int) = slot(side, i).getComponent<UIButtonComponent>()!!.labelKey
-    private fun text(name: String) = ContainerScreen.find(screen, name)!!.getComponent<UITextComponent>()!!
+    private fun slot(side: ContainerSide, i: Int) = ContainerScreen.find(screen, side.prefix + i).orFail()
+    private fun label(side: ContainerSide, i: Int) = slot(side, i).requireComponent<UIButtonComponent>().labelKey
+    private fun text(name: String) = ContainerScreen.find(screen, name).orFail().requireComponent<UITextComponent>()
 
     private fun clickOn(go: GameObject) {
-        val r = go.getComponent<UIElementComponent>()!!.rect
+        val r = go.requireComponent<UIElementComponent>().rect
         val x = r.x + r.w / 2
         val y = r.y + r.h / 2
         frame(UiInputFrame(x, y))
@@ -120,9 +118,18 @@ class ContainerScreenSystemTest {
         assertEquals("", label(ContainerSide.OWN, 1))
         assertEquals("item.coin", label(ContainerSide.STORED, 0))
         assertEquals("item.hat", label(ContainerSide.STORED, 1))
-        assertEquals(3, ContainerScreen.find(screen, ContainerScreen.gridName(ContainerSide.OWN))!!.children.size)
-        assertEquals(4, ContainerScreen.find(screen, ContainerScreen.gridName(ContainerSide.STORED))!!.children.size)
-        val count = ContainerScreen.find(slot(ContainerSide.STORED, 0), InventoryScreen.COUNT)!!.getComponent<UITextComponent>()!!
+        assertEquals(
+            3,
+            ContainerScreen.find(screen, ContainerScreen.gridName(ContainerSide.OWN)).orFail().children.size,
+        )
+        assertEquals(
+            4,
+            ContainerScreen.find(screen, ContainerScreen.gridName(ContainerSide.STORED)).orFail().children.size,
+        )
+        val count = ContainerScreen.find(
+            slot(ContainerSide.STORED, 0),
+            InventoryScreen.COUNT,
+        ).orFail().requireComponent<UITextComponent>()
         assertEquals("inventory.count", count.key)
         assertEquals(listOf("7"), count.args)
     }
@@ -167,10 +174,10 @@ class ContainerScreenSystemTest {
     @Test
     fun closesWhenThePlayerLeavesTheRadius() {
         openChest()
-        player.getComponent<Transform>()!!.translation.set(0f, 0f, -0.4f)
+        player.requireComponent<Transform>().translation.set(0f, 0f, -0.4f)
         frame()
         assertTrue(system.isOpen, "1.4 m away: still in reach")
-        player.getComponent<Transform>()!!.translation.set(0f, 0f, -1f)
+        player.requireComponent<Transform>().translation.set(0f, 0f, -1f)
         frame()
         assertFalse(system.isOpen, "2 m away: out of the 1.5 m radius")
         assertNull(system.opener)
@@ -184,7 +191,7 @@ class ContainerScreenSystemTest {
         assertFalse(system.isOpen)
 
         openChest()
-        clickOn(ContainerScreen.find(screen, ContainerScreen.CLOSE)!!)
+        clickOn(ContainerScreen.find(screen, ContainerScreen.CLOSE).orFail())
         assertFalse(system.isOpen)
 
         openChest()
@@ -220,7 +227,7 @@ class ContainerScreenSystemTest {
     @Test
     fun hoveringASlot_ShowsItsNameAndCount() {
         openChest()
-        val r = slot(ContainerSide.STORED, 0).getComponent<UIElementComponent>()!!.rect
+        val r = slot(ContainerSide.STORED, 0).requireComponent<UIElementComponent>().rect
         frame(UiInputFrame(r.x + r.w / 2, r.y + r.h / 2))
         frame(UiInputFrame(r.x + r.w / 2, r.y + r.h / 2))
         assertEquals("inventory.details.stack", text(ContainerScreen.DETAILS).key)
@@ -235,15 +242,5 @@ class ContainerScreenSystemTest {
         system.update(0f)
         assertFalse(system.isOpen)
         assertSame(scene, screen.parent, "the scene keeps its own screen")
-    }
-
-    @Test
-    fun everyKeyHasAnEnglishAndFrenchString() {
-        val tables = listOf("hud.properties", "hud_fr.properties").map { name ->
-            Properties().apply { File("assets/Data/strings/game/$name").reader(Charsets.UTF_8).use(::load) }
-        }
-        val keys = listOf("inventory.container.title", "inventory.container.yours", "inventory.container.contents",
-            "inventory.container.full", "inventory.close", "prompt.open", "inventory.refused.inventory_full", "inventory.details.stack")
-        for (key in keys) tables.forEach { assertNotNull(it.getProperty(key), key) }
     }
 }

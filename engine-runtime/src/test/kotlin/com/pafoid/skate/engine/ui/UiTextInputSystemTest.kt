@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.InputReader
+import com.pafoid.skate.engine.requireComponent
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -38,7 +39,7 @@ class UiTextInputSystemTest {
         addComponent(UIButtonComponent())
     }.also { canvas.addChild(it) }
 
-    private val field get() = nameInput.getComponent<UITextInputComponent>()!!
+    private val field get() = nameInput.requireComponent<UITextInputComponent>()
 
     private fun frame(f: UiInputFrame = UiInputFrame()) {
         layout.layoutCanvas(canvas, screen)
@@ -55,7 +56,7 @@ class UiTextInputSystemTest {
         frame(UiInputFrame(x, y, pointerReleased = true))
     }
 
-    private fun panel() = UiOnScreenKeyboard.panelRect(canvas.getComponent<UICanvasComponent>()!!.rootRect)
+    private fun panel() = UiOnScreenKeyboard.panelRect(canvas.requireComponent<UICanvasComponent>().rootRect)
 
     @Test
     fun TypedTextAndBackspace_GoToTheFocusedField_EnterSubmits() {
@@ -71,6 +72,35 @@ class UiTextInputSystemTest {
         assertEquals(listOf(nameInput to "Bob"), submits)
         assertEquals(listOf("Bob"), submitted)
         assertFalse(field.keyboardOpen, "Enter on a keyboard does not open the on-screen keyboard")
+    }
+
+    @Test
+    fun Typing_LastsWhileAFieldHasTheFocus_AndAClickOnNothingEndsIt() {
+        frame()
+        assertFalse(input.typing)
+        focusField()
+        assertTrue(input.typing)
+        click(900f, 900f)
+        assertFalse(input.typing)
+        assertEquals(null, input.focusedId)
+
+        click(200f, 120f)
+        assertTrue(input.typing)
+        click(200f, 340f)
+        assertFalse(input.typing, "another widget has the focus")
+
+        focusField()
+        input.reset(listOf(canvas))
+        assertFalse(input.typing)
+    }
+
+    @Test
+    fun Typing_InAModalDialog_SurvivesAClickOnNothing() {
+        canvas.getComponent<UICanvasComponent>()?.modal = true
+        frame()
+        assertTrue(input.typing, "a modal dialog focuses its first widget")
+        click(900f, 900f)
+        assertTrue(input.typing)
     }
 
     @Test
@@ -138,7 +168,7 @@ class UiTextInputSystemTest {
         click(300f, 132f)
         assertFalse(field.keyboardOpen, "the first click only focuses")
         assertTrue(field.typing, "the caret shows after a click")
-        val outline = nameInput.getComponent<UIElementComponent>()!!.focused
+        val outline = nameInput.requireComponent<UIElementComponent>().focused
         assertFalse(outline, "the focus outline stays hidden after mouse use")
         click(300f, 132f)
         assertTrue(field.keyboardOpen)
@@ -167,16 +197,16 @@ class UiTextInputSystemTest {
     fun TheKeyboardCloses_WhenTheFocusMovesAway_OrTheFieldHides() {
         focusField()
         frame(UiInputFrame(confirm = true).withText(gamepad = true))
-        okButton.getComponent<UIElementComponent>()!!.requestFocus()
+        okButton.requireComponent<UIElementComponent>().requestFocus()
         frame()
         assertFalse(field.keyboardOpen)
         assertEquals(okButton.uId, input.focusedId)
 
-        nameInput.getComponent<UIElementComponent>()!!.requestFocus()
+        nameInput.requireComponent<UIElementComponent>().requestFocus()
         frame()
         frame(UiInputFrame(confirm = true).withText(gamepad = true))
         assertTrue(field.keyboardOpen)
-        nameInput.getComponent<UIElementComponent>()!!.visible = false
+        nameInput.requireComponent<UIElementComponent>().visible = false
         frame()
         assertFalse(field.keyboardOpen)
     }

@@ -40,11 +40,6 @@ class ProjectManagerImportCacheSweepTest {
     }
 
     @Test
-    fun DefaultBudget_Is2GiB() {
-        assertEquals(2L * 1024 * 1024 * 1024, projects.importCacheMaxBytes)
-    }
-
-    @Test
     fun OpenProjectFile_OverTheBudget_TrimsTheImportCacheTo80Percent() {
         assertTrue(projects.createProject("Big", dir).isSuccess)
         projects.closeProject()
@@ -54,7 +49,7 @@ class ProjectManagerImportCacheSweepTest {
         cache.flush()
         assertEquals(500, cache.sizeOnDisk)
 
-        projects.importCacheMaxBytes = 400
+        projects.importCacheBudget = { 400 }
         assertTrue(projects.openProjectFile(File(projectDir, "Big.skateproject")))
 
         val sweep = checkNotNull(projects.importCacheSweep) { "the open started no sweep" }

@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.assetstore
 
 import com.pafoid.skate.editor.assetstore.providers.polyhaven.PolyHavenProvider
 import com.pafoid.skate.engine.render.material.MaterialSchema
+import com.pafoid.skate.testing.orFail
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -92,7 +93,7 @@ class PolyHavenProviderTest {
         val staged = listOf("rock_wall_08_diff_1k.jpg", "rock_wall_08_nor_gl_1k.jpg", "rock_wall_08_arm_1k.jpg")
         val plan = provider.importPlan(details, details.variants.first(), staged)
         assertEquals(staged, plan.entries.map { it.targetPath })
-        val tex = plan.material!!.textures
+        val tex = plan.material.orFail().textures
         assertEquals("rock_wall_08_diff_1k.jpg", tex[MaterialSchema.Companion.Tex.BASE_COLOR])
         assertEquals("rock_wall_08_nor_gl_1k.jpg", tex[MaterialSchema.Companion.Tex.NORMAL])
         assertEquals("rock_wall_08_arm_1k.jpg", tex[MaterialSchema.Companion.Tex.METALLIC_ROUGHNESS])
@@ -114,6 +115,8 @@ class PolyHavenProviderTest {
     }
 
     private fun downloads(slug: String): Long =
-        Json.parseToJsonElement(PolyHavenFixtures::class.java.getResource("/assetstore/polyhaven/assets_models.json")!!.readText())
+        Json.parseToJsonElement(
+            PolyHavenFixtures::class.java.getResource("/assetstore/polyhaven/assets_models.json").orFail().readText(),
+        )
             .jsonObject.getValue(slug).jsonObject.getValue("download_count").jsonPrimitive.long
 }

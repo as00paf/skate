@@ -17,10 +17,6 @@ import imgui.flag.ImGuiCond
 import imgui.flag.ImGuiStyleVar
 import imgui.flag.ImGuiWindowFlags
 
-/**
- * The bottom status bar: FPS, memory and the latest toast on the left; the scene name and, as the last item, the Git
- * branch button on the right.
- */
 class EditorStatusBar(
     engine: Engine,
     private val branchButton: BranchStatusButton? = null,
@@ -92,15 +88,14 @@ class EditorStatusBar(
             codeStatus?.let { codeStatus(it) }
             consoleErrors()
 
-            // Latest notice, e.g. where a screenshot was saved.
             EditorToast.current()?.let { notice ->
                 ImGui.sameLine()
                 ImGui.textDisabled(" | ")
                 ImGui.sameLine()
                 if (EditorToast.isError) {
-                    ImGui.textColored(1f, 0.4f, 0.4f, 1f, notice)
+                    MImGui.coloredText(notice, 1f, 0.4f, 0.4f)
                 } else {
-                    ImGui.textColored(0.55f, 0.85f, 0.55f, 1f, notice)
+                    MImGui.coloredText(notice, 0.55f, 0.85f, 0.55f)
                 }
             }
 
@@ -124,7 +119,6 @@ class EditorStatusBar(
         vcsModals?.render()
     }
 
-    /** The log's error count while the Console is behind another tab or closed; a click shows it. */
     private fun consoleErrors() {
         if (ToolWindowStates.inFront(CONSOLE_WINDOW)) return
         val errors = ConsoleCounts.errors(logger.logs)
@@ -141,7 +135,6 @@ class EditorStatusBar(
         }
     }
 
-    /** `Code/` compile state; the error count opens the console's Code tab. */
     private fun codeStatus(status: CodeStatusText) {
         ImGui.sameLine()
         ImGui.textDisabled(" | ")
@@ -165,9 +158,6 @@ class EditorStatusBar(
         }
     }
 
-    /**
-     * "<window> maximized" and a Restore button, always reachable even when the window's own header has scrolled away.
-     */
     private fun maximizedStatus() {
         val window = MaximizeSession.model?.window ?: return
         ImGui.sameLine()

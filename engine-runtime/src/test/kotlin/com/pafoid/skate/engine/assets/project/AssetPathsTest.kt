@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.assets.defaults.EngineDefaultResolver
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.meta.AssetId
 import com.pafoid.skate.engine.assets.meta.AssetMeta
+import com.pafoid.skate.engine.assets.pack.PackedGuids
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.LoggerService
@@ -29,6 +30,9 @@ import com.pafoid.skate.engine.render.material.MaterialSchema
 import com.pafoid.skate.engine.utils.AssetsPacker
 import com.pafoid.skate.engine.utils.AssetsResolver
 import com.pafoid.skate.engine.utils.Atlas
+import com.pafoid.skate.testing.orFail
+import io.mockk.every
+import io.mockk.mockk
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
@@ -82,12 +86,12 @@ class AssetPathsTest {
                "skyTexture":{"filePath":"C:/p/sky.png","width":2}}"""
         )
         val out = AssetPaths.rewrite(json) { it.removePrefix("C:/p/") }.jsonObject
-        assertEquals("C:/p/x.png", out["name"]!!.jsonPrimitive.content, "not a path key")
-        val c = out["children"]!!.jsonArray[0].jsonObject["components"]!!.jsonArray[0].jsonObject
-        assertEquals("m.obj", c["path"]!!.jsonPrimitive.content)
-        assertEquals(listOf("a.ogg", "b.ogg"), c["clips"]!!.jsonArray.map { it.jsonPrimitive.content })
-        assertEquals("sky.png", out["skyTexture"]!!.jsonObject["filePath"]!!.jsonPrimitive.content)
-        assertEquals(2, out["skyTexture"]!!.jsonObject["width"]!!.jsonPrimitive.content.toInt())
+        assertEquals("C:/p/x.png", out["name"].orFail().jsonPrimitive.content, "not a path key")
+        val c = out["children"].orFail().jsonArray[0].jsonObject["components"].orFail().jsonArray[0].jsonObject
+        assertEquals("m.obj", c["path"].orFail().jsonPrimitive.content)
+        assertEquals(listOf("a.ogg", "b.ogg"), c["clips"].orFail().jsonArray.map { it.jsonPrimitive.content })
+        assertEquals("sky.png", out["skyTexture"].orFail().jsonObject["filePath"].orFail().jsonPrimitive.content)
+        assertEquals(2, out["skyTexture"].orFail().jsonObject["width"].orFail().jsonPrimitive.content.toInt())
     }
 
     @Test
@@ -152,7 +156,7 @@ class AssetPathsTest {
         val loaded = Serializer(paths).decodeFile<Scene>(FileKind.SCENE, File(after, "Scenes/Main.scene").readText())
         val inAfter = { path: String? ->
             assertNotNull(path)
-            val file = File(path!!)
+            val file = File(path.orFail())
             assertTrue(file.isAbsolute && file.isFile && file.startsWith(after.absoluteFile), "$path is not a file in the moved project")
         }
         val board = loaded.children.single()
@@ -170,8 +174,8 @@ class AssetPathsTest {
 
         assertNull(render.resolveMaterialAsset(paths::readText) { Texture(filePath = paths.absolute(it)) })
         inAfter(render.material?.baseColorTexture?.filePath)
-        assertEquals(0.4f, render.material!!.baseColor.y, 1e-6f)
-        assertEquals("controller", paths.readText(animator.controllerPath!!))
+        assertEquals(0.4f, render.material.orFail().baseColor.y, 1e-6f)
+        assertEquals("controller", paths.readText(animator.controllerPath.orFail()))
     }
 
     @Test
@@ -232,6 +236,29 @@ class AssetPathsTest {
         assertTrue(file.readText().contains("\"${guid.value}\""), "the stale path is saved as the GUID it came from")
         val reopened = Serializer(paths).decodeFile<Scene>(FileKind.SCENE, file.readText())
         assertEquals(renamed.absoluteFile.normalize().path, reopened.modelPath(), "found at its new path")
+    }
+
+    @Test
+    fun SavedScene_MissingModel_NeverGetsTheGuidOfAFileAnotherProjectOrGameLoaded() {
+        val relative = "Assets/Models/${dir.name}.glb"
+        val gameGuid = AssetId.generate()
+        val table = mapOf(gameGuid.value to relative)
+        val pack = mockk<AssetsResolver> {
+            every { initialized } returns true
+            every { find(any()) } returns null
+            every { find(PackedGuids.PACK_PATH) } returns mockk()
+            every { resolveBytes(PackedGuids.PACK_PATH) } returns PackedGuids.encode(table)
+        }
+        val game = AssetPaths().apply { this.pack = pack }
+        assertEquals(relative, game.resolveReference(gameGuid.value))
+
+        val paths = AssetPaths().apply { projectRoot = File(dir, "Game").also { it.mkdirs() } }
+        val saved = Serializer(paths).encodeFile(FileKind.SCENE, boardScene(File(paths.projectRoot, relative)))
+        val reopened = Serializer(paths).decodeFile<Scene>(FileKind.SCENE, saved)
+
+        assertEquals(relative, reopened.modelPath())
+        val again = Serializer(paths).encodeFile(FileKind.SCENE, reopened)
+        assertEquals(Json.parseToJsonElement(saved), Json.parseToJsonElement(again))
     }
 
     @Test

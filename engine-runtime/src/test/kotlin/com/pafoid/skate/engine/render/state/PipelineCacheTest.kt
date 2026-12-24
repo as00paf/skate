@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.render.rhi.CullMode
 import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
 import com.pafoid.skate.engine.render.rhi.ShaderDesc
 import com.pafoid.skate.engine.render.rhi.Topology
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotSame
@@ -26,7 +27,7 @@ class PipelineCacheTest {
         val b = shader("b")
         val l1 = device.createVertexLayout(VertexLayouts.BATCH_2D)
         val l2 = device.createVertexLayout(VertexLayouts.DEBUG)
-        val p = cache.get(a, l1)!!
+        val p = cache.get(a, l1).orFail()
         assertSame(p, cache.get(a, l1))
         assertNotSame(p, cache.get(a, l2))
         assertNotSame(p, cache.get(b, l1))
@@ -39,9 +40,9 @@ class PipelineCacheTest {
     fun HotReload_RebuildsTheShadersPipelines() {
         val a = shader("a")
         val layout = device.createVertexLayout(VertexLayouts.BATCH_2D)
-        val before = cache.get(a, layout)!!
+        val before = cache.get(a, layout).orFail()
         a.replaceWith(shader("a2"))
-        val after = cache.get(a, layout)!!
+        val after = cache.get(a, layout).orFail()
         assertNotSame(before, after)
         assertTrue((before as FakeRhiDevice.Pipeline).closed)
         assertSame(a.rhi, after.desc.shader)
@@ -60,7 +61,6 @@ class PipelineCacheTest {
 
     @Test
     fun States_MatchWhatEachDrawUsedToInherit() {
-        // Every blended draw keeps the target alpha opaque
         for (s in listOf(PipelineStates.MESH_BLENDED, PipelineStates.PARTICLES, PipelineStates.UI)) {
             assertEquals(BlendState.ALPHA_KEEP_TARGET_OPAQUE, s.blend)
         }

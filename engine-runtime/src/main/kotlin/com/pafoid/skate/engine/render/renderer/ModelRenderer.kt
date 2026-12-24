@@ -65,6 +65,7 @@ class ModelRenderer(
 
     /**
      * [simple] draws without PBR (picking); [mask] is [simple] with the selection mask state (no depth test, additive).
+     * Binds the skin before any draw call. Picking and the selection mask keep the part's own material (its cut-out).
      */
     fun render(
         transform: Transform,
@@ -84,7 +85,6 @@ class ModelRenderer(
 
         val hasSkin = skeletonComponent != null
         shader.uploadBoolean(Uniforms.HAS_SKIN, hasSkin)
-        // Must precede the draw calls below
         if (skeletonComponent != null) SkinningUbo.bind(shader, skeletonComponent)
 
         if (renderComponent.renderMode == RenderMode.MESH || renderComponent.renderMode == RenderMode.BOTH) {
@@ -95,7 +95,6 @@ class ModelRenderer(
                 when {
                     mask -> renderMeshPartSimple(part, shader, maskPipeline)
                     simple -> renderMeshPartSimple(part, shader)
-                    // Picking and the selection mask keep the part's own material (its cut-out)
                     else -> renderMeshPart(part, shader, PartOverrides.materialOf(renderComponent, part))
                 }
             }
@@ -118,7 +117,8 @@ class ModelRenderer(
         val input = part.input ?: return
         materialBinder.bind(material, sinkFor(shader))
         bindSurfaceTint(shader, material)
-        draw(part, input, shader, blended = material.alphaMode == AlphaMode.BLEND, doubleSided = material.doubleSided)
+        val unculled = material.doubleSided && !part.backFaces
+        draw(part, input, shader, blended = material.alphaMode == AlphaMode.BLEND, doubleSided = unculled)
     }
 
     /**
@@ -180,7 +180,6 @@ class ModelRenderer(
         }
         val blended = !simple && material.alphaMode == AlphaMode.BLEND
         val index = (if (blended) 2 else 0) + (if (material.doubleSided) 1 else 0)
-        // Shadow casters use the shadow state (slope offset, depth clamp, both faces)
         val pipeline = (if (shadow) shadowPipelines else pipelines[index]).get(shader, input.layout) ?: return false
         val cmd = device().commandList()
         cmd.setPipeline(pipeline)

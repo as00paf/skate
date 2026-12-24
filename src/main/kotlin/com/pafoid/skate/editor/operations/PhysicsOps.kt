@@ -204,7 +204,7 @@ object PhysicsOps {
         bounds: ChassisBounds,
         mass: Float?,
     ): Command? {
-        val after = VehiclePresets.create(preset, bounds.min, bounds.max)
+        val after = VehiclePresets.create(preset, bounds.min, bounds.max).also { it.surfaceGrip = vehicle.surfaceGrip }
         val changes = vehicleFields
             .associateWith { Change(ComponentValues.capture(vehicle, it), ComponentValues.capture(after, it)) }
             .filterValues { it.before != it.after }

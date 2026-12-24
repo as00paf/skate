@@ -172,6 +172,7 @@ class EditorSettingsManager(
             blenderPath = next.blenderPath?.trim()?.ifBlank { null },
             defaultProjectsPath = next.defaultProjectsPath?.trim()?.ifBlank { null },
             vcs = next.vcs.sanitized(),
+            importCacheMaxGb = EditorSettings.clampImportCacheGb(next.importCacheMaxGb),
         )
         saveSettings()
     }
@@ -194,3 +195,9 @@ class EditorSettingsManager(
         saveSettings()
     }
 }
+
+fun savedEditorSettings(
+    serializer: Serializer,
+    file: File = File(EditorPaths.userDataDir(), EditorPaths.SETTINGS_FILE),
+): EditorSettings =
+    runCatching { serializer.decode<EditorSettings>(file.readText()) }.getOrDefault(EditorSettings())

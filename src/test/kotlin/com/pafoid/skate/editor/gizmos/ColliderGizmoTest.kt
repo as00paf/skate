@@ -99,7 +99,6 @@ class ColliderGizmoTest {
         camera.transform.translation.set(3f, 0f, 10f)
         frame(Vector3f(0f, 5f, 0f), mouseDown = false)
 
-        // A corner of the box: centre x 2, half extent 0.5 scaled 2x -> x 3
         val ends = mutableListOf<Vector3f>()
         verify { debug.addLine3D(capture(ends), capture(ends), ColliderGizmo.WIRE, any()) }
         assertTrue(ends.any { it.distance(Vector3f(3f, 0.5f, 0.5f)) < 1e-4f }, "corner (3, 0.5, 0.5) among $ends")
@@ -110,7 +109,6 @@ class ColliderGizmoTest {
     fun FaceHandleDrag_ResizesThatSide_OneUndoStep_AndTheObjectStaysPut() {
         camera.transform.translation.set(3f, 0f, 10f)
 
-        // The +X face handle sits at world x 3; drag it 1 m outward (0.5 object units at scale 2)
         dragFrom(Vector3f(3f, 0f, 0f), Vector3f(4f, 0f, 0f))
 
         assertEquals(0.75f, box.halfExtents.x, 1e-3f)
@@ -130,7 +128,6 @@ class ColliderGizmoTest {
     fun CentreHandleDrag_MovesTheOffsetInTheViewPlane() {
         camera.transform.translation.set(2f, 5f, 10f)
 
-        // Pointer from the box centre to 0.5 m along X (in the view plane): 0.25 object units at scale 2
         dragFrom(Vector3f(2f, 0f, 0f), Vector3f(2.5f, 0f, 0f))
 
         assertEquals(0.25f, box.offset.x, 1e-3f)

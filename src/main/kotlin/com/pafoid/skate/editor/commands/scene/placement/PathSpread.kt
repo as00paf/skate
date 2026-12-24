@@ -2,16 +2,10 @@ package com.pafoid.skate.editor.commands.scene.placement
 
 import org.joml.Vector3f
 
-/** A point on a path and the path's direction there (unit length; zero on a path of one repeated point). */
 data class PathPoint(val position: Vector3f, val direction: Vector3f)
 
-/** Spreads objects along a polyline at equal distances. */
 object PathSpread {
 
-    /**
-     * [count] points along the polyline through [points], equally spaced by length: the first at its start, the last
-     * at its end (a single point goes to the start). Empty when [points] has fewer than 2 points or [count] < 1.
-     */
     fun positions(points: List<Vector3f>, count: Int): List<PathPoint> {
         if (points.size < 2 || count < 1) return emptyList()
         val lengths = points.zipWithNext { a, b -> a.distance(b) }

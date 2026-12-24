@@ -7,7 +7,8 @@ import com.pafoid.skate.engine.ecs.components.OceanComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.ecs.components.WaterPreset
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -28,7 +29,6 @@ class WaterQueriesTest {
 
     @Test
     fun sample_ReportsSurfaceFlowDensityAndFloor_InsideTheYawedRectangle() {
-        // Turned 90°: the 10 m side runs along world Z, local +X flow becomes world −Z
         val pool = water(Vector3f(5f, 1f, 0f), yawDeg = 90f) { flowVelocity.set(2f, 0f); density = 1025f; linearDrag = 0.7f }
         queries.refresh(listOf(pool), null)
 
@@ -69,7 +69,6 @@ class WaterQueriesTest {
     fun submersion_GivesFeetCentreAndHeadDepths() {
         queries.refresh(listOf(water(Vector3f())), null)
         val out = Submersion()
-        // Capsule radius 0.3, height 1.2: 1.8 m tall, centre 0.5 m under
         assertTrue(queries.submersion(Vector3f(0f, -0.5f, 0f), 0.3f, 1.2f, 0f, out))
         assertEquals(1.4f, out.feetDepth, 1e-5f)
         assertEquals(0.5f, out.centerDepth, 1e-5f)
@@ -81,14 +80,14 @@ class WaterQueriesTest {
     @Test
     fun disabledWater_IsIgnored() {
         val pool = water(Vector3f())
-        pool.getComponent<WaterComponent>()!!.enabled = false
+        pool.requireComponent<WaterComponent>().enabled = false
         queries.refresh(listOf(pool), null)
         assertTrue(queries.volumes.isEmpty())
     }
     /** Sea west of x = 4 (floor 10 m down), land (5 m up) east of it. */
     private fun oceanScene(): Pair<GameObject, GameObject> {
         val ocean = GameObject("Ocean").apply { addComponent(OceanComponent(seaLevel = 1f, waves = mutableListOf())) }
-        ocean.getComponent<OceanComponent>()!!.runtime.useMask(
+        ocean.requireComponent<OceanComponent>().runtime.useMask(
             OceanMask.build(-40f, -40f, 8f, 11, 1f) { i, _ -> if (i >= 6) 6f else -9f },
         )
         return GameObject("Root").apply { addChild(ocean) } to ocean
@@ -123,7 +122,7 @@ class WaterQueriesTest {
         assertSame(pool, out.source, "the bounded water alone counts in its rectangle")
         assertNull(queries.volumeAt(-24f, 0f, 0f), "at sea level, above the pool: no water")
 
-        pool.getComponent<WaterComponent>()!!.cutsOcean = false
+        pool.requireComponent<WaterComponent>().cutsOcean = false
         queries.refresh(listOf(pool), null, root)
         assertSame(root.children.single { it.name == "Ocean" }, queries.volumeAt(-24f, 0f, 0f)?.source, "not cut: the ocean is there")
     }
@@ -137,7 +136,7 @@ class WaterQueriesTest {
         assertTrue(queries.sample(500f, -300f, 0f, out))
         assertEquals(-2f, out.surfaceY, 1e-5f)
 
-        ocean.getComponent<OceanComponent>()!!.enabled = false
+        ocean.requireComponent<OceanComponent>().enabled = false
         queries.refresh(emptyList(), null, root)
         assertTrue(queries.volumes.isEmpty())
         assertNull(queries.ocean)
@@ -159,7 +158,7 @@ class WaterQueriesTest {
         root.addChild(next)
         repeat(50) { queries.refresh(emptyList(), null, root) }
         assertSame(next, queries.ocean?.source, "added")
-        assertEquals(3f, queries.ocean!!.seaLevel, 1e-5f)
+        assertEquals(3f, queries.ocean.orFail().seaLevel, 1e-5f)
         assertEquals(3, queries.sceneLookup.walks)
     }
 }

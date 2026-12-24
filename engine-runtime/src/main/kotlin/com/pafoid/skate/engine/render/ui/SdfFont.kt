@@ -76,6 +76,7 @@ object SdfGenerator {
         return Layout(glyphs, atlasWidth, penY + cellH, lineHeight, ascent)
     }
 
+    /** Fields are computed per cell so neighbouring glyphs never bleed into each other. */
     fun generate(face: FontFace, chars: IntArray, spread: Int = 8, atlasWidth: Int = 1024): SdfFontData {
         val layout = layout(face, chars, spread, atlasWidth)
         val glyphs = layout.glyphs
@@ -87,7 +88,6 @@ object SdfGenerator {
             PlacedGlyph(code, (glyph.x + spread).toFloat(), (glyph.y + spread + ascent).toFloat())
         })
 
-        // Fields are computed per cell so neighbouring glyphs never bleed into each other.
         val distances = ByteArray(atlasWidth * atlasHeight)
         for (glyph in glyphs.values) {
             val cell = ByteArray(glyph.w * glyph.h)
@@ -147,7 +147,6 @@ class SdfFont(val texture: Texture, private val data: SdfFontData) : UiFont {
             for (d in data.distances) buffer.put(-1).put(-1).put(-1).put(d)
             buffer.flip()
             val texture = Texture(data.width, data.height, 1, 4, false, null)
-            // Clamped so glyphs on the atlas border never sample the opposite side
             val rhi = RhiContext.require().createTexture(TextureDesc(
                 TextureType.TEXTURE_2D, PixelFormat.RGBA8, data.width, data.height,
                 sampler = SamplerDesc(minFilter = Filter.LINEAR, magFilter = Filter.LINEAR, wrap = Wrap.CLAMP_TO_EDGE),

@@ -15,13 +15,10 @@ internal object VehicleSetup {
 
     private val untouched = VehicleComponent()
 
-    /** True when [vehicle] has no wheels or is still the component as added: the inspector leads with the card. */
     fun needsSetup(vehicle: VehicleComponent): Boolean = vehicle.wheels.isEmpty() || vehicle == untouched
 
-    /** True when the vehicle's entity has a collider with a size, so presets and fitting follow the chassis. */
     fun hasChassis(vehicle: VehicleComponent): Boolean = vehicle.gameObject?.let(PhysicsOps::colliderBounds) != null
 
-    /** "4 wheels: 2 steer, 2 drive" for the summary line. */
     fun summary(strings: StringManager, vehicle: VehicleComponent): String = strings.getString(
         "vehicle.setup.summary",
         vehicle.wheels.size,
@@ -50,7 +47,6 @@ internal object VehicleSetup {
         ImGui.spacing()
     }
 
-    /** One button per preset, through the shared card row (side by side while they fit, else wrapped). */
     private fun presetChoices(vehicle: VehicleComponent) = VehiclePreset.entries.map { preset ->
         SetupCard.Choice(presetKey(preset)) { applyPreset(vehicle, preset) }
     }

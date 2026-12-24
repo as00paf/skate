@@ -90,8 +90,7 @@ with the character's own move.
 
 Code: `engine/gameplay/skate/input/ControlSchemes.kt` (bindings per scheme), `SkateTrickInput.kt` (gestures, ollie release, half-stick
 manual), `SkateIntent.kt`, `FlickRecognizer.kt`.
-Tests: `MainSceneControlSchemesTest` (every action of every scheme on both devices, on MainScene through the real input
-path), `ControlSchemesTest` (the bindings of each scheme), `SkateTricksTest`.
+Tests: `ControlSchemesTest` (the bindings of each scheme), `SkateTricksTest`.
 
 ## On-foot tuning note (GPL-103)
 

@@ -10,7 +10,6 @@ import java.io.File
 
 class TextureImportPanel(
     strings: StringManager,
-    /** Writes the settings (the editor runs the import settings operation); true when they were saved. */
     save: (File, TextureImportSettings) -> Boolean,
 ) : ImportSettingsPanel<TextureImportSettings>(
     strings, Icons.FILE_IMAGE, "btn.texture_import", TextureImportSettings(), { TextureImportSettings.read(it) }, save,

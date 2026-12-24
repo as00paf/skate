@@ -27,7 +27,6 @@ object EmptyState {
         val labels = actions.map { a -> strings.label(a.labelKey, a.icon?.let { "$it " } ?: "") }
         val widths = labels.map { ImGui.calcTextSize(it.substringBefore("###")).x + ImGui.getStyle().framePaddingX * 2 }
         val total = widths.sum() + spacing * (actions.size - 1)
-        // Side by side and centred when they fit, else one under the other, each no wider than the window.
         val oneLine = total <= ImGui.getContentRegionAvailX()
         if (oneLine) ImGui.setCursorPosX(ImGui.getCursorPosX() + ((ImGui.getContentRegionAvailX() - total) / 2f).coerceAtLeast(0f))
         actions.forEachIndexed { i, action ->

@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.render.rhi.PixelFormat
 import com.pafoid.skate.engine.render.rhi.TextureType
 import com.pafoid.skate.engine.render.rhi.Wrap
 import com.pafoid.skate.engine.utils.EntityIdEncoder
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -70,11 +71,11 @@ class RenderTargetsTest {
         assertEquals(listOf(PixelFormat.RGBA8), picking.target.desc.colors)
     }
 
+    /** Ids from 2048 up were lost in a half-float target; 256 and up need the second byte. */
     @Test
     fun PickingTexture_Decode_SplitsTheEncodedIdAcrossRgbBytes_AndAClearedTexelIsNothing() {
         assertEquals(EntityIdEncoder.decode(EntityIdEncoder.NO_ENTITY), PickingTexture.decode(0, 0, 0))
         assertEquals(0, PickingTexture.decode(1, 0, 0))
-        // 2048 and up were lost in a half-float target, 256 and up need the second byte
         for (id in listOf(1, 254, 255, 256, 2047, 2048, 65_535, 65_536, 1_234_567, (1 shl 24) - 2)) {
             val encoded = EntityIdEncoder.encode(id).toInt()
             val decoded = PickingTexture.decode(encoded.toByte(), (encoded shr 8).toByte(), (encoded shr 16).toByte())
@@ -95,13 +96,13 @@ class RenderTargetsTest {
         assertTrue(first.desc.layered)
         assertTrue(first.desc.colors.isEmpty())
         assertEquals(CompareFunc.LESS_EQUAL, first.desc.depthSampler.compare)
-        assertEquals(TextureType.TEXTURE_2D_ARRAY, first.depthTexture()!!.desc.type)
+        assertEquals(TextureType.TEXTURE_2D_ARRAY, first.depthTexture().orFail().desc.type)
 
         assertFalse(map.ensure(8192, 400))
         assertTrue(map.ensure(1024, 1))
         assertTrue(first.closed)
         val second = device.targets.last()
-        assertEquals(TextureType.TEXTURE_2D_ARRAY, second.depthTexture()!!.desc.type)
-        assertEquals(second.depthTexture()!!.nativeHandle.toInt(), map.getDepthTextureId())
+        assertEquals(TextureType.TEXTURE_2D_ARRAY, second.depthTexture().orFail().desc.type)
+        assertEquals(second.depthTexture().orFail().nativeHandle.toInt(), map.getDepthTextureId())
     }
 }

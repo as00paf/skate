@@ -6,10 +6,6 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.getComponent
 
-/**
- * Writes the terrain inspector's edits (layers, biomes and their layer and scatter rules, climate, recipe and the other
- * settings) into each terrain's asset when its scene is saved, with the chunks whose own save failed ([TerrainPins]).
- */
 class TerrainSettingsSave(
     private val stored: (String) -> TerrainDocument? = TerrainAssets::document,
     private val save: (TerrainComponent) -> Unit = { if (TerrainAssets.save(it) != null) TerrainPins.unpin(it.runtime) },

@@ -6,7 +6,7 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.systems.System
 import com.pafoid.skate.engine.ecs.systems.SystemPhase
 import com.pafoid.skate.engine.ecs.systems.TerrainStreamingSystem
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import org.joml.Vector4f
 import java.util.concurrent.CompletableFuture
 import java.lang.System as JSystem
@@ -67,7 +67,7 @@ class SpawnLoadingSystem(
     override val runsWhilePaused get() = true
 
     val overlay: GameObject = LoadingOverlay.create().also { it.isRuntimeOnly = true }
-    private val canvas = overlay.getComponent<UICanvasComponent>()!!
+    private val canvas = overlay.requireComponent<UICanvasComponent>()
 
     private var wasPlaying = false
     private var armed = false

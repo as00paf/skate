@@ -50,12 +50,6 @@ open class GameObject(
 
     var tag: String = ""
 
-    var layer: Int = 0
-        set(value) {
-            require(value in 0 until LAYER_COUNT) { "layer must be in 0..${LAYER_COUNT - 1}, was $value" }
-            field = value
-        }
-
     @SerialName("components")
     @Serializable(with = SavedComponentsSerializer::class)
     private val componentList = mutableListOf<Component>()
@@ -229,10 +223,5 @@ internal object PersistentChildrenSerializer : KSerializer<MutableList<GameObjec
 
 /** Atomic: scenes are decoded and prepared on loader threads while the main thread creates objects. */
 private val ID_COUNTER = AtomicInteger(0)
-
-const val LAYER_COUNT = 32
-const val ALL_LAYERS_MASK = -1
-
-fun layerBit(layer: Int): Int = 1 shl layer
 
 fun newGuid(): String = UUID.randomUUID().toString().replace("-", "")

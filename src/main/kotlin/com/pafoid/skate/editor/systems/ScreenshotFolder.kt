@@ -2,10 +2,6 @@ package com.pafoid.skate.editor.systems
 
 import java.io.File
 
-/**
- * Where editor screenshots go: `<project>/Screenshots` while a project is open, else `Screenshots` in the editor's
- * user-data folder.
- */
 object ScreenshotFolder {
     const val NAME = "Screenshots"
 

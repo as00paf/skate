@@ -29,7 +29,6 @@ class LuminanceStatsTest {
 
     @Test
     fun Of_ARamp_GivesItsPercentiles() {
-        // 100 columns of levels 100..199
         val stats = LuminanceStats.of(grey(100, 2) { x, _ -> 100 + x })
         assertEquals(LuminanceStats(low = 101, median = 149, high = 197), stats)
         assertEquals(96, stats.spread)
@@ -53,7 +52,6 @@ class LuminanceStatsTest {
         val a = LuminanceStats(80, 120, 145)
         assertTrue(a.matches(LuminanceStats(82, 119, 147), tolerance = 2))
         assertFalse(a.matches(LuminanceStats(80, 120, 160), tolerance = 2))
-        // A washed-out copy: dark end lifted, same median
         assertFalse(a.matches(LuminanceStats(100, 120, 145), tolerance = 2))
     }
 }

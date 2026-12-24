@@ -4,7 +4,6 @@ import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.engine.project.Project
 import java.io.File
 
-/** Flags or unflags the scene [file] as a test scene, which the export leaves out by default. */
 class SetSceneTestFlagCommand(
     private val project: Project,
     private val file: File,

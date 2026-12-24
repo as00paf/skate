@@ -63,7 +63,8 @@ data class HitEvent(
 /**
  * An explosion, published before the hits it deals. [source] is what went off (a shell's shooter, the prop that broke)
  * and [attacker] who set it off; both are null for one a script or the world caused. [normal] and [surface] are those
- * of what it went off against: straight up and blank in the air.
+ * of what it went off against: straight up and blank in the air. [prefab] is what a weapon shows in place of the
+ * built-in explosion; blank for that one.
  */
 data class Exploded(
     val source: GameObject?,
@@ -72,6 +73,7 @@ data class Exploded(
     val normal: Vector3f,
     val surface: String,
     val radius: Float,
+    val prefab: String = "",
     /** The weapon whose shell went off; blank for any other blast. */
     val weaponId: String = "",
 ) : GameplayEvent("gameplay.exploded")

@@ -5,18 +5,10 @@ import java.util.zip.GZIPInputStream
 
 enum class MvtType { UNKNOWN, POINT, LINESTRING, POLYGON }
 
-/**
- * A decoded feature: [parts] are point lists in tile units (0..[MvtLayer.extent]); for polygons each part is a ring
- * (exterior rings clockwise in tile space, holes counter-clockwise; drawn with even-odd fill, so order does not matter).
- */
 class MvtFeature(val id: Long, val type: MvtType, val tags: Map<String, Any>, val parts: List<FloatArray>)
 
 class MvtLayer(val name: String, val extent: Int, val features: List<MvtFeature>)
 
-/**
- * Minimal Mapbox Vector Tile 2.x decoder: protobuf varints, length-delimited fields, zig-zag deltas and the
- * MoveTo/LineTo/ClosePath geometry commands.
- */
 object MvtDecoder {
     fun decode(data: ByteArray): List<MvtLayer> {
         val bytes = if (data.size > 2 && data[0] == 0x1f.toByte() && data[1] == 0x8b.toByte()) {
@@ -87,7 +79,6 @@ object MvtDecoder {
         return MvtFeature(id, type, tags, geometry(geometry))
     }
 
-    /** Decodes the command stream into parts; ClosePath repeats the first point. */
     fun geometry(cmds: IntArray): List<FloatArray> {
         val parts = ArrayList<FloatArray>()
         var current = ArrayList<Float>()

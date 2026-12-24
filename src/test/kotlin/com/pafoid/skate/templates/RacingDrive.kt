@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.audio.AudioEngine
 import com.pafoid.skate.engine.audio.FakeAudioBackend
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
+import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
@@ -21,15 +22,17 @@ import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.physics3d.PhysicsBackends
 import io.mockk.every
 import io.mockk.mockk
+import org.joml.Quaternionf
 import org.joml.Vector3f
 import java.io.File
+import kotlin.math.asin
 
 internal class RacingDrive(
     backend: PhysicsBackend,
     start: Vector3f = RacingTemplate.START,
     yaw: Float = 0f,
+    private val scene: Scene = RacingTemplate.circuit(),
 ) : AutoCloseable {
-    private val scene = RacingTemplate.circuit()
     private val car = scene.children.single { it.name == RacingTemplate.CAR }
     private val carTransform = requireNotNull(car.getComponent<Transform>())
     private val world = PhysicsBackends.create(backend)
@@ -43,6 +46,9 @@ internal class RacingDrive(
     val body = requireNotNull(car.getComponent<RigidBody3D>())
     val vehicle = requireNotNull(car.getComponent<VehicleComponent>())
     val position: Vector3f get() = body.getWorldPosition()
+    val speed: Float get() = body.linearVelocity.length()
+
+    val leanLeftDegrees: Float get() = Math.toDegrees(asin(-rotated(1f, 0f, 0f).y).toDouble()).toFloat()
 
     val wheelSurfaces: Set<String?>
         get() = vehicle.wheelStates.filter { it.grounded }.map { it.contactSurface }.toSet()
@@ -74,6 +80,9 @@ internal class RacingDrive(
         audio.init(scene)
         step(SETTLE_STEPS)
     }
+
+    fun rotated(x: Float, y: Float, z: Float): Vector3f =
+        Vector3f(x, y, z).rotate(requireNotNull(body.rawBody).getRotation(Quaternionf()))
 
     fun step(count: Int = 1) = repeat(count) {
         physics.fixedUpdate(DT)

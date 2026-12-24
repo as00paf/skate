@@ -31,7 +31,10 @@ class GameSceneRestart(
         events.subscribe(SceneAction.Closed::class, onClosed)
     }
 
-    /** Restores the current scene; false when no scene is open. */
+    /**
+     * Restores the current scene; false when no scene is open. The restored scene keeps the same snapshot, so the next
+     * restart goes back to the same point.
+     */
     fun restart(): Boolean {
         val current = sceneManager.currentScene ?: return false
         val snapshot = snapshots.remove(current) ?: ScenePlaySnapshot.capture(current, serializer)
@@ -41,7 +44,6 @@ class GameSceneRestart(
         } finally {
             restoring = false
         }
-        // The restored scene is the snapshot's state: the next restart goes back to the same point.
         snapshots[fresh] = snapshot
         return true
     }

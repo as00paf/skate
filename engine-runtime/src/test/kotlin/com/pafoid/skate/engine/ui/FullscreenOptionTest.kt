@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.ui
 
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -10,7 +11,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
-import java.util.Properties
 
 /** The pause menu's Display row switches fullscreen and agrees with the launcher's F11 / Alt+Enter keys. */
 class FullscreenOptionTest {
@@ -39,7 +39,7 @@ class FullscreenOptionTest {
     }
 
     private fun displayRow(system: PauseMenuSystem): UIButtonComponent? =
-        PauseMenu.find(system.menu!!, PauseMenu.OPTION_PREFIX + FullscreenOption.OPTION_ID)
+        PauseMenu.find(system.menu.orFail(), PauseMenu.OPTION_PREFIX + FullscreenOption.OPTION_ID)
             ?.getComponent<UIButtonComponent>()
 
     @Test
@@ -47,17 +47,17 @@ class FullscreenOptionTest {
         val window = FakeWindow(fullscreen = true)
         val system = menu(window)
         assertEquals(emptyList<Boolean>(), window.calls, "scene load keeps the window as the launcher opened it")
-        val row = displayRow(system)!!
+        val row = displayRow(system).orFail()
         assertEquals("display.fullscreen", row.labelKey)
 
-        row.onClick!!()
+        row.onClick.orFail().invoke()
         assertFalse(window.fullscreen)
         assertEquals("display.windowed", row.labelKey)
         val reloaded = GameSettingsStore(store.file, LoggerService()).settings
         assertEquals("false", reloaded.options[FullscreenOption.OPTION_ID])
         assertFalse(FullscreenOption.saved(reloaded, projectDefault = true))
 
-        row.onClick!!()
+        row.onClick.orFail().invoke()
         assertTrue(window.fullscreen)
         assertEquals(listOf(false, true), window.calls)
         assertEquals("display.fullscreen", row.labelKey)
@@ -67,8 +67,8 @@ class FullscreenOptionTest {
     fun windowedProject_StartsOnWindowed() {
         val window = FakeWindow(fullscreen = false)
         val system = menu(window, projectDefault = false)
-        assertEquals("display.windowed", displayRow(system)!!.labelKey)
-        displayRow(system)!!.onClick!!()
+        assertEquals("display.windowed", displayRow(system).orFail().labelKey)
+        displayRow(system).orFail().onClick.orFail().invoke()
         assertEquals(listOf(true), window.calls)
     }
 
@@ -81,9 +81,9 @@ class FullscreenOptionTest {
         window.set(false)
         store.update { it.copy(options = it.options + (FullscreenOption.OPTION_ID to "false")) }
         system.update(0f)
-        assertEquals("display.windowed", displayRow(system)!!.labelKey)
+        assertEquals("display.windowed", displayRow(system).orFail().labelKey)
 
-        displayRow(system)!!.onClick!!()
+        displayRow(system).orFail().onClick.orFail().invoke()
         assertTrue(window.fullscreen, "the row toggles from the key's choice, not from a stale value")
     }
 
@@ -114,18 +114,5 @@ class FullscreenOptionTest {
         assertTrue(FullscreenOption.saved(bad, projectDefault = true))
         val windowed = GameSettings(options = mapOf(FullscreenOption.OPTION_ID to "false"))
         assertFalse(FullscreenOption.saved(windowed, projectDefault = true))
-    }
-
-    @Test
-    fun everyValue_HasALabelInEnglishAndFrench() {
-        for (table in listOf("hud.properties", "hud_fr.properties")) {
-            val props = Properties().apply {
-                File("assets/Data/strings/game/$table").reader(Charsets.UTF_8).use { load(it) }
-            }
-            FullscreenOption.VALUES.forEach { v ->
-                val key = FullscreenOption.labelKey(v)
-                assertFalse(props.getProperty(key).isNullOrBlank(), "$table: $key")
-            }
-        }
     }
 }

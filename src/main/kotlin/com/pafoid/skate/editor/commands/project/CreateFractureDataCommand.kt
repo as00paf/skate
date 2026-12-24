@@ -3,10 +3,6 @@ package com.pafoid.skate.editor.commands.project
 import com.pafoid.skate.editor.commands.ExecutionTrackedCommand
 import java.io.File
 
-/**
- * Writes [content] to [file], creating it or replacing what it held (a model's `.skfracture`, made again after the
- * model changes).
- */
 class CreateFractureDataCommand(
     private val file: File,
     private val content: String,

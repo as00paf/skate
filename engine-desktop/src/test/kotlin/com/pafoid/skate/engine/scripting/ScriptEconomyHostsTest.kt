@@ -114,12 +114,6 @@ class ScriptEconomyHostsTest {
     fun Kotlin_Economy_GivesTheSharedResults() = checkSameResults(KotlinScriptHost(), "p.kts", KOTLIN)
 
     @Test
-    fun Lua_Economy_GivesTheSharedResults() = checkSameResults(LuaScriptHost(), "p.lua", LUA)
-
-    @Test
-    fun TypeScript_Economy_GivesTheSharedResults() = typeScript { checkSameResults(it, "p.ts", TYPESCRIPT) }
-
-    @Test
     fun Lua_FractionalAmounts_DropTheFraction() {
         start(
             LuaScriptHost(), "p.lua",

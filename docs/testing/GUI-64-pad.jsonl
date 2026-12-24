@@ -1,0 +1,6 @@
+{"t": 5, "action": "skills", "tap": true}
+{"t": 9, "action": "ui.confirm", "tap": true}
+{"t": 10, "action": "ui.down", "tap": true}
+{"t": 11, "action": "ui.confirm", "tap": true}
+{"t": 16, "action": "ui.cancel", "tap": true}
+{"t": 17, "action": "skill.slot1", "tap": true}

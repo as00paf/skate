@@ -20,6 +20,7 @@ import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.utils.AssetsPacker
 import com.pafoid.skate.engine.utils.AssetsResolver
 import com.pafoid.skate.engine.utils.Atlas
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -59,8 +60,8 @@ class NavAssetsTest {
     fun Editor_LoadsANavByGuid_Once_AndExplainsFailures() {
         val registry = AssetRegistry(projectDir)
         val (file, guid) = bakedNav(registry)
-        assertEquals("navigation", AssetMeta.read(file)!!.importer)
-        val grid = NavAssets.get(guid, editor)!!
+        assertEquals("navigation", AssetMeta.read(file).orFail().importer)
+        val grid = NavAssets.get(guid, editor).orFail()
         NavFormatTest.assertSameGrid(NavFormatTest.grid(), grid)
         assertSame(grid, NavAssets.get(guid, editor), "decoded once")
         assertNull(NavAssets.get("", editor))
@@ -68,7 +69,7 @@ class NavAssetsTest {
         val broken = File(ProjectLayout.scenesDir(projectDir), "Broken.nav").apply { writeText("nope") }
         val brokenId = registry.register(broken).value
         assertNull(NavAssets.get(brokenId, editor))
-        assertTrue("not a .nav" in NavAssets.failure(brokenId, editor)!!, NavAssets.failure(brokenId, editor))
+        assertTrue("not a .nav" in NavAssets.failure(brokenId, editor).orFail(), NavAssets.failure(brokenId, editor))
     }
 
     @Test
@@ -87,7 +88,7 @@ class NavAssetsTest {
         now += 1000
         assertEquals(listOf(guid), NavAssets.poll(editor))
         assertEquals(version + 1, NavAssets.version(guid))
-        assertEquals(7L, NavAssets.get(guid, editor)!!.sourceHash)
+        assertEquals(7L, NavAssets.get(guid, editor).orFail().sourceHash)
     }
 
     @Test
@@ -97,7 +98,7 @@ class NavAssetsTest {
         val profileFile = File(ProjectLayout.assetsDir(projectDir), "Data/AI/shooter.${AiProfile.EXTENSION}")
             .apply { parentFile.mkdirs(); writeText(AiProfile(preferredRange = 12f, strafe = true).encode()) }
         val profileId = registry.register(profileFile).value
-        assertEquals("aiprofile", AssetMeta.read(profileFile)!!.importer)
+        assertEquals("aiprofile", AssetMeta.read(profileFile).orFail().importer)
         val unused = File(ProjectLayout.scenesDir(projectDir), "Old.${NavFormat.EXTENSION}").also { NavFormat.write(it, NavFormatTest.grid()) }
         val unusedId = registry.register(unused).value
 
@@ -111,7 +112,7 @@ class NavAssetsTest {
 
         val game = openPack(out)
         assertEquals("Scenes/Main.${NavFormat.EXTENSION}", PackedGuids.read(game)[navId])
-        NavFormatTest.assertSameGrid(NavFormatTest.grid(), NavAssets.get(navId, game)!!)
+        NavFormatTest.assertSameGrid(NavFormatTest.grid(), NavAssets.get(navId, game).orFail())
         assertEquals(AiProfile(preferredRange = 12f, strafe = true), AiProfiles.get(profileId, game))
         assertNull(PackedGuids.read(game)[unusedId], "a .nav no scene names stays out")
     }

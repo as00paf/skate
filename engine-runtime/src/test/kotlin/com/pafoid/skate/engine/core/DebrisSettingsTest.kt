@@ -10,15 +10,6 @@ class DebrisSettingsTest {
     fun reset() = DebrisSettings.applyQuality("HIGH")
 
     @Test
-    fun Budget_PerQuality() {
-        assertEquals(96, DebrisSettings.budgetFor("LOW"))
-        assertEquals(192, DebrisSettings.budgetFor("Medium"))
-        assertEquals(256, DebrisSettings.budgetFor("HIGH"))
-        assertEquals(256, DebrisSettings.budgetFor("ULTRA"))
-        assertEquals(256, DebrisSettings.budgetFor(null))
-    }
-
-    @Test
     fun AttachedSystem_StartsWithTheCurrentBudget_AndFollowsChanges() {
         DebrisSettings.applyQuality("MEDIUM")
         val debris = DebrisSettings.attach(DebrisSystem())

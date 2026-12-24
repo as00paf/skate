@@ -12,18 +12,11 @@ import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.terrain.TerrainStamp
 import java.io.File
 
-/**
- * Terrain asset plumbing for the terrain tools: creates the `.skterrain` asset a terrain needs before it can keep
- * sculpted or painted data, and saves it after strokes. The brush tool's edits run the terrain operations
- * ([TerrainOps]) on [session], the editor's one session.
- */
 class TerrainEditing(
     private val dataDir: () -> File?,
     private val register: (File) -> Unit,
-    /** Null when no session is wired (tests of the asset plumbing alone): the edits below then do nothing. */
     private val session: () -> EditorSession?,
     private val created: (TerrainComponent, File) -> Unit = { _, _ -> },
-    /** Saves the asset; a null result means nothing was written (no writable folder). */
     private val saveAsset: (TerrainComponent) -> Any? = { TerrainAssets.save(it) },
     private val onError: (String) -> Unit = {},
 ) {
@@ -56,7 +49,6 @@ class TerrainEditing(
     fun setStamps(terrain: TerrainComponent, stamps: List<TerrainStamp>): OpResult? =
         run(TerrainOps.setStamps, TerrainOps.Stamps(TerrainOps.Target(terrain = terrain), stamps))
 
-    /** A brush stroke already applied to the chunks: one undo step, then the asset is saved. */
     fun commitStroke(
         terrain: TerrainComponent, tool: TerrainTool, before: Map<Pair<Int, Int>, Snapshot>, after: Map<Pair<Int, Int>, Snapshot>,
     ): OpResult? = run(

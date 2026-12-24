@@ -11,6 +11,7 @@ Compare it with [Editor Settings](editor_settings.md): Editor Settings is about 
 - **Graphics**: how the exported game renders: the graphics backend (OpenGL or Vulkan), overall quality, shadows, textures, MSAA, fullscreen and V-Sync. The editor itself always renders with OpenGL.
 - **Physics**: how many physics steps run per second.
 - **Random**: the **seed** of the random numbers. The same seed gives the same "random" results every time you play, which helps when you hunt a bug. **Randomize** picks a new one.
+- **Replay**: how many seconds of play a scene with a **Replay** component keeps, how many frames it records per second, and the quality, HUD, folder and length of the videos made from it.
 - **Input**: settings of the game's controls.
 
 ## How to use it

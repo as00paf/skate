@@ -31,11 +31,6 @@ import java.io.File
 import java.nio.ByteBuffer
 import kotlin.math.abs
 
-/**
- * Selects (then hovers) the MainScene skateboard, whose model has several sub-meshes, close up and four times farther.
- * Against the pass's silhouette mask: one outline band around the combined silhouette, about the configured width at
- * both distances, in the configured colour; hover thinner and fainter. Writes `build/ren58/<view>-{off,on,mask}.png`.
- */
 @GpuTest
 class SelectionOutlineGpuTest {
     private val out = File("build/ren58").apply { mkdirs() }
@@ -162,7 +157,6 @@ class SelectionOutlineGpuTest {
         return false
     }
 
-    /** GL-order rows (bottom first) as an upright PNG. */
     private fun png(name: String, rgba: ByteArray) {
         val flipped = ByteBuffer.allocateDirect(rgba.size)
         for (row in 0 until H) flipped.put((H - 1 - row) * W * 4, rgba, row * W * 4, W * 4)

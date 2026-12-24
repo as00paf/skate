@@ -26,7 +26,10 @@ class ChunkStreamingPlanner(val layout: TerrainLayout, val lookahead: Float = LO
 
     private val score = FloatArray(count)
 
-    /** [resident], [inFlight] and [pinned] are indexed like [loads]. */
+    /**
+     * [resident], [inFlight] and [pinned] are indexed like [loads]. The radii are scaled inline, as a copy of the rings
+     * per focus would allocate.
+     */
     fun plan(focuses: List<Focus>, focusCount: Int, rings: StreamingRings, resident: BooleanArray, inFlight: BooleanArray, pinned: BooleanArray) {
         val n = layout.chunksPerSide
         for (k in 0 until count) {
@@ -34,7 +37,6 @@ class ChunkStreamingPlanner(val layout: TerrainLayout, val lookahead: Float = LO
         }
         for (f in 0 until focusCount) {
             val focus = focuses[f]
-            // Scaled radii inline: no copy of the rings per focus (allocation-free)
             val detail = rings.detail * focus.radiusScale
             val physics = rings.physics * focus.radiusScale
             val px = focus.x + focus.vx * lookahead
@@ -59,7 +61,6 @@ class ChunkStreamingPlanner(val layout: TerrainLayout, val lookahead: Float = LO
         sortBy(loads, loadCount, ascending = true)
         evictionCount = 0
         for (k in 0 until count) if (resident[k] && !keep[k] && !pinned[k]) evictions[evictionCount++] = k
-        // Score of evictions = -distance to the nearest focus
         for (i in 0 until evictionCount) {
             val k = evictions[i]
             var nearest = Float.MAX_VALUE

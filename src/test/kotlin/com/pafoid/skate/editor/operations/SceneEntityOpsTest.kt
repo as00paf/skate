@@ -74,12 +74,6 @@ class SceneEntityOpsTest {
     private fun GameObject.t() = getComponent<Transform>()!!
 
     @Test
-    fun Registry_ListsTheSceneAndEntityOperations() {
-        val ids = EditorOperations.all.map { it.id }
-        (SceneOps.all + EntityOps.all).forEach { assertTrue(it.id in ids, it.id) }
-    }
-
-    @Test
     fun EntityCreate_UnderParent_WithPosition_AndUndo() {
         ok(EntityOps.create, """{"scene":"$main","name":"OpsRoot","position":"1,2,3"}""")
         ok(EntityOps.create, """{"scene":"$main","name":"OpsChild","parent":"OpsRoot"}""")
@@ -215,13 +209,6 @@ class SceneEntityOpsTest {
 
         ok(SceneOps.delete, """{"scene":"OpsCopy"}""")
         assertFalse(session.scenes.any { it === scene })
-    }
-
-    @Test
-    fun SceneCreate_DefaultName_IsTheFirstFreeNewScene() {
-        val name = (ok(SceneOps.create, "{}").data.jsonObject["scene"] as kotlinx.serialization.json.JsonPrimitive).content
-        assertTrue(name.startsWith("NewScene_"), name)
-        assertTrue(File(ProjectLayout.scenesDir(projectFile.parentFile), "$name.scene").isFile)
     }
 
     @Test

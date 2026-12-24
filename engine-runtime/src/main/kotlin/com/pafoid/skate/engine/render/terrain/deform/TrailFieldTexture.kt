@@ -41,7 +41,7 @@ class TrailFieldTexture(private val device: () -> RhiDevice, private val size: I
     /** World metres. */
     val minX: Float get() = clipmap?.minX ?: 0f
     val minZ: Float get() = clipmap?.minZ ?: 0f
-    val sideMetres: Float get() = if (active) clipmap!!.sideMetres else 0f
+    val sideMetres: Float get() = clipmap?.takeIf { it.valid }?.sideMetres ?: 0f
 
     fun begin() { used = 0 }
 
@@ -55,26 +55,27 @@ class TrailFieldTexture(private val device: () -> RhiDevice, private val size: I
     /** Around the camera. */
     fun update(cameraX: Float, cameraZ: Float) {
         val list = if (used == sources.size) sources else sources.subList(0, used)
-        if (clipmap == null) {
+        val field = clipmap ?: run {
             if (list.none { it.store.tileCount > 0 }) return
             full = create(size).also { it.upload(0, 0, null) }
-            clipmap = DeformationField(size, ::write)
+            DeformationField(size, ::write).also { clipmap = it }
         }
-        clipmap!!.update(cameraX, cameraZ, list)
-        EngineStats.trailTexelsUploaded.set(clipmap!!.texelsWritten)
+        field.update(cameraX, cameraZ, list)
+        EngineStats.trailTexelsUploaded.set(field.texelsWritten)
     }
 
     private fun write(x: Int, y: Int, width: Int, height: Int, data: ByteArray, offset: Int, stride: Int) {
+        val target = checkNotNull(full) { "The trail field wrote texels before its texture was created" }
         val n = width * height
         var buf = staging
         if (buf == null || buf.capacity() < n) {
             buf?.let(NativeMemory::free)
             buf = NativeMemory.alloc(maxOf(n, 64 * 1024)); staging = buf
         }
-        buf!!.clear()
+        buf.clear()
         for (r in 0 until height) buf.put(data, offset + r * stride, width)
         buf.flip()
-        full!!.uploadRegion(x, y, width, height, buf)
+        target.uploadRegion(x, y, width, height, buf)
     }
 
     private fun create(side: Int): RhiTexture = device().createTexture(TextureDesc(

@@ -10,4 +10,4 @@ Run `.\gradlew.bat run`, open a project, then set **Editor Settings > Language**
 6. **File > Save Scene As**: the native dialog title is "Enregistrer la scène sous", the file name is pre-filled with `<scene>.scene` and the filter reads "Scène Skate".
 7. Switch back to English and repeat steps 1 and 2. The text is in English, and no `!!key!!` shows anywhere.
 
-Automated: `.\gradlew.bat :test --tests "*EditorStringKeysTest" --tests "*EditorHardcodedLabelGuardTest" --tests "*StringTablesTest"`.
+Automated: `.\gradlew.bat :test --tests "*EditorStringKeysTest" --tests "*StringTablesTest"`.

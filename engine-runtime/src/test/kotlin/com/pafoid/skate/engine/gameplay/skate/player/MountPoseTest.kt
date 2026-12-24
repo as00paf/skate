@@ -47,7 +47,6 @@ class MountPoseTest {
     fun MountPose_BoardSitsAtOffsetInRiderHeadingFrame() {
         val feet = Vector3f(1f, 0.1f, 2f)
         assertVec(Vector3f(1.05f, 0.05f, 2.1f), MountMath.mountPosition(feet, 0f, offset))
-        // Heading +X (yaw 90 deg): local forward z maps to +X, local x to -Z.
         assertVec(Vector3f(1.1f, 0.05f, 1.95f), MountMath.mountPosition(feet, (PI / 2).toFloat(), offset))
     }
 
@@ -58,7 +57,6 @@ class MountPoseTest {
             val feet = MountMath.riderFeet(board, yaw, offset)
             assertVec(board, MountMath.mountPosition(feet, yaw, offset))
         }
-        // Feet stand on the deck: half the board thickness above its centre.
         assertEquals(0.11f, MountMath.riderFeet(board, 0f, Vector3f(0f, -0.05f, 0f)).y, 1e-6f)
     }
 
@@ -93,19 +91,18 @@ class MountPoseTest {
             Math.toRadians(board.rotation.y.toDouble()).toFloat(),
             Math.toRadians(board.rotation.z.toDouble()).toFloat(),
         )
-        // 90 deg is the Euler XYZ singularity, so allow a little float error there.
         assertEquals((PI / 2).toFloat(), MotionMath.yawOfRotation(q), 1e-3f)
 
-        // A heading past 90 deg survives the Euler round trip (decomposes as x = z = 180).
         rider.rotation.set(0f, 135f, 0f)
         MountFollowSystem().follow(rider, board, offset)
         assertVec(MountMath.mountPosition(rider.translation, Math.toRadians(135.0).toFloat(), offset), board.translation, 1e-4f)
     }
 
+    /**
+     * A probe that hit the board under the feet made the ride-height hover lift the rider and the board without end.
+     */
     @Test
     fun MountPhysics_GroundProbeWithCharacterMaskIgnoresRiddenBoard() {
-        // The probe used to hit the board under the feet, so the ride-height hover kept lifting the rider and the board.
-        // Probing with the character's mask skips it.
         val world = SimplePhysics3D().apply { setGravity(Vector3f()) }
         world.createRigidBody(ColliderShape.Box(Vector3f(0.05f)), 0f).apply {
             setLocation(Vector3f(0f, -0.05f, 0f))
@@ -185,7 +182,6 @@ class MountPoseTest {
 
     @Test
     fun MountRider_BehaviorTunedFromTheComponent() {
-        // The range comes from the entity's component, not the config file.
         val r = rig(Vector3f(1f, 0.06f, 0f), 0f)
         r.mountRider.range = 0.5f
         r.input.mountPressed = true

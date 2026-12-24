@@ -13,16 +13,6 @@ import java.util.concurrent.TimeUnit
 
 data class TileData(val key: TileKey, val bytes: ByteArray, val fromCache: Boolean, val offline: Boolean = false)
 
-/**
- * Fetches map tiles under the providers' usage policies, in code rather than docs:
- * - every request carries [OsmHttp.USER_AGENT];
- * - only the tiles asked for (the visible ones) are requested: no prefetching;
- * - at most [MAX_IN_FLIGHT] requests at once; a cancelled token (tile scrolled out of view) is never sent or waits;
- * - cached tiles are served until they expire (`Cache-Control: max-age`, then `Expires`, else 7 days), then
- *   revalidated with `If-None-Match`/`If-Modified-Since` (a 304 keeps the file); never `no-cache`;
- * - offline, expired cached tiles are still returned ([TileData.offline]); after a network failure no request is
- *   sent for [RETRY_AFTER] (no retry storm).
- */
 class TileClient(
     private val http: OsmHttp,
     private val cache: TileDiskCache,
@@ -36,7 +26,7 @@ class TileClient(
     val isOffline: Boolean get() = clock().isBefore(offlineUntil)
 
     fun fetch(source: TileSource, key: TileKey, cancel: CancelToken): TileData? {
-        if (key.z > source.maxZoom) return null // callers over-zoom from TileKey.ancestorAt(source.maxZoom)
+        if (key.z > source.maxZoom) return null
         val cached = cache.read(source, key)
         val now = clock()
         if (cached != null && cached.second.expiresAt > now.toEpochMilli()) return TileData(key, cached.first, fromCache = true)
@@ -96,7 +86,6 @@ class TileClient(
         val DEFAULT_MAX_AGE: Duration = Duration.ofDays(7)
         val RETRY_AFTER: Duration = Duration.ofSeconds(30)
 
-        /** `max-age` (or `s-maxage`) seconds of a `Cache-Control` value; `no-store`/`no-cache` give 0 (revalidate). */
         fun maxAge(cacheControl: String?): Long? {
             val parts = cacheControl?.split(',')?.map { it.trim().lowercase() } ?: return null
             if ("no-store" in parts || "no-cache" in parts) return 0

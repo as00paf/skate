@@ -99,6 +99,13 @@ internal class LuaGameplayFacades(
         override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
             "target" -> c.target?.let(toLua) ?: LuaValue.NIL
             "distance" -> num(c.distance)
+            "fov" -> num(c.fov)
+            "yawOffset" -> num(c.yawOffset)
+            "speedFov" -> num(c.speedFov)
+            "speedFovAt" -> num(c.speedFovAt)
+            "lookAhead" -> num(c.lookAhead)
+            "lookAheadMax" -> num(c.lookAheadMax)
+            "maxTrail" -> num(c.maxTrail)
             "trauma" -> num(c.trauma)
             else -> super.get(key)
         }
@@ -107,6 +114,13 @@ internal class LuaGameplayFacades(
             when (key.tojstring()) {
                 "target" -> c.target = fromLua(value)
                 "distance" -> c.distance = value.checkdouble().toFloat()
+                "fov" -> c.fov = value.checkdouble().toFloat()
+                "yawOffset" -> c.yawOffset = value.checkdouble().toFloat()
+                "speedFov" -> c.speedFov = value.checkdouble().toFloat()
+                "speedFovAt" -> c.speedFovAt = value.checkdouble().toFloat()
+                "lookAhead" -> c.lookAhead = value.checkdouble().toFloat()
+                "lookAheadMax" -> c.lookAheadMax = value.checkdouble().toFloat()
+                "maxTrail" -> c.maxTrail = value.checkdouble().toFloat()
                 else -> super.set(key, value)
             }
         }

@@ -65,7 +65,7 @@ object SceneLights {
         return LightData(
             LightType.POINT, Vector3f(t.worldMatrix.getTranslation(Vector3f())), Vector3f(),
             Vector3f(l.color).mul(l.intensity), l.constant, l.linear, l.quadratic,
-        )
+        ).also { it.castsShadows = l.castsShadows }
     }
 
     /** The component stores cone angles in degrees; the shader wants cosines. */

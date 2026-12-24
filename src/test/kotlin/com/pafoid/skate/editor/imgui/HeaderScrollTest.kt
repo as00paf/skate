@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.imgui
 
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.engine.core.StringManager
+import com.pafoid.skate.testing.orFail
 import imgui.ImGui
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -23,8 +24,6 @@ class HeaderScrollTest {
 
         override fun imgui() {
             windowPaddingY?.let { ImGui.pushStyleVar(imgui.flag.ImGuiStyleVar.WindowPadding, ImGui.getStyle().windowPaddingX, it) }
-            // No title bar: stands for a docked window, whose `?` is on the tools row; a floating window's is in its
-            // title bar and does not scroll.
             if (beginWindow(strings, imgui.flag.ImGuiWindowFlags.NoTitleBar)) {
                 requestScroll?.let { ImGui.setScrollY(it); requestScroll = null }
                 header(strings) { ImGui.text("tools") }
@@ -63,7 +62,7 @@ class HeaderScrollTest {
 
             frames(probe, 3)
             val bodyTop0 = probe.bodyTop
-            val button0 = WindowHeader.lastDrawn!!.button
+            val button0 = WindowHeader.lastDrawn.orFail().button
             if (probe.maxScrollY < 100f) failures += "$case: window does not scroll (max ${probe.maxScrollY})"
 
             probe.requestScroll = 80f
@@ -71,12 +70,12 @@ class HeaderScrollTest {
             if (kotlin.math.abs(probe.scrollY - 80f) > 0.5f) failures += "$case: scroll snapped to ${probe.scrollY}"
             val moved = bodyTop0 - probe.bodyTop
             if (kotlin.math.abs(moved - 80f) > 1f) failures += "$case: body moved $moved px, not 80"
-            val buttonMoved = button0.minY - WindowHeader.lastDrawn!!.button.minY
+            val buttonMoved = button0.minY - WindowHeader.lastDrawn.orFail().button.minY
             if (kotlin.math.abs(buttonMoved - 80f) > 1f) failures += "$case: header moved $buttonMoved px, not 80"
 
             probe.requestScroll = 0f
             frames(probe, 3)
-            val (button, clip) = WindowHeader.lastDrawn!!
+            val (button, clip) = WindowHeader.lastDrawn.orFail()
             if (button.minY < clip.minY + HelpButtonLayout.MIN_CLIP_CLEARANCE) failures += "$case: ? clipped at top: $button $clip"
             if (button.minY != kotlin.math.floor(button.minY)) failures += "$case: ? not on a whole pixel: $button"
             assertEquals(0f, probe.scrollY, "$case scroll back to top")

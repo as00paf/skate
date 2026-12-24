@@ -1,17 +1,23 @@
 package com.pafoid.skate.templates
 
+import com.pafoid.skate.engine.animation.graph.HUMANOID_CONTROLLER
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.AiComponent
+import com.pafoid.skate.engine.ecs.components.Animator
 import com.pafoid.skate.engine.ecs.components.AttackComponent
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
+import com.pafoid.skate.engine.ecs.components.DestructibleComponent
+import com.pafoid.skate.engine.ecs.components.DestructionMode
 import com.pafoid.skate.engine.ecs.components.FirstPersonCameraComponent
+import com.pafoid.skate.engine.ecs.components.FractureSource
 import com.pafoid.skate.engine.ecs.components.HealthComponent
+import com.pafoid.skate.engine.ecs.components.HeldWeaponComponent
 import com.pafoid.skate.engine.ecs.components.InputSource
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
 import com.pafoid.skate.engine.ecs.components.InventoryComponent
@@ -19,10 +25,13 @@ import com.pafoid.skate.engine.ecs.components.NavAgentComponent
 import com.pafoid.skate.engine.ecs.components.NavAgentMode
 import com.pafoid.skate.engine.ecs.components.NavigationComponent
 import com.pafoid.skate.engine.ecs.components.PlayerController
+import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.WeaponHolderComponent
 import com.pafoid.skate.engine.ecs.components.WeaponPickupComponent
+import com.pafoid.skate.engine.ecs.components.WeaponPoseComponent
 import com.pafoid.skate.engine.ecs.systems.AiSystem
 import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.ecs.systems.CharacterMotionSystem
@@ -52,6 +61,7 @@ import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.physics3d.IPhysics3D
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.physics3d.PhysicsBackends
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.scripting.api.ScriptInput
 import com.pafoid.skate.engine.scripting.host.KotlinScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
@@ -59,6 +69,8 @@ import com.pafoid.skate.engine.scripting.runtime.SceneScriptNavigation
 import com.pafoid.skate.engine.scripting.runtime.ScriptErrorEvent
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
 import com.pafoid.skate.engine.ui.UIElementComponent
+import com.pafoid.skate.engine.ui.UIMapComponent
+import com.pafoid.skate.engine.ui.UIMapMarkerComponent
 import com.pafoid.skate.engine.ui.UITextComponent
 import io.mockk.every
 import io.mockk.mockk
@@ -69,6 +81,8 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
 import java.util.concurrent.Executor
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -125,6 +139,50 @@ class FpsArenaTemplateTest {
     }
 
     @Test
+    fun Arena_HasBreakablesHeldGunsAndAMinimap() {
+        val scene = FpsArenaTemplate.arena(prefabs())
+        val player = playerOf(scene)
+        assertNotNull(player.getComponent<TraversalComponent>())
+        val props = FpsArenaProps.CRATES.indices.map(FpsArenaProps::crateName) +
+            FpsArenaProps.BARRELS.indices.map(FpsArenaProps::barrelName)
+        props.map { named(scene, it) }.forEach {
+            assertEquals(DestructionMode.SHATTER, it.requireComponent<DestructibleComponent>().mode, it.name)
+            assertEquals(FractureSource.RUNTIME, it.requireComponent<DestructibleComponent>().fractureSource, it.name)
+            val model = it.requireComponent<RenderComponent>().model?.path.orEmpty()
+            assertTrue(model.startsWith("Assets/Models/"), "a project model to cut: $model")
+        }
+        val arms = player.children.single { it.name == WeaponSamples.ARMS }
+        assertTrue(arms.requireComponent<WeaponPoseComponent>().firstPerson)
+        val held = arms.children.map { it.requireComponent<HeldWeaponComponent>().weaponId }.toSet()
+        assertEquals(WeaponSamples.weaponSet().weapons.map { it.id }.toSet(), held)
+        val map = named(scene, FpsArenaProps.MINIMAP).requireComponent<UIMapComponent>()
+        assertEquals(FpsArenaTemplate.PLAYER, map.target)
+        assertTrue(map.follow && map.headingUp, "turns with the player")
+        assertTrue(named(scene, "Map_Player").requireComponent<UIMapMarkerComponent>().showsFacing)
+    }
+
+    @Test
+    fun Enemies_UseTheHumanoidController() {
+        val scene = FpsArenaTemplate.arena(prefabs())
+        FpsArenaTemplate.WAVES.indices.flatMap { enemies(scene, it + 1) }.forEach {
+            assertEquals(HUMANOID_CONTROLLER, it.requireComponent<Animator>().controllerPath, it.name)
+        }
+    }
+
+    @Test
+    fun Files_GunModelsAreWrittenAndCredited(@TempDir project: File) {
+        FpsArenaModels.write(File(project, "Assets"))
+        WeaponModels.write(project)
+        val paths = FpsArenaModels.PATHS + WeaponModels.PATHS
+        paths.forEach { assertTrue(File(project, it).length() > 0, it) }
+        val credits = File(project, ".skate/attribution.json").readText()
+        listOf("service_pistol", "bolt_action_rifle_7_62", "Mateusz Sadek", "CC0").forEach {
+            assertTrue(it in credits, it)
+        }
+        assertTrue(FpsArenaTemplate.ownFiles.containsAll(paths))
+    }
+
+    @Test
     fun `the player is a first-person, locally driven character with health and a pistol and rifle on fps-fire`() {
         val scene = FpsArenaTemplate.arena(prefabs())
         val player = playerOf(scene)
@@ -169,7 +227,7 @@ class FpsArenaTemplateTest {
                 assertEquals(kind.health, enemy.getComponent<HealthComponent>()!!.max, enemy.name)
                 val ai = enemy.getComponent<AiComponent>()!!
                 assertEquals("enemy", ai.faction)
-                val attack = enemy.children.single().getComponent<AttackComponent>()!!
+                val attack = enemy.children.firstNotNullOf { it.getComponent<AttackComponent>() }
                 when (kind) {
                     FpsArenaTemplate.EnemyKind.RUSHER -> {
                         assertEquals(AttackKind.MELEE, attack.kind)
@@ -200,15 +258,15 @@ class FpsArenaTemplateTest {
     }
 
     @Test
-    fun `the arena offers the shotgun and the launcher and ammo as pickups the weapon set knows`() {
+    fun `the arena offers every weapon the player does not start with and ammo as pickups the weapon set knows`() {
         val scene = FpsArenaTemplate.arena(prefabs())
         val pickups = scene.children.mapNotNull { go ->
             go.getComponent<WeaponPickupComponent>()?.let { go.name to it }
         }.toMap()
         assertEquals(FpsArenaTemplate.PICKUPS.map { it.name }.toSet(), pickups.keys)
         val weapons = pickups.values.map { it.weaponId }.filter { it.isNotEmpty() }
-        assertEquals(setOf(WeaponSamples.SHOTGUN, WeaponSamples.LAUNCHER), weapons.toSet())
         val set = WeaponSamples.weaponSet()
+        assertEquals(set.weapons.map { it.id }.toSet() - FpsArenaTemplate.START_WEAPONS.toSet(), weapons.toSet())
         val ammo = WeaponSamples.AMMO_ITEMS.map { it.id }.toSet()
         assertEquals(emptyList<String>(), set.validate { it in ammo })
         assertTrue(pickups.values.all { it.respawnSeconds > 0f }, "the arena can be restocked")
@@ -228,7 +286,7 @@ class FpsArenaTemplateTest {
         val events = EventSystem()
         val logger = LoggerService()
         val errors = ArrayList<ScriptErrorEvent>()
-        val scene = FpsArenaTemplate.arena(prefabs(), if (withScript) PATH else null)
+        val scene = FpsArenaTemplate.arena(prefabs(), scripted = withScript)
         val physics = PhysicsSystem(mockk(relaxed = true), null, PhysicsBackends.create(PhysicsBackend.BULLET).also { world = it })
         val navigation = NavigationSystem { physics.queries }
         val combat = CombatSystem(events) { physics.queries }
@@ -252,30 +310,37 @@ class FpsArenaTemplateTest {
                 addSystem(NavAgentSystem(navigation))
                 addSystem(LocomotionSystem(cameras, null, events))
                 addSystem(CharacterMotionSystem())
-                if (withScript) addSystem(ScriptingSystem(
-                    logger, events,
-                    services = ScriptServices(
-                        input = object : ScriptInput {
-                            override fun isKeyDown(key: Int) = false
-                            override fun isKeyPressed(key: Int) = false
-                            override fun isKeyReleased(key: Int) = false
-                            override fun isMouseButtonDown(button: Int) = false
-                            override fun action(name: String) = if (name in pressed) 1f else 0f
-                            override fun isActionDown(name: String) = name in pressed
-                            override fun wasActionPressed(name: String) = name in pressed
-                        },
-                        teleport = physics::teleport, navigation = SceneScriptNavigation(navigation::navigationAt),
-                        restart = { restarts++ },
-                    ),
-                    compileExecutor = Executor(Runnable::run),
-                    readBytes = { if (it == PATH) source.toByteArray() else null },
-                    hosts = ScriptHostRegistry().apply { register(KotlinScriptHost()) },
-                ))
+                if (withScript) {
+                    addSystem(ScriptingSystem(
+                        logger, events,
+                        services = ScriptServices(
+                            input = object : ScriptInput {
+                                override fun isKeyDown(key: Int) = false
+                                override fun isKeyPressed(key: Int) = false
+                                override fun isKeyReleased(key: Int) = false
+                                override fun isMouseButtonDown(button: Int) = false
+                                override fun action(name: String) = if (name in pressed) 1f else 0f
+                                override fun isActionDown(name: String) = name in pressed
+                                override fun wasActionPressed(name: String) = name in pressed
+                            },
+                            teleport = physics::teleport, navigation = SceneScriptNavigation(navigation::navigationAt),
+                            restart = { restarts++ },
+                        ),
+                        compileExecutor = Executor(Runnable::run),
+                        readBytes = { scriptBytes(it) },
+                        hosts = ScriptHostRegistry().apply { register(KotlinScriptHost()) },
+                    ))
+                }
                 start()
                 loadScene(scene)
                 manager = this
             }
             scene.isRunning = true
+        }
+
+        private fun scriptBytes(path: String): ByteArray? = when (path) {
+            PATH -> source.toByteArray()
+            else -> null
         }
 
         lateinit var manager: SystemManager

@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.NavAgentComponent
 import com.pafoid.skate.engine.ecs.components.NavAgentMode
 import com.pafoid.skate.engine.ecs.components.NavigationComponent
+import com.pafoid.skate.engine.ecs.components.StatsComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.gameplay.DebugLines
 import com.pafoid.skate.engine.gameplay.navigation.FakeNavWorld
@@ -95,6 +96,29 @@ class NavAgentSystemTest {
     }
 
     @Test
+    fun ACharacterAgent_WithAMoveSpeedStat_PassesASlowerOneAhead_WithoutTouching() {
+        fun walker(name: String, x: Float) = agent(name, Vector3f(x, 0f, 0f), mode = NavAgentMode.CHARACTER)
+            .addComponent(InputStateComponent(source = InputSource.AI)).addComponent(LocomotionComponent())
+        val fast = walker("Fast", -5f).addComponent(StatsComponent(mutableListOf("moveSpeed=1.5")))
+        val slow = walker("Slow", -3f)
+        start()
+        fast.nav.setDestination(Vector3f(5f, 0f, 0f))
+        slow.nav.setDestination(Vector3f(2f, 0f, 0f))
+        var closest = Float.MAX_VALUE
+        repeat((10f / dt).toInt()) {
+            frame()
+            for ((walker, factor) in listOf(fast to 1.5f, slow to 1f)) {
+                val move = walker.requireComponent<InputStateComponent>().moveDirection
+                val step = walker.requireComponent<LocomotionComponent>().walkSpeed * factor * dt
+                walker.at.add(move.x * step, 0f, move.y * step)
+            }
+            closest = minOf(closest, fast.at.distance(slow.at))
+        }
+        assertTrue(closest >= 0.6f, "never touching (0.6 m of bodies): $closest")
+        assertTrue(fast.nav.arrived && slow.nav.arrived, "${fast.at} ${slow.at}")
+    }
+
+    @Test
     fun TwoAgents_PassEachOtherInADoorway() {
         world.box(-0.25f, 0f, -6f, 0.25f, 2f, -1.2f)
         world.box(-0.25f, 0f, 1.2f, 0.25f, 2f, 6f)
@@ -128,6 +152,30 @@ class NavAgentSystemTest {
         frame()
         assertEquals(NavAgentStatus.IDLE, walker.nav.status)
         assertEquals(NavAgentStatus.NO_NAVIGATION, lost.nav.status, "off the baked area")
+    }
+
+    @Test
+    fun ARunningAgent_GoesDownSteepStairs() {
+        repeat(8) { world.box(-4f + 0.5f * it, 0f, -2f, -3.5f + 0.5f * it, 2f - 0.25f * it, 2f) }
+        val runner = agent("Runner", Vector3f(-3.75f, 2f, 0f))
+        runner.nav.speed = 8f
+        start()
+        runner.nav.setDestination(Vector3f(3f, 0f, 0f))
+        run(4f, runner)
+        assertEquals(NavAgentStatus.ARRIVED, runner.nav.status, "${runner.at}")
+    }
+
+    @Test
+    fun AnAgent_WithNoFloorInReach_IsUnreachable_UntilItLands() {
+        val flyer = agent("Flyer", Vector3f(0f, 2.9f, 0f))
+        start()
+        flyer.nav.setDestination(Vector3f(3f, 0f, 0f))
+        frame()
+        frame()
+        assertEquals(NavAgentStatus.UNREACHABLE, flyer.nav.status)
+        flyer.at.y = 0f
+        run(6f, flyer)
+        assertEquals(NavAgentStatus.ARRIVED, flyer.nav.status, "landed, it goes on: ${flyer.at}")
     }
 
     @Test

@@ -13,6 +13,8 @@ import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.terrain.TerrainChunkBuilder
 import com.pafoid.skate.engine.terrain.TerrainPreset
+import com.pafoid.skate.engine.terrain.streaming.FarTile
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Matrix4f
 import org.joml.Vector3f
@@ -42,7 +44,7 @@ class TerrainStreamingRenderTest {
     @Test
     fun StreamedChunks_UploadWithinTheByteBudget_OverSeveralFrames() {
         val (scene, t) = streamedScene()
-        val g = t.runtime.generator!!
+        val g = t.runtime.generator.orFail()
         for (cx in 0 until 4) t.runtime.putChunk(TerrainChunkBuilder.build(g, cx, 0))
         val renderer = TerrainRenderer(device = { device })
         renderer.setUploadBudget(timeNs = Long.MAX_VALUE, bytes = 1) // one chunk per frame
@@ -53,12 +55,12 @@ class TerrainStreamingRenderTest {
         assertEquals(1, renderer.sync(d).size)
         repeat(3) { renderer.drainUploads() }
         assertEquals(4, renderer.sync(d).size)
-        // An evicted chunk leaves the queue and the GPU
         t.runtime.removeChunk(0, 0)
         assertEquals(3, renderer.sync(d).size)
         renderer.destroy()
     }
 
+    /** Counts draws on its own device: EngineStats is a JVM-wide static other tests also write. */
     @Test
     fun FarField_DrawsTilesWhereNoChunkIsUploaded() {
         val (scene, t) = streamedScene()
@@ -67,13 +69,11 @@ class TerrainStreamingRenderTest {
         renderer.sync(d)
         renderer.setFrustum(Matrix4f().ortho(-1000f, 1000f, -1000f, 1000f, -5000f, 5000f).lookAt(0f, 100f, 0f, 0f, 0f, 0f, 0f, 0f, -1f))
         assertNotNull(t.runtime.overview, "the overview is built before drawing")
-        // Count draws on this test's own device: EngineStats is a JVM-wide static other tests also write
         device.events.clear()
         renderer.drawFarField(mockk<Shader>(relaxed = true), d, Vector3f(), 4000f, colour = true)
         val withoutDetail = device.events.count { it.startsWith("drawIndexed") }
         assertTrue(withoutDetail > 0)
-        // Upload every chunk: the far field has nothing left to cover
-        val g = t.runtime.generator!!
+        val g = t.runtime.generator.orFail()
         for (cz in 0 until 16) for (cx in 0 until 16) t.runtime.putChunk(TerrainChunkBuilder.build(g, cx, cz))
         renderer.setUploadBudget(Long.MAX_VALUE, Long.MAX_VALUE)
         renderer.sync(d); renderer.drainUploads(); renderer.sync(d)
@@ -101,8 +101,8 @@ class TerrainStreamingRenderTest {
     @Test
     fun TileData_SamplesTheOverview() {
         val (_, t) = streamedScene()
-        val o = t.runtime.overview!!
-        val tile = FarFieldRenderer.tileData(com.pafoid.skate.engine.terrain.streaming.FarTile(2, 1, 0), t.runtime.layout!!, o)
+        val o = t.runtime.overview.orFail()
+        val tile = FarFieldRenderer.tileData(FarTile(2, 1, 0), t.runtime.layout.orFail(), o)
         assertEquals(FarFieldRenderer.TILE_QUADS, tile.chunkQuads)
         assertEquals(4f, tile.spacing) // 4 chunks of 32 m over 32 quads
         assertEquals(o.heightAt(tile.cornerX + 8f, tile.cornerZ), tile.height(2, 0), 1e-5f)

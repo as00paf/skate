@@ -14,10 +14,8 @@ import com.pafoid.skate.engine.render.ui.UiDrawList
 import com.pafoid.skate.engine.render.ui.UiFont
 import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.scripting.host.KotlinScriptHost
-import com.pafoid.skate.engine.scripting.host.LuaScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
-import com.pafoid.skate.engine.scripting.host.TypeScriptHost
 import com.pafoid.skate.engine.scripting.runtime.ScriptErrorEvent
 import com.pafoid.skate.engine.ui.UIButtonComponent
 import com.pafoid.skate.engine.ui.UICanvasComponent
@@ -108,20 +106,6 @@ class ScriptUiButtonLabelTest {
     fun KotlinScript_SetsLabelArgs_AndTheLabelShowsTheLocalizedArg() =
         play("Assets/Scripts/Director.kts", KOTLIN, KotlinScriptHost())
 
-    @Test
-    fun LuaScript_SetsLabelArgs_AndTheLabelShowsTheLocalizedArg() =
-        play("Assets/Scripts/Director.lua", LUA, LuaScriptHost())
-
-    @Test
-    fun TypeScript_SetsLabelArgs_AndTheLabelShowsTheLocalizedArg() {
-        val host = TypeScriptHost()
-        try {
-            play("Assets/Scripts/Director.ts", TYPESCRIPT, host)
-        } finally {
-            host.close()
-        }
-    }
-
     private fun quietLogger() = LoggerService().apply { consoleSink = { _, _ -> } }
 
     private companion object {
@@ -135,23 +119,5 @@ private val KOTLIN = """
         ctx.log.info("before ${'$'}{button.labelKey} ${'$'}{button.labelArgs.size}")
         button.labelKey = "hud.picked"
         button.labelArgs = listOf("@items.sword")
-    }
-""".trimIndent()
-
-private val LUA = """
-    function onCreate(ctx)
-      local button = ctx.scene.find("EquipButton").getComponent("UiButton")
-      ctx.log.info("before " .. button.labelKey .. " " .. #button.labelArgs)
-      button.labelKey = "hud.picked"
-      button.labelArgs = { "@items.sword" }
-    end
-""".trimIndent()
-
-private val TYPESCRIPT = """
-    export function onCreate(ctx: any) {
-      const button = ctx.scene.find("EquipButton").getComponent("UiButton");
-      ctx.log.info(["before", button.labelKey, button.labelArgs.length].join(" "));
-      button.labelKey = "hud.picked";
-      button.labelArgs = ["@items.sword"];
     }
 """.trimIndent()

@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.assets.navigation
 
 import com.pafoid.skate.engine.gameplay.navigation.NavGrid
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -54,7 +55,7 @@ class NavFormatTest {
     fun NewerVersion_NotANavFile_AndCutShort_AreRefused() {
         val bytes = NavFormat.encode(grid())
         val newer = bytes.copyOf().also { ByteBuffer.wrap(it).putInt(4, NavFormat.VERSION + 1) }
-        assertTrue("newer" in assertThrows<IOException> { NavFormat.decode(newer) }.message!!)
+        assertTrue("newer" in assertThrows<IOException> { NavFormat.decode(newer) }.message.orFail())
         assertThrows<IOException> { NavFormat.decode("{ \"json\": true }".toByteArray()) }
         assertThrows<IOException> { NavFormat.decode(bytes.copyOf(bytes.size - 6)) }
     }

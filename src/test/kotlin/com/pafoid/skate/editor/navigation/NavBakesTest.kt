@@ -15,11 +15,12 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.gameplay.navigation.FakeNavWorld
 import com.pafoid.skate.engine.gameplay.navigation.NavBaker
 import com.pafoid.skate.engine.gameplay.navigation.NavSources
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.ColliderShape
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.physics3d.PhysicsHit
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
@@ -70,7 +71,7 @@ class NavBakesTest {
     private val scene = Scene("Arena")
     private val navObject = GameObject("Navigation").addComponent(Transform())
         .addComponent(NavigationComponent(size = Vector3f(8f, 6f, 8f), cellSize = 0.5f))
-    private val nav get() = navObject.getComponent<NavigationComponent>()!!
+    private val nav get() = navObject.requireComponent<NavigationComponent>()
     private val workers = CopyOnWriteArraySet<Thread>()
     private val setNavData = mutableListOf<Pair<NavigationComponent, String>>()
     private val bakes = NavBakes(
@@ -115,7 +116,7 @@ class NavBakesTest {
         assertTrue(workers.none { it === main }, "the bake itself runs on a worker")
         assertTrue(frameCount >= 1)
 
-        val grid = nav.grid!!
+        val grid = nav.grid.orFail()
         val expected = NavBaker.bake(nav.bakeSettings(Vector3f()), world, world.isStatic, grid.sourceHash)
         assertEquals(expected.walkableCount, grid.walkableCount, "the same grid as a bake on the main thread")
         assertEquals(expected.spanCount, grid.spanCount)
@@ -124,9 +125,9 @@ class NavBakesTest {
 
         val file = File(ProjectLayout.scenesDir(projectDir), "Arena.${NavFormat.EXTENSION}")
         assertTrue(file.isFile)
-        val guid = AssetMeta.read(file)!!.guid.value
+        val guid = AssetMeta.read(file).orFail().guid.value
         assertEquals(listOf(nav to guid), setNavData, "the component points at the saved grid, through one field edit")
-        assertEquals(grid.walkableCount, NavAssets.get(guid, paths)!!.walkableCount)
+        assertEquals(grid.walkableCount, NavAssets.get(guid, paths).orFail().walkableCount)
         assertEquals(NavBakes.Outcome.Saved("Scenes/Arena.${NavFormat.EXTENSION}", (bakes.outcome(nav) as NavBakes.Outcome.Saved).millis), bakes.outcome(nav))
     }
 
@@ -176,7 +177,10 @@ class NavBakesTest {
         frames()
         assertEquals(guid, nav.navData)
         assertEquals(1, setNavData.size, "the reference did not change: no second edit")
-        assertEquals(listOf("Arena.${NavFormat.EXTENSION}"), ProjectLayout.scenesDir(projectDir).list()!!.filter { it.endsWith(".nav") })
+        assertEquals(
+            listOf("Arena.${NavFormat.EXTENSION}"),
+            ProjectLayout.scenesDir(projectDir).list().orFail().filter { it.endsWith(".nav") },
+        )
     }
 
     @Test
@@ -196,7 +200,10 @@ class NavBakesTest {
         assertEquals(NavBakes.Outcome.Cancelled, slow.outcome(nav))
         assertNull(nav.grid)
         assertTrue(setNavData.isEmpty())
-        assertEquals(emptyList<String>(), ProjectLayout.scenesDir(projectDir).list()!!.filter { it.endsWith(".nav") })
+        assertEquals(
+            emptyList<String>(),
+            ProjectLayout.scenesDir(projectDir).list().orFail().filter { it.endsWith(".nav") },
+        )
     }
 
     @Test
@@ -253,7 +260,7 @@ class NavBakesTest {
         hashes.invalidate(nav)
         assertEquals(NavBakeState.BAKED, NavBakeStatus.of(NavigationOverlay.gridOf(nav, paths), hashes.of(scene, navObject, nav)))
 
-        wall.getComponent<Transform>()!!.worldMatrix.translation(2f, 0f, 0f)
+        wall.requireComponent<Transform>().worldMatrix.translation(2f, 0f, 0f)
         assertEquals(NavBakeState.BAKED, NavBakeStatus.of(nav.grid, hashes.of(scene, navObject, nav)), "the hash is reused for a moment")
         now += 600
         assertEquals(NavBakeState.STALE, NavBakeStatus.of(nav.grid, hashes.of(scene, navObject, nav)))

@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import org.joml.Matrix4f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -53,6 +54,31 @@ class SceneReplaySystemTest {
 
         play(memoryMb = 1)
         assertEquals(2, warnings.size)
+    }
+
+    @Test
+    fun ProjectSettings_SizeTheRecording_UnlessTheSceneDoes() {
+        var options = ReplayOptions(seconds = 5f, recordRate = 20f)
+        val system = SceneReplaySystem(activeCamera = { null }, options = { options })
+        val scene = Scene("Level").apply { addComponent(ReplayComponent()) }
+        system.init(scene)
+        val first = requireNotNull(system.recorder) { "no recorder" }
+        assertEquals(5f to 20f, first.settings.seconds to first.settings.recordRate)
+        repeat(10) { system.update(0.1f) }
+
+        options = options.copy(hud = true)
+        system.update(0.1f)
+        assertSame(first, system.recorder)
+        assertTrue(first.keptSeconds > 0.5, "a video setting keeps the recording")
+
+        options = options.copy(seconds = 8f)
+        system.update(0.1f)
+        assertEquals(8f, system.recorder?.settings?.seconds)
+
+        scene.addComponent(ReplayComponent(seconds = 3f))
+        system.init(scene)
+        assertEquals(3f, system.recorder?.settings?.seconds)
+        system.destroy()
     }
 
     private companion object {

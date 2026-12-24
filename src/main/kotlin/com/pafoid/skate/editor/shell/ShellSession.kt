@@ -18,10 +18,6 @@ data class ShellLine(val text: String, val kind: Kind = Kind.OUTPUT, val key: St
     enum class Kind { COMMAND, OUTPUT, INFO, ERROR }
 }
 
-/**
- * Runs one shell command at a time without blocking the caller (the editor's UI thread): the process and its output
- * reader live on background threads, output lines are queued and the UI takes them with [drain] each frame.
- */
 class ShellSession(
     private val shellPrefix: List<String> = defaultShell(),
     private val charset: Charset = nativeCharset(),
@@ -31,7 +27,6 @@ class ShellSession(
     companion object {
         private val ANSI = Regex("\u001B\\[[0-9;?]*[ -/]*[@-~]")
 
-        /** Lines kept while nobody drains (Shell panel closed); older ones are dropped. */
         const val MAX_PENDING = 5000
 
         fun isWindows(os: String = System.getProperty("os.name")) = os.lowercase().contains("win")
@@ -39,11 +34,9 @@ class ShellSession(
         fun defaultShell(os: String = System.getProperty("os.name")): List<String> =
             if (isWindows(os)) listOf("cmd.exe", "/c") else listOf("sh", "-c")
 
-        /** Console encoding of the OS (what cmd.exe and child processes print in), falling back to the JVM default. */
         fun nativeCharset(): Charset =
             System.getProperty("native.encoding")?.let { runCatching { Charset.forName(it) }.getOrNull() } ?: Charset.defaultCharset()
 
-        /** Removes ANSI colour/cursor escapes and a trailing CR, which a plain ImGui text view would show as junk. */
         fun clean(line: String): String = ANSI.replace(line, "").removeSuffix("\r")
     }
 
@@ -79,7 +72,6 @@ class ShellSession(
     private fun execute(line: String, workingDir: File, started: Long) {
         try {
             val p = ProcessBuilder(shellPrefix + line).directory(workingDir).redirectErrorStream(true).start()
-            // No interactive input: prompts (del /p, pause, git commit) see end-of-input instead of hanging forever.
             p.outputStream.close()
             process = p
             if (cancelRequested) killTree(p)
@@ -114,7 +106,6 @@ class ShellSession(
         p.destroyForcibly()
     }
 
-    /** Lines produced since the last call, oldest first. Safe to call from any thread. */
     fun drain(max: Int = Int.MAX_VALUE): List<ShellLine> {
         val out = ArrayList<ShellLine>()
         while (out.size < max) {
@@ -130,7 +121,6 @@ class ShellSession(
         return !w.isAlive
     }
 
-    /** Cancels and waits briefly; call when the editor closes so no orphan Gradle daemon client is left. */
     fun shutdown() {
         cancel()
         await(TimeUnit.SECONDS.toMillis(2))

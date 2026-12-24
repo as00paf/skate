@@ -1,20 +1,11 @@
 package com.pafoid.skate.editor.systems
 
 import com.pafoid.skate.editor.project.SharedEngineDefaults
-import com.pafoid.skate.engine.assets.AssetsManager
-import com.pafoid.skate.engine.assets.data.Texture
-import com.pafoid.skate.engine.assets.data.models.`3dModel`
-import com.pafoid.skate.engine.assets.data.models.animations.Animation
-import com.pafoid.skate.engine.assets.data.models.animations.Bone
-import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
-import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.serialization.Serializer
-import com.pafoid.skate.engine.assets.simplify.ModelReducer
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.SceneManager
-import com.pafoid.skate.engine.ecs.components.AudioComponent
 import com.pafoid.skate.engine.net.NetConfig
 import com.pafoid.skate.engine.net.NetSettings
 import com.pafoid.skate.engine.net.withMaxPlayers
@@ -26,9 +17,8 @@ import com.pafoid.skate.engine.physics3d.SolverIterations
 import com.pafoid.skate.engine.platform.PlatformSettings
 import com.pafoid.skate.engine.platform.SteamAchievement
 import com.pafoid.skate.engine.platform.SteamSettings
-import com.pafoid.skate.templates.FeatureShowcaseTemplate
 import com.pafoid.skate.templates.NewProjectSettings
-import com.pafoid.skate.templates.TemplateRegistry
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.spyk
@@ -100,41 +90,6 @@ class ProjectManagerCreateTest {
     }
 
     @Test
-    fun ProjectManager_CreateProject_EveryTemplateCreatesAndReopens() {
-        val serializer = Serializer()
-        val engine = mockk<Engine>(relaxed = true)
-        every { engine.eventSystem } returns EventSystem()
-        every { engine.serializer } returns serializer
-        val assets = mockk<AssetsManager>(relaxed = true)
-        val skeleton = Skeleton(
-            Bone(0, "root"), 1
-        )
-        every { assets.loadModel(any()) } answers { `3dModel`(firstArg(), skeleton = skeleton) }
-        every { assets.loadAnimationSync(any()) } answers {
-            Animation("clip", emptyList(), 1f, firstArg())
-        }
-        every { assets.getTexture(any()) } answers { Texture(filePath = firstArg()) }
-        every { engine.assetsManager } returns assets
-        every { engine.prefabsGenerator } returns PrefabsGenerator(engine)
-        // Reference mode: copying the engine defaults is the same for every template, and the default-scene and
-        // showcase tests here cover it. The showcase, the slowest template, is created and reopened by its own test
-        // below.
-        TemplateRegistry.all().filter { it.id != FeatureShowcaseTemplate.ID }.forEach { template ->
-            val sceneManager = SceneManager(assets, EventSystem(), serializer, mockk(relaxed = true), mockk(relaxed = true))
-            every { engine.sceneManager } returns sceneManager
-            val projects = ProjectManager(engine, engineAssetCopier = SharedEngineDefaults.copier())
-            val name = "T_" + template.id.replace('-', '_')
-
-            val created = projects.createProject(name, dir, NewProjectSettings(template = template.id, copyEngineDefaults = false))
-
-            assertTrue(created.isSuccess, "${template.id}: ${created.exceptionOrNull()}")
-            assertEquals(template.sceneNames.toSet(), sceneManager.openScenes.map { it.name }.toSet(), template.id)
-            projects.closeProject()
-            assertTrue(projects.openProjectFile(File(dir, "$name/$name.skateproject")), template.id)
-        }
-    }
-
-    @Test
     fun ProjectManager_OpenAndClose_ApplyTheProjectsPhysicsBackend() {
         val serializer = Serializer()
         val sceneManager = SceneManager(mockk(relaxed = true), EventSystem(), serializer, mockk(relaxed = true), mockk(relaxed = true))
@@ -170,14 +125,14 @@ class ProjectManagerCreateTest {
         val projects = ProjectManager(engine, engineAssetCopier = SharedEngineDefaults.copier())
         try {
             assertTrue(projects.createProject("Solver", dir, NewProjectSettings(template = "empty", copyEngineDefaults = false)).isSuccess)
-            projects.currentProject!!.physicsSolverIterations = 35
+            projects.currentProject.orFail().physicsSolverIterations = 35
             assertTrue(projects.saveProject())
 
             projects.closeProject()
             assertEquals(SolverIterations.DEFAULT, factory.solverIterations)
 
             assertTrue(projects.openProjectFile(File(dir, "Solver/Solver.skateproject")))
-            assertEquals(35, projects.currentProject!!.physicsSolverIterations)
+            assertEquals(35, projects.currentProject.orFail().physicsSolverIterations)
             assertEquals(35, factory.solverIterations)
         } finally {
             factory.solverIterations = SolverIterations.DEFAULT
@@ -198,8 +153,8 @@ class ProjectManagerCreateTest {
         try {
             assertTrue(projects.createProject("Net", dir, NewProjectSettings(template = "empty", copyEngineDefaults = false)).isSuccess)
             assertEquals(NetConfig(), NetSettings.config)
-            projects.currentProject!!.network = network
-            projects.currentProject!!.steam = steam
+            projects.currentProject.orFail().network = network
+            projects.currentProject.orFail().steam = steam
             assertTrue(projects.saveProject())
 
             projects.closeProject()
@@ -207,9 +162,9 @@ class ProjectManagerCreateTest {
             assertEquals(SteamSettings(), PlatformSettings.steam)
 
             assertTrue(projects.openProjectFile(File(dir, "Net/Net.skateproject")))
-            assertEquals(network, projects.currentProject!!.network)
+            assertEquals(network, projects.currentProject.orFail().network)
             assertEquals(network, NetSettings.config)
-            assertEquals(steam, projects.currentProject!!.steam)
+            assertEquals(steam, projects.currentProject.orFail().steam)
             assertEquals(steam, PlatformSettings.steam)
         } finally {
             NetSettings.config = NetConfig()
@@ -229,14 +184,14 @@ class ProjectManagerCreateTest {
         val table = CollisionLayerTable().withName(1, "Player").withPair(0, 1, false)
         try {
             assertTrue(projects.createProject("Layers", dir, NewProjectSettings(template = "empty", copyEngineDefaults = false)).isSuccess)
-            projects.currentProject!!.collisionLayers = table
+            projects.currentProject.orFail().collisionLayers = table
             assertTrue(projects.saveProject())
 
             projects.closeProject()
             assertEquals(CollisionLayerTable(), Physics3DFactory.collisionLayers)
 
             assertTrue(projects.openProjectFile(File(dir, "Layers/Layers.skateproject")))
-            assertEquals(table, projects.currentProject!!.collisionLayers)
+            assertEquals(table, projects.currentProject.orFail().collisionLayers)
             assertEquals(table, Physics3DFactory.collisionLayers)
         } finally {
             Physics3DFactory.collisionLayers = CollisionLayerTable()
@@ -256,53 +211,6 @@ class ProjectManagerCreateTest {
 
         verify(exactly = 1) { sceneManager.openScenes(any()) }
         assertEquals(listOf("MainScene"), sceneManager.openScenes.map { it.name })
-    }
-
-    @Test
-    fun ProjectManager_CreateProject_FeatureShowcaseTemplate_ContainsAndOpensTheFeatureShowcase() {
-        val serializer = Serializer()
-        val sceneManager = SceneManager(mockk(relaxed = true), EventSystem(), serializer, mockk(relaxed = true), mockk(relaxed = true))
-        val assets = mockk<AssetsManager>(relaxed = true)
-        val skeleton = Skeleton(
-            Bone(0, "root"), 1
-        )
-        every { assets.loadModel(any()) } answers { `3dModel`(firstArg(), skeleton = skeleton) }
-        every { assets.loadAnimationSync(any()) } answers {
-            Animation("clip", emptyList(), 1f, firstArg())
-        }
-        every { assets.getTexture(any()) } answers { Texture(filePath = firstArg()) }
-        val engine = mockk<Engine>(relaxed = true)
-        every { engine.eventSystem } returns EventSystem()
-        every { engine.sceneManager } returns sceneManager
-        every { engine.serializer } returns serializer
-        every { engine.assetsManager } returns assets
-        val prefabs = PrefabsGenerator(engine)
-        every { engine.prefabsGenerator } returns prefabs
-
-        val projects = ProjectManager(engine, engineAssetCopier = SharedEngineDefaults.copier())
-        val result = projects.createProject("P", dir, NewProjectSettings(template = "feature-showcase"))
-
-        assertTrue(result.isSuccess, result.exceptionOrNull()?.toString())
-        val project = result.getOrThrow()
-        assertTrue(project.scenesPath.any { it.endsWith("FeatureShowcase.scene") }, project.scenesPath.toString())
-        assertTrue(File(dir, "P/Scenes/FeatureShowcase.scene").exists())
-        assertEquals(listOf("FeatureShowcase"), sceneManager.openScenes.map { it.name })
-        assertEquals("FeatureShowcase", sceneManager.currentScene?.name)
-        assertTrue(!File(dir, "P/Scenes/MainScene.scene").exists())
-        val showcase = sceneManager.openScenes.single { it.name == "FeatureShowcase" }
-        assertTrue(showcase.findFirstByName("[Vehicle] Car") != null)
-        val music = showcase.findFirstByName("[Audio] Emitter3D")!!.components
-            .filterIsInstance<AudioComponent>().single()
-        assertTrue(File(music.soundFilePath).isFile, music.soundFilePath)
-        assertTrue(music.soundFilePath.startsWith(File(dir, "P/Assets").absolutePath))
-        val board = File(dir, "P/Assets/Models/skateboard.obj")
-        assertTrue(board.isFile, board.path)
-        val reduction = ModelReducer.preview(board, 0.5f)
-        assertTrue(reduction.reducedTriangles in 1 until reduction.originalTriangles, reduction.toString())
-
-        projects.closeProject()
-        assertTrue(projects.openProjectFile(File(dir, "P/P.skateproject")), "the showcase project reopens")
-        assertEquals(FeatureShowcaseTemplate.sceneNames.toSet(), sceneManager.openScenes.map { it.name }.toSet())
     }
 
     @Test

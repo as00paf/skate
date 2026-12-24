@@ -4,12 +4,7 @@ import com.pafoid.skate.editor.commands.project.SaveProjectCommand
 import com.pafoid.skate.editor.commands.project.SaveSceneCommand
 import com.pafoid.skate.engine.ecs.Scene
 
-/**
- * Saving one scene or the project file, as the editor's Save buttons do. The tools' `save` writes everything
- * through [EditorSession.save].
- */
 object SaveOps {
-    /** [scene] is the editor's own tab (a prefab tab may share a name); tools address the scene by [name]. */
     data class SceneTarget(val name: String, val scene: Scene? = null)
 
     val saveScene = object : Operation<SceneTarget>(

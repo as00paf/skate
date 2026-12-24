@@ -40,7 +40,6 @@ class CompletionSession(private val all: List<Completion>, private val anchor: I
     }
 
     companion object {
-        /** Prefix matches first, then substring, then subsequence; each group keeps provider order. */
         fun filter(items: List<Completion>, prefix: String): List<Completion> {
             if (prefix.isEmpty()) return items
             val p = prefix.lowercase()
@@ -137,7 +136,7 @@ object ParameterHints {
             val c = signature[i]
             if (c == ')' && depth == 0) break
             if (c == '(' || c == '<') depth++
-            if (c == ')' || (c == '>' && signature[i - 1] != '-')) depth-- // '->' is not a closing bracket
+            if (c == ')' || (c == '>' && signature[i - 1] != '-')) depth--
             if (c == ',' && depth == 0) { result.add(current.toString().trim()); current.clear() } else current.append(c)
         }
         if (current.isNotBlank()) result.add(current.toString().trim())

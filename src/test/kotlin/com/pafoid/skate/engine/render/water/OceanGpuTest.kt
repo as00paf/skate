@@ -19,6 +19,7 @@ import com.pafoid.skate.engine.terrain.StampMode
 import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.engine.terrain.TerrainStamp
 import com.pafoid.skate.testing.GpuTest
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -29,10 +30,6 @@ import org.lwjgl.glfw.GLFW.glfwInit
 import java.io.File
 import kotlin.math.abs
 
-/**
- * An island terrain gets a sea around it, while a basin stamped 6 m below sea level in its middle stays dry (only areas
- * connected to the sea flood). Writes `build/ren39/island-{dry,sea}.png`.
- */
 @GpuTest
 class OceanGpuTest {
     private val passes = { pass: String -> pass == "GeometryPass" || pass == "TerrainPass" || pass == "WaterPass" }
@@ -42,7 +39,7 @@ class OceanGpuTest {
     private var draws = -1
 
     private fun Engine.addIsland() {
-        val scene = sceneManager.currentScene!!
+        val scene = sceneManager.currentScene.orFail()
         val terrain = TerrainComponent(
             sizeMetres = 128f, chunkQuads = 32, heightScaleMetres = 30f, recipe = TerrainPreset.ISLAND.recipe(),
             streaming = TerrainStreaming.OFF,
@@ -53,13 +50,12 @@ class OceanGpuTest {
     }
 
     private fun Engine.addOcean() {
-        val scene = sceneManager.currentScene!!
+        val scene = sceneManager.currentScene.orFail()
         val ocean = OceanComponent(seaLevel = 0f)
         scene.addChild(GameObject("Ocean").addComponent(ocean))
         for (features in listOf(setOf(ShaderFeature.OCEAN), setOf(ShaderFeature.OCEAN, ShaderFeature.PICKING))) {
             assertNotNull(assetsManager.getShaderVariant(EngineDefaults.Shaders.WATER, features).rhi, "$features")
         }
-        // The mask builds on a worker: wait for it, so the frame shows the shoreline
         ocean.runtime.refresh(ocean, OceanRuntime.findTerrain(scene), null)
         val mask = checkNotNull(ocean.runtime.awaitMask()) { "a mask over the terrain" }
         assertFalse(mask.isSea(at.x, at.z), "the basin is dry in the mask")
@@ -70,12 +66,10 @@ class OceanGpuTest {
     @Test
     fun IslandGetsASea_TheInlandBasinStaysDry() {
         assumeTrue(glfwInit(), "no GLFW")
-        // One engine, in order: the island alone, then with the ocean, then a probe reading the ocean's draw count
         val views = listOf(
             ParityView("island-dry", MAIN, passes) { it.addIsland(); it.look(eye, at) },
             ParityView("island-sea", MAIN, passes) { it.addOcean(); it.look(eye, at) },
             ParityView("probe", MAIN, passes) { draws = it.renderer.renderResources.renderPasses.water.ocean.drawsIssued },
-            // 3 m under the open sea, beyond the island
             ParityView("under-ahead", MAIN, passes) { it.look(Vector3f(1150f, -3f, 0f), Vector3f(1250f, -3f, 0f)) },
             ParityView("under-up", MAIN, passes) { it.look(Vector3f(1150f, -3f, 0f), Vector3f(1150f, 10f, 0.01f)) },
         )
@@ -93,8 +87,6 @@ class OceanGpuTest {
         assertTrue(basin < 0.05, "the basin below sea level is not connected to the sea: it stays dry")
         assertTrue(draws in 1..33, "at most 8 rings × 4 quadrants + the skirt: $draws")
 
-        // Under water: the whole view is the water's (blue) fog; looking up, Snell's window is brighter than the
-        // totally reflecting surface around it
         val ahead = frames.getValue("under-ahead")
         val blue = (0 until 1280 * 720).count { p -> (ahead[p * 4 + 2].toInt() and 255) > (ahead[p * 4].toInt() and 255) }
         val up = frames.getValue("under-up")
@@ -105,7 +97,6 @@ class OceanGpuTest {
         assertTrue(window > outside + 15, "Snell's window shows the bright world above")
     }
 
-    /** Mean luma of a (2r+1)² box around (x, y) (GL rows, bottom first). */
     private fun luma(f: ByteArray, x: Int, y: Int, r: Int): Double {
         var sum = 0.0; var n = 0
         for (py in y - r..y + r) for (px in x - r..x + r) {
@@ -125,7 +116,6 @@ class OceanGpuTest {
         javax.imageio.ImageIO.write(image, "png", file)
     }
 
-    /** Share of pixels in a (2r+1)² box around (x, y) (GL rows, bottom first) whose RGB moved by more than 6. */
     private fun changed(a: ByteArray, b: ByteArray, x: Int, y: Int, r: Int): Double {
         var n = 0
         var moved = 0

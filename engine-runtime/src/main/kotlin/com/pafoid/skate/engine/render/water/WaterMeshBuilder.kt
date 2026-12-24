@@ -73,7 +73,6 @@ object WaterMeshBuilder {
 
     private fun chunk(i0: Int, j0: Int, nx: Int, nz: Int, x: (Int) -> Float, z: (Int) -> Float): WaterChunk {
         val grid = (nx + 1) * (nz + 1)
-        // One per border vertex, per side (corners appear on two sides)
         val skirtCount = 2 * (nx + 1) + 2 * (nz + 1)
         val v = FloatArray((grid + skirtCount) * 3)
         fun gridIndex(i: Int, j: Int) = j * (nx + 1) + i

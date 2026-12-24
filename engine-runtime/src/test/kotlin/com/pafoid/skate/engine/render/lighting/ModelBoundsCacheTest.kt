@@ -19,13 +19,13 @@ class ModelBoundsCacheTest {
         assertEquals(1f, ModelBounds.of(m).center.y, 1e-6f)
     }
 
+    /** A data-class key's hash changes when its mesh is replaced, which made an older cache miss every frame. */
     @Test
     fun ModelBounds_MutatedMeshOnEqualModelsDoesNotShareOrMissTheCache() {
         val a = model()
         val b = model() // equal by value, different instance
         val boundsA = ModelBounds.of(a)
         assertNotSame(boundsA, ModelBounds.of(b))
-        // A data-class key's hash changed when its mesh was replaced, so the old cache missed every frame
         a.mesh = a.mesh + MeshPart(vertices = floatArrayOf(0f, 0f, 0f))
         assertSame(boundsA, ModelBounds.of(a))
     }

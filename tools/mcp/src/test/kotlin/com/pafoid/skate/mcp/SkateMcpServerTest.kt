@@ -15,44 +15,57 @@ import kotlin.test.assertTrue
 class SkateMcpServerTest {
     private val server = SkateMcpServer()
 
-    private fun rpc(line: String): JsonObject = Json.parseToJsonElement(server.handle(line)!!).jsonObject
+    private fun rpc(line: String): JsonObject =
+        Json.parseToJsonElement(checkNotNull(server.handle(line)) { "No response to $line" }).jsonObject
+
+    private fun JsonObject.obj(key: String): JsonObject = getValue(key).jsonObject
+
+    private fun JsonObject.text(key: String): String = getValue(key).jsonPrimitive.content
+
+    private fun listedTools(): List<JsonObject> =
+        rpc("""{"jsonrpc":"2.0","id":2,"method":"tools/list"}""").obj("result").getValue("tools").jsonArray
+            .map { it.jsonObject }
+
+    private fun errorCode(line: String): Int = rpc(line).obj("error").text("code").toInt()
 
     private fun call(id: Int, tool: String, args: String): Pair<Boolean, String> {
         val r = rpc("""{"jsonrpc":"2.0","id":$id,"method":"tools/call","params":{"name":"$tool","arguments":$args}}""")
-        val res = r["result"]!!.jsonObject
-        return (res["isError"]!!.jsonPrimitive.content == "true") to
-            res["content"]!!.jsonArray[0].jsonObject["text"]!!.jsonPrimitive.content
+        val res = r.obj("result")
+        return (res.text("isError") == "true") to
+            res.getValue("content").jsonArray[0].jsonObject.text("text")
     }
 
-    private fun toolNames(): List<String> = rpc("""{"jsonrpc":"2.0","id":2,"method":"tools/list"}""")["result"]!!
-        .jsonObject["tools"]!!.jsonArray.map { it.jsonObject["name"]!!.jsonPrimitive.content }
+    private fun toolNames(): List<String> = listedTools().map { it.text("name") }
 
     @Test
     fun Mcp_ToolsAreTheOperationsPlusTheSessionTools() {
         val init = rpc("""{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}""")
-        assertEquals(PROTOCOL_VERSION, init["result"]!!.jsonObject["protocolVersion"]!!.jsonPrimitive.content)
+        assertEquals(PROTOCOL_VERSION, init.obj("result").text("protocolVersion"))
         assertEquals((EditorOperations.all.map(::toolName) + SESSION_TOOLS).sorted(), toolNames().sorted())
     }
 
     @Test
     fun Mcp_OperationSchemasComeFromTheirParams() {
-        val tools = rpc("""{"jsonrpc":"2.0","id":2,"method":"tools/list"}""")["result"]!!.jsonObject["tools"]!!.jsonArray.map { it.jsonObject }
+        val tools = listedTools()
         EditorOperations.all.forEach { op ->
-            val schema = tools.single { it["name"]!!.jsonPrimitive.content == toolName(op) }["inputSchema"]!!.jsonObject
-            val properties = schema["properties"]!!.jsonObject
-            op.params.forEach { p -> assertEquals(p.type.jsonType, properties[p.name]!!.jsonObject["type"]!!.jsonPrimitive.content, "${op.id}.${p.name}") }
+            val schema = tools.single { it.text("name") == toolName(op) }.obj("inputSchema")
+            val properties = schema.obj("properties")
+            op.params.forEach { p ->
+                assertEquals(p.type.jsonType, properties.obj(p.name).text("type"), "${op.id}.${p.name}")
+            }
             assertTrue("project" in properties)
-            assertEquals(op.params.filter { it.required }.map { it.name }, schema["required"]!!.jsonArray.map { it.jsonPrimitive.content })
+            val required = schema.getValue("required").jsonArray.map { it.jsonPrimitive.content }
+            assertEquals(op.params.filter { it.required }.map { it.name }, required)
         }
     }
 
     @Test
     fun Mcp_NotificationsGetNoResponseAndBadInputIsRejected() {
         assertNull(server.handle("""{"jsonrpc":"2.0","method":"notifications/initialized"}"""))
-        assertEquals(-32700, rpc("not json")["error"]!!.jsonObject["code"]!!.jsonPrimitive.content.toInt())
-        assertEquals(-32601, rpc("""{"jsonrpc":"2.0","id":3,"method":"nope"}""")["error"]!!.jsonObject["code"]!!.jsonPrimitive.content.toInt())
+        assertEquals(-32700, errorCode("not json"))
+        assertEquals(-32601, errorCode("""{"jsonrpc":"2.0","id":3,"method":"nope"}"""))
         assertTrue(call(4, "scene_list", "{}").first, "no project open")
-        assertEquals(-32602, rpc("""{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"x"}}""")["error"]!!.jsonObject["code"]!!.jsonPrimitive.content.toInt())
+        assertEquals(-32602, errorCode("""{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"x"}}"""))
     }
 
     @Test

@@ -82,10 +82,6 @@ internal fun AiComponent.profileFile(paths: AssetPaths): ProfileFile? {
 
 internal class ProfileFile(val path: String, val file: File)
 
-/**
- * Writes [shown] (the values the AI plays with) into its profile [file]; the AI's own changes are then dropped, since
- * the profile holds them.
- */
 internal fun AiComponent.saveProfile(file: File, shown: AiProfile, failed: (Throwable) -> Unit = {}): Boolean {
     if (!writeProfile(file, shown, failed)) return false
     AiProfiles.invalidate(tuningAsset)

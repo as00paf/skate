@@ -138,6 +138,10 @@ class TerrainScatterEntitySystem(
 
     fun spawned(terrain: TerrainComponent): List<GameObject> = states[terrain]?.items?.values?.map { it.go } ?: emptyList()
 
+    /**
+     * After a loaded save the live entities describe the old state: they respawn and are never captured, so a moved
+     * crate cannot overwrite a loaded `DESTROYED` record.
+     */
     override fun update(dt: Float) {
         val seen = Collections.newSetFromMap(IdentityHashMap<TerrainComponent, Boolean>())
         var budget = spawnsPerFrame
@@ -163,8 +167,6 @@ class TerrainScatterEntitySystem(
             dropDetached(go, state)
             val store = terrain.runtime.scatterState
             if (state.generation != store.generation) {
-                // Live entities describe the old state: respawn them, never capture them (a moved crate must not
-                // overwrite a loaded DESTROYED record).
                 state.generation = store.generation
                 clear(go, state)
                 state.version = Long.MIN_VALUE
@@ -177,7 +179,6 @@ class TerrainScatterEntitySystem(
             }
             budget = spawnPending(go, terrain, state, budget)
         }
-        // Their children went with them.
         states.keys.removeIf { terrain -> (terrain !in seen).also { gone -> if (gone) terrain.runtime.setScatterCapture(this, null) } }
     }
 
@@ -269,7 +270,8 @@ class TerrainScatterEntitySystem(
 
     /**
      * For a save made while their chunks are loaded. Recorded items then count as spawned from their record, so only
-     * later changes record again.
+     * later changes record again. An item moved to another chunk is a foreign item there, so destroying it must clear
+     * that.
      */
     fun captureResident(terrain: TerrainComponent) {
         val state = states[terrain] ?: return
@@ -287,7 +289,6 @@ class TerrainScatterEntitySystem(
                         val itemKey = item.key
                         val cx = layout.chunkX(t.translation.x)
                         val cz = layout.chunkZ(t.translation.z)
-                        // It now rests there as a foreign item (destroying it must clear that), or at home as CHANGED
                         item.foreignChunk = if (itemKey == null || (cx == itemKey.cx && cz == itemKey.cz)) null else ScatterStateStore.pack(cx, cz)
                     }
                 }
@@ -299,18 +300,19 @@ class TerrainScatterEntitySystem(
 
     private enum class Captured { NOTHING, STATE, TRANSFORM }
 
-    /** Called when the entity leaves with its chunk. Untouched items record nothing, so an existing record stays. */
+    /**
+     * Called when the entity leaves with its chunk. Untouched items record nothing, so an existing record stays. An
+     * entity that a loaded save or a new world superseded records nothing either.
+     */
     private fun capture(go: GameObject, terrain: TerrainComponent, key: ItemKey, spawned: Spawned): Captured {
         val item = spawned.go.getComponent<ScatterItem>() ?: return Captured.NOTHING
         val store = item.store ?: return Captured.NOTHING
         val itemKey = item.key ?: return Captured.NOTHING
-        // A loaded save or a new world superseded this entity: it must not overwrite the loaded state
         if (!item.isRecording || store.generation != item.generation || spawned.go.isDead || spawned.go.parent !== go) return Captured.NOTHING
         val overrides = resolver.overridesOf(key.prefab, spawned.go)
         val moved = spawned.moved()
         if (!moved && overrides == spawned.overrides) return Captured.NOTHING
         if (!moved && !spawned.fromRecord && item.foreignChunk == null) {
-            // Placement still puts it there, so only the component state is recorded
             store.change(itemKey, item.originX, item.originZ, null, overrides, terrain.runtime.stateTime)
             return Captured.STATE
         }

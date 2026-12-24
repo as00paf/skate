@@ -5,10 +5,11 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.systems.System
 import com.pafoid.skate.engine.ecs.systems.SystemManager
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ContextBlocking
 import com.pafoid.skate.engine.input.InputContext
 import com.pafoid.skate.engine.input.InputContextStack
+import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -62,9 +63,9 @@ class PauseMenuSystemTest {
     private fun esc() = step(UiInputFrame(cancel = true, pause = true))
 
     private fun click(name: String) {
-        val go = PauseMenu.find(pause.menu!!, name)!!
-        val r = go.getComponent<UIElementComponent>()!!.rect
-        val s = pause.menu!!.getComponent<UICanvasComponent>()!!.scale
+        val go = PauseMenu.find(pause.menu.orFail(), name).orFail()
+        val r = go.requireComponent<UIElementComponent>().rect
+        val s = pause.menu.orFail().requireComponent<UICanvasComponent>().scale
         val x = (r.x + r.w / 2f) * s
         val y = (r.y + r.h / 2f) * s
         step(UiInputFrame(x, y))
@@ -80,7 +81,7 @@ class PauseMenuSystemTest {
     @Test
     fun Esc_TogglesThePauseMenu_AndFreezesTheSimulation() {
         play()
-        assertSame(scene, pause.menu!!.parent, "the scene's own menu runs")
+        assertSame(scene, pause.menu.orFail().parent, "the scene's own menu runs")
         esc()
         assertTrue(pause.isOpen)
         assertTrue(manager.paused)
@@ -120,7 +121,10 @@ class PauseMenuSystemTest {
     fun Resume_Restart_Quit_Language_Volume() {
         play()
         esc()
-        assertEquals(0.4f, PauseMenu.find(pause.menu!!, PauseMenu.VOLUME)!!.getComponent<UISliderComponent>()!!.value)
+        assertEquals(
+            0.4f,
+            PauseMenu.find(pause.menu.orFail(), PauseMenu.VOLUME).orFail().requireComponent<UISliderComponent>().value,
+        )
 
         click(PauseMenu.LANGUAGE)
         assertEquals("fr", language)
@@ -149,7 +153,7 @@ class PauseMenuSystemTest {
         step()
         assertFalse(pause.isOpen)
         assertFalse(manager.paused)
-        assertSame(scene, pause.menu!!.parent)
+        assertSame(scene, pause.menu.orFail().parent)
     }
 
     @Test
@@ -176,7 +180,7 @@ class PauseMenuSystemTest {
         val reloaded = playingLevel()
         manager.loadScene(reloaded)
         step()
-        assertSame(reloaded, pause.menu!!.parent)
+        assertSame(reloaded, pause.menu.orFail().parent)
         assertTrue(old !== pause.menu)
     }
 

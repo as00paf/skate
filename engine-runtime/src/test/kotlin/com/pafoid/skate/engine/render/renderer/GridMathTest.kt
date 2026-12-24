@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.render.renderer
 
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -9,7 +10,6 @@ class GridMathTest {
 
     @Test
     fun closeUp_ShowsMinorAndMajorSteps() {
-        // 1 cm per pixel: 1 m cells are 100 px apart
         val lod = GridMath.lod(unitsPerPixel = 0.01f, minorStep = 1f, ratio = 10f)
         assertEquals(0f, lod.level, eps)
         assertEquals(1f, lod.minor, eps)
@@ -21,13 +21,11 @@ class GridMathTest {
     @Test
     fun movingAway_FadesMinorLinesThenStepsUpOneLevel() {
         val ratio = 10f
-        // Minor cells exactly MIN_PIXELS apart: level 1, the old major lines are now the minor ones
         val atThreshold = GridMath.lod(GridMath.MIN_PIXELS_BETWEEN_LINES.let { 1f / it }, 1f, ratio)
         assertEquals(1f, atThreshold.level, eps)
         assertEquals(10f, atThreshold.minor, eps)
         assertEquals(100f, atThreshold.major, eps)
 
-        // Halfway (in log scale) between levels 0 and 1: minor lines half faded, spacing unchanged
         val between = GridMath.lod(1f / kotlin.math.sqrt(ratio) / GridMath.MIN_PIXELS_BETWEEN_LINES, 1f, ratio)
         assertEquals(0.5f, between.level, eps)
         assertEquals(0.5f, between.fade, eps)
@@ -49,7 +47,6 @@ class GridMathTest {
         for (upp in listOf(0.001f, 0.02f, 0.3f, 2f, 17f, 250f)) {
             val lod = GridMath.lod(upp, 1f, 10f)
             val minorPx = lod.minor / upp
-            // Fully visible minor lines (fade 0) are at least ratio * MIN_PIXELS apart; faded ones at least MIN_PIXELS
             assertTrue(minorPx >= GridMath.MIN_PIXELS_BETWEEN_LINES - 1e-3f, "minor lines $minorPx px apart at $upp")
             assertTrue(lod.major / upp >= GridMath.MIN_PIXELS_BETWEEN_LINES * 10f - 1e-2f)
         }
@@ -64,7 +61,6 @@ class GridMathTest {
 
     @Test
     fun pixelDistance_MeasuresInScreenPixels() {
-        // 0.1 m from the line at x = 2 with 0.05 m per pixel -> 2 px
         assertEquals(2f, GridMath.pixelDistance(2.1f, 1f, 0.05f), 1e-3f)
         assertEquals(2f, GridMath.pixelDistance(1.9f, 1f, 0.05f), 1e-3f)
         assertEquals(0f, GridMath.pixelDistance(3f, 1f, 0.05f), 1e-3f)
@@ -73,8 +69,6 @@ class GridMathTest {
 
     @Test
     fun grazingAngle_LineKeepsItsPixelWidth() {
-        // Same line seen head-on (1 cm per pixel) and at a grazing angle (1 m per pixel across it): its covered
-        // footprint in pixels is the same, so it does not thicken
         fun footprintPx(unitsPerPixel: Float): Float {
             var px = 0f
             var x = -5f
@@ -120,7 +114,7 @@ class GridMathTest {
 
     @Test
     fun shader_MirrorsTheMathAndMeasuresLinesWithDerivatives() {
-        val src = javaClass.getResourceAsStream("/shaders/editor_grid.glsl")!!.readBytes().toString(Charsets.UTF_8)
+        val src = javaClass.getResourceAsStream("/shaders/editor_grid.glsl").orFail().readBytes().decodeToString()
         val fragment = src.substringAfter("#type fragment")
         assertTrue(fragment.contains("fwidth(p)"), "line distances are in screen pixels")
         assertTrue(fragment.contains("clamp(widthPx * 0.5 + 0.5 - distancePx, 0.0, 1.0)"), "same coverage as GridMath")

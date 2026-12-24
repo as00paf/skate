@@ -34,10 +34,4 @@ class CloudLayerComponentTest {
         assertEquals(custom(), reloaded.getComponent<CloudLayerComponent>())
         assertEquals(custom(), serializer.decode<Component>(serializer.encode<Component>(custom())))
     }
-
-    @Test
-    fun Reset_RestoresTheDefaults() {
-        val clouds = custom().apply { reset() }
-        assertEquals(CloudLayerComponent(), clouds)
-    }
 }

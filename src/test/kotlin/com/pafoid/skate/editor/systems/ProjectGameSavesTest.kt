@@ -23,6 +23,7 @@ import com.pafoid.skate.engine.scripting.host.ScriptSource
 import com.pafoid.skate.engine.scripting.runtime.ScriptRuntime
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
 import com.pafoid.skate.templates.NewProjectSettings
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
@@ -34,7 +35,6 @@ import org.junit.jupiter.api.Test
 import java.io.File
 
 class ProjectGameSavesTest {
-    // Not @TempDir: copied bundled assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir: File = kotlin.io.path.createTempDirectory("skate-saves").toFile()
 
     @AfterEach
@@ -74,7 +74,7 @@ class ProjectGameSavesTest {
                 override fun instantiate() = script
             })
         }
-        val scene = sceneManager.currentScene!!
+        val scene = sceneManager.currentScene.orFail()
         val component = ScriptComponent("saver.fake").also { scene.addChild(GameObject("Saver").addComponent(Transform()).addComponent(it)) }
         val runtime = ScriptRuntime(
             ScriptHostRegistry().apply { register(host) },
@@ -109,7 +109,7 @@ class ProjectGameSavesTest {
         val projects = ProjectManager(engine)
         assertTrue(projects.createProject("Island", dir, NewProjectSettings(template = "empty")).isSuccess)
         val created = engine.gameSaves
-        val file = File(projects.currentProject!!.projectPath)
+        val file = File(projects.currentProject.orFail().projectPath)
         projects.closeProject()
 
         assertTrue(projects.openProjectFile(file))

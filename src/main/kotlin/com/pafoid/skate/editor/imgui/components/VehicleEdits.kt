@@ -12,20 +12,14 @@ import java.lang.reflect.Field
 import kotlin.math.abs
 
 internal object VehicleEdits {
-    /**
-     * How a curve is edited: the bounds of its input ([x]) and value ([y]), and [key], the label key of the curve
-     * whose `.x` and `.y` children name its axes (each curve has its own, so the engine and terrain curves never share one).
-     */
     class CurveSpec(val key: String, val x: FieldRange, val y: FieldRange)
 
     val TORQUE = CurveSpec("component.VehicleEngine.torqueCurve", FieldRange(0.0, 1.0, 0.01), FieldRange(0.0, 1.0, 0.01))
     val LONGITUDINAL = CurveSpec("component.WheelConfig.longitudinalFriction", FieldRange(0.0, 10.0, 0.005), FieldRange(0.0, 5.0, 0.01))
     val LATERAL = CurveSpec("component.WheelConfig.lateralFriction", FieldRange(0.0, 90.0, 0.1), FieldRange(0.0, 5.0, 0.01))
 
-    /** A curve keeps at least this many points: below it the backends would hold one value everywhere. */
     const val MIN_POINTS = 2
 
-    /** [points] with point [index] moved to ([x], [y]): x stays between its neighbours (sorted curve, rows never reorder). */
     fun movePoint(points: List<CurvePoint>, index: Int, x: Float, y: Float, spec: CurveSpec): List<CurvePoint> {
         if (index !in points.indices) return points
         val lo = points.getOrNull(index - 1)?.x ?: spec.x.min.toFloat()
@@ -104,10 +98,6 @@ internal object VehicleEdits {
 
     fun wheelValue(wheel: WheelConfig, name: String): Float = wheelFields.getValue(name).getFloat(wheel)
 
-    /**
-     * A copy of [wheel] with field [name] set to [value] within its range; the suspension's min length never passes
-     * its max length (moving one past the other stops at it).
-     */
     fun withWheelValue(wheel: WheelConfig, name: String, value: Float): WheelConfig {
         var v = wheelRange(name).clamp(value)
         if (name == "suspensionMinLength") v = v.coerceAtMost(wheel.suspensionMaxLength)
@@ -126,10 +116,6 @@ internal object VehicleEdits {
     private val differentialsField = field("differentials")
     private val antiRollBarsField = field("antiRollBars")
 
-    /**
-     * The one-command edit removing wheel [index]: the wheel goes, and the differentials and anti-roll bars, which name
-     * wheels by position, follow.
-     */
     fun removeWheel(vehicle: VehicleComponent, index: Int): Map<Field, Change> {
         val changes = LinkedHashMap(VehicleWheels.changes(vehicle, VehicleWheels.removed(vehicle.wheels, index)))
         fun shift(i: Int) = when {
@@ -154,10 +140,6 @@ internal object VehicleEdits {
         return changes
     }
 
-    /**
-     * Saved forms, not objects: the inspector edits these lists in place, so an undo step holding the objects
-     * themselves would change with them.
-     */
     private fun structureChange(before: VehicleComponent, after: VehicleComponent, field: Field) =
         Change(ComponentValues.capture(before, field), ComponentValues.capture(after, field))
 }

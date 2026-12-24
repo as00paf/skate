@@ -16,11 +16,6 @@ import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 import java.io.File
 
-/**
- * The project's game code (`Code/`): building the game module and reading what it
- * registered. A headless session loads the module at project open; [build] recompiles it now and swaps it in, as the
- * editor's watcher does.
- */
 object CodeOps {
     val build = object : Operation<Unit>(
         "code.build",
@@ -76,7 +71,6 @@ object CodeOps {
         override fun run(session: EditorSession, args: Unit): OpResult {
             val host = session.moduleHost
             val root = host?.projectDir ?: session.projectFile.parentFile
-            // The files now, as the editor's watcher keeps them: a script edited since the last call loads again.
             host?.refreshScripts()
             val status = host?.status()
             val moduleErrors = (session.codeErrors + status?.moduleErrors.orEmpty()).distinct()
@@ -109,17 +103,12 @@ object CodeOps {
 
     private fun strings(values: List<String>): JsonArray = buildJsonArray { values.forEach { add(JsonPrimitive(it)) } }
 
-    /**
-     * Errors that stop `scene.run`: the module's build ([EditorSession.codeErrors], the host's last errors) and the
-     * project scripts that fail to load, after reloading those changed on disk.
-     */
     fun loadErrors(session: EditorSession): List<ScriptError> {
         val host = session.moduleHost ?: return session.codeErrors
         host.refreshScripts()
         return (session.codeErrors + host.loadErrors).distinct()
     }
 
-    /** `kind:key` entries the module's ledger owners hold (`<project>/Code` and, while playing, `<project>/Code (Play)`). */
     private fun moduleEntries(host: ProjectModuleHost): List<String> {
         val owner = "${host.projectDir.name}/$CODE_DIR"
         val ledger = HookLedger.process
@@ -141,7 +130,6 @@ object CodeOps {
         KINDS.forEach { (kind, key) -> put(key, buildJsonArray { byKind[kind].orEmpty().forEach { add(JsonPrimitive(it)) } }) }
     }
 
-    /** `[{path, line, column, message}]`, paths relative to [root]. */
     fun errorsJson(errors: List<ScriptError>, root: File): JsonArray = buildJsonArray {
         errors.forEach { e ->
             add(buildJsonObject {

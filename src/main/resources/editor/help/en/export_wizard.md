@@ -19,6 +19,7 @@ There are two targets:
 4. Set the options:
    - **Compress assets** makes the build smaller but a little slower to load.
    - **Only referenced assets** leaves out files no scene, prefab or setting uses.
+   - **Include video export** (Windows, Linux and macOS) ships the FFmpeg program and its licence, so players save replays as MP4 videos. Without it their videos are large `.avi` files. If the editor finds no FFmpeg build, the export says where it looked.
 5. Choose the **Output folder**, or click **Default**. Do not choose the project folder itself.
 6. Click **Export** and wait while the steps run: saving, collecting, packing, verifying and copying.
 7. When it is done, click **Open Folder** to see the result. Double-click the `.exe` to play. A Debug build also has `run-debug.bat`, which keeps the console open if the game crashes.

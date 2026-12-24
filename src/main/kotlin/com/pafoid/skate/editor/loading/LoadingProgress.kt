@@ -2,7 +2,6 @@ package com.pafoid.skate.editor.loading
 
 import com.pafoid.skate.editor.events.LoadingEvent
 
-/** One step of a long operation: [weight] is its share of the progress bar, relative to the other steps. */
 class LoadingStep(val labelKey: String, val weight: Float = 1f) {
     init {
         require(weight > 0f) { "weight must be > 0" }
@@ -20,7 +19,6 @@ object LoadingProgress {
     }
 }
 
-/** What the loading screen shows, built from [LoadingEvent]s. Main thread only. */
 class LoadingScreenState(private val showDelayMs: Long = SHOW_DELAY_MS) {
     var titleKey: String? = null
         private set
@@ -49,7 +47,6 @@ class LoadingScreenState(private val showDelayMs: Long = SHOW_DELAY_MS) {
                 showAtOnce = event.showAtOnce
             }
             is LoadingEvent.Progressed -> if (isActive) {
-                // Never moves back: a late progress report from an earlier step must not shrink the bar.
                 fraction = maxOf(fraction, event.fraction.coerceIn(0f, 1f))
                 stepKey = event.stepKey
                 stepDetail = event.stepDetail

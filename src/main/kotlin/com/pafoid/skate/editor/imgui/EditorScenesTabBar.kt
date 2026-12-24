@@ -28,7 +28,6 @@ class EditorScenesTabBar(
 
     private fun contextMenu(scene: Scene, test: Boolean, sceneManager: SceneManager) {
         if (ImGui.beginPopupContextItem(contextPopupId("sceneTab", scene.uId))) {
-            // A prefab stage is named after its.prefab: greyed there.
             val renamable = scene.prefabSource == null
             if (stringManager.tipped(ImGui.menuItem("${Icons.EDIT} ${stringManager.getString("context.scene_tab.rename")}", null, false, renamable), "context.scene_tab.rename")) {
                 renameModal.show(scene)
@@ -79,7 +78,6 @@ class EditorScenesTabBar(
                 if (scene.isDirty) {
                     flags = flags or ImGuiTabItemFlags.UnsavedDocument
                 }
-                // Follow switches made without a click (scripts, Stop's restore) so they never read as one
                 if (tabSync.forceSelect(scene)) {
                     flags = flags or ImGuiTabItemFlags.SetSelected
                 }
@@ -108,8 +106,6 @@ class EditorScenesTabBar(
             closeModal.render()
             renameModal.render()
 
-            // A tab button, not a tab: a "+" tab stays selected until ImGui catches up with the new scene's tab a frame
-            // later, so beginTabItem reported it twice and one click created two scenes.
             if (stringManager.tippedWith(ImGui.tabItemButton(Icons.PLUS, NEW_SCENE_BUTTON_FLAGS), "tooltip.scene_tab.new_scene")) {
                 EditorViews.scenes.create()
             }

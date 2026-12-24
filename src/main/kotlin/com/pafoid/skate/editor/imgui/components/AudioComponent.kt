@@ -21,16 +21,10 @@ import imgui.type.ImString
 import java.io.File
 import java.util.IdentityHashMap
 
-/** Working copy while a widget is held; [frame] is the last ImGui frame the inspector drew it. */
 private class AudioDraft(var settings: AudioComponentSettings, var frame: Int)
 
-/** Edits are made on a working copy while a widget is held, then committed as one command on release. */
 private val working = IdentityHashMap<AudioComponent, AudioDraft>()
 
-/**
- * Once per frame after every window drew: a draft whose inspector was not drawn this [frame] (another object selected
- * mid-edit, window closed) is committed as one command instead of being lost.
- */
 internal fun trackAudioDraft(component: AudioComponent, settings: AudioComponentSettings, frame: Int) {
     working[component] = AudioDraft(settings, frame)
 }
@@ -67,7 +61,6 @@ fun AudioComponent.imgui(engine: Engine) {
     fun <E : Enum<E>> enumField(key: String, entries: List<E>, value: E, apply: (E) -> AudioComponentSettings) {
         val names = EnumLabels.all(strings, entries)
         val index = ImInt(value.ordinal)
-        // Every value in the shared row (label left, stacks when narrow).
         MImGui.row(s(key), key) {
             if (ImGui.combo("##value", index, names, names.size)) publishNow = apply(entries[index.get()])
             tip(key)
@@ -90,7 +83,6 @@ fun AudioComponent.imgui(engine: Engine) {
         }
     }
 
-    // Sound file: type a path or drop a sound from the asset browser.
     val path = ImString(draft.soundFilePath, 1024)
     MImGui.row(s("soundFilePath"), "soundFilePath") {
         if (ImGui.inputText("##value", path)) edit(draft.copy(soundFilePath = path.get()))
@@ -98,7 +90,6 @@ fun AudioComponent.imgui(engine: Engine) {
         tip("soundFilePath")
         if (ImGui.beginDragDropTarget()) {
             ImGui.acceptDragDropPayload<String>(SOUND_PAYLOAD)?.let {
-                // The sound's default bus (from its import settings) comes with it.
                 val bus = readSoundImportSettings(File(engine.assetsManager.paths.absolute(it))).defaultBus
                 publishNow = draft.copy(soundFilePath = it, bus = bus ?: draft.bus)
             }
@@ -106,8 +97,6 @@ fun AudioComponent.imgui(engine: Engine) {
         }
     }
 
-    // Random clips: drop sounds on the button to add; X removes. A header that cuts a long label instead of widening a
-    // narrow inspector.
     if (MImGui.treeHeader("${s("clips")} (${draft.clips.size})", "clips")) {
         draft.clips.forEachIndexed { i, clip ->
             if (ImGui.smallButton("X##clip$i")) publishNow = draft.copy(clips = draft.clips.filterIndexed { j, _ -> j != i })
@@ -156,7 +145,6 @@ fun AudioComponent.imgui(engine: Engine) {
         }
     }
 
-    // Preview: plays the sound in edit mode; not saved, so not a command.
     ImGui.separator()
     if (!isPlaying) {
         if (strings.tipped(MImGui.fitButton("${strings.getString("btn.audio.play")}##preview_play"), "btn.audio.play")) play()

@@ -69,6 +69,7 @@ class RenderGraph(
     private val gpuTimers = IdentityHashMap<RenderPass, RhiTimer>()
     private var passDraws = IntArray(0)
 
+    /** Disabled passes are cleaned up too. */
     fun execute(scene: Scene) {
         refresh()
         val d = device()
@@ -86,10 +87,8 @@ class RenderGraph(
             if (pass.isEnabled && !skipped[k]) runPass(k, pass, scene, d, cmd) else pass.gpuTimeNs = -1
         }
 
-        // Disabled passes may need cleanup too
         for (k in ordered.indices) ordered[k].cleanup()
 
-        // Read once, after the frame's commands
         for (k in ordered.indices) {
             val pass = ordered[k]
             if (pass.isEnabled && !skipped[k]) gpuTimers[pass]?.let { pass.gpuTimeNs = it.latestNs }
@@ -270,7 +269,6 @@ class RenderGraph(
             into.gpuNs[i] = gpu
             into.draws[i] = if (enabled && i < passDraws.size) passDraws[i] else 0
             if (pass.onDemand) {
-                // GPU results arrive frames late and mostly time idle frames, so keep the CPU time of real renders.
                 if (enabled && pass.ranThisFrame && cpu >= 0L) into.lastMeasuredNs[i] = cpu
                 continue
             }

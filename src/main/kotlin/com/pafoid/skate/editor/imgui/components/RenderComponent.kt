@@ -67,10 +67,6 @@ private fun RenderComponent.modelPicker(engine: Engine) {
     ImGui.popID()
 }
 
-/**
- * The linked `.skmat` (field `materialPath`): label with its tooltip, the linked file, and a Materials asset picker and
- * drop target.
- */
 private fun RenderComponent.materialAssetRow(engine: Engine) {
     val strings = engine.stringManager
     val kind = AssetFolder.MATERIALS
@@ -105,13 +101,8 @@ internal fun materialFile(paths: AssetPaths, path: String): String? =
 
 private val shaderOptions = ProjectShaders.OptionsCache()
 
-/** Shared by every material inspector so a gesture survives redraws; see [MaterialEditSession]. */
 private val materialSession = MaterialEditSession()
 
-/**
- * Material section: edits the component's material override live, one undo step per gesture, and links it to a `.skmat`
- * asset (save as / save / load / unlink).
- */
 private fun RenderComponent.materialInspector(engine: Engine) {
     val strings = engine.stringManager
     fun s(key: String) = strings.getString("material.$key")
@@ -174,7 +165,6 @@ private fun RenderComponent.materialAssetButtons(
     tooltip(s("override.remove.tooltip"))
 }
 
-/** Once per frame after every window drew: turns finished material gestures into commands. */
 fun settleMaterialEdits(anyItemActive: Boolean) {
     materialSession.settle(anyItemActive).forEach { edit ->
         MaterialFiles.active?.edit(edit.material, edit.before, edit.after, edit.target)
@@ -205,9 +195,6 @@ private fun materialFields(mat: Material, engine: Engine, target: String?, s: (S
     texture("tex_emissive", s("emissiveTexture"), d.emissiveTexture) { d.copy(emissiveTexture = it) }
 }
 
-/**
- * The material value rows (everything but textures), shared by the object inspector and the `.skmat` file inspector.
- */
 internal fun materialValueRows(state: MaterialState, shaderKey: Any, engine: Engine, s: (String) -> String, onChange: (MaterialState) -> Unit) {
     var d = state
     fun preview(next: MaterialState) {
@@ -231,7 +218,6 @@ internal fun materialValueRows(state: MaterialState, shaderKey: Any, engine: Eng
         if (ImGui.sliderFloat("##value", v, 0f, 1f)) preview(d.copy(roughness = v[0]))
     }
     row("emissive", s("emissiveFactor"), "material.emissiveFactor.tooltip") {
-        // HDR: emissive above 1 feeds bloom
         val e = floatArrayOf(d.emissive.x, d.emissive.y, d.emissive.z)
         val flags = ImGuiColorEditFlags.HDR
         if (ImGui.colorEdit3("##value", e, flags)) preview(d.copy(emissive = Vector3f(e[0], e[1], e[2])))
@@ -257,13 +243,11 @@ internal fun materialValueRows(state: MaterialState, shaderKey: Any, engine: Eng
         if (ImGui.checkbox("##value", d.doubleSided)) preview(d.copy(doubleSided = !d.doubleSided))
     }
     row("surface", engine.stringManager.getString("material.surface"), "material.surface.tooltip") {
-        // The built-in surfaces, by translated name.
         val names = SurfaceTypes.ALL.map { engine.stringManager.getString(surfaceNameKey(it.id)) }.toTypedArray()
         val index = ImInt(SurfaceTypes.ALL.indexOf(SurfaceTypes[d.surface]).coerceAtLeast(0))
         if (ImGui.combo("##value", index, names, names.size)) preview(d.copy(surface = SurfaceTypes.ALL[index.get()].id))
     }
     row("shader", s("shader"), "material.shader.tooltip") {
-        // Null is the schema's shader
         val engineTag = s("shader.engine")
         val none = s("shader.none")
         val current = d.shader
@@ -284,9 +268,7 @@ internal fun materialValueRows(state: MaterialState, shaderKey: Any, engine: Eng
 
 internal fun surfaceNameKey(id: String) = "component.TerrainComponent.surface.$id"
 
-/** Label | control row with an ID that does not depend on the (translated) label. */
 private fun row(id: String, label: String, tooltipKey: String, control: () -> Unit) {
-    // The shared row sizes the label column to the window (or stacks it when narrow).
     MImGui.row(label, id) {
         control()
         MImGui.strings?.let { Tooltips.showIfPresent(it, tooltipKey) }

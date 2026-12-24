@@ -10,8 +10,8 @@ import com.pafoid.skate.engine.ecs.components.IkSetup
 import com.pafoid.skate.engine.ecs.components.IkTarget
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.utils.Ray
 import com.pafoid.skate.engine.utils.SkeletonMath
 import io.mockk.mockk
@@ -27,7 +27,7 @@ import org.junit.jupiter.api.Test
 class IkTargetGizmoTest {
     private val pose = SkeletonPose(TestHumanoid.skeleton()).also { SkeletonMath.buildSkinMatrices(it, Array(it.skeleton.boneCount) { Matrix4f() }) }
     private val target = GameObject("Left foot target").addComponent(Transform()).addComponent(IkTarget())
-        .also { it.getComponent<Transform>()!!.worldMatrix.translation(0.1f, 0.2f, 0.3f) }
+        .also { it.requireComponent<Transform>().worldMatrix.translation(0.1f, 0.2f, 0.3f) }
     private val hero = GameObject("Hero").addComponent(Transform()).addComponent(SkeletonComponent(pose))
         .addComponent(IkSetup(IkPreset.HUMANOID_WALKER.chains.toMutableList())).also { it.addChild(target) }
     private val scene = Scene("s").apply { addChild(hero); addChild(GameObject("Free").addComponent(Transform()).addComponent(IkTarget())) }

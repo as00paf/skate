@@ -14,6 +14,24 @@ fun userVideosDirectory(
 }
 
 /**
+ * The folder that holds the game's own video folder: [chosen] when it is absolute, a folder inside [videos] when it is
+ * relative, [videos] when it is blank. An absolute path whose drive this machine lacks, or that another system wrote,
+ * falls back to [videos].
+ */
+fun replayVideosDirectory(chosen: String, videos: File = userVideosDirectory()): File {
+    val path = chosen.trim()
+    val folder = File(path)
+    return when {
+        path.isEmpty() -> videos
+        folder.isAbsolute -> folder.takeIf { generateSequence(it, File::getParentFile).any(File::exists) } ?: videos
+        path.startsWith("/") || path.startsWith("\\") || DRIVE.containsMatchIn(path) -> videos
+        else -> File(videos, path).normalize().takeIf { it.startsWith(videos.normalize()) } ?: videos
+    }
+}
+
+private val DRIVE = Regex("^[A-Za-z]:")
+
+/**
  * Where [gameName] keeps files it can lose: `%LOCALAPPDATA%\<Game>\Cache`, `~/Library/Caches/<Game>` on macOS, else
  * `$XDG_CACHE_HOME/<Game>` or `~/.cache/<Game>`.
  */

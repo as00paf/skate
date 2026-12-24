@@ -14,7 +14,6 @@ private val SPRITE = SpriteRenderer::class.java.getDeclaredField("sprite").apply
 fun SpriteRenderer.imgui(engine: Engine) {
     MImGui.colorPicker4(engine.stringManager.getString("$KEY.color"), color)
     zIndex = MImGui.dragInt(engine.stringManager.getString("$KEY.zIndex"), zIndex)
-    // The sprite's texture: a Textures asset picker; a change replaces the sprite in one undoable command
     textureRefRow(engine, "sprite.${System.identityHashCode(this)}", "$KEY.sprite", sprite.texture, engine.assetsManager::getTexture) { texture ->
         ComponentEdits.set(this, SPRITE, sprite.withTexture(texture))
     }

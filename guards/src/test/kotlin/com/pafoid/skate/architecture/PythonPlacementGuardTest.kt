@@ -119,7 +119,7 @@ internal fun generatorDocstringProblems(fileName: String, source: String, siblin
 
 private fun moduleDocstring(source: String): String? {
     val body = source.lines().dropWhile { it.isBlank() || it.trimStart().startsWith("#") }.joinToString("\n").trimStart()
-    val prefix = Regex("""^[rRuU]?""").find(body)!!.value
+    val prefix = Regex("""^[rRuU]?""").find(body)?.value.orEmpty()
     val rest = body.substring(prefix.length)
     val quote = listOf("\"\"\"", "'''").firstOrNull { rest.startsWith(it) } ?: return null
     val end = rest.indexOf(quote, quote.length)

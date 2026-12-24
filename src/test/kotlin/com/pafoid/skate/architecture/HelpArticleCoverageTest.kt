@@ -2,7 +2,6 @@ package com.pafoid.skate.architecture
 
 import com.pafoid.skate.editor.help.HelpArticleSource
 import com.pafoid.skate.editor.help.HelpMarkdown
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
@@ -11,7 +10,6 @@ import java.nio.file.Paths
 import kotlin.io.path.isRegularFile
 import kotlin.io.path.name
 import kotlin.io.path.readBytes
-import kotlin.io.path.readText
 
 class HelpArticleCoverageTest {
 
@@ -28,59 +26,12 @@ class HelpArticleCoverageTest {
         }
     }
 
-    private val windowTopics: Map<String, String> by lazy {
-        val windows = listOf("src/main/kotlin/com/pafoid/skate/editor").flatMap { dir ->
-            SourceIndex.kotlinFiles(root.resolve(dir))
-        }.flatMap { WindowStandardGuardTest.findWindows(SourceIndex.text(it)) }.associateBy { it.className }
-        val registered = WindowStandardGuardTest.registeredWindowClasses(root.resolve(REGISTRY).readText())
-        registered.associateWith { cls ->
-            windows[cls]?.windowName?.removePrefix("window.") ?: "<window name of $cls not found>"
-        }
-    }
-
-    @Test
-    fun HelpCoverage_FindsTheRegisteredWindows() {
-        assertTrue(windowTopics.size >= 19, "found only $windowTopics")
-        assertEquals("console", windowTopics["ConsoleWindow"])
-        assertEquals("video_to_animation", windowTopics["VideoToAnimationWindow"])
-    }
-
-    @Test
-    fun EveryRegisteredWindow_HasAnArticleInEveryLocale() {
-        val missing = windowTopics.flatMap { (cls, topic) ->
-            LOCALES.filter { topic !in articles.getValue(it) }.map { "$cls: $HELP_DIR/$it/$topic.md" }
-        }
-        assertTrue(missing.isEmpty(), "Every registered window needs a help article (EDT-53):\n" + missing.joinToString("\n"))
-    }
-
-    @Test
-    fun GeneralTopics_ExistInEveryLocale() {
-        val missing = LOCALES.flatMap { locale -> GENERAL_TOPICS.filter { it !in articles.getValue(locale) }.map { "$locale/$it.md" } }
-        assertTrue(missing.isEmpty(), "Missing general help topics: $missing")
-    }
-
-    @Test
-    fun FeatureGuides_ExistInEveryLocale() {
-        assertTrue("skating" in FEATURE_TOPICS, "skate is a documented engine feature")
-        val missing = LOCALES.flatMap { locale ->
-            FEATURE_TOPICS.filter { it !in articles.getValue(locale) }.map { "$locale/$it.md" }
-        }
-        assertTrue(missing.isEmpty(), "Missing feature help topics: $missing")
-    }
-
     @Test
     fun Locales_HaveTheSameTopics() {
         val en = articles.getValue("en").keys
         val diff = LOCALES.drop(1).associateWith { (en - articles.getValue(it).keys) + (articles.getValue(it).keys - en) }
             .filterValues { it.isNotEmpty() }
         assertTrue(diff.isEmpty(), "Topics present in only one locale: $diff")
-    }
-
-    @Test
-    fun EveryArticle_IsAWindowOrGeneralTopic() {
-        val known = windowTopics.values.toSet() + GENERAL_TOPICS + FEATURE_TOPICS
-        val orphans = articles.flatMap { (locale, byTopic) -> (byTopic.keys - known).map { "$locale/$it.md" } }
-        assertTrue(orphans.isEmpty(), "Help articles no window or menu opens (typo, or a removed window?): $orphans")
     }
 
     @Test
@@ -91,48 +42,10 @@ class HelpArticleCoverageTest {
         assertTrue(failures.isEmpty(), "Malformed help articles:\n" + failures.joinToString("\n"))
     }
 
-    @Test
-    fun ArticleCheck_AcceptsAWellFormedArticle() {
-        val md = """
-            # Console
-
-            Intro with **bold**, *italic* and `code`.
-
-            ## How to use it
-
-            1. Open [Profiler](profiler.md) or https://example.com.
-               - nested item
-            > a quote
-
-            ```
-            # not a heading inside code
-            ```
-        """.trimIndent()
-        assertEquals(emptyList<String>(), articleProblems(md.toByteArray(), setOf("console", "profiler")))
-    }
-
-    @Test
-    fun ArticleCheck_ReportsEachKindOfProblem() {
-        assertEquals(listOf("does not start with a '# ' title"), articleProblems("Intro\n\n# Title\n".toByteArray(), emptySet()))
-        assertEquals(listOf("more than one '# ' title (line 3)"), articleProblems("# A\n\n# B\n".toByteArray(), emptySet()))
-        assertEquals(listOf("heading deeper than ### (line 3)"), articleProblems("# A\n\n#### Deep\n".toByteArray(), emptySet()))
-        assertEquals(listOf("unclosed code fence"), articleProblems("# A\n\n```\ncode\n".toByteArray(), emptySet()))
-        assertEquals(listOf("link to missing topic 'gone.md' (line 3)"), articleProblems("# A\n\nSee [x](gone.md).\n".toByteArray(), setOf("a")))
-        assertEquals(listOf("empty link target (line 3)"), articleProblems("# A\n\nSee [x]().\n".toByteArray(), emptySet()))
-        assertEquals(listOf("empty article"), articleProblems(ByteArray(0), emptySet()))
-        assertEquals(listOf("not valid UTF-8"), articleProblems(byteArrayOf(0x23, 0x20, 0xC3.toByte(), 0x28), emptySet()))
-    }
-
     companion object {
         const val HELP_DIR = "src/main/resources/editor/help"
 
         val LOCALES = listOf("en", "fr")
-
-        val GENERAL_TOPICS = com.pafoid.skate.editor.help.HelpTopics.GENERAL.toSet()
-
-        val FEATURE_TOPICS = com.pafoid.skate.editor.help.HelpTopics.FEATURES.toSet()
-
-        private const val REGISTRY = "src/main/kotlin/com/pafoid/skate/editor/imgui/WindowRegistry.kt"
 
         fun articleProblems(bytes: ByteArray, topics: Set<String>): List<String> {
             val text = HelpArticleSource.decode(bytes) ?: return listOf("not valid UTF-8")

@@ -15,11 +15,11 @@ import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.ScriptingSystem
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.InputProvider
 import com.pafoid.skate.engine.physics3d.bullet.BulletPhysics3D
 import com.pafoid.skate.engine.physics3d.native.NativeLibraryLoader
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.scripting.host.ScriptError
 import com.pafoid.skate.engine.scripting.runtime.ReaderScriptInput
 import com.pafoid.skate.engine.scripting.runtime.SceneScriptPhysics
@@ -30,6 +30,7 @@ import com.pafoid.skate.templates.FeatureShowcaseTemplate
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.editorEngine
 import com.pafoid.skate.templates.pathEchoAssets
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterAll
@@ -46,14 +47,9 @@ import java.util.concurrent.Executors
 
 private const val DT = 1f / 60f
 
-/**
- * Regression: in the session that created a Feature Showcase project, Play ran no project action at all; after a
- * reopen it worked. So this goes through the editor's create path, not a reopen.
- */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class FeatureShowcaseCreateAndPlayTest {
 
-    // Not @TempDir: copied bundled assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir: File = kotlin.io.path.createTempDirectory("showcase-create").toFile()
     private val serializer = Serializer()
     private val logger = LoggerService()
@@ -74,7 +70,6 @@ class FeatureShowcaseCreateAndPlayTest {
         NativeLibraryLoader().loadNativeLibrary()
         world = BulletPhysics3D(debug)
         val physics = PhysicsSystem(debug, events, physics3d = world)
-        // As Engine.createInputSystem: project actions are read from the open project through the asset paths.
         val input = InputSystem(keys, events, readText = { serializer.assetPaths.readText(it) }, warn = { logger.log(it) })
         val scripting = ScriptingSystem(
             logger, events,
@@ -97,7 +92,6 @@ class FeatureShowcaseCreateAndPlayTest {
         runCatching { dir.deleteRecursively() }
     }
 
-    /** As Engine.updateRunningState: systems, then the input end of frame. */
     private fun frame() {
         systems.update(DT)
         scene.isRunning = true
@@ -110,19 +104,18 @@ class FeatureShowcaseCreateAndPlayTest {
     fun NewShowcaseProject_FirstPlayWithoutReopen_ScriptsReadTheProjectActions() {
         val engine = editorEngine(assets, sceneManager, serializer, events, logger, systems)
 
-        // Engine defaults referenced, not copied: the assets are mocked, and copying them was most of this test's time.
         val settings = NewProjectSettings(template = FeatureShowcaseTemplate.ID, copyEngineDefaults = false)
         val created = ProjectManager(engine).createProject("Fresh", dir, settings)
         assertTrue(created.isSuccess, created.exceptionOrNull()?.stackTraceToString())
-        scene = sceneManager.currentScene!!
+        scene = sceneManager.currentScene.orFail()
         assertEquals(FeatureShowcase.SCENE_NAME, scene.name)
         val car = scene.demoObjects().single { it.name == FeatureShowcase.VEHICLE_CAR }
         val label = generateSequence(listOf<com.pafoid.skate.engine.ecs.GameObject>(scene)) { level -> level.flatMap { it.children }.ifEmpty { null } }
-            .flatten().single { it.name == FeatureShowcase.INPUT_LABEL }.getComponent<UITextComponent>()!!
+            .flatten().single { it.name == FeatureShowcase.INPUT_LABEL }.requireComponent<UITextComponent>()
 
         val started = System.nanoTime()
         frame()
-        val scripting = systems.getSystem<ScriptingSystem>()!!
+        val scripting = systems.getSystem<ScriptingSystem>().orFail()
         while (scripting.isCompiling) {
             assertTrue(System.nanoTime() - started < 180_000_000_000L, "scripts still compiling after 3 minutes")
             frame()
@@ -135,7 +128,7 @@ class FeatureShowcaseCreateAndPlayTest {
         key(GLFW_KEY_P, GLFW_RELEASE); frame()
         assertEquals(listOf("1"), label.args, "P did not reach ShowcaseInput.kts through showcase.ping")
 
-        val body = car.getComponent<RigidBody3D>()!!
+        val body = car.requireComponent<RigidBody3D>()
         val start = body.getWorldPosition()
         key(GLFW_KEY_I, GLFW_PRESS)
         repeat(60) { frame() }

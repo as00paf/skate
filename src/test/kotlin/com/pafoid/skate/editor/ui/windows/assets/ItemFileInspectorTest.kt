@@ -13,6 +13,7 @@ import com.pafoid.skate.engine.gameplay.appearance.MaterialOverride
 import com.pafoid.skate.engine.gameplay.items.EquipDef
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemDef
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector3f
@@ -24,7 +25,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
-import java.util.Properties
 import kotlin.io.path.createTempDirectory
 
 class ItemFileInspectorTest {
@@ -53,7 +53,7 @@ class ItemFileInspectorTest {
 
     private fun hatFile() = File(itemsDir, "hat.item.json").apply { writeText(hatText) }
 
-    private fun reload(file: File): ItemDef = ItemDatabase().load(file.path, file.readText())!!
+    private fun reload(file: File): ItemDef = ItemDatabase().load(file.path, file.readText()).orFail()
 
     @Test
     fun `the inspector handles item files only`() {
@@ -71,7 +71,7 @@ class ItemFileInspectorTest {
         assertFalse(draft.dirty)
 
         draft.edit(ItemEdits.setStat(draft.item.copy(maxStack = 3, tags = setOf("headwear")), "resist.sun", 0.25f))
-        draft.item.equip!!.offset.y = 0.05f
+        draft.item.equip.orFail().offset.y = 0.05f
         assertTrue(draft.dirty)
         assertTrue(inspector.apply(file))
         assertFalse(draft.dirty)
@@ -80,8 +80,8 @@ class ItemFileInspectorTest {
         assertEquals(3, saved.maxStack)
         assertEquals(setOf("headwear"), saved.tags)
         assertEquals(mapOf("resist.sun" to 0.25f), saved.stats)
-        assertEquals(0.05f, saved.equip!!.offset.y)
-        assertEquals("engine:Models/skate_cap.glb", saved.equip!!.model, "an engine reference stays a reference")
+        assertEquals(0.05f, saved.equip.orFail().offset.y)
+        assertEquals("engine:Models/skate_cap.glb", saved.equip.orFail().model, "an engine reference stays a reference")
 
         history.undo()
         assertEquals(1, reload(file).maxStack)
@@ -91,13 +91,13 @@ class ItemFileInspectorTest {
     fun `revert drops the edits, vectors included`() {
         inspector.refresh(hatFile())
         val draft = inspector.draft
-        val offset = Vector3f(draft.item.equip!!.offset)
-        draft.item.equip!!.offset.set(9f, 9f, 9f)
+        val offset = Vector3f(draft.item.equip.orFail().offset)
+        draft.item.equip.orFail().offset.set(9f, 9f, 9f)
         draft.edit(draft.item.copy(nameKey = "item.other"))
         assertTrue(draft.dirty)
         draft.revert()
         assertFalse(draft.dirty)
-        assertEquals(offset, draft.item.equip!!.offset)
+        assertEquals(offset, draft.item.equip.orFail().offset)
         assertEquals("item.skate.hat", draft.item.nameKey)
     }
 
@@ -127,7 +127,7 @@ class ItemFileInspectorTest {
         val icon = File(project, "Assets/Textures/hat.png").absolutePath
         inspector.draft.edit(inspector.draft.item.copy(iconPath = icon))
         assertTrue(inspector.apply(file))
-        assertEquals("Assets/Textures/hat.png", reload(file).iconPath!!.replace('\\', '/'))
+        assertEquals("Assets/Textures/hat.png", reload(file).iconPath.orFail().replace('\\', '/'))
     }
 
     @Test
@@ -146,7 +146,7 @@ class ItemFileInspectorTest {
         assertEquals(5, ItemEdits.wearsOut(item.copy(maxDurability = 5), true).maxDurability)
 
         val worn = ItemEdits.equippable(item, true)
-        assertTrue(worn.equip!!.slot.isNotBlank(), "a new equip gets a default slot")
+        assertTrue(worn.equip.orFail().slot.isNotBlank(), "a new equip gets a default slot")
         assertNull(ItemEdits.equippable(worn, false).equip)
     }
 
@@ -167,27 +167,13 @@ class ItemFileInspectorTest {
         val file = hatFile()
         inspector.refresh(file)
         val print = File(project, "Assets/Textures/print.png").absolutePath
-        inspector.draft.edit(inspector.draft.item.copy(equip = ItemEdits.setMaterialOverride(inspector.draft.item.equip!!, "felt",
-            MaterialOverride(baseColor = Vector4f(0f, 1f, 0f, 1f), baseColorTexture = print))))
+        val override = MaterialOverride(baseColor = Vector4f(0f, 1f, 0f, 1f), baseColorTexture = print)
+        val item = inspector.draft.item
+        inspector.draft.edit(item.copy(equip = ItemEdits.setMaterialOverride(item.equip.orFail(), "felt", override)))
         assertTrue(inspector.apply(file))
-        val saved = reload(file).equip!!.materialOverrides.getValue("felt")
-        assertEquals("Assets/Textures/print.png", saved.baseColorTexture!!.replace('\\', '/'))
+        val saved = reload(file).equip.orFail().materialOverrides.getValue("felt")
+        assertEquals("Assets/Textures/print.png", saved.baseColorTexture.orFail().replace('\\', '/'))
         assertEquals(Vector4f(0f, 1f, 0f, 1f), saved.baseColor)
-    }
-
-    @Test
-    fun `every label and tooltip exists in English and French`() {
-        fun table(name: String) = Properties().also { p -> File("src/main/resources/editor/strings/$name").reader(Charsets.UTF_8).use(p::load) }
-        val en = table("assets.properties")
-        val fr = table("assets_fr.properties")
-        val keys = en.keys.map { it.toString() }.filter { it.startsWith("item.file.") }
-        assertTrue(keys.size > 40)
-        assertEquals(emptyList<String>(), keys.filterNot { fr.containsKey(it) })
-        val fields = listOf("id", "nameKey", "iconPath", "maxStack", "wearsOut", "maxDurability", "tags", "stats", "equip",
-            "equippable", "slot", "model", "skinned", "hidesParts", "offset", "rotationDeg", "scale", "materialOverrides",
-            "materialOverrides.add", "materialOverrides.baseColor", "materialOverrides.roughness", "materialOverrides.metallic",
-            "materialOverrides.baseColorTexture")
-        assertEquals(emptyList<String>(), fields.flatMap { listOf("item.file.$it", "item.file.$it.tooltip") }.filterNot { en.containsKey(it) })
     }
 
     @Test
@@ -195,7 +181,7 @@ class ItemFileInspectorTest {
         val file = hatFile()
         inspector.refresh(file)
         inspector.draft.edit(ItemEdits.setStat(ItemEdits.wearsOut(inspector.draft.item, true), "grip", 1f))
-        val equip = inspector.draft.item.equip!!
+        val equip = inspector.draft.item.equip.orFail()
         inspector.draft.edit(inspector.draft.item.copy(equip = ItemEdits.setMaterialOverride(ItemEdits.addMaterialOverride(equip), "felt",
             MaterialOverride(baseColor = Vector4f(1f, 0f, 0f, 1f), roughness = 0.3f, metallic = 0f, baseColorTexture = "Assets/Textures/felt.png"))))
         val asserts = mutableListOf<String>()

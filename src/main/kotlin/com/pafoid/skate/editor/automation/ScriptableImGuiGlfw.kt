@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.automation
 
 import com.pafoid.skate.engine.input.listeners.KeyListener
 import com.pafoid.skate.engine.input.listeners.MouseListener
+import com.pafoid.skate.engine.render.capture.RunCapture
 import imgui.ImGui
 import imgui.flag.ImGuiKey
 import imgui.glfw.ImGuiImplGlfw
@@ -56,6 +57,12 @@ class ImGuiUiInput(
     override fun watchKeys() = UiKeyTrace.reset()
 
     override fun keysConsumed(): Boolean = UiKeyTrace.consumed || ImGui.getIO().wantCaptureKeyboard
+
+    override fun textFocused(): Boolean = ImGui.getIO().wantTextInput
+
+    override fun appOrigin(): UiStep.Point = ImGui.getMainViewport().let { UiStep.Point(it.posX, it.posY) }
+
+    override fun shot(name: String): Boolean = RunCapture.shoot(name)
 
     override fun focusWindow(key: String) = ImGui.setWindowFocus("###$key")
 

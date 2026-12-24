@@ -10,7 +10,6 @@ import java.io.File
 class CreateProjectCommand(
     private val event: NewProject,
     private val projectManager: ProjectManager,
-    /** Folder made and filled off the main thread by the loading screen; null does it here. */
     private val preparedDir: File? = null,
     private val prepared: PreparedProject? = null,
 ) : ExecuteOnlyCommand, ReportsFailure {
@@ -26,9 +25,7 @@ class CreateProjectCommand(
         failureReason = result.exceptionOrNull()?.message
     }
 
-    override fun undo() {
-        // Create operations are not reversible.
-    }
+    override fun undo() = Unit
 
     override fun getDisplayName(): String = "Create Project"
     override fun getTargetName(): String = event.name

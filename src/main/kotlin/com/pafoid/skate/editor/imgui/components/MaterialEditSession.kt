@@ -16,10 +16,6 @@ class MaterialEditSession {
 
     fun isEditing(material: Material): Boolean = material in pending
 
-    /**
-     * Applies [draft] (clamped) to [material] now; the first preview of a gesture remembers the prior values and the
-     * [target] object name, so the edit is reported on the right object even if the selection changes meanwhile.
-     */
     fun preview(material: Material, draft: MaterialState, target: String? = null) {
         val valid = draft.validated()
         val entry = pending.getOrPut(material) { Pending(MaterialState.of(material), valid, target) }

@@ -9,10 +9,11 @@ import com.pafoid.skate.engine.ecs.SceneSun
 import com.pafoid.skate.engine.ecs.components.DayNightCycleComponent
 import com.pafoid.skate.engine.ecs.components.DirectionalLightComponent
 import com.pafoid.skate.engine.ecs.systems.DayNightCycleSystem
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.SkateGameTemplate
 import com.pafoid.skate.templates.TemplateContext
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -30,13 +31,13 @@ class SunCycleLockTest {
         mockk<PrefabsGenerator>(relaxed = true),
     ).single()
 
-    private fun Scene.cycle() = getComponent<DayNightCycleComponent>()!!
+    private fun Scene.cycle() = requireComponent<DayNightCycleComponent>()
 
     @Test
     fun mainSceneSun_IsDrivenByTheEnabledCycle() {
         val scene = mainScene()
         assertEquals(SkateGameTemplate.SCENE_NAME, scene.name)
-        val sun = SceneSun.of(scene)!!
+        val sun = SceneSun.of(scene).orFail()
 
         assertSame(scene.cycle(), sun.drivingDayNightCycle())
     }
@@ -53,7 +54,7 @@ class SunCycleLockTest {
     @Test
     fun disabledCycle_UnlocksTheSun_AndUndoLocksItAgain() {
         val scene = mainScene()
-        val sun = SceneSun.of(scene)!!
+        val sun = SceneSun.of(scene).orFail()
         val disable = SetComponentEnabledCommand(scene.cycle(), false)
 
         disable.execute()
@@ -76,7 +77,7 @@ class SunCycleLockTest {
     @Test
     fun afterDisableCycle_SunEditsStick_AfterUndo_TheCycleOverwritesThem() {
         val scene = mainScene()
-        val sun = SceneSun.of(scene)!!
+        val sun = SceneSun.of(scene).orFail()
         val system = DayNightCycleSystem().also { it.init(scene) }
         val disable = SetComponentEnabledCommand(scene.cycle(), false)
 

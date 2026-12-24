@@ -44,7 +44,7 @@ class WindowControlsRenderer(
 
         pushStyleVar(ImGuiStyleVar.FramePadding, 0f, 0f)
         pushStyleVar(ImGuiStyleVar.ItemSpacing, 0f, 0f)
-        pushStyleColor(ImGuiCol.Button, 0f, 0f, 0f, 0f) // Transparent base
+        pushStyleColor(ImGuiCol.Button, 0f, 0f, 0f, 0f)
 
         renderExportButton()
         sameLine(0f, 0f)
@@ -61,8 +61,6 @@ class WindowControlsRenderer(
         popStyleColor(1)
         popStyleVar(2)
 
-        // After the pops: the popup's menu items must get the editor's padding, not the icon buttons' zero padding
-        // (they were drawn flush against each other).
         renderSettingsPopup()
     }
 

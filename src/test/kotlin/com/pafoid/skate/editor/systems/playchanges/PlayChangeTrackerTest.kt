@@ -15,7 +15,7 @@ import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 import com.pafoid.skate.engine.ecs.components.PointLightComponent
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -32,11 +32,10 @@ class PlayChangeTrackerTest {
         addChild(GameObject("Racer").addComponent(racer))
     }
 
-    private fun Scene.lamp() = children.single { it.name == "Lamp" }.getComponent<PointLightComponent>()!!
-    private fun Scene.racer() = children.single { it.name == "Racer" }.getComponent<ScriptComponent>()!!
+    private fun Scene.lamp() = children.single { it.name == "Lamp" }.requireComponent<PointLightComponent>()
+    private fun Scene.racer() = children.single { it.name == "Racer" }.requireComponent<ScriptComponent>()
     private fun field(name: String) = ComponentValues.fields(PointLightComponent::class.java).single { it.name == name }
 
-    /** Plays [play] on the scene, then restores the edit scene as Stop does; returns the rows Stop would list. */
     private fun stop(edit: Scene, play: (Scene) -> Unit): Pair<Scene, List<PlayChange>> {
         val snapshot = ScenePlaySnapshot.capture(edit, serializer)
         tracker.begin()

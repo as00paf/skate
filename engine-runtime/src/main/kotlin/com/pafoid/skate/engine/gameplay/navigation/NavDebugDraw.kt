@@ -45,15 +45,15 @@ object NavDebugDraw {
     /** [velocity] drawn one second ahead. */
     fun agent(position: Vector3f, radius: Float, path: NavPath?, corner: Int, velocity: Vector3f, lines: DebugLines) {
         circle(position, radius, BODY, lines)
-        val points = path?.points.orEmpty()
-        if (points.isNotEmpty()) {
+        if (path != null && path.points.isNotEmpty()) {
+            val points = path.points
             var from = Vector3f(position).add(0f, LIFT, 0f)
             for (i in corner.coerceAtLeast(0) until points.size) {
                 val to = Vector3f(points[i]).add(0f, LIFT, 0f)
                 lines.line(from, to, PATH)
                 from = to
             }
-            circle(points.last(), DESTINATION_RING, if (path!!.partial) UNREACHABLE else PATH, lines)
+            circle(points.last(), DESTINATION_RING, if (path.partial) UNREACHABLE else PATH, lines)
         }
         val lifted = Vector3f(position).add(0f, LIFT * 2f, 0f)
         lines.line(lifted, Vector3f(lifted).add(velocity.x, 0f, velocity.z), VELOCITY)

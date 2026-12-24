@@ -17,7 +17,6 @@ class OceanMeshBuilderTest {
         assertEquals(QUADS * QUADS * 6, p.indices.size)
         for (q in 0 until 4) assertEquals(QUADS * QUADS * 6 / 4, p.quadrantCount[q])
         assertEquals(p.indices.size, p.quadrantFirst[3] + p.quadrantCount[3])
-        // Quadrant 3 (+x+z) only uses vertices with x, z >= 0
         for (k in p.quadrantFirst[3] until p.quadrantFirst[3] + p.quadrantCount[3]) {
             val v = p.indices[k]
             assertTrue(p.vertices[v * 3] >= 0f && p.vertices[v * 3 + 2] >= 0f)
@@ -52,19 +51,16 @@ class OceanMeshBuilderTest {
                 assertEquals(0f, ring.originX % (2f * ring.quadSize), 1e-3f)
                 assertTrue(abs(ring.originX - cx) <= 2f * ring.quadSize && abs(ring.originZ - cz) <= 2f * ring.quadSize)
                 if (r == 0) continue
-                // The hole of ring r lies inside ring r − 1, with room to spare
                 val inner = out.rings[r - 1]
                 val hole = HOLE * ring.quadSize
                 assertTrue(ring.originX - hole >= inner.originX - inner.halfExtent - 1e-3f)
                 assertTrue(ring.originX + hole <= inner.originX + inner.halfExtent + 1e-3f)
                 assertTrue(ring.originZ - hole >= inner.originZ - inner.halfExtent - 1e-3f)
                 assertTrue(ring.originZ + hole <= inner.originZ + inner.halfExtent + 1e-3f)
-                // ...and the inner ring has fully geomorphed where they overlap (the hole's edge and beyond)
                 for (s in listOf(-1f, 1f)) {
                     assertEquals(1f, OceanMeshBuilder.morph(inner, cx, cz, ring.originX + s * hole, cz), 1e-4f)
                     assertEquals(1f, OceanMeshBuilder.morph(inner, cx, cz, cx, ring.originZ + s * hole), 1e-4f)
                 }
-                // ...while ring r has not morphed at all there, so both draw the same vertices (no crack)
                 for (s in listOf(-1f, 1f)) {
                     var x = ring.originX + s * hole
                     while (abs(x - inner.originX) <= inner.halfExtent + 1e-3f) {

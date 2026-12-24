@@ -11,7 +11,6 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.events.SceneAction
 import java.io.File
 
-/** Writes [scene] to [path] and renames it after the file. The caller picks [path] (the editor asks with a dialog). */
 class SaveSceneAsCommand(
     private val scene: Scene,
     private val path: String,
@@ -33,7 +32,6 @@ class SaveSceneAsCommand(
             File(path).writeText(serializer.encodeFile(FileKind.SCENE, scene))
             logger.logEditor("Scene saved to $path")
         } catch (e: Exception) {
-            // The scene keeps its old name when the new file could not be written.
             scene.name = oldName
             failure = "$path: ${e.message ?: e.javaClass.simpleName}"
             logger.logEditor("Failed to save scene to $failure", LogLevel.ERROR)
@@ -43,9 +41,7 @@ class SaveSceneAsCommand(
         eventSystem.publish(SceneAction.Saved(scene))
     }
 
-    override fun undo() {
-        // Save operations are not reversible
-    }
+    override fun undo() = Unit
 
     override fun getDisplayName(): String = "Save Scene As"
     override fun getTargetName(): String? = scene.name

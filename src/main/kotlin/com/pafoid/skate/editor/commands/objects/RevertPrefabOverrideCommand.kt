@@ -6,10 +6,6 @@ import com.pafoid.skate.engine.ecs.prefab.PrefabAsset
 import com.pafoid.skate.engine.ecs.prefab.PrefabService
 import kotlinx.serialization.json.JsonElement
 
-/**
- * Sets overridden properties of a prefab instance back to the prefab's values (one row's Revert; Revert all, as one
- * undo step).
- */
 class RevertPrefabOverrideCommand(
     private val instance: GameObject,
     private val keys: Collection<String>,

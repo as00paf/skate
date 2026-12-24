@@ -241,7 +241,7 @@ class DebugRenderer(
             lineVertexData = NativeMemory.allocFloats(capacity * 2 * FLOATS_PER_VERTEX)
             vbo?.resize(lineBytes(capacity))
         }
-        return lineVertexData!!
+        return checkNotNull(lineVertexData) { "DebugRenderer drew lines before start()" }
     }
 
     private fun ensureTriangles(count: Int): FloatBuffer {
@@ -253,7 +253,7 @@ class DebugRenderer(
             triangleVertexData = NativeMemory.allocFloats(capacity * 3 * FLOATS_PER_VERTEX)
             triangleVbo?.resize(triangleBytes(capacity))
         }
-        return triangleVertexData!!
+        return checkNotNull(triangleVertexData) { "DebugRenderer drew triangles before start()" }
     }
 
     private fun roomForLine(): Boolean {
@@ -288,6 +288,7 @@ class DebugRenderer(
         lines.add(Line3D(Vector3f(from), Vector3f(to), Vector3f(color), lifetime))
     }
 
+    /** Ground ribbons lie flat in the floor plane: a camera-facing one would dip half its width below the floor. */
     fun addThickLineQuad3D(
         from: Vector3f,
         to: Vector3f,
@@ -307,7 +308,6 @@ class DebugRenderer(
         val cameraToLine =
             Vector3f(from).sub(cameraManager.transform.worldMatrix.getTranslation(Vector3f())).normalize()
         
-        // Ground ribbons lie flat in the floor plane (a camera-facing one would dip half its width below the floor)
         var perpendicular = if (ground) Vector3f(lineDir).cross(0f, 1f, 0f).normalize() else Vector3f(lineDir).cross(cameraToLine).normalize()
         
         if (perpendicular.length() < 0.01f || !perpendicular.isFinite) {

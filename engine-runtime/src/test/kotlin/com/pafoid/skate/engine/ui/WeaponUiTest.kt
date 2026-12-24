@@ -15,12 +15,12 @@ import com.pafoid.skate.engine.gameplay.items.ItemDef
 import com.pafoid.skate.engine.gameplay.weapons.WeaponDefinition
 import com.pafoid.skate.engine.gameplay.weapons.WeaponLibrary
 import com.pafoid.skate.engine.gameplay.weapons.WeaponSet
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.ColliderShape
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.physics3d.PhysicsHit
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
 import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -76,9 +76,9 @@ class WeaponUiTest {
     private fun player(vararg ids: String): WeaponHolderComponent {
         val go = GameObject("Player").addComponent(Transform()).addComponent(PlayerController())
             .addComponent(WeaponHolderComponent(ids.toMutableList())).addComponent(InventoryComponent(4))
-        go.getComponent<InventoryComponent>()!!.inventory.add(items["ammo"]!!, 7)
+        go.requireComponent<InventoryComponent>().inventory.add(items["ammo"].orFail(), 7)
         scene.addChild(go)
-        return go.getComponent()!!
+        return go.requireComponent()
     }
 
     private fun start() {
@@ -92,7 +92,7 @@ class WeaponUiTest {
     }
 
     private fun text(name: String) = scene.findByTag(AmmoWidget.NAME).single().children.first { it.name == name }
-        .getComponent<UITextComponent>()!!
+        .requireComponent<UITextComponent>()
 
     @Test
     fun AmmoWidget_FollowsMagazineAndReserveThroughShotsAndReload() {
@@ -109,9 +109,9 @@ class WeaponUiTest {
         holder.requestReload()
         step()
         val bar = scene.findByTag(AmmoWidget.NAME).single().children.first { it.name == AmmoWidget.RELOAD_BAR }
-        assertTrue(bar.getComponent<UIElementComponent>()!!.shown)
+        assertTrue(bar.requireComponent<UIElementComponent>().shown)
         repeat(12) { step() }
-        assertFalse(bar.getComponent<UIElementComponent>()!!.shown)
+        assertFalse(bar.requireComponent<UIElementComponent>().shown)
         assertEquals(listOf("3", "6"), text(AmmoWidget.AMMO_TEXT).args)
     }
 
@@ -125,8 +125,8 @@ class WeaponUiTest {
 
         holder.weapons.clear()
         step()
-        assertFalse(scene.findByTag(AmmoWidget.NAME).single().getComponent<UICanvasComponent>()!!.shown)
-        assertFalse(scene.findByTag(CrosshairWidget.NAME).single().getComponent<UICanvasComponent>()!!.shown)
+        assertFalse(scene.findByTag(AmmoWidget.NAME).single().requireComponent<UICanvasComponent>().shown)
+        assertFalse(scene.findByTag(CrosshairWidget.NAME).single().requireComponent<UICanvasComponent>().shown)
     }
 
     @Test
@@ -135,7 +135,7 @@ class WeaponUiTest {
         start()
         step()
         val right = scene.findByTag(CrosshairWidget.NAME).single().children.first { it.name == "Right" }
-            .getComponent<UIElementComponent>()!!
+            .requireComponent<UIElementComponent>()
         assertEquals(CrosshairLayout.tickOffset(CrosshairLayout.gap(2f, 0f)), right.x, 0.001f)
 
         holder.requestFire()

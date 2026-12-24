@@ -1,0 +1,11 @@
+{"t": 4, "action": "skills", "tap": true}
+{"t": 5, "action": "ui.confirm", "tap": true}
+{"t": 6, "action": "ui.down", "tap": true}
+{"t": 7, "action": "ui.confirm", "tap": true}
+{"t": 9, "action": "ui.down", "tap": true}
+{"t": 10, "action": "ui.confirm", "tap": true}
+{"t": 12.5, "action": "ui.right", "tap": true}
+{"t": 13, "action": "ui.right", "tap": true}
+{"t": 13.5, "action": "ui.confirm", "tap": true}
+{"t": 15, "action": "ui.cancel", "tap": true}
+{"t": 17, "action": "skill.slot3", "tap": true}

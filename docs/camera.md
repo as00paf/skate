@@ -24,9 +24,13 @@ behind the target.
 | Auto align | `autoAlign`, `autoAlignDelay`, `autoAlignSharpness`, `autoAlignMinSpeed` | After `autoAlignDelay` seconds without look input, while the target moves faster than `autoAlignMinSpeed`, the camera swings back behind it and returns to `pitch`. |
 | Spring arm | `collision`, `probeRadius`, `minDistance`, `returnSharpness` | A sphere of `probeRadius` is swept from the pivot to the camera (`PhysicsSystem.sphereCast`, ignoring the target's own body and triggers). The arm shortens at once to stop in front of the hit, never below `minDistance`, and eases back out at `returnSharpness` when clear. |
 | Low ceilings | `duckUnderCeilings`, `duckHeadroom`, `duckSharpness` | Where a fixed ceiling is within `duckHeadroom` above the pivot (a bar, a tunnel), the pivot drops below it and the pitch levels out as far as the arm needs to reach full length. The camera stays down until its usual pose is clear, then rises at `duckSharpness`. The player's distance, height and pitch are kept. Needs `collision`. |
+| Speed and corners (for vehicles, off by default) | `speedFov`, `speedFovAt`, `lookAhead`, `lookAheadMax`, `maxTrail` | The field of view widens by up to `speedFov` degrees at `speedFovAt` m/s; the player's own FOV setting widens in proportion. The view turns up to `lookAheadMax` degrees into a corner, to where the target will be heading in `lookAhead` seconds, unless the player is looking around. The pivot never trails the target by more than `maxTrail` metres (0 = no limit). |
 | Shake | `shakeDecay`, `shakeMaxOffset`, `shakeMaxRoll`, `shakeFrequency`, `impactShakeImpulse`, `impactShake` | `shake(amount)` adds trauma (0..1), which decays at `shakeDecay` per second; offset and roll scale with trauma². A collision on the target with an impulse of at least `impactShakeImpulse` adds `impactShake`. |
 
-The maths is in `engine/gameplay/camera` (`FollowCameraRig`, `SpringArm`, `CameraShake`) and runs without GL or
+Scripts reach the speed and corner fields, the shake, the field of view and a turn round the target (to look back) through
+`ScriptFollowCamera`: see [scripting-api.md](scripting-api.md).
+
+The maths is in `engine/gameplay/camera` (`FollowCameraRig`, `ChaseView`, `SpringArm`, `CameraShake`) and runs without GL or
 physics, behind a `SphereProbe`; see `FollowCameraRigTest`, `FollowCameraSystemTest` and `FollowCameraFromDiskTest`.
 
 ## Camera cycle and first-person camera
@@ -40,7 +44,22 @@ the UI actions, so the input domain's `DefaultActions` are unchanged.
 
 Add **FIRST_PERSON_CAMERA** to a camera object for an eye view of `targetName`: `eyeHeight` above its origin,
 `forwardOffset` ahead of it (so the head mesh does not block the view), tilted down by `pitch` degrees and eased at
-`followSharpness`. A fixed camera needs no extra component: place a plain camera and aim it.
+`followSharpness`. When the target dies the camera drops to `deathEyeHeight` and leans by `deathRoll` degrees in
+`deathFallSeconds`, and stops looking.
+
+While it looks, a first-person camera also shows what its target's weapon does (`WeaponHolderComponent`):
+
+| Part | Fields | Behaviour |
+|------|--------|-----------|
+| Aim down sights | the weapon's `aim`: `zoom`, `seconds`, `spreadScale`, `moveScale`; the holder's `aimAction` | Holding the action (right mouse button by default) narrows the camera's `fov` until the view is magnified `zoom` times, in `seconds`, and back when let go. The spread shrinks to `spreadScale`, the character walks at `moveScale` and never runs, and the look slows by the zoom. A reload, a weapon switch and death lower the weapon. |
+| Recoil | the weapon's `recoil`; `recoilRecovery` | Each shot pushes view and aim up by `recoil` degrees; they come back at `recoilRecovery`. |
+| Shake | `explosionShake`, `explosionShakeRange`, `shakeDecay`, `shakeMaxOffset`, `shakeMaxRoll`, `shakeFrequency` | An explosion (`Exploded`) adds `explosionShake` of trauma inside its radius, fading to none `explosionShakeRange` metres further. It moves and rolls the view; the aim stays on the crosshair. |
+
+The player sets the look on the pause menu's Camera page, over any scene with a first-person camera (`FirstPersonLook`):
+mouse, stick and aimed sensitivity (25 to 300 %), and vertical invert for mouse and stick. They multiply the scene's
+`lookSensitivity` and `invertY` and are saved with the game settings.
+
+A fixed camera needs no extra component: place a plain camera and aim it.
 
 The maths is in `CameraCycle` and `FirstPersonCameraRig` (`engine/gameplay/camera`); see `CameraCycleTest` and
 `CameraCycleSystemTest`.

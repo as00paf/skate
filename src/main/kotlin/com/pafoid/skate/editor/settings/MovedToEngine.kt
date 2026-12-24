@@ -6,8 +6,6 @@ import com.pafoid.skate.engine.settings.GraphicsSettings as EngineGraphicsSettin
 import com.pafoid.skate.engine.settings.ShadowQuality as EngineShadowQuality
 import com.pafoid.skate.engine.settings.TextureQuality as EngineTextureQuality
 
-/* These types moved to the engine so the runtime imports no editor package. */
-
 typealias GraphicsQuality = EngineGraphicsQuality
 typealias ShadowQuality = EngineShadowQuality
 typealias TextureQuality = EngineTextureQuality

@@ -108,7 +108,7 @@ class ClothInspectorTest {
         cloths.update(1f / 60f)
         draw { cloth.imgui(engine) }
         assertDrawn(
-            "cloth.what", "cloth.not_drawn",
+            "cloth.what", "cloth.material",
             "cloth.preset.flag", "cloth.preset.cape", "cloth.summary", "cloth.state.simulating",
             "cloth.rebuild", "cloth.no_environment", "component.ClothComponent.width", "component.ClothProfile.drag",
             "component.ClothProfile.iterations",

@@ -7,7 +7,6 @@ import org.joml.Vector3f
 import org.joml.Vector4f
 import java.util.Locale
 
-/** A Play change's value as one short line: numbers to 3 decimals, vectors by component, structures cut short. */
 object PlayChangeFormat {
     const val MAX_LENGTH = 48
     private const val EMPTY = "-"

@@ -3,7 +3,6 @@ package com.pafoid.skate.editor.ui.windows.project
 import com.pafoid.skate.engine.gameplay.quests.ObjectiveDefinition
 import com.pafoid.skate.engine.gameplay.quests.QuestDefinition
 
-/** A new quest or objective, named after the first free `quest_N` / `objective_N`. */
 internal object QuestDefaults {
     fun quest(existing: List<QuestDefinition>): QuestDefinition {
         val id = unique("quest", existing.map { it.id }.toSet())

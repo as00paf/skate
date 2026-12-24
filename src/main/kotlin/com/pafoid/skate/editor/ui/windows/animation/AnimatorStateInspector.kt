@@ -245,10 +245,6 @@ class AnimatorStateInspector(
         Tooltips.text(strings.getString("$key.tooltip"))
     }
 
-    /**
-     * The tree's parameter space: a line of thresholds (1D) or a plane of positions (2D), the motions numbered as in
-     * the list and sized by their weight, and the preview marker.
-     */
     private fun blendPreview(key: String, def: MotionDef) {
         val (px, py) = controller.blendTrees.previewPoint(key)
         val weights = controller.blendTrees.previewWeights(key) ?: return

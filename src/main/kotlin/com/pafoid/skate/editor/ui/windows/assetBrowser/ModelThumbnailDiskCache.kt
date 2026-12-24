@@ -8,10 +8,6 @@ import java.io.File
 import java.nio.ByteBuffer
 import javax.imageio.ImageIO
 
-/**
- * Model thumbnails as PNG files in the project's cache folder (`.skate/cache/thumbnails`, git-ignored), one per model
- * version: the name hashes the path, size and modification time, so an edited model gets a new file.
- */
 class ModelThumbnailDiskCache(private val dir: File) {
 
     fun fileFor(model: File): File {
@@ -21,7 +17,6 @@ class ModelThumbnailDiskCache(private val dir: File) {
 
     fun cached(model: File): File? = fileFor(model).takeIf { it.isFile && it.length() > 0 }
 
-    /** Writes top-down RGBA8 [rgba] (width×height); false when the file could not be written. */
     fun store(model: File, rgba: ByteBuffer, width: Int, height: Int): Boolean {
         dir.mkdirs()
         val target = fileFor(model)
@@ -41,7 +36,6 @@ class ModelThumbnailDiskCache(private val dir: File) {
     companion object {
         fun dirFor(projectRoot: File): File = File(ProjectLayout.ensureHiddenDir(projectRoot), "cache/thumbnails")
 
-        /** [src] rows bottom-up (as read back) into a new top-down buffer, freed with `MemoryUtil.memFree`. */
         fun flipRows(src: ByteBuffer, width: Int, height: Int): ByteBuffer {
             val out = MemoryUtil.memAlloc(width * height * 4)
             val row = width * 4

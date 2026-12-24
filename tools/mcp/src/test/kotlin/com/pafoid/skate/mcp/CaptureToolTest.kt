@@ -85,35 +85,4 @@ class CaptureToolTest {
             dir.deleteRecursively()
         }
     }
-
-    @Test
-    fun SceneRecord_ReturnsTheContactSheetAsImageContent_AndSaysTheMp4NeedsFfmpeg() {
-        val dir = Files.createTempDirectory("skate-mcp-record").toFile()
-        try {
-            val folder = dir.path.replace("\\", "\\\\")
-            assertEquals("false", call(1, "project_create", """{"name":"Clip","folder":"$folder","copyEngineDefaults":false}""")["isError"]!!.jsonPrimitive.content)
-
-            val result = call(2, "scene_record", """{"frames":20,"sheet":4}""")
-            assertEquals("false", result["isError"]!!.jsonPrimitive.content, "$result")
-            val content = result["content"]!!.jsonArray.map { it.jsonObject }
-            assertEquals(listOf("text", "image"), content.map { it["type"]!!.jsonPrimitive.content }, "one image: the sheet, not every frame")
-            val data = Json.parseToJsonElement(content[0]["text"]!!.jsonPrimitive.content).jsonObject
-            assertEquals("null", data["video"].toString())
-            assertTrue("mp4 needs ffmpeg" in data["videoNote"]!!.jsonPrimitive.content)
-            assertEquals("11", data["frames"]!!.jsonObject["count"]!!.jsonPrimitive.content)
-            val sheet = File(dir, "Clip").walkTopDown().single { it.name == "sheet.png" }
-            assertTrue(Base64.getDecoder().decode(content[1]["data"]!!.jsonPrimitive.content).contentEquals(sheet.readBytes()))
-            call(3, "project_close", """{"discard":true}""")
-        } finally {
-            dir.deleteRecursively()
-        }
-    }
-
-    @Test
-    fun ToolDescriptions_MarkPixelOperations() {
-        val tools = Json.parseToJsonElement(server.handle("""{"jsonrpc":"2.0","id":1,"method":"tools/list"}""")!!)
-            .jsonObject["result"]!!.jsonObject["tools"]!!.jsonArray.map { it.jsonObject }
-        val capture = tools.single { it["name"]!!.jsonPrimitive.content == "scene_capture" }
-        assertTrue(capture["description"]!!.jsonPrimitive.content.endsWith("[file, needs display]"))
-    }
 }

@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.gameplay.items
 
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -27,8 +28,8 @@ class ItemSetsTest {
 
         ItemSets.load(db, null, files::get)
 
-        assertEquals("hat.obj", db["t.hat"]!!.equip!!.model)
-        assertEquals("cap.obj", db["t.cap"]!!.equip!!.model)
+        assertEquals("hat.obj", db["t.hat"].orFail().equip.orFail().model)
+        assertEquals("cap.obj", db["t.cap"].orFail().equip.orFail().model)
     }
 
     @Test
@@ -52,6 +53,6 @@ class ItemSetsTest {
 
         ItemSets.load(db, project, files::get)
 
-        assertEquals("beanie.obj", db["t.hat"]!!.equip!!.model)
+        assertEquals("beanie.obj", db["t.hat"].orFail().equip.orFail().model)
     }
 }

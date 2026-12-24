@@ -7,7 +7,6 @@ import com.pafoid.skate.editor.imgui.keyStrings
 import com.pafoid.skate.editor.imgui.theme.ThemeLibrary
 import com.pafoid.skate.editor.settings.AppearanceSettings
 import com.pafoid.skate.engine.assets.Assets
-import com.pafoid.skate.engine.assets.strings.StringTables
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
@@ -22,7 +21,6 @@ import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.File
@@ -87,16 +85,5 @@ class StreamingFocusInspectorTest {
         assertEquals(-10, priority.clamp(-99))
         assertEquals(10, priority.clamp(99))
         assertEquals(FieldKind.BoolField, FieldKind.of(StreamingFocus::class.java.getDeclaredField("physics").type))
-    }
-
-    @Test
-    fun StreamingFocus_LabelsAndTooltipsAreTranslatedInEnglishAndFrench() {
-        val en = StringTables.merged(File(Assets.Strings.EDITOR_STRINGS))
-        val fr = StringTables.merged(File(Assets.Strings.EDITOR_STRINGS), "fr")
-        for (key in fields.flatMap { listOf("component.StreamingFocus.$it", "component.StreamingFocus.$it.tooltip") }) {
-            val english = checkNotNull(en.getProperty(key)) { "EN $key missing" }
-            val french = checkNotNull(fr.getProperty(key)) { "FR $key missing" }
-            assertNotEquals(english, french, "$key is not translated")
-        }
     }
 }

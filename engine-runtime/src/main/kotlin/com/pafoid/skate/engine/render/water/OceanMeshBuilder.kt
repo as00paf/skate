@@ -56,7 +56,6 @@ object OceanMeshBuilder {
             if (hole >= 0 && x0 >= -hole && x0 + 1 <= hole && z0 >= -hole && z0 + 1 <= hole) continue
             val a = j * side + i; val b = a + 1; val c = a + side; val d = c + 1
             val q = (if (x0 >= 0) 1 else 0) + (if (z0 >= 0) 2 else 0)
-            // Alternate the diagonal so the grid is symmetric
             if ((i + j) % 2 == 0) perQuadrant[q] += listOf(a, c, d, a, d, b) else perQuadrant[q] += listOf(a, c, b, b, c, d)
         }
         val first = IntArray(4); val count = IntArray(4)

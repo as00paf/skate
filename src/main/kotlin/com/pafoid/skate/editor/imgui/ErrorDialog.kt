@@ -6,7 +6,6 @@ import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 
-/** Errors waiting to be shown, oldest first. Capped so a failure loop cannot pile up dialogs. */
 class ErrorQueue(private val capacity: Int = 20) {
     private val pending = ArrayDeque<EditorError>()
 
@@ -14,7 +13,7 @@ class ErrorQueue(private val capacity: Int = 20) {
     val size: Int get() = pending.size
 
     fun push(error: EditorError) {
-        if (pending.lastOrNull() == error) return // The same failure twice in a row shows once.
+        if (pending.lastOrNull() == error) return
         if (pending.size < capacity) pending.addLast(error)
     }
 
@@ -23,10 +22,6 @@ class ErrorQueue(private val capacity: Int = 20) {
     }
 }
 
-/**
- * The editor's error dialog: a modal for failed user actions (open, save, export, missing files), fed by [EditorError]
- * events.
- */
 class ErrorDialog(eventSystem: EventSystem, strings: StringManager) : EditorModal(strings, Icons.INFO) {
     val queue = ErrorQueue()
 

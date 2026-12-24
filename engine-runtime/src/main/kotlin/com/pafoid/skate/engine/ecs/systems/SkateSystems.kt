@@ -56,7 +56,7 @@ class SkateIntentSystem(
     override val runsAfter: List<KClass<out System>> get() = listOf(RespawnSystem::class, InputSampleSystem::class)
     override val runsBefore: List<KClass<out System>> get() = listOf(SkateStateSystem::class)
 
-    @Suppress("SpreadOperator") // the query takes a vararg of component types
+    @Suppress("SpreadOperator")
     private val skaters = query(*SKATER, nesting = Nesting.OUTERMOST)
 
     override fun update(dt: Float) {
@@ -79,14 +79,14 @@ class SkateStateSystem(
     private val events: EventSystem? = null,
 ) : System(), RespawnParticipant {
 
-    // A swimming skater (WaterResponse.SWIM) is moved by SwimSystem; the skate state waits.
+    /** [SwimSystem] moves a swimming skater (`WaterResponse.SWIM`); the skate state waits. */
     override val runsAfter: List<KClass<out System>> get() = listOf(RespawnSystem::class, SwimSystem::class)
     override val runsBefore: List<KClass<out System>> get() =
         listOf(
             LocomotionSystem::class, CharacterMotionSystem::class, MountSystem::class, CharacterAnimationSystem::class,
         )
 
-    @Suppress("SpreadOperator") // the query takes a vararg of component types
+    @Suppress("SpreadOperator")
     private val skaters = query(*SKATER, nesting = Nesting.OUTERMOST)
 
     override fun update(dt: Float) {

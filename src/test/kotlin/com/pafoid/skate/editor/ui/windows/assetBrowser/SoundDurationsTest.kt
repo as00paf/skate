@@ -23,7 +23,6 @@ class SoundDurationsTest {
 
     @Test
     fun Count_StreamsToTheEnd() {
-        // 2.5 s of 44.1 kHz stereo, longer than one read chunk
         assertEquals(2.5f, SoundDurations.count(FakeDecoder(2, 44_100, 2 * 44_100 * 5 / 2)), 1e-4f)
     }
 

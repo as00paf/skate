@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.ui.windows.assetBrowser
 
 import com.pafoid.skate.engine.assets.project.AssetFolder
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import java.io.File
@@ -24,7 +25,7 @@ class AssetBrowserScanTest {
         assertEquals(1, jobs.size)
         jobs.removeFirst()()
         assertEquals(1, builds)
-        assertEquals(listOf("cube.obj"), published!![AssetFolder.MODELS]!!.map { it.name })
+        assertEquals(listOf("cube.obj"), published.orFail()[AssetFolder.MODELS].orFail().map { it.name })
     }
 
     @Test

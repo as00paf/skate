@@ -14,10 +14,6 @@ import imgui.type.ImString
 
 class SettingsCategory(val id: String, val labelKey: String, val searchTerms: List<String>, val render: () -> Unit)
 
-/**
- * The layout shared by Project Settings and Editor Settings: a search box over the category list on the left, the
- * selected category on the right, both ending [footerHeight] above the bottom.
- */
 class SettingsCategoryPanes(
     private val strings: StringManager,
     initialId: String = "general",

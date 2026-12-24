@@ -29,7 +29,6 @@ class ApplyPrefabOverridesCommand(
         undoFailure = null
         val file = sceneManager.prefabFileOf(asset.id)
         if (file == null) {
-            // The dialog's message (error.prefab_apply.message) explains; the detail line names what failed.
             failure = asset.id
             return
         }
@@ -55,7 +54,6 @@ class ApplyPrefabOverridesCommand(
             undoFailure = "Prefab '${asset.id}' has no file in this project."
             return
         }
-        // A read-only or locked file must not throw out of undo; nothing changes and the error is reported.
         try {
             store.saveChanged(asset, file)
         } catch (e: Exception) {

@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.render.renderer
 
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -12,7 +13,6 @@ class GroundDepthPullTest {
 
     @Test
     fun GroundDepthPull_CoversTheFloorDepthStepAtTheDefaultEditorView() {
-        // Editor camera at (0, 5, 20) looking at a 20 m floor: its far edge is about 30 m away, 5 m below
         for (depth in listOf(5f, 15f, 30f)) {
             val pull = GroundDepthPull.viewDepthPull(depth, 5f, pixelAngle, ground = true)
             assertTrue(pull >= 2f * floorDepthStepPerPixel(depth, 5f), "pull $pull at $depth m")
@@ -38,8 +38,9 @@ class GroundDepthPullTest {
 
     @Test
     fun DebugLineShader_MirrorsTheKotlinConstants() {
-        val src = javaClass.getResourceAsStream("/shaders/debugLine2D.glsl")!!.readBytes().toString(Charsets.UTF_8)
-        fun const(name: String) = Regex("""const float $name = ([0-9.]+);""").find(src)!!.groupValues[1].toFloat()
+        val src = javaClass.getResourceAsStream("/shaders/debugLine2D.glsl").orFail().readBytes().decodeToString()
+        fun const(name: String) =
+            Regex("""const float $name = ([0-9.]+);""").find(src).orFail().groupValues[1].toFloat()
         assertEquals(GroundDepthPull.BASE_PULL, const("BASE_PULL"))
         assertEquals(GroundDepthPull.GROUND_PULL_PIXELS, const("GROUND_PULL_PIXELS"))
     }

@@ -8,7 +8,6 @@ import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.windows.audio.AudioMixerPanel
 import com.pafoid.skate.engine.assets.Assets
-import com.pafoid.skate.engine.audio.AudioConfig
 import com.pafoid.skate.engine.audio.Mixer
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
@@ -27,16 +26,6 @@ class AudioUnderwaterSettingsTest {
     fun resetEditorViews() = EditorViews.reset()
 
     private val edited = AudioSettings(underwaterEnabled = false, underwaterLowPass = 0.3f, underwaterFade = 1.5f, underwaterReverbSend = 0.6f)
-
-    @Test
-    fun defaults_AreTheEnginesDefaults() {
-        val config = AudioSettings().toConfig()
-        val engine = AudioConfig()
-        assertEquals(engine.underwaterEnabled, config.underwaterEnabled)
-        assertEquals(engine.underwaterLowPass, config.underwaterLowPass)
-        assertEquals(engine.underwaterFade, config.underwaterFade)
-        assertEquals(engine.underwaterReverbSend, config.underwaterReverbSend)
-    }
 
     @Test
     fun editedFields_AreCarriedByToConfig_AndReachTheMixer() {

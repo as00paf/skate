@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.gameplay.combat
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemDef
 import com.pafoid.skate.engine.gameplay.items.ItemStack
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
@@ -30,7 +31,7 @@ class DamageMathTest {
             register(ItemDef("vest", stats = mapOf("resist.physical" to 0.1f, "resist.fire" to 0.4f)))
         }
         val stats = DamageMath.equipmentStats(listOf(ItemStack("helmet", 1), ItemStack("vest", 1), ItemStack("unknown", 1)), db)
-        assertEquals(0.3f, stats["resist.physical"]!!, 1e-6f)
-        assertEquals(0.4f, stats["resist.fire"]!!, 1e-6f)
+        assertEquals(0.3f, stats["resist.physical"].orFail(), 1e-6f)
+        assertEquals(0.4f, stats["resist.fire"].orFail(), 1e-6f)
     }
 }

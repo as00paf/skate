@@ -1,28 +1,3 @@
-// MIT License
-//
-// Copyright (c) 2023 Jordan Peck (jordan.me2@gmail.com)
-// Copyright (c) 2023 Contributors
-//
-// Permission is hereby granted, free of charge, to any person obtaining a copy
-// of this software and associated documentation files(the "Software"), to deal
-// in the Software without restriction, including without limitation the rights
-// to use, copy, modify, merge, publish, distribute, sublicense, and / or sell
-// copies of the Software, and to permit persons to whom the Software is
-// furnished to do so, subject to the following conditions :
-//
-// The above copyright notice and this permission notice shall be included in all
-// copies or substantial portions of the Software.
-//
-// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.IN NO EVENT SHALL THE
-// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-// SOFTWARE.
-//
-// Kotlin port of FastNoiseLite 1.1.1 (https://github.com/Auburn/FastNoiseLite). See THIRD_PARTY_NOTICES.md.
-
 package com.pafoid.skate.engine.procedural.noise
 
 import org.joml.Vector2f
@@ -32,6 +7,31 @@ import kotlin.math.sqrt
 /**
  * Port of FastNoiseLite 1.1.1 that gives the upstream Java output bit for bit (saved worlds regenerate from seeds).
  * Sampling only reads the configuration, so one configured instance can be sampled from many threads.
+ *
+ * Upstream: https://github.com/Auburn/FastNoiseLite. See THIRD_PARTY_NOTICES.md.
+ *
+ * MIT License
+ *
+ * Copyright (c) 2023 Jordan Peck (jordan.me2@gmail.com)
+ * Copyright (c) 2023 Contributors
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files(the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and / or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions :
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
  */
 class FastNoiseLite(var seed: Int = 1337) {
 
@@ -287,7 +287,7 @@ class FastNoiseLite(var seed: Int = 1337) {
         return sum
     }
 
-    // 2D OpenSimplex2 is plain simplex noise; the skew happens in getNoise, before the fractal.
+    /** 2D OpenSimplex2 is plain simplex noise; the skew happens in getNoise, before the fractal. */
     private fun singleSimplex(seed: Int, x: Float, y: Float): Float {
         var i = fastFloor(x)
         var j = fastFloor(y)
@@ -329,7 +329,7 @@ class FastNoiseLite(var seed: Int = 1337) {
         return (n0 + n1 + n2) * 99.83685446303647f
     }
 
-    // Two offset rotated cube grids; the rotation happens in getNoise, before the fractal.
+    /** Two offset rotated cube grids; the rotation happens in getNoise, before the fractal. */
     private fun singleOpenSimplex2(seedIn: Int, x: Float, y: Float, z: Float): Float {
         var seed = seedIn
         var i = fastRound(x)

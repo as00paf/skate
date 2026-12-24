@@ -44,6 +44,7 @@ class ActionContext(
 
     val windows: WindowControls get() = EditorViews.windows
     val play: PlayControls get() = EditorViews.play
+    val replay: ReplayControls get() = EditorViews.replay
     val viewport: ViewportControls get() = EditorViews.viewport
     val vcs: VcsControls get() = EditorViews.vcs
 

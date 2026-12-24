@@ -49,7 +49,6 @@ class HelpMarkdownRenderer(
         } else {
             ImGui.bullet()
         }
-        // Wrapped lines line up with the text, not the marker.
         val marker = ImGui.getCursorPosX() - x0
         ImGui.indent(marker)
         flow(block.inlines, Style.NORMAL, continuesLine = true)
@@ -108,7 +107,6 @@ class HelpMarkdownRenderer(
                 ImGui.popID()
             }
         }
-        // An empty paragraph still takes a line.
         if (first) ImGui.newLine()
     }
 
@@ -142,7 +140,6 @@ class HelpMarkdownRenderer(
         val textW = ImGui.calcTextSize(token.trimEnd()).x
         ImGui.getWindowDrawList().addLine(ImGui.getItemRectMinX(), maxY, ImGui.getItemRectMinX() + textW, maxY, color)
         ImGui.setMouseCursor(ImGuiMouseCursor.Hand)
-        // Where the link goes is data, like a path: shown even with tooltips off.
         linkTooltip(run.target)?.let { Tooltips.always(it) }
         if (ImGui.isMouseClicked(ImGuiMouseButton.Left)) onLink(run.target)
     }
@@ -156,7 +153,6 @@ class HelpMarkdownRenderer(
 object HelpTextFlow {
     private val TOKEN = Regex("""\S+\s*|\s+""")
 
-    /** Words with their trailing spaces, so wrapping happens between words: `"a b"` -> `["a ", "b"]`. */
     fun tokens(text: String): List<String> = TOKEN.findAll(text).map { it.value }.toList()
 
     fun mix(a: ImVec4, b: ImVec4, t: Float): ImVec4 =

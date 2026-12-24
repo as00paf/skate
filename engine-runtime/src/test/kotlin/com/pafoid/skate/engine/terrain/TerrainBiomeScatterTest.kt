@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.terrain
 
 import com.pafoid.skate.engine.ecs.components.showcaseIslandTerrain
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -18,12 +19,11 @@ class TerrainBiomeScatterTest {
     fun BiomeMap_CellCentresArePure_BordersBlend_AndWeightsSumToOne() {
         val map = BiomeMap(biomes, BiomeClimate(), seed, "terrain/B")
         val w = FloatArray(biomes.size)
-        // Grid columns: cold = peak (2), mid = grassland (0), hot = beach (1); cell centres at t = -2/3, 0, 2/3
         map.weightsForClimate(0f, 0f, w)
         assertEquals(1f, w[0], 1e-3f)
         map.weightsForClimate(-2f / 3f, 0f, w)
         assertEquals(1f, w[2], 1e-3f)
-        map.weightsForClimate(-1f / 3f, 0f, w) // halfway between peak and grassland
+        map.weightsForClimate(-1f / 3f, 0f, w)
         assertEquals(0.5f, w[0], 0.02f); assertEquals(0.5f, w[2], 0.02f)
         for (t in listOf(-0.9f, -0.2f, 0.4f, 0.95f)) assertEquals(1f, map.weightsForClimate(t, 0.3f, w).sum(), 1e-4f)
         val sharp = BiomeMap(biomes, BiomeClimate(borderSharpness = 12f), seed, "terrain/B")
@@ -62,13 +62,16 @@ class TerrainBiomeScatterTest {
         val a = TerrainChunkBuilder.build(g, 1, 1)
         val b = TerrainChunkBuilder.build(g, 2, 1)
         val n = a.chunkQuads + 1
-        val splat = a.splat!!
+        val splat = a.splat.orFail()
         for (p in 0 until n * n) assertEquals(255, (0 until 8).sumOf { splat[p * 8 + it].toInt() and 255 })
         for (j in 0 until n) for (l in 0 until 8) {
-            assertEquals(a.splat!![(j * n + a.chunkQuads) * 8 + l], b.splat!![(j * n) * 8 + l], "shared edge weights")
+            assertEquals(
+                a.splat.orFail()[(j * n + a.chunkQuads) * 8 + l],
+                b.splat.orFail()[(j * n) * 8 + l],
+                "shared edge weights",
+            )
         }
-        assertTrue(a.biomeIds!!.all { it in 0 until biomes.size })
-        // No biomes: no splat, height/slope shading
+        assertTrue(a.biomeIds.orFail().all { it in 0 until biomes.size })
         assertEquals(null, TerrainChunkBuilder.build(generator(emptyList()), 0, 0).splat)
     }
 
@@ -78,7 +81,7 @@ class TerrainBiomeScatterTest {
         val c = TerrainChunkBuilder.build(g, 1, 1)
         c.paintedBiomeIds = ByteArray((c.chunkQuads + 1) * (c.chunkQuads + 1)) { 1 }
         TerrainChunkBuilder.refreshDerived(g, c)
-        assertTrue(c.biomeIds!!.all { it.toInt() == 1 })
+        assertTrue(c.biomeIds.orFail().all { it.toInt() == 1 })
     }
 
     @Test
@@ -87,7 +90,7 @@ class TerrainBiomeScatterTest {
         val chunks = TerrainChunkBuilder.buildAll(g, parallel = false)
         val colors = List(8) { floatArrayOf(0.5f, 0.5f, 0.5f) }
         val macro = TerrainMacro.bake(g.layout, chunks, colors)
-        assertEquals(4, macro.width) // 128 m / 32 m
+        assertEquals(4, macro.width)
         val c = macro.color(1, 2)
         for (ch in c) assertEquals(0.5f, ch, 0.01f)
     }
@@ -104,7 +107,6 @@ class TerrainBiomeScatterTest {
         assertTrue(a.isNotEmpty())
         assertEquals(a, b)
         assertEquals(a, TerrainChunkBuilder.buildAll(g, parallel = true).first { it.cx == 1 && it.cz == 2 }.scatter)
-        // Another rule does not move these items
         val more = generator(listOf(rocks().copy(scatter = rocks().scatter + ScatterRule(id = "bushes", model = "b", densityPer100m2 = 8f, minSpacing = 2f))))
         assertEquals(a, TerrainChunkBuilder.build(more, 1, 2).scatter.filter { it.rule == 0 })
     }
@@ -113,7 +115,6 @@ class TerrainBiomeScatterTest {
     fun Scatter_RespectsSpacingFiltersAndStamps() {
         val chunk = TerrainChunkBuilder.build(generator(listOf(rocks())), 1, 1)
         val items = chunk.scatter
-        // One item per grid cell at most: no two closer than... the same cell
         assertEquals(items.size, items.map { it.key }.toSet().size)
         items.forEach { assertTrue(it.x >= chunk.cornerX && it.x < chunk.cornerX + 32f) }
         val flatOnly = generator(listOf(rocks().copy(scatter = listOf(rocks().scatter[0].copy(maxSlope = 0.5f)))))
@@ -135,13 +136,13 @@ class TerrainBiomeScatterTest {
         val t = showcaseIslandTerrain(padX = -18f, padZ = 10f, padHeight = 3f)
         val rt = t.runtime
         rt.ensureBuilt(t.key(seed), parallel = false)
-        assertEquals(96f, rt.layout!!.size)
-        assertEquals(3f, rt.heightField!!.heightAt(-18f, 10f), 1e-3f)
-        assertTrue(rt.heightField!!.heightAt(47f, 47f) < 0f, "the edge is under sea level")
-        val before = rt.heightField!!.heightAt(5f, 5f)
+        assertEquals(96f, rt.layout.orFail().size)
+        assertEquals(3f, rt.heightField.orFail().heightAt(-18f, 10f), 1e-3f)
+        assertTrue(rt.heightField.orFail().heightAt(47f, 47f) < 0f, "the edge is under sea level")
+        val before = rt.heightField.orFail().heightAt(5f, 5f)
         t.reroll()
         rt.ensureBuilt(t.key(seed), parallel = false)
-        assertTrue(rt.heightField!!.heightAt(5f, 5f) != before, "reroll changes the island")
+        assertTrue(rt.heightField.orFail().heightAt(5f, 5f) != before, "reroll changes the island")
         assertTrue(rt.chunks.any { it.scatter.isNotEmpty() } || rt.chunks.all { it.splat != null })
     }
 }

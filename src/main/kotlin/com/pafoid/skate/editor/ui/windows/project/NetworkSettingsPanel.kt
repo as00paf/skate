@@ -185,7 +185,6 @@ internal class NetSliderDrafts {
     }
 }
 
-/** The panel's numeric rows (sliders, and a field for [PORT]), free of ImGui so the edits are tested: [set] always returns a valid config. */
 enum class NetSettingRow(
     val key: String,
     val range: IntRange,
@@ -209,7 +208,6 @@ internal fun formatNetActions(actions: List<String>): String = actions.joinToStr
 
 internal fun parseNetActions(text: String): List<String> = text.split(',')
 
-/** The panel's decimal rows; [set] always returns a valid config. */
 enum class NetFloatRow(
     val key: String,
     val range: ClosedFloatingPointRange<Float>,

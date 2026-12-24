@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.core.JobSystem
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.events.SceneAction
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import io.mockk.verify
 import org.junit.jupiter.api.AfterEach
@@ -86,7 +87,7 @@ class OpenSceneFileCommandTest {
 
         verify(exactly = 0) { sceneManager.openScene(any()) }
         assertFalse(command.didCompleteSuccessfully())
-        val reason = failed!!.reason
+        val reason = failed.orFail().reason
         assertTrue(reason.contains("Old.scene"), reason)
         assertTrue(reason.contains("older Skate version") && reason.contains("Recreate"), reason)
     }

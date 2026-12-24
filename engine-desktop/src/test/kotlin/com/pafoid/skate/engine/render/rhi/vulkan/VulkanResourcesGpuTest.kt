@@ -17,6 +17,7 @@ import com.pafoid.skate.engine.render.rhi.TextureDesc
 import com.pafoid.skate.engine.render.rhi.TextureType
 import com.pafoid.skate.engine.render.rhi.Wrap
 import com.pafoid.skate.testing.GpuTest
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -150,7 +151,7 @@ class VulkanResourcesGpuTest {
     @Test
     fun RenderTargets_ColorDepthFloatAndLayeredDepth() {
         val scene = device.createRenderTarget(RenderTargetDesc(320, 200)) as VkRhiRenderTarget
-        assertEquals(TextureType.TEXTURE_2D, scene.depthTexture()!!.desc.type)
+        assertEquals(TextureType.TEXTURE_2D, scene.depthTexture().orFail().desc.type)
         scene.resize(64, 32)
         assertEquals(64, scene.colorTexture().desc.width)
 
@@ -159,8 +160,8 @@ class VulkanResourcesGpuTest {
 
         val shadow = device.createRenderTarget(RenderTargetDesc(256, 256, colors = emptyList(), layers = 4, layered = true,
             depthSampler = SamplerDesc(Filter.LINEAR, Filter.LINEAR, Wrap.CLAMP_TO_EDGE, compare = CompareFunc.LESS_EQUAL))) as VkRhiRenderTarget
-        val layer3 = shadow.depth!!.layerView(3)
-        assertNotEquals(shadow.depth!!.view, layer3, "a layered target renders through per-layer views")
+        val layer3 = shadow.depth.orFail().layerView(3)
+        assertNotEquals(shadow.depth.orFail().view, layer3, "a layered target renders through per-layer views")
         listOf(scene, picking, shadow).forEach { it.close() }
     }
 
