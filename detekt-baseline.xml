@@ -511,11 +511,6 @@
     <ID>MaxLineLength:ActionBindingsPanel.kt$ActionBindingsPanel$send(BindingOperation.Reset(group.rows.map { it.definition.id }, "command.bindings.reset_category", listOf(group.categoryLabel)))</ID>
     <ID>MaxLineLength:ActionBindingsPanel.kt$ActionBindingsPanel$send(BindingOperation.Reset(ids, "command.bindings.reset_preset", listOf(presetLabel(preset, ::translated))))</ID>
     <ID>MaxLineLength:ActionBindingsPanel.kt$ActionBindingsPanel$val title = "${contextLabel(group.context)} / ${group.categoryLabel}###kb_group_${group.context}_${group.category}"</ID>
-    <ID>MaxLineLength:ActionIconsGuardTest.kt$ActionIconsGuardTest$Icons::class.java.declaredFields.filter { it.type == String::class.java }.associate { it.name to (it.get(null) as String) }</ID>
-    <ID>MaxLineLength:ActionIconsGuardTest.kt$ActionIconsGuardTest$assertTrue("menu.file.quit" in found &amp;&amp; "context.hierarchy.duplicate" in found, "scanner lost track of menu items")</ID>
-    <ID>MaxLineLength:ActionIconsGuardTest.kt$ActionIconsGuardTest$else</ID>
-    <ID>MaxLineLength:ActionIconsGuardTest.kt$ActionIconsGuardTest$val keys = keyOnLine.findAll(window).map { it.groupValues[1] }.filter { !it.endsWith(".tooltip") &amp;&amp; !it.endsWith(".desc") }.toList()</ID>
-    <ID>MaxLineLength:ActionIconsGuardTest.kt$ActionIconsGuardTest$val window = if ("displayNameKey" in line) lines.subList(i, minOf(lines.size, i + 5)).joinToString(" ") else line</ID>
     <ID>MaxLineLength:ActionPresetFilter.kt$ActionPresetFilter$fun resetIds(map: ActionMap): List&lt;String&gt;</ID>
     <ID>MaxLineLength:ActionPresetFilter.kt$ActionPresetFilter$selected = if (choice == PRESET_FILTER_ALL || choice == PRESET_FILTER_PROJECT || choice in presets()) choice else PRESET_FILTER_ALL</ID>
     <ID>MaxLineLength:ActionPresetFilterTest.kt$ActionPresetFilterTest$assertEquals("Interaction", presetLabel("interaction", mapOf("lbl.keybindings.preset.interaction" to "Interaction")::get))</ID>
@@ -6067,20 +6062,6 @@
     <ID>MaxLineLength:WindowMaximizeTest.kt$WindowMaximizeTest$assertEquals(listOf("reload ini1", "dock window.animation_editor", "focus window.animation_editor"), layout.calls)</ID>
     <ID>MaxLineLength:WindowRegistry.kt$WindowRegistry$EditorSettingsWindow(editor.settingsManager, engine.stringManager, testBlender = editor.blenderSync::test, clearMapCache = osmMap::clearCache) { engine.eventSystem.publish(WindowAction.Show("window.keybindings")) }</ID>
     <ID>MaxLineLength:WindowRegistry.kt$WindowRegistry$PropertiesWindow(engine, projectManager::hasProject, listOf(BlenderImportPanel(engine.stringManager, editor.blenderSync), ConfigFileInspector(engine.stringManager, saveConfig) { _, kind -&gt; if (kind == ConfigFileKind.ACTIONS) engine.systemManager.getSystem&lt;InputSystem&gt;()?.reloadProjectActions() }, MaterialFileInspector(engine, editor.editorSession), ItemFileInspector(engine, saveConfig), DamageTypeFileInspector(engine.stringManager, saveConfig), AiProfileFileInspector(engine.stringManager, saveConfig), FractureFileInspector(engine.stringManager, saveConfig), SoundImportPanel(engine.stringManager) { file, value -&gt; AssetOps.setSoundImport.runInEditor(session, AssetOps.ImportSettings(null, file, value)).succeeded }, TextureImportPanel(engine.stringManager) { file, value -&gt; AssetOps.setTextureImport.runInEditor(session, AssetOps.ImportSettings(null, file, value)).succeeded }, ModelImportPanel(engine.stringManager) { file, value -&gt; AssetOps.setModelImport.runInEditor(session, AssetOps.ImportSettings(null, file, value)).succeeded }, FontImportPanel(engine.stringManager) { file, value -&gt; AssetOps.setFontImport.runInEditor(session, AssetOps.ImportSettings(null, file, value)).succeeded }))</ID>
-    <ID>MaxLineLength:WindowStandardGuardTest.kt$WindowStandardGuardTest$Files.walk(root.resolve(dir)).use { s -&gt; s.filter { it.isRegularFile() &amp;&amp; it.name.endsWith(".kt") }.toList() }</ID>
-    <ID>MaxLineLength:WindowStandardGuardTest.kt$WindowStandardGuardTest$assertEquals(listOf("SceneHierarchyWindow", "EditorSettingsWindow", "VideoToAnimationWindow"), registeredWindowClasses(src))</ID>
-    <ID>MaxLineLength:WindowStandardGuardTest.kt$WindowStandardGuardTest$assertEquals(listOf("modal host without a `?` (override val helpWindow in its EditorModal)"), violations(withoutHelp, keys))</ID>
-    <ID>MaxLineLength:WindowStandardGuardTest.kt$WindowStandardGuardTest$assertTrue("helpWindow?.let" in modal &amp;&amp; "WindowHeader.titleBar" in modal, "EditorModal no longer draws its host's `?`")</ID>
-    <ID>MaxLineLength:WindowStandardGuardTest.kt$WindowStandardGuardTest$assertTrue(Regex("""\bheader\s*\(""").containsMatchIn(dialog), "EditorDialog no longer draws the header with `?`")</ID>
-    <ID>MaxLineLength:WindowStandardGuardTest.kt$WindowStandardGuardTest$assertTrue(missing.isEmpty(), "Windows missing from View &gt; Windows; add them to WindowCategory.byWindow: $missing")</ID>
-    <ID>MaxLineLength:WindowStandardGuardTest.kt$WindowStandardGuardTest$else</ID>
-    <ID>MaxLineLength:WindowStandardGuardTest.kt$WindowStandardGuardTest$val stale = NO_CATEGORY.filter { name -&gt; name !in registered || byClass[name]?.windowName?.let { WindowCategory.of(it) } != null }</ID>
-    <ID>MaxLineLength:WindowStandardGuardTest.kt$WindowStandardGuardTest.Companion$// Search Anywhere palette: transient popup, opened from Edit &gt; Search, its shortcut and the title-bar search.</ID>
-    <ID>MaxLineLength:WindowStandardGuardTest.kt$WindowStandardGuardTest.Companion$Regex("""override\s+fun\s+imgui\s*\(\s*\)\s*(=\s*\w+\.render\(\)|\{\s*\w+\.render\(\)\s*})""").containsMatchIn(source)</ID>
-    <ID>MaxLineLength:WindowStandardGuardTest.kt$WindowStandardGuardTest.Companion$if (!Regex("""\bbeginWindow\s*\(""").containsMatchIn(window.source)) out += "does not open with beginWindow (tab menu, help)"</ID>
-    <ID>MaxLineLength:WindowStandardGuardTest.kt$WindowStandardGuardTest.Companion$if (!Regex("""\bheader\s*\(|\bhelpButton\s*\(""").containsMatchIn(window.source)) out += "no header strip with ? (header(...))"</ID>
-    <ID>MaxLineLength:WindowStandardGuardTest.kt$WindowStandardGuardTest.Companion$if (!Regex("""override\s+val\s+icon\b""").containsMatchIn(window.source)) out += "no header icon (override val icon)"</ID>
-    <ID>MaxLineLength:WindowStandardGuardTest.kt$WindowStandardGuardTest.Companion$isModalHost(window.source) -&gt; if (HELP_WINDOW.containsMatchIn(window.source)) "EditorModal.helpWindow" else null</ID>
     <ID>MaxLineLength:WindowStandardPartsTest.kt$WindowStandardPartsTest$assertEquals(listOf(TabMenuItem.HELP, TabMenuItem.CLOSE), TabMenuItem.forWindow(isDialog = true, canMaximize = true))</ID>
     <ID>MaxLineLength:WindowStandardPartsTest.kt$WindowStandardPartsTest$assertEquals(listOf(TabMenuItem.HELP, TabMenuItem.RESET_POSITION, TabMenuItem.CLOSE), TabMenuItem.forWindow(isDialog = false))</ID>
     <ID>MaxLineLength:WindowStandardPartsTest.kt$WindowStandardPartsTest$assertNull(DialogFooter.closeTarget(listOf(FooterButton("btn.cancel", FooterButton.Role.CANCEL, enabled = false), ok)))</ID>
@@ -6097,9 +6078,6 @@
     <ID>MemberNameEqualsClassName:ProjectShaders.kt$ProjectShaders$fun projectShaders(projectRoot: File?): List&lt;String&gt;</ID>
     <ID>MultiLineIfElse:ActionBindingsPanel.kt$ActionBindingsPanel$captured</ID>
     <ID>MultiLineIfElse:ActionBindingsPanel.kt$ActionBindingsPanel$send(operation)</ID>
-    <ID>MultiLineIfElse:ActionIconsGuardTest.kt$ActionIconsGuardTest$"$where: $key uses Icons.$icon; '$verb' uses Icons.${iconNames.entries.first { it.value == expected }.key}"</ID>
-    <ID>MultiLineIfElse:ActionIconsGuardTest.kt$ActionIconsGuardTest$Triple("${file.relativeTo(editor).invariantSeparatorsPath}:${i + 1}", keys.first(), icons.single())</ID>
-    <ID>MultiLineIfElse:ActionIconsGuardTest.kt$ActionIconsGuardTest$null</ID>
     <ID>MultiLineIfElse:AiKit.kt$AiKit$value</ID>
     <ID>MultiLineIfElse:AiKitReferences.kt$AiKitReferences$EditorOperations.all.filter { it.area == item }.ifEmpty { error("Unknown operation area '$item'") }</ID>
     <ID>MultiLineIfElse:AiKitReferences.kt$AiKitReferences$listOf(EditorOperations.find(item) ?: error("Unknown operation '$item'"))</ID>
@@ -6276,8 +6254,6 @@
     <ID>MultiLineIfElse:VideoToAnimationWindow.kt$VideoToAnimationWindow$strings.getString("lbl.mocap.downloading_model", (download * 100).toInt())</ID>
     <ID>MultiLineIfElse:VideoToAnimationWindow.kt$VideoToAnimationWindow$strings.getString("lbl.mocap.setup_checking")</ID>
     <ID>MultiLineIfElse:WarpPreviewPath.kt$WarpPreviewPath$RootMotion.heading(root, track.local(root, t, local), pos)</ID>
-    <ID>MultiLineIfElse:WindowStandardGuardTest.kt$WindowStandardGuardTest$Files.list(dir).use { s -&gt; s.map { it.name }.filter { it.endsWith(".md") }.map { it.removeSuffix(".md") }.toList() }.toSet()</ID>
-    <ID>MultiLineIfElse:WindowStandardGuardTest.kt$WindowStandardGuardTest$emptySet()</ID>
     <ID>NestedBlockDepth:AnimationCurveEditor.kt$AnimationCurveEditor$fun render(clip: SkClip)</ID>
     <ID>NestedBlockDepth:AnimationCurveEditor.kt$AnimationCurveEditor$private fun interactCurves( clip: SkClip, track: SkTrack, view: TrackCurveView, visible: Set&lt;Int&gt;, hitKey: Int, hitComponent: Int, hitHandle: Triple&lt;Int, Int, HandleSide&gt;?, hovered: Boolean, keysX: Float, keysW: Float, top: Float, plotH: Float, )</ID>
     <ID>NestedBlockDepth:AnimationEditorWindow.kt$AnimationEditorWindow$override fun imgui()</ID>
@@ -6608,8 +6584,6 @@
     <ID>ReturnCount:WarpPreviewPath.kt$WarpPreviewPath$fun compute(clip: SkClip, skeleton: Skeleton, window: SkWarpWindow?, offset: Vector3f, turnDegrees: Float): RootPathPreview?</ID>
     <ID>ReturnCount:WheelGizmo.kt$WheelGizmo$fun update(scene: Scene, camera: CameraComponent, cameraPosition: Vector3f): Boolean</ID>
     <ID>ReturnCount:WindowHeader.kt$WindowHeader$fun drawCornerOverlay(window: EditorWindow)</ID>
-    <ID>ReturnCount:WindowStandardGuardTest.kt$WindowStandardGuardTest.Companion$fun registeredWindowClasses(registrySource: String): List&lt;String&gt;</ID>
-    <ID>ReturnCount:WindowStandardGuardTest.kt$WindowStandardGuardTest.Companion$private fun classBody(src: String, from: Int): String</ID>
     <ID>ReturnCount:WindowsCredentialStore.kt$WindowsCredentialStore.Companion$fun createOrNull(): WindowsCredentialStore?</ID>
     <ID>SpacingAroundColon:ImGuiExtensions.kt$:</ID>
     <ID>SpacingAroundColon:Main.kt$:</ID>

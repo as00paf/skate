@@ -230,7 +230,6 @@ engine-runtime/src/test/kotlin/com/pafoid/skate/engine/utils/ProjectExporterSing
 engine-runtime/src/test/kotlin/com/pafoid/skate/engine/utils/ProjectExporterTest.kt 3
 engine-runtime/src/testFixtures/kotlin/com/pafoid/skate/engine/assets/loading/FakeAssetCodec.kt 2
 guards/src/test/kotlin/com/pafoid/skate/architecture/PythonPlacementGuardTest.kt 1
-guards/src/test/kotlin/com/pafoid/skate/architecture/UnusedHelpStringsGuardTest.kt 1
 src/main/kotlin/com/pafoid/skate/editor/animation/controllereditor/AnimatorWindowWiring.kt 1
 src/main/kotlin/com/pafoid/skate/editor/assetimport/osm/CityBuilder.kt 1
 src/main/kotlin/com/pafoid/skate/editor/assetimport/osm/map/TileSources.kt 1

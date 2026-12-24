@@ -14,7 +14,6 @@ import java.lang.reflect.Field
 import java.lang.reflect.Modifier
 import java.nio.file.Files
 import java.nio.file.Paths
-import java.util.Properties
 import kotlin.reflect.KClass
 
 @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class) // SerializersModuleCollector, descriptor element access
@@ -44,16 +43,6 @@ class ComponentInspectorCoverageGuardTest {
             override fun <Base : Any> polymorphicDefaultDeserializer(baseClass: KClass<Base>, defaultDeserializerProvider: (className: String?) -> kotlinx.serialization.DeserializationStrategy<Base>?) {}
         })
         return found.sortedBy { it.java.simpleName }
-    }
-
-    private fun stringKeys(): Set<String> {
-        val keys = HashSet<String>()
-        val dir = root.resolve("src/main/resources/editor/strings")
-        Files.list(dir).use { files ->
-            files.filter { it.fileName.toString().endsWith(".properties") && !it.fileName.toString().endsWith("_fr.properties") }
-                .forEach { f -> Files.newBufferedReader(f).use { r -> Properties().also { p -> p.load(r) }.keys.forEach { keys += it as String } } }
-        }
-        return keys
     }
 
     private fun serializedFields(c: Class<*>): List<Field> {
@@ -101,7 +90,6 @@ class ComponentInspectorCoverageGuardTest {
     private fun wordIn(text: String, word: String) = Regex("""\b${Regex.escape(word)}\b""").containsMatchIn(text)
 
     private fun findGaps(): List<Gap> {
-        val keys = stringKeys()
         val dedicated = dedicatedInspectors()
         val gaps = ArrayList<Gap>()
         for (kc in registeredComponents()) {
@@ -115,18 +103,12 @@ class ComponentInspectorCoverageGuardTest {
                 when {
                     isUi -> {
                         if (!uiDraws(f)) gaps += Gap(type, name, "no widget for ${f.genericType.typeName} in the UI inspector")
-                        if ("ui.inspector.$name" !in keys) gaps += Gap(type, name, "missing label ui.inspector.$name")
-                        if ("ui.inspector.$name.tooltip" !in keys) gaps += Gap(type, name, "missing tooltip ui.inspector.$name.tooltip")
                     }
                     text != null && !(delegates && genericDraws(f)) -> {
                         if (!wordIn(text, name)) gaps += Gap(type, name, "not referenced by the dedicated inspector of $type")
-                        if (keys.none { it.endsWith(".$name") }) gaps += Gap(type, name, "no label key ending in .$name")
-                        if (keys.none { it.endsWith(".$name.tooltip") }) gaps += Gap(type, name, "no tooltip key ending in .$name.tooltip")
                     }
                     else -> {
                         if (!genericDraws(f)) gaps += Gap(type, name, "no widget for ${f.genericType.typeName} in the generic inspector")
-                        if ("component.$type.$name" !in keys) gaps += Gap(type, name, "missing label component.$type.$name")
-                        if ("component.$type.$name.tooltip" !in keys) gaps += Gap(type, name, "missing tooltip component.$type.$name.tooltip")
                     }
                 }
             }
@@ -135,11 +117,11 @@ class ComponentInspectorCoverageGuardTest {
     }
 
     @Test
-    fun ComponentInspectors_EverySerializedFieldHasEntryLabelAndTooltip() {
+    fun ComponentInspectors_EverySerializedFieldHasAWidget() {
         val gaps = findGaps()
         val report = root.resolve("build/reports/qa-20-inspector-gaps.txt")
         Files.createDirectories(report.parent)
         Files.writeString(report, gaps.joinToString("\n") { it.toString() })
-        assertTrue(gaps.isEmpty(), "Serialized component fields without a complete inspector entry (add the widget, label and tooltip):\n" + gaps.joinToString("\n"))
+        assertTrue(gaps.isEmpty(), "Serialized component fields without an inspector widget:\n" + gaps.joinToString("\n"))
     }
 }

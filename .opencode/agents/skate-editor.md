@@ -124,7 +124,6 @@ since master, and every architecture guard, `!!` and comment ratchets included, 
   stay under the baseline, and never run `lint --baseline` to make them pass (rewriting baselines is a QA decision).
 - It skips the guards when every path your branch changed is Markdown under `docs/` or a file under `.issues/`.
 - A green check prints what goes in your DONE line: `tests: ...; lint: ...; guards: ...; check: <job id>`.
-- Keep `tipped(...)` and its widget call on one line (`TooltipGuardTest` reads text).
 
 Other rules of the queue:
 
