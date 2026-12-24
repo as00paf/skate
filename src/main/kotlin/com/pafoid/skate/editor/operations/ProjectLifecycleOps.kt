@@ -112,10 +112,11 @@ object ProjectFileOps {
 
     private fun EditorSession.resolve(target: Target): String {
         if (!target.checked) return target.path
-        val root = projects.getProjectDirectory()?.canonicalFile ?: throw OpFailure("No project is open")
+        val opened = projects.getProjectDirectory()?.absoluteFile?.normalize() ?: throw OpFailure("No project is open")
+        val root = opened.canonicalFile
         val file = File(target.path).let { if (it.isAbsolute) it else File(root, target.path) }.canonicalFile
         if (file == root || !file.startsWith(root)) throw OpFailure("'${target.path}' is not inside the project folder")
-        return file.path
+        return File(opened, file.relativeTo(root).path).path
     }
 
     private fun EditorSession.followScenes(): (File, File) -> Unit {

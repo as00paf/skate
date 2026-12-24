@@ -26,3 +26,8 @@ the project folder and copy `Scenes/Race.scene` into it.
 
 From the command line: `skate op scene.list <project>` shows each scene's file. With two scenes named `Race`,
 `skate op entity.create <project> --scene Race --name Box` fails and names both files; `--scene Extra/Race.scene` works.
+
+A copy of a project works on its own files, also when the project file still holds absolute scene paths. Set `scenesPath`
+and `defaultScene` of a test project to full paths, copy its folder, and run
+`skate op entity.create <copy> --scene MainScene --name X`: only the copy's scene changes. On the original,
+`skate op scene.delete <project> --scene MainScene --dry-run` leaves `MainScene.scene` where it is.
