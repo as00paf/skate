@@ -13,6 +13,7 @@ import com.pafoid.skate.engine.audio.WeaponSounds
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.components.AttackComponent
 import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
 import com.pafoid.skate.engine.ecs.components.SkateStateComponent
@@ -88,7 +89,16 @@ class ImpliedSoundsPackingTest {
 
     @Test
     fun WeaponHolder_PacksTheWeaponSounds() {
-        assertEquals(WeaponSounds.ALL.toSet(), packedSounds { addComponent(WeaponHolderComponent()) })
+        assertEquals(WeaponSounds.WEAPONS.toSet(), packedSounds { addComponent(WeaponHolderComponent()) })
+    }
+
+    @Test
+    fun Attack_PacksTheAttackSounds_AndTheClipsItNames() {
+        val sounds = packedSounds {
+            addComponent(AttackComponent(attackClip = "engine:Sounds/Weapons/launcher_01.wav", hitClip = "none"))
+        }
+        assertEquals(WeaponSounds.ATTACKS.toSet() + "engine:Sounds/Weapons/launcher_01.wav", sounds)
+        assertTrue(sounds.none { "/explosion_" in it || "/reload_" in it })
     }
 
     @Test

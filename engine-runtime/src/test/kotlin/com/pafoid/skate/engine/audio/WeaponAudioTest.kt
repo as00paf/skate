@@ -6,6 +6,9 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.WeaponHolderComponent
+import com.pafoid.skate.engine.events.AttackRequest
+import com.pafoid.skate.engine.events.HitEvent
+import com.pafoid.skate.engine.gameplay.combat.AttackKind
 import com.pafoid.skate.engine.gameplay.weapons.AmmoChanged
 import com.pafoid.skate.engine.gameplay.weapons.WeaponDefinition
 import com.pafoid.skate.engine.gameplay.weapons.WeaponDryFire
@@ -99,6 +102,41 @@ class WeaponAudioTest {
         events.publish(WeaponImpact(holder, "pistol", crate, Vector3f(), Vector3f(), "concrete"))
         events.publish(WeaponImpact(holder, "pistol", holder, Vector3f(), Vector3f(), ""))
         assertEquals(listOf("wood", ""), drained().map { it.surface })
+    }
+
+    private fun attack(kind: AttackKind, own: String = "", hit: String = "") =
+        AttackRequest(holder, kind, Vector3f(2f, 1.2f, 0f), Vector3f(0f, 0f, 1f), 10f, attackClip = own, hitClip = hit)
+
+    @Test
+    fun Attack_IsHeardWhereItStarts_ItsHitWhereItLands_AndOtherHitsAreNot() {
+        val crate = GameObject("Crate").addComponent(DestructibleComponent(surface = "wood"))
+        val landed = Vector3f(2f, 1f, 1f)
+        val expected = mapOf(
+            AttackKind.MELEE to listOf("swing", "punch", "impact_wood"),
+            AttackKind.RANGED to listOf("shot", "impact_body", "impact_wood"),
+            AttackKind.AREA to listOf("slam", "impact_body", "impact_wood"),
+        )
+        val heard = AttackKind.entries.associateWith { kind ->
+            val attack = attack(kind)
+            events.publish(attack)
+            listOf(GameObject("Player"), crate).forEach {
+                events.publish(HitEvent(holder, it, 10f, point = landed, attack = attack))
+            }
+            events.publish(HitEvent(holder, crate, 10f, point = landed))
+            val cues = drained()
+            assertEquals(listOf(attack.origin, landed, landed), cues.map { it.position })
+            cues.map { audio.clip(it) }.map { setOf(listOf(it)) }
+        }
+        assertEquals(expected, heard)
+    }
+
+    @Test
+    fun Attack_OwnClipsReplaceTheBuiltIn_AndNoneMutes() {
+        fun clips(attack: AttackRequest, kind: WeaponSoundKind) = WeaponSounds.clips(attack, kind)
+        val own = attack(AttackKind.MELEE, own = "claw.wav", hit = "None")
+        assertEquals(listOf("claw.wav"), clips(own, WeaponSoundKind.SWING))
+        assertEquals(emptyList<String>(), clips(own, WeaponSoundKind.IMPACT))
+        assertEquals(emptyList<String>(), clips(attack(AttackKind.RANGED, own = "none"), WeaponSoundKind.SHOT))
     }
 
     @Test

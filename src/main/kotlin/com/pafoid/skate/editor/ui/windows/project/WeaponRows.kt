@@ -213,7 +213,7 @@ internal object WeaponRows {
 
     private val sounds = WeaponSection(
         "weapons.sounds",
-        WeaponSoundKind.entries.map { kind ->
+        WeaponSoundKind.entries.filter { it.key.isNotEmpty() }.map { kind ->
             WeaponRow("sounds.${kind.key}", text, { it.sounds[kind.key].orEmpty() }, { clip ->
                 copy(sounds = if (clip.isBlank()) sounds - kind.key else sounds + (kind.key to clip))
             }) { kind != WeaponSoundKind.EXPLOSION || (projectile(it) && hasBlast(it)) }

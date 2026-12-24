@@ -18,6 +18,7 @@ import org.eclipse.jgit.diff.DiffEntry
 import org.eclipse.jgit.diff.Edit
 import org.eclipse.jgit.diff.RawText
 import org.eclipse.jgit.diff.RawTextComparator
+import org.eclipse.jgit.internal.storage.file.GC
 import org.eclipse.jgit.lib.BranchTrackingStatus
 import org.eclipse.jgit.lib.ConfigConstants
 import org.eclipse.jgit.lib.Constants
@@ -39,11 +40,17 @@ import org.eclipse.jgit.treewalk.TreeWalk
 import java.io.File
 import java.io.IOException
 import java.net.URISyntaxException
+import java.util.concurrent.AbstractExecutorService
+import java.util.concurrent.TimeUnit
 
 /** [VcsService] on JGit, so users need no Git install. */
 /** [settings] gives Initialize its branch and line endings; the default is `main` and Git's detection. */
 class JGitVcsService(private val root: File, private val settings: () -> VcsSettings = { VcsSettings() }) : VcsService {
     private val gitDir get() = File(root, Constants.DOT_GIT)
+
+    init {
+        JGitAutoGc.runInline()
+    }
 
     override fun isRepository(): Boolean = File(gitDir, "HEAD").isFile
 
@@ -527,6 +534,10 @@ class JGitVcsService(private val root: File, private val settings: () -> VcsSett
 
 /** [VcsCloner] on JGit; a failed clone leaves no half-made folder behind. */
 object JGitCloner : VcsCloner {
+    init {
+        JGitAutoGc.runInline()
+    }
+
     override fun clone(url: String, into: File, credential: GitCredential?) {
         val parsed = RemoteUrls.strip(url)
         if (parsed.hadCredentials) throw VcsException("vcs.error.credentials_in_url")
@@ -544,6 +555,19 @@ object JGitCloner : VcsCloner {
                 else -> e
             }
         }
+    }
+}
+
+private object JGitAutoGc {
+    fun runInline() = GC.setExecutor(CallerThread)
+
+    private object CallerThread : AbstractExecutorService() {
+        override fun execute(command: Runnable) = command.run()
+        override fun shutdown() = Unit
+        override fun shutdownNow(): MutableList<Runnable> = mutableListOf()
+        override fun isShutdown(): Boolean = false
+        override fun isTerminated(): Boolean = false
+        override fun awaitTermination(timeout: Long, unit: TimeUnit): Boolean = true
     }
 }
 

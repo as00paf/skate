@@ -35,6 +35,8 @@ or `UI`. Bus volumes are project settings; the pause menu's Volume row changes t
     impacts, footsteps and voices so repeats do not sound mechanical.
   - `priority` 0..255: when every voice is busy, higher priority keeps playing. Music and dialogue high, debris low.
   - `streamMode` overrides the import setting.
+- Weapons and `AttackComponent` attacks (enemies, traps) make their own sounds, with no source needed. Replace them
+  with the weapon's `sounds`, or the attack's `attackClip` and `hitClip`; `none` mutes one.
 - One-shot effects: one entity per effect with `playOnAwake` off, played from a script. A sound at a place: put the
   source on (or as a child of) the entity that makes it, so it moves with it.
 

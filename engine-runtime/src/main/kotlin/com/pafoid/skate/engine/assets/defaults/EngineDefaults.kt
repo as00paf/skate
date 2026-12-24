@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.audio.VehicleEngineSounds
 import com.pafoid.skate.engine.audio.WaterAudio
 import com.pafoid.skate.engine.audio.WeaponSounds
 import com.pafoid.skate.engine.ecs.components.AppearanceComponent
+import com.pafoid.skate.engine.ecs.components.AttackComponent
 import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.EquipmentComponent
 import com.pafoid.skate.engine.ecs.components.GroundStateComponent
@@ -227,9 +228,13 @@ object EngineDefaults {
         val VEHICLE_ENGINE: List<String> = VehicleEngineSounds.ALL
 
         /** Placeholders. */
-        val WEAPONS: List<String> = WeaponSounds.ALL
+        val WEAPONS: List<String> = WeaponSounds.WEAPONS
 
-        val ALL = listOf(MUSIC) + WATER + SURFACES + SWIM + DESTRUCTION + VEHICLE_ENGINE + WEAPONS
+        /** Placeholders. */
+        val ATTACKS: List<String> = WeaponSounds.ATTACKS
+
+        val ALL =
+            listOf(MUSIC) + WATER + SURFACES + SWIM + DESTRUCTION + VEHICLE_ENGINE + (WEAPONS + ATTACKS).distinct()
     }
 
     /** Resolved in code, with no file: nothing is packed for them and the exported game resolves them the same way. */
@@ -249,6 +254,7 @@ object EngineDefaults {
         VehicleComponent::class.java.name to SurfaceSoundSets.VEHICLE + Sounds.VEHICLE_ENGINE,
         DestructibleComponent::class.java.name to Sounds.DESTRUCTION + WeaponSounds.EXPLOSIONS,
         WeaponHolderComponent::class.java.name to Sounds.WEAPONS,
+        AttackComponent::class.java.name to Sounds.ATTACKS,
         HealthComponent::class.java.name to Overlays.ALL,
     )
 
