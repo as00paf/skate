@@ -38,13 +38,13 @@ class WaterSsrQualityTest {
         assertTrue("for (int i = 0; i < ${WaterPass.MAX_SSR_STEPS}; ++i)" in glsl)
     }
 
+    /** The surface never samples the scene attachments it draws into: only the copies are declared. */
     @Test
     fun Ssr_ShaderMarchesTheDepthCopy_AndFallsBackToIbl() {
         val glsl = File("assets/Shaders/water.glsl").readText()
         assertTrue("if (!uSsrEnabled || uSsrSteps <= 0) return vec4(0.0);" in glsl)
         assertTrue("mix(envReflection, ssr.rgb, ssr.a)" in glsl)
         assertTrue("texture(uSceneDepth" in glsl)
-        // The surface never samples the scene attachments it draws into: only the copies are declared
         assertFalse("uSceneDepthLive" in glsl)
     }
 

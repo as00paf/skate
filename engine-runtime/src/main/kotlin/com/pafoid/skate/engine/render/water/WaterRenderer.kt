@@ -118,7 +118,9 @@ class WaterRenderer(
     fun configureWaves(water: WaterComponent, env: EnvironmentComponent?): WaterWaves =
         waves.configure(water.waves, water.windDrivenWaves, env?.windSpeed ?: 0f, env?.windDirection ?: 0f)
 
-    /** [shader] must be bound. */
+    /**
+     * [shader] must be bound. Flow is authored on the water's axes; the shader scrolls in world XZ.
+     */
     fun uploadSurface(shader: Shader, water: WaterComponent, transform: Transform, time: Float) {
         modelMatrix(transform, model)
         shader.uploadMat4f(Uniforms.WATER_MODEL, model)
@@ -127,7 +129,6 @@ class WaterRenderer(
         uploadWaves(shader, waves, vec4)
         shader.uploadFloat(Uniforms.WATER_DEPTH, water.depth)
         shader.uploadInt(Uniforms.WATER_RECEIVE_SHADOWS, if (water.receiveShadows) 1 else 0)
-        // Flow is authored on the water's axes; the shader scrolls in world XZ
         val yaw = yawOf(transform.worldMatrix)
         val c = cos(yaw); val s = sin(yaw)
         val fx = water.flowVelocity.x; val fz = water.flowVelocity.y

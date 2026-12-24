@@ -140,6 +140,10 @@ class RenderResourcesFactory(
         )
     }
 
+    /**
+     * The skinned preview has its own variant of the mesh shader, so its camera and studio light never reach the
+     * scene's program.
+     */
     private fun createRenderers(
         shaders: Shaders,
         assetsManager: AssetsManager,
@@ -155,7 +159,6 @@ class RenderResourcesFactory(
             assetsManager.getShaderVariant(Assets.Shaders.SHADOW, setOf(ShaderFeature.ALPHA_TEST)),
             merger = modelRenderer.parts,
         )
-        // Over the post-processed frame, like the runtime UI
         val splashViewport = PresentedViewport()
         val splashRenderer = SplashRenderer(
             vaoLoader = vaoLoader,
@@ -184,8 +187,6 @@ class RenderResourcesFactory(
             splash = splashRenderer,
             debug = debugRenderer,
             thumbnail = thumbnailRenderer,
-            // Its own variant of the mesh shader, so the preview's camera and studio light never reach the scene's
-            // program
             skinnedPreview = SkinnedPreviewViewport(
                 shader = { assetsManager.getShaderVariant(EngineDefaults.Shaders.DEFAULT_3D, setOf(ShaderFeature.SKINNED)) },
                 modelRenderer = modelRenderer,
@@ -193,6 +194,7 @@ class RenderResourcesFactory(
         )
     }
 
+    /** Shaders are resolved on use, so project overrides and hot reloads apply. */
     private fun createRenderPasses(
         shaders: Shaders,
         renderers: Renderers,
@@ -213,13 +215,11 @@ class RenderResourcesFactory(
             environmentProbe = EnvironmentProbe(assetsManager.getShader(EngineDefaults.Shaders.IBL_CAPTURE)),
             textureCompositor = TextureCompositor({ assetsManager.getShader(EngineDefaults.Shaders.TEXTURE_COMPOSITE) }),
         )
-        // Shaders resolved on use, so project overrides and hot reloads apply
         val postProcessConfig = PostProcessConfig.shared
         val waterRenderer = WaterRenderer(
             readText = { path -> assetsManager.readText(path)?.ifEmpty { null } },
             resolveTexture = assetsManager::getTexture,
         )
-        // Under bounded water or the ocean the whole frame fogs with the water's colour
         sceneFrame.underwaterView = UnderwaterView(waterRenderer)
         val waterPass = WaterPass(
             shader = { assetsManager.getShader(EngineDefaults.Shaders.WATER) },
@@ -269,7 +269,6 @@ class RenderResourcesFactory(
             renderer = VegetationRenderer(
                 modelRenderer = renderers.model,
                 vaoLoader = { assetsManager.vaoLoader },
-                // GUID or path; FoliageAssets also bakes impostors on first use in the editor
                 loadType = { reference -> FoliageAssets.get(reference, assetsManager.paths) },
                 typeVersion = { reference -> FoliageAssets.version(reference) },
                 loadModel = { path -> assetsManager.loadModel(path) },
@@ -286,7 +285,6 @@ class RenderResourcesFactory(
             grassDistance = { VegetationPass.grassDistance(postProcessConfig.quality) },
         )
         renderers.shadow.sources += vegetationPass.shadowCaster
-        // Called when a .skfoliage is first used in the editor or changes
         FoliageImpostors.baker = ImpostorBaker(
             modelRenderer = renderers.model,
             shader = { assetsManager.getShader(EngineDefaults.Shaders.IMPOSTOR_BAKE) },
@@ -329,14 +327,12 @@ class RenderResourcesFactory(
             sceneFrame = sceneFrame,
             useFbo = useFbo,
             cameraManager = cameraManager,
-            // Colour pass only; null falls back to the schema shader
             materialShader = { reference -> assetsManager.materialShader(reference) },
         )
         val instancedMesh = setOf(ShaderFeature.INSTANCED)
         geometryPass.instancedShader = {
             assetsManager.getShaderVariant(EngineDefaults.Shaders.DEFAULT_3D, instancedMesh)
         }
-        // Debug visuals and the runtime UI draw into the presented target after post-processing
         val presentedViewport = PresentedViewport()
         val bindPresentedTarget = {
             RhiContext.require().commandList()

@@ -13,7 +13,6 @@ import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.ShadowMap
 import com.pafoid.skate.engine.render.VAOLoader
 import com.pafoid.skate.engine.render.renderer.ShadowRenderer
@@ -23,6 +22,7 @@ import com.pafoid.skate.engine.render.shadow.ShadowBudget
 import com.pafoid.skate.engine.render.shadow.ShadowFrame
 import com.pafoid.skate.engine.render.shadow.ShadowQualityLevel
 import com.pafoid.skate.engine.render.shadow.ShadowSettings
+import com.pafoid.skate.engine.requireComponent
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector3f
@@ -31,14 +31,17 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
-/** A point light's six faces under a per-frame budget for layers whose casters moved but whose light did not. */
+/**
+ * A point light's six faces under a per-frame budget for layers whose casters moved but whose light did not. The caster
+ * surrounds the light.
+ */
 class ShadowPassLocalBudgetTest {
     private val device = FakeRhiDevice()
     private val loader = VAOLoader { device }
     private val transforms = TransformSystem()
     private val scene = Scene()
     private val lightTransform = Transform(Vector3f(0f, 3f, 0f))
-    private val casterTransform = Transform(Vector3f(0.5f, 1f, 0f))
+    private val casterTransform = Transform(Vector3f(-0.4f, 2.6f, -0.5f))
     private var budget = 2
     private val localMap = ShadowMap()
 
@@ -64,7 +67,7 @@ class ShadowPassLocalBudgetTest {
     }
 
     private fun updateTransforms() {
-        for (go in scene.children) transforms.updateTransform(go.getComponent<Transform>()!!)
+        for (go in scene.children) transforms.updateTransform(go.requireComponent<Transform>())
     }
 
     private fun ShadowPass.frame(): Triple<Int, Int, Int> {

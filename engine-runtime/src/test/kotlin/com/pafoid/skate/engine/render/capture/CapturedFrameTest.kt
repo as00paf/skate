@@ -8,7 +8,6 @@ class CapturedFrameTest {
 
     @Test
     fun FromBottomUp_PutsTheTopRowFirst() {
-        // 2 x 3, one grey level per row, bottom row first as GL reads it
         val rows = ByteArray(2 * 3 * 4) { i -> (i / 8 * 10 + i % 4).toByte() }
 
         val frame = CapturedFrame.fromBottomUp(2, 3, rows)

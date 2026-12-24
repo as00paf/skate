@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.render.marks.SurfaceMarkVertices
 import com.pafoid.skate.engine.render.rhi.AttributeType
 import com.pafoid.skate.engine.render.rhi.VertexLayoutDesc
 import com.pafoid.skate.engine.render.text.WorldTextVertices
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DynamicTest
@@ -22,7 +23,7 @@ class VertexLayoutShaderTest {
     )
 
     private fun inputsOf(file: String): Map<Int, AttributeType> {
-        val src = javaClass.getResourceAsStream("/shaders/$file")!!.readBytes().toString(Charsets.UTF_8)
+        val src = javaClass.getResourceAsStream("/shaders/$file").orFail().readBytes().toString(Charsets.UTF_8)
         val vertex = src.substringAfter("#type vertex").substringBefore("#type fragment")
         return Regex("""layout\s*\(\s*location\s*=\s*(\d+)\s*\)\s*(?:flat\s+)?in\s+(\w+)\s+\w+""").findAll(vertex)
             .associate { it.groupValues[1].toInt() to (glslTypes[it.groupValues[2]] ?: error("${it.groupValues[2]} in $file")) }

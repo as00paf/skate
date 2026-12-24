@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.render.lighting
 
 import com.pafoid.skate.engine.render.shader.ShaderPreprocessor
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -12,7 +13,7 @@ import org.junit.jupiter.api.TestFactory
 /** Terrain, water and vegetation light exactly like meshes because they share `lighting.glsl`. GL-free. */
 class LightingShaderIncludeTest {
 
-    private fun src(name: String) = javaClass.getResourceAsStream("/shaders/$name")!!.readBytes().toString(Charsets.UTF_8).replace("\r", "")
+    private fun src(name: String) = javaClass.getResourceAsStream("/shaders/$name").orFail().readBytes().toString(Charsets.UTF_8).replace("\r", "")
 
     private fun expand(source: String, origin: String) = ShaderPreprocessor.process(source, emptySet(), origin) { src(it) }
 

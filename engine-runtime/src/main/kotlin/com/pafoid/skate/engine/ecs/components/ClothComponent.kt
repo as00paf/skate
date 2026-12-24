@@ -32,6 +32,11 @@ data class ClothComponent(
     var simulating: Boolean = false
         internal set
 
+    /** What draws a cloth without a [driver]; kept by the cloth sheet system. Null for a garment or without a GPU. */
+    @Transient
+    var sheet: RenderComponent? = null
+        internal set
+
     companion object {
         /** Pinned along one edge, free to swing far from the flat plane, feeling all of the object's motion. */
         fun flagProfile(): ClothProfile = ClothPreset.FLAG.profile()

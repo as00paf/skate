@@ -238,7 +238,7 @@ class ShadowMathTest {
     }
 
     @Test
-    fun ShadowCulling_RejectsCastersOutsideCascadeAndLight() {
+    fun ShadowCulling_RejectsCastersOutsideTheCascade() {
         val fit = CascadeFitter().fitSphere(Vector3f(), 10f, Vector3f(0f, -1f, 0f), 1024, 20f, CascadeFit())
         assertTrue(ShadowCulling.intersectsCascade(fit, Vector3f(5f, 0f, 5f), 1f))
         assertTrue(ShadowCulling.intersectsCascade(fit, Vector3f(10.5f, 0f, 0f), 1f)) // overlaps the edge
@@ -246,9 +246,6 @@ class ShadowMathTest {
         assertFalse(ShadowCulling.intersectsCascade(fit, Vector3f(0f, -30f, 0f), 1f)) // below the receivers
         assertTrue(ShadowCulling.intersectsCascade(fit, Vector3f(0f, 200f, 0f), 1f)) // high above: depth-clamped caster
         assertFalse(ShadowCulling.intersectsCascade(CascadeFit(), Vector3f(), 1f))
-
-        assertTrue(ShadowCulling.intersectsLight(Vector3f(), 5f, Vector3f(5.5f, 0f, 0f), 1f))
-        assertFalse(ShadowCulling.intersectsLight(Vector3f(), 5f, Vector3f(7f, 0f, 0f), 1f))
     }
 
     @Test

@@ -59,13 +59,11 @@ class SurfaceParticlesTest {
         assertEquals(p.count, tinted.burstCount)
         assertEquals(7, tinted.seed)
 
-        // The burst spawns with the tinted colour
         ParticleSimulator.step(tinted, tinted.runtime, 0.01f, Matrix4f())
         assertEquals(p.count, tinted.runtime.pool.count)
         val c = ParticleSimulator.colorAt(tinted, 0f, Vector4f())
         assertEquals(tinted.startColor.x, c.x, 1e-6f)
 
-        // Sparks ignore the ground
         val sparks = ParticleEmitter().also { SurfaceParticles.emit(it, SurfaceTypes.METAL, 1f, 1, red) }
         assertEquals(SurfaceParticles.GRIND_SPARKS.startColor, sparks.startColor)
         assertTrue(sparks.additive)
@@ -81,7 +79,6 @@ class SurfaceParticlesTest {
 
     @Test
     fun macroColorAt_FiltersBetweenTexelCentres_AndClampsAtTheEdges() {
-        // A 64 m terrain at 32 m per texel: 2 × 2 texels, centres at local ±16 m
         val layout = TerrainLayout(64f, 1f, 32)
         fun rgb(vararg v: Int) = ByteArray(v.size) { v[it].toByte() }
         val macro = TerrainMacro(2, 2, 32f, rgb(255, 0, 0, 0, 0, 255, 0, 255, 0, 255, 255, 255))

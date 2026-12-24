@@ -4,15 +4,16 @@ import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.SceneSun
 import com.pafoid.skate.engine.ecs.components.PointLightComponent
 import com.pafoid.skate.engine.ecs.components.SpotLightComponent
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.opengl.OpenGlDevice
 import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness
 import com.pafoid.skate.engine.render.rhi.vulkan.ParityView
 import com.pafoid.skate.engine.render.rhi.vulkan.find
 import com.pafoid.skate.engine.render.rhi.vulkan.focus
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.templates.showcase.FeatureShowcase
 import com.pafoid.skate.testing.GpuTest
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -21,11 +22,6 @@ import org.lwjgl.glfw.GLFW.glfwInit
 import java.io.File
 import kotlin.math.abs
 
-/**
- * The showcase's spot and point lights must cast shadows in the Shadows area at the default quality (MEDIUM,
- * 12 local layers). Sun shadows are off in every view, so a pixel that changes with the shadow pass on can only come
- * from a local shadow map. Writes `build/ren100/`.
- */
 @GpuTest
 class LocalShadowGpuTest {
     private val out = File("build/ren100").apply { mkdirs() }
@@ -39,9 +35,9 @@ class LocalShadowGpuTest {
 
     private fun only(spot: Boolean, point: Boolean): (Engine) -> Unit = { e ->
         e.focus(FeatureShowcase.focusTarget(FeatureShowcase.AREAS.first { it.key == "shadows" }))
-        SceneSun.of(checkNotNull(e.sceneManager.currentScene))!!.castShadows = false
-        e.find("[Shadows] Spot").getComponent<SpotLightComponent>()!!.enabled = spot
-        e.find("[Shadows] Point").getComponent<PointLightComponent>()!!.enabled = point
+        SceneSun.of(checkNotNull(e.sceneManager.currentScene)).orFail().castShadows = false
+        e.find("[Shadows] Spot").requireComponent<SpotLightComponent>().enabled = spot
+        e.find("[Shadows] Point").requireComponent<PointLightComponent>().enabled = point
     }
 
     private val withShadows: (String) -> Boolean = { it == "GeometryPass" || it == "ShadowPass" }
@@ -78,7 +74,6 @@ class LocalShadowGpuTest {
         assertTrue(failures.isEmpty(), "local shadows missing or everywhere: $failures\n$report")
     }
 
-    /** Share of pixels that changed by more than a rounding step, and the share of those that got darker. */
     private fun shadowShare(on: ByteArray, off: ByteArray): Pair<Double, Double> {
         var changed = 0
         var darker = 0

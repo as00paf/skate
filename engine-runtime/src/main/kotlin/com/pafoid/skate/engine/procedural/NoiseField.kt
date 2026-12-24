@@ -15,6 +15,7 @@ class NoiseField(val settings: NoiseSettings, val seed: Int) {
         require(problems.isEmpty()) { "Invalid NoiseSettings: ${problems.joinToString("; ")}" }
     }
 
+    /** XZ slices are rotated so they don't show the simplex grid (FastNoiseLite's recommendation). */
     private val noise = FastNoiseLite(seed).apply {
         noiseType = settings.kind.toFnl()
         frequency = settings.frequency
@@ -27,7 +28,6 @@ class NoiseField(val settings: NoiseSettings, val seed: Int) {
         cellularDistanceFunction = settings.cellularDistance.toFnl()
         cellularReturnType = settings.cellularReturn.toFnl()
         cellularJitter = settings.cellularJitter
-        // Rotate so XZ slices don't show the simplex grid (FastNoiseLite's recommendation)
         rotationType3D = FastNoiseLite.RotationType3D.IMPROVE_XZ_PLANES
     }
 

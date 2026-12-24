@@ -122,6 +122,7 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 | `atlasRows` | Int | `1` | Number of frame rows in the texture atlas. |
 | `animateFrames` | Boolean | `true` | Plays the atlas frames in order over each particle's life instead of showing the first frame. |
 | `additive` | Boolean | `false` | Adds particle colors for glowing effects like fire or sparks. Off uses alpha blending for smoke. |
+| `softness` | Float | `1` | Fades a particle where it nears a floor or wall, within this many of its own sizes, so no straight cut shows. 0 = hard edges, right for sparks. |
 | `seed` | Int | `0` | Random seed for repeatable effects. 0 picks a new random seed each start. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"ParticleEmitter"` |  |

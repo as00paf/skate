@@ -17,6 +17,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.ClothComponent
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.EquipmentComponent
+import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.systems.ClothSystem
 import com.pafoid.skate.engine.getComponent
 import imgui.ImGui
@@ -29,10 +30,10 @@ fun ClothComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
     ImGui.pushID(System.identityHashCode(this))
     SetupCard.whatIsThis(strings, "cloth.what")
-    wrappedWarning(strings.getString("cloth.not_drawn"))
     SetupCard.docsLink(strings, HelpTopics.CLOTH)
     wrappedHint(strings.getString("cloth.presets.hint"))
     val go = gameObject
+    if (go != null && go.getComponent<RenderComponent>() == null) wrappedHint(strings.getString("cloth.material"))
     ClothRows.presets(strings, ClothRows.SHEET_PRESETS) { preset ->
         if (go != null) {
             val target = ClothOps.OnEntity(Ref.live(go))

@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.assets.meta.AssetId
 import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.utils.Hashing
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -62,28 +63,27 @@ class ShaderSourceResolverTest {
 
     @Test
     fun engineReference_WithoutOverride_ReadsTheEngineFile() {
-        val s = resolver.resolve(EngineDefaults.Shaders.DEFAULT_3D)!!
+        val s = resolver.resolve(EngineDefaults.Shaders.DEFAULT_3D).orFail()
         assertEquals(ShaderOrigin.ENGINE_FILE, s.origin)
         assertTrue(s.text.endsWith("ENGINE DEFAULT"))
         assertEquals(EngineDefaults.Shaders.DEFAULT_3D, ShaderSourceResolver.canonical("/shaders/shader_3d_default.glsl"))
-        assertEquals(s.text, resolver.resolve("/shaders/shader_3d_default.glsl")!!.text)
+        assertEquals(s.text, resolver.resolve("/shaders/shader_3d_default.glsl").orFail().text)
     }
 
     @Test
     fun unchangedCopy_FollowsTheEngine() {
         val engineText = File(engineShaders, "post_bloom.glsl").readText()
         copy("post_bloom.glsl", engineText)
-        assertEquals(ShaderOrigin.ENGINE_FILE, resolver.resolve(EngineDefaults.Shaders.POST_BLOOM)!!.origin)
-        // ... also once the engine changed and the copy was not refreshed yet
+        assertEquals(ShaderOrigin.ENGINE_FILE, resolver.resolve(EngineDefaults.Shaders.POST_BLOOM).orFail().origin)
         engine("post_bloom.glsl", "// @skate-contract 1\nENGINE BLOOM v2")
-        assertTrue(resolver.resolve(EngineDefaults.Shaders.POST_BLOOM)!!.text.endsWith("v2"))
+        assertTrue(resolver.resolve(EngineDefaults.Shaders.POST_BLOOM).orFail().text.endsWith("v2"))
     }
 
     @Test
     fun modifiedCopy_WithACurrentContract_IsTheOverride_WhereverItWasMoved() {
         val original = File(engineShaders, "post_bloom.glsl").readText()
         copy("post_bloom.glsl", original, "// @skate-contract 1\nMY BLOOM", dir = File(ProjectLayout.assetsDir(project), "Elsewhere"))
-        val s = resolver.resolve(EngineDefaults.Shaders.POST_BLOOM)!!
+        val s = resolver.resolve(EngineDefaults.Shaders.POST_BLOOM).orFail()
         assertEquals(ShaderOrigin.PROJECT_OVERRIDE, s.origin)
         assertTrue(s.text.endsWith("MY BLOOM"))
         assertTrue(errors.isEmpty())
@@ -94,27 +94,26 @@ class ShaderSourceResolverTest {
         val original = File(engineShaders, "shader_3d_default.glsl").readText()
         copy("shader_3d_default.glsl", original, "// @skate-contract 1\nOLD EDIT")
         repeat(3) {
-            val s = resolver.resolve(EngineDefaults.Shaders.DEFAULT_3D)!!
+            val s = resolver.resolve(EngineDefaults.Shaders.DEFAULT_3D).orFail()
             assertEquals(ShaderOrigin.ENGINE_FILE, s.origin)
         }
         assertEquals(1, errors.size)
         assertTrue(errors.single().contains("@skate-contract 1") && errors.single().contains("needs 2"), errors.single())
-        // An override without any header counts as contract 0
         copy("shader_3d_default.glsl", original, "NO HEADER")
-        assertEquals(ShaderOrigin.ENGINE_FILE, resolver.resolve(EngineDefaults.Shaders.DEFAULT_3D)!!.origin)
+        assertEquals(ShaderOrigin.ENGINE_FILE, resolver.resolve(EngineDefaults.Shaders.DEFAULT_3D).orFail().origin)
         assertEquals(2, errors.size)
     }
 
     @Test
     fun internalShaders_AreNeverOverridden() {
         copy("picking.glsl", "ENGINE PICKING", "MY PICKING")
-        assertEquals("ENGINE PICKING", resolver.resolve(EngineDefaults.Shaders.PICKING)!!.text)
+        assertEquals("ENGINE PICKING", resolver.resolve(EngineDefaults.Shaders.PICKING).orFail().text)
     }
 
     @Test
     fun includeInAnEngineShader_UsesTheIncludeOverride() {
         copy("fog.glsl", "// @skate-contract 1\nENGINE FOG", "// @skate-contract 1\nMY FOG")
-        val fog = resolver.resolveInclude("fog.glsl", EngineDefaults.Shaders.DEFAULT_3D)!!
+        val fog = resolver.resolveInclude("fog.glsl", EngineDefaults.Shaders.DEFAULT_3D).orFail()
         assertEquals(EngineDefaults.Shaders.FOG, fog.id)
         assertTrue(fog.text.endsWith("MY FOG"))
     }
@@ -122,7 +121,7 @@ class ShaderSourceResolverTest {
     @Test
     fun explicitEngineInclude_IsTheEngineOriginal_SoAnOverrideCanWrapIt() {
         copy("fog.glsl", "// @skate-contract 1\nENGINE FOG", "// @skate-contract 1\n#include \"engine:Shaders/fog.glsl\"\nMORE")
-        val original = resolver.resolveInclude("engine:Shaders/fog.glsl", EngineDefaults.Shaders.FOG)!!
+        val original = resolver.resolveInclude("engine:Shaders/fog.glsl", EngineDefaults.Shaders.FOG).orFail()
         assertTrue(original.text.endsWith("ENGINE FOG"))
         assertEquals(ShaderOrigin.ENGINE_FILE, original.origin)
     }
@@ -132,10 +131,10 @@ class ShaderSourceResolverTest {
         File(projectShaders, "my_water.glsl").writeText("#include \"waves.glsl\"\n#include \"fog.glsl\"")
         File(projectShaders, "waves.glsl").writeText("MY WAVES")
         val id = "Assets/Shaders/my_water.glsl"
-        assertEquals(ShaderOrigin.PROJECT, resolver.resolve(id)!!.origin)
+        assertEquals(ShaderOrigin.PROJECT, resolver.resolve(id).orFail().origin)
         val misses = HashSet<String>()
-        assertEquals("MY WAVES", resolver.resolveInclude("waves.glsl", id, misses)!!.text)
-        val fog = resolver.resolveInclude("fog.glsl", id, misses)!!
+        assertEquals("MY WAVES", resolver.resolveInclude("waves.glsl", id, misses).orFail().text)
+        val fog = resolver.resolveInclude("fog.glsl", id, misses).orFail()
         assertEquals(EngineDefaults.Shaders.FOG, fog.id)
         assertEquals(setOf("Assets/Shaders/fog.glsl"), misses)
     }
@@ -143,11 +142,11 @@ class ShaderSourceResolverTest {
     @Test
     fun packEntry_ComesFirst_ButNotWithAStaleContract() {
         packed = mapOf(EngineDefaults.Shaders.POST_BLOOM to "// @skate-contract 1\nPACKED BLOOM")
-        assertEquals(ShaderOrigin.PACK, resolver.resolve(EngineDefaults.Shaders.POST_BLOOM)!!.origin)
+        assertEquals(ShaderOrigin.PACK, resolver.resolve(EngineDefaults.Shaders.POST_BLOOM).orFail().origin)
         packed = mapOf(EngineDefaults.Shaders.DEFAULT_3D to "// @skate-contract 1\nOLD PACKED")
-        assertEquals(ShaderOrigin.ENGINE_FILE, resolver.resolve(EngineDefaults.Shaders.DEFAULT_3D)!!.origin)
+        assertEquals(ShaderOrigin.ENGINE_FILE, resolver.resolve(EngineDefaults.Shaders.DEFAULT_3D).orFail().origin)
         packed = mapOf("Assets/Shaders/x.glsl" to "PACKED PROJECT")
-        assertEquals("PACKED PROJECT", resolver.resolve("Assets/Shaders/x.glsl")!!.text)
+        assertEquals("PACKED PROJECT", resolver.resolve("Assets/Shaders/x.glsl").orFail().text)
     }
 
     @Test
@@ -156,8 +155,9 @@ class ShaderSourceResolverTest {
         packed = mapOf(EngineDefaults.Shaders.FOG to "// @skate-contract 1\nPACKED")
         File(projectShaders, "mine.glsl").writeText("MINE")
         val engineOnly = resolver.engineOnly()
-        assertTrue(engineOnly.resolve(EngineDefaults.Shaders.POST_BLOOM)!!.text.endsWith("ENGINE BLOOM"))
-        assertTrue(engineOnly.resolveInclude("fog.glsl", EngineDefaults.Shaders.DEFAULT_3D)!!.text.endsWith("ENGINE FOG"))
+        assertTrue(engineOnly.resolve(EngineDefaults.Shaders.POST_BLOOM).orFail().text.endsWith("ENGINE BLOOM"))
+        val fog = engineOnly.resolveInclude("fog.glsl", EngineDefaults.Shaders.DEFAULT_3D).orFail()
+        assertTrue(fog.text.endsWith("ENGINE FOG"))
         assertNull(engineOnly.resolve("Assets/Shaders/mine.glsl"))
     }
 
@@ -177,7 +177,7 @@ class ShaderSourceResolverTest {
     @Test
     fun withoutEngineDefaults_ReadsTheJarCopy() {
         val classpathOnly = ShaderSourceResolver()
-        val fog = classpathOnly.resolve(EngineDefaults.Shaders.FOG)!!
+        val fog = classpathOnly.resolve(EngineDefaults.Shaders.FOG).orFail()
         assertEquals(ShaderOrigin.CLASSPATH, fog.origin)
         assertTrue(fog.text.contains("applyFog"))
         assertNull(classpathOnly.resolve("Assets/Shaders/nothing.glsl"))

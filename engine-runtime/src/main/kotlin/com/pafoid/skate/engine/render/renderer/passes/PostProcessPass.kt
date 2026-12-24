@@ -87,9 +87,8 @@ open class PostProcessPass(
             cmd.endPass()
         }
 
-        // Depth is left as the geometry pass wrote it.
-        val result = targetOf(PostChain.resultTarget(effects.size))
-        cmd.blit(result.target!!, frameBuffer.target)
+        val result = targetOf(PostChain.resultTarget(effects.size)).target
+        cmd.blit(checkNotNull(result) { "The post targets were not sized" }, frameBuffer.target)
     }
 
     private fun targetOf(target: PostChain.Target): ColorTarget = when (target) {
@@ -156,8 +155,10 @@ open class PostProcessPass(
     fun isEffectAuthored(effect: PostEffect): Boolean =
         PostProcessResolver.authoredBoolean(config.projectDefaults, overridesOf(lastScene), PostProcessParam.toggleOf(effect))
 
-    // Every effect, enabled or not, so tools can switch any back on. Stages edit the authored flag, in the scene when
-    // it overrides it, else the project.
+    /**
+     * Every effect, enabled or not, so tools can switch any back on. Stages edit the authored flag, in the scene when
+     * it overrides it, else the project.
+     */
     override val stageCount: Int get() = STAGES.size
     override fun stageId(index: Int): String = STAGES[index].name
     override fun stageLabelKey(index: Int): String = STAGES[index].labelKey

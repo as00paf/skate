@@ -68,7 +68,7 @@ class OpenGlDevice internal constructor(
         programs.invalidate()
     }
 
-    /** Nothing to do: GL deletes a closed resource at once. */
+    /** GL deletes a closed resource at once. */
     override fun endFrame() = Unit
 
     override fun createBuffer(desc: BufferDesc): RhiBuffer = GlBuffer.create(this, desc.usage, desc.update, desc.size)
@@ -140,6 +140,8 @@ class OpenGlDevice internal constructor(
          * @param debugOutput Receives KHR_debug messages (debug contexts only)
          * @param shaderLimits [RhiCaps.shaderLimits]: the CPU side fills no more than another device's arrays, while
          * the GL shaders keep their sizes (a parity reference for the GL ES 3.0 path)
+         * @param allowBlockCompression BC3 needs S3TC for RGBA and EXT_texture_sRGB for its sRGB variant: both or
+         * neither
          */
         fun create(
             debugOutput: PrintStream? = null,

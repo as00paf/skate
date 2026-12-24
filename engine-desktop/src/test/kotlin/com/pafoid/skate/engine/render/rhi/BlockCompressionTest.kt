@@ -31,6 +31,7 @@ class BlockCompressionTest {
         assertEquals(0, maxError(flat, decoded, 3))
     }
 
+    /** Red rises while blue falls: a bounding-box fit pairs the wrong corners, the principal axis does not. */
     @Test
     fun Encode_OpposedChannelGradientStaysClose() {
         val w = 16

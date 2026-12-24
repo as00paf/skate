@@ -23,7 +23,6 @@ class FogMathTest {
     fun FogMath_ExpAndExp2MatchTheirCurves() {
         assertEquals(1f - exp(-0.05f * 20f), FogMath.distanceAmount(FogMode.EXP, 20f, 0.05f, 0f, 0f), eps)
         assertEquals(1f - exp(-1f), FogMath.distanceAmount(FogMode.EXP2, 20f, 0.05f, 0f, 0f), eps)
-        // exp2 stays clearer than exp near the camera and catches up further away
         assertTrue(FogMath.distanceAmount(FogMode.EXP2, 5f, 0.05f, 0f, 0f) < FogMath.distanceAmount(FogMode.EXP, 5f, 0.05f, 0f, 0f))
         assertEquals(0f, FogMath.distanceAmount(FogMode.EXP, 0f, 0.05f, 0f, 0f), eps)
     }
@@ -59,7 +58,6 @@ class FogMathTest {
         val env = EnvironmentComponent(fogDensity = 0.01f, fogHeightFalloff = 0.05f)
         val cam = Vector3f(0f, 1.7f, 0f)
         val far = 1000f
-        // The sky shader fogs the point at the far plane along each view ray, as geometry there is fogged
         val dir = Vector3f(0.3f, 0.05f, -1f).normalize()
         val skyPoint = Vector3f(dir).mul(far).add(cam)
         assertEquals(FogMath.amount(env, cam, skyPoint), FogMath.amount(env, cam, Vector3f(skyPoint)), eps)

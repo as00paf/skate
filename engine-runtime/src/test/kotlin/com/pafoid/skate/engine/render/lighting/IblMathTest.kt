@@ -17,7 +17,6 @@ class IblMathTest {
         for (r in listOf(0f, 0.05f, 0.3f, 1f, 2.5f, 8f)) {
             assertEquals(r, IblMath.decode(IblMath.encode(r)), r * 0.01f + 1e-4f)
         }
-        // decode inverts Reinhard + gamma: tonemapping the decoded radiance gives the display value back
         for (d in listOf(0.1f, 0.5f, 0.8f, 0.95f)) {
             val r = IblMath.decode(d)
             assertEquals(d, Math.pow((r / (1 + r)).toDouble(), 1 / 2.2).toFloat(), 1e-4f)
@@ -36,7 +35,6 @@ class IblMathTest {
         assertEquals(0.75f, IblMath.skyUv(Vector3f(0f, 0f, -1f), uv)[0], 1e-5f)
         for ((u, v) in listOf(0.1f to 0.2f, 0.5f to 0.5f, 0.8f to 0.9f)) {
             IblMath.skyDir(u, v, dir)
-            // SkyDomeRenderer.generateUVSphere vertex for texture coordinates (u, v)
             val y = sin(-PI / 2 + PI * v); val x = cos(2 * PI * u) * sin(PI * v); val z = sin(2 * PI * u) * sin(PI * v)
             assertEquals(x.toFloat(), dir.x, 1e-5f); assertEquals(y.toFloat(), dir.y, 1e-5f); assertEquals(z.toFloat(), dir.z, 1e-5f)
             IblMath.skyUv(dir, uv)
@@ -101,7 +99,6 @@ class IblMathTest {
 
     @Test
     fun prefilter_BlursMoreWithRoughness() {
-        // A bright band around the zenith: rougher levels spread it, lowering its peak and lighting the horizon
         val sky = RadianceImage(64, 32).also { img ->
             for (y in 0 until 32) for (x in 0 until 64) { val v = if (y >= 28) 10f else 0.1f; img.set(x, y, v, v, v) }
         }
@@ -126,7 +123,6 @@ class IblMathTest {
             val a = lut[i * 2]; val b = lut[i * 2 + 1]
             assertTrue(a in 0f..1.001f && b in 0f..1.001f && a + b <= 1.02f, "texel $i: $a, $b")
         }
-        // Rougher surfaces lose energy head-on (A + B drops)
         assertTrue(lut[(15 * 16 + 15) * 2] + lut[(15 * 16 + 15) * 2 + 1] < lut[15 * 2] + lut[15 * 2 + 1])
     }
 

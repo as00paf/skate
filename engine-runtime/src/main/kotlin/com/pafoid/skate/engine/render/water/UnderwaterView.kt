@@ -23,6 +23,8 @@ class UnderwaterView(private val renderer: WaterRenderer) {
     private val waves = WaterWaves()
     private val fog = FogUniforms.UnderwaterFog()
     private val light = Vector3f()
+
+    /** Read once per material: param() copies, and a reload makes a new material. */
     private val params = IdentityHashMap<WaterMaterial, FloatArray>()
 
     /** Its game object, or null. */
@@ -33,7 +35,6 @@ class UnderwaterView(private val renderer: WaterRenderer) {
     fun update(root: GameObject, x: Float, y: Float, z: Float, t: Float, env: EnvironmentComponent?, sun: DirectionalLightComponent?): FogUniforms.UnderwaterFog? {
         source = null
         val material = materialAt(root, x, y, z, t, env) ?: return null
-        // Read once per material (param() copies); reloads make new materials
         if (params.size > MAX_CACHED) params.clear()
         val p = params.getOrPut(renderer.material(material)) {
             val m = renderer.material(material)

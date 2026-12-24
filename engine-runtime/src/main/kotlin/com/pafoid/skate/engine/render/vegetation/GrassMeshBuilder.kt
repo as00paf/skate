@@ -45,7 +45,6 @@ object GrassMeshBuilder {
         var v = 0
         var i = 0
         for (b in 0 until blades) {
-            // Deterministic per blade: root position, facing, height and lean
             val r = hash(b)
             val angle = b * GOLDEN_ANGLE
             val dist = spread * sqrt((b + 0.5f) / blades)
@@ -55,7 +54,6 @@ object GrassMeshBuilder {
             val ax = cos(facing); val az = sin(facing) // across the blade
             val h = height * (0.75f + 0.5f * hash(b + 101))
             val lean = 0.15f + 0.25f * hash(b + 202)
-            // Along its normal for the centre blade
             val ox = if (dist > 1e-4f) rx / dist else -az
             val oz = if (dist > 1e-4f) rz / dist else ax
             val nx = -az * 0.4f; val ny = 1f; val nz = ax * 0.4f
@@ -81,7 +79,6 @@ object GrassMeshBuilder {
             vertex(-half * 0.6f, 0.55f, 0.2f)
             vertex(half * 0.6f, 0.55f, 0.8f)
             vertex(0f, 1f, 0.5f)
-            // Counter-clockwise seen from the normal side
             for (tri in intArrayOf(0, 1, 3, 0, 3, 2, 2, 3, 4)) indices[i++] = base + tri
         }
         return Mesh(positions, normals, uvs, tangents, colors, indices)

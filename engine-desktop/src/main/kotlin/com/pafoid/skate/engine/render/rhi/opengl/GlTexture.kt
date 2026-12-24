@@ -16,7 +16,8 @@ import java.nio.ByteBuffer
 
 /**
  * Every call binds with raw GL, then invalidates the device's binding cache so the cache never skips a later bind. With
- * [blockCompression] a COMPRESSED texture stores CPU-encoded BC3 blocks.
+ * [blockCompression] a COMPRESSED texture stores CPU-encoded BC3 blocks. The maximum level is set because a chain
+ * shorter than the full one is otherwise mipmap-incomplete and samples black.
  */
 internal class GlTexture(
     device: OpenGlDevice,
@@ -58,8 +59,8 @@ internal class GlTexture(
     }
 
     /**
-     * LWJGL passes only the address: without the fence a GC can free [data] before the driver has copied it (access
-     * violation in `glTexImage2D`).
+     * LWJGL passes only the address, so the fence keeps [data] reachable until the driver has copied it: a GC that
+     * freed the pixels earlier crashed glTexImage2D.
      */
     override fun upload(level: Int, layer: Int, data: ByteBuffer?) {
         require(level in 0 until desc.mipLevels) { "Level $level outside 0..${desc.mipLevels - 1}" }
@@ -97,8 +98,8 @@ internal class GlTexture(
     }
 
     /**
-     * `createTexture` allocates no storage, and GL silently drops a sub-image upload into none, so the first region
-     * allocates level 0. Rows of R8 regions are not 4-byte aligned.
+     * Allocates level 0 first when nothing did: a sub-image upload into no storage is an error GL drops silently.
+     * Rows of R8 regions are not 4-byte aligned.
      */
     override fun uploadRegion(x: Int, y: Int, width: Int, height: Int, data: ByteBuffer) {
         require(desc.type == TextureType.TEXTURE_2D && !isBlockCompressed) { "Region uploads need an uncompressed 2D texture: $desc" }

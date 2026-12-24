@@ -42,18 +42,15 @@ class TextureCompositorTest {
         val full = CompositeLayer(dummy)
         assertMaps(full, 0.3f to 0.7f, 0.3f to 0.7f)
 
-        // A quarter-size tattoo with its lower-left corner at the centre of the texture
         val small = CompositeLayer(dummy, uvOffset = Vector2f(0.5f), uvScale = Vector2f(0.25f))
         assertMaps(small, 0.5f to 0.5f, 0f to 0f)
         assertMaps(small, 0.625f to 0.625f, 0.5f to 0.5f)
         assertMaps(small, 0.75f to 0.75f, 1f to 1f)
 
-        // Turned 90° counter-clockwise about its centre: the layer's right edge points up
         val turned = CompositeLayer(dummy, uvOffset = Vector2f(0.5f), uvScale = Vector2f(0.25f), rotationDeg = 90f)
         assertMaps(turned, 0.625f to 0.75f, 1f to 0.5f)
         assertMaps(turned, 0.625f to 0.625f, 0.5f to 0.5f)
 
-        // Non-uniform scale: a wide band
         val band = CompositeLayer(dummy, uvOffset = Vector2f(0f, 0.4f), uvScale = Vector2f(1f, 0.2f))
         assertMaps(band, 0.5f to 0.5f, 0.5f to 0.5f)
         assertMaps(band, 0f to 0.4f, 0f to 0f)
@@ -80,7 +77,6 @@ class TextureCompositorTest {
         assertEquals(2, device.events.count { it.startsWith("draw ") }, "the base, then the loaded layer")
         assertEquals(0, compositor.process(), "nothing changed: no bake")
 
-        // A change re-bakes into the same target and texture object
         val result = composite.texture
         composite.set(base, emptyList())
         device.events.clear()

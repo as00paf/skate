@@ -34,7 +34,7 @@ internal data class GlAttribPointer(
     }
 }
 
-/** Its VAO binds bypass the binding cache, which is invalidated afterwards. */
+/** Binds behind the binding cache, so it invalidates the cache afterwards. */
 internal class GlVertexInput(
     device: OpenGlDevice,
     override val layout: GlVertexLayout,

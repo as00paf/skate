@@ -44,7 +44,7 @@ class GlAttribPointerTest {
         assertTrue(p.all { it.stride == 40 && it.divisor == 0 && it.glType == GL_FLOAT })
     }
 
-    /** Never `GL_ELEMENT_ARRAY_BUFFER`: that would rebind the index buffer of the bound VAO. */
+    /** Never GL_ELEMENT_ARRAY_BUFFER: that would rebind the index buffer of the bound VAO. */
     @Test
     fun Formats_MapUsageAndUploadTarget() {
         assertEquals(listOf(GL_STATIC_DRAW, GL_DYNAMIC_DRAW, GL_STREAM_DRAW), BufferUpdate.entries.map(GlEnums::usage))

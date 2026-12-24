@@ -58,15 +58,11 @@ class RunCaptureTest {
     @Test
     fun Parse_FpsOutOfRange_TurnsVideoOff() {
         val bad = ArrayList<String>()
-        assertEquals(
-            0.0,
-            RunCapture.parse(mapOf(RunCapture.ENV_DIR to "d", RunCapture.ENV_FPS to "500"), bad::add).orFail().fps,
-        )
-        assertEquals(
-            0.0,
-            RunCapture.parse(mapOf(RunCapture.ENV_DIR to "d", RunCapture.ENV_FPS to "x"), bad::add).orFail().fps,
-        )
-        assertEquals(0.0, RunCapture.parse(mapOf(RunCapture.ENV_DIR to "d"), bad::add).orFail().fps)
+        fun fps(vararg env: Pair<String, String>) =
+            RunCapture.parse(mapOf(RunCapture.ENV_DIR to "d", *env), bad::add).orFail().fps
+        assertEquals(0.0, fps(RunCapture.ENV_FPS to "500"))
+        assertEquals(0.0, fps(RunCapture.ENV_FPS to "x"))
+        assertEquals(0.0, fps())
         assertEquals(2, bad.size)
     }
 

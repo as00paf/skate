@@ -32,7 +32,7 @@ back to the game.
 
 ## Automated (run by the agent)
 
-- `FeatureShowcaseOnlineTest`: typed names reach the other game (also one that starts with `@`), a join without a host
+- Before the merge (the test class is deleted since): typed names reach the other game (also one that starts with `@`), a join without a host
   shows `hostUnreachable`, a host that leaves shows `hostLeft`, **Leave** clears it, and the panel fits a phone, 4:3,
   16:9 and 32:9.
 - `Scenarios/areas/online` and `Scenarios/areas/online-clients`.
