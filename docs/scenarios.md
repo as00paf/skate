@@ -181,7 +181,7 @@ lists each as `Scenarios/fall.scenario.json:9: positions.Ball: Ball at [0.000, 5
 and the exit code is 1.
 
 Headless scenarios run in one editor session, one after the other; each plays a fresh copy of its scene and starts
-as a new player: no save slot, no achievement or quest progress, currencies at their initial balance, full shop stock
+as a new player: no save slot, no achievement, quest or skill progress, currencies at their initial balance, full shop stock
 and an empty local leaderboard. None sees another's end state, and the player's own data is never read or changed. With
 `SKATE_ONLINE_URL` set, the test service keeps its scores and the player's name between scenarios.
 
