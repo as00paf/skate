@@ -249,6 +249,9 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
 
     private var pausedByPlayer = false
 
+    /** The loading screen, not the player, a menu or a script, holds the game (see [SpawnLoadingSystem]). */
+    val isHeldForLoading: Boolean get() = paused && !pausedByPlayer
+
     /** An online game never pauses, so a menu on one computer does not stop the others: true is then ignored. */
     fun setPaused(value: Boolean) {
         pausedByPlayer = value
@@ -262,9 +265,14 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
         if (pausedByPlayer && playsOnline()) setPaused(false)
     }
 
-    /** The loading screen holds an online game too: there is no ground to play on yet. */
+    /**
+     * The loading screen holds an online game too: there is no ground to play on yet. A game the player paused
+     * meanwhile stays paused when the screen goes.
+     */
     private fun holdWhileLoading(value: Boolean, isMenuOpen: Boolean) {
-        if (value || playsOnline() || !isMenuOpen) systemManager.paused = value && runtimePlaying
+        if (value && !paused) pausedByPlayer = false
+        val staysPaused = !value && !playsOnline() && (isMenuOpen || pausedByPlayer)
+        if (!staysPaused) systemManager.paused = value && runtimePlaying
     }
 
     val pauseActions = PauseMenuActions().apply {
@@ -375,6 +383,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
         schemes = inputSchemes,
         activeCamera = { cameraManager.camera },
     ).also { input ->
+        input.isGameLoading = { isHeldForLoading }
         input.playerBindingStore = { gameLocale.store }
         gameLocale.onStoreChanged { input.playerBindings.storeChanged() }
     }
@@ -773,6 +782,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
                 playing = { runtimePlaying },
                 setFrozen = { frozen -> holdWhileLoading(frozen, pauseMenu.freezesGame) },
                 prefetch = { systemManager.getSystem<TerrainStreamingSystem>()?.prefetchFocuses() },
+                loadScripts = { systemManager.getSystem<ScriptingSystem>()?.loadScripts() != false },
                 report = { logger.log(it, LoggerService.LogLevel.WARN) },
             ),
             AchievementToastSystem(eventSystem, achievements),
