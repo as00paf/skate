@@ -1,8 +1,8 @@
 id: ECS-90
 title: Remove the unused object layer (GameObject.layer, component query layerMask)
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-ecs
 deps: ECS-87
 note: 
 created: 2026-12-23
