@@ -31,8 +31,7 @@ internal class FpsArenaProps(private val assetsPrefix: String) {
             BARRELS.mapIndexed { i, at -> barrel(barrelName(i), at) }
 
     private fun crate(name: String, at: Vector3f): GameObject {
-        val folder = assetsPrefix + AssetFolder.TEXTURES.dirName
-        val texture = Texture(filePath = "$folder/${FpsArenaModels.CRATE_TEXTURE}")
+        val texture = texture(FpsArenaModels.CRATE_TEXTURE)
         val wood = Material(baseColorTexture = texture, roughnessFactor = 0.85f, surface = SurfaceTypes.WOOD.id)
         return GameObject(name)
             .addComponent(Transform(Vector3f(at).add(0f, CRATE_HALF, 0f), Vector3f(CRATE_HALF)))
@@ -44,7 +43,10 @@ internal class FpsArenaProps(private val assetsPrefix: String) {
 
     private fun barrel(name: String, at: Vector3f): GameObject {
         val height = FpsArenaModels.BARREL_HEIGHT
-        val metal = Material(roughnessFactor = 0.45f, metallicFactor = 0.2f, surface = SurfaceTypes.METAL.id)
+        val metal = Material(
+            baseColorTexture = texture(FpsArenaModels.BARREL_TEXTURE),
+            roughnessFactor = 0.45f, metallicFactor = 0.2f, surface = SurfaceTypes.METAL.id,
+        )
         return GameObject(name)
             .addComponent(Transform(Vector3f(at).add(0f, height / 2f, 0f)))
             .addComponent(RenderComponent(model(FpsArenaModels.BARREL), metal))
@@ -63,6 +65,8 @@ internal class FpsArenaProps(private val assetsPrefix: String) {
         mode = DestructionMode.SHATTER, fractureSource = FractureSource.RUNTIME, integrity = strength,
         maxRuntimePieces = PIECES, breakImpulse = 1.5f, surface = material,
     )
+
+    private fun texture(file: String) = Texture(filePath = assetsPrefix + AssetFolder.TEXTURES.dirName + "/" + file)
 
     private fun model(file: String) = `3dModel`(assetsPrefix + AssetFolder.MODELS.dirName + "/" + file)
 

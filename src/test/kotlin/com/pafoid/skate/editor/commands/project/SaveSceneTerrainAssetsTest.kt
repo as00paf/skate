@@ -18,7 +18,10 @@ class SaveSceneTerrainAssetsTest {
     private val scene = Scene("Main")
     private val project = mockk<Project> { every { getProjectDirectory() } returns File("proj") }
     private val projects = mockk<ProjectManager> { every { currentProject } returns project }
-    private val scenes = mockk<SceneManager> { every { saveScene(any(), any()) } returns true }
+    private val scenes = mockk<SceneManager> {
+        every { saveScene(any(), any()) } returns true
+        every { isTaken(any(), any()) } returns false
+    }
 
     @Test
     fun SaveScene_SavesTheChangedTerrainAssetsOfTheScene() {

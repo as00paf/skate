@@ -13,10 +13,12 @@ import java.lang.System as JSystem
 
 private const val SHOW_DELAY_NANOS = 150_000_000L
 private const val TIMEOUT_NANOS = 30_000_000_000L
+private const val SCRIPT_TIMEOUT_NANOS = 120_000_000_000L
+private const val NANOS_PER_SECOND = 1_000_000_000L
 
 /**
- * The runtime loading screen shown while the spawn area streams in: an opaque canvas with a title. [TITLE_KEY]
- * lives in the game tables: the editor's own `loading.title` is not shipped in game.bin.
+ * The runtime loading screen shown while the spawn area streams in and the scripts compile: an opaque canvas with a
+ * title. [TITLE_KEY] lives in the game tables: the editor's own `loading.title` is not shipped in game.bin.
  */
 object LoadingOverlay {
     const val NAME = "LoadingScreen"
@@ -36,14 +38,25 @@ object LoadingOverlay {
     }
 }
 
+/** How long [SpawnLoadingSystem] waits, in nanoseconds of [now]. */
+class LoadingTimer(
+    /** A wait shorter than this shows no loading screen. */
+    val showDelayNanos: Long = SHOW_DELAY_NANOS,
+    val timeoutNanos: Long = TIMEOUT_NANOS,
+    /** For the scripts: a cold Kotlin compile is slow. */
+    val scriptTimeoutNanos: Long = SCRIPT_TIMEOUT_NANOS,
+    val now: () -> Long = JSystem::nanoTime,
+)
+
 /**
- * Holds the first simulated frame until the spawn area is loaded, identically in editor Play and in the
- * exported game. When the scene starts playing (Play, game start) or a scene loads while playing (Restart, a scene
- * switch), it calls [prefetch] (the terrain streaming prefetch around the camera and every `StreamingFocus`), freezes
- * the simulation through [setFrozen] and waits. Frozen, only the systems that run while paused update, terrain building
- * and streaming among them, so chunks keep arriving while physics, animation and gameplay wait. If the wait lasts
- * longer than [showDelayNanos], the [LoadingOverlay] covers the view, so a quick load does not flash it.
- * After [timeoutNanos] it gives up (reported once) rather than holding the game forever.
+ * Holds the first simulated frame until the spawn area is loaded and the scene's scripts have compiled (or failed to),
+ * identically in editor Play and in the exported game. When the scene starts playing (Play, game start) or a scene
+ * loads while playing (Restart, a scene switch), it calls [prefetch] (the terrain streaming prefetch around the camera
+ * and every `StreamingFocus`) once and [loadScripts] each frame, freezes the simulation through [setFrozen] and waits.
+ * Frozen, only the systems that run while paused update, terrain building and streaming among them, so chunks keep
+ * arriving while physics, animation and gameplay wait. If the wait lasts longer than [LoadingTimer.showDelayNanos],
+ * the [LoadingOverlay] covers the view, so a quick load does not flash it. After the [timer]'s limits it gives up
+ * (reported once) rather than holding the game forever.
  *
  * Runs early, right after [TerrainStreamingSystem] in the same phase, so a terrain built this frame is prefetched this
  * frame and no fixed physics step runs before the freeze.
@@ -54,9 +67,9 @@ class SpawnLoadingSystem(
     private val setFrozen: (Boolean) -> Unit,
     /** Starts loading the spawn area; null when nothing streams. */
     private val prefetch: () -> CompletableFuture<Unit>?,
-    private val clock: () -> Long = JSystem::nanoTime,
-    private val showDelayNanos: Long = SHOW_DELAY_NANOS,
-    private val timeoutNanos: Long = TIMEOUT_NANOS,
+    /** Compiles the scene's scripts without running them; true once none is left to wait for. */
+    private val loadScripts: () -> Boolean = { true },
+    private val timer: LoadingTimer = LoadingTimer(),
     private val report: (String) -> Unit = {},
 ) : System() {
     override val phase: SystemPhase get() = SystemPhase.PRE_UPDATE
@@ -72,9 +85,11 @@ class SpawnLoadingSystem(
     private var wasPlaying = false
     private var armed = false
     private var waiting: CompletableFuture<Unit>? = null
+    private var waitsForScripts = false
+    private var held = false
     private var startedAt = 0L
 
-    val isLoading: Boolean get() = waiting != null || armed
+    val isLoading: Boolean get() = waiting != null || waitsForScripts || armed
 
     val isOverlayVisible: Boolean get() = canvas.visible
 
@@ -95,23 +110,41 @@ class SpawnLoadingSystem(
 
         if (armed) {
             armed = false
-            val future = prefetch()?.takeUnless { it.isDone } ?: return
-            waiting = future
-            startedAt = clock()
+            waiting = prefetch()
+            waitsForScripts = true
+            startedAt = timer.now()
         }
-        val future = waiting ?: return
-        val elapsed = clock() - startedAt
-        when {
-            future.isDone -> finish(unfreeze = true)
-            elapsed >= timeoutNanos -> {
-                report("Loading the spawn area took more than ${timeoutNanos / 1_000_000_000L} s; starting anyway")
-                finish(unfreeze = true)
-            }
-            else -> {
-                setFrozen(true)
-                if (elapsed >= showDelayNanos) show()
-            }
+        if (!isLoading) return
+        val elapsed = timer.now() - startedAt
+        if (!waitsForTerrain(elapsed)) waiting = null
+        waitsForScripts = waitsForScripts && waitsForScripts(elapsed)
+        if (isLoading) {
+            held = true
+            setFrozen(true)
+            if (elapsed >= timer.showDelayNanos) show()
+        } else {
+            finish(unfreeze = true)
         }
+    }
+
+    private fun waitsForTerrain(elapsed: Long): Boolean {
+        val future = waiting ?: return false
+        val late = !future.isDone && elapsed >= timer.timeoutNanos
+        if (late) {
+            report("Loading the spawn area took more than ${timer.timeoutNanos / NANOS_PER_SECOND} s; starting anyway")
+            future.cancel(false)
+        }
+        return !future.isDone && !late
+    }
+
+    private fun waitsForScripts(elapsed: Long): Boolean {
+        val ready = loadScripts()
+        val late = !ready && elapsed >= timer.scriptTimeoutNanos
+        if (late) {
+            val limit = timer.scriptTimeoutNanos / NANOS_PER_SECOND
+            report("Compiling the scripts took more than $limit s; starting without them")
+        }
+        return !ready && !late
     }
 
     private fun show() {
@@ -120,13 +153,15 @@ class SpawnLoadingSystem(
     }
 
     private fun finish(unfreeze: Boolean) {
-        val held = waiting != null
+        val wasHeld = held
+        held = false
         waiting?.cancel(false)
         waiting = null
+        waitsForScripts = false
         armed = false
         canvas.visible = false
         overlay.parent?.removeChild(overlay)
-        if (held && unfreeze) setFrozen(false)
+        if (wasHeld && unfreeze) setFrozen(false)
     }
 
     override fun destroy() {

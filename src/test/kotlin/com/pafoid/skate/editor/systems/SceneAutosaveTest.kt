@@ -59,9 +59,11 @@ class SceneAutosaveTest {
     @AfterEach
     fun tearDown() = EditorViews.reset()
 
-    private fun open(name: String, dirty: Boolean = true, file: Boolean = true): Scene {
-        if (file) File(folder, "$name.scene").writeText("before")
+    private fun open(name: String, dirty: Boolean = true, file: Boolean = true, folder: File = this.folder): Scene {
+        val sceneFile = File(folder, "$name.scene")
+        if (file) sceneFile.apply { parentFile.mkdirs() }.writeText("before")
         return Scene(name).also {
+            if (file) it.sourceFile = sceneFile
             it.addChild(GameObject("Box"))
             manager.openScenes += it
             manager.activeSceneIndex = 0
@@ -145,7 +147,10 @@ class SceneAutosaveTest {
         frame(60)
         assertTrue(savedScenes.isEmpty())
         playing = false
-        manager.openScenes[0] = Scene(scene.name).also { it.isDirty = true }
+        manager.openScenes[0] = Scene(scene.name).also {
+            it.sourceFile = scene.sourceFile
+            it.isDirty = true
+        }
         frame()
         assertEquals(1, savedScenes.size)
     }
@@ -163,7 +168,7 @@ class SceneAutosaveTest {
     }
 
     @Test
-    fun AScene_WithoutAFile_APrefabStage_AndTwoScenesOfOneName_AreNotSaved() {
+    fun AScene_WithoutAFile_APrefabStage_AndTwoTabsOfOneFile_AreNotSaved() {
         open("New", file = false)
         open("Crate").prefabSource = PrefabSource(File(dir, "Crate.prefab"), "id")
         open("Twin")
@@ -173,6 +178,17 @@ class SceneAutosaveTest {
         assertTrue(savedScenes.isEmpty())
         assertFalse(File(folder, "New.scene").exists())
         assertFalse(File(dir, "Crate.prefab").exists())
+    }
+
+    @Test
+    fun TwoScenesOfOneName_InTwoFolders_AreEachSavedToTheirOwnFile() {
+        val extra = File(dir, "Extra")
+        open("Race").children[0].name = "InScenes"
+        open("Race", folder = extra).children[0].name = "InExtra"
+        frame()
+        repeat(2) { frame(10) }
+        assertTrue("InScenes" in text("Race"))
+        assertTrue("InExtra" in File(extra, "Race.scene").readText())
     }
 
     @Test

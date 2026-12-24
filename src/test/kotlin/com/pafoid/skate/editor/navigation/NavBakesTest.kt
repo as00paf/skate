@@ -24,8 +24,10 @@ import com.pafoid.skate.testing.orFail
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -181,6 +183,27 @@ class NavBakesTest {
     }
 
     @Test
+    fun ARebake_OfASceneSavedAsAnother_LeavesTheGridOfTheFirst() {
+        val first = File(ProjectLayout.scenesDir(projectDir), "Arena.scene")
+        scene.sourceFile = first
+        bakes.start(scene, navObject)
+        frames()
+        val guid = nav.navData
+        first.writeText("{\"navData\": \"$guid\"}")
+        val grid = File(first.parentFile, "Arena.nav")
+        val before = grid.readBytes()
+
+        scene.sourceFile = File(projectDir, "Extra/Copy.scene").also { it.parentFile.mkdirs() }
+        world.box(1f, 0f, 1f, 2f, 2f, 2f, "Crate").also { scene.addChild(it.go) }
+        bakes.start(scene, navObject)
+        frames()
+
+        assertArrayEquals(before, grid.readBytes())
+        assertTrue(File(projectDir, "Extra/Copy.nav").isFile)
+        assertNotEquals(guid, nav.navData)
+    }
+
+    @Test
     fun Cancel_EndsTheWorker_KeepsThePreviousGrid_AndSavesNothing() {
         val gate = CompletableFuture<Unit>()
         val slow = NavBakes({ recording }, { paths }, { n, g -> setNavData += n to g }, launch = { work ->
@@ -233,15 +256,25 @@ class NavBakesTest {
         val root = projectDir
         val scenes = ProjectLayout.scenesDir(root)
         val own = File(scenes, "Custom.nav")
-        assertEquals(own, NavBakes.target(root, "Arena", "Navigation", own, emptySet()))
-        assertEquals(File(scenes, "Arena.nav"), NavBakes.target(root, "Arena", "Navigation", null, emptySet()))
-        assertEquals(File(scenes, "Arena.nav"), NavBakes.target(root, "Arena", "Navigation", File(dir, "elsewhere.nav"), emptySet()), "only project files")
+        assertEquals(own, NavBakes.target(scenes, "Arena", "Navigation", own, { false }))
+        assertEquals(File(scenes, "Arena.nav"), NavBakes.target(scenes, "Arena", "Navigation", null, { false }))
 
         val taken = File(scenes, "Arena.nav").also { NavFormat.write(it, world.let { w -> NavBaker.bake(nav.bakeSettings(Vector3f()), w, w.isStatic) }) }
         val guid = com.pafoid.skate.engine.assets.AssetRegistry(root).register(taken).value
-        assertEquals(taken, NavBakes.target(root, "Arena", "Upper Floor", null, emptySet()), "an unused file is reused")
-        assertEquals(File(scenes, "Arena_Upper Floor.nav"), NavBakes.target(root, "Arena", "Upper Floor", null, setOf(guid)))
-        assertEquals(File(scenes, "Level_1.nav"), NavBakes.target(root, "Level/1", "Nav<2>", null, emptySet()), "unsafe characters replaced")
+        assertEquals(
+            taken,
+            NavBakes.target(scenes, "Arena", "Upper Floor", null, { false }),
+            "an unused file is reused",
+        )
+        assertEquals(
+            File(scenes, "Arena_Upper Floor.nav"),
+            NavBakes.target(scenes, "Arena", "Upper Floor", null, { it == guid }),
+        )
+        assertEquals(
+            File(scenes, "Level_1.nav"),
+            NavBakes.target(scenes, "Level/1", "Nav<2>", null, { false }),
+            "unsafe characters replaced",
+        )
     }
 
     @Test

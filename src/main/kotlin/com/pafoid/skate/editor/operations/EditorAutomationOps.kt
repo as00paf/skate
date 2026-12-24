@@ -190,10 +190,11 @@ object EditorAutomationOps {
 
         override fun run(session: EditorSession, args: Play): OpResult {
             val scene = session.sceneOrCurrent(args.run.scene)
+            val ref = session.sceneRef(scene)
             val before = EditState.of(session, scene)
             val host = session.uiHost
             val result = if (host == null) {
-                QueryOps.sceneRun.run(session, args.run.copy(scene = scene.name))
+                QueryOps.sceneRun.run(session, args.run.copy(scene = ref))
             } else {
                 if (scene !== session.engine.sceneManager.currentScene) {
                     throw OpFailure("The editor plays its current scene: '${scene.name}' is not the current one")
@@ -206,7 +207,7 @@ object EditorAutomationOps {
                 })
             }
             if (result !is OpResult.Ok) return result
-            val after = EditState.of(session, session.scene(scene.name))
+            val after = EditState.of(session, session.scene(ref))
             if (after != before) throw OpFailure("Play changed the edit state of '${scene.name}'")
             return OpResult.Ok(
                 buildJsonObject {

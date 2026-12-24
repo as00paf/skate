@@ -101,7 +101,11 @@ class Editor(
             .apply { toast = EditorToast::show }
 
     val unsavedAssets = UnsavedAssetRegistry().also { registry ->
-        registry.register(UnsavedScenes.source({ engine.sceneManager.openScenes }) { EditorViews.scenes.save(it) })
+        registry.register(
+            UnsavedScenes.source({ engine.sceneManager.openScenes }, editorSession::sceneRef) {
+                EditorViews.scenes.save(it)
+            },
+        )
         registry.register(
             UnsavedProject.source(
                 name = { projectManager.currentProject?.name },
@@ -289,7 +293,7 @@ class Editor(
     val foliageScenes = FoliageSceneSync(
         foliage = { engine.systemManager.getSystem<FoliageSystem>() },
         currentScene = { engine.sceneManager.currentScene },
-        hasProject = projectManager::hasProject,
+        projectDir = projectManager::getProjectDirectory,
     )
 
     fun destroy() {

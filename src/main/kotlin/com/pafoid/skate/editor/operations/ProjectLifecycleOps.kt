@@ -7,6 +7,7 @@ import com.pafoid.skate.editor.commands.project.DeleteFileCommand
 import com.pafoid.skate.editor.commands.project.MoveFileCommand
 import com.pafoid.skate.editor.commands.project.OpenProjectFileCommand
 import com.pafoid.skate.editor.commands.project.RenameFileCommand
+import com.pafoid.skate.editor.commands.project.SceneFileMoves
 import com.pafoid.skate.editor.project.AdbInstaller
 import com.pafoid.skate.editor.project.AndroidExport
 import com.pafoid.skate.editor.project.AndroidFormat
@@ -111,10 +112,16 @@ object ProjectFileOps {
 
     private fun EditorSession.resolve(target: Target): String {
         if (!target.checked) return target.path
-        val root = projects.getProjectDirectory()?.canonicalFile ?: throw OpFailure("No project is open")
+        val opened = projects.getProjectDirectory()?.absoluteFile?.normalize() ?: throw OpFailure("No project is open")
+        val root = opened.canonicalFile
         val file = File(target.path).let { if (it.isAbsolute) it else File(root, target.path) }.canonicalFile
         if (file == root || !file.startsWith(root)) throw OpFailure("'${target.path}' is not inside the project folder")
-        return file.path
+        return File(opened, file.relativeTo(root).path).path
+    }
+
+    private fun EditorSession.followScenes(): (File, File) -> Unit {
+        engine.sceneManager.flushSaves()
+        return { from, to -> SceneFileMoves.moved(from, to, projects, engine.sceneManager) }
     }
 
     private val PATH = OpParam("path", OpParamType.PATH, required = true, doc = "Path relative to the project folder")
@@ -152,7 +159,9 @@ object ProjectFileOps {
         }
         override fun run(session: EditorSession, args: Rename): OpResult {
             val path = session.resolve(args.target)
-            session.execute(RenameFileCommand(path, args.newName, session.engine.logger, session.projects.assetRegistry()))
+            val registry = session.projects.assetRegistry()
+            val logger = session.engine.logger
+            session.execute(RenameFileCommand(path, args.newName, logger, registry, session.followScenes()))
             return session.fileResult(path)
         }
     }
@@ -167,7 +176,8 @@ object ProjectFileOps {
         override fun run(session: EditorSession, args: Move): OpResult {
             val path = session.resolve(args.target)
             val dir = session.resolve(args.targetDir)
-            session.execute(MoveFileCommand(path, dir, session.engine.logger, session.projects.assetRegistry()))
+            val registry = session.projects.assetRegistry()
+            session.execute(MoveFileCommand(path, dir, session.engine.logger, registry, session.followScenes()))
             return session.fileResult(path)
         }
     }

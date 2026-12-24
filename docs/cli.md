@@ -84,7 +84,8 @@ errors and warnings). See docs/cli.md.
 ```
 
 `skate op <id> <project>` opens the project in a fresh headless editor session, runs the operation and saves
-the changed scenes and project file when it succeeds (`--dry-run` skips the save). Each option below is
+the changed scenes and project file when it succeeds (`--dry-run` works on a temporary copy of
+the project instead and keeps only new captures and builds). Each option below is
 `--<option> <value>`; a `bool` option alone means `true`, a `json` option takes a JSON value. The result is
 printed as one JSON value, engine logs go to stderr. `skate batch` runs one `{"op": <id>, "args": {...}}`
 per line in one session.
@@ -387,7 +388,7 @@ A Reverb Zone's preset, radius, priority and levels
 
 #### `cache.clear` (file)
 
-Deletes the project's import cache (.skate/cache/import): every cooked entry and its index; always safe, the next imports cook again. Cannot be undone, not even with --dry-run
+Deletes the project's import cache (.skate/cache/import): every cooked entry and its index; always safe, the next imports cook again. Cannot be undone
 
 #### `cache.stats` (query)
 
@@ -1661,7 +1662,7 @@ A scene's entity tree with each entity's path and component types
 
 #### `scene.list` (query)
 
-The project's scenes with their root entity counts
+The project's scenes with their files and root entity counts
 
 #### `scene.record` (file, needs display)
 
@@ -1731,6 +1732,7 @@ Writes an open scene to another .scene file and renames the scene after it; a fi
 | `--scene` | string | yes | Scene name |
 | `--path` | path | yes | Target .scene file; a relative path is in the project folder |
 | `--test` | bool | no | Flag the new scene file as a test scene (needs a file in the scenes folder) |
+| `--overwrite` | bool | no | Replace a file that already exists (default false: the save is refused) |
 
 ### script
 

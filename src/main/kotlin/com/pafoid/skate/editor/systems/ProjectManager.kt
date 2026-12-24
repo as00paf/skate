@@ -218,13 +218,13 @@ class ProjectManager(
         if (hasProject()) closeProject()
 
         currentProject = project
-        runtime.apply(project, packed = pack != null)
         isProjectDirty = false
 
         if (pack == null || assetAtlas == null || headerSize <= 0) {
+            runtime.apply(project, packed = pack != null)
             useProjectAssetSources()
             loadDefaultScenes(project, scenes)
-        } else if (!runtime.openPackedScene(project, pack, assetAtlas, headerSize)) {
+        } else if (!runtime.openPacked(project, pack, assetAtlas, headerSize)) {
             return false
         }
 
@@ -307,6 +307,7 @@ class ProjectManager(
             val file = File(path)
             try {
                 serializer.decodeFile<Scene?>(FileKind.SCENE, ConflictMarkers.requireClean(file.name, file.readText()))
+                    ?.also { it.sourceFile = file }
             } catch (e: Exception) {
                 failed += "${file.absolutePath}: ${e.message ?: e.javaClass.simpleName}"
                 null
