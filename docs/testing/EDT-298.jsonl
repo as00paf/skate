@@ -1,0 +1,46 @@
+// EDT-298: a window opened from elsewhere comes to the front and takes the typing. Run: --project <an Empty project with Assets/Scripts/Spin.kts> --seconds 60
+{"op":"wait","seconds":3}
+{"op":"shot","name":"start"}
+{"op":"tab","window":"window.project"}
+{"op":"click","path":"window.project/Assets"}
+{"op":"click","path":"window.project/Scripts"}
+{"op":"click","path":"window.project/Spin.kts","double":true}
+{"op":"wait","path":"window.script_editor/btn.script_editor.save"}
+{"op":"type","text":"// typed at once","enter":false}
+{"op":"wait","frames":10}
+{"op":"shot","name":"first-open"}
+{"op":"tab","window":"window.console"}
+{"op":"wait","frames":10}
+{"op":"expect","path":"window.script_editor/btn.script_editor.save","visible":false}
+{"op":"shot","name":"console-in-front"}
+{"op":"click","path":"window.project/Spin.kts","double":true}
+{"op":"type","text":"// typed again at once","enter":false}
+{"op":"wait","frames":10}
+{"op":"expect","path":"window.script_editor/btn.script_editor.save"}
+{"op":"shot","name":"script-in-front"}
+{"op":"click","path":"menu/menu.tools/menu.tools.shell"}
+{"op":"type","text":"echo typed in the shell","enter":false}
+{"op":"wait","frames":10}
+{"op":"expect","path":"window.shell/shell.run"}
+{"op":"shot","name":"shell-opened"}
+{"op":"tab","window":"window.console"}
+{"op":"wait","frames":10}
+{"op":"click","path":"menu/menu.tools/menu.tools.shell"}
+{"op":"type","text":"echo typed again","enter":false}
+{"op":"wait","frames":10}
+{"op":"shot","name":"shell-in-front"}
+{"op":"click","path":"menu/menu.view/menu.view.windows/window.achievements"}
+{"op":"wait","frames":10}
+{"op":"expect","path":"window.shell/shell.run","visible":false}
+{"op":"shot","name":"achievements-in-front"}
+{"op":"tab","window":"window.hierarchy"}
+{"op":"click","path":"window.hierarchy/Sun"}
+{"op":"tab","window":"window.project"}
+{"op":"wait","frames":10}
+{"op":"tab","window":"window.game_viewport"}
+{"op":"wait","frames":10}
+{"op":"key","keys":"f2"}
+{"op":"type","text":"Sunny"}
+{"op":"wait","frames":10}
+{"op":"expect","path":"window.hierarchy/Sunny"}
+{"op":"shot","name":"renamed"}

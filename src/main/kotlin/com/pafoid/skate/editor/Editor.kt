@@ -141,7 +141,7 @@ class Editor(
     }
 
     init {
-        editorSession.uiHost = EditorWindowHost(engine.stringManager, playModeHandler)
+        editorSession.uiHost = EditorWindowHost(engine.stringManager, playModeHandler) { imGuiLayer.keepFocus(it) }
     }
 
     init {

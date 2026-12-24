@@ -180,6 +180,8 @@ class ImGuiLayer(
         if (windowRegistry.getWindow(name)?.isDialog == false) maximize.model.onWindowShown(name)
     }
 
+    fun keepFocus(block: () -> Unit) = windowManager.keepFocus(block)
+
     override fun hide(name: String) = windowManager.hide(name)
 
     override fun showDefault() = windowRegistry.showDefaultWindows()
@@ -194,7 +196,7 @@ class ImGuiLayer(
 
     override fun helpForFocused() {
         EditorWindow.lastFocused?.let { windowRegistry.getWindow(it) }?.openHelp()
-            ?: windowRegistry.helpWindow.isOpen.set(true)
+            ?: windowRegistry.helpWindow.bringToFront()
     }
 
     override fun resetLayout() {

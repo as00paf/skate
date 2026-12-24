@@ -56,7 +56,7 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
         EditorViews.console = object : ConsoleControls {
             override fun showCodeErrors() {
                 selectCodeTab = true
-                isOpen.set(true)
+                bringToFront()
             }
         }
     }

@@ -59,6 +59,10 @@ class ShellWindow(
         ImGui.end()
     }
 
+    override fun onBroughtToFront() {
+        focusInput = true
+    }
+
     private fun run(command: String) {
         if (session.run(command, workingDir)) {
             history.add(command)
