@@ -129,7 +129,9 @@ class ProjectLifecycle(
         }
     }
 
-    override fun create(project: NewProject) = onMainThread { createWithLoading(project) }
+    override fun create(project: NewProject) = onMainThread {
+        if (projectManager.hasProject()) guarded { createWithLoading(project) } else createWithLoading(project)
+    }
 
     override fun closeProject() = onMainThread {
         if (!projectManager.hasProject()) return@onMainThread

@@ -71,7 +71,7 @@ class ImGuiLayer(
     private val settingsManager = editor.settingsManager
     private val closeGuard = editor.closeGuard
 
-    private val unsavedAssetsModal = UnsavedAssetsModal(engine.stringManager, closeGuard)
+    private val unsavedAssetsModal = UnsavedAssetsModal(engine.stringManager, closeGuard, editor.sceneTabs.closeGuard)
     private val logger = engine.logger
     private val eventSystem = engine.eventSystem
     private val renderer = engine.renderer
