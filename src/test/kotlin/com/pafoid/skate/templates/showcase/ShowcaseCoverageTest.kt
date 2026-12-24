@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.components.AreaEffectComponent
 import com.pafoid.skate.engine.ecs.components.ClothComponent
 import com.pafoid.skate.engine.ecs.components.ComponentRegistry
 import com.pafoid.skate.engine.ecs.components.MotionIntent
@@ -38,6 +39,7 @@ private val EXCLUDED = mapOf(
         "garment at runtime (FeatureShowcaseClothTest)",
     WalletComponent::class to "the currency demo room is GPL-89f (SMP): merchants and chests carrying wallets",
     SkillsComponent::class to "the skills area of the Showcase is GPL-97 slice 97l (SMP), after the Skills window",
+    AreaEffectComponent::class to "the smoke grenade and molotov on the weapons lane leave it where they go off",
     ProjectileComponent::class to "runtime only: the weapon system spawns it with each projectile shot",
     CloudLayerComponent::class to
         "the showcase cloud demo is its own slice (SMP-59), after the flat layer lands",

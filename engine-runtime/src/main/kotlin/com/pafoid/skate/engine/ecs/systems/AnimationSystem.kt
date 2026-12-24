@@ -142,6 +142,12 @@ class AnimationSystem(
         for (e in machine.firedEvents) events.publish(AnimationEvent(owner, e.name, e.state))
     }
 
+    private fun applyHolds(ago: AnimatedGameObject, dt: Float) {
+        applyCarry(ago, dt)
+        val pose = ago.skeleton.pose
+        ago.animator.weaponHold?.apply(pose.skeleton, pose.localTransforms)
+    }
+
     private fun applyCarry(ago: AnimatedGameObject, dt: Float) {
         val animator = ago.animator
         val rider = ago.skeleton.gameObject?.getComponent<MountRiderComponent>()
@@ -212,7 +218,7 @@ class AnimationSystem(
             machine.controller.tilts.takeIf { it.isNotEmpty() }?.let { tilts ->
                 BoneTilts.apply(tilts, machine.parameters, skeleton, pose.localTransforms) { machine.stateWeight(it.states) }
             }
-            if (!editMode) applyCarry(ago, dt)
+            if (!editMode) applyHolds(ago, dt)
             applyIk(ago, sourceFresh = true)
             SkeletonMath.buildSkinMatrices(pose, ago.skeleton.matrixPalette)
             ago.skeleton.markPaletteDirty()
@@ -276,7 +282,7 @@ class AnimationSystem(
             }
         }
 
-        if (sourceFresh && !editMode) applyCarry(ago, dt)
+        if (sourceFresh && !editMode) applyHolds(ago, dt)
         applyIk(ago, sourceFresh)
 
         SkeletonMath.buildSkinMatrices(pose, ago.skeleton.matrixPalette)
