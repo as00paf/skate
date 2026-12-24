@@ -29,6 +29,7 @@ import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.engine.utils.AssetsPacker
 import com.pafoid.skate.engine.utils.AssetsResolver
 import com.pafoid.skate.engine.utils.Atlas
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
@@ -54,7 +55,7 @@ class RockScatterMaterialTest {
     @AfterEach fun tearDown() { RhiContext.device = null }
 
     private fun rock(readText: (String) -> String?): Material =
-        MaterialAsset.fromJson(readText(EngineDefaults.Materials.ROCK)!!).toMaterial { null }
+        MaterialAsset.fromJson(readText(EngineDefaults.Materials.ROCK).orFail()).toMaterial { null }
 
     private fun assertGrey(m: Material) {
         val c = m.baseColor
@@ -69,7 +70,7 @@ class RockScatterMaterialTest {
         assertNotNull(file, "assets/Materials/rock.skmat ships with the engine")
         assertGrey(rock { resolver.resolve(it)?.readText() })
         assertTrue(EngineDefaults.Materials.ROCK in EngineDefaults.CATALOG, "copied into projects in copy mode, GUID derivable")
-        val texture = MaterialAsset.fromJson(file!!.readText()).textures.values.single()
+        val texture = MaterialAsset.fromJson(file.orFail().readText()).textures.values.single()
         assertNotNull(resolver.resolve(texture), "its texture is an engine default too")
         val rules = BiomePresets.defaults().flatMap { it.scatter }
         assertEquals(setOf("rocks", "boulders"), rules.filter { it.model == BiomePresets.ROCK_MODEL }.map { it.id }.toSet())
@@ -83,7 +84,7 @@ class RockScatterMaterialTest {
         val white = part.material // the model's own (default white) material
         val sphere = `3dModel`(mesh = listOf(part))
         val renderer = TerrainScatterRenderer(ModelRenderer(mockk(relaxed = true), { device }, loader), { sphere }, { path ->
-            MaterialAsset.fromJson(resolver.resolve(path)!!.readText()).toMaterial { null } // what RenderResourcesFactory does via AssetPaths
+            MaterialAsset.fromJson(resolver.resolve(path).orFail().readText()).toMaterial { null }
         }) { device }
         val grassland = BiomePresets.defaults()[0]
         val g = TerrainGenerator(TerrainPreset.FLAT.recipe(), emptyList(), TerrainLayout(128f, 1f, 64), 30f, 1L, "t", 0, listOf(grassland), BiomeClimate())

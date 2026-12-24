@@ -117,7 +117,8 @@ class ParticlePass(
     private fun draw(cmd: RhiCommandList, vertexInput: RhiVertexInput, emitter: ParticleEmitter, readsDepth: Boolean) {
         val pool = emitter.runtime.pool
         val count = pool.count
-        val buffer = instanceBuffer(count)
+        val instances = checkNotNull(instanceVbo) { "The particle buffers were not created" }
+        val buffer = instanceBuffer(instances, count)
         buffer.clear()
         for (i in 0 until count) {
             val t = pool.normalizedAge(i)
@@ -128,7 +129,7 @@ class ParticlePass(
             buffer.put(uv)
         }
         buffer.flip()
-        instanceVbo!!.update(0, buffer)
+        instances.update(0, buffer)
 
         val tex = emitter.texturePath.takeIf { it.isNotBlank() }?.let { path ->
             textures[path] ?: texture(path)?.also { textures[path] = it }
@@ -143,7 +144,7 @@ class ParticlePass(
         cmd.draw(4, 0, instances = count)
     }
 
-    private fun instanceBuffer(count: Int): FloatBuffer {
+    private fun instanceBuffer(instances: RhiBuffer, count: Int): FloatBuffer {
         val current = instanceData
         if (current != null && count <= instanceCapacity) return current
         val capacity = maxOf(count, instanceCapacity * 2, 256)
@@ -151,7 +152,7 @@ class ParticlePass(
         val buffer = NativeMemory.allocFloats(capacity * FLOATS_PER_INSTANCE)
         instanceData = buffer
         instanceCapacity = capacity
-        instanceVbo!!.resize(capacity.toLong() * FLOATS_PER_INSTANCE * Float.SIZE_BYTES)
+        instances.resize(capacity.toLong() * FLOATS_PER_INSTANCE * Float.SIZE_BYTES)
         return buffer
     }
 

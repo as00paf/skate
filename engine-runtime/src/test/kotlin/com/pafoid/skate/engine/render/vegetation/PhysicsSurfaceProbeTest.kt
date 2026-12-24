@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.physics3d.PhysicsHit
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector3f
@@ -71,7 +72,7 @@ class PhysicsSurfaceProbeTest {
         val cells = FoliagePlacer.placeAll(spec, FlatSurfaceProbe(2f))
         assertTrue(cells.size > 1)
         val bytes = FoliagePlacementCache.encode(cells, 42L)
-        val back = FoliagePlacementCache.decode(bytes, 42L)!!
+        val back = FoliagePlacementCache.decode(bytes, 42L).orFail()
         assertEquals(cells.size, back.size)
         for ((a, b) in cells.zip(back)) {
             assertEquals(a.cx to a.cz, b.cx to b.cz)

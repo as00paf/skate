@@ -40,9 +40,11 @@ class RenderBatch2D(
 
     fun start() {
         val device = RhiContext.require()
-        vbo = device.createBuffer(BufferDesc(BufferUsage.VERTEX, vertices.size.toLong() * Float.SIZE_BYTES, BufferUpdate.DYNAMIC))
+        val vertexBytes = vertices.size.toLong() * Float.SIZE_BYTES
+        val vertexBuffer = device.createBuffer(BufferDesc(BufferUsage.VERTEX, vertexBytes, BufferUpdate.DYNAMIC))
+        vbo = vertexBuffer
         ebo = device.createBuffer(BufferUsage.INDEX, BufferUpdate.STATIC, generateIndices())
-        input = device.createVertexInput(device.createVertexLayout(VertexLayouts.BATCH_2D), listOf(vbo!!), ebo)
+        input = device.createVertexInput(device.createVertexLayout(VertexLayouts.BATCH_2D), listOf(vertexBuffer), ebo)
     }
 
     fun addSprite(renderable2D: Renderable2D) {

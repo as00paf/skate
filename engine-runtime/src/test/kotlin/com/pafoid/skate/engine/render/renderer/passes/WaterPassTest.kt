@@ -16,6 +16,7 @@ import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.shader.ShaderUploads
 import com.pafoid.skate.engine.render.water.WaterRenderer
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -75,7 +76,7 @@ class WaterPassTest {
 
         pass.execute(scene)
 
-        val copy = pass.sceneCopy!!
+        val copy = pass.sceneCopy.orFail()
         assertEquals(640, copy.width)
         val blit = device.events.indexOfFirst { it.startsWith("blit") }
         val begin = device.events.indexOfFirst { it.startsWith("begin") }
@@ -161,7 +162,7 @@ class WaterPassTest {
         frameBuffer.resize(320, 200)
         pass.execute(scene)
         assertSame(first, pass.sceneCopy)
-        assertEquals(320, pass.sceneCopy!!.width)
+        assertEquals(320, pass.sceneCopy.orFail().width)
     }
 
     @Test

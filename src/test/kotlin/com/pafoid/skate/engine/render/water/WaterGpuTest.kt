@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.render.rhi.vulkan.ParityView
 import com.pafoid.skate.engine.render.rhi.vulkan.look
 import com.pafoid.skate.engine.render.shader.ShaderFeature
 import com.pafoid.skate.testing.GpuTest
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -31,7 +32,7 @@ class WaterGpuTest {
     private fun Engine.view() = look(eye, Vector3f(0f, 0f, 0f))
 
     private fun Engine.addPool() {
-        val scene = sceneManager.currentScene!!
+        val scene = sceneManager.currentScene.orFail()
         val pool = GameObject("Pool").addComponent(Transform().apply { translation.set(0f, 0.4f, 0f) })
             .addComponent(WaterComponent(sizeX = 6f, sizeZ = 4f, depth = 1f, material = WaterMaterials.POOL))
         scene.addChild(pool)

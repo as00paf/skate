@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.render.renderer
 
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -113,7 +114,7 @@ class GridMathTest {
 
     @Test
     fun shader_MirrorsTheMathAndMeasuresLinesWithDerivatives() {
-        val src = javaClass.getResourceAsStream("/shaders/editor_grid.glsl")!!.readBytes().toString(Charsets.UTF_8)
+        val src = javaClass.getResourceAsStream("/shaders/editor_grid.glsl").orFail().readBytes().decodeToString()
         val fragment = src.substringAfter("#type fragment")
         assertTrue(fragment.contains("fwidth(p)"), "line distances are in screen pixels")
         assertTrue(fragment.contains("clamp(widthPx * 0.5 + 0.5 - distancePx, 0.0, 1.0)"), "same coverage as GridMath")

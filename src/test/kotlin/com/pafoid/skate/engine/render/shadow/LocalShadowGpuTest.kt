@@ -4,15 +4,16 @@ import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.SceneSun
 import com.pafoid.skate.engine.ecs.components.PointLightComponent
 import com.pafoid.skate.engine.ecs.components.SpotLightComponent
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.opengl.OpenGlDevice
 import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness
 import com.pafoid.skate.engine.render.rhi.vulkan.ParityView
 import com.pafoid.skate.engine.render.rhi.vulkan.find
 import com.pafoid.skate.engine.render.rhi.vulkan.focus
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.templates.showcase.FeatureShowcase
 import com.pafoid.skate.testing.GpuTest
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -34,9 +35,9 @@ class LocalShadowGpuTest {
 
     private fun only(spot: Boolean, point: Boolean): (Engine) -> Unit = { e ->
         e.focus(FeatureShowcase.focusTarget(FeatureShowcase.AREAS.first { it.key == "shadows" }))
-        SceneSun.of(checkNotNull(e.sceneManager.currentScene))!!.castShadows = false
-        e.find("[Shadows] Spot").getComponent<SpotLightComponent>()!!.enabled = spot
-        e.find("[Shadows] Point").getComponent<PointLightComponent>()!!.enabled = point
+        SceneSun.of(checkNotNull(e.sceneManager.currentScene)).orFail().castShadows = false
+        e.find("[Shadows] Spot").requireComponent<SpotLightComponent>().enabled = spot
+        e.find("[Shadows] Point").requireComponent<PointLightComponent>().enabled = point
     }
 
     private val withShadows: (String) -> Boolean = { it == "GeometryPass" || it == "ShadowPass" }

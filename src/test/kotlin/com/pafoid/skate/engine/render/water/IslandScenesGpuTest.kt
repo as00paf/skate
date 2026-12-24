@@ -10,9 +10,11 @@ import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness
 import com.pafoid.skate.engine.render.rhi.vulkan.ParityView
 import com.pafoid.skate.engine.render.rhi.vulkan.find
 import com.pafoid.skate.engine.render.rhi.vulkan.look
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.templates.BigIslandTemplate
 import com.pafoid.skate.templates.showcase.FeatureShowcase
 import com.pafoid.skate.testing.GpuTest
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -33,7 +35,7 @@ class IslandScenesGpuTest {
 
     private fun Engine.settle(eye: Vector3f, at: Vector3f) {
         look(eye, at)
-        val scene = sceneManager.currentScene!!
+        val scene = sceneManager.currentScene.orFail()
         val terrains = scene.children.mapNotNull { it.getComponent<TerrainComponent>() }
         var last = emptySet<Long>()
         var stable = 0
@@ -57,9 +59,9 @@ class IslandScenesGpuTest {
 
     private fun bigIsland(name: String, eye: Vector3f, clearance: Float, at: Vector3f, passes: (String) -> Boolean = all) =
         ParityView(name, BigIslandTemplate.SCENE_NAME, passes) { engine ->
-            val terrain = engine.find(BigIslandTemplate.TERRAIN).getComponent<TerrainComponent>()!!
+            val terrain = engine.find(BigIslandTemplate.TERRAIN).requireComponent<TerrainComponent>()
             repeat(2) { engine.update(1f / 60f) }
-            val ground = terrain.runtime.awaitOverview()!!.heightAt(eye.x, eye.z)
+            val ground = terrain.runtime.awaitOverview().orFail().heightAt(eye.x, eye.z)
             engine.settle(Vector3f(eye.x, maxOf(ground, 0f) + clearance, eye.z), at)
         }
 

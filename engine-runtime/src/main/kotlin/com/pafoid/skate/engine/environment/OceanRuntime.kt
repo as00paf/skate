@@ -57,9 +57,10 @@ class OceanRuntime {
         seaLevel = ocean.seaLevel
         waves.configure(ocean.waves, ocean.windDrivenWaves, environment?.windSpeed ?: 0f, environment?.windDirection ?: 0f)
         val component = terrain?.getComponent<TerrainComponent>()?.takeIf { ocean.shoreMask == ShoreMask.AUTO }
-        val runtime = component?.runtime?.takeIf { it.layout != null }
+        val runtime = component?.runtime
+        val layout = runtime?.layout
         val position = terrain?.getComponent<Transform>()?.worldMatrix
-        if (runtime == null || position == null) {
+        if (runtime == null || layout == null || position == null) {
             if (!hasKey) return
             hasKey = false; keyTerrain = null; keyOverview = null
             build?.cancel(false); build = null
@@ -75,7 +76,6 @@ class OceanRuntime {
         hasKey = true; keyTerrain = runtime; keyOverview = overview; keyOverviewVersion = runtime.overviewVersion
         keyTerrainVersion = runtime.version; keyX = x; keyY = y; keyZ = z; keySeaLevel = ocean.seaLevel
         build?.cancel(false)
-        val layout = runtime.layout!!
         val heights = runtime.heightField
         val seaLevel = ocean.seaLevel
         val ticket = ++generation

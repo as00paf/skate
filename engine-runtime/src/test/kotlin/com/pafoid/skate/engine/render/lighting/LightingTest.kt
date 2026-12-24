@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.render.lighting
 
 import com.pafoid.skate.engine.ecs.components.MAX_BONES
+import com.pafoid.skate.testing.orFail
 import org.joml.Matrix4f
 import org.joml.Vector3f
 import java.nio.FloatBuffer
@@ -69,7 +70,7 @@ class LightingTest {
 
     @Test
     fun LightingShader_LimitsMatchKotlinConstants() {
-        val src = javaClass.getResource("/shaders/lighting.glsl")!!.readText() // REN-28 task 1: lights live in the include
+        val src = javaClass.getResource("/shaders/lighting.glsl").orFail().readText()
         assertTrue("#define MAX_LIGHTS ${LightPacking.MAX_LIGHTS}\n" in src.replace("\r", ""))
         assertTrue("#define MAX_LIGHTS_PER_OBJECT ${LightCulling.MAX_LIGHTS_PER_OBJECT}\n" in src.replace("\r", ""))
     }
@@ -77,7 +78,7 @@ class LightingTest {
     @Test
     fun SkinnedShaders_DeclareSkeletonComponentsJointCount() {
         for (name in listOf("shader_3d_default.glsl", "shader_3d_picking.glsl", "shadow.glsl", "selection_mask.glsl")) {
-            val src = javaClass.getResource("/shaders/$name")!!.readText()
+            val src = javaClass.getResource("/shaders/$name").orFail().readText()
             assertTrue("#define MAX_BONES $MAX_BONES " in src, name) // GlslToGles finds it by name on GL ES 3.0
         }
     }

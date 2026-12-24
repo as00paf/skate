@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.render.rhi
 
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -71,8 +72,8 @@ class RhiTypesTest {
     @Test
     fun RenderTargetDesc_LayeredTargetsUseArrayAttachments() {
         val shadow = RenderTargetDesc(512, 512, colors = emptyList(), layers = 1, layered = true)
-        assertEquals(TextureType.TEXTURE_2D_ARRAY, shadow.depthTexture()!!.type)
-        assertEquals(1, shadow.depthTexture()!!.layers)
+        assertEquals(TextureType.TEXTURE_2D_ARRAY, shadow.depthTexture().orFail().type)
+        assertEquals(1, shadow.depthTexture().orFail().layers)
         val scene = RenderTargetDesc(64, 32, colorSampler = SamplerDesc(wrap = Wrap.CLAMP_TO_EDGE))
         assertEquals(TextureType.TEXTURE_2D, scene.colorTexture(0).type)
         assertEquals(Wrap.CLAMP_TO_EDGE, scene.colorTexture(0).sampler.wrap)

@@ -3,12 +3,12 @@ package com.pafoid.skate.engine.render.terrain
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.rhi.opengl.OpenGlDevice
 import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness
 import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness.Companion.SHOWCASE
 import com.pafoid.skate.engine.render.rhi.vulkan.ParityView
 import com.pafoid.skate.engine.render.rhi.vulkan.look
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.terrain.surface.SurfaceQueries
 import com.pafoid.skate.engine.terrain.surface.TrailStampKind
 import com.pafoid.skate.templates.showcase.FeatureShowcase
@@ -35,8 +35,8 @@ class TrailPatchGpuTest {
 
     private fun Engine.closeUp() {
         val go = hills()
-        val t = go.getComponent<TerrainComponent>()!!
-        val p = go.getComponent<Transform>()!!.worldMatrix.getTranslation(Vector3f())
+        val t = go.requireComponent<TerrainComponent>()
+        val p = go.requireComponent<Transform>().worldMatrix.getTranslation(Vector3f())
         var frames = 0
         while (t.runtime.heightField == null && frames++ < 600) update(1f / 60f)
         val ground = checkNotNull(t.runtime.heightField) { "the Hills never built" }.heightAt(0f, -6f) + p.y
@@ -45,7 +45,7 @@ class TrailPatchGpuTest {
 
     private val views = listOf(
         ParityView("snow", SHOWCASE, all) { e ->
-            val hills = e.hills().getComponent<TerrainComponent>()!!
+            val hills = e.hills().requireComponent<TerrainComponent>()
             var frames = 0
             while (hills.runtime.heightField == null && frames++ < 600) e.update(1f / 60f)
             hills.layers.replaceAll { it.copy(surface = "snow") }
@@ -55,8 +55,8 @@ class TrailPatchGpuTest {
         },
         ParityView("shading", SHOWCASE, all) { e ->
             val go = e.hills()
-            val hills = go.getComponent<TerrainComponent>()!!
-            val p = go.getComponent<Transform>()!!.worldMatrix.getTranslation(Vector3f())
+            val hills = go.requireComponent<TerrainComponent>()
+            val p = go.requireComponent<Transform>().worldMatrix.getTranslation(Vector3f())
             val queries = SurfaceQueries().apply { addTerrain(hills.runtime, hills.effectiveLayers(), p.x, p.y, p.z) }
             for (dx in listOf(-0.25f, 0.25f)) queries.stamp(p.x + dx, p.z - 8f, p.x + dx, p.z + 8f, 0.1f, 1f, TrailStampKind.WHEEL)
             var z = -6f

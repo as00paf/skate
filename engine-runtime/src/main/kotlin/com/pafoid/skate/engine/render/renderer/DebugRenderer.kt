@@ -241,7 +241,7 @@ class DebugRenderer(
             lineVertexData = NativeMemory.allocFloats(capacity * 2 * FLOATS_PER_VERTEX)
             vbo?.resize(lineBytes(capacity))
         }
-        return lineVertexData!!
+        return checkNotNull(lineVertexData) { "DebugRenderer drew lines before start()" }
     }
 
     private fun ensureTriangles(count: Int): FloatBuffer {
@@ -253,7 +253,7 @@ class DebugRenderer(
             triangleVertexData = NativeMemory.allocFloats(capacity * 3 * FLOATS_PER_VERTEX)
             triangleVbo?.resize(triangleBytes(capacity))
         }
-        return triangleVertexData!!
+        return checkNotNull(triangleVertexData) { "DebugRenderer drew triangles before start()" }
     }
 
     private fun roomForLine(): Boolean {

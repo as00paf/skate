@@ -84,7 +84,7 @@ class ShaderLibrary<P : Any>(
     fun unload(reference: String): Boolean {
         val id = ShaderSourceResolver.canonical(reference)
         val keys = entries.keys.filter { it.path == id }
-        keys.forEach { destroy(entries.remove(it)!!.program) }
+        keys.forEach { key -> entries.remove(key)?.let { destroy(it.program) } }
         if (keys.isNotEmpty()) dependencyVersion++
         return keys.isNotEmpty()
     }

@@ -19,6 +19,7 @@ import com.pafoid.skate.engine.terrain.StampMode
 import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.engine.terrain.TerrainStamp
 import com.pafoid.skate.testing.GpuTest
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -38,7 +39,7 @@ class OceanGpuTest {
     private var draws = -1
 
     private fun Engine.addIsland() {
-        val scene = sceneManager.currentScene!!
+        val scene = sceneManager.currentScene.orFail()
         val terrain = TerrainComponent(
             sizeMetres = 128f, chunkQuads = 32, heightScaleMetres = 30f, recipe = TerrainPreset.ISLAND.recipe(),
             streaming = TerrainStreaming.OFF,
@@ -49,7 +50,7 @@ class OceanGpuTest {
     }
 
     private fun Engine.addOcean() {
-        val scene = sceneManager.currentScene!!
+        val scene = sceneManager.currentScene.orFail()
         val ocean = OceanComponent(seaLevel = 0f)
         scene.addChild(GameObject("Ocean").addComponent(ocean))
         for (features in listOf(setOf(ShaderFeature.OCEAN), setOf(ShaderFeature.OCEAN, ShaderFeature.PICKING))) {

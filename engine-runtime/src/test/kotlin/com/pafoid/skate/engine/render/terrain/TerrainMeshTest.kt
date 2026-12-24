@@ -19,6 +19,7 @@ import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.terrain.TerrainChunkData
 import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -157,7 +158,7 @@ class TerrainMeshTest {
         pass.execute(scene)
         assertTrue(device.events.none { it.startsWith("update") }, "unchanged chunks are not uploaded again")
 
-        terrain.runtime.chunk(1, 1)!!.setHeight(3, 3, 50f)
+        terrain.runtime.chunk(1, 1).orFail().setHeight(3, 3, 50f)
         device.events.clear()
         pass.execute(scene)
         assertEquals(1, device.events.count { it.startsWith("update") }, "only the edited chunk")

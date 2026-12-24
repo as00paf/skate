@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.render.rhi.PixelFormat
 import com.pafoid.skate.engine.render.rhi.TextureType
 import com.pafoid.skate.engine.render.rhi.Wrap
 import com.pafoid.skate.engine.utils.EntityIdEncoder
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -95,13 +96,13 @@ class RenderTargetsTest {
         assertTrue(first.desc.layered)
         assertTrue(first.desc.colors.isEmpty())
         assertEquals(CompareFunc.LESS_EQUAL, first.desc.depthSampler.compare)
-        assertEquals(TextureType.TEXTURE_2D_ARRAY, first.depthTexture()!!.desc.type)
+        assertEquals(TextureType.TEXTURE_2D_ARRAY, first.depthTexture().orFail().desc.type)
 
         assertFalse(map.ensure(8192, 400))
         assertTrue(map.ensure(1024, 1))
         assertTrue(first.closed)
         val second = device.targets.last()
-        assertEquals(TextureType.TEXTURE_2D_ARRAY, second.depthTexture()!!.desc.type)
-        assertEquals(second.depthTexture()!!.nativeHandle.toInt(), map.getDepthTextureId())
+        assertEquals(TextureType.TEXTURE_2D_ARRAY, second.depthTexture().orFail().desc.type)
+        assertEquals(second.depthTexture().orFail().nativeHandle.toInt(), map.getDepthTextureId())
     }
 }

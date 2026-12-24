@@ -14,6 +14,7 @@ import com.pafoid.skate.engine.render.rhi.vulkan.ParityView
 import com.pafoid.skate.engine.render.rhi.vulkan.look
 import com.pafoid.skate.engine.render.shader.ShaderFeature
 import com.pafoid.skate.testing.GpuTest
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -33,7 +34,7 @@ class TerrainGpuTest {
     }
 
     private fun Engine.addTerrain() {
-        val scene = sceneManager.currentScene!!
+        val scene = sceneManager.currentScene.orFail()
         scene.addChild(GameObject("Island").addComponent(Transform().apply { translation.set(0f, -0.5f, -60f) })
             .addComponent(showcaseIslandTerrain()))
         for (feature in listOf(ShaderFeature.PICKING, ShaderFeature.DEPTH_ONLY)) {

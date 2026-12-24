@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.render.shader
 
 import com.pafoid.skate.engine.render.rhi.ShaderStage
 import com.pafoid.skate.engine.render.rhi.gles.GlslToGles
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DynamicTest
@@ -19,7 +20,7 @@ import java.io.File
  */
 class UniformBudgetTest {
 
-    private fun src(name: String) = javaClass.getResourceAsStream("/shaders/$name")!!.readBytes().toString(Charsets.UTF_8).replace("\r", "")
+    private fun src(name: String) = javaClass.getResourceAsStream("/shaders/$name").orFail().readBytes().toString(Charsets.UTF_8).replace("\r", "")
 
     private fun stage(name: String, type: String, defines: Set<String>): String {
         val raw = src(name)
@@ -30,7 +31,7 @@ class UniformBudgetTest {
     }
 
     /** Every engine shader with stages, from the repo's assets (the classpath copy has no listing). */
-    private val shaders: List<String> = File("assets/Shaders").listFiles { f -> f.name.endsWith(".glsl") }!!
+    private val shaders: List<String> = File("assets/Shaders").listFiles { f -> f.name.endsWith(".glsl") }.orFail()
         .filter { it.readText().contains("#type vertex") }.map { it.name }.sorted()
 
     /** Every combination of the `#ifdef` names the shader itself tests. */

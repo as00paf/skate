@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 import com.pafoid.skate.engine.terrain.surface.TrailStampKind
 import com.pafoid.skate.engine.terrain.surface.TrailStore
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -16,7 +17,7 @@ class TrailPatchMeshTest {
     private val terrain = TerrainComponent(sizeMetres = 128f, sampleSpacing = 1f, chunkQuads = 16, recipe = TerrainPreset.ROLLING_HILLS.recipe()).apply {
         runtime.ensureBuilt(key(9L), parallel = false)
     }
-    private val layout = terrain.runtime.layout!!
+    private val layout = terrain.runtime.layout.orFail()
 
     private fun build(x: Float, z: Float) = TrailPatchMesh().apply {
         val o = TrailPatchMesh.origin(x, z)
@@ -25,7 +26,7 @@ class TrailPatchMeshTest {
 
     /** World (terrain-local) x, y, z of vertex [v] of piece chunk ([cx], [cz]). */
     private fun TrailPatchMesh.position(v: Int, cx: Int, cz: Int): FloatArray {
-        val c = terrain.runtime.chunk(cx, cz)!!
+        val c = terrain.runtime.chunk(cx, cz).orFail()
         return floatArrayOf(c.cornerX + grid[v * 3] * c.spacing, stream[v * 4], c.cornerZ + grid[v * 3 + 1] * c.spacing)
     }
 
@@ -50,7 +51,7 @@ class TrailPatchMeshTest {
         val m = build(0f, 0f)
         val seen = HashMap<Pair<Float, Float>, Float>()
         for (p in m.pieces) {
-            val chunk = terrain.runtime.chunk(p.cx, p.cz)!!
+            val chunk = terrain.runtime.chunk(p.cx, p.cz).orFail()
             for (i in p.firstIndex until p.firstIndex + p.indexCount) {
                 val v = m.indices[i]
                 val (x, y, z) = m.position(v, p.cx, p.cz).let { Triple(it[0], it[1], it[2]) }
@@ -58,7 +59,8 @@ class TrailPatchMeshTest {
                 if (abs(gi - Math.round(gi)) < 1e-4f && abs(gj - Math.round(gj)) < 1e-4f) {
                     assertEquals(chunk.height(Math.round(gi), Math.round(gj)), y, 1e-4f, "on a sample: its height")
                 }
-                assertEquals(terrain.runtime.heightField!!.heightAt(x, z), y, 2e-3f, "on the terrain at ($x, $z)")
+                val ground = terrain.runtime.heightField.orFail().heightAt(x, z)
+                assertEquals(ground, y, 2e-3f, "on the terrain at ($x, $z)")
                 val key = x to z
                 seen[key]?.let { assertEquals(it, y, 1e-5f, "shared border vertex ($x, $z)") }
                 seen[key] = y

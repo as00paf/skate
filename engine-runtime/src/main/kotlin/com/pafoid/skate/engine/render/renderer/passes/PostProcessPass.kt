@@ -87,8 +87,8 @@ open class PostProcessPass(
             cmd.endPass()
         }
 
-        val result = targetOf(PostChain.resultTarget(effects.size))
-        cmd.blit(result.target!!, frameBuffer.target)
+        val result = targetOf(PostChain.resultTarget(effects.size)).target
+        cmd.blit(checkNotNull(result) { "The post targets were not sized" }, frameBuffer.target)
     }
 
     private fun targetOf(target: PostChain.Target): ColorTarget = when (target) {

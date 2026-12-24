@@ -13,7 +13,6 @@ import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.ShadowMap
 import com.pafoid.skate.engine.render.VAOLoader
 import com.pafoid.skate.engine.render.renderer.ShadowRenderer
@@ -23,6 +22,7 @@ import com.pafoid.skate.engine.render.shadow.ShadowBudget
 import com.pafoid.skate.engine.render.shadow.ShadowFrame
 import com.pafoid.skate.engine.render.shadow.ShadowQualityLevel
 import com.pafoid.skate.engine.render.shadow.ShadowSettings
+import com.pafoid.skate.engine.requireComponent
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector3f
@@ -67,7 +67,7 @@ class ShadowPassLocalBudgetTest {
     }
 
     private fun updateTransforms() {
-        for (go in scene.children) transforms.updateTransform(go.getComponent<Transform>()!!)
+        for (go in scene.children) transforms.updateTransform(go.requireComponent<Transform>())
     }
 
     private fun ShadowPass.frame(): Triple<Int, Int, Int> {

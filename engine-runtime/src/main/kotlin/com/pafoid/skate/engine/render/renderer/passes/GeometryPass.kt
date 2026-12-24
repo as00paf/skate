@@ -79,7 +79,7 @@ class GeometryPass(
         val environmentComponent = scene.getComponent<EnvironmentComponent>()?.takeIf { it.enabled }
         val renderSky = environmentComponent?.renderSky == true
         val skyColor = environmentComponent?.skyColor.takeIf { renderSky } ?: DEFAULT_SKY_COLOR
-        clear.color!!.let { it[0] = skyColor.x; it[1] = skyColor.y; it[2] = skyColor.z }
+        clearColor[0] = skyColor.x; clearColor[1] = skyColor.y; clearColor[2] = skyColor.z
 
         val camera = cameraManager.camera
         cameraManager.transform.worldMatrix.getTranslation(cameraPosition)
@@ -114,7 +114,8 @@ class GeometryPass(
     }
 
     /** The colour is the frame's sky colour. */
-    private val clear = ClearValues(floatArrayOf(0f, 0f, 0f, 1f), 1f)
+    private val clearColor = floatArrayOf(0f, 0f, 0f, 1f)
+    private val clear = ClearValues(clearColor, 1f)
     private val presentedViewport = PresentedViewport()
 
     fun destroy() {

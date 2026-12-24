@@ -13,6 +13,8 @@ import com.pafoid.skate.engine.render.rhi.FakeRhiDevice
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.terrain.TerrainChunkBuilder
 import com.pafoid.skate.engine.terrain.TerrainPreset
+import com.pafoid.skate.engine.terrain.streaming.FarTile
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.joml.Matrix4f
 import org.joml.Vector3f
@@ -42,7 +44,7 @@ class TerrainStreamingRenderTest {
     @Test
     fun StreamedChunks_UploadWithinTheByteBudget_OverSeveralFrames() {
         val (scene, t) = streamedScene()
-        val g = t.runtime.generator!!
+        val g = t.runtime.generator.orFail()
         for (cx in 0 until 4) t.runtime.putChunk(TerrainChunkBuilder.build(g, cx, 0))
         val renderer = TerrainRenderer(device = { device })
         renderer.setUploadBudget(timeNs = Long.MAX_VALUE, bytes = 1) // one chunk per frame
@@ -71,7 +73,7 @@ class TerrainStreamingRenderTest {
         renderer.drawFarField(mockk<Shader>(relaxed = true), d, Vector3f(), 4000f, colour = true)
         val withoutDetail = device.events.count { it.startsWith("drawIndexed") }
         assertTrue(withoutDetail > 0)
-        val g = t.runtime.generator!!
+        val g = t.runtime.generator.orFail()
         for (cz in 0 until 16) for (cx in 0 until 16) t.runtime.putChunk(TerrainChunkBuilder.build(g, cx, cz))
         renderer.setUploadBudget(Long.MAX_VALUE, Long.MAX_VALUE)
         renderer.sync(d); renderer.drainUploads(); renderer.sync(d)
@@ -99,8 +101,8 @@ class TerrainStreamingRenderTest {
     @Test
     fun TileData_SamplesTheOverview() {
         val (_, t) = streamedScene()
-        val o = t.runtime.overview!!
-        val tile = FarFieldRenderer.tileData(com.pafoid.skate.engine.terrain.streaming.FarTile(2, 1, 0), t.runtime.layout!!, o)
+        val o = t.runtime.overview.orFail()
+        val tile = FarFieldRenderer.tileData(FarTile(2, 1, 0), t.runtime.layout.orFail(), o)
         assertEquals(FarFieldRenderer.TILE_QUADS, tile.chunkQuads)
         assertEquals(4f, tile.spacing) // 4 chunks of 32 m over 32 quads
         assertEquals(o.heightAt(tile.cornerX + 8f, tile.cornerZ), tile.height(2, 0), 1e-5f)

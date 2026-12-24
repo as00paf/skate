@@ -3,17 +3,18 @@ package com.pafoid.skate.engine.render.terrain
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.rhi.opengl.OpenGlDevice
 import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness
 import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness.Companion.SHOWCASE
 import com.pafoid.skate.engine.render.rhi.vulkan.ParityView
 import com.pafoid.skate.engine.render.rhi.vulkan.focus
 import com.pafoid.skate.engine.render.rhi.vulkan.look
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.terrain.surface.SurfaceQueries
 import com.pafoid.skate.engine.terrain.surface.TrailStampKind
 import com.pafoid.skate.templates.showcase.FeatureShowcase
 import com.pafoid.skate.testing.GpuTest
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -31,16 +32,16 @@ class TrailFieldGpuTest {
 
     private val views = listOf(
         ParityView("before", SHOWCASE, all) { e ->
-            val hills = e.hills().getComponent<TerrainComponent>()!!
+            val hills = e.hills().requireComponent<TerrainComponent>()
             hills.layers.replaceAll { it.copy(surface = "sand") }
             e.area()
         },
         ParityView("trails", SHOWCASE, all) { e ->
             val go = e.hills()
-            val hills = go.getComponent<TerrainComponent>()!!
-            val p = go.getComponent<Transform>()!!.worldMatrix.getTranslation(Vector3f())
+            val hills = go.requireComponent<TerrainComponent>()
+            val p = go.requireComponent<Transform>().worldMatrix.getTranslation(Vector3f())
             val queries = SurfaceQueries().apply { addTerrain(hills.runtime, hills.effectiveLayers(), p.x, p.y, p.z) }
-            val half = minOf(hills.runtime.layout!!.half, 14f)
+            val half = minOf(hills.runtime.layout.orFail().half, 14f)
             var x = -half
             while (x <= half) {
                 queries.stamp(p.x + x, p.z - half, p.x + x, p.z + half, 0.15f, 1f, TrailStampKind.FOOT)

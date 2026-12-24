@@ -4,7 +4,6 @@ import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.components.DEFAULT_SKY_LIGHT_INTENSITY
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.rhi.opengl.OpenGlDevice
 import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness
 import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness.Companion.SHOWCASE
@@ -13,6 +12,7 @@ import com.pafoid.skate.engine.render.rhi.vulkan.ParityView
 import com.pafoid.skate.engine.render.rhi.vulkan.environment
 import com.pafoid.skate.engine.render.rhi.vulkan.find
 import com.pafoid.skate.engine.render.rhi.vulkan.focus
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.templates.showcase.FeatureShowcase
 import com.pafoid.skate.testing.GpuTest
 import org.joml.Vector4f
@@ -42,7 +42,7 @@ class EnvironmentReflectionGpuTest {
             .translate(-target.position.x, -target.position.y, -target.position.z)
         val projection = org.joml.Matrix4f().perspective(Math.toRadians(camera.fov.toDouble()).toFloat() * camera.zoom,
             WIDTH.toFloat() / HEIGHT, camera.nearPlane, camera.farPlane)
-        val centre = find("[Materials] Mirror").getComponent<Transform>()!!.translation
+        val centre = find("[Materials] Mirror").requireComponent<Transform>().translation
         val clip = Vector4f(centre, 1f).mul(view).mul(projection)
         mirrorPixel = intArrayOf(((clip.x / clip.w * 0.5f + 0.5f) * WIDTH).toInt(), ((clip.y / clip.w * 0.5f + 0.5f) * HEIGHT).toInt())
     }

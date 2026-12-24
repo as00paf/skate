@@ -22,7 +22,9 @@ import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness.Companion.
 import com.pafoid.skate.engine.render.rhi.vulkan.ParityView
 import com.pafoid.skate.engine.render.rhi.vulkan.animate
 import com.pafoid.skate.engine.render.rhi.vulkan.look
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.testing.GpuTest
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector2f
 import org.joml.Vector3f
 import org.joml.Vector4f
@@ -48,14 +50,14 @@ class SkinnedClothesGpuTest {
 
     private fun Engine.frameSkater(): GameObject {
         val skater = skater()
-        val p = skater.getComponent<Transform>()!!.worldMatrix.getTranslation(Vector3f())
+        val p = skater.requireComponent<Transform>().worldMatrix.getTranslation(Vector3f())
         look(Vector3f(p).add(1.6f, 1.4f, 2.2f), Vector3f(p).add(0f, 1f, 0f))
         return skater
     }
 
     private fun Engine.hideSkater(skater: GameObject) {
-        val rc = skater.getComponent<RenderComponent>()!!
-        val names = rc.model!!.mesh.map { it.name }
+        val rc = skater.requireComponent<RenderComponent>()
+        val names = rc.model.orFail().mesh.map { it.name }
         check(names.all { it.isNotEmpty() }) { "the skater's parts have no names: $names" }
         rc.hiddenParts += names
     }
@@ -77,7 +79,7 @@ class SkinnedClothesGpuTest {
         val green = texture(8) { _, _ -> 0x00E000FF }
         val composite = TextureComposite()
         composite.set(white, if (layers) listOf(CompositeLayer(green, Vector2f(0f, 0f), Vector2f(1f, 0.5f))) else emptyList())
-        skater.getComponent<RenderComponent>()!!.material = Material(baseColorTexture = composite.texture)
+        skater.requireComponent<RenderComponent>().material = Material(baseColorTexture = composite.texture)
     }
 
     private var original: Material? = null
@@ -85,7 +87,7 @@ class SkinnedClothesGpuTest {
 
     private fun Engine.reset(): GameObject {
         val skater = frameSkater()
-        val rc = skater.getComponent<RenderComponent>()!!
+        val rc = skater.requireComponent<RenderComponent>()
         rc.hiddenParts.clear()
         rc.material = original
         for (go in added) go.parent?.removeChild(go)
@@ -94,27 +96,32 @@ class SkinnedClothesGpuTest {
     }
 
     private val views = listOf(
-        ParityView("warmup", MAIN, geometry) { e -> original = e.skater().getComponent<RenderComponent>()!!.material; e.frameSkater(); e.animate() },
+        ParityView("warmup", MAIN, geometry) { e ->
+            original = e.skater().requireComponent<RenderComponent>().material
+            e.frameSkater()
+            e.animate()
+        },
         ParityView("skater", MAIN, geometry) { e -> e.reset() },
         ParityView("hidden", MAIN, geometry) { e -> e.hideSkater(e.reset()) },
         ParityView("jacket", MAIN, geometry) { e ->
             val skater = e.reset()
             e.hideSkater(skater)
-            val jacket = GameObject("Equip:TORSO").addComponent(Transform()).addComponent(RenderComponent(skater.getComponent<RenderComponent>()!!.model, red()))
+            val model = skater.requireComponent<RenderComponent>().model
+            val jacket = GameObject("Equip:TORSO").addComponent(Transform()).addComponent(RenderComponent(model, red()))
             skater.addChild(jacket)
             added += jacket
-            TransformSystem().updateTransform(jacket.getComponent<Transform>()!!)
+            TransformSystem().updateTransform(jacket.requireComponent<Transform>())
         },
         ParityView("bind", MAIN, geometry) { e ->
             val skater = e.reset()
             e.hideSkater(skater)
-            val t = skater.getComponent<Transform>()!!
+            val t = skater.requireComponent<Transform>()
             val mannequin = GameObject("Mannequin")
                 .addComponent(Transform(Vector3f(t.translation), Vector3f(t.scale), Vector3f(t.rotation)))
-                .addComponent(RenderComponent(skater.getComponent<RenderComponent>()!!.model, red()))
+                .addComponent(RenderComponent(skater.requireComponent<RenderComponent>().model, red()))
             (skater.parent ?: checkNotNull(e.sceneManager.currentScene)).addChild(mannequin)
             added += mannequin
-            TransformSystem().updateTransform(mannequin.getComponent<Transform>()!!)
+            TransformSystem().updateTransform(mannequin.requireComponent<Transform>())
         },
         ParityView("white", MAIN, geometry) { e -> e.tattooed(layers = false) },
         ParityView("tattoo", MAIN, geometry) { e -> e.tattooed(layers = true) },

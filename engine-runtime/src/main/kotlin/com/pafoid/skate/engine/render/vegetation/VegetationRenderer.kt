@@ -182,12 +182,14 @@ class VegetationRenderer(
         }
         FoliageKind.MESH -> {
             val lods = type.effectiveLods()
-            val models = lods.map { runCatching { loadModel(it.model) }.getOrNull() }
-            if (models.isEmpty() || models.any { it == null }) null else {
+            val models = lods.mapNotNull { runCatching { loadModel(it.model) }.getOrNull() }
+            if (models.isEmpty() || models.size < lods.size) {
+                null
+            } else {
                 val override = type.material.takeIf { it.isNotBlank() }?.let { runCatching { loadMaterial(it) }.getOrNull() }
-                val parts = models.map { m -> m!!.mesh.map { it to (override ?: it.material) } }
+                val parts = models.map { m -> m.mesh.map { it to (override ?: it.material) } }
                 var minY = Float.MAX_VALUE; var maxY = -Float.MAX_VALUE; var r2 = 0f
-                for (part in models[0]!!.mesh) {
+                for (part in models[0].mesh) {
                     val v = part.vertices
                     for (i in 0 until v.size / 3) {
                         val x = v[i * 3]; val y = v[i * 3 + 1]; val z = v[i * 3 + 2]
@@ -196,7 +198,7 @@ class VegetationRenderer(
                     }
                 }
                 if (minY > maxY) { minY = 0f; maxY = 1f }
-                val impostor = impostorOf(type, models.last()!!)
+                val impostor = impostorOf(type, models.last())
                 val allParts = if (impostor != null) parts + listOf(listOf(impostor.second)) else parts
                 val minScreen = FloatArray(allParts.size) { lods.getOrNull(it)?.minScreenSize ?: 0f }
                 Prepared(type, allParts, minScreen, sqrt(r2).coerceAtLeast(0.1f), minY, maxY - minY, impostor?.first)
@@ -323,8 +325,8 @@ class VegetationRenderer(
                 for (c in state.cells) {
                     val layer = c.cell.layers[i]
                     val lod = c.lod[i] ?: continue
-                    val previous = c.previous[i]!!
-                    val fade = c.fade[i]!!
+                    val previous = c.previous[i] ?: continue
+                    val fade = c.fade[i] ?: continue
                     for (k in 0 until layer.count) {
                         val dx = layer.x(k) - camera.x; val dy = layer.y(k) - camera.y; val dz = layer.z(k) - camera.z
                         val distance = sqrt(dx * dx + dy * dy + dz * dz)
