@@ -3,9 +3,7 @@ package com.pafoid.skate.engine.render.renderer.passes
 import com.pafoid.skate.engine.assets.data.Shader
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
-import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.getComponent
-import com.pafoid.skate.engine.render.FrameBuffer
 import com.pafoid.skate.engine.render.clouds.CloudLayerComponent
 import com.pafoid.skate.engine.render.clouds.CloudMarchSettings
 import com.pafoid.skate.engine.render.clouds.CloudQuad
@@ -13,6 +11,7 @@ import com.pafoid.skate.engine.render.clouds.CloudTextures
 import com.pafoid.skate.engine.render.clouds.CloudTier
 import com.pafoid.skate.engine.render.clouds.CloudTiers
 import com.pafoid.skate.engine.render.clouds.CloudUniforms
+import com.pafoid.skate.engine.render.clouds.CloudView
 import com.pafoid.skate.engine.render.clouds.CloudVolumeTextures
 import com.pafoid.skate.engine.render.clouds.weatherOf
 import com.pafoid.skate.engine.render.graph.RenderResourceIds
@@ -24,6 +23,7 @@ import com.pafoid.skate.engine.render.rhi.RenderTargetDesc
 import com.pafoid.skate.engine.render.rhi.RhiCommandList
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.RhiDevice
+import com.pafoid.skate.engine.render.rhi.RhiPipeline
 import com.pafoid.skate.engine.render.rhi.RhiRenderTarget
 import com.pafoid.skate.engine.render.rhi.RhiTexture
 import com.pafoid.skate.engine.render.rhi.SamplerDesc
@@ -35,15 +35,13 @@ import org.joml.Vector2f
 
 /**
  * Marches the scene's volumetric clouds into its own low-resolution target, which [CloudCompositePass] draws over the
- * scene. Rays stop at the scene depth; without [useFbo] that depth cannot be read, and the composite's depth test
+ * scene. Rays stop at the scene depth; without a frame buffer that depth cannot be read, and the composite's depth test
  * keeps the clouds to the sky. Does nothing on the flat tier or without 3D textures.
  */
 class CloudMarchPass(
     private val shader: () -> Shader?,
-    private val frameBuffer: FrameBuffer,
-    private val cameraManager: CameraManager,
+    private val view: CloudView,
     private val textures: CloudTextures,
-    private val useFbo: Boolean = true,
     private val volume: CloudVolumeTextures = CloudVolumeTextures(),
     private val device: () -> RhiDevice = RhiContext::require,
 ) : BaseRenderPass() {
@@ -66,24 +64,27 @@ class CloudMarchPass(
     var target: RhiRenderTarget? = null
         private set
 
+    private val frameBuffer = view.frameBuffer
     private var marched = false
     private var noDepth: RhiRenderTarget? = null
     private val quad = CloudQuad(device)
     private val pipelines = PipelineCache(PipelineStates.FULLSCREEN, device)
-    private val uniforms = CloudUniforms(cameraManager)
+    private val uniforms = CloudUniforms(view.cameraManager)
     private val texel = Vector2f()
 
     private class Maps(val weather: RhiTexture, val shape: RhiTexture, val detail: RhiTexture)
 
     override fun execute(scene: Scene) {
-        marched = false
-        val clouds = scene.getComponent<CloudLayerComponent>() ?: return
-        if (CloudTiers.resolve(clouds, graphics(), available) != CloudTier.VOLUMETRIC) return
-        val maps = maps(clouds)
+        val clouds = scene.getComponent<CloudLayerComponent>()
+        val volumetric = CloudTiers.resolve(clouds, graphics(), available) == CloudTier.VOLUMETRIC
+        val maps = if (clouds != null && volumetric) maps(clouds) else null
         val program = shader()
-        val pipeline = program?.let { pipelines.get(it, quad.get().layout) }
-        if (maps == null || pipeline == null) return
+        val pipeline = program?.takeIf { maps != null }?.let { pipelines.get(it, quad.get().layout) }
+        marched = clouds != null && maps != null && pipeline != null
+        if (clouds != null && maps != null && pipeline != null) march(scene, clouds, maps, program, pipeline)
+    }
 
+    private fun march(scene: Scene, clouds: CloudLayerComponent, maps: Maps, program: Shader, pipeline: RhiPipeline) {
         val settings = CloudMarchSettings.of(graphics())
         val cmd = device().commandList()
         val depth = sceneDepth(cmd)
@@ -102,7 +103,6 @@ class CloudMarchPass(
         cmd.draw(CloudQuad.VERTICES)
         program.stop()
         cmd.endPass()
-        marched = true
     }
 
     /** The clouds marched since the last call; null when there are none to composite. */
@@ -110,10 +110,8 @@ class CloudMarchPass(
 
     private fun maps(clouds: CloudLayerComponent): Maps? {
         val ready = textures.request(clouds.seed) and volume.request(clouds.seed)
-        val weather = weatherOf(clouds, weatherTexture) ?: textures.weather
-        val shape = volume.shape
-        val detail = volume.detail
-        return if (ready && weather != null && shape != null && detail != null) Maps(weather, shape, detail) else null
+        val weather = if (ready) weatherOf(clouds, weatherTexture) ?: textures.weather else null
+        return weather?.let { w -> volume.shape?.let { s -> volume.detail?.let { d -> Maps(w, s, d) } } }
     }
 
     private fun uploadMarch(program: Shader, settings: CloudMarchSettings, out: RhiRenderTarget) {
@@ -122,14 +120,13 @@ class CloudMarchPass(
         program.uploadInt(DETAIL, DETAIL_UNIT)
         program.uploadInt(Uniforms.SCENE_DEPTH, DEPTH_UNIT)
         program.uploadVec2f(SCENE_TEXEL, texel.set(1f / frameBuffer.width, 1f / frameBuffer.height))
-        program.uploadFloat(PIXEL_ANGLE, 2f / (cameraManager.camera.projection.m11() * out.height))
+        program.uploadFloat(PIXEL_ANGLE, 2f / (view.cameraManager.camera.projection.m11() * out.height))
         program.uploadInt(STEPS, settings.steps)
         program.uploadInt(SUN_STEPS, settings.sunSteps)
-        program.uploadInt(OCTAVES, settings.octaves)
     }
 
     private fun sceneDepth(cmd: RhiCommandList): RhiTexture? {
-        if (useFbo) return frameBuffer.target.depthTexture()
+        if (view.useFbo) return frameBuffer.target.depthTexture()
         val empty = noDepth ?: device().createRenderTarget(NO_DEPTH).also {
             noDepth = it
             cmd.beginPass(it, clear = ClearValues.DEPTH)
@@ -178,4 +175,3 @@ private const val SCENE_TEXEL = "uSceneTexel"
 private const val PIXEL_ANGLE = "uPixelAngle"
 private const val STEPS = "uSteps"
 private const val SUN_STEPS = "uSunSteps"
-private const val OCTAVES = "uOctaves"

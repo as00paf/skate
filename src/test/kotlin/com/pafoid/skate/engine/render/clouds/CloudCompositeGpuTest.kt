@@ -38,7 +38,8 @@ class CloudCompositeGpuTest {
             e.look(eye, target)
         },
         ParityView(ON, MAIN, passes) { e ->
-            e.outdoors().addComponent(CloudLayerComponent(quality = CloudQuality.FLAT, coverage = 1f, density = 2f, seed = SEED))
+            val clouds = CloudLayerComponent(quality = CloudQuality.FLAT, coverage = 1f, density = 2f, seed = SEED)
+            e.outdoors().addComponent(clouds)
             e.look(eye, target)
             settle(e)
         },

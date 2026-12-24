@@ -41,7 +41,6 @@ uniform vec2 uSceneTexel;
 uniform float uPixelAngle;
 uniform int uSteps;
 uniform int uSunSteps;
-uniform int uOctaves;
 
 #include "cloud_common.glsl"
 
@@ -51,6 +50,8 @@ const float EXTINCTION = 0.03;
 // How far towards the sun a sample looks for cloud, in layer thicknesses
 const float SUN_REACH = 1.2;
 const float DETAIL_REPEAT = 0.13;
+const float DETAIL_STRENGTH = 1.5;
+const int OCTAVES = 3;
 const float SHAPE_TEXELS = 128.0;
 const float DETAIL_TEXELS = 32.0;
 
@@ -80,10 +81,10 @@ float cloudDensity(vec3 p, float footprint, bool fine) {
     if (fine && uErosion > 0.0) {
         float repeat = uShapeScale * DETAIL_REPEAT;
         vec3 detail = textureLod(uDetail, uvw / DETAIL_REPEAT, max(log2(footprint * DETAIL_TEXELS / repeat), 0.0)).rgb;
-        float billows = dot(detail, vec3(0.625, 0.25, 0.125));
+        float billows = smoothstep(0.2, 0.8, dot(detail, vec3(0.625, 0.25, 0.125)));
         // Wisps at the base, billows above
         float eaten = mix(billows, 1.0 - billows, clamp(h * 5.0, 0.0, 1.0));
-        density = clamp(remap(density, eaten * uErosion * (1.0 - density), 1.0), 0.0, 1.0);
+        density = clamp(remap(density, eaten * min(uErosion * DETAIL_STRENGTH, 0.95) * (1.0 - density), 1.0), 0.0, 1.0);
     }
     return density * uDensity * mix(1.0, weather.b, 0.5);
 }
@@ -102,12 +103,13 @@ float sunDepth(vec3 p, vec3 sun, float footprint) {
     return depth * EXTINCTION;
 }
 
-// Each octave of light that has scattered more often passes thicker cloud and has forgotten more of its direction
+// Each octave of light that has scattered more often passes thicker cloud and has forgotten more of its direction.
+// The energies add up to 1, so a cloud in full sun is as bright as its phase says
 float sunLight(float depth, vec3 phases) {
     float light = 0.0;
-    float energy = 1.0;
+    float energy = 4.0 / 7.0;
     float reach = 1.0;
-    for (int i = 0; i < uOctaves; i++) {
+    for (int i = 0; i < OCTAVES; i++) {
         light += energy * phases[i] * exp(-depth * reach);
         energy *= 0.5;
         reach *= 0.25;

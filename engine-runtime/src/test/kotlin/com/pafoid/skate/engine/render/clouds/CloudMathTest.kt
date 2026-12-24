@@ -70,6 +70,14 @@ class CloudMathTest {
     }
 
     @Test
+    fun LayerHeight_AtTheShell_IsTheShellsAltitude() {
+        for (height in listOf(0f, 800f)) for (dirY in listOf(0f, 0.02f, 0.1f, 0.5f, 1f)) {
+            val t = CloudMath.shellDistance(height, dirY, 1500f)
+            assertEquals(1500f, CloudMath.layerHeight(height, dirY, t), 1f, "height $height dirY $dirY")
+        }
+    }
+
+    @Test
     fun HeightGradient_IsZeroOutsideTheLayer_AndCumulusIsTaller() {
         assertEquals(0f, CloudMath.heightGradient(0.5f, -0.1f))
         assertEquals(0f, CloudMath.heightGradient(0.5f, 1.1f))

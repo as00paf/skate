@@ -5,7 +5,7 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * The CPU mirror of the cloud shaders' geometry (`clouds.glsl`), testable without a GPU; [CloudLighting] mirrors
+ * The CPU mirror of the cloud shaders' geometry (`cloud_common.glsl`), testable without a GPU; [CloudLighting] mirrors
  * the light.
  * Heights are metres above the ground at the camera; the planet centre is [PLANET_RADIUS] below it.
  */
@@ -35,6 +35,10 @@ object CloudMath {
             if (b >= 0f) -1f else c / (root - b)
         }
     }
+
+    /** Metres above the ground at distance [t] along that ray, which rises over the curved planet. */
+    fun layerHeight(cameraHeight: Float, dirY: Float, t: Float, planetRadius: Float = PLANET_RADIUS): Float =
+        cameraHeight + t * dirY + t * t * (1f - dirY * dirY) / (2f * (planetRadius + cameraHeight))
 
     /** Segment of the ray inside the layer [base, base + thickness]: (enter, exit), or null when the ray misses it. */
     fun shellSegment(cameraHeight: Float, dirY: Float, base: Float, thickness: Float): Pair<Float, Float>? {

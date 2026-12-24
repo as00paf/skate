@@ -3,15 +3,14 @@ package com.pafoid.skate.engine.render.renderer.passes
 import com.pafoid.skate.engine.assets.data.Shader
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
-import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.getComponent
-import com.pafoid.skate.engine.render.FrameBuffer
 import com.pafoid.skate.engine.render.clouds.CloudLayerComponent
 import com.pafoid.skate.engine.render.clouds.CloudQuad
 import com.pafoid.skate.engine.render.clouds.CloudTextures
 import com.pafoid.skate.engine.render.clouds.CloudTier
 import com.pafoid.skate.engine.render.clouds.CloudTiers
 import com.pafoid.skate.engine.render.clouds.CloudUniforms
+import com.pafoid.skate.engine.render.clouds.CloudView
 import com.pafoid.skate.engine.render.clouds.weatherOf
 import com.pafoid.skate.engine.render.graph.RenderResourceIds
 import com.pafoid.skate.engine.render.post.PostProcessConfig
@@ -34,14 +33,12 @@ import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
 /**
  * Draws the scene's [CloudLayerComponent] over the scene with one full-screen quad, as `scene * transmittance +
  * scattered light`: what [march] marched this frame, or the flat layer when there is no volumetric march. A quad at the
- * far plane, depth-tested, covers the sky only; when the camera sees as far as the clouds, the scene depth is copied and
- * read instead, so they also cover what stands inside or behind them. Nothing without the component.
+ * far plane, depth-tested, covers the sky only; when the camera sees as far as the clouds, the scene depth is copied
+ * and read instead, so they also cover what stands inside or behind them. Nothing without the component.
  */
 class CloudCompositePass(
     private val shader: () -> Shader?,
-    private val frameBuffer: FrameBuffer,
-    private val cameraManager: CameraManager,
-    private val useFbo: Boolean = true,
+    view: CloudView,
     val textures: CloudTextures = CloudTextures(),
     private val march: CloudMarchPass? = null,
     private val layerShader: () -> Shader? = { null },
@@ -69,6 +66,9 @@ class CloudCompositePass(
     var drew: Boolean = false
         private set
 
+    private val frameBuffer = view.frameBuffer
+    private val cameraManager = view.cameraManager
+    private val useFbo = view.useFbo
     private var depthCopy: RhiRenderTarget? = null
     private val quad = CloudQuad(device)
     private val skyPipelines = PipelineCache(PipelineStates.CLOUDS, device)
@@ -89,11 +89,12 @@ class CloudCompositePass(
     }
 
     private fun drawFlat(scene: Scene, clouds: CloudLayerComponent) {
-        if (!textures.request(clouds.seed)) return
-        val weather = weatherOf(clouds, weatherTexture) ?: textures.weather ?: return
-        val shape = textures.detail ?: return
-        val program = shader() ?: return
-        val pipeline = skyPipelines.get(program, quad.get().layout) ?: return
+        val ready = textures.request(clouds.seed)
+        val weather = if (ready) weatherOf(clouds, weatherTexture) ?: textures.weather else null
+        val shape = textures.detail
+        val program = shader()
+        val pipeline = program?.takeIf { ready }?.let { skyPipelines.get(it, quad.get().layout) }
+        if (weather == null || shape == null || pipeline == null) return
         draw(program, pipeline) { cmd ->
             uniforms.upload(program, scene, clouds, environment(scene), textures.fade())
             program.uploadInt(WEATHER, 0)

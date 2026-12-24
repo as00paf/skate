@@ -54,15 +54,17 @@ void main() {
         if (segment.x < 0.0 || scene * 1000.0 <= segment.x) discard;
     }
     ivec2 size = textureSize(uCloudLayer, 0);
-    vec2 at = fUv * vec2(size) - 0.5;
-    ivec2 corner = ivec2(floor(at));
-    vec2 part = fract(at);
+    vec2 at = fUv * vec2(size);
+    ivec2 centre = ivec2(floor(at));
+    vec2 part = fract(at) - 0.5;
     vec4 sum = vec4(0.0);
     float total = 0.0;
-    for (int i = 0; i < 4; i++) {
-        ivec2 offset = ivec2(i & 1, i >> 1);
-        ivec2 texel = clamp(corner + offset, ivec2(0), size - 1);
-        vec2 near = mix(1.0 - part, part, vec2(offset));
+    // A quadratic B-spline over 3x3 texels, which is what the march's interleaved noise averages out over
+    for (int i = 0; i < 9; i++) {
+        ivec2 offset = ivec2(i % 3, i / 3) - 1;
+        ivec2 texel = clamp(centre + offset, ivec2(0), size - 1);
+        vec2 beside = 0.5 * (0.5 + part * vec2(offset)) * (0.5 + part * vec2(offset));
+        vec2 near = mix(beside, 0.75 - part * part, equal(offset, ivec2(0)));
         // Texels that marched to about the depth of this pixel; the small rest keeps the sum above 0
         float marched = min(texelFetch(uCloudInfo, texel, 0).g, NO_SCENE);
         float alike = 1.0 / (1e-3 + abs(marched - scene) / min(marched, scene));

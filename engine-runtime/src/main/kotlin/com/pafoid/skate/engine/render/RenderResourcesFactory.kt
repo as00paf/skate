@@ -9,6 +9,8 @@ import com.pafoid.skate.engine.assets.loaders.TextureLoader
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.systems.CameraManager
+import com.pafoid.skate.engine.render.clouds.CloudTextures
+import com.pafoid.skate.engine.render.clouds.CloudView
 import com.pafoid.skate.engine.render.graph.RenderGraphBuilder
 import com.pafoid.skate.engine.render.lighting.EnvironmentProbe
 import com.pafoid.skate.engine.render.material.MaterialAsset
@@ -24,7 +26,6 @@ import com.pafoid.skate.engine.render.renderer.ShadowRenderer
 import com.pafoid.skate.engine.render.renderer.SkyDomeRenderer
 import com.pafoid.skate.engine.render.renderer.SplashRenderer
 import com.pafoid.skate.engine.render.renderer.ThumbnailRenderer
-import com.pafoid.skate.engine.render.clouds.CloudTextures
 import com.pafoid.skate.engine.render.renderer.passes.CloudCompositePass
 import com.pafoid.skate.engine.render.renderer.passes.CloudMarchPass
 import com.pafoid.skate.engine.render.renderer.passes.DebugPass
@@ -386,12 +387,11 @@ class RenderResourcesFactory(
         }
 
         val cloudTextures = CloudTextures()
+        val cloudView = CloudView(frameBuffer, cameraManager, useFbo)
         val cloudMarchPass = CloudMarchPass(
             shader = { assetsManager.getShader(EngineDefaults.Shaders.CLOUD_MARCH) },
-            frameBuffer = frameBuffer,
-            cameraManager = cameraManager,
+            view = cloudView,
             textures = cloudTextures,
-            useFbo = useFbo,
         ).apply {
             graphics = { postProcessConfig.quality }
             weatherTexture = { path -> assetsManager.getTexture(path).rhi }
@@ -405,9 +405,7 @@ class RenderResourcesFactory(
             cloudMarch = cloudMarchPass,
             clouds = CloudCompositePass(
                 shader = { assetsManager.getShader(EngineDefaults.Shaders.CLOUDS) },
-                frameBuffer = frameBuffer,
-                cameraManager = cameraManager,
-                useFbo = useFbo,
+                view = cloudView,
                 textures = cloudTextures,
                 march = cloudMarchPass,
                 layerShader = { assetsManager.getShader(EngineDefaults.Shaders.CLOUD_COMPOSITE) },

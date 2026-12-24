@@ -57,8 +57,8 @@ class RenderGraphInfoTest {
         ),
         GeometryPass(mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), true, mockk(relaxed = true)),
         TerrainPass({ null }, { null }, { null }, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true)),
-        CloudMarchPass({ null }, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true)),
-        CloudCompositePass({ null }, mockk(relaxed = true), mockk(relaxed = true), textures = mockk(relaxed = true)),
+        CloudMarchPass({ null }, mockk(relaxed = true), mockk(relaxed = true)),
+        CloudCompositePass({ null }, mockk(relaxed = true), textures = mockk(relaxed = true)),
         SurfaceMarksPass(
             { null }, { null }, { null }, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true),
         ),
@@ -88,8 +88,9 @@ class RenderGraphInfoTest {
         assertEquals(
             listOf(
                 "ShadowPass", "PickingPass", "GeometryPass", "TerrainPass", "CloudMarchPass",
-                "CloudCompositePass", "SurfaceMarksPass", "WorldTextPass", "WaterPass", "TransparentPass", "ParticlePass", "PostProcessPass",
-                "SelectionOutlinePass", "DebugPass", "UiPass",
+                "CloudCompositePass", "SurfaceMarksPass", "WorldTextPass", "WaterPass",
+                "TransparentPass", "ParticlePass",
+                "PostProcessPass", "SelectionOutlinePass", "DebugPass", "UiPass",
             ),
             info.passes.map { it.id },
         )
@@ -226,7 +227,7 @@ class RenderGraphInfoTest {
 
         graph.addPass(Pass("Extra"))
         assertNewVersion("pass added")
-        assertEquals(15, last.passes.size)
+        assertEquals(16, last.passes.size)
 
         passes.first { it.name == "ShadowPass" }.isEnabled = true
         assertSame(last, graph.info())

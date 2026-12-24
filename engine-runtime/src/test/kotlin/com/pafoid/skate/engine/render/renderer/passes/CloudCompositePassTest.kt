@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.render.clouds.CloudLayerComponent
 import com.pafoid.skate.engine.render.clouds.CloudQuality
 import com.pafoid.skate.engine.render.clouds.CloudTextures
 import com.pafoid.skate.engine.render.clouds.CloudTier
+import com.pafoid.skate.engine.render.clouds.CloudView
 import com.pafoid.skate.engine.render.graph.RenderResourceIds
 import com.pafoid.skate.engine.render.rhi.RhiCommandList
 import com.pafoid.skate.engine.render.rhi.RhiDevice
@@ -48,8 +49,7 @@ class CloudCompositePassTest {
 
     private fun pass(program: Shader? = shader) = CloudCompositePass(
         shader = { program },
-        frameBuffer = mockk(relaxed = true),
-        cameraManager = cameras,
+        view = CloudView(mockk(relaxed = true), cameras),
         textures = textures,
         device = { device },
     ).apply { graphics = { PostProcessQuality.HIGH } }
@@ -91,7 +91,7 @@ class CloudCompositePassTest {
         ready = false
         val p = pass()
         p.execute(sceneWith(CloudLayerComponent(seed = 9)))
-        assertEquals(CloudTier.FLAT, p.tier, "flat until the volumetric march exists")
+        assertEquals(CloudTier.FLAT, p.tier, "flat without a march pass")
         assertFalse(p.drew)
         verify { textures.request(9) }
         verify(exactly = 0) { cmd.beginPass(any(), any(), any(), any()) }
