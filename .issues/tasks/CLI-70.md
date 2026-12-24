@@ -1,6 +1,6 @@
 id: CLI-70
 title: skate.bat fails with long arguments: 83 jars on one command line
-status: doing
+status: done
 priority: P1
 assignee: skate-cli
 deps: 
