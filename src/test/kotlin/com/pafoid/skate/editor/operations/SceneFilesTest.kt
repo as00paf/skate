@@ -1,5 +1,9 @@
 package com.pafoid.skate.editor.operations
 
+import com.pafoid.skate.editor.systems.CloseGuard
+import com.pafoid.skate.editor.systems.CloseTarget
+import com.pafoid.skate.editor.systems.UnsavedAssetRegistry
+import com.pafoid.skate.editor.systems.UnsavedScenes
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.Serializer
@@ -105,6 +109,38 @@ class SceneFilesTest {
 
         assertTrue(extra.has("InExtra"))
         assertFalse(listed.has("InExtra"))
+    }
+
+    private fun closeWithBothUnsaved(): CloseGuard {
+        sceneAt(listed).edit("InListed")
+        sceneAt(extra).edit("InExtra")
+        val registry = UnsavedAssetRegistry()
+        registry.register(
+            UnsavedScenes.source({ session.scenes }, session::sceneRef) {
+                session.run(SaveOps.saveScene, SaveOps.SceneTarget(it.name, it))
+            },
+        )
+        return CloseGuard(registry).apply { request(CloseTarget.PROJECT) { session.projects.closeProject() } }
+    }
+
+    @Test
+    fun ClosingWithTwoUnsavedScenesOfOneName_ListsBothByFile_AndSaveAllSavesEachToItsOwn() {
+        val guard = closeWithBothUnsaved()
+        assertEquals(listOf("Extra/Race.scene", "Scenes/Race.scene"), guard.unsaved().map { it.name })
+
+        assertTrue(guard.saveAll())
+        assertFalse(session.projects.hasProject())
+        assertTrue(extra.has("InExtra") && listed.has("InListed"))
+        assertFalse(extra.has("InListed") || listed.has("InExtra"))
+    }
+
+    @Test
+    fun DiscardingTwoUnsavedScenesOfOneName_WritesNeither() {
+        val before = listOf(listed.readText(), extra.readText())
+        closeWithBothUnsaved().discard()
+
+        assertFalse(session.projects.hasProject())
+        assertEquals(before, listOf(listed.readText(), extra.readText()))
     }
 
     @Test

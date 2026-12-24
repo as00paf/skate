@@ -97,9 +97,17 @@ object UnsavedProject {
 }
 
 object UnsavedScenes {
-    fun source(openScenes: () -> List<Scene>, save: (Scene) -> Unit): () -> List<UnsavedAsset> = {
+    fun source(
+        openScenes: () -> List<Scene>,
+        label: (Scene) -> String,
+        save: (Scene) -> Unit,
+    ): () -> List<UnsavedAsset> = {
         openScenes().filter { it.isDirty }.map { scene ->
-            UnsavedAsset(UnsavedKind.SCENE, "scene:${scene.name}", scene.name, save = { save(scene) }, discard = { scene.isDirty = false })
+            val file = scene.prefabSource?.file ?: scene.sourceFile
+            UnsavedAsset(
+                UnsavedKind.SCENE, file?.absoluteFile?.normalize()?.path ?: scene.name, label(scene),
+                save = { save(scene) }, discard = { scene.isDirty = false },
+            )
         }
     }
 }

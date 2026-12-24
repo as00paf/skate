@@ -101,7 +101,11 @@ class Editor(
             .apply { toast = EditorToast::show }
 
     val unsavedAssets = UnsavedAssetRegistry().also { registry ->
-        registry.register(UnsavedScenes.source({ engine.sceneManager.openScenes }) { EditorViews.scenes.save(it) })
+        registry.register(
+            UnsavedScenes.source({ engine.sceneManager.openScenes }, editorSession::sceneRef) {
+                EditorViews.scenes.save(it)
+            },
+        )
         registry.register(
             UnsavedProject.source(
                 name = { projectManager.currentProject?.name },

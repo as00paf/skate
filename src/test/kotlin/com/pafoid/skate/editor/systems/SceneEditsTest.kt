@@ -280,7 +280,7 @@ class SceneEditsTest {
     fun ClosingAfterASaveAndAnUndo_Asks() {
         val scene = open("Main")
         val registry = UnsavedAssetRegistry()
-        registry.register(UnsavedScenes.source({ manager.openScenes }) { save(it) })
+        registry.register(UnsavedScenes.source({ manager.openScenes }, Scene::name) { save(it) })
         val guard = CloseGuard(registry)
         edit(scene)
         save(scene)
