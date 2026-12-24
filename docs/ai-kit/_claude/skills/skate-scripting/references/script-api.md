@@ -232,13 +232,14 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
+| `currentFov` | `val currentFov: Float` | Vertical field of view (degrees) the camera has now: fov with speedFov's widening and the player's choice; read-only. |
 | `distance` | `var distance: Float` | Orbit distance from the target (m); negative, NaN or infinite values are ignored. |
 | `fov` | `var fov: Float` | Vertical field of view (degrees, 1 to 170) before speedFov; one the player picked in the options widens or narrows by as much. |
 | `lookAhead` | `var lookAhead: Float` | The view turns into a corner, to where the target heads in this many seconds; 0 = off. |
 | `lookAheadMax` | `var lookAheadMax: Float` | Most degrees the view turns for lookAhead, 0 to 45. |
 | `maxTrail` | `var maxTrail: Float` | Farthest the camera falls behind a fast target, beyond distance (m); 0 = no limit. |
 | `shake` | `fun shake(amount: Float): Boolean` | Adds 0..1 shake trauma (0.2 a bump, 0.5 a crash, 1 an explosion), capped at 1; false for a non-positive amount. |
-| `speedFov` | `var speedFov: Float` | Degrees the view widens by when the target moves at speedFovAt; 0 = off. |
+| `speedFov` | `var speedFov: Float` | Degrees the view widens by when the target's body moves at speedFovAt; 0 = off. A target moved by position widens nothing. |
 | `speedFovAt` | `var speedFovAt: Float` | Target speed (m/s) at which the whole speedFov is reached. |
 | `target` | `var target: ScriptEntity?` | Entity it follows (by name; give it a unique one), or null; setting it eases over to the new target. |
 | `trauma` | `val trauma: Float` | Shake left to play, 0 to 1; decays over time. |

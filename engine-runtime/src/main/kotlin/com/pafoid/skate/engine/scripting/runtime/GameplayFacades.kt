@@ -134,12 +134,14 @@ internal class FollowCameraFacade(
             when {
                 !scriptFov.isNaN() -> scriptFov
                 !authoredFov.isNaN() -> authoredFov
-                else -> go.getComponent<CameraComponent>()?.fov ?: Float.NaN
+                else -> currentFov
             }
         }
         set(value) {
             if (value.isFinite()) camera.state.scriptFov = value.coerceIn(ChaseView.MIN_FOV, ChaseView.MAX_FOV)
         }
+
+    override val currentFov: Float get() = go.getComponent<CameraComponent>()?.fov ?: Float.NaN
 
     override var yawOffset: Float
         get() = camera.state.yawOffset

@@ -50,6 +50,7 @@ class ScriptChaseCameraTest {
                 val cam = ctx.entity.getComponent<ScriptFollowCamera>()!!
                 cam.yawOffset = if (ctx.input.isActionDown("look.back")) 180f else 0f
                 cam.distance = if (cam.yawOffset == 180f) 6f else 4f
+                if (cam.yawOffset == 180f) ctx.log.info("" + cam.currentFov)
             }
             """.trimIndent(),
             ::KotlinScriptHost,
@@ -73,6 +74,7 @@ class ScriptChaseCameraTest {
               local cam = ctx.entity.getComponent("FollowCamera")
               cam.yawOffset = ctx.input.isActionDown("look.back") and 180 or 0
               cam.distance = cam.yawOffset == 180 and 6 or 4
+              if cam.yawOffset == 180 then ctx.log.info(tostring(cam.currentFov)) end
             end
             """.trimIndent(),
             ::LuaScriptHost,
@@ -96,6 +98,7 @@ class ScriptChaseCameraTest {
               const cam = ctx.entity.getComponent("FollowCamera");
               cam.yawOffset = ctx.input.isActionDown("look.back") ? 180 : 0;
               cam.distance = cam.yawOffset === 180 ? 6 : 4;
+              if (cam.yawOffset === 180) ctx.log.info("" + cam.currentFov);
             }
             """.trimIndent(),
             ::TypeScriptHost,
@@ -114,9 +117,7 @@ class ScriptChaseCameraTest {
         val view = Transform()
         val script = ScriptComponent(chase.path)
         val scene = Scene("Track").apply { isRunning = true }
-        scene.addChild(
-            GameObject("Car").addComponent(Transform()).addComponent(RigidBody3D(80f).apply { rawBody = car }),
-        )
+        scene.addChild(carWith(car))
         scene.addChild(
             GameObject("Camera").addComponent(view).addComponent(lens)
                 .addComponent(FollowCameraComponent(targetName = "Car", distance = 4f)).addComponent(script),
@@ -154,6 +155,7 @@ class ScriptChaseCameraTest {
             lookBack = true
             frames(1)
             assertEquals(behind + 180f, view.rotation.y, 1e-3f)
+            assertEquals(60f, logs.last().toFloat(), 0.05f, "the script reads the widened view")
             assertTrue(view.translation.z in 3f..5f, "in front of the car, easing out: ${view.translation.z}")
             lookBack = false
             frames(1)
@@ -171,6 +173,9 @@ class ScriptChaseCameraTest {
             host.close()
         }
     }
+
+    private fun carWith(body: FakeBodyHandle) =
+        GameObject("Car").addComponent(Transform()).addComponent(RigidBody3D(80f).apply { rawBody = body })
 
     private fun halfTan(degrees: Float) = tan(Math.toRadians(degrees.toDouble()) / 2.0)
 

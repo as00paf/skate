@@ -243,7 +243,7 @@ globalThis.__skateHandler = function (name) {
         };
     }
 
-    // Follow camera: target (an entity or null), distance, fov, yawOffset, the speed and corner view, trauma; shake(amount 0..1).
+    // Follow camera: target (an entity or null), distance, fov, currentFov (read-only), yawOffset, the speed and corner view, trauma; shake(amount 0..1).
     function followCamera(c) {
         return {
             get target() { const t = c.getTarget(); return t ? entity(t) : null; },
@@ -252,6 +252,7 @@ globalThis.__skateHandler = function (name) {
             set distance(v) { c.setDistance(Number(v)); },
             get fov() { return c.getFov(); },
             set fov(v) { c.setFov(Number(v)); },
+            get currentFov() { return c.getCurrentFov(); },
             get yawOffset() { return c.getYawOffset(); },
             set yawOffset(v) { c.setYawOffset(Number(v)); },
             get speedFov() { return c.getSpeedFov(); },

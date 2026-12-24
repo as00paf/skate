@@ -127,6 +127,7 @@ internal class LuaGameplayFacades(
             "target" -> c.target?.let(toLua) ?: LuaValue.NIL
             "distance" -> num(c.distance)
             "fov" -> num(c.fov)
+            "currentFov" -> num(c.currentFov)
             "yawOffset" -> num(c.yawOffset)
             "speedFov" -> num(c.speedFov)
             "speedFovAt" -> num(c.speedFovAt)
