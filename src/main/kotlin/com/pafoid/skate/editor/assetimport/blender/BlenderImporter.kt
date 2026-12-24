@@ -110,7 +110,6 @@ class BlenderImporter(
     private val timeout: () -> Duration = { Duration.ofMinutes(2) },
     private val clock: () -> Instant = Instant::now,
 ) {
-    /** IO worker. [force] re-exports even when the `.blend` is unchanged. */
     fun convert(blend: File, force: Boolean = false, cancel: CancelToken = CancelToken()): BlenderConversion {
         if (!blend.isFile) return BlenderConversion.Failed(blend, "File not found: ${blend.path}")
         val meta = AssetMeta.read(blend)
@@ -131,7 +130,6 @@ class BlenderImporter(
             put("only_visible", settings.onlyVisible)
             put("export_actions", settings.exportActions)
         }.toString()
-        // A file, not an argument: Windows command lines mangle the quotes inside JSON
         val argsFile = File(staging, ARGS_FILE).apply { writeText(args) }
         val command = BlenderCommand.build(install.executable, blend.absoluteFile, script(), listOf(argsFile.absolutePath))
         val result = runner.run(command, blend.parentFile, timeout(), cancel)
@@ -153,14 +151,12 @@ class BlenderImporter(
         return BlenderConversion.Converted(blend, staging, report, hash, install.version.toString())
     }
 
-    /** Main thread: moves a [BlenderConversion.Converted] result into the project. */
     fun apply(conversion: BlenderConversion.Converted): BlenderImportResult {
         val blend = conversion.blend
         val outDir = BlenderOutputs.dir(blend).apply { mkdirs() }
         val names = conversion.report.outputs + REPORT_FILE
         val outputs = names.map { name ->
             val target = File(outDir, name)
-            // Replace atomically so the model hot reload never reads a half-written GLB; the sidecar stays.
             val tmp = File(outDir, "$name.part")
             File(conversion.stagingDir, name).copyTo(tmp, overwrite = true)
             Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
@@ -210,7 +206,6 @@ object BlenderOutputs {
 
     fun isBlend(file: File): Boolean = file.extension.equals(EXTENSION, ignoreCase = true)
 
-    /** Blender's own side files: `x.blend1`..`x.blend32` backups and the `x.blend@` file a save writes first. */
     fun isBlenderSideFile(file: File): Boolean = AssetRegistry.isToolSideFile(file)
 
     fun dir(blend: File): File = File(blend.parentFile, blend.name + DIR_SUFFIX)

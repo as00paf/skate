@@ -1,11 +1,15 @@
 package com.pafoid.skate.cli
 
+import com.pafoid.skate.editor.operations.StandardStreams
 import com.pafoid.skate.engine.BuildConfig
 import com.pafoid.skate.engine.platform.LwjglNatives
 import java.io.File
+import java.io.PrintStream
 import kotlin.system.exitProcess
 
 fun main(args: Array<String>) {
+    System.setOut(PrintStream(System.out, true, StandardStreams.charsetOf("stdout")))
+    System.setErr(PrintStream(System.err, true, StandardStreams.charsetOf("stderr")))
     LwjglNatives.prepare()
     exitProcess(runCli(args.toList()))
 }

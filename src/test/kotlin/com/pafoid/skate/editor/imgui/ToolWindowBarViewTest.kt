@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.imgui
 
 import com.pafoid.skate.editor.imgui.DefaultDockLayout.Zone
 import com.pafoid.skate.engine.core.StringManager
+import com.pafoid.skate.testing.orFail
 import imgui.ImGui
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
@@ -16,7 +17,6 @@ class ToolWindowBarViewTest {
     private val strings: StringManager = mockk(relaxed = true)
 
     private class Probe(name: String, private val strings: StringManager) : EditorWindow(name) {
-        // Glyphs whose ink sits far from their advance box's centre: "." low, "'" high.
         override val icon: String = ICONS.getValue(name)
         var visible = false
         override fun imgui() {
@@ -100,8 +100,8 @@ class ToolWindowBarViewTest {
     @Test
     fun ButtonsSitInTheirBars_AndTheDockSpaceIsBetweenThem() {
         repeat(3) { frame() }
-        val left = layout.left!!
-        val right = layout.right!!
+        val left = layout.left.orFail()
+        val right = layout.right.orFail()
         fun inside(a: MaximizeSession.Area, b: MaximizeSession.Area) =
             a.x >= b.x && a.x + a.width <= b.x + b.width && a.y >= b.y && a.y + a.height <= b.y + b.height
         assertTrue(inside(view.drawn.getValue("window.hierarchy"), left), "Hierarchy: left top")
@@ -128,7 +128,7 @@ class ToolWindowBarViewTest {
 
         val profiler = probes.getValue("window.profiler")
         assertTrue(profiler.isOpen.get())
-        click("window.hierarchy") // focus elsewhere first
+        click("window.hierarchy")
         click("window.profiler")
         assertTrue(profiler.isOpen.get() && profiler.visible, "brought to the front")
     }
@@ -151,7 +151,7 @@ class ToolWindowBarViewTest {
         assertEquals(l.top[1] + 20f + pad, l.gapTop, 0.01f)
         assertEquals(400f - l.gapTop, l.gapHeight, 0.01f)
         val origin = ToolWindowBarView.centeredOrigin(10f, 10f, 20f, floatArrayOf(1f, 9f, 5f, 13f))
-        assertEquals(17f, origin[0]) // ink x 18..22 centred in 10..30
-        assertEquals(9f, origin[1]) // ink y 18..22
+        assertEquals(17f, origin[0])
+        assertEquals(9f, origin[1])
     }
 }

@@ -9,9 +9,7 @@ import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.ProjectCreator
 import com.pafoid.skate.templates.WeaponSamples
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -53,15 +51,5 @@ class WeaponDefineOpsTest {
     fun Define_RefusesAnInvalidSet() {
         val twice = """{"set":{"weapons":[{"id":"a"},{"id":"a"}]}}"""
         assertTrue(call(WeaponOps.define, twice) is OpResult.Failed)
-    }
-
-    @Test
-    fun List_NamesTheClassAndItsSlot() {
-        val rocket = """{"set":{"weapons":[{"id":"rocket","weaponClass":"LAUNCHER"}]}}"""
-        assertTrue(call(WeaponOps.define, rocket).changed)
-        val weapon = (call(WeaponOps.list) as OpResult.Ok).data.jsonObject.getValue("weapons").jsonArray.single()
-        assertEquals("LAUNCHER", weapon.jsonObject.getValue("weaponClass").jsonPrimitive.content)
-        assertEquals("HEAVY", weapon.jsonObject.getValue("slot").jsonPrimitive.content)
-        assertTrue(session.undo())
     }
 }

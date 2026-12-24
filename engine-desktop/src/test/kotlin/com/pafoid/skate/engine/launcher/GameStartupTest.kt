@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.launcher
 
 import com.pafoid.skate.engine.core.LoggerService
+import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.systems.System
 import com.pafoid.skate.engine.net.session.NetSession
 import com.pafoid.skate.engine.net.session.NetWorld
@@ -19,6 +20,8 @@ import com.pafoid.skate.engine.ui.FrameRateOption
 import com.pafoid.skate.engine.ui.FullscreenOption
 import com.pafoid.skate.engine.ui.GameOptions
 import com.pafoid.skate.engine.ui.GameSettingsStore
+import com.pafoid.skate.engine.ui.PauseMenuSystem
+import com.pafoid.skate.engine.ui.PlayerSettings
 import com.pafoid.skate.engine.ui.gameSettingsFileIn
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -108,7 +111,7 @@ class GameStartupTest {
     )
 
     @Test
-    fun installFullscreen_RegistersTheDisplayRow_AndTogglingItSwitchesTheWindowAndSaves() {
+    fun installFullscreen_RegistersTheDisplayRow_AndChoosingAValueSwitchesTheWindowAndSaves() {
         val options = GameOptions()
         val applied = mutableListOf<Boolean>()
         val switch = GameFullscreen(store, initial = true) { applied += it }
@@ -120,10 +123,29 @@ class GameStartupTest {
         assertEquals("true", row.default, "the project's fullscreen until the player chooses")
         row.apply(FullscreenOption.FULLSCREEN)
         assertTrue(applied.isEmpty(), "the scene-load apply of the current state leaves the window alone")
-        row.apply(FullscreenOption.WINDOWED)
+        PlayerSettings(options, store = { store }).choose(mapOf(row to FullscreenOption.WINDOWED))
         assertEquals(listOf(false), applied)
         assertFalse(switch.enabled)
         assertEquals("false", GameSettingsStore(store.file, LoggerService()).settings.options[GameFullscreen.OPTION_ID])
+    }
+
+    @Test
+    fun installFullscreen_ASceneLoadedBeforeTheSettingsAttach_KeepsTheSavedWindowedChoice() {
+        store.update { it.copy(options = mapOf(FullscreenOption.OPTION_ID to FullscreenOption.WINDOWED)) }
+        project.fullscreen = true
+        val options = GameOptions()
+        val switch = GameFullscreen(store, GameFullscreen.startFullscreen(store.settings, project.fullscreen)) {}
+        GameStartup.installFullscreen(options, project, switch, automation = null)
+        var attached: GameSettingsStore? = null
+        val menu = PauseMenuSystem(setFrozen = {}, options = options, settings = { attached })
+
+        menu.init(Scene("Level"))
+        attached = store
+        menu.settingsChanged()
+
+        assertFalse(switch.enabled)
+        val nextLaunch = GameSettingsStore(store.file, LoggerService()).settings
+        assertFalse(GameFullscreen.startFullscreen(nextLaunch, project.fullscreen))
     }
 
     @Test

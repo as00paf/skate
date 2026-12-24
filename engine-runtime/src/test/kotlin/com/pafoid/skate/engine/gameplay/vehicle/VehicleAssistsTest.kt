@@ -91,24 +91,102 @@ class VehicleAssistsTest {
         assertTrue(grip < 10f, "$backend: without drifting $grip degrees")
     }
 
+    private fun presetCar(backend: PhysicsBackend, config: VehicleDriveConfig?): RacingCarRig {
+        val spec = VehiclePresets.spec(VehiclePreset.CAR)
+        val half = spec.chassisHalfExtents
+        val low = VehiclePresets.centerOfMass(VehiclePreset.CAR, Vector3f(half).negate(), half)
+        return RacingCarRig(backend, config, VehiclePresets.create(VehiclePreset.CAR), spec.mass, low.y)
+    }
+
+    @ParameterizedTest
+    @MethodSource(BACKENDS)
+    fun Assists_OnAPresetCar_LaunchWithLittleWheelspin(backend: PhysicsBackend) {
+        fun spinningShare(config: VehicleDriveConfig?): Float {
+            val car = presetCar(backend, config)
+            car.vehicle.throttle = 1f
+            var spinning = 0
+            val time = car.step(20f) {
+                if (car.vehicle.wheelStates.drop(2).any { it.longitudinalSlip > 0.2f }) spinning++
+                car.speed * 3.6f >= 100f
+            }
+            return spinning / (time * 60f)
+        }
+
+        val share = spinningShare(VehicleDriveConfig())
+        assertTrue(share < 0.1f, "$backend: over 20% slip in $share of the launch")
+        assertTrue(share < 0.5f * spinningShare(null), "$backend: traction control does it")
+    }
+
     @ParameterizedTest
     @MethodSource(BACKENDS)
     fun Assists_OnAPresetCar_KeepItsPace(backend: PhysicsBackend) {
-        fun run(config: VehicleDriveConfig?): Pair<Float, Float> {
-            val car = RacingCarRig(backend, config, VehiclePresets.create(VehiclePreset.CAR))
+        fun launch(config: VehicleDriveConfig?): Float {
+            val car = presetCar(backend, config)
             car.vehicle.throttle = 1f
-            val launch = car.step(20f) { car.speed * 3.6f >= 100f }
-            car.vehicle.throttle = 0f
-            car.vehicle.brake = 1f
-            val start = car.position()
-            car.step(10f) { car.speed < 0.1f }
-            return launch to car.position().distance(start)
+            return car.step(20f) { car.speed * 3.6f >= 100f }
         }
-        val (rawLaunch, rawBraking) = run(null)
-        val (launch, braking) = run(VehicleDriveConfig())
+        val raw = launch(null)
+        val assisted = launch(VehicleDriveConfig())
 
-        assertTrue(launch < rawLaunch * 1.05f, "$backend: 0-100 km/h in $launch s, without assists $rawLaunch s")
-        assertTrue(braking < rawBraking * 1.05f, "$backend: 100-0 km/h in $braking m, without assists $rawBraking m")
+        assertTrue(assisted < raw * 1.05f, "$backend: 0-100 km/h in $assisted s, without assists $raw s")
+    }
+
+    private class Stop(val distance: Float, val lockedSteps: Int, val turned: Float, val slide: Float)
+
+    /** Full brake from 100 km/h; [brakeScale] makes the brakes stronger. */
+    private fun stop(car: RacingCarRig, steering: Float = 0f, brakeScale: Float = 1f): Stop {
+        car.vehicle.wheels.forEach { it.maxBrakeTorque *= brakeScale }
+        car.rollAt(100f)
+        val before = car.body.linearVelocity
+        car.vehicle.brake = 1f
+        car.vehicle.steering = steering
+        var distance = 0f
+        var locked = 0
+        var turned = 0f
+        var slide = 0f
+        car.step(10f) {
+            val velocity = car.body.linearVelocity
+            distance += car.speed / 60f
+            if (car.speed > 3f) {
+                if (car.vehicle.wheelStates.any { it.longitudinalSlip > 0.9f }) locked++
+                turned = Math.toDegrees(before.angle(velocity).toDouble()).toFloat()
+                slide = maxOf(slide, Math.toDegrees(car.rotated(0f, 0f, 1f).angle(velocity).toDouble()).toFloat())
+            }
+            car.speed < 0.1f
+        }
+        return Stop(distance, locked, turned, slide)
+    }
+
+    @ParameterizedTest
+    @MethodSource(BACKENDS)
+    fun AntiLock_StopsNoLaterThanLockedWheels(backend: PhysicsBackend) {
+        val cars = mapOf<String, (VehicleDriveConfig?) -> RacingCarRig>(
+            "preset" to { presetCar(backend, it) },
+            "racing" to { RacingCarRig(backend, it) },
+        )
+        for ((name, car) in cars) {
+            val case = "$backend $name"
+            val eased = stop(car(VehicleDriveConfig()))
+            val unassisted = stop(car(null))
+            val locked = stop(car(null), brakeScale = 4f)
+
+            assertEquals(0, eased.lockedSteps, "$case: steps with a locked wheel")
+            assertTrue(locked.lockedSteps > 100 && unassisted.lockedSteps > 0, "$case: the brakes can lock the wheels")
+            assertTrue(eased.distance <= locked.distance, "$case: ${eased.distance} m, locked ${locked.distance} m")
+            assertTrue(eased.distance <= unassisted.distance, "$case: without assists ${unassisted.distance} m")
+        }
+    }
+
+    @ParameterizedTest
+    @MethodSource(BACKENDS)
+    fun AntiLock_KeepsTheCarSteerable(backend: PhysicsBackend) {
+        for (car in listOf(presetCar(backend, VehicleDriveConfig()), RacingCarRig(backend))) {
+            val stop = stop(car, steering = 1f)
+
+            assertEquals(0, stop.lockedSteps, "$backend: steps with a locked wheel")
+            assertTrue(stop.turned > 45f, "$backend: turned ${stop.turned} degrees")
+            assertTrue(stop.slide < 20f, "$backend: slides ${stop.slide} degrees")
+        }
     }
 
     @Test

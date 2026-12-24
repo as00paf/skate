@@ -29,7 +29,6 @@ class EngineDefaultsChoiceTest {
     @AfterEach
     fun resetViews() = EditorViews.reset()
 
-    // Not @TempDir: copied assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir: File = kotlin.io.path.createTempDirectory("skate-defaults-choice").toFile()
 
     private val serializer = Serializer()

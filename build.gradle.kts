@@ -1,6 +1,7 @@
 import org.apache.commons.compress.archivers.zip.ZipArchiveEntry
 import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream
 import org.apache.commons.compress.archivers.zip.ZipFile
+import org.gradle.api.artifacts.component.ProjectComponentIdentifier
 import java.util.zip.ZipFile as JdkZipFile
 
 buildscript {
@@ -554,7 +555,7 @@ for ((launcher, module) in launchers) {
         description = "Writes the start scripts of $launcher ($path) for the editor's distribution."
         applicationName = launcher
         mainClass.set(main)
-        classpath = runtime
+        classpath = runtime.incoming.artifactView { componentFilter { it is ProjectComponentIdentifier && it.projectPath == path } }.files
         outputDir = layout.buildDirectory.dir("launchers/$launcher").get().asFile
     }
     distributions.named("main") {

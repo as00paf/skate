@@ -9,11 +9,6 @@ import com.pafoid.skate.engine.gameplay.ik.FootIkLeg
 
 private const val FOOT_IK = "component.FootIkComponent"
 
-/**
- * FootIkComponent inspector: the generic rows edit the tuning live (weight, ramp, when to apply, legs, probes, pelvis,
- * debug view); then what foot IK does this frame, read-only: the applied weight, the speed, the pelvis drop and, per
- * leg, the bones it resolved to, whether ground was found and the foot's offset and weight.
- */
 fun FootIkComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
     reflectedImgui(engine, skip = FOOT_IK_RUNTIME_FIELDS)

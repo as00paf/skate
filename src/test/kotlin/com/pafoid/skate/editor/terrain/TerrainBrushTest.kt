@@ -63,7 +63,6 @@ class TerrainBrushTest {
     fun Raise_OnAChunkCorner_WritesEveryCopy_SoSeamsStayClosed() {
         val t = built()
         val r = TerrainEditRecorder()
-        // (0, 0) is the corner shared by four chunks
         val changed = TerrainBrush.sculpt(t.runtime, TerrainTool.RAISE, 0f, 0f, 3f, 2f, 0.5f, 0f, r)
         assertTrue(changed > 0)
         assertEquals(1f, t.runtime.heightField.orFail().heightAt(0f, 0f), 1e-5f, "strength × dt × falloff(0) = 1 m")
@@ -99,7 +98,6 @@ class TerrainBrushTest {
         val r = TerrainEditRecorder()
         val changed = TerrainBrush.paint(rt, 0f, 0f, 1.5f, 2, r)
         assertTrue(changed > 0)
-        // Global sample (16, 16) (local 0, 0) is own sample (8, 8) of chunk (1, 1) and (0, 0) of chunk (2, 2)
         val n = 9
         assertEquals(2.toByte(), rt.chunk(1, 1).orFail().paintedBiomeIds.orFail()[8 * n + 8])
         assertEquals(2.toByte(), rt.chunk(2, 2).orFail().paintedBiomeIds.orFail()[0])

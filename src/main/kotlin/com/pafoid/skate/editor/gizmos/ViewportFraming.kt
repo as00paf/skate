@@ -14,31 +14,19 @@ import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.tan
 
-/** A world-space bounding sphere. */
 data class FrameBounds(val center: Vector3f, val radius: Float)
 
-/** Where the editor camera goes to show a [FrameBounds] whole. */
 data class FramePose(val position: Vector3f, val target: Vector3f, val farPlane: Float)
 
-/** Frame All: fits the editor camera to the visible renderables of a scene. */
 object ViewportFraming {
-    /** The default view on open: from above and to the side, so a long level along one axis is not seen end-on. */
     val DEFAULT_DIRECTION: Vector3f = Vector3f(1f, -0.8f, -1f).normalize()
 
-    /** A sphere this many times larger than all the others together is a backdrop (ground, valley, sky dome). */
     const val BACKDROP_RATIO = 3f
 
-    /** Fraction of the view the bounds fill; the rest is margin. */
     private const val MARGIN = 1.15f
 
-    /** A sphere smaller than this is grown to it, so a single point still gets a usable view. */
     private const val MIN_RADIUS = 0.5f
 
-    /**
-     * The union of the world bounding spheres of [scene]'s visible, enabled renderables and texts (a hidden or disabled
-     * object hides its children too), backdrops left out ([withoutBackdrops]). [updateWorld] brings a transform's world
-     * matrix up to date; it is called parents first. Null when nothing renders.
-     */
     fun sceneBounds(scene: Scene, updateWorld: (Transform) -> Unit): FrameBounds? {
         val spheres = ArrayList<FrameBounds>()
         fun walk(go: GameObject) {
@@ -59,17 +47,15 @@ object ViewportFraming {
         return union(withoutBackdrops(spheres))
     }
 
-    /**
-     * [spheres] without the backdrops: while the largest sphere is more than [BACKDROP_RATIO] times the radius of the
-     * union of the rest, it is dropped. A ground plane under a level would otherwise shrink the level to a dot.
-     */
     fun withoutBackdrops(spheres: List<FrameBounds>): List<FrameBounds> {
         val kept = spheres.sortedByDescending { it.radius }.toMutableList()
-        while (kept.size > 1 && isBackdrop(kept[0], union(kept.subList(1, kept.size))!!)) kept.removeAt(0)
-        return kept
+        while (true) {
+            val rest = union(kept.drop(1)) ?: return kept
+            if (!isBackdrop(kept[0], rest)) return kept
+            kept.removeAt(0)
+        }
     }
 
-    /** The smallest sphere around the box that holds every sphere of [spheres], or null when empty. */
     fun union(spheres: List<FrameBounds>): FrameBounds? {
         if (spheres.isEmpty()) return null
         val lo = Vector3f(Float.MAX_VALUE)
@@ -83,11 +69,6 @@ object ViewportFraming {
         return FrameBounds(center, radius)
     }
 
-    /**
-     * Places the camera on the line through the bounds' centre along [direction] (the camera's forward), far enough
-     * that the whole sphere fits the narrower of the vertical [fovDegrees] and the horizontal one at [aspect]. The far
-     * plane grows to reach the back of the sphere; it never shrinks below [farPlane].
-     */
     fun pose(bounds: FrameBounds, direction: Vector3f, fovDegrees: Float, aspect: Float, farPlane: Float): FramePose {
         val radius = max(bounds.radius, MIN_RADIUS)
         val halfVertical = (fovDegrees.coerceIn(1f, 179f) * 0.5f).toRadiansF()
@@ -102,7 +83,6 @@ object ViewportFraming {
     private fun isBackdrop(largest: FrameBounds, rest: FrameBounds) =
         largest.radius > BACKDROP_RATIO * max(rest.radius, MIN_RADIUS)
 
-    /** The orthographic zoom (world units per pixel) that fits [bounds] in a [width] x [height] pixel viewport. */
     fun orthoZoom(bounds: FrameBounds, width: Int, height: Int): Float =
         2f * max(bounds.radius, MIN_RADIUS) * MARGIN / min(width, height).coerceAtLeast(1)
 }
