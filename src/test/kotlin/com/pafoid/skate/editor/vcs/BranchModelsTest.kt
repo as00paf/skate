@@ -5,6 +5,7 @@ import com.pafoid.skate.editor.ui.windows.vcs.CommitDialog
 import com.pafoid.skate.editor.ui.windows.vcs.ConflictsDialog
 import com.pafoid.skate.editor.ui.windows.vcs.VersionControlWindow
 import com.pafoid.skate.editor.vcs.BranchPopupModel.Action
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -44,7 +45,7 @@ class BranchModelsTest {
         assertTrue(Action.SIGN_IN in entries)
         assertEquals("github.com", BranchPopupModel.signInHost(remote))
         assertEquals("vcs.error.playing", BranchPopupModel.actions(remote, playing = true).first { it.action == Action.PUSH }.reasonKey)
-        val detached = remote.copy(branches = remote.branches!!.copy(current = null))
+        val detached = remote.copy(branches = remote.branches.orFail().copy(current = null))
         assertEquals("vcs.error.detached", BranchPopupModel.actions(detached, false).first { it.action == Action.PUSH }.reasonKey)
         val ssh = remote.copy(remotes = listOf(VcsRemote("origin", "git@github.com:me/game.git")))
         assertFalse(BranchPopupModel.actions(ssh, false).any { it.action == Action.SIGN_IN })

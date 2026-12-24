@@ -85,7 +85,7 @@ class NavBakesTest {
 
     init {
         scene.addChild(navObject)
-        world.solids.forEach { scene.addChild(it.go) } // the level's static objects are in the scene
+        world.solids.forEach { scene.addChild(it.go) }
     }
 
     @AfterEach
@@ -143,9 +143,6 @@ class NavBakesTest {
             bakes.update(scene, 0L)
             val served = queries.get() - before
             most = maxOf(most, served)
-            // Only frames that served a query count: an empty frame (the worker not yet scheduled) costs ~2 µs, so a
-            // bound on all frames was a wall-clock bound that a loaded host ran out of.
-            // A worker that never ends hangs here: the build's test time limit catches it.
             if (served > 0) serving++
             check(serving < 1_000_000) { "the bake did not end" }
         }
@@ -155,7 +152,7 @@ class NavBakesTest {
     }
 
     @Test
-    @Timeout(30) // a frame that waited for the gated worker would never return
+    @Timeout(30)
     fun Frames_DoNotWaitForAWorkerThatSendsNoQuery() {
         val gate = CompletableFuture<Unit>()
         val gated = NavBakes({ recording }, { paths }, { _, _ -> }, launch = { work ->

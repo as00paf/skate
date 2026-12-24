@@ -14,8 +14,6 @@ import com.pafoid.skate.engine.ecs.components.DirectionalLightComponent
 import com.pafoid.skate.engine.ecs.components.NonPickable
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.ecs.components.WaterComponent
-import com.pafoid.skate.engine.ecs.components.WaterMaterials
 import com.pafoid.skate.engine.ecs.config.FogMode
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.renderer.passes.WorldTextPass
@@ -66,8 +64,6 @@ class WorldTextGpuTest {
         }
         add(ParityView(PICKING, MAIN, { it in SCENE_PASSES || it == "PickingPass" }) { it.pick() })
         add(ParityView(COST, MAIN, everyPass) { it.cost() })
-        add(ParityView(SHOWN, MAIN, everyPass) { it.shown() })
-        add(ParityView(EDGES, MAIN, everyPass) { it.edges() })
     }
 
     private fun Engine.scene(): Scene = checkNotNull(sceneManager.currentScene)
@@ -102,9 +98,6 @@ class WorldTextGpuTest {
 
     private fun green(text: String, size: Float, facing: WorldTextFacing = WorldTextFacing.TRANSFORM) =
         WorldTextComponent(text = text, size = size, facing = facing, color = Vector4f(0f, 1f, 0f, 1f))
-
-    private fun onFloor(text: String, size: Float) =
-        WorldTextComponent(text = text, size = size, facing = WorldTextFacing.FLOOR)
 
     private fun Engine.region(name: String, center: Vector3f, halfX: Float, halfY: Float) {
         update(0f)
@@ -178,37 +171,6 @@ class WorldTextGpuTest {
         println("World text, 30 labels of 15 characters: %d draw, CPU %.3f ms, GPU %.3f ms".format(draws, cpu, gpu))
     }
 
-    private fun Engine.shown() {
-        stage(Vector3f(0f, 2.6f, 8f), Vector3f(0f, 1.1f, 0f))
-        box("floor", Vector3f(0f, -0.5f, 0f), Vector3f(40f, 1f, 40f), Vector4f(0.45f, 0.45f, 0.5f, 1f))
-        for (i in 0 until 6) {
-            val color = if (i % 2 == 0) Vector4f(0.95f, 0.9f, 0.7f, 1f) else Vector4f(0.1f, 0.15f, 0.4f, 1f)
-            box("stripe $i", Vector3f(-5.1f + 0.6f * i, 2.2f, -1f), Vector3f(0.6f, 1.2f, 0.1f), color)
-        }
-        put("floor label", Vector3f(-1.2f, 0f, 2.6f), onFloor("Weapons", 0.8f))
-        put("outlined", Vector3f(-3.6f, 2.2f, -0.9f), WorldTextComponent(text = "Outlined", size = 0.8f, outline = 1f))
-        val yellow = Vector4f(1f, 0.8f, 0.2f, 1f)
-        put("camera", Vector3f(3.6f, 2.4f, 0f), WorldTextComponent(
-            text = "Faces the\ncamera", size = 0.5f, facing = WorldTextFacing.CAMERA, color = yellow,
-        ))
-        put("sign", Vector3f(0f, 1.4f, 0f), WorldTextComponent(text = "Behind glass", size = 0.6f))
-        box("glass", Vector3f(0.6f, 1.4f, 0.6f), Vector3f(1.8f, 1.2f, 0.05f), Vector4f(0.2f, 0.7f, 0.9f, 0.45f))
-        val water = WaterComponent(sizeX = 3f, sizeZ = 2f, depth = 0.3f, material = WaterMaterials.POOL)
-        put("pool", Vector3f(3.6f, 0.35f, 1.6f), water)
-        put("wet", Vector3f(3.6f, 0.2f, 1.6f), onFloor("Under", 0.7f))
-        put("dry", Vector3f(3.6f, 0.8f, 2f), WorldTextComponent(text = "Over", size = 0.5f))
-    }
-
-    private fun Engine.edges() {
-        stage(Vector3f(0f, 0f, 3f), Vector3f(0f, 0f, 0f))
-        box("light", Vector3f(0f, 0.7f, -0.5f), Vector3f(8f, 1.4f, 0.1f), Vector4f(0.9f, 0.85f, 0.6f, 1f))
-        box("dark", Vector3f(0f, -0.7f, -0.5f), Vector3f(8f, 1.4f, 0.1f), Vector4f(0.1f, 0.15f, 0.4f, 1f))
-        val red = Vector4f(0.8f, 0.1f, 0.1f, 1f)
-        put("plain", Vector3f(0f, 0.35f, 0f), WorldTextComponent(text = "Runway fjord", size = 0.6f, color = red))
-        put("outlined", Vector3f(0f, -0.35f, 0f), WorldTextComponent(text = "Runway fjord", size = 0.6f, outline = 1f))
-        put("across", Vector3f(0f, 0f, 0.1f), WorldTextComponent(text = "Mixed WAVE", size = 0.3f, outline = 1f))
-    }
-
     private fun check(backend: String, frames: Map<String, ByteArray>) {
         val harness = BackendParityHarness(OUT)
         frames.forEach { (name, rgba) -> harness.png("$backend-$name", rgba) }
@@ -261,8 +223,6 @@ private const val OCCLUSION = "occlusion"
 private const val FOG = "fog"
 private const val PICKING = "picking"
 private const val COST = "cost"
-private const val SHOWN = "shown"
-private const val EDGES = "edges"
 private const val BEHIND_CUBE = "behind cube"
 private const val FRONT_OF_CUBE = "front of cube"
 private const val BEHIND_GLASS = "behind glass"

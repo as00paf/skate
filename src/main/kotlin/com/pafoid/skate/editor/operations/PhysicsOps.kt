@@ -33,10 +33,6 @@ import org.joml.Vector3f
 import java.lang.reflect.Field
 import kotlin.math.abs
 
-/**
- * The Joint inspector and the vehicle presets (the Vehicle inspector's preset row and "Fit wheels to chassis"). The
- * project's physics settings are project settings operations.
- */
 object PhysicsOps {
     val editJoint = object : Operation<ComponentEdit<JointComponent, JointSettings>>(
         "physics.editJoint", "A joint's type, connected body, anchors, axes and limits, as one undo step", OpKind.EDIT,
@@ -59,7 +55,6 @@ object PhysicsOps {
         }
     }
 
-    /** A preset applied to a vehicle: [mass] null keeps the body's mass. */
     data class PresetArgs(
         val vehicle: Ref<VehicleComponent>,
         val preset: VehiclePreset,
@@ -136,13 +131,8 @@ object PhysicsOps {
     const val DEFAULT_WHEELBASE = 0.65f
     private const val COMPOSITE_KEY = "command.CompositeCommand.edit"
 
-    /** The chassis bounds a vehicle's wheels are fitted to, in chassis space; [fromColliders] false: none found. */
     data class ChassisBounds(val min: Vector3f, val max: Vector3f, val fromColliders: Boolean)
 
-    /**
-     * The union of [go]'s collider bounds in chassis space (offsets and the body scale applied), or null when it has
-     * no collider with a size (none, or only height fields and unloaded meshes).
-     */
     fun colliderBounds(go: GameObject): ChassisBounds? {
         val scale = WorldPose.of(go).scale.let { Vector3f(abs(it.x), abs(it.y), abs(it.z)) }
         val boxes = go.components.filterIsInstance<Collider3D>().mapNotNull { collider ->
@@ -160,10 +150,8 @@ object PhysicsOps {
     private fun chassisBounds(go: GameObject): ChassisBounds =
         colliderBounds(go) ?: ChassisBounds(Vector3f(DEFAULT_HALF).negate(), Vector3f(DEFAULT_HALF), false)
 
-    /** The car preset's chassis, for a vehicle with no collider yet: fitting needs a size. */
     private val DEFAULT_HALF = VehiclePresets.spec(VehiclePreset.CAR).chassisHalfExtents
 
-    /** A shape's bounds around its own centre, or null for shapes with no fixed size (height fields). */
     private fun shapeBounds(shape: ColliderShape): Pair<Vector3f, Vector3f>? = when (shape) {
         is ColliderShape.Box -> centred(Vector3f(shape.halfExtents))
         is ColliderShape.Capsule -> centred(along(shape.axis, shape.height * 0.5f + shape.radius, shape.radius))
@@ -193,10 +181,6 @@ object PhysicsOps {
     }
     private val wheelsField: Field by lazy { vehicleFields.first { it.name == "wheels" } }
 
-    /**
-     * One undo step setting [vehicle] to [preset] on [bounds], [body]'s centre of mass and, unless [mass] is null, its
-     * mass. Null when nothing would change. The editor's preset row runs the same command.
-     */
     fun presetCommand(
         vehicle: VehicleComponent,
         body: RigidBody3D?,
@@ -220,10 +204,6 @@ object PhysicsOps {
         }
     }
 
-    /**
-     * One undo step laying out [vehicle]'s wheels on [bounds] (the editor's "Fit wheels to chassis"); null when they
-     * already are.
-     */
     fun fitWheelsCommand(
         vehicle: VehicleComponent,
         bounds: ChassisBounds,

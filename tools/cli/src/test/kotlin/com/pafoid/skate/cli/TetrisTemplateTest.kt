@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.ecs.components.AudioComponent
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.scripting.host.KotlinScriptHost
 import com.pafoid.skate.engine.scripting.host.ScriptError
 import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
@@ -57,7 +58,7 @@ class TetrisTemplateTest {
         dir = Files.createTempDirectory("skate-tetris").toFile()
         project = TestProjects.sample("tetris", dir)
         scene = TestProjects.scenes(project).first { it.name == "Game" }
-        component = scene.children.first { it.name == "TetrisController" }.getComponent<ScriptComponent>()!!
+        component = scene.children.first { it.name == "TetrisController" }.requireComponent<ScriptComponent>()
         component.properties["seed"] = "7"
         val registry = ScriptHostRegistry().apply { register(KotlinScriptHost()) }
         runtime = ScriptRuntime(
@@ -85,10 +86,10 @@ class TetrisTemplateTest {
     private fun named(prefix: String) = scene.children.filter { it.name.startsWith(prefix) }
         .sortedBy { it.name.substringAfter('_').toInt() }
 
-    private fun shown(go: GameObject) = go.getComponent<Transform>()!!.translation.y > -500f
+    private fun shown(go: GameObject) = go.requireComponent<Transform>().translation.y > -500f
 
     private fun cellOf(go: GameObject): Pair<Int, Int> {
-        val p = go.getComponent<Transform>()!!.translation
+        val p = go.requireComponent<Transform>().translation
         return (p.x + (COLS - 1) / 2f).roundToInt() to (ROWS - 1 - p.y).roundToInt()
     }
 
@@ -104,9 +105,10 @@ class TetrisTemplateTest {
         go.children.firstNotNullOfOrNull { if (it.name == name) it else findDeep(it, name) }
 
     private fun text(name: String): UITextComponent =
-        scene.children.firstNotNullOfOrNull { findDeep(it, name) ?: it.takeIf { go -> go.name == name } }!!.getComponent()!!
+        scene.children.firstNotNullOf { findDeep(it, name) ?: it.takeIf { go -> go.name == name } }.requireComponent()
 
-    private fun visible(name: String) = text(name).gameObject!!.getComponent<UIElementComponent>()!!.visible
+    private fun visible(name: String) =
+        checkNotNull(text(name).gameObject).requireComponent<UIElementComponent>().visible
     private fun number(name: String) = text(name).args.first().toInt()
 
     private fun fits(board: Array<BooleanArray>, cells: List<Pair<Int, Int>>) =
@@ -178,7 +180,7 @@ class TetrisTemplateTest {
         assertTrue(number("LinesText") >= 20, "only ${number("LinesText")} lines in $pieces pieces")
         assertTrue(number("ScoreText") > 20 * 100, "score ${number("ScoreText")}")
         assertTrue(number("LevelText") >= 3, "level ${number("LevelText")}")
-        assertTrue(scene.children.first { it.name == "SfxClear" }.getComponent<AudioComponent>()!!.playRequested)
+        assertTrue(scene.children.first { it.name == "SfxClear" }.requireComponent<AudioComponent>().playRequested)
 
         var drops = 0
         while (!logs.any { "gameover" in it } && drops < 100) { frame(SPACE); frame(); drops++ }
@@ -186,8 +188,9 @@ class TetrisTemplateTest {
         listOf("GameOverText", "FinalScoreText", "RestartText").forEach { assertTrue(visible(it), "$it hidden at game over") }
         assertEquals(text("ScoreText").args.first(), text("FinalScoreText").args.first())
         assertEquals(number("ScoreText"), number("BestText"))
-        assertTrue(scene.children.first { it.name == "SfxOver" }.getComponent<AudioComponent>()!!.playRequested)
-        assertTrue(scene.children.first { it.name == "Shade" }.getComponent<Transform>()!!.translation.y > 0f, "board not dimmed")
+        assertTrue(scene.children.first { it.name == "SfxOver" }.requireComponent<AudioComponent>().playRequested)
+        val shade = scene.children.first { it.name == "Shade" }.requireComponent<Transform>()
+        assertTrue(shade.translation.y > 0f, "board not dimmed")
 
         repeat(120) { frame() }
         assertTrue(switcher.requested.isEmpty(), switcher.requested.toString())

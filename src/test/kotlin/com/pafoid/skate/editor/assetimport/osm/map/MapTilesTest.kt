@@ -79,7 +79,6 @@ class MapTilesTest {
 
     @Test
     fun Mvt_CommandEncodingAndGzippedTiles() {
-        // MoveTo(1) 25,17; LineTo(2) +3,+6 then -3,-6 encoded with zig-zag (spec example values).
         val parts = MvtDecoder.geometry(intArrayOf(9, 50, 34, 18, 6, 12, 5, 11))
         assertArrayEquals(floatArrayOf(25f, 17f, 28f, 23f, 25f, 17f), parts.single())
         val zipped = ByteArrayOutputStream().also { o -> GZIPOutputStream(o).use { it.write(MvtFixtures.city()) } }.toByteArray()
@@ -104,11 +103,10 @@ class MapTilesTest {
 
     @Test
     fun Rasterizer_OverZoomsAQuarterOfTheSourceTile() {
-        val deep = TileKey(15, 8297 * 2 + 1, 5634 * 2) // top-right child of the z14 tile
+        val deep = TileKey(15, 8297 * 2 + 1, 5634 * 2)
         assertEquals(key, deep.ancestorAt(14))
         assertEquals(Triple(1, 1, 0), TileRasterizer.subOf(deep, 14))
         val image = TileRasterizer.render(MvtDecoder.decode(MvtFixtures.city()), 14, sub = TileRasterizer.subOf(deep, 14))
-        // The top-right quarter holds the building (2600..3600 of 4096 → 76..324 px at 2x) and no water.
         assertEquals(TileRasterizer.BUILDING.rgb and 0xffffff, image.getRGB(200, 200) and 0xffffff)
         assertFalse((0 until 512 step 16).any { image.getRGB(it, 100) and 0xffffff == TileRasterizer.WATER.rgb and 0xffffff })
     }
@@ -210,7 +208,7 @@ class MapTilesTest {
         val futures = (0 until 10).map { i -> pool.submit<TileData?> { runCatching { c.fetch(source, TileKey(14, i, 0), tokens[i]) }.getOrNull() } }
         val deadline = System.currentTimeMillis() + 5000
         while (synchronized(http.requests) { http.requests.size } < TileClient.MAX_IN_FLIGHT && System.currentTimeMillis() < deadline) Thread.sleep(10)
-        Thread.sleep(100) // give the other six time to queue behind the limit
+        Thread.sleep(100)
         assertEquals(TileClient.MAX_IN_FLIGHT, peak.get())
         val sent = synchronized(http.requests) { http.requests.map { it.first } }
         val waiting = (0 until 10).filter { i -> sent.none { url -> url.endsWith("/14/$i/0.pbf") } }

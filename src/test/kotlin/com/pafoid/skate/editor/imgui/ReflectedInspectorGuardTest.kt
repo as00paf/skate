@@ -15,7 +15,7 @@ import kotlin.reflect.KClass
 
 class ReflectedInspectorGuardTest {
 
-    @OptIn(ExperimentalSerializationApi::class) // SerializersModule.dumpTo is the only way to list the registered components
+    @OptIn(ExperimentalSerializationApi::class)
     private fun reflectedComponents(): List<Class<*>> {
         val classes = ArrayList<Class<*>>()
         Serializer().engineModule.dumpTo(object : SerializersModuleCollector {
@@ -66,7 +66,6 @@ class ReflectedInspectorGuardTest {
         val seen = HashSet<Class<*>>()
         for (c in components) {
             val declared = c.declaredFields.toSet()
-            // reflectedImgui reads the class's own declared fields only.
             FieldKind.savedFields(c).filter { it !in declared && !FieldKind.isHidden(c, it) }.forEach { problems.add("${c.simpleName}.${it.name}: inherited, not drawn") }
             walk(c, c.simpleName, seen, problems, HashSet())
         }

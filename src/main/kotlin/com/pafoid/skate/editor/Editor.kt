@@ -79,15 +79,11 @@ class Editor(
 
     init {
         engine.uiAuthoring = true
-        // Show tooltips and UI scale come from the editor settings, read live.
         Tooltips.enabled = { settingsManager.editorSettings.showTooltips }
         ImGuiStyleManager.uiScale = { settingsManager.editorSettings.fontSize }
         ImGuiStyleManager.appearance = { settingsManager.editorSettings.appearance }
         EditorPauseActions.install(engine.pauseActions)
-        // The game's language lives in the project's game settings, never in the editor's.
         GameSettingsBinding.install(engine.eventSystem, engine.gameLocale, engine.logger)
-        // One pointer for picking, gizmos and runtime UI: ImGui's mouse is in the same desktop space as the
-        // viewport image rect (also with multi-viewports); the GLFW cursor is relative to the main window.
         engine.inputProvider.mouseListener.pointerSource = PointerSource { out ->
             out[0] = imgui.ImGui.getMousePosX()
             out[1] = imgui.ImGui.getMousePosY()
@@ -100,7 +96,6 @@ class Editor(
         SceneEdits(engine.sceneManager, engine.eventSystem),
     )
 
-    /** The editor's one operation session: handlers run the same operations as the CLI and MCP on it. */
     val editorSession =
         EditorSession(engine, projectManager, undoRedoManager, viewport = SettingsViewportAspectStore(settingsManager))
             .apply { toast = EditorToast::show }
@@ -119,7 +114,6 @@ class Editor(
 
     val closeGuard = CloseGuard(unsavedAssets)
 
-    /** Play/Pause/Stop/Reset; subscribed before any window so project close always stops Play first. */
     val playModeHandler = PlayModeHandler(
         engine,
         undoRedoManager,
@@ -131,7 +125,6 @@ class Editor(
         },
     ).also {
         it.init()
-        // Rows are named by field, or by their translated `component.<Type>.<field>` label in dedicated inspectors.
         PlayChangeMarkers.source = { component, row ->
             val type = component.javaClass.simpleName
             it.playChanges.markedNames(component).any { name ->
@@ -203,7 +196,6 @@ class Editor(
         projectRoot = { projectManager.currentProject?.getProjectFile()?.absoluteFile?.parentFile },
         runner = VcsRunner.Jobs(engine.jobSystem),
         factory = { JGitVcsService(it) { settingsManager.editorSettings.vcs } },
-        // Windows Credential Manager; memory only (with a notice) when it cannot be reached.
         credentials = GitCredentials(CredentialStores.platformDefault()),
         settings = { settingsManager.editorSettings.vcs },
     )
@@ -248,19 +240,16 @@ class Editor(
     }
 
     fun init(window: Window) {
-        // Menus, tooltips and the Key Bindings window show the live bindings.
         EditorShortcuts.mappings = { settingsManager.editorSettings.editorInputMappings }
         engine.cameraManager.camera = editorCamera.camera
         engine.cameraManager.transform = editorCamera.transform
 
         engine.jobSystem.runIO {
             settingsManager.loadSettings()
-            // Wire the MSAA callback so the editor recreates the scene frame buffer when samples change.
             settingsManager.onMsaaChanged = { samples ->
                 engine.renderer.resizeFrameBufferWithMsaa(engine.renderer.frameBuffer.width, engine.renderer.frameBuffer.height, samples)
             }
-            engine.stringManager.loadStrings(EditorResources.path("strings")) // jar or src/main/resources (AST-26 NQ1)
-            // Runtime UI in the viewport (HUD, showcase, pause menu) has its own strings and locale.
+            engine.stringManager.loadStrings(EditorResources.path("strings"))
             engine.gameStrings.addStrings(File(EngineRoot.dir, GAME_STRINGS).path)
             engine.stringManager.setLocale(settingsManager.editorSettings.language)
         }
@@ -271,9 +260,7 @@ class Editor(
     fun update(dt: Float) {
         imGuiLayer.stepScript()
         editorInputHandler.updateAlways()
-        // The foliage system reads the open scene's density masks and placement caches beside its file.
         foliageScenes.sync()
-        // Play/Stop/Reset run here, before any window draws.
         playModeHandler.update()
         codeModule.update()
         if (engine.sceneManager.currentScene?.isRunning == false) {
@@ -281,7 +268,6 @@ class Editor(
             editorCamera.update(dt)
             gizmoSystem.update(dt)
         }
-        // Bakes run while the editor draws; the overlays (navigation, deformation) show in edit mode and Play.
         navBakes.update(engine.sceneManager.currentScene)
         gizmoSystem.drawOverlays()
         blenderSync.update()
@@ -292,7 +278,6 @@ class Editor(
         autosave.update()
     }
 
-    /** The Navigation inspector's bakes, run off the UI thread; [update] answers their physics queries. */
     val navBakes = NavigationOps.bakes(
         editorSession,
         queries = { engine.systemManager.getSystem<PhysicsSystem>()?.queries },
@@ -312,7 +297,6 @@ class Editor(
         areaServices.close()
         documentServices.close()
         playModeHandler.shutdown()
-        // Keep the current scene's editor camera for the next session.
         sceneTabs.cameraMemory.flush()
         imGuiLayer.destroy()
     }

@@ -37,49 +37,53 @@ class CommandAliasesTest {
 
     @Test
     fun Aliases_MapToTheirOperations() {
-        assertEquals("project.create", CliCommand.Create("A", "x").operationCall()!!.op)
-        assertEquals("project.validate", CliCommand.Validate("p").operationCall()!!.op)
-        assertEquals("project.pack", CliCommand.Pack("p").operationCall()!!.op)
-        assertEquals("scene.run", CliCommand.Run("p", null, 1, 0.1f).operationCall()!!.op)
+        assertEquals("project.create", CliCommand.Create("A", "x").requiredOperation().op)
+        assertEquals("project.validate", CliCommand.Validate("p").requiredOperation().op)
+        assertEquals("project.pack", CliCommand.Pack("p").requiredOperation().op)
+        assertEquals("scene.run", CliCommand.Run("p", null, 1, 0.1f).requiredOperation().op)
         val online = CliCommand.Run("p", null, 1, 0.1f, clients = 2, latencyMs = 30, loss = 0.25f)
-            .operationCall()!!.args
-        val values = listOf("clients", "latencyMs", "loss").map { online[it]!!.jsonPrimitive.content }
+            .requiredOperation().args
+        val values = listOf("clients", "latencyMs", "loss").map { online.getValue(it).jsonPrimitive.content }
         assertEquals(listOf("2", "30", "0.25"), values)
-        assertNull(CliCommand.Run("p", null, 1, 0.1f).operationCall()!!.args["clients"], "offline by default")
-        val export = CliCommand.Export("p", "out").operationCall()!!
+        assertNull(CliCommand.Run("p", null, 1, 0.1f).requiredOperation().args["clients"], "offline by default")
+        val export = CliCommand.Export("p", "out").requiredOperation()
         assertEquals("project.export", export.op)
-        assertEquals(ExportTarget.PACK_ONLY.name, export.args["target"]!!.jsonPrimitive.content, "pack only by default, as before")
-        assertEquals(File("out").absolutePath, export.args["outputDir"]!!.jsonPrimitive.content)
+        val target = export.args.getValue("target").jsonPrimitive.content
+        assertEquals(ExportTarget.PACK_ONLY.name, target, "pack only by default, as before")
+        assertEquals(File("out").absolutePath, export.args.getValue("outputDir").jsonPrimitive.content)
         assertNull(export.args["androidSdk"], "no SDK option: the operation finds the SDK")
-        val android = CliCommand.Export("p", "out", ExportTarget.ANDROID, "sdk").operationCall()!!.args
-        assertEquals(ExportTarget.ANDROID.name, android["target"]!!.jsonPrimitive.content)
-        assertEquals(File("sdk").absolutePath, android["androidSdk"]!!.jsonPrimitive.content)
+        val android = CliCommand.Export("p", "out", ExportTarget.ANDROID, "sdk").requiredOperation().args
+        assertEquals(ExportTarget.ANDROID.name, android.getValue("target").jsonPrimitive.content)
+        assertEquals(File("sdk").absolutePath, android.getValue("androidSdk").jsonPrimitive.content)
         assertNull(android["androidFormat"], "an APK unless --bundle")
-        val bundle = CliCommand.Export("p", "out", ExportTarget.ANDROID, bundle = true).operationCall()!!.args
-        assertEquals("AAB", bundle["androidFormat"]!!.jsonPrimitive.content, "--bundle: the App Bundle for Google Play")
-        assertNull(CliCommand.Create("A", "x").operationCall()!!.project, "create runs on a session with no project")
+        val bundle = CliCommand.Export("p", "out", ExportTarget.ANDROID, bundle = true).requiredOperation().args
+        val format = bundle.getValue("androidFormat").jsonPrimitive.content
+        assertEquals("AAB", format, "--bundle: the App Bundle for Google Play")
+        assertNull(CliCommand.Create("A", "x").requiredOperation().project, "create runs on a session with no project")
         assertNull(CliCommand.Ops().operationCall())
 
-        val sample = CliCommand.Sample(dir.path, "tetris").operationCall()!!.args
-        assertEquals("tetris", sample["template"]!!.jsonPrimitive.content)
-        assertFalse(sample["copyEngineDefaults"]!!.jsonPrimitive.boolean, "samples reference the engine defaults")
+        val sample = CliCommand.Sample(dir.path, "tetris").requiredOperation().args
+        assertEquals("tetris", sample.getValue("template").jsonPrimitive.content)
+        val copied = sample.getValue("copyEngineDefaults").jsonPrimitive.boolean
+        assertFalse(copied, "samples reference the engine defaults")
     }
 
     @Test
     fun CreateArgs_CarryEverySetting() {
         val settings = NewProjectSettings(template = "tetris", targetFps = 30, includeAiFiles = true, versionControl = true, splashImage = File("s.png"))
         val args = createArgs("Demo", dir, settings)
-        assertEquals(dir.absolutePath, args["folder"]!!.jsonPrimitive.content)
-        assertEquals(30, args["targetFps"]!!.jsonPrimitive.int)
-        assertTrue(args["includeAiFiles"]!!.jsonPrimitive.boolean && args["versionControl"]!!.jsonPrimitive.boolean)
-        assertEquals("s.png", args["splashImage"]!!.jsonPrimitive.content)
-        assertEquals(settings.physicsBackend.name, args["physicsBackend"]!!.jsonPrimitive.content)
+        assertEquals(dir.absolutePath, args.getValue("folder").jsonPrimitive.content)
+        assertEquals(30, args.getValue("targetFps").jsonPrimitive.int)
+        assertTrue(args.getValue("includeAiFiles").jsonPrimitive.boolean)
+        assertTrue(args.getValue("versionControl").jsonPrimitive.boolean)
+        assertEquals("s.png", args.getValue("splashImage").jsonPrimitive.content)
+        assertEquals(settings.physicsBackend.name, args.getValue("physicsBackend").jsonPrimitive.content)
     }
 
     @Test
     fun CreatedProject_ValidatesAndRunsHeadless() {
-        assertEquals(0, runner.call(CliCommand.Create("Demo", dir.path).operationCall()!!), err.joinToString())
-        val projectFile = File(json(out.first())["projectFile"]!!.jsonPrimitive.content)
+        assertEquals(0, runner.call(CliCommand.Create("Demo", dir.path).requiredOperation()), err.joinToString())
+        val projectFile = File(json(out.first()).getValue("projectFile").jsonPrimitive.content)
         assertTrue(projectFile.isFile)
         assertTrue(ProjectLayout.duplicateAssetFolders(projectFile.parentFile).isEmpty())
         assertTrue(File(ProjectLayout.assetsDir(projectFile.parentFile), "Models/cube.obj").isFile, "copy mode by default")
@@ -90,13 +94,15 @@ class CommandAliasesTest {
         assertTrue(out.any { it.startsWith("Project is valid") }, out.joinToString())
 
         out.clear()
-        assertEquals(0, runner.call(CliCommand.Run(projectFile.path, null, 5, 0.1f).operationCall()!!), err.joinToString())
+        val run = CliCommand.Run(projectFile.path, null, 5, 0.1f).requiredOperation()
+        assertEquals(0, runner.call(run), err.joinToString())
         val stats = json(out.single())
-        assertEquals("MainScene", stats["scene"]!!.jsonPrimitive.content)
-        assertEquals(5, stats["frames"]!!.jsonPrimitive.int)
-        assertEquals(0.5, stats["simulatedSeconds"]!!.jsonPrimitive.double, 1e-4)
+        assertEquals("MainScene", stats.getValue("scene").jsonPrimitive.content)
+        assertEquals(5, stats.getValue("frames").jsonPrimitive.int)
+        assertEquals(0.5, stats.getValue("simulatedSeconds").jsonPrimitive.double, 1e-4)
 
-        assertEquals(1, runner.call(CliCommand.Create("Demo", dir.path).operationCall()!!), "an existing project folder is refused")
+        val again = CliCommand.Create("Demo", dir.path).requiredOperation()
+        assertEquals(1, runner.call(again), "an existing project folder is refused")
         assertFailsWith<OpFailure> { TestProjects.create("Demo", dir) }
     }
 
@@ -106,7 +112,7 @@ class CommandAliasesTest {
         File(projectFile.parentFile, "Scenes").deleteRecursively()
         assertEquals(1, runner.validate(projectFile.path))
         assertTrue(out.last() == "Project is invalid", out.joinToString())
-        assertEquals(1, runner.call(CliCommand.Run(projectFile.path, null, 1, 0.1f).operationCall()!!))
+        assertEquals(1, runner.call(CliCommand.Run(projectFile.path, null, 1, 0.1f).requiredOperation()))
     }
 
     @Test
@@ -126,15 +132,17 @@ class CommandAliasesTest {
     @Test
     fun PackStats_PrintsTheIndexStatsOfAPackedSample() {
         val project = TestProjects.sample("tetris", dir)
-        assertEquals(0, runner.call(CliCommand.Pack(project.path, stats = true).operationCall()!!), err.joinToString())
+        val pack = CliCommand.Pack(project.path, stats = true).requiredOperation()
+        assertEquals(0, runner.call(pack), err.joinToString())
         val result = json(out.single())
-        val bin = File(result["pack"]!!.jsonPrimitive.content)
+        val bin = File(result.getValue("pack").jsonPrimitive.content)
         assertEquals(ProjectLayout.BUILDS_DIR, bin.parentFile.name)
-        assertEquals(bin.length(), result["bytes"]!!.jsonPrimitive.long)
-        val index = result["index"]!!.jsonObject
-        assertTrue(index["entries"]!!.jsonPrimitive.int > 0, "the packed sample has entries")
-        assertTrue(index["atlasBytes"]!!.jsonPrimitive.long in 1 until bin.length(), "the atlas is the head of the pack")
-        assertTrue(index["summary"]!!.jsonPrimitive.content.startsWith("pack index: "), index.toString())
+        assertEquals(bin.length(), result.getValue("bytes").jsonPrimitive.long)
+        val index = result.getValue("index").jsonObject
+        assertTrue(index.getValue("entries").jsonPrimitive.int > 0, "the packed sample has entries")
+        val atlasBytes = index.getValue("atlasBytes").jsonPrimitive.long
+        assertTrue(atlasBytes in 1 until bin.length(), "the atlas is the head of the pack")
+        assertTrue(index.getValue("summary").jsonPrimitive.content.startsWith("pack index: "), index.toString())
         assertEquals(0, runCli(listOf("pack", project.path, "--stats")), "the command succeeds")
     }
 }

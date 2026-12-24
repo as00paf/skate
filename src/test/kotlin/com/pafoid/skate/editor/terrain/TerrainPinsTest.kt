@@ -66,7 +66,6 @@ class TerrainPinsTest {
         val planner = ChunkStreamingPlanner(layout)
         val resident = BooleanArray(layout.chunkCount) { true }
         val pinned = BooleanArray(layout.chunkCount) { it in t.runtime.pinned }
-        // A focus at the far corner with tiny rings: every other resident chunk is evicted
         planner.plan(listOf(Focus().set(0f, 0f, 0f, 0f, true, 1f, 0)), 1, StreamingRings(physics = 1f, detail = 1f, far = 2f),
             resident, BooleanArray(layout.chunkCount), pinned)
         val evicted = (0 until planner.evictionCount).map { planner.evictions[it] }.toSet()

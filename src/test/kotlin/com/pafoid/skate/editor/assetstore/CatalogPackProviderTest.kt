@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.assetstore
 import com.pafoid.skate.editor.assetstore.providers.catalog.CatalogPackProvider
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.attribution.AttributionLedger
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
@@ -107,7 +108,7 @@ class CatalogPackProviderTest {
         val dir = File(project, "Assets/Models/mini-skate")
         assertTrue(File(dir, "ramp.glb").isFile)
         assertTrue(File(dir, "Textures/colormap.png").isFile)
-        val entry = AttributionLedger.load(project).find("kenney", "mini-skate")!!
+        val entry = AttributionLedger.load(project).find("kenney", "mini-skate").orFail()
         assertEquals("https://kenney.nl/assets/mini-skate", entry.sourceUrl)
         assertEquals("Kenney", entry.authors.single().name)
         assertEquals("CC0-1.0", entry.license.spdx)

@@ -95,7 +95,6 @@ class UiDrawList {
         var o = addQuad(texture)
         val texId = if (texture != null) 0f else -1f
         val mode = if (sdf) SDF_MODE else 0f
-        // Corner order matches RenderBatch2D: (0,0) (1,0) (1,1) (0,1)
         o = vertex(o, x, y, r, g, b, a, u0, v0, texId, mode)
         o = vertex(o, x + w, y, r, g, b, a, u1, v0, texId, mode)
         o = vertex(o, x + w, y + h, r, g, b, a, u1, v1, texId, mode)
