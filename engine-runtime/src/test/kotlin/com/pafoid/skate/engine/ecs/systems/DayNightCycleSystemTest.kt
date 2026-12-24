@@ -45,6 +45,23 @@ class DayNightCycleSystemTest {
     }
 
     @Test
+    fun play_TimeScaleSetsTheSpeedOfTheClock() {
+        fun hourAfterThreeHours(timeScale: Float, start: Float): Float {
+            val scene = scene(start)
+            scene.isRunning = true
+            val cycle = scene.requireComponent<DayNightCycleComponent>()
+            cycle.timeScale = timeScale
+            run(scene, cycle.dayDuration / 8f)
+            assertEquals(sunDirection(cycle.timeOfDay, Vector3f()), SceneSun.of(scene).orFail().direction)
+            return cycle.timeOfDay
+        }
+        assertEquals(12f, hourAfterThreeHours(0f, start = 12f), "0 stops the clock")
+        assertEquals(15f, hourAfterThreeHours(1f, start = 12f), 1e-3f)
+        assertEquals(18f, hourAfterThreeHours(2f, start = 12f), 1e-3f)
+        assertEquals(22f, hourAfterThreeHours(-1f, start = 1f), 1e-3f, "a negative scale runs back past midnight")
+    }
+
+    @Test
     fun sunDirection_NoonIsHighButNotStraightDown_HorizonAtSixAndEighteen() {
         val noon = sunDirection(12f, Vector3f())
         assertEquals(1f, noon.length(), eps)

@@ -9,7 +9,6 @@ import com.pafoid.skate.editor.ui.actions.ViewportControls
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.CameraComponent
-import com.pafoid.skate.engine.ecs.components.DayNightCycleComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.events.CameraAction
 import com.pafoid.skate.engine.events.EngineAction
@@ -75,7 +74,6 @@ class SceneViewport(
     private fun followPlay(playing: Boolean) {
         val events = engine.eventSystem
         if (!playing) {
-            sceneManager.openScenes.forEach { it.getComponent<DayNightCycleComponent>()?.playTimeScale = 1.0f }
             events.publish(CameraAction.SetCamera(editorCamera.camera, editorCamera.transform))
             return
         }

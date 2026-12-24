@@ -23,13 +23,6 @@ data class DayNightCycleComponent(
     @Transient
     var isDaytime: Boolean = true
 
-    /**
-     * Play-mode speed from the viewport toolbar. Never saved, and reset to 1 when Play stops, so it never overwrites
-     * [timeScale].
-     */
-    @Transient
-    var playTimeScale: Float = 1.0f
-
     fun resetComputedValues() {
         shadowIntensity = 1f
         isDaytime = true
@@ -40,7 +33,6 @@ data class DayNightCycleComponent(
         dayDuration = 300f
         timeOfDay = 12.0f
         timeScale = 1.0f
-        playTimeScale = 1.0f
         resetComputedValues()
     }
 }

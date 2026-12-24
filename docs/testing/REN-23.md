@@ -1,7 +1,7 @@
 # REN-23 test steps: day/night time scale survives Play/Stop
 
-Stopping Play used to reset the scene's saved `DayNightCycleComponent.timeScale` to 1.0. The toolbar's play-mode
-speed now lives in a separate field that is never saved.
+Stopping Play used to reset the scene's saved `DayNightCycleComponent.timeScale` to 1.0. Nothing in
+the editor writes it on Play or Stop any more (REN-154 removed the separate play-mode field, which nothing set).
 
 1. `.\gradlew.bat run`, then create a NEW project.
 2. Select the scene in the Hierarchy and find the Day/Night Cycle component. If it is missing, add it (Add Component >
