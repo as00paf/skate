@@ -55,7 +55,8 @@ Once the lead has run `tools/herdr/land.sh start`, a task you accepted (its `DON
 
 - `LANDED` (exit 0): done. `tools/herdr/land.sh status` lists what is on landing and not on master.
 - Exit 1, a conflict or a red check: the agent's to fix. It merges `landing` into its branch, fixes, runs `build.sh check`, commits and lands the new commit. landing did not change.
-- Exit 3: the stop is set. `land.sh stop "<reason>"` blocks landings while a batch is red, `land.sh resume` opens them again; the red batch's own fix lands with `--fix`, which only you allow.
+- Exit 3: the stop is set. `land.sh stop "<reason>"` blocks landings while a batch is red, `land.sh resume` opens them again; the red batch's own fix lands with `--fix`, which only you allow. `train.sh` sets the stop itself when a batch turns red and clears it when the batch is green.
+- `land.sh revert <merge>` takes a landing off again. Its owner brings the work back with `git merge landing`, `git revert <the revert>`, the fix and a new landing.
 - Exit 70 with "master conflicts with landing": have one agent merge `landing` and `master` on its branch, resolve, and land that.
 - Never check `landing` out and never work in `../skate-worktrees/landing`: landings then refuse to run. Details: *Landing* in `tools/herdr/README.md`.
 

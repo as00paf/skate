@@ -36,7 +36,8 @@ FAKE_BUILD = textwrap.dedent(r'''
 ''').lstrip()
 
 
-class LandTest(unittest.TestCase):
+class Scratch(unittest.TestCase):
+    """A repository with the agents render and audio, landing started, and helpers; train_test.py uses it too."""
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp(prefix="land-test-")).resolve()
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
@@ -51,7 +52,7 @@ class LandTest(unittest.TestCase):
         self.git(self.main, "config", "user.email", "t@t")
         tools = self.main / "tools/herdr"
         shutil.copytree(HERE / "shims", tools / "shims")
-        for name in ("land.sh", "land.py", "builder.py"):
+        for name in ("land.sh", "land.py", "train.sh", "train.py", "builder.py"):
             shutil.copy2(HERE / name, tools / name)
         (tools / "build.sh").write_text(FAKE_BUILD)
         for script in ("build.sh", "shims/git"):
@@ -105,6 +106,8 @@ class LandTest(unittest.TestCase):
             self.assertLess(time.monotonic(), end, "waited too long")
             time.sleep(0.05)
 
+
+class LandTest(Scratch):
     def test_a_clean_landing_is_one_merge_and_leaves_every_other_checkout_alone(self):
         done = self.commit(self.render, "REN-1: a better Foo", {"src/main/kotlin/a/Foo.kt": "package a\n\nclass Foo // 1\n",
                                                                   "docs/testing/REN-1.md": "look\n"})
@@ -225,6 +228,30 @@ class LandTest(unittest.TestCase):
         self.assertIn(f"recovering: landing {run_id}", r.stdout)
         self.assertIn("cancel J1", [c for _, c in self.calls()])
         self.assertEqual("", self.git(wt, "status", "--porcelain"))
+
+    def test_a_reverted_landing_is_off_and_its_owner_can_land_it_again(self):
+        first = self.commit(self.render, "REN-1: x", {"src/main/kotlin/a/Foo.kt": "class Foo // 1\n"})
+        second = self.commit(self.audio, "AUD-1: y", {"src/main/kotlin/a/Bar.kt": "class Bar // 1\n"})
+        for at, sha in ((self.render, first), (self.audio, second)):
+            self.assertEqual(0, self.land(at, sha).returncode)
+        merge = self.status()["landed"][0]["commit"]
+        self.land(self.main, "stop", "red")  # a revert is how it turns green
+        r = self.land(self.main, "revert", merge[:9])
+        self.assertEqual(0, r.returncode, r.stdout)
+        self.land(self.main, "resume")
+        self.assertEqual("package a\n\nclass Foo", self.on_landing("src/main/kotlin/a/Foo.kt"))
+        self.assertEqual("class Bar // 1", self.on_landing("src/main/kotlin/a/Bar.kt"))
+        revert = self.tip()
+        self.assertEqual([revert, ""], [w["reverted"] for w in self.status()["landed"]])
+        self.assertEqual([revert, "check --no-fix --tests a.FooTest"], self.calls()[-1])
+        r = self.land(self.render, first)
+        self.assertEqual(2, r.returncode)
+        self.assertIn(f"git revert {revert[:9]}", r.stdout)
+        # As that message says
+        self.git(self.render, "merge", "-q", "landing")
+        self.git(self.render, "revert", "--no-edit", revert)
+        self.assertEqual(0, self.land(self.render, "HEAD").returncode)
+        self.assertEqual("class Foo // 1", self.on_landing("src/main/kotlin/a/Foo.kt"))
 
     def test_generated_docs_are_regenerated_not_merged(self):
         first = self.commit(self.render, "REN-1: x", {"ops/b.txt": "render\n", "docs/cli.md": "base\nrender\n"})

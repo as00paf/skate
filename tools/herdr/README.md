@@ -17,6 +17,7 @@
 | `tools/herdr/dispatch.sh` | Sends a task to an agent with a fresh context (`/clear` first; `--keep` for the same session). `--await` (TLG-80) blocks until the agent is done or blocked and prints the status lines it wrote after the prompt (exit 0 done, 3 blocked, 4 no status line and no background shell or monitor of its own left running: while one runs, the wait goes on, TLG-181). An agent still working when `AWAIT_TIMEOUT_MS` (default 3 h) runs out exits 5 with a 'still working' line, not as a failure (TLG-107). Status lines name a task ID or, for `skate-integrator`, a round (`DONE 60b-40-qa:`). Before sending, a master check (TLG-155) reads the task in the prompt (the first `**XXX-N**`) and warns, never refuses, when a dep is not done, when a dep's task commit (`DEP:` or a slice `DEPa:`) is on a local branch but not on master (naming the branch), or when the task's Do or the prompt names a repo path master lacks (naming the branch that has it, else "a new file?"). It runs during `/clear` (Windows `git.exe` under WSL: about 1 s) and waits at most `CHECK_TIMEOUT` (10 s); `--no-check` skips it. Test: `tools/herdr/dispatch.test.sh` |
 | `tools/herdr/gate.init.gradle.kts` | Gradle init script the builder passes to `gpu` and `run` jobs (TLG-165): compile first, then wait for the GPU slot |
 | `tools/herdr/land.sh`, `land.py` | Agents land their finished, lead-accepted work on the local branch `landing` (TLG-182): see *Landing* below. Offline test in scratch repositories: `tools/herdr/land.test.sh` |
+| `tools/herdr/train.sh`, `train.py` | The lead sends `landing` to master, one pull request per batch (TLG-183): see *Batches* below. Offline test with a fake `gh` and a local origin: `tools/herdr/train.test.sh` |
 | `tools/herdr/builder.test.sh` | Offline test of the build queue against a fake Gradle (python3, git) |
 | `tools/herdr/sync-agents.sh` | Regenerates the OpenCode and Claude Code agents from the Copilot ones; refuses agents without the question rule or the task-observer section |
 | `tools/herdr/session-start.sh`, `.claude/settings.json` | Claude Code `SessionStart` hook: in herdr panes (`HERDR_ENV=1`) tells the session to load `task-observer` first, with the number of open observations and of `~/.claude/skill-updates/PENDING.md` entries not installed; silent otherwise |
@@ -457,6 +458,8 @@ tools/herdr/land.sh wait <id>            # after exit 75: the landing goes on in
 tools/herdr/land.sh status [--json]      # the stop, running landings, what is on landing and not on master
 tools/herdr/land.sh stop "<reason>"      # block landings while a batch is red (lead, integrator); resume allows them
 tools/herdr/land.sh <commit> --fix       # lands in spite of the stop: only the red batch's fix, when the lead says so
+tools/herdr/land.sh revert <merge>       # take one landing off again, by its merge commit in status (lead, integrator)
+tools/herdr/land.sh master               # take over what master (local or origin's) has and landing lacks
 tools/herdr/land.sh start                # create landing from master, and its worktree (lead, once)
 ```
 
@@ -465,11 +468,31 @@ tools/herdr/land.sh start                # create landing from master, and its w
 - **Checks**, in the build queue at high priority: `build.sh compile` when code changed (every main and test class; `:android` when `android/`, engine-runtime or a Gradle file changed; the online service when it changed), then `build.sh check --no-fix`: the guards, lint of the changed modules and the test classes the change affects. Those are the changed test classes, the ones named after a changed class, and the ones that mention a name a changed file declares (a name more than 8 of them mention is skipped), 40 test files at most; the output says how many more were left to CI. No GPU test and never the full suite.
 - **Generated docs** (`docs/cli.md`, `tools/mcp/README.md`, `docs/ai-kit/`, and the generated part of `docs/scripting-api.md`): when both sides changed one, its test rewrites it on the merged tree and the result goes into the merge commit. A conflict in the first three is no conflict; one in `docs/scripting-api.md`, which also has a hand-written part, is.
 - **master**: each landing first takes over what the local `master` has and landing lacks (the lead's tracker commits, or a merged batch).
+- **Revert**: `land.sh revert <merge>` adds a commit that undoes one landing, checked like a landing; the stop does not hold it. Later work that builds on it is a conflict: exit 1. The owner lands the work again with `git merge landing`, `git revert <the revert>`, the fix, a commit and `land.sh`; landing the old commit again is refused and says so.
 - **One at a time**: a landing waits for the one before it (`land.sh status` lists both). A conflict, a red check, the stop or a crash leaves landing where it was. After a crash the next landing takes the freed lock, cancels the build that was left and cleans the worktree; land the same commit again.
 - **Exit codes**: 0 landed; 1 a conflict or a red check: run `git merge landing` in your worktree, fix it, `build.sh check`, commit, land the new commit; 2 refused (bad arguments, a commit on no `agents/` branch); 3 stopped: wait for the lead; 69 builder down, 70 build host or tool failure: not your code; 75 still running: `land.sh wait <id>`.
 - **Tools**: whatever version your worktree holds, the copy of `tools/herdr` on landing's tip runs, so a change to `land.py` takes effect once it has landed.
-- **`status --json`**, for scripts: `landing` and `master` (commits, `landing` null before `start`), `worktree`, `stop` (null or `reason` and `at`), `running` (`id`, `sha`, `branch`, `at`, `state` landing or waiting) and `landed`, oldest first: `commit` (the merge), `at`, `branch`, `sha`, `tasks`, `subjects`, `testing` (its `docs/testing` files).
+- **`status --json`**, for scripts: `landing` and `master` (commits, `landing` null before `start`), `worktree`, `stop` (null or `reason` and `at`), `running` (`id`, `sha`, `branch`, `at`, `state` landing or waiting) and `landed`, oldest first: `commit` (the merge), `at`, `branch`, `sha`, `tasks`, `subjects`, `testing` (its `docs/testing` files), `reverted` (the commit that took it off again, or empty: that work is no longer on landing).
 - **State**: `~/.skate-landing/<repo>-<hash>/` (`SKATE_LANDING_HOME` replaces `~/.skate-landing`): `lock`, `current.json`, `stop.json` (the stop: any file of that name stops), and `runs/<id>/log`, kept a week.
+
+## Batches to master (train.sh)
+
+The lead sends `landing` to master in batches (TLG-183, human 2026-12-24). `train.sh` never merges a pull request: it says when the lead may.
+
+```bash
+tools/herdr/train.sh run [--now] [--round NAME]   # in the background: wait until a batch is due, push it, open its PR, wait for CI
+tools/herdr/train.sh fix                          # in the background: push the fix that landed to the same PR, wait for CI
+tools/herdr/train.sh merged                       # after the lead's merge: master goes back into landing
+tools/herdr/train.sh status
+```
+
+1. **Leave**: a batch is due once 8 tasks landed or the oldest landing is 2 hours old (`--now` skips the wait). landing's commit of that moment is pushed as `integration/<round>` (the next free number) and gets one pull request that lists the tasks and their `docs/testing` steps. Agents land on; the snapshot does not move, and no second batch leaves before this one ends.
+2. **Green** (exit 0): it prints `gh pr merge <n> --merge --match-head-commit <sha>`, which merges only the commit CI tested. The lead runs it, then `train.sh merged`. When origin's master got code meanwhile that the batch lacks, the batch is not ready (exit 2): `land.sh master`, then `train.sh fix`. Tracker commits do not count.
+3. **Red** (exit 1): the first failed check sets the stop, so nothing more lands. When CI has ended it lists the failed checks and every landing of the batch, each with its `land.sh revert` command. Revert one, or have its owner land the fix with `land.sh <commit> --fix`, then `train.sh fix`. The fix takes along whatever landed before the stop. Green opens landings again; a stop somebody else set stays.
+- **CI runs** once when the pull request opens and once per `fix`. `fix` refuses while CI runs, so a push never cancels a run and starts another, and it refuses when nothing landed since the last push. A failure of GitHub's runner needs no fix: `gh run rerun <run> --failed`, then `train.sh run`.
+- **Exit codes**: 0 green, 1 red, 2 refused, 3 stopped with no batch out, 70 git or GitHub failed (`train.sh run` picks up where it was and pushes nothing twice), 75 only with `--wait-max`.
+- A pull request closed without a merge: `train.sh merged` forgets the batch, and its landings go with the next one.
+- State: `batch.json` beside land.sh's. `GH` and `SKATE_TRAIN_POLL` (seconds between looks, default 60) are for tests.
 
 ## Integration and PRs
 
