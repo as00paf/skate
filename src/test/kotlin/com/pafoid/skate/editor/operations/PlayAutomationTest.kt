@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.engine.render.capture.RunCapture
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -73,7 +74,7 @@ not json""")
     fun Fps_AveragesFrameTimes_AndTheOnePercentLowIsTheSlowestFrames() {
         val frames = PlayLogs.frameTimes("0\n16.0\n16.0\nbad\n-1\n" + "16.0\n".repeat(97) + "50.0\n")
         assertEquals(100, frames.size, "zero, negative and unreadable lines are skipped")
-        val (avg, low) = PlayLogs.fps(frames)!!
+        val (avg, low) = PlayLogs.fps(frames).orFail()
         assertEquals(Math.round(100 * 1000.0 / (99 * 16 + 50) * 10) / 10.0, avg)
         assertEquals(20.0, low)
         assertNull(PlayLogs.fps(emptyList()))

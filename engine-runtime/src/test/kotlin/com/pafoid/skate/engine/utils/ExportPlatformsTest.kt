@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.utils
 import com.pafoid.skate.engine.assets.pack.EmbeddedPack
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -59,7 +60,10 @@ class ExportPlatformsTest {
         assertEquals(listOf(GameJarLocator.LINUX_NAME), requested)
         val out = File(dir, "Builds/linux")
         assertEquals(File(out, ProjectExporter.UNIX_LAUNCHER), result.launcher)
-        assertEquals("#!/bin/sh\ncd \"$(dirname \"$0\")\" || exit 1\nexec java -jar \"skate-game.jar\"\n", result.launcher!!.readText())
+        assertEquals(
+            "#!/bin/sh\ncd \"$(dirname \"$0\")\" || exit 1\nexec java -jar \"skate-game.jar\"\n",
+            result.launcher.orFail().readText(),
+        )
         JarFile(File(out, ProjectExporter.GAME_JAR)).use { assertEquals(GameJarLocator.LINUX_NAME, it.getInputStream(it.getEntry("platform.txt")).readBytes().decodeToString()) }
         assertTrue(File(out, AssetsPacker.BIN_FILE).isFile)
         assertTrue(exeCalls.isEmpty(), "no jpackage exe off Windows")

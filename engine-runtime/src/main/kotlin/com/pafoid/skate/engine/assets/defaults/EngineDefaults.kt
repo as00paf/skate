@@ -244,11 +244,11 @@ object EngineDefaults {
 
     /** Defaults a component uses without naming them in the scene, keyed by serialized type: they are packed with it. */
     val IMPLIED_BY_COMPONENT: Map<String, List<String>> = mapOf(
-        WaterComponent::class.qualifiedName!! to Sounds.WATER,
-        SwimComponent::class.qualifiedName!! to Sounds.SWIM,
-        EquipmentComponent::class.qualifiedName!! to Items.ALL,
-        InventoryComponent::class.qualifiedName!! to Items.ALL,
-        AppearanceComponent::class.qualifiedName!! to Tattoos.ALL,
+        WaterComponent::class.java.name to Sounds.WATER,
+        SwimComponent::class.java.name to Sounds.SWIM,
+        EquipmentComponent::class.java.name to Items.ALL,
+        InventoryComponent::class.java.name to Items.ALL,
+        AppearanceComponent::class.java.name to Tattoos.ALL,
         GroundStateComponent::class.java.name to SurfaceSoundSets.CHARACTER,
         SkateStateComponent::class.java.name to SurfaceSoundSets.BOARD,
         VehicleComponent::class.java.name to SurfaceSoundSets.VEHICLE + Sounds.VEHICLE_ENGINE,

@@ -9,7 +9,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.PointLightComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import io.mockk.every
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -57,7 +57,7 @@ class EditorAutomationOpsTest {
         return (result as OpResult.Failed).message
     }
 
-    private fun selection(data: JsonObject) = data["selection"]!!.jsonArray.map { it.jsonPrimitive.content }
+    private fun selection(data: JsonObject) = data.getValue("selection").jsonArray.map { it.jsonPrimitive.content }
 
     private val select = EditorAutomationOps.select
     private val set = EditorAutomationOps.inspectorSet
@@ -83,7 +83,7 @@ class EditorAutomationOpsTest {
     @Test
     fun Select_InAnotherScene_AndABadPathChangesNothing() {
         scene.selectedGameObject = cube
-        assertEquals("Other", ok(select, """{"scene":"Other"}""")["scene"]!!.jsonPrimitive.content)
+        assertEquals("Other", ok(select, """{"scene":"Other"}""").getValue("scene").jsonPrimitive.content)
         assertTrue(failure(select, """{"entities":["Lamp","Nope"]}""").contains("Nope"))
         assertSame(cube, scene.selectedGameObject)
         assertTrue(failure(select, """{"mode":"add"}""").contains("needs 'entity'"))
@@ -94,26 +94,26 @@ class EditorAutomationOpsTest {
     fun InspectorSet_Transform_MovesTheSelection_OneUndoStep() {
         ok(select, """{"entities":["Cube","Lamp"]}""")
         val data = ok(set, """{"component":"Transform","fields":{"translation":"1,2,3","scale":[2,2,2]}}""")
-        assertTrue(data["changed"]!!.jsonPrimitive.boolean)
-        assertEquals(2, data["objects"]!!.jsonPrimitive.int)
+        assertTrue(data.getValue("changed").jsonPrimitive.boolean)
+        assertEquals(2, data.getValue("objects").jsonPrimitive.int)
         listOf(cube, lamp).forEach {
-            assertEquals(Vector3f(1f, 2f, 3f), it.getComponent<Transform>()!!.translation)
-            assertEquals(Vector3f(2f), it.getComponent<Transform>()!!.scale)
+            assertEquals(Vector3f(1f, 2f, 3f), it.requireComponent<Transform>().translation)
+            assertEquals(Vector3f(2f), it.requireComponent<Transform>().scale)
         }
         assertTrue(scene.isDirty)
         assertEquals(1, undo.getUndoCount())
         assertTrue(session.undo())
-        assertEquals(Vector3f(), cube.getComponent<Transform>()!!.translation)
-        assertEquals(Vector3f(1f), lamp.getComponent<Transform>()!!.scale)
+        assertEquals(Vector3f(), cube.requireComponent<Transform>().translation)
+        assertEquals(Vector3f(1f), lamp.requireComponent<Transform>().scale)
         assertTrue(session.redo())
-        assertEquals(Vector3f(1f, 2f, 3f), cube.getComponent<Transform>()!!.translation)
+        assertEquals(Vector3f(1f, 2f, 3f), cube.requireComponent<Transform>().translation)
     }
 
     @Test
     fun InspectorSet_SameValues_ChangesNothing() {
         ok(select, """{"entity":"Cube"}""")
         val data = ok(set, """{"component":"Transform","fields":{"translation":"0,0,0"}}""")
-        assertFalse(data["changed"]!!.jsonPrimitive.boolean)
+        assertFalse(data.getValue("changed").jsonPrimitive.boolean)
         assertEquals(0, undo.getUndoCount())
         assertFalse(scene.isDirty)
     }
@@ -122,12 +122,12 @@ class EditorAutomationOpsTest {
     fun InspectorSet_ComponentFields_OnEveryObjectThatHasIt() {
         ok(select, """{"entities":["Cube","Lamp/Bulb","Lamp"]}""")
         ok(set, """{"component":"PointLightComponent","fields":{"intensity":4.5}}""")
-        assertEquals(4.5f, lamp.getComponent<PointLightComponent>()!!.intensity)
-        assertEquals(4.5f, bulb.getComponent<PointLightComponent>()!!.intensity)
+        assertEquals(4.5f, lamp.requireComponent<PointLightComponent>().intensity)
+        assertEquals(4.5f, bulb.requireComponent<PointLightComponent>().intensity)
         assertEquals(1, undo.getUndoCount(), "The primary and its copy are one undo step")
         session.undo()
-        assertEquals(1f, lamp.getComponent<PointLightComponent>()!!.intensity)
-        assertEquals(1f, bulb.getComponent<PointLightComponent>()!!.intensity)
+        assertEquals(1f, lamp.requireComponent<PointLightComponent>().intensity)
+        assertEquals(1f, bulb.requireComponent<PointLightComponent>().intensity)
     }
 
     @Test

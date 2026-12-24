@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.terrain.TerrainStamp
 import com.pafoid.skate.templates.FeatureShowcaseTemplate
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.ProjectCreator
+import com.pafoid.skate.testing.orFail
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -104,8 +105,8 @@ class TerrainOpsTest {
         assertTrue(first.changed)
         val folder = File(projectFile.parentFile, "Assets/Data/$name.skterrain")
         assertTrue(File(folder, "terrain.json").isFile)
-        assertEquals(terrain.asset, ((first as OpResult.Ok).data as JsonObject)["asset"]!!.jsonPrimitive.content)
-        assertEquals(folder.absoluteFile, TerrainOps.createdFolder(first)!!.absoluteFile)
+        assertEquals(terrain.asset, ((first as OpResult.Ok).data as JsonObject).getValue("asset").jsonPrimitive.content)
+        assertEquals(folder.absoluteFile, TerrainOps.createdFolder(first).orFail().absoluteFile)
         assertFalse(ok(TerrainOps.createAsset, """{${target(name)}}""").changed)
     }
 
@@ -115,7 +116,7 @@ class TerrainOpsTest {
         val result = ok(TerrainOps.stroke, """{${target(name)},"tool":"raise","points":[[0,0],[1,0],[2,0]],"radius":3,"strength":5,"step":0.5}""")
         assertTrue(result.changed)
         assertTrue(terrain.asset.isNotBlank(), "the asset is created first")
-        val field = terrain.runtime.heightField!!
+        val field = terrain.runtime.heightField.orFail()
         val raised = field.heightAt(1f, 0f)
         assertTrue(raised > 0.5f, "raised to $raised")
         assertEquals(0f, field.heightAt(14f, 14f), 1e-4f, "outside the brush")
@@ -123,9 +124,9 @@ class TerrainOpsTest {
         assertTrue(regions.listFiles().orEmpty().isNotEmpty(), "the sculpted chunks are saved")
 
         assertTrue(session.undo())
-        assertEquals(0f, terrain.runtime.heightField!!.heightAt(1f, 0f), 1e-4f)
+        assertEquals(0f, terrain.runtime.heightField.orFail().heightAt(1f, 0f), 1e-4f)
         assertTrue(session.redo())
-        assertEquals(raised, terrain.runtime.heightField!!.heightAt(1f, 0f), 1e-4f)
+        assertEquals(raised, terrain.runtime.heightField.orFail().heightAt(1f, 0f), 1e-4f)
     }
 
     @Test

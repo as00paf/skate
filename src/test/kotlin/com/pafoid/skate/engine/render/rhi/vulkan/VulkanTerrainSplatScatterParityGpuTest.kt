@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.render.rhi.opengl.OpenGlDevice
 import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness.Companion.MAIN
 import com.pafoid.skate.engine.render.terrain.TerrainDebug
 import com.pafoid.skate.testing.GpuTest
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -25,7 +26,7 @@ class VulkanTerrainSplatScatterParityGpuTest {
 
     private fun Engine.addIsland() {
         random.reseed(SEED) // each harness run creates a project with a new seed: same heights, splat and scatter
-        val scene = sceneManager.currentScene!!
+        val scene = sceneManager.currentScene.orFail()
         scene.addChild(GameObject("[VK-10] Island").addComponent(Transform().apply { translation.set(0f, -0.5f, -60f) })
             .addComponent(showcaseIslandTerrain()))
         update(1f / 60f)

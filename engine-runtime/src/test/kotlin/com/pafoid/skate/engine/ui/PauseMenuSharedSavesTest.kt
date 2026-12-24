@@ -8,7 +8,7 @@ import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.scripting.api.Script
 import com.pafoid.skate.engine.scripting.api.ScriptContext
 import com.pafoid.skate.engine.scripting.host.ScriptFactory
@@ -20,6 +20,7 @@ import com.pafoid.skate.engine.scripting.host.ScriptSource
 import com.pafoid.skate.engine.scripting.runtime.NoOpScriptInput
 import com.pafoid.skate.engine.scripting.runtime.NoOpScriptPhysics
 import com.pafoid.skate.engine.scripting.runtime.ScriptRuntime
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -70,8 +71,8 @@ class PauseMenuSharedSavesTest {
     private fun esc() = step(UiInputFrame(cancel = true, pause = true))
 
     private fun click(name: String) {
-        val r = PauseMenu.find(pause.menu!!, name)!!.getComponent<UIElementComponent>()!!.rect
-        val s = pause.menu!!.getComponent<UICanvasComponent>()!!.scale
+        val r = PauseMenu.find(pause.menu.orFail(), name).orFail().requireComponent<UIElementComponent>().rect
+        val s = pause.menu.orFail().requireComponent<UICanvasComponent>().scale
         val x = (r.x + r.w / 2f) * s
         val y = (r.y + r.h / 2f) * s
         step(UiInputFrame(x, y))
@@ -79,7 +80,8 @@ class PauseMenuSharedSavesTest {
         step(UiInputFrame(x, y, pointerReleased = true))
     }
 
-    private fun interactable(name: String) = PauseMenu.find(pause.menu!!, name)!!.getComponent<UIElementComponent>()!!.interactable
+    private fun interactable(name: String) =
+        PauseMenu.find(pause.menu.orFail(), name).orFail().requireComponent<UIElementComponent>().interactable
 
     /** A script run with the engine's script services (as ScriptingSystem gets them), calling [body] each update. */
     private fun script(body: (ScriptContext) -> Unit): () -> Unit {

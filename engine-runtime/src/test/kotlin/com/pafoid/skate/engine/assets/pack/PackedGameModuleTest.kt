@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.assets.pack
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.OutdatedSchemaException
 import com.pafoid.skate.engine.assets.serialization.UnsupportedSchemaException
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -48,7 +49,7 @@ class PackedGameModuleTest {
         val infoOnly = mapOf(PackedGameModule.INFO_PATH to PackedGameModule.encode(info))
         assertThrows<IllegalStateException> { PackedGameModule.read(infoOnly::get) }
         val both = infoOnly + (PackedGameModule.JAR_PATH to byteArrayOf(9))
-        val read = PackedGameModule.read(both::get)!!
+        val read = PackedGameModule.read(both::get).orFail()
         assertEquals(info, read.info)
         assertArrayEquals(byteArrayOf(9), read.jar)
     }

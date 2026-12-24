@@ -36,8 +36,9 @@ import com.pafoid.skate.engine.ecs.prefab.PrefabService
 import com.pafoid.skate.engine.ecs.prefab.PrefabStage
 import com.pafoid.skate.engine.events.EngineAction
 import com.pafoid.skate.engine.getAllChildren
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.templates.showcase.FeatureShowcase
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector3f
@@ -101,10 +102,10 @@ class PrefabOverridesShowcaseTest {
         // A copy of the JVM's one showcase project: these tests change the project, never the shared one.
         val projectFile = SharedShowcaseProject.copyTo(File(dir, name))
         assertTrue(ProjectManager(engine).openProjectFile(projectFile), "could not open the showcase copy")
-        return sceneManager.currentScene!!.getAllChildren().single { it.name == FeatureShowcase.PREFAB_INSTANCE }
+        return sceneManager.currentScene.orFail().getAllChildren().single { it.name == FeatureShowcase.PREFAB_INSTANCE }
     }
 
-    private fun GameObject.color(): Vector4f = getComponent<RenderComponent>()!!.material!!.baseColor
+    private fun GameObject.color(): Vector4f = requireComponent<RenderComponent>().material.orFail().baseColor
 
     private fun drawInspector(marker: PrefabInstance) {
         ImGuiStyleManager.library = ThemeLibrary.load(File(Assets.Themes.DIR))
@@ -121,7 +122,7 @@ class PrefabOverridesShowcaseTest {
     @Test
     fun ShowcaseInstance_InspectorListsItsOverridesAndRevertIsUndoable() {
         val instance = openShowcase()
-        val marker = instance.getComponent<PrefabInstance>()!!
+        val marker = instance.requireComponent<PrefabInstance>()
         assertTrue(File(dir, "P/Assets/${FeatureShowcase.PREFAB_FILE}").isFile, "the showcase prefab file was not written")
 
         val view = PrefabOverridesView()
@@ -139,7 +140,7 @@ class PrefabOverridesShowcaseTest {
         EditorViews.session = EditorSession(engine, mockk(relaxed = true), history)
         val placed = Vector4f(instance.color())
         val loadsBefore = modelLoads
-        PrefabOverrideEdits.revert(instance, listOf(materialKey), state.asset!!)
+        PrefabOverrideEdits.revert(instance, listOf(materialKey), state.asset.orFail())
         assertNotEquals(FeatureShowcase.PREFAB_OVERRIDE_COLOR, instance.color())
         assertEquals(Vector4f(0.55f, 0.55f, 0.55f, 1f), instance.color())
         assertEquals(FeatureShowcase.PREFAB_INSTANCE, instance.name)
@@ -155,14 +156,14 @@ class PrefabOverridesShowcaseTest {
     @Test
     fun ShowcaseInstance_ApplyIsUndoableAndThePrefabOpensInAStage() {
         val instance = openShowcase("Stage")
-        val marker = instance.getComponent<PrefabInstance>()!!
-        val level = sceneManager.currentScene!!
+        val marker = instance.requireComponent<PrefabInstance>()
+        val level = sceneManager.currentScene.orFail()
         val prefabFile = File(dir, "Stage/Assets/${FeatureShowcase.PREFAB_FILE}")
         val store = PrefabStore(serializer)
         val history = UndoRedoManager(events, logger)
         EditorViews.session = EditorSession(engine, mockk(relaxed = true), history)
         val view = PrefabOverridesView()
-        val asset = view.state(serializer, instance, marker).asset!!
+        val asset = view.state(serializer, instance, marker).asset.orFail()
 
         PrefabOverrideEdits.apply(instance, listOf(materialKey), asset)
         val applied = PrefabService(serializer).instantiate(store.load(prefabFile))
@@ -177,7 +178,7 @@ class PrefabOverridesShowcaseTest {
         assertEquals(setOf(nameKey, materialKey, translationKey), view.state(serializer, instance, marker).rows.map { it.key }.toSet())
 
         sceneManager.openPrefab(prefabFile)
-        val stage = sceneManager.currentScene!!
+        val stage = sceneManager.currentScene.orFail()
         assertEquals(prefabFile.nameWithoutExtension + PrefabStage.SUFFIX, stage.name)
         sceneManager.openPrefab(prefabFile)
         assertEquals(1, sceneManager.openScenes.count { it.prefabSource != null })
@@ -189,9 +190,9 @@ class PrefabOverridesShowcaseTest {
         playMode.update()
         assertTrue(started.isEmpty(), "Play started on a prefab stage")
 
-        stage.prefabRoot!!.getComponent<Transform>()!!.scale.set(2f)
+        stage.prefabRoot.orFail().requireComponent<Transform>().scale.set(2f)
         assertTrue(sceneManager.saveScene(stage, File(dir, "Stage/Scenes").path))
-        assertEquals(Vector3f(2f), instance.getComponent<Transform>()!!.scale)
+        assertEquals(Vector3f(2f), instance.requireComponent<Transform>().scale)
         assertEquals(FeatureShowcase.PREFAB_OVERRIDE_COLOR, instance.color())
         assertEquals(FeatureShowcase.PREFAB_INSTANCE, instance.name)
         assertTrue(level.isDirty)

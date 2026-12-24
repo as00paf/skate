@@ -230,7 +230,7 @@ class ProjectExporter(
 
             val gameJar = if (embed) {
                 onProgress(ExportProgress(ExportStep.COPYING_JAR))
-                val built = embedPack(jar!!, packDir, debug)
+                val built = embedPack(jar, packDir, debug)
                 val embeddedProblems = verifyEmbedded(built)
                 if (embeddedProblems.isNotEmpty()) return fail(ExportFailure.VERIFY_FAILED, ExportDetail.PACK_MISMATCH, listOf(embeddedProblems.joinToString("; ")))
                 built

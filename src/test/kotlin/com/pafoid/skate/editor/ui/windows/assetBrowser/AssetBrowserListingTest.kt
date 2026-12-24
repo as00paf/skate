@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.assets.meta.AssetId
 import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.utils.Hashing
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -28,7 +29,7 @@ class AssetBrowserListingTest {
     private fun engineFile(reference: String, text: String) = write(File(engine, "assets/" + EngineDefaults.logicalPath(reference)), text)
 
     private fun copy(reference: String, copiedText: String, text: String = copiedText): File {
-        val logical = EngineDefaults.logicalPath(reference)!!
+        val logical = EngineDefaults.logicalPath(reference).orFail()
         val file = write(File(project, "Assets/$logical"), text)
         AssetMeta.write(file, AssetMeta(
             guid = AssetId.generate(),
@@ -46,12 +47,16 @@ class AssetBrowserListingTest {
 
         val found = listing().build(project)
 
-        val entry = found[AssetFolder.MODELS]!!.single()
+        val entry = found.getValue(AssetFolder.MODELS).single()
         assertEquals(listOf(EngineBadge.ENGINE), entry.badges)
         assertEquals(cube, entry.path, "applying or dragging it stores the engine: reference")
         assertEquals(File(engine, "assets/Models/cube.obj").absoluteFile, entry.file, "previews read the engine's file")
-        assertEquals("metal.png", found[AssetFolder.TEXTURES]!!.single().name)
-        assertEquals(AssetFolder.SOUNDS, found[AssetFolder.SOUNDS]!!.single().folder, "Sounds/Music/... is a sound")
+        assertEquals("metal.png", found.getValue(AssetFolder.TEXTURES).single().name)
+        assertEquals(
+            AssetFolder.SOUNDS,
+            found.getValue(AssetFolder.SOUNDS).single().folder,
+            "Sounds/Music/... is a sound",
+        )
     }
 
     @Test
@@ -59,7 +64,7 @@ class AssetBrowserListingTest {
         engineFile(cube, "v1")
         val file = copy(cube, "v1")
 
-        val entry = listing().build(project)[AssetFolder.MODELS]!!.single()
+        val entry = listing().build(project).getValue(AssetFolder.MODELS).single()
         assertEquals(file, entry.file)
         assertEquals(listOf(EngineBadge.ENGINE_COPY), entry.badges)
         assertEquals(cube, entry.reference)
@@ -74,8 +79,11 @@ class AssetBrowserListingTest {
         copy(metal, "v1")
 
         val found = listing().build(project)
-        assertEquals(listOf(EngineBadge.ENGINE_COPY, EngineBadge.MODIFIED, EngineBadge.UPDATE_AVAILABLE), found[AssetFolder.MODELS]!!.single().badges)
-        assertEquals(listOf(EngineBadge.ENGINE_COPY), found[AssetFolder.TEXTURES]!!.single().badges)
+        assertEquals(
+            listOf(EngineBadge.ENGINE_COPY, EngineBadge.MODIFIED, EngineBadge.UPDATE_AVAILABLE),
+            found.getValue(AssetFolder.MODELS).single().badges,
+        )
+        assertEquals(listOf(EngineBadge.ENGINE_COPY), found.getValue(AssetFolder.TEXTURES).single().badges)
     }
 
     @Test
@@ -86,7 +94,7 @@ class AssetBrowserListingTest {
             f.renameTo(target); AssetMeta.sidecarOf(f).renameTo(AssetMeta.sidecarOf(target)); target
         }
 
-        val entry = listing().build(project)[AssetFolder.MODELS]!!.single()
+        val entry = listing().build(project).getValue(AssetFolder.MODELS).single()
         assertEquals(moved.name, entry.name)
         assertEquals(listOf(EngineBadge.ENGINE_COPY), entry.badges)
     }
@@ -96,7 +104,7 @@ class AssetBrowserListingTest {
         write(File(project, "Assets/Textures/grass.png"), "x")
         write(File(project, "Assets/Models/house/textures/wood.png"), "x")
 
-        val textures = listing().build(project)[AssetFolder.TEXTURES]!!
+        val textures = listing().build(project).getValue(AssetFolder.TEXTURES)
         assertEquals(listOf("grass.png", "wood.png"), textures.map { it.name })
         assertTrue(textures.all { it.badges.isEmpty() })
         assertEquals(listOf(false, true), textures.map { it.modelTexture })
@@ -106,7 +114,7 @@ class AssetBrowserListingTest {
     fun WithoutAProject_ListsTheEngineAssetsWithoutBadges() {
         engineFile(cube, "v1")
 
-        val entry = listing().build(null)[AssetFolder.MODELS]!!.single()
+        val entry = listing().build(null).getValue(AssetFolder.MODELS).single()
         assertTrue(entry.badges.isEmpty())
         assertEquals("cube.obj", entry.name)
     }
@@ -128,7 +136,7 @@ class AssetBrowserListingCityTest {
         File(assets, "Models/bush.obj").writeText("a")
 
         val listing = AssetBrowserListing(File(dir, "engine"), emptyList())
-        val models = listing.build(File(dir, "Game"))[AssetFolder.MODELS]!!
+        val models = listing.build(File(dir, "Game")).getValue(AssetFolder.MODELS)
 
         assertEquals(listOf("bush.obj", "city_x.osm.json"), models.map { it.name })
     }

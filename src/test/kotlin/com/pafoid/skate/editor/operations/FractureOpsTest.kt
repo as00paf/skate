@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.physics3d.destruction.FractureFormat
 import com.pafoid.skate.templates.FeatureShowcaseTemplate
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.ProjectCreator
+import com.pafoid.skate.testing.orFail
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.int
@@ -72,13 +73,13 @@ class FractureOpsTest {
         val result = invoke(FractureOps.createData, "model" to "Assets/Models/Statue.obj")
         assertTrue(result is OpResult.Ok, "$result")
         val data = (result as OpResult.Ok).data.jsonObject
-        assertEquals(2, data["pieces"]!!.jsonPrimitive.int)
-        assertEquals(1, data["anchored"]!!.jsonPrimitive.int)
+        assertEquals(2, data.getValue("pieces").jsonPrimitive.int)
+        assertEquals(1, data.getValue("anchored").jsonPrimitive.int)
 
         val file = File(model.parentFile, "Statue.skfracture")
-        assertEquals(file.path, data["files"]!!.jsonArray.single().jsonPrimitive.content)
+        assertEquals(file.path, data.getValue("files").jsonArray.single().jsonPrimitive.content)
         val fracture = FractureFormat.decode(file.readText())
-        assertEquals(AssetMeta.read(model)!!.guid.value, fracture.model, "the model by GUID")
+        assertEquals(AssetMeta.read(model).orFail().guid.value, fracture.model, "the model by GUID")
         assertEquals(listOf("Base_anchor"), fracture.pieces.filter { it.anchored }.map { it.meshPart })
         assertTrue(AssetMeta.read(file) != null, "registered")
         assertTrue(session.hasChanges, "on the session's history")
@@ -92,10 +93,11 @@ class FractureOpsTest {
         model("Crate.obj", cube("Crate", 0f, 1f, 0))
         val result = invoke(FractureOps.generate, "model" to "Assets/Models/Crate.obj", "pieces" to 6, "seed" to 5, "keepBase" to true)
         assertTrue(result is OpResult.Ok, "$result")
-        val files = (result as OpResult.Ok).data.jsonObject["files"]!!.jsonArray.map { File(it.jsonPrimitive.content) }
+        val files =
+            (result as OpResult.Ok).data.jsonObject.getValue("files").jsonArray.map { File(it.jsonPrimitive.content) }
         assertEquals(listOf("Crate_fractured.obj", "Crate_fractured.skfracture"), files.map { it.name })
         val (obj, fracture) = files
-        assertEquals(AssetMeta.read(obj)!!.guid.value, FractureFormat.decode(fracture.readText()).model)
+        assertEquals(AssetMeta.read(obj).orFail().guid.value, FractureFormat.decode(fracture.readText()).model)
         assertEquals(1, FractureFormat.decode(fracture.readText()).pieces.count { it.anchored })
 
         assertTrue(session.undo())

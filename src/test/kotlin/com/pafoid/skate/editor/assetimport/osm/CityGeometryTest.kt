@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.assetimport.osm
 
 import com.pafoid.skate.engine.assets.gltf.GlbMesh
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -199,7 +200,7 @@ class CityGeometryTest {
         assertEquals(0.02, 2.4 / 3 / 40, 1e-9, "one step in the world at CITY_SCALE 1/40")
 
         assertEquals(heights(default, CityMaterial.ROOF), heights(scaled, CityMaterial.ROOF), "buildings don't move")
-        val collision = { c: List<CityChunk> -> c.map { it.collision!!.positions.toList() } }
+        val collision = { c: List<CityChunk> -> c.map { it.collision.orFail().positions.toList() } }
         assertEquals(collision(default), collision(scaled), "the collision mesh has no layer offsets")
     }
 
@@ -282,7 +283,7 @@ class CityGeometryTest {
         val noColliders = build(CityOptions(buildingColliders = false, groundColliders = false))
         assertTrue(noColliders.all { it.collision == null && it.boxes.isEmpty() })
         val chunk = build().single { it.x == 0 && it.z == 0 }
-        val collision = chunk.collision!!
+        val collision = chunk.collision.orFail()
         assertTrue((0 until collision.vertexCount).all { collision.positions[it * 3 + 1] == 0f || collision.positions[it * 3 + 1] >= 0f })
         assertTrue((0 until collision.vertexCount).none { collision.positions[it * 3 + 1] == CityGeometry.layerOffset(CityMaterial.ROAD).toFloat() },
             "no layer offsets in the collision mesh")
@@ -293,7 +294,7 @@ class CityGeometryTest {
         val chunk = build().single { it.x == 0 && it.z == 0 }
         val building = chunk.boxes.filter { it.name.startsWith("Building_") }
         assertEquals(chunk.buildingCount, building.size)
-        val b1 = building.minByOrNull { abs(it.center[0] - 50) + abs(it.center[2] - 50) }!!
+        val b1 = building.minByOrNull { abs(it.center[0] - 50) + abs(it.center[2] - 50) }.orFail()
         assertEquals(6.0, b1.center[1], 1e-6); assertEquals(6.0, b1.halfExtents[1], 1e-6)
         assertEquals(10.0, b1.halfExtents[0], 0.01); assertEquals(10.0, b1.halfExtents[2], 0.01)
         assertTrue(chunk.boxes.count { it.name.startsWith("Road_") } >= 2)
@@ -306,13 +307,13 @@ class CityGeometryTest {
         val a = Math.toRadians(30.0)
         fun corner(x: Double, z: Double) = doubleArrayOf(x * cos(a) + z * sin(a), -x * sin(a) + z * cos(a))
         val pts = listOf(corner(-10.0, -4.0), corner(10.0, -4.0), corner(10.0, 4.0), corner(-10.0, 4.0)).flatMap { it.toList() }
-        val box = CityBuilder.orientedBox("B", poly(*pts.toDoubleArray()), 0.0, 6.0)!!
+        val box = CityBuilder.orientedBox("B", poly(*pts.toDoubleArray()), 0.0, 6.0).orFail()
         val extents = listOf(box.halfExtents[0], box.halfExtents[2]).sorted()
         assertEquals(4.0, extents[0], 1e-6); assertEquals(10.0, extents[1], 1e-6)
         // The yaw maps local +X onto one of the rectangle's sides: 30° modulo 90°.
         val r = ((box.yawDegrees % 90.0) + 90.0) % 90.0
         assertEquals(30.0, r, 1e-6)
-        val seg = CityBuilder.segmentBox("R", 0.0, 0.0, 0.0, -10.0, 3.0)!!
+        val seg = CityBuilder.segmentBox("R", 0.0, 0.0, 0.0, -10.0, 3.0).orFail()
         assertEquals(90.0, seg.yawDegrees, 1e-9, "a north-going segment (−Z) is +X yawed by 90°")
         assertFalse(CityBuilder.segmentBox("R", 0.0, 0.0, 0.1, 0.0, 3.0) != null, "tiny segments get no box")
     }

@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.terrain.LayerRule
 import com.pafoid.skate.engine.terrain.ScatterRule
 import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.engine.terrain.scatter.TerrainScatter
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -45,7 +46,7 @@ class GameSavesTest {
         val (scene, terrain) = running()
         val rt = terrain.runtime
         val chunk = rt.chunks.first { it.scatter.size > 1 }
-        val broken = TerrainScatter.keyOf(rt, chunk, chunk.scatter.first())!!
+        val broken = TerrainScatter.keyOf(rt, chunk, chunk.scatter.first()).orFail()
         assertTrue(TerrainScatter.remove(rt, broken))
         rt.stateTime = 42.5f
         saves.save("slot1", scene)
@@ -57,7 +58,7 @@ class GameSavesTest {
         assertEquals(rt.scatterState.snapshot(), loaded.scatterState.snapshot())
         assertTrue(loaded.scatterState.hidesPlaced(broken))
         assertEquals(42.5f, loaded.stateTime)
-        val c = loaded.chunk(chunk.cx, chunk.cz)!!
+        val c = loaded.chunk(chunk.cx, chunk.cz).orFail()
         assertTrue(TerrainScatter.hidden(loaded, c, c.scatter.first()))
         assertFalse(TerrainScatter.hidden(loaded, c, c.scatter.last()))
     }
@@ -67,7 +68,7 @@ class GameSavesTest {
         val saves = GameSaves(SaveGameStore(dir))
         val (scene, terrain) = running()
         val chunk = terrain.runtime.chunks.first { it.scatter.isNotEmpty() }
-        val broken = TerrainScatter.keyOf(terrain.runtime, chunk, chunk.scatter.first())!!
+        val broken = TerrainScatter.keyOf(terrain.runtime, chunk, chunk.scatter.first()).orFail()
         TerrainScatter.remove(terrain.runtime, broken)
         saves.save("s", scene)
 
@@ -98,11 +99,11 @@ class GameSavesTest {
         var score = byteArrayOf(9)
         saves.register(object : SaveParticipant {
             override fun write(save: SaveGame) = save.put(SaveSections.game("score"), score)
-            override fun read(save: SaveGame) { score = save[SaveSections.game("score")]!! }
+            override fun read(save: SaveGame) { score = save[SaveSections.game("score")].orFail() }
         })
         val (scene, _) = running()
         saves.save("s", scene)
-        val written = store.load("s")!!
+        val written = store.load("s").orFail()
         assertArrayEquals(byteArrayOf(1, 2), written["terrain/other-scene"])
         assertArrayEquals(byteArrayOf(9), written[SaveSections.game("score")])
         score = byteArrayOf(0)
