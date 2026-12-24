@@ -14,7 +14,6 @@ class ConsoleAutoScrollTest {
         var y = 0f
         for (frame in 1..200) {
             val max = frame * 15f
-            // Pinned last frame, so the offset sits at the previous maximum while the new maximum is larger.
             assertTrue(s.update(region, y, max), "frame $frame")
             y = max
         }
@@ -53,7 +52,6 @@ class ConsoleAutoScrollTest {
     fun clampFromShrinkingContent_IsNotAUserScroll() {
         val s = ConsoleAutoScroll()
         s.update(region, 900f, 900f)
-        // Logs cleared or filtered: ImGui clamps the offset to the new, smaller maximum.
         assertTrue(s.update(region, 120f, 120f))
         assertTrue(s.enabled)
     }
@@ -88,7 +86,6 @@ class ConsoleAutoScrollTest {
     fun regionsTrackOffsetsSeparately() {
         val s = ConsoleAutoScroll()
         s.update("Engine", 800f, 800f)
-        // First frame of another tab at a lower offset is not a scroll-up.
         assertTrue(s.update("Editor", 50f, 50f))
         assertTrue(s.enabled)
     }

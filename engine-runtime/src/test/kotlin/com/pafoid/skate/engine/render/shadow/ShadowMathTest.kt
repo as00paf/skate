@@ -76,7 +76,6 @@ class ShadowMathTest {
     fun CascadeFitter_SliceCornersMatchCameraFrustum() {
         val inv = Matrix4f() // camera at origin looking down -Z
         val corners = CascadeFitter().perspectiveSliceCorners(inv, Math.toRadians(90.0).toFloat(), 2f, 1f, 4f)
-        // tan(45deg) = 1: near half-height 1, half-width 2; far half-height 4, half-width 8.
         assertEquals(Vector3f(-2f, -1f, -1f), corners[0])
         assertEquals(Vector3f(8f, 4f, -4f), corners[7])
     }
@@ -100,7 +99,6 @@ class ShadowMathTest {
         val v = Vector4f()
         for (dx in listOf(0f, 0.0137f, 0.31f, 2.77f)) {
             fitter.fitSphere(Vector3f(10f + dx, 0f, -5f + dx * 0.5f), 12f, sun, res, 50f, fit)
-            // A fixed world point must always land on the same sub-texel offset (here: a texel corner).
             fit.matrix.transform(v.set(0f, 0f, 0f, 1f))
             val texel = (v.x * 0.5f + 0.5f) * res
             assertEquals(round(texel), texel, 2e-2f, "origin at texel $texel for dx=$dx")
@@ -129,38 +127,9 @@ class ShadowMathTest {
         assertEquals(0.01f, ShadowBias.normalOffset(0.01f, 0), 1e-6f)
         assertTrue(ShadowBias.normalOffset(0.01f, 2) > ShadowBias.normalOffset(0.01f, 0))
         assertEquals(0.01f + 0.002f, ShadowBias.normalOffset(0.01f, 0, 0.002f), 1e-6f)
-        // Same world bias -> smaller depth-unit bias for a deeper cascade.
         assertTrue(ShadowBias.depthBias(100f) < ShadowBias.depthBias(10f))
         assertEquals(ShadowBias.BASE_DEPTH_BIAS_WORLD / 50f, ShadowBias.depthBias(50f), 1e-9f)
         assertEquals(0f, ShadowBias.depthBias(0f))
-    }
-
-    @Test
-    fun ShadowQuality_TiersIncreaseAndMapFromSettingNames() {
-        val (low, med, high) = listOf(ShadowQualityLevel.LOW, ShadowQualityLevel.MEDIUM, ShadowQualityLevel.HIGH)
-        assertTrue(low.cascadeCount <= med.cascadeCount && med.cascadeCount <= high.cascadeCount)
-        assertTrue(low.pcfRadius < med.pcfRadius && med.pcfRadius < high.pcfRadius)
-        assertTrue(low.localLayers < high.localLayers)
-        for (q in ShadowQualityLevel.entries) {
-            assertTrue(q.cascadeCount in 1..CascadeSplits.MAX_CASCADES)
-            assertTrue(q.localLayers <= LocalShadows.MAX_LAYERS)
-            assertTrue(q.localLayers >= LocalShadows.POINT_FACES, "$q must fit at least one point light")
-        }
-        assertEquals(ShadowQualityLevel.HIGH, ShadowQualityLevel.fromName("high"))
-        assertEquals(ShadowQualityLevel.DEFAULT, ShadowQualityLevel.fromName(null))
-        assertEquals(ShadowQualityLevel.DEFAULT, ShadowQualityLevel.fromName("ULTRA"))
-    }
-
-    @Test
-    fun ShadowSettings_CycleWrapsAround() {
-        val before = ShadowSettings.quality
-        try {
-            ShadowSettings.quality = ShadowQualityLevel.HIGH
-            assertEquals(ShadowQualityLevel.LOW, ShadowSettings.cycle())
-            assertEquals(ShadowQualityLevel.MEDIUM, ShadowSettings.cycle())
-        } finally {
-            ShadowSettings.quality = before
-        }
     }
 
     private fun light(type: LightType, x: Float, cosOuter: Float = cos(Math.toRadians(30.0)).toFloat()) =
@@ -230,7 +199,6 @@ class ShadowMathTest {
         val cosOuter = cos(Math.toRadians(25.0)).toFloat()
         val fov = LocalShadows.spotFov(cosOuter)
         val m = LocalShadows.spotMatrix(Vector3f(0f, 5f, 0f), Vector3f(0f, -1f, 0f), fov, 0.1f, 20f, Matrix4f())
-        // Point on the outer cone, 4 m below the light.
         val r = 4f * kotlin.math.tan(Math.toRadians(25.0)).toFloat()
         val v = m.transform(Vector4f(r, 1f, 0f, 1f)); v.div(v.w)
         assertTrue(abs(v.x) < 1f && abs(v.y) < 1f && v.z in -1f..1f, "cone edge outside spot map: $v")

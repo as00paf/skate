@@ -13,7 +13,8 @@ import org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT_ALT
  * The exported game's fullscreen switch: F11 or Alt+Enter toggles it through [apply] (the window's
  * `WindowController.setFullscreen`) and saves the choice in [GameSettings.options] under [OPTION_ID], so the next
  * launch starts the same way ([startFullscreen]). The pause menu's Display row ([FullscreenOption]) switches it
- * through [set] and saves under the same id. Editor Play never builds one: only the game launcher does.
+ * through [show]; the menu saves the choice under the same id. Editor Play never builds one: only the game launcher
+ * does.
  */
 class GameFullscreen(
     private val settings: GameSettingsStore,
@@ -35,10 +36,15 @@ class GameFullscreen(
 
     fun toggle() = set(!enabled)
 
-    /** Applies [value] to the window and saves it. */
-    fun set(value: Boolean) {
+    /** Applies [value] to the window without saving it: a scene load applies the option too, which is no choice. */
+    fun show(value: Boolean) {
         enabled = value
         apply(value)
+    }
+
+    /** Applies [value] to the window and saves it. */
+    fun set(value: Boolean) {
+        show(value)
         settings.update { it.copy(options = it.options + (OPTION_ID to value.toString())) }
     }
 

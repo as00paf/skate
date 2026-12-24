@@ -68,10 +68,6 @@ class CatalogPackProvider(
     override fun resolveDownload(details: StoreAssetDetails, variant: StoreVariant): DownloadPlan =
         throw UnsupportedOperationException("$id packs are downloaded by hand from ${details.sourceUrl}")
 
-    /**
-     * The pack whose id, title or [CatalogPack.zipNames] best matches [fileName] (letters and digits only, version
-     * suffixes ignored); the longest match wins so `city-kit` does not shadow `city-kit-roads`.
-     */
     override fun matchPack(fileName: String): StoreAssetRef? {
         val stem = normalize(fileName.substringAfterLast('/').substringAfterLast('\\').removeSuffix(".zip").removeSuffix(".ZIP"))
         if (stem.isEmpty()) return null
@@ -106,7 +102,6 @@ class CatalogPackProvider(
 
     companion object {
         const val PACK_VARIANT = "pack"
-        /** Entries per pack zip: Kenney kits ship several formats of 100+ models each. */
         const val PACK_MAX_ENTRIES = 20_000
 
         private val GLTF_COMPANIONS = setOf("bin", "png", "jpg", "jpeg")

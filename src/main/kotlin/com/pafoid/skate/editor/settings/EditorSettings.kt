@@ -16,11 +16,9 @@ data class EditorSettings(
     var autorSaveIntervalMinutes: Int = 5,
     var language: String = "en",
     var theme: String = EditorTheme.DEFAULT_ID,
-    /** UI scale, multiplied with the theme's own font scale; 1 = 100 %. */
     var fontSize: Float = 1.0f,
     var showGamepadOverlay: Boolean = false,
     var showFpsCounter: Boolean = true,
-    /** The Game Viewport counter's frame time (ms); with [showFpsCounter] off as well, no counter is drawn. */
     var showFrameTime: Boolean = true,
     var gamepadOverlaySize: Float = 0.12f,
     var gameUiView: GameUiView = GameUiView.ALL,
@@ -33,15 +31,12 @@ data class EditorSettings(
     var editorInputMappings: EditorInputMappings = EditorInputMappings(),
     var completionAutoPopup: Boolean = true,
     var completionDelayMs: Int = 200,
-    /** Script editor parameter hints while typing a call's arguments */
     var signatureHelp: Boolean = true,
     var gameJarPath: String? = null,
     var defaultProjectsPath: String? = null,
-    /** `blender.exe` for `.blend` import; null finds it on PATH, the file association or Program Files. */
     var blenderPath: String? = null,
     var blenderTimeoutSeconds: Int = DEFAULT_BLENDER_TIMEOUT,
     var blenderImportOnOpen: Boolean = true,
-    /** Video to animation: the Python and MediaPipe model used by the mocap adapter. Per machine. */
     var mocap: MocapSettings = MocapSettings(),
     var showTooltips: Boolean = true,
     var gizmoSnap: GizmoSnapSettings = GizmoSnapSettings(),
@@ -50,20 +45,12 @@ data class EditorSettings(
     var appearance: AppearanceSettings = AppearanceSettings(),
     var maximizeMode: MaximizeMode = MaximizeMode.FULL_EDITOR,
     var showToolWindowBars: Boolean = true,
-    /** Export wizard choices per project path; build choices, kept out of the `.skateproject`. */
     var exportPreferences: Map<String, ExportPreferences> = emptyMap(),
-    /**
-     * City from OpenStreetMap: an optional raster tile template (`https://…/{z}/{x}/{y}.png`) replacing the OpenFreeMap
-     * vector map, with its mandatory attribution, and the Overpass endpoint.
-     */
     var osmTileUrl: String? = null,
     var osmTileAttribution: String? = null,
     var overpassUrl: String = OverpassClient.DEFAULT_ENDPOINT,
-    /** `steamcmd.exe` or its folder; null uses the managed install, then PATH. Per machine. */
     var steamCmdPath: String? = null,
-    /** Steam build account name. The password is never stored; steamcmd keeps its own login session. */
     var steamUsername: String? = null,
-    /** The Android SDK for Android exports; null finds it (ANDROID_HOME, then Android Studio's install). Per machine. */
     var androidSdkPath: String? = null,
     val vcs: VcsSettings = VcsSettings(),
     var importCacheMaxGb: Float = DEFAULT_IMPORT_CACHE_GB,
@@ -92,7 +79,6 @@ data class EditorSettings(
         return copy(recentProjects = updatedList)
     }
 
-    /** Drops recent project files that no longer exist (folder or .skateproject deleted or moved). */
     fun withoutMissingRecentProjects(exists: (String) -> Boolean = { File(it).isFile }): EditorSettings =
         copy(recentProjects = recentProjects.filter(exists))
 }

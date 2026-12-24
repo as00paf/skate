@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.GameObjectManager
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.ui.UIButtonComponent
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
@@ -25,6 +26,7 @@ import com.pafoid.skate.engine.ui.UiKind
 import com.pafoid.skate.engine.ui.UiLayoutSystem
 import com.pafoid.skate.engine.ui.UiMapSystem
 import com.pafoid.skate.engine.ui.UiScreenSize
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector3f
@@ -58,7 +60,7 @@ class CreateUiMapTest {
     private fun menu(kind: UiKind, selected: GameObject? = null): GameObject {
         scene.selectedGameObject = selected
         EditorActions.run("${EditorActions.GROUP_UI}.${kind.name.lowercase()}", ActionContext())
-        return scene.selectedGameObject!!
+        return scene.selectedGameObject.orFail()
     }
 
     private fun obj(name: String, x: Float = 0f, z: Float = 0f) =
@@ -86,16 +88,16 @@ class CreateUiMapTest {
         val canvas = scene.children.single()
         assertNotNull(canvas.getComponent<UICanvasComponent>(), "a canvas is created for it")
         assertSame(canvas, map.parent)
-        val component = map.getComponent<UIMapComponent>()!!
+        val component = map.requireComponent<UIMapComponent>()
         assertTrue(component.follow, "a minimap by default")
         val player = obj("Hero", x = 120f, z = -40f)
         component.target = player.name
         frame()
-        val you = map.children.single { it.name == UiFactory.YOU_MARKER }.getComponent<UIElementComponent>()!!
+        val you = map.children.single { it.name == UiFactory.YOU_MARKER }.requireComponent<UIElementComponent>()
         assertTrue(you.shown)
         assertEquals(150f, you.placed().centerX, 1e-3f, "the minimap is centred on the player")
         assertEquals(150f, you.placed().centerY, 1e-3f)
-        player.getComponent<Transform>()!!.translation.set(130f, 0f, -50f)
+        player.requireComponent<Transform>().translation.set(130f, 0f, -50f)
         frame()
         assertEquals(150f, you.placed().centerX, 1e-3f)
     }
@@ -103,12 +105,16 @@ class CreateUiMapTest {
     @Test
     fun FixedMap_PlacesAMarkerCreatedFromTheMenu_AtItsWorldPosition() {
         val map = menu(UiKind.MAP)
-        map.getComponent<UIMapComponent>()!!.apply { follow = false; minX = -50f; maxX = 50f; minZ = -50f; maxZ = 50f }
+        map.requireComponent<UIMapComponent>().apply {
+            follow = false
+            minX = -50f; maxX = 50f
+            minZ = -50f; maxZ = 50f
+        }
         val marker = menu(UiKind.MAP_MARKER, selected = null)
         assertSame(map, marker.parent, "nothing selected: the scene's map")
-        marker.getComponent<UIMapMarkerComponent>()!!.apply { worldX = 25f; worldZ = -25f }
+        marker.requireComponent<UIMapMarkerComponent>().apply { worldX = 25f; worldZ = -25f }
         frame()
-        val e = marker.getComponent<UIElementComponent>()!!
+        val e = marker.requireComponent<UIElementComponent>()
         assertTrue(e.shown)
         assertEquals(225f, e.placed().centerX, 1e-3f, "300 units for 100 m: +25 m is 3/4 across")
         assertEquals(75f, e.placed().centerY, 1e-3f, "-Z is up")
@@ -126,9 +132,9 @@ class CreateUiMapTest {
     @Test
     fun MapMarker_WithNoMap_CreatesCanvasAndMap_InOneUndoStep() {
         val marker = menu(UiKind.MAP_MARKER)
-        val map = marker.parent!!
+        val map = marker.parent.orFail()
         assertTrue(UiFactory.isMap(map))
-        assertNotNull(map.parent!!.getComponent<UICanvasComponent>())
+        assertNotNull(map.parent.orFail().getComponent<UICanvasComponent>())
         assertEquals(1, undo.getUndoCount())
         undo.undo()
         assertTrue(scene.children.isEmpty())
@@ -143,15 +149,15 @@ class CreateUiMapTest {
         val hud = menu(UiKind.CANVAS)
         val open = menu(UiKind.BUTTON, selected = hud).also { it.name = "OpenMap" }
         val mapCanvas = menu(UiKind.CANVAS)
-        mapCanvas.getComponent<UICanvasComponent>()!!.visible = false
+        mapCanvas.requireComponent<UICanvasComponent>().visible = false
         val map = menu(UiKind.MAP, selected = mapCanvas)
         val close = menu(UiKind.BUTTON, selected = mapCanvas).also { it.name = "CloseMap" }
-        map.getComponent<UIMapComponent>()!!.apply { openButton = open.name; closeButton = close.name }
+        map.requireComponent<UIMapComponent>().apply { openButton = open.name; closeButton = close.name }
         frame()
-        val canvas = mapCanvas.getComponent<UICanvasComponent>()!!
-        open.getComponent<UIButtonComponent>()!!.onClick!!.invoke()
+        val canvas = mapCanvas.requireComponent<UICanvasComponent>()
+        open.requireComponent<UIButtonComponent>().onClick.orFail().invoke()
         assertTrue(canvas.visible)
-        close.getComponent<UIButtonComponent>()!!.onClick!!.invoke()
+        close.requireComponent<UIButtonComponent>().onClick.orFail().invoke()
         assertFalse(canvas.visible)
     }
 }
