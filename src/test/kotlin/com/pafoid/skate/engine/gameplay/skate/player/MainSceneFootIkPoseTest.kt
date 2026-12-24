@@ -123,9 +123,10 @@ class MainSceneFootIkPoseTest {
         frames(40, "stopping")
         skater.skater.mounted = true
         input.moveDirection.set(0f, 1f)
-        frames(120, "pushing")
+        frames(70, "pushing")
         val riding = skater.requireComponent<SkateStateComponent>().state
         assertTrue(riding == SkateState.PUSH || riding == SkateState.RIDE, "riding after pushing: $riding")
+        frames(50, "up the quarter pipe")
         assertTrue(skater.requireComponent<MountRiderComponent>().mounted)
         assertTrue(ikFrames > 0, "foot IK planted the feet on foot")
         assertTrue(deckFrames > 0, "the deck lock held the feet on the board")

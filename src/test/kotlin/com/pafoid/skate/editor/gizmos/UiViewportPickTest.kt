@@ -109,7 +109,6 @@ class UiViewportPickTest {
 
     @Test
     fun EmptyFullScreenGroup_IsClickThrough_ItsDrawnChildIsNot() {
-        // The showcase groups its UI under stretched elements that draw nothing; they must not hide the 3D scene.
         val group = GameObject("Group").addComponent(UIElementComponent().stretched())
         val button = element("Button", 0f, 0f, 200f, 100f)
         group.addChild(button)
@@ -156,10 +155,6 @@ class UiViewportPickTest {
         }
     }
 
-    /**
-     * Drawn and pickable: no hidden canvas or element on the way up, at any depth (the scene's hidden pause menu
-     * keeps its Resume button under PauseMenu/Panel).
-     */
     private fun shown(go: GameObject) = generateSequence(go) { it.parent }.none {
         val hiddenCanvas = it.getComponent<UICanvasComponent>()?.visible == false
         hiddenCanvas || it.getComponent<UIElementComponent>()?.visible == false
@@ -177,7 +172,6 @@ class UiViewportPickTest {
             val (x, y) = centreOnImage(b, 1f)
             assertSame(b, UiViewportPick.pick(canvases, x, y, 1f), b.name)
         }
-        // The hidden full map (a full-screen modal canvas) must not swallow clicks on the 3D scene.
         assertNull(UiViewportPick.pick(canvases, imageW / 2f, imageH / 2f, 1f))
     }
 

@@ -56,7 +56,7 @@ class ProjectCreator(
             setProjectName(name)
             setProjectLocation(parent.absolutePath)
         }
-        if (!wizard.isProjectNameValid()) add("Invalid project name '$name'")
+        ProjectWizard.nameProblem(name)?.let(::add)
         if (!wizard.isProjectPathValid()) add("Folder '${parent.path}' does not exist or is not writable")
         else if (projectFile(File(parent, name.trim()), name.trim()).exists()) {
             add("Project '${name.trim()}' already exists in ${parent.path}")

@@ -1,8 +1,8 @@
 id: GUI-71
 title: Text outline and shadow on UITextComponent
-status: todo
+status: done
 priority: P2
-assignee: 
+assignee: skate-gameui
 deps: 
 note: 
 created: 2026-12-24

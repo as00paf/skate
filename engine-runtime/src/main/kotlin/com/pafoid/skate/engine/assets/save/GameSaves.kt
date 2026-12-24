@@ -15,8 +15,11 @@ interface SaveParticipant {
     fun read(save: SaveGame)
 }
 
-/** Saving over a slot keeps the sections this run does not write (other scenes' terrains, newer systems). */
-class GameSaves(val store: SaveGameStore) {
+/**
+ * Saving over a slot keeps the sections this run does not write (other scenes' terrains, newer systems).
+ * [onSaveFailed] gets the slot and the error of a failed [save], which still throws.
+ */
+class GameSaves(val store: SaveGameStore, private val onSaveFailed: (String, Throwable) -> Unit = { _, _ -> }) {
     private val participants = mutableListOf<SaveParticipant>()
 
     fun register(participant: SaveParticipant) { if (participant !in participants) participants += participant }
@@ -25,8 +28,10 @@ class GameSaves(val store: SaveGameStore) {
 
     /** A slot written by another engine version is replaced. */
     fun save(slot: String, scene: Scene) {
-        val previous = runCatching { store.load(slot) }.getOrNull() ?: SaveGame()
-        store.save(slot, capture(scene, previous))
+        runCatching {
+            val previous = runCatching { store.load(slot) }.getOrNull() ?: SaveGame()
+            store.save(slot, capture(scene, previous))
+        }.onFailure { onSaveFailed(slot, it) }.getOrThrow()
     }
 
     /** False when the slot is empty. Throws [SaveVersionMismatchException]. */

@@ -9,7 +9,9 @@ import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.StringManager
+import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
+import org.eclipse.jgit.api.Git
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -123,12 +125,12 @@ class VcsSettingsTest {
         val other = File(dir, "other").apply { mkdirs() }
         val vcs = JGitVcsService(other)
         vcs.init(VcsAuthor("O", "o@example.com"), "remote first")
-        org.eclipse.jgit.api.Git.cloneRepository().setURI(other.toURI().toString()).setDirectory(bare).setBare(true).call().close()
+        Git.cloneRepository().setURI(other.toURI().toString()).setDirectory(bare).setBare(true).call().close()
         session.run({ it.setRemote(bare.toURI().toString()) })
         return bare
     }
 
-    private fun remoteBranches(session: VcsSession): List<String> = org.eclipse.jgit.api.Git.open(session.state.root!!).use { g ->
+    private fun remoteBranches(session: VcsSession): List<String> = Git.open(session.state.root.orFail()).use { g ->
         g.repository.refDatabase.getRefsByPrefix("refs/remotes/").map { it.name }
     }
 

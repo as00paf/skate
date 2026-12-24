@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test
 import java.lang.reflect.Field
 import java.lang.reflect.Modifier
 import java.nio.file.Files
+import java.nio.file.Path
 import java.nio.file.Paths
 import kotlin.reflect.KClass
 
@@ -56,8 +57,13 @@ class ComponentInspectorCoverageGuardTest {
         Regex("""is (\w+) -> this\.imgui\(engine\)""").findAll(SourceIndex.text(inspectorDir.resolve("Component.kt")))
             .map { it.groupValues[1] }.toSet()
 
+    private fun withoutComments(file: Path): String {
+        val comments = SourceIndex.scan(file).comments
+        return SourceIndex.text(file).filterIndexed { i, _ -> comments[i].isWhitespace() }
+    }
+
     private fun dedicatedSource(type: String): String? = SourceIndex.kotlinFiles(inspectorDir)
-        .filter { it.parent == inspectorDir }.map { SourceIndex.text(it) }
+        .filter { it.parent == inspectorDir }.map(::withoutComments)
         .firstOrNull { Regex("""fun $type\.imgui\(""").containsMatchIn(it) }
 
     private fun isFinal(f: Field) = Modifier.isFinal(f.modifiers)
@@ -71,7 +77,7 @@ class ComponentInspectorCoverageGuardTest {
     }
 
     private fun structuredDraws(f: Field): Boolean = when (val kind = FieldKind.of(f.genericType)) {
-        is FieldKind.ListOf -> kind.element == String::class.java
+        is FieldKind.ListOf -> FieldKind.of(kind.element) !is FieldKind.Unsupported
         is FieldKind.Nested -> true
         is FieldKind.MapOf -> FieldKind.of(kind.value) !is FieldKind.Unsupported
         else -> false

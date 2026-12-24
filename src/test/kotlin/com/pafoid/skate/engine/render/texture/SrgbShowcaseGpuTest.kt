@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.render.rhi.vulkan.BackendParityHarness.Companion.
 import com.pafoid.skate.engine.render.rhi.vulkan.ParityView
 import com.pafoid.skate.engine.render.rhi.vulkan.find
 import com.pafoid.skate.engine.render.rhi.vulkan.look
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.templates.showcase.FeatureShowcase
 import com.pafoid.skate.testing.GpuTest
 import org.joml.Vector3f
@@ -21,28 +22,23 @@ import org.lwjgl.glfw.GLFW.glfwInit
 import java.io.File
 import kotlin.math.abs
 
-/**
- * The Feature Showcase's chart cubes carry one colour chart imported as linear, sRGB and compressed sRGB: they load in
- * those formats and all three look the same, because a base colour texture is sRGB whatever its format (the GPU
- * decodes the sRGB ones, the shader the linear one).
- */
 @GpuTest
 class SrgbShowcaseGpuTest {
     private val labels = FeatureShowcase.CHART_IMPORTS.map { it.first }
     private val formats = HashMap<String, String>()
     private val faces = HashMap<String, Pair<Int, Int>>()
 
-    /** One view per cube, the camera at the same offset from each, so the chart face covers the same pixels. */
-    private val views = labels.map { label -> ParityView("chart-$label", SHOWCASE, { it == "GeometryPass" }) { e -> setup(e, label) } }
+    private val views = labels.map { label ->
+        ParityView("chart-$label", SHOWCASE, { it == "GeometryPass" }) { e -> setup(e, label) }
+    }
 
     private fun setup(e: Engine, label: String) {
         val go = e.find("[Materials] $label Texture")
-        val centre = go.getComponent<Transform>()!!.translation
+        val centre = go.requireComponent<Transform>().translation
         e.look(Vector3f(centre).add(0f, 0.3f, 2.2f), Vector3f(centre))
-        e.update(1f / 60f) // texture loaded and camera matrices for the projection below
+        e.update(1f / 60f)
         val rhi = checkNotNull(go.getComponent<RenderComponent>()?.material?.baseColorTexture?.rhi) { "$label has no texture" }
         formats[label] = "${rhi.desc.format}${if (rhi.isBlockCompressed) " (block compressed)" else ""}"
-        // Middle of the cube's front face (+Z, the chart), in pixels of the GL-order frame
         val camera = e.cameraManager.camera
         val p = Vector4f(Vector3f(centre).add(0f, 0f, 0.23f), 1f)
         camera.view.transform(p)
@@ -93,7 +89,6 @@ class SrgbShowcaseGpuTest {
 
     private fun mean(frame: ByteArray, at: Pair<Int, Int>) = window(frame, at).average()
 
-    /** The chart's grey steps and hues spread it, a plain surface does not. */
     private fun spread(frame: ByteArray, at: Pair<Int, Int>): Double {
         val values = window(frame, at)
         val mean = values.average()
