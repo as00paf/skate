@@ -1,6 +1,6 @@
 id: CLI-71
 title: skate's output is not UTF-8 when a program reads it
-status: doing
+status: done
 priority: P1
 assignee: skate-cli
 deps: 
