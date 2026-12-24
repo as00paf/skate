@@ -1,0 +1,22 @@
+// EDT-325 and EDT-323: Ctrl+S in Play says to stop Play first, Save Scene is grey, and only the buttons F5 works for name it. Run: --project <an Empty project> --seconds 60
+{"op":"wait","path":"window.hierarchy/Sun","timeout":2400}
+{"op":"wait","seconds":2}
+{"op":"click","path":"window.game_viewport/toolbar.play_pause"}
+{"op":"wait","seconds":2}
+{"op":"key","keys":"ctrl+s"}
+{"op":"wait","seconds":1}
+{"op":"shot","name":"ctrl-s"}
+{"op":"hover","path":"menu/menu.file/menu.file.save_scene"}
+{"op":"wait","seconds":1}
+{"op":"shot","name":"file-menu"}
+{"op":"click","x":960,"y":400}
+{"op":"wait","seconds":1}
+{"op":"hover","path":"window.game_viewport/toolbar.play_pause"}
+{"op":"wait","seconds":2}
+{"op":"shot","name":"pause-tip"}
+{"op":"click","path":"window.game_viewport/toolbar.play_pause"}
+{"op":"wait","seconds":3}
+{"op":"shot","name":"resume-tip"}
+{"op":"hover","path":"menu/menu.play/menu.play.stop"}
+{"op":"wait","seconds":1}
+{"op":"shot","name":"play-menu"}
