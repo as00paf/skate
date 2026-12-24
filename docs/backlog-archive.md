@@ -4744,6 +4744,12 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: from ECS-89: an object's layer (0..31, used by component queries) cannot be set in the editor. Add entity.setLayer and a field, like entity.setTag (EDT-288). First check whether games use it: if nothing but the engine reads it, propose removing it instead.
   - Done when: set, undone, saved and reloaded in the editor, CLI and MCP, or a proposal to remove the field.
   - Deps: EDT-288
+- [x] **EDT-319** `P0` Renaming a scene in Play replaces its file with the played state
+  - Do: QA-51 A2-1, docs/audit/ux/qa-51/A2.md (agents/ux-reviewer ea341734e). SceneTabs.rename checks neither canWrite nor userSceneChange, so RenameSceneCommand writes the running scene to the new file and deletes the original; the project then reopens with no scene. Check every other scene verb during Play too: delete, Save As, Duplicate as Test, test flag, closing a tab, moving the file in the Project window.
+  - Done when: no scene verb during Play writes the played state or removes the edited scene, covered by tests; rename seen in a window
+- [x] **EDT-320** `P0` Close Project in Play: Discard saves the changes over the file
+  - Do: QA-51 A2-2, docs/audit/ux/qa-51/A2.md (agents/ux-reviewer ea341734e). Discard clears isDirty on the playing scene; ProjectManager.closeProject then stops Play, which restores the scene with its old unsaved mark, and saves it. Opening or creating another project takes the same path. Stopping Play before the question also solves remark U1 (Save all answers stop Play first).
+  - Done when: Discard leaves the file as it was and Save all writes the edited scene, during Play, for Close Project, Open and New Project and Quit, covered by tests and seen in a window
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -5433,6 +5439,25 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **TLG-181** `P2` dispatch.sh --await gives up on an agent that waits for its own background run
   - Do: Seen three times on 2026-12-24 (skate-ux-reviewer, skate-gamedev, skate-qa): the agent ends its turn while a background shell or monitor still runs, herdr reads done, and --await exits 4 (no status line), so the lead must start a second wait by hand. While the agent's screen shows shells or monitors still running, keep waiting; exit 4 only when nothing is left running.
   - Done when: an agent that pauses for its own background run and later writes its status line ends the first --await with exit 0, covered by a test of the script; the herdr-dispatch skill says so
+- [x] **TLG-182** `P1` land.sh: agents land their own finished work on a local landing branch
+  - Do: (human 2026-12-24, starts after round 71b.) New tools/herdr/land.sh. A finished, lead-accepted task lands on the local branch landing (all worktrees share one repository, so no push and no CI). One landing at a time (a lock or a builder lane); it merges the agent's commit into landing as one merge commit per job, compiles all main and test classes, runs the guards, lint and the tests affected by the change through build.sh, and moves landing only when all is green. On a conflict or a failure landing stays as it was and the agent gets the reason, to fix in its own branch. Regenerate the generated docs (CLI, MCP, AI kit) instead of merging them. Tracker commits on master are taken over into landing. A stop file blocks landings while a batch is red.
+  - Done when: tests with a scratch repository cover a clean landing, a conflict, a red check, two agents at once and the stop; the README and the skills describe it
+- [x] **TLG-183** `P1` train.sh: send landing to master as one pull request per batch
+  - Do: (human 2026-12-24, starts after round 71b.) A batch leaves after 8 landed tasks or 2 hours, whichever comes first: push a snapshot of landing as integration/<round>, open one PR whose body lists the tasks and their docs/testing steps, wait for CI. Red: set the stop, name the landed merges since the last green batch, and offer to revert one. Green: tell the lead, who merges it (only with every check green), then master goes back into landing. Agents may land while CI runs; the snapshot does not move.
+  - Done when: one push per batch and one per fix starts CI, a red batch stops landings and names its candidates, covered by tests with fake gh and git remotes
+  - Deps: TLG-182
+- [x] **TLG-184** `P1` dispatch.sh: refuse a new task while an agent's last one has not landed
+  - Do: (human 2026-12-24, starts after round 71b.) Refuse a dispatch to an agent with finished work that is not on landing or master, to any agent while 8 finished tasks wait to land, and to a seventh coding agent while 6 work. --keep follow-ups, the integrator, QA reviews and lost-work fixes (P0, with a flag) pass. Agents start each task from landing, not master.
+  - Done when: each refusal says why and what to do, covered by dispatch.test.sh
+  - Deps: TLG-182
+- [x] **TLG-185** `P1` Agent files and skills for landing: owners land, the integrator keeps landing healthy
+  - Do: (human 2026-12-24, starts after round 71b.) Update the lead, integrator and domain agent files in .github/agents, the herdr-dispatch and integrate-round skills and GameEngine.md: finish, lead review, land.sh, next task; the integrator looks after landing, the GPU tests a few times a day, conflicts between several agents, and does its deeper testing on landing without holding a batch. The lead calls ci-red.py at session start and after each batch.
+  - Done when: sync-agents.sh has regenerated every copy and no file still tells the integrator to merge each round by hand
+  - Deps: TLG-182, TLG-183, TLG-184
+- [x] **TLG-186** `P1` The full graphics comparison runs at most once a day and never holds up a merge
+  - Do: (lead 2026-12-24, after the human called it excessive testing; replaces the 2026-12-23 rule 'on drawing changes or once a day'.) build.sh gpu --affected keeps the quick set and the GPU test classes whose own file changed, but no longer adds GPU_COMPARISONS (GlesShowcaseParityGpuTest, FeatureShowcaseVulkanParityGpuTest) for a drawing change. They run once a day at most, on landing, in the background, started by the integrator. A failure becomes a task for its owner and does not stop landings or a batch. Update tools/herdr/README.md, GameEngine.md and the agent files that state the old rule.
+  - Done when: builder tests cover the new selection, and no document still asks for the comparison on every drawing change
+  - Deps: TLG-182
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -5754,6 +5779,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: Nearly every push run on 2026-12-24 tested a commit that only changed .issues/ or docs/backlog-archive.md, on five test shards plus eight jobs each. Add paths-ignore for those paths on push only; code merges must still get a run of their own. Red nightly runs went unseen for up to a week: make a failed master or nightly run reach the lead (a script the lead runs at session start and after each merge, or an issue).
   - Done when: a push that changes only the tracker starts no CI run, a code merge does, and a red nightly run is shown to the lead within one session
   - The assimp shard failure of run 51608769647 (master, 2026-12-24) was a runner fault: assimp.dll could not be loaded (error 193), 47 tests failed, the next runs passed. Consider a retry of the native extraction.
+- [x] **QA-91** `P1` CI: no second run after a batch is merged to master
+  - Do: (human 2026-12-24, starts after round 71b.) The PR run has just tested the same tree, so drop the push run on master for merges of a batch; nightly, on-demand and pull request runs stay. If master moved by more than tracker commits since the PR run, the batch must be updated and tested first. Adapt ci-red.py, which reads the push runs.
+  - Done when: merging a batch starts no CI run, a direct push that changes code still does, and ci-red.py reports the last batch and the nightly runs
+  - Deps: TLG-183
 
 ## Vulkan — `VK` (`skate-vulkan`)
 
