@@ -11,7 +11,9 @@ cat >"$work/herdr" <<'FAKE'
 #!/usr/bin/env bash
 # Fake herdr: state in $FAKE_DIR/state, screen in $FAKE_DIR/screen, calls logged. `agent prompt` with a task
 # prompt switches to $FAKE_DIR/final after the run and appends $FAKE_DIR/reply to the screen. With
-# $FAKE_DIR/wait_times_out, the final wait (--until done) fails as a herdr timeout does.
+# $FAKE_DIR/wait_times_out, the final wait (--until done) fails as a herdr timeout does. $FAKE_DIR/footer is drawn
+# under the screen; $FAKE_DIR/background holds how many more waits for working time out before the background run
+# ends: the footer then clears, and $FAKE_DIR/later (when there) is what the woken agent writes.
 d=$FAKE_DIR
 echo "$*" >>"$d/calls.log"
 case "$1 $2" in
@@ -20,9 +22,17 @@ case "$1 $2" in
     if [[ $4 == /clear ]]; then echo idle >"$d/state"
     else printf '> %s\n' "$4" >>"$d/screen"; cat "$d/reply" >>"$d/screen"; cat "$d/final" >"$d/state"; fi ;;
   "agent send-keys") exit 0 ;;
-  "agent wait") [[ -e $d/wait_never_working && $* == *"until working"* ]] && exit 1
+  "agent wait")
+    if [[ -e $d/background && $* == *"until working --until blocked"* ]]; then
+      n=$(cat "$d/background")
+      (( n > 0 )) && { echo $((n - 1)) >"$d/background"; exit 1; }
+      rm "$d/background"; echo '  ⏵⏵ auto mode on (shift+tab to cycle)' >"$d/footer"
+      [[ -e $d/later ]] || exit 1
+      cat "$d/later" >>"$d/screen"; [[ ! -e $d/later_state ]] || cp "$d/later_state" "$d/state"; exit 0
+    fi
+    [[ -e $d/wait_never_working && $* == *"until working"* ]] && exit 1
     [[ -e $d/wait_times_out && $* == *"until done"* ]] && exit 1; exit 0 ;;
-  "agent read") cat "$d/screen" ;;
+  "agent read") cat "$d/screen"; [[ ! -e $d/footer ]] || cat "$d/footer" ;;
   *) echo "unexpected: $*" >&2; exit 9 ;;
 esac
 FAKE
@@ -58,7 +68,8 @@ fail=0
 check() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fail=1; fi; }
 
 reset() { # $1 start state, $2 final state, $3 reply text
-  : >"$work/calls.log"; rm -f "$work/wait_times_out" "$work/wait_never_working"
+  : >"$work/calls.log"; rm -f "$work/wait_times_out" "$work/wait_never_working" \
+    "$work/footer" "$work/background" "$work/later" "$work/later_state"
   echo "$1" >"$work/state"; echo "$2" >"$work/final"; printf '%b' "$3" >"$work/reply"
   # Older scrollback: a previous task's status lines and an older echo of the same prompt.
   printf '> Work on **TLG-80** now\n● DONE TLG-1: old task\n' >"$work/screen"
@@ -76,6 +87,40 @@ check "done: waits for working, then done/blocked" 'grep -q "until working" "$wo
 reset idle done 'I did things but forgot the line\n'
 run --await skate-x "Work on **TLG-80** now"
 check "no status line: exit 4, old line not reported" '[[ $code == 4 && $out != *"DONE TLG-1"* ]]'
+
+reset idle done 'Tests run in the background.\n✻ Crunched for 53s · 1 shell still running\n'
+echo '  ⏵⏵ auto mode on · 2 shells, 1 monitor · ↓ to manage' >"$work/footer"; echo 2 >"$work/background"
+echo '● DONE TLG-80: reported after its run' >"$work/later"
+run --await skate-x "Work on **TLG-80** now"
+check "own background run: the first --await prints the later status line, exit 0" \
+  '[[ $code == 0 && $out == *"DONE TLG-80: reported after its run"* ]]'
+
+reset idle done 'Waiting for my run.\n✻ Crunched for 53s · 1 shell still running\n'; echo 1 >"$work/background"
+echo '● DONE TLG-80: no footer' >"$work/later"
+run --await skate-x "Work on **TLG-80** now"
+check "own background run seen without a footer: exit 0" '[[ $code == 0 && $out == *"DONE TLG-80: no footer"* ]]'
+
+reset idle done 'Waiting for my run.\n✻ Crunched for 53s · 1 shell still running\n'
+echo '  ⏵⏵ auto mode on · 1 shell · ↓ to manage' >"$work/footer"; echo 1 >"$work/background"
+run --await skate-x "Work on **TLG-80** now"
+check "background run ended, agent never reported: exit 4 in spite of the old still-running line" \
+  '[[ $code == 4 && $out == *"wrote no status line"* && ! -e $work/background ]]'
+
+reset idle done 'Waiting for my run.\n'
+echo '  ⏵⏵ auto mode on · 1 monitor · ↓ to manage' >"$work/footer"; echo 0 >"$work/background"
+echo 'Allow this command?' >"$work/later"; echo blocked >"$work/later_state"
+run --await skate-x "Work on **TLG-80** now"
+check "blocked after its background run: exit 3" '[[ $code == 3 && $out == *"Allow this command?"* ]]'
+
+reset idle done 'Waiting for my run.\n'
+echo '  ⏵⏵ auto mode on · 1 shell · ↓ to manage' >"$work/footer"; echo 100000 >"$work/background"
+AWAIT_TIMEOUT_MS=1000 run --await skate-x "Work on **TLG-80** now"
+check "background run outlasts the wait: exit 5" '[[ $code == 5 && $out == *"still waits for its own background run"* ]]'
+
+reset idle done 'Ran 3 shell commands\n'
+echo '  ⏵⏵ auto mode on (shift+tab to cycle)' >"$work/footer"
+run --await skate-x "Work on **TLG-80** now"
+check "nothing running: exit 4 at once" '[[ $code == 4 ]] && ! grep -q "until working --until blocked" "$work/calls.log"'
 
 reset idle blocked 'Allow this command?\n'
 run --await skate-x "Work on **TLG-80** now"

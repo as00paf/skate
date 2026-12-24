@@ -1,0 +1,20 @@
+{
+  "name": "MainScene stairs walk: the skater walks up the 3-stair and stays on its steps",
+  "scene": "MainScene",
+  "frames": 700,
+  "input": [
+    {"frame": 10, "action": "moveX", "value": 1},
+    {"frame": 358, "action": "moveX", "value": 0},
+    {"frame": 370, "action": "moveY", "value": 1},
+    {"frame": 567, "action": "moveY", "value": 0},
+    {"frame": 580, "action": "moveX", "value": 1},
+    {"frame": 640, "action": "moveX", "value": 0},
+    {"frame": 660, "action": "moveY", "value": -1}
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "Skater": {"min": [-17.9, 0.5, 5.3], "max": [-16.1, 0.58, 6.2]}
+    }
+  }
+}

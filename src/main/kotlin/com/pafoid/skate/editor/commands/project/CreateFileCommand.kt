@@ -14,10 +14,13 @@ class CreateFileCommand(
 
     private val file = File(filePath)
     private var wasCreated = false
+    private var keptByUndo = false
     private var executeSucceeded = false
     private var failureReason: String? = null
 
     override fun execute() {
+        if (keptByUndo && file.exists()) return
+        keptByUndo = false
         executeSucceeded = false
         wasCreated = false
         failureReason = null
@@ -103,6 +106,12 @@ class CreateFileCommand(
                 return
             }
             logger.logEditor("Undo create directory: ${file.name}")
+            return
+        }
+
+        if (runCatching { file.readText() }.getOrNull() != content.orEmpty()) {
+            keptByUndo = true
+            logger.logEditor("Undo kept ${file.name}: it was changed after it was created")
             return
         }
 

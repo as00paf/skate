@@ -7,6 +7,12 @@ description: Merge finished agents/<domain> worktree branches into an integratio
 
 Run by `skate-integrator` (dispatched by `skate-lead`) after domain agents report `DONE`; the lead runs it only when the integrator is not running, and keeps steps 3 (backlog) and the decision to merge. Push the integration branch and open its PR when the round is ready for human testing (human, 2026-11-28); merge to `master` only when the human says so. Never force-push, never rewrite `master`. **Human testing is suspended until the backlog is done (human, 2026-12-11): merge each PR as soon as its CI passes; keep the test checklists.**
 
+## Landing branch (TLG-182)
+
+Once the lead has started it (`tools/herdr/land.sh start`), agents land their own accepted work on the local branch `landing`, already merged, compiled, linted and checked with the guards and the affected tests (`tools/herdr/README.md`, *Landing*). Work that `tools/herdr/land.sh status` lists needs no merge by hand: a round then integrates `landing` itself, not each `agents/<domain>` branch. While a batch is red, `land.sh stop "<reason>"` blocks new landings; `land.sh <commit> --fix` lands its fix, and `land.sh resume` opens landings again. Never check `landing` out: read it, or branch from its commit.
+
+The lead sends landing to master with `tools/herdr/train.sh` (TLG-183; `tools/herdr/README.md`, *Batches to master*), which replaces steps 1 and 5 for landed work: `train.sh run` in the background waits for 8 tasks or 2 hours, pushes one snapshot, opens its pull request and waits for CI. Exit 0: merge with the command it prints, only with every check green, then `train.sh merged`. Exit 1: landings are stopped; revert one of the landings it names (`land.sh revert <merge>`) or have the owner land a fix with `--fix`, then `train.sh fix`. Never push to a batch's branch by hand: each push is a CI run.
+
 ## Preconditions
 
 - `gh auth status` succeeds. If not, run `gh auth login -h github.com -p https -w -s repo,workflow` in the background, read the one-time code from its output, and ask the human to enter it at https://github.com/login/device. Do not continue until it succeeds.

@@ -1,17 +1,17 @@
 # Shell
 
-Le Shell exécute un programme en ligne de commande depuis l'éditeur et affiche ce qu'il écrit. Plus besoin d'ouvrir un terminal à part pour les tâches courantes comme compiler ou vérifier le projet.
+Le Shell exécute un programme en ligne de commande depuis l'éditeur et affiche ce qu'il écrit. Plus besoin d'ouvrir un terminal à part pour les tâches courantes comme vérifier ou empaqueter le projet.
 
 ## Ce que c'est
 
-Une **commande** est une ligne de texte qui lance un programme, par exemple `gradlew build`. Le Shell exécute une commande à la fois dans le dossier du projet et affiche sa sortie en direct. La ligne d'état indique si la commande tourne, combien de temps elle a pris et son **code de sortie** (0 veut en général dire succès).
+Une **commande** est une ligne de texte qui lance un programme, par exemple `skate validate .`. Le Shell exécute une commande à la fois dans le dossier du projet (sans projet ouvert, le dossier depuis lequel l'éditeur a été lancé) et affiche sa sortie en direct. La ligne d'état indique si la commande tourne, combien de temps elle a pris et son **code de sortie** (0 veut en général dire succès).
 
 Le menu **Préréglages** contient des commandes toutes prêtes :
 
-- compiler le moteur avec Gradle ;
-- lancer tous les tests ;
 - afficher l'aide de la CLI Skate ;
 - valider, exécuter sans fenêtre ou empaqueter ce projet avec la CLI Skate.
+
+La CLI Skate est la commande `skate` fournie avec le moteur. Dans le Shell d'un moteur installé, vous pouvez la taper sans son dossier : c'est toujours celle de l'éditeur que vous utilisez. Le point de `skate validate .` désigne le dossier du projet. Un éditeur lancé depuis le code source du moteur n'a pas de commande `skate` ; ses préréglages passent alors par Gradle.
 
 ## Comment l'utiliser
 

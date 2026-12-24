@@ -34,8 +34,7 @@ load, a component that throws, or a script that does not compile or throws fails
 script's path and line. What the run logs goes to the session's log (`logs.list`).
 
 There is no window, rendering or sound in a headless run. `--track Ball,Level/Door` reports each entity's world position
-after the last frame under `tracked` (`null` when destroyed): did it fall, move or break? `--input` plays an input timeline (see below); the result lists the actions it
-names that the project does not define under `unknownActions`.
+after the last frame under `tracked` (`null` when destroyed): did it fall, move or break? `--input` plays an input timeline (see below); the result lists the actions it names that the project does not define under `unknownActions`.
 
 ## Seeing the game: `scene.capture`
 
@@ -85,8 +84,8 @@ PATH, no audio). A crash, a timeout or a logged error fails the call. Its timeli
 
 ## Input timelines
 
-`--input` (on `scene.run`, `scene.capture`, `scene.record`) presses the project's input actions by simulated frame,
-never raw keys. A JSONL file, or the same events inline as a JSON array (`project.play` takes `t` in seconds):
+`--input` (on `scene.run`, `scene.capture`, `scene.record`) presses the project's input actions by simulated frame.
+A JSONL file, or the same events inline as a JSON array (`project.play` takes `t` in seconds):
 
 ```
 {"frame": 0,  "action": "Steer", "value": -0.5}
@@ -98,6 +97,7 @@ never raw keys. A JSONL file, or the same events inline as a JSON array (`projec
 
 Each event has `action`, `frame` and one of `value`, `press` or `tap`; `text` alone types into the focused text input
 (submit: tap `ui.confirm`). `"player"` (0-3) drives that local player's gamepad. A bad line fails with its number.
+`"code": "key.t"` (`mouse.left`, `pad.a`, any `ctx.controls` code) for `action` presses a raw key: only to test rebinding.
 
 ## Scenario files: `skate test`
 

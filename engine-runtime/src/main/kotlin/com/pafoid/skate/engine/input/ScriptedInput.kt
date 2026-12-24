@@ -41,7 +41,8 @@ class ScriptedActions {
 }
 
 /**
- * Plays an [InputTimeline] into [ScriptedActions], one [step] per simulated frame. Frame keys count steps (the first
+ * Plays an [InputTimeline] into [ScriptedActions] and, for raw codes, [ScriptedDevices], one [step] per
+ * simulated frame. Frame keys count steps (the first
  * step is frame 0); second keys fire on the first step whose start time (the sum of the previous steps' `dt`) has
  * reached them. Events due on the same step apply in the file's order.
  */
@@ -50,6 +51,8 @@ class InputTimelinePlayer(
     private val target: ScriptedActions,
     /** Types a [TimelineInput.Text] event's text. */
     private val typeText: (String) -> Unit = {},
+    /** Holds the raw keys and buttons; null drops them. */
+    private val devices: ScriptedDevices? = null,
     /** The scripted values of a local player's input, for events with a `player`; null drops them. */
     players: (Int) -> ScriptedActions? = { null },
 ) {
@@ -73,9 +76,10 @@ class InputTimelinePlayer(
 
     /**
      * Plays the frame that starts now and lasts [dt] seconds: releases last frame's taps, applies the due events,
-     * then advances the clock. Call once per frame, before actions are sampled.
+     * then advances the clock. Call once per frame, before the devices and the actions are sampled.
      */
     fun step(dt: Float) {
+        devices?.nextFrame()
         target.endFrame()
         playerTargets.values.forEach(ScriptedActions::endFrame)
         if (remaining > 0) {
@@ -97,6 +101,10 @@ class InputTimelinePlayer(
     }
 
     private fun apply(e: TimelineEvent) {
+        if (e.source != null) {
+            devices?.apply(e.source, e.pad ?: 0, e.input)
+            return
+        }
         val to = if (e.player < 0) target else playerTargets[e.player] ?: return
         when (val input = e.input) {
             is TimelineInput.Value -> to.set(e.action, input.value)

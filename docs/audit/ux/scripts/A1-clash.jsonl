@@ -1,0 +1,32 @@
+// QA-51 A1: check 7: reopen after A1-lost; rename to an invalid name and to the name of another scene. --project build/qa/a1/work/QaLost --seconds 70
+{"op": "wait", "path": "window.hierarchy/Camera", "timeout": 2400}
+{"op": "wait", "seconds": 2}
+{"op": "wait", "seconds": 2}
+{"op": "shot", "name": "reopened"}
+{"op": "click", "path": "menu/menu.file/new_scene"}
+{"op": "wait", "seconds": 2}
+{"op": "click", "path": "window.game_viewport/viewport.image", "button": "right"}
+{"op": "wait", "frames": 10}
+{"op": "click", "path": "window.game_viewport/context.viewport.create_3d_object"}
+{"op": "wait", "frames": 20}
+{"op": "click", "path": "window.game_viewport/context.viewport.create_3d_object.sphere"}
+{"op": "wait", "frames": 20}
+{"op": "key", "keys": "ctrl+s"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "x": 520, "y": 76, "button": "right"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "window.game_viewport/context.scene_tab.rename"}
+{"op": "wait", "seconds": 1}
+{"op": "type", "text": "Bad?Name"}
+{"op": "wait", "seconds": 2}
+{"op": "shot", "name": "badname"}
+{"op": "click", "x": 520, "y": 76, "button": "right"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "window.game_viewport/context.scene_tab.rename"}
+{"op": "wait", "seconds": 1}
+{"op": "type", "text": "MainScene"}
+{"op": "wait", "seconds": 2}
+{"op": "shot", "name": "clash"}
+{"op": "click", "path": "menu/menu.file/close_project"}
+{"op": "wait", "seconds": 3}
+{"op": "shot", "name": "closed"}

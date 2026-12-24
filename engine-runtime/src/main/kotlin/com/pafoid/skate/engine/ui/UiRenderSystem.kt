@@ -11,6 +11,8 @@ import com.pafoid.skate.engine.render.ui.UiDrawList
 import com.pafoid.skate.engine.render.ui.UiFont
 import com.pafoid.skate.engine.render.ui.forEachTextLine
 import org.joml.Vector4f
+import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -18,6 +20,7 @@ import kotlin.math.sin
 private val FOCUS_DEFAULT_COLOR = Vector4f(1f, 0.8f, 0.2f, 1f)
 private const val PREVIOUS_ARROW = "<"
 private const val NEXT_ARROW = ">"
+private const val DISABLED_SLIDER_ALPHA = 0.4f
 
 /** Corners (x, y pairs) around the centre, as parts of the element's size; y goes down. */
 private val FULL_RECT = floatArrayOf(-0.5f, -0.5f, 0.5f, -0.5f, 0.5f, 0.5f, -0.5f, 0.5f)
@@ -79,13 +82,17 @@ class UiRenderSystem(
             if (!drawTurned(list, it, n)) drawImage(list, it, x, y, w, h, s, o)
         }
         go.getComponent<UIProgressBarComponent>()?.let { drawProgress(list, it, x, y, w, h, o) }
-        go.getComponent<UISliderComponent>()?.let { drawSlider(list, it, x, y, w, h, o) }
+        go.getComponent<UISliderComponent>()?.let {
+            drawSlider(list, it, x, y, w, h, if (n.interactable) o else o * DISABLED_SLIDER_ALPHA)
+        }
         go.getComponent<UIButtonComponent>()?.let { drawButton(list, it, n, x, y, w, h, s) }
         go.getComponent<UIListComponent>()?.let { drawRows(list, it, x, y, w, h, s, o) }
         go.getComponent<UITextInputComponent>()?.let { drawTextInput(list, it, n, UiRectF(x, y, w, h)) }
         go.getComponent<UITextComponent>()?.let { t ->
             if (t.key.isNotEmpty()) {
-                label(list, resolve(t.key, t.args, t.quantity), x, y, w, h, t.fontSize * s, t.alignX, t.alignY, t.color, o, t.fontPath)
+                val text = resolve(t.key, t.args, t.quantity)
+                val size = t.fontSize * s
+                label(list, text, x, y, w, h, size, t.alignX, t.alignY, t.color, o, t.fontPath, TextEdge.of(t, s))
             }
         }
         if (n.element.focused) outline(list, x, y, w, h, 3f * s, focusColorOf(go), o)
@@ -271,22 +278,71 @@ class UiRenderSystem(
         quad(list, x + w - t, y + t, t, h - 2 * t, c, o)
     }
 
-    /** Each line of [text] is aligned on its own by [alignX]; [alignY] places all of them as one block. */
+    /**
+     * Each line of [text] is aligned on its own by [alignX]; [alignY] places all of them as one block. The [edge] lies
+     * under the letters of every line, and may reach out of the rect.
+     */
+    @Suppress("LongParameterList")
     private fun label(
         list: UiDrawList, text: String, x: Float, y: Float, w: Float, h: Float,
         cellH: Float, alignX: Float, alignY: Float, c: Vector4f, o: Float, fontPath: String? = null,
+        edge: TextEdge? = null,
     ) {
         val f = fontPath?.takeIf { it.isNotBlank() }?.let(fontFor) ?: font() ?: return
         if (text.isEmpty() || cellH <= 0f) return
-        var top = y + (h - f.height(text, cellH)) * alignY
-        list.pushScissor(x.toInt(), y.toInt(), w.toInt(), h.toInt())
-        forEachTextLine(text) { start, end ->
-            val line = text.substring(start, end)
-            val px = (x + (w - f.measure(line, cellH)) * alignX).roundToInt().toFloat()
-            f.draw(list, line, px, top.roundToInt().toFloat(), cellH, c.x, c.y, c.z, c.w * o)
-            top += f.lineHeight(cellH)
+        val firstTop = y + (h - f.height(text, cellH)) * alignY
+        val reach = edge?.reach ?: 0
+        list.pushScissor(x.toInt() - reach, y.toInt() - reach, w.toInt() + 2 * reach, h.toInt() + 2 * reach)
+        val alpha = c.w * o
+        val shadow = edge?.shadow
+        if (shadow != null) {
+            eachLine(f, text, x, firstTop, w, cellH, alignX) { line, px, py ->
+                val sx = px + edge.shadowX
+                val sy = py + edge.shadowY
+                f.drawGrown(list, line, sx, sy, cellH, edge.width, shadow.x, shadow.y, shadow.z, shadow.w * alpha)
+            }
+        }
+        val outline = edge?.outline
+        if (outline != null) {
+            eachLine(f, text, x, firstTop, w, cellH, alignX) { line, px, py ->
+                f.drawGrown(list, line, px, py, cellH, edge.width, outline.x, outline.y, outline.z, outline.w * alpha)
+            }
+        }
+        eachLine(f, text, x, firstTop, w, cellH, alignX) { line, px, py ->
+            f.draw(list, line, px, py, cellH, c.x, c.y, c.z, alpha)
         }
         list.popScissor()
+    }
+
+    @Suppress("LongParameterList")
+    private inline fun eachLine(
+        f: UiFont, text: String, x: Float, firstTop: Float, w: Float, cellH: Float, alignX: Float,
+        draw: (line: String, x: Float, y: Float) -> Unit,
+    ) {
+        var top = firstTop
+        forEachTextLine(text) { start, end ->
+            val line = text.substring(start, end)
+            draw(line, (x + (w - f.measure(line, cellH)) * alignX).roundToInt().toFloat(), top.roundToInt().toFloat())
+            top += f.lineHeight(cellH)
+        }
+    }
+}
+
+/** What a [UITextComponent] draws under its letters, in pixels; null colours are not drawn. */
+private class TextEdge(
+    val outline: Vector4f?, val width: Float, val shadow: Vector4f?, val shadowX: Float, val shadowY: Float,
+) {
+    val reach: Int get() = ceil(width + maxOf(abs(shadowX), abs(shadowY))).toInt()
+
+    companion object {
+        /** Null for a text without outline or shadow. */
+        fun of(t: UITextComponent, scale: Float): TextEdge? {
+            val outline = t.outlineColor.takeIf { t.outlineWidth > 0f && it.w > 0f }
+            val shadow = t.shadowColor.takeIf { (t.shadowX != 0f || t.shadowY != 0f) && it.w > 0f }
+            if (outline == null && shadow == null) return null
+            val width = if (outline == null) 0f else t.outlineWidth * scale
+            return TextEdge(outline, width, shadow, t.shadowX * scale, t.shadowY * scale)
+        }
     }
 }
 

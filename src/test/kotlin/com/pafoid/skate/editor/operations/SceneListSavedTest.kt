@@ -69,7 +69,9 @@ class SceneListSavedTest {
 
         create("BySaveAll")
         val guard = CloseGuard(
-            UnsavedAssetRegistry().also { it.register(UnsavedScenes.source({ scenes.openScenes }, session::sceneRef, ::save)) },
+            UnsavedAssetRegistry().also {
+                it.register(UnsavedScenes.source({ scenes.openScenes }, Scene::name, ::save))
+            },
         )
         assertFalse(guard.request(CloseTarget.PROJECT) {})
         assertTrue(guard.saveAll())

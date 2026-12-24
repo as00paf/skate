@@ -14,6 +14,7 @@ import kotlinx.serialization.json.JsonObject
 class EditorWindowHost(
     private val strings: StringManager,
     private val playMode: PlayModeHandler,
+    private val keepFocus: (() -> Unit) -> Unit,
 ) : EditorUiHost {
     override fun play(frames: Int, dt: Float) {
         if (!playMode.playFrames(frames, dt)) {
@@ -24,7 +25,7 @@ class EditorWindowHost(
     override fun action(id: String, args: JsonObject) {
         if (EditorActions.find(id) == null) throw OpFailure("No action '$id' (editor.actions lists them)")
         try {
-            EditorActions.run(id, ActionContext(args = args))
+            keepFocus { EditorActions.run(id, ActionContext(args = args)) }
         } catch (e: ActionFailure) {
             throw OpFailure("$id: ${e.message}").apply { initCause(e) }
         }

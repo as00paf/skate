@@ -310,15 +310,16 @@ emulator tests:
 - `PlayerActivityTest` runs the activity with a test game: frames, pause, stop (the window goes away), a context
   loss, back and closing, with the rendered texels checked each time;
 - `PlayerFilesTest` reads the pack from the test APK;
-- `ShowcaseScriptsTest` runs the showcase's default scene's scripts for three frames: the four Kotlin ones from
-  dex, the Lua one through LuaJ, with no script error;
+- `ShowcaseScriptsTest` checks that every Kotlin script in the showcase's pack has a precompiled class and a dex
+  file, then runs the default scene's scripts for three frames: the Kotlin ones from dex, the Lua ones through LuaJ,
+  with no script error. It takes the scripts from the pack and the scene, so a new script needs no change here;
 - `ShowcaseModuleTest` registers the showcase pack's game module from its dex on ART and decodes one of its
   components. While the sample has no `Code/` of its own, the `showcasePack` task adds the probe module
   `android/showcase-module/AndroidProbe.kt` (a component and a system) before packing;
 - `ShowcasePlayerTest` plays the FeatureShowcase pack through `EngineGame`. The `showcasePack` task builds it before
   the test APK, with the CLI (`skate sample feature-showcase`, then `skate pack`; about 60 MB) on the build host. It
-  checks that the scene loads and renders (thousands of colours in the window) and that the player loaded the four
-  Kotlin scripts from dex and runs the probe module's system, then that the same scene keeps
+  checks that the scene loads and renders (thousands of colours in the window) and that the player loaded the
+  scene's Kotlin scripts from dex and runs the probe module's system, then that the same scene keeps
   rendering after a pause, a stop and a context loss. On the emulator (GL ES 3.0, 2026-12-14): scene
   `FeatureShowcase`, 259 objects, 2400x1080, about 9,000 colours at start. After the pause the pause menu covers
   the scene, so it shows about 2,700.

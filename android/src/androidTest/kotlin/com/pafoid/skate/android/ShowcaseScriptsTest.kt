@@ -10,12 +10,11 @@ import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.ecs.components.ScriptComponent
-import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.scripting.host.LuaScriptHost
 import com.pafoid.skate.engine.scripting.host.PrecompiledScripts
 import com.pafoid.skate.engine.scripting.host.ScriptError
 import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
+import com.pafoid.skate.engine.scripting.host.ScriptLanguage
 import com.pafoid.skate.engine.scripting.runtime.ScriptRuntime
 import com.pafoid.skate.engine.utils.AssetsResolver
 import org.junit.Assert.assertEquals
@@ -37,7 +36,10 @@ class ShowcaseScriptsTest {
                 pack = AssetsResolver(Serializer(), LoggerService()).also { r -> r.initialize(game.atlas, source, game.headerSize) }
             }
             val index = PrecompiledScripts.decodeIndex(checkNotNull(paths.readBytes(PrecompiledScripts.INDEX_PATH)))
-            assertEquals("the showcase's four .kts scripts and the instructions' one: $index", 5, index.size)
+            val packed = SceneScripts.of(ScriptLanguage.KOTLIN, game.atlas.values.flatten().map { it.path })
+            assertTrue("the showcase's pack carries Kotlin scripts", packed.isNotEmpty())
+            val uncooked = packed.filter { PrecompiledScripts.keyOf(checkNotNull(paths.readText(it))) !in index }
+            assertEquals("Kotlin scripts of the pack without a precompiled class", emptyList<String>(), uncooked)
             index.keys.forEach { key ->
                 val dex = PrecompiledScripts.artifactPath(key, DexScriptLoader.extension)
                 assertTrue("$dex is a test asset", testApk.readAsset(dex) != null)
@@ -45,8 +47,14 @@ class ShowcaseScriptsTest {
 
             val serializer = Serializer(paths)
             val scene = serializer.decodeFile<Scene>(FileKind.SCENE, checkNotNull(paths.readText(game.project.defaultScene)))
-            val components = scripted(scene)
-            assertEquals(SCRIPTS, components.map { it.path.substringAfterLast('/') }.toSet())
+            scene.linkChildren()
+            attachComponents(scene)
+            val components = SceneScripts.under(scene)
+            val started = components.map { it.path }
+            val kotlinScripts = SceneScripts.of(ScriptLanguage.KOTLIN, started)
+            val luaScripts = SceneScripts.of(ScriptLanguage.LUA, started)
+            assertTrue("the default scene runs Kotlin scripts: $started", kotlinScripts.isNotEmpty())
+            assertTrue("the default scene runs Lua scripts: $started", luaScripts.isNotEmpty())
 
             val kotlin = DexScriptLoader.host(paths::readBytes, testApk::readAsset)
             val lua = LuaScriptHost()
@@ -61,21 +69,18 @@ class ShowcaseScriptsTest {
             runtime.stop()
 
             assertEquals(emptyList<ScriptError>(), errors)
-            assertEquals("Kotlin scripts loaded from dex", 5, kotlin.precompiledLoads)
-            assertEquals("Lua scripts compiled by LuaJ", 1, lua.compilations)
+            assertEquals("Kotlin scripts loaded from dex", kotlinScripts.size, kotlin.precompiledLoads)
+            assertEquals("Lua scripts compiled by LuaJ", luaScripts.distinct().size, lua.compilations)
             assertFalse(runtime.isCompiling)
         }
     }
 
-    private fun scripted(root: GameObject): List<ScriptComponent> =
-        listOfNotNull(root.getComponent<ScriptComponent>()?.also { it.init(root) }) + root.children.flatMap(::scripted)
+    private fun attachComponents(root: GameObject) {
+        root.components.forEach { it.init(root) }
+        root.children.forEach(::attachComponents)
+    }
 
     private companion object {
         const val PACK = "showcase.bin"
-
-        val SCRIPTS = setOf(
-            "ShowcaseSeed.kts", "ShowcaseInput.kts", "ShowcaseVehicle.kts", "ShowcaseHud.kts", "ShowcasePicker.lua",
-            "instructions.kts",
-        )
     }
 }

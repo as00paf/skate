@@ -11,7 +11,6 @@ import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.editor.loading.StepExecutor
-import com.pafoid.skate.editor.scripting.ScriptTemplates
 import com.pafoid.skate.editor.scripting.code.CodeFileKind
 import com.pafoid.skate.editor.scripting.code.CodeTemplates
 import com.pafoid.skate.editor.systems.FileSystemScanner
@@ -25,6 +24,7 @@ import com.pafoid.skate.editor.ui.windows.assetBrowser.EmptySpaceItem
 import com.pafoid.skate.editor.ui.windows.assetBrowser.EmptySpaceMenu
 import com.pafoid.skate.engine.assets.project.FileType
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.scripting.host.ScriptLanguage
 import com.pafoid.skate.engine.scripting.modules.CODE_DIR
 import imgui.flag.ImGuiSelectableFlags
 import imgui.flag.ImGuiWindowFlags
@@ -310,6 +310,10 @@ class ProjectWindow(
     }
 
     private fun handleDoubleClick(item: FileSystemItem) {
+        if (item.type != FileType.FOLDER && opensInScriptEditor(item.file, projectManager.getProjectDirectory())) {
+            EditorViews.scripts.open(item.file)
+            return
+        }
         when (item.type) {
             FileType.ANIMATION -> {
                 if (opensInAnimationEditor(item.file)) {
@@ -326,19 +330,10 @@ class ProjectWindow(
                 logger.logEditor("Opening prefab: ${item.file.name}")
                 sceneManager.openPrefab(item.file)
             }
-            FileType.SCRIPT_KOTLIN -> {
-                if (item.file.extension.equals(ScriptTemplates.EXTENSION, ignoreCase = true) ||
-                    CodeTemplates.isCodeFile(item.file, projectManager.getProjectDirectory())
-                ) {
-                    EditorViews.scripts.open(item.file)
-                } else {
-                    openInExternalEditor(item.file)
-                }
-            }
             FileType.SHADER -> {
                 EditorViews.scripts.open(item.file)
             }
-            FileType.SCRIPT_JAVA, FileType.JSON,
+            FileType.SCRIPT_KOTLIN, FileType.SCRIPT_JAVA, FileType.JSON,
             FileType.CONFIG, FileType.TEXT, FileType.UNKNOWN -> {
                 openInExternalEditor(item.file)
             }
@@ -460,6 +455,9 @@ class ProjectWindow(
         private const val ITEM_MENU = "##project_item_menu"
 
         fun opensInAnimationEditor(file: File): Boolean = file.extension.equals("skanim", ignoreCase = true)
+
+        fun opensInScriptEditor(file: File, projectDir: File?): Boolean =
+            file.extension.lowercase() in ScriptLanguage.ALL_EXTENSIONS || CodeTemplates.isCodeFile(file, projectDir)
     }
 
     private fun showCreateDialog(isDirectory: Boolean, parent: FileSystemItem? = null) {

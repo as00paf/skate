@@ -52,7 +52,9 @@ class CloseSceneTabsTest {
     }
     private val tabs = SceneTabs(session.engine, session.projects, camera, session).also { it.start() }
     private val editorGuard = CloseGuard(
-        UnsavedAssetRegistry().also { it.register(UnsavedScenes.source({ scenes.openScenes }, session::sceneRef, tabs::save)) },
+        UnsavedAssetRegistry().also {
+            it.register(UnsavedScenes.source({ scenes.openScenes }, Scene::name, tabs::save))
+        },
         session.engine::afterSceneWrites,
     )
     private val lifecycle = ProjectLifecycle(

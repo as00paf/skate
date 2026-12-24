@@ -290,6 +290,9 @@ class PrefabsGenerator(
                 go.name = name
                 go.getComponent<Transform>()?.rotation?.y = yaw
             }
+        fun curb(name: String, height: Float, z: Float) = place(name, PrefabType.MANUAL_PAD, -5f, z).also { go ->
+            go.getComponent<Transform>()?.scale?.set(1f, height / MANUAL_PAD_HEIGHT, 0.5f)
+        }
         val stairs5Z = 14f
         val stairs3Z = 6f
         return listOf(
@@ -297,6 +300,8 @@ class PrefabsGenerator(
             spawnLedge(Vector3f(3f, 0f, -3f), concrete),
             place("QuarterPipe", PrefabType.QUARTER_PIPE, 0f, -6f, wood),
             place("Street_ManualPad", PrefabType.MANUAL_PAD, -2f, 5f),
+            curb("Street_CurbLow", height = 0.11f, z = 1.5f),
+            curb("Street_CurbHigh", height = 0.17f, z = 3.4f),
             place("Street_Rail", PrefabType.RAIL, 2f, 6f, null),
             place("Street_EuroGap", PrefabType.EURO_GAP, 0f, stairs5Z + SkateparkShapes.euroGapOffset(5)),
             place("Street_Stairs5", PrefabType.STAIRS_5, 0f, stairs5Z),
@@ -385,6 +390,8 @@ class PrefabsGenerator(
         const val TRAIL_PATCH_SIZE = 12f
 
         const val PARK_SIZE = 40
+
+        private const val MANUAL_PAD_HEIGHT = 0.2f
 
         const val SWIM_BASIN = "Swim basin"
         const val BASIN_COPING = "Swim basin_Coping"

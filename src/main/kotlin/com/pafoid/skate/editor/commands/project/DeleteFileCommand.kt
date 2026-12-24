@@ -63,7 +63,8 @@ class DeleteFileCommand(
             forgottenEntries = emptyList()
             logger.logEditor("Restored: ${originalFile.name}")
         } else if (temp.exists()) {
-            logger.logEditor("Failed to restore: ${originalFile.name}")
+            val reason = if (originalFile.exists()) ": a new file has its name; the deleted one is ${temp.path}" else ""
+            logger.logEditor("Failed to restore: ${originalFile.name}$reason")
         }
     }
 

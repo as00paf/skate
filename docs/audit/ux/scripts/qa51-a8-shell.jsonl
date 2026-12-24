@@ -1,0 +1,19 @@
+// A8 check 7 again: accents, working folder, presets, history
+{"op": "wait", "seconds": 1}
+{"op": "key", "keys": "alt+f12"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "window": "window.shell", "x": 300, "y": 275}
+{"op": "wait", "frames": 5}
+{"op": "type", "text": "echo caf\u00e9 \u00fc"}
+{"op": "wait", "seconds": 2}
+{"op": "click", "window": "window.shell", "x": 300, "y": 275}
+{"op": "wait", "frames": 5}
+{"op": "type", "text": "cd"}
+{"op": "wait", "seconds": 2}
+{"op": "shot", "name": "accents"}
+{"op": "click", "window": "window.shell", "x": 45, "y": 43}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "presets"}
+{"op": "click", "window": "window.shell", "x": 100, "y": 100}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "preset-chosen"}

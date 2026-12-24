@@ -1,0 +1,62 @@
+// A8: the defects seen once, repeated
+{"op": "wait", "seconds": 1}
+{"op": "key", "keys": "alt+f12"}
+{"op": "wait", "seconds": 1}
+{"op": "key", "keys": "alt+6"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "window": "window.script_editor", "x": 200, "y": 43}
+{"op": "type", "text": "Mover.ts", "enter": false}
+{"op": "wait", "frames": 10}
+{"op": "shot", "name": "new-ts-name"}
+{"op": "click", "path": "window.hierarchy/LuaCube"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "window.properties/ScriptComponent"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "window.properties/ScriptComponent/btn.script_editor.edit.tooltip"}
+{"op": "wait", "seconds": 1}
+{"op": "tab", "window": "window.script_editor"}
+{"op": "wait", "seconds": 1}
+{"op": "tab", "window": "window.shell"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "window": "window.shell", "x": 300, "y": 275}
+{"op": "wait", "frames": 5}
+{"op": "type", "text": "echo function onCreate(ctx) ctx.log.info(\"LUA outside\") end> \"C:\\workspace\\kotlin\\skate-worktrees\\qa\\build\\qa\\a8\\Z1\\Assets\\Scripts\\Lua.lua\""}
+{"op": "wait", "seconds": 3}
+{"op": "tab", "window": "window.script_editor"}
+{"op": "wait", "seconds": 2}
+{"op": "click", "path": "window.script_editor/btn.script_editor.save"}
+{"op": "wait", "seconds": 2}
+{"op": "click", "path": "window.hierarchy/KtsCube"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "window.properties/ScriptComponent/btn.script_editor.edit.tooltip"}
+{"op": "wait", "seconds": 1}
+{"op": "tab", "window": "window.script_editor"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "window": "window.script_editor", "x": 500, "y": 125}
+{"op": "wait", "frames": 5}
+{"op": "type", "text": "onCreate { ctx -> ctx.log.info(\"KTS saved v2\") }", "enter": false}
+{"op": "wait", "seconds": 1}
+{"op": "key", "keys": "ctrl+s"}
+{"op": "wait", "seconds": 2}
+{"op": "click", "path": "menu/menu.edit/undo"}
+{"op": "wait", "seconds": 2}
+{"op": "shot", "name": "undo"}
+{"op": "type", "path": "window.properties/ScriptComponent/Script", "text": "Assets/Scripts/Kts.kts"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "relative-path"}
+{"op": "click", "path": "window.hierarchy/TsCube"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "window.properties/ScriptComponent/btn.script_editor.edit.tooltip"}
+{"op": "wait", "seconds": 1}
+{"op": "tab", "window": "window.script_editor"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "window.game_viewport/toolbar.play_pause"}
+{"op": "wait", "seconds": 8}
+{"op": "shot", "name": "boom"}
+{"op": "click", "window": "window.script_editor", "x": 500, "y": 125}
+{"op": "wait", "frames": 5}
+{"op": "type", "text": "onCreate { ctx -> ctx.log.info(\"BOOM fixed\") }", "enter": false}
+{"op": "wait", "seconds": 1}
+{"op": "key", "keys": "ctrl+s"}
+{"op": "wait", "seconds": 5}
+{"op": "shot", "name": "boom-fixed"}

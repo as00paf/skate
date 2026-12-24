@@ -48,8 +48,12 @@ class VegetationPass(
 ) : BaseRenderPass() {
 
     override val name: String = "VegetationPass"
-    override val inputs: Set<String> = setOf(RenderResourceIds.SHADOW_MAP, RenderResourceIds.LOCAL_SHADOW_MAP, RenderResourceIds.SCENE_COLOR, RenderResourceIds.SCENE_DEPTH)
-    override val optionalInputs: Set<String> = setOf(RenderResourceIds.SHADOW_MAP, RenderResourceIds.LOCAL_SHADOW_MAP)
+    override val inputs: Set<String> = setOf(
+        RenderResourceIds.SHADOW_MAP, RenderResourceIds.LOCAL_SHADOW_MAP, RenderResourceIds.CLOUD_SHADOW_MAP,
+        RenderResourceIds.SCENE_COLOR, RenderResourceIds.SCENE_DEPTH,
+    )
+    override val optionalInputs: Set<String> =
+        setOf(RenderResourceIds.SHADOW_MAP, RenderResourceIds.LOCAL_SHADOW_MAP, RenderResourceIds.CLOUD_SHADOW_MAP)
     override val outputs: Set<String> = setOf(RenderResourceIds.SCENE_COLOR, RenderResourceIds.SCENE_DEPTH)
     override val description: String = "Renders grass, bushes and trees instanced, with LODs and wind"
 

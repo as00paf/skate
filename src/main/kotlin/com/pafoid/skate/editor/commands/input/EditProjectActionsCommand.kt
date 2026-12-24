@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.commands.input
 
 import com.pafoid.skate.editor.commands.Command
+import com.pafoid.skate.editor.commands.KeepsChangedFiles
 import com.pafoid.skate.editor.commands.KeyedCommand
 import com.pafoid.skate.editor.commands.ReportsFailure
 import com.pafoid.skate.engine.input.ActionMap
@@ -11,17 +12,26 @@ import com.pafoid.skate.engine.input.InputMappings
 import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.input.ProjectActions
 import com.pafoid.skate.engine.input.RebindResult
+import java.io.File
+
+interface ActionFiles {
+    fun read(path: String): String?
+    fun write(path: String, text: String)
+}
+
+class ActionTarget(val map: ActionMap, val mappings: InputMappings, val actions: ProjectActions, val files: ActionFiles)
 
 class EditProjectActionsCommand(
-    private val map: ActionMap,
-    private val mappings: InputMappings,
-    private val actions: ProjectActions,
-    private val write: (path: String, text: String) -> Unit,
+    target: ActionTarget,
     private val after: ProjectActionSet,
     override val displayNameKey: String,
     override val displayNameArgs: List<Any> = emptyList(),
     afterProfile: BindingProfile? = null,
-) : Command, KeyedCommand, ReportsFailure {
+) : Command, KeyedCommand, ReportsFailure, KeepsChangedFiles {
+    private val map = target.map
+    private val mappings = target.mappings
+    private val actions = target.actions
+    private val files = target.files
     private val before: ProjectActionSet = actions.current
     private val beforeProfile: BindingProfile = mappings.bindings
     private val afterProfile: BindingProfile = afterProfile ?: beforeProfile
@@ -29,18 +39,31 @@ class EditProjectActionsCommand(
     private val afterPath: String = beforePath ?: ProjectActionSet.DEFAULT_PATH
 
     private var failure: String? = null
+    private var written: String? = null
+    private var kept = false
+
+    override val keptFiles: List<File> get() = if (kept) listOf(File(afterPath)) else emptyList()
 
     fun isNoOp(): Boolean = after == before && afterProfile == beforeProfile && beforePath != null
 
-    override fun execute() = restore(afterPath, after, afterProfile)
+    override fun execute() {
+        if (kept && files.read(afterPath) != null) return
+        kept = false
+        restore(afterPath, after, afterProfile)
+        written = files.read(afterPath)
+    }
 
-    override fun undo() = restore(beforePath, before, beforeProfile)
+    override fun undo() {
+        val current = files.read(afterPath)
+        kept = current != null && current != written
+        if (!kept) restore(beforePath, before, beforeProfile)
+    }
 
     private fun restore(path: String?, set: ProjectActionSet, profile: BindingProfile) {
         failure = null
         if (path != null) {
             try {
-                write(path, set.toJson())
+                files.write(path, set.toJson())
             } catch (e: Exception) {
                 failure = "$path: ${e.message ?: e.javaClass.simpleName}"
                 return

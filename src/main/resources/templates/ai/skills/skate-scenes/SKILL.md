@@ -94,6 +94,14 @@ under `Assets/` (`--path Assets/Prefabs/Snowball.prefab`). The result's `path` i
 - Weather (sky colour and fog) comes from a preset: `environment.applyPreset --preset FOGGY` (CLEAR_DAY, CLOUDY, FOGGY, SUNSET, NO_FOG).
 - Post-processing: `postprocess.setDefaults` for the project, `postprocess.setScene` for one scene.
 
+## Characters with skills
+
+`component.add` a `StatsComponent` (`stats`: one `name=base:min:max` line each) and a `SkillsComponent` (`slots`:
+`action=skill` lines, such as `skill.slot1=dash`) on the character. The engine itself reads the stats `moveSpeed`,
+`jumpHeight`, `attackDamage` and `maxHealth` as multipliers: declare them with base 1 (`moveSpeed=1`). Slots work on
+the character the player controls. `entity.createUi --kind SKILL_TREE` and `--kind SKILL_BAR` add the skill tree screen
+(K, or the left stick button) and the bar with the slots and cooldowns. `skills.define` writes the trees.
+
 ## Terrain, water, navigation
 
 - Terrain: create its asset with `terrain.createAsset`, shape it with `terrain.applyPreset` and

@@ -95,7 +95,7 @@ class SceneHierarchyWindow(
     init {
         EditorViews.hierarchy = object : HierarchyControls {
             override fun startRename(gameObject: GameObject) {
-                isOpen.set(true)
+                bringToFront()
                 this@SceneHierarchyWindow.startRename(gameObject)
             }
         }

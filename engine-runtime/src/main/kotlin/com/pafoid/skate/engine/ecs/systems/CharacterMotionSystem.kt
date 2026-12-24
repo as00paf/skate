@@ -6,10 +6,12 @@ import com.pafoid.skate.engine.ecs.components.MotionIntent
 import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.gameplay.CharacterBodies
 import com.pafoid.skate.engine.gameplay.MotionMath
+import com.pafoid.skate.engine.gameplay.ground.GroundMath
 import com.pafoid.skate.engine.gameplay.ground.GroundMotion
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import org.joml.Quaternionf
+import org.joml.Vector3f
 import kotlin.reflect.KClass
 
 /**
@@ -52,6 +54,7 @@ class CharacterMotionSystem : System() {
             val velocity = CharacterBodies.velocity(body)
             velocity.y = intent.verticalVelocity
             body.linearVelocity = velocity
+            ground.climb.cancel()
         } else if (!CharacterBodies.isNative(body)) {
             applyGround(intent, body, ground, rider, dt)
         }
@@ -65,27 +68,42 @@ class CharacterMotionSystem : System() {
         intent.impulse?.let { body.applyImpulse(it) }
     }
 
-    private fun applyGround(intent: MotionIntent, body: IPhysicsBody3D, ground: GroundStateComponent, rider: MountRiderComponent?, dt: Float) {
+    private fun applyGround(
+        intent: MotionIntent,
+        body: IPhysicsBody3D,
+        ground: GroundStateComponent,
+        rider: MountRiderComponent?,
+        dt: Float,
+    ) {
         val velocity = CharacterBodies.velocity(body)
-        if (rider != null && rider.mounted) {
-            val followed = intent.impulse == null &&
-                rider.surface.follow(ground.ground, rider.hoverHeight, velocity, alongSurface = intent.hasVelocity)
-            if (intent.impulse != null) rider.surface.leave(velocity, alongSurface = intent.hasVelocity)
-            body.linearVelocity = velocity
-            if (followed) return
+        val ridden = rider?.takeIf { it.mounted }
+        val followed = ridden != null && ride(intent, ground, ridden, velocity)
+        val vertical = if (followed) null else walk(intent, ground, velocity, dt)
+        if (vertical != null) velocity.y = vertical
+        if (ridden != null || vertical != null) body.linearVelocity = velocity
+    }
+
+    /** False when the mount is in the air: [velocity] then only lost its share along the slope. */
+    private fun ride(
+        intent: MotionIntent, ground: GroundStateComponent, rider: MountRiderComponent, velocity: Vector3f,
+    ): Boolean {
+        if (intent.impulse == null) {
+            return rider.surface.follow(ground.ground, rider.hoverHeight, velocity, alongSurface = intent.hasVelocity)
         }
-        val vy = GroundMotion.verticalVelocity(
-            config = ground.config,
-            ground = ground.ground,
-            step = ground.stepAhead,
-            wasGrounded = ground.wasGrounded,
-            currentVy = velocity.y,
-            horizontalX = velocity.x,
-            horizontalZ = velocity.z,
-            jumping = intent.impulse != null,
-            dt = dt,
-        ) ?: return
-        velocity.y = vy
-        body.linearVelocity = velocity
+        rider.surface.leave(velocity, alongSurface = intent.hasVelocity)
+        return false
+    }
+
+    private fun walk(intent: MotionIntent, ground: GroundStateComponent, velocity: Vector3f, dt: Float): Float? {
+        val config = ground.config
+        if (intent.impulse != null) ground.climb.cancel()
+        return when {
+            intent.impulse != null -> null
+            ground.climb.active -> {
+                val speed = GroundMath.horizontalLength(velocity.x, velocity.z)
+                ground.climb.velocity(speed, dt, config.maxSnapSpeed)
+            }
+            else -> GroundMotion.verticalVelocity(config, ground.ground, ground.wasGrounded, velocity, dt)
+        }
     }
 }

@@ -30,7 +30,6 @@ class HelpWindow(
 
     val navigation = HelpNavigation()
     private val search = ImString(128)
-    private var focusRequested = false
     private var topicsLocale: String? = null
     private var topicCache: List<HelpTopic> = emptyList()
 
@@ -38,8 +37,7 @@ class HelpWindow(
 
     fun openTopic(topic: String?) {
         navigation.open(topic)
-        isOpen.set(true)
-        focusRequested = true
+        bringToFront()
     }
 
     fun topics(): List<HelpTopic> {
@@ -62,10 +60,6 @@ class HelpWindow(
 
     override fun imgui() {
         if (!isOpen.get()) return
-        if (focusRequested) {
-            ImGui.setNextWindowFocus()
-            focusRequested = false
-        }
         if (beginWindow(strings)) {
             header(strings) { toolbar() }
             val avail = ImGui.getContentRegionAvailX()

@@ -106,26 +106,25 @@ class OperationRunner(
                 return 2
             }
         }
-        if (dryRun) {
-            return onCopy(project) { copy ->
-                withSession(copy.projectFile.path, save = false) { session ->
-                    calls.all { (id, args) -> invoke(session, id, copy.args(id, args)) }
-                }
+        return onCopy(project, needsAll = !dryRun) { copy ->
+            var saved: String? = null
+            val code = withSession(copy.projectFile.path, save = !dryRun, onSaved = { saved = it }) { session ->
+                calls.all { (id, args) -> invoke(session, id, copy.args(id, args)) }
             }
-        }
-        return withSession(project, rollback = true) { session ->
-            calls.all { (id, args) -> invoke(session, id, args) }
+            if (code == 0 && !dryRun) copy.save()
+            saved?.let(out)
+            code
         }
     }
 
-    private fun onCopy(project: String, body: OperationRunner.(DryRunCopy) -> Int): Int {
-        val copy = try {
-            DryRunCopy.of(findProjectFile(File(project)), log)
-        } catch (e: OpFailure) {
-            err("skate: ${e.message}")
-            return 1
-        }
-        return copy.use {
+    private fun onCopy(
+        project: String,
+        needsAll: Boolean = false,
+        body: OperationRunner.(ProjectCopy) -> Int,
+    ): Int = try {
+        val projectFile = findProjectFile(File(project)).absoluteFile.normalize()
+        if (needsAll) ProjectSave.refuseAfterInterruption(projectFile.parentFile)
+        ProjectCopy.of(projectFile, needsAll, log).use { copy ->
             OperationRunner(
                 out = { out(copy.shown(it)) },
                 err = { err(copy.shown(it)) },
@@ -134,6 +133,9 @@ class OperationRunner(
                 newSession = newSession,
             ).body(copy)
         }
+    } catch (e: OpFailure) {
+        err("skate: ${e.message}")
+        1
     }
 
     private fun invoke(session: EditorSession, id: String, args: JsonObject): Boolean {
@@ -158,7 +160,7 @@ class OperationRunner(
     private fun withSession(
         project: String?,
         save: Boolean = true,
-        rollback: Boolean = false,
+        onSaved: (String) -> Unit = out,
         body: (EditorSession) -> Boolean,
     ): Int {
         val session = try {
@@ -167,45 +169,32 @@ class OperationRunner(
             err("skate: ${e.message}")
             return 1
         }
-        val snapshot =
-            ProjectRollback.takeIf(project != null && rollback) { session.projectFile.parentFile }
-        var code = 1
-        try {
-            code = runAndSave(session, save, body)
+        return try {
+            runAndSave(session, save, onSaved, body)
         } finally {
-            if (snapshot != null || !save) runCatching { session.engine.sceneManager.flushSaves() }
+            runCatching { session.engine.sceneManager.flushSaves() }
             session.close()
-            if (snapshot != null) {
-                if (code != 0) reportRollback(snapshot.restore()) else snapshot.discard()
-            }
         }
-        return code
     }
 
-    private fun runAndSave(session: EditorSession, save: Boolean, body: (EditorSession) -> Boolean): Int = try {
+    private fun runAndSave(
+        session: EditorSession,
+        save: Boolean,
+        onSaved: (String) -> Unit,
+        body: (EditorSession) -> Boolean,
+    ): Int = try {
         if (!body(session)) {
             1
         } else {
             if (session.hasChanges && save) {
                 session.save()
-                out(buildJsonObject { put("saved", session.projectFile.path) }.toString())
+                onSaved(buildJsonObject { put("saved", session.projectFile.path) }.toString())
             }
             0
         }
     } catch (e: OpFailure) {
         err("skate: ${e.message}")
         1
-    }
-
-    private fun reportRollback(result: ProjectRollback.Result) {
-        if (result.isEmpty) return
-        if (result.deleted.isNotEmpty() || result.restored.isNotEmpty()) {
-            val counts = "removed ${result.deleted.size} new and put back ${result.restored.size} changed"
-            log("skate: the run failed: $counts project file(s)")
-        }
-        if (result.notRestored.isNotEmpty()) {
-            err("skate: the run failed: could not put back ${result.notRestored.joinToString()}")
-        }
     }
 }
 

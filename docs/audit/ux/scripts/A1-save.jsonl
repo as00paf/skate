@@ -1,0 +1,43 @@
+// QA-51 A1: checks 1 and 2: create QaOne in build/qa/a1/work, add three objects, save, close the project. No --project. --seconds 110
+{"op": "wait", "path": "window.project_wizard/wizard.project.create", "timeout": 1200}
+{"op": "wait", "seconds": 1}
+{"op": "click", "x": 85, "y": 85, "window": "window.project_wizard"}
+{"op": "click", "x": 378, "y": 61, "window": "window.project_wizard"}
+{"op": "type", "text": "QaOne", "enter": false}
+{"op": "click", "x": 250, "y": 128, "window": "window.project_wizard"}
+{"op": "type", "text": "C:\\workspace\\kotlin\\skate-worktrees\\ux-reviewer\\build\\qa\\a1\\work", "enter": false}
+{"op": "wait", "frames": 15}
+{"op": "shot", "name": "form"}
+{"op": "click", "path": "window.project_wizard/wizard.project.create"}
+{"op": "wait", "seconds": 1}
+{"op": "expect", "path": "loading.create_project.title/@modal", "visible": false, "timeout": 12000}
+{"op": "wait", "path": "window.hierarchy/Camera", "timeout": 1200}
+{"op": "wait", "seconds": 2}
+{"op": "shot", "name": "opened"}
+{"op": "click", "path": "window.game_viewport/viewport.image", "button": "right"}
+{"op": "wait", "frames": 10}
+{"op": "click", "path": "window.game_viewport/context.viewport.create_3d_object"}
+{"op": "wait", "frames": 20}
+{"op": "click", "path": "window.game_viewport/context.viewport.create_3d_object.cube"}
+{"op": "wait", "frames": 20}
+{"op": "click", "path": "window.game_viewport/viewport.image", "button": "right"}
+{"op": "wait", "frames": 10}
+{"op": "click", "path": "window.game_viewport/context.viewport.create_3d_object"}
+{"op": "wait", "frames": 20}
+{"op": "click", "path": "window.game_viewport/context.viewport.create_3d_object.sphere"}
+{"op": "wait", "frames": 20}
+{"op": "click", "path": "window.game_viewport/viewport.image", "button": "right"}
+{"op": "wait", "frames": 10}
+{"op": "click", "path": "window.game_viewport/context.viewport.create_light"}
+{"op": "wait", "frames": 20}
+{"op": "click", "path": "window.game_viewport/context.viewport.create_light.point"}
+{"op": "wait", "frames": 20}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "added"}
+{"op": "key", "keys": "ctrl+s"}
+{"op": "wait", "seconds": 1}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "saved"}
+{"op": "click", "path": "menu/menu.file/close_project"}
+{"op": "wait", "seconds": 3}
+{"op": "shot", "name": "closed"}
