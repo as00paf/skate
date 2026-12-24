@@ -221,9 +221,8 @@ object ProjectSettingsOps {
     private fun listedScene(project: Project, arg: String): String {
         val dir = project.getProjectDirectory()
         val files = project.scenesPath.associateWith { ProjectSceneList.resolve(it, dir).absoluteFile.normalize() }
-        val target = sceneFileArgument(dir, arg)
+        val target = SceneFileArguments.find(files.values, dir, arg)
         return files.entries.firstOrNull { it.value == target }?.key
-            ?: files.entries.firstOrNull { it.value.name == arg || it.value.nameWithoutExtension == arg }?.key
             ?: throw OpFailure("Scene '$arg' is not in the project (${project.scenesPath.joinToString()})")
     }
 
@@ -560,13 +559,18 @@ object ProjectSettingsOps {
     val setLanguages = object : Operation<Languages>(
         "project.setLanguages", "Languages the exported game offers (supportedLanguages) and the one it starts in", OpKind.EDIT,
         listOf(
-            required("languages", OpParamType.STRING, "Comma-separated locale codes, e.g. en,fr"),
+            required("languages", OpParamType.STRING, "Comma-separated language codes, e.g. en,fr or pt-BR"),
             OpParam("startup", OpParamType.STRING, required = false, doc = "Start language, one of 'languages'; default: the current one when still offered, else the first"),
         ),
     ) {
         override fun parse(args: OpArgs): Languages {
             val languages = args.string("languages").split(',').map { it.trim() }.filter { it.isNotEmpty() }.distinct()
-            if (languages.isEmpty()) throw OpFailure("'languages' needs at least one locale code")
+            if (languages.isEmpty()) throw OpFailure("'languages' needs at least one language code")
+            val invalid = languages.filterNot(LanguageCodes::isValid)
+            if (invalid.isNotEmpty()) {
+                val names = invalid.joinToString { "'$it'" }
+                throw OpFailure("'languages': not a language code: $names (use codes such as en, fr or pt-BR)")
+            }
             val startup = args.optString("startup")?.trim()
             if (startup != null && startup !in languages) throw OpFailure("'startup' must be one of ${languages.joinToString()}")
             return Languages(languages, startup)
