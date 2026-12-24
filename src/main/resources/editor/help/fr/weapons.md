@@ -4,20 +4,36 @@ La fenêtre Armes modifie les armes du jeu, enregistrées dans `Assets/Data/game
 
 ## Modifier les armes
 
-**Ajouter une arme** en crée une. Ouvrez une arme pour régler son **Id**, son **Type** (le tir instantané touche tout de suite le long d'un rayon, le projectile lance un tir qui vole), ses **Dégâts**, son **Mode de tir** et sa **Cadence**, ses **Plombs** et sa **Dispersion** (un fusil à pompe), sa **Portée** et l'atténuation des dégâts, ainsi que son chargeur, son objet de munition et son rechargement. Une arme à projectile affiche aussi le préfabriqué, la vitesse, la gravité, la durée de vie et l'explosion du projectile : son rayon, ses dégâts et sa poussée. Une explosion blesse les personnages, brise les objets et pousse les corps qu'aucun mur n'abrite, et blesse son tireur à moitié. Le **Recul** est le nombre de degrés dont chaque tir lève la vue à la première personne. Sous **Sons**, indiquez un fichier son pour le tir, le tir à vide, le rechargement, l'impact ou l'explosion; un champ vide joue le son intégré et `none` ne joue rien. **Monter**, **Descendre** et **Supprimer** réorganisent et suppriment les armes. Chaque modification est **une étape que vous pouvez annuler** avec Ctrl+Z. Un ensemble invalide (identifiants vides ou répétés, cadence, chargeur ou dégâts à 0 ou moins, objet de munition inconnu) est refusé et la raison est écrite dans la console.
+**Ajouter une arme** en crée une. Ouvrez une arme pour la modifier; ses champs sont en groupes, et un groupe ou un champ ne s'affiche que s'il change quelque chose pour cette arme : un pistolet n'affiche aucun projectile, et **Rebond** ne s'affiche que pour un projectile qui rebondit.
 
-## Classes d'armes et objets à lancer
+- En haut : son **Id**, sa **Classe** (voir plus bas) et son **Type**. Le tir instantané touche tout de suite le long d'un rayon; le projectile lance un tir qui vole.
+- **Tir** : les **Dégâts**, le **Mode de tir**, la **Cadence**, les **Plombs** et la **Dispersion** (un fusil à pompe) et, pour le tir instantané, la **Portée** et l'atténuation des dégâts. Le **Recul** est le nombre de degrés dont chaque tir lève la vue à la première personne.
+- **Visée** : le grossissement de la vue (**Zoom de visée**), le temps qu'il prend (**Temps de visée**), et la part de la dispersion et de la vitesse de marche gardée pendant la visée.
+- **Munitions et rechargement** : le chargeur, l'objet de munition et le rechargement.
+- **Sons** : un fichier son pour le tir, le tir à vide, le rechargement, l'impact ou l'explosion. Un champ vide joue le son intégré et `none` ne joue rien.
 
-Ces champs sont dans le fichier `.weapons` et dans `weapon.define`; la fenêtre ne les montre pas encore.
+**Monter**, **Descendre** et **Supprimer** réorganisent et suppriment les armes. Chaque modification est **une étape que vous pouvez annuler** avec Ctrl+Z. Un ensemble invalide (identifiants vides ou répétés, cadence, chargeur, dégâts ou zoom de visée à 0 ou moins, objet de munition inconnu) est refusé et la raison est écrite dans la console.
 
-- `weaponClass` : `PISTOL`, `SMG`, `RIFLE`, `SHOTGUN`, `SNIPER`, `LAUNCHER` ou `THROWN`. En jeu, **1** prend le prochain fusil, pistolet-mitrailleur, fusil à pompe ou fusil de précision, **2** le prochain pistolet, **3** le prochain lanceur et **4** le prochain objet à lancer.
-- `projectile.contact` : `DETONATE` explose au premier impact, `BOUNCE` rebondit (`bounciness`) et roule, `STICK` colle à ce qu'il touche et bouge avec.
-- `projectile.fuseSeconds` le déclenche ce temps après le lancer. Avec `projectile.remote`, il attend que le joueur appuie sur l'**Action de visée** avec cette arme en main, ou qu'un script le demande au porteur. Celui qui rebondit ou colle a besoin d'une mèche ou de `remote`.
-- `projectile.liftDeg` le lance ce nombre de degrés au-dessus de la visée.
-- `projectile.flash` : `radius` et `seconds`. Il blanchit l'écran du joueur et aveugle les personnages IA qui regardent vers lui; les murs l'arrêtent.
-- `projectile.area` : un feu, une fumée ou un gaz laissé au sol, avec `radius`, `seconds`, `growSeconds`, `damagePerSecond`, `damageType`, `blocksSight` (les personnages IA ne voient pas au travers) et `prefab` (son apparence; vide pour les flammes ou la fumée intégrées).
+## Classes d'armes
 
-Un composant **Zone d'effet** fait le même feu ou la même fumée n'importe où dans une scène.
+La **Classe** est un pistolet, un pistolet-mitrailleur, un fusil, un fusil à pompe, un fusil de précision, un lanceur ou un objet à lancer. Elle décide de l'**Emplacement** affiché en dessous. En jeu, **1** prend la prochaine arme principale (fusil, pistolet-mitrailleur, fusil à pompe, fusil de précision), **2** la prochaine arme de poing (pistolet), **3** la prochaine arme lourde (lanceur) et **4** le prochain objet à lancer.
+
+## Projectiles et objets à lancer
+
+Ces groupes s'affichent quand le **Type** est **Projectile**. Pour une grenade, réglez aussi la **Classe** sur **Objet à lancer**.
+
+- **Au contact** : il se déclenche au premier impact, rebondit et roule, ou colle à ce qu'il touche et bouge avec.
+- **Mèche** le déclenche ce temps après le lancer. Avec **Déclenchement à distance**, il attend que le joueur appuie sur l'**Action de visée** avec cette arme en main, ou qu'un script le demande au porteur. Celui qui rebondit ou colle a besoin d'une mèche ou du déclenchement à distance; sans l'un ni l'autre, il reçoit une mèche de 3 secondes.
+- **Élévation du lancer** le lance ce nombre de degrés au-dessus de la visée.
+- **Explosion** : son rayon, ses dégâts et sa poussée. Une explosion blesse les personnages, brise les objets et pousse les corps qu'aucun mur n'abrite, et blesse son tireur à moitié.
+- **Éclair aveuglant** : son rayon et sa durée. Il blanchit l'écran du joueur et aveugle les personnages IA qui regardent vers lui; les murs l'arrêtent.
+- **Fumée, feu ou gaz** : ce qui reste au sol. Réglez son rayon, sa durée et sa croissance, ses dégâts par seconde, s'il **bloque la vue** (les personnages IA ne voient pas au travers) et le préfabriqué de son apparence (vide pour les flammes ou la fumée intégrées).
+
+Un rayon de 0 désactive l'explosion, l'éclair ou la zone. Un composant **Zone d'effet** fait le même feu ou la même fumée n'importe où dans une scène.
+
+## Ligne de commande
+
+`weapon.define` remplace tout l'ensemble par le texte d'un fichier `.weapons`, qui contient tous les champs : copiez `Assets/Data/game.weapons`, modifiez-le et renvoyez-le sous la forme `{"weapons": [...]}`. Les noms dans le fichier sont `weaponClass`, `aim` (`zoom`, `seconds`, `spreadScale`, `moveScale`), `recoil` et `projectile` (`contact`, `bounciness`, `fuseSeconds`, `remote`, `liftDeg`, `flash`, `area`). `weapon.list` montre la classe et l'emplacement de chaque arme.
 
 ## Donner des armes aux objets
 
