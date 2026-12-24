@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
+import com.pafoid.skate.engine.ecs.components.VehicleDriveComponent
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.ProjectActionSet
 import com.pafoid.skate.engine.scripting.api.ScriptInput
@@ -94,6 +95,9 @@ class RacingSampleTest {
     @Test
     fun Sample_IsAValidProject_WithItsScriptAndActions_AndRunsHeadless() {
         assertEquals(RacingTemplate.SCENE_NAME, scene.name)
+        val built = RacingTemplate.circuit().children.single { it.name == RacingTemplate.CAR }
+        assertEquals(built.getComponent<VehicleComponent>(), vehicle, "the saved car keeps its tuning")
+        assertEquals(built.getComponent<VehicleDriveComponent>(), car.getComponent<VehicleDriveComponent>())
         val root = project.parentFile
         val script = File(root, "Assets/Scripts/${RacingTemplate.SCRIPT_FILE}")
         assertEquals(RacingTemplate::class.java.getResource(RacingTemplate.SCRIPT_RESOURCE)!!.readText(), script.readText())
