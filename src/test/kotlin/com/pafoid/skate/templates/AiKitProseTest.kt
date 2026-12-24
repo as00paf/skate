@@ -25,7 +25,6 @@ class AiKitProseTest {
 
     private val rendered by lazy { AiKit.render(AiKitSyncTest.GOLDEN_PROJECT, EmptyTemplate.ID, windows = false) }
 
-    /** The batch lines of the worked examples run, in order, on a new empty project, as a reader would run them. */
     @Test
     fun AiKitProse_WorkedExampleBatchesRunOnAnEmptyProject() {
         val dir = createTempDirectory("skate-ai-kit-prose").toFile()
