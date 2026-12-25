@@ -394,6 +394,34 @@ class OperationCommandsTest {
     }
 
     @Test
+    fun Batch_ASceneRunUsesTheProjectSettingsSetBeforeIt_DryRunOrNot() {
+        val project = TestProjects.create("Settings", dir)
+        val scene = TestProjects.scenes(project).first().name
+        fun batch(name: String, vararg calls: Pair<String, String>) = File(dir, "$name.jsonl").apply {
+            writeText(calls.joinToString("\n") { (op, args) -> """{"op": "$op", "args": $args}""" })
+        }
+        val build = batch(
+            "build",
+            "entity.createPrimitive" to
+                """{"scene":"$scene","type":"cube","name":"Ground","halfExtents":"10,0.5,10"}""",
+            "entity.createPrimitive" to
+                """{"scene":"$scene","type":"sphere","name":"Ball","halfExtents":"0.5,0.5,0.5","body":"dynamic"}""",
+            "entity.transform" to """{"scene":"$scene","entity":"Ball","position":"0,3,0"}""",
+        )
+        assertEquals(0, runner.batch(project.path, build, dryRun = false), err.joinToString())
+        fun layers(row: Int) = "project.setCollisionLayers" to """{"table": {"rows": [$row]}}"""
+        val run = "scene.run" to """{"frames": 120, "track": "Ball"}"""
+        val runs = batch("runs", layers(-2), run, layers(-1), run, layers(-2), run)
+        for (dryRun in listOf(true, false)) {
+            out.clear()
+            assertEquals(0, runner.batch(project.path, runs, dryRun), err.joinToString())
+            val rests = out.mapNotNull { Regex(""""Ball":\[[^,]+,([^,]+),""").find(it) }
+                .map { it.groupValues[1].toFloat() > 1f }
+            assertEquals(listOf(false, true, false), rests, "dryRun=$dryRun")
+        }
+    }
+
+    @Test
     fun Validate_IsTheSharedProjectValidation() {
         val project = showcase()
         assertTrue(TestProjects.validate(File(project)).isValid)

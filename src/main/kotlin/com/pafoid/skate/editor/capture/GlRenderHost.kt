@@ -9,10 +9,10 @@ import com.pafoid.skate.editor.operations.RenderHost
 import com.pafoid.skate.editor.operations.ReplayProgress
 import com.pafoid.skate.editor.operations.ReplayVideoOutcome
 import com.pafoid.skate.editor.operations.ReplayVideoRequest
+import com.pafoid.skate.editor.operations.RunProject
 import com.pafoid.skate.editor.operations.RunSaves
 import com.pafoid.skate.editor.operations.ScenePlayer
 import com.pafoid.skate.editor.operations.loadGameStrings
-import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.LoggerService.LogEntry
@@ -23,6 +23,7 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.TerrainStreamingSystem
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.render.capture.CaptureCamera
 import com.pafoid.skate.engine.render.capture.CaptureView
 import com.pafoid.skate.engine.render.capture.CapturedFrame
@@ -44,12 +45,12 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
 
     private var gl: Gl? = null
 
-    private class Gl(val window: Window, val engine: Engine, val projectFile: File, val savesDir: File?) {
+    private class Gl(val window: Window, val engine: Engine, val project: RunProject) {
         var scriptErrors: MutableList<String>? = null
     }
 
     override fun capture(request: CaptureRequest): CaptureOutcome = onRenderThread {
-        val host = open(request.projectFile)
+        val host = open(request.project)
         try {
             capture(host, request)
         } catch (e: Exception) {
@@ -60,7 +61,7 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
 
     override fun exportReplay(request: ReplayVideoRequest, progress: ReplayProgress): ReplayVideoOutcome =
         onRenderThread {
-            val host = open(request.projectFile)
+            val host = open(request.project)
             val engine = host.engine
             val log = RunLog(host, request.logTo)
             var done = false
@@ -68,7 +69,6 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
                 request.language?.let(engine.gameLocale.strings::setLocale)
                 engine.uiDisplay.safeArea = UiInsets.NONE
                 RunSaves.startEmpty(engine)
-                engine.random.reseed(request.seed)
                 val job = ReplayVideoJob(engine, request, progress)
                 var streaming: StreamingWait? = null
                 val video = job.run { scene ->
@@ -98,9 +98,9 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
         throw e.cause ?: e
     }
 
-    private fun open(projectFile: File): Gl {
+    private fun open(project: Project): Gl {
         gl?.let { current ->
-            if (current.projectFile == projectFile) return current
+            if (current.project.canPlay(project)) return current.also { it.project.use(project) }
             destroy(current)
         }
         val window = try {
@@ -109,21 +109,19 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
             throw OpFailure("${RenderHost.NO_DISPLAY}: ${e.message ?: e.javaClass.simpleName}")
         }
         var engine: Engine? = null
-        var savesDir: File? = null
+        var opened: RunProject? = null
         try {
             engine = Engine(audioDevice = OfflineSound.device())
             console?.let { engine.logger.consoleSink = it }
             engine.start(window.glfwWindow, window.device)
             loadGameStrings(engine)
-            val projects = ProjectManager(engine)
-            if (!projects.openProjectFile(projectFile)) throw OpFailure(projects.lastError ?: "Could not open ${projectFile.path} to render it")
-            savesDir = RunSaves.redirect(engine, projects.currentProject?.name)
-            val host = Gl(window, engine, projectFile, savesDir)
+            opened = RunProject(engine, project)
+            val host = Gl(window, engine, opened)
             engine.eventSystem.subscribe<ScriptErrorEvent> { event -> host.scriptErrors?.add(event.error.toString()) }
             return host.also { gl = it }
         } catch (e: Exception) {
             runCatching { engine?.destroy() }
-            RunSaves.delete(savesDir)
+            opened?.close()
             release(window)
             throw e
         }
@@ -137,7 +135,7 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
     private fun destroy(host: Gl) {
         if (gl === host) gl = null
         runCatching { host.engine.destroy() }
-        RunSaves.delete(host.savesDir)
+        host.project.close()
         release(host.window)
     }
 
@@ -147,7 +145,6 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
         try {
             request.language?.let(engine.gameLocale.strings::setLocale)
             RunSaves.startEmpty(engine)
-            engine.random.reseed(request.seed)
             val copy = EnginePlayWorld.load(engine, request.sceneName, request.snapshot)
             engine.resizeFrameBuffer(request.width, request.height)
             engine.uiDisplay.safeArea = request.safeArea
