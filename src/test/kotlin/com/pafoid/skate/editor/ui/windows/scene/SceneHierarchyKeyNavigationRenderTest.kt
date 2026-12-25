@@ -179,6 +179,25 @@ class SceneHierarchyKeyNavigationRenderTest {
     }
 
     @Test
+    fun HierarchyRename_KeepsEveryCharacterOfALongName() {
+        val renamed = ArrayList<String>()
+        EditorViews.objects = object : ObjectControls {
+            override fun rename(gameObject: GameObject, name: String) {
+                renamed += name
+            }
+        }
+        val long = "é".repeat(300)
+        rows[0].name = long
+        EditorViews.hierarchy.startRename(rows[0])
+        frames()
+        end()
+        ImGui.getIO().addInputCharacter('!'.code)
+        frames()
+        press(ImGuiKey.Enter, GLFW.GLFW_KEY_ENTER)
+        assertEquals(listOf("$long!"), renamed)
+    }
+
+    @Test
     fun HierarchyKeys_DoNothingWhenAnotherWindowHasFocus() {
         scene.selectedGameObject = rows[0]
         frames(focusOther = true)

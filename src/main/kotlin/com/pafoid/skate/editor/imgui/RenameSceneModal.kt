@@ -7,7 +7,6 @@ import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.Scene
 import imgui.ImGui
 import imgui.flag.ImGuiInputTextFlags
-import imgui.type.ImString
 
 fun sceneRename(scene: Scene, entered: String): String? {
     val name = entered.trim()
@@ -16,7 +15,7 @@ fun sceneRename(scene: Scene, entered: String): String? {
 }
 
 class RenameSceneModal(strings: StringManager) : EditorModal(strings, Icons.EDIT) {
-    private val name = ImString(128)
+    private val name = textBuffer()
     private var scene: Scene? = null
     private var focusName = false
 

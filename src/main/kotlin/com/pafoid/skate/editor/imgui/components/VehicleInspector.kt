@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.commands.objects.EditComponentFieldsCommand.Change
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.NumberFields
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
@@ -225,7 +226,7 @@ private fun VehicleComponent.wheelsSection(strings: StringManager) {
         if (open) {
             val offset = floatArrayOf(wheel.offset.x, wheel.offset.y, wheel.offset.z)
             inspectorRow(strings, "offset", key("wheel.offset")) {
-                if (ImGui.dragFloat3("##offset", offset, 0.01f)) {
+                if (NumberFields.dragFloat3("##offset", offset, 0.01f)) {
                     dragged = VehicleWheels.replaced(shown, i, VehicleWheels.copyOf(wheel).apply { this.offset.set(offset[0], offset[1], offset[2]) })
                 }
                 if (ImGui.isItemDeactivatedAfterEdit()) commitWheels(dragged ?: working[this])

@@ -4,6 +4,7 @@ import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.label
+import com.pafoid.skate.editor.imgui.textBuffer
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 import imgui.type.ImString
@@ -25,7 +26,7 @@ class DefinitionFields(private val strings: StringManager, private val area: Str
         text(field, value.toString()) { raw -> raw.toIntOrNull()?.let(commit) }
 
     fun text(field: String, shown: String, commit: (String) -> Unit) {
-        val buffer = texts.getOrPut(bufferKey(field)) { ImString(shown, TEXT_LIMIT) }
+        val buffer = texts.getOrPut(bufferKey(field)) { textBuffer(shown) }
         ImGui.inputText(strings.label("$area.field.$field"), buffer)
         probe(field, buffer.get())
         tip(field)
@@ -55,8 +56,4 @@ class DefinitionFields(private val strings: StringManager, private val area: Str
     }
 
     private fun bufferKey(field: String) = ImGui.getID(field).toString()
-
-    private companion object {
-        const val TEXT_LIMIT = 256
-    }
 }

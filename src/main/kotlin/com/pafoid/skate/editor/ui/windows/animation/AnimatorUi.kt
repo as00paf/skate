@@ -2,10 +2,12 @@ package com.pafoid.skate.editor.ui.windows.animation
 
 import com.pafoid.skate.editor.animation.controllereditor.AnimatorLayout
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.NumberFields
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.TrailingButtons
 import com.pafoid.skate.editor.imgui.WindowHeader
 import com.pafoid.skate.editor.imgui.label
+import com.pafoid.skate.editor.imgui.textBuffer
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.engine.animation.graph.ConditionOp
 import com.pafoid.skate.engine.animation.graph.ParameterType
@@ -154,7 +156,7 @@ class AnimatorUi(private val strings: StringManager) {
         AnimatorLayout.wrapWords(label, fullWidth() - ImGui.getStyle().framePaddingX * 2f) { ImGui.calcTextSize(it, true).x }
 
     fun textCommit(key: String, label: String, current: String): String? {
-        val buf = texts.getOrPut(key) { ImString(current, 256) }
+        val buf = texts.getOrPut(key) { textBuffer(current) }
         if (activeEdit != key && buf.get() != current) buf.set(current)
         ImGui.inputText(label, buf)
         if (ImGui.isItemActivated()) activeEdit = key
@@ -166,7 +168,7 @@ class AnimatorUi(private val strings: StringManager) {
     fun floatCommit(key: String, label: String, current: Float, speed: Float, min: Float, max: Float, format: String): Float? {
         val buf = numbers.getOrPut(key) { floatArrayOf(current) }
         if (activeEdit != key) buf[0] = current
-        ImGui.dragFloat(label, buf, speed, min, max, format)
+        NumberFields.dragFloat(label, buf, speed, min, max, format)
         if (ImGui.isItemActivated()) activeEdit = key
         val done = ImGui.isItemDeactivatedAfterEdit()
         if (ImGui.isItemDeactivated() && activeEdit == key) activeEdit = null

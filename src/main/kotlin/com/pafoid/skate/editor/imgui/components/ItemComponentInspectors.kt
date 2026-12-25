@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.NumberFields
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.engine.core.Engine
@@ -109,7 +110,9 @@ fun HealthComponent.imgui(engine: Engine) {
         MImGui.row(type, "health.resistance.$type", labelExtra = { Tooltips.showIfPresent(strings, "$HEALTH.resistances.value.tooltip") }) {
             ImGui.setNextItemWidth(ImGui.getContentRegionAvailX() - MImGui.buttonWidth("-") - ImGui.getStyle().itemSpacingX)
             val v = floatArrayOf(value)
-            if (ImGui.sliderFloat("##value", v, 0f, DamageMath.MAX_RESISTANCE, "%.2f")) ItemComponentEdits.setResistance(health, type, v[0])
+            if (NumberFields.sliderFloat("##value", v, 0f, DamageMath.MAX_RESISTANCE, "%.2f")) {
+                ItemComponentEdits.setResistance(health, type, v[0])
+            }
             Tooltips.showIfPresent(strings, "$HEALTH.resistances.value.tooltip")
             ImGui.sameLine()
             if (strings.tipped(ImGui.button("-##remove"), "inspector.list.remove")) removed = type

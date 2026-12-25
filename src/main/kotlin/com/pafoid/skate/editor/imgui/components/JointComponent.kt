@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.imgui.components
 import com.pafoid.skate.editor.commands.objects.JointSettings
 import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.NumberFields
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.operations.ComponentEdit
 import com.pafoid.skate.editor.operations.PhysicsOps
@@ -54,7 +55,7 @@ fun JointComponent.imgui(engine: Engine) {
     fun vec(label: String, v: Vector3f) {
         val a = floatArrayOf(v.x, v.y, v.z)
         MImGui.row(s(label), label) {
-            if (ImGui.dragFloat3("##value", a, 0.01f)) { v.set(a[0], a[1], a[2]); edited = true }
+            if (NumberFields.dragFloat3("##value", a, 0.01f)) { v.set(a[0], a[1], a[2]); edited = true }
             after()
         }
     }
@@ -62,7 +63,7 @@ fun JointComponent.imgui(engine: Engine) {
     fun flt(label: String, get: Float, set: (Float) -> Unit) {
         val a = floatArrayOf(get)
         MImGui.row(s(label), label) {
-            if (ImGui.dragFloat("##value", a, 0.01f)) { set(a[0]); edited = true }
+            if (NumberFields.dragFloat("##value", a, 0.01f)) { set(a[0]); edited = true }
             after()
         }
     }

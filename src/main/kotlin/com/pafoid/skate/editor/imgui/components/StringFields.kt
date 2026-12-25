@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.imgui.Tooltips
+import com.pafoid.skate.editor.imgui.textBuffer
 import com.pafoid.skate.editor.ui.actions.ComponentEdits
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.project.AssetPaths
@@ -65,7 +66,7 @@ object StringFields {
 
     private fun draftFor(component: Component, field: Field): Draft =
         drafts.getOrPut(component) { HashMap() }
-            .getOrPut(field.name) { Draft(field, ImString(read(component, field).orEmpty(), 256)) }
+            .getOrPut(field.name) { Draft(field, textBuffer(read(component, field).orEmpty())) }
 
     internal fun track(component: Component, field: Field, text: String, editing: Boolean, frame: Int) {
         draftFor(component, field).apply { this.text.set(text); this.editing = editing; this.frame = frame }

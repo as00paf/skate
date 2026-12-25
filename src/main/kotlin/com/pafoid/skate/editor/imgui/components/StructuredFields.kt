@@ -3,12 +3,13 @@ package com.pafoid.skate.editor.imgui.components
 import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.InspectorLayout
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.NumberFields
 import com.pafoid.skate.editor.imgui.Tooltips
+import com.pafoid.skate.editor.imgui.textBuffer
 import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.components.Component
 import imgui.ImGui
-import imgui.flag.ImGuiDataType
 import imgui.flag.ImGuiDir
 import imgui.type.ImDouble
 import imgui.type.ImInt
@@ -74,11 +75,11 @@ object StructuredFields {
             }
             FieldKind.LongField -> row {
                 val v = ImLong((value as? Long) ?: 0L)
-                if (ImGui.inputScalar("##value", ImGuiDataType.S64, v)) set(range.clamp(v.get()))
+                if (NumberFields.inputLong("##value", v, range)) set(range.clamp(v.get()))
             }
             FieldKind.DoubleField -> row {
                 val v = ImDouble((value as? Double) ?: 0.0)
-                if (ImGui.inputScalar("##value", ImGuiDataType.Double, v)) set(range.clamp(v.get()))
+                if (NumberFields.inputDouble("##value", v, range)) set(range.clamp(v.get()))
             }
             FieldKind.FloatField -> row {
                 val v = floatArrayOf((value as? Float) ?: 0f)
@@ -88,14 +89,14 @@ object StructuredFields {
                 if (ImGui.checkbox("##value", (value as? Boolean) ?: false)) set(!((value as? Boolean) ?: false))
             }
             FieldKind.TextField -> row {
-                val text = ImString((value as? String).orEmpty(), 256)
+                val text = textBuffer((value as? String).orEmpty())
                 if (ImGui.inputText("##value", text)) set(text.get())
             }
-            FieldKind.Vec2Field -> (value as? Vector2f)?.let { MImGui.drawVec2Control(label, it) }
-            FieldKind.Vec3Field -> (value as? Vector3f)?.let { MImGui.drawVec3Control(label, it) }
+            FieldKind.Vec2Field -> (value as? Vector2f)?.let { MImGui.drawVec2Control(label, it, range = range) }
+            FieldKind.Vec3Field -> (value as? Vector3f)?.let { MImGui.drawVec3Control(label, it, range = range) }
             FieldKind.Vec4Field -> (value as? Vector4f)?.let { v ->
                 val a = floatArrayOf(v.x, v.y, v.z, v.w)
-                row { if (ImGui.dragFloat4("##value", a)) v.set(a[0], a[1], a[2], a[3]) }
+                row { if (NumberFields.dragFloat4("##value", a)) v.set(a[0], a[1], a[2], a[3]) }
             }
             FieldKind.ColorRgb -> (value as? Vector3f)?.let { v ->
                 val a = floatArrayOf(v.x, v.y, v.z)
@@ -185,7 +186,7 @@ object StructuredFields {
             value(engine, "entry", "", null, valueType, entries[key]) { entries[key] = it }
             ImGui.popID()
         }
-        val draft = keyDrafts.getOrPut("${System.identityHashCode(entries)}.$id") { ImString(64) }
+        val draft = keyDrafts.getOrPut("${System.identityHashCode(entries)}.$id") { textBuffer() }
         val addWidth = MImGui.buttonWidth("+")
         val sideBySide = ImGui.getContentRegionAvailX() >= addWidth + ImGui.getFontSize() * 8f
         ImGui.setNextItemWidth(if (sideBySide) ImGui.getContentRegionAvailX() - addWidth - ImGui.getStyle().itemSpacingX else -1f)
@@ -216,7 +217,7 @@ object StructuredFields {
 
     private fun objectRef(engine: Engine, id: String, label: String, tooltipKey: String?, value: String?, set: (String?) -> Unit) {
         MImGui.row(label, id, labelExtra = { tooltipKey?.let { Tooltips.showIfPresent(engine.stringManager, it) } }) {
-            val text = ImString(value.orEmpty(), 256)
+            val text = textBuffer(value.orEmpty())
             if (ImGui.inputText("##value", text)) set(StringFields.valueFor(value, text.get()))
             StringFields.objectPicker(engine, id, value, beside = false, set)
         }

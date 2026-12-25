@@ -4,6 +4,7 @@ import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
+import com.pafoid.skate.editor.imgui.textBuffer
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.operations.AssetOps
 import com.pafoid.skate.engine.core.StringManager
@@ -11,7 +12,6 @@ import com.pafoid.skate.engine.gameplay.combat.DamageTypeDef
 import com.pafoid.skate.engine.gameplay.combat.DamageTypeSet
 import com.pafoid.skate.engine.gameplay.combat.DamageTypes
 import imgui.ImGui
-import imgui.type.ImString
 import java.io.File
 
 private const val DAMAGE = "damage.file"
@@ -110,7 +110,7 @@ class DamageTypeFileInspector(
     private fun field(name: String, value: String, set: (String) -> Unit) {
         val key = "$DAMAGE.$name"
         MImGui.row(strings.getString(key), "damage.$name", labelExtra = { Tooltips.showIfPresent(strings, key + Tooltips.SUFFIX) }) {
-            val buffer = ImString(value, 256)
+            val buffer = textBuffer(value)
             ImGui.setNextItemWidth(-1f)
             if (ImGui.inputText("##$name", buffer)) set(buffer.get())
             Tooltips.showIfPresent(strings, key + Tooltips.SUFFIX)

@@ -1,12 +1,12 @@
 package com.pafoid.skate.editor.ui.windows.assets
 
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.NumberFields
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.engine.assets.meta.ModelCollision
 import com.pafoid.skate.engine.assets.meta.ModelImportSettings
 import com.pafoid.skate.engine.assets.meta.ModelUpAxis
 import com.pafoid.skate.engine.core.StringManager
-import imgui.ImGui
 import imgui.type.ImFloat
 import java.io.File
 
@@ -29,7 +29,9 @@ class ModelImportPanel(
         val input = ImFloat(v.scale)
         var result = v
         MImGui.propertyRow(s("lbl.model_import.scale"), s("lbl.model_import.scale.desc")) {
-            if (ImGui.inputFloat("##lbl.model_import.scale", input, 0f, 0f, "%.4f") && input.get() > 0f) result = v.copy(scale = input.get())
+            if (NumberFields.inputFloat("##lbl.model_import.scale", input, "%.4f") && input.get() > 0f) {
+                result = v.copy(scale = input.get())
+            }
         }
         return result
     }
