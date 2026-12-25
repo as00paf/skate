@@ -8,7 +8,15 @@ import imgui.flag.ImGuiKey
 import imgui.glfw.ImGuiImplGlfw
 import org.lwjgl.glfw.GLFW
 
-class ScriptableImGuiGlfw(private val scripted: () -> Boolean) : ImGuiImplGlfw() {
+class ScriptableImGuiGlfw(
+    private val onFocused: () -> Unit = {},
+    private val scripted: () -> Boolean,
+) : ImGuiImplGlfw() {
+    override fun windowFocusCallback(windowId: Long, focused: Boolean) {
+        super.windowFocusCallback(windowId, focused)
+        if (focused) onFocused()
+    }
+
     override fun mouseButtonCallback(windowId: Long, button: Int, action: Int, mods: Int) {
         if (!scripted()) super.mouseButtonCallback(windowId, button, action, mods)
     }

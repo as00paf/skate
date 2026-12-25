@@ -6,7 +6,7 @@ The Asset Browser is the shelf of things you can put in your scenes: 3D models, 
 
 An **asset** is a file your game uses. The Asset Browser lists the assets of the open project in tabs by type and has a search box at the top. Unlike the [Project](project.md) window, it hides files that are not assets, such as settings files.
 
-There is one tab per type: **Models**, **Animations**, **Textures**, **Materials**, **Sounds**, **Scripts**, **Shaders**, **Fonts**, **Data**, **Prefabs** and **Items**. A tab lists every file of its type wherever it is in the project's `Assets` folder, so a file you moved still shows. Images inside a model's own folder are hidden from **Textures** unless you tick **Show model textures**.
+There is one tab per type: **Models**, **Animations**, **Textures**, **Materials**, **Sounds**, **Scripts**, **Shaders**, **Fonts**, **Data**, **Prefabs** and **Items**. A tab lists every file of its type wherever it is in the project's `Assets` folder, so a file you moved still shows. Images inside a model's own folder are hidden from **Textures** unless you tick **Show model textures**. Files you add with another program show when you come back to the editor. A model or texture that cannot be read has an X as its tile; the [Console](console.md) says why.
 
 The engine's default assets are listed too, with a badge:
 
