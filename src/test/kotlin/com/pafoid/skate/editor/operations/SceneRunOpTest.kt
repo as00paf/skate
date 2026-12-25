@@ -27,6 +27,7 @@ import kotlinx.serialization.json.put
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -171,6 +172,39 @@ class SceneRunOpTest {
         assertEquals("60", kept.frameRate)
         assertTrue(kept.fullscreen)
         assertEquals(before, file.takeIf { it.isFile }?.readText())
+    }
+
+    @Test
+    fun SceneRun_DrawsFromTheSeedSetBeforeIt_OnEveryPeer() = withScript(
+        "Dice",
+        """
+        function onCreate(ctx)
+          ctx.log.info('DICE ' .. ctx.random.seed .. ' ' .. ctx.random.nextInt(1000000))
+          ctx.random.reseed(99)
+        end
+        """.trimIndent(),
+    ) {
+        val undoCount = session.undoRedo.getUndoCount()
+        fun rolls(seed: Int, clients: Int = 0): List<String> {
+            val set = ProjectSettingsOps.setRandomSeed.invoke(session, buildJsonObject { put("seed", "$seed") })
+            assertTrue(set is OpResult.Ok, "$set")
+            val before = session.engine.logger.logs.size
+            val result = run(buildJsonObject { put("frames", 30); if (clients > 0) put("clients", clients) })
+            assertTrue(result is OpResult.Ok, "$result")
+            return session.engine.logger.logs.drop(before).map { it.message }.filter { "DICE " in it }
+                .map { it.substringAfter("DICE ") }
+        }
+        try {
+            val one = rolls(1).single()
+            val two = rolls(2).single()
+            assertTrue(one.startsWith("1 ") && two.startsWith("2 "), "$one, $two")
+            assertNotEquals(one.substringAfter(' '), two.substringAfter(' '))
+            assertEquals(two, rolls(2).single(), "a script's reseed ends with its run")
+            assertEquals(one, rolls(1).single())
+            assertEquals(listOf(two, two), rolls(2, clients = 1))
+        } finally {
+            while (session.undoRedo.getUndoCount() > undoCount) session.undo()
+        }
     }
 
     @Test

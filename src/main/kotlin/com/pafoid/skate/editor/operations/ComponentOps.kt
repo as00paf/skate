@@ -17,6 +17,7 @@ import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Component
+import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -245,7 +246,11 @@ object ComponentOps {
     ) {
         override fun parse(args: OpArgs) = args.target()
         override fun run(session: EditorSession, args: Target): OpResult {
-            session.execute(ResetComponentCommand(args.resolve(session)))
+            val component = args.resolve(session)
+            if (component is PrefabInstance) {
+                throw OpFailure("The link to a prefab has no default: revert its overrides instead")
+            }
+            session.execute(ResetComponentCommand(component))
             return edited(true)
         }
     }

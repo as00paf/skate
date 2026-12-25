@@ -43,19 +43,6 @@ data class OceanComponent(
     @Transient
     val runtime: OceanRuntime = OceanRuntime()
 
-    override fun reset() {
-        seaLevel = 0f
-        waves.clear(); waves.addAll(WaterPreset.OCEAN_SWELL.waves())
-        windDrivenWaves = true
-        material = WaterMaterials.OCEAN
-        quadSize = 0.5f
-        shoreMask = ShoreMask.AUTO
-        shoalingDepth = 8f
-        current.zero()
-        density = 1025f; linearDrag = 1f; angularDrag = 0.5f
-        receiveShadows = true
-    }
-
     companion object {
         const val MIN_QUAD_SIZE = 0.1f
     }

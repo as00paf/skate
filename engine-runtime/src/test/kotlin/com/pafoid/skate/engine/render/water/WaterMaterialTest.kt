@@ -85,9 +85,5 @@ class WaterMaterialTest {
         assertEquals(0f, water.flowVelocity.x)
         assertEquals(WaterMaterials.POOL, water.material)
         assertEquals(WaterPreset.CALM_POOL.waves(), water.waves)
-        water.sizeX = 3f
-        water.reset()
-        assertEquals(20f, water.sizeX)
-        assertEquals(WaterPreset.LAKE.waves(), water.waves)
     }
 }

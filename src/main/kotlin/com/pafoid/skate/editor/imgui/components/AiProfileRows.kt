@@ -3,12 +3,12 @@ package com.pafoid.skate.editor.imgui.components
 import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
+import com.pafoid.skate.editor.imgui.textBuffer
 import com.pafoid.skate.engine.assets.ai.AiProfile
 import com.pafoid.skate.engine.assets.ai.PatrolMode
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 import imgui.type.ImInt
-import imgui.type.ImString
 import java.lang.reflect.Field
 
 object AiProfileFields {
@@ -143,7 +143,7 @@ internal object AiProfileRows {
                 }
             }
             AiProfileFields.Kind.OBJECT -> {
-                val buffer = ImString(value as String, TEXT_CAPACITY)
+                val buffer = textBuffer(value as String)
                 MImGui.row(label, spec.name, labelExtra = { tip(strings, spec) }) {
                     ImGui.setNextItemWidth(-1f)
                     if (ImGui.inputText("##value", buffer)) edited = buffer.get()
@@ -158,6 +158,4 @@ internal object AiProfileRows {
     private fun tip(strings: StringManager, spec: AiProfileFields.Spec) = Tooltips.showIfPresent(strings, spec.labelKey + Tooltips.SUFFIX)
 
     const val OVERRIDE_MARK = "*"
-
-    private const val TEXT_CAPACITY = 256
 }

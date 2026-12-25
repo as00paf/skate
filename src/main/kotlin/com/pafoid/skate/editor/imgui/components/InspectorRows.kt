@@ -15,7 +15,7 @@ internal inline fun inspectorRow(strings: StringManager, id: String, labelKey: S
 
 internal fun wrappedHint(text: String) {
     ImGui.beginDisabled()
-    ImGui.textWrapped(text)
+    MImGui.wrappedText(text)
     ImGui.endDisabled()
 }
 

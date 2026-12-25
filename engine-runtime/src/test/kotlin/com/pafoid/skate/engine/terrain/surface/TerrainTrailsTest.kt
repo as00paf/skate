@@ -120,16 +120,12 @@ class TerrainTrailsTest {
     }
 
     @Test
-    fun TheSceneOverride_IsSaved_OlderScenesReadBySurface_AndResetRestoresIt() {
+    fun TheSceneOverride_IsSaved_OlderScenesReadBySurface() {
         val json = Serializer().json
         val saved = json.encodeToString(Component.serializer(), EnvironmentComponent(trailDecay = TrailDecay.NEVER))
         assertEquals(TrailDecay.NEVER, (json.decodeFromString(Component.serializer(), saved) as EnvironmentComponent).trailDecay)
         val older = saved.replace(Regex(""",?\s*"trailDecay"\s*:\s*"NEVER""""), "")
         assertFalse("trailDecay" in older)
         assertEquals(TrailDecay.SURFACE, (json.decodeFromString(Component.serializer(), older) as EnvironmentComponent).trailDecay)
-
-        val env = EnvironmentComponent(trailDecay = TrailDecay.NEVER)
-        env.reset()
-        assertEquals(TrailDecay.SURFACE, env.trailDecay)
     }
 }

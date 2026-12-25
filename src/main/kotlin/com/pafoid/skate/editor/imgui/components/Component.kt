@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.imgui.components
 import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.NumberFields
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.engine.assets.serialization.MissingComponent
 import com.pafoid.skate.engine.core.Engine
@@ -64,7 +65,6 @@ import com.pafoid.skate.engine.render.clouds.CloudLayerComponent
 import com.pafoid.skate.engine.render.post.PostProcessComponent
 import com.pafoid.skate.engine.render.text.WorldTextComponent
 import imgui.ImGui
-import imgui.flag.ImGuiDataType
 import imgui.type.ImDouble
 import imgui.type.ImInt
 import org.joml.Vector2f
@@ -168,9 +168,11 @@ fun Component.reflectedImgui(engine: Engine, skip: Set<String> = emptySet()) {
         ImGui.pushID(this.javaClass.simpleName + this.name)
 
         val fields = getCachedFields(this.javaClass)
+        val savedFields = FieldKind.savedFields(this.javaClass)
         fields.forEach { field ->
             val modifiers = field.modifiers
-            if (Modifier.isTransient(modifiers) || Modifier.isStatic(modifiers)) return@forEach
+            val drawn = if (Readouts.isReadout(field)) !Modifier.isTransient(modifiers) else field in savedFields
+            if (!drawn) return@forEach
             if (field.name in skip || FieldKind.isHidden(this.javaClass, field)) return@forEach
 
             if (Modifier.isPrivate(modifiers)) field.isAccessible = true
@@ -180,7 +182,6 @@ fun Component.reflectedImgui(engine: Engine, skip: Set<String> = emptySet()) {
             val name = field.name
             val localizedName = ModuleComponents.fieldLabel(engine.stringManager, this.javaClass, name)
             val isFinal = Modifier.isFinal(modifiers)
-            val saved = field in FieldKind.savedFields(this.javaClass)
 
             if (Readouts.isReadout(field)) {
                 MImGui.row(localizedName, name, key = name) {
@@ -196,10 +197,15 @@ fun Component.reflectedImgui(engine: Engine, skip: Set<String> = emptySet()) {
 
             when (type) {
                 Int::class.java -> {
-                    if (isFinal) { if (saved) readOnlyRow(engine, localizedName, name, value) } else {
+                    if (isFinal) {
+                        readOnlyRow(engine, localizedName, name, value)
+                    } else {
                         val typedValue = value as Int
                         if (field.isAnnotationPresent(LayerMask::class.java)) {
-                            field.set(this, LayerMaskField.draw(engine.stringManager, localizedName, name, typedValue))
+                            val single = field.getAnnotation(LayerMask::class.java).single
+                            val strings = engine.stringManager
+                            val mask = LayerMaskField.draw(strings, localizedName, name, typedValue, single)
+                            field.set(this, mask)
                         } else {
                             val range = FieldRange.of(field)
                             field.set(this, range.clamp(MImGui.dragInt(localizedName, typedValue, range, key = name)))
@@ -208,7 +214,9 @@ fun Component.reflectedImgui(engine: Engine, skip: Set<String> = emptySet()) {
                 }
 
                 Float::class.java -> {
-                    if (isFinal) { if (saved) readOnlyRow(engine, localizedName, name, value) } else {
+                    if (isFinal) {
+                        readOnlyRow(engine, localizedName, name, value)
+                    } else {
                         val typedValue = value as Float
                         val range = FieldRange.of(field)
                         field.set(this, range.clamp(MImGui.dragFloat(localizedName, typedValue, range, key = name)))
@@ -216,7 +224,9 @@ fun Component.reflectedImgui(engine: Engine, skip: Set<String> = emptySet()) {
                 }
 
                 Boolean::class.java -> {
-                    if (isFinal) { if (saved) readOnlyRow(engine, localizedName, name, value) } else {
+                    if (isFinal) {
+                        readOnlyRow(engine, localizedName, name, value)
+                    } else {
                         val typedValue = value as Boolean
                         var toggled = false
                         MImGui.row(localizedName, name, key = name) {
@@ -228,26 +238,30 @@ fun Component.reflectedImgui(engine: Engine, skip: Set<String> = emptySet()) {
                 }
 
                 Double::class.java -> {
-                    if (isFinal) { if (saved) readOnlyRow(engine, localizedName, name, value) } else {
+                    if (isFinal) {
+                        readOnlyRow(engine, localizedName, name, value)
+                    } else {
                         val range = FieldRange.of(field)
                         val v = ImDouble(value as Double)
                         var changed = false
                         MImGui.row(localizedName, name, key = name) {
-                            changed = ImGui.inputScalar("##value", ImGuiDataType.Double, v)
+                            changed = NumberFields.inputDouble("##value", v, range)
                         }
                         if (changed) field.set(this, range.clamp(v.get()))
                     }
                 }
 
                 String::class.java -> {
-                    if (StringFields.isEditable(this.javaClass, field)) {
-                        if (isFinal) { if (saved) readOnlyRow(engine, localizedName, name, value) } else StringFields.imgui(engine, this, field, localizedName)
+                    if (isFinal) {
+                        readOnlyRow(engine, localizedName, name, value)
+                    } else {
+                        StringFields.imgui(engine, this, field, localizedName)
                     }
                 }
 
                 Vector2f::class.java -> {
                     val typedValue = value as Vector2f
-                    MImGui.drawVec2Control(localizedName, typedValue, key = name)
+                    MImGui.drawVec2Control(localizedName, typedValue, key = name, range = FieldRange.of(field))
                 }
 
                 Vector3f::class.java -> {
@@ -255,7 +269,7 @@ fun Component.reflectedImgui(engine: Engine, skip: Set<String> = emptySet()) {
                     if (FieldKind.isColorName(name)) {
                         MImGui.colorPicker3(localizedName, typedValue)
                     } else {
-                        MImGui.drawVec3Control(localizedName, typedValue, key = name)
+                        MImGui.drawVec3Control(localizedName, typedValue, key = name, range = FieldRange.of(field))
                     }
                 }
 
@@ -263,19 +277,27 @@ fun Component.reflectedImgui(engine: Engine, skip: Set<String> = emptySet()) {
                     val typedValue = value as Vector4f
                     if (FieldKind.isColorName(name)) MImGui.colorPicker4(localizedName, typedValue) else {
                         val imVec = floatArrayOf(typedValue.x, typedValue.y, typedValue.z, typedValue.w)
+                        val range = FieldRange.of(field)
                         var changed = false
-                        MImGui.row(localizedName, name, key = name) { changed = ImGui.dragFloat4("##value", imVec) }
+                        MImGui.row(localizedName, name, key = name) {
+                            changed = NumberFields.floats("##value", imVec, range) {
+                                ImGui.dragFloat4("##value", imVec)
+                            }
+                        }
                         if (changed) typedValue.set(imVec[0], imVec[1], imVec[2], imVec[3])
                     }
                 }
 
                 else -> {
                     val kind = FieldKind.of(field.genericType)
-                    if (saved && (kind is FieldKind.ListOf || kind is FieldKind.MapOf || kind is FieldKind.Nested || kind == FieldKind.LongField || kind == FieldKind.DoubleField || kind is FieldKind.JsonValue || kind is FieldKind.ArrayOf || kind is FieldKind.Unsupported)) {
+                    val structured = kind is FieldKind.ListOf || kind is FieldKind.MapOf || kind is FieldKind.Nested ||
+                        kind == FieldKind.LongField || kind == FieldKind.DoubleField || kind is FieldKind.JsonValue ||
+                        kind is FieldKind.ArrayOf || kind is FieldKind.Unsupported
+                    if (structured) {
                         StructuredFields.field(engine, this, field, localizedName, "component.${this.javaClass.simpleName}.$name${Tooltips.SUFFIX}")
-                    } else if (type.isEnum && isFinal && saved) {
+                    } else if (type.isEnum && isFinal) {
                         readOnlyRow(engine, localizedName, name, (value as Enum<*>).name)
-                    } else if (type.isEnum && !isFinal) {
+                    } else if (type.isEnum) {
                         val labels = EnumLabels.all(engine.stringManager, type.enumConstants.map { it as Enum<*> })
                         val index = ImInt((value as Enum<*>).ordinal)
                         var changed = false

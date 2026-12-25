@@ -38,7 +38,7 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 | `maxSlopeAngle` | Float | `50` | Steepest slope it can walk up, in degrees. On steeper ground it slides down. |
 | `stepHeight` | Float | `0.35` | Highest step it walks up without jumping, in metres. |
 | `maxStrength` | Float | `100` | Largest force it pushes dynamic bodies with, in newtons. |
-| `collisionLayer` | Int | `1` | Layers this character belongs to. Other bodies only hit it if their mask includes one of them. |
+| `collisionLayer` | Int | `1` | The layer this character belongs to. Other bodies only hit it if their mask includes this layer. |
 | `collisionMask` | Int | `-1` | Layers this character collides with. The project's collision layer matrix can narrow it. |
 | `gravityScale` | Float | `1` | Multiplies the world's gravity on this character. 1 is normal, 0 means no gravity (swimming uses it). |
 | `enabled` | Boolean | `true` |  |
@@ -163,7 +163,7 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 | `useCCD` | Boolean | `false` | Continuous collision detection: stops fast bodies from passing through thin objects. |
 | `friction` | Float | `0.5` | Surface friction against other bodies. 0 = slippery, higher values grip more. |
 | `restitution` | Float | `0` | Bounciness from 0 to 1. 0 absorbs every impact, 1 bounces back with no energy lost. |
-| `collisionLayer` | Int | `1` | Layers this body belongs to. Other bodies collide with it only when their mask includes one of these layers. |
+| `collisionLayer` | Int | `1` | The layer this body belongs to. Other bodies collide with it only when their mask includes this layer. |
 | `collisionMask` | Int | `-1` | Layers this body collides with. Untick a layer to let this body pass through bodies on it. |
 | `isTrigger` | Boolean | `false` | A trigger reports overlaps through trigger events and never pushes other bodies. |
 | `linearDamping` | Float | `0` | Slows movement over time like air drag. 0 = no damping, higher values stop faster. |

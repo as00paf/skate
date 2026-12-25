@@ -112,13 +112,12 @@ class TerrainStatsOverlayTest {
     }
 
     @Test
-    fun TheSwitch_IsSaved_OffInOlderScenes_AndResetTurnsItOff() {
+    fun TheSwitch_IsSaved_OffInOlderScenes() {
         val json = Serializer().json
         val saved = json.encodeToString(Component.serializer(), EnvironmentComponent(streamingStatsOverlay = true))
         assertTrue((json.decodeFromString(Component.serializer(), saved) as EnvironmentComponent).streamingStatsOverlay)
         val older = saved.replace(Regex(""",?\s*"streamingStatsOverlay"\s*:\s*true"""), "")
         assertFalse("streamingStatsOverlay" in older)
         assertFalse((json.decodeFromString(Component.serializer(), older) as EnvironmentComponent).streamingStatsOverlay)
-        assertFalse(EnvironmentComponent(streamingStatsOverlay = true).apply { reset() }.streamingStatsOverlay)
     }
 }

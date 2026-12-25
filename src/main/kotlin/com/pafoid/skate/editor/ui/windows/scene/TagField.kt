@@ -2,17 +2,15 @@ package com.pafoid.skate.editor.ui.windows.scene
 
 import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.imgui.Tooltips
+import com.pafoid.skate.editor.imgui.textBuffer
 import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import imgui.ImGui
-import imgui.type.ImString
-
-private const val MAX_TAG_LENGTH = 128
 
 internal class TagField(private val strings: StringManager) {
-    private val text = ImString(MAX_TAG_LENGTH)
+    private val text = textBuffer()
     private var editing: GameObject? = null
 
     fun leaveUnless(shown: GameObject?, scene: Scene?) {

@@ -159,16 +159,6 @@ class TransformOrientationTest {
     }
 
     @Test
-    fun Reset_RestoresTheAuthoredRotationExactly() {
-        val t = Transform(rotation = Vector3f(30f, 370f, -45f))
-        val authored = Quaternionf(t.orientation)
-        t.setOrientation(Quaternionf(0.2f, 0.3f, 0.4f, 0.5f))
-        t.reset()
-        assertEquals(Vector3f(30f, 370f, -45f), t.rotation)
-        assertEquals(authored, t.orientation)
-    }
-
-    @Test
     fun Equals_IgnoresTheQuaternionAndComparesSerializedState() {
         val a = Transform(rotation = Vector3f(0f, 90f, 0f))
         val b = Transform(rotation = Vector3f(0f, 90f, 0f))

@@ -14,6 +14,7 @@ import com.pafoid.skate.editor.imgui.components.MultiEdit
 import com.pafoid.skate.editor.imgui.components.imgui
 import com.pafoid.skate.editor.imgui.components.wrappedHint
 import com.pafoid.skate.editor.imgui.data.Icons
+import com.pafoid.skate.editor.imgui.textBuffer
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.editor.systems.ComponentClipboard
@@ -29,6 +30,7 @@ import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.ComponentRegistry
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
 import com.pafoid.skate.engine.getComponent
 import imgui.ImGui
 import imgui.flag.ImGuiInputTextFlags
@@ -46,7 +48,7 @@ class PropertiesWindow(
     private val eventSystem = engine.eventSystem
     private val sceneManager = engine.sceneManager
 
-    private val searchString = ImString(128)
+    internal val searchString = ImString(128)
 
     private val tagField = TagField(stringManager)
 
@@ -125,11 +127,12 @@ class PropertiesWindow(
             ImGui.separator()
             ImGui.spacing()
 
-            val components = go.components.filter {
-                it.name.contains(
-                    searchString.get(),
-                    true
-                ) || it.javaClass.simpleName.contains(searchString.get())
+            val search = searchString.get().trim()
+            val components = go.components.filter { matches(it, search) }
+            if (components.isEmpty() && search.isNotEmpty()) {
+                val none = stringManager.getString("properties.search.none", search)
+                wrappedHint(none)
+                UiProbe.item("properties.search.none", none)
             }
             InspectorComponentOrder.sorted(components, ::headerTitle).forEach { component ->
                 renderComponentWithContextMenu(component)
@@ -177,6 +180,12 @@ class PropertiesWindow(
         }
     }
 
+    private fun matches(component: Component, search: String): Boolean {
+        val wanted = AddableComponents.fold(search)
+        val names = listOf(headerTitle(component), component.name, component.javaClass.simpleName)
+        return names.any { wanted in AddableComponents.fold(it) }
+    }
+
     private fun headerTitle(component: Component): String {
         val key = ComponentRegistry.nameKey(component::class)
         return if (stringManager.hasString(key)) stringManager.getString(key) else component.name
@@ -220,7 +229,9 @@ class PropertiesWindow(
 
     private fun componentMenu(component: Component) {
         if (ImGui.beginPopupContextItem("${component.javaClass.simpleName}_context")) {
-            if (stringManager.tipped(ImGui.menuItem("${Icons.ARROW_ROTATE} ${stringManager.getString("context.properties.reset_to_default")}"), "context.properties.reset_to_default")) {
+            val resetLabel = "${Icons.ARROW_ROTATE} ${stringManager.getString("context.properties.reset_to_default")}"
+            val reset = ImGui.menuItem(resetLabel, null, false, component !is PrefabInstance)
+            if (stringManager.tipped(reset, "context.properties.reset_to_default")) {
                 ComponentEdits.reset(component)
             }
             if (stringManager.tipped(ImGui.menuItem("${Icons.COPY} ${stringManager.getString("context.properties.copy_component")}"), "context.properties.copy_component")) {
@@ -254,7 +265,7 @@ class PropertiesWindow(
         ImGui.sameLine()
         ImGui.pushItemWidth(ImGui.getContentRegionAvailX())
 
-        val name = ImString(go.name, 128)
+        val name = textBuffer(go.name)
         val flags = ImGuiInputTextFlags.EnterReturnsTrue or ImGuiInputTextFlags.AutoSelectAll
         if (ImGui.inputText("##name_input" + go.uId, name, flags)) {
             EditorViews.objects.rename(go, name.get())

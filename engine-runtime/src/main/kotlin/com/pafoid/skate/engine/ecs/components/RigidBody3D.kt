@@ -41,7 +41,7 @@ open class RigidBody3D(
             rawBody?.restitution = value
         }
 
-    @field:LayerMask
+    @field:LayerMask(single = true)
     var collisionLayer: Int = 1
         set(value) {
             field = value
@@ -180,9 +180,8 @@ open class RigidBody3D(
         val transform = gameObject?.getComponent<Transform>()
         position.set(transform?.translation ?: Vector3f())
         transform?.let { rotation.set(it.orientation) } ?: rotation.identity()
-        linearDamping = 0f
-        angularDamping = 0f
-        gravityScale = 1f
+        rawBody?.setDamping(linearDamping, angularDamping)
+        rawBody?.gravityScale = gravityScale
         clearPendingVelocity()
         rawBody?.linearVelocity = Vector3f()
         rawBody?.angularVelocity = Vector3f()

@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.imgui.Tooltips
+import com.pafoid.skate.editor.imgui.textBuffer
 import com.pafoid.skate.editor.ui.actions.ComponentEdits
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.project.AssetPaths
@@ -13,28 +14,14 @@ import com.pafoid.skate.engine.ecs.components.MultilineText
 import imgui.ImGui
 import imgui.flag.ImGuiInputTextFlags
 import imgui.type.ImString
-import kotlinx.serialization.ExperimentalSerializationApi
-import kotlinx.serialization.serializerOrNull
 import java.lang.reflect.Field
 import java.util.IdentityHashMap
 
 object StringFields {
 
-    private val savedNames = HashMap<Class<*>, Set<String>?>()
-
     private const val MIN_SIDE_BY_SIDE_EMS = 16f
 
     private const val MULTILINE_ROWS = 3f
-
-    @OptIn(ExperimentalSerializationApi::class)
-    fun isEditable(type: Class<*>, field: Field): Boolean {
-        if (field.type != String::class.java) return false
-        val names = savedNames.getOrPut(type) {
-            runCatching { serializerOrNull(type)?.descriptor?.let { d -> (0 until d.elementsCount).map(d::getElementName).toSet() } }
-                .getOrNull()
-        }
-        return names == null || field.name in names
-    }
 
     fun isGameObjectRef(field: Field): Boolean = field.isAnnotationPresent(GameObjectRef::class.java)
 
@@ -65,7 +52,7 @@ object StringFields {
 
     private fun draftFor(component: Component, field: Field): Draft =
         drafts.getOrPut(component) { HashMap() }
-            .getOrPut(field.name) { Draft(field, ImString(read(component, field).orEmpty(), 256)) }
+            .getOrPut(field.name) { Draft(field, textBuffer(read(component, field).orEmpty())) }
 
     internal fun track(component: Component, field: Field, text: String, editing: Boolean, frame: Int) {
         draftFor(component, field).apply { this.text.set(text); this.editing = editing; this.frame = frame }

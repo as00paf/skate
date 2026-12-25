@@ -10,6 +10,7 @@ import com.pafoid.skate.editor.animation.controllereditor.ControllerGraphView.Co
 import com.pafoid.skate.editor.animation.controllereditor.messageText
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.NumberFields
 import com.pafoid.skate.editor.imgui.SaveKey
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.data.Icons
@@ -251,7 +252,7 @@ class AnimatorWindow(
             ParameterType.FLOAT -> {
                 val buf = floatArrayOf(value)
                 ImGui.setNextItemWidth(ImGui.getContentRegionAvailX().coerceAtMost(ui.em(6f)))
-                if (ImGui.dragFloat("##live", buf, 0.05f)) controller.setLive(p, buf[0])
+                if (NumberFields.dragFloat("##live", buf, 0.05f)) controller.setLive(p, buf[0])
             }
             ParameterType.BOOL -> if (ImGui.checkbox("##live", value != 0f)) controller.setLive(p, if (value != 0f) 0f else 1f)
             ParameterType.TRIGGER -> if (strings.tipped(ui.iconLabelButton(strings.getString("btn.animator_window.fire")), "btn.animator_window.fire")) controller.setLive(p, 1f)

@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.ui.windows.assets
 
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.NumberFields
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.ui.windows.assetBrowser.TextureThumbnail
 import com.pafoid.skate.editor.ui.windows.assetBrowser.ThumbnailPixels
@@ -95,7 +96,7 @@ class FontImportPanel(
         var result: FontImportSettings? = null
         MImGui.propertyRow(s(key), s("$key.desc")) {
             val a = intArrayOf(value)
-            if (ImGui.dragInt("##$key", a, 0.5f, range.first, range.last)) result = change(a[0].coerceIn(range))
+            if (NumberFields.dragInt("##$key", a, 0.5f, range.first, range.last)) result = change(a[0].coerceIn(range))
         }
         return result
     }

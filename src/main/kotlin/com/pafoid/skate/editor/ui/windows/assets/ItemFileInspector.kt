@@ -1,12 +1,14 @@
 package com.pafoid.skate.editor.ui.windows.assets
 
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.NumberFields
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.components.AssetRefPicker
 import com.pafoid.skate.editor.imgui.components.FieldRange
 import com.pafoid.skate.editor.imgui.components.StringListEditor
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
+import com.pafoid.skate.editor.imgui.textBuffer
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.operations.AssetOps
 import com.pafoid.skate.engine.assets.project.AssetFolder
@@ -22,7 +24,6 @@ import com.pafoid.skate.engine.gameplay.items.ItemDatabase
 import com.pafoid.skate.engine.gameplay.items.ItemDef
 import imgui.ImGui
 import imgui.type.ImBoolean
-import imgui.type.ImString
 import org.joml.Vector3f
 import org.joml.Vector4f
 import java.io.File
@@ -210,13 +211,13 @@ class ItemFileInspector(
         item.stats.entries.forEachIndexed { i, (key, value) ->
             ImGui.pushID("item.stat.$i")
             ImGui.setNextItemWidth(ImGui.getContentRegionAvailX() * 0.5f)
-            val name = ImString(key, 128)
+            val name = textBuffer(key)
             if (ImGui.inputText("##key", name)) edit = { ItemEdits.renameStat(it, key, name.get()) }
             Tooltips.showIfPresent(strings, "$ITEM.stats.key${Tooltips.SUFFIX}")
             ImGui.sameLine()
             ImGui.setNextItemWidth(ImGui.getContentRegionAvailX() - MImGui.buttonWidth("-") - ImGui.getStyle().itemSpacingX)
             val v = floatArrayOf(value)
-            if (ImGui.dragFloat("##value", v, 0.01f)) edit = { ItemEdits.setStat(it, key, v[0]) }
+            if (NumberFields.dragFloat("##value", v, 0.01f)) edit = { ItemEdits.setStat(it, key, v[0]) }
             Tooltips.showIfPresent(strings, "$ITEM.stats.value${Tooltips.SUFFIX}")
             ImGui.sameLine()
             if (strings.tipped(ImGui.button("-##remove"), "inspector.list.remove")) edit = { ItemEdits.removeStat(it, key) }
@@ -280,7 +281,7 @@ class ItemFileInspector(
         equip.materialOverrides.entries.forEachIndexed { i, (name, o) ->
             ImGui.pushID("item.override.$i")
             ImGui.setNextItemWidth(ImGui.getContentRegionAvailX() - MImGui.buttonWidth("-") - ImGui.getStyle().itemSpacingX)
-            val buffer = ImString(name, 128)
+            val buffer = textBuffer(name)
             if (ImGui.inputText("##name", buffer)) next = ItemEdits.renameMaterialOverride(equip, name, buffer.get())
             Tooltips.showIfPresent(strings, "$key.name${Tooltips.SUFFIX}")
             ImGui.sameLine()
@@ -293,11 +294,11 @@ class ItemFileInspector(
             }
             optional(strings, "roughness", o.roughness != null, { put(o.copy(roughness = if (it) 0.5f else null)) }) {
                 val v = floatArrayOf(checkNotNull(o.roughness) { "roughness override of '$name' is not set" })
-                if (ImGui.sliderFloat("##roughness", v, 0f, 1f)) put(o.copy(roughness = v[0]))
+                if (NumberFields.sliderFloat("##roughness", v, 0f, 1f)) put(o.copy(roughness = v[0]))
             }
             optional(strings, "metallic", o.metallic != null, { put(o.copy(metallic = if (it) 0f else null)) }) {
                 val v = floatArrayOf(checkNotNull(o.metallic) { "metallic override of '$name' is not set" })
-                if (ImGui.sliderFloat("##metallic", v, 0f, 1f)) put(o.copy(metallic = v[0]))
+                if (NumberFields.sliderFloat("##metallic", v, 0f, 1f)) put(o.copy(metallic = v[0]))
             }
             row(strings, "materialOverrides.baseColorTexture") {
                 assetField("baseColorTexture", o.baseColorTexture.orEmpty(), AssetFolder.TEXTURES) { put(o.copy(baseColorTexture = it.ifBlank { null })) }
@@ -329,7 +330,7 @@ class ItemFileInspector(
     }
 
     private fun text(id: String, value: String, set: (String) -> Unit) {
-        val buffer = ImString(value, 256)
+        val buffer = textBuffer(value)
         ImGui.setNextItemWidth(-1f)
         if (ImGui.inputText(id, buffer)) set(buffer.get())
     }

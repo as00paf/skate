@@ -545,7 +545,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
 
     private fun initializeSystems() {
         val debugRenderer = if (headless) null else renderer.renderResources.renderers.debug
-        val physicsSystem = PhysicsSystem(debugRenderer, eventSystem)
+        val physicsSystem = PhysicsSystem(debugRenderer, eventSystem) { logger.log(it, LogLevel.ERROR) }
         val inputSystem = createInputSystem()
         CharacterActions.register(inputSystem.actionMap)
         EngineWiring.registerInteraction()

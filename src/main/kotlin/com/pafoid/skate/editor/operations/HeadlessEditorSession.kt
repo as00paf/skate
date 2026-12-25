@@ -87,9 +87,9 @@ internal fun headlessInputSystem(engine: Engine): InputSystem = engine.createInp
     ActionPresets.applyTo(input.actionMap)
 }
 
-internal fun headlessPhysicsSystems(): SystemManager {
+internal fun headlessPhysicsSystems(report: (String) -> Unit): SystemManager {
     NativeLibraryLoader().loadNativeLibrary()
-    val physics = PhysicsSystem(debugRenderer = null)
+    val physics = PhysicsSystem(debugRenderer = null, report = report)
     return SystemManager().apply {
         addSystem(TransformSystem())
         addSystem(physics)

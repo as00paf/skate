@@ -57,30 +57,6 @@ class EnvironmentSystemTest {
     }
 
     @Test
-    fun `reset restores the component's default values`() {
-        val component = EnvironmentComponent()
-        component.applyPreset(EnvironmentPreset.FOGGY)
-
-        component.reset()
-
-        assertEquals(0.0f, component.fogDensity, 0.0001f)
-        assertEquals(0.0f, component.fogHeightFalloff, 0.0001f)
-    }
-
-    @Test
-    fun `EnvironmentComponent reset restores render toggles to true`() {
-        val component = EnvironmentComponent().apply {
-            renderSky = false
-            renderFog = false
-        }
-
-        component.reset()
-
-        assertTrue(component.renderSky)
-        assertTrue(component.renderFog)
-    }
-
-    @Test
     fun `fog cycle button cycles the scene fog when clicked (REN-09)`() {
         val system = EnvironmentSystem()
         val scene = createTestScene()

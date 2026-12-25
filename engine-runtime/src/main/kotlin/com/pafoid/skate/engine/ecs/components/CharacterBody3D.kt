@@ -41,7 +41,7 @@ data class CharacterBody3D(
     /** Largest force it pushes dynamic bodies with, in newtons. */
     @field:Range(min = 0.0, max = 100000.0, step = 10.0)
     var maxStrength: Float = 100f,
-    @field:LayerMask
+    @field:LayerMask(single = true)
     var collisionLayer: Int = 1,
     /** Layer bit flags it collides with; the project's layer matrix narrows it ([effectiveCollisionMask]). */
     @field:LayerMask
