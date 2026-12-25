@@ -59,7 +59,7 @@ class GameViewWindow(
     ).also { editor.gizmoSystem.uiGizmo = it }
     private val viewportContextMenu = ViewportContextMenu(stringManager)
     private val viewportDragDropHandler = ViewportDragDropHandler(
-        viewportRenderer, editor.editorCamera, engine.inputProvider, editor.gizmoSystem::drawnObjectUnderMouse,
+        viewportRenderer, editor.editorCamera, engine.inputProvider, editor.gizmoSystem, stringManager,
     )
     private val viewportToolbar = ViewportToolbar(
         engine, stringManager, editor.gizmoSystem, editor.playModeHandler.controller,

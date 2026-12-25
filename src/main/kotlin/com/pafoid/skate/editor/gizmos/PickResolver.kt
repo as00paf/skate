@@ -26,6 +26,9 @@ object PickResolver {
             ?: hit
     }
 
+    fun dropTarget(hit: GameObject, selected: GameObject?): GameObject =
+        selected?.takeIf { it in ancestorChain(hit) } ?: selectionTarget(hit, null)
+
     private fun physicsRoot(hit: GameObject, chain: List<GameObject>): GameObject? {
         if (hit.getComponent<RigidBody3D>() != null) return null
         return chain.dropLast(1).lastOrNull { it.getComponent<RigidBody3D>() != null }

@@ -20,8 +20,8 @@ Un **préfab** est un objet enregistré avec tous ses composants, que vous pouve
 ## Comment l'utiliser
 
 1. Choisissez un onglet, ou tapez une partie d'un nom dans le champ de recherche.
-2. Faites glisser une ressource dans la [Vue du jeu](game_viewport.md) ou la [Hiérarchie de la scène](hierarchy.md) pour la placer dans la scène.
-3. Faites glisser une texture, un son ou une animation sur un objet ou sur un champ de [Propriétés](properties.md) pour l'utiliser là. Une animation demande un objet qui a un **Animator**.
+2. Faites glisser un modèle ou un préfab de la liste du moteur dans la [Vue du jeu](game_viewport.md) pour le placer dans la scène. Une texture déposée là où il n'y a pas d'objet devient un carré plat texturé.
+3. Faites glisser une texture, un son ou une animation sur un objet, quel que soit l'outil actif, ou sur un champ de [Propriétés](properties.md) pour l'utiliser là. Une animation demande un objet qui a un squelette.
 4. Faites un clic droit sur une ressource pour d'autres actions :
    - **Apparaître dans la scène** place un préfab dans la scène courante.
    - **Appliquer à la sélection** utilise la ressource sur l'objet sélectionné.

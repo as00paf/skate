@@ -20,8 +20,8 @@ A **prefab** is a saved object, with all its components, that you can place agai
 ## How to use it
 
 1. Pick a tab, or type part of a name in the search box.
-2. Drag an asset into the [Game Viewport](game_viewport.md) or the [Scene Hierarchy](hierarchy.md) to place it in the scene.
-3. Drag a texture, sound or animation onto an object or onto a field in [Properties](properties.md) to use it there. An animation needs an object with an **Animator**.
+2. Drag a model or a prefab from the engine's list into the [Game Viewport](game_viewport.md) to place it in the scene. A texture dropped where there is no object becomes a flat textured square.
+3. Drag a texture, sound or animation onto an object, with any tool active, or onto a field in [Properties](properties.md) to use it there. An animation needs an object with a skeleton.
 4. Right-click an asset for more actions:
    - **Spawn in Scene** places a prefab in the current scene.
    - **Apply to Selected** uses the asset on the selected object.
