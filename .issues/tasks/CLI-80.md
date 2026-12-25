@@ -1,6 +1,6 @@
 id: CLI-80
 title: project.setRandomSeed in a dry-run batch does not change later scene runs
-status: doing
+status: done
 priority: P2
 assignee: skate-cli
 deps: 
