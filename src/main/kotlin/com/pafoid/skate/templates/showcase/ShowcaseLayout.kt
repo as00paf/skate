@@ -114,6 +114,7 @@ object ShowcaseLayout {
 
     private const val ZONE_COLUMN = 20f
     private const val RENDERING_ROW = 18f
+    private const val CLOUDS_ROW = 32f
     private const val FOG_X = 58f
     private const val FOG_Z = 27.5f
     private const val PHYSICS_ROW = 26f
@@ -139,6 +140,7 @@ object ShowcaseLayout {
         RENDERING.place("particles", 0f, RENDERING_ROW, STANDARD),
         RENDERING.place("postfx", ZONE_COLUMN, RENDERING_ROW, SMALL),
         RENDERING.place(ShowcaseSigns.AREA, 2 * ZONE_COLUMN, RENDERING_ROW, STANDARD),
+        RENDERING.place(ShowcaseClouds.AREA, ZONE_COLUMN, CLOUDS_ROW, Vector3f(3.5f, 0f, 2f)),
         RENDERING.place("fog", FOG_X, FOG_Z, Vector3f(4f, 0f, 4f), FOG_FOOTPRINT),
         PHYSICS.place("physics", 0f, 0f, STANDARD, PHYSICS_FOOTPRINT),
         PHYSICS.place("joints", ZONE_COLUMN, 0f, STANDARD),

@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 import com.pafoid.skate.engine.ecs.components.FreeFlyCameraComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.config.EnvironmentPreset
 import com.pafoid.skate.engine.ecs.systems.InputSystem
 import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.getComponent
@@ -16,6 +17,7 @@ import com.pafoid.skate.engine.input.KeyAction
 import com.pafoid.skate.engine.input.Keys
 import com.pafoid.skate.engine.input.listeners.KeyListener
 import com.pafoid.skate.engine.input.listeners.MouseListener
+import com.pafoid.skate.engine.render.clouds.CloudLayerComponent
 import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.ui.FrameRateOption
 import com.pafoid.skate.engine.ui.PauseMenu
@@ -31,6 +33,7 @@ import kotlinx.serialization.json.put
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
@@ -157,6 +160,26 @@ class FeatureShowcaseTypingTest {
         frames(KEY_FRAMES)
         game.keys.keyCallback(0L, key, 0, KeyAction.RELEASE, 0)
         frames(2)
+    }
+
+    @Test
+    fun CloudButtons_OpenWithTheArea_EaseToThePreset_AndHideWithAnotherArea() = play { game ->
+        val clouds = game.scene.requireComponent<CloudLayerComponent>()
+        val panel = game.named(ShowcaseClouds.CANVAS).requireComponent<UICanvasComponent>()
+        frames(2)
+        assertEquals("showcase.clouds.status|30|1.0", game.text(ShowcaseClouds.STATUS))
+
+        click(game, FeatureShowcase.focusButtonName(ShowcaseClouds.AREA))
+        assertTrue(panel.visible, "the Clouds button opens the panel")
+        click(game, ShowcaseClouds.buttonName(EnvironmentPreset.CLOUDY))
+        frames(60)
+        assertTrue(clouds.coverage > 0.3f && clouds.coverage < 0.75f, "on the way: ${clouds.coverage}")
+        assertTrue(game.text(ShowcaseClouds.STATUS).startsWith("showcase.clouds.changing|"))
+        frames(320)
+        assertEquals("showcase.clouds.status|75|1.5", game.text(ShowcaseClouds.STATUS))
+
+        click(game, FeatureShowcase.focusButtonName("lights"))
+        assertFalse(panel.visible, "another area hides the panel")
     }
 
     @Test

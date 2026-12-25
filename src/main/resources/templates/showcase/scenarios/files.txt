@@ -4,6 +4,7 @@ areas/ai.scenario.json
 areas/animation.scenario.json
 areas/audio.scenario.json
 areas/city.scenario.json
+areas/clouds.scenario.json
 areas/coop.scenario.json
 areas/currency.scenario.json
 areas/weapons.scenario.json

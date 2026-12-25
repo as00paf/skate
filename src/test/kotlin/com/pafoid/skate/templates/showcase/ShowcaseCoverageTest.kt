@@ -15,7 +15,6 @@ import com.pafoid.skate.engine.ecs.components.TyreEffectsComponent
 import com.pafoid.skate.engine.ecs.components.VehicleDriveComponent
 import com.pafoid.skate.engine.ecs.components.VehicleWheelComponent
 import com.pafoid.skate.engine.ecs.components.WalletComponent
-import com.pafoid.skate.engine.render.clouds.CloudLayerComponent
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.SkateGameTemplate
 import com.pafoid.skate.templates.TemplateContext
@@ -36,8 +35,6 @@ private val EXCLUDED = mapOf(
     WalletComponent::class to "the currency demo room is GPL-89f (SMP): merchants and chests carrying wallets",
     AreaEffectComponent::class to "the smoke grenade and molotov on the weapons lane leave it where they go off",
     ProjectileComponent::class to "runtime only: the weapon system spawns it with each projectile shot",
-    CloudLayerComponent::class to
-        "the showcase cloud demo is its own slice (SMP-59), after the flat layer lands",
     SpriteRenderer::class to
         "2D sprite pipeline (Renderable2D): the showcase is a 3D scene; no sample uses it yet " +
         "(docs/samples.md, missing)",
