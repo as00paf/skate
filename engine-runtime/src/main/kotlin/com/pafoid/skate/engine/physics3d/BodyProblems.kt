@@ -163,7 +163,7 @@ private class FieldChecks(private val component: String, private val problems: M
     fun oneLayer(field: String, bits: Int) {
         val count = bits.countOneBits()
         val layers = if (count == 0) "no layer" else "$count layers"
-        if (count != 1) problem(field, "has $layers, it must have exactly one")
+        if (!CollisionLayers.isSingle(bits)) problem(field, "has $layers, it must have exactly one")
     }
 }
 
