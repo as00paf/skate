@@ -30,10 +30,8 @@ import org.junit.jupiter.api.TestInstance
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
-/** physics.applyVehiclePreset and physics.fitWheels on a headless session of a real project (CLI-38). */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class VehiclePresetOpsTest {
-    // Not @TempDir: copied engine assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir = createTempDirectory("skate-vehicle-ops").toFile()
     private val projectFile: File = run {
         val settings = NewProjectSettings(template = FeatureShowcaseTemplate.ID, copyEngineDefaults = false)
@@ -50,7 +48,6 @@ class VehiclePresetOpsTest {
         runCatching { dir.deleteRecursively() }
     }
 
-    /** A chassis: a 2 x 1 x 4 m box collider, a 1 kg body and a default vehicle. */
     private fun chassis(name: String, collider: BoxCollider3D? = BoxCollider3D(Vector3f(1f, 0.5f, 2f))): GameObject {
         val go = GameObject(name).apply {
             addComponent(RigidBody3D(mass = 1f))
@@ -78,10 +75,8 @@ class VehiclePresetOpsTest {
 
     private fun target(entity: String) = """"scene":"$sceneName","entity":"$entity""""
 
-    /** physics.applyVehiclePreset on [entity] with [more] arguments (a JSON object's members). */
     private fun preset(entity: String, more: String) = """{${target(entity)},$more}"""
 
-    /** physics.fitWheels on [entity], with [more] arguments when given. */
     private fun fit(entity: String, more: String = "") =
         if (more.isEmpty()) "{${target(entity)}}" else preset(entity, more)
 

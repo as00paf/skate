@@ -47,7 +47,7 @@ class LocomotionStepTest {
         repeat(30) { m = step.update(c, stick(0f, 0.4f), dt) }
         assertEquals("WALK", m.state)
         val v = m.horizontalVelocity!!
-        assertTrue(v.z < 0f) // camera forward is -Z
+        assertTrue(v.z < 0f)
         val expected = c.walkSpeed * 0.4f / c.runInputThreshold
         assertEquals(expected, v.length(), 1e-3f)
         assertEquals("walking", m.animation)
@@ -233,9 +233,9 @@ class LocomotionStepTest {
 
     @Test
     fun Locomotion_LandingRequiresMinAirTime() {
-        step.update(c, stick(0f, 0f, grounded = false), 0.2f) // leaves ground past coyote time
+        step.update(c, stick(0f, 0f, grounded = false), 0.2f)
         assertEquals(LocomotionState.AIR, c.state)
-        assertEquals("AIR", step.update(c, stick(0f, 0f, grounded = true), 0.01f).state) // too soon
+        assertEquals("AIR", step.update(c, stick(0f, 0f, grounded = true), 0.01f).state)
         assertEquals("IDLE", step.update(c, stick(0f, 0f, grounded = true), 0.2f).state)
     }
 
@@ -312,7 +312,6 @@ class LocomotionMathTest {
 
     @Test
     fun Input_KeysWalk_OnlySprintRuns() {
-        // A key is all or nothing, so its full length must not pick run.
         assertFalse(LocomotionMath.wantsRun(1f, false, c, digital = true))
         assertTrue(LocomotionMath.wantsRun(1f, true, c, digital = true))
         assertEquals(c.walkSpeed, LocomotionMath.targetSpeed(LocomotionState.AIR, 1f, false, c, digital = true))

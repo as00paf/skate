@@ -22,10 +22,8 @@ internal object VehicleWheels {
     val wheelsField: Field = VehicleComponent::class.java.getDeclaredField("wheels").also { it.isAccessible = true }
     val radiusRange: FieldRange = FieldRange.of(WheelConfig::class.java.getDeclaredField("radius"))
 
-    /** Space between a new wheel and the last one, in metres along -Z (towards the back). */
     const val NEW_WHEEL_SPACING = 1f
 
-    /** A copy sharing nothing with [wheel] (offset and friction curves included), so undo states stay apart. */
     fun copyOf(wheel: WheelConfig) = wheel.deepCopy()
 
     fun copyOf(wheels: List<WheelConfig>) = wheels.map(::copyOf)
@@ -45,41 +43,17 @@ internal object VehicleWheels {
         mapOf(wheelsField to Change(copyOf(vehicle.wheels), copyOf(after)))
 }
 
-/** Wheels being dragged: edits stay here while a drag is held and are committed as one command on release. */
 private val working = WeakHashMap<VehicleComponent, List<WheelConfig>>()
 
-/**
- * Every field the generic inspector could draw for the vehicle, saved or not: [reflectedOnly] skips all but the ones it
- * names, so the runtime inputs (throttle, steering, gear) never show as unlabelled rows.
- */
 internal val vehicleFieldNames: Set<String> by lazy {
     VehicleComponent::class.java.declaredFields.map { it.name }.toSet()
 }
 
-/**
- * VehicleComponent inspector: the presets and "Fit wheels to chassis" ([VehicleSetup]), the steering and air fields,
- * then the raw fields under a folded Advanced section:
- *
- * - steering and body limits, air drag, downforce and surface grip, through the generic inspector (with their ranges);
- * - Engine: torque, RPM range, inertia and damping, and the torque curve;
- * - Transmission: the generic nested editor (mode, gear ratio lists, shift and clutch timings);
- * - Differentials: the limited-slip ratio between them, then each differential's wheels, ratio, split and torque share;
- *   with none set, a hint names the ones derived from the driven wheels;
- * - Anti-roll bars: each bar's wheels and stiffness;
- * - Wheels: offset, radius, steers, driven and runner, then Suspension, Brakes and Tyre groups with the friction
- *   curves.
- *
- * Engine, differential and anti-roll bar edits are written straight into the component and become undo steps through
- * [InspectorEditTracker] (the vehicle is one of its structured components). Wheel edits replace wheels and are
- * committed as one command per gesture, as the wheel gizmo's are; removing a wheel renumbers the differentials and
- * anti-roll bars in the same command ([VehicleEdits.removeWheel]).
- */
 fun VehicleComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
     ImGui.pushID(System.identityHashCode(this))
     VehicleSetup.imgui(this, strings)
     reflectedOnly(engine, "maxSteerAngle", "maxPitchRollAngle", "airDrag", "downforce", "surfaceGrip")
-    // Raw fields: all there and undoable, folded so a first vehicle starts from the presets above
     SetupCard.advanced(strings, "vehicle", "vehicle.setup.advanced") {
         engineSection(strings)
         reflectedOnly(engine, "transmission")
@@ -146,7 +120,6 @@ private fun curveEditor(strings: StringManager, id: String, spec: VehicleEdits.C
         if (strings.tippedWith(ImGui.button("-##remove"), key("curve.remove.tooltip"))) remove = i
         if (!canRemove) ImGui.endDisabled()
         ImGui.sameLine()
-        // x and y side by side, each with its own drag speed (a slip angle spans 90, a grip factor 5)
         val half = ((ImGui.getContentRegionAvailX() - ImGui.getStyle().itemSpacingX) / 2f).coerceAtLeast(1f)
         for ((axis, range) in listOf("x" to spec.x, "y" to spec.y)) {
             val v = floatArrayOf(if (axis == "x") p.x else p.y)
@@ -179,7 +152,6 @@ private fun VehicleComponent.wheelPicker(strings: StringManager, id: String, lab
     inspectorRow(strings, id, labelKey) {
         if (ImGui.combo("##$id", index, labels, labels.size)) picked = choices[index.get()]
     }
-    // An index past the list (wheels removed outside the inspector) shows as the first choice; flag it
     if (current !in choices) MImGui.warningText(strings.getString(key("wheel.missing"), current + 1))
     return picked
 }
@@ -249,7 +221,6 @@ private fun VehicleComponent.wheelsSection(strings: StringManager) {
     }
     shown.forEachIndexed { i, wheel ->
         ImGui.pushID(i)
-        // Title and Remove are not on one line: together they made the narrowest right dock wider than itself
         val open = MImGui.treeHeader(strings.getString(key("wheel.title"), i + 1, wheelRole(strings, wheel)), "wheel", ImGuiTreeNodeFlags.DefaultOpen)
         if (open) {
             val offset = floatArrayOf(wheel.offset.x, wheel.offset.y, wheel.offset.z)

@@ -176,7 +176,6 @@ class LocomotionStep {
             }
         }
 
-        // A first-person aim turns the body to the look at once, moving or not: it strafes.
         val aimed = !input.faceYaw.isNaN()
         val state = PostureSteps.stateName(c, current, input)
         return CharacterMotion(

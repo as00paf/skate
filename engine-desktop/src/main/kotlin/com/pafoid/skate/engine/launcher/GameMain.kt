@@ -81,7 +81,6 @@ private fun startAutomation(): GameAutomation? {
 
 private fun runGame(automation: GameAutomation?) {
     val pack = GameBin.read(engine.logger) ?: return
-    // A jar cannot carry -Dskate.debug, so a Debug export with the pack inside the jar records it in the pack index.
     if (pack.debug && System.getProperty(ProjectExporter.DEBUG_PROPERTY) == null) System.setProperty(ProjectExporter.DEBUG_PROPERTY, "true")
     val binFile = pack.source
     val (header, headerSize) = readFileHeader(binFile)
@@ -98,7 +97,6 @@ private fun runGame(automation: GameAutomation?) {
 
     val requested = GameGraphics.requested(project.graphicsBackend, settings)
     val (width, height) = automation?.config?.windowSize(project.resolution.x, project.resolution.y) ?: (project.resolution.x to project.resolution.y)
-    // The player's F11 / Alt+Enter choice wins over the project's; automation's window size wins over both.
     val startFullscreen = GameFullscreen.startFullscreen(settings.settings, project.fullscreen)
     val fullscreen = automation?.config?.fullscreen(startFullscreen) ?: startFullscreen
     val window = GameGraphics.start(requested, engine.logger, settings) { backend ->
@@ -123,21 +121,17 @@ private fun runGame(automation: GameAutomation?) {
     GameStartup.installFullscreen(engine.gameOptions, project, fullscreenSwitch, automation?.config)
 
     GameStartup.useScenePath(engine.foliageSystem, project)
-    // The game module registers before the first scene, so the scenes' module components load.
     val gameModule = GameModuleStartup.register(project.name, GameModuleStartup.reader(binFile, header, headerSize), engine.serializer, engine.logger)
     engine.gameLocale.attach(settings)
     if (projectRuntime.openPacked(project, binFile, header, headerSize)) {
-        // install after the engine starts: the module's systems, options and event handlers.
         gameModule?.startPlay(engine)
         engine.audioEngine.applyConfig(project.gameplaySettings.audio.toConfig())
         applyGameGraphicsSettings(settings.settings, project)
         engine.runtimePlaying = true
-        // The save folder is the player's, outside the pack; project.play's own folder under automation.
         val savesDir = automation?.config?.savesDir
         if (savesDir != null) engine.openGameSaves(project.name, savesDir) else engine.openGameSaves(project.name)
         openReplayVideos(project, savesDir?.absoluteFile?.parentFile)
         GameStartup.startPlatform(project, platformRuntime(), launchArgs)
-        // -Dskate.seed, then game.settings.json "randomSeed", then the project's seed.
         engine.random.reseed(resolveSeed(project.randomSeed, settings.settings.randomSeed))
         val host = DesktopPlatformHost(window)
         installGameUi(host, settings)
@@ -190,7 +184,6 @@ private fun gameLoopTarget(
     override fun resizeFramebuffer(width: Int, height: Int) = engine.resizeFrameBuffer(width, height)
 
     override fun update(dt: Float) {
-        // Before engine.update: it ends the input frame.
         fullscreen.update(engine.inputProvider::isKeyPressed, engine.inputProvider::keyBeginPress)
         automation?.frame(
             dt,
@@ -198,7 +191,6 @@ private fun gameLoopTarget(
             undefinedActions = { timeline ->
                 engine.systemManager.getSystem<InputSystem>()?.let { timeline.unknownActions(it.actionMap) }.orEmpty()
             },
-            // As the pause menu's Quit (engine.pauseActions.quit is host::requestClose).
             requestClose = host::requestClose,
             positionOf = { path -> engine.sceneManager.currentScene?.let { GameAutomation.worldPosition(it, path) } },
         )
@@ -221,7 +213,6 @@ private fun gameLoopTarget(
             engine.systemManager.getSystem<PauseMenuSystem>()?.isShowing = open
         }
 
-    // Engine first: on Vulkan the device and its window are released right after.
     override fun shutdown() = engine.destroy()
 }
 
@@ -234,11 +225,9 @@ private fun installGameUi(host: PlatformHost, settings: GameSettingsStore) {
     if (engine.sceneManager.currentScene == null) return
     loadGameStrings()
     engine.gameLocale.attach(settings)
-    // Restart restores the scene that is current then, as it was when it became current.
     val sceneRestart = GameSceneRestart(engine.sceneManager, engine.serializer, engine.eventSystem)
     engine.pauseActions.restart = {
         sceneRestart.restart()
-        // A restart replays the run: same random values as at launch.
         engine.random.restart()
     }
     engine.pauseActions.quit = host::requestClose
@@ -328,7 +317,6 @@ fun loadProjectAndIcon(binFile: PackSource, atlas: Atlas, offset: Int): Pair<Pro
 
 /** A null setting keeps the project's value, or the engine default. */
 private fun applyGameGraphicsSettings(gameSettings: GameSettings, project: Project?) {
-    // Empty LOD values follow the quality tier set below.
     GameStartup.applyLod(project)
     TerrainStreamingSettings.applyQuality(
         gameSettings.graphicsQuality ?: project?.graphicsQuality?.name

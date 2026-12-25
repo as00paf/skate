@@ -34,10 +34,8 @@ import org.junit.jupiter.api.TestInstance
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
-/** The scene and entity operations on a headless session of a generated feature-showcase project. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class SceneEntityOpsTest {
-    // Not @TempDir: copied engine assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir = createTempDirectory("skate-scene-ops").toFile()
     private val projectFile: File = run {
         val settings = NewProjectSettings(template = FeatureShowcaseTemplate.ID, copyEngineDefaults = false)
@@ -155,7 +153,6 @@ class SceneEntityOpsTest {
         ok(EntityOps.createLight, """{"scene":"$main","type":"point","name":"OpsLight"}""")
         assertNotNull(entity("OpsLight").getComponent<PointLightComponent>())
 
-        // The result names the created object by the path --entity takes (CLI-43: it printed null).
         val path = (ok(EntityOps.createUi, """{"scene":"$main","kind":"button"}""").data as JsonPrimitive).content
         val button = session.scene(main).selectedGameObject!!
         assertSame(button, entity(path))
@@ -215,7 +212,6 @@ class SceneEntityOpsTest {
     fun Save_ThenReopen_KeepsTheCreatedEntity() {
         ok(EntityOps.create, """{"scene":"$main","name":"Persisted","position":"0,9,0"}""")
         session.save()
-        // Scene files are written on the scene writer's thread; wait for them before reading them back.
         session.engine.sceneManager.flushSaves()
 
         val reopened = headlessEditorSession(projectFile.parentFile)
