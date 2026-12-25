@@ -18,6 +18,7 @@ import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import com.pafoid.skate.engine.assets.loading.SceneAssetRefs
 import com.pafoid.skate.engine.assets.prefab.MaterialType
 import com.pafoid.skate.engine.assets.prefab.PrefabType
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
@@ -186,16 +187,18 @@ class SceneObjects(
     private fun createTexturedPlane(position: Vector3f, texturePath: String) {
         val scene = currentScene ?: return
         val jobs = engine.jobSystem
+        val assets = engine.assetsManager
         jobs.runAsync {
-            val plane = GameObject("TexturedPlane")
-            plane.addComponent(Transform().apply {
-                translation.set(position)
-                scale.set(PLANE_SIZE, PLANE_THICKNESS, PLANE_SIZE)
-            })
-            val texture = engine.assetsManager.getTexture(texturePath)
-            val baseModel = engine.assetsManager.loadModel(EngineDefaults.Models.CUBE)
-            val model = `3dModel`(path = EngineDefaults.Models.CUBE, mesh = baseModel.mesh)
+            assets.prefetch(SceneAssetRefs(textures = setOf(texturePath), models = setOf(EngineDefaults.Models.CUBE)))
             jobs.runOnMain {
+                val plane = GameObject("TexturedPlane")
+                plane.addComponent(Transform().apply {
+                    translation.set(position)
+                    scale.set(PLANE_SIZE, PLANE_THICKNESS, PLANE_SIZE)
+                })
+                val texture = assets.getTexture(texturePath)
+                val baseModel = assets.loadModel(EngineDefaults.Models.CUBE)
+                val model = `3dModel`(path = EngineDefaults.Models.CUBE, mesh = baseModel.mesh)
                 val material = Material(texture)
                 val render = RenderComponent(model, castShadow = false, receiveShadow = true, material = material)
                 plane.addComponent(render)

@@ -14,6 +14,7 @@ import com.pafoid.skate.editor.gizmos.GizmoTool.SELECTION_GIZMO
 import com.pafoid.skate.editor.gizmos.GizmoTool.TRANSLATE_GIZMO
 import com.pafoid.skate.editor.gizmos.IkTargetGizmo
 import com.pafoid.skate.editor.gizmos.MeasureTool
+import com.pafoid.skate.editor.gizmos.PickResolver
 import com.pafoid.skate.editor.gizmos.RotationGizmo
 import com.pafoid.skate.editor.gizmos.ScaleGizmo
 import com.pafoid.skate.editor.gizmos.SceneVisualsGizmo
@@ -29,6 +30,7 @@ import com.pafoid.skate.editor.terrain.TerrainTool
 import com.pafoid.skate.editor.terrain.TerrainToolState
 import com.pafoid.skate.editor.terrain.TrailOverlay
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.ClothSystem
@@ -182,6 +184,11 @@ class GizmoSystem(
             }.update(selection(scene), editorCamera.camera, editorCamera.transform.translation)
             MEASURE_GIZMO -> measureGizmo.update(editorCamera.camera)
         }
+    }
+
+    fun drawnObjectUnderMouse(scene: Scene): GameObject? {
+        val mouse = engine.inputProvider.getNormalizedMousePos()
+        return PickResolver.findByUid(scene, engine.renderer.readPixel(mouse.x, mouse.y))?.let(PickResolver::pickable)
     }
 
     fun drawOverlays() {
