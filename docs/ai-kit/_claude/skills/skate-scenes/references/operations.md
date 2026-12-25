@@ -448,7 +448,7 @@ Changes the model an entity's RenderComponent draws
 |--------|------|----------|-------------|
 | `--scene` | string | yes | Scene name |
 | `--entity` | entity | yes | Entity path in the scene, Parent/Child |
-| `--model` | path | yes | Model file path |
+| `--model` | path | yes | Model file path; empty for no model |
 
 ## navigation
 
@@ -490,7 +490,7 @@ Writes an instance's overrides into its prefab file; the other instances follow
 |--------|------|----------|-------------|
 | `--scene` | string | yes | Scene name |
 | `--entity` | entity | yes | Path of the prefab instance, Parent/Child |
-| `--keys` | json | no | Override keys as listed by the instance's PrefabInstance overrides (["\|Transform#0\|translation"] or {"keys": [...]}); omit for all |
+| `--keys` | json | no | Override keys as listed by the instance's PrefabInstance overrides (["\|Transform#0\|scale"] or {"keys": [...]}); omit for all but the instance's own name and position |
 
 ### `prefab.create` (file)
 
@@ -512,7 +512,7 @@ Sets an instance's overridden properties back to the prefab's values
 |--------|------|----------|-------------|
 | `--scene` | string | yes | Scene name |
 | `--entity` | entity | yes | Path of the prefab instance, Parent/Child |
-| `--keys` | json | no | Override keys as listed by the instance's PrefabInstance overrides (["\|Transform#0\|translation"] or {"keys": [...]}); omit for all |
+| `--keys` | json | no | Override keys as listed by the instance's PrefabInstance overrides (["\|Transform#0\|scale"] or {"keys": [...]}); omit for all but the instance's own name and position |
 
 ### `prefab.spawn` (edit)
 

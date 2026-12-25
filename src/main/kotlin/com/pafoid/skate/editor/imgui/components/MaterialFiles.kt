@@ -80,6 +80,9 @@ class MaterialFiles(
         return session.run(MaterialOps.assign, args)
     }
 
+    fun clearModel(component: RenderComponent): OpResult =
+        session.run(MaterialOps.setModel, MaterialOps.Model(component = component, clear = true))
+
     @Suppress("TooGenericExceptionCaught")
     fun setModel(component: RenderComponent, path: String): OpResult? {
         val model = try {

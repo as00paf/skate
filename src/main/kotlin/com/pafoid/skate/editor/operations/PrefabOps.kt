@@ -16,6 +16,7 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.prefab.PrefabAsset
 import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
 import com.pafoid.skate.engine.ecs.prefab.PrefabLibrary
+import com.pafoid.skate.engine.ecs.prefab.PrefabOverrideKey
 import com.pafoid.skate.engine.ecs.prefab.PrefabService
 import com.pafoid.skate.engine.ecs.prefab.saveChanged
 import com.pafoid.skate.engine.getComponent
@@ -34,7 +35,8 @@ object PrefabOps {
     private val instanceParam = OpParam("entity", OpParamType.ENTITY, required = true, doc = "Path of the prefab instance, Parent/Child")
     private val keysParam = OpParam(
         "keys", OpParamType.JSON, required = false,
-        doc = "Override keys as listed by the instance's PrefabInstance overrides ([\"|Transform#0|translation\"] or {\"keys\": [...]}); omit for all",
+        doc = "Override keys as listed by the instance's PrefabInstance overrides " +
+            "([\"|Transform#0|scale\"] or {\"keys\": [...]}); omit for all but the instance's own name and position",
     )
 
     sealed interface Source {
@@ -140,6 +142,13 @@ object PrefabOps {
     private inline fun <reified E : Enum<E>> enumValue(name: String): E =
         enumOrNull<E>(name) ?: throw OpFailure("'$name' is not one of ${names<E>()}")
 
+    private val ownKeys = setOf(
+        PrefabOverrideKey.of("", PrefabOverrideKey.OBJECT, "name"),
+        PrefabOverrideKey.of("", "Transform#0", "translation"),
+    )
+
+    fun isInstancesOwn(key: String): Boolean = key in ownKeys
+
     data class Overrides(
         val instance: ComponentOps.Owner,
         val keys: List<String>? = null,
@@ -167,7 +176,8 @@ object PrefabOps {
                 ?: throw OpFailure("Prefab '${marker.prefabId}' not found in the project")
         }
         val service = PrefabService(serializer)
-        return Resolved(instance, asset, args.keys ?: service.liveOverrides(instance, asset).keys.toList(), service)
+        val keys = args.keys ?: service.liveOverrides(instance, asset).keys.filterNot(::isInstancesOwn)
+        return Resolved(instance, asset, keys, service)
     }
 
     val applyOverrides = object : Operation<Overrides>(

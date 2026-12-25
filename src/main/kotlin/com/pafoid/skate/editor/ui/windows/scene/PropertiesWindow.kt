@@ -14,7 +14,6 @@ import com.pafoid.skate.editor.imgui.components.MultiEdit
 import com.pafoid.skate.editor.imgui.components.imgui
 import com.pafoid.skate.editor.imgui.components.wrappedHint
 import com.pafoid.skate.editor.imgui.data.Icons
-import com.pafoid.skate.editor.imgui.textBuffer
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.editor.systems.ComponentClipboard
@@ -51,6 +50,7 @@ class PropertiesWindow(
     internal val searchString = ImString(128)
 
     private val tagField = TagField(stringManager)
+    private val nameField = NameField(stringManager)
 
     private val removal = ComponentRemovalConfirmation()
     private val removalModal = RemoveComponentModal()
@@ -93,30 +93,26 @@ class PropertiesWindow(
 
     override fun imgui() {
         val go = sceneManager.currentScene?.selectedGameObject ?: sceneManager.currentScene
+        val selection = sceneManager.currentScene?.selectedGameObjects.orEmpty()
+        val file = inspectedFile.current(sceneManager.currentScene?.selectedGameObject)
+        val inspector = file?.let { f -> fileInspectors.firstOrNull { it.handles(f) } }
 
-        tagField.leaveUnless(go, sceneManager.currentScene)
+        leaveHeaderFields(go.takeIf { inspector == null && selection.size <= 1 })
         beginWindow(stringManager)
         header(stringManager)
         PlayModeIndicator.banner(stringManager, PlayModeIndicator.mode(engine), this)
-        val file = inspectedFile.current(sceneManager.currentScene?.selectedGameObject)
-        val inspector = file?.let { f -> fileInspectors.firstOrNull { it.handles(f) } }
         if (file != null && inspector != null) {
             inspector.render(file)
             ImGui.end()
             return
         }
-        val selection = sceneManager.currentScene?.selectedGameObjects.orEmpty()
         if (selection.size > 1) {
             multiSelection(selection)
             ImGui.end()
             return
         }
         MultiEdit.clear()
-        when {
-            go != null -> {}
-            hasProject() -> EmptyState.noScene(stringManager)
-            else -> EmptyState.noProject(stringManager)
-        }
+        if (go == null) nothingOpen()
         go?.let { go ->
             if (go is Scene) sceneHeader(go) else objectHeader(go)
             ImGui.spacing()
@@ -147,15 +143,23 @@ class PropertiesWindow(
         ImGui.end()
     }
 
+    private fun nothingOpen() =
+        if (hasProject()) EmptyState.noScene(stringManager) else EmptyState.noProject(stringManager)
+
+    private fun leaveHeaderFields(shown: GameObject?) {
+        nameField.leaveUnless(shown, sceneManager.currentScene)
+        tagField.leaveUnless(shown, sceneManager.currentScene)
+    }
+
     private fun sceneHeader(scene: Scene) {
-        objectName(scene)
+        nameField.render(scene)
         wrappedHint("${Icons.INFO} ${stringManager.getString("empty.no_selection")}")
     }
 
     private fun objectHeader(go: GameObject) {
         enabledCheckbox(go)
         ImGui.spacing()
-        objectName(go)
+        nameField.render(go)
         tagField.render(go)
     }
 
@@ -258,20 +262,6 @@ class PropertiesWindow(
 
         ImGui.sameLine()
         ImGui.text(stringManager.getString("lbl.systems.enabled"))
-    }
-
-    private fun objectName(go: GameObject) {
-        ImGui.text(stringManager.getString("lbl.name"))
-        ImGui.sameLine()
-        ImGui.pushItemWidth(ImGui.getContentRegionAvailX())
-
-        val name = textBuffer(go.name)
-        val flags = ImGuiInputTextFlags.EnterReturnsTrue or ImGuiInputTextFlags.AutoSelectAll
-        if (ImGui.inputText("##name_input" + go.uId, name, flags)) {
-            EditorViews.objects.rename(go, name.get())
-        }
-        UiProbe.item("lbl.name", stringManager.getString("lbl.name"), value = go.name)
-        ImGui.popItemWidth()
     }
 
     private fun searchBar() {
