@@ -254,7 +254,9 @@ class PlacementCommandsTest {
     @Test
     fun Duplicate_UsesTheGivenStep() {
         val gate = obj("Gate", Vector3f(1f, 0f, 0f)).also { it.t().rotation.y = 10f }
-        val command = DuplicateGameObjectCommand(gate, scene, manager, Vector3f(0f, 0f, 4f), Vector3f(0f, 15f, 0f))
+        val offset = Vector3f(0f, 0f, 4f)
+        val turn = Vector3f(0f, 15f, 0f)
+        val command = DuplicateGameObjectCommand(gate, scene, manager, offset, turn) { it.copy(serializer) }
 
         command.execute()
 

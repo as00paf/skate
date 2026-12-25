@@ -1,9 +1,7 @@
 package com.pafoid.skate.editor.commands.scene
 
-import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.GameObjectManager
 import com.pafoid.skate.engine.getComponent
@@ -15,26 +13,14 @@ class DuplicateGameObjectCommand(
     gameObjectManager: GameObjectManager,
     private val offset: Vector3f = DEFAULT_OFFSET,
     private val rotationStep: Vector3f = Vector3f(),
+    private val copy: (GameObject) -> GameObject,
 ) : AddBuiltObjectCommand(scene, gameObjectManager) {
-    override fun build(): GameObject {
-        val gameObject = original
-        val duplicated = GameObject("${gameObject.name} (Copy)")
-        val originalTransform = gameObject.getComponent<Transform>()
-        val newTransform = Transform()
-        originalTransform?.let { orig ->
-            newTransform.copyFrom(orig)
+    override fun build(): GameObject = copy(original).also { made ->
+        made.name = "${original.name} (Copy)"
+        made.getComponent<Transform>()?.let {
+            it.translation.add(offset)
+            it.rotation.add(rotationStep)
         }
-        newTransform.translation.add(offset)
-        newTransform.rotation.add(rotationStep)
-        duplicated.addComponent(newTransform)
-
-        val originalRender = gameObject.getComponent<RenderComponent>()
-        if (originalRender != null) {
-            val newRender = originalRender.copy().also { it.uId = -1 }
-            duplicated.addComponent(newRender)
-        }
-
-        return duplicated
     }
 
     override fun parent(): GameObject = original.parent ?: scene

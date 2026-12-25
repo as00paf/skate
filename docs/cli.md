@@ -681,7 +681,7 @@ Deletes an object and its children
 
 #### `entity.duplicate` (edit)
 
-Duplicates an object next to the original
+Duplicates an object, with its children and components, next to the original
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
