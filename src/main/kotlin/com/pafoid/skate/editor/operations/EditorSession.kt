@@ -14,6 +14,7 @@ import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.random.resolveSeed
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
@@ -46,6 +47,8 @@ class EditorSession(
     val project: Project get() = projects.currentProject ?: throw OpFailure("No project is open")
 
     val projectFile: File get() = File(project.projectPath).absoluteFile
+
+    val runSeed: Long get() = resolveSeed(project.randomSeed)
 
     val scenes: List<Scene> get() = engine.sceneManager.openScenes.toList()
 
@@ -265,8 +268,10 @@ class EditorSession(
 
     fun playEngine(): HeadlessPlayEngine {
         val file = projectFile
-        playEngine?.let { if (it.projectFile == file && it.online == online) return it else closePlayEngine() }
-        return HeadlessPlayEngine(file, engine.logger, online).also { playEngine = it }
+        if (playEngine?.let { it.projectFile == file && it.online == online } == false) closePlayEngine()
+        val play = playEngine ?: HeadlessPlayEngine(file, engine.logger, online).also { playEngine = it }
+        play.engine.random.reseed(runSeed)
+        return play
     }
 
     private fun closePlayEngine() {

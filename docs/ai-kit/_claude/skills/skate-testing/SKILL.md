@@ -146,8 +146,11 @@ Rules:
 
 ## Repeatable runs
 
-- `ctx.random` draws from the project seed, so the same seed gives the same game. Set it with
-  `skate op project.setRandomSeed . --seed 12345` (skate-project) before comparing two runs.
+- `ctx.random` draws from the project seed, so the same seed gives the same game. Set it before you compare two runs:
+  - In one session (`skate batch` or the MCP tools), a `project.setRandomSeed` call applies to every later run,
+    capture and recording, saved or not. With `skate batch --dry-run` the project keeps its own seed.
+  - `skate op project.setRandomSeed . --seed 12345` (skate-project) saves the seed in the project, for every later
+    command. `project.play` always plays the saved seed.
 - Keep `--dt` the same between runs you compare; physics results change with the step.
 - A test that passes only sometimes is a failing test: run it several times before you call it fixed.
 - `ctx.leaderboards` never calls the live service in a run: a fresh local board answers, or a fake you run (`/v1`
