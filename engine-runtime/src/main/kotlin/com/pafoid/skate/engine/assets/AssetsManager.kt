@@ -30,6 +30,7 @@ import com.pafoid.skate.engine.assets.loading.AssetTicket
 import com.pafoid.skate.engine.assets.loading.LoaderAssetCodec
 import com.pafoid.skate.engine.assets.loading.ResourceCache
 import com.pafoid.skate.engine.assets.loading.SceneAssetRefs
+import com.pafoid.skate.engine.assets.loading.TexturePlaceholders
 import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.meta.ModelImportSettings
 import com.pafoid.skate.engine.assets.navigation.NavAssets
@@ -123,7 +124,11 @@ class AssetsManager(
     private val prefetchedModels = ConcurrentHashMap<String, Result<DecodedModel>>()
     private val failedAnimations = ConcurrentHashMap<String, Throwable>()
 
-    private val textures = ResourceCache<Texture> { textureLoader.delete(it) }
+    private val placeholders = TexturePlaceholders()
+    private val textures = ResourceCache<Texture> {
+        placeholders.detach(it)
+        textureLoader.delete(it)
+    }
     private val models = ResourceCache<`3dModel`> { model -> model.mesh.forEach { vaoLoader.deleteVAO(it.vaoId) } }
     private val sounds = ResourceCache<SoundBuffer> { soundLoader.delete(it) }
     private val animations = ResourceCache<Animation> { }
@@ -190,8 +195,13 @@ class AssetsManager(
         val key = file.absolutePath
         val texture = textures[key] ?: return false
         if (referenceOnly) return true
-        if (jobSystem != null) reloadTexture(key, file) else textureLoader.replace(texture, codec.decodeTexture(file.path))
+        if (jobSystem != null) reloadTexture(key, file) else swapTexture(texture, codec.decodeTexture(file.path))
         return true
+    }
+
+    private fun swapTexture(texture: Texture, data: TextureData) {
+        placeholders.detach(texture)
+        textureLoader.replace(texture, data)
     }
 
     private fun reloadTexture(key: String, file: File) {
@@ -208,7 +218,7 @@ class AssetsManager(
                 if (texture == null) {
                     codec.discardTexture(data)
                 } else {
-                    textureLoader.replace(texture, data)
+                    swapTexture(texture, data)
                     eventSystem?.publish(AssetEvent.Reloaded(key))
                 }
             }
@@ -464,17 +474,20 @@ class AssetsManager(
         return animation[0]
     }
 
+    /** A file that cannot be read gives the default image under the [requested] reference. */
     fun getTexture(requested: String): Texture {
         val path = paths.localPath(requested)
         val absolutePath = File(path).absolutePath
-        textures[absolutePath]?.let { return it }
-        if (referenceOnly) return referenceTexture(requested, path, absolutePath) ?: Texture(filePath = path)
+        val cached = textures[absolutePath]
+        if (cached != null && !placeholders.isOutdated(absolutePath)) return cached
+        if (referenceOnly) return referenceTexture(requested, path, absolutePath) ?: Texture(filePath = requested)
 
         val texture = try {
-            takePrefetchedTexture(absolutePath) ?: decodeTextureNow(path)
+            val loaded = takePrefetchedTexture(absolutePath) ?: decodeTextureNow(path)
+            cached?.also { placeholders.fill(it, loaded) } ?: loaded
         } catch (e: Exception) {
             logger.log("Failed to load texture : $path. Error: ${e.message}. Loading default texture.", LogLevel.ERROR)
-            getBundledTexture(Assets.Classpath.DEFAULT_TEXTURE)
+            placeholders.create(absolutePath, requested, getBundledTexture(Assets.Classpath.DEFAULT_TEXTURE))
         }
         textures[absolutePath] = texture
         return texture
@@ -600,6 +613,7 @@ class AssetsManager(
         }
     }
 
+    /** A file that cannot be read gives the default cube under the [requested] reference. */
     fun loadModel(requested: String): `3dModel` {
         val path = paths.localPath(requested)
         val file = File(path)
@@ -608,10 +622,10 @@ class AssetsManager(
         models[absolutePath]?.let { return it }
         if (referenceOnly) {
             return try {
-                referenceModel(requested, absolutePath) ?: `3dModel`(path = absolutePath)
+                referenceModel(requested, absolutePath) ?: `3dModel`(path = requested)
             } catch (e: Exception) {
                 logger.log("Failed to load model: $path. Error: ${e.message}", LogLevel.ERROR)
-                `3dModel`(path = absolutePath)
+                `3dModel`(path = requested)
             }
         }
 
@@ -626,7 +640,8 @@ class AssetsManager(
                 throw RuntimeException("Critical Error: Default CUBE model not found!", e)
             }
             logger.log("Loading default CUBE model instead of $path", LogLevel.ERROR)
-            loadModel(EngineDefaults.Models.CUBE)
+            val cube = loadModel(EngineDefaults.Models.CUBE)
+            `3dModel`(path = requested, mesh = cube.mesh, skeleton = cube.skeleton)
         }
     }
 

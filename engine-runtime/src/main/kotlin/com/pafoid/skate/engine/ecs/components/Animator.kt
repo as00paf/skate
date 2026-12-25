@@ -449,24 +449,50 @@ data class Animator(
         return true
     }
 
+    /** The listed clips whose files cannot be read, at their place in the saved list. */
+    @Transient
+    private var unloadedClips: List<IndexedValue<Animation>> = emptyList()
+
+    private fun allClips(): MutableList<Animation> = animations.toMutableList().also { all ->
+        unloadedClips.forEach { (index, clip) -> all.add(index.coerceAtMost(all.size), clip) }
+    }
+
+    /** With the clips that could not be loaded, so saving does not lose them. */
+    override fun savedForm(): Component {
+        if (unloadedClips.isEmpty()) return this
+        val saved = copy(animations = allClips())
+        saved.controllerPath = controllerPath
+        saved.mask = mask
+        saved.lod = lod
+        saved.rootMotion = rootMotion
+        saved.enabled = enabled
+        saved.name = name
+        return saved
+    }
+
     /** Called by SceneSerializer after deserialization. */
     fun resolveAnimationsFromPaths(assetsManager: AssetsManager, logger: LoggerService) {
         clipLoader = { assetsManager.loadAnimationSync(it) }
-        val animationPaths = animations.map { it.path }
+        val clips = allClips()
+        val unloaded = ArrayList<IndexedValue<Animation>>()
         animations.clear()
         currentAnimation = null
 
-        for (path in animationPaths) {
+        clips.forEachIndexed { index, clip ->
+            val path = clip.path
             if (!File(path).isFile && !File(assetsManager.paths.localPath(path)).isFile) {
-                logger.log("Animation clip not found, dropped: $path", LogLevel.WARN)
-                continue
+                logger.log("Animation clip not found: $path", LogLevel.WARN)
+                unloaded += IndexedValue(index, clip)
+                return@forEachIndexed
             }
             try {
                 animations.add(assetsManager.loadAnimationSync(path))
             } catch (e: Exception) {
                 logger.log("Failed to load animation from path: $path - ${e.message}", LogLevel.ERROR)
+                unloaded += IndexedValue(index, clip)
             }
         }
+        unloadedClips = unloaded
 
         if (animations.isNotEmpty()) {
             currentAnimation = animations.first()

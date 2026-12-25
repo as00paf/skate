@@ -152,7 +152,8 @@ class SceneAssetPrefetchTest {
         RhiContext.device = FakeRhiDevice()
         try {
             val texture = assets.getTexture("Assets/broken.png")
-            assertSame(assets.getBundledTexture(Assets.Classpath.DEFAULT_TEXTURE), texture, "the failure falls back to the default texture")
+            val default = assets.getBundledTexture(Assets.Classpath.DEFAULT_TEXTURE)
+            assertSame(default.rhi, texture.rhi, "the failure falls back to the default texture")
         } finally {
             RhiContext.device = null
         }
