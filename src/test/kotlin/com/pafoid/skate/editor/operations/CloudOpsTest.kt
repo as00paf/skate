@@ -74,7 +74,7 @@ class CloudOpsTest {
                 value is JsonObject -> JsonObject(value.mapValues { JsonPrimitive(0.5) })
                 else -> value.jsonPrimitive.let { old ->
                     old.booleanOrNull?.let { JsonPrimitive(!it) }
-                        ?: if ('.' in old.content) JsonPrimitive(old.doubleOrNull.orFail() + 0.25) else JsonPrimitive(7)
+                        ?: if ('.' in old.content) JsonPrimitive(old.doubleOrNull.orFail() + 0.1) else JsonPrimitive(7)
                 }
             }
         })
