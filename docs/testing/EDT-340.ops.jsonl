@@ -1,0 +1,8 @@
+{"op":"entity.createPrimitive","args":{"scene":"MainScene","type":"PLANE","name":"Floor","halfExtents":"8,0.05,8"}}
+{"op":"entity.transform","args":{"scene":"MainScene","entity":"Floor","position":"0,-0.05,0"}}
+{"op":"entity.createPrimitive","args":{"scene":"MainScene","type":"CUBE","name":"Crate"}}
+{"op":"entity.transform","args":{"scene":"MainScene","entity":"Crate","position":"0,0.5,0"}}
+{"op":"entity.createPrimitive","args":{"scene":"MainScene","type":"SPHERE","name":"Knob"}}
+{"op":"entity.transform","args":{"scene":"MainScene","entity":"Knob","position":"0,2,0"}}
+{"op":"entity.reparent","args":{"scene":"MainScene","entity":"Knob","parent":"Crate"}}
+{"op":"scene.save","args":{"scene":"MainScene"}}

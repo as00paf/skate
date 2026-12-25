@@ -15,7 +15,7 @@ The window is not the same as the [Asset Browser](asset_browser.md): the Project
 3. Double-click a scene to open it, a script to open it in the [Script Editor](script_editor.md), or a file to use the default action.
 4. Right-click empty space for **New Folder** and **New File**. Right-click a file or folder for **Rename**, **Delete**, **Show in Explorer**, **Copy Path**, and, for models, textures, fonts and Blender files, **Reimport**, which imports the file again from its source even if it looks unchanged. **Delete** asks first when a scene or another file uses the item, and lists what uses it. Undo brings it back.
 5. Right-click a scene or asset to add it to your favourites. Favourites are listed at the top for quick access.
-6. Drag a file into the viewport or onto a component field to use it. For example, drag a texture onto a material, or a sound onto an Audio Source.
+6. Drag a file into the viewport or onto a component field to use it. For example, drag a texture onto a material, or a sound onto an Audio Source. A `.prefab` file dropped into the viewport places an instance of the prefab.
 7. Watch the status bar: it tells you how many files and folders the project contains and how much space they use.
 
 Files on disk are the truth. If you change a file outside the editor, use the refresh action or reopen the window to see the change.

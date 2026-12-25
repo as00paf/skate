@@ -20,7 +20,7 @@ At the top you also see the scene name with a small pencil button to rename the 
 2. Type in the search field to keep only the objects whose name contains that text.
 3. Press **+** or **Insert** to create an empty object. Rename it with **F2**.
 4. Drag an object onto another one to make it a child. Drop it on the scene name to make it a top-level object again.
-5. Right-click an object for **Duplicate**, **Copy**, **Cut**, **Paste as child**, **Delete**, **Rename**, **Focus in viewport**, **Lock** and **Visible**. Right-click empty space to create an empty object.
+5. Right-click an object for **Duplicate**, **Create Prefab** (saves the object as a [prefab](asset_browser.md) to place again), **Copy**, **Cut**, **Paste as child**, **Delete**, **Rename**, **Focus in viewport**, **Lock** and **Visible**. Right-click empty space to create an empty object.
 6. Use **Up** and **Down** to move through the list, **Home** and **End** to jump to the first or last object, **Delete** to remove the selection and **Ctrl+D** to duplicate it.
 7. The row icons at the top of the list can also expand or collapse the whole tree.
 

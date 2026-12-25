@@ -8,6 +8,7 @@ import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.contextPopupId
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.tipped
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.windows.osm.CityImportWindow
 import com.pafoid.skate.editor.ui.windows.osm.CityImports
 import com.pafoid.skate.engine.assets.AssetsManager
@@ -50,6 +51,7 @@ class FileListTab(
         UiProbe.item(null, file.name, value = if (broken) "broken" else null)
 
         if (ImGui.beginPopupContextItem(contextPopupId("asset_file"))) {
+            if (type == AssetFolder.PREFABS) spawnItem(entry)
             if (stringManager.tipped(ImGui.menuItem("${Icons.FOLDER} ${stringManager.getString("context.asset_browser.show_in_folder")}"), "context.asset_browser.show_in_folder")) {
                 runCatching { if (Desktop.isDesktopSupported()) Desktop.getDesktop().open(file.parentFile) }
             }
@@ -96,6 +98,12 @@ class FileListTab(
         ImGui.endGroup()
     }
 
+    private fun spawnItem(entry: BrowserEntry) {
+        val label = "${Icons.PLUS} ${stringManager.getString(SPAWN_KEY)}"
+        if (stringManager.tipped(ImGui.menuItem(label), SPAWN_KEY)) EditorViews.objects.placePrefab(entry.path)
+        ImGui.separator()
+    }
+
     private fun tileButton(isCity: Boolean, file: File, icon: String, size: Float): Boolean {
         val isModel = !isCity && type == AssetFolder.MODELS &&
             file.extension.lowercase() in FileType.MODEL_3D.extensions
@@ -115,6 +123,7 @@ class FileListTab(
 
     companion object {
         const val PAYLOAD = "ASSET_PATH"
+        private const val SPAWN_KEY = "context.asset_browser.spawn_in_scene"
 
         private fun isFracture(file: File) = file.extension.lowercase() in FileType.FRACTURE.extensions
 

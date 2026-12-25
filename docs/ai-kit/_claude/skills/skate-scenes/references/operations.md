@@ -500,7 +500,7 @@ Writes an entity and its children as a project prefab (.prefab under Assets/) th
 |--------|------|----------|-------------|
 | `--scene` | string | yes | Scene name |
 | `--entity` | entity | yes | Path of the entity to save, Parent/Child |
-| `--path` | path | yes | Target .prefab file in the project's Assets folder (Assets/Prefabs/Crate.prefab); a relative path is in the project folder. The result's 'path' is what ctx.scene.spawn takes |
+| `--path` | path | no | Target .prefab file in the project's Assets folder (Assets/Prefabs/Crate.prefab); a relative path is in the project folder. Default: Assets/Prefabs/<entity name>.prefab, with a number when that is taken. The result's 'path' is what ctx.scene.spawn takes |
 | `--id` | string | no | Prefab id, unique in the project (default: the file's name) |
 | `--overwrite` | bool | no | Replace an existing file (default false) |
 
@@ -516,14 +516,14 @@ Sets an instance's overridden properties back to the prefab's values
 
 ### `prefab.spawn` (edit)
 
-Spawns a prefab of the built-in catalog (ledge, rail, skater, ...) into a scene
+Places a prefab in a scene: one of the project's, as an instance linked to its .prefab file, or one of the built-in catalog (ledge, rail, skater, ...)
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--scene` | string | yes | Scene name |
-| `--prefab` | string | yes | SKATEBOARD\|SKATER\|LEDGE\|HUBBA\|MANUAL_PAD\|GRIND_BOX\|FUNBOX\|RAIL\|HANDRAIL\|KINKED_RAIL\|STAIRS_3\|STAIRS_5\|EURO_GAP\|KICKER\|BANK\|QUARTER_PIPE\|HALF_PIPE\|BOWL\|POINT_LIGHT\|SPOT_LIGHT\|CRATE\|BARREL\|BENCH\|TRIGGER_VOLUME\|SPAWN_POINT |
+| `--prefab` | string | yes | A project prefab's file (Assets/Prefabs/Crate.prefab) or its id (Crate), or a built-in one, in any case: SKATEBOARD\|SKATER\|LEDGE\|HUBBA\|MANUAL_PAD\|GRIND_BOX\|FUNBOX\|RAIL\|HANDRAIL\|KINKED_RAIL\|STAIRS_3\|STAIRS_5\|EURO_GAP\|KICKER\|BANK\|QUARTER_PIPE\|HALF_PIPE\|BOWL\|POINT_LIGHT\|SPOT_LIGHT\|CRATE\|BARREL\|BENCH\|TRIGGER_VOLUME\|SPAWN_POINT. A project prefab with exactly that id comes before the built-in one |
 | `--position` | json | no | World position, as a scene file stores a vector; omit for the prefab's default |
-| `--material` | string | no | CONCRETE\|WOOD_BROWN\|WOOD_LIGHT\|WOOD_TAN\|WOOD_DARK\|METAL |
+| `--material` | string | no | Built-in prefabs only: CONCRETE\|WOOD_BROWN\|WOOD_LIGHT\|WOOD_TAN\|WOOD_DARK\|METAL |
 
 ## quests
 

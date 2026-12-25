@@ -20,7 +20,7 @@ Other windows can be docked over the viewport as tabs: drag a window's tab onto 
 2. Hold the **middle mouse button** and drag to look around. Use **W**, **A**, **S** and **D** to fly, **Space** to go up, **Left Shift** to go down and the **mouse wheel** to zoom. Press **Home** to return to the starting view and **F** to focus the selected object.
 3. Choose the tool you need: **1** select, **2** move, **3** rotate, **4** scale, **M** measure. The toolbar shows the same tools.
 4. Use **Local/World** to choose the axes of the gizmo, and **Snap** to move in fixed steps. The green handles on a collider change its shape and place; where they lie under a handle of the tool, the tool takes the drag, so choose **Select** to edit a collider. A locked object has no handles.
-5. Right-click in the viewport to create an empty object, a cube, a sphere, a cylinder, a plane, a light or a camera, or to spawn a prefab. The menu also has **Duplicate**, **Delete**, **Focus Selected** and **Reset Camera**.
+5. Right-click in the viewport to create an empty object, a cube, a sphere, a cylinder, a plane, a light or a camera, or to add an obstacle. The menu also has **Duplicate**, **Create Prefab**, **Delete**, **Focus Selected** and **Reset Camera**.
 6. Drag files from the [Asset Browser](asset_browser.md) into the viewport to place models, prefabs and other assets.
 7. Press **F5** to play. While playing, the viewport shows the game as the player sees it. Press **F5** again to stop and get the editor view back.
 

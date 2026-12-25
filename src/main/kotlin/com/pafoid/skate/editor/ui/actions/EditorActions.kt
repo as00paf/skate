@@ -10,6 +10,7 @@ object EditorActions {
     const val VCS_FETCH = "vcs.fetch"
     const val CREATE_EMPTY = "create.empty"
     const val CREATE_CAMERA = "create.camera"
+    const val CREATE_PREFAB = "edit.create_prefab"
     const val CREATE_EMPTY_CHILD = "hierarchy.create_empty_child"
     const val GROUP_3D = "create.3d"
     const val CREATE_3D_TEXT = "$GROUP_3D.text"

@@ -20,7 +20,7 @@ En haut, vous voyez aussi le nom de la scène avec un petit bouton crayon pour l
 2. Tapez dans le champ de recherche pour ne garder que les objets dont le nom contient ce texte.
 3. Appuyez sur **+** ou **Inser** pour créer un objet vide. Renommez-le avec **F2**.
 4. Faites glisser un objet sur un autre pour en faire un enfant. Déposez-le sur le nom de la scène pour qu'il redevienne un objet de premier niveau.
-5. Faites un clic droit sur un objet pour **Dupliquer**, **Copier**, **Couper**, **Coller comme enfant**, **Supprimer**, **Renommer**, **Cadrer dans la vue**, **Verrouiller** et **Visible**. Un clic droit dans le vide crée un objet vide.
+5. Faites un clic droit sur un objet pour **Dupliquer**, **Créer un prefab** (enregistre l'objet comme [préfab](asset_browser.md) à placer de nouveau), **Copier**, **Couper**, **Coller comme enfant**, **Supprimer**, **Renommer**, **Cadrer dans la vue**, **Verrouiller** et **Visible**. Un clic droit dans le vide crée un objet vide.
 6. Utilisez **Haut** et **Bas** pour parcourir la liste, **Origine** et **Fin** pour aller au premier ou au dernier objet, **Suppr** pour supprimer la sélection et **Ctrl+D** pour la dupliquer.
 7. Les icônes en haut de la liste permettent aussi de déplier ou replier tout l'arbre.
 
