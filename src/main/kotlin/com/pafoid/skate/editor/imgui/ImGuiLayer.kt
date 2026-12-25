@@ -88,7 +88,7 @@ class ImGuiLayer(
 
     private val tempVec2 = ImVec2()
 
-    val fullScreen = ViewportFullScreen()
+    val fullScreen = ViewportFullScreen(ToolWindowStates::inFront) { maximize.focus(it) }
     var isViewportMaximized: Boolean
         get() = fullScreen.on
         set(value) {
@@ -180,6 +180,7 @@ class ImGuiLayer(
 
     override fun show(name: String) {
         windowManager.show(name)
+        fullScreen.onWindowShown(name)
         if (windowRegistry.getWindow(name)?.isDialog == false) maximize.model.onWindowShown(name)
     }
 
@@ -238,6 +239,7 @@ class ImGuiLayer(
     }
 
     fun update(dt: Float) {
+        fullScreen.beforeFrame()
         maximize.beforeFrame()
 
         startFrame()
@@ -261,6 +263,10 @@ class ImGuiLayer(
             val texId = renderer.frameBuffer.getTextureId()
             image(texId.toLong(), tempVec2.x, tempVec2.y, 0f, 1f, 1f, 0f)
             engine.inputProvider.mouseListener.setViewRect(fullscreenRect)
+            val mode = PlayModeIndicator.mode(engine)
+            if (mode == PlayMode.PAUSED) {
+                with(fullscreenRect) { PlayModeIndicator.drawFrame(mode, x, y, width, height, stringManager) }
+            }
 
             val margin = UiConstants.TOOLBAR_BUTTON_SPACING
             UiProbe.scope("window.game_viewport") {

@@ -396,9 +396,13 @@ These work the same in Kotlin Script, Lua and TypeScript (Lua calls functions wi
     camera is steered by the turned view.
   - `fov` is the vertical field of view in degrees (1 to 170), the scene's until a script sets it. A field of view the
     player picked in the options still counts: it widens or narrows by as much as `fov` does the scene's.
+  - `currentFov` (read-only) is the field of view the camera has now, with the widening of `speedFov` and the player's
+    choice. The camera moves after the scripts, so a script reads the last frame's.
   - `speedFov` widens the view by that many degrees when the target moves at `speedFovAt` m/s, on top of `fov`. The
-    engine eases it, so set it once. `lookAhead` (seconds) turns the view into corners by at most `lookAheadMax` degrees,
-    and `maxTrail` is how far the camera may fall behind a fast target (m). 0 turns each of them off.
+    engine eases it, so set it once. The speed is the horizontal velocity of the target's physics body: a target that a
+    script moves by its position, or whose body is kinematic, widens nothing. For such a target, set `fov` yourself.
+  - `lookAhead` (seconds) turns the view into corners by at most `lookAheadMax` degrees
+    and goes by the body's turn rate in the same way, and `maxTrail` is how far the camera may fall behind a fast target (m). 0 turns each of them off.
   - `fov` and `yawOffset` last until Play stops. The others are the camera's own settings in Properties.
 - **Mount rider:** `getComponent<ScriptMountRider>()` / `getComponent("MountRider")` on the rider.
   - `mount()` gets on at the next gameplay update, snapped onto the mount whatever the distance (a carried mount is
@@ -1337,13 +1341,14 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
+| `currentFov` | `val currentFov: Float` | Vertical field of view (degrees) the camera has now: fov with speedFov's widening and the player's choice; read-only. |
 | `distance` | `var distance: Float` | Orbit distance from the target (m); negative, NaN or infinite values are ignored. |
 | `fov` | `var fov: Float` | Vertical field of view (degrees, 1 to 170) before speedFov; one the player picked in the options widens or narrows by as much. |
 | `lookAhead` | `var lookAhead: Float` | The view turns into a corner, to where the target heads in this many seconds; 0 = off. |
 | `lookAheadMax` | `var lookAheadMax: Float` | Most degrees the view turns for lookAhead, 0 to 45. |
 | `maxTrail` | `var maxTrail: Float` | Farthest the camera falls behind a fast target, beyond distance (m); 0 = no limit. |
 | `shake` | `fun shake(amount: Float): Boolean` | Adds 0..1 shake trauma (0.2 a bump, 0.5 a crash, 1 an explosion), capped at 1; false for a non-positive amount. |
-| `speedFov` | `var speedFov: Float` | Degrees the view widens by when the target moves at speedFovAt; 0 = off. |
+| `speedFov` | `var speedFov: Float` | Degrees the view widens by when the target's body moves at speedFovAt; 0 = off. A target moved by position widens nothing. |
 | `speedFovAt` | `var speedFovAt: Float` | Target speed (m/s) at which the whole speedFov is reached. |
 | `target` | `var target: ScriptEntity?` | Entity it follows (by name; give it a unique one), or null; setting it eases over to the new target. |
 | `trauma` | `val trauma: Float` | Shake left to play, 0 to 1; decays over time. |

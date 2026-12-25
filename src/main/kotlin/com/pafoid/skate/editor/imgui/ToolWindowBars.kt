@@ -98,6 +98,9 @@ object ToolWindowStates {
         return if (r.visible && r.focused) ToolWindowState.FOCUSED else ToolWindowState.OPEN
     }
 
+    fun inFront(): List<String> =
+        current.filterValues { it.visible }.entries.sortedBy { it.value.focused }.map { it.key }
+
     fun inFront(window: String): Boolean = current[window]?.visible == true
 
     fun reset() {

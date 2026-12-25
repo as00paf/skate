@@ -38,9 +38,9 @@ class MjpegAviEncoder(private val jpeg: JpegEncoder, private val quality: Int = 
         session = Session(spec, avi, wav)
     }
 
-    override fun writeFrame(rgba: ByteBuffer) {
+    override fun writeFrame(frame: ByteBuffer) {
         val s = checkNotNull(session) { "The encoder is not open" }
-        s.avi.writeVideo(jpeg.encode(rgba, s.spec.width, s.spec.height, quality))
+        s.avi.writeVideo(jpeg.encode(frame, s.spec.width, s.spec.height, quality))
         val samples = s.grid?.samplesFor(s.frames) ?: 0
         s.frames++
         s.wav?.let { wav -> writeAudio(s.avi, wav, samples) }

@@ -21,9 +21,9 @@ class EncodeQueueTest {
             threads += Thread.currentThread()
         }
         override fun open(spec: VideoSpec) = note("open")
-        override fun writeFrame(rgba: ByteBuffer) {
+        override fun writeFrame(frame: ByteBuffer) {
             note("frame")
-            frames += List(rgba.remaining()) { rgba.get(it).toInt() and 0xFF }
+            frames += List(frame.remaining()) { frame.get(it).toInt() and 0xFF }
         }
         override fun finish() = note("finish")
         override fun cancel() = note("cancel")
@@ -49,10 +49,21 @@ class EncodeQueueTest {
     }
 
     @Test
+    fun Nv12Frames_ReachTheEncoderAsTheGpuWroteThem() {
+        val encoder = object : Recorder() {
+            override val frameFormat = VideoFrameFormat.NV12
+        }
+        val queue = EncodeQueue(encoder, spec)
+        queue.write { out -> repeat(6) { out.put(it, (10 + it).toByte()) } }
+        queue.finish()
+        assertEquals(listOf(List(6) { 10 + it }), encoder.frames)
+    }
+
+    @Test
     fun WithoutWaiting_ASlowEncoderNeverHoldsTheCaller() {
         val gate = Semaphore(0)
         val slow = object : Recorder() {
-            override fun writeFrame(rgba: ByteBuffer) = gate.acquire().also { super.writeFrame(rgba) }
+            override fun writeFrame(frame: ByteBuffer) = gate.acquire().also { super.writeFrame(frame) }
             override fun finish() = gate.acquire().also { super.finish() }
         }
         val queue = EncodeQueue(slow, spec)
@@ -83,7 +94,7 @@ class EncodeQueueTest {
     @Test
     fun EncoderFailure_IsRethrownToTheCaller() {
         val broken = object : Recorder() {
-            override fun writeFrame(rgba: ByteBuffer) = throw IOException("disk full")
+            override fun writeFrame(frame: ByteBuffer) = throw IOException("disk full")
         }
         val queue = EncodeQueue(broken, spec)
         val error = assertThrows<IOException> {

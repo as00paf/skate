@@ -63,7 +63,7 @@
 | `entity.createUi` | edit | skate-scenes, skate-game-ui | Creates a UI element (and a canvas when the scene has none) |
 | `entity.delete` | edit | skate-scenes | Deletes an object and its children |
 | `entity.duplicate` | edit | skate-scenes | Duplicates an object next to the original |
-| `entity.get` | query | skate-scenes | One entity with all its components, as saved in the scene file, and the bone names of its model's rig ('bones') |
+| `entity.get` | query | skate-scenes | One entity, or the scene itself, with all its components, as saved in the scene file, and the bone names of its model's rig ('bones') |
 | `entity.rename` | edit | skate-scenes | Renames an object |
 | `entity.reparent` | edit | skate-scenes | Moves an object under another one, or to the scene root |
 | `entity.setEnabled` | edit | skate-scenes | Enables or disables an object (and so its children) |
@@ -72,7 +72,7 @@
 | `entity.setUiRect` | edit | skate-scenes, skate-game-ui | Sets a UI element's rect: position, size, pivot and anchors |
 | `entity.setVisible` | edit | skate-scenes | Shows or hides an object in the editor views |
 | `entity.transform` | edit | skate-scenes | Sets an object's local position, rotation (Euler degrees) and scale |
-| `environment.applyPreset` | edit | skate-scenes | Sets a scene's sky colour and fog from a weather preset |
+| `environment.applyPreset` | edit | skate-scenes | Sets a scene's sky colour, fog and clouds (if it has a cloud layer) from a weather preset |
 | `environment.set` | edit | skate-scenes | Sets one scene lighting value: time of day, sun, shadows or ambient light |
 | `file.create` | file | skate-project | Creates a file (with optional text) or a folder in the project |
 | `file.delete` | file | skate-project | Deletes a file or folder from the project (undo restores it) |

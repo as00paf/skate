@@ -9,7 +9,6 @@ import com.pafoid.skate.engine.ecs.systems.CameraManager
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.clouds.CloudLayerComponent
 import com.pafoid.skate.engine.render.clouds.CloudMarchMaps
-import com.pafoid.skate.engine.render.clouds.CloudQuad
 import com.pafoid.skate.engine.render.clouds.CloudShadow
 import com.pafoid.skate.engine.render.clouds.CloudShadowGrid
 import com.pafoid.skate.engine.render.clouds.CloudTier
@@ -17,6 +16,7 @@ import com.pafoid.skate.engine.render.clouds.CloudTiers
 import com.pafoid.skate.engine.render.clouds.CloudUniforms
 import com.pafoid.skate.engine.render.clouds.towards
 import com.pafoid.skate.engine.render.graph.RenderResourceIds
+import com.pafoid.skate.engine.render.renderer.ScreenQuad
 import com.pafoid.skate.engine.render.rhi.Filter
 import com.pafoid.skate.engine.render.rhi.PixelFormat
 import com.pafoid.skate.engine.render.rhi.RenderTargetDesc
@@ -48,7 +48,7 @@ class CloudShadowPass(
     override val description: String = "Draws the shadow of the clouds around the camera"
 
     private var target: RhiRenderTarget? = null
-    private val quad = CloudQuad(device)
+    private val quad = ScreenQuad(device)
     private val pipelines = PipelineCache(PipelineStates.FULLSCREEN, device)
     private val uniforms = CloudUniforms(cameraManager)
     private val grid = CloudShadowGrid()
@@ -92,7 +92,7 @@ class CloudShadowPass(
         maps.bind(program, cmd)
         cmd.setPipeline(pipeline)
         cmd.setVertexInput(quad.get())
-        cmd.draw(CloudQuad.VERTICES)
+        cmd.draw(ScreenQuad.VERTICES)
         program.stop()
         cmd.endPass()
     }

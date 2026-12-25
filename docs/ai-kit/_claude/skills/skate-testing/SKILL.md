@@ -49,7 +49,7 @@ skate op scene.capture . --at 0,60,120 --width 1920 --height 1080 --view 0,20,20
 
 `--at` takes several shots in one run and writes `sheet.png`, a contact sheet of them: open that one image instead
 of each shot. The MCP tool `scene_capture` returns the image in its result. Errors logged during the run are listed
-under `errors` and fail the call, so a capture is a smoke test too.
+under `errors` and fail the call, so a capture is a smoke test too. What the scripts log is in `logs.list` of the same session.
 
 ## Watching motion: `scene.record`
 

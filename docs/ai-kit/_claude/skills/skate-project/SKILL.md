@@ -51,14 +51,16 @@ Read the current set, then send it back with the new actions:
 cat Assets/Data/input.actions.json
 skate op input.editProjectActions . --actions '{"version": 1, "actions": [
   {"id": "game.jump", "name": "Jump", "kind": "button",
-   "defaults": [{"type": "key", "key": 32}, {"type": "pad", "button": 0}]},
+   "defaults": [{"type": "key", "key": "space"}, {"type": "pad", "button": "a"}]},
   {"id": "game.move_x", "name": "Move sideways", "kind": "axis",
-   "defaults": [{"type": "key", "key": 68}, {"type": "key", "key": 65, "scale": -1}, {"type": "axis", "axis": 0}]}
+   "defaults": [{"type": "key", "key": "d"}, {"type": "key", "key": "a", "scale": -1}, {"type": "axis", "axis": "left_x"}]}
 ]}'
 ```
 
-Keys are GLFW key codes (Space 32, A 65, D 68, arrows 262 to 265), gamepad buttons and axes are GLFW gamepad
-indices (A/cross is button 0, the left stick's X is axis 0). A script reads them with
+The operation takes names and writes them to the file as numbers; editing the file by hand takes numbers only. Gamepad
+buttons: `a` 0, `b` 1, `x` 2, `y` 3, `lb` 4, `rb` 5, `back` 6, `start` 7, `ls` 8 and `rs` 9 (stick clicks), `dpad_up` 10,
+`dpad_right` 11, `dpad_down` 12, `dpad_left` 13, `guide` 14. Axes: `left_x` 0, `left_y` 1, `right_x` 2, `right_y` 3, `lt` 4,
+`rt` 5. Keys: `space`, `a`, `left_shift`, `up`, `f1` or a GLFW key code. A script reads the actions with
 `ctx.input.wasActionPressed("game.jump")` and `ctx.input.action("game.move_x")` (a value from -1 to 1).
 
 Then the text, in every language file:

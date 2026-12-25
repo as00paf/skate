@@ -109,12 +109,22 @@ interface ScriptFollowCamera {
     var fov: Float
 
     /**
+     * Vertical field of view in degrees the camera has now: [fov] with the [speedFov] reached so far and the player's
+     * own setting. The camera moves after the scripts, so it is the last frame's. NaN for a camera object without a
+     * camera.
+     */
+    val currentFov: Float
+
+    /**
      * Degrees the camera is turned round its target, + to the right: 0 is its usual place, 180 looks back at the
      * target from the front. It turns at once; change it a little per frame to swing the camera round.
      */
     var yawOffset: Float
 
-    /** Degrees [fov] widens by when the target moves at [speedFovAt]; 0 turns it off. */
+    /**
+     * Degrees [fov] widens by when the target moves at [speedFovAt]; 0 turns it off. The speed is the horizontal
+     * velocity of the target's physics body: a target moved by its position, or without a dynamic body, widens nothing.
+     */
     var speedFov: Float
 
     /** Target speed (m/s) at which the whole [speedFov] is reached. */

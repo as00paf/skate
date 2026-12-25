@@ -195,6 +195,7 @@ object ReplayOps {
                 ui = args.ui,
                 sound = args.sound,
                 language = CaptureOps.gameLanguage(session, null),
+                logTo = session.engine.logger,
             )
             request.video.file.parentFile.mkdirs()
             val progress = SteppedReplayProgress { session.engine.logger.logEngine(it) }

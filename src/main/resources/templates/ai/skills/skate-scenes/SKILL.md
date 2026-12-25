@@ -17,7 +17,8 @@ by editing `.scene` files: operations keep ids, references and defaults right, a
 - **Scene**: by name, without folder or extension: `--scene MainScene`. `scene.list` lists them.
 - **Entity**: by path from the scene root, `Parent/Child`: `--entity Level/Ramp`. `scene.entities` lists every
   path with its component types. Names must be unique among siblings or the path is ambiguous.
-  `entity.get` takes the path as `--path`; the edit operations take it as `--entity`.
+  `entity.get` takes the path as `--path`; the edit operations take it as `--entity`. Leave it out for the scene root's
+  own components (environment, clouds).
 - **Component**: by type as in the Add Component menu (`BoxCollider3D`, `RigidBody3D`, `PointLightComponent`);
   every type and field is in `references/components.md`.
 - **Values**: positions, rotations and scales on `entity.*` options are `x,y,z` strings. Field values in
@@ -91,7 +92,7 @@ under `Assets/` (`--path Assets/Prefabs/Snowball.prefab`). The result's `path` i
 - Lights: `entity.createLight` with `DIRECTIONAL`, `POINT` or `SPOT`, then `entity.transform`, then
   `component.set` on the light component (`PointLightComponent`...) for `color`, `intensity` and fall-off.
 - Sun, ambient light and time of day are scene values: `environment.set --property timeOfDay --value 17.5` (hours, 0 to 24).
-- Weather (sky colour and fog) comes from a preset: `environment.applyPreset --preset FOGGY` (CLEAR_DAY, CLOUDY, FOGGY, SUNSET, NO_FOG). The clouds are the scene root's `CloudLayerComponent`; a script eases them to the same presets with `ctx.scene.clouds` (`skate-scripting`).
+- Weather (sky colour, fog and, if the scene has a cloud layer, its clouds) comes from a preset: `environment.applyPreset --preset FOGGY` (CLEAR_DAY, CLOUDY, FOGGY, SUNSET, NO_FOG; the last keeps the clouds). The clouds are the scene root's `CloudLayerComponent` (`component.add`, `component.set`, no `--entity`); a script eases them to the same presets with `ctx.scene.clouds` (`skate-scripting`).
 - Post-processing: `postprocess.setDefaults` for the project, `postprocess.setScene` for one scene.
 
 ## Characters with skills

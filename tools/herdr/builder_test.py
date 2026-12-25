@@ -1638,10 +1638,6 @@ class BuilderTest(unittest.TestCase):
                 self.assertEqual(0, r.returncode, r.stdout)
                 self.assertEqual("CRASH" in text, "lint --fix did not run; the job still lints" in r.stdout, r.stdout)
                 self.assertEqual(n, len(self.calls("tooling")))
-            (wt / "src/main/kotlin/a/Main.kt").write_text("package a // BAD for the job\n")
-            r = self.cli(*ask, "--no-fix", cwd=wt)  # land.sh: only the job lints
-            self.assertIn("submitted", r.stdout)
-            self.assertNotIn("Line too long", r.stdout)
         (wt / "src/main/kotlin/a/Main.kt").write_text("package a // BAD again\n")
         with unittest.mock.patch.object(lint_local, "java_cmd", return_value=None), contextlib.chdir(wt), \
                 unittest.mock.patch.object(builder, "queue_request", side_effect=lambda *a, before: before()) as queue:
@@ -1649,6 +1645,15 @@ class BuilderTest(unittest.TestCase):
             self.assertEqual(0, builder.run_check(self.spool, builder.build_request("check", wt), 1, out.append))
         self.assertEqual(1, queue.call_count)
         self.assertIn("check: lint --fix did not run; the job still lints", out)
+
+    def test_the_landing_job_is_one_request_every_builder_takes(self):
+        wt = self.check_repo()
+        req = builder.landing_request(wt, ["a.FooTest"])
+        self.assertLessEqual(set(req), builder.LEGACY_REQUEST_FIELDS | {"task_tests"})
+        self.assertIn(":compileTestKotlin", req["tasks"])
+        self.assertIn("a.FooTest", req["task_tests"][":test"])
+        self.assertIn(builder.GUARDS_PATTERN, [t for tests in req["task_tests"].values() for t in tests])
+        self.assertTrue(req["rerun"])  # the guards read files that no test task declares
 
     def test_check_takes_only_tests_and_rerun_and_an_older_builder_refuses_it(self):
         wt = self.check_repo()

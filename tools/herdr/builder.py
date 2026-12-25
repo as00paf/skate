@@ -801,6 +801,19 @@ def check_lint_modules(worktree: Path, changed: list[str]) -> list[str]:
             (m in touched or f"{folder}/detekt-baseline.xml".lstrip("/") in changed or (whole and m != "android"))]
 
 
+def landing_request(worktree: Path, tests: list[str]) -> dict:
+    """land.sh's one job (TLG-187) for the commit in [worktree]: every main and test class compiles, the given tests and
+    every guard run. A plain request, not a planned check, so a builder that runs older code than landing's client takes
+    it too. Gradle works on several projects at once: 167 s instead of 308 s, measured on an engine-runtime change."""
+    classes = check_classes(check_listing(worktree, "HEAD"))
+    tests = [*tests, GUARDS_PATTERN]
+    routes = route_tests(worktree, tests, listed=lambda p: classes(worktree, p))
+    req = build_request("compile", worktree)
+    return {**req, "tasks": [*req["tasks"], *(f"{p}:test" for p in routes)], "tests": tests, "rerun": True,
+            "task_tests": {f"{p}:test": patterns for p, patterns in routes.items()},
+            "env": {"GRADLE_OPTS": "-Dorg.gradle.parallel=true"}}
+
+
 def check_store(root: Path, worktree: str) -> Path:
     return root / "checks" / f"{Path(worktree).name}-{hashlib.sha1(str(worktree).encode()).hexdigest()[:8]}.json"
 
@@ -1090,10 +1103,9 @@ def format_check(res: dict) -> str:
     return "\n".join(lines)
 
 
-def run_check(root: Path, req: dict, wait_max: float, out=print, fix_first: bool = True) -> int:
+def run_check(root: Path, req: dict, wait_max: float, out=print) -> int:
     """`build.sh check`: returns at once when every part passed on this tree, else lint --fix here, then the job,
-    which is not queued while that lint has findings left (TLG-172). Without [fix_first] (check --no-fix, land.sh) no
-    file changes here and the job alone lints."""
+    which is not queued while that lint has findings left (TLG-172)."""
     worktree = Path(req["worktree"])
     try:
         snap = check_snapshot(worktree)
@@ -1127,7 +1139,7 @@ def run_check(root: Path, req: dict, wait_max: float, out=print, fix_first: bool
         if code != EXIT_OK:
             out("check: lint --fix did not run; the job still lints")
         return EXIT_OK
-    return queue_request(root, req, wait_max, out, before=fix if fix_first else None)
+    return queue_request(root, req, wait_max, out, before=fix)
 
 
 # ------------------------------------------------------------------------- per-round GPU selection (TLG-128, TLG-175)
@@ -4369,13 +4381,15 @@ USAGE = """usage: tools/herdr/build.sh <verb> [options]
       in root); --changed first lists the paths changed since the merge
       base with master (commits, working tree, untracked) and skips the run, exit 0, when all of them are Markdown
       under docs/ or .issues/ files; any other change runs every guard
-  check   [--tests PATTERN]... [--rerun] [--no-fix]                                 (TLG-164) the one check before the commit and
+  check   [--tests PATTERN]... [--rerun]                                            (TLG-164) the one check before the commit and
       DONE: lint --fix here first; findings left end the check there (exit 1, nothing queued). Then one job with the given tests (each pattern sent to the modules whose test
       sources match it, tools:cli, tools:mcp and services:online too), detekt for every module whose Kotlin changed
       since the merge base with master, and the guards when guards --changed would run them. One failure hides
       nothing: failed tests, guard failures and lint findings are listed apart. Run it again after the fix: a part that
       passed runs again only when a file it reads changed since; when none did, it returns at once without a job.
-      --rerun runs every part whatever passed before; --no-fix (land.sh) leaves out the lint --fix here
+      --rerun runs every part whatever passed before
+  land    [--tests PATTERN]...                                           (TLG-187) land.sh's one job for the commit in
+      its worktree: compile, the given tests and every guard, on several projects at once; no lint
   full                                                                   test testGpu, runs alone
   android compile|test|assemble|template|device|clean [--tests P]... [--scenario F]  the :android module (AND-1):
       compile, test (JVM, --tests), clean; assemble = debug APK, one at a time;
@@ -4430,7 +4444,7 @@ def client(argv: list[str], out=print) -> int:
     wait_max = 540.0
     module, tests, rerun, failed_only, positional = "", [], False, False, []
     rhi, ci, profile, serial, baseline = "", False, False, "", False
-    affected, list_only, changed, no_fix, comparison = "", False, False, False, False
+    affected, list_only, changed, comparison = "", False, False, False
     lint_local, lint_fix, lint_all, lint_base = False, False, False, ""
     run: dict = {}
     scenario: dict = {}
@@ -4503,8 +4517,6 @@ def client(argv: list[str], out=print) -> int:
             lint_fix = True
         elif a == "--comparison":
             comparison = True
-        elif a == "--no-fix":
-            no_fix = True
         elif a == "--all":
             lint_all = True
         elif a.startswith("-"):
@@ -4583,9 +4595,6 @@ def client(argv: list[str], out=print) -> int:
     if list_only and not affected:
         out("refused: --list prints an --affected selection: build.sh gpu --affected <base> --list")
         return EXIT_USAGE
-    if no_fix and verb != "check":
-        out("refused: --no-fix applies to check only")
-        return EXIT_USAGE
     if changed and verb != "guards":
         out("refused: --changed applies to guards only")
         return EXIT_USAGE
@@ -4625,6 +4634,8 @@ def client(argv: list[str], out=print) -> int:
         if not run_guards:
             return EXIT_OK
     try:
+        if verb == "land":
+            return queue_request(root, landing_request(Path(top.stdout.strip()), tests), wait_max, out)
         req = build_request(verb, Path(top.stdout.strip()), module, tests, rerun, rhi, ci, profile, android, serial,
                             run, baseline, scenario, device_scenario)
         more = [build_request(verb, Path(top.stdout.strip()), module, vulkan, rerun, "vulkan", ci, profile)] if vulkan else []
@@ -4639,7 +4650,7 @@ def client(argv: list[str], out=print) -> int:
     for note in policy_notes(verb, req):
         out(note)
     if verb == "check":
-        return run_check(root, req, wait_max, out, fix_first=not no_fix)
+        return run_check(root, req, wait_max, out)
     return queue_request(root, req, wait_max, out, more=more)
 
 
