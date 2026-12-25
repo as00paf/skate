@@ -31,29 +31,33 @@ class EcsRefsTest {
     }
 
     @Test
-    fun Rebuild_GivesEachChildTheSameGuid_AndInstancesDifferentOnes() {
+    fun Rebuild_KeepsEachChildAndItsGuid_AndInstancesHaveDifferentOnes() {
         val (_, instance) = placed()
         val other = service.instantiate(asset)
         val lid = instance.lid()
+        val guid = lid.guid
 
         service.update(instance, asset)
 
-        assertNotSame(lid, instance.lid())
-        assertEquals(lid.guid, instance.lid().guid)
+        assertSame(lid, instance.lid())
+        assertEquals(guid, lid.guid)
+        assertFalse(lid.isDead)
         assertNotEquals(lid.guid, other.lid().guid)
         assertFalse(asset.template.toString().contains(lid.guid), "not the template's own guid")
     }
 
     @Test
-    fun GameObjectRef_FollowsTheRebuiltChild() {
+    fun GameObjectRef_FollowsAnotherObjectWithTheSameGuid() {
         val (_, instance) = placed()
-        val ref = GameObjectRef(instance.lid())
-        assertSame(instance.lid(), ref.get())
+        val lid = instance.lid()
+        val ref = GameObjectRef(lid)
+        assertSame(lid, ref.get())
+        val other = GameObject("Lid").also { it.guid = lid.guid }
 
-        service.update(instance, asset)
+        instance.removeChild(lid)
+        instance.addChild(other)
 
-        assertSame(instance.lid(), ref.get())
-        assertSame(instance, GameObjectRef(instance).get())
+        assertSame(other, ref.get())
     }
 
     @Test

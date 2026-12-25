@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.ecs.prefab
 
 import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.meta.AssetMeta
@@ -12,6 +13,8 @@ import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneManager
+import com.pafoid.skate.engine.ecs.components.AudioComponent
+import com.pafoid.skate.engine.ecs.components.NavigationComponent
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.requireComponent
@@ -25,6 +28,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 private const val MODEL = "Assets/Models/lamp.obj"
 private const val PREFAB = "Assets/Prefabs/Lamp.prefab"
@@ -130,5 +134,64 @@ class PrefabProjectFolderTest {
         assertEquals(overridden, reopened.marker().overrides.keys)
         assertEquals(Vector3f(9f, 0f, 0f), reopened.lamp().requireComponent<Transform>().translation)
         assertEquals(Vector3f(2f), reopened.lamp().requireComponent<Transform>().scale)
+    }
+
+    private fun assetFile(path: String) = File(project, path).apply {
+        parentFile.mkdirs()
+        writeText("{}")
+    }
+
+    /** Each asset the instance names itself, by where it names it. */
+    private fun GameObject.ownAssets(session: Session): Map<String, String?> {
+        val paths = session.serializer.assetPaths
+        val bulb = children.single { it.name == "Bulb" }
+        val shade = children.single { it.name == "Shade" }
+        return mapOf(
+            "field" to requireComponent<RenderComponent>().materialPath,
+            "list in a child" to bulb.requireComponent<AudioComponent>().clips.single(),
+            "GUID field" to requireComponent<NavigationComponent>().navData,
+            "added component" to requireComponent<AudioComponent>().soundFilePath,
+            "added child" to shade.requireComponent<RenderComponent>().materialPath,
+        ).mapValues { (_, path) -> path?.let(paths::pathOf)?.let(paths::relativize) }
+    }
+
+    @Test
+    fun AssetsOfAnInstanceRenamed_WhileItsSceneIsClosedAndThePrefabChanges_AreStillUsed() {
+        val before = Session(project)
+        val store = PrefabStore(before.serializer)
+        val glass = assetFile("Assets/Materials/glass.skmat")
+        val hum = assetFile("Assets/Sounds/hum.wav")
+        val nav = assetFile("Assets/Data/lamp.nav")
+        val prefab = GameObject("Lamp").addComponent(Transform()).addComponent(RenderComponent())
+            .addComponent(NavigationComponent())
+        prefab.addChild(GameObject("Bulb").addComponent(Transform()).addComponent(AudioComponent()))
+        store.save(before.service.createAsset(PREFAB_ID, prefab), File(project, PREFAB))
+        val instance = before.service.instantiate(store.load(File(project, PREFAB)))
+        instance.requireComponent<RenderComponent>().materialPath = glass.path
+        instance.requireComponent<NavigationComponent>().navData = nav.path
+        instance.children.single().requireComponent<AudioComponent>().clips = listOf(hum.path)
+        instance.addComponent(AudioComponent(soundFilePath = hum.path))
+        instance.addChild(GameObject("Shade").addComponent(RenderComponent(materialPath = glass.path)))
+        before.saved(Scene("Main").also { it.addChild(instance) })
+
+        val registry = AssetRegistry(project).also { it.scan() }
+        assertTrue(registry.move(glass, File(project, "Assets/Materials/Lamps/crystal.skmat")))
+        assertTrue(registry.move(hum, File(project, "Assets/Sounds/buzz.wav")))
+        assertTrue(registry.move(nav, File(project, "Assets/Data/light.nav")))
+        prefab.requireComponent<Transform>().scale.set(2f)
+        store.save(Session(project).service.createAsset(PREFAB_ID, prefab), File(project, PREFAB))
+
+        val session = Session(project)
+        val lamp = session.open().lamp()
+
+        assertEquals(Vector3f(2f), lamp.requireComponent<Transform>().scale)
+        val expected = mapOf(
+            "field" to "Assets/Materials/Lamps/crystal.skmat",
+            "list in a child" to "Assets/Sounds/buzz.wav",
+            "GUID field" to "Assets/Data/light.nav",
+            "added component" to "Assets/Sounds/buzz.wav",
+            "added child" to "Assets/Materials/Lamps/crystal.skmat",
+        )
+        assertEquals(expected, lamp.ownAssets(session))
     }
 }

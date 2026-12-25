@@ -33,6 +33,7 @@ import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.material.TextureComposite
 import org.joml.Vector3f
 import org.joml.Vector4f
+import java.lang.ref.WeakReference
 import java.util.IdentityHashMap
 import java.util.WeakHashMap
 import java.util.logging.Logger
@@ -74,6 +75,10 @@ class AppearanceSystem(
         val hidden = HashSet<String>()
         val bodyKey = HashMap<String, BodyLook>()
         val composites = HashMap<String, TextureComposite>()
+
+        /** A prefab rebuild gives the object a new one, without the look. */
+        var renderer = WeakReference<RenderComponent>(null)
+
         /** Apply the body look again even when unchanged (after a scene init). */
         var stale = false
     }
@@ -247,6 +252,11 @@ class AppearanceSystem(
         val rc = go.getComponent<RenderComponent>() ?: return
         val appearance = go.getComponent<AppearanceComponent>()
         val w = if (appearance != null) wearer(go) else wearers[go] ?: return
+        if (w.renderer.get() !== rc) {
+            w.renderer = WeakReference(rc)
+            w.stale = true
+            refreshHidden(go)
+        }
         val wanted = appearance?.let(::looksOf).orEmpty()
         if (!w.stale && wanted == w.bodyKey && rc.model === modelOf[go]) return
         w.stale = false

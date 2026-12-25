@@ -248,6 +248,9 @@ class PhysicsSystem(
         val currRot = Quaternionf()
         var transform: Transform? = null
         var stamp = 0L
+
+        /** Outlives its RigidBody3D, so the body of a removed or replaced component can still be released. */
+        var body: IRigidBodyHandle? = null
         private var initialized = false
 
         private val synced = WorldPose()
@@ -336,9 +339,18 @@ class PhysicsSystem(
         dropped.forEach {
             it.go.getComponent<RigidBody3D>()?.rawBody?.let(freezer::release)
             world.remove(it.go)
+            releaseReplacedBody(it, null)
             states.remove(it.go)
         }
         stateList.removeAll(dropped.toSet())
+    }
+
+    /** [current] is the body the object has now; one it had through another component leaves the world. */
+    private fun releaseReplacedBody(state: BodyState, current: IRigidBodyHandle?) {
+        val old = state.body?.takeIf { it !== current } ?: return
+        freezer.release(old)
+        world.removeRigidBody(old)
+        state.body = null
     }
 
     /** Teleports what was moved since [recordTransforms], and wakes the bodies that may have rested on it. */
@@ -478,6 +490,7 @@ class PhysicsSystem(
             state.stamp = stamp
             val transform = go.getComponent<Transform>()?.also { state.transform = it } ?: return@forEach
             val body = go.getComponent<RigidBody3D>() ?: return@forEach
+            releaseReplacedBody(state, body.rawBody)
             when {
                 body.rawBody == null -> world.add(go)
                 !state.scaleMatches() || !centerOfMassMatches(body) -> {
@@ -487,6 +500,7 @@ class PhysicsSystem(
                 !state.poseMatches() -> world.teleport(go)
                 else -> return@forEach
             }
+            state.body = body.rawBody
             state.markSynced()
             body.rawBody?.let { state.restartAt(it) }
         }
@@ -584,10 +598,12 @@ class PhysicsSystem(
         val transform = go.getComponent<Transform>() ?: return world.add(go)
         val body = go.getComponent<RigidBody3D>() ?: return
         val state = trackedState(go)
+        releaseReplacedBody(state, body.rawBody)
         body.rawBody?.let(freezer::release)
         if (body.rawBody != null && (!state.scaleMatches() || !centerOfMassMatches(body))) world.remove(go)
         world.teleport(go)
         state.transform = transform
+        state.body = body.rawBody
         state.markSynced()
         body.rawBody?.let { state.restartAt(it) }
     }
