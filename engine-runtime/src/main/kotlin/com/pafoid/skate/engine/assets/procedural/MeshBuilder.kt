@@ -98,9 +98,9 @@ class MeshBuilder {
         if (n.lengthSquared() < EPSILON) return
         n.normalize()
         val corners = listOf(a, b, c, d)
-        val cornerNormals = vertexNormals ?: List(4) { n }
-        val cornerUvs = quadUvs ?: corners.map { planarUv(it, n) }
         val flipped = n.dot(outward) < 0f
+        val cornerNormals = vertexNormals ?: List(4) { if (flipped) Vector3f(n).negate() else n }
+        val cornerUvs = quadUvs ?: corners.map { planarUv(it, n) }
         val order = if (flipped) listOf(0, 3, 2, 1) else listOf(0, 1, 2, 3)
         val base = order.map { vertex(corners[it], cornerNormals[it], cornerUvs[it]) }
         val abc = if (flipped) listOf(base[0], base[2], base[3]) else listOf(base[0], base[1], base[2])
