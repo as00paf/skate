@@ -1,6 +1,6 @@
 id: ECS-92
 title: Moving a project folder rebuilds every prefab instance and changes the scene files
-status: doing
+status: done
 priority: P2
 assignee: skate-ecs
 deps: 
