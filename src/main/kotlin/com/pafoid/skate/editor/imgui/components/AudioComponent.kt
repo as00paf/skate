@@ -11,6 +11,7 @@ import com.pafoid.skate.editor.operations.AudioOps
 import com.pafoid.skate.editor.operations.ComponentEdit
 import com.pafoid.skate.editor.operations.Ref
 import com.pafoid.skate.editor.ui.actions.EditorViews
+import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.audio.AttenuationModel
 import com.pafoid.skate.engine.audio.BusId
 import com.pafoid.skate.engine.audio.StreamMode
@@ -57,7 +58,10 @@ fun AudioComponent.imgui(engine: Engine) {
     var publishNow: AudioComponentSettings? = null
 
     fun after() { if (ImGui.isItemDeactivatedAfterEdit()) commit = true }
-    fun edit(next: AudioComponentSettings) { draft = next; changed = true }
+    fun preview(next: AudioComponentSettings) {
+        draft = next
+        changed = true
+    }
 
     fun <E : Enum<E>> enumField(key: String, entries: List<E>, value: E, apply: (E) -> AudioComponentSettings) {
         val names = EnumLabels.all(strings, entries)
@@ -78,25 +82,31 @@ fun AudioComponent.imgui(engine: Engine) {
     fun floatField(key: String, value: Float, speed: Float, min: Float, max: Float, apply: (Float) -> AudioComponentSettings) {
         val a = floatArrayOf(value)
         MImGui.row(s(key), key) {
-            if (NumberFields.dragFloat("##value", a, speed, min, max)) edit(apply(a[0]))
+            if (NumberFields.dragFloat("##value", a, speed, min, max)) preview(apply(a[0]))
             after()
             tip(key)
         }
     }
 
+    fun pickSound(sound: String) {
+        val bus = readSoundImportSettings(File(engine.assetsManager.paths.absolute(sound))).defaultBus
+        publishNow = draft.copy(soundFilePath = sound, bus = bus ?: draft.bus)
+    }
+
     val path = textBuffer(draft.soundFilePath)
     MImGui.row(s("soundFilePath"), "soundFilePath") {
-        if (ImGui.inputText("##value", path)) edit(draft.copy(soundFilePath = path.get()))
+        if (ImGui.inputText("##value", path)) preview(draft.copy(soundFilePath = path.get()))
         after()
         tip("soundFilePath")
         if (ImGui.beginDragDropTarget()) {
-            ImGui.acceptDragDropPayload<String>(SOUND_PAYLOAD)?.let {
-                val bus = readSoundImportSettings(File(engine.assetsManager.paths.absolute(it))).defaultBus
-                publishNow = draft.copy(soundFilePath = it, bus = bus ?: draft.bus)
-            }
+            ImGui.acceptDragDropPayload<String>(SOUND_PAYLOAD)?.let(::pickSound)
             ImGui.endDragDropTarget()
         }
     }
+    AssetRefPicker.combo(engine, "soundFilePath", draft.soundFilePath, AssetFolder.SOUNDS) { sound ->
+        if (sound == null) publishNow = draft.copy(soundFilePath = "") else pickSound(sound)
+    }
+    AssetRefPicker.flag(engine, draft.soundFilePath, AssetFolder.SOUNDS)
 
     if (MImGui.treeHeader("${s("clips")} (${draft.clips.size})", "clips")) {
         draft.clips.forEachIndexed { i, clip ->
@@ -104,6 +114,14 @@ fun AudioComponent.imgui(engine: Engine) {
             ImGui.sameLine()
             MImGui.wrappedText(File(clip).name)
             Tooltips.always(clip)
+            if (AssetRefPicker.problem(strings, engine.assetsManager.paths, clip, AssetFolder.SOUNDS) != null) {
+                AssetRefPicker.combo(engine, "clip.$i", clip, AssetFolder.SOUNDS) { picked ->
+                    val clips = draft.clips.toMutableList()
+                    if (picked == null) clips.removeAt(i) else clips[i] = picked
+                    publishNow = draft.copy(clips = clips)
+                }
+                AssetRefPicker.flag(engine, clip, AssetFolder.SOUNDS)
+            }
         }
         strings.tipped(MImGui.fitButton("${s("clips.drop")}##clips_drop"), "component.AudioComponent.clips.drop")
         if (ImGui.beginDragDropTarget()) {
@@ -118,7 +136,7 @@ fun AudioComponent.imgui(engine: Engine) {
     enumField("bus", BusId.entries, draft.bus) { draft.copy(bus = it) }
     val volume = floatArrayOf(draft.volume)
     MImGui.row(s("volume"), "volume") {
-        if (NumberFields.sliderFloat("##value", volume, 0f, 1f)) edit(draft.copy(volume = volume[0]))
+        if (NumberFields.sliderFloat("##value", volume, 0f, 1f)) preview(draft.copy(volume = volume[0]))
         after()
     }
     boolField("loops", draft.loops) { draft.copy(loops = it) }
@@ -127,7 +145,7 @@ fun AudioComponent.imgui(engine: Engine) {
     val priority = intArrayOf(draft.priority)
     MImGui.row(s("priority"), "priority") {
         if (NumberFields.dragInt("##value", priority, 0.5f, 0, AudioComponentSettings.MAX_PRIORITY)) {
-            edit(draft.copy(priority = priority[0]))
+            preview(draft.copy(priority = priority[0]))
         }
         after()
         tip("priority")

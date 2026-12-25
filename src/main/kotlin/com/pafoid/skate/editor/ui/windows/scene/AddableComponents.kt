@@ -40,7 +40,7 @@ object AddableComponents {
     fun grouped(target: GameObject, filter: String, name: (String) -> String): List<Pair<String, List<Pair<AddableComponent, String>>>> =
         menu(target, filter, name).groupBy { it.first.category }.map { (category, rows) -> name(category.nameKey) to rows }
 
-    private fun fold(text: String): String =
+    internal fun fold(text: String): String =
         Normalizer.normalize(text, Normalizer.Form.NFD).replace(DIACRITICS, "").lowercase()
 
     private val DIACRITICS = Regex("\\p{Mn}+")
