@@ -1391,6 +1391,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **ECS-94** `P0` Children and components added to a prefab instance are lost when the prefab changes
   - Do: QA-51 A6-2, docs/audit/ux/qa-51/A6.md (agents/ux-reviewer 7f5dd78c3). Applying a change to a prefab rebuilds its other instances: a child, light or sound added to one of them disappears, and undo does not bring it back; a child deleted from an instance comes back. docs/design/ECS-23.md section 4 lists it as out of scope. Keep what the user added and removed on an instance through a rebuild, in the scene file too, or, if that needs a design decision, stop the loss first and say what is left.
   - Done when: additions and deletions on an instance survive an Apply from another instance, a prefab edit in its tab, and save and reopen; undo restores the scene exactly; by test
+- [x] **ECS-95** `P2` Reordering a prefab's own children inside an instance is lost when the prefab changes
+  - Do: found by skate-cli in EDT-339. The Hierarchy and entity.reorder can now change the order of an instance's children, but PrefabService.diff and PrefabMerge do not record it, so the order goes back at the next rebuild (prefab save, Apply, scene open after a change) without a message. Record the order of the prefab's own children as an override of the instance (also with children the instance added, and children the prefab adds, removes or reorders later), show it in the override list, and let Revert and Apply handle it.
+  - Done when: an instance keeps its own order after the prefab changes and after save and open; Revert gives the prefab's order back and Apply writes it to the prefab; undo and redo; by test
+  - Deps: EDT-339
 
 ## Physics — `PHY` (`skate-physics`)
 
@@ -4887,6 +4891,22 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: QA-51 A6-7, A6-8, A6-11 and A6-12, docs/audit/ux/qa-51/A6.md (agents/ux-reviewer 7f5dd78c3). ColliderGizmo is asked before the tools, so the centre handle changes the collider; RotationGizmo, ScaleGizmo and SceneViewport.focusSelected use the local position as the scene position; GizmoSystem ignores the lock; a drag begun beside a handle grabs it on the way.
   - Done when: with a collider present the centre handle moves or scales the object, and the collider stays editable; the rings, scale handles and Focus are right for a child; a locked object does not move; only a press on a handle starts a drag; by test and seen in a window
   - Deps: EDT-333
+- [x] **EDT-337** `P1` Duplicate, Create Camera and Create Empty make incomplete objects or nothing
+  - Do: QA-51 A6-4, A6-5 and A6-6, docs/audit/ux/qa-51/A6.md (agents/ux-reviewer 7f5dd78c3). Duplicate copies only the transform and the mesh (use what Copy and Paste or Array use); Create Camera adds the camera to the scene itself, which is refused; Create Empty gives no Transform.
+  - Done when: a duplicate has every child, component and tag; Create Camera makes a movable object with a camera; Create Empty makes a movable object; undo and redo; by test
+- [x] **EDT-339** `P1` Hierarchy: dropping an object on a parent moves it, and rows cannot be reordered
+  - Do: QA-51 A6-9 and A6-13, docs/audit/ux/qa-51/A6.md (agents/ux-reviewer 7f5dd78c3). Keep the place in the scene when the parent changes, also for entity.reparent, with an option to keep the local values. Drop between two rows to reorder, with a line that shows the place; add the operation too (rule 15).
+  - Done when: a reparented object stays where it is, also below rotated and scaled parents; rows can be reordered and the order is saved; undo and redo; by test, the reorder seen in a window
+- [x] **EDT-340** `P1` The editor cannot make a prefab from an object, nor place a project prefab
+  - Do: QA-51 A6-10, docs/audit/ux/qa-51/A6.md (agents/ux-reviewer 7f5dd78c3). Add Create Prefab to the object's menus (prefab.create exists), and place an instance by dragging a prefab tile or file into the scene and with skate; prefab.spawn takes only the built-in names, and Crate wins over the project's own.
+  - Done when: make a prefab from an object, place two instances from both windows and with skate; they are linked to the prefab; undo and redo; by test and seen in a window
+- [x] **EDT-341** `P2` Drop to Surface does not see a terrain
+  - Do: QA-51 A6-14, docs/audit/ux/qa-51/A6.md (agents/ux-reviewer 7f5dd78c3). Use the terrain height too, for the editor and scene.dropToSurface; say so in its description.
+  - Done when: an object above a terrain lands on it, by test
+- [x] **EDT-343** `P2` A locked light, camera or UI element can still be picked in the viewport
+  - Do: read in the code during EDT-338, not reproduced: SceneVisualsGizmo.pick (icons) and UiViewportPick.pick ignore the lock, although its tooltip says: cannot be picked or moved in the viewport. Reproduce first.
+  - Done when: a click on a locked light, camera or UI element in the viewport does not select it, by test; the lock on UI and wheel handles has a test too
+  - Deps: EDT-338
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -5651,6 +5671,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **TLG-189** `P1` A landing did not run a test its own change breaks: ScenesInPlayTest after EDT-331
   - Do: batch 77 was red on ScenesInPlayTest [DELETE_FILE], which fails on this PC on every run since EDT-331 (landing da6f86176), so the landing check never ran it. EDT-331 changed file.delete and EditorViews.project.deleteFile, which the test calls through EditorViews. Find why the test selection missed it and close that kind of gap (calls through an interface or a view object) without running much more: say how many tests the selection adds on the last 10 landings.
   - Done when: replaying the landing of f5d27199d selects ScenesInPlayTest, by test; the added cost is reported
+- [x] **TLG-190** `P1` Batch 78 was red on three test classes no landing check ran
+  - Do: batch 78 (PR 302) failed on ProjectActionHandlerFileOpsTest (AST-125), CloseSceneTabsTest (CLI-79) and EcsRefsTest (ECS-94). Batch 77 was red for the same kind of reason. The TLG-189 rule was not active yet for these landings: replay the selection for a5065b2f7, e5a88634e and 6a0631c02 with it and say which of the three it picks now. For the rest compare the cost of the options with real numbers, among them one full run of the unit tests on the merged tree before a batch is pushed, as one low-priority job that blocks no landing. Fewer red CI runs is the goal, and little extra testing the limit.
+  - Done when: the report has the replay and the options with minutes per batch and a recommendation; a precise and cheap improvement is built, a costly one is only proposed
+  - Deps: TLG-189
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -6931,3 +6955,6 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: from GUI-71 (agents/gameui 0fd26f9e1): UITextComponent has outlineColor and outlineWidth. Replace the four dark copies under each race text (28 extra entities per scene). Needs an engine install that has GUI-71.
   - Done when: the copies are gone from every race scene and the texts read on snow and on rock, in captures at 1280x720 and 1920x1080.
   - Deps: GUI-71
+- [x] **CB-26** `P2` CrashBang! exports leave the test scenes out by themselves
+  - Do: found in CB-25. No Test_* scene is flagged as a test scene, so an export without --excludedScenes ships them all. Flag them with project.setSceneTest, and have the tools that make test scenes (Tools/test_scenes.sh) flag new ones.
+  - Done when: a plain project.export holds no Test_* scene and the exported game starts; the scenarios on those scenes still run; GAME.md no longer asks for the list
