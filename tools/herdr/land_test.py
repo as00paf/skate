@@ -251,6 +251,20 @@ class LandTest(Scratch):
             self.assertEqual(0, self.land(self.render, "HEAD").returncode)
         self.assertEqual(["land --tests a.FooTest --tests a.AppTest", "land --tests a.FooTest"], [c for _, c in self.calls()[-2:]])
 
+    def test_a_changed_member_runs_its_tests_although_its_class_is_a_common_name(self):
+        app = "package a\n\nclass App : Controls {\n    override fun delete(\n        path: String,\n    ) {\n        now(%s)\n    }\n\n" \
+              "    fun move() = 1\n\n    fun open() = 2\n\n    private fun now(n: Int) = %s\n}\n"
+        test = "package a\n\nclass %s {\n    @Test\n    fun works() = %s\n}\n"
+        files = {f"src/test/kotlin/a/Common{n}Test.kt": test % (f"Common{n}Test", "App().open()") for n in range(9)}
+        files |= {f"src/test/kotlin/a/{name}Test.kt": test % (f"{name}Test", body) for name, body in (
+            ("Deletes", "views(App()).delete()"), ("Moves", "views(App()).move()"), ("Unrelated", "Bar().delete()"))}
+        self.commit(self.render, "REN-1: x", {"src/main/kotlin/a/App.kt": app % (1, 1), **files})
+        self.assertEqual(0, self.land(self.render, "HEAD").returncode)
+        for n, change in enumerate(((2, 1), (2, 2)), 2):  # the function itself, then the private one it calls
+            self.commit(self.render, f"REN-{n}: x", {"src/main/kotlin/a/App.kt": app % change})
+            self.assertEqual(0, self.land(self.render, "HEAD").returncode)
+            self.assertEqual("land --tests a.DeletesTest", self.calls()[-1][1])
+
     def test_the_stop_blocks_landings_but_not_the_fix(self):
         work = self.commit(self.render, "REN-1: x", {"src/main/kotlin/a/Foo.kt": "class Foo // 1\n"})
         fix = self.commit(self.audio, "AUD-1: the fix", {"src/main/kotlin/a/Bar.kt": "class Bar // 1\n"})
