@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.ui.windows.assets
 
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.NumberFields
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.textBuffer
@@ -166,7 +167,9 @@ class ConfigFileInspector(
                 }
                 ConfigField.Kind.NUMBER -> {
                     val number = ImDouble(field.value.content.toDoubleOrNull() ?: 0.0)
-                    if (ImGui.inputDouble(id, number, 0.0, 0.0, "%.4g")) draft.set(field.path, ConfigField.number(number.get()))
+                    if (NumberFields.inputDouble(id, number, format = "%.4g")) {
+                        draft.set(field.path, ConfigField.number(number.get()))
+                    }
                 }
                 ConfigField.Kind.TEXT -> {
                     val text = textBuffer(field.value.content)

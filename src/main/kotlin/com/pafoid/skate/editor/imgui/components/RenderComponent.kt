@@ -5,6 +5,7 @@ import com.pafoid.skate.editor.commands.objects.AssignMaterialCommand.Kind
 import com.pafoid.skate.editor.commands.objects.MaterialState
 import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.NumberFields
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.engine.assets.data.Texture
@@ -207,15 +208,15 @@ internal fun materialValueRows(state: MaterialState, shaderKey: Any, engine: Eng
     }
     row("baseColorFactor", s("baseColorFactor"), "material.baseColorFactor.tooltip") {
         val v = floatArrayOf(d.baseColorFactor)
-        if (ImGui.dragFloat("##value", v, 0.01f, 0f, 10f)) preview(d.copy(baseColorFactor = v[0]))
+        if (NumberFields.dragFloat("##value", v, 0.01f, 0f, 10f)) preview(d.copy(baseColorFactor = v[0]))
     }
     row("metallic", s("metallicFactor"), "material.metallicFactor.tooltip") {
         val v = floatArrayOf(d.metallic)
-        if (ImGui.sliderFloat("##value", v, 0f, 1f)) preview(d.copy(metallic = v[0]))
+        if (NumberFields.sliderFloat("##value", v, 0f, 1f)) preview(d.copy(metallic = v[0]))
     }
     row("roughness", s("roughnessFactor"), "material.roughnessFactor.tooltip") {
         val v = floatArrayOf(d.roughness)
-        if (ImGui.sliderFloat("##value", v, 0f, 1f)) preview(d.copy(roughness = v[0]))
+        if (NumberFields.sliderFloat("##value", v, 0f, 1f)) preview(d.copy(roughness = v[0]))
     }
     row("emissive", s("emissiveFactor"), "material.emissiveFactor.tooltip") {
         val e = floatArrayOf(d.emissive.x, d.emissive.y, d.emissive.z)
@@ -230,13 +231,13 @@ internal fun materialValueRows(state: MaterialState, shaderKey: Any, engine: Eng
     if (d.alphaMode == AlphaMode.MASK) {
         row("alphaCutoff", s("alphaCutoff"), "material.alphaCutoff.tooltip") {
             val v = floatArrayOf(d.alphaCutoff)
-            if (ImGui.sliderFloat("##value", v, 0f, 1f)) preview(d.copy(alphaCutoff = v[0]))
+            if (NumberFields.sliderFloat("##value", v, 0f, 1f)) preview(d.copy(alphaCutoff = v[0]))
         }
     }
     if (d.alphaMode == AlphaMode.BLEND) {
         row("transmission", s("transmission"), "material.transmission.tooltip") {
             val v = floatArrayOf(d.transmission)
-            if (ImGui.sliderFloat("##value", v, 0f, 1f)) preview(d.copy(transmission = v[0]))
+            if (NumberFields.sliderFloat("##value", v, 0f, 1f)) preview(d.copy(transmission = v[0]))
         }
     }
     row("doubleSided", s("doubleSided"), "material.doubleSided.tooltip") {

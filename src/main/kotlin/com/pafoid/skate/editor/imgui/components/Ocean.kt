@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.commands.render.DrawDistance
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.NumberFields
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
@@ -94,7 +95,9 @@ internal object OceanWaveEdits {
     private inline fun field(engine: Engine, name: String, value: Float, min: Float, max: Float, speed: Float, crossinline write: (Float) -> Unit) {
         val buffer = floatArrayOf(value)
         inspectorRow(engine.stringManager, "ocean.wave.$name", "$WATER.wave.$name") {
-            if (ImGui.dragFloat("##ocean.wave.$name", buffer, speed, min, max)) write(buffer[0].coerceIn(min, max))
+            if (NumberFields.dragFloat("##ocean.wave.$name", buffer, speed, min, max)) {
+                write(buffer[0].coerceIn(min, max))
+            }
         }
     }
 

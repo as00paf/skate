@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.NumberFields
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.ui.actions.ComponentEdits
 import com.pafoid.skate.engine.core.Engine
@@ -23,7 +24,7 @@ fun WalletComponent.imgui(engine: Engine) {
         ImGui.pushID(id)
         val value = intArrayOf(balance(id).coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt())
         MImGui.row(id, "currency.$id") {
-            if (ImGui.dragInt("##balance", value)) {
+            if (NumberFields.dragInt("##balance", value)) {
                 val definition = defined.firstOrNull { it.id == id }
                 val clamped = definition?.let { value[0].toLong().coerceIn(it.min, it.max) } ?: value[0].toLong()
                 edited = balances.toMutableMap().also { it[id] = clamped }

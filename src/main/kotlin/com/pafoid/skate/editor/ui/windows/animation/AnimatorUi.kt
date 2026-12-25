@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.ui.windows.animation
 
 import com.pafoid.skate.editor.animation.controllereditor.AnimatorLayout
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.NumberFields
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.TrailingButtons
 import com.pafoid.skate.editor.imgui.WindowHeader
@@ -167,7 +168,7 @@ class AnimatorUi(private val strings: StringManager) {
     fun floatCommit(key: String, label: String, current: Float, speed: Float, min: Float, max: Float, format: String): Float? {
         val buf = numbers.getOrPut(key) { floatArrayOf(current) }
         if (activeEdit != key) buf[0] = current
-        ImGui.dragFloat(label, buf, speed, min, max, format)
+        NumberFields.dragFloat(label, buf, speed, min, max, format)
         if (ImGui.isItemActivated()) activeEdit = key
         val done = ImGui.isItemDeactivatedAfterEdit()
         if (ImGui.isItemDeactivated() && activeEdit == key) activeEdit = null

@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.NumberFields
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.textBuffer
 import com.pafoid.skate.editor.imgui.tipped
@@ -98,11 +99,11 @@ private fun ScriptComponent.numberField(p: ScriptParameter, value: String): Stri
     return MImGui.field(p.name, p.name) {
         val raw = if (p.type == ScriptParameterType.FLOAT) {
             val v = floatArrayOf(shown.toFloat())
-            ImGui.dragFloat("##value", v, 0.1f)
+            NumberFields.dragFloat("##value", v, 0.1f)
             v[0].toString()
         } else {
             val v = intArrayOf(shown.toInt())
-            ImGui.dragInt("##value", v, 1f)
+            NumberFields.dragInt("##value", v, 1f)
             v[0].toString()
         }
         track(held, p.name, raw)

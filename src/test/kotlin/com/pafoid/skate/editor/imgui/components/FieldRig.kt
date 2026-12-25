@@ -23,7 +23,7 @@ internal class FieldRig(component: Component, private val draw: (Engine) -> Unit
     private val quiet = LoggerService().apply { consoleSink = { _, _ -> } }
     private val strings = StringManager(quiet, "en").apply { check(loadStrings(Assets.Strings.EDITOR_STRINGS)) }
     private val events = EventSystem()
-    private val scene = Scene("main")
+    val scene = Scene("main")
     val engine: Engine = mockk(relaxed = true) {
         every { stringManager } returns strings
         every { eventSystem } returns events

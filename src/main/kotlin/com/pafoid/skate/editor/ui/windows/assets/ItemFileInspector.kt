@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.ui.windows.assets
 
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.NumberFields
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.components.AssetRefPicker
 import com.pafoid.skate.editor.imgui.components.FieldRange
@@ -216,7 +217,7 @@ class ItemFileInspector(
             ImGui.sameLine()
             ImGui.setNextItemWidth(ImGui.getContentRegionAvailX() - MImGui.buttonWidth("-") - ImGui.getStyle().itemSpacingX)
             val v = floatArrayOf(value)
-            if (ImGui.dragFloat("##value", v, 0.01f)) edit = { ItemEdits.setStat(it, key, v[0]) }
+            if (NumberFields.dragFloat("##value", v, 0.01f)) edit = { ItemEdits.setStat(it, key, v[0]) }
             Tooltips.showIfPresent(strings, "$ITEM.stats.value${Tooltips.SUFFIX}")
             ImGui.sameLine()
             if (strings.tipped(ImGui.button("-##remove"), "inspector.list.remove")) edit = { ItemEdits.removeStat(it, key) }
@@ -293,11 +294,11 @@ class ItemFileInspector(
             }
             optional(strings, "roughness", o.roughness != null, { put(o.copy(roughness = if (it) 0.5f else null)) }) {
                 val v = floatArrayOf(checkNotNull(o.roughness) { "roughness override of '$name' is not set" })
-                if (ImGui.sliderFloat("##roughness", v, 0f, 1f)) put(o.copy(roughness = v[0]))
+                if (NumberFields.sliderFloat("##roughness", v, 0f, 1f)) put(o.copy(roughness = v[0]))
             }
             optional(strings, "metallic", o.metallic != null, { put(o.copy(metallic = if (it) 0f else null)) }) {
                 val v = floatArrayOf(checkNotNull(o.metallic) { "metallic override of '$name' is not set" })
-                if (ImGui.sliderFloat("##metallic", v, 0f, 1f)) put(o.copy(metallic = v[0]))
+                if (NumberFields.sliderFloat("##metallic", v, 0f, 1f)) put(o.copy(metallic = v[0]))
             }
             row(strings, "materialOverrides.baseColorTexture") {
                 assetField("baseColorTexture", o.baseColorTexture.orEmpty(), AssetFolder.TEXTURES) { put(o.copy(baseColorTexture = it.ifBlank { null })) }

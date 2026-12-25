@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.imgui.InspectorLayout
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.NumberFields
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.engine.core.Engine
@@ -90,7 +91,7 @@ private fun drag(engine: Engine, name: String, value: Float, min: Float, max: Fl
     var changed = false
     inspectorRow(engine.stringManager, name, "component.FoliageLayer.$name") {
         ImGui.setNextItemWidth(-1f)
-        changed = ImGui.dragFloat("##value", v, speed, min, max, format)
+        changed = NumberFields.dragFloat("##value", v, speed, min, max, format)
     }
     return if (changed) v[0].coerceIn(min, maxOf(min, max)) else value
 }

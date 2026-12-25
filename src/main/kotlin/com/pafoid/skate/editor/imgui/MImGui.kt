@@ -125,7 +125,18 @@ object MImGui {
     private fun axesWidth(count: Int): Float =
         InspectorLayout.axesWidth(count, axisButtonWidth(), ImGui.getStyle().itemInnerSpacingX, axisMinField())
 
-    private fun axisFields(count: Int, get: (Int) -> Float, set: (Int, Float) -> Unit, reset: (Int) -> Unit, sens: Float): Boolean {
+    @Suppress("LongParameterList")
+    private class AxisFields(
+        val get: (Int) -> Float,
+        val set: (Int, Float) -> Unit,
+        val reset: (Int) -> Unit,
+        val sens: Float,
+        val range: FieldRange = FieldRange.NONE,
+        val started: () -> Unit = {},
+        val usable: (Int, Float) -> Boolean = { _, _ -> true },
+    )
+
+    private fun axisFields(count: Int, axes: AxisFields): Boolean {
         val height = ImGui.getFrameHeight()
         val button = axisButtonWidth()
         val spacing = ImGui.getStyle().itemInnerSpacingX
@@ -135,18 +146,19 @@ object MImGui {
             if (i > 0 && layout.oneLine) ImGui.sameLine(0f, spacing)
             pushAxisColors(i)
             if (ImGui.button(AXES[i], button, height)) {
-                reset(i)
+                axes.reset(i)
                 changed = true
             }
             ImGui.popStyleColor(3)
             ImGui.sameLine(0f, 0f)
             ImGui.setNextItemWidth(layout.fieldWidth)
-            val v = floatArrayOf(get(i))
-            if (ImGui.dragFloat("##${AXES[i]}", v, sens)) {
-                set(i, v[0])
+            val v = floatArrayOf(axes.get(i))
+            val edited = dragFloatRanged("##${AXES[i]}", v, axes.sens, axes.range) { axes.usable(i, it) }
+            if (ImGui.isItemActivated()) axes.started()
+            if (edited) {
+                axes.set(i, v[0])
                 changed = true
             }
-            NumberFieldFeedback.afterField()
             if (UiProbe.active) UiProbe.item(AXES[i], value = uiNumber(v[0]), inRow = true)
             report("axis_${AXES[i]}")
         }
@@ -155,31 +167,57 @@ object MImGui {
 
     private val AXES = arrayOf("X", "Y", "Z", "W")
 
+    @Suppress("LongParameterList")
     fun drawVec2Control(
         label: String,
         values: Vector2f,
         resetValue: Float = 0f,
         sens: Float = SENSIBILITY,
         key: String? = null,
+        range: FieldRange = FieldRange.NONE,
     ) {
         drawRow(RowHead(label, label, key), axesWidth(2)) {
-            axisFields(2, { values[it] }, { i, v -> values.setComponent(i, v) }, { values.setComponent(it, resetValue) }, sens)
+            val reset = range.clamp(resetValue)
+            axisFields(
+                2,
+                AxisFields(
+                    get = { values[it] },
+                    set = { i, v -> values.setComponent(i, v) },
+                    reset = { values.setComponent(it, reset) },
+                    sens = sens,
+                    range = range,
+                ),
+            )
         }
     }
 
+    @Suppress("LongParameterList")
     fun drawVec3Control(
         label: String,
         values: Vector3f,
         resetValue: Float = 0f,
         sens: Float = SENSIBILITY,
         key: String? = null,
+        range: FieldRange = FieldRange.NONE,
     ) {
         drawRow(RowHead(label, label, key), axesWidth(3)) {
-            axisFields(3, { values[it] }, { i, v -> values.setComponent(i, v) }, { values.setComponent(it, resetValue) }, sens)
+            val reset = range.clamp(resetValue)
+            axisFields(
+                3,
+                AxisFields(
+                    get = { values[it] },
+                    set = { i, v -> values.setComponent(i, v) },
+                    reset = { values.setComponent(it, reset) },
+                    sens = sens,
+                    range = range,
+                ),
+            )
         }
     }
 
     private var uniformScaling: Boolean = true
+
+    private val linkedStart = Vector3f()
 
     fun drawVec3TransformControl(
         key: String,
@@ -201,24 +239,27 @@ object MImGui {
         drawRow(head, axesWidth(3)) {
             axisFields(
                 3,
-                get = { values[it] },
-                set = { i, v ->
-                    if (uniform()) {
-                        val diff = v - values[i]
-                        for (a in 0..2) values.setComponent(a, if (a == i) v else values[a] + diff)
-                    } else {
-                        values.setComponent(i, v)
-                    }
-                },
-                reset = { i -> if (uniform()) values.set(resetValue) else values.setComponent(i, resetValue) },
-                sens = sens,
+                AxisFields(
+                    get = { values[it] },
+                    set = { i, v ->
+                        if (uniform()) values.set(linkedScale(linkedStart, i, v)) else values.setComponent(i, v)
+                    },
+                    reset = { i -> if (uniform()) values.set(resetValue) else values.setComponent(i, resetValue) },
+                    sens = sens,
+                    started = { linkedStart.set(values) },
+                    usable = { i, v -> !uniform() || linkedScale(linkedStart, i, v).isFinite },
+                ),
             )
         }
     }
 
     fun sliderFloat(value: Float, label: String, min: Float = 0f, max: Float = 1f): Float {
         val valueArr = floatArrayOf(value)
-        row(label) { ImGui.sliderFloat("##slider_float", valueArr, min, max) }
+        row(label) {
+            NumberFields.floats("##slider_float", valueArr, FieldRange.NONE) {
+                ImGui.sliderFloat("##slider_float", valueArr, min, max)
+            }
+        }
         return valueArr[0]
     }
 
@@ -258,21 +299,30 @@ object MImGui {
         return valArray[0]
     }
 
-    fun dragFloatRanged(id: String, values: FloatArray, defaultSpeed: Float, range: FieldRange): Boolean {
-        val changed = if (!range.bounded) {
-            ImGui.dragFloat(id, values, range.floatSpeed(defaultSpeed))
-        } else {
-            val speed = range.floatSpeed(defaultSpeed)
+    fun dragFloatRanged(
+        id: String,
+        values: FloatArray,
+        defaultSpeed: Float,
+        range: FieldRange,
+        usable: (Float) -> Boolean = { true },
+    ): Boolean = NumberFields.floats(id, values, range, usable) {
+        val speed = range.floatSpeed(defaultSpeed)
+        if (range.bounded) {
             ImGui.dragFloat(id, values, speed, range.clamp(-Float.MAX_VALUE), range.clamp(Float.MAX_VALUE))
+        } else {
+            ImGui.dragFloat(id, values, speed)
         }
-        NumberFieldFeedback.afterField()
-        return changed
     }
 
-    fun dragIntRanged(id: String, values: IntArray, defaultSpeed: Float, range: FieldRange): Boolean {
-        if (!range.bounded) return ImGui.dragInt(id, values, range.floatSpeed(defaultSpeed))
-        return ImGui.dragInt(id, values, range.floatSpeed(defaultSpeed), range.clamp(Int.MIN_VALUE), range.clamp(Int.MAX_VALUE))
-    }
+    fun dragIntRanged(id: String, values: IntArray, defaultSpeed: Float, range: FieldRange): Boolean =
+        NumberFields.ints(id, values, range) {
+            val speed = range.floatSpeed(defaultSpeed)
+            if (range.bounded) {
+                ImGui.dragInt(id, values, speed, range.clamp(Int.MIN_VALUE), range.clamp(Int.MAX_VALUE))
+            } else {
+                ImGui.dragInt(id, values, speed)
+            }
+        }
 
     fun dragInt(label: String, value: Int, range: FieldRange = FieldRange.NONE, key: String? = null): Int {
         val valArray = intArrayOf(value)
@@ -423,7 +473,7 @@ object MImGui {
 
     fun dragFloat3(label: String, values: FloatArray, speed: Float = 0.01f): Boolean {
         var changed = false
-        row(label) { changed = ImGui.dragFloat3("##dragFloat3", values, speed) }
+        row(label) { changed = NumberFields.dragFloat3("##dragFloat3", values, speed) }
         return changed
     }
 

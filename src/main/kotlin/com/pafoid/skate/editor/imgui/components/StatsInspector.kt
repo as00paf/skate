@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.NumberFields
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.ui.actions.ComponentEdits
 import com.pafoid.skate.engine.core.Engine
@@ -26,7 +27,7 @@ fun StatsComponent.imgui(engine: Engine) {
         } else {
             val base = floatArrayOf(entry.base)
             MImGui.row(entry.name, "stat.${entry.name}") {
-                if (ImGui.dragFloat("##base", base, BASE_SPEED)) {
+                if (NumberFields.dragFloat("##base", base, BASE_SPEED)) {
                     val changed = entry.copy(base = base[0].coerceIn(entry.min, entry.max))
                     edited = stats.toMutableList().also { it[index] = StatEntry.format(changed) }
                 }

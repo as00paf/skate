@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.imgui.components
 import com.pafoid.skate.editor.commands.objects.AudioComponentSettings
 import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.NumberFields
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.textBuffer
 import com.pafoid.skate.editor.imgui.tipped
@@ -77,7 +78,7 @@ fun AudioComponent.imgui(engine: Engine) {
     fun floatField(key: String, value: Float, speed: Float, min: Float, max: Float, apply: (Float) -> AudioComponentSettings) {
         val a = floatArrayOf(value)
         MImGui.row(s(key), key) {
-            if (ImGui.dragFloat("##value", a, speed, min, max)) edit(apply(a[0]))
+            if (NumberFields.dragFloat("##value", a, speed, min, max)) edit(apply(a[0]))
             after()
             tip(key)
         }
@@ -117,7 +118,7 @@ fun AudioComponent.imgui(engine: Engine) {
     enumField("bus", BusId.entries, draft.bus) { draft.copy(bus = it) }
     val volume = floatArrayOf(draft.volume)
     MImGui.row(s("volume"), "volume") {
-        if (ImGui.sliderFloat("##value", volume, 0f, 1f)) edit(draft.copy(volume = volume[0]))
+        if (NumberFields.sliderFloat("##value", volume, 0f, 1f)) edit(draft.copy(volume = volume[0]))
         after()
     }
     boolField("loops", draft.loops) { draft.copy(loops = it) }
@@ -125,7 +126,9 @@ fun AudioComponent.imgui(engine: Engine) {
     enumField("streamMode", StreamMode.entries, draft.streamMode) { draft.copy(streamMode = it) }
     val priority = intArrayOf(draft.priority)
     MImGui.row(s("priority"), "priority") {
-        if (ImGui.dragInt("##value", priority, 0.5f, 0, AudioComponentSettings.MAX_PRIORITY)) edit(draft.copy(priority = priority[0]))
+        if (NumberFields.dragInt("##value", priority, 0.5f, 0, AudioComponentSettings.MAX_PRIORITY)) {
+            edit(draft.copy(priority = priority[0]))
+        }
         after()
         tip("priority")
     }

@@ -4,6 +4,7 @@ import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.ImGuiIds
 import com.pafoid.skate.editor.imgui.InspectorLayout
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.NumberFields
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.textBuffer
 import com.pafoid.skate.editor.imgui.tippedWith
@@ -327,7 +328,8 @@ internal class TerrainSettingsInspector(private val engine: Engine) {
         val v = floatArrayOf(value)
         var changed = false
         row(key) {
-            changed = ImGui.dragFloat("##value", v, range.floatSpeed(0.1f), range.min.toFloat(), range.max.toFloat(), format)
+            val speed = range.floatSpeed(0.1f)
+            changed = NumberFields.dragFloat("##value", v, speed, range.min.toFloat(), range.max.toFloat(), format)
         }
         return if (changed) range.clamp(v[0]) else value
     }
@@ -433,7 +435,7 @@ internal class TerrainSettingsInspector(private val engine: Engine) {
             ImGui.sameLine()
             val xy = floatArrayOf(p.x, p.y)
             ImGui.setNextItemWidth(-1f)
-            if (ImGui.dragFloat2("##xy", xy, TerrainRanges.CURVE.step.toFloat(), TerrainRanges.CURVE.min.toFloat(), TerrainRanges.CURVE.max.toFloat(), "%.3f")) {
+            if (NumberFields.dragFloat2("##xy", xy, TerrainRanges.CURVE.step.toFloat(), TerrainRanges.CURVE.min.toFloat(), TerrainRanges.CURVE.max.toFloat(), "%.3f")) {
                 out = TerrainInspectorEdits.moveCurvePoint(out, i, xy[0], xy[1])
             }
             Tooltips.showIfPresent(strings, "component.TerrainComponent.$key.tooltip")

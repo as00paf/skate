@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.NumberFields
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.TrailingButtons
 import com.pafoid.skate.editor.imgui.label
@@ -121,7 +122,7 @@ private fun drawField(target: Any, field: Field, label: String, engine: Engine, 
                 ImGui.sameLine()
                 ImGui.setNextItemWidth(-1f)
                 val v = intArrayOf(value as Int)
-                if (ImGui.dragInt("##value", v, 1f)) field.set(target, v[0])
+                if (NumberFields.dragInt("##value", v, 1f)) field.set(target, v[0])
             }
         }
         value is Vector4f -> row {
