@@ -36,6 +36,16 @@ class ReferenceResolver(private val paths: AssetPaths) {
         return found
     }
 
+    /** Searches the project once for all the GUIDs that [resolve] did not find. */
+    @Synchronized
+    fun retryMisses() {
+        val root = paths.projectRoot ?: return
+        if (misses.isEmpty()) return
+        val found = index(root, refresh = true)
+        misses.removeAll(found.keys)
+        deleted.keys.removeAll(found.keys)
+    }
+
     private fun index(root: File, refresh: Boolean): Map<String, String> {
         if (!refresh) index?.let { return it }
         val found = HashMap<String, String>()

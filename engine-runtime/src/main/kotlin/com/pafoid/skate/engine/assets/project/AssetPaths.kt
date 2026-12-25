@@ -38,6 +38,7 @@ class AssetPaths {
     var projectRoot: File? = null
         set(value) {
             field = value
+            references = null
             engineDefaults.invalidate()
         }
 
@@ -171,6 +172,9 @@ class AssetPaths {
         val id = AssetId.parseOrNull(value) ?: return value
         return referenceResolver().resolve(id.value)?.takeIf { AssetId.parseOrNull(it) == null }?.let(::pathOf)
     }
+
+    /** A GUID no file had is looked up again: its file may be back. */
+    fun retryUnknownReferences() = referenceResolver().retryMisses()
 
     @Synchronized
     private fun referenceResolver(): ReferenceResolver {

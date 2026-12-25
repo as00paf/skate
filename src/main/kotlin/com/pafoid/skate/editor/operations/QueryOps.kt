@@ -117,12 +117,12 @@ object QueryOps {
     ) {
         override fun parse(args: OpArgs) = Unit
         override fun run(session: EditorSession, args: Unit): OpResult {
-            val report = validateProject(session.projectFile)
+            val report = validateProject(session.projectFile, session.missingReferences)
             return OpResult.Ok(buildJsonObject {
                 put("valid", report.isValid)
                 put("sceneCount", report.sceneCount)
                 putStrings("errors", report.errors)
-                putStrings("warnings", report.warnings + session.missingReferences.map { "Missing asset: $it" })
+                putStrings("warnings", report.warnings)
             })
         }
     }

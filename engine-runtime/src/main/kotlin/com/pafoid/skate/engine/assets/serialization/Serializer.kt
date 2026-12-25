@@ -78,6 +78,7 @@ class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
     /** Runs migrations on old or unversioned files first. */
     inline fun <reified T> decodeFile(kind: FileKind, text: String): T {
         val element = json.parseToJsonElement(text)
+        if (kind == FileKind.SCENE) assetPaths.retryUnknownReferences()
         val upgraded = if (element is JsonObject) migrations.upgrade(kind, element) else element
         return json.decodeFromJsonElement(kotlinx.serialization.serializer<T>(), assetPaths.absoluteJson(upgraded))
     }
