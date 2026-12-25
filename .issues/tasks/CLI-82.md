@@ -1,6 +1,6 @@
 id: CLI-82
 title: component.set accepts values the Properties fields refuse
-status: doing
+status: done
 priority: P2
 assignee: skate-cli
 deps: PHY-104
