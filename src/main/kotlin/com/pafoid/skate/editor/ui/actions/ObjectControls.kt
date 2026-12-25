@@ -51,6 +51,10 @@ interface ObjectControls {
 
     fun spawnPrefab(type: PrefabType, position: Vector3f? = null, material: MaterialType? = null) = Unit
 
+    fun placePrefab(path: String, position: Vector3f? = null) = Unit
+
+    fun createPrefab(gameObject: GameObject) = Unit
+
     fun dropModel(path: String, position: Vector3f?) = Unit
 
     fun dropTexture(path: String, target: GameObject?, position: Vector3f? = null) = Unit

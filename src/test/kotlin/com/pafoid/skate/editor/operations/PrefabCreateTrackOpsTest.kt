@@ -5,6 +5,9 @@ import com.pafoid.skate.engine.assets.prefab.PrefabStore
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
+import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.templates.EmptyTemplate
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -54,6 +57,7 @@ class PrefabCreateTrackOpsTest {
         op.invoke(session, JsonObject(args.associate { (k, v) -> k to json(v) }))
 
     private fun json(value: Any): JsonElement = when (value) {
+        is JsonElement -> value
         is Number -> JsonPrimitive(value)
         is Boolean -> JsonPrimitive(value)
         else -> JsonPrimitive(value.toString())
@@ -102,6 +106,68 @@ class PrefabCreateTrackOpsTest {
             assertEquals(3f, tracked(run, "Snowball/Trail")[1], 1e-3f, "with its child")
         } finally {
             scene.removeChild(spawner)
+        }
+    }
+
+    @Test
+    fun PrefabSpawn_PlacesLinkedInstancesOfTheProjectsPrefab_BeforeABuiltInOfTheSameName() {
+        projectDir
+        val scene = startScene()
+        val source = GameObject("Bench").addComponent(Transform(Vector3f(0f, 0.5f, 0f)))
+        scene.addChild(source)
+        val before = scene.children.toList()
+        fun placed() = scene.children.filter { it !in before }
+        fun positions() = placed().map { it.requireComponent<Transform>().translation.x }
+        try {
+            val first = ok(PrefabOps.create, "scene" to scene.name, "entity" to "Bench")
+            assertEquals("Assets/Prefabs/Bench.prefab", first.getValue("path").jsonPrimitive.content)
+            val second = ok(PrefabOps.create, "scene" to scene.name, "entity" to "Bench")
+            assertEquals("Assets/Prefabs/Bench 2.prefab", second.getValue("path").jsonPrimitive.content, "none replaced")
+            assertTrue(source.getComponent<PrefabInstance>() == null)
+
+            val at = { x: Int -> JsonObject(mapOf("x" to JsonPrimitive(x), "y" to JsonPrimitive(0), "z" to JsonPrimitive(0))) }
+            ok(PrefabOps.spawn, "scene" to scene.name, "prefab" to "Bench", "position" to at(3))
+            ok(PrefabOps.spawn, "scene" to scene.name, "prefab" to "Assets/Prefabs/Bench.prefab", "position" to at(6))
+            assertEquals(placed(), session.engine.sceneManager.prefabInstancesOf("Bench"))
+            assertEquals(listOf(3f, 6f), positions())
+
+            repeat(2) { session.undo() }
+            assertEquals(before, scene.children.toList())
+            repeat(2) { session.redo() }
+            assertEquals(placed(), session.engine.sceneManager.prefabInstancesOf("Bench"))
+            assertEquals(listOf(3f, 6f), positions())
+
+            ok(PrefabOps.spawn, "scene" to scene.name, "prefab" to "bench")
+            assertTrue(placed().last().getComponent<PrefabInstance>() == null, "the built-in bench")
+        } finally {
+            (placed() + source).forEach(scene::removeChild)
+        }
+    }
+
+    @Test
+    fun PrefabSpawn_RefusesAFileThatInstancesCouldNotFollow() {
+        projectDir
+        val scene = startScene().name
+        val source = GameObject("Lamp?").addComponent(Transform())
+        startScene().addChild(source)
+        try {
+            val path = ok(PrefabOps.create, "scene" to scene, "entity" to "Lamp?").getValue("path").jsonPrimitive.content
+            assertEquals("Assets/Prefabs/Lamp_.prefab", path)
+            val file = File(projectDir, path)
+            file.copyTo(File(projectDir, "Assets/A/Copy.prefab"))
+            file.copyTo(File(projectDir, "Outside.prefab"))
+            val broken = File(projectDir, "Assets/A/Broken.prefab").apply { writeText("{}") }
+            listOf(
+                "Assets/A/Copy.prefab" to "Assets/Prefabs/Lamp_.prefab",
+                "Outside.prefab" to "Assets/Prefabs/Lamp_.prefab",
+                "Assets/A/None.prefab" to "not found",
+                broken.path to "is not a prefab",
+            ).forEach { (name, reason) ->
+                val result = call(PrefabOps.spawn, "scene" to scene, "prefab" to name)
+                assertTrue(result is OpResult.Failed && reason in result.message, "$name: $result")
+            }
+        } finally {
+            startScene().removeChild(source)
         }
     }
 

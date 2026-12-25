@@ -20,7 +20,7 @@ D'autres fenêtres peuvent être ancrées par-dessus la vue comme onglets : fait
 2. Maintenez le **bouton du milieu** de la souris et faites glisser pour regarder autour de vous. Utilisez **W**, **A**, **S** et **D** pour voler, **Espace** pour monter, **Maj gauche** pour descendre et la **molette** pour zoomer. Appuyez sur **Origine** (Home) pour revenir à la vue de départ et sur **F** pour cadrer l'objet sélectionné.
 3. Choisissez l'outil voulu : **1** sélection, **2** déplacement, **3** rotation, **4** échelle, **M** mesure. La barre d'outils montre les mêmes outils.
 4. Utilisez **Local/Monde** pour choisir les axes du gizmo, et **Aimantation** pour avancer par pas fixes.
-5. Faites un clic droit dans la vue pour créer un objet vide, un cube, une sphère, un cylindre, un plan, une lumière ou une caméra, ou pour faire apparaître un préfab. Le menu propose aussi **Dupliquer**, **Supprimer**, **Cadrer la sélection** et **Réinitialiser la caméra**.
+5. Faites un clic droit dans la vue pour créer un objet vide, un cube, une sphère, un cylindre, un plan, une lumière ou une caméra, ou pour ajouter un obstacle. Le menu propose aussi **Dupliquer**, **Créer un prefab**, **Supprimer**, **Cadrer la sélection** et **Réinitialiser la caméra**.
 6. Faites glisser des fichiers depuis le [Navigateur de ressources](asset_browser.md) vers la vue pour placer des modèles, des préfabs et d'autres ressources.
 7. Appuyez sur **F5** pour jouer. Pendant le jeu, la vue montre le jeu tel que le joueur le voit. Appuyez de nouveau sur **F5** pour arrêter et retrouver la vue de l'éditeur.
 

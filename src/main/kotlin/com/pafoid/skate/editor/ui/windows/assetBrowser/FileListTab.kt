@@ -8,6 +8,7 @@ import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.contextPopupId
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.tipped
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.windows.osm.CityImportWindow
 import com.pafoid.skate.editor.ui.windows.osm.CityImports
 import com.pafoid.skate.engine.assets.AssetsManager
@@ -50,6 +51,12 @@ class FileListTab(
         UiProbe.item(null, file.name, value = if (broken) "broken" else null)
 
         if (ImGui.beginPopupContextItem(contextPopupId("asset_file"))) {
+            if (type == AssetFolder.PREFABS) {
+                if (stringManager.tipped(ImGui.menuItem("${Icons.PLUS} ${stringManager.getString("context.asset_browser.spawn_in_scene")}"), "context.asset_browser.spawn_in_scene")) {
+                    EditorViews.objects.placePrefab(entry.path)
+                }
+                ImGui.separator()
+            }
             if (stringManager.tipped(ImGui.menuItem("${Icons.FOLDER} ${stringManager.getString("context.asset_browser.show_in_folder")}"), "context.asset_browser.show_in_folder")) {
                 runCatching { if (Desktop.isDesktopSupported()) Desktop.getDesktop().open(file.parentFile) }
             }

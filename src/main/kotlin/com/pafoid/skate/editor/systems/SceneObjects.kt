@@ -35,6 +35,8 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.physics3d.ModelColliders
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.joml.Vector3f
 import java.io.File
 
@@ -149,8 +151,21 @@ class SceneObjects(
 
     override fun spawnPrefab(type: PrefabType, position: Vector3f?, material: MaterialType?) {
         val scene = currentScene ?: return
-        run(PrefabOps.spawn, PrefabOps.Spawn(scene.name, type, position, material, scene))
+        run(PrefabOps.spawn, PrefabOps.Spawn(scene.name, PrefabOps.Source.BuiltIn(type), position, material, scene))
         logger.logEditor("Spawned prefab: ${type.name}")
+    }
+
+    override fun placePrefab(path: String, position: Vector3f?) {
+        val scene = currentScene ?: return
+        val spawn = PrefabOps.Spawn(scene.name, PrefabOps.Source.Named(path), position, scene = scene)
+        if (run(PrefabOps.spawn, spawn) is OpResult.Ok) logger.logEditor("Placed prefab: ${File(path).name}")
+    }
+
+    override fun createPrefab(gameObject: GameObject) {
+        val result = run(PrefabOps.create, PrefabOps.Create(ComponentOps.LiveOwner(gameObject)))
+        val path = ((result as? OpResult.Ok)?.data as? JsonObject)?.get("path")?.jsonPrimitive?.content ?: return
+        EditorToast.show(engine.stringManager.getString("hierarchy.prefab_created", path))
+        logger.logEditor("Created prefab $path from ${gameObject.name}")
     }
 
     override fun dropModel(path: String, position: Vector3f?) {

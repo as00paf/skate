@@ -62,6 +62,11 @@ internal object EditActions {
             shortcuts = listOf(EditorShortcuts.DUPLICATE), enabled = hasSelection,
         ) { EditorViews.objects.duplicate(it.selected) },
         EditorAction(
+            EditorActions.CREATE_PREFAB, "context.hierarchy.create_prefab", Icons.CUBE,
+            keywords = listOf("create", "make", "save", "prefab", "object"),
+            descriptionKey = "context.hierarchy.create_prefab.tooltip", enabled = hasSelection,
+        ) { EditorViews.objects.createPrefab(it.selected) },
+        EditorAction(
             "edit.delete", "search.action.delete", Icons.TRASH,
             keywords = listOf("delete", "remove", "destroy", "trash", "kill"),
             descriptionKey = "search.action.delete.desc",
@@ -266,7 +271,7 @@ internal object EditActions {
             Icons.GEAR,
             keywords = if (palette) prefabWords else emptyList(),
             descriptionKey = if (palette) "search.action.spawn_prefab.desc" else null, enabled = hasScene,
-        ) { it.session.run(PrefabOps.spawn, PrefabOps.Spawn(it.scene.name, type, scene = it.scene)) }
+        ) { it.session.run(PrefabOps.spawn, PrefabOps.Spawn(it.scene.name, PrefabOps.Source.BuiltIn(type), scene = it.scene)) }
     }
 
     val operations: Map<String, String> by lazy {

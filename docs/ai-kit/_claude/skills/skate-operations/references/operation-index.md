@@ -102,7 +102,7 @@
 | `prefab.applyOverrides` | edit | skate-scenes | Writes an instance's overrides into its prefab file; the other instances follow |
 | `prefab.create` | file | skate-scenes | Writes an entity and its children as a project prefab (.prefab under Assets/) that ctx.scene.spawn, terrain scatter and prefab instances use; the entity itself is not changed |
 | `prefab.revertOverrides` | edit | skate-scenes | Sets an instance's overridden properties back to the prefab's values |
-| `prefab.spawn` | edit | skate-scenes | Spawns a prefab of the built-in catalog (ledge, rail, skater, ...) into a scene |
+| `prefab.spawn` | edit | skate-scenes | Places a prefab in a scene: one of the project's, as an instance linked to its .prefab file, or one of the built-in catalog (ledge, rail, skater, ...) |
 | `project.addScene` | edit | skate-project | Adds a scene file to the project's scene list, which the project opens (the default scene if the list was empty); test flags it as a test scene, which exports leave out |
 | `project.create` | file | skate-project | Creates a project from a template and opens it in this session |
 | `project.export` | file | skate-project, skate-ship | Saves the session's edits, then validates, packs and exports the game |

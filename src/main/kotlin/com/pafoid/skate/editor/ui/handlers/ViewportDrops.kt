@@ -6,9 +6,11 @@ import com.pafoid.skate.editor.gizmos.PickResolver
 import com.pafoid.skate.editor.systems.skeletonOf
 import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
+import com.pafoid.skate.engine.assets.project.FileType
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import org.joml.Vector3f
+import java.io.File
 
 interface ViewportPointer {
     fun drawnObject(scene: Scene): GameObject?
@@ -18,6 +20,9 @@ interface ViewportPointer {
 
 class ViewportDrops(private val pointer: ViewportPointer, private val onMissed: () -> Unit) {
     fun file(path: String) {
+        if (File(path).extension.lowercase() in FileType.PREFAB.extensions) {
+            return EditorViews.objects.placePrefab(path, pointer.ground())
+        }
         ModelDrop.modelFor(path)?.let { EditorViews.objects.dropModel(it, pointer.ground()) }
     }
 

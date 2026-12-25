@@ -423,6 +423,9 @@ class SceneHierarchyWindow(
             if (stringManager.tipped(ImGui.menuItem("${Icons.CLONE} ${stringManager.getString("context.hierarchy.duplicate")}", EditorShortcuts.DUPLICATE.display()), "context.hierarchy.duplicate", EditorShortcuts.DUPLICATE)) {
                 EditorViews.objects.duplicate(obj)
             }
+            if (stringManager.tipped(ImGui.menuItem("${Icons.CUBE} ${stringManager.getString("context.hierarchy.create_prefab")}"), "context.hierarchy.create_prefab")) {
+                EditorViews.objects.createPrefab(obj)
+            }
             val scene = sceneManager.currentScene
             if (scene != null && canFlattenUnder(scene, obj) &&
                 stringManager.tipped(ImGui.menuItem("${Icons.MAGIC} ${stringManager.getString("context.hierarchy.flatten_terrain_under")}"), "context.hierarchy.flatten_terrain_under")
