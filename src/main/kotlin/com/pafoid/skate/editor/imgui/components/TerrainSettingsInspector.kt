@@ -5,6 +5,7 @@ import com.pafoid.skate.editor.imgui.ImGuiIds
 import com.pafoid.skate.editor.imgui.InspectorLayout
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
+import com.pafoid.skate.editor.imgui.textBuffer
 import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.editor.terrain.TerrainInspectorEdits
 import com.pafoid.skate.editor.terrain.TerrainInspectorEdits.StepKind
@@ -34,7 +35,6 @@ import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
 import imgui.ImGui
 import imgui.flag.ImGuiDir
 import imgui.type.ImInt
-import imgui.type.ImString
 
 internal class TerrainSettingsInspector(private val engine: Engine) {
     private val strings = engine.stringManager
@@ -346,7 +346,7 @@ internal class TerrainSettingsInspector(private val engine: Engine) {
     }
 
     private fun textField(key: String, value: String): String {
-        val buffer = ImString(value, 128)
+        val buffer = textBuffer(value)
         var out = value
         row(key) { if (ImGui.inputText("##value", buffer)) out = buffer.get() }
         return out

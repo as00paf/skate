@@ -3,11 +3,11 @@ package com.pafoid.skate.editor.imgui.components
 import com.pafoid.skate.editor.imgui.InspectorLayout
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
+import com.pafoid.skate.editor.imgui.textBuffer
 import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.engine.core.Engine
 import imgui.ImGui
 import imgui.flag.ImGuiDir
-import imgui.type.ImString
 import java.util.ArrayList
 
 object StringListEdit {
@@ -67,7 +67,7 @@ object StringListEditor {
             MImGui.sameLineIfFits(MImGui.buttonWidth("-"))
             if (strings.tippedWith(ImGui.button("-##remove"), "inspector.list.remove.tooltip")) result = StringListEdit.remove(items, i)
             record("$id.$i.remove")
-            val draft = ImString(value, 256)
+            val draft = textBuffer(value)
             ImGui.setNextItemWidth(-1f)
             if (ImGui.inputText("##value", draft)) result = StringListEdit.set(items, i, draft.get())
             record("$id.$i.value")

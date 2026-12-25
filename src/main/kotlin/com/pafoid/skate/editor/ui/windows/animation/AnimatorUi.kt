@@ -6,6 +6,7 @@ import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.TrailingButtons
 import com.pafoid.skate.editor.imgui.WindowHeader
 import com.pafoid.skate.editor.imgui.label
+import com.pafoid.skate.editor.imgui.textBuffer
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.engine.animation.graph.ConditionOp
 import com.pafoid.skate.engine.animation.graph.ParameterType
@@ -154,7 +155,7 @@ class AnimatorUi(private val strings: StringManager) {
         AnimatorLayout.wrapWords(label, fullWidth() - ImGui.getStyle().framePaddingX * 2f) { ImGui.calcTextSize(it, true).x }
 
     fun textCommit(key: String, label: String, current: String): String? {
-        val buf = texts.getOrPut(key) { ImString(current, 256) }
+        val buf = texts.getOrPut(key) { textBuffer(current) }
         if (activeEdit != key && buf.get() != current) buf.set(current)
         ImGui.inputText(label, buf)
         if (ImGui.isItemActivated()) activeEdit = key

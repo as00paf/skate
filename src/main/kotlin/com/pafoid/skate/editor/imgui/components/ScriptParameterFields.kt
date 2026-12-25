@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
+import com.pafoid.skate.editor.imgui.textBuffer
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.operations.Ref
 import com.pafoid.skate.editor.operations.ScriptOps
@@ -83,7 +84,7 @@ private fun boolField(p: ScriptParameter, value: Boolean): String? =
 private fun ScriptComponent.textField(p: ScriptParameter, value: String): String? {
     val held = drafts.getOrPut(this) { HashMap() }
     val text = textBuffers.getOrPut(this) { HashMap() }
-        .getOrPut(p.name) { ImString(value, 256).apply { inputData.isResizable = true } }
+        .getOrPut(p.name) { textBuffer(value) }
     if (p.name !in held && text.get() != value) text.set(value)
     return MImGui.field(p.name, p.name) {
         ImGui.inputText("##value", text)

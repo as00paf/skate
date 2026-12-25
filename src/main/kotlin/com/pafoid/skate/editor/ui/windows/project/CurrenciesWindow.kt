@@ -4,6 +4,7 @@ import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
+import com.pafoid.skate.editor.imgui.textBuffer
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.operations.CurrencyOps
 import com.pafoid.skate.editor.ui.actions.EditorViews
@@ -109,13 +110,13 @@ class CurrenciesWindow(
     }
 
     private fun field(labelKey: String, field: String, value: String, commit: (String) -> Unit) {
-        val buffer = texts.getOrPut(bufferKey(field)) { ImString(value, TEXT_LIMIT) }
+        val buffer = texts.getOrPut(bufferKey(field)) { textBuffer(value) }
         ImGui.inputText(strings.label(labelKey), buffer)
         if (ImGui.isItemDeactivatedAfterEdit()) commit(buffer.get()) else if (!ImGui.isItemActive()) buffer.set(value)
     }
 
     private fun number(labelKey: String, field: String, value: Long, commit: (Long) -> Unit) {
-        val buffer = texts.getOrPut(bufferKey(field)) { ImString(value.toString(), TEXT_LIMIT) }
+        val buffer = texts.getOrPut(bufferKey(field)) { textBuffer(value.toString()) }
         ImGui.inputText(strings.label(labelKey), buffer)
         if (ImGui.isItemDeactivatedAfterEdit()) {
             buffer.get().trim().toLongOrNull()?.let(commit)
@@ -133,7 +134,6 @@ class CurrenciesWindow(
         const val NAME = "window.currencies"
         private const val FIRST_WIDTH = 520f
         private const val FIRST_HEIGHT = 420f
-        private const val TEXT_LIMIT = 256
         private const val DEBUG_STEP = 10L
         private const val MAX_DECIMALS = 9
     }

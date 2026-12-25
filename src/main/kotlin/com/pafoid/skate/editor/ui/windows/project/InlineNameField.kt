@@ -2,16 +2,16 @@ package com.pafoid.skate.editor.ui.windows.project
 
 import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.imgui.EnterField
+import com.pafoid.skate.editor.imgui.textBuffer
 import imgui.ImGui
 import imgui.flag.ImGuiFocusedFlags
 import imgui.flag.ImGuiInputTextFlags
 import imgui.flag.ImGuiKey
-import imgui.type.ImString
 
 private const val MIN_WIDTH = 150f
 
 internal class InlineNameField(private val label: String, initial: String, private val commit: (String) -> Unit) {
-    private val name = ImString(initial, 128)
+    private val name = textBuffer(initial)
     private var opening = true
 
     fun render(): Boolean {

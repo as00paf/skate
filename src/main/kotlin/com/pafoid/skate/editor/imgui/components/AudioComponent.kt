@@ -4,6 +4,7 @@ import com.pafoid.skate.editor.commands.objects.AudioComponentSettings
 import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
+import com.pafoid.skate.editor.imgui.textBuffer
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.operations.AudioOps
 import com.pafoid.skate.editor.operations.ComponentEdit
@@ -17,7 +18,6 @@ import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.components.AudioComponent
 import imgui.ImGui
 import imgui.type.ImInt
-import imgui.type.ImString
 import java.io.File
 import java.util.IdentityHashMap
 
@@ -83,7 +83,7 @@ fun AudioComponent.imgui(engine: Engine) {
         }
     }
 
-    val path = ImString(draft.soundFilePath, 1024)
+    val path = textBuffer(draft.soundFilePath)
     MImGui.row(s("soundFilePath"), "soundFilePath") {
         if (ImGui.inputText("##value", path)) edit(draft.copy(soundFilePath = path.get()))
         after()

@@ -14,6 +14,7 @@ import com.pafoid.skate.editor.imgui.components.MultiEdit
 import com.pafoid.skate.editor.imgui.components.imgui
 import com.pafoid.skate.editor.imgui.components.wrappedHint
 import com.pafoid.skate.editor.imgui.data.Icons
+import com.pafoid.skate.editor.imgui.textBuffer
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.editor.systems.ComponentClipboard
@@ -254,7 +255,7 @@ class PropertiesWindow(
         ImGui.sameLine()
         ImGui.pushItemWidth(ImGui.getContentRegionAvailX())
 
-        val name = ImString(go.name, 128)
+        val name = textBuffer(go.name)
         val flags = ImGuiInputTextFlags.EnterReturnsTrue or ImGuiInputTextFlags.AutoSelectAll
         if (ImGui.inputText("##name_input" + go.uId, name, flags)) {
             EditorViews.objects.rename(go, name.get())

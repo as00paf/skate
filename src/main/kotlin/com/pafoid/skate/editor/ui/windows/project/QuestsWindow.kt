@@ -4,6 +4,7 @@ import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
+import com.pafoid.skate.editor.imgui.textBuffer
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.operations.QuestOps
 import com.pafoid.skate.editor.ui.actions.EditorViews
@@ -161,7 +162,7 @@ class QuestsWindow(
     }
 
     private fun field(labelKey: String, field: String, value: String, commit: (String) -> Unit) {
-        val buffer = texts.getOrPut(bufferKey(field)) { ImString(value, TEXT_LIMIT) }
+        val buffer = texts.getOrPut(bufferKey(field)) { textBuffer(value) }
         ImGui.inputText(strings.label(labelKey), buffer)
         if (ImGui.isItemDeactivatedAfterEdit()) commit(buffer.get()) else if (!ImGui.isItemActive()) buffer.set(value)
     }
@@ -185,6 +186,5 @@ class QuestsWindow(
         const val NAME = "window.quests"
         private const val FIRST_WIDTH = 520f
         private const val FIRST_HEIGHT = 420f
-        private const val TEXT_LIMIT = 256
     }
 }

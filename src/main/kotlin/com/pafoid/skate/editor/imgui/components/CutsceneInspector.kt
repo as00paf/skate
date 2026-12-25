@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
+import com.pafoid.skate.editor.imgui.textBuffer
 import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.editor.ui.actions.ComponentEdits
 import com.pafoid.skate.engine.animation.cutscene.Cutscene
@@ -9,7 +10,6 @@ import com.pafoid.skate.engine.animation.cutscene.CutsceneKey
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.components.CutsceneComponent
 import imgui.ImGui
-import imgui.type.ImString
 
 private const val CUTSCENE = "component.CutsceneComponent"
 private const val MAX_SECONDS = 3600f
@@ -54,7 +54,7 @@ private fun CutsceneComponent.publish(edited: Cutscene) {
 private fun CutsceneComponent.headerFields(engine: Engine): Cutscene? {
     val strings = engine.stringManager
     var edited: Cutscene? = null
-    val name = ImString(cutscene.name, 128)
+    val name = textBuffer(cutscene.name)
     MImGui.row(strings.getString("$CUTSCENE.name"), "name") {
         if (ImGui.inputText("##name", name)) edited = cutscene.copy(name = name.get())
     }
@@ -92,7 +92,7 @@ private class KeyWidgets(engine: Engine) {
     private val strings = engine.stringManager
 
     fun edit(id: String, value: String, width: Float): String? {
-        val draft = ImString(value, 256)
+        val draft = textBuffer(value)
         ImGui.setNextItemWidth(fit(width))
         val changed = ImGui.inputText("##$id", draft)
         Tooltips.showIfPresent(strings, "$CUTSCENE.key.$id.tooltip")

@@ -6,6 +6,7 @@ import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.components.materialValueRows
 import com.pafoid.skate.editor.imgui.components.textureRefRow
 import com.pafoid.skate.editor.imgui.data.Icons
+import com.pafoid.skate.editor.imgui.textBuffer
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.MaterialOps
 import com.pafoid.skate.editor.operations.OpResult
@@ -14,7 +15,6 @@ import com.pafoid.skate.engine.assets.data.Texture
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.render.material.MaterialAsset
 import imgui.ImGui
-import imgui.type.ImString
 import java.io.File
 
 class MaterialFileDraft {
@@ -81,7 +81,7 @@ class MaterialFileInspector(
 ) : FileInspector {
     internal val draft = MaterialFileDraft()
     private val loaded = LoadedFile()
-    private val nameBuffer = ImString(128)
+    private val nameBuffer = textBuffer()
 
     override fun handles(file: File): Boolean = isMaterialFile(file)
 

@@ -4,6 +4,7 @@ import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
+import com.pafoid.skate.editor.imgui.textBuffer
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.operations.ShopOps
 import com.pafoid.skate.editor.ui.actions.EditorViews
@@ -105,7 +106,7 @@ class ShopsWindow(
     }
 
     private fun field(labelKey: String, field: String, value: String, commit: (String) -> Unit) {
-        val buffer = texts.getOrPut(ImGui.getID(field).toString()) { ImString(value, TEXT_LIMIT) }
+        val buffer = texts.getOrPut(ImGui.getID(field).toString()) { textBuffer(value) }
         ImGui.inputText(strings.label(labelKey), buffer)
         if (ImGui.isItemDeactivatedAfterEdit()) commit(buffer.get()) else if (!ImGui.isItemActive()) buffer.set(value)
     }
@@ -117,7 +118,6 @@ class ShopsWindow(
         const val NAME = "window.shops"
         private const val FIRST_WIDTH = 520f
         private const val FIRST_HEIGHT = 420f
-        private const val TEXT_LIMIT = 256
 
         fun formatPrice(price: Map<String, Long>): String = price.entries.joinToString(", ") { "${it.key}=${it.value}" }
 

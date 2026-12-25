@@ -12,6 +12,7 @@ import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
+import com.pafoid.skate.editor.imgui.textBuffer
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.operations.OpResult
 import com.pafoid.skate.editor.operations.Operation
@@ -408,7 +409,7 @@ class ProjectSettingsWindow(
     private var lodScaleActive = false
     private var lodBiasActive = false
 
-    private val seedBuffer = ImString("", 32)
+    private val seedBuffer = textBuffer()
 
     private fun renderRandom() {
         val project = projectManager.currentProject ?: return
@@ -450,9 +451,9 @@ class ProjectSettingsWindow(
         }
     }
 
-    private val nameBuffer = ImString("", 128)
-    private val versionBuffer = ImString("", 32)
-    private val descriptionBuffer = ImString("", 512)
+    private val nameBuffer = textBuffer()
+    private val versionBuffer = textBuffer()
+    private val descriptionBuffer = textBuffer()
 
     private fun metadataField(key: String, current: String, buffer: ImString) {
         if (!ImGui.isAnyItemActive() && buffer.get() != current) buffer.set(current)

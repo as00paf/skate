@@ -4,6 +4,7 @@ import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.InspectorLayout
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
+import com.pafoid.skate.editor.imgui.textBuffer
 import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.components.Component
@@ -88,7 +89,7 @@ object StructuredFields {
                 if (ImGui.checkbox("##value", (value as? Boolean) ?: false)) set(!((value as? Boolean) ?: false))
             }
             FieldKind.TextField -> row {
-                val text = ImString((value as? String).orEmpty(), 256)
+                val text = textBuffer((value as? String).orEmpty())
                 if (ImGui.inputText("##value", text)) set(text.get())
             }
             FieldKind.Vec2Field -> (value as? Vector2f)?.let { MImGui.drawVec2Control(label, it) }
@@ -185,7 +186,7 @@ object StructuredFields {
             value(engine, "entry", "", null, valueType, entries[key]) { entries[key] = it }
             ImGui.popID()
         }
-        val draft = keyDrafts.getOrPut("${System.identityHashCode(entries)}.$id") { ImString(64) }
+        val draft = keyDrafts.getOrPut("${System.identityHashCode(entries)}.$id") { textBuffer() }
         val addWidth = MImGui.buttonWidth("+")
         val sideBySide = ImGui.getContentRegionAvailX() >= addWidth + ImGui.getFontSize() * 8f
         ImGui.setNextItemWidth(if (sideBySide) ImGui.getContentRegionAvailX() - addWidth - ImGui.getStyle().itemSpacingX else -1f)
@@ -216,7 +217,7 @@ object StructuredFields {
 
     private fun objectRef(engine: Engine, id: String, label: String, tooltipKey: String?, value: String?, set: (String?) -> Unit) {
         MImGui.row(label, id, labelExtra = { tooltipKey?.let { Tooltips.showIfPresent(engine.stringManager, it) } }) {
-            val text = ImString(value.orEmpty(), 256)
+            val text = textBuffer(value.orEmpty())
             if (ImGui.inputText("##value", text)) set(StringFields.valueFor(value, text.get()))
             StringFields.objectPicker(engine, id, value, beside = false, set)
         }

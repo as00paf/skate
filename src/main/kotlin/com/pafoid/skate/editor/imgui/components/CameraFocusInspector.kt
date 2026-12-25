@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
+import com.pafoid.skate.editor.imgui.textBuffer
 import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
@@ -13,7 +14,6 @@ import com.pafoid.skate.engine.ui.UIButtonComponent
 import imgui.ImGui
 import imgui.flag.ImGuiDir
 import imgui.flag.ImGuiTreeNodeFlags
-import imgui.type.ImString
 
 private const val FOCUS = "component.CameraFocusComponent"
 private const val TARGET = "component.CameraFocusTarget"
@@ -98,7 +98,7 @@ fun CameraFocusComponent.imgui(engine: Engine) {
 }
 
 private fun text(id: String, value: String, set: (String) -> Unit) {
-    val draft = ImString(value, 256)
+    val draft = textBuffer(value)
     ImGui.setNextItemWidth(-1f)
     if (ImGui.inputText(id, draft)) set(draft.get())
 }

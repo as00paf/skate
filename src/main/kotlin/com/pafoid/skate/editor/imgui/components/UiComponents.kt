@@ -5,6 +5,7 @@ import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.TrailingButtons
 import com.pafoid.skate.editor.imgui.label
+import com.pafoid.skate.editor.imgui.textBuffer
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.Engine
@@ -18,7 +19,6 @@ import com.pafoid.skate.engine.ui.UiProblem
 import com.pafoid.skate.engine.ui.UiRequirements
 import imgui.ImGui
 import imgui.type.ImInt
-import imgui.type.ImString
 import org.joml.Vector4f
 import java.lang.reflect.Field
 import java.lang.reflect.Modifier
@@ -108,7 +108,7 @@ private fun drawField(target: Any, field: Field, label: String, engine: Engine, 
             Tooltips.showIfPresent(engine.stringManager, tooltipKey)
         }
         type == String::class.java -> row {
-            val s = ImString((value as? String) ?: "", 256)
+            val s = textBuffer((value as? String) ?: "")
             if (ImGui.inputText("##value", s)) field.set(target, s.get())
         }
         type == Integer::class.java -> row {
@@ -154,7 +154,7 @@ private fun stringList(target: Any, field: Field, label: String, engine: Engine,
     var changed = false
     items.indices.forEach { i ->
         ImGui.pushID(i)
-        val s = ImString(items[i], 256)
+        val s = textBuffer(items[i])
         val row = TrailingButtons.begin(engine.stringManager.getString("ui.inspector.remove"))
         if (ImGui.inputText("##item", s)) { items[i] = s.get(); changed = true }
         row.next()
@@ -174,7 +174,7 @@ private fun UIListComponent.listItems(engine: Engine) {
     var i = 0
     while (i < rows.size) {
         ImGui.pushID(i)
-        val s = ImString(rows[i].key, 256)
+        val s = textBuffer(rows[i].key)
         val row = TrailingButtons.begin(engine.stringManager.getString("ui.inspector.remove"))
         if (ImGui.inputText("##key", s)) { rows[i] = UiListItem(s.get(), rows[i].args); changed = true }
         row.next()
