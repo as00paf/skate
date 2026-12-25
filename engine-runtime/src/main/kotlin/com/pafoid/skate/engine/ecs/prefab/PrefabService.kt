@@ -39,8 +39,9 @@ class PrefabRefreshResult(val changed: Boolean, val droppedOverrides: List<Strin
  * - component: `TypeName#ordinal` (ordinal among components of that type), or [OBJECT] for the GameObject's own fields.
  * - property: top-level serialized property name.
  *
- * What an instance added or removed is an override too:
+ * What an instance added, removed or reordered is an override too:
  * - an added child: `parentPath|@child|guid`, the value is the whole object and its place among its siblings;
+ * - the order of the prefab's own children: `parentPath|@object|@order`, the value is their guids in the template;
  * - a removed child: `nodePath|@object|@removed`, the value is its guid in the template;
  * - an added component: `nodePath|component|@added`, the value is the component; a removed one: `@removed`.
  */
@@ -49,14 +50,17 @@ object PrefabOverrideKey {
     const val CHILD = "@child"
     const val ADDED = "@added"
     const val REMOVED = "@removed"
+    const val ORDER = "@order"
+    private const val CHILDREN_LABEL = "children"
 
-    enum class Change { VALUE, ADDED, REMOVED }
+    enum class Change { VALUE, ADDED, REMOVED, REORDERED }
 
     fun changeOf(key: String): Change {
         val (_, component, property) = parse(key)
         return when {
             component == CHILD || property == ADDED -> Change.ADDED
             property == REMOVED -> Change.REMOVED
+            property == ORDER -> Change.REORDERED
             else -> Change.VALUE
         }
     }
@@ -64,7 +68,8 @@ object PrefabOverrideKey {
     /**
      * A readable name for [key]: `Post › Transform › scale`. Ordinals show only when they tell same-named items
      * apart (`#0` is dropped); the GameObject's own fields show without a component. An added or removed object or
-     * component shows by its own name; an added object's is in the override's [value].
+     * component shows by its own name; an added object's is in the override's [value]. A changed order shows as the
+     * `children` of their parent.
      */
     fun label(key: String, value: JsonElement? = null): String {
         val (path, component, property) = parse(key)
@@ -73,7 +78,11 @@ object PrefabOverrideKey {
             return (nodes + (value?.let { AddedChild.of(it).node.savedName } ?: property)).joinToString(" › ")
         }
         val comp = if (component == OBJECT) emptyList() else listOf(withoutFirstOrdinal(component))
-        val changed = if (changeOf(key) == Change.VALUE) listOf(property) else emptyList()
+        val changed = when (changeOf(key)) {
+            Change.VALUE -> listOf(property)
+            Change.REORDERED -> listOf(CHILDREN_LABEL)
+            Change.ADDED, Change.REMOVED -> emptyList()
+        }
         return (nodes + comp + changed).joinToString(" › ")
     }
 
@@ -189,9 +198,13 @@ class PrefabService(private val serializer: Serializer) {
      * The instance keeps its identity, uId, parent and sibling position, and so do its children the prefab still has
      * and the ones added to it. Runtime-only children (terrain scatter entities) are kept, after the others: they
      * belong to the system that spawned them.
+     *
+     * [capturedFrom] is the prefab the overrides were captured against, when it is known: they then follow same-named
+     * siblings that changed places between it and [asset].
      */
-    fun update(instance: GameObject, asset: PrefabAsset): PrefabUpdateResult {
+    fun update(instance: GameObject, asset: PrefabAsset, capturedFrom: PrefabAsset? = null): PrefabUpdateResult {
         val marker = instance.marker()
+        val gone = capturedFrom?.let { moveKeys(marker, it, asset) }.orEmpty()
         val merged = PrefabMerge(asset.template, marker.overrides) { ADDED_GUID + it }
         merged.dropped.forEach { marker.overrides.remove(it) }
         marker.prefabId = asset.id
@@ -202,7 +215,17 @@ class PrefabService(private val serializer: Serializer) {
         val known = takenOff.getOrPut(marker) { HashMap() }
         PrefabRebuild(instance, asset.template, marker.overrides.keys, known).replaceBy(fresh)
         EcsChanges.touch()
-        return PrefabUpdateResult(merged.dropped)
+        return PrefabUpdateResult(gone + merged.dropped)
+    }
+
+    /** Returns the keys of the objects [to] no longer has. */
+    private fun moveKeys(marker: PrefabInstance, from: PrefabAsset, to: PrefabAsset): List<String> {
+        val keys = PrefabKeyMove(from.template, to.template)
+        val (kept, gone) = marker.overrides.toList().map { (key, value) -> Triple(key, keys.moved(key), value) }
+            .partition { it.second != null }
+        marker.overrides.clear()
+        kept.forEach { (_, moved, value) -> moved?.let { marker.overrides[it] = value } }
+        return gone.map { it.first }
     }
 
     private fun content(go: GameObject): JsonObject = withoutIds(referenced(stripMarkers(encode(go))))
@@ -281,10 +304,15 @@ class PrefabService(private val serializer: Serializer) {
                 out[removed] = JsonPrimitive(baseKid.savedGuid)
             }
         }
-        val known = paired.mapNotNullTo(HashSet()) { it?.savedGuid }
-        kids.forEachIndexed { i, kid ->
-            if (kid.savedGuid in known) return@forEachIndexed
-            out[PrefabOverrideKey.of(path, PrefabOverrideKey.CHILD, kid.savedGuid)] = AddedChild(i, kid).toJson()
+        val templates = baseKids.map { it.second.savedGuid }
+        val templateGuids = HashMap<String, String>()
+        paired.forEachIndexed { i, kid -> if (kid != null) templateGuids[kid.savedGuid] = templates[i] }
+        val order = PrefabChildOrder(kids, kids.map { templateGuids[it.savedGuid] })
+        order.changedFrom(templates)?.let {
+            out[PrefabOverrideKey.of(path, PrefabOverrideKey.OBJECT, PrefabOverrideKey.ORDER)] = it
+        }
+        order.added().forEach {
+            out[PrefabOverrideKey.of(path, PrefabOverrideKey.CHILD, it.node.savedGuid)] = it.toJson()
         }
     }
 

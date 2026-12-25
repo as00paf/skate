@@ -74,6 +74,7 @@ private fun shownValue(strings: StringManager, row: PrefabOverridesView.Row): St
     PrefabOverrideKey.Change.VALUE -> row.value
     PrefabOverrideKey.Change.ADDED -> strings.getString("inspector.prefab.added")
     PrefabOverrideKey.Change.REMOVED -> strings.getString("inspector.prefab.removed")
+    PrefabOverrideKey.Change.REORDERED -> strings.getString("inspector.prefab.reordered")
 }
 
 private fun wrapped(text: () -> Unit) {
