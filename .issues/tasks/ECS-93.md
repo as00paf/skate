@@ -1,6 +1,6 @@
 id: ECS-93
 title: A prefab instance's override of a plain path field is saved as a path, so a rename may break it
-status: doing
+status: todo
 priority: P2
 assignee: skate-ecs
 deps: ECS-92, AST-125
