@@ -49,6 +49,11 @@ object InspectorLayout {
         return if (end == 0) ELLIPSIS else label.substring(0, end).trimEnd() + ELLIPSIS
     }
 
+    fun isAmbiguous(label: String, shown: String, sharedPrefix: Int): Boolean =
+        shown != label && shown.length - ELLIPSIS.length - MIN_DISTINCT < sharedPrefix
+
+    private const val MIN_DISTINCT = 3
+
     const val ELLIPSIS = "..."
 
     data class Field(

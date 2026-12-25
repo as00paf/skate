@@ -49,7 +49,8 @@ fun PrefabInstance.imgui(engine: Engine) {
     if (asset != null && revertAll) PrefabOverrideEdits.revert(owner, null, asset)
 
     state.rows.forEach { row ->
-        MImGui.row(row.label, row.key) {
+        MImGui.nextLabelShares(Int.MAX_VALUE)
+        MImGui.row(InspectorLabels.override(strings, row.key, row.label), row.key) {
             ImGui.beginGroup()
             ImGui.beginDisabled(asset == null)
             val applied = strings.tipped(MImGui.fitButton(strings.label(APPLY)), APPLY)
@@ -113,7 +114,8 @@ class PrefabOverridesView(
         val readers = known ?: Readers(serializer).also { lastReaders = it }
         val asset = readers.library.find(root, marker.prefabId)
         val overrides = if (asset != null) readers.service.liveOverrides(owner, asset) else marker.overrides
-        cached = State(asset, overrides.map { (k, v) -> Row(k, PrefabOverrideKey.label(k, v), shorten(v.toString())) })
+        val rows = overrides.map { (k, v) -> Row(k, PrefabOverrideKey.label(k, v), shorten(InspectorLabels.json(v))) }
+        cached = State(asset, rows)
         cachedOwner = owner
         cachedMarker = marker
         cachedFor = key
