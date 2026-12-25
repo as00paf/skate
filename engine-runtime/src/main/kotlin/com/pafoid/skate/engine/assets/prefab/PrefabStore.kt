@@ -29,7 +29,8 @@ class PrefabStore(private val serializer: Serializer) {
         val root = serializer.decodeFile<JsonObject>(FileKind.PREFAB, text)
         val id = root.string("id") ?: throw IllegalStateException("Prefab '${file.name}' has no id")
         val template = root.obj("template") ?: throw IllegalStateException("Prefab '${file.name}' has no template")
-        return PrefabAsset(id, template)
+        val saved = (serializer.json.parseToJsonElement(text) as? JsonObject)?.obj("template") ?: template
+        return PrefabAsset(id, template, saved)
     }
 
     fun loadAll(root: File, onError: (File, Throwable) -> Unit = { _, _ -> }): Map<String, PrefabAsset> {

@@ -52,6 +52,15 @@ class AssetPaths {
     @Volatile
     private var references: Pair<Any?, ReferenceResolver>? = null
 
+    /** Changes when project files move, so what holds paths read from saved files knows to read them again. */
+    @Volatile
+    var moveCount: Int = 0
+        private set
+
+    fun filesMoved() {
+        moveCount++
+    }
+
     internal var readGuid: (File) -> AssetId = ::guidOf
 
     private val extracted = ConcurrentHashMap<String, File>()

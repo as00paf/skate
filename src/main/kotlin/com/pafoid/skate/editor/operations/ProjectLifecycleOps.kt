@@ -18,6 +18,7 @@ import com.pafoid.skate.editor.project.ExportDetailText
 import com.pafoid.skate.editor.project.ExportWizard
 import com.pafoid.skate.editor.project.KeystorePasswords
 import com.pafoid.skate.editor.project.NewProject
+import com.pafoid.skate.editor.project.OpenSceneFiles
 import com.pafoid.skate.editor.systems.PreparedProject
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
@@ -124,8 +125,11 @@ object ProjectFileOps {
     }
 
     private fun EditorSession.followScenes(): (File, File) -> Unit {
-        engine.sceneManager.flushSaves()
-        return { from, to -> SceneFileMoves.moved(from, to, projects, engine.sceneManager) }
+        val files = OpenSceneFiles(engine).also { it.flushSaves() }
+        return { from, to ->
+            SceneFileMoves.moved(from, to, projects, engine.sceneManager)
+            files.moved(from, to)
+        }
     }
 
     private val PATH = OpParam("path", OpParamType.PATH, required = true, doc = "Path relative to the project folder")

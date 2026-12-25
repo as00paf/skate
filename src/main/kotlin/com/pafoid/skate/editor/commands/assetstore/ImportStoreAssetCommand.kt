@@ -8,6 +8,7 @@ import com.pafoid.skate.editor.commands.AsyncCommand
 import com.pafoid.skate.editor.commands.KeepsChangedFiles
 import com.pafoid.skate.editor.commands.KeyedCommand
 import com.pafoid.skate.editor.commands.ReportsFailure
+import com.pafoid.skate.editor.project.OpenSceneFiles
 import com.pafoid.skate.engine.assets.meta.AssetMeta
 import kotlinx.coroutines.Job
 import java.io.File
@@ -21,6 +22,7 @@ class ImportStoreAssetCommand(
     private val request: StoreImportRequest,
     private val runner: ImportRunner,
     private val projectStillOpen: () -> Boolean = { true },
+    private val scenes: OpenSceneFiles? = null,
     private val onChange: (ImportStoreAssetCommand, Change) -> Unit = { _, _ -> },
 ) : AsyncCommand, ReportsFailure, KeyedCommand, KeepsChangedFiles {
     enum class Change { IMPORTED, FAILED, UNDONE }
@@ -49,7 +51,7 @@ class ImportStoreAssetCommand(
         job = runner.launch(
             io = {
                 staged = try {
-                    importer.stage(request, metas)
+                    importer.stage(request, metas).also { scenes?.prefetch(it.replaced) }
                 } catch (e: Exception) {
                     failure = e.message ?: e.javaClass.simpleName
                     null
@@ -61,6 +63,7 @@ class ImportStoreAssetCommand(
                         importer.discard(s)
                         failure = "The project changed during the import"
                     } else {
+                        scenes?.flushSaves()
                         outcome = try {
                             importer.commit(s).also {
                                 importedFolder = it.targetDir
@@ -72,6 +75,7 @@ class ImportStoreAssetCommand(
                         }
                     }
                 }
+                outcome?.let { scenes?.replaced(it.replaced) }
                 onChange(this, if (outcome != null) Change.IMPORTED else Change.FAILED)
             },
         )
@@ -80,7 +84,9 @@ class ImportStoreAssetCommand(
     override fun undo() {
         val done = outcome ?: return
         if (!projectStillOpen()) return
+        scenes?.flushSaves()
         keptFiles = importer.revert(done, request.ref)
+        scenes?.replaced(done.replaced.entries.associate { (old, new) -> new to old })
         outcome = null
         onChange(this, Change.UNDONE)
     }

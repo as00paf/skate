@@ -28,6 +28,7 @@ import com.pafoid.skate.editor.commands.project.SaveTextureImportSettingsCommand
 import com.pafoid.skate.editor.commands.scene.AddCityCommand
 import com.pafoid.skate.editor.events.FileSystemEvent
 import com.pafoid.skate.editor.project.EngineAssetCopier
+import com.pafoid.skate.editor.project.OpenSceneFiles
 import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.meta.ModelImportSettings
 import com.pafoid.skate.engine.assets.meta.TextureImportSettings
@@ -310,6 +311,7 @@ object AssetOps {
             val command = ImportStoreAssetCommand(
                 StoreImporter(projectDir, registry), request, args.runner ?: inlineRunner,
                 projectStillOpen = { session.projects.getProjectDirectory()?.canonicalFile == projectDir.canonicalFile },
+                scenes = OpenSceneFiles(session.engine),
                 onChange = args.onChange,
             )
             session.undoRedo.executeCommand(command)

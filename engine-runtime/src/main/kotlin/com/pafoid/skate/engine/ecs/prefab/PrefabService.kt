@@ -15,10 +15,14 @@ import kotlinx.serialization.json.jsonPrimitive
 import java.security.MessageDigest
 import java.util.UUID
 
-class PrefabAsset(val id: String, val template: JsonObject) {
-    /** An instance stamped with another hash was captured against an older prefab. */
+/** [saved] is the [template] as its file holds it, with the GUIDs of the assets it names instead of their paths. */
+class PrefabAsset(val id: String, val template: JsonObject, private val saved: JsonObject = template) {
+    /**
+     * An instance stamped with another hash was captured against an older prefab. Renaming an asset the prefab uses
+     * keeps the hash of a prefab read from its file.
+     */
     val hash: String by lazy {
-        MessageDigest.getInstance("SHA-256").digest(template.toString().toByteArray())
+        MessageDigest.getInstance("SHA-256").digest(saved.toString().toByteArray())
             .take(HASH_BYTES).joinToString("") { "%02x".format(it) }
     }
 
