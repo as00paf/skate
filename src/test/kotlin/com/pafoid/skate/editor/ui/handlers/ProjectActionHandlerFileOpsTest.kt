@@ -1,8 +1,9 @@
 package com.pafoid.skate.editor.ui.handlers
 
-import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.events.FileSystemEvent
+import com.pafoid.skate.editor.loading.StepExecutor
 import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.project.DeleteFileConfirmation
 import com.pafoid.skate.editor.project.ProjectLifecycle
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
@@ -13,7 +14,10 @@ import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
@@ -26,6 +30,15 @@ class ProjectActionHandlerFileOpsTest {
     lateinit var tempDir: File
 
     private val eventSystem = EventSystem()
+    private val undoRedoManager = UndoRedoManager(eventSystem, mockk(relaxed = true))
+    private val heldSearches = mutableListOf<() -> Unit>()
+    private var holdSearch = false
+    private val deleteFiles = DeleteFileConfirmation(object : StepExecutor {
+        override fun background(block: () -> Unit) {
+            if (holdSearch) heldSearches += block else block()
+        }
+        override fun main(block: () -> Unit) = block()
+    })
     private var changed = 0
     private var failed: FileSystemEvent.FileSystemOperationFailed? = null
 
@@ -34,15 +47,15 @@ class ProjectActionHandlerFileOpsTest {
         every { engine.eventSystem } returns eventSystem
         every { engine.logger } returns mockk(relaxed = true)
         every { engine.jobSystem } returns mockk(relaxed = true)
-        every { engine.sceneManager } returns mockk(relaxed = true)
-        val undoRedoManager = mockk<UndoRedoManager>()
-        every { undoRedoManager.executeCommand(any()) } answers { firstArg<Command>().execute() }
-        every { undoRedoManager.getUndoCount() } returns 0
+        every { engine.sceneManager } returns mockk(relaxed = true) { every { openScenes } returns mutableListOf() }
         val projects = mockk<ProjectManager>(relaxed = true)
+        every { projects.getProjectDirectory() } returns tempDir
+        every { projects.assetRegistry() } returns null
 
         ProjectLifecycle(
             engine, projects, mockk(relaxed = true), mockk(relaxed = true),
             session = EditorSession(engine, projects, undoRedoManager),
+            deleteFiles = deleteFiles,
         ).also { it.start() }
         eventSystem.subscribe<FileSystemEvent.FileSystemChangedEvent> { changed++ }
         eventSystem.subscribe<FileSystemEvent.FileSystemOperationFailed> { failed = it }
@@ -101,5 +114,67 @@ class ProjectActionHandlerFileOpsTest {
 
         assertEquals(0, changed)
         assertEquals("delete", failed?.operation)
+    }
+
+    @Test
+    fun FileChanges_AreAnnouncedByUndoAndRedoToo() {
+        setup()
+        val source = File(tempDir, "a.png").apply { writeText("a") }
+        val folder = File(tempDir, "Textures").apply { mkdirs() }
+        val changes = listOf(
+            { EditorViews.project.renameFile(source.path, "b.png") },
+            { EditorViews.project.moveFile(source.path, folder.path) },
+            { EditorViews.project.deleteFile(source.path) },
+        )
+        for (change in changes) {
+            changed = 0
+            change()
+            assertFalse(source.exists())
+            assertEquals(1, changed)
+            undoRedoManager.undo()
+            assertTrue(source.exists())
+            assertEquals(2, changed)
+            undoRedoManager.redo()
+            assertFalse(source.exists())
+            assertEquals(3, changed)
+            undoRedoManager.undo()
+        }
+    }
+
+    @Test
+    fun UndoWhileDeleteStillLooksForUsers_DropsTheDelete_AndKeepsTheEarlierEdit() {
+        setup()
+        val source = File(tempDir, "a.png").apply { writeText("a") }
+        EditorViews.project.renameFile(source.path, "b.png")
+        val renamed = File(tempDir, "b.png")
+
+        holdSearch = true
+        EditorViews.project.deleteFile(renamed.path)
+        assertTrue(undoRedoManager.undo())
+        heldSearches.forEach { it() }
+
+        assertTrue(renamed.exists())
+        assertEquals(1, undoRedoManager.getUndoCount())
+        assertTrue(undoRedoManager.undo())
+        assertTrue(source.exists())
+    }
+
+    @Test
+    fun DeleteFile_InUse_WaitsForTheAnswer() {
+        setup()
+        val used = File(tempDir, "Assets/a.png").apply { parentFile.mkdirs() }.apply { writeText("a") }
+        File(tempDir, "Assets/Main.scene").writeText("""{"texture":"Assets/a.png"}""")
+
+        EditorViews.project.deleteFile(used.path)
+        assertTrue(used.exists())
+        assertEquals(listOf("Assets/Main.scene"), deleteFiles.pending?.users)
+
+        deleteFiles.pending?.cancel()
+        assertNull(deleteFiles.pending)
+        assertTrue(used.exists())
+
+        EditorViews.project.deleteFile(used.path)
+        deleteFiles.pending?.confirm()
+        assertFalse(used.exists())
     }
 }

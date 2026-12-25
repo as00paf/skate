@@ -10,13 +10,14 @@ import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.utils.Atlas
 import com.pafoid.skate.templates.AiKitUpdater
+import kotlinx.serialization.json.jsonObject
 import java.io.File
 
 data class ValidationReport(val errors: List<String>, val warnings: List<String>, val sceneCount: Int) {
     val isValid get() = errors.isEmpty()
 }
 
-fun validateProject(projectFile: File): ValidationReport {
+fun validateProject(projectFile: File, requestedAssets: List<String> = emptyList()): ValidationReport {
     val errors = mutableListOf<String>()
     val warnings = mutableListOf<String>()
     val dir = projectFile.absoluteFile.parentFile
@@ -32,6 +33,7 @@ fun validateProject(projectFile: File): ValidationReport {
     ProjectLayout.duplicateAssetFolders(dir).forEach { warnings += "Duplicate assets folder: ${it.relativeTo(dir).path}" }
     if (project.scenesPath.isEmpty()) errors += "Project has no scenes"
 
+    val missingAssets = MissingAssets(serializer.assetPaths, dir)
     val sceneFiles = project.scenesPath.map { locateScene(it, dir) }
     sceneFiles.forEachIndexed { i, file ->
         if (!file.exists()) {
@@ -39,7 +41,9 @@ fun validateProject(projectFile: File): ValidationReport {
             return@forEachIndexed
         }
         try {
-            serializer.decodeFile<Scene>(FileKind.SCENE, file.readText())
+            val text = file.readText()
+            val scene = serializer.decodeFile<Scene>(FileKind.SCENE, text)
+            missingAssets.addScene(scene.name, serializer.json.parseToJsonElement(text).jsonObject)
         } catch (e: Exception) {
             errors += "Scene ${file.name} is not valid: ${e.message?.lineSequence()?.firstOrNull()}"
         }
@@ -53,6 +57,8 @@ fun validateProject(projectFile: File): ValidationReport {
         warnings += "Scene file $path is not in the project's scene list, so the project never opens it: " +
             "add it with `project.addScene` or delete it"
     }
+    missingAssets.addRequested(requestedAssets)
+    warnings += missingAssets.warnings()
     AiKitUpdater.staleWarning(dir)?.let { warnings += it }
 
     return ValidationReport(errors, warnings, sceneFiles.count { it.exists() })

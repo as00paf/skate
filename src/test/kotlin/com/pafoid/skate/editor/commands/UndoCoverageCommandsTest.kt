@@ -1,13 +1,11 @@
 package com.pafoid.skate.editor.commands
 
 import com.pafoid.skate.editor.commands.objects.ApplyAnimationCommand
-import com.pafoid.skate.editor.commands.objects.ApplyTextureCommand
 import com.pafoid.skate.editor.commands.objects.ResetComponentCommand
 import com.pafoid.skate.editor.commands.scene.CreateLightCommand
 import com.pafoid.skate.editor.commands.scene.DuplicateGameObjectCommand
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.addComponent
-import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
@@ -64,21 +62,6 @@ class UndoCoverageCommandsTest {
 
         undo.undo()
         assertEquals(listOf(original), scene.children.toList())
-    }
-
-    @Test
-    fun ApplyTexture_UndoPutsThePreviousRenderComponentBack() {
-        val target = GameObject("Box").also { it.addComponent(RenderComponent()) }
-        val before = target.getComponent<RenderComponent>()
-        val command = ApplyTextureCommand(target, "assets/Textures/test.png", mockk<AssetsManager>(relaxed = true))
-
-        undo.executeCommand(command)
-        val applied = target.getComponent<RenderComponent>()
-        assertTrue(applied !== before)
-        undo.undo()
-        assertSame(before, target.getComponent<RenderComponent>())
-        undo.redo()
-        assertSame(applied, target.getComponent<RenderComponent>())
     }
 
     private fun skinned() = GameObject("Skater").also {

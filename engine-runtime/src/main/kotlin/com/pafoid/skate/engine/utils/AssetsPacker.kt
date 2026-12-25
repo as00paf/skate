@@ -156,8 +156,7 @@ class AssetsPacker(
         val registry = AssetRegistry(projectDir).also { it.scan() }
         onProgress(ASSETS_SCANNED, "")
         val resolver = EngineDefaultResolver(engineRoot) { projectDir }
-        val scanned = ReferenceCollector.SCANNED + LOADED_BY_NAME
-        val collector = ReferenceCollector(projectDir, registry, scanned, resolver, CODE)
+        val collector = referenceCollector(projectDir, registry, resolver)
         val root = projectDir.canonicalFile
         val referenced = collector.collect(roots + moduleSources(projectDir)) { done, found, file ->
             val path = file.relativeToOrSelf(root).invariantSeparatorsPath
@@ -511,6 +510,16 @@ class AssetsPacker(
             FractureData.EXTENSION, SurfaceAsset.EXTENSION,
             FoliageType.EXTENSION, NavFormat.EXTENSION, AiProfile.EXTENSION,
         ) + LOADED_BY_NAME
+
+        /** Reads references as the pack does. */
+        fun referenceCollector(
+            projectDir: File,
+            registry: AssetRegistry,
+            engineDefaults: EngineDefaultResolver? = null,
+        ): ReferenceCollector {
+            val scanned = ReferenceCollector.SCANNED + LOADED_BY_NAME
+            return ReferenceCollector(projectDir, registry, scanned, engineDefaults, CODE)
+        }
 
         /** ODbL: never packed, referenced or not. */
         const val OSM_SNAPSHOT_SUFFIX = ".osm.json"

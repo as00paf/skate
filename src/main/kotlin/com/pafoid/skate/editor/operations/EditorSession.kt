@@ -44,7 +44,7 @@ class EditorSession(
 
     val hasChanges: Boolean get() = undoRedo.getUndoCount() != savedUndoCount || projects.isProjectDirty
 
-    val missingReferences: List<String> get() = engine.assetsManager.missingReferences
+    val missingReferences: List<String> get() = engine.assetsManager.missingReferences.distinct()
 
     fun scene(name: String): Scene {
         val named = scenes.filter { it.name == name }
@@ -170,8 +170,12 @@ class EditorSession(
                 savedProjectDigest = savedProject?.let(::digest)
             }
         }
-        if (savesOnlyChanges) engine.sceneManager.flushSaves()
+        finishHeadlessWrites()
         savedUndoCount = undoRedo.getUndoCount()
+    }
+
+    internal fun finishHeadlessWrites() {
+        if (savesOnlyChanges) engine.sceneManager.flushSaves()
     }
 
     private var headlessPhysics: SystemManager? = null

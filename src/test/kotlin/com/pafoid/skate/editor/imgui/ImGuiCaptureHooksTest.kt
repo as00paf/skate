@@ -21,7 +21,7 @@ class ImGuiCaptureHooksTest {
 
     @Test
     fun `installed hooks gate input while ImGui wants capture`() {
-        ImGuiCaptureHooks.install(input, keyboard = { true }, mouse = { true })
+        ImGuiCaptureHooks.install(input, keyboard = { true }, mouse = { true }, viewCovered = { true })
         pressKeyAndButton()
 
         assertFalse(input.keyListener.isKeyPressed(GLFW_KEY_A))
@@ -30,7 +30,7 @@ class ImGuiCaptureHooksTest {
 
     @Test
     fun `reading input after reset does not touch the destroyed context`() {
-        ImGuiCaptureHooks.install(input, destroyedContext, destroyedContext)
+        ImGuiCaptureHooks.install(input, destroyedContext, destroyedContext, destroyedContext)
         ImGuiCaptureHooks.reset(input)
         pressKeyAndButton()
 
@@ -38,5 +38,6 @@ class ImGuiCaptureHooksTest {
         assertTrue(input.mouseListener.isMouseButtonDown(GLFW_MOUSE_BUTTON_LEFT))
         assertFalse(input.keyListener.captureKeyboard())
         assertFalse(input.mouseListener.captureMouse())
+        assertFalse(input.mouseListener.viewCovered())
     }
 }

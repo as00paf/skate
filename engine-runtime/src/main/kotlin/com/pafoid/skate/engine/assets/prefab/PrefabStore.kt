@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.assets.serialization.string
 import com.pafoid.skate.engine.ecs.prefab.PrefabAsset
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 import java.io.File
 
 class PrefabStore(private val serializer: Serializer) {
@@ -26,7 +27,7 @@ class PrefabStore(private val serializer: Serializer) {
     fun load(file: File): PrefabAsset {
         val text = file.readText()
         if (hasConflictMarkers(text)) throw PrefabConflictException(file.name)
-        val root = serializer.decodeFile<JsonObject>(FileKind.PREFAB, text)
+        val root = serializer.savedJson(FileKind.PREFAB, text).jsonObject
         val id = root.string("id") ?: throw IllegalStateException("Prefab '${file.name}' has no id")
         val template = root.obj("template") ?: throw IllegalStateException("Prefab '${file.name}' has no template")
         return PrefabAsset(id, template)

@@ -72,6 +72,7 @@ class ImGuiLayer(
     private val stringManager = engine.stringManager
     private val settingsManager = editor.settingsManager
     private val closeGuard = editor.closeGuard
+    private val viewportFocus = editor.viewportFocus
 
     private val unsavedAssetsModal = UnsavedAssetsModal(engine.stringManager, closeGuard, editor.sceneTabs.closeGuard)
     private val scriptConflictModal = ScriptConflictModal(engine.stringManager, editor.scriptConflicts)
@@ -105,7 +106,7 @@ class ImGuiLayer(
 
     private val windowRegistry = WindowRegistry(engine, editor, projectManager)
     private val windowManager =
-        WindowManager(stringManager, windowRegistry, engine.eventSystem, editor.deleteConfirmation)
+        WindowManager(stringManager, windowRegistry, engine.eventSystem, editor.deleteConfirmation, editor.deleteFiles)
 
     private val maximize = MaximizeDriver(
         windowOf = { windowRegistry.getWindow(it) },
@@ -125,7 +126,12 @@ class ImGuiLayer(
 
     fun init(windowController: WindowController) {
         createContext()
-        ImGuiCaptureHooks.install(inputProvider, { getIO().wantCaptureKeyboard }, { getIO().wantCaptureMouse })
+        ImGuiCaptureHooks.install(
+            inputProvider,
+            keyboard = { getIO().wantCaptureKeyboard },
+            mouse = { getIO().wantCaptureMouse },
+            viewCovered = { !viewportFocus.pointerOver },
+        )
 
         with(getIO()) {
             iniFilename = layoutStore.iniFile.path
@@ -243,6 +249,7 @@ class ImGuiLayer(
         maximize.beforeFrame()
 
         startFrame()
+        viewportFocus.beginFrame()
 
         if (isViewportMaximized) {
             setNextWindowPos(getMainViewport().workPosX, getMainViewport().workPosY, ImGuiCond.Always)
@@ -263,6 +270,7 @@ class ImGuiLayer(
             val texId = renderer.frameBuffer.getTextureId()
             image(texId.toLong(), tempVec2.x, tempVec2.y, 0f, 1f, 1f, 0f)
             engine.inputProvider.mouseListener.setViewRect(fullscreenRect)
+            viewportFocus.trackPointer()
             val mode = PlayModeIndicator.mode(engine)
             if (mode == PlayMode.PAUSED) {
                 with(fullscreenRect) { PlayModeIndicator.drawFrame(mode, x, y, width, height, stringManager) }

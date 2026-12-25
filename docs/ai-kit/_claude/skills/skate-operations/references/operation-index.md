@@ -75,7 +75,7 @@
 | `environment.applyPreset` | edit | skate-scenes | Sets a scene's sky colour, fog and clouds (if it has a cloud layer) from a weather preset |
 | `environment.set` | edit | skate-scenes | Sets one scene lighting value: time of day, sun, shadows or ambient light |
 | `file.create` | file | skate-project | Creates a file (with optional text) or a folder in the project |
-| `file.delete` | file | skate-project | Deletes a file or folder from the project (undo restores it) |
+| `file.delete` | file | skate-project | Deletes a file or folder from the project (undo restores it); 'usedBy' in the result lists the scenes and other files that still use it |
 | `file.move` | file | skate-project | Moves a file or folder into another project folder; its asset GUID is kept |
 | `file.rename` | file | skate-project | Renames a file or folder in place; its asset GUID is kept |
 | `fracture.create` | edit | skate-physics | Writes <model>.skfracture beside a pre-fractured model: one piece per mesh part, parts named *anchor* stay fixed |
@@ -85,7 +85,7 @@
 | `input.setDeadZones` | edit | skate-project | Gamepad stick and trigger dead zones, response curve, sensitivity and press threshold |
 | `input.setRumbleProfiles` | edit | skate-project | The project's rumble profiles (the whole list) |
 | `logs.list` | query | skate-testing | Engine log entries of this session, newest last |
-| `material.applyTexture` | edit | skate-scenes | Gives an entity a new model part textured with an image (as dropping a texture on it) |
+| `material.applyTexture` | edit | skate-scenes | Shows an image on an entity (as dropping a texture on it): the base colour texture of its material override, made if there is none |
 | `material.assign` | edit | skate-scenes | Creates, removes, loads, links or unlinks an entity's material override |
 | `material.edit` | edit | skate-scenes | Sets values of an entity's material override (colour, PBR factors, alpha, textures by path) |
 | `material.save` | file | skate-scenes | Writes an entity's material override to a .skmat file; with 'path', links the override to it |

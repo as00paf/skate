@@ -15,8 +15,15 @@ import kotlinx.serialization.json.jsonPrimitive
 import java.security.MessageDigest
 import java.util.UUID
 
+/**
+ * [template] is what the `.prefab` file holds: its references are GUIDs and `engine:` names, never paths of this
+ * machine. [PrefabService] looks them up each time it builds objects from it.
+ */
 class PrefabAsset(val id: String, val template: JsonObject) {
-    /** An instance stamped with another hash was captured against an older prefab. */
+    /**
+     * An instance stamped with another hash was captured against an older prefab. It is the same wherever the project
+     * folder is, and whether or not the files the prefab references exist.
+     */
     val hash: String by lazy {
         MessageDigest.getInstance("SHA-256").digest(template.toString().toByteArray())
             .take(HASH_BYTES).joinToString("") { "%02x".format(it) }
@@ -63,7 +70,7 @@ class PrefabUpdateResult(val droppedOverrides: List<String>)
 class PrefabService(private val serializer: Serializer) {
 
     fun createAsset(id: String, source: GameObject): PrefabAsset =
-        PrefabAsset(id, referenced(stripMarkers(encode(source))))
+        PrefabAsset(id, asSaved(stripMarkers(encode(source))))
 
     fun instantiate(asset: PrefabAsset, overrides: Map<String, JsonElement> = emptyMap()): GameObject {
         val (json, _) = merge(asset.template, overrides)
@@ -102,7 +109,7 @@ class PrefabService(private val serializer: Serializer) {
     /** Pure: nothing is saved and no instance changes. Keys the instance does not override are ignored. */
     fun applyOverrides(asset: PrefabAsset, instance: GameObject, keys: Collection<String>): PrefabAsset {
         val live = liveOverrides(instance, asset).filterKeys { it in keys }
-        return PrefabAsset(asset.id, merge(asset.template, live).first)
+        return PrefabAsset(asset.id, asSaved(merge(asset.template, live).first))
     }
 
     /**
@@ -203,6 +210,17 @@ class PrefabService(private val serializer: Serializer) {
 
     private fun referenced(node: JsonObject): JsonObject = serializer.assetPaths.relativizeJson(node) as JsonObject
 
+    private fun asSaved(node: JsonObject): JsonObject = serializer.assetPaths.referenceJson(node) as JsonObject
+
+    /** A path and a GUID, or two paths, that name the same file are equal: a file can move, go missing or come back. */
+    private fun changed(base: JsonObject, current: JsonObject, ignored: Set<String>): Map<String, JsonElement> {
+        val differing = current.filter { (key, value) -> key !in ignored && base[key] != value }
+        return differing.filter { (key, value) ->
+            val old = base[key]
+            old == null || asSaved(JsonObject(mapOf(key to old))) != asSaved(JsonObject(mapOf(key to value)))
+        }
+    }
+
     private fun initTree(go: GameObject, rootGuid: String? = null) {
         go.generateUid()
         if (rootGuid != null) go.guid = rootGuid
@@ -247,15 +265,13 @@ class PrefabService(private val serializer: Serializer) {
     }
 
     private fun diff(base: JsonObject, current: JsonObject, path: String, out: MutableMap<String, JsonElement>) {
-        for ((k, v) in current) {
-            if (k !in OBJECT_IGNORED && base[k] != v) out[PrefabOverrideKey.of(path, PrefabOverrideKey.OBJECT, k)] = v
+        changed(base, current, OBJECT_IGNORED).forEach { (k, v) ->
+            out[PrefabOverrideKey.of(path, PrefabOverrideKey.OBJECT, k)] = v
         }
         val baseComps = keyed(components(base), ::typeName).toMap()
         for ((ck, comp) in keyed(components(current), ::typeName)) {
             val b = baseComps[ck] ?: continue
-            for ((k, v) in comp) {
-                if (k !in COMPONENT_IGNORED && b[k] != v) out[PrefabOverrideKey.of(path, ck, k)] = v
-            }
+            changed(b, comp, COMPONENT_IGNORED).forEach { (k, v) -> out[PrefabOverrideKey.of(path, ck, k)] = v }
         }
         val baseKids = keyed(children(base), ::nodeName).toMap()
         for ((nk, kid) in keyed(children(current), ::nodeName)) {

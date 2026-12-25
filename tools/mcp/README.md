@@ -182,7 +182,7 @@ completes later.
 | Tool | Kind | Description | Arguments |
 |------|------|-------------|-----------|
 | `file_create` | file | Creates a file (with optional text) or a folder in the project | `path`* (string): Path relative to the project folder<br>`directory` (boolean): Create a folder (default false)<br>`content` (string): Text of the new file |
-| `file_delete` | file | Deletes a file or folder from the project (undo restores it) | `path`* (string): Path relative to the project folder |
+| `file_delete` | file | Deletes a file or folder from the project (undo restores it); 'usedBy' in the result lists the scenes and other files that still use it | `path`* (string): Path relative to the project folder<br>`onlyUnused` (boolean): Fail and name the users when a scene or another file uses it (default false) |
 | `file_move` | file | Moves a file or folder into another project folder; its asset GUID is kept | `path`* (string): Path relative to the project folder<br>`targetDir`* (string): Destination folder, relative to the project folder |
 | `file_rename` | file | Renames a file or folder in place; its asset GUID is kept | `path`* (string): Path relative to the project folder<br>`newName`* (string): New file name, without a folder |
 
@@ -212,7 +212,7 @@ completes later.
 
 | Tool | Kind | Description | Arguments |
 |------|------|-------------|-----------|
-| `material_applyTexture` | edit | Gives an entity a new model part textured with an image (as dropping a texture on it) | `scene`* (string): Scene name<br>`entity`* (string): Entity path in the scene, Parent/Child<br>`texture`* (string): Texture file path |
+| `material_applyTexture` | edit | Shows an image on an entity (as dropping a texture on it): the base colour texture of its material override, made if there is none | `scene`* (string): Scene name<br>`entity`* (string): Entity path in the scene, Parent/Child<br>`texture`* (string): Texture file path |
 | `material_assign` | edit | Creates, removes, loads, links or unlinks an entity's material override | `scene`* (string): Scene name<br>`entity`* (string): Entity path in the scene, Parent/Child<br>`kind`* (string): override\|removeOverride\|unlink\|load\|link<br>`path` (string): load and link: the .skmat file, absolute, relative to the project or engine:Materials/... |
 | `material_edit` | edit | Sets values of an entity's material override (colour, PBR factors, alpha, textures by path) | `scene`* (string): Scene name<br>`entity`* (string): Entity path in the scene, Parent/Child<br>`values`* (object): Any of baseColor [r,g,b,a], baseColorFactor, metallic, roughness, emissive [r,g,b], doubleSided, alphaMode (OPAQUE\|MASK\|BLEND), alphaCutoff, transmission (glass, 0..1, alphaMode BLEND only), shader, surface, and the texture paths baseColorTexture, normalMap, metallicRoughnessTexture, aoTexture, emissiveTexture (null clears) |
 | `material_save` | file | Writes an entity's material override to a .skmat file; with 'path', links the override to it | `scene`* (string): Scene name<br>`entity`* (string): Entity path in the scene, Parent/Child<br>`path` (string): Target .skmat (Save As); omitted: the file it is linked to |

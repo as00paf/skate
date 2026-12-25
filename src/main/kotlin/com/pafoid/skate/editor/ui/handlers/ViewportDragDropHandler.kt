@@ -6,6 +6,7 @@ import com.pafoid.skate.editor.gizmos.EditorCamera
 import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.windows.viewport.ViewportRenderer
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
+import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.input.InputProvider
 import imgui.ImGui
@@ -15,7 +16,8 @@ import kotlin.math.abs
 class ViewportDragDropHandler(
     private val viewportRenderer: ViewportRenderer,
     private val editorCamera: EditorCamera,
-    private val inputProvider: InputProvider
+    private val inputProvider: InputProvider,
+    private val drawnObjectUnderMouse: (Scene) -> GameObject?,
 ) {
     fun renderDragDropTarget(scene: Scene?) {
         if (scene == null) return
@@ -40,9 +42,7 @@ class ViewportDragDropHandler(
             }
 
             if (payloadTexture != null) {
-                val hoveredObject = scene.hoveredGameObject
-                val dropPosition = computeDropPosition()
-                EditorViews.objects.dropTexture(payloadTexture, hoveredObject, dropPosition)
+                EditorViews.objects.dropTexture(payloadTexture, drawnObjectUnderMouse(scene), computeDropPosition())
             }
 
             if (payloadSound != null) {

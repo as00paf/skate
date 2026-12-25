@@ -1,0 +1,56 @@
+// QA-51 A5 checks 4 (again) and 5: a scene whose model is gone, edited and saved; then the Asset Store: import a Poly Haven model at 1k, credit line, undo, redo; the city window. Needs internet. --project build/qa/a5/S1 --seconds 110
+{"op":"wait","path":"window.hierarchy/Chair","timeout":2400}
+{"op":"wait","seconds":1}
+{"op":"click","path":"window.hierarchy/Box"}
+{"op":"click","path":"window.properties/Transform"}
+{"op":"wait","frames":10}
+{"op":"type","path":"window.properties/Transform/translation/X","text":"2"}
+{"op":"wait","frames":5}
+{"op":"key","keys":"ctrl+s"}
+{"op":"wait","seconds":1}
+{"op":"shot","name":"saved"}
+{"op":"click","path":"menu/menu.view/menu.view.windows/window.asset_store"}
+{"op":"click","path":"window.asset_store/btn.window.maximize"}
+{"op":"wait","path":"window.asset_store/assetstore.load_more","timeout":900}
+{"op":"type","path":"window.asset_store/assetstore.search.hint","text":"wooden table"}
+{"op":"wait","path":"window.asset_store/Wooden Table 01","timeout":900}
+{"op":"wait","seconds":2}
+{"op":"click","path":"window.asset_store/Wooden Table 01"}
+{"op":"wait","path":"window.asset_store/assetstore.variant","timeout":900}
+{"op":"click","path":"window.asset_store/assetstore.variant"}
+{"op":"wait","frames":10}
+{"op":"shot","name":"variants"}
+{"op":"click","path":"popup/1k (0.5 MB)"}
+{"op":"wait","frames":10}
+{"op":"click","path":"window.asset_store/assetstore.import"}
+{"op":"wait","frames":10}
+{"op":"shot","name":"importing"}
+{"op":"wait","seconds":1}
+{"op":"wait","seconds":1}
+{"op":"wait","seconds":8}
+{"op":"shot","name":"imported"}
+{"op":"wait","seconds":2}
+{"op":"click","path":"window.asset_store/assetstore.tab.attribution"}
+{"op":"wait","seconds":1}
+{"op":"shot","name":"credits"}
+{"op":"click","path":"window.asset_store/btn.window.restore"}
+{"op":"click","path":"menu/menu.edit/undo"}
+{"op":"wait","seconds":2}
+{"op":"shot","name":"undone"}
+{"op":"wait","seconds":2}
+{"op":"click","path":"menu/menu.edit/redo"}
+{"op":"wait","seconds":2}
+{"op":"shot","name":"redone"}
+{"op":"wait","seconds":2}
+{"op":"tab","window":"window.asset_browser"}
+{"op":"click","path":"window.asset_browser/lbl.search"}
+{"op":"type","text":"wooden","enter":false}
+{"op":"wait","seconds":3}
+{"op":"shot","name":"browser"}
+{"op":"click","path":"menu/menu.file/import_city"}
+{"op":"wait","seconds":3}
+{"op":"shot","name":"city"}
+{"op":"click","window":"window.city_import","x":400,"y":75}
+{"op":"type","text":"MACBA Barcelona"}
+{"op":"wait","seconds":4}
+{"op":"shot","name":"places"}

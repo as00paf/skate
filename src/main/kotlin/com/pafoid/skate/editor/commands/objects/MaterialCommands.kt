@@ -108,6 +108,7 @@ class AssignMaterialCommand(
         UNLINK("Unlink Material Asset"),
         LINK("Link Material Asset"),
         LOAD("Load Material Asset"),
+        TEXTURE("Apply Texture"),
     }
 
     override val displayNameKey: String get() = "command.AssignMaterialCommand.${kind.name.lowercase()}"

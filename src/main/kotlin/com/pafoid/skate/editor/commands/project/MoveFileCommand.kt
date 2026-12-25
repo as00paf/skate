@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.commands.project
 
+import com.pafoid.skate.editor.commands.ChangesProjectFiles
 import com.pafoid.skate.editor.commands.ExecutionTrackedCommand
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.core.LoggerService
@@ -11,12 +12,14 @@ class MoveFileCommand(
     private val logger: LoggerService,
     private val registry: AssetRegistry? = null,
     private val onMoved: (from: File, to: File) -> Unit = { _, _ -> },
-) : ExecutionTrackedCommand {
+) : ExecutionTrackedCommand, ChangesProjectFiles {
     private val source = File(sourcePath)
     private val targetDir = File(targetDirPath)
     private val destination = File(targetDir, source.name)
     private var succeeded = false
     private var failureReason: String? = null
+
+    override val changedFile: File get() = source
 
     override fun execute() {
         succeeded = false

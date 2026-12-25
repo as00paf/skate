@@ -1,0 +1,23 @@
+// QA-51 A5 check 3: rename a model in use in the Project window, save. The move onto a folder with dy -19 did nothing, see A5-delete. --project build/qa/a5/P8 (P1 with a folder Assets/Materials/Sub) --seconds 40
+{"op":"wait","path":"window.hierarchy/Chair","timeout":2400}
+{"op":"wait","seconds":1}
+{"op":"shot","name":"before"}
+{"op":"tab","window":"window.project"}
+{"op":"click","path":"window.project/Assets"}
+{"op":"wait","frames":10}
+{"op":"click","path":"window.project/Materials"}
+{"op":"wait","frames":10}
+{"op":"drag","path":"window.project/QaMat.skmat","dx":0,"dy":-19,"frames":20}
+{"op":"wait","seconds":1}
+{"op":"shot","name":"moved"}
+{"op":"click","path":"window.project/Models"}
+{"op":"wait","frames":10}
+{"op":"click","path":"window.project/QaChair.obj","button":"right"}
+{"op":"wait","frames":10}
+{"op":"click","path":"window.project/context.project.rename"}
+{"op":"wait","frames":10}
+{"op":"type","text":"QaSeat.obj"}
+{"op":"wait","seconds":1}
+{"op":"shot","name":"renamed"}
+{"op":"key","keys":"ctrl+s"}
+{"op":"wait","seconds":1}

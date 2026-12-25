@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.project
 
+import com.pafoid.skate.editor.commands.ChangesProjectFiles
 import com.pafoid.skate.editor.commands.project.LoadLastProjectCommand
 import com.pafoid.skate.editor.commands.project.PhysicsRates
 import com.pafoid.skate.editor.events.EditorError
@@ -58,6 +59,7 @@ class ProjectLifecycle(
     private val loading: LoadingRunner = LoadingRunner(engine.eventSystem, StepExecutor.Jobs(engine.jobSystem)),
     private val closeGuard: CloseGuard? = null,
     private val session: EditorSession,
+    private val deleteFiles: DeleteFileConfirmation = DeleteFileConfirmation(StepExecutor.Jobs(engine.jobSystem)),
 ) : ProjectControls, EditorService {
     private val jobSystem = engine.jobSystem
     private val eventSystem = engine.eventSystem
@@ -83,6 +85,12 @@ class ProjectLifecycle(
         eventSystem.subscribe(ProjectEvent.Created::class, onCreated)
         eventSystem.subscribe(ProjectEvent.Closed::class, onClosed)
         eventSystem.subscribe(SceneAction.SaveFailed::class, onSceneSaveFailed)
+        session.undoRedo.addAppliedListener { command ->
+            if (command is ChangesProjectFiles) {
+                eventSystem.publish(FileSystemEvent.FileSystemChangedEvent(command.changedFile.path))
+            }
+        }
+        session.undoRedo.cancelWaitingEdit = deleteFiles::cancelIfLastEdit
         EditorViews.project = this
     }
 
@@ -186,8 +194,18 @@ class ProjectLifecycle(
         reportFileResult(session.run(ProjectFileOps.move, args), path, "move")
     }
 
-    override fun deleteFile(path: String) = changeFile(path) {
-        reportFileResult(session.run(ProjectFileOps.delete, ProjectFileOps.Target(path)), path, "delete")
+    override fun deleteFile(path: String) {
+        val file = File(path)
+        val search = AssetUsers.search(session, file) ?: return deleteNow(path)
+        deleteFiles.request(
+            file, search,
+            onSearchFailed = { logger.logEditor("Could not look for the users of ${file.name}: $it", LogLevel.WARN) },
+        ) { deleteNow(path) }
+    }
+
+    private fun deleteNow(path: String) = changeFile(path) {
+        val args = ProjectFileOps.Delete(ProjectFileOps.Target(path), findUsers = false)
+        reportFileResult(session.run(ProjectFileOps.delete, args), path, "delete")
     }
 
     override fun export(options: ExportOptions, keystorePasswords: KeystorePasswords?, androidFormat: AndroidFormat) {
@@ -372,9 +390,7 @@ class ProjectLifecycle(
                 operation = operation,
                 reason = result.message.ifEmpty { "Unknown error" },
             ))
-            return
         }
-        eventSystem.publish(FileSystemEvent.FileSystemChangedEvent(affectedPath))
     }
 
     private fun onMainThread(block: () -> Unit) {

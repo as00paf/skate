@@ -1,7 +1,6 @@
 package com.pafoid.skate.editor.commands
 
 import com.pafoid.skate.editor.commands.objects.AddAudioComponentCommand
-import com.pafoid.skate.editor.commands.objects.ApplyTextureCommand
 import com.pafoid.skate.editor.commands.scene.CreateLightCommand
 import com.pafoid.skate.editor.commands.scene.CreatePrimitiveCommand
 import com.pafoid.skate.editor.commands.scene.DuplicateGameObjectCommand
@@ -52,16 +51,6 @@ class SyncCommandSemanticsTest {
             GameObject("Original"),
             mockk<Scene>(relaxed = true),
             mockk<GameObjectManager>(relaxed = true)
-        )
-        assertEquals(CommandCategory.UNDOABLE, command.getCategory())
-    }
-
-    @Test
-    fun `apply texture command is undoable (EDT-10)`() {
-        val command = ApplyTextureCommand(
-            GameObject("Target"),
-            "assets/Textures/test.png",
-            mockk<AssetsManager>(relaxed = true),
         )
         assertEquals(CommandCategory.UNDOABLE, command.getCategory())
     }

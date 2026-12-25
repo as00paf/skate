@@ -79,7 +79,11 @@ class EditorOperationsTest {
 
     @Test
     fun Validate_And_Logs_Report() {
-        assertTrue(ok(QueryOps.validate).getValue("valid").jsonPrimitive.boolean)
+        val report = ok(QueryOps.validate)
+        assertTrue(report.getValue("valid").jsonPrimitive.boolean)
+        val missing = report.getValue("warnings").jsonArray.map { it.jsonPrimitive.content }
+            .filter { "Missing asset" in it }
+        assertEquals(emptyList<String>(), missing)
         assertTrue(ok(QueryOps.logs, "limit" to 5).getValue("logs").jsonArray.size <= 5)
     }
 

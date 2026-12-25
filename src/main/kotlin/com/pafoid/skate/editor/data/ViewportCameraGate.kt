@@ -1,5 +1,8 @@
 package com.pafoid.skate.editor.data
 
+import imgui.ImGui
+import imgui.flag.ImGuiHoveredFlags
+
 object ViewportCameraGate {
     fun flyAllowed(viewportFocused: Boolean, textInputActive: Boolean, ctrlDown: Boolean): Boolean =
         viewportFocused && !textInputActive && !ctrlDown
@@ -19,6 +22,17 @@ class ViewportFocusReport {
         private set
     private var hovered = false
 
+    var pointerOver = false
+        private set
+
+    fun beginFrame() {
+        pointerOver = false
+    }
+
+    fun trackPointer() {
+        pointerOver = ImGui.isWindowHovered(POINTER_FLAGS)
+    }
+
     fun report(focused: Boolean, hovered: Boolean) {
         this.focused = focused
         this.hovered = hovered
@@ -29,3 +43,6 @@ class ViewportFocusReport {
         hovered = false
     }
 }
+
+private const val POINTER_FLAGS = ImGuiHoveredFlags.RootAndChildWindows or ImGuiHoveredFlags.NoPopupHierarchy or
+    ImGuiHoveredFlags.AllowWhenBlockedByActiveItem

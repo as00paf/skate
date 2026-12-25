@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.ComponentRegistry
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.contextual
@@ -77,8 +78,14 @@ class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
 
     /** Runs migrations on old or unversioned files first. */
     inline fun <reified T> decodeFile(kind: FileKind, text: String): T {
+        val saved = savedJson(kind, text)
+        if (kind == FileKind.SCENE) assetPaths.retryUnknownReferences()
+        return json.decodeFromJsonElement(kotlinx.serialization.serializer<T>(), assetPaths.absoluteJson(saved))
+    }
+
+    /** The migrated content of a file of [kind], with its references as saved. */
+    fun savedJson(kind: FileKind, text: String): JsonElement {
         val element = json.parseToJsonElement(text)
-        val upgraded = if (element is JsonObject) migrations.upgrade(kind, element) else element
-        return json.decodeFromJsonElement(kotlinx.serialization.serializer<T>(), assetPaths.absoluteJson(upgraded))
+        return if (element is JsonObject) migrations.upgrade(kind, element) else element
     }
 }

@@ -58,8 +58,9 @@ class GameViewWindow(
         selectTool = { editor.gizmoSystem.usingGizmo == GizmoTool.SELECTION_GIZMO },
     ).also { editor.gizmoSystem.uiGizmo = it }
     private val viewportContextMenu = ViewportContextMenu(stringManager)
-    private val viewportDragDropHandler =
-        ViewportDragDropHandler(viewportRenderer, editor.editorCamera, engine.inputProvider)
+    private val viewportDragDropHandler = ViewportDragDropHandler(
+        viewportRenderer, editor.editorCamera, engine.inputProvider, editor.gizmoSystem::drawnObjectUnderMouse,
+    )
     private val viewportToolbar = ViewportToolbar(
         engine, stringManager, editor.gizmoSystem, editor.playModeHandler.controller,
         helpButton = { size -> WindowHeader.helpButton(stringManager, this, size) },
@@ -165,6 +166,7 @@ class GameViewWindow(
     }
 
     private fun reportFocus() {
+        editor.viewportFocus.trackPointer()
         val hovered = ImGui.isWindowHovered(ImGuiHoveredFlags.RootAndChildWindows)
         if (hovered && ImGui.isMouseClicked(ImGuiMouseButton.Middle)) ImGui.setWindowFocus()
         editor.viewportFocus.report(ImGui.isWindowFocused(ImGuiFocusedFlags.RootAndChildWindows), hovered)

@@ -19,6 +19,7 @@ import com.pafoid.skate.editor.navigation.NavBakes
 import com.pafoid.skate.editor.operations.EditorServices
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.NavigationOps
+import com.pafoid.skate.editor.project.DeleteFileConfirmation
 import com.pafoid.skate.editor.project.ProjectLifecycle
 import com.pafoid.skate.editor.project.SceneTabs
 import com.pafoid.skate.editor.scripting.ScriptConflicts
@@ -76,6 +77,7 @@ class Editor(
     val clipboardService = ClipboardService(engine.serializer)
 
     val deleteConfirmation = DeleteObjectsConfirmation()
+    val deleteFiles = DeleteFileConfirmation(StepExecutor.Jobs(engine.jobSystem))
     val editorInputState = EditorInputState()
     val viewportFocus = ViewportFocusReport()
 
@@ -195,6 +197,7 @@ class Editor(
         autosave,
         ProjectLifecycle(
             engine, projectManager, settingsManager, engine.stringManager, loading, closeGuard, editorSession,
+            deleteFiles,
         ),
     ))
 
