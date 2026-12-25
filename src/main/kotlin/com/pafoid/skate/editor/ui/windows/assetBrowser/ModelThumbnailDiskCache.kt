@@ -11,15 +11,14 @@ import javax.imageio.ImageIO
 class ModelThumbnailDiskCache(private val dir: File) {
 
     fun fileFor(model: File): File {
-        val stamp = "${model.absolutePath}|${model.length()}|${model.lastModified()}"
+        val stamp = "$THUMBNAIL_LOOK_VERSION|${model.absolutePath}|${model.length()}|${model.lastModified()}"
         return File(dir, Hashing.sha1(stamp) + ".png")
     }
 
     fun cached(model: File): File? = fileFor(model).takeIf { it.isFile && it.length() > 0 }
 
-    fun store(model: File, rgba: ByteBuffer, width: Int, height: Int): Boolean {
+    fun store(target: File, rgba: ByteBuffer, width: Int, height: Int): Boolean {
         dir.mkdirs()
-        val target = fileFor(model)
         val partial = File(dir, target.name + ".tmp")
         val image = BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB)
         for (y in 0 until height) for (x in 0 until width) {
@@ -34,6 +33,8 @@ class ModelThumbnailDiskCache(private val dir: File) {
     }
 
     companion object {
+        private const val THUMBNAIL_LOOK_VERSION = 2
+
         fun dirFor(projectRoot: File): File = File(ProjectLayout.ensureHiddenDir(projectRoot), "cache/thumbnails")
 
         fun flipRows(src: ByteBuffer, width: Int, height: Int): ByteBuffer {

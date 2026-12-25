@@ -961,7 +961,7 @@ default shown.
 | `detailErosion` | Float | `0.35` | How much fine noise frays the cloud edges, from 0 (smooth) to 1 (wispy). |
 | `altitude` | Float | `1500` | Height of the cloud base above the ground, in metres. |
 | `thickness` | Float | `1500` | Vertical size of the cloud layer in metres. Thicker layers look more opaque. |
-| `followWind` | Boolean | `true` | Drifts the clouds with the environment's wind direction and speed. Off: they drift at the multiplier in m/s towards the direction offset. |
+| `followWind` | Boolean | `true` | Drifts the clouds with the environment's wind direction and speed. Off: they drift at the speed factor in m/s towards the angle offset. |
 | `windSpeedMultiplier` | Float | `4` | Scales the drift speed. High-altitude wind is faster than ground wind, so values above 1 look natural. |
 | `windDirectionOffset` | Float | `0` | Degrees added to the environment's wind direction for the clouds. |
 | `evolutionSpeed` | Float | `0.1` | How fast the cloud shapes change while they drift, as a fraction of the drift speed. 0 keeps the shapes fixed. |
