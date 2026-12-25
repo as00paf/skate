@@ -63,11 +63,15 @@ class ArrayCommand(
 
     private fun build(): List<Placed> {
         val count = step.count.coerceIn(0, ArrayStep.MAX_COUNT)
+        val taken = HashMap<GameObject, MutableSet<String>>()
         return originals.flatMap { original ->
+            val names = taken.getOrPut(original.parent ?: scene) {
+                (original.parent ?: scene).children.mapTo(HashSet()) { it.name }
+            }
             val transform = original.requireComponent<Transform>()
             (1..count).map { i ->
                 val made = copy(original)
-                made.name = "${original.name} ($i)"
+                made.name = CopyNames.next(original.name, names).also(names::add)
                 made.getComponent<Transform>()?.copyFrom(step.transformOf(transform, i))
                 Placed(made, original, i)
             }

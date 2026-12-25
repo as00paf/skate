@@ -28,9 +28,15 @@ object MImGui {
     private const val SENSIBILITY = 0.01f
 
     fun row(label: String, id: String = label, labelExtra: () -> Unit = {}, key: String? = null, control: () -> Unit) =
-        drawRow(RowHead(label, id, key, labelExtra), null, control)
+        drawRow(RowHead(label, id, key, labelExtra = labelExtra), null, control)
 
-    private class RowHead(val label: String, val id: String, val key: String?, val labelExtra: () -> Unit = {})
+    private class RowHead(
+        val label: String,
+        val id: String,
+        val key: String?,
+        val wholeLabel: Boolean = false,
+        val labelExtra: () -> Unit = {},
+    )
 
     private fun drawRow(head: RowHead, controlWidth: Float?, control: () -> Unit) {
         val label = head.label
@@ -46,9 +52,11 @@ object MImGui {
         } else {
             InspectorLayout.row(available, fontSize, controlWidth)
         }
+        val cut = ImGui.calcTextSize(label).x > layout.labelWidth - ImGui.getStyle().itemSpacingX
+        val stacked = layout.stacked || (head.wholeLabel && cut)
         val changedInPlay = PlayChangeMarkers.isMarked(key ?: id)
         if (changedInPlay) ThemeColors.accent.let { ImGui.pushStyleColor(ImGuiCol.Text, it.x, it.y, it.z, it.w) }
-        if (layout.stacked) {
+        if (stacked) {
             ImGui.pushTextWrapPos(0f)
             ImGui.textUnformatted(label)
             ImGui.popTextWrapPos()
@@ -199,8 +207,9 @@ object MImGui {
         sens: Float = SENSIBILITY,
         key: String? = null,
         range: FieldRange = FieldRange.NONE,
+        wholeLabel: Boolean = false,
     ) {
-        drawRow(RowHead(label, label, key), axesWidth(3)) {
+        drawRow(RowHead(label, label, key, wholeLabel), axesWidth(3)) {
             val reset = range.clamp(resetValue)
             axisFields(
                 3,

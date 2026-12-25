@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.ui.handlers
 
+import com.pafoid.skate.editor.commands.scene.placement.PointerPlace
 import com.pafoid.skate.editor.data.PrefabData
 import com.pafoid.skate.editor.gizmos.EditorCamera
 import com.pafoid.skate.editor.imgui.EditorToast
@@ -12,7 +13,6 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.input.InputProvider
 import imgui.ImGui
 import org.joml.Vector3f
-import kotlin.math.abs
 
 class ViewportDragDropHandler(
     private val viewportRenderer: ViewportRenderer,
@@ -52,15 +52,5 @@ class ViewportDragDropHandler(
         }
     }
 
-    private fun computeDropPosition(): Vector3f? {
-        val ray = inputProvider.screenToRay(editorCamera.camera)
-
-        if (abs(ray.direction.y) > 0.0001f) {
-            val t = -ray.origin.y / ray.direction.y
-            if (t > 0) {
-                return Vector3f(ray.direction).mul(t).add(ray.origin)
-            }
-        }
-        return null
-    }
+    private fun computeDropPosition(): Vector3f? = PointerPlace.ground(inputProvider.screenToRay(editorCamera.camera))
 }

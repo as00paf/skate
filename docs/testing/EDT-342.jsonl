@@ -1,0 +1,118 @@
+// EDT-342 and EDT-348 in one window: create at the pointer, paste, duplicate names, UI siblings, Placement, Apply all / Revert all, name without Enter, no model. The project is described in docs/testing/EDT-342.md. --seconds 90
+{"op": "wait", "path": "window.hierarchy/Mine", "timeout": 2400}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "window.game_viewport/viewport.image", "button": "right", "x": 0.3, "y": 0.6}
+{"op": "wait", "frames": 10}
+{"op": "click", "path": "window.game_viewport/context.viewport.create_3d_object"}
+{"op": "wait", "frames": 12}
+{"op": "click", "path": "window.game_viewport/context.viewport.create_3d_object.cube"}
+{"op": "wait", "frames": 12}
+{"op": "click", "path": "window.game_viewport/viewport.image", "button": "right", "x": 0.7, "y": 0.6}
+{"op": "wait", "frames": 10}
+{"op": "click", "path": "window.game_viewport/context.viewport.create_3d_object"}
+{"op": "wait", "frames": 12}
+{"op": "click", "path": "window.game_viewport/context.viewport.create_3d_object.sphere"}
+{"op": "wait", "frames": 12}
+{"op": "click", "path": "window.game_viewport/viewport.image", "button": "right", "x": 0.5, "y": 0.75}
+{"op": "wait", "frames": 10}
+{"op": "click", "path": "window.game_viewport/context.viewport.create_3d_object"}
+{"op": "wait", "frames": 12}
+{"op": "click", "path": "window.game_viewport/context.viewport.create_3d_object.cylinder"}
+{"op": "wait", "frames": 12}
+{"op": "click", "path": "window.game_viewport/viewport.image", "button": "right", "x": 0.6, "y": 0.7}
+{"op": "wait", "frames": 10}
+{"op": "shot", "name": "menu"}
+{"op": "click", "path": "window.hierarchy/B"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "created"}
+{"op": "click", "path": "window.hierarchy/B"}
+{"op": "key", "keys": "ctrl+c"}
+{"op": "wait", "frames": 5}
+{"op": "key", "keys": "ctrl+v"}
+{"op": "wait", "frames": 5}
+{"op": "key", "keys": "ctrl+v"}
+{"op": "wait", "frames": 10}
+{"op": "shot", "name": "pasted"}
+{"op": "click", "path": "window.hierarchy/Cube"}
+{"op": "key", "keys": "ctrl+d"}
+{"op": "wait", "frames": 6}
+{"op": "key", "keys": "ctrl+d"}
+{"op": "wait", "frames": 6}
+{"op": "key", "keys": "ctrl+d"}
+{"op": "wait", "frames": 6}
+{"op": "shot", "name": "duplicated"}
+{"op": "click", "path": "window.game_viewport/viewport.image", "button": "right", "x": 0.5, "y": 0.3}
+{"op": "wait", "frames": 10}
+{"op": "click", "path": "window.game_viewport/context.create_ui"}
+{"op": "wait", "frames": 12}
+{"op": "click", "path": "window.game_viewport/context.create_ui.text"}
+{"op": "wait", "frames": 12}
+{"op": "click", "path": "window.game_viewport/viewport.image", "button": "right", "x": 0.5, "y": 0.3}
+{"op": "wait", "frames": 10}
+{"op": "click", "path": "window.game_viewport/context.create_ui"}
+{"op": "wait", "frames": 12}
+{"op": "click", "path": "window.game_viewport/context.create_ui.button"}
+{"op": "wait", "frames": 12}
+{"op": "click", "path": "window.game_viewport/viewport.image", "button": "right", "x": 0.5, "y": 0.3}
+{"op": "wait", "frames": 10}
+{"op": "click", "path": "window.game_viewport/context.create_ui"}
+{"op": "wait", "frames": 12}
+{"op": "click", "path": "window.game_viewport/context.create_ui.panel"}
+{"op": "wait", "frames": 12}
+{"op": "click", "path": "window.game_viewport/viewport.image", "button": "right", "x": 0.5, "y": 0.3}
+{"op": "wait", "frames": 10}
+{"op": "click", "path": "window.game_viewport/context.create_ui"}
+{"op": "wait", "frames": 12}
+{"op": "click", "path": "window.game_viewport/context.create_ui.image"}
+{"op": "wait", "frames": 12}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "ui"}
+{"op": "click", "path": "window.hierarchy/Mine"}
+{"op": "wait", "frames": 15}
+{"op": "click", "path": "window.properties/Transform"}
+{"op": "wait", "frames": 10}
+{"op": "type", "path": "window.properties/Transform/scale/X", "text": "2"}
+{"op": "wait", "frames": 10}
+{"op": "click", "path": "window.properties/Transform"}
+{"op": "wait", "frames": 5}
+{"op": "click", "path": "window.properties/PrefabInstance"}
+{"op": "wait", "frames": 15}
+{"op": "shot", "name": "overrides"}
+{"op": "click", "path": "window.properties/PrefabInstance/inspector.prefab.apply_all"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "applied"}
+{"op": "click", "path": "window.properties/PrefabInstance"}
+{"op": "wait", "frames": 5}
+{"op": "click", "path": "window.properties/Transform"}
+{"op": "wait", "frames": 10}
+{"op": "type", "path": "window.properties/Transform/scale/X", "text": "0.5"}
+{"op": "wait", "frames": 10}
+{"op": "click", "path": "window.properties/Transform"}
+{"op": "wait", "frames": 5}
+{"op": "click", "path": "window.properties/PrefabInstance"}
+{"op": "wait", "frames": 15}
+{"op": "click", "path": "window.properties/PrefabInstance/inspector.prefab.revert_all"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "reverted"}
+{"op": "type", "path": "window.properties/lbl.name", "text": "Kept", "enter": false}
+{"op": "wait", "frames": 5}
+{"op": "click", "path": "window.hierarchy/Sphere"}
+{"op": "wait", "frames": 15}
+{"op": "shot", "name": "named"}
+{"op": "click", "path": "window.properties/RenderComponent"}
+{"op": "wait", "frames": 15}
+{"op": "click", "path": "window.properties/RenderComponent/inspector.asset_ref.pick"}
+{"op": "wait", "frames": 10}
+{"op": "click", "path": "popup/inspector.asset_ref.none"}
+{"op": "wait", "frames": 15}
+{"op": "shot", "name": "nomodel"}
+{"op": "click", "path": "menu/menu.view/menu.view.windows/window.placement"}
+{"op": "wait", "frames": 20}
+{"op": "click", "path": "window.hierarchy/Out With A Rather Long Name"}
+{"op": "wait", "frames": 10}
+{"op": "click", "path": "window.placement/placement.drop.apply"}
+{"op": "wait", "frames": 15}
+{"op": "shot", "name": "placement"}
+{"op": "key", "keys": "ctrl+s"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "end"}

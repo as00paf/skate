@@ -16,12 +16,14 @@ import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.GameObjectManager
 import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -33,6 +35,7 @@ class MultiSelectionActionsTest {
     private val dialog = DeleteObjectsDialog(mockk<StringManager>(relaxed = true))
     private val sceneManager = mockk<SceneManager>(relaxed = true) { every { currentScene } returns scene }
     private val sceneObjects: SceneObjects
+    private val pasting: SceneObjects
 
     private fun obj(name: String, x: Float = 0f, parent: GameObject = scene) =
         GameObject(name).also { it.addComponent(Transform(translation = Vector3f(x, 0f, 0f))); parent.addChild(it) }
@@ -51,6 +54,7 @@ class MultiSelectionActionsTest {
             every { serializer } returns Serializer()
         }
         val session = EditorSession(engine, mockk(relaxed = true), undo)
+        pasting = SceneObjects(session, ClipboardService(Serializer()), { null })
         sceneObjects = SceneObjects(session, clipboard, { null }) { targets, scene ->
             targets.forEach { dialog.confirmation.request(it, scene) }
         }
@@ -82,7 +86,7 @@ class MultiSelectionActionsTest {
     fun Duplicate_CopiesEverySelectedObjectAndSelectsTheCopies() {
         scene.setSelection(listOf(a, c))
         sceneObjects.duplicate(c)
-        assertEquals(listOf("A (Copy)", "C (Copy)"), names(scene.selectedGameObjects))
+        assertEquals(listOf("A (1)", "C (1)"), names(scene.selectedGameObjects))
         assertEquals(6, scene.children.size)
         assertEquals(1, undo.getUndoCount())
         undo.undo()
@@ -118,20 +122,38 @@ class MultiSelectionActionsTest {
         assertEquals(listOf("B", "C"), names(copied.captured))
     }
 
+    private fun pastedAt(parent: GameObject? = null): List<Vector3f> {
+        pasting.paste(parent)
+        return scene.selectedGameObjects.map { it.worldPosition }
+    }
+
     @Test
-    fun Paste_AddsEveryObjectKeepingTheirOffsets() {
-        val p = GameObject("P").apply { addComponent(Transform(translation = Vector3f(10f, 0f, 0f))) }
-        val q = GameObject("Q").apply { addComponent(Transform(translation = Vector3f(12f, 0f, 0f))) }
-        every { clipboard.pasteAll() } returns listOf(p, q)
-        sceneObjects.paste()
-        verify(exactly = 1) { sceneManager.resolveReferences(p) }
-        verify(exactly = 1) { sceneManager.resolveReferences(q) }
-        assertEquals(0f, p.requireComponent<Transform>().translation.x)
-        assertEquals(2f, q.requireComponent<Transform>().translation.x)
-        assertEquals(listOf(p, q), scene.selectedGameObjects)
-        assertEquals(1, undo.getUndoCount())
+    fun Paste_PutsTheCopiesBesideTheOriginals_OneStepFurtherEachTime() {
+        scene.setSelection(listOf(a, c))
+        pasting.copy(a)
+        assertEquals(listOf(Vector3f(2f, 0f, 0f), Vector3f(6f, 0f, 0f)), pastedAt())
+        val pasted = scene.selectedGameObjects
+        pasted.forEach { verify(exactly = 1) { sceneManager.resolveReferences(it) } }
+        assertEquals(listOf(Vector3f(3f, 0f, 0f), Vector3f(7f, 0f, 0f)), pastedAt())
+        assertEquals(2, undo.getUndoCount())
         undo.undo()
-        assertTrue(p.parent == null && q.parent == null)
-        verify(exactly = 1) { clipboard.pasteAll() }
+        undo.undo()
+        assertTrue(pasted.all { it.parent == null })
+    }
+
+    @Test
+    fun Paste_OfAChild_KeepsItsPlaceInTheScene() {
+        bChild.requireComponent<Transform>().translation.set(0f, 2f, 0f)
+        pasting.copy(bChild)
+        assertEquals(listOf(Vector3f(4f, 2f, 0f)), pastedAt())
+        assertEquals(listOf(Vector3f(5f, 2f, 0f)), pastedAt(parent = c))
+        assertSame(c, scene.selectedGameObject.orFail().parent)
+    }
+
+    @Test
+    fun Paste_AfterCut_PutsTheObjectBackWhereItWas() {
+        pasting.cut(c)
+        assertEquals(listOf(Vector3f(5f, 0f, 0f)), pastedAt())
+        assertEquals(listOf(Vector3f(6f, 0f, 0f)), pastedAt())
     }
 }

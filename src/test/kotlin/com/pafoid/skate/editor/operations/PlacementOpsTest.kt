@@ -167,10 +167,10 @@ class PlacementOpsTest {
     fun Duplicate_TakesAnOffsetAndRotation() {
         create("Bench", "0,0,-30")
         ok(EntityOps.duplicate, """{"scene":"$main","entity":"Bench","offset":"0,0,3","rotation":"0,90,0"}""")
-        assertNear(Vector3f(0f, 0f, -27f), at("Bench (Copy)"), "offset")
-        assertEquals(90f, entity("Bench (Copy)").requireComponent<Transform>().rotation.y, 1e-3f)
+        assertNear(Vector3f(0f, 0f, -27f), at("Bench (1)"), "offset")
+        assertEquals(90f, entity("Bench (1)").requireComponent<Transform>().rotation.y, 1e-3f)
         assertTrue(session.undo())
-        assertFalse(exists("Bench (Copy)"))
+        assertFalse(exists("Bench (1)"))
     }
 
     @Test
@@ -181,6 +181,6 @@ class PlacementOpsTest {
         val up = mapOf(lamp to EntityOps.Step(Vector3f(0f, 2f, 0f)))
         val args = EntityOps.Duplicate(EntityOps.Targets.of(scene, listOf(lamp)), stepOf = up)
         assertTrue(EntityOps.duplicate.run(session, args) is OpResult.Ok)
-        assertNear(Vector3f(0f, 2f, -40f), at("Lamp (Copy)"), "the editor's repeat step wins")
+        assertNear(Vector3f(0f, 2f, -40f), at("Lamp (1)"), "the editor's repeat step wins")
     }
 }
