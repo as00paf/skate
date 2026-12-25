@@ -50,9 +50,10 @@ class ImportOutcome internal constructor(staged: StagedImport, val removed: List
     val backups: Map<File, File> = staged.backups
     val previousEntry: LedgerEntry? = staged.previousEntry
     internal val hashes: Map<File, String?> = staged.writes.hashes
+    internal var metas: List<AssetMeta> = emptyList()
 }
 
-internal class StageWrites(val backupDir: File) {
+internal class StageWrites(val backupDir: File, val keptMetas: List<AssetMeta?>) {
     val created = ArrayList<File>()
     val backups = LinkedHashMap<File, File>()
     val hashes = LinkedHashMap<File, String?>()
@@ -69,7 +70,7 @@ class StoreImporter(
 
     fun import(request: StoreImportRequest): ImportOutcome = commit(stage(request))
 
-    fun stage(request: StoreImportRequest): StagedImport {
+    fun stage(request: StoreImportRequest, earlierMetas: List<AssetMeta> = emptyList()): StagedImport {
         val details = request.details
         val ref = request.ref
         if (!details.license.isKnown) throw IOException("Unknown license for ${ref.sourceId}; import blocked")
@@ -79,17 +80,14 @@ class StoreImporter(
         val owned = previous?.folders.orEmpty().mapNotNull(::ledgerFolder).toSet()
         val backupDir = File(request.stagingDir.parentFile, "$BACKUP_PREFIX${clock().toEpochMilli()}")
 
-        val sources = request.plan.entries.map { entry ->
-            val target = StorePaths.safeRelative(entry.targetPath)?.takeIf { StoreFormats.isImportable(it) }
-                ?: throw IOException("Not importable: ${entry.targetPath}")
-            val staged = StorePaths.resolveInside(request.stagingDir, entry.stagedPath)?.takeIf { it.isFile }
-                ?: throw IOException("Missing staged file: ${entry.stagedPath}")
-            staged to target
-        }
+        val sources = stagedSources(request)
         val layout = chooseLayout(request.plan, sources.map { it.second }, ref, owned)
 
         val oldFiles = owned.flatMap { root -> if (root.isDirectory) projectFilesIn(root) else listOfNotNull(root.takeIf { it.isFile }) }
-        val writes = StageWrites(backupDir)
+        val destinations = layout.destinations + listOfNotNull(layout.material)
+        val keptMetas = keptMetas(destinations, oldFiles, earlierMetas)
+        val keptByFile = destinations.zip(keptMetas).toMap()
+        val writes = StageWrites(backupDir, keptMetas)
         val files = ArrayList<File>()
         val toRemove = ArrayList<File>()
         try {
@@ -100,10 +98,10 @@ class StoreImporter(
             }
             val byTarget = sources.map { it.second }.zip(layout.destinations).toMap()
             request.plan.material?.let { spec ->
-                val dst = layout.material ?: throw IOException("No material target")
+                val dst = requireNotNull(layout.material) { "No material target" }
                 val textures = spec.textures.mapValues { (_, path) ->
-                    val texture = StorePaths.safeRelative(path)?.let { byTarget[it] } ?: throw IOException("Material texture is not imported: $path")
-                    AssetPaths.projectReference(texture.absolutePath, projectDir)
+                    val texture = requireImported(path, byTarget)
+                    keptByFile[texture]?.guid?.value ?: AssetPaths.projectReference(texture.absolutePath, projectDir)
                 }
                 write(dst, writes) { MaterialAsset(name = spec.name, textures = textures).save(dst) }
                 files += dst
@@ -121,6 +119,18 @@ class StoreImporter(
         return StagedImport(request, layout, files, writes, toRemove, previous)
     }
 
+    private fun stagedSources(request: StoreImportRequest): List<Pair<File, String>> = request.plan.entries.map { entry ->
+        val target = StorePaths.safeRelative(entry.targetPath)?.takeIf { StoreFormats.isImportable(it) }
+            ?: throw IOException("Not importable: ${entry.targetPath}")
+        val staged = StorePaths.resolveInside(request.stagingDir, entry.stagedPath)?.takeIf { it.isFile }
+            ?: throw IOException("Missing staged file: ${entry.stagedPath}")
+        staged to target
+    }
+
+    private fun requireImported(path: String, byTarget: Map<String, File>): File =
+        StorePaths.safeRelative(path)?.let { byTarget[it] }
+            ?: throw IOException("Material texture is not imported: $path")
+
     fun commit(staged: StagedImport): ImportOutcome {
         val request = staged.request
         val ref = request.ref
@@ -133,9 +143,11 @@ class StoreImporter(
                 registry.delete(old)
                 removed += old
             }
-            val ids = staged.files.map { file -> tag(file, ref, details.license) }
+            val metas = staged.files.zip(staged.writes.keptMetas) { file, kept ->
+                tag(file, kept, ref, details.license)
+            }
             val entry = LedgerEntry(
-                assetIds = ids,
+                assetIds = metas.map { it.guid.value },
                 provider = ref.providerId,
                 sourceId = ref.sourceId,
                 revision = ref.revision,
@@ -149,6 +161,7 @@ class StoreImporter(
                 folders = staged.roots.map { StorePaths.relativeInside(projectDir, it) ?: throw IOException("Import target is outside the project: ${it.path}") },
             )
             AttributionLedger.save(projectDir, AttributionLedger.load(projectDir).upsert(entry))
+            outcome.metas = metas
         } catch (e: Exception) {
             revert(outcome, ref)
             throw e
@@ -291,7 +304,28 @@ class StoreImporter(
         dirs.sortedByDescending { it.name.removePrefix(BACKUP_PREFIX).toLongOrNull() ?: 0L }.drop(KEEP_BACKUPS).forEach { it.deleteRecursively() }
     }
 
-    private fun tag(file: File, ref: StoreAssetRef, license: LicenseInfo): String {
+    private fun keptMetas(destinations: List<File>, oldFiles: List<File>, earlier: List<AssetMeta>): List<AssetMeta?> {
+        val targets = destinations.map { it.canonicalFile }.toSet()
+        val dropped = oldFiles.filter { it.canonicalFile !in targets }.groupBy(::nameInAnyVersion)
+        val added = destinations.filterNot { it.isFile }.groupBy(::nameInAnyVersion)
+        return destinations.mapIndexed { index, file ->
+            val name = nameInAnyVersion(file)
+            when {
+                file.isFile -> null
+                index < earlier.size -> earlier[index]
+                added[name]?.size == 1 -> dropped[name]?.singleOrNull()?.let(AssetMeta::read)
+                else -> null
+            }
+        }
+    }
+
+    private fun nameInAnyVersion(file: File): String {
+        val path = StorePaths.relativeInside(projectDir, file) ?: file.path
+        return "${AssetMeta.importerFor(file)}:${path.substringBeforeLast('.').replace(RESOLUTION, "").lowercase()}"
+    }
+
+    private fun tag(file: File, kept: AssetMeta?, ref: StoreAssetRef, license: LicenseInfo): AssetMeta {
+        kept?.let { AssetMeta.write(file, it) }
         val id = registry.register(file)
         val meta = AssetMeta.read(file) ?: AssetMeta(guid = id, importer = AssetMeta.importerFor(file))
         val settings = meta.settings + mapOf(
@@ -299,8 +333,7 @@ class StoreImporter(
             SETTING_SOURCE_ID to ref.sourceId,
             SETTING_LICENSE to license.spdx,
         )
-        AssetMeta.write(file, meta.copy(settings = settings))
-        return id.value
+        return meta.copy(settings = settings).also { AssetMeta.write(file, it) }
     }
 
     private fun ndWarning(license: LicenseInfo, modifications: List<String>): List<String> =
@@ -322,6 +355,7 @@ class StoreImporter(
         const val BACKUP_PREFIX = "backup-"
         const val KEEP_BACKUPS = 5
         private const val MAX_SLUG_TRIES = 1000
+        private val RESOLUTION = Regex("""_\d+k(-(jpg|png))?(?=_|$)""", RegexOption.IGNORE_CASE)
 
         fun pruneAllBackups(projectDir: File) {
             val root = File(projectDir, "${StorePaths.PROJECT_HIDDEN_DIR}/${StorePaths.STAGING_DIR}")

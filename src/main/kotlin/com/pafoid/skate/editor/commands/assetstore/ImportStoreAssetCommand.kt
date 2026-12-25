@@ -8,6 +8,7 @@ import com.pafoid.skate.editor.commands.AsyncCommand
 import com.pafoid.skate.editor.commands.KeepsChangedFiles
 import com.pafoid.skate.editor.commands.KeyedCommand
 import com.pafoid.skate.editor.commands.ReportsFailure
+import com.pafoid.skate.engine.assets.meta.AssetMeta
 import kotlinx.coroutines.Job
 import java.io.File
 
@@ -28,6 +29,9 @@ class ImportStoreAssetCommand(
     override val displayNameKey = "assetstore.command.import"
 
     @Volatile private var outcome: ImportOutcome? = null
+
+    @Volatile private var metas: List<AssetMeta> = emptyList()
+
     @Volatile private var failure: String? = null
     @Volatile private var job: Job? = null
 
@@ -45,7 +49,7 @@ class ImportStoreAssetCommand(
         job = runner.launch(
             io = {
                 staged = try {
-                    importer.stage(request)
+                    importer.stage(request, metas)
                 } catch (e: Exception) {
                     failure = e.message ?: e.javaClass.simpleName
                     null
@@ -58,7 +62,10 @@ class ImportStoreAssetCommand(
                         failure = "The project changed during the import"
                     } else {
                         outcome = try {
-                            importer.commit(s).also { importedFolder = it.targetDir }
+                            importer.commit(s).also {
+                                importedFolder = it.targetDir
+                                metas = it.metas
+                            }
                         } catch (e: Exception) {
                             failure = e.message ?: e.javaClass.simpleName
                             null

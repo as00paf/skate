@@ -7,7 +7,10 @@ import com.pafoid.skate.editor.commands.assetstore.ImportStoreAssetCommand.Chang
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.attribution.AttributionLedger
+import com.pafoid.skate.engine.assets.meta.AssetId
+import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.core.EventSystem
+import com.pafoid.skate.engine.render.material.MaterialSchema
 import com.pafoid.skate.testing.orFail
 import io.mockk.mockk
 import kotlinx.coroutines.Job
@@ -87,6 +90,85 @@ open class ImportStoreAssetCommandTest {
         assertEquals("edited", file.readText())
         assertEquals(listOf("a.gltf"), c.keptFiles.map { it.name })
         assertEquals(1, AttributionLedger.load(project).entries.size)
+    }
+
+    private fun version(
+        resolution: String,
+        kind: StoreAssetKind = StoreAssetKind.MODEL,
+        runner: ImportRunner = inline,
+    ): ImportStoreAssetCommand {
+        val names = if (kind == StoreAssetKind.MODEL) {
+            listOf("Table_$resolution.gltf", "Table.bin", "textures/Table_diff_$resolution.jpg")
+        } else {
+            listOf("Rock_$resolution-JPG_Color.jpg", "Rock_$resolution-JPG_NormalGL.jpg")
+        }
+        val staging = StorePaths.stagingDir(project, "polyhaven", "Table", resolution)
+        names.forEach { File(staging, it).apply { parentFile.mkdirs(); writeText("$it $resolution") } }
+        val material = MaterialSpec("Table", mapOf(MaterialSchema.Companion.Tex.BASE_COLOR to names.first()))
+            .takeIf { kind == StoreAssetKind.TEXTURE_SET }
+        val request = StoreImportRequest(
+            cc0Details("Table", kind),
+            StoreVariant(resolution, SourceFormat.GLTF, resolution, null),
+            staging,
+            ImportPlan(names.map { ImportEntry(it, it) }, material),
+        )
+        return ImportStoreAssetCommand(importer, request, runner)
+    }
+
+    private fun idsByFile(): Map<String, String> = File(project, "Assets").walkTopDown()
+        .filter { it.isFile && !AssetMeta.isSidecar(it) }
+        .associate { it.name to AssetMeta.read(it).orFail().guid.value }
+
+    private fun assertRegistryKnows(ids: Map<String, String>) =
+        ids.forEach { (name, id) -> assertEquals(name, registry.fileOf(AssetId(id))?.name) }
+
+    @Test
+    fun Redo_GivesTheFilesTheIdsOfTheFirstImport_AlsoWhenTheProjectIsScannedMeanwhile() {
+        val scanning = ImportRunner { io, main -> io(); registry.scan(); main(); Job().apply { complete() } }
+        for (kind in listOf(StoreAssetKind.MODEL, StoreAssetKind.TEXTURE_SET)) {
+            val c = version("1k", kind, scanning)
+            c.execute()
+            val ids = idsByFile()
+            val ledger = AttributionLedger.load(project).entries.single().assetIds
+            val material = File(project, "Assets/Materials/table.skmat").takeIf { it.isFile }?.readText()
+
+            repeat(2) {
+                c.undo()
+                assertTrue(idsByFile().isEmpty())
+                c.execute()
+
+                assertEquals(ids, idsByFile())
+                assertRegistryKnows(ids)
+                assertEquals(ledger, AttributionLedger.load(project).entries.single().assetIds)
+                assertEquals(material, File(project, "Assets/Materials/table.skmat").takeIf { it.isFile }?.readText())
+            }
+            c.undo()
+        }
+    }
+
+    @Test
+    fun Update_ToAnotherResolution_KeepsTheIds_ThroughUndoAndRedo() {
+        for (kind in listOf(StoreAssetKind.MODEL, StoreAssetKind.TEXTURE_SET)) {
+            val first = version("1k", kind)
+            first.execute()
+            val old = idsByFile()
+            val expected = old.mapKeys { (name, _) -> name.replace("1k", "2k") }
+            val update = version("2k", kind)
+
+            update.execute()
+            assertEquals(expected, idsByFile())
+            assertRegistryKnows(expected)
+
+            update.undo()
+            assertEquals(old, idsByFile())
+            assertRegistryKnows(old)
+
+            update.execute()
+            assertEquals(expected, idsByFile())
+            assertRegistryKnows(expected)
+            update.undo()
+            first.undo()
+        }
     }
 
     @Test

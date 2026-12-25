@@ -70,6 +70,24 @@ class DeleteFileCommandLedgerTest {
     }
 
     @Test
+    fun UndoOfADelete_GivesBackTheIds_AlsoWhenTheProjectIsScannedMeanwhile() {
+        val path = "Assets/Models/woodentable_01/a.gltf"
+        val id = AssetMeta.read(File(folder, "a.gltf")).orFail().guid
+        for (deleted in listOf(File(folder, "a.gltf"), folder)) {
+            val command = DeleteFileCommand(deleted.absolutePath, logger, registry)
+            repeat(2) {
+                command.execute()
+                registry.scan()
+                command.undo()
+
+                assertEquals(id, AssetMeta.read(File(folder, "a.gltf"))?.guid)
+                assertEquals(id, registry.idOf(path))
+                assertEquals(path, registry.pathOf(id))
+            }
+        }
+    }
+
+    @Test
     fun DeleteOtherFile_LeavesTheLedgerAlone() {
         val ledgerText = AttributionLedger.file(project).readText()
         val other = File(project, "Assets/notes.png").apply { writeText("x") }

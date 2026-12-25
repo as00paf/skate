@@ -42,7 +42,7 @@ internal object AssetFileOps {
         if (!moveRaw(trash, file)) return false
         val sidecar = AssetMeta.sidecarOf(trash)
         if (sidecar.exists()) moveRaw(sidecar, AssetMeta.sidecarOf(file))
-        if (file.isFile && registry != null) registry.register(file)
+        if (file.isFile) registry?.register(file) else registry?.scan()
         return true
     }
 }
