@@ -1,0 +1,27 @@
+// QA-51 A14 checks 3 and 5: Update AI Files on an edited project; then skate op changes the open scene (run it when shot-ready.png appears: entity.create FromCli, project.setTargetFps 30, scene.create Level2), and the editor saves its own edit. --project a new Empty project with AGENTS.md edited and CLAUDE.md deleted --seconds 100
+{"op":"wait","path":"window.hierarchy/Camera","timeout":2400}
+{"op":"wait","seconds":2}
+{"op":"click","path":"menu/menu.file/update_ai_files"}
+{"op":"wait","seconds":2}
+{"op":"shot","name":"aitoast"}
+{"op":"tab","window":"window.console"}
+{"op":"wait","frames":20}
+{"op":"click","x":657,"y":930}
+{"op":"wait","seconds":1}
+{"op":"shot","name":"aifiles"}
+{"op":"shot","name":"ready"}
+{"op":"wait","seconds":40}
+{"op":"shot","name":"after-cli"}
+{"op":"click","path":"window.game_viewport/viewport.image","button":"right"}
+{"op":"wait","frames":10}
+{"op":"click","path":"window.game_viewport/context.viewport.create_3d_object"}
+{"op":"wait","frames":20}
+{"op":"click","path":"window.game_viewport/context.viewport.create_3d_object.sphere"}
+{"op":"wait","frames":20}
+{"op":"shot","name":"edited"}
+{"op":"key","keys":"ctrl+s"}
+{"op":"wait","seconds":3}
+{"op":"shot","name":"saved"}
+{"op":"click","path":"menu/menu.file/save_project"}
+{"op":"wait","seconds":3}
+{"op":"shot","name":"saved-project"}
