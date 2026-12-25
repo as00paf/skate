@@ -1,0 +1,16 @@
+{"op":"entity.createPrimitive","args":{"scene":"MainScene","type":"PLANE","name":"Floor","halfExtents":"8,0.05,8"}}
+{"op":"entity.createPrimitive","args":{"scene":"MainScene","type":"CUBE","name":"Chair"}}
+{"op":"material.setModel","args":{"scene":"MainScene","entity":"Chair","model":"Assets/Models/QaChair.obj"}}
+{"op":"entity.transform","args":{"scene":"MainScene","entity":"Chair","position":"-2,1,0"}}
+{"op":"entity.createPrimitive","args":{"scene":"MainScene","type":"CUBE","name":"Box"}}
+{"op":"entity.transform","args":{"scene":"MainScene","entity":"Box","position":"1,1,0"}}
+{"op":"material.assign","args":{"scene":"MainScene","entity":"Box","kind":"override"}}
+{"op":"material.edit","args":{"scene":"MainScene","entity":"Box","values":{"baseColorTexture":"Assets/Textures/QaTex.png"}}}
+{"op":"material.save","args":{"scene":"MainScene","entity":"Box","path":"Assets/Materials/QaMat.skmat"}}
+{"op":"audio.addComponent","args":{"scene":"MainScene","entity":"Box","sound":"Assets/Sounds/QaBeep.wav"}}
+{"op":"entity.createUi","args":{"scene":"MainScene","kind":"TEXT"}}
+{"op":"scene.entities","args":{"scene":"MainScene"}}
+{"op":"project.validate"}
+{"op":"scene.save","args":{"scene":"MainScene"}}
+{"op":"component.set","args":{"scene":"MainScene","entity":"Canvas/Text","component":"UITextComponent","fields":{"fontPath":"Assets/Fonts/QaFont.ttf"}}}
+{"op":"scene.save","args":{"scene":"MainScene"}}
