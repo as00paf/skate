@@ -85,7 +85,7 @@
 | `input.setDeadZones` | edit | skate-project | Gamepad stick and trigger dead zones, response curve, sensitivity and press threshold |
 | `input.setRumbleProfiles` | edit | skate-project | The project's rumble profiles (the whole list) |
 | `logs.list` | query | skate-testing | Engine log entries of this session, newest last |
-| `material.applyTexture` | edit | skate-scenes | Gives an entity a new model part textured with an image (as dropping a texture on it) |
+| `material.applyTexture` | edit | skate-scenes | Shows an image on an entity (as dropping a texture on it): the base colour texture of its material override, made if there is none |
 | `material.assign` | edit | skate-scenes | Creates, removes, loads, links or unlinks an entity's material override |
 | `material.edit` | edit | skate-scenes | Sets values of an entity's material override (colour, PBR factors, alpha, textures by path) |
 | `material.save` | file | skate-scenes | Writes an entity's material override to a .skmat file; with 'path', links the override to it |
