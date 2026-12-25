@@ -154,11 +154,8 @@ class TerrainRuntime {
      */
     fun ensureBuilt(key: TerrainKey, parallel: Boolean = true): Boolean {
         if (key == this.key) return false
-        val l = TerrainLayout(key.size, key.spacing, key.chunkQuads)
-        val g = TerrainGenerator(
-            key.recipe, key.stamps, l, key.heightScale, key.projectSeed, key.seedName, key.seedOffset,
-            key.biomes, key.climate, key.biomeSource,
-        )
+        val l = key.layout()
+        val g = key.generator(l)
         grid = arrayOfNulls(l.chunkCount)
         streamed = key.streamed
         overview = null
@@ -235,4 +232,10 @@ data class TerrainKey(
     val climate: BiomeClimate = BiomeClimate(),
     val biomeSource: BiomeSource = BiomeSource.PROCEDURAL,
     val streamed: Boolean = false,
-)
+) {
+    fun layout() = TerrainLayout(size, spacing, chunkQuads)
+
+    fun generator(layout: TerrainLayout = layout()) = TerrainGenerator(
+        recipe, stamps, layout, heightScale, projectSeed, seedName, seedOffset, biomes, climate, biomeSource,
+    )
+}

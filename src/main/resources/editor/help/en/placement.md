@@ -16,7 +16,7 @@ Makes many copies in one go, with their children and components.
 
 ## Drop to Surface
 
-Click **Drop Selection to Surface**, or right-click the viewport and choose **Drop to Surface**. Each selected object moves straight down until its bottom rests on the first mesh or box collider under it; an object sunk into the ground moves up. Its rotation is kept, so gates stay upright on a slope. An object with nothing under it stays where it is, and the Console says which.
+Click **Drop Selection to Surface**, or right-click the viewport and choose **Drop to Surface**. Each selected object moves straight down until its bottom rests on the first mesh, box collider or terrain under it; an object sunk into the ground moves up. Its rotation is kept, so gates stay upright on a slope. An object with nothing under it stays where it is, and the Console says which.
 
 ## Align Along Path
 
