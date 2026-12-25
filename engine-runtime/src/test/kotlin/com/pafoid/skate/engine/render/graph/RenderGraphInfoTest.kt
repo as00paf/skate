@@ -138,7 +138,6 @@ class RenderGraphInfoTest {
         val shadow = info.passes.first()
         assertEquals("ShadowPass", shadow.id)
         assertTrue(shadow.writes.isEmpty())
-        // Geometry still declares its shadow inputs: the window shows them as "no writer".
         val geometry = info.passes.first { it.id == "GeometryPass" }
         assertEquals(listOf(SHADOW_MAP, LOCAL_SHADOW_MAP, CLOUD_SHADOW_MAP), geometry.reads)
     }
@@ -279,7 +278,6 @@ class RenderGraphInfoTest {
         assertTrue(timings.gpuTimersAvailable)
         assertEquals(-1L, timings.lastMeasuredNs[1], "picking did not render yet")
 
-        // Picking renders: its last measured time is that frame's CPU time, kept on later idle frames.
         picking.ran = true
         picking.executionTimeNs = 42_000L
         graph.readTimings(timings)
@@ -341,11 +339,10 @@ object RenderGraphInfoAllocationProbe {
     @JvmStatic
     fun main(args: Array<String>) {
         val graph = RenderGraph { null }
-        // More than 64 bits, so the multi-word signature path is measured too
         repeat(70) { graph.addPass(Plain("P$it")) }
         graph.addPass(Staged())
         val timings = PassTimings()
-        repeat(20_000) { graph.info(); graph.readTimings(timings) } // warm up (JIT)
+        repeat(20_000) { graph.info(); graph.readTimings(timings) }
         println(allocatedBytes { repeat(10_000) { graph.info(); graph.readTimings(timings) } })
     }
 }

@@ -30,7 +30,6 @@ import com.pafoid.skate.templates.warehouse.WarehouseFiles
 import org.joml.Vector3f
 import java.io.File
 
-/** The skater prefab already carries the full skate kit (tricks, combos, foot IK, inventory, equipment). */
 object SkateGameTemplate : ProjectTemplate {
     const val ID = "skate-game"
     const val SCENE_NAME = "MainScene"
@@ -45,7 +44,6 @@ object SkateGameTemplate : ProjectTemplate {
     override val ownFiles get() = WarehouseFiles.paths
     override val pauseMenu = TemplatePauseMenu.SKATE
 
-    /** The skater carries an inventory (B opens it). */
     override val screens = setOf(UiKind.PAUSE_MENU, UiKind.INVENTORY_SCREEN)
 
     override val instructions = TemplateInstructions(
@@ -61,7 +59,6 @@ object SkateGameTemplate : ProjectTemplate {
         ),
     )
 
-    /** Its scenarios' resource folder ([TemplateScenarios]): one per skate feature of [SCENE_NAME]. */
     const val SCENARIOS = "skate"
 
     override fun writeFiles(ctx: TemplateContext) {
@@ -69,7 +66,6 @@ object SkateGameTemplate : ProjectTemplate {
         WarehouseFiles.write(ctx.assetsDir)
     }
 
-    /** The skate splash art; a splash image picked in the new-project wizard wins. */
     override fun configure(project: Project) {
         if (project.splashPath.isBlank()) project.splashPath = EngineDefaults.Textures.SPLASH_SKATE
     }
@@ -98,16 +94,11 @@ object SkateGameTemplate : ProjectTemplate {
         return listOf(scene)
     }
 
-    /**
-     * The clothing remap demo: the skater also wears the bundled skinned jacket. AppearanceSystem
-     * remaps its joints onto the skater's skeleton by bone name and hides the body's torso under it.
-     */
     internal fun wearJacket(objects: List<GameObject>) {
         objects.firstOrNull { it.name == SKATER_NAME }?.getComponent<EquipmentComponent>()
             ?.equipped?.put(JACKET_SLOT, ItemStack(SkateItems.JACKET, 1))
     }
 
-    /** Placed clear of the park's obstacles. */
     internal fun extras(prefabs: PrefabsGenerator): List<GameObject> {
         fun at(type: PrefabType, x: Float, z: Float) = prefabs.spawn(type, Vector3f(x, 0f, z), null)
         fun pickup(name: String, itemId: String, x: Float, z: Float) = at(PrefabType.CRATE, x, z).also {

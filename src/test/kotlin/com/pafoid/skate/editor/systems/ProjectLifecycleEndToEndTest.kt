@@ -93,12 +93,10 @@ import org.lwjgl.glfw.GLFW.glfwInit
 import java.io.File
 import java.nio.ByteBuffer
 
-/** [AssetsManager] is reference-only, as headless: no GL, and a reference to a missing file fails here. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @TestMethodOrder(MethodOrderer.OrderAnnotation::class)
 class ProjectLifecycleEndToEndTest {
 
-    // Not @TempDir: copied bundled assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir: File = kotlin.io.path.createTempDirectory("skate-lifecycle").toFile()
     private val userData = File(dir, "UserData").also { it.mkdirs() }
     private val settingsFile = File(userData, "editor.settings")
@@ -149,7 +147,7 @@ class ProjectLifecycleEndToEndTest {
             physics, PhysicsFrameSystem(physics), AnimationSystem(), ParticleSystem(),
         ).forEach { systems.addSystem(it) }
         systems.start()
-        settings.loadSettings() // first launch: creates the settings file
+        settings.loadSettings()
         mockk<com.pafoid.skate.editor.systems.UndoRedoManager>(relaxed = true).let { undo ->
             val session = com.pafoid.skate.editor.operations.EditorSession(engine, projects, undo)
             ProjectLifecycle(engine, projects, settings, mockk(relaxed = true), session = session).also { it.start() }
@@ -341,17 +339,11 @@ class ProjectLifecycleEndToEndTest {
             assertEquals(ExportWizard.Phase.SUCCEEDED, wizard.phase, "export failed: ${wizard.result}")
             assertTrue(File(output, "game.bin").isFile)
         } finally {
-            // A failed export must not leave the wizard busy: the next export (step 9) could not start.
             wizard.reset()
         }
         return output
     }
 
-    /**
-     * Pumps the main-thread queue until the export ends. No total deadline: the jacoco agent makes the export 3-4x
-     * slower (PACK_ONLY export: ~14 s plain, 45-60+ s on the nightly coverage job). The wait fails only when the
-     * export reports no progress for [EXPORT_STALL_MS], i.e. it is hung, not slow.
-     */
     private fun awaitExport() {
         val started = System.nanoTime()
         var lastProgress = wizard.progress
@@ -468,7 +460,6 @@ class ProjectLifecycleEndToEndTest {
         assertEquals(emptyList<String>(), (sceneRefs - packedPaths).filterNot(EngineDefaults::isBuiltIn).sorted(), "engine defaults missing from the reference-mode pack")
         val store = GameSettingsStore(gameSettingsFileIn(vkExportDir), logger)
         assertEquals(GraphicsBackend.VULKAN, store.settings.graphicsBackend, "game.settings.json")
-        // GameMain's choice: no -D override, the player's settings file, then the packed project.
         assertEquals(GraphicsBackend.VULKAN, GameGraphics.requested(packed.graphicsBackend, store, property = null))
         projects.closeProject()
         assertNoErrors("Vulkan project export")
@@ -480,7 +471,6 @@ class ProjectLifecycleEndToEndTest {
     fun Lifecycle_10_VulkanExportStartsOnVulkanOrFallsBackWithTheDocumentedLog() {
         assumeTrue(RhiBackend.selected() == RhiBackend.VULKAN, "Vulkan is opt-in: set SKATE_RHI=vulkan")
         assumeTrue(glfwInit(), "no GLFW")
-        // TestGpu runs the gpu-tagged steps alone: build the Vulkan export here when step 9 ran elsewhere
         if (!::vkExportDir.isInitialized) Lifecycle_9_VulkanProjectSavesReopensAndExportsWithItsBackend()
         val validationErrors = VulkanDevice.validationErrors
         val bin = File(vkExportDir, "game.bin").readBytes()
@@ -531,7 +521,6 @@ class ProjectLifecycleEndToEndTest {
             runCatching { window.device.close() }
             glfwDestroyWindow(window.glfwWindow)
         }
-        // With the Khronos layer on (:testGpu asks for it), the run and the device's close raise no message
         assertEquals(validationErrors, VulkanDevice.validationErrors, "Vulkan validation errors (see the skate.rhi.vulkan log)")
     }
 
@@ -554,7 +543,6 @@ class ProjectLifecycleEndToEndTest {
 
         const val DT = 1f / 60f
 
-        /** Longest silence between two export progress updates before the wait calls the export hung. */
         const val EXPORT_STALL_MS = 180_000L
         const val EDITED_PHYSICS_FPS = 120
         const val EDITED_DESCRIPTION = "edited in QA-14"
