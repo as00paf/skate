@@ -235,6 +235,12 @@ object ComponentRegistry {
 
     fun isRegistered(type: KClass<out Component>): Boolean = entry(type) != null
 
+    /** A new component of the type of [component], with its default values; null when only code can build one. */
+    fun newLike(component: Component): Component? = when (component) {
+        is ScriptDataComponent -> component.dataType?.create()
+        else -> entry(component::class)?.create?.invoke()
+    }
+
     /** The translation key of [type]'s display name (Add Component, inspector headers). */
     fun nameKey(type: KClass<out Component>): String = "component.${type.java.simpleName}"
 

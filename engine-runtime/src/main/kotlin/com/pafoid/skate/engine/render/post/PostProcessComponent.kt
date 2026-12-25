@@ -32,11 +32,6 @@ class PostProcessComponent(
         overrides = state.overrides
         values = state.values
     }
-
-    override fun reset() {
-        overrides = emptySet()
-        values = PostProcessProfile()
-    }
 }
 
 data class PostProcessOverrides(

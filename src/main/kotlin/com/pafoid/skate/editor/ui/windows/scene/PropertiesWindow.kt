@@ -29,6 +29,7 @@ import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.ComponentRegistry
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
 import com.pafoid.skate.engine.getComponent
 import imgui.ImGui
 import imgui.flag.ImGuiInputTextFlags
@@ -220,7 +221,9 @@ class PropertiesWindow(
 
     private fun componentMenu(component: Component) {
         if (ImGui.beginPopupContextItem("${component.javaClass.simpleName}_context")) {
-            if (stringManager.tipped(ImGui.menuItem("${Icons.ARROW_ROTATE} ${stringManager.getString("context.properties.reset_to_default")}"), "context.properties.reset_to_default")) {
+            val resetLabel = "${Icons.ARROW_ROTATE} ${stringManager.getString("context.properties.reset_to_default")}"
+            val reset = ImGui.menuItem(resetLabel, null, false, component !is PrefabInstance)
+            if (stringManager.tipped(reset, "context.properties.reset_to_default")) {
                 ComponentEdits.reset(component)
             }
             if (stringManager.tipped(ImGui.menuItem("${Icons.COPY} ${stringManager.getString("context.properties.copy_component")}"), "context.properties.copy_component")) {

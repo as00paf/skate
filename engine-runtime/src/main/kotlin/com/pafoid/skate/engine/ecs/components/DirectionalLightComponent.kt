@@ -31,24 +31,4 @@ data class DirectionalLightComponent(
     var depthBias: Float = 0.001f,
     var slopeScaledBias: Float = 0.002f,
     var castShadows: Boolean = true
-) : Component() {
-
-    override fun reset() {
-        direction.set(0f, -1f, 0f)
-        color.set(1f, 0.95f, 0.8f)
-        intensity = 1f
-        lightSpaceMatrix.identity()
-        orthoLeft = -20f
-        orthoRight = 20f
-        orthoBottom = -20f
-        orthoTop = 20f
-        orthoNear = 0.1f
-        orthoFar = 100f
-        shadowDistance = 50f
-        autoCalculateBounds = true
-        stabilizeProjection = true
-        depthBias = 0.001f
-        slopeScaledBias = 0.002f
-        castShadows = true
-    }
-}
+) : Component()

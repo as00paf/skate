@@ -152,10 +152,11 @@ class ScriptDataComponent(typeId: String = "", saved: Map<String, Any> = emptyMa
 
     val dataType: ScriptDataType? get() = ScriptDataTypes[typeId]
 
-    override fun reset() {
-        val defaults = dataType?.defaults ?: return
-        (values as ScriptDataValues).raw.clear()
-        defaults.forEach { (k, v) -> (values as ScriptDataValues).raw[k] = copyValue(v) }
+    /** Replaces every value with a copy of [saved], fields of another version of the type included. */
+    fun replaceValues(saved: Map<String, Any?>) {
+        val raw = (values as ScriptDataValues).raw
+        raw.clear()
+        saved.forEach { (k, v) -> raw[k] = v?.let(::copyValue) }
     }
 
     companion object {

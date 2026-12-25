@@ -77,33 +77,6 @@ data class EnvironmentComponent(
     fun wind(): WindField = windField.set(windDirection, windSpeed, windGustStrength, windGustScale, windTurbulence)
 
     override fun reset() {
-        skyColor.set(0.6f, 0.7f, 0.9f)
-        skyTint.set(1.0f, 1.0f, 1.0f)
-        skyExposure = 1.0f
-        skyRotation = 0.0f
-        fogColor.set(0.8f, 0.8f, 0.8f)
-        fogMode = FogMode.EXP2
-        fogDensity = 0.0f
-        fogStart = 10f
-        fogEnd = 150f
-        fogHeight = 0f
-        fogHeightFalloff = 0f
-        renderSky = true
-        renderFog = true
-        ambientColor.set(1f, 1f, 1f)
-        ambientIntensity = DEFAULT_AMBIENT_INTENSITY
-        reflectionIntensity = 1f
-        skyLightIntensity = DEFAULT_SKY_LIGHT_INTENSITY
-        windDirection = DEFAULT_WIND_DIRECTION
-        windSpeed = DEFAULT_WIND_SPEED
-        windGustStrength = DEFAULT_WIND_GUST_STRENGTH
-        windGustScale = DEFAULT_WIND_GUST_SCALE
-        windTurbulence = DEFAULT_WIND_TURBULENCE
-        animateInEditor = true
-        trailDecay = TrailDecay.SURFACE
-        snowCover = 0f
-        freshSnowResetsTrails = false
-        streamingStatsOverlay = false
         runtime.reset()
     }
 

@@ -27,6 +27,10 @@ abstract class Component {
         }
     }
 
+    /**
+     * Clears the state of a running game, as on a respawn. Never changes a saved property: the editor's "Reset to
+     * Default" sets those from [ComponentRegistry.newLike].
+     */
     open fun reset() {}
 
     fun generateId() {
