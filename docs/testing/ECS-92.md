@@ -14,6 +14,3 @@ The Feature Showcase's `[City] OSM City` is an instance of a prefab that uses mo
    file back and open the project again: the part is back.
 5. In the **Project** window, open `Assets/Prefabs` and double-click the city's `.prefab`. Rename one of its chunks, save,
    go back to the scene, move the city again and save. Open the project again: the city is where you moved it last.
-
-A scene saved by an older version changes once, at its first save: the `templateHash` lines of its prefab instances.
-Opening it alone changes nothing.

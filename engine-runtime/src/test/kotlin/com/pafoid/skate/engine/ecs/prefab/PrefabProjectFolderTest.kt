@@ -23,10 +23,8 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
-import java.security.MessageDigest
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertSame
 
 private const val MODEL = "Assets/Models/lamp.obj"
 private const val PREFAB = "Assets/Prefabs/Lamp.prefab"
@@ -115,28 +113,6 @@ class PrefabProjectFolderTest {
         val missing = Session(project).also { it.saved(it.open()) }
         model.writeText("model")
         assertEquals(original, missing.saved(missing.open()))
-    }
-
-    @Test
-    fun SceneSavedWithTheOldHash_IsNotRebuilt_AndIsRewrittenOnce() {
-        val session = Session(project)
-        val current = sceneFile.readText()
-        val template = session.serializer.assetPaths.absoluteJson(
-            PrefabStore(session.serializer).load(File(project, PREFAB)).template,
-        )
-        val oldHash = MessageDigest.getInstance("SHA-256").digest(template.toString().toByteArray())
-            .take(8).joinToString("") { "%02x".format(it) }
-        val hash = Regex("\"templateHash\": \"(\\w+)\"").find(current).orFail().groupValues[1]
-        sceneFile.writeText(current.replace(hash, oldHash))
-        val scene = session.serializer.decodeFile<Scene>(FileKind.SCENE, sceneFile.readText())
-        val transform = scene.lamp().requireComponent<Transform>()
-
-        session.scenes.openScene(scene)
-
-        assertSame(transform, scene.lamp().requireComponent<Transform>())
-        assertFalse(scene.isDirty)
-        assertEquals(current, session.saved(scene))
-        assertEquals(current, session.saved(session.open()))
     }
 
     @Test

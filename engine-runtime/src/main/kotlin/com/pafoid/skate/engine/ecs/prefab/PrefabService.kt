@@ -24,19 +24,14 @@ class PrefabAsset(val id: String, val template: JsonObject) {
      * An instance stamped with another hash was captured against an older prefab. It is the same wherever the project
      * folder is, and whether or not the files the prefab references exist.
      */
-    val hash: String by lazy { hashOf(template) }
-
-    /** The hash older versions stamped: the template with the absolute paths its references had. */
-    @Volatile
-    internal var pathHash: String? = null
+    val hash: String by lazy {
+        MessageDigest.getInstance("SHA-256").digest(template.toString().toByteArray())
+            .take(HASH_BYTES).joinToString("") { "%02x".format(it) }
+    }
 
     @Volatile
     internal var savedNow: Pair<Int, JsonObject>? = null
 }
-
-private fun hashOf(template: JsonElement): String =
-    MessageDigest.getInstance("SHA-256").digest(template.toString().toByteArray())
-        .take(HASH_BYTES).joinToString("") { "%02x".format(it) }
 
 class PrefabRefreshResult(val changed: Boolean, val droppedOverrides: List<String>)
 
@@ -132,10 +127,9 @@ class PrefabService(private val serializer: Serializer) {
     }
 
     /**
-     * Nothing when the instance's marker already has [asset]'s hash (an older version's is replaced); a marker
-     * without a hash (saved before hashes existed) is captured against [asset] without a rebuild; otherwise the
-     * instance is rebuilt from [asset] with its stored overrides. [PrefabRefreshResult.changed] is true only when the
-     * rebuilt instance differs from before.
+     * Nothing when the instance's marker already has [asset]'s hash; a marker without a hash (saved before hashes
+     * existed) is captured against [asset] without a rebuild; otherwise the instance is rebuilt from [asset] with its
+     * stored overrides. [PrefabRefreshResult.changed] is true only when the rebuilt instance differs from before.
      */
     fun refresh(instance: GameObject, asset: PrefabAsset): PrefabRefreshResult {
         val marker = instance.marker()
@@ -145,18 +139,11 @@ class PrefabService(private val serializer: Serializer) {
                 captureOverrides(instance, asset)
                 return PrefabRefreshResult(false, emptyList())
             }
-            pathHash(asset) -> {
-                marker.templateHash = asset.hash
-                return PrefabRefreshResult(false, emptyList())
-            }
         }
         val before = content(instance)
         val result = update(instance, asset)
         return PrefabRefreshResult(content(instance) != before || result.droppedOverrides.isNotEmpty(), result.droppedOverrides)
     }
-
-    private fun pathHash(asset: PrefabAsset): String =
-        asset.pathHash ?: hashOf(serializer.assetPaths.absoluteJson(asset.template)).also { asset.pathHash = it }
 
     fun restoreOverrides(instance: GameObject, overrides: Map<String, JsonElement>) {
         instance.marker().overrides.apply { clear(); putAll(overrides) }
