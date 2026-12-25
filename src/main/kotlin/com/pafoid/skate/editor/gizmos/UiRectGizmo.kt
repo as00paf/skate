@@ -75,7 +75,9 @@ class UiRectGizmo(
                 }
                 return
             }
-            if (overImage) handle = element?.let { UiEditing.hitGizmo(it, parent, mx, my, HANDLE_PX / k, editAnchors) }
+            if (overImage && !selected.isLocked) {
+                handle = element?.let { UiEditing.hitGizmo(it, parent, mx, my, HANDLE_PX / k, editAnchors) }
+            }
         } else {
             dragHandle = null
         }
