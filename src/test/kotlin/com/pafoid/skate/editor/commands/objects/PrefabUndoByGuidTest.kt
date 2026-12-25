@@ -13,7 +13,6 @@ import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNotSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -36,7 +35,6 @@ class PrefabUndoByGuidTest {
         undoRedo.executeCommand(TransformCommand(lid(), lidBefore, Transform(scale = Vector3f(2f))))
         undoRedo.executeCommand(SetComponentEnabledCommand(rootTransform(), false))
         undoRedo.executeCommand(RenameComponentCommand(rootTransform(), "Pose", rootTransform().name))
-        val staleLid = lid()
         val keys = service.liveOverrides(instance, asset).keys
 
         undoRedo.executeCommand(RevertPrefabOverrideCommand(instance, keys, asset, service) {})
@@ -44,7 +42,6 @@ class PrefabUndoByGuidTest {
         assertTrue(rootTransform().enabled)
 
         undoRedo.undo() // the revert: rebuilt again with the edits as overrides
-        assertNotSame(staleLid, lid())
         assertEquals(Vector3f(2f), lidScale())
         assertFalse(rootTransform().enabled)
         assertEquals("Pose", rootTransform().name)

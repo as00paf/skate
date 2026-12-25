@@ -20,7 +20,7 @@ class SpawnPrefabCommand(
     private var createdObject: GameObject? = null
 
     override fun execute() {
-        val result = prefabsGenerator.spawn(prefabType, position, material)
+        val result = createdObject ?: prefabsGenerator.spawn(prefabType, position, material)
         createdObject = result
         gameObjectManager.addGameObject(result, scene)
         scene.isDirty = true

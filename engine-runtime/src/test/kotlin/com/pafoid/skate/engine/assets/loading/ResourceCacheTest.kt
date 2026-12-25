@@ -44,4 +44,21 @@ class ResourceCacheTest {
         assertEquals(2, freed.size)
         assertEquals(0, cache.size)
     }
+
+    @Test
+    fun ResourceCache_MovedKey_KeepsTheValue_AndFreesNothing() {
+        cache["old/a"] = "A"
+        cache["new/a"] = "stale"
+        cache["b"] = "B"
+        val moved = mutableListOf<Pair<String, String>>()
+
+        cache.moveKeys({ key -> key.takeIf { it.startsWith("old/") }?.replace("old/", "new/") }) { value, key ->
+            moved += value to key
+        }
+
+        assertEquals(setOf("new/a", "b"), cache.keys)
+        assertEquals("A", cache["new/a"])
+        assertEquals(listOf("A" to "new/a"), moved)
+        assertTrue(freed.isEmpty())
+    }
 }
