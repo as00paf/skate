@@ -2,6 +2,11 @@ package com.pafoid.skate.cli
 
 import com.pafoid.skate.editor.operations.EditorOperations
 import com.pafoid.skate.editor.operations.OpParamType
+import com.pafoid.skate.editor.operations.headlessEditorSession
+import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.components.ScriptComponent
+import com.pafoid.skate.engine.ecs.components.Transform
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -13,6 +18,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 class OperationCommandsTest {
@@ -355,6 +361,36 @@ class OperationCommandsTest {
         assertTrue(out.any { it.contains("\"saved\"") }, out.joinToString("\n"))
         val scene = TestProjects.scenes(File(project)).single { it.name == "FeatureShowcase" }
         assertTrue(scene.children.any { it.name == "SavedProbe" })
+    }
+
+    @Test
+    fun Batch_ASceneRunUsesTheSeedSetBeforeIt_DryRunOrNot() {
+        val project = TestProjects.create("Seeds", dir)
+        val script = "Assets/Scripts/Dice.lua"
+        File(project.parentFile, script).apply { parentFile.mkdirs() }
+            .writeText("function onCreate(ctx) ctx.log.info('DICE ' .. ctx.random.nextInt(1000000)) end")
+        headlessEditorSession(project).let { session ->
+            try {
+                val dice = GameObject("Dice").addComponent(Transform()).addComponent(ScriptComponent(script))
+                session.scenes.first().apply { addChild(dice) }.isDirty = true
+                session.save()
+            } finally {
+                session.close()
+            }
+        }
+        fun seed(value: Int) = """{"op": "project.setRandomSeed", "args": {"seed": "$value"}}"""
+        val run = """{"op": "scene.run", "args": {"frames": 1}}"""
+        val batch = File(dir, "seeds.jsonl").apply {
+            writeText(listOf(seed(1), run, seed(2), run, seed(1), run, """{"op": "logs.list"}""").joinToString("\n"))
+        }
+        for (dryRun in listOf(true, false)) {
+            out.clear()
+            assertEquals(0, runner.batch(project.path, batch, dryRun), err.joinToString())
+            val rolls = Regex("DICE (\\d+)").findAll(out.single { "DICE" in it }).map { it.groupValues[1] }.toList()
+            assertEquals(3, rolls.size, "$rolls")
+            assertEquals(rolls[0], rolls[2], "the same seed, dryRun=$dryRun")
+            assertNotEquals(rolls[0], rolls[1], "another seed, dryRun=$dryRun")
+        }
     }
 
     @Test
