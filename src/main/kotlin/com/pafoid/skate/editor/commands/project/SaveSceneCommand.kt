@@ -32,7 +32,7 @@ class SaveSceneCommand(
         val isNewFile = scene.sourceFile == null && scene.prefabSource == null
         val terrainError = runCatching { terrainSave.saveChanged(scene) }.exceptionOrNull()
         failure = when {
-            !sceneManager.saveScene(scene, dir.absolutePath) -> target.absolutePath
+            !sceneManager.saveScene(scene, dir.absolutePath) -> sceneManager.saveError ?: target.absolutePath
             terrainError != null -> "Terrain asset: ${terrainError.message ?: terrainError.javaClass.simpleName}"
             else -> null
         }

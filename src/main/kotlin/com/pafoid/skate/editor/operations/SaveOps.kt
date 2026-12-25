@@ -15,7 +15,7 @@ object SaveOps {
         override fun run(session: EditorSession, args: SceneTarget): OpResult {
             val scene = args.scene ?: session.scene(args.name)
             session.execute(SaveSceneCommand(scene, session.projects, session.engine.sceneManager))
-            session.finishHeadlessWrites()
+            session.finishHeadlessWrites(listOf(scene))
             return OpResult.Ok()
         }
     }
