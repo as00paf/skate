@@ -24,13 +24,13 @@ class PhysicsInspectorFieldsTest {
 
     @Test
     fun ColliderSizes_HaveMinimumsAndAxisIsZeroToTwo() {
-        for (c in listOf(CapsuleCollider3D::class.java, CylinderCollider3D::class.java)) {
+        for ((c, minHeight) in mapOf(CapsuleCollider3D::class.java to 0f, CylinderCollider3D::class.java to 0.001f)) {
             assertEquals(0.001f, range(c, "radius").clamp(-1f), c.simpleName)
-            assertEquals(0f, range(c, "height").clamp(-1f), c.simpleName)
+            assertEquals(minHeight, range(c, "height").clamp(-1f), c.simpleName)
             assertEquals(0, range(c, "axis").clamp(-4))
             assertEquals(2, range(c, "axis").clamp(9))
         }
-        assertEquals(0f, range(CylinderCollider3D::class.java, "margin").clamp(-0.5f))
+        assertEquals(0.001f, range(CylinderCollider3D::class.java, "margin").clamp(-0.5f))
         assertEquals(1f, range(CylinderCollider3D::class.java, "margin").clamp(5f))
     }
 

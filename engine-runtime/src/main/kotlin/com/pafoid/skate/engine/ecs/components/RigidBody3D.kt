@@ -41,7 +41,7 @@ open class RigidBody3D(
             rawBody?.restitution = value
         }
 
-    @field:LayerMask
+    @field:LayerMask(single = true)
     var collisionLayer: Int = 1
         set(value) {
             field = value

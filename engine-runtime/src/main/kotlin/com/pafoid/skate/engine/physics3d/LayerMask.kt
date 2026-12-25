@@ -1,10 +1,10 @@
 package com.pafoid.skate.engine.physics3d
 
-/** The generic inspector draws it as a per-layer checkbox list. */
+/** The generic inspector draws it as a list of layers: tick boxes, or a choice of one with [single]. */
 @Target(AnnotationTarget.FIELD)
 @Retention(AnnotationRetention.RUNTIME)
 @MustBeDocumented
-annotation class LayerMask
+annotation class LayerMask(val single: Boolean = false)
 
 /** Bit operations and display text for [LayerMask] fields, free of any UI so they can be tested. */
 object CollisionLayers {

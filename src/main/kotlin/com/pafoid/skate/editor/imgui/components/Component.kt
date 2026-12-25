@@ -199,7 +199,10 @@ fun Component.reflectedImgui(engine: Engine, skip: Set<String> = emptySet()) {
                     if (isFinal) { if (saved) readOnlyRow(engine, localizedName, name, value) } else {
                         val typedValue = value as Int
                         if (field.isAnnotationPresent(LayerMask::class.java)) {
-                            field.set(this, LayerMaskField.draw(engine.stringManager, localizedName, name, typedValue))
+                            val single = field.getAnnotation(LayerMask::class.java).single
+                            val strings = engine.stringManager
+                            val mask = LayerMaskField.draw(strings, localizedName, name, typedValue, single)
+                            field.set(this, mask)
                         } else {
                             val range = FieldRange.of(field)
                             field.set(this, range.clamp(MImGui.dragInt(localizedName, typedValue, range, key = name)))

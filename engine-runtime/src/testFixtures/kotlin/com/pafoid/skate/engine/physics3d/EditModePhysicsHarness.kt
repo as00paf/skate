@@ -22,7 +22,10 @@ class EditModePhysicsHarness(
     extraSystems: List<System> = emptyList(),
 ) : AutoCloseable {
     val world: IPhysics3D = PhysicsBackends.create(backend)
-    val physics = PhysicsSystem(null, null, world)
+
+    /** What the physics system reported, oldest first. */
+    val reports = ArrayList<String>()
+    val physics = PhysicsSystem(null, null, world, reports::add)
     val scene = Scene().apply {
         addComponent(ScenePhysicsComponent())
         objects.forEach { addChild(it) }
@@ -55,6 +58,12 @@ class EditModePhysicsHarness(
     fun play(frames: Int = 0, dt: Float = 1f / 60f) {
         scene.start()
         repeat(frames) { frame(dt) }
+    }
+
+    /** Stop: edit mode again, with the scene loaded anew. */
+    fun stopAndReload() {
+        stop()
+        manager.loadScene(scene)
     }
 
     /** Back to edit mode, as Stop does before the scene is reloaded. */

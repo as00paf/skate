@@ -14,6 +14,7 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerializationStrategy
 import kotlinx.serialization.modules.SerializersModuleCollector
+import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -84,6 +85,16 @@ class ComponentInspectorWidgetTest {
     private fun isNumeric(kind: FieldKind) =
         kind == FieldKind.IntField || kind == FieldKind.LongField || kind == FieldKind.FloatField || kind == FieldKind.DoubleField
 
+    private fun isRangedVector(row: Row) = row.context == Context.GENERIC && row.field.type == Vector3f::class.java
+
+    private fun misplacedRange(row: Row): String? = when {
+        isRangedVector(row) -> null
+        !isNumeric(row.kind) -> "@Range on a ${row.field.type.simpleName} field"
+        row.isFinal || row.readout -> "@Range on a read-only field"
+        !honoursRange(row) -> "@Range is ignored by the ${row.context} inspector"
+        else -> null
+    }
+
     private fun honoursRange(row: Row): Boolean = when (row.context) {
         Context.GENERIC -> row.kind == FieldKind.IntField && !row.field.isAnnotationPresent(LayerMask::class.java) ||
             row.kind == FieldKind.FloatField || row.kind == FieldKind.DoubleField
@@ -138,11 +149,7 @@ class ComponentInspectorWidgetTest {
         val problems = ArrayList<String>()
         for (row in rows) {
             val range = row.field.getAnnotation(Range::class.java) ?: continue
-            when {
-                !isNumeric(row.kind) -> problems += "$row: @Range on a ${row.field.type.simpleName} field"
-                row.isFinal || row.readout -> problems += "$row: @Range on a read-only field"
-                !honoursRange(row) -> problems += "$row: @Range is ignored by the ${row.context} inspector"
-            }
+            misplacedRange(row)?.let { problems += "$row: $it" }
             if (range.min > range.max) problems += "$row: @Range min ${range.min} > max ${range.max}"
             if (range.step < 0.0) problems += "$row: @Range step ${range.step} < 0"
             val default = (defaultOf(row) as? Number)?.toDouble() ?: continue

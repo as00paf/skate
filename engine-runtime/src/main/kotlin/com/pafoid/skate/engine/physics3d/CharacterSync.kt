@@ -9,8 +9,12 @@ import org.joml.Vector3f
 import java.util.Collections
 import java.util.IdentityHashMap
 
-/** Creates, rebuilds and steps each character, and interpolates its pose into the Transform every frame. */
-class CharacterSync(private val world: () -> IPhysics3D) {
+/**
+ * Creates, rebuilds and steps each character, and interpolates its pose into the Transform every frame. [report] gets a
+ * message naming each object whose character cannot be built.
+ */
+class CharacterSync(report: (String) -> Unit = {}, private val world: () -> IPhysics3D) {
+    private val refusals = BodyRefusals(report)
 
     private class State(val go: GameObject, var component: CharacterBody3D) {
         var handle: ICharacterHandle? = null
@@ -52,6 +56,8 @@ class CharacterSync(private val world: () -> IPhysics3D) {
     private val scratchPose = WorldPose()
     private val tempPos = Vector3f()
     private val tempRot = Quaternionf()
+
+    fun forgetRefusals() = refusals.clear()
 
     val count: Int get() = states.values.count { it.handle != null }
 
@@ -166,11 +172,19 @@ class CharacterSync(private val world: () -> IPhysics3D) {
     private fun build(state: State) {
         release(state)
         val desc = CharacterDescription.of(state.go) ?: return
-        val w = world()
-        val handle = w.createCharacter(desc, state.go) ?: RigidBodyCharacter.create(w, desc, state.go) ?: return
+        val handle = create(state.go, desc) ?: return
         attach(state, handle)
         WorldPose.of(state.go, state.synced)
         state.restart()
+    }
+
+    private fun create(go: GameObject, desc: CharacterDescription): ICharacterHandle? {
+        val w = world()
+        var handle: ICharacterHandle? = null
+        refusals.attempt(go, BodyProblems.ofCharacter(go)) {
+            handle = w.createCharacter(desc, go) ?: RigidBodyCharacter.create(w, desc, go)
+        }
+        return handle
     }
 
     /** Rebuilds at the character's current position, keeping its velocity. */
@@ -185,8 +199,7 @@ class CharacterSync(private val world: () -> IPhysics3D) {
             base.radius, base.height, base.crouchHeight, base.mass, base.maxSlopeAngle, base.stepHeight, base.maxStrength,
             base.collisionLayer, base.collisionMask, feet, rotation,
         )
-        val w = world()
-        val handle = w.createCharacter(desc, state.go) ?: RigidBodyCharacter.create(w, desc, state.go) ?: return
+        val handle = create(state.go, desc) ?: return
         attach(state, handle)
         handle.linearVelocity = velocity
         state.push()
@@ -202,6 +215,7 @@ class CharacterSync(private val world: () -> IPhysics3D) {
 
     private fun moveToTransform(state: State) {
         val handle = state.handle ?: return
+        if (BodyProblems.ofCharacter(state.go).isNotEmpty()) return build(state)
         val pose = WorldPose.of(state.go, scratchPose)
         handle.setPose(pose.position, pose.rotation, clearMotion = true)
         state.synced.set(pose)

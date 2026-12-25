@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.physics3d.BodyProblems
 import com.pafoid.skate.engine.utils.Atlas
 import com.pafoid.skate.templates.AiKitUpdater
 import kotlinx.serialization.json.jsonObject
@@ -43,6 +44,7 @@ fun validateProject(projectFile: File, requestedAssets: List<String> = emptyList
         try {
             val text = file.readText()
             val scene = serializer.decodeFile<Scene>(FileKind.SCENE, text)
+            BodyProblems.inScene(scene).forEach { errors += "Scene ${scene.name}: $it" }
             missingAssets.addScene(scene.name, serializer.json.parseToJsonElement(text).jsonObject)
         } catch (e: Exception) {
             errors += "Scene ${file.name} is not valid: ${e.message?.lineSequence()?.firstOrNull()}"

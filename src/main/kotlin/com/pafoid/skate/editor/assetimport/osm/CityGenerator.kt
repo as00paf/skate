@@ -139,7 +139,7 @@ class CityGenerator(
                                 rotation = Vector3f(0f, box.yawDegrees.toFloat(), 0f),
                             ))
                             .addComponent(RigidBody3D(0f, bodyType = BodyType.Static))
-                            .addComponent(BoxCollider3D(Vector3f(box.halfExtents[0].toFloat(), box.halfExtents[1].toFloat(), box.halfExtents[2].toFloat()), margin = 0f)))
+                            .addComponent(BoxCollider3D(Vector3f(box.halfExtents[0].toFloat(), box.halfExtents[1].toFloat(), box.halfExtents[2].toFloat()))))
                     }
                     node.addChild(colliders)
                 }
