@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.ui.windows.assetBrowser
 import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.engine.assets.AssetsManager
+import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 import imgui.flag.ImGuiTableColumnFlags
@@ -78,6 +79,11 @@ abstract class AssetBrowserTab(
             }
         }
         ImGui.endChild()
+    }
+
+    protected fun fileItems(entry: BrowserEntry, events: EventSystem?, deletable: Boolean = true) {
+        EngineCopyMenu.items(stringManager, events, entry)
+        if (deletable && assetsManager.paths.projectRoot != null) DeleteFileItem.render(stringManager, entry)
     }
 
     private fun openFolder(dir: File) {

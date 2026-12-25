@@ -30,8 +30,8 @@ A **prefab** is a saved object, with all its components, that you can place agai
    - **Create Fracture Data** (on a model in the Models tab) saves the pieces of a model already cut into parts, such as one from Blender's Cell Fracture, as `<model>.skfracture` beside it. Parts named "anchor" stay fixed. The [Console](console.md) lists parts it left out or measured from their bounding box.
    - **Open in City Dialog** and **Regenerate City** (on a generated city in the Data tab, see below).
    - **Open in External Editor** opens it in another program, such as a paint program.
-   - **Rename** and **Delete** change the file itself.
-5. Every placement can be undone with **Ctrl+Z**.
+   - **Delete** removes the file itself, and asks first when a scene or another file uses it. The engine's own assets have no **Delete**. To rename or move a file, use the [Project](project.md) window.
+5. Every placement and deletion can be undone with **Ctrl+Z**.
 
 ### Generated cities
 

@@ -30,8 +30,8 @@ Un **préfab** est un objet enregistré avec tous ses composants, que vous pouve
    - **Créer les données de fracture** (sur un modèle de l'onglet Modèles) enregistre les morceaux d'un modèle déjà découpé en parties, par exemple avec Cell Fracture dans Blender, dans `<modèle>.skfracture` à côté de lui. Les parties nommées « anchor » restent fixes. La [Console](console.md) liste les parties écartées ou mesurées par leur boîte englobante.
    - **Ouvrir dans la fenêtre Ville** et **Régénérer la ville** (sur une ville générée de l'onglet Données, voir plus bas).
    - **Ouvrir dans l'éditeur externe** l'ouvre dans un autre programme, comme un logiciel de dessin.
-   - **Renommer** et **Supprimer** modifient le fichier lui-même.
-5. Chaque placement s'annule avec **Ctrl+Z**.
+   - **Supprimer** retire le fichier lui-même, et demande d'abord quand une scène ou un autre fichier l'utilise. Les ressources du moteur n'ont pas **Supprimer**. Pour renommer ou déplacer un fichier, utilisez la fenêtre [Projet](project.md).
+5. Chaque placement et chaque suppression s'annule avec **Ctrl+Z**.
 
 ### Villes générées
 

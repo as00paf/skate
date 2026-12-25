@@ -75,7 +75,7 @@ class FileListTab(
                     CityImports.active?.regenerate(file)
                 }
             }
-            EngineCopyMenu.items(stringManager, eventSystem, entry)
+            fileItems(entry, eventSystem, deletable = city == null)
             ImGui.endPopup()
         }
         ImGui.popID()

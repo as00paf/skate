@@ -35,6 +35,7 @@ class ModelThumbnails(private val engine: Engine) {
     }
 
     fun get(model: File): TextureThumbnail? {
+        if (!model.isFile) return null
         val disk = diskCache()
         val key = disk?.fileFor(model) ?: model
         val ready = rendered[key]
