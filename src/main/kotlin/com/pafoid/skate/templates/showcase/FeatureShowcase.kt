@@ -187,6 +187,7 @@ import com.pafoid.skate.engine.render.material.MaterialAsset
 import com.pafoid.skate.engine.render.post.PostProcessComponent
 import com.pafoid.skate.engine.render.post.PostProcessParam
 import com.pafoid.skate.engine.render.post.PostProcessProfile
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.scripting.modules.CODE_DIR
 import com.pafoid.skate.engine.terrain.Biome
 import com.pafoid.skate.engine.terrain.BiomeClimate
@@ -446,7 +447,8 @@ object FeatureShowcase {
     val IMPORTED_MODEL_IMPORT = ModelImportSettings(collision = ModelCollision.MESH)
 
     fun importedModelFile(assetsDir: File): File {
-        val logical = EngineDefaults.logicalPath(EngineDefaults.Models.BANK)!!
+        val bank = EngineDefaults.Models.BANK
+        val logical = checkNotNull(EngineDefaults.logicalPath(bank)) { "$bank is no engine asset" }
         return File(File(assetsDir, logical.substringBeforeLast('/')), "$IMPORTED_MODEL_NAME.${logical.substringAfterLast('.')}")
     }
 
@@ -1731,7 +1733,7 @@ object FeatureShowcase {
             val file = File(File(assets, ASSET_MATERIAL_DIR), "$ASSET_MATERIAL_NAME.${MaterialAsset.EXTENSION}")
             if (File(assets).isDirectory) runCatching { file.parentFile.mkdirs(); asset.save(file) }
             add(mesh("[Materials] Asset", EngineDefaults.Models.SPHERE, at("materials", 5f, 0.8f, -2f), Vector3f(0.7f),
-                asset.toMaterial { Texture(filePath = it) }).also { it.getComponent<RenderComponent>()!!.materialPath = file.path })
+                asset.toMaterial { Texture(filePath = it) }).also { it.requireComponent<RenderComponent>().materialPath = file.path })
         }
 
         private fun particles() {
@@ -1800,7 +1802,8 @@ object FeatureShowcase {
 
         private fun colliderKinds() {
             add(prefabs.spawn(PrefabType.BANK, at("physics", -4f, 0f, 3.5f)).apply { name = "[Physics] Compound hull bank" })
-            val meshCollider = meshColliderFromTriangles(PrefabCatalog.shape(PrefabType.BANK)!!.mesh.triangles())
+            val bank = checkNotNull(PrefabCatalog.shape(PrefabType.BANK)) { "The bank prefab has no shape" }
+            val meshCollider = meshColliderFromTriangles(bank.mesh.triangles())
             add(prefabs.spawn(PrefabType.BANK, at("physics", 4f, 0f, 3.5f)).apply {
                 name = "[Physics] Triangle mesh bank"
                 components.filter { it is Collider3D }.forEach { removeComponent(it) }
@@ -1954,8 +1957,8 @@ object FeatureShowcase {
             if (assets.isNotBlank() && File(assets).isDirectory) PrefabStore(serializer).save(asset, File(assets, PREFAB_FILE))
             val instance = service.instantiate(asset)
             instance.name = PREFAB_INSTANCE
-            instance.getComponent<Transform>()!!.translation.set(at("prefabs", 12.4f, PREFAB_HALF, 2f))
-            instance.getComponent<RenderComponent>()!!.material!!.baseColor.set(PREFAB_OVERRIDE_COLOR)
+            instance.requireComponent<Transform>().translation.set(at("prefabs", 12.4f, PREFAB_HALF, 2f))
+            instance.requireMaterial().baseColor.set(PREFAB_OVERRIDE_COLOR)
             service.captureOverrides(instance, asset)
             add(instance)
         }
@@ -2466,7 +2469,7 @@ object FeatureShowcase {
                     screenMatch = UiScreenMatch.EXPAND
                 })
             val list = QuestJournalWidget.create(journal).apply {
-                getComponent<UIElementComponent>()!!.placed(0f, 0f, 20f, 70f, 660f, 250f)
+                requireComponent<UIElementComponent>().placed(0f, 0f, 20f, 70f, 660f, 250f)
             }
             canvas.addChild(uiNode("QuestsPanel", 0.5f, 0f, 0f, 140f, 700f, 380f)
                 .addComponent(UIImageComponent(tint = Vector4f(0.06f, 0.09f, 0.16f, 0.9f))).apply {
@@ -2482,7 +2485,7 @@ object FeatureShowcase {
             add(canvas)
             add(QuestTrackerWidget.create(journal).apply {
                 name = QUESTS_TRACKER_CANVAS
-                getComponent<UICanvasComponent>()!!.visible = false
+                requireComponent<UICanvasComponent>().visible = false
             })
         }
 
@@ -2510,7 +2513,7 @@ object FeatureShowcase {
                     screenMatch = UiScreenMatch.EXPAND
                 })
             val shop = ShopWidget.create(CURRENCY_SHOP).apply {
-                getComponent<UIElementComponent>()!!.placed(0f, 0f, 20f, 70f, 660f, 80f)
+                requireComponent<UIElementComponent>().placed(0f, 0f, 20f, 70f, 660f, 80f)
             }
             canvas.addChild(uiNode("CurrencyPanel", 0.5f, 0f, 0f, 140f, 700f, 240f)
                 .addComponent(UIImageComponent(tint = Vector4f(0.06f, 0.09f, 0.16f, 0.9f))).apply {
@@ -2526,7 +2529,7 @@ object FeatureShowcase {
             add(canvas)
             add(CurrencyWidget.create(CurrencyService()).apply {
                 name = CURRENCY_HUD_CANVAS
-                getComponent<UICanvasComponent>()!!.visible = false
+                requireComponent<UICanvasComponent>().visible = false
             })
         }
 
@@ -2597,7 +2600,7 @@ object FeatureShowcase {
                     addChild(text("OnlineTitle", "showcase.online.title", 20f, 12f, 400f, 34f, Vector4f(1f)))
                     addChild(button(ONLINE_CLOSE, "showcase.online.close", w - 140f, 12f, 120f))
                     addChild(text(ONLINE_STATUS, "showcase.online.status.offline", 20f, 62f, w - 40f, 22f)
-                        .apply { getComponent<UITextComponent>()!!.args = listOf("1") })
+                        .apply { requireComponent<UITextComponent>().args = listOf("1") })
                     addChild(field(ONLINE_NAME, "showcase.online.name", 20f, 96f, ONLINE_NAME_LENGTH))
                     addChild(field(ONLINE_ADDRESS, "showcase.online.address", 370f, 96f, 46))
                     addChild(button(ONLINE_HOST, "showcase.online.host", 20f, 156f, 130f))
@@ -2796,16 +2799,16 @@ object FeatureShowcase {
             val startX = SURFACE_LANES_X + SURFACE_LANES.size * SURFACE_LANE_WIDTH / 2f
             add(prefabs.spawn(PrefabType.SKATEBOARD, at("surfaces", startX, 0.06f, SURFACE_START_Z - 1f)).apply {
                 name = SURFACES_BOARD
-                getComponent<Transform>()!!.rotation.y = 180f
+                requireComponent<Transform>().rotation.y = 180f
             })
             add(prefabs.spawn(PrefabType.SKATER, at("surfaces", startX, 0.15f, SURFACE_START_Z)).apply {
                 name = SURFACES_SKATER
-                getComponent<Transform>()!!.rotation.y = 180f
-                getComponent<InputStateComponent>()!!.source = InputSource.NONE
-                getComponent<MountRiderComponent>()!!.mountTargetName = SURFACES_BOARD
-                getComponent<EquipmentComponent>()!!.equipped["TORSO"] = ItemStack(SkateItems.JACKET, 1)
+                requireComponent<Transform>().rotation.y = 180f
+                requireComponent<InputStateComponent>().source = InputSource.NONE
+                requireComponent<MountRiderComponent>().mountTargetName = SURFACES_BOARD
+                requireComponent<EquipmentComponent>().equipped["TORSO"] = ItemStack(SkateItems.JACKET, 1)
                 addComponent(AppearanceComponent(SKIN_MATERIAL, tattoos = mutableListOf(EngineDefaults.Tattoos.STAR)))
-                getComponent<PlayerController>()!!.waterResponse = WaterResponse.SWIM
+                requireComponent<PlayerController>().waterResponse = WaterResponse.SWIM
                 if (getComponent<SwimComponent>() == null) addComponent(SwimComponent())
             })
             add(GameObject(SURFACES_CAMERA)
@@ -2836,7 +2839,10 @@ object FeatureShowcase {
             }
         }
 
-        private fun surfaced(go: GameObject, surface: String) = go.apply { getComponent<RenderComponent>()!!.material!!.surface = surface }
+        private fun GameObject.requireMaterial(): Material =
+            checkNotNull(requireComponent<RenderComponent>().material) { "'$name' has no material" }
+
+        private fun surfaced(go: GameObject, surface: String) = go.apply { requireMaterial().surface = surface }
 
         private fun items() {
             add(prefabs.spawnAnimatedCharacter(ITEMS_WEARER, at("items", -1f, 0f, 0f), EngineDefaults.Animations.IDLE_0)
@@ -2903,7 +2909,7 @@ object FeatureShowcase {
         private fun uiNode(name: String, anchorX: Float, anchorY: Float, x: Float, y: Float, w: Float, h: Float) =
             GameObject(name).addComponent(UIElementComponent().placed(anchorX, anchorY, x, y, w, h))
 
-        private fun GameObject.hidden() = apply { getComponent<UIElementComponent>()!!.visible = false }
+        private fun GameObject.hidden() = apply { requireComponent<UIElementComponent>().visible = false }
 
         private fun uiGroup(name: String) = GameObject(name).addComponent(UIElementComponent().stretched())
 

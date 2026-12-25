@@ -1,11 +1,1 @@
 # Rule 14(h) ratchet: per file, non-null assertions (!!) in code. Counts may only shrink.
-engine-runtime/src/test/kotlin/com/pafoid/skate/engine/gameplay/LocomotionStepTest.kt 7
-engine-runtime/src/test/kotlin/com/pafoid/skate/engine/gameplay/skate/input/ControlSchemesTest.kt 1
-src/main/kotlin/com/pafoid/skate/editor/operations/EntityOps.kt 3
-src/main/kotlin/com/pafoid/skate/templates/showcase/FeatureShowcase.kt 20
-src/test/kotlin/com/pafoid/skate/editor/commands/project/SetPauseMenuEntryShownCommandTest.kt 1
-src/test/kotlin/com/pafoid/skate/editor/imgui/components/VehicleJointInspectorTest.kt 3
-src/test/kotlin/com/pafoid/skate/editor/operations/SceneEntityOpsTest.kt 8
-src/test/kotlin/com/pafoid/skate/editor/operations/VehiclePresetOpsTest.kt 8
-tools/cli/src/test/kotlin/com/pafoid/skate/cli/SampleExportTest.kt 1
-tools/cli/src/test/kotlin/com/pafoid/skate/cli/TestProjects.kt 1

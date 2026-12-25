@@ -34,7 +34,9 @@ object TestProjects {
     }
 
     private class Opened(private val call: OperationCall, private val session: EditorSession) : AutoCloseable {
-        fun invoke(): JsonObject = when (val r = EditorOperations.find(call.op)!!.invoke(session, call.args)) {
+        private fun operation() = checkNotNull(EditorOperations.find(call.op)) { "No operation ${call.op}" }
+
+        fun invoke(): JsonObject = when (val r = operation().invoke(session, call.args)) {
             is OpResult.Ok -> r.data.jsonObject.also {
                 if (session.projects.hasProject() && session.hasChanges) session.save()
             }

@@ -420,8 +420,9 @@ object EntityOps {
             is JsonPrimitive -> json.content.split(',').map { it.trim().toFloatOrNull() }
             else -> null
         }
-        if (values == null || values.size != 3 || values.any { it == null }) throw OpFailure("'$name' must be x,y,z")
-        return Vector3f(values[0]!!, values[1]!!, values[2]!!)
+        val numbers = values?.filterNotNull().orEmpty()
+        if (values?.size != 3 || numbers.size != 3) throw OpFailure("'$name' must be x,y,z")
+        return Vector3f(numbers[0], numbers[1], numbers[2])
     }
 
     private inline fun <reified E : Enum<E>> enumArg(value: String, name: String): E =
