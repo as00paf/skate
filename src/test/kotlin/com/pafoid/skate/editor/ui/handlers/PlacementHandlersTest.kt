@@ -4,6 +4,9 @@ import com.pafoid.skate.editor.commands.scene.ArrayStep
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.systems.SceneObjects
 import com.pafoid.skate.editor.systems.UndoRedoManager
+import com.pafoid.skate.editor.terrain.TerrainBrush
+import com.pafoid.skate.editor.terrain.TerrainEditRecorder
+import com.pafoid.skate.editor.terrain.TerrainTool
 import com.pafoid.skate.editor.ui.windows.scene.PlacementTools
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
@@ -15,15 +18,18 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.ecs.components.RenderComponent
+import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.GameObjectManager
 import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class PlacementHandlersTest {
@@ -99,6 +105,23 @@ class PlacementHandlersTest {
         assertEquals(30f, gates[3].t().translation.y)
         undo.undo()
         assertEquals(listOf("Slope", "Gate"), scene.children.map { it.name })
+    }
+
+    @Test
+    fun PlacementTools_Drop_LandsOnTheTerrainOfTheView_WithItsUnsavedStrokes() {
+        val terrain = TerrainComponent(sizeMetres = 32f, chunkQuads = 16, recipe = TerrainPreset.FLAT.recipe())
+        val ground = obj("Ground", Vector3f(0f, 1f, 0f)).addComponent(terrain)
+        val runtime = terrain.runtime.also { it.ensureBuilt(terrain.key(0L), parallel = false) }
+        TerrainBrush.sculpt(runtime, TerrainTool.RAISE, 0f, 0f, 6f, 1f, 1f, 0f, TerrainEditRecorder())
+        val hill = runtime.heightField.orFail().heightAt(0f, 0f)
+        assertTrue(hill > 0.1f, "raised by $hill on ${ground.name}")
+        val rock = obj("Rock", Vector3f(0f, 20f, 0f))
+
+        PlacementTools(session).dropToSurface(listOf(rock))
+
+        assertEquals(1f + hill, rock.t().translation.y, 1e-3f)
+        undo.undo()
+        assertEquals(20f, rock.t().translation.y)
     }
 
     @Test

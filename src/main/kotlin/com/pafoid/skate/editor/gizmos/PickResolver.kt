@@ -37,6 +37,8 @@ object PickResolver {
     fun resolve(scene: Scene, uid: Int, current: GameObject?): GameObject? =
         findByUid(scene, uid)?.let(::pickable)?.let { selectionTarget(it, current) }
 
+    fun isLocked(go: GameObject): Boolean = go.isLocked || go.ancestors().any { it.isLocked }
+
     fun pickable(hit: GameObject): GameObject? {
         var target: GameObject? = hit
         var node: GameObject? = hit

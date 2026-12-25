@@ -38,6 +38,9 @@ class IkTargetGizmoTest {
         val gizmo = IkTargetGizmo(mockk(relaxed = true))
         assertSame(target, gizmo.pick(scene, Ray(Vector3f(0.1f, 0.2f, 5f), Vector3f(0f, 0f, -1f)), { 0.1f }))
         assertNull(gizmo.pick(scene, Ray(Vector3f(3f, 3f, 5f), Vector3f(0f, 0f, -1f)), { 0.1f }))
+        hero.isLocked = true
+        assertNull(gizmo.pick(scene, Ray(Vector3f(0.1f, 0.2f, 5f), Vector3f(0f, 0f, -1f)), { 0.1f }), "locked")
+        hero.isLocked = false
         gizmo.visible = false
         assertNull(gizmo.pick(scene, Ray(Vector3f(0.1f, 0.2f, 5f), Vector3f(0f, 0f, -1f)), { 0.1f }))
     }

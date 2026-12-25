@@ -187,7 +187,7 @@ object EntityOps {
     }
 
     val duplicate = object : Operation<Duplicate>(
-        "entity.duplicate", "Duplicates an object next to the original", OpKind.EDIT,
+        "entity.duplicate", "Duplicates an object, with its children and components, next to the original", OpKind.EDIT,
         listOf(
             sceneParam, entityParam,
             OpParam(
@@ -213,7 +213,8 @@ object EntityOps {
             val copiesOf = { cmds: List<Command> -> cmds.mapNotNull { (it as? DuplicateGameObjectCommand)?.gameObject } }
             val command = executeEach(session, "command.CompositeCommand.duplicate", "Duplicate", targets, scene, selectAfter = copiesOf) {
                 val step = args.stepOf[it] ?: args.step
-                DuplicateGameObjectCommand(it, scene, manager, Vector3f(step.offset), Vector3f(step.rotation))
+                val (offset, rotation) = step
+                DuplicateGameObjectCommand(it, scene, manager, Vector3f(offset), Vector3f(rotation), session::copyOf)
             }
             val copies = copiesOf((command as? CompositeCommand)?.commands ?: listOfNotNull(command))
             return OpResult.Ok(JsonArray(copies.map { JsonPrimitive(it.name) }))
@@ -235,24 +236,106 @@ object EntityOps {
         }
     }
 
-    data class Reparent(val targets: Targets, val parent: GameObject? = null, val parentPath: String? = null)
+    private val keepLocalParam = OpParam(
+        "keepLocal", OpParamType.BOOL, required = false,
+        doc = "Keep the position, rotation and scale numbers, which then count from the new parent, so the object " +
+            "moves; default false: it stays where it is",
+    )
+
+    data class Reparent(
+        val targets: Targets,
+        val parent: GameObject? = null,
+        val parentPath: String? = null,
+        val keepLocal: Boolean = false,
+    )
 
     val reparent = object : Operation<Reparent>(
-        "entity.reparent", "Moves an object under another one, or to the scene root", OpKind.EDIT,
-        listOf(sceneParam, entityParam, OpParam("parent", OpParamType.ENTITY, required = false, doc = "New parent path; default the scene root")),
+        "entity.reparent",
+        "Moves an object under another one, or to the scene root; it stays where it is in the scene",
+        OpKind.EDIT,
+        listOf(
+            sceneParam, entityParam,
+            OpParam("parent", OpParamType.ENTITY, required = false, doc = "New parent path; default the scene root"),
+            keepLocalParam,
+        ),
     ) {
-        override fun parse(args: OpArgs) = Reparent(args.target(), parentPath = args.optString("parent"))
+        override fun parse(args: OpArgs) =
+            Reparent(args.target(), parentPath = args.optString("parent"), keepLocal = args.bool("keepLocal", false))
+
         override fun run(session: EditorSession, args: Reparent): OpResult {
             val scene = args.targets.scene.resolve(session)
-            val newParent = args.parent ?: args.parentPath?.let { session.entity(scene, it) } ?: scene
+            val wanted = args.parent ?: args.parentPath?.let { session.entity(scene, it) } ?: scene
+            val newParent = if (wanted === scene) scene.prefabRoot ?: scene else wanted
             val valid = args.targets.resolve(session, scene).filter { ReparentGameObjectCommand.isValid(it, newParent) }
-            executeEach(session, "command.CompositeCommand.reparent", "Reparent", valid, scene, selectAfter = { _ -> scene.selectedGameObjects }) {
-                if (ReparentGameObjectCommand.isValid(it, newParent)) ReparentGameObjectCommand(it, newParent, scene) else null
+            executeEach(session, "command.CompositeCommand.reparent", "Reparent", valid, scene, { scene.selectedGameObjects }) {
+                if (ReparentGameObjectCommand.isValid(it, newParent)) {
+                    ReparentGameObjectCommand(it, newParent, scene, keepLocal = args.keepLocal)
+                } else {
+                    null
+                }
             }
             if (valid.isNotEmpty()) scene.isDirty = true
             return OpResult.Ok(JsonPrimitive(valid.size))
         }
     }
+
+    data class Reorder(
+        val targets: Targets,
+        val sibling: GameObject? = null,
+        val siblingPath: String? = null,
+        val after: Boolean = false,
+        val keepLocal: Boolean = false,
+    )
+
+    val reorder = object : Operation<Reorder>(
+        "entity.reorder",
+        "Puts an object just before or after another one in the hierarchy, under the same parent as that one; " +
+            "of two UI elements with the same zOrder, the later one is drawn on top",
+        OpKind.EDIT,
+        listOf(
+            sceneParam, entityParam,
+            OpParam("before", OpParamType.ENTITY, required = false, doc = "The object to put it before; this or after"),
+            OpParam("after", OpParamType.ENTITY, required = false, doc = "The object to put it after; this or before"),
+            keepLocalParam,
+        ),
+    ) {
+        override fun parse(args: OpArgs): Reorder {
+            val before = args.optString("before")
+            val after = args.optString("after")
+            if ((before == null) == (after == null)) throw OpFailure("$id needs 'before' or 'after', not both")
+            return Reorder(
+                args.target(),
+                siblingPath = before ?: after,
+                after = after != null,
+                keepLocal = args.bool("keepLocal", false),
+            )
+        }
+
+        override fun run(session: EditorSession, args: Reorder): OpResult {
+            val scene = args.targets.scene.resolve(session)
+            val sibling = args.sibling ?: session.entity(scene, args.siblingPath.orEmpty())
+            val parent = sibling.parent ?: throw OpFailure("'${sibling.name}' is not in the scene")
+            if (sibling === scene.prefabRoot) throw OpFailure("A prefab has one root object: nothing can go beside it")
+
+            val asked = args.targets.resolve(session, scene)
+                .filter { ReparentGameObjectCommand.fits(it, parent) }.toSet()
+            val moved = if (asked.size > 1) descendants(scene).filter { it in asked } else asked.toList()
+            val now = parent.persistentChildren
+            val next = now.drop(now.indexOf(sibling) + if (args.after) 1 else 0).firstOrNull { it !in asked }
+            val rest = now.filter { it !in asked }
+            val at = if (next == null) rest.size else rest.indexOf(next)
+            if (rest.take(at) + moved + rest.drop(at) == now) return OpResult.Ok(JsonPrimitive(0))
+
+            val key = "command.CompositeCommand.reorder"
+            executeEach(session, key, "Reorder", moved, scene, { scene.selectedGameObjects }) {
+                ReparentGameObjectCommand(it, parent, scene, next, args.keepLocal)
+            }
+            scene.isDirty = true
+            return OpResult.Ok(JsonPrimitive(moved.size))
+        }
+    }
+
+    private fun descendants(node: GameObject): List<GameObject> = node.children.flatMap { listOf(it) + descendants(it) }
 
     data class Rename(val target: Targets, val newName: String)
 
@@ -395,7 +478,7 @@ object EntityOps {
     }
 
     val all: List<Operation<*>> = listOf(
-        create, createPrimitive, createLight, createUi, duplicate, delete, reparent, rename, setTag,
+        create, createPrimitive, createLight, createUi, duplicate, delete, reparent, reorder, rename, setTag,
         setEnabled, setVisible, setLocked, transform, setUiRect,
     )
 

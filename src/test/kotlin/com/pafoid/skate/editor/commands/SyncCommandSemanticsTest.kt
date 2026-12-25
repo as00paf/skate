@@ -51,7 +51,7 @@ class SyncCommandSemanticsTest {
             GameObject("Original"),
             mockk<Scene>(relaxed = true),
             mockk<GameObjectManager>(relaxed = true)
-        )
+        ) { it }
         assertEquals(CommandCategory.UNDOABLE, command.getCategory())
     }
 

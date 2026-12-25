@@ -15,12 +15,12 @@ The engine's default assets are listed too, with a badge:
 
 Right-click an **Engine** entry and choose **Copy into Project** to get your own copy to edit. Right-click a copy that is **Modified** or has an **Update available** and choose **Replace with Engine Version** to go back to the engine's file. Both can be undone with **Ctrl+Z**, edits included; a copy you changed since then is kept as it is. When copies you never edited have newer engine versions, a line at the top of the Asset Browser offers **Update** for all of them at once; edited copies are never updated without asking.
 
-A **prefab** is a saved object, with all its components, that you can place again and again.
+A **prefab** is a saved object, with all its components, that you can place again and again. To make one, right-click an object in the [Scene Hierarchy](hierarchy.md) and choose **Create Prefab**: it is listed in the **Prefabs** tab, under **In this project**. The copies you place stay linked to the prefab and follow its changes.
 
 ## How to use it
 
 1. Pick a tab, or type part of a name in the search box.
-2. Drag a model or a prefab from the engine's list into the [Game Viewport](game_viewport.md) to place it in the scene. A texture dropped where there is no object becomes a flat textured square.
+2. Drag a model or a prefab into the [Game Viewport](game_viewport.md) to place it in the scene. A texture dropped where there is no object becomes a flat textured square.
 3. Drag a texture, sound or animation onto an object, with any tool active, or onto a field in [Properties](properties.md) to use it there. An animation needs an object with a skeleton.
 4. Right-click an asset for more actions:
    - **Spawn in Scene** places a prefab in the current scene.

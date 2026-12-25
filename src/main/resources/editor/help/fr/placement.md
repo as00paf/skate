@@ -16,7 +16,7 @@ Crée beaucoup de copies d'un coup, avec leurs enfants et composants.
 
 ## Poser sur la surface
 
-Cliquez sur **Poser la sélection sur la surface**, ou faites un clic droit dans la vue et choisissez **Poser sur la surface**. Chaque objet sélectionné descend à la verticale jusqu'à ce que son bas repose sur le premier maillage ou collisionneur boîte en dessous ; un objet enfoncé dans le sol remonte. Sa rotation est conservée : les portes restent droites sur une pente. Un objet sans rien en dessous reste en place, et la Console indique lequel.
+Cliquez sur **Poser la sélection sur la surface**, ou faites un clic droit dans la vue et choisissez **Poser sur la surface**. Chaque objet sélectionné descend à la verticale jusqu'à ce que son bas repose sur le premier maillage, collisionneur boîte ou terrain en dessous ; un objet enfoncé dans le sol remonte. Sa rotation est conservée : les portes restent droites sur une pente. Un objet sans rien en dessous reste en place, et la Console indique lequel.
 
 ## Aligner sur un chemin
 

@@ -5,6 +5,7 @@ import com.pafoid.skate.editor.commands.scene.ArrayCommand
 import com.pafoid.skate.editor.commands.scene.ArrayStep
 import com.pafoid.skate.editor.commands.scene.DropToSurfaceCommand
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.random.resolveSeed
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -61,9 +62,7 @@ object PlacementOps {
         override fun run(session: EditorSession, args: ArrayArgs): OpResult {
             val scene = args.targets.scene.resolve(session)
             val targets = args.targets.resolve(session, scene)
-            val engine = session.engine
-            val copy = { go: GameObject -> go.copy(engine.serializer).also(engine.sceneManager::resolveReferences) }
-            val command = ArrayCommand(targets, args.step, scene, engine.gameObjectManager, copy)
+            val command = ArrayCommand(targets, args.step, scene, session.engine.gameObjectManager, session::copyOf)
             session.execute(command)
             return OpResult.Ok(JsonObject(mapOf("copies" to paths(session, command.copies))))
         }
@@ -71,9 +70,9 @@ object PlacementOps {
 
     val dropToSurface = object : Operation<EntityOps.Targets>(
         "scene.dropToSurface",
-        "Moves each object straight down (or up, when sunk in) until its bottom rests on the first renderable or " +
-            "box collider under it, keeping its rotation; one undo step. 'missed' lists objects with nothing " +
-            "under them",
+        "Moves each object straight down (or up, when sunk in) until its bottom rests on the first renderable, box " +
+            "collider or terrain under it, keeping its rotation; one undo step. 'missed' lists objects with " +
+            "nothing under them",
         OpKind.EDIT,
         listOf(sceneParam, entitiesParam),
     ) {
@@ -81,7 +80,8 @@ object PlacementOps {
 
         override fun run(session: EditorSession, args: EntityOps.Targets): OpResult {
             val scene = args.scene.resolve(session)
-            val command = DropToSurfaceCommand.plan(scene, args.resolve(session, scene))
+            val seed = resolveSeed(session.project.randomSeed)
+            val command = DropToSurfaceCommand.plan(scene, args.resolve(session, scene), seed)
             if (command.moved > 0) session.execute(command)
             val missed = paths(session, command.missed)
             return OpResult.Ok(JsonObject(mapOf("moved" to JsonPrimitive(command.moved), "missed" to missed)))

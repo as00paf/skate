@@ -1,11 +1,14 @@
 package com.pafoid.skate.editor.operations
 
+import com.pafoid.skate.editor.ui.actions.EditorActions
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
+import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.CapsuleCollider3D
 import com.pafoid.skate.engine.ecs.components.CylinderCollider3D
 import com.pafoid.skate.engine.ecs.components.PointLightComponent
@@ -49,6 +52,7 @@ class SceneEntityOpsTest {
 
     @AfterAll
     fun cleanup() {
+        EditorViews.reset()
         session.close()
         runCatching { dir.deleteRecursively() }
     }
@@ -112,6 +116,10 @@ class SceneEntityOpsTest {
         assertSame(go, entity("Holder/Edited"))
         assertTrue(session.undo())
         assertSame(go, entity("Edited"))
+
+        ok(EntityOps.reorder, """{"scene":"$main","entity":"Holder","before":"Edited"}""")
+        val children = session.scene(main).children
+        assertEquals(children.indexOf(go) - 1, children.indexOf(entity("Holder")))
     }
 
     @Test
@@ -143,6 +151,57 @@ class SceneEntityOpsTest {
         assertFalse(exists("Dup (Copy)"))
         assertTrue(session.undo())
         assertTrue(exists("Dup (Copy)"))
+    }
+
+    private fun contents(go: GameObject): List<List<String>> =
+        listOf(listOf(go.tag) + go.components.map { it::class.java.simpleName }) +
+            go.children.flatMap { child -> contents(child).map { listOf(child.name) + it } }
+
+    @Test
+    fun EntityDuplicate_KeepsChildrenComponentsAndTags_AndRedoGivesTheSameCopy() {
+        ok(EntityOps.createPrimitive, """{"scene":"$main","type":"cube","name":"Whole","body":"dynamic"}""")
+        ok(EntityOps.setTag, """{"scene":"$main","entity":"Whole","tag":"Crate"}""")
+        ok(EntityOps.create, """{"scene":"$main","name":"Lamp","parent":"Whole","position":"0,2,0"}""")
+        ok(ComponentOps.add, """{"scene":"$main","entity":"Whole/Lamp","type":"PointLightComponent"}""")
+        ok(EntityOps.setTag, """{"scene":"$main","entity":"Whole/Lamp","tag":"Light"}""")
+        val original = entity("Whole")
+        original.requireComponent<RigidBody3D>().mass = 7f
+
+        ok(EntityOps.duplicate, """{"scene":"$main","entity":"Whole","offset":"0,0,3"}""")
+
+        val copy = entity("Whole (Copy)")
+        assertEquals(contents(original), contents(copy))
+        assertEquals(7f, copy.requireComponent<RigidBody3D>().mass)
+        assertNotNull(copy.requireComponent<RenderComponent>().model)
+        assertEquals(Vector3f(original.t().translation).add(0f, 0f, 3f), copy.t().translation)
+        assertEquals(Vector3f(0f, 2f, 0f), entity("Whole (Copy)/Lamp").t().translation)
+        copy.requireComponent<RigidBody3D>().mass = 9f
+        assertEquals(7f, original.requireComponent<RigidBody3D>().mass, "the copy has its own components")
+
+        assertTrue(session.undo())
+        assertFalse(exists("Whole (Copy)"))
+        assertTrue(session.redo())
+        assertSame(copy, entity("Whole (Copy)"))
+    }
+
+    @Test
+    fun CreateEmptyAndCamera_FromTheMenu_MakeAMovableObject_AndUndoAndRedo() {
+        EditorViews.engine = session.engine
+        EditorViews.session = session
+        val scene = session.scene(main)
+        listOf(EditorActions.CREATE_EMPTY, EditorActions.CREATE_CAMERA).forEach { action ->
+            val before = scene.children.toList()
+            EditorActions.run(action)
+            val made = scene.children.single { it !in before }
+            assertSame(made, scene.selectedGameObject, action)
+            assertNotNull(made.getComponent<Transform>(), action)
+            assertEquals(action == EditorActions.CREATE_CAMERA, made.getComponent<CameraComponent>() != null, action)
+
+            assertTrue(session.undo())
+            assertEquals(before, scene.children.toList(), action)
+            assertTrue(session.redo())
+            assertSame(made, scene.children.last(), action)
+        }
     }
 
     @Test

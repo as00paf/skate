@@ -70,7 +70,7 @@ SELF_ENV = "SKATE_LAND_TOOLS"  # set once landing's own copy of the tools runs
 KEEP_S = 7 * 24 * 3600
 MAX_TESTS = 40   # test files per commit (twice that for a shared check): the rest is CI's
 TESTS_CHARS = 5500  # of all class names together: Windows caps a command line at 8191
-SLOW_S = 30      # a test class that took longer last time runs only when it changed or is <changed name>Test
+SLOW_S = 60      # a test class that took longer last time runs only when it changed or is <changed name>Test
 COMMON_NAME = 8  # a name more test classes than this mention says nothing: only the tests named after it count
 TRACKER = (".issues/", "docs/backlog-archive.md")  # train.py: no build or guard reads these
 TASK_ID = re.compile(r"\b[A-Z][A-Z0-9]*-\d+[a-z]?\b")
@@ -330,8 +330,8 @@ def changed_members(repo: Repo, tip: str, path: str, text: str) -> set[str]:
 def affected_tests(repo: Repo, tip: str, changed: list[str], limit: int = MAX_TESTS) -> tuple[list[str], int]:
     """(the test classes to run for what [changed] since [tip] on the landing worktree, how many more files of them were
     left out). In this order: the tests of the generated docs it may have made stale (generated_from), changed test
-    classes, <changed name>Test, tests that mention a changed member function (rare names only) and a type of its file,
-    however common that type is (TLG-189), other tests named after a changed file or a type it declares, tests that mention
+    classes, <changed name>Test, tests that mention a changed member function and a type of its file, however common that type
+    is (TLG-189; a function with a common name must be called, `.name(`, and few tests may do both: TLG-190), other tests named after a changed file or a type it declares, tests that mention
     a name a changed file declares (rare names only) or a changed resource's file name; a slow one, which starts whole
     editors, only when it changed itself or is <changed name>Test."""
     docs = generated_from(repo, tip, changed)
@@ -369,8 +369,15 @@ def affected_tests(repo: Repo, tip: str, changed: list[str], limit: int = MAX_TE
     order = [p for p in changed if p in tests]
     order += sorted(p for p in tests if re.sub(r"Tests?$", "", p.rsplit("/", 1)[-1].rsplit(".", 1)[0]) in stems)
     sure = set(order)
-    order += rare([v & set().union(*(mentions.get(t, ()) for t in types)) for m, types in members
-                   if len(v := mentions.get(m, set())) <= COMMON_NAME])
+    common = sorted({m for m, _ in members if len(mentions.get(m, ())) > COMMON_NAME})
+    calls: dict[str, set[str]] = {}
+    for i in range(0, len(common), 400):
+        for line in grep(repo, "-o", "-E", rf"\.({'|'.join(common[i:i + 400])}) *[({{]"):
+            path, _, call = line.partition(":")
+            if path in tests:
+                calls.setdefault(call.strip(". ({"), set()).add(path)
+    order += rare([(calls if m in calls else mentions).get(m, set()) & set().union(*(mentions.get(t, ()) for t in types))
+                   for m, types in members if m in calls or m not in common])
     order += sorted(p for p in tests if named(p))
     order += rare([v for n, v in mentions.items() if n in names or n in files])
     order = list(dict.fromkeys(order))

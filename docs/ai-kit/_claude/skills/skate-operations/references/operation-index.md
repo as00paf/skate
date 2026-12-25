@@ -62,10 +62,11 @@
 | `entity.createPrimitive` | edit | skate-scenes | Creates a primitive at 0,1,0 in a scene: its mesh, a collider that fits it and a rigid body (static by default) |
 | `entity.createUi` | edit | skate-scenes, skate-game-ui | Creates a UI element (and a canvas when the scene has none) |
 | `entity.delete` | edit | skate-scenes | Deletes an object and its children |
-| `entity.duplicate` | edit | skate-scenes | Duplicates an object next to the original |
+| `entity.duplicate` | edit | skate-scenes | Duplicates an object, with its children and components, next to the original |
 | `entity.get` | query | skate-scenes | One entity, or the scene itself, with all its components, as saved in the scene file, and the bone names of its model's rig ('bones') |
 | `entity.rename` | edit | skate-scenes | Renames an object |
-| `entity.reparent` | edit | skate-scenes | Moves an object under another one, or to the scene root |
+| `entity.reorder` | edit | skate-scenes | Puts an object just before or after another one in the hierarchy, under the same parent as that one; of two UI elements with the same zOrder, the later one is drawn on top |
+| `entity.reparent` | edit | skate-scenes | Moves an object under another one, or to the scene root; it stays where it is in the scene |
 | `entity.setEnabled` | edit | skate-scenes | Enables or disables an object (and so its children) |
 | `entity.setLocked` | edit | skate-scenes | Locks an object against picking and moving in the viewport |
 | `entity.setTag` | edit | skate-scenes | Sets the tag the engine and scripts find an object by, such as AmmoWidget; an empty tag clears it |
@@ -102,7 +103,7 @@
 | `prefab.applyOverrides` | edit | skate-scenes | Writes an instance's overrides into its prefab file; the other instances follow |
 | `prefab.create` | file | skate-scenes | Writes an entity and its children as a project prefab (.prefab under Assets/) that ctx.scene.spawn, terrain scatter and prefab instances use; the entity itself is not changed |
 | `prefab.revertOverrides` | edit | skate-scenes | Sets an instance's overridden properties back to the prefab's values |
-| `prefab.spawn` | edit | skate-scenes | Spawns a prefab of the built-in catalog (ledge, rail, skater, ...) into a scene |
+| `prefab.spawn` | edit | skate-scenes | Places a prefab in a scene: one of the project's, as an instance linked to its .prefab file, or one of the built-in catalog (ledge, rail, skater, ...) |
 | `project.addScene` | edit | skate-project | Adds a scene file to the project's scene list, which the project opens (the default scene if the list was empty); test flags it as a test scene, which exports leave out |
 | `project.create` | file | skate-project | Creates a project from a template and opens it in this session |
 | `project.export` | file | skate-project, skate-ship | Saves the session's edits, then validates, packs and exports the game |
@@ -159,7 +160,7 @@
 | `scene.capture` | file, needs display | skate-scenes, skate-testing | Renders still frames of a scene copy as the game draws them (game camera, game UI, no editor overlays) and writes PNGs; the MCP tool returns the image (the contact sheet when there are several shots) |
 | `scene.create` | file | skate-scenes | Creates a scene file in the project's scenes folder, adds it to the project's scene list and opens it |
 | `scene.delete` | file | skate-scenes | Deletes an open scene, its file and its entry in the project's scene list (not the last open scene) |
-| `scene.dropToSurface` | edit | skate-scenes | Moves each object straight down (or up, when sunk in) until its bottom rests on the first renderable or box collider under it, keeping its rotation; one undo step |
+| `scene.dropToSurface` | edit | skate-scenes | Moves each object straight down (or up, when sunk in) until its bottom rests on the first renderable, box collider or terrain under it, keeping its rotation; one undo step |
 | `scene.duplicateAsTest` | file | skate-scenes | Saves an open scene and copies its file as <name>_Test, listed in the project and flagged as a test scene (exports leave it out); returns the copy's file |
 | `scene.entities` | query | skate-scenes | A scene's entity tree with each entity's path and component types |
 | `scene.list` | query | skate-scenes | The project's scenes with their files and root entity counts |

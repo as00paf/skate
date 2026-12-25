@@ -15,7 +15,7 @@ Elle n'est pas la même chose que le [Navigateur de ressources](asset_browser.md
 3. Double-cliquez sur une scène pour l'ouvrir, sur un script pour l'ouvrir dans l'[Éditeur de scripts](script_editor.md), ou sur un fichier pour lancer son action par défaut.
 4. Un clic droit dans le vide propose **Nouveau dossier** et **Nouveau fichier**. Un clic droit sur un fichier ou un dossier propose **Renommer**, **Supprimer**, **Afficher dans l'explorateur**, **Copier le chemin** et, pour les modèles, textures, polices et fichiers Blender, **Réimporter**, qui importe de nouveau le fichier depuis sa source même s'il semble inchangé. **Supprimer** demande une confirmation quand une scène ou un autre fichier utilise l'élément, et indique lesquels. Annuler le rétablit.
 5. Un clic droit sur une scène ou une ressource permet de l'ajouter à vos favoris. Les favoris sont listés en haut pour un accès rapide.
-6. Faites glisser un fichier dans la vue ou sur un champ de composant pour l'utiliser. Par exemple, une texture sur un matériau, ou un son sur une Source audio.
+6. Faites glisser un fichier dans la vue ou sur un champ de composant pour l'utiliser. Par exemple, une texture sur un matériau, ou un son sur une Source audio. Un fichier `.prefab` déposé dans la vue place une instance du préfab.
 7. Regardez la barre d'état : elle indique combien de fichiers et de dossiers contient le projet et la place qu'ils occupent.
 
 Les fichiers sur le disque font foi. Si vous modifiez un fichier hors de l'éditeur, utilisez l'action d'actualisation ou rouvrez la fenêtre pour voir le changement.

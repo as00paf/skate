@@ -2,7 +2,7 @@ id: CLI-80
 title: project.setRandomSeed in a dry-run batch does not change later scene runs
 status: todo
 priority: P2
-assignee: 
+assignee: skate-cli
 deps: 
 note: 
 created: 2026-12-24

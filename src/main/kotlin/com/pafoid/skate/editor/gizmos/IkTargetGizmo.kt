@@ -39,7 +39,7 @@ class IkTargetGizmo(private val debugRenderer: DebugRenderer) {
 
     fun pick(scene: Scene, ray: Ray, iconSizeAt: (Vector3f) -> Float): GameObject? {
         if (!visible) return null
-        return ikTargets(scene)
+        return ikTargets(scene).filterNot(PickResolver::isLocked)
             .map { EditorVisuals.Target(it, position(it)) }
             .filter { EditorVisuals.pick(ray.origin, ray.direction, listOf(it), iconSizeAt(it.position) * SPHERE_RADIUS * PICK_SLACK) != null }
             .minByOrNull { ray.origin.distance(it.position) }?.value

@@ -282,6 +282,21 @@ class ComponentPrefabOpsTest {
         )
     }
 
+    @Test
+    fun Duplicate_OfAPrefabInstance_StaysLinkedWithItsOwnOverrides() {
+        val instance = session.scene(SCENE).getAllChildren().single { it.name == FeatureShowcase.PREFAB_INSTANCE }
+        val marker = instance.requireComponent<PrefabInstance>()
+        assertTrue(call(EntityOps.duplicate, "scene" to SCENE, "entity" to pathOf(instance)) is OpResult.Ok)
+
+        val copy = session.scene(SCENE).selectedGameObject.orFail()
+        val copied = copy.requireComponent<PrefabInstance>()
+        assertTrue(copy in session.engine.sceneManager.prefabInstancesOf(marker.prefabId))
+        assertEquals(live(marker), live(copied))
+        copied.overrides.clear()
+        assertTrue(marker.overrides.isNotEmpty(), "the copy's overrides are its own")
+        session.undo()
+    }
+
     private fun live(marker: PrefabInstance): Set<String> {
         val instance = marker.gameObject.orFail()
         val serializer = session.engine.serializer

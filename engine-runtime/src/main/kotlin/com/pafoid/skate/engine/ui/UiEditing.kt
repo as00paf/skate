@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.ui.skills.SkillBarComponent
 import com.pafoid.skate.engine.ui.skills.SkillBarWidget
 import com.pafoid.skate.engine.ui.skills.SkillTreeComponent
@@ -158,6 +159,19 @@ object UiEditing {
         val full = canvas.rootRect.takeIf { it.w > 0f && it.h > 0f } ?: UiRectF(0f, 0f, canvas.width, canvas.height)
         if (go === canvasGo) return full
         return go.parent?.getComponent<UIElementComponent>()?.rect ?: full
+    }
+
+    /**
+     * Where [go] is laid out now, in canvas units, without waiting for the next layout. A canvas that no frame has
+     * drawn yet counts as its reference size. Null for an object the canvas does not lay out.
+     */
+    fun currentRect(go: GameObject): UiRectF? {
+        val canvasGo = canvasOf(go) ?: return null
+        val canvas = canvasGo.requireComponent<UICanvasComponent>()
+        val root = canvas.rootRect.takeIf { it.w > 0f && it.h > 0f }
+            ?: UiRectF(0f, 0f, canvas.referenceWidth, canvas.referenceHeight)
+        val rects = UiLayout.resolve(UiTree.spec(canvasGo), root, UiTree.hasRootElement(canvasGo))
+        return rects[go.uId] ?: root.takeIf { go === canvasGo }
     }
 
     /**

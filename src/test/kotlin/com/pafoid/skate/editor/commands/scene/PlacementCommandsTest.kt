@@ -10,9 +10,13 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.RenderComponent
+import com.pafoid.skate.engine.ecs.components.TerrainComponent
+import com.pafoid.skate.engine.ecs.components.TerrainStreaming
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.GameObjectManager
 import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.engine.terrain.TerrainPreset
+import com.pafoid.skate.engine.terrain.TerrainRuntime
 import com.pafoid.skate.testing.orFail
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -20,6 +24,8 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.EnumSource
 
 class PlacementCommandsTest {
     private val scene = Scene("Course")
@@ -102,6 +108,43 @@ class PlacementCommandsTest {
 
         command.undo()
         assertEquals(10f, gate.t().translation.y, 1e-4f)
+    }
+
+    private fun hills(at: Vector3f, streaming: TerrainStreaming) = TerrainComponent(
+        sizeMetres = 64f, chunkQuads = 16, recipe = TerrainPreset.ROLLING_HILLS.recipe(), streaming = streaming,
+        seedName = "hills",
+    ).also { obj("Hills", at).addComponent(it) }
+
+    @ParameterizedTest
+    @EnumSource(TerrainStreaming::class, names = ["OFF", "ON"])
+    fun Drop_LandsOnATerrainThatIsNotBuiltYet(streaming: TerrainStreaming) {
+        val terrain = hills(Vector3f(100f, 7f, 0f), streaming)
+        val built = TerrainRuntime().also { it.ensureBuilt(terrain.key(5L).copy(streamed = false), parallel = false) }
+        val ground = 7f + built.heightField.orFail().heightAt(10.3f, -20.6f)
+        val gate = obj("Gate", Vector3f(110.3f, 200f, -20.6f), cubeModel)
+        val beside = obj("Beside", Vector3f(100f, 200f, 40f), cubeModel)
+
+        val command = DropToSurfaceCommand.plan(scene, listOf(gate, beside), projectSeed = 5L)
+        command.execute()
+
+        assertEquals(ground + 0.5f, gate.t().translation.y, 1e-3f)
+        assertEquals(listOf(beside), command.missed, "past the edge of the terrain")
+    }
+
+    @Test
+    fun Drop_TakesTheHigherOfTheTerrainAndAMesh() {
+        val terrain = hills(Vector3f(), TerrainStreaming.OFF).also { it.recipe = TerrainPreset.FLAT.recipe() }
+        obj("Slope", Vector3f(), slopeModel)
+        val high = obj("High", Vector3f(4f, 10f, 0f), cubeModel)
+        val low = obj("Low", Vector3f(-4f, 10f, 0f), cubeModel)
+
+        DropToSurfaceCommand.plan(scene, listOf(high, low)).execute()
+        assertEquals(2.5f, high.t().translation.y, 1e-3f)
+        assertEquals(0.5f, low.t().translation.y, 1e-3f)
+
+        terrain.enabled = false
+        DropToSurfaceCommand.plan(scene, listOf(low)).execute()
+        assertEquals(-1.5f, low.t().translation.y, 1e-3f, "a disabled terrain is no ground")
     }
 
     @Test
@@ -211,7 +254,9 @@ class PlacementCommandsTest {
     @Test
     fun Duplicate_UsesTheGivenStep() {
         val gate = obj("Gate", Vector3f(1f, 0f, 0f)).also { it.t().rotation.y = 10f }
-        val command = DuplicateGameObjectCommand(gate, scene, manager, Vector3f(0f, 0f, 4f), Vector3f(0f, 15f, 0f))
+        val offset = Vector3f(0f, 0f, 4f)
+        val turn = Vector3f(0f, 15f, 0f)
+        val command = DuplicateGameObjectCommand(gate, scene, manager, offset, turn) { it.copy(serializer) }
 
         command.execute()
 

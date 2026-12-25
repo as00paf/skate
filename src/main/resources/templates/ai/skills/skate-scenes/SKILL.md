@@ -63,12 +63,15 @@ What to know about these operations:
 - A body that never moves is `Static`; one moved by physics is `Dynamic`; one moved by a script is `Kinematic`.
   Physics details are in `skate-physics`.
 - `prefab.spawn` places a built-in prefab (the rail here) with its own mesh, colliders and body (next section).
+- `entity.reparent` keeps the object where it is in the scene and rewrites its Transform for the new parent
+  (`--keepLocal true` keeps the numbers instead). `entity.reorder` puts it `--before` or `--after` another object.
 - Empty entities (`PlayerStart`) are markers a script finds by name (`ctx.scene.find("PlayerStart")`).
 
 ## Prefabs
 
 `prefab.spawn` places one of the engine's built-in prefabs (crate, barrel, bench, ramps, rails, lights, trigger
-volume, spawn point...; the list is in `references/operations.md`). An instance keeps a link to its prefab:
+volume, spawn point...; the list is in `references/operations.md`), or one of the project's. An instance of a
+project prefab keeps a link to its file:
 fields you change on it, and children and components you add or remove, are **overrides**, listed in its
 `PrefabInstance`; they stay when the prefab changes. `prefab.applyOverrides` writes them
 into the prefab file (every instance follows); `prefab.revertOverrides` drops them.
@@ -78,7 +81,9 @@ stores it (`{"x": 3, "y": 0, "z": 2}`); `--material` picks one of the built-in s
 
 Your own prefabs: build the entity (and its children) in a scene, then `prefab.create` writes it as a `.prefab` file
 under `Assets/` (`--path Assets/Prefabs/Snowball.prefab`). The result's `path` is what a script spawns:
-`ctx.scene.spawn("Assets/Prefabs/Snowball.prefab")`. `scene.saveAs` writes scenes only, never prefabs.
+`ctx.scene.spawn("Assets/Prefabs/Snowball.prefab")`. `prefab.spawn --prefab Assets/Prefabs/Snowball.prefab` (or its
+id, `Snowball`) places a linked instance in a scene; a project prefab comes before a built-in one of the same name.
+`scene.saveAs` writes scenes only, never prefabs.
 
 ## Look: materials, lights, environment
 

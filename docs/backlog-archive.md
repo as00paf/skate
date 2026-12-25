@@ -1053,6 +1053,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AST-124** `P2` Redo of an asset store import gives the files new IDs
   - Do: QA-51 A5 (seen once, verify), docs/audit/ux/qa-51/A5.md (agents/ux-reviewer a61ddcc55): a scene saved between import and undo may not find the model after redo. Keep the IDs of the first import.
   - Done when: import, undo and redo give the same IDs, by test
+- [x] **AST-125** `P1` A model placed in the open scene still points to the old file name after a store update or a rename
+  - Do: found by reading the code in AST-124, not tested: after a store update that changes the file name (Table_1k.gltf to Table_2k.gltf), a model already placed in the open scene keeps the old path, so saving again before reopening the project may store that path instead of the asset ID. Renaming a file in the editor looks to have the same problem. Reproduce both with failing tests first; if they do not fail, close the task with that result. Else make loaded components and materials follow the file, also through undo and redo. Also: a store file the user renamed by hand gets a new ID when updated to a version with another file name; keep its ID if that is simple, else say why not.
+  - Done when: update or rename, save, save again, reopen: the scene still refers to the asset by ID and shows the model; tests cover the update and the rename, with undo.
+  - Deps: AST-124
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -1380,6 +1384,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **ECS-92** `P2` Moving a project folder rebuilds every prefab instance and changes the scene files
   - Do: found in AST-122: PrefabAsset.hash is computed from absolute file paths, so by the code it changes when the project folder moves or is cloned elsewhere; every prefab instance is then rebuilt and the scene file changes. Reproduce it first; compute the hash from references that do not depend on the folder. A model that goes missing inside a prefab changes the hash too: it should not.
   - Done when: a project copied to another folder opens, saves and gives byte-identical scene files, by test; existing scenes are not changed by a mere open and save more than once
+- [x] **ECS-93** `P2` A prefab instance's override of a plain path field is saved as a path, so a rename may break it
+  - Do: read in the code during AST-125, not tested: an override of a path field such as materialPath is saved in the scene as a path, not as an asset ID. If the file is renamed while that scene is closed and the prefab changed too, the instance may lose the asset. Reproduce with a failing test first, for a closed scene; if it does not fail, close the task with that result. Else save such overrides like the same field on a normal object.
+  - Done when: rename an asset used by an override in a closed scene, change the prefab, open the scene: the instance still uses the asset, by test; or the report says why it was not a defect.
+  - Deps: ECS-92, AST-125
+- [x] **ECS-94** `P0` Children and components added to a prefab instance are lost when the prefab changes
+  - Do: QA-51 A6-2, docs/audit/ux/qa-51/A6.md (agents/ux-reviewer 7f5dd78c3). Applying a change to a prefab rebuilds its other instances: a child, light or sound added to one of them disappears, and undo does not bring it back; a child deleted from an instance comes back. docs/design/ECS-23.md section 4 lists it as out of scope. Keep what the user added and removed on an instance through a rebuild, in the scene file too, or, if that needs a design decision, stop the loss first and say what is left.
+  - Done when: additions and deletions on an instance survive an Apply from another instance, a prefab edit in its tab, and save and reopen; undo restores the scene exactly; by test
 
 ## Physics — `PHY` (`skate-physics`)
 
@@ -4856,6 +4867,26 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **EDT-333** `P2` Clicks reach the scene through floating windows
   - Do: QA-51 A5 (seen once, verify), docs/audit/ux/qa-51/A5.md (agents/ux-reviewer a61ddcc55): with the Select tool, a click inside the city import window selected the Floor behind it. Reproduce it first, with other floating windows too.
   - Done when: a click or drag in a floating window never changes the selection, by test; or the report says why it was not a defect
+- [x] **EDT-330** `P1` Assets dropped from the Asset Browser are ignored: models always, sounds unless Select is active
+  - Do: QA-51 A5-4 and A5-5, docs/audit/ux/qa-51/A5.md (agents/ux-reviewer a61ddcc55). The viewport accepts only FILE_PATH for models while the browser sends ASSET_PATH; SelectionGizmo.update clears the object under the mouse while another tool is active (animations probably too). Correct the help sentence about the Scene Hierarchy, or make it true.
+  - Done when: a model, sound, animation and texture tile can each be dropped with the Move and the Select tool, by test and seen in a window
+- [x] **EDT-332** `P2` A broken model looks like a normal cube, and new files need a manual Refresh
+  - Do: QA-51 A5-8 and U1, docs/audit/ux/qa-51/A5.md (agents/ux-reviewer a61ddcc55). Give the tile of a model that fails to load an error mark, as a broken texture has, and say so when it is placed. Look for new files when the editor window gets the focus back, in the Asset Browser and the Project window.
+  - Done when: both work, by test and seen in a window
+- [x] **EDT-334** `P2` Deleting a model logs Failed to load asset, and the Asset Browser has no Delete
+  - Do: found in EDT-331. (1) Deleting a model in the Project window logs "Failed to load asset" in the Console, for an unused one too: find who still asks for it (thumbnails?). (2) Add Delete to the menu of the Asset Browser's tiles through EditorViews.project.deleteFile, which asks when the file is in use; not for engine assets.
+  - Done when: deleting a model logs no error, by test; Delete works from a tile, seen in a window
+- [x] **EDT-335** `P2` The Git status button refreshes when the editor loses the focus, not when it comes back
+  - Do: read in the code during EDT-332, not run: BranchStatusButton seems to refresh the Git status on focus loss. Confirm it, then refresh when the editor gets the focus back, with the EditorFocused event of EDT-332.
+  - Done when: a branch changed in another program shows in the button when the editor gets the focus back, by test
+  - Deps: EDT-332
+- [x] **EDT-336** `P0` Undo of Remove Component deletes the object's other components, and redo loses later edits
+  - Do: QA-51 A6-1 and A6-3, docs/audit/ux/qa-51/A6.md (agents/ux-reviewer 7f5dd78c3). RemoveComponentCommand.undo calls addComponent with the type Component, which replaces every component: look for other callers with that mistake and make it impossible or guarded if that is simple. SpawnPrefabCommand and AddComponentCommand build a new object on each redo, so later commands hold the old one.
+  - Done when: remove then undo gives the object back complete, redo removes only that component; add or spawn, edit, undo all, redo all gives the same scene file; by test
+- [x] **EDT-338** `P1` Gizmo: collider handles in the way, wrong place for child objects, locked objects move, drags grab it on the way
+  - Do: QA-51 A6-7, A6-8, A6-11 and A6-12, docs/audit/ux/qa-51/A6.md (agents/ux-reviewer 7f5dd78c3). ColliderGizmo is asked before the tools, so the centre handle changes the collider; RotationGizmo, ScaleGizmo and SceneViewport.focusSelected use the local position as the scene position; GizmoSystem ignores the lock; a drag begun beside a handle grabs it on the way.
+  - Done when: with a collider present the centre handle moves or scales the object, and the collider stays editable; the rings, scale handles and Focus are right for a child; a locked object does not move; only a press on a handle starts a drag; by test and seen in a window
+  - Deps: EDT-333
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -5617,6 +5648,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - 2026-12-24: all rounds with the slices are on master (#288, #289, #290); only the last slice is left (files the open rounds had changed).
   - 2026-12-24: 44 entries removed (agents/scripting 7db9c2dde); 13 files left, all in files other agents are changing. Rest after the open round.
   - Deps: QA-78
+- [x] **TLG-189** `P1` A landing did not run a test its own change breaks: ScenesInPlayTest after EDT-331
+  - Do: batch 77 was red on ScenesInPlayTest [DELETE_FILE], which fails on this PC on every run since EDT-331 (landing da6f86176), so the landing check never ran it. EDT-331 changed file.delete and EditorViews.project.deleteFile, which the test calls through EditorViews. Find why the test selection missed it and close that kind of gap (calls through an interface or a view object) without running much more: say how many tests the selection adds on the last 10 landings.
+  - Done when: replaying the landing of f5d27199d selects ScenesInPlayTest, by test; the added cost is reported
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -6534,6 +6568,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/REN-125.md (agents/render 29637d745; approved by the lead 2026-12-21: flat 2D layer on Android, TEXTURE_3D in the RHI, v1 clouds in water SSR but not in the IBL probe) slice 125h.
   - Done when: parity checked; op only if generic component ops miss it
   - Deps: REN-136, REN-139
+- [x] **CLI-79** `P1` Saving with skate or MCP reports success when the scene file could not be written
+  - Do: read in the code during EDT-329, not run: a headless scene.save or project.save answers Ok when the background write fails, for example on a full disk or a read-only file; the error is only logged. Reproduce with a read-only or locked file. Check that the editor window also tells the user and keeps the scene marked as changed.
+  - Done when: a failed write makes scene.save and project.save fail with the file and the reason, the scene stays marked as changed, and the editor shows it; by test
+  - Deps: EDT-329
 
 ## Samples & templates — `SMP` (`skate-samples`)
 
@@ -6882,3 +6920,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: look back works for the player, a gunner and online; a scenario covers holding and letting go.
   - Also drop the import index filter in Tools/ride_test.py (fixed by AST-113) once the install has it.
   - Deps: SCR-79, CB-10
+- [x] **CB-13** `P2` CrashBang! race balance: AI pace, attacks, medals
+  - Do: tune with measured runs on the five mountains: AI racers that stay close without cheating visibly, how often they attack, snowball, kick and tackle strength, avalanche, medal times (all first guesses today). Write the figures and what a human playtest should look at in docs/testing.
+  - Done when: a table per mountain with AI times, attacks and medal times; a human test list of at most 8 steps.
+  - From CB-9 (GAME.md gaps 9 and 10): first add Racer_4 and Racer_5 on every mountain (the design has 5 AI; a top 3 of 4 is too easy) and let AI racers hold the jump on kickers and lips now and then. Tuning starts from GAME.md's riding table.
+  - From CB-10: most falls now cost 1.5 to 3 s, less than before, so medal times need tuning.
+  - From CB-11: AI racers do not take GTs by a jump yet; decide it with their jumps here.
+  - Deps: CB-11, CB-12
+- [x] **CB-25** `P3` CrashBang! outline the race texts with the engine's own outline
+  - Do: from GUI-71 (agents/gameui 0fd26f9e1): UITextComponent has outlineColor and outlineWidth. Replace the four dark copies under each race text (28 extra entities per scene). Needs an engine install that has GUI-71.
+  - Done when: the copies are gone from every race scene and the texts read on snow and on rock, in captures at 1280x720 and 1920x1080.
+  - Deps: GUI-71

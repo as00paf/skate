@@ -1,14 +1,19 @@
 package com.pafoid.skate.editor.operations
 
+import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.components.TerrainComponent
+import com.pafoid.skate.engine.ecs.components.TerrainStreaming
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.templates.FeatureShowcaseTemplate
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.ProjectCreator
+import com.pafoid.skate.testing.orFail
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -112,6 +117,29 @@ class PlacementOpsTest {
 
         assertTrue(session.undo())
         assertNear(Vector3f(100f, 5f, 100f), at("Crate"), "undo")
+    }
+
+    @Test
+    fun Drop_LandsOnASculptedTerrain_AndUndoes() {
+        val terrain = TerrainComponent(
+            sizeMetres = 32f, chunkQuads = 16, recipe = TerrainPreset.FLAT.recipe(), streaming = TerrainStreaming.OFF,
+        )
+        val ground = GameObject("DropGround").addComponent(Transform(Vector3f(3000f, 2f, 3000f))).addComponent(terrain)
+        session.scene(main).addChild(ground)
+        val stroke = """"tool":"RAISE","points":[[0,0]],"radius":6,"strength":1,"step":1"""
+        ok(TerrainOps.stroke, """{"scene":"$main","entity":"DropGround",$stroke}""")
+        val hill = terrain.runtime.heightField.orFail().heightAt(0f, 0f)
+        assertTrue(hill > 0.1f, "the stroke raised the ground: $hill")
+        create("Rover", "3000,50,3000")
+
+        ok(PlacementOps.dropToSurface, """{"scene":"$main","entity":"Rover"}""")
+        assertNear(Vector3f(3000f, 2f + hill, 3000f), at("Rover"), "on the raised ground")
+        terrain.runtime.clear()
+        ok(PlacementOps.dropToSurface, """{"scene":"$main","entity":"Rover"}""")
+        assertNear(Vector3f(3000f, 2f + hill, 3000f), at("Rover"), "from the saved asset")
+
+        assertTrue(session.undo())
+        assertNear(Vector3f(3000f, 50f, 3000f), at("Rover"), "undo")
     }
 
     @Test

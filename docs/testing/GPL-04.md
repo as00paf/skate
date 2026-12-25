@@ -16,7 +16,7 @@ Run from the repo root on Windows (from WSL, prefix with `cmd.exe /c`).
 4. Drag a **5-Stair**, then a **Handrail** and a **Hubba**. Set the handrail's and hubba's Transform to the
    stairs' Z, with X = ±1.05. Expected: the rail and the hubba follow the step noses. The rail is metal whatever
    material is selected.
-5. Right-click the viewport and open **Create Prefab → Generic**. Spawn a **Point Light** and a **Crate**. Expected:
+5. Right-click the viewport and open **Add Obstacle → Generic**. Spawn a **Point Light** and a **Crate**. Expected:
    - The light appears 3 m up and lights the obstacles.
    - The crate sits on the floor.
 6. Press **Play** and push the skater into the crate, then ride into the quarter pipe and the stairs.
