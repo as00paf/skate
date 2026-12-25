@@ -80,6 +80,10 @@ object PrefabOverrideKey {
     private fun withoutFirstOrdinal(segment: String) = segment.removeSuffix("#0")
 
     fun of(nodePath: String, component: String, property: String) = "$nodePath|$component|$property"
+
+    /** The property [key] changes; a [key] that is a plain property name is unchanged. */
+    fun propertyOf(key: String): String = key.substringAfterLast('|')
+
     fun parse(key: String): Triple<String, String, String> {
         val property = key.lastIndexOf('|')
         val component = key.lastIndexOf('|', property - 1)
