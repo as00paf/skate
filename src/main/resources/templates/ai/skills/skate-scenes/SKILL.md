@@ -74,7 +74,8 @@ volume, spawn point...; the list is in `references/operations.md`), or one of th
 project prefab keeps a link to its file:
 fields you change on it, children and components you add or remove, and the order of its children, are
 **overrides**, listed in its `PrefabInstance`; they stay when the prefab changes. `prefab.applyOverrides` writes them
-into the prefab file (every instance follows); `prefab.revertOverrides` drops them.
+into the prefab file (every instance follows); `prefab.revertOverrides` drops them. Without `--keys` both take every
+override but the instance's own name and position.
 
 `prefab.spawn` works the same from the editor, the command line and MCP. `--position` is a vector as a scene file
 stores it (`{"x": 3, "y": 0, "z": 2}`); `--material` picks one of the built-in surfaces (`CONCRETE`, `METAL`...).

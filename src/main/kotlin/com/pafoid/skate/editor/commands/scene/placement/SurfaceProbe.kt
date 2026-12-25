@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.random.DEFAULT_RANDOM_SEED
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.lighting.ModelBounds
+import com.pafoid.skate.engine.utils.Ray
 import org.joml.Matrix4f
 import org.joml.Vector3f
 import kotlin.math.abs
@@ -73,10 +74,7 @@ class SurfaceProbe(
             if (dx * dx + dz * dz > s.radius * s.radius || s.center.y - s.radius > y) continue
             s.inverse.transformPosition(x, y, z, origin)
             s.inverse.transformDirection(0f, -1f, 0f, dir)
-            val t = when (s) {
-                is MeshSurface -> s.parts.minOfOrNull { rayMesh(origin, dir, it) } ?: NO_HIT
-                is BoxSurface -> rayBox(origin, dir, s.min, s.max)
-            }
+            val t = distanceTo(s, origin, dir)
             if (t in 0f..best) {
                 best = t
                 hit = true
@@ -86,7 +84,43 @@ class SurfaceProbe(
         return ground ?: if (hit) y - best else null
     }
 
+    fun along(ray: Ray, reach: Float): Vector3f? {
+        val origin = Vector3f()
+        val dir = Vector3f()
+        val hits = surfaces.filter { ray.distanceToPoint(it.center) <= it.radius }.map {
+            it.inverse.transformPosition(ray.origin, origin)
+            it.inverse.transformDirection(ray.direction, dir)
+            distanceTo(it, origin, dir)
+        }.filter { it > 0f }
+        val nearest = (hits + grounds.map { distanceTo(it, ray, reach) }).minOrNull() ?: NO_HIT
+        return if (nearest <= reach) ray.at(nearest) else null
+    }
+
+    private fun distanceTo(surface: Surface, origin: Vector3f, direction: Vector3f): Float = when (surface) {
+        is MeshSurface -> surface.parts.minOfOrNull { rayMesh(origin, direction, it) } ?: NO_HIT
+        is BoxSurface -> rayBox(origin, direction, surface.min, surface.max)
+    }
+
+    private fun distanceTo(ground: TerrainGround, ray: Ray, reach: Float): Float {
+        fun under(distance: Float): Boolean {
+            val at = ray.at(distance)
+            return ground.heightAt(at.x, at.z)?.let { at.y <= it } ?: false
+        }
+        val steps = (reach / TERRAIN_STEP).toInt()
+        val first = (1..steps).firstOrNull { under(it * TERRAIN_STEP) }
+        if (first == null || under(0f)) return NO_HIT
+        var above = (first - 1) * TERRAIN_STEP
+        var below = first * TERRAIN_STEP
+        repeat(TERRAIN_HALVINGS) {
+            val middle = (above + below) / 2f
+            if (under(middle)) below = middle else above = middle
+        }
+        return below
+    }
+
     companion object {
+        private const val TERRAIN_STEP = 0.5f
+        private const val TERRAIN_HALVINGS = 10
         const val MAX_DISTANCE = 10_000f
         private const val NO_HIT = Float.MAX_VALUE
         private const val EPSILON = 1e-7f

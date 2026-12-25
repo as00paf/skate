@@ -40,16 +40,17 @@ fun PrefabInstance.imgui(engine: Engine) {
         return
     }
     val asset = state.asset
-    ImGui.beginDisabled(asset == null)
+    ImGui.beginDisabled(asset == null || state.rows.all { PrefabOps.isInstancesOwn(it.key) })
     val applyAll = strings.tipped(MImGui.fitButton(strings.label(APPLY_ALL)), APPLY_ALL)
     MImGui.sameLineIfFits(MImGui.buttonWidth(strings.label(REVERT_ALL)))
     val revertAll = strings.tipped(MImGui.fitButton(strings.label(REVERT_ALL)), REVERT_ALL)
     ImGui.endDisabled()
-    if (asset != null && applyAll) PrefabOverrideEdits.apply(owner, state.rows.map { it.key }, asset)
+    if (asset != null && applyAll) PrefabOverrideEdits.apply(owner, null, asset)
     if (asset != null && revertAll) PrefabOverrideEdits.revert(owner, null, asset)
 
     state.rows.forEach { row ->
-        MImGui.row(row.label, row.key) {
+        MImGui.nextLabelShares(Int.MAX_VALUE)
+        MImGui.row(InspectorLabels.override(strings, row.key, row.label), row.key) {
             ImGui.beginGroup()
             ImGui.beginDisabled(asset == null)
             val applied = strings.tipped(MImGui.fitButton(strings.label(APPLY)), APPLY)
@@ -113,7 +114,8 @@ class PrefabOverridesView(
         val readers = known ?: Readers(serializer).also { lastReaders = it }
         val asset = readers.library.find(root, marker.prefabId)
         val overrides = if (asset != null) readers.service.liveOverrides(owner, asset) else marker.overrides
-        cached = State(asset, overrides.map { (k, v) -> Row(k, PrefabOverrideKey.label(k, v), shorten(v.toString())) })
+        val rows = overrides.map { (k, v) -> Row(k, PrefabOverrideKey.label(k, v), shorten(InspectorLabels.json(v))) }
+        cached = State(asset, rows)
         cachedOwner = owner
         cachedMarker = marker
         cachedFor = key
@@ -128,7 +130,7 @@ private const val MAX_VALUE = 48
 private val overridesView = PrefabOverridesView()
 
 internal object PrefabOverrideEdits {
-    fun apply(instance: GameObject, keys: List<String>, asset: PrefabAsset) =
+    fun apply(instance: GameObject, keys: List<String>?, asset: PrefabAsset) =
         EditorViews.run(PrefabOps.applyOverrides, PrefabOps.Overrides(ComponentOps.LiveOwner(instance), keys, asset))
 
     fun revert(instance: GameObject, keys: List<String>?, asset: PrefabAsset) =

@@ -151,6 +151,9 @@ Rules:
     capture and recording, saved or not. With `skate batch --dry-run` the project keeps its own seed.
   - `skate op project.setRandomSeed . --seed 12345` (skate-project) saves the seed in the project, for every later
     command. `project.play` always plays the saved seed.
+- The other project settings (bindings, collision layers, physics rate, mixer, look) work the same way: a run uses them
+  as they are in the session when it starts, saved or not. Graphics settings (quality, shadows, MSAA) reach a capture
+  only when set in the same session; those saved earlier are ignored.
 - Keep `--dt` the same between runs you compare; physics results change with the step.
 - A test that passes only sometimes is a failing test: run it several times before you call it fixed.
 - `ctx.leaderboards` never calls the live service in a run: a fresh local board answers, or a fake you run (`/v1`

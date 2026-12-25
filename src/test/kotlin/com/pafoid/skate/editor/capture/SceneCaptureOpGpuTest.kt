@@ -1,8 +1,11 @@
 package com.pafoid.skate.editor.capture
 
 import com.pafoid.skate.editor.operations.CaptureOps
+import com.pafoid.skate.editor.operations.EntityOps
+import com.pafoid.skate.editor.operations.LookOps
 import com.pafoid.skate.editor.operations.OpResult
 import com.pafoid.skate.editor.operations.ProjectLifecycleOps
+import com.pafoid.skate.editor.operations.ProjectSettingsOps
 import com.pafoid.skate.editor.operations.QueryOps
 import com.pafoid.skate.editor.operations.ViewportOps
 import com.pafoid.skate.editor.operations.emptyHeadlessEditorSession
@@ -10,6 +13,7 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.render.MsaaSettings
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UIImageComponent
@@ -22,10 +26,12 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
 import org.joml.Vector4f
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.awt.Color
 import java.awt.image.BufferedImage
 import java.io.File
 import javax.imageio.ImageIO
@@ -110,6 +116,54 @@ class SceneCaptureOpGpuTest {
             val superwide = shoot("32:9", safeArea = true, "aspect-32x9.png")
             assertEquals(1280 to 360, superwide.width to superwide.height)
             assertTrue(magentaShare(superwide) > 0.95, "no notch on a non-phone ratio")
+        } finally {
+            session.close()
+            runCatching { dir.deleteRecursively() }
+        }
+    }
+
+    @Test
+    fun SceneCapture_ShowsTheUnsavedProjectLookAndMsaa_FromTheFirstCaptureOn() {
+        val dir = createTempDirectory("skate-cli81").toFile()
+        val session = emptyHeadlessEditorSession { _, _ -> }
+        try {
+            val created = ProjectLifecycleOps.create.invoke(session, buildJsonObject {
+                put("name", "Cli81")
+                put("folder", dir.path)
+                put("template", EmptyTemplate.ID)
+                put("copyEngineDefaults", false)
+            })
+            assertTrue(created is OpResult.Ok, "$created")
+            val block = buildJsonObject {
+                put("scene", session.scenes.single().name)
+                put("type", "cube")
+                put("name", "Block")
+                put("halfExtents", "5,5,5")
+            }
+            assertTrue(EntityOps.createPrimitive.invoke(session, block) is OpResult.Ok)
+            fun shoot(name: String): Double {
+                val from = buildJsonObject { put("frames", 2); put("view", "9,12,9"); put("lookAt", "Block") }
+                val result = CaptureOps.capture.invoke(session, from)
+                assertTrue(result is OpResult.Ok && !result.hasErrors, "$result")
+                val file = (result as OpResult.Ok).attachments.single().file
+                val image = ImageIO.read(file).also { file.copyTo(File(keep, name), overwrite = true) }
+                val pixels = image.getRGB(0, 0, image.width, image.height, null, 0, image.width)
+                return pixels.sumOf { Color(it).run { red + green + blue } }.toDouble() / pixels.size
+            }
+            val dark = buildJsonObject { putJsonObject("profile") { put("sceneExposure", 0.05) } }
+            assertTrue(LookOps.setPostProcessDefaults.invoke(session, dark) is OpResult.Ok)
+            assertTrue(
+                ProjectSettingsOps.setMsaaSamples.invoke(session, buildJsonObject { put("samples", 0) }) is OpResult.Ok,
+            )
+
+            val first = shoot("look-dark.png")
+            assertEquals(0, MsaaSettings.samples)
+            session.undo()
+            session.undo()
+            val second = shoot("look-default.png")
+
+            assertEquals(session.project.msaaSamples, MsaaSettings.samples)
+            assertTrue(first < second - 50, "dark $first, default $second")
         } finally {
             session.close()
             runCatching { dir.deleteRecursively() }

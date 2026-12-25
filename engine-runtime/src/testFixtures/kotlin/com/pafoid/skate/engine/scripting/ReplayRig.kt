@@ -22,6 +22,7 @@ import com.pafoid.skate.engine.scripting.host.ScriptHostRegistry
 import com.pafoid.skate.engine.scripting.runtime.ScriptErrorEvent
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
 import com.pafoid.skate.engine.ui.PauseMenuSystem
+import com.pafoid.skate.engine.ui.UiButtonClicked
 import com.pafoid.skate.engine.ui.UiFactory
 import com.pafoid.skate.engine.ui.UiKind
 import com.pafoid.skate.engine.ui.UiLayoutSystem
@@ -96,6 +97,9 @@ class ReplayRig(host: ScriptHost, path: String, source: String, private val reco
     }
 
     fun run(frames: Int) = repeat(frames) { manager.update(video.beforeFrame(STEP)) }
+
+    /** The player presses [button]. */
+    fun click(button: GameObject) = events.publish(UiButtonClicked(button))
 
     override fun close() {
         video.close()

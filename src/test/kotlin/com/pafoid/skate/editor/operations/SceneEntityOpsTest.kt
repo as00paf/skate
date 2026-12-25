@@ -1,7 +1,10 @@
 package com.pafoid.skate.editor.operations
 
+import com.pafoid.skate.editor.commands.scene.placement.PlacementSpace
+import com.pafoid.skate.editor.ui.actions.ActionContext
 import com.pafoid.skate.editor.ui.actions.EditorActions
 import com.pafoid.skate.editor.ui.actions.EditorViews
+import com.pafoid.skate.editor.ui.actions.MenuTarget
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.Serializer
@@ -145,12 +148,12 @@ class SceneEntityOpsTest {
     fun EntityDuplicateAndDelete_AndUndoDelete() {
         ok(EntityOps.create, """{"scene":"$main","name":"Dup"}""")
         ok(EntityOps.duplicate, """{"scene":"$main","entity":"Dup"}""")
-        assertTrue(exists("Dup (Copy)"))
+        assertTrue(exists("Dup (1)"))
 
-        ok(EntityOps.delete, """{"scene":"$main","entity":"Dup (Copy)"}""")
-        assertFalse(exists("Dup (Copy)"))
+        ok(EntityOps.delete, """{"scene":"$main","entity":"Dup (1)"}""")
+        assertFalse(exists("Dup (1)"))
         assertTrue(session.undo())
-        assertTrue(exists("Dup (Copy)"))
+        assertTrue(exists("Dup (1)"))
     }
 
     private fun contents(go: GameObject): List<List<String>> =
@@ -169,19 +172,47 @@ class SceneEntityOpsTest {
 
         ok(EntityOps.duplicate, """{"scene":"$main","entity":"Whole","offset":"0,0,3"}""")
 
-        val copy = entity("Whole (Copy)")
+        val copy = entity("Whole (1)")
         assertEquals(contents(original), contents(copy))
         assertEquals(7f, copy.requireComponent<RigidBody3D>().mass)
         assertNotNull(copy.requireComponent<RenderComponent>().model)
         assertEquals(Vector3f(original.t().translation).add(0f, 0f, 3f), copy.t().translation)
-        assertEquals(Vector3f(0f, 2f, 0f), entity("Whole (Copy)/Lamp").t().translation)
+        assertEquals(Vector3f(0f, 2f, 0f), entity("Whole (1)/Lamp").t().translation)
         copy.requireComponent<RigidBody3D>().mass = 9f
         assertEquals(7f, original.requireComponent<RigidBody3D>().mass, "the copy has its own components")
 
         assertTrue(session.undo())
-        assertFalse(exists("Whole (Copy)"))
+        assertFalse(exists("Whole (1)"))
         assertTrue(session.redo())
-        assertSame(copy, entity("Whole (Copy)"))
+        assertSame(copy, entity("Whole (1)"))
+    }
+
+    @Test
+    fun CreateMenu_PutsTheObjectWhereItWasOpened() {
+        EditorViews.engine = session.engine
+        EditorViews.session = session
+        try {
+            val scene = session.scene(main)
+            val place = Vector3f(12f, 3f, -7f)
+            fun create(id: String): GameObject {
+                val before = scene.children.toSet()
+                EditorActions.run(id, ActionContext(MenuTarget(scene, place = place)))
+                return scene.children.single { it !in before }
+            }
+            for (kind in listOf("cube", "plane")) {
+                val made = create("${EditorActions.GROUP_3D}.$kind")
+                val bottom = PlacementSpace.verticalExtent(made).orFail().start
+                assertEquals(3f, bottom, 1e-3f, "$kind stands on the surface")
+                assertEquals(12f, made.t().translation.x)
+                assertEquals(-7f, made.t().translation.z)
+            }
+            assertEquals(place, create(EditorActions.CREATE_EMPTY).t().translation)
+            assertEquals(Vector3f(12f, 4f, -7f), create(EditorActions.CREATE_3D_TEXT).t().translation)
+            assertEquals(Vector3f(12f, 8f, -7f), create("${EditorActions.GROUP_LIGHT}.point").t().translation)
+            assertEquals(Vector3f(12f, 7f, 3f), create(EditorActions.CREATE_CAMERA).t().translation)
+        } finally {
+            EditorViews.reset()
+        }
     }
 
     @Test

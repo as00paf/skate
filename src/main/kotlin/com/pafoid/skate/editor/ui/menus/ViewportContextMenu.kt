@@ -17,10 +17,14 @@ import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.Scene
 import imgui.ImGui
 import imgui.ImVec2
+import org.joml.Vector3f
 
 class ViewportContextMenu(
     private val stringManager: StringManager,
+    private val placeUnderMouse: (Scene) -> Vector3f? = { null },
 ) {
+    private var openedAt: Vector3f? = null
+
     fun render(windowPos: ImVec2, scene: Scene?) {
         val mousePos = ImGui.getMousePos()
         val relativeMouseY = mousePos.y - windowPos.y
@@ -30,6 +34,7 @@ class ViewportContextMenu(
         ImGui.setCursorPos(windowPos.x, windowPos.y + TOOLBAR_HEIGHT)
 
         if (ImGui.beginPopupContextWindow("ViewportContextMenu")) {
+            if (ImGui.isWindowAppearing()) openedAt = scene?.let(placeUnderMouse)
             ImGui.text(stringManager.getString("context.viewport.title"))
             ImGui.separator()
 
@@ -42,7 +47,7 @@ class ViewportContextMenu(
     }
 
     fun renderCreateItems(scene: Scene?) {
-        val target = MenuTarget(scene)
+        val target = MenuTarget(scene, place = openedAt)
         MenuItems.render(stringManager, EditorActions.get(EditorActions.CREATE_EMPTY), target, icon = Icons.PLUS)
 
         submenu("context.viewport.create_3d_object", Icons.CUBE, EditorActions.GROUP_3D, target)

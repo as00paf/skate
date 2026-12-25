@@ -3,6 +3,7 @@ package com.pafoid.skate.templates.showcase
 import com.pafoid.skate.editor.operations.HeadlessPlayEngine
 import com.pafoid.skate.editor.operations.findProjectFile
 import com.pafoid.skate.editor.operations.headlessEditorSession
+import com.pafoid.skate.editor.project.ProjectFileReader
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
@@ -129,7 +130,7 @@ class FeatureShowcaseSaveTest {
     @Test
     fun EditorFrames_ThenSave_ChangeNoUiElement() {
         file.writeText(original)
-        HeadlessPlayEngine(findProjectFile(root)).use { player ->
+        HeadlessPlayEngine(ProjectFileReader.read(Serializer(), findProjectFile(root))).use { player ->
             val engine = player.engine
             engine.uiAuthoring = true
             val scene = engine.sceneManager.openScenes.single { it.name == FeatureShowcase.SCENE_NAME }

@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.operations
 
-import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
@@ -13,8 +12,8 @@ import com.pafoid.skate.engine.input.InputTimelineException
 import com.pafoid.skate.engine.launcher.GameSceneRestart
 import com.pafoid.skate.engine.net.online.Online
 import com.pafoid.skate.engine.net.online.OnlineIdentityStore
-import com.pafoid.skate.engine.net.online.OnlineSettings
 import com.pafoid.skate.engine.platform.NoOpPlatformServices
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.scripting.host.ScriptError
 import com.pafoid.skate.engine.scripting.modules.ProjectModuleHost
 import com.pafoid.skate.engine.scripting.runtime.ScriptErrorEvent
@@ -162,7 +161,7 @@ data class HeadlessOnline(val serviceUrl: String = System.getenv(ENV).orEmpty().
 }
 
 class HeadlessPlayEngine(
-    val projectFile: File,
+    project: Project,
     private val logTo: LoggerService? = null,
     val online: HeadlessOnline? = null,
     private val ownsOnline: Boolean = true,
@@ -171,30 +170,28 @@ class HeadlessPlayEngine(
 
     private var scriptErrors: MutableList<ScriptError>? = null
 
-    var savesDir: File? = null
-        private set
+    private val opened: RunProject = try {
+        engine.logger.consoleSink = { _, _ -> }
+        engine.startHeadless()
+        RunProject(engine, project)
+    } catch (e: Exception) {
+        runCatching { engine.destroy() }
+        throw e
+    }
 
-    private var projectOnline = OnlineSettings()
+    val savesDir: File? get() = opened.savesDir
+
     private var onlineDir: File? = null
     private var onlineStarts = 0
 
     init {
-        try {
-            engine.logger.consoleSink = { _, _ -> }
-            engine.startHeadless()
-            val projects = ProjectManager(engine)
-            if (!projects.openProjectFile(projectFile)) throw OpFailure(projects.lastError ?: "Could not open ${projectFile.path} to run it")
-            savesDir = RunSaves.redirect(engine, projects.currentProject?.name)
-            projectOnline = projects.currentProject?.online ?: OnlineSettings()
-            if (online != null) engine.systemManager.getSystem<ScriptingSystem>()?.waitForOnline = true
-            engine.eventSystem.subscribe<ScriptErrorEvent> { event -> scriptErrors?.add(event.error) }
-        } catch (e: Exception) {
-            runCatching { stopOnline() }
-            runCatching { engine.destroy() }
-            RunSaves.delete(savesDir)
-            throw e
-        }
+        if (online != null) engine.systemManager.getSystem<ScriptingSystem>()?.waitForOnline = true
+        engine.eventSystem.subscribe<ScriptErrorEvent> { event -> scriptErrors?.add(event.error) }
     }
+
+    fun canPlay(project: Project): Boolean = opened.canPlay(project)
+
+    fun use(project: Project) = opened.use(project)
 
     fun restartOnline() {
         val service = online?.takeIf { ownsOnline }?.serviceUrl ?: return
@@ -207,7 +204,7 @@ class HeadlessPlayEngine(
         }
         onlineDir = directory
         Online.start(
-            projectOnline.copy(serviceUrl = service),
+            opened.project.online.copy(serviceUrl = service),
             directory = directory,
             platform = NoOpPlatformServices(),
             log = { engine.logger.log(it, LogLevel.WARN, source = "engine") },
@@ -296,7 +293,7 @@ class HeadlessPlayEngine(
             runCatching { stopOnline() }
             engine.destroy()
         } finally {
-            RunSaves.delete(savesDir)
+            opened.close()
         }
     }
 }

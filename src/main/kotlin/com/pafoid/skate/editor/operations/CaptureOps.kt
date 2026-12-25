@@ -80,10 +80,9 @@ object CaptureOps {
             val language = gameLanguage(session, args.language)
             val image = previewImage(session, args.width, args.height)
             val request = CaptureRequest(
-                projectFile = session.projectFile,
+                project = session.runProject(),
                 sceneName = source.name,
                 snapshot = ScenePlaySnapshot.capture(source, session.engine.serializer),
-                seed = session.runSeed,
                 shots = args.shots,
                 dt = args.dt,
                 width = image.width,
@@ -201,10 +200,9 @@ object CaptureOps {
             val image = previewImage(session, args.width, args.height)
             val outcome = session.renderHost().capture(
                 CaptureRequest(
-                    projectFile = session.projectFile,
+                    project = session.runProject(),
                     sceneName = source.name,
                     snapshot = ScenePlaySnapshot.capture(source, session.engine.serializer),
-                    seed = session.runSeed,
                     shots = shots,
                     dt = args.dt,
                     width = image.width,

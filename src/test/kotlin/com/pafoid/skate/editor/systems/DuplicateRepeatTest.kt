@@ -21,7 +21,7 @@ class DuplicateRepeatTest {
     @Test
     fun MovedCopy_RepeatsItsStep() {
         val gate = obj("Gate", 0f)
-        val copy = obj("Gate (Copy)", 1f)
+        val copy = obj("Gate (1)", 1f)
         val repeat = DuplicateRepeat()
         repeat.record(listOf(gate), listOf(copy))
 
@@ -36,7 +36,7 @@ class DuplicateRepeatTest {
     @Test
     fun OtherTargets_GetAPlainDuplicate() {
         val gate = obj("Gate", 0f)
-        val copy = obj("Gate (Copy)", 1f)
+        val copy = obj("Gate (1)", 1f)
         val other = obj("Rock", 5f)
         val repeat = DuplicateRepeat()
         repeat.record(listOf(gate), listOf(copy))
@@ -52,9 +52,9 @@ class DuplicateRepeatTest {
     @Test
     fun ANewDuplicate_ForgetsTheEarlierOne() {
         val a = obj("A", 0f)
-        val aCopy = obj("A (Copy)", 1f)
+        val aCopy = obj("A (1)", 1f)
         val b = obj("B", 0f)
-        val bCopy = obj("B (Copy)", 1f)
+        val bCopy = obj("B (1)", 1f)
         val repeat = DuplicateRepeat()
         repeat.record(listOf(a), listOf(aCopy))
         repeat.record(listOf(b), listOf(bCopy))

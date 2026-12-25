@@ -9,12 +9,14 @@ import com.pafoid.skate.engine.ecs.components.SpotLightComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.GameObjectManager
 import com.pafoid.skate.engine.render.data.LightType
+import org.joml.Vector3f
 
 class CreateLightCommand(
     private val name: String,
     private val type: LightType,
     scene: Scene,
     gameObjectManager: GameObjectManager,
+    private val place: Vector3f? = null,
 ) : AddBuiltObjectCommand(scene, gameObjectManager) {
     override fun build(): GameObject {
         val lightObj = GameObject(name)
@@ -36,6 +38,7 @@ class CreateLightCommand(
                 lightObj.addComponent(SpotLightComponent())
             }
         }
+        place?.let(transform.translation::add)
         lightObj.addComponent(transform)
         return lightObj
     }

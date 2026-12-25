@@ -2,6 +2,7 @@ package com.pafoid.skate.templates
 
 import com.pafoid.skate.editor.operations.HeadlessPlayEngine
 import com.pafoid.skate.editor.operations.findProjectFile
+import com.pafoid.skate.editor.project.ProjectFileReader
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
@@ -41,7 +42,7 @@ class GameUiSaveTest {
         ).getOrThrow().projectPath,
     ).parentFile
     private val file = File(root, "Scenes/${FpsArenaTemplate.SCENE_NAME}.scene")
-    private val player = HeadlessPlayEngine(findProjectFile(root))
+    private val player = HeadlessPlayEngine(ProjectFileReader.read(Serializer(), findProjectFile(root)))
     private val engine = player.engine.also { it.uiAuthoring = true }
     private val manager = engine.sceneManager
 

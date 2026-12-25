@@ -28,7 +28,7 @@ moves). Every physics component and field is in `references/components.md`.
 
 ## Collision layers
 
-`collisionLayer` (the layers a body is on) and `collisionMask` (the layers it hits) are bit masks: layer 0 is
+`collisionLayer` (the one layer a body is on) and `collisionMask` (the layers it hits) are bit masks: layer 0 is
 `1`, layer 1 is `2`, layer 2 is `4`. Two bodies collide only when each one's mask holds a layer of the other.
 Name the layers and set which pairs collide for the whole project with `project.setCollisionLayers`; the table
 is `{"names": [...], "rows": [...]}`, where `rows[i]` is the mask of layers that layer `i` collides with.

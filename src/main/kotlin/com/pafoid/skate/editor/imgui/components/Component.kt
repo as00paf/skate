@@ -182,11 +182,12 @@ fun Component.reflectedImgui(engine: Engine, skip: Set<String> = emptySet()) {
             val name = field.name
             val localizedName = ModuleComponents.fieldLabel(engine.stringManager, this.javaClass, name)
             val isFinal = Modifier.isFinal(modifiers)
+            MImGui.nextLabelShares(InspectorLabels.sharedPrefix(engine.stringManager, this.javaClass, name))
 
             if (Readouts.isReadout(field)) {
                 MImGui.row(localizedName, name, key = name) {
                     ImGui.pushTextWrapPos(0f)
-                    ImGui.textDisabled(Readouts.format(value))
+                    ImGui.textDisabled(Readouts.shown(engine.stringManager, value))
                     ImGui.popTextWrapPos()
                     Tooltips.showIfPresent(engine.stringManager, "inspector.readout.readonly")
                 }
@@ -206,6 +207,14 @@ fun Component.reflectedImgui(engine: Engine, skip: Set<String> = emptySet()) {
                             val strings = engine.stringManager
                             val mask = LayerMaskField.draw(strings, localizedName, name, typedValue, single)
                             field.set(this, mask)
+                        } else if (InspectorLabels.isAxis(this.javaClass, field)) {
+                            val index = ImInt(typedValue.coerceIn(InspectorLabels.AXES.indices))
+                            var changed = false
+                            MImGui.row(localizedName, name, key = name) {
+                                changed = ImGui.combo("##value", index, InspectorLabels.AXES, InspectorLabels.AXES.size)
+                                if (UiProbe.active) UiProbe.rowValue(InspectorLabels.AXES[index.get()])
+                            }
+                            if (changed) field.set(this, index.get())
                         } else {
                             val range = FieldRange.of(field)
                             field.set(this, range.clamp(MImGui.dragInt(localizedName, typedValue, range, key = name)))
@@ -296,7 +305,7 @@ fun Component.reflectedImgui(engine: Engine, skip: Set<String> = emptySet()) {
                     if (structured) {
                         StructuredFields.field(engine, this, field, localizedName, "component.${this.javaClass.simpleName}.$name${Tooltips.SUFFIX}")
                     } else if (type.isEnum && isFinal) {
-                        readOnlyRow(engine, localizedName, name, (value as Enum<*>).name)
+                        readOnlyRow(engine, localizedName, name, EnumLabels.of(engine.stringManager, value as Enum<*>))
                     } else if (type.isEnum) {
                         val labels = EnumLabels.all(engine.stringManager, type.enumConstants.map { it as Enum<*> })
                         val index = ImInt((value as Enum<*>).ordinal)
@@ -315,6 +324,7 @@ fun Component.reflectedImgui(engine: Engine, skip: Set<String> = emptySet()) {
     } catch (e: Exception) {
         engine.logger.logEditor("Inspector failed to draw ${this.javaClass.simpleName}: ${e.message}", LogLevel.ERROR)
     } finally {
+        MImGui.nextLabelShares(0)
         ImGui.popID()
     }
 }

@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.commands.scene
 
+import com.pafoid.skate.editor.commands.scene.placement.PointerPlace
 import com.pafoid.skate.editor.data.PrimitiveType
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.AssetsManager
@@ -18,6 +19,7 @@ import com.pafoid.skate.engine.ecs.systems.GameObjectManager
 import com.pafoid.skate.engine.physics3d.BodyType
 import org.joml.Vector3f
 
+@Suppress("LongParameterList")
 class CreatePrimitiveCommand(
     private val name: String,
     private val type: PrimitiveType,
@@ -26,6 +28,7 @@ class CreatePrimitiveCommand(
     gameObjectManager: GameObjectManager,
     private val assetsManager: AssetsManager,
     private val body: BodyType? = BodyType.Static,
+    private val place: Vector3f? = null,
 ) : AddBuiltObjectCommand(scene, gameObjectManager) {
     override fun build(): GameObject {
         val primitive = GameObject(name)
@@ -45,6 +48,7 @@ class CreatePrimitiveCommand(
         primitive.addComponent(renderComponent)
         addCollider(primitive, type)
         body?.let { primitive.addComponent(RigidBody3D(bodyType = it)) }
+        place?.let { PointerPlace.standOn(primitive, it) }
         return primitive
     }
 

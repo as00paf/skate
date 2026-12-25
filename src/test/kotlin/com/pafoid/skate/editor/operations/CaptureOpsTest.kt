@@ -185,7 +185,7 @@ class CaptureOpsTest {
         assertEquals(CaptureViewSpec.Game, request.view)
         assertTrue(request.ui)
         assertFalse(request.sheet, "one shot: no sheet")
-        assertEquals(session.projectFile, request.projectFile)
+        assertEquals(session.projectFile, request.project.getProjectFile())
         assertTrue(request.snapshot.decode(session.engine.serializer).findFirstByName("Cam") != null, "unsaved edits reach the host")
         assertEquals(scene.name, request.sceneName)
         assertTrue(request.outDir.path.replace('\\', '/').contains("/Captures/capture/${scene.name}-"), request.outDir.path)

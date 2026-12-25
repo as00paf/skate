@@ -283,6 +283,39 @@ class ComponentPrefabOpsTest {
     }
 
     @Test
+    fun RevertAllAndApplyAll_LeaveTheInstancesNameAndPosition() {
+        val instance = session.scene(SCENE).getAllChildren().single { it.name == FeatureShowcase.PREFAB_INSTANCE }
+        val marker = instance.requireComponent<PrefabInstance>()
+        val transform = { instance.requireComponent<Transform>() }
+        val name = PrefabOverrideKey.of("", PrefabOverrideKey.OBJECT, "name")
+        val position = PrefabOverrideKey.of("", "Transform#0", "translation")
+        val scale = PrefabOverrideKey.of("", "Transform#0", "scale")
+        val oldPose = Transform().apply { copyFrom(transform()) }
+        val oldName = instance.name
+        val prefabFile = File(projectFile.parentFile, "Assets/${FeatureShowcase.PREFAB_FILE}")
+        val text = prefabFile.readText()
+        instance.name = "Mine"
+        transform().translation.set(40f, 1f, 2f)
+        transform().scale.set(3f)
+        assertTrue(live(marker).containsAll(listOf(name, position, scale)))
+
+        for (all in listOf(PrefabOps.revertOverrides, PrefabOps.applyOverrides)) {
+            assertTrue(changed(all, "scene" to SCENE, "entity" to pathOf(instance)))
+            assertEquals(setOf(name, position), live(marker), all.id)
+            assertEquals("Mine", instance.name)
+            assertEquals(Vector3f(40f, 1f, 2f), transform().translation)
+            assertFalse(changed(all, "scene" to SCENE, "entity" to pathOf(instance)), "nothing is left to do")
+            if (all === PrefabOps.applyOverrides) assertFalse("Mine" in prefabFile.readText())
+            session.undo()
+            assertEquals(Vector3f(3f), transform().scale)
+        }
+        assertEquals(text, prefabFile.readText())
+
+        instance.name = oldName
+        transform().copyFrom(oldPose)
+    }
+
+    @Test
     fun Duplicate_OfAPrefabInstance_StaysLinkedWithItsOwnOverrides() {
         val instance = session.scene(SCENE).getAllChildren().single { it.name == FeatureShowcase.PREFAB_INSTANCE }
         val marker = instance.requireComponent<PrefabInstance>()

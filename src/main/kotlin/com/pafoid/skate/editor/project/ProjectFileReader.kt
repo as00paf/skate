@@ -8,8 +8,10 @@ import kotlinx.serialization.json.JsonObject
 import java.io.File
 
 object ProjectFileReader {
-    fun read(serializer: Serializer, file: File): Project {
-        val element = serializer.json.parseToJsonElement(file.readText())
+    fun read(serializer: Serializer, file: File): Project = decode(serializer, file.readText(), file)
+
+    fun decode(serializer: Serializer, text: String, file: File): Project {
+        val element = serializer.json.parseToJsonElement(text)
         val upgraded = if (element is JsonObject) serializer.migrations.upgrade(FileKind.PROJECT, element) else element
         val root = file.absoluteFile.parentFile
         val absolute = AssetPaths.absoluteProjectJson(upgraded, root)

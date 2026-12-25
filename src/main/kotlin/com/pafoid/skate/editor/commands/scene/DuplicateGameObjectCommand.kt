@@ -16,7 +16,7 @@ class DuplicateGameObjectCommand(
     private val copy: (GameObject) -> GameObject,
 ) : AddBuiltObjectCommand(scene, gameObjectManager) {
     override fun build(): GameObject = copy(original).also { made ->
-        made.name = "${original.name} (Copy)"
+        made.name = CopyNames.next(original.name, parent().children.map { it.name })
         made.getComponent<Transform>()?.let {
             it.translation.add(offset)
             it.rotation.add(rotationStep)
@@ -26,7 +26,7 @@ class DuplicateGameObjectCommand(
     override fun parent(): GameObject = original.parent ?: scene
 
     override fun getDisplayName(): String = "Duplicate ${original.name}"
-    override fun getTargetName(): String = "${original.name} (Copy)"
+    override fun getTargetName(): String = gameObject?.name ?: original.name
 
     companion object {
         val DEFAULT_OFFSET: Vector3f get() = Vector3f(1f, 0f, 0f)

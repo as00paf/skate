@@ -82,6 +82,12 @@ class ProjectCreatorTest {
     }
 
     @Test
+    fun ProjectCreator_ANewSkateProjectExportsItsVideoEncoder() {
+        create("Skate", NewProjectSettings(SkateGameTemplate.ID, copyEngineDefaults = false))
+        assertTrue(read(File(dir, "Skate"), "Skate").includeVideoExport)
+    }
+
+    @Test
     fun ProjectCreator_SplashClashGetsANumberedName() {
         val projectDir = File(dir, "Game")
         File(projectDir, "Assets/Textures").mkdirs()

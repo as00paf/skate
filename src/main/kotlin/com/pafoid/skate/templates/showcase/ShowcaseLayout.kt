@@ -97,6 +97,7 @@ object ShowcaseLayout {
     private const val TERRAIN_X = 6f
     private const val CITY_X = 24f
     private const val ITEMS_Z = -9f
+    private const val REPLAY_Z = 14f
 
     private val SWIM_FOOTPRINT = Footprint(-16.5f, 3.6f, -9f, 7.5f)
 
@@ -151,6 +152,7 @@ object ShowcaseLayout {
         WORLD.place("terrain", TERRAIN_X, FAR, STANDARD),
         WORLD.place("city", CITY_X, FAR, SMALL),
         WORLD.place("items", TERRAIN_X, ITEMS_Z, SMALL),
+        WORLD.place(ShowcaseReplay.AREA, TERRAIN_X, REPLAY_Z, SMALL),
         WORLD.place("swim", -27f, NEAR, Vector3f(2.6f, 0f, 6f), SWIM_FOOTPRINT),
         SYSTEMS.place("achievements", 0f, 0f, SERVICE_PAD),
         SYSTEMS.place("quests", SYSTEMS_COLUMN, 0f, SERVICE_PAD),

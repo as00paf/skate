@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.commands.objects.WaterWaveSettings
 import com.pafoid.skate.editor.imgui.ImGuiTestHarness
+import com.pafoid.skate.editor.imgui.InspectorLayout
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.keyStrings
 import com.pafoid.skate.editor.operations.EditorSession
@@ -110,6 +111,7 @@ class WaterInspectorTest {
     @AfterEach
     fun teardown() {
         MImGui.strings = null
+        InspectorLayout.probe = null
         EditorViews.reset()
     }
 
@@ -162,12 +164,14 @@ class WaterInspectorTest {
         val environment = EnvironmentComponent()
         scene.addComponent(environment)
 
+        InspectorLayout.probe = { asked += "row:${it.id}" }
         render(scene) { environment.imgui(it) }
 
         val wind = asked.indexOf("component.EnvironmentComponent.wind")
         assertTrue(wind >= 0, "wind section")
-        val speed = asked.indexOf("component.EnvironmentComponent.windSpeed")
+        val speed = asked.indexOf("row:component.EnvironmentComponent.windSpeed")
         assertTrue(speed > wind, "wind speed is drawn in the wind section")
-        assertTrue(asked.indexOf("component.EnvironmentComponent.ambientIntensity") in 0 until wind, "other rows come first")
+        val ambient = asked.indexOf("row:component.EnvironmentComponent.ambientIntensity")
+        assertTrue(ambient in 0 until wind, "other rows come first")
     }
 }
