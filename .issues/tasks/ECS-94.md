@@ -1,6 +1,6 @@
 id: ECS-94
 title: Children and components added to a prefab instance are lost when the prefab changes
-status: doing
+status: done
 priority: P0
 assignee: skate-ecs
 deps: 
