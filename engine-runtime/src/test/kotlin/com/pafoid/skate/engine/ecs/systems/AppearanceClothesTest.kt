@@ -203,4 +203,19 @@ class AppearanceClothesTest {
         appearance.update(0f)
         assertTrue(rc.materialOverrides.isEmpty(), "the body's own material again")
     }
+
+    @Test
+    fun Appearance_NewRenderComponentOnTheSameObject_GetsTheLookToo() {
+        val old = hero.requireComponent<RenderComponent>()
+        hero.addComponent(AppearanceComponent("skin", Vector4f(0.5f, 0.5f, 0.5f, 1f)))
+        appearance.init(scene)
+        appearance.update(0f)
+
+        hero.removeComponent(old)
+        val rebuilt = RenderComponent(old.model)
+        hero.addComponent(rebuilt)
+        appearance.update(0f)
+
+        assertEquals(Vector4f(0.5f, 0.5f, 0.5f, 1f), rebuilt.materialOverrides["skin"]?.baseColor)
+    }
 }
