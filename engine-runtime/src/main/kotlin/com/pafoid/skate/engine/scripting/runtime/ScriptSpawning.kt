@@ -13,11 +13,11 @@ import com.pafoid.skate.engine.ecs.components.CylinderCollider3D
 import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.keepPlace
 import com.pafoid.skate.engine.ecs.systems.ScatterPrefabResolver
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.BodyType
 import org.joml.Matrix4f
-import org.joml.Quaternionf
 import org.joml.Vector3f
 
 /**
@@ -111,14 +111,6 @@ internal object ScriptHierarchy {
         return out
     }
 
-    /** Sets [t] so that, under a parent whose world matrix is [parentWorld], its world matrix is [world]. */
-    fun setWorld(t: Transform, world: Matrix4f, parentWorld: Matrix4f) {
-        val m = Matrix4f(parentWorld).invert().mul(world)
-        m.getTranslation(t.translation)
-        m.getScale(t.scale)
-        t.setOrientation(Quaternionf().setFromUnnormalized(m))
-    }
-
     /** Puts [go] at the world [position] when it will hang under [parent]; its rotation and scale stay local. */
     fun placeAt(go: GameObject, position: Vector3f, parent: GameObject) {
         val t = go.getComponent<Transform>() ?: Transform().also { go.addComponent(it) }
@@ -133,7 +125,7 @@ internal object ScriptHierarchy {
         val parentWorld = world(parent)
         val movable = canMove(go, parent) && (!keepWorld || parentWorld.determinant() != 0f)
         if (movable && go.parent !== parent) {
-            go.getComponent<Transform>()?.takeIf { keepWorld }?.let { setWorld(it, world(go), parentWorld) }
+            go.getComponent<Transform>()?.takeIf { keepWorld }?.keepPlace(world(go.parent), parentWorld)
             parent.addChild(go)
         }
         return movable

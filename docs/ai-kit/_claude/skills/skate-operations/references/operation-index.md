@@ -65,7 +65,8 @@
 | `entity.duplicate` | edit | skate-scenes | Duplicates an object next to the original |
 | `entity.get` | query | skate-scenes | One entity, or the scene itself, with all its components, as saved in the scene file, and the bone names of its model's rig ('bones') |
 | `entity.rename` | edit | skate-scenes | Renames an object |
-| `entity.reparent` | edit | skate-scenes | Moves an object under another one, or to the scene root |
+| `entity.reorder` | edit | skate-scenes | Puts an object just before or after another one in the hierarchy, under the same parent as that one; of two UI elements with the same zOrder, the later one is drawn on top |
+| `entity.reparent` | edit | skate-scenes | Moves an object under another one, or to the scene root; it stays where it is in the scene |
 | `entity.setEnabled` | edit | skate-scenes | Enables or disables an object (and so its children) |
 | `entity.setLocked` | edit | skate-scenes | Locks an object against picking and moving in the viewport |
 | `entity.setTag` | edit | skate-scenes | Sets the tag the engine and scripts find an object by, such as AmmoWidget; an empty tag clears it |

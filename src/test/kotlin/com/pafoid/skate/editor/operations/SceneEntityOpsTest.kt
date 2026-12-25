@@ -112,6 +112,10 @@ class SceneEntityOpsTest {
         assertSame(go, entity("Holder/Edited"))
         assertTrue(session.undo())
         assertSame(go, entity("Edited"))
+
+        ok(EntityOps.reorder, """{"scene":"$main","entity":"Holder","before":"Edited"}""")
+        val children = session.scene(main).children
+        assertEquals(children.indexOf(go) - 1, children.indexOf(entity("Holder")))
     }
 
     @Test

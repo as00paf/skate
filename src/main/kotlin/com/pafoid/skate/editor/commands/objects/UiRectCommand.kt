@@ -1,11 +1,19 @@
 package com.pafoid.skate.editor.commands.objects
 
 import com.pafoid.skate.editor.commands.SetValueCommand
+import com.pafoid.skate.engine.ecs.ComponentRef
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ui.UIElementComponent
 
-class UiRectCommand(gameObject: GameObject, element: UIElementComponent, before: UiRectCommand.Rect, after: UiRectCommand.Rect) :
-    SetValueCommand<UiRectCommand.Rect>(before, after, { gameObject.name }, { it.applyTo(element) }) {
+class UiRectCommand private constructor(
+    gameObject: GameObject,
+    element: ComponentRef<UIElementComponent>,
+    before: UiRectCommand.Rect,
+    after: UiRectCommand.Rect,
+) : SetValueCommand<UiRectCommand.Rect>(before, after, { gameObject.name }, { it.applyTo(element.get()) }) {
+    constructor(gameObject: GameObject, element: UIElementComponent, before: Rect, after: Rect) :
+        this(gameObject, ComponentRef(element), before, after)
+
     data class Rect(
         val x: Float, val y: Float, val width: Float, val height: Float,
         val pivotX: Float = 0f, val pivotY: Float = 0f,

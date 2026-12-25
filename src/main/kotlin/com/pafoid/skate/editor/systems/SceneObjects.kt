@@ -104,6 +104,12 @@ class SceneObjects(
         run(EntityOps.reparent, EntityOps.Reparent(targets, parent))
     }
 
+    override fun reorder(moved: GameObject, sibling: GameObject, after: Boolean) {
+        val scene = currentScene ?: return
+        val targets = EntityOps.Targets.of(scene, SelectionLogic.targets(scene, moved))
+        run(EntityOps.reorder, EntityOps.Reorder(targets, sibling, after = after))
+    }
+
     override fun setEnabled(gameObject: GameObject, enabled: Boolean) {
         flag(EntityOps.setEnabled, gameObject, enabled)
     }

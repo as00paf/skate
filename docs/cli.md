@@ -709,15 +709,28 @@ Renames an object
 | `--entity` | entity | yes | Object path, Parent/Child |
 | `--name` | string | yes | New name |
 
+#### `entity.reorder` (edit)
+
+Puts an object just before or after another one in the hierarchy, under the same parent as that one; of two UI elements with the same zOrder, the later one is drawn on top
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | yes | Scene name |
+| `--entity` | entity | yes | Object path, Parent/Child |
+| `--before` | entity | no | The object to put it before; this or after |
+| `--after` | entity | no | The object to put it after; this or before |
+| `--keepLocal` | bool | no | Keep the position, rotation and scale numbers, which then count from the new parent, so the object moves; default false: it stays where it is |
+
 #### `entity.reparent` (edit)
 
-Moves an object under another one, or to the scene root
+Moves an object under another one, or to the scene root; it stays where it is in the scene
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--scene` | string | yes | Scene name |
 | `--entity` | entity | yes | Object path, Parent/Child |
 | `--parent` | entity | no | New parent path; default the scene root |
+| `--keepLocal` | bool | no | Keep the position, rotation and scale numbers, which then count from the new parent, so the object moves; default false: it stays where it is |
 
 #### `entity.setEnabled` (edit)
 

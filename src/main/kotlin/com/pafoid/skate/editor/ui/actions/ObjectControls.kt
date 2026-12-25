@@ -35,6 +35,8 @@ interface ObjectControls {
 
     fun reparent(child: GameObject, parent: GameObject) = Unit
 
+    fun reorder(moved: GameObject, sibling: GameObject, after: Boolean) = Unit
+
     fun setEnabled(gameObject: GameObject, enabled: Boolean) = Unit
 
     fun setVisible(gameObject: GameObject, visible: Boolean) = Unit

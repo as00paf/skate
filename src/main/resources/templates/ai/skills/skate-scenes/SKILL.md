@@ -63,6 +63,8 @@ What to know about these operations:
 - A body that never moves is `Static`; one moved by physics is `Dynamic`; one moved by a script is `Kinematic`.
   Physics details are in `skate-physics`.
 - `prefab.spawn` places a built-in prefab (the rail here) with its own mesh, colliders and body (next section).
+- `entity.reparent` keeps the object where it is in the scene and rewrites its Transform for the new parent
+  (`--keepLocal true` keeps the numbers instead). `entity.reorder` puts it `--before` or `--after` another object.
 - Empty entities (`PlayerStart`) are markers a script finds by name (`ctx.scene.find("PlayerStart")`).
 
 ## Prefabs
