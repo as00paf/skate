@@ -30,7 +30,10 @@ fun interface ScatterPrefabResolver {
     /** Resolvers that know no prefab assets ignore [overrides]. */
     fun instantiate(prefab: String, overrides: Map<String, String>): GameObject? = instantiate(prefab)
 
-    /** Leaves out the root's Transform (scatter records hold it separately); empty when the resolver cannot tell. */
+    /**
+     * Values only, without the root's Transform (scatter records hold it separately); empty when the resolver cannot
+     * tell.
+     */
     fun overridesOf(prefab: String, entity: GameObject): Map<String, String> = emptyMap()
 }
 
@@ -59,7 +62,7 @@ class PrefabFileResolver(
     override fun overridesOf(prefab: String, entity: GameObject): Map<String, String> {
         val asset = assets[prefab] ?: return emptyMap()
         return service.liveOverrides(entity, asset)
-            .filterKeys { !isRootTransform(it) }
+            .filterKeys { !isRootTransform(it) && PrefabOverrideKey.changeOf(it) == PrefabOverrideKey.Change.VALUE }
             .mapValues { it.value.toString() }
     }
 

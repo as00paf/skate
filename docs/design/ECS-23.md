@@ -67,7 +67,8 @@ Double-click a `.prefab` in the Project window (`FileType.PREFAB`) publishes `Pr
 UI strings in the existing translation files (en/fr). skate-editor reviews 23b and 23c (task note).
 
 Out of scope: nested prefab instances inside a prefab (the template strips markers, so a nested instance is saved as a
-plain copy, as today); adding/removing children or components as overrides (only property overrides exist).
+plain copy, as today). Added and removed children and components were out of scope here; since ECS-94 they are
+overrides like the others (keys in `PrefabOverrideKey`), so a rebuild, Apply, Revert, undo and the scene file keep them.
 
 ## 5. Questions for the human
 

@@ -1,0 +1,11 @@
+{"op":"entity.createPrimitive","args":{"scene":"MainScene","type":"PLANE","name":"Floor","halfExtents":"8,0.05,8"}}
+{"op":"entity.transform","args":{"scene":"MainScene","entity":"Floor","position":"0,0,0"}}
+{"op":"entity.createPrimitive","args":{"scene":"MainScene","type":"CUBE","name":"A"}}
+{"op":"entity.transform","args":{"scene":"MainScene","entity":"A","position":"-4,5,-4"}}
+{"op":"entity.createPrimitive","args":{"scene":"MainScene","type":"CUBE","name":"B"}}
+{"op":"entity.transform","args":{"scene":"MainScene","entity":"B","position":"0,3,0"}}
+{"op":"entity.createPrimitive","args":{"scene":"MainScene","type":"CUBE","name":"C"}}
+{"op":"entity.transform","args":{"scene":"MainScene","entity":"C","position":"4,4,4"}}
+{"op":"entity.createPrimitive","args":{"scene":"MainScene","type":"CUBE","name":"Out"}}
+{"op":"entity.transform","args":{"scene":"MainScene","entity":"Out","position":"20,3,0"}}
+{"op":"scene.save","args":{"scene":"MainScene"}}

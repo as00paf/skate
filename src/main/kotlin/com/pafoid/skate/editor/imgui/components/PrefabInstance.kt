@@ -10,6 +10,7 @@ import com.pafoid.skate.editor.systems.CommandClock
 import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.EcsChanges
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.prefab.PrefabAsset
@@ -61,11 +62,18 @@ fun PrefabInstance.imgui(engine: Engine) {
             if (clicked && asset != null) {
                 PrefabOverrideEdits.revert(owner, listOf(row.key), asset)
             }
-            MImGui.sameLineIfFits(ImGui.calcTextSize(row.value).x)
-            wrapped { ImGui.textDisabled(row.value) }
+            val shown = shownValue(strings, row)
+            MImGui.sameLineIfFits(ImGui.calcTextSize(shown).x)
+            wrapped { ImGui.textDisabled(shown) }
             ImGui.endGroup()
         }
     }
+}
+
+private fun shownValue(strings: StringManager, row: PrefabOverridesView.Row): String = when (row.change) {
+    PrefabOverrideKey.Change.VALUE -> row.value
+    PrefabOverrideKey.Change.ADDED -> strings.getString("inspector.prefab.added")
+    PrefabOverrideKey.Change.REMOVED -> strings.getString("inspector.prefab.removed")
 }
 
 private fun wrapped(text: () -> Unit) {
@@ -78,7 +86,10 @@ class PrefabOverridesView(
     private val projectRoot: (Serializer) -> File? = { it.assetPaths.projectRoot },
     private val clock: () -> Long = { CommandClock.value },
 ) {
-    class Row(val key: String, val label: String, val value: String)
+    class Row(val key: String, val label: String, val value: String) {
+        val change = PrefabOverrideKey.changeOf(key)
+    }
+
     class State(val asset: PrefabAsset?, val rows: List<Row>)
 
     private class Readers(val serializer: Serializer) {
@@ -101,7 +112,7 @@ class PrefabOverridesView(
         val readers = known ?: Readers(serializer).also { lastReaders = it }
         val asset = readers.library.find(root, marker.prefabId)
         val overrides = if (asset != null) readers.service.liveOverrides(owner, asset) else marker.overrides
-        cached = State(asset, overrides.map { (k, v) -> Row(k, PrefabOverrideKey.label(k), shorten(v.toString())) })
+        cached = State(asset, overrides.map { (k, v) -> Row(k, PrefabOverrideKey.label(k, v), shorten(v.toString())) })
         cachedOwner = owner
         cachedMarker = marker
         cachedFor = key

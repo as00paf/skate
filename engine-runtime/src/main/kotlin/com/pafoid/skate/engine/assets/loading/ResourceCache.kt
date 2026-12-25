@@ -17,6 +17,19 @@ class ResourceCache<T : Any>(private val deleter: (T) -> Unit) {
         if (previous != null && previous !== value) free(previous)
     }
 
+    /**
+     * Each value whose key [target] maps to another one is cached under that key instead, then given to [onMoved]. What
+     * the new key held before is left to its users, not freed.
+     */
+    fun moveKeys(target: (String) -> String?, onMoved: (T, String) -> Unit) {
+        keys.mapNotNull { key -> target(key)?.let { key to it } }.forEach { (key, next) ->
+            map.remove(key)?.let { value ->
+                map[next] = value
+                onMoved(value, next)
+            }
+        }
+    }
+
     /** False if the key was not cached. */
     fun unload(key: String): Boolean {
         val removed = map.remove(key) ?: return false

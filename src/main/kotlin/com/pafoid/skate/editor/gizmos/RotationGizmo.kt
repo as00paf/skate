@@ -6,7 +6,6 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
-import com.pafoid.skate.engine.input.MouseButtons
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
 import com.pafoid.skate.engine.utils.Ray
 import org.joml.Quaternionf
@@ -34,15 +33,16 @@ class RotationGizmo(
 
     fun update(targets: List<GameObject>, camera: CameraComponent, cameraPosition: Vector3f) {
         val transforms = targets.mapNotNull { it.getComponent<Transform>() }
+        claimsMouse = false
         if (transforms.isEmpty()) return
-        val pivot = if (active >= 0) dragPivot else GizmoMath.pivot(transforms.map { it.translation })
+        val pivot = if (active >= 0) dragPivot else GizmoMath.pivotOf(transforms)
         val radius = radiusFactor * GizmoMath.gizmoSize(camera, cameraPosition.distance(pivot))
-        val axes = GizmoMath.axes(transforms.first().orientation, localSpace)
+        val axes = axesOf(transforms.first(), localSpace)
         val ray = inputProvider.screenToRay(camera)
 
         if (active < 0) {
             hot = GizmoMath.pickRing(ray.origin, ray.direction, pivot, axes, radius, hitThreshold * radius)
-            if (hot >= 0 && inputProvider.isViewButtonDown(MouseButtons.LEFT)) {
+            if (hot >= 0 && handlePressed()) {
                 val hit = GizmoMath.rayPlaneHit(ray.origin, ray.direction, pivot, axes[hot])
                 if (hit != null) {
                     active = hot
@@ -60,6 +60,7 @@ class RotationGizmo(
                 active = -1
             }
         }
+        claimsMouse = active >= 0 || hot >= 0
 
         for (i in 0..2) {
             val color = if (i == active || i == hot) highlight else axisColors[i]
@@ -78,8 +79,15 @@ class RotationGizmo(
         val turn = Quaternionf().rotationAxis(angle, dragAxis)
         snapshotTargets.forEach { (go, start) ->
             val t = go.getComponent<Transform>() ?: return@forEach
-            t.setOrientation(turn.mul(start.orientation, Quaternionf()))
-            t.translation.set(Vector3f(start.translation).sub(dragPivot).rotate(turn).add(dragPivot))
+            val parent = parentWorld(go)
+            val localAngle = if (parent != null && parent.determinant3x3() < 0f) -angle else angle
+            val localAxis = GizmoMath.toParentSpace(dragAxis, parent).normalize()
+            t.setOrientation(Quaternionf().rotationAxis(localAngle, localAxis).mul(start.orientation))
+            if (snapshotTargets.size > 1) {
+                val arm = fromPivot(go, start, dragPivot)
+                val shift = arm.rotate(turn, Vector3f()).sub(arm)
+                t.translation.set(start.translation).add(GizmoMath.toParentSpace(shift, parent))
+            }
         }
     }
 }

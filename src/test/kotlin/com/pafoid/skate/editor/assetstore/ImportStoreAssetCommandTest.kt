@@ -172,6 +172,20 @@ open class ImportStoreAssetCommandTest {
     }
 
     @Test
+    fun Update_AFileRenamedInTheProject_KeepsItsId() {
+        version("1k").execute()
+        val dir = File(project, "Assets/Models/table")
+        val renamed = File(dir, "MyTable.gltf")
+        assertTrue(registry.move(File(dir, "Table_1k.gltf"), renamed))
+        val id = AssetMeta.read(renamed).orFail().guid
+
+        version("2k").execute()
+
+        assertFalse(renamed.exists())
+        assertEquals(id, AssetMeta.read(File(dir, "Table_2k.gltf")).orFail().guid)
+    }
+
+    @Test
     fun Command_CopyRunsInIoPhase_RegistryInMainPhase() {
         var copiedBeforeMain = false
         var registeredBeforeMain = true

@@ -1044,6 +1044,15 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AST-121** `P1` Box parts of the built-in models have wrong normals: tops are lit as if they faced down
   - Do: found in REN-155, confirmed by the lead in assets/Models/bench.obj: 18 of its 36 triangles have a normal opposite to their winding, because MeshBuilder writes the same normal for opposite box faces (-X, -Y, +Z only). Fix the generator, regenerate the affected models in assets/Models, and check the other shapes it writes (ramps, rails, bowls).
   - Done when: a unit test finds no triangle whose normal points against its winding in any built-in model the generator writes; the regenerated models are committed; geometry, sizes and colliders are unchanged
+- [x] **AST-122** `P0` Saving a scene whose model file is missing or damaged replaces the model for good
+  - Do: QA-51 A5-3, docs/audit/ux/qa-51/A5.md (agents/ux-reviewer a61ddcc55). A model that cannot be loaded is replaced by the engine's cube and the scene saves the path of what was loaded (engine:Models/cube.obj; with skate, a path in the start folder). Keep the original reference in the scene; check damaged files, textures, materials, prefabs and animations too.
+  - Done when: load, save and put the file back gives the original model again, in the editor and with skate, for a missing and a damaged file, by test; the scene file keeps its reference unchanged
+- [x] **AST-123** `P1` skate validate does not report missing sounds, fonts and materials
+  - Do: QA-51 A5-7, docs/audit/ux/qa-51/A5.md (agents/ux-reviewer a61ddcc55). Report them like models and textures, with the file's last known name or the object that uses it instead of only the ID; a missing texture is listed twice.
+  - Done when: removing each kind of file gives one warning that names the object, by test
+- [x] **AST-124** `P2` Redo of an asset store import gives the files new IDs
+  - Do: QA-51 A5 (seen once, verify), docs/audit/ux/qa-51/A5.md (agents/ux-reviewer a61ddcc55): a scene saved between import and undo may not find the model after redo. Keep the IDs of the first import.
+  - Done when: import, undo and redo give the same IDs, by test
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -1368,6 +1377,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **ECS-91** `P0` Saving a scene outside Scenes/ writes the wrong file and can overwrite another scene
   - Do: found by skate-cli in CLI-72, confirmed in the code by the lead: SaveSceneCommand and SceneManager.saveScene write every scene to Scenes/<scene name>.scene, whatever file it was opened from. A listed scene in another folder (Extra/Race.scene, or one moved in the Asset Browser) is saved to the wrong file and overwrites Scenes/Race.scene when that exists. Save a scene to the file it was loaded from. Check autosave, Save As, rename, duplicate, the terrain and .nav files beside a scene, two open scenes with one name, and the CLI's save.
   - Done when: a scene in any project folder saves to its own file by every way of saving, and no save writes over another scene's file.
+- [x] **ECS-92** `P2` Moving a project folder rebuilds every prefab instance and changes the scene files
+  - Do: found in AST-122: PrefabAsset.hash is computed from absolute file paths, so by the code it changes when the project folder moves or is cloned elsewhere; every prefab instance is then rebuilt and the scene file changes. Reproduce it first; compute the hash from references that do not depend on the folder. A model that goes missing inside a prefab changes the hash too: it should not.
+  - Done when: a project copied to another folder opens, saves and gives byte-identical scene files, by test; existing scenes are not changed by a mere open and save more than once
 
 ## Physics — `PHY` (`skate-physics`)
 
@@ -4832,6 +4844,18 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **EDT-327** `P2` The asset picker's button text is clipped in French
   - Do: found in EDT-281: at the default inspector width the shared asset picker shows "Choisir un f..." (Weather Map row of the Cloud Layer, probably every asset row). Make the button fit in both languages, for example with a shorter text or an icon and a tooltip.
   - Done when: the button reads in full in English and French at the default width, checked in a window
+- [x] **EDT-328** `P0` Dropping a texture into the scene closes the editor
+  - Do: QA-51 A5-1, docs/audit/ux/qa-51/A5.md (agents/ux-reviewer a61ddcc55). SceneObjects.createTexturedPlane creates an OpenGL texture in a background job: the JVM aborts, unsaved work is lost. Look for other getTexture or GL calls off the main thread in the drop handlers.
+  - Done when: dropping a texture that nothing uses yet on the ground or on an object keeps the editor running and shows the texture, seen in a window; a test covers the thread
+- [x] **EDT-329** `P0` Putting a texture on an object deletes its model
+  - Do: QA-51 A5-2, docs/audit/ux/qa-51/A5.md (agents/ux-reviewer a61ddcc55). ApplyTextureCommand builds a new model from an empty mesh part; the saved scene has model "" and no material. Change the material of the model that is there instead. Same through material.applyTexture and Apply to selected.
+  - Done when: the object keeps its model and shows the texture after save and reload, undo and redo included, by test and seen in a window
+- [x] **EDT-331** `P1` Deleting an asset in use gives no warning, and its undo is not shown
+  - Do: QA-51 A5-6 and A5-9, docs/audit/ux/qa-51/A5.md (agents/ux-reviewer a61ddcc55). Name the objects or scenes that use the file and offer Delete and Cancel. FileSystemChangedEvent is sent after the operation but not after its undo or redo: check rename and move too.
+  - Done when: deleting a used model, sound or font asks first and names the users; an unused file is deleted as today; undo and redo of delete, rename and move show in the Project window without Refresh; tests
+- [x] **EDT-333** `P2` Clicks reach the scene through floating windows
+  - Do: QA-51 A5 (seen once, verify), docs/audit/ux/qa-51/A5.md (agents/ux-reviewer a61ddcc55): with the Select tool, a click inside the city import window selected the Floor behind it. Reproduce it first, with other floating windows too.
+  - Done when: a click or drag in a floating window never changes the selection, by test; or the report says why it was not a defect
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -6853,3 +6877,8 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: human 2026-12-24: in Options > Controls, a key or button another action already uses is refused, with a line naming that action, instead of the two actions swapping (CB-18). Remove the swap code and its texts (English and French), and update GAME.md and docs/testing/CB-18.md.
   - Done when: menu-controls covers a refused key, both actions keep their bindings, and Tools/rebind_test.sh passes.
   - Deps: CB-18
+- [x] **CB-20** `P2` CrashBang! look back, and a view that widens with speed
+  - Do: GAME.md gap 11: cb.look_back (Q, right stick click) turns the chase camera round while held (ScriptFollowCamera.yawOffset = 180). Replace ChaseCamera.kts' distance trick with the engine's speedFov, lookAhead and maxTrail where it looks better. Needs an engine install that has SCR-79.
+  - Done when: look back works for the player, a gunner and online; a scenario covers holding and letting go.
+  - Also drop the import index filter in Tools/ride_test.py (fixed by AST-113) once the install has it.
+  - Deps: SCR-79, CB-10

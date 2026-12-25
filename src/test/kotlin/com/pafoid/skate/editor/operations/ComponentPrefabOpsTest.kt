@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.operations
 
+import com.pafoid.skate.editor.commands.objects.AddAudioComponentCommand
 import com.pafoid.skate.editor.commands.objects.ComponentValues
 import com.pafoid.skate.editor.ui.windows.scene.AddableComponents
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
@@ -178,6 +179,65 @@ class ComponentPrefabOpsTest {
         assertTrue(otherBox().components.contains(body))
         assertTrue(body.enabled)
         assertEquals(name, body.name)
+    }
+
+    private fun saved(): String = session.engine.serializer.encode(session.scene(SCENE))
+
+    private fun setFields(entity: String, component: String, values: String) {
+        val fields = Json.parseToJsonElement(values)
+        val target = arrayOf("scene" to SCENE, "entity" to entity, "component" to component)
+        assertTrue(changed(ComponentOps.set, *target, "fields" to fields))
+    }
+
+    @Test
+    fun Remove_UndoGivesTheObjectBackAsItWas_AndRedoRemovesOnlyThatComponent() {
+        val owners = listOf(session.scene(SCENE), otherBox())
+        owners.flatMap { owner -> owner.components.map { owner to it } }.forEach { (owner, component) ->
+            val type = component::class.simpleName
+            val before = saved()
+            val components = owner.components.toList()
+
+            session.run(ComponentOps.remove, ComponentOps.LiveComponent(component))
+            assertEquals(components - component, owner.components, type)
+            val removed = saved()
+            session.undo()
+            assertEquals(components, owner.components, type)
+            assertEquals(before, saved(), type)
+            session.redo()
+            assertEquals(removed, saved(), type)
+            session.undo()
+        }
+    }
+
+    @Test
+    fun AddAndSpawn_ThenEdits_UndoAllAndRedoAll_GiveTheSameScene() {
+        val start = saved()
+        val steps = session.undoRedo.getUndoCount()
+        val scene = session.scene(SCENE)
+        val before = scene.children.toList()
+
+        changed(PrefabOps.spawn, "scene" to SCENE, "prefab" to "ledge")
+        val ledge = scene.children.single { it !in before }.name
+        setFields(ledge, "Transform", """{"translation": {"x": 1, "y": 2, "z": 3}}""")
+        assertTrue(call(EntityOps.rename, "scene" to SCENE, "entity" to ledge, "name" to "Moved ledge") is OpResult.Ok)
+        listOf(
+            Triple("TerrainComponent", "TerrainComponent", """{"seedName": "edited"}"""),
+            Triple("UIButtonComponent", "UIElementComponent", """{"width": 123}"""),
+            Triple("RigidBody3D", "RigidBody3D", """{"mass": 12}"""),
+        ).forEach { (type, edited, values) ->
+            changed(ComponentOps.add, "scene" to SCENE, "entity" to OTHER_BOX, "type" to type)
+            setFields(OTHER_BOX, edited, values)
+        }
+        session.execute(AddAudioComponentCommand(otherBox(), "Assets/a.wav"))
+        setFields(OTHER_BOX, "AudioComponent", """{"volume": 0.25}""")
+        val end = saved()
+        val added = session.undoRedo.getUndoCount() - steps
+
+        repeat(added) { session.undo() }
+        assertEquals(start, saved())
+        repeat(added) { session.redo() }
+        assertEquals(end, saved())
+        repeat(added) { session.undo() }
     }
 
     @Test

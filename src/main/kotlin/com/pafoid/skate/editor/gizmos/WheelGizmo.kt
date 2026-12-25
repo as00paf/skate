@@ -17,7 +17,6 @@ import com.pafoid.skate.engine.utils.Ray
 import org.joml.Quaternionf
 import org.joml.Vector3f
 import kotlin.math.PI
-import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.sin
@@ -40,19 +39,16 @@ class WheelGizmo(
 
     private var drag: Drag? = null
 
+    val dragging: Boolean get() = drag != null
+
     private var hot = -1
 
     var frontLabel: Vector3f? = null
         internal set
 
-    fun update(scene: Scene, camera: CameraComponent, cameraPosition: Vector3f): Boolean {
+    fun update(scene: Scene, camera: CameraComponent, cameraPosition: Vector3f, mouseFree: Boolean = true): Boolean {
         frontLabel = null
-        if (!visible || scene.isRunning) {
-            drag?.let { finish(scene, it) }
-            hot = -1
-            return false
-        }
-        val go = scene.selectedGameObject
+        val go = scene.selectedGameObject?.takeIf { visible && !scene.isRunning }
         val vehicle = go?.getComponent<VehicleComponent>()?.takeIf { it.enabled }
         val transform = go?.getComponent<Transform>()
         val running = drag
@@ -63,21 +59,22 @@ class WheelGizmo(
         }
         val pose = Pose.of(transform)
         val ray = inputProvider.screenToRay(camera)
-
-        if (running != null) {
-            if (running.vehicle !== vehicle || running.index >= vehicle.wheels.size) {
-                finish(scene, running)
-                return true
+        if (running == null) {
+            val canGrab = mouseFree && !go.isLocked && inputProvider.isInsideViewport()
+            hot = if (canGrab) pick(vehicle, pose, ray, camera, cameraPosition) else -1
+            if (hot >= 0 && inputProvider.leftMouseButtonBeginPress()) {
+                drag = begin(vehicle, hot, pose, ray, cameraPosition)
             }
-            if (inputProvider.isLeftMouseButtonDown(true)) apply(running, ray, pose) else finish(scene, running)
-            draw(vehicle, pose, camera, cameraPosition)
-            return true
+        } else {
+            follow(scene, running, vehicle, ray, pose)
         }
-
-        hot = if (inputProvider.isInsideViewport()) pick(vehicle, pose, ray, camera, cameraPosition) else -1
-        if (hot >= 0 && inputProvider.leftMouseButtonBeginPress()) drag = begin(vehicle, hot, pose, ray, cameraPosition)
         draw(vehicle, pose, camera, cameraPosition)
-        return drag != null
+        return running != null || drag != null
+    }
+
+    private fun follow(scene: Scene, running: Drag, selected: VehicleComponent, ray: Ray, pose: Pose) {
+        val there = running.vehicle === selected && running.index < selected.wheels.size
+        if (there && inputProvider.isLeftMouseButtonDown(true)) apply(running, ray, pose) else finish(scene, running)
     }
 
     internal class Pose(val position: Vector3f, val rotation: Quaternionf) {
@@ -114,7 +111,7 @@ class WheelGizmo(
         val wheel = vehicle.wheels[index]
         val point = pose.toWorld(wheel.offset)
         val normal = Vector3f(point).sub(cameraPosition).normalize()
-        val hit = planeHit(ray, point, normal) ?: return null
+        val hit = GizmoMath.rayPlaneHit(ray.origin, ray.direction, point, normal) ?: return null
         return Drag(
             vehicle, index, ComponentValues.capture(vehicle, VehicleWheels.wheelsField), Vector3f(wheel.offset),
             normal, hit, Quaternionf(pose.rotation).invert(),
@@ -122,7 +119,7 @@ class WheelGizmo(
     }
 
     private fun apply(d: Drag, ray: Ray, pose: Pose) {
-        val hit = planeHit(ray, pose.toWorld(d.startOffset), d.planeNormal) ?: return
+        val hit = GizmoMath.rayPlaneHit(ray.origin, ray.direction, pose.toWorld(d.startOffset), d.planeNormal) ?: return
         val local = Vector3f(hit).sub(d.planeHit).rotate(d.inverseRotation)
         val wheel = d.vehicle.wheels[d.index]
         d.vehicle.wheels[d.index] = VehicleWheels.copyOf(wheel).apply { offset.set(d.startOffset).add(local) }
@@ -135,13 +132,6 @@ class WheelGizmo(
         val change = EditComponentFieldsCommand.Change(d.before, after)
         ComponentEdits.edit(d.vehicle, mapOf(VehicleWheels.wheelsField to change))
         scene.isDirty = true
-    }
-
-    private fun planeHit(ray: Ray, point: Vector3f, normal: Vector3f): Vector3f? {
-        val denom = normal.dot(ray.direction)
-        if (abs(denom) < 1e-5f) return null
-        val t = Vector3f(point).sub(ray.origin).dot(normal) / denom
-        return Vector3f(ray.direction).mul(t).add(ray.origin)
     }
 
     private fun draw(vehicle: VehicleComponent, pose: Pose, camera: CameraComponent, cameraPosition: Vector3f) {

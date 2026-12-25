@@ -1,0 +1,26 @@
+{"op": "entity.createPrimitive", "args": {"scene": "MainScene", "type": "PLANE", "name": "Floor", "halfExtents": "6,0.05,24"}}
+{"op": "entity.transform", "args": {"scene": "MainScene", "entity": "Floor", "position": "0,0,12"}}
+{"op": "entity.createPrimitive", "args": {"scene": "MainScene", "type": "CUBE", "name": "Mid"}}
+{"op": "entity.transform", "args": {"scene": "MainScene", "entity": "Mid", "position": "0,1,0"}}
+{"op": "entity.create", "args": {"scene": "MainScene", "name": "AtMid", "position": "0,1,0"}}
+{"op": "entity.createPrimitive", "args": {"scene": "MainScene", "type": "CUBE", "name": "Size"}}
+{"op": "entity.transform", "args": {"scene": "MainScene", "entity": "Size", "position": "0,1,4"}}
+{"op": "entity.create", "args": {"scene": "MainScene", "name": "AtSize", "position": "0,1,4"}}
+{"op": "entity.createPrimitive", "args": {"scene": "MainScene", "type": "CUBE", "name": "Edit"}}
+{"op": "entity.transform", "args": {"scene": "MainScene", "entity": "Edit", "position": "0,1,8"}}
+{"op": "entity.create", "args": {"scene": "MainScene", "name": "AtEdit", "position": "0.5,1,8"}}
+{"op": "entity.createPrimitive", "args": {"scene": "MainScene", "type": "CUBE", "name": "Locked"}}
+{"op": "entity.transform", "args": {"scene": "MainScene", "entity": "Locked", "position": "0,1,12"}}
+{"op": "entity.create", "args": {"scene": "MainScene", "name": "AtLocked", "position": "0.9,1,12"}}
+{"op": "entity.setLocked", "args": {"scene": "MainScene", "entity": "Locked", "locked": true}}
+{"op": "entity.createPrimitive", "args": {"scene": "MainScene", "type": "CUBE", "name": "Sweep"}}
+{"op": "entity.transform", "args": {"scene": "MainScene", "entity": "Sweep", "position": "0,1,16"}}
+{"op": "entity.create", "args": {"scene": "MainScene", "name": "BesideSweep", "position": "-1.5,1,16"}}
+{"op": "entity.create", "args": {"scene": "MainScene", "name": "Rack", "position": "4,0,24"}}
+{"op": "entity.transform", "args": {"scene": "MainScene", "entity": "Rack", "rotation": "0,30,0"}}
+{"op": "entity.createPrimitive", "args": {"scene": "MainScene", "type": "CUBE", "name": "Shelf"}}
+{"op": "entity.reparent", "args": {"scene": "MainScene", "entity": "Shelf", "parent": "Rack"}}
+{"op": "entity.transform", "args": {"scene": "MainScene", "entity": "Rack/Shelf", "position": "-3,1,0"}}
+{"op": "entity.create", "args": {"scene": "MainScene", "name": "AtShelfRing", "position": "2.252,1,26.35"}}
+{"op": "entity.create", "args": {"scene": "MainScene", "name": "AtShelfSize", "position": "2.334,1,24.962"}}
+{"op": "scene.save", "args": {"scene": "MainScene"}}

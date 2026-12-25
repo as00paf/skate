@@ -110,6 +110,8 @@ MODIFIERS = r"(?:(?:public|internal|open|abstract|final|sealed|data|enum|value|i
             r"operator|infix|tailrec|const|lateinit|fun)\s+)*"
 DECLARATION = re.compile(rf"^(?:@\S+\s+)*{MODIFIERS}(?:(?:class|interface|object|typealias)\s+(\w+)"
                          rf"|fun\s+(?:<[^>\n]+>\s*)?(?:[\w.<>?, ]+\.)?(\w+)\s*\()", re.M)
+MEMBER = re.compile(r"^([ \t]+)(?:@\S+\s+)*((?:(?:public|private|protected|internal|open|abstract|final|override|suspend|inline|operator|"
+                    r"infix|tailrec)\s+)*)fun\s+(?:<[^>\n]+>\s*)?(?:[\w.<>?, ]+\.)?(\w+)\s*\(")
 TEST_CLASS = re.compile(r"^(?:@\S+ )*(?:(?:public|internal|open|final) )*class (\w+)", re.M)
 
 
@@ -301,11 +303,37 @@ def test_classes(repo: Repo, path: str) -> list[str]:
     return [f"{package.group(1)}.{c}" if package else c for c in TEST_CLASS.findall(text)]
 
 
+def changed_members(repo: Repo, tip: str, path: str, text: str) -> set[str]:
+    """The member functions of [path] whose lines changed since [tip], by name; for a private one, the functions of the
+    file that use it."""
+    lines, touched = text.splitlines(), set()
+    for m in re.finditer(r"^@@ -\S+ \+(\d+)(?:,(\d+))? @@", repo.git("diff", "-U0", "--no-renames", tip, "HEAD", "--", path,
+                                                                     at=repo.worktree), re.M):
+        first, count = int(m.group(1)), int(m.group(2) or 1)
+        touched.update(range(first - 1, first - 1 + max(count, 1)))
+    members = []  # (name, private, first line, line after the last)
+    for i, line in enumerate(lines):
+        if m := MEMBER.match(line):
+            indent, end = m.group(1), i + 1
+            while end < len(lines) and (not lines[end].strip() or lines[end].startswith((indent + " ", indent + "\t", indent + ")"))):
+                end += 1
+            members.append((m.group(3), "private" in m.group(2), i, end + lines[end:end + 1].count(indent + "}")))
+    todo = [m for m in members if not touched.isdisjoint(range(m[2], m[3]))]
+    seen = set(todo)
+    for name, private, _, _ in todo:
+        users = [m for m in members if private and m not in seen and re.search(rf"\b{name}\b", "\n".join(lines[m[2]:m[3]]))]
+        seen.update(users)
+        todo += users
+    return {name for name, private, _, _ in seen if not private}
+
+
 def affected_tests(repo: Repo, tip: str, changed: list[str], limit: int = MAX_TESTS) -> tuple[list[str], int]:
     """(the test classes to run for what [changed] since [tip] on the landing worktree, how many more files of them were
     left out). In this order: the tests of the generated docs it may have made stale (generated_from), changed test
-    classes, tests named after a changed file or a type it declares, tests that mention a name a changed file declares (rare names only) or a changed resource's file name;
-    a slow one, which starts whole editors, only when it changed itself or is <changed name>Test."""
+    classes, <changed name>Test, tests that mention a changed member function (rare names only) and a type of its file,
+    however common that type is (TLG-189), other tests named after a changed file or a type it declares, tests that mention
+    a name a changed file declares (rare names only) or a changed resource's file name; a slow one, which starts whole
+    editors, only when it changed itself or is <changed name>Test."""
     docs = generated_from(repo, tip, changed)
     picked = [test for g, (test, _) in GENERATED.items() if g in docs]
     code = [p for p in changed if p.endswith((".kt", ".java")) and (repo.worktree / p).is_file()]
@@ -315,14 +343,17 @@ def affected_tests(repo: Repo, tip: str, changed: list[str], limit: int = MAX_TE
     tests = test_files(repo)
     names: set[str] = set()
     stems: set[str] = set()
+    members: list[tuple[str, set[str]]] = []
     for path in code:
         if path not in tests:
             text = (repo.worktree / path).read_text(encoding="utf-8", errors="replace")
             types = {m.group(1) for m in DECLARATION.finditer(text) if m.group(1)}
             stems |= types | {path.rsplit("/", 1)[-1].rsplit(".", 1)[0]}
             names |= types | {m.group(2) for m in DECLARATION.finditer(text) if m.group(2)}
+            if types and "src/main/" in path:
+                members += [(m, types) for m in sorted(changed_members(repo, tip, path, text))]
     mentions: dict[str, set[str]] = {}
-    for words, options in ((sorted(names), ["-o", "-w", "-F"]), (files, ["-o", "-F"])):
+    for words, options in ((sorted(names | {m for m, _ in members}), ["-o", "-w", "-F"]), (files, ["-o", "-F"])):
         for i in range(0, len(words), 400):  # Windows caps the length of a command line
             for line in grep(repo, *options, *(a for w in words[i:i + 400] for a in ("-e", w))):
                 path, _, name = line.partition(":")
@@ -332,10 +363,16 @@ def affected_tests(repo: Repo, tip: str, changed: list[str], limit: int = MAX_TE
     def named(path: str) -> bool:
         cls = path.rsplit("/", 1)[-1].rsplit(".", 1)[0]
         return any(re.fullmatch(re.escape(s) + r"(?:[A-Z]\w*)?Tests?", cls) for s in stems)
-    order = [p for p in changed if p in tests] + sorted(p for p in tests if named(p))
-    sure = {p for p in order if p in changed or re.sub(r"Tests?$", "", p.rsplit("/", 1)[-1].rsplit(".", 1)[0]) in stems}
-    for paths in sorted((v for v in mentions.values() if len(v) <= COMMON_NAME), key=lambda v: (len(v), sorted(v))):
-        order += sorted(paths)
+
+    def rare(found: list[set[str]]) -> list[str]:
+        return [p for v in sorted((v for v in found if len(v) <= COMMON_NAME), key=lambda v: (len(v), sorted(v))) for p in sorted(v)]
+    order = [p for p in changed if p in tests]
+    order += sorted(p for p in tests if re.sub(r"Tests?$", "", p.rsplit("/", 1)[-1].rsplit(".", 1)[0]) in stems)
+    sure = set(order)
+    order += rare([v & set().union(*(mentions.get(t, ()) for t in types)) for m, types in members
+                   if len(v := mentions.get(m, set())) <= COMMON_NAME])
+    order += sorted(p for p in tests if named(p))
+    order += rare([v for n, v in mentions.items() if n in names or n in files])
     order = list(dict.fromkeys(order))
     times = read_json(repo.state / "times.json")
     ran = 0
