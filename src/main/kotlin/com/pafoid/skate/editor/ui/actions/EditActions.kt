@@ -271,7 +271,10 @@ internal object EditActions {
             Icons.GEAR,
             keywords = if (palette) prefabWords else emptyList(),
             descriptionKey = if (palette) "search.action.spawn_prefab.desc" else null, enabled = hasScene,
-        ) { it.session.run(PrefabOps.spawn, PrefabOps.Spawn(it.scene.name, PrefabOps.Source.BuiltIn(type), scene = it.scene)) }
+        ) {
+            val spawn = PrefabOps.Spawn(it.scene.name, PrefabOps.Source.BuiltIn(type), scene = it.scene)
+            it.session.run(PrefabOps.spawn, spawn)
+        }
     }
 
     val operations: Map<String, String> by lazy {

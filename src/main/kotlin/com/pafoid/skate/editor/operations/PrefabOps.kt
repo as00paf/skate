@@ -8,7 +8,6 @@ import com.pafoid.skate.editor.events.FileSystemEvent
 import com.pafoid.skate.engine.assets.prefab.MaterialType
 import com.pafoid.skate.engine.assets.prefab.PrefabStore
 import com.pafoid.skate.engine.assets.prefab.PrefabType
-import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.Vector3fSerializer
 import com.pafoid.skate.engine.ecs.GameObject
@@ -29,7 +28,6 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.joml.Vector3f
 import java.io.File
-import java.io.IOException
 
 object PrefabOps {
     private val sceneParam = OpParam("scene", OpParamType.STRING, required = true, doc = "Scene name")
@@ -62,14 +60,17 @@ object PrefabOps {
             sceneParam,
             OpParam(
                 "prefab", OpParamType.STRING, required = true,
-                doc = "A project prefab's file (Assets/Prefabs/Crate.prefab) or its id (Crate), or a built-in one, in " +
-                    "any case: ${PrefabType.entries.joinToString("|") { it.name }}. A project prefab with exactly " +
+                doc = "A project prefab's file (Assets/Prefabs/Crate.prefab) or its id (Crate), or a built-in " +
+                    "one, in any case: ${names<PrefabType>()}. A project prefab with exactly " +
                     "that id comes before the built-in one",
             ),
-            OpParam("position", OpParamType.JSON, required = false, doc = "World position, as a scene file stores a vector; omit for the prefab's default"),
+            OpParam(
+                "position", OpParamType.JSON, required = false,
+                doc = "World position, as a scene file stores a vector; omit for the prefab's default",
+            ),
             OpParam(
                 "material", OpParamType.STRING, required = false,
-                doc = "Built-in prefabs only: ${MaterialType.entries.joinToString("|") { it.name }}",
+                doc = "Built-in prefabs only: ${names<MaterialType>()}",
             ),
         ),
     ) {
@@ -92,7 +93,7 @@ object PrefabOps {
             val scene = args.scene ?: session.scene(args.sceneName)
             val spawned = when (val source = args.prefab) {
                 is Source.BuiltIn -> spawnBuiltIn(session, scene, source.type, args)
-                is Source.Named -> when (val asset = session.projectPrefab(source.name)) {
+                is Source.Named -> when (val asset = ProjectPrefabs(session).find(source.name)) {
                     null -> spawnBuiltIn(session, scene, builtIn(source.name), args)
                     else -> placeInstance(session, scene, asset, args)
                 }
@@ -107,7 +108,9 @@ object PrefabOps {
     private fun spawnBuiltIn(session: EditorSession, scene: Scene, type: PrefabType, args: Spawn): GameObject {
         val engine = session.engine
         val before = scene.children.toSet()
-        session.execute(SpawnPrefabCommand(type, args.position, args.material, engine.prefabsGenerator, engine.gameObjectManager, scene))
+        val objects = engine.gameObjectManager
+        val spawn = SpawnPrefabCommand(type, args.position, args.material, engine.prefabsGenerator, objects, scene)
+        session.execute(spawn)
         val spawned = scene.children.firstOrNull { it !in before } ?: run {
             session.undo()
             throw OpFailure("The spawned ${type.name} did not reach scene '${scene.name}'")
@@ -127,30 +130,6 @@ object PrefabOps {
         engine.sceneManager.resolveReferences(instance)
         session.execute(CreateGameObjectCommand(instance, scene, engine.gameObjectManager))
         return instance
-    }
-
-    private fun EditorSession.projectPrefab(name: String): PrefabAsset? {
-        val root = projectFile.parentFile
-        val library = PrefabLibrary(engine.serializer)
-        if (!name.endsWith(".${PrefabStore.EXTENSION}", ignoreCase = true)) return library.find(root, name)
-        val file = File(name).let { if (it.isAbsolute) it else File(root, name) }
-        if (!file.isFile) throw OpFailure("File not found: $name")
-        val id = try {
-            PrefabStore(engine.serializer).load(file).id
-        } catch (e: IllegalStateException) {
-            throw OpFailure("${file.name} is not a prefab: ${e.message}")
-        } catch (e: IllegalArgumentException) {
-            throw OpFailure("${file.name} is not a prefab: ${e.message}")
-        } catch (e: IOException) {
-            throw OpFailure("Cannot read ${file.name}: ${e.message}")
-        }
-        val owner = library.fileOf(root, id)
-            ?: throw OpFailure("${file.name} is not in the project's ${ProjectLayout.ASSETS_DIR} folder")
-        if (owner.canonicalFile != file.canonicalFile) {
-            val used = owner.relativeTo(root).invariantSeparatorsPath
-            throw OpFailure("${file.name} has the id '$id', which $used has too: instances would follow that file")
-        }
-        return library.find(root, id)
     }
 
     private inline fun <reified E : Enum<E>> names(): String = enumValues<E>().joinToString("|") { it.name }
@@ -259,8 +238,8 @@ object PrefabOps {
             val source = args.source.resolve(session)
             if (source is Scene) throw OpFailure("'entity' must name an entity of the scene, not the scene")
             val projectDir = session.projectFile.parentFile.absoluteFile.normalize()
-            val library = PrefabLibrary(session.engine.serializer)
-            val target = File(args.path ?: freePath(projectDir, source.name, library))
+            val prefabs = ProjectPrefabs(session)
+            val target = File(args.path ?: prefabs.freePath(source.name))
                 .let { if (it.isAbsolute) it else File(projectDir, it.path) }.absoluteFile.normalize()
             val extension = PrefabStore.EXTENSION
             val file = if (target.extension == extension) target else File(target.path + "." + extension)
@@ -273,7 +252,7 @@ object PrefabOps {
             if (file.exists() && !args.overwrite) throw OpFailure("$reference exists; pass overwrite to replace it")
             val id = args.id ?: file.nameWithoutExtension
             val serializer = session.engine.serializer
-            val owner = library.fileOf(projectDir, id)?.absoluteFile?.normalize()
+            val owner = prefabs.fileOf(id)?.absoluteFile?.normalize()
             if (owner != null && owner != file) {
                 val used = owner.relativeTo(projectDir).invariantSeparatorsPath
                 throw OpFailure("Prefab id '$id' is already used by $used")
@@ -284,16 +263,6 @@ object PrefabOps {
             return OpResult.Ok(buildJsonObject { put("path", reference); put("id", id) })
         }
     }
-
-    private fun freePath(projectDir: File, entityName: String, library: PrefabLibrary): String {
-        val base = entityName.replace(NOT_IN_FILE_NAMES, "_").trimEnd('.', ' ').ifBlank { "Prefab" }
-        val folder = ProjectLayout.typeDir(projectDir, AssetFolder.PREFABS)
-        return generateSequence(1) { it + 1 }.map { if (it == 1) base else "$base $it" }
-            .first { library.fileOf(projectDir, it) == null && !File(folder, "$it.${PrefabStore.EXTENSION}").exists() }
-            .let { File(folder, "$it.${PrefabStore.EXTENSION}").path }
-    }
-
-    private val NOT_IN_FILE_NAMES = Regex("""[\\/:*?"<>|\p{Cntrl}]""")
 
     val all: List<Operation<*>> = listOf(create, spawn, applyOverrides, revertOverrides)
 }

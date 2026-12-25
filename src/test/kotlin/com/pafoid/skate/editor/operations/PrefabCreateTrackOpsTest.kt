@@ -122,10 +122,10 @@ class PrefabCreateTrackOpsTest {
             val first = ok(PrefabOps.create, "scene" to scene.name, "entity" to "Bench")
             assertEquals("Assets/Prefabs/Bench.prefab", first.getValue("path").jsonPrimitive.content)
             val second = ok(PrefabOps.create, "scene" to scene.name, "entity" to "Bench")
-            assertEquals("Assets/Prefabs/Bench 2.prefab", second.getValue("path").jsonPrimitive.content, "none replaced")
+            assertEquals("Assets/Prefabs/Bench 2.prefab", second.getValue("path").jsonPrimitive.content)
             assertTrue(source.getComponent<PrefabInstance>() == null)
 
-            val at = { x: Int -> JsonObject(mapOf("x" to JsonPrimitive(x), "y" to JsonPrimitive(0), "z" to JsonPrimitive(0))) }
+            val at = { x: Int -> JsonObject(mapOf("x" to x, "y" to 0, "z" to 0).mapValues { JsonPrimitive(it.value) }) }
             ok(PrefabOps.spawn, "scene" to scene.name, "prefab" to "Bench", "position" to at(3))
             ok(PrefabOps.spawn, "scene" to scene.name, "prefab" to "Assets/Prefabs/Bench.prefab", "position" to at(6))
             assertEquals(placed(), session.engine.sceneManager.prefabInstancesOf("Bench"))
@@ -151,7 +151,8 @@ class PrefabCreateTrackOpsTest {
         val source = GameObject("Lamp?").addComponent(Transform())
         startScene().addChild(source)
         try {
-            val path = ok(PrefabOps.create, "scene" to scene, "entity" to "Lamp?").getValue("path").jsonPrimitive.content
+            val created = ok(PrefabOps.create, "scene" to scene, "entity" to "Lamp?")
+            val path = created.getValue("path").jsonPrimitive.content
             assertEquals("Assets/Prefabs/Lamp_.prefab", path)
             val file = File(projectDir, path)
             file.copyTo(File(projectDir, "Assets/A/Copy.prefab"))

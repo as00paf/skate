@@ -94,9 +94,8 @@ class ViewportContextMenu(
         if (stringManager.tipped(ImGui.menuItem("${Icons.CLONE} ${stringManager.getString("context.viewport.duplicate")}", EditorShortcuts.DUPLICATE.display(), false, hasSelection), "context.viewport.duplicate", EditorShortcuts.DUPLICATE)) {
             selectedObject?.let { EditorViews.objects.duplicate(it) }
         }
-        if (stringManager.tipped(ImGui.menuItem("${Icons.CUBE} ${stringManager.getString("context.hierarchy.create_prefab")}", "", false, hasSelection), "context.hierarchy.create_prefab")) {
-            selectedObject?.let { EditorViews.objects.createPrefab(it) }
-        }
+        val createPrefab = EditorActions.get(EditorActions.CREATE_PREFAB)
+        MenuItems.render(stringManager, createPrefab, MenuTarget(scene), icon = createPrefab.icon)
         if (stringManager.tipped(ImGui.menuItem("${Icons.ARROW_DOWN} ${stringManager.getString("context.viewport.drop_to_surface")}", "", false, hasSelection), "context.viewport.drop_to_surface")) {
             scene?.let { PlacementTools.editor?.dropToSurface(it.selectedGameObjects) }
         }
