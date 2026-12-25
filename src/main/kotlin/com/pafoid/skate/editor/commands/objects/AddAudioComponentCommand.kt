@@ -14,7 +14,8 @@ class AddAudioComponentCommand(
     private val soundPath: String,
     private val bus: BusId? = null,
 ) : Command {
-    private var createdComponent: ComponentRef<AudioComponent>? = null
+    private var createdComponent: AudioComponent? = null
+    private var attached: ComponentRef<AudioComponent>? = null
     private var oldSoundPath: String = ""
     private var oldBus: BusId = BusId.SFX
     private var hadAudioComponent: Boolean = false
@@ -25,9 +26,10 @@ class AddAudioComponentCommand(
         oldSoundPath = audioComponent?.soundFilePath ?: ""
         oldBus = audioComponent?.bus ?: BusId.SFX
         if (audioComponent == null) {
-            audioComponent = AudioComponent()
+            audioComponent = createdComponent ?: AudioComponent()
             gameObject.addComponent(audioComponent)
-            createdComponent = ComponentRef(audioComponent)
+            createdComponent = audioComponent
+            attached = ComponentRef(audioComponent)
         }
         audioComponent.soundFilePath = soundPath
         bus?.let { audioComponent.bus = it }
@@ -35,8 +37,9 @@ class AddAudioComponentCommand(
 
     override fun undo() {
         if (!hadAudioComponent) {
-            val created = createdComponent ?: return
-            gameObject.removeComponent(created.get())
+            val created = attached?.get() ?: return
+            createdComponent = created
+            gameObject.removeComponent(created)
         } else {
             val audioComponent = gameObject.getComponent<AudioComponent>()
             audioComponent?.let {

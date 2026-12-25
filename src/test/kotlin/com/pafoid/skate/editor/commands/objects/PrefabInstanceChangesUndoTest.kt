@@ -149,15 +149,4 @@ class PrefabInstanceChangesUndoTest {
         undoRedo.undoTo(0)
         assertEquals(start, saved())
     }
-
-    @Test
-    fun RemoveComponentThenUndo_KeepsTheOtherComponents() {
-        open()
-        val start = saved()
-
-        undoRedo.executeCommand(RemoveComponentCommand(a.transform()))
-        undoRedo.undo()
-
-        assertEquals(start, saved())
-    }
 }

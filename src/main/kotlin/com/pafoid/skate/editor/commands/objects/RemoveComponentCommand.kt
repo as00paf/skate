@@ -6,26 +6,26 @@ import com.pafoid.skate.engine.ecs.ComponentRef
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.removeComponent
 
-class RemoveComponentCommand(component: Component) : Command {
+class RemoveComponentCommand(
+    private var component: Component,
+) : Command {
     private val target = ComponentRef(component)
-    private var removed: Component = component
+    private val owner = component.gameObject
     private var index = -1
 
     override fun execute() {
-        val component = target.get()
-        val owner = component.gameObject ?: return
-        removed = component
-        index = owner.components.indexOfFirst { it === component }
-        owner.removeComponent(component)
+        component = target.get()
+        index = owner?.components?.indexOfFirst { it === component } ?: -1
+        owner?.removeComponent(component)
     }
 
     override fun undo() {
-        val owner = removed.gameObject ?: return
-        owner.attachComponent(removed, index)
-        removed.init(owner)
+        if (owner == null || index < 0) return
+        owner.attachComponent(component, index)
+        component.init(owner)
     }
 
     override fun getDisplayName(): String = "Remove Component"
 
-    override fun getTargetName(): String? = removed.gameObject?.name
+    override fun getTargetName(): String? = owner?.name
 }

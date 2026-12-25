@@ -69,6 +69,10 @@ inline fun <reified T> GameObject.hasComponent(): Boolean {
     return components.filterIsInstance<T>().isNotEmpty()
 }
 
+/**
+ * Adds [component] in place of every [componentClass] the object has. A value typed only as [Component] or
+ * [SceneComponent] takes the place of its own type, so it never wipes the object's other components.
+ */
 fun <T : Component> GameObject.addComponent(componentClass: KClass<T>, component: T): GameObject {
     if ((this is Scene && component !is SceneComponent) ||
         (this !is Scene && component is SceneComponent)
@@ -78,7 +82,9 @@ fun <T : Component> GameObject.addComponent(componentClass: KClass<T>, component
     }
 
     assertSceneMutationOnMainThread("addComponent")
-    removeComponentsIf { componentClass.isInstance(it) }
+    val anyComponent = componentClass == Component::class || componentClass == SceneComponent::class
+    val replaced = if (anyComponent) component::class else componentClass
+    removeComponentsIf { replaced.isInstance(it) }
     component.generateId()
     insertComponent(component)
     component.init(this)
