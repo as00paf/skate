@@ -229,7 +229,7 @@ class SnowCoverTest {
     }
 
     @Test
-    fun environmentFields_AreSaved_OlderScenesReadNoSnow_AndResetClearsThem() {
+    fun environmentFields_AreSaved_OlderScenesReadNoSnow() {
         val json = Serializer().json
         val saved = json.encodeToString(Component.serializer(), EnvironmentComponent(snowCover = 0.7f, freshSnowResetsTrails = true))
         val back = json.decodeFromString(Component.serializer(), saved) as EnvironmentComponent
@@ -237,7 +237,5 @@ class SnowCoverTest {
         val older = saved.replace(Regex(""",?\s*"snowCover"\s*:\s*0\.7"""), "").replace(Regex(""",?\s*"freshSnowResetsTrails"\s*:\s*true"""), "")
         assertFalse("snow" in older.lowercase())
         assertEquals(0f, (json.decodeFromString(Component.serializer(), older) as EnvironmentComponent).snowCover)
-        back.reset()
-        assertEquals(0f, back.snowCover); assertFalse(back.freshSnowResetsTrails)
     }
 }

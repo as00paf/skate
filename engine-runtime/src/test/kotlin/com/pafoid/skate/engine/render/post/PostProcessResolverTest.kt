@@ -102,10 +102,9 @@ class PostProcessResolverTest {
         assertEquals(1.5f, scene.values.bloomIntensity)
 
         val state = scene.state()
-        scene.reset()
-        assertTrue(scene.overrides.isEmpty())
-        scene.restore(state)
-        assertEquals(state, scene.state())
+        val other = PostProcessComponent()
+        other.restore(state)
+        assertEquals(state, other.state())
     }
 
     @Test

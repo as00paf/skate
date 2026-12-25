@@ -23,16 +23,7 @@ data class DayNightCycleComponent(
     @Transient
     var isDaytime: Boolean = true
 
-    fun resetComputedValues() {
-        shadowIntensity = 1f
-        isDaytime = true
-    }
-
     override fun reset() {
-        timeOfDay = 12f
-        dayDuration = 300f
-        timeOfDay = 12.0f
-        timeScale = 1.0f
-        resetComputedValues()
+        isDaytime = true
     }
 }

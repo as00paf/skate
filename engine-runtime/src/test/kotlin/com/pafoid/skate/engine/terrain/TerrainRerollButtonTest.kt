@@ -70,9 +70,7 @@ class TerrainRerollButtonTest {
     }
 
     @Test
-    fun RerollButton_IsAGameObjectReference_AndResetClearsIt() {
+    fun RerollButton_IsAGameObjectReference() {
         assertTrue(TerrainComponent::class.java.getDeclaredField("rerollButton").isAnnotationPresent(GameObjectRef::class.java))
-        val terrain = TerrainComponent(rerollButton = "Reroll").apply { reset() }
-        assertEquals("", terrain.rerollButton)
     }
 }

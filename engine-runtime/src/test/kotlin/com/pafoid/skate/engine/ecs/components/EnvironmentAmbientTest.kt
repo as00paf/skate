@@ -19,14 +19,6 @@ class EnvironmentAmbientTest {
     }
 
     @Test
-    fun reset_RestoresTheAmbientDefaults() {
-        val env = EnvironmentComponent(ambientColor = Vector3f(0.1f, 0.2f, 0.3f), ambientIntensity = 3f)
-        env.reset()
-        assertEquals(Vector3f(1f, 1f, 1f), env.ambientColor)
-        assertEquals(DEFAULT_AMBIENT_INTENSITY, env.ambientIntensity, eps)
-    }
-
-    @Test
     fun ambient_SurvivesASceneRoundTrip() {
         val serializer = Serializer()
         val scene = Scene("S").addComponent(EnvironmentComponent(ambientColor = Vector3f(0.2f, 0.4f, 0.8f), ambientIntensity = 0.6f)) as Scene

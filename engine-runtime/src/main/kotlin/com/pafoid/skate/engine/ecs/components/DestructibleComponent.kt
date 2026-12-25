@@ -68,27 +68,6 @@ data class DestructibleComponent(
     @field:Range(min = 0.0, step = 1.0) var fractureDepth: Int = 0,
 ) : Component() {
 
-    override fun reset() {
-        mode = DestructionMode.SHATTER
-        integrity = 100f
-        impactThreshold = 150f
-        impactDamagePerNs = 0.5f
-        fractureSource = FractureSource.AUTO
-        fracture = ""
-        maxRuntimePieces = 12
-        brokenPrefab = ""
-        breakImpulse = 2f
-        surface = "wood"
-        debrisCollidesWithCharacters = false
-        explosionRadius = 0f
-        explosionDamage = 0f
-        explosionImpulse = 0f
-        broken = false
-        fractureSeed = 0L
-        fracturePoint.zero()
-        fractureDepth = 0
-    }
-
     /** True when breaking sets off an explosion (a radius and something to deal). */
     val explodes: Boolean
         get() = explosionRadius.isFinite() && explosionRadius > 0f &&

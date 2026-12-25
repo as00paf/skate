@@ -84,29 +84,6 @@ data class CloudLayerComponent(
 
     override fun reset() {
         transition.cancel()
-        val d = CloudLayerComponent()
-        quality = d.quality
-        seed = d.seed
-        weatherMap = d.weatherMap
-        coverage = d.coverage
-        density = d.density
-        cloudType = d.cloudType
-        shapeScale = d.shapeScale
-        detailErosion = d.detailErosion
-        altitude = d.altitude
-        thickness = d.thickness
-        followWind = d.followWind
-        windSpeedMultiplier = d.windSpeedMultiplier
-        windDirectionOffset = d.windDirectionOffset
-        evolutionSpeed = d.evolutionSpeed
-        sunScattering = d.sunScattering
-        ambientIntensity = d.ambientIntensity
-        forwardScattering = d.forwardScattering
-        backScattering = d.backScattering
-        powder = d.powder
-        absorptionTint.set(d.absorptionTint)
-        castShadows = d.castShadows
-        shadowStrength = d.shadowStrength
     }
 }
 

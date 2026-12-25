@@ -123,19 +123,6 @@ data class TerrainComponent(
     fun reroll() { seedOffset++ }
 
     override fun reset() {
-        sizeMetres = 256f; sampleSpacing = 1f; heightScaleMetres = 64f; chunkQuads = 64
-        source = TerrainSource.PROCEDURAL
-        recipe = TerrainPreset.ISLAND.recipe()
-        stamps.clear()
-        layers.clear(); layers.addAll(defaultTerrainLayers())
-        biomes.clear(); biomes.addAll(BiomePresets.defaults())
-        biomeSource = BiomeSource.PROCEDURAL
-        climate = BiomeClimate()
-        streaming = TerrainStreaming.AUTO
-        seedOffset = 0
-        rerollButton = ""
-        castShadows = true; collider = true
-        asset = ""
         runtime.clear()
     }
 }

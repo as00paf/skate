@@ -20,10 +20,4 @@ data class PointLightComponent(
     @Transient
     @JvmTransient
     var castsShadows = true
-
-    override fun reset() {
-        constant = 1f
-        linear = 0.1f
-        quadratic = 0.032f
-    }
 }

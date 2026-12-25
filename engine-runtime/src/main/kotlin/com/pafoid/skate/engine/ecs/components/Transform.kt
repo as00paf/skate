@@ -45,13 +45,6 @@ data class Transform(
         }
 
     @Transient
-    private val initialTranslation = Vector3f(translation)
-    @Transient
-    private val initialScale = Vector3f(scale)
-    @Transient
-    private val initialRotation = Vector3f(rotation)
-
-    @Transient
     val localMatrix: Matrix4f = Matrix4f()
 
     @Transient
@@ -100,14 +93,6 @@ data class Transform(
         rotation.set(x, y, z)
         syncFromEuler(force = true)
         return this
-    }
-
-    override fun reset() {
-        super.reset()
-        translation.set(initialTranslation)
-        scale.set(initialScale)
-        rotation.set(initialRotation)
-        syncFromEuler(force = true)
     }
 
     /** Copies the pose of [from] exactly: its quaternion is copied, not rebuilt from its Euler angles. */

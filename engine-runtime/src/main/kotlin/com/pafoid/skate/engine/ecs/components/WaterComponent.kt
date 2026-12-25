@@ -56,17 +56,6 @@ data class WaterComponent(
         flowVelocity.set(preset.flow, 0f)
         material = preset.material
     }
-
-    override fun reset() {
-        sizeX = 20f; sizeZ = 20f; depth = 2f
-        applyPreset(WaterPreset.LAKE)
-        windDrivenWaves = false
-        quadSize = 0.5f
-        density = 1000f; linearDrag = 1f; angularDrag = 0.5f
-        receiveShadows = true; cutsOcean = true
-        ambienceClip = null; ambienceVolume = null; ambienceMinDistance = null; ambienceMaxDistance = null
-        splashClips = null; splashVolume = null; splashMinDistance = null; splashMaxDistance = null
-    }
 }
 
 /** The renderer knows them without a file. */
