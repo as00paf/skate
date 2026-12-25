@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.commands.objects
 import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.audio.BusId
+import com.pafoid.skate.engine.ecs.ComponentRef
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.AudioComponent
 import com.pafoid.skate.engine.getComponent
@@ -13,7 +14,7 @@ class AddAudioComponentCommand(
     private val soundPath: String,
     private val bus: BusId? = null,
 ) : Command {
-    private var createdComponent: AudioComponent? = null
+    private var createdComponent: ComponentRef<AudioComponent>? = null
     private var oldSoundPath: String = ""
     private var oldBus: BusId = BusId.SFX
     private var hadAudioComponent: Boolean = false
@@ -26,7 +27,7 @@ class AddAudioComponentCommand(
         if (audioComponent == null) {
             audioComponent = AudioComponent()
             gameObject.addComponent(audioComponent)
-            createdComponent = audioComponent
+            createdComponent = ComponentRef(audioComponent)
         }
         audioComponent.soundFilePath = soundPath
         bus?.let { audioComponent.bus = it }
@@ -35,7 +36,7 @@ class AddAudioComponentCommand(
     override fun undo() {
         if (!hadAudioComponent) {
             val created = createdComponent ?: return
-            gameObject.removeComponent(created)
+            gameObject.removeComponent(created.get())
         } else {
             val audioComponent = gameObject.getComponent<AudioComponent>()
             audioComponent?.let {

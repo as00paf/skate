@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.commands.objects
 import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.engine.attachComponent
 import com.pafoid.skate.engine.core.LoggerService
+import com.pafoid.skate.engine.ecs.ComponentRef
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Component
@@ -17,9 +18,9 @@ class AddComponentCommand(
     private val logger: LoggerService,
     private val followUp: (Component) -> Command? = { null },
 ) : Command {
-    private var addedComponent: Component? = null
+    private var addedComponent: ComponentRef<Component>? = null
     private var replacedComponent: Component? = null
-    private var requiredComponents: List<Component> = emptyList()
+    private var requiredComponents: List<ComponentRef<Component>> = emptyList()
     var followUpCommand: Command? = null
         private set
 
@@ -41,14 +42,16 @@ class AddComponentCommand(
         if (component is TerrainComponent && component.seedName.isEmpty()) {
             component.seedName = "terrain/${gameObject.name}"
         }
-        addedComponent = component
-        requiredComponents = if (component.javaClass.packageName == UiRequirements::class.java.packageName) {
+        addedComponent = ComponentRef(component)
+        val required = if (component.javaClass.packageName == UiRequirements::class.java.packageName) {
             UiRequirements.ensure(gameObject, component)
         } else {
             emptyList()
         }
-        if (requiredComponents.isNotEmpty()) {
-            logger.log("Added ${requiredComponents.joinToString { it.javaClass.simpleName }} required by ${component.javaClass.simpleName}")
+        requiredComponents = required.map(::ComponentRef)
+        if (required.isNotEmpty()) {
+            val names = required.joinToString { it.javaClass.simpleName }
+            logger.log("Added $names required by ${component.javaClass.simpleName}")
         }
         followUpCommand = followUp(component)?.also { it.execute() }
     }
@@ -56,9 +59,9 @@ class AddComponentCommand(
     override fun undo() {
         followUpCommand?.undo()
         followUpCommand = null
-        requiredComponents.forEach { gameObject.removeComponent(it) }
+        requiredComponents.forEach { gameObject.removeComponent(it.get()) }
         requiredComponents = emptyList()
-        addedComponent?.let { gameObject.removeComponent(it) }
+        addedComponent?.let { gameObject.removeComponent(it.get()) }
         replacedComponent?.let {
             gameObject.attachComponent(it)
             it.init(gameObject)
