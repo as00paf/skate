@@ -33,16 +33,12 @@ class BranchStatusButton(
 ) {
     private val search = ImString(64)
     private var focusSearch = false
-    private var appWasUnfocused = false
     private var hadUnsavedScenes = false
     private val conflictPrompt = ConflictPrompt()
 
     fun update() {
         if (!hasProject()) return
         session.followProject()
-        val unfocused = ImGui.getIO().appFocusLost
-        if (appWasUnfocused && !unfocused) session.requestRefresh()
-        appWasUnfocused = unfocused
         val unsaved = unsavedScenes()
         if (hadUnsavedScenes && !unsaved) session.requestRefresh()
         hadUnsavedScenes = unsaved
