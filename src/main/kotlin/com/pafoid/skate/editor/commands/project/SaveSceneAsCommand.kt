@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.commands.project
 import com.pafoid.skate.editor.commands.ExecuteOnlyCommand
 import com.pafoid.skate.editor.commands.ReportsFailure
 import com.pafoid.skate.editor.terrain.TerrainSettingsSave
+import com.pafoid.skate.engine.assets.serialization.writeFailureReason
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.Scene
@@ -35,7 +36,7 @@ class SaveSceneAsCommand(
             sceneManager.saveSceneAs(scene, file)
             before?.let { SceneFileMoves.copyFoliage(it, file) }
         } catch (e: Exception) {
-            failure = "$path: ${e.message ?: e.javaClass.simpleName}"
+            failure = "$path: ${writeFailureReason(e)}"
             logger.logEditor("Failed to save scene to $failure", LogLevel.ERROR)
             return
         }

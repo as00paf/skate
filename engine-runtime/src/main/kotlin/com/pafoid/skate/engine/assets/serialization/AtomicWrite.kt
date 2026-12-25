@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.assets.serialization
 
 import java.io.File
+import java.nio.file.AccessDeniedException
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.FileSystemException
 import java.nio.file.Files
@@ -51,6 +52,13 @@ fun replaceWithRetry(
             sleep(retries.nextLong())
         }
     }
+}
+
+/** Why a write failed, in words: a [FileSystemException] often carries only the two paths. */
+fun writeFailureReason(error: Throwable): String = when {
+    error is AccessDeniedException -> "access denied (the file is read-only, or another program has it open)"
+    error is FileSystemException && error.reason != null -> error.reason
+    else -> error.message ?: error.javaClass.simpleName
 }
 
 private fun replace(from: Path, to: Path) {

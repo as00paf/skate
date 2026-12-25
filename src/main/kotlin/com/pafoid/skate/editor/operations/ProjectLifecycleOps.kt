@@ -286,10 +286,7 @@ object ExportOps {
 
         override fun run(session: EditorSession, args: Export): OpResult {
             val project = session.project
-            if (args.save) {
-                session.save()
-                session.engine.sceneManager.flushSaves()
-            }
+            if (args.save) session.save(waitForFiles = true)
             val locator = ExportWizard.gameJarLocator(args.gameJarPath)
             val resolved = args.options.outputDir?.takeIf { it.isNotBlank() && !File(it).isAbsolute }
                 ?.let { args.options.copy(outputDir = File(session.projectFile.parentFile, it).normalize().path) }

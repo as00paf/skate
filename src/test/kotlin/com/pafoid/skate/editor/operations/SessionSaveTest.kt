@@ -22,8 +22,10 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
@@ -40,6 +42,7 @@ class SessionSaveTest {
 
     @AfterEach
     fun cleanup() {
+        dir.walkTopDown().forEach { it.setWritable(true) }
         sessions.forEach { it.close() }
         runCatching { dir.deleteRecursively() }
     }
@@ -49,6 +52,20 @@ class SessionSaveTest {
     private fun ok(op: Operation<*>, args: String, on: EditorSession) {
         val result = op.invoke(on, Json.parseToJsonElement(args).jsonObject)
         assertTrue(result is OpResult.Ok, "${op.id} $args: $result")
+    }
+
+    private fun failure(op: Operation<*>, args: String, on: EditorSession): String {
+        val result = op.invoke(on, Json.parseToJsonElement(args).jsonObject)
+        return (result as? OpResult.Failed)?.message ?: error("${op.id} $args did not fail: $result")
+    }
+
+    private fun lock(file: File) = listOf(file, file.parentFile).forEach { it.setReadOnly() }
+
+    private fun unlock(file: File) = listOf(file.parentFile, file).forEach { it.setWritable(true) }
+
+    private fun assertNamesFileAndReason(file: File, message: String) {
+        assertTrue(file.name in message, message)
+        assertTrue("denied" in message, message)
     }
 
     private fun EditorSession.saveNow() {
@@ -109,6 +126,69 @@ class SessionSaveTest {
         session.saveNow()
 
         assertTrue("Thing" in names(open(), "Fresh"))
+    }
+
+    @Test
+    fun SceneSave_ReadOnlyFile_FailsWithTheReason_AndCanBeSavedLater() {
+        val session = open()
+        val scene = session.scenes.first()
+        val file = File(scenesDir, "${scene.name}.scene")
+        val before = file.readText()
+        ok(EntityOps.create, """{"scene":"${scene.name}","name":"Added"}""", session)
+        lock(file)
+
+        assertNamesFileAndReason(file, failure(SaveOps.saveScene, """{"scene":"${scene.name}"}""", session))
+        assertTrue(scene.isDirty)
+        assertFalse(session.engine.sceneManager.isWritingScenes)
+        assertEquals(before, file.readText())
+        assertNamesFileAndReason(file, assertThrows<OpFailure> { session.save() }.message.orEmpty())
+        assertTrue(session.hasChanges)
+        assertEquals(listOf(scene), session.changedScenes)
+
+        unlock(file)
+        ok(SaveOps.saveScene, """{"scene":"${scene.name}"}""", session)
+        assertFalse(scene.isDirty)
+        assertTrue("Added" in names(open(), scene.name))
+    }
+
+    @Test
+    fun SceneSave_AfterAnotherSceneFailed_Succeeds() {
+        val main = twoScenes()
+        val session = open()
+        val file = File(scenesDir, "$main.scene")
+        ok(EntityOps.create, """{"scene":"$main","name":"Added"}""", session)
+        lock(file)
+        failure(SaveOps.saveScene, """{"scene":"$main"}""", session)
+        scenesDir.setWritable(true)
+
+        ok(SaveOps.saveScene, """{"scene":"Second"}""", session)
+        assertEquals(listOf(main), session.changedScenes.map { it.name })
+    }
+
+    @Test
+    fun DuplicateAsTest_ReadOnlyScene_FailsInsteadOfCopyingTheOldFile() {
+        val session = open()
+        val scene = session.scenes.first()
+        val file = File(scenesDir, "${scene.name}.scene")
+        lock(file)
+
+        assertNamesFileAndReason(file, failure(SceneOps.duplicateAsTest, """{"scene":"${scene.name}"}""", session))
+        assertFalse(File(scenesDir, "${scene.name}_Test.scene").exists())
+    }
+
+    @Test
+    fun ProjectSave_ReadOnlyFile_FailsWithTheReason_AndStaysChanged() {
+        val session = open()
+        session.project.name = "Renamed"
+        session.projects.isProjectDirty = true
+        lock(projectFile)
+
+        assertNamesFileAndReason(projectFile, failure(SaveOps.saveProject, "{}", session))
+        assertTrue(session.hasChanges)
+
+        unlock(projectFile)
+        ok(SaveOps.saveProject, "{}", session)
+        assertEquals("Renamed", open().project.name)
     }
 
     @Test
