@@ -590,6 +590,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **REN-154** `P1` The day and night cycle ignores its timeScale: 0 does not stop the clock
   - Do: From CB-12: DayNightCycleComponent.timeScale 0 (also 0.001) does not stop the clock, though the inspector and the kit say 0 pauses it; no engine code seems to read the field, only playTimeScale. Honour it in the system that advances the day. Check the samples and saved scenes that carry a value other than 1: they change speed.
   - Done when: 0 stops the clock and 2 doubles it, in Play, headless and exported games, covered by a test
+- [x] **REN-135** `P2` Replay O: GPU RGBA to NV12 pass
+  - Do: docs/design/REN-130.md (agents/render fce74b6a8; approved 2026-12-21: state ring buffer, own minimal LGPL FFmpeg as a separate program using OS encoders, opt-in Build Settings option on in Skate, Videos/<Game>/, no .skreplay in the first cut, 1080p30 HUD hidden with audio) slice REN-130o: GPU RGBA to NV12 (BT.709 limited) feeding the encoders.
+  - Done when: BT.709 colour patch GPU test green
+  - Deps: REN-134
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -1031,6 +1035,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AST-119** `P1` An export leaves out a prefab that only a script names
   - Do: From CB-12 (../crashbang 247f5b3): an export, and the build skate test --windowed plays, leaves out a project prefab that only a script names, even by its full path, although the skate-ship skill says script references are packed; the game then logs that the prefab could not be loaded and the slope was missing. Repro on a COPY of ../crashbang: remove the prefab... properties of entity Slope in LastStanding and its test copies, run skate op project.pack ., Builds/manifest.json lists no .prefab.
   - Done when: a prefab, scene or asset named by its path in a script or in Code/ is packed, covered by a test, and the skill text is true
+- [x] **AST-120** `P2` A failed asset store import can overwrite newer edits to that asset's files
+  - Do: read in the code in CLI-77, not reproduced: StoreImporter.rollbackStage puts files back without comparing them. When staging fails, or the project is switched during an import, a newer edit to those files is lost. Restore only what the import wrote and nobody changed since, compared by content as revert does.
+  - Done when: an edit made during an import that then fails is kept, covered by a test
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -3464,6 +3471,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **SCR-84** `P1` TypeScript scripts cannot switch scenes: ctx.scene.load and name are missing
   - Do: found in SCR-83 by reading the code: TypeScript has no ctx.scene.load and ctx.scene.name, Lua no ctx.scene.name, although docs/scripting-api.md says load works in every language. Confirm it by running, add them, and add a test that every member of ScriptScene is reachable from every language, so that the next one is not missed.
   - Done when: a .ts script switches scenes and reads the scene's name, a .lua script reads the name, and the parity test covers ScriptScene
+- [x] **SCR-85** `P3` Scripts cannot read the camera's widened field of view
+  - Do: found in CB-20: ScriptFollowCamera has no way to read the field of view with speedFov applied, and the docs do not say that speedFov goes by the speed of the target's body: a target moved by position widens nothing. Add the value and say so in the docs.
+  - Done when: a script reads the current field of view in every language, covered by a test; the docs name the rule
 
 ## Networking & platform — `NET` (`skate-online`)
 
@@ -4800,6 +4810,16 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **EDT-322** `P1` Play Changes leaves out position, rotation and scale
   - Do: QA-51 A2-4, docs/audit/ux/qa-51/A2.md (agents/ux-reviewer ea341734e). PlayChangeTracker records only EditsComponentFields commands; TransformCommand is not one, so the edit is lost on Stop without a word. Do not offer poses the physics or a script wrote.
   - Done when: a moved, turned or scaled object is offered after Stop and can be kept or dropped, covered by a test
+- [x] **EDT-324** `P2` Leaving full screen brings another tab to the front
+  - Do: QA-51 A2-7, docs/audit/ux/qa-51/A2.md (agents/ux-reviewer ea341734e). After F12 twice the last tab of the bottom panel is in front. Remark U2: full screen shows no sign of a paused game.
+  - Done when: the same tabs are in front after full screen, and a paused game says so in it
+- [x] **EDT-326** `P2` Tests around closing: the script question during scene writes, and a stale New Scene test
+  - Do: From round 71a. No test covers answering the changed-script question (EDT-308) while the scene writes of EDT-306 still run. Delete SceneCreateTest.SceneCreate_Redo_CreatesItAgainOnce: New Scene cannot be undone any more, so it proves nothing.
+  - Done when: a test covers both together and the stale test is gone
+- [x] **EDT-281** `P2` Clouds G: cloud inspector, translations, preset command
+  - Do: docs/design/REN-125.md (agents/render 29637d745; approved by the lead 2026-12-21: flat 2D layer on Android, TEXTURE_3D in the RHI, v1 clouds in water SSR but not in the IBL probe) slice 125g.
+  - Done when: inspector groups EN/FR, tests green
+  - Deps: REN-136, REN-139
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -5508,6 +5528,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (lead 2026-12-24, after the human called it excessive testing; replaces the 2026-12-23 rule 'on drawing changes or once a day'.) build.sh gpu --affected keeps the quick set and the GPU test classes whose own file changed, but no longer adds GPU_COMPARISONS (GlesShowcaseParityGpuTest, FeatureShowcaseVulkanParityGpuTest) for a drawing change. They run once a day at most, on landing, in the background, started by the integrator. A failure becomes a task for its owner and does not stop landings or a batch. Update tools/herdr/README.md, GameEngine.md and the agent files that state the old rule.
   - Done when: builder tests cover the new selection, and no document still asks for the comparison on every drawing change
   - Deps: TLG-182
+- [x] **TLG-187** `P1` A landing takes 8 minutes: make landings quick enough for six agents
+  - Do: measured 2026-12-24 on PHY-102's landing: desktop compile 153 s, android compile 114 s, check with 21 test classes 235 s, one landing at a time, so the next one waited 6 min 20 s. Find where the time goes (Gradle configuration per job, three jobs in a row, recompiling after switching trees) and cut it: for example one Gradle call for compile, tests, guards and lint; the android compile beside it or left to the batch's CI unless android/ itself changed; several waiting commits landed and checked together, one by one again only when that is red. A red landing must still never reach landing, and the reason must still name the commit at fault.
+  - Done when: a landing with engine-runtime changes takes about 4 minutes or less, measured on the real repository; two or more waiting landings share one check; tests with a scratch repository cover a shared landing where one commit is red
+  - Deps: TLG-182
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -5942,6 +5966,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/REN-125.md (agents/render 29637d745; approved by the lead 2026-12-21: flat 2D layer on Android, TEXTURE_3D in the RHI, v1 clouds in water SSR but not in the IBL probe) slice 125k.
   - Done when: Vulkan parity GPU test green
   - Deps: REN-138
+- [x] **VK-28** `P3` docs/testing/VK-17.md names a removed ocean parity test
+  - Do: docs/testing/VK-17.md points to VulkanOceanParityGpuTest, which no longer exists. Name the check that covers the ocean today, or say that none does.
+  - Done when: every test class named in the document exists
 
 ## Android — `AND` (`skate-android`)
 
@@ -6415,6 +6442,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **CLI-77** `P0` skate batch --dry-run undoes files that other programs write in the project meanwhile
   - Do: found in CB-20: skate batch . x.jsonl --dry-run > .work/out.txt leaves the file empty, because the dry run puts the whole project folder back as it was, whatever wrote to it. An editor, a script or a git command that saves at the same time loses its work. Put back only what the run itself wrote (or run on a copy), and check the MCP server's dry run and every other place that restores a project folder.
   - Done when: a file another program creates, changes or deletes in the project during a dry run keeps that state, and the run's own changes are undone, covered by a test
+- [x] **CLI-78** `P2` Agents cannot find gamepad button numbers, and a capture's script logs are lost
+  - Do: found in CB-20: (1) nothing in the docs or skate ops lists the button numbers of input.editProjectActions (9 is right stick click, 10 is D-pad up): accept names and list them; (2) scene.capture leaves script logs out of logs.list.
+  - Done when: a button can be given by name and the names are in the docs; logs.list after scene.capture holds the script logs, covered by tests
+- [x] **CLI-59** `P2` Clouds H: cloud fields and transitionTo reachable from CLI/MCP
+  - Do: docs/design/REN-125.md (agents/render 29637d745; approved by the lead 2026-12-21: flat 2D layer on Android, TEXTURE_3D in the RHI, v1 clouds in water SSR but not in the IBL probe) slice 125h.
+  - Done when: parity checked; op only if generic component ops miss it
+  - Deps: REN-136, REN-139
 
 ## Samples & templates — `SMP` (`skate-samples`)
 
