@@ -187,6 +187,7 @@ import com.pafoid.skate.engine.render.material.MaterialAsset
 import com.pafoid.skate.engine.render.post.PostProcessComponent
 import com.pafoid.skate.engine.render.post.PostProcessParam
 import com.pafoid.skate.engine.render.post.PostProcessProfile
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.scripting.modules.CODE_DIR
 import com.pafoid.skate.engine.terrain.Biome
 import com.pafoid.skate.engine.terrain.BiomeClimate
@@ -235,13 +236,8 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-/**
- * New features add an area here (GameEngine.md rule 8); see docs/samples.md for what to check in each. Objects are
- * top-level because physics and animation only drive top-level objects.
- */
 object FeatureShowcase {
 
-    /** [key] names its legend string (`showcase.area.<key>`); [ShowcaseLayout] places its pad. */
     class Area(val key: String, val label: String, val color: Vector4f) {
         val center: Vector3f = ShowcaseLayout.center(key)
         val size: Vector3f = ShowcaseLayout.halfSize(key)
@@ -249,7 +245,6 @@ object FeatureShowcase {
 
     const val SCENE_NAME = "FeatureShowcase"
 
-    /** The game screens the showcase ships with: the pause menu, and the items area's inventory and chest. */
     val SCREENS = setOf(UiKind.PAUSE_MENU, UiKind.INVENTORY_SCREEN, UiKind.CONTAINER_SCREEN)
 
     const val ASSET_MATERIAL_DIR = "Materials"
@@ -299,41 +294,25 @@ object FeatureShowcase {
         Area("weapons", "Weapons", Vector4f(0.4f, 0.28f, 0.28f, 1f)),
     )
 
-    /** The template generates the city because the OSM generator is editor-only. */
     class City(val root: GameObject, val place: String, val attribution: String)
 
     const val CITY = "[City] OSM City"
-    /** ODbL asks for the attribution wherever the map is shown. */
     const val CITY_ATTRIBUTION = "CityAttribution"
-    /** The ground in front of the city: buildings whose centroid is inside the tile overhang its edge. */
     const val CITY_OUTSKIRTS = "[City] Outskirts"
-    /** From the floor's back-right corner along the island's east side to the outskirts. */
     const val CITY_CAUSEWAY_EAST = "[City] Causeway East"
     const val CITY_CAUSEWAY_NORTH = "[City] Causeway North"
     const val CITY_SCALE = 1f
-    /** Half the bundled tile's ground along Z, in metres: the generator clips the ground to the tile. */
     const val CITY_HALF_DEPTH = 133.43f
-    /** Half the width of the outskirts, wider than the tile so the buildings overhanging its sides stand on it. */
     const val CITY_OUTSKIRTS_HALF_WIDTH = 165f
-    /** Longer than the farthest overhang past the tile's south edge (about 28.5 m), leaving a street-wide strip. */
     const val CITY_OUTSKIRTS_LENGTH = 36f
-    /** The outskirts run this far under the city's ground, so no seam opens between them. */
     const val CITY_OUTSKIRTS_OVERLAP = 0.5f
-    /** Between the island's square edge and anything of the city's. */
     const val CITY_ISLAND_CLEARANCE = 4f
     const val CITY_CAUSEWAY_HALF_WIDTH = 4f
-    /** World-space height between the city's stacked flat layers, against z-fighting. */
     const val CITY_LAYER_GAP = 0.02f
     const val CITY_LAYER_STEP = CITY_LAYER_GAP / CITY_SCALE
-    /** The city's ground stands one gap above the outskirts' top where they overlap: two coplanar faces z-fight. */
     const val CITY_Y = CITY_LAYER_GAP
-    /**
-     * Local X of the deepest straight way in from the tile's south edge (about 15 m: the street grid runs diagonally),
-     * in line with the north causeway.
-     */
     const val CITY_ENTRY_X = -82f
 
-    /** 60 m wide, from z = -34 to z = 36. */
     val FLOOR_CENTER = Vector3f(0f, -0.5f, 1f)
     val FLOOR_HALF = Vector3f(30f, 0.5f, 35f)
     val FLOOR_FAR_EDGE: Float get() = FLOOR_CENTER.z - FLOOR_HALF.z
@@ -351,17 +330,12 @@ object FeatureShowcase {
 
     fun isOnFloor(x: Float, z: Float): Boolean =
         ZONE_FLOORS.any { (_, f) -> x in f.minX..f.maxX && z in f.minZ..f.maxZ }
-    /** The causeway north runs along the island's east side, in line with the city's way in. */
-    val CITY_CAUSEWAY_X: Float get() = ISLAND_CENTER.x + ISLAND_HALF_SIZE + CITY_ISLAND_CLEARANCE + CITY_CAUSEWAY_HALF_WIDTH
-    /** The outskirts' near edge, past the island's far edge. */
+    val CITY_CAUSEWAY_X: Float
+        get() = ISLAND_CENTER.x + ISLAND_HALF_SIZE + CITY_ISLAND_CLEARANCE + CITY_CAUSEWAY_HALF_WIDTH
     val CITY_OUTSKIRTS_NEAR: Float get() = ISLAND_CENTER.z - ISLAND_HALF_SIZE - CITY_ISLAND_CLEARANCE
     val CITY_CENTER: Vector3f get() =
         Vector3f(CITY_CAUSEWAY_X - CITY_ENTRY_X, CITY_Y, CITY_OUTSKIRTS_NEAR - CITY_OUTSKIRTS_LENGTH - CITY_HALF_DEPTH)
 
-    /**
-     * The climb-out edge stands 0.3 m above the water so a treading swimmer reaches it
-     * (`SwimComponent.climbOutMinHeight`..`climbOutMaxHeight` above the feet).
-     */
     const val SWIM_WATER = "[Swim] Basin water"
     const val SWIM_SLOPE = "[Swim] Wade-out slope"
     const val SWIM_FLOOR = "[Swim] Basin floor"
@@ -387,7 +361,6 @@ object FeatureShowcase {
 
     const val POOL = "[Nature] Pool"
     const val NATURE_GRASS = "[Nature] Grass (Foliage)"
-    /** Centre Z from the Nature pad's centre. */
     const val NATURE_GRASS_Z = 4.2f
     const val NATURE_GRASS_SIZE_X = 14f
     const val NATURE_GRASS_SIZE_Z = 1.4f
@@ -401,16 +374,13 @@ object FeatureShowcase {
     private const val STEP_RUN = 0.6f
     private const val STEP_HALF_WIDTH = 1f
 
-    /** Density in kg/m³: lighter crates ride higher. */
     val CRATE_DENSITIES = listOf("Light" to 200f, "Medium" to 500f, "Heavy" to 850f)
     const val CRATE_HALF = 0.35f
     const val BALL = "[Nature] Ball"
     const val BALL_DENSITY = 100f
-    /** `sphere.obj` has radius 0.7. */
     private const val BALL_SCALE = 0.4f
     const val LOG = "[Nature] Log"
     const val LOG_DENSITY = 600f
-    /** `cylinder.obj` is radius 1, 2.85 m tall: this makes a 0.22 m radius, 2 m log. */
     private val LOG_SCALE = Vector3f(0.22f, 0.7f, 0.22f)
     private const val CYLINDER_MODEL_HEIGHT = 2.85f
     private const val SPHERE_MODEL_RADIUS = 0.7f
@@ -436,7 +406,6 @@ object FeatureShowcase {
     const val STAIRS_START_X = -2.2f
     const val STAIRS_Z = -2.8f
     const val IK_CURVE_CLIP = "ShowcaseIkWeights.skanim"
-    /** Kept current by `ShowcaseClipsGoldenTest`. */
     const val IK_CURVE_CLIP_SOURCE = "engine:Animations/Showcase/$IK_CURVE_CLIP"
     const val IK_CURVE_CHAIN = "Left foot"
 
@@ -447,13 +416,10 @@ object FeatureShowcase {
     const val WARP_TARGET = "[Animation] Warp target (the step lands here)"
     const val WARP_CLIP = "ShowcaseWarp.skanim"
 
-    /** Built on James by `ShowcaseClips.warpClip` (tests), kept current by `ShowcaseClipsGoldenTest`. */
     const val WARP_CLIP_SOURCE = "engine:Animations/Showcase/$WARP_CLIP"
-    /** The walk's hips offset from their start when the warp window ends (80 % of the cycle). */
     val WARP_LANDING = Vector3f(0.003f, 0f, 1.295f)
     const val WARP_WINDOW = "land"
 
-    /** From where the step lands on its own: 0.2 m to the side, 0.1 m further. */
     val WARP_TARGET_SHIFT = Vector3f(0.2f, 0f, 0.1f)
     const val WARP_TARGET_TURN = 25f
 
@@ -475,18 +441,17 @@ object FeatureShowcase {
     const val CUSTOM_HULL = "[Physics] Custom hull"
     const val NON_PICKABLE = "[Physics] Click-through glass"
 
-    /** Its import settings ask for a triangle-mesh collider, which the drop onto the pad then gets. */
     const val IMPORTED_MODEL_NAME = "ShowcaseImportedBank"
     const val IMPORTED_MODEL_PAD = "[Physics] Drop ShowcaseImportedBank here"
     const val IMPORTED_MODEL_BALL = "[Physics] Ball over imported bank"
     val IMPORTED_MODEL_IMPORT = ModelImportSettings(collision = ModelCollision.MESH)
 
     fun importedModelFile(assetsDir: File): File {
-        val logical = EngineDefaults.logicalPath(EngineDefaults.Models.BANK)!!
+        val bank = EngineDefaults.Models.BANK
+        val logical = checkNotNull(EngineDefaults.logicalPath(bank)) { "$bank is no engine asset" }
         return File(File(assetsDir, logical.substringBeforeLast('/')), "$IMPORTED_MODEL_NAME.${logical.substringAfterLast('.')}")
     }
 
-    /** Null when the engine has no bank. */
     fun writeImportedModel(assetsDir: File): File? {
         val source = EngineDefaults.logicalPath(EngineDefaults.Models.BANK)?.let { EngineDefaultResolver().engineFile(it) } ?: return null
         val target = importedModelFile(assetsDir).also { it.parentFile.mkdirs() }
@@ -497,7 +462,6 @@ object FeatureShowcase {
     }
     const val REVERB_ZONE = "[Audio] Reverb zone"
 
-    /** Surface zones in [ShowcaseLayout.AUDIO_PUDDLE_SLOT], walked across toward -Z. */
     const val ASPHALT_STRIP = "[Audio] Asphalt strip"
     const val PUDDLE_ZONE = "[Audio] Puddle zone (Layer)"
     const val GLASS_ZONE = "[Audio] Glass shards zone (Layer)"
@@ -506,31 +470,23 @@ object FeatureShowcase {
     const val ASPHALT_STRIP_HALF_Z = 3.8f
     const val ASPHALT_STRIP_LIFT = 0.03f
 
-    /** An engine-only character at the strip's south end, its input source None: press T near it in Play. */
     const val AUDIO_WALKER = "[Audio] Walker (T, then W across the zones)"
     const val AUDIO_WALKER_CAMERA = "[Audio] Walker camera"
 
-    /** Inside the audio footprint, which sizes the Systems floor; the follow camera eases out to its own distance. */
     const val AUDIO_WALKER_CAMERA_BACK = 1.4f
     const val INPUT_CONTEXT = "[Input] Context"
     const val ATTACHED = "[Animation] Head attachment"
 
-    /** Its bones are built from the skeleton when Play starts: nothing in code fills them. */
     const val RAGDOLL = "[Physics] Ragdoll"
 
     const val SOLVER_TOWER = "[Physics] Solver tower_"
     const val SOLVER_TOWER_BOXES = 10
     const val RAGDOLL_AFTER_SECONDS = 2f
 
-    /**
-     * The ball carries a [StreamingFocus] so the physics ring (the heightfield collider) streams around it. Undamped
-     * it would roll off the floor and fall forever, taking the physics ring and its colliders with it.
-     */
     const val TERRAIN = "[Terrain] Hills"
     const val TERRAIN_BALL = "[Terrain] Ball"
     const val TERRAIN_SIZE = 8f
     const val TERRAIN_HEIGHT = 2.5f
-    /** Stops the ball within a few metres of the mound. */
     const val TERRAIN_BALL_DAMPING = 0.6f
     const val TERRAIN_ROCK_RULE = "rocks"
 
@@ -542,41 +498,28 @@ object FeatureShowcase {
     const val CRATE_PICKER = "[Terrain] Crate Picker (T: take crates)"
     const val PICKER_SCRIPT = "ShowcasePicker.lua"
 
-    /** On `[Physics] Ball`: logs what the ball hits and how hard (`onCollisionEnter`, `onCollisionExit`). */
     const val CONTACTS_SCRIPT = "ShowcaseContacts.lua"
 
-    /** The origin is the ground point, so the box sits on it. */
     fun terrainCrate(): GameObject = GameObject(TERRAIN_CRATE).addComponent(Transform()).also { root ->
         root.addChild(GameObject("Box")
             .addComponent(Transform(Vector3f(0f, TERRAIN_CRATE_HALF, 0f), Vector3f(TERRAIN_CRATE_HALF)))
             .addComponent(RenderComponent(`3dModel`(EngineDefaults.Models.CUBE), Material(baseColor = Vector4f(0.6f, 0.4f, 0.2f, 1f)))))
     }
-    /** Above the area pad, so the pad does not show through the low ground. */
     private const val TERRAIN_LIFT = 0.03f
 
-    /** Centred behind the floor's back edge so it never overlaps the areas. */
     const val ISLAND = "[Terrain] Island"
     const val ISLAND_RAMP = "[Terrain] Island Ramp"
     const val ISLAND_PAD_X = -18f
     const val ISLAND_PAD_Z = 10f
     const val ISLAND_PAD_HEIGHT = 3f
-    /** 2 m behind the floor's back edge (z = -34) plus half the island. */
     val ISLAND_CENTER = Vector3f(0f, 0f, -84f)
-    /** Half of [showcaseIslandTerrain]'s size. */
     const val ISLAND_HALF_SIZE = 48f
 
     fun island(): TerrainComponent = showcaseIslandTerrain(ISLAND_PAD_X, ISLAND_PAD_Z, ISLAND_PAD_HEIGHT).apply { rerollButton = REROLL_BUTTON }
 
-    /**
-     * The sea around [ISLAND]. Its Auto shore follows the largest terrain, the island: a shallow shelf (-1.6 m) runs
-     * off its beaches, so the surf stays a band along them, then drops to -33 m before the terrain's edge, while the floor
-     * stands above the water like a pier. The waves are [OCEAN_WAVE_SCALE] of the ocean swell and follow the scene wind
-     * (the Cycle wind button): flat when calm, rough in the storm, the crests still [OCEAN_CLEARANCE] m under the floor.
-     */
     const val OCEAN = "[Terrain] Sea"
     const val OCEAN_SEA_LEVEL = -1f
     const val OCEAN_WAVE_SCALE = 0.25f
-    /** Below the floor's top (y = 0). */
     const val OCEAN_CLEARANCE = 0.2f
 
     fun ocean(): OceanComponent = OceanComponent(
@@ -586,7 +529,6 @@ object FeatureShowcase {
         shoreMask = ShoreMask.AUTO,
     )
 
-    /** Tests build and query it headless. */
     fun terrain(): TerrainComponent {
         val rocks = ScatterRule(
             id = TERRAIN_ROCK_RULE, model = BiomePresets.ROCK_MODEL, material = BiomePresets.ROCK_MATERIAL,
@@ -599,7 +541,6 @@ object FeatureShowcase {
         val hills = Biome(
             name = "Showcase hills",
             debugColor = listOf(0.4f, 0.6f, 0.3f),
-            // Default layers: 0 sand, 1 grass, 2 rock, 3 snow.
             layerRules = listOf(LayerRule(1, maxSlope = 30f, blendSlope = 8f), LayerRule(2, minSlope = 30f, blendSlope = 8f)),
             scatter = listOf(rocks, crates),
         )
@@ -613,7 +554,6 @@ object FeatureShowcase {
         )
     }
 
-    /** The pieces are cut at runtime from the project's own models. */
     const val DESTRUCTION_CRATE_WEAK = "[Destruction] Crate: weak (breaks when it lands)"
     const val DESTRUCTION_CRATE_MEDIUM = "[Destruction] Crate: medium (cracks when it lands)"
     const val DESTRUCTION_CRATE_STRONG = "[Destruction] Crate: strong (holds)"
@@ -623,15 +563,12 @@ object FeatureShowcase {
     const val DESTRUCTION_BARREL = "[Destruction] Explosive barrel"
     const val DESTRUCTION_STATUE = "[Destruction] Statue (runtime fracture)"
     const val DESTRUCTION_PLINTH = "[Destruction] Plinth"
-    /** Metres; damage and push (N·s) fall off to 0 at the radius. */
     const val BARREL_EXPLOSION_RADIUS = 3f
     const val BARREL_EXPLOSION_DAMAGE = 300f
     const val BARREL_EXPLOSION_IMPULSE = 400f
-    /** Metres above the floor. */
     const val CRATE_DROP_HEIGHT = 4f
     const val DESTRUCTION_CRATE_HALF = 0.4f
     const val DESTRUCTION_CRATE_MASS = 20f
-    /** Under the project's `Assets/`. */
     const val DESTRUCTION_MODEL_DIR = "Models"
     const val DESTRUCTION_BLOCK_NAME = "ShowcaseBlock.obj"
     const val DESTRUCTION_STATUE_NAME = "ShowcaseStatue.obj"
@@ -639,24 +576,20 @@ object FeatureShowcase {
     const val DESTRUCTION_STATUE_FILE = "$DESTRUCTION_MODEL_DIR/$DESTRUCTION_STATUE_NAME"
     const val DESTRUCTION_PLINTH_HEIGHT = 0.6f
 
-    /** (integrity, impact threshold in N·s). */
     val DESTRUCTION_CRATE_STRENGTHS = listOf(
         DESTRUCTION_CRATE_WEAK to (25f to 40f),
         DESTRUCTION_CRATE_MEDIUM to (100f to 120f),
         DESTRUCTION_CRATE_STRONG to (400f to 300f),
     )
 
-    /** (radius, height) in metres from the foot up. */
     private val STATUE_PROFILE = listOf(
         0.32f to 0f, 0.32f to 0.12f, 0.24f to 0.18f, 0.2f to 0.6f, 0.26f to 0.95f, 0.3f to 1.2f, 0.27f to 1.32f,
         0.1f to 1.4f, 0.09f to 1.47f, 0.13f to 1.55f, 0.14f to 1.65f, 0.11f to 1.75f, 0.05f to 1.8f,
     )
     private const val STATUE_SECTORS = 16
 
-    /** Flat faces: 24 vertices, 12 triangles, closed once welded. */
     fun blockObj(): String = MeshBuilder().box(Vector3f(-1f), Vector3f(1f)).toObj("ShowcaseBlock")
 
-    /** Each ring's points are shared by its side quads and the cap, so the mesh is closed: runtime fracture refuses open meshes. */
     fun statueObj(): String {
         val sb = StringBuilder("# ShowcaseStatue (TLG-46, generated, do not edit)\no ShowcaseStatue\n")
         fun f(v: Float) = String.format(Locale.ROOT, "%.4f", v)
@@ -671,7 +604,6 @@ object FeatureShowcase {
         sb.append("v 0 ").append(f(STATUE_PROFILE.last().second)).append(" 0\n")
         fun v(ring: Int, k: Int) = ring * STATUE_SECTORS + (k % STATUE_SECTORS) + 1
         for (i in 0 until rings - 1) for (k in 0 until STATUE_SECTORS) {
-            // Counter-clockwise seen from outside: k grows toward +X seen from +Z.
             sb.append("f ${v(i, k)} ${v(i, k + 1)} ${v(i + 1, k + 1)}\n")
             sb.append("f ${v(i, k)} ${v(i + 1, k + 1)} ${v(i + 1, k)}\n")
         }
@@ -682,7 +614,6 @@ object FeatureShowcase {
         return sb.toString()
     }
 
-    /** The GUIDs in the `.meta` files are kept on a rewrite. */
     fun writeDestructionModels(assetsDir: File) {
         listOf(DESTRUCTION_BLOCK_FILE to blockObj(), DESTRUCTION_STATUE_FILE to statueObj()).forEach { (path, text) ->
             val file = File(assetsDir, path).also { it.parentFile.mkdirs() }
@@ -691,44 +622,32 @@ object FeatureShowcase {
         }
     }
 
-    /**
-     * The sand, ice and snow patches are small terrains whose every layer is that surface, because per-contact grip,
-     * trails and the skater's response read terrain layers. The skater's input source is None: press T near it in Play.
-     */
     const val SURFACES_SKATER = "[Surfaces] Skater"
     const val SURFACES_BOARD = "[Surfaces] Skateboard"
     const val SURFACES_CAMERA = "[Surfaces] Camera"
     const val SAND_PIT = "[Surfaces] Sand pit"
     const val ICE_PATCH = "[Surfaces] Ice patch"
-    /** No collider. The terrain's own layers have no ice texture. */
     const val ICE_SHEEN = "[Surfaces] Ice sheen"
     const val SNOW_SLOPE = "[Surfaces] Snow slope"
     const val COPING_LEDGE = "[Surfaces] Coping ledge"
-    /** Metres above its terrain, near the start line; it runs down toward -Z. */
     const val SNOW_RIDGE_HEIGHT = 1.2f
-    /** Terrain-local Z. */
     const val SNOW_RIDGE_Z = 1.5f
-    /** Terrains build whole 4 m chunks, so sizes are multiples of 4: a 10 m terrain would cover 12 m. */
     const val SURFACE_PATCH_SIZE = 8f
     const val SNOW_SLOPE_SIZE = 12f
-    /** Above the area pad, which would hide them. */
     const val SURFACE_LIFT = 0.03f
     val SURFACE_LANES = listOf(
         SurfaceTypes.CONCRETE, SurfaceTypes.PARK_CONCRETE, SurfaceTypes.PLYWOOD,
         SurfaceTypes.BRICK, SurfaceTypes.TILE, SurfaceTypes.CARPET,
     ).map { it.id }
     fun surfaceLane(surface: String) = "[Surfaces] Lane: $surface"
-    /** Area-local X of the terrains' centres and of the first lane's left edge. */
     const val SAND_PIT_X = -15.5f
     const val ICE_PATCH_X = -7f
     const val SNOW_SLOPE_X = 3.5f
     const val SURFACE_LANES_X = 10f
     const val SURFACE_LANE_WIDTH = 1.5f
-    /** Area-local Z. */
     const val SURFACE_FAR_Z = -6.5f
     const val SURFACE_START_Z = 5f
 
-    /** One biome with no scatter, so nothing grows on it. [layer] is the default layer it is shaded with (0 sand, 3 snow). */
     fun surfaceTerrain(surface: String, layer: Int, size: Float, stamps: List<TerrainStamp> = emptyList()) = TerrainComponent(
         sizeMetres = size, sampleSpacing = 0.5f, heightScaleMetres = 1f, chunkQuads = 8,
         recipe = TerrainPreset.FLAT.recipe(),
@@ -741,7 +660,6 @@ object FeatureShowcase {
     )
 
     fun snowSlope(): TerrainComponent = surfaceTerrain(SurfaceTypes.SNOW.id, 3, SNOW_SLOPE_SIZE, listOf(
-        // Terrain-local: the ridge spans z 0.75..2.25, so its back fades out just inside the +Z edge (z = 6)
         TerrainStamp(z = SNOW_RIDGE_Z, y = SNOW_RIDGE_HEIGHT, width = SNOW_SLOPE_SIZE + 2f, depth = 1.5f, mode = StampMode.RAISE_TO, falloff = 4f),
     ))
 
@@ -753,46 +671,35 @@ object FeatureShowcase {
     const val CUTSCENE_CAMERA = "[Cutscene] Camera"
     val CAMERA_CYCLE_CAMERAS = listOf("Camera", FIRST_PERSON_CAMERA, SURFACES_CAMERA, RATIOS_CAMERA)
 
-    /** Parameters start at 0, so it jogs half-and-half until one is set. */
     const val BLEND_CHARACTER = "[Animation] Blend tree"
 
     const val LOD_CHARACTER = "[Animation] LOD (back away: choppier)"
     val LOD_DEMO = AnimationLodSettings(nearDistance = 4f, farDistance = 8f, midRate = 8f, farRate = 2f, offscreenRate = 1f)
 
-    /** Its input source is None so it stands still while the free-fly camera uses WASD; press T in Play to walk it. */
     const val WALKER = "[Gameplay] Walker (engine components only)"
     const val WALKER_CAMERA = "[Gameplay] Walker camera"
     const val VAULT_BOX = "[Animation] Vault box (run into it, or jump near it)"
-    /** Metres: the vault box's near face is this far from the Walker toward -Z. */
     const val WALKER_X = -1.8f
     const val WALKER_Z = 2.5f
     const val VAULT_BOX_DISTANCE = 2.6f
-    /** 1.2 m wide, 1 m high, 0.4 m deep. */
     val VAULT_BOX_HALF: Vector3f get() = Vector3f(0.6f, 0.5f, 0.2f)
     const val LEDGE_WALL = "[Animation] Ledge wall (jump near it: hang, shimmy, climb up, drop)"
-    /** Toward -X from the Walker (the wall faces +X). */
     const val LEDGE_WALL_DISTANCE = 0.9f
     const val LEDGE_WALL_Z = 2.5f
-    /** 0.8 m deep, 2 m high, 3 m long. */
     val LEDGE_WALL_HALF: Vector3f get() = Vector3f(0.4f, 1f, 1.5f)
     const val STEP_BOX = "[Animation] Step (walk into it: step up)"
     const val CLIMB_WALL = "[Animation] Climbing wall (jump at it: climb up, down, onto the top)"
     const val LADDER = "[Animation] Ladder (walk into it: climb)"
     const val LADDER_PLATFORM = "[Animation] Ladder platform"
-    /** Along Z from the Walker's spot, local to the Animation area. */
     const val COURSE_FACE_Z = 4.6f
-    /** 1.2 m wide, 0.35 m high, 0.8 m deep. */
     val STEP_CENTER: Vector3f get() = Vector3f(WALKER_X, 0.175f, COURSE_FACE_Z + 0.4f)
     val STEP_HALF: Vector3f get() = Vector3f(0.6f, 0.175f, 0.4f)
-    /** 1.2 m wide, 3.2 m high (above every ledge band), 1 m deep. */
     val CLIMB_WALL_CENTER: Vector3f get() = Vector3f(0f, 1.6f, COURSE_FACE_Z + 0.5f)
     val CLIMB_WALL_HALF: Vector3f get() = Vector3f(0.6f, 1.6f, 0.5f)
-    /** 0.6 m wide, 0.1 m thick, up the front of a 2.6 m platform (1.4 m wide, 1 m deep). */
     val LADDER_CENTER: Vector3f get() = Vector3f(1.9f, 1.3f, COURSE_FACE_Z + 0.05f)
     val LADDER_HALF: Vector3f get() = Vector3f(0.3f, 1.3f, 0.05f)
     val LADDER_PLATFORM_CENTER: Vector3f get() = Vector3f(1.9f, 1.3f, COURSE_FACE_Z + 0.6f)
     val LADDER_PLATFORM_HALF: Vector3f get() = Vector3f(0.7f, 1.3f, 0.5f)
-    /** The other traversal states play on the Walker. */
     val PARKOUR_STATE_ROW = listOf("VAULT", "GRAB", "HANG", "SHIMMY", "CLIMB_UP")
     const val BLEND_CONTROLLER = "ShowcaseBlend.controller.json"
     const val BLEND_PARAMETER = "speed"
@@ -815,7 +722,6 @@ object FeatureShowcase {
         File(File(assetsDir, "Animations").also { it.mkdirs() }, BLEND_CONTROLLER).writeText(blendController().toJson())
     }
 
-    /** No loop region, so the song plays to its end before the emitter loops it. */
     val MUSIC_IMPORT = SoundImportSettings(streamMode = StreamMode.ALWAYS)
 
     const val CHART_DIR = "Textures"
@@ -825,10 +731,6 @@ object FeatureShowcase {
         "Compressed" to TextureImportSettings(srgb = true, compression = TextureCompression.COMPRESSED),
     )
 
-    /**
-     * Any part of it shows several brightness steps, since cube faces map to parts of the texture. Imported as linear
-     * data the dark steps come out washed out; as sRGB they keep their contrast (the default shader re-encodes sRGB).
-     */
     fun colorChart(): BufferedImage = BufferedImage(CHART_SIZE, CHART_SIZE, BufferedImage.TYPE_INT_RGB).apply {
         val tints = arrayOf(floatArrayOf(1f, 1f, 1f), floatArrayOf(1f, 0.55f, 0.35f), floatArrayOf(0.4f, 0.7f, 1f))
         for (y in 0 until CHART_SIZE) for (x in 0 until CHART_SIZE) {
@@ -845,7 +747,6 @@ object FeatureShowcase {
 
     private const val CHART_SIZE = 64
 
-    /** The GUID in the `.meta` is kept on a rewrite. */
     fun writeChart(file: File, settings: TextureImportSettings) {
         file.parentFile.mkdirs()
         ImageIO.write(colorChart(), "png", file)
@@ -853,7 +754,6 @@ object FeatureShowcase {
         AssetMeta.write(file, settings.applyTo(meta))
     }
 
-    /** Keeps the `.meta`'s GUID and engine-copy keys. */
     fun writeMusicSettings(music: File) {
         val meta = AssetMeta.read(music) ?: AssetMeta(guid = AssetId.generate(), importer = AssetMeta.importerFor(music))
         AssetMeta.write(music, MUSIC_IMPORT.applyTo(meta))
@@ -871,26 +771,20 @@ object FeatureShowcase {
     val WEARER_SKIN_TINT: Vector4f get() = Vector4f(0.8f, 0.68f, 0.6f, 1f)
     const val ITEMS_CHEST = "[Items] Chest"
 
-    /** Built from engine components only. The glasses are taken on contact; the hat waits for F. */
     const val ITEMS_PLAYER = "[Items] Player (T, then F picks up, B opens the equip screen)"
     const val ITEMS_PLAYER_CAMERA = "[Items] Player camera"
     const val ITEMS_HAT_PICKUP = "[Items] Pickup: hat (F)"
     const val ITEMS_GLASSES_PICKUP = "[Items] Pickup: glasses (walk into them)"
     const val ITEMS_PLAYER_CAPACITY = 6
-    /** Items-local metres, clear of the combat demo. */
     const val ITEMS_LANE_X = -2.6f
     const val ITEMS_PLAYER_Z = -2.5f
     const val ITEMS_HAT_Z = 0.6f
     const val ITEMS_GLASSES_Z = 2.0f
-    /** Metres; the hat is offered within the Interactable's default reach. */
     const val ITEMS_AUTO_REACH = 0.8f
-    /** Game strings key, carried by `InteractionFocusChanged`. */
     const val PICKUP_PROMPT = "prompt.pickup"
-    /** Reach is metres from the chest's centre. */
     const val OPEN_PROMPT = "prompt.open"
     const val ITEMS_CHEST_REACH = 2f
 
-    /** Needs no input: the turret, hammer and mine attack on their own in Play. */
     const val COMBAT_TURRET = "[Combat] Turret (fire bolt at the Mannequin)"
     const val COMBAT_HAMMER = "[Combat] Hammer (melee)"
     const val COMBAT_MINE = "[Combat] Mine (area)"
@@ -903,10 +797,6 @@ object FeatureShowcase {
     const val TURRET_INTERVAL = 2f
     const val TARGET_CRATE_HEALTH = 30f
 
-    /**
-     * The [AI] area: a wall the patrol guard walks round, and a pen holding the Rusher. The Walker has health,
-     * so the enemies take it for a target; Take Control of it and walk east from the Animation area to be chased.
-     */
     const val AI_NAVIGATION = "[AI] Navigation (select me: Bake)"
     const val AI_WALL = "[AI] Wall"
     const val AI_PEN_PREFIX = "[AI] Pen "
@@ -918,45 +808,43 @@ object FeatureShowcase {
     const val AI_FOLLOWER = "[AI] Follower (Nav Agent: follows the Walker)"
     const val WALKER_HEALTH = 200f
     const val AI_ENEMY_HEALTH = 60f
-    /** Area-local; the Navigation box is larger than the pad, so the paths round the wall's ends are wide. */
     val AI_NAVIGATION_SIZE: Vector3f get() = Vector3f(11f, 4f, 6.6f)
     val AI_WALL_CENTER: Vector3f get() = Vector3f(-1f, 0.9f, 0f)
     val AI_WALL_HALF: Vector3f get() = Vector3f(0.25f, 0.9f, 1.3f)
-    /** The pen's inside, area-local (min x, min z, max x, max z); its fence is [AI_PEN_HEIGHT] m, below the eyes. */
     const val AI_PEN_MIN_X = 2f
     const val AI_PEN_MAX_X = 4.2f
     const val AI_PEN_HALF_Z = 1.5f
     const val AI_PEN_HEIGHT = 1f
-    /** Thicker than two Navigation cells, so the bake cannot miss it. */
     const val AI_PEN_WALL = 0.5f
-    /** Area-local, in walking order: round the wall. */
-    val AI_ROUTE: List<Vector3f> get() = listOf(Vector3f(-3.5f, 0f, -1.9f), Vector3f(0.6f, 0f, -1.9f), Vector3f(0.6f, 0f, 1.9f), Vector3f(-3.5f, 0f, 1.9f))
-    /** Short, so the enemies wait for the Walker to come close instead of spotting it in the Animation area. */
+    val AI_ROUTE: List<Vector3f>
+        get() = listOf(
+            Vector3f(-3.5f, 0f, -1.9f),
+            Vector3f(0.6f, 0f, -1.9f),
+            Vector3f(0.6f, 0f, 1.9f),
+            Vector3f(-3.5f, 0f, 1.9f),
+        )
     const val AI_GUARD_SIGHT = 8f
     const val AI_RUSHER_SIGHT = 10f
-    /** Slow fire, low damage: the Walker lasts a hundred shots. */
     const val AI_GUARD_DAMAGE = 2f
     const val AI_GUARD_COOLDOWN = 1.5f
     val AI_GUARD_TINT: Vector4f get() = Vector4f(0.45f, 0.55f, 0.85f, 1f)
     val AI_RUSHER_TINT: Vector4f get() = Vector4f(0.85f, 0.35f, 0.3f, 1f)
     val AI_FOLLOWER_TINT: Vector4f get() = Vector4f(0.4f, 0.8f, 0.45f, 1f)
 
-    /** Shooter: keeps its distance and strafes, one slow shot at a time, flees when hurt. */
     fun guardProfile(): AiProfile = AiProfile(
         sightRange = AI_GUARD_SIGHT, reactionTime = 0.6f, preferredRange = 6f, aimError = 4f, burstShots = 1,
         burstPause = 1f, strafe = true, fleeHealth = 0.25f, patrolRoute = AI_GUARD_ROUTE, idleTime = 1f,
     )
 
-    /** Rusher: melee, never flees; it stands in its pen (no wander) until it sees the Walker. */
-    fun rusherProfile(): AiProfile = AiProfile(sightRange = AI_RUSHER_SIGHT, reactionTime = 0.3f, preferredRange = 0f, fleeHealth = 0f, wanderRadius = 0f)
+    fun rusherProfile(): AiProfile = AiProfile(
+        sightRange = AI_RUSHER_SIGHT, reactionTime = 0.3f, preferredRange = 0f, fleeHealth = 0f, wanderRadius = 0f,
+    )
 
-    /** The project's copy overrides the bundled hat, so it can be edited in Properties. */
-    val ITEMS_HAT_FILE: String get() = AssetFolder.ITEMS.dirName + "/" + EngineDefaults.Items.HAT.substringAfterLast('/')
+    val ITEMS_HAT_FILE: String
+        get() = AssetFolder.ITEMS.dirName + "/" + EngineDefaults.Items.HAT.substringAfterLast('/')
 
-    /** Characters use the built-in config unless theirs names a file; this copy is there to edit and name. */
     val SKELETON_CONFIG_FILE: String get() = AssetFolder.DATA.dirName + "/" + "humanoid.skeleton.json"
 
-    /** Kept when the project already has one. */
     fun writeSkeletonConfig(assetsDir: File) {
         val file = File(assetsDir, SKELETON_CONFIG_FILE)
         if (file.isFile) return
@@ -981,35 +869,25 @@ object FeatureShowcase {
     const val NETCODE_SERVER = "[Netcode] Server"
     const val NETCODE_PREDICTED = "[Netcode] Predicted"
     const val NETCODE_INTERPOLATED = "[Netcode] Interpolated"
-    /** A hosted session spawns it on clients from [NETCODE_PREFAB_ID]. */
     const val NETCODE_REPLICATED = "[Netcode] Replicated Object"
     const val NETCODE_PREFAB_ID = "player"
-    /** One-way: the round trip is twice this. */
     const val NETCODE_LATENCY_MS = 120
-    /** The session's origin sits at the view boxes' centre height. */
     private const val VIEW_HALF_HEIGHT = 0.7f
     const val WALKER_MASS = 80f
-    /** As tall as the james model (origin at the feet). */
     const val WALKER_HEIGHT = 1.82f
     const val WALKER_RADIUS = 0.25f
 
     const val SEED_LABEL = "SeedLabel"
     const val SEED_SCRIPT = "ShowcaseSeed.kts"
 
-    /** [PING_ACTION] is a project action: no code defines it. */
     const val INPUT_LABEL = "InputLabel"
     const val INPUT_SCRIPT = "ShowcaseInput.kts"
     const val PING_ACTION = "showcase.ping"
-    /** GLFW gamepad button Y (north face). */
     private const val GAMEPAD_Y = 3
     private const val KEY_P = 80
 
     const val VEHICLE_SCRIPT = "ShowcaseVehicle.kts"
 
-    /**
-     * Local co-op: [COOP_SCRIPT] on [COOP_STATION] moves [COOP_CUBES] from `ctx.input.player(0)` and
-     * `ctx.input.player(1)`, the first and second gamepads, through [COOP_X_ACTION] and [COOP_Y_ACTION].
-     */
     const val COOP_SCRIPT = "ShowcaseCoop.kts"
     const val COOP_STATION = "[Co-op] Station"
     val COOP_CUBES = listOf("[Co-op] Cube: player 1 (red)", "[Co-op] Cube: player 2 (blue)")
@@ -1019,18 +897,11 @@ object FeatureShowcase {
     const val COOP_Y_ACTION = "showcase.coop.y"
     const val COOP_CUBE_HALF = 0.4f
 
-    /** Area-local x of each cube's start. */
     val COOP_START_X = listOf(-1.5f, 1.5f)
 
-    /** GLFW gamepad left stick axes; up reads negative. */
     private const val GAMEPAD_LEFT_X = 0
     private const val GAMEPAD_LEFT_Y = 1
 
-    /**
-     * Screen ratios: [RATIOS_SCRIPT] on [RATIOS_STATION] shows or hides [RATIOS_HUD_CANVAS] (four corner
-     * labels, safe area on, root kept inside [RATIOS_MAX_ASPECT]) and [RATIOS_PANEL_CANVAS] (a centred panel on an
-     * EXPAND canvas) when [RATIOS_BUTTON] is clicked. [RATIOS_CAMERA] is a FIT camera framing [RATIOS_BOARD].
-     */
     const val RATIOS_SCRIPT = "ShowcaseRatios.kts"
     const val RATIOS_STATION = "[Ratios] Station"
     const val RATIOS_CAMERA = "[Ratios] Camera (FIT)"
@@ -1041,38 +912,20 @@ object FeatureShowcase {
     const val RATIOS_PANEL_CANVAS = "[Ratios] Panel canvas"
     const val RATIOS_PANEL = "RatiosPanel"
 
-    /** Top left, top right, bottom left, bottom right; each label's string is `showcase.ratios.<suffix>`. */
     val RATIOS_CORNERS = listOf("RatiosCornerTL", "RatiosCornerTR", "RatiosCornerBL", "RatiosCornerBR")
     const val RATIOS_MAX_ASPECT = 21f / 9f
     const val RATIOS_CORNER_WIDTH = 300f
     const val RATIOS_CORNER_HEIGHT = 56f
 
-    /** The panel is about the reference height wide: a BLEND canvas would push it past the edges of a phone. */
     const val RATIOS_PANEL_WIDTH = 1400f
     const val RATIOS_PANEL_HEIGHT = 260f
 
-    /** Half extents of the 16:9 board; area-local centre [RATIOS_BOARD_AT], camera at [RATIOS_CAMERA_AT] facing -Z. */
     val RATIOS_BOARD_HALF = Vector3f(1.6f, 0.9f, 0.03f)
     val RATIOS_BOARD_AT = Vector3f(0f, 1.2f, -1.2f)
     val RATIOS_CAMERA_AT = Vector3f(0f, 1.2f, 1.8f)
 
-    /**
-     * Online play: [ONLINE_SCRIPT] on [ONLINE_STATION] races [ONLINE_RACERS] down two lanes. The host
-     * shares the phase and the countdown (`ctx.net.shared`), moves each racer from its player's input
-     * (`ctx.net.input(id)`, the project's net actions: [ONLINE_RUN_ACTION]) and sets the replicated `Racer` fields
-     * ([ONLINE_RACER_TYPE], registered by `Code/OnlineRacer.lua`); every game submits its own player's time to
-     * [ONLINE_BOARD] (`ctx.leaderboards`), which is the local board offline or without the online service. Alone,
-     * lane 2 is a pacer. The legend's Online button opens [ONLINE_CANVAS] (Host, Join, Leave, Start race, the board).
-     */
     const val ONLINE_SCRIPT = "ShowcaseOnline.kts"
 
-    /**
-     * Achievements: [ACHIEVEMENTS_SCRIPT] on [ACHIEVEMENTS_STATION] reports [ACHIEVEMENTS_STAR_ACTION] to the counter
-     * [ACHIEVEMENTS_STARS] (goal [ACHIEVEMENTS_STAR_GOAL], one of [ACHIEVEMENTS_STARS_NAMES] taken per press) and
-     * [ACHIEVEMENTS_TROPHY_ACTION] to the one-shot [ACHIEVEMENTS_TROPHY]. The legend's Achievements button opens
-     * [ACHIEVEMENTS_CANVAS], the list. The definitions are the project's `Assets/Data/game.achievements`
-     * ([achievementSet]).
-     */
     const val ACHIEVEMENTS_SCRIPT = "ShowcaseAchievements.kts"
     const val ACHIEVEMENTS_STATION = "[Achievements] Station"
     val ACHIEVEMENTS_STARS_NAMES = (1..3).map { "[Achievements] Star $it" }
@@ -1101,13 +954,6 @@ object FeatureShowcase {
         ),
     )
 
-    /**
-     * Stats: [STATS_SCRIPT] on [STATS_STATION], which holds the [STATS_LINES] ([StatsComponent]), applies a timed
-     * +50% [STATS_SPEED] ([STATS_SPEED_ACTION], [STATS_SPEED_SECONDS] s), a stacking +1 [STATS_STRENGTH]
-     * ([STATS_STRENGTH_ACTION], up to [STATS_STRENGTH_STACKS]) or removes both ([STATS_CLEAR_ACTION]). The derived
-     * [STATS_DAMAGE] is twice the strength. The pads sink while their buff is active; the legend's Stats button opens
-     * [STATS_CANVAS], the live readout.
-     */
     const val STATS_SCRIPT = "ShowcaseStats.kts"
     const val STATS_STATION = "[Stats] Station"
     const val STATS_SPEED_PAD = "[Stats] Speed pad"
@@ -1128,13 +974,6 @@ object FeatureShowcase {
     val STATS_ROWS = listOf("StatsSpeedRow", "StatsStrengthRow", "StatsDamageRow")
     const val STATS_PAD_UP = 0.15f
 
-    /**
-     * Quests: the project's `Assets/Data/game.quests` ([questSet]) declares [QUESTS_ORBS] (ordered: collect
-     * [QUESTS_ORB_GOAL] orbs, then deliver them) and [QUESTS_FINALE], which requires it and starts by itself.
-     * [QUESTS_SCRIPT] on [QUESTS_STATION]: [QUESTS_START_ACTION] starts the orb hunt, [QUESTS_REPORT_ACTION] collects
-     * the next orb, [QUESTS_FINISH_ACTION] delivers the orbs, then celebrates the finale. The legend's Quests button
-     * opens [QUESTS_CANVAS] (the engine's journal widget) and [QUESTS_TRACKER_CANVAS] (the HUD tracker).
-     */
     const val QUESTS_SCRIPT = "ShowcaseQuests.kts"
     const val QUESTS_STATION = "[Quests] Station"
     val QUESTS_ORB_NAMES = (1..3).map { "[Quests] Orb $it" }
@@ -1184,14 +1023,6 @@ object FeatureShowcase {
         ),
     )
 
-    /**
-     * Currency: the project's `Assets/Data/game.currencies` ([currencySet]) declares [CURRENCY_COINS] and
-     * `game.shops` ([shopSet]) a [CURRENCY_SHOP] selling a hat. [CURRENCY_SCRIPT] on [CURRENCY_STATION], which holds the
-     * buyer's inventory: [CURRENCY_COIN_ACTION] picks up the next coin ([CURRENCY_COIN_VALUE] coins each),
-     * [CURRENCY_BUY_ACTION] buys the hat from the merchant ([CURRENCY_HAT_PRICE] coins, [CURRENCY_HAT_STOCK] in stock).
-     * The legend's Currency button opens [CURRENCY_CANVAS] (the engine's shop widget) and [CURRENCY_HUD_CANVAS]
-     * (the HUD balance).
-     */
     const val CURRENCY_SCRIPT = "ShowcaseCurrency.kts"
     const val CURRENCY_STATION = "[Currency] Station"
     val CURRENCY_COIN_NAMES = (1..3).map { "[Currency] Coin $it" }
@@ -1234,10 +1065,6 @@ object FeatureShowcase {
     const val ONLINE_RUN_ACTION = "showcase.online.run"
     const val ONLINE_BOARD = "showcase.online.race"
 
-    /**
-     * Half the lane length in metres: the start line is at the area's local x = -[ONLINE_TRACK_HALF], the finish at
-     * +[ONLINE_TRACK_HALF]. 8 m stays clear of the area list and the widget panel in the area's camera view.
-     */
     const val ONLINE_TRACK_HALF = 4f
     val ONLINE_LANE_Z = listOf(-0.8f, 0.8f)
     const val ONLINE_RACER_HALF = 0.3f
@@ -1257,11 +1084,9 @@ object FeatureShowcase {
     val ONLINE_PLAYERS = (1..2).map { "OnlinePlayer$it" }
     val ONLINE_ROWS = (1..5).map { "OnlineRow$it" }
 
-    /** Top centre, between the area list (right edge 580) and the toolbar's Screen ratios button (left edge 1370). */
     const val ONLINE_PANEL_WIDTH = 720f
     const val ONLINE_PANEL_HEIGHT = 400f
 
-    /** The panel's game strings, `showcase.online.<suffix>`. */
     val ONLINE_STRING_SUFFIXES = listOf(
         "title", "name", "address", "host", "join", "leave", "start", "close",
         "status.offline", "status.hosting", "status.joining", "status.connected", "status.failed", "status.ended",
@@ -1270,24 +1095,19 @@ object FeatureShowcase {
         "board.local", "board.online", "row", "row.empty",
     ) + NetCause.entries.map { "cause.${it.wireName}" }
 
-    /** Game UI that [HUD_SCRIPT] drives from the `swim.breath` and `interaction.focus` gameplay events. */
     const val HUD_SCRIPT = "ShowcaseHud.kts"
     const val HUD_CONTROLLER = "[UI] HudController"
     const val HUD_GROUP = "Hud"
     const val BREATH_LABEL = "BreathLabel"
     const val PROMPT_LABEL = "PromptLabel"
 
-    /** Shows the trick the Surfaces skater just landed ([HUD_SCRIPT], from `trick.completed`). */
     const val TRICK_LABEL = "TrickLabel"
 
-    /** Counts the coins collected so far (`Code/Coins.lua`, through `getComponent("UiText")`). */
     const val COIN_LABEL = "CoinLabel"
-    /** Canvas units: narrow enough to clear the widget panel at 5:4 and 4:3, wide enough for the French warning. */
     const val HUD_LABEL_WIDTH = 480f
     const val VEHICLE_CAR = "[Vehicle] Car"
     const val VEHICLE_BARRIER_FRONT = "[Vehicle] Barrier Front"
     const val VEHICLE_BARRIER_BACK = "[Vehicle] Barrier Back"
-    /** Metres. */
     const val VEHICLE_HALF_LENGTH = 0.8f
     const val VEHICLE_BARRIER_HALF_DEPTH = 0.2f
     const val VEHICLE_START_Z = -1.5f
@@ -1295,7 +1115,6 @@ object FeatureShowcase {
     const val DRIVE_ACTION = "showcase.drive"
     const val STEER_ACTION = "showcase.steer"
     const val BRAKE_ACTION = "showcase.brake"
-    /** N, not B: B opens the equip screen on a player with an inventory. */
     private const val KEY_N = 78
     private const val KEY_I = 73
     private const val KEY_J = 74
@@ -1323,7 +1142,6 @@ object FeatureShowcase {
                 category = "Showcase",
                 defaults = listOf(ActionBinding.Key(KEY_P), ActionBinding.GamepadButton(GAMEPAD_Y)),
             ),
-            // Keyboard only, so they never clash with the character's stick bindings.
             ProjectAction(
                 id = DRIVE_ACTION, name = "Drive", category = "Showcase", kind = ActionKind.AXIS,
                 defaults = listOf(ActionBinding.Key(KEY_I), ActionBinding.Key(KEY_K, -1f)),
@@ -1333,7 +1151,6 @@ object FeatureShowcase {
                 defaults = listOf(ActionBinding.Key(KEY_L), ActionBinding.Key(KEY_J, -1f)),
             ),
             ProjectAction(id = BRAKE_ACTION, name = "Brake", category = "Showcase", defaults = listOf(ActionBinding.Key(KEY_N))),
-            // Gamepad only: local players read only their own gamepad, never the keyboard.
             ProjectAction(
                 id = COOP_X_ACTION, name = "Co-op move X", category = "Showcase", kind = ActionKind.AXIS,
                 defaults = listOf(ActionBinding.GamepadAxis(GAMEPAD_LEFT_X)),
@@ -1342,7 +1159,6 @@ object FeatureShowcase {
                 id = COOP_Y_ACTION, name = "Co-op move Y", category = "Showcase", kind = ActionKind.AXIS,
                 defaults = listOf(ActionBinding.GamepadAxis(GAMEPAD_LEFT_Y, -1f)),
             ),
-            // The Online station: the host starts the race, each player holds Run (sent to the host as a net action).
             ProjectAction(
                 id = ONLINE_START_ACTION, name = "Online: start race", category = "Showcase",
                 defaults = listOf(ActionBinding.Key(KEY_O)),
@@ -1420,15 +1236,10 @@ object FeatureShowcase {
         File(data, SHOPS_FILE).writeText(shopSet().encode())
     }
 
-    /**
-     * The project's `Code/` files: game code ([CODE_MODULE_FILES]) and the Lua project scripts [COINS_SCRIPT] and
-     * [ONLINE_RACER_SCRIPT].
-     */
     val CODE_MODULE_FILES = listOf("Spinner.kt", "ZoneLegend.kt", "ShowcaseGame.kt")
     const val COINS_SCRIPT = "Coins.lua"
     val CODE_FILES = CODE_MODULE_FILES + COINS_SCRIPT + ONLINE_RACER_SCRIPT
 
-    /** The component `Code/Spinner.kt` declares; the scene saves it by this name before the code is compiled. */
     const val SPINNER_TYPE = "showcase.Spinner"
     const val COIN_TYPE = "Coin"
     const val COIN_PREFIX = "[Surfaces] Coin "
@@ -1436,7 +1247,6 @@ object FeatureShowcase {
     const val COIN_DEGREES_PER_SECOND = 180f
     const val COIN_RADIUS = 0.9
 
-    /** Area-local z of the first coin; the others follow every [COIN_SPACING] m towards -Z, on the skater's line. */
     const val COIN_START_Z = 1.5f
     const val COIN_SPACING = 2.5f
     const val COIN_HEIGHT = 0.6f
@@ -1461,10 +1271,8 @@ object FeatureShowcase {
     const val MAP_BUTTON = "MapButton"
     const val MAP_CANVAS = "[UI] Map"
 
-    /** The showcase's always-on overlay: header, legend, toolbar, widget panel, minimap, HUD labels. */
     const val OVERLAY_CANVAS = "[UI] Canvas"
     const val MAP_CLOSE = "MapClose"
-    /** The showcase has no player character: the camera is "you". */
     const val MAP_TARGET = "Camera"
 
     val MAP_CHARACTERS: List<Pair<String, Vector4f>> get() = listOf(
@@ -1475,7 +1283,6 @@ object FeatureShowcase {
 
     fun mapMarkerName(character: String) = "Marker $character"
 
-    /** The floors with a 2 m margin. */
     val MAP_WORLD = MapBounds(
         ZONE_FLOORS.minOf { it.second.minX } - 2f,
         ZONE_FLOORS.minOf { it.second.minZ } - 2f,
@@ -1489,21 +1296,18 @@ object FeatureShowcase {
     const val WIND_TOGGLE_BUTTON = "WindToggle"
     const val REROLL_BUTTON = "RerollIsland"
 
-    /** [LEGEND_PANEL] and [WIDGET_PANEL] items are their children, offset relative to the panel. */
     const val HEADER = "Header"
     const val LEGEND_PANEL = ShowcaseLegend.PANEL
     const val TOOLBAR = "Toolbar"
     const val WIDGET_PANEL = "WidgetPanel"
     const val MAP_CORNER = "MapCorner"
 
-    /** All street/transition pieces except the large bowl and half pipe. */
     val PREFAB_PIECES = listOf(
         PrefabType.LEDGE, PrefabType.HUBBA, PrefabType.MANUAL_PAD, PrefabType.GRIND_BOX, PrefabType.FUNBOX,
         PrefabType.RAIL, PrefabType.HANDRAIL, PrefabType.KINKED_RAIL, PrefabType.STAIRS_3, PrefabType.STAIRS_5,
         PrefabType.EURO_GAP, PrefabType.KICKER, PrefabType.BANK, PrefabType.QUARTER_PIPE, PrefabType.CRATE, PrefabType.BARREL, PrefabType.BENCH,
     )
 
-    /** They live in the bundled game and editor string tables. */
     val STRING_KEYS = listOf("showcase.title", "showcase.hint", "showcase.areas", "showcase.text", "showcase.button", "showcase.overview", "showcase.fog_toggle", "showcase.wind_toggle", "showcase.reroll", "showcase.seed", "showcase.input", "showcase.coop", "showcase.font", "showcase.city.attribution") +
         listOf("toggle", "panel", "hint", "tl", "tr", "bl", "br").map { "showcase.ratios.$it" } +
         ONLINE_STRING_SUFFIXES.map { "showcase.online.$it" } +
@@ -1560,7 +1364,6 @@ object FeatureShowcase {
 
     const val OVERVIEW_PITCH = 29f
 
-    /** Degrees, from the +Z side like the overview. */
     const val FOCUS_PITCH = 35f
     const val ZONE_PITCH = 45f
 
@@ -1606,17 +1409,13 @@ object FeatureShowcase {
 
     fun focusButtonName(key: String) = "Focus_$key"
 
-    /** The group every object of [area] sits under (SMP-31): an empty at the origin. */
     fun areaName(area: Area) = "[${area.label}] Area"
 
-    /** [area]'s floor pad, the first child of its [areaName] group. */
     fun padName(area: Area) = "[${area.label}] Pad"
 
-    /** Prefixes of objects that belong to an area without its label: they stand on that area's pad. */
     private val AREA_OF_PREFIX =
         mapOf("Combat" to "Items", "Gameplay" to "Animation", "Camera" to "Animation", "Input" to "Audio")
 
-    /** The [Area.label] whose group holds a top-level object named [name], or null when it stays at the root. */
     fun areaLabelOf(name: String): String? {
         val end = name.indexOf(']')
         if (!name.startsWith("[") || end < 1) return null
@@ -1625,11 +1424,6 @@ object FeatureShowcase {
         return label.takeIf { AREAS.any { it.label == label } }
     }
 
-    /**
-     * The showcase spawns path references only ([PrefabsGenerator.referencesOnly]): it loads no asset, so it can run on
-     * a worker; the scene loads its models, textures and clips when it opens. [prefabs]' `projectAssetsDir` needs its
-     * trailing separator.
-     */
     fun populate(target: Scene, prefabs: PrefabsGenerator, city: City? = null): Scene =
         Builder(prefabs.referencesOnly(), city).populate(target)
 
@@ -1650,7 +1444,7 @@ object FeatureShowcase {
                 .addComponent(Transform(Vector3f(overview.position), rotation = Vector3f(overview.rotation)))
                 .addComponent(CameraFocusComponent((listOf(overview) + ShowcaseLayout.ZONES.map(::zoneTarget) + AREAS.map(::focusTarget)).toMutableList()))
                 .addComponent(FreeFlyCameraComponent())
-                .addComponent(AudioListener())) // explicit listener: the audio follows this camera
+                .addComponent(AudioListener()))
             ZONE_FLOORS.forEach { (zone, f) ->
                 add(staticBox(zoneFloorName(zone), Vector3f(f.centerX, FLOOR_CENTER.y, f.centerZ),
                     Vector3f((f.maxX - f.minX) / 2f, FLOOR_HALF.y, (f.maxZ - f.minZ) / 2f), Vector4f(zone.color)))
@@ -1681,7 +1475,6 @@ object FeatureShowcase {
                 .addComponent(CameraCycleComponent(cameraNames = CAMERA_CYCLE_CAMERAS.joinToString(", "), actionId = CameraCycle.ACTION)))
             takeControl()
             combat()
-            // Tests build the scene without a project folder; the script reference is still there.
             if (assets.isNotBlank() && File(assets).isDirectory) {
                 writeScripts(File(assets))
                 writeControllers(File(assets))
@@ -1693,17 +1486,11 @@ object FeatureShowcase {
             add(GameObject("[UI] InputController").addComponent(ScriptComponent(assets + "Scripts/" + INPUT_SCRIPT)))
             add(GameObject(HUD_CONTROLLER).addComponent(ScriptComponent(assets + "Scripts/" + HUD_SCRIPT)))
             add(ShowcaseSettings.controller(assets))
-            // Esc pauses, B opens the items area player's inventory, F at the chest its container screen.
             TemplateScreens.addTo(scene, SCREENS, prefix = "[UI] ")
             groupByArea()
             return scene
         }
 
-        /**
-         * Moves each top-level `[Label] ...` object under its `[Label] Area` group (SMP-31), so Collapse All folds the
-         * hierarchy to one row per area. The groups sit at the origin with no rotation or scale, so a moved object's
-         * position stays its world position.
-         */
         private fun groupByArea() {
             val groups = AREAS.associate { it.label to scene.children.single { go -> go.name == areaName(it) } }
             scene.children.toList().forEach { go ->
@@ -1744,7 +1531,6 @@ object FeatureShowcase {
                 .addComponent(AttackComponent(AttackKind.AREA, interval = 3f, cooldown = 0f, damage = 20f, radius = 1.5f, height = 0.3f)))
 
             add(targetCrate(SPARRING_CRATE, at("animation", WALKER_X + 0.9f, 0.7f, WALKER_Z), 60f, Vector3f(0.3f, 0.7f, 0.3f)))
-            // The Walker's input fires them, and they never hurt it.
             scene.findFirstByName(WALKER)?.apply {
                 listOf(
                     WALKER_MELEE to AttackComponent(AttackKind.MELEE, Combat.MELEE, damage = 20f, range = 1.2f, radius = 0.35f, height = 1f),
@@ -1890,7 +1676,6 @@ object FeatureShowcase {
             .addComponent(Transform(pos, scale, rotation))
             .addComponent(RenderComponent(`3dModel`(model), material, castShadow = castShadow))
 
-        // The unit cube spans -1..1 and Bullet scales box colliders with the transform, so the collider stays unit-sized.
         private fun staticBox(name: String, pos: Vector3f, half: Vector3f, color: Vector4f) =
             mesh(name, EngineDefaults.Models.CUBE, pos, half, Material(baseColor = color), castShadow = false)
                 .addComponent(RigidBody3D(0f, BodyType.Static))
@@ -1917,7 +1702,6 @@ object FeatureShowcase {
                 .addComponent(SpotLightComponent(direction = Vector3f(0f, -1f, 0f), intensity = 6f, cutOff = 25f, outerCutOff = 32f)))
             add(node("[Shadows] Point", at("shadows", -1.5f, 1.5f, 2f))
                 .addComponent(PointLightComponent(color = Vector3f(1f, 0.8f, 0.5f), intensity = 3f)))
-            // A mesh-less parent whose child and grandchild models cast, like the skateboard's visual child.
             val group = node("[Shadows] Group", at("shadows", -4.5f, 0f, 3f))
             val child = mesh("[Shadows] GroupChild", EngineDefaults.Models.CUBE, Vector3f(0f, 0.4f, 0f), Vector3f(0.4f))
             child.addChild(mesh("[Shadows] GroupGrandchild", EngineDefaults.Models.SPHERE, Vector3f(0f, 2.5f, 0f), Vector3f(1f)))
@@ -1935,7 +1719,6 @@ object FeatureShowcase {
                 Material(emissiveFactor = Vector3f(2f, 0.5f, 0f))))
             add(mesh("[Materials] Textured", EngineDefaults.Models.CUBE, at("materials", 0f, 0.7f, -2f), Vector3f(0.7f),
                 Material(baseColorTexture = Texture(filePath = EngineDefaults.Textures.ASPHALT))))
-            // Chart faces (+Z) toward the area's focus camera
             CHART_IMPORTS.forEachIndexed { i, (label, settings) ->
                 val file = File(File(assets, CHART_DIR), "ShowcaseChart$label.png")
                 if (File(assets).isDirectory) runCatching { writeChart(file, settings) }
@@ -1950,7 +1733,7 @@ object FeatureShowcase {
             val file = File(File(assets, ASSET_MATERIAL_DIR), "$ASSET_MATERIAL_NAME.${MaterialAsset.EXTENSION}")
             if (File(assets).isDirectory) runCatching { file.parentFile.mkdirs(); asset.save(file) }
             add(mesh("[Materials] Asset", EngineDefaults.Models.SPHERE, at("materials", 5f, 0.8f, -2f), Vector3f(0.7f),
-                asset.toMaterial { Texture(filePath = it) }).also { it.getComponent<RenderComponent>()!!.materialPath = file.path })
+                asset.toMaterial { Texture(filePath = it) }).also { it.requireComponent<RenderComponent>().materialPath = file.path })
         }
 
         private fun particles() {
@@ -1984,23 +1767,19 @@ object FeatureShowcase {
                     Material(baseColor = Vector4f(0.8f, 0.5f, 0.3f, 1f)))
                     .addComponent(RigidBody3D(1f)).addComponent(BoxCollider3D(Vector3f(1f))))
             }
-            // Tall enough to show the solver iterations setting: it stands at the default 10 and collapses at 1.
             (0 until SOLVER_TOWER_BOXES).forEach { i ->
                 add(mesh("$SOLVER_TOWER$i", EngineDefaults.Models.CUBE, at("physics", -4.5f, 0.5f + i * 1.1f, -3.5f), Vector3f(0.5f),
                     Material(baseColor = Vector4f(0.3f, 0.5f, 0.85f, 1f)))
                     .addComponent(RigidBody3D(1f)).addComponent(BoxCollider3D(Vector3f(1f))))
             }
-            // Capsules only take a uniform scale; sphere.obj has radius 0.7.
             val ball = mesh("[Physics] Ball", EngineDefaults.Models.SPHERE, at("physics", 2f, 6f, 0f), Vector3f(0.5f))
                 .addComponent(RigidBody3D(2f)).addComponent(CapsuleCollider3D(0.7f, 0.01f))
             if (assets.isNotBlank()) ball.addComponent(ScriptComponent(assets + "Scripts/" + CONTACTS_SCRIPT))
             add(ball)
-            // Points are the unit cube's corners, scaled with the transform like a box.
             val corners = listOf(-1f, 1f).flatMap { x -> listOf(-1f, 1f).flatMap { y -> listOf(-1f, 1f).map { z -> Vector3f(x, y, z) } } }
             add(mesh(CUSTOM_HULL, EngineDefaults.Models.CUBE, at("physics", -4f, 3f, 1f), Vector3f(0.4f),
                 Material(baseColor = Vector4f(0.4f, 0.7f, 0.9f, 1f)))
                 .addComponent(RigidBody3D(1f)).addComponent(CustomCollider3D(corners)))
-            // The viewport never selects it, so it cannot get in the way of the crate behind it.
             add(mesh(NON_PICKABLE, EngineDefaults.Models.CUBE, at("physics", 2f, 0.9f, 3.2f), Vector3f(0.9f, 0.9f, 0.02f),
                 Material(baseColor = Vector4f(0.7f, 0.9f, 1f, 0.25f), alphaMode = AlphaMode.BLEND), castShadow = false)
                 .addComponent(NonPickable()))
@@ -2023,7 +1802,8 @@ object FeatureShowcase {
 
         private fun colliderKinds() {
             add(prefabs.spawn(PrefabType.BANK, at("physics", -4f, 0f, 3.5f)).apply { name = "[Physics] Compound hull bank" })
-            val meshCollider = meshColliderFromTriangles(PrefabCatalog.shape(PrefabType.BANK)!!.mesh.triangles())
+            val bank = checkNotNull(PrefabCatalog.shape(PrefabType.BANK)) { "The bank prefab has no shape" }
+            val meshCollider = meshColliderFromTriangles(bank.mesh.triangles())
             add(prefabs.spawn(PrefabType.BANK, at("physics", 4f, 0f, 3.5f)).apply {
                 name = "[Physics] Triangle mesh bank"
                 components.filter { it is Collider3D }.forEach { removeComponent(it) }
@@ -2037,7 +1817,6 @@ object FeatureShowcase {
 
         private fun joints() {
             val red = Material(baseColor = Vector4f(0.9f, 0.3f, 0.2f, 1f))
-            // Released 45 degrees off vertical so it swings.
             val hingePivot = at("joints", 3f, 4.5f, 0f)
             add(mesh("[Joints] HingePendulum", EngineDefaults.Models.CUBE, Vector3f(hingePivot).add(1.06f, -1.06f, 0f),
                 Vector3f(0.15f, 1.5f, 0.15f), red, rotation = Vector3f(0f, 0f, 45f))
@@ -2064,8 +1843,6 @@ object FeatureShowcase {
         }
 
         private fun vehicle() {
-            // Short wheelbase so it turns tightly at low speed. It starts 5 m behind the front barrier and 2 m in front
-            // of the back one, so the script's overlap box touches neither at rest.
             val car = mesh(VEHICLE_CAR, EngineDefaults.Models.CUBE, at("vehicle", 0f, 0.8f, VEHICLE_START_Z),
                 Vector3f(0.45f, 0.15f, VEHICLE_HALF_LENGTH), Material(baseColor = Vector4f(0.2f, 0.4f, 0.9f, 1f)))
                 .addComponent(RigidBody3D(120f)).addComponent(BoxCollider3D(Vector3f(1f)))
@@ -2078,10 +1855,6 @@ object FeatureShowcase {
             add(staticBox(VEHICLE_BARRIER_BACK, at("vehicle", 0f, 0.5f, -VEHICLE_BARRIER_Z), half, barrier))
         }
 
-        /**
-         * The drivetrain is scaled down to the 120 kg toy, so it reaches a few metres per second within a second and
-         * stops within one.
-         */
         private fun toyCar() = VehicleComponent(
             wheels = mutableListOf(
                 toyWheel(Vector3f(-0.4f, -0.1f, 0.55f), front = true),
@@ -2102,7 +1875,6 @@ object FeatureShowcase {
         )
 
         private fun audio() {
-            // Downmixed to mono so it pans. No Doppler: music must not change pitch when the camera glides to an area.
             add(mesh("[Audio] Emitter3D", EngineDefaults.Models.SPHERE, at("audio", 0f, 1f, 0f), Vector3f(0.6f),
                 Material(emissiveFactor = Vector3f(0.2f, 0.8f, 0.8f)))
                 .addComponent(AudioComponent(
@@ -2113,7 +1885,6 @@ object FeatureShowcase {
             surfaceZones()
         }
 
-        /** An asphalt strip along Z in [ShowcaseLayout.AUDIO_PUDDLE_SLOT]; from the south: glass, puddle, gravel. */
         private fun surfaceZones() {
             val slot = ShowcaseLayout.AUDIO_PUDDLE_SLOT
             val centerX = (slot.minX + slot.maxX) / 2f
@@ -2143,7 +1914,6 @@ object FeatureShowcase {
             audioWalker(centerX, slot.maxZ + 0.6f)
         }
 
-        /** Like the Items player: W walks it up the strip (-Z), its camera starts behind it. */
         private fun audioWalker(x: Float, z: Float) {
             val clips = with(EngineDefaults.Animations) { listOf(WALKING, RUNNING, JUMP, FALLING_IDLE) }
             val start = at("audio", x, 0.05f, z)
@@ -2164,13 +1934,11 @@ object FeatureShowcase {
                 .addComponent(FollowCameraComponent(targetName = AUDIO_WALKER)))
         }
 
-        /** The project defines no context of this id. */
         private fun input() {
             add(node(INPUT_CONTEXT, at("audio", 0f, 0f, 0f)).addComponent(InputContextComponent(contextId = "showcase")))
         }
 
         private fun prefabLibrary() {
-            // 3.1 m apart: the widest piece, the quarter pipe, is 3 m.
             PREFAB_PIECES.forEachIndexed { i, type ->
                 val row = i / 9
                 val col = i % 9
@@ -2181,7 +1949,6 @@ object FeatureShowcase {
             prefabInstance()
         }
 
-        /** Without a project folder (tests) the prefab file is not written. */
         private fun prefabInstance() {
             val serializer = Serializer()
             val service = PrefabService(serializer)
@@ -2190,14 +1957,13 @@ object FeatureShowcase {
             if (assets.isNotBlank() && File(assets).isDirectory) PrefabStore(serializer).save(asset, File(assets, PREFAB_FILE))
             val instance = service.instantiate(asset)
             instance.name = PREFAB_INSTANCE
-            instance.getComponent<Transform>()!!.translation.set(at("prefabs", 12.4f, PREFAB_HALF, 2f))
-            instance.getComponent<RenderComponent>()!!.material!!.baseColor.set(PREFAB_OVERRIDE_COLOR)
+            instance.requireComponent<Transform>().translation.set(at("prefabs", 12.4f, PREFAB_HALF, 2f))
+            instance.requireMaterial().baseColor.set(PREFAB_OVERRIDE_COLOR)
             service.captureOverrides(instance, asset)
             add(instance)
         }
 
         private fun netcode() {
-            // The owner's prediction runs just ahead of the server ghost: its newest inputs are still in flight.
             val half = Vector3f(0.2f, VIEW_HALF_HEIGHT, 0.4f)
             add(mesh(NETCODE_SERVER, EngineDefaults.Models.CUBE, at("netcode", 0f, VIEW_HALF_HEIGHT, 0f), Vector3f(half).mul(1.25f),
                 Material(baseColor = Vector4f(0.2f, 0.9f, 0.3f, 0.35f), alphaMode = AlphaMode.BLEND), castShadow = false))
@@ -2219,7 +1985,6 @@ object FeatureShowcase {
                 addChild(mesh(ATTACHED, EngineDefaults.Models.SPHERE, Vector3f(), Vector3f(0.05f), Material(baseColor = Vector4f(0.9f, 0.2f, 0.2f, 1f)))
                     .addComponent(BoneAttachment("HEAD", offset = Vector3f(0f, 0.2f, 0f))))
             })
-            // The walking clip drives the legs; the skater controller only the upper body.
             add(prefabs.spawnAnimatedCharacter(
                 "[Animation] Upper-body mask", at("animation", 1.5f, 0f, 0f), EngineDefaults.Animations.WALKING, Skater.DEFAULT_ANIMATIONS,
             ).apply {
@@ -2240,7 +2005,6 @@ object FeatureShowcase {
             cutscene()
         }
 
-        /** A skippable camera fly-by of the walking character: press V in Play, Enter skips. */
         private fun cutscene() {
             val o = at("animation", 0f, 0f, 0f)
             add(GameObject(CUTSCENE_CAMERA)
@@ -2262,10 +2026,6 @@ object FeatureShowcase {
                 )))
         }
 
-        /**
-         * One character stands across two treads, so its pelvis drop is capped by `maxHipDrop`; one walks in place up
-         * the flight, so its swinging foot looks ahead to the next tread and rises before it gets there.
-         */
         private fun stairs() {
             val start = at("animation", STAIRS_START_X, 0f, STAIRS_Z)
             val color = Vector4f(0.6f, 0.55f, 0.5f, 1f)
@@ -2275,7 +2035,6 @@ object FeatureShowcase {
                 add(staticBox("$STAIRS_STEP_PREFIX${i + 1}", Vector3f(start).add(i * STAIRS_TREAD + depth / 2f, h / 2f, 0f),
                     Vector3f(depth / 2f, h / 2f, STAIRS_WIDTH / 2f), color))
             }
-            // Facing +Z, its legs are spread along X: the left foot on the second tread, the right one on the first.
             add(prefabs.spawnAnimatedCharacter(STAIRS_STANDING, Vector3f(start).add(STAIRS_TREAD, 2 * STAIRS_RISER, STAIRS_WIDTH / 4f), EngineDefaults.Animations.IDLE_0).apply {
                 addComponent(FootIkComponent(debugDraw = true))
             })
@@ -2286,13 +2045,10 @@ object FeatureShowcase {
         }
 
         private fun walker() {
-            // Their names hold the state names TraversalComponent asks for.
             val clips = listOf(EngineDefaults.Animations.IDLE_0, EngineDefaults.Animations.RUNNING, EngineDefaults.Animations.JUMP, EngineDefaults.Animations.FALLING_IDLE) +
                 MixamoParkourClips.SPECS.filter { it.state != null }.map(MixamoParkourClips::reference)
             add(prefabs.spawnAnimatedCharacter(WALKER, at("animation", WALKER_X, 0.05f, WALKER_Z), EngineDefaults.Animations.WALKING, clips).apply {
-                // The move places the body (kinematic): the clips' own hips movement is pinned so it does not add to it.
                 getComponent<Animator>()?.rootMotion = RootMotionSettings(enabled = true, vertical = true)
-                // A character body, not a rigid body: steps, slopes and crouching come from the physics backend.
                 addComponent(CharacterBody3D(radius = WALKER_RADIUS, height = WALKER_HEIGHT - 2f * WALKER_RADIUS, mass = WALKER_MASS))
                 addComponent(InputStateComponent(source = InputSource.NONE))
                 addComponent(PlayerController())
@@ -2324,7 +2080,6 @@ object FeatureShowcase {
             add(staticBox(LEDGE_WALL, center, Vector3f(LEDGE_WALL_HALF), Vector4f(0.35f, 0.55f, 0.7f, 1f)))
         }
 
-        // Three chains, so its chains editor is easy to find in the inspector.
         private fun ikExample() {
             val base = at("animation", 0f, 0f, 2.5f)
             add(prefabs.spawnAnimatedCharacter(IK_CHARACTER, base, EngineDefaults.Animations.WALKING).apply {
@@ -2349,10 +2104,6 @@ object FeatureShowcase {
             hipsChainExample()
         }
 
-        /**
-         * Copied into the project so the Animation editor opens and saves it there; without a project, the engine file
-         * itself. Scene generation loads no asset: the Animator loads the clip when the scene opens.
-         */
         private fun projectClip(source: String, file: String): Animation {
             val dir = assets.takeIf { it.isNotBlank() && File(it).isDirectory }?.let { File(it, "Animations") }
             val text = EngineDefaultResolver().resolve(source)?.takeIf { it.isFile }?.readText()
@@ -2380,7 +2131,6 @@ object FeatureShowcase {
             }
         }
 
-        // Played in place on dry ground; the dive-in's run and arc are pinned.
         private fun swimClipExample() {
             MixamoSwimClips.SPECS.forEachIndexed { i, spec ->
                 val name = MixamoParkourClips.clipName(spec)
@@ -2393,7 +2143,6 @@ object FeatureShowcase {
             }
         }
 
-        // Two rows of three right of the stairs, not on them.
         private fun parkourExample() {
             ParkourClips.SPECS.forEachIndexed { i, spec ->
                 val name = PARKOUR_PREFIX + spec.source
@@ -2449,7 +2198,6 @@ object FeatureShowcase {
         }
 
         private fun fog() {
-            // About 4 m to 34 m from the Fog focus view, so each fog curve is easy to compare.
             (0 until 8).forEach { i ->
                 add(mesh("[Fog] Post_$i", EngineDefaults.Models.CUBE, at("fog", 5f, 1.5f, 2.5f - i * 5f), Vector3f(0.3f, 1.5f, 0.3f),
                     Material(baseColor = Vector4f(0.85f, 0.35f, 0.2f, 1f))))
@@ -2457,7 +2205,6 @@ object FeatureShowcase {
             add(mesh("[Fog] Tower", EngineDefaults.Models.CUBE, at("fog", 0f, 4f, 0f), Vector3f(0.5f, 4f, 0.5f)))
         }
 
-        /** Masses are density x collider volume, so `BuoyancySystem` floats each prop at its own height. */
         private fun nature() {
             val center = at("nature", POOL_CENTER_X, 0f, 0f)
             fun local(x: Float, y: Float, z: Float) = Vector3f(center).add(x, y, z)
@@ -2473,7 +2220,6 @@ object FeatureShowcase {
                 ambienceClip = WaterAudio.DEFAULT_AMBIENCE, ambienceVolume = WaterAudioConfig().ambienceVolume,
                 splashClips = WaterAudio.DEFAULT_SPLASHES,
             )))
-            // The long walls run past the ends to close the corners.
             val w = POOL_WALL / 2f
             listOf(-1f, 1f).forEach { side ->
                 val end = if (side < 0) "West" else "East"
@@ -2481,7 +2227,6 @@ object FeatureShowcase {
                 add(staticBox("[Nature] Wall$end", local(side * (hx + w), wallTop / 2f, 0f), Vector3f(w, wallTop / 2f, hz), tile))
                 add(staticBox("[Nature] Wall$edge", local(0f, wallTop / 2f, side * (hz + w)), Vector3f(hx + POOL_WALL, wallTop / 2f, w), tile))
             }
-            // Each step is a solid block from the floor up; the higher ones are shorter and sit against the wall.
             (1..3).forEach { k ->
                 val top = k * STEP_RISE
                 val run = (4 - k) * STEP_RUN
@@ -2501,7 +2246,6 @@ object FeatureShowcase {
                 Material(baseColor = Vector4f(0.95f, 0.3f, 0.25f, 1f), roughnessFactor = 0.4f))
                 .addComponent(RigidBody3D(BALL_DENSITY * (4f / 3f * PI.toFloat() * ballRadius * ballRadius * ballRadius)))
                 .addComponent(CapsuleCollider3D(SPHERE_MODEL_RADIUS, 0.01f)))
-            // The cylinder stands on Y; rolled 90 degrees about Z it floats lengthwise along X.
             val logRadius = LOG_SCALE.x
             val logLength = CYLINDER_MODEL_HEIGHT * LOG_SCALE.y
             add(mesh(LOG, EngineDefaults.Models.CYLINDER, local(2.5f, drop, 1.3f), Vector3f(LOG_SCALE),
@@ -2536,13 +2280,11 @@ object FeatureShowcase {
 
         private fun terrainArea() {
             add(node(TERRAIN, at("terrain", 0f, TERRAIN_LIFT, 0f)).addComponent(terrain()))
-            // Off centre so it rolls down the mound after landing; sphere.obj has radius 0.7 (0.3 m ball).
             add(mesh(TERRAIN_BALL, EngineDefaults.Models.SPHERE, at("terrain", 0.6f, TERRAIN_HEIGHT + 3f, 0.4f), Vector3f(0.43f),
                 Material(baseColor = Vector4f(0.9f, 0.85f, 0.2f, 1f)))
                 .addComponent(RigidBody3D(1f).apply { linearDamping = TERRAIN_BALL_DAMPING; angularDamping = TERRAIN_BALL_DAMPING })
                 .addComponent(CapsuleCollider3D(0.7f, 0.01f))
                 .addComponent(StreamingFocus()))
-            // Without a project folder (tests) the prefab file is not written; the rule then spawns nothing.
             if (assets.isNotBlank() && File(assets).isDirectory) {
                 val serializer = Serializer()
                 PrefabStore(serializer).save(PrefabService(serializer).createAsset(TERRAIN_CRATE_PREFAB_ID, terrainCrate()),
@@ -2555,7 +2297,6 @@ object FeatureShowcase {
                 .apply { name = ISLAND_RAMP })
         }
 
-        /** Two cubes, one per local player's gamepad; the station's script moves them. */
         private fun coopArea() {
             val station = add(node(COOP_STATION, at("coop", 0f, 0f, 0f)))
             if (assets.isNotBlank()) station.addComponent(ScriptComponent(assets + "Scripts/" + COOP_SCRIPT))
@@ -2563,10 +2304,8 @@ object FeatureShowcase {
             COOP_CUBES.forEachIndexed { player, name ->
                 add(mesh(name, EngineDefaults.Models.CUBE, at("coop", COOP_START_X[player], COOP_CUBE_HALF, 0f), Vector3f(COOP_CUBE_HALF),
                     Material(baseColor = Vector4f(colors[player])))
-                    // The inspector shows whose gamepad drives it; a character on it would follow that pad too.
                     .addComponent(InputStateComponent(source = InputSource.LOCAL, player = player)))
             }
-            // A signpost at the pad's back edge: post and board (the board's name says what it needs).
             val post = Vector4f(0.35f, 0.3f, 0.25f, 1f)
             add(mesh("[Co-op] Sign post", EngineDefaults.Models.CUBE, at("coop", 0f, 0.6f, -1.8f), Vector3f(0.05f, 0.6f, 0.05f),
                 Material(baseColor = post)))
@@ -2574,7 +2313,6 @@ object FeatureShowcase {
                 Material(baseColor = Vector4f(0.95f, 0.9f, 0.7f, 1f))))
         }
 
-        /** A 16:9 board with a coloured block in each corner, framed by a FIT camera; [ratiosUi] adds the canvases. */
         private fun ratiosArea() {
             val station = add(node(RATIOS_STATION, at("ratios", 0f, 0f, 0f)))
             if (assets.isNotBlank()) station.addComponent(ScriptComponent(assets + "Scripts/" + RATIOS_SCRIPT))
@@ -2595,7 +2333,6 @@ object FeatureShowcase {
                     at("ratios", b.x + sx * (half.x - mark), b.y + sy * (half.y - mark), b.z + half.z + 0.01f),
                     Vector3f(mark, mark, 0.01f), Material(baseColor = color), castShadow = false))
             }
-            // Board legs, so it stands on the pad.
             listOf("left" to -1f, "right" to 1f).forEach { (leg, side) ->
                 val legHalf = (b.y - half.y) / 2f
                 val legAt = at("ratios", b.x + side * (half.x - 0.2f), legHalf, b.z)
@@ -2606,7 +2343,6 @@ object FeatureShowcase {
             add(GameObject(RATIOS_CAMERA)
                 .addComponent(CameraComponent(fovAxis = FovAxis.FIT))
                 .addComponent(Transform(at("ratios", c.x, c.y, c.z))))
-            // A signpost at the pad's right edge, beside the camera (the board's name says what to do).
             val post = Vector4f(0.35f, 0.3f, 0.25f, 1f)
             add(mesh("[Ratios] Sign post", EngineDefaults.Models.CUBE, at("ratios", 2.5f, 0.6f, 1f),
                 Vector3f(0.05f, 0.6f, 0.05f), Material(baseColor = post)))
@@ -2615,7 +2351,6 @@ object FeatureShowcase {
                 Material(baseColor = Vector4f(0.95f, 0.9f, 0.7f, 1f))))
         }
 
-        /** Hidden until the toolbar's [RATIOS_BUTTON]: the corner HUD (safe area, max 21:9) and the EXPAND panel. */
         private fun ratiosUi() {
             val hud = GameObject(RATIOS_HUD_CANVAS)
                 .addComponent(UICanvasComponent(sortOrder = 40, visible = false).apply {
@@ -2646,7 +2381,6 @@ object FeatureShowcase {
             add(panelCanvas)
         }
 
-        /** Two lanes with a start and a finish line, a racer on each; [onlineUi] adds the panel. */
         private fun onlineArea() {
             val station = add(node(ONLINE_STATION, at("online", 0f, 0f, 0f)))
             if (assets.isNotBlank()) station.addComponent(ScriptComponent(assets + "Scripts/" + ONLINE_SCRIPT))
@@ -2656,7 +2390,6 @@ object FeatureShowcase {
             ONLINE_LANE_Z.forEachIndexed { lane, z ->
                 add(mesh("[Online] Lane ${lane + 1}", EngineDefaults.Models.CUBE, at("online", 0f, 0.02f, z),
                     Vector3f(half + 0.4f, 0.01f, 0.55f), Material(baseColor = laneColor), castShadow = false))
-                // Server authority: the host moves it, every client sees the host's Transform and Racer fields.
                 add(mesh(ONLINE_RACERS[lane], EngineDefaults.Models.CUBE,
                     at("online", -half, ONLINE_RACER_HALF + 0.03f, z), Vector3f(ONLINE_RACER_HALF),
                     Material(baseColor = racerColors[lane]))
@@ -2676,7 +2409,6 @@ object FeatureShowcase {
                 Vector3f(0.5f, 0.25f, 0.03f), Material(baseColor = Vector4f(0.95f, 0.9f, 0.7f, 1f))))
         }
 
-        /** Three stars to take and a trophy case to open; [achievementsUi] adds the list. */
         private fun achievementsArea() {
             val station = add(node(ACHIEVEMENTS_STATION, at("achievements", 0f, 0f, 0f)))
             if (assets.isNotBlank()) station.addComponent(ScriptComponent(assets + "Scripts/" + ACHIEVEMENTS_SCRIPT))
@@ -2693,7 +2425,6 @@ object FeatureShowcase {
                 Vector3f(0.7f, 0.25f, 0.03f), Material(baseColor = Vector4f(0.95f, 0.9f, 0.7f, 1f))))
         }
 
-        /** Three pads that buff, stack and clear the station's stats; [statsUi] adds the readout. */
         private fun statsArea() {
             val station = add(node(STATS_STATION, at("stats", 0f, 0f, 0f))
                 .addComponent(StatsComponent(STATS_LINES.toMutableList())))
@@ -2713,7 +2444,6 @@ object FeatureShowcase {
                 Vector3f(0.7f, 0.25f, 0.03f), Material(baseColor = Vector4f(0.95f, 0.9f, 0.7f, 1f))))
         }
 
-        /** Three orbs to collect, a delivery pad and a finale pad; [questsUi] adds the journal and the tracker. */
         private fun questsArea() {
             val station = add(node(QUESTS_STATION, at("quests", 0f, 0f, 0f)))
             if (assets.isNotBlank()) station.addComponent(ScriptComponent(assets + "Scripts/" + QUESTS_SCRIPT))
@@ -2732,10 +2462,6 @@ object FeatureShowcase {
                 Vector3f(0.7f, 0.25f, 0.03f), Material(baseColor = Vector4f(0.95f, 0.9f, 0.7f, 1f))))
         }
 
-        /**
-         * Hidden until the legend's Quests button: the engine's journal widget (refreshed by the quest UI system)
-         * and the last quest completed, plus the HUD tracker in its own canvas.
-         */
         private fun questsUi() {
             val journal = QuestJournal(QuestService())
             val canvas = GameObject(QUESTS_CANVAS)
@@ -2743,7 +2469,7 @@ object FeatureShowcase {
                     screenMatch = UiScreenMatch.EXPAND
                 })
             val list = QuestJournalWidget.create(journal).apply {
-                getComponent<UIElementComponent>()!!.placed(0f, 0f, 20f, 70f, 660f, 250f)
+                requireComponent<UIElementComponent>().placed(0f, 0f, 20f, 70f, 660f, 250f)
             }
             canvas.addChild(uiNode("QuestsPanel", 0.5f, 0f, 0f, 140f, 700f, 380f)
                 .addComponent(UIImageComponent(tint = Vector4f(0.06f, 0.09f, 0.16f, 0.9f))).apply {
@@ -2759,11 +2485,10 @@ object FeatureShowcase {
             add(canvas)
             add(QuestTrackerWidget.create(journal).apply {
                 name = QUESTS_TRACKER_CANVAS
-                getComponent<UICanvasComponent>()!!.visible = false
+                requireComponent<UICanvasComponent>().visible = false
             })
         }
 
-        /** Three coins to pick up and a merchant; the station's inventory receives what is bought. */
         private fun currencyArea() {
             val station = add(node(CURRENCY_STATION, at("currency", 0f, 0f, 0f)))
                 .addComponent(InventoryComponent(capacity = CURRENCY_HAT_STOCK + 2))
@@ -2782,17 +2507,13 @@ object FeatureShowcase {
                 Vector3f(0.7f, 0.25f, 0.03f), Material(baseColor = Vector4f(0.95f, 0.9f, 0.7f, 1f))))
         }
 
-        /**
-         * Hidden until the legend's Currency button: the engine's shop widget (refreshed by the currency UI system;
-         * a click on a row buys for the controlled character) and the HUD balance in its own canvas.
-         */
         private fun currencyUi() {
             val canvas = GameObject(CURRENCY_CANVAS)
                 .addComponent(UICanvasComponent(sortOrder = 40, visible = false).apply {
                     screenMatch = UiScreenMatch.EXPAND
                 })
             val shop = ShopWidget.create(CURRENCY_SHOP).apply {
-                getComponent<UIElementComponent>()!!.placed(0f, 0f, 20f, 70f, 660f, 80f)
+                requireComponent<UIElementComponent>().placed(0f, 0f, 20f, 70f, 660f, 80f)
             }
             canvas.addChild(uiNode("CurrencyPanel", 0.5f, 0f, 0f, 140f, 700f, 240f)
                 .addComponent(UIImageComponent(tint = Vector4f(0.06f, 0.09f, 0.16f, 0.9f))).apply {
@@ -2808,11 +2529,10 @@ object FeatureShowcase {
             add(canvas)
             add(CurrencyWidget.create(CurrencyService()).apply {
                 name = CURRENCY_HUD_CANVAS
-                getComponent<UICanvasComponent>()!!.visible = false
+                requireComponent<UICanvasComponent>().visible = false
             })
         }
 
-        /** Hidden until the legend's Stats button: the final value of each stat, updated as modifiers come and go. */
         private fun statsUi() {
             val canvas = GameObject(STATS_CANVAS)
                 .addComponent(UICanvasComponent(sortOrder = 40, visible = false).apply {
@@ -2834,7 +2554,6 @@ object FeatureShowcase {
             add(canvas)
         }
 
-        /** Hidden until the legend's Achievements button: one row per achievement and the last one unlocked. */
         private fun achievementsUi() {
             val canvas = GameObject(ACHIEVEMENTS_CANVAS)
                 .addComponent(UICanvasComponent(sortOrder = 40, visible = false).apply {
@@ -2859,9 +2578,6 @@ object FeatureShowcase {
             add(canvas)
         }
 
-        /**
-         * Hidden until the legend's Online button. An Expand canvas, so the panel stays whole on every screen ratio.
-         */
         private fun onlineUi() {
             val canvas = GameObject(ONLINE_CANVAS)
                 .addComponent(UICanvasComponent(sortOrder = 40, visible = false).apply {
@@ -2879,14 +2595,12 @@ object FeatureShowcase {
             fun field(name: String, placeholder: String, x: Float, y: Float, length: Int) =
                 uiNode(name, 0f, 0f, x, y, 330f, 54f)
                     .addComponent(UITextInputComponent(placeholderKey = placeholder, maxLength = length, fontSize = 22f))
-            // Top centre, under the header: the area's camera shows the lanes below it. It covers the how-to-play
-            // panel, which hides after 12 s.
             canvas.addChild(uiNode(ONLINE_PANEL, 0.5f, 0f, 0f, 140f, w, ONLINE_PANEL_HEIGHT)
                 .addComponent(UIImageComponent(tint = Vector4f(0.06f, 0.09f, 0.16f, 0.9f))).apply {
                     addChild(text("OnlineTitle", "showcase.online.title", 20f, 12f, 400f, 34f, Vector4f(1f)))
                     addChild(button(ONLINE_CLOSE, "showcase.online.close", w - 140f, 12f, 120f))
                     addChild(text(ONLINE_STATUS, "showcase.online.status.offline", 20f, 62f, w - 40f, 22f)
-                        .apply { getComponent<UITextComponent>()!!.args = listOf("1") })
+                        .apply { requireComponent<UITextComponent>().args = listOf("1") })
                     addChild(field(ONLINE_NAME, "showcase.online.name", 20f, 96f, ONLINE_NAME_LENGTH))
                     addChild(field(ONLINE_ADDRESS, "showcase.online.address", 370f, 96f, 46))
                     addChild(button(ONLINE_HOST, "showcase.online.host", 20f, 156f, 130f))
@@ -2929,8 +2643,8 @@ object FeatureShowcase {
 
             val first = AI_ROUTE.first()
             add(aiCharacter(AI_GUARD, local(first.x, 0.05f, first.z), AI_GUARD_TINT).apply {
-                getComponent<Transform>()?.rotation?.y = 90f // along its first leg (+X)
-                getComponent<Animator>()?.controllerPath = HUMANOID_CONTROLLER // aim, recoil, hit, death (GPL-85)
+                getComponent<Transform>()?.rotation?.y = 90f
+                getComponent<Animator>()?.controllerPath = HUMANOID_CONTROLLER
                 addComponent(NavAgentComponent(mode = NavAgentMode.CHARACTER, debugDraw = true))
                 addComponent(HealthComponent(max = AI_ENEMY_HEALTH))
                 addComponent(AiComponent(tuning = guardProfile(), debugDraw = true))
@@ -2940,7 +2654,7 @@ object FeatureShowcase {
             })
             add(aiCharacter(AI_RUSHER, local(midX, 0.05f, 0f), AI_RUSHER_TINT).apply {
                 getComponent<Transform>()?.rotation?.y = -90f
-                getComponent<Animator>()?.controllerPath = HUMANOID_CONTROLLER // melee swing, hit, death (GPL-85)
+                getComponent<Animator>()?.controllerPath = HUMANOID_CONTROLLER
                 addComponent(NavAgentComponent(mode = NavAgentMode.CHARACTER, run = true, debugDraw = true))
                 addComponent(HealthComponent(max = AI_ENEMY_HEALTH))
                 addComponent(AiComponent(tuning = rusherProfile(), debugDraw = true))
@@ -2948,15 +2662,12 @@ object FeatureShowcase {
                 addChild(node(AI_RUSHER_FISTS, Vector3f()).addComponent(AttackComponent(AttackKind.MELEE, cooldown = 1f, damage = 3f,
                     range = 1.2f, radius = 0.4f, height = 1.2f)))
             })
-            // No AI: a plain agent whose target is the Walker. It waits at the area's edge while the Walker is away.
             add(aiCharacter(AI_FOLLOWER, local(-3.5f, 0.05f, 0f), AI_FOLLOWER_TINT).apply {
                 addComponent(NavAgentComponent(mode = NavAgentMode.CHARACTER, targetName = WALKER, stoppingDistance = 1.5f, debugDraw = true))
             })
-            // A target needs health; its own attacks never hurt it.
             scene.findFirstByName(WALKER)?.addComponent(HealthComponent(max = WALKER_HEALTH))
         }
 
-        /** Built like the Walker, its Input State source AI: the Nav Agent drives it through the character controller. */
         private fun aiCharacter(name: String, pos: Vector3f, tint: Vector4f): GameObject {
             val clips = listOf(EngineDefaults.Animations.IDLE_0, EngineDefaults.Animations.RUNNING, EngineDefaults.Animations.JUMP, EngineDefaults.Animations.FALLING_IDLE)
             return prefabs.spawnAnimatedCharacter(name, pos, EngineDefaults.Animations.WALKING, clips).apply {
@@ -2980,14 +2691,11 @@ object FeatureShowcase {
             add(staticBox(SWIM_FLOOR, Vector3f(cx, bottom - SWIM_SLAB / 2f, cz), Vector3f(hx + SWIM_WALL, SWIM_SLAB / 2f, hz + SWIM_WALL),
                 Vector4f(0.75f, 0.85f, 0.88f, 1f)))
             add(staticBox("[Swim] West wall", Vector3f(SWIM_MIN_X - SWIM_WALL / 2f, wallY, cz), Vector3f(SWIM_WALL / 2f, wallHalfY, hz + SWIM_WALL), wall))
-            // The north and south walls stop at the floor's edge, so their tops are not coplanar with the floor's.
             add(staticBox("[Swim] North wall", Vector3f(cx - SWIM_WALL / 2f, wallY, SWIM_MIN_Z - SWIM_WALL / 2f), Vector3f(hx + SWIM_WALL / 2f, wallHalfY, SWIM_WALL / 2f), wall))
             add(staticBox("[Swim] South wall", Vector3f(cx - SWIM_WALL / 2f, wallY, SWIM_MAX_Z + SWIM_WALL / 2f), Vector3f(hx + SWIM_WALL / 2f, wallHalfY, SWIM_WALL / 2f), wall))
-            // Down to the floor's bottom, so the edge face goes straight down.
             val floorBottom = FLOOR_CENTER.y - FLOOR_HALF.y
             val edgeHalfY = (floorBottom - bottom + SWIM_SLAB) / 2f
             add(staticBox(SWIM_EDGE_WALL, Vector3f(SWIM_MAX_X + SWIM_WALL / 2f, bottom - SWIM_SLAB + edgeHalfY, cz), Vector3f(SWIM_WALL / 2f, edgeHalfY, hz), wall))
-            // A 0.5 m plank whose top runs from the basin's floor at the west wall to the floor's top.
             val run = SWIM_MAX_X - SWIM_MIN_X; val rise = -bottom
             val length = sqrt(run * run + rise * rise)
             val angle = SWIM_SLOPE_DEG; val rad = Math.toRadians(angle.toDouble())
@@ -3018,7 +2726,6 @@ object FeatureShowcase {
         }
 
         private fun destructionArea() {
-            // A runtime break draws its seed from the GUID: a random one cut the props differently in every project.
             fun add(go: GameObject): GameObject {
                 go.guid = UUID.nameUUIDFromBytes("showcase:${go.name}".toByteArray()).toString().replace("-", "")
                 return this.add(go)
@@ -3037,7 +2744,6 @@ object FeatureShowcase {
             add(prefabs.spawn(PrefabType.BARREL, at("destruction", 1.8f, CYLINDER_MODEL_HEIGHT * 0.3f / 2f, 3f)).apply {
                 name = DESTRUCTION_BARREL
                 getComponent<RenderComponent>()?.material?.baseColor?.set(0.8f, 0.15f, 0.1f, 1f)
-                // The strong crate, 2.4 m away, is pushed and dented, not broken.
                 addComponent(DestructibleComponent(mode = DestructionMode.REMOVE, integrity = 40f, impactThreshold = 100f, surface = "metal",
                     explosionRadius = BARREL_EXPLOSION_RADIUS, explosionDamage = BARREL_EXPLOSION_DAMAGE, explosionImpulse = BARREL_EXPLOSION_IMPULSE))
             })
@@ -3086,26 +2792,23 @@ object FeatureShowcase {
                 add(surfaced(staticBox(surfaceLane(surface), at("surfaces", x, SURFACE_LIFT / 2f, laneZ),
                     Vector3f(SURFACE_LANE_WIDTH / 2f, SURFACE_LIFT / 2f, laneHalfZ), colors.getValue(surface)), surface))
             }
-            // Tagged like the prefab ledges so the board can lock onto it
             val copingX = SURFACE_LANES_X + 2f * SURFACE_LANE_WIDTH - 0.15f
             add(surfaced(staticBox(COPING_LEDGE, at("surfaces", copingX, SURFACE_LIFT + 0.15f, laneZ), Vector3f(0.1f, 0.15f, 2.5f),
                 Vector4f(0.55f, 0.58f, 0.62f, 1f)), SurfaceTypes.COPING.id).apply { tag = PrefabsGenerator.GRINDABLE_TAG })
 
-            // The board a metre ahead, within mount range.
             val startX = SURFACE_LANES_X + SURFACE_LANES.size * SURFACE_LANE_WIDTH / 2f
             add(prefabs.spawn(PrefabType.SKATEBOARD, at("surfaces", startX, 0.06f, SURFACE_START_Z - 1f)).apply {
                 name = SURFACES_BOARD
-                getComponent<Transform>()!!.rotation.y = 180f
+                requireComponent<Transform>().rotation.y = 180f
             })
             add(prefabs.spawn(PrefabType.SKATER, at("surfaces", startX, 0.15f, SURFACE_START_Z)).apply {
                 name = SURFACES_SKATER
-                getComponent<Transform>()!!.rotation.y = 180f
-                getComponent<InputStateComponent>()!!.source = InputSource.NONE
-                getComponent<MountRiderComponent>()!!.mountTargetName = SURFACES_BOARD
-                getComponent<EquipmentComponent>()!!.equipped["TORSO"] = ItemStack(SkateItems.JACKET, 1)
+                requireComponent<Transform>().rotation.y = 180f
+                requireComponent<InputStateComponent>().source = InputSource.NONE
+                requireComponent<MountRiderComponent>().mountTargetName = SURFACES_BOARD
+                requireComponent<EquipmentComponent>().equipped["TORSO"] = ItemStack(SkateItems.JACKET, 1)
                 addComponent(AppearanceComponent(SKIN_MATERIAL, tattoos = mutableListOf(EngineDefaults.Tattoos.STAR)))
-                // It swims in the basin instead of bailing.
-                getComponent<PlayerController>()!!.waterResponse = WaterResponse.SWIM
+                requireComponent<PlayerController>().waterResponse = WaterResponse.SWIM
                 if (getComponent<SwimComponent>() == null) addComponent(SwimComponent())
             })
             add(GameObject(SURFACES_CAMERA)
@@ -3115,11 +2818,6 @@ object FeatureShowcase {
             coins(startX)
         }
 
-        /**
-         * Game code: `Code/Spinner.kt` turns them ([SPINNER_TYPE], kept as a [MissingComponent] until the project's
-         * code compiles) and `Code/Coins.lua` collects each one the skater reaches ([COIN_TYPE]): the coin disappears
-         * and [COIN_LABEL] counts it.
-         */
         private fun coins(x: Float) {
             val gold = Material(
                 baseColor = Vector4f(1f, 0.78f, 0.2f, 1f), metallicFactor = 0.9f, roughnessFactor = 0.3f,
@@ -3130,7 +2828,6 @@ object FeatureShowcase {
                         "degreesPerSecond" to JsonPrimitive(COIN_DEGREES_PER_SECOND),
                     ))))
                     .addComponent(ScriptDataComponent(COIN_TYPE, mapOf("value" to 1.0, "radius" to COIN_RADIUS)))
-                // Stood on its edge; the parent's yaw spins it.
                 val disc = Vector3f(0.3f, 0.03f, 0.3f)
                 coin.addChild(
                     mesh(
@@ -3142,7 +2839,10 @@ object FeatureShowcase {
             }
         }
 
-        private fun surfaced(go: GameObject, surface: String) = go.apply { getComponent<RenderComponent>()!!.material!!.surface = surface }
+        private fun GameObject.requireMaterial(): Material =
+            checkNotNull(requireComponent<RenderComponent>().material) { "'$name' has no material" }
+
+        private fun surfaced(go: GameObject, surface: String) = go.apply { requireMaterial().surface = surface }
 
         private fun items() {
             add(prefabs.spawnAnimatedCharacter(ITEMS_WEARER, at("items", -1f, 0f, 0f), EngineDefaults.Animations.IDLE_0)
@@ -3189,7 +2889,6 @@ object FeatureShowcase {
                 .addComponent(InteractableComponent(actionId = Interaction.PICKUP, promptKey = PICKUP_PROMPT, radius = ITEMS_AUTO_REACH)))
         }
 
-        /** The scene's overrides drive them. */
         private fun postFx() {
             val wall = Vector4f(0.8f, 0.8f, 0.8f, 1f)
             add(mesh("[PostFX] BackWall", EngineDefaults.Models.CUBE, at("postfx", -1f, 1f, -2f), Vector3f(2f, 1f, 0.1f), Material(baseColor = wall)))
@@ -3210,9 +2909,8 @@ object FeatureShowcase {
         private fun uiNode(name: String, anchorX: Float, anchorY: Float, x: Float, y: Float, w: Float, h: Float) =
             GameObject(name).addComponent(UIElementComponent().placed(anchorX, anchorY, x, y, w, h))
 
-        private fun GameObject.hidden() = apply { getComponent<UIElementComponent>()!!.visible = false }
+        private fun GameObject.hidden() = apply { requireComponent<UIElementComponent>().visible = false }
 
-        /** Groups UI items in the Hierarchy without moving them. */
         private fun uiGroup(name: String) = GameObject(name).addComponent(UIElementComponent().stretched())
 
         private fun ui() {
@@ -3236,11 +2934,8 @@ object FeatureShowcase {
                     .addComponent(UITextComponent("showcase.input", listOf("0"), Vector4f(0.8f, 0.9f, 1f, 1f), 26f, alignX = 1f)))
                 addChild(uiNode(REROLL_BUTTON, 1f, 0f, -20f, 260f, 320f, 64f)
                     .addComponent(UIButtonComponent("showcase.reroll", fontSize = 26f)))
-                // COOP_SCRIPT fills in the connected gamepads.
                 addChild(uiNode(COOP_LABEL, 1f, 0f, -20f, 336f, 620f, 36f)
                     .addComponent(UITextComponent("showcase.coop", listOf("0"), Vector4f(0.8f, 0.9f, 1f, 1f), 26f, alignX = 1f)))
-                // Left of Reroll island: below the coop label it would meet the widget panel on a 3440x1440 screen,
-                // and it stays narrow to clear the how-to-play panel. RATIOS_SCRIPT shows and hides the canvases.
                 addChild(uiNode(RATIOS_BUTTON, 1f, 0f, -350f, 260f, 200f, 64f)
                     .addComponent(UIButtonComponent("showcase.ratios.toggle", fontSize = 22f)))
             })
@@ -3272,7 +2967,6 @@ object FeatureShowcase {
                 addChild(uiNode(ShowcaseSettings.OPEN_BUTTON, 0f, 1f, MINIMAP_SIZE + 36f, -92f, 220f, 60f)
                     .addComponent(UIButtonComponent("showcase.settings.open", fontSize = 26f)))
             })
-            // Hidden until their events arrive (HUD_SCRIPT); centred under the header and above the city notice.
             canvas.addChild(uiGroup(HUD_GROUP).apply {
                 addChild(uiNode(PROMPT_LABEL, 0.5f, 1f, 0f, -120f, HUD_LABEL_WIDTH, 44f).hidden()
                     .addComponent(UITextComponent("showcase.prompt.pickup", color = Vector4f(1f, 1f, 1f, 1f), fontSize = 34f, alignX = 0.5f)))
@@ -3283,7 +2977,6 @@ object FeatureShowcase {
                 addChild(uiNode(COIN_LABEL, 0.5f, 1f, 0f, -260f, HUD_LABEL_WIDTH, 40f).hidden()
                     .addComponent(UITextComponent("showcase.coins", listOf("0", COIN_COUNT.toString()), Vector4f(1f, 0.78f, 0.2f, 1f), 30f, alignX = 0.5f)))
             })
-            // ODbL: the licence notice shows whenever the city is in the scene
             city?.let { c ->
                 canvas.addChild(uiNode(CITY_ATTRIBUTION, 0.5f, 1f, 0f, -20f, 1100f, 34f)
                     .addComponent(UITextComponent("showcase.city.attribution", listOf(c.place, c.attribution),

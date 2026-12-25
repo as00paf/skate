@@ -34,13 +34,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
 import org.joml.Vector3f
 
-/**
- * Creating, deleting, renaming, moving and editing the objects of a scene. The tools address a scene by name and an
- * object by its path (`Parent/Child`); the editor passes the live [Scene] and [GameObject]s it acts on (its selection,
- * a dropped model, the clipboard), which win over the names.
- */
 object EntityOps {
-    /** A scene by [name], or the editor's own [scene]. */
     data class SceneRef(val name: String, val scene: Scene? = null) {
         fun resolve(session: EditorSession): Scene = scene ?: session.scene(name)
 
@@ -49,7 +43,6 @@ object EntityOps {
         }
     }
 
-    /** Objects by [paths] in [scene], or the editor's own [objects]. */
     data class Targets(val scene: SceneRef, val paths: List<String> = emptyList(), val objects: List<GameObject>? = null) {
         fun resolve(session: EditorSession, scene: Scene): List<GameObject> = objects ?: paths.map { session.entity(scene, it) }
 
@@ -64,10 +57,12 @@ object EntityOps {
     private fun OpArgs.sceneRef() = SceneRef(string("scene"))
     private fun OpArgs.target() = Targets(sceneRef(), listOf(string("entity")))
 
-    // Creating
-
-    /** Adds [objects] (built by the caller) under [parent], or under the scene root when [parent] is null. */
-    data class Create(val scene: SceneRef, val objects: List<GameObject>, val parent: GameObject? = null, val parentPath: String? = null)
+    data class Create(
+        val scene: SceneRef,
+        val objects: List<GameObject>,
+        val parent: GameObject? = null,
+        val parentPath: String? = null,
+    )
 
     val create = object : Operation<Create>(
         "entity.create", "Creates an empty object (with a Transform) in a scene", OpKind.EDIT,
@@ -95,8 +90,13 @@ object EntityOps {
         }
     }
 
-    /** [body] null: no rigid body (the collider alone). */
-    data class CreatePrimitive(val scene: SceneRef, val name: String, val type: PrimitiveType, val halfExtents: Vector3f, val body: BodyType? = BodyType.Static)
+    data class CreatePrimitive(
+        val scene: SceneRef,
+        val name: String,
+        val type: PrimitiveType,
+        val halfExtents: Vector3f,
+        val body: BodyType? = BodyType.Static,
+    )
 
     val createPrimitive = object : Operation<CreatePrimitive>(
         "entity.createPrimitive", "Creates a primitive at 0,1,0 in a scene: its mesh, a collider that fits it and a rigid body (static by default)", OpKind.EDIT,
@@ -148,8 +148,12 @@ object EntityOps {
         }
     }
 
-    /** [parent] null: under the scene's canvas, created if there is none. */
-    data class CreateUi(val scene: SceneRef, val kind: UiKind, val parent: GameObject? = null, val parentPath: String? = null)
+    data class CreateUi(
+        val scene: SceneRef,
+        val kind: UiKind,
+        val parent: GameObject? = null,
+        val parentPath: String? = null,
+    )
 
     val createUi = object : Operation<CreateUi>(
         "entity.createUi", "Creates a UI element (and a canvas when the scene has none)", OpKind.EDIT,
@@ -166,20 +170,12 @@ object EntityOps {
             val scene = args.scene.resolve(session)
             val parent = args.parent ?: args.parentPath?.let { session.entity(scene, it) }
             session.execute(CreateUiCommand(args.kind, scene, parent))
-            // The command selects what it created: the result names it, the path `--entity` and `--parent` take.
             return OpResult.Ok(scene.selectedGameObject?.let { JsonPrimitive(session.pathOf(it)) } ?: JsonNull)
         }
     }
 
-    // Copying, deleting, moving
-
-    /** The move and turn (Euler degrees, added) from an original to its copy, in their parent's space. */
     data class Step(val offset: Vector3f, val rotation: Vector3f = Vector3f())
 
-    /**
-     * Copies of [targets], each moved by [step], or by its own entry in [stepOf] (the editor's Ctrl+D repeat: a moved
-     * copy duplicated again goes the same step further).
-     */
     data class Duplicate(
         val targets: Targets,
         val step: Step = DEFAULT_STEP,
@@ -224,7 +220,6 @@ object EntityOps {
         }
     }
 
-    /** Ok carries how many objects were deleted: a prefab stage's root is never deleted. */
     val delete = object : Operation<Targets>(
         "entity.delete", "Deletes an object and its children", OpKind.EDIT, listOf(sceneParam, entityParam),
     ) {
@@ -240,10 +235,8 @@ object EntityOps {
         }
     }
 
-    /** [parent] or [parentPath]; neither: the scene root. */
     data class Reparent(val targets: Targets, val parent: GameObject? = null, val parentPath: String? = null)
 
-    /** Moves the objects as one step; moves that would do nothing or make a cycle are skipped. Ok carries the count. */
     val reparent = object : Operation<Reparent>(
         "entity.reparent", "Moves an object under another one, or to the scene root", OpKind.EDIT,
         listOf(sceneParam, entityParam, OpParam("parent", OpParamType.ENTITY, required = false, doc = "New parent path; default the scene root")),
@@ -253,7 +246,6 @@ object EntityOps {
             val scene = args.targets.scene.resolve(session)
             val newParent = args.parent ?: args.parentPath?.let { session.entity(scene, it) } ?: scene
             val valid = args.targets.resolve(session, scene).filter { ReparentGameObjectCommand.isValid(it, newParent) }
-            // Built when it runs, so each move sees where the previous moves left its siblings (CompositeCommand).
             executeEach(session, "command.CompositeCommand.reparent", "Reparent", valid, scene, selectAfter = { _ -> scene.selectedGameObjects }) {
                 if (ReparentGameObjectCommand.isValid(it, newParent)) ReparentGameObjectCommand(it, newParent, scene) else null
             }
@@ -261,8 +253,6 @@ object EntityOps {
             return OpResult.Ok(JsonPrimitive(valid.size))
         }
     }
-
-    // Object state
 
     data class Rename(val target: Targets, val newName: String)
 
@@ -330,10 +320,6 @@ object EntityOps {
         LockToggleCommand(go, on)
     }
 
-    /**
-     * The editor passes [entries] (old and new transforms, already applied by a gizmo or an inspector: executing
-     * re-applies the same values). The tools give [target] and the parts to change.
-     */
     data class TransformEdit(
         val target: Targets? = null,
         val position: Vector3f? = null,
@@ -376,10 +362,6 @@ object EntityOps {
         }
     }
 
-    /**
-     * The editor passes the element and its rect [before] and [after] a drag. The tools give [target] and the values
-     * to change; the rest keep their current value.
-     */
     data class UiRect(
         val target: Targets,
         val values: Map<String, Float> = emptyMap(),
@@ -417,7 +399,6 @@ object EntityOps {
         setEnabled, setVisible, setLocked, transform, setUiRect,
     )
 
-    /** Runs [commandForEach]'s one undo step for [objects]; returns it, or null when there was nothing to do. */
     private fun executeEach(
         session: EditorSession,
         key: String,
@@ -433,15 +414,15 @@ object EntityOps {
         v["anchorMinX"] ?: anchorMinX, v["anchorMinY"] ?: anchorMinY, v["anchorMaxX"] ?: anchorMaxX, v["anchorMaxY"] ?: anchorMaxY,
     )
 
-    /** `"x,y,z"` (CLI flags) or `[x, y, z]` (JSON). */
     internal fun vector(json: JsonElement, name: String): Vector3f {
         val values = when (json) {
             is JsonArray -> json.map { (it as? JsonPrimitive)?.doubleOrNull?.toFloat() }
             is JsonPrimitive -> json.content.split(',').map { it.trim().toFloatOrNull() }
             else -> null
         }
-        if (values == null || values.size != 3 || values.any { it == null }) throw OpFailure("'$name' must be x,y,z")
-        return Vector3f(values[0]!!, values[1]!!, values[2]!!)
+        val numbers = values?.filterNotNull().orEmpty()
+        if (values?.size != 3 || numbers.size != 3) throw OpFailure("'$name' must be x,y,z")
+        return Vector3f(numbers[0], numbers[1], numbers[2])
     }
 
     private inline fun <reified E : Enum<E>> enumArg(value: String, name: String): E =

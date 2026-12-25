@@ -14,10 +14,12 @@ import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.BodyType
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.templates.FeatureShowcaseTemplate
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.ProjectCreator
+import com.pafoid.skate.testing.orFail
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
@@ -34,10 +36,8 @@ import org.junit.jupiter.api.TestInstance
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
-/** The scene and entity operations on a headless session of a generated feature-showcase project. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class SceneEntityOpsTest {
-    // Not @TempDir: copied engine assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir = createTempDirectory("skate-scene-ops").toFile()
     private val projectFile: File = run {
         val settings = NewProjectSettings(template = FeatureShowcaseTemplate.ID, copyEngineDefaults = false)
@@ -71,7 +71,7 @@ class SceneEntityOpsTest {
 
     private fun exists(path: String, scene: String = main) = runCatching { entity(path, scene) }.isSuccess
 
-    private fun GameObject.t() = getComponent<Transform>()!!
+    private fun GameObject.t() = requireComponent<Transform>()
 
     @Test
     fun EntityCreate_UnderParent_WithPosition_AndUndo() {
@@ -149,20 +149,20 @@ class SceneEntityOpsTest {
     fun EntityCreatePrimitiveLightAndUi_BuildTheirComponents() {
         ok(EntityOps.createPrimitive, """{"scene":"$main","type":"cube","name":"OpsCube","halfExtents":"1,1,1"}""")
         assertNotNull(entity("OpsCube").getComponent<RenderComponent>())
-        assertEquals(Vector3f(1f), entity("OpsCube").getComponent<BoxCollider3D>()!!.halfExtents, "fits the cube mesh")
-        assertEquals(BodyType.Static, entity("OpsCube").getComponent<RigidBody3D>()!!.bodyType, "static by default")
+        val cube = entity("OpsCube")
+        assertEquals(Vector3f(1f), cube.requireComponent<BoxCollider3D>().halfExtents, "fits the cube mesh")
+        assertEquals(BodyType.Static, cube.requireComponent<RigidBody3D>().bodyType, "static by default")
 
         ok(EntityOps.createLight, """{"scene":"$main","type":"point","name":"OpsLight"}""")
         assertNotNull(entity("OpsLight").getComponent<PointLightComponent>())
 
-        // The result names the created object by the path --entity takes (CLI-43: it printed null).
         val path = (ok(EntityOps.createUi, """{"scene":"$main","kind":"button"}""").data as JsonPrimitive).content
-        val button = session.scene(main).selectedGameObject!!
+        val button = session.scene(main).selectedGameObject.orFail()
         assertSame(button, entity(path))
         assertTrue(path.contains('/'), path)
 
         ok(EntityOps.setUiRect, """{"scene":"$main","entity":"$path","width":321,"x":7}""")
-        val element = button.getComponent<UIElementComponent>()!!
+        val element = button.requireComponent<UIElementComponent>()
         assertEquals(321f, element.width)
         assertEquals(7f, element.x)
         assertTrue(session.undo())
@@ -172,8 +172,8 @@ class SceneEntityOpsTest {
     @Test
     fun EntityCreatePrimitive_FitsAColliderToEachMesh_AndTakesTheBodyType() {
         ok(EntityOps.createPrimitive, """{"scene":"$main","type":"sphere","name":"OpsBall","body":"dynamic"}""")
-        assertEquals(0.7f, entity("OpsBall").getComponent<CapsuleCollider3D>()!!.radius)
-        assertEquals(BodyType.Dynamic, entity("OpsBall").getComponent<RigidBody3D>()!!.bodyType)
+        assertEquals(0.7f, entity("OpsBall").requireComponent<CapsuleCollider3D>().radius)
+        assertEquals(BodyType.Dynamic, entity("OpsBall").requireComponent<RigidBody3D>().bodyType)
         ok(EntityOps.createPrimitive, """{"scene":"$main","type":"cylinder","name":"OpsPost","body":"none"}""")
         assertNotNull(entity("OpsPost").getComponent<CylinderCollider3D>())
         assertNull(entity("OpsPost").getComponent<RigidBody3D>(), "body none: the collider alone")
@@ -215,13 +215,12 @@ class SceneEntityOpsTest {
     fun Save_ThenReopen_KeepsTheCreatedEntity() {
         ok(EntityOps.create, """{"scene":"$main","name":"Persisted","position":"0,9,0"}""")
         session.save()
-        // Scene files are written on the scene writer's thread; wait for them before reading them back.
         session.engine.sceneManager.flushSaves()
 
         val reopened = headlessEditorSession(projectFile.parentFile)
         try {
             val go = reopened.entity(reopened.scene(main), "Persisted")
-            assertEquals(9f, go.getComponent<Transform>()!!.translation.y)
+            assertEquals(9f, go.requireComponent<Transform>().translation.y)
         } finally {
             reopened.close()
         }

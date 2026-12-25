@@ -10,7 +10,10 @@ import java.io.File
 
 class ModelThumbnails(private val engine: Engine) {
     private val renderer: ThumbnailRenderer by lazy { engine.renderer.renderResources.renderers.thumbnail }
-    private val tickets = HashMap<File, AssetTicket<`3dModel`>>()
+    private val models = ThumbnailModels<AssetTicket<`3dModel`>>(
+        request = { engine.assetsManager.requestModel(it.path) },
+        release = { engine.assetsManager.release(it) },
+    )
     private val rendered = HashMap<File, TextureThumbnail>()
     private val failed = HashSet<File>()
     private var budget = RENDERS_PER_FRAME
@@ -44,13 +47,14 @@ class ModelThumbnails(private val engine: Engine) {
     }
 
     private fun renderOnce(model: File, key: File, disk: ModelThumbnailDiskCache?): TextureThumbnail? {
-        val ticket = tickets.getOrPut(model) { engine.assetsManager.requestModel(model.path) }
-        val data = if (ticket.state === AssetState.Loading) null else ticket.get()
-        if (data == null && ticket.state !== AssetState.Loading) failed += key
-        return data?.let {
-            budget--
-            render(it, model, key, disk)
-        }
+        val ticket = models.get(model, key)
+        if (ticket.state === AssetState.Loading) return null
+        val data = if (ticket.isReady) ticket.get() else null
+        val maybeOutdated = ticket.references > 1
+        val thumbnail = if (data == null) null else render(data, key, disk.takeUnless { maybeOutdated })
+        if (thumbnail == null) failed += key
+        models.release(model)
+        return thumbnail
     }
 
     fun hasFailed(model: File): Boolean {
@@ -58,14 +62,15 @@ class ModelThumbnails(private val engine: Engine) {
         return key in failed
     }
 
-    private fun render(data: `3dModel`, model: File, key: File, disk: ModelThumbnailDiskCache?): TextureThumbnail? {
+    private fun render(data: `3dModel`, key: File, disk: ModelThumbnailDiskCache?): TextureThumbnail? {
+        budget--
         val size = ThumbnailRenderer.SIZE
         val pixels = runCatching { ModelThumbnailDiskCache.flipRows(renderer.renderPixels(data), size, size) }
-            .getOrElse { failed += key; return null }
+            .getOrElse { return null }
         if (disk != null) {
             val copy = MemoryUtil.memAlloc(pixels.capacity()).put(pixels.duplicate()).flip()
             engine.jobSystem.runIO {
-                disk.store(model, copy, size, size)
+                disk.store(key, copy, size, size)
                 MemoryUtil.memFree(copy)
             }
         }
@@ -85,7 +90,7 @@ class ModelThumbnails(private val engine: Engine) {
         loaded.clear()
         rendered.values.forEach { it.texture.close() }
         rendered.clear()
-        tickets.clear()
+        models.clear()
         failed.clear()
         cacheRoot = null
         cache = null

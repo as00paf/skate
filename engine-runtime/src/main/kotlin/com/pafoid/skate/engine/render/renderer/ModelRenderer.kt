@@ -51,7 +51,9 @@ class ModelRenderer(
 
     private val maskPipeline = PipelineCache(PipelineStates.SELECTION_MASK, device)
 
-    private fun sinkFor(shader: Shader) = sinks.getOrPut(shader) { ShaderUniformSink(shader) }
+    /** A hot reload swaps in a program without material uniforms: a new sink makes [materialBinder] upload again. */
+    private fun sinkFor(shader: Shader): ShaderUniformSink =
+        sinks[shader]?.takeIf { it.program === shader.rhi } ?: ShaderUniformSink(shader).also { sinks[shader] = it }
 
     private val surfaceTints = SurfaceTintUploads()
     private val tint = Vector4f()

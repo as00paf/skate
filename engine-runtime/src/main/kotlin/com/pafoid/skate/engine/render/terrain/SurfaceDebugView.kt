@@ -17,6 +17,17 @@ object SurfaceDebugView {
 
     /** As in the biome view. */
     const val MIX = 0.75f
+
+    /** Draws [body] with the view off (thumbnails: an image that outlives the view). Main thread. */
+    inline fun <T> hidden(body: () -> T): T {
+        val shown = enabled
+        enabled = false
+        try {
+            return body()
+        } finally {
+            enabled = shown
+        }
+    }
 }
 
 /** One reset to zero per tinted shader once the view is off, so a normal frame uploads nothing extra. Main thread. */

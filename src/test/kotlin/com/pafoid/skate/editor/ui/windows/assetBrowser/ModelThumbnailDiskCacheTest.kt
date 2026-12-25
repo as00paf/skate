@@ -26,7 +26,7 @@ class ModelThumbnailDiskCacheTest {
         val pixels = MemoryUtil.memAlloc(2 * 2 * 4)
         repeat(16) { pixels.put(it, 200.toByte()) }
         assertNull(cache.cached(car))
-        assertTrue(cache.store(car, pixels, 2, 2))
+        assertTrue(cache.store(cache.fileFor(car), pixels, 2, 2))
         MemoryUtil.memFree(pixels)
         assertEquals(cache.fileFor(car), cache.cached(car))
         assertEquals(0, File(dir, "cache").listFiles { f -> f.name.endsWith(".tmp") }.orFail().size)

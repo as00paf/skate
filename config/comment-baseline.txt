@@ -1,19 +1,5 @@
 # Rule 13 ratchet: per file, comment lines that are not KDoc in engine-runtime/engine-desktop. Counts may only shrink.
-build.gradle.kts 4
-engine-desktop/src/main/kotlin/com/pafoid/skate/engine/launcher/GameMain.kt 12
-engine-runtime/src/main/kotlin/com/pafoid/skate/engine/gameplay/LocomotionStep.kt 1
-engine-runtime/src/test/kotlin/com/pafoid/skate/engine/gameplay/LocomotionStepTest.kt 1
-engine-runtime/src/test/kotlin/com/pafoid/skate/engine/render/graph/RenderGraphInfoTest.kt 3
-src/main/kotlin/com/pafoid/skate/editor/commands/objects/GameObjectStateCommands.kt 2
 src/main/kotlin/com/pafoid/skate/editor/gizmos/EditorCamera.kt 1
-src/main/kotlin/com/pafoid/skate/editor/imgui/components/VehicleInspector.kt 29
 src/main/kotlin/com/pafoid/skate/editor/loading/LoadingRunner.kt 1
 src/main/kotlin/com/pafoid/skate/editor/navigation/MainThreadQueries.kt 1
 src/main/kotlin/com/pafoid/skate/editor/navigation/NavBakes.kt 1
-src/main/kotlin/com/pafoid/skate/editor/operations/EntityOps.kt 33
-src/main/kotlin/com/pafoid/skate/templates/SkateGameTemplate.kt 11
-src/main/kotlin/com/pafoid/skate/templates/TemplatePauseMenu.kt 8
-src/main/kotlin/com/pafoid/skate/templates/showcase/FeatureShowcase.kt 337
-src/test/kotlin/com/pafoid/skate/editor/operations/SceneEntityOpsTest.kt 4
-src/test/kotlin/com/pafoid/skate/editor/operations/VehiclePresetOpsTest.kt 5
-src/test/kotlin/com/pafoid/skate/editor/systems/ProjectLifecycleEndToEndTest.kt 12

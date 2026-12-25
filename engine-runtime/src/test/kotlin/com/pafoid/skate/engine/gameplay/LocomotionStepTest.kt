@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.LocomotionComponent
 import com.pafoid.skate.engine.ecs.components.locomotionOf
 import com.pafoid.skate.engine.gameplay.ground.GroundConfig
+import com.pafoid.skate.testing.orFail
 import org.joml.Vector2f
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -46,8 +47,8 @@ class LocomotionStepTest {
         var m = step.update(c, stick(0f, 0.4f), dt)
         repeat(30) { m = step.update(c, stick(0f, 0.4f), dt) }
         assertEquals("WALK", m.state)
-        val v = m.horizontalVelocity!!
-        assertTrue(v.z < 0f) // camera forward is -Z
+        val v = m.horizontalVelocity.orFail()
+        assertTrue(v.z < 0f)
         val expected = c.walkSpeed * 0.4f / c.runInputThreshold
         assertEquals(expected, v.length(), 1e-3f)
         assertEquals("walking", m.animation)
@@ -194,7 +195,7 @@ class LocomotionStepTest {
         repeat(60) { step.update(c, stick(0f, -1f, sprint = true), dt) }
         assertEquals(c.runSpeed, c.speed, 1e-3f)
         val first = step.update(c, stick(0f, 0f), dt)
-        assertTrue(first.horizontalVelocity!!.length() > c.runSpeed * 0.8f, "still carrying the run")
+        assertTrue(first.horizontalVelocity.orFail().length() > c.runSpeed * 0.8f, "still carrying the run")
         var frames = 0
         while (c.speed > 0f && frames < 200) {
             step.update(c, stick(0f, 0f), dt)
@@ -216,9 +217,10 @@ class LocomotionStepTest {
         step.update(c, stick(0f, 0f, grounded = false), 0.5f)
         val running = Vector2f(0f, -c.runSpeed)
         val forward = step.update(c, CharacterInput(move = Vector2f(0f, 1f), digitalMove = true, grounded = false, horizontalVelocity = running), dt)
-        assertEquals(c.runSpeed, forward.horizontalVelocity!!.length(), 1e-3f, "keys without sprint keep the run-up's speed in the air")
+        val forwardSpeed = forward.horizontalVelocity.orFail().length()
+        assertEquals(c.runSpeed, forwardSpeed, 1e-3f, "keys without sprint keep the run-up's speed in the air")
         val back = step.update(c, CharacterInput(move = Vector2f(0f, -1f), grounded = false, horizontalVelocity = running), dt)
-        val v = back.horizontalVelocity!!
+        val v = back.horizontalVelocity.orFail()
         assertTrue(v.z < -c.runSpeed + c.acceleration * c.airControl * dt + 1e-3f, "one frame of stick back only slows it a little: $v")
         assertTrue(v.z < 0f, "still flying forward")
     }
@@ -233,9 +235,9 @@ class LocomotionStepTest {
 
     @Test
     fun Locomotion_LandingRequiresMinAirTime() {
-        step.update(c, stick(0f, 0f, grounded = false), 0.2f) // leaves ground past coyote time
+        step.update(c, stick(0f, 0f, grounded = false), 0.2f)
         assertEquals(LocomotionState.AIR, c.state)
-        assertEquals("AIR", step.update(c, stick(0f, 0f, grounded = true), 0.01f).state) // too soon
+        assertEquals("AIR", step.update(c, stick(0f, 0f, grounded = true), 0.01f).state)
         assertEquals("IDLE", step.update(c, stick(0f, 0f, grounded = true), 0.2f).state)
     }
 
@@ -312,7 +314,6 @@ class LocomotionMathTest {
 
     @Test
     fun Input_KeysWalk_OnlySprintRuns() {
-        // A key is all or nothing, so its full length must not pick run.
         assertFalse(LocomotionMath.wantsRun(1f, false, c, digital = true))
         assertTrue(LocomotionMath.wantsRun(1f, true, c, digital = true))
         assertEquals(c.walkSpeed, LocomotionMath.targetSpeed(LocomotionState.AIR, 1f, false, c, digital = true))
@@ -390,12 +391,12 @@ class LocomotionComponentTest {
     @Test
     fun Presets_ReadAPlainConfigOrTheOnFootSectionOfAGameConfig() {
         val plain = LocomotionPresets.write(null, LocomotionConfig(walkSpeed = 1.25f))
-        assertEquals(1.25f, LocomotionPresets.read(plain)!!.walkSpeed)
+        assertEquals(1.25f, LocomotionPresets.read(plain).orFail().walkSpeed)
 
         val game = """{"startMounted": false, "onFoot": {"walkSpeed": 2.0}, "push": {"force": 3.0}}"""
-        assertEquals(2f, LocomotionPresets.read(game)!!.walkSpeed)
+        assertEquals(2f, LocomotionPresets.read(game).orFail().walkSpeed)
         val saved = LocomotionPresets.write(game, LocomotionConfig(walkSpeed = 3f))
-        assertEquals(3f, LocomotionPresets.read(saved)!!.walkSpeed)
+        assertEquals(3f, LocomotionPresets.read(saved).orFail().walkSpeed)
         assertTrue("\"push\"" in saved && "\"startMounted\"" in saved, "the rest of the game config is kept: $saved")
 
         assertNull(LocomotionPresets.read("{not json"))
