@@ -170,8 +170,12 @@ class EditorSession(
                 savedProjectDigest = savedProject?.let(::digest)
             }
         }
-        if (savesOnlyChanges) engine.sceneManager.flushSaves()
+        finishHeadlessWrites()
         savedUndoCount = undoRedo.getUndoCount()
+    }
+
+    internal fun finishHeadlessWrites() {
+        if (savesOnlyChanges) engine.sceneManager.flushSaves()
     }
 
     private var headlessPhysics: SystemManager? = null
