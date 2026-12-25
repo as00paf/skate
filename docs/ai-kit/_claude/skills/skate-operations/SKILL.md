@@ -16,7 +16,7 @@ index in `references/operation-index.md` names it).
 |---|---|---|
 | `query` | Reads only (`scene.entities`, `entity.get`, `project.info`). | Always. |
 | `edit` | Changes the project as one undoable step (`entity.transform`, `component.set`). | With `--dry-run`. |
-| `file` | Writes or deletes files and cannot be undone (`scene.save`, `project.export`, `file.delete`). | Think first. |
+| `file` | Writes or deletes files and cannot be undone (`scene.save`, `project.export`, `file.delete`). | Think first; `file.delete --onlyUnused true` refuses when a scene or another file uses the file. |
 | `async` | Starts work that completes later and waits for it (`navigation.bake`). | As its result says. |
 
 ## Finding an operation

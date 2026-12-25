@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.commands.project
 
+import com.pafoid.skate.editor.commands.ChangesProjectFiles
 import com.pafoid.skate.editor.commands.ExecutionTrackedCommand
 import com.pafoid.skate.engine.core.LoggerService
 import java.io.File
@@ -10,13 +11,15 @@ class CreateFileCommand(
     private val logger: LoggerService,
     private val content: String? = null,
     private val write: (File, String) -> Unit = { f, text -> f.writeText(text) },
-) : ExecutionTrackedCommand {
+) : ExecutionTrackedCommand, ChangesProjectFiles {
 
     private val file = File(filePath)
     private var wasCreated = false
     private var keptByUndo = false
     private var executeSucceeded = false
     private var failureReason: String? = null
+
+    override val changedFile: File get() = file
 
     override fun execute() {
         if (keptByUndo && file.exists()) return

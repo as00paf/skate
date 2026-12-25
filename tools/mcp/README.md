@@ -182,7 +182,7 @@ completes later.
 | Tool | Kind | Description | Arguments |
 |------|------|-------------|-----------|
 | `file_create` | file | Creates a file (with optional text) or a folder in the project | `path`* (string): Path relative to the project folder<br>`directory` (boolean): Create a folder (default false)<br>`content` (string): Text of the new file |
-| `file_delete` | file | Deletes a file or folder from the project (undo restores it) | `path`* (string): Path relative to the project folder |
+| `file_delete` | file | Deletes a file or folder from the project (undo restores it); 'usedBy' in the result lists the scenes and other files that still use it | `path`* (string): Path relative to the project folder<br>`onlyUnused` (boolean): Fail and name the users when a scene or another file uses it (default false) |
 | `file_move` | file | Moves a file or folder into another project folder; its asset GUID is kept | `path`* (string): Path relative to the project folder<br>`targetDir`* (string): Destination folder, relative to the project folder |
 | `file_rename` | file | Renames a file or folder in place; its asset GUID is kept | `path`* (string): Path relative to the project folder<br>`newName`* (string): New file name, without a folder |
 

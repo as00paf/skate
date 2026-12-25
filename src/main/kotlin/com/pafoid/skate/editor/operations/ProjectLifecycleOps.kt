@@ -13,6 +13,7 @@ import com.pafoid.skate.editor.project.AndroidBuild
 import com.pafoid.skate.editor.project.AndroidExport
 import com.pafoid.skate.editor.project.AndroidFormat
 import com.pafoid.skate.editor.project.AndroidPackaging
+import com.pafoid.skate.editor.project.AssetUsers
 import com.pafoid.skate.editor.project.ExportDetailText
 import com.pafoid.skate.editor.project.ExportWizard
 import com.pafoid.skate.editor.project.KeystorePasswords
@@ -33,6 +34,7 @@ import com.pafoid.skate.engine.utils.GameLauncher
 import com.pafoid.skate.engine.utils.ProjectExporter
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.TemplateRegistry
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -184,14 +186,37 @@ object ProjectFileOps {
         }
     }
 
-    val delete = object : Operation<Target>(
-        "file.delete", "Deletes a file or folder from the project (undo restores it)", OpKind.FILE, listOf(PATH),
+    data class Delete(val target: Target, val onlyUnused: Boolean = false, val findUsers: Boolean = true)
+
+    val delete = object : Operation<Delete>(
+        "file.delete",
+        "Deletes a file or folder from the project (undo restores it); 'usedBy' in the result lists the scenes and " +
+            "other files that still use it",
+        OpKind.FILE,
+        listOf(
+            PATH,
+            OpParam(
+                "onlyUnused", OpParamType.BOOL, required = false,
+                doc = "Fail and name the users when a scene or another file uses it (default false)",
+            ),
+        ),
     ) {
-        override fun parse(args: OpArgs) = Target(args.string("path"), checked = true)
-        override fun run(session: EditorSession, args: Target): OpResult {
-            val path = session.resolve(args)
+        override fun parse(args: OpArgs) =
+            Delete(Target(args.string("path"), checked = true), args.bool("onlyUnused", false))
+
+        override fun run(session: EditorSession, args: Delete): OpResult {
+            val path = session.resolve(args.target)
+            val users = if (args.findUsers) AssetUsers.search(session, File(path))?.invoke().orEmpty() else emptyList()
+            if (args.onlyUnused && users.isNotEmpty()) {
+                throw OpFailure("'${args.target.path}' is used by ${users.joinToString()}: nothing was deleted")
+            }
             session.execute(DeleteFileCommand(path, session.engine.logger, session.projects.assetRegistry()))
-            return session.fileResult(path)
+            return OpResult.Ok(
+                buildJsonObject {
+                    put("path", path)
+                    if (users.isNotEmpty()) put("usedBy", JsonArray(users.map(::JsonPrimitive)))
+                },
+            )
         }
     }
 

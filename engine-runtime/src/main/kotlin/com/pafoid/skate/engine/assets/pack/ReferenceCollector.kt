@@ -39,24 +39,39 @@ class ReferenceCollector(
         while (queue.isNotEmpty()) {
             val file = queue.removeFirst()
             onFile(found.size - queue.size - 1, found.size, file)
-            companions(file).mapNotNull { resolveRelative(file, it) }
-                .filter { it.isFile && it.canonicalFile.path.startsWith(root.path) }
-                .forEach { add(it.canonicalFile) }
-            when (file.extension.lowercase()) {
-                in scanExtensions -> scan(file.readText(), add)
-                in codeExtensions -> follow(quoted(file.readText()), add)
-            }
+            direct(file, file::readText, { true }, add)
         }
         return found
     }
 
-    private fun scan(text: String, add: (File) -> Unit) {
-        EngineDefaults.IMPLIED_BY_COMPONENT.filterKeys { "\"$it\"" in text }.values.flatten().forEach(::addEngine)
-        follow(stringLiteral.findAll(text).map { it.groupValues[1] }, add)
+    /**
+     * The files [file] itself names. [text] stands in for its saved content, and only strings that [isCandidate]
+     * accepts are looked up on disk.
+     */
+    fun referencesOf(
+        file: File,
+        text: String? = null,
+        isCandidate: (String) -> Boolean = { true },
+    ): Set<File> = LinkedHashSet<File>().also { found ->
+        direct(file, { text ?: file.readText() }, isCandidate) { found.add(it) }
     }
 
-    private fun follow(tokens: Sequence<String>, add: (File) -> Unit) {
-        for (token in tokens.map(::unescape)) {
+    private fun direct(file: File, text: () -> String, isCandidate: (String) -> Boolean, add: (File) -> Unit) {
+        companions(file).mapNotNull { resolveRelative(file, it) }
+            .filter { it.isFile && it.canonicalFile.path.startsWith(root.path) }
+            .forEach { add(it.canonicalFile) }
+        when (file.extension.lowercase()) {
+            in scanExtensions -> text().let { json ->
+                val implied = EngineDefaults.IMPLIED_BY_COMPONENT.filterKeys { "\"$it\"" in json }
+                implied.values.flatten().forEach(::addEngine)
+                follow(stringLiteral.findAll(json).map { it.groupValues[1] }, isCandidate, add)
+            }
+            in codeExtensions -> follow(quoted(text()), isCandidate, add)
+        }
+    }
+
+    private fun follow(tokens: Sequence<String>, isCandidate: (String) -> Boolean, add: (File) -> Unit) {
+        for (token in tokens.map(::unescape).filter(isCandidate)) {
             if (EngineDefaults.isReference(token)) {
                 addEngine(token)
             } else {
@@ -129,8 +144,6 @@ class ReferenceCollector(
         return dir.walkTopDown().filter { it.isFile && !it.name.endsWith(".tmp") }.map { it.canonicalFile }.toList()
     }
 
-    private fun unescape(s: String) = s.replace("\\\\", "\\").replace("\\/", "/")
-
     companion object {
         /** The formats whose strings are followed unless the caller names others. */
         val SCANNED = setOf(
@@ -155,6 +168,8 @@ class ReferenceCollector(
         }
     }
 }
+
+private fun unescape(s: String) = s.replace("\\\\", "\\").replace("\\/", "/")
 
 private val QUOTES = listOf(Regex("\""), Regex("'"), Regex("`"), Regex("""\[\[|]]"""))
 private val NAMES_A_FILE = Regex("""\.\w+$""")

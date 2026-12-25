@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.imgui
 import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.data.EditorFocus
 import com.pafoid.skate.editor.imgui.components.InspectorDrafts
+import com.pafoid.skate.editor.project.DeleteFileConfirmation
 import com.pafoid.skate.editor.ui.windows.input.KeyBindingsWindow
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
@@ -15,6 +16,7 @@ class WindowManager(
     private val windowRegistry: WindowRegistry,
     private val eventSystem: EventSystem,
     deleteConfirmation: DeleteObjectsConfirmation = DeleteObjectsConfirmation(),
+    deleteFiles: DeleteFileConfirmation? = null,
 ) {
     private var focusKept = false
 
@@ -66,6 +68,8 @@ class WindowManager(
 
     private val deleteDialog = DeleteObjectsDialog(stringManager, deleteConfirmation)
 
+    private val deleteFileDialog = deleteFiles?.let { DeleteFileDialog(stringManager, it) }
+
     private val fractureGenerator = FractureGeneratorModal(stringManager)
 
     fun update() {
@@ -86,6 +90,7 @@ class WindowManager(
         windowRegistry.menuBar.render()
         windowRegistry.statusBar.render()
         deleteDialog.render()
+        deleteFileDialog?.render()
         fractureGenerator.render()
         loadingScreen.render()
         errorDialog.render()
