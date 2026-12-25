@@ -10,8 +10,8 @@ object Readouts {
 
     fun format(value: Any?): String = when (value) {
         null -> "-"
-        is Float -> String.format(Locale.ROOT, "%.3f", value)
-        is Double -> String.format(Locale.ROOT, "%.3f", value)
+        is Float -> if (value.isNaN()) "-" else String.format(Locale.ROOT, "%.3f", value)
+        is Double -> if (value.isNaN()) "-" else String.format(Locale.ROOT, "%.3f", value)
         is IntArray -> value.joinToString(", ")
         is LongArray -> value.joinToString(", ")
         is FloatArray -> value.joinToString(", ") { String.format(Locale.ROOT, "%.3f", it) }

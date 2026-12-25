@@ -14,28 +14,14 @@ import com.pafoid.skate.engine.ecs.components.MultilineText
 import imgui.ImGui
 import imgui.flag.ImGuiInputTextFlags
 import imgui.type.ImString
-import kotlinx.serialization.ExperimentalSerializationApi
-import kotlinx.serialization.serializerOrNull
 import java.lang.reflect.Field
 import java.util.IdentityHashMap
 
 object StringFields {
 
-    private val savedNames = HashMap<Class<*>, Set<String>?>()
-
     private const val MIN_SIDE_BY_SIDE_EMS = 16f
 
     private const val MULTILINE_ROWS = 3f
-
-    @OptIn(ExperimentalSerializationApi::class)
-    fun isEditable(type: Class<*>, field: Field): Boolean {
-        if (field.type != String::class.java) return false
-        val names = savedNames.getOrPut(type) {
-            runCatching { serializerOrNull(type)?.descriptor?.let { d -> (0 until d.elementsCount).map(d::getElementName).toSet() } }
-                .getOrNull()
-        }
-        return names == null || field.name in names
-    }
 
     fun isGameObjectRef(field: Field): Boolean = field.isAnnotationPresent(GameObjectRef::class.java)
 

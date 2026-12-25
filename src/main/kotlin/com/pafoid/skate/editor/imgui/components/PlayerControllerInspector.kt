@@ -22,6 +22,8 @@ import java.util.WeakHashMap
 private const val PLAYER = "component.PlayerController"
 private const val LOCOMOTION = "component.LocomotionComponent"
 
+private val AIM_READOUTS = setOf("aimYaw", "aimPitch")
+
 private val LOCOMOTION_RUNTIME = setOf("state", "stateTime", "previousState", "speed", "airborneTime")
 
 private val presetPaths = WeakHashMap<LocomotionComponent, String>()
@@ -44,13 +46,14 @@ fun PlayerController.imgui(engine: Engine) {
     val strings = engine.stringManager
     sectionHeader(strings.getString("$PLAYER.water"))
     Tooltips.showIfPresent(strings, "$PLAYER.water${Tooltips.SUFFIX}")
-    reflectedImgui(engine, skip = setOf("respawnDelay"))
+    reflectedImgui(engine, skip = AIM_READOUTS + "respawnDelay")
     ImGui.beginDisabled(!respawnDelayApplies())
-    reflectedImgui(engine, skip = setOf("waterResponse"))
+    reflectedImgui(engine, skip = AIM_READOUTS + "waterResponse")
     ImGui.endDisabled()
     if (!respawnIn.isNaN()) {
         inspectorRow(strings, "player.respawnIn", "$PLAYER.respawnIn") { ImGui.textDisabled("%.2f s".format(respawnIn)) }
     }
+    reflectedImgui(engine, skip = setOf("waterResponse", "respawnDelay"))
 }
 
 fun LocomotionComponent.imgui(engine: Engine) {

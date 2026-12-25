@@ -3,7 +3,6 @@ package com.pafoid.skate.editor.imgui
 import com.pafoid.skate.editor.imgui.components.StringFields
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.ecs.components.CharacterAnimationComponent
 import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
@@ -16,17 +15,6 @@ import org.junit.jupiter.api.Test
 class StringFieldsTest {
 
     private fun field(type: Class<*>, name: String) = type.getDeclaredField(name)
-
-    @Test
-    fun StringFields_OnlySavedStringsAreEditable() {
-        val destructible = DestructibleComponent::class.java
-        assertTrue(StringFields.isEditable(destructible, field(destructible, "surface")))
-        assertTrue(StringFields.isEditable(destructible, field(destructible, "fracture")))
-        val animation = CharacterAnimationComponent::class.java
-        assertFalse(StringFields.isEditable(animation, field(animation, "state")), "runtime @Transient state must not be editable")
-        val cam = FollowCameraComponent::class.java
-        assertFalse(StringFields.isEditable(cam, field(cam, "distance")), "not a String")
-    }
 
     @Test
     fun StringFields_GameObjectRefMarksObjectNames() {

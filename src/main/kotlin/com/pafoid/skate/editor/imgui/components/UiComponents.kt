@@ -66,9 +66,9 @@ private fun UIElementComponent.anchorPresetCombo(engine: Engine) {
 }
 
 private fun drawObject(target: Any, engine: Engine, owner: Component) {
+    val savedFields = FieldKind.savedFields(target.javaClass)
     allFields(target.javaClass).forEach { field ->
-        val mods = field.modifiers
-        if (Modifier.isTransient(mods) || Modifier.isStatic(mods) || Modifier.isFinal(mods)) return@forEach
+        if (field !in savedFields || Modifier.isFinal(field.modifiers)) return@forEach
         field.isAccessible = true
         val label = engine.stringManager.getString("ui.inspector.${field.name}")
         ImGui.pushID(field.name)
@@ -86,7 +86,7 @@ private fun drawField(target: Any, field: Field, label: String, engine: Engine, 
     val type = field.type
     val value = field.get(target)
     val tooltipKey = "ui.inspector.${field.name}${Tooltips.SUFFIX}"
-    fun row(control: () -> Unit) = MImGui.row(label, field.name) {
+    fun row(control: () -> Unit) = MImGui.row(label, field.name, key = field.name) {
         control()
         Tooltips.showIfPresent(engine.stringManager, tooltipKey)
     }
