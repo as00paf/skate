@@ -346,6 +346,38 @@ class LandTest(Scratch):
         self.assertEqual(0, r.returncode, r.stdout)
         self.assertEqual("base\nrender\naudio\nmore", self.on_landing("docs/cli.md"))
 
+    def test_a_changed_source_runs_the_tests_of_the_docs_made_from_it(self):
+        kotlin = "src/main/kotlin/com/pafoid/skate"
+        ops, strings = f"{kotlin}/editor/operations/QueryOps.kt", "src/main/resources/editor/strings/core.properties"
+        components = f"engine-runtime/{kotlin}/engine/ecs/components"
+        self.commit(self.render, "REN-1: base", {
+            ops: 'val doc = "old ${Preset.entries}"\n', strings: "component.Water.depth=Depth\nbtn.ok=OK\n",
+            f"{components}/ComponentRegistry.kt": "val builtIn = listOf(component<Water>(RENDERING) { Water() })\n",
+            f"{kotlin}/templates/IslandTemplate.kt": 'const val SCENE_NAME = "Island"\nval trees = 1\n'})
+        self.assertEqual(0, self.land(self.render, "HEAD").returncode)
+        cli, mcp, kit, script = ("cli.CliDocsTest", "mcp.McpDocsTest", "templates.AiKitSyncTest", "engine.scripting.ScriptingApiDocTest")
+        for files, docs in (
+                ({ops: 'val doc = "new ${Preset.entries}"\n', "ops/a.txt": "new\n"}, [cli, mcp, kit]),
+                ({f"{kotlin}/a/Preset.kt": "enum class Preset { CAR }\n"}, [cli, mcp, kit]),
+                ({f"{kotlin}/a/Water.kt": "class Water : Component()\n"}, [kit]),
+                ({strings: "component.Water.depth=Deep\nbtn.ok=OK\n"}, [kit]),
+                ({"src/main/resources/templates/ai/agents-hub.md": "hub\n"}, [kit]),
+                ({f"{kotlin}/templates/IslandTemplate.kt": 'const val SCENE_NAME = "Isle"\nval trees = 1\n'}, [cli, kit]),
+                ({f"engine-runtime/{kotlin}/engine/scripting/api/ScriptUi.kt": "interface ScriptUi\n"}, [kit, script]),
+                # None of these is in a generated doc
+                ({strings: "component.Water.depth=Deep\nbtn.ok=Okay\n"}, []),
+                ({strings.replace("core", "core_fr"): "component.Water.depth=Profondeur\n"}, []),
+                ({f"{kotlin}/templates/IslandTemplate.kt": 'const val SCENE_NAME = "Isle"\nval trees = 2\n'}, []),
+                ({f"{kotlin}/a/Preset.kt": "enum class Preset { CAR }\nval other = 1\n"}, []),
+                ({f"{kotlin}/editor/ui/Panel.kt": "class Panel\n"}, [])):
+            with self.subTest(files=files):
+                before = len(self.calls())
+                r = self.land(self.render, self.commit(self.render, "REN-2: x", files))
+                self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+                self.assertEqual(" ".join(["land", *(f"--tests com.pafoid.skate.{d}" for d in docs)]), self.calls()[before][1])
+        # The first of them left docs/cli.md stale, and its landing regenerated it
+        self.assertEqual("new", self.on_landing("docs/cli.md"))
+
     def test_it_never_touches_a_worktree_that_is_not_its_own(self):
         work = self.commit(self.render, "REN-1: x", {"src/main/kotlin/a/Foo.kt": "class Foo // 1\n"})
         wt, tip = self.trees / "landing", self.tip()
