@@ -1,0 +1,13 @@
+// QA-51 A9 check 1: a new template project opens, plays and stops with no error. --project build/qa/a9/<Template> --seconds 40
+{"op":"wait","path":"window.hierarchy/Camera","timeout":2400}
+{"op":"wait","seconds":3}
+{"op":"tab","window":"window.console"}
+{"op":"click","path":"window.console/tab.console.engine"}
+{"op":"wait","seconds":1}
+{"op":"shot","name":"opened"}
+{"op":"click","path":"window.game_viewport/toolbar.play_pause"}
+{"op":"wait","seconds":8}
+{"op":"shot","name":"play"}
+{"op":"click","path":"window.game_viewport/toolbar.stop"}
+{"op":"wait","seconds":2}
+{"op":"shot","name":"stopped"}
