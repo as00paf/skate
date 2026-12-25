@@ -594,6 +594,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/REN-130.md (agents/render fce74b6a8; approved 2026-12-21: state ring buffer, own minimal LGPL FFmpeg as a separate program using OS encoders, opt-in Build Settings option on in Skate, Videos/<Game>/, no .skreplay in the first cut, 1080p30 HUD hidden with audio) slice REN-130o: GPU RGBA to NV12 (BT.709 limited) feeding the encoders.
   - Done when: BT.709 colour patch GPU test green
   - Deps: REN-134
+- [x] **REN-155** `P1` Objects can turn black after a shader reload: MaterialBinder keeps its last material
+  - Do: found in EDT-305. Shader hot reload rebuilds the engine shaders in place (Shader.replaceWith) about a second after a project opens, which clears their material uniforms; MaterialBinder still holds the last material as loaded and skips an identical one, so a model that shares it is drawn black. Seen in model thumbnails (bench and bowl after bank); the scene renderer uses the same binder: check it too. Make the binder forget its last material when a shader is reloaded. ThumbnailRenderer also inherits the sun, light count, fog and exposure of the last scene frame: let it set its own.
+  - Done when: a GPU test (bank, reload, bench) fails before the fix and passes after it, for thumbnails and the scene renderer; a thumbnail looks the same whatever scene was drawn before
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -1038,6 +1041,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AST-120** `P2` A failed asset store import can overwrite newer edits to that asset's files
   - Do: read in the code in CLI-77, not reproduced: StoreImporter.rollbackStage puts files back without comparing them. When staging fails, or the project is switched during an import, a newer edit to those files is lost. Restore only what the import wrote and nobody changed since, compared by content as revert does.
   - Done when: an edit made during an import that then fails is kept, covered by a test
+- [x] **AST-121** `P1` Box parts of the built-in models have wrong normals: tops are lit as if they faced down
+  - Do: found in REN-155, confirmed by the lead in assets/Models/bench.obj: 18 of its 36 triangles have a normal opposite to their winding, because MeshBuilder writes the same normal for opposite box faces (-X, -Y, +Z only). Fix the generator, regenerate the affected models in assets/Models, and check the other shapes it writes (ramps, rails, bowls).
+  - Done when: a unit test finds no triangle whose normal points against its winding in any built-in model the generator writes; the regenerated models are committed; geometry, sizes and colliders are unchanged
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -4820,6 +4826,12 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/REN-125.md (agents/render 29637d745; approved by the lead 2026-12-21: flat 2D layer on Android, TEXTURE_3D in the RHI, v1 clouds in water SSR but not in the IBL probe) slice 125g.
   - Done when: inspector groups EN/FR, tests green
   - Deps: REN-136, REN-139
+- [x] **EDT-305** `P2` Some model thumbnails are black after opening a project again in the same session
+  - Do: Found in QA-51 A1-7, docs/audit/ux/qa-51/A1.md (agents/ux-reviewer a8fe9f51b), in 2 of 3 tries: bench and bowl are black shapes in the Asset Browser, sometimes for a few seconds, sometimes still after 3 s. Timing dependent; find the cause first, it may belong to REN or AST (then report NEEDS). Usability remark U2 of the same report: the browser says No assets here yet while the first scan still runs; say it is loading.
+  - Done when: the cause is named and thumbnails are right after reopening a project; the browser does not claim to be empty during the first scan
+- [x] **EDT-327** `P2` The asset picker's button text is clipped in French
+  - Do: found in EDT-281: at the default inspector width the shared asset picker shows "Choisir un f..." (Weather Map row of the Cloud Layer, probably every asset row). Make the button fit in both languages, for example with a shorter text or an icon and a tooltip.
+  - Done when: the button reads in full in English and French at the default width, checked in a window
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -5532,6 +5544,55 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: measured 2026-12-24 on PHY-102's landing: desktop compile 153 s, android compile 114 s, check with 21 test classes 235 s, one landing at a time, so the next one waited 6 min 20 s. Find where the time goes (Gradle configuration per job, three jobs in a row, recompiling after switching trees) and cut it: for example one Gradle call for compile, tests, guards and lint; the android compile beside it or left to the batch's CI unless android/ itself changed; several waiting commits landed and checked together, one by one again only when that is red. A red landing must still never reach landing, and the reason must still name the commit at fault.
   - Done when: a landing with engine-runtime changes takes about 4 minutes or less, measured on the real repository; two or more waiting landings share one check; tests with a scratch repository cover a shared landing where one commit is red
   - Deps: TLG-182
+- [x] **TLG-188** `P2` A landing misses docs generated from the operations: McpDocsTest was red in CI
+  - Do: batch 75 was red because CLI-78 and CLI-59 changed operations and tools/mcp/README.md stayed out of date. The agent ran CliDocsTest and AiKitSyncTest but not McpDocsTest, and affected_tests did not pick it either. When a change touches the sources a GENERATED document is made from (operations, components, the script API, the AI kit templates), run that document's test in the landing and let the landing regenerate it. Look also for generated documents missing from GENERATED.
+  - Done when: landing a changed operation description runs McpDocsTest, CliDocsTest and AiKitSyncTest and regenerates what is out of date; covered by a scratch test in land_test.py; other landings run no extra test
+- [x] **TLG-151** `P1` Mechanical sweep: delete inline comments outside public-API KDoc (after the QA guard)
+  - Do: scripted, reviewed removal of non-KDoc comments module by module in slices that do not collide with domain work (tools/herdr/comment-scan.sh), shrinking the guard baseline each slice.
+  - Done when: baseline is empty or only lists comments with a recorded why-reason.
+  - Slice 1 done 2026-12-21 (agents/tooling d20b74ae5: tools/cli, tools/mcp, :guards, 83 baseline entries). Remaining slices: EDT, REN, SCR, PHY, ECS, GPL, AND, NET, AST, SMP, ANI, INP, GUI, QA, AUD, VK; each only when that domain is idle.
+  - Slice 2 done 2026-12-21 (agents/tooling ec7f6dc84: SCR, ECS, INP, NET, VK, AND, GUI; 293 entries). Remaining: EDT, REN, PHY, GPL, AST, SMP, ANI, AUD, QA.
+  - Slice 3 done 2026-12-21 (agents/tooling 1820db685: PHY, 122 entries). Remaining: EDT, REN, GPL, AST, SMP, ANI, AUD, QA.
+  - Slice 4 done 2026-12-21 (agents/tooling 083d8d9e0: QA architecture guards, 9 entries). Remaining: EDT, REN, GPL, AST, SMP, ANI, AUD.
+  - Slices 2-4 on master 2026-12-21 (PR #259, round 64a).
+  - Slice 5 done 2026-12-22 (agents/tooling d53b7dfb3: AUD, 17 entries, plus 51 entries of deleted files). Remaining: EDT, REN, GPL, AST, SMP, ANI.
+  - Slice 6 done 2026-12-22 (agents/tooling 3f73c5c69: AST, 64 entries). Remaining: EDT, REN, GPL, SMP, ANI and nine ECS files (ProjectRuntime, GraphicsSettings, NativeLauncher, GameJarLocator, GameJarLocatorTest, IcoWriter, ScreenshotUtils, JPackageLauncherTest, JarAppenderTest).
+  - -m Slice 7 done 2026-12-22 (agents/tooling 328ce6b30: nine ECS files). Remaining: EDT, REN, GPL, SMP, ANI.
+  - Lead 2026-12-22: skate-animation is idle after ANI-72 (agents/animation 08e367fc9), so the ANI slice is free; merge that commit first.
+  - Slice 8 done 2026-12-22 (agents/tooling 5108fed7c: ANI; 98 entries, 1082 left). Remaining: EDT (with 6 ANI files changed on agents/editor), REN, GPL, SMP.
+  - Human 2026-12-23: before other tasks. Last slices, both sweeps together, by area: skate-editor editor/ui and editor/imgui; skate-cli editor/operations, editor/commands and tools; skate-scripting every other editor/* package; skate-gameplay engine gameplay, ecs, ui and terrain; skate-render engine render, environment and procedural; skate-samples templates (next free slot). Each skips files another unmerged agents/* branch changes; those are one last slice after the open rounds.
+  - 2026-12-23: skate-cli's slice done (agents/cli 11776029e: 137 files; 28 skipped for the last slice).
+  - 2026-12-23: skate-render's slice done (agents/render 0c3fbcffc: 161 files, 5 left).
+  - 2026-12-23: skate-samples' slice done (agents/samples 52e8979f6: 36 files; 8 wait, 30 entries go with round 68q's deletions).
+  - 2026-12-23: skate-editor's slice done (agents/editor 93775eaad: 287 files; 23 wait, FootIkInspector stays until QA-88).
+  - 2026-12-23: skate-scripting's slice done (agents/scripting f87761147: 192 files; 44 wait, 8 comments kept with reasons).
+  - 2026-12-23: skate-gameplay's slice done (125 files; 10 wait). All six areas done; last slice after the rounds: every file still in the baseline, src/test engine/launcher included.
+  - Human 2026-12-23: no new tasks tonight except merging. Merge jobs: 69a skate-gameplay, 69b skate-render, 69c skate-editor; 68r waits for PHY's fix; 68t with the integrator.
+  - 2026-12-24: all rounds with the slices are on master (#288, #289, #290); only the last slice is left (files the open rounds had changed).
+  - 2026-12-24: 89 files done (agents/scripting 7e74a6711); 24 baseline files left: 4 kept with reasons, 20 in files other agents are changing. The integrator runs TrailPatchGpuTest and SrgbShowcaseGpuTest. Rest after the open round.
+  - 2026-12-24: last slice dispatched to skate-scripting, together with TLG-152's.
+  - Deps: QA-77
+- [x] **TLG-152** `P1` Remove existing !! non-null assertions (sweep by module)
+  - Do: replace !! with requireNotNull/checkNotNull with a message, safe calls or restructuring, module by module, shrinking the baseline.
+  - Done when: baseline empty.
+  - Slice 1 (2026-12-22): ECS, PHY, AUD, INP, SCR, NET and AND files, idle domains; also removes the duplicate DebrisSettings.applyQuality call in GraphicsSettings.kt.
+  - Slice 1 done 2026-12-22 (agents/tooling dc575b737: ECS, PHY, AUD, INP, SCR, NET, AND; 270 baseline lines removed, 681 left; five files on other branches skipped). GameObject.requireComponent and the test helper orFail are the shared replacements.
+  - Slice 2 (2026-12-22): ANI files, with TLG-151 slice 8 (ANI comments).
+  - Slice 2 done 2026-12-22 (agents/tooling ea4332aa7: ANI; 71 entries, 606 left; AnimatorWindowWiring skipped).
+  - Slice 3 (2026-12-23): AST, VK and QA files, idle domains.
+  - Slice 3 done (6b5432f5d on agents/tooling): AST, VK and QA files, 86 entries removed, 515 left. Next slices: the other domains, picking files no agents/* branch changes. The integrator runs the engine.render.rhi.vulkan GPU tests for this commit.
+  - Slice 4 (2026-12-23): at most 80 files of EDT and GUI that no agents/* branch changes.
+  - Slice 4 done (4f993f896 on agents/tooling): 78 EDT and GUI files, 431 entries left. Editor GPU tests and SceneEntityOpsTest are left for a later slice.
+  - Human 2026-12-23: before other tasks. Last slices, both sweeps together, by area: skate-editor editor/ui and editor/imgui; skate-cli editor/operations, editor/commands and tools; skate-scripting every other editor/* package; skate-gameplay engine gameplay, ecs, ui and terrain; skate-render engine render, environment and procedural; skate-samples templates (next free slot). Each skips files another unmerged agents/* branch changes; those are one last slice after the open rounds.
+  - 2026-12-23: skate-cli's slice done (agents/cli b31cd780c: 45 files; 36 skipped for the last slice).
+  - 2026-12-23: skate-render's slice done (agents/render 15074d8b8: 54 files, 4 left; its GPU tests run in the integrator's round).
+  - 2026-12-23: skate-samples' slice done (agents/samples 72cb1e239: 15 files; 4 wait, 32 entries go with 68q).
+  - 2026-12-23: skate-editor's slice done (agents/editor 319a48e35: 44 files; 15 wait).
+  - 2026-12-23: skate-scripting's slice done (agents/scripting e9536b0a0: 66 files; 12 wait).
+  - 2026-12-23: skate-gameplay's slice done (agents/gameplay aaf76ac35: 102 files; 10 wait). All six areas done; last slice after the rounds.
+  - 2026-12-24: all rounds with the slices are on master (#288, #289, #290); only the last slice is left (files the open rounds had changed).
+  - 2026-12-24: 44 entries removed (agents/scripting 7db9c2dde); 13 files left, all in files other agents are changing. Rest after the open round.
+  - Deps: QA-78
 
 ## Quality — `QA` (`skate-qa`)
 
