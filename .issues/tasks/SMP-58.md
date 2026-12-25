@@ -1,6 +1,6 @@
 id: SMP-58
 title: Replay P: Feature Showcase Replay station
-status: doing
+status: done
 priority: P3
 assignee: skate-samples
 deps: GUI-59
