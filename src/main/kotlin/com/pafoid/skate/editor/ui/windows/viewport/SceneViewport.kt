@@ -50,7 +50,7 @@ class SceneViewport(
     override fun focusSelected() {
         val selected = sceneManager.currentScene?.selectedGameObject ?: return
         if (!frameText(selected)) {
-            val pos = selected.getComponent<Transform>()?.translation ?: return
+            val pos = selected.getComponent<Transform>()?.worldMatrix?.getTranslation(Vector3f()) ?: return
             editorCamera.transform.translation.set(Vector3f(pos).add(FOCUS_OFFSET, FOCUS_OFFSET, FOCUS_OFFSET))
             editorCamera.transform.lookAt(pos)
         }

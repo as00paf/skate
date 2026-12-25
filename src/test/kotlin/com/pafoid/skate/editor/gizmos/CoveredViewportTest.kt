@@ -197,6 +197,27 @@ class CoveredViewportTest {
     @ParameterizedTest
     @EnumSource(Handles::class)
     fun Drag_ThatStartedInAWindow_NeverGrabsAHandleItReaches(handles: Handles) {
+        use(handles)
+        cover(Cover.WINDOW)
+        button(MouseButtons.LEFT, true)
+        cover = null
+        for (step in 1..30) moveTo(COVERED_X + step * 10f, HEIGHT / 2f - step * 6f)
+
+        assertNotMoved()
+    }
+
+    @ParameterizedTest
+    @EnumSource(Handles::class)
+    fun Drag_ThatStartedBesideTheHandles_NeverGrabsAHandleItReaches(handles: Handles) {
+        use(handles)
+        moveTo(200f)
+        button(MouseButtons.LEFT, true)
+        for (step in 1..60) moveTo(200f + step * 20f)
+
+        assertNotMoved()
+    }
+
+    private fun use(handles: Handles) {
         val eye = camera.transform.translation
         tool = {
             when (handles) {
@@ -205,11 +226,9 @@ class CoveredViewportTest {
                 Handles.SCALE -> scale.update(listOf(behind), camera.camera, eye)
             }
         }
-        cover(Cover.WINDOW)
-        button(MouseButtons.LEFT, true)
-        cover = null
-        for (step in 1..30) moveTo(COVERED_X + step * 10f, HEIGHT / 2f - step * 6f)
+    }
 
+    private fun assertNotMoved() {
         val transform = behind.transform()
         assertEquals(Vector3f(), transform.translation)
         assertEquals(Vector3f(), transform.rotation)

@@ -67,8 +67,6 @@ class GizmoSystem(
         localSpace = !localSpace
     }
 
-    private fun selection(scene: Scene) = SelectionLogic.roots(scene.selectedGameObjects)
-
     private val debugRenderer by lazy { engine.renderer.renderResources.renderers.debug }
     private val translateGizmo by lazy { TranslateGizmo(engine, undoRedoManager, debugRenderer) }
     private val rotationGizmo by lazy { RotationGizmo(engine, undoRedoManager, debugRenderer) }
@@ -155,8 +153,10 @@ class GizmoSystem(
         }
         terrainTool.endStroke()
 
-        if (colliderGizmo.update(scene, editorCamera.camera, editorCamera.transform.translation) ||
-            wheelGizmo.update(scene, editorCamera.camera, editorCamera.transform.translation)
+        val handleHeld = colliderGizmo.dragging || wheelGizmo.dragging
+        val mouseFree = handleHeld || !updateTransformTool(scene)
+        if (colliderGizmo.update(scene, editorCamera.camera, editorCamera.transform.translation, mouseFree) ||
+            wheelGizmo.update(scene, editorCamera.camera, editorCamera.transform.translation, mouseFree)
         ) {
             selectionGizmo.inUse = false
             translateGizmo.inUse = false
@@ -168,22 +168,36 @@ class GizmoSystem(
 
         when (usingGizmo) {
             SELECTION_GIZMO -> selectionGizmo.update(scene)
+            MEASURE_GIZMO -> measureGizmo.update(editorCamera.camera)
+        }
+    }
+
+    private fun updateTransformTool(scene: Scene): Boolean {
+        val targets = SelectionLogic.roots(scene.selectedGameObjects.filterNot { it.isLocked })
+        val camera = editorCamera.camera
+        val eye = editorCamera.transform.translation
+        val tool = when (usingGizmo) {
             TRANSLATE_GIZMO -> translateGizmo.also {
                 it.localSpace = localSpace
                 it.snapStep = translateSnap
-            }.update(selection(scene), editorCamera.camera, editorCamera.transform.translation)
+                it.update(targets, camera, eye)
+            }
 
             ROTATION_GIZMO -> rotationGizmo.also {
                 it.localSpace = localSpace
                 it.snapDegrees = rotateSnapDegrees
-            }.update(selection(scene), editorCamera.camera, editorCamera.transform.translation)
+                it.update(targets, camera, eye)
+            }
 
             SCALE_GIZMO -> scaleGizmo.also {
                 it.localSpace = localSpace
                 it.snapStep = scaleSnap
-            }.update(selection(scene), editorCamera.camera, editorCamera.transform.translation)
-            MEASURE_GIZMO -> measureGizmo.update(editorCamera.camera)
+                it.update(targets, camera, eye)
+            }
+
+            else -> null
         }
+        return tool?.claimsMouse == true
     }
 
     fun drawnObjectUnderMouse(scene: Scene): GameObject? {

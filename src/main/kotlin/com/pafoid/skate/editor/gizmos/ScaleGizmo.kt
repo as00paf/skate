@@ -6,7 +6,6 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
-import com.pafoid.skate.engine.input.MouseButtons
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
 import com.pafoid.skate.engine.utils.Ray
 import org.joml.Vector3f
@@ -36,18 +35,21 @@ class ScaleGizmo(
 
     fun update(targets: List<GameObject>, camera: CameraComponent, cameraPosition: Vector3f) {
         val transforms = targets.mapNotNull { it.getComponent<Transform>() }
+        claimsMouse = false
         if (transforms.isEmpty()) return
-        val pivot = if (active >= 0) dragPivot else GizmoMath.pivot(transforms.map { it.translation })
+        val pivot = if (active >= 0) dragPivot else GizmoMath.pivotOf(transforms)
         val size = GizmoMath.gizmoSize(camera, cameraPosition.distance(pivot))
         val length = handleLength * size
-        val axes = GizmoMath.axes(transforms.first().orientation, localSpace)
+        val axes = axesOf(transforms.first(), localSpace || transforms.size == 1)
         val ray = inputProvider.screenToRay(camera)
 
         if (active < 0) {
-            val axis = GizmoMath.pickAxis(ray.origin, ray.direction, pivot, axes, length, hitThreshold * size)
-            hot = if (axis >= 0) axis
-            else if (ray.distanceToPoint(pivot) < boxSize * size) 3 else -1
-            if (hot >= 0 && inputProvider.isViewButtonDown(MouseButtons.LEFT)) {
+            hot = if (GizmoMath.pickCentre(ray.origin, ray.direction, pivot, boxSize * size)) {
+                3
+            } else {
+                GizmoMath.pickAxis(ray.origin, ray.direction, pivot, axes, length, hitThreshold * size)
+            }
+            if (hot >= 0 && handlePressed()) {
                 val param = if (hot < 3) GizmoMath.closestAxisParam(ray.origin, ray.direction, pivot, axes[hot]) else 0f
                 if (param != null) {
                     active = hot
@@ -67,6 +69,7 @@ class ScaleGizmo(
                 active = -1
             }
         }
+        claimsMouse = active >= 0 || hot >= 0
 
         for (i in 0..2) drawHandle(pivot, axes[i], if (i == active || i == hot) highlight else axisColors[i], length, boxSize * size)
         drawCube(pivot, boxSize * size, if (active == 3 || hot == 3) highlight else Vector3f(1f, 1f, 1f))
@@ -92,12 +95,10 @@ class ScaleGizmo(
             )
             if (snapshotTargets.size > 1) {
                 val axisFactor = if (active < 3) factors[active] else factors.x
-                val d = Vector3f(start.translation).sub(dragPivot)
-                if (active < 3) {
-                    val along = d.dot(dragAxisDir)
-                    d.add(Vector3f(dragAxisDir).mul(along * (axisFactor - 1f)))
-                } else d.mul(axisFactor)
-                t.translation.set(dragPivot).add(d)
+                val arm = fromPivot(go, start, dragPivot)
+                val shift = if (active < 3) Vector3f(dragAxisDir).mul(arm.dot(dragAxisDir)) else arm
+                shift.mul(axisFactor - 1f)
+                t.translation.set(start.translation).add(GizmoMath.toParentSpace(shift, parentWorld(go)))
             }
         }
     }

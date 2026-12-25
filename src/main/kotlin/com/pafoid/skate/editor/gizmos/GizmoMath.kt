@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.gizmos
 
 import com.pafoid.skate.engine.ecs.components.CameraComponent
+import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.utils.UNIT_X
 import com.pafoid.skate.engine.utils.UNIT_Z
 import com.pafoid.skate.engine.utils.WORLD_UP
@@ -40,6 +41,9 @@ object GizmoMath {
         if (parentWorld == null) return Vector3f(delta)
         return Matrix4f(parentWorld).invert().transformDirection(Vector3f(delta))
     }
+
+    fun pivotOf(transforms: List<Transform>): Vector3f =
+        pivot(transforms.map { it.worldMatrix.getTranslation(Vector3f()) })
 
     fun worldAxes(): Array<Vector3f> = arrayOf(Vector3f(UNIT_X), Vector3f(WORLD_UP), Vector3f(UNIT_Z))
 
