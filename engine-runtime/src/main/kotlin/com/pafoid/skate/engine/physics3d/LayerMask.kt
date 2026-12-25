@@ -23,6 +23,8 @@ object CollisionLayers {
         return if (enabled) mask or bit else mask and bit.inv()
     }
 
+    fun isSingle(mask: Int): Boolean = mask.countOneBits() == 1
+
     fun layers(mask: Int): List<Int> = (0 until COUNT).filter { contains(mask, it) }
 
     /** [everything], [nothing], the names when at most [maxNames] are set, else [many] with the count. */
