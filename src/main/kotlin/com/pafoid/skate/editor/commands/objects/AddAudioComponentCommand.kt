@@ -24,7 +24,7 @@ class AddAudioComponentCommand(
         oldSoundPath = audioComponent?.soundFilePath ?: ""
         oldBus = audioComponent?.bus ?: BusId.SFX
         if (audioComponent == null) {
-            audioComponent = AudioComponent()
+            audioComponent = createdComponent ?: AudioComponent()
             gameObject.addComponent(audioComponent)
             createdComponent = audioComponent
         }

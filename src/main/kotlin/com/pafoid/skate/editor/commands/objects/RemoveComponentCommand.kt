@@ -1,22 +1,28 @@
 package com.pafoid.skate.editor.commands.objects
 
 import com.pafoid.skate.editor.commands.Command
-import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.attachComponent
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.removeComponent
 
 class RemoveComponentCommand(
     private val component: Component,
 ) : Command {
+    private val owner = component.gameObject
+    private var index = -1
+
     override fun execute() {
-        component.gameObject?.removeComponent(component)
+        index = owner?.components?.indexOfFirst { it === component } ?: -1
+        owner?.removeComponent(component)
     }
 
     override fun undo() {
-        component.gameObject?.addComponent(component)
+        if (owner == null || index < 0) return
+        owner.attachComponent(component, index)
+        component.init(owner)
     }
 
     override fun getDisplayName(): String = "Remove Component"
 
-    override fun getTargetName(): String? = component.gameObject?.name
+    override fun getTargetName(): String? = owner?.name
 }

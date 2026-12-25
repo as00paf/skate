@@ -19,12 +19,14 @@ class AddComponentCommand(
 ) : Command {
     private var addedComponent: Component? = null
     private var replacedComponent: Component? = null
+    private var replacedIndex = -1
     private var requiredComponents: List<Component> = emptyList()
     var followUpCommand: Command? = null
         private set
 
     override fun execute() {
-        val component = create()
+        val earlier = addedComponent
+        val component = earlier ?: create()
 
         if ((gameObject is Scene && component !is SceneComponent) ||
             (gameObject !is Scene && component is SceneComponent)
@@ -33,36 +35,37 @@ class AddComponentCommand(
             return
         }
 
-        replacedComponent = gameObject.components.firstOrNull { it.javaClass == component.javaClass }
+        replacedIndex = gameObject.components.indexOfFirst { it.javaClass == component.javaClass }
+        replacedComponent = gameObject.components.getOrNull(replacedIndex)
         replacedComponent?.let { gameObject.removeComponent(it) }
-        gameObject.attachComponent(component)
-        component.generateId()
-        component.init(gameObject)
+        attach(component)
         if (component is TerrainComponent && component.seedName.isEmpty()) {
             component.seedName = "terrain/${gameObject.name}"
         }
         addedComponent = component
-        requiredComponents = if (component.javaClass.packageName == UiRequirements::class.java.packageName) {
-            UiRequirements.ensure(gameObject, component)
-        } else {
-            emptyList()
-        }
+        if (earlier == null) addRequired(component) else requiredComponents.forEach { attach(it) }
+        followUpCommand = followUp(component)?.also { it.execute() }
+    }
+
+    private fun attach(component: Component, index: Int = -1) {
+        gameObject.attachComponent(component, index)
+        component.init(gameObject)
+    }
+
+    private fun addRequired(component: Component) {
+        if (component.javaClass.packageName != UiRequirements::class.java.packageName) return
+        requiredComponents = UiRequirements.ensure(gameObject, component)
         if (requiredComponents.isNotEmpty()) {
             logger.log("Added ${requiredComponents.joinToString { it.javaClass.simpleName }} required by ${component.javaClass.simpleName}")
         }
-        followUpCommand = followUp(component)?.also { it.execute() }
     }
 
     override fun undo() {
         followUpCommand?.undo()
         followUpCommand = null
         requiredComponents.forEach { gameObject.removeComponent(it) }
-        requiredComponents = emptyList()
         addedComponent?.let { gameObject.removeComponent(it) }
-        replacedComponent?.let {
-            gameObject.attachComponent(it)
-            it.init(gameObject)
-        }
+        replacedComponent?.let { attach(it, replacedIndex) }
     }
 
     override fun getDisplayName(): String = "Add Component"
