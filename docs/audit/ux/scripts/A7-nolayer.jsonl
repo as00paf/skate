@@ -1,0 +1,25 @@
+// QA-51 A7-1: a body with no layer (Collision Layer > Nothing), saved, then Play. The editor crashes when Play ends. Then run A7-reopen.jsonl on the same project: it does not open. Project: A6-hierarchy.ops.jsonl. --seconds 30
+{"op":"wait","path":"window.hierarchy/Rack","timeout":2400}
+{"op":"wait","seconds":1}
+{"op":"click","path":"window.hierarchy/Shelf"}
+{"op":"wait","frames":5}
+{"op":"type","path":"window.properties/lbl.search","text":"RigidBody3D","enter":false}
+{"op":"wait","frames":4}
+{"op":"click","path":"window.properties/RigidBody3D"}
+{"op":"wait","frames":5}
+{"op":"click","path":"window.properties/RigidBody3D/Collision Layer"}
+{"op":"wait","frames":10}
+{"op":"shot","name":"layers"}
+{"op":"click","x":1441,"y":482}
+{"op":"wait","frames":10}
+{"op":"shot","name":"nothing"}
+{"op":"click","path":"window.properties/lbl.name"}
+{"op":"wait","frames":5}
+{"op":"key","keys":"ctrl+s"}
+{"op":"wait","seconds":1}
+{"op":"shot","name":"save1"}
+{"op":"wait","frames":30}
+{"op":"tab","window":"window.console"}
+{"op":"click","path":"window.game_viewport/toolbar.play_pause"}
+{"op":"wait","seconds":3}
+{"op":"shot","name":"playlayer"}

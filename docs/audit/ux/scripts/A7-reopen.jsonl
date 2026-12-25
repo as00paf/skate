@@ -1,0 +1,4 @@
+// QA-51 A7: opens the project that A7-nolayer.jsonl saved. --seconds 15
+{"op":"wait","path":"window.hierarchy/Shelf","timeout":1200}
+{"op":"wait","seconds":1}
+{"op":"shot","name":"opened"}

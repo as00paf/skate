@@ -1,0 +1,15 @@
+// QA-51 A7-1: a negative box size, then Play. The editor crashes when Play ends (Stop, or the window closing). The same with a margin of 0. Project: A6-hierarchy.ops.jsonl. --seconds 30
+{"op":"wait","path":"window.hierarchy/Rack","timeout":2400}
+{"op":"wait","seconds":1}
+{"op":"click","path":"window.hierarchy/Shelf"}
+{"op":"wait","frames":5}
+{"op":"type","path":"window.properties/lbl.search","text":"BoxCollider3D","enter":false}
+{"op":"click","path":"window.properties/BoxCollider3D"}
+{"op":"wait","frames":5}
+{"op":"type","path":"window.properties/BoxCollider3D/halfExtents/X","text":"-1"}
+{"op":"wait","frames":10}
+{"op":"tab","window":"window.console"}
+{"op":"shot","name":"beforeplay"}
+{"op":"click","path":"window.game_viewport/toolbar.play_pause"}
+{"op":"wait","seconds":3}
+{"op":"shot","name":"play"}
