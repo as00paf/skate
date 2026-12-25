@@ -209,8 +209,8 @@ class SceneManager(
      * components reference and marks its scene dirty. Overrides the prefab no longer has a place for are dropped and
      * reported.
      */
-    fun rebuildPrefabInstance(instance: GameObject, asset: PrefabAsset) {
-        val dropped = prefabService.update(instance, asset).droppedOverrides
+    fun rebuildPrefabInstance(instance: GameObject, asset: PrefabAsset, capturedFrom: PrefabAsset? = null) {
+        val dropped = prefabService.update(instance, asset, capturedFrom).droppedOverrides
         warnDropped(instance, dropped)
         resolveReferences(instance)
         sceneOf(instance)?.isDirty = true
@@ -254,7 +254,7 @@ class SceneManager(
         logger.logEditor("Prefab saved to ${source.file.absolutePath}")
         prefabInstancesOf(source.id).forEach { instance ->
             if (before != null) prefabService.captureOverrides(instance, before)
-            rebuildPrefabInstance(instance, asset)
+            rebuildPrefabInstance(instance, asset, before)
         }
         eventSystem.publish(SceneAction.Saved(stage))
         return true
