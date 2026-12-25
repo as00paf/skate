@@ -3,8 +3,8 @@ package com.pafoid.skate.engine.ecs
 import com.pafoid.skate.engine.ecs.components.Component
 
 /**
- * Survives the object being replaced by one with the same [guid]: a prefab instance rebuild (Revert, Apply, prefab
- * save, scene open) gives its children new objects with the same guids.
+ * Survives the object being replaced by one with the same [guid]. A prefab instance rebuild (Revert, Apply, prefab
+ * save, scene open) keeps the objects the prefab still has and gives them new components: see [ComponentRef].
  *
  * [get] returns the object it last saw while that object is still in the tree it was taken from; otherwise it looks
  * the guid up in that tree. When nothing has the guid (the object was deleted), it returns the last object seen, so a
