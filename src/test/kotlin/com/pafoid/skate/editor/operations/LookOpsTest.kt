@@ -264,17 +264,58 @@ class LookOpsTest {
     }
 
     @Test
-    fun ApplyTexture_ReplacesTheRenderComponent_UndoBringsItBack() {
-        val (scene, path, go) = first<RenderComponent>()
-        val before = go.required<RenderComponent>()
-        ok(MaterialOps.applyTexture, """{"scene": ${quote(scene.name)}, "entity": ${quote(path)}, "texture": "Assets/Textures/rock.png"}""")
-        val after = go.required<RenderComponent>()
-        assertNotSame(before, after)
-        val model = checkNotNull(after.model) { "no model after applyTexture" }
-        assertTrue(model.mesh.single().material.baseColorTexture != null)
+    fun ApplyTexture_KeepsTheModel_ThroughUndoRedoSaveAndReload() {
+        val rock = File(projectFile.parentFile, "Assets/Textures/rock.png")
+        rock.parentFile.mkdirs()
+        rock.writeBytes(byteArrayOf(1))
+        val (scene, path, go) = firstWhere("a model file") { it.getComponent<RenderComponent>()?.model?.path != null }
+        val rc = go.required<RenderComponent>()
+        val model = rc.model
+        val before = rc.material
+        val target = """"scene": ${quote(scene.name)}, "entity": ${quote(path)}"""
+        val drop = """{$target, "texture": "Assets/Textures/rock.png"}"""
+
+        assertTrue(ok(MaterialOps.applyTexture, drop).changed)
+        assertFalse(ok(MaterialOps.applyTexture, drop).changed, "the same texture again: no history entry")
+        assertSame(model, go.required<RenderComponent>().model)
         assertTrue(session.undo())
-        assertSame(before, go.getComponent<RenderComponent>())
-        assertTrue(failed(MaterialOps.applyTexture, """{"scene": ${quote(scene.name)}, "entity": "No/Such", "texture": "t.png"}""").contains("not found"))
+        assertSame(before, go.required<RenderComponent>().material)
+        assertTrue(session.redo())
+
+        ok(SaveOps.saveScene, """{"scene": ${quote(scene.name)}}""")
+        val reopened = headlessEditorSession(projectFile.parentFile)
+        try {
+            val saved = reopened.entity(reopened.scene(scene.name), path).required<RenderComponent>()
+            assertEquals(model?.path, saved.model?.path)
+            val texture = saved.requiredMaterial.baseColorTexture?.filePath
+            assertEquals(rock.absoluteFile, texture?.let { File(it).absoluteFile })
+        } finally {
+            reopened.close()
+        }
+        assertTrue(session.undo())
+        val unknown = """{"scene": ${quote(scene.name)}, "entity": "No/Such", "texture": "t.png"}"""
+        assertTrue(failed(MaterialOps.applyTexture, unknown).contains("not found"))
+    }
+
+    @Test
+    fun ApplyTexture_OnALinkedMaterial_KeepsItsValues_AndLeavesTheFileAlone() {
+        val (scene, path, go) = first<RenderComponent>()
+        val rc = go.required<RenderComponent>()
+        val linked = Material(metallicFactor = 0.8f)
+        val previous = rc.material to rc.materialPath
+        rc.material = linked
+        rc.materialPath = "Metal.skmat"
+
+        val target = """"scene": ${quote(scene.name)}, "entity": ${quote(path)}"""
+        ok(MaterialOps.applyTexture, """{$target, "texture": "Assets/Textures/rock.png"}""")
+        assertNull(rc.materialPath, "a linked material is saved in its file, which has another texture")
+        assertEquals(0.8f, rc.requiredMaterial.metallicFactor)
+        assertNull(linked.baseColorTexture)
+        assertTrue(session.undo())
+        assertSame(linked, rc.material)
+        assertEquals("Metal.skmat", rc.materialPath)
+        rc.material = previous.first
+        rc.materialPath = previous.second
     }
 
     @Test

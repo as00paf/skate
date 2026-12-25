@@ -925,7 +925,7 @@ Engine log entries of this session, newest last
 
 #### `material.applyTexture` (edit)
 
-Gives an entity a new model part textured with an image (as dropping a texture on it)
+Shows an image on an entity (as dropping a texture on it): the base colour texture of its material override, made if there is none
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|

@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.operations
 
-import com.pafoid.skate.editor.commands.objects.ApplyTextureCommand
 import com.pafoid.skate.editor.commands.objects.AssignMaterialCommand
 import com.pafoid.skate.editor.commands.objects.EditMaterialCommand
 import com.pafoid.skate.editor.commands.objects.MaterialState
@@ -60,6 +59,11 @@ private fun EditorSession.linkedMaterialFile(component: RenderComponent): File {
     }
     return file
 }
+
+private fun partMaterial(component: RenderComponent): Material =
+    component.model?.mesh?.firstOrNull()?.material ?: Material()
+
+private fun copyOf(material: Material): Material = MaterialState.of(material).toMaterial()
 
 object MaterialOps {
 
@@ -139,7 +143,7 @@ object MaterialOps {
             }
             val (material, path) = when (args.kind) {
                 AssignMaterialCommand.Kind.OVERRIDE ->
-                    MaterialState.of(component.model?.mesh?.firstOrNull()?.material ?: Material()).toMaterial() to null
+                    copyOf(partMaterial(component)) to null
                 AssignMaterialCommand.Kind.REMOVE_OVERRIDE -> null to null
                 AssignMaterialCommand.Kind.UNLINK -> component.material to null
                 AssignMaterialCommand.Kind.LOAD -> {
@@ -153,7 +157,8 @@ object MaterialOps {
                     loaded to file.path
                 }
                 AssignMaterialCommand.Kind.LINK -> (component.material ?: throw OpFailure("No material override to link")) to file().path
-                AssignMaterialCommand.Kind.ASSIGN -> throw OpFailure("Use override, load or link")
+                AssignMaterialCommand.Kind.ASSIGN, AssignMaterialCommand.Kind.TEXTURE ->
+                    throw OpFailure("Use override, load or link")
             }
             val command = AssignMaterialCommand(component, material, path, args.kind)
             if (command.isNoOp) return edited(false)
@@ -217,7 +222,7 @@ object MaterialOps {
     data class TextureDrop(val texture: String, val ref: EntityRef? = null, val gameObject: GameObject? = null, val scene: Scene? = null)
 
     val applyTexture = object : Operation<TextureDrop>(
-        "material.applyTexture", "Gives an entity a new model part textured with an image (as dropping a texture on it)", OpKind.EDIT,
+        "material.applyTexture", "Shows an image on an entity (as dropping a texture on it): the base colour texture of its material override, made if there is none", OpKind.EDIT,
         listOf(SCENE, ENTITY, OpParam("texture", OpParamType.PATH, required = true, doc = "Texture file path")),
     ) {
         override fun parse(args: OpArgs) = TextureDrop(args.string("texture"), args.entityRef())
@@ -227,8 +232,12 @@ object MaterialOps {
             val gameObject = args.gameObject
                 ?: args.ref?.let { session.entity(scene ?: throw OpFailure("No scene given"), it.path) }
                 ?: throw OpFailure("No entity given")
-            if (gameObject.getComponent<RenderComponent>() == null) throw OpFailure("'${gameObject.name}' has no RenderComponent")
-            session.execute(ApplyTextureCommand(gameObject, args.texture, session.engine.assetsManager))
+            val component = gameObject.getComponent<RenderComponent>()
+                ?: throw OpFailure("'${gameObject.name}' has no RenderComponent")
+            val texture = session.engine.assetsManager.getTexture(args.texture)
+            if (component.material?.baseColorTexture == texture) return edited(false)
+            val material = copyOf(component.material ?: partMaterial(component)).also { it.baseColorTexture = texture }
+            session.execute(AssignMaterialCommand(component, material, null, AssignMaterialCommand.Kind.TEXTURE))
             scene?.isDirty = true
             return edited(true)
         }
