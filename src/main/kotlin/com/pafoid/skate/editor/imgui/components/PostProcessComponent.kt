@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.NumberFields
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
@@ -91,7 +92,7 @@ private fun row(
         } else {
             val buffer = floatArrayOf(shown.getFloat(param))
             ImGui.setNextItemWidth(-1f)
-            if (ImGui.dragFloat("##$id", buffer, (param.max - param.min) / DRAG_STEPS, param.min, param.max, "%.3f")) {
+            if (NumberFields.dragFloat("##$id", buffer, (param.max - param.min) / DRAG_STEPS, param.min, param.max, "%.3f")) {
                 sink.value(param, shown.with(param, buffer[0]))
             }
             if (ImGui.isItemDeactivatedAfterEdit()) sink.end()

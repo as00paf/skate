@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.imgui.components
 import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.NumberFields
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.engine.assets.serialization.MissingComponent
 import com.pafoid.skate.engine.core.Engine
@@ -64,7 +65,6 @@ import com.pafoid.skate.engine.render.clouds.CloudLayerComponent
 import com.pafoid.skate.engine.render.post.PostProcessComponent
 import com.pafoid.skate.engine.render.text.WorldTextComponent
 import imgui.ImGui
-import imgui.flag.ImGuiDataType
 import imgui.type.ImDouble
 import imgui.type.ImInt
 import org.joml.Vector2f
@@ -236,7 +236,7 @@ fun Component.reflectedImgui(engine: Engine, skip: Set<String> = emptySet()) {
                         val v = ImDouble(value as Double)
                         var changed = false
                         MImGui.row(localizedName, name, key = name) {
-                            changed = ImGui.inputScalar("##value", ImGuiDataType.Double, v)
+                            changed = NumberFields.inputDouble("##value", v, range)
                         }
                         if (changed) field.set(this, range.clamp(v.get()))
                     }
@@ -250,7 +250,7 @@ fun Component.reflectedImgui(engine: Engine, skip: Set<String> = emptySet()) {
 
                 Vector2f::class.java -> {
                     val typedValue = value as Vector2f
-                    MImGui.drawVec2Control(localizedName, typedValue, key = name)
+                    MImGui.drawVec2Control(localizedName, typedValue, key = name, range = FieldRange.of(field))
                 }
 
                 Vector3f::class.java -> {
@@ -258,7 +258,7 @@ fun Component.reflectedImgui(engine: Engine, skip: Set<String> = emptySet()) {
                     if (FieldKind.isColorName(name)) {
                         MImGui.colorPicker3(localizedName, typedValue)
                     } else {
-                        MImGui.drawVec3Control(localizedName, typedValue, key = name)
+                        MImGui.drawVec3Control(localizedName, typedValue, key = name, range = FieldRange.of(field))
                     }
                 }
 
@@ -266,8 +266,13 @@ fun Component.reflectedImgui(engine: Engine, skip: Set<String> = emptySet()) {
                     val typedValue = value as Vector4f
                     if (FieldKind.isColorName(name)) MImGui.colorPicker4(localizedName, typedValue) else {
                         val imVec = floatArrayOf(typedValue.x, typedValue.y, typedValue.z, typedValue.w)
+                        val range = FieldRange.of(field)
                         var changed = false
-                        MImGui.row(localizedName, name, key = name) { changed = ImGui.dragFloat4("##value", imVec) }
+                        MImGui.row(localizedName, name, key = name) {
+                            changed = NumberFields.floats("##value", imVec, range) {
+                                ImGui.dragFloat4("##value", imVec)
+                            }
+                        }
                         if (changed) typedValue.set(imVec[0], imVec[1], imVec[2], imVec[3])
                     }
                 }

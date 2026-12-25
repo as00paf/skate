@@ -1,8 +1,10 @@
 package com.pafoid.skate.editor.ui.windows.assets
 
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.NumberFields
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
+import com.pafoid.skate.editor.imgui.textBuffer
 import com.pafoid.skate.editor.operations.AssetOps
 import com.pafoid.skate.engine.assets.serialization.prettyJson
 import com.pafoid.skate.engine.core.StringManager
@@ -10,7 +12,6 @@ import com.pafoid.skate.engine.gameplay.ConfigProperties
 import imgui.ImGui
 import imgui.type.ImBoolean
 import imgui.type.ImDouble
-import imgui.type.ImString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -166,10 +167,12 @@ class ConfigFileInspector(
                 }
                 ConfigField.Kind.NUMBER -> {
                     val number = ImDouble(field.value.content.toDoubleOrNull() ?: 0.0)
-                    if (ImGui.inputDouble(id, number, 0.0, 0.0, "%.4g")) draft.set(field.path, ConfigField.number(number.get()))
+                    if (NumberFields.inputDouble(id, number, format = "%.4g")) {
+                        draft.set(field.path, ConfigField.number(number.get()))
+                    }
                 }
                 ConfigField.Kind.TEXT -> {
-                    val text = ImString(field.value.content, 256)
+                    val text = textBuffer(field.value.content)
                     if (ImGui.inputText(id, text)) draft.set(field.path, JsonPrimitive(text.get()))
                 }
             }

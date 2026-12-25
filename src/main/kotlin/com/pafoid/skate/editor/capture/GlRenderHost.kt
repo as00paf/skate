@@ -68,6 +68,7 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
                 request.language?.let(engine.gameLocale.strings::setLocale)
                 engine.uiDisplay.safeArea = UiInsets.NONE
                 RunSaves.startEmpty(engine)
+                engine.random.reseed(request.seed)
                 val job = ReplayVideoJob(engine, request, progress)
                 var streaming: StreamingWait? = null
                 val video = job.run { scene ->
@@ -146,6 +147,7 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
         try {
             request.language?.let(engine.gameLocale.strings::setLocale)
             RunSaves.startEmpty(engine)
+            engine.random.reseed(request.seed)
             val copy = EnginePlayWorld.load(engine, request.sceneName, request.snapshot)
             engine.resizeFrameBuffer(request.width, request.height)
             engine.uiDisplay.safeArea = request.safeArea

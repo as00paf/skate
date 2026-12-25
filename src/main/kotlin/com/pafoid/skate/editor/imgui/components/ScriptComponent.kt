@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
+import com.pafoid.skate.editor.imgui.textBuffer
 import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.editor.operations.Ref
 import com.pafoid.skate.editor.operations.ScriptOps
@@ -29,7 +30,7 @@ fun ScriptComponent.imgui(engine: Engine) {
     ImGui.pushID(System.identityHashCode(this))
     val paths = engine.assetsManager.paths
     val shown = AssetPaths.relativize(path, paths.projectRoot)
-    val buffer = pathBuffers.getOrPut(this) { ImString(shown, 512) }
+    val buffer = pathBuffers.getOrPut(this) { textBuffer(shown) }
     if (!ImGui.isAnyItemActive() && buffer.get() != shown) buffer.set(shown)
     val committed = MImGui.field(strings.getString("lbl.script_editor.path"), "path") {
         ImGui.inputText("##value", buffer)

@@ -136,6 +136,7 @@ internal object NetSceneRun {
                 val engine = HeadlessPlayEngine(
                     session.projectFile, session.engine.logger, host.online, ownsOnline = false,
                 ).also { engines += it }
+                engine.engine.random.reseed(session.runSeed)
                 val log = prefix(NetTestHarness.peerName(i + 1))
                 prepared += engine.prepare(source.name, snapshot, module, log, joinPlay = true)
             }

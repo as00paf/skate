@@ -4,6 +4,7 @@ import com.pafoid.skate.editor.commands.objects.WaterWaveSettings
 import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.InspectorLayout
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.NumberFields
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
@@ -184,7 +185,7 @@ private inline fun WaterComponent.waveField(
     val strings = engine.stringManager
     val buffer = floatArrayOf(value)
     inspectorRow(strings, "water.wave.$name", "$KEY.wave.$name") {
-        if (ImGui.dragFloat("##water.wave.$name", buffer, speed, min, max)) {
+        if (NumberFields.dragFloat("##water.wave.$name", buffer, speed, min, max)) {
             gestures.changed(this, start)
             write(buffer[0].coerceIn(min, max))
         }
@@ -344,7 +345,7 @@ private fun WaterComponent.valueRow(strings: StringManager, value: WaterAudioVal
         if (!custom) ImGui.beginDisabled()
         val buffer = floatArrayOf(value.effective(this, defaults))
         ImGui.setNextItemWidth(-1f)
-        if (ImGui.dragFloat("##$id", buffer, value.step, range.start, range.endInclusive, "%.2f") && custom) {
+        if (NumberFields.dragFloat("##$id", buffer, value.step, range.start, range.endInclusive, "%.2f") && custom) {
             value.set(this, buffer[0].coerceIn(range.start, range.endInclusive))
         }
         if (!custom) ImGui.endDisabled()

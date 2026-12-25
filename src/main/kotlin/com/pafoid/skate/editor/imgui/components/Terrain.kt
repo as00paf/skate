@@ -4,6 +4,7 @@ import com.pafoid.skate.editor.imgui.EditorModal
 import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.FooterButton
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.NumberFields
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
@@ -192,21 +193,21 @@ private fun TerrainComponent.toolsSection(strings: StringManager, state: Terrain
     if (state.tool.sculpt || state.tool == TerrainTool.PAINT_BIOME) {
         val radius = floatArrayOf(state.radius)
         MImGui.field(strings.getString("component.TerrainComponent.brush.radius"), "component.TerrainComponent.brush.radius") {
-            if (ImGui.dragFloat("##radius", radius, 0.1f, TerrainToolState.MIN_RADIUS, TerrainToolState.MAX_RADIUS)) state.radius = radius[0]
+            if (NumberFields.dragFloat("##radius", radius, 0.1f, TerrainToolState.MIN_RADIUS, TerrainToolState.MAX_RADIUS)) state.radius = radius[0]
         }
         Tooltips.show(strings, "component.TerrainComponent.brush.radius.tooltip")
     }
     if (state.tool.sculpt) {
         val strength = floatArrayOf(state.strength)
         MImGui.field(strings.getString("component.TerrainComponent.brush.strength"), "component.TerrainComponent.brush.strength") {
-            if (ImGui.dragFloat("##strength", strength, 0.05f, TerrainToolState.MIN_STRENGTH, TerrainToolState.MAX_STRENGTH)) state.strength = strength[0]
+            if (NumberFields.dragFloat("##strength", strength, 0.05f, TerrainToolState.MIN_STRENGTH, TerrainToolState.MAX_STRENGTH)) state.strength = strength[0]
         }
         Tooltips.show(strings, "component.TerrainComponent.brush.strength.tooltip")
     }
     if (state.tool == TerrainTool.NOISE) {
         val scale = floatArrayOf(state.noiseScale)
         MImGui.field(strings.getString("component.TerrainComponent.brush.noiseScale"), "component.TerrainComponent.brush.noiseScale") {
-            if (ImGui.dragFloat("##noiseScale", scale, 0.1f, TerrainToolState.MIN_NOISE_SCALE, TerrainToolState.MAX_NOISE_SCALE)) state.noiseScale = scale[0]
+            if (NumberFields.dragFloat("##noiseScale", scale, 0.1f, TerrainToolState.MIN_NOISE_SCALE, TerrainToolState.MAX_NOISE_SCALE)) state.noiseScale = scale[0]
         }
         Tooltips.show(strings, "component.TerrainComponent.brush.noiseScale.tooltip")
     }
@@ -319,7 +320,7 @@ private fun TerrainComponent.stampsSection(engine: Engine, state: TerrainToolSta
     fun floatField(key: String, value: Float, speed: Float, apply: (Float) -> TerrainStamp) {
         val v = floatArrayOf(value)
         MImGui.field(strings.getString(key), key) {
-            if (ImGui.dragFloat("##value", v, speed)) draft = apply(v[0])
+            if (NumberFields.dragFloat("##value", v, speed)) draft = apply(v[0])
         }
         Tooltips.show(strings, "$key.tooltip")
         if (ImGui.isItemDeactivatedAfterEdit()) commit = true

@@ -7,6 +7,7 @@ import com.pafoid.skate.editor.animation.clipeditor.widestFrameNumber
 import com.pafoid.skate.editor.animation.mocap.TargetRig
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.NumberFields
 import com.pafoid.skate.editor.imgui.SaveKey
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.data.Icons
@@ -474,7 +475,8 @@ class AnimationEditorWindow(
         if (ImGui.isItemDeactivatedAfterEdit()) controller.setKeyTime(ref, keyFrameField.get() / clip.fps)
         ImGui.setNextItemWidth(-1f)
         val valueKey = if (ref.path == AnimationPath.ROTATION) "lbl.animation_editor.key_rotation" else "lbl.animation_editor.key_value"
-        ImGui.dragFloat3(strings.label(valueKey), valueField, if (ref.path == AnimationPath.ROTATION) 0.5f else 0.01f)
+        val speed = if (ref.path == AnimationPath.ROTATION) 0.5f else 0.01f
+        NumberFields.dragFloat3(strings.label(valueKey), valueField, speed)
         Tooltips.text(strings.getString("$valueKey.tooltip"))
         if (ImGui.isItemDeactivatedAfterEdit()) {
             val v = if (ref.path == AnimationPath.ROTATION) {

@@ -13,6 +13,7 @@ import com.pafoid.skate.editor.imgui.components.TerrainEdits
 import com.pafoid.skate.editor.imgui.contextPopupId
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
+import com.pafoid.skate.editor.imgui.textBuffer
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.editor.systems.SelectionLogic
@@ -63,7 +64,7 @@ class SceneHierarchyWindow(
     private var isLinked = false
 
     private var editingObjUid: Int? = null
-    private val editNameStr = ImString(128)
+    private val editNameStr = textBuffer()
     private var focusEditInput = false
 
     private val forcedOpen = mutableMapOf<Int, Boolean>()

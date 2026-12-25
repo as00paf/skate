@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.ui.windows.assets
 
 import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.NumberFields
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.engine.audio.BusId
 import com.pafoid.skate.engine.audio.SoundImportSettings
@@ -44,7 +45,9 @@ class SoundImportPanel(
         var result: SoundImportSettings? = null
         MImGui.propertyRow(s(key), s("$key.desc")) {
             val a = floatArrayOf(value)
-            if (ImGui.dragFloat("##$key", a, 0.01f, 0f, 36_000f, "%.3f s")) result = change(a[0].coerceAtLeast(0f))
+            if (NumberFields.dragFloat("##$key", a, 0.01f, 0f, 36_000f, "%.3f s")) {
+                result = change(a[0].coerceAtLeast(0f))
+            }
         }
         return result
     }

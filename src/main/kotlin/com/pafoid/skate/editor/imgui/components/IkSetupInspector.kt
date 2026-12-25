@@ -4,6 +4,7 @@ import com.pafoid.skate.editor.help.HelpTopics
 import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
+import com.pafoid.skate.editor.imgui.textBuffer
 import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.engine.animation.ik.IkChains
 import com.pafoid.skate.engine.animation.ik.IkPreset
@@ -19,7 +20,6 @@ import com.pafoid.skate.engine.getComponent
 import imgui.ImGui
 import imgui.flag.ImGuiDir
 import imgui.type.ImInt
-import imgui.type.ImString
 import java.util.Collections
 
 private const val IK_SETUP = "component.IkSetup"
@@ -218,7 +218,7 @@ private fun chainFields(engine: Engine, chains: List<IkChainDef>, index: Int, sk
     var def = chains[index]
 
     inspectorRow(strings, "ikChain.name", "$IK_CHAIN.name") {
-        val text = ImString(def.name, 128)
+        val text = textBuffer(def.name)
         if (ImGui.inputText("##value", text)) IkChainEditing.rename(chains, index, text.get())?.let { def = it }
     }
     inspectorRow(strings, "ikChain.kind", "$IK_CHAIN.kind") {
@@ -240,7 +240,7 @@ private fun chainFields(engine: Engine, chains: List<IkChainDef>, index: Int, sk
         MImGui.row(strings.getString("ik.setup.boneName", role), "name") {
             val value = def.boneNames.getOrElse(bone) { "" }
             if (skeletonBones.isEmpty()) {
-                val text = ImString(value, 128)
+                val text = textBuffer(value)
                 if (ImGui.inputText("##value", text)) def = IkChainEditing.withBoneName(def, bone, text.get())
             } else {
                 val options = (listOf(strings.getString("ik.setup.boneName.none")) + skeletonBones).toTypedArray()
@@ -279,7 +279,7 @@ private fun chainFields(engine: Engine, chains: List<IkChainDef>, index: Int, sk
 
 private fun textRow(strings: StringManager, field: String, value: String, set: (String) -> Unit) {
     inspectorRow(strings, "ikChain.$field", "$IK_CHAIN.$field") {
-        val text = ImString(value, 128)
+        val text = textBuffer(value)
         if (ImGui.inputText("##value", text)) set(text.get())
     }
 }

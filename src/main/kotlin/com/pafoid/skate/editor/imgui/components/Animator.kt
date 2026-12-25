@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.imgui.components
 import com.pafoid.skate.editor.animation.AnimatorControllerCatalog
 import com.pafoid.skate.editor.animation.AnimatorControls
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.NumberFields
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.TrailingButtons
 import com.pafoid.skate.editor.imgui.label
@@ -102,7 +103,7 @@ private fun Animator.playbackSection(engine: Engine, skeletonComponent: Skeleton
         MImGui.wrappedText(strings.getString("lbl.animator.duration", timelineClip.duration))
         val timeArr = floatArrayOf(AnimatorControls.timelineTime(this).coerceIn(0f, timelineClip.duration))
         MImGui.row(strings.getString("lbl.animator.timeline"), "lbl.animator.timeline") {
-            if (ImGui.sliderFloat("##value", timeArr, 0f, timelineClip.duration)) {
+            if (NumberFields.sliderFloat("##value", timeArr, 0f, timelineClip.duration)) {
                 AnimatorControls.scrub(this, skeletonComponent, timeArr[0], running)
             }
             Tooltips.showIfPresent(strings, "lbl.animator.timeline.tooltip")
@@ -271,7 +272,10 @@ private fun Animator.lodSection(engine: Engine) {
     fun drag(key: String, value: Float, max: Float, apply: (AnimationLodSettings, Float) -> AnimationLodSettings) {
         val values = floatArrayOf(value)
         MImGui.field(strings.getString("lbl.animator.lod.$key"), "lbl.animator.lod.$key") {
-            if (ImGui.dragFloat("##value", values, 0.1f, 0f, max, "%.1f")) { draft = apply(draft, values[0]); changed = true }
+            if (NumberFields.dragFloat("##value", values, 0.1f, 0f, max, "%.1f")) {
+                draft = apply(draft, values[0])
+                changed = true
+            }
             Tooltips.showIfPresent(strings, "lbl.animator.lod.$key.tooltip")
             if (ImGui.isItemDeactivatedAfterEdit()) commit = true
         }

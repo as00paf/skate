@@ -186,6 +186,7 @@ object ReplayOps {
                 projectFile = session.projectFile,
                 sceneName = take.scene.name,
                 snapshot = ScenePlaySnapshot.capture(take.scene, session.engine.serializer),
+                seed = session.runSeed,
                 dt = take.dt,
                 timeline = take.timeline,
                 range = range,
