@@ -4925,6 +4925,16 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **EDT-347** `P1` Properties: the component search misses the shown names, and missing files are not reported
   - Do: QA-51 A7-7 and A7-8, docs/audit/ux/qa-51/A7.md. Search the shown name as well as the class name, say when nothing matches. A missing sound, material or particle texture gets the same line as a missing font or model, and a list to pick another.
   - Done when: mesh finds Mesh Renderer; each missing file is reported under its field; by test
+- [x] **EDT-342** `P2` Building a scene: six usability remarks
+  - Do: QA-51 A6 remarks U1 to U6, docs/audit/ux/qa-51/A6.md (agents/ux-reviewer 7f5dd78c3): create objects where the menu was opened and paste beside the original; Revert all keeps the instance's name and place; a new UI element goes beside the selected one unless that is a container; call the built-in obstacles Add Obstacle; wrap the labels and warning of the Placement window; name duplicates B (1), B (2).
+  - Done when: each is done, or the report says why not; seen in a window
+- [x] **EDT-348** `P2` Properties: four small defects (name without Enter, clear a model, Ocean text, Apply all writes name and position)
+  - Do: QA-51 A7-9, A7-10, A7-11 and U3, docs/audit/ux/qa-51/A7.md. Keep a name when the field loses the focus; (none) clears the model; the text with a percent sign; Apply all leaves out the instance's name and position, as EDT-342 does for Revert all.
+  - Done when: each is right, by test
+  - 2026-12-25: the cause of A7-11 (Ocean's "54(null)ea.") is fixed in EDT-347, in the shared text helper wrappedHint; only a check of the Ocean text itself is left here.
+- [x] **EDT-349** `P3` Properties: labels cut until they look the same, class names, and collider axis as a number
+  - Do: QA-51 U2, U4 and U5, docs/audit/ux/qa-51/A7.md.
+  - Done when: each is done or the task says why not
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -6617,6 +6627,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **CLI-80** `P2` project.setRandomSeed in a dry-run batch does not change later scene runs
   - Do: found by skate-gamedev in CB-13. In ../crashbang (copy it first): skate batch . x.jsonl --dry-run with setRandomSeed 1, scene.run, setRandomSeed 2, scene.run gives the same ctx.random values in both runs; saved to the project the seed works. The kit's skate-testing skill says to set the seed before comparing runs. Find out whether batch without --dry-run and the MCP server have it too.
   - Done when: a later scene.run in the same session uses the seed set before it, dry-run or not, by test; the skill's text is right
+- [x] **CLI-81** `P2` Other project settings set in a session may not reach its later runs
+  - Do: found by skate-cli in CLI-80 by reading the code, not tested. scene.run, capture and replay export play on a second engine that reads the project from disk and is reused for the session. Check input mappings, collision layers and physics settings: change each in a batch (with and without --dry-run) and in a long session, then run. Prefer one way to hand the session's project settings to the run engine over a fix per setting.
+  - Done when: a later run in the same session uses each project setting changed before it, saved or not, by test; or the task records which ones already work.
+  - Deps: CLI-80
+- [x] **CLI-82** `P2` component.set accepts values the Properties fields refuse
+  - Do: found in PHY-104. The editor's fields refuse a value outside the field's @Range and a Collision Layer that is not exactly one layer (LayerMask single); component.set in the CLI and MCP still takes them, and only skate validate reports them. Refuse them there with a message that names the field and its range, through the same rule as the fields.
+  - Done when: component.set refuses Margin 0, a negative Half Extents and two layers on Rigid Body and Character Body, names the field and what is allowed, and still repairs a bad value; by test.
+  - Deps: PHY-104
 
 ## Samples & templates — `SMP` (`skate-samples`)
 
@@ -6886,6 +6904,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/REN-125.md (agents/render 29637d745; approved by the lead 2026-12-21: flat 2D layer on Android, TEXTURE_3D in the RHI, v1 clouds in water SSR but not in the IBL probe) slice 125i.
   - Done when: labelled demo with preset buttons in the Showcase; docs/samples.md
   - Deps: REN-138, EDT-281
+- [x] **SMP-58** `P3` Replay P: Feature Showcase Replay station
+  - Do: docs/design/REN-130.md (agents/render fce74b6a8; approved 2026-12-21: state ring buffer, own minimal LGPL FFmpeg as a separate program using OS encoders, opt-in Build Settings option on in Skate, Videos/<Game>/, no .skreplay in the first cut, 1080p30 HUD hidden with audio) slice REN-130p: Showcase Replay station and docs/samples.md.
+  - Done when: station in the Showcase, scenario test green
+  - Also (TLG-156 NEEDS SMP): turn on includeVideoExport in the Skate template project.
+  - From SCR-67: the station also needs a script button that calls ctx.replay.export with progress and cancel (rules 9 and 12); no default scene shows ctx.replay yet.
+  - Before you start: reword docs/testing/EDT-287.md steps 1-2, which assume the Showcase has no skill tree (SMP-62 adds one).
+  - Deps: GUI-59
 
 ## CrashBang! game (separate repo, built as an engine user) — `CB` (`skate-gamedev`)
 
@@ -6983,3 +7008,8 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **CB-26** `P2` CrashBang! exports leave the test scenes out by themselves
   - Do: found in CB-25. No Test_* scene is flagged as a test scene, so an export without --excludedScenes ships them all. Flag them with project.setSceneTest, and have the tools that make test scenes (Tools/test_scenes.sh) flag new ones.
   - Done when: a plain project.export holds no Test_* scene and the exported game starts; the scenarios on those scenes still run; GAME.md no longer asks for the list
+- [x] **CB-19** `P2` CrashBang! courses with bends
+  - Do: GAME.md gap 13 and question 7 (the lead's default until the human answers: yes, carving is the design's first pillar): bowls, gullies and switchbacks. Gates, positions, the avalanche and the AI count along z today; make them follow the course line first. One mountain first, then the lead reviews.
+  - Done when: one mountain with bends is finished by the player's test rider and 5 AI in every mode.
+  - Human, 2026-12-25: the courses need bends (answers question 7 in GAME.md).
+  - Deps: CB-13
