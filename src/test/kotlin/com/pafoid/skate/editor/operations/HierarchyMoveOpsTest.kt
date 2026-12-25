@@ -42,14 +42,17 @@ class HierarchyMoveOpsTest {
     private fun reorder(sibling: GameObject, after: Boolean, vararg moved: GameObject) =
         EntityOps.reorder.run(session, EntityOps.Reorder(targets(*moved), sibling, after = after))
 
-    private fun assertPlace(expected: Matrix4f, go: GameObject) =
-        assertTrue(expected.equals(go.worldMatrix(), 1e-3f), "expected\n$expected\nwas\n${go.worldMatrix()}")
+    private fun assertPlace(expected: Matrix4f, go: GameObject) {
+        val place = go.worldMatrix()
+        assertTrue(expected.equals(place, 1e-3f), "expected\n$expected\nwas\n$place")
+    }
 
     @Test
     fun Reparent_BelowTurnedAndScaledParents_StaysInPlace_UndoAndRedo() {
         val outer = obj("Outer", transform = Transform(Vector3f(4f, 0f, 1f), Vector3f(2f), Vector3f(0f, 60f, 0f)))
         val inner = obj("Inner", outer, Transform(Vector3f(1f, 2f, 3f), Vector3f(0.5f), Vector3f(30f, 0f, 45f)))
-        val shelf = obj("Shelf", transform = Transform(Vector3f(-3f, 1f, 0f), Vector3f(1f, 2f, 3f), Vector3f(5f, 6f, 7f)))
+        val turned = Transform(Vector3f(-3f, 1f, 0f), Vector3f(1f, 2f, 3f), Vector3f(5f, 6f, 7f))
+        val shelf = obj("Shelf", transform = turned)
         val folder = obj("Folder", transform = null)
         val inFolder = obj("InFolder", folder, Transform(Vector3f(9f, 0f, 0f)))
         val shelfPlace = shelf.worldMatrix()
@@ -96,7 +99,8 @@ class HierarchyMoveOpsTest {
 
     @Test
     fun Reorder_OrderIsSaved_UndoAndRedo() {
-        val (a, b, c, d) = "ABCD".map { obj(it.toString()) }
+        val (a, b, c) = "ABC".map { obj(it.toString()) }
+        val d = obj("D")
         reorder(b, false, d)
         assertEquals("ADBC", names(scene))
         assertEquals("ADBC", names(Serializer().decode<Scene>(saved())))
@@ -113,7 +117,8 @@ class HierarchyMoveOpsTest {
 
     @Test
     fun Reorder_SeveralKeepTheirOrder_AndMovingToTheSamePlaceIsNoStep() {
-        val (a, b, c, d) = "ABCD".map { obj(it.toString()) }
+        val (a, b, c) = "ABC".map { obj(it.toString()) }
+        val d = obj("D")
         reorder(d, true, c, a)
         assertEquals("BDAC", names(scene))
         assertEquals(1, undo.getUndoCount())

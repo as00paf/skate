@@ -74,9 +74,9 @@ class ReparentGameObjectCommand(
         if (moved.getComponent<UICanvasComponent>() != null) null else UiEditing.currentRect(moved)
 
     private fun rectFor(moved: GameObject, parent: GameObject, rect: UiRectF): Command? {
-        val element = moved.getComponent<UIElementComponent>() ?: return null
+        val element = moved.getComponent<UIElementComponent>()
         val inside = UiEditing.currentRect(parent)
-        if (inside == null || UiEditing.isLayoutManaged(moved)) return null
+        if (element == null || inside == null || UiEditing.isLayoutManaged(moved)) return null
         val old = UiRectCommand.Rect.of(element)
         UiEditing.setRect(element, inside, rect)
         return UiRectCommand(moved, element, old, UiRectCommand.Rect.of(element))

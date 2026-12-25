@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.ui.skills.SkillBarComponent
 import com.pafoid.skate.engine.ui.skills.SkillBarWidget
 import com.pafoid.skate.engine.ui.skills.SkillTreeComponent
@@ -166,7 +167,7 @@ object UiEditing {
      */
     fun currentRect(go: GameObject): UiRectF? {
         val canvasGo = canvasOf(go) ?: return null
-        val canvas = canvasGo.getComponent<UICanvasComponent>() ?: return null
+        val canvas = canvasGo.requireComponent<UICanvasComponent>()
         val root = canvas.rootRect.takeIf { it.w > 0f && it.h > 0f }
             ?: UiRectF(0f, 0f, canvas.referenceWidth, canvas.referenceHeight)
         val rects = UiLayout.resolve(UiTree.spec(canvasGo), root, UiTree.hasRootElement(canvasGo))

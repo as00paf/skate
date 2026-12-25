@@ -17,8 +17,12 @@ private const val ORTHOGONAL_ENOUGH = 1e-6f
  * one of the parents has a scale of zero.
  */
 fun Transform.keepPlace(from: Matrix4f, to: Matrix4f): Boolean {
-    if (from == to) return true
-    if (from.determinant() == 0f || to.determinant() == 0f) return false
+    val possible = from == to || (from.determinant() != 0f && to.determinant() != 0f)
+    if (possible && from != to) moveBetween(from, to)
+    return possible
+}
+
+private fun Transform.moveBetween(from: Matrix4f, to: Matrix4f) {
     val change = Matrix4f(to).invert().mul(from)
     val axes = change.get3x3(Matrix3f()).rotate(orientation)
     val mirror = if (axes.determinant() < 0f) -1f else 1f
@@ -28,7 +32,6 @@ fun Transform.keepPlace(from: Matrix4f, to: Matrix4f): Boolean {
     change.transformPosition(translation)
     scale.mul(mirror * along(rotation, axes, 0), along(rotation, axes, 1), along(rotation, axes, 2))
     setOrientation(rotation.getNormalizedRotation(Quaternionf()))
-    return true
 }
 
 private fun along(rotation: Matrix3f, axes: Matrix3f, column: Int): Float =

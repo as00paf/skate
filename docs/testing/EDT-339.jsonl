@@ -1,0 +1,16 @@
+{"op":"wait","path":"window.hierarchy/Lamp","timeout":2400}
+{"op":"wait","seconds":1}
+{"op":"click","path":"window.hierarchy/Shelf"}
+{"op":"shot","name":"before"}
+{"op":"wait","frames":10}
+{"op":"log","text":"drag between rows"}
+{"op":"drag","path":"window.hierarchy/Shelf","dx":0,"dy":-40,"frames":160}
+{"op":"wait","frames":10}
+{"op":"shot","name":"reordered"}
+{"op":"wait","frames":10}
+{"op":"drag","path":"window.hierarchy/Shelf","dx":0,"dy":27,"frames":20}
+{"op":"wait","frames":10}
+{"op":"shot","name":"reparented"}
+{"op":"wait","frames":10}
+{"op":"key","keys":"ctrl+s"}
+{"op":"wait","seconds":1}

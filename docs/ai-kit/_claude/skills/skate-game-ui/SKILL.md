@@ -34,7 +34,8 @@ It draws on top of the game camera's view, in the exported game and in editor Pl
 - A **layout group** on a parent (`UIElementComponent.layout`: `kind` `VERTICAL`, `HORIZONTAL`, `GRID`, padding,
   `spacing`, `alignX/Y`, `fillCross`, `columns`, `cellWidth/Height`) places the children; their anchors are ignored
   and their size is the preferred size. Use it for menus and lists.
-- `zOrder` sorts siblings, `sortOrder` sorts canvases, `opacity` fades a subtree, `visible` hides it.
+- `zOrder` sorts siblings, then their order in the hierarchy (`entity.reorder`; the last one is on top). `sortOrder`
+  sorts canvases, `opacity` fades a subtree, `visible` hides it.
 - Check every screen at 16:9, 21:9 and 4:3: anchor HUD items to the corners they belong to, not to the centre.
 
 ## Text and languages
