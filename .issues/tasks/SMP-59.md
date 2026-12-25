@@ -1,6 +1,6 @@
 id: SMP-59
 title: Clouds I: Feature Showcase clouds demo
-status: doing
+status: done
 priority: P3
 assignee: skate-samples
 deps: REN-138, EDT-281
