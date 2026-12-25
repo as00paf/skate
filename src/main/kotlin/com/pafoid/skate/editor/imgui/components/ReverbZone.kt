@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.commands.objects.ReverbZoneSettings
+import com.pafoid.skate.editor.imgui.EnumLabels
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.NumberFields
 import com.pafoid.skate.editor.imgui.Tooltips
@@ -25,7 +26,7 @@ fun ReverbZone.imgui(engine: Engine) {
     var commit = false
     var changed = false
 
-    val presets = ReverbPreset.entries.map { it.name }.toTypedArray()
+    val presets = EnumLabels.all(strings, ReverbPreset.entries)
     val index = ImInt(draft.preset.ordinal)
     val presetChosen = MImGui.field(s("preset"), "preset") {
         ImGui.combo("##value", index, presets, presets.size).also { Tooltips.showIfPresent(strings, "component.ReverbZone.preset.tooltip") }

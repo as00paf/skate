@@ -112,7 +112,7 @@ object StructuredFields {
                 val index = ImInt(((value as? Enum<*>) ?: constants.first()).ordinal)
                 if (ImGui.combo("##value", index, labels, labels.size)) set(constants[index.get()])
             }
-            FieldKind.JsonValue -> row { ImGui.textDisabled(value.toString()) }
+            FieldKind.JsonValue -> row { ImGui.textDisabled(InspectorLabels.jsonOrNone(value)) }
             is FieldKind.ArrayOf -> row {
                 ImGui.textDisabled(strings.getString("inspector.array.readonly", if (value == null) 0 else JArray.getLength(value)))
             }

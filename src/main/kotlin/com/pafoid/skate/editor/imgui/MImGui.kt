@@ -38,6 +38,12 @@ object MImGui {
         val labelExtra: () -> Unit = {},
     )
 
+    private var sharedPrefix = 0
+
+    internal fun nextLabelShares(length: Int) {
+        sharedPrefix = length
+    }
+
     private fun drawRow(head: RowHead, controlWidth: Float?, control: () -> Unit) {
         val label = head.label
         val id = head.id
@@ -52,8 +58,11 @@ object MImGui {
         } else {
             InspectorLayout.row(available, fontSize, controlWidth)
         }
-        val cut = ImGui.calcTextSize(label).x > layout.labelWidth - ImGui.getStyle().itemSpacingX
-        val stacked = layout.stacked || (head.wholeLabel && cut)
+        val labelRoom = layout.labelWidth - ImGui.getStyle().itemSpacingX
+        val shown = if (layout.stacked) label else InspectorLayout.fit(label, labelRoom) { ImGui.calcTextSize(it).x }
+        val ambiguous = InspectorLayout.isAmbiguous(label, shown, sharedPrefix)
+        sharedPrefix = 0
+        val stacked = layout.stacked || ambiguous || (head.wholeLabel && shown != label)
         val changedInPlay = PlayChangeMarkers.isMarked(key ?: id)
         if (changedInPlay) ThemeColors.accent.let { ImGui.pushStyleColor(ImGuiCol.Text, it.x, it.y, it.z, it.w) }
         if (stacked) {
@@ -64,7 +73,6 @@ object MImGui {
             head.labelExtra()
         } else {
             ImGui.alignTextToFramePadding()
-            val shown = InspectorLayout.fit(label, layout.labelWidth - ImGui.getStyle().itemSpacingX) { ImGui.calcTextSize(it).x }
             ImGui.textUnformatted(shown)
             if (changedInPlay) playChangeMarker(label) else if (shown != label) Tooltips.always(label)
             head.labelExtra()

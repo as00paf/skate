@@ -10,6 +10,7 @@ import com.pafoid.skate.editor.imgui.ImGuiIds
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.PlayModeIndicator
 import com.pafoid.skate.editor.imgui.Tooltips
+import com.pafoid.skate.editor.imgui.components.InspectorLabels
 import com.pafoid.skate.editor.imgui.components.MultiEdit
 import com.pafoid.skate.editor.imgui.components.imgui
 import com.pafoid.skate.editor.imgui.components.wrappedHint
@@ -26,7 +27,6 @@ import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Component
-import com.pafoid.skate.engine.ecs.components.ComponentRegistry
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
@@ -190,10 +190,7 @@ class PropertiesWindow(
         return names.any { wanted in AddableComponents.fold(it) }
     }
 
-    private fun headerTitle(component: Component): String {
-        val key = ComponentRegistry.nameKey(component::class)
-        return if (stringManager.hasString(key)) stringManager.getString(key) else component.name
-    }
+    private fun headerTitle(component: Component): String = InspectorLabels.title(stringManager, component)
 
     private fun componentHeader(component: Component, controls: Boolean = false): Boolean {
         val type = component.javaClass.simpleName
@@ -357,7 +354,8 @@ class PropertiesWindow(
                 return
             }
             ImGui.pushTextWrapPos(ImGui.getFontSize() * 28f)
-            ImGui.textWrapped(stringManager.getString("lbl.hierarchy.remove_component_named", target.name, on.name))
+            val title = headerTitle(target)
+            ImGui.textWrapped(stringManager.getString("lbl.hierarchy.remove_component_named", title, on.name))
             ImGui.popTextWrapPos()
         }
 
