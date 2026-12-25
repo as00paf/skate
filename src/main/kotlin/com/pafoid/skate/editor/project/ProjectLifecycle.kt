@@ -90,6 +90,7 @@ class ProjectLifecycle(
                 eventSystem.publish(FileSystemEvent.FileSystemChangedEvent(command.changedFile.path))
             }
         }
+        session.undoRedo.cancelWaitingEdit = deleteFiles::cancelIfLastEdit
         EditorViews.project = this
     }
 

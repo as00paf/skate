@@ -31,8 +31,12 @@ class ProjectActionHandlerFileOpsTest {
 
     private val eventSystem = EventSystem()
     private val undoRedoManager = UndoRedoManager(eventSystem, mockk(relaxed = true))
+    private val heldSearches = mutableListOf<() -> Unit>()
+    private var holdSearch = false
     private val deleteFiles = DeleteFileConfirmation(object : StepExecutor {
-        override fun background(block: () -> Unit) = block()
+        override fun background(block: () -> Unit) {
+            if (holdSearch) heldSearches += block else block()
+        }
         override fun main(block: () -> Unit) = block()
     })
     private var changed = 0
@@ -135,6 +139,24 @@ class ProjectActionHandlerFileOpsTest {
             assertEquals(3, changed)
             undoRedoManager.undo()
         }
+    }
+
+    @Test
+    fun UndoWhileDeleteStillLooksForUsers_DropsTheDelete_AndKeepsTheEarlierEdit() {
+        setup()
+        val source = File(tempDir, "a.png").apply { writeText("a") }
+        EditorViews.project.renameFile(source.path, "b.png")
+        val renamed = File(tempDir, "b.png")
+
+        holdSearch = true
+        EditorViews.project.deleteFile(renamed.path)
+        assertTrue(undoRedoManager.undo())
+        heldSearches.forEach { it() }
+
+        assertTrue(renamed.exists())
+        assertEquals(1, undoRedoManager.getUndoCount())
+        assertTrue(undoRedoManager.undo())
+        assertTrue(source.exists())
     }
 
     @Test
