@@ -32,6 +32,7 @@ class RotationGizmoTest {
     private val input = mockk<InputProvider>(relaxed = true) {
         every { screenToRay(any()) } answers { ray }
         every { isLeftMouseButtonDown(any()) } answers { down }
+        every { isViewButtonDown(any()) } answers { down }
     }
     private val scene = Scene("Rotation gizmo")
     private val engine = mockk<Engine>(relaxed = true) {

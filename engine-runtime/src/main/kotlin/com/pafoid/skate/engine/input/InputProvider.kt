@@ -88,6 +88,9 @@ class InputProvider(
     fun isMouseButtonDown(button: Int, ignoreImGui: Boolean = false) =
         mouseListener.isMouseButtonDown(button, ignoreImGui)
 
+    /** Down, and pressed inside the game view: a drag that comes in from an editor panel does not count. */
+    fun isViewButtonDown(button: Int) = mouseListener.isViewButtonDown(button)
+
     fun mouseButtonBeginPress(button: Int) = mouseListener.mouseButtonBeginPress(button)
     fun leftMouseButtonBeginPress() = mouseListener.mouseButtonBeginPress(MouseButtons.LEFT)
     fun middleMouseButtonBeginPress() = mouseListener.mouseButtonBeginPress(MouseButtons.MIDDLE)
@@ -95,6 +98,8 @@ class InputProvider(
     fun isInsideViewport(): Boolean {
         return mouseListener.isInsideView()
     }
+
+    fun isOverViewport(): Boolean = mouseListener.isOverView()
 
     fun getMouseScrollY() = mouseListener.getScrollY()
 

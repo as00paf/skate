@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.input.MouseButtons
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
 import com.pafoid.skate.engine.utils.Ray
 import com.pafoid.skate.engine.utils.UNIT_X
@@ -50,7 +51,9 @@ class TranslateGizmo(
             viewDir = viewDirection(camera, cameraPosition, pivot)
             displayAxes = GizmoMath.facingViewer(baseAxes(transforms.first()), viewDir)
             hot = pick(ray, pivot, displayAxes, size, length)
-            if (hot >= 0 && inputProvider.isLeftMouseButtonDown(true)) beginDrag(hot, displayAxes, pivot, ray, targets)
+            if (hot >= 0 && inputProvider.isViewButtonDown(MouseButtons.LEFT)) {
+                beginDrag(hot, displayAxes, pivot, ray, targets)
+            }
         }
         if (active >= 0) {
             if (inputProvider.isLeftMouseButtonDown(true)) drag(ray) else endDrag()

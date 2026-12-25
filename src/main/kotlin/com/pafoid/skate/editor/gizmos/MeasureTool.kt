@@ -4,6 +4,7 @@ import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.components.CameraComponent
+import com.pafoid.skate.engine.input.MouseButtons
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
 import com.pafoid.skate.engine.utils.UnitSystem
 import com.pafoid.skate.engine.utils.UnitType
@@ -48,7 +49,7 @@ class MeasureTool(
                 if (abs(t) > 0) {
                     val hitPoint = Vector3f(ray.direction).mul(t).add(ray.origin)
 
-                    if (inputProvider.isLeftMouseButtonDown(true)) {
+                    if (inputProvider.isViewButtonDown(MouseButtons.LEFT)) {
                         if (startPoint == null) {
                             startPoint = Vector3f(hitPoint)
                             endPoint = null
