@@ -1,0 +1,17 @@
+{"op":"entity.create","args":{"scene":"MainScene","name":"Ground"}}
+{"op":"component.add","args":{"scene":"MainScene","entity":"Ground","type":"TerrainComponent"}}
+{"op":"component.set","args":{"scene":"MainScene","entity":"Ground","component":"TerrainComponent","fields":{"sizeMetres":64,"streaming":"OFF","heightScaleMetres":10}}}
+{"op":"terrain.applyPreset","args":{"scene":"MainScene","entity":"Ground","preset":"rolling_hills"}}
+{"op":"entity.create","args":{"scene":"MainScene","name":"Mark","position":"0,14,0"}}
+{"op":"entity.createPrimitive","args":{"scene":"MainScene","type":"CUBE","name":"Probe"}}
+{"op":"entity.transform","args":{"scene":"MainScene","entity":"Probe","position":"4,20,-4"}}
+{"op":"entity.createPrimitive","args":{"scene":"MainScene","type":"CUBE","name":"Locked"}}
+{"op":"entity.transform","args":{"scene":"MainScene","entity":"Locked","position":"100,1,0"}}
+{"op":"entity.setLocked","args":{"scene":"MainScene","entity":"Locked","locked":true}}
+{"op":"entity.create","args":{"scene":"MainScene","name":"MLocked","position":"100.9,1,0"}}
+{"op":"entity.create","args":{"scene":"MainScene","name":"Rack","position":"110,0,0"}}
+{"op":"entity.createPrimitive","args":{"scene":"MainScene","type":"CUBE","name":"Shelf"}}
+{"op":"entity.reparent","args":{"scene":"MainScene","entity":"Shelf","parent":"Rack"}}
+{"op":"entity.transform","args":{"scene":"MainScene","entity":"Rack/Shelf","position":"3,1,0"}}
+{"op":"entity.create","args":{"scene":"MainScene","name":"MShelf","position":"113,1,0"}}
+{"op":"scene.save","args":{"scene":"MainScene"}}

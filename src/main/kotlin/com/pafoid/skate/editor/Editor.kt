@@ -20,6 +20,7 @@ import com.pafoid.skate.editor.operations.EditorServices
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.NavigationOps
 import com.pafoid.skate.editor.project.DeleteFileConfirmation
+import com.pafoid.skate.editor.project.ProjectFilesOnFocus
 import com.pafoid.skate.editor.project.ProjectLifecycle
 import com.pafoid.skate.editor.project.SceneTabs
 import com.pafoid.skate.editor.scripting.ScriptConflicts
@@ -198,6 +199,9 @@ class Editor(
         ProjectLifecycle(
             engine, projectManager, settingsManager, engine.stringManager, loading, closeGuard, editorSession,
             deleteFiles,
+        ),
+        ProjectFilesOnFocus(
+            engine.eventSystem, projectManager::getProjectDirectory, StepExecutor.Jobs(engine.jobSystem),
         ),
     ))
 

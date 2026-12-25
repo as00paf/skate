@@ -38,8 +38,14 @@ class StagedImport internal constructor(
 ) {
     val targetDir: File = layout.primary
     val roots: List<File> = layout.roots
+    val replaced: Map<File, File> = replacedFiles(toRemove, files.zip(writes.keptMetas))
     val created: List<File> get() = writes.created
     val backups: Map<File, File> get() = writes.backups
+}
+
+private fun replacedFiles(removed: List<File>, imported: List<Pair<File, AssetMeta?>>): Map<File, File> {
+    val newFiles = imported.mapNotNull { (file, meta) -> meta?.let { it.guid to file } }.toMap()
+    return removed.mapNotNull { old -> AssetMeta.read(old)?.let { newFiles[it.guid] }?.let { old to it } }.toMap()
 }
 
 class ImportOutcome internal constructor(staged: StagedImport, val removed: List<File>) {
@@ -49,6 +55,7 @@ class ImportOutcome internal constructor(staged: StagedImport, val removed: List
     val created: List<File> = staged.created
     val backups: Map<File, File> = staged.backups
     val previousEntry: LedgerEntry? = staged.previousEntry
+    val replaced: Map<File, File> = staged.replaced
     internal val hashes: Map<File, String?> = staged.writes.hashes
     internal var metas: List<AssetMeta> = emptyList()
 }
@@ -320,7 +327,9 @@ class StoreImporter(
     }
 
     private fun nameInAnyVersion(file: File): String {
-        val path = StorePaths.relativeInside(projectDir, file) ?: file.path
+        val path = AssetMeta.read(file)?.settings?.get(SETTING_FILE)
+            ?: StorePaths.relativeInside(projectDir, file)
+            ?: file.path
         return "${AssetMeta.importerFor(file)}:${path.substringBeforeLast('.').replace(RESOLUTION, "").lowercase()}"
     }
 
@@ -332,6 +341,7 @@ class StoreImporter(
             SETTING_PROVIDER to ref.providerId,
             SETTING_SOURCE_ID to ref.sourceId,
             SETTING_LICENSE to license.spdx,
+            SETTING_FILE to (StorePaths.relativeInside(projectDir, file) ?: file.name),
         )
         return meta.copy(settings = settings).also { AssetMeta.write(file, it) }
     }
@@ -351,6 +361,7 @@ class StoreImporter(
         const val SETTING_PROVIDER = "store.provider"
         const val SETTING_SOURCE_ID = "store.sourceId"
         const val SETTING_LICENSE = "store.license"
+        const val SETTING_FILE = "store.file"
         const val ND_NOTE = "no-derivatives license: format conversion recorded"
         const val BACKUP_PREFIX = "backup-"
         const val KEEP_BACKUPS = 5

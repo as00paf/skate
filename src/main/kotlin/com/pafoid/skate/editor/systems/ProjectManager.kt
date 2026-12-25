@@ -22,6 +22,7 @@ import com.pafoid.skate.engine.assets.project.FileType
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.assets.serialization.writeFailureReason
 import com.pafoid.skate.engine.assets.terrain.TerrainAssetSource
 import com.pafoid.skate.engine.assets.terrain.TerrainAssets
 import com.pafoid.skate.engine.core.Engine
@@ -325,11 +326,12 @@ class ProjectManager(
 
         logger.logEditor("Saving project: ${project.name}")
         try {
-            File(project.projectPath).writeText(engine.serializer.encodeFile(FileKind.PROJECT, project))
+            val text = engine.serializer.encodeFile(FileKind.PROJECT, project)
+            SceneWriter.writeAtomically(File(project.projectPath), text)
             isProjectDirty = false
             eventSystem.publish(ProjectEvent.Saved(project))
         } catch (e: Exception) {
-            return fail("Could not write ${project.projectPath}: ${e.message ?: e.javaClass.simpleName}")
+            return fail("Could not write ${project.projectPath}: ${writeFailureReason(e)}")
         }
 
         return true

@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.assets.prefab.PrefabStore
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.assets.serialization.writeFailureReason
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
@@ -30,6 +31,7 @@ import com.pafoid.skate.engine.getComponent
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 
 class SceneManager(
@@ -44,6 +46,11 @@ class SceneManager(
 
     internal var sceneWriter = SceneWriter()
     private val scenesBeingWritten = AtomicInteger()
+    private val failedWrites = ConcurrentHashMap<File, String>()
+
+    /** Why the last [saveScene] that returned false did, naming the file. */
+    var saveError: String? = null
+        private set
 
     /** True from a [saveScene] until its [SceneAction.Saved] or [SceneAction.SaveFailed]: the write may still fail. */
     val isWritingScenes: Boolean get() = scenesBeingWritten.get() > 0
@@ -230,6 +237,7 @@ class SceneManager(
      */
     private fun savePrefabStage(stage: Scene, source: PrefabSource): Boolean {
         val asset = PrefabStage.toAsset(stage, prefabService) ?: run {
+            saveError = "${source.file.absolutePath}: ${stage.name} has no object to save"
             logger.log("Prefab stage ${stage.name} has no object to save", LogLevel.ERROR)
             return false
         }
@@ -237,7 +245,9 @@ class SceneManager(
         try {
             prefabStore.saveChanged(asset, source.file)
         } catch (e: Exception) {
-            logger.log("Failed to save prefab to ${source.file.absolutePath}: ${e.message}", LogLevel.ERROR)
+            val reason = "${source.file.absolutePath}: ${writeFailureReason(e)}"
+            saveError = reason
+            logger.log("Failed to save prefab to $reason", LogLevel.ERROR)
             return false
         }
         stage.isDirty = false
@@ -277,7 +287,10 @@ class SceneManager(
         if (hash == null || hash == asset.hash) prefabService.captureOverrides(instance, asset)
     }
 
-    /** Nested instances after their parent. Runtime-only objects are skipped: never saved, owned by their spawner. */
+    /**
+     * Nested instances before their parent, whose overrides hold them. Runtime-only objects are skipped: never saved,
+     * owned by their spawner.
+     */
     private fun forEachInstance(
         scene: Scene,
         find: (String) -> PrefabAsset? = ::findPrefab,
@@ -286,10 +299,10 @@ class SceneManager(
         fun walk(node: GameObject) {
             node.children.toList().forEach { child ->
                 if (child.isRuntimeOnly) return@forEach
+                walk(child)
                 val id = child.getComponent<PrefabInstance>()?.prefabId
                 val asset = id?.let(find)
                 if (asset != null) action(child, asset)
-                walk(child)
             }
         }
         walk(scene)
@@ -299,7 +312,9 @@ class SceneManager(
         if (dropped.isEmpty()) return
         logger.log(
             "Prefab instance ${instance.name}: overrides no longer in the prefab were dropped: " +
-                dropped.joinToString { PrefabOverrideKey.label(it) },
+                dropped.joinToString {
+                    "${PrefabOverrideKey.label(it)} (${PrefabOverrideKey.changeOf(it).name.lowercase()})"
+                },
             LogLevel.WARN,
         )
     }
@@ -454,6 +469,7 @@ class SceneManager(
         val file = scene.saveFile(newSceneDir)
         if (isTaken(file, scene)) {
             val reason = "${file.path} already exists and is not the file of ${scene.name}"
+            saveError = reason
             logger.logEditor("Scene not saved: $reason", LogLevel.ERROR)
             return false
         }
@@ -486,7 +502,9 @@ class SceneManager(
         captureInstanceOverrides(scene)
         serializer.snapshot(scene)
     } catch (e: Exception) {
-        logger.logEditor("Failed to save scene to ${file.absolutePath}: ${e.message}", LogLevel.ERROR)
+        val reason = "${file.absolutePath}: ${e.message ?: e.javaClass.simpleName}"
+        saveError = reason
+        logger.logEditor("Failed to save scene to $reason", LogLevel.ERROR)
         null
     }
 
@@ -495,7 +513,9 @@ class SceneManager(
         scene.isDirty = false
         scenesBeingWritten.incrementAndGet()
         sceneWriter.submit(file) { serializer.fileText(FileKind.SCENE, snapshot) }.whenComplete { _, error ->
-            mainThreadPoster { onSceneWritten(scene, file, error?.let { it.cause ?: it }) }
+            val reason = error?.let { "${file.absolutePath}: ${writeFailureReason(it.cause ?: it)}" }
+            if (reason == null) failedWrites.remove(file) else failedWrites[file] = reason
+            mainThreadPoster { onSceneWritten(scene, file, reason) }
         }
         return true
     }
@@ -513,7 +533,7 @@ class SceneManager(
             collect(scene)
             yield(null)
             val prefabs = HashMap<String, PrefabAsset?>()
-            objects.takeIf { projectRoot != null }.orEmpty().forEach { instance ->
+            objects.takeIf { projectRoot != null }.orEmpty().asReversed().forEach { instance ->
                 val id = instance.getComponent<PrefabInstance>()?.prefabId ?: return@forEach
                 if (id !in prefabs) {
                     prefabs[id] = findPrefab(id)
@@ -535,20 +555,25 @@ class SceneManager(
         },
     )
 
-    private fun onSceneWritten(scene: Scene, file: File, error: Throwable?) {
+    private fun onSceneWritten(scene: Scene, file: File, failure: String?) {
         scenesBeingWritten.decrementAndGet()
-        if (error == null) {
+        if (failure == null) {
             logger.logEditor("Scene saved to ${file.absolutePath}")
             eventSystem.publish(SceneAction.Saved(scene))
             return
         }
-        val reason = "${file.absolutePath}: ${error.message ?: error.javaClass.simpleName}"
-        logger.logEditor("Failed to save scene to $reason", LogLevel.ERROR)
+        logger.logEditor("Failed to save scene to $failure", LogLevel.ERROR)
         scene.isDirty = true
-        eventSystem.publish(SceneAction.SaveFailed(scene, file, reason))
+        eventSystem.publish(SceneAction.SaveFailed(scene, file, failure))
     }
 
     fun flushSaves() = sceneWriter.flush()
+
+    /** Waits for the queued saves. Returns why [scene]'s last write failed, naming the file, or null. */
+    fun awaitSave(scene: Scene): String? {
+        flushSaves()
+        return scene.sourceFile?.let { failedWrites[it] }
+    }
 
     /** Deletes [scene]'s own file, if it has one, and closes it. */
     fun deleteScene(scene: Scene): Boolean {

@@ -20,6 +20,8 @@ class SelectionGizmo(
 
     var fallbackPick: (() -> GameObject?)? = null
 
+    fun iconUnderMouse(scene: Scene): GameObject? = if (scene.isRunning) null else fallbackPick?.invoke()
+
     var hoveredGameObjectUid: Int = -1
         private set
 

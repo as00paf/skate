@@ -6,6 +6,7 @@ import com.pafoid.skate.editor.automation.ImGuiUiInput
 import com.pafoid.skate.editor.automation.ScriptableImGuiGlfw
 import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.automation.UiScriptRunner
+import com.pafoid.skate.editor.events.EditorFocused
 import com.pafoid.skate.editor.imgui.data.UiConstants
 import com.pafoid.skate.editor.imgui.theme.ThemeLibrary
 import com.pafoid.skate.editor.systems.CloseTarget
@@ -81,7 +82,7 @@ class ImGuiLayer(
     private val renderer = engine.renderer
     private val inputProvider = engine.inputProvider
 
-    private val imGuiGlfw = ScriptableImGuiGlfw { script != null }
+    private val imGuiGlfw = ScriptableImGuiGlfw({ eventSystem.publish(EditorFocused) }) { script != null }
     private var script: UiScriptRunner? = null
     private var glfwWindow = 0L
     private val imGuiGl3 = ImGuiImplGl3()

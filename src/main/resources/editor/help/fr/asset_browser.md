@@ -6,7 +6,7 @@ Le Navigateur de ressources est l'étagère des choses que vous pouvez mettre da
 
 Une **ressource** est un fichier utilisé par votre jeu. Le Navigateur de ressources liste les ressources du projet ouvert dans des onglets par type, avec un champ de recherche en haut. Contrairement à la fenêtre [Projet](project.md), il cache les fichiers qui ne sont pas des ressources, comme les fichiers de réglages.
 
-Il y a un onglet par type : **Modèles**, **Animations**, **Textures**, **Matériaux**, **Sons**, **Scripts**, **Shaders**, **Polices**, **Données**, **Prefabs** et **Objets**. Un onglet liste chaque fichier de son type où qu'il soit dans le dossier `Assets` du projet : un fichier déplacé apparaît toujours. Les images du propre dossier d'un modèle sont cachées de **Textures**, sauf si vous cochez **Afficher les textures des modèles**.
+Il y a un onglet par type : **Modèles**, **Animations**, **Textures**, **Matériaux**, **Sons**, **Scripts**, **Shaders**, **Polices**, **Données**, **Prefabs** et **Objets**. Un onglet liste chaque fichier de son type où qu'il soit dans le dossier `Assets` du projet : un fichier déplacé apparaît toujours. Les images du propre dossier d'un modèle sont cachées de **Textures**, sauf si vous cochez **Afficher les textures des modèles**. Les fichiers ajoutés avec un autre programme apparaissent quand vous revenez dans l'éditeur. Un modèle ou une texture illisible a un X comme vignette ; la [Console](console.md) dit pourquoi.
 
 Les ressources par défaut du moteur sont listées aussi, avec un badge :
 
@@ -20,8 +20,8 @@ Un **préfab** est un objet enregistré avec tous ses composants, que vous pouve
 ## Comment l'utiliser
 
 1. Choisissez un onglet, ou tapez une partie d'un nom dans le champ de recherche.
-2. Faites glisser une ressource dans la [Vue du jeu](game_viewport.md) ou la [Hiérarchie de la scène](hierarchy.md) pour la placer dans la scène.
-3. Faites glisser une texture, un son ou une animation sur un objet ou sur un champ de [Propriétés](properties.md) pour l'utiliser là. Une animation demande un objet qui a un **Animator**.
+2. Faites glisser un modèle ou un préfab de la liste du moteur dans la [Vue du jeu](game_viewport.md) pour le placer dans la scène. Une texture déposée là où il n'y a pas d'objet devient un carré plat texturé.
+3. Faites glisser une texture, un son ou une animation sur un objet, quel que soit l'outil actif, ou sur un champ de [Propriétés](properties.md) pour l'utiliser là. Une animation demande un objet qui a un squelette.
 4. Faites un clic droit sur une ressource pour d'autres actions :
    - **Apparaître dans la scène** place un préfab dans la scène courante.
    - **Appliquer à la sélection** utilise la ressource sur l'objet sélectionné.
@@ -30,8 +30,8 @@ Un **préfab** est un objet enregistré avec tous ses composants, que vous pouve
    - **Créer les données de fracture** (sur un modèle de l'onglet Modèles) enregistre les morceaux d'un modèle déjà découpé en parties, par exemple avec Cell Fracture dans Blender, dans `<modèle>.skfracture` à côté de lui. Les parties nommées « anchor » restent fixes. La [Console](console.md) liste les parties écartées ou mesurées par leur boîte englobante.
    - **Ouvrir dans la fenêtre Ville** et **Régénérer la ville** (sur une ville générée de l'onglet Données, voir plus bas).
    - **Ouvrir dans l'éditeur externe** l'ouvre dans un autre programme, comme un logiciel de dessin.
-   - **Renommer** et **Supprimer** modifient le fichier lui-même.
-5. Chaque placement s'annule avec **Ctrl+Z**.
+   - **Supprimer** retire le fichier lui-même, et demande d'abord quand une scène ou un autre fichier l'utilise. Les ressources du moteur n'ont pas **Supprimer**. Pour renommer ou déplacer un fichier, utilisez la fenêtre [Projet](project.md).
+5. Chaque placement et chaque suppression s'annule avec **Ctrl+Z**.
 
 ### Villes générées
 

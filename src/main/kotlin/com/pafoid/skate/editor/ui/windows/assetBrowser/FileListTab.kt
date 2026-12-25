@@ -43,10 +43,11 @@ class FileListTab(
         ImGui.pushID(file.absolutePath)
         val city = cities?.takeIf { it.isCity(file) && !entry.isEngineOnly }
         val icon = if (city != null) Icons.CITY else tileIcon(type, file)
-        tileButton(city != null, file, icon, size)
+        val broken = tileButton(city != null, file, icon, size)
         if (city != null && eventSystem != null && ImGui.isItemHovered() && ImGui.isMouseDoubleClicked(0)) open(file)
-        Tooltips.always(entry.path)
-        UiProbe.item(null, file.name)
+        val problem = if (broken) "\n${stringManager.getString("lbl.asset_browser.broken_model")}" else ""
+        Tooltips.always(entry.path + problem)
+        UiProbe.item(null, file.name, value = if (broken) "broken" else null)
 
         if (ImGui.beginPopupContextItem(contextPopupId("asset_file"))) {
             if (stringManager.tipped(ImGui.menuItem("${Icons.FOLDER} ${stringManager.getString("context.asset_browser.show_in_folder")}"), "context.asset_browser.show_in_folder")) {
@@ -74,7 +75,7 @@ class FileListTab(
                     CityImports.active?.regenerate(file)
                 }
             }
-            EngineCopyMenu.items(stringManager, eventSystem, entry)
+            fileItems(entry, eventSystem, deletable = city == null)
             ImGui.endPopup()
         }
         ImGui.popID()
@@ -95,15 +96,17 @@ class FileListTab(
         ImGui.endGroup()
     }
 
-    private fun tileButton(isCity: Boolean, file: File, icon: String, size: Float) {
+    private fun tileButton(isCity: Boolean, file: File, icon: String, size: Float): Boolean {
         val isModel = !isCity && type == AssetFolder.MODELS &&
             file.extension.lowercase() in FileType.MODEL_3D.extensions
         val thumb = if (isModel) modelThumbnails?.get(file) else null
         if (thumb != null) {
             ImGui.imageButton("ModelItem", thumb.texId, size, size, 0f, 0f, 1f, 1f)
-        } else {
-            ImGui.button(icon, size, size)
+            return false
         }
+        val broken = isModel && modelThumbnails?.hasFailed(file) == true
+        ImGui.button(if (broken) Icons.WINDOW_CLOSE else icon, size, size)
+        return broken
     }
 
     private fun open(snapshot: File) {

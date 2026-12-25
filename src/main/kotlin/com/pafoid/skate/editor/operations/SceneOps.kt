@@ -63,6 +63,7 @@ object SceneOps {
             checkSceneName(args.newName)
             val sceneManager = session.engine.sceneManager
             session.execute(RenameSceneCommand(scene, args.newName, oldName, session.projects, sceneManager, session.engine.eventSystem))
+            session.finishHeadlessWrites(listOf(scene))
             return OpResult.Ok(JsonPrimitive(args.newName))
         }
     }
@@ -164,7 +165,7 @@ object SceneOps {
                 throw OpFailure("Scene '${scene.name}' is not in the project's scene list")
             }
             session.execute(SaveSceneCommand(scene, session.projects, session.engine.sceneManager))
-            session.engine.sceneManager.flushSaves()
+            session.finishWrites(listOf(scene))
             if (!file.exists()) throw OpFailure("Scene '${scene.name}' has no file to copy")
             val command = DuplicateSceneAsTestCommand(session.projects, file, session.engine.serializer.json)
             session.execute(command)

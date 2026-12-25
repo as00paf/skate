@@ -144,8 +144,7 @@ object QueryOps {
         override fun parse(args: OpArgs) = Pack(args.bool("stats", false), SceneFileArguments.parseExcluded(args))
         override fun run(session: EditorSession, args: Pack): OpResult {
             val project = session.project
-            session.save()
-            session.engine.sceneManager.flushSaves()
+            session.save(waitForFiles = true)
             val packer = AssetsPacker(session.engine.logger)
             val leftOut = SceneFileArguments.leftOut(project, args.excludedScenes) { packer.sceneFiles(project) }
             if (!packer.pack(project, excludedScenes = leftOut)) throw OpFailure("Packing failed")

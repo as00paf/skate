@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.systems
 
+import com.pafoid.skate.editor.imgui.EditorToast
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.assets.data.Texture
@@ -16,10 +17,12 @@ import io.mockk.mockk
 import org.joml.Vector3f
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.util.concurrent.ConcurrentHashMap
 
-class TextureDropTest {
+class ViewportDropObjectsTest {
     private val scene = Scene("Park")
     private val jobs = JobSystem()
     private val uploadThreads = ConcurrentHashMap.newKeySet<Thread>()
@@ -45,7 +48,10 @@ class TextureDropTest {
     private val objects = SceneObjects(session, mockk(relaxed = true), { null })
 
     @AfterEach
-    fun stopJobs() = jobs.destroy()
+    fun stopJobs() {
+        jobs.destroy()
+        EditorToast.show("")
+    }
 
     @Test
     fun TextureDrop_OnTheGround_CreatesItsTextureOnTheMainThread() {
@@ -61,6 +67,20 @@ class TextureDropTest {
         assertEquals(setOf(Thread.currentThread()), uploadThreads.toSet())
         undo.undo()
         assertEquals(0, scene.children.size)
+    }
+
+    @Test
+    fun ModelDrop_OfAnUnreadableFile_SaysSo() {
+        every { assets.getModel(any()) } returns `3dModel`("chair.glb")
+        objects.dropModel("Assets/Models/chair.glb", null)
+        assertFalse(EditorToast.isError)
+
+        every { assets.getModel(any()) } returns null
+        every { engine.stringManager.getString("viewport.drop.broken_model", "broken.glb") } returns "broken"
+        objects.dropModel("Assets/Models/broken.glb", null)
+
+        assertEquals("broken", EditorToast.current())
+        assertTrue(EditorToast.isError)
     }
 
     private companion object {

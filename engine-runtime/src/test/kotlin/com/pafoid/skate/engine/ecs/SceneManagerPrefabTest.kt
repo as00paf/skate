@@ -161,6 +161,7 @@ class SceneManagerPrefabTest {
         File(file, "blocker").writeText("a folder in the file's place")
         assertFalse(manager.saveScene(stage, project.path))
         assertEquals(1, saved.size)
+        assertTrue(manager.saveError.orEmpty().startsWith("${file.absolutePath}: "), manager.saveError)
     }
 
     @Test

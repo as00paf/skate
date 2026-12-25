@@ -6,7 +6,6 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
-import com.pafoid.skate.engine.input.MouseButtons
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
 import com.pafoid.skate.engine.utils.Ray
 import com.pafoid.skate.engine.utils.UNIT_X
@@ -41,8 +40,9 @@ class TranslateGizmo(
 
     fun update(targets: List<GameObject>, camera: CameraComponent, cameraPosition: Vector3f) {
         val transforms = targets.mapNotNull { it.getComponent<Transform>() }
+        claimsMouse = false
         if (transforms.isEmpty()) return
-        val pivot = GizmoMath.pivot(transforms.map { it.worldMatrix.getTranslation(Vector3f()) })
+        val pivot = GizmoMath.pivotOf(transforms)
         val size = GizmoMath.gizmoSize(camera, cameraPosition.distance(pivot))
         val length = arrowLength * size
         val ray = inputProvider.screenToRay(camera)
@@ -51,14 +51,24 @@ class TranslateGizmo(
             viewDir = viewDirection(camera, cameraPosition, pivot)
             displayAxes = GizmoMath.facingViewer(baseAxes(transforms.first()), viewDir)
             hot = pick(ray, pivot, displayAxes, size, length)
-            if (hot >= 0 && inputProvider.isViewButtonDown(MouseButtons.LEFT)) {
+            if (hot >= 0 && handlePressed()) {
                 beginDrag(hot, displayAxes, pivot, ray, targets)
             }
         }
         if (active >= 0) {
-            if (inputProvider.isLeftMouseButtonDown(true)) drag(ray) else endDrag()
+            if (inputProvider.isLeftMouseButtonDown(true)) {
+                drag(ray)
+            } else {
+                commitSnapshot()
+                active = -1
+            }
         }
+        claimsMouse = active >= 0 || hot >= 0
 
+        draw(pivot, size, length)
+    }
+
+    private fun draw(pivot: Vector3f, size: Float, length: Float) {
         val axes = displayAxes
         for (i in 0..2) {
             val color = if (i == active || i == hot) highlight else axisColors[i]
@@ -128,14 +138,9 @@ class TranslateGizmo(
             delta.set(Vector3f(dragPlaneAxes.first).mul(u)).add(Vector3f(dragPlaneAxes.second).mul(v))
         }
         snapshotTargets.forEach { (go, start) ->
-            val local = GizmoMath.toParentSpace(delta, go.parent?.getComponent<Transform>()?.worldMatrix)
+            val local = GizmoMath.toParentSpace(delta, parentWorld(go))
             go.getComponent<Transform>()?.translation?.set(start.translation)?.add(local)
         }
-    }
-
-    private fun endDrag() {
-        commitSnapshot()
-        active = -1
     }
 
     private fun drawPlaneHandle(

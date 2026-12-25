@@ -23,6 +23,7 @@ import com.pafoid.skate.engine.scripting.modules.ProjectModuleHost
 import java.io.File
 import java.security.MessageDigest
 import java.util.IdentityHashMap
+import java.util.concurrent.ConcurrentLinkedQueue
 
 class EditorSession(
     val engine: Engine,
@@ -33,6 +34,12 @@ class EditorSession(
     val viewport: ViewportAspectStore = MemoryViewportAspectStore(),
 ) {
     var toast: (message: String, error: Boolean) -> Unit = { _, _ -> }
+
+    private val writeResults = ConcurrentLinkedQueue<() -> Unit>()
+
+    init {
+        if (savesOnlyChanges) engine.sceneManager.mainThreadPoster = { writeResults += it }
+    }
 
     private var savedUndoCount = undoRedo.getUndoCount()
 
@@ -131,6 +138,7 @@ class EditorSession(
     val changedScenes: List<Scene>
         get() {
             if (!savesOnlyChanges) return scenes
+            settleWrites()
             val recorded = trackOpened()
             return scenes.filter { scene ->
                 scene.isDirty || (scene !in recorded && !savedScenes[scene].contentEquals(digest(scene)))
@@ -156,13 +164,14 @@ class EditorSession(
         return undoRedo.getRedoCount() < before
     }
 
-    fun save() {
+    fun save(waitForFiles: Boolean = savesOnlyChanges) {
         val changed = changedScenes
         val writeProject = projectChanged
         changed.forEach { scene ->
             execute(SaveSceneCommand(scene, projects, engine.sceneManager))
             if (savesOnlyChanges) digest(scene)?.let { savedScenes[scene] = it } ?: savedScenes.remove(scene)
         }
+        if (waitForFiles) finishWrites(changed)
         if (writeProject) {
             execute(SaveProjectCommand(projects))
             if (savesOnlyChanges) {
@@ -170,12 +179,24 @@ class EditorSession(
                 savedProjectDigest = savedProject?.let(::digest)
             }
         }
-        finishHeadlessWrites()
         savedUndoCount = undoRedo.getUndoCount()
     }
 
-    internal fun finishHeadlessWrites() {
-        if (savesOnlyChanges) engine.sceneManager.flushSaves()
+    internal fun finishHeadlessWrites(written: List<Scene>) {
+        if (savesOnlyChanges) finishWrites(written)
+    }
+
+    private fun settleWrites() {
+        engine.sceneManager.flushSaves()
+        while (true) writeResults.poll()?.invoke() ?: break
+    }
+
+    internal fun finishWrites(written: List<Scene>) {
+        val failed = written.mapNotNull(engine.sceneManager::awaitSave)
+        settleWrites()
+        if (failed.isNotEmpty()) {
+            throw OpFailure("Could not write ${failed.joinToString("; ")}", "error.save_scene.title")
+        }
     }
 
     private var headlessPhysics: SystemManager? = null

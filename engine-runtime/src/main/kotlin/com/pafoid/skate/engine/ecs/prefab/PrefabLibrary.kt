@@ -6,16 +6,17 @@ import com.pafoid.skate.engine.assets.serialization.Serializer
 import java.io.File
 
 /**
- * The files are read again only when one of them is added, removed or modified, so a prefab edited on disk is seen on
- * the next lookup. Unreadable files are reported through [onError] once per change and are left out. When two files
- * share an id, the last one in path order wins, for [find] and [fileOf] alike.
+ * The files are read again only when one of them is added, removed or modified, or project files moved, so a prefab
+ * edited on disk is seen on the next lookup. Unreadable files are reported through [onError] once per change and are
+ * left out. When two files share an id, the last one in path order wins, for [find] and [fileOf] alike.
  */
 class PrefabLibrary(
-    serializer: Serializer,
+    private val serializer: Serializer,
     private val onError: (File, Throwable) -> Unit = { _, _ -> },
 ) {
     private val store = PrefabStore(serializer)
     private var root: File? = null
+    private var moveCount = 0
     private var stamp: List<Triple<String, Long, Long>> = emptyList()
     private var assets: Map<String, Pair<PrefabAsset, File>> = emptyMap()
 
@@ -35,8 +36,10 @@ class PrefabLibrary(
         val files = dir?.takeIf { it.isDirectory }?.walkTopDown()
             ?.filter { it.isFile && it.extension == PrefabStore.EXTENSION }?.sortedBy { it.path }?.toList().orEmpty()
         val now = files.map { Triple(it.path, it.lastModified(), it.length()) }
-        if (projectRoot == root && now == stamp) return
+        val moves = serializer.assetPaths.moveCount
+        if (projectRoot == root && now == stamp && moves == moveCount) return
         root = projectRoot
+        moveCount = moves
         stamp = now
         val loaded = LinkedHashMap<String, Pair<PrefabAsset, File>>()
         files.forEach { file ->

@@ -6,7 +6,7 @@ The Asset Browser is the shelf of things you can put in your scenes: 3D models, 
 
 An **asset** is a file your game uses. The Asset Browser lists the assets of the open project in tabs by type and has a search box at the top. Unlike the [Project](project.md) window, it hides files that are not assets, such as settings files.
 
-There is one tab per type: **Models**, **Animations**, **Textures**, **Materials**, **Sounds**, **Scripts**, **Shaders**, **Fonts**, **Data**, **Prefabs** and **Items**. A tab lists every file of its type wherever it is in the project's `Assets` folder, so a file you moved still shows. Images inside a model's own folder are hidden from **Textures** unless you tick **Show model textures**.
+There is one tab per type: **Models**, **Animations**, **Textures**, **Materials**, **Sounds**, **Scripts**, **Shaders**, **Fonts**, **Data**, **Prefabs** and **Items**. A tab lists every file of its type wherever it is in the project's `Assets` folder, so a file you moved still shows. Images inside a model's own folder are hidden from **Textures** unless you tick **Show model textures**. Files you add with another program show when you come back to the editor. A model or texture that cannot be read has an X as its tile; the [Console](console.md) says why.
 
 The engine's default assets are listed too, with a badge:
 
@@ -20,8 +20,8 @@ A **prefab** is a saved object, with all its components, that you can place agai
 ## How to use it
 
 1. Pick a tab, or type part of a name in the search box.
-2. Drag an asset into the [Game Viewport](game_viewport.md) or the [Scene Hierarchy](hierarchy.md) to place it in the scene.
-3. Drag a texture, sound or animation onto an object or onto a field in [Properties](properties.md) to use it there. An animation needs an object with an **Animator**.
+2. Drag a model or a prefab from the engine's list into the [Game Viewport](game_viewport.md) to place it in the scene. A texture dropped where there is no object becomes a flat textured square.
+3. Drag a texture, sound or animation onto an object, with any tool active, or onto a field in [Properties](properties.md) to use it there. An animation needs an object with a skeleton.
 4. Right-click an asset for more actions:
    - **Spawn in Scene** places a prefab in the current scene.
    - **Apply to Selected** uses the asset on the selected object.
@@ -30,8 +30,8 @@ A **prefab** is a saved object, with all its components, that you can place agai
    - **Create Fracture Data** (on a model in the Models tab) saves the pieces of a model already cut into parts, such as one from Blender's Cell Fracture, as `<model>.skfracture` beside it. Parts named "anchor" stay fixed. The [Console](console.md) lists parts it left out or measured from their bounding box.
    - **Open in City Dialog** and **Regenerate City** (on a generated city in the Data tab, see below).
    - **Open in External Editor** opens it in another program, such as a paint program.
-   - **Rename** and **Delete** change the file itself.
-5. Every placement can be undone with **Ctrl+Z**.
+   - **Delete** removes the file itself, and asks first when a scene or another file uses it. The engine's own assets have no **Delete**. To rename or move a file, use the [Project](project.md) window.
+5. Every placement and deletion can be undone with **Ctrl+Z**.
 
 ### Generated cities
 

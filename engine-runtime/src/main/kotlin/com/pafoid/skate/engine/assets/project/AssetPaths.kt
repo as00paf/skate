@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.assets.loaders.GltfReferences
 import com.pafoid.skate.engine.assets.meta.AssetId
 import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.pack.PackedImportSettings
+import com.pafoid.skate.engine.ecs.prefab.PrefabOverrideKey
 import com.pafoid.skate.engine.utils.AssetsResolver
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -22,7 +23,8 @@ import java.util.concurrent.ConcurrentHashMap
  * Saved files store paths relative to the project folder, so a project can be moved or exported. In the editor
  * [absolute] turns them back into paths under [projectRoot]; an exported game reads them from [pack]. Engine defaults
  * are saved as `engine:<logical path>`, and a load → save round trip keeps them that way. Only values under
- * [PATH_KEYS] are rewritten in saved JSON; a guard test keeps that list in sync.
+ * [PATH_KEYS] are rewritten in saved JSON; a guard test keeps that list in sync. A prefab instance's override counts as
+ * the property it changes.
  *
  * Scenes and prefabs save a project model, prefab, script, image, font, material, sound, animation clip, animator
  * controller or character config as its GUID ([referenceJson]), and a `.skmat` its textures ([reference]), so a rename
@@ -51,6 +53,18 @@ class AssetPaths {
 
     @Volatile
     private var references: Pair<Any?, ReferenceResolver>? = null
+
+    /** Changes when project files move, so what holds paths read from saved files knows to read them again. */
+    @Volatile
+    var moveCount: Int = 0
+        private set
+
+    /** Every GUID is looked up again: a new file may already have the old name of the one it names. */
+    @Synchronized
+    fun filesMoved() {
+        references = null
+        moveCount++
+    }
 
     internal var readGuid: (File) -> AssetId = ::guidOf
 
@@ -368,7 +382,7 @@ class AssetPaths {
 
         fun rewrite(element: JsonElement, map: (String) -> String): JsonElement = when (element) {
             is JsonObject -> JsonObject(element.mapValues { (key, value) ->
-                if (key in PATH_KEYS) rewriteValue(value, map) else rewrite(value, map)
+                if (PrefabOverrideKey.propertyOf(key) in PATH_KEYS) rewriteValue(value, map) else rewrite(value, map)
             })
             is JsonArray -> JsonArray(element.map { rewrite(it, map) })
             else -> element
@@ -405,7 +419,7 @@ private fun rewriteValue(value: JsonElement, map: (String) -> String): JsonEleme
 private fun rewriteKeys(element: JsonElement, keys: Set<String>, map: (String) -> String): JsonElement =
     when (element) {
         is JsonObject -> JsonObject(element.mapValues { (key, value) ->
-            val named = key in keys && value is JsonPrimitive && value.isString
+            val named = PrefabOverrideKey.propertyOf(key) in keys && value is JsonPrimitive && value.isString
             if (named) JsonPrimitive(map((value as JsonPrimitive).content)) else rewriteKeys(value, keys, map)
         })
         is JsonArray -> JsonArray(element.map { rewriteKeys(it, keys, map) })

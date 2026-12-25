@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.systems
 
 import com.pafoid.skate.editor.commands.objects.TransformCommand
 import com.pafoid.skate.editor.commands.render.DrawDistance
+import com.pafoid.skate.editor.imgui.EditorToast
 import com.pafoid.skate.editor.operations.AnimationOps
 import com.pafoid.skate.editor.operations.AudioOps
 import com.pafoid.skate.editor.operations.ComponentOps
@@ -163,6 +164,10 @@ class SceneObjects(
             .addComponent(RenderComponent(model))
         ModelColliders.applyTo(obj, model)
         add(scene, listOf(obj))
+        if (engine.assetsManager.getModel(path) == null) {
+            val message = engine.stringManager.getString("viewport.drop.broken_model", File(path).name)
+            EditorToast.show(message, error = true)
+        }
         logger.logEditor("Added model ${File(path).name}")
     }
 

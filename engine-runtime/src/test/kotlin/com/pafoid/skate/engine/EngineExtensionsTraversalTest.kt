@@ -1,11 +1,17 @@
 package com.pafoid.skate.engine
 
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.components.Component
+import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.PointLightComponent
+import com.pafoid.skate.engine.ecs.components.SceneComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.render.post.PostProcessComponent
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /** The allocation-light traversal keeps its order and results. */
@@ -41,5 +47,20 @@ class EngineExtensionsTraversalTest {
         val found = root.getAllComponents<PointLightComponent>()
         assertEquals(3, found.size)
         lights.forEachIndexed { i, l -> assertSame(l, found[i]) }
+    }
+
+    @Test
+    fun addComponent_ofAValueTypedAsComponent_replacesOnlyItsOwnType() {
+        val transform = Transform()
+        val g = GameObject("g").addComponent(transform).addComponent(PointLightComponent())
+        val light: Component = PointLightComponent()
+        g.addComponent(light)
+        assertEquals(listOf(transform, light), g.components)
+
+        val environment = EnvironmentComponent()
+        val look: SceneComponent = PostProcessComponent()
+        val scene = Scene("s").apply { addComponent(environment) }
+        scene.addComponent(look)
+        assertTrue(scene.components.containsAll(listOf(environment, look)))
     }
 }
