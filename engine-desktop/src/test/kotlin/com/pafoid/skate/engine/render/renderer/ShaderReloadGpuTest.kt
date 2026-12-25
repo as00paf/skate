@@ -26,6 +26,7 @@ import com.pafoid.skate.engine.render.rhi.IntRect
 import com.pafoid.skate.engine.render.rhi.PixelFormat
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.vulkan.FrameDiff
+import com.pafoid.skate.engine.render.terrain.SurfaceDebugView
 import com.pafoid.skate.testing.GpuTest
 import org.joml.Vector3f
 import org.joml.Vector4f
@@ -46,6 +47,7 @@ class ShaderReloadGpuTest {
     @AfterEach
     fun restore() {
         RhiContext.device = null
+        SurfaceDebugView.enabled = false
     }
 
     private fun run(body: Engine.() -> Unit) {
@@ -122,6 +124,17 @@ class ShaderReloadGpuTest {
         val otherScene = sceneWith(BENCH)
         assertTrue(FrameDiff(scene, otherScene).max > VISIBLE, "the second scene looks like the first")
         assertSamePicture(expected, thumbnail(BENCH))
+    }
+
+    @Test
+    fun Thumbnail_IsNotTinted_WhileTheSurfaceViewIsOn_AndTheSceneStillIs() = run {
+        val expected = thumbnail(BENCH)
+        SurfaceDebugView.enabled = true
+        val tinted = sceneWith(BENCH)
+        assertSamePicture(expected, thumbnail(BENCH))
+        assertSamePicture(tinted, sceneWith(BENCH))
+        SurfaceDebugView.enabled = false
+        assertTrue(FrameDiff(tinted, sceneWith(BENCH)).max > VISIBLE, "the view does not tint the scene")
     }
 
     private fun assertSamePicture(expected: ByteArray, actual: ByteArray) {

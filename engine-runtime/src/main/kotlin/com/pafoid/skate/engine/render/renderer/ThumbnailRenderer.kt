@@ -18,6 +18,7 @@ import com.pafoid.skate.engine.render.rhi.SamplerDesc
 import com.pafoid.skate.engine.render.rhi.TextureDesc
 import com.pafoid.skate.engine.render.rhi.TextureType
 import com.pafoid.skate.engine.render.rhi.Wrap
+import com.pafoid.skate.engine.render.terrain.SurfaceDebugView
 import com.pafoid.skate.engine.utils.ShaderConst
 import org.joml.Matrix4f
 import org.joml.Vector3f
@@ -74,12 +75,14 @@ class ThumbnailRenderer(
 
         StudioLighting.upload(shader)
 
-        modelRenderer.render(
-            transform = transform,
-            renderComponent = RenderComponent(model = model, castShadow = false, receiveShadow = false),
-            shader = shader,
-            cameraPosition = cameraPos
-        )
+        SurfaceDebugView.hidden {
+            modelRenderer.render(
+                transform = transform,
+                renderComponent = RenderComponent(model = model, castShadow = false, receiveShadow = false),
+                shader = shader,
+                cameraPosition = cameraPos
+            )
+        }
         cmd.endPass()
 
         return readFbo(device, fbo)
