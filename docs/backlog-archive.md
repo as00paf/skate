@@ -1395,6 +1395,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: found by skate-cli in EDT-339. The Hierarchy and entity.reorder can now change the order of an instance's children, but PrefabService.diff and PrefabMerge do not record it, so the order goes back at the next rebuild (prefab save, Apply, scene open after a change) without a message. Record the order of the prefab's own children as an override of the instance (also with children the instance added, and children the prefab adds, removes or reorders later), show it in the override list, and let Revert and Apply handle it.
   - Done when: an instance keeps its own order after the prefab changes and after save and open; Revert gives the prefab's order back and Apply writes it to the prefab; undo and redo; by test
   - Deps: EDT-339
+- [x] **ECS-96** `P1` Reset to Default does nothing for most components
+  - Do: QA-51 A7-3, docs/audit/ux/qa-51/A7.md. Component.reset() is empty for 70 of 81 components and partial for 5; several overrides only clear run state. Separate the reset of saved properties to a new component's values from the clearing of run state.
+  - Done when: for every component with saved fields, component.reset gives the values of a new one, with undo, by one test over all components
 
 ## Physics — `PHY` (`skate-physics`)
 
@@ -1787,6 +1790,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **PHY-103** `P1` An object with a rigid body cannot be moved in Play
   - Do: QA-51 A2-3, docs/audit/ux/qa-51/A2.md (agents/ux-reviewer ea341734e). PhysicsSystem.onFrame writes the body's pose into the Transform each frame, static bodies too, so a value typed in Properties jumps back without a message; syncEditedTransforms runs only outside Play. Take an edited transform over to the body (a teleport), also while paused.
   - Done when: moving a cube in Properties during Play and while paused moves it and its body, on both backends, covered by a test
+- [x] **PHY-104** `P0` A collider or layer value the fields accept crashes the editor on Stop, and the saved project does not open
+  - Do: QA-51 A7-1, docs/audit/ux/qa-51/A7.md. Box Collider margin 0, a negative Half Extents, no Collision Layer or two of them: PhysicsSystem.init lets the backend's exception out. An object whose body cannot be built must cost only that object its physics, with a Console error naming object and field, at load, Play, Stop and in an export; skate validate reports it. The fields' limits (margin above 0, sizes above 0, exactly one layer in the picker, also on Character Body) are EDT's paths: do them here if small, else tell the lead.
+  - Done when: with each value Play, Stop, save and open again work and the object is named, on every backend, by test; skate validate reports them; the fields refuse or correct them
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -4907,6 +4913,18 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: read in the code during EDT-338, not reproduced: SceneVisualsGizmo.pick (icons) and UiViewportPick.pick ignore the lock, although its tooltip says: cannot be picked or moved in the viewport. Reproduce first.
   - Done when: a click on a locked light, camera or UI element in the viewport does not select it, by test; the lock on UI and wheel handles has a test too
   - Deps: EDT-338
+- [x] **EDT-344** `P0` Editing a text longer than 255 characters cuts it
+  - Do: QA-51 A7-2, docs/audit/ux/qa-51/A7.md. StringFields has a buffer of 256 bytes that does not grow; StructuredFields has the same limit and object names 128. Accented letters count double.
+  - Done when: a text of 5000 characters with accents is edited in a component field and in a list without losing any, by test
+- [x] **EDT-345** `P1` Properties shows internal fields, and five sections write an error every frame
+  - Do: QA-51 A7-4, docs/audit/ux/qa-51/A7.md. reflectedImgui skips only Java transient fields, not those with kotlinx.serialization's Transient; a null in one raises an error each frame (Rigid Body among them). Player Controller shows its rows twice.
+  - Done when: no section shows a field that is not saved, and drawing every component writes no error, by one test over all components
+- [x] **EDT-346** `P1` Number fields: a too large number becomes inf and blocks saving, and linked scale adds instead of multiplying
+  - Do: QA-51 A7-5, A7-6 and U1, docs/audit/ux/qa-51/A7.md. Refuse values that are not finite, as skate does. Linked scale multiplies the other axes (drawVec3TransformControl); define an axis at 0. A value outside the range gets the red frame with the range instead of a silent change.
+  - Done when: 1e39 is refused and the scene still saves; 8, 0.05, 8 with X set to 2 gives 2, 0.0125, 2; by test
+- [x] **EDT-347** `P1` Properties: the component search misses the shown names, and missing files are not reported
+  - Do: QA-51 A7-7 and A7-8, docs/audit/ux/qa-51/A7.md. Search the shown name as well as the class name, say when nothing matches. A missing sound, material or particle texture gets the same line as a missing font or model, and a list to pick another.
+  - Done when: mesh finds Mesh Renderer; each missing file is reported under its field; by test
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -6596,6 +6614,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: read in the code during EDT-329, not run: a headless scene.save or project.save answers Ok when the background write fails, for example on a full disk or a read-only file; the error is only logged. Reproduce with a read-only or locked file. Check that the editor window also tells the user and keeps the scene marked as changed.
   - Done when: a failed write makes scene.save and project.save fail with the file and the reason, the scene stays marked as changed, and the editor shows it; by test
   - Deps: EDT-329
+- [x] **CLI-80** `P2` project.setRandomSeed in a dry-run batch does not change later scene runs
+  - Do: found by skate-gamedev in CB-13. In ../crashbang (copy it first): skate batch . x.jsonl --dry-run with setRandomSeed 1, scene.run, setRandomSeed 2, scene.run gives the same ctx.random values in both runs; saved to the project the seed works. The kit's skate-testing skill says to set the seed before comparing runs. Find out whether batch without --dry-run and the MCP server have it too.
+  - Done when: a later scene.run in the same session uses the seed set before it, dry-run or not, by test; the skill's text is right
 
 ## Samples & templates — `SMP` (`skate-samples`)
 
@@ -6861,6 +6882,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **SMP-74** `P1` FpsArenaGameTest.StandingBeginner_ClearsTheFirstWave fails now and then in CI
   - Do: failed on master (079fc5f34, CI run 51605458711: 25.0 health left) and in round 70b (30.0 left, against a 30 % limit; 100f * 0.3f rounds just above 30, so exactly 30 fails too), and passes on a rerun and locally. Find what differs between two runs with the same seed (script load time, real time, unseeded random, physics order) and make the run repeatable; only then judge the limit. A game that plays differently with the same seed is a bug to report, not a margin to widen.
   - Done when: the test gives the same health in 20 runs in a row, also with the CPU loaded, and the cause is named.
+- [x] **SMP-59** `P3` Clouds I: Feature Showcase clouds demo
+  - Do: docs/design/REN-125.md (agents/render 29637d745; approved by the lead 2026-12-21: flat 2D layer on Android, TEXTURE_3D in the RHI, v1 clouds in water SSR but not in the IBL probe) slice 125i.
+  - Done when: labelled demo with preset buttons in the Showcase; docs/samples.md
+  - Deps: REN-138, EDT-281
 
 ## CrashBang! game (separate repo, built as an engine user) — `CB` (`skate-gamedev`)
 
