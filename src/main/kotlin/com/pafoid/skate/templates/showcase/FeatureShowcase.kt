@@ -292,6 +292,7 @@ object FeatureShowcase {
         Area("quests", "Quests", Vector4f(0.3f, 0.4f, 0.28f, 1f)),
         Area("currency", "Currency", Vector4f(0.42f, 0.36f, 0.2f, 1f)),
         Area(ShowcaseSkills.AREA, "Skills", Vector4f(0.34f, 0.28f, 0.46f, 1f)),
+        Area(ShowcaseReplay.AREA, "Replay", Vector4f(0.32f, 0.36f, 0.48f, 1f)),
         Area("weapons", "Weapons", Vector4f(0.4f, 0.28f, 0.28f, 1f)),
     )
 
@@ -1188,7 +1189,8 @@ object FeatureShowcase {
                 id = STATS_CLEAR_ACTION, name = "Stats: clear the buffs", category = "Showcase",
                 defaults = listOf(ActionBinding.Key(KEY_V)),
             ),
-        ) + questActions() + currencyActions() + ShowcaseSettings.inputActions() + ShowcaseSkills.inputActions(),
+        ) + questActions() + currencyActions() + ShowcaseSettings.inputActions() + ShowcaseSkills.inputActions() +
+            ShowcaseReplay.inputActions(),
     )
 
     private fun currencyActions() = listOf(
@@ -1223,7 +1225,7 @@ object FeatureShowcase {
             SEED_SCRIPT, INPUT_SCRIPT, VEHICLE_SCRIPT, PICKER_SCRIPT, HUD_SCRIPT, CONTACTS_SCRIPT, COOP_SCRIPT,
             RATIOS_SCRIPT, ONLINE_SCRIPT, ACHIEVEMENTS_SCRIPT, STATS_SCRIPT,
             QUESTS_SCRIPT, CURRENCY_SCRIPT, ShowcaseSkills.SCRIPT, ShowcaseSigns.SCRIPT,
-            ShowcaseSettings.SCRIPT, ShowcaseClouds.SCRIPT,
+            ShowcaseSettings.SCRIPT, ShowcaseClouds.SCRIPT, ShowcaseReplay.SCRIPT,
         ).forEach { name ->
             val resource = "/templates/showcase/$name"
             val source = FeatureShowcase::class.java.getResourceAsStream(resource) ?: error("Missing resource $resource")
@@ -1321,6 +1323,7 @@ object FeatureShowcase {
         CURRENCY_STRING_SUFFIXES.map { "showcase.currency.$it" } +
         ShowcaseSkills.STRING_KEYS +
         ShowcaseClouds.STRING_KEYS +
+        ShowcaseReplay.STRING_KEYS +
         AREAS.map { "showcase.area.${it.key}" } +
         ShowcaseLegend.STRING_KEYS +
         listOf("showcase.map.open", "showcase.map.title", "showcase.map.close", "showcase.map.hint") +
@@ -1459,7 +1462,7 @@ object FeatureShowcase {
             AREAS.forEach(::areaGroup)
             lights(); shadows(); materials(); particles()
             physics(); joints(); vehicle(); audio(); input()
-            prefabLibrary(); netcode(); animation(); fog(); clouds()
+            prefabLibrary(); netcode(); animation(); fog(); clouds(); replay()
             nature(); terrainArea(); items(); postFx(); cityArea(); surfacesArea(); destructionArea(); swimArea(); aiArea(); coopArea(); ui()
             ratiosArea(); ratiosUi()
             onlineArea(); onlineUi()
@@ -2208,6 +2211,12 @@ object FeatureShowcase {
             scene.addComponent(ShowcaseClouds.layer())
             ShowcaseClouds.station(at(ShowcaseClouds.AREA, 0f, 0f, 0f), assets).forEach(::add)
             add(ShowcaseClouds.panel())
+        }
+
+        private fun replay() {
+            scene.addComponent(ShowcaseReplay.recorder())
+            ShowcaseReplay.station(at(ShowcaseReplay.AREA, 0f, 0f, 0f), assets).forEach(::add)
+            add(ShowcaseReplay.panel())
         }
 
         private fun fog() {

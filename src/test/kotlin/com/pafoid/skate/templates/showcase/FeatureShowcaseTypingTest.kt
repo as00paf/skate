@@ -35,6 +35,7 @@ import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
@@ -180,6 +181,22 @@ class FeatureShowcaseTypingTest {
 
         click(game, FeatureShowcase.focusButtonName("lights"))
         assertFalse(panel.visible, "another area hides the panel")
+    }
+
+    @Test
+    fun ReplayButtons_ThrowTheBall_AndOpenTheReplayScreen() = play { game ->
+        frames(2)
+        game.named(ShowcaseReplay.CANVAS).requireComponent<UICanvasComponent>().visible = true
+        frames(2)
+        val box = game.named("${ShowcaseReplay.BOX}6").requireComponent<Transform>()
+        val top = box.translation.y
+        click(game, ShowcaseReplay.THROW)
+        frames(90)
+        assertTrue(box.translation.y < top - 0.5f, "the top box fell: $top to ${box.translation.y}")
+        click(game, ShowcaseReplay.SAVE)
+        assertEquals("showcase.replay.unsupported|unsupported", game.text(ShowcaseReplay.STATUS))
+        click(game, ShowcaseReplay.OPEN)
+        assertNotNull(game.scene.replay, "the Replay screen shows the recording")
     }
 
     @Test
