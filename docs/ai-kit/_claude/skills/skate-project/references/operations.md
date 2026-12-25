@@ -131,11 +131,12 @@ Creates a file (with optional text) or a folder in the project
 
 ### `file.delete` (file)
 
-Deletes a file or folder from the project (undo restores it)
+Deletes a file or folder from the project (undo restores it); 'usedBy' in the result lists the scenes and other files that still use it
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--path` | path | yes | Path relative to the project folder |
+| `--onlyUnused` | bool | no | Fail and name the users when a scene or another file uses it (default false) |
 
 ### `file.move` (file)
 

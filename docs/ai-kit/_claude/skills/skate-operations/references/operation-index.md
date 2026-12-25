@@ -75,7 +75,7 @@
 | `environment.applyPreset` | edit | skate-scenes | Sets a scene's sky colour, fog and clouds (if it has a cloud layer) from a weather preset |
 | `environment.set` | edit | skate-scenes | Sets one scene lighting value: time of day, sun, shadows or ambient light |
 | `file.create` | file | skate-project | Creates a file (with optional text) or a folder in the project |
-| `file.delete` | file | skate-project | Deletes a file or folder from the project (undo restores it) |
+| `file.delete` | file | skate-project | Deletes a file or folder from the project (undo restores it); 'usedBy' in the result lists the scenes and other files that still use it |
 | `file.move` | file | skate-project | Moves a file or folder into another project folder; its asset GUID is kept |
 | `file.rename` | file | skate-project | Renames a file or folder in place; its asset GUID is kept |
 | `fracture.create` | edit | skate-physics | Writes <model>.skfracture beside a pre-fractured model: one piece per mesh part, parts named *anchor* stay fixed |

@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.commands.project
 
+import com.pafoid.skate.editor.commands.ChangesProjectFiles
 import com.pafoid.skate.editor.commands.ExecutionTrackedCommand
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.attribution.AttributionLedger
@@ -12,13 +13,15 @@ class DeleteFileCommand(
     private val filePath: String,
     private val logger: LoggerService,
     private val registry: AssetRegistry? = null,
-) : ExecutionTrackedCommand {
+) : ExecutionTrackedCommand, ChangesProjectFiles {
 
     private var tempFile: File? = null
     private val originalFile = File(filePath)
     private var executeSucceeded = false
     private var failureReason: String? = null
     private var forgottenEntries: List<LedgerEntry> = emptyList()
+
+    override val changedFile: File get() = originalFile
 
     override fun execute() {
         executeSucceeded = false

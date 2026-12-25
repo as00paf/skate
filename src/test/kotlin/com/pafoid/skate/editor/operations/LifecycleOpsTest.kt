@@ -119,6 +119,22 @@ class LifecycleOpsTest {
     }
 
     @Test
+    fun FileDelete_NamesTheUsers_AndOnlyUnusedKeepsAUsedFile() {
+        ok(ProjectFileOps.create, "path" to "Assets/used.png", "content" to "x")
+        ok(ProjectFileOps.create, "path" to "Assets/wood.skmat", "content" to """{"map":"Assets/used.png"}""")
+        val used = File(projectDir, "Assets/used.png")
+
+        val refusal = failed(ProjectFileOps.delete, "path" to "Assets/used.png", "onlyUnused" to true)
+        assertTrue("Assets/wood.skmat" in refusal, refusal)
+        assertTrue(used.isFile)
+
+        val deleted = ok(ProjectFileOps.delete, "path" to "Assets/used.png")
+        assertEquals(listOf("Assets/wood.skmat"), deleted.getValue("usedBy").jsonArray.map { it.jsonPrimitive.content })
+        assertFalse(used.exists())
+        assertFalse("usedBy" in ok(ProjectFileOps.delete, "path" to "Assets/wood.skmat", "onlyUnused" to true))
+    }
+
+    @Test
     fun FileOps_StayInsideTheProject_AndReportFailures() {
         assertTrue(failed(ProjectFileOps.create, "path" to "../outside.txt").contains("not inside the project"))
         assertFalse(File(dir, "outside.txt").exists())
