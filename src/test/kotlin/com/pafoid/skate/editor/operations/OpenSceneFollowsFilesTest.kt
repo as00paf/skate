@@ -218,6 +218,43 @@ class OpenSceneFollowsFilesTest {
         assertFalse(render.castShadow)
     }
 
+    @Test
+    fun RenamedSound_OfAChildAndAComponentAddedToAPrefabInstance_FollowsInTheirOverrides() {
+        val sound = file("Assets/Sounds/creak.wav")
+        val serializer = session.engine.serializer
+        val service = PrefabService(serializer)
+        val asset = service.createAsset("table", GameObject(TABLE).addComponent(Transform()))
+        val prefab = File(root, "Assets/Prefabs/table.prefab")
+        PrefabStore(serializer).save(asset, prefab)
+        val instance = service.instantiate(asset).addComponent(AudioComponent(sound.absolutePath))
+        instance.addChild(GameObject("Drawer").addComponent(AudioComponent(sound.absolutePath)))
+        session.run(EntityOps.create, EntityOps.Create(EntityOps.SceneRef.of(scene), listOf(instance), null))
+        save()
+
+        ok(ProjectFileOps.rename, """{"path": "Assets/Sounds/creak.wav", "newName": "squeak.wav"}""")
+
+        val overrides = table.requireComponent<PrefabInstance>().overrides
+        assertEquals(setOf(PrefabOverrideKey.Change.ADDED), overrides.keys.map(PrefabOverrideKey::changeOf).toSet())
+        assertEquals(2, overrides.size)
+        overrides.forEach { (key, value) ->
+            assertTrue(value.toString().contains("squeak.wav"), key)
+            assertFalse(value.toString().contains("creak.wav"), key)
+        }
+        val renamed = File(root, "Assets/Sounds/squeak.wav")
+        val edited = GameObject(TABLE).addComponent(Transform()).apply { tag = "Edited" }
+        val text = saveTwiceAndReopen()
+        assertSavedById(text, renamed)
+        assertFalse(text.contains("creak.wav"))
+        session.close()
+        PrefabStore(serializer).save(service.createAsset("table", edited), prefab)
+        session = headlessEditorSession(root)
+
+        assertEquals("Edited", table.tag)
+        listOf(table, table.children.single()).forEach {
+            assertEquals(renamed, File(it.requireComponent<AudioComponent>().soundFilePath))
+        }
+    }
+
     companion object {
         private const val TABLE = "Table"
 
