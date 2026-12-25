@@ -13,6 +13,6 @@
 {"op":"wait","seconds":1}
 {"op":"click","path":"window.properties/RigidBody3D"}
 {"op":"wait","seconds":1}
-{"op":"click","path":"window.properties/RigidBody3D/collisionLayer"}
+{"op":"click","path":"window.properties/RigidBody3D/Collision Layer"}
 {"op":"wait","seconds":1}
 {"op":"shot","name":"layers"}
