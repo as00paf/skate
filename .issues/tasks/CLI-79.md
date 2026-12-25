@@ -1,6 +1,6 @@
 id: CLI-79
 title: Saving with skate or MCP reports success when the scene file could not be written
-status: doing
+status: done
 priority: P1
 assignee: skate-cli
 deps: EDT-329
