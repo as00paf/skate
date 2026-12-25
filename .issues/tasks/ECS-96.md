@@ -1,6 +1,6 @@
 id: ECS-96
 title: Reset to Default does nothing for most components
-status: doing
+status: done
 priority: P1
 assignee: skate-ecs
 deps: 
