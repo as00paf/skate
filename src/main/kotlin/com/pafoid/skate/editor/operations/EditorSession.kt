@@ -14,7 +14,6 @@ import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
-import com.pafoid.skate.engine.ecs.random.resolveSeed
 import com.pafoid.skate.engine.ecs.systems.PhysicsSystem
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
@@ -48,7 +47,7 @@ class EditorSession(
 
     val projectFile: File get() = File(project.projectPath).absoluteFile
 
-    val runSeed: Long get() = resolveSeed(project.randomSeed)
+    fun runProject(): Project = project.copyForRun(engine.serializer)
 
     val scenes: List<Scene> get() = engine.sceneManager.openScenes.toList()
 
@@ -230,7 +229,7 @@ class EditorSession(
             val factory = renderHostFactory ?: throw OpFailure("Pixel operations are not available in this session: run them from the skate CLI or the MCP server")
             factory().also { renderHost = it }
         }
-        playEngine?.restartOnline()
+        if (playEngine != null) playEngine().restartOnline()
         return host
     }
 
@@ -267,11 +266,13 @@ class EditorSession(
     var online: HeadlessOnline? = null
 
     fun playEngine(): HeadlessPlayEngine {
-        val file = projectFile
-        if (playEngine?.let { it.projectFile == file && it.online == online } == false) closePlayEngine()
-        val play = playEngine ?: HeadlessPlayEngine(file, engine.logger, online).also { playEngine = it }
-        play.engine.random.reseed(runSeed)
-        return play
+        val project = runProject()
+        if (playEngine?.let { it.canPlay(project) && it.online == online } == false) closePlayEngine()
+        playEngine?.let { play ->
+            play.use(project)
+            return play
+        }
+        return HeadlessPlayEngine(project, engine.logger, online).also { playEngine = it }
     }
 
     private fun closePlayEngine() {

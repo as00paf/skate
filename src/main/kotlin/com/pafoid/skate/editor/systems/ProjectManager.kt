@@ -152,17 +152,30 @@ class ProjectManager(
     fun prepareProject(projectFile: File): PreparedProject? {
         lastError = null
         val path = projectFile.absolutePath
-        if (!projectFile.isFile) return failed("File not found: $path")
-        if (!FileType.PROJECT_FILE.extensions.contains(projectFile.extension)) return failed("Not a .skateproject file: $path")
+        when {
+            !projectFile.isFile -> failed("File not found: $path")
+            projectFile.extension !in FileType.PROJECT_FILE.extensions -> failed("Not a .skateproject file: $path")
+            else -> return readProject(projectFile)?.let(::prepareProject)
+        }
+        return null
+    }
+
+    private fun readProject(projectFile: File): Project? {
+        val path = projectFile.absolutePath
         logger.logEditor("Opening project: $path")
-        val project = try {
+        return try {
             ProjectFileReader.read(engine.serializer, projectFile)
         } catch (e: Exception) {
-            return failed("Could not read $path: ${e.message ?: e.javaClass.simpleName}")
+            failed("Could not read $path: ${e.message ?: e.javaClass.simpleName}")
+            null
         }
-        runCatching { engineAssetCopier.refreshUnchangedShaders(projectFile.absoluteFile.parentFile) }
+    }
+
+    fun prepareProject(project: Project): PreparedProject {
+        val root = project.getProjectFile().absoluteFile.parentFile
+        runCatching { engineAssetCopier.refreshUnchangedShaders(root) }
             .onSuccess { if (it.isNotEmpty()) logger.logEditor("Updated ${it.size} unchanged engine shader copies") }
-        val serializer = Serializer(AssetPaths().apply { projectRoot = projectFile.absoluteFile.parentFile })
+        val serializer = Serializer(AssetPaths().apply { projectRoot = root })
         val decoded = decodeScenes(project, serializer)
         decoded.scenes.forEach { sceneManager.prepareScene(it, serializer.assetPaths) }
         return PreparedProject(project, decoded, serializer.assetPaths)
@@ -198,10 +211,9 @@ class ProjectManager(
         return false
     }
 
-    private fun failed(reason: String): PreparedProject? {
+    private fun failed(reason: String) {
         lastError = reason
         logger.logEditor(reason, LogLevel.ERROR)
-        return null
     }
 
     fun openProject(
@@ -236,6 +248,11 @@ class ProjectManager(
         logger.logEditor("Project opened successfully: ${project.name}")
 
         return true
+    }
+
+    fun useSettings(project: Project) {
+        currentProject = project
+        runtime.apply(project, packed = false)
     }
 
     fun closeProject(saveDirtyScenes: Boolean = true) {

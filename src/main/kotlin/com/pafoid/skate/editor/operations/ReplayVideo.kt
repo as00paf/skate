@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.operations
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 import com.pafoid.skate.engine.input.InputTimeline
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.render.video.VideoEncoder
 import com.pafoid.skate.engine.render.video.VideoSpec
 import java.io.File
@@ -24,10 +25,9 @@ data class ReplayRange(val start: Double, val end: Double) {
 }
 
 data class ReplayVideoRequest(
-    val projectFile: File,
+    val project: Project,
     val sceneName: String,
     val snapshot: ScenePlaySnapshot,
-    val seed: Long,
     val dt: Float,
     val timeline: InputTimeline?,
     val range: ReplayRange,

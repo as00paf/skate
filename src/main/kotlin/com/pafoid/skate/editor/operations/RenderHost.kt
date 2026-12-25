@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.operations
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 import com.pafoid.skate.engine.input.InputTimeline
+import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.ui.UiInsets
 import org.joml.Vector3f
 import java.io.File
@@ -31,10 +32,9 @@ sealed interface CaptureViewSpec {
 }
 
 data class CaptureRequest(
-    val projectFile: File,
+    val project: Project,
     val sceneName: String,
     val snapshot: ScenePlaySnapshot,
-    val seed: Long,
     val shots: List<Int>,
     val dt: Float,
     val width: Int,

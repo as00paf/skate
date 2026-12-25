@@ -183,10 +183,9 @@ object ReplayOps {
             val range = take.range(args)
             val encoder = args.encoder()
             val request = ReplayVideoRequest(
-                projectFile = session.projectFile,
+                project = session.runProject(),
                 sceneName = take.scene.name,
                 snapshot = ScenePlaySnapshot.capture(take.scene, session.engine.serializer),
-                seed = session.runSeed,
                 dt = take.dt,
                 timeline = take.timeline,
                 range = range,
