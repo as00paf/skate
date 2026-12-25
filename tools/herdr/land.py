@@ -82,6 +82,26 @@ GENERATED = {
     "docs/ai-kit/": ("com.pafoid.skate.templates.AiKitSyncTest", True),
     "docs/scripting-api.md": ("com.pafoid.skate.engine.scripting.ScriptingApiDocTest", False),
 }
+# What the GENERATED docs are made from (TLG-188): (path, what a changed line must hold or empty for any change, the docs).
+# generated_from adds the component classes and the enums whose values the operations list.
+CLI_DOC, MCP_DOC, KIT_DOC, SCRIPT_DOC = GENERATED
+OPERATION_DOCS = (CLI_DOC, MCP_DOC, KIT_DOC)
+ENUM_VALUE = re.compile(r"^[+-](?:\s+[A-Z]\w*\s*(?:[(,;]|$)|.*\benum class )", re.M)
+OPERATIONS = "src/main/kotlin/com/pafoid/skate/editor/operations/"
+REGISTRY = "engine-runtime/src/main/kotlin/com/pafoid/skate/engine/ecs/components/ComponentRegistry.kt"
+SOURCES = [(re.compile(path), re.compile(rf"^[+-](?:{line})", re.M) if line else None, docs) for path, line, docs in (
+    (f"^{OPERATIONS}", "", OPERATION_DOCS),
+    (r"^tools/cli/src/main/.*/Cli(?:Docs|Arguments)\.kt$", "", (CLI_DOC,)),
+    (r"^tools/mcp/src/main/", "", (MCP_DOC,)),
+    (r"^src/main/.*/templates/AiKit\w*\.kt$", "", (MCP_DOC, KIT_DOC)),
+    (r"^src/main/resources/templates/ai/", "", (KIT_DOC,)),
+    (r"^src/main/.*/templates/(?:\w+Template|TemplateRegistry)\.kt$",
+     r"\s+\w+Template,|.*\bval (?:id|sceneNames|ID|\w*SCENE\w*)\b", (CLI_DOC, KIT_DOC)),
+    (r"^src/main/resources/editor/strings/(?!\w+_[a-z]{2}\.)\w+\.properties$",
+     r"(?:component|ui\.inspector|enum\.StepKind|template|lbl\.component_category)\.", (KIT_DOC,)),
+    (r"^engine-runtime/src/main/.*/(?:Component(?:Registry|Category)|TerrainSt(?:ep|amp)|NoiseSettings|SurfaceType)\.kt$", "", (KIT_DOC,)),
+    (r"^engine-runtime/src/main/.*/scripting/(?:api/|completion/(?:ApiIndex|GameplayFacadeDocs)\.kt$)", "", (KIT_DOC, SCRIPT_DOC)),
+)]
 CODE = re.compile(r"\.(?:kt|kts|java|gradle)$|^gradle/|^gradle\.properties$|^buildSrc/")
 ANDROID_READS = re.compile(r"^android/|\.gradle(?:\.kts)?$|^gradle/|^gradle\.properties$")
 ONLINE = "services/online/"
@@ -231,10 +251,35 @@ def generated_by(path: str) -> str:
     return next((g for g in GENERATED if path == g or (g.endswith("/") and path.startswith(g))), "")
 
 
-def grep(repo: Repo, *args: str) -> list[str]:
-    """git grep in the test sources of the landing worktree. The herd's git runs it in Windows git: a second or two, where
-    reading 1,400 files on /mnt/c, or their blobs, takes minutes."""
-    sources = [src for project, src in builder.TEST_PROJECTS + builder.PATTERN_PROJECTS if project != ":guards"]
+def generated_from(repo: Repo, tip: str, changed: list[str]) -> set[str]:
+    """The entries of GENERATED that what [changed] since [tip] on the landing worktree may have made stale."""
+    docs = {g for g in map(generated_by, changed) if g}
+
+    def touches(line: re.Pattern | None, files: list[str]) -> bool:
+        return bool(files) and (line is None or bool(line.search(
+            repo.git("diff", "-U0", "--no-renames", tip, "HEAD", "--", *files, at=repo.worktree))))
+    for path, line, made in SOURCES:
+        if not docs.issuperset(made) and touches(line, [p for p in changed if path.search(p)]):
+            docs.update(made)
+    texts = {p: (repo.worktree / p).read_text(encoding="utf-8", errors="replace") for p in changed
+             if "src/main/" in p and p.endswith(".kt") and (repo.worktree / p).is_file()}
+    enums = {p: set(re.findall(r"\benum class (\w+)", text)) for p, text in texts.items()}
+    if any(enums.values()) and not docs.issuperset(OPERATION_DOCS):
+        found = grep(repo, "-o", "-h", "-E", r"[A-Z][A-Za-z0-9]*\.entries|enumValues<[A-Za-z0-9]+", at=[OPERATIONS])
+        listed = {line.removesuffix(".entries").removeprefix("enumValues<") for line in found}
+        if touches(ENUM_VALUE, [p for p, names in enums.items() if names & listed]):
+            docs.update(OPERATION_DOCS)
+    if KIT_DOC not in docs and texts and (repo.worktree / REGISTRY).is_file():
+        components = set(re.findall(r"component<(\w+)>", (repo.worktree / REGISTRY).read_text(encoding="utf-8")))
+        if any(m.group(1) in components for text in texts.values() for m in DECLARATION.finditer(text)):
+            docs.add(KIT_DOC)
+    return docs
+
+
+def grep(repo: Repo, *args: str, at: list[str] | None = None) -> list[str]:
+    """git grep in the test sources of the landing worktree, or in the folders [at]. The herd's git runs it in Windows git:
+    a second or two, where reading 1,400 files on /mnt/c, or their blobs, takes minutes."""
+    sources = at or [src for project, src in builder.TEST_PROJECTS + builder.PATTERN_PROJECTS if project != ":guards"]
     r = subprocess.run([builder.GIT, "grep", *args, "--", *sources], cwd=repo.worktree, capture_output=True, text=True,
                        encoding="utf-8", errors="replace")
     if r.returncode not in (0, 1):
@@ -256,12 +301,13 @@ def test_classes(repo: Repo, path: str) -> list[str]:
     return [f"{package.group(1)}.{c}" if package else c for c in TEST_CLASS.findall(text)]
 
 
-def affected_tests(repo: Repo, changed: list[str], limit: int = MAX_TESTS) -> tuple[list[str], int]:
-    """(the test classes to run for [changed] on the landing worktree's tree, how many more files of them were left out).
-    In this order: the tests of changed generated docs, changed test classes, tests named after a changed file or a type
-    it declares, tests that mention a name a changed file declares (rare names only) or a changed resource's file name;
+def affected_tests(repo: Repo, tip: str, changed: list[str], limit: int = MAX_TESTS) -> tuple[list[str], int]:
+    """(the test classes to run for what [changed] since [tip] on the landing worktree, how many more files of them were
+    left out). In this order: the tests of the generated docs it may have made stale (generated_from), changed test
+    classes, tests named after a changed file or a type it declares, tests that mention a name a changed file declares (rare names only) or a changed resource's file name;
     a slow one, which starts whole editors, only when it changed itself or is <changed name>Test."""
-    picked = list(dict.fromkeys(GENERATED[g][0] for g in map(generated_by, changed) if g))
+    docs = generated_from(repo, tip, changed)
+    picked = [test for g, (test, _) in GENERATED.items() if g in docs]
     code = [p for p in changed if p.endswith((".kt", ".java")) and (repo.worktree / p).is_file()]
     files = sorted({p.rsplit("/", 1)[-1] for p in changed if RESOURCE.search(p)})
     if not code and not files:
@@ -577,7 +623,7 @@ class Landing:
             merged = self.regenerate(merged, stale)
         for again in (False, True):
             changed = repo.changed(tip, merged)
-            tests, more = affected_tests(repo, changed, MAX_TESTS * min(2, len(self.runs)))
+            tests, more = affected_tests(repo, tip, changed, MAX_TESTS * min(2, len(self.runs)))
             self.say(f"{len(changed)} path(s) changed, {len(tests)} affected test class(es)" + (f"; {more} more test file(s) left to CI" if more else ""))
             command = ("land", *(a for t in tests for a in ("--tests", t)))
             if again:
