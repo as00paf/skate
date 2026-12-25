@@ -43,6 +43,30 @@ class SkateparkShapesTest {
     }
 
     @Test
+    fun PrefabModels_NoTriangleNormalPointsAgainstItsWinding() {
+        val against = PrefabCatalog.entries.map(::repoModel).filter { it.extension == "obj" }.distinct()
+            .associate { it.name to trianglesAgainstTheirNormals(it) }.filterValues { it > 0 }
+        assertTrue(against.isEmpty(), "Triangles lit from the wrong side: $against")
+    }
+
+    private fun trianglesAgainstTheirNormals(obj: File): Int {
+        val rows = obj.readLines().map { it.trim().split(Regex("\\s+")) }.groupBy({ it[0] }, { it.drop(1) })
+        fun vectors(key: String) =
+            rows.getValue(key).map { (x, y, z) -> Vector3f(x.toFloat(), y.toFloat(), z.toFloat()) }
+        val positions = vectors("v")
+        val normals = vectors("vn")
+        return rows.getValue("f").sumOf { face ->
+            val corners = face.map { it.split('/') }
+            (1 until corners.size - 1).count { i ->
+                val triangle = listOf(corners[0], corners[i], corners[i + 1])
+                val (a, b, c) = triangle.map { positions[it[0].toInt() - 1] }
+                val winding = Vector3f(b).sub(a).cross(Vector3f(c).sub(a))
+                triangle.any { winding.dot(normals[it[2].toInt() - 1]) <= 0f }
+            }
+        }
+    }
+
+    @Test
     fun PrefabShapes_StandOnTheGroundCentredOnTheOrigin() {
         obstacles.forEach { (type, shape) ->
             val (min, max) = shape.mesh.bounds()
