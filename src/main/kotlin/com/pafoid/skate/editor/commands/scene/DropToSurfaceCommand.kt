@@ -8,6 +8,7 @@ import com.pafoid.skate.editor.commands.scene.placement.SurfaceProbe
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.random.DEFAULT_RANDOM_SEED
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.requireComponent
 import org.joml.Vector3f
@@ -32,9 +33,13 @@ class DropToSurfaceCommand private constructor(
 
         private const val LIFT = 0.01f
 
-        fun plan(scene: Scene, objects: List<GameObject>): DropToSurfaceCommand {
+        fun plan(
+            scene: Scene,
+            objects: List<GameObject>,
+            projectSeed: Long = DEFAULT_RANDOM_SEED,
+        ): DropToSurfaceCommand {
             val roots = topLevel(objects).filter { it.getComponent<Transform>() != null }
-            val probe = SurfaceProbe(scene, roots)
+            val probe = SurfaceProbe(scene, roots, projectSeed)
             val entries = ArrayList<TransformCommand.Entry>()
             val missed = ArrayList<GameObject>()
             roots.forEach { go ->

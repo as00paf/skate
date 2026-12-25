@@ -207,6 +207,22 @@ class SceneVisualsGizmoTest {
     }
 
     @Test
+    fun SceneVisuals_PickPassesThroughLockedObjects_AndTheChildrenOfALockedOne() {
+        val scene = Scene("MainScene")
+        val lockedCamera = cameraGo(scene, "Locked camera", Vector3f(0f, 0f, 8f)).also { it.isLocked = true }
+        val group = plainGo(scene, "Locked group", Vector3f()).also { it.isLocked = true }
+        val inGroup = lightGo(scene, "In group", Vector3f(0f, 0f, 4f), PointLightComponent())
+        scene.removeChild(inGroup)
+        group.addChild(inGroup)
+        val behind = lightGo(scene, "Behind", Vector3f(), PointLightComponent())
+        val ray = Ray(Vector3f(0f, 0f, 10f), Vector3f(0f, 0f, -1f))
+
+        assertEquals(behind, gizmo.pick(scene, ray, { _ -> 1f }))
+        lockedCamera.isLocked = false
+        assertEquals(lockedCamera, gizmo.pick(scene, ray, { _ -> 1f }))
+    }
+
+    @Test
     fun SceneVisuals_HiddenDrawsNothingAndDoesNotPick() {
         val scene = Scene("MainScene")
         cameraGo(scene, "Camera", Vector3f(0f, 5f, 20f))

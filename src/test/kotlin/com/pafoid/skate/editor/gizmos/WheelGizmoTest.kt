@@ -161,6 +161,19 @@ class WheelGizmoTest {
     }
 
     @Test
+    fun DraggingAWheelHandleOfALockedVehicle_MovesNothing() {
+        car.isLocked = true
+        val handle = world(front)
+        lookDownOn(handle)
+
+        dragFrom(handle, Vector3f(handle).add(0f, 0f, -1f))
+
+        assertEquals(front, vehicle.wheels[0].offset)
+        assertEquals(Vector3f(2f, 0f, 0f), transform.translation)
+        assertEquals(0, undo.getUndoCount())
+    }
+
+    @Test
     fun HandlesAndWheels_AreDrawnAtTheMounts_InEditModeOnly() {
         lookDownOn(world(front))
         frame(Vector3f(10f, 0f, 10f), mouseDown = false)

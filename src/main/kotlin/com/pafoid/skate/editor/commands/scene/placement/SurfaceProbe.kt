@@ -4,6 +4,8 @@ import com.pafoid.skate.engine.assets.data.models.MeshPart
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.RenderComponent
+import com.pafoid.skate.engine.ecs.components.TerrainComponent
+import com.pafoid.skate.engine.ecs.random.DEFAULT_RANDOM_SEED
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.render.lighting.ModelBounds
 import org.joml.Matrix4f
@@ -12,7 +14,11 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
-class SurfaceProbe(scene: Scene, exclude: Collection<GameObject> = emptyList()) {
+class SurfaceProbe(
+    scene: Scene,
+    exclude: Collection<GameObject> = emptyList(),
+    projectSeed: Long = DEFAULT_RANDOM_SEED,
+) {
 
     private sealed class Surface(val inverse: Matrix4f, val center: Vector3f, val radius: Float)
     private class MeshSurface(inverse: Matrix4f, center: Vector3f, radius: Float, val parts: List<MeshPart>) :
@@ -22,10 +28,12 @@ class SurfaceProbe(scene: Scene, exclude: Collection<GameObject> = emptyList()) 
         Surface(inverse, center, radius)
 
     private val surfaces: List<Surface>
+    private val grounds: List<TerrainGround>
 
     init {
         val skip = exclude.toHashSet()
         val found = ArrayList<Surface>()
+        val terrains = ArrayList<TerrainGround>()
         fun walk(go: GameObject) {
             if (go in skip || !go.isEnabled || !go.isVisible) return
             val world = PlacementSpace.world(go)
@@ -44,10 +52,14 @@ class SurfaceProbe(scene: Scene, exclude: Collection<GameObject> = emptyList()) 
                 val r = ModelBounds(localCenter, Vector3f(hi).sub(lo).length() * 0.5f).toWorld(world, Vector3f())
                 found += BoxSurface(inverse, c, r, lo, hi)
             }
+            go.getComponent<TerrainComponent>()?.takeIf { it.enabled }?.let {
+                terrains += TerrainGround(it, world.getTranslation(Vector3f()), projectSeed)
+            }
             go.children.forEach(::walk)
         }
         scene.children.forEach(::walk)
         surfaces = found
+        grounds = terrains
     }
 
     fun below(x: Float, y: Float, z: Float, maxDistance: Float = MAX_DISTANCE): Float? {
@@ -70,7 +82,8 @@ class SurfaceProbe(scene: Scene, exclude: Collection<GameObject> = emptyList()) 
                 hit = true
             }
         }
-        return if (hit) y - best else null
+        val ground = grounds.mapNotNull { it.heightAt(x, z) }.filter { y - it in 0f..best }.maxOrNull()
+        return ground ?: if (hit) y - best else null
     }
 
     companion object {

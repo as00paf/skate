@@ -1642,7 +1642,7 @@ Deletes an open scene, its file and its entry in the project's scene list (not t
 
 #### `scene.dropToSurface` (edit)
 
-Moves each object straight down (or up, when sunk in) until its bottom rests on the first renderable or box collider under it, keeping its rotation; one undo step. 'missed' lists objects with nothing under them
+Moves each object straight down (or up, when sunk in) until its bottom rests on the first renderable, box collider or terrain under it, keeping its rotation; one undo step. 'missed' lists objects with nothing under them
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|

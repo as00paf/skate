@@ -9,7 +9,9 @@
 2. The pass runs every frame, including while something is selected, so clicking another object re-targets the
    selection directly.
 3. `SelectionGizmo` reads the pixel under the cursor and `PickResolver` maps the id to an object. Cameras and
-   lights, which have no geometry, fall back to `SceneVisualsGizmo.pick`.
+   lights, which have no geometry, fall back to `SceneVisualsGizmo.pick`, and IK targets to `IkTargetGizmo.pick`.
+4. UI elements are picked by `UiViewportPick`, before the scene. These picks also pass through a locked object and its
+   children (`PickResolver.isLocked`).
 
 ## Which object gets selected
 
