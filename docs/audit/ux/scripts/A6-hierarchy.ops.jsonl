@@ -1,0 +1,10 @@
+{"op":"entity.createPrimitive","args":{"scene":"MainScene","type":"PLANE","name":"Floor","halfExtents":"8,0.05,8"}}
+{"op":"entity.createPrimitive","args":{"scene":"MainScene","type":"CUBE","name":"Box","body":"DYNAMIC"}}
+{"op":"entity.setTag","args":{"scene":"MainScene","entity":"Box","tag":"Loot"}}
+{"op":"entity.createPrimitive","args":{"scene":"MainScene","type":"SPHERE","name":"Knob"}}
+{"op":"entity.reparent","args":{"scene":"MainScene","entity":"Knob","parent":"Box"}}
+{"op":"entity.create","args":{"scene":"MainScene","name":"Rack","position":"4,0,0"}}
+{"op":"entity.createPrimitive","args":{"scene":"MainScene","type":"CUBE","name":"Shelf"}}
+{"op":"entity.transform","args":{"scene":"MainScene","entity":"Shelf","position":"-3,1,0"}}
+{"op":"entity.createLight","args":{"scene":"MainScene","type":"POINT","name":"Lamp"}}
+{"op":"scene.save","args":{"scene":"MainScene"}}

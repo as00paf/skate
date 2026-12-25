@@ -47,6 +47,7 @@ class ProjectActionHandlerFileOpsTest {
         every { engine.eventSystem } returns eventSystem
         every { engine.logger } returns mockk(relaxed = true)
         every { engine.jobSystem } returns mockk(relaxed = true)
+        every { engine.assetsManager } returns mockk(relaxed = true)
         every { engine.sceneManager } returns mockk(relaxed = true) { every { openScenes } returns mutableListOf() }
         val projects = mockk<ProjectManager>(relaxed = true)
         every { projects.getProjectDirectory() } returns tempDir

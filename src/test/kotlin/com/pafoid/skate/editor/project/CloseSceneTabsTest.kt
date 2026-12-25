@@ -1,15 +1,17 @@
 package com.pafoid.skate.editor.project
 
 import com.pafoid.skate.editor.gizmos.EditorCamera
+import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.OpResult
 import com.pafoid.skate.editor.operations.SceneOps
-import com.pafoid.skate.editor.operations.headlessEditorSession
 import com.pafoid.skate.editor.scripting.ScriptConflicts
 import com.pafoid.skate.editor.scripting.ScriptDocument
 import com.pafoid.skate.editor.scripting.ScriptTabs
 import com.pafoid.skate.editor.systems.CloseGuard
 import com.pafoid.skate.editor.systems.CloseTarget
 import com.pafoid.skate.editor.systems.EditorSettingsManager
+import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.systems.UnsavedAssetRegistry
 import com.pafoid.skate.editor.systems.UnsavedScenes
 import com.pafoid.skate.editor.systems.afterSceneWrites
@@ -50,11 +52,15 @@ class CloseSceneTabsTest {
 
     private val dir = createTempDirectory("skate-close-tabs").toFile()
     private val settings = NewProjectSettings(template = EmptyTemplate.ID, copyEngineDefaults = false)
-    private val session = headlessEditorSession(
-        ProjectCreator(Serializer())
+    private val session = run {
+        val project = ProjectCreator(Serializer())
             .create("Tabs", dir, settings, PrefabsGenerator(Engine(), loadAssets = false))
-            .getOrThrow().getProjectFile(),
-    )
+            .getOrThrow().getProjectFile()
+        val engine = Engine(referenceOnlyAssets = true)
+        val projects = ProjectManager(engine)
+        assertTrue(projects.openProjectFile(project), projects.lastError)
+        EditorSession(engine, projects, UndoRedoManager(engine.eventSystem, engine.logger))
+    }
     private val scenes = session.engine.sceneManager
     private val camera = mockk<EditorCamera>(relaxed = true).also {
         every { it.camera } returns CameraComponent()
