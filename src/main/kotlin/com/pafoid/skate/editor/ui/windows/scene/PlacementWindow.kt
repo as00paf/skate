@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.scene
 
+import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.commands.scene.ArrayStep
 import com.pafoid.skate.editor.commands.scene.placement.ArrayPreview
 import com.pafoid.skate.editor.commands.scene.placement.PlacementSpace
@@ -15,6 +16,7 @@ import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
 import imgui.ImGui
+import imgui.flag.ImGuiCol
 import imgui.flag.ImGuiCond
 import org.joml.Vector3f
 
@@ -83,7 +85,10 @@ class PlacementWindow(
 
     private fun resultLine() {
         val result = state.result ?: return
-        if (result.warning) ImGui.textColored(1f, 0.6f, 0.2f, 1f, result.message) else ImGui.textWrapped(result.message)
+        if (result.warning) ImGui.pushStyleColor(ImGuiCol.Text, 1f, 0.6f, 0.2f, 1f)
+        MImGui.wrappedText(result.message)
+        if (result.warning) ImGui.popStyleColor()
+        UiProbe.item("placement.result", result.message)
     }
 
     private fun tools(selection: List<GameObject>) {
@@ -113,7 +118,7 @@ class PlacementWindow(
         ImGui.separatorText(strings.getString("placement.path"))
         ImGui.textWrapped(strings.getString("placement.path.points", state.path.size))
         if (button("${Icons.ROUTE} ", "placement.path.capture", selection.size < 2)) state.capturePath(selection)
-        ImGui.sameLine()
+        MImGui.sameLineIfFits(MImGui.buttonWidth(strings.label("placement.path.clear")))
         if (button("", "placement.path.clear", state.path.isEmpty())) state.clearPath()
         val faceKey = "placement.path.face"
         if (strings.tipped(ImGui.checkbox(strings.label(faceKey), state.faceAlong), faceKey)) {
@@ -132,7 +137,7 @@ class PlacementWindow(
     }
 
     private fun vector(key: String, values: Vector3f, reset: Float, speed: Float): Boolean {
-        MImGui.drawVec3Control(strings.getString(key), values, reset, speed, key = key)
+        MImGui.drawVec3Control(strings.getString(key), values, reset, speed, key = key, wholeLabel = true)
         val hot = ImGui.isAnyItemActive() || ImGui.isItemHovered()
         Tooltips.show(strings, Tooltips.keyFor(key))
         return hot
@@ -140,7 +145,7 @@ class PlacementWindow(
 
     private fun button(icon: String, key: String, disabled: Boolean): Boolean {
         if (disabled) ImGui.beginDisabled()
-        val clicked = strings.tipped(ImGui.button(strings.label(key, icon)), key)
+        val clicked = strings.tipped(MImGui.fitButton(strings.label(key, icon)), key)
         if (disabled) ImGui.endDisabled()
         return clicked && !disabled
     }

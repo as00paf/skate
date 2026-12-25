@@ -8,6 +8,7 @@ import com.pafoid.skate.engine.ecs.Scene
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
+import org.joml.Vector3f
 
 @Suppress("LongParameterList") // a table row: most actions set two or three of the named fields
 class EditorAction(
@@ -48,6 +49,8 @@ class ActionContext(
     val viewport: ViewportControls get() = EditorViews.viewport
     val vcs: VcsControls get() = EditorViews.vcs
 
+    val place: Vector3f? get() = target?.place
+
     val sceneOrNull: Scene? get() = target?.scene ?: EditorViews.engine?.sceneManager?.currentScene
 
     val scene: Scene get() = sceneOrNull ?: throw ActionFailure("No scene is open")
@@ -64,4 +67,4 @@ class ActionContext(
     fun stringOrNull(name: String): String? = args[name]?.jsonPrimitive?.contentOrNull
 }
 
-data class MenuTarget(val scene: Scene?, val parent: GameObject? = null)
+data class MenuTarget(val scene: Scene?, val parent: GameObject? = null, val place: Vector3f? = null)

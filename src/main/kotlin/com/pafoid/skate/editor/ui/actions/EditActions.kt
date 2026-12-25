@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.SceneCamera
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.InputSystem
+import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.input.UiNavigationActions
 import com.pafoid.skate.engine.render.data.LightType
 import com.pafoid.skate.engine.render.text.WorldTextComponent
@@ -186,7 +187,7 @@ internal object EditActions {
                 keywords = listOf("create", "empty", "gameobject", "new", "add"),
                 descriptionKey = "search.action.create_empty.desc",
                 shortcuts = listOf(EditorShortcuts.CREATE_EMPTY), enabled = hasScene,
-            ) { it.session.run(EntityOps.create, EntityOps.Create(it.sceneRef(), listOf(emptyObject()))) },
+            ) { it.session.run(EntityOps.create, EntityOps.Create(it.sceneRef(), listOf(at(it, emptyObject())))) },
         )
         primitives.forEach { (name, type, half) ->
             val label = name.replaceFirstChar(Char::uppercase)
@@ -197,7 +198,7 @@ internal object EditActions {
                     keywords = if (palette) primitiveWords else emptyList(),
                     descriptionKey = if (palette) "search.action.create_primitive.desc" else null, enabled = hasScene,
                 ) {
-                    val args = EntityOps.CreatePrimitive(it.sceneRef(), label, type, Vector3f(half))
+                    val args = EntityOps.CreatePrimitive(it.sceneRef(), label, type, Vector3f(half), place = it.place)
                     it.session.run(EntityOps.createPrimitive, args)
                 },
             )
@@ -206,7 +207,7 @@ internal object EditActions {
             EditorAction(
                 EditorActions.CREATE_3D_TEXT, "context.viewport.create_3d_object.text", Icons.FILE_FONT,
                 keywords = textWords, descriptionKey = "search.action.create_3d_text.desc", enabled = hasScene,
-            ) { it.session.run(EntityOps.create, EntityOps.Create(it.sceneRef(), listOf(worldText(it)))) },
+            ) { it.session.run(EntityOps.create, EntityOps.Create(it.sceneRef(), listOf(at(it, worldText(it))))) },
         )
         lights.forEach { (name, type, objectName) ->
             val palette = type == LightType.DIRECTIONAL
@@ -215,7 +216,10 @@ internal object EditActions {
                     "${EditorActions.GROUP_LIGHT}.$name", "context.viewport.create_light.$name", Icons.SUN,
                     keywords = if (palette) lightWords else emptyList(),
                     descriptionKey = if (palette) "search.action.create_light.desc" else null, enabled = hasScene,
-                ) { it.session.run(EntityOps.createLight, EntityOps.CreateLight(it.sceneRef(), objectName, type)) },
+                ) {
+                    val args = EntityOps.CreateLight(it.sceneRef(), objectName, type, it.place)
+                    it.session.run(EntityOps.createLight, args)
+                },
             )
         }
         UiKind.entries.forEach { kind ->
@@ -225,7 +229,7 @@ internal object EditActions {
                     "${EditorActions.GROUP_UI}.${kind.name.lowercase()}", key, Icons.PLUS,
                     enabled = hasScene,
                 ) {
-                    val parent = it.target?.parent ?: it.selectedOrNull
+                    val parent = it.target?.parent ?: UiParents.forNew(kind, it.selectedOrNull)
                     it.session.run(EntityOps.createUi, EntityOps.CreateUi(it.sceneRef(), kind, parent))
                 },
             )
@@ -235,7 +239,7 @@ internal object EditActions {
                 EditorActions.CREATE_CAMERA, "context.viewport.create_camera", Icons.CAMERA,
                 enabled = hasScene,
             ) {
-                val camera = SceneCamera.create(isDefault = false)
+                val camera = at(it, SceneCamera.create(isDefault = false))
                 it.session.run(EntityOps.create, EntityOps.Create(it.sceneRef(), listOf(camera)))
             },
         )
@@ -252,6 +256,10 @@ internal object EditActions {
                 it.session.run(EntityOps.create, EntityOps.Create(it.sceneRef(), listOf(emptyObject()), parent))
             },
         )
+    }
+
+    private fun at(ctx: ActionContext, made: GameObject): GameObject = made.also {
+        ctx.place?.let { place -> it.getComponent<Transform>()?.translation?.add(place) }
     }
 
     private fun emptyObject() = GameObject("GameObject").addComponent(Transform())
@@ -272,7 +280,7 @@ internal object EditActions {
             keywords = if (palette) prefabWords else emptyList(),
             descriptionKey = if (palette) "search.action.spawn_prefab.desc" else null, enabled = hasScene,
         ) {
-            val spawn = PrefabOps.Spawn(it.scene.name, PrefabOps.Source.BuiltIn(type), scene = it.scene)
+            val spawn = PrefabOps.Spawn(it.scene.name, PrefabOps.Source.BuiltIn(type), it.place, scene = it.scene)
             it.session.run(PrefabOps.spawn, spawn)
         }
     }

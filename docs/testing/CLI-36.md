@@ -16,7 +16,7 @@ editor share one implementation. Use a project whose scene has a floor, e.g.
    An object with nothing under it is listed in `missed` and stays put.
 6. `skate op scene.alignAlongPath . --scene <Scene> --entity "Cone,Cone (1),Cone (2)" --points "0,0,10;10,0,10" --faceAlong true`:
    `{"moved":3}`; the cones are at x 0, 5, 10 on z 10, turned 90 degrees about Y.
-7. `skate op entity.duplicate . --scene <Scene> --entity Cone --offset 0,0,2 --rotation 0,45,0`: `Cone (Copy)` 2 m
+7. `skate op entity.duplicate . --scene <Scene> --entity Cone --offset 0,0,2 --rotation 0,45,0`: `Cone (1)` 2 m
    along Z from Cone, turned 45 degrees. Without the options it is 1 m along X, as before.
 8. A batch runs them as steps: see `tools/cli/src/test/kotlin/com/pafoid/skate/cli/PlacementCliTest.kt`.
 

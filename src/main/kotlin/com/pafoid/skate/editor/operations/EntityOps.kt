@@ -96,6 +96,7 @@ object EntityOps {
         val type: PrimitiveType,
         val halfExtents: Vector3f,
         val body: BodyType? = BodyType.Static,
+        val place: Vector3f? = null,
     )
 
     val createPrimitive = object : Operation<CreatePrimitive>(
@@ -121,12 +122,18 @@ object EntityOps {
         override fun run(session: EditorSession, args: CreatePrimitive): OpResult {
             val scene = args.scene.resolve(session)
             val engine = session.engine
-            session.execute(CreatePrimitiveCommand(args.name, args.type, args.halfExtents, scene, engine.gameObjectManager, engine.assetsManager, args.body))
+            val objects = engine.gameObjectManager
+            val assets = engine.assetsManager
+            session.execute(
+                CreatePrimitiveCommand(
+                    args.name, args.type, args.halfExtents, scene, objects, assets, args.body, args.place,
+                ),
+            )
             return OpResult.Ok(JsonPrimitive(args.name))
         }
     }
 
-    data class CreateLight(val scene: SceneRef, val name: String, val type: LightType)
+    data class CreateLight(val scene: SceneRef, val name: String, val type: LightType, val place: Vector3f? = null)
 
     val createLight = object : Operation<CreateLight>(
         "entity.createLight", "Creates a light object in a scene", OpKind.EDIT,
@@ -143,7 +150,8 @@ object EntityOps {
 
         override fun run(session: EditorSession, args: CreateLight): OpResult {
             val scene = args.scene.resolve(session)
-            session.execute(CreateLightCommand(args.name, args.type, scene, session.engine.gameObjectManager))
+            val objects = session.engine.gameObjectManager
+            session.execute(CreateLightCommand(args.name, args.type, scene, objects, args.place))
             return OpResult.Ok(JsonPrimitive(args.name))
         }
     }

@@ -41,6 +41,7 @@ object AssetRefPicker {
         ImGui.setNextItemWidth(-1f)
         ImGui.inputTextWithHint("##filter.$id", strings.getString("inspector.asset_ref.filter"), filter)
         if (ImGui.selectable("${strings.getString("inspector.asset_ref.none")}##none.$id", current.isNullOrEmpty())) onPick(null)
+        UiProbe.popupItem(strings.getString("inspector.asset_ref.none"), "inspector.asset_ref.none")
         val all = candidates(engine, kind).filter(accept)
         if (all.isEmpty()) ImGui.textDisabled(strings.getString("inspector.asset_ref.empty", kind.dirName))
         AssetRefs.filter(all, filter.get()).forEach { path ->

@@ -53,7 +53,11 @@ private fun RenderComponent.modelPicker(engine: Engine) {
     val kind = AssetFolder.MODELS
     val current = model?.path?.takeIf { it.isNotEmpty() }
     fun pick(path: String?) {
-        if (path != null && path != current) MaterialFiles.active?.setModel(this, path)
+        when (path) {
+            current -> return
+            null -> MaterialFiles.active?.clearModel(this)
+            else -> MaterialFiles.active?.setModel(this, path)
+        }
     }
     ImGui.pushID("model_${System.identityHashCode(this)}")
     ImGui.pushTextWrapPos(0f)

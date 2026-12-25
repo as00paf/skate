@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.ui.windows.scene
 import com.pafoid.skate.editor.Editor
 import com.pafoid.skate.editor.commands.project.TestScenes
 import com.pafoid.skate.editor.commands.project.sceneFileOf
+import com.pafoid.skate.editor.commands.scene.placement.PointerPlace
 import com.pafoid.skate.editor.gizmos.GizmoTool
 import com.pafoid.skate.editor.gizmos.UiRectGizmo
 import com.pafoid.skate.editor.gizmos.WheelGizmo
@@ -14,6 +15,7 @@ import com.pafoid.skate.editor.imgui.WindowHeader
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.data.UiConstants.TOOLBAR_HEIGHT
 import com.pafoid.skate.editor.systems.ScreenshotFolder
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.handlers.ViewportDragDropHandler
 import com.pafoid.skate.editor.ui.menus.ViewportContextMenu
 import com.pafoid.skate.editor.ui.windows.input.GamepadOverlay
@@ -25,6 +27,8 @@ import com.pafoid.skate.editor.ui.windows.viewport.ViewportToolbarState
 import com.pafoid.skate.editor.ui.windows.viewport.WorldLabel
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.random.DEFAULT_RANDOM_SEED
+import com.pafoid.skate.engine.ecs.random.resolveSeed
 import com.pafoid.skate.engine.input.ViewRect
 import imgui.ImGui
 import imgui.ImVec2
@@ -57,7 +61,11 @@ class GameViewWindow(
         snap = { editor.gizmoSystem.uiSnap },
         selectTool = { editor.gizmoSystem.usingGizmo == GizmoTool.SELECTION_GIZMO },
     ).also { editor.gizmoSystem.uiGizmo = it }
-    private val viewportContextMenu = ViewportContextMenu(stringManager)
+    private val viewportContextMenu = ViewportContextMenu(stringManager) { scene ->
+        val camera = editor.editorCamera.camera
+        val seed = resolveSeed(EditorViews.session?.project?.randomSeed ?: DEFAULT_RANDOM_SEED)
+        PointerPlace.under(engine.inputProvider.screenToRay(camera), scene, seed, flat = camera.isOrthographic)
+    }
     private val viewportDragDropHandler = ViewportDragDropHandler(
         viewportRenderer, editor.editorCamera, engine.inputProvider, editor.gizmoSystem, stringManager,
     )

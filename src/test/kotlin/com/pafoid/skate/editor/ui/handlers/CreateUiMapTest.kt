@@ -83,6 +83,25 @@ class CreateUiMapTest {
     }
 
     @Test
+    fun ElementsCreatedOneAfterAnother_AreSiblings_AndGoInsideAContainer() {
+        val leaves = listOf(
+            UiKind.TEXT, UiKind.IMAGE, UiKind.BUTTON, UiKind.SLIDER, UiKind.PROGRESS_BAR, UiKind.LIST,
+            UiKind.TEXT_INPUT, UiKind.MAP,
+        )
+        val first = menu(UiKind.TEXT)
+        val canvas = first.parent.orFail()
+        val made = leaves.fold(first) { selected, kind ->
+            menu(kind, selected).also { assertSame(canvas, it.parent, "$kind after ${selected.name}") }
+        }
+
+        val panel = menu(UiKind.PANEL, selected = made)
+        assertSame(canvas, panel.parent)
+        val inside = menu(UiKind.BUTTON, selected = panel)
+        assertSame(panel, inside.parent)
+        assertSame(panel, menu(UiKind.TEXT, selected = inside).parent)
+    }
+
+    @Test
     fun CreateMap_InAnEmptyScene_ShowsThePlayerAtOnce() {
         val map = menu(UiKind.MAP)
         val canvas = scene.children.single()

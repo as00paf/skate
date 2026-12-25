@@ -199,23 +199,34 @@ object MaterialOps {
         val path: String? = null,
         val component: RenderComponent? = null,
         val model: `3dModel`? = null,
+        val clear: Boolean = false,
     )
 
     val setModel = object : Operation<Model>(
         "material.setModel", "Changes the model an entity's RenderComponent draws", OpKind.EDIT,
-        listOf(SCENE, ENTITY, OpParam("model", OpParamType.PATH, required = true, doc = "Model file path")),
+        listOf(
+            SCENE,
+            ENTITY,
+            OpParam("model", OpParamType.PATH, required = true, doc = "Model file path; empty for no model"),
+        ),
     ) {
-        override fun parse(args: OpArgs) = Model(args.entityRef(), args.string("model"))
+        override fun parse(args: OpArgs) = args.string("model").let {
+            Model(args.entityRef(), it, clear = it.isEmpty())
+        }
 
         override fun run(session: EditorSession, args: Model): OpResult {
             val component = args.component ?: session.render(args.ref ?: throw OpFailure("No entity given"))
-            val model = args.model ?: args.path?.let { p ->
-                runCatching { session.engine.assetsManager.loadModel(p) }.getOrElse { throw OpFailure("Cannot load model $p: ${it.message}") }
-            } ?: throw OpFailure("No model given")
+            val model = if (args.clear) null else args.model ?: load(session, args.path)
             val command = SetRenderModelCommand(component, model)
             if (command.isNoOp) return edited(false)
             session.execute(command)
             return edited(true)
+        }
+
+        private fun load(session: EditorSession, path: String?): `3dModel` {
+            path ?: throw OpFailure("No model given")
+            return runCatching { session.engine.assetsManager.loadModel(path) }
+                .getOrElse { throw OpFailure("Cannot load model $path: ${it.message}") }
         }
     }
 

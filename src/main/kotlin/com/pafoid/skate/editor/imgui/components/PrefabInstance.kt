@@ -40,12 +40,12 @@ fun PrefabInstance.imgui(engine: Engine) {
         return
     }
     val asset = state.asset
-    ImGui.beginDisabled(asset == null)
+    ImGui.beginDisabled(asset == null || state.rows.all { PrefabOps.isInstancesOwn(it.key) })
     val applyAll = strings.tipped(MImGui.fitButton(strings.label(APPLY_ALL)), APPLY_ALL)
     MImGui.sameLineIfFits(MImGui.buttonWidth(strings.label(REVERT_ALL)))
     val revertAll = strings.tipped(MImGui.fitButton(strings.label(REVERT_ALL)), REVERT_ALL)
     ImGui.endDisabled()
-    if (asset != null && applyAll) PrefabOverrideEdits.apply(owner, state.rows.map { it.key }, asset)
+    if (asset != null && applyAll) PrefabOverrideEdits.apply(owner, null, asset)
     if (asset != null && revertAll) PrefabOverrideEdits.revert(owner, null, asset)
 
     state.rows.forEach { row ->
@@ -128,7 +128,7 @@ private const val MAX_VALUE = 48
 private val overridesView = PrefabOverridesView()
 
 internal object PrefabOverrideEdits {
-    fun apply(instance: GameObject, keys: List<String>, asset: PrefabAsset) =
+    fun apply(instance: GameObject, keys: List<String>?, asset: PrefabAsset) =
         EditorViews.run(PrefabOps.applyOverrides, PrefabOps.Overrides(ComponentOps.LiveOwner(instance), keys, asset))
 
     fun revert(instance: GameObject, keys: List<String>?, asset: PrefabAsset) =

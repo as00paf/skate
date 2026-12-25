@@ -252,6 +252,25 @@ class PlacementCommandsTest {
     }
 
     @Test
+    fun CopiesOfCopies_AreNumberedNotNested() {
+        val gate = obj("Gate", Vector3f())
+        val copy = { go: GameObject -> go.copy(serializer) }
+        fun duplicate(original: GameObject): GameObject {
+            val command = DuplicateGameObjectCommand(original, scene, manager, copy = copy)
+            command.execute()
+            return command.gameObject.orFail()
+        }
+
+        val second = duplicate(duplicate(gate))
+        ArrayCommand(listOf(second), ArrayStep(2, Vector3f(1f, 0f, 0f)), scene, manager, copy).execute()
+        duplicate(gate)
+
+        val names = scene.children.map { it.name }
+        assertEquals(setOf("Gate") + (1..5).map { "Gate ($it)" }, names.toSet())
+        assertEquals(6, names.size, "$names")
+    }
+
+    @Test
     fun Duplicate_UsesTheGivenStep() {
         val gate = obj("Gate", Vector3f(1f, 0f, 0f)).also { it.t().rotation.y = 10f }
         val offset = Vector3f(0f, 0f, 4f)

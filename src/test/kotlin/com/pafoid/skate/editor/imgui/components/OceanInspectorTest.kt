@@ -38,6 +38,9 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.RegisterExtension
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
+import kotlin.math.roundToInt
 
 class OceanInspectorTest {
     @AfterEach
@@ -165,6 +168,21 @@ class OceanInspectorTest {
 
         val big = OceanMask.build(0f, 0f, 8f, 257, 0f) { _, _ -> -10f }
         assertEquals(OceanMaskPreview.MAX_CELLS * OceanMaskPreview.MAX_CELLS, OceanMaskPreview.cells(big).size, "large masks are sampled down")
+    }
+
+    @Test
+    fun MaskPreview_SaysTheSizeAndTheShareOfSea(@TempDir dir: File) {
+        val ocean = ocean()
+        ocean.runtime.useMask(islandMask())
+        val log = File(dir, "drawn.txt")
+        frames(width = 900f) {
+            ImGui.logToFile(-1, log.path)
+            ocean.imgui(engine)
+            ImGui.logFinish()
+        }
+        val sea = (OceanMaskPreview.seaFraction(islandMask()) * 100f).roundToInt()
+        val drawn = log.readText()
+        assertTrue("256 m square, $sea% sea." in drawn, drawn)
     }
 
     @Test
