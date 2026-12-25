@@ -22,24 +22,37 @@ object LayerMaskField {
         many = { strings.getString("physics.layer.many", it) },
     )
 
-    fun draw(strings: StringManager, label: String, id: String, mask: Int): Int {
+    fun draw(strings: StringManager, label: String, id: String, mask: Int, single: Boolean = false): Int {
         val table = Physics3DFactory.collisionLayers
         var result = mask
         MImGui.row(label, id) {
             if (ImGui.beginCombo("##layers", summary(strings, mask, table))) {
-                if (strings.tipped(ImGui.smallButton(strings.getString("physics.layer.everything")), "physics.layer.everything")) result = ALL_LAYERS
-                ImGui.sameLine()
-                if (strings.tipped(ImGui.smallButton(strings.getString("physics.layer.nothing")), "physics.layer.nothing")) result = CollisionLayers.NONE
-                ImGui.separator()
+                if (!single) result = allOrNothing(strings, result)
                 for (layer in table.pickerLayers(result)) {
                     val on = CollisionLayers.contains(result, layer)
-                    if (ImGui.checkbox(layerName(strings, layer, table) + "##layer$layer", on)) result = CollisionLayers.with(result, layer, !on)
+                    val name = layerName(strings, layer, table) + "##layer$layer"
+                    if (single) {
+                        if (ImGui.radioButton(name, on)) result = 1 shl layer
+                    } else if (ImGui.checkbox(name, on)) {
+                        result = CollisionLayers.with(result, layer, !on)
+                    }
                 }
                 ImGui.separator()
                 MImGui.textDisabled(strings.getString("physics.layer.hint"))
                 ImGui.endCombo()
             }
         }
+        return result
+    }
+
+    private fun allOrNothing(strings: StringManager, mask: Int): Int {
+        var result = mask
+        val everything = strings.getString("physics.layer.everything")
+        if (strings.tipped(ImGui.smallButton(everything), "physics.layer.everything")) result = ALL_LAYERS
+        ImGui.sameLine()
+        val nothing = strings.getString("physics.layer.nothing")
+        if (strings.tipped(ImGui.smallButton(nothing), "physics.layer.nothing")) result = CollisionLayers.NONE
+        ImGui.separator()
         return result
     }
 }

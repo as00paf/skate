@@ -210,7 +210,8 @@ class EditorSession(
             if (scene !== engine.sceneManager.currentScene) throw OpFailure("Scene '${scene.name}' is not the open scene: switch to it first")
             return physics.queries
         }
-        val systems = headlessPhysics ?: headlessPhysicsSystems().also { headlessPhysics = it }
+        val systems = headlessPhysics
+            ?: headlessPhysicsSystems { engine.logger.log(it, LogLevel.ERROR) }.also { headlessPhysics = it }
         if (physicsScene !== scene) {
             systems.loadScene(scene)
             physicsScene = scene

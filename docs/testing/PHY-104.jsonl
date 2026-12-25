@@ -1,0 +1,18 @@
+// PHY-104: Play and Stop with objects whose body cannot be built. --project <an Empty project with cubes Good, NoMargin (Box Collider margin 0) and NoLayer (Rigid Body on no layer)> --seconds 60
+{"op":"wait","path":"window.hierarchy/NoLayer","timeout":2400}
+{"op":"tab","window":"window.console"}
+{"op":"wait","seconds":2}
+{"op":"shot","name":"opened"}
+{"op":"click","path":"window.game_viewport/toolbar.play_pause"}
+{"op":"wait","seconds":5}
+{"op":"shot","name":"playing"}
+{"op":"click","path":"window.game_viewport/toolbar.stop"}
+{"op":"wait","seconds":3}
+{"op":"shot","name":"stopped"}
+{"op":"click","path":"window.hierarchy/NoLayer"}
+{"op":"wait","seconds":1}
+{"op":"click","path":"window.properties/RigidBody3D"}
+{"op":"wait","seconds":1}
+{"op":"click","path":"window.properties/RigidBody3D/collisionLayer"}
+{"op":"wait","seconds":1}
+{"op":"shot","name":"layers"}

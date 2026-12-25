@@ -33,6 +33,8 @@ import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.ALL_LAYERS
 import com.pafoid.skate.engine.physics3d.ActiveQuery
 import com.pafoid.skate.engine.physics3d.BodyFreezer
+import com.pafoid.skate.engine.physics3d.BodyProblems
+import com.pafoid.skate.engine.physics3d.BodyRefusals
 import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.physics3d.CharacterSync
 import com.pafoid.skate.engine.physics3d.ColliderShape
@@ -76,11 +78,15 @@ import java.util.IdentityHashMap
  *
  * In Play, paused or not, a Transform written between two frames (the editor) teleports its body or character. One a
  * system or script writes during the frame does not, as some place only what is drawn: those call [teleport].
+ *
+ * An object whose body cannot be built ([BodyProblems], or a collider the backend refuses) stays in the scene without
+ * physics. [report] gets one message naming it, again at each scene load and each Play.
  */
 class PhysicsSystem(
     private val debugRenderer: DebugRenderer?,
     private val eventSystem: EventSystem? = null,
     physics3d: IPhysics3D? = null,
+    report: (String) -> Unit = {},
 ) : System() {
     override val runsInEditMode: Boolean get() = true
 
@@ -109,7 +115,8 @@ class PhysicsSystem(
     private val ragdolls = ActiveQuery(query(RagdollComponent::class, nesting = Nesting.OUTERMOST))
 
     private val characters = ActiveQuery(query(CharacterBody3D::class, topLevelOnly = false))
-    private val characterSync = CharacterSync { world }
+    private val characterSync = CharacterSync(report) { world }
+    private val refusals = BodyRefusals(report)
     private val characterList = ArrayList<GameObject>()
 
     private fun characterObjects(): List<GameObject> {
@@ -208,6 +215,7 @@ class PhysicsSystem(
     override fun init(scene: Scene) {
         super.init(scene)
         if (worldOutdated()) rebuildWorld()
+        forgetRefusals()
         applySolverIterations()
         releaseObjectsOutsideScene()
         buoyancy.reset()
@@ -253,6 +261,9 @@ class PhysicsSystem(
         var body: IRigidBodyHandle? = null
         private var initialized = false
 
+        /** False for an object without a body: its Transform is its own. */
+        val hasPose: Boolean get() = initialized
+
         private val synced = WorldPose()
         private val current = WorldPose()
         val watch = TransformWatch(go)
@@ -273,6 +284,11 @@ class PhysicsSystem(
             initialized = false
             push(handle)
             staticHandle = handle.takeIf { it.mass <= 0f && !it.isKinematic }
+        }
+
+        fun forgetPose() {
+            initialized = false
+            staticHandle = null
         }
 
         fun push(handle: IRigidBodyHandle) {
@@ -341,6 +357,7 @@ class PhysicsSystem(
             world.remove(it.go)
             releaseReplacedBody(it, null)
             states.remove(it.go)
+            refusals.forget(it.go)
         }
         stateList.removeAll(dropped.toSet())
     }
@@ -385,6 +402,7 @@ class PhysicsSystem(
 
         for (i in stateList.indices) {
             val state = stateList[i]
+            if (!state.hasPose) continue
             val transform = state.transform ?: state.go.getComponent<Transform>()?.also { state.transform = it } ?: continue
             if (WorldPose.isChild(state.go) && state.go.getComponent<RigidBody3D>()?.bodyType == BodyType.Static) continue
             state.prevPos.lerp(state.currPos, alpha, tempPos)
@@ -478,6 +496,22 @@ class PhysicsSystem(
         vehicleSolver = RaycastVehicleSolver(fresh)
         nativeVehicles.clear()
         simulating = false
+        forgetRefusals()
+    }
+
+    private fun forgetRefusals() {
+        refusals.clear()
+        characterSync.forgetRefusals()
+    }
+
+    /** A body built before its object got a value no body can have leaves the world, so Play and Stop agree. */
+    private fun dropImpossibleBodies() {
+        forgetRefusals()
+        dropBodies(stateList.filter { BodyProblems.ofBody(it.go).isNotEmpty() })
+    }
+
+    private fun build(go: GameObject, action: () -> Unit) {
+        refusals.attempt(go, BodyProblems.ofBody(go), undo = { world.remove(go) }, build = action)
     }
 
     /** Edit mode only: Play uses [followEdits]. */
@@ -492,17 +526,17 @@ class PhysicsSystem(
             val body = go.getComponent<RigidBody3D>() ?: return@forEach
             releaseReplacedBody(state, body.rawBody)
             when {
-                body.rawBody == null -> world.add(go)
-                !state.scaleMatches() || !centerOfMassMatches(body) -> {
+                body.rawBody == null -> build(go) { world.add(go) }
+                !state.scaleMatches() || !centerOfMassMatches(body) -> build(go) {
                     world.remove(go)
                     world.add(go)
                 }
-                !state.poseMatches() -> world.teleport(go)
+                !state.poseMatches() -> build(go) { world.teleport(go) }
                 else -> return@forEach
             }
             state.body = body.rawBody
             state.markSynced()
-            body.rawBody?.let { state.restartAt(it) }
+            restartPose(state, body)
         }
         if (stateList.size != liveCount) removeStaleBodies(stamp)
         characterSync.sync(characterObjects(), followEdits = true)
@@ -595,17 +629,22 @@ class PhysicsSystem(
 
     private fun placeAtTransform(go: GameObject) {
         if (go.getComponent<CharacterBody3D>() != null) characterSync.teleport(go)
-        val transform = go.getComponent<Transform>() ?: return world.add(go)
+        val transform = go.getComponent<Transform>() ?: return build(go) { world.add(go) }
         val body = go.getComponent<RigidBody3D>() ?: return
         val state = trackedState(go)
         releaseReplacedBody(state, body.rawBody)
         body.rawBody?.let(freezer::release)
         if (body.rawBody != null && (!state.scaleMatches() || !centerOfMassMatches(body))) world.remove(go)
-        world.teleport(go)
+        build(go) { world.teleport(go) }
         state.transform = transform
         state.body = body.rawBody
         state.markSynced()
-        body.rawBody?.let { state.restartAt(it) }
+        restartPose(state, body)
+    }
+
+    private fun restartPose(state: BodyState, body: RigidBody3D) {
+        val handle = body.rawBody
+        if (handle == null) state.forgetPose() else state.restartAt(handle)
     }
 
     /** False when the component's centre of mass changed since its body was built. */
@@ -622,6 +661,7 @@ class PhysicsSystem(
             return
         }
         if (!simulating) {
+            dropImpossibleBodies()
             syncEditedTransforms()
             seenSwitchOff = SwitchOffs.latest
             simulating = true
