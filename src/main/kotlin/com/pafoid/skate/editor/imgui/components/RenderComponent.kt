@@ -90,6 +90,7 @@ private fun RenderComponent.materialAssetRow(engine: Engine) {
     AssetRefPicker.dropTarget(kind, ::pick)
     AssetRefPicker.combo(engine, "materialPath.${System.identityHashCode(this)}", null, kind, ::pick)
     AssetRefPicker.dropTarget(kind, ::pick)
+    AssetRefPicker.flag(engine, linked, kind)
 }
 
 private fun RenderComponent.assignMaterial(kind: Kind) {
@@ -117,9 +118,13 @@ private fun RenderComponent.materialInspector(engine: Engine) {
 
     val mat = material
     if (mat == null) {
-        ImGui.pushTextWrapPos(0f)
-        ImGui.textDisabled(s("override.none"))
-        ImGui.popTextWrapPos()
+        if (materialPath != null) {
+            materialAssetRow(engine)
+        } else {
+            ImGui.pushTextWrapPos(0f)
+            ImGui.textDisabled(s("override.none"))
+            ImGui.popTextWrapPos()
+        }
         if (MImGui.fitButton("${s("override.create")}##override_create")) assignMaterial(Kind.OVERRIDE)
         tooltip(s("override.create.tooltip"))
         MImGui.sameLineIfFits(MImGui.buttonWidth(s("asset.load")))

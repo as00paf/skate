@@ -47,7 +47,7 @@ class PropertiesWindow(
     private val eventSystem = engine.eventSystem
     private val sceneManager = engine.sceneManager
 
-    private val searchString = ImString(128)
+    internal val searchString = ImString(128)
 
     private val tagField = TagField(stringManager)
 
@@ -126,11 +126,12 @@ class PropertiesWindow(
             ImGui.separator()
             ImGui.spacing()
 
-            val components = go.components.filter {
-                it.name.contains(
-                    searchString.get(),
-                    true
-                ) || it.javaClass.simpleName.contains(searchString.get())
+            val search = searchString.get().trim()
+            val components = go.components.filter { matches(it, search) }
+            if (components.isEmpty() && search.isNotEmpty()) {
+                val none = stringManager.getString("properties.search.none", search)
+                wrappedHint(none)
+                UiProbe.item("properties.search.none", none)
             }
             InspectorComponentOrder.sorted(components, ::headerTitle).forEach { component ->
                 renderComponentWithContextMenu(component)
@@ -176,6 +177,12 @@ class PropertiesWindow(
                 ImGui.spacing()
             }
         }
+    }
+
+    private fun matches(component: Component, search: String): Boolean {
+        val wanted = AddableComponents.fold(search)
+        val names = listOf(headerTitle(component), component.name, component.javaClass.simpleName)
+        return names.any { wanted in AddableComponents.fold(it) }
     }
 
     private fun headerTitle(component: Component): String {

@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.ecs.components
 
+import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.render.particles.ParticleRuntime
 import kotlinx.serialization.Contextual
 import kotlinx.serialization.Serializable
@@ -52,7 +53,7 @@ class ParticleEmitter(
     @Contextual val startColor: Vector4f = Vector4f(1f, 1f, 1f, 1f),
     @Contextual val endColor: Vector4f = Vector4f(1f, 1f, 1f, 0f),
     /** Empty draws a soft round dot. */
-    var texturePath: String = "",
+    @AssetRef(AssetFolder.TEXTURES) var texturePath: String = "",
     var atlasColumns: Int = 1,
     var atlasRows: Int = 1,
     var animateFrames: Boolean = true,
