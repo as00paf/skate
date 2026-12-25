@@ -1,6 +1,6 @@
 id: ECS-95
 title: Reordering a prefab's own children inside an instance is lost when the prefab changes
-status: doing
+status: done
 priority: P2
 assignee: skate-ecs
 deps: EDT-339
