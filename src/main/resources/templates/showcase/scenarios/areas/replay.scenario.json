@@ -1,0 +1,16 @@
+{
+  "name": "Showcase Replay: the ball knocks the boxes over; a headless run refuses the video without an error",
+  "scene": "FeatureShowcase",
+  "frames": 150,
+  "input": [
+    { "frame": 20, "action": "showcase.replay.throw", "tap": true },
+    { "frame": 120, "action": "showcase.replay.save", "tap": true }
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "[Replay] Area/[Replay] Box 6": { "min": [2, 0.2, 9], "max": [10, 1.2, 19] },
+      "[Replay] Area/[Replay] Ball": { "min": [2, 0.2, 9], "max": [10, 1.2, 15] }
+    }
+  }
+}

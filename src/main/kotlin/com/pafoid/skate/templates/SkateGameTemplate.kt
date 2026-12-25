@@ -68,6 +68,7 @@ object SkateGameTemplate : ProjectTemplate {
 
     override fun configure(project: Project) {
         if (project.splashPath.isBlank()) project.splashPath = EngineDefaults.Textures.SPLASH_SKATE
+        project.includeVideoExport = true
     }
 
     override fun buildScenes(ctx: TemplateContext, prefabs: PrefabsGenerator): List<Scene> {

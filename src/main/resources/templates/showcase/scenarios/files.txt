@@ -25,6 +25,7 @@ areas/postfx.scenario.json
 areas/prefabs.scenario.json
 areas/quests.scenario.json
 areas/ratios.scenario.json
+areas/replay.scenario.json
 areas/shadows.scenario.json
 areas/skills.scenario.json
 areas/stats.scenario.json
