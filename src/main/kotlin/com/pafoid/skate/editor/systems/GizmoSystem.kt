@@ -73,7 +73,7 @@ class GizmoSystem(
     private val translateGizmo by lazy { TranslateGizmo(engine, undoRedoManager, debugRenderer) }
     private val rotationGizmo by lazy { RotationGizmo(engine, undoRedoManager, debugRenderer) }
     private val scaleGizmo by lazy { ScaleGizmo(engine, undoRedoManager, debugRenderer) }
-    private val selectionGizmo by lazy { SelectionGizmo(undoRedoManager, engine) }
+    val selectionGizmo by lazy { SelectionGizmo(undoRedoManager, engine) }
     val sceneVisuals by lazy { SceneVisualsGizmo(debugRenderer) }
 
     val ikTargetGizmo by lazy { IkTargetGizmo(debugRenderer) }

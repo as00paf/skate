@@ -15,6 +15,7 @@ import com.pafoid.skate.editor.commands.vcs.ResolveConflictCommand
 import com.pafoid.skate.editor.commands.vcs.SetRemoteCommand
 import com.pafoid.skate.editor.commands.vcs.SwitchBranchCommand
 import com.pafoid.skate.editor.events.EditorError
+import com.pafoid.skate.editor.events.EditorFocused
 import com.pafoid.skate.editor.events.FileSystemEvent
 import com.pafoid.skate.editor.events.ProjectEvent
 import com.pafoid.skate.editor.events.ScriptSaved
@@ -59,6 +60,7 @@ class VcsController(
         listeners.listen<FileSystemEvent.FileSystemChangedEvent> { session.requestRefresh() }
         listeners.listen<ScriptSaved> { session.requestRefresh() }
         listeners.listen<SceneAction.Saved> { session.requestRefresh() }
+        listeners.listen<EditorFocused> { session.requestRefresh() }
         EditorViews.vcs = this
     }
 

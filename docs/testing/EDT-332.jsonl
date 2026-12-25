@@ -1,0 +1,17 @@
+// EDT-332: after the shot before-late, copy a model as Assets/Models/late.obj, then leave the editor window and come back
+{"op":"wait","path":"window.hierarchy/Box","timeout":2400}
+{"op":"wait","seconds":2}
+{"op":"click","path":"window.asset_browser/lbl.search"}
+{"op":"type","text":"late","enter":false}
+{"op":"wait","seconds":2}
+{"op":"shot","name":"before-late"}
+{"op":"wait","path":"window.asset_browser/late.obj","timeout":1200}
+{"op":"wait","seconds":2}
+{"op":"shot","name":"late"}
+{"op":"tab","window":"window.project"}
+{"op":"click","path":"window.project/Assets"}
+{"op":"wait","frames":10}
+{"op":"click","path":"window.project/Models"}
+{"op":"wait","frames":10}
+{"op":"expect","path":"window.project/late.obj"}
+{"op":"shot","name":"project"}

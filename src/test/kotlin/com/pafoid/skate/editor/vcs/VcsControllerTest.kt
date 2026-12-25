@@ -4,6 +4,7 @@ import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.vcs.CommitChangesCommand
 import com.pafoid.skate.editor.commands.vcs.SwitchBranchCommand
 import com.pafoid.skate.editor.events.EditorError
+import com.pafoid.skate.editor.events.EditorFocused
 import com.pafoid.skate.editor.events.FileSystemEvent
 import com.pafoid.skate.editor.events.VcsAuthenticationFailed
 import com.pafoid.skate.editor.events.VcsCommitted
@@ -120,6 +121,28 @@ class VcsControllerTest {
         now += VcsSession.REFRESH_INTERVAL_MS
         s.followProject()
         assertEquals(v + 1, s.state.version)
+    }
+
+    @Test
+    fun BranchSwitchedInAnotherProgram_ShowsInTheButtonOnFocus() {
+        var now = 0L
+        val s = VcsSession({ dir }, VcsRunner.Immediate, clock = { now })
+        VcsController(events, undo, s, { false }, { false }, { null }, LoggerService()).also { it.start() }
+        val button = { BranchButtonModel.label(s.state, hasProject = true)?.args?.first() }
+        val otherProgram = JGitVcsService(dir)
+        File(dir, "a.txt").writeText("a")
+        otherProgram.init(VcsAuthor("T", "t@example.com"), "First")
+        s.followProject()
+        assertEquals("main", button())
+
+        otherProgram.createBranch("side", checkout = true)
+        now += VcsSession.REFRESH_INTERVAL_MS
+        s.followProject()
+        assertEquals("main", button())
+
+        events.publish(EditorFocused)
+        s.followProject()
+        assertEquals("side", button())
     }
 
     @Test
