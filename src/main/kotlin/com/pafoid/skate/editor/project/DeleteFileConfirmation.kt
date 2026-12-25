@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.project
 
 import com.pafoid.skate.editor.loading.StepExecutor
+import com.pafoid.skate.editor.systems.CommandClock
 import java.io.File
 
 class DeleteFileConfirmation(
@@ -9,6 +10,9 @@ class DeleteFileConfirmation(
 ) {
     inner class Request(val file: File, private val onConfirm: () -> Unit) {
         private val since = clockMs()
+        private val lastCommand = CommandClock.value
+
+        internal val isLastEdit: Boolean get() = CommandClock.value == lastCommand
 
         var users: List<String>? = null
             internal set
@@ -41,6 +45,12 @@ class DeleteFileConfirmation(
                 if (users.isEmpty()) request.confirm() else request.users = users
             }
         }
+    }
+
+    fun cancelIfLastEdit(): Boolean {
+        val request = pending?.takeIf { it.isLastEdit } ?: return false
+        request.cancel()
+        return true
     }
 
     private companion object {

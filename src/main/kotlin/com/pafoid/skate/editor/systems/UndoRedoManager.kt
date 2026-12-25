@@ -26,6 +26,8 @@ class UndoRedoManager(
     private var historyEpoch = 0L
     private val appliedListeners = CopyOnWriteArrayList<(Command) -> Unit>()
 
+    var cancelWaitingEdit: () -> Boolean = { false }
+
     fun addAppliedListener(listener: (Command) -> Unit) {
         appliedListeners += listener
     }
@@ -80,6 +82,7 @@ class UndoRedoManager(
     }
 
     fun undo(): Boolean {
+        if (cancelWaitingEdit()) return true
         synchronized(historyLock) {
             if (undoStack.isNotEmpty()) {
                 val command = undoStack.removeAt(undoStack.size - 1)

@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.project
 
 import com.pafoid.skate.editor.gizmos.EditorCamera
+import com.pafoid.skate.editor.loading.StepExecutor
 import com.pafoid.skate.editor.operations.OpResult
 import com.pafoid.skate.editor.operations.SceneOps
 import com.pafoid.skate.editor.operations.headlessEditorSession
@@ -66,9 +67,14 @@ class ScenesInPlayTest {
         { session.engine.sceneManager.isWritingScenes },
         session.engine::afterSceneWrites,
     )
+    private val deleteFiles = DeleteFileConfirmation(object : StepExecutor {
+        override fun background(block: () -> Unit) = block()
+        override fun main(block: () -> Unit) = block()
+    })
     private val lifecycle = ProjectLifecycle(
         session.engine, session.projects, mockk<EditorSettingsManager>(relaxed = true), session.engine.stringManager,
         closeGuard = editorGuard, session = session,
+        deleteFiles = deleteFiles,
     ).also { it.start() }
     private val play = PlayModeHandler(session.engine, session.undoRedo).also { it.init() }
     private val file: File
@@ -124,7 +130,11 @@ class ScenesInPlayTest {
             EditorViews.project.moveFile(file.path, target.path)
         }
         Verb.RENAME_FILE -> EditorViews.project.renameFile(file.path, "Renamed.scene")
-        Verb.DELETE_FILE -> EditorViews.project.deleteFile(file.path)
+        Verb.DELETE_FILE -> {
+            EditorViews.project.deleteFile(file.path)
+            assertEquals(listOf(session.projectFile.name), deleteFiles.pending?.users)
+            deleteFiles.pending?.confirm()
+        }
     }
 
     private fun writtenScenes() = dir.walkTopDown().filter { it.extension == "scene" }.toList()
@@ -136,7 +146,10 @@ class ScenesInPlayTest {
     fun ASceneVerbDuringPlay_KeepsTheEditedScene_AndWritesNothingOfThePlayedOne(verb: Verb) {
         run(verb, startPlay())
         stopPlay()
-        if (verb == Verb.DELETE_FILE) assertTrue(session.undo(), "Undo brings the file back after Stop")
+        if (verb == Verb.DELETE_FILE) {
+            assertFalse(file.exists())
+            assertTrue(session.undo(), "Undo brings the file back after Stop")
+        }
 
         assertEquals(emptyList<File>(), writtenScenes().filter { "SpawnedInPlay" in it.readText() })
         val edited = editedScene()
