@@ -152,9 +152,6 @@ class UnloadableAssetReferenceTest {
         Session(headless).run { save(load()) }
     }
 
-    private fun content(scene: String): String =
-        scene.lines().filter { "templateHash" !in it }.map { it.removeSuffix(",") }.sorted().joinToString("\n")
-
     private fun lose(asset: String, damaged: Boolean) =
         File(project, asset).run { if (damaged) writeText(DAMAGED) else check(delete()) }
 
@@ -189,7 +186,7 @@ class UnloadableAssetReferenceTest {
             session.save(scene)
             val saved = sceneFile.readText()
             assertTrue(asset in saved, "the other object's change is saved")
-            assertEquals(content(original), content(saved.replace(asset, "")), "$asset: references")
+            assertEquals(original, saved.replace(asset, ""), "$asset: references")
 
             File(project, asset).writeBytes(contents.getValue(asset))
             assertLoaded(session.load(), asset)

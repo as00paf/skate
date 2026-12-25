@@ -166,6 +166,7 @@ class GameViewWindow(
     }
 
     private fun reportFocus() {
+        editor.viewportFocus.trackPointer()
         val hovered = ImGui.isWindowHovered(ImGuiHoveredFlags.RootAndChildWindows)
         if (hovered && ImGui.isMouseClicked(ImGuiMouseButton.Middle)) ImGui.setWindowFocus()
         editor.viewportFocus.report(ImGui.isWindowFocused(ImGuiFocusedFlags.RootAndChildWindows), hovered)

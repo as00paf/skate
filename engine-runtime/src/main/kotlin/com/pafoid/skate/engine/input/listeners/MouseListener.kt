@@ -13,6 +13,9 @@ class MouseListener {
     /** True while an overlay UI owns the mouse (the editor installs ImGui's `wantCaptureMouse`); see KeyListener. */
     var captureMouse: () -> Boolean = { false }
 
+    /** True while an overlay UI is in front of [viewRect] at the pointer: the mouse is not meant for the view then. */
+    var viewCovered: () -> Boolean = { false }
+
     private var scrollX = 0f
     private var scrollY = 0f
     private var xPos = 0f
@@ -136,7 +139,11 @@ class MouseListener {
         }
     }
 
-    fun isInsideView(): Boolean = readPointer().let { ViewportPointerMapping.contains(it[0], it[1], viewRect) }
+    /** True when what is done with the mouse now is meant for the game view: over it, with nothing drawn in front. */
+    fun isInsideView(): Boolean = isOverView() && !viewCovered()
+
+    /** Over [viewRect], covered or not: for a drag that began in the view and goes on under a floating window. */
+    fun isOverView(): Boolean = readPointer().let { ViewportPointerMapping.contains(it[0], it[1], viewRect) }
 
     /** Offset from the view's top-left in pointer units, clamped to the view. */
     fun viewLocal(): Pair<Float, Float> = readPointer().let { ViewportPointerMapping.local(it[0], it[1], viewRect) }

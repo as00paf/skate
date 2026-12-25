@@ -57,7 +57,10 @@ class AssetPaths {
     var moveCount: Int = 0
         private set
 
+    /** Every GUID is looked up again: a new file may already have the old name of the one it names. */
+    @Synchronized
     fun filesMoved() {
+        references = null
         moveCount++
     }
 

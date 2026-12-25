@@ -204,8 +204,10 @@ class OpenSceneFollowsFilesTest {
         PrefabStore(serializer).save(PrefabService(serializer).createAsset("chair", source), prefab)
         val instance = PrefabService(serializer).instantiate(PrefabStore(serializer).load(prefab))
         session.run(EntityOps.create, EntityOps.Create(EntityOps.SceneRef.of(scene), listOf(instance), null))
+        save()
 
         ok(ProjectFileOps.rename, """{"path": "Assets/Models/chair.gltf", "newName": "stool.gltf"}""")
+        file("Assets/Models/chair.gltf", triangle.toByteArray())
         render.castShadow = false
         save()
 
