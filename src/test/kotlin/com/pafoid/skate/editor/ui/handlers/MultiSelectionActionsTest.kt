@@ -6,6 +6,7 @@ import com.pafoid.skate.editor.systems.ClipboardService
 import com.pafoid.skate.editor.systems.SceneObjects
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.StringManager
@@ -47,6 +48,7 @@ class MultiSelectionActionsTest {
             every { eventSystem } returns events
             every { this@mockk.sceneManager } returns this@MultiSelectionActionsTest.sceneManager
             every { gameObjectManager } returns GameObjectManager().also { it.init(scene) }
+            every { serializer } returns Serializer()
         }
         val session = EditorSession(engine, mockk(relaxed = true), undo)
         sceneObjects = SceneObjects(session, clipboard, { null }) { targets, scene ->

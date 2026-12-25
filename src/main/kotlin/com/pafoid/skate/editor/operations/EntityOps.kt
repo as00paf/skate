@@ -187,7 +187,7 @@ object EntityOps {
     }
 
     val duplicate = object : Operation<Duplicate>(
-        "entity.duplicate", "Duplicates an object next to the original", OpKind.EDIT,
+        "entity.duplicate", "Duplicates an object, with its children and components, next to the original", OpKind.EDIT,
         listOf(
             sceneParam, entityParam,
             OpParam(
@@ -213,7 +213,8 @@ object EntityOps {
             val copiesOf = { cmds: List<Command> -> cmds.mapNotNull { (it as? DuplicateGameObjectCommand)?.gameObject } }
             val command = executeEach(session, "command.CompositeCommand.duplicate", "Duplicate", targets, scene, selectAfter = copiesOf) {
                 val step = args.stepOf[it] ?: args.step
-                DuplicateGameObjectCommand(it, scene, manager, Vector3f(step.offset), Vector3f(step.rotation))
+                val (offset, rotation) = step
+                DuplicateGameObjectCommand(it, scene, manager, Vector3f(offset), Vector3f(rotation), session::copyOf)
             }
             val copies = copiesOf((command as? CompositeCommand)?.commands ?: listOfNotNull(command))
             return OpResult.Ok(JsonArray(copies.map { JsonPrimitive(it.name) }))

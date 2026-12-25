@@ -62,7 +62,7 @@
 | `entity.createPrimitive` | edit | skate-scenes | Creates a primitive at 0,1,0 in a scene: its mesh, a collider that fits it and a rigid body (static by default) |
 | `entity.createUi` | edit | skate-scenes, skate-game-ui | Creates a UI element (and a canvas when the scene has none) |
 | `entity.delete` | edit | skate-scenes | Deletes an object and its children |
-| `entity.duplicate` | edit | skate-scenes | Duplicates an object next to the original |
+| `entity.duplicate` | edit | skate-scenes | Duplicates an object, with its children and components, next to the original |
 | `entity.get` | query | skate-scenes | One entity, or the scene itself, with all its components, as saved in the scene file, and the bone names of its model's rig ('bones') |
 | `entity.rename` | edit | skate-scenes | Renames an object |
 | `entity.reparent` | edit | skate-scenes | Moves an object under another one, or to the scene root |
