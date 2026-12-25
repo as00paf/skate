@@ -1,8 +1,8 @@
 id: CLI-81
 title: Other project settings set in a session may not reach its later runs
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-cli
 deps: CLI-80
 note: 
 created: 2026-12-25
