@@ -1,0 +1,14 @@
+{"t": 3.0, "code": "key.w", "press": true}
+{"t": 7.2, "code": "key.w", "press": false}
+{"t": 8.0, "code": "key.d", "press": true}
+{"t": 12.19, "code": "key.d", "press": false}
+{"t": 14.0, "code": "pad.dpad_right", "tap": true}
+{"t": 17.0, "code": "key.a", "press": true}
+{"t": 24.49, "code": "key.a", "press": false}
+{"t": 26.0, "code": "pad.x", "tap": true}
+{"t": 29.0, "code": "pad.start", "tap": true}
+{"t": 30.0, "code": "pad.dpad_down", "tap": true}
+{"t": 30.4, "code": "pad.dpad_down", "tap": true}
+{"t": 30.8, "code": "pad.dpad_down", "tap": true}
+{"t": 31.2, "code": "pad.dpad_down", "tap": true}
+{"t": 32.0, "code": "pad.a", "tap": true}
