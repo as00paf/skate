@@ -161,6 +161,19 @@ object UiEditing {
     }
 
     /**
+     * Where [go] is laid out now, in canvas units, without waiting for the next layout. A canvas that no frame has
+     * drawn yet counts as its reference size. Null for an object the canvas does not lay out.
+     */
+    fun currentRect(go: GameObject): UiRectF? {
+        val canvasGo = canvasOf(go) ?: return null
+        val canvas = canvasGo.getComponent<UICanvasComponent>() ?: return null
+        val root = canvas.rootRect.takeIf { it.w > 0f && it.h > 0f }
+            ?: UiRectF(0f, 0f, canvas.referenceWidth, canvas.referenceHeight)
+        val rects = UiLayout.resolve(UiTree.spec(canvasGo), root, UiTree.hasRootElement(canvasGo))
+        return rects[go.uId] ?: root.takeIf { go === canvasGo }
+    }
+
+    /**
      * True when the parent's layout group or a [UiPlacement] places [go], so anchors and offsets are ignored and only
      * the size counts.
      */
