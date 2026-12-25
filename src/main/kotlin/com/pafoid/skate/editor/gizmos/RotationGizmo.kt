@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.input.MouseButtons
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
 import com.pafoid.skate.engine.utils.Ray
 import org.joml.Quaternionf
@@ -41,7 +42,7 @@ class RotationGizmo(
 
         if (active < 0) {
             hot = GizmoMath.pickRing(ray.origin, ray.direction, pivot, axes, radius, hitThreshold * radius)
-            if (hot >= 0 && inputProvider.isLeftMouseButtonDown(true)) {
+            if (hot >= 0 && inputProvider.isViewButtonDown(MouseButtons.LEFT)) {
                 val hit = GizmoMath.rayPlaneHit(ray.origin, ray.direction, pivot, axes[hot])
                 if (hit != null) {
                     active = hot

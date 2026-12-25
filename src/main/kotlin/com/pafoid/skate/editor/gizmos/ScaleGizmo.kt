@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.CameraComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.input.MouseButtons
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
 import com.pafoid.skate.engine.utils.Ray
 import org.joml.Vector3f
@@ -46,7 +47,7 @@ class ScaleGizmo(
             val axis = GizmoMath.pickAxis(ray.origin, ray.direction, pivot, axes, length, hitThreshold * size)
             hot = if (axis >= 0) axis
             else if (ray.distanceToPoint(pivot) < boxSize * size) 3 else -1
-            if (hot >= 0 && inputProvider.isLeftMouseButtonDown(true)) {
+            if (hot >= 0 && inputProvider.isViewButtonDown(MouseButtons.LEFT)) {
                 val param = if (hot < 3) GizmoMath.closestAxisParam(ray.origin, ray.direction, pivot, axes[hot]) else 0f
                 if (param != null) {
                     active = hot

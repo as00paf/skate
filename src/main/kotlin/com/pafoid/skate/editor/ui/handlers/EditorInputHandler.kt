@@ -87,13 +87,14 @@ class EditorInputHandler(
         val (viewportFocused, viewportHovered) = viewportFocus.consume()
         this.viewportFocused = viewportFocused
         val inside = inputProvider.isInsideViewport()
-        editorInputState.isInsideViewport = inside
+        val overImage = inputProvider.isOverViewport()
+        editorInputState.isInsideViewport = overImage
 
         val rightHeld = inputProvider.isMouseButtonDown(MouseButtons.RIGHT, true)
         if (ViewportCameraGate.flyAllowed(viewportFocused, textInputActive(), inputProvider.isControlKeyDown())) {
             val m = inputMappings
             val moveInput = Vector2f()
-            if (rightHeld) {
+            if (inputProvider.isViewButtonDown(MouseButtons.RIGHT)) {
                 if (inputProvider.isKeyPressed(m.moveForward.keyboardKey)) moveInput.y += 1f
                 if (inputProvider.isKeyPressed(m.moveBackward.keyboardKey)) moveInput.y -= 1f
                 if (inputProvider.isKeyPressed(m.moveLeft.keyboardKey)) moveInput.x -= 1f
@@ -108,15 +109,15 @@ class EditorInputHandler(
             editorInputState.verticalMovement = verticalInput
         }
 
-        val lookAllowed = ViewportCameraGate.lookAllowed(viewportFocused, inside)
-        val middleHeld = inputProvider.isMiddleMouseButtonDown(true)
-        if (middleHeld && lookAllowed) {
+        val looking = inputProvider.isViewButtonDown(MouseButtons.MIDDLE) &&
+            ViewportCameraGate.lookAllowed(viewportFocused, overImage)
+        if (looking) {
             editorInputState.mouseLook.set(inputProvider.getMouseDx(), inputProvider.getMouseDy())
         } else {
             editorInputState.mouseLook.set(0f, 0f)
         }
-        editorInputState.orbitPressed = inputProvider.middleMouseButtonBeginPress() && lookAllowed
-        editorInputState.orbitHeld = middleHeld && lookAllowed
+        editorInputState.orbitPressed = inputProvider.middleMouseButtonBeginPress() && looking
+        editorInputState.orbitHeld = looking
 
         if (ViewportCameraGate.zoomAllowed(viewportHovered, inside)) {
             editorInputState.mouseScroll = inputProvider.getMouseScrollY()

@@ -41,7 +41,9 @@ class EditorInputHandlerViewportGatingTest {
         every { input.isKeyPressed(any()) } answers { firstArg<Int>() == mappings.moveForward.keyboardKey }
         every { input.isInsideViewport() } returns true
         every { input.isMouseButtonDown(MouseButtons.RIGHT, true) } answers { rightHeld }
-        every { input.isMiddleMouseButtonDown(true) } returns true
+        every { input.isOverViewport() } returns true
+        every { input.isViewButtonDown(MouseButtons.RIGHT) } answers { rightHeld }
+        every { input.isViewButtonDown(MouseButtons.MIDDLE) } returns true
         every { input.middleMouseButtonBeginPress() } returns true
         every { input.getMouseDx() } returns 4f
         every { input.getMouseDy() } returns 2f
