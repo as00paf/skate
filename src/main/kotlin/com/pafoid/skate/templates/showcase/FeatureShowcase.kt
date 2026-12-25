@@ -273,6 +273,7 @@ object FeatureShowcase {
         Area("netcode", "Netcode", Vector4f(0.25f, 0.3f, 0.4f, 1f)),
         Area("animation", "Animation", Vector4f(0.4f, 0.3f, 0.4f, 1f)),
         Area("fog", "Fog", Vector4f(0.5f, 0.55f, 0.6f, 1f)),
+        Area(ShowcaseClouds.AREA, "Clouds", Vector4f(0.36f, 0.5f, 0.66f, 1f)),
         Area("nature", "Nature", Vector4f(0.55f, 0.72f, 0.78f, 1f)),
         Area("terrain", "Terrain", Vector4f(0.4f, 0.45f, 0.3f, 1f)),
         Area("items", "Items", Vector4f(0.5f, 0.4f, 0.25f, 1f)),
@@ -1222,7 +1223,7 @@ object FeatureShowcase {
             SEED_SCRIPT, INPUT_SCRIPT, VEHICLE_SCRIPT, PICKER_SCRIPT, HUD_SCRIPT, CONTACTS_SCRIPT, COOP_SCRIPT,
             RATIOS_SCRIPT, ONLINE_SCRIPT, ACHIEVEMENTS_SCRIPT, STATS_SCRIPT,
             QUESTS_SCRIPT, CURRENCY_SCRIPT, ShowcaseSkills.SCRIPT, ShowcaseSigns.SCRIPT,
-            ShowcaseSettings.SCRIPT,
+            ShowcaseSettings.SCRIPT, ShowcaseClouds.SCRIPT,
         ).forEach { name ->
             val resource = "/templates/showcase/$name"
             val source = FeatureShowcase::class.java.getResourceAsStream(resource) ?: error("Missing resource $resource")
@@ -1319,6 +1320,7 @@ object FeatureShowcase {
         QUESTS_STRING_SUFFIXES.map { "showcase.quests.$it" } +
         CURRENCY_STRING_SUFFIXES.map { "showcase.currency.$it" } +
         ShowcaseSkills.STRING_KEYS +
+        ShowcaseClouds.STRING_KEYS +
         AREAS.map { "showcase.area.${it.key}" } +
         ShowcaseLegend.STRING_KEYS +
         listOf("showcase.map.open", "showcase.map.title", "showcase.map.close", "showcase.map.hint") +
@@ -1378,8 +1380,13 @@ object FeatureShowcase {
         return focusTargetLookingAt(OVERVIEW, eye, lookAt, focusButtonName(OVERVIEW))
     }
 
-    fun focusTarget(area: Area): CameraFocusTarget {
-        if (area.key == "city") return cityFocusTarget(area)
+    fun focusTarget(area: Area): CameraFocusTarget = when (area.key) {
+        "city" -> cityFocusTarget(area)
+        ShowcaseClouds.AREA -> ShowcaseClouds.focusTarget(area.center)
+        else -> footprintTarget(area)
+    }
+
+    private fun footprintTarget(area: Area): CameraFocusTarget {
         val footprint = ShowcaseLayout.footprint(area.key)
         val lookAt = ShowcaseFraming.lookAt(footprint)
         val distance = ShowcaseFraming.distanceToFit(footprint, FOCUS_PITCH)
@@ -1436,7 +1443,7 @@ object FeatureShowcase {
             scene.addComponent(ScenePhysicsComponent())
                 .addComponent(GridLines())
                 .addComponent(postProcess())
-                .addComponent(EnvironmentComponent(skyTexture = Texture(filePath = EngineDefaults.Textures.SKY_HDRI), fogColor = Vector3f(0.75f, 0.78f, 0.82f), renderFog = false, fogCycleButton = FOG_TOGGLE_BUTTON, windCycleButton = WIND_TOGGLE_BUTTON))
+                .addComponent(EnvironmentComponent(skyTexture = ShowcaseSky.texture(assets), fogColor = Vector3f(0.75f, 0.78f, 0.82f), renderFog = false, fogCycleButton = FOG_TOGGLE_BUTTON, windCycleButton = WIND_TOGGLE_BUTTON))
             SceneSun.addDefaults(scene)
             val overview = overviewTarget()
             add(GameObject("Camera")
@@ -1452,7 +1459,7 @@ object FeatureShowcase {
             AREAS.forEach(::areaGroup)
             lights(); shadows(); materials(); particles()
             physics(); joints(); vehicle(); audio(); input()
-            prefabLibrary(); netcode(); animation(); fog()
+            prefabLibrary(); netcode(); animation(); fog(); clouds()
             nature(); terrainArea(); items(); postFx(); cityArea(); surfacesArea(); destructionArea(); swimArea(); aiArea(); coopArea(); ui()
             ratiosArea(); ratiosUi()
             onlineArea(); onlineUi()
@@ -2197,6 +2204,12 @@ object FeatureShowcase {
             add(node(IK_CURVE_TARGET, Vector3f(base).add(-0.2f, 0.35f, 0.35f)).addComponent(IkTarget(IK_CURVE_CHAIN)))
         }
 
+        private fun clouds() {
+            scene.addComponent(ShowcaseClouds.layer())
+            ShowcaseClouds.station(at(ShowcaseClouds.AREA, 0f, 0f, 0f), assets).forEach(::add)
+            add(ShowcaseClouds.panel())
+        }
+
         private fun fog() {
             (0 until 8).forEach { i ->
                 add(mesh("[Fog] Post_$i", EngineDefaults.Models.CUBE, at("fog", 5f, 1.5f, 2.5f - i * 5f), Vector3f(0.3f, 1.5f, 0.3f),
@@ -2917,9 +2930,9 @@ object FeatureShowcase {
             val canvas = GameObject(OVERLAY_CANVAS).addComponent(UICanvasComponent())
             canvas.addChild(uiGroup(HEADER).apply {
                 addChild(uiNode("Title", 0.5f, 0f, 0f, 20f, 1000f, 60f)
-                    .addComponent(UITextComponent("showcase.title", fontSize = 52f, alignX = 0.5f)))
+                    .addComponent(UITextComponent("showcase.title", fontSize = 52f, alignX = 0.5f).outlined()))
                 addChild(uiNode("Hint", 0.5f, 0f, 0f, 84f, 1000f, 52f)
-                    .addComponent(UITextComponent("showcase.hint", fontSize = 26f, alignX = 0.5f)))
+                    .addComponent(UITextComponent("showcase.hint", fontSize = 26f, alignX = 0.5f).outlined()))
             })
             canvas.addChild(ShowcaseLegend.build())
 
@@ -2929,13 +2942,13 @@ object FeatureShowcase {
                 addChild(uiNode(WIND_TOGGLE_BUTTON, 1f, 0f, -20f, 96f, 320f, 64f)
                     .addComponent(UIButtonComponent("showcase.wind_toggle", fontSize = 26f)))
                 addChild(uiNode(SEED_LABEL, 1f, 0f, -20f, 172f, 520f, 36f)
-                    .addComponent(UITextComponent("showcase.seed", listOf("?", "?"), Vector4f(0.8f, 0.9f, 1f, 1f), 26f, alignX = 1f)))
+                    .addComponent(UITextComponent("showcase.seed", listOf("?", "?"), Vector4f(0.8f, 0.9f, 1f, 1f), 26f, alignX = 1f).outlined()))
                 addChild(uiNode(INPUT_LABEL, 1f, 0f, -20f, 216f, 620f, 36f)
-                    .addComponent(UITextComponent("showcase.input", listOf("0"), Vector4f(0.8f, 0.9f, 1f, 1f), 26f, alignX = 1f)))
+                    .addComponent(UITextComponent("showcase.input", listOf("0"), Vector4f(0.8f, 0.9f, 1f, 1f), 26f, alignX = 1f).outlined()))
                 addChild(uiNode(REROLL_BUTTON, 1f, 0f, -20f, 260f, 320f, 64f)
                     .addComponent(UIButtonComponent("showcase.reroll", fontSize = 26f)))
                 addChild(uiNode(COOP_LABEL, 1f, 0f, -20f, 336f, 620f, 36f)
-                    .addComponent(UITextComponent("showcase.coop", listOf("0"), Vector4f(0.8f, 0.9f, 1f, 1f), 26f, alignX = 1f)))
+                    .addComponent(UITextComponent("showcase.coop", listOf("0"), Vector4f(0.8f, 0.9f, 1f, 1f), 26f, alignX = 1f).outlined()))
                 addChild(uiNode(RATIOS_BUTTON, 1f, 0f, -350f, 260f, 200f, 64f)
                     .addComponent(UIButtonComponent("showcase.ratios.toggle", fontSize = 22f)))
             })
@@ -2985,6 +2998,11 @@ object FeatureShowcase {
             add(canvas)
             add(fullMap())
             add(ShowcaseSettings.screen())
+        }
+
+        private fun UITextComponent.outlined() = apply {
+            outlineColor.set(0.05f, 0.08f, 0.15f, 1f)
+            outlineWidth = 2f
         }
 
         private fun outlinedText(): GameObject {

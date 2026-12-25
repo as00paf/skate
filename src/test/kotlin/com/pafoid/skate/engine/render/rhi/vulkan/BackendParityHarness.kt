@@ -17,6 +17,7 @@ import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.AnimationSystem
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.render.clouds.CloudLayerComponent
 import com.pafoid.skate.engine.render.renderer.RenderTraversal
 import com.pafoid.skate.engine.render.rhi.IntRect
 import com.pafoid.skate.engine.render.rhi.PixelFormat
@@ -83,6 +84,7 @@ class BackendParityHarness(
             engine.start(window, device)
             engine.resizeFrameBuffer(width, height)
             check(ProjectManager(engine).createWithShowcase(engine, engine.serializer, "Parity", dir).isSuccess)
+            engine.sceneManager.openScenes.forEach { it.getComponent<CloudLayerComponent>()?.enabled = false }
             engine.random.reseed(SEED)
             prepare(engine)
             for (view in views) {

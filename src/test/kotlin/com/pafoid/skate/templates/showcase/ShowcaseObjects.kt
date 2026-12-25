@@ -2,7 +2,7 @@ package com.pafoid.skate.templates.showcase
 
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.getAllChildren
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
 
 internal fun GameObject.demoObjects(): List<GameObject> {
@@ -15,7 +15,11 @@ internal fun showOnlyLegendZone(canvas: GameObject, zone: ShowcaseLayout.Zone) {
     ShowcaseLayout.ZONES.forEach { other ->
         val section = panel.children.single { it.name == ShowcaseLegend.sectionName(other) }
         val areas = section.children.single { it.name == ShowcaseLegend.areasName(other) }
-        listOf(section, areas).forEach { it.getComponent<UIElementComponent>()?.visible = other === zone }
+        val box = section.requireComponent<UIElementComponent>()
+        val list = areas.requireComponent<UIElementComponent>()
+        box.visible = other === zone
+        list.visible = other === zone
+        box.height = if (other === zone) list.y + list.height else ShowcaseLegend.ROW
     }
 }
 

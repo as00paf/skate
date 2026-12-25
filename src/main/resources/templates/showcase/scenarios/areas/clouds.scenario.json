@@ -1,0 +1,11 @@
+{
+  "name": "Showcase Clouds: the station's script runs beside the shadow post, no error",
+  "scene": "FeatureShowcase",
+  "frames": 60,
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "[Clouds] Area/[Clouds] Shadow post": { "at": [-48, 2, 84], "within": 0.02 }
+    }
+  }
+}
