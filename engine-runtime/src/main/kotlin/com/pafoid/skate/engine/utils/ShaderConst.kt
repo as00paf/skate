@@ -15,8 +15,6 @@ object ShaderConst {
         const val TEXTURES = "uTextures"
         const val TEXTURE_SCALE = "uTextureScale"
 
-        const val LIGHT_POSITION = "lightPosition"
-        const val LIGHT_COLOR = "lightColor"
         const val AMBIENT_LIGHT = "uAmbientLight"
 
         const val LIGHT_COUNT = "uLightCount"
