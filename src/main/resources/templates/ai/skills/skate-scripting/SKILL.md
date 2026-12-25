@@ -32,14 +32,16 @@ ctx.reloadCount says how many times it happened. In the `.kts` file, the script 
 | This entity, its transform | `ctx.entity`, `ctx.entity.transform.position` (mutable, world space) |
 | Other entities | `ctx.scene.find("Name")`, `ctx.scene.findAll("Coin")`, `ctx.scene.destroy(e)` |
 | A component of an entity | `e.getComponent(ScriptRigidBody::class)` (also `ScriptVehicle`, `ScriptAudioSource`, `ScriptUiText`, `ScriptWorldText`, `ScriptMaterial`, `ScriptHealth`, `ScriptAi`, `ScriptNavAgent`); null when it has none. Lua and TypeScript ask by name, without `Script`: `e.getComponent("Material")` |
-| The chase camera | `ScriptFollowCamera` on the camera object: `yawOffset = 180f` looks back (0 puts it back), `speedFov` and `speedFovAt` widen the view with speed, `fov` sets the view and keeps the player's own choice in proportion, `lookAhead` turns into corners, `maxTrail` limits how far it falls behind, `shake(0.5f)` |
+| The chase camera | `ScriptFollowCamera` on the camera object: `yawOffset = 180f` looks back (0 puts it back), `speedFov` and `speedFovAt` widen the view with the speed of the target's body (a target moved by position widens nothing), `currentFov` reads the widened view, `fov` sets the view and keeps the player's own choice in proportion, `lookAhead` turns into corners, `maxTrail` limits how far it falls behind, `shake(0.5f)` |
+| The weather | `ctx.scene.clouds?.transitionTo("CLOUDY", 20f)` eases the clouds to a preset (`CLEAR_DAY`, `CLOUDY`, `FOGGY`, `SUNSET`) in 20 seconds, `applyPreset` at once; null when the scene root has no Cloud Layer |
 | Player input | `ctx.input.action("game.move_x")` (-1 to 1), `ctx.input.isActionDown`, `ctx.input.wasActionPressed`; local multiplayer (one gamepad each, keyboard single-player only): `ctx.input.player(1).action(...)`, `.isConnected`, `ctx.input.playerCount` |
 | Physics queries | `ctx.physics.raycastHit(from, to)`, `ctx.physics.overlapBox(center, halfExtents)` (see `skate-physics`) |
 | Talk to other scripts | `ctx.events.emit("score.changed", 10)`, `ctx.events.on("score.changed") { payload -> }` |
 | Time | `ctx.time.elapsed`, `ctx.time.deltaTime` |
 | Random numbers | `ctx.random.range(0f, 1f)`, `ctx.random.chance(0.25f)`; the same project seed gives the same game |
+| Skills, stats, quests | `ctx.skills.unlock("dash")`, `ctx.stats.get("mana")`, `ctx.quests.start("orbs")` (below) |
 | Saves | `ctx.saves.save("slot1")`, `ctx.saves.load("slot1")`, `ctx.saves.exists("slot1")` |
-| Change scene | `ctx.scene.load("Level2")` (the scene must be in the project) |
+| Change scene | `ctx.scene.load("Level2")` (the scene must be in the project); `ctx.scene.name` is the running one |
 | Online play, leaderboards | `ctx.net` (host, join, shared state, messages), `ctx.leaderboards` (submit, top): see `skate-online` |
 | Replays, highlight videos | `ctx.replay` (open, export, cancel; below) |
 | Inspector values | `ctx.properties["speed"]` (a string; declare it, below) |
@@ -124,8 +126,33 @@ ctx.controls.listen(timeout = 5f) { pressed ->
 }
 ```
 
-`rebind` replaces the action's binding on the same device (or its `slot`), `conflicts` names the actions using a
-binding, `reset`/`resetAll` give the project's bindings back.
+`rebind` replaces the action's binding on the same device (or its `slot`), `conflicts` names the other actions using
+a binding, `add` and `remove(action, slot)` change how many it has, `reset`/`resetAll` give the project's bindings
+back. An input the action already has in another slot is refused (false); with "swap" the two slots trade.
+
+## Skills, stats and quests
+
+A game declares its skill trees in `Assets/Data/game.skills` (`skills.define`, or the Skills window) and its quests in
+`Assets/Data/game.quests`. An entity has skills through a Skills component and the stats they change through a Stats
+component (`skate-scenes`). The engine applies the bonuses of passive skills, takes the cost of active ones and runs
+their cooldowns; what an active skill does is your script, in `onActivated`:
+
+```lua
+function onCreate(ctx)
+  ctx.skills.onActivated(function(skill, rank)
+    if skill == "dash" then ctx.entity.getComponent("RigidBody").linearVelocity = { x = 0, y = 0, z = -8 * rank } end
+  end)
+end
+
+function onUpdate(ctx, dt)
+  if ctx.input.wasActionPressed("game.learn") and not ctx.skills.unlock("dash") then
+    ctx.log.info("no dash: " .. ctx.skills.canUnlock("dash"))
+  end
+end
+```
+
+`addXp` and `addPoints` pay the player, and so does a quest whose reward has the kind `xp` or `skillPoints`.
+`ctx.skills`, `ctx.stats` and `ctx.quests` have the same names in Kotlin, Lua and TypeScript.
 
 ## Replays and highlight videos
 

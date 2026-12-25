@@ -51,6 +51,8 @@ class AssetPaths {
     @Volatile
     private var references: Pair<Any?, ReferenceResolver>? = null
 
+    internal var readGuid: (File) -> AssetId = ::guidOf
+
     private val extracted = ConcurrentHashMap<String, File>()
     private val cacheDir: File by lazy { Files.createTempDirectory("skate-assets").toFile().also { it.deleteOnExit() } }
 
@@ -96,26 +98,33 @@ class AssetPaths {
 
     /**
      * A scene or prefab as saved: [relativizeJson], then each project file of a kind saved by GUID becomes its GUID,
-     * and so does every project file named under [GUID_KEYS].
+     * and so does every project file named under [GUID_KEYS]. One call reads each sidecar once; the next call reads it
+     * again, as another program may have changed it.
      */
     fun referenceJson(element: JsonElement): JsonElement {
         val root = projectRoot ?: return element
-        val saved = rewrite(element) { value -> relativize(value).let { modelGuidOf(value, it, root) ?: it } }
-        return rewriteKeys(saved, GUID_KEYS, ::guidReference)
+        val guids = SidecarGuids(readGuid)
+        val references = HashMap<String, String>()
+        val saved = rewrite(element) { value ->
+            references.getOrPut(value) { relativize(value).let { modelGuidOf(value, it, root, guids) ?: it } }
+        }
+        return rewriteKeys(saved, GUID_KEYS) { guidReference(it, guids) }
     }
 
     /**
      * The GUID of the project file at [path] (its sidecar created if missing), or the `engine:` reference of an engine
      * default. A GUID, and anything that is not a file in the project, is unchanged.
      */
-    fun guidReference(path: String): String {
+    fun guidReference(path: String): String = guidReference(path, SidecarGuids(readGuid))
+
+    private fun guidReference(path: String, guids: SidecarGuids): String {
         val root = projectRoot?.takeUnless { path.isBlank() || AssetId.parseOrNull(path) != null } ?: return path
         val relative = relativize(path)
         val file = File(root, relative)
         return when {
             EngineDefaults.isReference(relative) -> relative
             isAbsolute(relative) || !file.isFile -> path
-            else -> guidOf(file).value
+            else -> guids.of(file).value
         }
     }
 
@@ -126,23 +135,24 @@ class AssetPaths {
      */
     fun projectReferenceJson(element: JsonElement): JsonElement {
         val root = projectRoot ?: return element
-        val guids = rewriteProjectKeys(element) { value ->
-            relativize(value).let { projectGuidOf(value, it, root) ?: it }
+        val guids = SidecarGuids(readGuid)
+        val saved = rewriteProjectKeys(element) { value ->
+            relativize(value).let { projectGuidOf(value, it, root, guids) ?: it }
         }
-        return relativizeJson(guids)
+        return relativizeJson(saved)
     }
 
-    private fun projectGuidOf(original: String, relative: String, root: File): String? {
+    private fun projectGuidOf(original: String, relative: String, root: File, guids: SidecarGuids): String? {
         if (relative.isBlank() || EngineDefaults.isReference(relative) || isAbsolute(relative)) return null
         val file = File(root, relative)
         val inMemory = if (isAbsolute(original)) original else file.path
-        return if (file.isFile) guidOf(file).value else loadedGuids[loadedKey(inMemory, root)]?.value
+        return if (file.isFile) guids.of(file).value else loadedGuids[loadedKey(inMemory, root)]?.value
     }
 
-    private fun modelGuidOf(original: String, relative: String, root: File): String? {
+    private fun modelGuidOf(original: String, relative: String, root: File, guids: SidecarGuids): String? {
         if (!isGuidReferenced(relative) || EngineDefaults.isReference(relative)) return null
         val file = File(root, relative).takeIf { !isAbsolute(relative) && it.isFile }
-        return file?.let { guidOf(it).value } ?: loadedGuids[loadedKey(original, root)]?.value
+        return file?.let { guids.of(it).value } ?: loadedGuids[loadedKey(original, root)]?.value
     }
 
     /** The GUID of a file saved by GUID becomes its path; anything else, and an unknown GUID, is unchanged. */
@@ -374,6 +384,12 @@ private fun loadedKey(path: String, root: File): String =
     (if (AssetPaths.isAbsolute(path)) File(path) else File(root, path)).absoluteFile.normalize().path
 
 private fun guidOf(file: File): AssetId = AssetMeta.readOrCreate(file).guid
+
+private class SidecarGuids(private val read: (File) -> AssetId) {
+    private val known = HashMap<File, AssetId>()
+
+    fun of(file: File): AssetId = known.getOrPut(file) { read(file) }
+}
 
 private fun rewriteValue(value: JsonElement, map: (String) -> String): JsonElement = when {
     value is JsonPrimitive && value.isString -> JsonPrimitive(map(value.content))

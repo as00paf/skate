@@ -30,6 +30,8 @@ class LoadingScreenState(private val showDelayMs: Long = SHOW_DELAY_MS) {
         private set
     var stepDetail: String = ""
         private set
+    var cancel: (() -> Unit)? = null
+        private set
     private var startedAtMs = 0L
     private var showAtOnce = false
 
@@ -45,13 +47,17 @@ class LoadingScreenState(private val showDelayMs: Long = SHOW_DELAY_MS) {
                 stepDetail = ""
                 startedAtMs = nowMs
                 showAtOnce = event.showAtOnce
+                cancel = event.cancel
             }
             is LoadingEvent.Progressed -> if (isActive) {
                 fraction = maxOf(fraction, event.fraction.coerceIn(0f, 1f))
                 stepKey = event.stepKey
                 stepDetail = event.stepDetail
             }
-            LoadingEvent.Finished -> titleKey = null
+            LoadingEvent.Finished -> {
+                titleKey = null
+                cancel = null
+            }
         }
     }
 

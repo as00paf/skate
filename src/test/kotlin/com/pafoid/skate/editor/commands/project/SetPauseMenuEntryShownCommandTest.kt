@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.ui.UiFactory
 import com.pafoid.skate.engine.ui.UiKind
 import com.pafoid.skate.engine.ui.definition
 import com.pafoid.skate.engine.ui.gameSettingsFileIn
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -67,7 +68,7 @@ class SetPauseMenuEntryShownCommandTest {
         }
         val menu = PauseMenuSystem(setFrozen = {}, options = GameOptions(), settings = { store })
         menu.init(level)
-        fun rows() = PauseMenu.definition(menu.menu!!).map { it.name }
+        fun rows() = PauseMenu.definition(menu.menu.orFail()).map { it.name }
         assertTrue(PauseMenu.SAVE_ROW in rows())
 
         val command = SetPauseMenuEntryShownCommand(store, PauseMenu.SAVE_ROW, shown = false)

@@ -62,9 +62,9 @@ class MediaCodecEncoder : VideoEncoder {
         }
     }
 
-    override fun writeFrame(rgba: ByteBuffer) {
+    override fun writeFrame(frame: ByteBuffer) {
         val writing = current()
-        encoding { writing.write(rgba) }
+        encoding { writing.write(frame) }
     }
 
     override fun finish() {

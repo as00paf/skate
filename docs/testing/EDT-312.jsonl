@@ -1,0 +1,23 @@
+// EDT-312: a script error opens its script from the Console, is listed in a script opened afterwards, and goes once the fix reloads. Run: --project build/ScriptErrors (an Empty project; Sun has a Script component with Assets/Scripts/Boom.lua, which throws at line 5; Assets/Scripts/Fixed.txt holds the script without the error) --seconds 60
+{"op":"wait","path":"window.hierarchy/Sun","timeout":2400}
+{"op":"wait","seconds":2}
+{"op":"click","path":"window.game_viewport/toolbar.play_pause"}
+{"op":"wait","seconds":3}
+{"op":"tab","window":"window.console"}
+{"op":"click","path":"window.console/tab.console.game"}
+{"op":"wait","seconds":1}
+{"op":"hover","path":"window.console/row.1"}
+{"op":"wait","seconds":1}
+{"op":"shot","name":"console"}
+{"op":"click","path":"window.console/row.1","double":true}
+{"op":"wait","path":"window.script_editor/btn.script_editor.save"}
+{"op":"wait","seconds":1}
+{"op":"shot","name":"opened"}
+{"op":"click","path":"menu/menu.tools/menu.tools.shell"}
+{"op":"wait","seconds":1}
+{"op":"type","text":"copy /y Assets\\Scripts\\Fixed.txt Assets\\Scripts\\Boom.lua"}
+{"op":"wait","seconds":3}
+{"op":"shot","name":"shell"}
+{"op":"tab","window":"window.script_editor"}
+{"op":"wait","seconds":1}
+{"op":"shot","name":"fixed"}

@@ -91,7 +91,7 @@ class FakePasses(private val slices: Int = 3) : ReplayVideoPasses {
         override val fileExtension = "avi"
         override fun estimatedBytes(preset: VideoPreset, frames: Int) = estimate
         override fun open(spec: VideoSpec) = Unit
-        override fun writeFrame(rgba: ByteBuffer) = Unit
+        override fun writeFrame(frame: ByteBuffer) = Unit
         override fun finish() = Unit
         override fun cancel() = Unit
     }

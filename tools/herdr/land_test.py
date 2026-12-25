@@ -1,0 +1,395 @@
+#!/usr/bin/env python3
+"""Offline tests of land.sh (TLG-182) in scratch repositories, with a fake build.sh. Run: tools/herdr/land.test.sh"""
+import json
+import os
+import shutil
+import signal
+import subprocess
+import tempfile
+import textwrap
+import time
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+
+# Logs "<verb and options>" and the commit it runs on. A Kotlin file holding BROKEN fails the job; while <fake>/hold
+# exists the landing job stays "running"; <fake>/exit is the exit code of the next call. The doc tests rewrite docs/cli.md.
+FAKE_BUILD = textwrap.dedent(r'''
+    #!/usr/bin/env bash
+    [[ "$1" == docs ]] || echo "$(git rev-parse HEAD) $*" >> "$FAKE/calls"
+    if [[ -f "$FAKE/exit" ]]; then code=$(<"$FAKE/exit"); rm "$FAKE/exit"; exit "$code"; fi
+    case "$1" in
+      land)
+        mkdir "$FAKE/busy" || { echo "two builds at once" >> "$FAKE/overlap"; exit 1; }
+        echo "job J1 submitted"
+        while [[ -f "$FAKE/hold" ]]; do sleep 0.05; done
+        rmdir "$FAKE/busy"
+        mkdir -p build/test-results/test
+        for t in ${TOOK:-}; do echo "<testsuite name=\"a.$t\" tests=\"1\" time=\"31.5\">" > "build/test-results/test/$t.xml"; done
+        if grep -rq BROKEN src; then echo "FAILED a.FooTest > works(): BROKEN"; exit 1; fi
+        if [[ "$*" == *CliDocsTest* ]]; then "$0" docs; fi ;;
+      cancel) rm -f "$FAKE/hold" ;;
+      test | docs)
+        cat ops/*.txt > new.tmp
+        if cmp -s new.tmp docs/cli.md; then rm new.tmp; else mv new.tmp docs/cli.md; echo "FAILED CliDocsTest: stale"; exit 1; fi ;;
+    esac
+''').lstrip()
+
+
+class Scratch(unittest.TestCase):
+    """A repository with the agents render and audio, landing started, and helpers; train_test.py uses it too."""
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="land-test-")).resolve()
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        self.main = self.tmp / "skate"
+        self.trees = self.tmp / "skate-worktrees"
+        self.fake = self.tmp / "fake"
+        self.fake.mkdir()
+        self.env = {k: v for k, v in os.environ.items() if not k.startswith(("GIT_", "SKATE_"))}
+        self.env.update(FAKE=str(self.fake), SKATE_LANDING_HOME=str(self.tmp / "state"))
+        self.git(self.tmp, "init", "-q", "-b", "master", str(self.main))
+        self.git(self.main, "config", "user.name", "t")
+        self.git(self.main, "config", "user.email", "t@t")
+        tools = self.main / "tools/herdr"
+        shutil.copytree(HERE / "shims", tools / "shims")
+        for name in ("land.sh", "land.py", "train.sh", "train.py", "builder.py"):
+            shutil.copy2(HERE / name, tools / name)
+        (tools / "build.sh").write_text(FAKE_BUILD)
+        for script in ("build.sh", "shims/git"):
+            (tools / script).chmod(0o644)  # as the repository holds them
+        self.commit(self.main, "base", {
+            "src/main/kotlin/a/Foo.kt": "package a\n\nclass Foo\n", "src/main/kotlin/a/Bar.kt": "package a\n\nclass Bar\n",
+            "src/test/kotlin/a/FooTest.kt": "package a\n\nclass FooTest {\n    @Test\n    fun works() = Foo()\n}\n",
+            "src/test/kotlin/a/BarTest.kt": "package a\n\nclass BarTest {\n    @Test\n    fun works() = Bar()\n}\n",
+            "docs/cli.md": "base\n", "ops/a.txt": "base\n", ".issues/X-1.md": "todo\n"})
+        for agent in ("render", "audio"):
+            self.git(self.main, "worktree", "add", "-q", "-b", f"agents/{agent}", str(self.trees / agent))
+        self.render, self.audio = self.trees / "render", self.trees / "audio"
+        self.assertEqual(0, self.land(self.main, "start").returncode)
+
+    def git(self, at, *args):
+        return subprocess.run(["git", *args], cwd=at, env=self.env, check=True, capture_output=True, text=True).stdout.strip()
+
+    def commit(self, at, subject, files):
+        for path, text in files.items():
+            (at / path).parent.mkdir(parents=True, exist_ok=True)
+            (at / path).write_text(text)
+        self.git(at, "add", "-A")
+        self.git(at, "commit", "-qm", subject)
+        return self.git(at, "rev-parse", "HEAD")
+
+    def command(self, at, *args):
+        return [str(at / "tools/herdr/land.sh"), *args]
+
+    def land(self, at, *args):
+        return subprocess.run(self.command(at, *args), cwd=at, env=self.env, capture_output=True, text=True, timeout=60)
+
+    def tip(self):
+        return self.git(self.main, "rev-parse", "landing")
+
+    def on_landing(self, path):
+        return self.git(self.main, "show", f"landing:{path}")
+
+    def status(self):
+        return json.loads(self.land(self.main, "status", "--json").stdout)
+
+    def calls(self):
+        path = self.fake / "calls"
+        return [line.split(" ", 1) for line in path.read_text().splitlines()] if path.exists() else []
+
+    def hold(self):
+        (self.fake / "hold").touch()
+
+    def until(self, what):
+        end = time.monotonic() + 20
+        while not what():
+            self.assertLess(time.monotonic(), end, "waited too long")
+            time.sleep(0.05)
+
+
+class LandTest(Scratch):
+    def test_a_clean_landing_is_one_merge_and_leaves_every_other_checkout_alone(self):
+        done = self.commit(self.render, "REN-1: a better Foo", {"src/main/kotlin/a/Foo.kt": "package a\n\nclass Foo // 1\n",
+                                                                  "docs/testing/REN-1.md": "look\n"})
+        self.commit(self.render, "REN-2: not finished", {"src/main/kotlin/a/Bar.kt": "BROKEN\n"})
+        (self.render / "src/main/kotlin/a/Foo.kt").write_text("uncommitted\n")
+        (self.render / "new.txt").write_text("untracked\n")
+        before = [(self.git(t, "status", "--porcelain"), self.git(t, "rev-parse", "HEAD"))
+                  for t in (self.main, self.render, self.audio)]
+        old = self.tip()
+        r = self.land(self.render, done[:10])
+        self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+        self.assertIn(f"LANDED: {done[:9]} is on landing", r.stdout)
+        self.assertEqual([old, done], self.git(self.main, "rev-parse", "landing^@").split())
+        self.assertEqual(before, [(self.git(t, "status", "--porcelain"), self.git(t, "rev-parse", "HEAD"))
+                                  for t in (self.main, self.render, self.audio)])
+        # Everything ran on the merge that is now landing; only the tests of what changed
+        self.assertEqual([[self.tip(), "land --tests a.FooTest"]], self.calls())
+        landed, = self.status()["landed"]
+        self.assertEqual((["REN-1"], "agents/render", done, ["docs/testing/REN-1.md"], ["REN-1: a better Foo"]),
+                         tuple(landed[k] for k in ("tasks", "branch", "sha", "testing", "subjects")))
+        self.assertIn("already on landing", self.land(self.render, done).stdout)
+        # Once master holds it, it is no longer waiting for a batch
+        self.git(self.main, "merge", "-q", "--ff-only", "landing")
+        self.assertEqual([], self.status()["landed"])
+
+    def test_a_conflict_names_the_files_and_builds_nothing(self):
+        first = self.commit(self.render, "REN-1: x", {"src/main/kotlin/a/Foo.kt": "class Foo(val a: Int)\n"})
+        second = self.commit(self.audio, "AUD-1: y", {"src/main/kotlin/a/Foo.kt": "class Foo(val b: Int)\n"})
+        self.assertEqual(0, self.land(self.render, first).returncode)
+        tip, calls = self.tip(), self.calls()
+        r = self.land(self.audio, second)
+        self.assertEqual(1, r.returncode)
+        self.assertIn("  src/main/kotlin/a/Foo.kt\n", r.stdout)
+        self.assertIn("NOT LANDED", r.stdout)
+        self.assertEqual((tip, calls), (self.tip(), self.calls()))
+
+    def test_a_red_check_leaves_landing_and_the_next_one_lands(self):
+        tip = self.tip()
+        r = self.land(self.render, self.commit(self.render, "REN-1: x", {"src/main/kotlin/a/Foo.kt": "class Foo // BROKEN\n"}))
+        self.assertEqual(1, r.returncode)
+        self.assertIn("FAILED a.FooTest > works()", r.stdout)
+        self.assertEqual(tip, self.tip())
+        other = self.commit(self.audio, "AUD-1: y", {"src/main/kotlin/a/Bar.kt": "class Bar // 2\n"})
+        (self.fake / "exit").write_text("70")
+        self.assertEqual(70, self.land(self.audio, other).returncode)
+        self.assertEqual(tip, self.tip())
+        self.assertEqual(0, self.land(self.audio, other).returncode)
+        self.assertNotIn("BROKEN", self.on_landing("src/main/kotlin/a/Foo.kt"))
+
+    def test_two_agents_at_once_never_build_at_once(self):
+        shas = [(self.render, self.commit(self.render, "REN-1: x", {"src/main/kotlin/a/Foo.kt": "class Foo // 1\n"})),
+                (self.audio, self.commit(self.audio, "AUD-1: y", {"src/main/kotlin/a/Bar.kt": "class Bar // 1\n"}))]
+        self.hold()
+        procs = [subprocess.Popen(self.command(at, sha), cwd=at, env=self.env, stdout=subprocess.PIPE, text=True)
+                 for at, sha in shas]
+        self.until(lambda: self.calls() and len(self.status()["running"]) == 2)
+        (self.fake / "hold").unlink()
+        for p in procs:
+            self.assertIn("LANDED: ", p.communicate(timeout=60)[0])
+            self.assertEqual(0, p.returncode)
+        self.assertFalse((self.fake / "overlap").exists())
+        self.assertEqual({"REN-1", "AUD-1"}, {t for w in self.status()["landed"] for t in w["tasks"]})
+        self.assertEqual(("class Foo // 1", "class Bar // 1"),
+                         (self.on_landing("src/main/kotlin/a/Foo.kt"), self.on_landing("src/main/kotlin/a/Bar.kt")))
+
+    def share(self, *landings):
+        """Lands [(worktree, commit)] at once while another landing holds the lock, so they wait together; their
+        (exit code, output)."""
+        self.hold()
+        first = self.commit(self.main, "x", {"tools/x.kt": "x\n"})
+        self.git(self.main, "branch", "-f", "agents/first", first)
+        self.git(self.main, "reset", "-q", "--keep", "HEAD~1")
+        procs = [subprocess.Popen(self.command(self.main, first), cwd=self.main, env=self.env, stdout=subprocess.DEVNULL)]
+        self.until(self.calls)
+        for n, (at, sha) in enumerate(landings, 2):
+            procs.append(subprocess.Popen(self.command(at, sha), cwd=at, env=self.env, stdout=subprocess.PIPE, text=True))
+            self.until(lambda: len(self.status()["running"]) == n)
+        (self.fake / "calls").unlink()
+        (self.fake / "hold").unlink()
+        self.assertEqual(0, procs[0].wait(timeout=60))
+        outs = [p.communicate(timeout=60)[0] for p in procs[1:]]
+        self.until(lambda: not self.status()["running"])
+        self.assertFalse((self.fake / "overlap").exists())
+        return [(p.returncode, out) for p, out in zip(procs[1:], outs)]
+
+    def test_waiting_landings_share_one_check(self):
+        foo = self.commit(self.render, "REN-1: x", {"src/main/kotlin/a/Foo.kt": "class Foo // 1\n"})
+        more = self.commit(self.render, "REN-2: x", {"src/main/kotlin/a/Foo.kt": "class Foo // 2\n"})
+        bar = self.commit(self.audio, "AUD-1: y", {"src/main/kotlin/a/Bar.kt": "class Bar // 1\n"})
+        results = self.share((self.render, foo), (self.audio, bar), (self.render, more))
+        for (code, out), sha in zip(results, (foo, bar, more)):
+            self.assertEqual(0, code, out)
+            self.assertIn(f"LANDED: {sha[:9]} is on landing", out)
+        self.assertEqual([[self.tip(), "land --tests a.BarTest --tests a.FooTest"]], self.calls())
+        # The commit that a later one contains has no merge of its own
+        self.assertEqual({("REN-1", "REN-2"), ("AUD-1",)}, {tuple(w["tasks"]) for w in self.status()["landed"][1:]})
+        self.assertEqual(3, len(self.status()["landed"]))
+
+    def test_a_red_shared_check_names_the_commit_at_fault_and_lands_the_others(self):
+        bad = self.commit(self.render, "REN-1: x", {"src/main/kotlin/a/Foo.kt": "class Foo // BROKEN\n"})
+        good = self.commit(self.audio, "AUD-1: y", {"src/main/kotlin/a/Bar.kt": "class Bar // 1\n"})
+        (red, why), (green, out) = self.share((self.render, bad), (self.audio, good))
+        self.assertEqual((1, 0), (red, green), why + out)
+        self.assertIn("FAILED a.FooTest > works()", why)
+        self.assertIn("NOT LANDED", why)
+        self.assertNotIn("NOT LANDED", out)
+        self.assertEqual(3, len(self.calls()))
+        self.assertEqual("class Bar // 1", self.on_landing("src/main/kotlin/a/Bar.kt"))
+        self.assertNotIn("BROKEN", self.on_landing("src/main/kotlin/a/Foo.kt"))
+
+    def test_a_commit_that_is_green_without_the_red_one_above_it_lands(self):
+        good = self.commit(self.render, "REN-1: x", {"src/main/kotlin/a/Bar.kt": "class Bar // 1\n"})
+        bad = self.commit(self.render, "REN-2: x", {"src/main/kotlin/a/Foo.kt": "class Foo // BROKEN\n"})
+        self.assertEqual([1, 0], [code for code, _ in self.share((self.render, bad), (self.render, good))])
+        self.assertEqual(["REN-1"], self.status()["landed"][-1]["tasks"])
+
+    def test_landings_that_conflict_with_each_other_do_not_share(self):
+        one = self.commit(self.render, "REN-1: x", {"src/main/kotlin/a/Foo.kt": "class Foo // BROKEN\n"})
+        two = self.commit(self.audio, "AUD-1: y", {"src/main/kotlin/a/Foo.kt": "class Foo // 2\n"})
+        # The first is red, so the second conflicts with nothing on landing
+        self.assertEqual([1, 0], [code for code, _ in self.share((self.render, one), (self.audio, two))])
+        self.assertEqual("class Foo // 2", self.on_landing("src/main/kotlin/a/Foo.kt"))
+
+    def test_a_task_whose_patch_landed_under_another_hash_is_not_counted_again(self):
+        old = self.commit(self.render, "REN-1: x", {"src/main/kotlin/a/Foo.kt": "class Foo // 1\n"})
+        self.commit(self.audio, "AUD-1: y", {"src/main/kotlin/a/Bar.kt": "class Bar // 1\n"})
+        self.git(self.audio, "cherry-pick", old)
+        self.assertEqual(0, self.land(self.audio, "HEAD").returncode)
+        new = self.commit(self.render, "REN-2: x", {"docs/testing/REN-2.md": "look\n"})
+        self.assertEqual(0, self.land(self.render, new).returncode)
+        self.assertEqual((["REN-2"], ["REN-2: x"]), tuple(self.status()["landed"][-1][k] for k in ("tasks", "subjects")))
+
+    def test_a_slow_test_that_only_mentions_the_change_runs_once(self):
+        self.commit(self.render, "REN-1: x", {".gitignore": "build/\n", "src/test/kotlin/a/AppTest.kt":
+                                              "package a\n\nclass AppTest {\n    @Test\n    fun works() = Foo()\n}\n"})
+        self.assertEqual(0, self.land(self.render, "HEAD").returncode)
+        self.env["TOOK"] = "AppTest FooTest"
+        for n in (1, 2):
+            self.commit(self.render, f"REN-2: {n}", {"src/main/kotlin/a/Foo.kt": f"package a\n\nclass Foo // {n}\n"})
+            self.assertEqual(0, self.land(self.render, "HEAD").returncode)
+        self.assertEqual(["land --tests a.FooTest --tests a.AppTest", "land --tests a.FooTest"], [c for _, c in self.calls()[-2:]])
+
+    def test_the_stop_blocks_landings_but_not_the_fix(self):
+        work = self.commit(self.render, "REN-1: x", {"src/main/kotlin/a/Foo.kt": "class Foo // 1\n"})
+        fix = self.commit(self.audio, "AUD-1: the fix", {"src/main/kotlin/a/Bar.kt": "class Bar // 1\n"})
+        tip = self.tip()
+        # Set while a landing runs: its green check does not move landing
+        self.hold()
+        p = subprocess.Popen(self.command(self.render, work), cwd=self.render, env=self.env, stdout=subprocess.PIPE, text=True)
+        self.until(self.calls)
+        self.assertEqual(0, self.land(self.main, "stop", "batch 72 is red").returncode)
+        (self.fake / "hold").unlink()
+        self.assertIn("batch 72 is red", p.communicate(timeout=60)[0])
+        self.assertEqual((3, tip), (p.returncode, self.tip()))
+        self.assertEqual("batch 72 is red", self.status()["stop"]["reason"])
+        r = self.land(self.render, work)
+        self.assertEqual((3, tip), (r.returncode, self.tip()))
+        self.assertIn("batch 72 is red", r.stdout)
+        self.assertEqual(0, self.land(self.audio, fix, "--fix").returncode)
+        self.assertEqual(0, self.land(self.main, "resume").returncode)
+        self.assertEqual(0, self.land(self.render, work).returncode)
+        self.assertIsNone(self.status()["stop"])
+
+    def test_tracker_commits_on_master_are_taken_over(self):
+        first = self.commit(self.render, "REN-1: x", {"src/main/kotlin/a/Foo.kt": "class Foo // 1\n"})
+        self.assertEqual(0, self.land(self.render, first).returncode)
+        self.commit(self.main, "chore(backlog): X-1 done", {".issues/X-1.md": "done\n"})
+        second = self.commit(self.audio, "AUD-1: y", {"src/main/kotlin/a/Bar.kt": "class Bar // 1\n"})
+        r = self.land(self.audio, second)
+        self.assertEqual(0, r.returncode, r.stdout)
+        self.assertEqual("done", self.on_landing(".issues/X-1.md"))
+        self.assertEqual([["REN-1"], ["AUD-1"]], [w["tasks"] for w in self.status()["landed"]])
+
+    def test_a_crashed_landing_leaves_landing_whole_and_the_next_one_recovers(self):
+        work = self.commit(self.render, "REN-1: x", {"src/main/kotlin/a/Foo.kt": "class Foo // 1\n"})
+        tip = self.tip()
+        self.hold()
+        r = self.land(self.render, work, "--wait-max", "0")
+        self.assertEqual(75, r.returncode)
+        run_id = self.status()["running"][0]["id"]
+        self.until(self.calls)
+        runner = subprocess.run(["pgrep", "-f", f"land[.]py run {run_id}"], capture_output=True, text=True).stdout.split()
+        self.assertEqual(1, len(runner))
+        os.kill(int(runner[0]), signal.SIGKILL)
+        r = self.land(self.render, "wait", run_id)
+        self.assertEqual((70, tip), (r.returncode, self.tip()))
+        self.assertIn("ended halfway", r.stdout)
+        wt = self.trees / "landing"
+        (Path(self.git(wt, "rev-parse", "--absolute-git-dir")) / "index.lock").touch()
+        (wt / "src/main/kotlin/a/Bar.kt").write_text("half written")
+        (wt / "left.txt").touch()
+        r = self.land(self.render, work)
+        self.assertEqual(0, r.returncode, r.stdout)
+        self.assertIn(f"recovering: landing {run_id}", r.stdout)
+        self.assertIn("cancel J1", [c for _, c in self.calls()])
+        self.assertEqual("", self.git(wt, "status", "--porcelain"))
+
+    def test_a_reverted_landing_is_off_and_its_owner_can_land_it_again(self):
+        first = self.commit(self.render, "REN-1: x", {"src/main/kotlin/a/Foo.kt": "class Foo // 1\n"})
+        second = self.commit(self.audio, "AUD-1: y", {"src/main/kotlin/a/Bar.kt": "class Bar // 1\n"})
+        for at, sha in ((self.render, first), (self.audio, second)):
+            self.assertEqual(0, self.land(at, sha).returncode)
+        merge = self.status()["landed"][0]["commit"]
+        self.land(self.main, "stop", "red")  # a revert is how it turns green
+        r = self.land(self.main, "revert", merge[:9])
+        self.assertEqual(0, r.returncode, r.stdout)
+        self.land(self.main, "resume")
+        self.assertEqual("package a\n\nclass Foo", self.on_landing("src/main/kotlin/a/Foo.kt"))
+        self.assertEqual("class Bar // 1", self.on_landing("src/main/kotlin/a/Bar.kt"))
+        revert = self.tip()
+        self.assertEqual([revert, ""], [w["reverted"] for w in self.status()["landed"]])
+        self.assertEqual([revert, "land --tests a.FooTest"], self.calls()[-1])
+        r = self.land(self.render, first)
+        self.assertEqual(2, r.returncode)
+        self.assertIn(f"git revert {revert[:9]}", r.stdout)
+        # As that message says
+        self.git(self.render, "merge", "-q", "landing")
+        self.git(self.render, "revert", "--no-edit", revert)
+        self.assertEqual(0, self.land(self.render, "HEAD").returncode)
+        self.assertEqual("class Foo // 1", self.on_landing("src/main/kotlin/a/Foo.kt"))
+
+    def test_generated_docs_are_regenerated_not_merged(self):
+        first = self.commit(self.render, "REN-1: x", {"ops/b.txt": "render\n", "docs/cli.md": "base\nrender\n"})
+        second = self.commit(self.audio, "AUD-1: y", {"ops/c.txt": "audio\n", "docs/cli.md": "base\naudio\n"})
+        self.assertEqual(0, self.land(self.render, first).returncode)
+        old = self.tip()
+        r = self.land(self.audio, second)
+        self.assertEqual(0, r.returncode, r.stdout)
+        self.assertEqual("base\nrender\naudio", self.on_landing("docs/cli.md"))
+        self.assertEqual([old, second], self.git(self.main, "rev-parse", "landing^@").split())
+        self.assertEqual("land --tests com.pafoid.skate.cli.CliDocsTest", self.calls()[-1][1])
+        # Stale without a conflict: the check finds it, and its own second run passes
+        third = self.commit(self.render, "REN-2: z", {"ops/d.txt": "more\n", "docs/cli.md": "new\nbase\nrender\n"})
+        r = self.land(self.render, third)
+        self.assertEqual(0, r.returncode, r.stdout)
+        self.assertEqual("base\nrender\naudio\nmore", self.on_landing("docs/cli.md"))
+
+    def test_a_changed_source_runs_the_tests_of_the_docs_made_from_it(self):
+        kotlin = "src/main/kotlin/com/pafoid/skate"
+        ops, strings = f"{kotlin}/editor/operations/QueryOps.kt", "src/main/resources/editor/strings/core.properties"
+        components = f"engine-runtime/{kotlin}/engine/ecs/components"
+        self.commit(self.render, "REN-1: base", {
+            ops: 'val doc = "old ${Preset.entries}"\n', strings: "component.Water.depth=Depth\nbtn.ok=OK\n",
+            f"{components}/ComponentRegistry.kt": "val builtIn = listOf(component<Water>(RENDERING) { Water() })\n",
+            f"{kotlin}/templates/IslandTemplate.kt": 'const val SCENE_NAME = "Island"\nval trees = 1\n'})
+        self.assertEqual(0, self.land(self.render, "HEAD").returncode)
+        cli, mcp, kit, script = ("cli.CliDocsTest", "mcp.McpDocsTest", "templates.AiKitSyncTest", "engine.scripting.ScriptingApiDocTest")
+        for files, docs in (
+                ({ops: 'val doc = "new ${Preset.entries}"\n', "ops/a.txt": "new\n"}, [cli, mcp, kit]),
+                ({f"{kotlin}/a/Preset.kt": "enum class Preset { CAR }\n"}, [cli, mcp, kit]),
+                ({f"{kotlin}/a/Water.kt": "class Water : Component()\n"}, [kit]),
+                ({strings: "component.Water.depth=Deep\nbtn.ok=OK\n"}, [kit]),
+                ({"src/main/resources/templates/ai/agents-hub.md": "hub\n"}, [kit]),
+                ({f"{kotlin}/templates/IslandTemplate.kt": 'const val SCENE_NAME = "Isle"\nval trees = 1\n'}, [cli, kit]),
+                ({f"engine-runtime/{kotlin}/engine/scripting/api/ScriptUi.kt": "interface ScriptUi\n"}, [kit, script]),
+                # None of these is in a generated doc
+                ({strings: "component.Water.depth=Deep\nbtn.ok=Okay\n"}, []),
+                ({strings.replace("core", "core_fr"): "component.Water.depth=Profondeur\n"}, []),
+                ({f"{kotlin}/templates/IslandTemplate.kt": 'const val SCENE_NAME = "Isle"\nval trees = 2\n'}, []),
+                ({f"{kotlin}/a/Preset.kt": "enum class Preset { CAR }\nval other = 1\n"}, []),
+                ({f"{kotlin}/editor/ui/Panel.kt": "class Panel\n"}, [])):
+            with self.subTest(files=files):
+                before = len(self.calls())
+                r = self.land(self.render, self.commit(self.render, "REN-2: x", files))
+                self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+                self.assertEqual(" ".join(["land", *(f"--tests com.pafoid.skate.{d}" for d in docs)]), self.calls()[before][1])
+        # The first of them left docs/cli.md stale, and its landing regenerated it
+        self.assertEqual("new", self.on_landing("docs/cli.md"))
+
+    def test_it_never_touches_a_worktree_that_is_not_its_own(self):
+        work = self.commit(self.render, "REN-1: x", {"src/main/kotlin/a/Foo.kt": "class Foo // 1\n"})
+        wt, tip = self.trees / "landing", self.tip()
+        # Someone works in the landing worktree on a branch, then has landing itself checked out
+        for branch in (["-c", "agents/other"], ["landing"]):
+            self.git(wt, "switch", "-q", *branch)
+            (wt / "src/main/kotlin/a/Foo.kt").write_text("someone's work\n")
+            self.assertEqual(70, self.land(self.render, work).returncode)
+            self.assertEqual("someone's work\n", (wt / "src/main/kotlin/a/Foo.kt").read_text())
+            self.git(wt, "checkout", "-q", "--", ".")
+        self.assertEqual((tip, []), (self.tip(), self.calls()))
+
+
+if __name__ == "__main__":
+    unittest.main()

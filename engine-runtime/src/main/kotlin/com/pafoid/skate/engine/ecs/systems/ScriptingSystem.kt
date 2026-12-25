@@ -32,12 +32,15 @@ import com.pafoid.skate.engine.scripting.runtime.OnlineAnswers
 import com.pafoid.skate.engine.scripting.runtime.PhysicsEventBindings
 import com.pafoid.skate.engine.scripting.runtime.ScriptErrorEvent
 import com.pafoid.skate.engine.scripting.runtime.ScriptGameControls
+import com.pafoid.skate.engine.scripting.runtime.ScriptReloadEvent
 import com.pafoid.skate.engine.scripting.runtime.ScriptRuntime
 import com.pafoid.skate.engine.scripting.runtime.ScriptSceneSwitcher
 import com.pafoid.skate.engine.scripting.runtime.ScriptServices
 import com.pafoid.skate.engine.scripting.runtime.SkillEventBindings
 import com.pafoid.skate.engine.ui.UiButtonClicked
 import com.pafoid.skate.engine.ui.UiFocusChanged
+import com.pafoid.skate.engine.ui.UiHoverChanged
+import com.pafoid.skate.engine.ui.UiSliderChanged
 import com.pafoid.skate.engine.ui.UiTextSubmitted
 import java.io.File
 import java.util.concurrent.Executor
@@ -167,6 +170,7 @@ class ScriptingSystem(
         ),
         sceneRoot = { scene },
         onError = { eventSystem?.publish(ScriptErrorEvent(it)) },
+        onReload = { path, remaining -> eventSystem?.publish(ScriptReloadEvent(path, remaining)) },
         logSink = { level, message -> logger?.log(message, level, source = "game") },
         compileExecutor = compileExecutor,
         readSource = { path -> readBytes(path)?.toString(Charsets.UTF_8) },
@@ -243,7 +247,11 @@ class ScriptingSystem(
         }
         eventSystem?.subscribe<UiButtonClicked> { uiClicked(it.button) }
         eventSystem?.subscribe<UiFocusChanged> { uiFocusChanged(it.previous, it.focused) }
+        eventSystem?.subscribe<UiHoverChanged> { if (scene.isRunning) runtime.postUiHover(it.previous, it.hovered) }
         eventSystem?.subscribe<UiTextSubmitted> { if (scene.isRunning) runtime.postUiTextSubmit(it.input, it.text) }
+        eventSystem?.subscribe<UiSliderChanged> {
+            if (scene.isRunning) runtime.postUiSliderChange(it.slider, it.value)
+        }
         saveData.onLoaded(saveLoaded)
     }
 

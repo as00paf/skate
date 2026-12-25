@@ -1,0 +1,36 @@
+// QA-51 A1: check 7: new scene, edits in two tabs, save one, tab menu. --project build/qa/a1/work/QaTabs --seconds 90
+{"op": "wait", "path": "window.hierarchy/Camera", "timeout": 2400}
+{"op": "wait", "seconds": 2}
+{"op": "click", "path": "menu/menu.file/new_scene"}
+{"op": "wait", "seconds": 2}
+{"op": "shot", "name": "newscene"}
+{"op": "click", "path": "window.game_viewport/viewport.image", "button": "right"}
+{"op": "wait", "frames": 10}
+{"op": "click", "path": "window.game_viewport/context.viewport.create_3d_object"}
+{"op": "wait", "frames": 20}
+{"op": "click", "path": "window.game_viewport/context.viewport.create_3d_object.plane"}
+{"op": "wait", "frames": 20}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "plane"}
+{"op": "click", "x": 420, "y": 76}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "main"}
+{"op": "expect", "path": "window.hierarchy/Plane", "visible": false}
+{"op": "click", "path": "window.game_viewport/viewport.image", "button": "right"}
+{"op": "wait", "frames": 10}
+{"op": "click", "path": "window.game_viewport/context.viewport.create_3d_object"}
+{"op": "wait", "frames": 20}
+{"op": "click", "path": "window.game_viewport/context.viewport.create_3d_object.cylinder"}
+{"op": "wait", "frames": 20}
+{"op": "click", "x": 520, "y": 76}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "back"}
+{"op": "expect", "path": "window.hierarchy/Cylinder", "visible": false}
+{"op": "expect", "path": "window.hierarchy/Plane"}
+{"op": "key", "keys": "ctrl+s"}
+{"op": "wait", "seconds": 1}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "savedone"}
+{"op": "click", "x": 520, "y": 76, "button": "right"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "tabmenu"}

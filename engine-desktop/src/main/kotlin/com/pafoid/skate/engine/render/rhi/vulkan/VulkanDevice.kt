@@ -49,6 +49,7 @@ class VulkanDevice private constructor(
         timerQueries = false,
         blockCompression = core.textureCompressionBC,
         asyncReadback = true,
+        texture3D = true,
     )
 
     internal val resources = VkResourceFactory(core, framesInFlight)

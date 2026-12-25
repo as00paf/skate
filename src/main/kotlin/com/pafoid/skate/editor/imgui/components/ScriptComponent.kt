@@ -2,61 +2,47 @@ package com.pafoid.skate.editor.imgui.components
 
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
-import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.editor.operations.Ref
 import com.pafoid.skate.editor.operations.ScriptOps
 import com.pafoid.skate.editor.ui.actions.EditorViews
+import com.pafoid.skate.engine.assets.project.AssetFolder
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
-import com.pafoid.skate.engine.scripting.api.ScriptParameter
-import com.pafoid.skate.engine.scripting.api.ScriptParameterType
-import com.pafoid.skate.engine.scripting.api.ScriptParameters
+import com.pafoid.skate.engine.scripting.host.ScriptLanguage
 import imgui.ImGui
 import imgui.type.ImString
 import java.io.File
-import java.util.IdentityHashMap
 
 private val pathBuffers = HashMap<ScriptComponent, ImString>()
 
-private val textBuffers = IdentityHashMap<ScriptComponent, HashMap<String, ImString>>()
+internal fun ScriptComponent.sourceFile(paths: AssetPaths): File = File(paths.localPath(path))
 
-private val drafts = IdentityHashMap<ScriptComponent, HashMap<String, String>>()
+private fun isScript(path: String): Boolean = File(path).extension.lowercase() in ScriptLanguage.ALL_EXTENSIONS
 
-private fun track(drafts: HashMap<String, String>, name: String, raw: String): String? {
-    if (ImGui.isItemActive()) drafts[name] = raw else drafts.remove(name)
-    return raw.takeIf { ImGui.isItemDeactivatedAfterEdit() }
-}
-
-internal object ScriptParameterCache {
-    private class Entry(val modified: Long, val length: Long, val parameters: List<ScriptParameter>)
-
-    private val entries = HashMap<String, Entry>()
-
-    fun of(path: String): List<ScriptParameter> {
-        val file = File(path)
-        if (path.isBlank() || !file.isFile) return emptyList()
-        val key = file.absolutePath
-        val cached = entries[key]
-        if (cached != null && cached.modified == file.lastModified() && cached.length == file.length()) return cached.parameters
-        val parameters = runCatching { ScriptParameters.parse(file.readText()) }.getOrDefault(emptyList())
-        entries[key] = Entry(file.lastModified(), file.length(), parameters)
-        return parameters
-    }
-}
+private fun ScriptComponent.setPath(value: String) =
+    EditorViews.run(ScriptOps.setPath, ScriptOps.SetPath(Ref.live(this), value))
 
 fun ScriptComponent.imgui(engine: Engine) {
     val strings = engine.stringManager
     ImGui.pushID(System.identityHashCode(this))
-    val buffer = pathBuffers.getOrPut(this) { ImString(path, 512) }
-    if (!ImGui.isAnyItemActive() && buffer.get() != path) buffer.set(path)
+    val paths = engine.assetsManager.paths
+    val shown = AssetPaths.relativize(path, paths.projectRoot)
+    val buffer = pathBuffers.getOrPut(this) { ImString(shown, 512) }
+    if (!ImGui.isAnyItemActive() && buffer.get() != shown) buffer.set(shown)
     val committed = MImGui.field(strings.getString("lbl.script_editor.path"), "path") {
         ImGui.inputText("##value", buffer)
         ImGui.isItemDeactivatedAfterEdit()
     }
     Tooltips.text(strings.getString("lbl.script_editor.path.tooltip"))
-    if (committed) EditorViews.run(ScriptOps.setPath, ScriptOps.SetPath(Ref.live(this), buffer.get()))
-    val file = File(path)
+    if (committed) setPath(buffer.get())
+    AssetRefPicker.dropTarget(AssetFolder.SCRIPTS, ::isScript, ::setPath)
+    val id = "${System.identityHashCode(this)}.path"
+    AssetRefPicker.combo(engine, id, path, AssetFolder.SCRIPTS, ::isScript) { setPath(it.orEmpty()) }
+    Tooltips.text(strings.getString("inspector.asset_ref.drop_hint", AssetFolder.SCRIPTS.dirName))
+    AssetRefPicker.flag(engine, path, AssetFolder.SCRIPTS)
+    val file = sourceFile(paths)
     val canEdit = file.isFile
     if (!canEdit) ImGui.beginDisabled()
     val clicked = strings.tippedWith(ImGui.button(strings.getString("btn.script_editor.edit")), if (canEdit) "btn.script_editor.edit.tooltip" else "btn.script_editor.edit.no_file")
@@ -64,75 +50,6 @@ fun ScriptComponent.imgui(engine: Engine) {
     if (clicked && canEdit) {
         EditorViews.scripts.open(file)
     }
-    parametersImgui(engine)
-    ImGui.popID()
-}
-
-private fun ScriptComponent.parametersImgui(engine: Engine) {
-    val strings = engine.stringManager
-    val declared = ScriptParameterCache.of(path)
-    val unused = ScriptParameters.undeclared(declared, properties)
-    if (declared.isEmpty() && unused.isEmpty()) return
-    MImGui.labeledSeparator(strings.getString("lbl.script_params.title"))
-    Tooltips.text(strings.getString("lbl.script_params.title.tooltip"))
-    fun commit(values: Map<String, String>) = EditorViews.run(ScriptOps.editProperties, ScriptOps.Properties(Ref.live(this), values))
-
-    ImGui.pushID("params")
-    declared.forEach { p ->
-        ImGui.pushID(p.name)
-        val value = p.normalize(properties[p.name])
-        when (p.type) {
-            ScriptParameterType.BOOL -> {
-                if (MImGui.checkbox(p.name, value.toBoolean(), p.name)) {
-                    commit(ScriptParameters.withValue(properties, p, (!value.toBoolean()).toString()))
-                }
-            }
-            ScriptParameterType.STRING -> {
-                val held = drafts.getOrPut(this) { HashMap() }
-                val text = textBuffers.getOrPut(this) { HashMap() }.getOrPut(p.name) { ImString(value, 256).apply { inputData.isResizable = true } }
-                if (p.name !in held && text.get() != value) text.set(value)
-                val edited = MImGui.field(p.name, p.name) {
-                    ImGui.inputText("##value", text)
-                    track(held, p.name, text.get())
-                }
-                if (edited != null) commit(ScriptParameters.withValue(properties, p, edited))
-            }
-            ScriptParameterType.FLOAT, ScriptParameterType.INT -> {
-                val held = drafts.getOrPut(this) { HashMap() }
-                val shown = held[p.name] ?: value
-                val released = MImGui.field(p.name, p.name) {
-                    val raw = if (p.type == ScriptParameterType.FLOAT) {
-                        val v = floatArrayOf(shown.toFloat())
-                        ImGui.dragFloat("##value", v, 0.1f)
-                        v[0].toString()
-                    } else {
-                        val v = intArrayOf(shown.toInt())
-                        ImGui.dragInt("##value", v, 1f)
-                        v[0].toString()
-                    }
-                    track(held, p.name, raw)
-                }
-                if (released != null) commit(ScriptParameters.withValue(properties, p, released))
-            }
-        }
-        Tooltips.text(strings.getString("lbl.script_params.value.tooltip", p.type.name.lowercase(), p.default))
-        ImGui.popID()
-    }
-
-    if (unused.isNotEmpty()) {
-        MImGui.textDisabled(strings.getString("lbl.script_params.unused"))
-        Tooltips.text(strings.getString("lbl.script_params.unused.tooltip"))
-        unused.forEach { key ->
-            ImGui.pushID("unused:$key")
-            if (strings.tipped(ImGui.smallButton(strings.getString("btn.script_params.remove")), "btn.script_params.remove")) {
-                commit(LinkedHashMap(properties).apply { remove(key) })
-            }
-            ImGui.sameLine()
-            ImGui.pushTextWrapPos(0f)
-            ImGui.textDisabled("$key = ${properties[key]}")
-            ImGui.popTextWrapPos()
-            ImGui.popID()
-        }
-    }
+    parametersImgui(engine, ScriptParameterCache.of(file), properties)
     ImGui.popID()
 }

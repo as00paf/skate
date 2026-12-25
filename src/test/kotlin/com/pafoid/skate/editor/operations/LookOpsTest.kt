@@ -317,7 +317,7 @@ class LookOpsTest {
         val env = scene.getComponent<EnvironmentComponent>() ?: scene.getAllComponents<EnvironmentComponent>().first()
         val name = quote(scene.name)
         val before = WeatherLook.of(env)
-        val start = WeatherLook.activePreset(env)
+        val start = WeatherLook.activePreset(env, null)
         var applied = 0
         EnvironmentPreset.entries.filter { it != start }.forEach { preset ->
             assertTrue(ok(LookOps.applyEnvironmentPreset, """{"scene": $name, "preset": "${preset.name}"}""").changed, "$preset")

@@ -8,7 +8,7 @@ Shortcuts save time, but you never have to use them: every action is also availa
 - **Ctrl+Y** or **Ctrl+Shift+Z**: redo an action you just undid.
 - **Ctrl+X**, **Ctrl+C**, **Ctrl+V**: cut, copy and paste the selection.
 - **Ctrl+N**: create a new scene.
-- **Ctrl+S**: save the current scene.
+- **Ctrl+S**: save the current scene. In the Script Editor, the Animation Editor, the Animator, or while you edit a file such as a material, save that file instead, also during Play. A scene cannot be saved during Play.
 - **Ctrl+Shift+S**: save the current scene under another name.
 - **Ctrl+O**: open a project.
 - **Ctrl+P**: open [Search Everywhere](search.md).

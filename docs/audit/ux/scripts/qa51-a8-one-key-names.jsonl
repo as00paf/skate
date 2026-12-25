@@ -1,0 +1,24 @@
+// A8 check 1 and 5 again: one key in the Project window's name fields (as a person types)
+{"op": "wait", "seconds": 1}
+{"op": "tab", "window": "window.project"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "window": "window.project", "x": 150, "y": 900, "button": "right"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "window.project/context.project.new_file"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "field"}
+{"op": "click", "window": "window.project", "x": 170, "y": 363}
+{"op": "wait", "frames": 5}
+{"op": "type", "text": "M", "enter": false}
+{"op": "wait", "seconds": 2}
+{"op": "shot", "name": "one-key-file"}
+{"op": "click", "path": "window.project/game.settings.json", "button": "right"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "window.project/context.project.rename"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "rename-field"}
+{"op": "click", "window": "window.project", "x": 170, "y": 382}
+{"op": "wait", "frames": 5}
+{"op": "type", "text": "Z", "enter": false}
+{"op": "wait", "seconds": 2}
+{"op": "shot", "name": "one-key-rename"}

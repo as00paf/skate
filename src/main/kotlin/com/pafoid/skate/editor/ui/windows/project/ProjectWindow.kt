@@ -11,7 +11,6 @@ import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.editor.loading.StepExecutor
-import com.pafoid.skate.editor.scripting.ScriptTemplates
 import com.pafoid.skate.editor.scripting.code.CodeFileKind
 import com.pafoid.skate.editor.scripting.code.CodeTemplates
 import com.pafoid.skate.editor.systems.FileSystemScanner
@@ -25,6 +24,7 @@ import com.pafoid.skate.editor.ui.windows.assetBrowser.EmptySpaceItem
 import com.pafoid.skate.editor.ui.windows.assetBrowser.EmptySpaceMenu
 import com.pafoid.skate.engine.assets.project.FileType
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.scripting.host.ScriptLanguage
 import com.pafoid.skate.engine.scripting.modules.CODE_DIR
 import imgui.flag.ImGuiSelectableFlags
 import imgui.flag.ImGuiWindowFlags
@@ -34,15 +34,11 @@ import imgui.internal.ImGui.end
 import imgui.internal.ImGui.endDragDropSource
 import imgui.internal.ImGui.endPopup
 import imgui.internal.ImGui.getIO
-import imgui.internal.ImGui.inputText
 import imgui.internal.ImGui.inputTextWithHint
 import imgui.internal.ImGui.isItemClicked
-import imgui.internal.ImGui.isKeyPressed
 import imgui.internal.ImGui.menuItem
 import imgui.internal.ImGui.popID
-import imgui.internal.ImGui.popItemWidth
 import imgui.internal.ImGui.pushID
-import imgui.internal.ImGui.pushItemWidth
 import imgui.internal.ImGui.sameLine
 import imgui.internal.ImGui.selectable
 import imgui.internal.ImGui.separator
@@ -52,7 +48,6 @@ import imgui.internal.ImGui.textColored
 import imgui.internal.ImGui.treeNodeEx
 import imgui.internal.ImGui.treePop
 import imgui.type.ImString
-import org.lwjgl.glfw.GLFW
 import java.awt.Desktop
 import java.awt.Toolkit
 import java.awt.datatransfer.StringSelection
@@ -97,9 +92,7 @@ class ProjectWindow(
     private var statusTotalSize = 0L
     private var statusTreeVersion = 0
 
-    private var renamingItemPath: String? = null
-    private val renameInput = ImString("", 128)
-    private var renameFinished = false
+    private var nameField: InlineNameField? = null
 
     private val reveal = ProjectReveal()
 
@@ -111,11 +104,6 @@ class ProjectWindow(
     private val expandedPaths = mutableSetOf<String>()
 
     private var contextTargetItem: FileSystemItem? = null
-
-    private var creatingInPath: String? = null
-    private var creatingIsDir = false
-    private var creatingCode: CodeFileKind? = null
-    private val createInput = ImString("", 128)
 
     override val icon: String = Icons.FOLDER
 
@@ -161,7 +149,7 @@ class ProjectWindow(
                     }
                     renderContextMenu()
                     EmptySpaceMenu.render(stringManager, "##project_empty_space", EmptySpaceItem.PROJECT, { newCodeFileMenu(null) }, ::onEmptySpace)
-                    handleInlineInput()
+                    if (nameField?.render() == true) nameField = null
                 }
                 ImGui.endChild()
                 separator()
@@ -310,6 +298,10 @@ class ProjectWindow(
     }
 
     private fun handleDoubleClick(item: FileSystemItem) {
+        if (item.type != FileType.FOLDER && opensInScriptEditor(item.file, projectManager.getProjectDirectory())) {
+            EditorViews.scripts.open(item.file)
+            return
+        }
         when (item.type) {
             FileType.ANIMATION -> {
                 if (opensInAnimationEditor(item.file)) {
@@ -326,19 +318,10 @@ class ProjectWindow(
                 logger.logEditor("Opening prefab: ${item.file.name}")
                 sceneManager.openPrefab(item.file)
             }
-            FileType.SCRIPT_KOTLIN -> {
-                if (item.file.extension.equals(ScriptTemplates.EXTENSION, ignoreCase = true) ||
-                    CodeTemplates.isCodeFile(item.file, projectManager.getProjectDirectory())
-                ) {
-                    EditorViews.scripts.open(item.file)
-                } else {
-                    openInExternalEditor(item.file)
-                }
-            }
             FileType.SHADER -> {
                 EditorViews.scripts.open(item.file)
             }
-            FileType.SCRIPT_JAVA, FileType.JSON,
+            FileType.SCRIPT_KOTLIN, FileType.SCRIPT_JAVA, FileType.JSON,
             FileType.CONFIG, FileType.TEXT, FileType.UNKNOWN -> {
                 openInExternalEditor(item.file)
             }
@@ -460,20 +443,19 @@ class ProjectWindow(
         private const val ITEM_MENU = "##project_item_menu"
 
         fun opensInAnimationEditor(file: File): Boolean = file.extension.equals("skanim", ignoreCase = true)
+
+        fun opensInScriptEditor(file: File, projectDir: File?): Boolean =
+            file.extension.lowercase() in ScriptLanguage.ALL_EXTENSIONS || CodeTemplates.isCodeFile(file, projectDir)
     }
 
     private fun showCreateDialog(isDirectory: Boolean, parent: FileSystemItem? = null) {
         val targetDir = parent?.file ?: projectManager.getProjectDirectory() ?: return
-        creatingInPath = targetDir.absolutePath
-        creatingIsDir = isDirectory
-        creatingCode = null
-        createInput.set(
-            if (isDirectory) {
-                stringManager.getString("context.project.default_new_folder")
-            } else {
-                stringManager.getString("context.project.default_new_file")
-            }
-        )
+        val kind = if (isDirectory) "new_folder" else "new_file"
+        val label = stringManager.getString("lbl.project.inline_$kind")
+        nameField = InlineNameField(label, stringManager.getString("context.project.default_$kind")) { name ->
+            EditorViews.project.createFile(File(targetDir.absolutePath, name).absolutePath, isDirectory)
+            needsRefresh = true
+        }
     }
 
     private fun newCodeFileMenu(folder: FileSystemItem?) {
@@ -481,19 +463,25 @@ class ProjectWindow(
         if (!stringManager.tipped(ImGui.beginMenu("${Icons.FILE_CODE} ${stringManager.getString("context.project.new_code")}###new_code_file"), "context.project.new_code")) return
         CodeFileKind.entries.forEach { kind ->
             if (stringManager.tipped(menuItem(stringManager.getString(kind.labelKey)), kind.labelKey)) {
-                creatingInPath = (folder?.file ?: File(root, CODE_DIR)).absolutePath
-                creatingIsDir = false
-                creatingCode = kind
-                createInput.set(stringManager.getString("${kind.labelKey}.default_name"))
+                val targetDir = (folder?.file ?: File(root, CODE_DIR)).absoluteFile
+                val kindName = stringManager.getString(kind.labelKey)
+                val label = stringManager.getString("lbl.project.inline_new_code", kindName)
+                nameField = InlineNameField(label, stringManager.getString("${kind.labelKey}.default_name")) { name ->
+                    EditorViews.code.newFile(targetDir, kind, name)
+                    needsRefresh = true
+                }
             }
         }
         ImGui.endMenu()
     }
 
     private fun startRename(item: FileSystemItem) {
-        renamingItemPath = item.path
-        renameInput.set(item.name)
-        renameFinished = false
+        nameField = InlineNameField(stringManager.getString("lbl.project.inline_rename"), item.name) { name ->
+            if (name != item.name) {
+                EditorViews.project.renameFile(item.path, name)
+                needsRefresh = true
+            }
+        }
     }
 
     private fun deleteItem(item: FileSystemItem) {
@@ -516,66 +504,6 @@ class ProjectWindow(
         val clipboard = toolkit.systemClipboard
         clipboard.setContents(StringSelection(path), null)
         logger.logEditor("Copied path to clipboard: $path")
-    }
-
-    private fun handleInlineInput() {
-        creatingInPath?.let { path ->
-            val codeLabel = creatingCode?.let { stringManager.getString(it.labelKey) }
-            pushID("inline_create")
-            text(
-                when {
-                    codeLabel != null -> stringManager.getString("lbl.project.inline_new_code", codeLabel)
-                    creatingIsDir -> stringManager.getString("lbl.project.inline_new_folder")
-                    else -> stringManager.getString("lbl.project.inline_new_file")
-                }
-            )
-            sameLine()
-            pushItemWidth(150f)
-            val enterPressed = inputText("##create_input", createInput)
-            if (isKeyPressed(GLFW.GLFW_KEY_ENTER) || enterPressed) {
-                val name = createInput.get().trim()
-                val code = creatingCode
-                if (name.isNotEmpty() && code != null) {
-                    EditorViews.code.newFile(File(path), code, name)
-                    needsRefresh = true
-                } else if (name.isNotEmpty()) {
-                    val newFile = File(path, name)
-                    EditorViews.project.createFile(newFile.absolutePath, creatingIsDir)
-                    needsRefresh = true
-                }
-                creatingInPath = null
-            }
-            if (isKeyPressed(GLFW.GLFW_KEY_ESCAPE)) {
-                creatingInPath = null
-            }
-            popItemWidth()
-            popID()
-        }
-
-        renamingItemPath?.let { path ->
-            if (!renameFinished) {
-                pushID("inline_rename")
-                text(stringManager.getString("lbl.project.inline_rename"))
-                sameLine()
-                pushItemWidth(150f)
-                val enterPressed = inputText("##rename_input", renameInput)
-                if (isKeyPressed(GLFW.GLFW_KEY_ENTER) || enterPressed) {
-                    val newName = renameInput.get().trim()
-                    if (newName.isNotEmpty()) {
-                        EditorViews.project.renameFile(path, newName)
-                        needsRefresh = true
-                    }
-                    renamingItemPath = null
-                    renameFinished = true
-                }
-                if (isKeyPressed(GLFW.GLFW_KEY_ESCAPE)) {
-                    renamingItemPath = null
-                    renameFinished = true
-                }
-                popItemWidth()
-                popID()
-            }
-        }
     }
 
     private fun renderStatusBar() {

@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.commands.project
 
+import com.pafoid.skate.editor.commands.DropsRedo
 import com.pafoid.skate.editor.commands.ExecuteOnlyCommand
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.engine.core.LoggerService
@@ -11,10 +12,10 @@ class DeleteSceneCommand(
     private val projectManager: ProjectManager,
     private val sceneManager: SceneManager,
     private val logger: LoggerService
-) : ExecuteOnlyCommand {
+) : ExecuteOnlyCommand, DropsRedo {
 
     override fun execute() {
-        projectManager.currentProject?.let { project ->
+        projectManager.currentProject?.let {
             if (scene.prefabSource != null) {
                 sceneManager.closeScene(scene)
                 return@let
@@ -22,10 +23,7 @@ class DeleteSceneCommand(
             val file = scene.sourceFile
             sceneManager.flushSaves()
             sceneManager.deleteScene(scene)
-            if (file != null && ProjectSceneList.lists(project, file)) {
-                ProjectSceneList.remove(project, file)
-                projectManager.isProjectDirty = true
-            }
+            if (file != null) projectManager.changeSceneList { ProjectSceneList.remove(it, file) }
         }
 
         logger.logEditor("Deleted scene: ${scene.name}")

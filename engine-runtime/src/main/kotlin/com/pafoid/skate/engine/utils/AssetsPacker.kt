@@ -19,6 +19,7 @@ import com.pafoid.skate.engine.assets.navigation.NavFormat
 import com.pafoid.skate.engine.assets.pack.PackBuilder
 import com.pafoid.skate.engine.assets.pack.PackInput
 import com.pafoid.skate.engine.assets.pack.PackManifest
+import com.pafoid.skate.engine.assets.pack.PackResult
 import com.pafoid.skate.engine.assets.pack.PackedGameModule
 import com.pafoid.skate.engine.assets.pack.PackedGuids
 import com.pafoid.skate.engine.assets.pack.PackedImportSettings
@@ -109,7 +110,7 @@ class AssetsPacker(
     var lastPackedIds: Set<String> = emptySet()
         private set
 
-    /** Everything else is packed only when referenced from scenes, prefabs or the project. */
+    /** Everything else is packed only when referenced from scenes, prefabs, scripts, `Code/` or the project. */
     private val alwaysPacked = setOf(FileType.PROJECT_FILE, FileType.SCENE, FileType.SCRIPT_KOTLIN, FileType.SCRIPT_JAVA, FileType.CONFIG, FileType.SHADER)
     private val packable = alwaysPacked + setOf(
         FileType.TEXTURE, FileType.MODEL_3D, FileType.ANIMATION, FileType.SOUND, FileType.PREFAB, FileType.JSON,
@@ -134,6 +135,7 @@ class AssetsPacker(
         onlyReferenced: Boolean = true,
         outputDir: File = defaultOutputDir(project),
         excludedScenes: Set<String> = emptySet(),
+        onProgress: (Float, String) -> Unit = { _, _ -> },
     ): Selection {
         val projectDir = File(project.projectPath).parentFile
         val excluded = excludedScenes.map { File(it).canonicalFile }.toSet() - File(project.defaultScene).canonicalFile
@@ -150,10 +152,17 @@ class AssetsPacker(
         all.filter { it.extension.equals(SurfaceAsset.EXTENSION, ignoreCase = true) }.forEach { roots += it }
         all.filter { it.extension.equals(AiProfile.EXTENSION, ignoreCase = true) }.forEach { roots += it }
         all.filter { it.extension.lowercase() in LOADED_BY_NAME }.forEach { roots += it }
+        onProgress(FILES_LISTED, "")
         val registry = AssetRegistry(projectDir).also { it.scan() }
+        onProgress(ASSETS_SCANNED, "")
         val resolver = EngineDefaultResolver(engineRoot) { projectDir }
-        val collector = ReferenceCollector(projectDir, registry, ReferenceCollector.SCANNED + LOADED_BY_NAME, resolver)
-        val referenced = collector.collect(roots)
+        val scanned = ReferenceCollector.SCANNED + LOADED_BY_NAME
+        val collector = ReferenceCollector(projectDir, registry, scanned, resolver, CODE)
+        val root = projectDir.canonicalFile
+        val referenced = collector.collect(roots + moduleSources(projectDir)) { done, found, file ->
+            val path = file.relativeToOrSelf(root).invariantSeparatorsPath
+            onProgress(ASSETS_SCANNED + (1f - ASSETS_SCANNED) * done / found, path)
+        }
         val engineRefs = LinkedHashSet(collector.engineReferences)
         engineRefs += artPaths.filter(EngineDefaults::isReference)
         val files = if (onlyReferenced) {
@@ -199,10 +208,16 @@ class AssetsPacker(
     }
 
     /** So the game needs no Assimp, image codec or font rasterizer. A file that fails to cook is logged and skipped. */
-    private fun cookedInputs(inputs: List<PackInput>, cookTextures: Boolean, disk: ImportCache?): List<PackInput> {
+    private fun cookedInputs(
+        inputs: List<PackInput>,
+        cookTextures: Boolean,
+        disk: ImportCache?,
+        onFile: (Float, String) -> Unit,
+    ): List<PackInput> {
         val cookable = inputs.filter { TextureCooker.isCookable(File(it.path).name) }
-        val textures = if (!cookTextures) emptyList() else cookedTextures(cookable, disk)
-        val cooked = inputs.mapNotNull { input ->
+        val onTexture = { f: Float, path: String -> onFile(f * TEXTURES_SHARE, path) }
+        val textures = if (cookTextures) cookedTextures(cookable, disk, onTexture) else emptyList()
+        val cooked = inputs.withIndex().mapNotNull { (index, input) ->
             val file = File(input.path)
             val (path, cook) = when {
                 ModelCooker.canCook(file) -> CookedModelFormat.cookedPath(input.relativePath) to {
@@ -219,6 +234,7 @@ class AssetsPacker(
                 }
                 else -> return@mapNotNull null
             }
+            onFile(TEXTURES_SHARE + (1f - TEXTURES_SHARE) * index / inputs.size, input.relativePath)
             cook(input.relativePath, path, input.path, input.type, cook)
         }
         val defaultFont = cook(DEFAULT_FONT_SOURCE, CookedFontFormat.DEFAULT_PATH, DEFAULT_FONT_SOURCE, FileType.FONT.name) {
@@ -228,15 +244,23 @@ class AssetsPacker(
     }
 
     /** Cooked side by side on a small pool (bounded, since each one holds its decoded mip chain); output keeps input order. */
-    private fun cookedTextures(inputs: List<PackInput>, disk: ImportCache?): List<PackInput> {
+    private fun cookedTextures(
+        inputs: List<PackInput>,
+        disk: ImportCache?,
+        onFile: (Float, String) -> Unit,
+    ): List<PackInput> {
         if (inputs.size <= 1) return inputs.flatMap { cookedTexture(it, disk) }
         val threads = minOf(inputs.size, Runtime.getRuntime().availableProcessors().coerceIn(1, MAX_COOK_THREADS))
         val pool = Executors.newFixedThreadPool(threads) { r -> Thread(r, "texture-cook").apply { isDaemon = true } }
+        val jobs = inputs.map { input -> pool.submit<List<PackInput>> { cookedTexture(input, disk) } }
         try {
-            val jobs = inputs.map { input -> pool.submit<List<PackInput>> { cookedTexture(input, disk) } }
-            return jobs.flatMap { it.get() }
+            return jobs.flatMapIndexed { index, job ->
+                onFile(index.toFloat() / jobs.size, inputs[index].relativePath)
+                job.get()
+            }
         } finally {
-            pool.shutdownNow()
+            jobs.forEach { it.cancel(false) }
+            pool.shutdown()
         }
     }
 
@@ -316,6 +340,9 @@ class AssetsPacker(
         file.extension.equals(MODULE_SOURCE_EXTENSION, ignoreCase = true) &&
             file.canonicalPath.startsWith(File(projectDir, CODE_DIR).canonicalPath + File.separator)
 
+    private fun moduleSources(projectDir: File): List<File> =
+        File(projectDir, CODE_DIR).walkTopDown().filter { it.isFile && isModuleSource(it, projectDir) }.toList()
+
     private fun isScriptSource(file: File): Boolean = file.extension.lowercase() in ScriptLanguage.ALL_EXTENSIONS
 
     private fun isModelCompanion(file: File): Boolean =
@@ -342,23 +369,30 @@ class AssetsPacker(
     ): Boolean {
         atlas = Atlas()
         val projectDir = File(project.projectPath).parentFile.canonicalFile
-        onProgress(ExportStep.COLLECTING, 0f, "")
+        val packing = { from: Float, to: Float ->
+            { f: Float, path: String -> onProgress(ExportStep.PACKING, from + (to - from) * f, path) }
+        }
+        val reading = packing(0f, FILES_READ)
+        onProgress(ExportStep.COMPILING, 0f, "")
         val module = gameModuleInputs(projectDir)
-        val selection = select(project, onlyReferenced, outputDir, excludedScenes)
+        onProgress(ExportStep.COLLECTING, 0f, "")
+        val selection = select(project, onlyReferenced, outputDir, excludedScenes) { f, path ->
+            onProgress(ExportStep.COLLECTING, f, path)
+        }
         val files = selection.files.sortedBy { FileTypes.resolve(it) }
         val art = art(project)
         val projectFile = File(project.projectPath).canonicalFile
         val total = (files.size + selection.engineReferences.size).coerceAtLeast(1)
         val projectInputs = files.mapIndexed { index, file ->
             val relative = file.canonicalFile.relativeTo(projectDir).invariantSeparatorsPath
-            onProgress(ExportStep.PACKING, index.toFloat() / total, relative)
+            reading(index.toFloat() / total, relative)
             val bytes = file.readBytes().let { if (file.canonicalFile == projectFile) packedProject(it, project, art) else it }
             PackInput(file.absolutePath, relative, FileTypes.resolve(file).name, bytes)
         }
         val resolver = EngineDefaultResolver(engineRoot) { projectDir }
         val engineInputs = selection.engineReferences.mapIndexedNotNull { index, reference ->
             val file = resolver.resolve(reference) ?: return@mapIndexedNotNull null
-            onProgress(ExportStep.PACKING, (files.size + index).toFloat() / total, reference)
+            reading((files.size + index).toFloat() / total, reference)
             PackInput(file.absolutePath, reference, FileTypes.resolve(file).name, file.readBytes())
         }
         val guids = files.mapNotNull { file ->
@@ -367,10 +401,19 @@ class AssetsPacker(
         lastPackedIds = guids.keys
         val importSidecars = (projectInputs + engineInputs).mapNotNull { PackedImportSettings.input(File(it.path), it.relativePath) }
         val disk = importCache(projectDir)
-        val cooked = cookedInputs(projectInputs + engineInputs, cookTextures, disk)
+        val cooked = cookedInputs(projectInputs + engineInputs, cookTextures, disk, packing(FILES_READ, FILES_COOKED))
         val inputs = projectInputs + engineInputs + importSidecars + cooked + gameStringInputs(projectDir, projectInputs) + PackedGuids.input(guids) +
-            cookedScripts(projectDir, projectInputs) + module
-        val result = PackBuilder.build(project.name, inputs, compress, project.graphicsBackend)
+            cookedScripts(projectDir, projectInputs) { onProgress(ExportStep.PACKING, FILES_COOKED, it) } + module
+        val compressing = packing(FILES_COOKED, 1f)
+        val result = PackBuilder.build(project.name, inputs, compress, project.graphicsBackend) { index ->
+            compressing(index.toFloat() / inputs.size, inputs[index].relativePath)
+        }
+        writePack(inputs, result, writeDir, writeReport)
+        onProgress(ExportStep.PACKING, 1f, "")
+        return true
+    }
+
+    private fun writePack(inputs: List<PackInput>, result: PackResult, writeDir: File, writeReport: Boolean) {
         inputs.zip(result.manifest.entries).forEach { (input, entry) ->
             val type = FileType.valueOf(input.type)
             val extension = File(input.relativePath).extension
@@ -386,7 +429,6 @@ class AssetsPacker(
         File(writeDir, BIN_FILE).writeBytes(encodedAtlasSize + encodedAtlas + result.data)
         File(writeDir, MANIFEST_FILE).writeText(serializer.json.encodeToString(PackManifest.serializer(), result.manifest))
         lastManifest = result.manifest
-        onProgress(ExportStep.PACKING, 1f, "")
 
         val raw = result.manifest.entries.sumOf { it.rawSize }
         val firstAt = HashMap<Int, String>()
@@ -398,7 +440,6 @@ class AssetsPacker(
         val reportFile = File(writeDir, REPORT_FILE)
         if (writeReport) reportFile.writeText(report) else reportFile.delete() // a release build lists no packed paths
         logger.logEngine(report, LoggerService.LogLevel.INFO)
-        return true
     }
 
     /** Empty without `Code/**/*.kt`; throws [ModuleCompileException] when the module does not compile. */
@@ -415,8 +456,9 @@ class AssetsPacker(
     }
 
     /** So the game needs no Kotlin compiler (Android has none). A script that does not compile is left to the runtime compiler, which reports the same errors. */
-    private fun cookedScripts(projectDir: File, projectInputs: List<PackInput>): List<PackInput> {
-        val result = KotlinScriptCooker(File(projectDir, SCRIPT_CACHE_DIR)).cook(projectInputs.associate { it.relativePath to it.bytes })
+    private fun cookedScripts(projectDir: File, projectInputs: List<PackInput>, onScript: (String) -> Unit): List<PackInput> {
+        val scripts = projectInputs.associate { it.relativePath to it.bytes }
+        val result = KotlinScriptCooker(File(projectDir, SCRIPT_CACHE_DIR)).cook(scripts, onScript)
         result.errors.forEach { e ->
             logger.logEngine("Script ${e.path} not precompiled: ${e.line?.let { "line $it: " }.orEmpty()}${e.message}", LoggerService.LogLevel.WARN)
         }
@@ -446,6 +488,7 @@ class AssetsPacker(
     companion object {
         const val BIN_FILE = "game.bin"
         private const val MODULE_SOURCE_EXTENSION = "kt"
+        private val CODE = ScriptLanguage.ALL_EXTENSIONS + MODULE_SOURCE_EXTENSION
         private val CODE_COMPILER by lazy { ProjectCodeCompiler() }
         const val REPORT_FILE = "atlas_report.txt"
         const val MANIFEST_FILE = "manifest.json"
@@ -453,6 +496,11 @@ class AssetsPacker(
         private val MODEL_COMPANIONS = setOf("mtl", "bin")
         private const val DEFAULT_FONT_SOURCE = "default UI font"
         private const val MAX_COOK_THREADS = 4
+        private const val FILES_LISTED = 0.3f
+        private const val ASSETS_SCANNED = 0.5f
+        private const val FILES_READ = 0.2f
+        private const val FILES_COOKED = 0.7f
+        private const val TEXTURES_SHARE = 0.7f
         private val COOKED_TEXTURES = CookCache<Map<TextureCooker.Format, ByteArray>>(256L shl 20) { m -> m.values.sumOf { it.size.toLong() } }
         private val DEFAULT_FONT = CookCache<ByteArray>(Long.MAX_VALUE) { it.size.toLong() }
         private val LOADED_BY_NAME = setOf(

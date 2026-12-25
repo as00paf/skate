@@ -22,9 +22,11 @@ class CharacterSync(private val world: () -> IPhysics3D) {
         val prevRot = Quaternionf()
         val currRot = Quaternionf()
         val synced = WorldPose()
+        val watch = TransformWatch(go)
         private var initialized = false
 
         fun restart() {
+            watch.record()
             initialized = false
             push()
         }
@@ -81,6 +83,11 @@ class CharacterSync(private val world: () -> IPhysics3D) {
         val state = states[go] ?: return
         if (state.handle == null) build(state) else moveToTransform(state)
     }
+
+    fun recordTransforms() = states.values.forEach { it.watch.record() }
+
+    /** The characters whose Transform was written since [recordTransforms]. */
+    fun edited(): List<GameObject> = states.values.filter { it.watch.isEdited() }.map { it.go }
 
     /** Before a step: rebuilds characters whose settings changed in play, applies crouch requests and forces. */
     fun beforeStep(fixedDt: Float) {
@@ -143,6 +150,11 @@ class CharacterSync(private val world: () -> IPhysics3D) {
             release(it)
             states.remove(it.go)
         }
+    }
+
+    /** Moves the characters switched off and on again since [since] to their Transform. */
+    fun restartSwitched(since: Long) {
+        states.keys.filter { it.switchedOffInHierarchyAt() > since }.forEach(::teleport)
     }
 
     /** Forgets every character without touching the world (it is being destroyed and replaced). */

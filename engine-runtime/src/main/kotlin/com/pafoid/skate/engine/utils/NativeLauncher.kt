@@ -11,7 +11,8 @@ import java.util.concurrent.TimeUnit
 
 /**
  * With [embeddedPack] the exe points the game at its own folder for settings instead of a loose `game.bin`.
- * [outputDir] holds no earlier launcher; the caller deletes [workDir].
+ * [outputDir] holds no earlier launcher; the caller deletes [workDir]. [onWait] gets a file another program holds,
+ * before each pause.
  */
 data class LauncherRequest(
     val name: String,
@@ -22,6 +23,8 @@ data class LauncherRequest(
     val outputDir: File,
     val workDir: File,
     val embeddedPack: Boolean = false,
+    val cancellation: ExportCancellation = ExportCancellation(),
+    val onWait: (File) -> Unit = {},
 )
 
 sealed interface LauncherResult {
@@ -44,23 +47,30 @@ data class CommandResult(val exitCode: Int, val log: List<String>) {
 
 /** Behind an interface so tests never start a process (the engine cannot use the editor's runner). */
 fun interface CommandRunner {
-    fun run(command: List<String>, workingDir: File, timeout: Duration): CommandResult
+    fun run(command: List<String>, workingDir: File, timeout: Duration, cancellation: ExportCancellation): CommandResult
 
     companion object {
-        /** On timeout the process tree is killed. */
-        val SYSTEM = CommandRunner { command, workingDir, timeout ->
+        /** On timeout or cancel the process tree is killed. */
+        val SYSTEM = CommandRunner { command, workingDir, timeout, cancellation ->
             val process = ProcessBuilder(command).directory(workingDir).redirectErrorStream(true).start()
             process.outputStream.close()
             val log = Collections.synchronizedList(mutableListOf<String>())
             val reader = Thread({ process.inputStream.bufferedReader().useLines { lines -> lines.forEach { log += it } } }, "jpackage-output")
                 .apply { isDaemon = true; start() }
-            val finished = process.waitFor(timeout.toMillis(), TimeUnit.MILLISECONDS)
+            val finished = cancellation.stopping({ killTree(process) }) {
+                process.waitFor(timeout.toMillis(), TimeUnit.MILLISECONDS)
+            }
             if (!finished) {
-                process.descendants().forEach { it.destroyForcibly() }
-                process.destroyForcibly().waitFor(5, TimeUnit.SECONDS)
+                killTree(process)
+                process.waitFor(5, TimeUnit.SECONDS)
             }
             reader.join(2_000)
             CommandResult(if (finished) process.exitValue() else -1, synchronized(log) { log.toList() })
+        }
+
+        private fun killTree(process: Process) {
+            process.descendants().forEach { it.destroyForcibly() }
+            process.destroyForcibly()
         }
     }
 }
@@ -114,7 +124,10 @@ class JPackageLauncher(
         val name = exeName(request.name)
         val dest = File(work, "out")
         onProgress(0.1f)
-        val result = runner.run(command(tools.jpackage, name, version(request.version), input, dest, ico, request.mode, request.embeddedPack), work, TIMEOUT)
+        val appVersion = version(request.version)
+        val jpackage = command(tools.jpackage, name, appVersion, input, dest, ico, request.mode, request.embeddedPack)
+        val result = runner.run(jpackage, work, TIMEOUT, request.cancellation)
+        request.cancellation.check()
         if (!result.isSuccess) {
             val log = result.log.takeLast(LOG_LINES).joinToString("\n").ifBlank { "jpackage exit code ${result.exitCode}" }
             logger.logEngine("Export: jpackage failed (${result.exitCode}):\n$log", LogLevel.ERROR)
@@ -122,9 +135,13 @@ class JPackageLauncher(
         }
         onProgress(0.8f)
         val image = File(dest, name)
-        installSignedNatives(File(image, RUNTIME_DIR), tools.home, retry)
+        installSignedNatives(File(image, RUNTIME_DIR), tools.home, retry, request.onWait)
         image.listFiles().orEmpty().forEach { file ->
-            holding(file) { retry.run { Files.move(file.toPath(), File(request.outputDir, file.name).toPath()) } }
+            holding(file) {
+                retry.run({ request.onWait(file) }) {
+                    Files.move(file.toPath(), File(request.outputDir, file.name).toPath())
+                }
+            }
         }
         onProgress(1f)
         return LauncherResult.Built(File(request.outputDir, "$name.exe"), iconApplied = ico != null)
@@ -180,13 +197,13 @@ class JPackageLauncher(
             }
         }
 
-        private fun installSignedNatives(runtime: File, jdkHome: File, retry: FileRetry) {
+        private fun installSignedNatives(runtime: File, jdkHome: File, retry: FileRetry, onWait: (File) -> Unit) {
             val bin = File(runtime, "bin")
             val jdkBin = File(jdkHome, "bin")
             for (file in bin.walkTopDown().filter { it.isFile }) {
                 val signed = File(jdkBin, file.relativeTo(bin).path)
                 if (signed.isFile && signed.canonicalFile != file.canonicalFile) {
-                    holding(file) { retry.run { signed.copyTo(file, overwrite = true) } }
+                    holding(file) { retry.run({ onWait(file) }) { signed.copyTo(file, overwrite = true) } }
                 }
             }
         }

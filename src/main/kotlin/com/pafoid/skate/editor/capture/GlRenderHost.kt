@@ -14,6 +14,7 @@ import com.pafoid.skate.editor.operations.ScenePlayer
 import com.pafoid.skate.editor.operations.loadGameStrings
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.LoggerService.LogEntry
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.core.Window
@@ -61,7 +62,7 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
         onRenderThread {
             val host = open(request.projectFile)
             val engine = host.engine
-            val log = RunLog(host)
+            val log = RunLog(host, request.logTo)
             var done = false
             try {
                 request.language?.let(engine.gameLocale.strings::setLocale)
@@ -141,7 +142,7 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
 
     private fun capture(host: Gl, request: CaptureRequest): CaptureOutcome {
         val engine = host.engine
-        val log = RunLog(host)
+        val log = RunLog(host, request.logTo)
         try {
             request.language?.let(engine.gameLocale.strings::setLocale)
             RunSaves.startEmpty(engine)
@@ -189,13 +190,15 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
         }
     }
 
-    private class RunLog(private val host: Gl) : AutoCloseable {
+    private class RunLog(private val host: Gl, private val logTo: LoggerService?) : AutoCloseable {
         private val logs = host.engine.logger.logs
         private val before = logs.lastOrNull()
         private val scriptErrors = ArrayList<String>().also { host.scriptErrors = it }
 
+        private fun entries() = since(logs.toList(), before)
+
         private fun messages(level: LogLevel) =
-            since(logs.toList(), before).filter { it.level == level }.map { it.message }
+            entries().filter { it.level == level }.map { it.message }
 
         fun errors(timeout: String?): List<String> =
             (scriptErrors + listOfNotNull(timeout) + messages(LogLevel.ERROR)).distinct()
@@ -204,6 +207,7 @@ class GlRenderHost(private val console: ((String, LogLevel) -> Unit)? = null) : 
 
         override fun close() {
             host.scriptErrors = null
+            logTo?.logs?.addAll(entries())
         }
     }
 

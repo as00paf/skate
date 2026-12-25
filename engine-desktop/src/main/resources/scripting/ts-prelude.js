@@ -113,6 +113,20 @@ globalThis.__skateHandler = function (name) {
         };
     }
 
+    function uiSlider(s) {
+        return {
+            get value() { return s.getValue(); },
+            set value(v) { s.setValue(v); },
+            get min() { return s.getMin(); },
+            get max() { return s.getMax(); },
+            get step() { return s.getStep(); },
+            set step(v) { s.setStep(v); },
+            get enabled() { return s.getEnabled(); },
+            set enabled(v) { s.setEnabled(Boolean(v)); },
+            setRange: (min, max) => s.setRange(min, max),
+        };
+    }
+
     // UI button label (SCR-53): labelKey and labelArgs (strings; an '@some.key' arg is that key's localized text).
     function uiButton(b) {
         return {
@@ -174,6 +188,16 @@ globalThis.__skateHandler = function (name) {
             set args(v) { u.setArgs(Array.from(v, String)); },
             get color() { return storedColor(u.getColor(), (v) => u.setColor(v)); },
             set color(v) { u.setColor(toColor(v)); },
+            get outlineColor() { return storedColor(u.getOutlineColor(), (v) => u.setOutlineColor(v)); },
+            set outlineColor(v) { u.setOutlineColor(toColor(v)); },
+            get outlineWidth() { return u.getOutlineWidth(); },
+            set outlineWidth(v) { u.setOutlineWidth(Number(v)); },
+            get shadowColor() { return storedColor(u.getShadowColor(), (v) => u.setShadowColor(v)); },
+            set shadowColor(v) { u.setShadowColor(toColor(v)); },
+            get shadowX() { return u.getShadowX(); },
+            set shadowX(v) { u.setShadowX(Number(v)); },
+            get shadowY() { return u.getShadowY(); },
+            set shadowY(v) { u.setShadowY(Number(v)); },
             get visible() { return u.getVisible(); },
             set visible(v) { u.setVisible(!!v); },
         };
@@ -219,7 +243,7 @@ globalThis.__skateHandler = function (name) {
         };
     }
 
-    // Follow camera: target (an entity or null), distance, fov, yawOffset, the speed and corner view, trauma; shake(amount 0..1).
+    // Follow camera: target (an entity or null), distance, fov, currentFov (read-only), yawOffset, the speed and corner view, trauma; shake(amount 0..1).
     function followCamera(c) {
         return {
             get target() { const t = c.getTarget(); return t ? entity(t) : null; },
@@ -228,6 +252,7 @@ globalThis.__skateHandler = function (name) {
             set distance(v) { c.setDistance(Number(v)); },
             get fov() { return c.getFov(); },
             set fov(v) { c.setFov(Number(v)); },
+            get currentFov() { return c.getCurrentFov(); },
             get yawOffset() { return c.getYawOffset(); },
             set yawOffset(v) { c.setYawOffset(Number(v)); },
             get speedFov() { return c.getSpeedFov(); },
@@ -313,7 +338,10 @@ globalThis.__skateHandler = function (name) {
                 return has('getEntity') ? { entity: entity(p.getEntity()) } : p;
             case 'ui.text_submitted':
                 return has('getEntity', 'getText') ? { entity: entity(p.getEntity()), text: p.getText() } : p;
+            case 'ui.value_changed':
+                return has('getEntity', 'getValue') ? { entity: entity(p.getEntity()), value: p.getValue() } : p;
             case 'ui.focus_changed':
+            case 'ui.hover_changed':
                 return has('getFrom', 'getTo') ? { from: optional(p.getFrom()), to: optional(p.getTo()) } : p;
             case 'physics.collision':
                 return has('getSelf', 'getOther', 'getPoint', 'getNormal', 'getImpulse') ? collision(p) : p;
@@ -383,6 +411,7 @@ globalThis.__skateHandler = function (name) {
                     case 'UiElement': return uiElement(comp);
                     case 'UiTextInput': return uiTextInput(comp);
                     case 'UiButton': return uiButton(comp);
+                    case 'UiSlider': return uiSlider(comp);
                     case 'Ragdoll': return ragdoll(comp);
                     case 'ParticleEmitter': return particleEmitter(comp);
                     case 'FollowCamera': return followCamera(comp);
@@ -405,8 +434,21 @@ globalThis.__skateHandler = function (name) {
         };
     }
 
+    function cloudsOf(c) {
+        return {
+            get coverage() { return c.getCoverage(); },
+            get density() { return c.getDensity(); },
+            get transitioning() { return c.getTransitioning(); },
+            applyPreset: (preset) => c.applyPreset(String(preset)),
+            // transitionTo(preset, seconds) or transitionTo(coverage, density, seconds)
+            transitionTo: (...args) => c.transitionTo(...args),
+        };
+    }
     function sceneOf(scene) {
         return {
+            get name() { return scene.getName(); },
+            load: (name) => scene.load(String(name)),
+            get clouds() { const c = scene.getClouds(); return c ? cloudsOf(c) : null; },
             find(name) { const e = scene.find(name); return e ? entity(e) : null; },
             findAll(name) { return Array.from(scene.findAll(name)).map(entity); },
             destroy(target) { return target && target[host] ? scene.destroy(target[host]) : false; },
@@ -551,7 +593,8 @@ globalThis.__skateHandler = function (name) {
         };
     };
 
-    // ctx.controls: listen([device], [timeout], onDone), rebind(action, binding, onConflict = 'reject', slot = -1).
+    // ctx.controls: listen([device], [timeout], onDone), rebind(action, binding, onConflict = 'reject', slot = -1),
+    // add(action, binding, onConflict = 'reject', scale = 1), remove(action, slot).
     function controlsOf(controls) {
         const binding = (b) => (b === null || b === undefined ? null
             : { code: b.getCode(), device: b.getDevice(), name: b.getName(), scale: b.getScale() });
@@ -571,6 +614,9 @@ globalThis.__skateHandler = function (name) {
             conflicts: (action, code) => Array.from(controls.conflicts(String(action), String(code))),
             rebind: (action, code, onConflict, slot) =>
                 controls.rebind(String(action), String(code), String(onConflict ?? 'reject'), slot ?? -1),
+            add: (action, code, onConflict, scale) =>
+                controls.add(String(action), String(code), String(onConflict ?? 'reject'), Number(scale ?? 1)),
+            remove: (action, slot) => controls.remove(String(action), slot),
             reset: (action) => controls.reset(String(action)),
             resetAll: () => { controls.resetAll(); },
         };

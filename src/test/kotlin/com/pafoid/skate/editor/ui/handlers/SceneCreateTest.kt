@@ -6,7 +6,6 @@ import com.pafoid.skate.engine.ecs.Scene
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -22,7 +21,6 @@ class SceneCreateTest {
     private val rig = EditorSceneRig()
     private val events = rig.events
     private val sceneManager = rig.sceneManager
-    private val undo = rig.undo
     private val main = Scene("Main")
 
     private fun setUp(pick: (Scene) -> String? = { null }) {
@@ -55,30 +53,6 @@ class SceneCreateTest {
 
         assertEquals(listOf("Main", "NewScene_1", "NewScene_2"), sceneManager.openScenes.map { it.name })
         assertEquals(listOf("NewScene_1.scene", "NewScene_2.scene"), entries())
-    }
-
-    @Test
-    fun SceneCreate_Undo_ClosesSceneDeletesFileAndReturnsToPrevious() {
-        setUp()
-        EditorViews.scenes.create()
-
-        undo.undo()
-
-        assertEquals(listOf("Main"), sceneManager.openScenes.map { it.name })
-        assertSame(main, sceneManager.currentScene)
-        assertEquals(emptyList<String>(), entries())
-    }
-
-    @Test
-    fun SceneCreate_Redo_CreatesItAgainOnce() {
-        setUp()
-        EditorViews.scenes.create()
-        undo.undo()
-
-        undo.redo()
-
-        assertEquals(listOf("Main", "NewScene_1"), sceneManager.openScenes.map { it.name })
-        assertEquals(listOf("NewScene_1.scene"), entries())
     }
 
     @Test

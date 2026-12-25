@@ -104,7 +104,8 @@ object CliArguments {
                                                     Play a copy of a scene headless as the game does (physics,
                                                     systems, scripts) and print engine stats (scene.run); fails when
                                                     the game's Code/ or a script does not compile or throws;
-                                                    --input presses project input actions by frame; --track
+                                                    --input presses project input actions, or raw keys and
+                                                    buttons, by frame (docs/scenarios.md); --track
                                                     prints entities' end positions; --clients runs a host and n
                                                     clients over an in-process network and prints PASS/FAIL lines
           test <project> [<scenario>...] [--windowed] [--update-baselines]

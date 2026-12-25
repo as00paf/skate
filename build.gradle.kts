@@ -29,7 +29,6 @@ application {
     applicationName = "skate-editor"
 }
 distributions.named("main") { distributionBaseName.set("skate") }
-// Not build/scripts: old worktrees keep a stale editor bin/skate there, which would ship instead of the CLI's
 tasks.named<CreateStartScripts>("startScripts") {
     outputDir = layout.buildDirectory.dir("launchers/skate-editor").get().asFile
 }
@@ -177,7 +176,6 @@ configure(testModules) {
     pluginManager.withPlugin("java") {
         tasks.withType<Test>().configureEach {
             maxHeapSize = "2G"
-            // Set inside withPlugin: the java plugin's own default would win otherwise
             workingDir = rootDir
             val ktsCache = rootProject.layout.buildDirectory.dir("kts-cache").map { it.asFile.absolutePath }
             jvmArgumentProviders += CommandLineArgumentProvider { listOf("-Dskate.scripts.compileCache=${ktsCache.get()}") }
@@ -218,7 +216,6 @@ configure(testModules) {
         tasks.named("check") { dependsOn(gpuTests) }
     }
 }
-val testGpu = tasks.named<Test>("testGpu")
 
 jacoco {
     toolVersion = jacocoVersion
@@ -241,7 +238,7 @@ tasks.jacocoTestReport {
     executionData.setFrom(coverageModules.map { module ->
         module.layout.buildDirectory.dir("jacoco").map { it.asFileTree.matching { include("*.exec") } }
     })
-    mustRunAfter(tasks.test, testGpu)
+    mustRunAfter(tasks.withType<Test>())
     reports {
         xml.required.set(true)
         html.required.set(true)
@@ -283,9 +280,7 @@ allprojects {
 
 project(":tools").subprojects {
     tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
-        // Incremental state once lost references to the scripting classes, and the build cache served that stale output
         inputs.property("skate.kotlinIncremental", false)
-        // The Kotlin plugin sets `incremental` after this block, so only the task's start can turn it off
         doFirst("Compile without incremental state") {
             (this as org.jetbrains.kotlin.gradle.tasks.KotlinCompile).incremental = false
         }

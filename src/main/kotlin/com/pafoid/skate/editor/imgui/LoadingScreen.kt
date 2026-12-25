@@ -31,17 +31,14 @@ class LoadingScreen(
 
     override val wantsOpen: Boolean get() = state.isVisible(clock())
 
-    fun draw() {
-        val visible = wantsOpen
-        if (visible) ModalPriority.holder = this else if (ModalPriority.holder === this) ModalPriority.holder = null
-        render()
-    }
+    override val priority = ModalPriority.LOADING
 
     override fun content() {
         if (!state.isActive) {
             ImGui.closeCurrentPopup()
             return
         }
+        ImGui.pushTextWrapPos(minOf(ImGui.getFontSize() * WRAP_EMS, MAX_WRAP))
         if (state.detail.isNotBlank()) ImGui.text(state.detail)
         ImGui.spacing()
         ImGui.progressBar(state.fraction, -1f, 0f, "${(state.fraction * 100).toInt()}%")
@@ -50,11 +47,15 @@ class LoadingScreen(
             ImGui.textDisabled(if (state.stepDetail.isBlank()) step else "$step: ${state.stepDetail}")
         }
         ImGui.textDisabled(strings.getString("loading.elapsed", "%.1f".format(state.elapsedSeconds(clock()))))
+        ImGui.popTextWrapPos()
     }
 
-    override fun buttons(): List<FooterButton> = emptyList()
+    override fun buttons(): List<FooterButton> =
+        listOfNotNull(state.cancel?.let { FooterButton("btn.cancel", FooterButton.Role.CANCEL, onClick = it) })
 
     private companion object {
         const val FALLBACK_TITLE = "loading.title"
+        const val WRAP_EMS = 40f
+        const val MAX_WRAP = 680f
     }
 }

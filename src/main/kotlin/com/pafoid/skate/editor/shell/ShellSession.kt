@@ -1,6 +1,8 @@
 package com.pafoid.skate.editor.shell
 
 import java.io.File
+import java.nio.ByteBuffer
+import java.nio.charset.CharacterCodingException
 import java.nio.charset.Charset
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.TimeUnit
@@ -19,7 +21,8 @@ data class ShellLine(val text: String, val kind: Kind = Kind.OUTPUT, val key: St
 }
 
 class ShellSession(
-    private val shellPrefix: List<String> = defaultShell(),
+    private val shell: (String) -> List<String> = { shellCommand(it) },
+    private val searchFirst: File? = null,
     private val charset: Charset = nativeCharset(),
     private val clock: () -> Long = System::currentTimeMillis,
     private val maxPending: Int = MAX_PENDING,
@@ -27,12 +30,22 @@ class ShellSession(
     companion object {
         private val ANSI = Regex("\u001B\\[[0-9;?]*[ -/]*[@-~]")
 
+        private const val LINE_VARIABLE = "SKATE_SHELL_LINE"
+        private val UTF8_CMD =
+            listOf("cmd.exe", "/v:on", "/s", "/c", "\"chcp 65001>nul&cmd.exe /v:off /s /c \"!$LINE_VARIABLE!\"\"")
+
         const val MAX_PENDING = 5000
 
         fun isWindows(os: String = System.getProperty("os.name")) = os.lowercase().contains("win")
 
-        fun defaultShell(os: String = System.getProperty("os.name")): List<String> =
-            if (isWindows(os)) listOf("cmd.exe", "/c") else listOf("sh", "-c")
+        fun shellCommand(line: String, os: String = System.getProperty("os.name")): List<String> =
+            if (isWindows(os)) UTF8_CMD else listOf("sh", "-c", line)
+
+        fun decode(bytes: ByteArray, fallback: Charset): String = try {
+            Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString()
+        } catch (_: CharacterCodingException) {
+            String(bytes, fallback)
+        }
 
         fun nativeCharset(): Charset =
             System.getProperty("native.encoding")?.let { runCatching { Charset.forName(it) }.getOrNull() } ?: Charset.defaultCharset()
@@ -71,11 +84,16 @@ class ShellSession(
 
     private fun execute(line: String, workingDir: File, started: Long) {
         try {
-            val p = ProcessBuilder(shellPrefix + line).directory(workingDir).redirectErrorStream(true).start()
+            val builder = ProcessBuilder(shell(line)).directory(workingDir).redirectErrorStream(true)
+            builder.environment()[LINE_VARIABLE] = line
+            searchFirst?.let { putFirstOnPath(builder.environment(), it) }
+            val p = builder.start()
             p.outputStream.close()
             process = p
             if (cancelRequested) killTree(p)
-            p.inputStream.bufferedReader(charset).useLines { lines -> lines.forEach { enqueue(ShellLine(clean(it))) } }
+            p.inputStream.bufferedReader(Charsets.ISO_8859_1).useLines { lines ->
+                lines.forEach { enqueue(ShellLine(clean(decode(it.toByteArray(Charsets.ISO_8859_1), charset)))) }
+            }
             val code = p.waitFor()
             val duration = clock() - started
             status = if (cancelRequested) {
@@ -93,6 +111,11 @@ class ShellSession(
         } finally {
             process = null
         }
+    }
+
+    private fun putFirstOnPath(environment: MutableMap<String, String>, folder: File) {
+        val name = environment.keys.firstOrNull { it.equals("PATH", ignoreCase = true) } ?: "PATH"
+        environment[name] = listOfNotNull(folder.path, environment[name]).joinToString(File.pathSeparator)
     }
 
     fun cancel() {

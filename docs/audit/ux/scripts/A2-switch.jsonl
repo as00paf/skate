@@ -1,0 +1,27 @@
+// QA-51 A2: check 5: a script loads another scene in Play, then Stop. --project build/qa/a2/P2 --scene Switcher --seconds 90
+{"op": "wait", "path": "window.hierarchy/Changer", "timeout": 2400}
+{"op": "wait", "seconds": 2}
+{"op": "shot", "name": "before"}
+{"op": "click", "path": "window.game_viewport/toolbar.play_pause"}
+{"op": "wait", "path": "window.hierarchy/SecondPillar", "timeout": 3000}
+{"op": "wait", "seconds": 2}
+{"op": "shot", "name": "switched"}
+{"op": "click", "path": "window.hierarchy/SecondPillar"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "window.hierarchy/SecondPillar", "button": "right"}
+{"op": "click", "path": "window.hierarchy/SecondPillar/context.hierarchy.delete"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "dialog.delete_objects.title_one/dialog.delete_objects.delete"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "deleted"}
+{"op": "click", "path": "window.game_viewport/toolbar.stop"}
+{"op": "wait", "seconds": 2}
+{"op": "shot", "name": "stopped"}
+{"op": "wait", "path": "window.hierarchy/Changer", "timeout": 300}
+{"op": "click", "path": "window.game_viewport/toolbar.play_pause"}
+{"op": "wait", "path": "window.hierarchy/SecondPillar", "timeout": 3000}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "again"}
+{"op": "click", "path": "window.game_viewport/toolbar.stop"}
+{"op": "wait", "seconds": 2}
+{"op": "shot", "name": "stopped2"}

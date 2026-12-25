@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptAnimationEvent
 import com.pafoid.skate.engine.scripting.api.ScriptAnimator
 import com.pafoid.skate.engine.scripting.api.ScriptAudioSource
 import com.pafoid.skate.engine.scripting.api.ScriptBinding
+import com.pafoid.skate.engine.scripting.api.ScriptClouds
 import com.pafoid.skate.engine.scripting.api.ScriptCollision
 import com.pafoid.skate.engine.scripting.api.ScriptContact
 import com.pafoid.skate.engine.scripting.api.ScriptContext
@@ -62,6 +63,8 @@ import com.pafoid.skate.engine.scripting.api.ScriptUiButton
 import com.pafoid.skate.engine.scripting.api.ScriptUiClick
 import com.pafoid.skate.engine.scripting.api.ScriptUiElement
 import com.pafoid.skate.engine.scripting.api.ScriptUiFocusChange
+import com.pafoid.skate.engine.scripting.api.ScriptUiSlider
+import com.pafoid.skate.engine.scripting.api.ScriptUiSliderChange
 import com.pafoid.skate.engine.scripting.api.ScriptUiText
 import com.pafoid.skate.engine.scripting.api.ScriptUiTextInput
 import com.pafoid.skate.engine.scripting.api.ScriptUiTextSubmit
@@ -276,6 +279,7 @@ private fun buildHostAccess(): HostAccess {
         ScriptNavigation::class, ScriptNavPath::class, ScriptNavAgent::class, ScriptAi::class, ScriptAiStateChange::class,
         ScriptAiTargetSpotted::class, ScriptHealth::class, ScriptAnimator::class, ScriptAnimationEvent::class, ScriptUiClick::class,
         ScriptUiFocusChange::class, ScriptUiText::class, ScriptUiElement::class, ScriptUiButton::class,
+        ScriptUiSlider::class, ScriptUiSliderChange::class,
         ScriptUiTextInput::class, ScriptUiTextSubmit::class, Vector4f::class, ScriptHooks::class,
         ScriptSystemContext::class, ScriptAction::class,
         ScriptCollision::class, ScriptContact::class, ScriptRagdoll::class, ScriptParticleEmitter::class,
@@ -284,7 +288,7 @@ private fun buildHostAccess(): HostAccess {
         ScriptNetGame::class, ScriptAchievements::class, ScriptQuests::class, ScriptCurrency::class,
         ScriptShop::class, ScriptStats::class, ScriptStatModifier::class, ScriptStatChange::class,
         ScriptWeapons::class, ScriptWeaponAmmo::class, ScriptAudioSource::class, ScriptMaterial::class,
-        ScriptWorldText::class, ScriptSkills::class,
+        ScriptWorldText::class, ScriptSkills::class, ScriptClouds::class,
         ScriptControls::class, ScriptControl::class, ScriptBinding::class,
         ScriptReplay::class, ScriptReplayVideo::class,
     ).forEach { type ->

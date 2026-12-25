@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.ecs.systems.InputSystem
 import com.pafoid.skate.engine.ecs.systems.System
 import com.pafoid.skate.engine.ecs.systems.TerrainStreamingSystem
 import com.pafoid.skate.engine.input.InputScheme
+import com.pafoid.skate.engine.input.ProviderRawInput
 import com.pafoid.skate.engine.render.cloth.ClothSheetSystem
 import com.pafoid.skate.engine.render.terrain.TerrainStatsOverlaySystem
 import com.pafoid.skate.engine.render.text.WorldTextSystem
@@ -26,13 +27,14 @@ import java.io.File
  */
 internal fun uiInputSource(inputSystem: InputSystem): ReaderUiInputSource {
     val provider = inputSystem.inputProvider
+    val devices = ProviderRawInput(provider)
     val typingElsewhere = { provider.keyListener.captureKeyboard() || inputSystem.bindingListener.isBlocking }
     return ReaderUiInputSource(
         inputSystem.reader,
         typed = { provider.consumeTypedText().takeUnless { typingElsewhere() }.orEmpty() },
         erase = {
             !typingElsewhere() &&
-                (provider.keyBeginPress(UI_KEY_BACKSPACE) || provider.isKeyRepeated(UI_KEY_BACKSPACE))
+                (devices.wasKeyPressed(UI_KEY_BACKSPACE) || provider.isKeyRepeated(UI_KEY_BACKSPACE))
         },
         gamepad = { inputSystem.schemes.active == InputScheme.GAMEPAD },
     )

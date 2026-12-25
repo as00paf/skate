@@ -308,6 +308,16 @@ object EngineDefaults {
         /** The cloud layer composited over the sky. */
         const val CLOUDS = "engine:Shaders/clouds.glsl"
 
+        /** The volumetric clouds: the march, its resolve over time, its composite and the include they share. */
+        const val CLOUD_MARCH = "engine:Shaders/cloud_march.glsl"
+        const val CLOUD_RESOLVE = "engine:Shaders/cloud_resolve.glsl"
+        const val CLOUD_COMPOSITE = "engine:Shaders/cloud_composite.glsl"
+        const val CLOUD_COMMON = "engine:Shaders/cloud_common.glsl"
+
+        /** Where the clouds are, included by the shaders that draw them and by the shadow they cast on the scene. */
+        const val CLOUD_DENSITY = "engine:Shaders/cloud_density.glsl"
+        const val CLOUD_SHADOW = "engine:Shaders/cloud_shadow.glsl"
+
         /** Text placed in the scene, from a font's distance atlas. */
         const val WORLD_TEXT = "engine:Shaders/world_text.glsl"
 
@@ -317,6 +327,9 @@ object EngineDefaults {
         /** Bullet holes on the scene's surfaces. */
         const val SURFACE_HOLES = "engine:Shaders/surface_holes.glsl"
 
+        /** A frame as the bytes video encoders take. */
+        const val VIDEO_NV12 = "engine:Shaders/video_nv12.glsl"
+
         val BASIC = listOf(
             DEFAULT_3D, TEXTURE_3D, BATCH_2D, SHADOW, SKY_DOME, PARTICLES, FOG, LIGHTING, TONE, SRGB, WIND, WATER_WAVES, WATER, TERRAIN,
             POST_BLOOM, POST_TONEMAP, POST_GAMMA, POST_FXAA, POST_SSAO,
@@ -324,8 +337,9 @@ object EngineDefaults {
 
         val INTERNAL = listOf(
             EDITOR_GRID, PICKING, PICKING_3D, PICKING_ID, DEBUG_LINES_2D, SPLASH, IBL_CAPTURE, TEXTURE_COMPOSITE,
-            SELECTION_MASK, SELECTION_OUTLINE, IMPOSTOR_BAKE, CLOUDS, WORLD_TEXT, SURFACE_MARKS,
-            SURFACE_HOLES,
+            SELECTION_MASK, SELECTION_OUTLINE, IMPOSTOR_BAKE, CLOUDS, CLOUD_MARCH, CLOUD_RESOLVE,
+            CLOUD_COMPOSITE, CLOUD_COMMON, CLOUD_DENSITY, CLOUD_SHADOW, WORLD_TEXT, SURFACE_MARKS, SURFACE_HOLES,
+            VIDEO_NV12,
         )
     }
 

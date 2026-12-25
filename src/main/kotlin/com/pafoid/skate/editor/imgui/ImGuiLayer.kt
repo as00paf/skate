@@ -11,10 +11,12 @@ import com.pafoid.skate.editor.imgui.theme.ThemeLibrary
 import com.pafoid.skate.editor.systems.CloseTarget
 import com.pafoid.skate.editor.systems.EditorPaths
 import com.pafoid.skate.editor.systems.EditorResources
+import com.pafoid.skate.editor.systems.PlayMode
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.ui.actions.AppWindowControls
 import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.actions.WindowControls
+import com.pafoid.skate.editor.ui.windows.scripting.ScriptConflictModal
 import com.pafoid.skate.editor.ui.windows.viewport.ViewportImageLayout
 import com.pafoid.skate.editor.ui.windows.viewport.ViewportRenderer
 import com.pafoid.skate.engine.assets.Assets
@@ -71,7 +73,8 @@ class ImGuiLayer(
     private val settingsManager = editor.settingsManager
     private val closeGuard = editor.closeGuard
 
-    private val unsavedAssetsModal = UnsavedAssetsModal(engine.stringManager, closeGuard)
+    private val unsavedAssetsModal = UnsavedAssetsModal(engine.stringManager, closeGuard, editor.sceneTabs.closeGuard)
+    private val scriptConflictModal = ScriptConflictModal(engine.stringManager, editor.scriptConflicts)
     private val logger = engine.logger
     private val eventSystem = engine.eventSystem
     private val renderer = engine.renderer
@@ -85,7 +88,7 @@ class ImGuiLayer(
 
     private val tempVec2 = ImVec2()
 
-    val fullScreen = ViewportFullScreen()
+    val fullScreen = ViewportFullScreen(ToolWindowStates::inFront) { maximize.focus(it) }
     var isViewportMaximized: Boolean
         get() = fullScreen.on
         set(value) {
@@ -155,7 +158,7 @@ class ImGuiLayer(
         }
         EditorViews.app = app
         GLFW.glfwSetWindowCloseCallback(windowController.glfwWindow) { handle ->
-            if (closeGuard.unsaved().isNotEmpty()) {
+            if (EditorViews.play.mode != PlayMode.EDIT || closeGuard.mayLoseChanges) {
                 GLFW.glfwSetWindowShouldClose(handle, false)
                 app.quit()
             }
@@ -177,6 +180,7 @@ class ImGuiLayer(
 
     override fun show(name: String) {
         windowManager.show(name)
+        fullScreen.onWindowShown(name)
         if (windowRegistry.getWindow(name)?.isDialog == false) maximize.model.onWindowShown(name)
     }
 
@@ -235,6 +239,7 @@ class ImGuiLayer(
     }
 
     fun update(dt: Float) {
+        fullScreen.beforeFrame()
         maximize.beforeFrame()
 
         startFrame()
@@ -258,6 +263,10 @@ class ImGuiLayer(
             val texId = renderer.frameBuffer.getTextureId()
             image(texId.toLong(), tempVec2.x, tempVec2.y, 0f, 1f, 1f, 0f)
             engine.inputProvider.mouseListener.setViewRect(fullscreenRect)
+            val mode = PlayModeIndicator.mode(engine)
+            if (mode == PlayMode.PAUSED) {
+                with(fullscreenRect) { PlayModeIndicator.drawFrame(mode, x, y, width, height, stringManager) }
+            }
 
             val margin = UiConstants.TOOLBAR_BUTTON_SPACING
             UiProbe.scope("window.game_viewport") {
@@ -276,6 +285,7 @@ class ImGuiLayer(
         } else {
             setupDockSpace()
         }
+        scriptConflictModal.render()
         unsavedAssetsModal.render()
 
         endFrame()

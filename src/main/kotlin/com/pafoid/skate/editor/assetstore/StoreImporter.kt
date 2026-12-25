@@ -11,8 +11,10 @@ import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.render.material.MaterialAsset
+import com.pafoid.skate.engine.utils.Hashing
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
 import java.time.Instant
 
 data class StoreImportRequest(
@@ -28,15 +30,17 @@ data class StoreImportRequest(
 
 class StagedImport internal constructor(
     val request: StoreImportRequest,
-    val targetDir: File,
-    val roots: List<File>,
+    layout: ImportLayout,
     val files: List<File>,
-    val created: List<File>,
-    val backups: Map<File, File>,
+    internal val writes: StageWrites,
     val toRemove: List<File>,
     val previousEntry: LedgerEntry?,
-    val backupDir: File,
-)
+) {
+    val targetDir: File = layout.primary
+    val roots: List<File> = layout.roots
+    val created: List<File> get() = writes.created
+    val backups: Map<File, File> get() = writes.backups
+}
 
 class ImportOutcome internal constructor(staged: StagedImport, val removed: List<File>) {
     val targetDir: File = staged.targetDir
@@ -45,6 +49,13 @@ class ImportOutcome internal constructor(staged: StagedImport, val removed: List
     val created: List<File> = staged.created
     val backups: Map<File, File> = staged.backups
     val previousEntry: LedgerEntry? = staged.previousEntry
+    internal val hashes: Map<File, String?> = staged.writes.hashes
+}
+
+internal class StageWrites(val backupDir: File) {
+    val created = ArrayList<File>()
+    val backups = LinkedHashMap<File, File>()
+    val hashes = LinkedHashMap<File, String?>()
 }
 
 internal class ImportLayout(val primary: File, val roots: List<File>, val destinations: List<File>, val material: File?)
@@ -76,17 +87,15 @@ class StoreImporter(
             staged to target
         }
         val layout = chooseLayout(request.plan, sources.map { it.second }, ref, owned)
-        val targetDir = layout.primary
 
         val oldFiles = owned.flatMap { root -> if (root.isDirectory) projectFilesIn(root) else listOfNotNull(root.takeIf { it.isFile }) }
-        val created = ArrayList<File>()
-        val backups = LinkedHashMap<File, File>()
+        val writes = StageWrites(backupDir)
         val files = ArrayList<File>()
         val toRemove = ArrayList<File>()
         try {
             sources.forEachIndexed { index, (staged, _) ->
                 val dst = layout.destinations[index]
-                write(dst, created, backups, backupDir) { staged.copyTo(dst, overwrite = true) }
+                write(dst, writes) { staged.copyTo(dst, overwrite = true) }
                 files += dst
             }
             val byTarget = sources.map { it.second }.zip(layout.destinations).toMap()
@@ -96,20 +105,20 @@ class StoreImporter(
                     val texture = StorePaths.safeRelative(path)?.let { byTarget[it] } ?: throw IOException("Material texture is not imported: $path")
                     AssetPaths.projectReference(texture.absolutePath, projectDir)
                 }
-                write(dst, created, backups, backupDir) { MaterialAsset(name = spec.name, textures = textures).save(dst) }
+                write(dst, writes) { MaterialAsset(name = spec.name, textures = textures).save(dst) }
                 files += dst
             }
             for (old in oldFiles) {
                 if (files.any { it.canonicalFile == old.canonicalFile }) continue
-                backups[old] = backup(old, backupDir)
+                writes.backups[old] = backup(old, backupDir)
                 toRemove += old
             }
         } catch (e: Exception) {
-            rollbackStage(created, backups)
+            rollbackStage(writes)
             backupDir.deleteRecursively()
             throw e
         }
-        return StagedImport(request, targetDir, layout.roots, files, created, backups, toRemove, previous, backupDir)
+        return StagedImport(request, layout, files, writes, toRemove, previous)
     }
 
     fun commit(staged: StagedImport): ImportOutcome {
@@ -120,6 +129,7 @@ class StoreImporter(
         val outcome = ImportOutcome(staged, removed)
         try {
             for (old in staged.toRemove) {
+                refreshBackup(old, staged)
                 registry.delete(old)
                 removed += old
             }
@@ -148,21 +158,25 @@ class StoreImporter(
     }
 
     fun discard(staged: StagedImport) {
-        rollbackStage(staged.created, staged.backups)
+        rollbackStage(staged.writes)
         staged.roots.forEach(::deleteEmptyDirs)
     }
 
-    fun revert(outcome: ImportOutcome, ref: StoreAssetRef) {
-        outcome.created.forEach { registry.delete(it) }
+    fun revert(outcome: ImportOutcome, ref: StoreAssetRef): List<File> {
+        val kept = (outcome.created + outcome.backups.keys)
+            .filter { it.isFile && Hashing.sha256(it) != outcome.hashes[it] }
+            .toSet()
+        outcome.created.filter { it !in kept }.forEach { registry.delete(it) }
         for ((file, backup) in outcome.backups) {
-            if (!backup.isFile) continue
+            if (file in kept || !backup.isFile) continue
             restore(file, backup)
             registry.register(file)
         }
         outcome.roots.forEach(::deleteEmptyDirs)
         val ledger = AttributionLedger.load(projectDir)
         val reverted = outcome.previousEntry?.let { ledger.upsert(it) } ?: ledger.remove(ref.providerId, ref.sourceId)
-        AttributionLedger.save(projectDir, reverted)
+        if (kept.isEmpty()) AttributionLedger.save(projectDir, reverted)
+        return kept.toList()
     }
 
     internal fun ledgerFolder(folder: String): File? {
@@ -218,14 +232,21 @@ class StoreImporter(
         }
     }
 
-    private inline fun write(dst: File, created: MutableList<File>, backups: MutableMap<File, File>, backupDir: File, copy: () -> Unit) {
-        if (dst.isFile) {
-            if (dst !in backups) backups[dst] = backup(dst, backupDir)
-        } else {
-            created += dst
+    private inline fun write(dst: File, writes: StageWrites, copy: () -> Unit) {
+        if (dst !in writes.hashes) {
+            if (dst.isFile) writes.backups[dst] = backup(dst, writes.backupDir) else writes.created += dst
         }
         dst.parentFile.mkdirs()
+        writes.hashes[dst] = null
         copy()
+        writes.hashes[dst] = Hashing.sha256(dst)
+    }
+
+    private fun refreshBackup(file: File, staged: StagedImport) {
+        val backup = staged.backups[file] ?: return
+        if (!file.isFile) return
+        val outdated = !backup.isFile || Files.mismatch(file.toPath(), backup.toPath()) >= 0
+        if (outdated) backup(file, staged.writes.backupDir) else backupSidecar(file, backup)
     }
 
     private fun backup(file: File, backupDir: File): File {
@@ -233,8 +254,12 @@ class StoreImporter(
         val copy = File(backupDir, rel)
         copy.parentFile.mkdirs()
         file.copyTo(copy, overwrite = true)
-        AssetMeta.sidecarOf(file).takeIf { it.isFile }?.copyTo(AssetMeta.sidecarOf(copy), overwrite = true)
+        backupSidecar(file, copy)
         return copy
+    }
+
+    private fun backupSidecar(file: File, copy: File) {
+        AssetMeta.sidecarOf(file).takeIf { it.isFile }?.copyTo(AssetMeta.sidecarOf(copy), overwrite = true)
     }
 
     private fun restore(file: File, backup: File) {
@@ -244,12 +269,21 @@ class StoreImporter(
         if (sidecarBackup.isFile) sidecarBackup.copyTo(AssetMeta.sidecarOf(file), overwrite = true)
     }
 
-    private fun rollbackStage(created: List<File>, backups: Map<File, File>) {
-        created.forEach {
-            AssetMeta.sidecarOf(it).delete()
-            it.delete()
+    private fun rollbackStage(writes: StageWrites) {
+        for ((file, written) in writes.hashes) {
+            val editedSince = written != null && file.isFile && Hashing.sha256(file) != written
+            if (editedSince) continue
+            if (file in writes.created) {
+                AssetMeta.sidecarOf(file).delete()
+                file.delete()
+            } else {
+                writes.backups[file]?.takeIf { it.isFile }?.let { putBack(file, it) }
+            }
         }
-        backups.forEach { (file, backup) -> if (backup.isFile) restore(file, backup) }
+    }
+
+    private fun putBack(file: File, backup: File) {
+        if (AssetMeta.sidecarOf(file).isFile) backup.copyTo(file, overwrite = true) else restore(file, backup)
     }
 
     private fun pruneBackups(itemDir: File?) {

@@ -17,6 +17,17 @@ const val ICON_OFFSET_Y = 2f
 
 private val ICON_RANGES = shortArrayOf(0xe000.toShort(), 0xf8ff.toShort(), 0)
 
+private val LATIN_EXTENDED = 0x0100..0x017f
+private val GREEK = 0x0370..0x03ff
+private val PUNCTUATION = 0x2010..0x20ac
+private val ARROWS_AND_MATH = 0x2190..0x22ff
+private val BOXES_AND_SHAPES = 0x2500..0x25ff
+
+private val TEXT_RANGES = listOf(LATIN_EXTENDED, GREEK, PUNCTUATION, ARROWS_AND_MATH, BOXES_AND_SHAPES)
+    .flatMap { listOf(it.first.toShort(), it.last.toShort()) }
+    .plus(0)
+    .toShortArray()
+
 fun ImGuiIO.loadFonts(fontsFile: String) =
     loadFonts { atlas, config -> atlas.addFontFromFileTTF(fontsFile, ICON_FONT_SIZE, config, ICON_RANGES) }
 
@@ -46,7 +57,7 @@ private fun ImGuiIO.loadFonts(addIcons: (ImFontAtlas, ImFontConfig) -> Unit) {
 private fun mergeTextGlyphs(fontAtlas: ImFontAtlas, fontConfig: ImFontConfig) {
     val bytes = ImFontConfig::class.java.getResourceAsStream(Assets.Fonts.TEXT_GLYPHS_FILE)?.readAllBytes() ?: return
     fontConfig.glyphMinAdvanceX = 0f
-    fontAtlas.addFontFromMemoryTTF(bytes, BASE_FONT_SIZE, fontConfig, shortArrayOf(0x2026, 0x2026, 0))
+    fontAtlas.addFontFromMemoryTTF(bytes, BASE_FONT_SIZE, fontConfig, TEXT_RANGES)
 }
 
 fun ImGuiStyle.setColor(imGuiColor: Int, color: Vector4f) {

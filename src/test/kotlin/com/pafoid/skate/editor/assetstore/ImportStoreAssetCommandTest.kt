@@ -77,6 +77,19 @@ open class ImportStoreAssetCommandTest {
     }
 
     @Test
+    fun Command_Undo_KeepsAFileChangedSince_WithItsAttribution() {
+        val c = command()
+        c.execute()
+        val file = File(project, "$folder/a.gltf").apply { writeText("edited") }
+
+        c.undo()
+
+        assertEquals("edited", file.readText())
+        assertEquals(listOf("a.gltf"), c.keptFiles.map { it.name })
+        assertEquals(1, AttributionLedger.load(project).entries.size)
+    }
+
+    @Test
     fun Command_CopyRunsInIoPhase_RegistryInMainPhase() {
         var copiedBeforeMain = false
         var registeredBeforeMain = true

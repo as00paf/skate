@@ -12,6 +12,7 @@ popup (EDT-26) and the AI kit's `script-api.md`.
 | `ctx.scene.find(name)` / `findAll(name)` / `destroy(entity)` | Look up other entities; `destroy` removes an entity and its children once every script has run this frame (their scripts get `onDestroy` next frame) and returns false for the scene root or an entity no longer in the scene (SCR-14). In a project-script system the entities go once the system's step has run (SCR-38) |
 | `ctx.scene.restart()` | Restarts the running scene exactly as the pause menu's Restart does, once this frame is done: an exported game restores the current scene as it was when it became current (and replays the same random values), editor Play restarts from the pre-play state. Several calls in one frame restart once. False when the game cannot restart (SCR-24) |
 | `ctx.scene.load(name)` | Switches to the scene named `name` (its file name, `Level1` for `Assets/Scenes/Level1.scene`) once this frame is done; every host, Lua included. An exported game opens only its start scene, so it loads the scene from the pack and closes the current one: a level loaded again starts fresh. Editor Play switches between the open scenes. False when no such scene exists (SCR-39) |
+| `ctx.scene.name` | Name of the running scene, in every host |
 | `getComponent("Health")` (`current`, `max`, `dead`) | Health of an entity with a `HealthComponent`, read only: combat (hits, damage) changes it, scripts read it. `dead` turns true once `current` reaches 0. Kotlin: `getComponent<ScriptHealth>()` (SCR-24) |
 | `ctx.input` (`isKeyDown`, `isKeyPressed`, `isKeyReleased`, `isMouseButtonDown`, `action`, `isActionDown`, `wasActionPressed`, `pushContext`, `popContext`, `player`, `playerCount`, `isConnected`) | Input; key codes are GLFW codes, e.g. Space = 32. `pushContext(id, priority, blocking)` puts an input context on the stack (`blocking`: `"none"`, `"consume"` or `"all"`) and returns a handle for `popContext`. `pushContext(id)` alone uses the priority and blocking the project sets for that context (Project Settings > Input); a context the project does not define gets `0, "consume"` (SCR-10). The runtime pops a script's contexts when it is destroyed, hot reloaded or fails (INP-10). Local multiplayer is one gamepad per player: `ctx.input.player(n)` (0-based, 0 = first gamepad) reads the same actions from that player's pad only (its key and mouse reads are always false; the keyboard stays with `ctx.input`), `isConnected` is false while their pad is unplugged (their input is then neutral) and `playerCount` counts the players with a pad (INP-34). |
 | `ctx.physics` (`gravity`, `raycast`, `raycastHit(from, to)`, `overlapBox(center, halfExtents, yawDegrees)`) | Physics queries; `raycast` returns the hit distance, `raycastHit` the hit itself (`entity`, null on terrain; `point`, `normal`, `distance`) or null (SCR-14); `overlapBox` returns the entities touching the box, nearest first (SCR-12) |
@@ -22,7 +23,7 @@ popup (EDT-26) and the AI kit's `script-api.md`.
 | `ctx.saves` (`save(slot)`, `load(slot)`, `exists(slot)`, `slots()`, `delete(slot)`) | Save slots of the running game (AST-60 `GameSaves`: terrain state, game clock, registered save sections). Slot names are 1 to 64 letters, digits, `-` or `_`. Slots live in the open project's save folder (`%APPDATA%\<project name>\Saves` on Windows, else `~/.<project name>/saves`), shared with the pause menu (SCR-17). `load` applies the slot at once. Failures (empty slot, another engine version's save, bad name) return false and log a warning; they never stop the script (SCR-15) |
 | `ctx.saves.data` (Lua and TypeScript: `ctx.saves.get(key)`, `set(key, value)`, `remove(key)`) | The game's own values (coins, unlocked levels, the player's position), shared by every script across scenes, kept in every slot `save` writes and put back by `load` and the pause menu's Load; event `saves.loaded` follows each load. Values: null, booleans, numbers, text, `Vector3f` (Lua: a table with `x`, `y`, `z`), lists and string-keyed maps of these; another type is left out of the save with a warning. Emptied when Play starts (SCR-40) |
 | `ctx.game` (`masterVolume`, `frameRate`, `frameRates`, `fullscreen`, `language`, `setLanguage(code)`, `paused`, `quit()`) | What the pause menu changes, for a game's own menus: `masterVolume` 0 to 1 (clamped, NaN ignored), `frameRate` (one of `frameRates`) and `fullscreen` are the pause menu's own saved settings, see [Player settings](#player-settings-volume-frame-rate-display-scr-69); `setLanguage("fr")` switches the UI text at once and is kept for the next run (`game.settings.json`); `quit()` quits once the frame is done (the exported game closes, editor Play stops) and returns false where quitting is unavailable (SCR-40); `paused = true` freezes the game as the pause menu does (physics, animation and script updates stop) and `false` resumes it; while paused, scripts still get their events (`game.pause_requested` with `source` `key`, `back` or `background`, `ui.clicked`) but not `onUpdate`, so a script's own pause screen can resume; outside Play and in an online game (it must not stop for the others) it stays false (SCR-49, NET-40) |
-| `ctx.controls` (`actions`, `action(id)`, `listen(device, timeout, onDone)`, `listening`, `cancel()`, `conflicts(action, binding)`, `rebind(action, binding, onConflict, slot)`, `reset(action)`, `resetAll()`) | Lets players rebind the game's actions at run time, on the keyboard, the mouse and the gamepad. See [Rebinding controls](#rebinding-controls-inp-40) (INP-40) |
+| `ctx.controls` (`actions`, `action(id)`, `listen(device, timeout, onDone)`, `listening`, `cancel()`, `conflicts(action, binding)`, `rebind(action, binding, onConflict, slot)`, `add(action, binding, onConflict, scale)`, `remove(action, slot)`, `reset(action)`, `resetAll()`) | Lets players rebind the game's actions at run time, on the keyboard, the mouse and the gamepad. See [Rebinding controls](#rebinding-controls-inp-40) (INP-40) |
 | `ctx.leaderboards` (`submit(board, score, details, onDone)`, `top(board, count, onResult)`, `aroundMe(board, range, onResult)`, `setName(name, onDone)`, `isOnline`, `name`) | The game's online leaderboards on the Skate online service, declared in the project's Online settings; a local board on the player's computer answers (`online = false`) when the service is unreachable or not configured, and offline scores are sent when it answers again. Calls return at once; the callback runs later on the game's thread, and is dropped if the script was destroyed or reloaded meanwhile. Undeclared boards and out-of-bounds scores answer `ok = false` with a console line (SCR-46) |
 | `ctx.net` (`host(options)`, `join(code, options)`, `joinAddress(address, options)`, `leave()`, `failureCause`, `players`, `localPlayer`, `shared`, `send(name, payload, to)`, `on(name, handler)`, `input(playerId)`, `spawn(prefab, owner, position, rotation)`, `isMine(entity)`, `loadScene(name)`) | The game's online session, started with each Play run and each exported game. Offline the game is its own host with one local player, so the same script runs in single player. Results and changes arrive on `ctx.events` as `net.*` events. Message handlers run like leaderboard callbacks: dropped once the script is gone. Names and shared keys starting with `skate.` belong to the engine and are refused (SCR-47) |
 | `ctx.stats` (`get(stat)`, `base(stat)`, `setBase(stat, value)`, `addModifier(stat, op, amount, source, duration)`, `removeBySource(source)`, `of(entity)`, `onChanged(handler)`) | The attributes (health, speed, ...) of the script's own entity, from its Stats component; `of(entity)` is another entity's. An entity without the component or an undeclared stat reads 0, ignores writes and logs once. See [Stats and quests](#stats-and-quests) |
@@ -285,6 +286,9 @@ These work the same in Kotlin Script, Lua and TypeScript.
   - `play(state)` asks the controller for a state: it sets that state's bool parameter and clears the one asked for
     before. Without a controller it plays the first clip whose name contains `state`.
   - `state` is the controller state playing on the base layer. `hasController` says whether a controller runs.
+  - Without a controller the setters return false and the getters read 0 or false. The controller is built on the
+    first frame, so a script that sets parameters in `onCreate` should check the result and set them again in
+    `onUpdate`. A NaN or infinite float is refused (false).
 - **Audio source (SCR-77):** `getComponent<ScriptAudioSource>()` / `getComponent("AudioSource")` on an entity with an
   Audio Source. `volume` (clamped to 0..1) and `loops` read and write, `isPlaying` reads. `play()` starts the sound or
   resumes a paused one, `pause()` and `stop()` do what they say; they apply at the next audio update.
@@ -300,15 +304,18 @@ These work the same in Kotlin Script, Lua and TypeScript.
 - **UI text (SCR-38):** `getComponent<ScriptUiText>()` / `getComponent("UiText")` on an entity with a UI Text.
   `key` is the string-table key, `args` the strings that fill its placeholders (a 1-based table in Lua, an array in
   TypeScript), `color` an RGBA `{ x, y, z, w }` (a field write such as `color.w = 0.5` stores it; `w` defaults to 1) and
-  `visible` shows or hides the element.
+  `visible` shows or hides the element. `outlineWidth` (canvas units, 0 = none) and `outlineColor` draw an edge around
+  the letters; `shadowX`, `shadowY` (canvas units, right and down) and `shadowColor` a drop shadow. `color.w` fades both.
 - **UI button label (SCR-53):** `getComponent<ScriptUiButton>()` / `getComponent("UiButton")` on an entity with a UI
   Button. `labelKey` is the label's string-table key and `labelArgs` the strings that fill its placeholders (a 1-based
   table in Lua, an array in TypeScript). An arg written `@some.key` is that key's text in the current language, so
   `hud.picked=Picked up %s` with `labelArgs = listOf("@items.sword")` reads "Picked up Sword" (`@@` starts a plain
   value beginning with `@`). The new label is drawn from the next frame.
-  - Without a controller the setters return false and the getters read 0 or false. The controller is built on the
-    first frame, so a script that sets parameters in `onCreate` should check the result and set them again in
-    `onUpdate`. A NaN or infinite float is refused (false).
+- **UI slider:** `getComponent<ScriptUiSlider>()` / `getComponent("UiSlider")` on an entity with a UI Slider. `value` is
+  clamped to `min`..`max` and rounded to `step`; `setRange(min, max)` changes the ends and returns false when `min` is
+  greater than `max` or a number is not finite. `enabled = false` dims it and takes it out of the navigation. The
+  player's moves (drag, click, left and right) reach `ctx.events.on("ui.value_changed")` (`ScriptUiEvents.VALUE_CHANGED`)
+  as `{ entity, value }` (`ScriptUiSliderChange`); a script's own write sends nothing.
 - **Animation events:** `ctx.events.on("animation.event")` (`ScriptAnimationEvents.EVENT`) receives every event
   marker an animation controller's clip crosses, from every animated entity. The payload is
   `{ entity, name, state }` (`ScriptAnimationEvent`). Check `entity` to react to one character only.
@@ -317,6 +324,11 @@ These work the same in Kotlin Script, Lua and TypeScript.
     confirms. The payload is `{ entity }` (`ScriptUiClick`): the button's entity, so check its `name`.
   - `ctx.events.on("ui.focus_changed")` (`ScriptUiEvents.FOCUS_CHANGED`) receives focus moves. The payload is
     `{ from, to }` (`ScriptUiFocusChange`); either one is null when no widget had or has focus.
+    The focus follows the mouse too (the canvas's `pointerSelects`), so a menu that draws its own selection needs only
+    this event.
+  - `ctx.events.on("ui.hover_changed")` (`ScriptUiEvents.HOVER_CHANGED`) tells which widget the pointer is over, with
+    the same payload. A mouse at rest still hovers its button while the keyboard or gamepad moves the focus away. A
+    finger hovers only while it touches, so `to` is null once it is lifted.
 
 Like the AI events, these are sent before the scripts' next update, and a handler that throws disables only its own
 script.
@@ -367,6 +379,14 @@ These work the same in Kotlin Script, Lua and TypeScript (Lua calls functions wi
     emitter's Max Particles.
   - `play()` starts from the beginning (its own Burst Count, then its rate), `stop()` stops emitting and lets the live
     particles finish, `clear()` removes them. `isPlaying`, `particleCount` and `emissionRate` (writable) read it.
+- **Clouds:** `ctx.scene.clouds`, the Cloud Layer of the scene's root; null when it has none.
+  - `transitionTo("CLOUDY", 20)` eases the clouds to a weather preset over 20 seconds of game time: `CLEAR_DAY`,
+    `CLOUDY`, `FOGGY`, `SUNSET` or `NO_FOG` (which leaves them as they are). `applyPreset("FOGGY")` does it at once.
+  - `transitionTo(coverage, density, seconds)` eases only the coverage (0 to 1) and the density (0 to 2).
+  - A transition starts from the clouds of now and the last call wins, so call it once, not every frame. `coverage`,
+    `density` and `transitioning` read where it stands.
+  - An unknown preset or a number that is not finite changes nothing: false, with a warning in the console.
+  - Only the clouds change. The sky colour, the fog and the wind stay as the scene's environment has them.
 - **Follow camera:** `getComponent<ScriptFollowCamera>()` / `getComponent("FollowCamera")` on the camera.
   - `shake(amount)` adds 0 to 1 of shake trauma (0.2 a bump, 0.5 a crash, 1 an explosion); `trauma` is what is left.
   - `target` is the entity it follows, looked up by name (give targets unique names). Setting it eases the camera over
@@ -376,9 +396,13 @@ These work the same in Kotlin Script, Lua and TypeScript (Lua calls functions wi
     camera is steered by the turned view.
   - `fov` is the vertical field of view in degrees (1 to 170), the scene's until a script sets it. A field of view the
     player picked in the options still counts: it widens or narrows by as much as `fov` does the scene's.
+  - `currentFov` (read-only) is the field of view the camera has now, with the widening of `speedFov` and the player's
+    choice. The camera moves after the scripts, so a script reads the last frame's.
   - `speedFov` widens the view by that many degrees when the target moves at `speedFovAt` m/s, on top of `fov`. The
-    engine eases it, so set it once. `lookAhead` (seconds) turns the view into corners by at most `lookAheadMax` degrees,
-    and `maxTrail` is how far the camera may fall behind a fast target (m). 0 turns each of them off.
+    engine eases it, so set it once. The speed is the horizontal velocity of the target's physics body: a target that a
+    script moves by its position, or whose body is kinematic, widens nothing. For such a target, set `fov` yourself.
+  - `lookAhead` (seconds) turns the view into corners by at most `lookAheadMax` degrees
+    and goes by the body's turn rate in the same way, and `maxTrail` is how far the camera may fall behind a fast target (m). 0 turns each of them off.
   - `fov` and `yawOffset` last until Play stops. The others are the camera's own settings in Properties.
 - **Mount rider:** `getComponent<ScriptMountRider>()` / `getComponent("MountRider")` on the rider.
   - `mount()` gets on at the next gameplay update, snapped onto the mount whatever the distance (a carried mount is
@@ -553,7 +577,7 @@ Key Bindings shows the project's bindings again, and an export does not ship the
 
 - `actions` lists every action, the engine's too (`project` is true for the project's own), and `action(id)` gives one:
   `id`, `name` (for the player), `context`, `category`, `changed` and `bindings`. A binding has a `code` for scripts, a
-  `name` for the player ("Left Shift", "Left Stick Up"), a `device` (`"keyboard"`, the mouse too, or `"gamepad"`) and
+  `name` for the player ("Left Shift", "Left Stick Up", or "Left Stick" when the action reads the whole stick), a `device` (`"keyboard"`, the mouse too, or `"gamepad"`) and
   a `scale`, -1 for the opposite direction (A on a sideways move). They are copies: read them again after a change.
 - Codes are `key.space`, `key.f`, `key.left_shift`, `mouse.left`, `pad.a`, `pad.dpad_up`, `axis.lt`, `axis.left_x.pos`
   (left stick right) and `axis.left_y.neg` (left stick up). An input without a name uses its number: `key.161`.
@@ -567,10 +591,23 @@ Key Bindings shows the project's bindings again, and an export does not ship the
   button alone. For an action with several keys, such as the two directions of a move, pass the `slot`: the position in
   `bindings`, from 0 in every language. The new input keeps the direction of the one it replaces.
 - `onConflict` decides when another action of the same context uses the input: `"reject"` (default: nothing changes
-  and it returns false), `"swap"` (the other action gets the old one), `"unbind"` (the other action loses it) or
+  and it returns false), `"swap"` (the other action gets the old one in the same slot), `"unbind"` (the other action loses it) or
   `"share"` (both keep it). `conflicts(action, code)` names those actions first, for a message. The engine's own actions
   count: a game that does not use them can pass `"share"`.
+- **The action itself already has the input in another slot**: `rebind` changes nothing and returns false, with `"share"`
+  and `"unbind"` too. `conflicts` names only other actions: look for the code in `action(id).bindings` to tell the
+  player that this action has it already. Only `"swap"` accepts it: the two
+  slots trade their inputs, and each keeps its direction. No other binding is lost or moves to another slot. Binding a
+  slot to the input it already has returns true.
+- `add(action, code, onConflict, scale)` gives the action one more binding, at the end of `bindings`. `scale` is 1 by
+  default; pass -1 for the opposite direction, such as a second "left" key of a sideways move. `onConflict` is as for
+  `rebind`, but `"swap"` has no old input to give and acts as `"unbind"`. An input the action already has is refused
+  (false) whatever `onConflict` is.
+- `remove(action, slot)` takes that binding away; the slots after it move up by one. An action can end up without any
+  binding. It returns false when there is no such slot. `add` and `remove` are kept for the next run, like `rebind`.
 - `reset(action)` and `resetAll()` give the project's bindings back.
+- To test a Controls menu headless, an input timeline presses the same codes: `{"frame": 20, "code": "key.t", "tap": true}`
+  (docs/scenarios.md, "Raw keys and buttons").
 
 Kotlin, with a button named `RebindJump`:
 
@@ -603,6 +640,13 @@ export function onCreate(ctx: any) {
     if (pressed) ctx.controls.rebind("jump", pressed.code, "swap");
   });
 }
+```
+
+A second key for "left", and the first binding taken away (the calls are the same in the three languages):
+
+```lua
+ctx.controls.add("cb.steer", "key.j", "reject", -1)
+ctx.controls.remove("cb.steer", 0)
 ```
 
 ## Replays and videos (SCR-67)
@@ -1074,7 +1118,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | Member | Signature | Description |
 |--------|-----------|-------------|
 | `achievements` | `val achievements: ScriptAchievements` | The game's achievements: report, unlock, progress, isUnlocked, onUnlocked. |
-| `controls` | `val controls: ScriptControls` | The actions and their bindings, for players to rebind: actions, listen, conflicts, rebind, reset. |
+| `controls` | `val controls: ScriptControls` | The actions and their bindings, for players to rebind: actions, listen, conflicts, rebind, add, remove, reset. |
 | `currency` | `val currency: ScriptCurrency` | The player's wallet: balance, add, spend, canAfford, onChanged. |
 | `entity` | `val entity: ScriptEntity` | The entity this script is attached to. |
 | `events` | `val events: ScriptEvents` | String-keyed event bus shared by all scripts. |
@@ -1202,6 +1246,17 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `name` | `val name: String` | Its name for the player, in the current language. |
 | `scale` | `val scale: Float` | What it gives the action: 1, or -1 for the opposite direction. |
 
+## `ScriptClouds`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `applyPreset` | `fun applyPreset(preset: String): Boolean` | The clouds of CLEAR_DAY, CLOUDY, FOGGY, SUNSET or NO_FOG (no change), at once; false (warned) if unknown. |
+| `coverage` | `val coverage: Float` | How much of the sky is covered, 0 to 1; the value on the way during a transition. |
+| `density` | `val density: Float` | How thick the clouds are, 0 to 2; the value on the way during a transition. |
+| `transitionTo` | `fun transitionTo(preset: String, seconds: Float): Boolean` | Eases the clouds to a preset, or to a coverage and density, over seconds of game time; false (warned) for bad input. |
+| `transitionTo` | `fun transitionTo(coverage: Float, density: Float, seconds: Float): Boolean` | Eases the clouds to a preset, or to a coverage and density, over seconds of game time; false (warned) for bad input. |
+| `transitioning` | `val transitioning: Boolean` | True while a transitionTo is under way. |
+
 ## `ScriptCollision`
 
 | Member | Signature | Description |
@@ -1237,11 +1292,13 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 |--------|-----------|-------------|
 | `action` | `fun action(id: String): ScriptControl?` | The action with that id; null when there is none. |
 | `actions` | `val actions: List<ScriptControl>` | Every action, the engine's and the project's, with its current bindings. |
+| `add` | `fun add(action: String, binding: String, onConflict: String, scale: Float): Boolean` | Gives the action one more binding, kept for the next run. scale -1 is the opposite direction. False when refused, as an input the action already has always is. |
 | `cancel` | `fun cancel(): Unit` | Stops waiting for a press. |
 | `conflicts` | `fun conflicts(action: String, binding: String): List<String>` | The other actions of the same context that use the binding. |
 | `listen` | `fun listen(device: String, timeout: Float, onDone: (ScriptBinding?) -> Unit): Boolean` | Gives the next press on the device (any, keyboard or gamepad) to onDone; it triggers nothing else. Escape, gamepad Start, cancel and the timeout (seconds, 0: none) give null. |
 | `listening` | `val listening: Boolean` | True while a script waits for a press. |
-| `rebind` | `fun rebind(action: String, binding: String, onConflict: String, slot: Int): Boolean` | Binds the action to a binding code, in place of its binding on the same device or of the slot (0-based). onConflict: reject, swap, unbind or share. Kept for the next run; false when refused. |
+| `rebind` | `fun rebind(action: String, binding: String, onConflict: String, slot: Int): Boolean` | Binds the action to a binding code, in place of its binding on the same device or of the slot (0-based). onConflict: reject, swap, unbind or share. Kept for the next run; false when refused. An input the action has in another slot is refused, except with swap: the two slots trade. |
+| `remove` | `fun remove(action: String, slot: Int): Boolean` | Takes the binding of the slot (0-based) from the action, kept for the next run; false when there is none. |
 | `reset` | `fun reset(action: String): Boolean` | Gives the action the project's bindings back; false for an unknown action. |
 | `resetAll` | `fun resetAll(): Unit` | Gives every action the project's bindings back. |
 
@@ -1284,13 +1341,14 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
+| `currentFov` | `val currentFov: Float` | Vertical field of view (degrees) the camera has now: fov with speedFov's widening and the player's choice; read-only. |
 | `distance` | `var distance: Float` | Orbit distance from the target (m); negative, NaN or infinite values are ignored. |
 | `fov` | `var fov: Float` | Vertical field of view (degrees, 1 to 170) before speedFov; one the player picked in the options widens or narrows by as much. |
 | `lookAhead` | `var lookAhead: Float` | The view turns into a corner, to where the target heads in this many seconds; 0 = off. |
 | `lookAheadMax` | `var lookAheadMax: Float` | Most degrees the view turns for lookAhead, 0 to 45. |
 | `maxTrail` | `var maxTrail: Float` | Farthest the camera falls behind a fast target, beyond distance (m); 0 = no limit. |
 | `shake` | `fun shake(amount: Float): Boolean` | Adds 0..1 shake trauma (0.2 a bump, 0.5 a crash, 1 an explosion), capped at 1; false for a non-positive amount. |
-| `speedFov` | `var speedFov: Float` | Degrees the view widens by when the target moves at speedFovAt; 0 = off. |
+| `speedFov` | `var speedFov: Float` | Degrees the view widens by when the target's body moves at speedFovAt; 0 = off. A target moved by position widens nothing. |
 | `speedFovAt` | `var speedFovAt: Float` | Target speed (m/s) at which the whole speedFov is reached. |
 | `target` | `var target: ScriptEntity?` | Entity it follows (by name; give it a unique one), or null; setting it eases over to the new target. |
 | `trauma` | `val trauma: Float` | Shake left to play, 0 to 1; decays over time. |
@@ -1635,6 +1693,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
+| `clouds` | `val clouds: ScriptClouds?` | The scene's clouds, to change the weather; null when its root has no Cloud Layer. |
 | `destroy` | `fun destroy(entity: ScriptEntity): Boolean` | Removes the entity and its children at the end of this frame's script update; false when not in the scene. |
 | `find` | `fun find(name: String): ScriptEntity?` | First entity with the given name, or null. |
 | `findAll` | `fun findAll(name: String): List<ScriptEntity>` | All entities with the given name. |
@@ -1757,16 +1816,39 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
-| `from` | `val from: ScriptEntity?` | Widget that lost focus, or null (event ui.focus_changed). |
-| `to` | `val to: ScriptEntity?` | Widget that has focus now, or null. |
+| `from` | `val from: ScriptEntity?` | Widget the focus or the pointer left, or null. |
+| `to` | `val to: ScriptEntity?` | Widget that has the focus or the pointer now, or null. |
+
+## `ScriptUiSlider`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `enabled` | `var enabled: Boolean` | When false, the slider is dimmed and ignores mouse, keyboard and gamepad. |
+| `max` | `val max: Float` | Value at the right end of the track; see setRange. |
+| `min` | `val min: Float` | Value at the left end of the track; see setRange. |
+| `setRange` | `fun setRange(min: Float, max: Float): Boolean` | Sets both ends of the track and clamps value; false for bad ends. |
+| `step` | `var step: Float` | Distance between two values, and what one key press adds; 0 slides freely. |
+| `value` | `var value: Float` | Where the slider stands; a write is clamped, rounded to step and sends no event. |
+
+## `ScriptUiSliderChange`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `entity` | `val entity: ScriptEntity` | The entity of the slider the player moved (event ui.value_changed). |
+| `value` | `val value: Float` | The slider's new value. |
 
 ## `ScriptUiText`
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
 | `args` | `var args: List<String>` | Values filling the key's format placeholders, in order. |
-| `color` | `var color: Vector4f` | Text color, RGBA in [0, 1]; reads a copy, assign to change it. |
+| `color` | `var color: Vector4f` | Text color, RGBA in [0, 1]; its alpha fades the outline and shadow; reads a copy, assign to change it. |
 | `key` | `var key: String` | String-table key of the text shown, translated in the current language. |
+| `outlineColor` | `var outlineColor: Vector4f` | Color of the edge around the letters, RGBA; reads a copy, assign to change it. |
+| `outlineWidth` | `var outlineWidth: Float` | Width of the edge in canvas units, up to about a tenth of the font size; 0 = none. |
+| `shadowColor` | `var shadowColor: Vector4f` | Color of the drop shadow, RGBA; reads a copy, assign to change it. |
+| `shadowX` | `var shadowX: Float` | Shadow offset to the right in canvas units; no shadow while shadowX and shadowY are 0. |
+| `shadowY` | `var shadowY: Float` | Shadow offset down in canvas units. |
 | `visible` | `var visible: Boolean` | Whether the UI element is shown. |
 
 ## `ScriptUiTextInput`

@@ -32,6 +32,8 @@ import com.pafoid.skate.engine.scripting.api.ScriptUiButton
 import com.pafoid.skate.engine.scripting.api.ScriptUiClick
 import com.pafoid.skate.engine.scripting.api.ScriptUiElement
 import com.pafoid.skate.engine.scripting.api.ScriptUiFocusChange
+import com.pafoid.skate.engine.scripting.api.ScriptUiSlider
+import com.pafoid.skate.engine.scripting.api.ScriptUiSliderChange
 import com.pafoid.skate.engine.scripting.api.ScriptUiText
 import com.pafoid.skate.engine.scripting.api.ScriptUiTextInput
 import com.pafoid.skate.engine.scripting.api.ScriptUiTextSubmit
@@ -351,7 +353,13 @@ internal object LuaContextWrapper {
         }
     }
 
-    private fun sceneTable(scene: ScriptScene): LuaTable = LuaTable().apply {
+    private fun sceneTable(scene: ScriptScene): LuaTable = object : LuaTable() {
+        override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
+            "name" -> LuaValue.valueOf(scene.name)
+            "clouds" -> gameplayFacades.wrap(scene.clouds) ?: LuaValue.NIL
+            else -> super.get(key)
+        }
+    }.apply {
         fn("find") { a -> scene.find(a.checkjstring(1))?.let { entity(it) } ?: LuaValue.NIL }
         fn("findAll") { a -> list(scene.findAll(a.checkjstring(1)).map { entity(it) }) }
         fn("destroy") { a -> bool((a.arg(1) as? EntityTable)?.let { scene.destroy(it.entity) } ?: false) }
@@ -533,6 +541,7 @@ internal object LuaContextWrapper {
         is ScriptUiElement -> uiElement(comp)
         is ScriptUiTextInput -> uiTextInput(comp)
         is ScriptUiButton -> uiButton(comp)
+        is ScriptUiSlider -> uiSlider(comp)
         else -> null
     }
 
@@ -553,6 +562,31 @@ internal object LuaContextWrapper {
         }
     }
 
+    /** `value`, `step` and `enabled` read and write; `min` and `max` read, and `setRange(min, max)` changes them. */
+    private fun uiSlider(s: ScriptUiSlider): LuaTable = object : LuaTable() {
+        init {
+            fn("setRange") { a -> bool(s.setRange(a.float(1), a.float(2))) }
+        }
+
+        override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
+            "value" -> num(s.value.toDouble())
+            "min" -> num(s.min.toDouble())
+            "max" -> num(s.max.toDouble())
+            "step" -> num(s.step.toDouble())
+            "enabled" -> bool(s.enabled)
+            else -> super.get(key)
+        }
+
+        override fun set(key: LuaValue, value: LuaValue) {
+            when (key.tojstring()) {
+                "value" -> s.value = value.checkdouble().toFloat()
+                "step" -> s.step = value.checkdouble().toFloat()
+                "enabled" -> s.enabled = value.checkboolean()
+                else -> super.set(key, value)
+            }
+        }
+    }
+
     /** `text` reads and writes what the player typed; `maxLength` and `keyboardOpen` read. */
     private fun uiTextInput(t: ScriptUiTextInput): LuaTable = object : LuaTable() {
         override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
@@ -567,12 +601,20 @@ internal object LuaContextWrapper {
         }
     }
 
-    /** `key`, `args` (a 1-based list of strings), `color` ({x, y, z, w}) and `visible` read and write the UI text. */
+    /**
+     * `key`, `args` (a 1-based list of strings), the colors `color`, `outlineColor` and `shadowColor` ({x, y, z, w}),
+     * `outlineWidth`, `shadowX`, `shadowY` and `visible` read and write the UI text.
+     */
     private fun uiText(t: ScriptUiText): LuaTable = object : LuaTable() {
         override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
             "key" -> LuaValue.valueOf(t.key)
             "args" -> list(t.args.map { LuaValue.valueOf(it) })
             "color" -> colorProxy(t.color) { t.color = it }
+            "outlineColor" -> colorProxy(t.outlineColor) { t.outlineColor = it }
+            "outlineWidth" -> LuaValue.valueOf(t.outlineWidth.toDouble())
+            "shadowColor" -> colorProxy(t.shadowColor) { t.shadowColor = it }
+            "shadowX" -> LuaValue.valueOf(t.shadowX.toDouble())
+            "shadowY" -> LuaValue.valueOf(t.shadowY.toDouble())
             "visible" -> bool(t.visible)
             else -> super.get(key)
         }
@@ -582,6 +624,11 @@ internal object LuaContextWrapper {
                 "key" -> t.key = value.checkjstring()
                 "args" -> t.args = toArgs(value)
                 "color" -> t.color = toColor(value)
+                "outlineColor" -> t.outlineColor = toColor(value)
+                "outlineWidth" -> t.outlineWidth = value.checkdouble().toFloat()
+                "shadowColor" -> t.shadowColor = toColor(value)
+                "shadowX" -> t.shadowX = value.checkdouble().toFloat()
+                "shadowY" -> t.shadowY = value.checkdouble().toFloat()
                 "visible" -> t.visible = value.checkboolean()
                 else -> super.set(key, value)
             }
@@ -947,6 +994,10 @@ internal object LuaContextWrapper {
         is ScriptUiTextSubmit -> LuaTable().apply {
             set("entity", entity(v.entity))
             set("text", LuaValue.valueOf(v.text))
+        }
+        is ScriptUiSliderChange -> LuaTable().apply {
+            set("entity", entity(v.entity))
+            set("value", num(v.value.toDouble()))
         }
         is ScriptUiFocusChange -> LuaTable().apply {
             set("from", v.from?.let { entity(it) } ?: LuaValue.NIL)

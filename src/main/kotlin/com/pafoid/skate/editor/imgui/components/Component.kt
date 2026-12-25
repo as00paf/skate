@@ -60,6 +60,7 @@ import com.pafoid.skate.engine.ecs.components.getCachedFields
 import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
 import com.pafoid.skate.engine.gameplay.skills.SkillsComponent
 import com.pafoid.skate.engine.physics3d.LayerMask
+import com.pafoid.skate.engine.render.clouds.CloudLayerComponent
 import com.pafoid.skate.engine.render.post.PostProcessComponent
 import com.pafoid.skate.engine.render.text.WorldTextComponent
 import imgui.ImGui
@@ -97,6 +98,7 @@ private fun Component.dispatchInspector(engine: Engine) {
         is WaterComponent -> this.imgui(engine)
         is OceanComponent -> this.imgui(engine)
         is EnvironmentComponent -> this.imgui(engine)
+        is CloudLayerComponent -> this.imgui(engine)
         is PostProcessComponent -> this.imgui(engine)
         is PlayerController -> this.imgui(engine)
         is LocomotionComponent -> this.imgui(engine)
@@ -148,7 +150,7 @@ private val CUSTOM_INSPECTORS: List<Class<*>> = listOf(
     Transform::class.java, RenderComponent::class.java, SpriteRenderer::class.java, CameraComponent::class.java,
     ScriptComponent::class.java, JointComponent::class.java, VehicleComponent::class.java, ReverbZone::class.java, AudioComponent::class.java,
     Animator::class.java, SkeletonComponent::class.java, ParticleEmitter::class.java, TerrainComponent::class.java, WaterComponent::class.java, OceanComponent::class.java,
-    EnvironmentComponent::class.java, PostProcessComponent::class.java,
+    EnvironmentComponent::class.java, CloudLayerComponent::class.java, PostProcessComponent::class.java,
     PlayerController::class.java, LocomotionComponent::class.java, CharacterAnimationComponent::class.java, FootIkComponent::class.java,
     MountRiderComponent::class.java, SkateStateComponent::class.java, PrefabInstance::class.java,
     InputStateComponent::class.java, IkSetup::class.java, CameraFocusComponent::class.java, CameraCycleComponent::class.java, CutsceneComponent::class.java, StatsComponent::class.java, SkillsComponent::class.java, WalletComponent::class.java, WeaponHolderComponent::class.java, FollowCameraComponent::class.java, TraversalComponent::class.java, SwimComponent::class.java, MeshCollider3D::class.java, CustomCollider3D::class.java, CompoundHullCollider3D::class.java,

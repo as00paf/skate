@@ -174,6 +174,18 @@ Add one with `component.add --type <Type>`, set a field with `component.set`. A 
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"RigidBody3D"` |  |
 
+### `TyreEffectsComponent` (Tyre Effects)
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `slipAngle` | Float | `8` | Tyre marks and smoke start when a wheel slides at more than this angle, in degrees between where it points and where it goes. |
+| `lockSlip` | Float | `0.4` | Tyre marks and smoke start when a braked wheel lacks more than this share of its rolling speed. 1 = only when it is locked. |
+| `spinSpeed` | Float | `9` | Tyre marks and smoke start when the tyre turns this much faster than the ground passes, in m/s. |
+| `markDarkness` | Float | `0.75` | How dark the darkest tyre marks are. 0 = no marks, 1 = black. Soft ground such as dirt and grass takes lighter marks than a road. |
+| `smoke` | Float | `1` | How much smoke, or dust in the ground's colour, the wheels that do not steer raise. 0 = none, 1 = normal. |
+| `enabled` | Boolean | `true` |  |
+| `name` | String | `"TyreEffectsComponent"` |  |
+
 ### `VehicleComponent` (Vehicle)
 
 | Field | Type | Default | Description |

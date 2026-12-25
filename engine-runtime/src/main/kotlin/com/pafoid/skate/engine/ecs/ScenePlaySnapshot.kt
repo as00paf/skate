@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.ecs
 
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.ecs.prefab.PrefabSource
 import java.io.File
 
 /**
@@ -16,9 +17,13 @@ class ScenePlaySnapshot private constructor(
     private val wasDirty: Boolean,
     /** The captured scene's [Scene.sourceFile], kept by its copies: a stopped or reset scene saves to its own file. */
     val sourceFile: File?,
+    private val prefabSource: PrefabSource?,
 ) {
     fun decode(serializer: Serializer): Scene =
-        serializer.decodeFile<Scene>(FileKind.SCENE, data).also { it.sourceFile = sourceFile }
+        serializer.decodeFile<Scene>(FileKind.SCENE, data).also {
+            it.sourceFile = sourceFile
+            it.prefabSource = prefabSource
+        }
 
     fun selectionIn(scene: Scene): List<GameObject> = selectionPaths.mapNotNull { path ->
         var node: GameObject = scene
@@ -45,7 +50,7 @@ class ScenePlaySnapshot private constructor(
         fun capture(scene: Scene, serializer: Serializer): ScenePlaySnapshot {
             val paths = scene.selectedGameObjects.mapNotNull { pathOf(scene, it) }
             val data = serializer.encodeFile(FileKind.SCENE, scene)
-            return ScenePlaySnapshot(data, paths, scene.isDirty, scene.sourceFile)
+            return ScenePlaySnapshot(data, paths, scene.isDirty, scene.sourceFile, scene.prefabSource)
         }
 
         fun keepSessionIds(old: GameObject, fresh: GameObject) {

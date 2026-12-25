@@ -491,7 +491,7 @@ default shown.
 | `duckSharpness` | Float | `12` | How fast the camera ducks under a low ceiling and rises again after it. Higher values move faster; 0 moves at once. |
 | `maxTrail` | Float | `0` | Farthest the camera falls behind its place as the target speeds up, in metres. 0 means no limit. |
 | `speedFov` | Float | `0` | Degrees the field of view widens by at Full Speed. A field of view set by the player widens in proportion. 0 turns this off. |
-| `speedFovAt` | Float | `55` | Target speed in m/s at which Speed FOV is reached. 55 m/s is 200 km/h. |
+| `speedFovAt` | Float | `55` | Speed of the target's physics body, in m/s, at which Speed FOV is reached. 55 m/s is 200 km/h. A target moved without physics widens nothing. |
 | `lookAhead` | Float | `0` | Turns the view into a corner, to where the target will be heading in this many seconds. 0 turns this off. |
 | `lookAheadMax` | Float | `10` | Most the view turns away from the target to look into a corner, in degrees. Lower values keep the target closer to the middle. |
 | `enabled` | Boolean | `true` |  |
@@ -961,7 +961,7 @@ default shown.
 | `detailErosion` | Float | `0.35` | How much fine noise frays the cloud edges, from 0 (smooth) to 1 (wispy). |
 | `altitude` | Float | `1500` | Height of the cloud base above the ground, in metres. |
 | `thickness` | Float | `1500` | Vertical size of the cloud layer in metres. Thicker layers look more opaque. |
-| `followWind` | Boolean | `true` | Drifts the clouds with the environment's wind direction and speed. Off: they drift at the multiplier in m/s towards the direction offset. |
+| `followWind` | Boolean | `true` | Drifts the clouds with the environment's wind direction and speed. Off: they drift at the speed factor in m/s towards the angle offset. |
 | `windSpeedMultiplier` | Float | `4` | Scales the drift speed. High-altitude wind is faster than ground wind, so values above 1 look natural. |
 | `windDirectionOffset` | Float | `0` | Degrees added to the environment's wind direction for the clouds. |
 | `evolutionSpeed` | Float | `0.1` | How fast the cloud shapes change while they drift, as a fraction of the drift speed. 0 keeps the shapes fixed. |

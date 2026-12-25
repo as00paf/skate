@@ -6,13 +6,21 @@ import com.pafoid.skate.editor.systems.CloseTarget
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 
-class UnsavedAssetsModal(strings: StringManager, private val guard: CloseGuard) : EditorModal(strings, Icons.SAVE, minWidth = 420f) {
+class UnsavedAssetsModal(
+    strings: StringManager,
+    private val closeGuard: CloseGuard,
+    private val tabsGuard: CloseGuard,
+) : EditorModal(strings, Icons.SAVE, minWidth = 420f) {
+    private val guard: CloseGuard get() = if (closeGuard.pending == null) tabsGuard else closeGuard
+
     override val titleKey = "dialog.unsaved_assets.title"
 
     override val wantsOpen: Boolean get() = guard.pending != null
 
+    override val priority = ModalPriority.UNSAVED
+
     override fun content() {
-        val target = guard.pending ?: return
+        val target = guard.pending ?: return ImGui.closeCurrentPopup()
         ImGui.pushTextWrapPos(ImGui.getFontSize() * 30f)
         ImGui.textWrapped(strings.getString(messageKey(target)))
         ImGui.popTextWrapPos()
@@ -36,6 +44,7 @@ class UnsavedAssetsModal(strings: StringManager, private val guard: CloseGuard) 
     }
 
     private fun messageKey(target: CloseTarget) = when (target) {
+        CloseTarget.SCENES -> "dialog.unsaved_assets.message_scenes"
         CloseTarget.EDITOR -> "dialog.unsaved_assets.message_editor"
         CloseTarget.PROJECT -> "dialog.unsaved_assets.message_project"
         CloseTarget.EXPORT -> "dialog.unsaved_assets.message_export"
@@ -46,17 +55,19 @@ class UnsavedAssetsModal(strings: StringManager, private val guard: CloseGuard) 
         else -> "dialog.unsaved_assets.save_failed"
     }
 
-    override fun buttons() = if (guard.pending == CloseTarget.EXPORT) {
-        buttons("btn.unsaved_assets.export_without", "btn.unsaved_assets.save_and_export")
-    } else {
-        buttons("btn.unsaved_assets.discard", "btn.unsaved_assets.save_all")
+    override fun buttons() = when {
+        guard.pending == CloseTarget.EXPORT ->
+            buttons("btn.unsaved_assets.export_without", "btn.unsaved_assets.save_and_export")
+        guard.pending == CloseTarget.SCENES && guard.unsaved().size == 1 ->
+            buttons("btn.unsaved_assets.discard", "btn.unsaved_assets.save")
+        else -> buttons("btn.unsaved_assets.discard", "btn.unsaved_assets.save_all")
     }
 
     private fun buttons(withoutSavingKey: String, saveKey: String) = listOf(
-        FooterButton("btn.cancel", FooterButton.Role.CANCEL) { guard.cancel() },
-        FooterButton(withoutSavingKey, FooterButton.Role.SECONDARY) { guard.discard() },
-        FooterButton(saveKey, FooterButton.Role.PRIMARY, closes = false) {
-            if (guard.saveAll()) ImGui.closeCurrentPopup()
+        FooterButton("btn.cancel", FooterButton.Role.CANCEL, enabled = !guard.saving) { guard.cancel() },
+        FooterButton(withoutSavingKey, FooterButton.Role.SECONDARY, enabled = !guard.saving) { guard.discard() },
+        FooterButton(saveKey, FooterButton.Role.PRIMARY, enabled = !guard.saving, closes = false) {
+            guard.saveAll()
         },
     )
 }

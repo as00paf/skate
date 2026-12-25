@@ -1,0 +1,18 @@
+// QA-51 A1: check 7: a new scene saved with Ctrl+S, then Close Project. --project build/qa/a1/work/QaLost --seconds 45
+{"op": "wait", "path": "window.hierarchy/Camera", "timeout": 2400}
+{"op": "wait", "seconds": 2}
+{"op": "click", "path": "menu/menu.file/new_scene"}
+{"op": "wait", "seconds": 2}
+{"op": "click", "path": "window.game_viewport/viewport.image", "button": "right"}
+{"op": "wait", "frames": 10}
+{"op": "click", "path": "window.game_viewport/context.viewport.create_3d_object"}
+{"op": "wait", "frames": 20}
+{"op": "click", "path": "window.game_viewport/context.viewport.create_3d_object.plane"}
+{"op": "wait", "frames": 20}
+{"op": "key", "keys": "ctrl+s"}
+{"op": "wait", "seconds": 1}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "saved"}
+{"op": "click", "path": "menu/menu.file/close_project"}
+{"op": "wait", "seconds": 3}
+{"op": "shot", "name": "closed"}

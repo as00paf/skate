@@ -117,6 +117,8 @@ interface ProjectControls {
         androidFormat: AndroidFormat = AndroidFormat.APK,
     ) = Unit
 
+    fun cancelExport() = Unit
+
     fun installAndroid(apk: File) = Unit
 
     fun createFile(path: String, isDirectory: Boolean, content: String? = null) = Unit

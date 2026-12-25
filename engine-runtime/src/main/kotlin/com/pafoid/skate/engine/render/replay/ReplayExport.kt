@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.render.replay
 
+import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.audio.replay.AudioTimeGrid
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.Scene
@@ -11,7 +12,9 @@ import com.pafoid.skate.engine.render.rhi.PixelFormat
 import com.pafoid.skate.engine.render.rhi.RhiDevice
 import com.pafoid.skate.engine.render.rhi.RhiReadback
 import com.pafoid.skate.engine.render.video.EncodeQueue
+import com.pafoid.skate.engine.render.video.Nv12Converter
 import com.pafoid.skate.engine.render.video.VideoEncoder
+import com.pafoid.skate.engine.render.video.VideoFrameFormat
 
 /**
  * An export under way ([ReplayExporter.start]). Call [step] between two engine updates until it returns false, then
@@ -31,6 +34,11 @@ class ReplayExport internal constructor(
     private val inTime = playback.inMark
     private val area = IntRect(0, 0, video.width, video.height)
     private val queue = EncodeQueue(encoder, video)
+    private val nv12 = if (encoder.frameFormat == VideoFrameFormat.NV12) {
+        Nv12Converter(device) { engine.assetsManager.getShader(EngineDefaults.Shaders.VIDEO_NV12) }
+    } else {
+        null
+    }
     private val readbacks = ArrayDeque<RhiReadback>()
     private val warnings = ArrayList<String>()
     private var settler = engine.systemManager.getSystem<TerrainStreamingSystem>()?.let {
@@ -115,7 +123,8 @@ class ReplayExport internal constructor(
             "the scene left the replay during the export"
         }
         settleTerrain(frame)
-        readbacks += device.readPixelsAsync(engine.renderer.frameBuffer.target, 0, area, PixelFormat.RGBA8)
+        val drawn = engine.renderer.frameBuffer.target
+        readbacks += nv12?.read(drawn.colorTexture()) ?: device.readPixelsAsync(drawn, 0, area, PixelFormat.RGBA8)
         if (readbacks.size == READBACKS) encodeOldest()
     }
 
@@ -151,6 +160,7 @@ class ReplayExport internal constructor(
     }
 
     private fun end(cancelled: Boolean) {
+        nv12?.close()
         playback.seek(timeBefore)
         playback.playing = playingBefore
         if (scene.replay === playback) scene.replay = replayBefore

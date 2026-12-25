@@ -266,7 +266,7 @@ class ViewportToolbar(
     private fun renderPlayPause(mode: PlayMode) {
         if (ViewportToolbarLayout.showsPause(mode)) {
             ImGui.pushStyleColor(ImGuiCol.Button, 0.6f, 0.4f, 0.1f, 1f)
-            if (stringManager.tippedWith(iconButton(ToolbarButton.PLAY_PAUSE), "tooltip.viewport_toolbar.pause_simulation", EditorShortcuts.PLAY_TOGGLE)) {
+            if (stringManager.tippedWith(iconButton(ToolbarButton.PLAY_PAUSE), "tooltip.viewport_toolbar.pause_simulation")) {
                 EditorActions.runIfEnabled("play.pause")
                 logger.logEditor("Simulation paused")
             }
@@ -280,8 +280,11 @@ class ViewportToolbar(
             Tooltips.show(stringManager, "inspector.prefab.stage.play_disabled")
             return
         }
-        val tooltipKey = if (mode == PlayMode.PAUSED) "tooltip.viewport_toolbar.resume_simulation" else "tooltip.viewport_toolbar.play_simulation"
-        if (stringManager.tippedWith(iconButton(ToolbarButton.PLAY_PAUSE), tooltipKey, EditorShortcuts.PLAY_TOGGLE)) {
+        val resumes = mode == PlayMode.PAUSED
+        val tooltipKey =
+            if (resumes) "tooltip.viewport_toolbar.resume_simulation" else "tooltip.viewport_toolbar.play_simulation"
+        val shortcut = if (resumes) null else EditorShortcuts.PLAY_TOGGLE
+        if (stringManager.tippedWith(iconButton(ToolbarButton.PLAY_PAUSE), tooltipKey, shortcut)) {
             EditorActions.runIfEnabled("play.play")
             logger.logEditor("Simulation started")
         }

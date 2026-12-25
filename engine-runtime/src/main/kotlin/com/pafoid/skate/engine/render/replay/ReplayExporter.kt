@@ -7,7 +7,9 @@ import com.pafoid.skate.engine.ecs.replay.ReplayPlayer
 import com.pafoid.skate.engine.render.capture.CaptureCamera
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.RhiDevice
+import com.pafoid.skate.engine.render.video.Nv12Converter
 import com.pafoid.skate.engine.render.video.VideoEncoder
+import com.pafoid.skate.engine.render.video.VideoFrameFormat
 import com.pafoid.skate.engine.render.video.VideoSpec
 import java.io.File
 
@@ -62,7 +64,8 @@ class ReplayExporter(private val engine: Engine, private val device: () -> RhiDe
         }
         val (width, height) = request.video
         val limit = rhi.caps.maxTextureSize
-        require(maxOf(width, height) <= limit) { "a $width x $height video is larger than this GPU's $limit limit" }
+        val rows = if (encoder.frameFormat == VideoFrameFormat.NV12) Nv12Converter.pictureRows(height) else height
+        require(maxOf(width, rows) <= limit) { "a $width x $height video is larger than this GPU's $limit limit" }
         require(request.frames > 0) { "the replay between the marks is shorter than one video frame" }
         val scene = checkNotNull(engine.sceneManager.currentScene) { "no scene is loaded" }
         check(scene.isRunning) { "the scene must be in Play to replay it" }

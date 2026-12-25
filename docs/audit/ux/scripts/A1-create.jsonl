@@ -1,0 +1,15 @@
+// QA-51 A1 checks 1, 2 and 6: New Project's name and folder messages, then create, add objects, save. No --project (first start).
+{"op":"wait","path":"window.project_wizard/wizard.project.create","timeout":1200}
+{"op":"wait","seconds":2}
+{"op":"shot","name":"start"}
+{"op":"click","window":"window.project_wizard","x":85,"y":85}
+{"op":"click","window":"window.project_wizard","x":378,"y":61}
+{"op":"type","text":"Bad?Name","enter":false}
+{"op":"click","window":"window.project_wizard","x":250,"y":128}
+{"op":"type","text":"C:\\workspace\\kotlin\\skate-worktrees\\ux-reviewer\\build\\qa\\a1\\work\\nowhere","enter":false}
+{"op":"wait","frames":20}
+{"op":"shot","name":"invalid"}
+{"op":"click","window":"window.project_wizard","x":378,"y":61}
+{"op":"type","text":"QaOne","enter":false}
+{"op":"wait","frames":20}
+{"op":"shot","name":"nofolder"}

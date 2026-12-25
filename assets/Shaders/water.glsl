@@ -104,11 +104,13 @@ in float fShoal;
 #ifdef OCEAN
 uniform sampler2D uOceanMask;
 uniform vec4 uOceanMaskArea;
-uniform int uOceanCutCount;   // bounded water with cutsOcean (up to 8 oriented rectangles)
+// x: shoaling depth (m): fShoal x this is the depth under the still surface
+// y: waves break in water shallower than this (m); 0 on a calm sea
+// z: how many cut-outs: bounded water with cutsOcean (up to 8 oriented rectangles)
+// One vector: this stage is at the GL ES 3.0 uniform budget (UniformBudgetTest)
+uniform vec4 uOceanParams;
 uniform vec4 uOceanCutA[8];   // centre x, centre z, half size x, half size z
 uniform vec4 uOceanCutB[8];   // cos(yaw), sin(yaw) of the rectangle's axes
-uniform float uOceanShoaling;   // shoaling depth (m): fShoal x this is the depth under the still surface
-uniform float uOceanBreakDepth; // waves break in water shallower than this (m); 0 on a calm sea
 
 // 0 on the mask's border, 1 from 6 % inside it and outside the mask: the shelf's shore foam and shallow colour fade out
 // towards the terrain's edge instead of stopping along a straight line (REN-84)
@@ -129,7 +131,7 @@ bool oceanVisible(vec2 p)
         if (all(greaterThanEqual(uv, vec2(0.0))) && all(lessThanEqual(uv, vec2(1.0))) && texture(uOceanMask, uv).r < 0.25) return false;
     }
     for (int i = 0; i < 8; ++i) {
-        if (i >= uOceanCutCount) break;
+        if (float(i) >= uOceanParams.z) break;
         vec2 d = p - uOceanCutA[i].xy;
         vec2 c = uOceanCutB[i].xy;
         vec2 local = vec2(d.x * c.x - d.y * c.y, d.x * c.y + d.y * c.x);
@@ -384,9 +386,10 @@ void main()
     float crest = 1.0 - smoothstep(0.2, 0.6, fJacobian);
 #ifdef OCEAN
     // Surf where the sea is shallower than the breaking depth of its waves: none on a calm sea, none in open water
-    if (uOceanShoaling > 0.0 && uOceanBreakDepth > 0.0) {
-        float depth = fShoal * uOceanShoaling;
-        float surf = 1.0 - smoothstep(0.5 * uOceanBreakDepth, uOceanBreakDepth, depth);
+    float breakDepth = uOceanParams.y;
+    if (uOceanParams.x > 0.0 && breakDepth > 0.0) {
+        float depth = fShoal * uOceanParams.x;
+        float surf = 1.0 - smoothstep(0.5 * breakDepth, breakDepth, depth);
         crest = max(crest, surf * (1.0 - smoothstep(0.9, 1.0, fShoal)) * 0.6);
     }
 #endif

@@ -6,7 +6,6 @@ import com.pafoid.skate.editor.commands.objects.TransformCommand
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Component
 import com.pafoid.skate.engine.ecs.components.Transform
-import org.joml.Vector3f
 import java.lang.reflect.Field
 import java.util.IdentityHashMap
 
@@ -42,16 +41,8 @@ object MultiEdit {
         return mirrorsOf(primary).filterIsInstance<Transform>().mapNotNull { other ->
             val go = other.gameObject ?: return@mapNotNull null
             val updated = TransformCommand.snapshot(other)
-            copyChangedAxes(entry.old.translation, entry.new.translation, updated.translation)
-            copyChangedAxes(entry.old.rotation, entry.new.rotation, updated.rotation)
-            copyChangedAxes(entry.old.scale, entry.new.scale, updated.scale)
+            TransformCommand.copyChangedAxes(entry.old, entry.edited, updated)
             if (updated == other) null else TransformCommand.Entry(go, other, updated)
         }
-    }
-
-    private fun copyChangedAxes(old: Vector3f, new: Vector3f, target: Vector3f) {
-        if (old.x != new.x) target.x = new.x
-        if (old.y != new.y) target.y = new.y
-        if (old.z != new.z) target.z = new.z
     }
 }

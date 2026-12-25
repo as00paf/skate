@@ -13,6 +13,7 @@ import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.ui.actions.ActionContext
 import com.pafoid.skate.editor.ui.actions.ActionFailure
 import com.pafoid.skate.editor.ui.actions.EditorActions
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.input.MouseButtons
 import org.joml.Vector2f
@@ -43,6 +44,19 @@ class EditorInputHandler(
 
     fun updateAlways() {
         runShortcuts(inPlay = true)
+        refuseSaveInPlay()
+    }
+
+    private var saveRefused = false
+
+    private fun refuseSaveInPlay() {
+        if (!engine.runtimePlaying) {
+            saveRefused = false
+        } else if (pressed(EditorShortcuts.SAVE_SCENE) || pressed(EditorShortcuts.SAVE_SCENE_AS)) {
+            val gameHasTheKeys = viewportFocus.focused && !engine.paused
+            if (!saveRefused || !gameHasTheKeys) engine.sceneManager.currentScene?.let(EditorViews.scenes::save)
+            saveRefused = true
+        }
     }
 
     fun update() {

@@ -23,6 +23,7 @@ import com.pafoid.skate.engine.render.video.AviFile
 import com.pafoid.skate.engine.render.video.Mp4File
 import com.pafoid.skate.engine.render.video.VideoEncoder
 import com.pafoid.skate.engine.render.video.VideoEncoders
+import com.pafoid.skate.engine.render.video.VideoFrameFormat
 import com.pafoid.skate.engine.render.video.VideoPreset
 import com.pafoid.skate.engine.render.video.VideoSpec
 import com.pafoid.skate.testing.GpuTest
@@ -143,11 +144,41 @@ class ReplayExportGpuTest {
     }
 
     @Test
+    fun Export_ToAnNv12Encoder_GivesItTheConvertedFrames() = onStage { stage ->
+        stage.playback.inMark = stage.playback.startTime + 0.25
+        stage.playback.outMark = stage.playback.inMark + FRAMES.toDouble() / FPS
+        val frames = ArrayList<ByteArray>()
+        val encoder = object : VideoEncoder {
+            override val fileExtension = "nv12"
+            override val frameFormat = VideoFrameFormat.NV12
+            override fun open(spec: VideoSpec) = Unit
+            override fun writeFrame(frame: ByteBuffer) {
+                frames += ByteArray(frame.remaining()).also(frame::get)
+            }
+            override fun finish() = Unit
+            override fun cancel() = Unit
+        }
+        val inTime = stage.playback.inMark
+        ReplayExporter(stage.engine).export(request(stage, "nv12"), encoder)
+
+        assertEquals(List(FRAMES) { W * H / 2 * 3 }, frames.map { it.size })
+        File(out, "frames.nv12").writeBytes(frames.reduce(ByteArray::plus))
+        for ((k, frame) in frames.withIndex()) {
+            val red = (0 until W * H / 4).filter { frame[W * H + it * 2 + 1].toInt() and 255 > RED_CR }
+            assertTrue(red.size > 100, "frame $k: only ${red.size} red samples")
+            val x = red.map { it % (W / 2) * 2 }.average()
+            val y = red.map { it / (W / 2) * 2 }.average()
+            assertEquals(pixelX(cubeX((inTime + k.toDouble() / FPS).toFloat())).toDouble(), x, 6.0, "frame $k column")
+            assertEquals(CUBE_ROW.toDouble(), y, 12.0, "frame $k row from the top")
+        }
+    }
+
+    @Test
     fun CancelledAndFailedExports_LeaveNoFile_AndTheGameAsItWas() = onStage { stage ->
         val request = request(stage, "cancelled")
         val inner = encoder()
         val slow = object : VideoEncoder by inner {
-            override fun writeFrame(rgba: ByteBuffer) = inner.writeFrame(rgba).also { Thread.sleep(60) }
+            override fun writeFrame(frame: ByteBuffer) = inner.writeFrame(frame).also { Thread.sleep(60) }
         }
         val cancelled = ReplayExporter(stage.engine).export(request, slow) { _, _ -> false }
         assertTrue(cancelled.cancelled)
@@ -258,6 +289,7 @@ class ReplayExportGpuTest {
         const val FRAMES = 10
         const val FOV = 60f
         const val DISTANCE = 6f
+        const val RED_CR = 170
         const val LIFT = 0.6f
         val PIXELS_PER_METRE = H / 2f / (DISTANCE * tan(FOV / 2f * PI.toFloat() / 180f))
         val CUBE_ROW = H / 2f - LIFT * PIXELS_PER_METRE

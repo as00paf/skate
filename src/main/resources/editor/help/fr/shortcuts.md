@@ -8,7 +8,7 @@ Les raccourcis font gagner du temps, mais vous n'êtes jamais obligé de les uti
 - **Ctrl+Y** ou **Ctrl+Maj+Z** : rétablir une action que vous venez d'annuler.
 - **Ctrl+X**, **Ctrl+C**, **Ctrl+V** : couper, copier et coller la sélection.
 - **Ctrl+N** : créer une nouvelle scène.
-- **Ctrl+S** : enregistrer la scène courante.
+- **Ctrl+S** : enregistrer la scène courante. Dans l'éditeur de scripts, l'éditeur d'animation, l'Animator, ou pendant que vous modifiez un fichier comme un matériau, enregistrer ce fichier à la place, même en jeu. Une scène ne peut pas être enregistrée en jeu.
 - **Ctrl+Maj+S** : enregistrer la scène courante sous un autre nom.
 - **Ctrl+O** : ouvrir un projet.
 - **Ctrl+P** : ouvrir la [Recherche globale](search.md).

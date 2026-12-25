@@ -204,25 +204,38 @@ class OperationCommandsTest {
         val project = showcase()
         val root = File(project).parentFile
         val scene = root.walkTopDown().first { it.name == "FeatureShowcase.scene" }
+        val shared = File(root, "Assets/shared.skmat").apply { parentFile.mkdirs(); writeText("old") }
+        val dropped = File(root, "Assets/dropped.skmat").apply { writeText("old") }
         val before = snapshot(project)
         val log = File(root, ".work/out.txt")
         val meanwhile = OperationRunner(
             out = {
                 log.apply { parentFile.mkdirs() }.appendText("line\n")
                 scene.writeText("saved by the editor")
+                shared.writeText("saved by the editor")
+                dropped.delete()
             },
             err = { err += it },
             log = {},
         )
         val batch = File(dir, "meanwhile.jsonl").apply {
-            writeText(createCall("DryProbe") + "\n" + """{"op": "scene.create", "args": {"name": "DrySceneProbe"}}""")
+            val material = """{"name":"Dry","schema":"pbr-metallic-roughness","params":{},"version":2}"""
+            writeText(
+                listOf(
+                    createCall("DryProbe"),
+                    """{"op": "scene.create", "args": {"name": "DrySceneProbe"}}""",
+                    saveFile("Assets/shared.skmat", material),
+                    saveFile("Assets/dropped.skmat", material),
+                ).joinToString("\n"),
+            )
         }
         assertEquals(0, meanwhile.batch(project, batch, dryRun = true), err.joinToString())
-        assertEquals("line\nline\n", log.readText())
+        assertEquals("line\n".repeat(4), log.readText())
         assertEquals("saved by the editor", scene.readText())
-        val others = setOf(scene, log).map { it.relativeTo(root).path }.toSet()
+        assertEquals("saved by the editor", shared.readText())
+        val others = setOf(scene, log, shared, dropped).map { it.relativeTo(root).path }.toSet()
         val after = snapshot(project)
-        assertEquals(before.keys + others, after.keys, "the batch's own scene is gone")
+        assertEquals(before.keys + others - dropped.relativeTo(root).path, after.keys, "the batch's own scene is gone")
         (before.keys - others).forEach { assertTrue(before.getValue(it).contentEquals(after.getValue(it)), it) }
     }
 
@@ -238,10 +251,90 @@ class OperationCommandsTest {
         }
         assertEquals(0, runner.batch(project, batch, dryRun = true), err.joinToString())
         assertTrue(File(root, "Builds/game.bin").isFile, out.joinToString("\n"))
-        assertTrue(out.none { "skate-dry-run" in it }, out.joinToString("\n"))
+        assertTrue(out.none { "skate-copy" in it }, out.joinToString("\n"))
         val left = snapshot(project).filterKeys { !it.startsWith("Builds") }
         assertEquals(before.keys.filter { !it.startsWith("Builds") }.toSet(), left.keys)
     }
+
+    @Test
+    fun Batch_ThatFails_KeepsWhatOtherProgramsWriteMeanwhile() {
+        val project = showcase()
+        val root = File(project).parentFile
+        val before = snapshot(project)
+        val scene = root.walkTopDown().first { it.name == "FeatureShowcase.scene" }
+        val note = File(root, "Assets/Other/note.txt")
+        val removed = File(root, before.keys.first { it.endsWith(".scene.meta") })
+        val meanwhile = whileRunning {
+            scene.writeText("saved by the editor")
+            note.apply { parentFile.mkdirs() }.writeText("new")
+            removed.delete()
+        }
+        val batch = File(dir, "failing.jsonl").apply {
+            writeText(
+                """{"op": "scene.create", "args": {"name": "FailedScene"}}""" + "\n" +
+                    """{"op": "scene.entities", "args": {"scene": "Nope"}}""",
+            )
+        }
+        assertEquals(1, meanwhile.batch(project, batch, dryRun = false))
+        assertEquals("saved by the editor", scene.readText())
+        assertEquals("new", note.readText())
+        val others = setOf(scene, note, removed).map { it.relativeTo(root).path }.toSet()
+        val after = snapshot(project)
+        assertEquals(before.keys + others - removed.relativeTo(root).path, after.keys)
+        (before.keys - others).forEach { assertTrue(before.getValue(it).contentEquals(after.getValue(it)), it) }
+    }
+
+    @Test
+    fun Batch_ThatSucceeds_SavesItsChangesBesideThoseOfOtherPrograms() {
+        val project = showcase()
+        val root = File(project).parentFile
+        val material = """{"name":"Moved","schema":"pbr-metallic-roughness","params":{},"version":2}"""
+        fun asset(path: String) = File(root, "Assets/$path").apply { parentFile.mkdirs(); writeText(material) }
+        val moved = asset("From/moved.skmat")
+        val deleted = asset("deleted.skmat")
+        assertEquals(0, runner.run("project.validate", project, JsonObject(emptyMap()), dryRun = false))
+        val sidecar = File(root, "Assets/From/moved.skmat.meta").apply { if (!exists()) writeText("{}") }.readText()
+        val note = File(root, "note.txt")
+        val batch = File(dir, "moves.jsonl").apply {
+            writeText(
+                listOf(
+                    createCall("SavedProbe"),
+                    """{"op": "file.create", "args": {"path": "Assets/To", "directory": true}}""",
+                    """{"op": "file.move", "args": {"path": "Assets/From/moved.skmat", "targetDir": "Assets/To"}}""",
+                    """{"op": "file.delete", "args": {"path": "Assets/deleted.skmat"}}""",
+                    """{"op": "file.delete", "args": {"path": "Assets/From"}}""",
+                ).joinToString("\n"),
+            )
+        }
+        val meanwhile = whileRunning { note.writeText("new") }
+        assertEquals(0, meanwhile.batch(project, batch, dryRun = false), err.joinToString())
+        assertTrue(out.last().contains("\"saved\"") && "skate-copy" !in out.last(), out.last())
+        assertEquals("new", note.readText())
+        assertEquals(material, File(root, "Assets/To/moved.skmat").readText())
+        assertEquals(sidecar, File(root, "Assets/To/moved.skmat.meta").readText())
+        assertTrue(!moved.exists() && !moved.parentFile.exists() && !deleted.exists())
+        val scene = TestProjects.scenes(File(project)).single { it.name == "FeatureShowcase" }
+        assertTrue(scene.children.any { it.name == "SavedProbe" })
+    }
+
+    @Test
+    fun Batch_ThatChangesAFileAnotherProgramChanged_SavesNothingAndNamesIt() {
+        val project = showcase()
+        val scene = File(project).parentFile.walkTopDown().first { it.name == "FeatureShowcase.scene" }
+        val before = snapshot(project)
+        val batch = File(dir, "clash.jsonl").apply {
+            writeText(createCall("Clash") + "\n" + """{"op": "scene.create", "args": {"name": "ClashScene"}}""")
+        }
+        val meanwhile = whileRunning { scene.writeText("saved by the editor") }
+        assertEquals(1, meanwhile.batch(project, batch, dryRun = false))
+        assertTrue("FeatureShowcase.scene" in err.single(), err.joinToString())
+        assertTrue(out.none { "\"saved\"" in it }, out.joinToString("\n"))
+        assertEquals("saved by the editor", scene.readText())
+        assertEquals(before.keys, snapshot(project).keys)
+    }
+
+    private fun whileRunning(write: () -> Unit) =
+        OperationRunner(out = { out += it; write() }, err = { err += it }, log = {})
 
     @Test
     fun Batch_ThatFailsPartwaySavesNothing() {

@@ -49,8 +49,10 @@ class NonNullAssertionGuardTest {
             return
         }
         val baseline = loadBaseline()
-        assertTrue(baseline.isNotEmpty() && current.isNotEmpty(),
-            "the !! scan or its baseline is empty: the guard is not live")
+        assertTrue(
+            baselineFile.isRegularFile() && sources().isNotEmpty(),
+            "the !! scan finds no sources or its baseline file is missing: the guard is not live",
+        )
         val offenders = current.filter { (file, n) -> n > (baseline[file] ?: 0) }
             .map { (file, n) -> "$file: $n non-null assertions, baseline ${baseline[file] ?: 0}" }
         assertTrue(

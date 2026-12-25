@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.commands.scene
 
 import com.pafoid.skate.editor.commands.Command
+import com.pafoid.skate.editor.commands.EditsComponentFields
 import com.pafoid.skate.editor.commands.objects.TransformCommand
 import com.pafoid.skate.editor.commands.scene.placement.PlacementSpace
 import com.pafoid.skate.editor.commands.scene.placement.SurfaceProbe
@@ -15,13 +16,14 @@ import kotlin.math.abs
 class DropToSurfaceCommand private constructor(
     entries: List<TransformCommand.Entry>,
     val missed: List<GameObject>,
-) : Command {
+) : Command, EditsComponentFields {
     private val moves = TransformCommand(entries)
 
     val moved: Int = entries.size
 
     override fun execute() = moves.execute()
     override fun undo() = moves.undo()
+    override fun editedFields() = moves.editedFields()
     override fun getDisplayName(): String = "Drop to Surface"
     override fun getTargetName(): String? = moves.getTargetName()
 

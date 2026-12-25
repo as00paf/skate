@@ -94,7 +94,7 @@ class ViewportRenderer(
             EditorToast.show(strings.getString("toast.screenshot_saved", file.absolutePath))
         }.onFailure {
             engine.logger.logEditor("Screenshot failed: ${it.message}", LogLevel.ERROR)
-            EditorToast.show(strings.getString("toast.screenshot_failed", it.message ?: ""))
+            EditorToast.show(strings.getString("toast.screenshot_failed", it.message ?: ""), error = true)
         }
     }
 

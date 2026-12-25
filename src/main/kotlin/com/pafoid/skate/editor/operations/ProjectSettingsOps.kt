@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.editor.commands.Command
+import com.pafoid.skate.editor.commands.project.AddProjectSceneCommand
 import com.pafoid.skate.editor.commands.project.PhysicsRates
 import com.pafoid.skate.editor.commands.project.ProjectSceneList
 import com.pafoid.skate.editor.commands.project.SetAndroidSettingsCommand
@@ -23,7 +24,6 @@ import com.pafoid.skate.editor.commands.project.SetProjectLodCommand
 import com.pafoid.skate.editor.commands.project.SetProjectMetadataCommand
 import com.pafoid.skate.editor.commands.project.SetProjectMsaaSamplesCommand
 import com.pafoid.skate.editor.commands.project.SetProjectPhysicsBackendCommand
-import com.pafoid.skate.editor.commands.project.SetProjectScenesCommand
 import com.pafoid.skate.editor.commands.project.SetProjectShadowQualityCommand
 import com.pafoid.skate.editor.commands.project.SetProjectSplashCommand
 import com.pafoid.skate.editor.commands.project.SetProjectTargetFpsCommand
@@ -258,12 +258,8 @@ object ProjectSettingsOps {
             runCatching { session.engine.serializer.decodeFile<Scene?>(FileKind.SCENE, file.readText()) }.onFailure {
                 throw OpFailure("${file.name} is not a valid scene: ${it.message?.lineSequence()?.firstOrNull()}")
             }
-            val after = project.copy().also {
-                ProjectSceneList.add(it, file)
-                args.test?.let { test -> TestScenes.setTest(it, file, test) }
-            }.let { ProjectSceneList.State.of(it) }
-            if (after == ProjectSceneList.State.of(project)) return edited(false)
-            return session.edit(SetProjectScenesCommand(project, after))
+            val command = AddProjectSceneCommand(project, file, args.test)
+            return session.edit(command.takeUnless { it.isNoOp })
         }
     }
 
@@ -284,7 +280,7 @@ object ProjectSettingsOps {
             val project = session.project
             val file = ProjectSceneList.resolve(listedScene(project, args.scene), project.getProjectDirectory())
             if (TestScenes.isTest(project, file) == args.test) return edited(false)
-            return session.edit(SetSceneTestFlagCommand(project, file, args.test))
+            return session.edit(SetSceneTestFlagCommand(session.projects, file, args.test))
         }
     }
 

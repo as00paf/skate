@@ -166,7 +166,7 @@ Rebinds, removes, clears or resets an action's bindings in the project's binding
 | `--kind` | string | yes | rebind\|remove\|clear\|reset |
 | `--action` | string | yes | Action id, e.g. jump or ui.pause |
 | `--index` | int | no | Binding slot (rebind: omit to add; remove: required) |
-| `--binding` | json | no | rebind: the binding, e.g. {"type":"key","key":32} |
+| `--binding` | json | no | rebind: the binding. A binding takes a name or a number: {"type":"pad","button":"dpad_up"}. Gamepad buttons (pad): a 0, b 1, x 2, y 3, lb 4, rb 5, back 6, start 7, ls 8, rs 9, dpad_up 10, dpad_right 11, dpad_down 12, dpad_left 13, guide 14. Axes (axis): left_x 0, left_y 1, right_x 2, right_y 3, lt 4, rt 5. Mouse buttons (mouse): left, right, middle. Keys (key): space, a, 1, left_shift, up, f1, kp_0 or a GLFW key code |
 | `--resolution` | string | no | rebind conflicts: REJECT\|UNBIND_OTHERS\|SWAP\|SHARE (default REJECT) |
 
 ### `input.editProjectActions` (edit)
@@ -175,7 +175,7 @@ The project's own input actions and contexts (the whole set)
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
-| `--actions` | json | yes | The whole action set, as in the project's actions asset |
+| `--actions` | json | yes | The whole action set, as in the project's actions asset. A binding takes a name or a number: {"type":"pad","button":"dpad_up"}. Gamepad buttons (pad): a 0, b 1, x 2, y 3, lb 4, rb 5, back 6, start 7, ls 8, rs 9, dpad_up 10, dpad_right 11, dpad_down 12, dpad_left 13, guide 14. Axes (axis): left_x 0, left_y 1, right_x 2, right_y 3, lt 4, rt 5. Mouse buttons (mouse): left, right, middle. Keys (key): space, a, 1, left_shift, up, f1, kp_0 or a GLFW key code |
 
 ### `input.setDeadZones` (edit)
 
@@ -282,7 +282,7 @@ Plays the real game in a window, in real time, as a child process (a crash or a 
 | `--window` | string | no | visible or hidden (a hidden window still renders; for a shared desktop) (default visible) |
 | `--width` | int | no | Window width in pixels (default: the project's resolution) |
 | `--height` | int | no | Window height in pixels (default: the project's resolution) |
-| `--input` | string | no | Input timeline in real time: a JSONL file (one {"t", "action", "value"\|"press"\|"tap"} or {"t", "text"} per line, t in seconds since the first frame) or the events inline as a JSON array; actions are project input action ids, text is typed into the focused UI text input |
+| `--input` | string | no | Input timeline in real time: a JSONL file (one {"t", "action", "value"\|"press"\|"tap"} or {"t", "text"} per line, t in seconds since the first frame) or the events inline as a JSON array; actions are project input action ids; a "code" instead of "action" presses a raw key or button, named as in ctx.controls (key.t, mouse.left, pad.a, axis.left_x.neg); text is typed into the focused UI text input |
 | `--shotAt` | string | no | Screenshots at these times in seconds since the window showed, comma-separated, such as 2.5,10 |
 | `--shotEvery` | float | no | A screenshot every N seconds until the end |
 | `--record` | bool | no | Record the session at the window size: an H.264 mp4 with ffmpeg on the PATH, else the JPEG frames (no audio) (default false) |

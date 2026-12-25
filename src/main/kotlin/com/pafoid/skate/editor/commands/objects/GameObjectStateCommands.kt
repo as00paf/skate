@@ -6,7 +6,6 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.GameObjectRef
 import com.pafoid.skate.engine.ecs.components.Component
 
-/** Sets one flag of a game object, found again by guid after a prefab instance rebuild. */
 open class GameObjectFlagCommand(ref: GameObjectRef, before: Boolean, after: Boolean, write: GameObject.(Boolean) -> Unit) :
     SetValueCommand<Boolean>(before, after, { ref.get().name }, { ref.get().write(it) })
 
@@ -30,7 +29,6 @@ class SetGameObjectTagCommand private constructor(ref: GameObjectRef, tag: Strin
     constructor(gameObject: GameObject, tag: String) : this(GameObjectRef(gameObject), tag)
 }
 
-/** Switches a component on or off; the component is found again by guid after a prefab instance rebuild. */
 class SetComponentEnabledCommand private constructor(ref: ComponentRef<Component>, enabled: Boolean) :
     SetValueCommand<Boolean>(ref.get().enabled, enabled, { ref.get().name }, { ref.get().enabled = it }) {
     constructor(component: Component, enabled: Boolean) : this(ComponentRef(component), enabled)

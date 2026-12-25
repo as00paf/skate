@@ -7,6 +7,7 @@ import com.pafoid.skate.editor.animation.clipeditor.widestFrameNumber
 import com.pafoid.skate.editor.animation.mocap.TargetRig
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.imgui.SaveKey
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
@@ -90,6 +91,7 @@ class AnimationEditorWindow(
                 MImGui.textDisabled(strings.getString("lbl.animation_editor.no_clip"))
             } else {
                 shortcuts()
+                saveKey()
                 val avail = ImGui.getContentRegionAvailY()
                 val previewH = (avail * 0.4f).coerceIn(140f, 360f)
                 val inspectorW = 260f
@@ -397,6 +399,10 @@ class AnimationEditorWindow(
             event != null -> controller.deleteEvent(event)
             else -> controller.deleteSelectedKeys()
         }
+    }
+
+    private fun saveKey() {
+        if (SaveKey.pressedInWindow() && controller.document?.dirty == true) controller.save()
     }
 
     private fun shortcuts() {

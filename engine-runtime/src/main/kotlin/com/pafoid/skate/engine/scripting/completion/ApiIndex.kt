@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptAnimationEvent
 import com.pafoid.skate.engine.scripting.api.ScriptAnimator
 import com.pafoid.skate.engine.scripting.api.ScriptAudioSource
 import com.pafoid.skate.engine.scripting.api.ScriptBinding
+import com.pafoid.skate.engine.scripting.api.ScriptClouds
 import com.pafoid.skate.engine.scripting.api.ScriptCollision
 import com.pafoid.skate.engine.scripting.api.ScriptContact
 import com.pafoid.skate.engine.scripting.api.ScriptContext
@@ -59,6 +60,8 @@ import com.pafoid.skate.engine.scripting.api.ScriptUiButton
 import com.pafoid.skate.engine.scripting.api.ScriptUiClick
 import com.pafoid.skate.engine.scripting.api.ScriptUiElement
 import com.pafoid.skate.engine.scripting.api.ScriptUiFocusChange
+import com.pafoid.skate.engine.scripting.api.ScriptUiSlider
+import com.pafoid.skate.engine.scripting.api.ScriptUiSliderChange
 import com.pafoid.skate.engine.scripting.api.ScriptUiText
 import com.pafoid.skate.engine.scripting.api.ScriptUiTextInput
 import com.pafoid.skate.engine.scripting.api.ScriptUiTextSubmit
@@ -108,9 +111,11 @@ private val API: List<KClass<*>> = listOf(
     ScriptAiTargetSpotted::class, ScriptHealth::class, ScriptAnimator::class, ScriptAnimationEvent::class, ScriptUiClick::class,
     ScriptUiFocusChange::class, ScriptHooks::class, ScriptSystemContext::class, ScriptAction::class,
     ScriptMaterial::class, ScriptUiText::class, ScriptUiElement::class, ScriptUiButton::class,
+    ScriptUiSlider::class, ScriptUiSliderChange::class,
     ScriptUiTextInput::class, ScriptUiTextSubmit::class, ScriptAudioSource::class, ScriptWorldText::class,
     ScriptCollision::class, ScriptContact::class,
-    ScriptRagdoll::class, ScriptParticleEmitter::class, ScriptFollowCamera::class, ScriptMountRider::class,
+    ScriptRagdoll::class, ScriptParticleEmitter::class, ScriptClouds::class, ScriptFollowCamera::class,
+    ScriptMountRider::class,
     ScriptLeaderboards::class, ScriptLeaderboardResult::class, ScriptLeaderboardEntry::class,
     ScriptLeaderboardSubmit::class, ScriptNet::class, ScriptNetPlayer::class, ScriptNetGame::class,
     ScriptAchievements::class, ScriptQuests::class, ScriptCurrency::class, ScriptShop::class,
@@ -252,6 +257,7 @@ internal object Docs {
         "ScriptScene.find" to "First entity with the given name, or null.",
         "ScriptScene.findAll" to "All entities with the given name.",
         "ScriptScene.name" to "Name of the running scene.",
+        "ScriptScene.clouds" to "The scene's clouds, to change the weather; null when its root has no Cloud Layer.",
         "ScriptScene.load" to "Switches to the open scene with that name once this frame is done; false when no open scene has it.",
         "ScriptScene.destroy" to "Removes the entity and its children at the end of this frame's script update; false when not in the scene.",
         "ScriptScene.restart" to "Restarts the scene as the pause menu's Restart does, once this frame is done; false when unavailable.",
@@ -266,7 +272,15 @@ internal object Docs {
         "ScriptMaterial.emissive" to "Emissive color, RGB (black = no glow); reads a copy, assign to change it.",
         "ScriptUiText.key" to "String-table key of the text shown, translated in the current language.",
         "ScriptUiText.args" to "Values filling the key's format placeholders, in order.",
-        "ScriptUiText.color" to "Text color, RGBA in [0, 1]; reads a copy, assign to change it.",
+        "ScriptUiText.color" to "Text color, RGBA in [0, 1]; its alpha fades the outline and shadow; reads a copy, " +
+            "assign to change it.",
+        "ScriptUiText.outlineColor" to "Color of the edge around the letters, RGBA; reads a copy, assign to change it.",
+        "ScriptUiText.outlineWidth" to "Width of the edge in canvas units, up to about a tenth of the font size; " +
+            "0 = none.",
+        "ScriptUiText.shadowColor" to "Color of the drop shadow, RGBA; reads a copy, assign to change it.",
+        "ScriptUiText.shadowX" to "Shadow offset to the right in canvas units; no shadow while shadowX and " +
+            "shadowY are 0.",
+        "ScriptUiText.shadowY" to "Shadow offset down in canvas units.",
         "ScriptUiText.visible" to "Whether the UI element is shown.",
         "ScriptWorldText.key" to "String-table key of the text, translated in the current language; empty shows text.",
         "ScriptWorldText.args" to "Values filling the key's placeholders; an @some.key arg is that key's text.",
@@ -278,6 +292,14 @@ internal object Docs {
         "ScriptUiElement.interactable" to "When false, the element and its children ignore clicks and focus.",
         "ScriptUiElement.focused" to "True while this button, slider or list has the keyboard/gamepad focus.",
         "ScriptUiElement.focus" to "Gives this button, slider or list the focus at the next UI update that shows it.",
+        "ScriptUiSlider.value" to "Where the slider stands; a write is clamped, rounded to step and sends no event.",
+        "ScriptUiSlider.min" to "Value at the left end of the track; see setRange.",
+        "ScriptUiSlider.max" to "Value at the right end of the track; see setRange.",
+        "ScriptUiSlider.step" to "Distance between two values, and what one key press adds; 0 slides freely.",
+        "ScriptUiSlider.enabled" to "When false, the slider is dimmed and ignores mouse, keyboard and gamepad.",
+        "ScriptUiSlider.setRange" to "Sets both ends of the track and clamps value; false for bad ends.",
+        "ScriptUiSliderChange.entity" to "The entity of the slider the player moved (event ui.value_changed).",
+        "ScriptUiSliderChange.value" to "The slider's new value.",
         "ScriptUiTextInput.text" to "What the player typed; setting it is clipped to maxLength characters.",
         "ScriptUiTextInput.maxLength" to "Most characters the text input takes.",
         "ScriptUiTextInput.keyboardOpen" to "True while the text input's on-screen keyboard is open.",
@@ -385,8 +407,7 @@ internal object Docs {
             "Quits after this frame like the pause menu's Quit (game closes, Play stops); false when unavailable.",
         "ScriptGame.paused" to
             "Freezes (true) or resumes (false) the game; scripts then get events, not onUpdate. Never freezes online.",
-        "ScriptContext.achievements" to
-            "The game's achievements: report, unlock, progress, isUnlocked, onUnlocked.",
+        "ScriptContext.achievements" to "The game's achievements: report, unlock, progress, isUnlocked, onUnlocked.",
         "ScriptAchievements.report" to
             "Adds an amount (default 1) to an achievement's progress; reaching its goal unlocks it. " +
             "Unknown ids are logged once.",
@@ -396,8 +417,7 @@ internal object Docs {
         "ScriptAchievements.onUnlocked" to
             "Calls the handler with the id of each achievement unlocked, before a script update; " +
             "removed with the script.",
-        "ScriptContext.quests" to
-            "The game's quests: start, report, complete, fail, state, progress, onCompleted.",
+        "ScriptContext.quests" to "The game's quests: start, report, complete, fail, state, progress, onCompleted.",
         "ScriptQuests.start" to "Starts the quest when it is available.",
         "ScriptQuests.report" to
             "Adds to the progress of an objective of the quest; reaching its goal completes the objective.",
@@ -482,7 +502,8 @@ internal object Docs {
             "Calls the handler with the stat and its old and new values whenever one changes, before a script " +
             "update; removed with the script.",
         "ScriptContext.controls" to
-            "The actions and their bindings, for players to rebind: actions, listen, conflicts, rebind, reset.",
+            "The actions and their bindings, for players to rebind: actions, listen, conflicts, rebind, add, " +
+            "remove, reset.",
         "ScriptControls.actions" to "Every action, the engine's and the project's, with its current bindings.",
         "ScriptControls.action" to "The action with that id; null when there is none.",
         "ScriptControls.listening" to "True while a script waits for a press.",
@@ -493,7 +514,13 @@ internal object Docs {
         "ScriptControls.conflicts" to "The other actions of the same context that use the binding.",
         "ScriptControls.rebind" to
             "Binds the action to a binding code, in place of its binding on the same device or of the " +
-            "slot (0-based). onConflict: reject, swap, unbind or share. Kept for the next run; false when refused.",
+            "slot (0-based). onConflict: reject, swap, unbind or share. Kept for the next run; false when refused. " +
+            "An input the action has in another slot is refused, except with swap: the two slots trade.",
+        "ScriptControls.add" to
+            "Gives the action one more binding, kept for the next run. scale -1 is the opposite direction. False " +
+            "when refused, as an input the action already has always is.",
+        "ScriptControls.remove" to
+            "Takes the binding of the slot (0-based) from the action, kept for the next run; false when there is none.",
         "ScriptControls.reset" to "Gives the action the project's bindings back; false for an unknown action.",
         "ScriptControls.resetAll" to "Gives every action the project's bindings back.",
         "ScriptControl.id" to "The action id.",
@@ -685,63 +712,8 @@ internal object Docs {
         "ScriptAnimationEvent.name" to "Name of the event marker crossed (e.g. footstep).",
         "ScriptAnimationEvent.state" to "Controller state whose clip holds the marker.",
         "ScriptUiClick.entity" to "The clicked button's entity (event ui.clicked).",
-        "ScriptUiFocusChange.from" to "Widget that lost focus, or null (event ui.focus_changed).",
-        "ScriptUiFocusChange.to" to "Widget that has focus now, or null.",
-        "ScriptRagdoll.state" to
-            "ANIMATED (animation drives the bones), RAGDOLL (limp) or POWERED (limp, motors pull toward the " +
-            "animation pose).",
-        "ScriptRagdoll.limp" to "True in RAGDOLL and POWERED.",
-        "ScriptRagdoll.bonesBuilt" to "True once the physics system built the bones (first physics step of Play).",
-        "ScriptRagdoll.goLimp" to
-            "Goes limp (RAGDOLL): the bones fall with their current motion; false when already limp.",
-        "ScriptRagdoll.power" to
-            "Goes limp with motors (POWERED) reaching for the animation pose; false when already powered.",
-        "ScriptRagdoll.recover" to
-            "Back to ANIMATED at the entity's own position (teleport its body first); false when already " +
-            "animated.",
-        "ScriptParticleEmitter.isPlaying" to "True while the emitter emits; live particles may outlast it.",
-        "ScriptParticleEmitter.particleCount" to "Particles alive now.",
-        "ScriptParticleEmitter.emissionRate" to
-            "Particles per second while playing; negative, NaN or infinite values are ignored.",
-        "ScriptParticleEmitter.play" to
-            "Starts emitting from the beginning (its burst, then its rate), clearing live particles.",
-        "ScriptParticleEmitter.stop" to "Stops emitting; live particles finish their lives.",
-        "ScriptParticleEmitter.clear" to "Removes every live particle at once.",
-        "ScriptParticleEmitter.burst" to
-            "Spawns count particles at once on the next particle update, without (re)starting emission; false " +
-            "under 1.",
-        "ScriptFollowCamera.target" to
-            "Entity it follows (by name; give it a unique one), or null; setting it eases over to the new target.",
-        "ScriptFollowCamera.distance" to
-            "Orbit distance from the target (m); negative, NaN or infinite values are ignored.",
-        "ScriptFollowCamera.fov" to
-            "Vertical field of view (degrees, 1 to 170) before speedFov; one the player picked in the options widens " +
-            "or narrows by as much.",
-        "ScriptFollowCamera.yawOffset" to
-            "Degrees the camera is turned round its target, + to the right: 180 looks back, 0 is its usual place.",
-        "ScriptFollowCamera.speedFov" to "Degrees the view widens by when the target moves at speedFovAt; 0 = off.",
-        "ScriptFollowCamera.speedFovAt" to "Target speed (m/s) at which the whole speedFov is reached.",
-        "ScriptFollowCamera.lookAhead" to
-            "The view turns into a corner, to where the target heads in this many seconds; 0 = off.",
-        "ScriptFollowCamera.lookAheadMax" to "Most degrees the view turns for lookAhead, 0 to 45.",
-        "ScriptFollowCamera.maxTrail" to
-            "Farthest the camera falls behind a fast target, beyond distance (m); 0 = no limit.",
-        "ScriptFollowCamera.trauma" to "Shake left to play, 0 to 1; decays over time.",
-        "ScriptFollowCamera.shake" to
-            "Adds 0..1 shake trauma (0.2 a bump, 0.5 a crash, 1 an explosion), capped at 1; false for a " +
-            "non-positive amount.",
-        "ScriptMountRider.mounted" to
-            "True while riding; mount() and dismount() show here after the next gameplay update.",
-        "ScriptMountRider.carried" to "True while the mount is recalled and carried in hand.",
-        "ScriptMountRider.mountObject" to
-            "The mount (board, sled) in the scene, or null when the scene has none by that name.",
-        "ScriptMountRider.distance" to "Distance to the mount (m) as of the last gameplay update; NaN without a mount.",
-        "ScriptMountRider.mount" to
-            "Gets on at the next gameplay update, snapped onto the mount whatever the distance; false when riding, " +
-            "no mount or MountRider disabled.",
-        "ScriptMountRider.dismount" to
-            "Gets off at the next gameplay update, leaving the mount where it is; false when not " +
-            "riding or MountRider disabled.",
+        "ScriptUiFocusChange.from" to "Widget the focus or the pointer left, or null.",
+        "ScriptUiFocusChange.to" to "Widget that has the focus or the pointer now, or null.",
         "ScriptLog.info" to "Logs an informational message.",
         "ScriptLog.warn" to "Logs a warning.",
         "ScriptLog.error" to "Logs an error.",
@@ -757,7 +729,7 @@ internal object Docs {
         "Map.get" to "Value for the key, or null.",
         "Map.containsKey" to "True when the key exists.",
         "Map.put" to "Stores a value under the key.",
-    )
+    ) + GAMEPLAY_FACADE_DOCS
 
     fun of(type: String, member: String): String? = docs["$type.$member"]
 }

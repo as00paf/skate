@@ -1,0 +1,40 @@
+// QA-51 A1: check 7: Rename button after typing, rename with Enter, Save all on close. --project build/qa/a1/work/QaTabs2 --seconds 70
+{"op": "wait", "path": "window.hierarchy/Camera", "timeout": 2400}
+{"op": "wait", "seconds": 2}
+{"op": "click", "path": "menu/menu.file/new_scene"}
+{"op": "wait", "seconds": 2}
+{"op": "click", "path": "window.game_viewport/viewport.image", "button": "right"}
+{"op": "wait", "frames": 10}
+{"op": "click", "path": "window.game_viewport/context.viewport.create_3d_object"}
+{"op": "wait", "frames": 20}
+{"op": "click", "path": "window.game_viewport/context.viewport.create_3d_object.plane"}
+{"op": "wait", "frames": 20}
+{"op": "key", "keys": "ctrl+s"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "x": 520, "y": 76, "button": "right"}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "window.game_viewport/context.scene_tab.rename"}
+{"op": "wait", "seconds": 1}
+{"op": "type", "text": "Level", "enter": false}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "typed"}
+{"op": "click", "x": 1082, "y": 604}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "clicked"}
+{"op": "click", "x": 960, "y": 557}
+{"op": "type", "text": "Level"}
+{"op": "wait", "seconds": 2}
+{"op": "shot", "name": "renamed"}
+{"op": "click", "path": "window.game_viewport/viewport.image", "button": "right"}
+{"op": "wait", "frames": 10}
+{"op": "click", "path": "window.game_viewport/context.viewport.create_light"}
+{"op": "wait", "frames": 20}
+{"op": "click", "path": "window.game_viewport/context.viewport.create_light.point"}
+{"op": "wait", "frames": 20}
+{"op": "wait", "seconds": 1}
+{"op": "click", "path": "menu/menu.file/close_project"}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "prompt2"}
+{"op": "click", "path": "dialog.unsaved_assets.title/btn.unsaved_assets.save_all"}
+{"op": "wait", "seconds": 3}
+{"op": "shot", "name": "closed"}

@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.InputSchemeTracker
 import com.pafoid.skate.engine.input.Keys
 import com.pafoid.skate.engine.removeComponent
+import com.pafoid.skate.testing.orFail
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -124,7 +125,8 @@ class ControlSchemesTest {
         map.rebind(SkateActions.MANUAL, 0, ActionBinding.Key('M'.code))
         SkateActions.register(map, ControlSchemes.BUTTONS)
 
-        assertEquals(ControlSchemes.BUTTONS.bindings[SkateActions.FLIP], map.definition(SkateActions.FLIP)!!.defaults)
+        val flip = map.definition(SkateActions.FLIP).orFail()
+        assertEquals(ControlSchemes.BUTTONS.bindings[SkateActions.FLIP], flip.defaults)
         assertEquals(emptyList<ActionBinding>(), map.bindings(SkateActions.TRICK_X), "Buttons has no trick stick")
         assertEquals(ActionBinding.Key('M'.code), map.bindings(SkateActions.MANUAL).first(), "custom binding kept")
     }

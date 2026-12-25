@@ -1,0 +1,16 @@
+{
+  "name": "MainScene curb walk: the skater steps up a curb of 0.11 m, down, and up one of 0.17 m, without flying off either",
+  "scene": "MainScene",
+  "frames": 250,
+  "input": [
+    {"frame": 10, "action": "moveX", "value": 1},
+    {"frame": 130, "action": "moveX", "value": 0},
+    {"frame": 150, "action": "moveY", "value": 1}
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "Skater": {"min": [-5.8, 0.15, 2.95], "max": [-4.2, 0.2, 3.85]}
+    }
+  }
+}

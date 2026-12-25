@@ -263,6 +263,16 @@ class UiScriptRunnerTest {
     }
 
     @Test
+    fun Key_ThatClosesTheFieldBeingTypedIn_PassesTheStep() {
+        input.consumed = false
+        val r = runner("""{"op":"key","keys":"escape"}""")
+        r.frames(1)
+        input.focusedText = false
+        r.runToEnd()
+        assertEquals(UiScriptRunner.State.DONE, r.state, log.toString())
+    }
+
+    @Test
     fun Key_AShortcutConsumesIt_PassesTheStep() {
         val r = runner("""{"op":"key","keys":"shift+f"}""")
         r.runToEnd()

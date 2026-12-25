@@ -12,6 +12,7 @@ import com.pafoid.skate.editor.shell.ShellOutputBuffer
 import com.pafoid.skate.editor.shell.ShellPresets
 import com.pafoid.skate.editor.shell.ShellSession
 import com.pafoid.skate.editor.shell.ShellStatus
+import com.pafoid.skate.editor.shell.SkateLauncher
 import com.pafoid.skate.editor.systems.EditorPaths
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.engine.core.Engine
@@ -29,9 +30,9 @@ import java.io.File
 class ShellWindow(
     engine: Engine,
     private val projectManager: ProjectManager,
-    private val session: ShellSession = ShellSession(),
+    private val skate: SkateLauncher = SkateLauncher.ofRunningEditor(),
+    private val session: ShellSession = ShellSession(searchFirst = skate.installBin),
     private val history: ShellHistory = ShellHistory(EditorPaths.file(HISTORY_FILE)).load(),
-    private val workingDir: File = File(".").absoluteFile,
 ) : EditorWindow(NAME) {
 
     private val strings = engine.stringManager
@@ -39,6 +40,10 @@ class ShellWindow(
     private val input = ImString(2048)
     private val autoScroll = ImBoolean(true)
     private var focusInput = false
+
+    private val workingDir: File
+        get() = projectManager.currentProject?.projectPath?.let { File(it).absoluteFile.parentFile }
+            ?: File("").absoluteFile
 
     override val icon = Icons.TERMINAL
     override val relatedWindows = listOf("window.console")
@@ -76,7 +81,7 @@ class ShellWindow(
         Tooltips.text(strings.getString("shell.tooltip.presets"))
         if (ImGui.beginPopup("shell_presets_popup")) {
             val project = projectManager.currentProject?.projectPath
-            ShellPresets.all(projectFile = project).forEach { preset ->
+            ShellPresets.all(skate, project).forEach { preset ->
                 if (ImGui.menuItem(strings.label(preset.labelKey))) input.set(preset.command)
                 Tooltips.always(preset.command)
             }

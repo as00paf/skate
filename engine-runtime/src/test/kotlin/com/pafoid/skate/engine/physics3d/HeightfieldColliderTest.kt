@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
+import kotlin.math.atan
 
 class HeightfieldColliderTest {
     companion object {
@@ -158,6 +159,70 @@ class HeightfieldColliderTest {
         assertEquals(1f + 0.8f, at.y, 0.05f, "$backend: capsule rests on the ground")
         assertTrue(character.linearVelocity.length() < 0.1f, "$backend: at rest, v=${character.linearVelocity}")
         assertNotNull(physics.raycast(Vector3f(at), Vector3f(at).sub(0f, 2f, 0f), excludeBody = null), "$backend: ground ray")
+    }
+
+    private fun slopedTerrain(slope: Float) =
+        terrain(field(65, 1f) { x, _ -> slope * (x - 32f) }, Vector3f(-32f, 0f, -32f))
+
+    @ParameterizedTest
+    @MethodSource("com.pafoid.skate.engine.physics3d.PhysicsBackends#core")
+    fun sphereBoxAndSweep_MeetASlopeAtItsSurface(backend: PhysicsBackend) {
+        use(backend)
+        val slope = 0.36f
+        slopedTerrain(slope).friction = 1f
+        val normal = Vector3f(-slope, 1f, 0f).normalize()
+        val along = Quaternionf().rotationZ(atan(slope))
+        val half = 0.25f
+        fun drop(shape: ColliderShape, z: Float) = physics.createRigidBody(shape, 1f).apply {
+            setLocation(Vector3f(normal).mul(half + 0.1f).add(0.4f, 0.4f * slope, z))
+            setRotation(along)
+            friction = 1f
+            setDamping(0f, 1f)
+        }
+        val sphere = drop(ColliderShape.Capsule(half, 1e-3f, 1), 0.3f)
+        val box = drop(ColliderShape.Box(Vector3f(half)), 3.3f)
+        repeat(120) { physics.step(dt) }
+
+        fun gap(body: IRigidBodyHandle) = body.getLocation(Vector3f()).dot(normal) - half
+        assertEquals(0f, gap(sphere), 0.01f, "$backend: sphere")
+        assertEquals(0f, gap(box), 0.01f, "$backend: box")
+        val probe = ColliderShape.Capsule(half, 1e-3f, 1)
+        val sweep = physics.shapeCast(probe, Vector3f(8f, 9f, 8.3f), Vector3f(8f, -1f, 8.3f)).orFail()
+        assertEquals(half, sweep.point.dot(normal), 0.01f, "$backend: sweep")
+    }
+
+    @ParameterizedTest
+    @MethodSource("com.pafoid.skate.engine.physics3d.PhysicsBackends#core")
+    fun ballHittingTerrainAtAnAngle_KeepsItsBounce(backend: PhysicsBackend) {
+        use(backend)
+        slopedTerrain(0f).restitution = 0.9f
+        val ball = physics.createRigidBody(ColliderShape.Capsule(0.25f, 1e-3f, 1), 1f).apply {
+            setLocation(Vector3f(0.3f, 1f, 0.3f))
+            restitution = 0.9f
+            linearVelocity = Vector3f(5f, -4f, 0f)
+        }
+        val fastestUp = (1..60).maxOf {
+            physics.step(dt)
+            ball.linearVelocity.y
+        }
+        assertTrue(fastestUp > 3f, "$backend: bounced at $fastestUp m/s")
+    }
+
+    /** The counts before bodies rested on the surface: closer to it, more of them could have fallen through. */
+    @Test
+    fun fastSmallBalls_FallThroughBulletTerrainNoMoreThanWithTheGap() {
+        use(PhysicsBackend.BULLET)
+        slopedTerrain(0.36f)
+        val balls = List(144) { i ->
+            val x = -12f + (i % 12) * 2.13f
+            physics.createRigidBody(ColliderShape.Capsule(0.05f, 1e-3f, 1), 1f).apply {
+                setLocation(Vector3f(x, 0.36f * x + 1.05f + i * 0.0137f, -12f + (i / 12) * 2.17f))
+                linearVelocity = Vector3f(0f, -5f, 0f)
+            }
+        }
+        repeat(180) { physics.step(dt) }
+        val lost = balls.count { ball -> ball.getLocation(Vector3f()).let { it.y < 0.36f * it.x - 0.05f } }
+        assertTrue(lost <= 40, "$lost of 144 fell through")
     }
 
     /** Neighbouring chunks share edge samples, so a body crosses the seam without a bump. */

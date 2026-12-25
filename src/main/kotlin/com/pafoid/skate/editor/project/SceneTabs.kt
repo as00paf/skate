@@ -22,10 +22,14 @@ import com.pafoid.skate.editor.operations.OpResult
 import com.pafoid.skate.editor.operations.ProjectSettingsOps
 import com.pafoid.skate.editor.operations.SaveOps
 import com.pafoid.skate.editor.operations.SceneOps
+import com.pafoid.skate.editor.systems.CloseGuard
+import com.pafoid.skate.editor.systems.CloseTarget
 import com.pafoid.skate.editor.systems.PlayModeGuards
 import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.editor.systems.UnsavedAssetRegistry
+import com.pafoid.skate.editor.systems.UnsavedScenes
+import com.pafoid.skate.editor.systems.afterSceneWrites
 import com.pafoid.skate.editor.ui.actions.EditorViews
-import com.pafoid.skate.editor.ui.actions.PlayRequest
 import com.pafoid.skate.editor.ui.actions.SceneControls
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.core.Engine
@@ -60,6 +64,13 @@ class SceneTabs(
         warn = { logger.logEditor(it, LogLevel.WARN) },
     )
 
+    private var closing: List<Scene> = emptyList()
+    val closeGuard = CloseGuard(
+        UnsavedAssetRegistry().also { it.register(UnsavedScenes.source({ closing }, session::sceneRef, ::save)) },
+        { sceneManager.isWritingScenes },
+        engine::afterSceneWrites,
+    )
+
     var reportedElsewhere: (Scene) -> Boolean = { false }
 
     override fun start() {
@@ -86,24 +97,22 @@ class SceneTabs(
         if (EditorViews.scenes === this) EditorViews.scenes = SceneControls.None
     }
 
-    private fun userSceneChange(change: () -> Unit) {
-        if (engine.runtimePlaying) EditorViews.play.request(PlayRequest.StopThen(change)) else change()
+    private fun afterStop(scene: Scene, change: (Scene) -> Unit) = EditorViews.play.afterStop {
+        change(sceneManager.openScenes.firstOrNull { it.uId == scene.uId } ?: scene)
     }
 
-    override fun create() = userSceneChange {
+    override fun create() = EditorViews.play.afterStop {
         val result = session.run(SceneOps.create, SceneOps.Create())
         if (result is OpResult.Ok) logger.logEditor("Scene create requested: ${result.data}")
     }
 
-    override fun select(scene: Scene) = userSceneChange {
-        val target = sceneManager.openScenes.firstOrNull { it === scene }
-            ?: sceneManager.openScenes.firstOrNull { it.name == scene.name && it.sourceFile == scene.sourceFile }
-        if (target != null && target !== sceneManager.currentScene) {
+    override fun select(scene: Scene) = afterStop(scene) { target ->
+        if (target in sceneManager.openScenes && target !== sceneManager.currentScene) {
             undoRedoManager.executeCommand(SwitchSceneCommand(target, sceneManager))
         }
     }
 
-    override fun openFile(file: File) = userSceneChange {
+    override fun openFile(file: File) = EditorViews.play.afterStop {
         val target = file.absoluteFile.normalize()
         val open = sceneManager.openScenes.firstOrNull { it.sourceFile == target }
         if (open != null) select(open) else load(file)
@@ -145,13 +154,16 @@ class SceneTabs(
             logger.logEditor(why, LogLevel.WARN)
             return
         }
-        session.run(SceneOps.rename, SceneOps.Rename(oldName, newName, scene))
-        logger.logEditor("Scene rename requested: '$oldName' -> '$newName'")
+        afterStop(scene) {
+            session.run(SceneOps.rename, SceneOps.Rename(oldName, newName, it))
+            logger.logEditor("Scene rename requested: '$oldName' -> '$newName'")
+        }
     }
 
     private fun canWrite(what: String): Boolean {
         if (PlayModeGuards.canSaveScene(engine.runtimePlaying)) return true
         logger.logEditor("Scene $what skipped: stop Play first", LogLevel.WARN)
+        session.toast(engine.stringManager.getString("toast.scene.stop_play_first"), true)
         return false
     }
 
@@ -187,23 +199,39 @@ class SceneTabs(
     }
 
     override fun delete(scene: Scene) {
+        if (!canWrite("delete")) return
         session.run(SceneOps.delete, SceneOps.Delete(scene.name, scene))
         logger.logEditor("Scene delete requested: ${scene.name}")
     }
 
-    override fun close(scene: Scene) {
-        undoRedoManager.executeCommand(CloseSceneCommand(scene, sceneManager))
-        logger.logEditor("Scene close requested: ${scene.name}")
+    private fun closeTabs(scenes: List<Scene>, close: () -> Unit) {
+        if (closeGuard.waitsForWrites) return
+        closing = scenes
+        closeGuard.request(CloseTarget.SCENES) {
+            closing = emptyList()
+            close()
+        }
     }
 
-    override fun closeOthers(keep: Scene) {
-        undoRedoManager.executeCommand(CloseOtherScenesCommand(keep, sceneManager))
-        logger.logEditor("Close other scenes requested, keeping ${keep.name}")
+    override fun close(scene: Scene) = afterStop(scene) { target ->
+        closeTabs(listOf(target)) {
+            undoRedoManager.executeCommand(CloseSceneCommand(target, sceneManager))
+            logger.logEditor("Scene close requested: ${target.name}")
+        }
     }
 
-    override fun closeAll() {
-        undoRedoManager.executeCommand(CloseAllScenesCommand(sceneManager))
-        logger.logEditor("Close all scenes requested")
+    override fun closeOthers(keep: Scene) = afterStop(keep) { kept ->
+        closeTabs(sceneManager.openScenes.filter { it !== kept }) {
+            undoRedoManager.executeCommand(CloseOtherScenesCommand(kept, sceneManager))
+            logger.logEditor("Close other scenes requested, keeping ${kept.name}")
+        }
+    }
+
+    override fun closeAll() = EditorViews.play.afterStop {
+        closeTabs(sceneManager.openScenes.toList()) {
+            undoRedoManager.executeCommand(CloseAllScenesCommand(sceneManager))
+            logger.logEditor("Close all scenes requested")
+        }
     }
 
     private fun onCreated(scene: Scene) {

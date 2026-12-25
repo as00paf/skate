@@ -62,6 +62,34 @@ interface ScriptParticleEmitter {
     fun burst(count: Int): Boolean
 }
 
+/**
+ * The scene's Cloud Layer (`ctx.scene.clouds`). A preset is `CLEAR_DAY`, `CLOUDY`, `FOGGY`, `SUNSET` or `NO_FOG`, in
+ * any case; `NO_FOG` leaves the clouds as they are. The sky and the fog do not change with it. An unknown preset or a
+ * NaN or infinite number changes nothing: false, with a warning in the console.
+ */
+interface ScriptClouds {
+    /** How much of the sky is covered, 0 to 1; the value on the way during a transition. */
+    val coverage: Float
+
+    /** How thick the clouds are, 0 to 2; the value on the way during a transition. */
+    val density: Float
+
+    /** True while a [transitionTo] is under way. */
+    val transitioning: Boolean
+
+    /** The clouds of [preset], at once. */
+    fun applyPreset(preset: String): Boolean
+
+    /**
+     * Eases the clouds to those of [preset] over [seconds] of game time, from what they are now; 0 or less is at once.
+     * The last call wins.
+     */
+    fun transitionTo(preset: String, seconds: Float): Boolean
+
+    /** Eases only [coverage] and [density], kept within 0 to 1 and 0 to 2, over [seconds] of game time. */
+    fun transitionTo(coverage: Float, density: Float, seconds: Float): Boolean
+}
+
 /** Facade of a follow camera (name "FollowCamera"): the third-person camera orbiting a target. */
 interface ScriptFollowCamera {
     /**
@@ -81,12 +109,22 @@ interface ScriptFollowCamera {
     var fov: Float
 
     /**
+     * Vertical field of view in degrees the camera has now: [fov] with the [speedFov] reached so far and the player's
+     * own setting. The camera moves after the scripts, so it is the last frame's. NaN for a camera object without a
+     * camera.
+     */
+    val currentFov: Float
+
+    /**
      * Degrees the camera is turned round its target, + to the right: 0 is its usual place, 180 looks back at the
      * target from the front. It turns at once; change it a little per frame to swing the camera round.
      */
     var yawOffset: Float
 
-    /** Degrees [fov] widens by when the target moves at [speedFovAt]; 0 turns it off. */
+    /**
+     * Degrees [fov] widens by when the target moves at [speedFovAt]; 0 turns it off. The speed is the horizontal
+     * velocity of the target's physics body: a target moved by its position, or without a dynamic body, widens nothing.
+     */
     var speedFov: Float
 
     /** Target speed (m/s) at which the whole [speedFov] is reached. */

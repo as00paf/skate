@@ -6,46 +6,63 @@ import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.foliage.FoliageImpostors
 import com.pafoid.skate.engine.assets.foliage.FoliageMasks
 import com.pafoid.skate.engine.assets.loaders.GltfReferences
+import com.pafoid.skate.engine.assets.meta.AssetId
 import java.io.File
 
 /**
  * Follows string values in JSON-like asset files: a string is a reference when it is a path of an existing project
  * file or a GUID known to [registry]. `engine:` references go to [engineReferences]. A model brings the files it names
- * (glTF URIs, `.mtl` maps, `.dae` images), not every image in its folder.
+ * (glTF URIs, `.mtl` maps, `.dae` images), not every image in its folder. In files of [codeExtensions] a reference is
+ * whatever stands between two quote marks of a line, in comments too.
  */
 class ReferenceCollector(
     private val projectDir: File,
     private val registry: AssetRegistry? = null,
     private val scanExtensions: Set<String> = SCANNED,
     private val engineDefaults: EngineDefaultResolver? = null,
+    private val codeExtensions: Set<String> = emptySet(),
 ) {
     private val root = projectDir.canonicalFile
     private val stringLiteral = Regex("\"((?:[^\"\\\\]|\\\\.)*)\"")
 
     val engineReferences = LinkedHashSet<String>()
 
-    fun collect(roots: Collection<File>): Set<File> {
+    /** [onFile] gets the files followed so far, the files found so far, and the next file. */
+    fun collect(roots: Collection<File>, onFile: (Int, Int, File) -> Unit = { _, _, _ -> }): Set<File> {
         engineReferences.clear()
         val found = LinkedHashSet<File>()
         val queue = ArrayDeque<File>()
-        fun add(file: File) {
+        val add = { file: File ->
             if (found.add(file)) queue.add(file)
         }
         roots.filter { it.isFile }.forEach { add(it.canonicalFile) }
         while (queue.isNotEmpty()) {
             val file = queue.removeFirst()
-            companions(file).forEach { name ->
-                resolveRelative(file, name)?.takeIf { it.isFile && it.canonicalFile.path.startsWith(root.path) }?.let { add(it.canonicalFile) }
-            }
-            if (file.extension.lowercase() !in scanExtensions) continue
-            val text = file.readText()
-            EngineDefaults.IMPLIED_BY_COMPONENT.forEach { (type, refs) -> if ("\"$type\"" in text) refs.forEach(::addEngine) }
-            for (token in stringLiteral.findAll(text).map { unescape(it.groupValues[1]) }) {
-                if (EngineDefaults.isReference(token)) addEngine(token)
-                else resolve(token)?.let { add(it) } ?: resolveFolderAsset(token)?.forEach { add(it) }
+            onFile(found.size - queue.size - 1, found.size, file)
+            companions(file).mapNotNull { resolveRelative(file, it) }
+                .filter { it.isFile && it.canonicalFile.path.startsWith(root.path) }
+                .forEach { add(it.canonicalFile) }
+            when (file.extension.lowercase()) {
+                in scanExtensions -> scan(file.readText(), add)
+                in codeExtensions -> follow(quoted(file.readText()), add)
             }
         }
         return found
+    }
+
+    private fun scan(text: String, add: (File) -> Unit) {
+        EngineDefaults.IMPLIED_BY_COMPONENT.filterKeys { "\"$it\"" in text }.values.flatten().forEach(::addEngine)
+        follow(stringLiteral.findAll(text).map { it.groupValues[1] }, add)
+    }
+
+    private fun follow(tokens: Sequence<String>, add: (File) -> Unit) {
+        for (token in tokens.map(::unescape)) {
+            if (EngineDefaults.isReference(token)) {
+                addEngine(token)
+            } else {
+                (resolve(token)?.let(::listOf) ?: resolveFolderAsset(token)).orEmpty().forEach(add)
+            }
+        }
     }
 
     private fun addEngine(reference: String) {
@@ -138,3 +155,13 @@ class ReferenceCollector(
         }
     }
 }
+
+private val QUOTES = listOf(Regex("\""), Regex("'"), Regex("`"), Regex("""\[\[|]]"""))
+private val NAMES_A_FILE = Regex("""\.\w+$""")
+
+/** Pairing the quotes would lose its place at a `'"'` or an apostrophe in a comment. */
+private fun quoted(code: String): Sequence<String> = code.lineSequence()
+    .flatMap { line -> QUOTES.asSequence().flatMap { line.split(it) } }
+    .map { it.trim() }
+    .filter { NAMES_A_FILE.containsMatchIn(it) || AssetId.parseOrNull(it) != null }
+    .distinct()

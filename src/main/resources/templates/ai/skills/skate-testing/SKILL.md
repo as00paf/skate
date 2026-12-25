@@ -34,8 +34,7 @@ load, a component that throws, or a script that does not compile or throws fails
 script's path and line. What the run logs goes to the session's log (`logs.list`).
 
 There is no window, rendering or sound in a headless run. `--track Ball,Level/Door` reports each entity's world position
-after the last frame under `tracked` (`null` when destroyed): did it fall, move or break? `--input` plays an input timeline (see below); the result lists the actions it
-names that the project does not define under `unknownActions`.
+after the last frame under `tracked` (`null` when destroyed): did it fall, move or break? `--input` plays an input timeline (see below); the result lists the actions it names that the project does not define under `unknownActions`.
 
 ## Seeing the game: `scene.capture`
 
@@ -50,7 +49,7 @@ skate op scene.capture . --at 0,60,120 --width 1920 --height 1080 --view 0,20,20
 
 `--at` takes several shots in one run and writes `sheet.png`, a contact sheet of them: open that one image instead
 of each shot. The MCP tool `scene_capture` returns the image in its result. Errors logged during the run are listed
-under `errors` and fail the call, so a capture is a smoke test too.
+under `errors` and fail the call, so a capture is a smoke test too. What the scripts log is in `logs.list` of the same session.
 
 ## Watching motion: `scene.record`
 
@@ -85,8 +84,8 @@ PATH, no audio). A crash, a timeout or a logged error fails the call. Its timeli
 
 ## Input timelines
 
-`--input` (on `scene.run`, `scene.capture`, `scene.record`) presses the project's input actions by simulated frame,
-never raw keys. A JSONL file, or the same events inline as a JSON array (`project.play` takes `t` in seconds):
+`--input` (on `scene.run`, `scene.capture`, `scene.record`) presses the project's input actions by simulated frame.
+A JSONL file, or the same events inline as a JSON array (`project.play` takes `t` in seconds):
 
 ```
 {"frame": 0,  "action": "Steer", "value": -0.5}
@@ -98,6 +97,7 @@ never raw keys. A JSONL file, or the same events inline as a JSON array (`projec
 
 Each event has `action`, `frame` and one of `value`, `press` or `tap`; `text` alone types into the focused text input
 (submit: tap `ui.confirm`). `"player"` (0-3) drives that local player's gamepad. A bad line fails with its number.
+`"code": "key.t"` (`mouse.left`, `pad.a`, any `ctx.controls` code) for `action` presses a raw key: only to test rebinding.
 
 ## Scenario files: `skate test`
 

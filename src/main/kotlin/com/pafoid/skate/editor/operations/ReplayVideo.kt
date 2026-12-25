@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.operations
 
+import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
 import com.pafoid.skate.engine.input.InputTimeline
 import com.pafoid.skate.engine.render.video.VideoEncoder
@@ -35,6 +36,7 @@ data class ReplayVideoRequest(
     val ui: Boolean,
     val sound: Boolean,
     val language: String?,
+    val logTo: LoggerService? = null,
 ) {
     val frames: Int get() = range.framesToRecord(dt, video.fps)
 }

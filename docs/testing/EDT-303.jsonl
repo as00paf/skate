@@ -1,0 +1,24 @@
+// EDT-301 step 8: Ctrl+Z after Close Other Scenes keeps the new scene. Then EDT-303: the Rename button after typing. --project <a project with only MainScene> --seconds 45
+{"op":"wait","path":"window.hierarchy/Camera","timeout":2400}
+{"op":"wait","seconds":2}
+{"op":"click","path":"menu/menu.file/new_scene"}
+{"op":"wait","seconds":1}
+{"op":"click","x":520,"y":76,"button":"right"}
+{"op":"wait","seconds":1}
+{"op":"click","path":"window.game_viewport/context.scene_tab.close_others"}
+{"op":"wait","seconds":1}
+{"op":"shot","name":"others"}
+{"op":"key","keys":"ctrl+z"}
+{"op":"wait","seconds":1}
+{"op":"shot","name":"undone"}
+{"op":"expect","path":"window.hierarchy/Camera"}
+{"op":"click","x":420,"y":76,"button":"right"}
+{"op":"wait","seconds":1}
+{"op":"click","path":"window.game_viewport/context.scene_tab.rename"}
+{"op":"wait","seconds":1}
+{"op":"type","text":"Level","enter":false}
+{"op":"wait","frames":20}
+{"op":"shot","name":"typed"}
+{"op":"click","path":"window.game_viewport/dialog.scene.rename_title/dialog.scene.rename_confirm"}
+{"op":"wait","seconds":1}
+{"op":"shot","name":"renamed"}

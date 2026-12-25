@@ -28,6 +28,13 @@ class UICanvasComponent(
     /** A modal canvas takes all navigation input and traps focus. */
     var modal: Boolean = false,
 ) : Component() {
+    /**
+     * The focus moves to the widget the mouse moves onto, so one button at most is lit: a pointer at rest lights none
+     * while the keyboard or gamepad drives. Off: the mouse moves the focus only by a click, and lights the button it is
+     * over beside the focused one.
+     */
+    var pointerSelects: Boolean = true
+
     /** How a screen of another ratio than the reference is fitted. Canvases the editor creates use EXPAND. */
     var screenMatch: UiScreenMatch = UiScreenMatch.BLEND
 
@@ -163,7 +170,25 @@ class UITextComponent(
     var quantity: Int? = null,
     /** A font asset (`engine:Fonts/VictorMono-Regular.ttf`, a project path) for this text; null uses the default UI font. */
     @AssetRef(AssetFolder.FONTS) var fontPath: String? = null,
-) : Component()
+) : Component() {
+    @Contextual var outlineColor: Vector4f = Vector4f(0f, 0f, 0f, 1f)
+
+    /**
+     * Width of the edge drawn around the letters, in canvas units; 0 draws none. The font limits it, to about a tenth
+     * of [fontSize] with the default import settings: a larger spread allows a wider one.
+     */
+    @Range(min = 0.0)
+    var outlineWidth: Float = 0f
+
+    /** Colour of a copy of the text (and its outline) drawn under it, moved by [shadowX] and [shadowY]. */
+    @Contextual var shadowColor: Vector4f = Vector4f(0f, 0f, 0f, 0.6f)
+
+    /** Canvas units to the right; no shadow is drawn while this and [shadowY] are 0. */
+    var shadowX: Float = 0f
+
+    /** Canvas units down. */
+    var shadowY: Float = 0f
+}
 
 /** Solid color and/or textured rect; 9-slice when any inset is positive. */
 @Serializable
@@ -223,12 +248,13 @@ class UISliderComponent(
     @Transient @JvmTransient var dragging = false
     @Transient @JvmTransient var onValueChanged: ((Float) -> Unit)? = null
 
-    fun setValueFromUser(v: Float) {
+    /** True when [v], clamped and rounded to [step], is another value than before. */
+    fun setValueFromUser(v: Float): Boolean {
         val snapped = UiWidgetMath.snap(v, min, max, step)
-        if (snapped != value) {
-            value = snapped
-            onValueChanged?.invoke(snapped)
-        }
+        if (snapped == value) return false
+        value = snapped
+        onValueChanged?.invoke(snapped)
+        return true
     }
 }
 

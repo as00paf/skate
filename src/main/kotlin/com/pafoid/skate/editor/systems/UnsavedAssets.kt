@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.systems
 
+import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.ecs.Scene
 
 enum class UnsavedKind(val key: String) {
@@ -41,38 +42,76 @@ class UnsavedAssetRegistry {
     fun discardAll() = unsaved().forEach { runCatching(it.discard) }
 }
 
-enum class CloseTarget { PROJECT, EDITOR, EXPORT }
+enum class CloseTarget { PROJECT, EDITOR, EXPORT, SCENES }
 
-class CloseGuard(private val registry: UnsavedAssetRegistry) {
+class CloseGuard(
+    private val registry: UnsavedAssetRegistry,
+    private val isWriting: () -> Boolean = { false },
+    private val afterWrites: (() -> Unit) -> Unit = { it() },
+) {
     var pending: CloseTarget? = null; private set
     var failed: List<UnsavedAsset> = emptyList(); private set
     private var proceed: (() -> Unit)? = null
+    private var beingSaved: List<UnsavedAsset>? = null
 
-    fun unsaved(): List<UnsavedAsset> = registry.unsaved().askedFor(pending)
+    val saving: Boolean get() = beingSaved != null
+
+    var waitsForWrites = false
+        private set
+
+    val mayLoseChanges: Boolean get() = isWriting() || unsaved().isNotEmpty()
+
+    fun unsaved(): List<UnsavedAsset> = beingSaved ?: registry.unsaved().askedFor(pending)
 
     fun request(target: CloseTarget, close: () -> Unit): Boolean {
-        if (registry.unsaved().askedFor(target).isEmpty()) { close(); return true }
-        pending = target
-        proceed = close
-        failed = emptyList()
+        if (target == CloseTarget.EXPORT) return ask(target, close)
+        var closed = false
+        if (!waitsForWrites) EditorViews.play.afterStop { closed = askOnceWritten(target, close) }
+        return closed
+    }
+
+    private fun askOnceWritten(target: CloseTarget, close: () -> Unit): Boolean {
+        if (saving || !isWriting()) return ask(target, close)
+        waitsForWrites = true
+        afterWrites {
+            waitsForWrites = false
+            request(target, close)
+        }
         return false
     }
 
+    private fun ask(target: CloseTarget, close: () -> Unit): Boolean {
+        val nothingToAsk = !saving && registry.unsaved().askedFor(target).isEmpty()
+        if (nothingToAsk) {
+            close()
+        } else if (!saving) {
+            pending = target
+            proceed = close
+            failed = emptyList()
+        }
+        return nothingToAsk
+    }
+
     fun saveAll(): Boolean {
-        if (pending == null) return false
-        failed = registry.saveAll().askedFor(pending)
-        if (failed.isNotEmpty()) return false
-        finish()
-        return true
+        if (pending == null || saving) return false
+        beingSaved = unsaved()
+        registry.saveAll()
+        afterWrites {
+            beingSaved = null
+            failed = unsaved()
+            if (failed.isEmpty()) finish()
+        }
+        return pending == null
     }
 
     fun discard() {
-        if (pending == null) return
+        if (pending == null || saving) return
         if (pending != CloseTarget.EXPORT) registry.discardAll()
         finish()
     }
 
     fun cancel() {
+        if (saving) return
         pending = null
         proceed = null
         failed = emptyList()

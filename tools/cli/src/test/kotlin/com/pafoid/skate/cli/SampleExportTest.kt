@@ -74,7 +74,7 @@ class SampleExportTest {
             val bin = File(TestProjects.call(CliCommand.Pack(projectFile.path)).getValue("pack").jsonPrimitive.content)
             assertEquals(ProjectLayout.BUILDS_DIR, bin.parentFile.name)
             assertEquals(projectFile.parentFile.canonicalFile, bin.parentFile.parentFile.canonicalFile)
-            val names = projectFile.parentFile.list()!!.toList()
+            val names = checkNotNull(projectFile.parentFile.list()) { "No folder ${projectFile.parent}" }.toList()
             assertTrue(ProjectLayout.BUILDS_DIR in names, names.toString())
             assertTrue(names.none { it != ProjectLayout.BUILDS_DIR && it.equals(ProjectLayout.BUILDS_DIR, ignoreCase = true) }, names.toString())
         }

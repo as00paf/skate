@@ -3,7 +3,9 @@ package com.pafoid.skate.editor.systems
 import com.pafoid.skate.editor.commands.AsyncCommand
 import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.CommandCategory
+import com.pafoid.skate.editor.commands.DropsRedo
 import com.pafoid.skate.editor.commands.ExecutionTrackedCommand
+import com.pafoid.skate.editor.commands.KeepsChangedFiles
 import com.pafoid.skate.editor.commands.ReportsFailure
 import com.pafoid.skate.editor.events.EditorError
 import com.pafoid.skate.engine.core.EventSystem
@@ -52,9 +54,7 @@ class UndoRedoManager(
                 if (!didCommandSucceed(command)) {
                     return
                 }
-                synchronized(historyLock) {
-                    redoStack.clear()
-                }
+                if (command is DropsRedo) synchronized(historyLock) { redoStack.clear() }
                 applied(command)
             }
 
@@ -91,6 +91,9 @@ class UndoRedoManager(
                     eventSystem.publish(EditorError(command.errorTitleKey, undoFailure))
                     undoStack.add(command)
                     return false
+                }
+                (command as? KeepsChangedFiles)?.keptFiles?.forEach {
+                    logger.logEditor("Undo kept ${it.name}: it was changed since")
                 }
                 redoStack.add(command)
                 sceneEdits?.undone(command)
@@ -218,7 +221,7 @@ class UndoRedoManager(
                 }
                 if (asyncCommand.shouldPushToHistoryOnSuccess()) {
                     pushCommandInternal(command)
-                } else {
+                } else if (command is DropsRedo) {
                     redoStack.clear()
                 }
             }

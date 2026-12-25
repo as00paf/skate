@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Nesting
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.SwitchOffs
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.EnvironmentComponent
 import com.pafoid.skate.engine.ecs.components.JointComponent
@@ -49,12 +50,14 @@ import com.pafoid.skate.engine.physics3d.PhysicsContactListener
 import com.pafoid.skate.engine.physics3d.RaycastVehicleSolver
 import com.pafoid.skate.engine.physics3d.ScatterCollider3D
 import com.pafoid.skate.engine.physics3d.ScenePhysicsQueries
+import com.pafoid.skate.engine.physics3d.TransformWatch
 import com.pafoid.skate.engine.physics3d.VehicleWheelVisuals
 import com.pafoid.skate.engine.physics3d.WorldPose
 import com.pafoid.skate.engine.physics3d.constraints.IPhysicsConstraint
 import com.pafoid.skate.engine.physics3d.isActiveInHierarchy
 import com.pafoid.skate.engine.physics3d.ragdoll.RagdollBuilder
 import com.pafoid.skate.engine.physics3d.ragdollBodyOwner
+import com.pafoid.skate.engine.physics3d.switchedOffInHierarchyAt
 import com.pafoid.skate.engine.render.renderer.DebugRenderer
 import com.pafoid.skate.engine.terrain.surface.SurfaceQueries
 import org.joml.Matrix4f
@@ -69,6 +72,10 @@ import java.util.IdentityHashMap
  *
  * An inactive object (disabled, or under a disabled parent) is out of the simulation: its body, character, joints and
  * ragdoll bones leave the world, and come back at its Transform, at rest, on the first fixed step after activation.
+ * A body or character switched off and on again between two steps restarts at its Transform too.
+ *
+ * In Play, paused or not, a Transform written between two frames (the editor) teleports its body or character. One a
+ * system or script writes during the frame does not, as some place only what is drawn: those call [teleport].
  */
 class PhysicsSystem(
     private val debugRenderer: DebugRenderer?,
@@ -245,6 +252,7 @@ class PhysicsSystem(
 
         private val synced = WorldPose()
         private val current = WorldPose()
+        val watch = TransformWatch(go)
 
         fun markSynced() {
             WorldPose.of(go, synced)
@@ -258,6 +266,7 @@ class PhysicsSystem(
 
         /** Restarts interpolation at the body's current pose so a teleport does not blend from the old one. */
         fun restartAt(handle: IRigidBodyHandle) {
+            watch.record()
             initialized = false
             push(handle)
             staticHandle = handle.takeIf { it.mass <= 0f && !it.isKinematic }
@@ -302,11 +311,25 @@ class PhysicsSystem(
         if (stateList.any { !it.go.isActiveInHierarchy() }) {
             dropBodies(stateList.filterNot { it.go.isActiveInHierarchy() })
         }
+        val since = seenSwitchOff
+        seenSwitchOff = SwitchOffs.latest
+        val anySwitched = seenSwitchOff != since
+        if (anySwitched) stateList.filter { it.go.switchedOffInHierarchyAt() > since }.forEach { restart(it.go) }
         if (activeJoints.values.any { it.isBroken }) {
             activeJoints.filterValues { it.isBroken }.keys.forEach(::releaseJoint)
         }
         characterSync.releaseInactive()
+        if (anySwitched) characterSync.restartSwitched(since)
         if (activeRagdolls.any { it.gameObject?.isActiveInHierarchy() == false }) removeStaleRagdolls()
+    }
+
+    private var seenSwitchOff = 0L
+
+    private fun restart(go: GameObject) {
+        val body = go.getComponent<RigidBody3D>() ?: return
+        body.rawBody?.let(freezer::release)
+        body.replaceBody(go.switchedOffInHierarchyAt()) { world.remove(go) }
+        placeAtTransform(go)
     }
 
     private fun dropBodies(dropped: List<BodyState>) {
@@ -316,6 +339,23 @@ class PhysicsSystem(
             states.remove(it.go)
         }
         stateList.removeAll(dropped.toSet())
+    }
+
+    /** Teleports what was moved since [recordTransforms], and wakes the bodies that may have rested on it. */
+    fun followEdits() {
+        if (!scene.isRunning || !simulating) return
+        if (editedObjects().isEmpty()) return
+        releaseInactive()
+        editedObjects().forEach(::teleport)
+        stateList.forEach { if (it.staticHandle == null) it.go.getComponent<RigidBody3D>()?.rawBody?.wake() }
+    }
+
+    private fun editedObjects() = stateList.filter { it.watch.isEdited() }.map { it.go } + characterSync.edited()
+
+    fun recordTransforms() {
+        if (!scene.isRunning || !simulating) return
+        stateList.forEach { it.watch.record() }
+        characterSync.recordTransforms()
     }
 
     fun onFrame(dt: Float, alpha: Float) {
@@ -428,9 +468,7 @@ class PhysicsSystem(
         simulating = false
     }
 
-    /**
-     * Edit mode only: in play, systems such as [MountFollowSystem] move transforms on purpose; use [teleport] there.
-     */
+    /** Edit mode only: Play uses [followEdits]. */
     fun syncEditedTransforms() {
         val stamp = ++stepStamp
         var liveCount = 0
@@ -569,6 +607,7 @@ class PhysicsSystem(
         }
         if (!simulating) {
             syncEditedTransforms()
+            seenSwitchOff = SwitchOffs.latest
             simulating = true
         }
         releaseInactive()
@@ -814,12 +853,16 @@ class PhysicsSystem(
 }
 
 /** Per-frame companion of [PhysicsSystem], which itself only runs in the fixed-update phase. */
-class PhysicsFrameSystem(private val physicsSystem: PhysicsSystem) : System() {
+class PhysicsFrameSystem(private val physicsSystem: PhysicsSystem) : System(), FrameListener {
     override val runsInEditMode: Boolean get() = true
 
     override val runsAfter = listOf(CharacterMotionSystem::class)
 
+    override fun beginFrame() = physicsSystem.followEdits()
+
     override fun update(dt: Float) = physicsSystem.onFrame(dt, fixedStepAlpha)
+
+    override fun endFrame() = physicsSystem.recordTransforms()
 }
 
 /** Ground and scatter chunk bodies added or removed per fixed step on a streamed terrain. */

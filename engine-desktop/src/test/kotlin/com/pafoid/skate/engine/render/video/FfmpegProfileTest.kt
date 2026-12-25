@@ -15,7 +15,7 @@ class FfmpegProfileTest {
     @Test
     fun Encode_ReadsRawFramesAndTheWav_AndNamesTheContainer() {
         val args = FfmpegProfile.candidates("win64").first().encodeArguments(VideoPreset.SHARE.spec(video, wav))
-        assertEquals("rgba", args.valueOf("-pixel_format"))
+        assertEquals("nv12", args.valueOf("-pixel_format"))
         assertEquals("1920x1080", args.valueOf("-video_size"))
         assertEquals("30", args.valueOf("-framerate"))
         assertEquals(
@@ -42,12 +42,15 @@ class FfmpegProfileTest {
     }
 
     @Test
-    fun Colours_AreConvertedAndTaggedAsBt709() {
+    fun Frames_AreDeclaredAsLimitedBt709_BeforeTheirInput() {
         for (platform in listOf("win64", "linux64", "macos")) {
             for (profile in FfmpegProfile.candidates(platform)) {
-                val filter = profile.encodeArguments(VideoPreset.SHARE.spec(video)).valueOf("-vf")
-                assertTrue("out_range=tv:out_color_matrix=bt709" in filter, filter)
-                assertTrue("out_primaries=bt709" in filter && "out_transfer=bt709" in filter, filter)
+                val args = profile.encodeArguments(VideoPreset.SHARE.spec(video))
+                val input = args.take(args.indexOf("-i"))
+                assertEquals("tv", input.valueOf("-color_range"))
+                for (flag in listOf("-colorspace", "-color_primaries", "-color_trc")) {
+                    assertEquals("bt709", input.valueOf(flag))
+                }
             }
         }
     }

@@ -1,12 +1,13 @@
 package com.pafoid.skate.editor.commands.project
 
+import com.pafoid.skate.editor.commands.DropsRedo
 import com.pafoid.skate.editor.commands.ExecuteOnlyCommand
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.engine.project.Project
 
 class CloseProjectCommand(
     private val projectManager: ProjectManager
-) : ExecuteOnlyCommand {
+) : ExecuteOnlyCommand, DropsRedo {
 
     var backup: Project? = null
 

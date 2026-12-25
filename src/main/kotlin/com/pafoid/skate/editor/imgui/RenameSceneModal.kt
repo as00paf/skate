@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.imgui
 
 import com.pafoid.skate.editor.imgui.data.Icons
+import com.pafoid.skate.editor.operations.isValidSceneName
 import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.Scene
@@ -8,12 +9,10 @@ import imgui.ImGui
 import imgui.flag.ImGuiInputTextFlags
 import imgui.type.ImString
 
-private const val INPUT_FLAGS = ImGuiInputTextFlags.AutoSelectAll or ImGuiInputTextFlags.EnterReturnsTrue
-
 fun sceneRename(scene: Scene, entered: String): String? {
     val name = entered.trim()
     if (name.isEmpty() || name == scene.name || scene.prefabSource != null) return null
-    return name
+    return name.takeIf(::isValidSceneName)
 }
 
 class RenameSceneModal(strings: StringManager) : EditorModal(strings, Icons.EDIT) {
@@ -36,7 +35,13 @@ class RenameSceneModal(strings: StringManager) : EditorModal(strings, Icons.EDIT
             focusName = false
         }
         ImGui.setNextItemWidth(-1f)
-        val entered = ImGui.inputTextWithHint("##scene_rename_name", strings.getString("dialog.scene.rename_hint"), name, INPUT_FLAGS)
+        val hint = strings.getString("dialog.scene.rename_hint")
+        val entered = EnterField.input("##scene_rename_name", name, hint, ImGuiInputTextFlags.AutoSelectAll)
+        val typed = name.get().trim()
+        if (typed.isNotEmpty() && !isValidSceneName(typed)) {
+            MImGui.errorText("${Icons.WINDOW_CLOSE} ${strings.getString("dialog.scene.rename_invalid")}")
+            focusName = entered
+        }
         if (entered && submit(name.get())) ImGui.closeCurrentPopup()
     }
 

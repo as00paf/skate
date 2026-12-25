@@ -9,9 +9,10 @@ import com.pafoid.skate.engine.ecs.components.JointComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.ecs.components.WheelConfig
-import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.templates.blankAssets
 import com.pafoid.skate.templates.showcase.FeatureShowcase
+import com.pafoid.skate.testing.orFail
 import io.mockk.every
 import io.mockk.mockk
 import org.joml.Vector3f
@@ -100,14 +101,14 @@ class VehicleJointInspectorTest {
         val assets = blankAssets()
         val engine = mockk<Engine>(relaxed = true).also { every { it.assetsManager } returns assets }
         val scene = FeatureShowcase.populate(Scene(FeatureShowcase.SCENE_NAME), PrefabsGenerator(engine).apply { projectAssetsDir = "P\\Assets\\" })
-        fun obj(name: String) = scene.findFirstByName(name)!!
+        fun obj(name: String) = scene.findFirstByName(name).orFail()
 
-        val car = obj(FeatureShowcase.VEHICLE_CAR).getComponent<VehicleComponent>()!!
+        val car = obj(FeatureShowcase.VEHICLE_CAR).requireComponent<VehicleComponent>()
         assertEquals(4, car.wheels.size)
         assertEquals(5, VehicleWheels.added(car.wheels).size)
 
         val slider = obj("[Joints] SliderBlock")
-        assertEquals("", slider.getComponent<JointComponent>()!!.connectedBodyGuid, "starts anchored to the world")
+        assertEquals("", slider.requireComponent<JointComponent>().connectedBodyGuid, "starts anchored to the world")
         val pendulum = obj("[Joints] HingePendulum")
         val candidates = JointBodies.candidates(scene, slider)
         assertEquals(pendulum.guid, JointBodies.dropGuid(candidates, pendulum))

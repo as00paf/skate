@@ -20,6 +20,8 @@ abstract class AssetBrowserTab(
 
     var requestRefresh: () -> Unit = {}
 
+    var isLoading: () -> Boolean = { false }
+
     var sourceState = AssetSourceState()
 
     protected open fun visible(entries: List<BrowserEntry>): List<BrowserEntry> = entries
@@ -104,11 +106,18 @@ abstract class AssetBrowserTab(
         ImGui.textDisabled(stringManager.getString("lbl.asset_browser.source.engine_note"))
     }
 
-    protected fun renderEmptyState(total: Int, shown: Int, searchText: ImString): Boolean = when (BrowserEmptyState.of(total, shown)) {
-        BrowserEmptyState.NONE -> false
-        BrowserEmptyState.NOTHING_YET -> { EmptyState.nothingYet(stringManager, Icons.FOLDER, "empty.assets", "empty.assets.hint"); true }
-        BrowserEmptyState.NO_RESULTS -> { EmptyState.noResults(stringManager) { searchText.set("") }; true }
+    protected fun renderEmptyState(total: Int, shown: Int, searchText: ImString): Boolean {
+        if (!isLoading()) return renderNothingToShow(total, shown, searchText)
+        EmptyState.nothingYet(stringManager, Icons.HOURGLASS_HALF, "empty.assets.loading")
+        return true
     }
+
+    private fun renderNothingToShow(total: Int, shown: Int, searchText: ImString): Boolean =
+        when (BrowserEmptyState.of(total, shown)) {
+            BrowserEmptyState.NONE -> false
+            BrowserEmptyState.NOTHING_YET -> { EmptyState.nothingYet(stringManager, Icons.FOLDER, "empty.assets", "empty.assets.hint"); true }
+            BrowserEmptyState.NO_RESULTS -> { EmptyState.noResults(stringManager) { searchText.set("") }; true }
+        }
 
     open fun renderFileItem(entry: BrowserEntry) {}
 

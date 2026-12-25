@@ -7,8 +7,8 @@ import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.SkeletonComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.render.FrameBuffer
-import com.pafoid.skate.engine.render.renderer.LightingUniformsLoader
 import com.pafoid.skate.engine.render.renderer.ModelRenderer
+import com.pafoid.skate.engine.render.renderer.StudioLighting
 import com.pafoid.skate.engine.render.rhi.ClearValues
 import com.pafoid.skate.engine.render.rhi.RhiContext
 import com.pafoid.skate.engine.render.rhi.RhiDevice
@@ -91,14 +91,7 @@ class SkinnedPreviewViewport(
         program.uploadMat4f(Uniforms.PROJECTION_MATRIX, camera.projection)
         program.uploadMat4f(Uniforms.VIEW_MATRIX, camera.view)
         program.uploadVec3f(Uniforms.CAMERA_POSITION, camera.eye)
-        program.uploadVec3f(Uniforms.SUN_DIRECTION, SUN_DIRECTION)
-        program.uploadVec3f(Uniforms.SUN_COLOR, SUN_COLOR)
-        program.uploadVec3f(Uniforms.AMBIENT_LIGHT, AMBIENT)
-        program.uploadInt(Uniforms.LIGHT_COUNT, 0)
-        program.uploadInt(Uniforms.OBJECT_LIGHT_COUNT, 0)
-        program.uploadInt(Uniforms.FOG_MODE, 0)
-        program.uploadInt(Uniforms.ENV_ENABLED, 0)
-        LightingUniformsLoader.disableShadows(program)
+        StudioLighting.upload(program)
     }
 
     fun destroy() {
@@ -110,8 +103,3 @@ class SkinnedPreviewViewport(
         renderComponent = null
     }
 }
-
-/** The direction light travels. */
-private val SUN_DIRECTION = Vector3f(-0.4f, -0.8f, -0.45f).normalize()
-private val SUN_COLOR = Vector3f(2.2f, 2.1f, 2.0f)
-private val AMBIENT = Vector3f(0.35f, 0.36f, 0.4f)

@@ -176,8 +176,10 @@ class UiScriptRunner(
 
     private suspend fun SequenceScope<Unit>.pressKey(step: UiStep.Key) {
         input.watchKeys()
+        val typing = input.textFocused()
         with(gestures) { chord(step.chord) }
-        if (!input.keysConsumed()) {
+        val closedItsField = typing && !input.textFocused()
+        if (!closedItsField && !input.keysConsumed()) {
             fail("nothing handled key ${step.chord.text}: no editor shortcut or focused widget took it")
         }
     }

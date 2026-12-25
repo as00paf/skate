@@ -30,10 +30,8 @@ import org.junit.jupiter.api.TestInstance
 import java.io.File
 import kotlin.io.path.createTempDirectory
 
-/** physics.applyVehiclePreset and physics.fitWheels on a headless session of a real project (CLI-38). */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class VehiclePresetOpsTest {
-    // Not @TempDir: copied engine assets can stay locked on Windows and fail JUnit's cleanup.
     private val dir = createTempDirectory("skate-vehicle-ops").toFile()
     private val projectFile: File = run {
         val settings = NewProjectSettings(template = FeatureShowcaseTemplate.ID, copyEngineDefaults = false)
@@ -50,7 +48,6 @@ class VehiclePresetOpsTest {
         runCatching { dir.deleteRecursively() }
     }
 
-    /** A chassis: a 2 x 1 x 4 m box collider, a 1 kg body and a default vehicle. */
     private fun chassis(name: String, collider: BoxCollider3D? = BoxCollider3D(Vector3f(1f, 0.5f, 2f))): GameObject {
         val go = GameObject(name).apply {
             addComponent(RigidBody3D(mass = 1f))
@@ -78,10 +75,8 @@ class VehiclePresetOpsTest {
 
     private fun target(entity: String) = """"scene":"$sceneName","entity":"$entity""""
 
-    /** physics.applyVehiclePreset on [entity] with [more] arguments (a JSON object's members). */
     private fun preset(entity: String, more: String) = """{${target(entity)},$more}"""
 
-    /** physics.fitWheels on [entity], with [more] arguments when given. */
     private fun fit(entity: String, more: String = "") =
         if (more.isEmpty()) "{${target(entity)}}" else preset(entity, more)
 
@@ -110,8 +105,8 @@ class VehiclePresetOpsTest {
     fun EachPreset_FitsTheChassisAndSetsMass_OneUndoStep() {
         for (preset in VehiclePreset.entries) {
             val go = chassis("Chassis_${preset.name}")
-            val vehicle = go.getComponent<VehicleComponent>()!!
-            val body = go.getComponent<RigidBody3D>()!!
+            val vehicle = go.requireComponent<VehicleComponent>()
+            val body = go.requireComponent<RigidBody3D>()
             val spec = VehiclePresets.spec(preset)
             val expected = VehiclePresets.create(preset, Vector3f(-1f, -0.5f, -2f), Vector3f(1f, 0.5f, 2f))
 
@@ -142,7 +137,7 @@ class VehiclePresetOpsTest {
     @Test
     fun Mass_OverrideOrKeep() {
         val go = chassis("Heavy")
-        val body = go.getComponent<RigidBody3D>()!!
+        val body = go.requireComponent<RigidBody3D>()
         ok(PhysicsOps.applyVehiclePreset, preset("Heavy", """"preset":"KART","mass":200"""))
         assertEquals(200f, body.mass)
 
@@ -151,7 +146,7 @@ class VehiclePresetOpsTest {
         val keptBody = kept.requireComponent<RigidBody3D>()
         assertEquals(1f, keptBody.mass)
         assertTrue(keptBody.centerOfMass.y < -0.5f, "the centre of mass still follows the preset")
-        assertEquals(4, kept.getComponent<VehicleComponent>()!!.wheels.size)
+        assertEquals(4, kept.requireComponent<VehicleComponent>().wheels.size)
 
         val noMass = failed(PhysicsOps.applyVehiclePreset, preset("Heavy", """"preset":"CAR","mass":0"""))
         assertTrue(noMass.contains("'mass'"))
@@ -162,14 +157,14 @@ class VehiclePresetOpsTest {
         val bare = chassis("Bare", collider = null)
         val data = ok(PhysicsOps.applyVehiclePreset, preset("Bare", """"preset":"CAR""""))
         assertEquals("false", data.getValue("chassisFromColliders").jsonPrimitive.content)
-        assertEquals(VehiclePresets.create(VehiclePreset.CAR).wheels, bare.getComponent<VehicleComponent>()!!.wheels)
+        assertEquals(VehiclePresets.create(VehiclePreset.CAR).wheels, bare.requireComponent<VehicleComponent>().wheels)
     }
 
     @Test
     fun FitWheels_FollowsColliderOffsetAndBodyScale_KeepsRadii() {
         val go = chassis("Fitted", BoxCollider3D(Vector3f(1f, 0.5f, 2f), offset = Vector3f(0f, 0.5f, 0f)))
         (go.getComponent<Transform>() ?: Transform().also { go.addComponent(it) }).scale.set(2f)
-        val vehicle = go.getComponent<VehicleComponent>()!!
+        val vehicle = go.requireComponent<VehicleComponent>()
         vehicle.wheels.forEach { it.radius = 0.3f }
 
         val data = ok(PhysicsOps.fitWheels, fit("Fitted", """"wheelbaseFraction":0.5"""))
@@ -195,7 +190,7 @@ class VehiclePresetOpsTest {
         chassis("Odd")
         assertTrue(failed(PhysicsOps.applyVehiclePreset, preset("Odd", """"preset":"TANK"""")).contains("CAR"))
         assertTrue(failed(PhysicsOps.fitWheels, fit("Odd", """"wheelbaseFraction":1.5""")).contains("between 0 and 1"))
-        chassis("Wheelless").getComponent<VehicleComponent>()!!.wheels.clear()
+        chassis("Wheelless").requireComponent<VehicleComponent>().wheels.clear()
         assertTrue(failed(PhysicsOps.fitWheels, fit("Wheelless")).contains("no wheels"))
     }
 }

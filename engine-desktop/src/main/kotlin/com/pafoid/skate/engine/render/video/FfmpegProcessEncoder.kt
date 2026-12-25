@@ -17,12 +17,14 @@ class FfmpegProcessEncoder internal constructor(
 
     override val fileExtension: String get() = profile.container
 
+    override val frameFormat: VideoFrameFormat get() = VideoFrameFormat.NV12
+
     override fun open(spec: VideoSpec) {
         check(session == null) { "The encoder is already writing ${session?.spec?.file}" }
         session = Session(spec, FfmpegProcess(program + profile.encodeArguments(spec)))
     }
 
-    override fun writeFrame(rgba: ByteBuffer) = current().process.write(rgba)
+    override fun writeFrame(frame: ByteBuffer) = current().process.write(frame)
 
     override fun finish() {
         current().process.finish(finishSeconds)

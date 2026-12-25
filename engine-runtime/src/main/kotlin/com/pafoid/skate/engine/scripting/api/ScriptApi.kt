@@ -330,6 +330,9 @@ interface ScriptScene {
 
     val name: String
 
+    /** The scene's clouds; null when its root has no Cloud Layer. */
+    val clouds: ScriptClouds? get() = null
+
     /** Asks the engine to switch to the open scene called [sceneName]; applied after the current update. False when unknown. */
     fun load(sceneName: String): Boolean
 
@@ -489,7 +492,18 @@ interface ScriptMaterial {
 interface ScriptUiText {
     var key: String
     var args: List<String>
+
+    /** Text color; its alpha fades the outline and the shadow too. */
     var color: Vector4f
+    var outlineColor: Vector4f
+
+    /** Width of the edge around the letters in canvas units; 0 draws none. */
+    var outlineWidth: Float
+    var shadowColor: Vector4f
+
+    /** Offset of the drop shadow in canvas units, right and down; no shadow is drawn while both are 0. */
+    var shadowX: Float
+    var shadowY: Float
     var visible: Boolean
 }
 
@@ -519,6 +533,30 @@ interface ScriptUiElement {
 
     /** Gives this button, slider or list the keyboard/gamepad focus at the next UI update where it is shown. */
     fun focus()
+}
+
+/**
+ * Facade of a UI slider (name "UiSlider"). What the player does to it arrives as [ScriptUiEvents.VALUE_CHANGED]; a
+ * script's own write sends no event.
+ */
+interface ScriptUiSlider {
+    /** Where the slider stands; a write is clamped to the range and rounded to [step], and NaN is ignored. */
+    var value: Float
+
+    val min: Float
+    val max: Float
+
+    /** Distance between two values, and what one press of left or right adds; 0 slides freely (5% a press). */
+    var step: Float
+
+    /** When false, the slider is dimmed and ignores the mouse, the keyboard and the gamepad. */
+    var enabled: Boolean
+
+    /**
+     * Sets the ends of the track and brings [value] back between them. False, with nothing changed, when [min] is
+     * greater than [max] or one of them is NaN or infinite.
+     */
+    fun setRange(min: Float, max: Float): Boolean
 }
 
 /** Facade of a UI text input (name "UiTextInput"): what the player typed into it. */
@@ -722,8 +760,25 @@ object ScriptUiEvents {
     /** The focused widget changed (navigation or pointer); the payload is a [ScriptUiFocusChange]. */
     const val FOCUS_CHANGED = "ui.focus_changed"
 
+    /**
+     * The pointer went to another widget, whatever has the focus; the payload is a [ScriptUiFocusChange]. A finger
+     * hovers only while it touches.
+     */
+    const val HOVER_CHANGED = "ui.hover_changed"
+
     /** A text input was submitted (Enter, or Done on its on-screen keyboard); the payload is a [ScriptUiTextSubmit]. */
     const val TEXT_SUBMITTED = "ui.text_submitted"
+
+    /** The player moved a slider (drag, click, keyboard or gamepad); the payload is a [ScriptUiSliderChange]. */
+    const val VALUE_CHANGED = "ui.value_changed"
+}
+
+interface ScriptUiSliderChange {
+    /** The slider's entity. */
+    val entity: ScriptEntity
+
+    /** Its new value. */
+    val value: Float
 }
 
 interface ScriptUiTextSubmit {
@@ -740,9 +795,10 @@ interface ScriptUiClick {
 }
 
 interface ScriptUiFocusChange {
-    /** The widget that lost focus; null when none had it. */
+    /** The widget the focus or the pointer left; null for none. */
     val from: ScriptEntity?
-    /** The widget that has focus now; null when focus left every widget. */
+
+    /** The widget that has the focus or the pointer now; null for none. */
     val to: ScriptEntity?
 }
 

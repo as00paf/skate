@@ -42,9 +42,16 @@ import java.util.concurrent.atomic.AtomicInteger
 class ScriptErrorEvent(val error: ScriptError) : Event("ScriptError")
 
 /**
+ * Published when the script at [path] is loaded again: of the errors reported for it, only [remaining] (those of other
+ * objects with the same script) still hold. Errors of the new source follow as [ScriptErrorEvent]s.
+ */
+class ScriptReloadEvent(val path: String, val remaining: List<ScriptError>) : Event("ScriptReload")
+
+/**
  * A failing script is disabled and reported; others keep running. Host `load`/`reload` run on [compileExecutor];
  * a later [update] instantiates the script and calls `onCreate` on the caller's thread.
  */
+@Suppress("LongParameterList")
 class ScriptRuntime(
     private val hosts: ScriptHostRegistry,
     private val services: ScriptServices = ScriptServices(),
@@ -56,6 +63,7 @@ class ScriptRuntime(
     private val reloadCheckInterval: Float = 0.5f,
     private val compileExecutor: Executor = Executor(Runnable::run),
     private val clock: () -> Long = System::nanoTime,
+    private val onReload: (path: String, remaining: List<ScriptError>) -> Unit = { _, _ -> },
 ) {
     private class Compiled(val instance: Instance, val generation: Int, val reload: Boolean, val result: ScriptLoadResult)
 
@@ -63,6 +71,7 @@ class ScriptRuntime(
         var script: Script? = null
         var context: ScriptContext? = null
         var failed = false
+        var errors: List<ScriptError> = emptyList()
         var sourceHash = 0
 
         /** Parameters the source declares; their defaults fill `ctx.properties`. */
@@ -224,6 +233,11 @@ class ScriptRuntime(
         engineEvents.add(uiFocusChangeOf(from, to, services.facadeEnv))
     }
 
+    /** Queues [ScriptUiEvents.HOVER_CHANGED] (the pointer went [from] one widget [to] another), sent like [post]. */
+    fun postUiHover(from: GameObject?, to: GameObject?) {
+        engineEvents.add(uiHoverChangeOf(from, to, services.facadeEnv))
+    }
+
     /**
      * Calls the handlers of the queued engine events and nothing else: the game is paused, so scripts neither update
      * nor start, and their time stands still.
@@ -236,6 +250,11 @@ class ScriptRuntime(
     /** Queues [ScriptUiEvents.TEXT_SUBMITTED] for the text input [input] holding [text], sent like [post]. */
     fun postUiTextSubmit(input: GameObject, text: String) {
         engineEvents.add(uiTextSubmitOf(input, text, services.facadeEnv))
+    }
+
+    /** Queues [ScriptUiEvents.VALUE_CHANGED]: the player moved [slider] to [value]. Sent like [post]. */
+    fun postUiSliderChange(slider: GameObject, value: Float) {
+        engineEvents.add(uiSliderChangeOf(slider, value, services.facadeEnv))
     }
 
     /** A handler that throws disables its own script. */
@@ -315,7 +334,7 @@ class ScriptRuntime(
         val host = hosts.hostFor(path)
         if (host == null) {
             val error = ScriptError(path, null, null, "No script host for '$path'")
-            if (reload) reportErrors(listOf(error)) else fail(instance, error)
+            if (reload) reportErrors(instance, listOf(error)) else fail(instance, error)
             return
         }
         val generation = ++instance.generation
@@ -332,7 +351,7 @@ class ScriptRuntime(
             }
         } catch (t: Throwable) {
             instance.compiling = false
-            if (reload) reportErrors(listOf(errorFrom(path, t))) else fail(instance, errorFrom(path, t))
+            if (reload) reportErrors(instance, listOf(errorFrom(path, t))) else fail(instance, errorFrom(path, t))
         }
     }
 
@@ -417,9 +436,10 @@ class ScriptRuntime(
             try {
                 old.onDestroy(oldContext)
             } catch (t: Throwable) {
-                reportErrors(listOf(errorFrom(instance.component.path, t)))
+                reportErrors(instance, listOf(errorFrom(instance.component.path, t)))
             }
         }
+        dropErrors(instance)
         eventBus.removeOwner(instance)
         instance.releaseInput()
         instance.script = replacement
@@ -442,8 +462,19 @@ class ScriptRuntime(
                 listOf(errorFrom(path, t))
             }
         }
-        if (markFailed) fail(instance, errors) else reportErrors(errors)
+        if (markFailed) {
+            fail(instance, errors)
+        } else {
+            dropErrors(instance)
+            reportErrors(instance, errors)
+        }
         return null
+    }
+
+    private fun dropErrors(instance: Instance) {
+        val path = instance.component.path
+        instance.errors = emptyList()
+        onReload(path, instances.values.filter { it.component.path == path }.flatMap { it.errors })
     }
 
     private fun destroy(instance: Instance) {
@@ -469,12 +500,15 @@ class ScriptRuntime(
     private fun fail(instance: Instance, errors: List<ScriptError>) {
         instance.failed = true
         instance.releaseInput()
-        reportErrors(errors)
+        reportErrors(instance, errors)
     }
 
-    private fun reportErrors(errors: List<ScriptError>) = errors.forEach {
-        logSink(LogLevel.ERROR, it.toString())
-        onError(it)
+    private fun reportErrors(instance: Instance, errors: List<ScriptError>) {
+        instance.errors += errors
+        errors.forEach {
+            logSink(LogLevel.ERROR, it.toString())
+            onError(it)
+        }
     }
 
     private fun errorFrom(path: String, t: Throwable): ScriptError {

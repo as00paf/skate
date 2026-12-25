@@ -74,6 +74,9 @@ interface IRigidBodyHandle {
         applyForce(half.negate(), arm.negate())
     }
 
+    /** A sleeping body is simulated again, for when what it rests on moved away. */
+    fun wake() {}
+
     fun getLocation(out: Vector3f): Vector3f
     fun setLocation(location: Vector3f)
     fun getRotation(out: Quaternionf): Quaternionf

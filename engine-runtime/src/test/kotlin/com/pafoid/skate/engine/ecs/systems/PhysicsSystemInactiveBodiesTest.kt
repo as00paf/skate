@@ -216,6 +216,77 @@ class PhysicsSystemInactiveBodiesTest {
         assertTrue(ball.position().x > 9f, "$backend: thrown, at ${ball.position()}")
     }
 
+    private fun GameObject.recycle(change: () -> Unit) {
+        isEnabled = false
+        change()
+        isEnabled = true
+    }
+
+    @ParameterizedTest
+    @MethodSource("backends")
+    fun StaticBodySwitchedOffMovedAndOnInOneFrame_IsWhereItsObjectIs(backend: PhysicsBackend) {
+        val slab = slab()
+        val child = slab(Vector3f(0f, 0f, 0f)).also { it.name = "Child" }
+        val parent = GameObject("Parent").addComponent(Transform(Vector3f(40f, 0f, 0f))).also { it.addChild(child) }
+        val p = play(backend, slab, parent)
+        p.run(5)
+
+        slab.recycle { slab.position().set(20f, 0f, 0f) }
+        parent.recycle { parent.position().set(60f, 0f, 0f) }
+        p.run(1)
+
+        near(Vector3f(20f, 0f, 0f), slab.position(), 0f, "$backend: the object")
+        val hits = listOf(0f, 20f, 40f, 60f).map { p.hits(it) }
+        assertEquals(listOf(emptyList(), listOf("Slab"), emptyList(), listOf("Child")), hits, backend.name)
+        assertEquals(2, p.physics.worldBodyCount, backend.name)
+    }
+
+    @ParameterizedTest
+    @MethodSource("backends")
+    fun GroundSwitchedOffMovedAndOnInOneFrame_HoldsWhatStandsWhereItCame(backend: PhysicsBackend) {
+        val ground = slab()
+        val crate = box("Crate", Vector3f(20f, 0.8f, 0f))
+        val p = play(backend, ground, crate)
+        p.run(1)
+
+        ground.recycle { ground.position().set(20f, 0f, 0f) }
+        p.run(60)
+
+        assertTrue(crate.position().y > 0.5f, "$backend: held at ${crate.position()}")
+    }
+
+    @ParameterizedTest
+    @MethodSource("backends")
+    fun FallingBodySwitchedOffAndOnInOneFrame_RestartsAtRest_OrWithTheVelocitySetMeanwhile(backend: PhysicsBackend) {
+        val dropped = box("Dropped", Vector3f(0f, 50f, 0f))
+        val thrown = box("Thrown", Vector3f(10f, 50f, 0f))
+        val p = play(backend, dropped, thrown)
+        p.run(60)
+
+        dropped.recycle { dropped.position().set(0f, 20f, 0f) }
+        thrown.recycle { thrown.position().set(10f, 20f, 0f) }
+        thrown.body().linearVelocity = Vector3f(6f, 0f, 0f)
+        p.run(1)
+
+        near(Vector3f(0f, 20f, 0f), dropped.position(), 0.02f, "$backend: restarted")
+        near(Vector3f(), dropped.body().linearVelocity, 0.4f, "$backend: at rest")
+        near(Vector3f(6f, 0f, 0f), thrown.body().linearVelocity, 0.4f, "$backend: thrown")
+    }
+
+    @ParameterizedTest
+    @MethodSource("native")
+    fun CharacterSwitchedOffMovedAndOnInOneFrame_StandsAtItsTransform(backend: PhysicsBackend) {
+        val walker = GameObject("Walker").addComponent(Transform(Vector3f(0f, 8f, 0f))).addComponent(CharacterBody3D())
+        val p = play(backend, walker)
+        p.run(20)
+
+        walker.recycle { walker.position().set(3f, 4f, 0f) }
+        p.run(1)
+
+        near(Vector3f(3f, 4f, 0f), walker.position(), 0.02f, backend.name)
+        assertEquals(listOf("Walker"), p.hits(3f).distinct(), backend.name)
+    }
+
     @ParameterizedTest
     @MethodSource("backends")
     fun InactiveInEditMode_LeavesTheWorldUntilActive(backend: PhysicsBackend) {
