@@ -46,7 +46,10 @@ class ImGuiUiInput(
     private val mouse: MouseListener,
     private val window: Long,
 ) : UiInput {
-    override fun mouseMove(x: Float, y: Float) = ImGui.getIO().addMousePosEvent(x, y)
+    override fun mouseMove(x: Float, y: Float) {
+        ImGui.getIO().addMousePosEvent(x, y)
+        mouse.mousePosCallback(window, x.toDouble(), y.toDouble())
+    }
 
     override fun mouseButton(button: Int, down: Boolean) {
         ImGui.getIO().addMouseButtonEvent(button, down)

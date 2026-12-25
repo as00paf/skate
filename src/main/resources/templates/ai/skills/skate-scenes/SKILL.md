@@ -71,7 +71,8 @@ What to know about these operations:
 
 `prefab.spawn` places one of the engine's built-in prefabs (crate, barrel, bench, ramps, rails, lights, trigger
 volume, spawn point...; the list is in `references/operations.md`). An instance keeps a link to its prefab:
-fields you change on it are **overrides**, listed in its `PrefabInstance`. `prefab.applyOverrides` writes them
+fields you change on it, and children and components you add or remove, are **overrides**, listed in its
+`PrefabInstance`; they stay when the prefab changes. `prefab.applyOverrides` writes them
 into the prefab file (every instance follows); `prefab.revertOverrides` drops them.
 
 `prefab.spawn` works the same from the editor, the command line and MCP. `--position` is a vector as a scene file

@@ -25,6 +25,8 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 
 class ColliderGizmoTest {
     private val debug = mockk<DebugRenderer>(relaxed = true)
@@ -107,13 +109,14 @@ class ColliderGizmoTest {
 
     @Test
     fun FaceHandleDrag_ResizesThatSide_OneUndoStep_AndTheObjectStaysPut() {
+        gizmos.usingGizmo = GizmoTool.NONE
         camera.transform.translation.set(3f, 0f, 10f)
 
         dragFrom(Vector3f(3f, 0f, 0f), Vector3f(4f, 0f, 0f))
 
         assertEquals(0.75f, box.halfExtents.x, 1e-3f)
         assertEquals(0.25f, box.offset.x, 1e-3f)
-        assertEquals(Vector3f(2f, 0f, 0f), transform.translation, "the Move tool must not take the drag")
+        assertEquals(Vector3f(2f, 0f, 0f), transform.translation)
         assertTrue(scene.isDirty)
         assertEquals(1, undo.getUndoCount(), "one drag, one undo step")
 
@@ -126,6 +129,7 @@ class ColliderGizmoTest {
 
     @Test
     fun CentreHandleDrag_MovesTheOffsetInTheViewPlane() {
+        gizmos.usingGizmo = GizmoTool.NONE
         camera.transform.translation.set(2f, 5f, 10f)
 
         dragFrom(Vector3f(2f, 0f, 0f), Vector3f(2.5f, 0f, 0f))
@@ -134,6 +138,50 @@ class ColliderGizmoTest {
         assertEquals(0f, box.offset.y, 1e-3f)
         assertEquals(Vector3f(0.5f, 0.5f, 0.5f), box.halfExtents)
         undo.undo()
+        assertEquals(Vector3f(), box.offset)
+    }
+
+    @Test
+    fun MoveTool_CentreAndArrowOverTheCollidersHandles_MoveTheObject() {
+        camera.transform.translation.set(3f, 0f, 10f)
+
+        dragFrom(Vector3f(2f, 0f, 0f), Vector3f(2.5f, 0f, 0f))
+        val centre = Vector3f(transform.translation)
+        transform.translation.set(2f, 0f, 0f)
+        dragFrom(Vector3f(3f, 0f, 0f), Vector3f(4f, 0f, 0f))
+
+        assertTrue(centre.x > 2.4f, "$centre")
+        assertEquals(3f, transform.translation.x, 1e-3f)
+        assertColliderUntouched()
+    }
+
+    @Test
+    fun ScaleTool_CentreOverTheCollidersHandle_ScalesTheObject() {
+        gizmos.usingGizmo = GizmoTool.SCALE_GIZMO
+        camera.transform.translation.set(2f, 5f, 10f)
+        every { input.getMouseDy() } returns -50f
+
+        dragFrom(Vector3f(2f, 0f, 0f), Vector3f(2f, 0.5f, 0f))
+
+        assertTrue(transform.scale.y > 1.4f, "${transform.scale}")
+        assertEquals(2f, transform.scale.x / transform.scale.y, 1e-3f)
+        assertColliderUntouched()
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = [GizmoTool.TRANSLATE_GIZMO, GizmoTool.SCALE_GIZMO, GizmoTool.NONE])
+    fun LockedObject_NeitherItNorItsColliderFollowsADrag(tool: Int) {
+        gizmos.usingGizmo = tool
+        crate.isLocked = true
+        dragFrom(Vector3f(2f, 0f, 0f), Vector3f(2.5f, 0.5f, 0f))
+
+        assertEquals(Vector3f(2f, 0f, 0f), transform.translation)
+        assertEquals(Vector3f(2f, 1f, 1f), transform.scale)
+        assertColliderUntouched()
+    }
+
+    private fun assertColliderUntouched() {
+        assertEquals(Vector3f(0.5f, 0.5f, 0.5f), box.halfExtents)
         assertEquals(Vector3f(), box.offset)
     }
 

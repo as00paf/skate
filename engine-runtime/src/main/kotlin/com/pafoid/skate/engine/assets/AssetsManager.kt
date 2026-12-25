@@ -527,6 +527,17 @@ class AssetsManager(
         return SoundBuffer(path).also { sounds[key] = it }
     }
 
+    /**
+     * Call after project files moved: what was loaded from a path that [target] maps to another one belongs to the new
+     * path from now on, without being read again. [target] gets and gives absolute paths. Main thread.
+     */
+    fun filesMoved(target: (String) -> String?) {
+        textures.moveKeys(target) { texture, _ -> texture.filePath = texture.filePath?.let { target(it) ?: it } }
+        models.moveKeys(target) { model, path -> model.path = path }
+        animations.moveKeys(target) { animation, _ -> animation.path = target(animation.path) ?: animation.path }
+        paths.filesMoved()
+    }
+
     fun unloadTexture(path: String): Boolean = textures.unload(File(path).absolutePath) || textures.unload(path)
     fun unloadShader(path: String): Boolean = shaders.unload(path)
 

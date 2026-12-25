@@ -44,41 +44,43 @@ class ColliderGizmo(
 
     private var drag: Drag? = null
 
+    val dragging: Boolean get() = drag != null
+
     private var hot: Pair<Collider3D, ColliderGizmoShapes.Handle>? = null
 
-    fun update(scene: Scene, camera: CameraComponent, cameraPosition: Vector3f): Boolean {
+    fun update(scene: Scene, camera: CameraComponent, cameraPosition: Vector3f, mouseFree: Boolean = true): Boolean {
+        val running = drag
         if (!visible || scene.isRunning) {
-            drag?.let { finish(scene, it) }
+            running?.let { finish(scene, it) }
             hot = null
             return false
         }
+        drawWires(scene)
+        val primary = scene.selectedGameObject?.takeUnless { it.isLocked }
+        val world = primary?.let(::worldOf) ?: Matrix4f()
+        val targets = primary?.takeIf { worldOf(it) != null }?.let(::colliders).orEmpty()
+        val ray = inputProvider.screenToRay(camera)
+        when {
+            running == null -> {
+                val canGrab = mouseFree && inputProvider.isInsideViewport()
+                hot = if (canGrab) pick(targets, world, ray, camera, cameraPosition) else null
+                hot?.takeIf { inputProvider.leftMouseButtonBeginPress() }
+                    ?.let { (collider, handle) -> drag = begin(collider, handle, world, ray, cameraPosition) }
+            }
+
+            running.collider in targets && inputProvider.isLeftMouseButtonDown(true) -> apply(running, ray)
+            else -> finish(scene, running)
+        }
+        drawHandles(targets, world, camera, cameraPosition)
+        return running != null || drag != null
+    }
+
+    private fun drawWires(scene: Scene) {
         val primary = scene.selectedGameObject
         for (go in scene.selectedGameObjects) {
             val world = worldOf(go) ?: continue
             colliders(go).forEach { drawWire(it, world, if (go === primary) WIRE else WIRE_SECONDARY) }
         }
-        val world = primary?.let(::worldOf)
-        val targets = primary?.let(::colliders).orEmpty()
-        val ray = inputProvider.screenToRay(camera)
-
-        val running = drag
-        if (running != null) {
-            if (running.collider !in targets || world == null) {
-                finish(scene, running)
-                return true
-            }
-            if (inputProvider.isLeftMouseButtonDown(true)) apply(running, ray) else finish(scene, running)
-            drawHandles(targets, world, camera, cameraPosition)
-            return true
-        }
-
-        hot = if (world != null && inputProvider.isInsideViewport()) pick(targets, world, ray, camera, cameraPosition) else null
-        val pressed = hot
-        if (pressed != null && world != null && inputProvider.leftMouseButtonBeginPress()) {
-            drag = begin(pressed.first, pressed.second, world, ray, cameraPosition)
-        }
-        if (world != null) drawHandles(targets, world, camera, cameraPosition)
-        return drag != null
     }
 
     private fun colliders(go: GameObject): List<Collider3D> = go.components.filterIsInstance<Collider3D>()

@@ -1,19 +1,17 @@
 package com.pafoid.skate.engine.ecs.prefab
 
 import com.pafoid.skate.engine.assets.serialization.Serializer
-import com.pafoid.skate.engine.assets.serialization.array
 import com.pafoid.skate.engine.attachComponent
 import com.pafoid.skate.engine.ecs.EcsChanges
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.ComponentRegistry
-import com.pafoid.skate.engine.removeComponent
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.JsonPrimitive
 import java.security.MessageDigest
+import java.util.Collections
 import java.util.UUID
+import java.util.WeakHashMap
 
 /**
  * [template] is what the `.prefab` file holds: its references are GUIDs and `engine:` names, never paths of this
@@ -40,42 +38,69 @@ class PrefabRefreshResult(val changed: Boolean, val droppedOverrides: List<Strin
  * - nodePath: `""` for the root, otherwise `name#ordinal` segments joined by `/` (ordinal among same-named siblings).
  * - component: `TypeName#ordinal` (ordinal among components of that type), or [OBJECT] for the GameObject's own fields.
  * - property: top-level serialized property name.
+ *
+ * What an instance added or removed is an override too:
+ * - an added child: `parentPath|@child|guid`, the value is the whole object and its place among its siblings;
+ * - a removed child: `nodePath|@object|@removed`, the value is its guid in the template;
+ * - an added component: `nodePath|component|@added`, the value is the component; a removed one: `@removed`.
  */
 object PrefabOverrideKey {
     const val OBJECT = "@object"
+    const val CHILD = "@child"
+    const val ADDED = "@added"
+    const val REMOVED = "@removed"
+
+    enum class Change { VALUE, ADDED, REMOVED }
+
+    fun changeOf(key: String): Change {
+        val (_, component, property) = parse(key)
+        return when {
+            component == CHILD || property == ADDED -> Change.ADDED
+            property == REMOVED -> Change.REMOVED
+            else -> Change.VALUE
+        }
+    }
 
     /**
      * A readable name for [key]: `Post › Transform › scale`. Ordinals show only when they tell same-named items
-     * apart (`#0` is dropped); the GameObject's own fields show without a component.
+     * apart (`#0` is dropped); the GameObject's own fields show without a component. An added or removed object or
+     * component shows by its own name; an added object's is in the override's [value].
      */
-    fun label(key: String): String {
+    fun label(key: String, value: JsonElement? = null): String {
         val (path, component, property) = parse(key)
         val nodes = if (path.isEmpty()) emptyList() else path.split('/').map(::withoutFirstOrdinal)
+        if (component == CHILD) {
+            return (nodes + (value?.let { AddedChild.of(it).node.savedName } ?: property)).joinToString(" › ")
+        }
         val comp = if (component == OBJECT) emptyList() else listOf(withoutFirstOrdinal(component))
-        return (nodes + comp + property).joinToString(" › ")
+        val changed = if (changeOf(key) == Change.VALUE) listOf(property) else emptyList()
+        return (nodes + comp + changed).joinToString(" › ")
     }
 
     private fun withoutFirstOrdinal(segment: String) = segment.removeSuffix("#0")
 
     fun of(nodePath: String, component: String, property: String) = "$nodePath|$component|$property"
     fun parse(key: String): Triple<String, String, String> {
-        val p = key.split('|')
-        require(p.size == 3) { "Invalid override key '$key'" }
-        return Triple(p[0], p[1], p[2])
+        val property = key.lastIndexOf('|')
+        val component = key.lastIndexOf('|', property - 1)
+        require(property > 0 && component >= 0) { "Invalid override key '$key'" }
+        return Triple(key.substring(0, component), key.substring(component + 1, property), key.substring(property + 1))
     }
 }
 
 class PrefabUpdateResult(val droppedOverrides: List<String>)
 
 class PrefabService(private val serializer: Serializer) {
+    private val takenOff = Collections.synchronizedMap(WeakHashMap<PrefabInstance, MutableMap<String, GameObject>>())
 
     fun createAsset(id: String, source: GameObject): PrefabAsset =
         PrefabAsset(id, asSaved(stripMarkers(encode(source))))
 
     fun instantiate(asset: PrefabAsset, overrides: Map<String, JsonElement> = emptyMap()): GameObject {
-        val (json, _) = merge(asset.template, overrides)
-        val go = decode(json)
-        initTree(go)
+        val go = decode(PrefabMerge(asset.template, overrides).result)
+        go.generateUid()
+        setGuids(go, go.guid, addedGuids(overrides.keys))
+        go.initComponents()
         val marker = PrefabInstance(asset.id, overrides.toMutableMap(), asset.hash)
         go.attachComponent(marker)
         marker.init(go)
@@ -88,7 +113,10 @@ class PrefabService(private val serializer: Serializer) {
      */
     fun liveOverrides(instance: GameObject, asset: PrefabAsset): Map<String, JsonElement> {
         val out = LinkedHashMap<String, JsonElement>()
-        diff(savedNow(asset), referenced(stripMarkers(encode(instance))), "", out)
+        val base = savedNow(asset)
+        val current = referenced(encode(instance))
+        val guids = PrefabNodeMatch.descendants(current).mapTo(HashSet()) { it.savedGuid }
+        diff(base, current, "", PrefabNodeMatch(instance.guid, base, guids), out)
         return out
     }
 
@@ -109,7 +137,7 @@ class PrefabService(private val serializer: Serializer) {
     /** Pure: nothing is saved and no instance changes. Keys the instance does not override are ignored. */
     fun applyOverrides(asset: PrefabAsset, instance: GameObject, keys: Collection<String>): PrefabAsset {
         val live = liveOverrides(instance, asset).filterKeys { it in keys }
-        return PrefabAsset(asset.id, asSaved(merge(asset.template, live).first))
+        return PrefabAsset(asset.id, asSaved(stripMarkers(PrefabMerge(asset.template, live).result)))
     }
 
     /**
@@ -154,48 +182,30 @@ class PrefabService(private val serializer: Serializer) {
     }
 
     /**
-     * The instance keeps its identity, uId, parent and sibling position. Runtime-only children (terrain scatter
-     * entities) are kept, after the rebuilt ones: they belong to the system that spawned them.
+     * The instance keeps its identity, uId, parent and sibling position, and so do its children the prefab still has
+     * and the ones added to it. Runtime-only children (terrain scatter entities) are kept, after the others: they
+     * belong to the system that spawned them.
      */
     fun update(instance: GameObject, asset: PrefabAsset): PrefabUpdateResult {
         val marker = instance.marker()
-        val (json, dropped) = merge(asset.template, marker.overrides)
-        dropped.forEach { marker.overrides.remove(it) }
+        val merged = PrefabMerge(asset.template, marker.overrides) { ADDED_GUID + it }
+        merged.dropped.forEach { marker.overrides.remove(it) }
         marker.prefabId = asset.id
         marker.templateHash = asset.hash
 
-        val fresh = decode(json)
-        initTree(fresh, rootGuid = instance.guid)
-
-        val runtimeOnly = instance.children.filter { it.isRuntimeOnly }
-        instance.children.filterNot { it.isRuntimeOnly }.forEach { it.destroy(); instance.removeChild(it) }
-        runtimeOnly.forEach(instance::removeChild)
-        instance.components.filter { it !== marker }.forEach {
-            it.destroy()
-            instance.removeComponent(it)
-        }
-
-        instance.name = fresh.name
-        instance.tag = fresh.tag
-        instance.isEnabled = fresh.isEnabled
-        instance.isVisible = fresh.isVisible
-        instance.isLocked = fresh.isLocked
-        fresh.components.forEach {
-            instance.attachComponent(it)
-            it.init(instance)
-        }
-        fresh.children.toList().forEach { instance.addChild(it) }
-        runtimeOnly.forEach { instance.addChild(it) }
+        val fresh = decode(merged.result)
+        setGuids(fresh, instance.guid)
+        val known = takenOff.getOrPut(marker) { HashMap() }
+        PrefabRebuild(instance, asset.template, marker.overrides.keys, known).replaceBy(fresh)
         EcsChanges.touch()
-        return PrefabUpdateResult(dropped)
+        return PrefabUpdateResult(merged.dropped)
     }
 
     private fun content(go: GameObject): JsonObject = withoutIds(referenced(stripMarkers(encode(go))))
 
     private fun withoutIds(node: JsonObject): JsonObject {
-        val comps = components(node).map { JsonObject(it - COMPONENT_IGNORED) }
-        val kids = children(node).map(::withoutIds)
-        return JsonObject(node - OBJECT_IGNORED + mapOf("components" to JsonArray(comps), "children" to JsonArray(kids)))
+        val comps = node.savedComponents.map { JsonObject(it - COMPONENT_IGNORED) }
+        return JsonObject(node - OBJECT_IGNORED).with(comps, node.savedChildren.map(::withoutIds))
     }
 
     private fun GameObject.marker(): PrefabInstance =
@@ -221,99 +231,85 @@ class PrefabService(private val serializer: Serializer) {
         }
     }
 
-    private fun initTree(go: GameObject, rootGuid: String? = null) {
-        go.generateUid()
-        if (rootGuid != null) go.guid = rootGuid
-        go.components.forEach { it.generateId(); it.init(go) }
-        go.children.forEach { initChild(it, go, go.guid) }
-    }
-
-    private fun initChild(go: GameObject, parent: GameObject, rootGuid: String) {
-        val templateGuid = go.guid
-        go.generateUid()
-        go.guid = instanceChildGuid(rootGuid, templateGuid)
-        go.parent = parent
-        go.components.forEach { it.generateId(); it.init(go) }
-        go.children.forEach { initChild(it, go, rootGuid) }
-    }
-
-    private fun typeName(component: JsonObject) =
-        component[TYPE_KEY]?.jsonPrimitive?.content?.substringAfterLast('.') ?: "Component"
-
-    private fun components(node: JsonObject): List<JsonObject> =
-        node.array("components").orEmpty().map { it.jsonObject }
-
-    private fun children(node: JsonObject): List<JsonObject> =
-        node.array("children").orEmpty().map { it.jsonObject }
-
-    private fun keyed(items: List<JsonObject>, keyOf: (JsonObject) -> String): List<Pair<String, JsonObject>> {
-        val counts = HashMap<String, Int>()
-        return items.map {
-            val k = keyOf(it)
-            val n = counts.getOrDefault(k, 0)
-            counts[k] = n + 1
-            "$k#$n" to it
+    /** [root]'s descendants get their guid in the instance [rootGuid]; an added child and all under it keep theirs. */
+    private fun setGuids(root: GameObject, rootGuid: String, added: Set<String> = emptySet()) {
+        fun set(go: GameObject, parent: GameObject, keep: Boolean) {
+            val own = go.guid
+            val kept = keep || own.startsWith(ADDED_GUID) || own in added
+            go.generateUid()
+            go.guid = if (kept) own else instanceChildGuid(rootGuid, own)
+            go.parent = parent
+            go.children.forEach { set(it, go, kept) }
         }
+        root.children.forEach { set(it, root, false) }
     }
 
-    private fun nodeName(n: JsonObject) = n["name"]?.jsonPrimitive?.content ?: ""
+    private fun addedGuids(keys: Set<String>): Set<String> =
+        keys.map(PrefabOverrideKey::parse).filter { it.second == PrefabOverrideKey.CHILD }.mapTo(HashSet()) { it.third }
 
-    private fun stripMarkers(node: JsonObject): JsonObject {
-        val comps = components(node).filter { typeName(it) != "PrefabInstance" }
-        val kids = children(node).map { stripMarkers(it) }
-        return JsonObject(node + mapOf("components" to JsonArray(comps), "children" to JsonArray(kids)))
-    }
+    private fun stripMarkers(node: JsonObject): JsonObject =
+        node.with(node.savedComponents.filterNot(::isMarker), node.savedChildren.map(::stripMarkers))
 
-    private fun diff(base: JsonObject, current: JsonObject, path: String, out: MutableMap<String, JsonElement>) {
+    private fun isMarker(component: JsonObject) = component.componentType == "PrefabInstance"
+
+    private fun diff(
+        base: JsonObject,
+        current: JsonObject,
+        path: String,
+        nodes: PrefabNodeMatch,
+        out: MutableMap<String, JsonElement>,
+    ) {
         changed(base, current, OBJECT_IGNORED).forEach { (k, v) ->
             out[PrefabOverrideKey.of(path, PrefabOverrideKey.OBJECT, k)] = v
         }
-        val baseComps = keyed(components(base), ::typeName).toMap()
-        for ((ck, comp) in keyed(components(current), ::typeName)) {
-            val b = baseComps[ck] ?: continue
-            changed(b, comp, COMPONENT_IGNORED).forEach { (k, v) -> out[PrefabOverrideKey.of(path, ck, k)] = v }
+        diffComponents(base, current, path, out)
+
+        val baseKids = keyed(base.savedChildren) { it.savedName }
+        val kids = current.savedChildren
+        val paired = nodes.pair(baseKids.map { it.second }, kids, { it.savedGuid }, { it.savedName })
+        baseKids.zip(paired).forEach { (keyedBase, kid) ->
+            val (key, baseKid) = keyedBase
+            val kidPath = childPath(path, key)
+            if (kid != null) {
+                diff(baseKid, kid, kidPath, nodes, out)
+            } else {
+                val removed = PrefabOverrideKey.of(kidPath, PrefabOverrideKey.OBJECT, PrefabOverrideKey.REMOVED)
+                out[removed] = JsonPrimitive(baseKid.savedGuid)
+            }
         }
-        val baseKids = keyed(children(base), ::nodeName).toMap()
-        for ((nk, kid) in keyed(children(current), ::nodeName)) {
-            val b = baseKids[nk] ?: continue
-            diff(b, kid, if (path.isEmpty()) nk else "$path/$nk", out)
+        val known = paired.mapNotNullTo(HashSet()) { it?.savedGuid }
+        kids.forEachIndexed { i, kid ->
+            if (kid.savedGuid in known) return@forEachIndexed
+            out[PrefabOverrideKey.of(path, PrefabOverrideKey.CHILD, kid.savedGuid)] = AddedChild(i, kid).toJson()
         }
     }
 
-    private fun merge(template: JsonObject, overrides: Map<String, JsonElement>): Pair<JsonObject, List<String>> {
-        val unused = overrides.keys.toMutableSet()
-        val parsed = overrides.entries.groupBy({ PrefabOverrideKey.parse(it.key).first }) { it }
-
-        fun walk(node: JsonObject, path: String): JsonObject {
-            val here = parsed[path].orEmpty()
-            val props = LinkedHashMap<String, JsonElement>(node)
-            here.filter { PrefabOverrideKey.parse(it.key).second == PrefabOverrideKey.OBJECT }.forEach {
-                props[PrefabOverrideKey.parse(it.key).third] = it.value
-                unused.remove(it.key)
-            }
-            val comps = keyed(components(node), ::typeName).map { (ck, comp) ->
-                val cp = LinkedHashMap<String, JsonElement>(comp)
-                here.filter { PrefabOverrideKey.parse(it.key).second == ck }.forEach {
-                    cp[PrefabOverrideKey.parse(it.key).third] = it.value
-                    unused.remove(it.key)
+    private fun diffComponents(
+        base: JsonObject,
+        current: JsonObject,
+        path: String,
+        out: MutableMap<String, JsonElement>,
+    ) {
+        val baseComps = keyed(base.savedComponents) { it.componentType }.toMap()
+        val comps = keyed(current.savedComponents.filterNot(::isMarker)) { it.componentType }.toMap()
+        comps.forEach { (key, comp) ->
+            val known = baseComps[key]
+            if (known == null) {
+                out[PrefabOverrideKey.of(path, key, PrefabOverrideKey.ADDED)] = comp
+            } else {
+                changed(known, comp, COMPONENT_IGNORED).forEach { (k, v) ->
+                    out[PrefabOverrideKey.of(path, key, k)] = v
                 }
-                JsonObject(cp)
             }
-            val kids = keyed(children(node), ::nodeName).map { (nk, kid) ->
-                walk(kid, if (path.isEmpty()) nk else "$path/$nk")
-            }
-            props["components"] = JsonArray(comps)
-            props["children"] = JsonArray(kids)
-            return JsonObject(props)
         }
-
-        return walk(template, "") to unused.toList()
+        (baseComps.keys - comps.keys).forEach {
+            out[PrefabOverrideKey.of(path, it, PrefabOverrideKey.REMOVED)] = JsonPrimitive(true)
+        }
     }
 }
 
 private val OBJECT_IGNORED = setOf("uId", "guid", "isDead", "children", "components")
 private val COMPONENT_IGNORED = setOf("uId")
-private const val TYPE_KEY = "type"
 private const val HASH_BYTES = 8
 
 internal fun instanceChildGuid(rootGuid: String, templateGuid: String): String =

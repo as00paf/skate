@@ -287,7 +287,10 @@ class SceneManager(
         if (hash == null || hash == asset.hash) prefabService.captureOverrides(instance, asset)
     }
 
-    /** Nested instances after their parent. Runtime-only objects are skipped: never saved, owned by their spawner. */
+    /**
+     * Nested instances before their parent, whose overrides hold them. Runtime-only objects are skipped: never saved,
+     * owned by their spawner.
+     */
     private fun forEachInstance(
         scene: Scene,
         find: (String) -> PrefabAsset? = ::findPrefab,
@@ -296,10 +299,10 @@ class SceneManager(
         fun walk(node: GameObject) {
             node.children.toList().forEach { child ->
                 if (child.isRuntimeOnly) return@forEach
+                walk(child)
                 val id = child.getComponent<PrefabInstance>()?.prefabId
                 val asset = id?.let(find)
                 if (asset != null) action(child, asset)
-                walk(child)
             }
         }
         walk(scene)
@@ -309,7 +312,9 @@ class SceneManager(
         if (dropped.isEmpty()) return
         logger.log(
             "Prefab instance ${instance.name}: overrides no longer in the prefab were dropped: " +
-                dropped.joinToString { PrefabOverrideKey.label(it) },
+                dropped.joinToString {
+                    "${PrefabOverrideKey.label(it)} (${PrefabOverrideKey.changeOf(it).name.lowercase()})"
+                },
             LogLevel.WARN,
         )
     }
@@ -528,7 +533,7 @@ class SceneManager(
             collect(scene)
             yield(null)
             val prefabs = HashMap<String, PrefabAsset?>()
-            objects.takeIf { projectRoot != null }.orEmpty().forEach { instance ->
+            objects.takeIf { projectRoot != null }.orEmpty().asReversed().forEach { instance ->
                 val id = instance.getComponent<PrefabInstance>()?.prefabId ?: return@forEach
                 if (id !in prefabs) {
                     prefabs[id] = findPrefab(id)
