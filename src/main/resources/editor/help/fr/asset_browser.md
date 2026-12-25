@@ -15,12 +15,12 @@ Les ressources par défaut du moteur sont listées aussi, avec un badge :
 
 Faites un clic droit sur une entrée **Moteur** et choisissez **Copier dans le projet** pour avoir votre propre copie à modifier. Faites un clic droit sur une copie **Modifiée** ou avec une **Mise à jour disponible** et choisissez **Remplacer par la version du moteur** pour revenir au fichier du moteur. Les deux s'annulent avec **Ctrl+Z**, modifications comprises ; une copie que vous avez changée depuis est gardée telle quelle. Quand des copies jamais modifiées ont une version plus récente dans le moteur, une ligne en haut du Navigateur de ressources propose **Mettre à jour** pour toutes à la fois ; les copies modifiées ne sont jamais mises à jour sans votre accord.
 
-Un **préfab** est un objet enregistré avec tous ses composants, que vous pouvez placer encore et encore.
+Un **préfab** est un objet enregistré avec tous ses composants, que vous pouvez placer encore et encore. Pour en faire un, faites un clic droit sur un objet dans la [Hiérarchie de la scène](hierarchy.md) et choisissez **Créer un prefab** : il est dans l'onglet **Prefabs**, sous **Dans ce projet**. Les copies placées restent liées au préfab et suivent ses changements.
 
 ## Comment l'utiliser
 
 1. Choisissez un onglet, ou tapez une partie d'un nom dans le champ de recherche.
-2. Faites glisser un modèle ou un préfab de la liste du moteur dans la [Vue du jeu](game_viewport.md) pour le placer dans la scène. Une texture déposée là où il n'y a pas d'objet devient un carré plat texturé.
+2. Faites glisser un modèle ou un préfab dans la [Vue du jeu](game_viewport.md) pour le placer dans la scène. Une texture déposée là où il n'y a pas d'objet devient un carré plat texturé.
 3. Faites glisser une texture, un son ou une animation sur un objet, quel que soit l'outil actif, ou sur un champ de [Propriétés](properties.md) pour l'utiliser là. Une animation demande un objet qui a un squelette.
 4. Faites un clic droit sur une ressource pour d'autres actions :
    - **Apparaître dans la scène** place un préfab dans la scène courante.

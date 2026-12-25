@@ -245,7 +245,7 @@ Deletes an object and its children
 
 ### `entity.duplicate` (edit)
 
-Duplicates an object next to the original
+Duplicates an object, with its children and components, next to the original
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
@@ -273,15 +273,28 @@ Renames an object
 | `--entity` | entity | yes | Object path, Parent/Child |
 | `--name` | string | yes | New name |
 
+### `entity.reorder` (edit)
+
+Puts an object just before or after another one in the hierarchy, under the same parent as that one; of two UI elements with the same zOrder, the later one is drawn on top
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | yes | Scene name |
+| `--entity` | entity | yes | Object path, Parent/Child |
+| `--before` | entity | no | The object to put it before; this or after |
+| `--after` | entity | no | The object to put it after; this or before |
+| `--keepLocal` | bool | no | Keep the position, rotation and scale numbers, which then count from the new parent, so the object moves; default false: it stays where it is |
+
 ### `entity.reparent` (edit)
 
-Moves an object under another one, or to the scene root
+Moves an object under another one, or to the scene root; it stays where it is in the scene
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--scene` | string | yes | Scene name |
 | `--entity` | entity | yes | Object path, Parent/Child |
 | `--parent` | entity | no | New parent path; default the scene root |
+| `--keepLocal` | bool | no | Keep the position, rotation and scale numbers, which then count from the new parent, so the object moves; default false: it stays where it is |
 
 ### `entity.setEnabled` (edit)
 
@@ -487,7 +500,7 @@ Writes an entity and its children as a project prefab (.prefab under Assets/) th
 |--------|------|----------|-------------|
 | `--scene` | string | yes | Scene name |
 | `--entity` | entity | yes | Path of the entity to save, Parent/Child |
-| `--path` | path | yes | Target .prefab file in the project's Assets folder (Assets/Prefabs/Crate.prefab); a relative path is in the project folder. The result's 'path' is what ctx.scene.spawn takes |
+| `--path` | path | no | Target .prefab file in the project's Assets folder (Assets/Prefabs/Crate.prefab); a relative path is in the project folder. Default: Assets/Prefabs/<entity name>.prefab, with a number when that is taken. The result's 'path' is what ctx.scene.spawn takes |
 | `--id` | string | no | Prefab id, unique in the project (default: the file's name) |
 | `--overwrite` | bool | no | Replace an existing file (default false) |
 
@@ -503,14 +516,14 @@ Sets an instance's overridden properties back to the prefab's values
 
 ### `prefab.spawn` (edit)
 
-Spawns a prefab of the built-in catalog (ledge, rail, skater, ...) into a scene
+Places a prefab in a scene: one of the project's, as an instance linked to its .prefab file, or one of the built-in catalog (ledge, rail, skater, ...)
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--scene` | string | yes | Scene name |
-| `--prefab` | string | yes | SKATEBOARD\|SKATER\|LEDGE\|HUBBA\|MANUAL_PAD\|GRIND_BOX\|FUNBOX\|RAIL\|HANDRAIL\|KINKED_RAIL\|STAIRS_3\|STAIRS_5\|EURO_GAP\|KICKER\|BANK\|QUARTER_PIPE\|HALF_PIPE\|BOWL\|POINT_LIGHT\|SPOT_LIGHT\|CRATE\|BARREL\|BENCH\|TRIGGER_VOLUME\|SPAWN_POINT |
+| `--prefab` | string | yes | A project prefab's file (Assets/Prefabs/Crate.prefab) or its id (Crate), or a built-in one, in any case: SKATEBOARD\|SKATER\|LEDGE\|HUBBA\|MANUAL_PAD\|GRIND_BOX\|FUNBOX\|RAIL\|HANDRAIL\|KINKED_RAIL\|STAIRS_3\|STAIRS_5\|EURO_GAP\|KICKER\|BANK\|QUARTER_PIPE\|HALF_PIPE\|BOWL\|POINT_LIGHT\|SPOT_LIGHT\|CRATE\|BARREL\|BENCH\|TRIGGER_VOLUME\|SPAWN_POINT. A project prefab with exactly that id comes before the built-in one |
 | `--position` | json | no | World position, as a scene file stores a vector; omit for the prefab's default |
-| `--material` | string | no | CONCRETE\|WOOD_BROWN\|WOOD_LIGHT\|WOOD_TAN\|WOOD_DARK\|METAL |
+| `--material` | string | no | Built-in prefabs only: CONCRETE\|WOOD_BROWN\|WOOD_LIGHT\|WOOD_TAN\|WOOD_DARK\|METAL |
 
 ## quests
 
@@ -646,7 +659,7 @@ Deletes an open scene, its file and its entry in the project's scene list (not t
 
 ### `scene.dropToSurface` (edit)
 
-Moves each object straight down (or up, when sunk in) until its bottom rests on the first renderable or box collider under it, keeping its rotation; one undo step. 'missed' lists objects with nothing under them
+Moves each object straight down (or up, when sunk in) until its bottom rests on the first renderable, box collider or terrain under it, keeping its rotation; one undo step. 'missed' lists objects with nothing under them
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|

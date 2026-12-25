@@ -85,6 +85,7 @@ class SceneHierarchyWindow(
     private var pendingSingleClick: GameObject? = null
 
     private val createMenu = ViewportContextMenu(stringManager)
+    private val rowDrop = HierarchyRowDrop { engine.gameObjectManager.getGameObject(it) }
 
     override val icon: String = Icons.SITEMAP
     override val relatedWindows = listOf("window.properties", "window.game_viewport")
@@ -121,7 +122,7 @@ class SceneHierarchyWindow(
         val headerLabel = "${Icons.FOLDER_OPEN} ${stringManager.getString("lbl.hierarchy.scene")}: $sceneName"
         ImGui.text(headerLabel)
         if (ImGui.beginDragDropTarget()) {
-            ImGui.acceptDragDropPayload<Int>("GAMEOBJECT_UID")?.let { uid ->
+            ImGui.acceptDragDropPayload<Int>(HierarchyRowDrop.PAYLOAD)?.let { uid ->
                 engine.gameObjectManager.getGameObject(uid)?.let { EditorViews.objects.reparent(it, scene) }
             }
             ImGui.endDragDropTarget()
@@ -382,7 +383,7 @@ class SceneHierarchyWindow(
 
             if (ImGui.beginDragDropSource()) {
                 pendingSingleClick = null
-                ImGui.setDragDropPayload("GAMEOBJECT_UID", obj.uId as Any)
+                ImGui.setDragDropPayload(HierarchyRowDrop.PAYLOAD, obj.uId as Any)
                 val dragged = SelectionLogic.targets(sceneManager.currentScene, obj)
                 if (dragged.size > 1) {
                     ImGui.text(stringManager.getString("ctx.hierarchy.drag_tooltip_many", dragged.size))
@@ -392,19 +393,7 @@ class SceneHierarchyWindow(
                 ImGui.endDragDropSource()
             }
 
-            if (ImGui.beginDragDropTarget()) {
-                ImGui.pushStyleColor(ImGuiCol.Separator, ImGui.getColorU32(ImGuiCol.DragDropTarget))
-                ImGui.separator()
-                ImGui.popStyleColor()
-                val payload = ImGui.acceptDragDropPayload<Int>("GAMEOBJECT_UID")
-                if (payload != null) {
-                    val draggedObject = engine.gameObjectManager.getGameObject(payload)
-                    if (draggedObject != null && draggedObject !== obj) {
-                        EditorViews.objects.reparent(draggedObject, obj)
-                    }
-                }
-                ImGui.endDragDropTarget()
-            }
+            rowDrop.afterRowItem(obj, nodeOpen)
         }
 
         if (ImGui.beginPopupContextItem(contextPopupId("hierarchy", obj.uId))) {
@@ -422,6 +411,9 @@ class SceneHierarchyWindow(
             }
             if (stringManager.tipped(ImGui.menuItem("${Icons.CLONE} ${stringManager.getString("context.hierarchy.duplicate")}", EditorShortcuts.DUPLICATE.display()), "context.hierarchy.duplicate", EditorShortcuts.DUPLICATE)) {
                 EditorViews.objects.duplicate(obj)
+            }
+            if (stringManager.tipped(ImGui.menuItem("${Icons.CUBE} ${stringManager.getString("context.hierarchy.create_prefab")}"), "context.hierarchy.create_prefab")) {
+                EditorViews.objects.createPrefab(obj)
             }
             val scene = sceneManager.currentScene
             if (scene != null && canFlattenUnder(scene, obj) &&

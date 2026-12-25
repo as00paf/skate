@@ -35,6 +35,8 @@ interface ObjectControls {
 
     fun reparent(child: GameObject, parent: GameObject) = Unit
 
+    fun reorder(moved: GameObject, sibling: GameObject, after: Boolean) = Unit
+
     fun setEnabled(gameObject: GameObject, enabled: Boolean) = Unit
 
     fun setVisible(gameObject: GameObject, visible: Boolean) = Unit
@@ -50,6 +52,10 @@ interface ObjectControls {
     fun setComponentEnabled(component: Component, enabled: Boolean) = Unit
 
     fun spawnPrefab(type: PrefabType, position: Vector3f? = null, material: MaterialType? = null) = Unit
+
+    fun placePrefab(path: String, position: Vector3f? = null) = Unit
+
+    fun createPrefab(gameObject: GameObject) = Unit
 
     fun dropModel(path: String, position: Vector3f?) = Unit
 

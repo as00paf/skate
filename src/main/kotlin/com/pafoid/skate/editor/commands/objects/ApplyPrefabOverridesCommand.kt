@@ -51,7 +51,7 @@ class ApplyPrefabOverridesCommand(
         }
         captured.forEach { (go, overrides) ->
             service.restoreOverrides(go, if (go === instance) overrides - keys.toSet() else overrides)
-            sceneManager.rebuildPrefabInstance(go, applied)
+            sceneManager.rebuildPrefabInstance(go, applied, asset)
         }
         return null
     }

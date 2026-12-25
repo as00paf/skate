@@ -81,6 +81,9 @@ class EditorSession(
         generateSequence(go) { it.parent }.takeWhile { it !is Scene }.map { it.name }.toList().asReversed()
             .joinToString("/")
 
+    fun copyOf(go: GameObject): GameObject =
+        go.copy(engine.serializer).also(engine.sceneManager::resolveReferences)
+
     fun execute(command: Command) {
         if (savesOnlyChanges) trackOpened()
         undoRedo.executeCommand(command)

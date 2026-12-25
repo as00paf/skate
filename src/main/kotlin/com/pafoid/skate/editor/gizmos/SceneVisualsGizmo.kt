@@ -106,7 +106,8 @@ class SceneVisualsGizmo(private val debugRenderer: DebugRenderer) {
 
     fun pick(scene: Scene, ray: Ray, iconSizeAt: (Vector3f) -> Float): GameObject? {
         if (!visible) return null
-        val targets = visuals(scene).mapNotNull { go -> EditorVisuals.Target(go, position(go)) }
+        val targets = visuals(scene).filterNot(PickResolver::isLocked)
+            .map { go -> EditorVisuals.Target(go, position(go)) }
         if (targets.isEmpty()) return null
         var best: GameObject? = null
         var bestT = Float.MAX_VALUE

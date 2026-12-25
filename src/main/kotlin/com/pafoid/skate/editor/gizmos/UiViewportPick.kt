@@ -35,7 +35,7 @@ object UiViewportPick {
             val cx = x / k
             val cy = y / k
             UiTree.elements(canvasGo).lastOrNull { n ->
-                catchesClicks(n.go) && n.covers(cx, cy)
+                catchesClicks(n.go) && n.covers(cx, cy) && !PickResolver.isLocked(n.go)
             }?.let { return it.go }
         }
         return null

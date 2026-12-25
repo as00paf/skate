@@ -9,9 +9,8 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 private const val TYPE_KEY = "type"
-private const val INDEX = "index"
-private const val ADDED_OBJECT = "object"
 private val WHOLE = setOf(PrefabOverrideKey.ADDED, PrefabOverrideKey.REMOVED)
+private val CHILDREN = setOf(PrefabOverrideKey.REMOVED, PrefabOverrideKey.ORDER)
 
 internal val JsonObject.savedComponents: List<JsonObject> get() = array("components").orEmpty().map { it.jsonObject }
 internal val JsonObject.savedChildren: List<JsonObject> get() = array("children").orEmpty().map { it.jsonObject }
@@ -34,19 +33,6 @@ internal fun <T> keyed(items: List<T>, keyOf: (T) -> String): List<Pair<String, 
 }
 
 internal fun childPath(parent: String, child: String) = if (parent.isEmpty()) child else "$parent/$child"
-
-/** The value of an added child's override: where it is among its siblings, and all of it. */
-internal class AddedChild(val index: Int, val node: JsonObject) {
-    fun toJson() = JsonObject(mapOf(INDEX to JsonPrimitive(index), ADDED_OBJECT to node))
-
-    companion object {
-        fun of(value: JsonElement): AddedChild {
-            val fields = value.jsonObject
-            val index = fields.getValue(INDEX).jsonPrimitive.content.toInt()
-            return AddedChild(index, fields.getValue(ADDED_OBJECT).jsonObject)
-        }
-    }
-}
 
 /**
  * Pairs a template's children with an instance's. By guid ([instanceChildGuid]), so renaming, deleting or adding one
@@ -131,13 +117,14 @@ internal class PrefabMerge(
 
     private fun walk(node: JsonObject, path: String): JsonObject {
         val here = byPath[path].orEmpty().groupBy { it.component }
-        val children = keptChildren(node).map { (key, child) -> walk(child, childPath(path, key)) }.toMutableList()
-        added[path].orEmpty().sortedBy { it.index }.forEach {
-            val guid = JsonPrimitive(addedGuid(it.node.savedGuid))
-            children.add(it.index.coerceAtMost(children.size), JsonObject(it.node + ("guid" to guid)))
+        val fields = here[PrefabOverrideKey.OBJECT].orEmpty()
+        val order = fields.firstOrNull { it.property == PrefabOverrideKey.ORDER }?.also { unused.remove(it.key) }
+        val kept = keptChildren(node).map { (key, child) -> walk(child, childPath(path, key)) }
+        val own = PrefabChildOrder.ordered(kept, order?.value)
+        val children = PrefabChildOrder.inserted(own, added[path].orEmpty()) {
+            JsonObject(it.node + ("guid" to JsonPrimitive(addedGuid(it.node.savedGuid))))
         }
-        val own = here[PrefabOverrideKey.OBJECT].orEmpty().filter { it.property != PrefabOverrideKey.REMOVED }
-        return overridden(node, own).with(components(node, here), children)
+        return overridden(node, fields.filter { it.property !in CHILDREN }).with(components(node, here), children)
     }
 
     private fun components(node: JsonObject, here: Map<String, List<Override>>): List<JsonObject> {

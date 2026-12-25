@@ -3,7 +3,6 @@ package com.pafoid.skate.editor.ui.actions
 import com.pafoid.skate.editor.data.EditorShortcuts
 import com.pafoid.skate.editor.data.PrimitiveType
 import com.pafoid.skate.editor.imgui.data.Icons
-import com.pafoid.skate.editor.operations.ComponentOps
 import com.pafoid.skate.editor.operations.EntityOps
 import com.pafoid.skate.editor.operations.PrefabOps
 import com.pafoid.skate.editor.systems.PlayMode
@@ -13,7 +12,7 @@ import com.pafoid.skate.engine.assets.prefab.PrefabCatalog
 import com.pafoid.skate.engine.assets.prefab.PrefabCategory
 import com.pafoid.skate.engine.assets.prefab.PrefabType
 import com.pafoid.skate.engine.ecs.GameObject
-import com.pafoid.skate.engine.ecs.components.CameraComponent
+import com.pafoid.skate.engine.ecs.SceneCamera
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.InputSystem
 import com.pafoid.skate.engine.input.UiNavigationActions
@@ -61,6 +60,11 @@ internal object EditActions {
             descriptionKey = "search.action.duplicate.desc",
             shortcuts = listOf(EditorShortcuts.DUPLICATE), enabled = hasSelection,
         ) { EditorViews.objects.duplicate(it.selected) },
+        EditorAction(
+            EditorActions.CREATE_PREFAB, "context.hierarchy.create_prefab", Icons.CUBE,
+            keywords = listOf("create", "make", "save", "prefab", "object"),
+            descriptionKey = "context.hierarchy.create_prefab.tooltip", enabled = hasSelection,
+        ) { EditorViews.objects.createPrefab(it.selected) },
         EditorAction(
             "edit.delete", "search.action.delete", Icons.TRASH,
             keywords = listOf("delete", "remove", "destroy", "trash", "kill"),
@@ -182,7 +186,7 @@ internal object EditActions {
                 keywords = listOf("create", "empty", "gameobject", "new", "add"),
                 descriptionKey = "search.action.create_empty.desc",
                 shortcuts = listOf(EditorShortcuts.CREATE_EMPTY), enabled = hasScene,
-            ) { it.session.run(EntityOps.create, EntityOps.Create(it.sceneRef(), listOf(GameObject("GameObject")))) },
+            ) { it.session.run(EntityOps.create, EntityOps.Create(it.sceneRef(), listOf(emptyObject()))) },
         )
         primitives.forEach { (name, type, half) ->
             val label = name.replaceFirstChar(Char::uppercase)
@@ -231,8 +235,8 @@ internal object EditActions {
                 EditorActions.CREATE_CAMERA, "context.viewport.create_camera", Icons.CAMERA,
                 enabled = hasScene,
             ) {
-                val args = ComponentOps.Add(ComponentOps.LiveOwner(it.scene), { CameraComponent.editorDefault() })
-                it.session.run(ComponentOps.add, args)
+                val camera = SceneCamera.create(isDefault = false)
+                it.session.run(EntityOps.create, EntityOps.Create(it.sceneRef(), listOf(camera)))
             },
         )
         PrefabCategory.entries.filter { it != PrefabCategory.PLAYER }.forEach { category ->
@@ -245,11 +249,12 @@ internal object EditActions {
                 enabled = { it.target?.parent != null },
             ) {
                 val parent = it.target?.parent ?: throw ActionFailure("No parent object")
-                val child = GameObject("GameObject").apply { addComponent(Transform()) }
-                it.session.run(EntityOps.create, EntityOps.Create(it.sceneRef(), listOf(child), parent))
+                it.session.run(EntityOps.create, EntityOps.Create(it.sceneRef(), listOf(emptyObject()), parent))
             },
         )
     }
+
+    private fun emptyObject() = GameObject("GameObject").addComponent(Transform())
 
     private fun worldText(ctx: ActionContext): GameObject {
         val sample = ctx.session.engine.stringManager.getString("context.viewport.create_3d_object.text.sample")
@@ -266,13 +271,15 @@ internal object EditActions {
             Icons.GEAR,
             keywords = if (palette) prefabWords else emptyList(),
             descriptionKey = if (palette) "search.action.spawn_prefab.desc" else null, enabled = hasScene,
-        ) { it.session.run(PrefabOps.spawn, PrefabOps.Spawn(it.scene.name, type, scene = it.scene)) }
+        ) {
+            val spawn = PrefabOps.Spawn(it.scene.name, PrefabOps.Source.BuiltIn(type), scene = it.scene)
+            it.session.run(PrefabOps.spawn, spawn)
+        }
     }
 
     val operations: Map<String, String> by lazy {
         create.associate { action ->
             action.id to when {
-                action.id == EditorActions.CREATE_CAMERA -> ComponentOps.add.id
                 action.id == EditorActions.CREATE_3D_TEXT -> EntityOps.create.id
                 action.id.startsWith("${EditorActions.GROUP_3D}.") -> EntityOps.createPrimitive.id
                 action.id.startsWith("${EditorActions.GROUP_LIGHT}.") -> EntityOps.createLight.id

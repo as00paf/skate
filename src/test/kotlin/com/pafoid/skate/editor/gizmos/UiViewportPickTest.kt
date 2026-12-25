@@ -121,6 +121,27 @@ class UiViewportPickTest {
     }
 
     @Test
+    fun LockedElement_IsClickThrough_WithItsChildren() {
+        val under = element("Under", 0f, 0f, 600f, 600f)
+        val panel = element("Panel", 0f, 0f, 600f, 600f)
+        val child = element("Child", 50f, 50f, 100f, 100f)
+        panel.addChild(child)
+        val hud = canvas("Hud", 0, under, panel)
+        val scene = Scene("s").apply { addChild(hud) }
+        layout(scene, 1f)
+        val (x, y) = centreOnImage(child, 1f)
+        fun picked() = UiViewportPick.pick(UiViewportPick.canvases(scene), x, y, 1f)
+
+        child.isLocked = true
+        assertSame(panel, picked())
+        child.isLocked = false
+        panel.isLocked = true
+        assertSame(under, picked())
+        hud.isLocked = true
+        assertNull(picked())
+    }
+
+    @Test
     fun DisabledCanvas_IsNotPicked() {
         val button = element("Button", 0f, 0f, 1920f, 1080f)
         val c = canvas("Off", 0, button).also { it.isEnabled = false }

@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.assets.data.models.animations.Bone
 import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.assets.data.models.animations.SkeletonPose
+import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.Animator
@@ -55,7 +56,7 @@ class UndoCoverageCommandsTest {
         objects.addGameObject(original)
         val originalId = original.requireComponent<RenderComponent>().uId
 
-        val command = DuplicateGameObjectCommand(original, scene, objects)
+        val command = DuplicateGameObjectCommand(original, scene, objects) { it.copy(Serializer()) }
         undo.executeCommand(command)
         assertEquals(2, scene.children.size)
         assertEquals(originalId, original.requireComponent<RenderComponent>().uId)

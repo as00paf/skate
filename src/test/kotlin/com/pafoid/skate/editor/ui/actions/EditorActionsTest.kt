@@ -56,7 +56,7 @@ class EditorActionsTest {
             assertNotNull(EditorOperations.find(requireNotNull(op)), "${action.id} runs unknown operation $op")
         }
         assertEquals("entity.create", EditorActions.operationOf(EditorActions.CREATE_EMPTY))
-        assertEquals("component.add", EditorActions.operationOf(EditorActions.CREATE_CAMERA))
+        assertEquals("entity.create", EditorActions.operationOf(EditorActions.CREATE_CAMERA))
         UiKind.entries.forEach { assertNotNull(EditorActions.find("${EditorActions.GROUP_UI}.${it.name.lowercase()}")) }
         assertTrue(EditorActions.group(EditorActions.GROUP_PREFAB).isNotEmpty())
         assertEquals(null, EditorActions.operationOf("view.fullscreen"), "a view action runs no operation")

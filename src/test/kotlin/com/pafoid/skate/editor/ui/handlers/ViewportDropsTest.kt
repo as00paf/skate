@@ -90,4 +90,12 @@ class ViewportDropsTest {
         verify(exactly = 1) { objects.dropModel(any(), any()) }
         verify { objects.dropModel("C:/Game/Assets/Models/chair.glb", ground) }
     }
+
+    @Test
+    fun PrefabFileDrop_PlacesThePrefabOnTheGround() {
+        drops.file("C:/Game/Assets/Prefabs/Crate.prefab")
+
+        verify(exactly = 1) { objects.placePrefab("C:/Game/Assets/Prefabs/Crate.prefab", ground) }
+        verify(exactly = 0) { objects.dropModel(any(), any()) }
+    }
 }
