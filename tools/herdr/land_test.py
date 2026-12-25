@@ -26,7 +26,7 @@ FAKE_BUILD = textwrap.dedent(r'''
         while [[ -f "$FAKE/hold" ]]; do sleep 0.05; done
         rmdir "$FAKE/busy"
         mkdir -p build/test-results/test
-        for t in ${TOOK:-}; do echo "<testsuite name=\"a.$t\" tests=\"1\" time=\"31.5\">" > "build/test-results/test/$t.xml"; done
+        for t in ${TOOK:-}; do echo "<testsuite name=\"a.$t\" tests=\"1\" time=\"61.5\">" > "build/test-results/test/$t.xml"; done
         if grep -rq BROKEN src; then echo "FAILED a.FooTest > works(): BROKEN"; exit 1; fi
         if [[ "$*" == *CliDocsTest* ]]; then "$0" docs; fi ;;
       cancel) rm -f "$FAKE/hold" ;;
@@ -264,6 +264,18 @@ class LandTest(Scratch):
             self.commit(self.render, f"REN-{n}: x", {"src/main/kotlin/a/App.kt": app % change})
             self.assertEqual(0, self.land(self.render, "HEAD").returncode)
             self.assertEqual("land --tests a.DeletesTest", self.calls()[-1][1])
+
+    def test_a_changed_member_with_a_common_name_runs_the_tests_that_call_it_on_its_class(self):
+        app = "package a\n\nclass App {\n    fun update() = %d\n}\n"
+        test = "package a\n\nclass %s {\n    @Test\n    fun works() = %s\n}\n"
+        files = {f"src/test/kotlin/a/{name}Test.kt": test % (f"{name}Test", body) for name, body in (
+            *((f"Common{n}", "App(); update()") for n in range(9)), *((f"Other{n}", "Bar().update()") for n in range(9)),
+            ("Calls", "App().update()"))}
+        self.commit(self.render, "REN-1: x", {"src/main/kotlin/a/App.kt": app % 1, **files})
+        self.assertEqual(0, self.land(self.render, "HEAD").returncode)
+        self.commit(self.render, "REN-2: x", {"src/main/kotlin/a/App.kt": app % 2})
+        self.assertEqual(0, self.land(self.render, "HEAD").returncode)
+        self.assertEqual("land --tests a.CallsTest", self.calls()[-1][1])
 
     def test_the_stop_blocks_landings_but_not_the_fix(self):
         work = self.commit(self.render, "REN-1: x", {"src/main/kotlin/a/Foo.kt": "class Foo // 1\n"})
