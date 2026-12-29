@@ -14,6 +14,7 @@ import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.SwimComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.WaterComponent
+import com.pafoid.skate.engine.ecs.components.WeaponHolderComponent
 import com.pafoid.skate.engine.environment.WaterQueries
 import com.pafoid.skate.engine.events.MountRecalled
 import com.pafoid.skate.engine.events.WaterEntered
@@ -21,14 +22,22 @@ import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.gameplay.MountMath
 import com.pafoid.skate.engine.gameplay.MountRequest
 import com.pafoid.skate.engine.gameplay.WaterResponse
+import com.pafoid.skate.engine.gameplay.combat.Combat
 import com.pafoid.skate.engine.gameplay.ground.GroundInfo
 import com.pafoid.skate.engine.gameplay.interaction.Interaction
 import com.pafoid.skate.engine.gameplay.skate.input.ControlSchemes
 import com.pafoid.skate.engine.gameplay.skate.input.SkateActions
 import com.pafoid.skate.engine.gameplay.skills.SkillSlots
 import com.pafoid.skate.engine.gameplay.swim.SwimState
+import com.pafoid.skate.engine.gameplay.weapons.WeaponDefinition
+import com.pafoid.skate.engine.gameplay.weapons.WeaponLibrary
+import com.pafoid.skate.engine.gameplay.weapons.WeaponReloadStarted
+import com.pafoid.skate.engine.gameplay.weapons.WeaponSet
+import com.pafoid.skate.engine.gameplay.weapons.Weapons
 import com.pafoid.skate.engine.input.ActionBinding
+import com.pafoid.skate.engine.input.ActionInputReader
 import com.pafoid.skate.engine.input.ActionMap
+import com.pafoid.skate.engine.input.FakeRawInput
 import com.pafoid.skate.engine.input.Keys
 import com.pafoid.skate.engine.physics3d.FakeBodyHandle
 import com.pafoid.skate.engine.physics3d.water.BuoyancyMode
@@ -50,7 +59,14 @@ class MountRecallTest {
     private val events = EventSystem()
     private val recalled = mutableListOf<MountRecalled>().also { list -> events.subscribe<MountRecalled> { list += it } }
     private val puffs = mutableListOf<Vector3f>()
-    private val mounts = MountSystem(events) { puffs += it }
+    private val weaponLibrary = WeaponLibrary().apply {
+        define(WeaponSet(listOf(WeaponDefinition("pistol", ammoType = "", magazineSize = 3, drawSeconds = 0f))))
+    }
+    private val weapons = WeaponSystem(events, { null }, weaponLibrary, CombatSystem(events) { null })
+    private val reloads = mutableListOf<WeaponReloadStarted>().also { list ->
+        events.subscribe<WeaponReloadStarted> { list += it }
+    }
+    private val mounts = MountSystem(events, weapons::takesReloadPress) { puffs += it }
 
     private val boardHandle = Handle(Vector3f(10f, 0f, 5f))
     private val board = GameObject("Board").addComponent(Transform(Vector3f(10f, 0f, 5f)))
@@ -196,17 +212,106 @@ class MountRecallTest {
         assertTrue(boardHandle.isKinematic)
     }
 
+    private inner class Devices {
+        val raw = FakeRawInput()
+        val map = CharacterActions.register(ActionMap()).also(Weapons::bindDefaults)
+        private val reader = ActionInputReader(raw, map)
+        private val sampler = InputSampleSystem(reader, reader.contexts, map)
+
+        init {
+            sampler.init(scene)
+            weapons.init(scene)
+            frame()
+        }
+
+        fun frame(key: Int? = null, button: Int? = null) {
+            raw.keys.clear()
+            raw.buttons.clear()
+            key?.let { raw.keys += it }
+            button?.let { raw.buttons += it }
+            reader.update()
+            sampler.update(dt)
+            weapons.update(dt)
+            mounts.update(dt)
+        }
+    }
+
+    /** A pistol with one round gone, so a reload has something to do. */
+    private fun arm(on: GameObject = player) =
+        WeaponHolderComponent(mutableListOf("pistol"), magazines = mutableMapOf("pistol" to 2))
+            .also { on.addComponent(it) }
+
     @Test
-    fun RecallIsBoundToRAndGamepadY_RIsFree_YIsSharedOnlyWithTheMountToggle() {
+    fun R_WithAWeaponInHand_OnlyReloads_ThenRecallsOnceTheWeaponIsGone() {
+        val holder = arm()
+        val devices = Devices()
+
+        devices.frame(Keys.R)
+        assertEquals(1, reloads.size)
+        assertTrue(recalled.isEmpty(), "the board stays where it is")
+
+        devices.frame()
+        holder.weapons.clear()
+        devices.frame(Keys.R)
+        assertEquals(1, reloads.size, "nothing to reload")
+        assertEquals(1, recalled.size)
+    }
+
+    @Test
+    fun R_WithAFullWeaponInHand_DoesNotRecallInstead() {
+        arm().magazines["pistol"] = 3
+        Devices().frame(Keys.R)
+        assertTrue(reloads.isEmpty() && recalled.isEmpty())
+    }
+
+    @Test
+    fun R_WithTheWeaponOnAChildObject_OnlyReloads() {
+        val hands = GameObject("Hands").addComponent(Transform())
+        arm(on = hands)
+        player.addChild(hands)
+        Devices().frame(Keys.R)
+        assertEquals(1, reloads.size)
+        assertTrue(recalled.isEmpty())
+    }
+
+    @Test
+    fun R_WithTheWeaponHolderDisabled_Recalls() {
+        arm().enabled = false
+        Devices().frame(Keys.R)
+        assertEquals(1, recalled.size)
+        assertTrue(reloads.isEmpty())
+    }
+
+    @Test
+    fun GamepadY_OrAReloadReboundOffR_RecallsWithAWeaponInHand() {
+        arm()
+        val devices = Devices()
+        devices.frame(button = 3)
+        assertEquals(1, recalled.size, "Y does not reload")
+        assertTrue(reloads.isEmpty())
+
+        rider.carried = false
+        devices.map.rebind(Weapons.RELOAD, 0, ActionBinding.Key('T'.code))
+        devices.frame()
+        devices.frame(Keys.R)
+        assertEquals(2, recalled.size)
+        assertTrue(reloads.isEmpty())
+    }
+
+    @Test
+    fun RecallIsBoundToRAndGamepadY_RIsSharedWithTheReload_YWithTheMountToggle() {
         val map = CharacterActions.register(ActionMap())
         Interaction.bindDefaults(map)
         SkateActions.register(map, ControlSchemes.DEFAULT)
         SkillSlots.bindDefaults(map)
+        Combat.bindDefaults(map)
+        Weapons.bindDefaults(map)
         val r = ActionBinding.Key(Keys.R).sourceId()
         val y = ActionBinding.GamepadButton(3).sourceId()
         assertEquals(setOf(r, y), map.bindings(CharacterActions.RECALL_MOUNT).map { it.sourceId() }.toSet())
-        val usingR = map.definitions().filter { d -> map.bindings(d.id).any { it.sourceId() == r } }.map { it.id }
-        assertEquals(listOf(CharacterActions.RECALL_MOUNT), usingR)
+        val usingR = map.definitions().map { it.id }
+            .filter { id -> map.bindings(id).any { it.sourceId() == r } }.toSet()
+        assertEquals(setOf(CharacterActions.RECALL_MOUNT, Weapons.RELOAD), usingR)
         val usingY = map.definitions().filter { d -> map.bindings(d.id).any { it.sourceId() == y } }.map { it.id }.toSet()
         assertEquals(setOf(CharacterActions.TOGGLE_MOUNT, CharacterActions.RECALL_MOUNT), usingY)
     }

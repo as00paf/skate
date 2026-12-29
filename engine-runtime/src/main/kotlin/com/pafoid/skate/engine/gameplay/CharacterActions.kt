@@ -21,7 +21,8 @@ object CharacterActions {
 
     /**
      * Gamepad Y is shared with [TOGGLE_MOUNT] on purpose: the toggle acts only when riding, carrying or in range of the
-     * mount, the recall only otherwise.
+     * mount, the recall only otherwise. R is shared with the weapon reload: with a weapon in hand the press reloads,
+     * without one it recalls.
      */
     const val RECALL_MOUNT = "mount.recall"
 
