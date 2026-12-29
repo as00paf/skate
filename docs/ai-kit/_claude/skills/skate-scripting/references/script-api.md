@@ -667,9 +667,9 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
-| `deltaTime` | `val deltaTime: Float` | Seconds since the previous frame. |
+| `deltaTime` | `val deltaTime: Float` | Seconds since the previous frame; the fixed step in onFixedUpdate. |
 | `elapsed` | `val elapsed: Float` | Seconds since the script started. |
-| `fixedDeltaTime` | `val fixedDeltaTime: Float` | Fixed step length in seconds. |
+| `fixedDeltaTime` | `val fixedDeltaTime: Float` | Seconds per physics step: 1 / the project's physics rate. |
 
 ## `ScriptTransform`
 

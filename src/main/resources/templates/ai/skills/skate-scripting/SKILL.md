@@ -16,7 +16,7 @@ listed there.
 ```kotlin
 onCreate { ctx -> }                 // once, when the scene starts (or the entity is created)
 onUpdate { ctx, dt -> }             // every frame; dt in seconds
-onFixedUpdate { ctx, dt -> }        // every physics step; move bodies here
+onFixedUpdate { ctx, dt -> }        // before every physics step (dt = 1 / physics rate); move bodies here
 onDestroy { ctx -> }                // when the entity or the scene goes away
 ```
 
@@ -110,6 +110,8 @@ a string key (`skate-game-ui`). Write the script file directly or with `script.s
   scene.
 - **Moving things**: set `transform.position` for kinematic or non-physics objects; for a Rigid Body set
   `linearVelocity` (or `teleport`) in `onFixedUpdate`, never its position, or physics fights you.
+- **Fixed steps**: a frame can have several `onFixedUpdate` calls or none, so read `wasActionPressed` in
+  `onUpdate` and keep the result in a top-level `var` for the next fixed step.
 - **Timers**: count `dt` down in a top-level `var`, or compare against `ctx.time.elapsed`.
 - **Game state machine**: an `Int` or enum in a top-level `var`, a `when` in `onUpdate`.
 - **Engine events**: AI scripts receive `ai.state_changed` and `ai.target_spotted` through `ctx.events.on`.

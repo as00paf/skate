@@ -30,7 +30,7 @@ object LanguageProfiles {
     private val LIFECYCLE = listOf(
         Triple("onCreate", "", "Runs once when the script starts."),
         Triple("onUpdate", "dt", "Runs every frame."),
-        Triple("onFixedUpdate", "dt", "Runs at the fixed time step."),
+        Triple("onFixedUpdate", "dt", "Runs before each physics step, at the project's physics rate."),
         Triple("onDestroy", "", "Runs when the script is destroyed."),
         Triple("onCollisionEnter", "hit", "The entity started touching hit.other (hit.impulse, point, normal)."),
         Triple("onCollisionExit", "other", "The entity stopped touching other."),

@@ -693,9 +693,11 @@ class ScriptEventBus {
 
 class ScriptTimeImpl(
     override var deltaTime: Float = 0f,
-    override val fixedDeltaTime: Float,
     override var elapsed: Float = 0f,
-) : ScriptTime
+    private val fixedStep: () -> Float,
+) : ScriptTime {
+    override val fixedDeltaTime: Float get() = fixedStep()
+}
 
 @Suppress("LongParameterList")
 class ScriptContextImpl(

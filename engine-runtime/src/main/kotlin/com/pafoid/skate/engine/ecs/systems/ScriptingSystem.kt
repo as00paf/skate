@@ -64,7 +64,7 @@ class ScriptingSystem(
     private val gameModuleSlot: AtomicReference<ScriptModule?> = AtomicReference(null),
     /** The hosts to run scripts with; null builds the platform's own, which [destroy] closes. The caller closes its own. */
     hosts: ScriptHostRegistry? = null,
-) : System() {
+) : System(), FixedStepListener {
     override val runsInEditMode: Boolean get() = true
 
     private val ownsHosts = hosts == null
@@ -172,6 +172,7 @@ class ScriptingSystem(
         onError = { eventSystem?.publish(ScriptErrorEvent(it)) },
         onReload = { path, remaining -> eventSystem?.publish(ScriptReloadEvent(path, remaining)) },
         logSink = { level, message -> logger?.log(message, level, source = "game") },
+        fixedDeltaTime = { fixedTimeStep },
         compileExecutor = compileExecutor,
         readSource = { path -> readBytes(path)?.toString(Charsets.UTF_8) },
     )
@@ -290,6 +291,12 @@ class ScriptingSystem(
      */
     override val runsWhilePaused: Boolean get() = true
 
+    /** `onFixedUpdate` runs before each physics step, so what a script sets on a body counts in that step. */
+    override fun beforeFixedStep(fixedDt: Float) {
+        if (!scene.isRunning || scene.isPaused || replayHold.isHolding(scene)) return
+        runtime.fixedUpdate(sceneScripts, fixedDt)
+    }
+
     override fun update(dt: Float) {
         if (scene.isPaused || (scene.isRunning && replayHold.holds(scene))) {
             if (scene.isRunning) {
@@ -403,6 +410,8 @@ fun scriptPaths(root: GameObject): List<String> {
 
 private class ReplayHold {
     private var replaying = false
+
+    fun isHolding(scene: Scene): Boolean = replaying || scene.replay != null
 
     fun holds(scene: Scene): Boolean {
         val endedLastFrame = replaying

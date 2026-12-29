@@ -87,7 +87,7 @@ object DedicatedServer {
 
     private fun openScene(engine: Engine, game: Opened): Boolean {
         val project = game.project
-        if (project.physicsFPS > 0) engine.systemManager.fixedTimeStep = 1f / project.physicsFPS
+        GameStartup.applyPhysicsRate(engine.systemManager, project)
         val module = GameModuleStartup.register(
             project.name,
             GameModuleStartup.reader(game.source, game.header, game.headerSize),
