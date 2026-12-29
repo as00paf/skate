@@ -33,6 +33,11 @@ scan of `TODO`/`FIXME` markers in `src/main`. Runtime repro steps are marked
   0-1.5 ms: 3 leaks in 20000 cycles, all 3 packs locked; 0 in 20000 with the gc on the calling thread.
 - Fix: `JGitAutoGc` (in `JGitVcsService.kt`) runs the automatic gc on the calling thread, so it ends before the close.
 
+### BUG-045 — Opening a scene searches the whole project once per missing asset (P2, owner: AST) — OPEN (QA-92)
+- Repro: open a scene whose saved GUIDs no file in the project has (assets deleted, or `.meta` files not in version control). Decoding the Feature Showcase scene of one project while another project was open took 60.7 s on the dev PC and 4.7 to 21.7 s in CI; with its own project open it takes 0.07 to 0.09 s.
+- Cause: `ReferenceResolver.resolve` rebuilds its index for every GUID it has not seen missing before, and `index` reads every sidecar of the project. JFR: 1028 of 1029 samples of the decode are in `ReferenceResolver.index`, 878 in `FileInputStream.open`. The time grows with missing GUIDs times project files. `retryMisses` already searches once for all of them.
+- Fix (proposed): one search per decode for all its unknown GUIDs, not one per GUID.
+
 ### BUG-019 — Showcase slider joint never moves: slider limits run the other way in Bullet (P1, owner: PHY)
 - Found by QA-13 (`FeatureShowcaseSmokeTest.Showcase_Joints_SliderBlockDropsToItsLowerLimit`).
 - Repro: new project, open `FeatureShowcase`, press Play. `[Joints] SliderBlock` (y=3.5, axis +Y, `limitMin=-2`, `limitMax=0`) should drop 2 m and stop. It stays at y≈3.49.
