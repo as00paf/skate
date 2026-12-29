@@ -7,8 +7,9 @@ import com.pafoid.skate.engine.assets.pack.PackedGuids
 import java.io.File
 
 /**
- * Read-only: unlike `AssetRegistry.scan`, never writes a sidecar. The editor index is rebuilt once per unknown GUID, so
- * a file created since is found, and whenever the indexed file is gone, so a renamed or moved one is found. A deleted
+ * Read-only: unlike `AssetRegistry.scan`, never writes a sidecar. In the editor the project is searched again for an
+ * unknown GUID, so a file created since is found, and when the file found before is gone, so a renamed or moved one is
+ * found. A search reads every sidecar of the project: look up the GUIDs of a whole file with [find] first. A deleted
  * file is found again once it is back at its path.
  */
 class ReferenceResolver(private val paths: AssetPaths) {
@@ -23,31 +24,45 @@ class ReferenceResolver(private val paths: AssetPaths) {
         val id = AssetId.parseOrNull(reference) ?: return reference
         val root = paths.projectRoot ?: return PackedGuids.resolve(table, reference)
         EngineDefaults.referenceOf(id)?.let { return it }
-        val cached = index(root, refresh = false)[id.value]
-        if (cached != null && File(root, cached).exists()) return cached
-        val restored = deleted[id.value]?.let { File(root, it).exists() } == true
-        if (cached == null && !misses.add(id.value) && !restored) return null
-        val found = index(root, refresh = true)[id.value]
-        if (restored) deleted.remove(id.value)
-        if (found == null && cached != null) {
-            deleted[id.value] = cached
-            misses += id.value
-        }
-        return found
+        located(root, id.value)?.let { return it }
+        if (needsSearch(root, id.value)) search(root, listOf(id.value))
+        return located(root, id.value)
     }
 
-    /** Searches the project once for all the GUIDs that [resolve] did not find. */
+    /**
+     * Searches the project at most once for all of [references], so that [resolve] does not search for each. With
+     * [retryMisses] the search also covers every GUID that was not found before.
+     */
     @Synchronized
-    fun retryMisses() {
+    fun find(references: Collection<String>, retryMisses: Boolean = false) {
         val root = paths.projectRoot ?: return
-        if (misses.isEmpty()) return
-        val found = index(root, refresh = true)
+        val unknown = references.mapNotNull(AssetId::parseOrNull)
+            .filter { EngineDefaults.referenceOf(it) == null }
+            .map { it.value }
+            .filter { located(root, it) == null }
+        val retry = retryMisses && misses.isNotEmpty()
+        if (retry || unknown.any { needsSearch(root, it) }) search(root, unknown)
+    }
+
+    private fun located(root: File, guid: String): String? = index?.get(guid)?.takeIf { File(root, it).exists() }
+
+    private fun needsSearch(root: File, guid: String): Boolean =
+        guid !in misses || deleted[guid]?.let { File(root, it).exists() } == true
+
+    private fun search(root: File, guids: Collection<String>) {
+        val before = index.orEmpty()
+        val found = readSidecars(root)
+        index = found
         misses.removeAll(found.keys)
         deleted.keys.removeAll(found.keys)
+        deleted.values.removeIf { File(root, it).exists() }
+        guids.filter { it !in found }.forEach { guid ->
+            misses += guid
+            before[guid]?.let { deleted[guid] = it }
+        }
     }
 
-    private fun index(root: File, refresh: Boolean): Map<String, String> {
-        if (!refresh) index?.let { return it }
+    private fun readSidecars(root: File): Map<String, String> {
         val found = HashMap<String, String>()
         root.walkTopDown()
             .onEnter { it == root || (!it.name.startsWith(".") && it.name != "builds" && it.name != "Builds") }
@@ -55,10 +70,9 @@ class ReferenceResolver(private val paths: AssetPaths) {
             .forEach { sidecar ->
                 val asset = File(sidecar.parentFile, sidecar.name.removeSuffix(".${AssetMeta.EXTENSION}"))
                 if (!asset.exists()) return@forEach
-                val guid = runCatching { AssetMeta.read(asset)?.guid?.value }.getOrNull() ?: return@forEach
+                val guid = runCatching { paths.readSidecar(asset)?.guid?.value }.getOrNull() ?: return@forEach
                 found.putIfAbsent(guid, asset.relativeTo(root).invariantSeparatorsPath)
             }
-        index = found
         return found
     }
 }
