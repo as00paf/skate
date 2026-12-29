@@ -1,8 +1,8 @@
 id: ANI-83
 title: The runner's pose on the Parkour ladder: face turned to the camera, limbs crossed
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-animation
 deps: 
 note: 
 created: 2026-12-29
