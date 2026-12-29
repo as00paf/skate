@@ -10,6 +10,7 @@ import kotlinx.serialization.Contextual
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import org.joml.Vector3f
+import kotlin.jvm.Transient as JvmTransient
 
 @Serializable
 data class EnvironmentComponent(
@@ -77,12 +78,15 @@ data class EnvironmentComponent(
     fun wind(): WindField = windField.set(windDirection, windSpeed, windGustStrength, windGustScale, windTurbulence)
 
     @Transient
+    @JvmTransient
     private val drivenAmbient = Vector3f()
 
     @Transient
+    @JvmTransient
     private var drivenAmbientIntensity = 0f
 
     @Transient
+    @JvmTransient
     var isAmbientDriven: Boolean = false
         private set
 

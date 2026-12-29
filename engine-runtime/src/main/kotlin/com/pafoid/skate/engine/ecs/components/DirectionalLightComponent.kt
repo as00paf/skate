@@ -5,6 +5,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import org.joml.Matrix4f
 import org.joml.Vector3f
+import kotlin.jvm.Transient as JvmTransient
 
 /**
  * Normally the scene's sun. [com.pafoid.skate.engine.ecs.SceneSun] finds the active one. [direction], [color] and
@@ -35,9 +36,11 @@ data class DirectionalLightComponent(
 ) : Component() {
 
     @Transient
+    @JvmTransient
     private val driven = SunLight()
 
     @Transient
+    @JvmTransient
     var isDriven: Boolean = false
         private set
 
