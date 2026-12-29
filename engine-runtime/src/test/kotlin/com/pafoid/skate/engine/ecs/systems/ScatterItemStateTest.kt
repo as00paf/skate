@@ -1,15 +1,20 @@
 package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.assets.AssetsManager
+import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.prefab.PrefabStore
+import com.pafoid.skate.engine.assets.project.AssetPaths
 import com.pafoid.skate.engine.assets.save.GameSaves
 import com.pafoid.skate.engine.assets.save.SaveGameStore
 import com.pafoid.skate.engine.assets.serialization.Serializer
+import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.DestructibleComponent
 import com.pafoid.skate.engine.ecs.components.DestructionMode
 import com.pafoid.skate.engine.ecs.components.PickupComponent
+import com.pafoid.skate.engine.ecs.components.RenderComponent
 import com.pafoid.skate.engine.ecs.components.ScatterItem
 import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
@@ -23,7 +28,10 @@ import com.pafoid.skate.engine.terrain.scatter.ChunkStateDelta
 import com.pafoid.skate.engine.terrain.scatter.ScatterItemKey
 import com.pafoid.skate.engine.terrain.scatter.ScatterRecordKind
 import com.pafoid.skate.engine.terrain.scatter.ScatterStateStore
+import com.pafoid.skate.engine.utils.AssetsResolver
 import com.pafoid.skate.testing.orFail
+import io.mockk.every
+import io.mockk.mockk
 import org.joml.Matrix4f
 import org.joml.Vector3f
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -270,7 +278,7 @@ class ScatterItemStateTest {
         val serializer = Serializer()
         val crate = GameObject("Crate").addComponent(Transform()).addComponent(PickupComponent(itemId = "crate", count = 1))
         PrefabStore(serializer).save(PrefabService(serializer).createAsset("crate", crate), File(project, "Prefabs/crate.prefab"))
-        return PrefabFileResolver(serializer, { File(project, it).path })
+        return PrefabFileResolver(serializer, { File(project, it).path }, {})
     }
 
     @Test
@@ -321,11 +329,67 @@ class ScatterItemStateTest {
 
         assertNull(rig.store.record(key))
     }
+
+    private fun modelCrateResolver(paths: AssetPaths, loaded: (GameObject) -> Unit = {}): PrefabFileResolver {
+        val serializer = Serializer()
+        val crate = GameObject("Crate").addComponent(Transform())
+        crate.addChild(GameObject("Box").addComponent(Transform()).addComponent(RenderComponent(`3dModel`(BOX))))
+        PrefabStore(serializer).save(PrefabService(serializer).createAsset("crate", crate), File(project, "Prefabs/crate.prefab"))
+        val inProject = Serializer(paths)
+        val assets = AssetsManager(inProject, LoggerService(), referenceOnly = true)
+        return PrefabFileResolver(inProject, { File(project, it).path }, { go ->
+            go.children.single().requireComponent<RenderComponent>().resolveModelFromPath(assets)
+            loaded(go)
+        })
+    }
+
+    @Test
+    fun AScatteredCrate_HasItsChildsModelLoaded_BeforeItJoinsTheScene() {
+        File(project, BOX).apply { parentFile.mkdirs() }.writeText(TRIANGLE)
+        val joinedFirst = mutableListOf<Boolean>()
+        val paths = AssetPaths().apply { projectRoot = project }
+        val rig = Rig(resolver = modelCrateResolver(paths) { joinedFirst += it.parent != null })
+
+        assertEquals(rig.spawned.size, joinedFirst.size)
+        assertTrue(joinedFirst.isNotEmpty() && joinedFirst.none { it })
+    }
+
+    @Test
+    fun AnUntouchedCrateWithALoadedModel_RecordsNothing_InAProject() {
+        File(project, BOX).apply { parentFile.mkdirs() }.writeText(TRIANGLE)
+
+        assertUntouchedCratesRecordNothing(AssetPaths().apply { projectRoot = project })
+    }
+
+    @Test
+    fun AnUntouchedCrateWithALoadedModel_RecordsNothing_InAnExportedGame() {
+        val pack = mockk<AssetsResolver> {
+            every { initialized } returns true
+            every { find(any()) } returns null
+            every { find(BOX) } returns mockk()
+            every { resolveBytes(BOX) } returns TRIANGLE.toByteArray()
+            every { assetsAtlas } returns LinkedHashMap()
+        }
+
+        assertUntouchedCratesRecordNothing(AssetPaths().apply { this.pack = pack })
+    }
+
+    private fun assertUntouchedCratesRecordNothing(paths: AssetPaths) {
+        val rig = Rig(resolver = modelCrateResolver(paths))
+        val model = rig.spawned.first().children.single().requireComponent<RenderComponent>().model.orFail()
+        assertTrue(File(model.path).isFile, "loaded from ${model.path}")
+
+        rig.terrain.runtime.captureScatter()
+        rig.reload(1, 1)
+
+        assertEquals(0, rig.store.chunkCount)
+    }
+
     private fun destructibleResolver(): PrefabFileResolver {
         val serializer = Serializer()
         val crate = GameObject("Crate").addComponent(Transform()).addComponent(DestructibleComponent(mode = DestructionMode.SWAP))
         PrefabStore(serializer).save(PrefabService(serializer).createAsset("crate", crate), File(project, "Prefabs/crate.prefab"))
-        return PrefabFileResolver(serializer, { File(project, it).path })
+        return PrefabFileResolver(serializer, { File(project, it).path }, {})
     }
 
     @Test
@@ -409,5 +473,10 @@ class ScatterItemStateTest {
         rig.system.destroy()
         rig.terrain.runtime.captureScatter()
         assertEquals(0, rig.store.chunkCount)
+    }
+
+    private companion object {
+        const val BOX = "Assets/Models/box.obj"
+        const val TRIANGLE = "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n"
     }
 }

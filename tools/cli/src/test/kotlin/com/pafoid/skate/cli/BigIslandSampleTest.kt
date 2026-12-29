@@ -70,7 +70,7 @@ class BigIslandSampleTest {
             cameraPosition = { camera.translation }, executor = Executor { it.run() },
             rings = StreamingRings(physics = 128f, detail = 256f),
         )
-        val scatter = TerrainScatterEntitySystem(PrefabFileResolver(serializer, paths::localPath))
+        val scatter = TerrainScatterEntitySystem(PrefabFileResolver(serializer, paths::localPath, {}))
         private val controller = scene.children.single { it.name == BigIslandTemplate.CONTROLLER }
             .requireComponent<ScriptComponent>()
         private val runtime = ScriptRuntime(

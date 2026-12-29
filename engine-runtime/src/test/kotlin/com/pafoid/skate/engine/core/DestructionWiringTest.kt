@@ -76,7 +76,7 @@ class DestructionWiringTest {
         events.subscribe<DestructibleDamaged> { damaged += it }
         events.subscribe<Fractured> { fractured += it }
         val physics = PhysicsSystem(mockk(relaxed = true), events)
-        val resolver = PrefabFileResolver(Serializer(), { File(project, it).path })
+        val resolver = PrefabFileResolver(Serializer(), { File(project, it).path }, {})
         val debris = EngineWiring.debris { null }.also { debris = it }
         val destruction = EngineWiring.destruction(
             events, physics, resolver::instantiate, { warnings += it }, debris = debris, fractures = { fractures[it] },

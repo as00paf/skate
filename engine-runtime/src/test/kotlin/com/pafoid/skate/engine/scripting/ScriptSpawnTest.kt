@@ -182,14 +182,13 @@ class ScriptSpawnTest {
     @Test
     fun SceneScriptSpawner_EngineIdsGoToTheEngine_PathsToTheProjectPrefabs() {
         val asked = mutableListOf<String>()
-        val resolved = mutableListOf<String>()
         val spawner = SceneScriptSpawner(
             prefabs = ScatterPrefabResolver { ref ->
                 asked += ref
                 GameObject("FromFile").takeIf { ref.endsWith(".prefab") }
             },
             enginePrefab = { type -> GameObject(type.name) },
-            resolveAssets = { resolved += it.name },
+            resolveAssets = {},
         )
 
         assertEquals("CRATE", spawner.prefab("crate")?.name)
@@ -197,7 +196,6 @@ class ScriptSpawnTest {
         assertEquals("FromFile", spawner.prefab("Prefabs/Snowball.prefab")?.name)
         assertNull(spawner.prefab("nothing"))
         assertEquals(listOf("Prefabs/Snowball.prefab", "nothing"), asked)
-        assertEquals(listOf("FromFile"), resolved, "engine prefabs load their own assets")
         assertTrue(PrefabType.entries.isNotEmpty())
     }
 

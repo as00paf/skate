@@ -69,11 +69,16 @@ class AssetPaths {
     internal var readGuid: (File) -> AssetId = ::guidOf
 
     private val extracted = ConcurrentHashMap<String, File>()
+    private val packedPaths = ConcurrentHashMap<String, String>()
     private val cacheDir: File by lazy { Files.createTempDirectory("skate-assets").toFile().also { it.deleteOnExit() } }
 
-    /** An engine default file becomes its `engine:` reference, a project file project-relative, anything else is unchanged. */
+    /**
+     * An engine default file becomes its `engine:` reference, a project file project-relative, a file [localPath] took
+     * out of the [pack] its packed path, anything else is unchanged.
+     */
     fun relativize(path: String): String {
         if (path.isBlank() || EngineDefaults.isReference(path)) return path
+        packedPaths[path]?.let { return it }
         if (isAbsolute(path)) engineDefaults.referenceFor(File(path))?.let { return it }
         return relativize(path, projectRoot)
     }
@@ -89,7 +94,12 @@ class AssetPaths {
      */
     fun reference(path: String): String = projectReference(relativize(path), projectRoot)
 
-    fun relativizeJson(element: JsonElement): JsonElement = if (projectRoot != null) rewrite(element) { relativize(it) } else element
+    /** Without a project only the files taken out of the [pack] change: their temporary paths die with the game. */
+    fun relativizeJson(element: JsonElement): JsonElement = when {
+        projectRoot != null -> rewrite(element, ::relativize)
+        packedPaths.isNotEmpty() -> rewrite(element) { packedPaths[it] ?: it }
+        else -> element
+    }
 
     /** Also turns the GUIDs of a saved scene or prefab ([referenceJson]) back into paths. */
     fun absoluteJson(element: JsonElement): JsonElement {
@@ -261,7 +271,11 @@ class AssetPaths {
         return targetOf(path).path
     }
 
-    private fun targetOf(path: String): File = File(cacheDir, path.replace('\\', '/').replace(":", "").trimStart('/'))
+    private fun targetOf(path: String): File {
+        val target = File(cacheDir, path.replace('\\', '/').replace(":", "").trimStart('/'))
+        packedPaths[target.absolutePath] = path
+        return target
+    }
 
     private fun extract(path: String): File = extracted.getOrPut(path) {
         val target = targetOf(path)
