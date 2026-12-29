@@ -100,7 +100,8 @@ class OperationRunner(
             try {
                 val call = Json.parseToJsonElement(line).jsonObject
                 val id = call.string("op") ?: throw OpFailure("no \"op\"")
-                id to (call["args"]?.jsonObject ?: JsonObject(emptyMap()))
+                if (EditorOperations.find(id) == null) throw OpFailure(unknownOperation(id))
+                BatchCall("${file.name}:${i + 1}: ", id, call["args"]?.jsonObject ?: JsonObject(emptyMap()))
             } catch (e: Exception) {
                 err("skate: ${file.name}:${i + 1}: ${e.message?.lineSequence()?.firstOrNull()}")
                 return 2
@@ -109,7 +110,7 @@ class OperationRunner(
         return onCopy(project, needsAll = !dryRun) { copy ->
             var saved: String? = null
             val code = withSession(copy.projectFile.path, save = !dryRun, onSaved = { saved = it }) { session ->
-                calls.all { (id, args) -> invoke(session, id, copy.args(id, args)) }
+                calls.all { (at, id, args) -> invoke(session, id, copy.args(id, args), at) }
             }
             if (code == 0 && !dryRun) copy.save()
             saved?.let(out)
@@ -138,20 +139,20 @@ class OperationRunner(
         1
     }
 
-    private fun invoke(session: EditorSession, id: String, args: JsonObject): Boolean {
+    private fun invoke(session: EditorSession, id: String, args: JsonObject, at: String = ""): Boolean {
         val op = EditorOperations.find(id)
-        val result = op?.invoke(session, args) ?: OpResult.Failed("Unknown operation '$id' (see 'skate ops')")
+        val result = op?.invoke(session, args) ?: OpResult.Failed(unknownOperation(id))
         return when (result) {
             is OpResult.Ok -> {
                 out(result.data.toString())
                 if (result.hasErrors) {
-                    err("skate: $id: errors were logged (see \"errors\" in the result)")
+                    err("skate: $at$id: errors were logged (see \"errors\" in the result)")
                     errorLines(result.data).forEach { err("  $it") }
                 }
                 !result.hasErrors
             }
             is OpResult.Failed -> {
-                err("skate: $id: ${result.message}")
+                err("skate: $at$id: ${result.message}")
                 false
             }
         }
@@ -197,6 +198,10 @@ class OperationRunner(
         1
     }
 }
+
+private data class BatchCall(val at: String, val op: String, val args: JsonObject)
+
+private fun unknownOperation(id: String) = "Unknown operation '$id' (see 'skate ops')"
 
 private fun errorLines(data: JsonElement): List<String> =
     ((data as? JsonObject)?.array("errors")).orEmpty().map { e ->
