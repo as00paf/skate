@@ -25,6 +25,7 @@ Paths without a root are relative to `com/pafoid/skate/` under `src/main/kotlin`
 - The CLI and MCP reuse engine and editor services through operations. Never write a second implementation of an editor command.
 - Data operations (validate, pack, export, op edits and queries) stay headless so they run in CI. Operations that need pixels (screenshots, video, a windowed play) may open a window (human, 2026-12-14).
 - Every operation is generated into both tools; CliMcpParityGuardTest stays green with every pending entry naming its slice task.
+- Reproduce a bug reported from the CLI or MCP with the reporter's exact command first (`build.sh dist`, on a copy of the project): `skate batch .` and an absolute path can behave differently. Then write the headless test with the same path.
 
 ## Task observations (light mode)
 
@@ -35,7 +36,7 @@ Do **not** load the `task-observer` skill or scan the observation log at session
 A code graph of master (every class, function, call, reference and import, with file and line) is at `graphify-out/` in your checkout, a link to the lead's shared graph. Use it before you grep or open files to find code; it costs a fraction of the tokens:
 
 - `graphify explain "ClassOrFunction"`: where it is defined, and what calls, references and imports it.
-- `graphify affected "Symbol" --depth 2`: what is impacted if you change it.
+- `graphify affected "Symbol" --depth 2`: what is impacted if you change it. Links marked `INFERRED` are guessed from names: read the call site before you act on one.
 - `graphify path "A" "B"`: how two symbols connect.
 - `graphify query "words" --seed Symbol --budget 800`: a scoped subgraph around a symbol (free-text queries without `--seed` are noisy on this large graph).
 
@@ -51,7 +52,11 @@ Then read only the lines it points to. The graph shows master, not your branch: 
 - Unit tests cover logic that can go wrong (rules, maths, state, saving, data loss) and bugs you fix. **No test for the trivial** (human, 2026-12-23): a default value, a label, tooltip, colour or icon, a menu entry or on/off option, a constant, a wrapper that only passes a call on, or the absence of something. No guard test unless the lead asks for one; when one test covers a behaviour, do not repeat it per language, window, template or CLI/MCP wrapper. No integration tests.
 - Before you report `DONE` on anything a human will test (a feature, a fix, an editor addition, a demo), check your `docs/testing/<TASK-ID>.md` steps against the code and a headless test that loads the real scene and asset. You may open windows on this machine when the change can only be judged by eye (human, 2026-12-14 and 2026-12-23; see Testing tiers): run the editor or the game, take screenshots or videos, and close every window you opened; never with `gradlew` directly, only through the build queue's run lane (TLG-89) or an installed build. The steps must be clear and complete enough for the human to follow without asking. Steps that need hardware you don't have (a gamepad, a phone): cover what a headless or windowed run can reach, and list the rest in your DONE line as not run by the agent.
 - A hook that refuses your commit is never bypassed: no `--no-verify`, and do not offer it in a `BLOCKED` line. Change the content (in a merge, the resolution may carry the fix), or report the hook's false positive to the lead as `NEEDS QA`.
-- Bulk edits by script (regex rewrites across many Kotlin files): skip string literals and templates, match backtick names, and for every declaration you move to top level check that no class member in the same file has its name (the member wins and can end up calling itself). A green compile does not prove such an edit: run the package's tests and diff the string literals before and after.
+- Bulk edits by script (regex rewrites across many Kotlin files): skip string literals and templates, match backtick names, and for every declaration you move to top level check that no class member in the same file has its name (the member wins and can end up calling itself). Skip comments, `import` and `package` lines and names after a dot too, keep the rename of a local inside its function, and check local functions as well as class members for the new name. Read `git diff` before you compile. A green compile does not prove such an edit: run the package's tests and diff the string literals before and after.
+- Helper scripts, logs and scratch files go in your session scratchpad, never directly in `/tmp` or `/tmp/claude-1000`: other agents use the same short names there.
+- Test JVMs run with the worktree root as working directory, whatever the module. Delete only by a literal absolute path inside your worktree or scratchpad: no `cd` before it, no variable or computed path in it.
+- After a merge, list the conflicts with `git diff --name-only --diff-filter=U`, and never resolve one with `git add -A`. Chain an edit script, commit, checkout or test with `&&`, not `;`, and judge a command by its exit code, not by the last line of its output (`tail` hides both conflicts and failures).
+- A cause is a guess until switching it off removes the effect; say so when you have not done that. Repeat a flaky test with its whole setup (new JVM, new project), not in a loop inside one.
 - Do **not** change tasks in the `issues` tracker (`issues new/start/done/block/reopen/set/append/edit/archive`, or files under `.issues/`) and never read `.issues/` or `docs/backlog-archive.md` whole; only `skate-lead` changes tasks. Use the read commands (`issues show/ready/list/search`). A slice ID such as `GPL-40c` is not a task: `issues show GPL-40` and read the slice plan in its design note.
 
 ## Build & test

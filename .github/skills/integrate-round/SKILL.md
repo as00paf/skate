@@ -17,7 +17,7 @@ Run by `skate-lead`. Finished work is already on the local branch `landing`: the
 ## Steps
 
 1. **Run** `tools/herdr/train.sh run` in the background (Bash `run_in_background`). It waits until 8 tasks have landed or the oldest landing is 2 hours old (`--now` skips the wait), pushes that snapshot as `integration/<round>`, opens one PR to `master` and waits for CI. That size keeps a PR near 8–10 tasks (human, 2026-12-21). Agents land on meanwhile. Never push to the batch's branch by hand: each push is a CI run.
-2. **Green (exit 0).** Read the PR's checks once more (`gh pr checks <n>`): merge only when every one has passed, with the command it prints (`gh pr merge <n> --merge --match-head-commit <sha>`; never `--admin`, never squash). Then **verify** with `gh api repos/<owner>/<repo>/pulls/<n> -q .merged` that it returned `true`: `gh pr merge` can exit quietly without merging.
+2. **Green (exit 0).** When the batch changes `assets/Shaders` or the `android` module, first run `gh workflow run android-smoke.yml --ref integration/<round>` and wait for it: the PR's checks link no shader on a GL ES 3.0 driver. Read the PR's checks once more (`gh pr checks <n>`): merge only when every one has passed, with the command it prints (`gh pr merge <n> --merge --match-head-commit <sha>`; never `--admin`, never squash). Then **verify** with `gh api repos/<owner>/<repo>/pulls/<n> -q .merged` that it returned `true`: `gh pr merge` can exit quietly without merging.
 3. **Red (exit 1).** Landings are stopped, and it lists the failed checks and the batch's landings. Have the owner land the fix (`tools/herdr/land.sh <commit> --fix`, in a `--keep` prompt that names the failing test and message) or take the landing off (`tools/herdr/land.sh revert <merge>`), then run `tools/herdr/train.sh fix` in the background. A failure of GitHub's runner needs no fix: `gh run rerun <run> --failed`, then `train.sh run`. Failures listed in `docs/bugs.md` are known, but the check must still be green to merge.
 4. **Exit 2** says what is missing (for example code on origin's master that the batch lacks: `land.sh master`, then `train.sh fix`); **3** landings are stopped and no batch is out; **70** git or GitHub failed: `train.sh run` goes on where it was.
 
@@ -26,7 +26,7 @@ Run by `skate-lead`. Finished work is already on the local branch `landing`: the
 Only after a confirmed merge, in the main checkout:
 
 1. `git pull --ff-only origin master`, then `tools/herdr/train.sh merged` (master goes back into landing, and the next batch may leave).
-2. `issues archive`, commit it as `chore(backlog): ...` and push it to `origin/master` (fast-forward). Task state lives in the lead's checkout; only the lead changes tasks.
+2. `issues archive <IDs>` with the task IDs of this batch (its PR lists them), never without IDs: the bare command also takes accepted tasks that are not on master yet. Commit it as `chore(backlog): ...` and push it to `origin/master` (fast-forward). Task state lives in the lead's checkout; only the lead changes tasks.
 3. `tools/herdr/ci-red.py`: a red run on master becomes a fix for its owner.
 4. `tools/herdr/graph.sh update` in the background (~2 min), and `tools/herdr/prune.sh` when no build is running.
 5. **Delete merged branches** (human, 2026-11-29): the batch's `integration/<round>` locally and on the remote (`git push origin --delete integration/<round>`, `git branch -d`), plus any other merged non-`agents/*` branch. Keep `landing` and the `agents/<domain>` branches; agents take landing over at their next task.

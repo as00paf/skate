@@ -36,6 +36,16 @@ Paths without a root are relative to `com/pafoid/skate/` under `src/main/kotlin`
 - Parity or comparison views over asynchronous or budgeted work (streaming, LOD): wait until the identity of the state that drives the frame is stable (the set of resident items, not their count), and assert that state matches before comparing pixels.
 - Before you attribute a parity diff to a backend, put the two crops side by side: different content (positions, counts) means nondeterministic input, not a renderer difference. Each backend's run pins every seed after creating its project (`reseed` on the engine's `RandomService`), and a settle loop renders zero-length frames (`update(0f)`), so a backend-dependent frame count cannot move animated content.
 - A GPU test asserts at least one region that only the new mechanism decides, not only regions another mechanism (depth, a mask default) also settles, and you look at the written image once before `DONE`.
+- A parity test proves that two backends agree, not that the feature is there. Each lighting or shadow feature also has one test on a single backend that compares it on and off, and you open the picture of a new or changed parity view once.
+- Prove the cause of a tolerated parity difference by switching it off: the difference must go to 0. A failure that disappears without a fix is still open: run the fix on the last failing commit.
+- Call `update(0f)` first in a `ParityView.setup` that reads world positions: before the first frame every world matrix is the identity.
+- Take a golden baseline again only when you can name the commit that changed it and why the change is wanted. A small shift that repeats exactly is not a reason: it can be a bug.
+- A test of a temporal effect (history, TAA) reads the frame during the motion, because still frames repair the picture, and it is seen failing once with the mechanism broken.
+- For a look task, judge the frame and its dark end, not only the metric. Brightness thresholds in GPU tests go through the active `ToneCurve`, not fixed display values.
+- Before you call a look a fault of one host (editor, export), compare the same scene in the other.
+- A new file in `assets/Shaders` goes into `EngineDefaults.Shaders.BASIC` or `INTERNAL` and starts with `// @skate-contract <n>`; name `EngineAssetCopierTest` and `EngineShaderContractTest` in your check.
+- Check a fix for a driver's limit on that driver, not on a model of it: `SwiftShaderLinkGpuTest` links shaders on the emulator's driver.
+- A GPU test of something that acts only in Play publishes `EngineAction.SetRuntimePlaying(true)`: `scene.start()` alone is undone by the next `Engine.update`. A timing test also asserts that the work it times was drawn.
 
 ## Task observations (light mode)
 
@@ -46,7 +56,7 @@ Do **not** load the `task-observer` skill or scan the observation log at session
 A code graph of master (every class, function, call, reference and import, with file and line) is at `graphify-out/` in your checkout, a link to the lead's shared graph. Use it before you grep or open files to find code; it costs a fraction of the tokens:
 
 - `graphify explain "ClassOrFunction"`: where it is defined, and what calls, references and imports it.
-- `graphify affected "Symbol" --depth 2`: what is impacted if you change it.
+- `graphify affected "Symbol" --depth 2`: what is impacted if you change it. Links marked `INFERRED` are guessed from names: read the call site before you act on one.
 - `graphify path "A" "B"`: how two symbols connect.
 - `graphify query "words" --seed Symbol --budget 800`: a scoped subgraph around a symbol (free-text queries without `--seed` are noisy on this large graph).
 
@@ -62,7 +72,11 @@ Then read only the lines it points to. The graph shows master, not your branch: 
 - Unit tests cover logic that can go wrong (rules, maths, state, saving, data loss) and bugs you fix. **No test for the trivial** (human, 2026-12-23): a default value, a label, tooltip, colour or icon, a menu entry or on/off option, a constant, a wrapper that only passes a call on, or the absence of something. No guard test unless the lead asks for one; when one test covers a behaviour, do not repeat it per language, window, template or CLI/MCP wrapper. No integration tests.
 - Before you report `DONE` on anything a human will test (a feature, a fix, an editor addition, a demo), check your `docs/testing/<TASK-ID>.md` steps against the code and a headless test that loads the real scene and asset. You may open windows on this machine when the change can only be judged by eye (human, 2026-12-14 and 2026-12-23; see Testing tiers): run the editor or the game, take screenshots or videos, and close every window you opened; never with `gradlew` directly, only through the build queue's run lane (TLG-89) or an installed build. The steps must be clear and complete enough for the human to follow without asking. Steps that need hardware you don't have (a gamepad, a phone): cover what a headless or windowed run can reach, and list the rest in your DONE line as not run by the agent.
 - A hook that refuses your commit is never bypassed: no `--no-verify`, and do not offer it in a `BLOCKED` line. Change the content (in a merge, the resolution may carry the fix), or report the hook's false positive to the lead as `NEEDS QA`.
-- Bulk edits by script (regex rewrites across many Kotlin files): skip string literals and templates, match backtick names, and for every declaration you move to top level check that no class member in the same file has its name (the member wins and can end up calling itself). A green compile does not prove such an edit: run the package's tests and diff the string literals before and after.
+- Bulk edits by script (regex rewrites across many Kotlin files): skip string literals and templates, match backtick names, and for every declaration you move to top level check that no class member in the same file has its name (the member wins and can end up calling itself). Skip comments, `import` and `package` lines and names after a dot too, keep the rename of a local inside its function, and check local functions as well as class members for the new name. Read `git diff` before you compile. A green compile does not prove such an edit: run the package's tests and diff the string literals before and after.
+- Helper scripts, logs and scratch files go in your session scratchpad, never directly in `/tmp` or `/tmp/claude-1000`: other agents use the same short names there.
+- Test JVMs run with the worktree root as working directory, whatever the module. Delete only by a literal absolute path inside your worktree or scratchpad: no `cd` before it, no variable or computed path in it.
+- After a merge, list the conflicts with `git diff --name-only --diff-filter=U`, and never resolve one with `git add -A`. Chain an edit script, commit, checkout or test with `&&`, not `;`, and judge a command by its exit code, not by the last line of its output (`tail` hides both conflicts and failures).
+- A cause is a guess until switching it off removes the effect; say so when you have not done that. Repeat a flaky test with its whole setup (new JVM, new project), not in a loop inside one.
 - Do **not** change tasks in the `issues` tracker (`issues new/start/done/block/reopen/set/append/edit/archive`, or files under `.issues/`) and never read `.issues/` or `docs/backlog-archive.md` whole; only `skate-lead` changes tasks. Use the read commands (`issues show/ready/list/search`). A slice ID such as `GPL-40c` is not a task: `issues show GPL-40` and read the slice plan in its design note.
 
 ## Build & test

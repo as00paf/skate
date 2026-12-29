@@ -41,7 +41,7 @@ Do **not** load the `task-observer` skill or scan the observation log at session
 A code graph of master (every class, function, call, reference and import, with file and line) is at `graphify-out/` in your checkout, a link to the lead's shared graph. Use it before you grep or open files to find code; it costs a fraction of the tokens:
 
 - `graphify explain "ClassOrFunction"`: where it is defined, and what calls, references and imports it.
-- `graphify affected "Symbol" --depth 2`: what is impacted if you change it.
+- `graphify affected "Symbol" --depth 2`: what is impacted if you change it. Links marked `INFERRED` are guessed from names: read the call site before you act on one.
 - `graphify path "A" "B"`: how two symbols connect.
 - `graphify query "words" --seed Symbol --budget 800`: a scoped subgraph around a symbol (free-text queries without `--seed` are noisy on this large graph).
 
