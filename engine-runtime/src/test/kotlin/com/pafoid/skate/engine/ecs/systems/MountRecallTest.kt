@@ -1,7 +1,6 @@
 package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.addComponent
-import com.pafoid.skate.engine.core.EngineWiring
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
@@ -18,12 +17,15 @@ import com.pafoid.skate.engine.ecs.components.WaterComponent
 import com.pafoid.skate.engine.environment.WaterQueries
 import com.pafoid.skate.engine.events.MountRecalled
 import com.pafoid.skate.engine.events.WaterEntered
-import com.pafoid.skate.engine.gameplay.ActionPresets
 import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.gameplay.MountMath
 import com.pafoid.skate.engine.gameplay.MountRequest
 import com.pafoid.skate.engine.gameplay.WaterResponse
 import com.pafoid.skate.engine.gameplay.ground.GroundInfo
+import com.pafoid.skate.engine.gameplay.interaction.Interaction
+import com.pafoid.skate.engine.gameplay.skate.input.ControlSchemes
+import com.pafoid.skate.engine.gameplay.skate.input.SkateActions
+import com.pafoid.skate.engine.gameplay.skills.SkillSlots
 import com.pafoid.skate.engine.gameplay.swim.SwimState
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionMap
@@ -197,8 +199,9 @@ class MountRecallTest {
     @Test
     fun RecallIsBoundToRAndGamepadY_RIsFree_YIsSharedOnlyWithTheMountToggle() {
         val map = CharacterActions.register(ActionMap())
-        EngineWiring.registerInteraction()
-        ActionPresets.applyTo(map)
+        Interaction.bindDefaults(map)
+        SkateActions.register(map, ControlSchemes.DEFAULT)
+        SkillSlots.bindDefaults(map)
         val r = ActionBinding.Key(Keys.R).sourceId()
         val y = ActionBinding.GamepadButton(3).sourceId()
         assertEquals(setOf(r, y), map.bindings(CharacterActions.RECALL_MOUNT).map { it.sourceId() }.toSet())

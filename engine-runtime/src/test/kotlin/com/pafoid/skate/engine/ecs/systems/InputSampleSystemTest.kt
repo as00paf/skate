@@ -26,6 +26,7 @@ import com.pafoid.skate.engine.input.ProjectActions
 import com.pafoid.skate.engine.input.ProjectContext
 import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.testing.orFail
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -354,6 +355,9 @@ class InputSampleSystemTest {
         frame()
         assertTrue(map.definition("gpl40b.extra") != null)
     }
+
+    @AfterEach
+    fun forgetThePreset() = ActionPresets.unregister("gpl40b.test")
 
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class) // descriptor element access
     @Test
