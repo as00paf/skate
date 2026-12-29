@@ -1,0 +1,13 @@
+{"t": 11.0, "code": "key.h", "tap": true}
+{"t": 22.0, "code": "key.w", "press": true}
+{"t": 23.0, "code": "key.w", "press": false}
+{"t": 24.0, "code": "mouse.left", "press": true}
+{"t": 25.0, "code": "mouse.left", "press": false}
+{"t": 26.0, "code": "key.r", "tap": true}
+{"t": 29.0, "code": "mouse.left", "press": true}
+{"t": 29.1, "code": "mouse.left", "press": false}
+{"t": 29.5, "code": "key.e", "tap": true}
+{"t": 31.0, "code": "key.q", "tap": true}
+{"t": 33.0, "code": "mouse.right", "press": true}
+{"t": 34.5, "code": "mouse.right", "press": false}
+{"t": 35.0, "code": "key.escape", "tap": true}
