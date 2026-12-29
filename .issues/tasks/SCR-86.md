@@ -1,6 +1,6 @@
 id: SCR-86
 title: onFixedUpdate ignores the project's physics rate
-status: doing
+status: done
 priority: P2
 assignee: skate-scripting
 deps: 
