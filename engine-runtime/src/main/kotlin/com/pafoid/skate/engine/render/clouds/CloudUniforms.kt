@@ -76,13 +76,13 @@ internal class CloudUniforms(private val cameraManager: CameraManager) {
     private fun uploadLight(program: Shader, scene: Scene, clouds: CloudLayerComponent, env: EnvironmentComponent?) {
         val sun = SceneSun.of(scene)
         towards(sun, sunDirection)
-        if (sun != null) sunColor.set(sun.color).mul(sun.intensity) else sunColor.set(1f)
+        if (sun != null) sunColor.set(sun.currentColor).mul(sun.currentIntensity) else sunColor.set(1f)
         program.uploadVec3f(SUN_DIR, sunDirection)
         program.uploadVec3f(SUN_COLOR, sunColor)
         program.uploadFloat(SUN_SCATTERING, clouds.sunScattering)
         if (env != null) {
-            val level = env.ambientIntensity / DEFAULT_AMBIENT_INTENSITY
-            ambient.set(env.skyColor).add(1f, 1f, 1f).mul(0.5f).mul(env.ambientColor).mul(level)
+            val level = env.currentAmbientIntensity / DEFAULT_AMBIENT_INTENSITY
+            ambient.set(env.skyColor).add(1f, 1f, 1f).mul(0.5f).mul(env.currentAmbientColor).mul(level)
         } else {
             ambient.set(DEFAULT_AMBIENT)
         }
@@ -96,8 +96,8 @@ internal class CloudUniforms(private val cameraManager: CameraManager) {
 
 /** Unit vector towards the [sun]; some direction above without one. */
 internal fun towards(sun: DirectionalLightComponent?, out: Vector3f): Vector3f {
-    val known = sun != null && sun.direction.lengthSquared() >= 1e-8f
-    return (if (known) out.set(sun?.direction).negate() else out.set(DEFAULT_SUN)).normalize()
+    val known = sun != null && sun.currentDirection.lengthSquared() >= 1e-8f
+    return (if (known) out.set(sun?.currentDirection).negate() else out.set(DEFAULT_SUN)).normalize()
 }
 
 private val DEFAULT_SUN = Vector3f(0.3f, 0.8f, 0.2f)

@@ -5,6 +5,7 @@ import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.components.DirectionalLightComponent
 import imgui.ImGui
 
@@ -23,16 +24,7 @@ fun DirectionalLightComponent.imgui(engine: Engine) {
         ImGui.beginDisabled()
     }
 
-    val lightColor = floatArrayOf(color.x, color.y, color.z)
-    if (MImGui.colorEdit3(strings.getString("component.DirectionalLightComponent.color"), lightColor)) {
-        color.set(lightColor[0], lightColor[1], lightColor[2])
-    }
-
-    intensity =
-        MImGui.sliderFloat(intensity, strings.getString("component.DirectionalLightComponent.intensity"))
-
-    MImGui.drawVec3Control(strings.getString("component.DirectionalLightComponent.direction"), direction)
-
+    lightRows(strings, locked = cycle != null)
     if (cycle != null) ImGui.endDisabled()
 
     val key = "component.DirectionalLightComponent."
@@ -60,4 +52,19 @@ fun DirectionalLightComponent.imgui(engine: Engine) {
             stabilizeProjection = !stabilizeProjection
         }
     }
+}
+
+private fun DirectionalLightComponent.lightRows(strings: StringManager, locked: Boolean) {
+    val key = "component.DirectionalLightComponent."
+    val shownColor = if (locked) currentColor else color
+    val lightColor = floatArrayOf(shownColor.x, shownColor.y, shownColor.z)
+    if (MImGui.colorEdit3(strings.getString("${key}color"), lightColor)) {
+        color.set(lightColor[0], lightColor[1], lightColor[2])
+    }
+
+    val shownIntensity = if (locked) currentIntensity else intensity
+    val newIntensity = MImGui.sliderFloat(shownIntensity, strings.getString("${key}intensity"))
+    if (!locked) intensity = newIntensity
+
+    MImGui.drawVec3Control(strings.getString("${key}direction"), if (locked) currentDirection else direction)
 }

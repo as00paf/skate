@@ -33,8 +33,8 @@ class LightingUniformsLoader {
         cloudShadow: CloudShadow? = null,
     ) {
         if (directionalLight != null) {
-            shader.uploadVec3f(Uniforms.SUN_DIRECTION, directionalLight.direction)
-            sunColor.set(directionalLight.color).mul(directionalLight.intensity)
+            shader.uploadVec3f(Uniforms.SUN_DIRECTION, directionalLight.currentDirection)
+            sunColor.set(directionalLight.currentColor).mul(directionalLight.currentIntensity)
             shader.uploadVec3f(Uniforms.SUN_COLOR, sunColor)
         } else {
             shader.uploadVec3f(Uniforms.SUN_DIRECTION, ZERO)

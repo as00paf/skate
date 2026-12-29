@@ -43,7 +43,7 @@ class DirectionalLightSystem(private val cameraManager: CameraManager) : System(
     private fun updateLightSpaceMatrix() {
         val camera = cameraManager.camera
         val config = config ?: return
-        if (abs(config.direction.y) > 0.99f) {
+        if (abs(config.currentDirection.y) > 0.99f) {
             lightUp.set(UNIT_Z)
         } else {
             lightUp.set(WORLD_UP)
@@ -106,7 +106,7 @@ class DirectionalLightSystem(private val cameraManager: CameraManager) : System(
 
             val buffer = 50f
             val distance = radius + buffer
-            lightPosition.set(config.direction).mul(-distance).add(lightTarget)
+            lightPosition.set(config.currentDirection).mul(-distance).add(lightTarget)
             lightView.setLookAt(lightPosition, lightTarget, lightUp)
 
             val zNear = 0.1f
@@ -129,7 +129,7 @@ class DirectionalLightSystem(private val cameraManager: CameraManager) : System(
             stabilizeProjection((right - left) / shadowMapSize, lightTarget, lightUp)
 
             val distance = 500f
-            lightPosition.set(config.direction).mul(-distance).add(lightTarget)
+            lightPosition.set(config.currentDirection).mul(-distance).add(lightTarget)
             lightView.setLookAt(lightPosition, lightTarget, lightUp)
 
             val zNear = 1.0f
@@ -148,7 +148,7 @@ class DirectionalLightSystem(private val cameraManager: CameraManager) : System(
     private fun stabilizeProjection(texelSize: Float, lightTarget: Vector3f, lightUp: Vector3f) {
         val config = config ?: return
         if (config.stabilizeProjection) {
-            val fixedEye = Vector3f(config.direction).mul(-1f)
+            val fixedEye = Vector3f(config.currentDirection).mul(-1f)
             val fixedView = Matrix4f().setLookAt(fixedEye, Vector3f(0f, 0f, 0f), lightUp)
 
             val targetInLightSpace = fixedView.transform(Vector4f(lightTarget, 1.0f))

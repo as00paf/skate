@@ -36,7 +36,7 @@ data class EnvironmentComponent(
     var fogHeightFalloff: Float = 0f,
     var renderSky: Boolean = true,
     var renderFog: Boolean = true,
-    /** Uniform light with no position; [DayNightCycleComponent.autoAmbient] drives it. */
+    /** Uniform light with no position. [DayNightCycleComponent.autoAmbient] shows [currentAmbientColor] instead. */
     @Contextual
     val ambientColor: Vector3f = Vector3f(1f, 1f, 1f),
     var ambientIntensity: Float = DEFAULT_AMBIENT_INTENSITY,
@@ -76,11 +76,35 @@ data class EnvironmentComponent(
     /** This environment's wind as a [WindField] (one instance, refreshed from the fields on each call). */
     fun wind(): WindField = windField.set(windDirection, windSpeed, windGustStrength, windGustScale, windTurbulence)
 
+    @Transient
+    private val drivenAmbient = Vector3f()
+
+    @Transient
+    private var drivenAmbientIntensity = 0f
+
+    @Transient
+    var isAmbientDriven: Boolean = false
+        private set
+
+    val currentAmbientColor: Vector3f get() = if (isAmbientDriven) drivenAmbient else ambientColor
+    val currentAmbientIntensity: Float get() = if (isAmbientDriven) drivenAmbientIntensity else ambientIntensity
+
     override fun reset() {
         runtime.reset()
     }
 
-    fun ambient(out: Vector3f): Vector3f = out.set(ambientColor).mul(ambientIntensity)
+    /** Lights the scene with the returned colour, for the caller to fill in, until [releaseAmbient]. */
+    fun driveAmbient(intensity: Float): Vector3f {
+        isAmbientDriven = true
+        drivenAmbientIntensity = intensity
+        return drivenAmbient
+    }
+
+    fun releaseAmbient() {
+        isAmbientDriven = false
+    }
+
+    fun ambient(out: Vector3f): Vector3f = out.set(currentAmbientColor).mul(currentAmbientIntensity)
 
     fun applyPreset(preset: EnvironmentPreset) {
         when (preset) {
