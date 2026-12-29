@@ -59,4 +59,48 @@ class PackBuilderTest {
         val found = ReferenceCollector(dir, registry).collect(listOf(scene)).map { it.name }.toSet()
         assertEquals(setOf("a.scene", "p.prefab", "used.png", "m.gltf", "m.bin"), found)
     }
+
+    private fun namesReachedFrom(name: String, text: String): Set<String> {
+        File(dir, "before.png").writeText("png")
+        File(dir, "after.png").writeText("png")
+        val file = File(dir, name).also { it.writeText(text) }
+        return ReferenceCollector(dir, codeExtensions = setOf("kts")).collect(listOf(file)).map { it.name }.toSet()
+    }
+
+    @Test
+    fun ReferenceCollector_FindsReferencesAroundALongPlainString() {
+        val text = """{"a":"before.png","notes":"${"x".repeat(LONG)}","b":"after.png"}"""
+        assertEquals(setOf("a.scene", "before.png", "after.png"), namesReachedFrom("a.scene", text))
+    }
+
+    @Test
+    fun ReferenceCollector_FindsReferencesAroundALongEscapedString() {
+        val text = """{"a":"before.png","notes":"${"""x\"\\\n""".repeat(LONG / 7)}","b":"after.png"}"""
+        assertEquals(setOf("a.scene", "before.png", "after.png"), namesReachedFrom("a.scene", text))
+    }
+
+    @Test
+    fun ReferenceCollector_ReadsLongLinesInModelsAndScripts() {
+        val long = "x".repeat(LONG)
+        val files = mapOf(
+            "m.obj" to "mtllib $long\nmtllib before.png\n",
+            "m.mtl" to "map_$long $long\nmap_Kd -o $long after.png\n",
+            "m.dae" to "<init_from>$long</init_from><init_from> after.png </init_from>",
+            "s.kts" to "val a = \"$long\" + \"after.png\"",
+        )
+        val found = files.mapValues { (name, text) -> namesReachedFrom(name, text) - name }
+        assertEquals(
+            mapOf(
+                "m.obj" to setOf("before.png"),
+                "m.mtl" to setOf("after.png"),
+                "m.dae" to setOf("after.png"),
+                "s.kts" to setOf("after.png"),
+            ),
+            found,
+        )
+    }
+
+    private companion object {
+        const val LONG = 100_000
+    }
 }
