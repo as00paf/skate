@@ -92,7 +92,8 @@ printed as one JSON value, engine logs go to stderr. `skate batch` runs one `{"o
 per line in one session, on a temporary copy of the project. When every line succeeds it brings
 its changes into the project; when one fails it changes nothing there but new captures, builds
 and cache entries. Files other programs save meanwhile are kept: if the batch changed one of
-them too, it saves nothing and names it.
+them too, it saves nothing and names it. An error names its line (`moves.jsonl:3:`); a line that
+is not valid JSON or names an unknown operation is refused before any line runs (exit code 2).
 
 Kinds: `query` reads only; `edit` is an undoable editor command; `file` writes files and cannot be undone;
 `async` waits for a command that completes later. `needs display` marks a pixel operation (`scene.capture`): it

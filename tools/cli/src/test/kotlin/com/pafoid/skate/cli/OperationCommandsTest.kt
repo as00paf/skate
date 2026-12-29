@@ -109,11 +109,25 @@ class OperationCommandsTest {
         assertEquals(1, runner.batch(project, batch, dryRun = false))
         assertEquals(2, out.size, out.joinToString("\n"))
         assertTrue(out[1].contains("Box_0"))
-        assertEquals(1, err.size)
+        val failure = err.single()
+        assertTrue(failure.startsWith("skate: calls.jsonl:5: scene.entities: Scene 'Nope' not found"), failure)
 
         batch.writeText("{not json}\n")
         assertEquals(2, runner.batch(project, batch, dryRun = false))
         assertEquals(1, runner.batch(project, File(dir, "none.jsonl"), dryRun = false))
+    }
+
+    @Test
+    fun Batch_WithAnUnknownOperation_NamesItsLineAndRunsNothing() {
+        val project = showcase()
+        val before = snapshot(project)
+        val batch = File(dir, "unknown.jsonl").apply {
+            writeText(createCall("NeverMade") + "\n\n" + """{"op": "entity.crate"}""" + "\n")
+        }
+        assertEquals(2, runner.batch(project, batch, dryRun = false))
+        assertEquals(listOf("skate: unknown.jsonl:3: Unknown operation 'entity.crate' (see 'skate ops')"), err)
+        assertEquals(emptyList(), out, "no line ran")
+        assertUnchanged(before, project)
     }
 
     private fun snapshot(project: String): Map<String, ByteArray> {
