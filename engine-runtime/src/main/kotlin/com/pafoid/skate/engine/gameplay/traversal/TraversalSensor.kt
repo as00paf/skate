@@ -18,7 +18,7 @@ enum class TraversalRefusal {
     /** Its top is above every band, or between them. */
     HEIGHT,
 
-    /** Outside ± [TraversalBands.distanceTolerance] of where the move's clip makes contact. */
+    /** Too far from the clip's contact, or too near for a vault: see [TraversalBands.distanceTolerance]. */
     DISTANCE,
 
     /** More than [TraversalBands.maxYawDegrees] off square to its face. */
@@ -50,7 +50,10 @@ data class TraversalBands(
     var ledgeMaxHeight: Float = 2.2f,
     /** Feet to the wall at the ledge grab clip's contact. */
     var ledgeContactDistance: Float = 0.4f,
-    /** Fraction of the clip's contact distance (0.3: ± 30 %). */
+    /**
+     * Fraction of the clip's contact distance (0.3: ± 30 %). A ledge has no near limit: a character touching the wall
+     * stands its own radius from it, and the grab moves it out to the hang.
+     */
     var distanceTolerance: Float = 0.3f,
     /** Degrees between the facing and the face normal. */
     var maxYawDegrees: Float = 45f,
@@ -164,8 +167,7 @@ class TraversalSensor(private val probes: IkProbes, bands: TraversalBands = Trav
             ledge.height <= bands.ledgeMaxHeight -> TraversalMove.LEDGE
             else -> return refuse(TraversalRefusal.HEIGHT)
         }
-        val contact = if (move == TraversalMove.VAULT) bands.vaultContactDistance else bands.ledgeContactDistance
-        if (abs(distance - contact) > bands.distanceTolerance * contact + EPSILON) return refuse(TraversalRefusal.DISTANCE)
+        if (!inContactRange(move, distance)) return refuse(TraversalRefusal.DISTANCE)
         if (yaw > bands.maxYawDegrees + EPSILON) return refuse(TraversalRefusal.YAW)
         if (move == TraversalMove.LEDGE) return base.copy(move = move)
 
@@ -174,6 +176,13 @@ class TraversalSensor(private val probes: IkProbes, bands: TraversalBands = Trav
         val ground = probes.groundNormal(behind, u, above = ledge.height - LAND_TOP_GAP, below = bands.ledgeMaxHeight, layerMask = layerMask, exclude = exclude)
             ?: return refuse(TraversalRefusal.NO_LANDING)
         return base.copy(move = move, depth = depth, landing = Vector3f(ground.point))
+    }
+
+    private fun inContactRange(move: TraversalMove, distance: Float): Boolean {
+        val vault = move == TraversalMove.VAULT
+        val contact = if (vault) bands.vaultContactDistance else bands.ledgeContactDistance
+        val error = if (vault) abs(distance - contact) else distance - contact
+        return error <= bands.distanceTolerance * contact + EPSILON
     }
 
     private fun step(origin: Vector3f, f: Vector3f, u: Vector3f, layerMask: Int, exclude: IPhysicsBody3D?): TraversalResult {
