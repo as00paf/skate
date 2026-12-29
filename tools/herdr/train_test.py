@@ -143,8 +143,11 @@ class TrainTest(Scratch):
         self.assertEqual(2, self.train("fix").returncode)
         self.assertEqual(2, self.train("merged").returncode)
         self.merge_pr()
+        self.git(self.main, "pull", "-q", "--ff-only", "origin", "master")  # as the lead does first
         r = self.train("merged")
         self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+        self.assertIn("\n  issues archive REN-1\n", r.stdout)
+        self.assertNotIn("AUD-1", r.stdout)
         self.git(self.main, "merge-base", "--is-ancestor", "origin/master", "landing")
         self.assertEqual(["AUD-1"], [t for w in self.status()["landed"] for t in w["tasks"]])
         self.assertEqual([sent], self.pushes())
@@ -178,6 +181,18 @@ class TrainTest(Scratch):
         self.assertEqual("Round 72: AUD-1", self.pr()["title"])
         self.assertIsNone(self.status()["stop"])
         self.assertEqual(0, self.land(self.render, late).returncode)
+
+    def test_a_task_that_is_not_on_master_as_a_whole_is_not_archived(self):
+        off = self.work(self.render, "REN-1", "a.txt", "1\n")
+        self.work(self.render, "REN-2", "c.txt", "1\n")
+        sent = self.work(self.audio, "AUD-1", "b.txt", "1\n")
+        self.ci(**{sent: "green"})
+        self.assertEqual(0, self.train("run", "--now").returncode)
+        self.assertEqual(0, self.land(self.main, "revert", off[:9]).returncode)
+        self.work(self.audio, "AUD-1", "b.txt", "2\n")
+        self.merge_pr()
+        r = self.train("merged")
+        self.assertIn("\n  issues archive REN-2\nNot yet: REN-1, AUD-1 (", r.stdout, r.stderr)
 
     def test_code_that_reached_master_meanwhile_is_tested_with_the_batch_first(self):
         sent = self.work(self.render, "REN-1", "a.txt", "1\n")
