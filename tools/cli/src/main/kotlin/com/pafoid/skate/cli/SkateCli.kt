@@ -8,13 +8,15 @@ import java.io.PrintStream
 import kotlin.system.exitProcess
 
 fun main(args: Array<String>) {
-    System.setOut(PrintStream(System.out, true, StandardStreams.charsetOf("stdout")))
+    val stdout = PrintStream(System.out, true, StandardStreams.charsetOf("stdout"))
+    val out: (String) -> Unit = { stdout.println(it) }
     System.setErr(PrintStream(System.err, true, StandardStreams.charsetOf("stderr")))
+    System.setOut(System.err)
     LwjglNatives.prepare()
-    exitProcess(runCli(args.toList()))
+    exitProcess(runCli(args.toList(), OperationRunner(out = out), out))
 }
 
-fun runCli(args: List<String>, runner: OperationRunner = OperationRunner()): Int {
+fun runCli(args: List<String>, runner: OperationRunner = OperationRunner(), out: (String) -> Unit = ::println): Int {
     val command = try {
         CliArguments.parse(args)
     } catch (e: CliParseException) {
@@ -22,9 +24,9 @@ fun runCli(args: List<String>, runner: OperationRunner = OperationRunner()): Int
         return 2
     }
     return when (command) {
-        CliCommand.Help -> 0.also { println(CliArguments.usage) }
-        is CliCommand.CommandHelp -> 0.also { println(command.text) }
-        CliCommand.Version -> 0.also { println(BuildConfig.ENGINE_VERSION) }
+        CliCommand.Help -> 0.also { out(CliArguments.usage) }
+        is CliCommand.CommandHelp -> 0.also { out(command.text) }
+        CliCommand.Version -> 0.also { out(BuildConfig.ENGINE_VERSION) }
         is CliCommand.Validate -> runner.validate(command.project)
         is CliCommand.Ops -> runner.list(command.area, command.grep)
         is CliCommand.Op -> runner.run(command.id, command.project, command.args, command.dryRun)
