@@ -85,12 +85,13 @@ class SunCycleLockTest {
         sun.intensity = 0.25f
         sun.color.set(1f, 0f, 0f)
         system.update(1f)
-        assertEquals(0.25f, sun.intensity)
-        assertEquals(1f, sun.color.x)
-        assertEquals(0f, sun.color.y)
+        assertEquals(0.25f, sun.currentIntensity)
+        assertEquals(1f, sun.currentColor.x)
+        assertEquals(0f, sun.currentColor.y)
 
         disable.undo()
         system.update(1f)
-        assertEquals(1f, sun.intensity, 1e-4f, "noon: the cycle drives the sun again")
+        assertEquals(1f, sun.currentIntensity, 1e-4f, "noon: the cycle drives the sun again")
+        assertEquals(0.25f, sun.intensity, "the edit is kept for when the cycle is off")
     }
 }

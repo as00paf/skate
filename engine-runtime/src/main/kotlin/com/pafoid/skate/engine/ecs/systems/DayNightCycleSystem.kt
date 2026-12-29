@@ -12,7 +12,8 @@ import kotlin.math.sin
 /**
  * Time only advances in Play, at [DayNightCycleComponent.timeScale]; the sun and (with
  * [DayNightCycleComponent.autoAmbient]) the ambient colour follow the time of day in the editor too, so changing the
- * time moves the sun.
+ * time moves the sun. The saved sun and ambient light stay as they are, and light the scene again when the cycle is
+ * off.
  */
 class DayNightCycleSystem : System() {
     override val phase: SystemPhase get() = SystemPhase.PRE_UPDATE
@@ -20,12 +21,19 @@ class DayNightCycleSystem : System() {
     override val runsInEditMode: Boolean get() = true
 
     override fun update(dt: Float) {
-        val cycle = scene.getComponent<DayNightCycleComponent>()?.takeIf { it.enabled } ?: return
+        val sun = SceneSun.of(scene)
+        val environment = scene.getComponent<EnvironmentComponent>()
+        val cycle = scene.getComponent<DayNightCycleComponent>()?.takeIf { it.enabled }
+        if (cycle == null) {
+            sun?.release()
+            environment?.releaseAmbient()
+            return
+        }
         if (scene.isRunning) {
             val hoursPerSecond = 24f / cycle.dayDuration * cycle.timeScale
             cycle.timeOfDay = (cycle.timeOfDay + dt * hoursPerSecond).mod(24f)
         }
-        applyDayNightCycle(cycle, SceneSun.of(scene), scene.getComponent<EnvironmentComponent>())
+        applyDayNightCycle(cycle, sun, environment)
     }
 }
 
@@ -41,14 +49,14 @@ const val SUN_ARC_AZIMUTH_DEGREES = 45f
 fun applyDayNightCycle(cycle: DayNightCycleComponent, sun: DirectionalLightComponent?, environment: EnvironmentComponent?) {
     val time = cycle.timeOfDay
     cycle.isDaytime = time in 6f..18f
-    cycle.shadowIntensity = if (cycle.isDaytime) 1f else 0.3f
-    sun?.let {
+    sun?.drive()?.let {
         sunDirection(time, it.direction)
         it.intensity = sunColor(cycle, time, it.color)
     }
-    if (cycle.autoAmbient && environment != null) {
-        environment.ambientColor.set(cycle.nightAmbient).lerp(cycle.dayAmbient, daylight(time))
-        environment.ambientIntensity = 1f
+    if (cycle.autoAmbient) {
+        environment?.driveAmbient(1f)?.set(cycle.nightAmbient)?.lerp(cycle.dayAmbient, daylight(time))
+    } else {
+        environment?.releaseAmbient()
     }
 }
 

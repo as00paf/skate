@@ -28,6 +28,8 @@ class EnvironmentTrack : ReplayTrack {
     private var modes = IntArray(0)
     private val live = FloatArray(FIELDS)
     private var liveModes = 0
+    private var sunWasDriven = false
+    private var ambientWasDriven = false
     private val blended = FloatArray(FIELDS)
     private val drift = Vector2f()
     private val shape = Vector2f()
@@ -66,10 +68,14 @@ class EnvironmentTrack : ReplayTrack {
 
     override fun enterReplay(scene: Scene) {
         liveModes = read(scene, live, 0)
+        sunWasDriven = SceneSun.of(scene)?.isDriven == true
+        ambientWasDriven = scene.getComponent<EnvironmentComponent>()?.isAmbientDriven == true
     }
 
     override fun exitReplay(scene: Scene) {
         write(scene, live, liveModes)
+        if (!sunWasDriven) SceneSun.of(scene)?.release()
+        if (!ambientWasDriven) scene.getComponent<EnvironmentComponent>()?.releaseAmbient()
         scene.getComponent<EnvironmentComponent>()?.runtime?.replayTime = Float.NaN
         scene.getComponent<CloudLayerComponent>()?.motion?.live()
     }
@@ -86,7 +92,6 @@ class EnvironmentTrack : ReplayTrack {
         clouds?.let { readClouds(it, environment, out, at) }
         cycle?.let {
             out[at + TIME_OF_DAY] = it.timeOfDay
-            out[at + SHADOW_INTENSITY] = it.shadowIntensity
         }
         SceneSun.of(scene)?.let { readSun(it, out, at) }
         return modesOf(environment, cycle)
@@ -101,7 +106,6 @@ class EnvironmentTrack : ReplayTrack {
         }
         scene.getComponent<DayNightCycleComponent>()?.let {
             it.timeOfDay = from[TIME_OF_DAY]
-            it.shadowIntensity = from[SHADOW_INTENSITY]
             it.isDaytime = modes and DAYTIME != 0
         }
         scene.getComponent<CloudLayerComponent>()?.let {
@@ -110,7 +114,7 @@ class EnvironmentTrack : ReplayTrack {
             it.cloudType = from[CLOUD_TYPE]
             it.altitude = from[CLOUD_ALTITUDE]
         }
-        SceneSun.of(scene)?.let {
+        SceneSun.of(scene)?.drive()?.let {
             from.get(SUN_DIRECTION, it.direction)
             from.get(SUN_COLOR, it.color)
             it.intensity = from[SUN_INTENSITY]
@@ -137,9 +141,9 @@ class EnvironmentTrack : ReplayTrack {
     }
 
     private fun readSun(sun: DirectionalLightComponent, out: FloatArray, at: Int) {
-        out.put(at + SUN_DIRECTION, sun.direction)
-        out.put(at + SUN_COLOR, sun.color)
-        out[at + SUN_INTENSITY] = sun.intensity
+        out.put(at + SUN_DIRECTION, sun.currentDirection)
+        out.put(at + SUN_COLOR, sun.currentColor)
+        out[at + SUN_INTENSITY] = sun.currentIntensity
     }
 
     private fun readEnvironment(e: EnvironmentComponent, out: FloatArray, at: Int) {
@@ -154,8 +158,8 @@ class EnvironmentTrack : ReplayTrack {
         out[at + FOG_END] = e.fogEnd
         out[at + FOG_HEIGHT] = e.fogHeight
         out[at + FOG_FALLOFF] = e.fogHeightFalloff
-        out.put(at + AMBIENT_COLOR, e.ambientColor)
-        out[at + AMBIENT_INTENSITY] = e.ambientIntensity
+        out.put(at + AMBIENT_COLOR, e.currentAmbientColor)
+        out[at + AMBIENT_INTENSITY] = e.currentAmbientIntensity
         out[at + REFLECTION] = e.reflectionIntensity
         out[at + SKY_LIGHT] = e.skyLightIntensity
         out[at + WIND_DIRECTION] = e.windDirection
@@ -177,8 +181,7 @@ class EnvironmentTrack : ReplayTrack {
         e.fogEnd = from[FOG_END]
         e.fogHeight = from[FOG_HEIGHT]
         e.fogHeightFalloff = from[FOG_FALLOFF]
-        from.get(AMBIENT_COLOR, e.ambientColor)
-        e.ambientIntensity = from[AMBIENT_INTENSITY]
+        from.get(AMBIENT_COLOR, e.driveAmbient(from[AMBIENT_INTENSITY]))
         e.reflectionIntensity = from[REFLECTION]
         e.skyLightIntensity = from[SKY_LIGHT]
         e.windDirection = from[WIND_DIRECTION]
@@ -192,37 +195,36 @@ class EnvironmentTrack : ReplayTrack {
 
 private const val CLOCK = 0
 private const val TIME_OF_DAY = 1
-private const val SHADOW_INTENSITY = 2
-private const val SUN_DIRECTION = 3
-private const val SUN_COLOR = 6
-private const val SUN_INTENSITY = 9
-private const val SKY_COLOR = 10
-private const val SKY_TINT = 13
-private const val SKY_EXPOSURE = 16
-private const val SKY_ROTATION = 17
-private const val FOG_COLOR = 18
-private const val FOG_DENSITY = 21
-private const val FOG_START = 22
-private const val FOG_END = 23
-private const val FOG_HEIGHT = 24
-private const val FOG_FALLOFF = 25
-private const val AMBIENT_COLOR = 26
-private const val AMBIENT_INTENSITY = 29
-private const val REFLECTION = 30
-private const val SKY_LIGHT = 31
-private const val WIND_DIRECTION = 32
-private const val WIND_SPEED = 33
-private const val WIND_GUSTS = 34
-private const val WIND_GUST_SCALE = 35
-private const val WIND_TURBULENCE = 36
-private const val SNOW = 37
-private const val CLOUD_DRIFT = 38
-private const val CLOUD_SHAPE = 40
-private const val CLOUD_COVERAGE = 42
-private const val CLOUD_DENSITY = 43
-private const val CLOUD_TYPE = 44
-private const val CLOUD_ALTITUDE = 45
-private const val FIELDS = 46
+private const val SUN_DIRECTION = 2
+private const val SUN_COLOR = 5
+private const val SUN_INTENSITY = 8
+private const val SKY_COLOR = 9
+private const val SKY_TINT = 12
+private const val SKY_EXPOSURE = 15
+private const val SKY_ROTATION = 16
+private const val FOG_COLOR = 17
+private const val FOG_DENSITY = 20
+private const val FOG_START = 21
+private const val FOG_END = 22
+private const val FOG_HEIGHT = 23
+private const val FOG_FALLOFF = 24
+private const val AMBIENT_COLOR = 25
+private const val AMBIENT_INTENSITY = 28
+private const val REFLECTION = 29
+private const val SKY_LIGHT = 30
+private const val WIND_DIRECTION = 31
+private const val WIND_SPEED = 32
+private const val WIND_GUSTS = 33
+private const val WIND_GUST_SCALE = 34
+private const val WIND_TURBULENCE = 35
+private const val SNOW = 36
+private const val CLOUD_DRIFT = 37
+private const val CLOUD_SHAPE = 39
+private const val CLOUD_COVERAGE = 41
+private const val CLOUD_DENSITY = 42
+private const val CLOUD_TYPE = 43
+private const val CLOUD_ALTITUDE = 44
+private const val FIELDS = 45
 
 private const val HOURS = 24f
 private const val DEGREES = 360f

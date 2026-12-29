@@ -328,7 +328,6 @@ default shown.
 |-------|------|---------|-------------|
 | `timeOfDay` | Float | `12` | Current hour of the cycle, from 0 to 24. 12 is noon; it sets the sun position and color. |
 | `dayDuration` | Float | `300` | Real seconds for a full 24-hour cycle (60 to 600). Lower values make days pass faster. |
-| `shadowIntensity` | Float | `1` | Shadow strength set by the cycle: 1 during the day, lower at night. 0 = no shadows. |
 | `autoAmbient` | Boolean | `true` | Blends the scene ambient light between the night and day ambient colors as time passes. |
 | `timeScale` | Float | `1` | Speed multiplier for the cycle. 1 = normal, 0 = paused, higher values speed time up. |
 | `noonColor` | Vector3f | `(1, 0.95, 0.8)` | Sunlight color in the middle of the day, when the sun is at its highest. |
@@ -995,7 +994,7 @@ default shown.
 | `renderSky` | Boolean | `true` | Draws the sky (texture or sky color) behind the scene. Off leaves a plain background. |
 | `renderFog` | Boolean | `true` | Applies distance fog to the scene. Off disables fog regardless of its density. |
 | `ambientColor` | Vector3f | `(1, 1, 1)` | Color of the ambient light applied evenly to every surface, independent of direction and position. Driven by the day/night cycle when its Auto Ambient is on. |
-| `ambientIntensity` | Float | `0.25` | Brightness of the ambient light that fills the shadows. 0 = none, higher brightens the whole scene. |
+| `ambientIntensity` | Float | `0.25` | Brightness of the ambient light that fills the shadows. 0 = none, higher brightens the whole scene. Not used while the day/night cycle's Auto Ambient is on. |
 | `reflectionIntensity` | Float | `1` | Strength of the sky reflections on surfaces: shiny metals mirror the sky, other materials catch it at grazing angles. 0 = no reflections. |
 | `skyLightIntensity` | Float | `0.35` | Strength of the light the sky casts on surfaces (blue from above, darker from below), added to the ambient light. 0 = none. |
 | `fogCycleButton` | String | `""` | Runtime UI button that steps through the fog demo presets when clicked in Play. Empty = none. |

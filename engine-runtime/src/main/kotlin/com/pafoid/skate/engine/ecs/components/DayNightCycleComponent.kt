@@ -9,7 +9,6 @@ import org.joml.Vector3f
 data class DayNightCycleComponent(
     var timeOfDay: Float = 12f,
     @Range(min = 1.0, max = 86400.0) var dayDuration: Float = 300f, // seconds per in-game day; the system divides by it
-    var shadowIntensity: Float = 1f,
     var autoAmbient: Boolean = true,
     var timeScale: Float = 1.0f,
     @Contextual val noonColor: Vector3f = Vector3f(1.0f, 0.95f, 0.8f),  // Warm sunlight
