@@ -3,10 +3,10 @@ package com.pafoid.skate.editor.ui.windows.scripting
 import com.pafoid.skate.editor.events.EditorError
 import com.pafoid.skate.editor.events.ScriptSaved
 import com.pafoid.skate.editor.operations.EditorSession
-import com.pafoid.skate.editor.scripting.ScriptConflicts
 import com.pafoid.skate.editor.scripting.ScriptDocument
 import com.pafoid.skate.editor.scripting.ScriptTabs
 import com.pafoid.skate.editor.scripting.ScriptTemplates
+import com.pafoid.skate.editor.systems.DiskConflicts
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.systems.UnsavedAssetRegistry
 import com.pafoid.skate.editor.ui.actions.EditorViews
@@ -41,7 +41,7 @@ class ScriptEditorFilesTest {
     private val saved = mutableListOf<ScriptSaved>()
     private val tabs = ScriptTabs()
     private var settled = 0
-    private val conflicts = ScriptConflicts { settled++ }
+    private val conflicts = DiskConflicts { settled++ }
     private val registry = UnsavedAssetRegistry()
 
     private fun window(): ScriptEditorWindow {

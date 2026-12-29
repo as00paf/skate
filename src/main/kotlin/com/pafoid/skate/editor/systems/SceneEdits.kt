@@ -73,6 +73,14 @@ class SceneEdits(private val sceneManager: SceneManager, events: EventSystem) {
     }
 
     @Synchronized
+    fun reloaded(before: Scene, scene: Scene) {
+        val state = stateOf(before)
+        state.reloaded()
+        states[scene] = state
+        sync()
+    }
+
+    @Synchronized
     private fun onSaved(scene: Scene) {
         sync()
         stateOf(scene).saveFinished()
@@ -111,6 +119,12 @@ internal class SceneState(unsaved: Boolean) {
 
     fun changedOutsideHistory() {
         position = position.copy(outsideChanges = position.outsideChanges + 1)
+    }
+
+    fun reloaded() {
+        changedOutsideHistory()
+        beingSaved.clear()
+        onDisk = position
     }
 
     fun saveStarted() {

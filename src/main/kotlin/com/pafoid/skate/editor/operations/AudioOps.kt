@@ -96,7 +96,7 @@ object AudioOps {
                 write = { settings ->
                     project.gameplaySettings = project.gameplaySettings.copy(audio = settings)
                     session.engine.audioEngine.applyConfig(settings.toConfig())
-                    session.projects.saveProject()
+                    session.disk.writeProject { session.projects.saveProject() }
                 },
                 settings = args,
             )
