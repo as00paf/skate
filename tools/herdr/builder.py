@@ -74,12 +74,15 @@ window of the app it started (run.init.gradle.kts marks that process with the jo
 never followed or closed), then closes it after --seconds (WM_CLOSE, killed after 15 s). The app captures itself (REN-103): run-session
 sets SKATE_RUN_CAPTURE_DIR (the job directory), _SHOTS (--shot) and _FPS (--video), and packs its JPEG frames into an
 MJPEG video.avi. `run editor --project P [--scene S] [--play]` (TLG-100) also sets SKATE_EDITOR_PROJECT (the
-.skateproject file, a Windows path), SKATE_EDITOR_SCENE and SKATE_EDITOR_PLAY=1: the editor opens that project instead
+.skateproject file, as a Windows path; --project itself takes a WSL or worktree-relative one), SKATE_EDITOR_SCENE and
+SKATE_EDITOR_PLAY=1: the editor opens that project instead
 of the last one, makes the scene active and enters Play. The editor keeps its settings and layout in <job>/userdata
 (JAVA_TOOL_OPTIONS=-Dskate.userDataDir), which starts with a copy of the human's editor.config and no layout: a run never
 rewrites the human's layout, and always starts on the default one. `run editor --script S` (TLG-132) copies the JSONL
 UI script S into the job (script.jsonl) and sets SKATE_EDITOR_SCRIPT (EDT-205 plays it once the project opens); the
 result lists the editor's [editor-script] lines and `script: done N/N`, and the job fails unless the script finished.
+The client checks S first (ui_script.py), a failed step closes the window early, and {job} in S becomes a folder on the
+Windows disk (TLG-193).
 `run game --input T` (TLG-130) writes a project.play automation file (automation.json: T's events, a visible window,
 a close well after --seconds) and sets SKATE_PLAY_AUTOMATION, so the game plays the input timeline T from its first
 frame. `run editor --project P --input T` (TLG-135) copies T into the job (input.jsonl) and sets SKATE_EDITOR_INPUT:
@@ -90,6 +93,9 @@ timeline started playing. One window session at a time, never beside the GPU or 
                                use a fake
   SKATE_BUILDER_RUN_STARTUP_S  seconds to wait for the window, build included (default 900)
   SKATE_BUILDER_RUN_POLL       seconds between window checks (default 2)
+  SKATE_BUILDER_RUN_FAILED_S   seconds the window stays open after a UI script failed (default 3)
+  SKATE_BUILDER_RUN_FILES      where the {job} folders of UI scripts go, a WSL path (default:
+                               %LOCALAPPDATA%\\skate-builder\\run)
   SKATE_BUILDER_EDITOR_USER_DATA  the human's editor user-data folder, a WSL path (default: %APPDATA%\\Skate; empty:
                                copy nothing)
 
@@ -119,6 +125,9 @@ History (TLG-165): every finished job adds a line to <spool>/history/<day>.jsonl
 of the tree; a check also its parts, TLG-164). `build.sh summary [YYYY-MM-DD]` prints that day's jobs, run and wait time
 per lane, the runs repeated on an unchanged tree and what the checks ran; `build.sh status` shows each lane's queue,
 today's waits and a running check's parts. Nothing removes these files.
+
+Project (TLG-193): `build.sh project <template> [<folder>]` is a dist job that then runs the fresh install's `skate
+create`, so the project comes from the same tree as the window or the scenario run that uses it.
 
 Scenario lane (TLG-131): `build.sh scenario <project> [<scenario>...] [--windowed] [--update-baselines]` runs
 `skate test` (CLI-18, docs/scenarios.md) from the worktree's dist install through `builder.py scenario-run`: no Gradle,
@@ -155,6 +164,7 @@ import sys
 import threading
 import time
 from concurrent.futures import Future, ThreadPoolExecutor
+from concurrent.futures import wait as wait_futures
 import xml.etree.ElementTree as ET
 import zipfile
 from dataclasses import dataclass, field
@@ -167,8 +177,9 @@ PROTOCOL = 1
 # Keys inside "run" count too, as "run.<key>", except the ones every run-lane builder reads (RUN_BASE_KEYS, TLG-89).
 REQUEST_FIELDS = frozenset({"v", "id", "submitted", "requester", "worktree", "lane", "tasks", "tests", "rerun", "env",
                             "profile", "priority", "run", "run.project", "run.scene", "run.play", "run.script",
-                            "run.input", "run.editor_input", "dist", "task_tests", "scenario",
+                            "run.input", "run.editor_input", "dist", "create", "task_tests", "scenario",
                             "device_scenario", "check"})
+WINDOWS_PATH = re.compile(r"[A-Za-z]:|\\\\")
 RUN_BASE_KEYS = frozenset({"target", "bin", "seconds", "shots", "video"})
 SERVER_FIELDS = frozenset({"attempts", "infra", "queued_s", "flags", "blocked_native_loads", "gate_wait_s", "gpu_s",
                            "check_plan"})
@@ -213,6 +224,9 @@ DIST_GAME_JARS = "build/libs/skate-game*.jar"
 DIST_KIT = "templates/ai/"
 DIST_TAG = "[dist]"
 DIST_CLI_MAIN = "com.pafoid.skate.cli.SkateCliKt"  # bin/skate's main class; an older dist's bin/skate was the editor
+PROJECT_CREATE_S = 600  # limit of the skate create of build.sh project
+# cmd.exe takes 8191 characters: what skate.bat may get as scenario files; its own java line needs the rest (TLG-193)
+SCENARIO_ARGS_MAX = 6000
 SCENARIO_TAG = "[scenario]"
 SCENARIO_SLOTS = 2  # scenario jobs at once (TLG-131): beside the Gradle slots, not in them
 SCENARIO_DIR = "Scenarios"  # ScenarioFiles.DIR
@@ -364,7 +378,7 @@ def priority_of(requester: str) -> str:
 def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] | None = None,
                   rerun: bool = False, rhi: str = "", ci: bool = False, profile: bool = False,
                   android: str = "", serial: str = "", run: dict | None = None, baseline: bool = False,
-                  scenario: dict | None = None, device_scenario: str = "") -> dict:
+                  scenario: dict | None = None, device_scenario: str = "", create: dict | None = None) -> dict:
     """Maps a client verb to an allowlisted Gradle request. Raises ValueError for anything else."""
     if baseline and verb != "lint":
         raise ValueError("--baseline applies to lint only")
@@ -396,12 +410,14 @@ def build_request(verb: str, worktree: Path, module: str = "", tests: list[str] 
         if module or root_only or rhi or ci or profile or serial:
             raise ValueError("check takes only --tests and --rerun")
         return check_request(worktree, tests or [], rerun)
-    if verb == "dist":
+    if verb in ("dist", "project"):
         if module or tests or rerun or rhi or ci or profile or serial:
-            raise ValueError("dist installs the whole engine (installDist); it takes no options")
+            raise ValueError("dist installs the whole engine (installDist); it takes no options" if verb == "dist" else
+                             "project takes a template and a folder")
         who = requester_for(worktree)
         return {"v": PROTOCOL, "requester": who, "worktree": str(worktree), "lane": "unit", "tasks": list(DIST_TASKS),
                 "tests": [], "rerun": False, "env": {}, "profile": False, "dist": True,
+                **({"create": create_spec(worktree, create or {})} if verb == "project" else {}),
                 "priority": priority_of(who)}
     if verb == "guards":
         # TLG-133: every architecture guard, always rerun: the guards read files no test task declares as an input
@@ -520,6 +536,12 @@ def policy_refusal(verb: str, req: dict) -> str:
 
 def policy_notes(verb: str, req: dict) -> list[str]:
     """Advice printed with a request the policy lets through (the job still runs)."""
+    if (req.get("run") or {}).get("script"):
+        import ui_script
+        try:
+            ui_script.Rules(Path(req["worktree"]))
+        except LookupError as e:
+            return [f"note: the UI script was not checked before queueing: {e}"]
     tests = req.get("tests", [])
     guards = [t for t in tests if ".architecture." in f".{t}" or t.startswith("architecture.")]
     if verb == "test" and guards and len(guards) < len(tests):
@@ -1337,6 +1359,22 @@ def android_request(worktree: Path, sub: str, module: str, tests: list[str], rer
     return req
 
 
+def create_spec(worktree: Path, spec: dict) -> dict:
+    """`build.sh project <template> [<folder>]` (TLG-193): what skate create gets. The folder is the project's own, by
+    default build/projects/<template> of the worktree; it must not hold anything yet."""
+    template = spec.get("template", "")
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", template):
+        raise ValueError(f"bad template '{template}' (an id such as skate-game; skate help lists them)")
+    folder = worktree / (spec.get("dir") or f"build/projects/{template}")  # an absolute one stays as it is
+    if WINDOWS_PATH.match(spec.get("dir") or ""):
+        raise ValueError(f"{spec['dir']} is a Windows path: give the WSL path, or one relative to the worktree")
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", folder.name):
+        raise ValueError(f"bad project folder '{folder.name}': its name is the project's (letters, digits, '_', '.', '-')")
+    if folder.exists() and (not folder.is_dir() or any(folder.iterdir())):
+        raise ValueError(f"{folder} exists already: remove it, or name another folder")
+    return {"template": template, "name": folder.name, "parent": str(folder.parent.resolve())}
+
+
 def run_request(worktree: Path, spec: dict) -> dict:
     """`build.sh run editor|game` (TLG-89): one window session of the editor or an exported game on the run lane."""
     target = spec.get("target", "")
@@ -1392,16 +1430,18 @@ def editor_launch(worktree: Path, target: str, spec: dict) -> dict:
 def project_file(worktree: Path, project: str) -> Path:
     """The .skateproject file [project] names: the file itself, or a folder holding exactly one; relative to the
     worktree. Raises ValueError otherwise."""
+    if WINDOWS_PATH.match(project):
+        raise ValueError(f"{project} is a Windows path: give the WSL path (/mnt/c/...), or one relative to the worktree")
     path = Path(project) if Path(project).is_absolute() else worktree / project
     if path.is_dir():
         found = sorted(path.glob("*.skateproject"))
         if len(found) != 1:
             raise ValueError(f"{path} holds {len(found)} .skateproject files: give the folder of one project or its "
-                             ".skateproject file (create a sample with: skate sample --dir <folder>)")
+                             ".skateproject file (build.sh project <template> creates one)")
         path = found[0]
     elif not (path.is_file() and path.suffix == ".skateproject"):
-        raise ValueError(f"no project at {path}: give a project folder or its .skateproject file (create a sample "
-                         "with: skate sample --dir <folder>)")
+        raise ValueError(f"no project at {path}: give a project folder or its .skateproject file, as a WSL path or "
+                         "relative to the worktree (build.sh project <template> creates one)")
     return path.resolve()
 
 
@@ -1473,8 +1513,22 @@ def run_automation(worktree: Path, target: str, spec: dict) -> dict:
             raise ValueError(f"no {key} file at {path}")
         if key == "input":
             read_timeline(path)  # refuse a timeline that cannot be read now, not after the build
+        else:
+            check_ui_script(worktree, path)
         out["editor_input" if key == "input" and target == "editor" else key] = str(path.resolve())
     return out
+
+
+def check_ui_script(worktree: Path, path: Path) -> None:
+    """TLG-193: refuses a UI script the editor would not play, by the worktree's own UiScript.kt (ui_script.py). When
+    that cannot be read, the script goes on unchecked, with a note (policy_notes)."""
+    import ui_script
+    try:
+        found = ui_script.problems(ui_script.Rules(worktree), path.read_text(encoding="utf-8", errors="replace"))
+    except LookupError:
+        return
+    if found:
+        raise ValueError(f"the editor cannot play {path}:\n  " + "\n  ".join(found))
 
 
 def read_timeline(path: Path) -> list:
@@ -1506,6 +1560,7 @@ def request_key(req: dict) -> tuple:
             json.dumps(req.get("task_tests") or {}, sort_keys=True),
             tuple(sorted(req.get("env", {}).items())), bool(req.get("profile")),
             json.dumps(req.get("run") or {}, sort_keys=True), bool(req.get("dist")),
+            json.dumps(req.get("create") or {}, sort_keys=True),
             json.dumps(req.get("scenario") or {}, sort_keys=True), bool(req.get("check")))
 
 
@@ -2390,8 +2445,8 @@ class Server:
             cmd = [sys.executable, str(Path(__file__).resolve()), "run-session", str(self.job_dir(job["id"])),
                    json.dumps(job["run"]), *gate_opt, "--", *cmd]
         elif job.get("dist"):
-            cmd = [sys.executable, str(Path(__file__).resolve()), "dist-install", str(self.job_dir(job["id"])), "--",
-                   *cmd]
+            cmd = [sys.executable, str(Path(__file__).resolve()), "dist-install", str(self.job_dir(job["id"])),
+                   *(["--create", json.dumps(job["create"])] if job.get("create") else []), "--", *cmd]
         log_path = self.job_dir(job["id"]) / "log.txt"
         with open(log_path, "ab") as logf:
             logf.write(f"=== attempt {job['attempts']}: {shlex.join(cmd)}\n".encode())
@@ -2968,6 +3023,8 @@ def format_result(res: dict) -> str:
     if script:
         lines.append(f"script: {script['status']}" + ("" if script["status"].startswith("done") else "; the job fails"))
         lines += [f"  {ln}" for ln in script.get("lines", [])]
+    if (win or {}).get("files"):
+        lines.append(f"files of the script ({RUN_FILES_MARK}): {win['files']}  (kept for a day)")
     timeline = (win or {}).get("input_timeline")
     if timeline:
         lines.append(f"input timeline: {timeline['status']}" +
@@ -3015,6 +3072,15 @@ def format_dist(dist: dict) -> list[str]:
         lines.append("WARNING: this CLI has no 'skate --version' (it exits with an error); 'skate help' ran")
     if not dist.get("starts"):
         lines.append(f"WARNING: the installed skate did not start: {dist.get('start_error', '')}; the job fails")
+    project = dist.get("project")
+    if project:
+        lines.append(f"project: {project.get('file') or project['error'] + '; the job fails'}")
+        if project.get("file"):
+            folder = Path(project["file"]).parent
+            lines.append(f"open it: build.sh run editor --project {folder}; test it: build.sh scenario {folder}")
+        return lines
+    lines.append("test projects: build.sh project <template> creates one with this worktree's build; skate on the PATH is "
+                 "another install")
     kit = dist.get("kit") or []
     if kit:
         lines.append(f"AI kit ({len(kit)} files, rendered by skate create / skate ai update):")
@@ -3832,8 +3898,7 @@ def run_session(job_dir: Path, spec: dict, gradle: list[str], say=None, gate: st
     write_json(job_dir / "app.json", win)
     say(f"window '{win.get('title', '')}' (pid {win.get('pid')}) is up: running for {spec['seconds']} s")
     try:
-        report = json.loads(run_host("session", str(win["hwnd"]), f"{spec['seconds']:g}", str(win["pid"]),
-                                     timeout=spec["seconds"] + 120))
+        report = window_session(job_dir, spec, win, poll, say)
     except (RuntimeError, ValueError) as e:
         say(f"window helper failed: {e}")
         stop_run_app(job_dir)
@@ -3847,6 +3912,9 @@ def run_session(job_dir: Path, spec: dict, gradle: list[str], say=None, gate: st
     report["black"] = black_shots(job_dir, shots)
     if spec.get("script"):
         report["script"] = script_report(read_text(job_dir / "log.txt"))
+    files = read_json(job_dir / RUN_FILES_INFO)
+    if files:
+        report["files"] = files["dir"]
     if spec.get("input"):
         report["input"] = read_json(job_dir / RUN_INPUT_INFO) or {}
     if spec.get("editor_input"):
@@ -3869,21 +3937,78 @@ def run_session(job_dir: Path, spec: dict, gradle: list[str], say=None, gate: st
     return EXIT_OK if report.get("gone_at") is None and not blank and script_ok and input_ok else EXIT_FAILED
 
 
+def window_session(job_dir: Path, spec: dict, win: dict, poll: float, say) -> dict:
+    """Keeps the window [win] for spec["seconds"], closes it and returns the helper's report. A UI script that failed, or
+    that the editor could not read, ends the session SKATE_BUILDER_RUN_FAILED_S (3) s later: nothing more will happen in
+    that window, and others wait for the screen (TLG-193)."""
+    hwnd, pid = str(win["hwnd"]), str(win["pid"])
+    with ThreadPoolExecutor(1) as pool:
+        session = pool.submit(run_host, "session", hwnd, f"{spec['seconds']:g}", pid, timeout=spec["seconds"] + 120)
+        early: dict = {}
+        while spec.get("script") and not wait_futures([session], timeout=poll).done:
+            status = script_report(read_text(job_dir / "log.txt"))["status"]
+            if not status.startswith(("failed", "not run")):
+                continue
+            if not wait_futures([session], timeout=env_float("SKATE_BUILDER_RUN_FAILED_S", 3)).done:
+                say(f"script: {status}: closing the window before its {spec['seconds']:g} s are over")
+                early = json.loads(run_host("session", hwnd, "0", pid))
+            break
+        report = json.loads(session.result())
+    if early:  # the first helper saw the window go, by the second one's hand
+        report.update(gone_at=None, closed=early["closed"])
+    return report
+
+
 RUN_SCRIPT = "script.jsonl"
+RUN_FILES_MARK = "{job}"  # EditorScript.JOB: the job's folder for files, in a script's typed text
 RUN_AUTOMATION = "automation.json"
 RUN_INPUT_INFO = "input.json"
+RUN_FILES_INFO = "files.json"
 RUN_EDITOR_INPUT = "input.jsonl"
 LAUNCH_TAG = "[editor-launch]"  # EditorLaunch.LOG_TAG (EDT-206)
 SCRIPT_TAG = "[editor-script]"  # UiScriptRunner.LOG_TAG (EDT-205)
 SCRIPT_LINES_MAX = 60
 
 
+def run_files_root() -> Path | None:
+    """Where the {job} folders are: SKATE_BUILDER_RUN_FILES, else %LOCALAPPDATA%\\skate-builder\\run, on the Windows disk
+    the editor runs from. None without either: the job's own folder then."""
+    forced = os.environ.get("SKATE_BUILDER_RUN_FILES", "").strip()
+    if forced:
+        return Path(forced)
+    local = "" if os.environ.get("SKATE_BUILDER_RUN_HOST") else local_app_data()
+    return Path(wsl_path(local + "\\skate-builder\\run")) if local else None
+
+
+def run_files_dir(job_dir: Path) -> Path:
+    """What {job} stands for in a UI script: a folder of the job for the projects and exports it creates. The job's own
+    folder is on the WSL share, where that takes minutes (TLG-193). Folders of jobs older than a day go."""
+    root = run_files_root()
+    if not root:
+        return job_dir
+    for old in root.iterdir() if root.is_dir() else ():
+        try:
+            if time.time() - old.stat().st_mtime > RESULT_TTL_S:
+                shutil.rmtree(old, ignore_errors=True)
+        except OSError:
+            pass
+    return root / job_dir.name
+
+
 def prepare_run_automation(job_dir: Path, spec: dict) -> None:
-    """Copies --script into the job (the run plays the copy, whatever happens to the worktree's file) and writes the
+    """Copies --script into the job (the run plays the copy, whatever happens to the worktree's file), with the job's
+    folder for files (run_files_dir) in the place of {job}, and writes the
     game's automation file for --input: project.play's format (GameAutomationConfig), version 1."""
     job_dir.mkdir(parents=True, exist_ok=True)
     if spec.get("script"):
-        shutil.copyfile(spec["script"], job_dir / RUN_SCRIPT)
+        text = Path(spec["script"]).read_bytes().decode("utf-8", "surrogateescape")
+        if RUN_FILES_MARK in text:
+            files = run_files_dir(job_dir)
+            files.mkdir(parents=True, exist_ok=True)
+            write_json(job_dir / RUN_FILES_INFO, {"dir": str(files)})
+            typed = str(files) if os.environ.get("SKATE_BUILDER_RUN_HOST") else windows_path(str(files))
+            text = text.replace(RUN_FILES_MARK, json.dumps(typed)[1:-1])
+        (job_dir / RUN_SCRIPT).write_bytes(text.encode("utf-8", "surrogateescape"))
     if spec.get("editor_input"):
         shutil.copyfile(spec["editor_input"], job_dir / RUN_EDITOR_INPUT)
     if spec.get("input"):
@@ -4163,13 +4288,14 @@ def kill_windows_java(path: str) -> None:
     subprocess.run(["powershell.exe", "-NoProfile", "-Command", ps], capture_output=True)
 
 
-def run_launcher(cmd: list[str], dest: Path) -> tuple[int, str]:
+def run_launcher(cmd: list[str], dest: Path, limit: float = 0) -> tuple[int, str]:
+    limit = limit or env_float("SKATE_BUILDER_DIST_SMOKE_S", 120)
     try:
         r = subprocess.run(cmd, cwd=dest, capture_output=True, text=True, errors="replace", stdin=subprocess.DEVNULL,
-                           timeout=env_float("SKATE_BUILDER_DIST_SMOKE_S", 120))
+                           timeout=limit)
     except subprocess.TimeoutExpired:
         kill_windows_java(str(dest))
-        return EXIT_FAILED, f"no answer within {env_float('SKATE_BUILDER_DIST_SMOKE_S', 120):g} s (stopped)"
+        return EXIT_FAILED, f"no answer within {limit:g} s (stopped)"
     except (OSError, subprocess.SubprocessError) as e:
         return EXIT_FAILED, str(e)
     return r.returncode, (r.stdout + r.stderr).strip()
@@ -4197,9 +4323,26 @@ def dist_smoke(dest: Path) -> dict:
     return {"starts": False, "version": "", "start_error": f"skate help failed ({code}): {tail}"}
 
 
-def dist_install(job_dir: Path, gradle: list[str], worktree: Path | None = None, say=None) -> int:
+def create_project(dest: Path, spec: dict) -> dict:
+    """skate create with the install at [dest] (TLG-193): {"file": the .skateproject} or {"error": why}."""
+    parent = Path(spec["parent"])
+    try:
+        parent.mkdir(parents=True, exist_ok=True)
+        code, out = run_launcher(dist_launcher(dest, "skate") + ["create", spec["name"], "--template", spec["template"], "--dir",
+                                                                 launcher_path(spec["parent"])], dest, PROJECT_CREATE_S)
+        if code != 0:
+            lines = out.splitlines()
+            why = [ln for ln in lines if ln.startswith("skate: ")][:1] or lines[-3:]  # the usage may follow the reason
+            return {"error": f"skate create failed ({code}): " + " | ".join(why)}
+        return {"file": str(project_file(parent, spec["name"]))}
+    except (OSError, ValueError) as e:
+        return {"error": str(e)}
+
+
+def dist_install(job_dir: Path, gradle: list[str], worktree: Path | None = None, say=None, create: dict | None = None) -> int:
     """The dist job's command (TLG-109): Gradle's installDist and gameJar, then the install into dist_dir, the smoke
-    run and the kit listing, reported in <job dir>/dist.json (and a copy in the install). 0 when skate starts."""
+    run and the kit listing, reported in <job dir>/dist.json (and a copy in the install). 0 when skate starts. With
+    [create] the fresh install then creates that project (build.sh project)."""
     say = say or (lambda m: print(f"{DIST_TAG} {m}", flush=True))
     wt = worktree or Path.cwd()
     code = subprocess.run(gradle, stdin=subprocess.DEVNULL).returncode
@@ -4223,9 +4366,12 @@ def dist_install(job_dir: Path, gradle: list[str], worktree: Path | None = None,
     say(f"skate --version: {report['version']}" if report["version"] else
         ("skate starts (no --version)" if report["starts"] else f"skate does not start: {report['start_error']}"))
     say(f"AI kit: {len(report['kit'])} files")
-    write_json(job_dir / "dist.json", report)
     write_json(dest / "dist.json", report)
-    return EXIT_OK if report["starts"] else EXIT_FAILED
+    if create:
+        report["project"] = create_project(dest, create) if report["starts"] else {"error": "skate does not start"}
+        say(f"project: {report['project'].get('file') or report['project']['error']}")
+    write_json(job_dir / "dist.json", report)
+    return EXIT_OK if report["starts"] and not (report.get("project") or {}).get("error") else EXIT_FAILED
 
 
 # ------------------------------------------------------------------------------------------------------------ scenario
@@ -4235,12 +4381,20 @@ def launcher_path(path: str) -> str:
     return path if os.environ.get("SKATE_BUILDER_DIST_SHELL") else windows_path(path)
 
 
-def scenario_command(spec: dict) -> list[str]:
-    """`skate test <project> [<scenario>...] [--windowed] [--update-baselines]` from the dist install."""
-    return (dist_launcher(Path(spec["dist"]), "skate") + ["test", launcher_path(spec["project"])]
-            + [launcher_path(f) for f in spec.get("files") or []]
-            + (["--windowed"] if spec.get("windowed") else [])
-            + (["--update-baselines"] if spec.get("update_baselines") else []))
+def scenario_commands(spec: dict) -> list[list[str]]:
+    """`skate test <project> [<scenario>...] [--windowed] [--update-baselines]` from the dist install. The files are
+    relative to the project; a list too long for one cmd.exe line makes several commands (TLG-193)."""
+    project = Path(spec["project"])
+    groups: list[list[str]] = [[]]
+    for name in spec.get("files") or []:
+        path = Path(name)
+        arg = path.relative_to(project).as_posix() if path.is_relative_to(project) else launcher_path(name)
+        if groups[-1] and sum(len(a) + 3 for a in [*groups[-1], arg]) > SCENARIO_ARGS_MAX:
+            groups.append([])
+        groups[-1].append(arg)
+    head = dist_launcher(Path(spec["dist"]), "skate") + ["test", launcher_path(spec["project"])]
+    flags = (["--windowed"] if spec.get("windowed") else []) + (["--update-baselines"] if spec.get("update_baselines") else [])
+    return [[*head, *files, *flags] for files in groups]
 
 
 def scenario_output(text: str) -> dict | None:
@@ -4277,35 +4431,38 @@ def scenario_run(job_dir: Path, spec: dict, worktree: Path | None = None, say=No
         say(report["error"])
         write_json(job_dir / "scenario.json", report)
         return EXIT_FAILED
-    cmd = scenario_command(spec)
-    say(f"{shlex.join(cmd)} (dist {report['dist_head'][:9] or 'of unknown commit'})")
     started = time.time()
-    lines: list[str] = []
-    try:
-        proc = subprocess.Popen(cmd, cwd=dest, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-                                errors="replace", stdin=subprocess.DEVNULL)
-    except OSError as e:
-        report["error"] = f"skate did not start: {e}"
-        write_json(job_dir / "scenario.json", report)
-        return EXIT_FAILED
-    for line in proc.stdout:
-        lines.append(line)
-        sys.stdout.write(line)
-        sys.stdout.flush()
-    code = proc.wait()
+    code = EXIT_OK
+    for cmd in scenario_commands(spec):
+        say(f"{shlex.join(cmd)} (dist {report['dist_head'][:9] or 'of unknown commit'})")
+        lines: list[str] = []
+        try:
+            proc = subprocess.Popen(cmd, cwd=dest, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                    errors="replace", stdin=subprocess.DEVNULL)
+        except OSError as e:
+            report["error"] = f"skate did not start: {e}"
+            write_json(job_dir / "scenario.json", report)
+            return EXIT_FAILED
+        with proc.stdout:
+            for line in proc.stdout:
+                lines.append(line)
+                sys.stdout.write(line)
+                sys.stdout.flush()
+        ended = proc.wait()
+        code = code or ended
+        data = scenario_output("".join(lines))
+        if data is None:
+            tail = [ln.rstrip() for ln in lines if ln.strip()][-5:]
+            report["error"] = f"skate test exited with {ended} and printed no scenario results" + (
+                ": " + " | ".join(tail) if tail else "")
+            break
+        for key, none in (("passed", 0), ("failed", 0), ("skipped", 0), ("scenarios", []), ("errors", [])):
+            report[key] = (report.get(key) or none) + (data.get(key) or none)
     report["exit"] = code
     report["seconds"] = round(time.time() - started, 1)
-    data = scenario_output("".join(lines))
-    if data is None:
-        tail = [ln.rstrip() for ln in lines if ln.strip()][-5:]
-        report["error"] = f"skate test exited with {code} and printed no scenario results" + (
-            ": " + " | ".join(tail) if tail else "")
-    else:
-        for key in ("passed", "failed", "skipped", "scenarios", "errors"):
-            report[key] = data.get(key)
     write_json(job_dir / "scenario.json", report)
     say(f"exit {code} in {report['seconds']:g} s")
-    return EXIT_OK if code == 0 and data is not None else EXIT_FAILED
+    return EXIT_OK if code == 0 and not report.get("error") else EXIT_FAILED
 
 
 def format_scenario(rep: dict) -> list[str]:
@@ -4402,15 +4559,22 @@ USAGE = """usage: tools/herdr/build.sh <verb> [options]
       builds and opens the editor (:run) or an exported game (:runGame, --bin required), keeps PNG screenshots at
       T s (default: one at the end) and with --video an MJPEG video in the job directory, then closes the window;
       N s after the window opens (default 15, max 120); one at a time, never beside gpu or android device
+  project TEMPLATE [DIR]                                                 (TLG-193) creates a project of that template
+      (skate-game, feature-showcase, ...) with this worktree's own build, for run editor and scenario: installs dist,
+      then runs its skate create. DIR is the project's folder, a WSL path or relative to the worktree (default
+      build/projects/TEMPLATE); it must not exist yet. The skate on the PATH may be older than your branch: a project it
+      makes may not open in your editor
   run editor --project DIR [--scene NAME] [--play]                        (TLG-100) open that project (a folder
-      with one .skateproject, or the file; relative to the worktree) instead of the editor's last one, make NAME
-      the active scene, and enter Play, on the default layout; e.g. run editor --project build/sample/FeatureShowcase
-      --play --seconds 30 after skate sample --dir build/sample
+      with one .skateproject, or the file; a WSL path (/mnt/c/...) or relative to the worktree, never a Windows path)
+      instead of the editor's last one, make NAME the active scene, and enter Play, on the default layout; e.g. run
+      editor --project build/projects/skate-game --play --seconds 30 after project skate-game
   run editor --script FILE.jsonl                                         (TLG-132) play an EDT-205 UI script once
       the project opens (copied into the job); the result lists its [editor-script] lines and `script: done N/N`,
       and the job fails unless it finished: e.g. run editor --project P --script docs/testing/EDT-205.jsonl
-      A step {"op":"shot","name":"x"} adds shot-x.png to the result; {job} in a typed text is the job's folder
       --seconds 45
+      A script with an unknown operation, key or key name, or two shots of one name, is refused before queueing; after a
+      failed step the window closes at once instead of at --seconds. A step {"op":"shot","name":"x"} adds shot-x.png to
+      the result; {job} in a typed text is a folder of the job on the Windows disk, for projects and exports
   run game --bin GAME.BIN --input TIMELINE                               (TLG-130) the game plays the input
       timeline (JSON array or JSONL of {"t"|"frame", "action", "value"|"press"|"tap"}) from its first frame
   run editor --project DIR --play --input TIMELINE                       (TLG-135) the editor's first Play plays
@@ -4581,6 +4745,12 @@ def client(argv: list[str], out=print) -> int:
             return EXIT_USAGE
         scenario["project"], scenario["files"] = positional[0], positional[1:]
         positional = []
+    create: dict = {}
+    if verb == "project":
+        if not 1 <= len(positional) <= 2:
+            out(f"refused: project takes a template and, if you like, the project's folder.\n{USAGE}")
+            return EXIT_USAGE
+        create, positional = dict(zip(("template", "dir"), positional)), []
     if positional:
         out(f"refused: unexpected argument '{positional[0]}'. Agents never run raw Gradle tasks: open the editor or a "
             f"game with build.sh run editor|game.\n{USAGE}")
@@ -4637,11 +4807,11 @@ def client(argv: list[str], out=print) -> int:
         if verb == "land":
             return queue_request(root, landing_request(Path(top.stdout.strip()), tests), wait_max, out)
         req = build_request(verb, Path(top.stdout.strip()), module, tests, rerun, rhi, ci, profile, android, serial,
-                            run, baseline, scenario, device_scenario)
+                            run, baseline, scenario, device_scenario, create)
         more = [build_request(verb, Path(top.stdout.strip()), module, vulkan, rerun, "vulkan", ci, profile)] if vulkan else []
     except ValueError as e:
-        out(f"refused: {e}. Agents never run raw Gradle tasks: open the editor or a game with build.sh run "
-            "editor|game.")
+        out(f"refused: {e}" + ("" if verb in ("run", "project") else ". Agents never run raw Gradle tasks: open the editor "
+                               "or a game with build.sh run editor|game."))
         return EXIT_USAGE
     refusal = policy_refusal(verb, req)
     if refusal:
@@ -4805,11 +4975,13 @@ def main(argv: list[str]) -> int:
         return device_run(Path(argv[1]), gradle, scenario=json.loads(opts.get("--scenario", "null")),
                           gate=opts.get("--gate", ""), prepare=json.loads(opts.get("--prepare", "null")))
     if argv and argv[0] == "dist-install":
-        # Internal: the dist job's command, `dist-install <job dir> -- <gradle command...>`, run in the worktree.
-        if len(argv) < 4 or argv[2] != "--":
+        # Internal: the dist job's command, `dist-install <job dir> [--create <spec json>] -- <gradle command...>`, run in
+        # the worktree.
+        opts, gradle = internal_options(argv[2:], ("--create",))
+        if not gradle:
             print("usage: builder.py dist-install <job dir> -- <gradle command>", file=sys.stderr)
             return EXIT_USAGE
-        return dist_install(Path(argv[1]), argv[3:])
+        return dist_install(Path(argv[1]), gradle, create=json.loads(opts.get("--create", "null")))
     if argv and argv[0] == "scenario-run":
         # Internal: the scenario lane's job command, `scenario-run <job dir> <spec json>`, run in the worktree.
         if len(argv) != 3:

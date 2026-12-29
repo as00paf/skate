@@ -841,10 +841,10 @@ def clear_old(repo: Repo) -> None:
                 shutil.rmtree(folder, ignore_errors=True)
 
 
-def landed(repo: Repo, tip: str = REF) -> list[dict]:
-    """The landings on [tip] and not on master (local or origin's), oldest first. "reverted": the commit that took one
-    off again, or empty."""
-    known = [f"^{r}" for r in (f"refs/heads/{MASTER}", f"refs/remotes/origin/{MASTER}") if repo.commit(r)]
+def landed(repo: Repo, tip: str = REF, since: str = "") -> list[dict]:
+    """The landings on [tip] and not on [since] (default: master, local or origin's), oldest first. "reverted": the
+    commit that took one off again, or empty."""
+    known = [f"^{r}" for r in ([since] if since else (f"refs/heads/{MASTER}", f"refs/remotes/origin/{MASTER}")) if repo.commit(r)]
     fields = ["%H", "%ct", "%b", *(f"%(trailers:key={k},valueonly,separator=%x20)" for k in
                                    ("Landed-From", "Landed-Commit", "Landed-Task", "Reverted-Landing"))]
     out = repo.git("log", "--reverse", "--topo-order", "-z", "--format=" + "%x1f".join(fields), tip, *known)

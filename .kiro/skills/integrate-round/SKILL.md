@@ -26,7 +26,7 @@ Run by `skate-lead`. Finished work is already on the local branch `landing`: the
 Only after a confirmed merge, in the main checkout:
 
 1. `git pull --ff-only origin master`, then `tools/herdr/train.sh merged` (master goes back into landing, and the next batch may leave).
-2. `issues archive <IDs>` with the task IDs of this batch (its PR lists them), never without IDs: the bare command also takes accepted tasks that are not on master yet. Commit it as `chore(backlog): ...` and push it to `origin/master` (fast-forward). Task state lives in the lead's checkout; only the lead changes tasks.
+2. Run the `issues archive <IDs>` command that `train.sh merged` printed (the batch's tasks that are on master), never without IDs: the bare command also takes accepted tasks that are not on master yet. Commit it as `chore(backlog): ...` and push it to `origin/master` (fast-forward). Task state lives in the lead's checkout; only the lead changes tasks.
 3. `tools/herdr/ci-red.py`: a red run on master becomes a fix for its owner.
 4. `tools/herdr/graph.sh update` in the background (~2 min), and `tools/herdr/prune.sh` when no build is running.
 5. **Delete merged branches** (human, 2026-11-29): the batch's `integration/<round>` locally and on the remote (`git push origin --delete integration/<round>`, `git branch -d`), plus any other merged non-`agents/*` branch. Keep `landing` and the `agents/<domain>` branches; agents take landing over at their next task.

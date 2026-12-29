@@ -35,7 +35,8 @@ from land import EXIT_INFRA, EXIT_OK, EXIT_RED, EXIT_RUNNING, EXIT_STOPPED, EXIT
 USAGE = """usage: tools/herdr/train.sh run [--now] [--round NAME]   wait until a batch is due (8 landed tasks or 2 hours), push it, open
                                          its pull request, and wait for CI; with a batch out, only wait for its CI
   train.sh fix                           push what landed since to the red batch's pull request, and wait for CI
-  train.sh merged                        after the lead merged the pull request: master goes back into landing
+  train.sh merged                        after the lead merged the pull request: master goes back into landing; prints
+                                         the issues archive command with the batch's tasks
   train.sh status                        the batch that is out, and what waits for the next one
 options: --now sends what is there without waiting; --round NAME (default: the next number)
          --wait-max SECONDS (default: until there is a verdict; then exit 75, and run waits again)
@@ -131,7 +132,8 @@ class Train:
         if not re.fullmatch(r"[\w.-]+", name) or repo.git("ls-remote", "--heads", "origin", f"refs/heads/{branch}").strip():
             raise Refused(EXIT_USAGE, f"'{name}' cannot name a round: origin has {branch} already, or the name is not a word")
         self.batch = {}
-        self.save(round=name, branch=branch, sha=tip, pr=0, url="", at=time.time(), pushed=0)
+        self.save(round=name, branch=branch, sha=tip, base=repo.commit(f"refs/remotes/origin/{MASTER}"), pr=0, url="",
+                  at=time.time(), pushed=0)
 
     def next_round(self) -> str:
         """One more than the highest number of any integration/ branch, here, on origin or merged of late."""
@@ -351,7 +353,24 @@ class Train:
         self.batch = {}
         print(f"batch {b['round']} is {'on ' + MASTER if state == 'MERGED' else 'forgotten: its landings go with the next one'}. "
               f"The branch {b['branch']} may go; the main checkout still needs: git pull --ff-only origin {MASTER}")
+        if state == "MERGED":
+            done, left = self.archivable(b)
+            if done:
+                print(f"Then archive its tasks, and only these:\n  issues archive {' '.join(done)}")
+            if left:
+                print(f"Not yet: {', '.join(left)} (reverted, or landed again after the batch left)")
         return EXIT_OK
+
+    def archivable(self, b: dict) -> tuple[list[str], list[str]]:
+        """The tasks of the merged batch [b] that are on master as a whole, and the ones that are not: a landing of
+        theirs was reverted, or another one came after the snapshot. Counted from the master the batch left on, since
+        the master of now holds the batch."""
+        sent = {w["commit"]: w for w in land.landed(self.repo, b["sha"], b.get("base", ""))}
+        works = land.landed(self.repo, land.REF, b.get("base", ""))
+        kept = {t for w in works for t in w["tasks"] if w["commit"] in sent and not w["reverted"]}
+        later = {t for w in works for t in w["tasks"] if w["commit"] not in sent and not w["reverted"]}
+        tasks = list(dict.fromkeys(t for w in sent.values() for t in w["tasks"]))
+        return [t for t in tasks if t in kept - later], [t for t in tasks if t not in kept - later]
 
     def status(self) -> int:
         b = self.batch

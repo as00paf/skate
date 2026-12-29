@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Offline tests of skate-builder (TLG-33) against a fake Gradle. Run: tools/herdr/builder.test.sh"""
 import contextlib
+import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -283,6 +285,8 @@ FAKE_GRADLE = textwrap.dedent(r'''
             "\n" + ("exit 3\n" if mode == "broken" else "") + ("sleep 30\n" if mode == "hangs" else "") +
             ('[ "$1" = --version ] && { echo "Unknown command --version"; exit 2; }\n' if mode == "no-version" else
              '[ "$1" = --version ] && { echo "skate ' + (arg or "v0.46") + '"; exit 0; }\n') +
+            '[ "$1" = create ] && { [ "$4" = nope ] && { printf "skate: Unknown template\\n\\nUsage:\\na\\nb\\nc\\n"; exit 1; }; '
+            'mkdir -p "$6/$2" && echo "$0" > "$6/$2/$2.skateproject"; exit; }\n'
             'echo "usage: skate <command>"\n')
         (inst / "bin/skate.bat").write_text("@echo off\r\n")
         (inst / "bin/skate-mcp").write_text("#!/usr/bin/env bash\n")
@@ -469,7 +473,10 @@ FAKE_RUN_HOST = textwrap.dedent(r'''
         hwnd, seconds, pid = args
         window = next(w for w in json.loads((state / "windows.json").read_text())["windows"] if w["hwnd"] == int(hwnd))
         gone = os.environ.get("FAKE_RUN_GONE")
-        time.sleep(float(os.environ.get("FAKE_RUN_HOLD_S", "0")))
+        end = time.time() + (float(os.environ.get("FAKE_RUN_HOLD_S", "0")) if float(seconds) else 0)
+        while time.time() < end and not (state / "closed").exists():
+            time.sleep(0.02)
+        gone = gone or (seconds if float(seconds) and (state / "closed").exists() else None)  # another helper closed it
         (state / "closed").write_text("1")
         print(json.dumps({"pid": int(pid), "title": window["title"], "seconds": float(seconds),
                           "gone_at": float(gone) if gone else None, "closed": "gone" if gone else "wm_close"}))
@@ -2203,6 +2210,87 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual("failed", res["status"], res)
         self.assertIn("script: did not finish", builder.format_result(res))
 
+    def test_run_editor_script_that_fails_closes_the_window_early(self):
+        wt = self.worktree("tooling", ("window",))
+        f = self.script_file(wt, steps=4)
+        self.setenv(FAKE_SCRIPT="fail", FAKE_RUN_HOLD_S="60", SKATE_BUILDER_RUN_FAILED_S="0.1")
+        began = time.time()
+        res, = self.run_all(builder.submit(self.spool, builder.build_request(
+            "run", wt, run={"target": "editor", "script": str(f), "seconds": 60})))
+        self.assertLess(time.time() - began, 30)
+        self.assertEqual(("failed", 1), (res["status"], res["exit"]), res)
+        text = builder.format_result(res)
+        self.assertIn("script: failed at 2/4; the job fails", text)
+        self.assertNotIn("closed by itself", text)
+        self.assertEqual(1, len(res["screenshots"]), "the app writes the shots still due as it closes")
+        self.assertEqual(["session 1001 60 4242", "session 1001 0 4242"],
+                         [c for c in self.host_calls() if c.startswith("session")])
+
+    def editor_sources(self, wt):
+        """This checkout's UiScript.kt and UiKeys.kt in the worktree [wt]."""
+        import ui_script
+        (wt / ui_script.SOURCES).mkdir(parents=True)
+        for name in ("UiScript.kt", "UiKeys.kt"):
+            shutil.copy(HERE.parents[1] / ui_script.SOURCES / name, wt / ui_script.SOURCES / name)
+        return wt / ui_script.SOURCES
+
+    def test_a_script_the_editor_cannot_play_is_refused_before_it_is_queued(self):
+        self.start_server()
+        wt = self.worktree("tooling", ["window"])
+        sources = self.editor_sources(wt)
+        f = wt / "ui.jsonl"
+        f.write_text('// fine\n{"op":"key","keys":"Ctrl+Shift+F12"}\n{"op":"click","pth":"a"}\n{"op":"clik"}\n'
+                     '{"op":"key","keys":"ctrl+f13"}\n{"op":"click","path":"a","mods":"cmd"}\n{"op":"shot","name":"a"}\n'
+                     '{"op":"shot","name":"a"}\n{"op":"wait"\n')
+        r = self.cli("run", "editor", "--script", "ui.jsonl", "--seconds", "1")
+        self.assertEqual(2, r.returncode, r.stdout)
+        for line in ("line 3: unknown key 'pth' for 'click' (expected op, timeout, path,", "line 4: unknown op 'clik'",
+                     "line 5: unknown key 'f13' in 'ctrl+f13' (a-z, 0-9, f1-f12, enter,", "line 6: unknown modifier 'cmd'",
+                     "line 8: another shot is already named 'a'", "line 9: not valid JSON"):
+            self.assertIn("\n  " + line, r.stdout)
+        self.assertNotIn("line 2", r.stdout)
+        self.assertNotIn("submitted", r.stdout)
+        self.assertEqual([], list((self.spool / "jobs").iterdir()))
+        # The editor's own table decides: an operation it learns is taken without a change here
+        kt = sources / "UiScript.kt"
+        kt.write_text(kt.read_text().replace('"hover" to setOf(', '"clik" to setOf("pth"),\n            "hover" to setOf(', 1))
+        f.write_text('{"op":"clik","pth":"a"}\n')
+        r = self.cli("run", "editor", "--script", "ui.jsonl", "--seconds", "1")
+        self.assertEqual(0, r.returncode, r.stdout)
+        kt.write_text("rewritten\n")
+        note, = builder.policy_notes("run", builder.build_request("run", wt, run={"target": "editor", "script": "ui.jsonl"}))
+        self.assertIn("the UI script was not checked before queueing: UiScript.kt has no COMMON", note)
+
+    def test_the_scripts_of_this_checkout_pass_the_check(self):
+        import ui_script
+        rules = ui_script.Rules(HERE.parents[1])
+        scripts = [f for f in (HERE.parents[1] / "docs").rglob("*.jsonl") if re.match(r'(//.*\n|\s)*\{"op": ?"[a-z]+"[,}]', f.read_text())]
+        self.assertGreater(len(scripts), 20)
+        self.assertEqual({}, {f.name: p for f in scripts if (p := ui_script.problems(rules, f.read_text()))})
+
+    def test_job_in_a_script_is_a_folder_on_the_windows_disk(self):
+        root = Path(self.tmp.name) / "win"
+        old = root / "20260101-000000-tooling-aaaa"
+        (old / "Project").mkdir(parents=True)
+        os.utime(old, (1000, 1000))
+        self.setenv(SKATE_BUILDER_RUN_FILES=str(root))
+        wt = self.worktree("tooling", ("window",))
+        f = wt / "ui.jsonl"
+        f.write_bytes('{"op":"type","text":"{job}/é"}\r\n{"op":"wait","seconds":0}'.encode())
+        job_id = builder.submit(self.spool, builder.build_request(
+            "run", wt, run={"target": "editor", "script": str(f), "seconds": 1}))
+        res, = self.run_all(job_id)
+        self.assertEqual("passed", res["status"], res)
+        self.assertEqual(f'{{"op":"type","text":"{root / job_id}/é"}}\r\n{{"op":"wait","seconds":0}}'.encode(),
+                         (self.spool / "jobs" / job_id / "script.jsonl").read_bytes())
+        self.assertEqual([job_id], [p.name for p in root.iterdir()], "folders older than a day go")
+        self.assertIn(f"files of the script ({{job}}): {root / job_id}", builder.format_result(res))
+        with unittest.mock.patch.dict(os.environ, SKATE_BUILDER_RUN_HOST=""), \
+                unittest.mock.patch.object(builder, "windows_path", return_value="C:\\run\\x"):
+            job = Path(self.tmp.name) / "job"
+            builder.prepare_run_automation(job, {"script": str(f)})
+        self.assertEqual("C:\\run\\x/é", json.loads((job / "script.jsonl").read_text().splitlines()[0])["text"])
+
     def test_script_report_reads_the_last_attempt_and_names_a_script_not_run(self):
         log = ("=== attempt 1: x\n[editor-script] done 2/2\n=== attempt 2: y\n"
                "INFO [editor-script] script not run: C:\\s.jsonl: line 2: unknown op 'clik'\n")
@@ -2647,6 +2735,37 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual(0, r.returncode, r.stdout)
         self.assertIn("skate --version: skate v0.46", r.stdout)
         self.assertIn("skate-mcp: ", r.stdout)
+
+    # ---- project (TLG-193)
+    def test_a_project_of_the_worktrees_build_opens_in_its_run_editor(self):
+        self.start_server()
+        wt = self.worktree("tooling", ["install"])
+        r = self.cli("project", "skate-game")
+        self.assertEqual(0, r.returncode, r.stdout)
+        folder = wt / "build/projects/skate-game"
+        self.assertIn(f"project: {folder}/skate-game.skateproject\n", r.stdout)
+        launcher = Path(self.env["SKATE_BUILDER_DIST"]) / "tooling/bin/skate"
+        self.assertEqual(str(launcher), (folder / "skate-game.skateproject").read_text().strip(), "this worktree's install")
+        self.worktree("tooling", ["window"])
+        r = self.cli("run", "editor", "--project", "build/projects/skate-game", "--seconds", "1")
+        self.assertEqual(0, r.returncode, r.stdout)
+        self.assertEqual(str(folder / "skate-game.skateproject"), self.calls("tooling")[-1]["env"]["SKATE_EDITOR_PROJECT"])
+        for args, why in ((("skate-game",), "exists already"), ((), "takes a template"), (("a b",), "bad template"),
+                          (("skate-game", "C:\\x"), "is a Windows path"), (("skate-game", "build/a b"), "bad project folder")):
+            r = self.cli("project", *args)
+            self.assertEqual(2, r.returncode, r.stdout)
+            self.assertIn(why, r.stdout)
+        r = self.cli("run", "editor", "--project", "C:\\x\\X.skateproject")
+        self.assertIn("is a Windows path: give the WSL path", r.stdout)
+
+    def test_a_project_skate_does_not_create_fails_the_job(self):
+        wt = self.worktree("tooling", ["install"])
+        req = builder.build_request("project", wt, create={"template": "nope", "dir": "p/Mine"})
+        self.assertNotEqual(builder.request_key(req), builder.request_key(builder.build_request("dist", wt)))
+        self.assertIn("would drop create", builder.server_refusal({"fields": sorted(builder.REQUEST_FIELDS - {"create"})}, req))
+        res, = self.run_all(builder.submit(self.spool, req))
+        self.assertEqual("failed", res["status"])
+        self.assertIn("project: skate create failed (1): skate: Unknown template; the job fails", builder.format_result(res))
 
     # ---- Android lane (AND-1)
     def android(self, name, sub, plan=(), **kw):
@@ -3798,7 +3917,7 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual([], self.calls("tooling"), "no Gradle")
         proj = str((self.trees / "tooling/proj").resolve())
         call, = self.skate_calls("tooling")
-        self.assertEqual(["test", proj, proj + "/Scenarios/a.scenario.json", "--windowed"], call["args"])
+        self.assertEqual(["test", proj, "Scenarios/a.scenario.json", "--windowed"], call["args"])
         rep = res["scenario"]
         self.assertEqual((2, 0, 1, False), (rep["passed"], rep["failed"], rep["skipped"], rep["gpu"]))
         self.assertEqual(rep["dist_head"], rep["worktree_head"])
@@ -3809,6 +3928,31 @@ class BuilderTest(unittest.TestCase):
             self.assertIn(line, text)
         self.assertNotIn("WARNING", text)
         self.assertIn("loading project", (self.spool / "jobs" / res["id"] / "log.txt").read_text())
+
+    def test_nine_scenario_files_run_in_one_call_and_a_longer_list_in_several(self):
+        names = [f"{'x' * 60}{i}" for i in range(9)]
+        wt = self.scenario_project("tooling", {n: {"frames": 1} for n in names})
+        res, = self.run_all(self.scenario_job("tooling", *(str(wt / f"proj/Scenarios/{n}.scenario.json") for n in names)))
+        self.assertEqual("passed", res["status"], builder.format_result(res))
+        call, = self.skate_calls("tooling")
+        self.assertEqual([f"Scenarios/{n}.scenario.json" for n in names], call["args"][2:])
+        with unittest.mock.patch.object(builder, "SCENARIO_ARGS_MAX", 400):
+            commands = builder.scenario_commands({**self.nine_request(), "windowed": True})
+        self.assertEqual([4, 4, 1], [len(c) - 5 for c in commands])  # bash skate test <project> ... --windowed
+        self.assertEqual(call["args"][2:], [a for c in commands for a in c[4:-1]])
+        self.setenv(FAKE_SCENARIO="fail")
+        spec = self.nine_request()
+        job = Path(self.tmp.name) / "job"
+        job.mkdir()
+        with unittest.mock.patch.object(builder, "SCENARIO_ARGS_MAX", 400), contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(1, builder.scenario_run(job, spec, wt, say=lambda m: None))
+        rep = builder.read_json(job / "scenario.json")
+        self.assertEqual((0, 3, 3, 3), (rep["passed"], rep["failed"], len(rep["errors"]), len(rep["scenarios"])))
+
+    def nine_request(self):
+        wt = self.trees / "tooling"
+        files = [str(f) for f in sorted((wt / "proj/Scenarios").iterdir())]
+        return builder.build_request("scenario", wt, scenario={"project": "proj", "files": files})["scenario"]
 
     def test_failed_scenario_fails_the_job_once_with_its_line_and_no_retry(self):
         os.environ["FAKE_SCENARIO"] = "fail"
