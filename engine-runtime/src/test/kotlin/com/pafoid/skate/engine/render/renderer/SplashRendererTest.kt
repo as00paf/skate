@@ -24,6 +24,11 @@ class SplashRendererTest {
         clock = { now },
     )
 
+    private fun SplashRenderer.frame() {
+        advance()
+        drawFrame()
+    }
+
     @Test
     fun Show_LoadsTheImage_AndBlankOrNoTimeShowsNothing() {
         val s = splash()
@@ -43,14 +48,14 @@ class SplashRendererTest {
         val s = splash()
         s.show("Textures/splash.png", 2f)
         now = 500.0 // a slow start: the splash has not been drawn yet, so it has not used any of its time
-        s.drawFrame()
+        s.frame()
         assertEquals(1, binds)
         now = 501.9
-        s.drawFrame()
+        s.frame()
         assertEquals(2, binds)
         assertTrue(s.isShowing)
         now = 502.0
-        s.drawFrame()
+        s.frame()
         assertEquals(2, binds, "over: nothing drawn")
         assertFalse(s.isShowing)
     }
@@ -59,12 +64,12 @@ class SplashRendererTest {
     fun Show_ClampsTheTimeLikeTheProject() {
         val s = splash()
         s.show("a.png", 60f)
-        s.drawFrame()
+        s.frame()
         now += Project.MAX_SPLASH_SECONDS - 0.01
-        s.drawFrame()
+        s.frame()
         assertTrue(s.isShowing)
         now += 0.02
-        s.drawFrame()
+        s.frame()
         assertFalse(s.isShowing)
     }
 
@@ -73,7 +78,7 @@ class SplashRendererTest {
         val s = splash()
         s.show("a.png", 2f)
         s.hide()
-        s.drawFrame()
+        s.frame()
         assertEquals(0, binds)
         assertFalse(s.isShowing)
     }

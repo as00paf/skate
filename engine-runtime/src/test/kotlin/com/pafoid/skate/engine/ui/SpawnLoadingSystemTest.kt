@@ -39,6 +39,7 @@ class SpawnLoadingSystemTest {
     private var prefetches = 0
     private val reports = mutableListOf<String>()
     private var scriptsReady = true
+    private var splash = false
     private val manager = SystemManager()
     private val sim = Simulation()
     private val loading = SpawnLoadingSystem(
@@ -48,7 +49,7 @@ class SpawnLoadingSystemTest {
         loadScripts = { scriptsReady },
         timer = LoadingTimer(showDelayNanos = 100, timeoutNanos = 10_000, scriptTimeoutNanos = 50_000) { now },
         report = { reports += it },
-    )
+    ).also { it.splashShowing = { splash } }
     private val scene = Scene("Level")
 
     private fun start() {
@@ -127,6 +128,24 @@ class SpawnLoadingSystemTest {
         assertFalse(loading.isLoading || manager.paused || loading.isOverlayVisible)
         assertEquals(1, sim.frames)
         assertEquals(1, reports.size)
+    }
+
+    @Test
+    fun Splash_HoldsTheGameUntilItIsGone_WhileTheLoadingGoesOnUnderIt() {
+        splash = true
+        start()
+        playing = true
+        step()
+        assertEquals(1, prefetches, "the loading starts with the splash, not after it")
+        future.orFail().complete(Unit)
+        repeat(5) { step(1_000) }
+        assertTrue(manager.paused)
+        assertEquals(0, sim.frames)
+
+        splash = false
+        step()
+        assertFalse(manager.paused || loading.isLoading || loading.isOverlayVisible)
+        assertEquals(1, sim.frames, "the game starts in the first frame without the splash")
     }
 
     @Test

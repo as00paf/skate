@@ -8,6 +8,9 @@ The runtime pause is the pause menu's freeze while the scene stays in Play. It i
   `Engine.setPaused(true)` is ignored, and a paused game that goes online resumes at its next frame. A peer that freezes
   runs no fixed steps, so a host's menu would stop the match clock and every snapshot. Menus still open and hold the
   input. The spawn area's loading screen is the exception: it still holds the game.
+- The splash of an exported game holds it the same way until it is gone, and the loading below goes on under it: game
+  time, scripts, physics, sound and an automated run's timeline and seconds start in the first frame without it. The
+  splash fades to black, not to the frozen scene.
 - The loading screen (`SpawnLoadingSystem`) uses the same freeze from Play, a scene switch or Restart until the spawn
   area is loaded and every script of the scene has compiled or failed to (GPL-133; at most 30 s and 120 s). Then all
   scripts start on the same frame. `Engine.isHeldForLoading` tells this hold from a pause: the editor still shows
