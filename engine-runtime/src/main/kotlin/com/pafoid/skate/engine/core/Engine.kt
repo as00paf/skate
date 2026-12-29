@@ -526,13 +526,15 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
     /** Project prefabs by asset path (read from the pack in an exported game), engine prefabs by id. */
     val scriptSpawner: SceneScriptSpawner by lazy {
         SceneScriptSpawner(
-            PrefabFileResolver(serializer, assetsManager.paths::localPath) { ref, e ->
-                logger.logError("Prefab '$ref' could not be loaded", e)
-            },
+            prefabFiles("Prefab"),
             enginePrefab = { type -> PrefabsGenerator(this).spawn(type) },
             resolveAssets = { go -> sceneManager.resolveReferences(go) },
         )
     }
+
+    private fun prefabFiles(kind: String) = PrefabFileResolver(
+        serializer, assetsManager.paths::localPath, { go -> sceneManager.resolveReferences(go) },
+    ) { ref, e -> logger.logError("$kind '$ref' could not be loaded", e) }
 
     /**
      * A run's online session (`ctx.net`) over [platform]: the host's scene loads go through the scripts' scene loading,
@@ -562,9 +564,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
         val navigationSystem = NavigationSystem(assetPaths = { assetsManager.paths }) { physicsSystem.queries }
         val combatSystem = EngineWiring.combat(eventSystem, physicsSystem)
         Weapons.register()
-        val projectilePrefabs = PrefabFileResolver(serializer, assetsManager.paths::localPath) { ref, e ->
-            logger.logError("Projectile prefab '$ref' could not be loaded", e)
-        }
+        val projectilePrefabs = prefabFiles("Projectile prefab")
         val impactSurface = EngineWiring.impactSurface(physicsSystem)
         val weaponSystem = WeaponSystem(
             eventSystem, { physicsSystem.queries }, weapons, combatSystem, impactSurface,
@@ -576,9 +576,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
         val debrisSystem = EngineWiring.debris { out -> cameraManager.transform.worldMatrix.getTranslation(out) }
         val destructionSystem = EngineWiring.destruction(
             eventSystem, physicsSystem,
-            prefabs = PrefabFileResolver(serializer, assetsManager.paths::localPath) { ref, e ->
-                logger.logError("Broken prefab '$ref' could not be loaded", e)
-            }::instantiate,
+            prefabs = prefabFiles("Broken prefab")::instantiate,
             warn = { logger.log(it, LogLevel.WARN) },
             debris = debrisSystem,
             models = assetsManager::resolveModel,
@@ -604,9 +602,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
                 report = { logger.log(it, LoggerService.LogLevel.WARN) },
             ),
             TerrainScatterEntitySystem(
-                PrefabFileResolver(serializer, assetsManager.paths::localPath) { ref, e ->
-                    logger.logError("Scatter prefab '$ref' could not be loaded", e)
-                },
+                prefabFiles("Scatter prefab"),
                 cameraPosition = { cameraManager.transform.worldMatrix.getTranslation(org.joml.Vector3f()) },
             ),
             physicsSystem,
