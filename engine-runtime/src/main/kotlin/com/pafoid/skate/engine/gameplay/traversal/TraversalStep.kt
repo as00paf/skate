@@ -246,10 +246,13 @@ class TraversalStep(internal val queries: ScenePhysicsQueries) {
      */
     fun climbOut(c: TraversalComponent, body: TraversalBody, input: TraversalInput, minHeight: Float, maxHeight: Float): TraversalEvent {
         if (!c.climbOut || c.active) return TraversalEvent.NONE
-        val bands = c.bands.sanitized().copy().also { it.ledgeMaxHeight = maxOf(it.ledgeMaxHeight, maxHeight) }
+        val bands = c.bands.sanitized().also {
+            it.vaultMaxHeight = it.stepMaxHeight
+            it.ledgeMaxHeight = maxOf(it.ledgeMaxHeight, maxHeight)
+        }
         val reading = TraversalSensor(probes, bands).sense(body.feet, input.forward, layerMask = input.layerMask, exclude = input.exclude)
             ?: return TraversalEvent.NONE
-        if (reading.move != TraversalMove.LEDGE && reading.move != TraversalMove.VAULT) return TraversalEvent.NONE
+        if (reading.move != TraversalMove.LEDGE) return TraversalEvent.NONE
         if (reading.height < minHeight || reading.height > maxHeight) return TraversalEvent.NONE
         val grab = LedgePlanner.grab(body.feet, reading, c.ledgeTuning, queries, input.layerMask, input.exclude)
         c.lastLedgeRefusal = grab.refusal
