@@ -1,6 +1,6 @@
 id: CLI-85
 title: An error in a batch does not say which line failed
-status: doing
+status: done
 priority: P1
 assignee: skate-cli
 deps: 
