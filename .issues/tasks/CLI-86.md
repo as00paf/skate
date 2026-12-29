@@ -1,6 +1,6 @@
 id: CLI-86
 title: skate-mcp and skate run print a physics line into their JSON output
-status: doing
+status: done
 priority: P2
 assignee: skate-cli
 deps: 
