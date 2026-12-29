@@ -1,6 +1,6 @@
 id: SMP-75
 title: Parkour: falling off the side restarts the whole course
-status: doing
+status: done
 priority: P2
 assignee: skate-samples
 deps: 
