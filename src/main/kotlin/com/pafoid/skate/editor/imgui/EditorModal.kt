@@ -31,6 +31,12 @@ class FooterButton(
     val isMain: Boolean get() = role == Role.PRIMARY || role == Role.DANGER
 }
 
+private fun itemWasActiveLastFrame(): Boolean {
+    val storage = ImGui.getStateStorage()
+    val id = ImGui.getID("##footer_item_active")
+    return storage.getBool(id).also { storage.setBool(id, ImGui.isAnyItemActive()) }
+}
+
 object DialogFooter {
     private const val MIN_BUTTON_WIDTH = 96f
 
@@ -48,8 +54,13 @@ object DialogFooter {
 
     fun enterTarget(buttons: List<FooterButton>): FooterButton? = buttons.lastOrNull { it.isMain && it.enabled }
 
-    fun render(strings: StringManager, buttons: List<FooterButton>): FooterButton? {
+    fun render(
+        strings: StringManager,
+        buttons: List<FooterButton>,
+        enterStaysInField: Boolean = false,
+    ): FooterButton? {
         val takesKeys = hadFocusBeforeThisFrame()
+        val fieldHadEnter = itemWasActiveLastFrame() && enterStaysInField
         val takesClick = clickBeganInThisWindow()
         ImGui.spacing()
         ImGui.separator()
@@ -71,7 +82,8 @@ object DialogFooter {
         if (clicked == null && takesKeys) {
             clicked = when {
                 ImGui.isKeyPressed(ImGuiKey.Escape, false) -> escapeTarget(buttons)
-                ImGui.isKeyPressed(ImGuiKey.Enter, false) && !ImGui.isAnyItemActive() -> enterTarget(buttons)
+                fieldHadEnter || ImGui.isAnyItemActive() -> null
+                ImGui.isKeyPressed(ImGuiKey.Enter, false) -> enterTarget(buttons)
                 else -> null
             }
             if (clicked != null) UiKeyTrace.shortcutFired()

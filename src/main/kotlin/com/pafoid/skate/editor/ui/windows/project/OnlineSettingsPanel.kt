@@ -36,6 +36,11 @@ class OnlineSettingsPanel(
 
     private var editingField: String? = null
 
+    fun discardDraft() {
+        editingField = null
+        draft.discard()
+    }
+
     fun render() {
         val open = project() ?: return
         if (open !== draftProject) { draft.discard(); draftProject = open; editingField = null }

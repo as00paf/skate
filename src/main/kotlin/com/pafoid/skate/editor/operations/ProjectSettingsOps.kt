@@ -502,8 +502,16 @@ object ProjectSettingsOps {
 
         override fun run(session: EditorSession, args: String): OpResult {
             val locale = session.engine.gameLocale
-            session.gameSettings()
-            return session.edit(SetGameLanguageCommand(session.project.name, locale.strings.locale, args, locale::set).takeUnless { it.isNoOp })
+            val store = session.gameSettings()
+            val wasChosen = store.settings.localeChosen
+            val restore = { before: String ->
+                locale.set(before)
+                store.update { it.copy(localeChosen = wasChosen) }
+            }
+            val command = SetGameLanguageCommand(
+                session.project.name, locale.strings.locale, args, restore, locale::set,
+            )
+            return session.edit(command.takeUnless { it.isNoOp })
         }
     }
 
