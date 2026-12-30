@@ -1067,6 +1067,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **AST-126** `P1` Export crashes on a scene with a long string
   - Do: found in CB-19 (crashbang d0cde0e). project.pack dies with an uncaught StackOverflowError in java.util.regex when a script property has about 3000 characters (2500 pass); skate validate and skate run do not notice. Read in the code: ReferenceCollector.stringLiteral repeats an alternation group per character, which recurses in Java's regex. Use a pattern without that recursion (possessive quantifiers) or a small scanner, and check the other patterns of the file.
   - Done when: a test collects references from a scene with a 100,000 character string, with and without escapes, and finds the same references as before in the existing tests.
+- [x] **AST-127** `P1` Opening a scene searches the whole project once per missing asset
+  - Do: BUG-045 in docs/bugs.md (found in QA-92): ReferenceResolver.resolve rebuilds its index, reading every .meta file of the project, for each GUID it has not seen missing before. A scene with many missing assets takes up to a minute to open (60.7 s for the Feature Showcase scene without its project's files). Search once per decode for all its unknown GUIDs; retryMisses already does that.
+  - Done when: a test counts one search for a scene with many unknown GUIDs, and an asset that appears later is still found; BUG-045 is closed.
 
 ## ECS — `ECS` (`skate-ecs`)
 
@@ -2948,6 +2951,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **GPL-140** `P1` A character touching a wall cannot grab its ledge or climb out of a pool
   - Do: (docs/audit/ux/qa-51/A9-1.md A9-1, seen in a window) TraversalSensor accepts a ledge 0.28 to 0.52 m from the feet (ledgeContactDistance 0.4, tolerance 0.3; read in the code), but a character with the default radius of 0.25 m stands at 0.25 m. Accept a ledge from the character's own surface up to the far limit, for grabs and for climbOut.
   - Done when: tests with a real character pressed against the wall show the ledge grab and the climb out of the pool; the clip still puts the hands on the ledge; the Parkour course can be finished without timing the press; docs/testing steps written.
+- [x] **GPL-143** `P2` R recalls the board and reloads the weapon on one press
+  - Do: found in the fix of batch 82 (from the code, not tried in play). The engine registers the Weapons preset in every game, so mount.recall and weapon.reload are both on R in the gameplay context and neither consumes it. First show it in a test with a character that has a mount and a weapon. Then let what is in hand decide: with a weapon in hand R reloads, without one it recalls; gamepad Y stays recall. Keep both default keys. If the code offers a simpler rule, propose it in the report.
+  - Done when: a test with a mounted and armed character shows one press does one thing in both states; docs/samples or the input docs name the rule; MountRecallTest says what is really shared on R.
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -3526,6 +3532,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **SCR-85** `P3` Scripts cannot read the camera's widened field of view
   - Do: found in CB-20: ScriptFollowCamera has no way to read the field of view with speedFov applied, and the docs do not say that speedFov goes by the speed of the target's body: a target moved by position widens nothing. Add the value and say so in the docs.
   - Done when: a script reads the current field of view in every language, covered by a test; the docs name the rule
+- [x] **SCR-86** `P2` onFixedUpdate ignores the project's physics rate
+  - Do: found by skate-cli in CLI-81 by reading the code. ScriptRuntime steps onFixedUpdate at a constant 1/60 s and ignores project.physicsFPS, in headless runs and in the exported game. Prove it first, then step it with the physics.
+  - Done when: in a project at 120 Hz onFixedUpdate runs 120 times per second with dt 1/120, in a run and in the player, by test; the script docs say so.
 
 ## Networking & platform — `NET` (`skate-online`)
 
@@ -4948,6 +4957,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **EDT-349** `P3` Properties: labels cut until they look the same, class names, and collider axis as a number
   - Do: QA-51 U2, U4 and U5, docs/audit/ux/qa-51/A7.md.
   - Done when: each is done or the task says why not
+- [x] **EDT-353** `P0` Saving in the editor removes what another program changed in the project
+  - Do: (docs/audit/ux/qa-51/A14.md A14-1, 2 of 2) with the project open in the editor, entities, scenes and settings added by skate op are never shown, and the next Ctrl+S or Save Project overwrites them without a word. Notice a scene or project file changed on disk (on focus, and again before the write) and let the user choose, as the Script Editor does since EDT-308. Put the check on the shared save path where the MCP session can use it (EditorSession; the MCP side is a CLI task).
+  - Done when: the steps of A14-1 end with a question and no silent loss, for a scene, the project file and Save All; by test and seen in a window.
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -5722,6 +5734,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **TLG-193** `P2` build.sh run editor: refuse a broken UI script before queueing, end the run after a failed step, projects from the branch's build
   - Do: (observations 0291, 0284, 0237, 0243, 0248, 0289, 0181, 0227) (1) check --script before the job is queued: operations, keys, key names, duplicate shot names; exit 2 with the line. Use the rules of UiScript.kt without a second list that can drift. (2) close the window a few seconds after the script failed instead of at --seconds. (3) one command that creates a template project with the worktree's own build, for run editor and scenario. (4) a folder on the Windows disk for scripts that create or export projects, since {job} on the WSL share is too slow. (5) build.sh scenario with nine files fails with a cmd.exe error: pass short paths or split. (6) say in the help that --project takes a WSL or worktree path.
   - Done when: a script with an unknown key is refused without a job; a failing step ends the run early; a project made by the command opens in run editor of the same worktree; nine scenario files run in one call; by builder tests, and one real window run.
+- [x] **TLG-191** `P2` The game already runs behind the splash screen
+  - Do: (docs/audit/ux/qa-51/A9-1.md A9-8, 2 runs of Marble Run) the clock says 0:03 when the splash goes away. Find where the splash and the first updates are ordered (the owner is not verified: it can be REN) and hold game time until the splash is gone.
+  - Done when: an exported Marble Run shows 0:00 when its first frame is visible, and a test covers the order.
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -6047,6 +6062,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (human 2026-12-24, starts after round 71b.) The PR run has just tested the same tree, so drop the push run on master for merges of a batch; nightly, on-demand and pull request runs stay. If master moved by more than tracker commits since the PR run, the batch must be updated and tested first. Adapt ci-red.py, which reads the push runs.
   - Done when: merging a batch starts no CI run, a direct push that changes code still does, and ci-red.py reports the last batch and the nightly runs
   - Deps: TLG-183
+- [x] **QA-92** `P2` EditorResponsivenessTimingTest fails on a slow CI machine
+  - Do: batch 80 (run 51813149799, shard 5) went red: Play capture took 529.7 ms, budget 500 ms, best of 5. The machine was about twice as slow on code the batch did not touch (asphalt.png decode 167 ms against 45 to 57 ms in runs 51709394342, 51716554432, 51720052508; capture there 159 to 271 ms).. Make the budgets hold on a slow runner, for example against a fixed reference workload timed in the same test, without losing a real slowdown.
+  - Done when: the budgets scale with the machine's speed or the test measures work instead of time, and a doubled capture cost still fails it, by test.
 
 ## Vulkan — `VK` (`skate-vulkan`)
 
@@ -6936,6 +6954,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - From SCR-67: the station also needs a script button that calls ctx.replay.export with progress and cancel (rules 9 and 12); no default scene shows ctx.replay yet.
   - Before you start: reword docs/testing/EDT-287.md steps 1-2, which assume the Showcase has no skill tree (SMP-62 adds one).
   - Deps: GUI-59
+- [x] **SMP-75** `P2` Parkour: falling off the side restarts the whole course
+  - Do: (docs/audit/ux/qa-51/A9-1.md U1) running off the side sends the runner back to the start from any station; only the pits after the pool put him back nearby. Put him back at the last station reached. Same template: the 14 hints that name keyboard keys use {action:...} (A9-5), and the gamepad line does not name the stick twice (U2).
+  - Done when: a test shows a fall from the shimmy wall ends at the last station; the hints name the buttons of the device in use and follow a changed key.
 
 ## CrashBang! game (separate repo, built as an engine user) — `CB` (`skate-gamedev`)
 
