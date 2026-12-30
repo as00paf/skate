@@ -51,6 +51,7 @@ private fun line(key: String, text: String) {
 }
 
 private fun obstacleKey(obstacle: TrailObstacle): String = when (obstacle) {
+    TrailObstacle.COLLIDER -> "component.RenderComponent.trails.none.collider"
     TrailObstacle.SURFACE -> "component.RenderComponent.trails.none.surface"
     TrailObstacle.MOVES -> "component.RenderComponent.trails.none.moves"
     TrailObstacle.SEE_THROUGH -> "component.RenderComponent.trails.none.seeThrough"
