@@ -16,7 +16,7 @@ D'autres fenêtres peuvent être ancrées par-dessus la vue comme onglets : fait
 
 ## Comment l'utiliser
 
-1. Cliquez sur un objet pour le sélectionner. Le même objet est sélectionné dans la [Hiérarchie de la scène](hierarchy.md).
+1. Cliquez sur un objet pour le sélectionner. Le même objet est sélectionné dans la [Hiérarchie](hierarchy.md).
 2. Maintenez le **bouton du milieu** de la souris et faites glisser pour regarder autour de vous. Utilisez **W**, **A**, **S** et **D** pour voler, **Espace** pour monter, **Maj gauche** pour descendre et la **molette** pour zoomer. Appuyez sur **Origine** (Home) pour revenir à la vue de départ et sur **F** pour cadrer l'objet sélectionné.
 3. Choisissez l'outil voulu : **1** sélection, **2** déplacement, **3** rotation, **4** échelle, **M** mesure. La barre d'outils montre les mêmes outils.
 4. Utilisez **Local/Monde** pour choisir les axes du gizmo, et **Aimantation** pour avancer par pas fixes. Les poignées vertes d'un collider changent sa forme et sa place ; là où une poignée de l'outil les recouvre, c'est l'outil qui prend le glissement : choisissez **Sélection** pour modifier un collider. Un objet verrouillé n'a pas de poignées.
@@ -28,7 +28,7 @@ Si la vue est vide, vérifiez qu'un projet et une scène sont ouverts. La [Conso
 
 ## Fenêtres liées
 
-- [Hiérarchie de la scène](hierarchy.md) : la liste des objets de la scène.
+- [Hiérarchie](hierarchy.md) : la liste des objets de la scène.
 - [Propriétés](properties.md) : modifier l'objet sélectionné.
 - [Console](console.md) : lire les erreurs et les avertissements.
 - [Profileur](profiler.md) : mesurer les images par seconde et le temps pris par chaque système.

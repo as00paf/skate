@@ -15,7 +15,7 @@ Les ressources par défaut du moteur sont listées aussi, avec un badge :
 
 Faites un clic droit sur une entrée **Moteur** et choisissez **Copier dans le projet** pour avoir votre propre copie à modifier. Faites un clic droit sur une copie **Modifiée** ou avec une **Mise à jour disponible** et choisissez **Remplacer par la version du moteur** pour revenir au fichier du moteur. Les deux s'annulent avec **Ctrl+Z**, modifications comprises ; une copie que vous avez changée depuis est gardée telle quelle. Quand des copies jamais modifiées ont une version plus récente dans le moteur, une ligne en haut du Navigateur de ressources propose **Mettre à jour** pour toutes à la fois ; les copies modifiées ne sont jamais mises à jour sans votre accord.
 
-Un **préfab** est un objet enregistré avec tous ses composants, que vous pouvez placer encore et encore. Pour en faire un, faites un clic droit sur un objet dans la [Hiérarchie de la scène](hierarchy.md) et choisissez **Créer un prefab** : il est dans l'onglet **Prefabs**, sous **Dans ce projet**. Les copies placées restent liées au préfab et suivent ses changements.
+Un **préfab** est un objet enregistré avec tous ses composants, que vous pouvez placer encore et encore. Pour en faire un, faites un clic droit sur un objet dans la [Hiérarchie](hierarchy.md) et choisissez **Créer un prefab** : il est dans l'onglet **Prefabs**, sous **Dans ce projet**. Les copies placées restent liées au préfab et suivent ses changements.
 
 ## Comment l'utiliser
 
