@@ -33,8 +33,9 @@ class TextureData(
 
 class TextureLoader(
     private val images: () -> ImageDecoder = { PlatformDecoders.image },
-    private val device: () -> RhiDevice = RhiContext::require,
+    private val ownDevice: (() -> RhiDevice)? = null,
 ) {
+    private fun device(): RhiDevice = ownDevice?.invoke() ?: RhiContext.require()
 
     /**
      * Thread-safe: touches no GL state. [forUpload]: the data goes to [upload] only, so on a device with
@@ -69,7 +70,7 @@ class TextureLoader(
     }
 
     /** What [RhiTexture.uploadBlocks][com.pafoid.skate.engine.render.rhi.RhiTexture.uploadBlocks] takes; empty on desktop or with no device yet. */
-    fun blockFormats(): Set<BlockFormat> = runCatching { device().caps.blockFormats }.getOrDefault(emptySet())
+    fun blockFormats(): Set<BlockFormat> = (if (ownDevice == null) RhiContext.caps else ownDevice.invoke().caps)?.blockFormats.orEmpty()
 
     /**
      * On a device with block formats the cooked file wins over the image (no decode, a fraction of the memory): the

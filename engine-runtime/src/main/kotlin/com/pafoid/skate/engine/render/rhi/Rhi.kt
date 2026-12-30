@@ -116,17 +116,41 @@ interface RhiDevice : AutoCloseable {
 }
 
 /**
- * Set when a backend device is created, so code built before the window (asset loaders) can reach it lazily. Main
- * thread only.
+ * Set when a backend device is created, so code built before the window (asset loaders) can reach it lazily. Each
+ * thread has its own [device], as a graphics context is current on one thread only.
  */
 object RhiContext {
-    var device: RhiDevice? = null
+    private val current = ThreadLocal<RhiDevice?>()
 
-    fun require(): RhiDevice =
-        device ?: error("No RHI device: create one (OpenGlDevice.create()) once the window's context is current")
+    @Volatile
+    private var newest: RhiDevice? = null
 
-    /** [RhiCaps.shaderLimit] of the current device; [default] without one. */
-    fun shaderLimit(name: String, default: Int): Int = device?.caps?.shaderLimit(name, default) ?: default
+    /**
+     * The device this thread may draw and upload with; null on every other thread, so a headless run beside a window
+     * (the editor's Tests window) works as one without a GPU.
+     */
+    var device: RhiDevice?
+        get() = current.get()
+        set(value) {
+            if (value != null) {
+                newest = value
+                current.set(value)
+            } else {
+                if (newest === current.get()) newest = null
+                current.remove()
+            }
+        }
+
+    /** Of this thread's device, else of the newest one: workers decode textures into the formats it takes. */
+    val caps: RhiCaps? get() = (device ?: newest)?.caps
+
+    fun require(): RhiDevice = device ?: error(
+        "No RHI device on thread ${Thread.currentThread().name}: create one (OpenGlDevice.create()) once the " +
+            "window's context is current, and use it on that thread only",
+    )
+
+    /** [RhiCaps.shaderLimit] of [caps]; [default] without a device. */
+    fun shaderLimit(name: String, default: Int): Int = caps?.shaderLimit(name, default) ?: default
 }
 
 /** `#define` names of shader array sizes a device may lower ([RhiCaps.shaderLimits]). */
