@@ -262,6 +262,24 @@ class CaptureOpsTest {
         assertEquals(before, host.requests.size)
     }
 
+    @Test
+    fun CaptureAndRecord_RefuseCodeThatDoesNotCompile_BeforeRendering() {
+        val code = File(session.projectFile.parentFile, "Code/Broken.kt")
+        code.apply { parentFile.mkdirs() }.writeText("package broken\n\nval speed: Int = \"fast\"\n")
+        val rendered = host.requests.size
+        try {
+            CodeOps.build.invoke(session, buildJsonObject { })
+            listOf(CaptureOps.capture, CaptureOps.record).forEach { operation ->
+                val refused = operation.invoke(session, buildJsonObject { put("frames", 2) })
+                assertTrue(refused is OpResult.Failed && "Code/Broken.kt:3" in refused.message, "$refused")
+            }
+            assertEquals(rendered, host.requests.size)
+        } finally {
+            code.parentFile.deleteRecursively()
+            CodeOps.build.invoke(session, buildJsonObject { })
+        }
+    }
+
     private fun record(args: JsonObject): OpResult.Ok =
         CaptureOps.record.invoke(session, args).let { assertTrue(it is OpResult.Ok, "$it"); it as OpResult.Ok }
 
