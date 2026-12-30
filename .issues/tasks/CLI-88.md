@@ -1,6 +1,6 @@
 id: CLI-88
 title: A dry run reports image files that are gone afterwards
-status: doing
+status: done
 priority: P3
 assignee: skate-cli
 deps: 
