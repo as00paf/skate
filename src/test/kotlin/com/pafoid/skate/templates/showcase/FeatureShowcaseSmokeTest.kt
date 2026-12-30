@@ -59,6 +59,7 @@ import com.pafoid.skate.engine.ecs.systems.SkateSurfaceSystem
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.ecs.systems.TerrainStreamingSystem
 import com.pafoid.skate.engine.ecs.systems.TerrainSystem
+import com.pafoid.skate.engine.ecs.systems.TrailStampSystem
 import com.pafoid.skate.engine.ecs.systems.TransformSystem
 import com.pafoid.skate.engine.environment.WindCycle
 import com.pafoid.skate.engine.events.DestructibleDamaged
@@ -188,7 +189,7 @@ open class FeatureShowcaseSmokeTest {
             GameObjectManager(), TransformSystem(), cameraManager, EnvironmentSystem(),
             TerrainSystem({ error(it) }), TerrainStreamingSystem(executor = { it.run() }),
             AudioSystem(audioEngine, logger, assets, cameraManager),
-            physics, PhysicsFrameSystem(physics),
+            physics, PhysicsFrameSystem(physics), TrailStampSystem(physics.queries, physics.surfaceQueries, events),
             destruction, debris,
             AnimationSystem(), ParticleSystem(), LoopbackPredictionSystem(),
             AppearanceSystem(events, ItemDatabase().also { ItemSets.load(it, null) }) { assets.loadModel(it) },
@@ -888,6 +889,23 @@ open class FeatureShowcaseSmokeTest {
         )
         val cycle = obj(FeatureShowcase.CAMERA_CYCLE).requireComponent<CameraCycleComponent>()
         assertTrue(FeatureShowcase.SURFACES_CAMERA in cycle.cameraNames)
+    }
+
+    @Test
+    @Order(18)
+    fun Showcase_Surfaces_SledsLeaveTrailsOnTheSnowMeshThatAsksOnly() {
+        val pad = FeatureShowcase.AREAS.single { it.key == "surfaces" }.center
+        val z = pad.z + ShowcaseSnowMeshes.MIDDLE_Z
+        fun grooves(meshX: Float) = listOf(-ShowcaseSnowMeshes.SLED_X, ShowcaseSnowMeshes.SLED_X).map { sledX ->
+            (-10..10).maxOf { scene.meshTrails.store.depthAt(pad.x + meshX + sledX + it * 0.05f, z) }
+        }
+        val meshes = listOf(ShowcaseSnowMeshes.WITH_TRAILS, ShowcaseSnowMeshes.WITHOUT_TRAILS)
+        meshes.flatMap { mesh -> List(2) { ShowcaseSnowMeshes.sledName(mesh, it) } }.forEach { sled ->
+            assertTrue(obj(sled).requireComponent<Transform>().pos().z > z + 1f, "$sled slid to the foot")
+        }
+        val pressed = grooves(ShowcaseSnowMeshes.WITH_TRAILS_X)
+        assertTrue(pressed.all { it > 0.03f }, "grooves of both sleds: $pressed")
+        assertEquals(listOf(0f, 0f), grooves(ShowcaseSnowMeshes.WITHOUT_TRAILS_X))
     }
 
     @Test

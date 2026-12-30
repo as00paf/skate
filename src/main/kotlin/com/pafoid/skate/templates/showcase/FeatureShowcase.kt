@@ -2869,6 +2869,7 @@ object FeatureShowcase {
                 Vector3f(SURFACE_PATCH_SIZE / 2f, 0.005f, SURFACE_PATCH_SIZE / 2f),
                 Material(baseColor = Vector4f(0.6f, 0.85f, 1f, 0.45f), roughnessFactor = 0.05f, alphaMode = AlphaMode.BLEND), castShadow = false))
             add(node(SNOW_SLOPE, at("surfaces", SNOW_SLOPE_X, SURFACE_LIFT, SURFACE_FAR_Z + SNOW_SLOPE_SIZE / 2f)).addComponent(snowSlope()))
+            ShowcaseSnowMeshes.objects(at("surfaces", 0f, 0f, 0f)).forEach(::add)
 
             val laneHalfZ = (SURFACE_START_Z - 3f - SURFACE_FAR_Z) / 2f
             val laneZ = SURFACE_FAR_Z + laneHalfZ
