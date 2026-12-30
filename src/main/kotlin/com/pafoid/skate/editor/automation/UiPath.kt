@@ -30,6 +30,7 @@ data class UiItem(
     val maxY: Float,
     val visible: Boolean = true,
     val value: String? = null,
+    val closed: Boolean = false,
 ) {
     val centerX: Float get() = (minX + maxX) / 2f
     val centerY: Float get() = (minY + maxY) / 2f
@@ -76,6 +77,10 @@ data class UiPath(val segments: List<String>) {
     fun shown(items: List<UiItem>): List<UiItem> = find(items).filter { it.visible }
 
     fun notFound(items: List<UiItem>, timeout: Int): String {
+        val closed = find(items).filter { it.closed }
+        if (closed.isNotEmpty()) {
+            return "matches ${closed.size} rows under closed parents: ${closed.joinToString { it.describe() }}"
+        }
         val near = items.filter {
             it.scope.firstOrNull()?.matches(root) == true || (it.scope.isEmpty() && it.node.matches(root))
         }
