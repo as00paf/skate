@@ -62,5 +62,5 @@ Only the floor colour differs, checked on the two shots' diff sheets. No baselin
 
 - **Floor labels** wait for world-space text in the engine. Labels baked into textures would not follow the language.
 - The legend opens and closes in Play only: it is the project's game code. In the editor's edit mode it stays as saved.
-- The full map cuts the names of the small pads (Achievements, Quests, ...), as before.
+- The full map cut the names of the small pads (Achievements, Quests, ...) until SMP-83.
 - Not run by the agent: a gamepad, a phone, and the switch to French in a window.

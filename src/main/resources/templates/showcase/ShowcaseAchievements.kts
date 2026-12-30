@@ -1,7 +1,7 @@
 // Feature Showcase: Achievements station (ctx.achievements). The game declares two achievements in
 // Assets/Data/game.achievements: "Collect 3 stars" (a counter, goal 3) and "Open the trophy case" (a one-shot).
 // - ; collects the next star (ctx.achievements.report), ' opens the trophy case (ctx.achievements.unlock).
-// - Open "Achievements" in the area list to see the list; it reads progress and isUnlocked.
+// - Open "Achievements" in the area list to see the list; it reads progress, goal and isUnlocked.
 // Progress is kept in the save slot, so stars already collected stay gone on the next Play.
 val stars = listOf("[Achievements] Star 1", "[Achievements] Star 2", "[Achievements] Star 3")
 val gold = Vector4f(1f, 0.82f, 0.2f, 1f)
@@ -23,10 +23,9 @@ fun refresh(ctx: ScriptContext) {
     }
     rows.forEachIndexed { i, row ->
         val unlocked = ctx.achievements.isUnlocked(ids[i])
-        val goal = if (i == 0) 3 else 1
         text(ctx, row)?.apply {
             key = if (unlocked) "showcase.achievements.row.unlocked" else "showcase.achievements.row.locked"
-            args = listOf("@" + titleKeys[i], ctx.achievements.progress(ids[i]).toString(), goal.toString())
+            args = listOf("@" + titleKeys[i], ctx.achievements.progress(ids[i]).toString(), ctx.achievements.goal(ids[i]).toString())
             color = if (unlocked) gold else Vector4f(0.85f, 0.9f, 1f, 1f)
         }
     }
