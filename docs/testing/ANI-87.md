@@ -25,3 +25,8 @@ and the jumps keep the head over the hips; the roll starts and ends upright. The
 | `combat_*` | `humanoid.controller.json` | same pose (under 0.07 degrees), built again from a plain glTF source |
 
 The Parkour template, the traversal moves and the skater use the Mixamo clips (`Parkour/Mixamo/`), which were right.
+
+## Pictures
+
+In `ANI-87/`: `animation.jpg` (the roller, bottom right, is getting up at the end of its roll) and `roll-dive.jpg` (its dive).
+The old poses are in `SMP-84/animation.jpg`.
