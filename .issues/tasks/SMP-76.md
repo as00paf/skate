@@ -1,6 +1,6 @@
 id: SMP-76
 title: Tetris: instructions, a cut-off French title and a pause text that is too wide
-status: doing
+status: done
 priority: P3
 assignee: skate-samples
 deps: 
