@@ -11,7 +11,6 @@ import com.pafoid.skate.engine.assets.prefab.PrefabStore
 import com.pafoid.skate.engine.assets.prefab.PrefabType
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.project.AssetPaths
-import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
@@ -140,15 +139,24 @@ object BigIslandTemplate : ProjectTemplate {
         ),
     )
 
-    private val strings = listOf(
-        "bigisland.crosshair=+",
-        "bigisland.aim.none=Aim at a crate on the plateau",
-        "bigisland.aim.crate=Crate %s m away:  {action:$BREAK_ACTION} break,  {action:$THROW_ACTION} throw",
-        "bigisland.broken=Crate broken",
-        "bigisland.thrown=Crate thrown",
-        "bigisland.saved=Game saved ({action:$LOAD_ACTION} loads it)",
-        "bigisland.loaded=Game loaded",
-        "bigisland.nosave=No save yet: press {action:$SAVE_ACTION} first",
+    private val strings = mapOf(
+        "bigisland.crosshair" to TemplateText("+", "+"),
+        "bigisland.aim.none" to TemplateText("Aim at a crate on the plateau", "Visez une caisse sur le plateau"),
+        "bigisland.aim.crate" to TemplateText(
+            "Crate %s m away:  {action:$BREAK_ACTION} break,  {action:$THROW_ACTION} throw",
+            "Caisse à %s m :  {action:$BREAK_ACTION} casser,  {action:$THROW_ACTION} lancer",
+        ),
+        "bigisland.broken" to TemplateText("Crate broken", "Caisse cassée"),
+        "bigisland.thrown" to TemplateText("Crate thrown", "Caisse lancée"),
+        "bigisland.saved" to TemplateText(
+            "Game saved ({action:$LOAD_ACTION} loads it)",
+            "Partie sauvegardée ({action:$LOAD_ACTION} pour la charger)",
+        ),
+        "bigisland.loaded" to TemplateText("Game loaded", "Partie chargée"),
+        "bigisland.nosave" to TemplateText(
+            "No save yet: press {action:$SAVE_ACTION} first",
+            "Aucune sauvegarde : appuyez d'abord sur {action:$SAVE_ACTION}",
+        ),
     )
 
     override fun writeFiles(ctx: TemplateContext) {
@@ -158,7 +166,7 @@ object BigIslandTemplate : ProjectTemplate {
         val serializer = Serializer(AssetPaths().apply { projectRoot = ctx.projectDir })
         PrefabStore(serializer).save(PrefabService(serializer).createAsset(CRATE_PREFAB_ID, crate()),
             File(ctx.projectDir, CRATE_PREFAB).also { it.parentFile.mkdirs() })
-        File(ctx.assetsDir, ProjectLayout.STRINGS_FILE).appendText(strings.joinToString("\n", postfix = "\n"))
+        TemplateStrings.write(ctx.assetsDir, strings)
     }
 
     override fun buildScenes(ctx: TemplateContext, prefabs: PrefabsGenerator): List<Scene> =

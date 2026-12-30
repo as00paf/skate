@@ -201,7 +201,7 @@ class MarbleRunPlayTest {
     fun MarbleRun_ABotPlaysThroughTheThreeLevels_CollectsTheGems_AndWins() {
         scene
         restart()
-        assertEquals(listOf("1", "Basics"), args("LevelText"))
+        assertEquals(listOf("1", "@marble.level.1"), args("LevelText"))
         for (n in 1..3) {
             val frames = playLevel(n)
             println("TLG-29 level $n: ${"%.1f".format(frames * DT)} s, gems ${gems()}, lives ${lives()}")

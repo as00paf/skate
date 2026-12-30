@@ -123,8 +123,10 @@ Every game template (Skate, Feature Showcase, Marble Run, Tetris, Big Island, Pa
 - The panel is hidden while a menu is open (`hiddenByModal` of its canvas, **Hidden by menus** in the Inspector).
 - In the Skate template, `SkateHud` with `Assets/Scripts/hud.kts` shows the prompt at a pickup, how to wear what was picked up, and the name of each landed trick.
 - The free-fly camera of Big Island and the Feature Showcase reads W A S D, E / Q, Shift and the right mouse button directly (no actions), so those two lines are fixed text.
-- The panel sits at the bottom right. In the Feature Showcase it sits at the top centre, right of the area list.
+- The panel sits at the bottom right (in Racing smaller, clear of the car). In the Feature Showcase it sits at the top centre, right of the area list.
 - The old one-line "controls" texts of the HUDs are gone. Hints that name a template's own control (restart, pause, break, throw, save, load) use placeholders too.
+
+A template declares its own texts as `TemplateText(en, fr)` and writes them with `TemplateStrings`; `ProjectCreatorTest` fails when a text of any template has no French version.
 
 `MarbleRunPlayTest` runs the real script: the panel hides after a few seconds, H shows it, and a right stick click hides it again.
 

@@ -1,0 +1,11 @@
+{"t": 5, "code": "key.w", "press": true}
+{"t": 7, "code": "key.w", "press": false}
+{"t": 8, "code": "key.escape", "tap": true}
+{"t": 8.6, "code": "key.down", "tap": true}
+{"t": 9, "code": "key.down", "tap": true}
+{"t": 9.4, "code": "key.enter", "tap": true}
+{"t": 10, "code": "key.escape", "tap": true}
+{"t": 11.5, "code": "key.h", "tap": true}
+{"t": 13, "code": "key.h", "tap": true}
+{"t": 13.5, "code": "key.w", "press": true}
+{"t": 20, "code": "key.w", "press": false}

@@ -92,7 +92,9 @@ class ParkourStationsTest {
         assertEquals(emptyMap<String, String>(), onGamepad.filterValues { keys.containsMatchIn(it) || "{action" in it })
 
         scheme = InputScheme.KEYBOARD_MOUSE
-        assertEquals(14, hints.values.count { keys.containsMatchIn(placeholders.expand(it)) }, "hints naming a key")
+        val onKeyboard = hints.filterKeys { !it.endsWith(ActionPlaceholders.GAMEPAD_SUFFIX) }
+            .mapValues { placeholders.expand(it.value) }
+        assertEquals(14, onKeyboard.values.count { keys.containsMatchIn(it) }, "hints naming a key")
         map.rebind(CharacterActions.JUMP, 0, ActionBinding.Key('F'.code), ConflictResolution.REJECT)
         val ledge = placeholders.expand(hints.getValue("parkour.hint.ledge"))
         assertEquals("Ledge: walk to the wall, F to grab, then F again to climb up", ledge)

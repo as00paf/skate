@@ -25,7 +25,8 @@ val MOVE_Y = "marble.move_y"
 val JUMP = "marble.jump"
 val RESTART = "marble.restart"
 
-val LEVELS = listOf("Basics", "Hazards", "Heights")
+/** The level names as string keys ("@key" is that key's text in the current language). */
+val LEVELS = listOf("@marble.level.1", "@marble.level.2", "@marble.level.3")
 val START_LIVES = 3
 val RADIUS = 0.35f
 val MAX_SPEED = 6f          // m/s on the ground plane

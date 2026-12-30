@@ -16,6 +16,7 @@ import io.mockk.every
 import io.mockk.mockk
 import java.io.File
 import java.nio.file.Files
+import java.util.Properties
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -86,6 +87,21 @@ class ProjectCreatorTest {
         create("Skate", NewProjectSettings(SkateGameTemplate.ID, copyEngineDefaults = false))
         assertTrue(read(File(dir, "Skate"), "Skate").includeVideoExport)
     }
+
+    @Test
+    fun ProjectCreator_EveryTemplateTextHasAFrenchVersionWithTheSameValues() {
+        for (template in TemplateRegistry.all()) {
+            val settings = NewProjectSettings(template.id, copyEngineDefaults = false, versionControl = false)
+            val projectDir = creator().prepare(template.id, dir, settings).getOrThrow()
+            fun texts(file: String) = Properties()
+                .also { File(ProjectLayout.assetsDir(projectDir), file).takeIf(File::isFile)?.reader()?.use(it::load) }
+                .entries.associate { (key, text) -> "$key" to values("$text") }
+            val english = texts(ProjectLayout.STRINGS_FILE) - "project.name"
+            assertEquals(english, texts(Instructions.FR_STRINGS_FILE), template.id)
+        }
+    }
+
+    private fun values(text: String) = Regex("%s|\\{action:[^}]+\\}").findAll(text).map { it.value }.sorted().toList()
 
     @Test
     fun ProjectCreator_SplashClashGetsANumberedName() {

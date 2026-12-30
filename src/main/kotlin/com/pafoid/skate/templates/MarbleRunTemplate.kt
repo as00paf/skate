@@ -5,7 +5,6 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.data.models.`3dModel`
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
-import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.AudioComponent
@@ -56,7 +55,7 @@ object MarbleRunTemplate : ProjectTemplate {
     const val JUMP_ACTION = "marble.jump"
     const val RESTART_ACTION = "marble.restart"
 
-    val LEVEL_NAMES = listOf("Basics", "Hazards", "Heights")
+    val LEVEL_NAMES = (1..3).map { "@marble.level.$it" }
     val HUD_TEXTS = listOf("LevelText", "LivesText", "GemsText", "TimeText")
     val OVERLAY_TEXTS = listOf("BannerText", "DetailText", "HintText")
 
@@ -146,16 +145,22 @@ object MarbleRunTemplate : ProjectTemplate {
     )
     val SOUND_NAMES: List<String> get() = SFX.keys.toList()
 
-    private val strings = listOf(
-        "marble.level=Level %s: %s",
-        "marble.lives=Lives  %s",
-        "marble.gems=Gems  %s / %s",
-        "marble.time=Time  %s",
-        "marble.complete=Level %s complete!",
-        "marble.over=GAME OVER",
-        "marble.win=YOU WIN!",
-        "marble.detail=Time %s   Gems %s / %s",
-        "marble.hint=Press {action:$RESTART_ACTION} to play again",
+    private val strings = mapOf(
+        "marble.level" to TemplateText("Level %s: %s", "Niveau %s : %s"),
+        "marble.level.1" to TemplateText("Basics", "Les bases"),
+        "marble.level.2" to TemplateText("Hazards", "Les pièges"),
+        "marble.level.3" to TemplateText("Heights", "Les hauteurs"),
+        "marble.lives" to TemplateText("Lives  %s", "Vies  %s"),
+        "marble.gems" to TemplateText("Gems  %s / %s", "Gemmes  %s / %s"),
+        "marble.time" to TemplateText("Time  %s", "Temps  %s"),
+        "marble.complete" to TemplateText("Level %s complete!", "Niveau %s réussi !"),
+        "marble.over" to TemplateText("GAME OVER", "PARTIE TERMINÉE"),
+        "marble.win" to TemplateText("YOU WIN!", "GAGNÉ !"),
+        "marble.detail" to TemplateText("Time %s   Gems %s / %s", "Temps %s   Gemmes %s / %s"),
+        "marble.hint" to TemplateText(
+            "Press {action:$RESTART_ACTION} to play again",
+            "{action:$RESTART_ACTION} pour rejouer",
+        ),
     )
 
     private val YELLOW = Vector4f(1f, 0.85f, 0.1f, 1f)
@@ -212,7 +217,7 @@ object MarbleRunTemplate : ProjectTemplate {
         val script = File(ctx.assetsDir, "Scripts/$SCRIPT_FILE").also { it.parentFile.mkdirs() }
         val input = MarbleRunTemplate::class.java.getResourceAsStream(SCRIPT_RESOURCE) ?: error("Missing resource $SCRIPT_RESOURCE")
         input.use { source -> script.outputStream().use { source.copyTo(it) } }
-        File(ctx.assetsDir, ProjectLayout.STRINGS_FILE).appendText(strings.joinToString("\n", postfix = "\n"))
+        TemplateStrings.write(ctx.assetsDir, strings)
         SFX.forEach { (name, tone) -> writeTone(File(ctx.assetsDir, "Sounds/$name.wav"), tone) }
         MarbleRunScenery.write(ctx.assetsDir)
     }
