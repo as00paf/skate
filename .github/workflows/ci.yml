@@ -233,8 +233,8 @@ jobs:
           name: totals-online
           path: test-totals.json
 
-  # The headless scenarios (QA-68, docs/scenarios.md) of a fresh Feature Showcase and a fresh Skate template project
-  # (MainScene), with the CLI built from the compiled classes: a PR that breaks one fails here, the scenario named in
+  # The headless scenarios (QA-68, docs/scenarios.md) of a fresh Feature Showcase, Skate template (MainScene) and
+  # Racing project, with the CLI built from the compiled classes: a PR that breaks one fails here, the scenario named in
   # an error on its template file. Scenarios with image expectations are left out (no GPU here, and CLI-29: a headless
   # run after a capture in one session crashes); run them locally with skate test <project>. Locally, the whole job:
   # python .github/workflows/scenarios/run_scenarios.py <skate launcher> <empty folder>.

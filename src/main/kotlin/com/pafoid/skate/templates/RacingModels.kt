@@ -22,15 +22,23 @@ internal object RacingModels {
 
     private const val RESOURCES = "/templates/racing/models"
 
-    private class Pack(val slug: String, val title: String, val archive: String, val models: List<String>)
+    private class Pack(
+        val slug: String,
+        val title: String,
+        val archive: String,
+        val url: String,
+        val models: List<String>,
+    )
 
     private val PACKS = listOf(
         Pack(
             "lowpoly-cars", "Cars", "Realistic Car Pack - Nov 2018.zip",
+            "https://quaternius.itch.io/lowpoly-cars",
             listOf(CAR, WHEEL_LEFT, WHEEL_RIGHT, TAXI, PARKED),
         ),
         Pack(
-            "lowpoly-modular-street", "Modular Streets", "Street Pack by @Quaternius.zip",
+            "lowpoly-modular-street-pack", "Modular Streets", "Street Pack by @Quaternius.zip",
+            "https://opengameart.org/content/lowpoly-modular-street-pack",
             listOf(STREET, STREET_CORNER, STREETLIGHT, TRAFFIC_LIGHT, WARNING_SIGN),
         ),
     )
@@ -63,7 +71,7 @@ internal object RacingModels {
             sourceId = pack.slug,
             variant = pack.archive,
             title = pack.title,
-            sourceUrl = "https://quaternius.itch.io/${pack.slug}",
+            sourceUrl = pack.url,
             authors = listOf(LedgerAuthor("Quaternius", "https://quaternius.com")),
             license = LedgerLicense("CC0-1.0", "https://creativecommons.org/publicdomain/zero/1.0/"),
             modifications = listOf("Converted from OBJ to GLB; the player's wheels are separate files"),

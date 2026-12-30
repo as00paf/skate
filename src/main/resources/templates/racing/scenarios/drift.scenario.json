@@ -1,0 +1,15 @@
+{
+  "name": "Racing drift: the hand brake slides the back out in the hairpin, and the rear tyres smoke",
+  "scene": "Racing",
+  "frames": 870,
+  "input": "drift.jsonl",
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "Car": {"at": [-11, 0.88, 371.8], "within": [1.5, 0.15, 1.5]},
+      "Car/Wheel_0": {"at": [-12.3, 0.29, 371.1], "within": [1.2, 0.1, 1.2]},
+      "Car/Wheel_2": {"at": [-9.6, 0.29, 370.9], "within": [1.2, 0.1, 1.2]},
+      "TyreSmoke:asphalt": {"at": [-9.5, 0.1, 370.8], "within": [1.5, 0.3, 1.5]}
+    }
+  }
+}

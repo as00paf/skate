@@ -36,7 +36,9 @@ class TemplateScenariosTest {
 
     @Test
     fun `the index lists every bundled file, and only those`() {
-        listOf(FeatureShowcaseTemplate.SCENARIOS, SkateGameTemplate.SCENARIOS).forEach { folder ->
+        listOf(
+            FeatureShowcaseTemplate.SCENARIOS, SkateGameTemplate.SCENARIOS, RacingTemplate.SCENARIOS,
+        ).forEach { folder ->
             val index = javaClass.getResource("/templates/$folder/scenarios/${TemplateScenarios.INDEX}").orFail()
             val root = File(index.toURI()).parentFile
             val bundled = root.walkTopDown().filter { it.isFile && it.name != TemplateScenarios.INDEX }
@@ -50,6 +52,7 @@ class TemplateScenariosTest {
         listOf(
             FeatureShowcaseTemplate.SCENARIOS to FeatureShowcaseTemplate.SCENE_NAME,
             SkateGameTemplate.SCENARIOS to SkateGameTemplate.SCENE_NAME,
+            RacingTemplate.SCENARIOS to RacingTemplate.SCENE_NAME,
         ).forEach { (folder, sceneName) ->
             written(folder).forEach { (path, scenario) ->
                 assertEquals(sceneName, scenario.scene, path)

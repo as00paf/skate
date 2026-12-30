@@ -1,0 +1,14 @@
+{
+  "name": "Racing drift exit: 1 s after the steering is centred the car drives on straight, it has not spun",
+  "scene": "Racing",
+  "frames": 930,
+  "input": "drift.jsonl",
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "Car": {"at": [-21.5, 0.88, 376.7], "within": [2, 0.15, 2]},
+      "Car/Wheel_0": {"at": [-23, 0.29, 376.4], "within": [1.4, 0.1, 1.4]},
+      "Car/Wheel_2": {"at": [-20.5, 0.29, 375.5], "within": [1.4, 0.1, 1.4]}
+    }
+  }
+}
