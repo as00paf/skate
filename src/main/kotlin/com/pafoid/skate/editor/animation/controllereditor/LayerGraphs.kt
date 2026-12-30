@@ -28,6 +28,18 @@ object LayerGraphs {
         )
     }
 
+    fun placed(full: AnimationControllerAsset): AnimationControllerAsset {
+        val boxes = full.layers.fold(ControllerGraphView.positions(full)) { all, layer ->
+            all + ControllerGraphView.positions(view(full, layer.name)).mapKeys { prefix(layer.name) + it.key }
+        }
+        return full.copy(layout = full.layout + boxes)
+    }
+
+    fun moved(full: AnimationControllerAsset, layer: String?, boxes: Map<String, NodePos>): AnimationControllerAsset {
+        val p = layer?.let(::prefix).orEmpty()
+        return placed(full).let { it.copy(layout = it.layout + boxes.mapKeys { box -> p + box.key }) }
+    }
+
     fun withLayerLayout(layout: Map<String, NodePos>, layer: String, boxes: Map<String, NodePos>): Map<String, NodePos> {
         val p = prefix(layer)
         return layout.filterKeys { !it.startsWith(p) } + boxes.mapKeys { p + it.key }

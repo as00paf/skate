@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.animation
 import com.pafoid.skate.engine.animation.graph.AnimationStateMachine
 import com.pafoid.skate.engine.animation.graph.HUMANOID_CONTROLLER
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
+import com.pafoid.skate.engine.core.StringManager
 import java.io.File
 
 class AnimatorControllerCatalog(private val bundled: List<String> = BUNDLED) {
@@ -20,6 +21,13 @@ class AnimatorControllerCatalog(private val bundled: List<String> = BUNDLED) {
     }
 
     fun refresh() { scanned = null }
+
+    fun isBuiltIn(path: String) = path in bundled || EngineDefaults.isReference(path)
+
+    fun entryName(path: String, strings: StringManager): String {
+        val name = displayName(path)
+        return if (isBuiltIn(path)) strings.getString("lbl.animator.controller_built_in", name) else name
+    }
 
     private fun scan(): List<String> {
         val root = projectRoot?.takeIf { it.isDirectory } ?: return emptyList()

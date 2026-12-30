@@ -144,7 +144,7 @@ private fun Animator.controllerSection(engine: Engine) {
     val strings = engine.stringManager
     val catalog = AnimatorControllerCatalog.shared
     val none = strings.getString("lbl.animator.controller_none")
-    val preview = controllerPath?.let { AnimatorControllerCatalog.displayName(it) } ?: none
+    val preview = controllerPath?.let { catalog.entryName(it, strings) } ?: none
     val comboLabel = strings.label("lbl.animator.controller")
     val refreshLabel = "${strings.getString("lbl.animator.controller_refresh")}##controller_refresh"
     val editLabel = "${strings.getString("btn.animator.edit_controller")}##controller_edit"
@@ -154,7 +154,7 @@ private fun Animator.controllerSection(engine: Engine) {
             AnimatorEdits.setController(this, null)
         }
         for (path in catalog.options(controllerPath)) {
-            if (ImGui.selectable("${AnimatorControllerCatalog.displayName(path)}###controller:$path", path == controllerPath)) {
+            if (ImGui.selectable("${catalog.entryName(path, strings)}###controller:$path", path == controllerPath)) {
                 AnimatorEdits.setController(this, path)
             }
             Tooltips.always(path)
