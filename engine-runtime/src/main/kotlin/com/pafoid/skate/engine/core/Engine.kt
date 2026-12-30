@@ -679,7 +679,13 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
             clothing = EngineWiring.clothingMeshes(assetsManager.vaoLoader),
         ) + listOfNotNull(
             LoopbackPredictionSystem { cameraManager.transform.worldMatrix.getTranslation(cameraEye) },
-            CameraControlSystem(ReaderFlyInputSource(inputSystem.reader)),
+            CameraControlSystem(
+                ReaderFlyInputSource(
+                    inputSystem.reader,
+                    typing = { inputSystem.typing() },
+                    deadZones = { inputSystem.mappings.deadZones },
+                ),
+            ),
             CameraCycleSystem(inputSystem.reader, { cameraManager.camera }, eventSystem) { camera, transform ->
                 eventSystem.publish(CameraAction.SetCamera(camera, transform))
             },

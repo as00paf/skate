@@ -14,6 +14,8 @@ class FreeFlyCameraComponent(
     @Range(min = 1.0) var fastMultiplier: Float = 4f,
     /** Degrees per mouse pixel (same as the editor camera's mouse look). */
     @Range(min = 0.0) var lookSensitivity: Float = 0.1f,
+    /** Degrees per second with the gamepad's right stick pushed all the way. */
+    @Range(min = 0.0) var stickLookSpeed: Float = 120f,
 ) : Component() {
 
     /** [right], [forward] and [up] are -1..1 inputs. Returns true if it moved. */
@@ -28,10 +30,19 @@ class FreeFlyCameraComponent(
         return true
     }
 
-    fun look(transform: Transform, dx: Float, dy: Float): Boolean {
-        if (dx == 0f && dy == 0f) return false
-        transform.rotation.y += dx * lookSensitivity
-        transform.rotation.x = (transform.rotation.x + dy * lookSensitivity).coerceIn(-FREE_FLY_MAX_PITCH, FREE_FLY_MAX_PITCH)
+    fun look(transform: Transform, dx: Float, dy: Float): Boolean =
+        rotate(transform, dx * lookSensitivity, dy * lookSensitivity)
+
+    /** [x] (right) and [y] (down) are -1..1 stick inputs. Returns true if it turned. */
+    fun turn(transform: Transform, x: Float, y: Float, dt: Float): Boolean {
+        val degrees = CameraMotion.step(stickLookSpeed, dt)
+        return rotate(transform, x * degrees, y * degrees)
+    }
+
+    private fun rotate(transform: Transform, yaw: Float, pitch: Float): Boolean {
+        if (yaw == 0f && pitch == 0f) return false
+        transform.rotation.y += yaw
+        transform.rotation.x = (transform.rotation.x + pitch).coerceIn(-FREE_FLY_MAX_PITCH, FREE_FLY_MAX_PITCH)
         return true
     }
 }

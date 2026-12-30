@@ -53,12 +53,18 @@ object FeatureShowcaseTemplate : ProjectTemplate {
         "Visit the labelled areas, one per engine feature",
         "Visitez les zones, une par fonctionnalité du moteur",
         listOf(
-            InstructionLine("areas", emptyList(), "fly to an area", "aller à une zone", "Area list (click)", "Liste des zones (clic)"),
+            InstructionLine(
+                "areas", emptyList(), "fly to an area", "aller à une zone",
+                "Area list (click)", "Liste des zones (clic)",
+                InstructionLine.GamepadText("D-pad, then A   fly to an area", "Croix, puis A   aller à une zone"),
+            ),
         ) + Instructions.FREE_FLY + listOf(
-            InstructionLine("drive", listOf(FeatureShowcase.DRIVE_ACTION, FeatureShowcase.STEER_ACTION), "drive the car", "conduire la voiture"),
+            InstructionLine(
+                "drive", listOf(FeatureShowcase.DRIVE_ACTION, FeatureShowcase.STEER_ACTION),
+                "drive the car", "conduire la voiture",
+            ),
             InstructionLine("brake", listOf(FeatureShowcase.BRAKE_ACTION), "brake the car", "freiner la voiture"),
-            InstructionLine("coop", listOf(FeatureShowcase.COOP_X_ACTION, FeatureShowcase.COOP_Y_ACTION),
-                "co-op: your cube", "coop : votre cube"),
+            InstructionLine("coop", emptyList(), "co-op: your cube", "coop : votre cube", "D-pad", "Croix"),
             InstructionLine("settings", listOf(ShowcaseSettings.OPEN_ACTION), "settings screen", "écran de réglages"),
         ),
         anchorX = 0.5f, anchorY = 0f, offsetX = 20f, offsetY = 140f, scale = 0.62f,

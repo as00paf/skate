@@ -500,9 +500,10 @@ default shown.
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `speed` | Float | `8` | Flying speed in world units per second (W/A/S/D, E/Q). |
-| `fastMultiplier` | Float | `4` | Speed multiplier while Shift is held. 1 or more. |
+| `speed` | Float | `8` | Flying speed in world units per second (W/A/S/D, E/Q; on a gamepad the left stick, RT/LT). |
+| `fastMultiplier` | Float | `4` | Speed multiplier while Shift (gamepad LB) is held. 1 or more. |
 | `lookSensitivity` | Float | `0.1` | Degrees turned per mouse pixel while the right mouse button is held. |
+| `stickLookSpeed` | Float | `120` | Degrees turned per second with the gamepad's right stick pushed all the way. |
 | `enabled` | Boolean | `true` |  |
 | `name` | String | `"FreeFlyCameraComponent"` |  |
 

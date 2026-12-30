@@ -177,6 +177,7 @@ import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionKind
 import com.pafoid.skate.engine.input.ProjectAction
 import com.pafoid.skate.engine.input.ProjectActionSet
+import com.pafoid.skate.engine.input.listeners.GamepadConstants
 import com.pafoid.skate.engine.net.LoopbackPredictionComponent
 import com.pafoid.skate.engine.net.NetCause
 import com.pafoid.skate.engine.net.NetState
@@ -903,9 +904,6 @@ object FeatureShowcase {
 
     val COOP_START_X = listOf(-1.5f, 1.5f)
 
-    private const val GAMEPAD_LEFT_X = 0
-    private const val GAMEPAD_LEFT_Y = 1
-
     const val RATIOS_SCRIPT = "ShowcaseRatios.kts"
     const val RATIOS_STATION = "[Ratios] Station"
     const val RATIOS_CAMERA = "[Ratios] Camera (FIT)"
@@ -1137,6 +1135,11 @@ object FeatureShowcase {
     private const val KEY_7 = 55
     private const val KEY_8 = 56
 
+    private fun coopAction(id: String, name: String, plus: Int, minus: Int) = ProjectAction(
+        id = id, name = name, category = "Showcase", kind = ActionKind.AXIS,
+        defaults = listOf(ActionBinding.GamepadButton(plus), ActionBinding.GamepadButton(minus, -1f)),
+    )
+
     fun inputActions(): ProjectActionSet = ProjectActionSet(
         contexts = listOf(ShowcaseSettings.INPUT_CONTEXT),
         actions = listOf(
@@ -1155,13 +1158,11 @@ object FeatureShowcase {
                 defaults = listOf(ActionBinding.Key(KEY_L), ActionBinding.Key(KEY_J, -1f)),
             ),
             ProjectAction(id = BRAKE_ACTION, name = "Brake", category = "Showcase", defaults = listOf(ActionBinding.Key(KEY_N))),
-            ProjectAction(
-                id = COOP_X_ACTION, name = "Co-op move X", category = "Showcase", kind = ActionKind.AXIS,
-                defaults = listOf(ActionBinding.GamepadAxis(GAMEPAD_LEFT_X)),
+            coopAction(
+                COOP_X_ACTION, "Co-op move X", GamepadConstants.BUTTON_DPAD_RIGHT, GamepadConstants.BUTTON_DPAD_LEFT,
             ),
-            ProjectAction(
-                id = COOP_Y_ACTION, name = "Co-op move Y", category = "Showcase", kind = ActionKind.AXIS,
-                defaults = listOf(ActionBinding.GamepadAxis(GAMEPAD_LEFT_Y, -1f)),
+            coopAction(
+                COOP_Y_ACTION, "Co-op move Y", GamepadConstants.BUTTON_DPAD_UP, GamepadConstants.BUTTON_DPAD_DOWN,
             ),
             ProjectAction(
                 id = ONLINE_START_ACTION, name = "Online: start race", category = "Showcase",
