@@ -251,7 +251,7 @@ class SearchEverywhereWindow(
                 )
             }
             SearchFilter.ACTIONS -> withCommands(currentResults).filter { (cat, _) ->
-                cat == SearchCategory.ACTION
+                cat == SearchCategory.ACTION || cat == SearchCategory.WINDOW
             }
         }
     }
@@ -370,6 +370,8 @@ class SearchEverywhereWindow(
                         append(result.subcategory)
                         append(")")
                     }
+                    append("###")
+                    append(result.id)
                 }
 
                 if (ImGui.selectable(label, isSelected)) {
@@ -390,6 +392,7 @@ class SearchEverywhereWindow(
 
     private fun getDefaultIcon(category: SearchCategory): String {
         return when (category) {
+            SearchCategory.WINDOW -> Icons.WINDOW_RESTORE
             SearchCategory.GAMEOBJECT -> Icons.CUBE
             SearchCategory.ASSET_TEXTURE -> Icons.SUN
             SearchCategory.ASSET_MODEL -> Icons.CUBE
@@ -404,6 +407,7 @@ class SearchEverywhereWindow(
 
     private fun getCategoryColor(category: SearchCategory): ImVec4 {
         return when (category) {
+            SearchCategory.WINDOW -> ImVec4(0.5f, 0.7f, 1f, 1f)
             SearchCategory.GAMEOBJECT -> ImVec4(0.2f, 0.6f, 0.9f, 1f)
             SearchCategory.ASSET_TEXTURE -> ImVec4(0.9f, 0.6f, 0.2f, 1f)
             SearchCategory.ASSET_MODEL -> ImVec4(0.6f, 0.8f, 0.3f, 1f)
