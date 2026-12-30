@@ -61,6 +61,10 @@ data class AddressResponse(val yourAddress: String)
 @Serializable
 data class BoardUpsertRequest(val order: String, val minScore: Long, val maxScore: Long, val display: String = "number")
 
+/** How many scores `DELETE /admin/games/{g}/boards/{b}/scores` deleted. */
+@Serializable
+data class ClearScoresResponse(val cleared: Int)
+
 /** Bans or unbans an install, an IP, or both. */
 @Serializable
 data class BanRequest(val installId: String? = null, val ip: String? = null, val banned: Boolean = true)

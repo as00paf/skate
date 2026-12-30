@@ -2,7 +2,9 @@ package com.pafoid.skate.online.api
 
 import com.pafoid.skate.online.ADMIN
 import com.pafoid.skate.online.GAME
+import com.pafoid.skate.online.json
 import com.pafoid.skate.online.seedGame
+import com.pafoid.skate.online.str
 import com.pafoid.skate.online.testService
 import com.pafoid.skate.online.withApi
 import io.ktor.client.statement.bodyAsText
@@ -14,6 +16,8 @@ import kotlin.test.assertTrue
 
 class AdminRoutesTest {
     private val board = """{"order":"ascending","minScore":1000,"maxScore":600000,"display":"timeMs"}"""
+
+    private val clearLaps = "/v1/admin/games/$GAME/boards/laps/scores"
 
     @Test
     fun BoardUpsert_CreatesTheGameAndUpdatesTheBoard() {
@@ -54,6 +58,46 @@ class AdminRoutesTest {
             assertEquals(403, call(HttpMethod.Put, "/v1/admin/games/$GAME/boards/laps", board, ADMIN).status.value)
         }
         assertFalse(testService(admin = "too-short").adminEnabled)
+    }
+
+    @Test
+    fun ClearScores_EmptiesOnlyThatBoard_AndAcceptsANewScore() {
+        val service = testService().also { it.store.seedGame() }
+        withApi(service) {
+            val (_, ada) = newInstall("Ada")
+            val (_, bob) = newInstall("Bob")
+            submit(ada, 5000)
+            submit(bob, 6000)
+            submit(ada, 70, "points")
+
+            val r = call(HttpMethod.Delete, clearLaps, token = ADMIN)
+            assertEquals(200, r.status.value, r.bodyAsText())
+            assertEquals("""{"cleared":2}""", r.bodyAsText())
+            assertEquals("""{"entries":[]}""", call(HttpMethod.Get, "/v1/games/$GAME/boards/laps/top").bodyAsText())
+            val left = service.store.boards(GAME).flatMap { service.store.page(it, 0, 10) }
+            assertEquals(listOf(70L), left.map { it.score }, "the points board keeps its score")
+            assertEquals("""{"cleared":0}""", call(HttpMethod.Delete, clearLaps, token = ADMIN).bodyAsText())
+
+            val slower = submit(ada, 9000).json()
+            assertEquals(listOf("1", "9000", "true"), listOf("rank", "best", "improved").map { slower.str(it) })
+        }
+    }
+
+    @Test
+    fun ClearScores_BadTokenOrUnknownBoard_IsRefusedAndDeletesNothing() {
+        val service = testService().also { it.store.seedGame() }
+        withApi(service) {
+            val (_, token) = newInstall()
+            submit(token, 5000)
+            assertEquals(401, status(HttpMethod.Delete, clearLaps))
+            assertEquals(401, status(HttpMethod.Delete, clearLaps, token = ADMIN + "x"))
+            assertEquals(401, status(HttpMethod.Delete, clearLaps, token = token), "an install token is not enough")
+            assertEquals(404, status(HttpMethod.Delete, "/v1/admin/games/$GAME/boards/nope/scores", token = ADMIN))
+            assertEquals(404, status(HttpMethod.Delete, "/v1/admin/games/other/boards/laps/scores", token = ADMIN))
+            assertEquals(400, status(HttpMethod.Delete, "/v1/admin/games/$GAME/boards/b%20ad/scores", token = ADMIN))
+            assertEquals(1, service.store.clearScores(service.store.boards(GAME).first { it.id == "laps" }))
+        }
+        withApi(testService(admin = null)) { assertEquals(403, status(HttpMethod.Delete, clearLaps, token = ADMIN)) }
     }
 
     @Test

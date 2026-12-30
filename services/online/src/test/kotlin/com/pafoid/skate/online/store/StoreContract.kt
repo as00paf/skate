@@ -99,6 +99,35 @@ abstract class StoreContract {
     }
 
     @Test
+    fun ClearScores_OnlyThatBoardOfThatGame_ThenANewScoreCounts() {
+        seed()
+        val otherGame = laps.copy(gameId = "other")
+        store.upsertBoard(otherGame, 0)
+        val a = install("A")
+        val b = install("B")
+        val banned = install("Banned")
+        val elsewhere = install("Elsewhere", "other")
+        store.submit(laps, a, 300, emptyList(), 10)
+        store.submit(laps, b, 200, emptyList(), 10)
+        store.submit(laps, banned, 100, emptyList(), 10)
+        store.setInstallBanned(banned, true)
+        store.submit(points, a, 50, emptyList(), 10)
+        store.submit(otherGame, elsewhere, 400, emptyList(), 10)
+
+        assertEquals(3, store.clearScores(laps), "a banned install's score goes too")
+        assertEquals(emptyList(), store.page(laps, 0, 10))
+        assertNull(store.rank(laps, a))
+        assertEquals(0, store.clearScores(laps))
+
+        assertEquals(laps, store.board("g", "laps"))
+        assertEquals(listOf("A"), store.page(points, 0, 10).map { it.name })
+        assertEquals(listOf("Elsewhere"), store.page(otherGame, 0, 10).map { it.name })
+        assertEquals(true, store.installByTokenHash("hash-Banned")?.banned)
+        assertEquals(SubmitResult(900, true), store.submit(laps, a, 900, emptyList(), 20), "worse than the old best")
+        assertEquals(1, store.rank(laps, a))
+    }
+
+    @Test
     fun IpBans_AddAndRemove() {
         store.setIpBanned("203.0.113.1", true, 0)
         store.setIpBanned("203.0.113.1", true, 1)

@@ -8,6 +8,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
+import io.ktor.server.routing.delete
 import io.ktor.server.routing.post
 import io.ktor.server.routing.put
 import io.ktor.server.routing.route
@@ -17,7 +18,7 @@ val DISPLAYS = setOf("number", "timeMs")
 
 /**
  * Admin routes, protected by `ADMIN_TOKEN` (`Authorization: Bearer`): games and boards come only from here
- * (`skate online sync-boards`), and bans. Off when the service has no admin token.
+ * (`skate online sync-boards`), clearing a board's scores, and bans. Off when the service has no admin token.
  */
 fun Route.adminRoutes(service: OnlineService) {
     route("/admin") {
@@ -37,6 +38,11 @@ fun Route.adminRoutes(service: OnlineService) {
             val board = Board(gameId, boardId, order, body.minScore, body.maxScore, body.display)
             service.store.upsertBoard(board, service.clock.millis())
             call.respondJson(BoardBody.serializer(), board.toBody())
+        }
+        delete("/games/{g}/boards/{b}/scores") {
+            call.requireAdmin(service)
+            val cleared = service.store.clearScores(call.board(service))
+            call.respondJson(ClearScoresResponse.serializer(), ClearScoresResponse(cleared))
         }
         post("/bans") {
             call.requireAdmin(service)
