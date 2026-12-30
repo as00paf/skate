@@ -14,6 +14,8 @@ interface AssetStoreProvider {
 
     fun search(query: StoreQuery): StorePage
 
+    fun pageUrl(ref: StoreAssetRef): String
+
     fun details(ref: StoreAssetRef): StoreAssetDetails
 
     fun resolveDownload(details: StoreAssetDetails, variant: StoreVariant): DownloadPlan

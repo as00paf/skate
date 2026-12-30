@@ -1,7 +1,6 @@
 package com.pafoid.skate.editor.assetstore
 
 import com.pafoid.skate.editor.assetstore.convert.BlenderUsdConverter
-import com.pafoid.skate.editor.ui.windows.assetStore.storeRegistry
 import com.pafoid.skate.editor.ui.windows.assetStore.variantLabel
 import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.core.StringManager

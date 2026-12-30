@@ -76,6 +76,11 @@ class SimReadyProvider(
         return StorePage(items, end.takeIf { it < matches.size }?.toString(), matches.size)
     }
 
+    override fun pageUrl(ref: StoreAssetRef): String {
+        val (repoName, pkg) = split(ref.sourceId)
+        return "$hub/datasets/$repoName/tree/${ref.revision ?: "main"}/${encodePath(pkg)}"
+    }
+
     override fun details(ref: StoreAssetRef): StoreAssetDetails {
         val (repoName, pkg) = split(ref.sourceId)
         val repo = repo(repoName)
@@ -92,7 +97,7 @@ class SimReadyProvider(
         return StoreAssetDetails(
             summary = summary,
             description = "${repo.name} · $root",
-            sourceUrl = "$hub/datasets/${repo.name}/tree/${pinned.sha}/${encodePath(pkg)}",
+            sourceUrl = pageUrl(summary.ref),
             authors = listOf(Author(repo.name.substringBefore('/').uppercase(), "$hub/datasets/${repo.name}")),
             license = license,
             variants = listOf(StoreVariant(VARIANT_ID, SourceFormat.USD, null, size)),
