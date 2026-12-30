@@ -277,6 +277,34 @@ class LandTest(Scratch):
         self.assertEqual(0, self.land(self.render, "HEAD").returncode)
         self.assertEqual("land --tests a.CallsTest", self.calls()[-1][1])
 
+    def test_a_changed_template_script_runs_the_tests_that_play_its_template_before_the_rest(self):
+        templates, tests = "src/main/kotlin/com/pafoid/skate/templates", "src/test/kotlin/com/pafoid/skate/templates"
+        script, hud = "src/main/resources/templates/fps/arena.kts", "src/main/resources/templates/fps/hud.kts"
+        test = "package t\n\nclass %s {\n    @Test\n    fun works() = %s\n}\n"
+        self.commit(self.render, "REN-1: x", {
+            script: "1\n", hud: "1\n", f"{templates}/FpsArenaTemplate.kt": 'object FpsArenaTemplate {\n    val s = "/templates/fps/arena.kts"\n'
+                                                                            "    val hud = ArenaHud\n}\n",
+            f"{templates}/ArenaHud.kt": 'internal object ArenaHud {\n    val s = "/templates/fps/hud.kts"\n}\n',
+            f"{tests}/ArenaRig.kt": "package t\n\nclass ArenaRig {\n    val t = FpsArenaTemplate\n}\n",
+            f"{tests}/FpsArenaPlayTest.kt": test % ("FpsArenaPlayTest", "open(FpsArenaTemplate)"),
+            f"{tests}/RigTest.kt": test % ("RigTest", "ArenaRig()"),
+            **{f"src/test/kotlin/a/Near{n}Test.kt": test % (f"Near{n}Test", "FpsArenaTemplate") for n in range(9)},
+            **{f"src/test/kotlin/a/Rare{n}Test.kt": test % (f"Rare{n}Test", f"rare{n}()") for n in range(45)}})
+        self.assertEqual(0, self.land(self.render, "HEAD").returncode)
+        rare = {"src/main/kotlin/a/Rare.kt": "package a\n\n" + "".join(f"fun rare{n}() = 1\n" for n in range(45))}
+        play = "land --tests t.FpsArenaPlayTest --tests t.RigTest"
+        near = "".join(f" --tests t.Near{n}Test" for n in range(9))
+        for files, chosen in (({script: "2\n"}, play + near), ({hud: "2\n"}, play + near), ({script: "3\n", **rare}, play + near + " --tests t.Rare")):
+            self.commit(self.render, "REN-2: x", files)
+            self.assertEqual(0, self.land(self.render, "HEAD").returncode)
+            self.assertTrue(self.calls()[-1][1].startswith(chosen), self.calls()[-1][1])
+        many = {f"src/test/kotlin/a/Far{n}Test.kt": test % (f"Far{n}Test", "FpsArenaTemplate") for n in range(10)}
+        self.commit(self.render, "REN-3: x", many)
+        self.assertEqual(0, self.land(self.render, "HEAD").returncode)
+        self.commit(self.render, "REN-4: x", {script: "4\n"})
+        self.assertEqual(0, self.land(self.render, "HEAD").returncode)
+        self.assertEqual(play, self.calls()[-1][1])
+
     def test_the_stop_blocks_landings_but_not_the_fix(self):
         work = self.commit(self.render, "REN-1: x", {"src/main/kotlin/a/Foo.kt": "class Foo // 1\n"})
         fix = self.commit(self.audio, "AUD-1: the fix", {"src/main/kotlin/a/Bar.kt": "class Bar // 1\n"})
