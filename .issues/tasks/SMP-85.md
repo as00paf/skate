@@ -1,8 +1,8 @@
 id: SMP-85
 title: Feature Showcase: the achievements panel has the goal written in its script
-status: todo
+status: doing
 priority: P3
-assignee: 
+assignee: skate-samples
 deps: 
 note: 
 created: 2026-12-29
