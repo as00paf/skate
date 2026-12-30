@@ -151,6 +151,19 @@ class OperationCommandsTest {
         """{"op": "entity.create", "args": {"scene": "FeatureShowcase", "name": "$name"}}"""
 
     @Test
+    fun DryRun_OpAndBatchNeverClearABoard() {
+        val project = showcase()
+        val online = Json.parseToJsonElement("""{"settings": {"serviceUrl": "https://127.0.0.1:9", "gameId": "g"}}""")
+        assertEquals(0, runner.run("project.setOnlineSettings", project, online.jsonObject, dryRun = false), "$err")
+        val clear = """{"board": "laps", "confirm": true}"""
+        val args = Json.parseToJsonElement(clear).jsonObject
+        val batch = File(dir, "clear.jsonl").apply { writeText("""{"op": "online.clearBoard", "args": $clear}""") }
+        assertEquals(1, runner.run("online.clearBoard", project, args, dryRun = true))
+        assertEquals(1, runner.batch(project, batch, dryRun = true))
+        assertEquals(2, err.count { "a dry run cannot clear board 'laps'" in it }, "$err")
+    }
+
+    @Test
     fun DryRun_OpAndBatchSaveNothing() {
         val project = showcase()
         val before = snapshot(project)
