@@ -25,7 +25,10 @@ class SkillGrid(private val strings: StringManager) {
     private class Node(val skill: SkillDefinition, var x: Float, var y: Float)
 
     private class Canvas(val service: SkillService, val profile: String) {
-        val metrics = SkillGridMetrics(ImGui.getFontSize().toFloat())
+        val metrics = SkillGridMetrics(
+            ImGui.getFontSize().toFloat(),
+            service.set.skills.maxOfOrNull { ImGui.calcTextSize(it.id).x } ?: 0f,
+        )
         val originX = ImGui.getCursorScreenPosX()
         val originY = ImGui.getCursorScreenPosY()
         val draw: ImDrawList = ImGui.getWindowDrawList()
