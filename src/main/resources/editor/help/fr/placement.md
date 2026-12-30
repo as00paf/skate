@@ -29,6 +29,6 @@ Répartit des objets à distances égales le long d'un chemin.
 
 ## Fenêtres liées
 
-- [Hiérarchie de la scène](hierarchy.md) : sélectionnez des objets dans l'ordre avec Ctrl+clic.
+- [Hiérarchie](hierarchy.md) : sélectionnez des objets dans l'ordre avec Ctrl+clic.
 - [Vue du jeu](game_viewport.md) : le menu du clic droit propose Poser sur la surface.
 - [Historique des commandes](command_history.md) : chaque placement est une entrée que vous pouvez annuler.

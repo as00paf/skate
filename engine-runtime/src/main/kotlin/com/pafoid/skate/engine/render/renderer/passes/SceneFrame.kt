@@ -28,6 +28,7 @@ import com.pafoid.skate.engine.render.post.ToneUniforms
 import com.pafoid.skate.engine.render.renderer.LightingUniformsLoader
 import com.pafoid.skate.engine.render.shadow.ShadowFrame
 import com.pafoid.skate.engine.render.state.DrawQueue
+import com.pafoid.skate.engine.render.terrain.deform.MeshTrailField
 import com.pafoid.skate.engine.render.water.UnderwaterView
 import com.pafoid.skate.engine.utils.ShaderConst.Uniforms
 import org.joml.Vector3f
@@ -67,6 +68,9 @@ class SceneFrame(
 
     /** Null: never under water. */
     var underwaterView: UnderwaterView? = null
+
+    /** Null: meshes show no trails. */
+    var meshTrails: MeshTrailField? = null
 
     /** In submission (scene) order. */
     val transparent = DrawQueue<DrawItem>()
@@ -108,7 +112,9 @@ class SceneFrame(
 
     /** [program] must be bound. */
     fun prepare(program: Shader) {
-        if (programs.firstUse(program)) uploadFrame(program)
+        if (!programs.firstUse(program)) return
+        uploadFrame(program)
+        meshTrails?.bind(program)
     }
 
     /** [program] must be bound. */
@@ -151,6 +157,7 @@ class SceneFrame(
         lightBuffer.destroy()
         ShadowMatrixUbo.destroy()
         environmentProbe?.destroy()
+        meshTrails?.close()
         textureCompositor?.destroy()
         RuntimeMeshPool.shared.clear()
     }

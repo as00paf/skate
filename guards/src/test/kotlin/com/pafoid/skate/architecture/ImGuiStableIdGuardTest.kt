@@ -53,12 +53,13 @@ class ImGuiStableIdGuardTest {
             "begin", "beginMenu", "beginTabBar", "beginTabItem", "beginPopup", "beginPopupModal",
             "beginPopupContextItem", "beginPopupContextWindow", "beginPopupContextVoid", "openPopup",
             "treeNode", "treeNodeEx", "collapsingHeader", "beginChild", "beginTable", "beginCombo", "combo",
+            "beginItem", "beginWindow", "beginEmptySpace",
         )
         private val TRANSLATED = Regex("""getString\s*\(|\bs\s*\(\s*"|\btr\s*\(""")
 
         fun findViolations(source: String): List<Pair<Int, String>> {
             val bare = CALLS.filter { Regex("""import\s+imgui(\.internal)?\.ImGui\.$it\b""").containsMatchIn(source) }.toSet()
-            val call = Regex("""(?<![\w.])(ImGui\.)?(${CALLS.joinToString("|")})\s*\(""")
+            val call = Regex("""(?<![\w.])(ImGui\.|ContextMenu\.)?(${CALLS.joinToString("|")})\s*\(""")
             val out = ArrayList<Pair<Int, String>>()
             for (m in call.findAll(source)) {
                 val name = m.groupValues[2]

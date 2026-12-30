@@ -343,7 +343,7 @@ class TerrainRenderer(
             tiles += d.terrain.runtime.trails.tileCount
         }
         EngineStats.trailTiles.set(tiles)
-        trails.update(camera.x, camera.z)
+        EngineStats.trailTexelsUploaded.set(trails.update(camera.x, camera.z))
     }
 
     /** Removed or disabled terrains. */

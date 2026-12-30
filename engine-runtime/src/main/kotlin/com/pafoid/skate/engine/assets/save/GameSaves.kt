@@ -52,6 +52,12 @@ class GameSaves(val store: SaveGameStore, private val onSaveFailed: (String, Thr
             into.put(SaveSections.terrainTime(id), ByteBuffer.allocate(Float.SIZE_BYTES).putFloat(runtime.stateTime).array())
             into.put(SaveSections.terrainTrails(id), TrailStateService.snapshot(id, ScatterFingerprint.ofWorld(key), runtime.trails))
         }
+        val meshTrails = SaveSections.meshTrails(scene.guid)
+        if (scene.meshTrails.store.tileCount == 0) {
+            into.remove(meshTrails)
+        } else {
+            into.put(meshTrails, scene.meshTrails.snapshot(scene))
+        }
         participants.forEach { it.write(into) }
         return into
     }
@@ -71,6 +77,7 @@ class GameSaves(val store: SaveGameStore, private val onSaveFailed: (String, Thr
             else TrailStateService.restore(trails, runtime.trails, key?.let(ScatterFingerprint::ofWorld))
             runtime.chunks.forEach(runtime::applyScatterState)
         }
+        scene.meshTrails.restore(save[SaveSections.meshTrails(scene.guid)], scene)
         participants.forEach { it.read(save) }
         return restored
     }

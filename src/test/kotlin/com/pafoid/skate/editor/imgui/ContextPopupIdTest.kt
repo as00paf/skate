@@ -20,10 +20,8 @@ class ContextPopupIdTest {
     }
 
     @Test
-    fun ContextPopupId_NoItemPopupWithoutExplicitId() {
-        val offenders = MainSources.files()
-            .filter { Regex("beginPopupContextItem\\(\\s*\\)").containsMatchIn(it.readText()) }
-            .map { it.name }.toList()
-        assertTrue(offenders.isEmpty(), "beginPopupContextItem() without id in: $offenders")
+    fun RightClickMenus_AreAllOpenedThroughContextMenu() {
+        val callers = MainSources.files().filter { "beginPopupContext" in it.readText() }.map { it.name }.toList()
+        assertEquals(listOf("ContextMenu.kt"), callers, "Use ContextMenu, so that Escape closes the menu")
     }
 }

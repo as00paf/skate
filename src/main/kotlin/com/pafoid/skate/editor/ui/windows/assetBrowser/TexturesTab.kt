@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.ui.windows.assetBrowser
 
 import com.pafoid.skate.editor.automation.UiProbe
+import com.pafoid.skate.editor.imgui.ContextMenu
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.contextPopupId
 import com.pafoid.skate.editor.imgui.data.Icons
@@ -47,7 +48,7 @@ class TexturesTab(
         Tooltips.always(file.name)
         UiProbe.item(null, file.name)
 
-        if (ImGui.beginPopupContextItem(contextPopupId("texture"))) {
+        if (ContextMenu.beginItem(contextPopupId("texture"))) {
             if (stringManager.tipped(ImGui.menuItem("${Icons.CHECK} ${stringManager.getString("context.asset_browser.apply_to_selected")}"), "context.asset_browser.apply_to_selected")) {
                 applyTextureToSelected(entry.path)
             }

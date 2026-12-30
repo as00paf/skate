@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.ui.windows.assetBrowser
 
 import com.pafoid.skate.editor.automation.UiProbe
+import com.pafoid.skate.editor.imgui.ContextMenu
 import com.pafoid.skate.editor.imgui.FractureBakes
 import com.pafoid.skate.editor.imgui.FractureGeneratorModal
 import com.pafoid.skate.editor.imgui.MImGui
@@ -50,7 +51,7 @@ class FileListTab(
         Tooltips.always(entry.path + problem)
         UiProbe.item(null, file.name, value = if (broken) "broken" else null)
 
-        if (ImGui.beginPopupContextItem(contextPopupId("asset_file"))) {
+        if (ContextMenu.beginItem(contextPopupId("asset_file"))) {
             if (type == AssetFolder.PREFABS) spawnItem(entry)
             if (stringManager.tipped(ImGui.menuItem("${Icons.FOLDER} ${stringManager.getString("context.asset_browser.show_in_folder")}"), "context.asset_browser.show_in_folder")) {
                 runCatching { if (Desktop.isDesktopSupported()) Desktop.getDesktop().open(file.parentFile) }

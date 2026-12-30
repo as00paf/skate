@@ -203,6 +203,41 @@ in vec3 fImpostorZ;
 #include "fog.glsl"
 #include "lighting.glsl"
 #include "srgb.glsl"
+#ifdef TRAILS
+#include "trails.glsl"
+uniform int uTrailFast; // 1: three reads of the field instead of five
+
+// Like trailSample, with the slope taken over one texel
+float trailSampleFast(vec2 xz, out vec2 grad)
+{
+    grad = vec2(0.0);
+    vec2 local = xz - uTrailWindow.xy;
+    float edge = min(min(local.x, local.y), min(uTrailWindow.z - local.x, uTrailWindow.z - local.y));
+    if (edge <= 2.0 * TRAIL_TEXEL) return 0.0;
+    float fade = smoothstep(2.0 * TRAIL_TEXEL, TRAIL_EDGE_FADE, edge);
+    float depth = trailDepthAt(xz);
+    grad = (vec2(trailDepthAt(xz + vec2(TRAIL_TEXEL, 0.0)), trailDepthAt(xz + vec2(0.0, TRAIL_TEXEL))) - depth) / TRAIL_TEXEL * fade;
+    return depth * fade;
+}
+
+// The look of terrain's trails. The field is seen from above, so a trail fades out where the ground is steeper than
+// about 63 degrees instead of smearing down a wall.
+void applyTrails(vec3 geomN, inout vec3 N, inout vec3 albedo, inout float roughness, inout float ao)
+{
+    float up = smoothstep(0.29, 0.45, geomN.y);
+    if (up <= 0.0 || uTrailWindow.z <= 0.0) return;
+    vec2 g;
+    float trail = (uTrailFast == 1 ? trailSampleFast(fWorldPos.xz, g) : trailSample(fWorldPos.xz, g)) * up;
+    if (trail <= 0.0 && dot(g, g) <= 0.0) return;
+    g = clamp(g, vec2(-3.0), vec2(3.0)) * up;
+    // The surface is y = height(x, z) - depth: its normal tilts by the slope of the depth, less on steep ground
+    N = normalize(N + geomN.y * vec3(g.x, 0.0, g.y));
+    float t = smoothstep(0.0, 0.03, trail);
+    albedo *= mix(1.0, 0.72, t);
+    roughness = clamp(roughness * mix(1.0, 0.8, t), 0.04, 1.0);
+    ao *= 1.0 - 0.35 * smoothstep(0.0, 0.08, trail);
+}
+#endif
 
 // --- Feature Toggles ---
 uniform bool uHasBaseColorTexture;
@@ -290,6 +325,10 @@ void main()
         vec3 emissiveSample = texture(u_EmissiveTexture, fTexCoords).rgb;
         emissive *= u_EmissiveTextureSrgb ? emissiveSample : srgbToLinear(emissiveSample);
     }
+
+#ifdef TRAILS
+    applyTrails(geomN, N, albedo.rgb, roughness, ao);
+#endif
 
     // 4. Cook-Torrance BRDF calculation
     vec3 F0 = vec3(0.04); 

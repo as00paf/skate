@@ -24,6 +24,11 @@ data class RenderComponent(
     var receiveShadow: Boolean = true,
     /** Reloaded from that file when the scene loads. */
     var materialPath: String? = null,
+    /**
+     * Wheels, feet and falls press trails into it, as into terrain. Only where its material's surface can be pressed,
+     * and only while it stays in place and opaque.
+     */
+    var receiveTrails: Boolean = false,
 ) : Component() {
 
     /** Part names no pass draws. Runtime state rebuilt by the systems that set it (equipment), so not saved. */

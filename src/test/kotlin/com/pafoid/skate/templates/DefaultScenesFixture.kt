@@ -82,6 +82,7 @@ class DiskSceneRig(
 
     fun read(sceneName: String = SkateGameTemplate.SCENE_NAME): Scene =
         serializer.decodeFile<Scene?>(FileKind.SCENE, File(scenesDir, "$sceneName.scene").readText()).orFail()
+            .also { sceneManager.prepareScene(it) }
 
     fun open(sceneName: String = SkateGameTemplate.SCENE_NAME, running: List<System>): Scene {
         running.forEach { systems.addSystem(it) }

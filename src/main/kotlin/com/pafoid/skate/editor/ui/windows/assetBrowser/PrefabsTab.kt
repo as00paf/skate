@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.ui.windows.assetBrowser
 
 import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.data.PrefabData
+import com.pafoid.skate.editor.imgui.ContextMenu
 import com.pafoid.skate.editor.imgui.contextPopupId
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.data.UiConstants.ASSET_BROWSER_ITEM_WIDTH
@@ -126,7 +127,7 @@ class PrefabsTab(
             spawnPrefab(data)
         }
 
-        if (ImGui.beginPopupContextItem(contextPopupId("prefab"))) {
+        if (ContextMenu.beginItem(contextPopupId("prefab"))) {
             if (stringManager.tipped(ImGui.menuItem("${Icons.PLUS} ${stringManager.getString("context.asset_browser.spawn_in_scene")}"), "context.asset_browser.spawn_in_scene")) {
                 spawnPrefab(data)
             }

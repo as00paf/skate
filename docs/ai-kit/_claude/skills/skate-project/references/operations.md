@@ -488,7 +488,7 @@ Shows or hides a built-in pause menu row (game.settings.json)
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
-| `--entry` | string | yes | Replay\|Restart\|SaveLoad\|Language\|Display\|Volume |
+| `--entry` | string | yes | Replay\|Restart\|SaveLoad\|Language\|Display\|Volume\|Camera |
 | `--shown` | bool | yes | false hides the row |
 
 ### `project.setPauseMenuOptionShown` (edit)

@@ -28,6 +28,6 @@ Certaines actions n'existent qu'ici. Par exemple, tapez `test input` pour ouvrir
 
 ## Fenêtres liées
 
-- [Hiérarchie de la scène](hierarchy.md) : parcourir tous les objets de la scène.
+- [Hiérarchie](hierarchy.md) : parcourir tous les objets de la scène.
 - [Navigateur de ressources](asset_browser.md) : parcourir toutes les ressources.
 - [Raccourcis clavier](shortcuts.md) : les touches des actions que vous trouvez ici.

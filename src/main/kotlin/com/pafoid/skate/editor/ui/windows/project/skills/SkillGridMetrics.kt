@@ -3,8 +3,8 @@ package com.pafoid.skate.editor.ui.windows.project.skills
 import kotlin.math.floor
 import kotlin.math.max
 
-class SkillGridMetrics(em: Float) {
-    val nodeWidth = em * NODE_WIDTH_EMS
+class SkillGridMetrics(em: Float, widestName: Float = 0f) {
+    val nodeWidth = max(em * NODE_WIDTH_EMS, widestName + em)
     val nodeHeight = em * NODE_HEIGHT_EMS
     private val gap = em * GAP_EMS
     private val stepX = nodeWidth + gap

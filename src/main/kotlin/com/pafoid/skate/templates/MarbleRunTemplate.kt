@@ -310,22 +310,22 @@ object MarbleRunTemplate : ProjectTemplate {
         val scene = Scene(SCENE_NAME)
         val scenery = MarbleRunScenery(assetsPrefix)
         scene.addComponent(MarbleRunEffects.environment()).addComponent(ScenePhysicsComponent())
-        scene.children.add(MarbleRunEffects.sun())
-        scene.children.add(MarbleRunEffects.sea())
+        scene.addChild(MarbleRunEffects.sun())
+        scene.addChild(MarbleRunEffects.sea())
 
         val first = LEVELS.first().start
         val view = Vector3f(CAMERA_OFFSET).negate().normalize()
-        scene.children.add(
+        scene.addChild(
             GameObject(CAMERA).addComponent(CameraComponent(isDefault = true))
                 .addComponent(Transform(Vector3f(first).add(CAMERA_OFFSET), rotation = Vector3f(
                     Math.toDegrees(asin(-view.y).toDouble()).toFloat(), Math.toDegrees(atan2(view.x, -view.z).toDouble()).toFloat(), 0f,
                 )))
         )
 
-        LEVELS.forEach { scene.children.addAll(levelObjects(it, scenery)) }
-        scene.children.addAll(MarbleRunEffects.bursts())
+        LEVELS.forEach { levelObjects(it, scenery).forEach { go -> scene.addChild(go) } }
+        MarbleRunEffects.bursts().forEach { scene.addChild(it) }
 
-        scene.children.add(
+        scene.addChild(
             GameObject(MARBLE)
                 .addComponent(Transform(Vector3f(first), Vector3f(MARBLE_SCALE)))
                 .addComponent(RenderComponent(`3dModel`(EngineDefaults.Models.SPHERE), scenery.marble()))
@@ -333,11 +333,11 @@ object MarbleRunTemplate : ProjectTemplate {
                 .addComponent(CapsuleCollider3D(0.7f, 0.01f))
         )
         SFX.forEach { (name, tone) ->
-            scene.children.add(GameObject(name).addComponent(Transform())
+            scene.addChild(GameObject(name).addComponent(Transform())
                 .addComponent(AudioComponent(assetsPrefix + "Sounds/$name.wav", is3D = false, volume = tone.volume, playOnAwake = false)))
         }
-        scene.children.add(hud())
-        scene.children.add(GameObject(CONTROLLER).addComponent(ScriptComponent(scriptPath)))
+        scene.addChild(hud())
+        scene.addChild(GameObject(CONTROLLER).addComponent(ScriptComponent(scriptPath)))
         return scene
     }
 }

@@ -4,9 +4,9 @@ The Tests window lists the scenarios of your project and runs them without freez
 
 ## What it shows
 
-- **The list**: every scenario with its result, **PASS** or **FAIL**, or **SKIP** for a scenario that needs a game window.
+- **The list**: every scenario with its result, **PASS** or **FAIL**, or **SKIP** for a scenario that this window cannot check: it needs a game window, or it compares images. Its details give the reason.
 - **The details** of the selected scenario: each expectation with its line in the file and why it failed.
-- **The compare sheet**: for a scenario with image expectations that failed, the baseline, the capture and the difference side by side. Image expectations are captured by `skate test` (they need a display); the window shows the sheet of the latest run.
+- **The compare sheet**: for a scenario with image expectations that failed, the baseline, the capture and the difference side by side. Only `skate test` captures and compares images; the window shows the sheet of the latest run.
 
 ## How to use it
 

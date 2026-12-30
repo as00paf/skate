@@ -1,6 +1,6 @@
 # Propriétés
 
-La fenêtre Propriétés est l'inspecteur de l'objet sélectionné. Si la Hiérarchie de la scène vous dit ce qui existe, Propriétés vous dit de quoi c'est fait et vous permet de le changer.
+La fenêtre Propriétés est l'inspecteur de l'objet sélectionné. Si la Hiérarchie vous dit ce qui existe, Propriétés vous dit de quoi c'est fait et vous permet de le changer.
 
 ## Ce que c'est
 
@@ -16,7 +16,7 @@ Propriétés montre le nom de l'objet, son état activé, et une section repliab
 
 ## Comment l'utiliser
 
-1. Sélectionnez un objet dans la [Hiérarchie de la scène](hierarchy.md) ou cliquez dessus dans la [Vue du jeu](game_viewport.md).
+1. Sélectionnez un objet dans la [Hiérarchie](hierarchy.md) ou cliquez dessus dans la [Vue du jeu](game_viewport.md).
 2. Dépliez la section **Transform** pour régler la position, la rotation et l'échelle. Vous pouvez aussi utiliser les gizmos de déplacement, rotation et échelle dans la vue.
 3. Cliquez sur **Ajouter un composant** pour attacher un nouveau composant. Tapez dans le champ de recherche de la fenêtre qui s'ouvre pour le trouver vite.
 4. Changez une valeur et regardez la vue : le résultat apparaît tout de suite.
@@ -32,7 +32,7 @@ Les composants définis dans le dossier `Code/` du projet affichent **Défini da
 
 ## Fenêtres liées
 
-- [Hiérarchie de la scène](hierarchy.md) : choisir l'objet à inspecter.
+- [Hiérarchie](hierarchy.md) : choisir l'objet à inspecter.
 - [Vue du jeu](game_viewport.md) : voir le résultat en 3D.
 - [Navigateur de ressources](asset_browser.md) : faire glisser des ressources comme des modèles, textures et sons sur les champs des composants.
 - [Inspecteur audio](audio_inspector.md) : le côté sonore de l'objet sélectionné et le mixeur du projet.

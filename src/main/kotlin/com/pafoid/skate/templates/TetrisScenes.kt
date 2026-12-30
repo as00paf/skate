@@ -50,8 +50,8 @@ internal class TetrisScenes(private val assetsPrefix: String) {
         val scene = Scene(TetrisTemplate.MENU_SCENE)
         lit(scene, Vector3f(0f, 0f, 20f))
         backdrop(scene, 0f, 26f, 40f)
-        repeat(MENU_PIECES * 4) { scene.children.add(block("Deco_$it", CYAN, 0.3f)) }
-        scene.children.add(canvas("MenuUi", safeArea = true, menu = true).also {
+        repeat(MENU_PIECES * 4) { scene.addChild(block("Deco_$it", CYAN, 0.3f)) }
+        scene.addChild(canvas("MenuUi", safeArea = true, menu = true).also {
             it.addChild(left("TitleShadow", Label("tetris.title", 210f, Vector4f(0f, 0f, 0f, 0.6f)), 148f, 128f))
             it.addChild(left("Title", Label("tetris.title", 210f, YELLOW), 140f, 120f))
             it.addChild(left("Subtitle", Label("tetris.subtitle", 40f, MUTED), 146f, 380f))
@@ -61,9 +61,9 @@ internal class TetrisScenes(private val assetsPrefix: String) {
             it.addChild(button("QuitButton", "tetris.quit", 740f))
             it.addChild(left("BestText", Label("tetris.menu.best", 40f, CYAN, listOf("0")), 146f, 880f))
         })
-        scene.children.add(touchHelp())
-        scene.children.add(sound(TetrisTemplate.SELECT_SOUND, TetrisTemplate.SELECT_TONE.volume))
-        scene.children.add(GameObject("MenuController").addComponent(ScriptComponent(scriptPath)))
+        scene.addChild(touchHelp())
+        scene.addChild(sound(TetrisTemplate.SELECT_SOUND, TetrisTemplate.SELECT_TONE.volume))
+        scene.addChild(GameObject("MenuController").addComponent(ScriptComponent(scriptPath)))
         return scene
     }
 
@@ -71,7 +71,7 @@ internal class TetrisScenes(private val assetsPrefix: String) {
         val scene = Scene(TetrisTemplate.GAME_OVER_SCENE)
         lit(scene, Vector3f(0f, 0f, 20f))
         backdrop(scene, 0f, 26f, 40f)
-        scene.children.add(canvas("GameOverUi", menu = true).also {
+        scene.addChild(canvas("GameOverUi", menu = true).also {
             val panel = panel("ResultPanel", UIElementComponent().placed(0.5f, 0f, 0f, 170f, 760f, 560f), MAGENTA)
             panel.addChild(text("Title", Label("tetris.gameover.title", 96f, MAGENTA), 0f, 40f, 740f))
             panel.addChild(centred("ScoreLabel", Label("tetris.score", 34f, MUTED), 190f))
@@ -84,8 +84,8 @@ internal class TetrisScenes(private val assetsPrefix: String) {
             it.addChild(centredButton("MenuButton", "tetris.gameover.menu", 770f, 200f))
             it.addChild(text("Hint", Label("tetris.gameover.hint", 34f, MUTED), 0f, 930f))
         })
-        scene.children.add(sound(TetrisTemplate.SELECT_SOUND, TetrisTemplate.SELECT_TONE.volume))
-        scene.children.add(GameObject("GameOverController").addComponent(ScriptComponent(scriptPath)))
+        scene.addChild(sound(TetrisTemplate.SELECT_SOUND, TetrisTemplate.SELECT_TONE.volume))
+        scene.addChild(GameObject("GameOverController").addComponent(ScriptComponent(scriptPath)))
         return scene
     }
 
@@ -94,44 +94,44 @@ internal class TetrisScenes(private val assetsPrefix: String) {
         lit(scene, Vector3f(0f, 9.5f, 30f))
         backdrop(scene, 9.5f, 32f, 64f)
         board(scene)
-        repeat(POOL_SIZE) { scene.children.add(block("Cell_$it", CYAN, 0.3f)) }
-        repeat(4) { scene.children.add(block("Ghost_$it", CYAN, 0.2f, 0.42f)) }
-        repeat(4) { scene.children.add(block("Next_$it", CYAN, 0.3f)) }
+        repeat(POOL_SIZE) { scene.addChild(block("Cell_$it", CYAN, 0.3f)) }
+        repeat(4) { scene.addChild(block("Ghost_$it", CYAN, 0.2f, 0.42f)) }
+        repeat(4) { scene.addChild(block("Next_$it", CYAN, 0.3f)) }
         repeat(4) {
             val bar = Vector3f(COLS / 2f, 0.5f, 0.5f)
-            scene.children.add(cube("Flash_$it", Vector3f(0f, HIDDEN_Y, 0.6f), bar, WHITE, 3f))
+            scene.addChild(cube("Flash_$it", Vector3f(0f, HIDDEN_Y, 0.6f), bar, WHITE, 3f))
         }
         val shade = Vector4f(0.02f, 0.01f, 0.05f, 1f)
-        scene.children.add(cube("Shade", Vector3f(0f, HIDDEN_Y, 0.8f), Vector3f(COLS / 2f, ROWS / 2f, 0.05f), shade))
-        TetrisTemplate.SFX.forEach { (name, tone) -> scene.children.add(sound(name, tone.volume)) }
-        scene.children.add(hud())
-        scene.children.add(touchPad())
-        scene.children.add(GameObject("TetrisController").addComponent(ScriptComponent(scriptPath)))
+        scene.addChild(cube("Shade", Vector3f(0f, HIDDEN_Y, 0.8f), Vector3f(COLS / 2f, ROWS / 2f, 0.05f), shade))
+        TetrisTemplate.SFX.forEach { (name, tone) -> scene.addChild(sound(name, tone.volume)) }
+        scene.addChild(hud())
+        scene.addChild(touchPad())
+        scene.addChild(GameObject("TetrisController").addComponent(ScriptComponent(scriptPath)))
         return scene
     }
 
     private fun board(scene: Scene) {
         val centre = (ROWS - 1) / 2f
-        scene.children.add(cube("Well", Vector3f(0f, centre, -0.8f), Vector3f(COLS / 2f, ROWS / 2f, 0.1f), WELL))
+        scene.addChild(cube("Well", Vector3f(0f, centre, -0.8f), Vector3f(COLS / 2f, ROWS / 2f, 0.1f), WELL))
         val line = Vector4f(0.10f, 0.12f, 0.26f, 1f)
         val column = Vector3f(0.025f, ROWS / 2f, 0.01f)
         val row = Vector3f(COLS / 2f, 0.025f, 0.01f)
         for (c in 1 until COLS) {
             val x = c - COLS / 2f
-            scene.children.add(cube("GridV_$c", Vector3f(x, centre, -0.68f), column, line, 0.8f))
+            scene.addChild(cube("GridV_$c", Vector3f(x, centre, -0.68f), column, line, 0.8f))
         }
         for (r in 1 until ROWS) {
             val y = r - 0.5f
-            scene.children.add(cube("GridH_$r", Vector3f(0f, y, -0.68f), row, line, 0.8f))
+            scene.addChild(cube("GridH_$r", Vector3f(0f, y, -0.68f), row, line, 0.8f))
         }
         val side = Vector3f(0.22f, ROWS / 2f + 0.22f, 0.4f)
-        scene.children.add(cube("WallLeft", Vector3f(-COLS / 2f - 0.22f, centre - 0.22f, 0f), side, CYAN, 0.9f))
-        scene.children.add(cube("WallRight", Vector3f(COLS / 2f + 0.22f, centre - 0.22f, 0f), side, CYAN, 0.9f))
+        scene.addChild(cube("WallLeft", Vector3f(-COLS / 2f - 0.22f, centre - 0.22f, 0f), side, CYAN, 0.9f))
+        scene.addChild(cube("WallRight", Vector3f(COLS / 2f + 0.22f, centre - 0.22f, 0f), side, CYAN, 0.9f))
         val floor = Vector3f(COLS / 2f + 0.44f, 0.22f, 0.4f)
-        scene.children.add(cube("Floor", Vector3f(0f, -0.72f, 0f), floor, MAGENTA, 0.9f))
-        scene.children.add(cube("NextPanel", Vector3f(NEXT_BOX_X, 13.5f, -0.8f), Vector3f(3f, 2.5f, 0.1f), WELL))
+        scene.addChild(cube("Floor", Vector3f(0f, -0.72f, 0f), floor, MAGENTA, 0.9f))
+        scene.addChild(cube("NextPanel", Vector3f(NEXT_BOX_X, 13.5f, -0.8f), Vector3f(3f, 2.5f, 0.1f), WELL))
         val frame = Vector3f(3.15f, 2.65f, 0.05f)
-        scene.children.add(cube("NextFrame", Vector3f(NEXT_BOX_X, 13.5f, -0.9f), frame, MAGENTA, 0.7f))
+        scene.addChild(cube("NextFrame", Vector3f(NEXT_BOX_X, 13.5f, -0.9f), frame, MAGENTA, 0.7f))
     }
 
     private fun hud() = canvas("Hud").also {
@@ -201,9 +201,9 @@ internal class TetrisScenes(private val assetsPrefix: String) {
 
 private fun lit(scene: Scene, camera: Vector3f) {
     scene.addComponent(EnvironmentComponent(renderSky = false, renderFog = false, ambientIntensity = 0.5f))
-    scene.children.add(SceneSun.create())
+    scene.addChild(SceneSun.create())
     val view = GameObject("Camera").addComponent(CameraComponent(isDefault = true)).addComponent(Transform(camera))
-    scene.children.add(view)
+    scene.addChild(view)
 }
 
 private fun backdrop(scene: Scene, centreY: Float, height: Float, width: Float) {
@@ -213,7 +213,7 @@ private fun backdrop(scene: Scene, centreY: Float, height: Float, width: Float) 
         val t = i / (bands - 1f)
         val color = Vector4f(0.13f - 0.10f * t, 0.04f + 0.02f * t, 0.24f - 0.14f * t, 1f)
         val y = centreY + height / 2f - (i + 0.5f) * band
-        scene.children.add(cube("Backdrop_$i", Vector3f(0f, y, -4f), Vector3f(width, band / 2f, 0.2f), color, 1f))
+        scene.addChild(cube("Backdrop_$i", Vector3f(0f, y, -4f), Vector3f(width, band / 2f, 0.2f), color, 1f))
     }
 }
 

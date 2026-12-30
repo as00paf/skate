@@ -118,7 +118,7 @@ class ToolWindowBarView(
     }
 
     private fun contextMenu(window: EditorWindow) {
-        if (!ImGui.beginPopupContextItem("##tool_window_menu_${window.name}")) return
+        if (!ContextMenu.beginItem("##tool_window_menu_${window.name}")) return
         val current = controller.bars.sectionOf(window.name)
         if (ImGui.beginMenu(strings.label("lbl.toolbars.move_to"))) {
             BarSection.entries.filter { it != current }.forEach { section ->

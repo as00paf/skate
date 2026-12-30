@@ -5,6 +5,9 @@ import kotlinx.serialization.Serializable
 import org.lwjgl.glfw.GLFW
 
 @Serializable
+data class KeyModifiers(val ctrl: Boolean = false, val shift: Boolean = false, val alt: Boolean = false)
+
+@Serializable
 data class EditorInputMappings(
     var playToggle: InputBinding = InputBinding(keyboardKey = GLFW.GLFW_KEY_F5),
     var cameraReset: InputBinding = InputBinding(keyboardKey = GLFW.GLFW_KEY_HOME),
@@ -41,10 +44,12 @@ data class EditorInputMappings(
     var maximizeWindow: InputBinding = InputBinding(keyboardKey = GLFW.GLFW_KEY_SPACE),
     var openHelp: InputBinding = InputBinding(keyboardKey = GLFW.GLFW_KEY_F1),
     var toolWindows: Map<String, InputBinding> = ToolWindowShortcuts.defaults(),
+    var modifiers: Map<String, KeyModifiers> = emptyMap(),
 ) {
 
     fun resetToDefault() {
         val defaults = EditorInputMappings()
+        modifiers = emptyMap()
         EditorShortcuts.rebindable.forEach { shortcut ->
             val binding = shortcut.binding ?: return@forEach
             binding.set(this, binding.get(defaults).copy())

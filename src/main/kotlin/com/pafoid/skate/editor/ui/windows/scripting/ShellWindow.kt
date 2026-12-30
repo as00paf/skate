@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.scripting
 
+import com.pafoid.skate.editor.imgui.ContextMenu
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.Tooltips
@@ -135,7 +136,7 @@ class ShellWindow(
                 if (color != null) ImGui.popStyleColor()
             }
         })
-        if (ImGui.beginPopupContextWindow("shell_output_context")) {
+        if (ContextMenu.beginWindow("shell_output_context")) {
             val hasOutput = output.size > 0
             if (strings.tipped(ImGui.menuItem(strings.label("context.console.copy_all", "${Icons.COPY} "), "", false, hasOutput), "context.console.copy_all")) ImGui.setClipboardText(output.text())
             ImGui.separator()

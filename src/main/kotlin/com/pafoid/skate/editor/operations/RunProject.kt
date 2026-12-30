@@ -8,6 +8,9 @@ import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.random.resolveSeed
 import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.engine.ui.GameSettings
+import com.pafoid.skate.engine.ui.GameSettingsStore
+import com.pafoid.skate.engine.ui.gameSettingsFileIn
 import java.io.File
 
 class RunProject(private val engine: Engine, project: Project) : AutoCloseable {
@@ -21,12 +24,19 @@ class RunProject(private val engine: Engine, project: Project) : AutoCloseable {
 
     val savesDir: File?
 
+    private val settingsKeptAcrossRuns: GameSettingsStore
+
     init {
         if (!projects.openProjectFile(file, projects.prepareProject(project))) {
             throw OpFailure(projects.lastError ?: "Could not open ${file.path} to run it")
         }
         savesDir = RunSaves.redirect(engine, project.name)
+        val runFile = gameSettingsFileIn(savesDir ?: project.getProjectDirectory())
+        settingsKeptAcrossRuns = GameSettingsStore(runFile, engine.logger)
+        settingsKeptAcrossRuns.savesHeld = true
+        settingsKeptAcrossRuns.update { GameSettings(locale = engine.gameStrings.locale) }
         applyRunSettings(project)
+        engine.gameLocale.attach(settingsKeptAcrossRuns)
     }
 
     fun canPlay(project: Project) = project.getProjectFile() == file && project.scenesPath == scenes
@@ -42,6 +52,13 @@ class RunProject(private val engine: Engine, project: Project) : AutoCloseable {
         engine.random.reseed(resolveSeed(project.randomSeed))
         engine.systemManager.fixedTimeStep = PhysicsRates.fixedStep(project.physicsFPS)
         engine.audioEngine.applyConfig(project.gameplaySettings.audio.toConfig())
+        hideProjectRows(project)
+    }
+
+    private fun hideProjectRows(project: Project) {
+        val projectFile = gameSettingsFileIn(project.getProjectDirectory())
+        val projectSettings = GameSettingsStore(projectFile, engine.logger).settings
+        settingsKeptAcrossRuns.update { it.withHiddenRowsOf(projectSettings) }
     }
 
     override fun close() = RunSaves.delete(savesDir)

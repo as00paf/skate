@@ -109,7 +109,9 @@ private fun curveEditor(strings: StringManager, id: String, spec: VehicleEdits.C
     if (!section(strings, spec.key, id, open = false)) return null
     var result: CurveEdit? = null
     val samples = VehicleEdits.samples(points)
-    ImGui.plotLines("##plot", samples, samples.size, 0, "", spec.y.min.toFloat(), spec.y.max.toFloat(), ImGui.getContentRegionAvailX(), 60f)
+    val top = spec.plotTop(samples)
+    val width = ImGui.getContentRegionAvailX()
+    ImGui.plotLines("##plot", samples, samples.size, 0, "", spec.y.min.toFloat(), top, width, 60f)
     Tooltips.showIfPresent(strings, spec.key + Tooltips.SUFFIX)
     ImGui.textDisabled(strings.getString(spec.key + ".x") + "  |  " + strings.getString(spec.key + ".y"))
     var out = points

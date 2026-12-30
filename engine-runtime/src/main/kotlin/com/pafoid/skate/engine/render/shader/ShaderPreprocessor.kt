@@ -3,10 +3,11 @@ package com.pafoid.skate.engine.render.shader
 /**
  * Each maps to a `#define` of the same name. PICKING: a colour shader that writes entity ids instead; INSTANCED: the
  * model matrix comes from the per-instance stream; DEPTH_ONLY: a colour shader's shadow-caster form; LIT: particles
- * take the scene's light.
+ * take the scene's light; TRAILS: a mesh shows the trails pressed into it.
  */
 enum class ShaderFeature {
     SKINNED, SHADOWED, FOG, ALPHA_TEST, SDF, WIND, PICKING, INSTANCED, DEPTH_ONLY, IMPOSTOR, OCEAN, VOLUMETRIC, LIT,
+    TRAILS,
 }
 
 class ShaderPreprocessException(message: String) : RuntimeException(message)

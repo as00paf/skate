@@ -51,6 +51,7 @@ class TerrainSystem(
         TerrainAssets.poll()
         val running = scene.isRunning
         val freshSnow = freshSnowfall(dt, running)
+        if (freshSnow) scene.meshTrails.store.clearSurface(SurfaceTypes[SurfaceTypes.SNOW.id])
         terrains.forEach { go ->
             val terrain = go.getComponent<TerrainComponent>() ?: return@forEach
             if (running) terrain.runtime.stateTime += dt

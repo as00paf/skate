@@ -31,7 +31,8 @@ class VehicleDrivetrainInspectorTest {
         val spec = VehicleEdits.LATERAL
         val points = listOf(CurvePoint(0f, 0f), CurvePoint(3f, 1.2f), CurvePoint(20f, 1f))
         assertEquals(CurvePoint(20f, 1.5f), VehicleEdits.movePoint(points, 1, 40f, 1.5f, spec)[1], "not past the next point")
-        assertEquals(CurvePoint(0f, 5f), VehicleEdits.movePoint(points, 1, -4f, 9f, spec)[1], "not before the previous; grip capped")
+        val low = VehicleEdits.movePoint(points, 1, -4f, -9f, spec)[1]
+        assertEquals(CurvePoint(0f, 0f), low, "not before the previous; no negative grip")
         assertEquals(CurvePoint(90f, 1f), VehicleEdits.movePoint(points, 2, 200f, 1f, spec)[2], "the last point stops at the range")
         assertEquals(CurvePoint(3f, 1.2f), points[1], "the original list is untouched")
 

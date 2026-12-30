@@ -48,8 +48,7 @@ class RenderGraphWindow(
 
     private var layout: GraphLayout? = null
     private var currentInfo: RenderGraphInfo? = null
-    private val layoutCache = RenderGraphLayoutCache { orientation -> compute(currentInfo ?: graph.info(), orientation) }
-    private var needsFit = true
+    private val layoutCache = RenderGraphLayoutCache { compute(currentInfo ?: graph.info()) }
     private var expanded = mutableSetOf<String>()
     private var selected: String? = null
     private var highlighted: String? = null
@@ -74,7 +73,8 @@ class RenderGraphWindow(
     }
 
     private fun toolbar(info: RenderGraphInfo) {
-        if (strings.tipped(ImGui.smallButton("${Icons.EXPAND} ${strings.getString("lbl.render_graph.fit")}##rg_fit"), "lbl.render_graph.fit")) needsFit = true
+        val fit = ImGui.smallButton("${Icons.EXPAND} ${strings.getString("lbl.render_graph.fit")}##rg_fit")
+        if (strings.tipped(fit, "lbl.render_graph.fit")) view.fitted = true
         ImGui.sameLine()
         if (strings.tipped(ImGui.smallButton("${strings.getString("lbl.render_graph.actual_size")}##rg_one"), "lbl.render_graph.actual_size")) view.actualSize()
         ImGui.sameLine()
@@ -107,7 +107,7 @@ class RenderGraphWindow(
         val canvasW = availW - detailsW - if (detailsW > 0f) ImGui.getStyle().itemSpacingX else 0f
 
         val flags = ImGuiWindowFlags.NoScrollbar or ImGuiWindowFlags.NoScrollWithMouse or ImGuiWindowFlags.NoMove
-        if (ImGui.beginChild("##rg_canvas", canvasW, availH, true, flags)) canvas(info)
+        if (ImGui.beginChild("##rg_canvas", canvasW, availH, true, flags)) canvas(info, availW)
         ImGui.endChild()
         if (selectedIndex != null) {
             ImGui.sameLine()
@@ -119,14 +119,13 @@ class RenderGraphWindow(
 
     private fun layoutFor(info: RenderGraphInfo, viewW: Float, viewH: Float): GraphLayout {
         currentInfo = info
+        layoutCache.keepRows = !view.fitted
         val chosen = layoutCache.get(info.version, expanded, fontPx, viewW, viewH)
-        val previous = layout
-        if (previous == null || previous.orientation != chosen.orientation || previous.nodes.size != chosen.nodes.size) needsFit = true
         layout = chosen
         return chosen
     }
 
-    private fun compute(info: RenderGraphInfo, orientation: GraphOrientation): GraphLayout {
+    private fun compute(info: RenderGraphInfo): List<GraphLayout> {
         val fontSize = fontPx
         val style = GraphLayoutStyle(
             lineHeight = ImGui.getTextLineHeightWithSpacing(),
@@ -137,19 +136,18 @@ class RenderGraphWindow(
             toggleSize = fontSize,
             minNodeWidth = fontSize * 9f,
         )
-        return RenderGraphLayout.compute(info, { ImGui.calcTextSize(it).x }, { strings.getString(it) }, expanded, orientation, style)
+        return RenderGraphLayout.candidates(
+            info, { ImGui.calcTextSize(it).x }, { strings.getString(it) }, expanded, style,
+        )
     }
 
-    private fun canvas(info: RenderGraphInfo) {
+    private fun canvas(info: RenderGraphInfo, wrapWidth: Float) {
         val ox = ImGui.getCursorScreenPosX()
         val oy = ImGui.getCursorScreenPosY()
         val w = ImGui.getContentRegionAvailX().coerceAtLeast(1f)
         val h = ImGui.getContentRegionAvailY().coerceAtLeast(1f)
-        val graphLayout = layoutFor(info, w, h)
-        if (needsFit) {
-            view.fit(graphLayout.width, graphLayout.height, w, h)
-            needsFit = false
-        }
+        val graphLayout = layoutFor(info, wrapWidth, h)
+        if (view.fitted) view.fit(graphLayout.width, graphLayout.height, w, h)
 
         ImGui.invisibleButton("##rg_canvas_input", w, h, ImGuiButtonFlags.MouseButtonLeft or ImGuiButtonFlags.MouseButtonRight or ImGuiButtonFlags.MouseButtonMiddle)
         val io = ImGui.getIO()
@@ -167,7 +165,7 @@ class RenderGraphWindow(
         val dl = ImGui.getWindowDrawList()
         dl.pushClipRect(ox, oy, ox + w, oy + h, true)
         graphLayout.edges.forEach { drawEdge(dl, ox, oy, info, it) }
-        graphLayout.nodes.forEach { drawNode(dl, ox, oy, info, it) }
+        graphLayout.nodes.forEach { NodePainter(dl, ox, oy, info, it).draw() }
         dl.popClipRect()
     }
 
@@ -233,10 +231,8 @@ class RenderGraphWindow(
         if (edge.lane == 0 && sourceOn) {
             val (ax, ay) = pts.first()
             val (bx, by) = pts.last()
-            val horizontal = layout?.orientation != GraphOrientation.VERTICAL
-            val d = if (horizontal) abs(bx - ax) * 0.5f else abs(by - ay) * 0.5f
-            if (horizontal) dl.addBezierCubic(ax, ay, ax + d, ay, bx - d, by, bx, by, color, thickness)
-            else dl.addBezierCubic(ax, ay, ax, ay + d, bx, by - d, bx, by, color, thickness)
+            val d = abs(bx - ax) * 0.5f
+            dl.addBezierCubic(ax, ay, ax + d, ay, bx - d, by, bx, by, color, thickness)
             return
         }
         for (k in 0 until pts.size - 1) {
@@ -260,91 +256,149 @@ class RenderGraphWindow(
         }
     }
 
-    private fun drawNode(dl: ImDrawList, ox: Float, oy: Float, info: RenderGraphInfo, node: GraphNode) {
-        val pass = node.pass
-        val z = view.zoom
-        fun sx(x: Float) = ox + view.toScreenX(x)
-        fun sy(y: Float) = oy + view.toScreenY(y)
-        val dim = if (pass.runs) 1f else 0.45f
-        val r = node.rect
-        val rounding = 4f * z
-        val isSelected = pass.id == selected
-        val isHovered = (hovered as? GraphHit.Node)?.node == node.index
+    private inner class NodePainter(
+        private val dl: ImDrawList,
+        private val ox: Float,
+        private val oy: Float,
+        private val info: RenderGraphInfo,
+        private val node: GraphNode,
+    ) {
+        private val pass = node.pass
+        private val z = view.zoom
+        private val dim = if (pass.runs) 1f else 0.45f
+        private val text = color(0.92f, 0.92f, 0.95f, dim)
+        private val muted = color(0.65f, 0.67f, 0.72f, dim)
 
-        dl.addRectFilled(sx(r.x), sy(r.y), sx(r.right), sy(r.bottom), color(0.16f, 0.17f, 0.20f, 0.95f), rounding)
-        dl.addRectFilled(sx(r.x), sy(r.y), sx(r.right), sy(node.header.bottom + 2f), color(0.22f, 0.30f, 0.42f, 0.9f * dim), rounding)
-        val border = when {
-            isSelected -> color(1f, 0.65f, 0.15f, 1f)
-            isHovered -> color(0.75f, 0.8f, 0.9f, 1f)
-            else -> color(0.35f, 0.38f, 0.45f, dim)
-        }
-        dl.addRect(sx(r.x), sy(r.y), sx(r.right), sy(r.bottom), border, rounding, 0, if (isSelected) 2f else 1f)
+        private fun sx(x: Float) = ox + view.toScreenX(x)
 
-        val text = color(0.92f, 0.92f, 0.95f, dim)
-        val muted = color(0.65f, 0.67f, 0.72f, dim)
+        private fun sy(y: Float) = oy + view.toScreenY(y)
 
-        var x = node.header.x
-        node.expander?.let {
-            text(dl, sx(it.x), sy(node.header.y), if (pass.id in expanded) Icons.ARROW_DOWN else Icons.ARROW_RIGHT, muted)
-            x = it.right + 4f
-        }
-        text(dl, sx(x), sy(node.header.y), "${passIcon(pass.id)} ${strings.getString(pass.labelKey)}", text)
-        val toggle = node.toggle
-        if (toggle == null) {
-            val lockW = ImGui.calcTextSize(Icons.LOCK).x
-            text(dl, sx(node.header.right) - lockW * z, sy(node.header.y), Icons.LOCK, muted)
-        } else {
-            checkbox(dl, sx(toggle.x), sy(toggle.y), toggle.w * z, pass.enabled, (hovered as? GraphHit.Toggle)?.node == node.index)
-        }
+        fun draw() {
+            val r = node.rect
+            val rounding = 4f * z
+            val isSelected = pass.id == selected
+            val isHovered = (hovered as? GraphHit.Node)?.node == node.index
 
-        val i = node.index
-        val timing = when {
-            !pass.enabled -> strings.getString("lbl.render_graph.off")
-            pass.skipped -> strings.getString("lbl.render_graph.skipped")
-            pass.onDemand -> {
-                val last = timings.lastMeasuredNs.getOrNull(i)?.takeIf { it >= 0 && timings.version == info.version }
-                strings.getString("lbl.render_graph.on_demand") +
-                    (last?.let { "  " + strings.getString("lbl.render_graph.last", PassTimingStats.format(PassTimingStats.toMs(it))) } ?: "")
+            dl.addRectFilled(sx(r.x), sy(r.y), sx(r.right), sy(r.bottom), color(0.16f, 0.17f, 0.20f, 0.95f), rounding)
+            val headerColor = color(0.22f, 0.30f, 0.42f, 0.9f * dim)
+            dl.addRectFilled(sx(r.x), sy(r.y), sx(r.right), sy(node.header.bottom + 2f), headerColor, rounding)
+            val border = when {
+                isSelected -> color(1f, 0.65f, 0.15f, 1f)
+                isHovered -> color(0.75f, 0.8f, 0.9f, 1f)
+                else -> color(0.35f, 0.38f, 0.45f, dim)
             }
-            else -> strings.getString("lbl.render_graph.timing", PassTimingStats.format(stats.gpuMs(i)), PassTimingStats.format(stats.cpuMs(i)))
-        }
-        text(dl, sx(node.timingRow.x), sy(node.timingRow.y), timing, if (pass.runs) text else muted)
+            dl.addRect(sx(r.x), sy(r.y), sx(r.right), sy(r.bottom), border, rounding, 0, if (isSelected) 2f else 1f)
 
-        val share = stats.share(info, i)
-        val bar = node.barRow
-        val barTop = sy(bar.y + bar.h * 0.25f)
-        val barBottom = sy(bar.bottom - bar.h * 0.25f)
-        dl.addRectFilled(sx(bar.x), barTop, sx(bar.right), barBottom, color(0.10f, 0.10f, 0.12f, 1f), 2f * z)
-        if (share >= 0f) {
-            val ms = if (stats.frameGpuMs > 0f && stats.gpuMs(i) >= 0f) stats.gpuMs(i) else stats.cpuMs(i)
-            val barColor = when (PassTimingStats.budgetLevel(ms)) {
-                PassTimingStats.BudgetLevel.LOW -> color(0.35f, 0.75f, 0.40f, 1f)
-                PassTimingStats.BudgetLevel.MEDIUM -> color(0.90f, 0.75f, 0.25f, 1f)
-                PassTimingStats.BudgetLevel.HIGH -> color(0.90f, 0.35f, 0.30f, 1f)
+            var x = node.header.x
+            node.expander?.let {
+                val arrow = if (pass.id in expanded) Icons.ARROW_DOWN else Icons.ARROW_RIGHT
+                text(dl, sx(it.x), sy(node.header.y), arrow, muted)
+                x = it.right + 4f
             }
-            dl.addRectFilled(sx(bar.x), barTop, sx(bar.x + bar.w * share), barBottom, barColor, 2f * z)
-            val pct = "${(share * 100f).toInt()} %"
-            text(dl, sx(bar.right) - ImGui.calcTextSize(pct).x * z, sy(bar.y), pct, muted)
+            val small = z < SMALLEST_DETAILS
+            if (small) {
+                drawSmallName()
+            } else {
+                text(dl, sx(x), sy(node.header.y), "${passIcon(pass.id)} ${strings.getString(pass.labelKey)}", text)
+            }
+            val toggle = node.toggle
+            if (toggle == null) {
+                val lockW = ImGui.calcTextSize(Icons.LOCK).x
+                text(dl, sx(node.header.right) - lockW * z, sy(node.header.y), Icons.LOCK, muted)
+            } else {
+                val hot = (hovered as? GraphHit.Toggle)?.node == node.index
+                checkbox(dl, sx(toggle.x), sy(toggle.y), toggle.w * z, pass.enabled, hot)
+            }
+
+            drawPins()
+            if (!small) {
+                drawTiming()
+                drawPinNames()
+            }
+            drawStages()
         }
 
-        node.inputs.forEach { pin ->
-            val c = if (pin.hasWriter) resourceColor(pin.resource, dim) else color(0.5f, 0.5f, 0.5f, 0.5f)
-            dl.addCircleFilled(sx(pin.x), sy(pin.y), PIN_RADIUS * 0.6f * z.coerceAtLeast(0.6f), c)
-            text(dl, sx(pin.labelX), sy(pin.labelY), strings.getString(RenderGraphLayout.resourceKey(pin.resource)), if (pin.hasWriter) text else muted)
-        }
-        node.outputs.forEach { pin ->
-            dl.addCircleFilled(sx(pin.x), sy(pin.y), PIN_RADIUS * 0.6f * z.coerceAtLeast(0.6f), resourceColor(pin.resource, dim))
-            val name = strings.getString(RenderGraphLayout.resourceKey(pin.resource))
-            text(dl, sx(pin.labelX) - ImGui.calcTextSize(name).x * z, sy(pin.labelY), name, text)
+        private fun drawSmallName() {
+            val x = sx(node.header.x)
+            val y = sy(node.header.bottom + 2f)
+            val right = sx(node.header.right)
+            val lines = strings.getString(pass.labelKey).replace("-", "-\n")
+            val longest = lines.split(' ', '\n').maxOf { ImGui.calcTextSize(it).x }.coerceAtLeast(1f)
+            val size = (fontPx * ((right - x) / longest).coerceIn(SMALLEST_NAME, LARGEST_SMALL_NAME)).toInt()
+            val wrap = right - x + 1f
+            dl.addText(ImGui.getFont(), size, x, y, text, lines, wrap, x, y, right, sy(node.rect.bottom))
         }
 
-        node.stageRows.forEachIndexed { s, row ->
-            val stage = pass.stages[s]
-            val on = stage.enabled && stage.active
-            val box = row.h * 0.8f
-            checkbox(dl, sx(row.x), sy(row.y + (row.h - box) / 2), box * z, stage.enabled, (hovered as? GraphHit.Stage)?.let { it.node == node.index && it.stage == s } == true)
-            val labelColor = if (on && pass.runs) text else muted
-            text(dl, sx(row.x + box + 6f), sy(row.y), strings.getString(stage.labelKey), labelColor)
+        private fun drawTiming() {
+            val i = node.index
+            val timing = when {
+                !pass.enabled -> strings.getString("lbl.render_graph.off")
+                pass.skipped -> strings.getString("lbl.render_graph.skipped")
+                pass.onDemand -> {
+                    val last = timings.lastMeasuredNs.getOrNull(i)
+                        ?.takeIf { it >= 0 && timings.version == info.version }
+                        ?.let { PassTimingStats.format(PassTimingStats.toMs(it)) }
+                    strings.getString("lbl.render_graph.on_demand") +
+                        last?.let { "  " + strings.getString("lbl.render_graph.last", it) }.orEmpty()
+                }
+                else -> {
+                    val gpu = PassTimingStats.format(stats.gpuMs(i))
+                    strings.getString("lbl.render_graph.timing", gpu, PassTimingStats.format(stats.cpuMs(i)))
+                }
+            }
+            text(dl, sx(node.timingRow.x), sy(node.timingRow.y), timing, if (pass.runs) text else muted)
+
+            drawShare(i)
+        }
+
+        private fun drawShare(i: Int) {
+            val share = stats.share(info, i)
+            val bar = node.barRow
+            val barTop = sy(bar.y + bar.h * 0.25f)
+            val barBottom = sy(bar.bottom - bar.h * 0.25f)
+            dl.addRectFilled(sx(bar.x), barTop, sx(bar.right), barBottom, color(0.10f, 0.10f, 0.12f, 1f), 2f * z)
+            if (share >= 0f) {
+                val ms = if (stats.frameGpuMs > 0f && stats.gpuMs(i) >= 0f) stats.gpuMs(i) else stats.cpuMs(i)
+                val barColor = when (PassTimingStats.budgetLevel(ms)) {
+                    PassTimingStats.BudgetLevel.LOW -> color(0.35f, 0.75f, 0.40f, 1f)
+                    PassTimingStats.BudgetLevel.MEDIUM -> color(0.90f, 0.75f, 0.25f, 1f)
+                    PassTimingStats.BudgetLevel.HIGH -> color(0.90f, 0.35f, 0.30f, 1f)
+                }
+                dl.addRectFilled(sx(bar.x), barTop, sx(bar.x + bar.w * share), barBottom, barColor, 2f * z)
+                val pct = "${(share * 100f).toInt()} %"
+                text(dl, sx(bar.right) - ImGui.calcTextSize(pct).x * z, sy(bar.y), pct, muted)
+            }
+        }
+
+        private fun drawPins() {
+            val radius = PIN_RADIUS * 0.6f * view.zoom.coerceAtLeast(0.6f)
+            (node.inputs + node.outputs).forEach { pin ->
+                val c = if (pin.hasWriter) resourceColor(pin.resource, dim) else color(0.5f, 0.5f, 0.5f, 0.5f)
+                dl.addCircleFilled(sx(pin.x), sy(pin.y), radius, c)
+            }
+        }
+
+        private fun drawPinNames() {
+            node.inputs.forEach { pin ->
+                val name = strings.getString(RenderGraphLayout.resourceKey(pin.resource))
+                text(dl, sx(pin.labelX), sy(pin.labelY), name, if (pin.hasWriter) text else muted)
+            }
+            node.outputs.forEach { pin ->
+                val name = strings.getString(RenderGraphLayout.resourceKey(pin.resource))
+                text(dl, sx(pin.labelX) - ImGui.calcTextSize(name).x * z, sy(pin.labelY), name, text)
+            }
+        }
+
+        private fun drawStages() {
+            node.stageRows.forEachIndexed { s, row ->
+                val stage = pass.stages[s]
+                val on = stage.enabled && stage.active
+                val box = row.h * 0.8f
+                val hot = hovered == GraphHit.Stage(node.index, s)
+                checkbox(dl, sx(row.x), sy(row.y + (row.h - box) / 2), box * z, stage.enabled, hot)
+                val labelColor = if (on && pass.runs) text else muted
+                text(dl, sx(row.x + box + 6f), sy(row.y), strings.getString(stage.labelKey), labelColor)
+            }
         }
     }
 
@@ -438,6 +492,9 @@ private const val NAME = "window.render_graph"
 private const val PICKING_ID = "PickingPass"
 private const val SHADOW_ID = "ShadowPass"
 private const val PIN_RADIUS = 7f
+private const val SMALLEST_NAME = 0.75f
+private const val LARGEST_SMALL_NAME = 0.9f
+private const val SMALLEST_DETAILS = 0.75f
 private const val DETAILS_WIDTH = 280f
 private const val BASE_FONT = 16f
 
