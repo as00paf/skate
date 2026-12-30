@@ -67,6 +67,23 @@ class NetSessionJoinCodeTest {
     }
 
     @Test
+    fun NetSessionJoinCode_ReadsTheNetworkInterfacesOncePerHostedGame() {
+        var reads = 0
+        val codes = JoinCodeService(MemoryJoinCodes(), scope) { listOf("192.168.1.${++reads}") }
+        val host = world.peer("host", codes)
+        host.session.host(mapOf("visibility" to VISIBILITY_CODE))
+        repeat(10) {
+            world.step()
+            assertEquals("192.168.1.1:27015", host.session.addresses.first())
+        }
+        assertEquals(1, reads)
+        host.session.leave()
+        assertEquals(emptyList(), host.session.addresses)
+        host.session.host()
+        assertEquals(listOf("192.168.1.2:27015"), host.session.addresses)
+    }
+
+    @Test
     fun NetSessionJoinCode_JoinTriesEachAddressUntilTheHostAnswers() {
         val codes = MemoryJoinCodes()
         val host = world.peer("host", service(codes))

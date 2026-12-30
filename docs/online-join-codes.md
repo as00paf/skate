@@ -99,7 +99,8 @@ and players on a build without Steam cannot join each other's codes.
   candidates in order, and fail with `JoinMessages.unreachableHost(port)`.
 - `joinCandidates`: LAN addresses first only when the joiner's public address equals the host's; otherwise the public
   address alone (a private address from another network could reach an unrelated machine).
-- `LanAddresses.local()`: the host's LAN addresses sent with the code.
+- `LanAddresses.local()`: the host's LAN addresses sent with the code. A session reads them once, when hosting starts
+  (Windows needs milliseconds per network adapter): a network that changes later shows after hosting again.
 - `OnlineJoinCodes.create()` (NET-33): the `JoinCodeService` of the project's Online settings, null without a service.
   `Engine.newNetSession` passes it to every run's session. Hosting authenticates with `Online.installToken()`, the run's
   service identity (none when the run keeps its scores on Steam, where Steam lobbies carry the code instead).
