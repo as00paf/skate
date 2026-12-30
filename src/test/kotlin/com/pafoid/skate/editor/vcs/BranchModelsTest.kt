@@ -85,7 +85,8 @@ class BranchModelsTest {
 
     @Test
     fun Popup_CheckoutAndDeleteRefusals() {
-        assertEquals("vcs.error.unsaved_scenes", BranchPopupModel.checkoutRefusal(clean, playing = false, unsavedScenes = true))
+        val unsaved = BranchPopupModel.checkoutRefusal(clean, playing = false, unsavedChanges = true)
+        assertEquals("vcs.error.unsaved_changes", unsaved)
         assertEquals("vcs.busy", BranchPopupModel.checkoutRefusal(clean.copy(busy = true), false, false))
         assertNull(BranchPopupModel.checkoutRefusal(clean, false, false))
         assertEquals("vcs.popup.delete_current", BranchPopupModel.deleteRefusal(clean, "main", false))

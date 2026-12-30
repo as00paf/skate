@@ -713,6 +713,14 @@ Records a video of a scene copy, rendered offline at a fixed step (the same on a
 | `--keepFrames` | bool | no | Keep the PNG sequence next to the mp4 (default false; always kept when there is no mp4) |
 | `--out` | path | no | Output folder (default Captures/record/<scene>-<time> in the project) |
 
+### `scene.reload` (file)
+
+Loads an open scene again from its file, as another program saved it; the session's unsaved changes to the scene are lost, and undo cannot bring them back
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | yes | Scene name |
+
 ### `scene.rename` (edit)
 
 Renames an open scene, its file and its entry in the project's scene list
@@ -744,6 +752,7 @@ Writes one open scene (or prefab) to its file
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--scene` | string | yes | Scene name |
+| `--overwrite` | bool | no | Replace the file even when another program changed it since this session read it (default false: the save is refused) |
 
 ### `scene.saveAs` (file)
 

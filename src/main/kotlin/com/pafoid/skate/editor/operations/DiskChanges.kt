@@ -17,12 +17,14 @@ class DiskConflict(
     val loadTheirs: () -> Unit,
 )
 
-class DiskChanges internal constructor(private val session: EditorSession) {
+class DiskChanges internal constructor(internal val session: EditorSession) {
     var ask: ((DiskConflict) -> Unit)? = null
+
+    var refusal: DiskRefusal? = null
 
     var onReloaded: (File) -> Unit = {}
 
-    private val reload = DiskReload(session) { onReloaded(it) }
+    internal val reload = DiskReload(session) { onReloaded(it) }
     private val asked = HashMap<File, FileVersion>()
 
     private val sceneManager get() = session.engine.sceneManager
@@ -47,7 +49,7 @@ class DiskChanges internal constructor(private val session: EditorSession) {
 
     val isWriting: Boolean get() = sceneManager.isWritingScenes
 
-    private fun document(scene: Scene): Document? {
+    internal fun document(scene: Scene): Document? {
         val file = scene.sourceFile?.takeIf { scene.prefabSource == null } ?: return null
         return Document(
             file, DiskConflictKind.SCENE, scene.fileVersion,
@@ -57,7 +59,7 @@ class DiskChanges internal constructor(private val session: EditorSession) {
         )
     }
 
-    private fun projectDocument(): Document? {
+    internal fun projectDocument(): Document? {
         val project = projects.currentProject ?: return null
         return Document(
             project.getProjectFile().absoluteFile.normalize(), DiskConflictKind.PROJECT, projects.projectVersion,
@@ -69,9 +71,15 @@ class DiskChanges internal constructor(private val session: EditorSession) {
 
     fun mayWrite(scene: Scene): Boolean = ask == null || document(scene)?.let(::theirs) == null
 
-    fun writeScene(scene: Scene, write: () -> Unit): Boolean = write(document(scene), write)
+    fun writeScene(scene: Scene, overwrite: Boolean = false, write: () -> Unit): Boolean {
+        if (!overwrite) refuseIfChanged(scene)
+        return write(if (overwrite) null else document(scene), write)
+    }
 
-    fun writeProject(write: () -> Unit): Boolean = write(projectDocument(), write)
+    fun writeProject(overwrite: Boolean = false, write: () -> Unit): Boolean {
+        if (!overwrite) refuseIfProjectChanged()
+        return write(if (overwrite) null else projectDocument(), write)
+    }
 
     private fun write(document: Document?, write: () -> Unit): Boolean {
         val theirs = if (ask == null || document == null) null else theirs(document)
@@ -79,7 +87,7 @@ class DiskChanges internal constructor(private val session: EditorSession) {
         return theirs == null
     }
 
-    private fun theirs(document: Document): String? {
+    internal fun theirs(document: Document): String? {
         if (sceneManager.isWritingScenes) sceneManager.flushSaves()
         return try {
             document.changedText()

@@ -57,17 +57,26 @@ class ExplosionEffectsSystem(
         events.subscribe<Exploded> { pending += it }
     }
 
+    override fun init(scene: Scene) {
+        super.init(scene)
+        dropAll()
+    }
+
     override fun update(dt: Float) {
         if (!bursts.update(scene, dt)) {
-            pending.clear()
-            lights.dropAll()
-            prefabs.dropAll()
+            dropAll()
             return
         }
         lights.update(dt)
         prefabs.update(dt)
         if (prepared !== scene && canExplode()) prepare()
         while (true) show(pending.removeFirstOrNull() ?: break)
+    }
+
+    private fun dropAll() {
+        pending.clear()
+        lights.dropAll()
+        prefabs.dropAll()
     }
 
     private fun canExplode(): Boolean = holders.entities.isNotEmpty() ||

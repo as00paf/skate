@@ -113,6 +113,22 @@ class FootIkSystemTest {
     }
 
     @Test
+    fun FirstFrame_FeetStandOnUnevenGroundAlready_AndDoNotMoveInTheNextOnes() {
+        footIk.rampSeconds = 0.15f
+        footIk.smoothing = 0.08f
+        leftGround = 0.1f
+        rightGround = -0.08f
+        frames(1)
+        val first = positions()
+        val onTheStep = Vector3f(animated.getValue("LeftFoot")).add(0f, 0.1f, 0f)
+        assertNear(onTheStep, first.getValue("LeftFoot"), 0.01f, "on the step")
+        repeat(10) {
+            frames(1)
+            for ((bone, p) in first) assertNear(p, positions().getValue(bone), 1e-3f, "$bone, frame $it")
+        }
+    }
+
+    @Test
     fun Ramp_FeetRollToTheSlope_AndFlatGroundLeavesThemAlone() {
         fun footUp(name: String): Vector3f {
             val pose = character.requireComponent<SkeletonComponent>().pose

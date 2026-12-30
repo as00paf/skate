@@ -50,6 +50,7 @@ object InputSettingsOps {
             val target = session.mappings().deadZones
             val command = SetDeadZonesCommand(target, args.before ?: target, args.after, args.label)
             if (command.isNoOp) return edited(false)
+            session.disk.refuseIfProjectChanged()
             session.execute(command)
             session.saveProjectFile()
             return edited(true)
@@ -76,6 +77,7 @@ object InputSettingsOps {
             val target = session.mappings()
             val before = args.before ?: target.rumbleProfiles
             if (before == args.after) return edited(false)
+            session.disk.refuseIfProjectChanged()
             session.execute(SetRumbleProfilesCommand(target, before, args.after, args.labelKey))
             session.saveProjectFile()
             return edited(true)
@@ -116,6 +118,7 @@ object InputSettingsOps {
     private fun EditorSession.projectEdit(command: EditProjectActionsCommand, mappings: InputMappings): OpResult {
         if (command.isNoOp()) return edited(false)
         val pathBefore = mappings.actionsPath
+        if (pathBefore == null) disk.refuseIfProjectChanged()
         execute(command)
         if (mappings.actionsPath != pathBefore) saveProjectFile()
         return edited(true)
@@ -171,6 +174,7 @@ object InputSettingsOps {
             val command = EditBindingsCommand(map, mappings, op)
             if (command.result !is RebindResult.Success) throw OpFailure("Rebind refused: ${command.result}")
             if (command.isNoOp()) return edited(false)
+            session.disk.refuseIfProjectChanged()
             session.execute(command)
             session.saveProjectFile()
             return edited(true)

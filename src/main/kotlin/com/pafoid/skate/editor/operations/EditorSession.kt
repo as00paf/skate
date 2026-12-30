@@ -114,14 +114,9 @@ class EditorSession(
     }
 
     private val savedScenes = IdentityHashMap<Scene, ByteArray>()
-    private var savedProject: Project? = null
-    private var savedProjectDigest: ByteArray? = null
 
     private fun digest(scene: Scene): ByteArray? =
         runCatching { sha256(engine.serializer.encodeFile(FileKind.SCENE, scene)) }.getOrNull()
-
-    private fun digest(project: Project): ByteArray? =
-        runCatching { sha256(engine.serializer.encodeFile(FileKind.PROJECT, project)) }.getOrNull()
 
     private fun trackOpened(): Set<Scene> {
         val open = scenes
@@ -133,11 +128,6 @@ class EditorSession(
                 savedScenes[scene] = it
                 recorded += scene
             }
-        }
-        val project = projects.currentProject
-        if (project !== savedProject) {
-            savedProject = project
-            savedProjectDigest = project?.takeUnless { projects.isProjectDirty }?.let(::digest)
         }
         return recorded
     }
@@ -153,15 +143,14 @@ class EditorSession(
         }
 
     private val projectChanged: Boolean
-        get() {
-            val project = projects.currentProject ?: return false
-            if (!savesOnlyChanges) return true
-            val untracked = savedProject !== project
-            trackOpened()
-            if (projects.isProjectDirty) return true
-            if (untracked) return savedProjectDigest == null
-            return savedProjectDigest.let { it == null || !it.contentEquals(digest(project)) }
-        }
+        get() = projects.currentProject != null && (!savesOnlyChanges || projects.hasUnsavedSettings)
+
+    internal fun reloading(load: () -> Unit) {
+        val hadChanges = hasChanges
+        load()
+        val unsaved = hadChanges && (changedScenes.isNotEmpty() || projectChanged)
+        savedUndoCount = if (unsaved) NOT_SAVED else undoRedo.getUndoCount()
+    }
 
     fun undo(): Boolean = undoRedo.undo()
 
@@ -174,21 +163,13 @@ class EditorSession(
     fun save(waitForFiles: Boolean = savesOnlyChanges) {
         val changed = changedScenes
         val writeProject = projectChanged
+        disk.refuseIfChanged(changed, writeProject)
         changed.forEach { scene ->
-            disk.writeScene(scene) {
-                execute(SaveSceneCommand(scene, projects, engine.sceneManager))
-                if (savesOnlyChanges) digest(scene)?.let { savedScenes[scene] = it } ?: savedScenes.remove(scene)
-            }
+            disk.writeScene(scene) { execute(SaveSceneCommand(scene, projects, engine.sceneManager)) }
         }
         if (waitForFiles) finishWrites(changed)
         if (writeProject) {
-            disk.writeProject {
-                execute(SaveProjectCommand(projects))
-                if (savesOnlyChanges) {
-                    savedProject = projects.currentProject
-                    savedProjectDigest = savedProject?.let(::digest)
-                }
-            }
+            disk.writeProject { execute(SaveProjectCommand(projects)) }
         }
         savedUndoCount = undoRedo.getUndoCount()
     }
@@ -197,14 +178,20 @@ class EditorSession(
         if (savesOnlyChanges) finishWrites(written)
     }
 
+    private fun recordSaved(scene: Scene) {
+        digest(scene)?.let { savedScenes[scene] = it } ?: savedScenes.remove(scene)
+    }
+
     private fun settleWrites() {
         engine.sceneManager.flushSaves()
         while (true) writeResults.poll()?.invoke() ?: break
     }
 
     internal fun finishWrites(written: List<Scene>) {
-        val failed = written.mapNotNull(engine.sceneManager::awaitSave)
+        val (saved, notSaved) = written.partition { engine.sceneManager.awaitSave(it) == null }
+        val failed = notSaved.mapNotNull(engine.sceneManager::awaitSave)
         settleWrites()
+        if (savesOnlyChanges) saved.forEach(::recordSaved)
         if (failed.isNotEmpty()) {
             throw OpFailure("Could not write ${failed.joinToString("; ")}", "error.save_scene.title")
         }
@@ -299,6 +286,8 @@ class EditorSession(
 }
 
 fun <A> Operation<A>.runInEditor(session: EditorSession, args: A): OpResult = session.run(this, args)
+
+private const val NOT_SAVED = -1
 
 private fun sha256(text: String): ByteArray =
     MessageDigest.getInstance("SHA-256").digest(text.toByteArray(Charsets.UTF_8))

@@ -46,6 +46,7 @@ skate batch <project> <file.jsonl> [--dry-run]
   (the reason is on stderr, starting `skate: <id>:`); 2: the command line itself is wrong.
 - A successful `skate op` saves the changed scenes and the project file. `--dry-run` runs it on a temporary
   copy of the project and keeps only new `Captures/` and `Builds/` files: the way to test an edit you are unsure of.
+  When another program changes one of these files meanwhile, nothing is saved and the message says so: run it again.
 
 ## Batches
 
@@ -96,7 +97,10 @@ The MCP server (`skate-mcp`, server name `skate`) offers one tool per operation,
 | `undo`, `redo` | Steps through the edits of this session. |
 | `project_close` | Closes the project; refuses while edits are unsaved unless `discard` is true. |
 
-Unlike `skate op`, MCP edits stay in memory until you call `save`, and you can `undo` them. Every operation tool
+Unlike `skate op`, MCP edits stay in memory until you call `save`, and you can `undo` them. When the editor, `skate op`
+or Git changed a file since this session read it, saving that file is refused and the message names it. Load the other
+version with `scene_reload` or `project_reload` and make your edits again, or replace it on purpose with `scene_save` or
+`project_save` and `overwrite` true. Then call `save` again. Every operation tool
 also takes a `project` argument that opens that project first. `project_create` and `project_load` work with no
 project open.
 

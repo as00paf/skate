@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.ecs.systems
 
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.AttackComponent
 import com.pafoid.skate.engine.ecs.components.InputSource
 import com.pafoid.skate.engine.ecs.components.InputStateComponent
@@ -45,6 +46,11 @@ class CombatSystem(
 
     init {
         events.subscribe<AttackRequest> { pending.addLast(it) }
+    }
+
+    override fun init(scene: Scene) {
+        super.init(scene)
+        pending.clear()
     }
 
     override fun update(dt: Float) {
@@ -152,8 +158,6 @@ class CombatSystem(
         out += target
     }
 
-    private fun sphere(radius: Float) = ColliderShape.Capsule(radius.coerceAtLeast(0.01f), 1e-3f, 1)
-
     fun characterOf(go: GameObject): GameObject {
         var at: GameObject? = go
         while (at != null) {
@@ -165,3 +169,5 @@ class CombatSystem(
 
     private fun bodyOf(go: GameObject): IPhysicsBody3D? = go.components.firstOrNull { it is IPhysicsBody3D } as? IPhysicsBody3D
 }
+
+private fun sphere(radius: Float) = ColliderShape.Capsule(radius.coerceAtLeast(0.01f), 1e-3f, 1)

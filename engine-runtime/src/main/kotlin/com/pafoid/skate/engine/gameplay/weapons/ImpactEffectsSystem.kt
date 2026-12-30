@@ -31,6 +31,11 @@ class ImpactEffectsSystem(events: EventSystem, maxLive: Int = MAX_LIVE) : System
         events.subscribe<WeaponImpact> { if (it.surface.isNotEmpty()) pending += it }
     }
 
+    override fun init(scene: Scene) {
+        super.init(scene)
+        pending.clear()
+    }
+
     override fun update(dt: Float) {
         if (!bursts.update(scene, dt)) {
             pending.clear()

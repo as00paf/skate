@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.operations
 
+import com.pafoid.skate.editor.events.EditorError
 import com.pafoid.skate.editor.loading.StepExecutor
 import com.pafoid.skate.editor.project.DiskWatch
 import com.pafoid.skate.editor.project.ProjectFileReader
@@ -314,6 +315,32 @@ class DiskChangesTest {
         conflicts.keepMine()
         finishWrites()
         assertTrue(onDisk("Mine"))
+    }
+
+    @Test
+    fun AMergeThatWroteConflictMarkers_IsReportedOnce_AndTheResolvedFileIsLoaded() {
+        look()
+        create("Shared")
+        save()
+        look()
+        val resolved = sceneFile.readText()
+        val errors = mutableListOf<String>()
+        session.engine.eventSystem.subscribe<EditorError> { errors += it.detail.orEmpty() }
+        sceneFile.writeText("<<<<<<< HEAD\n$resolved=======\n$resolved>>>>>>> feature\n")
+        look()
+        look()
+        assertTrue("conflict markers" in errors.single(), errors.toString())
+        assertTrue(open("Shared"))
+        assertNull(conflicts.current)
+
+        sceneFile.writeText(resolved.replace("Shared", "Theirs"))
+        look()
+        assertTrue(open("Theirs") && errors.size == 1)
+
+        val project = projectFile.readText()
+        projectFile.writeText("<<<<<<< HEAD\n$project=======\n$project>>>>>>> feature\n")
+        look()
+        assertTrue("conflict markers" in errors.last(), errors.toString())
     }
 
     @Test

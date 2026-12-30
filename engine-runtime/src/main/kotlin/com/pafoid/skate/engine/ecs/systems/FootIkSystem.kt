@@ -62,7 +62,8 @@ class FootIkSystem(private val queries: GroundQueries) : System() {
             val binder = binders.getOrPut(ik) { FootIkBinder() to animator }.first
             binder.bind(animator.ik, skeleton.pose.skeleton, ik.legs, ik.pelvisBone, ik.legStates)
             ik.resolvedPelvis = binder.pelvis?.bone
-            step(go, ik, binder, animator, skeleton, world, dt)
+            step(go, ik, binder, animator, skeleton, world, if (animator.starting) Float.POSITIVE_INFINITY else dt)
+            if (animator.starting) solveFirstPose(go, animator, skeleton)
             if (ik.debugDraw) debugSink?.let { FootIkDebugDraw.collect(ik, skeleton.pose.skeleton, skeleton.pose.localTransforms, world, it) }
         }
         binders.entries.removeIf { (ik, entry) -> (ik !in seen).also { gone -> if (gone) entry.first.detach(entry.second.ik) } }
@@ -110,13 +111,27 @@ class FootIkSystem(private val queries: GroundQueries) : System() {
     private fun solveDeckFeet(
         go: GameObject, animator: Animator, skeletonComponent: SkeletonComponent, binder: FootIkBinder,
     ) {
-        val ragdoll = go.getComponent<RagdollComponent>()?.state ?: RagdollState.ANIMATED
-        if (animator.inspectorClip != null || ragdoll != RagdollState.ANIMATED) return
+        if (keepsItsPose(go, animator)) return
         val pose = skeletonComponent.pose
         val legs = binder.deck.filterNotNull()
         if (!IkPass.solveAgain(animator.ik, pose.skeleton, pose.localTransforms, tmpWorldToModel, legs)) return
         SkeletonMath.buildSkinMatrices(pose, skeletonComponent.matrixPalette)
         skeletonComponent.markPaletteDirty()
+    }
+
+    /** The feet stand on the ground in the first frame already instead of moving there in the next ones. */
+    private fun solveFirstPose(go: GameObject, animator: Animator, skeletonComponent: SkeletonComponent) {
+        if (keepsItsPose(go, animator)) return
+        val pose = skeletonComponent.pose
+        val fresh = animator.ik.basePose == null
+        IkPass.run(animator.ik, pose.skeleton, pose.localTransforms, tmpWorldToModel, sourceFresh = fresh)
+        SkeletonMath.buildSkinMatrices(pose, skeletonComponent.matrixPalette)
+        skeletonComponent.markPaletteDirty()
+    }
+
+    private fun keepsItsPose(go: GameObject, animator: Animator): Boolean {
+        val ragdoll = go.getComponent<RagdollComponent>()?.state ?: RagdollState.ANIMATED
+        return animator.inspectorClip != null || ragdoll != RagdollState.ANIMATED
     }
 
     /** The floor is the model origin (the animation's ground). */

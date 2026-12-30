@@ -35,6 +35,9 @@ The runtime pause is the pause menu's freeze while the scene stays in Play. It i
 
 Simulation never reads wall-clock time, so frozen systems resume exactly where they stopped.
 
+`AnimationSystem` stays frozen, but a character that has never been updated shows the start of its first clip, not the
+bind pose, in the frames held for loading.
+
 ## Rules for new systems
 - Default is frozen. Opt in with `override val runsWhilePaused get() = true` only for input, UI, audio bookkeeping,
   or state derived from other components (transforms, cameras).

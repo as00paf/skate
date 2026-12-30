@@ -57,6 +57,7 @@ object ProjectLifecycleOps {
     ) {
         override fun parse(args: OpArgs) = Open(findProjectFile(File(args.string("path"))))
         override fun run(session: EditorSession, args: Open): OpResult {
+            session.disk.refuseIfChanged(session.scenes.filter { it.isDirty })
             session.execute(OpenProjectFileCommand(session.projects, args.file, args.prepared))
             return session.opened()
         }
@@ -65,6 +66,7 @@ object ProjectLifecycleOps {
     val close = object : Operation<Unit>("project.unload", "Closes the session's project; unsaved changes are lost", OpKind.FILE) {
         override fun parse(args: OpArgs) = Unit
         override fun run(session: EditorSession, args: Unit): OpResult {
+            session.disk.refuseIfChanged(session.scenes.filter { it.isDirty })
             session.execute(CloseProjectCommand(session.projects))
             return OpResult.Ok()
         }
@@ -104,6 +106,7 @@ object ProjectLifecycleOps {
         }
 
         override fun run(session: EditorSession, args: Create): OpResult {
+            session.disk.refuseIfChanged(session.scenes.filter { it.isDirty })
             session.execute(CreateProjectCommand(args.request, session.projects, args.preparedDir, args.prepared))
             return session.opened()
         }

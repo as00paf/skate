@@ -62,7 +62,8 @@ class IkSetupSystem : System() {
             val skeleton = go.getComponent<SkeletonComponent>()?.pose?.skeleton ?: return@forEach
             seen += setup
             val binding = bindings.getOrPut(setup) { Binding(IkSetupBinder(), animator) }
-            binding.binder.update(setup, skeleton, animator.ik, dt, animator::ikWeight) { name ->
+            val fade = if (running && !animator.started) Float.POSITIVE_INFINITY else dt
+            binding.binder.update(setup, skeleton, animator.ik, fade, animator::ikWeight) { name ->
                 worldMatrixOf(go, binding, name)
             }
         }

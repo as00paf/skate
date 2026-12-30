@@ -55,6 +55,7 @@ class GroundProbeSystem(private val queries: GroundQueries) : System() {
         } else {
             probedGround
         }
+        if (state.ground.standing || CharacterBodies.velocity(body).y > RISING_SPEED) state.settled = true
         val underfoot = queries.sphereCast(
             maxOf(config.sampleRadius, TAG_MIN_RADIUS),
             Vector3f(feet).add(0f, config.probeStartHeight + TAG_MIN_RADIUS, 0f),
@@ -86,6 +87,9 @@ class GroundProbeSystem(private val queries: GroundQueries) : System() {
         if (state.climb.active) state.ground = GroundInfo(found = true, distance = 0f, grounded = true)
     }
 }
+
+/** Metres per second. */
+private const val RISING_SPEED = 0.1f
 
 private const val TAG_MIN_RADIUS = 0.05f
 

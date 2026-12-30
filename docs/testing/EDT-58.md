@@ -1,7 +1,7 @@
 # EDT-58 test steps: the editor camera is remembered per scene
 
 Each scene keeps its own editor camera: position, rotation, perspective/orthographic mode, zoom and FOV. The data is
-editor-only. It is saved in `<project>/.editor/scene-cameras.json`, which export never packs (hidden folder).
+editor-only. It is saved in `<project>/.skate/user/scene-cameras.json`, which export never packs (hidden folder).
 
 1. `.\gradlew.bat run`, open a project with at least two scenes, and open both as tabs.
 2. In scene A, fly the camera somewhere recognisable (RMB + WASD), and switch to orthographic in the camera settings.

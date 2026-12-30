@@ -112,7 +112,12 @@ class SkateMcpServer(
         jsonTool("redo", "Redo the last undone edit of the open project", emptyMap(), emptyList()) {
             buildJsonObject { put("redone", requireSession().redo()); history() }
         },
-        jsonTool("save", "Write the open project's scenes and project file", emptyMap(), emptyList()) {
+        jsonTool(
+            "save",
+            "Write the open project's changed scenes and project file; refused, naming the file and how to go on, " +
+                "when another program changed one of them since this session read it",
+            emptyMap(), emptyList(),
+        ) {
             val current = requireSession()
             current.save()
             buildJsonObject { put("saved", current.projectFile.path) }

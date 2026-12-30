@@ -117,7 +117,7 @@ class Editor(
             UnsavedProject.source(
                 name = { projectManager.currentProject?.name },
                 dirty = { projectManager.isProjectDirty },
-                save = { editorSession.run(SaveOps.saveProject, Unit) },
+                save = { editorSession.run(SaveOps.saveProject, SaveOps.ProjectTarget()) },
                 discard = { projectManager.isProjectDirty = false },
             ),
         )
@@ -242,7 +242,7 @@ class Editor(
     private val vcsController = VcsController(
         engine.eventSystem, undoRedoManager, vcsSession,
         playing = { engine.runtimePlaying },
-        unsavedScenes = { engine.sceneManager.openScenes.any { it.isDirty } },
+        unsavedChanges = { closeGuard.mayLoseChanges || projectManager.hasUnsavedSettings },
         projectPath = { projectManager.currentProject?.projectPath },
         logger = engine.logger,
         notify = { key, args -> EditorToast.show(engine.stringManager.getString(key, *args.toTypedArray())) },

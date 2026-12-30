@@ -67,9 +67,9 @@ object VcsStatusModel {
         else -> null
     }
 
-    fun actionRefusal(changesFiles: Boolean, playing: Boolean, unsavedScenes: Boolean): String? = when {
+    fun actionRefusal(changesFiles: Boolean, playing: Boolean, unsavedChanges: Boolean): String? = when {
         playing -> "vcs.error.playing"
-        changesFiles && unsavedScenes -> "vcs.error.unsaved_scenes"
+        changesFiles && unsavedChanges -> "vcs.error.unsaved_changes"
         else -> null
     }
 

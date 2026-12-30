@@ -1,5 +1,6 @@
 package com.pafoid.skate.cli
 
+import com.pafoid.skate.editor.operations.DiskRefusal
 import com.pafoid.skate.editor.operations.EditorOperations
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.OpFailure
@@ -170,6 +171,7 @@ class OperationRunner(
             err("skate: ${e.message}")
             return 1
         }
+        session.disk.refusal = DiskRefusal.RUN_AGAIN
         return try {
             runAndSave(session, save, onSaved, body)
         } finally {

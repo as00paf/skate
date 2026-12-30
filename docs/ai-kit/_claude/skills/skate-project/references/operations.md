@@ -294,9 +294,17 @@ Plays the real game in a window, in real time, as a child process (a crash or a 
 | `--out` | path | no | Output folder (default Captures/play/<scene>-<time> in the project) |
 | `--track` | string | no | Comma-separated entity paths (Parent/Child) whose world position the game reports when the play time is up, under 'tracked' ([x, y, z], null when the entity is gone or the game did not report it) with 'trackedAt' (seconds since the game started, after the splash) |
 
+### `project.reload` (file)
+
+Loads the project file again, as another program saved it, and opens the scenes it added; the session's unsaved project settings are lost. Open scenes stay as they are (scene.reload)
+
 ### `project.save` (file)
 
 Writes the project file (settings, scene list); scenes are saved with scene.save
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--overwrite` | bool | no | Replace the file even when another program changed it since this session read it (default false: the save is refused) |
 
 ### `project.setAndroidSettings` (edit)
 

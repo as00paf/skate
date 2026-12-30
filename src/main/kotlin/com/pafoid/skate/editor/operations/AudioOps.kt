@@ -94,6 +94,7 @@ object AudioOps {
             val command = EditAudioBusesCommand(
                 read = { project.gameplaySettings.audio },
                 write = { settings ->
+                    session.disk.refuseIfProjectChanged()
                     project.gameplaySettings = project.gameplaySettings.copy(audio = settings)
                     session.engine.audioEngine.applyConfig(settings.toConfig())
                     session.disk.writeProject { session.projects.saveProject() }

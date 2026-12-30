@@ -165,7 +165,7 @@ class WindowRegistry(
             engine.stringManager, editor.vcsSession, vcsModals,
             hasProject = projectManager::hasProject,
             playing = { engine.runtimePlaying },
-            unsavedScenes = { engine.sceneManager.openScenes.any { it.isDirty } },
+            unsavedChanges = { editor.closeGuard.mayLoseChanges },
         ),
         vcsModals,
     )

@@ -353,6 +353,18 @@ class OperationCommandsTest {
         assertEquals(before.keys, snapshot(project).keys)
     }
 
+    @Test
+    fun Op_WhoseSceneAnotherProgramChangedMeanwhile_SavesNothingAndSaysToRunItAgain() {
+        val project = TestProjects.create("Meanwhile", dir)
+        val scene = File(project.parentFile, "Scenes/MainScene.scene")
+        val meanwhile = whileRunning { scene.writeText("saved by the editor") }
+        val args = JsonObject(mapOf("scene" to JsonPrimitive("MainScene"), "name" to JsonPrimitive("Mine")))
+
+        assertEquals(1, meanwhile.run("entity.create", project.path, args, dryRun = false))
+        assertTrue("MainScene.scene: run it again" in err.single(), err.joinToString())
+        assertEquals("saved by the editor", scene.readText())
+    }
+
     private fun whileRunning(write: () -> Unit) =
         OperationRunner(out = { out += it; write() }, err = { err += it }, log = {})
 

@@ -46,7 +46,7 @@ class VcsController(
     private val undoRedoManager: UndoRedoManager,
     private val session: VcsSession,
     private val playing: () -> Boolean,
-    private val unsavedScenes: () -> Boolean,
+    private val unsavedChanges: () -> Boolean,
     private val projectPath: () -> String?,
     private val logger: LoggerService,
     private val notify: (key: String, args: List<Any>) -> Unit = { _, _ -> },
@@ -210,7 +210,7 @@ class VcsController(
     }
 
     private fun run(changesFiles: Boolean, command: () -> Command) = guarded {
-        val refusal = VcsStatusModel.actionRefusal(changesFiles, playing(), unsavedScenes())
+        val refusal = VcsStatusModel.actionRefusal(changesFiles, playing(), unsavedChanges())
         if (refusal != null) session.refuse(VcsException(refusal)) else undoRedoManager.executeCommand(command())
     }
 

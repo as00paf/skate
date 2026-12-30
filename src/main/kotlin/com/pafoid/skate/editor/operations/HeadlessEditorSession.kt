@@ -54,6 +54,7 @@ fun emptyHeadlessEditorSession(
     return EditorSession(engine, projects, undoRedo, host, savesOnlyChanges = true).also {
         it.gamePlayer = ProcessGamePlayer()
         it.online = HeadlessOnline()
+        it.disk.refusal = DiskRefusal.NAME_OPERATIONS
         attachCodeModule(it)
     }
 }
