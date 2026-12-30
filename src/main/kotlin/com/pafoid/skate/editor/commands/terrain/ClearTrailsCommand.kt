@@ -2,11 +2,10 @@ package com.pafoid.skate.editor.commands.terrain
 
 import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.KeepsSceneData
-import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.terrain.surface.TrailStateService
+import com.pafoid.skate.engine.terrain.surface.TrailStore
 
-class ClearTrailsCommand(private val terrain: TerrainComponent) : Command, KeepsSceneData {
-    private val trails = terrain.runtime.trails
+class ClearTrailsCommand(private val trails: TrailStore, private val target: String?) : Command, KeepsSceneData {
     private val saved: ByteArray? = if (trails.tileCount == 0) null else TrailStateService.snapshot("", 0L, trails)
 
     val isNoOp: Boolean get() = saved == null
@@ -20,5 +19,5 @@ class ClearTrailsCommand(private val terrain: TerrainComponent) : Command, Keeps
     }
 
     override fun getDisplayName(): String = "Clear Trails"
-    override fun getTargetName(): String? = terrain.gameObject?.name
+    override fun getTargetName(): String? = target
 }

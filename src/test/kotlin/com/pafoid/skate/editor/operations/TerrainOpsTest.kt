@@ -12,6 +12,8 @@ import com.pafoid.skate.engine.terrain.BiomeSource
 import com.pafoid.skate.engine.terrain.StampMode
 import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.engine.terrain.TerrainStamp
+import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
+import com.pafoid.skate.engine.terrain.surface.TrailStampKind
 import com.pafoid.skate.templates.FeatureShowcaseTemplate
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.ProjectCreator
@@ -159,6 +161,24 @@ class TerrainOpsTest {
         assertTrue(session.undo())
         assertEquals(offset, terrain.seedOffset)
         assertFalse(ok(TerrainOps.clearTrails, """{${target(name)}}""").changed)
+    }
+
+    @Test
+    fun ClearMeshTrails_FromATool_ClearsTheScenesMeshes_AndUndoRestoresThem() {
+        val op = EditorOperations.find("scene.clearMeshTrails").orFail()
+        val args = """{"scene":"${scene.name}"}"""
+        assertFalse(ok(op, args).changed)
+
+        val store = scene.meshTrails.store
+        scene.meshTrails.sinkOn(SurfaceTypes.SNOW).orFail().stamp(1f, 2f, 3f, 2f, 0.1f, 1f, TrailStampKind.WHEEL)
+        val depth = store.depthAt(2f, 2f)
+        assertTrue(depth > 0f)
+        assertTrue(ok(op, args).changed)
+        assertEquals(0, store.tileCount)
+        assertTrue(session.undo())
+        assertEquals(depth, store.depthAt(2f, 2f))
+        assertTrue(failed(op, """{"scene":"Nope"}""").contains("not found"))
+        store.clear()
     }
 
     @Test

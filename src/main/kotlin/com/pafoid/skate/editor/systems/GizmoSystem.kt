@@ -25,6 +25,7 @@ import com.pafoid.skate.editor.gizmos.UiRectGizmo
 import com.pafoid.skate.editor.gizmos.WheelGizmo
 import com.pafoid.skate.editor.gizmos.WorldTextGizmo
 import com.pafoid.skate.editor.navigation.NavigationOverlay
+import com.pafoid.skate.editor.terrain.MeshTrailGround
 import com.pafoid.skate.editor.terrain.TerrainEditing
 import com.pafoid.skate.editor.terrain.TerrainTool
 import com.pafoid.skate.editor.terrain.TerrainToolState
@@ -205,6 +206,8 @@ class GizmoSystem(
         return PickResolver.findByUid(scene, engine.renderer.readPixel(mouse.x, mouse.y))?.let(PickResolver::pickable)
     }
 
+    private val meshTrailGround = MeshTrailGround()
+
     fun drawOverlays() {
         val scene = engine.sceneManager.currentScene ?: return
         drawTrails(scene)
@@ -225,6 +228,12 @@ class GizmoSystem(
             TrailOverlay.draw(terrain.runtime.trails, origin, { x, z -> field?.heightAt(x, z) ?: 0f }, eye) { a, b, c ->
                 debugRenderer.addLine3D(a, b, c)
             }
+        }
+        val meshTrails = scene.meshTrails.store
+        if (meshTrails.tileCount == 0) return
+        meshTrailGround.update(scene)
+        TrailOverlay.draw(meshTrails, Vector3f(), meshTrailGround::heightAt, eye) { a, b, c ->
+            debugRenderer.addLine3D(a, b, c)
         }
     }
 

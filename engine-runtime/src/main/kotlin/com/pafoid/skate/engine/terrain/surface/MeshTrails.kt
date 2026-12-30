@@ -66,6 +66,21 @@ class MeshTrails {
             return render.enabled && render.receiveTrails && !isBlended(render) && !canMove(go)
         }
 
+        /**
+         * The first reason why [RenderComponent.receiveTrails] has no effect on [go], or null.
+         * @param shows whether the material shader of that reference draws trails
+         */
+        fun obstacle(go: GameObject, shows: (String) -> Boolean): TrailObstacle? {
+            val render = go.getComponent<RenderComponent>() ?: return null
+            return when {
+                SurfaceQueries.surfaceOfMesh(go).deform == SurfaceDeform.NONE -> TrailObstacle.SURFACE
+                canMove(go) -> TrailObstacle.MOVES
+                isBlended(render) -> TrailObstacle.SEE_THROUGH
+                render.material?.shader?.let(shows) == false -> TrailObstacle.SHADER
+                else -> null
+            }
+        }
+
         private fun isBlended(render: RenderComponent): Boolean =
             (render.material ?: render.model?.mesh?.firstOrNull()?.material)?.alphaMode == AlphaMode.BLEND
 

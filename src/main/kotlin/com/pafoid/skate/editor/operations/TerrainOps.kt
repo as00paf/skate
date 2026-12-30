@@ -131,7 +131,8 @@ object TerrainOps {
     val clearTrails = object : Operation<Target>("terrain.clearTrails", "Clears a terrain's trails (ruts, footprints)", OpKind.EDIT, TARGET) {
         override fun parse(args: OpArgs) = args.target()
         override fun run(session: EditorSession, args: Target): OpResult {
-            val command = ClearTrailsCommand(session.terrain(args))
+            val terrain = session.terrain(args)
+            val command = ClearTrailsCommand(terrain.runtime.trails, terrain.gameObject?.name)
             if (command.isNoOp) return edited(false)
             session.execute(command)
             return edited(true)
