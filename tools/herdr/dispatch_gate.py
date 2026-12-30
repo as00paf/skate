@@ -30,7 +30,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import land  # noqa: E402
 
 MAX_WAITING, MAX_CODING = 8, 6
-NO_LANDING = {"skate-lead", "skate-integrator", "skate-ux-reviewer", "skate-gamedev"}
+NO_LANDING = {"skate-lead", "skate-integrator", "skate-ux-reviewer", "skate-gamedev", "skate-modeler"}
 QA = "skate-qa"
 BUSY = ("working", "blocked")
 
