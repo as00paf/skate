@@ -31,7 +31,7 @@ The Feature Showcase declares coins, a shop selling a hat for 5 coins, two achie
    function onUpdate(ctx, dt)
      if ctx.input.wasActionPressed("showcase.stats.strength") then
        ctx.currency.add("showcase.coins", 6)
-       if ctx.currency.canAfford({ ["showcase.coins"] = 5 }) then ctx.shop.buy("showcase.shop", "skate.hat") end
+       if ctx.currency.canAfford({ ["showcase.coins"] = 5 }) then ctx.shop.buy("showcase.shop", "showcase.hat") end
        ctx.weapons.fire()
      end
      if ctx.input.wasActionPressed("showcase.stats.speed") then ctx.achievements.report("showcase.stars", 3) end
@@ -45,7 +45,7 @@ The Feature Showcase declares coins, a shop selling a hat for 5 coins, two achie
    ```text
    showcase.coins 0 -> 6
    showcase.coins 6 -> 1
-   bought 1 skate.hat
+   bought 1 showcase.hat
    hit [Weapons] Dummy 1 for 20
    fired pistol, left 11
    ```
@@ -63,7 +63,7 @@ The Feature Showcase declares coins, a shop selling a hat for 5 coins, two achie
    export function onUpdate(ctx: any, dt: number) {
      if (ctx.input.wasActionPressed("showcase.stats.strength")) {
        ctx.currency.add("showcase.coins", 6);
-       if (ctx.currency.canAfford({ "showcase.coins": 5 })) ctx.shop.buy("showcase.shop", "skate.hat");
+       if (ctx.currency.canAfford({ "showcase.coins": 5 })) ctx.shop.buy("showcase.shop", "showcase.hat");
        ctx.weapons.fire();
      }
      if (ctx.input.wasActionPressed("showcase.stats.speed")) ctx.achievements.unlock("showcase.trophy");

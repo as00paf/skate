@@ -3,6 +3,7 @@
 -- seconds as a video. While a video is saved the game stands still: onUpdate does not run, but clicks and the callbacks
 -- of export do, so the progress line and Cancel work.
 local CLIP_SECONDS = 5
+local KEPT_SECONDS = 20
 local THROW = { x = 0, y = 3.6, z = -9 }
 local FAILURES = { cancelled = "cancelled", unsupported = "unsupported", not_enough_space = "nospace", disk_full = "nospace" }
 
@@ -81,5 +82,5 @@ function onUpdate(ctx, dt)
   if ctx.input.wasActionPressed("showcase.replay.throw") then throw(ctx) end
   if ctx.input.wasActionPressed("showcase.replay.save") then save(ctx) end
   if showsResult or ctx.replay.isExporting then return end
-  say(ctx, "ready", { string.format("%d", math.floor(ctx.replay.seconds)) })
+  say(ctx, "ready", { string.format("%d", math.floor(math.min(KEPT_SECONDS, ctx.replay.seconds))) })
 end

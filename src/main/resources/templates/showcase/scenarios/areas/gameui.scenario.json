@@ -1,0 +1,11 @@
+{
+  "name": "Showcase Game UI: the station's script runs beside its screen, no error",
+  "scene": "FeatureShowcase",
+  "frames": 60,
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "[Game UI] Area/[Game UI] Screen": { "at": [-28, 1.5, 83.4], "within": 0.02 }
+    }
+  }
+}
