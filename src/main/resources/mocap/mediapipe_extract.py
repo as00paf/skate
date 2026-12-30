@@ -1,6 +1,7 @@
 """Skate engine MediaPipe adapter (ANI-17, ANI-18). Runs outside the editor; talks JSON lines on stdout.
 
 Commands:
+  versions                                     -> {"python": ..., "mediapipe": ..., "opencv": ...}  (needs no model)
   check   [--model M.task]                     -> {"python": ..., "mediapipe": ..., "opencv": ..., "api": ..., ...}
   probe   --input VIDEO --thumbnail OUT.png    -> {"fps": ..., "frames": ..., "width": ..., "height": ..., "duration": ...}
   frames  --input VIDEO --dir OUT_DIR [--max-width W] [--max-frames N]
@@ -58,6 +59,11 @@ def open_video(cv2, path):
     width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH) or 0)
     height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT) or 0)
     return cap, fps, frames, width, height
+
+
+def cmd_versions(args):
+    cv2, mp = load_libs()
+    emit({"python": platform.python_version(), "mediapipe": getattr(mp, "__version__", "?"), "opencv": cv2.__version__})
 
 
 def cmd_check(args):
@@ -237,6 +243,7 @@ def cmd_extract(args):
 def main():
     parser = argparse.ArgumentParser(description="Skate MediaPipe adapter")
     sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("versions")
     c = sub.add_parser("check")
     c.add_argument("--model")
     p = sub.add_parser("probe")
@@ -255,7 +262,8 @@ def main():
     f.add_argument("--max-frames", type=int, default=900)
     args = parser.parse_args()
     try:
-        {"check": cmd_check, "probe": cmd_probe, "extract": cmd_extract, "frames": cmd_frames}[args.command](args)
+        commands = {"versions": cmd_versions, "check": cmd_check, "probe": cmd_probe, "extract": cmd_extract, "frames": cmd_frames}
+        commands[args.command](args)
     except SystemExit:
         raise
     except Exception as ex:  # report anything unexpected in the protocol
