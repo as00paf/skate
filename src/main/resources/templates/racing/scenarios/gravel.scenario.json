@@ -1,0 +1,19 @@
+{
+  "name": "Racing gravel: the same drive with a swerve into the gravel at the hairpin ends at least 5 m shorter than on asphalt",
+  "scene": "Racing",
+  "frames": 954,
+  "input": [
+    {"frame": 60, "action": "racing.drive", "value": 1},
+    {"frame": 360, "action": "racing.drive", "value": 0},
+    {"frame": 684, "action": "racing.steer", "value": -1},
+    {"frame": 708, "action": "racing.steer", "value": 0},
+    {"frame": 780, "action": "racing.steer", "value": 1},
+    {"frame": 804, "action": "racing.steer", "value": 0}
+  ],
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "Car": {"min": [7, 0.7, 347], "max": [11.5, 1.05, 355]}
+    }
+  }
+}

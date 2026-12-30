@@ -1,4 +1,5 @@
-"""Runs the headless scenarios of the Feature Showcase and the Skate template (MainScene) with `skate test` (QA-68).
+"""Runs the headless scenarios of the Feature Showcase, the Skate template (MainScene) and the Racing template with
+`skate test` (QA-68).
 
 Usage:
   python run_scenarios.py <skate launcher> <work folder> [<template>...]
@@ -21,6 +22,7 @@ import sys
 TEMPLATES = {
     "feature-showcase": ("Showcase", "src/main/resources/templates/showcase/scenarios"),
     "skate-game": ("SkateGame", "src/main/resources/templates/skate/scenarios"),
+    "racing": ("Racing", "src/main/resources/templates/racing/scenarios"),
 }
 TIMEOUT_SECONDS = 25 * 60
 

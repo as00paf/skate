@@ -52,6 +52,7 @@ object RacingTemplate : ProjectTemplate {
     const val GATE_PREFIX = "Gate_"
     const val SCRIPT_FILE = "race.kts"
     const val SCRIPT_RESOURCE = "/templates/racing/race.kts"
+    const val SCENARIOS = "racing"
 
     const val DRIVE_ACTION = "racing.drive"
     const val STEER_ACTION = "racing.steer"
@@ -160,6 +161,7 @@ object RacingTemplate : ProjectTemplate {
     )
 
     override fun writeFiles(ctx: TemplateContext) {
+        TemplateScenarios.write(SCENARIOS, ctx.projectDir)
         val script = File(ctx.assetsDir, "Scripts/$SCRIPT_FILE").also { it.parentFile.mkdirs() }
         val input = RacingTemplate::class.java.getResourceAsStream(SCRIPT_RESOURCE) ?: error("Missing resource $SCRIPT_RESOURCE")
         input.use { source -> script.outputStream().use { source.copyTo(it) } }

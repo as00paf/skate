@@ -1,0 +1,9 @@
+{"frame": 60, "action": "racing.drive", "value": 1}
+{"frame": 618, "action": "racing.drive", "value": -1}
+{"frame": 750, "action": "racing.drive", "value": 0}
+{"frame": 750, "action": "racing.steer", "value": 1}
+{"frame": 750, "action": "racing.handbrake", "press": true}
+{"frame": 780, "action": "racing.handbrake", "press": false}
+{"frame": 780, "action": "racing.drive", "value": 1}
+{"frame": 870, "action": "racing.steer", "value": 0}
+{"frame": 870, "action": "racing.drive", "value": 0.2}

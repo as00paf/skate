@@ -1,0 +1,14 @@
+{
+  "name": "Racing corner: brake for the hairpin, turn through 180 degrees and come out on the road, facing the other way",
+  "scene": "Racing",
+  "frames": 1056,
+  "input": "corner.jsonl",
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "Car": {"min": [-34, 0.7, 338], "max": [-22, 1.05, 346]},
+      "Car/Wheel_0": {"at": [-30, 0.29, 342.3], "within": [1.5, 0.1, 1.2]},
+      "Car/Wheel_2": {"at": [-30, 0.29, 344.9], "within": [1.5, 0.1, 1.2]}
+    }
+  }
+}

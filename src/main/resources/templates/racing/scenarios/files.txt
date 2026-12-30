@@ -1,0 +1,14 @@
+# Copied into <project>/Scenarios by TemplateScenarios; one path per line
+asphalt.scenario.json
+brake.scenario.json
+corner.jsonl
+corner.scenario.json
+drift-exit.scenario.json
+drift.jsonl
+drift.scenario.json
+gravel.scenario.json
+jump.jsonl
+jump.scenario.json
+landing.scenario.json
+launch.scenario.json
+reset.scenario.json

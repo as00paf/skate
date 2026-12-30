@@ -1,0 +1,14 @@
+{
+  "name": "Racing reset: holding racing.reset after the hairpin puts the car on Gate_1, the last gate passed, facing along it",
+  "scene": "Racing",
+  "frames": 1182,
+  "input": "corner.jsonl",
+  "expect": {
+    "noErrors": true,
+    "positions": {
+      "Car": {"at": [-28, 0.88, 343.8], "within": [0.2, 0.15, 1.2]},
+      "Car/Wheel_0": {"at": [-27.2, 0.29, 342.3], "within": [0.2, 0.1, 1.2]},
+      "Car/Wheel_2": {"at": [-27.2, 0.29, 344.9], "within": [0.2, 0.1, 1.2]}
+    }
+  }
+}

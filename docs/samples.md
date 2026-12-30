@@ -484,6 +484,8 @@ Rules (the script):
 - A car on its side or roof for 1.5 s, or below -5 m, is put back on the last gate passed (the start before it).
 - A restart keeps the best lap: the best lap stays until the game is closed.
 
+Scenarios (`Scenarios/*.scenario.json`, run with `skate test <project>`): `launch`, `brake`, `corner`, `reset`, `drift`, `drift-exit`, `jump`, `landing`, `asphalt`, `gravel`. They play fixed inputs, so changing the car or the circuit means setting their times and boxes again. Test list: `docs/testing/GPL-102.md`.
+
 A fast lap takes 45 to 55 s, with 150 km/h at the end of the start straight. The models are CC0 (Quaternius), built by `tools/scripts/quaternius_racing.py` and credited in the project's `.skate/attribution.json`.
 
 HUD: `LapText`, `TimeText`, `LastLapText`, `BestText`, `SpeedText` (km/h) and `HintText`; the controls are in the how-to-play panel (TLG-64). The string keys are `racing.*` in `Assets/strings.properties`.
