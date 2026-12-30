@@ -2,7 +2,6 @@ package com.pafoid.skate.engine.launcher
 
 import com.pafoid.skate.engine.assets.pack.PackBuilder
 import com.pafoid.skate.engine.assets.pack.PackSource
-import com.pafoid.skate.engine.assets.pack.PackedStrings
 import com.pafoid.skate.engine.assets.project.FileType
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.video.DesktopVideoStore
@@ -223,7 +222,6 @@ private fun gameLoopTarget(
  */
 private fun installGameUi(host: PlatformHost, settings: GameSettingsStore) {
     if (engine.sceneManager.currentScene == null) return
-    loadGameStrings()
     engine.gameLocale.attach(settings)
     val sceneRestart = GameSceneRestart(engine.sceneManager, engine.serializer, engine.eventSystem)
     engine.pauseActions.restart = {
@@ -239,16 +237,6 @@ private fun applyPostProcessQuality(qualityName: String?) {
     val quality = PostProcessQuality.fromGraphicsQuality(qualityName)
     val settings = engine.renderer.renderResources.renderPasses.postProcess.getSettings()
     PostProcessQualityPreset.apply(quality, settings)
-}
-
-/** Nothing is read from the working directory. */
-private fun loadGameStrings() {
-    val packed = engine.assetsManager.assetsResolver.readAll(PackedStrings::isTable)
-    if (packed.isEmpty()) {
-        engine.logger.logGame("game.bin has no string tables; UI text shows its keys", LoggerService.LogLevel.WARN)
-        return
-    }
-    engine.gameStrings.addStrings(PackedStrings.source(packed))
 }
 
 /** The Window's own width/height stay 1920x1080 after going fullscreen; the framebuffer has the real size. */

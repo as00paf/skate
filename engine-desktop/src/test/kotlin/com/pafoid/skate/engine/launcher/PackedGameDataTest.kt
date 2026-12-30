@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.events.SceneAction
 import com.pafoid.skate.engine.gameplay.achievements.AchievementDefinition
 import com.pafoid.skate.engine.gameplay.achievements.AchievementSet
 import com.pafoid.skate.engine.gameplay.currency.CurrencyDefinition
@@ -27,9 +28,12 @@ import com.pafoid.skate.engine.gameplay.weapons.WeaponSet
 import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.project.ProjectRuntime
 import com.pafoid.skate.engine.render.post.PostProcessConfig
+import com.pafoid.skate.engine.ui.GameSettingsStore
+import com.pafoid.skate.engine.ui.ProjectStrings
 import com.pafoid.skate.engine.utils.AssetsPacker
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -49,12 +53,7 @@ class PackedGameDataTest {
     fun ExportedGame_HasTheDataFilesOfItsProject() {
         val skillsAtQuestEnd = ArrayList<SkillSet>()
         engine.eventSystem.subscribe<QuestCompleted> { skillsAtQuestEnd += engine.skills.set }
-        val pack = ByteArrayPackSource(exportedPack().readBytes())
-        val (header, headerSize) = readFileHeader(pack)
-        val atlas = checkNotNull(header) { "no header in the pack" }
-        val project = checkNotNull(loadProjectAndIcon(pack, atlas, headerSize).first) { "no project in the pack" }
-
-        assertTrue(runtime.openPacked(project, pack, atlas, headerSize))
+        assertTrue(openExportedPack())
 
         assertEquals(ACHIEVEMENTS.achievements, engine.achievements.all)
         assertEquals(QUESTS.quests, engine.quests.all)
@@ -63,6 +62,31 @@ class PackedGameDataTest {
         assertEquals(WEAPONS.weapons, engine.weapons.all)
         assertEquals(SKILLS, engine.skills.set)
         assertEquals(listOf(SKILLS), skillsAtQuestEnd)
+    }
+
+    @Test
+    fun ExportedGame_HasItsTextInThePlayersLanguage_WhileTheFirstSceneOpens() {
+        val settings = GameSettingsStore(File(dir, "game.settings.json"), engine.logger)
+        settings.update { it.copy(locale = "fr", localeChosen = true) }
+        engine.gameLocale.attach(settings)
+        val read = ArrayList<String>()
+        engine.eventSystem.subscribe<SceneAction.Opened> { read += engine.gameStrings.getString("coins.name") }
+
+        assertTrue(openExportedPack())
+        engine.gameLocale.set("en")
+        read += engine.gameStrings.getString("coins.name")
+
+        assertEquals(listOf("Pièces", "Coins"), read)
+        runtime.reset()
+        assertFalse(engine.gameStrings.hasString("coins.name"))
+    }
+
+    private fun openExportedPack(): Boolean {
+        val pack = ByteArrayPackSource(exportedPack().readBytes())
+        val (header, headerSize) = readFileHeader(pack)
+        val atlas = checkNotNull(header) { "no header in the pack" }
+        val project = checkNotNull(loadProjectAndIcon(pack, atlas, headerSize).first) { "no project in the pack" }
+        return runtime.openPacked(project, pack, atlas, headerSize)
     }
 
     private fun exportedPack(): File {
@@ -77,6 +101,8 @@ class PackedGameDataTest {
         DATA_FILES.forEach { (name, text) ->
             File(root, ProjectLayout.assetPath("Data/$name")).apply { parentFile.mkdirs() }.writeText(text)
         }
+        ProjectStrings.file(root).writeText("coins.name=Coins\n")
+        File(ProjectLayout.assetsDir(root), "strings_fr.properties").writeText("coins.name=Pièces\n")
         val projectFile = File(root, "Game.skateproject")
         val project = Project(
             name = "PackedGameData",

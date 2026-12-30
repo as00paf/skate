@@ -8,7 +8,6 @@ import com.pafoid.skate.android.createGlesDevice
 import com.pafoid.skate.android.host.AndroidPlatformHost
 import com.pafoid.skate.android.scripts.DexScriptLoader
 import com.pafoid.skate.engine.assets.pack.PackSource
-import com.pafoid.skate.engine.assets.pack.PackedStrings
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.ScenePlaySnapshot
@@ -174,12 +173,6 @@ class EngineGame(
 
     private fun installGameUi(engine: Engine, host: AndroidPlatformHost, settings: GameSettingsStore) {
         val scene = engine.sceneManager.currentScene ?: return
-        val packed = engine.assetsManager.assetsResolver.readAll(PackedStrings::isTable)
-        if (packed.isEmpty()) {
-            engine.logger.logGame("The pack has no string tables; UI text shows its keys", LogLevel.WARN)
-        } else {
-            engine.gameStrings.addStrings(PackedStrings.source(packed))
-        }
         engine.gameLocale.attach(settings)
         val launchState = ScenePlaySnapshot.capture(scene, engine.serializer)
         engine.pauseActions.restart = {
