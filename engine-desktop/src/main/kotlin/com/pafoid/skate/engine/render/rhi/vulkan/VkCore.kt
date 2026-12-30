@@ -133,6 +133,15 @@ internal class VkCore private constructor(
         vk(vkEndCommandBuffer(cmd), "vkEndCommandBuffer")
         val submit = VkSubmitInfo.calloc(s).`sType$Default`().pCommandBuffers(s.pointers(cmd))
         checked(vkQueueSubmit(queue, submit, VK_NULL_HANDLE), "vkQueueSubmit")
+        awaitQueue()
+    }
+
+    /** How often the CPU stopped until the GPU had finished everything. */
+    var queueWaits = 0L
+        private set
+
+    fun awaitQueue() {
+        queueWaits++
         checked(vkQueueWaitIdle(queue), "vkQueueWaitIdle")
         submissions.completeAll()
     }

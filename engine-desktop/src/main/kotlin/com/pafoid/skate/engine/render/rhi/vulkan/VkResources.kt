@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.render.rhi.BufferUpdate
 import com.pafoid.skate.engine.render.rhi.BufferUsage
 import com.pafoid.skate.engine.render.rhi.CompareFunc
 import com.pafoid.skate.engine.render.rhi.Filter
+import com.pafoid.skate.engine.render.rhi.IntRect
 import com.pafoid.skate.engine.render.rhi.PixelFormat
 import com.pafoid.skate.engine.render.rhi.RenderTargetDesc
 import com.pafoid.skate.engine.render.rhi.RhiBuffer
@@ -38,13 +39,15 @@ import java.nio.FloatBuffer
 
 /**
  * Uploads go through host staging buffers and one-shot copies, so they belong at load time or between frames: a
- * one-shot runs before the commands already recorded in an open frame.
+ * one-shot runs before the commands already recorded in an open frame, and waits for the queue. Region uploads between
+ * the passes of a frame are recorded into it instead ([uploads]).
  */
 internal class VkResourceFactory(val core: VkCore, framesInFlight: Int = 1) : AutoCloseable {
     val allocator = VkAllocator(core)
     val samplers = VkSamplerCache(core)
     val layouts = DescriptorLayoutCache(core)
     val frames = VkFrameResources(core, allocator, framesInFlight)
+    val uploads = VkRegionUploads(core, frames)
     private val blitFilters = HashMap<Int, Int>()
 
     val dummyFloatVertex: VkAllocBuffer = allocator.buffer(16, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, MemoryKind.HOST).also {
@@ -360,6 +363,9 @@ internal class VkRhiTexture(
     private val layerViews = HashMap<Int, Long>()
     private var closed = false
 
+    /** The last submission that holds a recorded region of this texture. */
+    var recordedIn = 0L
+
     override var sampler: SamplerDesc = desc.sampler
         private set
 
@@ -444,7 +450,12 @@ internal class VkRhiTexture(
         require(desc.type == TextureType.TEXTURE_2D && !isBlockCompressed) { "Region uploads need an uncompressed 2D texture: $desc" }
         require(x >= 0 && y >= 0 && x + width <= desc.width && y + height <= desc.height) { "Region $x,$y ${width}x$height outside $desc" }
         if (width <= 0 || height <= 0) return
-        copyToImage(0, 0, width, height, imageBytes(data), x, y)
+        val bytes = imageBytes(data)
+        val size = width * height * VkTranslate.imageTexelSize(desc.format)
+        require(bytes.remaining() >= size) { "A ${width}x$height region needs $size bytes, got ${bytes.remaining()}" }
+        if (!factory.uploads.record(this, IntRect(x, y, width, height), bytes, size)) {
+            copyToImage(0, 0, width, height, bytes, x, y)
+        }
         Reference.reachabilityFence(data)
     }
 
@@ -461,6 +472,7 @@ internal class VkRhiTexture(
     }
 
     private fun copyToImage(level: Int, layer: Int, w: Int, h: Int, bytes: ByteBuffer, x: Int = 0, y: Int = 0) {
+        factory.uploads.settle(this)
         val staging = factory.staging(bytes)
         try {
             core.oneShot { cmd ->
@@ -485,6 +497,7 @@ internal class VkRhiTexture(
         if (desc.mipLevels <= 1) return
         if (isBlockCompressed) return generateCompressedMips()
         require(!isDepth) { "No mip generation for depth textures" }
+        factory.uploads.settle(this)
         val filter = factory.blitFilter(format)
         core.oneShot { cmd ->
             transition(cmd, sampledLayout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL)
@@ -523,6 +536,7 @@ internal class VkRhiTexture(
 
     /** Rows top-down, slice after slice; BC3 blocks when compressed. */
     fun read(level: Int, layer: Int): ByteArray {
+        factory.uploads.settle(this)
         val w = maxOf(1, desc.width shr level)
         val h = maxOf(1, desc.height shr level)
         val n = if (isBlockCompressed) BlockCompression.size(w, h) else levelBytes(level)
