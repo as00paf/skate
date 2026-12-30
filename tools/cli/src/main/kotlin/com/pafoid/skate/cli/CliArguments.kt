@@ -59,6 +59,7 @@ sealed interface CliCommand {
     data class Ops(val area: String? = null, val grep: String? = null) : CliCommand
     data class AiUpdate(val project: String, val force: Boolean = false) : CliCommand
     data class OnlineSyncBoards(val project: String) : CliCommand
+    data class OnlineClearBoard(val project: String, val board: String, val confirm: Boolean = false) : CliCommand
     data class CacheStats(val project: String) : CliCommand
     data class CacheClear(val project: String) : CliCommand
     data class Op(val id: String, val project: String, val args: JsonObject, val dryRun: Boolean = false) : CliCommand
@@ -74,6 +75,7 @@ object CliArguments {
     const val DEFAULT_DT = 1f / 60f
     const val DRY_RUN = "--dry-run"
     const val BUNDLE = "--bundle"
+    const val CONFIRM = "--confirm"
     const val WINDOWED = "--windowed"
     const val UPDATE_BASELINES = "--update-baselines"
 
@@ -129,6 +131,11 @@ object CliArguments {
           online sync-boards <project>              Send the project's leaderboards (Online settings) to the Skate
                                                     online service (online.syncBoards); needs the service admin's
                                                     SKATE_ONLINE_ADMIN_TOKEN in the environment
+          online clear-board <project> <board> --confirm
+                                                    Delete every score of one leaderboard on the online service
+                                                    (online.clearBoard); it cannot be undone, and without --confirm
+                                                    nothing is sent; for the human, never an agent; needs
+                                                    SKATE_ONLINE_ADMIN_TOKEN in the environment
           cache stats <project>                     Print the project's import cache (.skate/cache/import): path,
                                                     entries, bytes per kind and the size budget (cache.stats)
           cache clear <project>                     Delete the project's import cache (cache.clear); always safe,
@@ -137,10 +144,10 @@ object CliArguments {
           help, --help, -h                          Show this help
 
         <project> is a .skateproject file or the folder containing one. create, sample, validate, pack, export, run, test,
-        ai update, online sync-boards, cache stats and cache clear are aliases of the operations project.create,
-        project.validate, project.pack, project.export, scene.run, scenario.run, project.updateAiFiles,
-        online.syncBoards, cache.stats and cache.clear; they print the operation's JSON result (validate prints its
-        errors and warnings). See docs/cli.md.
+        ai update, online sync-boards, online clear-board, cache stats and cache clear are aliases of the operations
+        project.create, project.validate, project.pack, project.export, scene.run, scenario.run,
+        project.updateAiFiles, online.syncBoards, online.clearBoard, cache.stats and cache.clear; they print the
+        operation's JSON result (validate prints its errors and warnings). See docs/cli.md.
     """.trimIndent()
 
     fun parse(args: List<String>): CliCommand {
@@ -217,9 +224,18 @@ object CliArguments {
 
     private fun parseOnline(rest: List<String>): CliCommand {
         val sub = rest.firstOrNull()
-            ?: throw CliParseException("'online' expects a subcommand: online sync-boards <project>")
-        if (sub != "sync-boards") throw CliParseException("Unknown 'online' subcommand '$sub' (available: sync-boards)")
-        return CliCommand.OnlineSyncBoards(parseArgs("online sync-boards", rest.drop(1), emptySet()).positional())
+            ?: throw CliParseException("'online' expects a subcommand: online sync-boards|clear-board <project>")
+        val args = rest.drop(1)
+        return when (sub) {
+            "sync-boards" -> CliCommand.OnlineSyncBoards(parseArgs("online $sub", args, emptySet()).positional())
+            "clear-board" -> parseClearBoard(parseArgs("online $sub", args, emptySet(), flags = setOf(CONFIRM)))
+            else -> throw CliParseException("Unknown 'online' subcommand '$sub' (available: sync-boards, clear-board)")
+        }
+    }
+
+    private fun parseClearBoard(parsed: Parsed): CliCommand.OnlineClearBoard {
+        if (parsed.positionals.size != 2) throw CliParseException("'online clear-board' expects <project> <board>")
+        return CliCommand.OnlineClearBoard(parsed.positionals[0], parsed.positionals[1], CONFIRM in parsed.flags)
     }
 
     private fun parseCache(rest: List<String>): CliCommand {

@@ -26,6 +26,7 @@ enum class TrickStyle {
 
 /**
  * The keyboard plays the same in every scheme ([ControlSchemes.keyboard]); the schemes differ on the gamepad.
+ * @param gestures string key of the stick move that does an action the scheme binds to no gamepad button
  * @param stickPushBrake the left stick forward pushes and back brakes (no push or brake button on the gamepad)
  */
 data class ControlScheme(
@@ -36,6 +37,7 @@ data class ControlScheme(
     val bindings: Map<String, List<ActionBinding>>,
     val stickPushBrake: Boolean = false,
     val tricks: TrickInputSettings = TrickInputSettings(),
+    val gestures: Map<String, String> = emptyMap(),
 )
 
 object ControlSchemes {
@@ -73,6 +75,11 @@ object ControlSchemes {
         id = "flick_it", labelKey = "controls.flick_it", style = TrickStyle.FLICK_IT,
         bindings = withKeyboard(pushBrake + leftStick + trickStick),
         tricks = TrickInputSettings(flick = FlickSettings(windowSec = 0.45f)),
+        gestures = mapOf(
+            SkateActions.OLLIE to "gesture.right_down_up",
+            SkateActions.FLIP to "gesture.right_down_up_side",
+            SkateActions.MANUAL to "gesture.right_half_down",
+        ),
     )
 
     /** Left stick = front foot, right = back foot, the triggers turn; A pushes, B brakes. */
@@ -87,6 +94,10 @@ object ControlSchemes {
             ),
         ),
         tricks = TrickInputSettings(flick = FlickSettings(windowSec = 0.45f)),
+        gestures = mapOf(
+            SkateActions.OLLIE to "gesture.feet_up",
+            SkateActions.FLIP to "gesture.feet_up_side",
+        ),
     )
 
     /** A ollies on release, X + left stick flips in the air; the left stick pushes and brakes. */
@@ -100,6 +111,10 @@ object ControlSchemes {
             ),
         ),
         stickPushBrake = true,
+        gestures = mapOf(
+            SkateActions.PUSH to "gesture.left_up",
+            SkateActions.BRAKE to "gesture.left_down",
+        ),
     )
 
     val all: List<ControlScheme> = listOf(FLICK_IT, FEET, BUTTONS)

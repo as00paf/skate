@@ -23,6 +23,8 @@ so write every game as an online game with one player. Kotlin names below; Lua a
 - Boards reach the service only with `skate op online.syncBoards .` (the `skate online sync-boards` step). **The
   human runs it**, in his own shell with his own `SKATE_ONLINE_ADMIN_TOKEN`; an agent never runs it, never reads or
   sets the token and never commits it. After changing the boards, ask him to run it.
+- Old scores that no longer compare (a longer track): `skate online clear-board <project> <board>` deletes every score of
+  one board, for good. **Only the human runs it**, never an agent, not even without `--confirm`: tell him the board.
 
 ## Hosting and joining
 

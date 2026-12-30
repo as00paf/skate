@@ -97,7 +97,7 @@ Game and board ids use letters, digits and `. _ -`, at most 64 characters.
 
 When a game changes so much that its old scores no longer compare (a track gets longer, points count differently), an
 admin can delete every score of one board. The board keeps its name and its declaration, every other board keeps its
-scores, and the installs and bans stay. Nothing is cleared until someone sends this request: a deploy of the service
+scores, and the installs and bans stay. Nothing is cleared until someone runs this command: a deploy of the service
 never touches the scores.
 
 **It cannot be undone.** In this order:
@@ -107,17 +107,22 @@ never touches the scores.
 2. **Back up the database.** Render dashboard > `skate-online-db` > **Connect** > **External**, then
    `pg_dump "<external database URL>" > skate-online.sql`. That URL holds the database password: keep it out of files
    and agent sessions. The free database has no backups of its own.
-3. **Clear the board**, one request for each board:
+3. **Clear the board**, one command for each board. The human runs it in his own shell, never an agent:
 
    ```bash
-   export SKATE_SERVICE_URL=https://<your service>.onrender.com
-   curl -X DELETE "$SKATE_SERVICE_URL/v1/admin/games/<game id>/boards/<board id>/scores" \
-     -H "Authorization: Bearer $SKATE_ONLINE_ADMIN_TOKEN"
+   export SKATE_ONLINE_ADMIN_TOKEN='<the admin token>'
+   skate online clear-board <project> <board id> --confirm
    ```
 
-It answers `{"cleared": 12}`: how many scores went, those of banned installs included. A board that is already empty
-answers `{"cleared": 0}`. A missing or wrong token gets `401`, a board or game the service does not know gets `404`, and
-neither deletes anything. From then on a player's next score counts as their first, even when it is worse than the old
+The service URL and the game id come from the project's Online settings, the token only from the environment. Without
+`--confirm` nothing is sent: the command names the board and stops, so run it that way first to check the target. It is
+the alias of the operation `online.clearBoard`, which sends `DELETE /v1/admin/games/<game id>/boards/<board id>/scores`.
+
+It prints `{"serviceUrl":"...","gameId":"crashbang","board":"laps","cleared":12}`: `cleared` is how many scores went,
+those of banned installs included, and 0 for a board that is already empty. A wrong token fails with `UNAUTHORIZED`, a
+service with no admin token with `FORBIDDEN`, a board or game the service does not know with `NOT_FOUND`, and none of
+them deletes anything. After `UNREACHABLE` the scores may be gone already, because only the answer was lost: look at the
+board before you run it again. From then on a player's next score counts as their first, even when it is worse than the old
 one.
 
 ## Bans

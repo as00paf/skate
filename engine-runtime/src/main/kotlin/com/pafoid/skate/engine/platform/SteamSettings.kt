@@ -7,8 +7,8 @@ import java.io.File
 enum class SteamSettingsIssue { APP_ID_INVALID, ACHIEVEMENT_ID_INVALID, ACHIEVEMENT_ID_DUPLICATE }
 
 /**
- * One achievement the game unlocks: [id] is its API name in Steamworks (letters, digits and `_`), the name
- * game code passes to [Achievements.unlock]. [note] is a free description for the team; Steam shows its own text.
+ * One Steam achievement of the game: [id] is its API name in Steamworks (letters, digits and `_`), the name
+ * an `AchievementDefinition.steamName` links to. [note] is a free description for the team; Steam shows its own text.
  */
 @Serializable
 data class SteamAchievement(val id: String = "", val note: String = "")

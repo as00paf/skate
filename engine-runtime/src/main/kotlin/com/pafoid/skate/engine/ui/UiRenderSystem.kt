@@ -42,7 +42,7 @@ class UiRenderSystem(
     private val textures: (String) -> Texture?,
     /** The font for a [UITextComponent.fontPath]; null (not loadable) falls back to [font]. */
     private val fontFor: (String) -> UiFont? = { null },
-    /** Expands `{action:<id>}` in resolved text into the action's current binding names; null leaves text as is. */
+    /** Picks the text for the device in use and expands its `{action:<id>}` into binding names; null: text as is. */
     private val actions: ActionPlaceholders? = null,
 ) : System() {
     override val runsInEditMode: Boolean get() = true
@@ -61,7 +61,12 @@ class UiRenderSystem(
     }
 
     fun draw(list: UiDrawList, canvasObjects: List<GameObject>) {
+        val menu = canvasObjects.mapNotNull { it.getComponent<UICanvasComponent>() }
+            .filter { it.modal && it.shown }.maxOfOrNull { it.sortOrder }
         for (canvasGo in canvasObjects.sortedBy { it.getComponent<UICanvasComponent>()?.sortOrder ?: 0 }) {
+            val belowMenu = canvasGo.getComponent<UICanvasComponent>()
+                ?.let { menu != null && it.hiddenByModal && it.sortOrder < menu }
+            if (belowMenu == true) continue
             val nodes = UiTree.elements(canvasGo)
             for (node in nodes) drawClipped(list, node)
             for (node in nodes) node.go.getComponent<UITextInputComponent>()?.let { t -> drawKeyboard(list, t, node) }
@@ -159,7 +164,7 @@ class UiRenderSystem(
     }
 
     private fun resolve(key: String, args: List<String>, quantity: Int? = null): String =
-        expand(UiTextArgs.text(strings, key, args, quantity))
+        expand(UiTextArgs.text(strings, actions?.keyFor(key) ?: key, args, quantity))
 
     private fun expand(text: String): String = actions?.expand(text) ?: text
 

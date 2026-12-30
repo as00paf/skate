@@ -102,6 +102,17 @@ class OnlineServiceClientTest {
     }
 
     @Test
+    fun `clearing a board deletes its scores and needs the service's own answer`() = runTest {
+        val cleared = client(OnlineResponse(200, ApiFixtures.read("scores-clear-response.json")))
+            .clearScores("admin", "laps")
+        assertEquals(OnlineResult.Ok(12), cleared)
+        val path = "/admin/games/crashbang/boards/laps/scores"
+        assertEquals(listOf(OnlineRequest("DELETE", path, bearer = "admin")), sent)
+        val other = client(OnlineResponse(200, "{}")).clearScores("admin", "laps")
+        assertEquals(OnlineFailure.UNREACHABLE, assertIs<OnlineResult.Failed>(other).kind)
+    }
+
+    @Test
     fun `board sync stops at the first failure`() = runTest {
         val report = OnlineBoardSync.sync(client(OnlineResponse(401, ApiFixtures.read("error-response.json"))), "bad",
             OnlineSettings("https://x.example", "g", listOf(FakeLeaderboardService.LAPS)))

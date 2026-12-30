@@ -87,6 +87,7 @@ import com.pafoid.skate.engine.gameplay.CharacterConfigs
 import com.pafoid.skate.engine.gameplay.DebugDrawSettings
 import com.pafoid.skate.engine.gameplay.DebugLines
 import com.pafoid.skate.engine.gameplay.achievements.AchievementService
+import com.pafoid.skate.engine.gameplay.achievements.AchievementUnlocked
 import com.pafoid.skate.engine.gameplay.camera.CameraCycle
 import com.pafoid.skate.engine.gameplay.camera.StaticCeilings
 import com.pafoid.skate.engine.gameplay.camera.TakeControl
@@ -429,7 +430,10 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
 
     /** The game's achievements; a game host gives it an [AchievementSet]. Progress is kept in every save slot. */
     val achievements = AchievementService(
-        publish = { eventSystem.publish(it) },
+        publish = { event ->
+            (event as? AchievementUnlocked)?.definition?.steamName?.let(Platform.services.achievements::unlock)
+            eventSystem.publish(event)
+        },
         warn = { logger.log(it, LogLevel.WARN) },
     ).also { addSaveParticipant(it) }
 

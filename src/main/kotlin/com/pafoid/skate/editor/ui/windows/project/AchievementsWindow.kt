@@ -2,87 +2,114 @@ package com.pafoid.skate.editor.ui.windows.project
 
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
+import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
-import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.editor.operations.AchievementOps
+import com.pafoid.skate.editor.operations.OpFailure
 import com.pafoid.skate.editor.operations.Operation
 import com.pafoid.skate.editor.operations.changed
 import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
+import com.pafoid.skate.engine.gameplay.achievements.AchievementDefinition
+import com.pafoid.skate.engine.gameplay.achievements.AchievementService
+import com.pafoid.skate.engine.gameplay.achievements.AchievementSet
 import com.pafoid.skate.engine.platform.Platform
-import com.pafoid.skate.engine.platform.PlatformSettings
-import com.pafoid.skate.engine.platform.SteamAchievement
-import com.pafoid.skate.engine.platform.SteamSettings
 import imgui.ImGui
 import imgui.flag.ImGuiCond
-import imgui.flag.ImGuiTableFlags
+import kotlinx.serialization.json.Json
 
 class AchievementsWindow(
     private val engine: Engine,
     private val hasProject: () -> Boolean = { true },
-    private val settings: () -> SteamSettings = { PlatformSettings.steam },
+    private val achievements: () -> AchievementService,
 ) : EditorWindow(NAME) {
     private val strings = engine.stringManager
+    private val fields = DefinitionFields(strings, "achievements")
+    private val form = AchievementForm(strings, engine.gameStrings, fields)
 
     override val icon: String = Icons.TROPHY
-    override val relatedWindows: List<String> = listOf("window.console")
+    override val relatedWindows: List<String> = listOf("window.quests", "window.project_settings", "window.console")
 
     override fun imgui() {
         ImGui.setNextWindowSize(FIRST_WIDTH, FIRST_HEIGHT, ImGuiCond.FirstUseEver)
         if (beginWindow(strings)) {
             header(strings)
-            if (!hasProject()) EmptyState.noProject(strings) else content()
+            if (!hasProject()) EmptyState.noProject(strings) else loaded()
         }
         ImGui.end()
     }
 
-    private fun content() {
-        val services = Platform.services
-        val achievements = settings().achievements
-        val key = if (services.isPlatformAvailable) "achievements.platform.steam" else "achievements.platform.local"
-        ImGui.textWrapped(strings.getString(key))
-        if (achievements.isEmpty()) {
-            ImGui.textDisabled(strings.getString("achievements.empty"))
+    private fun loaded() {
+        val service = try {
+            achievements()
+        } catch (e: OpFailure) {
+            MImGui.wrappedText(e.message.orEmpty())
             return
         }
-        val unlocked = achievements.count { services.achievements.isUnlocked(it.id) }
-        ImGui.textDisabled(strings.getString("achievements.summary", unlocked, achievements.size))
-        if (strings.tipped(ImGui.button(strings.label("achievements.reset_all")), "achievements.reset_all")) {
-            reset(null)
-        }
-        if (ImGui.beginTable("##achievements", 3, TABLE_FLAGS)) {
-            achievements.forEach { row(it, services.achievements.isUnlocked(it.id)) }
-            ImGui.endTable()
-        }
+        content(service)
     }
 
-    private fun row(achievement: SteamAchievement, unlocked: Boolean) {
-        ImGui.tableNextRow()
-        ImGui.tableNextColumn()
-        ImGui.text(achievement.id)
-        if (achievement.note.isNotBlank()) ImGui.textDisabled(achievement.note)
-        ImGui.tableNextColumn()
-        ImGui.text(strings.getString(if (unlocked) "achievements.state.unlocked" else "achievements.state.locked"))
-        ImGui.tableNextColumn()
-        if (unlocked) {
-            val clicked = ImGui.button("${Icons.UNDO}##reset_${achievement.id}")
-            if (strings.tippedWith(clicked, "achievements.reset.tooltip")) {
-                reset(achievement.id)
-            }
-        } else {
-            val clicked = ImGui.button("${Icons.STAR}##unlock_${achievement.id}")
-            if (strings.tippedWith(clicked, "achievements.unlock.tooltip")) {
-                unlock(achievement.id)
+    private fun content(service: AchievementService) {
+        val definitions = service.all
+        if (button("achievements.add")) define(definitions + AchievementDefaults.achievement(definitions))
+        if (definitions.isEmpty()) {
+            MImGui.wrappedText(strings.getString("achievements.empty"))
+            return
+        }
+        ImGui.sameLine()
+        if (button("achievements.reset_all")) reset(null)
+        val unlocked = definitions.count { service.isUnlocked(it.id) }
+        ImGui.textDisabled(strings.getString("achievements.summary", unlocked, definitions.size))
+        if (Platform.services.isPlatformAvailable) {
+            MImGui.wrappedText(strings.getString("achievements.platform.steam"))
+        }
+        definitions.forEachIndexed { index, definition ->
+            val key = "achievement_$index"
+            if (MImGui.collapsingHeader(key, "${headerText(definition)}###$key")) {
+                ImGui.pushID(index)
+                state(service, definition)
+                form.draw(definitions, index, ::define)
+                ImGui.popID()
             }
         }
     }
 
-    internal fun unlock(id: String) = run(AchievementOps.unlock, id, "achievements.log.unlocked", id)
+    private fun headerText(definition: AchievementDefinition): String {
+        val title = definition.titleKey.takeIf(engine.gameStrings::hasString) ?: return definition.id
+        return "${engine.gameStrings.getString(title)} (${definition.id})"
+    }
 
-    internal fun reset(id: String?) {
+    private fun state(service: AchievementService, definition: AchievementDefinition) {
+        val progress = service.progress(definition.id)
+        val unlocked = service.isUnlocked(definition.id)
+        val key = if (unlocked) "achievements.state.unlocked" else "achievements.state.locked"
+        ImGui.alignTextToFramePadding()
+        ImGui.text(strings.getString(key, progress, definition.goal))
+        val unlockedOnSteam = definition.steamName?.let(Platform.services.achievements::isUnlocked) == true
+        if (!unlocked) {
+            ImGui.sameLine()
+            if (button("achievements.unlock")) unlock(definition.id)
+        }
+        if (unlocked || progress > 0 || unlockedOnSteam) {
+            ImGui.sameLine()
+            if (button("achievements.reset")) reset(definition.id)
+        }
+    }
+
+    private fun button(key: String): Boolean = strings.tipped(ImGui.button(strings.label(key)), key)
+
+    private fun define(definitions: List<AchievementDefinition>) {
+        fields.refusals.clear()
+        val set = Json.encodeToJsonElement(AchievementSet.serializer(), AchievementSet(definitions))
+        EditorViews.run(AchievementOps.define, set)
+    }
+
+    private fun unlock(id: String) = run(AchievementOps.unlock, id, "achievements.log.unlocked", id)
+
+    private fun reset(id: String?) {
         val key = if (id == null) "achievements.log.reset_all" else "achievements.log.reset"
         run(AchievementOps.reset, id, key, id.orEmpty())
     }
@@ -94,8 +121,7 @@ class AchievementsWindow(
 
     companion object {
         const val NAME = "window.achievements"
-        private const val TABLE_FLAGS = ImGuiTableFlags.RowBg or ImGuiTableFlags.Borders or ImGuiTableFlags.Resizable
-        private const val FIRST_WIDTH = 460f
-        private const val FIRST_HEIGHT = 320f
+        private const val FIRST_WIDTH = 520f
+        private const val FIRST_HEIGHT = 420f
     }
 }

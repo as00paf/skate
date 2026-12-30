@@ -70,6 +70,11 @@ Commands:
   online sync-boards <project>              Send the project's leaderboards (Online settings) to the Skate
                                             online service (online.syncBoards); needs the service admin's
                                             SKATE_ONLINE_ADMIN_TOKEN in the environment
+  online clear-board <project> <board> --confirm
+                                            Delete every score of one leaderboard on the online service
+                                            (online.clearBoard); it cannot be undone, and without --confirm
+                                            nothing is sent; for the human, never an agent; needs
+                                            SKATE_ONLINE_ADMIN_TOKEN in the environment
   cache stats <project>                     Print the project's import cache (.skate/cache/import): path,
                                             entries, bytes per kind and the size budget (cache.stats)
   cache clear <project>                     Delete the project's import cache (cache.clear); always safe,
@@ -78,15 +83,16 @@ Commands:
   help, --help, -h                          Show this help
 
 <project> is a .skateproject file or the folder containing one. create, sample, validate, pack, export, run, test,
-ai update, online sync-boards, cache stats and cache clear are aliases of the operations project.create,
-project.validate, project.pack, project.export, scene.run, scenario.run, project.updateAiFiles,
-online.syncBoards, cache.stats and cache.clear; they print the operation's JSON result (validate prints its
-errors and warnings). See docs/cli.md.
+ai update, online sync-boards, online clear-board, cache stats and cache clear are aliases of the operations
+project.create, project.validate, project.pack, project.export, scene.run, scenario.run,
+project.updateAiFiles, online.syncBoards, online.clearBoard, cache.stats and cache.clear; they print the
+operation's JSON result (validate prints its errors and warnings). See docs/cli.md.
 ```
 
 `skate op <id> <project>` opens the project in a fresh headless editor session, runs the operation and saves
 the changed scenes and project file when it succeeds (`--dry-run` works on a temporary copy of
-the project instead and keeps only new captures and builds). Each option below is
+the project instead and keeps only new captures and builds; it refuses
+an output folder elsewhere in the project). Each option below is
 `--<option> <value>`; a `bool` option alone means `true`, a `json` option takes a JSON value. The result is
 printed as one JSON value, engine logs go to stderr. When another program changes one of the files
 to save while the operation runs, nothing is saved: run it again, it then reads the new version.
@@ -136,13 +142,21 @@ the same arguments; there the edits stay in memory until `save`.
 
 ### achievements
 
+#### `achievements.define` (edit)
+
+Replaces the game's achievement definitions with a whole achievement set ({"achievements": [{id, titleKey, descriptionKey, icon, hidden, goal, stat, points, steamName}]}, as the .achievements file holds it) and writes the file; refused when invalid; one undo step
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--set` | json | yes | The whole achievement set |
+
 #### `achievements.list` (query)
 
-The project's achievements (id, note) with whether each is unlocked, and the platform that holds the state
+The game's achievements with their progress and whether each is unlocked; also the Steam achievements of the project settings, which an achievement links to by steamName, and the platform that holds their state
 
 #### `achievements.reset` (edit)
 
-Locks a defined achievement again, or every defined achievement when no id is given; one undo step
+Clears the progress of an achievement and locks it again, with the Steam achievement it links to, or every achievement when no id is given; one undo step
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
@@ -150,7 +164,7 @@ Locks a defined achievement again, or every defined achievement when no id is gi
 
 #### `achievements.unlock` (edit)
 
-Unlocks a defined achievement on the current platform services; one undo step
+Unlocks an achievement of the game, as game code would, with the Steam achievement it links to; one undo step
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
@@ -1012,6 +1026,15 @@ Bakes a scene's navigation on its colliders: writes Scenes/<scene>.nav (or the c
 | `--entity` | entity | no | Object with the Navigation component; default every enabled Navigation of the scene |
 
 ### online
+
+#### `online.clearBoard` (file)
+
+For the human, never an agent: deletes every score of one leaderboard on the Skate online service, for good (it cannot be undone). The board and every other board stay. Needs confirm, and SKATE_ONLINE_ADMIN_TOKEN in the environment
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--board` | string | yes | Id of the board to clear, such as race.time |
+| `--confirm` | bool | no | Deletes the scores; without it nothing is sent |
 
 #### `online.syncBoards` (file)
 

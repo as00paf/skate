@@ -42,12 +42,9 @@ object SkillOps {
     fun file(session: EditorSession): File = SkillSetFile.of(session)
 
     fun service(session: EditorSession): SkillService {
-        val loaded = SkillSetFile.load(file(session))
-        if (loaded.problems.isNotEmpty()) {
-            throw OpFailure("${loaded.file.name} cannot be used: ${loaded.problems.joinToString("; ")}")
-        }
+        val set = SkillSetFile.loadValid(file(session))
         val skills = session.engine.skills
-        if (skills.set != loaded.set) skills.define(loaded.set)
+        if (skills.set != set) skills.define(set)
         return skills
     }
 

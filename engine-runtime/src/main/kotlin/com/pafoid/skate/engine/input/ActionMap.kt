@@ -117,6 +117,11 @@ data class ActionDefinition(
     @Transient val kind: ActionKind = ActionKind.BUTTON,
     /** Runtime only: plain name of a project action (no translation key). */
     @Transient val displayName: String? = null,
+    /**
+     * Runtime only: translation key naming the gamepad move that does this action when no gamepad input is bound to
+     * it, such as a flick of a stick read by game code. Shown in `{action:<id>}` texts.
+     */
+    @Transient val gestureKey: String? = null,
 )
 
 /**

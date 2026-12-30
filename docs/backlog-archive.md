@@ -1411,6 +1411,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **ECS-96** `P1` Reset to Default does nothing for most components
   - Do: QA-51 A7-3, docs/audit/ux/qa-51/A7.md. Component.reset() is empty for 70 of 81 components and partial for 5; several overrides only clear run state. Separate the reset of saved properties to a new component's values from the clearing of run state.
   - Done when: for every component with saved fields, component.reset gives the values of a new one, with undo, by one test over all components
+- [x] **ECS-97** `P3` addComponent refuses a value typed as Component
+  - Do: (observation 0115) the reified GameObject.addComponent(component) replaces all components of type T, so a value typed as the base class Component removes every component of the object, without an error. Fail with a clear message, or use the value's own class.
+  - Done when: a test adds a collider through a variable typed Component and the Transform is still there, or the call fails and says why.
+  - Result 2026-12-29: already fixed on master by EDT-336 (b1aa53ffe): a value typed Component replaces only its own class; EngineExtensionsTraversalTest covers it.
 
 ## Physics — `PHY` (`skate-physics`)
 
@@ -3720,6 +3724,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **NET-42** `P1` Hosting a game drops the frame rate from 64 to 7
   - Do: (docs/audit/ux/qa-51/A10.md A10-1) in the Feature Showcase, Play, Systems > Online, click Host with nobody joining: 64 frames per second before, 5 to 7 until Leave, 74 after (2 of 2, in the editor; not tried in the exported game). Find the cause by measuring (a wait on the main thread, the discovery or relay, replication every frame), and check the exported game too.
   - Done when: hosting alone costs under 10 percent of the frame rate, measured before and after in a window, and a test catches the cause.
+- [x] **NET-43** `P2` Online service: clear the scores of a board
+  - Do: (human, 2026-12-29, CrashBang! GAME.md question 10) after the bends the five <mountain>.time boards keep their names and their old times are deleted. The service has no route for it. Add an admin route that deletes every score of one declared board of one game (board declaration, installs and bans stay), in both stores, with the same token check and limits as the other admin routes; it answers how many scores went. Document it in docs/online-service.md: it cannot be undone, back up the database first, and clear only when the new game version is out, because an old version still sends its times.
+  - Done when: service tests show that only the scores of that board go, that a new score is accepted afterwards, and that a missing or wrong token and an unknown board are refused.
 
 ## Editor — `EDT` (`skate-editor`)
 
@@ -5000,6 +5007,22 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **EDT-356** `P1` An error raised by Enter closes in the same frame and is never seen
   - Do: (docs/audit/ux/qa-51/A14.md A14-4) Enter in the branch search with unsaved scenes closes the list and says nothing. Likely cause: the error window opens in the frame of the same Enter press, and DialogFooter takes it as OK. Fix it in the shared dialog, so that every error raised by Enter is shown.
   - Done when: a test opens a dialog from an Enter press and it stays; the branch search shows the message.
+- [x] **EDT-351** `P2` Play in the editor uses the exported game's save
+  - Do: (docs/audit/ux/qa-51/A9-1.md A9-3, seen once) Play showed the best score of the exported Tetris (%APPDATA%/<project>), while docs/samples.md says editor Play keeps its slots in the project's run saves. Confirm it, then make Play use the project's own saves as the document says. Also check two projects with the same name.
+  - Done when: a test shows Play reads and writes only the project's run saves, and docs/samples.md matches.
+  - Lead 2026-12-29: Play and the exported game share the online identity (online-identity.json in %APPDATA%/<project>) on purpose: it is the same player on the same computer. No NET task.
+- [x] **EDT-358** `P2` Update AI Files shows its result only in the Console
+  - Do: (docs/audit/ux/qa-51/A14.md A14-11) show a short message when it ends, naming how many files were kept with a .new file beside them.
+  - Done when: the message is seen with the Console behind another tab; by test.
+- [x] **EDT-357** `P2` Version Control: Initialize shows no progress, and the first commit has another author
+  - Do: (docs/audit/ux/qa-51/A14.md A14-7 and A14-8) show Working... until Initialize is done; the first commit uses the Git user.name like the later ones (configuredAuthor answers nothing before the repository exists).
+  - Done when: both by test.
+- [x] **EDT-360** `P2` UI scripts: expect waits for the value, nested Hierarchy rows can be opened, the first step waits for the game code
+  - Do: (observations 0274, 0198, 0256) expect with text retries until the value matches or its timeout ends (UiScriptRunner.expect waits only for the item today). A script can open a nested Hierarchy row (report the arrow to UiProbe, or reveal the row a path names). On a project with Code/, the first step waits until the game module is loaded, because loading it clears the undo history.
+  - Done when: a test shows an expect that passes on a value that arrives late and fails after its timeout; a script selects a nested row; the undo step of a script passes with a cold .skate cache. docs/design/EDT-205.md updated.
+- [x] **EDT-359** `P2` Inspector tests take a looked-up label for a drawn row
+  - Do: since EDT-349 InspectorLabels looks up the labels of all saved fields before the first row, so tests that only check that a key was asked for (Follow Camera, Cloud Layer, Streaming Focus and others) pass even when the row is not drawn. Record the drawn rows with InspectorLayout.probe, as WaterInspectorTest does since e658bc66d, best in the shared test helper.
+  - Done when: those tests check drawn rows, and one of them is shown to fail when its row is removed.
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -5782,6 +5805,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: one real run of each is named in the report with its job ID and result; the agent files name the command.
   - TLG-191 (d84b28d34) changes assets/Shaders/splash.glsl and the Android start: its batch needs a green android-smoke run on the integration branch before the merge (lead).
   - Deps: TLG-193
+- [x] **TLG-194** `P3` Builder and herd scripts: four small fixes from the skill review
+  - Do: (1) (observation 0270) treat AbstractMethodError as stale classes, with the retry that skips the build cache. (2) (0165) the result has a warning line when the log says 'Deprecated Gradle features were used', because CI fails on it. (3) (0229) comment-scan.sh reports a path it does not know as ??, not as QA, and maps engine/launcher to TLG. (4) (0265) the pre-commit hook retries its git call once on 'unable to read' and says that a repack may be running.
+  - Done when: a builder test for (1) and (2) with recorded logs; comment-scan.sh lists an unknown path under ??; (4) by a test with a git that fails once.
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -7117,3 +7143,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: one mountain with bends is finished by the player's test rider and 5 AI in every mode.
   - Human, 2026-12-25: the courses need bends (answers question 7 in GAME.md).
   - Deps: CB-13
+- [x] **CB-27** `P2` CrashBang! bends on the other mountains
+  - Do: human 2026-12-25: the courses need bends. After the lead's review of the first mountain (CB-19), give the other mountains bends the same way, then measure pace, avalanche and medals again (Tools/balance.sh).
+  - Done when: every mountain has bends and is finished by the player's test rider and 5 AI in every mode; the medal times fit the new courses.
+  - CB-19 is done and accepted (crashbang d0cde0e): the course line is Course.kts, the shapes are Tools/bends.py and the BENDS table in Tools/course.py; the other four mountains still ride straight. When all have bends, new online boards are needed (question 10 in GAME.md).
+  - Deps: CB-19
+- [x] **CB-28** `P2` CrashBang! check pace and medals on the engine with SCR-86
+  - Do: since SCR-86 onFixedUpdate runs once before each physics step instead of after the frame's steps, so what GtController.kts and Snowballs.kts set on a body counts one step earlier. After the lead refreshed the engine install, run Tools/balance.sh and the scenarios again and compare with the numbers of CB-27; adjust only what moved. Check that no script reads wasActionPressed in onFixedUpdate.
+  - Done when: the report gives pace and medal times before and after for every mountain, and all scenarios pass on the new install.
+  - Human 2026-12-29: question 8 = one board per mountain for all modes, as now. Question 10 = keep the board names and clear the old times on the service (NET-43 and its CLI task; the human runs it when the new version is out). Strike both questions in GAME.md.
+  - Deps: CB-27, SCR-86

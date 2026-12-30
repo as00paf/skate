@@ -51,9 +51,10 @@ completes later.
 
 | Tool | Kind | Description | Arguments |
 |------|------|-------------|-----------|
-| `achievements_list` | query | The project's achievements (id, note) with whether each is unlocked, and the platform that holds the state |  |
-| `achievements_reset` | edit | Locks a defined achievement again, or every defined achievement when no id is given; one undo step | `id` (string): Achievement id; omit to reset all |
-| `achievements_unlock` | edit | Unlocks a defined achievement on the current platform services; one undo step | `id`* (string): Achievement id, as listed by achievements.list |
+| `achievements_define` | edit | Replaces the game's achievement definitions with a whole achievement set ({"achievements": [{id, titleKey, descriptionKey, icon, hidden, goal, stat, points, steamName}]}, as the .achievements file holds it) and writes the file; refused when invalid; one undo step | `set`* (object): The whole achievement set |
+| `achievements_list` | query | The game's achievements with their progress and whether each is unlocked; also the Steam achievements of the project settings, which an achievement links to by steamName, and the platform that holds their state |  |
+| `achievements_reset` | edit | Clears the progress of an achievement and locks it again, with the Steam achievement it links to, or every achievement when no id is given; one undo step | `id` (string): Achievement id; omit to reset all |
+| `achievements_unlock` | edit | Unlocks an achievement of the game, as game code would, with the Steam achievement it links to; one undo step | `id`* (string): Achievement id, as listed by achievements.list |
 
 ### animation
 
@@ -230,6 +231,7 @@ completes later.
 
 | Tool | Kind | Description | Arguments |
 |------|------|-------------|-----------|
+| `online_clearBoard` | file | For the human, never an agent: deletes every score of one leaderboard on the Skate online service, for good (it cannot be undone). The board and every other board stay. Needs confirm, and SKATE_ONLINE_ADMIN_TOKEN in the environment | `board`* (string): Id of the board to clear, such as race.time<br>`confirm` (boolean): Deletes the scores; without it nothing is sent |
 | `online_syncBoards` | file | Sends the project's leaderboard declarations (Online settings) to the Skate online service: creates the game id if needed and upserts every board (a project with no boards, join codes only, just creates the game); needs SKATE_ONLINE_ADMIN_TOKEN in the environment |  |
 
 ### operations

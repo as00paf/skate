@@ -40,6 +40,7 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.WeaponHolderComponent
 import com.pafoid.skate.engine.gameplay.CharacterActions
+import com.pafoid.skate.engine.gameplay.ai.Factions
 import com.pafoid.skate.engine.gameplay.combat.AttackKind
 import com.pafoid.skate.engine.gameplay.weapons.WeaponSlot
 import com.pafoid.skate.engine.getComponent
@@ -78,6 +79,12 @@ object FpsArenaTemplate : ProjectTemplate {
     const val RESTART_ACTION = "fps.restart"
     const val RELOAD_ACTION = "fps.reload"
     const val NEXT_ACTION = "fps.next"
+
+    private const val MOVE_INPUT = "{action:${CharacterActions.MOVE_Y}} / {action:${CharacterActions.MOVE_X}}"
+    private const val LOOK_INPUT = "{action:${CharacterActions.LOOK_X}} / {action:${CharacterActions.LOOK_Y}}"
+    private const val NEXT_INPUT = "{action:$NEXT_ACTION}"
+
+    const val WAITING_FACTION = Factions.PLAYER
 
     const val HALF = 15f
     const val WALL_HEIGHT = 7f
@@ -242,6 +249,7 @@ object FpsArenaTemplate : ProjectTemplate {
         "fps.enemies=Enemies left  %s",
         "fps.time=Time  %s",
         "fps.incoming=Wave %s incoming!",
+        "fps.ready=Move or fire to start",
         "fps.fight=Wave %s: fight!",
         "fps.won=Arena cleared in %s!  Score %s.  {action:$RESTART_ACTION} to play again",
         "fps.lost=You fell on wave %s.  Score %s.  {action:$RESTART_ACTION} to try again",
@@ -254,6 +262,7 @@ object FpsArenaTemplate : ProjectTemplate {
         "fps.enemies=Ennemis restants  %s",
         "fps.time=Temps  %s",
         "fps.incoming=La vague %s arrive !",
+        "fps.ready=Bougez pour commencer",
         "fps.fight=Vague %s : combattez !",
         "fps.won=Arène nettoyée en %s !  Score %s.  {action:$RESTART_ACTION} pour rejouer",
         "fps.lost=Vous êtes tombé à la vague %s.  Score %s.  {action:$RESTART_ACTION} pour réessayer",
@@ -271,7 +280,8 @@ object FpsArenaTemplate : ProjectTemplate {
         listOf(
             InstructionLine("move", listOf(CharacterActions.MOVE_Y, CharacterActions.MOVE_X), "move", "se déplacer"),
             InstructionLine(
-                "look", listOf(CharacterActions.LOOK_X, CharacterActions.LOOK_Y), "look (mouse)", "regarder (souris)",
+                "look", emptyList(), "look", "regarder", "Mouse", "Souris",
+                InstructionLine.GamepadText("$LOOK_INPUT   look", "$LOOK_INPUT   regarder"),
             ),
             InstructionLine("fire", listOf(FIRE_ACTION), "fire", "tirer"),
             InstructionLine("aim", listOf(AIM_ACTION), "aim down sights (hold)", "viser avec l'arme (maintenir)"),
@@ -280,13 +290,23 @@ object FpsArenaTemplate : ProjectTemplate {
                 "weapon", listOf(NEXT_ACTION),
                 "next weapon (walk over a pickup to collect it)",
                 "arme suivante (marchez sur un objet pour le ramasser)",
+                gamepad = InstructionLine.GamepadText("$NEXT_INPUT   next weapon", "$NEXT_INPUT   arme suivante"),
             ),
             InstructionLine(
                 "slots", WeaponSlot.entries.map { it.action },
                 "rifles, pistol, launchers, throwables",
                 "fusils, pistolet, lanceurs, objets à lancer",
+                gamepad = InstructionLine.GamepadText(
+                    "Walk over a weapon or ammo to pick it up",
+                    "Marchez sur une arme ou des munitions pour les ramasser",
+                ),
             ),
-            InstructionLine("run", listOf(CharacterActions.SPRINT), "run", "courir"),
+            InstructionLine(
+                "run", listOf(CharacterActions.SPRINT), "run", "courir",
+                gamepad = InstructionLine.GamepadText(
+                    "$MOVE_INPUT   run (push it all the way)", "$MOVE_INPUT   courir (poussez-le à fond)",
+                ),
+            ),
             InstructionLine(
                 "jump", listOf(CharacterActions.JUMP), "jump, vault, grab a ledge", "sauter, franchir, s'agripper",
             ),
@@ -447,6 +467,7 @@ object FpsArenaTemplate : ProjectTemplate {
             kinds.forEachIndexed { i, kind ->
                 val enemy = enemy(prefabs, enemyName(w + 1, i), kind, enemyStart(w + 1, i))
                 if (kind == EnemyKind.SHOOTER) WeaponSamples.giveWeapon(enemy, assetsPrefix, WeaponSamples.SMG)
+                if (scripted && w == 0) enemy.getComponent<AiComponent>()?.faction = WAITING_FACTION
                 scene.addChild(enemy)
             }
         }

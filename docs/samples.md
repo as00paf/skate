@@ -119,6 +119,9 @@ Every game template (Skate, Feature Showcase, Marble Run, Tetris, Big Island, Pa
 
 - Each control line is `{action:<id>}` placeholders (GUI-35) followed by what the control does. An input two of them share is named once (the move line reads Left Stick on a gamepad). It names the bindings of the active scheme (keyboard and mouse, or gamepad), switches when the player changes device, and follows a rebind in Key Bindings and the game language. Every panel ends with `ui.pause` (pause menu) and `instructions.toggle`.
 - The panel shows when Play starts and hides after 12 s. `instructions.toggle` shows or hides it at any time; once the player has used it, the panel stays as they left it.
+- A line whose text differs on a gamepad has a second string with the suffix `.gamepad`. A Skate trick that is a stick move there is named by that move ("Right Stick down, then up"), in every control scheme.
+- The panel is hidden while a menu is open (`hiddenByModal` of its canvas, **Hidden by menus** in the Inspector).
+- In the Skate template, `SkateHud` with `Assets/Scripts/hud.kts` shows the prompt at a pickup, how to wear what was picked up, and the name of each landed trick.
 - The free-fly camera of Big Island and the Feature Showcase reads W A S D, E / Q, Shift and the right mouse button directly (no actions), so those two lines are fixed text.
 - The panel sits at the bottom right. In the Feature Showcase it sits at the top centre, right of the area list.
 - The old one-line "controls" texts of the HUDs are gone. Hints that name a template's own control (restart, pause, break, throw, save, load) use placeholders too.
@@ -210,6 +213,7 @@ Automated coverage: `FeatureShowcaseSmokeTest` (5 s of Play with the real system
 | NET-29 | Steam lobby codes, `findGames`, invites | `docs/testing/NET-22.md` part 6, `docs/testing/NET-29.md` (needs two Steam accounts) |
 | NET-24, SCR-46 | `ctx.leaderboards` with the local fallback, Online settings | **Showcase** `Online` (board `showcase.online.race`, **Best times (Local)** / **(Online)**) |
 | CLI-33 | `skate online sync-boards` (`online.syncBoards`) | `docs/testing/NET-22.md` part 4 |
+| CLI-89 | `skate online clear-board` (`online.clearBoard`) | `docs/testing/CLI-89.md` |
 | CLI-34 | `scene.run --clients N` | AI kit `skate-online` worked example (`AiKitWorkedExamplesTest`); `Scenarios/areas/online-clients` (CLI-62) races the showcase online with two clients |
 | SMP-20 | AI kit skill `skate-online` | New projects' `.claude/skills/skate-online/` (`AiKitSyncTest`, golden copy `docs/ai-kit/`) |
 
@@ -359,7 +363,7 @@ Automated coverage: `FeatureShowcaseSmokeTest` (5 s of Play with the real system
 | ECS-28 | Prefab instance overrides: listed in the inspector, revert per property (undoable) | **Showcase** `Prefabs` (`[Prefabs] Instance`) |
 | GPL-05, GPL-21, GPL-22, GPL-25, GPL-30, GPL-31, GPL-32 | Follow camera, control schemes, camera cycle, water bail | **MainScene** (rule 12) |
 | GPL-26 | Skater configs in project assets | **Editor** |
-| GPL-27 | Items, inventory, health, accessories | **MainScene**: the `Skater` prefab wears the bundled hat and glasses, and the template adds the skinned jacket (`EquipmentComponent`, shown in Play by `AppearanceSystem`; a project's `Assets/Items/` overrides them by id; `SkaterAccessoriesTest`). Generic demo: **Showcase** `Items` (round 44) |
+| GPL-27 | Items, inventory, health, accessories | **MainScene**: the `Skater` prefab wears the bundled hat and glasses; the Skate template takes them off, so the player finds them in the two boxes at the start and wears them from the inventory (SMP-79), and adds the skinned jacket (`EquipmentComponent`, shown in Play by `AppearanceSystem`; a project's `Assets/Items/` overrides them by id; `SkaterAccessoriesTest`). Generic demo: **Showcase** `Items` (round 44) |
 | ECS-14 | Seeded RNG | **Showcase** UI (seed and dice) |
 | ECS-21 | First-person camera edits reach the Game Viewport | **Showcase** `[Camera] FirstPerson`; **MainScene** `FirstPersonCamera` |
 | INP-12, EDT-119 | Input action picker on action reference fields | **Showcase** `[Camera] Cycle` (`actionId`; C cycles the cameras in Play) |
@@ -486,7 +490,7 @@ Controls: the engine's character actions (move, look, run, jump) and the project
 Weapons (SMP-38, GPL-90g): `Assets/Data/game.weapons` declares the pistol (semi hitscan), rifle (auto hitscan), shotgun (8 pellets, per-round reload) and grenade launcher (projectile `Assets/Prefabs/Grenade.prefab`, splash); `Assets/Items/ammo.*.item.json` declare their ammo. The SMG and sniper rifle share the pistol and rifle rounds; the rocket launcher, frag, flash, smoke, molotov and C4 have their own ammo items and `Assets/Prefabs/` models (GPL-130). The player starts with pistol and rifle; **1** to **4** pick rifles, pistol, launchers and throwables, and the aim button sets off thrown C4. Eight pickups for these lie along the south wall, behind the start. `Pickup_*` objects (`WeaponPickupComponent`, respawn 20 s) offer the shotgun (west wall), the launcher (on the platform) and ammo around the arena: walk over one. The player's weapons play the built-in weapon sounds (AUD-42), and the enemies' attacks theirs: a Rusher's swing and punch, a Shooter's shot and its hit (AUD-43; **Attack Sound** and **Hit Sound** of the `AttackComponent` on the enemy's weapon child). A character that dies drops the weapon in its hand as a pickup (`Assets/Prefabs/DroppedWeapon.prefab`, the weapons' `dropPrefab`), with the rounds left in it. The pistol and rifle models are the Poly Haven *Service Pistol* and *Bolt Action Rifle 7.62* (CC0, Mateusz Sadek), reduced to 512 px textures by `tools/scripts/polyhaven_guns.py` and credited in the project's `.skate/attribution.json`; the sniper uses the rifle's model, the other weapons are simple generated shapes. Everything is written into the project, so no setup is needed.
 
 Rules (the script):
-- Waves of 3, 5 and 8 enemies. Wave 1 stands in the arena and is sent at the player after 2 s. When a wave is down, the next is announced, and 4 s later its enemies are put on the spawn points and sent at the player.
+- Waves of 3, 5 and 8 enemies. Wave 1 stands in the arena, harmless, until the player moves or fires or the How to play panel closes; the clock starts then, and the wave is sent at the player 2 s later (SMP-80), also after R and Restart. When a wave is down, the next is announced, and 4 s later its enemies are put on the spawn points and sent at the player.
 - 100 points per enemy, 250 per wave cleared; the clock runs until the end.
 - The health HUD follows the player's `HealthComponent` (script facade `ScriptHealth`, SCR-24).
 - Clearing the three waves wins: *Arena cleared in ...! Score ...*. The player's death loses: *You fell on wave ...*; it can no longer move or fire, its gun falls beside it and the camera drops to the floor. Dead bodies block nobody. Either end stops the clock and the game for good.

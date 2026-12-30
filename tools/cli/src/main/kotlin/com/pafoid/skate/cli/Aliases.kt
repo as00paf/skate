@@ -49,6 +49,10 @@ fun CliCommand.operationCall(): OperationCall? = when (this) {
     })
     is CliCommand.AiUpdate -> OperationCall(ProjectAiFilesOps.update.id, project, buildJsonObject { if (force) put("force", true) })
     is CliCommand.OnlineSyncBoards -> OperationCall(OnlineOps.syncBoards.id, project, JsonObject(emptyMap()))
+    is CliCommand.OnlineClearBoard -> OperationCall(OnlineOps.clearBoard.id, project, buildJsonObject {
+        put("board", board)
+        if (confirm) put("confirm", true)
+    })
     is CliCommand.CacheStats -> OperationCall(ImportCacheOps.stats.id, project, JsonObject(emptyMap()))
     is CliCommand.CacheClear -> OperationCall(ImportCacheOps.clear.id, project, JsonObject(emptyMap()))
     CliCommand.Help, is CliCommand.CommandHelp, CliCommand.Version,

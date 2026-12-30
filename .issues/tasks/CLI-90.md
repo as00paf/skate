@@ -1,8 +1,8 @@
 id: CLI-90
 title: Running a scenario in the Tests window closes the editor
-status: todo
+status: doing
 priority: P0
-assignee: 
+assignee: skate-render
 deps: 
 note: 
 created: 2026-12-29
