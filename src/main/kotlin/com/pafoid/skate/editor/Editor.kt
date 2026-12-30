@@ -117,7 +117,7 @@ class Editor(
             UnsavedProject.source(
                 name = { projectManager.currentProject?.name },
                 dirty = { projectManager.isProjectDirty },
-                save = { editorSession.run(SaveOps.saveProject, Unit) },
+                save = { editorSession.run(SaveOps.saveProject, SaveOps.ProjectTarget()) },
                 discard = { projectManager.isProjectDirty = false },
             ),
         )

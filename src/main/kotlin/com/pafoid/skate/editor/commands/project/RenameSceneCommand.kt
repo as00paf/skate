@@ -13,13 +13,14 @@ import java.io.File
 class RenameSceneCommand(
     private val scene: Scene,
     private val newName: String,
-    private val oldName: String,
     private val projectManager: ProjectManager,
     private val sceneManager: SceneManager,
-    private val eventSystem: EventSystem
+    private val eventSystem: EventSystem,
+    private val beforeWrite: (Scene) -> Unit = {},
 ) : KeepsSceneData, ReportsFailure {
     override val errorTitleKey = "error.rename_scene.title"
 
+    private val oldName = scene.name
     private var fileBefore: File? = null
     private var failure: String? = null
     private var undoFailure: String? = null
@@ -27,6 +28,7 @@ class RenameSceneCommand(
     private val isOpen get() = scene in sceneManager.openScenes
 
     override fun execute() {
+        beforeWrite(scene)
         val project = projectManager.currentProject
         fileBefore = scene.sourceFile
         val target = project?.let { File(folderIn(it), "$newName.scene") }
@@ -35,6 +37,7 @@ class RenameSceneCommand(
     }
 
     override fun undo() {
+        beforeWrite(scene)
         val project = projectManager.currentProject
         val renamed = scene.sourceFile
         val target = project?.let { fileBefore ?: File(folderIn(it), "$oldName.scene") }

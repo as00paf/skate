@@ -150,7 +150,7 @@ class ProjectLifecycle(
         guarded { if (projectManager.hasProject()) session.run(ProjectLifecycleOps.close, Unit) }
     }
 
-    override fun save() = onMainThread { session.run(SaveOps.saveProject, Unit) }
+    override fun save() = onMainThread { session.run(SaveOps.saveProject, SaveOps.ProjectTarget()) }
 
     override fun openAtStartup(launchFile: File?) = onMainThread {
         val file = launchFile ?: settingsManager.lastProjectFile()

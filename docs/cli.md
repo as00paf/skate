@@ -88,7 +88,10 @@ errors and warnings). See docs/cli.md.
 the changed scenes and project file when it succeeds (`--dry-run` works on a temporary copy of
 the project instead and keeps only new captures and builds). Each option below is
 `--<option> <value>`; a `bool` option alone means `true`, a `json` option takes a JSON value. The result is
-printed as one JSON value, engine logs go to stderr. `skate batch` runs one `{"op": <id>, "args": {...}}`
+printed as one JSON value, engine logs go to stderr. When another program changes one of the files
+to save while the operation runs, nothing is saved: run it again, it then reads the new version.
+
+`skate batch` runs one `{"op": <id>, "args": {...}}`
 per line in one session, on a temporary copy of the project. When every line succeeds it brings
 its changes into the project; when one fails it changes nothing there but new captures, builds
 and cache entries. Files other programs save meanwhile are kept: if the batch changed one of
@@ -1223,9 +1226,17 @@ Plays the real game in a window, in real time, as a child process (a crash or a 
 | `--out` | path | no | Output folder (default Captures/play/<scene>-<time> in the project) |
 | `--track` | string | no | Comma-separated entity paths (Parent/Child) whose world position the game reports when the play time is up, under 'tracked' ([x, y, z], null when the entity is gone or the game did not report it) with 'trackedAt' (seconds since the game started, after the splash) |
 
+#### `project.reload` (file)
+
+Loads the project file again, as another program saved it, and opens the scenes it added; the session's unsaved project settings are lost. Open scenes stay as they are (scene.reload)
+
 #### `project.save` (file)
 
 Writes the project file (settings, scene list); scenes are saved with scene.save
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--overwrite` | bool | no | Replace the file even when another program changed it since this session read it (default false: the save is refused) |
 
 #### `project.setAndroidSettings` (edit)
 
@@ -1710,6 +1721,14 @@ Records a video of a scene copy, rendered offline at a fixed step (the same on a
 | `--keepFrames` | bool | no | Keep the PNG sequence next to the mp4 (default false; always kept when there is no mp4) |
 | `--out` | path | no | Output folder (default Captures/record/<scene>-<time> in the project) |
 
+#### `scene.reload` (file)
+
+Loads an open scene again from its file, as another program saved it; the session's unsaved changes to the scene are lost, and undo cannot bring them back
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--scene` | string | yes | Scene name |
+
 #### `scene.rename` (edit)
 
 Renames an open scene, its file and its entry in the project's scene list
@@ -1741,6 +1760,7 @@ Writes one open scene (or prefab) to its file
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
 | `--scene` | string | yes | Scene name |
+| `--overwrite` | bool | no | Replace the file even when another program changed it since this session read it (default false: the save is refused) |
 
 #### `scene.saveAs` (file)
 

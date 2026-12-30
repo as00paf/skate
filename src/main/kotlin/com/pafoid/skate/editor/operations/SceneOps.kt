@@ -57,13 +57,14 @@ object SceneOps {
         override fun parse(args: OpArgs) = Rename(args.string("scene"), args.string("newName"))
         override fun run(session: EditorSession, args: Rename): OpResult {
             val scene = args.scene ?: session.scene(args.name)
-            val oldName = scene.name
-            if (args.newName.isBlank() || args.newName == oldName) return OpResult.Ok()
+            if (args.newName.isBlank() || args.newName == scene.name) return OpResult.Ok()
             if (scene.prefabSource != null) throw OpFailure("Rename is not available for a prefab: rename its .prefab file")
             checkSceneName(args.newName)
             val sceneManager = session.engine.sceneManager
             val events = session.engine.eventSystem
-            val rename = RenameSceneCommand(scene, args.newName, oldName, session.projects, sceneManager, events)
+            val rename = RenameSceneCommand(
+                scene, args.newName, session.projects, sceneManager, events, session.disk::refuseIfChanged,
+            )
             session.disk.writeScene(scene) {
                 session.execute(rename)
                 session.finishHeadlessWrites(listOf(scene))
@@ -142,10 +143,14 @@ object SceneOps {
             if (!args.overwrite && engine.sceneManager.isTaken(file, scene)) {
                 throw OpFailure("${file.path} already exists: choose another path, or set overwrite to replace it")
             }
-            session.execute(SaveSceneAsCommand(scene, file.path, engine.sceneManager, engine.logger))
-            if (inScenes) session.projects.changeSceneList { ProjectSceneList.add(it, file) }
-            if (args.test != null && TestScenes.isTest(project, file) != args.test) {
-                session.execute(SetSceneTestFlagCommand(session.projects, file, args.test))
+            val toOwnFile = file.absoluteFile.normalize() == scene.sourceFile
+            session.disk.writeScene(scene, overwrite = args.overwrite || !toOwnFile) {
+                session.execute(SaveSceneAsCommand(scene, file.path, engine.sceneManager, engine.logger))
+                session.finishHeadlessWrites(listOf(scene))
+                if (inScenes) session.projects.changeSceneList { ProjectSceneList.add(it, file) }
+                if (args.test != null && TestScenes.isTest(project, file) != args.test) {
+                    session.execute(SetSceneTestFlagCommand(session.projects, file, args.test))
+                }
             }
             return OpResult.Ok(JsonPrimitive(scene.name))
         }
