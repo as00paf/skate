@@ -1,6 +1,6 @@
 id: CLI-91
 title: skate validate does not say that the AI kit is outdated when the engine kept its version
-status: doing
+status: done
 priority: P3
 assignee: skate-cli
 deps: 
