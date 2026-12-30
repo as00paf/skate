@@ -4,17 +4,26 @@ import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.data.Shader
 import com.pafoid.skate.engine.assets.loaders.ShaderLoader
 import com.pafoid.skate.engine.render.data.VertexLayouts
+import com.pafoid.skate.engine.render.rhi.AttributeType
 import com.pafoid.skate.engine.render.rhi.BufferDesc
 import com.pafoid.skate.engine.render.rhi.BufferUpdate
 import com.pafoid.skate.engine.render.rhi.BufferUsage
+import com.pafoid.skate.engine.render.rhi.ClearValues
 import com.pafoid.skate.engine.render.rhi.CompareFunc
+import com.pafoid.skate.engine.render.rhi.CullMode
+import com.pafoid.skate.engine.render.rhi.DepthState
 import com.pafoid.skate.engine.render.rhi.Filter
+import com.pafoid.skate.engine.render.rhi.IntRect
 import com.pafoid.skate.engine.render.rhi.PipelineState
 import com.pafoid.skate.engine.render.rhi.PixelFormat
 import com.pafoid.skate.engine.render.rhi.RenderTargetDesc
 import com.pafoid.skate.engine.render.rhi.SamplerDesc
+import com.pafoid.skate.engine.render.rhi.ShaderDesc
 import com.pafoid.skate.engine.render.rhi.TextureDesc
 import com.pafoid.skate.engine.render.rhi.TextureType
+import com.pafoid.skate.engine.render.rhi.VertexAttribute
+import com.pafoid.skate.engine.render.rhi.VertexBinding
+import com.pafoid.skate.engine.render.rhi.VertexLayoutDesc
 import com.pafoid.skate.engine.render.rhi.Wrap
 import com.pafoid.skate.testing.GpuTest
 import com.pafoid.skate.testing.orFail
@@ -73,6 +82,88 @@ class VulkanResourcesGpuTest {
         assertEquals(1 * 4, last.size, "1x1 top level")
         assertTrue(abs(last[0] - 128) <= 2 && abs(last[2] - 128) <= 2, "half red, half blue averages to purple: $last")
         t.close()
+    }
+
+    @Test
+    fun Regions_InAnOpenFrame_KeepTheirOrderWithoutAWait() {
+        val errors = VulkanDevice.validationErrors
+        assertTrue(device.validation, "no Vulkan validation layer")
+        val desc = TextureDesc(TextureType.TEXTURE_2D, PixelFormat.R8, 4, 4, mipLevels = 3)
+        val a = tex(device.createTexture(desc))
+        val b = tex(device.createTexture(desc))
+        val target = device.createRenderTarget(RenderTargetDesc(4, 4))
+        fun flat(value: Int) = bytes(*IntArray(16) { value })
+        a.upload(0, 0, flat(10))
+        b.upload(0, 0, flat(10))
+        device.beginFrame()
+        val waits = device.queueWaits
+        a.uploadRegion(0, 0, 4, 4, flat(20))
+        a.uploadRegion(1, 1, 2, 1, bytes(30, 31))
+        b.uploadRegion(3, 3, 1, 1, bytes(40))
+        a.uploadRegion(2, 1, 1, 1, bytes(50))
+        device.commandList().beginPass(target)
+        device.commandList().endPass()
+        assertEquals(waits, device.queueWaits, "regions between passes do not wait")
+
+        val texels = a.read(0, 0).map { it.toInt() }
+        assertEquals(List(16) { mapOf(5 to 30, 6 to 50)[it] ?: 20 }, texels, "the last write of a texel wins")
+        a.uploadRegion(0, 0, 4, 4, flat(60))
+        a.generateMips()
+        assertEquals(listOf(60), a.read(2, 0).map { it.toInt() }, "mips follow the region recorded before them")
+        a.uploadRegion(0, 0, 1, 1, bytes(70))
+        a.upload(0, 0, flat(80))
+        assertEquals(List(16) { 80 }, a.read(0, 0).map { it.toInt() }, "a whole upload replaces the region")
+
+        device.commandList().beginPass(target)
+        b.uploadRegion(0, 0, 1, 1, bytes(90))
+        device.commandList().endPass()
+        device.endFrame()
+        val other = b.read(0, 0).map { it.toInt() }
+        assertEquals(List(16) { mapOf(0 to 90, 15 to 40)[it] ?: 10 }, other, "inside a pass it still arrives")
+        listOf(a, b, target).forEach { it.close() }
+        assertEquals(errors, VulkanDevice.validationErrors, "Vulkan validation errors")
+    }
+
+    @Test
+    fun Region_InsideAPass_AfterOneBetweenPasses_ShowsInTheDrawsThatFollow() {
+        val errors = VulkanDevice.validationErrors
+        val texture = tex(device.createTexture(TextureDesc(TextureType.TEXTURE_2D, PixelFormat.R8, 4, 4)))
+        fun flat(value: Int) = bytes(*IntArray(16) { value })
+        texture.upload(0, 0, flat(10))
+        val target = device.createRenderTarget(RenderTargetDesc(4, 4))
+        val shader = device.createShader(ShaderDesc("texels", QUAD_VERTEX, TEXELS))
+        val corners = floatArrayOf(-1f, -1f, 1f, -1f, 1f, 1f, -1f, -1f, 1f, 1f, -1f, 1f)
+        val quad = device.createBuffer(BufferUsage.VERTEX, BufferUpdate.DYNAMIC, corners)
+        val binding = VertexBinding(8, listOf(VertexAttribute(0, AttributeType.VEC2, 0)))
+        val layout = device.createVertexLayout(VertexLayoutDesc(listOf(binding)))
+        val state = PipelineState(depth = DepthState.DISABLED, cull = CullMode.NONE)
+        val pipeline = device.createPipeline(state.desc(shader, layout))
+        val cmd = device.commandList()
+
+        device.beginFrame()
+        texture.uploadRegion(0, 0, 4, 4, flat(20))
+        cmd.beginPass(target, clear = ClearValues(floatArrayOf(1f, 1f, 1f, 1f), 1f), viewport = IntRect(0, 0, 4, 3))
+        cmd.setPipeline(pipeline)
+        cmd.setVertexInput(device.createVertexInput(layout, listOf(quad), null))
+        cmd.setTexture(0, texture)
+        cmd.setScissor(IntRect(0, 0, 1, 4))
+        cmd.draw(6)
+        cmd.setScissor(IntRect(3, 0, 1, 4))
+        texture.uploadRegion(3, 0, 1, 2, bytes(90, 91))
+        cmd.draw(6)
+        cmd.endPass()
+        cmd.setScissor(null)
+        device.endFrame()
+
+        val out = ByteBuffer.allocateDirect(4 * 4 * 4)
+        device.readPixels(target, 0, IntRect(0, 0, 4, 4), PixelFormat.RGBA8, out)
+        val rows = List(4) { y -> List(4) { x -> out.get((y * 4 + x) * 4).toInt() and 0xFF } }
+        val drawn = listOf(listOf(20, 255, 255, 90), listOf(20, 255, 255, 91), listOf(20, 255, 255, 20))
+        assertEquals(drawn + listOf(List(4) { 255 }), rows, "the pass goes on with its contents, viewport and scissor")
+        assertEquals(List(16) { mapOf(3 to 90, 7 to 91)[it] ?: 20 }, texture.read(0, 0).map { it.toInt() })
+        cmd.setTexture(0, null)
+        listOf(texture, target, pipeline, shader, quad).forEach { it.close() }
+        assertEquals(errors, VulkanDevice.validationErrors, "Vulkan validation errors")
     }
 
     @Test
@@ -209,5 +300,24 @@ class VulkanResourcesGpuTest {
         assertTrue(resources.allocator.liveAllocations > live)
         t.close(); b.close(); rt.close()
         assertEquals(live, resources.allocator.liveAllocations)
+    }
+
+    private companion object {
+        val QUAD_VERTEX = """
+            |#version 330 core
+            |layout(location = 0) in vec2 aPos;
+            |void main() {
+            |    gl_Position = vec4(aPos, 0.0, 1.0);
+            |}
+            |""".trimMargin()
+
+        val TEXELS = """
+            |#version 330 core
+            |uniform sampler2D uTexels;
+            |out vec4 color;
+            |void main() {
+            |    color = vec4(texelFetch(uTexels, ivec2(gl_FragCoord.xy), 0).r, 0.0, 0.0, 1.0);
+            |}
+            |""".trimMargin()
     }
 }

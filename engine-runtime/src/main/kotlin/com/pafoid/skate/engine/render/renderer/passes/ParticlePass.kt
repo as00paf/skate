@@ -43,8 +43,9 @@ import java.nio.FloatBuffer
  * depth cannot be read, so nothing fades.
  *
  * Emitters with [ParticleEmitter.lit] draw with [litShader] and the frame's light from [sceneFrame], each with the
- * strongest lights that reach its particles. It is asked for as soon as the scene has such an emitter, so its first
- * particles do not wait for the compiler. While it is missing, they draw unlit.
+ * strongest lights that reach its particles. It is asked for when play starts, for the dust gameplay raises later,
+ * or as soon as the scene has such an emitter, so the first particles do not wait for the compiler. While it is
+ * missing, they draw unlit.
  *
  * @param texture Results are cached per path.
  */
@@ -84,6 +85,7 @@ class ParticlePass(
     private val cameraPosition = Vector3f()
     private val inverseProjection = Matrix4f()
     private val center = Vector3f()
+    private var litPrepared = false
 
     /** Null until a soft emitter is drawn. */
     private var depthCopy: RhiRenderTarget? = null
@@ -91,7 +93,7 @@ class ParticlePass(
     override fun execute(scene: Scene) {
         val all = ParticleTrack.replayed(scene) ?: scene.getAllComponents<ParticleEmitter>()
             .filter { it.enabled && it.gameObject?.isVisible == true }
-        val litProgram = if (all.any { it.lit }) litShader()?.takeIf { sceneFrame?.began == true } else null
+        val litProgram = litProgram(scene, all)
         val emitters = all.filter { it.runtime.pool.count > 0 }
         if (emitters.isEmpty()) return
 
@@ -120,6 +122,13 @@ class ParticlePass(
         }
         bound?.stop()
         cmd.endPass()
+    }
+
+    private fun litProgram(scene: Scene, emitters: List<ParticleEmitter>): Shader? {
+        val isLit = emitters.any { it.lit }
+        if (!isLit && (litPrepared || !scene.isRunning)) return null
+        litPrepared = true
+        return litShader()?.takeIf { isLit && sceneFrame?.began == true }
     }
 
     private fun bind(program: Shader, environment: EnvironmentComponent?) {

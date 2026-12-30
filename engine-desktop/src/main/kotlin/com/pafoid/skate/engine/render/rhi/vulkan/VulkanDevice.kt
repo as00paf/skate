@@ -59,8 +59,12 @@ class VulkanDevice private constructor(
         core,
         if (window != NULL) VkSwapchain(core, window, vsync, framesInFlight) else null,
         framesInFlight,
+        resources.uploads,
         ::onFrameSlotReady,
-    ).also { commands.attach(it) }
+    ).also {
+        commands.attach(it)
+        resources.uploads.attach(it, commands)
+    }
     internal val readbacks = VkReadbackPool(core, resources.allocator, frames) {
         commands.requireNoPass("Reading a readback of the open frame")
     }
@@ -80,6 +84,9 @@ class VulkanDevice private constructor(
     val frameCount: Long get() = frames.ring.frameCount
 
     val validation: Boolean get() = core.validation
+
+    /** Uploads outside a frame, uploads inside a pass and [readPixels] each add one; a frame's own fence does not. */
+    val queueWaits: Long get() = core.queueWaits
 
     private fun onFrameSlotReady(slot: Int) {
         resources.frames.beginFrame(slot)

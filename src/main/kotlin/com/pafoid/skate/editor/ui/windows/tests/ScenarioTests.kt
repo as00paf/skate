@@ -1,14 +1,17 @@
 package com.pafoid.skate.editor.ui.windows.tests
 
 import com.pafoid.skate.editor.operations.CaptureOps
+import com.pafoid.skate.editor.operations.OpFailure
 import com.pafoid.skate.editor.operations.OpResult
 import com.pafoid.skate.editor.operations.ScenarioFiles
 import com.pafoid.skate.editor.operations.ScenarioOps
+import com.pafoid.skate.editor.tools.external.CancelToken
 import com.pafoid.skate.engine.assets.serialization.array
 import com.pafoid.skate.engine.assets.serialization.int
 import com.pafoid.skate.engine.assets.serialization.string
 import kotlinx.serialization.json.JsonObject
 import java.io.File
+import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executor
 import java.util.concurrent.atomic.AtomicBoolean
@@ -79,11 +82,15 @@ object ScenarioResults {
 
 class ScenarioTests(
     private val projectDir: () -> File?,
-    private val run: (String) -> OpResult,
+    private val run: (List<String>, CancelToken, (String, OpResult) -> Unit) -> Unit,
     private val executor: Executor,
 ) {
     private val results = ConcurrentHashMap<String, ScenarioEntry>()
     private val busy = AtomicBoolean(false)
+    private var listedDir: File? = null
+
+    @Volatile
+    private var current: CancelToken? = null
 
     @Volatile
     private var listed: List<ScenarioEntry> = emptyList()
@@ -92,8 +99,14 @@ class ScenarioTests(
 
     fun refresh() {
         val dir = projectDir()
+        if (dir != listedDir) results.clear()
+        listedDir = dir
         listed = if (dir == null) emptyList() else ScenarioResults.listing(dir)
         results.keys.retainAll(listed.map { it.path }.toSet())
+    }
+
+    fun followProject() {
+        if (projectDir() != listedDir) refresh()
     }
 
     val entries: List<ScenarioEntry> get() = listed.map { results[it.path] ?: it }
@@ -101,35 +114,46 @@ class ScenarioTests(
     fun sheet(entry: ScenarioEntry): File? =
         projectDir()?.let { ScenarioResults.latestSheet(it, entry.name) }.takeIf { entry.status == ScenarioStatus.FAIL }
 
-    fun runAll() = start(entries.map { it.path })
+    fun runAll() = start(entries)
 
-    fun runOne(path: String) = start(listOf(path))
+    fun runOne(path: String) = start(entries.filter { it.path == path })
 
-    private fun start(paths: List<String>) {
-        if (paths.isEmpty() || !busy.compareAndSet(false, true)) return
-        paths.forEach { path -> results[path] = entryOf(path).copy(status = ScenarioStatus.RUNNING) }
+    fun stop() {
+        current?.cancel()
+    }
+
+    private fun start(started: List<ScenarioEntry>) {
+        if (started.isEmpty() || !busy.compareAndSet(false, true)) return
+        val names = started.associate { it.path to it.name }
+        val cancel = CancelToken().also { current = it }
+        names.forEach { (path, name) -> results[path] = ScenarioEntry(path, name, ScenarioStatus.RUNNING) }
         executor.execute {
             try {
-                paths.forEach { path -> results[path] = runScenario(path) }
+                run(names.keys.toList(), cancel) { path, result ->
+                    if (!cancel.isCancelled) results[path] = entry(path, names.getValue(path), result)
+                }
+            } catch (e: IOException) {
+                fail(names, e.message.orEmpty())
+            } catch (e: OpFailure) {
+                fail(names, e.message.orEmpty())
             } finally {
+                names.keys.forEach { path ->
+                    results.computeIfPresent(path) { _, entry -> entry.takeIf { it.status != ScenarioStatus.RUNNING } }
+                }
                 busy.set(false)
             }
         }
     }
 
-    private fun entryOf(path: String) = listed.first { it.path == path }
-
-    @Suppress("TooGenericExceptionCaught")
-    private fun runScenario(path: String): ScenarioEntry {
-        val name = entryOf(path).name
-        return try {
-            when (val result = run(path)) {
-                is OpResult.Ok -> (result.data as? JsonObject)?.let { ScenarioResults.parse(path, name, it) }
-                    ?: ScenarioResults.failed(path, name, "The run reported no result")
-                is OpResult.Failed -> ScenarioResults.failed(path, name, result.message)
-            }
-        } catch (e: Exception) {
-            ScenarioResults.failed(path, name, e.message ?: e::class.simpleName.orEmpty())
+    private fun fail(names: Map<String, String>, message: String) = names.forEach { (path, name) ->
+        results.computeIfPresent(path) { _, entry ->
+            if (entry.status == ScenarioStatus.RUNNING) ScenarioResults.failed(path, name, message) else entry
         }
+    }
+
+    private fun entry(path: String, name: String, result: OpResult): ScenarioEntry = when (result) {
+        is OpResult.Ok -> (result.data as? JsonObject)?.let { ScenarioResults.parse(path, name, it) }
+            ?: ScenarioResults.failed(path, name, "The run reported no result")
+        is OpResult.Failed -> ScenarioResults.failed(path, name, result.message)
     }
 }

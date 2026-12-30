@@ -30,7 +30,7 @@
    export function onUpdate(ctx: any, dt: number) {
      if (!ctx.input.wasActionPressed("showcase.stats.strength")) return;
      ctx.currency.add("showcase.coins", 6);
-     ctx.shop.buy("showcase.shop", "skate.hat");
+     ctx.shop.buy("showcase.shop", "showcase.hat");
      ctx.weapons.fire();
    }
    ```
@@ -41,7 +41,7 @@
    ```text
    currency.changed: showcase.coins 0 -> 6
    currency.changed: showcase.coins 6 -> 1
-   shop.purchased: 1 skate.hat for {"showcase.coins":5}
+   shop.purchased: 1 showcase.hat for {"showcase.coins":5}
    weapon.hit: [Weapons] Player hit [Weapons] Dummy 1 for 20
    ```
    The coins may start from another balance if you played before without restarting the editor. The shop has 2 hats: a

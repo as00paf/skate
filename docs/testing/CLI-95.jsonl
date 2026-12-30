@@ -1,0 +1,15 @@
+// CLI-95: a scenario that needs the project's Code/, then a run that is stopped. Setup and command: CLI-95.md
+{"op":"wait","seconds":2}
+{"op":"click","path":"menu/menu.view/menu.view.windows/window.scenario_tests"}
+{"op":"click","path":"window.scenario_tests/btn.window.maximize"}
+{"op":"wait","seconds":1}
+{"op":"click","path":"window.scenario_tests/row.29"}
+{"op":"wait","frames":10}
+{"op":"click","path":"window.scenario_tests/btn.scenario_tests.run"}
+{"op":"wait","seconds":50}
+{"op":"shot","name":"swim_take_control"}
+{"op":"click","path":"window.scenario_tests/btn.scenario_tests.run_all"}
+{"op":"wait","seconds":10}
+{"op":"click","path":"window.scenario_tests/btn.scenario_tests.stop"}
+{"op":"wait","seconds":2}
+{"op":"shot","name":"stopped"}

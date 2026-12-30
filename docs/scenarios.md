@@ -124,9 +124,6 @@ result once, not every frame. `images` and `replay.export` play one game and ref
 
 ## Image expectations
 
-The Tests window of the editor cannot capture: it checks the other expectations, and reports a scenario with images as
-skipped unless one of them fails.
-
 `expect.images` captures the scene with `scene.capture` (a second fixed-step play of the same scene, input and `dt`,
 in deterministic capture mode) and holds each shot against a baseline PNG. Each shot is its own check,
 `images[<frame>]` (`images[<name>]` for a named shot), reported at the `images` line.

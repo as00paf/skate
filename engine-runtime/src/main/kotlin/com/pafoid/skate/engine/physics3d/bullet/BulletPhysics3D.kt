@@ -401,8 +401,7 @@ class BulletPhysics3D(
         if (existing != null) {
             val rawBody = existing.body
             if (rawBody.mass != desc.mass || existing.centerOfMass != desc.centerOfMass) {
-                physicsSpace.remove(rawBody)
-                contactBodies.remove(rawBody)
+                drop(rawBody)
                 rb.rawBody = null
             } else {
                 syncBodyProperties(existing, rb, go)
@@ -425,10 +424,7 @@ class BulletPhysics3D(
         desc.ccdRadius?.let { handle.setContinuousCollision(it, it) }
         body.userObject = go
         syncBodyProperties(handle, rb, go)
-        ownedBodies.put(go, body)?.let {
-            physicsSpace.remove(it)
-            contactBodies.remove(it)
-        }
+        ownedBodies.put(go, body)?.let(::drop)
         physicsSpace.add(body)
         contactBodies.add(body)
     }
@@ -499,18 +495,17 @@ class BulletPhysics3D(
 
     override fun remove(go: GameObject) {
         forgetContacts(go)
-        ownedBodies.remove(go)?.let {
-            physicsSpace.remove(it)
-            contactBodies.remove(it)
-        }
-        val rb = go.getComponent<RigidBody3D>()
-        rb?.rawBody?.let {
-            (it as? BulletRigidBodyHandle)?.let { handle ->
-                physicsSpace.remove(handle.body)
-                contactBodies.remove(handle.body)
-            }
-            rb.rawBody = null
-        }
+        ownedBodies.remove(go)?.let(::drop)
+        val rb = go.getComponent<RigidBody3D>() ?: return
+        (rb.rawBody as? BulletRigidBodyHandle)?.let { drop(it.body) }
+        rb.rawBody = null
+    }
+
+    /** Safe to call twice: an object's body is usually also its handle's body, and Bullet warns on a second removal. */
+    private fun drop(body: PhysicsRigidBody) {
+        if (body.isInWorld) physicsSpace.remove(body)
+        contactBodies.remove(body)
+        passable.remove(body)
     }
 
     override fun createRigidBody(shape: ColliderShape, mass: Float): IRigidBodyHandle = addStandalone(createShape(shape), shape, mass)
@@ -533,11 +528,7 @@ class BulletPhysics3D(
     }
 
     override fun removeRigidBody(handle: IRigidBodyHandle) {
-        (handle as? BulletRigidBodyHandle)?.let {
-            physicsSpace.remove(it.body)
-            contactBodies.remove(it.body)
-            passable.remove(it.body)
-        }
+        (handle as? BulletRigidBodyHandle)?.let { drop(it.body) }
     }
 
     /** A scene body for [owner] without a RigidBody3D (the fallback character capsule), like [add] builds. */

@@ -40,11 +40,11 @@ class WeaponImpactGpuTest {
         gpu.save("gl", frames)
         val bare = frames.getValue("bare")
         for (surface in SURFACES) {
-            val flying = changed(bare, frames.getValue("burst"), surface)
+            val flying = changed(frames.getValue("holes"), frames.getValue("burst"), surface)
             val left = changed(bare, frames.getValue("holes"), surface)
-            println("Impacts on $surface: $flying pixels while the particles fly, $left after")
+            println("Impacts on $surface: $flying pixels of particles, $left of hole")
             assertTrue(left > 50, "$surface: no hole, $left pixels")
-            assertTrue(flying > left + 50, "$surface: no particles, $flying pixels with them, $left without")
+            assertTrue(flying > 50, "$surface: no particles, $flying pixels")
         }
     }
 

@@ -21,14 +21,14 @@ Every row and button has a tooltip, in English and French.
    - **Health**: Max, Health and Dead as before, then **Resistances (0)** and **Add Resistance**.
    - **Inventory**: Capacity 4, then **Slot 1** to **Slot 4**. Slot 1 holds `skate.glasses`; the others are
      **Empty**.
-   - **Equipment**: HEAD `skate.hat`, EYES `skate.glasses`, TORSO `skate.jacket`, the other slots **Nothing**.
+   - **Equipment**: HEAD `showcase.hat`, EYES `skate.glasses`, TORSO `skate.jacket`, the other slots **Nothing**.
 2. Open **Add Resistance** and pick `fire`.
    - Expected: a `fire` row at 0. Drag it to 0.5, then press Ctrl+Z twice: the value goes back to 0, then the row
      goes away. Ctrl+Y brings both back.
-3. On **Slot 2**, pick `skate.hat`, then pick **Empty** on Slot 1. Change **Capacity** to 2.
+3. On **Slot 2**, pick `showcase.hat`, then pick **Empty** on Slot 1. Change **Capacity** to 2.
    - Expected: each step undoes on its own. Capacity cannot go below 0 or above 256.
 4. In **Equipment**, open the **NECK** picker.
-   - Expected: only **Nothing** (no bundled item is made for NECK). The **HEAD** picker offers `skate.hat`, and
+   - Expected: only **Nothing** (no bundled item is made for NECK). The **HEAD** picker offers `skate.hat` and `showcase.hat`, and
      **TORSO** offers `skate.jacket`.
 5. Set HEAD to **Nothing** and press **Play**.
    - Expected: the Mannequin has no hat. Stop, then press Ctrl+Z: the hat is back in HEAD, and on the Mannequin on

@@ -7,12 +7,12 @@ rotation, scale), each with a tooltip in English and French. **Revert** drops th
 item without a slot), and the problem is shown in orange. Items load when the game starts.
 
 A new Feature Showcase project has `Assets/Items/hat.item.json`, the project's copy of the hat the `[Items] Mannequin`
-wears; it overrides the bundled hat.
+wears. It has its own id, so both hats exist (SMP-84).
 
 ## Steps
 
 1. Create a new **Feature Showcase** project. In the Asset Browser, open `Items` and select `hat.item.json`.
-   - Expected: the Properties window shows the hat: Id `skate.hat`, Name Key `item.skate.hat`, Tags `headwear`,
+   - Expected: the Properties window shows the hat: Id `showcase.hat`, Name Key `item.skate.hat`, Tags `headwear`,
      `cosmetic`, Equippable on, Slot `HEAD`, Model `engine:Models/skate_cap.glb`, Offset Y 0, Scale 1 / 1 / 1,
      Hidden Parts `headwear`. Hover any label: a tooltip.
 2. Set **Scale** Y to **2** and **Offset** Y to **0.15**. Click **Apply**.

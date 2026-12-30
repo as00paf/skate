@@ -15,14 +15,10 @@ internal object ScenarioImages {
 
     const val SHEET = "compare.png"
     const val UPDATE_HINT = "skate test --update-baselines"
-    const val NO_CAPTURE = "images are not compared here: run 'skate test' to capture and compare them"
 
     private class Shot(val check: ScenarioCheck, val cells: List<CaptureImages.Cell> = emptyList())
 
     fun run(session: EditorSession, scenario: Scenario, e: Expectation.Images, outDir: File, update: Boolean): Outcome {
-        if (!session.canCapture) {
-            return Outcome(e.shots.map { ScenarioCheck(e.line, it.label, ScenarioCheck.Status.SKIP, NO_CAPTURE) })
-        }
         val projectDir = session.projectFile.parentFile
         val sheet = File(outDir, SHEET)
         val judge = Judge(e, outDir, sheet, update, projectDir)

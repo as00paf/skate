@@ -10,6 +10,7 @@ import com.pafoid.skate.engine.gameplay.currency.ShopEntry
 import com.pafoid.skate.engine.gameplay.currency.ShopService
 import com.pafoid.skate.engine.gameplay.currency.ShopSet
 import com.pafoid.skate.engine.gameplay.items.ItemDatabase
+import com.pafoid.skate.engine.gameplay.items.ItemDef
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.requireComponent
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -53,6 +54,28 @@ class CurrencyUiTest {
         system.update(1.5f)
         assertEquals(CurrencyRows.ROW_KEY, list.shownItems.single().key)
         assertEquals("2.00", list.shownItems.single().args[1])
+    }
+
+    @Test
+    fun ShopRows_FollowItemsLoadedAfterTheSceneStarted_AndTheLanguage() {
+        val items = ItemDatabase()
+        var language = "en"
+        val text = { key: String -> if (key == CurrencyRows.PRICE_PART_KEY) "%s %s" else "$key.$language" }
+        val system = CurrencyUiSystem(events, currency, shops, items, text)
+        system.textRevision = { if (language == "en") 1 else 2 }
+        val scene = Scene("Level")
+        val shop = ShopWidget.create("s")
+        scene.addChild(shop)
+        system.init(scene)
+        items.register(ItemDef("hat", nameKey = "item.hat"))
+        val list = shop.requireComponent<UIListComponent>()
+
+        system.update(0.1f)
+        assertEquals(listOf("@item.hat", "0.05 coin.name.en"), list.shownItems[1].args)
+
+        language = "fr"
+        system.update(0.1f)
+        assertEquals(listOf("@item.hat", "0.05 coin.name.fr"), list.shownItems[1].args)
     }
 
     @Test

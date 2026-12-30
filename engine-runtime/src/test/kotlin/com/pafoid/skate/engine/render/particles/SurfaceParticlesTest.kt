@@ -70,6 +70,18 @@ class SurfaceParticlesTest {
     }
 
     @Test
+    fun emit_WithOnePooledEmitter_LightsDustAndWaterButNotSparks() {
+        val pooled = ParticleEmitter()
+        val surfaces = listOf(SurfaceTypes.METAL to false, SurfaceTypes.SAND to true, SurfaceTypes.COPING to false)
+        for ((surface, lit) in surfaces) {
+            assertTrue(SurfaceParticles.emit(pooled, surface, 1f, 1))
+            assertEquals(lit, pooled.lit, surface.id)
+        }
+        DustPresets.GLASS.applyTo(pooled, 1f, 1)
+        assertTrue(pooled.lit && pooled.additive, "glass adds light it reflects")
+    }
+
+    @Test
     fun emit_OnASurfaceWithoutParticles_LeavesTheEmitterAlone() {
         val e = ParticleEmitter(burstCount = 3)
         assertFalse(SurfaceParticles.emit(e, SurfaceTypes.GRASS, 1f, 1, Vector3f(1f)))
