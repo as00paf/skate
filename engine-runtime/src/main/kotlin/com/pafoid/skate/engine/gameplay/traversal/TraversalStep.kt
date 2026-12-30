@@ -170,6 +170,13 @@ class TraversalStep(internal val queries: ScenePhysicsQueries) {
         return clip?.withWindowsOf(fallback) ?: fallback
     }
 
+    /** The clip the Animator shows for the current pose; null when it has none. */
+    internal fun shownClip(c: TraversalComponent): MoveClip? {
+        val name = c.animationOf(c.poseName) ?: return null
+        return c.clipCache[name]
+            ?: c.clipSource?.clip(name, TraversalPose.loops(c.state))?.also { c.clipCache[name] = it }
+    }
+
     private fun startStepUp(c: TraversalComponent, body: TraversalBody, input: TraversalInput, reading: TraversalResult): TraversalEvent {
         val clip = clipOf(c, TraversalState.STEP_UP.name, MoveClips.STEP_UP)
         val plan = ClimbPlanner.stepUp(body.feet, input.forward, input.speed, reading, clip, c.climbTuning, c.ledgeTuning, queries, input.layerMask, input.exclude)
@@ -327,7 +334,9 @@ class TraversalStep(internal val queries: ScenePhysicsQueries) {
             }
         }
         if (abs(strafe) >= tuning.stickThreshold) {
-            hold.offset = LedgePlanner.shimmy(hold, strafe, tuning, dt)
+            val offset = LedgePlanner.shimmy(hold, strafe, tuning, dt)
+            c.time = if (c.state == TraversalState.SHIMMY) c.time + abs(offset - hold.offset) else 0f
+            hold.offset = offset
             c.state = TraversalState.SHIMMY
             c.pose = if (strafe < 0f) TraversalComponent.SHIMMY_LEFT else ""
         } else {
@@ -369,7 +378,6 @@ class TraversalStep(internal val queries: ScenePhysicsQueries) {
             body.place(Vector3f(hold.feet), ZERO)
             return TraversalEvent.MOVING
         }
-        c.time += dt
         val next = Vector3f(hold.feet).add(0f, rise, 0f)
         if (rise < 0f) {
             val below = hold.feet.y - next.y + GROUND_REACH
@@ -382,6 +390,7 @@ class TraversalStep(internal val queries: ScenePhysicsQueries) {
             if (c.state != TraversalState.CLIMB_UP) body.place(Vector3f(hold.feet), ZERO)
             return TraversalEvent.MOVING
         }
+        c.time += if (climbsBackward(hold, rise)) -dt else dt
         moveTo(body, next, dt)
         hold.feet.set(next)
         return TraversalEvent.MOVING

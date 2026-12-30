@@ -1,6 +1,6 @@
 # ANI-85: traversal moves play once
 
-Design note. **Status: awaiting approval.** The pole is left out (ANI-77).
+Design note. **Status: approved**, with the human's answers below. The pole is left out (ANI-77).
 
 ## Proposal
 
@@ -77,7 +77,7 @@ own `TraversalComponent` gets the fix without a change; there is no new saved se
 - **a.** Rules 1 to 3 in `AnimationSystem`, `Animator`, the state machine, `TraversalSystem` and `TraversalClimbMoves`.
   This meets the task's acceptance for the wall and the ladder.
 - **b.** The paths and clip parts of vault, grab and climb up (`Vault.kt`, `Ledge.kt`), and the durations from the
-  questions below.
+  decisions below.
 
 `gameplay/traversal` and `TraversalSystem` belong to skate-gameplay. I would make these edits under the cross-domain
 exception and list the files.
@@ -104,15 +104,11 @@ The **before** set is taken first, from landing, before any code. The **after** 
 times moved where a duration changes. Both go side by side in `docs/testing/ANI-85.md`. That is 8 window jobs, plus 2
 for the skater's climb out of the water.
 
-## Questions for the human
+## Decisions of the human (2026-12-29)
 
-1. **How fast should the vault be when he runs?** Today he crosses 2.4 m in about 0.25 s, faster than he runs.
-   - **Recommended: keep his running speed, about 0.35 s.** The vault is then visible, played at 3 times its speed.
-   - Keep 0.25 s: no change in feel, but the clip plays at over 4 times its speed and is mostly a blur.
-2. **How long should the climb onto a ledge take?** Today 0.7 s. The clip is a slow 3.9 s climb.
-   - **Recommended: 1.2 s in Parkour, the Showcase Walker and the skater's climb out.** The clip plays at 3.2 times its
-     speed. The engine default stays 0.7 s, so the FPS arena does not change.
-   - Keep 0.7 s everywhere: as quick as now, but at 5.5 times its speed.
-3. **How fast should he shimmy along a ledge?** Today 1.5 m/s. The clip hops at 0.4 m/s.
-   - **Recommended: 0.8 m/s in Parkour**, about one hop a second.
-   - Keep 1.5 m/s: almost two hops a second.
+All three as recommended. They belong to slice b.
+
+1. **The vault when he runs takes about 0.35 s** (today 0.25 s), so he keeps his running speed.
+2. **The climb onto a ledge takes 1.2 s** (today 0.7 s) in Parkour, for the Showcase Walker and for the skater's climb
+   out of the water. The engine default stays 0.7 s.
+3. **The shimmy goes at 0.8 m/s** (today 1.5 m/s) in Parkour.

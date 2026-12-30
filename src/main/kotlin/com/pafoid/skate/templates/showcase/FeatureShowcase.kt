@@ -2058,7 +2058,6 @@ object FeatureShowcase {
             val clips = listOf(EngineDefaults.Animations.IDLE_0, EngineDefaults.Animations.RUNNING, EngineDefaults.Animations.JUMP, EngineDefaults.Animations.FALLING_IDLE) +
                 MixamoParkourClips.SPECS.filter { it.state != null }.map(MixamoParkourClips::reference)
             add(prefabs.spawnAnimatedCharacter(WALKER, at("animation", WALKER_X, 0.05f, WALKER_Z), EngineDefaults.Animations.WALKING, clips).apply {
-                getComponent<Animator>()?.rootMotion = RootMotionSettings(enabled = true, vertical = true)
                 addComponent(CharacterBody3D(radius = WALKER_RADIUS, height = WALKER_HEIGHT - 2f * WALKER_RADIUS, mass = WALKER_MASS))
                 addComponent(InputStateComponent(source = InputSource.NONE))
                 addComponent(PlayerController())

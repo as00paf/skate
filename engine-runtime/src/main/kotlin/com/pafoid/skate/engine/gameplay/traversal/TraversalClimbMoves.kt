@@ -24,6 +24,7 @@ internal fun TraversalStep.climbRise(c: TraversalComponent, hold: ClimbHold, inp
     val threshold = c.ledgeTuning.stickThreshold
     val up = upClip(c, hold.kind)
     val upRise = up.at(c.time + dt).y - up.at(c.time).y
+    val backRise = up.at(c.time - dt).y - up.at(c.time).y
     val down = if (hold.kind == ClimbKind.WALL) {
         clipOf(c, TraversalComponent.WALL_CLIMB_DOWN, MoveClips.WALL_DOWN)
     } else {
@@ -40,11 +41,14 @@ internal fun TraversalStep.climbRise(c: TraversalComponent, hold: ClimbHold, inp
         push >= threshold -> upRise
         !pushDown -> null
         down != null -> down.at(c.time + dt).y - down.at(c.time).y
-        else -> -upRise
+        else -> backRise
     }
     if (rise != null) c.pose = pose
     return rise
 }
+
+/** A ladder or pole climbed down goes back through its up clip. */
+internal fun climbsBackward(hold: ClimbHold, rise: Float): Boolean = rise < 0f && hold.kind != ClimbKind.WALL
 
 private fun TraversalStep.upClip(c: TraversalComponent, kind: ClimbKind) = when (kind) {
     ClimbKind.LADDER -> clipOf(c, TraversalState.LADDER.name, MoveClips.LADDER)

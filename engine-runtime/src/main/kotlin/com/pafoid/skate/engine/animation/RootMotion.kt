@@ -69,6 +69,15 @@ class RootDelta {
     override fun toString() = "RootDelta(translation=$translation, yaw=$yaw)"
 }
 
+/** The root movement the body makes itself while a clip plays, in the character's frame: the pose leaves it out. */
+data class RootAxes(val side: Boolean = false, val up: Boolean = false, val forward: Boolean = false) {
+    val any: Boolean get() = side || up || forward
+
+    companion object {
+        val NONE = RootAxes()
+    }
+}
+
 class RootBone(val index: Int, val name: String, bindLocal: Matrix4f, parentModel: Matrix4f) {
     val bindLocal = Matrix4f(bindLocal)
     val parentModel = Matrix4f(parentModel)
@@ -209,6 +218,24 @@ object RootMotion {
         model.setTranslation(0f, 0f, 0f)
         val pinned = Matrix4f().translation(pos).rotateY(-h).mul(model)
         return local.set(root.parentInverse).mul(pinned)
+    }
+
+    /** Puts the root back at its rest place on [axes]; its rotation and the other axes stay. */
+    fun pin(local: Matrix4f, root: RootBone, axes: RootAxes): Matrix4f {
+        if (!axes.any) return local
+        val model = tmpModel.get().set(root.parentModel).mul(local)
+        val rest = root.restModel
+        model.setTranslation(
+            if (axes.side) rest.m30() else model.m30(),
+            if (axes.up) rest.m31() else model.m31(),
+            if (axes.forward) rest.m32() else model.m32(),
+        )
+        return local.set(root.parentInverse).mul(model)
+    }
+
+    fun pin(pose: Pose, root: RootBone, axes: RootAxes) {
+        if (!axes.any || root.index !in 0 until pose.boneCount) return
+        pose.setBone(root.index, pin(pose.toMatrix(root.index, Matrix4f()), root, axes))
     }
 
     fun pin(pose: Pose, root: RootBone, settings: RootMotionSettings) {

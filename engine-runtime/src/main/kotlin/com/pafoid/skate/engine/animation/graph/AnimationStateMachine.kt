@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.animation.graph
 
+import com.pafoid.skate.engine.animation.RootAxes
 import com.pafoid.skate.engine.animation.RootBone
 import com.pafoid.skate.engine.animation.RootDelta
 import com.pafoid.skate.engine.animation.RootMotion
@@ -102,6 +103,12 @@ class AnimationStateMachine(
     /** Playback rate by state name, on top of the state's own speed (a walk matched to the speed it moves at). */
     val playbackRates: MutableMap<String, Float> = HashMap()
 
+    /** Seconds into a state's motion by state name, for a move that times its clip; the others play on. */
+    val stateTimes: MutableMap<String, Float> = HashMap()
+
+    /** By state name: the root movement the body makes itself, left out of the pose. Needs [pinRoot]. */
+    val bodyMoves: MutableMap<String, RootAxes> = HashMap()
+
     /** Null (the default) leaves [rootDelta] at zero. */
     var rootMotion: Pair<RootBone, RootMotionSettings>? = null
 
@@ -203,7 +210,8 @@ class AnimationStateMachine(
         val dur = motions.getValue(state.motion).duration(parameters)
         advancedTo = t
         if (dur <= 0f) return t
-        val raw = t + dt * state.speed * (playbackRates[state.name] ?: 1f) / dur
+        val played = t + dt * state.speed * (playbackRates[state.name] ?: 1f) / dur
+        val raw = stateTimes[state.name]?.let { it / dur } ?: played
         sourceProgress = raw
         fire(state, t, raw)
         advancedTo = if (state.loop) raw else raw.coerceIn(0f, 1f)
@@ -306,6 +314,7 @@ class AnimationStateMachine(
         val motion = motions.getValue(def.motion)
         motion.evaluate(parameters, time, out)
         if (def.pinRoot) pinRoot?.let { RootMotion.pin(out, it, PINNED) }
+        bodyMoves[state]?.let { moves -> pinRoot?.let { RootMotion.pin(out, it, moves) } }
         if (additive) {
             motion.evaluate(parameters, 0f, reference)
             if (def.pinRoot) pinRoot?.let { RootMotion.pin(reference, it, PINNED) }

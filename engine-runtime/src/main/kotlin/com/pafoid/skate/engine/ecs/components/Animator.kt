@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.ecs.components
 
 import com.pafoid.skate.engine.animation.AnimationLodSettings
 import com.pafoid.skate.engine.animation.MotionWarp
+import com.pafoid.skate.engine.animation.RootAxes
 import com.pafoid.skate.engine.animation.RootBone
 import com.pafoid.skate.engine.animation.RootDelta
 import com.pafoid.skate.engine.animation.RootMotion
@@ -87,6 +88,39 @@ data class Animator(
     /** Rate of the single clip played without a controller. */
     @Transient
     var playbackSpeed: Float = 1f
+
+    /** Seconds into [currentAnimation], set by gameplay that times the clip; NaN lets it play on. */
+    @Transient
+    var clipTime: Float = Float.NaN
+
+    /** The part of [currentAnimation]'s root movement the body makes itself; the pose leaves it out. */
+    @Transient
+    var bodyMoves: RootAxes = RootAxes.NONE
+
+    @Transient
+    private var previousBodyMoves: RootAxes = RootAxes.NONE
+
+    @Transient
+    private var previousHeld: Boolean = false
+
+    /** Advances the single clip and the one it fades from, which stays on its last frame if gameplay timed it. */
+    fun advanceClips(dt: Float) {
+        if (clipTime.isNaN()) currentTime += dt * playbackSpeed else currentTime = clipTime
+        if (blendTime > 0f && previousAnimation != null && !previousHeld) previousTime += dt
+    }
+
+    /** Before the blend: each clip leaves out only what the body did while it played. */
+    fun poseCurrent(skeleton: Skeleton) = poseClip(currentAnimation, currentTime, bodyMoves, skeleton)
+
+    fun posePrevious(skeleton: Skeleton) = poseClip(previousAnimation, previousTime, previousBodyMoves, skeleton)
+
+    private fun poseClip(clip: Animation?, time: Float, moves: RootAxes, skeleton: Skeleton) {
+        clip ?: return
+        clip.update(time, skeleton)
+        val root = if (moves.any) rootBone(skeleton) else null
+        val bone = root?.let { skeleton.bones.getOrNull(it.index) } ?: return
+        RootMotion.pin(bone.localTransform, root, moves)
+    }
 
     /** Saved with the scene; the state machine is rebuilt from it on load. */
     var controllerPath: String? = null
@@ -524,6 +558,10 @@ data class Animator(
 
         previousAnimation = currentAnimation
         previousTime = currentTime
+        previousBodyMoves = bodyMoves
+        previousHeld = !clipTime.isNaN()
+        bodyMoves = RootAxes.NONE
+        clipTime = Float.NaN
         blendTime = blend
         blendDuration = blend
 

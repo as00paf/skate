@@ -24,6 +24,8 @@ class MoveClip(
     val windows: List<WarpWindow>,
     /** [at] goes on past [duration], each cycle adding the cycle's movement. */
     val loop: Boolean = false,
+    /** Metres to the side in one cycle, left out of [path]. */
+    val sideTravel: Float = 0f,
 ) {
     init {
         require(path.isNotEmpty()) { "a move clip needs a path" }
@@ -57,7 +59,8 @@ class MoveClip(
         val missing = fallback.windows.filter { w -> window(w.name) == null }
         if (missing.isEmpty() || fallback.duration <= 0f) return this
         val k = duration / fallback.duration
-        return MoveClip(name, duration, path, (windows + missing.map { it.copy(start = it.start * k, end = it.end * k) }).sortedBy { it.start }, loop)
+        val scaled = missing.map { it.copy(start = it.start * k, end = it.end * k) }
+        return MoveClip(name, duration, path, (windows + scaled).sortedBy { it.start }, loop, sideTravel)
     }
 }
 
@@ -97,13 +100,15 @@ object MoveClips {
         val track = RootTrack.of(clip, root.name) ?: return null
         val settings = RootMotionSettings(enabled = true, horizontal = true, vertical = true, yaw = true)
         val delta = RootDelta()
+        var side = 0f
         val path = (0..points).map { i ->
             val t = clip.duration * i / points
             RootMotion.extract(track, root, settings, 0f, t, false, delta)
             val p = Vector3f(delta.translation).mul(scale)
+            side = p.x
             if (planar) WarpPoint(t, p.setComponent(0, 0f)) else WarpPoint(t, p, delta.yaw)
         }
-        return MoveClip(clip.name, clip.duration, path, clip.warpWindows, loop)
+        return MoveClip(clip.name, clip.duration, path, clip.warpWindows, loop, side)
     }
 
     /** [keys] are a fraction of [duration], then x, y, z in metres, eased between keys. */

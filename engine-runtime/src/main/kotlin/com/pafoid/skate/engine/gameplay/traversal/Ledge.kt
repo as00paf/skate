@@ -2,6 +2,8 @@ package com.pafoid.skate.engine.gameplay.traversal
 
 import com.pafoid.skate.engine.animation.MotionWarp
 import com.pafoid.skate.engine.animation.WarpPoint
+import com.pafoid.skate.engine.animation.retarget.HumanoidBone
+import com.pafoid.skate.engine.assets.data.models.animations.Skeleton
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.Range
 import com.pafoid.skate.engine.gameplay.MotionMath
@@ -111,6 +113,16 @@ object TraversalGoals {
     /** Set every frame, so not in [ALL]. */
     const val LOOK = "look"
     val ALL = listOf(LEFT_HAND, RIGHT_HAND, LEFT_FOOT, RIGHT_FOOT, HIPS)
+
+    private val LIMBS = mapOf(
+        HumanoidBone.LEFT_HAND to LEFT_HAND, HumanoidBone.RIGHT_HAND to RIGHT_HAND,
+        HumanoidBone.LEFT_FOOT to LEFT_FOOT, HumanoidBone.RIGHT_FOOT to RIGHT_FOOT,
+    )
+
+    /** Bone index by goal name. */
+    fun limbBones(skeleton: Skeleton): Map<String, Int> = skeleton.getAllBones()
+        .mapNotNull { bone -> LIMBS[HumanoidBone.fromName(bone.name)]?.let { it to bone.index } }
+        .toMap()
 }
 
 class MovePath(val points: List<WarpPoint>, val duration: Float) {

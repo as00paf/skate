@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.ecs.components
 
 import com.pafoid.skate.engine.addComponent
+import com.pafoid.skate.engine.animation.RootAxes
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.gameplay.CharacterMotion
 import com.pafoid.skate.engine.gameplay.MountRequest
@@ -53,11 +54,21 @@ class CharacterAnimationComponent(
     @Transient
     val rates: MutableMap<String, Float> = LinkedHashMap()
 
+    /** Seconds into [clip]; NaN lets it play on. */
+    @Transient
+    var clipTime: Float = Float.NaN
+
+    /** The part of [clip]'s root movement the body makes itself. */
+    @Transient
+    var bodyMoves: RootAxes = RootAxes.NONE
+
     /** Also clears last frame's parameters and rates. */
     fun request(motion: CharacterMotion) {
         requestedState = motion.state
         clip = motion.animation
         remount = motion.mount != MountRequest.NONE
+        clipTime = motion.animationTime
+        bodyMoves = motion.bodyMoves
         floats.clear()
         rates.clear()
         motion.animation?.let { if (motion.animationRate != 1f) rates[it] = motion.animationRate }
@@ -82,6 +93,8 @@ class CharacterAnimationComponent(
         clip = null
         remount = false
         pending = false
+        clipTime = Float.NaN
+        bodyMoves = RootAxes.NONE
         floats.clear()
         rates.clear()
         bools.clear()
