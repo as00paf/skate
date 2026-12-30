@@ -6,6 +6,7 @@ import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.operations.SkillOps
 import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.windows.project.DefinitionFields
+import com.pafoid.skate.editor.ui.windows.project.NumberText
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.gameplay.skills.DEFAULT_SKILL_PROFILE
 import com.pafoid.skate.engine.gameplay.skills.PRIVATE_SKILL_PROFILE
@@ -23,15 +24,13 @@ class SkillProgressPanel(private val strings: StringManager, private val fields:
     private var amount = DEFAULT_AMOUNT
 
     fun draw(service: SkillService, skill: SkillDefinition?) {
-        fields.text("profile", profile) { name ->
-            profile = name.trim().takeUnless { it.isEmpty() || it.startsWith(PRIVATE_SKILL_PROFILE) } ?: profile
-        }
+        fields.checkedText("profile", profile, ::profileProblem) { profile = it }
         val progress = service.progress(profile)
         val shown = if (progress.xpToNext > 0) "skill_editor.progress.leveling" else "skill_editor.progress"
         MImGui.wrappedText(
             strings.getString(shown, progress.level, progress.points, progress.xp, progress.xp + progress.xpToNext),
         )
-        fields.whole("amount", amount) { amount = it.coerceAtLeast(1) }
+        fields.whole("amount", amount, NumberText.from(1)) { amount = it }
         ImGui.beginDisabled(progress.xpToNext == 0L)
         if (action("skill_editor.give_xp")) EditorViews.run(SkillOps.grant, SkillOps.GrantArgs(profile, xp = amount))
         ImGui.endDisabled()
@@ -40,6 +39,11 @@ class SkillProgressPanel(private val strings: StringManager, private val fields:
         }
         if (nextAction("skill_editor.reset")) EditorViews.run(SkillOps.reset, profile)
         if (skill != null) ranks(service, skill)
+    }
+
+    private fun profileProblem(name: String): String? {
+        val refused = name.isEmpty() || name.startsWith(PRIVATE_SKILL_PROFILE)
+        return if (refused) strings.getString("skill_editor.profile.refused", PRIVATE_SKILL_PROFILE) else null
     }
 
     private fun ranks(service: SkillService, skill: SkillDefinition) {

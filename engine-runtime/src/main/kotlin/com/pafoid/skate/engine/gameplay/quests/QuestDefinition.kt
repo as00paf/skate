@@ -59,6 +59,9 @@ data class QuestSet(val quests: List<QuestDefinition> = emptyList()) {
                     problems += "Objective '${quest.id}/${objective.id}' has goal ${objective.goal}, below 1"
                 }
             }
+            quest.rewards.filter { it.amount < 1 }.forEach {
+                problems += "Quest '${quest.id}' gives ${it.amount} of '${it.kind}', below 1"
+            }
             quest.requires.filter { it !in ids }.forEach {
                 problems += "Quest '${quest.id}' requires unknown quest '$it'"
             }

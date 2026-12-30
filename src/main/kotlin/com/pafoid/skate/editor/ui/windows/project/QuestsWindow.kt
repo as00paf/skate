@@ -5,7 +5,6 @@ import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.operations.QuestOps
-import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.gameplay.quests.QuestDefinition
 import com.pafoid.skate.engine.gameplay.quests.QuestService
@@ -38,9 +37,10 @@ class QuestsWindow(
 
     private fun content(service: QuestService) {
         val definitions = service.all
+        fields.refusals.showFailure("quests")
         if (strings.button("quests.add")) define(definitions + QuestDefaults.quest(definitions))
         ImGui.sameLine()
-        if (strings.button("quests.reset_all")) EditorViews.run(QuestOps.reset, null)
+        if (strings.button("quests.reset_all")) fields.refusals.submit(QuestOps.reset, null)
         if (definitions.isEmpty()) {
             ImGui.textDisabled(strings.getString("quests.empty"))
             return
@@ -61,18 +61,19 @@ class QuestsWindow(
 
     private fun debugButtons(service: QuestService, quest: QuestDefinition) {
         val state = service.state(quest.id)
-        if (state == QuestState.AVAILABLE && strings.button("quests.start")) EditorViews.run(QuestOps.start, quest.id)
+        if (state == QuestState.AVAILABLE && strings.button("quests.start")) {
+            fields.refusals.submit(QuestOps.start, quest.id)
+        }
         if (state == QuestState.ACTIVE) {
-            if (strings.button("quests.fail")) EditorViews.run(QuestOps.fail, quest.id)
+            if (strings.button("quests.fail")) fields.refusals.submit(QuestOps.fail, quest.id)
             ImGui.sameLine()
         }
         val resettable = state != QuestState.AVAILABLE && state != QuestState.LOCKED
-        if (resettable && strings.button("quests.reset")) EditorViews.run(QuestOps.reset, quest.id)
+        if (resettable && strings.button("quests.reset")) fields.refusals.submit(QuestOps.reset, quest.id)
     }
 
     private fun define(quests: List<QuestDefinition>) {
-        fields.refusals.clear()
-        EditorViews.run(QuestOps.define, Json.encodeToJsonElement(QuestSet.serializer(), QuestSet(quests)))
+        fields.refusals.submit(QuestOps.define, Json.encodeToJsonElement(QuestSet.serializer(), QuestSet(quests)))
     }
 
     companion object {

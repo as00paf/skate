@@ -10,7 +10,6 @@ import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.operations.OpFailure
 import com.pafoid.skate.editor.operations.OpResult
 import com.pafoid.skate.editor.operations.SkillOps
-import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.windows.project.DefinitionFields
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.gameplay.skills.SkillDefinition
@@ -36,7 +35,6 @@ class SkillsWindow(
     private val treeTabs = SkillTreeTabs()
 
     private var selectedSkill: String? = null
-    private var refusal: String? = null
 
     override val icon: String = Icons.SITEMAP
     override val relatedWindows: List<String> = listOf("window.quests", "window.console")
@@ -63,8 +61,8 @@ class SkillsWindow(
     private fun content(service: SkillService) {
         toolbar(service.set)
         val set = service.set
+        fields.refusals.showFailure("skill_editor")
         ImGui.pushTextWrapPos(0f)
-        refusal?.let(MImGui::errorText)
         set.warnings(quests = engine.quests.all.map { it.id }.toSet()).forEach(MImGui::warningText)
         ImGui.popTextWrapPos()
         if (set.trees.isEmpty()) {
@@ -151,8 +149,7 @@ class SkillsWindow(
     }
 
     internal fun define(set: SkillSet): Boolean {
-        val result = EditorViews.run(SkillOps.define, Json.encodeToJsonElement(SkillSet.serializer(), set))
-        refusal = (result as? OpResult.Failed)?.message
+        val result = fields.refusals.submit(SkillOps.define, Json.encodeToJsonElement(SkillSet.serializer(), set))
         return result is OpResult.Ok
     }
 

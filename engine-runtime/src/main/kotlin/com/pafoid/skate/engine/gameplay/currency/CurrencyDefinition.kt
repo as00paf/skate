@@ -33,7 +33,9 @@ data class CurrencySet(val currencies: List<CurrencyDefinition> = emptyList()) {
             if (currency.min > currency.max || currency.initial !in currency.min..currency.max) {
                 problems += "Currency '${currency.id}' needs min <= initial <= max"
             }
-            if (currency.decimals < 0) problems += "Currency '${currency.id}' has negative decimals"
+            if (currency.decimals !in 0..MAX_DECIMALS) {
+                problems += "Currency '${currency.id}' needs 0 to $MAX_DECIMALS decimals"
+            }
         }
         return problems
     }
@@ -42,6 +44,8 @@ data class CurrencySet(val currencies: List<CurrencyDefinition> = emptyList()) {
 
     companion object {
         const val EXTENSION = "currencies"
+
+        const val MAX_DECIMALS = 9
 
         fun decode(text: String): CurrencySet = engineJson.decodeFromString(serializer(), text)
     }

@@ -8,6 +8,7 @@ import com.pafoid.skate.editor.help.HelpRouter
 import com.pafoid.skate.editor.operations.AchievementOps
 import com.pafoid.skate.editor.operations.AssetOps
 import com.pafoid.skate.editor.operations.CurrencyOps
+import com.pafoid.skate.editor.operations.GameDataIds
 import com.pafoid.skate.editor.operations.QuestOps
 import com.pafoid.skate.editor.operations.ScenarioOps
 import com.pafoid.skate.editor.operations.ShopOps
@@ -82,6 +83,7 @@ class WindowRegistry(
     editor: Editor,
     projectManager: ProjectManager,
 ) {
+    private val gameDataIds = GameDataIds(editor.editorSession)
     private val osmMap = OsmMapServices({ editor.settingsManager.editorSettings })
     private val session = editor.editorSession
 
@@ -120,8 +122,8 @@ class WindowRegistry(
         QuestsWindow(engine, hasProject = projectManager::hasProject) { QuestOps.service(session) },
         SkillsWindow(engine, hasProject = projectManager::hasProject) { SkillOps.service(session) },
         CurrenciesWindow(engine, hasProject = projectManager::hasProject) { CurrencyOps.service(session) },
-        WeaponsWindow(engine, hasProject = projectManager::hasProject) { WeaponOps.library(session) },
-        ShopsWindow(engine, hasProject = projectManager::hasProject) { ShopOps.service(session) },
+        WeaponsWindow(engine, gameDataIds, hasProject = projectManager::hasProject) { WeaponOps.library(session) },
+        ShopsWindow(engine, gameDataIds, hasProject = projectManager::hasProject) { ShopOps.service(session) },
         PlayChangesDialog(engine, editor.playModeHandler.playChangesReview, editor.playModeHandler::keepPlayChanges),
         SearchEverywhereWindow(engine, projectManager::getProjectDirectory),
         ProjectWizardWindow(engine) { editor.settingsManager.editorSettings.defaultProjectsPath },

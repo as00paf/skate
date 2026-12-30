@@ -12,7 +12,7 @@ The Weapons window edits the game's weapons, saved in `Assets/Data/game.weapons`
 - **Ammo and reload**: the magazine, the ammo item and the reload.
 - **Sounds**: a sound file for the shot, dry fire, reload, impact or explosion. An empty field plays the built-in sound and `none` plays nothing.
 
-**Up**, **Down** and **Remove** reorder and delete weapons. Each edit is **one step you can undo** with Ctrl+Z. An invalid set (blank or repeated ids, a rate, magazine, damage or aim zoom of 0 or less, an unknown ammo item) is refused and the reason is logged.
+**Up**, **Down** and **Remove** reorder and delete weapons. Each edit is **one step you can undo** with Ctrl+Z. A value that cannot be used is not saved: a yellow line under the field says why, until your next valid edit. Refused values are a blank or repeated id, text in a number field, a rate, magazine, damage or aim zoom of 0 or less, and an ammo item or a prefab that does not exist. The arrow of those last two lists what the project has.
 
 Weapon Holder, Weapon Pickup and Held Weapon components in scenes and prefabs follow a change of the **Id**. Scripts do not: the console names those that still use the old id.
 

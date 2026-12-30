@@ -54,6 +54,7 @@ class AchievementsWindow(
 
     private fun content(service: AchievementService) {
         val definitions = service.all
+        fields.refusals.showFailure("achievements")
         if (button("achievements.add")) define(definitions + AchievementDefaults.achievement(definitions))
         if (definitions.isEmpty()) {
             MImGui.wrappedText(strings.getString("achievements.empty"))
@@ -102,9 +103,8 @@ class AchievementsWindow(
     private fun button(key: String): Boolean = strings.tipped(ImGui.button(strings.label(key)), key)
 
     private fun define(definitions: List<AchievementDefinition>) {
-        fields.refusals.clear()
         val set = Json.encodeToJsonElement(AchievementSet.serializer(), AchievementSet(definitions))
-        EditorViews.run(AchievementOps.define, set)
+        fields.refusals.submit(AchievementOps.define, set)
     }
 
     private fun unlock(id: String) = run(AchievementOps.unlock, id, "achievements.log.unlocked", id)

@@ -7,8 +7,8 @@ import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
+import com.pafoid.skate.editor.operations.GameDataIds
 import com.pafoid.skate.editor.operations.WeaponOps
-import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.gameplay.weapons.WeaponDefinition
 import com.pafoid.skate.engine.gameplay.weapons.WeaponLibrary
@@ -18,12 +18,15 @@ import imgui.flag.ImGuiCond
 import kotlinx.serialization.json.Json
 
 class WeaponsWindow(
-    private val engine: Engine,
+    engine: Engine,
+    ids: GameDataIds,
     private val hasProject: () -> Boolean = { true },
     private val library: () -> WeaponLibrary,
 ) : EditorWindow(NAME) {
     private val strings = engine.stringManager
     private val fields = DefinitionFields(strings, "weapons")
+    private val rowFields = WeaponFields(fields, IdChoices.items(ids, optional = true), IdChoices.prefabs(ids))
+    private val refresh = ChoiceRefresh(ids, rowFields.items, rowFields.prefabs)
 
     override val icon: String = Icons.GUN
     override val relatedWindows: List<String> = listOf("window.currencies", "window.console")
@@ -38,6 +41,8 @@ class WeaponsWindow(
     }
 
     private fun content(definitions: List<WeaponDefinition>) {
+        refresh.update()
+        fields.refusals.showFailure("weapons")
         if (strings.tipped(ImGui.button(strings.label("weapons.add")), "weapons.add")) {
             define(definitions + WeaponDefaults.weapon(definitions))
         }
@@ -58,14 +63,14 @@ class WeaponsWindow(
     private fun body(all: List<WeaponDefinition>, index: Int, w: WeaponDefinition) {
         fun update(change: WeaponDefinition) = define(all.toMutableList().also { it[index] = change })
         fields.id("id", w.id, all.map { it.id } - w.id) {
-            EditorViews.run(WeaponOps.rename, WeaponOps.RenameArgs(w.id, it))
+            fields.refusals.submit(WeaponOps.rename, WeaponOps.RenameArgs(w.id, it))
         }
         for (section in WeaponRows.sections) {
             val rows = section.rowsFor(w)
             if (rows.isEmpty()) continue
             section.titleKey?.let { ImGui.separatorText(strings.getString(it)) }
             for (row in rows) {
-                row.draw(fields, w, ::update)
+                row.draw(rowFields, w, ::update)
                 if (row.path == "weaponClass") slot(w)
             }
         }
@@ -92,7 +97,7 @@ class WeaponsWindow(
     }
 
     internal fun define(weapons: List<WeaponDefinition>) {
-        EditorViews.run(WeaponOps.define, Json.encodeToJsonElement(WeaponSet.serializer(), WeaponSet(weapons)))
+        fields.refusals.submit(WeaponOps.define, Json.encodeToJsonElement(WeaponSet.serializer(), WeaponSet(weapons)))
     }
 
     companion object {

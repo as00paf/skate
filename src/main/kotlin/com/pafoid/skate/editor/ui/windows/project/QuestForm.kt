@@ -1,7 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.project
 
 import com.pafoid.skate.editor.operations.QuestOps
-import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.gameplay.quests.ObjectiveDefinition
 import com.pafoid.skate.engine.gameplay.quests.QuestDefinition
@@ -16,13 +15,11 @@ class QuestForm(private val strings: StringManager, private val fields: Definiti
         val quest = all[index]
         fun update(change: QuestDefinition) = define(all.replaced(index, change))
         fields.id("id", quest.id, all.map { it.id } - quest.id) {
-            EditorViews.run(QuestOps.rename, QuestOps.RenameArgs(quest.id, it))
+            fields.refusals.submit(QuestOps.rename, QuestOps.RenameArgs(quest.id, it))
         }
         fields.text("title_key", quest.titleKey) { update(quest.copy(titleKey = it)) }
         fields.text("description_key", quest.descriptionKey) { update(quest.copy(descriptionKey = it)) }
-        fields.text("requires", quest.requires.joinToString(", ")) { value ->
-            update(quest.copy(requires = value.split(',').map { it.trim() }.filter { it.isNotEmpty() }))
-        }
+        requirements(quest, all.map { it.id } - quest.id, ::update)
         fields.flag("ordered", quest.ordered) { update(quest.copy(ordered = it)) }
         ImGui.sameLine()
         fields.flag("auto_start", quest.autoStart) { update(quest.copy(autoStart = it)) }
@@ -37,6 +34,18 @@ class QuestForm(private val strings: StringManager, private val fields: Definiti
         if (strings.button("quests.remove")) {
             define(all.replaced(index, null).map { it.copy(requires = it.requires - quest.id) })
         }
+    }
+
+    private fun requirements(quest: QuestDefinition, others: List<String>, update: (QuestDefinition) -> Unit) {
+        fun ids(text: String) = text.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+        fields.checkedText(
+            "requires",
+            quest.requires.joinToString(", "),
+            { typed ->
+                val unknown = ids(typed).firstOrNull { it !in others }
+                unknown?.let { strings.getString("definitions.unknown.quest", it) }
+            },
+        ) { update(quest.copy(requires = ids(it))) }
     }
 
     private fun objectives(service: QuestService, quest: QuestDefinition, update: (QuestDefinition) -> Unit) {
@@ -63,19 +72,19 @@ class QuestForm(private val strings: StringManager, private val fields: Definiti
         val progress = service.progress(quest.id, objective.id)
         ImGui.text(strings.getString("quests.objective.progress", objective.id, progress, objective.goal))
         fields.id("objective_id", objective.id, quest.objectives.map { it.id } - objective.id) {
-            EditorViews.run(QuestOps.rename, QuestOps.RenameArgs(quest.id, it, objective.id))
+            fields.refusals.submit(QuestOps.rename, QuestOps.RenameArgs(quest.id, it, objective.id))
         }
         fields.text("objective_description_key", objective.descriptionKey) {
             update(objective.copy(descriptionKey = it))
         }
         fields.text("objective_stat", objective.stat.orEmpty()) { update(objective.copy(stat = it.ifEmpty { null })) }
-        fields.whole("objective_goal", objective.goal) { update(objective.copy(goal = it.coerceAtLeast(1))) }
+        fields.whole("objective_goal", objective.goal, NumberText.from(1)) { update(objective.copy(goal = it)) }
         fields.flag("optional", objective.optional) { update(objective.copy(optional = it)) }
         ImGui.sameLine()
         fields.flag("hidden", objective.hidden) { update(objective.copy(hidden = it)) }
         if (service.state(quest.id) == QuestState.ACTIVE && !service.isObjectiveDone(quest.id, objective.id)) {
             if (strings.button("quests.objective.complete")) {
-                EditorViews.run(QuestOps.complete, QuestOps.ObjectiveArgs(quest.id, objective.id))
+                fields.refusals.submit(QuestOps.complete, QuestOps.ObjectiveArgs(quest.id, objective.id))
             }
             ImGui.sameLine()
         }

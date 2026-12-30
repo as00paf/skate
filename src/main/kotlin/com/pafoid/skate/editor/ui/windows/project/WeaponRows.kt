@@ -12,8 +12,10 @@ import com.pafoid.skate.engine.gameplay.weapons.WeaponClass
 import com.pafoid.skate.engine.gameplay.weapons.WeaponDefinition
 import com.pafoid.skate.engine.gameplay.weapons.WeaponKind
 
+internal class WeaponFields(val plain: DefinitionFields, val items: IdChoices, val prefabs: IdChoices)
+
 internal fun interface WeaponInput<T> {
-    fun draw(fields: DefinitionFields, path: String, value: T, commit: (T) -> Unit)
+    fun draw(fields: WeaponFields, path: String, value: T, commit: (T) -> Unit)
 }
 
 internal class WeaponRow<T>(
@@ -23,7 +25,7 @@ internal class WeaponRow<T>(
     val set: WeaponDefinition.(T) -> WeaponDefinition,
     val shown: (WeaponDefinition) -> Boolean = { true },
 ) {
-    fun draw(fields: DefinitionFields, w: WeaponDefinition, commit: (WeaponDefinition) -> Unit) =
+    fun draw(fields: WeaponFields, w: WeaponDefinition, commit: (WeaponDefinition) -> Unit) =
         input.draw(fields, path, get(w)) { commit(w.set(it)) }
 }
 
@@ -38,13 +40,23 @@ internal class WeaponSection(
 internal object WeaponRows {
     const val DEFAULT_FUSE = 3f
 
-    private val text = WeaponInput<String> { fields, path, value, commit -> fields.text(path, value, commit) }
-    private val decimal = WeaponInput<Float> { fields, path, value, commit -> fields.decimal(path, value, commit) }
-    private val whole = WeaponInput<Int> { fields, path, value, commit -> fields.whole(path, value, commit) }
-    private val toggle = WeaponInput<Boolean> { fields, path, value, commit -> fields.flag(path, value, commit) }
+    private val text = WeaponInput<String> { fields, path, value, commit -> fields.plain.text(path, value, commit) }
+    private val decimal = WeaponInput<Float> { fields, path, value, commit ->
+        fields.plain.decimal(path, value, commit)
+    }
+    private val whole = WeaponInput<Int> { fields, path, value, commit ->
+        fields.plain.whole(path, value, commit = commit)
+    }
+    private val item = WeaponInput<String> { fields, path, value, commit ->
+        fields.plain.reference(path, value, fields.items, commit = commit)
+    }
+    private val prefab = WeaponInput<String> { fields, path, value, commit ->
+        fields.plain.reference(path, value, fields.prefabs, commit = commit)
+    }
+    private val toggle = WeaponInput<Boolean> { fields, path, value, commit -> fields.plain.flag(path, value, commit) }
 
     private fun <T : Enum<T>> choice(options: List<T>) =
-        WeaponInput<T> { fields, path, value, commit -> fields.choice(path, value, options, commit) }
+        WeaponInput<T> { fields, path, value, commit -> fields.plain.choice(path, value, options, commit) }
 
     private val hitscan = { w: WeaponDefinition -> w.kind == WeaponKind.HITSCAN }
     private val projectile = { w: WeaponDefinition -> w.kind == WeaponKind.PROJECTILE }
@@ -72,7 +84,7 @@ internal object WeaponRows {
             WeaponRow("weaponClass", choice(WeaponClass.entries), { it.weaponClass }, { copy(weaponClass = it) }),
             WeaponRow("kind", choice(WeaponKind.entries), { it.kind }, { copy(kind = it) }),
             WeaponRow("drawSeconds", decimal, { it.drawSeconds }, { copy(drawSeconds = it) }),
-            WeaponRow("dropPrefab", text, { it.dropPrefab }, { copy(dropPrefab = it) }),
+            WeaponRow("dropPrefab", prefab, { it.dropPrefab }, { copy(dropPrefab = it) }),
         ),
     )
 
@@ -112,7 +124,7 @@ internal object WeaponRows {
         "weapons.section.ammo",
         listOf(
             WeaponRow("magazineSize", whole, { it.magazineSize }, { copy(magazineSize = it) }),
-            WeaponRow("ammoType", text, { it.ammoType }, { copy(ammoType = it) }),
+            WeaponRow("ammoType", item, { it.ammoType }, { copy(ammoType = it) }),
             WeaponRow("reloadSeconds", decimal, { it.reloadSeconds }, { copy(reloadSeconds = it) }),
             WeaponRow("reloadMode", choice(ReloadMode.entries), { it.reloadMode }, { copy(reloadMode = it) }),
             WeaponRow("autoReload", toggle, { it.autoReload }, { copy(autoReload = it) }),
@@ -122,7 +134,7 @@ internal object WeaponRows {
     private val flight = WeaponSection(
         "weapons.projectile",
         listOf(
-            WeaponRow("projectile.prefab", text, { it.projectile.prefab }, { v -> projectile { copy(prefab = v) } }),
+            WeaponRow("projectile.prefab", prefab, { it.projectile.prefab }, { v -> projectile { copy(prefab = v) } }),
             WeaponRow("projectile.speed", decimal, { it.projectile.speed }, { v -> projectile { copy(speed = v) } }),
             WeaponRow("projectile.liftDeg", decimal, { it.projectile.liftDeg }, { v ->
                 projectile { copy(liftDeg = v) }
@@ -163,7 +175,7 @@ internal object WeaponRows {
             WeaponRow("projectile.splashImpulse", decimal, { it.projectile.splashImpulse }, { v ->
                 projectile { copy(splashImpulse = v) }
             }, hasBlast),
-            WeaponRow("projectile.blastPrefab", text, { it.projectile.blastPrefab }, { v ->
+            WeaponRow("projectile.blastPrefab", prefab, { it.projectile.blastPrefab }, { v ->
                 projectile { copy(blastPrefab = v) }
             }, hasBlast),
         ),
@@ -206,7 +218,7 @@ internal object WeaponRows {
             WeaponRow("projectile.area.blocksSight", toggle, { it.projectile.area.blocksSight }, { v ->
                 area { copy(blocksSight = v) }
             }, hasArea),
-            WeaponRow("projectile.area.prefab", text, { it.projectile.area.prefab }, { v ->
+            WeaponRow("projectile.area.prefab", prefab, { it.projectile.area.prefab }, { v ->
                 area { copy(prefab = v) }
             }, hasArea),
         ),

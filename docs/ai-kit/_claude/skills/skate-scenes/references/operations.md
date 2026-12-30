@@ -788,7 +788,7 @@ Writes an open scene to another .scene file and renames the scene after it; a fi
 
 ### `shop.define` (edit)
 
-Replaces the game's shops with a whole set ({"shops": [...]}, as the .shops file holds it) and writes the file; refused when invalid; one undo step
+Replaces the game's shops with a whole set ({"shops": [...]}, as the .shops file holds it) and writes the file; refused when invalid, or when it adds an unknown item or currency; one undo step
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
@@ -1010,7 +1010,7 @@ Sets the rounds loaded in one of the entity's weapons (magazine) and/or its rese
 
 ### `weapon.define` (edit)
 
-Replaces the game's weapon definitions with a whole set ({"weapons": [...]}, as the .weapons file holds it) and writes the file; refused when invalid; one undo step
+Replaces the game's weapon definitions with a whole set ({"weapons": [...]}, as the .weapons file holds it) and writes the file; refused when invalid, or when it adds an unknown ammo item or prefab; one undo step
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|

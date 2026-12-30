@@ -42,6 +42,9 @@ data class ShopSet(val shops: List<ShopDefinition> = emptyList()) {
                 if (entry.price.isEmpty() || entry.price.values.any { it < 0 }) {
                     problems += "Shop '${shop.id}' entry '${entry.itemId}' needs a non-negative price"
                 }
+                if (entry.stock < -1) {
+                    problems += "Shop '${shop.id}' entry '${entry.itemId}' has a stock below -1"
+                }
                 if (entry.sellBack !in 0.0..1.0) {
                     problems += "Shop '${shop.id}' entry '${entry.itemId}' sellBack is outside 0..1"
                 }

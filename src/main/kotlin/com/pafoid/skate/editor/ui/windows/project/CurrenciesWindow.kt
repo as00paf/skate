@@ -5,7 +5,6 @@ import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.operations.CurrencyOps
-import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.gameplay.currency.CurrencyDefinition
 import com.pafoid.skate.engine.gameplay.currency.CurrencyService
@@ -36,9 +35,10 @@ class CurrenciesWindow(
 
     private fun content(service: CurrencyService) {
         val definitions = service.all
+        fields.refusals.showFailure("currencies")
         if (strings.button("currencies.add")) define(definitions + CurrencyDefaults.currency(definitions))
         ImGui.sameLine()
-        if (strings.button("currencies.reset_all")) EditorViews.run(CurrencyOps.reset, Unit)
+        if (strings.button("currencies.reset_all")) fields.refusals.submit(CurrencyOps.reset, Unit)
         if (definitions.isEmpty()) {
             ImGui.textDisabled(strings.getString("currencies.empty"))
             return
@@ -58,7 +58,7 @@ class CurrenciesWindow(
     private fun body(all: List<CurrencyDefinition>, index: Int, definition: CurrencyDefinition) {
         fun update(change: CurrencyDefinition) = define(all.replaced(index, change))
         fields.id("id", definition.id, all.map { it.id } - definition.id) {
-            EditorViews.run(CurrencyOps.rename, CurrencyOps.RenameArgs(definition.id, it))
+            fields.refusals.submit(CurrencyOps.rename, CurrencyOps.RenameArgs(definition.id, it))
         }
         fields.text("name_key", definition.nameKey) { update(definition.copy(nameKey = it)) }
         fields.text("symbol_key", definition.symbolKey) { update(definition.copy(symbolKey = it)) }
@@ -66,8 +66,8 @@ class CurrenciesWindow(
         amount("initial", definition.initial) { update(definition.copy(initial = it)) }
         amount("min", definition.min) { update(definition.copy(min = it)) }
         amount("max", definition.max) { update(definition.copy(max = it)) }
-        fields.whole("decimals", definition.decimals) {
-            update(definition.copy(decimals = it.coerceIn(0, MAX_DECIMALS)))
+        fields.whole("decimals", definition.decimals, NumberText.between(0, CurrencySet.MAX_DECIMALS)) {
+            update(definition.copy(decimals = it))
         }
         fields.flag("persistent", definition.persistent) { update(definition.copy(persistent = it)) }
         strings.moveButtons("currencies", all, index, ::define)
@@ -76,24 +76,24 @@ class CurrenciesWindow(
 
     private fun debugButtons(definition: CurrencyDefinition) {
         if (strings.button("currencies.add_ten")) {
-            EditorViews.run(CurrencyOps.add, CurrencyOps.AmountArgs(definition.id, DEBUG_STEP))
+            fields.refusals.submit(CurrencyOps.add, CurrencyOps.AmountArgs(definition.id, DEBUG_STEP))
         }
         ImGui.sameLine()
         if (strings.button("currencies.spend_ten")) {
-            EditorViews.run(CurrencyOps.spend, CurrencyOps.AmountArgs(definition.id, DEBUG_STEP))
+            fields.refusals.submit(CurrencyOps.spend, CurrencyOps.AmountArgs(definition.id, DEBUG_STEP))
         }
         ImGui.sameLine()
         if (strings.button("currencies.reset")) {
-            EditorViews.run(CurrencyOps.set, CurrencyOps.AmountArgs(definition.id, definition.initial))
+            fields.refusals.submit(CurrencyOps.set, CurrencyOps.AmountArgs(definition.id, definition.initial))
         }
     }
 
     private fun amount(field: String, value: Long, commit: (Long) -> Unit) =
-        fields.text(field, value.toString()) { it.toLongOrNull()?.let(commit) }
+        fields.number(field, value, NumberText.LONG, commit = commit)
 
     private fun define(currencies: List<CurrencyDefinition>) {
-        fields.refusals.clear()
-        EditorViews.run(CurrencyOps.define, Json.encodeToJsonElement(CurrencySet.serializer(), CurrencySet(currencies)))
+        val set = Json.encodeToJsonElement(CurrencySet.serializer(), CurrencySet(currencies))
+        fields.refusals.submit(CurrencyOps.define, set)
     }
 
     companion object {
@@ -101,6 +101,5 @@ class CurrenciesWindow(
         private const val FIRST_WIDTH = 520f
         private const val FIRST_HEIGHT = 420f
         private const val DEBUG_STEP = 10L
-        private const val MAX_DECIMALS = 9
     }
 }
