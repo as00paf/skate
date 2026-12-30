@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.editor.commands.render.DrawDistance
 import com.pafoid.skate.editor.commands.render.WeatherLook
+import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.data.models.AlphaMode
 import com.pafoid.skate.engine.assets.data.models.Material
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
@@ -159,6 +160,47 @@ class LookOpsTest {
     }
 
     @Test
+    fun MaterialEdit_LinkedMaterial_WritesItsFile_ForEveryLinkedEntity_AndUndoRestoresIt() {
+        val (scene, path, go) = first<RenderComponent>()
+        val rc = go.required<RenderComponent>()
+        val target = """"scene": ${quote(scene.name)}, "entity": ${quote(path)}"""
+        val relative = "Assets/Materials/Shared.skmat"
+        val file = File(projectFile.parentFile, relative)
+        val saved = """{"name": "Shared paint", "params": {"roughnessFactor": [0.2]}}"""
+        ok(MaterialOps.saveFile, """{"file": "$relative", "material": $saved}""")
+        val original = file.readText()
+        val twinRender = RenderComponent(material = Material(), materialPath = file.absolutePath)
+        val twin = GameObject("Twin").addComponent(twinRender)
+        scene.addChild(twin)
+        ok(MaterialOps.assign, """{$target, "kind": "load", "path": "$relative"}""")
+        val red = """{$target, "values": {"baseColor": [1, 0, 0, 1]}}"""
+
+        val answer = (ok(MaterialOps.edit, red) as OpResult.Ok).data as JsonObject
+
+        assertEquals(JsonObject(mapOf("changed" to JsonPrimitive(true), "file" to JsonPrimitive(relative))), answer)
+        val written = MaterialAsset.load(file)
+        assertEquals("Shared paint", written.name)
+        assertEquals(listOf(1f, 0f, 0f, 1f), written.params["baseColor"])
+        assertEquals(0.2f, written.params["roughnessFactor"]?.single(), "the other values stay")
+        for (linked in listOf(rc, twinRender)) {
+            assertEquals(Vector4f(1f, 0f, 0f, 1f), linked.requiredMaterial.baseColor)
+        }
+        assertFalse(ok(MaterialOps.edit, red).changed)
+
+        assertTrue(session.undo())
+        assertEquals(original, file.readText())
+        assertEquals(Vector4f(1f), rc.requiredMaterial.baseColor)
+
+        assertTrue(file.delete())
+        assertTrue("Shared.skmat" in failed(MaterialOps.edit, red))
+        ok(MaterialOps.assign, """{$target, "kind": "unlink"}""")
+        assertTrue(ok(MaterialOps.edit, red).changed)
+        assertEquals(Vector4f(1f, 0f, 0f, 1f), rc.requiredMaterial.baseColor)
+        assertFalse(file.exists(), "an unlinked edit writes no file")
+        scene.removeChild(twin)
+    }
+
+    @Test
     fun MaterialAssign_EngineMaterial_LoadsAndLinks_AsAnEngineReference() {
         val (scene, path, go) = first<RenderComponent>()
         val rc = go.required<RenderComponent>()
@@ -181,7 +223,10 @@ class LookOpsTest {
         }
         val readOnly = failed(MaterialOps.save, """{$target}""")
         assertTrue("path" in readOnly, readOnly)
+        val refused = failed(MaterialOps.edit, """{$target, "values": {"metallic": 0.3}}""")
+        assertTrue(rock in refused && "material.save" in refused && "unlink" in refused, refused)
         assertEquals(expected, MaterialAsset.load(File(paths.absolute(rock))), "the engine's file is untouched")
+        ok(MaterialOps.assign, """{$target, "kind": "unlink"}""")
     }
 
     @Test

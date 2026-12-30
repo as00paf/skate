@@ -48,20 +48,25 @@ private fun EditorSession.materialFileOf(path: String): File {
     return engine.assetsManager.paths.engineDefaults.resolve(path) ?: throw OpFailure("No engine material '$path'")
 }
 
-private fun EditorSession.linkedMaterialFile(component: RenderComponent): File {
+private fun EditorSession.linkedMaterialFile(component: RenderComponent, wayOut: String): File {
     val path = component.materialPath ?: throw OpFailure("Not linked to a file: give 'path'")
-    val file = projectFileOf(path).absoluteFile
+    val file = materialFileOf(path)
     val root = projects.getProjectDirectory()?.absoluteFile?.normalize()
     val inProject = root != null && file.normalize().startsWith(root)
     val saved = engine.assetsManager.paths.relativize(file.path)
     if (!inProject && EngineDefaults.isReference(saved)) {
-        throw OpFailure("Linked to the engine's $saved: give 'path' to save a copy in the project")
+        throw OpFailure("Linked to the engine's $saved: $wayOut")
     }
     return file
 }
 
 private fun partMaterial(component: RenderComponent): Material =
     component.model?.mesh?.firstOrNull()?.material ?: Material()
+
+internal fun MaterialAsset.withValues(state: MaterialState, name: String = this.name): MaterialAsset {
+    val values = MaterialAsset.from(state.validated().toMaterial(), name)
+    return values.copy(schema = schema)
+}
 
 private fun copyOf(material: Material): Material = MaterialState.of(material).toMaterial()
 
@@ -77,7 +82,11 @@ object MaterialOps {
     )
 
     val edit = object : Operation<Edit>(
-        "material.edit", "Sets values of an entity's material override (colour, PBR factors, alpha, textures by path)", OpKind.EDIT,
+        "material.edit", "Sets values of an entity's material override (colour, PBR factors, alpha, textures by path). " +
+            "A linked material is edited in its .skmat file, for every entity linked to it: the file is written " +
+            "at once, the answer names it and undo restores it. Refused when linked to an engine material: " +
+            "material.save with 'path' links a project copy, material.assign with kind unlink edits this entity alone",
+        OpKind.EDIT,
         listOf(
             SCENE, ENTITY,
             OpParam(
@@ -89,18 +98,61 @@ object MaterialOps {
             ),
         ),
     ) {
-        override fun parse(args: OpArgs) = Edit(args.entityRef(), args.json("values") as? JsonObject ?: throw OpFailure("'values' must be an object"))
+        override fun parse(args: OpArgs): Edit {
+            val values = args.json("values") as? JsonObject ?: throw OpFailure("'values' must be an object")
+            return Edit(args.entityRef(), values)
+        }
 
         override fun run(session: EditorSession, args: Edit): OpResult {
             val target = args.ref?.let { session.render(it) }
+            val values = args.values ?: JsonObject(emptyMap())
+            return if (target?.materialPath != null) {
+                editLinked(session, target, values)
+            } else {
+                editOverride(session, args, target, values)
+            }
+        }
+
+        private fun editOverride(
+            session: EditorSession,
+            args: Edit,
+            target: RenderComponent?,
+            values: JsonObject,
+        ): OpResult {
             val material = args.material ?: target?.material
                 ?: throw OpFailure("'${args.ref?.path}' has no material override: run material.assign with kind override first")
             val before = args.before ?: MaterialState.of(material)
-            val after = args.after ?: patch(before, args.values ?: JsonObject(emptyMap())) { session.engine.assetsManager.getTexture(it) }
+            val after = args.after ?: patch(before, values, session.engine.assetsManager::getTexture)
             val command = EditMaterialCommand(material, before, after, args.targetName ?: target?.gameObject?.name)
             if (command.isNoOp) return edited(false)
             session.execute(command)
             return edited(true)
+        }
+
+        private fun editLinked(session: EditorSession, component: RenderComponent, values: JsonObject): OpResult {
+            val file = session.linkedMaterialFile(
+                component,
+                "run material.save with 'path' to link a copy in the project, or material.assign with kind unlink, " +
+                    "then edit",
+            )
+            val assets = session.engine.assetsManager
+            val (asset, before) = runCatching {
+                MaterialAsset.load(file).let { it to MaterialState.of(it.toMaterial(assets::getTexture)) }
+            }.getOrElse {
+                throw OpFailure(
+                    "Linked to ${file.path}, which cannot be read (${it.message}): run material.assign with kind " +
+                        "load for another file, or with kind unlink, then edit",
+                )
+            }
+            val after = patch(before, values, assets::getTexture).validated()
+            val changed = before != after
+            if (changed) saveFile.run(session, MaterialFile(file, asset.withValues(after).toJson()))
+            return OpResult.Ok(
+                buildJsonObject {
+                    put("changed", changed)
+                    put("file", assets.paths.relativize(file.path))
+                },
+            )
         }
     }
 
@@ -187,7 +239,7 @@ object MaterialOps {
             val component = args.component ?: session.render(args.ref ?: throw OpFailure("No entity given"))
             val material = component.material ?: throw OpFailure("No material override to save")
             val file = args.path?.let { session.projectFileOf(it).absoluteFile }
-                ?: session.linkedMaterialFile(component)
+                ?: session.linkedMaterialFile(component, "give 'path' to save a copy in the project")
             session.execute(SaveMaterialAssetCommand(material, file, session.engine.assetsManager.paths))
             if (args.link) assign.run(session, Assign(AssignMaterialCommand.Kind.LINK, path = file.path, component = component))
             return OpResult.Ok(buildJsonObject { put("file", file.path) })
