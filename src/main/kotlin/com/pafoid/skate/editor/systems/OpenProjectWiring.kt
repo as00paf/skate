@@ -21,6 +21,7 @@ object OpenProjectWiring {
             audio.applyConfig(event.project.gameplaySettings.audio.toConfig())
             catalog.projectRoot = root(event.project)
         }
+        events.subscribe<ProjectEvent.Reloaded> { audio.applyConfig(it.project.gameplaySettings.audio.toConfig()) }
         events.subscribe<ProjectEvent.Created> { catalog.projectRoot = root(it.project) }
         events.subscribe<ProjectEvent.Closed> { catalog.projectRoot = null }
     }
@@ -29,6 +30,7 @@ object OpenProjectWiring {
         video.showInFolder = FileBrowser::reveal
         video.sliceMillis = EXPORT_SLICE_MILLIS
         events.subscribe<ProjectEvent.Opened> { video.store = videoStore(it.project) }
+        events.subscribe<ProjectEvent.Reloaded> { video.store = videoStore(it.project) }
         events.subscribe<ProjectEvent.Created> { video.store = videoStore(it.project) }
         events.subscribe<ProjectEvent.Closed> { video.store = null }
     }

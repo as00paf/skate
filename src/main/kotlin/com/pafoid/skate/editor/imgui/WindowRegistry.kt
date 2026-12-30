@@ -126,7 +126,7 @@ class WindowRegistry(
         ProjectWizardWindow(engine) { editor.settingsManager.editorSettings.defaultProjectsPath },
         AudioInspectorWindow(engine, projectManager),
         ProjectWindow(engine, projectManager, reimport = importCache::reimport),
-        ScriptEditorWindow(engine, projectManager, editor.settingsManager, conflicts = editor.scriptConflicts).also {
+        ScriptEditorWindow(engine, projectManager, editor.settingsManager, conflicts = editor.diskConflicts).also {
             EditorViews.scripts = it.controls
             editor.unsavedAssets.register(it::unsavedAssets)
         },

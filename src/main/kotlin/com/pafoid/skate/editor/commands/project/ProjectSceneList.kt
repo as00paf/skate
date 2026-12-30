@@ -20,6 +20,15 @@ object ProjectSceneList {
             project.testScenes = testScenes
         }
 
+        fun withChanges(before: State, theirs: State) = State(
+            withChanges(scenes, before.scenes, theirs.scenes),
+            if (defaultScene == before.defaultScene) theirs.defaultScene else defaultScene,
+            withChanges(testScenes, before.testScenes, theirs.testScenes),
+        )
+
+        private fun withChanges(mine: List<String>, before: List<String>, theirs: List<String>) =
+            mine.filter { it in theirs || it !in before } + theirs.filter { it !in before && it !in mine }
+
         companion object {
             fun of(project: Project) = State(project.scenesPath, project.defaultScene, project.testScenes)
         }

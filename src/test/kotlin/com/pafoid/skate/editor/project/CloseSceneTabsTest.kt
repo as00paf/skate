@@ -4,11 +4,11 @@ import com.pafoid.skate.editor.gizmos.EditorCamera
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.OpResult
 import com.pafoid.skate.editor.operations.SceneOps
-import com.pafoid.skate.editor.scripting.ScriptConflicts
 import com.pafoid.skate.editor.scripting.ScriptDocument
 import com.pafoid.skate.editor.scripting.ScriptTabs
 import com.pafoid.skate.editor.systems.CloseGuard
 import com.pafoid.skate.editor.systems.CloseTarget
+import com.pafoid.skate.editor.systems.DiskConflicts
 import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UndoRedoManager
@@ -44,10 +44,10 @@ import kotlin.io.path.createTempDirectory
 class CloseSceneTabsTest {
     enum class Way { ONE_TAB, OTHER_TABS, ALL_TABS, PROJECT, NEW_PROJECT, QUIT }
 
-    enum class ScriptAnswer(val onDisk: String, val inTab: String, val answer: ScriptConflicts.() -> Unit) {
-        KEEP_MINE("mine", "mine", ScriptConflicts::keepMine),
-        LOAD_THEIRS("theirs", "theirs", ScriptConflicts::loadTheirs),
-        CANCEL("theirs", "mine", ScriptConflicts::cancel),
+    enum class ScriptAnswer(val onDisk: String, val inTab: String, val answer: DiskConflicts.() -> Unit) {
+        KEEP_MINE("mine", "mine", DiskConflicts::keepMine),
+        LOAD_THEIRS("theirs", "theirs", DiskConflicts::loadTheirs),
+        CANCEL("theirs", "mine", DiskConflicts::cancel),
     }
 
     private val dir = createTempDirectory("skate-close-tabs").toFile()
@@ -207,7 +207,7 @@ class CloseSceneTabsTest {
     @ParameterizedTest
     @EnumSource
     fun AnsweringTheScriptQuestion_WhileTheSceneIsBeingWritten_ClosesOnceBothAreSaved(given: ScriptAnswer) {
-        val conflicts = ScriptConflicts {
+        val conflicts = DiskConflicts {
             if (editorGuard.pending != null && editorGuard.unsaved().isEmpty()) editorGuard.saveAll()
         }
         val scripts = ScriptTabs()
@@ -224,7 +224,7 @@ class CloseSceneTabsTest {
         editorGuard.request(CloseTarget.EDITOR) { closes++ }
         editorGuard.saveAll()
         assertTrue(scenes.isWritingScenes && editorGuard.saving)
-        assertEquals(document, conflicts.current?.document)
+        assertEquals(script, conflicts.current?.file)
         given.answer(conflicts)
         assertNull(conflicts.current)
         assertTrue(scenes.isWritingScenes && editorGuard.saving)

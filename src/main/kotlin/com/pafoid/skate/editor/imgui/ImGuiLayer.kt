@@ -17,7 +17,6 @@ import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.ui.actions.AppWindowControls
 import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.actions.WindowControls
-import com.pafoid.skate.editor.ui.windows.scripting.ScriptConflictModal
 import com.pafoid.skate.editor.ui.windows.viewport.ViewportImageLayout
 import com.pafoid.skate.editor.ui.windows.viewport.ViewportRenderer
 import com.pafoid.skate.engine.assets.Assets
@@ -76,7 +75,7 @@ class ImGuiLayer(
     private val viewportFocus = editor.viewportFocus
 
     private val unsavedAssetsModal = UnsavedAssetsModal(engine.stringManager, closeGuard, editor.sceneTabs.closeGuard)
-    private val scriptConflictModal = ScriptConflictModal(engine.stringManager, editor.scriptConflicts)
+    private val diskConflictModal = DiskConflictModal(engine.stringManager, editor.diskConflicts)
     private val logger = engine.logger
     private val eventSystem = engine.eventSystem
     private val renderer = engine.renderer
@@ -294,7 +293,7 @@ class ImGuiLayer(
         } else {
             setupDockSpace()
         }
-        scriptConflictModal.render()
+        diskConflictModal.render()
         unsavedAssetsModal.render()
 
         endFrame()

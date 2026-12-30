@@ -22,6 +22,8 @@ class SceneAutosave(
     private val interacting: () -> Boolean,
     clockMs: () -> Long = { TimeUnit.NANOSECONDS.toMillis(System.nanoTime()) },
 ) : EditorService {
+    var mayWrite: (Scene) -> Boolean = { true }
+
     private val listeners = EventListeners(engine.eventSystem)
     private val sceneManager get() = engine.sceneManager
 
@@ -83,6 +85,7 @@ class SceneAutosave(
     private fun save(scene: Scene, snapshot: SceneSnapshot) {
         preparing = null
         timer.restart(scene)
+        if (!mayWrite(scene)) return
         writing += scene
         val terrainError = runCatching { terrainSave.saveChanged(scene) }.exceptionOrNull()
         val read = sceneManager.saveScene(scene, scenesDir.path, snapshot)

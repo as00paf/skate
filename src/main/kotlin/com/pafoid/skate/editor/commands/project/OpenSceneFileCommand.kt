@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.commands.project
 import com.pafoid.skate.editor.commands.AsyncCommand
 import com.pafoid.skate.editor.vcs.ConflictMarkers
 import com.pafoid.skate.engine.assets.serialization.FileKind
+import com.pafoid.skate.engine.assets.serialization.FileVersion
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.Scene
@@ -58,8 +59,12 @@ class OpenSceneFileCommand(
     companion object {
         fun decode(sceneFile: File, serializer: Serializer): Result<Scene?> =
             runCatching {
-                serializer.decodeFile<Scene?>(FileKind.SCENE, ConflictMarkers.requireClean(sceneFile.name, sceneFile.readText()))
-                    ?.also { it.sourceFile = sceneFile }
+                val text = sceneFile.readText()
+                val clean = ConflictMarkers.requireClean(sceneFile.name, text)
+                serializer.decodeFile<Scene?>(FileKind.SCENE, clean)?.also {
+                    it.sourceFile = sceneFile
+                    it.fileVersion = FileVersion(text)
+                }
             }
     }
 }

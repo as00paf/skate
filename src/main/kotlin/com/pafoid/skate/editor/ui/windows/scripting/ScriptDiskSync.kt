@@ -1,10 +1,11 @@
 package com.pafoid.skate.editor.ui.windows.scripting
 
 import com.pafoid.skate.editor.events.EditorError
+import com.pafoid.skate.editor.operations.DiskConflict
+import com.pafoid.skate.editor.operations.DiskConflictKind
 import com.pafoid.skate.editor.scripting.DiskSync
-import com.pafoid.skate.editor.scripting.ScriptConflict
-import com.pafoid.skate.editor.scripting.ScriptConflicts
 import com.pafoid.skate.editor.scripting.ScriptDocument
+import com.pafoid.skate.editor.systems.DiskConflicts
 import com.pafoid.skate.engine.core.EventSystem
 import java.io.File
 import java.io.IOException
@@ -12,7 +13,7 @@ import java.util.WeakHashMap
 
 internal class ScriptDiskSync(
     private val events: EventSystem,
-    private val conflicts: ScriptConflicts,
+    private val conflicts: DiskConflicts,
     private val write: (ScriptDocument) -> Unit,
     private val onReloaded: (ScriptDocument) -> Unit,
 ) {
@@ -43,8 +44,8 @@ internal class ScriptDiskSync(
     }
 
     private fun ask(doc: ScriptDocument, theirs: String) = conflicts.ask(
-        ScriptConflict(
-            doc,
+        DiskConflict(
+            doc.file, DiskConflictKind.SCRIPT,
             keepMine = { save(doc, overwrites = theirs) },
             loadTheirs = {
                 doc.replaceWith(runCatching { read(doc.file) }.getOrNull() ?: theirs)

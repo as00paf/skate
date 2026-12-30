@@ -1,0 +1,84 @@
+// EDT-353: a scene and a project file changed by another program (the Shell copies versions that skate op wrote). Setup: EDT-353.md
+{"op":"wait","path":"window.hierarchy/Sun","timeout":2400}
+{"op":"click","path":"menu/menu.tools/menu.tools.shell"}
+{"op":"wait","frames":10}
+{"op":"type","text":"copy /Y .theirs\\1.scene Scenes\\MainScene.scene"}
+{"op":"wait","seconds":1}
+{"op":"click","path":"window.hierarchy/Sun"}
+{"op":"wait","path":"window.hierarchy/FromCli","timeout":600}
+{"op":"wait","frames":10}
+{"op":"shot","name":"loaded"}
+{"op":"click","path":"window.game_viewport/viewport.image","button":"right","x":0.3,"y":0.6}
+{"op":"wait","frames":10}
+{"op":"click","path":"window.game_viewport/context.viewport.create_3d_object"}
+{"op":"wait","frames":10}
+{"op":"click","path":"window.game_viewport/context.viewport.create_3d_object.sphere"}
+{"op":"wait","frames":10}
+{"op":"wait","path":"window.hierarchy/Sphere","timeout":600}
+{"op":"click","path":"menu/menu.tools/menu.tools.shell"}
+{"op":"wait","frames":10}
+{"op":"type","text":"copy /Y .theirs\\2.scene Scenes\\MainScene.scene"}
+{"op":"wait","seconds":1}
+{"op":"click","path":"menu/menu.file/save_scene"}
+{"op":"wait","path":"dialog.disk_conflict.title/btn.disk_conflict.keep_mine","timeout":600}
+{"op":"wait","frames":10}
+{"op":"shot","name":"save-asks"}
+{"op":"click","path":"dialog.disk_conflict.title/btn.cancel"}
+{"op":"wait","frames":10}
+{"op":"click","path":"menu/menu.tools/menu.tools.shell"}
+{"op":"wait","frames":10}
+{"op":"type","text":"copy /Y .theirs\\3.scene Scenes\\MainScene.scene"}
+{"op":"wait","seconds":1}
+{"op":"click","path":"window.hierarchy/Sun"}
+{"op":"wait","path":"dialog.disk_conflict.title/btn.cancel","timeout":600}
+{"op":"wait","frames":10}
+{"op":"shot","name":"noticed"}
+{"op":"click","path":"dialog.disk_conflict.title/btn.cancel"}
+{"op":"wait","frames":10}
+{"op":"click","path":"menu/menu.file/save_scene"}
+{"op":"wait","path":"dialog.disk_conflict.title/btn.disk_conflict.keep_mine","timeout":600}
+{"op":"click","path":"dialog.disk_conflict.title/btn.disk_conflict.keep_mine"}
+{"op":"wait","frames":10}
+{"op":"shot","name":"kept-mine"}
+{"op":"click","path":"menu/menu.tools/menu.tools.shell"}
+{"op":"wait","frames":10}
+{"op":"type","text":"copy /Y .theirs\\Level2.scene Scenes\\"}
+{"op":"wait","seconds":1}
+{"op":"type","text":"copy /Y .theirs\\Level2.scene.meta Scenes\\"}
+{"op":"wait","seconds":1}
+{"op":"type","text":"copy /Y .theirs\\theirs.skateproject DiskProject.skateproject"}
+{"op":"wait","seconds":1}
+{"op":"click","path":"menu/menu.file/save_project"}
+{"op":"wait","path":"dialog.disk_conflict.title/btn.disk_conflict.load_theirs","timeout":600}
+{"op":"wait","frames":10}
+{"op":"shot","name":"project-asks"}
+{"op":"click","path":"dialog.disk_conflict.title/btn.disk_conflict.load_theirs"}
+{"op":"wait","seconds":2}
+{"op":"wait","frames":10}
+{"op":"shot","name":"project-loaded"}
+{"op":"click","path":"window.game_viewport/viewport.image","button":"right","x":0.8,"y":0.2}
+{"op":"wait","frames":10}
+{"op":"click","path":"window.game_viewport/context.viewport.create_3d_object"}
+{"op":"wait","frames":10}
+{"op":"click","path":"window.game_viewport/context.viewport.create_3d_object.sphere"}
+{"op":"wait","frames":10}
+{"op":"click","path":"menu/menu.tools/menu.tools.shell"}
+{"op":"wait","frames":10}
+{"op":"type","text":"copy /Y .theirs\\1.scene Scenes\\MainScene.scene"}
+{"op":"wait","seconds":1}
+{"op":"click","path":"menu/menu.file/menu.file.close_project"}
+{"op":"wait","path":"dialog.unsaved_assets.title/btn.unsaved_assets.save_all","timeout":600}
+{"op":"click","path":"dialog.unsaved_assets.title/btn.unsaved_assets.save_all"}
+{"op":"wait","path":"dialog.disk_conflict.title/btn.cancel","timeout":600}
+{"op":"wait","frames":10}
+{"op":"shot","name":"close-asks"}
+{"op":"click","path":"dialog.disk_conflict.title/btn.cancel"}
+{"op":"wait","path":"dialog.unsaved_assets.title/btn.unsaved_assets.save_all","timeout":600}
+{"op":"wait","frames":10}
+{"op":"shot","name":"close-not-saved"}
+{"op":"click","path":"dialog.unsaved_assets.title/btn.unsaved_assets.save_all"}
+{"op":"wait","path":"dialog.disk_conflict.title/btn.disk_conflict.load_theirs","timeout":600}
+{"op":"click","path":"dialog.disk_conflict.title/btn.disk_conflict.load_theirs"}
+{"op":"wait","path":"window.project_wizard/wizard.project.create","timeout":600}
+{"op":"wait","frames":10}
+{"op":"shot","name":"closed"}

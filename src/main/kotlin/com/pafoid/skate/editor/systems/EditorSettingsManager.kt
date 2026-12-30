@@ -60,6 +60,10 @@ class EditorSettingsManager(
             if (!isTransient(event.project.projectPath)) addToRecentProjects(event.project.projectPath)
             event.project.graphicsSettings().applyToEngine()
         }
+        eventSystem.subscribe<ProjectEvent.Reloaded> { event ->
+            event.project.graphicsSettings().applyToEngine()
+            onMsaaChanged?.invoke(event.project.msaaSamples)
+        }
         eventSystem.subscribe<ProjectEvent.Created> { event ->
             addToRecentProjects(event.project.projectPath)
             event.project.graphicsSettings().applyToEngine()
