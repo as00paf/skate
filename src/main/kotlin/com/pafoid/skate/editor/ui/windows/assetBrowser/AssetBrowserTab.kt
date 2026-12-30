@@ -40,9 +40,10 @@ abstract class AssetBrowserTab(
             val shown = listed.filter { it.name.contains(searchText.get(), ignoreCase = true) }
             if (renderEmptyState(listed.size, shown.size, searchText)) return@content
             val available = ImGui.getContentRegionAvailX()
-            val numColumns = TileGrid.columns(available, TILE_SIZE + 2 * ImGui.getStyle().cellPaddingX)
+            val cellPadding = 2 * ImGui.getStyle().cellPaddingX
+            val numColumns = TileGrid.columns(available, TILE_SIZE + cellPadding)
             if (ImGui.beginTable("##${label}_table", numColumns, ImGuiTableFlags.SizingFixedFit)) {
-                val columnWidth = available / numColumns
+                val columnWidth = available / numColumns - cellPadding
                 repeat(numColumns) { ImGui.tableSetupColumn("##c$it", ImGuiTableColumnFlags.WidthFixed, columnWidth) }
                 for (entry in shown) {
                     ImGui.tableNextColumn()

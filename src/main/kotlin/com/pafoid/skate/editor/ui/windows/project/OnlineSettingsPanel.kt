@@ -98,11 +98,13 @@ class OnlineSettingsPanel(
             val flags = ImGuiTableFlags.BordersInnerH or ImGuiTableFlags.SizingStretchProp
             if (ImGui.beginTable("##online_boards", 6, flags)) {
                 val stretch = ImGuiTableColumnFlags.WidthStretch
-                ImGui.tableSetupColumn(strings.getString("settings.project.online.board.id"), stretch, 1f)
-                ImGui.tableSetupColumn(strings.getString("settings.project.online.board.order"), stretch, 1.7f)
-                ImGui.tableSetupColumn(strings.getString("settings.project.online.board.display"), stretch, 1f)
-                ImGui.tableSetupColumn(strings.getString("settings.project.online.board.min"), stretch, 0.8f)
-                ImGui.tableSetupColumn(strings.getString("settings.project.online.board.max"), stretch, 1.2f)
+                val fixed = ImGuiTableColumnFlags.WidthFixed
+                val number = ImGui.getFontSize() * NUMBER_EMS
+                ImGui.tableSetupColumn(strings.getString("settings.project.online.board.id"), stretch)
+                choiceColumn("settings.project.online.board.order", BoardOrder.entries.map(::orderKey))
+                choiceColumn("settings.project.online.board.display", BoardDisplay.entries.map(::displayKey))
+                ImGui.tableSetupColumn(strings.getString("settings.project.online.board.min"), fixed, number)
+                ImGui.tableSetupColumn(strings.getString("settings.project.online.board.max"), fixed, number)
                 ImGui.tableSetupColumn("##remove", ImGuiTableColumnFlags.WidthFixed)
                 ImGui.tableHeadersRow()
                 boards.forEachIndexed { index, board -> renderBoardRow(shown, index, board, edit) }
@@ -113,6 +115,12 @@ class OnlineSettingsPanel(
         if (strings.tipped(ImGui.button(strings.label(addKey)), addKey)) {
             edit(shown.withBoardAdded())
         }
+    }
+
+    private fun choiceColumn(titleKey: String, optionKeys: List<String>) {
+        val title = strings.getString(titleKey)
+        val width = MImGui.comboWidth(ImGui.calcTextSize(title).x, optionKeys.map(strings::getString))
+        ImGui.tableSetupColumn(title, ImGuiTableColumnFlags.WidthFixed, width)
     }
 
     private fun renderBoardRow(
@@ -252,3 +260,4 @@ internal fun displayKey(display: BoardDisplay): String = when (display) {
 private const val URL_CAPACITY = 512
 private const val ID_CAPACITY = 128
 private const val NUMBER_CAPACITY = 24
+private const val NUMBER_EMS = 5f

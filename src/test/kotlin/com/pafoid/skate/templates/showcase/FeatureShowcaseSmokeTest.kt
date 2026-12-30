@@ -94,6 +94,7 @@ import com.pafoid.skate.engine.ui.UiInputFrame
 import com.pafoid.skate.engine.ui.UiInputSystem
 import com.pafoid.skate.engine.ui.UiLayoutSystem
 import com.pafoid.skate.engine.ui.UiMapSystem
+import com.pafoid.skate.engine.ui.UiRectF
 import com.pafoid.skate.engine.ui.UiScreenSize
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.createWithShowcase
@@ -116,6 +117,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.TestMethodOrder
 import java.io.File
+import java.util.Properties
 
 private const val DT = 1f / 60f
 private const val PLAY_FRAMES = 300 // 5 s
@@ -619,10 +621,34 @@ open class FeatureShowcaseSmokeTest {
         val you = full.children.single { it.name == "You" }.rect()
         assertEquals(rect.x + t.toMapX(camera.translation.x), you.centerX, 0.5f)
         assertEquals(rect.y + t.toMapY(camera.translation.z), you.centerY, 0.5f)
+        assertMapNamesApart(full)
 
         frame(UiInputFrame(cancel = true, pause = true))
         assertTrue(!mapCanvas.visible, "Esc did not close the full map")
         assertTrue(!pauseMenu.isOpen, "Esc closed the map, it must not also open the pause menu")
+    }
+
+    private fun assertMapNamesApart(map: GameObject) {
+        val tables = listOf("", "_fr").map { locale ->
+            Properties().apply { File("assets/Data/strings/game/showcase$locale.properties").reader().use(::load) }
+        }
+        val names = FeatureShowcase.AREAS.map { area ->
+            val at = map.children.single { it.name == FeatureShowcase.mapLabelName(area) }.rect()
+            val longest = tables.maxOf { it.getProperty("showcase.map.${area.key}").length }
+            val width = longest * FeatureShowcase.MAP_LABEL_FONT * 0.5f
+            area.key to UiRectF(at.centerX - width / 2f, at.y, width, at.h)
+        }
+        val pads = FeatureShowcase.AREAS.map { area ->
+            area.key to map.children.single { it.name == "Area_${area.key}" }.rect()
+        }
+        fun UiRectF.meets(o: UiRectF) = x < o.right - 1f && o.x < right - 1f && y < o.bottom - 1f && o.y < bottom - 1f
+        val clashes = names.flatMapIndexed { i, (key, name) ->
+            val onPads = pads.filter { it.second.meets(name) }.map { "$key on pad ${it.first}" }
+            onPads + names.drop(i + 1).filter { it.second.meets(name) }.map { "$key on ${it.first}" }
+        }
+        assertEquals(emptyList<String>(), clashes, "map names that cover a pad or another name")
+        val frame = map.rect()
+        assertTrue(names.all { (_, r) -> r.x >= frame.x && r.right <= frame.right && r.bottom <= frame.bottom })
     }
 
     @Test

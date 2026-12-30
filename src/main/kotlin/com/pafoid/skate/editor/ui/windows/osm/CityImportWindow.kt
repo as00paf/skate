@@ -158,7 +158,7 @@ class CityImportWindow(
     private fun areaRow() {
         val box = model.selection.box
         if (box == null) {
-            MImGui.textDisabled(strings.getString("lbl.city.area_none"))
+            MImGui.wrapped { MImGui.textDisabled(strings.getString("lbl.city.area_none")) }
         } else {
             val (w, h) = box.sizeMetres
             ImGui.text(strings.getString("lbl.city.area", w.toLong(), h.toLong(), box.areaKm2, GeoBox.MAX_AREA_KM2))

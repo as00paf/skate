@@ -198,8 +198,10 @@ import com.pafoid.skate.engine.terrain.StampMode
 import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.engine.terrain.TerrainStamp
 import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
+import com.pafoid.skate.engine.ui.AmmoWidget
 import com.pafoid.skate.engine.ui.CurrencyWidget
 import com.pafoid.skate.engine.ui.MapBounds
+import com.pafoid.skate.engine.ui.MapTransform
 import com.pafoid.skate.engine.ui.QuestJournalWidget
 import com.pafoid.skate.engine.ui.QuestTrackerWidget
 import com.pafoid.skate.engine.ui.ShopWidget
@@ -903,7 +905,6 @@ object FeatureShowcase {
     const val COOP_SCRIPT = "ShowcaseCoop.kts"
     const val COOP_STATION = "[Co-op] Station"
     val COOP_CUBES = listOf("[Co-op] Cube: player 1 (red)", "[Co-op] Cube: player 2 (blue)")
-    const val COOP_SIGN = "[Co-op] Sign: needs two gamepads (one cube each)"
     const val COOP_LABEL = "CoopLabel"
     const val COOP_X_ACTION = "showcase.coop.x"
     const val COOP_Y_ACTION = "showcase.coop.y"
@@ -915,7 +916,6 @@ object FeatureShowcase {
     const val RATIOS_STATION = "[Ratios] Station"
     const val RATIOS_CAMERA = "[Ratios] Camera (FIT)"
     const val RATIOS_BOARD = "[Ratios] Board"
-    const val RATIOS_SIGN = "[Ratios] Sign: cycle the viewport aspect presets"
     const val RATIOS_BUTTON = "RatiosToggle"
     const val RATIOS_HUD_CANVAS = "[Ratios] HUD canvas"
     const val RATIOS_PANEL_CANVAS = "[Ratios] Panel canvas"
@@ -939,7 +939,6 @@ object FeatureShowcase {
     const val ACHIEVEMENTS_STATION = "[Achievements] Station"
     val ACHIEVEMENTS_STARS_NAMES = (1..3).map { "[Achievements] Star $it" }
     const val ACHIEVEMENTS_TROPHY_CASE = "[Achievements] Trophy case"
-    const val ACHIEVEMENTS_SIGN = "[Achievements] Sign: press ; for a star, ' for the trophy case"
     const val ACHIEVEMENTS_STAR_ACTION = "showcase.achievements.star"
     const val ACHIEVEMENTS_TROPHY_ACTION = "showcase.achievements.trophy"
     const val ACHIEVEMENTS_STARS = "showcase.stars"
@@ -968,7 +967,6 @@ object FeatureShowcase {
     const val STATS_SPEED_PAD = "[Stats] Speed pad"
     const val STATS_STRENGTH_PAD = "[Stats] Strength pad"
     const val STATS_CLEAR_PAD = "[Stats] Clear pad"
-    const val STATS_SIGN = "[Stats] Sign: Z speed, / strength, \\ clear"
     const val STATS_SPEED_ACTION = "showcase.stats.speed"
     const val STATS_STRENGTH_ACTION = "showcase.stats.strength"
     const val STATS_CLEAR_ACTION = "showcase.stats.clear"
@@ -988,7 +986,6 @@ object FeatureShowcase {
     val QUESTS_ORB_NAMES = (1..3).map { "[Quests] Orb $it" }
     const val QUESTS_DELIVERY_PAD = "[Quests] Delivery pad"
     const val QUESTS_FINALE_PAD = "[Quests] Finale pad"
-    const val QUESTS_SIGN = "[Quests] Sign: F6 start, F7 orb, F8 deliver / celebrate"
     const val QUESTS_START_ACTION = "showcase.quests.start"
     const val QUESTS_REPORT_ACTION = "showcase.quests.report"
     const val QUESTS_FINISH_ACTION = "showcase.quests.finish"
@@ -1000,6 +997,8 @@ object FeatureShowcase {
     const val QUESTS_CELEBRATE = "celebrate"
     const val QUESTS_CANVAS = "[Quests] Panel canvas"
     const val QUESTS_TRACKER_CANVAS = "[Quests] Tracker canvas"
+    const val QUESTS_TRACKER_TOP = 384f
+    const val QUESTS_TRACKER_ROWS = 4
     const val QUESTS_CLOSE = "QuestsClose"
     const val QUESTS_LAST = "QuestsLast"
     val QUESTS_STRING_SUFFIXES = listOf(
@@ -1036,7 +1035,6 @@ object FeatureShowcase {
     const val CURRENCY_STATION = "[Currency] Station"
     val CURRENCY_COIN_NAMES = (1..3).map { "[Currency] Coin $it" }
     const val CURRENCY_MERCHANT = "[Currency] Merchant"
-    const val CURRENCY_SIGN = "[Currency] Sign: F3 coin, F4 buy a hat"
     const val CURRENCY_COIN_ACTION = "showcase.currency.coin"
     const val CURRENCY_BUY_ACTION = "showcase.currency.buy"
     const val CURRENCY_COINS = "showcase.coins"
@@ -1069,7 +1067,6 @@ object FeatureShowcase {
     const val ONLINE_STATION = "[Online] Station"
     val ONLINE_RACERS = listOf("[Online] Racer 1 (host)", "[Online] Racer 2 (player 2 or pacer)")
     const val ONLINE_RACER_TYPE = "Racer"
-    const val ONLINE_SIGN = "[Online] Sign: open Online in the area list (Host, Join, Start race)"
     const val ONLINE_START_ACTION = "showcase.online.start"
     const val ONLINE_RUN_ACTION = "showcase.online.run"
     const val ONLINE_BOARD = "showcase.online.race"
@@ -1106,6 +1103,8 @@ object FeatureShowcase {
 
     const val HUD_SCRIPT = "ShowcaseHud.kts"
     const val HUD_CONTROLLER = "[UI] HudController"
+    const val PANELS_SCRIPT = "ShowcasePanels.lua"
+    const val PANELS_CONTROLLER = "[UI] PanelsController"
     const val HUD_GROUP = "Hud"
     const val BREATH_LABEL = "BreathLabel"
     const val PROMPT_LABEL = "PromptLabel"
@@ -1253,6 +1252,7 @@ object FeatureShowcase {
             SEED_SCRIPT, INPUT_SCRIPT, VEHICLE_SCRIPT, PICKER_SCRIPT, HUD_SCRIPT, CONTACTS_SCRIPT, COOP_SCRIPT,
             RATIOS_SCRIPT, ONLINE_SCRIPT, ACHIEVEMENTS_SCRIPT, STATS_SCRIPT,
             QUESTS_SCRIPT, CURRENCY_SCRIPT, ShowcaseSkills.SCRIPT, ShowcaseSigns.SCRIPT,
+            ShowcaseBoards.SCRIPT, PANELS_SCRIPT,
             ShowcaseSettings.SCRIPT, ShowcaseClouds.SCRIPT, ShowcaseReplay.SCRIPT,
         ).forEach { name ->
             val resource = "/templates/showcase/$name"
@@ -1314,12 +1314,20 @@ object FeatureShowcase {
 
     fun mapMarkerName(character: String) = "Marker $character"
 
+    fun mapLabelName(area: Area) = "Label_${area.key}"
+
+    const val MAP_LABEL_FONT = 18f
+    private const val MAP_LABEL_WIDTH = 160f
+    private const val MAP_LABEL_HEIGHT = 22f
+
     val MAP_WORLD = MapBounds(
         ZONE_FLOORS.minOf { it.second.minX } - 2f,
         ZONE_FLOORS.minOf { it.second.minZ } - 2f,
         ZONE_FLOORS.maxOf { it.second.maxX } + 2f,
         ZONE_FLOORS.maxOf { it.second.maxZ } + 2f,
     )
+    const val FULL_MAP_WIDTH = 1500f
+    const val FULL_MAP_HEIGHT = 820f
     const val MINIMAP_VIEW = 200f
     const val MINIMAP_SIZE = 240f
 
@@ -1331,6 +1339,8 @@ object FeatureShowcase {
     const val LEGEND_PANEL = ShowcaseLegend.PANEL
     const val TOOLBAR = "Toolbar"
     const val WIDGET_PANEL = "WidgetPanel"
+    const val WIDGET_PANEL_WIDTH = 480f
+    const val AMMO_CANVAS = "[UI] Ammo canvas"
     const val MAP_CORNER = "MapCorner"
 
     val PREFAB_PIECES = listOf(
@@ -1358,6 +1368,7 @@ object FeatureShowcase {
         AREAS.map { "showcase.map.${it.key}" } +
         AREAS.map { ShowcaseSigns.key(it.key) } +
         ShowcaseSigns.STRING_KEYS +
+        ShowcaseBoards.STRING_KEYS +
         ShowcaseSettings.STRING_KEYS
 
     const val OVERVIEW = "overview"
@@ -1530,13 +1541,18 @@ object FeatureShowcase {
                 writeSkeletonConfig(File(assets))
                 writeImportedModel(File(assets))
             }
-            add(GameObject("[UI] SeedController").addComponent(ScriptComponent(assets + "Scripts/" + SEED_SCRIPT)))
-            add(GameObject("[UI] InputController").addComponent(ScriptComponent(assets + "Scripts/" + INPUT_SCRIPT)))
-            add(GameObject(HUD_CONTROLLER).addComponent(ScriptComponent(assets + "Scripts/" + HUD_SCRIPT)))
+            uiControllers()
             add(ShowcaseSettings.controller(assets))
             TemplateScreens.addTo(scene, SCREENS, prefix = "[UI] ")
             groupByArea()
             return scene
+        }
+
+        private fun uiControllers() {
+            add(GameObject("[UI] SeedController").addComponent(ScriptComponent(assets + "Scripts/" + SEED_SCRIPT)))
+            add(GameObject("[UI] InputController").addComponent(ScriptComponent(assets + "Scripts/" + INPUT_SCRIPT)))
+            add(GameObject(HUD_CONTROLLER).addComponent(ScriptComponent(assets + "Scripts/" + HUD_SCRIPT)))
+            add(GameObject(PANELS_CONTROLLER).addComponent(ScriptComponent(assets + "Scripts/" + PANELS_SCRIPT)))
         }
 
         private fun groupByArea() {
@@ -2381,11 +2397,7 @@ object FeatureShowcase {
                     Material(baseColor = Vector4f(colors[player])))
                     .addComponent(InputStateComponent(source = InputSource.LOCAL, player = player)))
             }
-            val post = Vector4f(0.35f, 0.3f, 0.25f, 1f)
-            add(mesh("[Co-op] Sign post", EngineDefaults.Models.CUBE, at("coop", 0f, 0.6f, -1.8f), Vector3f(0.05f, 0.6f, 0.05f),
-                Material(baseColor = post)))
-            add(mesh(COOP_SIGN, EngineDefaults.Models.CUBE, at("coop", 0f, 1.35f, -1.8f), Vector3f(0.7f, 0.25f, 0.03f),
-                Material(baseColor = Vector4f(0.95f, 0.9f, 0.7f, 1f))))
+            ShowcaseBoards.sign("coop", assets).forEach(::add)
         }
 
         private fun ratiosArea() {
@@ -2418,12 +2430,7 @@ object FeatureShowcase {
             add(GameObject(RATIOS_CAMERA)
                 .addComponent(CameraComponent(fovAxis = FovAxis.FIT))
                 .addComponent(Transform(at("ratios", c.x, c.y, c.z))))
-            val post = Vector4f(0.35f, 0.3f, 0.25f, 1f)
-            add(mesh("[Ratios] Sign post", EngineDefaults.Models.CUBE, at("ratios", 2.5f, 0.6f, 1f),
-                Vector3f(0.05f, 0.6f, 0.05f), Material(baseColor = post)))
-            add(mesh(RATIOS_SIGN, EngineDefaults.Models.CUBE, at("ratios", 2.5f, 1.35f, 1f),
-                Vector3f(0.45f, 0.25f, 0.03f),
-                Material(baseColor = Vector4f(0.95f, 0.9f, 0.7f, 1f))))
+            ShowcaseBoards.sign("ratios", assets).forEach(::add)
         }
 
         private fun ratiosUi() {
@@ -2477,11 +2484,7 @@ object FeatureShowcase {
                     Vector3f(0.06f, 0.01f, 1.4f), Material(baseColor = Vector4f(0.95f, 0.95f, 0.95f, 1f)),
                     castShadow = false))
             }
-            val post = Vector4f(0.35f, 0.3f, 0.25f, 1f)
-            add(mesh("[Online] Sign post", EngineDefaults.Models.CUBE, at("online", half + 0.6f, 0.6f, -1.6f),
-                Vector3f(0.05f, 0.6f, 0.05f), Material(baseColor = post)))
-            add(mesh(ONLINE_SIGN, EngineDefaults.Models.CUBE, at("online", half + 0.6f, 1.35f, -1.6f),
-                Vector3f(0.5f, 0.25f, 0.03f), Material(baseColor = Vector4f(0.95f, 0.9f, 0.7f, 1f))))
+            ShowcaseBoards.sign("online", assets).forEach(::add)
         }
 
         private fun achievementsArea() {
@@ -2493,11 +2496,7 @@ object FeatureShowcase {
             }
             add(mesh(ACHIEVEMENTS_TROPHY_CASE, EngineDefaults.Models.CUBE, at("achievements", 1.6f, 0.5f, 0.5f),
                 Vector3f(0.5f), Material(baseColor = Vector4f(0.4f, 0.4f, 0.45f, 1f))))
-            val post = Vector4f(0.35f, 0.3f, 0.25f, 1f)
-            add(mesh("[Achievements] Sign post", EngineDefaults.Models.CUBE, at("achievements", 0f, 0.6f, -1.6f),
-                Vector3f(0.05f, 0.6f, 0.05f), Material(baseColor = post)))
-            add(mesh(ACHIEVEMENTS_SIGN, EngineDefaults.Models.CUBE, at("achievements", 0f, 1.35f, -1.6f),
-                Vector3f(0.7f, 0.25f, 0.03f), Material(baseColor = Vector4f(0.95f, 0.9f, 0.7f, 1f))))
+            ShowcaseBoards.sign("achievements", assets).forEach(::add)
         }
 
         private fun statsArea() {
@@ -2512,11 +2511,7 @@ object FeatureShowcase {
                 add(mesh(name, EngineDefaults.Models.CUBE, at("stats", x, STATS_PAD_UP, 0.5f),
                     Vector3f(0.6f, 0.1f, 0.6f), Material(baseColor = color)))
             }
-            val post = Vector4f(0.35f, 0.3f, 0.25f, 1f)
-            add(mesh("[Stats] Sign post", EngineDefaults.Models.CUBE, at("stats", 0f, 0.6f, -1.6f),
-                Vector3f(0.05f, 0.6f, 0.05f), Material(baseColor = post)))
-            add(mesh(STATS_SIGN, EngineDefaults.Models.CUBE, at("stats", 0f, 1.35f, -1.6f),
-                Vector3f(0.7f, 0.25f, 0.03f), Material(baseColor = Vector4f(0.95f, 0.9f, 0.7f, 1f))))
+            ShowcaseBoards.sign("stats", assets).forEach(::add)
         }
 
         private fun questsArea() {
@@ -2530,11 +2525,7 @@ object FeatureShowcase {
                 Vector3f(0.5f, 0.05f, 0.5f), Material(baseColor = Vector4f(0.5f, 0.5f, 0.55f, 1f))))
             add(mesh(QUESTS_FINALE_PAD, EngineDefaults.Models.CUBE, at("quests", 1.9f, 0.05f, 0.5f),
                 Vector3f(0.5f, 0.05f, 0.5f), Material(baseColor = Vector4f(0.5f, 0.5f, 0.55f, 1f))))
-            val post = Vector4f(0.35f, 0.3f, 0.25f, 1f)
-            add(mesh("[Quests] Sign post", EngineDefaults.Models.CUBE, at("quests", 0f, 0.6f, -1.6f),
-                Vector3f(0.05f, 0.6f, 0.05f), Material(baseColor = post)))
-            add(mesh(QUESTS_SIGN, EngineDefaults.Models.CUBE, at("quests", 0f, 1.35f, -1.6f),
-                Vector3f(0.7f, 0.25f, 0.03f), Material(baseColor = Vector4f(0.95f, 0.9f, 0.7f, 1f))))
+            ShowcaseBoards.sign("quests", assets).forEach(::add)
         }
 
         private fun questsUi() {
@@ -2561,6 +2552,10 @@ object FeatureShowcase {
             add(QuestTrackerWidget.create(journal).apply {
                 name = QUESTS_TRACKER_CANVAS
                 requireComponent<UICanvasComponent>().visible = false
+                children.single().requireComponent<UIElementComponent>().placed(
+                    1f, 0f, -20f, QUESTS_TRACKER_TOP,
+                    QuestTrackerWidget.WIDTH, QuestTrackerWidget.ROW_HEIGHT * QUESTS_TRACKER_ROWS,
+                )
             })
         }
 
@@ -2575,11 +2570,7 @@ object FeatureShowcase {
             }
             add(mesh(CURRENCY_MERCHANT, EngineDefaults.Models.CUBE, at("currency", 1.7f, 0.4f, 0.5f),
                 Vector3f(0.45f, 0.4f, 0.3f), Material(baseColor = Vector4f(0.5f, 0.5f, 0.55f, 1f))))
-            val post = Vector4f(0.35f, 0.3f, 0.25f, 1f)
-            add(mesh("[Currency] Sign post", EngineDefaults.Models.CUBE, at("currency", 0f, 0.6f, -1.6f),
-                Vector3f(0.05f, 0.6f, 0.05f), Material(baseColor = post)))
-            add(mesh(CURRENCY_SIGN, EngineDefaults.Models.CUBE, at("currency", 0f, 1.35f, -1.6f),
-                Vector3f(0.7f, 0.25f, 0.03f), Material(baseColor = Vector4f(0.95f, 0.9f, 0.7f, 1f))))
+            ShowcaseBoards.sign("currency", assets).forEach(::add)
         }
 
         private fun currencyUi() {
@@ -3007,7 +2998,7 @@ object FeatureShowcase {
         private fun uiGroup(name: String) = GameObject(name).addComponent(UIElementComponent().stretched())
 
         private fun ui() {
-            val canvas = GameObject(OVERLAY_CANVAS).addComponent(UICanvasComponent())
+            val canvas = GameObject(OVERLAY_CANVAS).addComponent(UICanvasComponent().also { it.hiddenByModal = true })
             canvas.addChild(uiGroup(HEADER).apply {
                 addChild(uiNode("Title", 0.5f, 0f, 0f, 20f, 1000f, 60f)
                     .addComponent(UITextComponent("showcase.title", fontSize = 52f, alignX = 0.5f).outlined()))
@@ -3033,7 +3024,7 @@ object FeatureShowcase {
                     .addComponent(UIButtonComponent("showcase.ratios.toggle", fontSize = 22f)))
             })
 
-            canvas.addChild(uiNode(WIDGET_PANEL, 1f, 1f, -20f, -20f, 480f, 530f)
+            canvas.addChild(uiNode(WIDGET_PANEL, 1f, 1f, -20f, -20f, WIDGET_PANEL_WIDTH, 530f)
                 .addComponent(UIImageComponent(tint = Vector4f(0.1f, 0.2f, 0.4f, 0.8f))).apply {
                     addChild(uiNode("TextInput", 1f, 1f, -40f, -456f, 400f, 50f)
                         .addComponent(UITextInputComponent(placeholderKey = UiFactory.DEFAULT_TEXT_INPUT_KEY, fontSize = 28f)))
@@ -3077,6 +3068,7 @@ object FeatureShowcase {
             }
             add(canvas)
             add(fullMap())
+            add(ammo())
             add(ShowcaseSettings.screen())
         }
 
@@ -3100,6 +3092,11 @@ object FeatureShowcase {
             }
         }
 
+        private fun ammo(): GameObject = AmmoWidget.create().apply {
+            name = AMMO_CANVAS
+            children.forEach { it.requireComponent<UIElementComponent>().x -= WIDGET_PANEL_WIDTH }
+        }
+
         private fun fullMap(): GameObject {
             val canvas = GameObject(MAP_CANVAS)
                 .addComponent(UICanvasComponent(sortOrder = 50, visible = false, modal = true))
@@ -3113,7 +3110,7 @@ object FeatureShowcase {
                     .addComponent(UITextComponent("showcase.map.hint", fontSize = 26f, alignX = 0.5f)))
             })
             canvas.addChild(map("FullMap", follow = false, labels = true)
-                .addComponent(UIElementComponent().placed(0.5f, 0.5f, 0f, 30f, 1500f, 820f)))
+                .addComponent(UIElementComponent().placed(0.5f, 0.5f, 0f, 30f, FULL_MAP_WIDTH, FULL_MAP_HEIGHT)))
             canvas.addChild(uiNode(MAP_CLOSE, 1f, 0f, -30f, 30f, 220f, 64f)
                 .addComponent(UIButtonComponent("showcase.map.close", fontSize = 28f)))
             return canvas
@@ -3136,9 +3133,8 @@ object FeatureShowcase {
             AREAS.forEach { area ->
                 val pad = marker("Area_${area.key}", area.center.x, area.center.z, area.size.x * 2f, area.size.z * 2f,
                     Vector4f(area.color).also { it.w = 1f }.mul(1.4f, 1.4f, 1.4f, 1f))
-                if (labels) pad.addChild(GameObject("Label").addComponent(UIElementComponent().stretched())
-                    .addComponent(UITextComponent("showcase.map.${area.key}", fontSize = 26f, alignX = 0.5f)))
                 map.addChild(pad)
+                if (labels) map.addChild(mapLabel(area))
             }
             val dot = if (labels) 20f else 10f
             MAP_CHARACTERS.forEach { (character, tint) ->
@@ -3153,6 +3149,15 @@ object FeatureShowcase {
                 .addComponent(UIImageComponent(tint = Vector4f(1f, 0.85f, 0.1f, 1f)))
                 .addComponent(UIMapMarkerComponent(tracksTarget = true)))
             return map
+        }
+
+        private fun mapLabel(area: Area): GameObject {
+            val scale = MapTransform(MAP_WORLD, FULL_MAP_WIDTH, FULL_MAP_HEIGHT).scale
+            val z = area.center.z + area.size.z + MAP_LABEL_HEIGHT / scale / 2f
+            return GameObject(mapLabelName(area))
+                .addComponent(UIElementComponent(width = MAP_LABEL_WIDTH, height = MAP_LABEL_HEIGHT, zOrder = 2))
+                .addComponent(UITextComponent("showcase.map.${area.key}", fontSize = MAP_LABEL_FONT, alignX = 0.5f).outlined())
+                .addComponent(UIMapMarkerComponent(area.center.x, z))
         }
 
         private fun zoneOutline(

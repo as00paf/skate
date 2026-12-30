@@ -1,15 +1,15 @@
 package com.pafoid.skate.editor.ui.windows.assetBrowser
 
+import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.engine.core.StringManager
-import imgui.ImGui
 
 object EngineBadges {
     fun render(strings: StringManager, entry: BrowserEntry, skipEngine: Boolean = false) {
         for (badge in entry.badges) {
             if (skipEngine && badge == EngineBadge.ENGINE) continue
             val (r, g, b) = color(badge)
-            ImGui.textColored(r, g, b, 1f, strings.getString(badge.labelKey))
+            MImGui.wrapped { MImGui.coloredText(strings.getString(badge.labelKey), r, g, b) }
             Tooltips.text(strings.getString(badge.tooltipKey))
         }
     }

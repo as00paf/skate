@@ -70,6 +70,7 @@ internal class LuaGameplayFacades(
             "endSpeedScale" -> num(p.endSpeedScale)
             "lifetimeMin" -> num(p.lifetimeMin)
             "lifetimeMax" -> num(p.lifetimeMax)
+            "lit" -> bool(p.lit)
             else -> super.get(key)
         }
 
@@ -86,6 +87,7 @@ internal class LuaGameplayFacades(
                 "endSpeedScale" -> p.endSpeedScale = value.checkdouble().toFloat()
                 "lifetimeMin" -> p.lifetimeMin = value.checkdouble().toFloat()
                 "lifetimeMax" -> p.lifetimeMax = value.checkdouble().toFloat()
+                "lit" -> p.lit = value.checkboolean()
                 else -> super.set(key, value)
             }
         }

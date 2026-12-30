@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.imgui.map
 
 import com.pafoid.skate.editor.assetimport.osm.GeoPoint
 import com.pafoid.skate.editor.assetimport.osm.map.TileKey
+import com.pafoid.skate.editor.imgui.WindowKeys
 import com.pafoid.skate.engine.render.rhi.RhiTexture
 import imgui.ImDrawList
 import imgui.ImGui
@@ -61,10 +62,10 @@ class MapWidget(
         }
         if (focused) {
             val step = ARROW_PAN_PX
-            if (ImGui.isKeyPressed(ImGuiKey.LeftArrow)) view.pan(step, 0.0)
-            if (ImGui.isKeyPressed(ImGuiKey.RightArrow)) view.pan(-step, 0.0)
-            if (ImGui.isKeyPressed(ImGuiKey.UpArrow)) view.pan(0.0, step)
-            if (ImGui.isKeyPressed(ImGuiKey.DownArrow)) view.pan(0.0, -step)
+            if (WindowKeys.pressed(ImGuiKey.LeftArrow)) view.pan(step, 0.0)
+            if (WindowKeys.pressed(ImGuiKey.RightArrow)) view.pan(-step, 0.0)
+            if (WindowKeys.pressed(ImGuiKey.UpArrow)) view.pan(0.0, step)
+            if (WindowKeys.pressed(ImGuiKey.DownArrow)) view.pan(0.0, -step)
         }
         if (hovered) cursor(mx, my, w, h)
 

@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.ui.windows.settings
 
 import com.pafoid.skate.editor.automation.UiProbe
+import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
@@ -25,14 +26,14 @@ class SettingsCategoryPanes(
     fun render(footerHeight: Float) {
         val avail = ImVec2()
         ImGui.getContentRegionAvail(avail)
-        val leftW = avail.x * 0.3f
+        val hint = "${Icons.SEARCH} ${strings.getString("settings.search.placeholder")}"
+        val leftW = MImGui.fieldWidth(avail.x * 0.3f, hint).coerceAtMost(avail.x * 0.5f)
         val rightW = (avail.x - leftW) - ImGui.getStyle().itemSpacingX
         val contentH = avail.y - footerHeight
         val all = categories()
 
         beginChild("leftPane", leftW, contentH)
         ImGui.pushItemWidth(-1f)
-        val hint = "${Icons.SEARCH} ${strings.getString("settings.search.placeholder")}"
         ImGui.inputTextWithHint("##settings_search", hint, searchBuffer)
         ImGui.popItemWidth()
         ImGui.spacing()
@@ -51,7 +52,9 @@ class SettingsCategoryPanes(
 
         beginChild("rightPane", rightW, contentH)
         all.find { it.id == selectedId }?.let { cat ->
-            UiProbe.scope(cat.labelKey, strings.getString(cat.labelKey)) { cat.render() }
+            UiProbe.scope(cat.labelKey, strings.getString(cat.labelKey)) {
+                MImGui.wrapped { MImGui.wholeLabels(cat.labelKey, cat.render) }
+            }
         }
         endChild()
     }

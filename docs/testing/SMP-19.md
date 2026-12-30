@@ -4,7 +4,7 @@ Needs two gamepads for steps 3 to 7. The agent ran steps 1, 2 and 8 (headless sc
 
 ## Setup
 
-1. Create a new project from the **Feature Showcase** template (or `skate sample --dir <folder>`), open it. In Scene Hierarchy: `[Co-op] Area`, `[Co-op] Station`, `[Co-op] Cube: player 1 (red)`, `[Co-op] Cube: player 2 (blue)`, `[Co-op] Sign post` and `[Co-op] Sign: needs two gamepads (one cube each)`. Select a cube: its **Input State** shows **Player** 0 (red) or 1 (blue).
+1. Create a new project from the **Feature Showcase** template (or `skate sample --dir <folder>`), open it. In Scene Hierarchy: `[Co-op] Area`, `[Co-op] Station`, `[Co-op] Cube: player 1 (red)`, `[Co-op] Cube: player 2 (blue)`, `[Co-op] Sign` and `[Co-op] Sign text`. Select a cube: its **Input State** shows **Player** 0 (red) or 1 (blue).
 2. **Key Bindings**, category *Showcase*: **Co-op move X** (D-pad Right and Left) and **Co-op move Y** (D-pad Up and Down), no keyboard key.
 
 ## In Play

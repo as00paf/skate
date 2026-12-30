@@ -62,7 +62,7 @@ class ProjectSettingsWindow(
     private val settingsManager: EditorSettingsManager,
     private val projectManager: ProjectManager,
     undoRedo: UndoRedoManager,
-) : EditorDialog("window.project_settings", engine.stringManager, 760f, 760f) {
+) : EditorDialog("window.project_settings", engine.stringManager, 840f, 760f) {
     private val stringManager: StringManager = engine.stringManager
     private val gameLocale = engine.gameLocale
     private val customFps = ImInt(60)

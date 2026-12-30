@@ -464,6 +464,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `isPlaying` | `val isPlaying: Boolean` | True while the emitter emits; live particles may outlast it. |
 | `lifetimeMax` | `var lifetimeMax: Float` | Longest life (s) of new particles. |
 | `lifetimeMin` | `var lifetimeMin: Float` | Shortest life (s) of new particles. |
+| `lit` | `var lit: Boolean` | Lights the particles with the scene's sun, sky and nearby lights; false keeps their own colors. Live particles change too. |
 | `particleCount` | `val particleCount: Int` | Particles alive now. |
 | `play` | `fun play(): Unit` | Starts emitting from the beginning (its burst, then its rate), clearing live particles. |
 | `speedMax` | `var speedMax: Float` | Highest launch speed (m/s) of new particles. |

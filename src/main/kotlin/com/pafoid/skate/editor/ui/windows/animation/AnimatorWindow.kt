@@ -13,6 +13,7 @@ import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.NumberFields
 import com.pafoid.skate.editor.imgui.SaveKey
 import com.pafoid.skate.editor.imgui.Tooltips
+import com.pafoid.skate.editor.imgui.WindowKeys
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
@@ -150,12 +151,12 @@ class AnimatorWindow(
         if (!ImGui.isWindowFocused(ImGuiFocusedFlags.RootAndChildWindows) || ImGui.getIO().wantTextInput) return
         val ctrl = ImGui.getIO().keyCtrl
         when {
-            ImGui.isKeyPressed(ImGuiKey.Escape) -> controller.transitions.cancelConnect()
-            ImGui.isKeyPressed(ImGuiKey.Delete) -> controller.deleteSelection()
-            ctrl && ImGui.isKeyPressed(ImGuiKey.D) -> controller.duplicateSelection()
-            ctrl && ImGui.isKeyPressed(ImGuiKey.C) -> controller.copySelection()
-            ctrl && ImGui.isKeyPressed(ImGuiKey.V) -> controller.paste()
-            !ctrl && ImGui.isKeyPressed(ImGuiKey.F) -> canvas.requestFrame()
+            WindowKeys.pressed(ImGuiKey.Escape) -> controller.transitions.cancelConnect()
+            WindowKeys.pressed(ImGuiKey.Delete) -> controller.deleteSelection()
+            ctrl && WindowKeys.pressed(ImGuiKey.D) -> controller.duplicateSelection()
+            ctrl && WindowKeys.pressed(ImGuiKey.C) -> controller.copySelection()
+            ctrl && WindowKeys.pressed(ImGuiKey.V) -> controller.paste()
+            !ctrl && WindowKeys.pressed(ImGuiKey.F) -> canvas.requestFrame()
         }
     }
 

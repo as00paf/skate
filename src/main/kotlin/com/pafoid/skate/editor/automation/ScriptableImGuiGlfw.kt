@@ -59,7 +59,9 @@ class ImGuiUiInput(
     override fun key(key: Int, down: Boolean, mods: Int) {
         val io = ImGui.getIO()
         MOD_KEYS[key]?.let { io.addKeyEvent(it, down) }
-        io.addKeyEvent(backend.imGuiKey(key), down)
+        val imGuiKey = backend.imGuiKey(key)
+        io.addKeyEvent(imGuiKey, down)
+        io.setKeyEventNativeData(imGuiKey, key, 0)
         keys.keyCallback(window, key, 0, if (down) GLFW.GLFW_PRESS else GLFW.GLFW_RELEASE, mods)
     }
 

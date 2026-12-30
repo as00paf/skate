@@ -59,13 +59,15 @@ class AmbientCgProvider(
         return StorePage(items, (offset + query.pageSize).toString().takeIf { hasNext }, total)
     }
 
+    override fun pageUrl(ref: StoreAssetRef): String = "$SITE/view?id=${ref.sourceId}"
+
     override fun details(ref: StoreAssetRef): StoreAssetDetails {
         val asset = asset(ref.sourceId)
         val summary = summary(asset)
         return StoreAssetDetails(
             summary = summary,
             description = asset.string("shortDescription")?.takeIf { it.isNotBlank() },
-            sourceUrl = "$SITE/view?id=${ref.sourceId}",
+            sourceUrl = pageUrl(ref),
             authors = listOf(Author(AUTHOR, SITE)),
             license = LicenseCatalog.CC0,
             variants = variants(asset),
@@ -141,16 +143,6 @@ class AmbientCgProvider(
         }
         .sortedWith(compareBy({ it.resolution?.removeSuffix("K")?.toIntOrNull() ?: Int.MAX_VALUE }, { if (it.id.endsWith("JPG")) 0 else 1 }))
 
-    private class Download(val attributes: String, val url: String, val size: Long?)
-
-    private fun downloads(asset: JsonObject): List<Download> = asset.array("downloads").orEmpty().mapNotNull { e ->
-        val o = e as? JsonObject ?: return@mapNotNull null
-        val attributes = o.string("attributes") ?: return@mapNotNull null
-        val url = o.string("url")?.takeIf { it.startsWith("https://") } ?: return@mapNotNull null
-        if (o.string("extension")?.lowercase() != "zip") return@mapNotNull null
-        Download(attributes, url, o.long("size"))
-    }
-
     private fun fetch(url: String): JsonObject {
         val result = http.getOk(url) { "ambientCG HTTP ${it.status}" }
         val element = runCatching { json.parseToJsonElement(result.text) }.getOrNull()
@@ -187,4 +179,14 @@ class AmbientCgProvider(
 
         private fun flat(rel: String) = name(rel)
     }
+}
+
+private class Download(val attributes: String, val url: String, val size: Long?)
+
+private fun downloads(asset: JsonObject): List<Download> = asset.array("downloads").orEmpty().mapNotNull { e ->
+    val o = e as? JsonObject ?: return@mapNotNull null
+    val attributes = o.string("attributes") ?: return@mapNotNull null
+    val url = o.string("url")?.takeIf { it.startsWith("https://") } ?: return@mapNotNull null
+    if (o.string("extension")?.lowercase() != "zip") return@mapNotNull null
+    Download(attributes, url, o.long("size"))
 }

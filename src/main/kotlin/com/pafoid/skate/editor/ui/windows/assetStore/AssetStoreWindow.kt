@@ -1,24 +1,15 @@
 package com.pafoid.skate.editor.ui.windows.assetStore
 
 import com.pafoid.skate.editor.assetstore.AssetStoreImports
-import com.pafoid.skate.editor.assetstore.AssetStoreRegistry
 import com.pafoid.skate.editor.assetstore.AssetStoreService
-import com.pafoid.skate.editor.assetstore.JdkStoreHttp
+import com.pafoid.skate.editor.assetstore.AssetStores
 import com.pafoid.skate.editor.assetstore.LicenseBadge
 import com.pafoid.skate.editor.assetstore.LicenseFilter
 import com.pafoid.skate.editor.assetstore.StoreAssetDetails
 import com.pafoid.skate.editor.assetstore.StoreAssetKind
 import com.pafoid.skate.editor.assetstore.StoreAssetSummary
-import com.pafoid.skate.editor.assetstore.StoreHttp
 import com.pafoid.skate.editor.assetstore.StoreJobs
 import com.pafoid.skate.editor.assetstore.StoreVariant
-import com.pafoid.skate.editor.assetstore.convert.BlenderUsdConverter
-import com.pafoid.skate.editor.assetstore.convert.StoreBlender
-import com.pafoid.skate.editor.assetstore.providers.ambientcg.AmbientCgProvider
-import com.pafoid.skate.editor.assetstore.providers.catalog.CatalogPackProvider
-import com.pafoid.skate.editor.assetstore.providers.fontsource.FontsourceProvider
-import com.pafoid.skate.editor.assetstore.providers.polyhaven.PolyHavenProvider
-import com.pafoid.skate.editor.assetstore.providers.simready.SimReadyProvider
 import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.events.AssetStoreEvent
 import com.pafoid.skate.editor.events.FileSystemEvent
@@ -33,7 +24,6 @@ import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.systems.ProjectManager
-import com.pafoid.skate.editor.tools.external.JdkProcessRunner
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
@@ -52,7 +42,7 @@ class AssetStoreWindow(
     private val strings = engine.stringManager
 
     private val service: AssetStoreService by lazy {
-        val http = JdkStoreHttp()
+        val stores = AssetStores.online(blenderPath)
         val jobs = object : StoreJobs {
             override fun io(block: () -> Unit) {
                 engine.jobSystem.runIO { block() }
@@ -63,8 +53,7 @@ class AssetStoreWindow(
             }
         }
         AssetStoreService(
-            storeRegistry(http, usdConverter()),
-            http, jobs, { request -> AssetStoreImports.active?.import(request) },
+            stores.registry, stores.http, jobs, { request -> AssetStoreImports.active?.import(request) },
             projectDir = { projectManager.getProjectDirectory()?.absoluteFile },
         ).also {
             it.tr = ::storeMessage
@@ -74,13 +63,6 @@ class AssetStoreWindow(
 
     @Suppress("SpreadOperator")
     private fun storeMessage(key: String, args: List<Any>): String = strings.getString(key, *args.toTypedArray())
-
-    private fun usdConverter(): BlenderUsdConverter {
-        val runner = JdkProcessRunner()
-        val blender = StoreBlender(runner, blenderPath)
-        val script by lazy { BlenderUsdConverter.extractScript() }
-        return BlenderUsdConverter(runner, blender::best, { script })
-    }
 
     private val searchText = ImString(128)
     private var variantIndex = 0
@@ -169,7 +151,7 @@ class AssetStoreWindow(
         }
         ImGui.sameLine()
         val filter = service.query.licenseFilter
-        ImGui.setNextItemWidth(180f)
+        ImGui.setNextItemWidth(MImGui.comboWidth(180f, LicenseFilter.entries.map { strings.getString(it.key) }))
         choice("assetstore.license", LicenseFilter.entries, filter, { strings.getString(it.key) }) {
             service.search(service.query.copy(licenseFilter = it))
         }
@@ -390,23 +372,6 @@ class AssetStoreWindow(
 
     private fun kindKey(kind: StoreAssetKind) = "assetstore.kind." + kind.name.lowercase()
 }
-
-internal fun storeRegistry(http: StoreHttp, usdConverter: BlenderUsdConverter) = AssetStoreRegistry(
-    listOf(
-        PolyHavenProvider(http),
-        AmbientCgProvider(http),
-        catalogPacks("kenney"),
-        catalogPacks("quaternius"),
-        SimReadyProvider(http, usdConverter),
-        FontsourceProvider(http),
-    ),
-)
-
-private fun catalogPacks(id: String) = CatalogPackProvider.load(
-    "/assetstore/$id.catalog.json",
-    "assetstore.provider.$id",
-    "assetstore.provider.$id.powered_by",
-)
 
 internal fun variantLabel(variant: StoreVariant, strings: StringManager): String {
     val name = variant.resolution ?: variant.id

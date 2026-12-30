@@ -118,6 +118,16 @@ data class UiScript(val steps: List<UiStep>) {
             "log" to setOf("text", "error"),
             "shot" to setOf("name"),
         )
+        private val REQUIRED = mapOf(
+            "hover" to setOf("path"),
+            "tab" to setOf("window"),
+            "type" to setOf("text"),
+            "drag" to setOf("path"),
+            "key" to setOf("keys"),
+            "expect" to setOf("path"),
+            "log" to setOf("text"),
+            "shot" to setOf("name"),
+        )
 
         fun parse(text: String): UiScript {
             val steps = text.trimStart('\uFEFF').lines().mapIndexedNotNull { i, raw ->
@@ -138,6 +148,7 @@ data class UiScript(val steps: List<UiStep>) {
             (fields.keys - COMMON - allowed).firstOrNull()?.let {
                 fields.fail("unknown key '$it' for '$op' (expected ${(COMMON + allowed).joinToString()})")
             }
+            REQUIRED[op]?.firstOrNull { it !in fields.keys }?.let { fields.fail("missing '$it' for '$op'") }
             return RawStepBuilder.build(op, fields) ?: StepBuilder.build(op, fields)
         }
 

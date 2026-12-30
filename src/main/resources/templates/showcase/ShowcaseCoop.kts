@@ -9,9 +9,10 @@
 val cubes = listOf("[Co-op] Cube: player 1 (red)", "[Co-op] Cube: player 2 (blue)")
 val colors = listOf(Vector4f(0.9f, 0.25f, 0.2f, 1f), Vector4f(0.2f, 0.45f, 0.95f, 1f))
 val unplugged = Vector4f(0.45f, 0.45f, 0.45f, 1f)
-/** How far a cube's centre may go from the station (the pad's centre), in metres: the pad minus the cube's half size. */
+/** How far a cube's centre may go from the station (the pad's centre), in metres: the pad minus the cube's half size, and minus the sign at the front edge. */
 val halfX = 2.6f
 val halfZ = 1.6f
+val frontZ = 1.45f
 
 var shownCount = -1
 val shownConnected = BooleanArray(cubes.size) { true }
@@ -29,7 +30,7 @@ onFixedUpdate { ctx, dt ->
         // Stick up (+1) moves away from the start camera, towards -Z.
         val p = cube.transform.position
         p.x = (p.x + pad.action("showcase.coop.x") * speed * dt).coerceIn(centre.x - halfX, centre.x + halfX)
-        p.z = (p.z - pad.action("showcase.coop.y") * speed * dt).coerceIn(centre.z - halfZ, centre.z + halfZ)
+        p.z = (p.z - pad.action("showcase.coop.y") * speed * dt).coerceIn(centre.z - halfZ, centre.z + frontZ)
     }
     if (ctx.input.playerCount != shownCount) {
         shownCount = ctx.input.playerCount

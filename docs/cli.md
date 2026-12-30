@@ -296,6 +296,26 @@ Copies an engine default into the project, where it overrides its engine: refere
 |--------|------|----------|-------------|
 | `--reference` | string | yes | The engine reference, e.g. engine:data/skater.character.json |
 
+#### `asset.downloadStoreAsset` (edit)
+
+Downloads an asset of a store and imports it into Assets with its credit, as the Asset Store window does (one undo step). Kenney and Quaternius packs are downloaded by hand from their page: pass the zip as 'file'. An asset with no clear license is refused
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--store` | string | yes | The store's id, from asset.searchStores |
+| `--id` | string | yes | The asset's id, from asset.searchStores |
+| `--variant` | string | no | A variant id from asset.getStoreAsset; default: the first one |
+| `--file` | path | no | The zip downloaded by hand (kenney, quaternius), absolute or relative to the project |
+
+#### `asset.getStoreAsset` (query)
+
+Shows an asset of a store: its license, authors, page, and the variants asset.downloadStoreAsset takes
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--store` | string | yes | The store's id, from asset.searchStores |
+| `--id` | string | yes | The asset's id, from asset.searchStores |
+
 #### `asset.importStoreAsset` (async)
 
 Imports a downloaded asset store variant from the project's staging folder into Assets (undoable)
@@ -328,6 +348,19 @@ Writes a JSON data file (config, item, damage types, AI profile, fracture data),
 |--------|------|----------|-------------|
 | `--path` | path | yes | The file, relative to the project |
 | `--text` | string | yes | The file's new content |
+
+#### `asset.searchStores` (query)
+
+Searches the stores of the editor's Asset Store window: polyhaven (Poly Haven: models, texture sets), ambientcg (ambientCG: texture sets), kenney (Kenney: model packs), quaternius (Quaternius: model packs), simready (NVIDIA SimReady: models), fontsource (Fontsource: fonts). Each result has its license, authors and page; download one with asset.downloadStoreAsset
+
+| Option | Type | Required | Description |
+|--------|------|----------|-------------|
+| `--text` | string | no | Words to look for; default: the store's first assets |
+| `--store` | string | no | One store id; default: every store that has the kind |
+| `--kind` | string | no | model, texture_set, font; default model, or what the store has |
+| `--license` | string | no | all (default), commercial (a clear license that allows commercial use) or cc0. Assets known to be non-commercial or under an unknown license are never listed |
+| `--limit` | int | no | Results per store, 1 to 100; default 20 |
+| `--cursor` | string | no | A store's 'next' from the last search; needs 'store' |
 
 #### `asset.setFontImport` (edit)
 

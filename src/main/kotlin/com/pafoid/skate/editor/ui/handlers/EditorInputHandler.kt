@@ -24,6 +24,7 @@ class EditorInputHandler(
     private val engine: Engine,
     private val settingsManager: EditorSettingsManager,
     private val viewportFocus: ViewportFocusReport = ViewportFocusReport(),
+    private val popupOpen: () -> Boolean = { false },
     private val textInputActive: () -> Boolean = { false },
 ) {
     private val logger = engine.logger
@@ -39,6 +40,7 @@ class EditorInputHandler(
         if (!combo.isBound) return false
         if (combo.ctrl != inputProvider.isControlKeyDown() || combo.shift != shiftDown() || combo.alt != altDown()) return false
         if (EditorFocus.isClaimed(combo)) return false
+        if (combo.key == GLFW.GLFW_KEY_ESCAPE && popupOpen()) return false
         return inputProvider.keyBeginPress(combo.key).also { if (it) UiKeyTrace.shortcutFired() }
     }
 
@@ -126,6 +128,7 @@ class EditorInputHandler(
         if (pressed(EditorShortcuts.CAMERA_RESET)) editorInputState.resetPressed = true
         if (!rightHeld) {
             editorInputState.toolKey = GizmoTool.pressed(inputMappings, inputProvider.isControlKeyDown(), inputProvider::isKeyPressed)
+            if (editorInputState.toolKey != GizmoTool.NONE) UiKeyTrace.shortcutFired()
         }
     }
 }

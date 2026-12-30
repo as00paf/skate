@@ -61,6 +61,8 @@ class PolyHavenProvider(
         return StorePage(items, end.takeIf { it < visible.size }?.toString(), visible.size)
     }
 
+    override fun pageUrl(ref: StoreAssetRef): String = "$SITE/a/${ref.sourceId}"
+
     override fun details(ref: StoreAssetRef): StoreAssetDetails {
         val info = fetch("$apiBase/info/${ref.sourceId}")
         val files = fetch("$apiBase/files/${ref.sourceId}")
@@ -73,7 +75,7 @@ class PolyHavenProvider(
         return StoreAssetDetails(
             summary = summary,
             description = info.string("description"),
-            sourceUrl = "$SITE/a/${ref.sourceId}",
+            sourceUrl = pageUrl(ref),
             authors = authors(info).map { Author(it) },
             license = LicenseCatalog.CC0,
             variants = variants,
@@ -144,8 +146,6 @@ class PolyHavenProvider(
         return json.parseToJsonElement(result.text).jsonObject
     }
 
-    private fun JsonObject.fileItem(path: String) = DownloadItem(url(), path, long("size"), string("md5"))
-
     companion object {
         const val ID = "polyhaven"
         const val API_BASE = "https://api.polyhaven.com"
@@ -175,5 +175,7 @@ class PolyHavenProvider(
         private fun fileName(url: String): String = url.substringBefore('?').substringAfterLast('/')
     }
 }
+
+private fun JsonObject.fileItem(path: String) = DownloadItem(url(), path, long("size"), string("md5"))
 
 private fun JsonObject.url(): String = requireNotNull(string("url")) { "Poly Haven lists a file with no url" }

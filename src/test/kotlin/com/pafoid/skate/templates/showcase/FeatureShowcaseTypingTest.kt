@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.ecs.components.FreeFlyCameraComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.config.EnvironmentPreset
 import com.pafoid.skate.engine.ecs.systems.InputSystem
+import com.pafoid.skate.engine.gameplay.achievements.AchievementSet
 import com.pafoid.skate.engine.gameplay.camera.TakeControl
 import com.pafoid.skate.engine.gameplay.combat.Combat
 import com.pafoid.skate.engine.gameplay.replay.ReplayActions
@@ -25,6 +26,7 @@ import com.pafoid.skate.engine.input.Keys
 import com.pafoid.skate.engine.input.listeners.KeyListener
 import com.pafoid.skate.engine.input.listeners.MouseListener
 import com.pafoid.skate.engine.render.clouds.CloudLayerComponent
+import com.pafoid.skate.engine.render.text.WorldTextComponent
 import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.ui.FrameRateOption
 import com.pafoid.skate.engine.ui.InventoryScreen
@@ -36,6 +38,7 @@ import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UITextComponent
 import com.pafoid.skate.engine.ui.UITextInputComponent
 import com.pafoid.skate.templates.FeatureShowcaseTemplate
+import com.pafoid.skate.templates.Instructions
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.joml.Vector3f
@@ -48,12 +51,15 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
+import java.io.File
 import kotlin.io.path.createTempDirectory
 
 private const val LOBBY = "showcase.online.phase.lobby"
 private const val COUNTDOWN = "showcase.online.phase.countdown"
 private const val KEY_FRAMES = 4
 private const val MAX_FRAMES = 600
+private const val KEY_PAGE_DOWN = 267
+private const val KEY_HOME = 268
 private val FREE_FLY_KEYS = setOf(Keys.W, Keys.A, Keys.S, Keys.D, Keys.E, Keys.Q, Keys.LEFT_SHIFT)
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -412,5 +418,58 @@ class FeatureShowcaseTypingTest {
         type(game, "O")
         assertEquals(COUNTDOWN, game.phase, "O starts the race again")
         assertEquals("OWASDW", game.name, "nothing more reached the field")
+    }
+
+    @Test
+    fun AchievementsPanel_ShowsTheGoalTheProjectDeclares() {
+        val file = File(dir, "ShowcaseTyping/Assets/Data/${AchievementSet.FILE_NAME}")
+        val declared = file.readText()
+        val set = AchievementSet.decode(declared)
+        file.writeText(set.copy(achievements = set.achievements.map { it.copy(goal = it.goal + 4) }).encode())
+        try {
+            play { game ->
+                frames(2)
+                val rows = FeatureShowcase.ACHIEVEMENTS_ROWS.map { row ->
+                    game.named(row).requireComponent<UITextComponent>().args.last()
+                }
+                assertEquals(listOf("7", "5"), rows)
+            }
+        } finally {
+            file.writeText(declared)
+        }
+    }
+
+    @Test
+    fun InstructionsAndAStationsPanel_ShowOneAtATime_TheLastAskedFor() = play { game ->
+        val help = game.named(Instructions.PANEL).requireComponent<UIElementComponent>()
+        val journal = game.named(FeatureShowcase.QUESTS_CANVAS).requireComponent<UICanvasComponent>()
+        val tracker = game.named(FeatureShowcase.QUESTS_TRACKER_CANVAS).requireComponent<UICanvasComponent>()
+        frames(2)
+        assertTrue(help.visible, "the instructions show when Play starts")
+
+        journal.visible = true
+        tracker.visible = true
+        frames(2)
+        assertFalse(help.visible, "a station's panel hides them")
+        assertTrue(journal.visible)
+
+        tap(game, KEY_PAGE_DOWN)
+        assertTrue(help.visible, "the player asked for them")
+        assertFalse(journal.visible || tracker.visible, "the station's panel and tracker close")
+    }
+
+    @Test
+    fun StationSigns_NameTheKeysThePlayerHasBound() = play { game ->
+        fun keys(area: String) = game.named(ShowcaseBoards.textName(area)).requireComponent<WorldTextComponent>().args
+        frames(2)
+        assertEquals(listOf("Semicolon", "Apostrophe"), keys("achievements"))
+        assertEquals(listOf("F6", "F7", "F8"), keys("quests"))
+        assertEquals(listOf("C"), keys("ratios"))
+
+        val input = requireNotNull(session.playEngine().engine.systemManager.getSystem<InputSystem>())
+        input.actionMap.rebind(FeatureShowcase.QUESTS_START_ACTION, 0, ActionBinding.Key(KEY_HOME))
+        frames(40)
+        assertEquals(listOf("Home", "F7", "F8"), keys("quests"))
+        input.actionMap.reset(FeatureShowcase.QUESTS_START_ACTION)
     }
 }

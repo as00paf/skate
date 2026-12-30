@@ -40,8 +40,8 @@ interface ScriptRagdoll {
  * exported game); they live in world space.
  *
  * The settings below keep the inspector's limits: any finite number, and 0 to 1 for a color. A number that is not
- * finite changes nothing. A color, a size, [gravity] and [endSpeedScale] show on the live particles too; speeds and
- * lifetimes only on those spawned afterwards.
+ * finite changes nothing. A color, a size, [gravity], [endSpeedScale] and [lit] show on the live particles
+ * too; speeds and lifetimes only on those spawned afterwards.
  */
 interface ScriptParticleEmitter {
     /** True while the emitter emits (its burst and its rate); live particles may outlast it. */
@@ -82,6 +82,12 @@ interface ScriptParticleEmitter {
 
     /** World-space acceleration (m/s2); -y falls, +y rises. */
     var gravity: Vector3f
+
+    /**
+     * True lights the particles with the sun, sky and nearby lights, so dust and smoke darken at night. False (the
+     * default) keeps their own colors, right for what glows.
+     */
+    var lit: Boolean
 
     /** Starts emitting from the beginning (its own burst, then its rate), clearing live particles. */
     fun play()

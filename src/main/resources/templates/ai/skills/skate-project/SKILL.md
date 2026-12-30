@@ -1,6 +1,6 @@
 ---
 name: skate-project
-description: "Work on {{projectName}}, a Skate engine game project. Covers the project layout, settings, assets and their .meta files, asset references, strings and input actions. Use for project settings, assets, imports, files, input actions and starting a new game. Not for scene content (skate-scenes) or exports (skate-ship)."
+description: "Work on {{projectName}}, a Skate engine game project. Covers the project layout, settings, assets and their .meta files, free assets from the stores, asset references, strings and input actions. Use for project settings, assets, imports, files, input actions and starting a new game. Not for scene content (skate-scenes) or exports (skate-ship)."
 ---
 
 # Skate project: {{projectName}}
@@ -98,6 +98,26 @@ skate op asset.setTextureImport . --path Assets/Textures/Level1/wall.png --setti
 
 Put a new asset file in the folder of its type (`Assets/Textures/`, `Assets/Sounds/`...), refer to it by its
 project-relative path, and run `skate validate .`: a missing reference shows up as a warning.
+
+## Free assets from the stores
+
+The editor's Asset Store window and these operations offer the same stores: Poly Haven (`polyhaven`: models, texture sets),
+ambientCG (`ambientcg`: texture sets), Kenney (`kenney`) and Quaternius (`quaternius`) for model packs, NVIDIA SimReady
+(`simready`: models, needs Blender) and Fontsource (`fontsource`: fonts). None needs an account. Search, look at the
+license and the variants, then download:
+
+```
+skate op asset.searchStores . --text "wooden table" --kind model
+skate op asset.getStoreAsset . --store polyhaven --id WoodenTable_01
+skate op asset.downloadStoreAsset . --store polyhaven --id WoodenTable_01 --variant gltf-1k
+```
+
+- Each result shows its license, authors and page. `"clear": false` means the license is not clear: the download is refused,
+  so read the page or pick another asset.
+- The download imports the files under `Assets/` and records the credit in `.skate/attribution.json`: commit that file.
+  `"creditRequired": true` means the game must name the author.
+- Kenney and Quaternius packs are downloaded by hand: ask the user to get the zip from the result's `page`, then pass its
+  path as `--file`.
 
 ## Common mistakes
 
