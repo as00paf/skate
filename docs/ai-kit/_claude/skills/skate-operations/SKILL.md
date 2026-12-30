@@ -46,6 +46,7 @@ skate batch <project> <file.jsonl> [--dry-run]
   (the reason is on stderr, starting `skate: <id>:`); 2: the command line itself is wrong.
 - A successful `skate op` saves the changed scenes and the project file. `--dry-run` runs it on a temporary
   copy of the project and keeps only new `Captures/` and `Builds/` files: the way to test an edit you are unsure of.
+  In a dry run, `--out` and `--outputDir` must be in one of these two folders or outside the project.
   When another program changes one of these files meanwhile, nothing is saved and the message says so: run it again.
 
 ## Batches
