@@ -51,6 +51,7 @@ import com.pafoid.skate.engine.physics3d.BodyType
 import com.pafoid.skate.engine.project.Project
 import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
+import com.pafoid.skate.engine.ui.ActionPlaceholders
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UITextComponent
@@ -293,6 +294,12 @@ object ParkourTemplate : ProjectTemplate {
 
     val START: Vector3f get() = Vector3f(0f, 0.05f, 0f)
 
+    private val JUMP = ActionPlaceholders.placeholder(CharacterActions.JUMP)
+    private val CROUCH = ActionPlaceholders.placeholder(CharacterActions.CROUCH)
+    private val SPRINT = ActionPlaceholders.placeholder(CharacterActions.SPRINT)
+    private val SIDEWAYS = ActionPlaceholders.placeholder(CharacterActions.MOVE_X)
+    private val ALONG = ActionPlaceholders.placeholder(CharacterActions.MOVE_Y)
+
     private val strings = listOf(
         "parkour.time=Time  %s",
         "parkour.best=Best  %s",
@@ -300,22 +307,22 @@ object ParkourTemplate : ProjectTemplate {
         "parkour.finished=Finished in %s!  {action:$RESTART_ACTION} to run again",
         "parkour.hint.vault=Vault: run into the box (or jump close to it)",
         "parkour.hint.stairs=Stairs: the feet stay on the treads",
-        "parkour.hint.step=Step up: walk (no Shift) into the step",
-        "parkour.hint.wallrun=Wall run: run at the red wall and press Space 1 to 3 m before it",
-        "parkour.hint.ledge=Ledge: walk to the wall, Space to grab, then W or Space to climb up",
-        "parkour.hint.drop=Drop: grab the green wall, then Ctrl (or S) to let go; grab again and climb",
-        "parkour.hint.shimmy=Low roof: grab the wall, shimmy right with D to the open end, then climb",
-        "parkour.hint.climb=Climbing wall: Space at it, W climbs up, S down, Ctrl lets go",
-        "parkour.hint.ladder=Ladder: walk into the yellow ladder in the middle, W to climb, " +
+        "parkour.hint.step=Step up: walk (no $SPRINT) into the step",
+        "parkour.hint.wallrun=Wall run: run at the red wall and press $JUMP 1 to 3 m before it",
+        "parkour.hint.ledge=Ledge: walk to the wall, $JUMP to grab, then $JUMP again to climb up",
+        "parkour.hint.drop=Drop: grab the green wall, then $CROUCH to let go; grab again and climb",
+        "parkour.hint.shimmy=Low roof: grab the wall, shimmy right ($SIDEWAYS) to the open end, then climb",
+        "parkour.hint.climb=Climbing wall: $JUMP at it, $ALONG climbs up and down, $CROUCH lets go",
+        "parkour.hint.ladder=Ladder: walk into the yellow ladder, $ALONG to climb, " +
             "then run off the far side: a roll",
-        "parkour.hint.pool=Pool: run and jump in to dive, swim across, Space at the far edge to climb out",
-        "parkour.hint.slide=Slide: run (Shift) and press Ctrl to slide under the purple bar",
-        "parkour.hint.crawl=Crawl: hold Ctrl and crawl through the low tunnel",
+        "parkour.hint.pool=Pool: run and jump in to dive, swim across, $JUMP at the far edge to climb out",
+        "parkour.hint.slide=Slide: run ($SPRINT) and press $CROUCH to slide under the purple bar",
+        "parkour.hint.crawl=Crawl: hold $CROUCH and crawl through the low tunnel",
         "parkour.hint.balance=Balance: walk the narrow beam over the pit",
-        "parkour.hint.pole=Pole: Space at the pole, W climbs, Ctrl slides down, Space leaps off",
-        "parkour.hint.bars=Monkey bars: jump under the bars to catch them, W moves along, Ctrl lets go",
-        "parkour.hint.swing=Swing: run and jump at the bar, W pumps, Space lets go at the top of the swing",
-        "parkour.hint.sidewall=Wall run: run along the red wall on your right and jump beside it, Space kicks off",
+        "parkour.hint.pole=Pole: $JUMP at the pole, $ALONG climbs, $CROUCH slides down, $JUMP leaps off",
+        "parkour.hint.bars=Monkey bars: jump under the bars to catch them, $ALONG moves along, $CROUCH lets go",
+        "parkour.hint.swing=Swing: run and jump at the bar, $ALONG pumps, $JUMP lets go at the top of the swing",
+        "parkour.hint.sidewall=Wall run: run along the red wall on your right and jump beside it, $JUMP kicks off",
         "parkour.hint.goal=Reach the yellow pad",
     )
 
