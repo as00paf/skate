@@ -39,9 +39,10 @@ scan of `TODO`/`FIXME` markers in `src/main`. Runtime repro steps are marked
 - Impact: any project with game code can get a wrong PASS or FAIL in this window.
 - Setting `moduleHost` on the editor's session is not enough: scenarios run on their own thread, `startPlay` stops a Play that runs in the editor (and the reverse), and a reload of `Code/` would install systems on an engine in the middle of an update.
 
-### BUG-047 — Render graph: most resources have the same blue (P3, owner: EDT) — OPEN (found in EDT-376)
+### BUG-047 — Render graph: most resources have the same blue (P3, owner: EDT) — FIXED (EDT-390; found in EDT-376)
 - Repro: open the Render Graph on the Feature Showcase: Shadow Map, Local Shadow Maps, Cloud Shadow Map, Cloud Layer, Scene Colour and Scene Depth are all the same blue, so crossing lines cannot be told apart.
 - Cause: `resourceColorIndex` takes the hash of the id modulo 5 colours.
+- Fix: `ResourceColors` gives each of the 9 resources its own colour, one set for dark and one for light backgrounds (`ResourceColorsTest`).
 
 ### BUG-045 — Opening a scene searches the whole project once per missing asset (P2, owner: AST) — FIXED (AST-127, 84926067d; found in QA-92)
 - Repro: open a scene whose saved GUIDs no file in the project has (assets deleted, or `.meta` files not in version control). Decoding the Feature Showcase scene of one project while another project was open took 60.7 s on the dev PC and 4.7 to 21.7 s in CI; with its own project open it takes 0.07 to 0.09 s.
