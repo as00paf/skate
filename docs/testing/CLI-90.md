@@ -7,8 +7,8 @@ is now the device of the calling thread only: on any other thread there is none,
 1. Create a new project from the **Feature Showcase** template and open it.
 2. **View > Windows > Tests**, then **Run All**.
    Expected: the editor stays open and usable, and each scenario gets a result, `Showcase Destruction` among them
-   (**PASS**). It takes about two and a half minutes. The two `Shot:` scenarios compare images, which this window does not
-   do: they report **SKIP** (EDT-378).
+   (**PASS**). It takes about two and a half minutes. Since CLI-95 the scenarios
+   run in a process of their own, image checks included.
 3. Press **Play** and drop or hit a crate in the Destruction area.
    Expected: the broken pieces are visible, as before.
 

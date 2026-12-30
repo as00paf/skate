@@ -187,28 +187,6 @@ class ScenarioImagesTest {
     }
 
     @Test
-    fun ASessionThatCannotCapture_SkipsTheImages_AndStillFailsTheOtherChecks() {
-        val good = File(projectDir, "Scenarios/skip.scenario.json")
-        val bad = File(projectDir, "Scenarios/skip-bad.scenario.json")
-        good.writeText("""{"frames": 1, "expect": {"images": {}}}""")
-        bad.writeText("""{"frames": 1, "expect": {"images": {}, "pass": ["never logged"]}}""")
-        val editor = EditorSession(session.engine, session.projects, session.undoRedo)
-        try {
-            fun status(file: File): Pair<String, String?> {
-                val result = ScenarioOps.run.invoke(editor, buildJsonObject { put("scenarios", file.path) })
-                assertTrue(result is OpResult.Ok, "$result")
-                val report = (result as OpResult.Ok).data.jsonObject.getValue("scenarios").jsonArray.single().jsonObject
-                return report.str("status") to report["note"]?.jsonPrimitive?.content
-            }
-            assertEquals(ScenarioOps.SKIPPED to ScenarioImages.NO_CAPTURE, status(good))
-            assertEquals(ScenarioOps.FAILED to null, status(bad))
-        } finally {
-            good.delete()
-            bad.delete()
-        }
-    }
-
-    @Test
     fun ACaptureFailure_FailsEveryShot() {
         File(projectDir, "Scenarios/nocam.scenario.json").writeText(
             """{"frames": 1, "expect": {"images": {"camera": "Nobody"}, "noErrors": false}}""",
