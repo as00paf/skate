@@ -1,6 +1,6 @@
 id: SMP-77
 title: Marble Run, Big Island and Parkour have no French game texts
-status: doing
+status: done
 priority: P3
 assignee: skate-samples
 deps: 
