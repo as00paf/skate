@@ -613,6 +613,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Design approved by the lead (2026-12-30): docs/design/REN-158.md option B, answers: 51 m window, shaded grooves without real depth; both judged again in the first window shot. REN-158 is slices 158a, 158b and 158d. Vulkan parity moves to the VK task of slice 158c.
   - Accepted by the lead: CPU cost of 0.19 to 0.22 ms with six bodies instead of the 0.15 ms gate. GPU is inside its gate. Not run: Vulkan rendering (VK-29), a phone, CrashBang.
   - The human looked at the first window shot (2026-12-30): the grooves are fine as they are (shading only, 51 m window). No real depth needed.
+- [x] **REN-160** `P3` Dust and splashes the engine spawns itself ignore the scene's light
+  - Do: (found in REN-159) the effects the engine makes itself (dust, splashes, footsteps) are emitters built in code with lit off, so they glow at night. Turn lit on for the ones that do not glow; sparks and fire keep their colours. Check each image baseline that shows one.
+  - Done when: a GPU test shows the engine's dust darker at midnight than at noon, and the list of effects says which are lit.
+  - Deps: REN-159
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -1837,6 +1841,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **PHY-107** `P1` component.set refuses the tyre grip that skis need (lateralFriction above 5)
   - Do: (found in CB-29) since CLI-87 component.set checks the numbers inside a VehicleComponent's wheels, and refuses a lateralFriction point above 5; the limit is the inspector's drag range. CrashBang's sleds use 10.8 and 7.2, the solver takes them, and the skate-physics skill advises to raise that curve for edged skis, so no scene with sleds can be built with operations any more. Raise the limit to what the solver really takes (inspector and component.set share it), and check the other limits of VehicleComponent the same way: a value that the solver accepts and a template or CrashBang uses is not refused.
   - Done when: a test reads the wheels of a vehicle with a lateral grip of 10.8 and sets them back unchanged with component.set; the sleds and cars of the templates pass the same round trip.
+- [x] **PHY-108** `P3` BulletPhysics3D.remove removes a body twice and logs 'does not exist'
+  - Do: removing an object logs "Rigid... does not exist" because the same body is removed twice (found from the code in SMP-84). Remove it once.
+  - Done when: removing an object with a rigid body in Play logs no such warning.
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -2156,6 +2163,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (docs/design/ANI-85.md, row BARS) on the monkey bars the clip is in place and the body moves him, but the hands move 27 cm while he holds still. The cause is not the doubled movement of ANI-85. Find it and keep the gripping hands on the bar, while he holds and while he moves.
   - Done when: a test keeps each gripping hand within 5 cm of its place on the bar, holding and moving; seen in a window in Parkour.
   - Deps: ANI-85
+- [x] **ANI-87** `P1` The six Quaternius parkour clips play folded or upside down
+  - Do: assets/Animations/Parkour/Parkour*.skanim (climb up 1 m, jump start, in air, land, roll, idle) play folded or upside down on the default character; see the front row of docs/testing/SMP-84/animation.jpg. The Mixamo clips next to them are right. Find whether the import, the retargeting or the stored clips are wrong, fix the cause and convert the clips again if needed. Look for other users of these clips (the Parkour template).
+  - Done when: a shot of the Feature Showcase's Animation area shows the six characters upright in the right pose, and a test fails on the present clips (for example the head above the hips in idle).
+  - Deps: SMP-84
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -3285,6 +3296,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (found in CB-29) game.settings.json hides SaveLoad and the exported game hides the row, but skate test, skate run and scene.capture show it. Read the hidden rows there too. Repro in ../crashbang: skate op scene.capture . --scene Test_Menus --frames 100 --input <timeline that taps pad.start at frame 60>.
   - Do also: the pause menu's Camera page (distance, height, field of view, invert) now shows in every race with a follow camera, but docs/camera.md describes it only for first-person cameras. Document it, and how a game hides the page or some of its rows; add that when it is missing.
   - Done when: a test hides SaveLoad in the settings file and a headless scenario does not show the row; the docs and the kit say when the Camera page shows and how to hide it.
+- [x] **GUI-75** `P3` Exported games load the scene before the game strings, so keys are reported missing
+  - Do: GameMain.runGame loads the game's string tables after the scene, so an export of the Feature Showcase reports shop.price and showcase.currency.coins as missing (from the code in SMP-84, not reproduced). Reproduce it, then load the strings first. Check the Android player too.
+  - Done when: an export of the Feature Showcase starts without a missing-key line, and the texts show in both languages.
 
 ## Scripting — `SCR` (`skate-scripting`)
 
@@ -5176,6 +5190,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **EDT-376** `P3` Debug windows: small fixes
   - Do: (docs/audit/ux/qa-51/A12.md U7, U9, U10) the render graph opens fitted with names that can be read; the Tests list uses the whole height until a scenario is selected; an empty level filter of the Console names the filter.
   - Done when: the three are seen in a window.
+- [x] **EDT-386** `P2` Receive Trails in the inspector, and clearing the trails of meshes
+  - Do: slice 158e of docs/design/REN-158.md (section 9): the checkbox under Receive Shadow with undo, a line that says why it has no effect, Show trails and Clear trails with the tile count and MiB, and the operation scene.clearMeshTrails for the CLI and MCP (rule 15). English and French.
+  - Done when: a test ticks it, undoes it, sees each reason line and clears the trails through the operation.
+  - Deps: REN-158
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -6453,6 +6471,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **VK-28** `P3` docs/testing/VK-17.md names a removed ocean parity test
   - Do: docs/testing/VK-17.md points to VulkanOceanParityGpuTest, which no longer exists. Name the check that covers the ocean today, or say that none does.
   - Done when: every test class named in the document exists
+- [x] **VK-29** `P2` Trails on meshes on Vulkan: region uploads in the frame's command buffer
+  - Do: slice 158c of docs/design/REN-158.md (section 6). Every uploadRegion is its own submit and waits for the queue to be idle; six racers would cause 6 to 12 full waits per frame. Put the regions in the frame's command buffer as one group before the pass.
+  - Done when: the parity view with two bodies' trails on a tilted snow mesh matches OpenGL on Vulkan, the terrain's trails are unchanged, and the number of queue waits per frame is stated before and after.
+  - Deps: REN-158
 
 ## Android — `AND` (`skate-android`)
 
@@ -6982,6 +7004,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (found in CB-15) skate ops --grep store lists only asset.importStoreAsset, which needs files that are already on disk, so an agent searches the sites by hand; the user docs do not say which stores the editor offers. Add operations that search the stores of the editor's Asset Store window and download a result (GameEngine.md rule 15), with the licence, the author and the page of each result. A result without a clear licence says so.
   - Done when: a test against a fake store searches, shows the licence and imports a result with its credit; the kit and docs/cli.md name the stores.
   - Not run against the live stores: the lead runs docs/testing/CLI-92.md steps 2 to 4 with the next engine install.
+- [x] **CLI-95** `P2` The Tests window runs scenarios without the project's Code/ (BUG-046)
+  - Do: Run All on a fresh Feature Showcase fails swim-take-control and weapons-take-control, because the Tests window runs scenarios inside the editor, without the project's compiled Code/. Run the window's scenarios in their own process, the way `skate test` does (lead's decision; not a shared code module with locks). Image checks are then captured and compared too, so remove the no-capture skip of EDT-378 if nothing else uses it. A scenario that crashes must not take the editor down.
+  - Done when: Run All on a fresh Feature Showcase, seen in a window, shows no failure, image checks included; stopping a run ends its process; BUG-046 is closed in docs/bugs.md.
+  - Deps: EDT-378
 
 ## Samples & templates — `SMP` (`skate-samples`)
 
@@ -7293,6 +7319,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **SMP-78** `P3` Templates build scenes with addChild, and the disk scene fixture prepares scenes as the engine does
   - Do: (observations 0098, 0230) BigIsland, MarbleRun, Parkour, Racing and Tetris templates call scene.children.add (60 times), which leaves parent unset: AI targets and world positions are then wrong in headless tests. Use scene.addChild. DiskSceneRig (DefaultScenesFixture.kt) returns a scene without linked parents and initialised components: prepare it like SceneManager.prepareScene.
   - Done when: no template calls scene.children.add; a nested object read by DiskSceneRig has its real world position; the generated scenes do not change.
+- [x] **SMP-84** `P3` Feature Showcase: the UI sample covers every station, and Animation is a crowd without names
+  - Do: (docs/audit/ux/qa-51/A10.md U1 to U5, both first ones major) make the UI sample a station that opens its own panel, as Clouds does. Space out the 25 characters of Animation and give each a World Text name. Send characters that walk away back after a few metres. Close the skill tree and Settings with the key that opened them. Stop the replay's recorded seconds at 20. Check the items under Verify in the report: the orange cube that looks pink, two missing string keys in the exported game, Duplicate item id skate.hat.
+  - Done when: shots show each change, and each item under Verify is fixed or explained.
+  - Accepted by the lead. The scenario shots/overview has a new baseline that was not run again after it was taken; CI does not run it (GPU), so skate-integrator's next quick GPU set checks it.
 
 ## CrashBang! game (separate repo, built as an engine user) — `CB` (`skate-gamedev`)
 
