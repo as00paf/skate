@@ -50,6 +50,7 @@ import com.pafoid.skate.engine.render.VAOLoader
 import com.pafoid.skate.engine.render.material.MaterialSchema
 import com.pafoid.skate.engine.render.material.MaterialShaders
 import com.pafoid.skate.engine.render.rhi.BlockFormat
+import com.pafoid.skate.engine.render.rhi.ShaderDesc
 import com.pafoid.skate.engine.render.shader.ShaderFeature
 import com.pafoid.skate.engine.render.shader.ShaderHotReloader
 import com.pafoid.skate.engine.render.shader.ShaderLibrary
@@ -109,6 +110,7 @@ class AssetsManager(
     private var failedVersion = 0
     private val failedMaterialShaders = HashMap<String, Set<String>>()
     private val checkedMaterialShaders = HashSet<String>()
+    private val handledFeatures = HashMap<String, Pair<ShaderDesc, Boolean>>()
     private val textureLoader = TextureLoader()
     private val assimpLoader = AssimpLoader(textureLoader, vaoLoader)
     private val animationLoader = AnimationLoader()
@@ -596,6 +598,29 @@ class AssetsManager(
             }
         }
         return shader
+    }
+
+    /** Null when [reference]'s shader does not handle [feature], or fails to compile with it (logged once). */
+    fun materialShaderVariant(reference: String, feature: ShaderFeature): Shader? {
+        val variant = "$reference?${feature.name}"
+        val desc = materialShader(reference)?.rhi?.desc
+        if (desc == null || variant in failedMaterialShaders || !handles(desc, variant, feature)) return null
+        return try {
+            getShaderVariant(reference, setOf(feature))
+        } catch (e: ShaderLoadException) {
+            failedMaterialShaders[variant] = e.dependencies
+            failedVersion++
+            logger.log("Material shader $reference can't be used with ${feature.name} (${e.message}).", LogLevel.ERROR)
+            null
+        }
+    }
+
+    private fun handles(desc: ShaderDesc, variant: String, feature: ShaderFeature): Boolean {
+        val known = handledFeatures[variant]
+        if (known != null && known.first === desc) return known.second
+        val handles = listOf(desc.vertexSource, desc.fragmentSource).any { MaterialShaders.handles(it, feature) }
+        handledFeatures[variant] = desc to handles
+        return handles
     }
 
     fun shaderUsesEngineFallback(path: String): Boolean = shaders.usesFallback(path)

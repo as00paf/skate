@@ -26,7 +26,7 @@ class EditorScenesTabBar(
     }
 
     private fun contextMenu(scene: Scene, test: Boolean, sceneManager: SceneManager) {
-        if (ImGui.beginPopupContextItem(contextPopupId("sceneTab", scene.uId))) {
+        if (ContextMenu.beginItem(contextPopupId("sceneTab", scene.uId))) {
             val renamable = scene.prefabSource == null
             if (stringManager.tipped(ImGui.menuItem("${Icons.EDIT} ${stringManager.getString("context.scene_tab.rename")}", null, false, renamable), "context.scene_tab.rename")) {
                 renameModal.show(scene)

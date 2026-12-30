@@ -261,9 +261,9 @@ object BigIslandTemplate : ProjectTemplate {
         scene.addComponent(EnvironmentComponent(skyTexture = Texture(filePath = EngineDefaults.Textures.SKY_HDRI), renderFog = false,
             streamingStatsOverlay = true))
             .addComponent(ScenePhysicsComponent())
-        scene.children.add(SceneSun.create())
+        scene.addChild(SceneSun.create())
         val view = startView()
-        scene.children.add(
+        scene.addChild(
             GameObject(CAMERA).addComponent(CameraComponent(isDefault = true, farPlane = FAR_PLANE))
                 .addComponent(Transform(view.position, rotation = view.rotation))
                 .addComponent(FreeFlyCameraComponent(speed = FLY_SPEED, fastMultiplier = FLY_FAST_MULTIPLIER))
@@ -273,16 +273,16 @@ object BigIslandTemplate : ProjectTemplate {
             biomes.clear()
             biomes.addAll(withCrates)
         }
-        scene.children.add(GameObject(TERRAIN).addComponent(Transform()).addComponent(terrain))
-        scene.children.add(GameObject(OCEAN).addComponent(Transform())
+        scene.addChild(GameObject(TERRAIN).addComponent(Transform()).addComponent(terrain))
+        scene.addChild(GameObject(OCEAN).addComponent(Transform())
             .addComponent(OceanComponent(seaLevel = SEA_LEVEL, shoreMask = ShoreMask.AUTO)))
         PARK.forEachIndexed { i, (type, x, z) ->
             val material = if (type == PrefabType.RAIL) null else listOf(MaterialType.CONCRETE, MaterialType.WOOD_LIGHT)[i % 2]
-            scene.children.add(prefabs.spawn(type, Vector3f(PLATEAU_X + x, PLATEAU_HEIGHT, PLATEAU_Z + z), material)
+            scene.addChild(prefabs.spawn(type, Vector3f(PLATEAU_X + x, PLATEAU_HEIGHT, PLATEAU_Z + z), material)
                 .apply { name = "Park_${type.name.lowercase()}" })
         }
-        scene.children.add(hud())
-        if (scriptPath != null) scene.children.add(GameObject(CONTROLLER).addComponent(ScriptComponent(scriptPath)))
+        scene.addChild(hud())
+        if (scriptPath != null) scene.addChild(GameObject(CONTROLLER).addComponent(ScriptComponent(scriptPath)))
         return scene
     }
 

@@ -50,6 +50,11 @@ class DeformationField(
     private val removed = ArrayList<Long>()
     private var buffer = ByteArray(0)
 
+    private val boxes = ChangedBoxes()
+
+    /** The tile column of each field column in [fill]. */
+    private var columns = IntArray(0)
+
     /** Starts over for a terrain that went away, moved, or was cleared beyond what changesSince can describe. */
     fun update(cameraX: Float, cameraZ: Float, sources: List<TrailSource>) {
         texelsWritten = 0
@@ -100,20 +105,23 @@ class DeformationField(
         val v = seen[s.store] ?: return
         if (v.revision == s.store.revision) return
         s.store.changesSince(v.revision, changed, removed)
-        for (t in changed) fillTile(s, t.tx, t.tz, sources)
-        for (k in removed) fillTile(s, (k shr 32).toInt(), k.toInt(), sources)
+        boxes.clear()
+        for (t in changed) addTile(s, t.tx, t.tz, t.takeIf { v.revision >= t.changedAfter })
+        for (k in removed) addTile(s, (k shr 32).toInt(), k.toInt())
+        boxes.forEachUpload { x, z, w, h -> fill(x, z, w, h, sources) }
     }
 
-    /** One texel of margin covers an origin off the 5 cm grid. */
-    private fun fillTile(s: TrailSource, tx: Int, tz: Int, sources: List<TrailSource>) {
-        val n = TrailStore.TILE_TEXELS
-        val x0 = floor((s.originX + tx * TrailStore.TILE_METRES) / TrailStore.TEXEL).toInt() - 1
-        val z0 = floor((s.originZ + tz * TrailStore.TILE_METRES) / TrailStore.TEXEL).toInt() - 1
-        val ax = maxOf(x0, windowX)
-        val az = maxOf(z0, windowZ)
-        val bx = minOf(x0 + n + 2, windowX + size)
-        val bz = minOf(z0 + n + 2, windowZ + size)
-        if (bx > ax && bz > az) fill(ax, az, bx - ax, bz - az, sources)
+    /** Only what changed in [part], or the whole tile. One texel of margin covers an origin off the 5 cm grid. */
+    private fun addTile(s: TrailSource, tx: Int, tz: Int, part: TrailTile? = null) {
+        val last = TrailStore.TILE_TEXELS - 1
+        val x0 = floor((s.originX + tx * TrailStore.TILE_METRES) / TrailStore.TEXEL).toInt()
+        val z0 = floor((s.originZ + tz * TrailStore.TILE_METRES) / TrailStore.TEXEL).toInt()
+        boxes.add(
+            maxOf(x0 - 1 + (part?.minI ?: 0), windowX),
+            maxOf(z0 - 1 + (part?.minJ ?: 0), windowZ),
+            minOf(x0 + 2 + (part?.maxI ?: last), windowX + size),
+            minOf(z0 + 2 + (part?.maxJ ?: last), windowZ + size),
+        )
     }
 
     /**
@@ -126,18 +134,20 @@ class DeformationField(
         val texel = TrailStore.TEXEL
         for (s in sources) {
             if (s.store.tileCount == 0) continue
-            s.store.forEachTile { t ->
+            forEachTileIn(s, x0 until x0 + w, z0 until z0 + h) { t ->
                 val tMinX = s.originX + t.tx * TrailStore.TILE_METRES
                 val tMinZ = s.originZ + t.tz * TrailStore.TILE_METRES
                 val ax = maxOf(x0, floor(tMinX / texel).toInt())
                 val az = maxOf(z0, floor(tMinZ / texel).toInt())
                 val bx = minOf(x0 + w, floor((tMinX + TrailStore.TILE_METRES) / texel).toInt() + 1)
                 val bz = minOf(z0 + h, floor((tMinZ + TrailStore.TILE_METRES) / texel).toInt() + 1)
+                if (columns.size < w) columns = IntArray(w)
+                for (gx in ax until bx) columns[gx - x0] = floor(((gx + 0.5f) * texel - tMinX) / texel).toInt()
                 for (gz in az until bz) {
                     val j = floor(((gz + 0.5f) * texel - tMinZ) / texel).toInt()
                     if (j !in 0 until TrailStore.TILE_TEXELS) continue
                     for (gx in ax until bx) {
-                        val i = floor(((gx + 0.5f) * texel - tMinX) / texel).toInt()
+                        val i = columns[gx - x0]
                         if (i !in 0 until TrailStore.TILE_TEXELS) continue
                         val d = t.depthAt(i, j)
                         if (d <= 0f) continue
@@ -163,6 +173,22 @@ class DeformationField(
         }
         texelsWritten += w.toLong() * h
     }
+
+    /** At least the tiles that overlap columns [xs] and rows [zs]. */
+    private inline fun forEachTileIn(
+        s: TrailSource, xs: IntRange, zs: IntRange, crossinline action: (TrailTile) -> Unit,
+    ) {
+        val txs = tileOf(xs.first, s.originX) - 1..tileOf(xs.last, s.originX) + 1
+        val tzs = tileOf(zs.first, s.originZ) - 1..tileOf(zs.last, s.originZ) + 1
+        if ((txs.last - txs.first + 1L) * (tzs.last - tzs.first + 1L) >= s.store.tileCount) {
+            s.store.forEachTile { action(it) }
+        } else {
+            for (tz in tzs) for (tx in txs) s.store.tile(tx, tz)?.let(action)
+        }
+    }
+
+    private fun tileOf(texel: Int, origin: Float): Int =
+        floor((texel * TrailStore.TEXEL - origin) / TrailStore.TILE_METRES).toInt()
 
     /** The next [update] refreshes everything (a new texture, a lost context). */
     fun invalidate() {

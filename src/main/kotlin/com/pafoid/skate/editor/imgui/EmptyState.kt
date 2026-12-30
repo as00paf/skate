@@ -9,9 +9,10 @@ object EmptyState {
 
     class Action(val labelKey: String, val icon: String? = null, val onClick: () -> Unit)
 
-    fun render(strings: StringManager, icon: String, messageKey: String, hintKey: String? = null, actions: List<Action> = emptyList()) {
-        val message = "$icon  ${strings.getString(messageKey)}"
-        val hint = hintKey?.let { strings.getString(it) }
+    fun render(strings: StringManager, icon: String, messageKey: String, hintKey: String? = null, actions: List<Action> = emptyList()) =
+        renderText(strings, "$icon  ${strings.getString(messageKey)}", hintKey?.let { strings.getString(it) }, actions)
+
+    fun renderText(strings: StringManager, message: String, hint: String?, actions: List<Action> = emptyList()) {
         val lineHeight = ImGui.getTextLineHeightWithSpacing()
         val buttonsHeight = if (actions.isEmpty()) 0f else ImGui.getFrameHeightWithSpacing() + lineHeight * 0.5f
         val blockHeight = lineHeight * (if (hint != null) 2 else 1) + buttonsHeight

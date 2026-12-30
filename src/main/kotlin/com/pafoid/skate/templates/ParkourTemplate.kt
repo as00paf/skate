@@ -466,17 +466,19 @@ object ParkourTemplate : ProjectTemplate {
         val scene = Scene(SCENE_NAME)
         scene.addComponent(EnvironmentComponent(skyTexture = Texture(filePath = EngineDefaults.Textures.SKY_HDRI), renderFog = false))
             .addComponent(ScenePhysicsComponent())
-        scene.children.add(SceneSun.create())
-        COURSE.forEach { scene.children.add(solid(it)) }
-        scene.children.add(pool())
-        scene.children.add(box(CourseBox(GOAL, Vector3f(-GOAL_HALF, 0f, GOAL_Z - GOAL_HALF), Vector3f(GOAL_HALF, 0.04f, GOAL_Z + GOAL_HALF), YELLOW), glow = 1.2f))
+        scene.addChild(SceneSun.create())
+        COURSE.forEach { scene.addChild(solid(it)) }
+        scene.addChild(pool())
+        val goalMin = Vector3f(-GOAL_HALF, 0f, GOAL_Z - GOAL_HALF)
+        val goalMax = Vector3f(GOAL_HALF, 0.04f, GOAL_Z + GOAL_HALF)
+        scene.addChild(box(CourseBox(GOAL, goalMin, goalMax, YELLOW), glow = 1.2f))
 
         val clips = listOf(
             EngineDefaults.Animations.IDLE_0, EngineDefaults.Animations.RUNNING, EngineDefaults.Animations.JUMP,
             EngineDefaults.Animations.FALLING_IDLE,
             EngineDefaults.Animations.LANDING,
         ) + RUNNER_PARKOUR_CLIPS.map(MixamoParkourClips::reference) + CrouchClips.SPECS.map { it.reference }
-        scene.children.add(prefabs.spawnAnimatedCharacter(RUNNER, START, EngineDefaults.Animations.WALKING, clips).apply {
+        scene.addChild(prefabs.spawnAnimatedCharacter(RUNNER, START, EngineDefaults.Animations.WALKING, clips).apply {
             getComponent<Transform>()?.rotation?.y = 180f
             addComponent(CharacterBody3D(radius = RUNNER_RADIUS, height = RUNNER_HEIGHT - 2f * RUNNER_RADIUS, mass = RUNNER_MASS))
             addComponent(InputStateComponent(source = InputSource.LOCAL))
@@ -501,13 +503,13 @@ object ParkourTemplate : ProjectTemplate {
             })
             addComponent(IkSetup(IkPreset.PARKOUR.chains.toMutableList()))
         })
-        scene.children.add(
+        scene.addChild(
             GameObject(CAMERA).addComponent(CameraComponent(isDefault = true))
                 .addComponent(Transform(Vector3f(START).add(0f, 2.5f, 4.5f)))
                 .addComponent(FollowCameraComponent(targetName = RUNNER, distance = 4.5f, pitch = 15f))
         )
-        scene.children.add(hud())
-        if (scriptPath != null) scene.children.add(GameObject(CONTROLLER).addComponent(ScriptComponent(scriptPath)))
+        scene.addChild(hud())
+        if (scriptPath != null) scene.addChild(GameObject(CONTROLLER).addComponent(ScriptComponent(scriptPath)))
         return scene
     }
 }

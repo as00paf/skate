@@ -275,6 +275,9 @@ object EngineDefaults {
         /** Include-only: the scene tone curve, and the sRGB transfer functions. */
         const val TONE = "engine:Shaders/tone.glsl"
         const val SRGB = "engine:Shaders/srgb.glsl"
+
+        /** Include-only: the trails pressed into terrain and meshes. */
+        const val TRAILS = "engine:Shaders/trails.glsl"
         const val WIND = "engine:Shaders/wind.glsl"
         const val WATER_WAVES = "engine:Shaders/water_waves.glsl"
         const val WATER = "engine:Shaders/water.glsl"
@@ -331,7 +334,8 @@ object EngineDefaults {
         const val VIDEO_NV12 = "engine:Shaders/video_nv12.glsl"
 
         val BASIC = listOf(
-            DEFAULT_3D, TEXTURE_3D, BATCH_2D, SHADOW, SKY_DOME, PARTICLES, FOG, LIGHTING, TONE, SRGB, WIND, WATER_WAVES, WATER, TERRAIN,
+            DEFAULT_3D, TEXTURE_3D, BATCH_2D, SHADOW, SKY_DOME, PARTICLES, FOG, LIGHTING, TONE, SRGB, TRAILS,
+            WIND, WATER_WAVES, WATER, TERRAIN,
             POST_BLOOM, POST_TONEMAP, POST_GAMMA, POST_FXAA, POST_SSAO,
         )
 

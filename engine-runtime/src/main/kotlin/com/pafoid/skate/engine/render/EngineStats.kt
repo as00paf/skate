@@ -47,6 +47,11 @@ object EngineStats {
     /** Deformation field texels uploaded this frame, trail tiles in memory. */
     val trailTexelsUploaded = AtomicLong(0)
     val trailTiles = AtomicInteger(0)
+
+    /** The same for the trails on meshes. */
+    val meshTrailTexelsUploaded = AtomicLong(0)
+    val meshTrailTiles = AtomicInteger(0)
+
     /** `StreamingFocus` bodies frozen because their ground had no collider yet. */
     val terrainFrozenFocus = AtomicInteger(0)
     /** Bytes of remembered scatter state over all terrains. */

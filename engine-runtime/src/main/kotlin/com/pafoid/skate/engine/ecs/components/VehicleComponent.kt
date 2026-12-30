@@ -10,6 +10,12 @@ const val WHEEL_RADIUS_MIN = 0.05
 const val WHEEL_RADIUS_MAX = 3.0
 
 /**
+ * Largest grip of a [WheelConfig] friction curve. The solvers only cap the tyre's force with it, so any grip up to here
+ * is stable; past about 1000 a wheel does not slide even on ice.
+ */
+const val WHEEL_GRIP_MAX = 1_000_000.0
+
+/**
  * [offset] is the suspension mount in chassis space (+Y up, +Z forward, +X the chassis's left), unscaled by the
  * Transform. Fields follow Jolt's `WheelSettingsWV`.
  */

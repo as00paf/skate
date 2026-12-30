@@ -4,6 +4,7 @@ import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.data.EditorFocus
 import com.pafoid.skate.editor.data.EditorShortcuts
 import com.pafoid.skate.editor.data.KeyCombo
+import com.pafoid.skate.editor.imgui.ContextMenu
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.PlayModeIndicator
@@ -37,7 +38,6 @@ import imgui.flag.ImGuiCol
 import imgui.flag.ImGuiCond
 import imgui.flag.ImGuiFocusedFlags
 import imgui.flag.ImGuiInputTextFlags
-import imgui.flag.ImGuiPopupFlags
 import imgui.flag.ImGuiTableColumnFlags
 import imgui.flag.ImGuiTableFlags
 import imgui.flag.ImGuiTreeNodeFlags
@@ -221,7 +221,7 @@ class SceneHierarchyWindow(
     }
 
     private fun emptySpaceMenu(scene: Scene) {
-        if (!ImGui.beginPopupContextWindow("##hierarchy_empty_space", ImGuiPopupFlags.MouseButtonRight or ImGuiPopupFlags.NoOpenOverItems)) return
+        if (!ContextMenu.beginEmptySpace("##hierarchy_empty_space")) return
         if (ImGui.beginMenu(stringManager.label("context.hierarchy.create", "${Icons.PLUS} "))) {
             createMenu.renderCreateItems(scene)
             ImGui.endMenu()
@@ -402,7 +402,7 @@ class SceneHierarchyWindow(
             rowDrop.afterRowItem(obj, nodeOpen)
         }
 
-        if (ImGui.beginPopupContextItem(contextPopupId("hierarchy", obj.uId))) {
+        if (ContextMenu.beginItem(contextPopupId("hierarchy", obj.uId))) {
             if (ImGui.beginMenu(stringManager.label("context.hierarchy.create_empty_child", "${Icons.PLUS} "))) {
                 val emptyChild = EditorActions.get(EditorActions.CREATE_EMPTY_CHILD)
                 MenuItems.render(stringManager, emptyChild, MenuTarget(sceneManager.currentScene, obj))

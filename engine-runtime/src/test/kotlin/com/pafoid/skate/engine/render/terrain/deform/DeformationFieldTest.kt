@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import kotlin.math.floor
+import kotlin.random.Random
 
 class DeformationFieldTest {
     private val n = 64
@@ -83,6 +84,29 @@ class DeformationFieldTest {
         field.update(0f, 0f, sources)
         assertEquals(0, read(0.53f, 0.53f), "the faded tile is cleared")
     }
+
+    @Test
+    fun TwoFieldsReadingAtTheirOwnPace_EachUploadLittle_AndMatchAFreshFill() {
+        val store = TrailStore()
+        val sources = listOf(TrailSource(store, 0.33f, -0.71f))
+        val slow = ByteArray(n * n)
+        val slowField = fieldInto(slow)
+        val random = Random(7)
+        for (step in 1..200) {
+            store.disc(random.nextFloat() * 3f - 1.5f, random.nextFloat() * 3f - 1.5f)
+            if (step % 40 == 0) store.decay(step * 0.05f, TrailDecay.FAST, 2)
+            field.update(0f, 0f, sources)
+            if (step > 1 && step % 40 != 0) assertTrue(field.texelsWritten < 1000, "step $step: ${field.texelsWritten}")
+            if (step % 7 == 0) slowField.update(0f, 0f, sources)
+            val fresh = ByteArray(n * n).also { fieldInto(it).update(0f, 0f, sources) }
+            assertTrue(texture.contentEquals(fresh), "read every step, at $step")
+            if (step % 7 == 0) assertTrue(slow.contentEquals(fresh), "read every seventh step, at $step")
+        }
+    }
+
+    private fun fieldInto(target: ByteArray) = DeformationField(n, { x, y, w, h, data, offset, stride ->
+        for (r in 0 until h) System.arraycopy(data, offset + r * stride, target, (y + r) * n + x, w)
+    }, step = 4)
 
     @Test
     fun AClearedStore_AMovedTerrain_OrARemovedTerrain_RefreshTheWholeWindow() {

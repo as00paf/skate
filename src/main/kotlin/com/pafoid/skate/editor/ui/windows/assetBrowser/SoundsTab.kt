@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.ui.windows.assetBrowser
 
 import com.pafoid.skate.editor.automation.UiProbe
+import com.pafoid.skate.editor.imgui.ContextMenu
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.contextPopupId
 import com.pafoid.skate.editor.imgui.data.Icons
@@ -68,7 +69,7 @@ class SoundsTab(
         ImGui.tableNextColumn()
         ImGui.selectable(file.name, false).also { UiProbe.item(null, file.name) }
 
-        if (ImGui.beginPopupContextItem(contextPopupId("sound"))) {
+        if (ContextMenu.beginItem(contextPopupId("sound"))) {
             val playStopLabel = if (isPlaying) 
                 "${Icons.STOP} ${stringManager.getString("context.asset_browser.play_stop")}" 
             else 

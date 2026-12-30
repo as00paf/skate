@@ -21,8 +21,9 @@ data class TemplatePauseMenu(val entries: Set<String>, val options: Set<String>)
         val GENERIC = TemplatePauseMenu(PauseMenu.HIDEABLE_ENTRIES.toSet(), EVERYWHERE.toSet())
         val SKATE = TemplatePauseMenu(PauseMenu.HIDEABLE_ENTRIES.toSet(), KNOWN_OPTIONS)
 
-        val ARCADE =
-            TemplatePauseMenu(setOf(PauseMenu.RESTART, PauseMenu.LANGUAGE, PauseMenu.VOLUME), EVERYWHERE.toSet())
+        val ARCADE = TemplatePauseMenu(
+            setOf(PauseMenu.RESTART, PauseMenu.LANGUAGE, PauseMenu.VOLUME, PauseMenu.CAMERA), EVERYWHERE.toSet(),
+        )
 
         val CHASE_CAMERA = ARCADE.copy(
             options = ARCADE.options + FollowCameraSettings.OPTION_IDS - FollowCameraSettings.INVERT_OPTION_ID,

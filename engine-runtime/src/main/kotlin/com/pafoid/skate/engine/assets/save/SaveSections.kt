@@ -11,5 +11,7 @@ object SaveSections {
 
     fun terrainTrails(terrainGuid: String): String = "terrain-trails/$terrainGuid"
 
+    fun meshTrails(sceneGuid: String): String = "mesh-trails/$sceneGuid"
+
     fun game(name: String): String = "game/$name"
 }

@@ -48,6 +48,9 @@ class ViewportToolbar(
 
     private var labeled = false
 
+    var freeRow: FloatArray = FloatArray(4)
+        private set
+
     private val toggles: Map<ToolbarButton, (Scene?) -> Boolean> = mapOf(
         ToolbarButton.SELECT to { _ -> gizmoSystem.usingGizmo == GizmoTool.SELECTION_GIZMO },
         ToolbarButton.TRANSLATE to { _ -> gizmoSystem.usingGizmo == GizmoTool.TRANSLATE_GIZMO },
@@ -76,6 +79,11 @@ class ViewportToolbar(
             group.map { button -> { renderSlot(button, ViewportToolbarLayout.isEnabled(button, mode, canReset), mode, scene) } }
         }
         renderButtonGroups(toolbarPosY, totalWidth(), groups)
+    }
+
+    private fun freeRow(rowY: Float, left: Float): FloatArray {
+        val top = ImGui.getWindowPosY() + rowY
+        return floatArrayOf(left, top, ImGui.getWindowPosX() + ImGui.getWindowWidth(), top + TOOLBAR_BUTTON_HEIGHT)
     }
 
     private fun totalWidth(): Float = ViewportToolbarLayout.totalWidth(
@@ -317,7 +325,10 @@ class ViewportToolbar(
             }
         }
 
+        ImGui.sameLine(0f, 0f)
+        val end = ImGui.getCursorScreenPosX()
         ImGui.endChild()
+        freeRow = freeRow(toolbarPosY, end)
     }
 }
 

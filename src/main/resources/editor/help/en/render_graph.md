@@ -22,7 +22,7 @@ The window draws the passes as boxes linked by the **resources** (images and buf
 2. Click a pass to see its details and a graph of its time over the last frames.
 3. Untick the checkbox of a pass to switch it off for this editor session and see what it adds. A padlock marks passes that must always run. Exported games always run every pass. **Enable all** switches everything back on. Undo (Ctrl+Z) brings a pass back too.
 4. Expand **Post-Processing** to switch single effects on or off. Unlike a whole pass, an effect's box is saved: it changes the project's post-processing (or the scene's, when the scene overrides that effect), it applies in the exported game, and you can undo it. The quality preset can still switch an expensive effect off: its box then stays ticked. See [Post-Processing](post_process.md).
-5. Drag with the middle or right mouse button to pan, use the wheel to zoom, and click **Fit** to see the whole graph. **1:1** shows it at its real size.
+5. Drag with the middle or right mouse button to pan, use the wheel to zoom, and click **Fit** to see the whole graph again. The graph opens fitted, in as many rows as suit the window: read it from left to right, then down. When the boxes are small, they show only the name of the pass. **1:1** shows it at its real size.
 6. Click a resource to highlight the passes linked to it.
 
 A pass marked **Skipped** is ticked but does not run, because nothing in the frame needs what it writes. When passes declare their resources wrongly, a red **Problems in the render graph** list above the boxes names each pass to fix.

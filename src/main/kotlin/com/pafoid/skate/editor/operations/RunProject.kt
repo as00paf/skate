@@ -8,6 +8,9 @@ import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.random.resolveSeed
 import com.pafoid.skate.engine.project.Project
+import com.pafoid.skate.engine.ui.GameSettings
+import com.pafoid.skate.engine.ui.GameSettingsStore
+import com.pafoid.skate.engine.ui.gameSettingsFileIn
 import java.io.File
 
 class RunProject(private val engine: Engine, project: Project) : AutoCloseable {
@@ -42,6 +45,16 @@ class RunProject(private val engine: Engine, project: Project) : AutoCloseable {
         engine.random.reseed(resolveSeed(project.randomSeed))
         engine.systemManager.fixedTimeStep = PhysicsRates.fixedStep(project.physicsFPS)
         engine.audioEngine.applyConfig(project.gameplaySettings.audio.toConfig())
+        engine.gameLocale.attach(runSettings(project))
+    }
+
+    private fun runSettings(project: Project): GameSettingsStore {
+        val projectDir = project.getProjectDirectory()
+        val projectSettings = GameSettingsStore(gameSettingsFileIn(projectDir), engine.logger).settings
+        return GameSettingsStore(gameSettingsFileIn(savesDir ?: projectDir), engine.logger).also { store ->
+            store.savesHeld = true
+            store.update { GameSettings(locale = engine.gameStrings.locale).withHiddenRowsOf(projectSettings) }
+        }
     }
 
     override fun close() = RunSaves.delete(savesDir)

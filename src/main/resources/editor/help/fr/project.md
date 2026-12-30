@@ -29,7 +29,7 @@ Enregistrer un fichier de `Code/` recompile le code en arrière-plan et le recha
 ## Fenêtres liées
 
 - [Navigateur de ressources](asset_browser.md) : parcourir textures, modèles, sons, animations et préfabs par type.
-- [Hiérarchie de la scène](hierarchy.md) : les objets de la scène ouverte.
+- [Hiérarchie](hierarchy.md) : les objets de la scène ouverte.
 - [Éditeur de scripts](script_editor.md) : modifier les scripts du projet.
 - [Paramètres du projet](project_settings.md) : nom, moteur graphique et projets récents.
 - [Assistant de projet](project_wizard.md) : créer un nouveau projet.

@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.tests
 
+import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.Tooltips
@@ -61,8 +62,9 @@ class ScenarioTestsWindow(
             EmptyState.nothingYet(strings, Icons.FLASK, "lbl.scenario_tests.empty", "lbl.scenario_tests.empty_hint")
         } else {
             summary(entries)
-            list(entries)
-            entries.firstOrNull { it.path == selected }?.let { details(it) }
+            val shown = entries.firstOrNull { it.path == selected }
+            list(entries, if (shown == null) 0f else ImGui.getContentRegionAvailY() * LIST_SHARE)
+            shown?.let { details(it) }
         }
         ImGui.end()
     }
@@ -83,19 +85,20 @@ class ScenarioTestsWindow(
     private fun summary(entries: List<ScenarioEntry>) {
         val passed = entries.count { it.status == ScenarioStatus.PASS }
         val failed = entries.count { it.status == ScenarioStatus.FAIL }
-        ImGui.textDisabled(strings.getString("lbl.scenario_tests.summary", entries.size, passed, failed))
+        val skipped = entries.count { it.status == ScenarioStatus.SKIPPED }
+        ImGui.textDisabled(strings.getString("lbl.scenario_tests.summary", entries.size, passed, failed, skipped))
     }
 
-    private fun list(entries: List<ScenarioEntry>) {
-        val height = ImGui.getContentRegionAvailY() * LIST_SHARE
+    private fun list(entries: List<ScenarioEntry>, height: Float) {
         ImGui.beginChild("##scenario_list", 0f, height, true)
-        entries.forEach { entry ->
+        entries.forEachIndexed { index, entry ->
             val color = colorOf(entry.status)
             ImGui.pushStyleColor(ImGuiCol.Text, color[0], color[1], color[2], 1f)
             val label = "${statusLabel(entry.status)}  ${entry.name}##${entry.path}"
             if (ImGui.selectable(label, selected == entry.path)) selected = entry.path
             ImGui.popStyleColor()
-            Tooltips.text(entry.path)
+            UiProbe.item("row.$index", entry.name, value = entry.status.name.lowercase())
+            Tooltips.text(listOfNotNull(entry.path, entry.note).joinToString("\n"))
         }
         ImGui.endChild()
     }

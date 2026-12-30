@@ -6,6 +6,7 @@ import com.pafoid.skate.editor.data.EditorInputMappings
 import com.pafoid.skate.editor.data.EditorInputState
 import com.pafoid.skate.editor.data.EditorShortcut
 import com.pafoid.skate.editor.data.EditorShortcuts
+import com.pafoid.skate.editor.data.KeyCombo
 import com.pafoid.skate.editor.data.ViewportCameraGate
 import com.pafoid.skate.editor.data.ViewportFocusReport
 import com.pafoid.skate.editor.gizmos.GizmoTool
@@ -24,6 +25,7 @@ class EditorInputHandler(
     private val engine: Engine,
     private val settingsManager: EditorSettingsManager,
     private val viewportFocus: ViewportFocusReport = ViewportFocusReport(),
+    private val popupOpen: () -> Boolean = { false },
     private val textInputActive: () -> Boolean = { false },
 ) {
     private val logger = engine.logger
@@ -36,10 +38,14 @@ class EditorInputHandler(
 
     private fun pressed(shortcut: EditorShortcut): Boolean {
         val combo = shortcut.combo(inputMappings)
-        if (!combo.isBound) return false
-        if (combo.ctrl != inputProvider.isControlKeyDown() || combo.shift != shiftDown() || combo.alt != altDown()) return false
-        if (EditorFocus.isClaimed(combo)) return false
+        if (!available(combo)) return false
         return inputProvider.keyBeginPress(combo.key).also { if (it) UiKeyTrace.shortcutFired() }
+    }
+
+    private fun available(combo: KeyCombo): Boolean {
+        val held = KeyCombo(combo.key, inputProvider.isControlKeyDown(), shiftDown(), altDown())
+        val popupTakesIt = combo.key == GLFW.GLFW_KEY_ESCAPE && popupOpen()
+        return combo.isBound && combo == held && !EditorFocus.isClaimed(combo) && !popupTakesIt
     }
 
     fun updateAlways() {
@@ -125,7 +131,9 @@ class EditorInputHandler(
 
         if (pressed(EditorShortcuts.CAMERA_RESET)) editorInputState.resetPressed = true
         if (!rightHeld) {
-            editorInputState.toolKey = GizmoTool.pressed(inputMappings, inputProvider.isControlKeyDown(), inputProvider::isKeyPressed)
+            editorInputState.toolKey = GizmoTool.pressed(inputMappings) {
+                available(it) && inputProvider.isKeyPressed(it.key)
+            }
             if (editorInputState.toolKey != GizmoTool.NONE) UiKeyTrace.shortcutFired()
         }
     }

@@ -580,8 +580,9 @@ a change made in one shows in the other, and the next run starts with it.
   `fullscreen` are only saved, and `fullscreen` is false until chosen. The export starts players with the frame rate and
   display saved in editor Play, as with the pause menu's options.
 - Headless runs (`skate run`, `scene.run`) have no audio or window, but keep every value a script or the pause menu sets
-  and read it back until the CLI or MCP session ends. They never read or write the project's `game.settings.json`, as
-  their saves stay out of the player's folder. A test that needs a known value sets it first.
+  and read it back until the CLI or MCP session ends. From the project's `game.settings.json` they take
+  only the hidden pause menu rows, never its saved values, and they never write it, as their saves stay out of the
+  player's folder. A test that needs a known value sets it first.
 - Each change is written to disk and is the player's choice from then on: set `masterVolume` when the player changes
   it, not every frame to fade the sound.
 

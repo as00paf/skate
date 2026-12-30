@@ -1,0 +1,23 @@
+// EDT-389: Escape closes the Console's and the Project window's right-click menus, on a new Feature Showcase project. --seconds 60
+{"op":"wait","path":"window.hierarchy/Camera","timeout":2400}
+{"op":"wait","seconds":3}
+{"op":"tab","window":"window.console"}
+{"op":"wait","frames":14}
+{"op":"click","window":"window.console","x":300,"y":200,"button":"right"}
+{"op":"wait","frames":14}
+{"op":"expect","path":"window.console/context.console.copy_all"}
+{"op":"shot","name":"console-menu"}
+{"op":"key","keys":"escape"}
+{"op":"wait","frames":14}
+{"op":"expect","path":"window.console/context.console.copy_all","visible":false}
+{"op":"shot","name":"console-closed"}
+{"op":"tab","window":"window.project"}
+{"op":"wait","frames":14}
+{"op":"click","path":"window.project/Assets","button":"right"}
+{"op":"wait","frames":14}
+{"op":"expect","path":"window.project/context.project.new_folder"}
+{"op":"shot","name":"project-menu"}
+{"op":"key","keys":"escape"}
+{"op":"wait","frames":14}
+{"op":"expect","path":"window.project/context.project.new_folder","visible":false}
+{"op":"shot","name":"project-closed"}

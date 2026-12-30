@@ -1,10 +1,10 @@
 package com.pafoid.skate.editor.ui.windows.assetBrowser
 
+import com.pafoid.skate.editor.imgui.ContextMenu
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
-import imgui.flag.ImGuiPopupFlags
 
 enum class BrowserEmptyState {
     NONE,
@@ -57,7 +57,7 @@ object EmptySpaceMenu {
         onPick: (EmptySpaceItem) -> Unit,
     ) {
         if (items.isEmpty()) return
-        if (!ImGui.beginPopupContextWindow(popupId, ImGuiPopupFlags.MouseButtonRight or ImGuiPopupFlags.NoOpenOverItems)) return
+        if (!ContextMenu.beginEmptySpace(popupId)) return
         val lastCreate = items.indexOfLast { it.group == EmptySpaceItem.Group.CREATE }
         items.forEachIndexed { i, item ->
             if (EmptySpaceItem.separatorBefore(items, i)) ImGui.separator()

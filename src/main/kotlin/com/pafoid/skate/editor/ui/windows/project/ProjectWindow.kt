@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.ui.windows.project
 import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.data.FileSystemItem
 import com.pafoid.skate.editor.events.FileSystemEvent
+import com.pafoid.skate.editor.imgui.ContextMenu
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.MImGui
@@ -348,7 +349,7 @@ class ProjectWindow(
     }
 
     private fun renderContextMenu() {
-        if (ImGui.beginPopup(ITEM_MENU)) {
+        if (ContextMenu.begin(ITEM_MENU)) {
             val target = contextTargetItem
             if (target != null) {
                 when (target.type) {

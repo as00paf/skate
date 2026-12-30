@@ -16,7 +16,7 @@ A **binding** links an input (a key, a mouse button, a gamepad button or stick) 
 
 1. Open it from **Settings > Key Bindings...**, or from the **Key Bindings** button in [Editor Settings](editor_settings.md).
 2. Type in the search box to find an action by name or by its key.
-3. Click a binding, then press the new key. Press **Esc** or **Cancel** to stop waiting.
+3. Click a binding, then press the new key. Press **Esc** or **Cancel** to stop waiting. An editor shortcut keeps the **Ctrl**, **Shift** or **Alt** you hold with the key; the camera and list navigation keys take one key, without a combination. No editor shortcut runs while a binding waits for a key.
 4. Use **+** to add another binding: a keyboard key, a mouse button or a gamepad input.
 5. If the input is already used, the window says by which action. Choose **Swap** to exchange the two bindings, or **Unbind other** to take the input away from the other action.
 6. **Reset** puts one action back to its default, the group reset puts a group back, and **Reset All** restores everything. **Clear** removes all bindings of an action.

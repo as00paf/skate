@@ -10,7 +10,7 @@ Le **Mixeur** regroupe les sons en **bus** : **Principal**, **Musique**, **Effet
 
 ## Comment l'utiliser
 
-1. Sélectionnez un objet dans la [Hiérarchie de la scène](hierarchy.md).
+1. Sélectionnez un objet dans la [Hiérarchie](hierarchy.md).
 2. S'il n'a pas encore de son, cliquez sur **Ajouter une source audio**.
 3. Choisissez un fichier son, ou déposez-en un depuis le [Navigateur de ressources](asset_browser.md). WAV, OGG et MP3 fonctionnent.
 4. Cliquez sur **Lire** pour l'écouter dans l'éditeur et sur **Arrêter** pour finir l'écoute. L'écoute n'est pas enregistrée avec la scène.
@@ -22,4 +22,4 @@ Le **Mixeur** regroupe les sons en **bus** : **Principal**, **Musique**, **Effet
 
 - [Propriétés](properties.md) : la même Source audio avec les autres composants.
 - [Navigateur de ressources](asset_browser.md) : les sons du projet.
-- [Hiérarchie de la scène](hierarchy.md) : choisir l'objet qui joue le son.
+- [Hiérarchie](hierarchy.md) : choisir l'objet qui joue le son.

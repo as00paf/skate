@@ -1,6 +1,6 @@
 # Raccourcis clavier
 
-Les raccourcis font gagner du temps, mais vous n'êtes jamais obligé de les utiliser : chaque action existe aussi dans un menu ou sous forme de bouton. Cette page liste les touches par défaut. Certains raccourcis ne marchent que dans une fenêtre précise, comme la Vue du jeu ou la Hiérarchie de la scène.
+Les raccourcis font gagner du temps, mais vous n'êtes jamais obligé de les utiliser : chaque action existe aussi dans un menu ou sous forme de bouton. Cette page liste les touches par défaut. Certains raccourcis ne marchent que dans une fenêtre précise, comme la Vue du jeu ou la Hiérarchie.
 
 ## Général
 
@@ -37,7 +37,7 @@ Les raccourcis font gagner du temps, mais vous n'êtes jamais obligé de les uti
 - **4** : outil d'échelle.
 - **M** : outil de mesure.
 
-## Hiérarchie de la scène
+## Hiérarchie
 
 - **Inser** : créer un objet vide.
 - **Suppr** : supprimer l'objet sélectionné.

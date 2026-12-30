@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.ui.windows.vcs
 
+import com.pafoid.skate.editor.imgui.ContextMenu
 import com.pafoid.skate.editor.imgui.DialogFooter
 import com.pafoid.skate.editor.imgui.EditorDialog
 import com.pafoid.skate.editor.imgui.EmptyState
@@ -99,7 +100,7 @@ class ConflictsDialog(
     }
 
     private fun fileMenu(path: String, busy: Boolean) {
-        if (!ImGui.beginPopupContextItem("vcs_conflict_menu_$path")) return
+        if (!ContextMenu.beginItem("vcs_conflict_menu_$path")) return
         if (strings.tipped(ImGui.menuItem(strings.label("vcs.resolve.mine", "${Icons.CHECK} "), null, false, !busy), "vcs.resolve.mine")) {
             resolve(listOf(path), Resolution.MINE)
         }

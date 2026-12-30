@@ -15,7 +15,7 @@ Le prefab Skateur a déjà tout ce qu'il lui faut : un modèle, des animations, 
 
 ## Faire skater votre propre personnage
 
-Pour faire skater un autre personnage, sélectionnez-le dans la [Hiérarchie de la scène](hierarchy.md) et utilisez **Ajouter un composant** dans les [Propriétés](properties.md). Les composants de skate sont dans le groupe **Jouabilité** :
+Pour faire skater un autre personnage, sélectionnez-le dans la [Hiérarchie](hierarchy.md) et utilisez **Ajouter un composant** dans les [Propriétés](properties.md). Les composants de skate sont dans le groupe **Jouabilité** :
 
 - **État du skate** : la machine à états de la glisse et ses réglages (Poussée, Glisse, Air, Grind, Manual, Chute, Figures...) ;
 - **Combo de skate** : enchaîne les figures en combos ;

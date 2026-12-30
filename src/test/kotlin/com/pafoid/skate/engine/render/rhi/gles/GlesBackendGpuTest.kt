@@ -345,6 +345,7 @@ class GlesBackendGpuTest {
             "shader_3d_picking.glsl" to arrayOf(ShaderFeature.WIND),
             "water.glsl" to arrayOf(ShaderFeature.PICKING),
             "shader_3d_default.glsl" to arrayOf(ShaderFeature.INSTANCED),
+            "shader_3d_default.glsl" to arrayOf(ShaderFeature.TRAILS),
             "shader_3d_default.glsl" to arrayOf(ShaderFeature.INSTANCED, ShaderFeature.WIND),
             "shader_3d_default.glsl" to arrayOf(ShaderFeature.IMPOSTOR, ShaderFeature.INSTANCED),
             "shadow.glsl" to arrayOf(ShaderFeature.INSTANCED),

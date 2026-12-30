@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.ui.windows.scene
 
 import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.events.FileSystemEvent
+import com.pafoid.skate.editor.imgui.ContextMenu
 import com.pafoid.skate.editor.imgui.EditorModal
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
@@ -33,7 +34,6 @@ import com.pafoid.skate.engine.ecs.prefab.PrefabInstance
 import com.pafoid.skate.engine.getComponent
 import imgui.ImGui
 import imgui.flag.ImGuiInputTextFlags
-import imgui.flag.ImGuiPopupFlags
 import imgui.type.ImBoolean
 import imgui.type.ImString
 import java.io.File
@@ -229,7 +229,7 @@ class PropertiesWindow(
     }
 
     private fun componentMenu(component: Component) {
-        if (ImGui.beginPopupContextItem("${component.javaClass.simpleName}_context")) {
+        if (ContextMenu.beginItem("${component.javaClass.simpleName}_context")) {
             val resetLabel = "${Icons.ARROW_ROTATE} ${stringManager.getString("context.properties.reset_to_default")}"
             val reset = ImGui.menuItem(resetLabel, null, false, component !is PrefabInstance)
             if (stringManager.tipped(reset, "context.properties.reset_to_default")) {
@@ -280,7 +280,7 @@ class PropertiesWindow(
     }
 
     private fun emptySpaceMenu(go: GameObject) {
-        if (ImGui.beginPopupContextWindow("##properties_empty_space", ImGuiPopupFlags.MouseButtonRight or ImGuiPopupFlags.NoOpenOverItems)) {
+        if (ContextMenu.beginEmptySpace("##properties_empty_space")) {
             if (stringManager.tipped(ImGui.menuItem("${Icons.PLUS} ${stringManager.getString("context.properties.add_component")}"), "context.properties.add_component")) {
                 openAddComponent = true
             }

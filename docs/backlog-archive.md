@@ -3600,6 +3600,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **SCR-88** `P2` Scripts cannot set a particle emitter's colour, size or speed
   - Do: (found in CB-14) ScriptParticleEmitter has only the emission rate and burst, so a game needs one prefab per variant. Add the start colour, size and speed (and what else the inspector has that a game changes while it runs), with the same limits as the inspector, in every script language.
   - Done when: a script test per language changes each value and new particles have it; docs/scripting-api.md and the kit skill name them.
+- [x] **SCR-89** `P3` Scripts can turn a particle emitter's scene light on and off
+  - Do: (REN-159) ParticleEmitter has lit (off by default). Add it to ScriptParticleEmitter in every script language, with the docs and the kit skill.
+  - Done when: the test of SCR-88 also reads and sets lit in each language.
+  - Deps: REN-159, SCR-88
 
 ## Networking & platform — `NET` (`skate-online`)
 
@@ -5123,6 +5127,20 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (found in EDT-364) a skill rename does not reach the granted and slots lists of the Skills components. Use DefinitionRename and SceneIds of EDT-364, so that open scenes, closed scenes and prefabs follow, as one undo step, and the scripts with the old id are listed.
   - Done when: a test renames a skill that a character in an open scene, in a closed scene and in a prefab has, and all three keep it; undo restores them.
   - Deps: EDT-364
+- [x] **EDT-377** `P3` UI scripts: keys that a window reads itself, and a hover without a path
+  - Do: (docs/audit/ux/qa-51/A12.md Script driver) Ctrl+S in the Animator works, but the step fails with nothing handled key ctrl+s: count keys that a window reads as handled. build.sh accepts a hover with x and y and no path, and the editor refuses it after 68 s of GPU: refuse it before queueing (tools/herdr, TLG).
+  - Done when: Ctrl+S in the Animator passes, and such a script is refused at once; by test.
+  - docs/audit/ux/qa-51/A13.md Script driver: also send the native key code with each scripted key (ImGui.isKeyPressed with a GLFW key never sees a script's keys). Done when also: a script gives Measure the key J, and Ctrl+C in the Console copies. Then try what QA-51 could not reach: rebinding an editor shortcut with a conflict and Reset to Defaults, and the Ctrl+C fix of EDT-369.
+- [x] **EDT-383** `P2` No text cut in French
+  - Do: (docs/audit/ux/qa-51/A13.md A13-5 table) wrap or widen the labels of the settings pages, then the others of the table. The Animation Editor is EDT-371.
+  - Done when: French shots of the windows of the table show every text whole.
+  - Deps: EDT-371
+- [x] **EDT-352** `P3` The FPS box covers the first line of the game's HUD in Play
+  - Do: (docs/audit/ux/qa-51/A9-1.md U4) in the editor it covers Time, Level and the terrain panel in the corner that games use. Move it away from there.
+  - Done when: seen in a window with Marble Run in Play.
+- [x] **EDT-350** `P3` Escape clears the selection but leaves the viewport menu open
+  - Do: found in EDT-342. With the viewport's right-click menu open, Escape clears the selection and the menu stays. Escape closes the open menu first and leaves the selection alone.
+  - Done when: Escape with a context menu open only closes the menu, a second Escape clears the selection, by test.
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -5914,6 +5932,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **TLG-197** `P1` CI: SampleExportTest runs out of memory in the tools job
   - Do: batch 91 (PR #315, run 52798998191) went red in the tools job: SampleExportTest.CliExportedSamples_LoadFromAnotherFolder, OutOfMemoryError in one of its two exports at once, after 'Retried waiting for GCLocker too often allocating 7333181 words' (a 59 MB array). The tools:cli tests have 1G of heap, the root tests 2G. Give them the room they need.
   - Done when: the tools job of batch 91 is green.
+- [x] **TLG-198** `P2` land.sh refuses a commit that silently undoes work already on landing
+  - Do: (seen in SMP-83) skate-samples squashed onto a newer landing with an older tree: its commit put tools/cli/build.gradle.kts back to 1G (undoing TLG-197, the fix of a red batch), deleted two files of .issues and reverted seven more, and its check was green. Before it merges, land.sh (a) refuses changes to .issues/ and docs/backlog-archive.md from an agent branch, and (b) refuses when a file's content goes back to what it was before a landing of the last few batches; name the files and the landing, with an option for a wanted revert. Keep land.sh revert and --fix working.
+  - Done when: tests in tools/herdr replay the SMP-83 case (commit 45a56085d on 2a503ab2c is an example) and it is refused with the file names; a normal landing and a wanted revert pass.
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -6282,6 +6303,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - 2026-12-29: A12 done (4f3fa56de): 3 of 6 checks pass, 2 in part, 1 fails; 1 P0, 3 P1, 3 P2 and the remarks filed. A13 dispatched to skate-ux-reviewer.
   - 2026-12-29: A13 done (af38d7ab0): 2 of 7 checks pass, 3 in part, 2 fail; 6 defects and the remarks filed (EDT). It was the last session. Not reached by scripts: rebinding an editor shortcut (EDT-377), dragging, docking and floating windows, a restart with a changed layout.
   - Deps: EDT-195, CB-3
+- [x] **QA-95** `P1` SceneEntityOpsTest: the tag test assumes the Feature Showcase has no AmmoWidget
+  - Do: batch 92 (PR #316) is red in test (3): EntitySetTag_IsTrimmedUndoableAndClearedByAnEmptyTag looks up AmmoWidget in the Feature Showcase, and since SMP-83 the scene has an object with that tag ([UI] Ammo canvas). Use a tag that no scene has.
+  - Done when: test (3) of batch 92 is green.
 
 ## Vulkan — `VK` (`skate-vulkan`)
 
@@ -6919,6 +6943,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **CLI-93** `P2` scene.capture does not seem to run the project's own code
   - Do: (found in SMP-82, not proven) with the same input, scenario.run opens the legend sections of the Feature Showcase (its game module in Code/), and scene.capture does not, so the capture goes to another station. Confirm it first with one input file run both ways. If it is so, build and load the game module for scene.capture and scene.record as scenario.run does, or say in the result that the project's code did not run.
   - Done when: it is stated whether it happens; if so, a test captures a scene whose look depends on a component from Code/ and sees it, and the skate-testing skill says what a capture runs.
+- [x] **CLI-92** `P3` Agents can search the asset store and download from it
+  - Do: (found in CB-15) skate ops --grep store lists only asset.importStoreAsset, which needs files that are already on disk, so an agent searches the sites by hand; the user docs do not say which stores the editor offers. Add operations that search the stores of the editor's Asset Store window and download a result (GameEngine.md rule 15), with the licence, the author and the page of each result. A result without a clear licence says so.
+  - Done when: a test against a fake store searches, shows the licence and imports a result with its credit; the kit and docs/cli.md name the stores.
+  - Not run against the live stores: the lead runs docs/testing/CLI-92.md steps 2 to 4 with the next engine install.
 
 ## Samples & templates — `SMP` (`skate-samples`)
 
@@ -7220,6 +7248,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **SMP-82** `P3` Feature Showcase: Weapons and Swim give the wrong character
   - Do: (docs/audit/ux/qa-51/A10.md A10-3) T takes the character nearest to the camera. At the Weapons viewpoint that is the Walker of the Animation area, and at Swim nobody who can swim is near. Move the viewpoints or the characters, or let the station name its character.
   - Done when: a scenario presses T at the resting view of both stations and gets the shooter and a swimmer.
+- [x] **SMP-83** `P3` Feature Showcase: blank signs, cut map names, overlapping texts, 25%% in the skill tree
+  - Do: (docs/audit/ux/qa-51/A10.md A10-4 to A10-7) seven signs are white boards: write their words with World Text. 19 of 33 names on the map are cut. The instructions show through the station panels, No active quest lies over the Screen ratios button, the weapon line over the bars of the UI sample. The skill text shows 25%% in both languages. The cut quest message is a GUI task.
+  - Done when: shots of the seven signs, the map, Achievements, Quests, Weapons and the skill tree show whole texts that do not overlap, in English and French.
+- [x] **SMP-85** `P3` Feature Showcase: the achievements panel has the goal written in its script
+  - Do: (found in EDT-363) ShowcaseAchievements.kts has the goal 3 in it, so the panel of the area still says / 3 after the goal is edited in the Achievements window. Scripts have no call that returns an achievement's goal: check first, and file an SCR task for ctx.achievements when it is missing.
+  - Done when: the panel shows the goal of game.achievements, by test.
+  - ctx.achievements.goal(id) exists since SCR-87 (30f9b840d): use it.
 
 ## CrashBang! game (separate repo, built as an engine user) — `CB` (`skate-gamedev`)
 

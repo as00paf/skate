@@ -119,8 +119,10 @@ in material version 2; older files read as no custom shader.
 - **Missing material uniforms:** when the shader first loads, the console warns about schema uniforms it does not
   declare, because those material settings would have no effect.
 - **Features:** a shader opts in to a feature define (`SKINNED`, `SHADOWED`, `FOG`, `ALPHA_TEST`, ...) by testing it
-  (`#ifdef SKINNED`, `#if defined(FOG)`). The colour pass compiles no feature variants today; the check is ready for
-  when it does.
+  (`#ifdef SKINNED`, `#if defined(FOG)`). The colour pass compiles one variant: `TRAILS`, for
+  a mesh with **Receive Trails** on that has trails under it. Add `#ifdef TRAILS`, `#include "trails.glsl"` and call
+  `trailSample(fWorldPos.xz, gradient)` for the depth in metres and its slope, as `shader_3d_default.glsl` does. A
+  shader without it draws the mesh without trails.
 - **Fallback:** a material shader that is missing or fails to compile draws with the schema's shader. The error is
   logged once, and the shader is retried when you save a fix.
 - **Draw order:** draws are grouped by program, then material, then mesh, so switching programs stays cheap.

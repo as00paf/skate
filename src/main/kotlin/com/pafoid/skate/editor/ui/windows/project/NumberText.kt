@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.core.StringManager
 internal class NumberText<N : Number>(
     private val refusalKey: String,
     private val isNumber: (String) -> Boolean,
+    val show: (N) -> String = { it.toString() },
     val parse: (String) -> N?,
 ) {
     fun problem(strings: StringManager, typed: String, limits: NumberProblem.OutOfRange?): String? {
@@ -28,8 +29,13 @@ internal class NumberText<N : Number>(
         private val isWhole = { text: String -> text.toBigIntegerOrNull() != null }
         private val isDecimal = { text: String -> text.toBigDecimalOrNull() != null }
 
-        val INT = NumberText(WHOLE_KEY, isWhole, String::toIntOrNull)
-        val LONG = NumberText(WHOLE_KEY, isWhole, String::toLongOrNull)
+        val INT = NumberText(WHOLE_KEY, isWhole, parse = String::toIntOrNull)
+        val LONG = NumberText(WHOLE_KEY, isWhole, parse = String::toLongOrNull)
+        val LIMIT = NumberText(
+            WHOLE_KEY,
+            { it.isEmpty() || isWhole(it) },
+            show = { if (it == Long.MAX_VALUE) "" else it.toString() },
+        ) { if (it.isEmpty()) Long.MAX_VALUE else it.toLongOrNull() }
         val FLOAT = NumberText(DECIMAL_KEY, isDecimal) { text -> text.toFloatOrNull()?.takeIf { it.isFinite() } }
         val DOUBLE = NumberText(DECIMAL_KEY, isDecimal) { text -> text.toDoubleOrNull()?.takeIf { it.isFinite() } }
 
