@@ -7143,3 +7143,13 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: one mountain with bends is finished by the player's test rider and 5 AI in every mode.
   - Human, 2026-12-25: the courses need bends (answers question 7 in GAME.md).
   - Deps: CB-13
+- [x] **CB-27** `P2` CrashBang! bends on the other mountains
+  - Do: human 2026-12-25: the courses need bends. After the lead's review of the first mountain (CB-19), give the other mountains bends the same way, then measure pace, avalanche and medals again (Tools/balance.sh).
+  - Done when: every mountain has bends and is finished by the player's test rider and 5 AI in every mode; the medal times fit the new courses.
+  - CB-19 is done and accepted (crashbang d0cde0e): the course line is Course.kts, the shapes are Tools/bends.py and the BENDS table in Tools/course.py; the other four mountains still ride straight. When all have bends, new online boards are needed (question 10 in GAME.md).
+  - Deps: CB-19
+- [x] **CB-28** `P2` CrashBang! check pace and medals on the engine with SCR-86
+  - Do: since SCR-86 onFixedUpdate runs once before each physics step instead of after the frame's steps, so what GtController.kts and Snowballs.kts set on a body counts one step earlier. After the lead refreshed the engine install, run Tools/balance.sh and the scenarios again and compare with the numbers of CB-27; adjust only what moved. Check that no script reads wasActionPressed in onFixedUpdate.
+  - Done when: the report gives pace and medal times before and after for every mountain, and all scenarios pass on the new install.
+  - Human 2026-12-29: question 8 = one board per mountain for all modes, as now. Question 10 = keep the board names and clear the old times on the service (NET-43 and its CLI task; the human runs it when the new version is out). Strike both questions in GAME.md.
+  - Deps: CB-27, SCR-86
