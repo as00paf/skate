@@ -2,10 +2,8 @@ package com.pafoid.skate.editor.ui.windows.project
 
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
+import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.data.Icons
-import com.pafoid.skate.editor.imgui.label
-import com.pafoid.skate.editor.imgui.textBuffer
-import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.operations.ShopOps
 import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.engine.core.Engine
@@ -15,7 +13,6 @@ import com.pafoid.skate.engine.gameplay.currency.ShopService
 import com.pafoid.skate.engine.gameplay.currency.ShopSet
 import imgui.ImGui
 import imgui.flag.ImGuiCond
-import imgui.type.ImString
 import kotlinx.serialization.json.Json
 
 class ShopsWindow(
@@ -24,7 +21,7 @@ class ShopsWindow(
     private val shops: () -> ShopService,
 ) : EditorWindow(NAME) {
     private val strings = engine.stringManager
-    private val texts = HashMap<String, ImString>()
+    private val fields = DefinitionFields(strings, "shops")
 
     override val icon: String = Icons.STORE
     override val relatedWindows: List<String> = listOf("window.currencies", "window.console")
@@ -33,23 +30,22 @@ class ShopsWindow(
         ImGui.setNextWindowSize(FIRST_WIDTH, FIRST_HEIGHT, ImGuiCond.FirstUseEver)
         if (beginWindow(strings)) {
             header(strings)
-            if (!hasProject()) EmptyState.noProject(strings) else content(shops())
+            if (!hasProject()) EmptyState.noProject(strings) else loadedOrProblem(shops)?.let(::content)
         }
         ImGui.end()
     }
 
     private fun content(service: ShopService) {
         val definitions = service.all
-        if (strings.tipped(ImGui.button(strings.label("shops.add")), "shops.add")) {
-            define(ShopSet(definitions + CurrencyDefaults.shop(definitions)))
-        }
+        if (strings.button("shops.add")) define(definitions + CurrencyDefaults.shop(definitions))
         if (definitions.isEmpty()) {
             ImGui.textDisabled(strings.getString("shops.empty"))
             return
         }
         definitions.forEachIndexed { index, shop ->
-            if (ImGui.collapsingHeader("${shop.id}###shop_${shop.id}")) {
-                ImGui.pushID(shop.id)
+            val key = "shop_$index"
+            if (MImGui.collapsingHeader(key, "${shop.id}###$key")) {
+                ImGui.pushID(index)
                 body(service, definitions, index, shop)
                 ImGui.popID()
             }
@@ -57,34 +53,23 @@ class ShopsWindow(
     }
 
     private fun body(service: ShopService, all: List<ShopDefinition>, index: Int, shop: ShopDefinition) {
-        fun update(change: ShopDefinition) = define(ShopSet(all.toMutableList().also { it[index] = change }))
-        field("shops.field.name_key", "name", shop.nameKey) { update(shop.copy(nameKey = it)) }
+        fun update(change: ShopDefinition) = define(all.replaced(index, change))
+        fields.id("id", shop.id, all.map { it.id } - shop.id) {
+            EditorViews.run(ShopOps.rename, ShopOps.RenameArgs(shop.id, it))
+        }
+        fields.text("name_key", shop.nameKey) { update(shop.copy(nameKey = it)) }
         shop.entries.forEachIndexed { i, entry ->
-            ImGui.pushID(entry.itemId)
-            entryRow(service, shop, entry) { change ->
-                update(shop.copy(entries = shop.entries.toMutableList().also {
-                    if (change == null) it.removeAt(i) else it[i] = change
-                }))
-            }
+            ImGui.pushID(i)
+            entryRow(service, shop, entry) { update(shop.copy(entries = shop.entries.replaced(i, it))) }
             ImGui.popID()
         }
-        if (strings.tipped(ImGui.button(strings.label("shops.entry.add")), "shops.entry.add")) {
+        if (strings.button("shops.entry.add")) {
             val currencyId = engine.currency.all.firstOrNull()?.id.orEmpty()
             update(shop.copy(entries = shop.entries + CurrencyDefaults.entry(shop, currencyId)))
         }
         ImGui.sameLine()
-        if (strings.tipped(ImGui.button(strings.label("shops.move_up")), "shops.move_up") && index > 0) {
-            define(ShopSet(all.toMutableList().also { it.add(index - 1, it.removeAt(index)) }))
-        }
-        ImGui.sameLine()
-        val down = strings.tipped(ImGui.button(strings.label("shops.move_down")), "shops.move_down")
-        if (down && index < all.lastIndex) {
-            define(ShopSet(all.toMutableList().also { it.add(index + 1, it.removeAt(index)) }))
-        }
-        ImGui.sameLine()
-        if (strings.tipped(ImGui.button(strings.label("shops.remove")), "shops.remove")) {
-            define(ShopSet(all.filterIndexed { i, _ -> i != index }))
-        }
+        strings.moveButtons("shops", all, index, ::define)
+        if (strings.button("shops.remove")) define(all.replaced(index, null))
     }
 
     private fun entryRow(service: ShopService, shop: ShopDefinition, entry: ShopEntry, update: (ShopEntry?) -> Unit) {
@@ -92,27 +77,21 @@ class ShopsWindow(
         val left = service.stockLeft(shop.id, entry.itemId)
         val stock = if (entry.stock < 0) strings.getString("shops.stock.unlimited") else left.toString()
         ImGui.text(strings.getString("shops.entry.summary", entry.itemId, stock))
-        field("shops.field.item", "item", entry.itemId) { update(entry.copy(itemId = it.trim())) }
-        field("shops.field.price", "price", formatPrice(entry.price)) { text ->
+        fields.text("item", entry.itemId) { update(entry.copy(itemId = it)) }
+        fields.text("price", formatPrice(entry.price)) { text ->
             parsePrice(text)?.let { update(entry.copy(price = it)) }
         }
-        field("shops.field.stock", "stock", entry.stock.toString()) { text ->
-            text.trim().toIntOrNull()?.let { update(entry.copy(stock = it.coerceAtLeast(-1))) }
+        fields.whole("stock", entry.stock) { update(entry.copy(stock = it.coerceAtLeast(-1))) }
+        fields.text("sell_back", entry.sellBack.toString()) { text ->
+            text.toDoubleOrNull()?.let { update(entry.copy(sellBack = it.coerceIn(0.0, 1.0))) }
         }
-        field("shops.field.sell_back", "sell_back", entry.sellBack.toString()) { text ->
-            text.trim().toDoubleOrNull()?.let { update(entry.copy(sellBack = it.coerceIn(0.0, 1.0))) }
-        }
-        if (strings.tipped(ImGui.button(strings.label("shops.entry.remove")), "shops.entry.remove")) update(null)
+        if (strings.button("shops.entry.remove")) update(null)
     }
 
-    private fun field(labelKey: String, field: String, value: String, commit: (String) -> Unit) {
-        val buffer = texts.getOrPut(ImGui.getID(field).toString()) { textBuffer(value) }
-        ImGui.inputText(strings.label(labelKey), buffer)
-        if (ImGui.isItemDeactivatedAfterEdit()) commit(buffer.get()) else if (!ImGui.isItemActive()) buffer.set(value)
+    private fun define(shops: List<ShopDefinition>) {
+        fields.refusals.clear()
+        EditorViews.run(ShopOps.define, Json.encodeToJsonElement(ShopSet.serializer(), ShopSet(shops)))
     }
-
-    internal fun define(set: ShopSet) =
-        EditorViews.run(ShopOps.define, Json.encodeToJsonElement(ShopSet.serializer(), set))
 
     companion object {
         const val NAME = "window.shops"

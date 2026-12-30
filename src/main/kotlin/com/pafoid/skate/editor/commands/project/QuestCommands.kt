@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.commands.project
 
 import com.pafoid.skate.editor.commands.Command
+import com.pafoid.skate.editor.operations.QuestSetFile
 import com.pafoid.skate.engine.assets.save.SaveGame
 import com.pafoid.skate.engine.gameplay.quests.QuestService
 import com.pafoid.skate.engine.gameplay.quests.QuestSet
@@ -11,9 +12,14 @@ class EditQuestsCommand(file: File, quests: QuestService, before: QuestSet, afte
         file,
         before,
         after,
-        { target, set -> target.writeText(set.encode()) },
+        QuestSetFile::write,
         quests::define,
-    )
+    ) {
+    override fun undo() {
+        super.undo()
+        QuestSetFile.forget()
+    }
+}
 
 class QuestStateCommand(
     private val quests: QuestService,

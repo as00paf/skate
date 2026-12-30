@@ -153,6 +153,6 @@ class WeaponRowsTest {
     }
 
     private companion object {
-        val WITHOUT_READER = setOf("effects")
+        val WITHOUT_READER = setOf("effects", "id")
     }
 }

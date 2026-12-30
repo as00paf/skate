@@ -2,7 +2,10 @@ package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.editor.commands.objects.GiveWeaponCommand
 import com.pafoid.skate.editor.commands.objects.SetWeaponAmmoCommand
+import com.pafoid.skate.editor.commands.project.DefinitionSetChange
 import com.pafoid.skate.editor.commands.project.EditWeaponsCommand
+import com.pafoid.skate.editor.commands.project.IdChange
+import com.pafoid.skate.editor.commands.project.SceneIds
 import com.pafoid.skate.editor.operations.CurrencyOps.dataFile
 import com.pafoid.skate.editor.operations.OpTargets.ENTITY
 import com.pafoid.skate.editor.operations.OpTargets.SCENE
@@ -209,5 +212,27 @@ object WeaponOps {
         return session.edit(command.takeUnless { it.isNoOp })
     }
 
-    val all: List<Operation<*>> = listOf(list, give, ammoSet, define)
+    data class RenameArgs(val weapon: String, val id: String)
+
+    val rename = object : Operation<RenameArgs>(
+        "weapon.rename",
+        "Changes the id of a weapon, and the holders, pickups and held models in scenes and prefabs that use it. " +
+            "${DefinitionRename.SCRIPTS_DOC}; one undo step",
+        OpKind.EDIT, listOf(weaponParam, DefinitionRename.newIdParam),
+    ) {
+        override fun parse(args: OpArgs) = RenameArgs(args.string("weapon"), args.string("id"))
+
+        override fun run(session: EditorSession, args: RenameArgs): OpResult {
+            val change = IdChange(args.weapon, args.id)
+            val before = loadWeapons(session)
+            val after = WeaponSet(before.weapons.map { it.copy(id = change.of(it.id)) })
+            val file = weaponsFile(session)
+            return DefinitionRename("Weapon", change, before.weapons.map { it.id }, SceneIds.WEAPON).run(
+                session,
+                listOf(DefinitionSetChange(file, before, after, WeaponSet::encode, session.engine.weapons::define)),
+            )
+        }
+    }
+
+    val all: List<Operation<*>> = listOf(list, give, ammoSet, define, rename)
 }

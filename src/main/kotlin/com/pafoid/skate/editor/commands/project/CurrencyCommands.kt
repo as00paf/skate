@@ -1,6 +1,8 @@
 package com.pafoid.skate.editor.commands.project
 
 import com.pafoid.skate.editor.commands.Command
+import com.pafoid.skate.editor.operations.CurrencySetFile
+import com.pafoid.skate.editor.operations.ShopSetFile
 import com.pafoid.skate.engine.assets.save.SaveGame
 import com.pafoid.skate.engine.gameplay.currency.CurrencyService
 import com.pafoid.skate.engine.gameplay.currency.CurrencySet
@@ -13,18 +15,28 @@ class EditCurrenciesCommand(file: File, currency: CurrencyService, before: Curre
         file,
         before,
         after,
-        { target, set -> target.writeText(set.encode()) },
+        CurrencySetFile::write,
         currency::define,
-    )
+    ) {
+    override fun undo() {
+        super.undo()
+        CurrencySetFile.forget()
+    }
+}
 
 class EditShopsCommand(file: File, shops: ShopService, before: ShopSet, after: ShopSet) :
     EditDataFileCommand<ShopSet>(
         file,
         before,
         after,
-        { target, set -> target.writeText(set.encode()) },
+        ShopSetFile::write,
         shops::define,
-    )
+    ) {
+    override fun undo() {
+        super.undo()
+        ShopSetFile.forget()
+    }
+}
 
 class CurrencyStateCommand(
     private val currency: CurrencyService,

@@ -68,7 +68,6 @@ internal object WeaponRows {
     private val general = WeaponSection(
         null,
         listOf(
-            WeaponRow("id", text, { it.id }, { copy(id = it) }),
             WeaponRow("nameKey", text, { it.nameKey }, { copy(nameKey = it) }),
             WeaponRow("weaponClass", choice(WeaponClass.entries), { it.weaponClass }, { copy(weaponClass = it) }),
             WeaponRow("kind", choice(WeaponKind.entries), { it.kind }, { copy(kind = it) }),

@@ -49,6 +49,7 @@
 | `currency.add` | edit | skate-scenes | Adds to the player's balance, up to the currency's max; one undo step |
 | `currency.define` | edit | skate-scenes | Replaces the game's currency definitions with a whole set ({"currencies": [...]}, as the .currencies file holds it) and writes the file; refused when invalid; one undo step |
 | `currency.list` | query | skate-scenes | The game's currencies with the player's balance of each |
+| `currency.rename` | edit | skate-scenes | Changes the id of a currency, and the shop prices and the wallets in scenes and prefabs that use it |
 | `currency.reset` | edit | skate-scenes | Puts every balance back to its initial value; one undo step |
 | `currency.set` | edit | skate-scenes | Sets the player's balance, clamped to the currency's bounds; one undo step |
 | `currency.spend` | edit | skate-scenes | Takes from the player's balance; refused when it would go under the currency's min; one undo step |
@@ -151,7 +152,8 @@
 | `quests.complete` | edit | skate-scenes | Completes an objective of an active quest; the quest completes with its last required objective; one undo step |
 | `quests.define` | edit | skate-scenes | Replaces the game's quest definitions with a whole quest set ({"quests": [...]}, as the .quests file holds it) and writes the file; refused when invalid; one undo step |
 | `quests.fail` | edit | skate-scenes | Fails an active quest; one undo step |
-| `quests.list` | query | skate-scenes | The game's quests with their state (LOCKED\|AVAILABLE\|ACTIVE\|COMPLETED\|FAILED) and objective progress |
+| `quests.list` | query | skate-scenes | The game's quests with their state (LOCKED\|AVAILABLE\|ACTIVE\|COMPLETED\|FAILED), objective progress and rewards |
+| `quests.rename` | edit | skate-scenes | Changes the id of a quest, or of one of its objectives, and the quests and skills that require it |
 | `quests.reset` | edit | skate-scenes | Clears the state and progress of a quest, or of every quest when no id is given; one undo step |
 | `quests.start` | edit | skate-scenes | Starts an available quest; one undo step |
 | `render.raiseFarPlane` | edit | skate-scenes | Raises the scene camera's far plane to 4000 m (ocean, streamed terrain) |
@@ -178,6 +180,7 @@
 | `script.setPath` | edit | skate-scripting | The script file a Script component runs |
 | `shop.define` | edit | skate-scenes | Replaces the game's shops with a whole set ({"shops": [...]}, as the .shops file holds it) and writes the file; refused when invalid; one undo step |
 | `shop.list` | query | skate-scenes | The game's shops with their entries: item, price, stock left and sell-back share |
+| `shop.rename` | edit | skate-scenes | Changes the id of a shop, and the shop widgets in scenes and prefabs that show it |
 | `skills.define` | edit | skate-scenes | Replaces the game's skill trees with a whole skill set ({"trees": [...], "skills": [...], "levels": {...}}, as the .skills file holds it) and writes the file; refused with the reasons when invalid; ranks of a removed skill are dropped and their points returned; one undo step |
 | `skills.grant` | edit | skate-scenes | Gives a profile XP, points, or one rank of a skill for free and without its requirements; at least one of them; one undo step |
 | `skills.list` | query | skate-scenes | The game's skill trees and skills, with a profile's level, XP, points and ranks; 'refusal' says why the next rank cannot be unlocked (unknown\|max_rank\|excluded\|locked_by_skill\|level\|quest\|points) and is left out when it can |
@@ -200,3 +203,4 @@
 | `weapon.define` | edit | skate-scenes | Replaces the game's weapon definitions with a whole set ({"weapons": [...]}, as the .weapons file holds it) and writes the file; refused when invalid; one undo step |
 | `weapon.give` | edit | skate-scenes | Adds a defined weapon to the entity's WeaponHolder (its magazine starts full); no change when it already has it; one undo step |
 | `weapon.list` | query | skate-scenes | The game's weapons; with scene and entity, also the weapons that entity carries with the rounds loaded and the reserve ammo of each |
+| `weapon.rename` | edit | skate-scenes | Changes the id of a weapon, and the holders, pickups and held models in scenes and prefabs that use it |

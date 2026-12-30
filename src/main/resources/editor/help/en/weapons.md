@@ -14,6 +14,8 @@ The Weapons window edits the game's weapons, saved in `Assets/Data/game.weapons`
 
 **Up**, **Down** and **Remove** reorder and delete weapons. Each edit is **one step you can undo** with Ctrl+Z. An invalid set (blank or repeated ids, a rate, magazine, damage or aim zoom of 0 or less, an unknown ammo item) is refused and the reason is logged.
 
+Weapon Holder, Weapon Pickup and Held Weapon components in scenes and prefabs follow a change of the **Id**. Scripts do not: the console names those that still use the old id.
+
 ## Weapon classes
 
 The **Class** is a pistol, SMG, rifle, shotgun, sniper rifle, launcher or throwable. It decides the **Slot** shown under it. In Play, **1** takes the next primary (rifle, SMG, shotgun, sniper rifle), **2** the next sidearm (pistol), **3** the next heavy (launcher) and **4** the next throwable.
@@ -55,4 +57,4 @@ Every blast shows a flash, a fireball, sparks and smoke, sized by its radius, an
 
 ## From the command line
 
-The same actions exist as operations for the CLI and MCP: `weapon.list` and `weapon.define`.
+The same actions exist as operations for the CLI and MCP: `weapon.list`, `weapon.define` and `weapon.rename`.
