@@ -43,13 +43,23 @@ EOF
 # cmd.exe records its folder and arguments, one per line
 cat >"$work/stub/cmd.exe" <<'EOF'
 #!/bin/sh
+printf '%s\n' "$SKATE_WSL_RUN" >"$STUB_WORK/run-id"
+[ -z "${STUB_HANG:-}" ] || exec sleep 30
+: >"$SKATE_WSL_STATE"  # as wsl-run-end.bat does once java has ended
 printf 'CWD %s\n' "$PWD"
 for a in "$@"; do printf 'ARG %s\n' "$a"; done
 EOF
-chmod +x "$work/stub/wslpath" "$work/stub/cmd.exe"
+# powershell.exe records the run id it was asked to end
+cat >"$work/stub/powershell.exe" <<'EOF'
+#!/bin/sh
+echo "$SKATE_WSL_RUN" >>"$STUB_WORK/ended"
+EOF
+chmod +x "$work/stub/wslpath" "$work/stub/cmd.exe" "$work/stub/powershell.exe"
 echo "Linux version 6.6 (microsoft-standard-WSL2)" >"$work/wsl-version"
 echo "Linux version 6.6 (generic)" >"$work/linux-version"
 
+mkdir -p "$work/tmp"
+export TMPDIR="$work/tmp"  # the launcher's state files
 wsl() { env -u WSL_DISTRO_NAME STUB_WORK="$work" PATH="$work/stub:$PATH" SKATE_PROC_VERSION="$work/wsl-version" "$@"; }
 mkdir -p "$work/mnt/c/game"
 
@@ -86,6 +96,16 @@ check "plain Linux keeps Linux Java" '[[ "$out" == "LINUX --version" ]]'
 
 out=$(cd "$work/mnt/c/game" && env STUB_WORK="$work" PATH="$work/stub:$PATH" WSL_DISTRO_NAME=Test SKATE_PROC_VERSION="$work/linux-version" "$install/bin/skate" --version)
 check "WSL_DISTRO_NAME alone means WSL" '[[ "$out" == *"ARG --version"* && "$out" != *LINUX* ]]'
+
+# --- a run cut off from WSL ends its own Windows program (TLG-199) ---
+watched() { for _ in $(seq 50); do [[ -z $(ls -A "$TMPDIR") ]] && return 0; sleep 0.1; done; return 1; }
+check "a run that ends by itself ends nothing and leaves no state file" 'watched && [[ ! -e "$work/ended" ]]'
+for sig in TERM INT HUP KILL; do
+  rm -f "$work/ended"
+  code=0
+  (cd "$work/mnt/c/game" && STUB_HANG=1 wsl timeout -s "$sig" 1 "$install/bin/skate" test .) >/dev/null 2>&1 || code=$?
+  check "$sig ends the Windows program of that run, by its id" '((code > 0)) && watched && [[ $(<"$work/ended") == $(<"$work/run-id") ]]'
+done
 
 rm "$install/bin/skate.bat"
 out=$(cd "$work/mnt/c/game" && wsl "$install/bin/skate" --version)
