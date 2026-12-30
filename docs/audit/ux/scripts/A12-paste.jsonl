@@ -1,0 +1,15 @@
+// QA-51 A12: Paste what A12-copy left on the clipboard: AudioSystem is the menu copy of row 1, AudioEngine the Ctrl+C of row 0. --seconds 25
+{"op":"wait","seconds":4}
+{"op":"tab","window":"window.console"}
+{"op":"wait","frames":10}
+{"op":"click","path":"window.console/btn.window.maximize"}
+{"op":"wait","frames":8}
+{"op":"wait","frames":15}
+{"op":"wait","seconds":0.5}
+{"op":"click","path":"window.console/lbl.search"}
+{"op":"wait","frames":8}
+{"op":"key","keys":"ctrl+v"}
+{"op":"wait","frames":6}
+{"op":"wait","frames":12}
+{"op":"shot","name":"paste"}
+{"op":"wait","seconds":1}
