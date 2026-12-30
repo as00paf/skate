@@ -1806,6 +1806,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **PHY-104** `P0` A collider or layer value the fields accept crashes the editor on Stop, and the saved project does not open
   - Do: QA-51 A7-1, docs/audit/ux/qa-51/A7.md. Box Collider margin 0, a negative Half Extents, no Collision Layer or two of them: PhysicsSystem.init lets the backend's exception out. An object whose body cannot be built must cost only that object its physics, with a Console error naming object and field, at load, Play, Stop and in an export; skate validate reports it. The fields' limits (margin above 0, sizes above 0, exactly one layer in the picker, also on Character Body) are EDT's paths: do them here if small, else tell the lead.
   - Done when: with each value Play, Stop, save and open again work and the object is named, on every backend, by test; skate validate reports them; the fields refuse or correct them
+- [x] **PHY-105** `P2` Racing: the same start is up to a quarter slower, by chance
+  - Do: (docs/audit/ux/qa-51/A9-2.md A9-11) with W pressed at one frame and held, the car covers 25.3 m in 3 s (frame 300), 22.8 m (301) or 18.6 m (180); the same frame always gives the same result. Find what differs at the start (wheel contact, suspension, sleeping body, gear or an assist) and make it even. If it is the driver assists, say so: GPL. SCR-86 changes when scripts run before physics, so measure on landing with it.
+  - Done when: over 25 start frames the distance after 3 s stays within 3 percent, by test.
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -2109,6 +2112,12 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: docs/design/GPL-105.md (approved, read its Decisions first) slice 105k and decision 1: first-person arms hold the gun with arm IK on grip points; gun in hand on the third-person body.
   - Done when: both hands stay within 2 cm of the grip points through aim, recoil and reload; switching weapon class changes the pose; no weapon plays the unarmed set.
   - Deps: GPL-130, GPL-129
+- [x] **ANI-83** `P2` The runner's pose on the Parkour ladder: face turned to the camera, limbs crossed
+  - Do: found by skate-samples in SMP-75 (exported Parkour, scripted gamepad, shot-5s.png of job 20261229-182939-samples-52c8; the job folder is removed after some days, so reproduce it: put the runner at the yellow ladder and hold it). While he holds the ladder his face is turned to the camera and his arms and legs are crossed. Find out whether the clip, the retarget or the hand and foot targets are wrong. ANI-77 (pole clips) waits for the human and is not this.
+  - Done when: the runner faces the ladder with his hands and feet on it, in a window shot; a test checks the facing and the limb sides while climbing.
+- [x] **ANI-84** `P1` A character's first frame shows the T-pose, then blends for 0.4 s
+  - Do: found by skate-tooling in TLG-191 (exported skate-game, right after the splash): the first simulated frame shows the bind pose, which then blends into the first state for about 0.4 s. Since TLG-191 this is the first thing a player sees. Start in the pose of the first state, without a blend, at scene start, after Restart and for a character spawned later.
+  - Done when: a test shows the first evaluated pose is the first state's, in all three cases; seen in a window right after the splash.
 
 ## Audio — `AUD` (`skate-audio`)
 
@@ -2954,6 +2963,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **GPL-143** `P2` R recalls the board and reloads the weapon on one press
   - Do: found in the fix of batch 82 (from the code, not tried in play). The engine registers the Weapons preset in every game, so mount.recall and weapon.reload are both on R in the gameplay context and neither consumes it. First show it in a test with a character that has a mount and a weapon. Then let what is in hand decide: with a weapon in hand R reloads, without one it recalls; gamepad Y stays recall. Keep both default keys. If the code offers a simpler rule, propose it in the report.
   - Done when: a test with a mounted and armed character shows one press does one thing in both states; docs/samples or the input docs name the rule; MountRecallTest says what is really shared on R.
+- [x] **GPL-144** `P1` After a scene restart, enemies never move
+  - Do: (docs/audit/ux/qa-51/A9-2.md A9-9, 5 of 5 restarts, exported game and editor Play, not headless) after R or pause menu > Restart in the FPS arena all enemies stand still. Likely cause, read in the code and not proven: NavigationSystem bakes the grid once per Play and clears 'checked' only when the scene is not running, so a restarted scene has no grid. Prove it first, and find out why a run without a window does not show it. Check a scene switch during Play as well.
+  - Done when: a test that fails today shows enemies find paths after a restart and after a scene switch, in the way the windowed game restarts; seen in an exported FPS arena after R.
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -4960,6 +4972,12 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **EDT-353** `P0` Saving in the editor removes what another program changed in the project
   - Do: (docs/audit/ux/qa-51/A14.md A14-1, 2 of 2) with the project open in the editor, entities, scenes and settings added by skate op are never shown, and the next Ctrl+S or Save Project overwrites them without a word. Notice a scene or project file changed on disk (on focus, and again before the write) and let the user choose, as the Script Editor does since EDT-308. Put the check on the shared save path where the MCP session can use it (EditorSession; the MCP side is a CLI task).
   - Done when: the steps of A14-1 end with a question and no silent loss, for a scene, the project file and Save All; by test and seen in a window.
+- [x] **EDT-354** `P1` The editor's camera file blocks switching and merging branches
+  - Do: (docs/audit/ux/qa-51/A14.md A14-2) .editor/scene-cameras.json is under version control and rewritten at every project load, so a switch or merge is refused though the user changed nothing. Keep it out of version control, also in projects that already track it; decide whether .editor/favorites.json is shared and say so in the docs.
+  - Done when: the steps of A14-2 switch back and forth on a clean project, in a new project and in one that already tracks the file; by test.
+- [x] **EDT-355** `P1` Resolve Conflicts does not open after a merge, closes after each scene, and Commit hides Abort Merge
+  - Do: (docs/audit/ux/qa-51/A14.md A14-3 and A14-9) the window opens by itself after a merge with conflicts and stays open while files are left (likely cause: the project reload closes it); the merge line in Commit wraps so that Abort Merge is visible at the default size.
+  - Done when: a merge with two conflicting files is solved in one opening of the window, by test and seen in a window; Abort Merge is visible.
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -5737,6 +5755,11 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **TLG-191** `P2` The game already runs behind the splash screen
   - Do: (docs/audit/ux/qa-51/A9-1.md A9-8, 2 runs of Marble Run) the clock says 0:03 when the splash goes away. Find where the splash and the first updates are ordered (the owner is not verified: it can be REN) and hold game time until the splash is gone.
   - Done when: an exported Marble Run shows 0:00 when its first frame is visible, and a test covers the order.
+- [x] **TLG-195** `P2` Check the new run editor steps on the restarted builder
+  - Do: TLG-193 is reviewed, but three parts need a builder that runs its code (after the batch is on master and the lead ran builder.sh restart): the window closing 3 s after a failed UI script step, {job} as a folder on the Windows disk, and build.sh project as a queued job. Run each once. Then name build.sh project in the agent files that create projects for a window or scenario run (.github/agents, then sync-agents.sh).
+  - Done when: one real run of each is named in the report with its job ID and result; the agent files name the command.
+  - TLG-191 (d84b28d34) changes assets/Shaders/splash.glsl and the Android start: its batch needs a green android-smoke run on the integration branch before the merge (lead).
+  - Deps: TLG-193
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -6678,6 +6701,11 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **CLI-86** `P2` skate-mcp and skate run print a physics line into their JSON output
   - Do: (docs/audit/ux/qa-51/A14.md A14-6) 'Libbulletjme version ... initializing' comes on the standard output, likely from the native library itself, so System.setOut does not catch it. Keep it off the standard output (NEEDS PHY if the loader must change).
   - Done when: a test on the real process shows only JSON on the standard output of skate-mcp (scene_run) and of skate run.
+- [x] **CLI-84** `P1` The MCP session's save removes what another program changed in the scene
+  - Do: (docs/audit/ux/qa-51/A14.md A14-1, MCP half, tried once) skate op added an entity while an MCP session was open, and the session's save removed it. Use the check of EDT-353: refuse the save with a message that names the file and how to go on (reload, or overwrite on purpose).
+  - Done when: a test shows the save is refused after an outside change, and that both ways on work.
+  - EDT-353 is accepted (12f4cc058): set session.disk.ask, see DiskChanges.kt. While ask is null the session overwrites as before. Edits that write the project file at once must not fail midway. Review the EDT-353 changes to EditorSession, SaveOps, SceneOps, AudioOps and InputSettingsOps at the same time.
+  - Deps: EDT-353
 
 ## Samples & templates — `SMP` (`skate-samples`)
 
