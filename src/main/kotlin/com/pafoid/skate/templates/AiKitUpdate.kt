@@ -116,8 +116,33 @@ object AiKitUpdater {
             return if (oldKit) "The AI files predate this engine's kit (no readable ${AiKit.MANIFEST}): $hint" else null
         }
         val version = manifest.engineVersion
-        if (version != null && compareVersions(version, engineVersion) >= 0) return null
+        val age = if (version == null) -1 else compareVersions(version, engineVersion)
+        if (age > 0) return null
+        if (age == 0) {
+            val count = filesOutdatedOnEveryOs(projectDir, manifest).size
+            if (count == 0) return null
+            return "The AI files were written by another build of engine $version ($count outdated): $hint"
+        }
         return "The AI files were written by engine ${version ?: "(unknown)"}, older than $engineVersion: $hint"
+    }
+
+    private fun filesOutdatedOnEveryOs(projectDir: File, manifest: AiKitManifestFile): Set<String> {
+        val projectName = manifest.projectName ?: return emptySet()
+        val recorded = manifest.files.filterKeys(::isSafe)
+        val onDisk = recorded.keys.map { it to File(projectDir, it) }
+            .filter { (_, file) -> file.isFile }
+            .associate { (path, file) -> path to Hashing.sha256(file.readText()) }
+        val untouched = onDisk.filter { (path, hash) -> hash == recorded[path] }
+
+        fun outdated(windows: Boolean): Set<String> {
+            val rendered = AiKit.render(projectName, templateOf(projectDir, manifest), windows)
+            val changed = untouched.filter { (path, hash) -> rendered[path]?.let(Hashing::sha256) != hash }.keys
+            val added = rendered.keys.filter { it !in recorded && !File(projectDir, it).exists() }
+            return changed + added
+        }
+
+        val here = outdated(AiKit.isWindows())
+        return if (here.isEmpty()) here else here intersect outdated(!AiKit.isWindows())
     }
 
     fun compareVersions(a: String, b: String): Int {
