@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.ecs.components.MountRiderComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.SwimComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.environment.WaterQueries
 import com.pafoid.skate.engine.environment.WaterSample
 import com.pafoid.skate.engine.events.Collision
@@ -28,6 +29,7 @@ import com.pafoid.skate.engine.gameplay.camera.StaticCeilings
 import com.pafoid.skate.engine.gameplay.camera.WaterSurface
 import com.pafoid.skate.engine.gameplay.combat.isCorpse
 import com.pafoid.skate.engine.gameplay.swim.SwimState
+import com.pafoid.skate.engine.gameplay.traversal.TraversalState
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import org.joml.Quaternionf
@@ -170,6 +172,9 @@ internal fun applyFov(go: GameObject, camera: FollowCameraComponent, settings: C
 private fun turnRate(body: IPhysicsBody3D): Float =
     if (body is RigidBody3D && body.rawBody?.isKinematic == true) 0f else body.angularVelocity.y
 
+private fun barsHeight(traversal: TraversalComponent): Float? =
+    if (traversal.state == TraversalState.BARS) traversal.overheadTuning.handReach else null
+
 fun followTarget(target: GameObject): FollowTarget {
     val transform = target.getComponent<Transform>()
     val body = CharacterBodies.of(target)?.takeIf(CharacterBodies::inWorld)
@@ -187,5 +192,6 @@ fun followTarget(target: GameObject): FollowTarget {
         headOut = swim?.state?.let { !it.underwater && it != SwimState.DIVE_IN },
         dead = isCorpse(target),
         turnRate = body?.let(::turnRate) ?: 0f,
+        barsHeight = target.getComponent<TraversalComponent>()?.let(::barsHeight),
     )
 }

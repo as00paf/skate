@@ -25,7 +25,7 @@ X 0, Y 0.05, Z -192. Press **Play**, then **H** to hide the instructions.
 6. Stop, set the Runner's Z to -202, press **Play**. Hold **Shift** + **W** and press **Space** just before the swing bar.
    - Expected: he hangs from the bar by both hands all through the swing.
 
-In play the camera comes close to him under the bars, and his hands can be above the view. This is not new.
+The camera under the bars was changed after this: see [GPL-146](GPL-146.md).
 
 ## Shots
 

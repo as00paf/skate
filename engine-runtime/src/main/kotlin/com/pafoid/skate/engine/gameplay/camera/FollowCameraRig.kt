@@ -31,6 +31,8 @@ data class FollowTarget(
     val dead: Boolean = false,
     /** Radians per second, + the way [yaw] grows. */
     val turnRate: Float = 0f,
+    /** The bars he hangs from, metres above [position]: the camera stays under them. Null when he holds none. */
+    val barsHeight: Float? = null,
 )
 
 /** Null where there is no water. */
@@ -86,8 +88,8 @@ object FollowCameraRig {
 
     /**
      * When the player's [FollowTarget.settings] change, the arm and pivot go to the new distance and height at once
-     * instead of easing, so a change made in the pause menu shows behind it. Under a low ceiling the camera ducks
-     * below that pose ([CameraDuck]).
+     * instead of easing, so a change made in the pause menu shows behind it. Under a low ceiling, or the bars the
+     * target hangs from, the camera ducks below that pose ([CameraDuck]).
      */
     fun update(camera: FollowCameraComponent, target: FollowTarget, dt: Float, probe: SphereProbe?, out: Transform, water: WaterSurface? = null) {
         val s = camera.state
