@@ -34,7 +34,8 @@ object DiffView {
             is FileDiff.Binary -> {
                 ImGui.textUnformatted(diff.path)
                 sides?.let { ImGui.textDisabled(it) }
-                ImGui.textDisabled(strings.getString("vcs.diff.binary", DiffStyle.size(diff.oldSize), DiffStyle.size(diff.newSize)))
+                val before = DiffStyle.size(diff.oldSize, strings)
+                ImGui.textDisabled(strings.getString("vcs.diff.binary", before, DiffStyle.size(diff.newSize, strings)))
             }
             is FileDiff.Text -> {
                 ImGui.textUnformatted(diff.path)

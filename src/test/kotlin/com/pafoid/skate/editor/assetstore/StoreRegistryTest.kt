@@ -3,6 +3,8 @@ package com.pafoid.skate.editor.assetstore
 import com.pafoid.skate.editor.assetstore.convert.BlenderUsdConverter
 import com.pafoid.skate.editor.ui.windows.assetStore.storeRegistry
 import com.pafoid.skate.editor.ui.windows.assetStore.variantLabel
+import com.pafoid.skate.engine.assets.Assets
+import com.pafoid.skate.engine.core.StringManager
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -54,8 +56,10 @@ class StoreRegistryTest {
 
     @Test
     fun VariantLabel_OmitsAnUnknownSize() {
-        assertEquals("400 italic", variantLabel(StoreVariant("ttf-400-italic", SourceFormat.TTF, "400 italic", null)))
-        val sized = variantLabel(StoreVariant("2k", SourceFormat.GLTF, null, 1_048_576))
+        val strings = StringManager(mockk(relaxed = true)).apply { loadStrings(Assets.Strings.EDITOR_STRINGS) }
+        val unsized = StoreVariant("ttf-400-italic", SourceFormat.TTF, "400 italic", null)
+        assertEquals("400 italic", variantLabel(unsized, strings))
+        val sized = variantLabel(StoreVariant("2k", SourceFormat.GLTF, null, 1_048_576), strings)
         assertEquals("2k (%.1f MB)".format(1.0), sized)
     }
 }

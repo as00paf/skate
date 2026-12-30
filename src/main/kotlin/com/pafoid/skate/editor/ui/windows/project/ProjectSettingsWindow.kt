@@ -374,28 +374,30 @@ class ProjectSettingsWindow(
         ImGui.separator()
         ImGui.spacing()
 
-        val fullscreenLabels = arrayOf("Off", "On")
+        val switchLabels = arrayOf(
+            stringManager.getString("settings.project.display.off"),
+            stringManager.getString("settings.project.display.on"),
+        )
         val fullscreenIdx = if (project.fullscreen) 1 else 0
         val fullscreenSel = ImInt(fullscreenIdx)
         MImGui.helpedRow(
             label = stringManager.getString("settings.project.display.fullscreen"),
             helpTooltip = stringManager.getString("settings.project.display.fullscreen.desc")
         ) {
-            if (combo("##fullscreen", fullscreenSel, fullscreenLabels, fullscreenLabels.size)) {
+            if (combo("##fullscreen", fullscreenSel, switchLabels, switchLabels.size)) {
                 edit(ProjectSettingsOps.setDisplay, DisplayMode(fullscreen = fullscreenSel.get() == 1, vsync = null))
             }
         }
 
         ImGui.spacing()
 
-        val vsyncLabels = arrayOf("Off", "On")
         val vsyncIdx = if (project.vsync) 1 else 0
         val vsyncSel = ImInt(vsyncIdx)
         MImGui.helpedRow(
             label = stringManager.getString("settings.project.display.vsync"),
             helpTooltip = stringManager.getString("settings.project.display.vsync.desc")
         ) {
-            if (combo("##vsync", vsyncSel, vsyncLabels, vsyncLabels.size)) {
+            if (combo("##vsync", vsyncSel, switchLabels, switchLabels.size)) {
                 edit(ProjectSettingsOps.setDisplay, DisplayMode(fullscreen = null, vsync = vsyncSel.get() == 1))
             }
         }

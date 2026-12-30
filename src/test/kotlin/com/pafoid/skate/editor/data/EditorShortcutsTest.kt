@@ -1,7 +1,11 @@
 package com.pafoid.skate.editor.data
 
+import com.pafoid.skate.engine.assets.Assets
+import com.pafoid.skate.engine.core.StringManager
+import com.pafoid.skate.engine.input.BindingNames
 import com.pafoid.skate.engine.input.InputBinding
 import com.pafoid.skate.testing.orFail
+import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -36,6 +40,20 @@ class EditorShortcutsTest {
         assertEquals("D", EditorShortcuts.CAMERA_RIGHT.display(m))
         assertEquals("Ctrl+Shift+Z", EditorShortcuts.REDO_ALT.display(m))
         assertFalse(EditorShortcuts.SAVE_SCENE.combo(m) == EditorShortcuts.SAVE_SCENE_AS.combo(m))
+    }
+
+    @Test
+    fun KeyNames_FollowTheEditorLanguage() {
+        KeyNames.strings = StringManager(mockk(relaxed = true), "fr").apply {
+            loadStrings(Assets.Strings.EDITOR_STRINGS)
+            addStrings("${Assets.Strings.GAME_STRINGS}/${BindingNames.TABLE}")
+        }
+        try {
+            assertEquals("Ctrl+Maj+Espace", KeyCombo(GLFW.GLFW_KEY_SPACE, ctrl = true, shift = true).display())
+            assertEquals("Suppr", EditorShortcuts.DELETE.display(EditorInputMappings()))
+        } finally {
+            KeyNames.strings = null
+        }
     }
 
     @Test

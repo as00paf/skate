@@ -251,7 +251,8 @@ class ActionBindingsPanel(
         if (row.customized) Tooltips.text(s("tip.keybindings.customized"))
         ImGui.sameLine()
         renderOrigin(row)
-        ImGui.sameLine(260f)
+        ImGui.sameLine()
+        ImGui.setCursorPosX(maxOf(NAME_WIDTH, ImGui.getCursorPosX()))
         row.bindings.forEachIndexed { i, binding ->
             val active = capturing?.let { it.actionId == id && it.index == i } == true
             val text = if (active) s("lbl.keybindings.press_input") else ActionBindingsModel.label(binding, strings)
@@ -425,6 +426,8 @@ class ActionBindingsPanel(
 
     private companion object {
         const val MOUSE_POPUP = "##kb_mouse_popup"
+        private const val NAME_WIDTH = 260f
+
         val MOUSE_BUTTON_KEYS = ActionBindingsModel.MOUSE_BUTTON_KEYS
     }
 }

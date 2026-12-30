@@ -101,7 +101,7 @@ class ProfilerWindow(private val stringManager: StringManager) : EditorWindow("w
                 history.memoryUsage,
                 history.currentSize,
                 history.currentIndex,
-                String.format("%.0f MB", history.memoryUsage[lastIdx]),
+                stringManager.getString("lbl.project.size.mb", history.memoryUsage[lastIdx]),
                 0f, figures.totalMemoryMb.toFloat(), 0f, 80f
             ) }
         }

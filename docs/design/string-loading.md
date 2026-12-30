@@ -25,7 +25,7 @@ A `StringSource` is either a set of tables on disk (`StringSource.files`) or tab
 
 | Where          | Calls                                                                                              |
 |----------------|----------------------------------------------------------------------------------------------------|
-| Editor start   | `stringManager.loadStrings(EDITOR_STRINGS)`, then `setLocale(editor language)`. Also `gameStrings.addStrings(GAME_STRINGS)`. |
+| Editor start   | `stringManager.loadStrings(EDITOR_STRINGS)`, `addStrings(GAME_STRINGS/bindings.properties)` for the key and action names it shares with the game, then `setLocale(editor language)`. Also `gameStrings.addStrings(GAME_STRINGS)`. |
 | Project opened | `gameLocale.attach(<project>/game.settings.json)` sets the game locale.                            |
 | Exported game  | `gameStrings.addStrings(PackedStrings.source(<pack tables>))` (only the pack, never the working directory), then `gameLocale.attach(<game.bin dir>/game.settings.json)`. |
 

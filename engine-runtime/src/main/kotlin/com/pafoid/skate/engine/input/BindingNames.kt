@@ -27,6 +27,9 @@ data class BindingName(val key: String, val arg: Int? = null, val fallback: Stri
 object BindingNames {
     const val PREFIX = "binding."
 
+    /** The game string table that holds every name; the editor reads it too, in its own language. */
+    const val TABLE = "bindings.properties"
+
     private val KEY_TOKENS: Map<Int, String> = buildMap {
         put(32, "space"); put(39, "apostrophe"); put(44, "comma"); put(45, "minus"); put(46, "period"); put(47, "slash")
         for (d in 0..9) put(48 + d, "$d")
