@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.assets
 
+import com.pafoid.skate.engine.assets.data.models.AlphaMode
 import com.pafoid.skate.engine.assets.data.models.MeshPart
 import com.pafoid.skate.engine.assets.defaults.EngineDefaults
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
@@ -47,9 +48,21 @@ class JamesBodyPartsTest {
         val triangles = second.associate { it.name to it.indices.size / 3 }
         val shoes = mapOf("foot_left" to 1_621, "foot_right" to 1_621, "shin_left" to 619, "shin_right" to 619)
         assertEquals(shoes + ("headwear" to 2_020), triangles)
-        val first = james.mesh - second.toSet()
+        val first = james.mesh.filter { it !in second && it.material.name != "Ch06_eyelashes" }
         assertTrue(first.all { it.material.name == "Ch06_body" }, "${first.map { it.material.name }.toSet()}")
         assertNotEquals(first[0].material.baseColorTexture, second[0].material.baseColorTexture)
+    }
+
+    @Test
+    fun TheEyelashes_AreCutOutOfTheFirstAtlasByItsAlpha() {
+        val lashes = james.mesh.single { it.material.name == "Ch06_eyelashes" }
+        assertEquals("head", lashes.name)
+        assertEquals(22 * 32, lashes.indices.size / 3)
+        assertEquals(AlphaMode.MASK, lashes.material.alphaMode)
+        assertTrue(lashes.material.doubleSided)
+        val skin = james.mesh.single { it.name == "head" && it.material.name == "Ch06_body" }
+        assertEquals(AlphaMode.OPAQUE, skin.material.alphaMode)
+        assertEquals(skin.material.baseColorTexture, lashes.material.baseColorTexture)
     }
 
     @Test
@@ -79,6 +92,6 @@ class JamesBodyPartsTest {
         val hidden = james.mesh.filterNot { PartOverrides.isVisible(rc, it) }.map { it.name }
         assertEquals(listOf("torso"), hidden)
         assertFalse(PartOverrides.isVisible(rc, james.mesh.single { it.name == "torso" }))
-        assertTrue(PartOverrides.isVisible(rc, james.mesh.single { it.name == "head" }))
+        assertTrue(james.mesh.filter { it.name == "head" }.all { PartOverrides.isVisible(rc, it) })
     }
 }
