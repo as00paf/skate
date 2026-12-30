@@ -56,7 +56,7 @@ object TetrisTemplate : ProjectTemplate {
     internal val SELECT_TONE = Tone(660.0, 1320.0, 0.12, 0.45f)
 
     val HUD_TEXTS = listOf("ScoreText", "LinesText", "LevelText", "BestText")
-    val OVERLAY_TEXTS = listOf("PausedText", "GameOverText", "FinalScoreText", "RestartText")
+    val OVERLAY_TEXTS = listOf("PausedText", "PausedHintText", "GameOverText", "FinalScoreText", "RestartText")
     val TOUCH_BUTTONS = listOf("TouchLeft", "TouchRight", "TouchDown", "TouchRotate", "TouchDrop", "TouchPause")
 
     const val TOUCH_HELP = "TouchHelp"
@@ -83,6 +83,7 @@ object TetrisTemplate : ProjectTemplate {
         ),
         scale = 0.7f,
     )
+    override val instructionScenes = listOf(MENU_SCENE, SCENE_NAME)
     override val ownFiles = listOf(
         "Assets/Scripts/$SCRIPT_FILE", "Assets/Scripts/$MENU_SCRIPT_FILE", "Assets/Scripts/$GAME_OVER_SCRIPT_FILE",
         "Assets/$BLOCK_TEXTURE", ProjectActionSet.DEFAULT_PATH,
@@ -122,8 +123,12 @@ object TetrisTemplate : ProjectTemplate {
         "tetris.level" to TemplateText("LEVEL", "NIVEAU"),
         "tetris.best" to TemplateText("BEST", "RECORD"),
         "tetris.next" to TemplateText("NEXT", "SUIVANT"),
-        "tetris.paused" to TemplateText("PAUSED  ({action:$PAUSE_ACTION} to resume)", "PAUSE  ({action:$PAUSE_ACTION} pour reprendre)"),
-        "tetris.paused.touch" to TemplateText("PAUSED  (tap PAUSE)", "PAUSE  (touchez PAUSE)"),
+        "tetris.paused" to TemplateText("PAUSED", "PAUSE"),
+        "tetris.paused.hint" to TemplateText(
+            "{action:$PAUSE_ACTION} to resume",
+            "{action:$PAUSE_ACTION} pour reprendre",
+        ),
+        "tetris.paused.hint.touch" to TemplateText("Tap PAUSE to resume", "Touchez PAUSE"),
         "tetris.over" to TemplateText("GAME OVER", "PARTIE TERMINÉE"),
         "tetris.over.score" to TemplateText("Score %s   Lines %s", "Score %s   Lignes %s"),
         "tetris.over.hint" to TemplateText(PLAY_AGAIN_EN, PLAY_AGAIN_FR),
@@ -139,7 +144,10 @@ object TetrisTemplate : ProjectTemplate {
         "tetris.gameover.again" to TemplateText("PLAY AGAIN", "REJOUER"),
         "tetris.gameover.menu" to TemplateText("MAIN MENU", "MENU PRINCIPAL"),
         "tetris.gameover.hint" to TemplateText(PLAY_AGAIN_EN, PLAY_AGAIN_FR),
-        "tetris.gameover.hint.touch" to TemplateText("Tap PLAY AGAIN for a new game", "Touchez REJOUER pour une nouvelle partie"),
+        "tetris.gameover.hint.touch" to TemplateText(
+            "Tap PLAY AGAIN for a new game",
+            "Touchez REJOUER pour une nouvelle partie",
+        ),
         "tetris.help.move" to TemplateText("LEFT / RIGHT   move", "GAUCHE / DROITE   déplacer"),
         "tetris.help.rotate" to TemplateText("ROTATE   turn the piece", "TOURNER   tourner la pièce"),
         "tetris.help.down" to TemplateText("DOWN   one row down", "BAS   descendre d'une ligne"),

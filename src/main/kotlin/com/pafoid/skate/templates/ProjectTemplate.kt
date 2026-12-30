@@ -33,6 +33,8 @@ interface ProjectTemplate {
 
     val instructions: TemplateInstructions? get() = null
 
+    val instructionScenes: List<String> get() = sceneNames.take(1)
+
     val pauseMenu: TemplatePauseMenu get() = TemplatePauseMenu.GENERIC
 
     val screens: Set<UiKind> get() = setOf(UiKind.PAUSE_MENU)

@@ -73,7 +73,7 @@ internal class TetrisScenes(private val assetsPrefix: String) {
         backdrop(scene, 0f, 26f, 40f)
         scene.children.add(canvas("GameOverUi").also {
             val panel = panel("ResultPanel", UIElementComponent().placed(0.5f, 0f, 0f, 170f, 760f, 560f), MAGENTA)
-            panel.addChild(centred("Title", Label("tetris.gameover.title", 96f, MAGENTA), 40f))
+            panel.addChild(text("Title", Label("tetris.gameover.title", 96f, MAGENTA), 0f, 40f, 740f))
             panel.addChild(centred("ScoreLabel", Label("tetris.score", 34f, MUTED), 190f))
             panel.addChild(centred("FinalScoreText", Label("tetris.value", 110f, YELLOW, listOf("0")), 230f))
             panel.addChild(centred("StatsText", Label("tetris.gameover.stats", 36f, WHITE, listOf("0", "1")), 370f))
@@ -150,9 +150,10 @@ internal class TetrisScenes(private val assetsPrefix: String) {
         it.addChild(best)
         it.addChild(text("ClearText", Label("tetris.clear.1", 76f, YELLOW, visible = false), 0f, 300f))
         it.addChild(text("LevelUpText", Label("tetris.levelup", 52f, CYAN, listOf("2"), visible = false), 0f, 390f))
-        it.addChild(text("PausedText", Label("tetris.paused", 48f, YELLOW, visible = false), 0f, 480f, 900f))
-        it.addChild(text("GameOverText", Label("tetris.over", 68f, MAGENTA, visible = false), 0f, 360f, 900f))
-        val final = Label("tetris.over.score", 46f, YELLOW, listOf("0", "0"), visible = false)
+        it.addChild(text("PausedText", Label("tetris.paused", 68f, YELLOW, visible = false), 0f, 440f, 900f))
+        it.addChild(text("PausedHintText", Label("tetris.paused.hint", 36f, WHITE, visible = false), 0f, 540f, 900f))
+        it.addChild(text("GameOverText", Label("tetris.over", 52f, MAGENTA, visible = false), 0f, 360f, 900f))
+        val final = Label("tetris.over.score", 40f, YELLOW, listOf("0", "0"), visible = false)
         it.addChild(text("FinalScoreText", final, 0f, 500f, 900f))
         it.addChild(text("RestartText", Label("tetris.over.hint", 38f, WHITE, visible = false), 0f, 590f, 900f))
     }

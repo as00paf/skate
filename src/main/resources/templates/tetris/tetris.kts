@@ -2,15 +2,16 @@
 // The scene must contain the pooled cube entities Cell_0 .. Cell_203 (10x20 board + 4 for the falling piece).
 // Optional entities: Ghost_0..3 (landing preview), Next_0..3 (next piece), Flash_0..3 (bars over cleared rows),
 // Shade (dims the board on pause and game over), Camera (shakes on hard drops), texts ScoreText, LinesText, LevelText,
-// BestText, ClearText, LevelUpText, PausedText, GameOverText, FinalScoreText, RestartText, the TouchPad canvas with
-// its TouchLeft / TouchRight / TouchDown / TouchRotate / TouchDrop / TouchPause buttons, and sounds SfxMove,
+// BestText, ClearText, LevelUpText, PausedText, PausedHintText, GameOverText, FinalScoreText, RestartText, the TouchPad
+// canvas with its TouchLeft / TouchRight / TouchDown / TouchRotate / TouchDrop / TouchPause buttons, and sounds SfxMove,
 // SfxRotate, SfxLock, SfxClear, SfxTetris, SfxLevel, SfxOver.
 // The best score is kept in the save slot "tetris" (ctx.saves), so it survives quitting the game. Game over shows the
 // final score for GAME_OVER_SECONDS, then switches to the open scene "GameOver" (if it is open) with the result in
 // ctx.saves.data["tetris.last"].
 // Controls are the project's input actions (Project Settings > Input): tetris.left / tetris.right move (hold to
 // repeat), tetris.rotate, tetris.rotate_back, tetris.soft_drop, tetris.hard_drop, tetris.pause, tetris.restart.
-// The touch pad shows when the menu's touch controls are on (ctx.saves.data["tetris.touch"]).
+// The touch pad shows when the menu's touch controls are on (ctx.saves.data["tetris.touch"]), and the Instructions panel,
+// which names keys, only when they are off.
 
 import java.util.Random
 import org.joml.Vector3f
@@ -144,14 +145,13 @@ fun hud(ctx: ScriptContext) {
     text(ctx, "LinesText")?.args = listOf("$lines")
     text(ctx, "LevelText")?.args = listOf("${level()}")
     text(ctx, "BestText")?.args = listOf("${maxOf(best, score)}")
-    text(ctx, "PausedText")?.let {
-        it.key = if (touchOn) "tetris.paused.touch" else "tetris.paused"
-        it.visible = paused && !gameOver
-    }
+    listOf("PausedText", "PausedHintText").forEach { text(ctx, it)?.visible = paused && !gameOver }
+    text(ctx, "PausedHintText")?.key = if (touchOn) "tetris.paused.hint.touch" else "tetris.paused.hint"
     listOf("GameOverText", "FinalScoreText").forEach { text(ctx, it)?.visible = gameOver }
     text(ctx, "RestartText")?.visible = gameOver && !touchOn
     text(ctx, "FinalScoreText")?.args = listOf("$score", "$lines")
     ctx.scene.find("Shade")?.transform?.position?.y = if (gameOver || paused) (ROWS - 1) / 2f else HIDDEN_Y
+    ctx.scene.find("Instructions")?.getComponent(ScriptUiElement::class)?.visible = !touchOn
     ctx.scene.find("TouchPad")?.getComponent(ScriptUiElement::class)?.visible = touchOn && !gameOver
 }
 
