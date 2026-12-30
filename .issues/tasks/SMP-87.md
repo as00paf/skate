@@ -1,6 +1,6 @@
 id: SMP-87
 title: Feature Showcase: a tilted snow mesh that takes trails
-status: doing
+status: done
 priority: P3
 assignee: skate-samples
 deps: REN-158
