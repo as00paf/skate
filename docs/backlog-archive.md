@@ -617,6 +617,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (found in REN-159) the effects the engine makes itself (dust, splashes, footsteps) are emitters built in code with lit off, so they glow at night. Turn lit on for the ones that do not glow; sparks and fire keep their colours. Check each image baseline that shows one.
   - Done when: a GPU test shows the engine's dust darker at midnight than at noon, and the list of effects says which are lit.
   - Deps: REN-159
+- [x] **REN-161** `P2` A brightness factor on ParticleEmitter, so lit particles can outshine sunlit snow
+  - Do: (CB-30) a lit particle's colours stop at 1, so white powder is exactly as bright as sunlit snow and vanishes by day. Add a brightness factor to ParticleEmitter that multiplies the lit colour (1 by default, above 1 allowed), in the inspector, component.set and ctx, English and French. Repro: in ../crashbang, skate op scene.capture . --scene Bluebird --at 400,760; compare with the before row of docs/testing/CB-30/day-bluebird.png.
+  - Done when: a GPU test shows a lit white particle at factor 2 brighter than the sunlit white ground behind it, at noon, and still darker at midnight; factor 1 keeps today's images.
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -5194,6 +5197,14 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: slice 158e of docs/design/REN-158.md (section 9): the checkbox under Receive Shadow with undo, a line that says why it has no effect, Show trails and Clear trails with the tile count and MiB, and the operation scene.clearMeshTrails for the CLI and MCP (rule 15). English and French.
   - Done when: a test ticks it, undoes it, sees each reason line and clears the trails through the operation.
   - Deps: REN-158
+- [x] **EDT-390** `P3` Render graph: every resource has the same blue (BUG-047)
+  - Do: Give the resources of the Render Graph window colours that tell them apart, in the light and dark themes; see BUG-047 in docs/bugs.md.
+  - Done when: a shot of the window in each theme shows links of different resources that can be told apart; BUG-047 is closed.
+  - Deps: EDT-376
+- [x] **EDT-391** `P3` Receive Trails says when the mesh has no collider
+  - Do: a mesh with Receive Trails but without a collider on the same object takes no trails, and nothing says why (EDT-386). Add it as a reason line (TrailObstacle), first in the order, English and French.
+  - Done when: a test sees the line on a mesh without a collider and not on one with a collider.
+  - Deps: EDT-386
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -7008,6 +7019,12 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: Run All on a fresh Feature Showcase fails swim-take-control and weapons-take-control, because the Tests window runs scenarios inside the editor, without the project's compiled Code/. Run the window's scenarios in their own process, the way `skate test` does (lead's decision; not a shared code module with locks). Image checks are then captured and compared too, so remove the no-capture skip of EDT-378 if nothing else uses it. A scenario that crashes must not take the editor down.
   - Done when: Run All on a fresh Feature Showcase, seen in a window, shows no failure, image checks included; stopping a run ends its process; BUG-046 is closed in docs/bugs.md.
   - Deps: EDT-378
+- [x] **CLI-94** `P3` scene.delete leaves the scene's .meta file behind
+  - Do: (found in CB-29) skate op scene.create . --name Scratch, then scene.delete . --scene Scratch: Scratch.scene.meta stays. Delete it with the scene, and bring it back on undo.
+  - Done when: a test deletes a scene and undoes it, and the .meta file goes and comes back with the same guid.
+- [x] **CLI-96** `P3` scene.capture takes its input events inline in a batch file, as its help says
+  - Do: the help of scene.capture says input takes events "inline as a JSON array", but in a skate batch file an array is refused with "'input' must be a string" (CB-15; repro: {"op":"scene.capture","args":{"scene":"Bluebird","input":[{"frame":10,"action":"cb.steer","value":1}]}}). Accept the array in batch and MCP, for every operation with the same kind of argument.
+  - Done when: a test runs that line in a batch, and the help is true for the command line, batch and MCP.
 
 ## Samples & templates — `SMP` (`skate-samples`)
 
@@ -7323,6 +7340,19 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (docs/audit/ux/qa-51/A10.md U1 to U5, both first ones major) make the UI sample a station that opens its own panel, as Clouds does. Space out the 25 characters of Animation and give each a World Text name. Send characters that walk away back after a few metres. Close the skill tree and Settings with the key that opened them. Stop the replay's recorded seconds at 20. Check the items under Verify in the report: the orange cube that looks pink, two missing string keys in the exported game, Duplicate item id skate.hat.
   - Done when: shots show each change, and each item under Verify is fixed or explained.
   - Accepted by the lead. The scenario shots/overview has a new baseline that was not run again after it was taken; CI does not run it (GPU), so skate-integrator's next quick GPU set checks it.
+- [x] **SMP-87** `P3` Feature Showcase: a tilted snow mesh that takes trails
+  - Do: slice 158f of docs/design/REN-158.md: a tilted snow mesh with Receive Trails in the Surfaces area, beside one without it.
+  - Done when: a shot shows the trails of two bodies on the first mesh and none on the second; docs/samples.md names it.
+  - Deps: REN-158
+- [x] **SMP-88** `P3` The rocket's smoke trail and the Marble Run dust take the scene's light
+  - Do: two template emitters still glow at night because Lit by the Scene is off: the rocket's smoke trail (WeaponPrefabs.kt) and the Marble Run Dust (MarbleRunEffects.kt). Turn it on; look for other template dust, smoke or snow with the same fault.
+  - Done when: a shot of each at night matches its surroundings, and the reply lists the template emitters that stay unlit and why.
+  - Deps: REN-160
+- [x] **SMP-51** `P3` Showcase baselines and docs
+  - Do: re-baseline GPU and Vulkan parity images, update docs/samples.md, enable no-overlap test with no violations; skate-vulkan reviews, lead signs off each diff.
+  - Done when: baselines refreshed, diffs reported.
+  - From QA-86: docs/samples.md names deleted tests on about 37 lines ('Checked by ...'); remove those mentions, also for tests that still exist.
+  - Deps: SMP-50, REN-141
 
 ## CrashBang! game (separate repo, built as an engine user) — `CB` (`skate-gamedev`)
 
