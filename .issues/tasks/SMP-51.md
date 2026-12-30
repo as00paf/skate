@@ -1,12 +1,12 @@
 id: SMP-51
 title: Showcase baselines and docs
-status: todo
+status: doing
 priority: P3
-assignee: 
+assignee: skate-samples
 deps: SMP-50, REN-141
 note: 
 created: 2026-12-20
-updated: 2026-12-23
+updated: 2026-12-30
 ---
 - Do: re-baseline GPU and Vulkan parity images, update docs/samples.md, enable no-overlap test with no violations; skate-vulkan reviews, lead signs off each diff.
 - Done when: baselines refreshed, diffs reported.
