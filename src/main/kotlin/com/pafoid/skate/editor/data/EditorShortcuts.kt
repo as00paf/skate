@@ -60,15 +60,27 @@ class EditorShortcut internal constructor(
     val group: ShortcutGroup,
     val scope: ShortcutScope = ShortcutScope.GLOBAL,
     val binding: ShortcutBinding? = null,
-    private val fixedKey: Int = GLFW.GLFW_KEY_UNKNOWN,
-    val ctrl: Boolean = false,
-    val shift: Boolean = false,
-    val alt: Boolean = false,
+    private val fixed: KeyCombo = KeyCombo(GLFW.GLFW_KEY_UNKNOWN),
 ) {
+    private val defaultModifiers = KeyModifiers(fixed.ctrl, fixed.shift, fixed.alt)
+
     val rebindable: Boolean get() = binding != null
 
-    fun combo(mappings: EditorInputMappings = EditorShortcuts.mappings()): KeyCombo =
-        KeyCombo(binding?.get(mappings)?.keyboardKey ?: fixedKey, ctrl, shift, alt)
+    val takesModifiers: Boolean get() = scope == ShortcutScope.GLOBAL
+
+    fun combo(mappings: EditorInputMappings = EditorShortcuts.mappings()): KeyCombo {
+        val modifiers = binding?.let { mappings.modifiers[it.name] } ?: defaultModifiers
+        val key = binding?.get(mappings)?.keyboardKey ?: fixed.key
+        return KeyCombo(key, modifiers.ctrl, modifiers.shift, modifiers.alt)
+    }
+
+    fun rebind(mappings: EditorInputMappings, combo: KeyCombo) {
+        val binding = binding ?: return
+        binding.set(mappings, binding.get(mappings).copy(keyboardKey = combo.key))
+        val modifiers = KeyModifiers(combo.ctrl, combo.shift, combo.alt)
+        val others = mappings.modifiers - binding.name
+        mappings.modifiers = if (modifiers == defaultModifiers) others else others + (binding.name to modifiers)
+    }
 
     fun display(mappings: EditorInputMappings = EditorShortcuts.mappings()): String = combo(mappings).display()
 
@@ -80,10 +92,10 @@ object EditorShortcuts {
     var mappings: () -> EditorInputMappings = { EditorInputMappings() }
 
     private fun key(id: String, label: String, group: ShortcutGroup, binding: KMutableProperty1<EditorInputMappings, InputBinding>, ctrl: Boolean = false, scope: ShortcutScope = ShortcutScope.GLOBAL, shift: Boolean = false) =
-        EditorShortcut(id, label, group, scope, PropertyBinding(binding), ctrl = ctrl, shift = shift)
+        EditorShortcut(id, label, group, scope, PropertyBinding(binding), KeyCombo(GLFW.GLFW_KEY_UNKNOWN, ctrl, shift))
 
     private fun fixed(id: String, label: String, key: Int, ctrl: Boolean = true, shift: Boolean = false) =
-        EditorShortcut(id, label, ShortcutGroup.EDITOR, fixedKey = key, ctrl = ctrl, shift = shift)
+        EditorShortcut(id, label, ShortcutGroup.EDITOR, fixed = KeyCombo(key, ctrl, shift))
 
     val UNDO = fixed("undo", "menu.edit.undo", GLFW.GLFW_KEY_Z)
     val REDO = fixed("redo", "menu.edit.redo", GLFW.GLFW_KEY_Y)
@@ -133,7 +145,10 @@ object EditorShortcuts {
     val SELECT_LAST = key("select_last", "lbl.hierarchy.select_last", ShortcutGroup.HIERARCHY, EditorInputMappings::hierarchySelectLast, scope = ShortcutScope.HIERARCHY)
 
     val TOOL_WINDOWS: List<EditorShortcut> = ToolWindowShortcuts.WINDOWS.map { window ->
-        EditorShortcut("tool_window.${window.removePrefix("window.")}", window, ShortcutGroup.TOOL_WINDOWS, binding = ToolWindowBinding(window), alt = true)
+        EditorShortcut(
+            "tool_window.${window.removePrefix("window.")}", window, ShortcutGroup.TOOL_WINDOWS,
+            binding = ToolWindowBinding(window), fixed = KeyCombo(GLFW.GLFW_KEY_UNKNOWN, alt = true),
+        )
     }
 
     fun toolWindow(window: String): EditorShortcut? = TOOL_WINDOWS.firstOrNull { (it.binding as ToolWindowBinding).window == window }
@@ -173,16 +188,24 @@ object EditorShortcuts {
 object EditorFocus {
     private var current: Set<KeyCombo> = emptySet()
     private val next = mutableSetOf<KeyCombo>()
+    private var allClaimed = false
+    private var claimAllNext = false
 
     fun claim(vararg combos: KeyCombo) {
         next.addAll(combos)
     }
 
-    fun isClaimed(combo: KeyCombo): Boolean = combo in current
+    fun claimAll() {
+        claimAllNext = true
+    }
+
+    fun isClaimed(combo: KeyCombo): Boolean = allClaimed || combo in current
 
     fun endFrame() {
         current = next.toSet()
         next.clear()
+        allClaimed = claimAllNext
+        claimAllNext = false
     }
 }
 
@@ -194,6 +217,8 @@ object KeyNames {
         GLFW.GLFW_KEY_LEFT_CONTROL, GLFW.GLFW_KEY_RIGHT_CONTROL, GLFW.GLFW_KEY_LEFT_ALT, GLFW.GLFW_KEY_RIGHT_ALT,
         GLFW.GLFW_KEY_LEFT_SUPER, GLFW.GLFW_KEY_RIGHT_SUPER,
     )
+
+    val shifts = setOf(GLFW.GLFW_KEY_LEFT_SHIFT, GLFW.GLFW_KEY_RIGHT_SHIFT)
 
     fun name(key: Int): String = BindingNames.of(ActionBinding.Key(key)).resolve(::text)
 

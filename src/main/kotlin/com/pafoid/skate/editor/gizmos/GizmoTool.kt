@@ -1,6 +1,8 @@
 package com.pafoid.skate.editor.gizmos
 
 import com.pafoid.skate.editor.data.EditorInputMappings
+import com.pafoid.skate.editor.data.EditorShortcuts
+import com.pafoid.skate.editor.data.KeyCombo
 
 object GizmoTool {
     const val NONE = -1
@@ -10,14 +12,11 @@ object GizmoTool {
     const val SELECTION_GIZMO = 3
     const val MEASURE_GIZMO = 4
 
-    fun pressed(mappings: EditorInputMappings, controlDown: Boolean, isKeyDown: (Int) -> Boolean): Int {
-        if (controlDown) return NONE
-        return listOf(
-            mappings.gizmoTranslate to TRANSLATE_GIZMO,
-            mappings.gizmoRotate to ROTATION_GIZMO,
-            mappings.gizmoScale to SCALE_GIZMO,
-            mappings.gizmoSelect to SELECTION_GIZMO,
-            mappings.measureTool to MEASURE_GIZMO,
-        ).firstOrNull { (binding, _) -> isKeyDown(binding.keyboardKey) }?.second ?: NONE
-    }
+    fun pressed(mappings: EditorInputMappings, isHeld: (KeyCombo) -> Boolean): Int = listOf(
+        EditorShortcuts.GIZMO_TRANSLATE to TRANSLATE_GIZMO,
+        EditorShortcuts.GIZMO_ROTATE to ROTATION_GIZMO,
+        EditorShortcuts.GIZMO_SCALE to SCALE_GIZMO,
+        EditorShortcuts.GIZMO_SELECT to SELECTION_GIZMO,
+        EditorShortcuts.MEASURE to MEASURE_GIZMO,
+    ).firstOrNull { (shortcut, _) -> isHeld(shortcut.combo(mappings)) }?.second ?: NONE
 }

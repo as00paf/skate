@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.gizmos
 
 import com.pafoid.skate.editor.data.EditorInputMappings
 import com.pafoid.skate.editor.data.EditorInputState
+import com.pafoid.skate.editor.data.KeyCombo
 import com.pafoid.skate.editor.systems.GizmoSystem
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.engine.core.Engine
@@ -15,18 +16,18 @@ class GizmoToolTest {
 
     @Test
     fun ToolKey_PicksItsTool() {
-        assertEquals(GizmoTool.ROTATION_GIZMO, GizmoTool.pressed(mappings, false) { it == GLFW.GLFW_KEY_E })
-        assertEquals(GizmoTool.MEASURE_GIZMO, GizmoTool.pressed(mappings, false) { it == GLFW.GLFW_KEY_M })
+        assertEquals(GizmoTool.ROTATION_GIZMO, GizmoTool.pressed(mappings) { it == KeyCombo(GLFW.GLFW_KEY_E) })
+        assertEquals(GizmoTool.MEASURE_GIZMO, GizmoTool.pressed(mappings) { it == KeyCombo(GLFW.GLFW_KEY_M) })
     }
 
     @Test
     fun ControlHeld_PicksNoTool() {
-        assertEquals(GizmoTool.NONE, GizmoTool.pressed(mappings, true) { it == GLFW.GLFW_KEY_W })
+        assertEquals(GizmoTool.NONE, GizmoTool.pressed(mappings) { it == KeyCombo(GLFW.GLFW_KEY_W, ctrl = true) })
     }
 
     @Test
     fun SeveralKeys_TranslateWinsInToolbarOrder() {
-        assertEquals(GizmoTool.TRANSLATE_GIZMO, GizmoTool.pressed(mappings, false) { true })
+        assertEquals(GizmoTool.TRANSLATE_GIZMO, GizmoTool.pressed(mappings) { true })
     }
 
     @Test
