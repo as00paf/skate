@@ -1,8 +1,8 @@
 id: GUI-74
 title: The pause menu shows the Save / Load row a game hides, in headless runs and captures
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-gameui
 deps: 
 note: 
 created: 2026-12-30
