@@ -19,7 +19,7 @@ You need an MCP client with `skate-mcp`, a terminal, and a project **Disk** whos
 `skate op` reads the project, changes it and saves it in one run. When another program changes the file to save in between, it
 saves nothing and says `run it again`. A batch did so already.
 
-Not checked: a prefab that is open as its own scene, and a scene file that another program deleted (a save writes it again).
+A prefab that is open as its own scene is checked too (EDT-361). Not checked: a scene file that another program deleted (a save writes it again).
 
 Checked by the agent on headless sessions, the ones the MCP server opens: steps 1 to 7 by `DiskRefusalTest`, the `skate op`
 case by `OperationCommandsTest`. The steps were not played through an MCP client.

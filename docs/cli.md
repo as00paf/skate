@@ -1723,7 +1723,7 @@ Records a video of a scene copy, rendered offline at a fixed step (the same on a
 
 #### `scene.reload` (file)
 
-Loads an open scene again from its file, as another program saved it; the session's unsaved changes to the scene are lost, and undo cannot bring them back
+Loads an open scene (or prefab) again from its file, as another program saved it; the session's unsaved changes to the scene are lost, and undo cannot bring them back
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|

@@ -202,6 +202,45 @@ class DiskRefusalTest {
     }
 
     @Test
+    fun SavingAPrefabAnotherProgramChanged_IsRefused_AndBothWaysOnWork() {
+        val file = File(projectFile.parentFile, "Assets/Prefabs/Crate.prefab")
+        val tab = "Crate (Prefab)"
+        create("Crate")
+        ok(PrefabOps.create, """{"scene":"$main","entity":"Crate"}""")
+        session.save()
+        session.engine.sceneManager.openPrefab(file).orFail()
+        fun otherAdds(name: String) = otherProgram {
+            it.engine.sceneManager.openPrefab(file).orFail()
+            create(name, it, tab)
+        }
+        fun holds(name: String) = "\"$name\"" in file.readText()
+
+        otherAdds("FromCli")
+        create("Mine", scene = tab)
+        assertNames(
+            saveRefused(), "Assets/Prefabs/Crate.prefab", "scene.reload with scene '$tab'",
+            "scene.save with scene '$tab' and overwrite true",
+        )
+        refused(SaveOps.saveScene, """{"scene":"$tab"}""")
+        assertTrue(holds("FromCli") && !holds("Mine"))
+
+        ok(SaveOps.reloadScene, """{"scene":"$tab"}""")
+        assertFalse(session.hasChanges)
+        create("Again", scene = tab)
+        session.save()
+        assertTrue(holds("FromCli") && holds("Again"))
+
+        otherAdds("Later")
+        create("Last", scene = tab)
+        saveRefused()
+        ok(SaveOps.saveScene, """{"scene":"$tab","overwrite":true}""")
+        assertTrue(holds("Last") && !holds("Later"))
+        create("After", scene = tab)
+        session.save()
+        assertTrue(holds("After"))
+    }
+
+    @Test
     fun ReloadingAFileThatCannotBeRead_KeepsTheOpenScene() {
         create("Mine")
         sceneFile.writeText("{ broken")

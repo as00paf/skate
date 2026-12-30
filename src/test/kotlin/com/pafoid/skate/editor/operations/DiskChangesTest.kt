@@ -193,6 +193,83 @@ class DiskChangesTest {
         assertNull(conflicts.current)
     }
 
+    private fun prefabWithAnInstance(): File {
+        create("Crate")
+        ok(PrefabOps.create, """{"scene":"$main","entity":"Crate"}""")
+        ok(PrefabOps.spawn, """{"scene":"$main","prefab":"Assets/Prefabs/Crate.prefab"}""")
+        save()
+        return File(projectFile.parentFile, "Assets/Prefabs/Crate.prefab")
+    }
+
+    private fun addToPrefab(name: String, on: EditorSession = session) =
+        ok(EntityOps.create, """{"scene":"$PREFAB_TAB","name":"$name"}""", on)
+
+    private fun otherProgramAddsToPrefab(file: File, name: String) = otherProgram {
+        it.engine.sceneManager.openPrefab(file).orFail()
+        addToPrefab(name, it)
+    }
+
+    private fun prefabParts() = session.scene(PREFAB_TAB).prefabRoot.orFail().children.map { it.name }
+
+    private fun instanceParts() =
+        session.engine.sceneManager.prefabInstancesOf("Crate").single().children.map { it.name }
+
+    @Test
+    fun SavingAPrefabAnotherProgramChanged_AsksBeforeItWrites() {
+        val file = prefabWithAnInstance()
+        session.engine.sceneManager.openPrefab(file).orFail()
+        otherProgramAddsToPrefab(file, "FromCli")
+        addToPrefab("Mine")
+
+        ok(SaveOps.saveScene, """{"scene":"$PREFAB_TAB"}""")
+        assertEquals(file, conflicts.current?.file)
+        conflicts.cancel()
+        assertTrue("\"FromCli\"" in file.readText() && "\"Mine\"" !in file.readText())
+
+        session.save()
+        conflicts.loadTheirs()
+        assertEquals(listOf("FromCli"), prefabParts())
+        assertEquals(listOf("FromCli"), instanceParts())
+        assertFalse(session.scene(PREFAB_TAB).isDirty)
+        assertEquals(session.scene(PREFAB_TAB), session.engine.sceneManager.currentScene)
+
+        otherProgramAddsToPrefab(file, "Later")
+        addToPrefab("Mine")
+        session.save()
+        while (conflicts.current != null) conflicts.keepMine()
+        finishWrites()
+        assertEquals(listOf("FromCli", "Mine"), instanceParts())
+        assertTrue("\"Mine\"" in file.readText() && "\"Later\"" !in file.readText())
+
+        addToPrefab("Again")
+        session.save()
+        assertNull(conflicts.current)
+        assertTrue("\"Again\"" in file.readText())
+    }
+
+    @Test
+    fun AnOpenPrefabChangedOnDisk_IsLoadedOrAskedAbout() {
+        val file = prefabWithAnInstance()
+        session.engine.sceneManager.openPrefab(file).orFail()
+        addToPrefab("First")
+        session.save()
+        save()
+        look()
+        assertEquals(emptyList<String>(), reloaded)
+
+        otherProgramAddsToPrefab(file, "FromCli")
+        look()
+        assertEquals(listOf("First", "FromCli"), prefabParts())
+        assertEquals(listOf(file.name), reloaded)
+        assertTrue("FromCli" in instanceParts() && !scene().isDirty)
+        session.undo()
+        assertEquals(listOf("FromCli"), prefabParts())
+
+        otherProgramAddsToPrefab(file, "Later")
+        look()
+        assertEquals(file, conflicts.current?.file)
+    }
+
     @Test
     fun SaveAll_AsksForEachFile_ThenTheCloseGoesOn() {
         val projects = session.projects
@@ -358,5 +435,9 @@ class DiskChangesTest {
         finishWrites()
 
         assertTrue(onDisk("FromCli") && !onDisk("Mine") && scene().isDirty)
+    }
+
+    private companion object {
+        const val PREFAB_TAB = "Crate (Prefab)"
     }
 }

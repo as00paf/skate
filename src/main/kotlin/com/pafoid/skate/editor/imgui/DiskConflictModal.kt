@@ -25,6 +25,7 @@ class DiskConflictModal(strings: StringManager, private val conflicts: DiskConfl
     private fun messageKey(kind: DiskConflictKind) = when (kind) {
         DiskConflictKind.SCRIPT -> "dialog.disk_conflict.message_script"
         DiskConflictKind.SCENE -> "dialog.disk_conflict.message_scene"
+        DiskConflictKind.PREFAB -> "dialog.disk_conflict.message_prefab"
         DiskConflictKind.PROJECT -> "dialog.disk_conflict.message_project"
     }
 
