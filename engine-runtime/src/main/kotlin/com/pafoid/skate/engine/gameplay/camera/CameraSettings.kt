@@ -5,6 +5,7 @@ import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.ui.GameOption
+import com.pafoid.skate.engine.ui.PauseMenu
 
 /**
  * The player's follow camera settings, on top of what the scene authored on its [FollowCameraComponent]: applied only
@@ -35,8 +36,8 @@ data class CameraSettings(
 data class CameraChoice<T>(val id: String, val value: T)
 
 /**
- * The follow camera settings the player picks in the pause menu (shown over a scene with a follow camera and a
- * skater), saved in the game settings like the control scheme and applied live by [FollowCameraRig].
+ * The follow camera settings the player picks on the pause menu's Camera page (shown over a scene with an enabled
+ * follow camera, unless the project hides it), saved in the game settings and applied live by [FollowCameraRig].
  */
 object FollowCameraSettings {
     @Volatile
@@ -49,7 +50,7 @@ object FollowCameraSettings {
     const val INVERT_OPTION_ID = "camera.invert"
 
     /** The pause menu shows one Camera row that opens the four settings ([GameOption.group]). */
-    const val GROUP = "camera"
+    const val GROUP = PauseMenu.CAMERA_GROUP
 
     val OPTION_IDS = listOf(DISTANCE_OPTION_ID, HEIGHT_OPTION_ID, FOV_OPTION_ID, INVERT_OPTION_ID)
 

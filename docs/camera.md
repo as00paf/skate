@@ -58,11 +58,29 @@ While it looks, a first-person camera also shows what its target's weapon does (
 | Recoil | the weapon's `recoil`; `recoilRecovery` | Each shot pushes view and aim up by `recoil` degrees; they come back at `recoilRecovery`. |
 | Shake | `explosionShake`, `explosionShakeRange`, `shakeDecay`, `shakeMaxOffset`, `shakeMaxRoll`, `shakeFrequency` | An explosion (`Exploded`) adds `explosionShake` of trauma inside its radius, fading to none `explosionShakeRange` metres further. It moves and rolls the view; the aim stays on the crosshair. |
 
-The player sets the look on the pause menu's Camera page, over any scene with a first-person camera (`FirstPersonLook`):
-mouse, stick and aimed sensitivity (25 to 300 %), and vertical invert for mouse and stick. They multiply the scene's
-`lookSensitivity` and `invertY` and are saved with the game settings.
+The player sets the look on the pause menu's [Camera page](#the-pause-menus-camera-page). The choices multiply the
+scene's `lookSensitivity` and `invertY`.
 
 A fixed camera needs no extra component: place a plain camera and aim it.
+
+## The pause menu's Camera page
+
+The pause menu shows a **Camera** row, which opens a page of settings, when the scene has at least one of these cameras.
+Nothing has to be added for it. The page holds the rows of each kind the scene has:
+
+| The scene has | Rows | Option ids |
+|---|---|---|
+| An enabled `FollowCameraComponent` | Distance, height, field of view, invert (X, Y or both) | `camera.distance`, `camera.height`, `camera.fov`, `camera.invert` |
+| An enabled `FirstPersonCameraComponent` with `look` on | Mouse, stick and aimed sensitivity (25 to 300 %), vertical invert for mouse and stick | `look.mouse`, `look.stick`, `look.aimed`, `look.invert_mouse`, `look.invert_stick` |
+
+The choices are saved with the player's game settings and apply on top of the values set in the scene.
+
+To hide the whole page, untick **Camera page** in Project Settings > Game > Pause menu options, or run
+`skate op project.setPauseMenuEntryShown . --entry Camera --shown false`. To hide one row, untick that option in the same
+list, or run `skate op project.setPauseMenuOptionShown . --option camera.fov --shown false`. A page with every row
+hidden is not shown. Both lists are in the project's `game.settings.json` (`hiddenEntries`, `hiddenOptions`), and editor
+Play, the exported game, `skate run`, `skate test` and `scene.capture` all follow them. A hidden setting still applies its
+saved value or its default. New projects from most templates start with some of these rows hidden.
 
 The maths is in `CameraCycle` and `FirstPersonCameraRig` (`engine/gameplay/camera`); see `CameraCycleTest` and
 `CameraCycleSystemTest`.
