@@ -1,6 +1,7 @@
 package com.pafoid.skate.engine.scripting.host
 
 import com.pafoid.skate.engine.scripting.api.ScriptEntity
+import com.pafoid.skate.engine.scripting.api.ScriptQuestReward
 import com.pafoid.skate.engine.scripting.api.ScriptQuests
 import com.pafoid.skate.engine.scripting.api.ScriptSkills
 import com.pafoid.skate.engine.scripting.api.ScriptStatModifier
@@ -42,10 +43,21 @@ internal class LuaProgressionFacades(private val unwrap: (LuaValue) -> ScriptEnt
         action("fail") { a -> quests.fail(a.checkjstring(1)) }
         fn("state") { a -> LuaValue.valueOf(quests.state(a.checkjstring(1))) }
         fn("progress") { a -> LuaValue.valueOf(quests.progress(a.checkjstring(1), a.checkjstring(2))) }
+        fn("rewards") { a ->
+            val rewards = LuaTable()
+            quests.rewards(a.checkjstring(1)).forEachIndexed { i, r -> rewards.set(i + 1, reward(r)) }
+            rewards
+        }
         action("onCompleted") { a ->
             val handler = a.checkfunction(1)
             quests.onCompleted { id -> handler.call(LuaValue.valueOf(id)) }
         }
+    }
+
+    private fun reward(reward: ScriptQuestReward) = LuaTable().apply {
+        set("kind", LuaValue.valueOf(reward.kind))
+        set("id", LuaValue.valueOf(reward.id))
+        set("amount", LuaValue.valueOf(reward.amount))
     }
 
     /** `level`, `xp`, `xpToNext` and `points` are read live. */

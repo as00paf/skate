@@ -38,6 +38,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptNetGame
 import com.pafoid.skate.engine.scripting.api.ScriptNetPlayer
 import com.pafoid.skate.engine.scripting.api.ScriptParticleEmitter
 import com.pafoid.skate.engine.scripting.api.ScriptPhysics
+import com.pafoid.skate.engine.scripting.api.ScriptQuestReward
 import com.pafoid.skate.engine.scripting.api.ScriptQuests
 import com.pafoid.skate.engine.scripting.api.ScriptRagdoll
 import com.pafoid.skate.engine.scripting.api.ScriptRandom
@@ -118,7 +119,8 @@ private val API: List<KClass<*>> = listOf(
     ScriptMountRider::class,
     ScriptLeaderboards::class, ScriptLeaderboardResult::class, ScriptLeaderboardEntry::class,
     ScriptLeaderboardSubmit::class, ScriptNet::class, ScriptNetPlayer::class, ScriptNetGame::class,
-    ScriptAchievements::class, ScriptQuests::class, ScriptCurrency::class, ScriptShop::class,
+    ScriptAchievements::class, ScriptQuests::class, ScriptQuestReward::class,
+    ScriptCurrency::class, ScriptShop::class,
     ScriptSkills::class,
     ScriptStats::class, ScriptStatModifier::class, ScriptWeapons::class, ScriptWeaponAmmo::class,
     ScriptControls::class, ScriptControl::class, ScriptBinding::class,
@@ -407,17 +409,20 @@ internal object Docs {
             "Quits after this frame like the pause menu's Quit (game closes, Play stops); false when unavailable.",
         "ScriptGame.paused" to
             "Freezes (true) or resumes (false) the game; scripts then get events, not onUpdate. Never freezes online.",
-        "ScriptContext.achievements" to "The game's achievements: report, unlock, progress, isUnlocked, onUnlocked.",
+        "ScriptContext.achievements" to
+            "The game's achievements: report, unlock, progress, goal, isUnlocked, onUnlocked.",
         "ScriptAchievements.report" to
             "Adds an amount (default 1) to an achievement's progress; reaching its goal unlocks it. " +
             "Unknown ids are logged once.",
         "ScriptAchievements.unlock" to "Unlocks the achievement at once; unlocking twice does nothing.",
         "ScriptAchievements.progress" to "The achievement's progress, from 0 to its goal.",
+        "ScriptAchievements.goal" to "The progress that unlocks the achievement; 0 for an unknown one.",
         "ScriptAchievements.isUnlocked" to "True once the achievement is unlocked.",
         "ScriptAchievements.onUnlocked" to
             "Calls the handler with the id of each achievement unlocked, before a script update; " +
             "removed with the script.",
-        "ScriptContext.quests" to "The game's quests: start, report, complete, fail, state, progress, onCompleted.",
+        "ScriptContext.quests" to
+            "The game's quests: start, report, complete, fail, state, progress, rewards, onCompleted.",
         "ScriptQuests.start" to "Starts the quest when it is available.",
         "ScriptQuests.report" to
             "Adds to the progress of an objective of the quest; reaching its goal completes the objective.",
@@ -425,6 +430,12 @@ internal object Docs {
         "ScriptQuests.fail" to "Fails the quest.",
         "ScriptQuests.state" to "The state of the quest: locked, available, active, completed or failed.",
         "ScriptQuests.progress" to "The progress of an objective of the quest, from 0 to its goal.",
+        "ScriptQuests.rewards" to
+            "The rewards declared for the quest, whatever its state; empty for an unknown one. " +
+            "The engine pays xp and skillPoints; a script pays the other kinds.",
+        "ScriptQuestReward.kind" to "What the reward is: xp, skillPoints, or a kind of the game.",
+        "ScriptQuestReward.id" to "Which one it is, such as a currency or an item; may be blank.",
+        "ScriptQuestReward.amount" to "How much of it the quest gives.",
         "ScriptQuests.onCompleted" to
             "Calls the handler with the id of each quest completed, before a script update; removed with the script.",
         "ScriptContext.currency" to "The player's wallet: balance, add, spend, canAfford, onChanged.",

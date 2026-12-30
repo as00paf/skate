@@ -17,7 +17,7 @@ La fenêtre Succès modifie les succès du jeu, enregistrés dans `Assets/Data/g
 
 ## Débloquer depuis un script
 
-`ctx.achievements.unlock("id")` débloque un succès d'un coup. `ctx.achievements.report("id")` ajoute 1 à sa progression.
+`ctx.achievements.unlock("id")` débloque un succès d'un coup. `ctx.achievements.report("id")` ajoute 1 à sa progression. `ctx.achievements.goal("id")` lit son but.
 
 ## Essayer un succès
 

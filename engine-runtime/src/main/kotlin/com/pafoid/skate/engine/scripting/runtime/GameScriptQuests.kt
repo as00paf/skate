@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.scripting.runtime
 import com.pafoid.skate.engine.gameplay.quests.QuestService
 import com.pafoid.skate.engine.gameplay.quests.QuestState
 import com.pafoid.skate.engine.scripting.api.ScriptQuestEvents
+import com.pafoid.skate.engine.scripting.api.ScriptQuestReward
 import com.pafoid.skate.engine.scripting.api.ScriptQuestStates
 import com.pafoid.skate.engine.scripting.api.ScriptQuests
 
@@ -28,6 +29,9 @@ class GameScriptQuests(
     }
 
     override fun progress(quest: String, objective: String): Int = service.progress(quest, objective)
+
+    override fun rewards(id: String): List<ScriptQuestReward> =
+        service.rewards(id).map { ScriptQuestReward(it.kind, it.id, it.amount) }
 
     override fun onCompleted(handler: (id: String) -> Unit) =
         on(ScriptQuestEvents.COMPLETED) { payload -> handler(payload.toString()) }

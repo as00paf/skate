@@ -40,6 +40,7 @@ import com.pafoid.skate.engine.scripting.api.ScriptNetGame
 import com.pafoid.skate.engine.scripting.api.ScriptNetPlayer
 import com.pafoid.skate.engine.scripting.api.ScriptParticleEmitter
 import com.pafoid.skate.engine.scripting.api.ScriptPhysics
+import com.pafoid.skate.engine.scripting.api.ScriptQuestReward
 import com.pafoid.skate.engine.scripting.api.ScriptQuests
 import com.pafoid.skate.engine.scripting.api.ScriptRagdoll
 import com.pafoid.skate.engine.scripting.api.ScriptRandom
@@ -94,6 +95,7 @@ import org.joml.Quaternionfc
 import org.joml.Vector3f
 import org.joml.Vector4f
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.reflect.KClass
 
 /**
  * Runs TypeScript (`.ts`) and JavaScript (`.js`) scripts on GraalJS. TypeScript is transpiled with the
@@ -263,6 +265,27 @@ private val HANDLER_NAMES = listOf(
     "onCollisionEnter", "onCollisionExit", "onTriggerEnter", "onTriggerExit", "register",
 )
 
+/** The script API types whose methods TypeScript may call. */
+private val SCRIPT_TYPES: List<KClass<*>> = listOf(
+    ScriptContext::class, ScriptEntity::class, ScriptTransform::class, ScriptRigidBody::class, ScriptVehicle::class,
+    ScriptWheel::class, ScriptScatterItem::class, ScriptScene::class, ScriptInput::class, ScriptPhysics::class,
+    ScriptRaycastHit::class, ScriptSaves::class, ScriptGame::class, ScriptEvents::class, ScriptTime::class,
+    ScriptLog::class, ScriptRandom::class, ScriptRandomStream::class, Vector3f::class, ScriptNavigation::class,
+    ScriptNavPath::class, ScriptNavAgent::class, ScriptAi::class, ScriptAiStateChange::class,
+    ScriptAiTargetSpotted::class, ScriptHealth::class, ScriptAnimator::class, ScriptAnimationEvent::class,
+    ScriptUiClick::class, ScriptUiFocusChange::class, ScriptUiText::class, ScriptUiElement::class,
+    ScriptUiButton::class, ScriptUiSlider::class, ScriptUiSliderChange::class, ScriptUiTextInput::class,
+    ScriptUiTextSubmit::class, Vector4f::class, ScriptHooks::class, ScriptSystemContext::class, ScriptAction::class,
+    ScriptCollision::class, ScriptContact::class, ScriptRagdoll::class, ScriptParticleEmitter::class,
+    ScriptFollowCamera::class, ScriptMountRider::class, ScriptLeaderboards::class, ScriptLeaderboardResult::class,
+    ScriptLeaderboardEntry::class, ScriptLeaderboardSubmit::class, ScriptNet::class, ScriptNetPlayer::class,
+    ScriptNetGame::class, ScriptAchievements::class, ScriptQuests::class, ScriptQuestReward::class,
+    ScriptCurrency::class, ScriptShop::class, ScriptStats::class, ScriptStatModifier::class, ScriptStatChange::class,
+    ScriptWeapons::class, ScriptWeaponAmmo::class, ScriptAudioSource::class, ScriptMaterial::class,
+    ScriptWorldText::class, ScriptSkills::class, ScriptClouds::class, ScriptControls::class, ScriptControl::class,
+    ScriptBinding::class, ScriptReplay::class, ScriptReplayVideo::class,
+)
+
 /** Exactly the script API (plus JOML vectors and Map get/put); nothing else is reachable from JS. */
 private fun buildHostAccess(): HostAccess {
     val builder = HostAccess.newBuilder()
@@ -272,26 +295,7 @@ private fun buildHostAccess(): HostAccess {
         .allowArrayAccess(true)
         .allowAllImplementations(true)
         .allowAccessInheritance(true)
-    listOf(
-        ScriptContext::class, ScriptEntity::class, ScriptTransform::class, ScriptRigidBody::class, ScriptVehicle::class, ScriptWheel::class, ScriptScatterItem::class,
-        ScriptScene::class, ScriptInput::class, ScriptPhysics::class, ScriptRaycastHit::class, ScriptSaves::class, ScriptGame::class, ScriptEvents::class,
-        ScriptTime::class, ScriptLog::class, ScriptRandom::class, ScriptRandomStream::class, Vector3f::class,
-        ScriptNavigation::class, ScriptNavPath::class, ScriptNavAgent::class, ScriptAi::class, ScriptAiStateChange::class,
-        ScriptAiTargetSpotted::class, ScriptHealth::class, ScriptAnimator::class, ScriptAnimationEvent::class, ScriptUiClick::class,
-        ScriptUiFocusChange::class, ScriptUiText::class, ScriptUiElement::class, ScriptUiButton::class,
-        ScriptUiSlider::class, ScriptUiSliderChange::class,
-        ScriptUiTextInput::class, ScriptUiTextSubmit::class, Vector4f::class, ScriptHooks::class,
-        ScriptSystemContext::class, ScriptAction::class,
-        ScriptCollision::class, ScriptContact::class, ScriptRagdoll::class, ScriptParticleEmitter::class,
-        ScriptFollowCamera::class, ScriptMountRider::class, ScriptLeaderboards::class, ScriptLeaderboardResult::class,
-        ScriptLeaderboardEntry::class, ScriptLeaderboardSubmit::class, ScriptNet::class, ScriptNetPlayer::class,
-        ScriptNetGame::class, ScriptAchievements::class, ScriptQuests::class, ScriptCurrency::class,
-        ScriptShop::class, ScriptStats::class, ScriptStatModifier::class, ScriptStatChange::class,
-        ScriptWeapons::class, ScriptWeaponAmmo::class, ScriptAudioSource::class, ScriptMaterial::class,
-        ScriptWorldText::class, ScriptSkills::class, ScriptClouds::class,
-        ScriptControls::class, ScriptControl::class, ScriptBinding::class,
-        ScriptReplay::class, ScriptReplayVideo::class,
-    ).forEach { type ->
+    SCRIPT_TYPES.forEach { type ->
         type.java.methods.filter { it.declaringClass != Any::class.java }.forEach { builder.allowAccess(it) }
     }
     Vector3f::class.java.fields.forEach { builder.allowAccess(it) }
