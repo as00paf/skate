@@ -116,6 +116,16 @@ class RootMotionTest {
         assertEquals(0f, RootMotion.heading(hips, m, Vector3f()), 1e-4f)
     }
 
+    @Test
+    fun Pin_AtAPlaceInTheWorld_PutsTheHipsOverIt_WhereverTheBodyIs() {
+        val world = Matrix4f().translation(3f, 1f, -2f).rotateY(PI.toFloat())
+        val axes = RootAxes(up = true, forward = true, place = Vector3f(3f, 1.4f, -2.5f)).drawnAt(world)
+        val local = RootMotion.pin(track(walk()).local(hips, 0.5f, Matrix4f()), hips, axes)
+        val seen = world.transformPosition(local.getTranslation(Vector3f()))
+        assertEquals(1.4f + hips.restModel.m31(), seen.y, 1e-4f)
+        assertEquals(-2.5f, seen.z, 1e-4f)
+    }
+
     private fun machine(): AnimationStateMachine {
         val asset = AnimationControllerAsset("c", "walk", listOf(StateDef("walk", "walk")))
         return AnimationStateMachine(asset, mapOf("walk" to ClipMotion.of(walk(), sk)), sk.boneCount)

@@ -60,6 +60,9 @@ enum class ClimbRefusal {
 class ClimbHold(val kind: ClimbKind, val normal: Vector3f, feet: Vector3f, val obstacle: GameObject?) {
     val feet = Vector3f(feet)
 
+    /** By goal name ([TraversalGoals]). */
+    internal val grips = HashMap<String, LimbGrip>()
+
     /** Into the wall. */
     val yaw: Float get() = MotionMath.yawOfDirection(Vector3f(normal).negate())
     val right: Vector3f get() = LedgePlanner.rightOf(Vector3f(normal).negate())
@@ -216,6 +219,24 @@ object ClimbPlanner {
         )
     }
 
+    /**
+     * Each hand and foot holds the wall where the clip puts it: once it is still, it goes onto the wall there and keeps
+     * that place until the clip moves it on. [limbs] are the clip's own places in the world, by goal name.
+     */
+    fun grips(hold: ClimbHold, limbs: Map<String, Vector3f>, dt: Float, wall: WallProbe): List<TraversalGoal> =
+        limbs.map { (name, at) ->
+            val grip = hold.grips.getOrPut(name) { LimbGrip(at) }
+            grip.update(at, dt) { place ->
+                val goal = wall.goal(name, Vector3f(place).fma(GRIP_PULL, hold.normal), CONTACT_GAP, 1f)
+                goal.position.takeIf { goal.weight > 0f }
+            }
+            TraversalGoal(name, Vector3f(grip.place), grip.weight)
+        }
+
+    /** Finds the wall for [grips]. */
+    fun gripProbe(hold: ClimbHold, queries: ScenePhysicsQueries, layerMask: Int, exclude: IPhysicsBody3D?) =
+        WallProbe(hold.normal, GRIP_PULL + WALL_PROBE, queries, layerMask, exclude)
+
     private fun reaches(path: List<WarpPoint>, clip: MoveClip, name: String, target: Vector3f): Boolean {
         val w = clip.window(name) ?: return true
         return MotionWarp.sample(path, w.end).position.distance(target) <= REACH_TOLERANCE
@@ -243,6 +264,9 @@ object ClimbPlanner {
     private const val MIN_FACING = 0.5f
     private const val WALL_PROBE = 0.3f
     private const val CONTACT_GAP = 0.05f
+
+    /** The wall is looked for from this far in front of the hand, which may be behind the face in the clip. */
+    private const val GRIP_PULL = 0.4f
     private const val TOP_INSET = 0.05f
     private const val TOP_ABOVE = 0.4f
     private const val TOP_BELOW = 0.3f
@@ -250,4 +274,43 @@ object ClimbPlanner {
     private const val GROUND_ABOVE = 0.05f
     private const val MIN_GROUND_UP = 0.7f
     private const val SLOPE_DT = 0.05f
+}
+
+/** One hand or foot on the wall. */
+internal class LimbGrip(at: Vector3f) {
+    /** Where it holds, or last held. */
+    val place = Vector3f(at)
+
+    var weight = 0f
+        private set
+    private var holds = false
+    private val last = Vector3f(at)
+
+    /** [onWall] is the wall point for a place, null when there is no wall. */
+    fun update(at: Vector3f, dt: Float, onWall: (Vector3f) -> Vector3f?) {
+        val moved = at.distance(last)
+        last.set(at)
+        if (holds) {
+            holds = moved <= REACH_SPEED * dt && at.distance(place) <= MAX_DRIFT
+        } else if (moved <= STILL_SPEED * dt) {
+            onWall(at)?.let {
+                place.set(it)
+                holds = true
+            }
+        }
+        val step = dt / GRIP_SECONDS
+        weight = (if (holds) weight + step else weight - step).coerceIn(0f, 1f)
+    }
+
+    private companion object {
+        /** m/s: slower than this, a hand of the clip goes onto the wall. */
+        const val STILL_SPEED = 0.6f
+
+        /** m/s: faster than this, it reaches for the next hold; between the two it drifts, and keeps its place. */
+        const val REACH_SPEED = 1.2f
+
+        /** Metres from its place, the clip's gap to the wall included. */
+        const val MAX_DRIFT = 0.35f
+        const val GRIP_SECONDS = 0.15f
+    }
 }

@@ -28,6 +28,18 @@ object CharacterAnimationDriver {
         animator.playbackSpeed = animation.clip?.let { animation.rates[it] } ?: 1f
     }
 
+    /** After the clip was requested: a new clip starts without them. */
+    private fun applyMove(animation: CharacterAnimationComponent, animator: Animator) {
+        animator.clipTime = animation.clipTime
+        animator.bodyMoves = animation.bodyMoves
+        val clip = animation.clip
+        val machine = animator.stateMachine
+        if (clip == null || machine == null) return
+        machine.stateTimes.clear()
+        if (!animation.clipTime.isNaN()) machine.stateTimes[clip] = animation.clipTime
+        if (animation.bodyMoves.any) machine.bodyMoves[clip] = animation.bodyMoves else machine.bodyMoves.remove(clip)
+    }
+
     /**
      * A mount change always re-requests: it swaps clip sets even when the state name stays the same (on-foot IDLE ->
      * riding IDLE). Null [animator]: the state is still remembered. Bools and triggers go out every frame, with or
@@ -54,6 +66,7 @@ object CharacterAnimationDriver {
             if (animation.requestedState != animation.state || animation.remount) {
                 animation.clip?.let { clip -> animator.play(clip, blendTimes[clip] ?: DEFAULT_CLIP_BLEND) }
             }
+            applyMove(animation, animator)
             parameters?.let { p -> animation.floats.forEach(p::setFloat) }
         }
         animation.state = animation.requestedState

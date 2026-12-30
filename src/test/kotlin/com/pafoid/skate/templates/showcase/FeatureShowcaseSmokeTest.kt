@@ -772,10 +772,6 @@ open class FeatureShowcaseSmokeTest {
             val found = clips.find { File(it.path).nameWithoutExtension.contains(request, ignoreCase = true) }
             assertTrue(found != null && found.path.replace('\\', '/').endsWith(spec.file), "the Walker plays ${spec.file} for ${spec.state}: ${found?.path}")
         }
-        assertTrue(
-            walker.requireComponent<Animator>().rootMotion.let { it.enabled && it.vertical && !it.applyToObject },
-            "the move places the body, the clip stays pinned",
-        )
     }
 
     @Test

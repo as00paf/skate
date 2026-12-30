@@ -69,6 +69,47 @@ class RootDelta {
     override fun toString() = "RootDelta(translation=$translation, yaw=$yaw)"
 }
 
+/**
+ * The root movement the body makes itself while a clip plays, in the character's frame: the pose leaves it out.
+ * [place] is where in the world the pose stands, for a clip that goes closer past an obstacle than the body may; null:
+ * on the body. [lean] turns the pose about the side axis through the feet, radians, + tips it forward:
+ * the body itself stays upright.
+ */
+data class RootAxes(
+    val side: Boolean = false,
+    val up: Boolean = false,
+    val forward: Boolean = false,
+    val place: Vector3f? = null,
+    val lean: Float = 0f,
+) {
+    /** Up and forward off the body, in model units; see [drawnAt]. */
+    var lift = 0f
+        private set
+    var ahead = 0f
+        private set
+
+    val any: Boolean get() = side || up || forward || lift != 0f || ahead != 0f
+
+    /** With [place] seen from the character's [world] matrix of this frame. */
+    fun drawnAt(world: Matrix4f): RootAxes {
+        val at = place ?: return this
+        val local = Matrix4f(world).invert().transformPosition(Vector3f(at))
+        return copy(place = null).offBy(local.y, local.z)
+    }
+
+    /** Only [lift] and [ahead], for the clip this one fades from: the character stands in one place during the fade. */
+    fun offsetOnly(): RootAxes = NONE.copy().offBy(lift, ahead)
+
+    private fun offBy(up: Float, forward: Float) = also {
+        it.lift = up
+        it.ahead = forward
+    }
+
+    companion object {
+        val NONE = RootAxes()
+    }
+}
+
 class RootBone(val index: Int, val name: String, bindLocal: Matrix4f, parentModel: Matrix4f) {
     val bindLocal = Matrix4f(bindLocal)
     val parentModel = Matrix4f(parentModel)
@@ -209,6 +250,25 @@ object RootMotion {
         model.setTranslation(0f, 0f, 0f)
         val pinned = Matrix4f().translation(pos).rotateY(-h).mul(model)
         return local.set(root.parentInverse).mul(pinned)
+    }
+
+    /** Puts the root back at its rest place on [axes]; the other axes and, without a lean, its rotation stay. */
+    fun pin(local: Matrix4f, root: RootBone, axes: RootAxes): Matrix4f {
+        if (!axes.any) return local
+        val model = tmpModel.get().set(root.parentModel).mul(local)
+        val rest = root.restModel
+        model.setTranslation(
+            if (axes.side) rest.m30() else model.m30(),
+            (if (axes.up) rest.m31() else model.m31()) + axes.lift,
+            (if (axes.forward) rest.m32() else model.m32()) + axes.ahead,
+        )
+        if (axes.lean != 0f) model.rotateLocalX(axes.lean)
+        return local.set(root.parentInverse).mul(model)
+    }
+
+    fun pin(pose: Pose, root: RootBone, axes: RootAxes) {
+        if (!axes.any || root.index !in 0 until pose.boneCount) return
+        pose.setBone(root.index, pin(pose.toMatrix(root.index, Matrix4f()), root, axes))
     }
 
     fun pin(pose: Pose, root: RootBone, settings: RootMotionSettings) {

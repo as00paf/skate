@@ -219,6 +219,7 @@ import com.pafoid.skate.engine.ui.UiKind
 import com.pafoid.skate.engine.ui.UiListItem
 import com.pafoid.skate.engine.ui.UiScreenMatch
 import com.pafoid.skate.engine.utils.WORLD_UP
+import com.pafoid.skate.templates.ParkourTemplate
 import com.pafoid.skate.templates.TemplateScreens
 import com.pafoid.skate.templates.WeaponSamples
 import kotlinx.serialization.json.JsonObject
@@ -684,6 +685,7 @@ object FeatureShowcase {
     const val WALKER_X = -1.8f
     const val WALKER_Z = 2.5f
     const val VAULT_BOX_DISTANCE = 2.6f
+    const val WALKER_VAULT_LANDING = 0.9f
     val VAULT_BOX_HALF: Vector3f get() = Vector3f(0.6f, 0.5f, 0.2f)
     const val LEDGE_WALL = "[Animation] Ledge wall (jump near it: hang, shimmy, climb up, drop)"
     const val LEDGE_WALL_DISTANCE = 0.9f
@@ -2058,14 +2060,17 @@ object FeatureShowcase {
             val clips = listOf(EngineDefaults.Animations.IDLE_0, EngineDefaults.Animations.RUNNING, EngineDefaults.Animations.JUMP, EngineDefaults.Animations.FALLING_IDLE) +
                 MixamoParkourClips.SPECS.filter { it.state != null }.map(MixamoParkourClips::reference)
             add(prefabs.spawnAnimatedCharacter(WALKER, at("animation", WALKER_X, 0.05f, WALKER_Z), EngineDefaults.Animations.WALKING, clips).apply {
-                getComponent<Animator>()?.rootMotion = RootMotionSettings(enabled = true, vertical = true)
                 addComponent(CharacterBody3D(radius = WALKER_RADIUS, height = WALKER_HEIGHT - 2f * WALKER_RADIUS, mass = WALKER_MASS))
                 addComponent(InputStateComponent(source = InputSource.NONE))
                 addComponent(PlayerController())
                 addComponent(GroundStateComponent())
                 addComponent(LocomotionComponent().apply { animations = animations + ("IDLE" to "idle_0") })
                 addComponent(CharacterAnimationComponent())
-                addComponent(TraversalComponent())
+                addComponent(TraversalComponent().apply {
+                    vaultTuning.maxRate = ParkourTemplate.VAULT_MAX_RATE
+                    bands.vaultLandingDistance = WALKER_VAULT_LANDING
+                    ledgeTuning.climbDurationSec = ParkourTemplate.CLIMB_UP_SECONDS
+                })
             })
             vaultBox()
             ledgeWall()

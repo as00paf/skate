@@ -9,6 +9,7 @@ import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.SkateStateComponent
 import com.pafoid.skate.engine.ecs.components.SkateTrickInputComponent
 import com.pafoid.skate.engine.ecs.components.SwimComponent
+import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.ecs.components.characterAnimationOf
 import com.pafoid.skate.engine.events.TrickCompleted
 import com.pafoid.skate.engine.gameplay.CharacterInput
@@ -79,7 +80,7 @@ class SkateStateSystem(
     private val events: EventSystem? = null,
 ) : System(), RespawnParticipant {
 
-    /** [SwimSystem] moves a swimming skater (`WaterResponse.SWIM`); the skate state waits. */
+    /** [SwimSystem] moves a swimming skater, [TraversalSystem] one that climbs out; the skate state waits. */
     override val runsAfter: List<KClass<out System>> get() = listOf(RespawnSystem::class, SwimSystem::class)
     override val runsBefore: List<KClass<out System>> get() =
         listOf(
@@ -92,6 +93,7 @@ class SkateStateSystem(
     override fun update(dt: Float) {
         forEachSkater(skaters.entities, cameraManager, inputSample) { go, skater, _, input ->
             if (go.getComponent<SwimComponent>()?.active == true) return@forEachSkater
+            if (go.getComponent<TraversalComponent>()?.active == true) return@forEachSkater
             val landedBefore = skater.landedTricks
             val motion = skater.advance(input(), dt)
             publishLanded(skater, landedBefore, events)

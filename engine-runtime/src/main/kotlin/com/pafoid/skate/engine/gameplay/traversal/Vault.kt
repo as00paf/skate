@@ -18,14 +18,17 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** The move follows a path authored for a nominal box ([NOMINAL_HEIGHT] by [NOMINAL_DEPTH] m), warped onto the real one. */
+/**
+ * The move follows its clip's path, else one authored for a nominal box ([NOMINAL_HEIGHT] by [NOMINAL_DEPTH] m), warped
+ * onto the real one.
+ */
 @Serializable
 data class VaultTuning(
     /** At [authoredSpeed]. */
     @field:Range(min = 0.1) var durationSec: Float = 0.55f,
-    /** End of the "plant" warp window. */
+    /** End of the "plant" warp window, without a clip. */
     @field:Range(min = 0.1, max = 0.9) var plantFraction: Float = 0.45f,
-    /** Metres. */
+    /** Feet over the top, without a clip; metres. */
     @field:Range(min = 0.0, max = 1.0) var clearance: Float = 0.15f,
     /** m/s; a faster run plays it faster, within the rates. */
     @field:Range(min = 0.1) var authoredSpeed: Float = 3f,
@@ -63,6 +66,8 @@ enum class VaultRefusal {
     BLOCKED,
 }
 
+private const val HALF_PI = (PI / 2).toFloat()
+
 /** [path] is in world space, by time. */
 class VaultPlan(
     val path: List<WarpPoint>,
@@ -77,8 +82,58 @@ class VaultPlan(
     /** The run-up's speed along the move's heading. */
     val exitVelocity: Vector3f,
 ) {
+    /** The clip's own path, which the pose keeps to; null on the built-in path. */
+    var hips: List<WarpPoint>? = null
+        internal set
+
     val landing: Vector3f get() = path.last().position
 }
+
+/** The move in its own frame (origin start, facing +Z) and its two windows. */
+class VaultPath(
+    val points: List<WarpPoint>,
+    val windows: List<WarpWindow>,
+    /** Where the clip's hips go, for the pose: closer over the box than the body may. */
+    val hips: List<WarpPoint>? = null,
+) {
+    companion object {
+        fun builtIn(tuning: VaultTuning, bands: TraversalBands) = VaultPath(
+            VaultPlanner.authoredPath(tuning, bands), VaultPlanner.windows(tuning),
+        )
+
+        /** Null when [clip] does not say where its hand is on the box and where it lands. */
+        fun of(clip: MoveClip, tuning: VaultTuning): VaultPath? {
+            val move = clip.fitted(clip.part(TraversalState.VAULT), tuning.durationSec)
+            val plant = move.window(VaultPlanner.PLANT)
+            val land = move.window(VaultPlanner.LAND)
+            if (plant == null || land == null) return null
+            val windows = listOf(plant, land).map { it.copy(horizontal = true, vertical = true, yaw = false) }
+            val top = VaultTuning.NOMINAL_HEIGHT + tuning.clearance
+            val body = move.path.map { p ->
+                val height = if (p.time <= plant.end) {
+                    MotionWarp.ease(p.time / plant.end / OVER_THE_EDGE)
+                } else {
+                    val down = (p.time - plant.end) / (land.end - plant.end)
+                    1f - MotionWarp.ease((down - OVER_THE_BOX) / (1f - OVER_THE_BOX))
+                }
+                WarpPoint(p.time, Vector3f(p.position.x, top * height, p.position.z))
+            }
+            return VaultPath(body, windows, move.path)
+        }
+
+        /** Of the way up: from here the body is as high as over the top. */
+        private const val OVER_THE_EDGE = 0.75f
+
+        /** Of the way down: the body still over the box, clear of its far side. */
+        private const val OVER_THE_BOX = 0.3f
+
+        /** Metres in the shipped clip, at the end of "plant"; its path is that of the feet under the hips at rest. */
+        const val HIPS_OVER_TOP = 0.6f - 0.97f
+        const val HIPS_PAST_HAND = 0.15f
+    }
+}
+
+class VaultRun(val feet: Vector3f, val speed: Float)
 
 class VaultResult(val plan: VaultPlan?, val refusal: VaultRefusal?)
 
@@ -113,7 +168,6 @@ object VaultPlanner {
         }
     }
 
-    /** Warped so the feet pass [VaultTuning.clearance] over the top's middle; only the vaulted obstacle may be touched. */
     fun plan(
         feet: Vector3f,
         speed: Float,
@@ -124,6 +178,15 @@ object VaultPlanner {
         layerMask: Int,
         exclude: IPhysicsBody3D? = null,
     ): VaultResult {
+        val probe = Probe(queries, layerMask, exclude)
+        return plan(VaultRun(feet, speed), reading, tuning, VaultPath.builtIn(tuning, bands), probe)
+    }
+
+    /** Warped so the body passes the box and lands as [move] says; only the vaulted obstacle may be touched. */
+    @Suppress("ReturnCount")
+    fun plan(
+        run: VaultRun, reading: TraversalResult, tuning: VaultTuning, move: VaultPath, probe: Probe,
+    ): VaultResult {
         val landing = reading.landing ?: return VaultResult(null, VaultRefusal.NO_LANDING)
         val forward = Vector3f(reading.wallNormal).negate().setComponent(1, 0f)
         if (forward.lengthSquared() < 1e-8f) return VaultResult(null, VaultRefusal.NO_LANDING)
@@ -131,31 +194,43 @@ object VaultPlanner {
         val yaw = MotionMath.yawOfDirection(forward)
         val right = Vector3f(-forward.z, 0f, forward.x)
 
-        val authored = authoredPath(tuning, bands).map { p ->
-            WarpPoint(p.time, Vector3f(feet).fma(p.position.x, right).add(0f, p.position.y, 0f).fma(p.position.z, forward), yaw)
+        fun placed(points: List<WarpPoint>) = points.map { p ->
+            val at = Vector3f(run.feet).fma(p.position.x, right).add(0f, p.position.y, 0f).fma(p.position.z, forward)
+            WarpPoint(p.time, at, yaw)
         }
-        val top = Vector3f(reading.edge).fma(reading.depth / 2f, forward)
-        val plantTarget = Vector3f(top.x, reading.edge.y + tuning.clearance, top.z)
-        val windows = windows(tuning)
-        val targets = mapOf(PLANT to WarpPoint(windows[0].end, plantTarget, yaw), LAND to WarpPoint(windows[1].end, Vector3f(landing), yaw))
+        val hand = minOf(reading.depth / 2f, HAND_INSET)
+        val handCenter = Vector3f(reading.edge).fma(hand, forward)
+        val inward = if (move.hips == null) reading.depth / 2f else hand + VaultPath.HIPS_PAST_HAND
+        val over = Vector3f(reading.edge).fma(inward, forward)
+        val plantTarget = Vector3f(over).add(0f, tuning.clearance, 0f)
+        val windows = move.windows
         val limits = WarpLimits(stretch = tuning.maxStretch, maxYawDegrees = 180f)
-        val path = MotionWarp.solve(authored, windows, targets, limits)
+        fun bent(points: List<WarpPoint>, plant: Vector3f): List<WarpPoint> {
+            val targets = mapOf(
+                PLANT to WarpPoint(windows[0].end, plant, yaw),
+                LAND to WarpPoint(windows[1].end, Vector3f(landing), yaw),
+            )
+            return MotionWarp.solve(placed(points), windows, targets, limits)
+        }
+        val path = bent(move.points, plantTarget)
         if (MotionWarp.sample(path, windows[0].end).position.distance(plantTarget) > REACH_TOLERANCE ||
             path.last().position.distance(landing) > REACH_TOLERANCE
         ) {
             return VaultResult(null, VaultRefusal.WARP)
         }
-        if (blocked(path, yaw, tuning, reading.gameObject, queries, layerMask, exclude)) return VaultResult(null, VaultRefusal.BLOCKED)
+        val obstacle = reading.gameObject
+        if (blocked(path, yaw, tuning, obstacle, probe.queries, probe.layerMask, probe.exclude)) {
+            return VaultResult(null, VaultRefusal.BLOCKED)
+        }
 
-        val hand = minOf(reading.depth / 2f, HAND_INSET)
-        val handCenter = Vector3f(reading.edge).fma(hand, forward)
         val plan = VaultPlan(
-            path = path, duration = tuning.durationSec, plantTime = windows[0].end, rate = tuning.rate(speed), yaw = yaw,
+            path = path, duration = tuning.durationSec, plantTime = windows[0].end, rate = tuning.rate(run.speed), yaw = yaw,
             leftHand = Vector3f(handCenter).fma(-tuning.handSpread, right),
             rightHand = Vector3f(handCenter).fma(tuning.handSpread, right),
-            obstacle = reading.gameObject,
-            exitVelocity = Vector3f(forward).mul(speed.coerceAtLeast(0f)),
+            obstacle = obstacle,
+            exitVelocity = Vector3f(forward).mul(run.speed.coerceAtLeast(0f)),
         )
+        plan.hips = move.hips?.let { bent(it, Vector3f(over).add(0f, VaultPath.HIPS_OVER_TOP, 0f)) }
         return VaultResult(plan, null)
     }
 
@@ -173,20 +248,20 @@ object VaultPlanner {
         }
     }
 
-    /** 1 at the plant, fading out over [HAND_WINDOW] either side. */
+    /** 1 around the plant, 0 from [HAND_WINDOW] either side; the clip's own hand weights apply on top. */
     fun handWeight(plan: VaultPlan, time: Float): Float {
         val window = plan.duration * HAND_WINDOW
-        return (1f - abs(time - plan.plantTime) / window).coerceIn(0f, 1f)
+        return ((1f - abs(time - plan.plantTime) / window) * HAND_HOLD).coerceIn(0f, 1f)
     }
 
     /** The clip's windows use the same names. */
     const val PLANT = "plant"
     const val LAND = "land"
 
-    private const val HALF_PI = (PI / 2).toFloat()
     /** Metres: a miss this large means the warp limits cut the path short. */
     private const val REACH_TOLERANCE = 0.02f
     /** Metres, at most. */
     private const val HAND_INSET = 0.15f
     private const val HAND_WINDOW = 0.25f
+    private const val HAND_HOLD = 2f
 }

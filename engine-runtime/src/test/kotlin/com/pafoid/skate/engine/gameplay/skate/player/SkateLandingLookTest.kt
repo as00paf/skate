@@ -11,6 +11,7 @@ import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.systems.SystemManager
 import com.pafoid.skate.engine.gameplay.skate.prefabs.Skater
+import com.pafoid.skate.engine.gameplay.traversal.TraversalGoals
 import com.pafoid.skate.engine.physics3d.ColliderShape
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
 import com.pafoid.skate.engine.physics3d.PhysicsBackends
@@ -102,7 +103,9 @@ class SkateLandingLookTest {
 
         val setup = skater.requireComponent<IkSetup>()
         val expected = IkPreset.SKATER.chains
-        assertEquals(expected.map { it.name }, setup.chains.map { it.name })
+        assertEquals(expected.map { it.name }, setup.chains.take(expected.size).map { it.name })
+        val climbing = setup.chains.drop(expected.size)
+        assertEquals(listOf(TraversalGoals.LEFT_HAND, TraversalGoals.RIGHT_HAND), climbing.map { it.goal })
         val feet = setup.chains.filter { it.kind == IkChainKind.LIMB && it.target.isNotEmpty() }
         assertEquals(2, feet.size)
         assertTrue(feet.none { it.enabled }, "the deck lock drives the feet")
@@ -110,7 +113,8 @@ class SkateLandingLookTest {
         val lookChain = setup.chains.single { it.kind == IkChainKind.LOOK }
         assertTrue(lookChain.enabled)
         assertEquals(LANDING_GOAL, lookChain.goal)
-        assertEquals(expected.filterNot { it in feet.map { f -> f.copy(enabled = true) } }, setup.chains.filter { it.enabled })
+        val off = feet.map { it.copy(enabled = true) }
+        assertEquals(expected.filterNot { it in off }, (setup.chains - climbing.toSet()).filter { it.enabled })
     }
 
     /**

@@ -71,7 +71,8 @@ class TraversalComponent(
     var debugDraw: Boolean = false
 
     @Transient var state: TraversalState = TraversalState.NONE
-    /** Seconds into the move, in the move's own time (scaled by its rate). */
+
+    /** Seconds into the move, in the move's own time (scaled by its rate); metres along the edge in a SHIMMY. */
     @Transient var time: Float = 0f
     @Transient var plan: VaultPlan? = null
     @Transient var lastRefusal: VaultRefusal? = null
