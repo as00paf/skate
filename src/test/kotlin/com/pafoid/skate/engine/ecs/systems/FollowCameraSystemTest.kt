@@ -12,6 +12,7 @@ import com.pafoid.skate.engine.ecs.components.FollowCameraComponent
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.events.Collision
+import com.pafoid.skate.engine.events.Teleported
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.IPhysicsBody3D
 import com.pafoid.skate.engine.physics3d.bullet.BulletPhysics3D
@@ -112,6 +113,27 @@ class FollowCameraSystemTest {
         events.publish(Collision(skater, camera, Vector3f(), Vector3f(), impulse = follow.impactShakeImpulse))
         system.update(dt)
         assertTrue(follow.state.trauma > 0.4f)
+    }
+
+    @Test
+    fun FollowCameraSystem_TeleportDuringAPauseSnapsBehindTheTargetOnResume() {
+        val events = EventSystem()
+        val (scene, system, camera) = sceneWithCamera(events)
+        val skater = scene.children.first { it.name == "Skater" }
+        val eye = camera.requireComponent<Transform>().translation
+        scene.isRunning = true
+        system.update(dt)
+        val before = Vector3f(eye)
+
+        scene.isPaused = true
+        skater.requireComponent<Transform>().translation.set(50f, 0f, 0f)
+        events.publish(Teleported(skater))
+        system.update(dt)
+        assertEquals(before, eye)
+
+        scene.isPaused = false
+        system.update(dt)
+        assertEquals(50f, eye.x, 1e-3f)
     }
 
     @Test
