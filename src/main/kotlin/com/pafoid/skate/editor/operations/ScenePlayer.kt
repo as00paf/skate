@@ -306,6 +306,8 @@ object InputTimelines {
     const val DOC = "Input timeline: a JSONL file (one {\"frame\", \"action\", \"value\"|\"press\"|\"tap\"} or " +
         "{\"frame\", \"text\"} per line) or the events inline as a JSON array; $WHAT"
 
+    fun param(doc: String) = OpParam("input", OpParamType.STRING, required = false, doc = doc, orArray = true)
+
     fun load(value: String, projectDir: File?): InputTimeline {
         val trimmed = value.trim()
         val text = if (trimmed.startsWith("[") || trimmed.startsWith("{")) {

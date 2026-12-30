@@ -18,7 +18,7 @@ object OperationDocs {
             appendLine("| Option | Type | Required | Description |")
             appendLine("|--------|------|----------|-------------|")
             op.params.forEach { p ->
-                appendLine("| `--${p.name}` | ${p.type.name.lowercase()} | ${if (p.required) "yes" else "no"} | ${cell(p.doc)} |")
+                appendLine("| `--${p.name}` | ${p.typeName} | ${if (p.required) "yes" else "no"} | ${cell(p.doc)} |")
             }
         }
     }

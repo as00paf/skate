@@ -5,6 +5,7 @@ import com.pafoid.skate.editor.operations.EditorOperations
 import com.pafoid.skate.editor.operations.EditorSession
 import com.pafoid.skate.editor.operations.OpAttachment
 import com.pafoid.skate.editor.operations.OpFailure
+import com.pafoid.skate.editor.operations.OpParam
 import com.pafoid.skate.editor.operations.OpResult
 import com.pafoid.skate.editor.operations.Operation
 import com.pafoid.skate.editor.operations.OperationDocs
@@ -73,12 +74,22 @@ class SkateMcpServer(
 
     private fun prop(type: String, description: String) = buildJsonObject { put("type", type); put("description", description) }
 
+    private fun prop(param: OpParam) = if (param.orArray) {
+        buildJsonObject {
+            putJsonArray("type") { param.jsonTypes.forEach { add(JsonPrimitive(it)) } }
+            putJsonObject("items") {}
+            put("description", param.doc)
+        }
+    } else {
+        prop(param.type.jsonType, param.doc)
+    }
+
     private fun strings(vararg pairs: Pair<String, String>) = pairs.associate { (k, d) -> k to prop("string", d) }
 
     private fun operationTool(op: Operation<*>) = Tool(
         toolName(op),
         "${op.description} [${OperationDocs.kind(op)}]",
-        op.params.associate { it.name to prop(it.type.jsonType, it.doc) } +
+        op.params.associate { it.name to prop(it) } +
             (PROJECT_ARG to prop("string", "$PROJECT; opened first when it is not the open project")),
         op.params.filter { it.required }.map { it.name },
     ) { a ->
