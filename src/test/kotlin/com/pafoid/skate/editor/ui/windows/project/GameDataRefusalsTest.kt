@@ -261,6 +261,11 @@ class GameDataRefusalsTest {
         assertRefused("currencies.field.max", "lots", "lots")
         assertRefused("currencies.field.max", "99999999999999999999", "Too large")
         assertRefused("currencies.field.decimals", "12", "0 to 9")
+        assertEquals("", find("currencies.field.max")?.value)
+        type("currencies.field.max", "50")
+        assertEquals(50L, CurrencyOps.service(session).all.first().max)
+        type("currencies.field.max", " ")
+        assertEquals(Long.MAX_VALUE, CurrencyOps.service(session).all.first().max)
         assertRefused("currencies.field.initial", "-5", "min <= initial <= max")
     }
 

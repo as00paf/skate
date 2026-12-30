@@ -38,7 +38,7 @@ class DefinitionFields(
         limits: NumberProblem.OutOfRange? = null,
         commit: (N) -> Unit,
     ) {
-        checkedText(field, value.toString(), { type.problem(strings, it, limits) }) { type.parse(it)?.let(commit) }
+        checkedText(field, type.show(value), { type.problem(strings, it, limits) }) { type.parse(it)?.let(commit) }
     }
 
     fun text(field: String, shown: String, commit: (String) -> Unit) {
@@ -64,7 +64,8 @@ class DefinitionFields(
             }
         }
         if (picker != null) ImGui.setNextItemWidth(ImGui.calcItemWidth() - ImGui.getFrameHeight())
-        ImGui.inputText(if (picker == null) strings.label(labelKey(field)) else "###$key", buffer)
+        val label = if (picker == null) strings.label(labelKey(field)) else "###$key"
+        ImGui.inputTextWithHint(label, hint("$key.hint"), buffer)
         probe(field, buffer.get())
         tip(field)
         if (ImGui.isItemDeactivatedAfterEdit()) {
@@ -99,6 +100,8 @@ class DefinitionFields(
         }
         tip(field)
     }
+
+    private fun hint(key: String) = if (strings.hasString(key)) strings.getString(key) else ""
 
     private fun bufferKey(field: String) = ImGui.getID(field).toString()
 

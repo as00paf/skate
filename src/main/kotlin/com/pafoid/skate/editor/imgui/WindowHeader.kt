@@ -295,7 +295,7 @@ object WindowHeader {
         private set
 
     fun tabMenu(strings: StringManager, window: EditorWindow) {
-        if (!ImGui.beginPopupContextItem(TAB_MENU_ID)) return
+        if (!ContextMenu.beginItem(TAB_MENU_ID)) return
         val items = TabMenuItem.forWindow(window.isDialog, window.canMaximize, MaximizeSession.isMaximized(window.name))
         items.forEach { item ->
             if (item == TabMenuItem.CLOSE || (item == TabMenuItem.HELP && items.first() != TabMenuItem.HELP)) ImGui.separator()

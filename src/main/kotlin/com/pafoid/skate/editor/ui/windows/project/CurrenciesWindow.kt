@@ -65,7 +65,7 @@ class CurrenciesWindow(
         fields.text("icon", definition.icon) { update(definition.copy(icon = it)) }
         amount("initial", definition.initial) { update(definition.copy(initial = it)) }
         amount("min", definition.min) { update(definition.copy(min = it)) }
-        amount("max", definition.max) { update(definition.copy(max = it)) }
+        fields.number("max", definition.max, NumberText.LIMIT) { update(definition.copy(max = it)) }
         fields.whole("decimals", definition.decimals, NumberText.between(0, CurrencySet.MAX_DECIMALS)) {
             update(definition.copy(decimals = it))
         }

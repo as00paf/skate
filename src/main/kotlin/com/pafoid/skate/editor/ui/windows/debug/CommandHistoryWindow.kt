@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.ui.windows.debug
 
 import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.CommandNames
+import com.pafoid.skate.editor.imgui.ContextMenu
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.Tooltips
@@ -158,7 +159,7 @@ class CommandHistoryWindow(
     }
 
     private fun stepMenu(id: String, labelKey: String, icon: String, onClick: () -> Unit) {
-        if (!ImGui.beginPopupContextItem(id)) return
+        if (!ContextMenu.beginItem(id)) return
         if (stringManager.tipped(ImGui.menuItem("$icon ${stringManager.getString(labelKey)}"), labelKey)) {
             onClick()
             scrollToBottom = true
