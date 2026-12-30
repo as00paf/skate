@@ -28,7 +28,7 @@ class SkillGridMetrics(em: Float) {
     fun height(rows: Int): Float = rows * stepY
 
     private companion object {
-        const val NODE_WIDTH_EMS = 9f
+        const val NODE_WIDTH_EMS = 11f
         const val NODE_HEIGHT_EMS = 3.2f
         const val GAP_EMS = 1.8f
     }

@@ -19,6 +19,15 @@ object InspectorLayout {
         return Row(stacked, if (stacked) 0f else label)
     }
 
+    fun wholeLabels(available: Float, fontSize: Float, widest: Float): Row {
+        val normal = row(available, fontSize)
+        if (normal.stacked || widest <= normal.labelWidth) return normal
+        return Row(false, widest.coerceAtMost(widestLabel(available, fontSize)))
+    }
+
+    fun widestLabel(available: Float, fontSize: Float): Float =
+        maxOf(row(available, fontSize).labelWidth, floor(available - fontSize * MIN_CONTROL_EMS))
+
     fun row(available: Float, fontSize: Float, control: Float): Row {
         val normal = row(available, fontSize)
         val need = maxOf(control, fontSize * MIN_CONTROL_EMS)

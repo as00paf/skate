@@ -44,6 +44,53 @@ object MImGui {
         sharedPrefix = length
     }
 
+    private class LabelColumn(val known: Float) {
+        var measured = 0f
+    }
+
+    private val labelWidths = HashMap<String, Float>()
+    private var labelColumn: LabelColumn? = null
+
+    fun wholeLabels(id: String, rows: () -> Unit) {
+        val outer = labelColumn
+        val column = LabelColumn(labelWidths[id] ?: 0f)
+        labelColumn = column
+        try {
+            rows()
+        } finally {
+            labelColumn = outer
+            labelWidths[id] = column.measured
+        }
+    }
+
+    private fun measureLabel(column: LabelColumn, label: String, startX: Float, available: Float) {
+        val spacing = ImGui.getStyle().itemSpacingX
+        val drawn = maxOf(ImGui.calcTextSize(label).x, ImGui.getItemRectMaxX() - startX) + spacing
+        if (drawn <= InspectorLayout.widestLabel(available, ImGui.getFontSize().toFloat())) {
+            column.measured = max(column.measured, drawn)
+        }
+    }
+
+    private fun rowLayout(label: String, available: Float, controlWidth: Float?): InspectorLayout.Row {
+        val fontSize = ImGui.getFontSize().toFloat()
+        val column = labelColumn
+        return when {
+            controlWidth != null -> InspectorLayout.row(available, fontSize, controlWidth)
+            column != null -> {
+                val own = ImGui.calcTextSize(label).x + ImGui.getStyle().itemSpacingX
+                InspectorLayout.wholeLabels(available, fontSize, max(column.known, own))
+            }
+            else -> InspectorLayout.row(available, fontSize)
+        }
+    }
+
+    private fun stacks(head: RowHead, layout: InspectorLayout.Row, shown: String): Boolean {
+        val ambiguous = InspectorLayout.isAmbiguous(head.label, shown, sharedPrefix)
+        sharedPrefix = 0
+        val keepWhole = head.wholeLabel || labelColumn != null
+        return layout.stacked || ambiguous || (keepWhole && shown != head.label)
+    }
+
     private fun drawRow(head: RowHead, controlWidth: Float?, control: () -> Unit) {
         val label = head.label
         val id = head.id
@@ -52,17 +99,13 @@ object MImGui {
         UiProbe.row(key, label)
         val startX = ImGui.getCursorPosX()
         val available = ImGui.getContentRegionAvailX()
-        val fontSize = ImGui.getFontSize().toFloat()
-        val layout = if (controlWidth == null) {
-            InspectorLayout.row(available, fontSize)
-        } else {
-            InspectorLayout.row(available, fontSize, controlWidth)
-        }
-        val labelRoom = layout.labelWidth - ImGui.getStyle().itemSpacingX
+        val column = labelColumn
+        val startScreenX = ImGui.getCursorScreenPosX()
+        val spacing = ImGui.getStyle().itemSpacingX
+        val layout = rowLayout(label, available, controlWidth)
+        val labelRoom = layout.labelWidth - spacing
         val shown = if (layout.stacked) label else InspectorLayout.fit(label, labelRoom) { ImGui.calcTextSize(it).x }
-        val ambiguous = InspectorLayout.isAmbiguous(label, shown, sharedPrefix)
-        sharedPrefix = 0
-        val stacked = layout.stacked || ambiguous || (head.wholeLabel && shown != label)
+        val stacked = stacks(head, layout, shown)
         val changedInPlay = PlayChangeMarkers.isMarked(key ?: id)
         if (changedInPlay) ThemeColors.accent.let { ImGui.pushStyleColor(ImGuiCol.Text, it.x, it.y, it.z, it.w) }
         if (stacked) {
@@ -71,11 +114,13 @@ object MImGui {
             ImGui.popTextWrapPos()
             if (changedInPlay) playChangeMarker(label)
             head.labelExtra()
+            column?.let { measureLabel(it, label, startScreenX, available) }
         } else {
             ImGui.alignTextToFramePadding()
             ImGui.textUnformatted(shown)
             if (changedInPlay) playChangeMarker(label) else if (shown != label) Tooltips.always(label)
             head.labelExtra()
+            column?.let { measureLabel(it, label, startScreenX, available) }
             ImGui.sameLine(startX + layout.labelWidth)
         }
         ImGui.pushItemWidth(-1f)
@@ -115,6 +160,19 @@ object MImGui {
     }
 
     fun buttonWidth(label: String): Float = ImGui.calcTextSize(label, true).x + ImGui.getStyle().framePaddingX * 2f
+
+    fun comboWidth(minimum: Float, texts: List<String>): Float {
+        val widest = texts.maxOfOrNull { ImGui.calcTextSize(it).x } ?: 0f
+        return max(minimum, widest + ImGui.getStyle().framePaddingX * 2f + ImGui.getFrameHeight())
+    }
+
+    fun fieldWidth(minimum: Float, text: String): Float = max(minimum, buttonWidth(text))
+
+    fun wrapped(content: () -> Unit) {
+        ImGui.pushTextWrapPos(0f)
+        content()
+        ImGui.popTextWrapPos()
+    }
 
     fun wrappedText(text: String) {
         ImGui.pushTextWrapPos(0f)

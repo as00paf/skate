@@ -232,8 +232,10 @@ class ExportWizardWindow(
         MImGui.propertyRow(strings.getString("lbl.export.icon"), strings.getString("lbl.export.icon.tooltip")) {
             val change = strings.label("btn.export.icon_change")
             val default = strings.label("btn.export.icon_default")
-            val row = TrailingButtons.begin(change, default)
-            pathField("##export_icon_path", displayPath(project, project.iconPath, "lbl.export.icon.engine_default"), "lbl.export.icon.tooltip")
+            val ownIcon = project.iconPath.takeUnless { it == EngineDefaults.Textures.APP_ICON }.orEmpty()
+            val shown = displayPath(project, ownIcon, "lbl.export.icon.engine_default")
+            val row = TrailingButtons.begin(change, default, fieldText = shown)
+            pathField("##export_icon_path", shown, "lbl.export.icon.tooltip")
             row.next()
             if (strings.tipped(ImGui.button(change), "btn.export.icon_change")) {
                 chooseImage(project, "dialog.export.select_icon")?.let { edit(ProjectSettingsOps.setIcon, it) }
@@ -249,12 +251,12 @@ class ExportWizardWindow(
             val change = strings.label("btn.export.splash_change")
             val noneLabel = strings.label("btn.export.splash_none")
             val default = strings.label("btn.export.splash_default")
-            val row = TrailingButtons.begin(change, noneLabel, default)
-            pathField(
-                "##export_splash_path",
-                if (none) strings.getString("lbl.export.splash.none") else displayPath(project, project.splashPath, "lbl.export.splash.engine_default"),
-                "lbl.export.splash.tooltip",
-            )
+            val shown = when {
+                none -> strings.getString("lbl.export.splash.none")
+                else -> displayPath(project, project.splashPath, "lbl.export.splash.engine_default")
+            }
+            val row = TrailingButtons.begin(change, noneLabel, default, fieldText = shown)
+            pathField("##export_splash_path", shown, "lbl.export.splash.tooltip")
             row.next()
             if (strings.tipped(ImGui.button(change), "btn.export.splash_change")) {
                 chooseImage(project, "dialog.export.select_splash")?.let { path ->
@@ -284,12 +286,15 @@ class ExportWizardWindow(
             }
         }
 
-        val graphicsComboWidth = { fit(comboWidth(GraphicsBackend.entries.map { strings.getString(it.labelKey) })) }
+        val graphicsComboWidth = {
+            fit(MImGui.comboWidth(0f, GraphicsBackend.entries.map { strings.getString(it.labelKey) }))
+        }
         GraphicsBackendField.render(strings, project.graphicsBackend, graphicsComboWidth)
             ?.let { edit(ProjectSettingsOps.setGraphicsBackend, it) }
 
         MImGui.propertyRow(strings.getString("lbl.export.physics_backend"), strings.getString("lbl.export.physics_backend.tooltip")) {
-            ImGui.setNextItemWidth(fit(comboWidth(PhysicsBackend.entries.map { strings.getString(physicsKey(it)) })))
+            val names = PhysicsBackend.entries.map { strings.getString(physicsKey(it)) }
+            ImGui.setNextItemWidth(fit(MImGui.comboWidth(0f, names)))
             if (ImGui.beginCombo("##export_physics_backend", strings.getString(physicsKey(project.physicsBackend)))) {
                 PhysicsBackend.entries.forEach { backend ->
                     if (ImGui.selectable(strings.getString(physicsKey(backend)), backend == project.physicsBackend) && backend != project.physicsBackend) {
@@ -309,7 +314,7 @@ class ExportWizardWindow(
         MImGui.propertyRow(strings.getString("lbl.export.target_fps"), strings.getString("lbl.export.target_fps.tooltip")) {
             val custom = !TargetFpsChoices.isPreset(project.targetFps)
             val choices = TargetFpsChoices.PRESETS.map(::fpsLabel) + strings.getString("lbl.export.target_fps.custom")
-            ImGui.setNextItemWidth(fit(comboWidth(choices)))
+            ImGui.setNextItemWidth(fit(MImGui.comboWidth(0f, choices)))
             val shown = if (custom) strings.getString("lbl.export.target_fps.custom") else fpsLabel(project.targetFps)
             if (ImGui.beginCombo("##export_target_fps", shown)) {
                 TargetFpsChoices.PRESETS.forEach { fps ->
@@ -378,9 +383,6 @@ class ExportWizardWindow(
         probe(id)
         Tooltips.show(strings, tooltipKey)
     }
-
-    private fun comboWidth(labels: List<String>): Float =
-        (labels.maxOfOrNull { ImGui.calcTextSize(it).x } ?: 0f) + ImGui.getStyle().framePaddingX * 2f + ImGui.getFrameHeight()
 
     private fun fit(width: Float): Float = width.coerceAtMost(ImGui.getContentRegionAvailX()).coerceAtLeast(1f)
 

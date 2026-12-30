@@ -169,7 +169,7 @@ class AssetStoreWindow(
         }
         ImGui.sameLine()
         val filter = service.query.licenseFilter
-        ImGui.setNextItemWidth(180f)
+        ImGui.setNextItemWidth(MImGui.comboWidth(180f, LicenseFilter.entries.map { strings.getString(it.key) }))
         choice("assetstore.license", LicenseFilter.entries, filter, { strings.getString(it.key) }) {
             service.search(service.query.copy(licenseFilter = it))
         }

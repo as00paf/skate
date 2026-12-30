@@ -29,34 +29,7 @@ class ProfilerWindow(private val stringManager: StringManager) : EditorWindow("w
         }
     }
 
-    override fun imgui() {
-        if (!beginWindow(stringManager)) {
-            ImGui.end()
-            return
-        }
-
-        model.sample(System.nanoTime())
-        val figures = model.figures
-        val history = model.history
-
-        header(stringManager) { renderDiagnosticsToolbar() }
-
-        if (model.frozen) {
-            ImGui.pushStyleColor(ImGuiCol.Text, 1f, 0.8f, 0.2f, 1f)
-            MImGui.wrappedText(stringManager.getString("lbl.profiler.frozen"))
-            ImGui.popStyleColor()
-            ImGui.separator()
-        }
-
-        MImGui.wrappedText(stringManager.getString("lbl.profiler.avg_ms", figures.frameTimeMs, figures.fps))
-        MImGui.wrappedText(stringManager.getString("lbl.profiler.draw_calls", figures.drawCalls))
-        MImGui.wrappedText(stringManager.getString("lbl.profiler.physics_step", figures.physicsMs))
-        MImGui.wrappedText(
-            stringManager.getString("lbl.profiler.ram_usage", figures.usedMemoryMb, figures.totalMemoryMb)
-        )
-        MImGui.wrappedText(stringManager.getString("lbl.profiler.replay_buffer", figures.replayMb))
-
-        ImGui.separator()
+    private fun renderFigures(figures: ProfilerFigures, history: PerformanceHistory) {
         MImGui.row(stringManager.getString("lbl.profiler.show_mem_stats"), "show_mem_stats") { ImGui.checkbox("##value", showMemoryStats) }
         if (showMemoryStats.get()) {
             val memRatio = figures.usedMemoryMb.toFloat() / figures.totalMemoryMb
@@ -105,6 +78,37 @@ class ProfilerWindow(private val stringManager: StringManager) : EditorWindow("w
                 0f, figures.totalMemoryMb.toFloat(), 0f, 80f
             ) }
         }
+    }
+
+    override fun imgui() {
+        if (!beginWindow(stringManager)) {
+            ImGui.end()
+            return
+        }
+
+        model.sample(System.nanoTime())
+        val figures = model.figures
+        val history = model.history
+
+        header(stringManager) { renderDiagnosticsToolbar() }
+
+        if (model.frozen) {
+            ImGui.pushStyleColor(ImGuiCol.Text, 1f, 0.8f, 0.2f, 1f)
+            MImGui.wrappedText(stringManager.getString("lbl.profiler.frozen"))
+            ImGui.popStyleColor()
+            ImGui.separator()
+        }
+
+        MImGui.wrappedText(stringManager.getString("lbl.profiler.avg_ms", figures.frameTimeMs, figures.fps))
+        MImGui.wrappedText(stringManager.getString("lbl.profiler.draw_calls", figures.drawCalls))
+        MImGui.wrappedText(stringManager.getString("lbl.profiler.physics_step", figures.physicsMs))
+        MImGui.wrappedText(
+            stringManager.getString("lbl.profiler.ram_usage", figures.usedMemoryMb, figures.totalMemoryMb)
+        )
+        MImGui.wrappedText(stringManager.getString("lbl.profiler.replay_buffer", figures.replayMb))
+
+        ImGui.separator()
+        MImGui.wholeLabels("profiler") { renderFigures(figures, history) }
 
         ImGui.separator()
 
