@@ -1,8 +1,8 @@
 id: SCR-88
 title: Scripts cannot set a particle emitter's colour, size or speed
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-scripting
 deps: 
 note: 
 created: 2026-12-30
