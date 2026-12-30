@@ -181,6 +181,46 @@ class AnimatorWindowControllerTest {
     }
 
     @Test
+    fun AnotherControllerOpen_ReadsTheCharactersFileOnce_NotOnEveryFrame() {
+        fun file(name: String) = File(animationsDir, "$name.controller.json").apply {
+            parentFile.mkdirs()
+            writeText(twoStates.toJson())
+        }
+        val own = file("own")
+        val other = file("other")
+        val relative = "Assets/Animations/own.controller.json"
+        var reads = 0
+        val w = AnimatorWindowController(
+            execute = { undo.executeCommand(it) },
+            resolve = { path ->
+                reads++
+                AnimatorWindowWiring.resolve(path, project)
+            },
+            project = AnimatorWindowProject(dir = { project }),
+        )
+        val character = Animator(animations = mutableListOf(clip("x"), clip("y"))).apply { controllerPath = relative }
+        assertTrue(character.resolveController(logger, skeleton, read = { own.readText() }))
+        w.preview = character
+        assertTrue(w.open(other.absolutePath))
+
+        reads = 0
+        repeat(100) {
+            assertTrue(w.canUseOnPreview)
+            assertNull(w.liveMachine)
+        }
+        assertEquals(1, reads)
+
+        character.controllerPath = other.absolutePath
+        assertFalse(w.canUseOnPreview, "the character's new controller is looked up")
+        assertNotNull(w.liveMachine)
+
+        character.controllerPath = relative
+        assertTrue(w.open(own.absolutePath))
+        assertFalse(w.canUseOnPreview, "the same file under another spelling of its path")
+        assertNotNull(w.liveMachine)
+    }
+
+    @Test
     fun EngineDefault_IsReadOnly_AndAProjectCopyIsEditable() {
         val w = controller()
         val skater = Animator(animations = mutableListOf()).apply { controllerPath = Assets.Configs.SKATER_CONTROLLER }

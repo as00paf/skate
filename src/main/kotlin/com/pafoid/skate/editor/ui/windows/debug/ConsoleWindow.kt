@@ -1,9 +1,8 @@
 package com.pafoid.skate.editor.ui.windows.debug
 
 import com.pafoid.skate.editor.automation.UiProbe
-import com.pafoid.skate.editor.data.EditorFocus
-import com.pafoid.skate.editor.data.EditorShortcuts
 import com.pafoid.skate.editor.events.CodeEvent
+import com.pafoid.skate.editor.imgui.CopyKey
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.MImGui
@@ -22,11 +21,11 @@ import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import imgui.ImGui
 import imgui.flag.ImGuiCol
 import imgui.flag.ImGuiHoveredFlags
+import imgui.flag.ImGuiKey
 import imgui.flag.ImGuiTabItemFlags
 import imgui.flag.ImGuiWindowFlags
 import imgui.type.ImBoolean
 import imgui.type.ImString
-import org.lwjgl.glfw.GLFW
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -114,10 +113,7 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
             ImGui.endTabBar()
         }
 
-        if (ImGui.isWindowFocused()) {
-            EditorFocus.claim(EditorShortcuts.COPY.combo())
-            if (ImGui.getIO().keyCtrl && ImGui.isKeyPressed(GLFW.GLFW_KEY_C)) publishCopySelected()
-        }
+        if (activeSource != null && CopyKey.pressedInWindow()) publishCopySelected()
 
         ImGui.end()
     }
@@ -317,7 +313,7 @@ class ConsoleWindow(engine: Engine) : EditorWindow("window.console", true) {
         }
 
         if (!ImGui.isMouseDown(0)) selection.release()
-        val selectAll = ImGui.getIO().keyCtrl && ImGui.isKeyPressed(GLFW.GLFW_KEY_A)
+        val selectAll = ImGui.getIO().keyCtrl && ImGui.isKeyPressed(ImGuiKey.A)
         if (selectAll && ImGui.isWindowFocused()) selection.selectAll(filteredLogs)
 
         if (ImGui.beginPopupContextWindow()) {

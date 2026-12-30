@@ -98,6 +98,7 @@ class AnimatorWindowController(
 
     fun open(path: String): Boolean {
         message = null
+        lookup = null
         val resolved = try { resolve(path) } catch (e: Exception) { null }
         if (resolved == null) return fail(NOT_FOUND_MESSAGE, path)
         val key = keyOf(resolved)
@@ -201,6 +202,7 @@ class AnimatorWindowController(
         val command = AnimationOps.saveController(doc, project.root, execute)
         if (!command.wasSuccessful()) { message = command.getFailureReason(); return false }
         message = null
+        lookup = null
         onSaved(doc)
         return true
     }
@@ -208,8 +210,20 @@ class AnimatorWindowController(
     fun uses(animator: Animator, doc: ControllerDocument): Boolean {
         val path = animator.controllerPath ?: return false
         if (path == doc.path) return true
-        val r = try { resolve(path) } catch (e: Exception) { null } ?: return false
-        return documents[keyOf(r)] === doc || (doc.file != null && r.file?.absoluteFile?.normalize() == doc.file.absoluteFile.normalize())
+        val key = lookedUpKey(path) ?: return false
+        return documents[key] === doc || doc.file?.absoluteFile?.normalize()?.path == key
+    }
+
+    private data class Lookup(val path: String, val root: File?, val key: String?)
+
+    private var lookup: Lookup? = null
+
+    private fun lookedUpKey(path: String): String? {
+        val root = project.root
+        lookup?.let { if (it.path == path && it.root == root) return it.key }
+        val key = try { resolve(path)?.let(::keyOf) } catch (e: Exception) { null }
+        lookup = Lookup(path, root, key)
+        return key
     }
 
     private var positionsCache: Pair<Long, Map<String, NodePos>>? = null
