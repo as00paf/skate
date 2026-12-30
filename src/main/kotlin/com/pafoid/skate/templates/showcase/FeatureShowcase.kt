@@ -4,7 +4,6 @@ import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.animation.AnimationLodSettings
 import com.pafoid.skate.engine.animation.RootMotionSettings
 import com.pafoid.skate.engine.animation.cutscene.Cutscene
-import com.pafoid.skate.engine.animation.cutscene.CutsceneActions
 import com.pafoid.skate.engine.animation.cutscene.CutsceneKey
 import com.pafoid.skate.engine.animation.cutscene.CutsceneTrack
 import com.pafoid.skate.engine.animation.graph.AnimationControllerAsset
@@ -220,6 +219,7 @@ import com.pafoid.skate.engine.ui.UiKind
 import com.pafoid.skate.engine.ui.UiListItem
 import com.pafoid.skate.engine.ui.UiScreenMatch
 import com.pafoid.skate.engine.utils.WORLD_UP
+import com.pafoid.skate.templates.Instructions
 import com.pafoid.skate.templates.ParkourTemplate
 import com.pafoid.skate.templates.TemplateScreens
 import com.pafoid.skate.templates.WeaponSamples
@@ -499,8 +499,9 @@ object FeatureShowcase {
     const val TERRAIN_CRATE_PREFAB_ID = "showcase.scatterCrate"
     const val TERRAIN_CRATE_PREFAB_FILE = "Prefabs/ShowcaseScatterCrate.prefab"
     const val TERRAIN_CRATE_HALF = 0.2f
-    const val CRATE_PICKER = "[Terrain] Crate Picker (T: take crates)"
+    const val CRATE_PICKER = "[Terrain] Crate Picker (Backspace: take crates)"
     const val PICKER_SCRIPT = "ShowcasePicker.lua"
+    const val CRATES_ACTION = "showcase.terrain.crates"
 
     const val CONTACTS_SCRIPT = "ShowcaseContacts.lua"
 
@@ -673,6 +674,7 @@ object FeatureShowcase {
     const val CAMERA_CYCLE = "[Camera] Cycle"
     const val CUTSCENE = "[Cutscene] Fly-by"
     const val CUTSCENE_CAMERA = "[Cutscene] Camera"
+    const val CUTSCENE_ACTION = "showcase.cutscene"
     val CAMERA_CYCLE_CAMERAS = listOf("Camera", FIRST_PERSON_CAMERA, SURFACES_CAMERA, RATIOS_CAMERA)
 
     const val BLEND_CHARACTER = "[Animation] Blend tree"
@@ -932,7 +934,7 @@ object FeatureShowcase {
     const val ACHIEVEMENTS_STATION = "[Achievements] Station"
     val ACHIEVEMENTS_STARS_NAMES = (1..3).map { "[Achievements] Star $it" }
     const val ACHIEVEMENTS_TROPHY_CASE = "[Achievements] Trophy case"
-    const val ACHIEVEMENTS_SIGN = "[Achievements] Sign: press G for a star, H for the trophy case"
+    const val ACHIEVEMENTS_SIGN = "[Achievements] Sign: press ; for a star, ' for the trophy case"
     const val ACHIEVEMENTS_STAR_ACTION = "showcase.achievements.star"
     const val ACHIEVEMENTS_TROPHY_ACTION = "showcase.achievements.trophy"
     const val ACHIEVEMENTS_STARS = "showcase.stars"
@@ -961,7 +963,7 @@ object FeatureShowcase {
     const val STATS_SPEED_PAD = "[Stats] Speed pad"
     const val STATS_STRENGTH_PAD = "[Stats] Strength pad"
     const val STATS_CLEAR_PAD = "[Stats] Clear pad"
-    const val STATS_SIGN = "[Stats] Sign: Z speed, X strength, V clear"
+    const val STATS_SIGN = "[Stats] Sign: Z speed, / strength, \\ clear"
     const val STATS_SPEED_ACTION = "showcase.stats.speed"
     const val STATS_STRENGTH_ACTION = "showcase.stats.strength"
     const val STATS_CLEAR_ACTION = "showcase.stats.clear"
@@ -981,7 +983,7 @@ object FeatureShowcase {
     val QUESTS_ORB_NAMES = (1..3).map { "[Quests] Orb $it" }
     const val QUESTS_DELIVERY_PAD = "[Quests] Delivery pad"
     const val QUESTS_FINALE_PAD = "[Quests] Finale pad"
-    const val QUESTS_SIGN = "[Quests] Sign: B start, Y orb, T deliver / celebrate"
+    const val QUESTS_SIGN = "[Quests] Sign: F6 start, F7 orb, F8 deliver / celebrate"
     const val QUESTS_START_ACTION = "showcase.quests.start"
     const val QUESTS_REPORT_ACTION = "showcase.quests.report"
     const val QUESTS_FINISH_ACTION = "showcase.quests.finish"
@@ -1029,7 +1031,7 @@ object FeatureShowcase {
     const val CURRENCY_STATION = "[Currency] Station"
     val CURRENCY_COIN_NAMES = (1..3).map { "[Currency] Coin $it" }
     const val CURRENCY_MERCHANT = "[Currency] Merchant"
-    const val CURRENCY_SIGN = "[Currency] Sign: 7 coin, 8 buy a hat"
+    const val CURRENCY_SIGN = "[Currency] Sign: F3 coin, F4 buy a hat"
     const val CURRENCY_COIN_ACTION = "showcase.currency.coin"
     const val CURRENCY_BUY_ACTION = "showcase.currency.buy"
     const val CURRENCY_COINS = "showcase.coins"
@@ -1124,16 +1126,19 @@ object FeatureShowcase {
     private const val KEY_L = 76
     private const val KEY_O = 79
     private const val KEY_U = 85
-    private const val KEY_G = 71
-    private const val KEY_H = 72
     private const val KEY_Z = 90
-    private const val KEY_X = 88
-    private const val KEY_V = 86
-    private const val KEY_B = 66
-    private const val KEY_Y = 89
-    private const val KEY_T = 84
-    private const val KEY_7 = 55
-    private const val KEY_8 = 56
+    private const val KEY_APOSTROPHE = 39
+    private const val KEY_SLASH = 47
+    private const val KEY_SEMICOLON = 59
+    private const val KEY_BACKSLASH = 92
+    private const val KEY_BACKSPACE = 259
+    private const val KEY_PAGE_UP = 266
+    private const val KEY_PAGE_DOWN = 267
+    private const val KEY_F3 = 292
+    private const val KEY_F4 = 293
+    private const val KEY_F6 = 295
+    private const val KEY_F7 = 296
+    private const val KEY_F8 = 297
 
     private fun coopAction(id: String, name: String, plus: Int, minus: Int) = ProjectAction(
         id = id, name = name, category = "Showcase", kind = ActionKind.AXIS,
@@ -1172,53 +1177,68 @@ object FeatureShowcase {
                 id = ONLINE_RUN_ACTION, name = "Online: run", category = "Showcase",
                 defaults = listOf(ActionBinding.Key(KEY_U)),
             ),
-            ProjectAction(
-                id = ACHIEVEMENTS_STAR_ACTION, name = "Achievements: take a star", category = "Showcase",
-                defaults = listOf(ActionBinding.Key(KEY_G)),
-            ),
-            ProjectAction(
-                id = ACHIEVEMENTS_TROPHY_ACTION, name = "Achievements: open the trophy case", category = "Showcase",
-                defaults = listOf(ActionBinding.Key(KEY_H)),
-            ),
-            ProjectAction(
-                id = STATS_SPEED_ACTION, name = "Stats: speed boost", category = "Showcase",
-                defaults = listOf(ActionBinding.Key(KEY_Z)),
-            ),
-            ProjectAction(
-                id = STATS_STRENGTH_ACTION, name = "Stats: strength stack", category = "Showcase",
-                defaults = listOf(ActionBinding.Key(KEY_X)),
-            ),
-            ProjectAction(
-                id = STATS_CLEAR_ACTION, name = "Stats: clear the buffs", category = "Showcase",
-                defaults = listOf(ActionBinding.Key(KEY_V)),
-            ),
-        ) + questActions() + currencyActions() + ShowcaseSettings.inputActions() + ShowcaseSkills.inputActions() +
-            ShowcaseReplay.inputActions(),
+        ) + stationActions() + questActions() + currencyActions() + ShowcaseSettings.inputActions() +
+            ShowcaseSkills.inputActions() + ShowcaseReplay.inputActions(),
+    )
+
+    private fun stationActions() = listOf(
+        ProjectAction(
+            id = ACHIEVEMENTS_STAR_ACTION, name = "Achievements: take a star", category = "Showcase",
+            defaults = listOf(ActionBinding.Key(KEY_SEMICOLON)),
+        ),
+        ProjectAction(
+            id = ACHIEVEMENTS_TROPHY_ACTION, name = "Achievements: open the trophy case", category = "Showcase",
+            defaults = listOf(ActionBinding.Key(KEY_APOSTROPHE)),
+        ),
+        ProjectAction(
+            id = STATS_SPEED_ACTION, name = "Stats: speed boost", category = "Showcase",
+            defaults = listOf(ActionBinding.Key(KEY_Z)),
+        ),
+        ProjectAction(
+            id = STATS_STRENGTH_ACTION, name = "Stats: strength stack", category = "Showcase",
+            defaults = listOf(ActionBinding.Key(KEY_SLASH)),
+        ),
+        ProjectAction(
+            id = STATS_CLEAR_ACTION, name = "Stats: clear the buffs", category = "Showcase",
+            defaults = listOf(ActionBinding.Key(KEY_BACKSLASH)),
+        ),
+        ProjectAction(
+            id = CRATES_ACTION, name = "Terrain: take the crates", category = "Showcase",
+            defaults = listOf(ActionBinding.Key(KEY_BACKSPACE)),
+        ),
+        ProjectAction(
+            id = CUTSCENE_ACTION, name = "Animation: play the cutscene", category = "Showcase",
+            defaults = listOf(ActionBinding.Key(KEY_PAGE_UP)),
+        ),
+        Instructions.TOGGLE.copy(
+            defaults = listOf(ActionBinding.Key(KEY_PAGE_DOWN)) +
+                Instructions.TOGGLE.defaults.filter { it !is ActionBinding.Key },
+        ),
     )
 
     private fun currencyActions() = listOf(
         ProjectAction(
             id = CURRENCY_COIN_ACTION, name = "Currency: pick up a coin", category = "Showcase",
-            defaults = listOf(ActionBinding.Key(KEY_7)),
+            defaults = listOf(ActionBinding.Key(KEY_F3)),
         ),
         ProjectAction(
             id = CURRENCY_BUY_ACTION, name = "Currency: buy a hat", category = "Showcase",
-            defaults = listOf(ActionBinding.Key(KEY_8)),
+            defaults = listOf(ActionBinding.Key(KEY_F4)),
         ),
     )
 
     private fun questActions() = listOf(
         ProjectAction(
             id = QUESTS_START_ACTION, name = "Quests: start the orb hunt", category = "Showcase",
-            defaults = listOf(ActionBinding.Key(KEY_B)),
+            defaults = listOf(ActionBinding.Key(KEY_F6)),
         ),
         ProjectAction(
             id = QUESTS_REPORT_ACTION, name = "Quests: collect an orb", category = "Showcase",
-            defaults = listOf(ActionBinding.Key(KEY_Y)),
+            defaults = listOf(ActionBinding.Key(KEY_F7)),
         ),
         ProjectAction(
             id = QUESTS_FINISH_ACTION, name = "Quests: deliver or celebrate", category = "Showcase",
-            defaults = listOf(ActionBinding.Key(KEY_T)),
+            defaults = listOf(ActionBinding.Key(KEY_F8)),
         ),
     )
 
@@ -2035,7 +2055,7 @@ object FeatureShowcase {
             add(GameObject(CUTSCENE)
                 .addComponent(Transform(Vector3f(o)))
                 .addComponent(CutsceneComponent(
-                    timeline, cameraName = CUTSCENE_CAMERA, playActionId = CutsceneActions.PLAY,
+                    timeline, cameraName = CUTSCENE_CAMERA, playActionId = CUTSCENE_ACTION,
                 )))
         }
 

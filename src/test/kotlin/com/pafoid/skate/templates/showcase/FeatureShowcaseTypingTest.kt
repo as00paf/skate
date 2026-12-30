@@ -11,8 +11,15 @@ import com.pafoid.skate.engine.ecs.components.FreeFlyCameraComponent
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.config.EnvironmentPreset
 import com.pafoid.skate.engine.ecs.systems.InputSystem
+import com.pafoid.skate.engine.gameplay.camera.TakeControl
+import com.pafoid.skate.engine.gameplay.combat.Combat
+import com.pafoid.skate.engine.gameplay.replay.ReplayActions
 import com.pafoid.skate.engine.getAllChildren
 import com.pafoid.skate.engine.getComponent
+import com.pafoid.skate.engine.input.ActionBinding
+import com.pafoid.skate.engine.input.ActionDefinition
+import com.pafoid.skate.engine.input.ActionOrigin
+import com.pafoid.skate.engine.input.InputContext
 import com.pafoid.skate.engine.input.KeyAction
 import com.pafoid.skate.engine.input.Keys
 import com.pafoid.skate.engine.input.listeners.KeyListener
@@ -20,6 +27,7 @@ import com.pafoid.skate.engine.input.listeners.MouseListener
 import com.pafoid.skate.engine.render.clouds.CloudLayerComponent
 import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.engine.ui.FrameRateOption
+import com.pafoid.skate.engine.ui.InventoryScreen
 import com.pafoid.skate.engine.ui.PauseMenu
 import com.pafoid.skate.engine.ui.PauseMenuComponent
 import com.pafoid.skate.engine.ui.UIButtonComponent
@@ -46,6 +54,7 @@ private const val LOBBY = "showcase.online.phase.lobby"
 private const val COUNTDOWN = "showcase.online.phase.countdown"
 private const val KEY_FRAMES = 4
 private const val MAX_FRAMES = 600
+private val FREE_FLY_KEYS = setOf(Keys.W, Keys.A, Keys.S, Keys.D, Keys.E, Keys.Q, Keys.LEFT_SHIFT)
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class FeatureShowcaseTypingTest {
@@ -161,6 +170,33 @@ class FeatureShowcaseTypingTest {
         frames(KEY_FRAMES)
         game.keys.keyCallback(0L, key, 0, KeyAction.RELEASE, 0)
         frames(2)
+    }
+
+    private fun ActionDefinition.defaultKeys() = defaults.filterIsInstance<ActionBinding.Key>().map { it.key }
+
+    private fun ActionDefinition.readWith(other: ActionDefinition) =
+        context == other.context || (context == InputContext.GAMEPLAY && other.context == InputContext.UI)
+
+    private fun keyClashes(all: List<ActionDefinition>): List<String> =
+        all.filter { it.origin == ActionOrigin.PROJECT }.flatMap { own ->
+            own.defaultKeys().flatMap { key ->
+                val others = all.filter { it.id != own.id && own.readWith(it) && key in it.defaultKeys() }.map { it.id }
+                val flies = own.context == InputContext.GAMEPLAY && key in FREE_FLY_KEYS
+                (if (flies) others + "free-fly" else others).map { "${Keys.nameOf(key)}: ${own.id} and $it" }
+            }
+        }
+
+    @Test
+    fun DefaultKeys_OfTheProject_HaveOneJobEach_AmongThemselvesAndWithTheEngines() = play {
+        frames(2)
+        val input = requireNotNull(session.playEngine().engine.systemManager.getSystem<InputSystem>())
+        val all = input.actionMap.definitions()
+        val engine = all.filter { it.origin != ActionOrigin.PROJECT }.map { it.id }
+        val expected = setOf(
+            ReplayActions.TOGGLE, TakeControl.ACTION, InventoryScreen.ACTION, Combat.MELEE, Combat.RANGED, Combat.AREA,
+        )
+        assertEquals(emptySet<String>(), expected - engine.toSet(), "the engine's actions are defined in Play")
+        assertEquals(emptyList<String>(), keyClashes(all))
     }
 
     @Test

@@ -1,8 +1,8 @@
 // Feature Showcase: Stats station (ctx.stats). The station holds speed (4), strength (1) and the derived damage
 // (twice the strength) in its Stats component.
 // - Z: +50% speed for 5 s (a timed percentAdd modifier; pressing again refreshes it).
-// - X: +1 strength, stacking up to 3 (a modifier with a stack key).
-// - V: removes both buffs (removeBySource).
+// - /: +1 strength, stacking up to 3 (a modifier with a stack key).
+// - \: removes both buffs (removeBySource).
 // - Open "Stats" in the area list to see the live readout; the pads sink while their buff is active.
 val rows = listOf("StatsSpeedRow", "StatsStrengthRow", "StatsDamageRow")
 val stats = listOf("speed", "strength", "damage")
