@@ -2,11 +2,14 @@ package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.editor.commands.project.CurrencyStateCommand
 import com.pafoid.skate.editor.commands.project.EditCurrenciesCommand
+import com.pafoid.skate.editor.commands.project.IdChange
+import com.pafoid.skate.editor.commands.project.SceneIds
 import com.pafoid.skate.engine.assets.project.AssetFolder
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.gameplay.currency.CurrencyDefinition
 import com.pafoid.skate.engine.gameplay.currency.CurrencyService
 import com.pafoid.skate.engine.gameplay.currency.CurrencySet
+import com.pafoid.skate.engine.gameplay.currency.ShopSet
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
@@ -15,8 +18,6 @@ import kotlinx.serialization.json.putJsonArray
 import java.io.File
 
 object CurrencyOps {
-    const val CURRENCIES_FILE = "game.currencies"
-
     private val currencyParam =
         OpParam("currency", OpParamType.STRING, required = true, doc = "Currency id, as currency.list shows it")
     private val amountParam =
@@ -27,11 +28,7 @@ object CurrencyOps {
     internal fun dataFile(session: EditorSession, name: String): File =
         File(ProjectLayout.assetsDir(session.project.getProjectDirectory()), "${AssetFolder.DATA.dirName}/$name")
 
-    fun currenciesFile(session: EditorSession): File = dataFile(session, CURRENCIES_FILE)
-
-    fun loadCurrencies(session: EditorSession): CurrencySet = read(currenciesFile(session), ::CurrencySet) {
-        CurrencySet.decode(it)
-    }
+    fun currenciesFile(session: EditorSession): File = CurrencySetFile.of(session)
 
     internal fun <T> read(file: File, empty: () -> T, decode: (String) -> T): T {
         if (!file.isFile) return empty()
@@ -44,7 +41,7 @@ object CurrencyOps {
 
     fun service(session: EditorSession): CurrencyService {
         val currency = session.engine.currency
-        val set = loadCurrencies(session)
+        val set = CurrencySetFile.loadValid(currenciesFile(session))
         if (currency.all != set.currencies) currency.define(set)
         return currency
     }
@@ -99,9 +96,41 @@ object CurrencyOps {
     fun replaceCurrencies(session: EditorSession, set: CurrencySet): OpResult {
         val problems = set.validate()
         if (problems.isNotEmpty()) throw OpFailure("Invalid currencies: ${problems.joinToString("; ")}")
-        val before = loadCurrencies(session)
-        val command = EditCurrenciesCommand(currenciesFile(session), session.engine.currency, before, set)
+        val file = currenciesFile(session)
+        val command = EditCurrenciesCommand(file, session.engine.currency, CurrencySetFile.load(file).set, set)
         return session.edit(command.takeUnless { it.isNoOp })
+    }
+
+    data class RenameArgs(val currency: String, val id: String)
+
+    val rename = object : Operation<RenameArgs>(
+        "currency.rename",
+        "Changes the id of a currency, and the shop prices and the wallets in scenes and prefabs that use it. " +
+            "${DefinitionRename.SCRIPTS_DOC}; one undo step",
+        OpKind.EDIT, listOf(currencyParam, DefinitionRename.newIdParam),
+    ) {
+        override fun parse(args: OpArgs) = RenameArgs(args.string("currency"), args.string("id"))
+
+        override fun run(session: EditorSession, args: RenameArgs): OpResult {
+            val change = IdChange(args.currency, args.id)
+            val file = currenciesFile(session)
+            val before = CurrencySetFile.loadValid(file)
+            val after = CurrencySet(before.currencies.map { it.copy(id = change.of(it.id)) })
+            val shopFile = ShopSetFile.of(session)
+            val shops = ShopSetFile.load(shopFile).set
+            val shopsAfter = ShopSet(
+                shops.shops.map { shop ->
+                    shop.copy(entries = shop.entries.map { it.copy(price = change.of(it.price)) })
+                },
+            )
+            return DefinitionRename("Currency", change, before.currencies.map { it.id }, SceneIds.CURRENCY).run(
+                session,
+                listOf(
+                    CurrencySetFile.change(file, before, after, session.engine.currency::define),
+                    ShopSetFile.change(shopFile, shops, shopsAfter, session.engine.shops::define),
+                ),
+            )
+        }
     }
 
     val add = object : Operation<AmountArgs>(
@@ -164,5 +193,5 @@ object CurrencyOps {
 
     private const val REASON = "editor"
 
-    val all: List<Operation<*>> = listOf(list, define, add, spend, set, reset)
+    val all: List<Operation<*>> = listOf(list, define, rename, add, spend, set, reset)
 }

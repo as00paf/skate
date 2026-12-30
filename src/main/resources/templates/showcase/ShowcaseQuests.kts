@@ -1,6 +1,6 @@
 // Feature Showcase: Quests station (ctx.quests). The game declares two quests in Assets/Data/game.quests:
 // "Orb hunt" (collect 3 orbs, then deliver them; objectives in order) and "Finale" (requires the orb hunt, starts by itself).
-// - B starts the orb hunt, Y collects the next orb (report), T delivers the orbs (complete), then celebrates the finale.
+// - F6 starts the orb hunt, F7 collects the next orb (report), F8 delivers the orbs (complete), then celebrates the finale.
 // - Open "Quests" in the area list to see the journal and the HUD tracker (the engine's quest widgets).
 // State and progress are kept in the save slot, so a quest finished in an earlier Play stays finished.
 val orbs = listOf("[Quests] Orb 1", "[Quests] Orb 2", "[Quests] Orb 3")

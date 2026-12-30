@@ -72,6 +72,7 @@ MAX_TESTS = 40   # test files per commit (twice that for a shared check): the re
 TESTS_CHARS = 5500  # of all class names together: Windows caps a command line at 8191
 SLOW_S = 60      # a test class that took longer last time runs only when it changed or is <changed name>Test
 COMMON_NAME = 8  # a name more test classes than this mention says nothing: only the tests named after it count
+PLAYED = 20      # when more tests than this mention a template, a change of its script runs only those of the package templates
 TRACKER = (".issues/", "docs/backlog-archive.md")  # train.py: no build or guard reads these
 TASK_ID = re.compile(r"\b[A-Z][A-Z0-9]*-\d+[a-z]?\b")
 
@@ -106,6 +107,8 @@ CODE = re.compile(r"\.(?:kt|kts|java|gradle)$|^gradle/|^gradle\.properties$|^bui
 ANDROID_READS = re.compile(r"^android/|\.gradle(?:\.kts)?$|^gradle/|^gradle\.properties$")
 ONLINE = "services/online/"
 RESOURCE = re.compile(r"^assets/|/src/\w+/resources/|^src/\w+/resources/")
+TEMPLATES = "src/main/kotlin/com/pafoid/skate/templates/"
+TEMPLATE_FILE = re.compile(r"^src/main/resources/templates/(?!ai/)")
 MODIFIERS = r"(?:(?:public|internal|open|abstract|final|sealed|data|enum|value|inline|annotation|expect|actual|suspend|" \
             r"operator|infix|tailrec|const|lateinit|fun)\s+)*"
 DECLARATION = re.compile(rf"^(?:@\S+\s+)*{MODIFIERS}(?:(?:class|interface|object|typealias)\s+(\w+)"
@@ -327,10 +330,34 @@ def changed_members(repo: Repo, tip: str, path: str, text: str) -> set[str]:
     return {name for name, private, _, _ in seen if not private}
 
 
+def template_tests(repo: Repo, changed: list[str], tests: set[str]) -> list[str]:
+    """The [tests] that play a changed script or other file of a project template (TLG-196), which they never name: those that
+    mention a type of the template source that names the file, of the one template that uses that type (SkateHud's is
+    SkateGameTemplate), or of a test helper that mentions one of these."""
+    def mention(names: set[str], *at: str) -> set[str]:
+        return set(grep(repo, "-l", "-w", "-F", *(a for n in sorted(names) for a in ("-e", n)), at=list(at) or None)) if names else set()
+
+    def types(paths: set[str]) -> set[str]:
+        return {m.group(1) for p in paths for m in DECLARATION.finditer((repo.worktree / p).read_text(encoding="utf-8", errors="replace"))
+                if m.group(1)}
+    found: list[str] = []
+    for name in sorted({p.rsplit("/", 1)[-1] for p in changed if TEMPLATE_FILE.search(p)}):
+        sources = mention({name}, TEMPLATES)
+        names = types(sources)
+        users = {p for p in mention(names, TEMPLATES) if p.endswith("Template.kt")}
+        if len(users) == 1:
+            names |= types(users)
+        paths = mention(names)
+        played = (paths | mention(types({p for p in paths - tests if not p.endswith("Test.kt")}))) & tests
+        beside = {p for p in played if "/skate/templates/" in p}
+        found += sorted(beside) + (sorted(played - beside) if len(played) <= PLAYED else [])
+    return found
+
+
 def affected_tests(repo: Repo, tip: str, changed: list[str], limit: int = MAX_TESTS) -> tuple[list[str], int]:
     """(the test classes to run for what [changed] since [tip] on the landing worktree, how many more files of them were
     left out). In this order: the tests of the generated docs it may have made stale (generated_from), changed test
-    classes, <changed name>Test, tests that mention a changed member function and a type of its file, however common that type
+    classes, <changed name>Test, tests that play a changed template file (template_tests), tests that mention a changed member function and a type of its file, however common that type
     is (TLG-189; a function with a common name must be called, `.name(`, and few tests may do both: TLG-190), other tests named after a changed file or a type it declares, tests that mention
     a name a changed file declares (rare names only) or a changed resource's file name; a slow one, which starts whole
     editors, only when it changed itself or is <changed name>Test."""
@@ -369,6 +396,7 @@ def affected_tests(repo: Repo, tip: str, changed: list[str], limit: int = MAX_TE
     order = [p for p in changed if p in tests]
     order += sorted(p for p in tests if re.sub(r"Tests?$", "", p.rsplit("/", 1)[-1].rsplit(".", 1)[0]) in stems)
     sure = set(order)
+    order += template_tests(repo, changed, tests)
     common = sorted({m for m, _ in members if len(mentions.get(m, ())) > COMMON_NAME})
     calls: dict[str, set[str]] = {}
     for i in range(0, len(common), 400):

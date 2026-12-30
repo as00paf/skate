@@ -3,7 +3,7 @@
 | Component | Use |
 |-----------|-----|
 | `FollowCameraComponent` (GPL-05) | Third-person game camera: follow, orbit, spring-arm collision, shake. Driven by `FollowCameraSystem` while the scene runs. |
-| `FreeFlyCameraComponent` (TLG-09) | Fly the camera with WASD/E/Q and right-drag look while the scene runs. |
+| `FreeFlyCameraComponent` (TLG-09) | Fly the camera while the scene runs: WASD/E/Q, Shift and right-drag look, or a gamepad (the left stick flies, the right stick looks, RT / LT go up and down and LB is faster). It holds still while a modal menu is open. |
 | `CameraFocusComponent` (TLG-09) | Fly the camera to named viewpoints, optionally from runtime UI buttons. |
 | `FirstPersonCameraComponent` (GPL-22) | Camera at a target's eyes, looking the way it faces. Driven by `CameraCycleSystem` while the scene runs. |
 | `CameraCycleComponent` (GPL-22) | Switch the active camera between several scene cameras from an input action and/or a runtime UI button. |

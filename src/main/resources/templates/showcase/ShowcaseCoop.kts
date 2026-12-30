@@ -1,6 +1,6 @@
 // Feature Showcase: local co-op, one gamepad per player. Player 1's gamepad (the first one plugged
 // in) moves the red cube, player 2's (the second one) the blue cube, through the project actions showcase.coop.x and
-// showcase.coop.y (left stick; rebind them in Key Bindings). ctx.input.player(n) reads only player n's gamepad: the
+// showcase.coop.y (D-pad; rebind them in Key Bindings). ctx.input.player(n) reads only player n's gamepad: the
 // keyboard belongs to no player, so it moves neither cube. Unplug a pad and its cube stops and turns grey; plug it
 // back in and the same cube moves again.
 // Parameters (select [Co-op] Station, Script component):

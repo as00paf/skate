@@ -8,7 +8,10 @@ import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
 import com.pafoid.skate.engine.ecs.components.CharacterBody3D
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
+import com.pafoid.skate.engine.ecs.components.TerrainComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.components.VehicleComponent
+import com.pafoid.skate.engine.terrain.TerrainStep
 import com.pafoid.skate.templates.EmptyTemplate
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.ProjectCreator
@@ -35,10 +38,14 @@ class ComponentSetRefusalTest {
     private val collider = BoxCollider3D()
     private val body = RigidBody3D()
     private val character = CharacterBody3D()
+    private val vehicle = VehicleComponent()
+    private val terrain = TerrainComponent()
 
     init {
         scene.addChild(GameObject("Box").addComponent(Transform()).addComponent(body).addComponent(collider))
         scene.addChild(GameObject("Walker").addComponent(Transform()).addComponent(character))
+        scene.addChild(GameObject("Car").addComponent(Transform()).addComponent(vehicle))
+        scene.addChild(GameObject("Ground").addComponent(Transform()).addComponent(terrain))
     }
 
     @AfterEach
@@ -58,6 +65,9 @@ class ComponentSetRefusalTest {
             ),
         ),
     )
+
+    private fun setSteps(steps: String): OpResult =
+        set("Ground", "TerrainComponent", """{"recipe": {"steps": [$steps]}}""")
 
     private fun assertRefused(message: String, result: OpResult) =
         assertEquals(message, (result as? OpResult.Failed)?.message, "$result")
@@ -109,5 +119,34 @@ class ComponentSetRefusalTest {
         assertEquals(2, body.collisionLayer)
         assertEquals(3, body.collisionMask)
         assertEquals(Int.MIN_VALUE, character.collisionLayer)
+    }
+
+    @Test
+    fun Set_ChecksEveryWheelOfAList_AndNamesThePath() {
+        assertRefused(
+            "'wheels[1].radius' of VehicleComponent cannot be 0.0: it must be from 0.05 to 3",
+            set("Car", "VehicleComponent", """{"wheels": [{"radius": 0.4}, {"radius": 0}]}"""),
+        )
+        assertRefused(
+            "'wheels[0].lateralFriction[1].x' of VehicleComponent cannot be 120.0: it must be from 0 to 90",
+            set("Car", "VehicleComponent", """{"wheels": [{"lateralFriction": [{"x": 0}, {"x": 120}]}]}"""),
+        )
+        assertEquals(VehicleComponent(), vehicle)
+
+        assertSet(set("Car", "VehicleComponent", """{"wheels": [{"radius": 0.4}, {"radius": 0.5}]}"""))
+        assertEquals(listOf(0.4f, 0.5f), vehicle.wheels.map { it.radius })
+    }
+
+    @Test
+    fun Set_ChecksTheStepsOfATerrainRecipe() {
+        val before = terrain.recipe
+        assertRefused(
+            "'recipe.steps[1].settings.octaves' of TerrainComponent cannot be 0: it must be from 1 to 12",
+            setSteps("""{"type": "clamp"}, {"type": "noise", "settings": {"octaves": 0}}"""),
+        )
+        assertEquals(before, terrain.recipe)
+
+        assertSet(setSteps("""{"type": "noise", "amplitude": 0.5}"""))
+        assertEquals(listOf<TerrainStep>(TerrainStep.Noise(amplitude = 0.5f)), terrain.recipe.steps)
     }
 }

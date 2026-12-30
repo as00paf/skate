@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.ui.windows.project
 
 import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.imgui.MImGui
+import com.pafoid.skate.editor.operations.DefinitionRename
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 
@@ -25,8 +26,10 @@ class FieldRefusals {
     }
 }
 
-internal fun idProblem(strings: StringManager, typed: String, others: Collection<String>): String? = when (typed) {
-    "" -> strings.getString("definitions.id.blank")
-    in others -> strings.getString("definitions.id.taken", typed)
+internal fun idProblem(strings: StringManager, typed: String, others: Collection<String>): String? = when {
+    typed.isEmpty() -> strings.getString("definitions.id.blank")
+    typed in others -> strings.getString("definitions.id.taken", typed)
+    typed.any { it in DefinitionRename.RESERVED } ->
+        strings.getString("definitions.id.reserved", DefinitionRename.RESERVED.toList().joinToString(" "))
     else -> null
 }

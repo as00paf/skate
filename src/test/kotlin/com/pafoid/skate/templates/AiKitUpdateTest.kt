@@ -153,6 +153,52 @@ class AiKitUpdateTest {
     }
 
     @Test
+    fun StaleWarning_ForTheSameVersionWithOtherContents() {
+        val skill = ".claude/skills/skate-physics/SKILL.md"
+        val removed = ".claude/skills/skate-old/SKILL.md"
+        AiKit.write(dir, "Demo", TetrisTemplate.ID)
+        val current = readManifest().files
+        fun kit(files: Map<String, String>) = oldManifest(BuildConfig.ENGINE_VERSION, files = files)
+
+        val skillText = file(skill).readText()
+        file(skill).writeText("older build")
+        kit(current + (skill to Hashing.sha256("older build")))
+        val warning = assertNotNull(AiKitUpdater.staleWarning(dir))
+        assertTrue("another build" in warning && "(1 outdated)" in warning && "skate ai update" in warning, warning)
+        file(skill).writeText(skillText)
+
+        file(removed).apply { parentFile.mkdirs(); writeText("gone") }
+        kit(current + (removed to Hashing.sha256("gone")))
+        assertNotNull(AiKitUpdater.staleWarning(dir), "a file the kit no longer has")
+        file(removed).delete()
+
+        file(skill).delete()
+        kit(current - skill)
+        assertNotNull(AiKitUpdater.staleWarning(dir), "a file the kit gained")
+
+        AiKitUpdater.update(dir, "Demo")
+        assertNull(AiKitUpdater.staleWarning(dir), "updated")
+    }
+
+    @Test
+    fun StaleWarning_IgnoresFilesTheUserChangedOrDeleted() {
+        AiKit.write(dir, "Demo", EmptyTemplate.ID)
+        file("AGENTS.md").appendText("my notes")
+        file("CLAUDE.md").delete()
+        assertNull(AiKitUpdater.staleWarning(dir))
+
+        val files = readManifest().files + ("AGENTS.md" to Hashing.sha256("older build"))
+        oldManifest(BuildConfig.ENGINE_VERSION, EmptyTemplate.ID, files)
+        assertNull(AiKitUpdater.staleWarning(dir), "changed by the user and by the kit")
+    }
+
+    @Test
+    fun StaleWarning_IgnoresTheOsTheKitWasWrittenOn() {
+        AiKit.write(dir, "Demo", EmptyTemplate.ID, windows = !AiKit.isWindows())
+        assertNull(AiKitUpdater.staleWarning(dir))
+    }
+
+    @Test
     fun CompareVersions_ComparesNumberByNumber() {
         assertEquals(0, AiKitUpdater.compareVersions("v0.46.0.1.19", "v0.46.0.1.19"))
         assertTrue(AiKitUpdater.compareVersions("v0.46.0.1.9", "v0.46.0.1.19") < 0)

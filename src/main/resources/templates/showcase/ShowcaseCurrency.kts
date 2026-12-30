@@ -1,6 +1,6 @@
 // Feature Showcase: Currency station (ctx.currency, ctx.shop). The game declares "showcase.coins" in Assets/Data/game.currencies
 // and a "showcase.shop" selling a hat for 5 coins (2 in stock) in Assets/Data/game.shops.
-// - 7 picks up the next coin (+2 coins), 8 buys a hat from the merchant into this station's inventory.
+// - F3 picks up the next coin (+2 coins), F4 buys a hat from the merchant into this station's inventory.
 // - Open "Currency" in the area list to see the shop (the engine's shop widget) and the HUD balance.
 // Balances and the shop's stock are kept in the save slot.
 val coins = listOf("[Currency] Coin 1", "[Currency] Coin 2", "[Currency] Coin 3")

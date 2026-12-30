@@ -4,7 +4,9 @@ The Currencies window edits the game's currencies, saved in `Assets/Data/game.cu
 
 ## Edit currencies
 
-**Add Currency** adds one. Open a currency to set its name and symbol keys (strings keys, translated by your game), its **Initial**, **Min** and **Max** balance, its **Decimals** and whether it is **Persistent** (kept in saves). **Up**, **Down** and **Remove** reorder and delete currencies. Each edit is **one step you can undo** with Ctrl+Z. An invalid set (blank or repeated ids, an initial balance outside min and max) is refused and the reason is logged.
+**Add Currency** adds one. Open a currency to set its **Id**, its name and symbol keys (strings keys, translated by your game), its **Initial**, **Min** and **Max** balance, its **Decimals** and whether it is **Persistent** (kept in saves). **Up**, **Down** and **Remove** reorder and delete currencies. Each edit is **one step you can undo** with Ctrl+Z. An invalid set (blank or repeated ids, an initial balance outside min and max) is refused and the reason is logged.
+
+Shop prices and **Wallet** components in scenes and prefabs follow a change of the **Id**. Scripts do not: the console names those that still use the old id.
 
 ## Try a balance
 
@@ -16,4 +18,4 @@ A **Wallet** component on any object, such as a merchant or a chest, holds that 
 
 ## From the command line
 
-The same actions exist as operations for the CLI and MCP: `currency.list`, `currency.define`, `currency.add`, `currency.spend`, `currency.set` and `currency.reset`.
+The same actions exist as operations for the CLI and MCP: `currency.list`, `currency.define`, `currency.rename`, `currency.add`, `currency.spend`, `currency.set` and `currency.reset`.

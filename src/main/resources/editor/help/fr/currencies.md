@@ -4,7 +4,9 @@ La fenêtre Monnaies modifie les monnaies du jeu, enregistrées dans `Assets/Dat
 
 ## Modifier les monnaies
 
-**Ajouter une monnaie** en crée une. Ouvrez une monnaie pour régler les clés de son nom et de son symbole (clés de textes, traduites par votre jeu), son solde **Initial**, **Min** et **Max**, ses **Décimales** et si elle est **Persistante** (conservée dans les sauvegardes). **Monter**, **Descendre** et **Supprimer** réorganisent et suppriment les monnaies. Chaque modification est **une étape que vous pouvez annuler** avec Ctrl+Z. Un ensemble invalide (identifiants vides ou répétés, solde initial hors du min et du max) est refusé et la raison est écrite dans la console.
+**Ajouter une monnaie** en crée une. Ouvrez une monnaie pour régler son **Id**, les clés de son nom et de son symbole (clés de textes, traduites par votre jeu), son solde **Initial**, **Min** et **Max**, ses **Décimales** et si elle est **Persistante** (conservée dans les sauvegardes). **Monter**, **Descendre** et **Supprimer** réorganisent et suppriment les monnaies. Chaque modification est **une étape que vous pouvez annuler** avec Ctrl+Z. Un ensemble invalide (identifiants vides ou répétés, solde initial hors du min et du max) est refusé et la raison est écrite dans la console.
+
+Les prix des boutiques et les composants **Portefeuille** des scènes et des prefabs suivent le changement de l'**Id**. Les scripts non : la console nomme ceux qui utilisent encore l'ancien id.
 
 ## Essayer un solde
 
@@ -16,4 +18,4 @@ Un composant **Portefeuille** sur un objet, comme un marchand ou un coffre, cont
 
 ## En ligne de commande
 
-Les mêmes actions existent comme opérations pour la CLI et le MCP : `currency.list`, `currency.define`, `currency.add`, `currency.spend`, `currency.set` et `currency.reset`.
+Les mêmes actions existent comme opérations pour la CLI et le MCP : `currency.list`, `currency.define`, `currency.rename`, `currency.add`, `currency.spend`, `currency.set` et `currency.reset`.

@@ -48,7 +48,10 @@ internal class FileEdits private constructor(
 
     companion object {
         fun before(vararg files: File, delete: (File) -> Unit = { it.delete() }): FileEdits =
-            FileEdits(files.toList(), files.map(::contentOf), delete)
+            before(files.toList(), delete)
+
+        fun before(files: List<File>, delete: (File) -> Unit = { it.delete() }): FileEdits =
+            FileEdits(files, files.map(::contentOf), delete)
 
         fun created(vararg files: File, delete: (File) -> Unit = { it.delete() }): FileEdits =
             FileEdits(files.toList(), files.map { null }, delete).apply { written() }

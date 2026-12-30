@@ -1,14 +1,12 @@
 package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.editor.commands.project.EditQuestsCommand
+import com.pafoid.skate.editor.commands.project.IdChange
 import com.pafoid.skate.editor.commands.project.QuestStateCommand
-import com.pafoid.skate.engine.assets.project.AssetFolder
-import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.gameplay.quests.QuestDefinition
 import com.pafoid.skate.engine.gameplay.quests.QuestService
 import com.pafoid.skate.engine.gameplay.quests.QuestSet
 import com.pafoid.skate.engine.gameplay.quests.QuestState
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -16,8 +14,6 @@ import kotlinx.serialization.json.putJsonArray
 import java.io.File
 
 object QuestOps {
-    const val FILE_NAME = "game.quests"
-
     private val questParam =
         OpParam("quest", OpParamType.STRING, required = true, doc = "Quest id, as quests.list shows it")
     private val objectiveParam =
@@ -25,31 +21,11 @@ object QuestOps {
 
     data class ObjectiveArgs(val quest: String, val objective: String)
 
-    fun file(session: EditorSession): File =
-        File(ProjectLayout.assetsDir(session.project.getProjectDirectory()), "${AssetFolder.DATA.dirName}/$FILE_NAME")
-
-    private data class Loaded(val file: File, val stamp: Long, val length: Long, val set: QuestSet)
-
-    private var loaded: Loaded? = null
-
-    fun load(session: EditorSession): QuestSet {
-        val file = file(session)
-        if (!file.isFile) return QuestSet()
-        val cached = loaded?.takeIf {
-            it.file == file && it.stamp == file.lastModified() && it.length == file.length()
-        }
-        return cached?.set ?: decode(file).also { loaded = Loaded(file, file.lastModified(), file.length(), it) }
-    }
-
-    private fun decode(file: File): QuestSet = try {
-        QuestSet.decode(file.readText())
-    } catch (e: SerializationException) {
-        throw OpFailure("${file.name} is not a valid quest set: ${e.message}").apply { initCause(e) }
-    }
+    fun file(session: EditorSession): File = QuestSetFile.of(session)
 
     fun service(session: EditorSession): QuestService {
         val quests = session.engine.quests
-        val set = load(session)
+        val set = QuestSetFile.loadValid(file(session))
         if (quests.all != set.quests) quests.define(set)
         return quests
     }
@@ -80,11 +56,20 @@ object QuestOps {
                 })
             }
         }
+        putJsonArray("rewards") {
+            quest.rewards.forEach {
+                add(buildJsonObject {
+                    put("kind", it.kind)
+                    put("id", it.id)
+                    put("amount", it.amount)
+                })
+            }
+        }
     }
 
     val list = object : Operation<Unit>(
         "quests.list",
-        "The game's quests with their state (LOCKED|AVAILABLE|ACTIVE|COMPLETED|FAILED) and objective progress",
+        "The game's quests with their state (LOCKED|AVAILABLE|ACTIVE|COMPLETED|FAILED), objective progress and rewards",
         OpKind.QUERY,
     ) {
         override fun parse(args: OpArgs) = Unit
@@ -110,9 +95,57 @@ object QuestOps {
     fun replace(session: EditorSession, set: QuestSet): OpResult {
         val problems = set.validate()
         if (problems.isNotEmpty()) throw OpFailure("Invalid quests: ${problems.joinToString("; ")}")
-        val before = load(session)
-        val command = EditQuestsCommand(file(session), session.engine.quests, before, set)
+        val file = file(session)
+        val command = EditQuestsCommand(file, session.engine.quests, QuestSetFile.load(file).set, set)
         return session.edit(command.takeUnless { it.isNoOp })
+    }
+
+    data class RenameArgs(val quest: String, val id: String, val objective: String? = null)
+
+    val rename = object : Operation<RenameArgs>(
+        "quests.rename",
+        "Changes the id of a quest, or of one of its objectives, and the quests and skills that require it. " +
+            "${DefinitionRename.SCRIPTS_DOC}; one undo step",
+        OpKind.EDIT,
+        listOf(
+            questParam,
+            DefinitionRename.newIdParam,
+            objectiveParam.copy(required = false, doc = "Objective id; omit to rename the quest"),
+        ),
+    ) {
+        override fun parse(args: OpArgs) =
+            RenameArgs(args.string("quest"), args.string("id"), args.optString("objective"))
+
+        override fun run(session: EditorSession, args: RenameArgs): OpResult {
+            val file = file(session)
+            val before = QuestSetFile.loadValid(file)
+            val quest = known(service(session), args.quest)
+            if (args.objective != null) {
+                val change = IdChange(args.objective, args.id)
+                val after = QuestSet(before.quests.map { if (it.id == quest.id) it.withObjective(change) else it })
+                return DefinitionRename("Objective", change, quest.objectives.map { it.id })
+                    .run(session, listOf(QuestSetFile.change(file, before, after, session.engine.quests::define)))
+            }
+            val change = IdChange(args.quest, args.id)
+            val after = QuestSet(
+                before.quests.map { it.copy(id = change.of(it.id), requires = change.of(it.requires)) },
+            )
+            val skillFile = SkillSetFile.of(session)
+            val skills = SkillSetFile.load(skillFile).set
+            val skillsAfter = skills.copy(
+                skills = skills.skills.map { it.copy(requiresQuests = change.of(it.requiresQuests)) },
+            )
+            return DefinitionRename("Quest", change, before.quests.map { it.id }).run(
+                session,
+                listOf(
+                    QuestSetFile.change(file, before, after, session.engine.quests::define),
+                    SkillSetFile.change(skillFile, skills, skillsAfter, session.engine.skills::define),
+                ),
+            )
+        }
+
+        private fun QuestDefinition.withObjective(change: IdChange) =
+            copy(objectives = objectives.map { it.copy(id = change.of(it.id)) })
     }
 
     val start = object : Operation<String>(
@@ -183,5 +216,5 @@ object QuestOps {
         }
     }
 
-    val all: List<Operation<*>> = listOf(list, define, start, complete, fail, reset)
+    val all: List<Operation<*>> = listOf(list, define, rename, start, complete, fail, reset)
 }

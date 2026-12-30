@@ -57,6 +57,9 @@ class WeaponsWindow(
 
     private fun body(all: List<WeaponDefinition>, index: Int, w: WeaponDefinition) {
         fun update(change: WeaponDefinition) = define(all.toMutableList().also { it[index] = change })
+        fields.id("id", w.id, all.map { it.id } - w.id) {
+            EditorViews.run(WeaponOps.rename, WeaponOps.RenameArgs(w.id, it))
+        }
         for (section in WeaponRows.sections) {
             val rows = section.rowsFor(w)
             if (rows.isEmpty()) continue

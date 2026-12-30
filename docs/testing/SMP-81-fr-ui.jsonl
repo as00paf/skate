@@ -1,0 +1,28 @@
+{"op": "wait", "seconds": 4}
+{"op": "key", "keys": "f12"}
+{"op": "wait", "seconds": 8}
+{"op": "click", "x": 957, "y": 454}
+{"op": "wait", "seconds": 1}
+{"op": "shot", "name": "pause-fr"}
+{"op": "wait", "seconds": 3}
+{"op": "click", "x": 247, "y": 624}
+{"op": "wait", "seconds": 0.5}
+{"op": "click", "x": 330, "y": 399}
+{"op": "wait", "seconds": 2}
+{"op": "shot", "name": "fr-achievements"}
+{"op": "click", "x": 330, "y": 430}
+{"op": "wait", "seconds": 2}
+{"op": "shot", "name": "fr-quests"}
+{"op": "click", "x": 330, "y": 525}
+{"op": "wait", "seconds": 2}
+{"op": "shot", "name": "fr-stats"}
+{"op": "wait", "seconds": 3}
+{"op": "shot", "name": "fr-instructions"}
+{"op": "wait", "seconds": 7}
+{"op": "shot", "name": "after-hgv"}
+{"op": "wait", "seconds": 3}
+{"op": "shot", "name": "replay-y"}
+{"op": "wait", "seconds": 6}
+{"op": "shot", "name": "control-t"}
+{"op": "wait", "seconds": 3}
+{"op": "shot", "name": "t-again"}

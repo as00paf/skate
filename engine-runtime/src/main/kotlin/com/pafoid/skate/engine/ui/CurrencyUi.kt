@@ -113,7 +113,10 @@ object ShopWidget {
     const val NAME = "ShopWidget"
     private const val PREFIX = "Shop_"
 
-    fun create(shopId: String): GameObject = GameObject(PREFIX + shopId).apply {
+    /** The object name that tells which shop a widget shows. */
+    fun nameFor(shopId: String): String = PREFIX + shopId
+
+    fun create(shopId: String): GameObject = GameObject(nameFor(shopId)).apply {
         tag = NAME
         addComponent(UIElementComponent().placed(0.5f, 0.5f, 0f, 0f, 700f, 500f))
         addComponent(UIListComponent(itemHeight = 40f))
