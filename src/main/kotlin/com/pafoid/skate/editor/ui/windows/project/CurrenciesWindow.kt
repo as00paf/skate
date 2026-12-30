@@ -19,7 +19,7 @@ class CurrenciesWindow(
     private val currency: () -> CurrencyService,
 ) : EditorWindow(NAME) {
     private val strings = engine.stringManager
-    private val fields = DefinitionFields(strings, "currencies")
+    private val fields = DefinitionFields(strings, engine.gameStrings, "currencies")
 
     override val icon: String = Icons.COINS
     override val relatedWindows: List<String> = listOf("window.shops", "window.console")
@@ -60,8 +60,8 @@ class CurrenciesWindow(
         fields.id("id", definition.id, all.map { it.id } - definition.id) {
             fields.refusals.submit(CurrencyOps.rename, CurrencyOps.RenameArgs(definition.id, it))
         }
-        fields.text("name_key", definition.nameKey) { update(definition.copy(nameKey = it)) }
-        fields.text("symbol_key", definition.symbolKey) { update(definition.copy(symbolKey = it)) }
+        fields.textKey("name_key", definition.nameKey) { update(definition.copy(nameKey = it)) }
+        fields.textKey("symbol_key", definition.symbolKey) { update(definition.copy(symbolKey = it)) }
         fields.text("icon", definition.icon) { update(definition.copy(icon = it)) }
         amount("initial", definition.initial) { update(definition.copy(initial = it)) }
         amount("min", definition.min) { update(definition.copy(min = it)) }

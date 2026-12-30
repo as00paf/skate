@@ -20,7 +20,7 @@ class QuestsWindow(
     private val quests: () -> QuestService,
 ) : EditorWindow(NAME) {
     private val strings = engine.stringManager
-    private val fields = DefinitionFields(strings, "quests")
+    private val fields = DefinitionFields(strings, engine.gameStrings, "quests")
     private val form = QuestForm(strings, fields)
 
     override val icon: String = Icons.SCROLL

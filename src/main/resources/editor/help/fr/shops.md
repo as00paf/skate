@@ -8,6 +8,10 @@ Une boutique a besoin d'une monnaie avant qu'**Ajouter une entrée** fonctionne.
 
 Les widgets de boutique des scènes et des prefabs suivent le changement de l'**Id** d'une boutique. Les scripts non : la console nomme ceux qui utilisent encore l'ancien id.
 
+## Écrire les textes
+
+Le champ **Texte** sous une clé contient ce que le joueur lit, dans la langue actuelle du jeu. Tant qu'une clé n'a pas de texte, une ligne jaune dit que le joueur voit `!!clé!!` : écrivez le texte dans ce champ. Il est enregistré aussitôt dans `Assets/strings.properties`, ou dans `strings_fr.properties` quand le jeu est en français et que ce fichier existe. Ctrl+Z l'annule.
+
 ## En ligne de commande
 
-Les mêmes actions existent comme opérations pour la CLI et le MCP : `shop.list`, `shop.define` et `shop.rename`.
+Les mêmes actions existent comme opérations pour la CLI et le MCP : `shop.list`, `shop.define` et `shop.rename`. `text.list` donne ces textes et ceux qui manquent, et `text.set` en écrit un.

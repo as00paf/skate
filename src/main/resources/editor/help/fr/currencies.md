@@ -16,6 +16,10 @@ Les prix des boutiques et les composants **Portefeuille** des scènes et des pre
 
 Un composant **Portefeuille** sur un objet, comme un marchand ou un coffre, contient le solde de cet objet pour chaque monnaie. Modifiez-le dans la fenêtre Propriétés.
 
+## Écrire les textes
+
+Le champ **Texte** sous une clé contient ce que le joueur lit, dans la langue actuelle du jeu. Tant qu'une clé n'a pas de texte, une ligne jaune dit que le joueur voit `!!clé!!` : écrivez le texte dans ce champ. Il est enregistré aussitôt dans `Assets/strings.properties`, ou dans `strings_fr.properties` quand le jeu est en français et que ce fichier existe. Ctrl+Z l'annule.
+
 ## En ligne de commande
 
-Les mêmes actions existent comme opérations pour la CLI et le MCP : `currency.list`, `currency.define`, `currency.rename`, `currency.add`, `currency.spend`, `currency.set` et `currency.reset`.
+Les mêmes actions existent comme opérations pour la CLI et le MCP : `currency.list`, `currency.define`, `currency.rename`, `currency.add`, `currency.spend`, `currency.set` et `currency.reset`. `text.list` donne ces textes et ceux qui manquent, et `text.set` en écrit un.

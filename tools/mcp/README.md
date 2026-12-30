@@ -410,6 +410,13 @@ completes later.
 | `terrain_stroke` | edit | One sculpt or paint stroke along terrain-local points; creates the terrain asset first if needed | `scene`* (string): Scene name<br>`entity`* (string): Path of the entity with the TerrainComponent, Parent/Child<br>`tool`* (string): raise\|lower\|smooth\|flatten\|noise\|ramp\|paint_biome<br>`points`* (object): {"points": [[x, z], ...]}: terrain-local metres, one brush step each<br>`radius` (number): Brush radius in metres (default 5)<br>`strength` (number): Raise/Lower: metres per second; others: blend rate per second (default 2)<br>`step` (number): Seconds of brush per point (default 0.033333335)<br>`noiseScale` (number): Noise: bump size in metres (default 8)<br>`biome` (integer): Paint: biome index (default 0)<br>`height` (number): Flatten: target height (default: the ground under the first point) |
 | `terrain_usePaintedBiomes` | edit | Switches a terrain to painted biomes, starting from the biomes it shows now | `scene`* (string): Scene name<br>`entity`* (string): Path of the entity with the TerrainComponent, Parent/Child |
 
+### text
+
+| Tool | Kind | Description | Arguments |
+|------|------|-------------|-----------|
+| `text_list` | query | The text keys that the game's currencies, shops, quests, skills, achievements and weapons use, each with its text in the game's current language; the player sees !!key!! for a key marked missing | `missing` (boolean): Only the keys without a text |
+| `text_set` | edit | Writes the text of a key in Assets/strings.properties, or in strings_<language>.properties; one undo step | `key`* (string): Text key, such as currency.coins<br>`text`* (string): The text the player sees; empty removes the project's text of this key<br>`language` (string): Two-letter code of a translation, such as fr; default: the game's default text |
+
 ### viewport
 
 | Tool | Kind | Description | Arguments |

@@ -92,7 +92,8 @@ internal fun DefinitionFields.reference(
             choices.refresh()
             choices.problem(strings, typed) ?: problem(typed)
         },
-        picker, commit,
+        picker,
+        commit = commit,
     )
     if (!refused) unknown(field, value, choices)
 }

@@ -17,8 +17,8 @@ class QuestForm(private val strings: StringManager, private val fields: Definiti
         fields.id("id", quest.id, all.map { it.id } - quest.id) {
             fields.refusals.submit(QuestOps.rename, QuestOps.RenameArgs(quest.id, it))
         }
-        fields.text("title_key", quest.titleKey) { update(quest.copy(titleKey = it)) }
-        fields.text("description_key", quest.descriptionKey) { update(quest.copy(descriptionKey = it)) }
+        fields.textKey("title_key", quest.titleKey) { update(quest.copy(titleKey = it)) }
+        fields.textKey("description_key", quest.descriptionKey) { update(quest.copy(descriptionKey = it)) }
         requirements(quest, all.map { it.id } - quest.id, ::update)
         fields.flag("ordered", quest.ordered) { update(quest.copy(ordered = it)) }
         ImGui.sameLine()
@@ -74,7 +74,7 @@ class QuestForm(private val strings: StringManager, private val fields: Definiti
         fields.id("objective_id", objective.id, quest.objectives.map { it.id } - objective.id) {
             fields.refusals.submit(QuestOps.rename, QuestOps.RenameArgs(quest.id, it, objective.id))
         }
-        fields.text("objective_description_key", objective.descriptionKey) {
+        fields.textKey("objective_description_key", objective.descriptionKey) {
             update(objective.copy(descriptionKey = it))
         }
         fields.text("objective_stat", objective.stat.orEmpty()) { update(objective.copy(stat = it.ifEmpty { null })) }

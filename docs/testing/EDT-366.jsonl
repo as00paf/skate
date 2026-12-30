@@ -1,0 +1,26 @@
+// EDT-366: a new currency, skill and quest warn until their text is written beside the key. Setup and command: EDT-366.md
+{"op":"click","path":"menu/menu.view/menu.view.windows/window.currencies"}
+{"op":"click","path":"window.currencies/btn.window.maximize"}
+{"op":"wait","frames":20}
+{"op":"click","path":"window.currencies/currencies.add"}
+{"op":"wait","frames":10}
+{"op":"click","path":"window.currencies/currency_1"}
+{"op":"wait","frames":10}
+{"op":"expect","path":"window.currencies/currencies.field.name_key.missing"}
+{"op":"shot","name":"currency_missing"}
+{"op":"type","path":"window.currencies/currencies.field.name_key.text","text":"Rubies"}
+{"op":"wait","frames":10}
+{"op":"shot","name":"currency_written"}
+{"op":"click","path":"window.currencies/btn.window.restore"}
+{"op":"wait","frames":20}
+{"op":"click","path":"menu/menu.view/menu.view.windows/window.skills"}
+{"op":"click","path":"window.skills/btn.window.maximize"}
+{"op":"wait","frames":20}
+{"op":"click","path":"window.skills/skill_editor.skill.add"}
+{"op":"wait","frames":10}
+{"op":"expect","path":"window.skills/skill_editor.field.nameKey.missing"}
+{"op":"shot","name":"skill_missing"}
+{"op":"click","path":"window.skills/skill_showcase.quickfeet"}
+{"op":"wait","frames":10}
+{"op":"shot","name":"skill_with_text"}
+{"op":"wait","seconds":2}

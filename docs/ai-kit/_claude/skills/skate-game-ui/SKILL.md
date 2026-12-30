@@ -45,9 +45,10 @@ It draws on top of the game camera's view, in the exported game and in editor Pl
 - `args` fill the `%s` placeholders in order (an arg `@items.sword` is that key's text); so do a button's `labelArgs`.
   `quantity` picks a plural form: the key is a base of `.one`, `.other`, `.few`... variants; the count is the first arg.
 - `\n` in a string starts a new line, aligned on its own by `alignX`. Long text does not wrap: break it yourself.
-- New projects already have `Assets/strings.properties`. It is a plain text file the editor does not rewrite: add
-  your keys to it with your file tools (`file.create` only makes new files, such as `strings_fr.properties`).
-  A missing key draws the key itself, which is easy to spot in a check.
+- New projects already have `Assets/strings.properties`. `text.set --key hud.score --text "Score  %s"` writes one text
+  (add `--language fr` for a translation, after the default text), or edit the files with your file tools.
+  A missing key draws `!!key!!`. `text.list --missing true` names the keys that currencies, shops, quests, skills,
+  achievements and weapons use and that have no text yet.
 - `project.setLanguages --languages en,fr --startup en` sets the languages the game offers and the one it starts
   in. Offer a language only once its `strings_<lang>.properties` exists. `project.setGameLanguage --locale fr`
   switches the game's current language in `game.settings.json`, to preview a translation.
