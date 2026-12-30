@@ -604,6 +604,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **REN-157** `P2` Saving a scene writes the day/night cycle's light into it
   - Do: (docs/audit/ux/qa-51/A14.md A14-10, owner to verify) DayNightCycleSystem writes the ambient colour, its strength and the Sun's direction straight into the environment and the Sun, so a save changes values nobody edited. Keep the authored values apart from the computed ones.
   - Done when: a test adds a cube to a new scene, runs the cycle, saves, and only the cube differs in the file; the picture is unchanged.
+- [x] **REN-159** `P2` Particles ignore the scene's light
+  - Do: (found in CB-14) white powder glows at night, so CrashBang needs a second set of prefabs. Repro: set night to false on entity Snow in ../crashbang Scenes/CrashBang.scene, then skate op scene.capture . --scene CrashBang --at 900. Add a setting on the particle emitter that lights its particles by the scene (sun, ambient and nearby lights as far as the budget allows), off for existing emitters so fire and stars keep their look.
+  - Done when: a GPU test shows the same emitter darker at night with the setting on and unchanged with it off; the frame cost of 5000 lit particles is measured; docs and tooltips in English and French.
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -3001,6 +3004,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **GPL-142** `P3` A character touching a vault box cannot vault it
   - Do: (GPL-140, read in the code, not tried in play) a vault keeps its near limit of 0.56 m, so a player who walks slowly into the orange box of the Parkour course and stands against it is refused and must step back and run. First confirm it in play. Then let him over the box from a standstill (a climb instead of the vault clip, or a step back into the clip), without changing the vault with a run-up.
   - Done when: it is stated whether it happens; if so, a test with a real character pressed against the box gets over it, and the vault from a run is unchanged.
+- [x] **GPL-146** `P3` The follow camera hides his hands under the Parkour monkey bars
+  - Do: (found in ANI-86, docs/testing/ANI-86.md) under the monkey bars the follow camera comes so close that his hands are often above the view, so the player cannot see what he holds. Find what pulls it in (the bars as an obstacle, or its height), and keep his hands and the next bars in view while he hangs, without changing the camera on the ground.
+  - Done when: a test keeps his hands inside the view while he holds and moves along the bars; seen in a window in Parkour.
 
 ## In-game UI — `GUI` (`skate-gameui`)
 
@@ -5097,6 +5103,26 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **EDT-372** `P2` Animator: adding a state moves the others
   - Do: (docs/audit/ux/qa-51/A12.md A12-4, U3, U6) store the places of all states at the first edit; mark the engine's controllers in the list; show the controller again when the selection is gone after an undo.
   - Done when: adding a state moves no other state and the saved file holds all places, by test.
+- [x] **EDT-367** `P2` Status bar: a long message is written over the scene name
+  - Do: (docs/audit/ux/qa-51/A11.md A11-5) shorten the message to the free space, with the whole text in its tooltip.
+  - Done when: the steps of A11-5 leave the scene name readable at 1920 and 1280 pixels, by test.
+- [x] **EDT-381** `P2` Key conflict dialog: translated title, and Escape closes only the dialog
+  - Do: (docs/audit/ux/qa-51/A13.md A13-3, U6) the title reads kb_conflict_dialog, and Escape also closes Key Bindings. Put the Reset of a group at the right, as a button.
+  - Done when: after Escape, Key Bindings is still open and the key is unchanged; by test.
+- [x] **EDT-384** `P2` Help and Key Bindings name the right window
+  - Do: (docs/audit/ux/qa-51/A13.md A13-6, U5) dead zones are in Project Settings > Input; the Editor Settings article describes pages that do not exist; the Export article says two targets, the window has five; remove (with Ctrl) from the names of Search Everywhere and Duplicate.
+  - Done when: the texts match the pages and targets of the windows, in both languages.
+- [x] **EDT-375** `P2` Video to Animation says what it needs first
+  - Do: (docs/audit/ux/qa-51/A12.md U1, U2) check the setup when the window opens and show the result at the top; look for Python before the download of the pose model; put the steps in Help instead of docs/mocap-setup.md.
+  - Done when: a first opening without Python says so without a click, and nothing is downloaded; by test.
+  - docs/audit/ux/qa-51/A13.md U7: in Video to Animation, two lists and two fields have no label.
+- [x] **EDT-382** `P2` No English or raw text in the French editor
+  - Do: (docs/audit/ux/qa-51/A13.md A13-4 table, U4) On/Off, METRIC, character.take_control, GB beside Mo, GLFW_JOYSTICK_1, key names; one French term for version control.
+  - Done when: none of the texts of the table is left, and a test refuses an action without a name in both languages.
+- [x] **EDT-385** `P3` Renaming a skill leaves the old id in the Skills components
+  - Do: (found in EDT-364) a skill rename does not reach the granted and slots lists of the Skills components. Use DefinitionRename and SceneIds of EDT-364, so that open scenes, closed scenes and prefabs follow, as one undo step, and the scripts with the old id are listed.
+  - Done when: a test renames a skill that a character in an open scene, in a closed scene and in a prefab has, and all three keep it; undo restores them.
+  - Deps: EDT-364
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -5885,6 +5911,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **TLG-196** `P2` A landing that changes a template script runs the tests that play that template
   - Do: SMP-80 changed templates/fps/arena.kts and landed (60c06da54), but FpsArenaPlayTest failed only in the CI of batch 87. Check in that landing's job which test classes were chosen and why this one was not, then make a change under src/main/resources/templates choose the tests that play it.
   - Done when: the choice for a change of fps/arena.kts holds FpsArenaPlayTest; by test.
+- [x] **TLG-197** `P1` CI: SampleExportTest runs out of memory in the tools job
+  - Do: batch 91 (PR #315, run 52798998191) went red in the tools job: SampleExportTest.CliExportedSamples_LoadFromAnotherFolder, OutOfMemoryError in one of its two exports at once, after 'Retried waiting for GCLocker too often allocating 7333181 words' (a 59 MB array). The tools:cli tests have 1G of heap, the root tests 2G. Give them the room they need.
+  - Done when: the tools job of batch 91 is green.
 
 ## Quality — `QA` (`skate-qa`)
 
@@ -6887,6 +6916,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **CLI-87** `P3` component.set still accepts bad numbers inside nested structures and lists
   - Do: found in CLI-82 (FieldRefusal checks numbers and vectors of the component's own fields only). Wheel lists, terrain recipes and other nested @Range values are refused by the Properties fields but not by component.set. Walk nested values with the same FieldRange rule and name the path in the message.
   - Done when: a test shows a bad value in a wheel list is refused with its path, and a good one is set.
+- [x] **CLI-93** `P2` scene.capture does not seem to run the project's own code
+  - Do: (found in SMP-82, not proven) with the same input, scenario.run opens the legend sections of the Feature Showcase (its game module in Code/), and scene.capture does not, so the capture goes to another station. Confirm it first with one input file run both ways. If it is so, build and load the game module for scene.capture and scene.record as scenario.run does, or say in the result that the project's code did not run.
+  - Done when: it is stated whether it happens; if so, a test captures a scene whose look depends on a component from Code/ and sees it, and the skate-testing skill says what a capture runs.
 
 ## Samples & templates — `SMP` (`skate-samples`)
 
