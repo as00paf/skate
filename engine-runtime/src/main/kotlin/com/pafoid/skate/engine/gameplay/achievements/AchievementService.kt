@@ -21,6 +21,7 @@ data class AchievementUnlocked(val definition: AchievementDefinition) : Gameplay
  * Progress and unlocks for one game's [AchievementSet]. Progress is per save slot: [write] and [read] keep it in the
  * `achievements` section. Unknown ids are warned about once and ignored.
  */
+@Suppress("TooManyFunctions")
 class AchievementService(
     private val publish: (Event) -> Unit = {},
     private val clock: () -> Long = System::currentTimeMillis,
@@ -48,6 +49,9 @@ class AchievementService(
 
     fun progress(id: String): Int = progress[id] ?: 0
 
+    /** 0 for an unknown achievement, which is warned about once. */
+    fun goal(id: String): Int = known(id)?.goal ?: 0
+
     fun isUnlocked(id: String): Boolean = id in unlockedAt
 
     fun report(id: String, amount: Int = 1) = change(id) { progress(id) + amount.coerceAtLeast(0) }
@@ -73,11 +77,7 @@ class AchievementService(
     }
 
     private fun change(id: String, newValue: (AchievementDefinition) -> Int) {
-        val definition = definitions[id]
-        if (definition == null) {
-            if (warned.add(id)) warn("Unknown achievement '$id'")
-            return
-        }
+        val definition = known(id) ?: return
         val value = newValue(definition).coerceIn(0, definition.goal)
         if (isUnlocked(id) || value == progress(id)) return
         progress[id] = value
@@ -86,6 +86,12 @@ class AchievementService(
             unlockTimes[id] = clock()
             publish(AchievementUnlocked(definition))
         }
+    }
+
+    private fun known(id: String): AchievementDefinition? {
+        val definition = definitions[id]
+        if (definition == null && warned.add(id)) warn("Unknown achievement '$id'")
+        return definition
     }
 
     override fun write(save: SaveGame) {

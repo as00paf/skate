@@ -15,6 +15,8 @@ class GameScriptAchievements(
 
     override fun progress(id: String): Int = service.progress(id)
 
+    override fun goal(id: String): Int = service.goal(id)
+
     override fun isUnlocked(id: String): Boolean = service.isUnlocked(id)
 
     override fun onUnlocked(handler: (id: String) -> Unit) =

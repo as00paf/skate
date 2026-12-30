@@ -27,10 +27,10 @@ popup (EDT-26) and the AI kit's `script-api.md`.
 | `ctx.leaderboards` (`submit(board, score, details, onDone)`, `top(board, count, onResult)`, `aroundMe(board, range, onResult)`, `setName(name, onDone)`, `isOnline`, `name`) | The game's online leaderboards on the Skate online service, declared in the project's Online settings; a local board on the player's computer answers (`online = false`) when the service is unreachable or not configured, and offline scores are sent when it answers again. Calls return at once; the callback runs later on the game's thread, and is dropped if the script was destroyed or reloaded meanwhile. Undeclared boards and out-of-bounds scores answer `ok = false` with a console line (SCR-46) |
 | `ctx.net` (`host(options)`, `join(code, options)`, `joinAddress(address, options)`, `leave()`, `failureCause`, `players`, `localPlayer`, `shared`, `send(name, payload, to)`, `on(name, handler)`, `input(playerId)`, `spawn(prefab, owner, position, rotation)`, `isMine(entity)`, `loadScene(name)`) | The game's online session, started with each Play run and each exported game. Offline the game is its own host with one local player, so the same script runs in single player. Results and changes arrive on `ctx.events` as `net.*` events. Message handlers run like leaderboard callbacks: dropped once the script is gone. Names and shared keys starting with `skate.` belong to the engine and are refused (SCR-47) |
 | `ctx.stats` (`get(stat)`, `base(stat)`, `setBase(stat, value)`, `addModifier(stat, op, amount, source, duration)`, `removeBySource(source)`, `of(entity)`, `onChanged(handler)`) | The attributes (health, speed, ...) of the script's own entity, from its Stats component; `of(entity)` is another entity's. An entity without the component or an undeclared stat reads 0, ignores writes and logs once. See [Stats and quests](#stats-and-quests) |
-| `ctx.quests` (`start(id)`, `report(quest, objective, amount)`, `complete(quest, objective)`, `fail(id)`, `state(id)`, `progress(quest, objective)`, `onCompleted(handler)`) | The game's quests, declared in its quests asset, with state and progress kept in every save slot. An undeclared quest or objective is ignored and logged once. See [Stats and quests](#stats-and-quests) |
+| `ctx.quests` (`start(id)`, `report(quest, objective, amount)`, `complete(quest, objective)`, `fail(id)`, `state(id)`, `progress(quest, objective)`, `rewards(id)`, `onCompleted(handler)`) | The game's quests, declared in its quests asset, with state and progress kept in every save slot. `rewards` lists what the quest gives (`kind`, `id`, `amount`). An undeclared quest or objective is ignored and logged once. See [Stats and quests](#stats-and-quests) |
 | `ctx.currency` (`balance(id)`, `add(id, amount)`, `spend(id, amount)`, `canAfford(cost)`, `onChanged(handler)`) | The player's wallet, for the currencies the game declares, kept in every save slot. `add` returns the amount added after the maximum; `spend` returns false, with no change, when the balance is short. An undeclared currency reads 0 and ignores changes. See [Currency, shops, achievements and weapons](#currency-shops-achievements-and-weapons) |
 | `ctx.shop` (`buy(shop, item, quantity)`, `sell(shop, item, quantity)`, `stock(shop, item)`, `onPurchased(handler)`) | The game's shops, trading between the wallet and the Inventory of the script's own entity. `buy` and `sell` return false, with no change, when stock, money, room or items are short; `stock` is -1 when unlimited. See [Currency, shops, achievements and weapons](#currency-shops-achievements-and-weapons) |
-| `ctx.achievements` (`report(id, amount)`, `unlock(id)`, `progress(id)`, `isUnlocked(id)`, `onUnlocked(handler)`) | The game's achievements, declared in its achievements asset, with progress kept in every save slot. An undeclared one is ignored and logged once; unlocking twice does nothing. See [Currency, shops, achievements and weapons](#currency-shops-achievements-and-weapons) |
+| `ctx.achievements` (`report(id, amount)`, `unlock(id)`, `progress(id)`, `goal(id)`, `isUnlocked(id)`, `onUnlocked(handler)`) | The game's achievements, declared in its achievements asset, with progress kept in every save slot. `goal` is the progress that unlocks one, so a panel shows `progress` / `goal`. An undeclared one is ignored and logged once; unlocking twice does nothing. See [Currency, shops, achievements and weapons](#currency-shops-achievements-and-weapons) |
 | `ctx.weapons` (`active`, `owned`, `has(weapon)`, `give(weapon, ammo)`, `fire(hold)`, `releaseFire()`, `reload()`, `detonate()`, `switchTo(weapon)`, `ammo(weapon)`, `onFired(handler)`, `onHit(handler)`) | The weapons the script's own entity carries in its WeaponHolder component. An unknown weapon, or an entity without the component, returns false and is logged. See [Currency, shops, achievements and weapons](#currency-shops-achievements-and-weapons) |
 | `ctx.skills` (`level`, `xp`, `xpToNext`, `points`, `rank(skill)`, `canUnlock(skill)`, `unlock(skill)`, `refund(skill)`, `respec(tree)`, `grant(skill)`, `addXp(amount)`, `addPoints(amount)`, `activate(skill)`, `canActivate(skill)`, `cooldown(skill)`, `setSlot(slot, skill)`, `of(entity)`, `onUnlocked(handler)`, `onLevelUp(handler)`, `onActivated(handler)`) | The skills of the script's own entity, from its Skills component and the game's skills asset; `of(entity)` is another entity's. Without the component, or for an undeclared skill, numbers read 0, nothing changes and it logs once. See [Skills](#skills) |
 | `ctx.properties` / `ctx.state` / `ctx.reloadCount` | Inspector values / values kept across hot reloads / reload counter |
@@ -930,6 +930,39 @@ export function onTriggerEnter(ctx: any, other: any) {
 }
 ```
 
+`rewards(id)` lists what a quest gives, each with `kind`, `id` and `amount`, as the Quests window saves them: a list in
+Kotlin, a 1-based table in Lua, an array in TypeScript. The engine pays the kinds `xp` and `skillPoints` by itself; any
+other kind is yours to pay, in one script only, or the player gets it twice. This one pays the kind `currency`, whose
+`id` names the currency:
+
+```kotlin
+onCreate { ctx ->
+    ctx.quests.onCompleted { quest ->
+        ctx.quests.rewards(quest).filter { it.kind == "currency" }.forEach { ctx.currency.add(it.id, it.amount.toLong()) }
+    }
+}
+```
+
+```lua
+function onCreate(ctx)
+  ctx.quests.onCompleted(function(quest)
+    for _, reward in ipairs(ctx.quests.rewards(quest)) do
+      if reward.kind == "currency" then ctx.currency.add(reward.id, reward.amount) end
+    end
+  end)
+end
+```
+
+```typescript
+export function onCreate(ctx: any) {
+  ctx.quests.onCompleted((quest: string) => {
+    for (const reward of ctx.quests.rewards(quest)) {
+      if (reward.kind === "currency") ctx.currency.add(reward.id, reward.amount);
+    }
+  });
+}
+```
+
 ## Skills
 
 `ctx.skills` has the same names, defaults and results in Kotlin, Lua and TypeScript. The game's skills are declared in
@@ -1042,6 +1075,7 @@ Lua and TypeScript. These may be left out: the `quantity` of `buy` and `sell` (1
   for a weapon with no ammo item. `fire`, `reload`, `detonate` and `switchTo` act on the next update.
 - `weapons.detonate()` sets off every remote charge (C4) the script's own entity has out, whatever weapon is in hand. It
   does nothing without one.
+- `achievements.goal(id)` is the goal set in the Achievements window: read it instead of writing the number in a script.
 - Handlers run before a script update and are removed with the script. `onFired` and `onHit` receive only the shots of
   the script's own entity.
 
@@ -1131,7 +1165,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
-| `achievements` | `val achievements: ScriptAchievements` | The game's achievements: report, unlock, progress, isUnlocked, onUnlocked. |
+| `achievements` | `val achievements: ScriptAchievements` | The game's achievements: report, unlock, progress, goal, isUnlocked, onUnlocked. |
 | `controls` | `val controls: ScriptControls` | The actions and their bindings, for players to rebind: actions, listen, conflicts, rebind, add, remove, reset. |
 | `currency` | `val currency: ScriptCurrency` | The player's wallet: balance, add, spend, canAfford, onChanged. |
 | `entity` | `val entity: ScriptEntity` | The entity this script is attached to. |
@@ -1144,7 +1178,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `net` | `val net: ScriptNet` | The online session: host, join, players, shared state, messages, per-player input, spawning; offline one local host. |
 | `physics` | `val physics: ScriptPhysics` | Physics queries such as gravity and raycasts. |
 | `properties` | `val properties: Map<String, String>` | Inspector-exposed string values stored on the script component. |
-| `quests` | `val quests: ScriptQuests` | The game's quests: start, report, complete, fail, state, progress, onCompleted. |
+| `quests` | `val quests: ScriptQuests` | The game's quests: start, report, complete, fail, state, progress, rewards, onCompleted. |
 | `random` | `val random: ScriptRandom` | Seeded random numbers: this script's own stream; same seed, same values every Play. |
 | `reloadCount` | `val reloadCount: Int` | How many times this script was hot reloaded; 0 on first creation. |
 | `replay` | `val replay: ScriptReplay` | The scene's replay: isAvailable, canExport, seconds, open its screen, export a clip to a video, cancel. |
@@ -1176,6 +1210,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 
 | Member | Signature | Description |
 |--------|-----------|-------------|
+| `goal` | `fun goal(id: String): Int` | The progress that unlocks the achievement; 0 for an unknown one. |
 | `isUnlocked` | `fun isUnlocked(id: String): Boolean` | True once the achievement is unlocked. |
 | `onUnlocked` | `fun onUnlocked(handler: (id: String) -> Unit): Unit` | Calls the handler with the id of each achievement unlocked, before a script update; removed with the script. |
 | `progress` | `fun progress(id: String): Int` | The achievement's progress, from 0 to its goal. |
@@ -1593,6 +1628,14 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `raycast` | `fun raycast(from: Vector3f, to: Vector3f): Float?` | Distance to the closest hit along from->to, or null. |
 | `raycastHit` | `fun raycastHit(from: Vector3f, to: Vector3f): ScriptRaycastHit?` | Closest hit along from->to (entity, point, normal, distance), or null. |
 
+## `ScriptQuestReward`
+
+| Member | Signature | Description |
+|--------|-----------|-------------|
+| `amount` | `val amount: Int` | How much of it the quest gives. |
+| `id` | `val id: String` | Which one it is, such as a currency or an item; may be blank. |
+| `kind` | `val kind: String` | What the reward is: xp, skillPoints, or a kind of the game. |
+
 ## `ScriptQuests`
 
 | Member | Signature | Description |
@@ -1602,6 +1645,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `onCompleted` | `fun onCompleted(handler: (id: String) -> Unit): Unit` | Calls the handler with the id of each quest completed, before a script update; removed with the script. |
 | `progress` | `fun progress(quest: String, objective: String): Int` | The progress of an objective of the quest, from 0 to its goal. |
 | `report` | `fun report(quest: String, objective: String, amount: Int): Unit` | Adds to the progress of an objective of the quest; reaching its goal completes the objective. |
+| `rewards` | `fun rewards(id: String): List<ScriptQuestReward>` | The rewards declared for the quest, whatever its state; empty for an unknown one. The engine pays xp and skillPoints; a script pays the other kinds. |
 | `start` | `fun start(id: String): Unit` | Starts the quest when it is available. |
 | `state` | `fun state(id: String): String` | The state of the quest: locked, available, active, completed or failed. |
 

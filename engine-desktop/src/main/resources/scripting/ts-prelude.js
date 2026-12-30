@@ -779,6 +779,8 @@ globalThis.__skateHandler = function (name) {
             fail: (id) => { q.fail(String(id)); },
             state: (id) => q.state(String(id)),
             progress: (quest, objective) => q.progress(String(quest), String(objective)),
+            rewards: (id) => Array.from(q.rewards(String(id)))
+                .map((r) => ({ kind: r.getKind(), id: r.getId(), amount: r.getAmount() })),
             onCompleted: (handler) => { q.onCompleted((id) => { handler(id); }); },
         };
     }
@@ -838,6 +840,7 @@ globalThis.__skateHandler = function (name) {
             report: (id, amount = 1) => { a.report(String(id), whole(amount)); },
             unlock: (id) => { a.unlock(String(id)); },
             progress: (id) => a.progress(String(id)),
+            goal: (id) => a.goal(String(id)),
             isUnlocked: (id) => a.isUnlocked(String(id)),
             onUnlocked: (handler) => { a.onUnlocked((id) => { handler(id); }); },
         };

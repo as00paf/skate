@@ -66,6 +66,9 @@ class QuestService(
 
     fun progress(quest: String, objective: String): Int = progress[key(quest, objective)] ?: 0
 
+    /** Empty for an unknown quest, which is warned about once. */
+    fun rewards(id: String): List<QuestReward> = known(id)?.rewards.orEmpty()
+
     fun isObjectiveDone(quest: String, objective: String): Boolean {
         val goal = objectiveOf(quest, objective)?.goal ?: return false
         return progress(quest, objective) >= goal

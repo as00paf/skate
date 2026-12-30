@@ -52,6 +52,7 @@ internal class LuaEconomyFacades(private val wrap: (ScriptEntity) -> LuaValue) {
         action("report") { a -> achievements.report(a.checkjstring(1), a.optint(2, 1)) }
         action("unlock") { a -> achievements.unlock(a.checkjstring(1)) }
         fn("progress") { a -> LuaValue.valueOf(achievements.progress(a.checkjstring(1))) }
+        fn("goal") { a -> LuaValue.valueOf(achievements.goal(a.checkjstring(1))) }
         fn("isUnlocked") { a -> LuaValue.valueOf(achievements.isUnlocked(a.checkjstring(1))) }
         action("onUnlocked") { a ->
             val handler = a.checkfunction(1)

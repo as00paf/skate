@@ -40,6 +40,7 @@ ctx.reloadCount says how many times it happened. In the `.kts` file, the script 
 | Time | `ctx.time.elapsed`, `ctx.time.deltaTime` |
 | Random numbers | `ctx.random.range(0f, 1f)`, `ctx.random.chance(0.25f)`; the same project seed gives the same game |
 | Skills, stats, quests | `ctx.skills.unlock("dash")`, `ctx.stats.get("mana")`, `ctx.quests.start("orbs")` (below) |
+| Achievements | `ctx.achievements.report("stars")`, `ctx.achievements.progress("stars")`, `ctx.achievements.goal("stars")` (below) |
 | Saves | `ctx.saves.save("slot1")`, `ctx.saves.load("slot1")`, `ctx.saves.exists("slot1")` |
 | Change scene | `ctx.scene.load("Level2")` (the scene must be in the project); `ctx.scene.name` is the running one |
 | Online play, leaderboards | `ctx.net` (host, join, shared state, messages), `ctx.leaderboards` (submit, top): see `skate-online` |
@@ -132,7 +133,7 @@ ctx.controls.listen(timeout = 5f) { pressed ->
 a binding, `add` and `remove(action, slot)` change how many it has, `reset`/`resetAll` give the project's bindings
 back. An input the action already has in another slot is refused (false); with "swap" the two slots trade.
 
-## Skills, stats and quests
+## Skills, stats, quests and achievements
 
 A game declares its skill trees in `Assets/Data/game.skills` (`skills.define`, or the Skills window) and its quests in
 `Assets/Data/game.quests`. An entity has skills through a Skills component and the stats they change through a Stats
@@ -154,7 +155,20 @@ end
 ```
 
 `addXp` and `addPoints` pay the player, and so does a quest whose reward has the kind `xp` or `skillPoints`.
-`ctx.skills`, `ctx.stats` and `ctx.quests` have the same names in Kotlin, Lua and TypeScript.
+Any other kind is yours to pay, in one script: `ctx.quests.rewards(id)` lists the rewards of a quest.
+
+```lua
+function onCreate(ctx)
+  ctx.quests.onCompleted(function(quest)
+    for _, reward in ipairs(ctx.quests.rewards(quest)) do
+      if reward.kind == "currency" then ctx.currency.add(reward.id, reward.amount) end
+    end
+  end)
+end
+```
+
+An achievement panel shows `ctx.achievements.progress(id)` over `ctx.achievements.goal(id)`: never write the goal in the
+script. `ctx.skills`, `ctx.stats`, `ctx.quests` and `ctx.achievements` have the same names in Kotlin, Lua and TypeScript.
 
 ## Replays and highlight videos
 
