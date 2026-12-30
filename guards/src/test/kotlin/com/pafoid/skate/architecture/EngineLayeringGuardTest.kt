@@ -23,4 +23,12 @@ class EngineLayeringGuardTest {
             .map { MainSources.relative(it) }
         assertTrue(violations.isEmpty(), "Only engine/physics3d/bullet may reference com.jme3: $violations")
     }
+
+    @Test
+    fun EngineLayering_TemplatesAddObjectsThroughAddChild() {
+        val violations = MainSources.files("templates")
+            .filter { Regex("""\bchildren(\.add(All)?\(|\s*\+=)""").containsMatchIn(it.readText()) }
+            .map { MainSources.relative(it) }
+        assertTrue(violations.isEmpty(), "Use addChild: children.add leaves the object without a parent: $violations")
+    }
 }
