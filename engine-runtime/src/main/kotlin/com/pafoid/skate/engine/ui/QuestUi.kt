@@ -157,7 +157,7 @@ class QuestUiSystem(
             part("Description").requireComponent<UITextComponent>().key = definition.descriptionKey
         },
         place = { element, slide ->
-            val travel = (1f - slide) * (AchievementToast.HEIGHT + AchievementToast.MARGIN)
+            val travel = (1f - slide) * (element.height + AchievementToast.MARGIN)
             val margin = AchievementToast.MARGIN
             val direction = if (anchorY >= 0.5f) 1f else -1f
             element.x = 0f
