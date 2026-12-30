@@ -51,7 +51,7 @@ Resets every field of a component to its default
 
 ### `component.set` (edit)
 
-Sets component fields; each value is decoded as the scene file stores it
+Sets component fields; each value is decoded as the scene file stores it. Refused for the material of a RenderComponent linked to a .skmat file (materialPath), which the scene does not save: material.edit changes the file, material.assign with kind unlink frees the entity
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|
@@ -142,7 +142,7 @@ Lists the editor's actions (what editor.action runs): id, label and label key, i
 
 ### `editor.inspector.set` (edit)
 
-Sets fields of a component of the selected objects, as the inspector does: the primary object's component and the same component on the other selected objects, in one undo step. Values as entity.get shows them; Transform takes translation, rotation (Euler degrees) and scale as x,y,z
+Sets fields of a component of the selected objects, as the inspector does: the primary object's component and the same component on the other selected objects, in one undo step. Values as entity.get shows them; Transform takes translation, rotation (Euler degrees) and scale as x,y,z. Refuses the material of a RenderComponent linked to a .skmat file, as component.set does
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|

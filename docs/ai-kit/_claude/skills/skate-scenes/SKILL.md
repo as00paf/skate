@@ -97,7 +97,8 @@ id, `Snowball`) places a linked instance in a scene; a project prefab comes befo
 
   `material.save` writes the override to a `.skmat` file other entities can `link`. On a linked entity
   `material.edit` changes that file, so every entity linked to it changes too, and the answer names the `file`. To
-  change one entity alone, run `material.assign` with `--kind unlink` first.
+  change one entity alone, run `material.assign` with `--kind unlink` first. `component.set` refuses the `material` of
+  a linked entity, because the scene saves only the link.
 - Lights: `entity.createLight` with `DIRECTIONAL`, `POINT` or `SPOT`, then `entity.transform`, then
   `component.set` on the light component (`PointLightComponent`...) for `color`, `intensity` and fall-off.
 - Sun, ambient light and time of day are scene values: `environment.set --property timeOfDay --value 17.5` (hours, 0 to 24).
