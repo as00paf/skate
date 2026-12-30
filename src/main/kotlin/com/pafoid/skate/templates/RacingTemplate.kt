@@ -323,12 +323,12 @@ object RacingTemplate : ProjectTemplate {
         val scene = Scene(SCENE_NAME)
         scene.addComponent(EnvironmentComponent(skyTexture = Texture(filePath = EngineDefaults.Textures.SKY_HDRI), renderFog = false))
             .addComponent(ScenePhysicsComponent())
-        scene.children.add(SceneSun.create())
-        TRACK.forEach { scene.children.add(solid(it)) }
-        RUNOFF.forEach { scene.children.add(solid(it)) }
-        GATES.forEachIndexed { i, g -> scene.children.add(gate(g, start = i == 0)) }
-        scene.children.add(car())
-        scene.children.add(
+        scene.addChild(SceneSun.create())
+        TRACK.forEach { scene.addChild(solid(it)) }
+        RUNOFF.forEach { scene.addChild(solid(it)) }
+        GATES.forEachIndexed { i, g -> scene.addChild(gate(g, start = i == 0)) }
+        scene.addChild(car())
+        scene.addChild(
             GameObject(CAMERA).addComponent(CameraComponent(isDefault = true))
                 .addComponent(Transform(Vector3f(START).add(0f, 3f, -8f)))
                 .addComponent(FollowCameraComponent(targetName = CAR, distance = 8f, pivotHeight = 1.2f, pitch = 12f).also {
@@ -341,8 +341,8 @@ object RacingTemplate : ProjectTemplate {
                     it.lookAhead = 0.6f
                 })
         )
-        scene.children.add(hud())
-        if (scriptPath != null) scene.children.add(GameObject(CONTROLLER).addComponent(ScriptComponent(scriptPath)))
+        scene.addChild(hud())
+        if (scriptPath != null) scene.addChild(GameObject(CONTROLLER).addComponent(ScriptComponent(scriptPath)))
         return scene
     }
 }
