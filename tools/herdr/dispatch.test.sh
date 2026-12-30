@@ -285,12 +285,15 @@ run skate-x "Work on **GUI-1**"
 check "8 finished tasks wait to land: refused for anyone, lists them" 'refused "8 finished tasks wait to land" && [[ $out == *"skate-b: AUD-1, AUD-2"* ]]'
 run skate-integrator "Look after landing"
 check "8 waiting: the integrator passes, and is not told to merge" '[[ $code == 0 ]] && ! grep -q "Start from landing" "$work/calls.log"'
+reset idle done 'DONE CB-1: x\n'
+run skate-modeler "Work on **CB-1**"
+check "8 waiting: the modeler passes, and is not told to merge" '[[ $code == 0 ]] && ! grep -q "Start from landing" "$work/calls.log"'
 echo "skate-a working" >"$work/agents"; reset idle done 'DONE TLG-80: x\n'
 run skate-x "Work on **GUI-1**"
 check "commits of a working agent are not finished: passes" '[[ $code == 0 ]]'
 
 new_repo
-printf 'skate-%s working\n' lead integrator gamedev ux-reviewer a b c d e >"$work/agents"; echo "skate-f idle" >>"$work/agents"
+printf 'skate-%s working\n' lead integrator gamedev modeler ux-reviewer a b c d e >"$work/agents"; echo "skate-f idle" >>"$work/agents"
 run skate-x "Work on **GUI-1**"
 check "five coding agents work: a sixth passes" '[[ $code == 0 ]]'
 echo "skate-qa blocked" >>"$work/agents"; reset idle done 'DONE TLG-80: x\n'
