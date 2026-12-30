@@ -7,10 +7,12 @@ import com.pafoid.skate.editor.commands.DropsRedo
 import com.pafoid.skate.editor.commands.ExecutionTrackedCommand
 import com.pafoid.skate.editor.commands.KeepsChangedFiles
 import com.pafoid.skate.editor.commands.ReportsFailure
+import com.pafoid.skate.editor.commands.WritesSceneFile
 import com.pafoid.skate.editor.events.EditorError
 import com.pafoid.skate.editor.operations.OpFailure
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
+import com.pafoid.skate.engine.ecs.Scene
 import kotlinx.coroutines.Job
 import java.util.concurrent.CopyOnWriteArrayList
 
@@ -28,6 +30,13 @@ class UndoRedoManager(
     private val appliedListeners = CopyOnWriteArrayList<(Command) -> Unit>()
 
     var cancelWaitingEdit: () -> Boolean = { false }
+
+    var writeScene: (Scene, step: () -> Unit) -> Unit = { _, step -> step() }
+
+    private fun guarded(command: Command?, step: () -> Unit) {
+        val scene = (command as? WritesSceneFile)?.writtenScene
+        if (scene == null) step() else writeScene(scene, step)
+    }
 
     fun addAppliedListener(listener: (Command) -> Unit) {
         appliedListeners += listener
@@ -84,33 +93,36 @@ class UndoRedoManager(
 
     fun undo(): Boolean {
         if (cancelWaitingEdit()) return true
-        synchronized(historyLock) {
-            if (undoStack.isNotEmpty()) {
-                val command = undoStack.removeAt(undoStack.size - 1)
-                CommandClock.tick()
-                sceneEdits?.sync()
-                try {
-                    command.undo()
-                } catch (e: OpFailure) {
-                    undoStack.add(command)
-                    throw e
-                }
-                val undoFailure = (command as? ReportsFailure)?.undoFailure()
-                if (command is ReportsFailure && undoFailure != null) {
-                    eventSystem.publish(EditorError(command.errorTitleKey, undoFailure))
-                    undoStack.add(command)
-                    return false
-                }
-                (command as? KeepsChangedFiles)?.keptFiles?.forEach {
-                    logger.logEditor("Undo kept ${it.name}: it was changed since")
-                }
-                redoStack.add(command)
-                sceneEdits?.undone(command)
-                applied(command)
-                return true
-            }
+        val last = synchronized(historyLock) { undoStack.lastOrNull() }
+        var undone = false
+        guarded(last) { undone = undoLast(last) }
+        return undone
+    }
+
+    private fun undoLast(expected: Command?): Boolean = synchronized(historyLock) {
+        val command = undoStack.lastOrNull()?.takeIf { it === expected } ?: return false
+        undoStack.removeAt(undoStack.size - 1)
+        CommandClock.tick()
+        sceneEdits?.sync()
+        try {
+            command.undo()
+        } catch (e: OpFailure) {
+            undoStack.add(command)
+            throw e
+        }
+        val undoFailure = (command as? ReportsFailure)?.undoFailure()
+        if (command is ReportsFailure && undoFailure != null) {
+            eventSystem.publish(EditorError(command.errorTitleKey, undoFailure))
+            undoStack.add(command)
             return false
         }
+        (command as? KeepsChangedFiles)?.keptFiles?.forEach {
+            logger.logEditor("Undo kept ${it.name}: it was changed since")
+        }
+        redoStack.add(command)
+        sceneEdits?.undone(command)
+        applied(command)
+        true
     }
 
     fun redo() {
@@ -132,9 +144,12 @@ class UndoRedoManager(
             return
         }
 
+        guarded(command) { redoLast(command) }
+    }
+
+    private fun redoLast(redoCommand: Command) {
         synchronized(historyLock) {
-            if (redoStack.isNotEmpty()) {
-                val redoCommand = redoStack.last()
+            if (redoStack.lastOrNull() === redoCommand) {
                 sceneEdits?.sync()
                 redoCommand.execute()
                 if (!didCommandSucceed(redoCommand)) {
@@ -198,7 +213,9 @@ class UndoRedoManager(
 
     fun redoTo(index: Int) {
         while (getRedoCount() > index && getRedoCount() > 0) {
+            val before = getRedoCount()
             redo()
+            if (getRedoCount() >= before) return
         }
     }
 

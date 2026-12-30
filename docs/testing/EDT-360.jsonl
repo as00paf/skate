@@ -1,0 +1,14 @@
+// EDT-360: the first step waits for the game code, a click opens a nested Hierarchy row, expect waits for its value. Run: --project <a copy of the Feature Showcase, .skate deleted> --seconds 90
+{"op":"click","path":"window.hierarchy/[Shadows] GroupGrandchild"}
+{"op":"expect","path":"window.hierarchy/[Shadows] GroupGrandchild","text":"selected"}
+{"op":"click","path":"window.properties/Transform"}
+{"op":"expect","path":"window.properties/Transform","text":"open"}
+{"op":"type","path":"window.properties/Transform/translation/Y","text":"12.5"}
+{"op":"expect","path":"window.properties/Transform/translation/Y","text":"12.500"}
+{"op":"shot","name":"edited"}
+{"op":"click","path":"menu/menu.edit/undo"}
+{"op":"expect","path":"window.properties/Transform/translation/Y","text":"2.500"}
+{"op":"shot","name":"undone"}
+{"op":"click","path":"window.hierarchy/[UI] Map/MapClose"}
+{"op":"expect","path":"window.properties/lbl.name","text":"MapClose"}
+{"op":"shot","name":"canvas_row"}

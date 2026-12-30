@@ -1,8 +1,8 @@
 id: SMP-79
 title: Skate: the instructions miss the board, tricks on a gamepad, and the hat
-status: todo
+status: done
 priority: P2
-assignee: 
+assignee: skate-samples
 deps: 
 note: 
 created: 2026-12-29

@@ -1,0 +1,13 @@
+// QA-51 A11: The master volume after a reopen (run after A11-audio-save). --seconds 25
+{"op":"wait","seconds":4}
+{"op":"click","path":"menu/menu.view/menu.view.windows/window.audio_inspector"}
+{"op":"wait","frames":8}
+{"op":"wait","frames":10}
+{"op":"click","path":"window.audio_inspector/btn.window.maximize"}
+{"op":"wait","frames":8}
+{"op":"wait","frames":15}
+{"op":"click","window":"window.audio_inspector","x":120,"y":72}
+{"op":"wait","frames":8}
+{"op":"wait","frames":12}
+{"op":"shot","name":"v-again"}
+{"op":"wait","seconds":1}

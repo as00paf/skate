@@ -105,6 +105,12 @@ object UiProbe {
         if (!item.visible && reveal?.matches(item) == true) scroller.run()
     }
 
+    fun currentScope(): List<UiNode> = scopes.toList()
+
+    fun closedRow(row: UiItem) {
+        if (active) drawing += row
+    }
+
     fun modal(key: String) {
         if (active) drawing += UiItem(listOf(UiNode.of(key)), UiNode.of(UiNode.MODAL), 0f, 0f, 0f, 0f)
     }

@@ -17,6 +17,7 @@ object BranchButtonModel {
     fun label(state: VcsSession.State, hasProject: Boolean): Label? {
         if (!hasProject || state.root == null) return null
         if (!state.loaded) return Label("vcs.button.loading", tone = Tone.DIM, tooltipKey = "vcs.loading")
+        if (state.initializing) return Label("vcs.button.loading", tone = Tone.DIM, tooltipKey = "vcs.busy")
         if (!state.isRepository) return Label("vcs.button.off", tone = Tone.DIM, tooltipKey = "vcs.button.off.tooltip")
         val name = branchName(state)
         val conflicts = state.conflicts.size

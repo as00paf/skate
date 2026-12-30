@@ -195,9 +195,9 @@ class BulletPhysics3D(
         var closest: Float? = null
         for (i in rayResults.indices) {
             val hit = rayResults[i]
-            if (isQueryable(hit.collisionObject, ALL_LAYERS, excluded) && (closest == null || hit.hitFraction < closest)) {
-                closest = hit.hitFraction
-            }
+            if (!isQueryable(hit.collisionObject, ALL_LAYERS, excluded)) continue
+            val fraction = fractionOf(hit, from, to)
+            if (closest == null || fraction < closest) closest = fraction
         }
         return closest
     }
@@ -214,14 +214,30 @@ class BulletPhysics3D(
         partBounds.refresh()
         physicsSpace.rayTestRaw(rayStart, rayEnd, rayResults)
         var closest: PhysicsRayTestResult? = null
+        var closestFraction = Float.POSITIVE_INFINITY
         for (i in rayResults.indices) {
             val hit = rayResults[i]
-            if (isQueryable(hit.collisionObject, layerMask, excluded) && (closest == null || hit.hitFraction < closest.hitFraction)) {
+            if (!isQueryable(hit.collisionObject, layerMask, excluded)) continue
+            val fraction = fractionOf(hit, from, to)
+            if (fraction < closestFraction) {
                 closest = hit
+                closestFraction = fraction
             }
         }
         rayResults.clear()
-        return closest?.let { hit(it.collisionObject, it.hitFraction, it.getHitNormalLocal(queryNormal), from, to) }
+        return closest?.let { rayHit(it, from, to) }
+    }
+
+    private val boxRay = BulletBoxRay()
+
+    private fun fractionOf(hit: PhysicsRayTestResult, from: JomlVector3f, to: JomlVector3f): Float =
+        boxRay.enter(hit.collisionObject, from, to) ?: hit.hitFraction
+
+    private fun rayHit(hit: PhysicsRayTestResult, from: JomlVector3f, to: JomlVector3f): PhysicsHit {
+        val fraction = boxRay.enter(hit.collisionObject, from, to)
+        val normal = hit.getHitNormalLocal(queryNormal)
+        if (fraction != null) normal.set(boxRay.normal.x, boxRay.normal.y, boxRay.normal.z)
+        return hit(hit.collisionObject, fraction ?: hit.hitFraction, normal, from, to)
     }
 
     private val queryNormal = JmeVector3f()
@@ -255,7 +271,7 @@ class BulletPhysics3D(
         for (i in rayResults.indices) {
             val hit = rayResults[i]
             if (isQueryable(hit.collisionObject, layerMask, excluded)) {
-                hits += hit(hit.collisionObject, hit.hitFraction, hit.getHitNormalLocal(queryNormal), from, to)
+                hits += rayHit(hit, from, to)
             }
         }
         rayResults.clear()

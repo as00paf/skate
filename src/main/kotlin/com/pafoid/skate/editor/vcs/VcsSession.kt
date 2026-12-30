@@ -77,11 +77,13 @@ class VcsSession(
         val error: VcsException? = null,
         val remotes: List<VcsRemote> = emptyList(),
         val busy: Boolean = false,
+        val acting: Boolean = false,
         val loaded: Boolean = false,
         val merging: VcsMerge? = null,
         val version: Int = 0,
     ) {
         val entries: List<ChangeEntry> get() = VcsStatusModel.entries(changes)
+        val initializing: Boolean get() = acting && loaded && !isRepository
         val conflicts: List<String> get() = changes.filter { it.kind == ChangeKind.CONFLICTING }.map { it.path }
         val hasConflicts: Boolean get() = changes.any { it.kind == ChangeKind.CONFLICTING }
         val origin: VcsRemote? get() = remotes.firstOrNull { it.name == VcsService.ORIGIN }
@@ -152,7 +154,7 @@ class VcsSession(
     private fun start(action: ((VcsService) -> Unit)?, onFailure: ((VcsException) -> Unit)?, onSuccess: () -> Unit): Boolean {
         val root = state.root ?: projectRoot()?.absoluteFile ?: return false
         if (state.busy) return false
-        state = state.copy(root = root, busy = true)
+        state = state.copy(root = root, busy = true, acting = action != null)
         lastReadAt = clock()
         runner.background {
             val svc = serviceFor(root)

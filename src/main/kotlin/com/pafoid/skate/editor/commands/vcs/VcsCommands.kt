@@ -29,9 +29,12 @@ abstract class VcsCommand(
     override fun undo() = Unit
 }
 
-class InitRepositoryCommand(session: VcsSession, private val firstMessage: String, onSuccess: () -> Unit = {}) : VcsCommand(session, onSuccess) {
-    private val author = session.author()
-    override fun action(vcs: VcsService) = vcs.init(author, firstMessage)
+class InitRepositoryCommand(
+    private val session: VcsSession,
+    private val firstMessage: String,
+    onSuccess: () -> Unit = {},
+) : VcsCommand(session, onSuccess) {
+    override fun action(vcs: VcsService) = vcs.init(session.author(), firstMessage)
     override fun getDisplayName(): String = "Initialize Repository"
     override fun getTargetName(): String? = null
 }

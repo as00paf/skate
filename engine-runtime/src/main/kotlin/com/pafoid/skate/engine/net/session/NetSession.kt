@@ -105,11 +105,15 @@ class NetSession(
             ?: (core.offlineTicks / tickRate)
     }
 
-    /** Where players reach a direct host: its LAN addresses and, once a join code is published, its public one. */
+    /**
+     * Where players reach a direct host: its LAN addresses, read once when hosting starts, and, once a join code is
+     * published, its public one. Cheap enough to read every frame.
+     */
     val addresses: List<String> get() {
         if (core.host == null || core.lobby?.usesPlatform == true) return emptyList()
-        val lan = core.joinCodes?.lanAddresses?.invoke() ?: LanAddresses.local()
-        return (lan + listOfNotNull(core.publicAddress)).map { HostEndpoint(it, core.hostPort).toString() }.distinct()
+        return (core.lanAddresses + listOfNotNull(core.publicAddress))
+            .map { HostEndpoint(it, core.hostPort).toString() }
+            .distinct()
     }
 
     fun addListener(listener: (name: String, data: Map<String, Any?>) -> Unit) {

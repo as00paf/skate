@@ -108,7 +108,7 @@ class PostProcessCommandsTest {
 
     @Test
     fun Operations_RunEditsThroughTheUndoManager_AndSkipNoOps() {
-        val undo = mockk<UndoRedoManager>()
+        val undo = mockk<UndoRedoManager>(relaxUnitFun = true)
         every { undo.executeCommand(any()) } answers { firstArg<Command>().execute() }
         every { undo.getUndoCount() } returns 0
         val config = PostProcessConfig()

@@ -34,7 +34,9 @@ class AiFilesUpdate(
         val kept = data.strings("kept")
         val deleted = data.strings("deleted")
         val unchanged = data.int("unchanged") ?: 0
-        logger.logEditor(strings.getString("msg.ai_files.updated", written.size, unchanged, deleted.size))
+        val updated = strings.getString("msg.ai_files.updated", written.size, unchanged, deleted.size)
+        logger.logEditor(updated)
+        session.toast(if (kept.isEmpty()) updated else strings.getString("toast.ai_files.kept", kept.size), false)
         if (kept.isNotEmpty()) {
             logger.logEditor(strings.getString("msg.ai_files.kept", kept.joinToString()), LogLevel.WARN)
         }

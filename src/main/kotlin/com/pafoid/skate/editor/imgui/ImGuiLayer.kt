@@ -66,7 +66,7 @@ import java.io.File
 @Suppress("TooManyFunctions")
 class ImGuiLayer(
     private val engine: Engine,
-    editor: Editor,
+    private val editor: Editor,
     projectManager: ProjectManager,
 ) : WindowControls {
     private val stringManager = engine.stringManager
@@ -315,7 +315,7 @@ class ImGuiLayer(
 
     fun runScript(path: String) {
         val input = ImGuiUiInput(imGuiGlfw, inputProvider.keyListener, inputProvider.mouseListener, glfwWindow)
-        script = EditorScript.load(path, input) { message, error ->
+        script = EditorScript.load(path, input, { editor.codeModule.service.isSettled }) { message, error ->
             val level = if (error) LoggerService.LogLevel.ERROR else LoggerService.LogLevel.INFO
             logger.log("${UiScriptRunner.LOG_TAG} $message", level, source = "editor", outputToConsole = true)
         }
