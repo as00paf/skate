@@ -3,7 +3,9 @@ package com.pafoid.skate.engine.terrain.surface
 import com.pafoid.skate.engine.assets.data.models.AlphaMode
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.Scene
+import com.pafoid.skate.engine.ecs.components.Collider3D
 import com.pafoid.skate.engine.ecs.components.RenderComponent
+import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.gameplay.trails.TrailStampSink
 import com.pafoid.skate.engine.getComponent
@@ -73,6 +75,7 @@ class MeshTrails {
         fun obstacle(go: GameObject, shows: (String) -> Boolean): TrailObstacle? {
             val render = go.getComponent<RenderComponent>() ?: return null
             return when {
+                !isTouched(go) -> TrailObstacle.COLLIDER
                 SurfaceQueries.surfaceOfMesh(go).deform == SurfaceDeform.NONE -> TrailObstacle.SURFACE
                 canMove(go) -> TrailObstacle.MOVES
                 isBlended(render) -> TrailObstacle.SEE_THROUGH
@@ -80,6 +83,10 @@ class MeshTrails {
                 else -> null
             }
         }
+
+        /** A rigid body alone does not count: it is a unit box, whatever the mesh. */
+        private fun isTouched(go: GameObject): Boolean =
+            go.getComponent<RigidBody3D>() != null && go.components.any { it is Collider3D }
 
         private fun isBlended(render: RenderComponent): Boolean =
             (render.material ?: render.model?.mesh?.firstOrNull()?.material)?.alphaMode == AlphaMode.BLEND

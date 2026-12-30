@@ -6,6 +6,7 @@ import com.pafoid.skate.editor.imgui.ImGuiIds
 import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.Tooltips
 import com.pafoid.skate.editor.imgui.data.Icons
+import com.pafoid.skate.editor.imgui.theme.ThemeColors
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.imgui.tippedWith
 import com.pafoid.skate.editor.operations.ProjectSettingsOps
@@ -511,12 +512,5 @@ private fun passIcon(passId: String): String = when (passId) {
 
 private fun color(r: Float, g: Float, b: Float, a: Float): Int = ImGui.colorConvertFloat4ToU32(r, g, b, a)
 
-private val RESOURCE_COLORS = listOf(
-    floatArrayOf(0.95f, 0.75f, 0.30f), floatArrayOf(0.45f, 0.75f, 0.95f), floatArrayOf(0.70f, 0.55f, 0.95f),
-    floatArrayOf(0.45f, 0.85f, 0.55f), floatArrayOf(0.95f, 0.50f, 0.50f),
-)
-
-private fun resourceColorIndex(resource: String): Int = Math.floorMod(resource.hashCode(), RESOURCE_COLORS.size)
-
 private fun resourceColor(resource: String, alpha: Float): Int =
-    RESOURCE_COLORS[resourceColorIndex(resource)].let { color(it[0], it[1], it[2], alpha) }
+    ResourceColors.of(resource, ThemeColors.current).let { color(it.x, it.y, it.z, alpha) }
