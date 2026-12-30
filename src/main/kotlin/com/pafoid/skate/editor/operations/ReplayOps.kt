@@ -100,7 +100,7 @@ object ReplayOps {
             "dt", OpParamType.FLOAT, required = false,
             doc = "Seconds per simulated frame (default 1/60)",
         ),
-        OpParam("input", OpParamType.STRING, required = false, doc = InputTimelines.DOC),
+        InputTimelines.param(InputTimelines.DOC),
         OpParam(
             "scenario", OpParamType.STRING, required = false,
             doc = "A scenario file that drives the play instead of scene, seconds, dt and input " +

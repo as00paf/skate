@@ -164,6 +164,18 @@ class PlacementOpsTest {
     }
 
     @Test
+    fun ArraysWrittenAsText_AsOnTheCommandLine_AreRead_AndABracketedNameIsAPath() {
+        create("TextA", "0,0,0")
+        create("TextB", "0,0,0")
+        val entity = """"[\"TextA\", \"TextB\"]""""
+        ok(PlacementOps.alignAlongPath, """{"scene":"$main","entity":$entity,"points":"[[0,0,80],[0,0,90]]"}""")
+        assertNear(Vector3f(0f, 0f, 90f), at("TextB"), "arrays as text")
+
+        create("[Text]", "0,0,0")
+        ok(PlacementOps.array, """{"scene":"$main","entity":"[Text]","count":1}""")
+    }
+
+    @Test
     fun Duplicate_TakesAnOffsetAndRotation() {
         create("Bench", "0,0,-30")
         ok(EntityOps.duplicate, """{"scene":"$main","entity":"Bench","offset":"0,0,3","rotation":"0,90,0"}""")

@@ -50,7 +50,7 @@ object OperationSearch {
                             op.params.forEach { p ->
                                 add(buildJsonObject {
                                     put("name", p.name)
-                                    put("type", p.type.name.lowercase())
+                                    put("type", p.typeName)
                                     put("required", p.required)
                                     put("doc", p.doc)
                                 })

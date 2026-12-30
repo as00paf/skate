@@ -47,7 +47,7 @@ class OperationRunner(
         ops.forEach { op ->
             out("${op.id}  [${OperationDocs.kind(op)}]  ${op.description}")
             op.params.forEach { p ->
-                out("    --${p.name} <${p.type.name.lowercase()}>${if (p.required) " (required)" else ""}  ${p.doc}")
+                out("    --${p.name} <${p.typeName}>${if (p.required) " (required)" else ""}  ${p.doc}")
             }
         }
         return 0

@@ -1,5 +1,7 @@
 package com.pafoid.skate.editor.operations
 
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -54,7 +56,21 @@ enum class OpParamType(val jsonType: String) {
     COMPONENT("string"),
 }
 
-data class OpParam(val name: String, val type: OpParamType, val required: Boolean, val doc: String)
+data class OpParam(
+    val name: String,
+    val type: OpParamType,
+    val required: Boolean,
+    val doc: String,
+    val orArray: Boolean = false,
+) {
+    val jsonTypes: List<String> get() = listOfNotNull(type.jsonType, ARRAY.takeIf { orArray })
+
+    val typeName: String get() = type.name.lowercase() + if (orArray) " or $ARRAY" else ""
+
+    companion object {
+        const val ARRAY = "array"
+    }
+}
 
 sealed interface OpResult {
     data class Ok(
@@ -74,10 +90,10 @@ data class OpAttachment(val file: File, val mimeType: String) {
 class OpFailure(message: String, val errorTitleKey: String? = null) : Exception(message)
 
 class OpArgs(private val operation: String, params: List<OpParam>, private val values: JsonObject) {
-    private val types = params.associate { it.name to it.type }
+    private val declared = params.associateBy { it.name }
 
     init {
-        values.keys.firstOrNull { it !in types }?.let { throw OpFailure("Unknown argument '$it' for $operation") }
+        values.keys.firstOrNull { it !in declared }?.let { throw OpFailure("Unknown argument '$it' for $operation") }
         params.firstOrNull { it.required && values[it.name].isMissing() }?.let { throw OpFailure("$operation requires '${it.name}'") }
     }
 
@@ -85,8 +101,13 @@ class OpArgs(private val operation: String, params: List<OpParam>, private val v
 
     private fun primitive(name: String): JsonPrimitive? {
         val value = values[name]
-        if (value.isMissing()) return null
-        return value as? JsonPrimitive ?: throw OpFailure("'$name' must be a ${types[name]?.jsonType}")
+        val param = declared[name]
+        return when {
+            value == null || value is JsonNull -> null
+            value is JsonPrimitive -> value
+            value is JsonArray && param?.orArray == true -> JsonPrimitive(value.toString())
+            else -> throw OpFailure("'$name' must be a ${param?.jsonTypes?.joinToString(" or an ")}")
+        }
     }
 
     fun string(name: String): String = optString(name) ?: throw OpFailure("$operation requires '$name'")
@@ -109,5 +130,15 @@ class OpArgs(private val operation: String, params: List<OpParam>, private val v
         it.booleanOrNull ?: throw OpFailure("'$name' must be true or false")
     }
 
-    fun json(name: String): JsonElement? = values[name]?.takeUnless { it is JsonNull }
+    fun json(name: String): JsonElement? {
+        val value = values[name]?.takeUnless { it is JsonNull }
+        val text = (value as? JsonPrimitive)?.takeIf { declared[name]?.orArray == true }?.contentOrNull
+        return text?.let(::arrayIn) ?: value
+    }
+
+    private fun arrayIn(text: String): JsonArray? {
+        if (!text.trimStart().startsWith("[")) return null
+        val array = runCatching { Json.parseToJsonElement(text) }.getOrNull() as? JsonArray
+        return array?.takeIf { items -> items.none { it is JsonPrimitive && !it.isString } }
+    }
 }
