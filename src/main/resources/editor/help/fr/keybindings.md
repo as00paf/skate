@@ -16,7 +16,7 @@ Une **association** relie une entrée (une touche, un bouton de souris, un bouto
 
 1. Ouvrez-la avec **Paramètres > Raccourcis Clavier...**, ou avec le bouton **Raccourcis clavier** des [Paramètres de l'éditeur](editor_settings.md).
 2. Tapez dans le champ de recherche pour trouver une action par son nom ou sa touche.
-3. Cliquez sur une association, puis appuyez sur la nouvelle touche. Appuyez sur **Échap** ou **Annuler** pour arrêter d'attendre.
+3. Cliquez sur une association, puis appuyez sur la nouvelle touche. Appuyez sur **Échap** ou **Annuler** pour arrêter d'attendre. Un raccourci de l'éditeur garde les touches **Ctrl**, **Maj** ou **Alt** que vous tenez avec la touche ; les touches de la caméra et de navigation dans la liste prennent une seule touche, sans combinaison. Aucun raccourci de l'éditeur ne s'exécute pendant qu'une association attend une touche.
 4. Utilisez **+** pour ajouter une autre association : une touche du clavier, un bouton de souris ou une entrée de manette.
 5. Si l'entrée est déjà utilisée, la fenêtre indique par quelle action. Choisissez **Échanger** pour intervertir les deux associations, ou **Retirer à l'autre** pour enlever l'entrée à l'autre action.
 6. **Réinitialiser** remet une action par défaut, la réinitialisation d'un groupe remet tout le groupe, et **Tout réinitialiser** remet tout. **Effacer** retire toutes les associations d'une action.

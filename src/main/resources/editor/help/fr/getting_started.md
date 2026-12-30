@@ -6,7 +6,7 @@ Skate est un moteur de jeu 3D avec son propre éditeur. Vous créez un jeu en pl
 
 L'éditeur est fait de fenêtres que l'on peut ancrer. La disposition par défaut montre :
 
-- la **Hiérarchie de la scène** à gauche : la liste des objets de la scène courante ;
+- la **Hiérarchie** à gauche : la liste des objets de la scène courante ;
 - la **Vue du jeu** au centre : la vue 3D où vous placez et déplacez les objets ;
 - les **Propriétés** à droite : les réglages de l'objet sélectionné ;
 - la fenêtre **Projet** et le **Navigateur de ressources** pour les fichiers et les ressources ;
@@ -31,7 +31,7 @@ Pour donner plus de place à une fenêtre d'outil, cliquez sur le bouton **Agran
 ## Vos cinq premières minutes
 
 1. Lancez l'éditeur. Si aucun projet n'est ouvert, les fenêtres l'indiquent et proposent **Nouveau projet** (vos projets récents sont aussi sous le nom du projet dans la barre de menus). Choisissez **Nouveau projet** et suivez l'[Assistant de projet](project_wizard.md) : donnez un nom et un dossier au projet.
-2. Regardez la [Hiérarchie de la scène](hierarchy.md). Elle liste les objets de la scène. Cliquez sur un objet pour le sélectionner.
+2. Regardez la [Hiérarchie](hierarchy.md). Elle liste les objets de la scène. Cliquez sur un objet pour le sélectionner.
 3. Regardez le panneau [Propriétés](properties.md). Il montre les composants de l'objet sélectionné. Changez une valeur et observez la vue.
 4. Utilisez la [Vue du jeu](game_viewport.md) pour regarder autour de vous : maintenez le bouton du milieu de la souris et faites glisser, déplacez-vous avec **W**, **A**, **S** et **D**, et appuyez sur **Origine** (Home) pour revenir à la vue de départ.
 5. Ajoutez un objet avec le bouton **+** de la Hiérarchie. Déplacez-le avec le gizmo de déplacement (**2**), tournez-le avec **3** et mettez-le à l'échelle avec **4**.
@@ -45,7 +45,7 @@ Ouvrez la [Console](console.md) et lisez d'abord les lignes rouges **Erreur**. L
 ## Pour aller plus loin
 
 - [Raccourcis clavier](shortcuts.md)
-- [Hiérarchie de la scène](hierarchy.md)
+- [Hiérarchie](hierarchy.md)
 - [Vue du jeu](game_viewport.md)
 - [Projet](project.md)
 - [Skate](skating.md) : ajouter un skateur à n'importe quel projet

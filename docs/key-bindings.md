@@ -17,4 +17,6 @@ The **Game Actions** tab edits the INP-03 `ActionMap` of the open project (gamep
 These are the project's bindings, the defaults of the game. What a player changes in the game (`ctx.controls`, see
 `docs/scripting-api.md`) is kept apart, in the player's `game.settings.json`, and never shows here.
 
-The **Editor Shortcuts** tabs still edit `EditorInputMappings` (editor-only keys) directly.
+The **Editor Shortcuts** tabs still edit `EditorInputMappings` (editor-only keys) directly. A row stores the pressed key with
+its Ctrl, Shift and Alt; the camera and list navigation rows take one key. No editor shortcut fires while a row or the
+action list waits for a key.

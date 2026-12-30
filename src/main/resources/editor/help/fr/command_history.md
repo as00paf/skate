@@ -23,5 +23,5 @@ Faire un nouveau changement après une annulation supprime les commandes annulé
 
 ## Fenêtres liées
 
-- [Hiérarchie de la scène](hierarchy.md) et [Propriétés](properties.md) : là où se font la plupart des changements.
+- [Hiérarchie](hierarchy.md) et [Propriétés](properties.md) : là où se font la plupart des changements.
 - [Console](console.md) : les lignes Action notent les mêmes changements.

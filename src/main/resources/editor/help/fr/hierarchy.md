@@ -1,6 +1,6 @@
-# Hiérarchie de la scène
+# Hiérarchie
 
-La Hiérarchie de la scène est la liste de tout ce qui existe dans la scène courante. Voyez-la comme la table des matières de votre niveau : si un objet n'est pas dans cette liste, le jeu ne le connaît pas.
+La Hiérarchie est la liste de tout ce qui existe dans la scène courante. Voyez-la comme la table des matières de votre niveau : si un objet n'est pas dans cette liste, le jeu ne le connaît pas.
 
 ## Ce que c'est
 
