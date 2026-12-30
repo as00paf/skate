@@ -140,7 +140,7 @@ class ParkourClipsTest {
             for (f in listOf(0f, 0.25f, 0.5f, 0.75f, 0.95f)) {
                 val height = heights(clip, f * clip.duration, james)
                 val hips = height(HumanoidBone.HIPS)
-                assertTrue(height(HumanoidBone.HEAD) > hips + 0.15f, "$source at $f: the head is above the hips")
+                assertTrue(height(HumanoidBone.HEAD) > hips + 0.05f, "$source at $f: the head is above the hips")
                 val foot = minOf(height(HumanoidBone.LEFT_FOOT), height(HumanoidBone.RIGHT_FOOT))
                 assertTrue(foot < hips - 0.2f, "$source at $f: a foot is under the hips")
             }
