@@ -1,0 +1,20 @@
+> Task :guards:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :guards:compileKotlin NO-SOURCE
+> Task :guards:compileJava NO-SOURCE
+> Task :guards:processResources NO-SOURCE
+> Task :guards:classes UP-TO-DATE
+> Task :guards:jar UP-TO-DATE
+> Task :guards:compileTestFixturesKotlin UP-TO-DATE
+> Task :guards:compileTestFixturesJava NO-SOURCE
+> Task :guards:compileTestKotlin UP-TO-DATE
+
+[Incubating] Problems report is available at: file:///C:/workspace/kotlin/skate-worktrees/tooling/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 5s
+3 actionable tasks: 3 up-to-date

@@ -147,7 +147,7 @@ owned() { # prefix file...: the scan lists exactly these files (relative to the 
 ecs=(project/ProjectRuntime.kt settings/GraphicsSettings.kt utils/NativeLauncher.kt utils/GameJarLocatorTest.kt utils/JPackageLauncherTest.kt)
 ast=(assets/AssetsManager.kt utils/AssetsPacker.kt utils/ExportedItemsTest.kt utils/PackedGuidsTest.kt)
 ani=(assets/loaders/AnimationLoaderInPlaceTest.kt utils/SkeletonMath.kt)
-for f in "${ecs[@]}" "${ast[@]}" "${ani[@]}" assets/prefab/PrefabsGenerator.kt utils/ShaderConst.kt; do
+for f in "${ecs[@]}" "${ast[@]}" "${ani[@]}" assets/prefab/PrefabsGenerator.kt utils/ShaderConst.kt launcher/GameMain.kt modules/GameModule.kt unmapped/New.kt; do
   mkdir -p "$scan/engine-runtime/src/main/kotlin/com/pafoid/skate/engine/${f%/*}"
   echo "// why" >"$scan/engine-runtime/src/main/kotlin/com/pafoid/skate/engine/$f"
 done
@@ -156,6 +156,10 @@ owned AST "${ast[@]}"
 owned ANI "${ani[@]}"
 owned GPL assets/prefab/PrefabsGenerator.kt
 owned REN utils/ShaderConst.kt
+owned TLG launcher/GameMain.kt
+owned SCR modules/GameModule.kt
+owned '??' unmapped/New.kt
+owned QA
 
 for tool in Edit Write; do
   if jq -e --arg t "$tool" '.hooks.PreToolUse[] | select(.matcher | split("|") | index($t)) | .hooks[]

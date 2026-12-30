@@ -282,6 +282,8 @@ STATUS_EXIT = {"passed": EXIT_OK, "reused": EXIT_OK, "failed": EXIT_FAILED, "tim
 LINT_FINDING = re.compile(r"^(?![ew]: )\S.*\.kts?:\d+:\d+: .* \[\w+\]$|^\s*\w+ - .* at \S.*\.kts?:\d+:\d+")
 LINT_FINDINGS_MAX = 40
 
+# Not at a line start: a failed build's log glues it to the end of the "Run with --scan" line.
+GRADLE_DEPRECATED = "Deprecated Gradle features were used"
 SMART_APP_CONTROL = re.compile(r"An Application Control policy has blocked this file")
 COMPILER_CRASH = "compiler_crash"
 # A task that failed on a compiler crash, as Gradle's summary gives it (code that does not compile: "Compilation error").
@@ -300,7 +302,7 @@ INFRA_SIGNATURES = [
     # TLG-171: the incremental Kotlin compiler trips over its own stale output of another file; [crashed_modules] names
     # what to clean. Before stale_classes: the crash's stack may name a missing method.
     (COMPILER_CRASH, re.compile(r"Exception during IR lowering")),
-    ("stale_classes", re.compile(r"java\.lang\.NoSuchMethodError|java\.lang\.NoClassDefFoundError")),
+    ("stale_classes", re.compile(r"java\.lang\.(NoSuchMethodError|NoClassDefFoundError|AbstractMethodError)")),
     ("emulator_down", re.compile(re.escape(DEVICE_TAG) + r" (emulator did not boot|adb failed)")),
     ("run_host_failed", re.compile(re.escape(RUN_TAG) + r" window helper failed")),
 ]
@@ -1111,6 +1113,7 @@ def format_check(res: dict) -> str:
     if res.get("compile_errors"):
         lines += ["compile errors:", *res["compile_errors"]]
     lines += lint_lines(res)
+    lines += deprecated_lines(res)
     if res.get("tree_changed"):
         lines.append("WARNING: the working tree changed during the run; this result describes neither tree exactly: run "
                      "the check again (only what the change reaches runs)")
@@ -2644,6 +2647,7 @@ class Server:
         exists = bool(wt) and Path(wt).is_dir()
         totals, failed = junit_results(wt, started) if exists else ({}, [])
         log_text = self.read_log(job["id"])
+        attempt_log = self.read_log(job["id"], since_attempt=True)
         findings = lint_findings(job, log_text)
         if exists:
             findings = mark_revived(wt, findings)
@@ -2657,8 +2661,8 @@ class Server:
             "run_s": round(max(0.0, time.time() - started - job.get("gate_wait_s", 0)), 1),
             "head": head_of(wt) if exists else "", "tree_changed": bool(tree_start and tree_end != tree_start),
             "totals": totals, "failed": failed[:50],
-            "compile_errors": [ln for ln in self.read_log(job["id"], since_attempt=True).splitlines()
-                               if ln.startswith("e: ")][:30],
+            "compile_errors": [ln for ln in attempt_log.splitlines() if ln.startswith("e: ")][:30],
+            "gradle_deprecated": GRADLE_DEPRECATED in attempt_log,
             "lint_findings": findings[:LINT_FINDINGS_MAX], "lint_count": len(findings),
             "note": note, "log": str(self.job_dir(job["id"]) / "log.txt"),
         }
@@ -2685,7 +2689,7 @@ class Server:
             if report:
                 result["scenario"] = report
         if job.get("check"):
-            check_finish(self.root, job, result, failed, self.read_log(job["id"], since_attempt=True), check, started)
+            check_finish(self.root, job, result, failed, attempt_log, check, started)
             status = result["status"]
         if joined:
             self.finish_joined(result, [job, *joined], failed, junit_classes(wt, started) if exists else set(), log_text,
@@ -2985,6 +2989,11 @@ def stopped_gpu_lines(res: dict) -> list[str]:
     return lines
 
 
+def deprecated_lines(res: dict) -> list[str]:
+    return [f"WARNING: the log says '{GRADLE_DEPRECATED}': CI fails on it (--warning-mode=fail), even with every test "
+            "green. Look for the cause in the build files you changed"] if res.get("gradle_deprecated") else []
+
+
 def format_result(res: dict) -> str:
     if res.get("check"):
         return format_check(res)
@@ -3051,6 +3060,7 @@ def format_result(res: dict) -> str:
         lines += format_dist(res["dist"])
     if res.get("scenario"):
         lines += format_scenario(res["scenario"])
+    lines += deprecated_lines(res)
     if res.get("tree_changed"):
         lines.append("WARNING: the working tree changed during the run; this result describes neither tree exactly")
     if res["status"] == "infra_failed":
