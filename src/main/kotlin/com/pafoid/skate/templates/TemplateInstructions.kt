@@ -44,8 +44,18 @@ object Instructions {
     )
 
     val FREE_FLY = listOf(
-        InstructionLine("fly", emptyList(), "fly, up / down, fast", "voler, monter / descendre, vite", "W A S D,  E / Q,  Shift", "W A S D,  E / Q,  Maj"),
-        InstructionLine("look", emptyList(), "look around", "regarder autour", "Right mouse (hold)", "Clic droit (maintenu)"),
+        InstructionLine(
+            "fly", emptyList(), "fly, up / down, fast", "voler, monter / descendre, vite",
+            "W A S D,  E / Q,  Shift", "W A S D,  E / Q,  Maj",
+            InstructionLine.GamepadText(
+                "Left Stick,  RT / LT,  LB   fly, up / down, fast",
+                "Stick gauche,  RT / LT,  LB   voler, monter / descendre, vite",
+            ),
+        ),
+        InstructionLine(
+            "look", emptyList(), "look around", "regarder autour", "Right mouse (hold)", "Clic droit (maintenu)",
+            InstructionLine.GamepadText("Right Stick   look around", "Stick droit   regarder autour"),
+        ),
     )
 
     fun lineKey(id: String) = "instructions.line.$id"
