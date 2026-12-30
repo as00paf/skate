@@ -4,6 +4,7 @@ import com.pafoid.skate.editor.imgui.MImGui
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.ui.windows.project.DefinitionFields
+import com.pafoid.skate.editor.ui.windows.project.textKey
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.gameplay.skills.ActiveSkill
 import com.pafoid.skate.engine.gameplay.skills.SkillDefinition
@@ -32,8 +33,8 @@ class SkillForm(private val strings: StringManager, private val fields: Definiti
 
     private fun identity(set: SkillSet, skill: SkillDefinition, update: (SkillDefinition) -> Unit) {
         fields.text("id", skill.id) { update(skill.copy(id = it.trim())) }
-        fields.text("nameKey", skill.nameKey) { update(skill.copy(nameKey = it.trim())) }
-        fields.text("descriptionKey", skill.descriptionKey) { update(skill.copy(descriptionKey = it.trim())) }
+        fields.textKey("nameKey", skill.nameKey) { update(skill.copy(nameKey = it.trim())) }
+        fields.textKey("descriptionKey", skill.descriptionKey) { update(skill.copy(descriptionKey = it.trim())) }
         fields.text("icon", skill.icon) { update(skill.copy(icon = it.trim())) }
         if (set.trees.size > 1) {
             val key = "skill_editor.field.tree"

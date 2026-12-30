@@ -10,17 +10,14 @@ import imgui.ImGui
 
 class AchievementForm(
     private val strings: StringManager,
-    private val gameStrings: StringManager,
     private val fields: DefinitionFields,
 ) {
     fun draw(all: List<AchievementDefinition>, index: Int, define: (List<AchievementDefinition>) -> Unit) {
         val a = all[index]
         fun update(change: AchievementDefinition) = define(all.toMutableList().also { it[index] = change })
         fields.id("id", a.id, all.map { it.id } - a.id) { update(a.copy(id = it)) }
-        fields.text("titleKey", a.titleKey) { update(a.copy(titleKey = it)) }
-        gameText(a.titleKey)
-        fields.text("descriptionKey", a.descriptionKey) { update(a.copy(descriptionKey = it)) }
-        gameText(a.descriptionKey)
+        fields.textKey("titleKey", a.titleKey) { update(a.copy(titleKey = it)) }
+        fields.textKey("descriptionKey", a.descriptionKey) { update(a.copy(descriptionKey = it)) }
         fields.whole("goal", a.goal, NumberText.from(1)) { update(a.copy(goal = it)) }
         fields.text("stat", a.stat.orEmpty()) { update(a.copy(stat = it.ifEmpty { null })) }
         fields.whole("points", a.points, NumberText.from(0)) { update(a.copy(points = it)) }
@@ -28,10 +25,6 @@ class AchievementForm(
         fields.flag("hidden", a.hidden) { update(a.copy(hidden = it)) }
         steamLink(a.steamName) { update(a.copy(steamName = it)) }
         actions(all, index, define)
-    }
-
-    private fun gameText(key: String) {
-        if (gameStrings.hasString(key)) MImGui.wrappedText(gameStrings.getString(key))
     }
 
     private fun steamLink(linked: String?, commit: (String?) -> Unit) {

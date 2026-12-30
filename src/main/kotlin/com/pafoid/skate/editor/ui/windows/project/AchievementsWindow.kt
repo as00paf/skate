@@ -27,8 +27,8 @@ class AchievementsWindow(
     private val achievements: () -> AchievementService,
 ) : EditorWindow(NAME) {
     private val strings = engine.stringManager
-    private val fields = DefinitionFields(strings, "achievements")
-    private val form = AchievementForm(strings, engine.gameStrings, fields)
+    private val fields = DefinitionFields(strings, engine.gameStrings, "achievements")
+    private val form = AchievementForm(strings, fields)
 
     override val icon: String = Icons.TROPHY
     override val relatedWindows: List<String> = listOf("window.quests", "window.project_settings", "window.console")

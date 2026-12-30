@@ -16,6 +16,10 @@ Quests and skills that require a quest follow a change of its **Id**. Scripts do
 
 While you edit, **Start**, **Complete Objective**, **Fail** and **Reset** change the quest's state as game code would, so you can check the flow. **Reset All** clears every quest. These are undoable too.
 
+## Write the texts
+
+The **Text** field under a key holds what the player reads, in the game's current language. While a key has no text, a yellow line says that the player sees `!!key!!`: write the text there. It is saved at once in `Assets/strings.properties`, or in `strings_fr.properties` when the game is in French and that file exists. You can undo it with Ctrl+Z.
+
 ## From the command line
 
-The same actions exist as operations for the CLI and MCP: `quests.list`, `quests.define`, `quests.rename`, `quests.start`, `quests.complete`, `quests.fail` and `quests.reset`.
+The same actions exist as operations for the CLI and MCP: `quests.list`, `quests.define`, `quests.rename`, `quests.start`, `quests.complete`, `quests.fail` and `quests.reset`. `text.list` lists these texts and those that are missing, and `text.set` writes one.

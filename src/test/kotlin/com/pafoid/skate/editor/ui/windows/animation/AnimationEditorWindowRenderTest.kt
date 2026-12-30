@@ -2,6 +2,8 @@ package com.pafoid.skate.editor.ui.windows.animation
 
 import com.pafoid.skate.editor.Editor
 import com.pafoid.skate.editor.animation.clipeditor.AnimationEditorController
+import com.pafoid.skate.editor.automation.UiItem
+import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.imgui.ImGuiTestHarness
 import com.pafoid.skate.editor.imgui.keyStrings
 import com.pafoid.skate.editor.systems.ProjectManager
@@ -11,10 +13,14 @@ import com.pafoid.skate.engine.animation.edit.CurveTangent
 import com.pafoid.skate.engine.animation.edit.KeyRef
 import com.pafoid.skate.engine.animation.edit.SkAnimFormat
 import com.pafoid.skate.engine.animation.edit.SkClip
+import com.pafoid.skate.engine.animation.edit.SkKey
+import com.pafoid.skate.engine.animation.edit.SkTrack
+import com.pafoid.skate.engine.assets.Assets
 import com.pafoid.skate.engine.assets.data.models.animations.AnimationPath
 import com.pafoid.skate.engine.assets.loaders.AnimationLoader
 import com.pafoid.skate.engine.assets.loaders.AssimpLoader
 import com.pafoid.skate.engine.core.Engine
+import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.testing.orFail
 import imgui.ImGui
@@ -27,6 +33,9 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.RegisterExtension
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
+
+private const val SHEET_X = 28f
+private const val SHEET_ROW = 20f
 
 class AnimationEditorWindowRenderTest {
     @TempDir lateinit var dir: File
@@ -77,6 +86,55 @@ class AnimationEditorWindowRenderTest {
         window.showCurves(false)
         frames(window)
         assertEquals(1, undo.getUndoCount(), "drawing alone never edits (only the tangent change)")
+    }
+
+    private fun clickAt(window: AnimationEditorWindow, x: Float, y: Float) {
+        val io = ImGui.getIO()
+        io.addMousePosEvent(x, y)
+        frames(window)
+        io.addMouseButtonEvent(0, true)
+        frames(window)
+        io.addMouseButtonEvent(0, false)
+        frames(window)
+    }
+
+    private fun keyBonesButton(window: AnimationEditorWindow): UiItem {
+        UiProbe.active = true
+        try {
+            frames(window)
+            UiProbe.endFrame()
+            return UiProbe.lastFrame.last { "btn.animation_editor.key_bones" in it.node.keys }
+        } finally {
+            UiProbe.active = false
+        }
+    }
+
+    @Test
+    fun KeyBones_AfterAClickInTheSheet_KeysTheSelectedBoneAtThePlayhead() {
+        val strings = StringManager(LoggerService().apply { consoleSink = { _, _ -> } }, "en")
+        check(strings.loadStrings(Assets.Strings.EDITOR_STRINGS))
+        val engine = mockk<Engine>(relaxed = true) { every { stringManager } returns strings }
+        val projects = mockk<ProjectManager>(relaxed = true) { every { getProjectDirectory() } returns dir }
+        val keys = listOf(SkKey(0f, listOf(0f, 0f, 0f)), SkKey(2f, listOf(2f, 0f, 0f)))
+        val head = SkTrack("Head", AnimationPath.TRANSLATION, keys = keys)
+        val clip = SkClip(name = "nod", fps = 10f, duration = 2f, tracks = listOf(head))
+        val file = File(dir, "nod.skanim").apply { writeText(SkAnimFormat.encode(clip)) }
+        val undo = UndoRedoManager(mockk(relaxed = true), mockk(relaxed = true))
+        val controller = AnimationEditorController(execute = { undo.executeCommand(it) }, rigFor = { null })
+        val window = AnimationEditorWindow(engine, mockk<Editor>(relaxed = true), projects, controller).also { it.isOpen.set(true) }
+        assertTrue(controller.open(file), controller.error)
+
+        val button = keyBonesButton(window)
+        val headRow = button.maxY + ImGui.getStyle().itemSpacingY + RULER_H + 2.5f * SHEET_ROW
+        clickAt(window, SHEET_X + 20f, headRow)
+        assertEquals(setOf("Head"), controller.selectedBones)
+        clickAt(window, SHEET_X + NAME_W + 300f, headRow)
+        assertTrue(controller.time in 0.1f..1.9f, "the click moves the playhead: ${controller.time}")
+        assertTrue(controller.selection.isEmpty(), "and deselects the keys")
+        clickAt(window, button.centerX, button.centerY)
+
+        val times = controller.clip.orFail().track("Head", AnimationPath.TRANSLATION).orFail().keys.map { it.time }
+        assertEquals(listOf(0f, controller.time, 2f), times)
     }
 
     @Test

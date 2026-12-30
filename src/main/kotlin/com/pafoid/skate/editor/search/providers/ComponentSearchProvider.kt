@@ -54,7 +54,7 @@ class ComponentSearchProvider(
             id = "comp_${go.uId}_${componentType}",
             displayName = componentType,
             category = SearchCategory.COMPONENT,
-            subcategory = stringManager.getString("search.category.component"),
+            subcategory = go.name,
             description = stringManager.getString("search.component.on_object", go.name),
             icon = icon,
             relevanceScore = score,

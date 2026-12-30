@@ -27,7 +27,7 @@ class SkillsWindow(
     private val skills: () -> SkillService,
 ) : EditorWindow(NAME) {
     private val strings = engine.stringManager
-    private val fields = DefinitionFields(strings, "skill_editor")
+    private val fields = DefinitionFields(strings, engine.gameStrings, "skill_editor")
     private val grid = SkillGrid(strings)
     private val form = SkillForm(strings, fields)
     private val progress = SkillProgressPanel(strings, fields)

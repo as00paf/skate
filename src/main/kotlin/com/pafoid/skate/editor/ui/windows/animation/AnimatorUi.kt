@@ -15,6 +15,7 @@ import com.pafoid.skate.engine.animation.graph.TransitionDef
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 import imgui.flag.ImGuiSelectableFlags
+import imgui.type.ImInt
 import imgui.type.ImString
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -135,6 +136,38 @@ class AnimatorUi(private val strings: StringManager) {
             if (i > 0) flow(buttonWidth(label))
             if (strings.tipped(ImGui.button(label), key)) action()
         }
+    }
+
+    fun button(key: String, icon: String? = null): Boolean {
+        val text = listOfNotNull(icon, strings.getString(key)).joinToString(" ")
+        return strings.tipped(ImGui.button("${fit(text)}###$key"), key)
+    }
+
+    fun flowButton(key: String): Boolean {
+        flow(buttonWidth(fit(strings.getString(key))))
+        return button(key)
+    }
+
+    fun fieldWithButton(key: String, buttonKey: String, field: (String) -> Unit): Boolean {
+        val (row, label) = labeledWithButtons(key, listOf(buttonWidth(strings.getString(buttonKey))))
+        field(label)
+        Tooltips.text(strings.getString("$key.tooltip"))
+        row.next()
+        return button(buttonKey)
+    }
+
+    fun frameField(key: String, value: ImInt): Boolean {
+        ImGui.inputInt(labeled(key), value)
+        Tooltips.text(strings.getString("$key.tooltip"))
+        return ImGui.isItemDeactivatedAfterEdit()
+    }
+
+    fun labelAbove(key: String, field: (String) -> Unit): Boolean {
+        textWrapped(strings.getString(key))
+        ImGui.setNextItemWidth(-1f)
+        field("###$key")
+        Tooltips.text(strings.getString("$key.tooltip"))
+        return ImGui.isItemDeactivatedAfterEdit()
     }
 
     fun iconButton(icon: String): Boolean {

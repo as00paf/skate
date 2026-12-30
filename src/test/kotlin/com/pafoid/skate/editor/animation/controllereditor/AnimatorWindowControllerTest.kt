@@ -309,6 +309,63 @@ class AnimatorWindowControllerTest {
     }
 
     @Test
+    fun AddingAState_MovesNoOther_AndTheSavedFileHoldsEveryPlace() {
+        val fromAny = TransitionDef(null, "b", listOf(TransitionCondition("go", ConditionOp.TRUE)))
+        val unplaced = twoStates.copy(
+            transitions = twoStates.transitions + fromAny,
+            layout = emptyMap(),
+        )
+        val w = opened(unplaced)
+        val before = w.positions()
+        assertEquals(setOf("a", "b", ANY_STATE_NODE), before.keys)
+
+        val first = w.addState(NodePos(-300f, -200f)).orFail()
+        assertEquals(before, w.positions() - first)
+        val second = w.addState(NodePos(500f, 300f)).orFail()
+        assertEquals(before, w.positions() - first - second)
+
+        assertTrue(w.save())
+        val read = animationControllerFromJson(w.document.orFail().file.orFail().readText())
+        assertEquals(before + (first to NodePos(-300f, -200f)) + (second to NodePos(500f, 300f)), read.layout)
+
+        undo.undo()
+        undo.undo()
+        assertEquals(before, w.positions())
+    }
+
+    @Test
+    fun DraggingAState_MovesNoOther_EvenWhenNoPlaceWasStored() {
+        val w = opened(twoStates.copy(layout = emptyMap()))
+        val before = w.positions()
+        w.beginDrag("a")
+        w.dragTo(0f, 400f)
+        assertEquals(before["b"], w.positions()["b"])
+        w.dragTo(0f, 0f)
+        w.endDrag()
+        assertEquals(0, undo.getUndoCount(), "dropped where it was")
+        assertFalse(w.document.orFail().dirty)
+    }
+
+    @Test
+    fun Undo_ThatRemovesTheSelectedItem_ClearsTheSelection() {
+        val w = opened(twoStates)
+        w.transitions.startConnect("b")
+        assertEquals(1, w.transitions.connectTo("a"))
+        assertEquals(1, w.selectedTransition)
+        undo.undo()
+        assertNull(w.selectedTransition)
+
+        val added = w.addState(NodePos(0f, 200f)).orFail()
+        w.select("a", additive = true)
+        assertEquals(setOf(added, "a"), w.selectedNodes)
+        undo.undo()
+        assertEquals(setOf("a"), w.selectedNodes)
+
+        assertTrue(w.renameState("a", "start"))
+        assertEquals(setOf("start"), w.selectedNodes)
+    }
+
+    @Test
     fun Parameters_RenameFollowsConditions_RemoveRefusedWhileUsed() {
         val w = opened(twoStates.copy(transitions = listOf(TransitionDef("a", "b", listOf(TransitionCondition("go", ConditionOp.TRUE))))))
         assertEquals(listOf("go"), w.parameters().map { it.name }, "undeclared names are inferred")

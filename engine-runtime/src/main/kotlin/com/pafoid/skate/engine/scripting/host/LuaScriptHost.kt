@@ -46,7 +46,6 @@ import com.pafoid.skate.engine.scripting.completion.LanguageProfiles
 import com.pafoid.skate.engine.utils.Hashing
 import org.joml.Quaternionf
 import org.joml.Vector3f
-import org.joml.Vector4f
 import org.luaj.vm2.Globals
 import org.luaj.vm2.LoadState
 import org.luaj.vm2.LuaBoolean
@@ -695,28 +694,6 @@ internal object LuaContextWrapper {
         }
     }
 
-    /** Like [vectorProxy] for an RGBA color: x/y/z/w read and write it, and [commit] stores it after each write. */
-    private fun colorProxy(c: Vector4f, commit: (Vector4f) -> Unit): LuaTable = object : LuaTable() {
-        override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
-            "x" -> num(c.x.toDouble())
-            "y" -> num(c.y.toDouble())
-            "z" -> num(c.z.toDouble())
-            "w" -> num(c.w.toDouble())
-            else -> super.get(key)
-        }
-
-        override fun set(key: LuaValue, value: LuaValue) {
-            when (key.tojstring()) {
-                "x" -> c.x = value.checkdouble().toFloat()
-                "y" -> c.y = value.checkdouble().toFloat()
-                "z" -> c.z = value.checkdouble().toFloat()
-                "w" -> c.w = value.checkdouble().toFloat()
-                else -> return super.set(key, value)
-            }
-            commit(c)
-        }
-    }
-
     private fun animator(an: ScriptAnimator): LuaTable = object : LuaTable() {
         init {
             fn("setFloat") { a -> bool(an.setFloat(a.checkjstring(1), a.checkdouble(2).toFloat())) }
@@ -918,26 +895,6 @@ internal object LuaContextWrapper {
 
     private fun isVector(v: LuaValue) = listOf("x", "y", "z").all { v.get(it).isnumber() }
 
-    /** Table whose x/y/z read and write the vector; [commit] is called with the vector after each write. */
-    private fun vectorProxy(v: Vector3f, commit: ((Vector3f) -> Unit)? = null): LuaTable = object : LuaTable() {
-        override fun get(key: LuaValue): LuaValue = when (key.tojstring()) {
-            "x" -> num(v.x.toDouble())
-            "y" -> num(v.y.toDouble())
-            "z" -> num(v.z.toDouble())
-            else -> super.get(key)
-        }
-
-        override fun set(key: LuaValue, value: LuaValue) {
-            when (key.tojstring()) {
-                "x" -> v.x = value.checkdouble().toFloat()
-                "y" -> v.y = value.checkdouble().toFloat()
-                "z" -> v.z = value.checkdouble().toFloat()
-                else -> return super.set(key, value)
-            }
-            commit?.invoke(v)
-        }
-    }
-
     /** `entity.setParent(parent | nil, keepWorldPosition = true)`; false for anything but an entity or nil. */
     private fun setParent(e: ScriptEntity, a: Varargs): Boolean {
         val target = a.arg(1)
@@ -951,14 +908,8 @@ internal object LuaContextWrapper {
 
     private fun optVector(v: LuaValue): Vector3f? = if (v.isnil()) null else toVector(v)
 
-    private fun toVector(v: LuaValue): Vector3f =
-        Vector3f(v.get("x").checkdouble().toFloat(), v.get("y").checkdouble().toFloat(), v.get("z").checkdouble().toFloat())
-
     /** The strings of a 1-based list; a number in it becomes its text. */
     private fun toArgs(v: LuaValue): List<String> = (1..v.checktable().length()).map { v.get(it).tojstring() }
-
-    /** RGBA from {x, y, z, w}; without `w` it is opaque. */
-    private fun toColor(v: LuaValue): Vector4f = Vector4f(toVector(v), v.get("w").optdouble(1.0).toFloat())
 
     private fun list(items: List<LuaValue>): LuaTable = LuaTable().apply { items.forEachIndexed { i, v -> set(i + 1, v) } }
 

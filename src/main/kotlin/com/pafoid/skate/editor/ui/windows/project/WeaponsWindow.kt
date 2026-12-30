@@ -24,7 +24,7 @@ class WeaponsWindow(
     private val library: () -> WeaponLibrary,
 ) : EditorWindow(NAME) {
     private val strings = engine.stringManager
-    private val fields = DefinitionFields(strings, "weapons")
+    private val fields = DefinitionFields(strings, engine.gameStrings, "weapons")
     private val rowFields = WeaponFields(fields, IdChoices.items(ids, optional = true), IdChoices.prefabs(ids))
     private val refresh = ChoiceRefresh(ids, rowFields.items, rowFields.prefabs)
 

@@ -39,6 +39,7 @@ import imgui.flag.ImGuiKey
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -263,7 +264,28 @@ class GameDataRefusalsTest {
         assertRefused("currencies.field.initial", "-5", "min <= initial <= max")
     }
 
+    @Test
+    fun ANewCurrency_WarnsUntilItsTextIsWritten() {
+        val strings = session.engine.gameStrings
+        open(CurrenciesWindow(session.engine) { CurrencyOps.service(session) }, "currencies.add")
+        click("currency_2")
+        val key = requireNotNull(find("currencies.field.name_key")).value.orEmpty()
+        assertFalse(strings.hasString(key))
+        assertTrue("!!$key!!" in find(MISSING)?.value.orEmpty())
+
+        type("currencies.field.name_key.text", "Rubies")
+        assertEquals("Rubies", strings.getString(key))
+        assertEquals("Rubies", find("currencies.field.name_key.text")?.value)
+        assertNull(find(MISSING))
+
+        assertTrue(session.undo())
+        frames(2)
+        assertNotNull(find(MISSING))
+        assertEquals(emptyList<String>(), asserts)
+    }
+
     private companion object {
+        const val MISSING = "currencies.field.name_key.missing"
         const val COINS = "coins"
         const val GEMS = "gems"
     }

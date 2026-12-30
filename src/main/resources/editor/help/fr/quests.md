@@ -16,6 +16,10 @@ Les quêtes et les compétences qui exigent une quête suivent le changement de 
 
 Pendant l'édition, **Démarrer**, **Terminer l'objectif**, **Échouer** et **Réinitialiser** changent l'état de la quête comme le ferait le code du jeu, pour vérifier le déroulement. **Tout réinitialiser** efface toutes les quêtes. Ces actions sont aussi annulables.
 
+## Écrire les textes
+
+Le champ **Texte** sous une clé contient ce que le joueur lit, dans la langue actuelle du jeu. Tant qu'une clé n'a pas de texte, une ligne jaune dit que le joueur voit `!!clé!!` : écrivez le texte dans ce champ. Il est enregistré aussitôt dans `Assets/strings.properties`, ou dans `strings_fr.properties` quand le jeu est en français et que ce fichier existe. Ctrl+Z l'annule.
+
 ## En ligne de commande
 
-Les mêmes actions existent comme opérations pour la CLI et le MCP : `quests.list`, `quests.define`, `quests.rename`, `quests.start`, `quests.complete`, `quests.fail` et `quests.reset`.
+Les mêmes actions existent comme opérations pour la CLI et le MCP : `quests.list`, `quests.define`, `quests.rename`, `quests.start`, `quests.complete`, `quests.fail` et `quests.reset`. `text.list` donne ces textes et ceux qui manquent, et `text.set` en écrit un.

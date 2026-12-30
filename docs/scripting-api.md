@@ -393,6 +393,13 @@ These work the same in Kotlin Script, Lua and TypeScript (Lua calls functions wi
     emitter's Max Particles.
   - `play()` starts from the beginning (its own Burst Count, then its rate), `stop()` stops emitting and lets the live
     particles finish, `clear()` removes them. `isPlaying`, `particleCount` and `emissionRate` (writable) read it.
+  - One emitter serves every variant: set `startColor`, `endColor` (RGBA, 0 to 1), `startSize`, `endSize` (m),
+    `speedMin`, `speedMax` (m/s), `endSpeedScale`, `lifetimeMin`, `lifetimeMax` (s) and `gravity` (m/s2), then
+    `burst(count)`. They have the limits of Properties: a color is kept within 0 to 1, a number that is not finite is
+    ignored.
+  - Colors, sizes, `gravity` and `endSpeedScale` belong to the emitter, so the live particles change with it. Two
+    colors in the air at once need two emitters. Speeds and lifetimes count for new particles only. A burst spawns on
+    the next particle update, so two bursts in one frame share the last values set.
 - **Clouds:** `ctx.scene.clouds`, the Cloud Layer of the scene's root; null when it has none.
   - `transitionTo("CLOUDY", 20)` eases the clouds to a weather preset over 20 seconds of game time: `CLEAR_DAY`,
     `CLOUDY`, `FOGGY`, `SUNSET` or `NO_FOG` (which leaves them as they are). `applyPreset("FOGGY")` does it at once.
@@ -454,6 +461,20 @@ function onUpdate(ctx, dt)
     ctx.entity.getComponent("Ragdoll").goLimp()
     ctx.scene.find("Camera").getComponent("FollowCamera").shake(0.5)
   end
+end
+```
+
+A small and a big crate breaking, from one emitter:
+
+```lua
+function onCreate(ctx)
+  ctx.events.on("crate.broken", function(big)
+    local puff = ctx.scene.find("Puff").getComponent("ParticleEmitter")
+    puff.startColor = big and { x = 1, y = 0.3, z = 0.1 } or { x = 0.7, y = 0.5, z = 0.3 }
+    puff.startSize = big and 0.6 or 0.2
+    puff.speedMax = big and 6 or 2
+    puff.burst(30)
+  end)
 end
 ```
 
@@ -1614,9 +1635,19 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `burst` | `fun burst(count: Int): Boolean` | Spawns count particles at once on the next particle update, without (re)starting emission; false under 1. |
 | `clear` | `fun clear(): Unit` | Removes every live particle at once. |
 | `emissionRate` | `var emissionRate: Float` | Particles per second while playing; negative, NaN or infinite values are ignored. |
+| `endColor` | `var endColor: Vector4f` | RGBA at the end of a life, each 0 to 1, blended from startColor; live particles change too. |
+| `endSize` | `var endSize: Float` | Size at the end of a life (m); live particles change too. |
+| `endSpeedScale` | `var endSpeedScale: Float` | Launch speed left at the end of a life: 1 keeps it, 0 slows to a stop. |
+| `gravity` | `var gravity: Vector3f` | World-space acceleration (m/s2); -y falls, +y rises; live particles change too. |
 | `isPlaying` | `val isPlaying: Boolean` | True while the emitter emits; live particles may outlast it. |
+| `lifetimeMax` | `var lifetimeMax: Float` | Longest life (s) of new particles. |
+| `lifetimeMin` | `var lifetimeMin: Float` | Shortest life (s) of new particles. |
 | `particleCount` | `val particleCount: Int` | Particles alive now. |
 | `play` | `fun play(): Unit` | Starts emitting from the beginning (its burst, then its rate), clearing live particles. |
+| `speedMax` | `var speedMax: Float` | Highest launch speed (m/s) of new particles. |
+| `speedMin` | `var speedMin: Float` | Lowest launch speed (m/s) of new particles. |
+| `startColor` | `var startColor: Vector4f` | RGBA at spawn, each 0 to 1; live particles change too. |
+| `startSize` | `var startSize: Float` | Size at spawn (m); live particles change too. |
 | `stop` | `fun stop(): Unit` | Stops emitting; live particles finish their lives. |
 
 ## `ScriptPhysics`

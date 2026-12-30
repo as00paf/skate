@@ -20,7 +20,7 @@ Avec **Afficher les Graphiques**, chaque valeur est dessinée en courbe sur les 
 
 1. Laissez le Profileur ouvert pendant que vous travaillez ou jouez la scène.
 2. Regardez la courbe du temps de trame. Une ligne plate est bon signe ; les grands pics sont les moments où le jeu saccade.
-3. Cliquez sur **Figer** pour arrêter les courbes et les lire calmement. Cliquez sur **Reprendre** pour revenir au direct.
+3. Cliquez sur **Figer** pour arrêter tous les chiffres, les courbes et le tableau des threads, et les lire calmement. Cliquez sur **Reprendre** pour revenir au direct.
 4. Cliquez sur **Réinitialiser les stats** pour effacer l'historique, par exemple avant de tester un changement.
 5. Activez **Afficher les statistiques mémoire** pour surveiller la mémoire. Une courbe qui ne fait que monter peut signifier que quelque chose n'est jamais libéré.
 

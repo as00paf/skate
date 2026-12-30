@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.search.data
 
 enum class SearchCategory(val displayNameKey: String) {
+    WINDOW("search.everywhere.category.window"),
     GAMEOBJECT("search.everywhere.category.gameobject"),
     ASSET_TEXTURE("search.everywhere.category.asset_texture"),
     ASSET_MODEL("search.everywhere.category.asset_model"),

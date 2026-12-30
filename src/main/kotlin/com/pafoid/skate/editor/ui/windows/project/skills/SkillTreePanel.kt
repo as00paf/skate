@@ -3,6 +3,7 @@ package com.pafoid.skate.editor.ui.windows.project.skills
 import com.pafoid.skate.editor.imgui.label
 import com.pafoid.skate.editor.imgui.tipped
 import com.pafoid.skate.editor.ui.windows.project.DefinitionFields
+import com.pafoid.skate.editor.ui.windows.project.textKey
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.gameplay.skills.LevelCurve
 import com.pafoid.skate.engine.gameplay.skills.SkillSet
@@ -17,7 +18,7 @@ class SkillTreePanel(private val strings: StringManager, private val fields: Def
         }
         ImGui.pushID("tree_${tree.id}")
         fields.text("id", tree.id) { update(tree.copy(id = it.trim())) }
-        fields.text("nameKey", tree.nameKey) { update(tree.copy(nameKey = it.trim())) }
+        fields.textKey("nameKey", tree.nameKey) { update(tree.copy(nameKey = it.trim())) }
         fields.text("icon", tree.icon) { update(tree.copy(icon = it.trim())) }
         if (strings.tipped(ImGui.button(strings.label("skill_editor.tree.remove")), "skill_editor.tree.remove")) {
             define(SkillEdits.removeTree(set, tree.id))

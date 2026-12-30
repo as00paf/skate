@@ -26,6 +26,7 @@ class AnimationIkCurveEditor(
     private val controller: AnimationEditorController,
     private val strings: StringManager,
     private val clipTimeline: ClipTimeline,
+    private val ui: AnimatorUi,
 ) {
     private val newChain = ImString(64)
     private val renameField = ImString(64)
@@ -37,7 +38,7 @@ class AnimationIkCurveEditor(
         val curve = controller.shownIkCurve()
         toolbar(clip, curve)
         if (curve == null) {
-            MImGui.textDisabled(strings.getString("lbl.animation_editor.ik.empty"))
+            ui.wrapped { MImGui.textDisabled(strings.getString("lbl.animation_editor.ik.empty")) }
             return
         }
         keyRow(clip, curve)
@@ -100,14 +101,20 @@ class AnimationIkCurveEditor(
         }
         ImGui.sameLine()
         if (strings.tippedWith(ImGui.button("${Icons.TRASH}##ik_remove"), "btn.animation_editor.ik.remove.tooltip")) controller.removeIkCurve(curve.chain)
-        ImGui.sameLine()
-        ImGui.text(strings.getString("lbl.animation_editor.ik.at_playhead", "%.2f".format(curve.sample(controller.time))))
+        weightAtPlayhead(curve)
+    }
+
+    private fun weightAtPlayhead(curve: SkIkCurve) {
+        val weight = "%.2f".format(curve.sample(controller.time))
+        val text = strings.getString("lbl.animation_editor.ik.at_playhead", weight)
+        ui.flow(ImGui.calcTextSize(text).x)
+        ImGui.text(text)
     }
 
     private fun keyRow(clip: SkClip, curve: SkIkCurve) {
         val index = controller.selectedIkKey
         if (index == null) {
-            MImGui.textDisabled(strings.getString("lbl.animation_editor.ik.no_key"))
+            ui.wrapped { MImGui.textDisabled(strings.getString("lbl.animation_editor.ik.no_key")) }
             return
         }
         val key = curve.keys[index]

@@ -132,8 +132,9 @@ class SkaterAccessoriesTest {
         val glasses = loader.loadModel("assets/Models/skate_glasses.glb")
         val lens = glasses.mesh.single { it.material.name == "glasses_lens" }.vertices.toList().chunked(3)
         val socket = Vector3f(0f, 1.694f, 0.0886f)
-        val eyes = loader.loadModel("assets/Models/james.glb").mesh.single { it.name == "head" }
-            .vertices.toList().chunked(3).filter { it[1] in 1.685f..1.71f && abs(it[0]) in 0.02f..0.045f }
+        val eyes = loader.loadModel("assets/Models/james.glb").mesh.filter { it.name == "head" }
+            .flatMap { it.vertices.toList().chunked(3) }
+            .filter { it[1] in 1.685f..1.71f && abs(it[0]) in 0.02f..0.045f }
         assertTrue(lens.minOf { it[2] } + socket.z > 0.1f)
         assertTrue(lens.filter { abs(it[0]) < 0.045f }.minOf { it[2] } + socket.z > eyes.maxOf { it[2] })
     }

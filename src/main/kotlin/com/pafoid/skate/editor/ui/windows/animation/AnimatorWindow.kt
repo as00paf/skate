@@ -83,7 +83,8 @@ class AnimatorWindow(
 
     private fun toolbar() {
         val doc = controller.document
-        val current = doc?.let { (if (it.dirty) "* " else "") + AnimatorControllerCatalog.displayName(it.path) }
+        val catalog = AnimatorControllerCatalog.shared
+        val current = doc?.let { (if (it.dirty) "* " else "") + catalog.entryName(it.path, strings) }
             ?: strings.getString("lbl.animator_window.choose")
         val newLabel = ui.fit("${Icons.PLUS} ${strings.getString("btn.animator_window.new")}")
         val saveLabel = ui.fit("${Icons.SAVE} ${strings.getString("btn.animator_window.save")}")
@@ -92,8 +93,8 @@ class AnimatorWindow(
         val row = ui.trailing(buttons.map(ui::buttonWidth), strings.getString("lbl.animator_window.controller"), maxField = ui.em(14f))
         val comboKey = "lbl.animator_window.controller"
         MImGui.combo(comboKey, comboLabel, current) {
-            for (path in AnimatorControllerCatalog.shared.options(doc?.path)) {
-                val entry = "${AnimatorControllerCatalog.displayName(path)}###animator_open:$path"
+            for (path in catalog.options(doc?.path)) {
+                val entry = "${catalog.entryName(path, strings)}###animator_open:$path"
                 if (MImGui.comboItem(entry, path == doc?.path)) controller.open(path)
                 Tooltips.always(path)
             }

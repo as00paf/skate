@@ -8,6 +8,10 @@ A shop needs a currency before **Add Entry** works. From the command line too, d
 
 Shop widgets in scenes and prefabs follow a change of the shop's **Id**. Scripts do not: the console names those that still use the old id.
 
+## Write the texts
+
+The **Text** field under a key holds what the player reads, in the game's current language. While a key has no text, a yellow line says that the player sees `!!key!!`: write the text there. It is saved at once in `Assets/strings.properties`, or in `strings_fr.properties` when the game is in French and that file exists. You can undo it with Ctrl+Z.
+
 ## From the command line
 
-The same actions exist as operations for the CLI and MCP: `shop.list`, `shop.define` and `shop.rename`.
+The same actions exist as operations for the CLI and MCP: `shop.list`, `shop.define` and `shop.rename`. `text.list` lists these texts and those that are missing, and `text.set` writes one.

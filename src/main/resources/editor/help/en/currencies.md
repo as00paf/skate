@@ -16,6 +16,10 @@ Shop prices and **Wallet** components in scenes and prefabs follow a change of t
 
 A **Wallet** component on any object, such as a merchant or a chest, holds that object's balance of each currency. Edit it in the Properties window.
 
+## Write the texts
+
+The **Text** field under a key holds what the player reads, in the game's current language. While a key has no text, a yellow line says that the player sees `!!key!!`: write the text there. It is saved at once in `Assets/strings.properties`, or in `strings_fr.properties` when the game is in French and that file exists. You can undo it with Ctrl+Z.
+
 ## From the command line
 
-The same actions exist as operations for the CLI and MCP: `currency.list`, `currency.define`, `currency.rename`, `currency.add`, `currency.spend`, `currency.set` and `currency.reset`.
+The same actions exist as operations for the CLI and MCP: `currency.list`, `currency.define`, `currency.rename`, `currency.add`, `currency.spend`, `currency.set` and `currency.reset`. `text.list` lists these texts and those that are missing, and `text.set` writes one.

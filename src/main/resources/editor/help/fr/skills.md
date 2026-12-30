@@ -20,6 +20,10 @@ L'onglet **Progression** donne de l'XP, des points ou un rang gratuit à un prof
 
 Ajoutez un composant **Compétences** à l'objet. Ses emplacements choisissent la compétence active de chaque commande, et **Compétences de départ** liste celles qu'il a dès le début.
 
+## Écrire les textes
+
+Le champ **Texte** sous une clé contient ce que le joueur lit, dans la langue actuelle du jeu. Tant qu'une clé n'a pas de texte, une ligne jaune dit que le joueur voit `!!clé!!` : écrivez le texte dans ce champ. Il est enregistré aussitôt dans `Assets/strings.properties`, ou dans `strings_fr.properties` quand le jeu est en français et que ce fichier existe. Ctrl+Z l'annule.
+
 ## En ligne de commande
 
-Les mêmes actions existent comme opérations pour la CLI et le MCP : `skills.list`, `skills.define`, `skills.unlock`, `skills.refund`, `skills.reset` et `skills.grant`.
+Les mêmes actions existent comme opérations pour la CLI et le MCP : `skills.list`, `skills.define`, `skills.unlock`, `skills.refund`, `skills.reset` et `skills.grant`. `text.list` donne ces textes et ceux qui manquent, et `text.set` en écrit un.

@@ -5,7 +5,6 @@ import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.animation.CreateAnimationClipCommand
 import com.pafoid.skate.editor.operations.AnimationOps
 import com.pafoid.skate.engine.animation.edit.ClipEditing
-import com.pafoid.skate.engine.animation.edit.ClipEvaluator
 import com.pafoid.skate.engine.animation.edit.ClipMirror
 import com.pafoid.skate.engine.animation.edit.ClipRig
 import com.pafoid.skate.engine.animation.edit.CopiedKeys
@@ -46,7 +45,7 @@ fun widestFrameNumber(lastFrame: Int): Int {
 
 class AnimationEditorController(
     private val execute: (Command) -> Unit,
-    private val rigFor: (TargetRig) -> Skeleton?,
+    rigFor: (TargetRig) -> Skeleton?,
     private val loadAnimationFile: (File) -> Animation = { error("Cannot read ${it.name}") },
 ) {
     private val documents = HashMap<String, ClipDocument>()
@@ -59,8 +58,8 @@ class AnimationEditorController(
     var speed = 1f
         set(value) { field = value.coerceIn(0.05f, 4f) }
     var snap = true
-    var rig = TargetRig.SKATER
-        set(value) { if (field != value) { field = value; rigCache = null } }
+    private val preview = ClipPreview(rigFor)
+    var rig: TargetRig by preview::target
 
     var selection: Set<KeyRef> = emptySet(); private set
     var selectedBones: Set<String> = emptySet(); private set
@@ -121,6 +120,17 @@ class AnimationEditorController(
         time = if (snap) ClipEditing.snap(clamped, c.fps).coerceIn(0f, c.duration) else clamped
     }
 
+    fun seekToKey(ref: KeyRef) {
+        val c = clip ?: return
+        playing = false
+        time = ref.time.coerceIn(0f, c.duration)
+    }
+
+    fun clickEmptyAt(t: Float, keepKeys: Boolean = false) {
+        if (!keepKeys) clearKeySelection()
+        seek(t)
+    }
+
     val currentFrame: Int get() = clip?.let { Math.round(time * it.fps) } ?: 0
     val lastFrame: Int get() = clip?.let { Math.round(it.duration * it.fps) } ?: 0
 
@@ -150,11 +160,21 @@ class AnimationEditorController(
     }
 
 
-    fun clearSelection() { selection = emptySet(); selectedBones = emptySet(); selectedEvent = null; selectedWarp = null }
+    fun clearSelection() {
+        clearKeySelection()
+        selectedBones = emptySet()
+    }
+
+    private fun clearKeySelection() {
+        selection = emptySet()
+        selectedEvent = null
+        selectedWarp = null
+    }
 
     fun selectKey(ref: KeyRef, additive: Boolean = false) {
         selection = if (additive) (if (ref in selection) selection - ref else selection + ref) else setOf(ref)
         selectedEvent = null; selectedWarp = null
+        if (ref in selection) seekToKey(ref)
     }
 
     fun selectBox(tracks: Collection<Pair<String, AnimationPath>>, t0: Float, t1: Float, additive: Boolean = false) {
@@ -209,6 +229,7 @@ class AnimationEditorController(
         val (next, moved) = ClipEditing.moveKeys(c, setOf(ref), snapped(newTime) - ref.time)
         commit(c, next, "move_keys")
         selection = moved
+        singleKey?.let(::seekToKey)
     }
 
     fun scaleSelection(factor: Float) {
@@ -289,6 +310,7 @@ class AnimationEditorController(
         if (result == base) return
         doc.replace(base)
         commit(base, result, action)
+        if (action == "move_keys" || action == "curve_keys") singleKey?.let(::seekToKey)
     }
 
     fun cancelDrag() {
@@ -601,15 +623,8 @@ class AnimationEditorController(
         if (drag.mode == WarpDragMode.CREATE) selectedWarp = drag.name.takeIf { next.warpWindow(it) != null }
     }
 
-    private var pathCache: Pair<List<Any?>, RootPathPreview?>? = null
-
-    fun warpPath(): RootPathPreview? {
-        val doc = document ?: return null
-        val w = selectedWarpWindow() ?: return null
-        val skeleton = runCatching { rigFor(rig) }.getOrNull() ?: return null
-        val key = listOf(doc, doc.revision, skeleton, w, Vector3f(warpPreviewOffset), warpPreviewTurn)
-        pathCache?.let { (k, v) -> if (k == key) return v }
-        return WarpPreviewPath.compute(doc.clip, skeleton, w, warpPreviewOffset, warpPreviewTurn).also { pathCache = key to it }
+    fun warpPath(): RootPathPreview? = selectedWarpWindow()?.let { window ->
+        document?.let { preview.warpPath(it, window, warpPreviewOffset, warpPreviewTurn) }
     }
 
 
@@ -668,7 +683,7 @@ class AnimationEditorController(
 
     fun footLock(left: Boolean, blendFrames: Float) {
         val c = clip ?: return
-        val skeleton = runCatching { rigFor(rig) }.getOrNull() ?: return
+        val skeleton = preview.skeleton() ?: return
         val leg = legChain(left) ?: return
         val r = toolRange()
         commit(c, FootLock.apply(c, skeleton, leg, r.start, r.endInclusive, blendFrames.coerceAtLeast(0f) / c.fps), "foot_lock")
@@ -678,7 +693,7 @@ class AnimationEditorController(
 
     fun mirror() {
         val c = clip ?: return
-        val skeleton = runCatching { rigFor(rig) }.getOrNull() ?: return
+        val skeleton = preview.skeleton() ?: return
         commit(c, ClipMirror.apply(c, skeleton).copy(mirrored = !c.mirrored), "mirror")
         selection = emptySet()
     }
@@ -700,10 +715,7 @@ class AnimationEditorController(
         commit(c, LoopSeam.apply(c, blendFrames / c.fps), "loop_seam")
     }
 
-    fun save() {
-        val doc = document ?: return
-        save(doc)
-    }
+    fun save() { document?.let { save(it) } }
 
     fun save(doc: ClipDocument) {
         val command = AnimationOps.saveClip(doc, execute)
@@ -718,24 +730,9 @@ class AnimationEditorController(
     }
 
 
-    private var rigCache: Pair<Skeleton, ClipRig>? = null
-    private var evaluatorCache: Triple<ClipDocument, Long, ClipEvaluator>? = null
+    fun previewRig(): ClipRig? = preview.rig()
 
-    fun previewRig(): ClipRig? {
-        val skeleton = runCatching { rigFor(rig) }.getOrNull() ?: return null
-        rigCache?.let { (s, r) -> if (s === skeleton) return r }
-        return ClipRig(skeleton).also { rigCache = skeleton to it }
-    }
-
-    fun pose(): Pair<ClipRig, Array<Matrix4f>>? {
-        val doc = document ?: return null
-        val rigNow = previewRig() ?: return null
-        val cached = evaluatorCache
-        val evaluator = if (cached != null && cached.first === doc && cached.second == doc.revision && rigCache?.second === rigNow) cached.third
-        else ClipEvaluator(doc.clip, rigNow).also { evaluatorCache = Triple(doc, doc.revision, it) }
-        return rigNow to evaluator.locals(time)
-    }
-
+    fun pose(): Pair<ClipRig, Array<Matrix4f>>? = document?.let { preview.pose(it, time) }
 
     private fun snapped(t: Float): Float = clip?.let { if (snap) ClipEditing.snap(t, it.fps) else t } ?: t
 

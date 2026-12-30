@@ -11,16 +11,15 @@ import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
 import imgui.type.ImString
 
-class DefinitionFields(internal val strings: StringManager, internal val area: String) {
+class DefinitionFields(
+    internal val strings: StringManager,
+    internal val gameStrings: StringManager,
+    internal val area: String,
+) {
     private val texts = HashMap<String, ImString>()
     val refusals = FieldRefusals()
 
-    fun tip(field: String) = Tooltips.showIfPresent(strings, "$area.field.$field.tooltip")
-
-    private fun probe(field: String, value: String) {
-        val key = "$area.field.$field"
-        if (UiProbe.active) UiProbe.item(key, strings.getString(key), value = value)
-    }
+    fun tip(field: String) = Tooltips.showIfPresent(strings, "${labelKey(field)}.tooltip")
 
     fun decimal(field: String, value: Float, commit: (Float) -> Unit) =
         number(field, value, NumberText.FLOAT, commit = commit)
@@ -65,7 +64,7 @@ class DefinitionFields(internal val strings: StringManager, internal val area: S
             }
         }
         if (picker != null) ImGui.setNextItemWidth(ImGui.calcItemWidth() - ImGui.getFrameHeight())
-        ImGui.inputText(if (picker == null) strings.label(key) else "###$key", buffer)
+        ImGui.inputText(if (picker == null) strings.label(labelKey(field)) else "###$key", buffer)
         probe(field, buffer.get())
         tip(field)
         if (ImGui.isItemDeactivatedAfterEdit()) {
@@ -77,7 +76,7 @@ class DefinitionFields(internal val strings: StringManager, internal val area: S
             ImGui.sameLine(0f, 0f)
             picker.draw(key, ::accept)
             ImGui.sameLine(0f, ImGui.getStyle().itemInnerSpacingX)
-            ImGui.text(strings.getString(key))
+            ImGui.text(strings.getString(labelKey(field)))
             tip(field)
         }
         return refusals.show(bufferKey, shown, "$key.refusal")
@@ -102,6 +101,17 @@ class DefinitionFields(internal val strings: StringManager, internal val area: S
     }
 
     private fun bufferKey(field: String) = ImGui.getID(field).toString()
+
+    internal companion object {
+        const val GAME_TEXT = ".text"
+    }
+}
+
+private fun DefinitionFields.labelKey(field: String) =
+    if (field.endsWith(DefinitionFields.GAME_TEXT)) "definitions.text" else "$area.field.$field"
+
+private fun DefinitionFields.probe(field: String, value: String) {
+    if (UiProbe.active) UiProbe.item("$area.field.$field", strings.getString(labelKey(field)), value = value)
 }
 
 internal fun DefinitionFields.id(

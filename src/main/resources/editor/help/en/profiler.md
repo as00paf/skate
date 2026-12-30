@@ -20,7 +20,7 @@ With **Show Graphs** on, each number is drawn as a graph over the last seconds, 
 
 1. Leave the Profiler open while you work or play the scene.
 2. Watch the frame time graph. A flat line is good; tall spikes are the moments the game stutters.
-3. Click **Freeze** to stop the graphs and read them calmly. Click **Unfreeze** to go live again.
+3. Click **Freeze** to stop every figure, the graphs and the thread table, and read them calmly. Click **Unfreeze** to go live again.
 4. Click **Reset Stats** to clear the history, for example before you test a change.
 5. Turn on **Show Memory Stats** to watch memory. A line that keeps climbing can mean something is never released.
 

@@ -148,6 +148,25 @@ class AnimationEditorControllerTest {
     }
 
     @Test
+    fun SelectKey_MovesThePlayheadToIt_AndFollowsItsMoves() {
+        val c = opened()
+        c.togglePlay()
+        c.selectKey(KeyRef("Hips", TRANSLATION, 1f))
+        assertEquals(1f, c.time, "an edit of the key shows in the preview")
+        assertFalse(c.playing)
+        c.setKeyTime(KeyRef("Hips", TRANSLATION, 1f), 1.2f)
+        assertEquals(1.2f, c.time, 1e-5f)
+        c.beginKeyDrag()
+        c.dragKeys(0.3f)
+        c.endDrag()
+        assertEquals(1.5f, c.time, 1e-5f)
+        c.selectKey(KeyRef("Hips", TRANSLATION, 0f), additive = true)
+        assertEquals(0f, c.time)
+        c.selectKey(c.selection.first { it.time > 1f }, additive = true)
+        assertEquals(0f, c.time, "a key taken out of the selection does not move the playhead")
+    }
+
+    @Test
     fun KeyValueTimeDeleteCopyPaste() {
         val c = opened()
         val mid = KeyRef("Hips", TRANSLATION, 1f)
