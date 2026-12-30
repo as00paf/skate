@@ -3,15 +3,10 @@ package com.pafoid.skate.templates
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.VehicleAntiRollBar
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
-import com.pafoid.skate.engine.ecs.components.VehicleDifferential
 import com.pafoid.skate.engine.ecs.components.VehicleEngine
 import com.pafoid.skate.engine.ecs.components.VehicleTransmission
 
 private const val FRONT_WHEELS = 2
-private const val REAR_LEFT = 2
-private const val REAR_RIGHT = 3
-
-private const val REAR_LIMITED_SLIP = 5f
 
 private const val TYRE_PULL = 1.2f
 private const val TYRE_CORNERING = 1.1f
@@ -32,7 +27,6 @@ internal fun racingVehicle(): VehicleComponent = VehicleComponent(
         shiftUpRpm = 5500f,
         shiftDownRpm = 2200f,
     ),
-    differentials = mutableListOf(VehicleDifferential(REAR_LEFT, REAR_RIGHT, limitedSlipRatio = REAR_LIMITED_SLIP)),
     antiRollBars = mutableListOf(VehicleAntiRollBar(0, 1, 60f), VehicleAntiRollBar(2, 3, 40f)),
     airDrag = 0.32f,
     downforce = 0.8f,

@@ -2,6 +2,7 @@ package com.pafoid.skate.engine.gameplay.vehicle
 
 import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.ecs.components.Component
+import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.VehicleDriveComponent
 import com.pafoid.skate.engine.getComponent
 import com.pafoid.skate.engine.physics3d.PhysicsBackend
@@ -98,11 +99,16 @@ class VehicleAssistsTest {
         return RacingCarRig(backend, config, VehiclePresets.create(VehiclePreset.CAR), spec.mass, low.y)
     }
 
+    private fun RacingCarRig.setGroundFriction(friction: Float) = scene.children
+        .filter { it.name.startsWith("Ground") }
+        .forEach { it.getComponent<RigidBody3D>().orFail().friction = friction }
+
     @ParameterizedTest
     @MethodSource(BACKENDS)
     fun Assists_OnAPresetCar_LaunchWithLittleWheelspin(backend: PhysicsBackend) {
-        fun spinningShare(config: VehicleDriveConfig?): Float {
+        fun spinningShare(config: VehicleDriveConfig?, friction: Float): Float {
             val car = presetCar(backend, config)
+            car.setGroundFriction(friction)
             car.vehicle.throttle = 1f
             var spinning = 0
             val time = car.step(20f) {
@@ -112,9 +118,11 @@ class VehicleAssistsTest {
             return spinning / (time * 60f)
         }
 
-        val share = spinningShare(VehicleDriveConfig())
-        assertTrue(share < 0.1f, "$backend: over 20% slip in $share of the launch")
-        assertTrue(share < 0.5f * spinningShare(null), "$backend: traction control does it")
+        val dry = spinningShare(VehicleDriveConfig(), friction = 1f)
+        assertTrue(dry < 0.1f, "$backend: over 20% slip in $dry of the launch")
+        val slippery = spinningShare(VehicleDriveConfig(), friction = 0.5f)
+        val raw = spinningShare(null, friction = 0.5f)
+        assertTrue(slippery < 0.5f * raw, "$backend: slippery ground, $slippery with traction control, $raw without")
     }
 
     @ParameterizedTest
@@ -129,6 +137,34 @@ class VehicleAssistsTest {
         val assisted = launch(VehicleDriveConfig())
 
         assertTrue(assisted < raw * 1.05f, "$backend: 0-100 km/h in $assisted s, without assists $raw s")
+    }
+
+    /** Metres in 3 s of full throttle, begun [frame] steps after the car settled and with its own nudge. */
+    private fun startDistance(
+        backend: PhysicsBackend,
+        config: VehicleDriveConfig?,
+        friction: Float,
+        frame: Int,
+    ): Float {
+        val car = presetCar(backend, config)
+        car.setGroundFriction(friction)
+        car.step(frame / 60f)
+        car.body.linearVelocity = Vector3f(0.0002f * frame, 0f, 0.0001f * frame)
+        val from = car.position()
+        car.vehicle.throttle = 1f
+        car.step(3f)
+        return car.position().distance(from)
+    }
+
+    @ParameterizedTest
+    @MethodSource(BACKENDS)
+    fun PresetCar_StartsEquallyFast_WhicheverFrameItStartsOn(backend: PhysicsBackend) {
+        for (friction in listOf(1f, 0.5f)) for (config in listOf(VehicleDriveConfig(), null)) {
+            val distances = (0 until 25).map { startDistance(backend, config, friction, it) }
+
+            val case = "$backend, friction $friction, assists ${config != null}"
+            assertTrue(distances.max() <= distances.min() * 1.03f, "$case: $distances")
+        }
     }
 
     private class Stop(val distance: Float, val lockedSteps: Int, val turned: Float, val slide: Float)
