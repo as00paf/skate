@@ -89,8 +89,10 @@ class UnderwaterView(private val renderer: WaterRenderer) {
         fun bodyLight(env: EnvironmentComponent?, sun: DirectionalLightComponent?, out: Vector3f): Vector3f {
             if (env?.enabled == true) env.ambient(out) else out.zero()
             if (sun != null) {
-                val up = max(-sun.direction.y, 0f)
-                out.add(sun.color.x * sun.intensity * up, sun.color.y * sun.intensity * up, sun.color.z * sun.intensity * up)
+                val up = max(-sun.currentDirection.y, 0f)
+                val color = sun.currentColor
+                val level = sun.currentIntensity * up
+                out.add(color.x * level, color.y * level, color.z * level)
             }
             return out
         }

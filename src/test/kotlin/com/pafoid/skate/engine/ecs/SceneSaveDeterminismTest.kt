@@ -14,8 +14,12 @@ import com.pafoid.skate.engine.ecs.components.JointComponent
 import com.pafoid.skate.engine.ecs.components.JointType
 import com.pafoid.skate.engine.ecs.components.ScenePhysicsComponent
 import com.pafoid.skate.engine.ecs.components.Transform
+import com.pafoid.skate.engine.ecs.systems.DayNightCycleSystem
 import com.pafoid.skate.engine.requireComponent
+import com.pafoid.skate.templates.EmptyTemplate
+import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.SkateGameTemplate
+import com.pafoid.skate.templates.TemplateContext
 import com.pafoid.skate.templates.blankAssets
 import com.pafoid.skate.templates.showcase.FeatureShowcase
 import io.mockk.every
@@ -24,6 +28,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.io.File
 
 class SceneSaveDeterminismTest {
 
@@ -99,6 +104,25 @@ class SceneSaveDeterminismTest {
         val clean = save(scene)
         scene.isDirty = true
         assertEquals(clean, save(scene))
+    }
+
+    @Test
+    fun AddingACube_ChangesOnlyTheCube_AfterTheDayNightCycleRan() {
+        val project = TemplateContext(File("P"), "G", NewProjectSettings(EmptyTemplate.ID))
+        val scene = EmptyTemplate.buildScenes(project, prefabs).single()
+        val cycle = DayNightCycleSystem().also { it.init(scene) }
+        scene.requireComponent<DayNightCycleComponent>().timeOfDay = 20f
+        val new = save(scene)
+
+        val cube = GameObject("Cube").addComponent(Transform())
+        scene.addChild(cube)
+        val withCube = save(scene)
+        cycle.update(1f)
+        assertEquals(withCube, save(scene), "the cycle changed the file:\n" + diff(withCube, save(scene)))
+        assertTrue(SceneSun.of(scene)?.isDriven == true, "the cycle ran")
+
+        scene.removeChild(cube)
+        assertEquals(new, save(scene))
     }
 
     @Test

@@ -50,6 +50,16 @@ class TraversalClimbOutTest {
     }
 
     @Test
+    fun ASmallSwimmerTouchingTheEdge_ClimbsOut_ThoughTheDeckIsAtItsVaultHeight() {
+        val small = SwimComponent(bodyHeight = 1f)
+        val (world, _) = pool(deckTop = 0.3f)
+        val c = TraversalComponent()
+        val b = SlidingBody(Vector3f(0f, small.surfaceHeadHeight - small.bodyHeight, 2.8f), Vector3f())
+        val event = TraversalStep(world).climbOut(c, b, input(), small.climbOutMinHeight, small.climbOutMaxHeight)
+        assertEquals(TraversalEvent.STARTED, event, "refusal ${c.lastLedgeRefusal}")
+    }
+
+    @Test
     fun JumpAtAnUnreachableEdge_DoesNotClimb() {
         val (world, _) = pool(deckTop = swim.climbOutHeight + 0.5f)
         val step = TraversalStep(world)

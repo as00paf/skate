@@ -142,6 +142,7 @@ tools/herdr/build.sh run editor --project <dir> --script docs/testing/EDT-205.js
 tools/herdr/build.sh run game --bin <project>/builds/game.bin --input jump.jsonl --shot 1     # input timeline (TLG-130)
 tools/herdr/build.sh run editor --project <dir> --play --input jump.jsonl --shot 1.5            # editor Play (TLG-135)
 tools/herdr/build.sh dist                                                                   # install skate + skate-mcp (TLG-109)
+tools/herdr/build.sh project <template> [<folder>]                                           # a project of your own build (TLG-193)
 tools/herdr/build.sh scenario <project> [Scenarios/x.scenario.json]...                     # skate test on the dist install (TLG-131)
 ```
 
@@ -318,8 +319,8 @@ tools/herdr/build.sh scenario <project> [Scenarios/x.scenario.json]...          
   (tests use a fake), `SKATE_BUILDER_RUN_POLL`.
 - Editor launch project (TLG-100): `build.sh run editor --project <dir> [--scene <name>] [--play]` opens that project
   instead of the one the editor had last. `<dir>` is a project folder holding exactly one `.skateproject` file, or the
-  file itself, relative to the worktree or absolute; the client refuses a path without one (create a sample with
-  `skate sample --dir <folder>`). `--scene` makes that scene active, `--play` enters Play once it is open; both need
+  file itself, a WSL path (`/mnt/c/...`) or relative to the worktree, never a Windows path (the builder converts it); the
+  client refuses a path without one (create one with `build.sh project <template>`). `--scene` makes that scene active, `--play` enters Play once it is open; both need
   `--project`, and none of them apply to `run game`. The builder passes them to the editor as `SKATE_EDITOR_PROJECT`
   (the `.skateproject` file as a Windows path), `SKATE_EDITOR_SCENE` and `SKATE_EDITOR_PLAY=1` through `WSLENV`
   (environment, not `--args`: no quoting through `cmd.exe`). They travel in the request as `run.project`,
@@ -332,8 +333,14 @@ tools/herdr/build.sh scenario <project> [Scenarios/x.scenario.json]...          
   `script: done N/N`, `failed at N/M`, `not run: <why>` or `did not finish`; the job fails unless it is `done`. Give
   the script time (`--seconds`) and put a `--shot` after it ends.
   A step `{"op":"shot","name":"x"}` (EDT-294) saves `shot-x.png`, listed after the timed screenshots (a builder from
-  before EDT-294 leaves it in the job folder without listing it: restart it), and `{job}` in a typed text is the job's
-  folder.
+  before EDT-294 leaves it in the job folder without listing it: restart it). `{job}` in the script is a folder of the
+  job on the Windows disk, `%LOCALAPPDATA%\skate-builder\run\<job>` (TLG-193; `SKATE_BUILDER_RUN_FILES` overrides it),
+  for the projects and exports a script makes; the result names it, and a later run removes it after a day.
+  Before it queues anything the client checks the script (TLG-193, `ui_script.py`): JSON, operations, keys, key names and
+  shot names used twice; exit 2 lists every bad line. The lists come from the worktree's own `UiScript.kt` and `UiKeys.kt`,
+  so a new operation needs no change here; when those files are written differently, a note says that the script was not
+  checked. A failed step, or a script the editor refuses, closes the window 3 s later (`SKATE_BUILDER_RUN_FAILED_S`)
+  instead of at `--seconds`. A menu left open takes the next click: toggling a window in the View menu does not close it.
 - Game input timeline (TLG-130): `build.sh run game --bin <game.bin> --input <timeline>` writes `automation.json` in
   the job (`project.play`'s automation file: the timeline's events, a visible window, a close 60 s after
   `--seconds` as a backstop) and sets `SKATE_PLAY_AUTOMATION`, so the game plays the timeline (a JSON array or JSONL of
@@ -374,12 +381,18 @@ tools/herdr/build.sh scenario <project> [Scenarios/x.scenario.json]...          
   (`build.sh android template`). A running builder older than this refuses the request (`would drop dist`, TLG-78).
   Overrides: `SKATE_BUILDER_DIST_SHELL` (runs a launcher, given `bin/<name>`; tests use `bash`),
   `SKATE_BUILDER_DIST_SMOKE_S` (default 120; a launcher that does not answer is stopped with its Windows JVM), and a `bin/skate` whose main class is not the CLI is never run (an older distribution's `bin/skate` opened the editor).
+- Project (TLG-193): `build.sh project <template> [<folder>]` creates a project of a template with the worktree's own
+  build, for `run editor` and `scenario`: a `dist` job that then runs the fresh install's `skate create`. `<folder>` is the
+  project's folder, a WSL path or relative to the worktree (default `build/projects/<template>`), and must not hold
+  anything yet. The `skate` on the PATH is another install: what it creates may be in a format your editor does not open.
+  It travels as `dist` with `create`; an older builder refuses it (`would drop create`).
 
 - Scenarios (TLG-131): `build.sh scenario <project> [<scenario>...] [--windowed] [--update-baselines]` runs `skate
   test` (CLI-18, `docs/scenarios.md`) from the worktree's dist install (`build.sh dist` first; the client refuses until
   one is there), through `builder.py scenario-run`: no Gradle task, no tree snapshot, no host-failure retry. The
   project is a folder holding one `.skateproject` (relative to the worktree); scenario files are relative to the
-  worktree or the project, and none means every `Scenarios/**/*.scenario.json`. The `scenario` lane has its own two
+  worktree or the project, and none means every `Scenarios/**/*.scenario.json`. Any number of files goes in one call: a list
+  too long for one `cmd.exe` line runs as several `skate test` in the same job, with one report (TLG-193). The `scenario` lane has its own two
   slots (`SKATE_BUILDER_SCENARIO_SLOTS`) beside the Gradle ones, still one job per worktree; it is GPU-serial (never
   beside gpu, device, run or another rendering scenario job) only when a chosen scenario renders: `expect.images`, or
   `seconds` with `--windowed`. The result prints `scenarios: P passed, F failed, S skipped`, one line per scenario,
@@ -507,7 +520,7 @@ tools/herdr/train.sh status
 ```
 
 1. **Leave**: a batch is due once 8 tasks landed or the oldest landing is 2 hours old (`--now` skips the wait). landing's commit of that moment is pushed as `integration/<round>` (the next free number) and gets one pull request that lists the tasks and their `docs/testing` steps. Agents land on; the snapshot does not move, and no second batch leaves before this one ends.
-2. **Green** (exit 0): it prints `gh pr merge <n> --merge --match-head-commit <sha>`, which merges only the commit CI tested. The lead runs it, then `train.sh merged`. When origin's master got code meanwhile that the batch lacks, the batch is not ready (exit 2): `land.sh master`, then `train.sh fix`. Tracker commits do not count.
+2. **Green** (exit 0): it prints `gh pr merge <n> --merge --match-head-commit <sha>`, which merges only the commit CI tested. The lead runs it, then `train.sh merged`, which ends with the `issues archive <IDs>` command for the batch's tasks (TLG-192); a task with a reverted landing, or one that landed again after the snapshot, is named as not ready. When origin's master got code meanwhile that the batch lacks, the batch is not ready (exit 2): `land.sh master`, then `train.sh fix`. Tracker commits do not count.
 3. **Red** (exit 1): the first failed check sets the stop, so nothing more lands. When CI has ended it lists the failed checks and every landing of the batch, each with its `land.sh revert` command. Revert one, or have its owner land the fix with `land.sh <commit> --fix`, then `train.sh fix`. The fix takes along whatever landed before the stop. Green opens landings again; a stop somebody else set stays.
 - **CI runs** once when the pull request opens and once per `fix`. `fix` refuses while CI runs, so a push never cancels a run and starts another, and it refuses when nothing landed since the last push. A failure of GitHub's runner needs no fix: `gh run rerun <run> --failed`, then `train.sh run`.
 - **Exit codes**: 0 green, 1 red, 2 refused, 3 stopped with no batch out, 70 git or GitHub failed (`train.sh run` picks up where it was and pushes nothing twice), 75 only with `--wait-max`.

@@ -100,7 +100,7 @@ class SkyDomeRenderer(private val shader: Shader, private val loader: VAOLoader)
         shader.uploadMat4f(Uniforms.TRANSFORMATION_MATRIX, modelMatrix)
         shader.uploadMat4f(Uniforms.VIEW_MATRIX, camera.view)
         shader.uploadMat4f(Uniforms.PROJECTION_MATRIX, camera.projection)
-        sun?.color?.let { shader.uploadVec3f(Uniforms.SUN_COLOR, it) }
+        sun?.currentColor?.let { shader.uploadVec3f(Uniforms.SUN_COLOR, it) }
 
         shader.uploadVec3f(Uniforms.SKY_TINT, environmentComponent.skyTint)
         shader.uploadFloat(Uniforms.SKY_EXPOSURE, environmentComponent.skyExposure)

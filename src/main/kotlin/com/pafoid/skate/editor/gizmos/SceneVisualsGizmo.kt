@@ -98,8 +98,8 @@ class SceneVisualsGizmo(private val debugRenderer: DebugRenderer) {
                 if (isSelected) draw(EditorVisuals.spotCone(pos, light.direction, light.outerCutOff, range.coerceAtMost(size * 12f)), selectedColor)
             }
             go.getComponent<DirectionalLightComponent>()?.let { light ->
-                val tint = lightIcon(light.color)
-                draw(EditorVisuals.arrow(pos, light.direction, size * 4f), tint)
+                val tint = lightIcon(light.currentColor)
+                draw(EditorVisuals.arrow(pos, light.currentDirection, size * 4f), tint)
             }
         }
     }

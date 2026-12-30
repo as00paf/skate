@@ -56,8 +56,8 @@ class EnvironmentTrackTest {
         assertEquals(12.5f, environment.windDirection, 1e-3f)
         assertEquals(0.25f, environment.fogDensity, 1e-5f)
         assertEquals(FogMode.EXP, environment.fogMode)
-        assertEquals(Vector3f(0.75f, -1f, 0f), sun.direction)
-        assertEquals(0.25f, sun.intensity, 1e-5f)
+        assertEquals(Vector3f(0.75f, -1f, 0f), sun.currentDirection)
+        assertEquals(0.25f, sun.currentIntensity, 1e-5f)
     }
 
     @Test
@@ -85,6 +85,30 @@ class EnvironmentTrackTest {
         assertEquals(live, environment)
         assertTrue(cycle.isDaytime)
         assertEquals(clock, environment.runtime.renderTime())
+    }
+
+    @Test
+    fun LeavingTheReplay_KeepsTheSavedLight_AndTheCyclesLight() {
+        sun.intensity = 0.3f
+        track.capture(scene, 0)
+        sun.intensity = 0.7f
+        track.enterReplay(scene)
+        track.apply(scene, 0, 0, 0f)
+        assertEquals(0.3f, sun.currentIntensity)
+        assertEquals(0.7f, sun.intensity)
+        track.exitReplay(scene)
+        assertEquals(0.7f, sun.currentIntensity)
+        assertFalse(sun.isDriven)
+        assertFalse(environment.isAmbientDriven)
+
+        sun.drive().intensity = 0.1f
+        environment.driveAmbient(0.6f)
+        track.enterReplay(scene)
+        track.apply(scene, 0, 0, 0f)
+        track.exitReplay(scene)
+        assertEquals(0.1f, sun.currentIntensity)
+        assertEquals(0.6f, environment.currentAmbientIntensity)
+        assertEquals(0.7f, sun.intensity)
     }
 
     @Test

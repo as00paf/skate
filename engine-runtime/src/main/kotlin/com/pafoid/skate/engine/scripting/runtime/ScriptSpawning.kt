@@ -37,7 +37,7 @@ object NoScriptSpawner : ScriptSpawner
 
 /**
  * The engine's spawner: an engine prefab id (`crate`, `point_light`, any [PrefabType], case ignored) through
- * [enginePrefab], anything else as a project prefab asset path through [prefabs].
+ * [enginePrefab], anything else as a project prefab asset path through [prefabs]. Both load their own assets.
  */
 class SceneScriptSpawner(
     private val prefabs: ScatterPrefabResolver,
@@ -46,7 +46,7 @@ class SceneScriptSpawner(
 ) : ScriptSpawner {
     override fun prefab(reference: String): GameObject? {
         val type = PrefabType.entries.firstOrNull { it.name.equals(reference.trim(), ignoreCase = true) }
-        return if (type != null) enginePrefab(type) else prefabs.instantiate(reference)?.also(::resolve)
+        return if (type != null) enginePrefab(type) else prefabs.instantiate(reference)
     }
 
     override fun resolve(go: GameObject) = resolveAssets(go)

@@ -197,7 +197,7 @@ class SkateInputContextTest {
 
         ActionPresets.applyTo(map)
         val revision = map.revision
-        ActionPresets.applyTo(map)
+        SkateActions.register(map)
 
         assertTrue(SkateActions.ids.all { map.definition(it) != null })
         assertEquals(revision, map.revision)

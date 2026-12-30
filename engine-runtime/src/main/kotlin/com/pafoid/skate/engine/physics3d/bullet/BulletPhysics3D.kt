@@ -26,6 +26,7 @@ import com.jme3.bullet.joints.motors.RotationMotor
 import com.jme3.bullet.objects.PhysicsGhostObject
 import com.jme3.bullet.objects.PhysicsRigidBody
 import com.jme3.bullet.util.DebugShapeFactory
+import com.jme3.bullet.util.NativeLibrary
 import com.jme3.math.Matrix3f
 import com.jme3.math.Quaternion
 import com.pafoid.skate.engine.ecs.GameObject
@@ -75,6 +76,10 @@ import java.util.WeakHashMap
 class BulletPhysics3D(
     private val debugRenderer: DebugRenderer?,
 ) : IPhysics3D {
+    init {
+        NativeLibrary.setStartupMessageEnabled(false)
+    }
+
     private inner class LayeredPhysicsSpace : PhysicsSpace(BroadphaseType.DBVT) {
         override fun needsCollision(a: PhysicsCollisionObject, b: PhysicsCollisionObject): Boolean =
             super.needsCollision(a, b) &&

@@ -5,10 +5,12 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import org.joml.Matrix4f
 import org.joml.Vector3f
+import kotlin.jvm.Transient as JvmTransient
 
 /**
- * Normally the scene's sun. [com.pafoid.skate.engine.ecs.SceneSun] finds the active one; a [DayNightCycleComponent]
- * drives its [direction], [color] and [intensity].
+ * Normally the scene's sun. [com.pafoid.skate.engine.ecs.SceneSun] finds the active one. [direction], [color] and
+ * [intensity] are the saved light; what lights the scene is [currentDirection], [currentColor] and
+ * [currentIntensity], which differ from them while a [DayNightCycleComponent] drives the sun.
  */
 @Serializable
 data class DirectionalLightComponent(
@@ -31,4 +33,28 @@ data class DirectionalLightComponent(
     var depthBias: Float = 0.001f,
     var slopeScaledBias: Float = 0.002f,
     var castShadows: Boolean = true
-) : Component()
+) : Component() {
+
+    @Transient
+    @JvmTransient
+    private val driven = SunLight()
+
+    @Transient
+    @JvmTransient
+    var isDriven: Boolean = false
+        private set
+
+    val currentDirection: Vector3f get() = if (isDriven) driven.direction else direction
+    val currentColor: Vector3f get() = if (isDriven) driven.color else color
+    val currentIntensity: Float get() = if (isDriven) driven.intensity else intensity
+
+    /** Lights the scene with the returned light, for the caller to fill in, until [release]. */
+    fun drive(): SunLight {
+        isDriven = true
+        return driven
+    }
+
+    fun release() {
+        isDriven = false
+    }
+}

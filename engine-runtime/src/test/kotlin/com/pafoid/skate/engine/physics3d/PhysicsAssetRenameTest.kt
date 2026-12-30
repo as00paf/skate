@@ -110,7 +110,7 @@ class PhysicsAssetRenameTest {
 
         val brokenPrefab = crate.component<DestructibleComponent>().brokenPrefab
         assertEquals(renamedPrefab.normalized(), File(brokenPrefab).normalized(), "brokenPrefab follows the rename")
-        val swapped = PrefabFileResolver(Serializer(paths), paths::localPath).instantiate(brokenPrefab)
+        val swapped = PrefabFileResolver(Serializer(paths), paths::localPath, {}).instantiate(brokenPrefab)
         assertEquals("CrateBroken", swapped?.name, "the broken prefab instantiates from its new path")
     }
 

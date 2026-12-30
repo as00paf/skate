@@ -23,7 +23,6 @@ class ReferenceCollector(
     private val codeExtensions: Set<String> = emptySet(),
 ) {
     private val root = projectDir.canonicalFile
-    private val stringLiteral = Regex("\"((?:[^\"\\\\]|\\\\.)*)\"")
 
     val engineReferences = LinkedHashSet<String>()
 
@@ -64,7 +63,7 @@ class ReferenceCollector(
             in scanExtensions -> text().let { json ->
                 val implied = EngineDefaults.IMPLIED_BY_COMPONENT.filterKeys { "\"$it\"" in json }
                 implied.values.flatten().forEach(::addEngine)
-                follow(stringLiteral.findAll(json).map { it.groupValues[1] }, isCandidate, add)
+                follow(STRING_LITERAL.findAll(json).map { it.groupValues[1] }, isCandidate, add)
             }
             in codeExtensions -> follow(quoted(text()), isCandidate, add)
         }
@@ -93,7 +92,10 @@ class ReferenceCollector(
             addEngine(EngineDefaults.reference(companion))
         }
         if (file.extension.lowercase() in scanExtensions) {
-            stringLiteral.findAll(file.readText()).map { unescape(it.groupValues[1]) }.filter(EngineDefaults::isReference).forEach(::addEngine)
+            STRING_LITERAL.findAll(file.readText())
+                .map { unescape(it.groupValues[1]) }
+                .filter(EngineDefaults::isReference)
+                .forEach(::addEngine)
         }
     }
 
@@ -150,6 +152,8 @@ class ReferenceCollector(
             "scene", "prefab", "json", "mat", "material", "skmat", "skfracture", "skfoliage", "skateproject",
         )
 
+        /** Possessive, because Java's regex recurses per repetition of a group it may backtrack into. */
+        private val STRING_LITERAL = Regex(""""((?:[^"\\]++|\\.)*+)"""")
         private val OBJ_MTLLIB = Regex("""(?m)^\s*mtllib\s+(.+)$""")
         private val MTL_MAP = Regex("""(?m)^\s*(?:map_\w+|bump|disp|decal)\s+(.+)$""")
         private val DAE_IMAGE = Regex("""<init_from>\s*([^<]+?)\s*</init_from>""")

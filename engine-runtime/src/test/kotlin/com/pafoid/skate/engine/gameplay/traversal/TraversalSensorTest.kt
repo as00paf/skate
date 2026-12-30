@@ -73,6 +73,17 @@ class TraversalSensorTest {
     }
 
     @Test
+    fun `a ledge is offered from touching its wall up to the far limit`() {
+        listOf(0.05f, 0.25f, 0.52f).forEach { near ->
+            val wall = obstacle("Wall", near, 3f, 1.8f)
+            assertEquals(TraversalMove.LEDGE, sensor.classify(origin, north).move, "$near m away")
+            world.boxes.removeIf { it.go === wall }
+        }
+        obstacle("Wall", 0.54f, 3f, 1.8f)
+        assertEquals(TraversalRefusal.DISTANCE, sensor.classify(origin, north).refusal)
+    }
+
+    @Test
     fun `a wall above every band is no move`() {
         obstacle("Tall Wall", 0.4f, 3f, 3f)
         val r = sensor.classify(origin, north)

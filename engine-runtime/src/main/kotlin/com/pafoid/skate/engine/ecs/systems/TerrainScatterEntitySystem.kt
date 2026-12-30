@@ -37,15 +37,21 @@ fun interface ScatterPrefabResolver {
     fun overridesOf(prefab: String, entity: GameObject): Map<String, String> = emptyMap()
 }
 
-/** Caches each template; failures are reported once per reference and the rule spawns nothing. */
+/**
+ * Caches each template; failures are reported once per reference and the rule spawns nothing. [loadAssets] loads what
+ * each new object and its children reference (models, textures, clips): without it they are never drawn. An object
+ * whose assets fail to load is returned as it is.
+ */
 class PrefabFileResolver(
     serializer: Serializer,
     private val localPath: (String) -> String,
+    private val loadAssets: (GameObject) -> Unit,
     private val onError: (String, Throwable) -> Unit = { _, _ -> },
 ) : ScatterPrefabResolver {
     private val store = PrefabStore(serializer)
     private val service = PrefabService(serializer)
     private val assets = HashMap<String, PrefabAsset?>()
+    private val failedLoads = HashSet<String>()
 
     private fun asset(prefab: String): PrefabAsset? = assets.getOrPut(prefab) {
         runCatching { store.load(File(localPath(prefab))) }.onFailure { onError(prefab, it) }.getOrNull()
@@ -56,7 +62,9 @@ class PrefabFileResolver(
     override fun instantiate(prefab: String, overrides: Map<String, String>): GameObject? {
         val asset = asset(prefab) ?: return null
         val parsed = overrides.mapNotNull { (k, v) -> runCatching { k to Json.parseToJsonElement(v) }.getOrNull() }.toMap()
-        return service.instantiate(asset, parsed)
+        return service.instantiate(asset, parsed).also { go ->
+            runCatching { loadAssets(go) }.onFailure { if (failedLoads.add(prefab)) onError(prefab, it) }
+        }
     }
 
     override fun overridesOf(prefab: String, entity: GameObject): Map<String, String> {

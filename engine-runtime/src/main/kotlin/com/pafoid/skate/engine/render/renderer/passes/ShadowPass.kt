@@ -132,14 +132,16 @@ class ShadowPass(
                 } else {
                     fitter.perspectiveSliceCorners(camera.inverseView, fovY, camera.aspectRatio, frame.splits[i], frame.splits[i + 1])
                 }
-                fitter.fit(corners, light.direction, res, CASTER_EXTENSION, frame.cascades[i])
+                fitter.fit(corners, light.currentDirection, res, CASTER_EXTENSION, frame.cascades[i])
             }
         } else {
             count = 1
             frame.splits[0] = near
             frame.splits[1] = far
             val radius = max(max(abs(light.orthoLeft), abs(light.orthoRight)), max(abs(light.orthoBottom), abs(light.orthoTop)))
-            fitter.fitSphere(cameraPosition, max(radius, 1f), light.direction, res, CASTER_EXTENSION, frame.cascades[0])
+            fitter.fitSphere(
+                cameraPosition, max(radius, 1f), light.currentDirection, res, CASTER_EXTENSION, frame.cascades[0],
+            )
         }
 
         for (i in 0 until count) {
