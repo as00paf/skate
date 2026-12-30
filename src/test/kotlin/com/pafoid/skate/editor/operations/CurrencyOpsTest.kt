@@ -6,6 +6,10 @@ import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.components.ComponentRegistry
 import com.pafoid.skate.engine.ecs.components.WalletComponent
 import com.pafoid.skate.engine.gameplay.currency.CurrencySet
+import com.pafoid.skate.engine.gameplay.currency.ShopDefinition
+import com.pafoid.skate.engine.gameplay.currency.ShopEntry
+import com.pafoid.skate.engine.gameplay.currency.ShopSet
+import com.pafoid.skate.engine.gameplay.skate.items.SkateItems
 import com.pafoid.skate.templates.FeatureShowcaseTemplate
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.ProjectCreator
@@ -97,7 +101,8 @@ class CurrencyOpsTest {
 
     @Test
     fun ShopDefine_WritesTheShop_AndListsIt() {
-        val entry = """{"itemId":"potion","price":{"coin":3},"stock":2}"""
+        call(CurrencyOps.define, """{"set":$coins}""")
+        val entry = """{"itemId":"${SkateItems.HAT}","price":{"coin":3},"stock":2}"""
         val shop = """{"shops":[{"id":"s","nameKey":"n","entries":[$entry]}]}"""
         assertTrue(call(ShopOps.define, """{"set":$shop}""").changed)
         val listed = (call(ShopOps.list) as OpResult.Ok).data.jsonObject["shops"] as JsonArray
@@ -106,6 +111,25 @@ class CurrencyOpsTest {
         assertTrue(session.engine.shops.all.isEmpty())
         val bad = """{"shops":[{"id":"s","nameKey":"n","entries":[{"itemId":"p","price":{}}]}]}"""
         assertTrue(call(ShopOps.define, """{"set":$bad}""") is OpResult.Failed)
+    }
+
+    private fun shopOf(item: String, price: String, stock: Int = -1): OpResult {
+        val entry = """{"itemId":"$item","price":{$price},"stock":$stock}"""
+        return call(ShopOps.define, """{"set":{"shops":[{"id":"s","nameKey":"n","entries":[$entry]}]}}""")
+    }
+
+    @Test
+    fun ShopDefine_RefusesNewUnknownIds_AndRepairsAFileThatHasThem() {
+        call(CurrencyOps.define, """{"set":$coins}""")
+        assertTrue("'no.such.item'" in (shopOf("no.such.item", """"coin":1""") as OpResult.Failed).message)
+        assertTrue("'gold'" in (shopOf(SkateItems.HAT, """"gold":1""") as OpResult.Failed).message)
+        assertTrue(shopOf(SkateItems.HAT, """"coin":1""", stock = -2) is OpResult.Failed)
+
+        val broken = ShopEntry("no.such.item", mapOf("gold" to 1L))
+        ShopOps.file(session).writeText(ShopSet(listOf(ShopDefinition("s", "n", listOf(broken)))).encode())
+        assertTrue(shopOf("no.such.item", """"gold":2""").changed)
+        assertTrue(shopOf(SkateItems.HAT, """"gold":2""").changed)
+        assertTrue(shopOf("no.such.item", """"gold":2""") is OpResult.Failed)
     }
 
     @Test

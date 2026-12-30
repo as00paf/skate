@@ -1,6 +1,8 @@
 package com.pafoid.skate.editor.ui.windows.project
 
 import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.operations.GameDataIds
+import com.pafoid.skate.editor.operations.GameIdKind
 import com.pafoid.skate.editor.operations.WeaponOps
 import com.pafoid.skate.editor.operations.changed
 import com.pafoid.skate.editor.operations.headlessEditorSession
@@ -65,8 +67,9 @@ class WeaponRowsTest {
         try {
             val base = sample(WeaponSamples.SMOKE)
             define(session, base)
+            val known = GameDataIds(session).of(GameIdKind.PREFAB)
             for (row in rows) {
-                val expected = edited(row, base, ammo = sample(WeaponSamples.FRAG).ammoType)
+                val expected = edited(row, base, sample(WeaponSamples.FRAG).ammoType, known)
                 assertNotEquals(base, expected, row.path)
                 define(session, expected)
                 val file = WeaponOps.weaponsFile(session)
@@ -87,9 +90,18 @@ class WeaponRowsTest {
     }
 
     @Suppress("UNCHECKED_CAST")
-    private fun <T> edited(row: WeaponRow<T>, w: WeaponDefinition, ammo: String): WeaponDefinition {
+    private fun <T> edited(
+        row: WeaponRow<T>,
+        w: WeaponDefinition,
+        ammo: String,
+        prefabs: Set<String>,
+    ): WeaponDefinition {
         val value: Any = when (val old = row.get(w) as Any) {
-            is String -> if (row.path == "ammoType") ammo else "$old.changed"
+            is String -> when {
+                row.path == "ammoType" -> ammo
+                row.path.endsWith("prefab", ignoreCase = true) -> prefabs.first { it != old }
+                else -> "$old.changed"
+            }
             is Float -> old + 0.25f
             is Int -> old + 1
             is Boolean -> !old

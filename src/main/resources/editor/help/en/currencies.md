@@ -4,7 +4,7 @@ The Currencies window edits the game's currencies, saved in `Assets/Data/game.cu
 
 ## Edit currencies
 
-**Add Currency** adds one. Open a currency to set its **Id**, its name and symbol keys (strings keys, translated by your game), its **Initial**, **Min** and **Max** balance, its **Decimals** and whether it is **Persistent** (kept in saves). **Up**, **Down** and **Remove** reorder and delete currencies. Each edit is **one step you can undo** with Ctrl+Z. An invalid set (blank or repeated ids, an initial balance outside min and max) is refused and the reason is logged.
+**Add Currency** adds one. Open a currency to set its **Id**, its name and symbol keys (strings keys, translated by your game), its **Initial**, **Min** and **Max** balance, its **Decimals** and whether it is **Persistent** (kept in saves). **Up**, **Down** and **Remove** reorder and delete currencies. Each edit is **one step you can undo** with Ctrl+Z. A value that cannot be used is not saved: a yellow line under the field says why, until your next valid edit. Refused values are a blank or repeated id, an amount that is not a whole number, an initial balance outside min and max, and decimals outside 0 to 9.
 
 Shop prices and **Wallet** components in scenes and prefabs follow a change of the **Id**. Scripts do not: the console names those that still use the old id.
 

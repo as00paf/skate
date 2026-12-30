@@ -42,7 +42,7 @@ class QuestRewardRows(private val strings: StringManager, private val fields: De
         } else {
             fields.text("reward_profile", reward.id) { update(reward.copy(id = it)) }
         }
-        fields.whole("reward_amount", reward.amount) { update(reward.copy(amount = it.coerceAtLeast(1))) }
+        fields.whole("reward_amount", reward.amount, NumberText.from(1)) { update(reward.copy(amount = it)) }
         if (strings.button("quests.reward.remove")) update(null)
     }
 }

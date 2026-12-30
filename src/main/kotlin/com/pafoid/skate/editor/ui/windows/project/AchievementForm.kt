@@ -21,9 +21,9 @@ class AchievementForm(
         gameText(a.titleKey)
         fields.text("descriptionKey", a.descriptionKey) { update(a.copy(descriptionKey = it)) }
         gameText(a.descriptionKey)
-        fields.whole("goal", a.goal) { update(a.copy(goal = it.coerceAtLeast(1))) }
+        fields.whole("goal", a.goal, NumberText.from(1)) { update(a.copy(goal = it)) }
         fields.text("stat", a.stat.orEmpty()) { update(a.copy(stat = it.ifEmpty { null })) }
-        fields.whole("points", a.points) { update(a.copy(points = it.coerceAtLeast(0))) }
+        fields.whole("points", a.points, NumberText.from(0)) { update(a.copy(points = it)) }
         fields.text("icon", a.icon.orEmpty()) { update(a.copy(icon = it.ifEmpty { null })) }
         fields.flag("hidden", a.hidden) { update(a.copy(hidden = it)) }
         steamLink(a.steamName) { update(a.copy(steamName = it)) }

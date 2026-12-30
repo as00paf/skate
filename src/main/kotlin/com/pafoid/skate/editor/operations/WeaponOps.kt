@@ -190,24 +190,20 @@ object WeaponOps {
     fun loadWeapons(session: EditorSession): WeaponSet =
         CurrencyOps.read(weaponsFile(session), ::WeaponSet) { WeaponSet.decode(it) }
 
-    private fun validate(session: EditorSession, set: WeaponSet): List<String> {
-        val items = session.engine.items
-        return set.validate(items.takeIf { it.all.isNotEmpty() }?.let { db -> { id -> db[id] != null } })
-    }
-
     val define = definitionSetOperation(
         "weapon.define",
         "Replaces the game's weapon definitions with a whole set ({\"weapons\": [...]}, as the .weapons file holds " +
-            "it) and writes the file; refused when invalid; one undo step",
+            "it) and writes the file; refused when invalid, or when it adds an unknown ammo item or prefab; " +
+            "one undo step",
         "weapon set",
         WeaponSet.serializer(),
         WeaponOps::replaceWeapons,
     )
 
     fun replaceWeapons(session: EditorSession, set: WeaponSet): OpResult {
-        val problems = validate(session, set)
-        if (problems.isNotEmpty()) throw OpFailure("Invalid weapons: ${problems.joinToString("; ")}")
         val before = loadWeapons(session)
+        val problems = set.validate() + GameDataIds(session).addedUnknown(before.references(), set.references())
+        if (problems.isNotEmpty()) throw OpFailure("Invalid weapons: ${problems.joinToString("; ")}")
         val command = EditWeaponsCommand(weaponsFile(session), session.engine.weapons, before, set)
         return session.edit(command.takeUnless { it.isNoOp })
     }

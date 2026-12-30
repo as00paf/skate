@@ -375,7 +375,7 @@ completes later.
 
 | Tool | Kind | Description | Arguments |
 |------|------|-------------|-----------|
-| `shop_define` | edit | Replaces the game's shops with a whole set ({"shops": [...]}, as the .shops file holds it) and writes the file; refused when invalid; one undo step | `set`* (object): The whole shop set |
+| `shop_define` | edit | Replaces the game's shops with a whole set ({"shops": [...]}, as the .shops file holds it) and writes the file; refused when invalid, or when it adds an unknown item or currency; one undo step | `set`* (object): The whole shop set |
 | `shop_list` | query | The game's shops with their entries: item, price, stock left and sell-back share |  |
 | `shop_rename` | edit | Changes the id of a shop, and the shop widgets in scenes and prefabs that show it. Scripts are not changed: the result lists those that still name the old id; one undo step | `shop`* (string): Shop id, as shop.list shows it<br>`id`* (string): The new id, not used yet |
 
@@ -427,7 +427,7 @@ completes later.
 | Tool | Kind | Description | Arguments |
 |------|------|-------------|-----------|
 | `weapon_ammo_set` | edit | Sets the rounds loaded in one of the entity's weapons (magazine) and/or its reserve ammo (the weapon's ammo item in the entity's Inventory); one undo step | `scene`* (string): Scene name<br>`entity`* (string): Entity path, Parent/Child<br>`weapon`* (string): Weapon id, as weapon.list shows it<br>`magazine` (integer): Rounds loaded, up to the magazine size<br>`reserve` (integer): Reserve rounds in the inventory |
-| `weapon_define` | edit | Replaces the game's weapon definitions with a whole set ({"weapons": [...]}, as the .weapons file holds it) and writes the file; refused when invalid; one undo step | `set`* (object): The whole weapon set |
+| `weapon_define` | edit | Replaces the game's weapon definitions with a whole set ({"weapons": [...]}, as the .weapons file holds it) and writes the file; refused when invalid, or when it adds an unknown ammo item or prefab; one undo step | `set`* (object): The whole weapon set |
 | `weapon_give` | edit | Adds a defined weapon to the entity's WeaponHolder (its magazine starts full); no change when it already has it; one undo step | `scene`* (string): Scene name<br>`entity`* (string): Entity path, Parent/Child<br>`weapon`* (string): Weapon id, as weapon.list shows it |
 | `weapon_list` | query | The game's weapons; with scene and entity, also the weapons that entity carries with the rounds loaded and the reserve ammo of each | `scene` (string): Scene name<br>`entity` (string): Entity path; with scene, adds its loadout |
 | `weapon_rename` | edit | Changes the id of a weapon, and the holders, pickups and held models in scenes and prefabs that use it. Scripts are not changed: the result lists those that still name the old id; one undo step | `weapon`* (string): Weapon id, as weapon.list shows it<br>`id`* (string): The new id, not used yet |

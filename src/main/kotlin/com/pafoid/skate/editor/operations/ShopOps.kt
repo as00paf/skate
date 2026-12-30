@@ -57,17 +57,18 @@ object ShopOps {
     val define = definitionSetOperation(
         "shop.define",
         "Replaces the game's shops with a whole set ({\"shops\": [...]}, as the .shops file holds it) and writes " +
-            "the file; refused when invalid; one undo step",
+            "the file; refused when invalid, or when it adds an unknown item or currency; one undo step",
         "shop set",
         ShopSet.serializer(),
         ShopOps::replace,
     )
 
     fun replace(session: EditorSession, set: ShopSet): OpResult {
-        val problems = set.validate()
-        if (problems.isNotEmpty()) throw OpFailure("Invalid shops: ${problems.joinToString("; ")}")
         val file = file(session)
-        val command = EditShopsCommand(file, session.engine.shops, ShopSetFile.load(file).set, set)
+        val before = ShopSetFile.load(file).set
+        val problems = set.validate() + GameDataIds(session).addedUnknown(before.references(), set.references())
+        if (problems.isNotEmpty()) throw OpFailure("Invalid shops: ${problems.joinToString("; ")}")
+        val command = EditShopsCommand(file, session.engine.shops, before, set)
         return session.edit(command.takeUnless { it.isNoOp })
     }
 

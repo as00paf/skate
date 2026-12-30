@@ -8,6 +8,7 @@ import com.pafoid.skate.templates.FeatureShowcaseTemplate
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.ProjectCreator
 import com.pafoid.skate.templates.WeaponSamples
+import com.pafoid.skate.templates.showcase.FeatureShowcase
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.AfterAll
@@ -48,8 +49,19 @@ class WeaponDefineOpsTest {
     }
 
     @Test
+    fun TheShowcase_UsesOnlyItemsCurrenciesAndPrefabsItHas() {
+        val used = WeaponSamples.weaponSet().references() + FeatureShowcase.shopSet().references()
+        assertEquals(GameIdKind.entries.toSet(), used.map { it.kind }.toSet())
+        assertEquals(emptyList<String>(), GameDataIds(session).addedUnknown(emptyList(), used))
+    }
+
+    @Test
     fun Define_RefusesAnInvalidSet() {
         val twice = """{"set":{"weapons":[{"id":"a"},{"id":"a"}]}}"""
         assertTrue(call(WeaponOps.define, twice) is OpResult.Failed)
+        for (reference in listOf(""""dropPrefab":"nope"""", """"ammoType":"nope"""")) {
+            val result = call(WeaponOps.define, """{"set":{"weapons":[{"id":"a",$reference}]}}""")
+            assertTrue("'nope'" in (result as OpResult.Failed).message, result.message)
+        }
     }
 }
