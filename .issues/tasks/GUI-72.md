@@ -1,6 +1,6 @@
 id: GUI-72
 title: A long quest message is cut at the end
-status: doing
+status: done
 priority: P3
 assignee: skate-gameui
 deps: 
