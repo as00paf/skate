@@ -1,6 +1,6 @@
 id: SMP-83
 title: Feature Showcase: blank signs, cut map names, overlapping texts, 25%% in the skill tree
-status: doing
+status: done
 priority: P3
 assignee: skate-samples
 deps: 
