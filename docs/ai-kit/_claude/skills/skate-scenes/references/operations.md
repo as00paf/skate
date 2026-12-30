@@ -422,7 +422,7 @@ Creates, removes, loads, links or unlinks an entity's material override
 
 ### `material.edit` (edit)
 
-Sets values of an entity's material override (colour, PBR factors, alpha, textures by path)
+Sets values of an entity's material override (colour, PBR factors, alpha, textures by path). A linked material is edited in its .skmat file, for every entity linked to it: the file is written at once, the answer names it and undo restores it. Refused when linked to an engine material: material.save with 'path' links a project copy, material.assign with kind unlink edits this entity alone
 
 | Option | Type | Required | Description |
 |--------|------|----------|-------------|

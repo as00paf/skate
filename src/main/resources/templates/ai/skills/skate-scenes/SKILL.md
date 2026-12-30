@@ -95,7 +95,9 @@ id, `Snowball`) places a linked instance in a scene; a project prefab comes befo
   skate op material.edit . --scene MainScene --entity Level/Ramp --values '{"baseColor": [0.9, 0.4, 0.1, 1], "roughness": 0.7}'
   ```
 
-  `material.save` writes the override to a `.skmat` file other entities can `link`.
+  `material.save` writes the override to a `.skmat` file other entities can `link`. On a linked entity
+  `material.edit` changes that file, so every entity linked to it changes too, and the answer names the `file`. To
+  change one entity alone, run `material.assign` with `--kind unlink` first.
 - Lights: `entity.createLight` with `DIRECTIONAL`, `POINT` or `SPOT`, then `entity.transform`, then
   `component.set` on the light component (`PointLightComponent`...) for `color`, `intensity` and fall-off.
 - Sun, ambient light and time of day are scene values: `environment.set --property timeOfDay --value 17.5` (hours, 0 to 24).
