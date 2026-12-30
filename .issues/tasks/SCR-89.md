@@ -1,8 +1,8 @@
 id: SCR-89
 title: Scripts can turn a particle emitter's scene light on and off
-status: todo
+status: doing
 priority: P3
-assignee: 
+assignee: skate-scripting
 deps: REN-159, SCR-88
 note: 
 created: 2026-12-30
