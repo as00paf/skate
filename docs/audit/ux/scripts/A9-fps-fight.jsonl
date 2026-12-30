@@ -1,0 +1,7 @@
+{"frame": 18, "code": "key.1", "tap": true}
+{"frame": 198, "code": "mouse.left", "press": true}
+{"frame": 294, "code": "mouse.left", "press": false}
+{"frame": 300, "code": "axis.right_x.neg", "value": 1.0}
+{"frame": 351, "code": "axis.right_x.neg", "value": 0.0}
+{"frame": 354, "code": "mouse.left", "press": true}
+{"frame": 462, "code": "mouse.left", "press": false}
