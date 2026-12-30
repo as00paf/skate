@@ -8,8 +8,6 @@ import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.TraversalComponent
 import com.pafoid.skate.engine.gameplay.traversal.TraversalState
 import com.pafoid.skate.engine.requireComponent
-import com.pafoid.skate.templates.ParkourCoursePlayer.Companion.forward
-import com.pafoid.skate.templates.ParkourCoursePlayer.Companion.jump
 import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -23,7 +21,7 @@ import kotlin.math.atan2
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ParkourClimbPoseTest {
-    private val course = ParkourCoursePlayer()
+    private val course = ParkourCourse()
 
     @AfterAll
     fun cleanup() = course.close()
@@ -59,8 +57,9 @@ class ParkourClimbPoseTest {
 
     private fun climb(faceZ: Float, state: TraversalState): List<Pose> {
         val poses = ArrayList<Pose>()
-        course.play(Vector3f(0f, 0.05f, faceZ + 0.6f), 200, listOf(forward(0, 100), jump(10))) { runner, _ ->
-            poses += poseOf(runner)
+        course.play(Vector3f(0f, 0.05f, faceZ + 0.6f), 200, CLIMB_THEN_HOLD) { _, _ ->
+            val scene = requireNotNull(course.engine.sceneManager.currentScene)
+            poses += poseOf(requireNotNull(scene.findFirstByName(ParkourTemplate.RUNNER)))
         }
         val on = poses.filter { it.state == state }.drop(SETTLE_FRAMES)
         assertTrue(on.size > 60, "$state: ${poses.map { it.state }.distinct()}")
@@ -97,6 +96,12 @@ class ParkourClimbPoseTest {
         assertFacesIt(TraversalState.POLE, climb(ParkourTemplate.POLE_Z, TraversalState.POLE))
 
     private companion object {
+        val CLIMB_THEN_HOLD = listOf(
+            """{"frame": 0, "action": "moveY", "value": 1}""",
+            """{"frame": 10, "action": "jump", "tap": true}""",
+            """{"frame": 100, "action": "moveY", "value": 0}""",
+        )
+
         const val SETTLE_FRAMES = 30
 
         const val MAX_METRES_OFF = 0.15f
