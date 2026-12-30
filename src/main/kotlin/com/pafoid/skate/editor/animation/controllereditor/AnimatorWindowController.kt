@@ -70,8 +70,23 @@ class AnimatorWindowController(
     val blendTrees = BlendTreeEdits(this)
     val layers = ControllerLayerEdits(this)
 
-    var selectedNodes: Set<String> = emptySet(); private set
-    var selectedTransition: Int? = null; internal set
+    var selectedNodes: Set<String> = emptySet()
+        get() { dropGoneSelection(); return field }
+        private set
+    var selectedTransition: Int? = null
+        get() { dropGoneSelection(); return field }
+        internal set
+
+    private var selectionRevision = 0L
+
+    private fun dropGoneSelection() {
+        val doc = document ?: return
+        if (selectionRevision == doc.revision) return
+        selectionRevision = doc.revision
+        val boxes = positions().keys
+        selectedNodes = selectedNodes.filter { it in boxes }.toSet()
+        selectedTransition = selectedTransition?.takeIf { it in asset?.transitions.orEmpty().indices }
+    }
 
     var message: String? = null
         internal set(value) {
@@ -324,14 +339,15 @@ class AnimatorWindowController(
     internal fun editFull(action: ControllerAction, change: (AnimationControllerAsset) -> AnimationControllerAsset): Boolean {
         val doc = document ?: return false
         if (doc.readOnly) { message = READ_ONLY_MESSAGE; return false }
+        val before = LayerGraphs.placed(doc.asset)
         val next = try {
-            change(doc.asset)
+            change(before)
         } catch (e: ControllerException) {
             return fail(e)
         }
         message = null
-        if (next == doc.asset) return false
-        AnimationOps.editController(doc, doc.asset, next, action, execute)
+        if (next == before) return false
+        AnimationOps.editController(doc, doc.asset, LayerGraphs.placed(next), action, execute)
         return true
     }
 
@@ -355,8 +371,9 @@ class AnimatorWindowController(
     fun renameState(old: String, new: String): Boolean {
         val trimmed = new.trim()
         if (trimmed == old) return false
+        val selected = selectedNodes
         val ok = edit(ControllerAction.RENAME_STATE) { it.renameState(old, trimmed) }
-        if (ok) selectedNodes = selectedNodes.map { if (it == old) trimmed else it }.toSet()
+        if (ok) selectedNodes = selected.map { if (it == old) trimmed else it }.toSet()
         return ok
     }
 
@@ -423,8 +440,7 @@ class AnimatorWindowController(
         val doc = document ?: return
         val (start, from) = dragStart ?: return
         val moved = from.mapValues { (_, p) -> NodePos(p.x + dx, p.y + dy) }
-        val g = graph
-        doc.replace(start.copy(layout = if (g == null) start.layout + moved else start.layout + moved.mapKeys { LayerGraphs.prefix(g) + it.key }))
+        doc.replace(if (moved == from) start else LayerGraphs.moved(start, graph, moved))
     }
 
     fun endDrag() {
