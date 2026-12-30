@@ -12,6 +12,7 @@
 //   - the end: every wave down wins, the player's death loses;
 //   - fps.restart (R, gamepad Y) restarts the arena at any time, as the pause menu's Restart does.
 
+import kotlin.math.abs
 import org.joml.Vector3f
 
 val RESTART = "fps.restart"
@@ -54,7 +55,7 @@ fun text(ctx: ScriptContext, name: String) = ctx.scene.find(name)?.getComponent(
 
 fun panelShown(ctx: ScriptContext) = text(ctx, PANEL)?.visible == true
 
-fun moves(ctx: ScriptContext) = listOf("moveX", "moveY").any { kotlin.math.abs(ctx.input.action(it)) > MOVED }
+fun moves(ctx: ScriptContext) = listOf("moveX", "moveY").any { abs(ctx.input.action(it)) > MOVED }
 
 fun format(t: Float): String {
     val s = t.toInt()

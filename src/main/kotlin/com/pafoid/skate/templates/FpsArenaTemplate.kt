@@ -262,7 +262,7 @@ object FpsArenaTemplate : ProjectTemplate {
         "fps.enemies=Ennemis restants  %s",
         "fps.time=Temps  %s",
         "fps.incoming=La vague %s arrive !",
-        "fps.ready=Bougez ou tirez pour commencer",
+        "fps.ready=Bougez pour commencer",
         "fps.fight=Vague %s : combattez !",
         "fps.won=Arène nettoyée en %s !  Score %s.  {action:$RESTART_ACTION} pour rejouer",
         "fps.lost=Vous êtes tombé à la vague %s.  Score %s.  {action:$RESTART_ACTION} pour réessayer",
@@ -297,7 +297,8 @@ object FpsArenaTemplate : ProjectTemplate {
                 "rifles, pistol, launchers, throwables",
                 "fusils, pistolet, lanceurs, objets à lancer",
                 gamepad = InstructionLine.GamepadText(
-                    "Walk over a weapon or ammo to pick it up", "Marchez sur une arme ou des munitions pour les ramasser",
+                    "Walk over a weapon or ammo to pick it up",
+                    "Marchez sur une arme ou des munitions pour les ramasser",
                 ),
             ),
             InstructionLine(

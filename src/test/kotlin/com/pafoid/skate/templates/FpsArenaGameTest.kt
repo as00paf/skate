@@ -82,7 +82,8 @@ class FpsArenaGameTest {
         host.engine.random.reseed(GAME_SEED)
         val played = host.play(scene.name, ScenePlaySnapshot.capture(scene, serializer)) { world ->
             val physics = requireNotNull(host.engine.systemManager.getSystem<PhysicsSystem>())
-            ScenePlayer(1f / FPS, InputTimeline.parse(input.joinToString("\n"))).play(world, (seconds * FPS).toInt()) { frame ->
+            val player = ScenePlayer(1f / FPS, InputTimeline.parse(input.joinToString("\n")))
+            player.play(world, (seconds * FPS).toInt()) { frame ->
                 if (frame > 0) eachFrame(Frame(frame, requireNotNull(host.engine.sceneManager.currentScene), physics))
             }
         }
@@ -109,6 +110,9 @@ class FpsArenaGameTest {
         assertEquals("fps.lost", hint)
     }
 
+    private fun firstTime(known: Float, frame: Frame, happened: Boolean) =
+        if (known.isNaN() && happened) frame.seconds else known
+
     @Test
     fun NobodyAttacks_UntilThePanelClosesOrThePlayerMoves_AfterARestartToo() {
         fun Frame.panelShown() = scene.named(Instructions.PANEL).requireComponent<UIElementComponent>().visible
@@ -123,15 +127,15 @@ class FpsArenaGameTest {
         var hunted = Float.NaN
         var hurt = Float.NaN
         play(30f, moves) { f ->
-            if (closed.isNaN() && !f.panelShown()) closed = f.seconds
-            if (f.seconds > 14.5f && restarted.isNaN() && f.panelShown()) restarted = f.seconds
+            closed = firstTime(closed, f, !f.panelShown())
+            restarted = firstTime(restarted, f, f.seconds > 14.5f && f.panelShown())
             val waiting = f.panelShown() && f.seconds !in 13.9f..14.5f && f.seconds < 18f
             if (waiting) {
                 assertEquals(emptyList<GameObject>(), f.hunters(), "hunted at ${f.seconds} s")
                 assertEquals(FpsArenaTemplate.PLAYER_HEALTH, f.health.current, "hurt at ${f.seconds} s")
             }
-            if (f.seconds > 18f && hunted.isNaN() && f.hunters().isNotEmpty()) hunted = f.seconds
-            if (f.seconds > 18f && hurt.isNaN() && f.health.current < f.health.max) hurt = f.seconds
+            hunted = firstTime(hunted, f, f.seconds > 18f && f.hunters().isNotEmpty())
+            hurt = firstTime(hurt, f, f.seconds > 18f && f.health.current < f.health.max)
         }
         assertEquals(12f, closed, 0.5f, "the panel closes by itself")
         assertEquals(14.5f, restarted, 0.5f, "the panel is back after a restart")
@@ -150,7 +154,8 @@ class FpsArenaGameTest {
             val lines = FpsArenaTemplate.instructions.allLines.associate { line ->
                 line.id to texts.expand(table.getProperty(texts.keyFor(Instructions.lineKey(line.id))))
             }
-            assertEquals(emptyMap<String, String>(), lines.filterValues { keyboard.containsMatchIn(it) || "{action" in it }, file)
+            val wrong = lines.filterValues { keyboard.containsMatchIn(it) || "{action" in it }
+            assertEquals(emptyMap<String, String>(), wrong, file)
             assertFalse(lines.getValue("run").startsWith("LT"), "the trigger only aims: $lines")
         }
     }
