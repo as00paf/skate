@@ -1,6 +1,6 @@
 id: CLI-87
 title: component.set still accepts bad numbers inside nested structures and lists
-status: doing
+status: done
 priority: P3
 assignee: skate-cli
 deps: 
