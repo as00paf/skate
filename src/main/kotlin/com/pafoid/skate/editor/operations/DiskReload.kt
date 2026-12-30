@@ -12,17 +12,24 @@ import java.io.File
 internal class DiskReload(private val session: EditorSession, private val onReloaded: (File) -> Unit) {
     private val sceneManager get() = session.engine.sceneManager
 
-    @Suppress("TooGenericExceptionCaught") // a file another program wrote can fail to decode in many ways
     operator fun invoke(document: DiskChanges.Document) {
         try {
-            document.load()
-            onReloaded(document.file)
-        } catch (e: Exception) {
+            load(document)
+        } catch (e: OpFailure) {
             val scene = document.kind == DiskConflictKind.SCENE
             val title = if (scene) "error.open_scene.title" else "error.open_project.title"
-            val reason = "${document.file.path}: ${e.message ?: e.javaClass.simpleName}"
-            session.engine.eventSystem.publish(EditorError(title, reason))
+            session.engine.eventSystem.publish(EditorError(title, e.message))
         }
+    }
+
+    @Suppress("TooGenericExceptionCaught") // a file another program wrote can fail to decode in many ways
+    fun load(document: DiskChanges.Document) {
+        try {
+            session.reloading(document.load)
+        } catch (e: Exception) {
+            throw OpFailure("${document.file.path}: ${e.message ?: e.javaClass.simpleName}").apply { initCause(e) }
+        }
+        onReloaded(document.file)
     }
 
     fun scene(file: File) {

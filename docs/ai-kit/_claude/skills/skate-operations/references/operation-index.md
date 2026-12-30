@@ -112,6 +112,7 @@
 | `project.load` | file | skate-project | Loads another project into this session; the open one is closed first |
 | `project.pack` | file | skate-project, skate-ship | Saves the session's edits, then packs the project's assets into Builds/game.bin, as an export does |
 | `project.play` | file, needs display | skate-project, skate-testing | Plays the real game in a window, in real time, as a child process (a crash or a hang never takes the tool down): exports the project (as saved on disk) or plays an exported build, presses input actions from a timeline in seconds, takes screenshots and a contact sheet (the MCP tool returns it as an image), records an mp4 with ffmpeg on the PATH, and reports the exit (ok, crash with its stack, timeout), logged errors and warnings, the frame rate and the end position of tracked entities |
+| `project.reload` | file | skate-project | Loads the project file again, as another program saved it, and opens the scenes it added; the session's unsaved project settings are lost |
 | `project.save` | file | skate-project | Writes the project file (settings, scene list); scenes are saved with scene.save |
 | `project.setAndroidSettings` | edit | skate-project, skate-ship | Android export: package id, keystore and key alias (passwords are never saved) |
 | `project.setCollisionLayers` | edit | skate-project | Collision layer names and which layers collide |
@@ -165,6 +166,7 @@
 | `scene.entities` | query | skate-scenes | A scene's entity tree with each entity's path and component types |
 | `scene.list` | query | skate-scenes | The project's scenes with their files and root entity counts |
 | `scene.record` | file, needs display | skate-scenes, skate-testing | Records a video of a scene copy, rendered offline at a fixed step (the same on any machine; no audio): a numbered PNG sequence, a contact sheet of frames spread over the clip (the MCP tool returns it as an image) and, with ffmpeg on the PATH, an H.264 mp4; without ffmpeg the frames and the sheet are kept and the result says why there is no mp4 |
+| `scene.reload` | file | skate-scenes | Loads an open scene again from its file, as another program saved it; the session's unsaved changes to the scene are lost, and undo cannot bring them back |
 | `scene.rename` | edit | skate-scenes | Renames an open scene, its file and its entry in the project's scene list |
 | `scene.run` | query | skate-scenes, skate-online, skate-testing | Plays a copy of a scene headless for some frames as the game does (physics, gameplay systems and scripts) and reports engine stats and the end position of tracked entities; fails when the game's code (Code/) or a script does not compile or throws |
 | `scene.save` | file | skate-scenes | Writes one open scene (or prefab) to its file |

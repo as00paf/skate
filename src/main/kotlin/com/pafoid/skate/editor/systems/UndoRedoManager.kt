@@ -8,6 +8,7 @@ import com.pafoid.skate.editor.commands.ExecutionTrackedCommand
 import com.pafoid.skate.editor.commands.KeepsChangedFiles
 import com.pafoid.skate.editor.commands.ReportsFailure
 import com.pafoid.skate.editor.events.EditorError
+import com.pafoid.skate.editor.operations.OpFailure
 import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
 import kotlinx.coroutines.Job
@@ -88,7 +89,12 @@ class UndoRedoManager(
                 val command = undoStack.removeAt(undoStack.size - 1)
                 CommandClock.tick()
                 sceneEdits?.sync()
-                command.undo()
+                try {
+                    command.undo()
+                } catch (e: OpFailure) {
+                    undoStack.add(command)
+                    throw e
+                }
                 val undoFailure = (command as? ReportsFailure)?.undoFailure()
                 if (command is ReportsFailure && undoFailure != null) {
                     eventSystem.publish(EditorError(command.errorTitleKey, undoFailure))
