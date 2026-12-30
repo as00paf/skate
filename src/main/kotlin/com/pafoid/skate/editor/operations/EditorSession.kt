@@ -223,8 +223,6 @@ class EditorSession(
 
     private var renderHost: RenderHost? = null
 
-    val canCapture: Boolean get() = renderHostFactory != null
-
     fun renderHost(): RenderHost {
         val host = renderHost ?: run {
             val factory = renderHostFactory ?: throw OpFailure("Pixel operations are not available in this session: run them from the skate CLI or the MCP server")

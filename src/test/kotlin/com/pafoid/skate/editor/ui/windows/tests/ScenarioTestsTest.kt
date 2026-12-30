@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.ui.windows.tests
 
 import com.pafoid.skate.editor.operations.OpResult
+import com.pafoid.skate.editor.tools.external.CancelToken
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -8,9 +9,11 @@ import kotlinx.serialization.json.putJsonArray
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
+import java.io.IOException
 import java.util.concurrent.Executor
 
 class ScenarioTestsTest {
@@ -48,12 +51,17 @@ class ScenarioTestsTest {
 
     private val direct = Executor { it.run() }
 
+    private fun eachPath(result: (String) -> OpResult) =
+        { paths: List<String>, _: CancelToken, onResult: (String, OpResult) -> Unit ->
+            paths.forEach { onResult(it, result(it)) }
+        }
+
     @Test
     fun ScenarioTests_ListsTheProjectScenariosNotRunYet() {
         scenario("Scenarios/b.scenario.json")
         scenario("Scenarios/sub/a.scenario.json")
         File(project, "Scenarios/readme.txt").writeText("x")
-        val tests = ScenarioTests({ project }, { OpResult.Ok() }, direct)
+        val tests = ScenarioTests({ project }, { _, _, _ -> }, direct)
 
         tests.refresh()
 
@@ -75,7 +83,7 @@ class ScenarioTestsTest {
                 OpResult.Ok(report("pass", Triple(4, "positions", "pass")))
             }
         }
-        val tests = ScenarioTests({ project }, run, direct)
+        val tests = ScenarioTests({ project }, eachPath(run), direct)
         tests.refresh()
 
         tests.runAll()
@@ -90,7 +98,7 @@ class ScenarioTestsTest {
     @Test
     fun ScenarioTests_AFailedOperationIsAFailedScenarioWithItsMessage() {
         scenario("Scenarios/fall.scenario.json")
-        val tests = ScenarioTests({ project }, { OpResult.Failed("No scenarios") }, direct)
+        val tests = ScenarioTests({ project }, eachPath { OpResult.Failed("No scenarios") }, direct)
         tests.refresh()
 
         tests.runOne("Scenarios/fall.scenario.json")
@@ -103,7 +111,7 @@ class ScenarioTestsTest {
     fun ScenarioTests_RunsOnTheExecutorNotOnTheCaller() {
         scenario("Scenarios/fall.scenario.json")
         val queued = mutableListOf<Runnable>()
-        val tests = ScenarioTests({ project }, { OpResult.Ok(report("pass")) }, { queued += it })
+        val tests = ScenarioTests({ project }, eachPath { OpResult.Ok(report("pass")) }, { queued += it })
         tests.refresh()
 
         tests.runAll()
@@ -112,6 +120,40 @@ class ScenarioTestsTest {
         assertEquals(true, tests.running)
         queued.single().run()
         assertEquals(ScenarioStatus.PASS, tests.entries.single().status)
+    }
+
+    @Test
+    fun ScenarioTests_StopKeepsTheResultsSoFarAndForgetsTheOthers() {
+        listOf("a", "b", "c").forEach { scenario("Scenarios/$it.scenario.json") }
+        lateinit var tests: ScenarioTests
+        val statuses = mutableListOf<List<ScenarioStatus>>()
+        tests = ScenarioTests({ project }, { paths, cancel, onResult ->
+            onResult(paths[0], OpResult.Ok(report("pass")))
+            statuses += tests.entries.map { it.status }
+            tests.stop()
+            assertTrue(cancel.isCancelled)
+            onResult(paths[1], OpResult.Failed("killed"))
+        }, direct)
+        tests.refresh()
+
+        tests.runAll()
+
+        assertEquals(listOf(ScenarioStatus.PASS, ScenarioStatus.RUNNING, ScenarioStatus.RUNNING), statuses.single())
+        val stopped = listOf(ScenarioStatus.PASS, ScenarioStatus.NOT_RUN, ScenarioStatus.NOT_RUN)
+        assertEquals(stopped, tests.entries.map { it.status })
+        assertFalse(tests.running)
+    }
+
+    @Test
+    fun ScenarioTests_AProcessThatCannotStartFailsTheScenarios() {
+        scenario("Scenarios/a.scenario.json")
+        val tests = ScenarioTests({ project }, { _, _, _ -> throw IOException("no java") }, direct)
+        tests.refresh()
+
+        tests.runAll()
+
+        assertEquals("no java", tests.entries.single().error)
+        assertFalse(tests.running)
     }
 
     @Test
