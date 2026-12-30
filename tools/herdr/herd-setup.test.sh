@@ -194,6 +194,39 @@ check "gamedev outside the worktrees does not make the herd 'partly in worktrees
 out=$(SKATE_GAMEDEV_DIR="$work/nowhere" run_herd "$herd_up" gamedev) || true
 check "gamedev: no game checkout, no agent" '[[ $out == *"no game checkout at $work/nowhere"* && -z $(started skate-gamedev) ]]'
 
+# --- herd.sh modeler (TLG-200): like gamedev, in a worktree of the game's repo on branch models ----------------------
+models="$game-worktrees/modeler"
+echo "skate-modeler for claude" >"$herd/.claude/agents/skate-modeler.md"
+out=$(run_game "$herd_up" modeler) || true
+check "modeler: no branch main to start from, no agent" '[[ $out == *"skate-modeler -> FAILED"* && -z $(started skate-modeler) ]]'
+git -C "$game" -c user.name=t -c user.email=t@t commit -q --allow-empty -m init
+git -C "$game" branch -M main
+git -C "$game" switch -q -c other
+git -C "$game" -c user.name=t -c user.email=t@t commit -q --allow-empty -m "not on main"
+out=$(run_game "$herd_up" modeler)
+check "modeler: a clean start creates its worktree on branch models, from main" \
+  '[[ $(git -C "$models" symbolic-ref --short HEAD) == models && $(git -C "$models" rev-parse HEAD) == $(git -C "$game" rev-parse main) ]]'
+check "modeler: a tab in that worktree, the herd's kind, its own agent, no gamedev" \
+  'grep -q "^tab create .*--cwd $models --label modeler" "$stub/calls" && [[ $(started skate-modeler) == *"--kind claude "*"--agent skate-modeler"* && -z $(started skate-gamedev) ]]'
+check "modeler: the install and the skate shims are on its PATH" \
+  'grep -q "^pane run tab:p1 export SKATE_DIST=.$work/dist. PATH=.$herd/tools/herdr/gamedev-bin." "$stub/calls"'
+check "modeler: its agent file is copied into the worktree and kept out of its git" \
+  '[[ -f "$models/.claude/agents/skate-modeler.md" && -z $(git -C "$models" status --porcelain) ]]'
+git -C "$models" -c user.name=t -c user.email=t@t commit -q --allow-empty -m "a model"
+models_head=$(git -C "$models" rev-parse HEAD)
+out=$(run_game "$herd_up" modeler)
+check "modeler: an existing worktree is used as it is" '[[ -n $(started skate-modeler) && $(git -C "$models" rev-parse HEAD) == "$models_head" ]]'
+git -C "$game" worktree remove --force "$models"
+out=$(run_game "$herd_up" modeler)
+check "modeler: a removed worktree comes back with the commits of branch models" '[[ -n $(started skate-modeler) && $(git -C "$models" rev-parse HEAD) == "$models_head" ]]'
+modeler_up=$(agent_json "claude:$herd:skate-lead" "claude:$wt/render:skate-render" "claude:$models:skate-modeler")
+out=$(run_game "$modeler_up" modeler)
+check "modeler: a second run says it is running and starts nothing" \
+  '[[ $out == *"skate-modeler already running"* && -z $(started skate-modeler) ]] && ! grep -q "^tab create" "$stub/calls"'
+out=$(run_game "$modeler_up" qa)
+check "modeler outside the worktrees does not make the herd 'partly in worktrees'" \
+  '[[ $out == *"worktrees=1 (running herd)"* && -n $(started skate-qa) ]]'
+
 # TLG-147: started from a worktree, gamedev still uses the main checkout: its dist (<dist root>/skate, not .../qa), its shims
 # and the game checkout beside it.
 git -C "$herd" rev-parse -q --verify master >/dev/null || git -C "$herd" branch master
