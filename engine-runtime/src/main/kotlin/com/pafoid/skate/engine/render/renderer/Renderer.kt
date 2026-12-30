@@ -111,6 +111,11 @@ class Renderer(
      */
     fun showSplash(path: String, seconds: Float): Boolean = renderResources.renderers.splash.show(path, seconds)
 
+    val isSplashShowing: Boolean get() = renderResources.renderers.splash.isShowing
+
+    /** See [SplashRenderer.advance]. */
+    fun advanceSplash() = renderResources.renderers.splash.advance()
+
     /** Reads back the last rendered frame at the renderer's size. */
     fun readFrame(): CapturedFrame {
         val target = frameBuffer.target

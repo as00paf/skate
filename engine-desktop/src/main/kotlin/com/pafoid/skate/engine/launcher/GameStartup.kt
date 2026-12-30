@@ -69,8 +69,9 @@ object GameStartup {
     }
 
     /**
-     * Starts the project's splash, then [run]s the game loop, so the splash covers the first frames. The
-     * packed project carries the export's splash: a pack path or an `engine:` reference, blank for none.
+     * Starts the project's splash, then [run]s the game loop, so the splash covers the first frames; the game is held
+     * until it is gone (`SpawnLoadingSystem`). The packed project carries the export's splash: a pack path or an
+     * `engine:` reference, blank for none.
      * [showSplash] is `Renderer.showSplash`.
      */
     fun runWithSplash(project: Project, showSplash: (path: String, seconds: Float) -> Boolean, run: () -> Unit) {

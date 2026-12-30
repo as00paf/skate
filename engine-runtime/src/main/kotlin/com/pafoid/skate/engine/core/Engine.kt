@@ -238,8 +238,10 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
 
     private var pausedByPlayer = false
 
-    /** The loading screen, not the player, a menu or a script, holds the game (see [SpawnLoadingSystem]). */
-    val isHeldForLoading: Boolean get() = paused && !pausedByPlayer
+    /** The splash or the loading screen holds the game, not the player, a menu or a script ([SpawnLoadingSystem]). */
+    val isHeldForLoading: Boolean get() = isSplashShowing || (paused && !pausedByPlayer)
+
+    private val isSplashShowing: Boolean get() = ::renderer.isInitialized && renderer.isSplashShowing
 
     /** An online game never pauses, so a menu on one computer does not stop the others: true is then ignored. */
     fun setPaused(value: Boolean) {
@@ -766,7 +768,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
                 prefetch = { systemManager.getSystem<TerrainStreamingSystem>()?.prefetchFocuses() },
                 loadScripts = { systemManager.getSystem<ScriptingSystem>()?.loadScripts() != false },
                 report = { logger.log(it, LoggerService.LogLevel.WARN) },
-            ),
+            ).also { it.splashShowing = { isSplashShowing } },
             AchievementToastSystem(eventSystem, achievements),
             QuestUiSystem(eventSystem, quests),
             CurrencyUiSystem(eventSystem, currency, shops, items, text = { gameStrings.getString(it) }),
@@ -811,6 +813,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
 
     private fun updateRunningState(dt: Float) {
         if (dt < 0f) return
+        if (!headless) renderer.advanceSplash()
 
         sceneManager.currentScene?.let { scene ->
             resumeOnlineGame()

@@ -76,7 +76,7 @@ private fun startAutomation(): GameAutomation? {
         engine.logger.logError("Could not read the automation file", e, source = "game")
         exitProcess(2)
     } ?: return null
-    return GameAutomation(config, engine.logger).also { it.start() }
+    return GameAutomation(config, engine.logger, isHeld = engine::isHeldForLoading).also { it.start() }
 }
 
 private fun runGame(automation: GameAutomation?) {

@@ -40,5 +40,5 @@ void main() {
     if (fTexCoords.y < barHeight) {
         finalColor = fTexCoords.x < uProgress ? vec4(0.8, 0.2, 0.2, 1.0) : vec4(0.2, 0.2, 0.2, 1.0);
     }
-    color = vec4(finalColor.rgb, finalColor.a * uAlpha);
+    color = vec4(finalColor.rgb * uAlpha, 1.0);
 }
