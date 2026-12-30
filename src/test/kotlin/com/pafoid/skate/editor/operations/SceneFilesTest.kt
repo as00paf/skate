@@ -1,9 +1,11 @@
 package com.pafoid.skate.editor.operations
 
+import com.pafoid.skate.editor.commands.project.DeleteSceneCommand
 import com.pafoid.skate.editor.systems.CloseGuard
 import com.pafoid.skate.editor.systems.CloseTarget
 import com.pafoid.skate.editor.systems.UnsavedAssetRegistry
 import com.pafoid.skate.editor.systems.UnsavedScenes
+import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.prefab.PrefabsGenerator
 import com.pafoid.skate.engine.assets.project.ProjectLayout
 import com.pafoid.skate.engine.assets.serialization.Serializer
@@ -240,6 +242,28 @@ class SceneFilesTest {
         assertFalse(extra.exists())
         assertTrue(listed.isFile)
         assertFalse("Extra/Race.scene" in listedFiles())
+    }
+
+    @Test
+    fun Delete_TakesTheMetaFileAlong_AndUndoBringsBothBack() {
+        sceneAt(extra).edit("InExtra")
+        session.saveNow()
+        val sidecar = AssetMeta.sidecarOf(extra)
+        val guid = AssetMeta.readOrCreate(extra).guid
+        val text = extra.readText()
+        val before = listedFiles()
+        val engine = session.engine
+        val delete = DeleteSceneCommand(sceneAt(extra), session.projects, engine.sceneManager, engine.logger)
+
+        session.execute(delete)
+        assertFalse(extra.exists())
+        assertFalse(sidecar.exists())
+        assertFalse("Extra/Race.scene" in listedFiles())
+
+        delete.undo()
+        assertEquals(text, extra.readText())
+        assertEquals(guid, AssetMeta.read(extra)?.guid)
+        assertEquals(before, listedFiles())
     }
 
     @Test
