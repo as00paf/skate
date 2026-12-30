@@ -12,6 +12,7 @@ import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -36,9 +37,19 @@ class JamesBodyPartsTest {
 
     @Test
     fun James_ImportsAsNamedBodyParts_WithTheBodyDrawnOnce() {
-        assertEquals(parts.sorted(), james.mesh.map { it.name }.sorted())
+        assertEquals(parts.sorted(), james.mesh.map { it.name }.distinct().sorted())
         assertEquals(53_878 * 3, james.mesh.sumOf { it.indices.size })
-        assertTrue(james.mesh.all { it.material.name == "Ch06_body" }, "${james.mesh.map { it.material.name }.toSet()}")
+    }
+
+    @Test
+    fun TheCapAndTheShoes_UseTheSecondAtlasTheyAreMappedOn() {
+        val second = james.mesh.filter { it.material.name == "Ch06_body1" }
+        val triangles = second.associate { it.name to it.indices.size / 3 }
+        val shoes = mapOf("foot_left" to 1_621, "foot_right" to 1_621, "shin_left" to 619, "shin_right" to 619)
+        assertEquals(shoes + ("headwear" to 2_020), triangles)
+        val first = james.mesh - second.toSet()
+        assertTrue(first.all { it.material.name == "Ch06_body" }, "${first.map { it.material.name }.toSet()}")
+        assertNotEquals(first[0].material.baseColorTexture, second[0].material.baseColorTexture)
     }
 
     @Test
@@ -55,8 +66,9 @@ class JamesBodyPartsTest {
 
     @Test
     fun TheHeadwear_IsTheCapAndHeadphones_AndTheHeadKeepsItsFaceAndEars() {
-        fun heights(name: String) = james.mesh.single { it.name == name }.vertices.toList().chunked(3).map { it[1] }
-        assertEquals(8_780 * 3, james.mesh.single { it.name == "headwear" }.indices.size)
+        fun named(name: String) = james.mesh.filter { it.name == name }
+        fun heights(name: String) = named(name).flatMap { it.vertices.toList().chunked(3) }.map { it[1] }
+        assertEquals(8_780 * 3, named("headwear").sumOf { it.indices.size })
         assertTrue(heights("headwear").max() > 1.8f && heights("headwear").min() > 1.63f)
         assertTrue(heights("head").max() < 1.735f, "the crown is only under the headwear")
     }
