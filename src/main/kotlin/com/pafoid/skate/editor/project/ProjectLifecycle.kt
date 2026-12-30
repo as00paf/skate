@@ -73,6 +73,7 @@ class ProjectLifecycle(
 
     private val onOpened: (ProjectEvent.Opened) -> Unit = { applyPhysicsRate(it.project.physicsFPS) }
     private val onCreated: (ProjectEvent.Created) -> Unit = { applyPhysicsRate(it.project.physicsFPS) }
+    private val onReloaded: (ProjectEvent.Reloaded) -> Unit = { applyPhysicsRate(it.project.physicsFPS) }
     private val onClosed: (ProjectEvent.Closed) -> Unit = {
         EditorViews.windows.hideAll()
         EditorViews.windows.show("window.project_wizard")
@@ -83,6 +84,7 @@ class ProjectLifecycle(
     override fun start() {
         eventSystem.subscribe(ProjectEvent.Opened::class, onOpened)
         eventSystem.subscribe(ProjectEvent.Created::class, onCreated)
+        eventSystem.subscribe(ProjectEvent.Reloaded::class, onReloaded)
         eventSystem.subscribe(ProjectEvent.Closed::class, onClosed)
         eventSystem.subscribe(SceneAction.SaveFailed::class, onSceneSaveFailed)
         session.undoRedo.addAppliedListener { command ->
@@ -98,6 +100,7 @@ class ProjectLifecycle(
         runningExport?.cancel()
         eventSystem.unsubscribe(ProjectEvent.Opened::class, onOpened)
         eventSystem.unsubscribe(ProjectEvent.Created::class, onCreated)
+        eventSystem.unsubscribe(ProjectEvent.Reloaded::class, onReloaded)
         eventSystem.unsubscribe(ProjectEvent.Closed::class, onClosed)
         eventSystem.unsubscribe(SceneAction.SaveFailed::class, onSceneSaveFailed)
         if (EditorViews.project === this) EditorViews.project = ProjectControls.None
@@ -215,7 +218,9 @@ class ProjectLifecycle(
                 ProjectEvent.ExportFinished(ExportResult(File(""), ExportFailure.IO_ERROR, ExportDetail.NO_PROJECT)),
             )
             runningExport != null -> Unit
-            else -> guarded(CloseTarget.EXPORT) { startExport(project, options, keystorePasswords, androidFormat) }
+            else -> guarded(CloseTarget.EXPORT) {
+                session.disk.writeProject { startExport(project, options, keystorePasswords, androidFormat) }
+            }
         }
     }
 

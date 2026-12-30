@@ -97,9 +97,9 @@ class SceneTabs(
         if (EditorViews.scenes === this) EditorViews.scenes = SceneControls.None
     }
 
-    private fun afterStop(scene: Scene, change: (Scene) -> Unit) = EditorViews.play.afterStop {
-        change(sceneManager.openScenes.firstOrNull { it.uId == scene.uId } ?: scene)
-    }
+    private fun afterStop(scene: Scene, change: (Scene) -> Unit) = EditorViews.play.afterStop { change(opened(scene)) }
+
+    private fun opened(scene: Scene): Scene = sceneManager.openScenes.firstOrNull { it.uId == scene.uId } ?: scene
 
     override fun create() = EditorViews.play.afterStop {
         val result = session.run(SceneOps.create, SceneOps.Create())
@@ -215,14 +215,14 @@ class SceneTabs(
 
     override fun close(scene: Scene) = afterStop(scene) { target ->
         closeTabs(listOf(target)) {
-            undoRedoManager.executeCommand(CloseSceneCommand(target, sceneManager))
+            undoRedoManager.executeCommand(CloseSceneCommand(opened(target), sceneManager))
             logger.logEditor("Scene close requested: ${target.name}")
         }
     }
 
     override fun closeOthers(keep: Scene) = afterStop(keep) { kept ->
         closeTabs(sceneManager.openScenes.filter { it !== kept }) {
-            undoRedoManager.executeCommand(CloseOtherScenesCommand(kept, sceneManager))
+            undoRedoManager.executeCommand(CloseOtherScenesCommand(opened(kept), sceneManager))
             logger.logEditor("Close other scenes requested, keeping ${kept.name}")
         }
     }

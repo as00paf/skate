@@ -79,8 +79,8 @@ class Serializer(val assetPaths: AssetPaths = AssetPaths()) {
     /** Runs migrations on old or unversioned files first. */
     inline fun <reified T> decodeFile(kind: FileKind, text: String): T {
         val saved = savedJson(kind, text)
-        if (kind == FileKind.SCENE) assetPaths.retryUnknownReferences()
-        return json.decodeFromJsonElement(kotlinx.serialization.serializer<T>(), assetPaths.absoluteJson(saved))
+        val resolved = assetPaths.absoluteJson(saved, retryUnknown = kind == FileKind.SCENE)
+        return json.decodeFromJsonElement(kotlinx.serialization.serializer<T>(), resolved)
     }
 
     /** The migrated content of a file of [kind], with its references as saved. */

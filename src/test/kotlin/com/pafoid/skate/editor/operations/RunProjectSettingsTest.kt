@@ -106,6 +106,25 @@ class RunProjectSettingsTest {
     }
 
     @Test
+    fun ScriptsFixedUpdate_StepsAtTheProjectsPhysicsRate() {
+        assertEquals(List(60) { FIXED_60 }, fixedUpdatesOfOneSecond())
+
+        edit(ProjectSettingsOps.setPhysicsRate, """{"stepsPerSecond":120}""")
+
+        assertEquals(List(120) { FIXED_120 }, fixedUpdatesOfOneSecond())
+    }
+
+    private fun fixedUpdatesOfOneSecond(): List<String> {
+        val script = File(session.projectFile.parentFile, "Assets/Scripts/Probe.lua")
+        script.writeText(FIXED_PROBE)
+        val before = session.engine.logger.logs.size
+        val result = QueryOps.sceneRun.invoke(session, buildJsonObject { put("frames", 60) })
+        assertTrue(result is OpResult.Ok, "$result")
+        return session.engine.logger.logs.drop(before).map { it.message }
+            .filter { "FIXED" in it }.map { "FIXED" + it.substringAfter("FIXED") }
+    }
+
+    @Test
     fun LaterRun_UsesTheSettingsChangedSinceTheLastOne_SavedOrNot() {
         assertEquals(ORIGINAL, run())
         val undoCount = session.undoRedo.getUndoCount()
@@ -193,6 +212,15 @@ class RunProjectSettingsTest {
         val NO_CONTACT = CollisionLayerTable().withPair(0, 0, enabled = false)
         val ORIGINAL = Seen(ballRests = true, jumps = false, fastPhysics = false)
         val CHANGED = Seen(ballRests = false, jumps = true, fastPhysics = true)
+
+        const val FIXED_60 = "FIXED 60 60"
+        const val FIXED_120 = "FIXED 120 120"
+        val FIXED_PROBE = """
+            function onFixedUpdate(ctx, dt)
+              local clockRate = math.floor(1 / ctx.time.fixedDeltaTime + 0.5)
+              ctx.log.info('FIXED ' .. math.floor(1 / dt + 0.5) .. ' ' .. clockRate)
+            end
+        """.trimIndent()
 
         val PROBE = """
             function onUpdate(ctx, dt)

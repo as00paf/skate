@@ -26,6 +26,7 @@ import org.lwjgl.stb.STBImageWrite.stbi_write_png
 import java.io.File
 import java.nio.ByteBuffer
 import kotlin.math.abs
+import com.pafoid.skate.engine.ecs.systems.System as EngineSystem
 
 @GpuTest
 class SplashScreenGpuTest {
@@ -85,12 +86,40 @@ class SplashScreenGpuTest {
             }
             if (differing < W * H / 2) failures += "the engine splash changed only $differing of ${W * H} pixels"
 
+            failures += framesPlayedUnderTheSplash(engine, image.absolutePath)
+
             assertTrue(failures.isEmpty(), failures.joinToString("\n"))
         } finally {
             runCatching { engine.destroy() }
             runCatching { device.close() }
             glfwDestroyWindow(window)
             runCatching { dir.deleteRecursively() }
+        }
+    }
+
+    private fun framesPlayedUnderTheSplash(engine: Engine, image: String): List<String> {
+        val splash = engine.renderer.renderResources.renderers.splash
+        val probe = PlayProbe()
+        engine.systemManager.addSystem(probe)
+        engine.runtimePlaying = true
+        engine.renderer.showSplash(image, 1f)
+        val end = System.nanoTime() + PLAY_TIMEOUT_NANOS
+        var under = 0
+        while (probe.frames == 0 && System.nanoTime() < end) {
+            engine.update(1f / 60f)
+            if (splash.isShowing) under = probe.frames
+        }
+        return listOfNotNull(
+            "$under frames were played under the splash".takeIf { under > 0 },
+            "the game did not start after the splash".takeIf { probe.frames != 1 || splash.isShowing },
+        )
+    }
+
+    private class PlayProbe : EngineSystem() {
+        var frames = 0
+
+        override fun update(dt: Float) {
+            frames++
         }
     }
 
@@ -140,6 +169,7 @@ class SplashScreenGpuTest {
         const val W = 640
         const val H = 400
         const val TOLERANCE = 6
+        const val PLAY_TIMEOUT_NANOS = 120_000_000_000L
         val RED = intArrayOf(255, 0, 0)
         val GREEN = intArrayOf(0, 255, 0)
         val BLUE = intArrayOf(0, 0, 255)

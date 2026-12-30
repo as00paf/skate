@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.scripting.runtime
 import com.pafoid.skate.engine.core.LoggerService.LogLevel
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.ScriptComponent
+import com.pafoid.skate.engine.ecs.systems.DEFAULT_FIXED_TIME_STEP
 import com.pafoid.skate.engine.events.AnimationEvent
 import com.pafoid.skate.engine.events.Event
 import com.pafoid.skate.engine.events.GameplayEvent
@@ -59,7 +60,7 @@ class ScriptRuntime(
     private val onError: (ScriptError) -> Unit = {},
     private val logSink: (LogLevel, String) -> Unit = { _, _ -> },
     private val readSource: (String) -> String? = { path -> File(path).takeIf { it.isFile }?.readText() },
-    val fixedDeltaTime: Float = 1f / 60f,
+    fixedDeltaTime: () -> Float = { DEFAULT_FIXED_TIME_STEP },
     private val reloadCheckInterval: Float = 0.5f,
     private val compileExecutor: Executor = Executor(Runnable::run),
     private val clock: () -> Long = System::nanoTime,
@@ -100,8 +101,7 @@ class ScriptRuntime(
 
     private val instances = LinkedHashMap<ScriptComponent, Instance>()
     private val eventBus = ScriptEventBus()
-    private val time = ScriptTimeImpl(fixedDeltaTime = fixedDeltaTime)
-    private var accumulator = 0f
+    private val time = ScriptTimeImpl(fixedStep = fixedDeltaTime)
     private var sinceReloadCheck = 0f
     private val compiled = ConcurrentLinkedQueue<Compiled>()
     private val precompiling = AtomicInteger()
@@ -171,6 +171,16 @@ class ScriptRuntime(
         return active
     }
 
+    /**
+     * One fixed step of [dt] seconds, before physics takes it: `onFixedUpdate` of every script [update] has started.
+     * Entities it destroys go at the next [update].
+     */
+    fun fixedUpdate(components: List<ScriptComponent>, dt: Float) {
+        time.deltaTime = dt
+        components.filter { it.enabled && it.gameObject != null }
+            .forEach { call(instances[it]) { script, ctx -> script.onFixedUpdate(ctx, dt) } }
+    }
+
     fun update(components: List<ScriptComponent>, dt: Float) {
         dropRemoved(components)
         time.deltaTime = dt
@@ -188,12 +198,6 @@ class ScriptRuntime(
         flushCreateEvents()
         announceSlowCompiles()
         sendEngineEvents()
-
-        accumulator = (accumulator + dt).coerceAtMost(fixedDeltaTime * MAX_FIXED_STEPS)
-        while (accumulator >= fixedDeltaTime) {
-            accumulator -= fixedDeltaTime
-            active.forEach { call(instances[it]) { script, ctx -> script.onFixedUpdate(ctx, fixedDeltaTime) } }
-        }
 
         active.forEach { call(instances[it]) { script, ctx -> script.onUpdate(ctx, dt) } }
         flushDestroyed()
@@ -294,7 +298,6 @@ class ScriptRuntime(
         createEvents.clear()
         eventBus.clear()
         pendingOnline.forget()
-        accumulator = 0f
         time.elapsed = 0f
     }
 
@@ -613,7 +616,6 @@ class ScriptRuntime(
     }
 }
 
-private const val MAX_FIXED_STEPS = 5
 private const val SLOW_COMPILE_NS = 1_000_000_000L
 
 /**

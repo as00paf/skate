@@ -344,8 +344,9 @@ tools/herdr/build.sh scenario <project> [Scenarios/x.scenario.json]...          
 - Game input timeline (TLG-130): `build.sh run game --bin <game.bin> --input <timeline>` writes `automation.json` in
   the job (`project.play`'s automation file: the timeline's events, a visible window, a close 60 s after
   `--seconds` as a backstop) and sets `SKATE_PLAY_AUTOMATION`, so the game plays the timeline (a JSON array or JSONL of
-  `{"t"|"frame", "action", "value"|"press"|"tap"}`, by project action) from its first frame; the game's own log goes
-  to `<job>/game-log.txt`. Both travel as `run.script` / `run.input`: restart the builder after this lands (TLG-78).
+  `{"t"|"frame", "action", "value"|"press"|"tap"}`, by project action) from the frame
+  its splash (2 s by default) is gone, while `--shot` times count from the window's opening; the game's own log goes to
+  `<job>/game-log.txt`. Both travel as `run.script` / `run.input`: restart the builder after this lands (TLG-78).
 - Editor input timeline (TLG-135): `build.sh run editor --project <dir> [--play] --input <timeline>` copies the
   timeline into the job (`input.jsonl`) and sets `SKATE_EDITOR_INPUT` to it; the editor (EDT-206) plays it from the
   first frame of the launch project's first Play (`--play`, or a `--script` that presses Play). `--project` is

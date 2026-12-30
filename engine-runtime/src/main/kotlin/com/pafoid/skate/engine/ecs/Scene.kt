@@ -1,5 +1,6 @@
 package com.pafoid.skate.engine.ecs
 
+import com.pafoid.skate.engine.assets.serialization.FileVersion
 import com.pafoid.skate.engine.ecs.prefab.PrefabSource
 import com.pafoid.skate.engine.ecs.replay.ReplayPlayback
 import com.pafoid.skate.engine.render.marks.SurfaceMarks
@@ -172,6 +173,10 @@ class Scene(@SerialName("sceneName") override var name: String = "MainScene") : 
         set(value) {
             field = value?.absoluteFile?.normalize()
         }
+
+    /** What [sourceFile] holds as far as this scene knows. Null when nobody recorded it. Editor state, never saved. */
+    @Transient
+    var fileVersion: FileVersion? = null
 
     /** Where saving writes this scene: its [sourceFile], or `<name>.scene` in [newSceneDir] when it has none. */
     fun saveFile(newSceneDir: File): File = sourceFile ?: File(newSceneDir, "$name.scene").absoluteFile.normalize()

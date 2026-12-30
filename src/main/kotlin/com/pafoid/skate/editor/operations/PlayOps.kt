@@ -294,7 +294,7 @@ object PlayOps {
     const val MAX_RECORD_FPS = 30
     const val DEFAULT_SHEET = 12
 
-    const val STARTUP_GRACE_SECONDS = 30.0
+    const val STARTUP_GRACE_SECONDS = 40.0
 
     const val NO_AUTOMATION_GRACE_SECONDS = 5.0
 
@@ -310,11 +310,12 @@ object PlayOps {
 
     private const val TRACK_DOC = "Comma-separated entity paths (Parent/Child) whose world position the game reports " +
         "when the play time is up, under 'tracked' ([x, y, z], null when the entity is gone or the game did not " +
-        "report it) with 'trackedAt' (seconds since the first frame)"
+        "report it) with 'trackedAt' (seconds since the game started, after the splash)"
 
     private const val INPUT_DOC =
         "Input timeline in real time: a JSONL file (one {\"t\", \"action\", \"value\"|\"press\"|\"tap\"} or " +
-            "{\"t\", \"text\"} per line, t in seconds since the first frame) or the events inline as a JSON array; " +
+            "{\"t\", \"text\"} per line, t in seconds since the game started, after the splash) or the events " +
+            "inline as a JSON array; " +
             InputTimelines.WHAT
 
     val all: List<Operation<*>> = listOf(play)

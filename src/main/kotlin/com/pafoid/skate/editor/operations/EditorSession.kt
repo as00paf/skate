@@ -35,6 +35,8 @@ class EditorSession(
 ) {
     var toast: (message: String, error: Boolean) -> Unit = { _, _ -> }
 
+    val disk = DiskChanges(this)
+
     private val writeResults = ConcurrentLinkedQueue<() -> Unit>()
 
     init {
@@ -173,15 +175,19 @@ class EditorSession(
         val changed = changedScenes
         val writeProject = projectChanged
         changed.forEach { scene ->
-            execute(SaveSceneCommand(scene, projects, engine.sceneManager))
-            if (savesOnlyChanges) digest(scene)?.let { savedScenes[scene] = it } ?: savedScenes.remove(scene)
+            disk.writeScene(scene) {
+                execute(SaveSceneCommand(scene, projects, engine.sceneManager))
+                if (savesOnlyChanges) digest(scene)?.let { savedScenes[scene] = it } ?: savedScenes.remove(scene)
+            }
         }
         if (waitForFiles) finishWrites(changed)
         if (writeProject) {
-            execute(SaveProjectCommand(projects))
-            if (savesOnlyChanges) {
-                savedProject = projects.currentProject
-                savedProjectDigest = savedProject?.let(::digest)
+            disk.writeProject {
+                execute(SaveProjectCommand(projects))
+                if (savesOnlyChanges) {
+                    savedProject = projects.currentProject
+                    savedProjectDigest = savedProject?.let(::digest)
+                }
             }
         }
         savedUndoCount = undoRedo.getUndoCount()

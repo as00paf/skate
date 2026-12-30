@@ -322,6 +322,7 @@ class AssetsManager(
         resolver: AssetPaths = paths,
         onProgress: (done: Int, total: Int) -> Unit = { _, _ -> },
     ): Int {
+        resolver.findReferences(refs.textures + refs.models + refs.animations)
         fun keyed(refs: Set<String>) = refs.map { resolver.localPath(it) }.associateBy { File(it).absolutePath }
         val textureJobs = if (referenceOnly) emptyMap() else keyed(refs.textures).filterKeys { textures[it] == null && !prefetchedTextures.containsKey(it) }
         val modelJobs = if (referenceOnly) emptyMap() else keyed(refs.models).filterKeys { models[it] == null && !prefetchedModels.containsKey(it) }

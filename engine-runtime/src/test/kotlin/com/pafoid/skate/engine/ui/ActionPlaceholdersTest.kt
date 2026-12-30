@@ -3,6 +3,7 @@ package com.pafoid.skate.engine.ui
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.core.StringManager
 import com.pafoid.skate.engine.ecs.GameObject
+import com.pafoid.skate.engine.gameplay.CharacterActions
 import com.pafoid.skate.engine.input.ActionBinding
 import com.pafoid.skate.engine.input.ActionDefinition
 import com.pafoid.skate.engine.input.ActionKind
@@ -84,6 +85,15 @@ class ActionPlaceholdersTest {
         assertEquals("Left Stick", placeholders.expand("{action:game.steer}"))
         table = fr; locale = "fr"
         assertEquals("Stick gauche", placeholders.expand("{action:game.steer}"))
+    }
+
+    @Test
+    fun JoinedActions_NameAnInputTheyShareOnce() {
+        CharacterActions.register(map)
+        val move = "{action:moveY} / {action:moveX}   move, {action:moveX} turns, {action:nope} / {action:moveX}"
+        assertEquals("W / S / D / A   move, D / A turns, {action:nope} / D / A", placeholders.expand(move))
+        scheme = InputScheme.GAMEPAD
+        assertEquals("Left Stick   move, Left Stick turns, {action:nope} / Left Stick", placeholders.expand(move))
     }
 
     @Test

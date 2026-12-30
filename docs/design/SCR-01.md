@@ -35,7 +35,7 @@ interface Script {
 }
 ```
 
-Per frame: `onCreate` for newly started scripts, then fixed steps (`onFixedUpdate`, 0..n), then `onUpdate`. `onDestroy` runs on play stop or entity removal, in reverse creation order. Every call is wrapped: a failing script is disabled and reported without affecting others.
+Per frame: fixed steps (0..n; `onFixedUpdate` of the scripts already started, then the physics step), then `onCreate` for newly started scripts, then `onUpdate`. `onDestroy` runs on play stop or entity removal, in reverse creation order. Every call is wrapped: a failing script is disabled and reported without affecting others.
 
 ## ScriptHost (one per language)
 

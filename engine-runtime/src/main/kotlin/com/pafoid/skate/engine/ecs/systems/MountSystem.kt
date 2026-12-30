@@ -24,6 +24,8 @@ import kotlin.reflect.KClass
  */
 class MountSystem(
     private val events: EventSystem? = null,
+    /** Whether this frame's press reloads the rider's weapon in hand; it is then not a recall too (both are on R). */
+    private val takesReloadPress: (GameObject) -> Boolean = { false },
     private val puff: ((Vector3f) -> Unit)? = null,
 ) : System() {
 
@@ -46,8 +48,8 @@ class MountSystem(
             val mount = mountObject.getComponent<RigidBody3D>() ?: return@forEach
             if (scripted != MountRequest.NONE) rider.mounted = scripted == MountRequest.MOUNT
             val input = go.getComponent<InputStateComponent>()
-            if (input != null && MountMath.recall(input.recallPressed, rider.mounted, rider.carried, input.mountPressed,
-                    mount.getWorldPosition().distance(character.getWorldPosition()), rider.range)) {
+            val distance = mount.getWorldPosition().distance(character.getWorldPosition())
+            if (input != null && recalls(input, rider, distance) && !takesReloadPress(go)) {
                 recall(go, rider, mountObject, mount)
             }
             if (request == MountRequest.MOUNT) {
@@ -69,6 +71,11 @@ class MountSystem(
         if (rider.requested == MountRequest.NONE || skateControllerReadsIntent(go)) return MountRequest.NONE
         return rider.requested.also { rider.requested = MountRequest.NONE }
     }
+
+    private fun recalls(input: InputStateComponent, rider: MountRiderComponent, distance: Float): Boolean =
+        MountMath.recall(
+            input.recallPressed, rider.mounted, rider.carried, input.mountPressed, distance, rider.range,
+        )
 
     private fun recall(go: GameObject, rider: MountRiderComponent, mountObject: GameObject, mount: RigidBody3D) {
         val from = mount.getWorldPosition()

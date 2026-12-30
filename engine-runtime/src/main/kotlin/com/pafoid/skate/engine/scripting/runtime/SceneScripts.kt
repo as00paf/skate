@@ -45,8 +45,11 @@ class SceneScripts(
             system.waitForOnline = value
         }
 
-    /** One frame of every script; scripts only run while [scene] is running (`Scene.start`). */
-    fun update(dt: Float) = system.update(dt)
+    /** One frame and one fixed step of every script; they only run while [scene] is running (`Scene.start`). */
+    fun update(dt: Float) {
+        system.beforeFixedStep(dt)
+        system.update(dt)
+    }
 
     /** Calls `onDestroy` on the live scripts. */
     override fun close() = system.destroy()

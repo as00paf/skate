@@ -67,6 +67,7 @@ class AssetPaths {
     }
 
     internal var readGuid: (File) -> AssetId = ::guidOf
+    internal var readSidecar: (File) -> AssetMeta? = AssetMeta::read
 
     private val extracted = ConcurrentHashMap<String, File>()
     private val packedPaths = ConcurrentHashMap<String, String>()
@@ -101,9 +102,16 @@ class AssetPaths {
         else -> element
     }
 
-    /** Also turns the GUIDs of a saved scene or prefab ([referenceJson]) back into paths. */
-    fun absoluteJson(element: JsonElement): JsonElement {
+    /**
+     * Also turns the GUIDs of a saved scene or prefab ([referenceJson]) back into paths. The project is searched at
+     * most once for those it does not know. With [retryUnknown] a GUID no file had is looked up again: its file may be
+     * back.
+     */
+    fun absoluteJson(element: JsonElement, retryUnknown: Boolean = false): JsonElement {
         if (projectRoot == null && pack?.initialized != true) return element
+        val references = HashSet<String>()
+        rewrite(element) { it.also(references::add) }
+        referenceResolver().find(references, retryUnknown)
         return rewrite(element) { absolute(resolveReference(it)) }
     }
 
@@ -197,8 +205,8 @@ class AssetPaths {
         return referenceResolver().resolve(id.value)?.takeIf { AssetId.parseOrNull(it) == null }?.let(::pathOf)
     }
 
-    /** A GUID no file had is looked up again: its file may be back. */
-    fun retryUnknownReferences() = referenceResolver().retryMisses()
+    /** Searches the project at most once for all of [references], so that [pathOf] does not search for each. */
+    fun findReferences(references: Collection<String>) = referenceResolver().find(references)
 
     @Synchronized
     private fun referenceResolver(): ReferenceResolver {

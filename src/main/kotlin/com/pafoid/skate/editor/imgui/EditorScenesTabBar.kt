@@ -67,7 +67,7 @@ class EditorScenesTabBar(
     }
 
     fun render(sceneManager: SceneManager, isTestScene: (Scene) -> Boolean = { false }) {
-        if (ImGui.beginTabBar("##EditorScenesTabBar", ImGuiTabBarFlags.Reorderable or ImGuiTabBarFlags.AutoSelectNewTabs)) {
+        if (ImGui.beginTabBar("##EditorScenesTabBar", ImGuiTabBarFlags.Reorderable)) {
             val openScenes = sceneManager.openScenes.toList()
             tabSync.beginFrame(sceneManager.currentScene)
 

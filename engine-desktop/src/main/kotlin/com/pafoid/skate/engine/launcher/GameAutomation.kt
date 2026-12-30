@@ -153,7 +153,8 @@ data class GameAutomationConfig(
 
 /**
  * Runs [config] in the game: [start] creates the log file (the acknowledgement `project.play` waits for), each
- * [frame] writes its dt, plays the timeline on the first one (and checks its action names on the second), copies
+ * [frame] of play (none while the splash holds the game) writes its dt, plays the timeline on the first one (and
+ * checks its action names on the second), copies
  * new [LoggerService] entries to the log file and requests a clean close [GameAutomationConfig.seconds] after the
  * first frame, writing the tracked entities' world positions to [GameAutomationConfig.trackFile] first; [crash]
  * logs an uncaught exception (source `crash`).
@@ -163,6 +164,8 @@ class GameAutomation(
     private val logger: LoggerService,
     private val clock: () -> Double = { System.nanoTime() / 1e9 },
     private val startMillis: Long = System.currentTimeMillis(),
+    /** The splash or the loading screen holds the game. */
+    private val isHeld: () -> Boolean = { false },
 ) {
     private var log: Writer? = null
     private var frameTimes: Writer? = null
@@ -195,7 +198,8 @@ class GameAutomation(
      * frame and [undefinedActions] names the actions it uses that the game does not define, asked each later frame
      * until it names none ([unknownActions]); [requestClose] is called once, on the first frame at or
      * past the automation's seconds, after the tracked entities' positions ([positionOf]: a path's world position,
-     * null when it is not in the scene) are written.
+     * null when it is not in the scene) are written. The first frame is the first one that is not [isHeld]:
+     * no play time passes before it, so nothing starts, counts or is measured.
      */
     fun frame(
         dt: Float,
@@ -204,8 +208,9 @@ class GameAutomation(
         positionOf: (String) -> Vector3f? = { null },
         requestClose: () -> Unit,
     ) {
-        val now = clock()
         val first = firstFrameAt
+        if (first == null && isHeld()) return synchronized(lock) { drainLogs() }
+        val now = clock()
         if (first == null) {
             firstFrameAt = now
             config.input?.let(playTimeline)
@@ -302,7 +307,7 @@ class GameAutomation(
                 if (stack != null) put("stack", stack)
             }.toString()
 
-        /** The track file: `{"t": seconds since the first frame, "tracked": {"<path>": [x, y, z] | null}}`. */
+        /** The track file: `{"t": seconds of play, "tracked": {"<path>": [x, y, z] | null}}`. */
         fun trackedJson(seconds: Double, positions: Map<String, Vector3f?>): String = buildJsonObject {
             put("t", seconds)
             putJsonObject("tracked") {

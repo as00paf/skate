@@ -24,7 +24,6 @@ import com.pafoid.skate.editor.scripting.CompletionSession
 import com.pafoid.skate.editor.scripting.DiagnosticSource
 import com.pafoid.skate.editor.scripting.GoToLine
 import com.pafoid.skate.editor.scripting.ScriptChecker
-import com.pafoid.skate.editor.scripting.ScriptConflicts
 import com.pafoid.skate.editor.scripting.ScriptDiagnostic
 import com.pafoid.skate.editor.scripting.ScriptDocument
 import com.pafoid.skate.editor.scripting.ScriptErrorLog
@@ -36,6 +35,7 @@ import com.pafoid.skate.editor.scripting.SignatureHints
 import com.pafoid.skate.editor.scripting.TextEdit
 import com.pafoid.skate.editor.scripting.TextSearch
 import com.pafoid.skate.editor.scripting.gutterMarkers
+import com.pafoid.skate.editor.systems.DiskConflicts
 import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.systems.ProjectManager
 import com.pafoid.skate.editor.systems.UnsavedAsset
@@ -72,7 +72,7 @@ class ScriptEditorWindow(
     private val projectManager: ProjectManager,
     private val settingsManager: EditorSettingsManager,
     private val tabs: ScriptTabs = ScriptTabs(),
-    conflicts: ScriptConflicts = ScriptConflicts(),
+    conflicts: DiskConflicts = DiskConflicts(),
 ) : EditorWindow(NAME, true) {
     override val icon = Icons.EDIT
     override val relatedWindows = listOf("window.project", "window.console")

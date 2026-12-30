@@ -36,7 +36,7 @@ Pour donner plus de place à une fenêtre d'outil, cliquez sur le bouton **Agran
 4. Utilisez la [Vue du jeu](game_viewport.md) pour regarder autour de vous : maintenez le bouton du milieu de la souris et faites glisser, déplacez-vous avec **W**, **A**, **S** et **D**, et appuyez sur **Origine** (Home) pour revenir à la vue de départ.
 5. Ajoutez un objet avec le bouton **+** de la Hiérarchie. Déplacez-le avec le gizmo de déplacement (**2**), tournez-le avec **3** et mettez-le à l'échelle avec **4**.
 6. Appuyez sur **F5** pour jouer la scène. Appuyez de nouveau sur **F5** pour arrêter. Le mode Jeu est temporaire : les changements faits pendant le jeu ne sont pas gardés à l'arrêt.
-7. Enregistrez avec **Ctrl+S**. La scène courante est enregistrée dans le projet.
+7. Enregistrez avec **Ctrl+S**. La scène courante est enregistrée dans le projet. Si un autre programme (la commande `skate`, par exemple) a modifié entre-temps la scène ou le fichier de projet, l'éditeur affiche la nouvelle version, ou demande laquelle garder si vous avez des modifications non enregistrées.
 
 ## Quand quelque chose ne va pas
 

@@ -61,6 +61,9 @@ class EditorMenuBar(
         eventSystem.subscribe<ProjectEvent.Opened> { event ->
             appIconTexId = assetsManager.getTexture(event.project.iconPath).texId
         }
+        eventSystem.subscribe<ProjectEvent.Reloaded> { event ->
+            appIconTexId = assetsManager.getTexture(event.project.iconPath).texId
+        }
         eventSystem.subscribe<ProjectEvent.Closed> {
             appIconTexId = assetsManager.getBundledTexture(Assets.Classpath.APP_ICON).texId
         }

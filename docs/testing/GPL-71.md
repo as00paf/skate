@@ -6,7 +6,8 @@ A character with a **Mount Rider** can now call its board (or any mount) into it
   foot or swimming, not riding and not already holding it, the board appears in the right hand at once, with a small
   dust puff where it was and another in the hand.
 - **Gamepad Y is shared with Mount / Dismount** on purpose. Near the board, Y gets on it as before. Far from it, Y
-  recalls it. Holding it, Y gets on it. One press never does both. On the keyboard, E mounts and R recalls.
+  recalls it. Holding it, Y gets on it. One press never does both. On the keyboard, E mounts and R recalls
+  (with a weapon in hand, R reloads the weapon instead; see `docs/controls.md`).
 - **Getting on from the hand:** the mount key (E / Y) while holding the board drops it under the feet and gets on.
 - **Carrying:** the board stays in the hand while walking and while swimming; it collides with nothing and does not
   float.
@@ -54,4 +55,5 @@ Feature Showcase basin (t1). The skater still bails in water by default, so step
 `MountRecallTest`: recall on land with the puffs and one `MountRecalled`; no recall while riding; the shared Y rule;
 mounting from the hand puts the board under the feet; a bail drops it; a respawn leaves a distant board; riding into
 deep water drops the rider off, the board stays a free floating body until recalled, then swims along in the hand;
-R and Y are bound by default, R is used by nothing else and Y only by the mount toggle.
+R and Y are bound by default, R is shared only with the weapon reload and Y only with the mount toggle; with a weapon in
+hand one press of R only reloads, without one it only recalls.

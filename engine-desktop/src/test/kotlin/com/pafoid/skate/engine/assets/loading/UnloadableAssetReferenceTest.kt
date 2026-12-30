@@ -204,7 +204,7 @@ class UnloadableAssetReferenceTest {
         assertEquals(listOf("run"), animator.animations.map { it.name })
 
         File(project, WALK).writeText("original")
-        session.assets.paths.retryUnknownReferences()
+        session.assets.paths.filesMoved()
         animator.resolveAnimationsFromPaths(session.assets, LoggerService())
         assertEquals(listOf("walk", "run"), animator.animations.map { it.name })
     }

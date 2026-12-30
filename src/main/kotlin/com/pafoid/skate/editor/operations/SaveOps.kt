@@ -14,8 +14,10 @@ object SaveOps {
         override fun parse(args: OpArgs) = SceneTarget(args.string("scene"))
         override fun run(session: EditorSession, args: SceneTarget): OpResult {
             val scene = args.scene ?: session.scene(args.name)
-            session.execute(SaveSceneCommand(scene, session.projects, session.engine.sceneManager))
-            session.finishHeadlessWrites(listOf(scene))
+            session.disk.writeScene(scene) {
+                session.execute(SaveSceneCommand(scene, session.projects, session.engine.sceneManager))
+                session.finishHeadlessWrites(listOf(scene))
+            }
             return OpResult.Ok()
         }
     }
@@ -25,7 +27,7 @@ object SaveOps {
     ) {
         override fun parse(args: OpArgs) = Unit
         override fun run(session: EditorSession, args: Unit): OpResult {
-            session.execute(SaveProjectCommand(session.projects))
+            session.disk.writeProject { session.execute(SaveProjectCommand(session.projects)) }
             return OpResult.Ok()
         }
     }
