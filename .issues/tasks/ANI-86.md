@@ -1,6 +1,6 @@
 id: ANI-86
 title: Monkey bars: the hands miss the bar while he holds still
-status: doing
+status: done
 priority: P2
 assignee: skate-animation
 deps: ANI-85

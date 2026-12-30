@@ -1,8 +1,8 @@
 id: SCR-87
 title: Scripts cannot read the rewards of a completed quest
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-scripting
 deps: 
 note: 
 created: 2026-12-30
