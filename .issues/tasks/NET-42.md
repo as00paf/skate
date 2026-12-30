@@ -1,6 +1,6 @@
 id: NET-42
 title: Hosting a game drops the frame rate from 64 to 7
-status: doing
+status: done
 priority: P1
 assignee: skate-online
 deps: 
