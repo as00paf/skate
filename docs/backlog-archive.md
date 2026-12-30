@@ -607,6 +607,12 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **REN-159** `P2` Particles ignore the scene's light
   - Do: (found in CB-14) white powder glows at night, so CrashBang needs a second set of prefabs. Repro: set night to false on entity Snow in ../crashbang Scenes/CrashBang.scene, then skate op scene.capture . --scene CrashBang --at 900. Add a setting on the particle emitter that lights its particles by the scene (sun, ambient and nearby lights as far as the budget allows), off for existing emitters so fire and stars keep their look.
   - Done when: a GPU test shows the same emitter darker at night with the setting on and unchanged with it off; the frame cost of 5000 lit particles is measured; docs and tooltips in English and French.
+- [x] **REN-158** `P2` Trails press into terrain only, not into a snow mesh
+  - Do: (found in CB-14) TrailWriterComponent leaves trails only on terrain. CrashBang's runs are meshes, so the game lays 220 strip objects per scene instead. Repro: add TrailWriterComponent to Player in ../crashbang Scenes/Bluebird.scene. Write a short design note first: how a mesh that asks for it can take trails (its own trail map over its bounds, or a decal), the memory and frame cost, and OpenGL, Vulkan and GL ES.
+  - Done when: the note is approved, and a mesh with a snow material shows the trails of two bodies in a window shot, by test on each backend that has a GPU lane; the terrain's trails are unchanged.
+  - Design approved by the lead (2026-12-30): docs/design/REN-158.md option B, answers: 51 m window, shaded grooves without real depth; both judged again in the first window shot. REN-158 is slices 158a, 158b and 158d. Vulkan parity moves to the VK task of slice 158c.
+  - Accepted by the lead: CPU cost of 0.19 to 0.22 ms with six bodies instead of the 0.15 ms gate. GPU is inside its gate. Not run: Vulkan rendering (VK-29), a phone, CrashBang.
+  - The human looked at the first window shot (2026-12-30): the grooves are fine as they are (shading only, 51 m window). No real depth needed.
 
 ## Asset management — `AST` (`skate-assets`)
 
@@ -1828,6 +1834,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Done when: over 25 start frames the preset car's distance after 3 s stays within 3 percent on Bullet and Jolt, by test, and the existing vehicle tests pass.
   - Lead: the lower bound of the grass grip check goes from 50 to 49 percent of asphalt (GPL-102d said 50 to 70); the car measures 49.4 on Bullet and 49.8 on Jolt.
   - Deps: PHY-105
+- [x] **PHY-107** `P1` component.set refuses the tyre grip that skis need (lateralFriction above 5)
+  - Do: (found in CB-29) since CLI-87 component.set checks the numbers inside a VehicleComponent's wheels, and refuses a lateralFriction point above 5; the limit is the inspector's drag range. CrashBang's sleds use 10.8 and 7.2, the solver takes them, and the skate-physics skill advises to raise that curve for edged skis, so no scene with sleds can be built with operations any more. Raise the limit to what the solver really takes (inspector and component.set share it), and check the other limits of VehicleComponent the same way: a value that the solver accepts and a template or CrashBang uses is not refused.
+  - Done when: a test reads the wheels of a vehicle with a lateral grip of 10.8 and sets them back unchanged with component.set; the sleds and cars of the templates pass the same round trip.
 
 ## Animation — `ANI` (`skate-animation`)
 
@@ -3272,6 +3281,10 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **GUI-73** `P3` The left stick moves the highlight over HUD buttons while no menu is open
   - Do: (found in GPL-141, Feature Showcase, button Reroll island) while the player flies or walks with the left stick, the focus moves across the buttons on the screen, and A then presses one. Without an open menu (no modal canvas) the left stick must leave the focus alone; the D-pad still reaches the buttons, because the Showcase's area list is used with it. In a menu both work as today.
   - Done when: a test shows that the left stick moves no focus without a modal canvas and moves it inside one, and that the D-pad works in both.
+- [x] **GUI-74** `P2` The pause menu shows the Save / Load row a game hides, in headless runs and captures
+  - Do: (found in CB-29) game.settings.json hides SaveLoad and the exported game hides the row, but skate test, skate run and scene.capture show it. Read the hidden rows there too. Repro in ../crashbang: skate op scene.capture . --scene Test_Menus --frames 100 --input <timeline that taps pad.start at frame 60>.
+  - Do also: the pause menu's Camera page (distance, height, field of view, invert) now shows in every race with a follow camera, but docs/camera.md describes it only for first-person cameras. Document it, and how a game hides the page or some of its rows; add that when it is missing.
+  - Done when: a test hides SaveLoad in the settings file and a headless scenario does not show the row; the docs and the kit say when the Camera page shows and how to hide it.
 
 ## Scripting — `SCR` (`skate-scripting`)
 
@@ -5141,6 +5154,28 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
 - [x] **EDT-350** `P3` Escape clears the selection but leaves the viewport menu open
   - Do: found in EDT-342. With the viewport's right-click menu open, Escape clears the selection and the menu stays. Escape closes the open menu first and leaves the selection alone.
   - Done when: Escape with a context menu open only closes the menu, a second Escape clears the selection, by test.
+- [x] **EDT-388** `P3` Hierarchy: its tab title and search hint are cut in French
+  - Do: (found in EDT-383) at the default width of the dock, the tab title and the search hint of the Hierarchy are cut in French. Use a shorter French text, or give them the room.
+  - Done when: a French shot of the default layout shows both whole.
+  - Deps: EDT-383
+- [x] **EDT-387** `P2` Key Bindings: editor shortcuts fire while a row waits for a key, and modifiers are dropped
+  - Do: (found in EDT-377) in the Editor Shortcuts tab: (1) no editor shortcut fires while a row, or the action list, listens for a key (Ctrl+K opened the Commit window over Key Bindings); (2) keep the modifiers of the pressed key (Ctrl+K was stored as plain K); where a shortcut cannot take modifiers, say so in the row; (3) the conflict column has a fixed place, so the Key buttons do not move when a conflict text comes or goes.
+  - Done when: a scripted test gives a shortcut Ctrl+K, no other window opens, the row shows Ctrl+K and it works after a restart of the editor; seen in a window with a conflict.
+  - Deps: EDT-377, EDT-383
+- [x] **EDT-368** `P3` Game data windows: small texts
+  - Do: (docs/audit/ux/qa-51/A11.md U4, U5, U6) a currency without a limit shows 9223372036854775807: say no limit. Skill names in the grid are cut with free space around them. The Audio window says No AudioComponent on selected object: use plain words.
+  - Done when: shots show the three texts.
+- [x] **EDT-389** `P3` Escape closes every right-click menu
+  - Do: (found in EDT-350) call EditorInteraction.closeMenuOnEscape() in the right-click menus that do not close on Escape: scene and window tabs, tool window bar, Asset Browser tabs, Console, Command History, Shell, Version Control. Prefer one shared menu helper, so that a new menu gets it too.
+  - Done when: a test finds every beginPopupContext call in the editor and each one closes on Escape; two of them are seen in a window.
+  - Deps: EDT-350
+- [x] **EDT-378** `P3` Tests window: scenarios that compare images fail instead of being skipped
+  - Do: (found in CLI-90) Run All on a fresh Feature Showcase shows two FAIL lines for the Shot: scenarios, because the session of the window cannot capture (Pixel operations are not available in this session). Show them as skipped with the reason, as skate test does, or run them with a capture host.
+  - Done when: Run All on a fresh Feature Showcase shows no failure, by test and seen in a window.
+  - Accepted by the lead: image checks skip with their reason (a71b33540). The two scenarios that still fail in the window are BUG-046, a CLI task of its own.
+- [x] **EDT-376** `P3` Debug windows: small fixes
+  - Do: (docs/audit/ux/qa-51/A12.md U7, U9, U10) the render graph opens fitted with names that can be read; the Tests list uses the whole height until a scenario is selected; an empty level filter of the Console names the filter.
+  - Done when: the three are seen in a window.
 
 ## Tooling & samples — `TLG` (`skate-tooling`)
 
@@ -7255,6 +7290,9 @@ Done tasks moved out of `GameEngine.md` (archived 2026-11-06, before round 27). 
   - Do: (found in EDT-363) ShowcaseAchievements.kts has the goal 3 in it, so the panel of the area still says / 3 after the goal is edited in the Achievements window. Scripts have no call that returns an achievement's goal: check first, and file an SCR task for ctx.achievements when it is missing.
   - Done when: the panel shows the goal of game.achievements, by test.
   - ctx.achievements.goal(id) exists since SCR-87 (30f9b840d): use it.
+- [x] **SMP-78** `P3` Templates build scenes with addChild, and the disk scene fixture prepares scenes as the engine does
+  - Do: (observations 0098, 0230) BigIsland, MarbleRun, Parkour, Racing and Tetris templates call scene.children.add (60 times), which leaves parent unset: AI targets and world positions are then wrong in headless tests. Use scene.addChild. DiskSceneRig (DefaultScenesFixture.kt) returns a scene without linked parents and initialised components: prepare it like SceneManager.prepareScene.
+  - Done when: no template calls scene.children.add; a nested object read by DiskSceneRig has its real world position; the generated scenes do not change.
 
 ## CrashBang! game (separate repo, built as an engine user) — `CB` (`skate-gamedev`)
 
