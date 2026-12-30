@@ -256,6 +256,8 @@ globalThis.__skateHandler = function (name) {
             set lifetimeMax(v) { p.setLifetimeMax(Number(v)); },
             get gravity() { return storedVector(p.getGravity(), ['x', 'y', 'z'], (v) => p.setGravity(v)); },
             set gravity(v) { p.setGravity(v); },
+            get lit() { return p.getLit(); },
+            set lit(v) { p.setLit(!!v); },
             play: () => { p.play(); },
             stop: () => { p.stop(); },
             clear: () => { p.clear(); },

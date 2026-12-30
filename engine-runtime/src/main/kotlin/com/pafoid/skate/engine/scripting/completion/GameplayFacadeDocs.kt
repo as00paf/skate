@@ -30,6 +30,9 @@ internal val GAMEPLAY_FACADE_DOCS = mapOf(
     "ScriptParticleEmitter.lifetimeMax" to "Longest life (s) of new particles.",
     "ScriptParticleEmitter.gravity" to
         "World-space acceleration (m/s2); -y falls, +y rises; live particles change too.",
+    "ScriptParticleEmitter.lit" to
+        "Lights the particles with the scene's sun, sky and nearby lights; false keeps their own colors. " +
+        "Live particles change too.",
     "ScriptParticleEmitter.play" to
         "Starts emitting from the beginning (its burst, then its rate), clearing live particles.",
     "ScriptParticleEmitter.stop" to "Stops emitting; live particles finish their lives.",

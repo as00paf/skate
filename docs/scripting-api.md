@@ -397,7 +397,9 @@ These work the same in Kotlin Script, Lua and TypeScript (Lua calls functions wi
     `speedMin`, `speedMax` (m/s), `endSpeedScale`, `lifetimeMin`, `lifetimeMax` (s) and `gravity` (m/s2), then
     `burst(count)`. They have the limits of Properties: a color is kept within 0 to 1, a number that is not finite is
     ignored.
-  - Colors, sizes, `gravity` and `endSpeedScale` belong to the emitter, so the live particles change with it. Two
+  - `lit = true` lights the particles with the sun, the sky and nearby lights, so dust and smoke darken at night.
+    `false` (the default) keeps their own colors, right for fire and sparks.
+  - Colors, sizes, `gravity`, `endSpeedScale` and `lit` belong to the emitter, so the live particles change with it. Two
     colors in the air at once need two emitters. Speeds and lifetimes count for new particles only. A burst spawns on
     the next particle update, so two bursts in one frame share the last values set.
 - **Clouds:** `ctx.scene.clouds`, the Cloud Layer of the scene's root; null when it has none.
@@ -1642,6 +1644,7 @@ Scripts reach the engine through `ctx` (`ScriptContext`).
 | `isPlaying` | `val isPlaying: Boolean` | True while the emitter emits; live particles may outlast it. |
 | `lifetimeMax` | `var lifetimeMax: Float` | Longest life (s) of new particles. |
 | `lifetimeMin` | `var lifetimeMin: Float` | Shortest life (s) of new particles. |
+| `lit` | `var lit: Boolean` | Lights the particles with the scene's sun, sky and nearby lights; false keeps their own colors. Live particles change too. |
 | `particleCount` | `val particleCount: Int` | Particles alive now. |
 | `play` | `fun play(): Unit` | Starts emitting from the beginning (its burst, then its rate), clearing live particles. |
 | `speedMax` | `var speedMax: Float` | Highest launch speed (m/s) of new particles. |
