@@ -16,7 +16,7 @@ class UndoCoverageGuardTest {
     private fun codeLines(file: File) = SourceIndex.lines(file).withIndex()
         .filter { (_, l) -> l.trimStart().let { !it.startsWith("//") && !it.startsWith("*") } }
 
-    private val executeOnlyAllowed = mapOf(
+    private val fileCommandsAllowed = mapOf(
         "animation/CreateAnimationClipCommand.kt" to "writes a new .skanim clip file (ANI-17); undo never deletes files",
         "animation/SaveAnimationClipCommand.kt" to "writes the edited .skanim file (ANI-14); undo never rewrites files, the edits stay undoable",
         "animation/CreateControllerCommand.kt" to "writes a new .controller.json (ANI-21); undo never deletes files",
@@ -35,20 +35,30 @@ class UndoCoverageGuardTest {
         "project/SaveSceneCommand.kt" to "file write",
         "project/SaveSceneAsCommand.kt" to "file write",
         "project/SaveProjectCommand.kt" to "file write",
+        "project/WriteTextFileCommand.kt" to "SaveScriptCommand writes a script; the script editor has its own undo",
         "scene/SwitchSceneCommand.kt" to "scene tab navigation",
+        "terrain/CreateTerrainAssetCommand.kt" to "writes the terrain's asset files; undo never deletes files",
         "vcs/VcsCommands.kt" to "Git actions (EDT-60): history cannot be undone with Ctrl+Z; discard asks first",
     )
 
     @Test
-    fun ExecuteOnlyCommands_AreAllListedWithAReason() {
+    fun FileCommands_AreAllListedWithAReason() {
         val commands = File(editor, "commands")
-        val executeOnly = Regex(""":\s*[^{]*\bExecuteOnlyCommand\b""")
+        val fileCommand = Regex("""\bopKind\b[^\n]*\bOpKind\.FILE\b""")
         val found = kotlinFiles(listOf(commands))
-            .filter { it.name != "ExecuteOnlyCommand.kt" && executeOnly.containsMatchIn(SourceIndex.text(it)) }
+            .filter { fileCommand.containsMatchIn(SourceIndex.text(it)) }
             .map { it.relativeTo(commands).invariantSeparatorsPath }
             .toSet()
-        assertEquals(emptySet<String>(), found - executeOnlyAllowed.keys, "New execute-only commands: make them undoable, or add them here with a reason")
-        assertEquals(emptySet<String>(), executeOnlyAllowed.keys - found, "Stale entries: these commands are undoable now; remove them from the list")
+        assertEquals(
+            emptySet<String>(),
+            found - fileCommandsAllowed.keys,
+            "New file commands (no undo step): make them undoable, or add them here with a reason",
+        )
+        assertEquals(
+            emptySet<String>(),
+            fileCommandsAllowed.keys - found,
+            "Stale entries: these commands are undoable now; remove them from the list",
+        )
     }
 
     @Test

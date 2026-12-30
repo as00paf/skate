@@ -62,7 +62,7 @@ class KeepPlayChangesCommandTest {
             listOf(change(lamp, "intensity", null, 1f, 2f), change(script, "properties", "drag", "0.5", "1")),
         )
         assertEquals(null, both.getTargetName())
-        assertEquals(listOf<Any>(2), both.displayNameArgs)
-        assertFalse(both.displayNameKey.isEmpty())
+        assertEquals(listOf<Any>(2), both.labelArgs)
+        assertFalse(both.labelKey.isEmpty())
     }
 }

@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor.commands.vcs
 
+import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.DropsRedo
-import com.pafoid.skate.editor.commands.ExecuteOnlyCommand
-import com.pafoid.skate.editor.commands.KeyedCommand
+import com.pafoid.skate.editor.operations.OpKind
 import com.pafoid.skate.editor.vcs.MergeOutcome
 import com.pafoid.skate.editor.vcs.Resolution
 import com.pafoid.skate.editor.vcs.VcsException
@@ -13,7 +13,9 @@ abstract class VcsCommand(
     private val session: VcsSession,
     private val onSuccess: () -> Unit = {},
     private val quiet: Boolean = false,
-) : ExecuteOnlyCommand {
+) : Command {
+    override val opKind: OpKind get() = OpKind.FILE
+
     var started = false
         private set
 
@@ -35,7 +37,6 @@ class InitRepositoryCommand(
     onSuccess: () -> Unit = {},
 ) : VcsCommand(session, onSuccess) {
     override fun action(vcs: VcsService) = vcs.init(session.author(), firstMessage)
-    override fun getDisplayName(): String = "Initialize Repository"
     override fun getTargetName(): String? = null
 }
 
@@ -58,7 +59,6 @@ class CommitChangesCommand(
     }
 
     override fun succeeded() = done(this)
-    override fun getDisplayName(): String = "Commit"
     override fun getTargetName(): String = message.lineSequence().first()
 }
 
@@ -70,25 +70,21 @@ class CreateBranchCommand(
     onSuccess: () -> Unit = {},
 ) : VcsCommand(session, onSuccess) {
     override fun action(vcs: VcsService) = vcs.createBranch(name, from, checkout)
-    override fun getDisplayName(): String = "New Branch"
     override fun getTargetName(): String = name
 }
 
 class SwitchBranchCommand(session: VcsSession, private val name: String, onSuccess: () -> Unit) : VcsCommand(session, onSuccess) {
     override fun action(vcs: VcsService) = vcs.checkout(name)
-    override fun getDisplayName(): String = "Switch Branch"
     override fun getTargetName(): String = name
 }
 
 class DeleteBranchCommand(session: VcsSession, private val name: String, onSuccess: () -> Unit = {}) : VcsCommand(session, onSuccess) {
     override fun action(vcs: VcsService) = vcs.deleteBranch(name)
-    override fun getDisplayName(): String = "Delete Branch"
     override fun getTargetName(): String = name
 }
 
 class DiscardChangesCommand(session: VcsSession, private val paths: List<String>, onSuccess: () -> Unit) : VcsCommand(session, onSuccess), DropsRedo {
     override fun action(vcs: VcsService) = vcs.discard(paths)
-    override fun getDisplayName(): String = "Discard Changes"
     override fun getTargetName(): String = paths.joinToString()
 }
 
@@ -97,23 +93,20 @@ class ResolveConflictCommand(
     private val paths: List<String>,
     private val resolution: Resolution,
     onSuccess: () -> Unit,
-) : VcsCommand(session, onSuccess), KeyedCommand, DropsRedo {
+) : VcsCommand(session, onSuccess), DropsRedo {
     override fun action(vcs: VcsService) = paths.forEach { vcs.resolve(it, resolution) }
-    override val displayNameKey: String
+    override val labelKey: String
         get() = if (resolution == Resolution.MINE) "command.ResolveConflictCommand.mine" else "command.ResolveConflictCommand.theirs"
-    override fun getDisplayName(): String = if (resolution == Resolution.MINE) "Keep Mine" else "Take Theirs"
     override fun getTargetName(): String = paths.joinToString()
 }
 
 class SetRemoteCommand(session: VcsSession, private val url: String, onSuccess: () -> Unit = {}) : VcsCommand(session, onSuccess) {
     override fun action(vcs: VcsService) = vcs.setRemote(url)
-    override fun getDisplayName(): String = "Set Remote"
     override fun getTargetName(): String? = url
 }
 
 class FetchCommand(private val session: VcsSession, quiet: Boolean = false, onSuccess: () -> Unit = {}) : VcsCommand(session, onSuccess, quiet) {
     override fun action(vcs: VcsService) = vcs.fetch(session.credentialFor(vcs))
-    override fun getDisplayName(): String = "Fetch"
     override fun getTargetName(): String? = null
 }
 
@@ -132,13 +125,11 @@ class PullCommand(
     }
 
     override fun succeeded() = onPulled(outcome ?: MergeOutcome.UP_TO_DATE)
-    override fun getDisplayName(): String = "Pull"
     override fun getTargetName(): String? = null
 }
 
 class PushCommand(private val session: VcsSession, onSuccess: () -> Unit = {}) : VcsCommand(session, onSuccess) {
     override fun action(vcs: VcsService) = vcs.push(session.credentialFor(vcs))
-    override fun getDisplayName(): String = "Push"
     override fun getTargetName(): String? = null
 }
 
@@ -158,12 +149,10 @@ class MergeBranchCommand(
     }
 
     override fun succeeded() = onMerged(outcome ?: MergeOutcome.UP_TO_DATE)
-    override fun getDisplayName(): String = "Merge"
     override fun getTargetName(): String = branch
 }
 
 class AbortMergeCommand(session: VcsSession, onSuccess: () -> Unit = {}) : VcsCommand(session, onSuccess) {
     override fun action(vcs: VcsService) = vcs.abortMerge()
-    override fun getDisplayName(): String = "Abort Merge"
     override fun getTargetName(): String? = null
 }

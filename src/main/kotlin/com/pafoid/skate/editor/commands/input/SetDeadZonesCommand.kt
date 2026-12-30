@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.commands.input
 
-import com.pafoid.skate.editor.commands.KeyedCommand
 import com.pafoid.skate.editor.commands.SetValueCommand
 import com.pafoid.skate.engine.input.DeadZoneSettings
 import com.pafoid.skate.engine.input.InputMappings
@@ -34,8 +33,8 @@ class SetDeadZonesCommand(
     private val label: String? = null,
 ) : SetValueCommand<DeadZoneSettings>(
     before.snapshot(), after.snapshot().also { it.validate() }, { "command.target.input_settings" }, { target.copyFrom(it) },
-), KeyedCommand {
-    override val displayNameKey: String get() = if (label == null) "command.dead_zones.edit_all" else "command.dead_zones.edit"
-    override val displayNameArgs: List<Any> get() = listOfNotNull(label)
-    override fun getDisplayName(): String = displayNameKey
+) {
+    override val labelKey: String
+        get() = if (label == null) "command.dead_zones.edit_all" else "command.dead_zones.edit"
+    override val labelArgs: List<Any> get() = listOfNotNull(label)
 }

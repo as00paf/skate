@@ -1,6 +1,5 @@
 package com.pafoid.skate.editor.animation.controllereditor
 
-import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.animation.ControllerAction
 import com.pafoid.skate.editor.commands.animation.ControllerEditCommand
 import com.pafoid.skate.editor.systems.UndoRedoManager
@@ -260,7 +259,7 @@ class AnimatorWindowControllerTest {
         undo.redo()
         assertEquals("start", w.asset.orFail().defaultState)
         val command = undo.getUndoHistory().last() as ControllerEditCommand
-        assertEquals("command.ControllerEditCommand.rename_state", command.displayNameKey)
+        assertEquals("command.ControllerEditCommand.rename_state", command.labelKey)
     }
 
     @Test
@@ -517,7 +516,4 @@ class AnimatorWindowControllerTest {
         val saved = checkNotNull(w.document?.file) { "no file" }.readText()
         assertEquals(listOf(guid), animationControllerFromJson(saved).clips)
     }
-
-    @Suppress("unused")
-    private fun Command.name() = getDisplayName()
 }

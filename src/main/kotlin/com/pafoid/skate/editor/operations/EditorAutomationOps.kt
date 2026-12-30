@@ -169,7 +169,7 @@ object EditorAutomationOps {
             0 -> return false
             1 -> session.execute(commands.single())
             else -> session.execute(
-                CompositeCommand("command.CompositeCommand.edit", "Edit", commands.map { c -> { c } }, scene),
+                CompositeCommand("command.CompositeCommand.edit", commands.map { c -> { c } }, scene),
             )
         }
         return true

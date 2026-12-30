@@ -49,7 +49,6 @@ class SetProjectLanguagesCommand(private val project: Project, private val langu
 
     override fun execute() { project.supportedLanguages = languages; project.startupLanguage = startup }
     override fun undo() { project.supportedLanguages = beforeLanguages; project.startupLanguage = beforeStartup }
-    override fun getDisplayName(): String = "Set Game Languages"
     override fun getTargetName(): String = project.name
 }
 

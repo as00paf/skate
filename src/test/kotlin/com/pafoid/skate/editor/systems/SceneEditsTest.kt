@@ -266,10 +266,10 @@ class SceneEditsTest {
         )
         commands.forEach { command ->
             undo.executeCommand(command)
-            assertTrue(scene.isDirty, command.getDisplayName())
+            assertTrue(scene.isDirty, command.labelKey)
             assertFalse(other.isDirty)
             undo.undo()
-            assertFalse(scene.isDirty, command.getDisplayName())
+            assertFalse(scene.isDirty, command.labelKey)
         }
     }
 

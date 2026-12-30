@@ -318,7 +318,7 @@ object AssetOps {
             if (!args.wait) return OpResult.Ok()
             val job = command.getCompletionJob() ?: throw OpFailure("The import did not start")
             runBlocking { withTimeoutOrNull(args.timeoutMillis) { job.join() } } ?: throw OpFailure("The import did not finish in ${args.timeoutMillis / 1000} s")
-            if (!command.didCompleteSuccessfully()) throw OpFailure(command.getFailureReason() ?: "The import failed")
+            if (!command.wasSuccessful()) throw OpFailure(command.getFailureReason() ?: "The import failed")
             return OpResult.Ok(buildJsonObject {
                 command.importedFolder?.let { put("folder", relativePath(it, projectDir)) }
             })

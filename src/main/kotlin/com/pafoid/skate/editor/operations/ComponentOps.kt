@@ -200,7 +200,7 @@ object ComponentOps {
         } else {
             val steps = (listOf(args.component to args.changes) + args.mirrors)
                 .map { (component, changes) -> { EditComponentFieldsCommand(component, changes) } }
-            CompositeCommand("command.CompositeCommand.edit", "Edit", steps)
+            CompositeCommand("command.CompositeCommand.edit", steps)
         }
         command?.let { session.execute(it) }
         return edited(command != null)

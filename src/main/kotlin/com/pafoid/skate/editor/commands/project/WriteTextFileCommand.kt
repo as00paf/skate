@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor.commands.project
 
-import com.pafoid.skate.editor.commands.CommandCategory
+import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.KeepsChangedFiles
-import com.pafoid.skate.editor.commands.ReportsFailure
+import com.pafoid.skate.editor.operations.OpKind
 import com.pafoid.skate.engine.assets.AssetRegistry
 import com.pafoid.skate.engine.assets.meta.AssetMeta
 import com.pafoid.skate.engine.assets.meta.ModelImportSettings
@@ -17,7 +17,7 @@ open class WriteTextFileCommand(
     private val targetName: String = file.name,
     private val afterChange: () -> Unit = {},
     private val text: () -> String,
-) : ReportsFailure, KeepsChangedFiles {
+) : Command, KeepsChangedFiles {
     private var edits: FileEdits? = null
     private var succeeded = false
     private var failure: String? = null
@@ -54,7 +54,6 @@ open class WriteTextFileCommand(
 
     override fun wasSuccessful(): Boolean = succeeded
     override fun getFailureReason(): String? = failure
-    override fun getDisplayName(): String = "${javaClass.simpleName} $targetName"
     override fun getTargetName(): String? = targetName
 }
 
@@ -66,7 +65,7 @@ class SaveConfigFileCommand(file: File, text: String) : WriteTextFileCommand(fil
 
 class SaveScriptCommand(file: File, text: String) :
     WriteTextFileCommand(file, "error.save_script.title", text = { text }) {
-    override fun getCategory(): CommandCategory = CommandCategory.EXECUTE_ONLY
+    override val opKind: OpKind get() = OpKind.FILE
 }
 
 class SaveMaterialFileCommand(file: File, text: String, reload: () -> Unit) :

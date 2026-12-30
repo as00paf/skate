@@ -5,6 +5,7 @@ import com.pafoid.skate.editor.commands.scene.CreateLightCommand
 import com.pafoid.skate.editor.commands.scene.CreatePrimitiveCommand
 import com.pafoid.skate.editor.commands.scene.DuplicateGameObjectCommand
 import com.pafoid.skate.editor.data.PrimitiveType
+import com.pafoid.skate.editor.operations.OpKind
 import com.pafoid.skate.engine.addComponent
 import com.pafoid.skate.engine.assets.AssetsManager
 import com.pafoid.skate.engine.ecs.GameObject
@@ -31,7 +32,7 @@ class SyncCommandSemanticsTest {
             mockk<GameObjectManager>(relaxed = true),
             mockk<AssetsManager>(relaxed = true)
         )
-        assertEquals(CommandCategory.UNDOABLE, command.getCategory())
+        assertEquals(OpKind.EDIT, command.opKind)
     }
 
     @Test
@@ -42,7 +43,7 @@ class SyncCommandSemanticsTest {
             mockk<Scene>(relaxed = true),
             mockk<GameObjectManager>(relaxed = true)
         )
-        assertEquals(CommandCategory.UNDOABLE, command.getCategory())
+        assertEquals(OpKind.EDIT, command.opKind)
     }
 
     @Test
@@ -52,7 +53,7 @@ class SyncCommandSemanticsTest {
             mockk<Scene>(relaxed = true),
             mockk<GameObjectManager>(relaxed = true)
         ) { it }
-        assertEquals(CommandCategory.UNDOABLE, command.getCategory())
+        assertEquals(OpKind.EDIT, command.opKind)
     }
 
     @Test

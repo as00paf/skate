@@ -30,8 +30,6 @@ class SkillProgressCommand(
 
     override fun undo() = skills.read(before)
 
-    override fun getDisplayName(): String = javaClass.simpleName
-
     override fun getTargetName(): String = target
 }
 

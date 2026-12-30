@@ -178,7 +178,6 @@ class VcsSettingsTest {
     private class Marker : Command {
         override fun execute() = Unit
         override fun undo() = Unit
-        override fun getDisplayName() = "Marker"
         override fun getTargetName(): String? = null
     }
 }

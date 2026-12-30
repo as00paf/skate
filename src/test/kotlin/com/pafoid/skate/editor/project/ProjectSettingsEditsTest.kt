@@ -167,6 +167,6 @@ class ProjectSettingsEditsTest {
         session.undoRedo.restoreHistory(setAside)
 
         assertFalse(edits.hasChanges)
-        assertTrue(session.undoRedo.getUndoHistory().none { it.getDisplayName().contains("TargetFps") })
+        assertTrue(session.undoRedo.getUndoHistory().none { it.labelKey.contains("TargetFps") })
     }
 }

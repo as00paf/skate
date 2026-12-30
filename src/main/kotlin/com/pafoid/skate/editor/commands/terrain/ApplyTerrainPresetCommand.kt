@@ -11,6 +11,5 @@ class ApplyTerrainPresetCommand(private val terrain: TerrainComponent, private v
     override fun execute() = terrain.applyPreset(preset)
     override fun undo() { terrain.recipe = before }
 
-    override fun getDisplayName(): String = "Apply Terrain Preset"
     override fun getTargetName(): String? = terrain.gameObject?.name
 }

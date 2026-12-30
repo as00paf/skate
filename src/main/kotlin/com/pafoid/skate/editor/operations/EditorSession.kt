@@ -2,8 +2,7 @@ package com.pafoid.skate.editor.operations
 
 import com.pafoid.skate.editor.assetstore.AssetStores
 import com.pafoid.skate.editor.commands.Command
-import com.pafoid.skate.editor.commands.ExecutionTrackedCommand
-import com.pafoid.skate.editor.commands.ReportsFailure
+import com.pafoid.skate.editor.commands.CommandNames
 import com.pafoid.skate.editor.commands.project.SaveProjectCommand
 import com.pafoid.skate.editor.commands.project.SaveSceneCommand
 import com.pafoid.skate.editor.settings.MemoryViewportAspectStore
@@ -96,9 +95,9 @@ class EditorSession(
     fun execute(command: Command) {
         if (savesOnlyChanges) trackOpened()
         undoRedo.executeCommand(command)
-        if (command is ExecutionTrackedCommand && !command.wasSuccessful()) {
-            val reason = command.getFailureReason() ?: "${command.getDisplayName()} failed"
-            throw OpFailure(reason, (command as? ReportsFailure)?.errorTitleKey)
+        if (!command.wasSuccessful()) {
+            val reason = command.getFailureReason() ?: "${CommandNames.logName(command)} failed"
+            throw OpFailure(reason, command.errorTitleKey)
         }
     }
 

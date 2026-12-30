@@ -1,8 +1,8 @@
 package com.pafoid.skate.editor.commands.terrain
 
-import com.pafoid.skate.editor.commands.CommandCategory
 import com.pafoid.skate.editor.commands.objects.AddComponentCommand
 import com.pafoid.skate.editor.operations.EditorSession
+import com.pafoid.skate.editor.operations.OpKind
 import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.terrain.TerrainBrush
 import com.pafoid.skate.editor.terrain.TerrainEditRecorder
@@ -73,8 +73,9 @@ class TerrainCommandsTest {
         command.execute()
         heights(t).forEach { (k, v) -> assertArrayEquals(edited.getValue(k), v) }
         assertEquals(listOf(t, t), saves)
-        assertEquals("command.TerrainStrokeCommand.sculpt", command.displayNameKey)
-        assertEquals("command.TerrainStrokeCommand.paint", TerrainStrokeCommand(t, emptyMap(), emptyMap(), true) {}.displayNameKey)
+        assertEquals("command.TerrainStrokeCommand.sculpt", command.labelKey)
+        val paint = TerrainStrokeCommand(t, emptyMap(), emptyMap(), true) {}
+        assertEquals("command.TerrainStrokeCommand.paint", paint.labelKey)
         assertEquals("Ground", command.getTargetName())
     }
 
@@ -151,7 +152,7 @@ class TerrainCommandsTest {
         assertTrue(File(projectDir, "Assets/Data/Big_Island_2.skterrain").isDirectory)
 
         val command = CreateTerrainAssetCommand(terrain(), editing::createAsset)
-        assertEquals(CommandCategory.EXECUTE_ONLY, command.getCategory())
+        assertEquals(OpKind.FILE, command.opKind)
         val noProject = TerrainEditing(dataDir = { null }, register = {}, session = { session })
         assertFalse(noProject.ensureAsset(terrain()), "no project: no asset")
     }

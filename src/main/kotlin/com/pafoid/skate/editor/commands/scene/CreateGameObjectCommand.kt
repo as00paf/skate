@@ -23,6 +23,5 @@ class CreateGameObjectCommand(
         scene.removeFromSelection(gameObject)
     }
 
-    override fun getDisplayName(): String = "Create GameObject"
     override fun getTargetName(): String = gameObject.name
 }

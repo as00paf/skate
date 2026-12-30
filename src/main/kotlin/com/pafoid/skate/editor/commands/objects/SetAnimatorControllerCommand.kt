@@ -1,6 +1,6 @@
 package com.pafoid.skate.editor.commands.objects
 
-import com.pafoid.skate.editor.commands.ReportsFailure
+import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.engine.assets.data.models.animations.Animation
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.components.Animator
@@ -10,7 +10,7 @@ class SetAnimatorControllerCommand(
     private val path: String?,
     private val logger: LoggerService,
     private val loadClip: ((String) -> Animation?)? = null,
-) : ReportsFailure {
+) : Command {
     override val errorTitleKey = "error.animator_controller.title"
     private var succeeded = true
     private val before = animator.controllerPath
@@ -37,6 +37,5 @@ class SetAnimatorControllerCommand(
     override fun wasSuccessful(): Boolean = succeeded
     override fun getFailureReason(): String? = path
 
-    override fun getDisplayName(): String = "Set Animator Controller"
     override fun getTargetName(): String? = animator.gameObject?.name
 }

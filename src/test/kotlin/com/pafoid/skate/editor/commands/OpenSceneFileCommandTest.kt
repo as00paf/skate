@@ -55,7 +55,7 @@ class OpenSceneFileCommandTest {
 
         verify { sceneManager.openScene(any()) }
         assertEquals("Loaded", command.openedScene?.name)
-        assertTrue(command.didCompleteSuccessfully())
+        assertTrue(command.wasSuccessful())
     }
 
     @Test
@@ -69,7 +69,7 @@ class OpenSceneFileCommandTest {
 
         verify(exactly = 0) { sceneManager.openScene(any()) }
         assertNull(command.openedScene)
-        assertFalse(command.didCompleteSuccessfully())
+        assertFalse(command.wasSuccessful())
         assertNotNull(failed)
     }
 
@@ -86,7 +86,7 @@ class OpenSceneFileCommandTest {
         command.execute()
 
         verify(exactly = 0) { sceneManager.openScene(any()) }
-        assertFalse(command.didCompleteSuccessfully())
+        assertFalse(command.wasSuccessful())
         val reason = failed.orFail().reason
         assertTrue(reason.contains("Old.scene"), reason)
         assertTrue(reason.contains("older Skate version") && reason.contains("Recreate"), reason)

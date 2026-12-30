@@ -32,6 +32,6 @@ class SpawnPrefabCommand(
         }
     }
 
-    override fun getDisplayName(): String = "Spawn ${prefabType.name.lowercase().replace('_', ' ')}"
+    override val labelArgs: List<Any> get() = listOf(prefabType.name.lowercase().replace('_', ' '))
     override fun getTargetName(): String? = createdObject?.name
 }

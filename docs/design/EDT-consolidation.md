@@ -181,6 +181,22 @@ I expect few of them.
   `EngineAction.ApplyMappings` has a subscriber (`InputSystem`) and no publisher outside tests. The gameplay, physics,
   asset and cutscene events without an engine subscriber are the API for games' scripts.
 
+### 5.2 CLI-b as built (CLI-54)
+
+- `Command` is the whole contract: `opKind` (default `EDIT`), `labelKey` + `labelArgs` (default `command.<Class>`),
+  `errorTitleKey`, `execute`, `undo`, `getTargetName`, `wasSuccessful`, `getFailureReason`, `undoFailure` and
+  `getCompletionJob`. `CommandCategory`, `AsyncCommand`, `ExecuteOnlyCommand`, `ExecutionTrackedCommand`,
+  `ReportsFailure` and `KeyedCommand` are deleted.
+- `opKind` is the command's own: `FILE` leaves no undo step. Some `FILE` operations (saving a config file) still run an
+  `EDIT` command, because that save is undoable.
+- `AsyncCommand.didCompleteSuccessfully` is `wasSuccessful`. `shouldPushToHistoryOnSuccess` had one override, on a
+  command without a completion job, where it was never read.
+- Commands whose name was an English literal in Command History got keys in both languages; the English text is the same.
+- A failure without a reason still answers "<Command name> failed", with the name taken from the class
+  (`CommandNames.logName`).
+- `DropsRedo`, `KeepsSceneData`, `KeepsChangedFiles`, `ChangesProjectFiles`, `WritesSceneFile` and
+  `EditsComponentFields` stay: they state facts that `OpKind` does not.
+
 ## 6. Questions for the human
 
 1. **View-only verbs** (show a window, full screen, debug overlays, scene tabs, Play/Stop):

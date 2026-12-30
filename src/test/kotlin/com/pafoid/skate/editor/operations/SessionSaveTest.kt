@@ -252,7 +252,7 @@ class SessionSaveTest {
         val undo = mockk<UndoRedoManager>(relaxed = true)
         every { undo.getUndoCount() } returns 0
         val session = EditorSession(engine, mockk(relaxed = true), undo)
-        val command = mockk<Command>(relaxed = true)
+        val command = mockk<Command>(relaxed = true) { every { wasSuccessful() } returns true }
 
         session.execute(command)
 

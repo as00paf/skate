@@ -2,8 +2,6 @@ package com.pafoid.skate.editor.commands.input
 
 import com.pafoid.skate.editor.commands.Command
 import com.pafoid.skate.editor.commands.KeepsChangedFiles
-import com.pafoid.skate.editor.commands.KeyedCommand
-import com.pafoid.skate.editor.commands.ReportsFailure
 import com.pafoid.skate.engine.input.ActionMap
 import com.pafoid.skate.engine.input.ActionOrigin
 import com.pafoid.skate.engine.input.BindingLayer
@@ -24,10 +22,10 @@ class ActionTarget(val map: ActionMap, val mappings: InputMappings, val actions:
 class EditProjectActionsCommand(
     target: ActionTarget,
     private val after: ProjectActionSet,
-    override val displayNameKey: String,
-    override val displayNameArgs: List<Any> = emptyList(),
+    override val labelKey: String,
+    override val labelArgs: List<Any> = emptyList(),
     afterProfile: BindingProfile? = null,
-) : Command, KeyedCommand, ReportsFailure, KeepsChangedFiles {
+) : Command, KeepsChangedFiles {
     private val map = target.map
     private val mappings = target.mappings
     private val actions = target.actions
@@ -79,7 +77,6 @@ class EditProjectActionsCommand(
     override fun getFailureReason(): String? = failure
     override val errorTitleKey: String get() = "error.project_actions.save.title"
 
-    override fun getDisplayName(): String = displayNameKey
     override fun getTargetName(): String = "window.keybindings"
 
     companion object {

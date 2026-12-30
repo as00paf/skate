@@ -1,6 +1,7 @@
 package com.pafoid.skate.editor.commands.project
 
-import com.pafoid.skate.editor.commands.AsyncCommand
+import com.pafoid.skate.editor.commands.Command
+import com.pafoid.skate.editor.operations.OpKind
 import com.pafoid.skate.editor.vcs.ConflictMarkers
 import com.pafoid.skate.engine.assets.serialization.FileKind
 import com.pafoid.skate.engine.assets.serialization.FileVersion
@@ -9,7 +10,6 @@ import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.ecs.Scene
 import com.pafoid.skate.engine.ecs.SceneManager
 import com.pafoid.skate.engine.events.SceneAction.OpenFailed
-import kotlinx.coroutines.Job
 import java.io.File
 
 class OpenSceneFileCommand(
@@ -18,13 +18,14 @@ class OpenSceneFileCommand(
     private val sceneManager: SceneManager,
     private val eventSystem: EventSystem,
     private val decoded: Result<Scene?>? = null,
-) : AsyncCommand {
+) : Command {
+    override val opKind: OpKind get() = OpKind.ASYNC
+
     var openedScene: Scene? = null
         private set
 
     @Volatile
     private var completedSuccessfully: Boolean = false
-    private var completionJob: Job? = null
 
     override fun execute() {
         completedSuccessfully = false
@@ -47,13 +48,8 @@ class OpenSceneFileCommand(
         openedScene?.let { sceneManager.closeScene(it) }
     }
 
-    override fun getCompletionJob(): Job? = completionJob
+    override fun wasSuccessful(): Boolean = completedSuccessfully
 
-    override fun didCompleteSuccessfully(): Boolean = completedSuccessfully
-
-    override fun shouldPushToHistoryOnSuccess(): Boolean = false
-
-    override fun getDisplayName(): String = "Open Scene File"
     override fun getTargetName(): String? = sceneFile.name
 
     companion object {
