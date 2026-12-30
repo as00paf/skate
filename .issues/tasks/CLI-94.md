@@ -1,6 +1,6 @@
 id: CLI-94
 title: scene.delete leaves the scene's .meta file behind
-status: doing
+status: done
 priority: P3
 assignee: skate-cli
 deps: 
