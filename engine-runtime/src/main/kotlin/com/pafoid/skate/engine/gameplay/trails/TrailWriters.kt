@@ -15,9 +15,12 @@ fun interface TrailStampSink {
     fun stamp(ax: Float, az: Float, bx: Float, bz: Float, radius: Float, strength: Float, kind: TrailStampKind): Boolean
 }
 
-/** Terrain hits only, so a wheel on a ramp over sand leaves no trail in the sand below. */
+/**
+ * Where a stamp at the first thing within reach below a point goes; null when that takes no trails, so a wheel on a
+ * ramp over sand leaves none in the sand below. The sink is good until the next call.
+ */
 fun interface TrailGround {
-    fun under(x: Float, y: Float, z: Float, reach: Float): Boolean
+    fun under(x: Float, y: Float, z: Float, reach: Float): TrailStampSink?
 }
 
 /**
@@ -34,13 +37,17 @@ object TrailWriters {
         val upright = world.m11() / world.getScale(scratch).y.coerceAtLeast(1e-6f) >= MIN_UPRIGHT
         for (i in points.indices) {
             val p = world.transformPosition(Vector3f(points[i]))
-            val touching = upright && ground.under(p.x, p.y + PROBE_LIFT, p.z, PROBE_LIFT + c.contactDistance)
+            val touching = upright && ground.under(p.x, p.y + PROBE_LIFT, p.z, PROBE_LIFT + c.contactDistance) != null
             val last = c.lastWheels[i]
             if (!touching) {
                 c.lastWheels[i] = null
                 continue
             }
-            if (last != null) c.pending += TrailStampRequest(last.x, last.z, p.x, p.z, p.y, c.wheelRadius, c.wheelStrength, TrailStampKind.WHEEL)
+            if (last != null && last.distance(p) <= MAX_GAP) {
+                c.pending += TrailStampRequest(
+                    last.x, last.z, p.x, p.z, p.y, c.wheelRadius, c.wheelStrength, TrailStampKind.WHEEL,
+                )
+            }
             c.lastWheels[i] = p
         }
     }
@@ -99,13 +106,13 @@ object TrailWriters {
         c.pending += TrailStampRequest(at.x, at.z, at.x + d.x * length, at.z + d.z * length, at.y, c.bodyRadius, strength, TrailStampKind.BODY)
     }
 
-    /** Only where [ground] is under a stamp's middle. Returns how many changed the ground. */
-    fun flush(c: TrailWriterComponent, ground: TrailGround, sink: TrailStampSink): Int {
+    /** Only where [ground] takes trails under a stamp's middle. Returns how many changed the ground. */
+    fun flush(c: TrailWriterComponent, ground: TrailGround): Int {
         var changed = 0
         for (r in c.pending) {
             val mx = (r.ax + r.bx) * 0.5f
             val mz = (r.az + r.bz) * 0.5f
-            if (!ground.under(mx, r.y + PROBE_LIFT, mz, PROBE_LIFT + c.contactDistance)) continue
+            val sink = ground.under(mx, r.y + PROBE_LIFT, mz, PROBE_LIFT + c.contactDistance) ?: continue
             if (sink.stamp(r.ax, r.az, r.bx, r.bz, r.radius, r.strength, r.kind)) changed++
         }
         c.pending.clear()
@@ -126,4 +133,7 @@ object TrailWriters {
     /** A bail standing still. */
     const val MIN_CRATER_SHARE = 0.4f
     private const val MIN_STRIDE = 0.1f
+
+    /** Metres: farther than a wheel goes in a step, so a respawn, which starts a new line. */
+    private const val MAX_GAP = 4f
 }

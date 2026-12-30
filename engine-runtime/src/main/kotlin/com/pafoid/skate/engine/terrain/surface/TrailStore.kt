@@ -199,8 +199,11 @@ class TrailStore(
         return visited
     }
 
-    /** Least recently stamped first, far tiles before near ones. Logs once per store; returns the tiles dropped. */
-    fun enforceBudget(foci: FloatArray = EMPTY, focusCount: Int = foci.size / 2): Int {
+    /**
+     * Once over budget, drops down to [target] bytes: least recently stamped first, far tiles before near ones. Logs
+     * once per store; returns the tiles dropped.
+     */
+    fun enforceBudget(foci: FloatArray = EMPTY, focusCount: Int = foci.size / 2, target: Long = budgetBytes): Int {
         if (bytes <= budgetBytes) return 0
         fun near(t: TrailTile): Boolean {
             val cx = (t.tx + 0.5f) * TILE_METRES
@@ -220,7 +223,7 @@ class TrailStore(
         val candidates = order.sortedWith(compareBy<TrailTile>({ near(it) }, { it.lastStamp }, { -distance(it) }))
         var dropped = 0
         for (t in candidates) {
-            if (bytes <= budgetBytes) break
+            if (bytes <= target) break
             remove(t)
             dropped++
         }

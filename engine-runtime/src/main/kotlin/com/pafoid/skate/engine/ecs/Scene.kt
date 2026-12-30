@@ -4,6 +4,7 @@ import com.pafoid.skate.engine.assets.serialization.FileVersion
 import com.pafoid.skate.engine.ecs.prefab.PrefabSource
 import com.pafoid.skate.engine.ecs.replay.ReplayPlayback
 import com.pafoid.skate.engine.render.marks.SurfaceMarks
+import com.pafoid.skate.engine.terrain.surface.MeshTrails
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -139,6 +140,10 @@ class Scene(@SerialName("sceneName") override var name: String = "MainScene") : 
     /** Tyre marks and bullet holes laid while the scene runs. Runtime state, never saved. */
     @Transient
     val surfaceMarks = SurfaceMarks()
+
+    /** Trails pressed into the scene's meshes while it runs. Never in scene files; save games keep them. */
+    @Transient
+    val meshTrails = MeshTrails()
 
     /**
      * Set while [SceneManager.prepareScene] sets up this scene before it opens, possibly on a loader thread. Nothing
