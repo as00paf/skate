@@ -1,6 +1,6 @@
 id: SMP-65
 title: Racing 102i: test list and scenarios
-status: doing
+status: done
 priority: P3
 assignee: skate-samples
 deps: SMP-64, SCR-75
