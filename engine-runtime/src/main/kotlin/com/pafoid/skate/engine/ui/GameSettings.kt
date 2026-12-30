@@ -89,6 +89,15 @@ class GameSettingsStore(val file: File, private val logger: LoggerService, priva
     var settings: GameSettings = load()
         private set
 
+    private var saved = settings
+
+    /** While true, [update] changes [settings] only; setting it to false writes them if they differ from the file. */
+    var savesHeld: Boolean = false
+        set(value) {
+            field = value
+            if (!value && settings != saved) save()
+        }
+
     private fun load(): GameSettings {
         if (!file.isFile) return defaults?.let { decode(it, "packed game settings") } ?: GameSettings()
         return decode(file.readText(), "game settings ${file.absolutePath}") ?: GameSettings()
@@ -105,9 +114,14 @@ class GameSettingsStore(val file: File, private val logger: LoggerService, priva
 
     fun update(change: (GameSettings) -> GameSettings) {
         settings = change(settings)
+        if (!savesHeld) save()
+    }
+
+    private fun save() {
         runCatching {
             file.parentFile?.mkdirs()
             file.writeText(json.encodeToString(GameSettings.serializer(), settings))
+            saved = settings
         }.onFailure { logger.logError("Could not save game settings ${file.absolutePath}", it, source = "game") }
     }
 }

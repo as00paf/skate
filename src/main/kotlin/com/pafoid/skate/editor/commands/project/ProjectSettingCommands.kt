@@ -59,8 +59,15 @@ class SetIncludeVideoExportCommand(project: Project, include: Boolean) :
 class SetRandomSeedCommand(project: Project, seed: Long, apply: (Long) -> Unit = {}) :
     ProjectSettingCommand<Long>(project, project.randomSeed, seed, { randomSeed = it; apply(it) })
 
-class SetGameLanguageCommand(projectName: String, before: String, locale: String, set: (String) -> Unit) :
-    SetValueCommand<String>(before, locale, { projectName }, set)
+class SetGameLanguageCommand(
+    projectName: String,
+    before: String,
+    locale: String,
+    private val restore: ((String) -> Unit)? = null,
+    set: (String) -> Unit,
+) : SetValueCommand<String>(before, locale, { projectName }, set) {
+    override fun undo() = restore?.invoke(before) ?: super.undo()
+}
 
 class SetPauseMenuEntryShownCommand(store: GameSettingsStore, private val entry: String, shown: Boolean) :
     SetValueCommand<Set<String>>(

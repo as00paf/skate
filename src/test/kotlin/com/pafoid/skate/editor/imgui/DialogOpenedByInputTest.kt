@@ -30,6 +30,22 @@ class DialogOpenedByInputTest {
         override fun content() = Unit
     }
 
+    private class SettingsForm(strings: StringManager) : EditorDialog("window.test_settings", strings) {
+        val text = ImString(64)
+        var focusField = true
+        var saved = false
+
+        override val enterStaysInField: Boolean get() = true
+
+        override fun footerButtons() = listOf(FooterButton("btn.ok", FooterButton.Role.PRIMARY) { saved = true })
+
+        override fun content() {
+            if (focusField) ImGui.setKeyboardFocusHere()
+            focusField = false
+            ImGui.inputText("##field", text)
+        }
+    }
+
     private fun fail() = events.publish(EditorError("error.dialog.title", "The branch was not switched"))
 
     private fun searchFrame() = ImGuiTestHarness.frame {
@@ -97,6 +113,28 @@ class DialogOpenedByInputTest {
         key(ImGuiKey.Escape, true)
         repeat(2) { frame() }
         assertFalse(form.isOpen.get())
+    }
+
+    @Test
+    fun EnterInASettingsField_ConfirmsTheField_AndTheNextEnterPressesOk() {
+        val form = SettingsForm(strings)
+        val frame = { ImGuiTestHarness.frame { form.imgui() } }
+        form.open()
+        repeat(4) { frame() }
+        ImGui.getIO().addInputCharacter('7'.code)
+        repeat(2) { frame() }
+
+        key(ImGuiKey.Enter, true)
+        repeat(HELD_FRAMES) { frame() }
+        assertEquals("7", form.text.get())
+        assertFalse(form.saved)
+        assertTrue(form.isOpen.get())
+
+        key(ImGuiKey.Enter, false)
+        repeat(2) { frame() }
+        key(ImGuiKey.Enter, true)
+        repeat(2) { frame() }
+        assertTrue(form.saved)
     }
 
     @Test

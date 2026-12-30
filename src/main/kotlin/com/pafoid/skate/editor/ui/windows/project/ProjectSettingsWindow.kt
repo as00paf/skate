@@ -21,8 +21,10 @@ import com.pafoid.skate.editor.operations.ProjectSettingsOps.DisplayMode
 import com.pafoid.skate.editor.operations.ProjectSettingsOps.Lod
 import com.pafoid.skate.editor.operations.ProjectSettingsOps.Metadata
 import com.pafoid.skate.editor.operations.ProjectSettingsOps.Splash
+import com.pafoid.skate.editor.project.ProjectSettingsEdits
 import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.editor.systems.ProjectManager
+import com.pafoid.skate.editor.systems.UndoRedoManager
 import com.pafoid.skate.editor.ui.actions.EditorViews
 import com.pafoid.skate.editor.ui.windows.input.DeadZonePanel
 import com.pafoid.skate.editor.ui.windows.settings.SettingsCategory
@@ -59,11 +61,13 @@ class ProjectSettingsWindow(
     engine: Engine,
     private val settingsManager: EditorSettingsManager,
     private val projectManager: ProjectManager,
+    undoRedo: UndoRedoManager,
 ) : EditorDialog("window.project_settings", engine.stringManager, 760f, 760f) {
-    private val eventSystem = engine.eventSystem
     private val stringManager: StringManager = engine.stringManager
     private val gameLocale = engine.gameLocale
     private val customFps = ImInt(60)
+    private val edits = ProjectSettingsEdits(undoRedo, engine.eventSystem) { gameLocale.store }
+    private var closingWithOk = false
 
     private val deadZonePanel = DeadZonePanel(stringManager, engine.inputProvider) {
         projectManager.currentProject?.gameplaySettings?.inputMappings?.deadZones
@@ -88,7 +92,7 @@ class ProjectSettingsWindow(
 
     override val icon: String = Icons.CUBE
     override val relatedWindows = listOf("window.editor_settings", "window.export_wizard")
-
+    override val enterStaysInField: Boolean get() = true
 
     private val panes = SettingsCategoryPanes(stringManager, initialId = "game") { categories }
 
@@ -115,10 +119,35 @@ class ProjectSettingsWindow(
         } else {
             listOf(
                 FooterButton("btn.cancel", FooterButton.Role.CANCEL),
-                FooterButton("btn.apply", FooterButton.Role.APPLY, closes = false) { EditorViews.project.save() },
-                FooterButton("btn.ok", FooterButton.Role.PRIMARY) { EditorViews.project.save() },
+                FooterButton("btn.apply", FooterButton.Role.APPLY, enabled = edits.hasChanges, closes = false) {
+                    save()
+                },
+                FooterButton("btn.ok", FooterButton.Role.PRIMARY) {
+                    save()
+                    closingWithOk = true
+                },
             )
         }
+
+    private fun save() {
+        edits.keep()
+        EditorViews.project.save()
+    }
+
+    override fun onClosed() {
+        if (!closingWithOk) restoreValues()
+        closingWithOk = false
+    }
+
+    private fun restoreValues() {
+        val samples = projectManager.currentProject?.msaaSamples
+        deadZonePanel.cancelEdit()
+        onlinePanel.discardDraft()
+        edits.cancel()
+        projectManager.currentProject?.msaaSamples?.takeIf { it != samples }?.let {
+            settingsManager.onMsaaChanged?.invoke(it)
+        }
+    }
 
     override fun content() {
         if (!projectManager.hasProject()) {
@@ -127,7 +156,7 @@ class ProjectSettingsWindow(
             ImGui.endChild()
             return
         }
-        panes.render(DialogFooter.height())
+        edits.record { panes.render(DialogFooter.height()) }
     }
 
     private fun renderInput() = deadZonePanel.render()

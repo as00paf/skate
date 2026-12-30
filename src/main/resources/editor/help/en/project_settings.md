@@ -18,7 +18,7 @@ Compare it with [Editor Settings](editor_settings.md): Editor Settings is about 
 
 1. Open a project, then choose **Settings > Project Settings...**.
 2. Click a category on the left and change values.
-3. Click **OK** or **Apply** to save the project. **Cancel** throws your changes away.
+3. Click **OK** or **Apply** to save the project. **Cancel** puts back the values from when you opened the window, or from your last **Apply**. Enter in a field confirms that field only.
 4. Before you export, check the **Startup scene** and the **Graphics** category: the [Export Project](export_wizard.md) window uses them.
 
 ## Related windows

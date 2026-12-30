@@ -14,6 +14,8 @@ import com.pafoid.skate.engine.core.EventSystem
 import com.pafoid.skate.engine.core.LoggerService
 import com.pafoid.skate.engine.ecs.Scene
 import kotlinx.coroutines.Job
+import java.util.Collections
+import java.util.WeakHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 
 class UndoRedoManager(
@@ -27,6 +29,7 @@ class UndoRedoManager(
     private val maxStackSize = 100
     private val historyLock = Any()
     private var historyEpoch = 0L
+    private val withdrawn: MutableSet<Command> = Collections.newSetFromMap(WeakHashMap())
     private val appliedListeners = CopyOnWriteArrayList<(Command) -> Unit>()
 
     var cancelWaitingEdit: () -> Boolean = { false }
@@ -190,8 +193,25 @@ class UndoRedoManager(
     fun restoreHistory(history: History) {
         synchronized(historyLock) {
             clearInternal()
-            undoStack.addAll(history.undo.takeLast(maxStackSize))
-            redoStack.addAll(history.redo)
+            undoStack.addAll(history.undo.filterNot(withdrawn::contains).takeLast(maxStackSize))
+            redoStack.addAll(history.redo.filterNot(withdrawn::contains))
+        }
+    }
+
+    fun withdraw(done: List<Command>, undone: List<Command> = emptyList()) {
+        if (done.isEmpty() && undone.isEmpty()) return
+        CommandClock.tick()
+        sceneEdits?.sync()
+        synchronized(historyLock) {
+            withdrawn += done
+            withdrawn += undone
+            undoStack.removeAll(withdrawn::contains)
+            redoStack.removeAll(withdrawn::contains)
+        }
+        done.asReversed().forEach { command ->
+            command.undo()
+            sceneEdits?.undone(command)
+            applied(command)
         }
     }
 

@@ -56,6 +56,20 @@ class DeadZoneSaveTest {
     }
 
     @Test
+    fun DeadZoneEdit_CancelDuringADragPutsTheOldValuesBack() {
+        val zones = DeadZoneSettings()
+        val start = zones.leftStick.inner
+        session.begin(zones)
+        zones.leftStick.inner = 0.7f
+
+        session.cancel(zones)
+
+        assertEquals(start, zones.leftStick.inner)
+        assertFalse(session.editing)
+        assertTrue(published.isEmpty())
+    }
+
+    @Test
     fun DeadZoneEdit_ModeChangeCommitsImmediately() {
         val zones = DeadZoneSettings()
         val before = DeadZoneSettings()
@@ -66,7 +80,7 @@ class DeadZoneSaveTest {
     }
 
     @Test
-    fun DeadZoneSave_TheGestureRunsTheOperation_UndoablyAndSavesTheProject() {
+    fun DeadZoneSave_TheGestureRunsTheOperation_UndoablyAndLeavesSavingToApply() {
         val live = DeadZoneSettings()
         val projects = mockk<ProjectManager>(relaxed = true)
         every { projects.currentProject?.gameplaySettings?.inputMappings?.deadZones } returns live
@@ -83,7 +97,7 @@ class DeadZoneSaveTest {
         session.end(edited, edited = true, label = "Left trigger")
 
         assertEquals(0.8f, live.leftTrigger.pressThreshold, "applied to the project's live settings")
-        verify(exactly = 1) { projects.saveProject() }
+        verify(exactly = 0) { projects.saveProject() }
         command.captured.undo()
         assertEquals(DeadZoneSettings().leftTrigger.pressThreshold, live.leftTrigger.pressThreshold)
     }

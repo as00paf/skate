@@ -110,7 +110,7 @@ class WindowRegistry(
             editor.settingsManager, engine.stringManager, importCache, testBlender = editor.blenderSync::test,
             clearMapCache = osmMap::clearCache,
         ) { EditorViews.windows.show("window.keybindings") },
-        ProjectSettingsWindow(engine, editor.settingsManager, projectManager),
+        ProjectSettingsWindow(engine, editor.settingsManager, projectManager, editor.undoRedoManager),
         KeyBindingsWindow(engine, editor.settingsManager, engine.stringManager, projectManager),
         CommandHistoryWindow(engine, editor.undoRedoManager),
         RenderGraphWindow(engine),
