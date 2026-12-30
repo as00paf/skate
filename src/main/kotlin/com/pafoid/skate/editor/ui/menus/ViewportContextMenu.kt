@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.ui.menus
 
 import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.data.EditorShortcuts
+import com.pafoid.skate.editor.imgui.EditorInteraction
 import com.pafoid.skate.editor.imgui.data.Icons
 import com.pafoid.skate.editor.imgui.data.UiConstants.CONTENT_AREA_START_Y
 import com.pafoid.skate.editor.imgui.data.UiConstants.TOOLBAR_HEIGHT
@@ -29,11 +30,12 @@ class ViewportContextMenu(
         val mousePos = ImGui.getMousePos()
         val relativeMouseY = mousePos.y - windowPos.y
 
-        if (relativeMouseY < CONTENT_AREA_START_Y) return
+        if (relativeMouseY < CONTENT_AREA_START_Y && !ImGui.isPopupOpen(POPUP_ID)) return
 
         ImGui.setCursorPos(windowPos.x, windowPos.y + TOOLBAR_HEIGHT)
 
-        if (ImGui.beginPopupContextWindow("ViewportContextMenu")) {
+        if (ImGui.beginPopupContextWindow(POPUP_ID)) {
+            EditorInteraction.closeMenuOnEscape()
             if (ImGui.isWindowAppearing()) openedAt = scene?.let(placeUnderMouse)
             ImGui.text(stringManager.getString("context.viewport.title"))
             ImGui.separator()
@@ -119,6 +121,7 @@ class ViewportContextMenu(
     }
 
     private companion object {
+        const val POPUP_ID = "ViewportContextMenu"
         const val SPAWN_TOOLTIP = "context.viewport.spawn_prefab.tooltip"
     }
 }

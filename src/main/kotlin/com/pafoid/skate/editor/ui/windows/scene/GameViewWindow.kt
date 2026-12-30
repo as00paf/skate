@@ -110,7 +110,6 @@ class GameViewWindow(
 
         scenesTabBar.render(sceneManager, ::isTestScene)
 
-        val windowSize = getLargestSizeForViewport()
         val windowPos = ImVec2(0f, 25f)
 
         viewportToolbar.render(windowPos)
@@ -120,7 +119,7 @@ class GameViewWindow(
             windowPos.y + TOOLBAR_HEIGHT + ImGui.getStyle().framePaddingY
         )
 
-        viewportRenderer.render(windowSize)
+        viewportRenderer.render(getLargestSizeForViewport())
         viewportRenderer.updateFramebuffer()
         PlayModeIndicator.drawFrame(
             PlayModeIndicator.mode(engine),
@@ -136,7 +135,7 @@ class GameViewWindow(
 
         uiRectGizmo.render(sceneManager.currentScene)
         val image = viewportRenderer.run { floatArrayOf(imageScreenPosX, imageScreenPosY, imageSizeX, imageSizeY) }
-        viewportOverlays.render(image)
+        viewportOverlays.render(viewportToolbar.freeRow, image)
         editor.gizmoSystem.wheelGizmo.frontLabel?.let { at ->
             val text = stringManager.getString("vehicle.gizmo.front")
             WorldLabel.draw(text, at, editor.editorCamera.camera, image, WheelGizmo.FRONT_COLOR)
