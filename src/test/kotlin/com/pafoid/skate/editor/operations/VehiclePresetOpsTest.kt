@@ -6,6 +6,7 @@ import com.pafoid.skate.engine.assets.serialization.Serializer
 import com.pafoid.skate.engine.core.Engine
 import com.pafoid.skate.engine.ecs.GameObject
 import com.pafoid.skate.engine.ecs.components.BoxCollider3D
+import com.pafoid.skate.engine.ecs.components.CurvePoint
 import com.pafoid.skate.engine.ecs.components.RigidBody3D
 import com.pafoid.skate.engine.ecs.components.Transform
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
@@ -16,8 +17,12 @@ import com.pafoid.skate.engine.requireComponent
 import com.pafoid.skate.templates.FeatureShowcaseTemplate
 import com.pafoid.skate.templates.NewProjectSettings
 import com.pafoid.skate.templates.ProjectCreator
+import com.pafoid.skate.templates.racingVehicle
+import com.pafoid.skate.templates.showcase.FeatureShowcase
+import com.pafoid.skate.testing.orFail
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.joml.Vector3f
@@ -48,11 +53,15 @@ class VehiclePresetOpsTest {
         runCatching { dir.deleteRecursively() }
     }
 
-    private fun chassis(name: String, collider: BoxCollider3D? = BoxCollider3D(Vector3f(1f, 0.5f, 2f))): GameObject {
+    private fun chassis(
+        name: String,
+        collider: BoxCollider3D? = BoxCollider3D(Vector3f(1f, 0.5f, 2f)),
+        vehicle: VehicleComponent = VehicleComponent(),
+    ): GameObject {
         val go = GameObject(name).apply {
             addComponent(RigidBody3D(mass = 1f))
             collider?.let { addComponent(it) }
-            addComponent(VehicleComponent())
+            addComponent(vehicle)
         }
         session.scene(sceneName).addChild(go)
         return go
@@ -131,6 +140,33 @@ class VehiclePresetOpsTest {
             assertEquals(VehicleComponent().wheels, vehicle.wheels, "undo restores the wheels: ${preset.name}")
             assertEquals(1f, body.mass, "undo restores the mass too: ${preset.name}")
             assertEquals(Vector3f(), body.centerOfMass, "and the centre of mass: ${preset.name}")
+        }
+    }
+
+    private fun edgedSled() = VehiclePresets.create(VehiclePreset.SLED).apply {
+        for (wheel in wheels) {
+            wheel.lateralFriction.clear()
+            wheel.lateralFriction += listOf(CurvePoint(0f, 0f), CurvePoint(3f, 10.8f), CurvePoint(20f, 7.2f))
+        }
+    }
+
+    private fun savedVehicle(entity: String): JsonObject {
+        val saved = ok(QueryOps.entityGet, """{"scene":"$sceneName","path":"$entity"}""")
+        val components = saved.getValue("components").jsonArray.map { it.jsonObject }
+        return components.single { "wheels" in it }
+    }
+
+    @Test
+    fun ComponentSet_TakesBackEveryVehicleAsEntityGetShowsIt() {
+        val added = VehiclePreset.entries.associate { "Trip_${it.name}" to VehiclePresets.create(it) } +
+            mapOf("Trip_Racing" to racingVehicle(), "Trip_Edged" to edgedSled())
+        added.forEach { (name, vehicle) -> chassis(name, vehicle = vehicle) }
+
+        val showcaseCar = session.scene(sceneName).findByName(FeatureShowcase.VEHICLE_CAR).orFail()
+        for (name in added.keys + session.pathOf(showcaseCar)) {
+            val fields = JsonObject(savedVehicle(name) - "type")
+            val args = """{${target(name)},"component":"VehicleComponent","fields":$fields}"""
+            assertFalse(ok(ComponentOps.set, args).changed(), name)
         }
     }
 
