@@ -1,8 +1,8 @@
 id: CLI-93
 title: scene.capture does not seem to run the project's own code
-status: todo
+status: doing
 priority: P2
-assignee: 
+assignee: skate-cli
 deps: 
 note: 
 created: 2026-12-30
