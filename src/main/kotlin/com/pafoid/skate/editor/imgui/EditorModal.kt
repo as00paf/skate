@@ -1,5 +1,6 @@
 package com.pafoid.skate.editor.imgui
 
+import com.pafoid.skate.editor.automation.UiKeyTrace
 import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.help.HelpRouter
 import com.pafoid.skate.engine.core.StringManager
@@ -8,6 +9,7 @@ import imgui.flag.ImGuiCol
 import imgui.flag.ImGuiCond
 import imgui.flag.ImGuiFocusedFlags
 import imgui.flag.ImGuiKey
+import imgui.flag.ImGuiMouseButton
 import imgui.flag.ImGuiWindowFlags
 import imgui.type.ImBoolean
 
@@ -47,6 +49,8 @@ object DialogFooter {
     fun enterTarget(buttons: List<FooterButton>): FooterButton? = buttons.lastOrNull { it.isMain && it.enabled }
 
     fun render(strings: StringManager, buttons: List<FooterButton>): FooterButton? {
+        val takesKeys = hadFocusBeforeThisFrame()
+        val takesClick = clickBeganInThisWindow()
         ImGui.spacing()
         ImGui.separator()
         ImGui.spacing()
@@ -61,28 +65,49 @@ object DialogFooter {
         var clicked: FooterButton? = null
         ordered.forEachIndexed { i, button ->
             if (i > 0) ImGui.sameLine()
-            if (drawButton(strings, button, widths[i])) clicked = button
+            if (drawButton(strings, button, widths[i], takesClick)) clicked = button
         }
 
-        if (clicked == null && ImGui.isWindowFocused(ImGuiFocusedFlags.RootAndChildWindows)) {
+        if (clicked == null && takesKeys) {
             clicked = when {
-                ImGui.isKeyPressed(ImGuiKey.Escape) -> escapeTarget(buttons)
-                ImGui.isKeyPressed(ImGuiKey.Enter) && !ImGui.isAnyItemActive() -> enterTarget(buttons)
+                ImGui.isKeyPressed(ImGuiKey.Escape, false) -> escapeTarget(buttons)
+                ImGui.isKeyPressed(ImGuiKey.Enter, false) && !ImGui.isAnyItemActive() -> enterTarget(buttons)
                 else -> null
             }
+            if (clicked != null) UiKeyTrace.shortcutFired()
         }
         clicked?.takeIf { it.enabled }?.onClick?.invoke()
         return clicked?.takeIf { it.enabled }
     }
 
-    private fun drawButton(strings: StringManager, button: FooterButton, width: Float): Boolean {
+    private fun hadFocusBeforeThisFrame(): Boolean {
+        if (!ImGui.isWindowFocused(ImGuiFocusedFlags.RootAndChildWindows)) return false
+        val storage = ImGui.getStateStorage()
+        val id = ImGui.getID("##footer_focused_frame")
+        val hadFocus = storage.getInt(id, -1) == ImGui.getFrameCount() - 1
+        storage.setInt(id, ImGui.getFrameCount())
+        return hadFocus && !ImGui.isWindowAppearing()
+    }
+
+    private fun clickBeganInThisWindow(): Boolean {
+        val storage = ImGui.getStateStorage()
+        val id = ImGui.getID("##footer_own_click")
+        val clicks = ImGui.getMouseClickedCount(ImGuiMouseButton.Left)
+        when {
+            ImGui.isWindowAppearing() -> storage.setBool(id, false)
+            clicks == 1 -> storage.setBool(id, true)
+        }
+        return clicks < 2 || storage.getBool(id)
+    }
+
+    private fun drawButton(strings: StringManager, button: FooterButton, width: Float, takesClick: Boolean): Boolean {
         val colors = when (button.role) {
             FooterButton.Role.PRIMARY -> ImGui.getStyle().getColor(ImGuiCol.ButtonActive)
             FooterButton.Role.DANGER -> DANGER
             else -> null
         }
         colors?.let { ImGui.pushStyleColor(ImGuiCol.Button, it.x, it.y, it.z, it.w) }
-        ImGui.beginDisabled(!button.enabled)
+        ImGui.beginDisabled(!button.enabled || !takesClick)
         val pressed = ImGui.button(strings.label(button.labelKey), width, 0f)
         if (strings.hasString(Tooltips.keyFor(button.labelKey))) Tooltips.text(strings.getString(Tooltips.keyFor(button.labelKey)))
         UiProbe.item(button.labelKey, strings.getString(button.labelKey))
