@@ -183,6 +183,7 @@ class Editor(
     val editorInputHandler =
         EditorInputHandler(
             editorInputState, engine, settingsManager, viewportFocus,
+            popupOpen = { EditorInteraction.popupOpen },
             textInputActive = { imgui.ImGui.getIO().wantTextInput },
         )
     val editorCamera = EditorCamera(engine, editorInputState) { settingsManager.editorSettings.camera }

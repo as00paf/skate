@@ -1,0 +1,9 @@
+// EDT-352: the FPS box is off the game image in Play. For any template project. --seconds 40
+{"op":"wait","path":"window.game_viewport/toolbar.play_pause","timeout":2400}
+{"op":"wait","seconds":4}
+{"op":"shot","name":"edit"}
+{"op":"click","path":"window.game_viewport/toolbar.play_pause"}
+{"op":"wait","seconds":6}
+{"op":"shot","name":"play"}
+{"op":"click","path":"window.game_viewport/toolbar.stop"}
+{"op":"wait","seconds":1}

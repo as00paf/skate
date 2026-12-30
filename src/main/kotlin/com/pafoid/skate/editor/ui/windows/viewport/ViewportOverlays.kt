@@ -4,24 +4,21 @@ import com.pafoid.skate.editor.imgui.data.UiConstants.OVERLAY_PADDING
 import com.pafoid.skate.editor.systems.EditorSettingsManager
 import com.pafoid.skate.engine.core.StringManager
 import imgui.ImGui
-import imgui.ImVec2
 
 class ViewportOverlays(
     private val settingsManager: EditorSettingsManager,
     private val strings: StringManager,
 ) {
 
-    fun render(imageRect: FloatArray) {
-        renderFpsOverlay(imageRect[0], imageRect[1], imageRect[2], imageRect[3])
-    }
-
-    private fun renderFpsOverlay(imageX: Float, imageY: Float, imageW: Float, imageH: Float) {
-        if (imageW <= 0f || imageH <= 0f) return
+    fun render(toolbarFreeRow: FloatArray, imageRect: FloatArray) {
+        if (imageRect[2] <= 0f || imageRect[3] <= 0f) return
         val settings = settingsManager.editorSettings
-        val text = FpsOverlayLayout.text(ImGui.getIO().framerate, settings.showFpsCounter, settings.showFrameTime, strings::getString) ?: return
-        val size = ImVec2()
-        ImGui.calcTextSize(size, text)
-        val panel = FpsOverlayLayout.panel(imageX, imageY, imageW, imageH, size.x, size.y, OVERLAY_PADDING)
+        fun text(fps: Float) =
+            FpsOverlayLayout.text(fps, settings.showFpsCounter, settings.showFrameTime, strings::getString)
+        val text = text(ImGui.getIO().framerate) ?: return
+        val size = ImGui.calcTextSize(text)
+        val width = maxOf(size.x, ImGui.calcTextSize(text(FpsOverlayLayout.WIDEST_FPS).orEmpty()).x)
+        val panel = FpsOverlayLayout.panel(toolbarFreeRow, imageRect, width, size.y, OVERLAY_PADDING)
         val draw = ImGui.getWindowDrawList()
         val bg = FpsOverlayLayout.PANEL_COLOR
         draw.addRectFilled(panel[0], panel[1], panel[2], panel[3], ImGui.getColorU32(bg[0], bg[1], bg[2], bg[3]), FpsOverlayLayout.ROUNDING)

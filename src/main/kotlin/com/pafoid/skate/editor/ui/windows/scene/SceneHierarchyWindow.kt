@@ -4,6 +4,7 @@ import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.data.EditorFocus
 import com.pafoid.skate.editor.data.EditorShortcuts
 import com.pafoid.skate.editor.data.KeyCombo
+import com.pafoid.skate.editor.imgui.EditorInteraction
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
 import com.pafoid.skate.editor.imgui.PlayModeIndicator
@@ -222,6 +223,7 @@ class SceneHierarchyWindow(
 
     private fun emptySpaceMenu(scene: Scene) {
         if (!ImGui.beginPopupContextWindow("##hierarchy_empty_space", ImGuiPopupFlags.MouseButtonRight or ImGuiPopupFlags.NoOpenOverItems)) return
+        EditorInteraction.closeMenuOnEscape()
         if (ImGui.beginMenu(stringManager.label("context.hierarchy.create", "${Icons.PLUS} "))) {
             createMenu.renderCreateItems(scene)
             ImGui.endMenu()
@@ -403,6 +405,7 @@ class SceneHierarchyWindow(
         }
 
         if (ImGui.beginPopupContextItem(contextPopupId("hierarchy", obj.uId))) {
+            EditorInteraction.closeMenuOnEscape()
             if (ImGui.beginMenu(stringManager.label("context.hierarchy.create_empty_child", "${Icons.PLUS} "))) {
                 val emptyChild = EditorActions.get(EditorActions.CREATE_EMPTY_CHILD)
                 MenuItems.render(stringManager, emptyChild, MenuTarget(sceneManager.currentScene, obj))

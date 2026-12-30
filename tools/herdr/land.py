@@ -14,7 +14,8 @@ One landing (in the background, its output in runs/<id>/log):
   2. takes the landings that wait too into its group: they share one check and one move of landing (TLG-187)
   3. takes local master over when it moved (tracker commits, or a merged batch); fast-forward when possible
   4. merges the commits, one merge commit each; refuses a conflict, except in GENERATED docs, which their tests rewrite.
-     A commit that a later one of the group contains gets no merge of its own
+     A commit that a later one of the group contains gets no merge of its own. Refuses one that changes the task tracker
+     or puts files back to what they were before a recent landing (undone, TLG-198), unless --undo names that landing
   5. build.sh land, one job: compiles every main and test class, runs the guards and the test classes the change affects
      (affected_tests), at most MAX_TESTS files per commit, without the slowest (times.json). Only a change to them adds a compile of :android or of the
      online service
@@ -50,7 +51,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import builder  # noqa: E402
 
-USAGE = """usage: tools/herdr/land.sh <commit> [--fix]     land this commit of your agents/<domain> branch, with all it contains
+USAGE = """usage: tools/herdr/land.sh <commit> [--fix] [--undo <merge>]...
+                                          land this commit of your agents/<domain> branch, with all it contains
   land.sh wait <id> [--wait-max S]        wait for a landing that still runs (exit 75)
   land.sh status [--json]                 the stop, running landings, and what is on landing and not on master
   land.sh stop "<reason>" | resume        block landings while a batch is red; allow them again (lead, integrator)
@@ -58,9 +60,10 @@ USAGE = """usage: tools/herdr/land.sh <commit> [--fix]     land this commit of y
   land.sh master                          take over what master has and landing lacks, e.g. a merged batch
   land.sh start                           create the branch landing from master, and its worktree (lead, once)
 options: --fix lands although the stop is set: only for the fix of the red batch, when the lead says so
+         --undo <merge> lands although the commit puts files back to what they were before that landing: only when you mean to
          --wait-max SECONDS (default 540; then exit 75, the landing goes on: land.sh wait <id>)
 Your worktree is not read or changed: uncommitted work may stay in it.
-exit: 0 landed, 1 not landed: a conflict or a red check (your commit), 2 refused, 3 stopped, 69 builder down,
+exit: 0 landed, 1 not landed: a conflict, undone work or a red check (your commit), 2 refused, 3 stopped, 69 builder down,
       70 the build host or land.sh failed (not your code), 75 still running"""
 
 EXIT_OK, EXIT_RED, EXIT_USAGE, EXIT_STOPPED, EXIT_DOWN, EXIT_INFRA, EXIT_RUNNING = 0, 1, 2, 3, 69, 70, 75
@@ -74,6 +77,7 @@ SLOW_S = 60      # a test class that took longer last time runs only when it cha
 COMMON_NAME = 8  # a name more test classes than this mention says nothing: only the tests named after it count
 PLAYED = 20      # when more tests than this mention a template, a change of its script runs only those of the package templates
 TRACKER = (".issues/", "docs/backlog-archive.md")  # train.py: no build or guard reads these
+RECENT = 100     # merges on landing, with the takeovers of master, that a landing must not undo: two days or so
 TASK_ID = re.compile(r"\b[A-Z][A-Z0-9]*-\d+[a-z]?\b")
 
 # Docs a test rewrites when they are stale: {path or folder/: (that test class, whether the whole file is generated)}
@@ -247,6 +251,55 @@ def use_landing_tools(repo: Repo, argv: list[str], script: str = "land.py") -> N
     os.utime(tools)
     os.environ[SELF_ENV] = tree
     os.execv(sys.executable, [sys.executable, "-B", str(tools / script), *argv])
+
+
+# --------------------------------------------------------------------------------------- work that a commit undoes (TLG-198)
+
+def raw_changes(out: str) -> list[tuple[str, str, str]]:
+    """[(path, blob before, blob after)] of `git diff --raw --no-abbrev -z`; the old path of a renamed file is left out."""
+    fields, found = iter(out.split("\0")), []
+    for head in fields:
+        if head.startswith(":"):
+            _, _, old, new, kind = head.split(" ")
+            path = next(fields)
+            found.append((next(fields) if kind[0] == "R" else path, old, new))
+    return found
+
+
+def tracker_changes(repo: Repo, ours: str, merged: str) -> list[str]:
+    """The task tracker's files that [merged] changes on [ours] to something that master does not have either."""
+    paths = {p for p in repo.changed(ours, merged) if p.startswith(TRACKER)}
+    for master in (f"refs/heads/{MASTER}", f"refs/remotes/origin/{MASTER}"):
+        if paths and repo.commit(master):
+            paths &= set(repo.changed(master, merged))
+    return sorted(paths)
+
+
+def undone(repo: Repo, ours: str, merged: str, sha: str) -> dict[str, tuple[str, list[str]]]:
+    """{a merge on [ours]: (its subject, the files that [merged], the merge of [sha], puts back to what they were before it)},
+    newest first. Left out: the tracker, generated docs, moved files, and the files of a commit that one of [sha]'s own
+    commits says it reverts."""
+    now = {path: new for path, _, new in raw_changes(repo.git("diff", "--raw", "--no-abbrev", "-M", "-z", ours, merged))
+           if not path.startswith(TRACKER) and not (generated_by(path) and GENERATED[generated_by(path)][1])}
+    for reverted in set(re.findall(r"This reverts commit ([0-9a-f]{7,40})", repo.git("log", "--format=%B", sha, f"^{ours}"))):
+        if repo.commit(f"{reverted}^"):
+            for path in repo.changed(f"{reverted}^", reverted):
+                now.pop(path, None)
+    if not now:
+        return {}
+    log = repo.git("log", "-n", str(RECENT), "--topo-order", "-z", "--format=%x01%H %s", "--raw", "--no-abbrev", "--no-renames",
+                   "--diff-merges=first-parent", "-E", "--grep=^Landed-Commit: ", "--grep=^Reverted-Landing: ",
+                   f"--grep=^Merge {MASTER} into {BRANCH}$", ours)
+    found: dict[str, tuple[str, list[str]]] = {}
+    for entry in log.split("\x01")[1:]:
+        head, _, changes = entry.partition("\0")
+        merge, _, subject = head.partition(" ")
+        paths = [path for path, old, _ in raw_changes(changes.lstrip("\n")) if now.get(path) == old]
+        if paths:
+            found[merge] = (subject, paths)
+            for path in paths:
+                del now[path]
+    return found
 
 
 # ------------------------------------------------------------------------------------------------- what to check
@@ -642,7 +695,7 @@ class Landing:
                     if merged == tip:
                         self.refuse([run], e)
                     else:
-                        self.say(f"{run['sha'][:9]} of {run['branch']} conflicts with a commit of this group: it goes next, on its own")
+                        self.say(f"{run['sha'][:9]} of {run['branch']} cannot go with the others of this group: it goes next, on its own")
                     continue
                 docs |= stale
             kept.append(run)
@@ -659,7 +712,28 @@ class Landing:
         if conflicts:
             raise Refused(EXIT_RED, "conflict with work that landed before yours, in:\n" + "\n".join(f"  {p}" for p in conflicts)
                           + f"\nIn your worktree: git merge {BRANCH}, resolve, run build.sh check, commit, land the new commit")
+        self.must_not_undo(ours, merged, run)
         return merged, stale
+
+    def must_not_undo(self, ours: str, merged: str, run: dict) -> None:
+        """Refuses a commit made from an older tree, which merges without a conflict and takes others' work off again."""
+        tracker = tracker_changes(self.repo, ours, merged)
+        works = {m: w for m, w in undone(self.repo, ours, merged, run["sha"]).items() if m not in run.get("undo", [])}
+        if not tracker and not works:
+            return
+        lines = []
+        if tracker:
+            lines += ["your commit changes the task tracker, which only the lead does, on master:", *(f"  {p}" for p in tracker)]
+        for merge, (subject, paths) in works.items():
+            lines += [f"your commit puts these files back to what they were before {merge[:9]} ({subject}):", *(f"  {p}" for p in paths)]
+        lines += [f"Mostly this is a commit made from an older tree. In your worktree: git merge {BRANCH}, take these files from "
+                  f"{BRANCH} (git checkout {BRANCH} -- <file>; git rm one it does not have), make your own changes to them "
+                  "again, run build.sh check, commit, land the new commit"]
+        if works:
+            lines.append("Only if you mean to undo that work: tools/herdr/land.sh "
+                         + " ".join([("<new commit>" if tracker else run["sha"][:9]), *(["--fix"] if run["fix"] else []),
+                                     *(f"--undo {m[:9]}" for m in [*run.get("undo", []), *works])]))
+        raise Refused(EXIT_RED, "\n".join(lines))
 
     def merge_master(self, tip: str, run: dict) -> tuple[str, set[str]]:
         repo, master = self.repo, run["sha"]
@@ -806,8 +880,8 @@ def need_landing(repo: Repo) -> None:
         raise Refused(EXIT_USAGE, f"there is no branch {BRANCH} yet: the lead creates it with land.sh start")
 
 
-def submit(repo: Repo, rev: str, fix: bool, wait_max: float) -> int:
-    """land.sh <commit>"""
+def submit(repo: Repo, rev: str, fix: bool, undo: list[str], wait_max: float) -> int:
+    """land.sh <commit>; [undo]: the landings it may undo"""
     need_landing(repo)
     sha = repo.commit(rev, at=repo.cwd)  # HEAD is the caller's, not the main checkout's
     if not sha:
@@ -820,10 +894,14 @@ def submit(repo: Repo, rev: str, fix: bool, wait_max: float) -> int:
                                       "commit, land the new commit")
         print(f"{sha[:9]} is already on {BRANCH}")
         return EXIT_OK
+    undo = [(repo.commit(m), m) for m in undo]
+    for merge, name in undo:
+        if not merge or not repo.contains(REF, merge):
+            raise Refused(EXIT_USAGE, f"--undo takes the merge commit of a landing: '{name}' is not on {BRANCH}")
     branch = branch_of(repo, sha)
     if stopped(repo, fix):
         raise Refused(EXIT_STOPPED, stopped(repo))
-    return launch(repo, "work", sha, branch, fix, wait_max)
+    return launch(repo, "work", sha, branch, fix, wait_max, [m for m, _ in undo])
 
 
 def submit_revert(repo: Repo, rev: str, wait_max: float) -> int:
@@ -847,12 +925,12 @@ def submit_master(repo: Repo, wait_max: float) -> int:
     return launch(repo, "master", sha, MASTER, True, wait_max)
 
 
-def launch(repo: Repo, kind: str, sha: str, branch: str, fix: bool, wait_max: float) -> int:
+def launch(repo: Repo, kind: str, sha: str, branch: str, fix: bool, wait_max: float, undo: list[str] | None = None) -> int:
     """Starts a landing in the background and waits for it."""
     clear_old(repo)
     run_id = f"{time.strftime('%m%d-%H%M%S')}-{branch.rsplit('/', 1)[-1]}-{secrets.token_hex(2)}"
     folder = repo.state / "runs" / run_id
-    write_json(folder / "run.json", {"id": run_id, "kind": kind, "sha": sha, "branch": branch, "fix": fix, "at": time.time()})
+    write_json(folder / "run.json", {"id": run_id, "kind": kind, "sha": sha, "branch": branch, "fix": fix, "undo": undo or [], "at": time.time()})
     with open(folder / "alive", "w") as held, open(folder / "log", "a") as log:
         fcntl.flock(held, fcntl.LOCK_EX)
         subprocess.Popen([sys.executable, "-B", str(Path(__file__).resolve()), "run", run_id], cwd=repo.main,
@@ -937,7 +1015,7 @@ def main(argv: list[str]) -> int:
     repo = Repo(Path.cwd())
     repo.state.mkdir(parents=True, exist_ok=True)
     use_landing_tools(repo, argv)
-    words, wait_max, i = [], 540.0, 0
+    words, undo, wait_max, i = [], [], 540.0, 0
     while i < len(argv):
         if argv[i] == "--wait-max" and i + 1 < len(argv):
             try:
@@ -945,9 +1023,14 @@ def main(argv: list[str]) -> int:
             except ValueError:
                 raise Refused(EXIT_USAGE, "--wait-max takes a number of seconds")
             i += 1
+        elif argv[i] == "--undo" and i + 1 < len(argv):
+            undo.append(argv[i + 1])
+            i += 1
         else:
             words.append(argv[i])
         i += 1
+    if undo and (not words or words[0] in ("run", "wait", "status", "revert", "master", "start", "stop", "resume")):
+        raise Refused(EXIT_USAGE, "--undo goes with land.sh <commit>")
     match words:
         case ["run", run_id]:
             return run_landing(repo, run_id)
@@ -970,7 +1053,7 @@ def main(argv: list[str]) -> int:
             print("landings are open")
             return EXIT_OK
         case [rev] | [rev, "--fix"] | ["--fix", rev] if not rev.startswith("-") and rev not in ("stop", "revert", "wait", "run"):
-            return submit(repo, rev, "--fix" in words, wait_max)
+            return submit(repo, rev, "--fix" in words, undo, wait_max)
     print(USAGE)
     return EXIT_USAGE
 

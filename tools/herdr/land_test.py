@@ -384,6 +384,66 @@ class LandTest(Scratch):
         self.assertEqual(0, self.land(self.render, "HEAD").returncode)
         self.assertEqual("class Foo // 1", self.on_landing("src/main/kotlin/a/Foo.kt"))
 
+    def from_an_older_tree(self):
+        """SMP-83 (commit 45a56085d on 2a503ab2c): audio's work lands and the lead's tracker commits come with it, then render
+        squashes its work onto landing with the tree it had before. (The merge of audio's landing, render's commit.)"""
+        self.commit(self.main, "chore(backlog): X-1 done, X-2 filed", {".issues/X-1.md": "done\n", ".issues/X-2.md": "todo\n"})
+        fix = self.commit(self.audio, "AUD-1: the fix", {"src/main/kotlin/a/Bar.kt": "class Bar // 1\n",
+                                                         "src/test/kotlin/a/NewTest.kt": "class NewTest\n"})
+        self.assertEqual(0, self.land(self.audio, fix).returncode)
+        self.commit(self.render, "wip", {"src/main/kotlin/a/Foo.kt": "class Foo // 1\n"})
+        self.git(self.render, "reset", "-q", "--soft", "landing")
+        self.git(self.render, "commit", "-qm", "REN-1: x")
+        return self.tip(), self.git(self.render, "rev-parse", "HEAD")
+
+    def test_a_commit_made_from_an_older_tree_is_refused_and_names_what_it_undoes(self):
+        merge, work = self.from_an_older_tree()
+        before = len(self.calls())
+        for options in ((), ("--fix",), ("--undo", merge)):  # the tracker is refused whatever the options
+            r = self.land(self.render, work, *options)
+            self.assertEqual((1, merge, before), (r.returncode, self.tip(), len(self.calls())), r.stdout)
+            self.assertIn("only the lead does, on master:\n  .issues/X-1.md\n  .issues/X-2.md\n", r.stdout)
+            self.assertEqual("--undo" not in options, f"before {merge[:9]} (Land AUD-1 from agents/audio):\n"
+                             "  src/main/kotlin/a/Bar.kt\n  src/test/kotlin/a/NewTest.kt\n" in r.stdout, r.stdout)
+            self.assertNotIn("Foo.kt", r.stdout)
+        # As the message says
+        self.git(self.render, "checkout", "landing", "--", ".issues", "src/main/kotlin/a/Bar.kt", "src/test/kotlin/a/NewTest.kt")
+        self.git(self.render, "commit", "-qm", "REN-1: others' work back")
+        r = self.land(self.render, "HEAD")
+        self.assertEqual(0, r.returncode, r.stdout)
+        self.assertEqual(("class Foo // 1", "class Bar // 1", "done"), tuple(
+            self.on_landing(p) for p in ("src/main/kotlin/a/Foo.kt", "src/main/kotlin/a/Bar.kt", ".issues/X-1.md")))
+
+    def test_work_undone_on_purpose_lands_with_the_command_the_refusal_prints(self):
+        self.assertEqual(0, self.land(self.audio, self.commit(self.audio, "AUD-1: y", {"src/main/kotlin/a/Bar.kt": "class Bar // 1\n"})).returncode)
+        merge = self.tip()
+        self.assertEqual(0, self.land(self.audio, self.commit(self.audio, "AUD-2: y", {"docs/x.md": "x\n"})).returncode)
+        self.git(self.render, "merge", "-q", "landing")
+        back = self.commit(self.render, "REN-1: as it was", {"src/main/kotlin/a/Bar.kt": "package a\n\nclass Bar\n"})
+        r = self.land(self.render, back)
+        self.assertEqual(1, r.returncode)
+        self.assertIn(f"land.sh {back[:9]} --undo {merge[:9]}\n", r.stdout)
+        self.assertEqual(2, self.land(self.render, back, "--undo", "nothing").returncode)
+        r = self.land(self.render, back, "--undo", merge[:9])
+        self.assertEqual(0, r.returncode, r.stdout)
+
+    def test_a_git_revert_and_a_moved_file_are_no_undone_work(self):
+        text = "".join(f"line {n}\n" for n in range(20))
+        first = self.commit(self.audio, "AUD-1: y", {"src/main/kotlin/a/Bar.kt": "class Bar // 1\n", "docs/new.md": text})
+        self.assertEqual(0, self.land(self.audio, first).returncode)
+        self.git(self.render, "merge", "-q", "landing")
+        self.git(self.render, "mv", "docs/new.md", "docs/moved.md")
+        self.commit(self.render, "REN-1: moved", {"docs/moved.md": text + "more\n"})
+        self.assertEqual(0, self.land(self.render, "HEAD").returncode)
+        self.git(self.audio, "merge", "-q", "landing")
+        self.commit(self.audio, "AUD-2: y", {"docs/moved.md": text})
+        self.git(self.audio, "revert", "--no-edit", "HEAD")
+        self.commit(self.audio, "AUD-3: y", {"src/main/kotlin/a/Bar.kt": "class Bar // 2\n"})
+        self.assertEqual(0, self.land(self.audio, "HEAD").returncode)
+        self.git(self.audio, "revert", "--no-edit", "HEAD")
+        r = self.land(self.audio, "HEAD")
+        self.assertEqual(0, r.returncode, r.stdout)
+
     def test_generated_docs_are_regenerated_not_merged(self):
         first = self.commit(self.render, "REN-1: x", {"ops/b.txt": "render\n", "docs/cli.md": "base\nrender\n"})
         second = self.commit(self.audio, "AUD-1: y", {"ops/c.txt": "audio\n", "docs/cli.md": "base\naudio\n"})

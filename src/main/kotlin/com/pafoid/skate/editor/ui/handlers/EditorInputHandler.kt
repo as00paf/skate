@@ -25,6 +25,7 @@ class EditorInputHandler(
     private val engine: Engine,
     private val settingsManager: EditorSettingsManager,
     private val viewportFocus: ViewportFocusReport = ViewportFocusReport(),
+    private val popupOpen: () -> Boolean = { false },
     private val textInputActive: () -> Boolean = { false },
 ) {
     private val logger = engine.logger
@@ -43,7 +44,8 @@ class EditorInputHandler(
 
     private fun available(combo: KeyCombo): Boolean {
         val held = KeyCombo(combo.key, inputProvider.isControlKeyDown(), shiftDown(), altDown())
-        return combo.isBound && combo == held && !EditorFocus.isClaimed(combo)
+        val popupTakesIt = combo.key == GLFW.GLFW_KEY_ESCAPE && popupOpen()
+        return combo.isBound && combo == held && !EditorFocus.isClaimed(combo) && !popupTakesIt
     }
 
     fun updateAlways() {

@@ -1,6 +1,6 @@
 id: SMP-85
 title: Feature Showcase: the achievements panel has the goal written in its script
-status: doing
+status: done
 priority: P3
 assignee: skate-samples
 deps: 
