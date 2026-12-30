@@ -1,8 +1,8 @@
 id: ECS-97
 title: addComponent refuses a value typed as Component
-status: todo
+status: doing
 priority: P3
-assignee: 
+assignee: skate-ecs
 deps: 
 note: 
 created: 2026-12-29
