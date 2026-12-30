@@ -290,6 +290,35 @@ class OperationCommandsTest {
     }
 
     @Test
+    fun DryRun_RefusesAnOutputFolderItWouldNotKeep() {
+        val project = showcase()
+        val root = File(project).parentFile
+        val refusal = "a dry run cannot keep files in"
+        fun messages(id: String, option: String, path: String): String {
+            err.clear()
+            val args = JsonObject(mapOf("scene" to JsonPrimitive("Nope"), option to JsonPrimitive(path)))
+            assertEquals(1, runner.run(id, project, args, dryRun = true), "$id $path")
+            val batch = File(dir, "out.jsonl").apply { writeText("""{"op": "$id", "args": $args}""") }
+            assertEquals(1, runner.batch(project, batch, dryRun = true), "$id $path")
+            return err.joinToString("\n")
+        }
+        val lost = listOf(".work/x", "Captures/../Assets", File(root, ".work/x").path, "", ".git/x")
+        val refused = lost.map { Triple("scene.capture", "out", it) } +
+            Triple("scene.record", "out", ".work/x") +
+            Triple("project.play", "out", ".work/x") +
+            Triple("project.export", "outputDir", ".work/x")
+        refused.forEach { (id, option, path) ->
+            val shown = messages(id, option, path)
+            assertEquals(2, shown.split(refusal).size - 1, "$id '$path': $shown")
+            assertTrue("out.jsonl:1: $id: $refusal" in shown, shown)
+        }
+        listOf("Captures/x", "Builds/x", File(root, "Captures/x").path, File(dir, "beside").path).forEach { path ->
+            val shown = messages("scene.capture", "out", path)
+            assertTrue(refusal !in shown && "Nope" in shown, "'$path': $shown")
+        }
+    }
+
+    @Test
     fun Batch_ThatFails_KeepsWhatOtherProgramsWriteMeanwhile() {
         val project = showcase()
         val root = File(project).parentFile

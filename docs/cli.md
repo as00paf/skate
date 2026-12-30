@@ -91,7 +91,8 @@ operation's JSON result (validate prints its errors and warnings). See docs/cli.
 
 `skate op <id> <project>` opens the project in a fresh headless editor session, runs the operation and saves
 the changed scenes and project file when it succeeds (`--dry-run` works on a temporary copy of
-the project instead and keeps only new captures and builds). Each option below is
+the project instead and keeps only new captures and builds; it refuses
+an output folder elsewhere in the project). Each option below is
 `--<option> <value>`; a `bool` option alone means `true`, a `json` option takes a JSON value. The result is
 printed as one JSON value, engine logs go to stderr. When another program changes one of the files
 to save while the operation runs, nothing is saved: run it again, it then reads the new version.

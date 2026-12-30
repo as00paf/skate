@@ -30,7 +30,16 @@ internal class ProjectCopy private constructor(
 
     fun shown(text: String): String = toProject.apply(text)
 
-    fun args(id: String, args: JsonObject): JsonObject = arguments.map(id, args)
+    fun args(id: String, args: JsonObject, dryRun: Boolean): JsonObject {
+        val mapped = arguments.map(id, args)
+        if (dryRun) arguments.outputsInProject(id, mapped).firstOrNull { !isOutput(it) }?.let(::refuseOutput)
+        return mapped
+    }
+
+    private fun refuseOutput(path: String): Nothing = throw OpFailure(
+        "a dry run cannot keep files in '${path.ifEmpty { "." }}': write to a folder in ${CaptureOps.CAPTURES_DIR}/ " +
+            "or ${ProjectLayout.BUILDS_DIR}/, or outside the project",
+    )
 
     private fun lend(path: String) {
         if (!isLeftOut(path)) return
