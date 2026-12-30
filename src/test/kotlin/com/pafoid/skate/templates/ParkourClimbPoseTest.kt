@@ -190,9 +190,17 @@ class ParkourClimbPoseTest {
         val stop = """{"frame": 8, "action": "moveY", "value": 0}"""
         val ledge = play(ParkourTemplate.LEDGE_Z + 0.6f, 220, listOf(walk, stop, jump(10), jump(100)))
         assertHipsPassOver(TraversalState.CLIMB_UP, ledge, LEDGE_TOP)
-        val climb = ledge.filter { it.state == TraversalState.CLIMB_UP }
-        for (pose in climb.take(climb.size / 2)) for (hand in GRIPPING) {
-            val off = offTheEdge(pose.at.getValue(hand), LEDGE_TOP, ParkourTemplate.LEDGE_Z)
+        assertPullsUpByTheEdge(ledge, LEDGE_TOP, ParkourTemplate.LEDGE_Z)
+        val stopAtBox = """{"frame": 130, "action": "moveY", "value": 0}"""
+        val box = play(ParkourTemplate.VAULT_Z + 1.5f, 260, listOf(walk, stopAtBox, jump(150)))
+        assertHipsPassOver(TraversalState.CLIMB_UP, box, top)
+        assertPullsUpByTheEdge(box, top, ParkourTemplate.VAULT_Z, pull = 1f / 3f)
+    }
+
+    private fun assertPullsUpByTheEdge(poses: List<Pose>, height: Float, z: Float, pull: Float = 0.5f) {
+        val climb = poses.filter { it.state == TraversalState.CLIMB_UP }
+        for (pose in climb.take((climb.size * pull).toInt())) for (hand in GRIPPING) {
+            val off = offTheEdge(pose.at.getValue(hand), height, z)
             assertTrue(off < HAND_BY_THE_EDGE, "$hand is $off m off the edge while he pulls himself up")
         }
     }

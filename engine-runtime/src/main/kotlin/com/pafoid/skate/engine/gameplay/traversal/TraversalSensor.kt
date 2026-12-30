@@ -9,7 +9,6 @@ import com.pafoid.skate.engine.physics3d.LedgeSearch
 import com.pafoid.skate.engine.physics3d.ProbeHold
 import kotlinx.serialization.Serializable
 import org.joml.Vector3f
-import kotlin.math.abs
 import kotlin.math.acos
 
 enum class TraversalMove { NONE, STEP, VAULT, LEDGE }
@@ -18,8 +17,11 @@ enum class TraversalRefusal {
     /** Its top is above every band, or between them. */
     HEIGHT,
 
-    /** Too far from the clip's contact, or too near for a vault: see [TraversalBands.distanceTolerance]. */
+    /** Too far from the clip's contact: see [TraversalBands.distanceTolerance]. */
     DISTANCE,
+
+    /** A box to vault in every other way, but the character stands too close for the clip: he can climb over it. */
+    TOO_NEAR,
 
     /** More than [TraversalBands.maxYawDegrees] off square to its face. */
     YAW,
@@ -167,7 +169,9 @@ class TraversalSensor(private val probes: IkProbes, bands: TraversalBands = Trav
             ledge.height <= bands.ledgeMaxHeight -> TraversalMove.LEDGE
             else -> return refuse(TraversalRefusal.HEIGHT)
         }
-        if (!inContactRange(move, distance)) return refuse(TraversalRefusal.DISTANCE)
+        val contact = if (move == TraversalMove.VAULT) bands.vaultContactDistance else bands.ledgeContactDistance
+        val slack = bands.distanceTolerance * contact + EPSILON
+        if (distance - contact > slack) return refuse(TraversalRefusal.DISTANCE)
         if (yaw > bands.maxYawDegrees + EPSILON) return refuse(TraversalRefusal.YAW)
         if (move == TraversalMove.LEDGE) return base.copy(move = move)
 
@@ -175,14 +179,9 @@ class TraversalSensor(private val probes: IkProbes, bands: TraversalBands = Trav
         val behind = Vector3f(ledge.point).fma(depth + bands.vaultLandingDistance, inward).fma(-ledge.height, u)
         val ground = probes.groundNormal(behind, u, above = ledge.height - LAND_TOP_GAP, below = bands.ledgeMaxHeight, layerMask = layerMask, exclude = exclude)
             ?: return refuse(TraversalRefusal.NO_LANDING)
-        return base.copy(move = move, depth = depth, landing = Vector3f(ground.point))
-    }
-
-    private fun inContactRange(move: TraversalMove, distance: Float): Boolean {
-        val vault = move == TraversalMove.VAULT
-        val contact = if (vault) bands.vaultContactDistance else bands.ledgeContactDistance
-        val error = if (vault) abs(distance - contact) else distance - contact
-        return error <= bands.distanceTolerance * contact + EPSILON
+        val vault = base.copy(move = move, depth = depth, landing = Vector3f(ground.point))
+        val tooNear = contact - distance > slack
+        return if (tooNear) vault.copy(move = TraversalMove.NONE, refusal = TraversalRefusal.TOO_NEAR) else vault
     }
 
     private fun step(origin: Vector3f, f: Vector3f, u: Vector3f, layerMask: Int, exclude: IPhysicsBody3D?): TraversalResult {

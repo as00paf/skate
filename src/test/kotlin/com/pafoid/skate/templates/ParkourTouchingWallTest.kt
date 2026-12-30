@@ -81,6 +81,29 @@ class ParkourTouchingWallTest {
     }
 
     @Test
+    fun JumpAgainstTheVaultBox_ClimbsOverIt_HoweverCloseHeStands() {
+        val face = ParkourTemplate.VAULT_Z
+        fun toBox(start: Float, stop: Int) = course.play(
+            Vector3f(0f, 0.05f, face + start), 420,
+            listOf(forward(0, stop), jump(PRESS), forward(PRESS + 100, 420)),
+        )
+        val pressed = toBox(1.5f, PRESS - 20)
+        assertPressed(pressed[PRESS - 5], face)
+        listOf(pressed, toBox(0.5f, 0)).forEach { frames ->
+            val from = frames[PRESS - 5].feet.z - face
+            val states = frames.map { it.state }.distinct()
+            assertEquals(listOf(TraversalState.NONE, TraversalState.CLIMB_UP), states, "from $from m")
+            frames.zipWithNext().forEach { (a, b) ->
+                assertTrue(a.feet.distance(b.feet) < MAX_STEP, "from $from m: jumps ${a.feet} to ${b.feet}")
+            }
+            val top = frames.last { it.state == TraversalState.CLIMB_UP }.feet
+            assertEquals(ParkourTemplate.VAULT_HEIGHT, top.y, 0.05f, "from $from m: on the box")
+            val end = frames.last().feet
+            assertTrue(end.y < 0.05f && end.z < face - ParkourTemplate.VAULT_DEPTH, "from $from m: not over it: $end")
+        }
+    }
+
+    @Test
     fun JumpAtThePoolEdge_ClimbsOut_WhileTouchingIt() {
         val edge = ParkourTemplate.POOL_FAR_Z
         val start = Vector3f(0f, -1.5f, edge + 2f)
@@ -96,5 +119,6 @@ class ParkourTouchingWallTest {
     private companion object {
         const val PRESS = 150
         const val UNDER_WATER = -2f
+        const val MAX_STEP = 0.2f
     }
 }

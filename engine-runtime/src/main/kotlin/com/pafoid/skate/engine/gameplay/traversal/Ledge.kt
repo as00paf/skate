@@ -132,18 +132,23 @@ class MovePath(
     val duration: Float,
     /** The clip's own path, which the pose keeps to while the body goes along [points]; null without a clip. */
     val hips: List<WarpPoint>? = null,
+    /** Seconds of the clip that show the move; null: the part its state usually shows. */
+    val part: ClosedFloatingPointRange<Float>? = null,
 ) {
     fun at(time: Float): Vector3f = MotionWarp.sample(points, time).position
     val end: Vector3f get() = points.last().position
 
-    /** The pose starts at [feet], where the character is, and joins [hips] within [seconds]. */
-    fun startingAt(feet: Vector3f, seconds: Float): MovePath {
+    /**
+     * The pose, and the body with [bodyToo], starts at [feet], where the character is, and joins its path within
+     * [seconds].
+     */
+    fun startingAt(feet: Vector3f, seconds: Float, bodyToo: Boolean = false): MovePath {
         val gap = Vector3f(feet).sub(points.first().position)
-        val joined = hips?.map { p ->
+        fun joined(path: List<WarpPoint>) = path.map { p ->
             val left = 1f - MotionWarp.ease(p.time / seconds)
             WarpPoint(p.time, Vector3f(p.position).fma(left, gap), p.yaw)
         }
-        return MovePath(points, duration, joined)
+        return MovePath(if (bodyToo) joined(points) else points, duration, hips?.let(::joined), part)
     }
 }
 
@@ -227,16 +232,22 @@ object LedgePlanner {
 
     /**
      * [built] with the path of [clip] for the pose, so hips, hands and edge agree; null when it cannot be bent onto the
-     * top. The hips start as close to the wall as in a hang.
+     * top. The hips start as close to the wall as in a hang. The clip climbs out of a full hang: [low] shows only its
+     * last part, for an edge the character already stands at with his chest.
      */
-    fun climbOn(clip: MoveClip, hold: LedgeHold, built: MovePath, limits: WarpLimits, gap: Float): MovePath? {
-        val move = clip.fitted(clip.part(TraversalState.CLIMB_UP), built.duration)
+    @Suppress("LongParameterList")
+    fun climbOn(
+        clip: MoveClip, hold: LedgeHold, built: MovePath, limits: WarpLimits, gap: Float, low: Boolean = false,
+    ): MovePath? {
+        val rise = built.end.y - built.points.first().position.y
+        val part = if (low) clip.lastRise(rise) else clip.part(TraversalState.CLIMB_UP)
+        val move = clip.fitted(part, built.duration)
         val window = WarpWindow(MoveClips.TOP, 0f, move.duration, vertical = true)
         val top = MoveClip(move.name, move.duration, move.path, listOf(window))
         val from = Vector3f(built.points.first().position).fma(HIP_GAP - gap, hold.normal)
         val points = top.warped(from, hold.yaw, mapOf(MoveClips.TOP to built.end), limits)
         if (points.last().position.distance(built.end) > CLIMB_TOLERANCE) return null
-        return MovePath(built.points, built.duration, hips = points)
+        return MovePath(built.points, built.duration, hips = points, part = part)
     }
 
     /** Weights fade in over the grab and out over the climb; feet and hips only where the wall is there. */

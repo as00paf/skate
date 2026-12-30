@@ -77,9 +77,9 @@ object TraversalPose {
         if (clip.duration <= 0f) return Float.NaN
         return when (c.state) {
             TraversalState.STEP_UP, TraversalState.WALL_RUN, TraversalState.DROP -> held(c.time, clip)
-            TraversalState.VAULT -> c.plan?.let { along(c.time / it.duration, clip, c.state) } ?: Float.NaN
+            TraversalState.VAULT -> c.plan?.let { along(c.time / it.duration, clip, clip.part(c.state)) } ?: Float.NaN
             TraversalState.GRAB, TraversalState.CLIMB_UP ->
-                c.path?.let { along(c.time / it.duration, clip, c.state) } ?: Float.NaN
+                c.path?.let { along(c.time / it.duration, clip, it.part ?: clip.part(c.state)) } ?: Float.NaN
             TraversalState.WALL_CLIMB, TraversalState.LADDER, TraversalState.BARS, TraversalState.SWING ->
                 wrapped(c.time, clip)
             TraversalState.SHIMMY -> {
@@ -90,11 +90,9 @@ object TraversalPose {
         }
     }
 
-    /** [share] of the move, through the clip's part that shows it. */
-    private fun along(share: Float, clip: MoveClip, state: TraversalState): Float {
-        val part = clip.part(state)
-        return held(part.start + share * (part.endInclusive - part.start), clip)
-    }
+    /** [share] of the move, through the [part] of the clip that shows it. */
+    private fun along(share: Float, clip: MoveClip, part: ClosedFloatingPointRange<Float>): Float =
+        held(part.start + share * (part.endInclusive - part.start), clip)
 
     /** A clip asked for its very end starts over. */
     private fun held(time: Float, clip: MoveClip) = time.coerceIn(0f, (clip.duration - END_MARGIN).coerceAtLeast(0f))
