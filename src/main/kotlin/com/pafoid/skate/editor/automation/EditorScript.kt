@@ -7,7 +7,12 @@ import java.io.IOException
 object EditorScript {
     private const val JOB = "{job}"
 
-    fun load(path: String, input: UiInput, log: (message: String, error: Boolean) -> Unit): UiScriptRunner? {
+    fun load(
+        path: String,
+        input: UiInput,
+        ready: () -> Boolean,
+        log: (message: String, error: Boolean) -> Unit,
+    ): UiScriptRunner? {
         val file = File(path)
         val script = try {
             inJob(UiScript.parse(file.readText()), System.getenv(RunCapture.ENV_DIR))
@@ -20,7 +25,7 @@ object EditorScript {
         } ?: return null
         log("script ${file.path}", false)
         UiProbe.active = true
-        return UiScriptRunner(script, { UiProbe.lastFrame }, input, { UiProbe.reveal = it }) { line ->
+        return UiScriptRunner(script, { UiProbe.lastFrame }, input, { UiProbe.reveal = it }, ready) { line ->
             log(line, isFailure(line))
         }
     }

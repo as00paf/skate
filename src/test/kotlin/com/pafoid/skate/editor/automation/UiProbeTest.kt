@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test
 
 class UiProbeTest {
     private var reads = 0
+    private val scroller = UiProbe.scroller
 
     @BeforeEach
     fun setUp() {
@@ -23,6 +24,7 @@ class UiProbeTest {
     fun tearDown() {
         UiProbe.active = false
         UiProbe.rect = UiProbe.ItemRect.IMGUI
+        UiProbe.scroller = scroller
     }
 
     @Test
@@ -135,7 +137,6 @@ class UiProbeTest {
             UiProbe.item(null, "Bike")
         }
         assertEquals(1, scrolls)
-        UiProbe.scroller = Runnable { }
     }
 
     @Test

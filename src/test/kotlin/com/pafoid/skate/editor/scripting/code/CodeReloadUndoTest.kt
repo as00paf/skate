@@ -90,7 +90,11 @@ class CodeReloadUndoTest {
         rename(wheel, "Front wheel")
         undo.executeCommand(AddComponentCommand(wheel, { PointLightComponent() }, mockk(relaxed = true)))
 
+        assertFalse(service.isSettled)
+        compiles.removeFirst().run()
+        assertFalse(service.isSettled, "compiled, not loaded yet")
         finishCompile()
+        assertTrue(service.isSettled)
         spinner()
         assertEquals(2, undo.getUndoCount())
         assertTrue(undo.undo())

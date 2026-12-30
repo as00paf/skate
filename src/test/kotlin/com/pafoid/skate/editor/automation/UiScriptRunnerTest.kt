@@ -185,6 +185,43 @@ class UiScriptRunnerTest {
     }
 
     @Test
+    fun Expect_WaitsForTheValue_AndFailsAfterItsTimeout() {
+        val saved = okButton.copy(value = "saving")
+        items = listOf(saved)
+        val script = """{"op":"expect","path":"window.project_settings/btn.ok","text":"saved","timeout":10}"""
+        val late = runner(script)
+        late.frames(8)
+        assertEquals(UiScriptRunner.State.RUNNING, late.state, log.toString())
+        items = listOf(saved.copy(value = "saved"))
+        late.runToEnd()
+        assertEquals(UiScriptRunner.State.DONE, late.state, log.toString())
+
+        items = listOf(saved)
+        val never = runner(script)
+        never.frames(10)
+        assertEquals(UiScriptRunner.State.RUNNING, never.state)
+        never.frames(1)
+        assertEquals(UiScriptRunner.State.FAILED, never.state)
+        assertTrue(log.any { it.endsWith("after 10 frames shows 'saving', not 'saved'") }, log.toString())
+    }
+
+    @Test
+    fun FirstStep_WaitsUntilTheEditorIsReady() {
+        var ready = false
+        val r = UiScriptRunner(
+            UiScript.parse("""{"op":"click","path":"window.project_settings/btn.ok"}"""), { items }, input,
+            ready = { ready },
+        ) { log += it }
+        r.frames(200)
+        assertTrue(input.all().isEmpty())
+        ready = true
+        r.frames(1)
+        ready = false
+        r.runToEnd()
+        assertEquals(UiScriptRunner.State.DONE, r.state, "only the first step waits: $log")
+    }
+
+    @Test
     fun ExpectNotVisible_WaitsForTheItemToGo() {
         val r = runner("""{"op":"expect","path":"window.project_settings/btn.ok","visible":false,"timeout":10}""")
         r.frames(3)

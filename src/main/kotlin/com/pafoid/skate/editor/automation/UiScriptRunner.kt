@@ -103,7 +103,8 @@ class UiScriptRunner(
     private val script: UiScript,
     private val items: () -> List<UiItem>,
     private val input: UiInput,
-    private val reveal: (UiPath?) -> Unit = {},
+    reveal: (UiPath?) -> Unit = {},
+    private val ready: () -> Boolean = { true },
     private val log: (String) -> Unit,
 ) {
     enum class State { RUNNING, DONE, FAILED }
@@ -117,9 +118,12 @@ class UiScriptRunner(
         private set
 
     private val gestures = UiGestures(input)
-    private val rawSteps = UiRawStepPlayer(input, gestures, items, ::checkNotCovered, log)
+    private val finder = UiItemFinder(items, gestures, reveal)
+    private val rawSteps = UiRawStepPlayer(input, gestures, items, finder::checkNotCovered, log)
     private var dt = 0f
     private var stepFrames = 0
+    private var started = false
+    private var secondsHeld = 0f
     private val total = script.steps.size
     private val frames: Iterator<Unit> = sequence {
         for ((i, step) in script.steps.withIndex()) {
@@ -139,6 +143,7 @@ class UiScriptRunner(
     fun frame(dt: Float) {
         if (state != State.RUNNING) return
         this.dt = dt
+        if (!started && !start()) return
         stepFrames++
         try {
             if (frames.hasNext()) frames.next() else finish()
@@ -150,6 +155,17 @@ class UiScriptRunner(
         }
     }
 
+    private fun start(): Boolean {
+        started = ready()
+        if (!started) {
+            if (secondsHeld == 0f) log("waiting for the game code before the first step")
+            secondsHeld += dt
+        } else if (secondsHeld > 0f) {
+            log("the game code is ready after ${secondsHeld.toInt()} s")
+        }
+        return started
+    }
+
     private fun finish() {
         state = State.DONE
         log("done $finished/$total")
@@ -159,13 +175,13 @@ class UiScriptRunner(
         when (step) {
             is UiStep.Click -> {
                 val button = step.button.ordinal
-                click(await(step.path, step.timeout, covered = true), button, step.at, step.mods)
+                click(target(step.path, step.timeout), button, step.at, step.mods)
                 if (step.double) press(button)
             }
             is UiRawStep -> with(rawSteps) { run(step) }
-            is UiStep.Hover -> hover(await(step.path, step.timeout, covered = true), step.at)
-            is UiStep.Type -> type(await(step.path, step.timeout, covered = true), step)
-            is UiStep.Drag -> drag(await(step.path, step.timeout, covered = true), step)
+            is UiStep.Hover -> hover(target(step.path, step.timeout), step.at)
+            is UiStep.Type -> type(target(step.path, step.timeout), step)
+            is UiStep.Drag -> drag(target(step.path, step.timeout), step)
             is UiStep.Tab -> focus(step.window)
             is UiStep.Key -> pressKey(step)
             is UiStep.Wait -> wait(step)
@@ -173,6 +189,9 @@ class UiScriptRunner(
             is UiStep.Log -> log(step.logged)
         }
     }
+
+    private suspend fun SequenceScope<Unit>.target(path: UiPath, timeout: Int): UiItem =
+        with(finder) { await(path, timeout, covered = true) }
 
     private suspend fun SequenceScope<Unit>.pressKey(step: UiStep.Key) {
         input.watchKeys()
@@ -186,7 +205,7 @@ class UiScriptRunner(
 
     private suspend fun SequenceScope<Unit>.wait(step: UiStep.Wait) {
         when {
-            step.path != null -> await(step.path, step.timeout)
+            step.path != null -> with(finder) { await(step.path, step.timeout) }
             step.frames != null -> repeat(step.frames) { yield(Unit) }
             else -> {
                 val seconds = checkNotNull(step.seconds) { "Line ${step.line}: a wait without frames, seconds or path" }
@@ -208,54 +227,7 @@ class UiScriptRunner(
             }
             return
         }
-        val item = await(step.path, step.timeout)
-        val text = step.text ?: return
-        if (!item.shows(text)) fail("shows '${item.value ?: item.node.plainText}', not '$text'")
-    }
-
-    private suspend fun SequenceScope<Unit>.await(path: UiPath, timeout: Int, covered: Boolean = false): UiItem {
-        var waited = 0
-        var cooldown = 0
-        try {
-            while (true) {
-                val found = path.shown(items())
-                if (found.size == 1) return found.single().also { if (covered) checkNotCovered(it) }
-                if (found.size > 1) fail("matches ${found.size} items: ${found.joinToString { it.describe() }}")
-                reveal(path.takeIf { path.find(items()).size == 1 })
-                if (waited >= timeout) fail(path.notFound(items(), timeout))
-                if (path.root == UiPath.MENU && cooldown <= 0) {
-                    waited += openToward(path)
-                    cooldown = MENU_SETTLE_FRAMES
-                }
-                yield(Unit)
-                waited++
-                cooldown--
-            }
-        } finally {
-            reveal(null)
-        }
-    }
-
-    private fun checkNotCovered(item: UiItem) {
-        val modalKey = items().firstOrNull { it.node.keys.contains(UiNode.MODAL) }?.scope?.first()?.keys?.first()
-            ?: return
-        val root = item.scope.firstOrNull() ?: return
-        if (root.keys != listOf(UiPath.POPUP) && item.scope.none { it.matches(modalKey) }) {
-            fail("${item.describe()} is covered by the open modal '$modalKey'; close it first")
-        }
-    }
-
-    private suspend fun SequenceScope<Unit>.openToward(path: UiPath): Int {
-        var prefix = path.parent()
-        while (prefix != null) {
-            val found = prefix.shown(items())
-            if (found.size == 1) {
-                with(gestures) { click(found.single(), 0) }
-                return CLICK_FRAMES
-            }
-            prefix = prefix.parent()
-        }
-        return 0
+        with(finder) { await(step.path, step.timeout, text = step.text) }
     }
 
     private fun fail(message: String): Nothing = throw StepFailure(message)
@@ -263,8 +235,5 @@ class UiScriptRunner(
     companion object {
         const val LOG_TAG = "[editor-script]"
         const val ERROR_PREFIX = "ERROR"
-
-        private const val MENU_SETTLE_FRAMES = 4
-        private const val CLICK_FRAMES = 3
     }
 }
