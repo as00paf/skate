@@ -1,6 +1,6 @@
 id: GUI-75
 title: Exported games load the scene before the game strings, so keys are reported missing
-status: doing
+status: done
 priority: P3
 assignee: skate-gameui
 deps: 
