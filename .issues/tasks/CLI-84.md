@@ -1,8 +1,8 @@
 id: CLI-84
 title: The MCP session's save removes what another program changed in the scene
-status: todo
+status: doing
 priority: P1
-assignee: 
+assignee: skate-cli
 deps: EDT-353
 note: 
 created: 2026-12-25
