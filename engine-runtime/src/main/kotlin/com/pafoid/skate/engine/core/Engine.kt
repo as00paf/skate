@@ -635,7 +635,7 @@ class Engine(referenceOnlyAssets: Boolean = false, audioDevice: AudioDevice = Au
             WeaponPlacementSystem { cameraManager.camera },
             CharacterMotionSystem(),
             DeathSystem(eventSystem),
-            MountSystem(eventSystem) { point -> destructionDust.burst(point, "dirt") },
+            MountSystem(eventSystem, weaponSystem::takesReloadPress) { point -> destructionDust.burst(point, "dirt") },
             MountFollowSystem(),
             FlickRestoreSystem(),
             FlickSystem(),

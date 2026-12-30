@@ -24,8 +24,14 @@ Letter keys are physical positions named after the US layout (on AZERTY, **W A S
 | Run | Hold **Left Shift** while walking | Left stick all the way, or hold **LT** |
 | Jump | **Space** | **A** |
 | Get on / off the board (within 1.5 m) | **E** | **Y** |
+| Recall the board into the hand | **R** (with a weapon in hand, R reloads it instead) | **Y**, away from the board |
 | Interact (pickups, doors) | **F** | **D-pad up** |
 | Camera | Mouse (while captured) | Right stick |
+
+**R does one thing per press.** *Recall Board* (`mount.recall`) and *Reload* (`weapon.reload`) are both on R in every
+game. With a weapon in hand, R reloads and never recalls, even when the magazine is full. With no weapon in hand, R
+recalls. Gamepad **Y** recalls in both cases. With the two actions on different keys (Key Bindings), each key does its
+own action, whatever is in hand.
 
 ## Keyboard (every scheme)
 
