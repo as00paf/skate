@@ -7,6 +7,7 @@ import com.pafoid.skate.engine.ecs.components.LinearCurves
 import com.pafoid.skate.engine.ecs.components.VehicleAntiRollBar
 import com.pafoid.skate.engine.ecs.components.VehicleComponent
 import com.pafoid.skate.engine.ecs.components.VehicleDifferential
+import com.pafoid.skate.engine.ecs.components.VehicleEngine
 import com.pafoid.skate.engine.ecs.components.WheelConfig
 import java.lang.reflect.Field
 import kotlin.math.abs
@@ -17,6 +18,14 @@ internal object VehicleEdits {
     val TORQUE = CurveSpec("component.VehicleEngine.torqueCurve", FieldRange(0.0, 1.0, 0.01), FieldRange(0.0, 1.0, 0.01))
     val LONGITUDINAL = CurveSpec("component.WheelConfig.longitudinalFriction", FieldRange(0.0, 10.0, 0.005), FieldRange(0.0, 5.0, 0.01))
     val LATERAL = CurveSpec("component.WheelConfig.lateralFriction", FieldRange(0.0, 90.0, 0.1), FieldRange(0.0, 5.0, 0.01))
+
+    private val curves: Map<Field, CurveSpec> = mapOf(
+        VehicleEngine::class.java.getDeclaredField("torqueCurve") to TORQUE,
+        WheelConfig::class.java.getDeclaredField("longitudinalFriction") to LONGITUDINAL,
+        WheelConfig::class.java.getDeclaredField("lateralFriction") to LATERAL,
+    )
+
+    fun curveOf(field: Field): CurveSpec? = curves[field]
 
     const val MIN_POINTS = 2
 

@@ -219,7 +219,9 @@ object ComponentOps {
             } catch (e: IllegalArgumentException) {
                 throw OpFailure("'$name' is not valid: ${e.message}")
             }
-            FieldRefusal.of(field, decoded)?.let { throw OpFailure("'$name' of ${component::class.simpleName} $it") }
+            FieldRefusal.of(field, decoded)?.let {
+                throw OpFailure("'${it.path}' of ${component::class.simpleName} ${it.reason}")
+            }
             field to if (field.type == Material::class.java) {
                 Change(field.get(component), (decoded as Material?)?.also { loadTextures(session, it) })
             } else {
