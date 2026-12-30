@@ -94,7 +94,8 @@ object EditorAutomationOps {
         "editor.inspector.set",
         "Sets fields of a component of the selected objects, as the inspector does: the primary object's component " +
             "and the same component on the other selected objects, in one undo step. Values as entity.get shows " +
-            "them; Transform takes translation, rotation (Euler degrees) and scale as x,y,z",
+            "them; Transform takes translation, rotation (Euler degrees) and scale as x,y,z. Refuses the material " +
+            "of a RenderComponent linked to a .skmat file, as component.set does",
         OpKind.EDIT,
         listOf(
             sceneParam,
