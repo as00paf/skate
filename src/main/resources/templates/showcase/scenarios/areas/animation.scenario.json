@@ -1,49 +1,19 @@
 {
-  "name": "Showcase Animation: root motion moves its character, the in-place one stays, the warp walks on",
+  "name": "Showcase Animation: characters that walk on come back after 4 m, the others stay",
   "scene": "FeatureShowcase",
-  "frames": 300,
+  "frames": 900,
   "expect": {
     "noErrors": true,
     "positions": {
-      "[Animation] Area/[Animation] Character": {
-        "at": [
-          -70.0,
-          0,
-          3.0
-        ],
-        "within": 0.02
-      },
-      "[Animation] Area/[Animation] Root motion (walks on the spot)": {
-        "at": [
-          -64.6,
-          0,
-          5.5
-        ],
-        "within": 0.05
-      },
+      "[Animation] Area/[Animation] Character": { "at": [-70, 0, 3], "within": 0.02 },
+      "[Animation] Area/[Animation] Root motion (walks on the spot)": { "at": [-58, 0, 4.1], "within": 0.05 },
       "[Animation] Area/[Animation] Root motion moves the object (Play: walks forward)": {
-        "min": [
-          -64.0,
-          -0.1,
-          9.5
-        ],
-        "max": [
-          -62.0,
-          0.1,
-          16.5
-        ]
+        "min": [-75, -0.1, 10.4],
+        "max": [-73.8, 0.1, 14.8]
       },
       "[Animation] Area/[Animation] Motion warp (Play: first step lands on the marker)": {
-        "min": [
-          -61.5,
-          -0.1,
-          8.5
-        ],
-        "max": [
-          -56.5,
-          0.1,
-          16.5
-        ]
+        "min": [-72.8, -0.1, 10.4],
+        "max": [-69.5, 0.1, 14.8]
       }
     }
   }

@@ -198,7 +198,6 @@ import com.pafoid.skate.engine.terrain.StampMode
 import com.pafoid.skate.engine.terrain.TerrainPreset
 import com.pafoid.skate.engine.terrain.TerrainStamp
 import com.pafoid.skate.engine.terrain.surface.SurfaceTypes
-import com.pafoid.skate.engine.ui.AmmoWidget
 import com.pafoid.skate.engine.ui.CurrencyWidget
 import com.pafoid.skate.engine.ui.MapBounds
 import com.pafoid.skate.engine.ui.MapTransform
@@ -209,16 +208,11 @@ import com.pafoid.skate.engine.ui.UIButtonComponent
 import com.pafoid.skate.engine.ui.UICanvasComponent
 import com.pafoid.skate.engine.ui.UIElementComponent
 import com.pafoid.skate.engine.ui.UIImageComponent
-import com.pafoid.skate.engine.ui.UIListComponent
 import com.pafoid.skate.engine.ui.UIMapComponent
 import com.pafoid.skate.engine.ui.UIMapMarkerComponent
-import com.pafoid.skate.engine.ui.UIProgressBarComponent
-import com.pafoid.skate.engine.ui.UISliderComponent
 import com.pafoid.skate.engine.ui.UITextComponent
 import com.pafoid.skate.engine.ui.UITextInputComponent
-import com.pafoid.skate.engine.ui.UiFactory
 import com.pafoid.skate.engine.ui.UiKind
-import com.pafoid.skate.engine.ui.UiListItem
 import com.pafoid.skate.engine.ui.UiScreenMatch
 import com.pafoid.skate.engine.utils.WORLD_UP
 import com.pafoid.skate.templates.Instructions
@@ -283,6 +277,7 @@ object FeatureShowcase {
         Area("items", "Items", Vector4f(0.5f, 0.4f, 0.25f, 1f)),
         Area("postfx", "PostFX", Vector4f(0.2f, 0.2f, 0.25f, 1f)),
         Area(ShowcaseSigns.AREA, "World text", Vector4f(0.32f, 0.3f, 0.42f, 1f)),
+        Area(ShowcaseGameUi.AREA, ShowcaseGameUi.LABEL, Vector4f(0.26f, 0.3f, 0.44f, 1f)),
         Area("city", "City", Vector4f(0.35f, 0.32f, 0.3f, 1f)),
         Area("surfaces", "Surfaces", Vector4f(0.42f, 0.42f, 0.4f, 1f)),
         Area("destruction", "Destruction", Vector4f(0.45f, 0.38f, 0.33f, 1f)),
@@ -442,9 +437,7 @@ object FeatureShowcase {
 
     const val PARKOUR_PREFIX = "[Animation] Parkour clip: "
     const val PARKOUR_STATE_PREFIX = "[Animation] Parkour state: "
-    const val PARKOUR_STATE_Z = 1.25f
     const val SWIM_CLIP_PREFIX = "[Animation] Swim clip: "
-    const val SWIM_CLIP_X = 4f
 
     fun crateName(suffix: String) = "[Nature] Crate$suffix"
 
@@ -854,6 +847,7 @@ object FeatureShowcase {
         sightRange = AI_RUSHER_SIGHT, reactionTime = 0.3f, preferredRange = 0f, fleeHealth = 0f, wanderRadius = 0f,
     )
 
+    const val ITEMS_HAT = "showcase.hat"
     val ITEMS_HAT_FILE: String
         get() = AssetFolder.ITEMS.dirName + "/" + EngineDefaults.Items.HAT.substringAfterLast('/')
 
@@ -869,7 +863,8 @@ object FeatureShowcase {
     fun writeItems(assetsDir: File) {
         val file = File(assetsDir, ITEMS_HAT_FILE)
         if (file.isFile) return
-        val text = CharacterConfigs.readText(EngineDefaults.Items.HAT) ?: return
+        val bundled = CharacterConfigs.readText(EngineDefaults.Items.HAT) ?: return
+        val text = bundled.replace("\"${SkateItems.HAT}\"", "\"$ITEMS_HAT\"")
         file.parentFile.mkdirs()
         file.writeText(text)
     }
@@ -1057,7 +1052,7 @@ object FeatureShowcase {
             ShopDefinition(
                 id = CURRENCY_SHOP, nameKey = "showcase.currency.title",
                 entries = listOf(
-                    ShopEntry(SkateItems.HAT, mapOf(CURRENCY_COINS to CURRENCY_HAT_PRICE), stock = CURRENCY_HAT_STOCK),
+                    ShopEntry(ITEMS_HAT, mapOf(CURRENCY_COINS to CURRENCY_HAT_PRICE), stock = CURRENCY_HAT_STOCK),
                 ),
             ),
         ),
@@ -1254,6 +1249,7 @@ object FeatureShowcase {
             QUESTS_SCRIPT, CURRENCY_SCRIPT, ShowcaseSkills.SCRIPT, ShowcaseSigns.SCRIPT,
             ShowcaseBoards.SCRIPT, PANELS_SCRIPT,
             ShowcaseSettings.SCRIPT, ShowcaseClouds.SCRIPT, ShowcaseReplay.SCRIPT,
+            ShowcaseGameUi.SCRIPT, ShowcaseGallery.LANE_SCRIPT,
         ).forEach { name ->
             val resource = "/templates/showcase/$name"
             val source = FeatureShowcase::class.java.getResourceAsStream(resource) ?: error("Missing resource $resource")
@@ -1338,9 +1334,6 @@ object FeatureShowcase {
     const val HEADER = "Header"
     const val LEGEND_PANEL = ShowcaseLegend.PANEL
     const val TOOLBAR = "Toolbar"
-    const val WIDGET_PANEL = "WidgetPanel"
-    const val WIDGET_PANEL_WIDTH = 480f
-    const val AMMO_CANVAS = "[UI] Ammo canvas"
     const val MAP_CORNER = "MapCorner"
 
     val PREFAB_PIECES = listOf(
@@ -1349,7 +1342,7 @@ object FeatureShowcase {
         PrefabType.EURO_GAP, PrefabType.KICKER, PrefabType.BANK, PrefabType.QUARTER_PIPE, PrefabType.CRATE, PrefabType.BARREL, PrefabType.BENCH,
     )
 
-    val STRING_KEYS = listOf("showcase.title", "showcase.hint", "showcase.areas", "showcase.text", "showcase.button", "showcase.overview", "showcase.fog_toggle", "showcase.wind_toggle", "showcase.reroll", "showcase.seed", "showcase.input", "showcase.coop", "showcase.font", "showcase.city.attribution") +
+    val STRING_KEYS = listOf("showcase.title", "showcase.hint", "showcase.areas", "showcase.overview", "showcase.fog_toggle", "showcase.wind_toggle", "showcase.reroll", "showcase.seed", "showcase.input", "showcase.coop", "showcase.city.attribution") +
         listOf("toggle", "panel", "hint", "tl", "tr", "bl", "br").map { "showcase.ratios.$it" } +
         ONLINE_STRING_SUFFIXES.map { "showcase.online.$it" } +
         listOf(
@@ -1362,6 +1355,8 @@ object FeatureShowcase {
         ShowcaseSkills.STRING_KEYS +
         ShowcaseClouds.STRING_KEYS +
         ShowcaseReplay.STRING_KEYS +
+        ShowcaseGameUi.STRING_KEYS +
+        ShowcaseGallery.STRING_KEYS +
         AREAS.map { "showcase.area.${it.key}" } +
         ShowcaseLegend.STRING_KEYS +
         listOf("showcase.map.open", "showcase.map.title", "showcase.map.close", "showcase.map.hint") +
@@ -1511,7 +1506,7 @@ object FeatureShowcase {
             AREAS.forEach(::areaGroup)
             lights(); shadows(); materials(); particles()
             physics(); joints(); vehicle(); audio(); input()
-            prefabLibrary(); netcode(); animation(); fog(); clouds(); replay()
+            prefabLibrary(); netcode(); animation(); fog(); clouds(); replay(); gameUi()
             nature(); terrainArea(); items(); postFx(); cityArea(); surfacesArea(); destructionArea(); swimArea(); aiArea(); coopArea(); ui()
             ratiosArea(); ratiosUi()
             onlineArea(); onlineUi()
@@ -1780,7 +1775,7 @@ object FeatureShowcase {
                     Material(baseColor = Vector4f(0.9f, 0.7f, 0.2f, 1f), metallicFactor = t, roughnessFactor = 1f - t)))
             }
             add(mesh("[Materials] Emissive", EngineDefaults.Models.CUBE, at("materials", -3f, 0.7f, -2f), Vector3f(0.7f),
-                Material(emissiveFactor = Vector3f(2f, 0.5f, 0f))))
+                Material(baseColor = Vector4f(0.05f, 0.02f, 0f, 1f), emissiveFactor = Vector3f(2f, 0.5f, 0f))))
             add(mesh("[Materials] Textured", EngineDefaults.Models.CUBE, at("materials", 0f, 0.7f, -2f), Vector3f(0.7f),
                 Material(baseColorTexture = Texture(filePath = EngineDefaults.Textures.ASPHALT))))
             CHART_IMPORTS.forEachIndexed { i, (label, settings) ->
@@ -2062,7 +2057,7 @@ object FeatureShowcase {
                     .addComponent(BoneAttachment("HEAD", offset = Vector3f(0f, 0.2f, 0f))))
             })
             add(prefabs.spawnAnimatedCharacter(
-                "[Animation] Upper-body mask", at("animation", 1.5f, 0f, 0f), EngineDefaults.Animations.WALKING, Skater.DEFAULT_ANIMATIONS,
+                "[Animation] Upper-body mask", ShowcaseGallery.at("mask"), EngineDefaults.Animations.WALKING, Skater.DEFAULT_ANIMATIONS,
             ).apply {
                 getComponent<Animator>()?.apply {
                     controllerPath = Skater.CONTROLLER_PATH
@@ -2070,15 +2065,16 @@ object FeatureShowcase {
                 }
             })
             add(prefabs.spawnAnimatedCharacter(
-                BLEND_CHARACTER, at("animation", -1.5f, 0f, 0f), EngineDefaults.Animations.WALKING, listOf(EngineDefaults.Animations.RUNNING),
+                BLEND_CHARACTER, ShowcaseGallery.at("blend"), EngineDefaults.Animations.WALKING, listOf(EngineDefaults.Animations.RUNNING),
             ).apply { getComponent<Animator>()?.controllerPath = assets + "Animations/" + BLEND_CONTROLLER })
-            add(prefabs.spawnAnimatedCharacter(LOD_CHARACTER, at("animation", 3f, 0f, 0f), EngineDefaults.Animations.WALKING).apply {
+            add(prefabs.spawnAnimatedCharacter(LOD_CHARACTER, ShowcaseGallery.at("lod"), EngineDefaults.Animations.WALKING).apply {
                 getComponent<Animator>()?.lod = LOD_DEMO
             })
             ikExample()
             walker()
             stairs()
             cutscene()
+            ShowcaseGallery.names().forEach(::add)
         }
 
         private fun cutscene() {
@@ -2160,7 +2156,7 @@ object FeatureShowcase {
         }
 
         private fun ikExample() {
-            val base = at("animation", 0f, 0f, 2.5f)
+            val base = ShowcaseGallery.at("ik.chains")
             add(prefabs.spawnAnimatedCharacter(IK_CHARACTER, base, EngineDefaults.Animations.WALKING).apply {
                 addComponent(IkSetup(mutableListOf(
                     IkChainDef("Left foot", IkChainKind.LIMB, listOf(HumanoidBone.LEFT_UPPER_LEG, HumanoidBone.LEFT_LOWER_LEG, HumanoidBone.LEFT_FOOT), target = IK_TARGET_LEFT),
@@ -2171,7 +2167,7 @@ object FeatureShowcase {
             add(node(IK_TARGET_LEFT, Vector3f(base).add(-0.2f, 0.15f, 0.3f)).addComponent(IkTarget("Left foot")))
             add(node(IK_TARGET_RIGHT, Vector3f(base).add(0.2f, 0.05f, 0.1f)).addComponent(IkTarget("Right foot")))
             add(node(IK_TARGET_LOOK, Vector3f(base).add(1f, 1.6f, 1f)).addComponent(IkTarget("Look")))
-            add(prefabs.spawnAnimatedCharacter(IK_PRESET_CHARACTER, at("animation", 1.8f, 0f, 2.5f), EngineDefaults.Animations.WALKING).apply {
+            add(prefabs.spawnAnimatedCharacter(IK_PRESET_CHARACTER, ShowcaseGallery.at("ik.presets"), EngineDefaults.Animations.WALKING).apply {
                 addComponent(IkSetup())
             })
             ikCurveExample()
@@ -2200,8 +2196,9 @@ object FeatureShowcase {
         }
 
         private fun parkourStateExample() {
-            MixamoParkourClips.SPECS.filter { it.state in PARKOUR_STATE_ROW }.forEachIndexed { i, spec ->
-                add(prefabs.spawnAnimatedCharacter(PARKOUR_STATE_PREFIX + spec.state, at("animation", 0.8f * i, 0f, PARKOUR_STATE_Z), EngineDefaults.Animations.IDLE_0).apply {
+            MixamoParkourClips.SPECS.filter { it.state in PARKOUR_STATE_ROW }.forEach { spec ->
+                val spot = ShowcaseGallery.at(checkNotNull(spec.state).lowercase())
+                add(prefabs.spawnAnimatedCharacter(PARKOUR_STATE_PREFIX + spec.state, spot, EngineDefaults.Animations.IDLE_0).apply {
                     getComponent<Animator>()?.let { animator ->
                         animator.playOnly(Animation(MixamoParkourClips.clipName(spec), emptyList(), 0f, MixamoParkourClips.reference(spec)))
                         animator.rootMotion = RootMotionSettings(enabled = true, vertical = true)
@@ -2211,9 +2208,9 @@ object FeatureShowcase {
         }
 
         private fun swimClipExample() {
-            MixamoSwimClips.SPECS.forEachIndexed { i, spec ->
+            MixamoSwimClips.SPECS.forEach { spec ->
                 val name = MixamoParkourClips.clipName(spec)
-                add(prefabs.spawnAnimatedCharacter(SWIM_CLIP_PREFIX + name, at("animation", SWIM_CLIP_X + 0.8f * i, 0f, PARKOUR_STATE_Z), EngineDefaults.Animations.IDLE_0).apply {
+                add(prefabs.spawnAnimatedCharacter(SWIM_CLIP_PREFIX + name, ShowcaseGallery.at(name), EngineDefaults.Animations.IDLE_0).apply {
                     getComponent<Animator>()?.let { animator ->
                         animator.playOnly(Animation(name, emptyList(), 0f, MixamoParkourClips.reference(spec)))
                         animator.rootMotion = RootMotionSettings(enabled = true, vertical = true)
@@ -2223,20 +2220,21 @@ object FeatureShowcase {
         }
 
         private fun parkourExample() {
-            ParkourClips.SPECS.forEachIndexed { i, spec ->
+            ParkourClips.SPECS.forEach { spec ->
                 val name = PARKOUR_PREFIX + spec.source
-                add(prefabs.spawnAnimatedCharacter(name, at("animation", 0.6f + 1.2f * (i % 3), 0f, -1.6f - 1.6f * (i / 3)), EngineDefaults.Animations.IDLE_0).apply {
+                add(prefabs.spawnAnimatedCharacter(name, ShowcaseGallery.at(spec.source.lowercase()), EngineDefaults.Animations.IDLE_0).apply {
                     getComponent<Animator>()?.playOnly(Animation(spec.file.substringBeforeLast('.'), emptyList(), 0f, ParkourClips.reference(spec)))
                 })
             }
         }
 
         private fun warpExample() {
-            val base = at("animation", 9f, 0f, 2.5f)
+            val base = ShowcaseGallery.at("warp")
             add(prefabs.spawnAnimatedCharacter(WARP_CHARACTER, base, EngineDefaults.Animations.WALKING).apply {
                 val animator = getComponent<Animator>() ?: return@apply
                 animator.rootMotion = RootMotionSettings(enabled = true, applyToObject = true)
                 animator.playOnly(projectClip(WARP_CLIP_SOURCE, WARP_CLIP))
+                ShowcaseGallery.sendBack(assets)?.let(::addComponent)
             })
             val marker = Vector3f(base).add(WARP_LANDING.x, 0f, WARP_LANDING.z).add(WARP_TARGET_SHIFT)
             add(node(WARP_TARGET, marker).addComponent(WarpTarget(WARP_WINDOW, WARP_CHARACTER)).apply {
@@ -2245,7 +2243,7 @@ object FeatureShowcase {
         }
 
         private fun hipsChainExample() {
-            val base = at("animation", 10.8f, 0f, 2.5f)
+            val base = ShowcaseGallery.at("ik.hips")
             add(prefabs.spawnAnimatedCharacter(HIPS_CHAIN_CHARACTER, base, EngineDefaults.Animations.IDLE_0).apply {
                 addComponent(IkSetup(mutableListOf(
                     IkChainDef(HIPS_CHAIN, IkChainKind.HIPS, listOf(HumanoidBone.HIPS), target = HIPS_TARGET, maxReach = 0.4f),
@@ -2257,16 +2255,17 @@ object FeatureShowcase {
         }
 
         private fun rootMotionExample() {
-            add(prefabs.spawnAnimatedCharacter(ROOT_MOTION_IN_PLACE, at("animation", 5.4f, 0f, 2.5f), EngineDefaults.Animations.WALKING).apply {
+            add(prefabs.spawnAnimatedCharacter(ROOT_MOTION_IN_PLACE, ShowcaseGallery.at("root.inplace"), EngineDefaults.Animations.WALKING).apply {
                 getComponent<Animator>()?.rootMotion = RootMotionSettings(enabled = true)
             })
-            add(prefabs.spawnAnimatedCharacter(ROOT_MOTION_APPLIED, at("animation", 7.2f, 0f, 2.5f), EngineDefaults.Animations.WALKING).apply {
+            add(prefabs.spawnAnimatedCharacter(ROOT_MOTION_APPLIED, ShowcaseGallery.at("root.applied"), EngineDefaults.Animations.WALKING).apply {
                 getComponent<Animator>()?.rootMotion = RootMotionSettings(enabled = true, applyToObject = true)
+                ShowcaseGallery.sendBack(assets)?.let(::addComponent)
             })
         }
 
         private fun ikCurveExample() {
-            val base = at("animation", 3.6f, 0f, 2.5f)
+            val base = ShowcaseGallery.at("ik.curve")
             add(prefabs.spawnAnimatedCharacter(IK_CURVE_CHARACTER, base, EngineDefaults.Animations.WALKING).apply {
                 getComponent<Animator>()?.playOnly(projectClip(IK_CURVE_CLIP_SOURCE, IK_CURVE_CLIP))
                 addComponent(IkSetup(mutableListOf(
@@ -2286,6 +2285,11 @@ object FeatureShowcase {
             scene.addComponent(ShowcaseReplay.recorder())
             ShowcaseReplay.station(at(ShowcaseReplay.AREA, 0f, 0f, 0f), assets).forEach(::add)
             add(ShowcaseReplay.panel())
+        }
+
+        private fun gameUi() {
+            ShowcaseGameUi.station(at(ShowcaseGameUi.AREA, 0f, 0f, 0f), assets).forEach(::add)
+            add(ShowcaseGameUi.panel())
         }
 
         private fun fog() {
@@ -2930,7 +2934,7 @@ object FeatureShowcase {
 
         private fun items() {
             add(prefabs.spawnAnimatedCharacter(ITEMS_WEARER, at("items", -1f, 0f, 0f), EngineDefaults.Animations.IDLE_0)
-                .addComponent(EquipmentComponent(linkedMapOf("HEAD" to ItemStack(SkateItems.HAT, 1), "EYES" to ItemStack(SkateItems.GLASSES, 1),
+                .addComponent(EquipmentComponent(linkedMapOf("HEAD" to ItemStack(ITEMS_HAT, 1), "EYES" to ItemStack(SkateItems.GLASSES, 1),
                     "TORSO" to ItemStack(SkateItems.JACKET, 1))))
                 .addComponent(AppearanceComponent(SKIN_MATERIAL, Vector4f(WEARER_SKIN_TINT), mutableListOf(EngineDefaults.Tattoos.STAR)))
                 .addComponent(InventoryComponent(capacity = 4).apply { inventory.put(ItemStack(SkateItems.GLASSES, 1)) })
@@ -2938,7 +2942,7 @@ object FeatureShowcase {
             add(mesh(ITEMS_CHEST, EngineDefaults.Models.CUBE, at("items", 1.5f, 0.35f, 0f), Vector3f(0.6f, 0.35f, 0.4f),
                 Material(baseColor = Vector4f(0.55f, 0.35f, 0.15f, 1f), roughnessFactor = 0.8f))
                 .addComponent(InventoryComponent(capacity = 8).apply {
-                    inventory.put(ItemStack(SkateItems.HAT, 2))
+                    inventory.put(ItemStack(ITEMS_HAT, 2))
                     inventory.put(ItemStack(SkateItems.GLASSES, 1))
                 })
                 .addComponent(InteractableComponent(actionId = Interaction.OPEN, promptKey = OPEN_PROMPT, radius = ITEMS_CHEST_REACH)))
@@ -2965,7 +2969,7 @@ object FeatureShowcase {
                 .addComponent(FollowCameraComponent(targetName = ITEMS_PLAYER)))
             add(mesh(ITEMS_HAT_PICKUP, EngineDefaults.Models.CYLINDER, at("items", ITEMS_LANE_X, 0.06f, ITEMS_HAT_Z), Vector3f(0.16f, 0.06f, 0.17f),
                 Material(baseColor = Vector4f(0.75f, 0.12f, 0.1f, 1f)))
-                .addComponent(PickupComponent(itemId = SkateItems.HAT))
+                .addComponent(PickupComponent(itemId = ITEMS_HAT))
                 .addComponent(InteractableComponent(actionId = Interaction.PICKUP, promptKey = PICKUP_PROMPT)))
             add(mesh(ITEMS_GLASSES_PICKUP, EngineDefaults.Models.CUBE, at("items", ITEMS_LANE_X, 0.04f, ITEMS_GLASSES_Z), Vector3f(0.12f, 0.04f, 0.03f),
                 Material(baseColor = Vector4f(0.05f, 0.05f, 0.06f, 1f), roughnessFactor = 0.3f))
@@ -3024,25 +3028,6 @@ object FeatureShowcase {
                     .addComponent(UIButtonComponent("showcase.ratios.toggle", fontSize = 22f)))
             })
 
-            canvas.addChild(uiNode(WIDGET_PANEL, 1f, 1f, -20f, -20f, WIDGET_PANEL_WIDTH, 530f)
-                .addComponent(UIImageComponent(tint = Vector4f(0.1f, 0.2f, 0.4f, 0.8f))).apply {
-                    addChild(uiNode("TextInput", 1f, 1f, -40f, -456f, 400f, 50f)
-                        .addComponent(UITextInputComponent(placeholderKey = UiFactory.DEFAULT_TEXT_INPUT_KEY, fontSize = 28f)))
-                    addChild(uiNode("List", 1f, 1f, -40f, -336f, 400f, 108f)
-                        .addComponent(UIListComponent(List(3) { UiListItem("showcase.list.row", listOf("${it + 1}")) }, itemHeight = 36f)))
-                    addChild(uiNode("FormattedText", 1f, 1f, -20f, -234f, 440f, 44f)
-                        .addComponent(UITextComponent("showcase.text", listOf("42"), Vector4f(1f, 0.8f, 0.2f, 1f), 32f)))
-                    addChild(uiNode("FontSample", 1f, 1f, -20f, -282f, 440f, 40f)
-                        .addComponent(UITextComponent("showcase.font", color = Vector4f(0.7f, 1f, 0.8f, 1f), fontSize = 26f, fontPath = EngineDefaults.Fonts.VICTOR_MONO)))
-                    addChild(outlinedText())
-                    addChild(uiNode("Button", 1f, 1f, -90f, -108f, 300f, 56f)
-                        .addComponent(UIButtonComponent("showcase.button")))
-                    addChild(uiNode("Progress", 1f, 1f, -40f, -66f, 400f, 30f)
-                        .addComponent(UIProgressBarComponent(value = 0.6f)))
-                    addChild(uiNode("Slider", 1f, 1f, -40f, -24f, 400f, 30f)
-                        .addComponent(UISliderComponent(0f, 1f, 0.3f)))
-                })
-
             canvas.addChild(uiGroup(MAP_CORNER).apply {
                 addChild(map(MINIMAP, follow = true, labels = false)
                     .addComponent(UIElementComponent().placed(0f, 1f, 20f, -20f, MINIMAP_SIZE, MINIMAP_SIZE)))
@@ -3068,33 +3053,12 @@ object FeatureShowcase {
             }
             add(canvas)
             add(fullMap())
-            add(ammo())
             add(ShowcaseSettings.screen())
         }
 
         private fun UITextComponent.outlined() = apply {
             outlineColor.set(0.05f, 0.08f, 0.15f, 1f)
             outlineWidth = 2f
-        }
-
-        private fun outlinedText(): GameObject {
-            fun half(name: String, x: Float, shade: Float) = uiNode(name, 0f, 0f, x, 0f, 200f, 48f)
-                .addComponent(UIImageComponent(tint = Vector4f(shade, shade, shade, 1f)))
-            val text = UITextComponent("showcase.text_edge", fontSize = 40f, alignX = 0.5f)
-            text.outlineColor.set(0.05f, 0.2f, 0.75f, 1f)
-            text.outlineWidth = 3f
-            text.shadowX = 4f
-            text.shadowY = 4f
-            return uiNode("OutlinedText", 1f, 1f, -40f, -176f, 400f, 48f).apply {
-                addChild(half("OnWhite", 0f, 1f))
-                addChild(half("OnBlack", 200f, 0f))
-                addChild(uiNode("OutlinedLabel", 0f, 0f, 0f, 0f, 400f, 48f).addComponent(text))
-            }
-        }
-
-        private fun ammo(): GameObject = AmmoWidget.create().apply {
-            name = AMMO_CANVAS
-            children.forEach { it.requireComponent<UIElementComponent>().x -= WIDGET_PANEL_WIDTH }
         }
 
         private fun fullMap(): GameObject {

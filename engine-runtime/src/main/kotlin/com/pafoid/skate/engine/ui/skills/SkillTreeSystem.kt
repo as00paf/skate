@@ -40,6 +40,8 @@ class SkillTreeSystem(
     private val inputContexts: () -> InputContextStack? = { null },
     /** Defines the open action's default bindings; called each time a scene's screen is bound. */
     private val defineAction: () -> Unit = {},
+    /** The open action's own key or button; the open screen blocks the action itself. */
+    private val closePressed: () -> Boolean = { false },
 ) : System() {
     override val runsInEditMode: Boolean get() = true
     override val phase = SystemPhase.PRE_UPDATE
@@ -89,7 +91,11 @@ class SkillTreeSystem(
             return
         }
         follow()
-        if (isOpen) sync() else if (openNextFrame) open()
+        when {
+            isOpen && closePressed() -> close()
+            isOpen -> sync()
+            openNextFrame -> open()
+        }
         openNextFrame = !isOpen && screen != null && openPressed()
     }
 

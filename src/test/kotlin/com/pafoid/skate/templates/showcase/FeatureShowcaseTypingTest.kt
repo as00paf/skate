@@ -226,6 +226,34 @@ class FeatureShowcaseTypingTest {
     }
 
     @Test
+    fun GameUiPanel_OpensWithItsArea_AndHidesWithCloseOrAnotherArea() = play { game ->
+        val panel = game.named(ShowcaseGameUi.CANVAS).requireComponent<UICanvasComponent>()
+        frames(2)
+        assertFalse(panel.visible, "no station's widgets cover the others")
+        click(game, FeatureShowcase.focusButtonName(ShowcaseGameUi.AREA))
+        assertTrue(panel.visible)
+        click(game, ShowcaseGameUi.CLOSE)
+        assertFalse(panel.visible)
+        click(game, FeatureShowcase.focusButtonName(ShowcaseGameUi.AREA))
+        click(game, FeatureShowcase.focusButtonName("lights"))
+        assertFalse(panel.visible)
+    }
+
+    @Test
+    fun SkillTree_ClosesWithTheKeyThatOpenedIt() = play { game ->
+        val tree = game.named(ShowcaseSkills.TREE_SCREEN).requireComponent<UICanvasComponent>()
+        frames(2)
+        repeat(2) {
+            tap(game, '='.code)
+            assertTrue(tree.shown)
+            tap(game, '='.code)
+            assertFalse(tree.shown)
+            frames(KEY_FRAMES)
+            assertFalse(tree.shown, "the press that closed it does not open it again")
+        }
+    }
+
+    @Test
     fun ReplayButtons_ThrowTheBall_AndOpenTheReplayScreen() = play { game ->
         frames(2)
         game.named(ShowcaseReplay.CANVAS).requireComponent<UICanvasComponent>().visible = true
