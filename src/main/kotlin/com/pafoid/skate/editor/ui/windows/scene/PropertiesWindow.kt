@@ -2,6 +2,7 @@ package com.pafoid.skate.editor.ui.windows.scene
 
 import com.pafoid.skate.editor.automation.UiProbe
 import com.pafoid.skate.editor.events.FileSystemEvent
+import com.pafoid.skate.editor.imgui.EditorInteraction
 import com.pafoid.skate.editor.imgui.EditorModal
 import com.pafoid.skate.editor.imgui.EditorWindow
 import com.pafoid.skate.editor.imgui.EmptyState
@@ -230,6 +231,7 @@ class PropertiesWindow(
 
     private fun componentMenu(component: Component) {
         if (ImGui.beginPopupContextItem("${component.javaClass.simpleName}_context")) {
+            EditorInteraction.closeMenuOnEscape()
             val resetLabel = "${Icons.ARROW_ROTATE} ${stringManager.getString("context.properties.reset_to_default")}"
             val reset = ImGui.menuItem(resetLabel, null, false, component !is PrefabInstance)
             if (stringManager.tipped(reset, "context.properties.reset_to_default")) {
@@ -281,6 +283,7 @@ class PropertiesWindow(
 
     private fun emptySpaceMenu(go: GameObject) {
         if (ImGui.beginPopupContextWindow("##properties_empty_space", ImGuiPopupFlags.MouseButtonRight or ImGuiPopupFlags.NoOpenOverItems)) {
+            EditorInteraction.closeMenuOnEscape()
             if (stringManager.tipped(ImGui.menuItem("${Icons.PLUS} ${stringManager.getString("context.properties.add_component")}"), "context.properties.add_component")) {
                 openAddComponent = true
             }
